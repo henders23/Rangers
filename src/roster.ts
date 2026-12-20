@@ -1,3 +1,4 @@
+import { advance } from './frontier.ts'
 import type { Campaign, Mission } from './campaign.ts'
 import type { Tactical } from './tactics.ts'
 
@@ -129,7 +130,7 @@ export function equip(g: Campaign, id: number, item: number) {
 }
 export function rest(g: Campaign) {
   if (!g.roster.members.some((m) => m.returns > g.day)) return
-  g.day++
+  advance(g)
   g.log.unshift('Day ' + g.day + '  /  Squad rested in port.')
 }
 

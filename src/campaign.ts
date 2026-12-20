@@ -1,6 +1,18 @@
 import { lifeline, newRoster } from './roster.ts'
 import { byName, callSign, commission, patrol, type Escort } from './fleet.ts'
-export const ports = ['Haven Station', 'Vela Anchorage']
+import {
+  advance,
+  dispatch,
+  newFrontier,
+  ports,
+  price,
+  reputation,
+  route,
+  securePort,
+  supplied,
+  stations,
+} from './frontier.ts'
+export { ports }
 export const ships = ['vanguard', 'escort', 'alien', 'machine', 'raider'] as const
 export type Ship = (typeof ships)[number]
 export type Mission = {
@@ -103,7 +115,8 @@ export const upgrades = {
 } as const
 export function newGame() {
   return {
-    version: 3,
+    version: 4,
+    frontier: newFrontier(),
     roster: newRoster(),
     fleet: [] as Escort[],
     patrols: 0,
@@ -128,15 +141,17 @@ export function record(g: Campaign, message: string) {
 }
 export function jump(g: Campaign, port: number) {
   if (!ports[port] || port === g.port) return
+  advance(g, route(g.port, port).length - 1)
   g.port = port
-  g.day++
   record(g, 'Docked at ' + ports[port] + '.')
 }
 export function upgrade(g: Campaign, key: Upgrade) {
-  const cost = upgrades[key][2]
+  if (!supplied(g)) return
+  const cost = price(g, upgrades[key][2])
   if (g.level[key] >= 2 || cost > g.credits) return
   g.credits -= cost
   g.level[key]++
+  g.frontier.stock[g.port]--
   if (key === 'armor') g.hull += 30
   record(g, upgrades[key][0] + ' upgraded.')
 }
@@ -148,18 +163,21 @@ export function repair(g: Campaign) {
   record(g, 'Repaired ' + points + ' hull.')
 }
 export function resolve(g: Campaign, m: Mission, win: boolean, hull: number, captured = '', fraction = 0.75) {
+  const response = m.id === dispatch(g)?.id
   const repeat = m.id === patrol(g).id
   const rescue = m.id === lifeline(g).id
-  if ((!repeat && !rescue && !available(g).includes(m)) || m.port !== g.port) return
+  if ((!response && !repeat && !rescue && !available(g).includes(m)) || m.port !== g.port) return
   const model = byName(captured)
   if (!model || !m.enemies.includes(model)) captured = ''
   if (m.capture && !captured) win = false
-  g.day++
+  if (win && response) securePort(g)
+  advance(g)
   g.hull = win ? Math.max(1, hull) : Math.max(hull, Math.ceil(maxHull(g) * 0.65))
   if (win) {
+    if (!response) reputation(g, stations[g.port].faction, 1)
     if (repeat) g.patrols++
     else if (rescue) g.roster.rescues++
-    else g.completed.push(m.id)
+    else if (!response) g.completed.push(m.id)
     g.credits += m.reward
     if (model && captured) {
       const ship = commission(g, model, fraction)

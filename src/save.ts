@@ -1,3 +1,4 @@
+import { newFrontier, validFrontier } from './frontier.ts'
 import { newRoster, validRoster } from './roster.ts'
 import { byName, classes, commission, limit, type Escort } from './fleet.ts'
 import { type Campaign, newGame, ports } from './campaign.ts'
@@ -7,7 +8,7 @@ export function readCheckpoint(raw: string | null): Campaign {
   try {
     const saved = JSON.parse(raw || 'null')
     if (
-      (saved?.version === 1 || saved?.version === 2 || saved?.version === 3) &&
+      (saved?.version === 1 || saved?.version === 2 || saved?.version === 3 || saved?.version === 4) &&
       saved.level &&
       [
         saved.day,
@@ -19,6 +20,7 @@ export function readCheckpoint(raw: string | null): Campaign {
         saved.level.guns,
       ].every(Number.isInteger) &&
       ports[saved.port] &&
+      saved.day >= 1 &&
       typeof saved.ending === 'string' &&
       Array.isArray(saved.completed) &&
       saved.completed.every((entry: unknown) => typeof entry === 'string') &&
@@ -27,7 +29,14 @@ export function readCheckpoint(raw: string | null): Campaign {
     ) {
       // The previous release recorded captures newest first and paid the bonus immediately.
       if (saved.version === 1) {
-        const g: Campaign = { ...saved, version: 3, roster: newRoster(), fleet: [], patrols: 0 }
+        const g: Campaign = {
+          ...saved,
+          version: 4,
+          frontier: newFrontier(saved.day),
+          roster: newRoster(),
+          fleet: [],
+          patrols: 0,
+        }
         for (const entry of [...g.log].reverse()) {
           const match = /^Day [0-9]+  \/  (.+) captured\. \+250 CR salvage\.$/.exec(entry)
           const model = match && byName(match[1])
@@ -54,8 +63,12 @@ export function readCheckpoint(raw: string | null): Campaign {
         ) &&
         saved.fleet.filter((s: Escort) => s.active).length <= limit
       ) {
-        if (saved.version === 2) return { ...saved, version: 3, roster: newRoster() }
-        if (validRoster(saved.roster)) return saved
+        if (saved.version === 2)
+          return { ...saved, version: 4, frontier: newFrontier(saved.day), roster: newRoster() }
+        if (validRoster(saved.roster)) {
+          if (saved.version === 3) return { ...saved, version: 4, frontier: newFrontier(saved.day) }
+          if (validFrontier(saved.frontier, saved.day)) return saved
+        }
       }
     }
   } catch {

@@ -1,3 +1,17 @@
+import {
+  dispatch,
+  freighter,
+  hail,
+  lanes,
+  patrolPort,
+  price,
+  route,
+  stations,
+  sectors,
+  factions,
+  supplied,
+  support,
+} from './frontier.ts'
 import '@fontsource/barlow/latin-400.css'
 import '@fontsource/barlow/latin-600.css'
 import '@fontsource/barlow-condensed/latin-600.css'
@@ -33,7 +47,6 @@ import {
   Radio,
   ScrollText,
   ChevronRight,
-  Satellite,
   Navigation,
   Eye,
   HeartPulse,
@@ -245,6 +258,8 @@ function title(text: string, tag: string) {
 function postings() {
   const jobs = available(g)
   if (g.fleet.length || !jobs.length) jobs.push(patrol(g))
+  const response = dispatch(g)
+  if (response) jobs.unshift(response)
   jobs.push(lifeline(g))
   return jobs
 }
@@ -269,7 +284,7 @@ function brief(m: Mission) {
   const squadRequired = !m.enemies.length || !!m.capture
   const blocked = squadRequired && !ready(g)
   const here = g.port === m.port,
-    escort = m.id === 'gate' && g.completed.includes('line')
+    escort = m.enemies.length && support(g, m)
   const briefing =
     m.id === 'line' && g.completed.includes('gate')
       ? 'Two patrol frigates are pinned down at Palisade. Break the blockade to secure the new crossing.'
@@ -281,38 +296,73 @@ function brief(m: Mission) {
     <div class="info"><div>Operation <strong>${combatType(m)}</strong></div>
     <div>${m.enemies.length ? 'Opposition' : 'Deployment'} <strong>${m.enemies.length ? m.enemies.length + ' hostile vessel' + (m.enemies.length > 1 ? 's' : '') : '3 Rangers'}</strong></div>
     ${m.enemies.length && deployed(g).length ? '<div>Escort wing<strong>' + deployed(g).map(callSign).join(' · ') + '</strong></div>' : ''}
-    ${escort ? '<div>Patrol support <strong>1 frigate</strong></div>' : ''}
+    ${escort ? '<div>Patrol support <strong>' + escort + ' frigate' + (escort === 1 ? '' : 's') + '</strong></div>' : ''}
     <div>Reward <strong class="gold">${money(m.reward)}</strong></div>
     ${m.enemies.length ? '<div>Fleet prize + salvage <strong class="gold">+' + money(prizeBonus) + '</strong></div>' : ''}</div>
     ${m.enemies.length ? '<p class="hint">' + (m.capture ? 'Capture required. Disable mode is armed.' : 'Optional capture. Select Prepare boarding [B] to disable the target.') + ' Fire on the shield generator and weapons, then board and seize the bridge. One shuttle per battle. Captured hulls join your fleet on victory.</p>' : ''}
     ${btn('manageSquad', icon(Users) + (ready(g) ? g.roster.slots.map((id) => profiles[id].name).join(' · ') : blocked ? 'Squad injured · Rest or replace' : 'Squad injured · Boarding unavailable') + icon(ChevronRight), 'secondary full')}
     ${g.hull < 60 && m.enemies.length ? btn('yard', 'Low hull · Visit shipyard', 'secondary full') : ''}
-    <div class="actions">${btn('board', 'Back', 'secondary')}${btn(here ? 'launch' : 'jump:' + m.port, here ? 'Launch mission ' + icon(ArrowRight) : 'Jump to ' + ports[m.port] + ' · 1 day', 'primary', here && blocked)}</div>`
+    <div class="actions">${btn('board', 'Back', 'secondary')}${btn(here ? 'launch' : 'jump:' + m.port, here ? 'Launch mission ' + icon(ArrowRight) : 'Jump to ' + ports[m.port] + ' · ' + duration(m.port), 'primary', here && blocked)}</div>`
   )
 }
+let destination = g.port
+function duration(i: number) {
+  const d = route(g.port, i).length - 1
+  return d + ' day' + (d === 1 ? '' : 's')
+}
 function sector() {
-  return (
-    title('Sector map', 'Meridian frontier') +
-    `<div class="chart">
-    <svg class="routes" viewBox="0 0 600 210" preserveAspectRatio="none"><path d="M125 135 L465 70" stroke-dasharray="6 7" stroke="#7adfee" fill="none" /></svg>
-    ${ports.map((name, i) => btn('port:' + i, icon(Satellite) + name, 'node n' + i + (i === g.port ? ' current' : ''))).join('')}
-    </div>` +
-    ports
-      .map(
-        (
-          name,
-          i,
-        ) => `<div class="item"><div><small>${i === g.port ? 'Docked' : '1 day away'} · ${i ? 'Veyri' : 'Human'}</small><h3>${name}</h3>
-    <span class="sub">${
-      postings()
-        .filter((m) => m.port === i)
-        .map((m) => m.title)
-        .join(' · ') || 'No active contracts'
-    }</span></div>
-    ${btn('port:' + i, i === g.port ? 'Board' : 'Jump ' + icon(ArrowRight), i === g.port ? 'secondary' : 'primary')}</div>`,
-      )
-      .join('')
-  )
+  const f = g.frontier,
+    to = destination,
+    local = g.port === to,
+    dest = stations[to],
+    path = route(g.port, to)
+  const distress = dispatch(g, to),
+    convoy = freighter(g.day),
+    patrol = patrolPort(g.day)
+  const lost = f.occupied.includes(to),
+    days = path.length - 1,
+    late = f.alarm === to && g.day + days >= f.deadline
+  const coords = (i: number) => stations[i].x + ',' + stations[i].y
+  const planet = (s: typeof dest, i: number) => {
+    const alert = f.alarm === i,
+      held = f.occupied.includes(i)
+    const tags = [
+      g.port === i ? 'Docked' : '',
+      alert ? 'SOS' : held ? 'Occupied' : '',
+      story(g)?.port === i ? 'Story' : '',
+      convoy === i ? 'Trader' : '',
+      patrol === i ? 'Patrol' : '',
+    ].filter(Boolean)
+    return `<button data-act="plot:${i}" style="left:${s.x}%;top:${s.y}%;--tint:${['#68baff', '#70ffd0', '#ffb76d', '#9f91ff', '#e694d0', '#77dcfa'][i]}" class="world ${i === to ? 'plotted' : ''} ${alert || held ? 'hostile' : ''}" aria-pressed="${to === i}"><i></i><span>${s.name}<small>${tags.join(' · ')}</small></span></button>`
+  }
+  const demand = local && convoy === to && !lost && f.hailed !== g.day
+  return `<div class="atlas"><div class="mapFrame">
+ <div class="rosterTitle"><div><small class="gold"><b class="stripes"></b> Navigation / Day ${day()}</small><h2>Frontier chart</h2></div>
+ <div>${f.alarm >= 0 ? btn('plot:' + f.alarm, icon(Radio) + ' SOS · ' + ports[f.alarm] + ' · ' + (f.deadline - g.day) + 'd left', 'secondary distress') : ''}
+ ${btn('', icon(X), 'close', false, 'Back to bridge')}</div></div>
+ <div class="atlasGrid">
+ <section class="starChart">
+ <div class="zoneNames">${sectors.map((name) => '<small>' + name + '</small>').join('')}</div>
+ <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+ ${lanes.map(([a, b]) => '<polyline points="' + coords(a) + ' ' + coords(b) + '"/>').join('')}
+ <polyline class="course" points="${path.map(coords).join(' ')}"/></svg>
+ ${stations.map(planet).join('')}
+ <div class="mapKey"><small>${icon(Navigation)} ${local ? 'Select a station to plot a course' : path.map((i) => ports[i]).join(' › ')}</small></div>
+ </section>
+ <aside class="stationPane">
+ <small class="gold">${sectors[Math.floor(to / 2)]} / ${local ? 'Docked' : duration(to) + ' away'}</small>
+ <h2>${dest.name}</h2>
+ <p>${dest.contact} · ${factions[dest.faction]}</p>
+ <div class="dockStats"><strong class="${lost ? 'red' : 'mint'}">${lost ? 'Occupied' : f.stock[to] + ' / 3 supply'}</strong><span>${!supplied(g, to) ? 'Upgrades offline' : 'Refits ' + price(g, 100, to) + '%'}</span></div>
+ ${distress ? '<p class="red">' + (lost ? 'Liberate the docks to reopen the yard.' : late ? 'Raiders will take the docks before you arrive.' : 'Defend the station before day ' + f.deadline + '.') + '</p>' : ''}
+ ${patrol === to ? '<p class="mint">Patrol on station · ' + (to >= 2 ? 'Extra frigate in local battles' : 'Guarding the inner lanes') + '</p>' : ''}
+ ${convoy === to ? '<p>Freighter Ansel · ' + (lost ? 'Bypassing blockade' : f.hailed === g.day ? 'Trade complete' : 'Neutral contact') + '</p>' : ''}
+ ${demand ? '<div class="trade">' + btn('hail:0', 'Sell charts · +75 CR', 'secondary') + btn('hail:1', 'Supply docks · +1 standing · −100 CR', 'secondary', g.credits < 100) + '</div>' : ''}
+ ${local && distress ? btn('brief:' + distress.id, icon(Flag) + distress.title, 'primary full') : ''}
+ ${btn('port:' + to, (local ? 'Mission board' : 'Jump · ' + duration(to)) + icon(ArrowRight), local && distress ? 'secondary full' : 'primary full')}
+ <div class="relations"><small>Standing / +2 unlocks 20% off</small>
+ ${factions.map((name, i) => '<div><span>' + name + '</span><b class="' + (f.standing[i] < 0 ? 'red' : 'mint') + '">' + (f.standing[i] > 0 ? '+' : '') + f.standing[i] + '</b></div>').join('')}</div>
+ </aside></div></div></div>`
 }
 let selectedShip = 0
 const statusLabel = (s: Escort) => (!s.hp ? 'Disabled' : s.active ? 'Deployed' : 'Reserve')
@@ -389,13 +439,21 @@ function fleetScreen() {
 function yard() {
   return (
     title('Shipyard', ports[g.port]) +
+    '<p>' +
+    (supplied(g)
+      ? g.frontier.stock[g.port] + ' supply left · Each upgrade uses 1. Local prices ' + price(g, 100) + '%.'
+      : g.frontier.occupied.includes(g.port)
+        ? 'Liberate this port to restore upgrades. Emergency repairs remain available.'
+        : 'Out of stock. A freighter resupplies this port every six days. Try another station.') +
+    '</p>' +
     `<div class="item"><div><small>${g.hull} / ${maxHull(g)} hull</small><h3>Repair hull</h3><span class="sub">3 CR per hull point</span></div>
   ${btn('repair', maxHull(g) === g.hull ? 'Full hull' : money(Math.min(maxHull(g) - g.hull, Math.floor(g.credits / 3)) * 3), 'secondary', g.hull === maxHull(g) || g.credits < 3)}</div>` +
     (Object.keys(upgrades) as Upgrade[])
       .map((k) => {
-        const [name, desc, cost] = upgrades[k]
+        const [name, desc, base] = upgrades[k]
+        const cost = price(g, base)
         return `<div class="item"><div><small>Level ${g.level[k]} / 2</small><h3>${name}</h3><span class="sub">${desc}</span></div>
-    ${btn('buy:' + k, g.level[k] === 2 ? 'Max' : icon(Plus) + money(cost), 'secondary', g.level[k] === 2 || cost > g.credits)}</div>`
+    ${btn('buy:' + k, g.level[k] === 2 ? 'Max' : icon(Plus) + money(cost), 'secondary', !supplied(g) || g.level[k] === 2 || cost > g.credits)}</div>`
       })
       .join('')
   )
@@ -505,7 +563,7 @@ function report() {
     (won
       ? `<p>${summary}</p><div class="line gold">${icon(Coins)} +${money(mission.reward)}</div>${captured ? '<div class="line mint">' + icon(Flag) + ' ' + captured + ' captured · +' + money(prizeBonus) + '</div>' : ''}`
       : (mission.capture ? '<p>The Warden was not secured. Try the capture again.</p>' : '') +
-        '<p>Recovery crews brought the team back to port. Emergency repairs guarantee at least 65% hull. The mission remains available.</p>') +
+        '<p>Recovery crews brought the team back to port. Emergency repairs guarantee at least 65% hull. Check the board for current contracts.</p>') +
     (debrief.length
       ? '<div class="debrief">' + debrief.map((line) => '<div>' + line + '</div>').join('') + '</div>'
       : '') +
@@ -527,8 +585,7 @@ function modal() {
       return board()
     case 'brief':
       return brief(mission)
-    case 'map':
-      return sector()
+
     case 'yard':
       return yard()
     case 'settings':
@@ -572,6 +629,10 @@ function render() {
     return
   }
   view.bridge()
+  if (panel === 'map') {
+    ui.innerHTML = header() + sector()
+    return
+  }
   if (panel === 'crew') {
     ui.innerHTML = header() + crew()
     return
@@ -893,7 +954,10 @@ function togglePause() {
 }
 function launch() {
   if (
-    (!available(g).includes(mission) && mission.id !== patrol(g).id && mission.id !== lifeline(g).id) ||
+    (!available(g).includes(mission) &&
+      mission.id !== patrol(g).id &&
+      mission.id !== lifeline(g).id &&
+      mission.id !== dispatch(g)?.id) ||
     g.port !== mission.port
   )
     return
@@ -1010,7 +1074,7 @@ function command(id: string) {
       panel = 'crew'
       break
     case 'backBrief':
-      panel = 'brief'
+      panel = mission.id.startsWith('defend-') || mission.id.startsWith('free-') ? 'board' : 'brief'
       break
     case 'lifeline':
       mission = lifeline(g)
@@ -1054,6 +1118,16 @@ function command(id: string) {
     case 'brief':
       mission = postings().find((m) => m.id === arg)!
       panel = 'brief'
+      break
+    case 'map':
+      destination = g.port
+      panel = 'map'
+      break
+    case 'plot':
+      destination = i
+      break
+    case 'hail':
+      hail(g, !!i)
       break
     case 'port':
       jump(g, i)

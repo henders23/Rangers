@@ -1,3 +1,4 @@
+import { support } from './frontier.ts'
 import { classes, deployed, callSign } from './fleet.ts'
 import { engineering, maintain, strike } from './engineering.ts'
 import { maxShield, type Campaign, type Mission, type Ship } from './campaign.ts'
@@ -44,7 +45,7 @@ function target(model: Ship, scale: number): Vessel {
   }
 }
 export function engage(g: Campaign, m: Mission) {
-  const escorts = m.id === 'line' ? 2 : m.id === 'gate' && g.completed.includes('line') ? 1 : 0
+  const escorts = support(g, m)
   return {
     enemies: m.enemies.map((model, i) => ({
       ...target(model, m.id === 'gate' ? 1.15 : 1),

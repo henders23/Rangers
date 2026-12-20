@@ -1,3 +1,4 @@
+import { ports } from './frontier.ts'
 import type { Campaign, Mission } from './campaign.ts'
 
 export const classes = {
@@ -69,7 +70,7 @@ export function patrol(g: Campaign): Mission {
     reward: 480,
     enemies,
     title: 'Frontier Patrol',
-    location: g.port ? 'Vela Narrows' : 'Haven Approach',
+    location: ports[g.port] + ' approach',
     briefing:
       'A ' +
       classes[enemies[0]].name +

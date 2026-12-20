@@ -25,7 +25,7 @@ Damage control ties the two scales together. The crew can prioritize the hangar 
 
 Winning a battle with a captured ship adds its surviving hull to the roster. Two escorts can deploy with Vanguard. An armored Warden can screen the capital ship while a Veyri Lance attacks its target. A damaged ship can hold outside weapons range to save repairs. Escort damage carries back to the station even after a withdrawal. A disabled ship needs repairs before it can redeploy.
 
-Frontier Patrol is a repeatable contract at either station. It gives returning captains another chance to collect each ship class after the authored story ends. The current chapter uses three rotating enemy pairs. Faction relationships and territorial change remain planned for the living frontier.
+Frontier Patrol is a repeatable contract at either station. It gives returning captains another chance to collect each ship class after the authored story ends. The current chapter uses three rotating enemy pairs. Faction standing influences refit prices. An unanswered attack can close a local shipyard.
 
 ## Expedition roster • Lifeline
 
@@ -40,7 +40,7 @@ Lifeline sends the team through a damaged freighter to retrieve an engineer. A s
 | 1. Single sector | Two stations, five operations, both battle modes, local checkpoint, ending choice | Complete both endings, take a detour before the story, recover from defeat, reload a checkpoint |
 | 2. Capital ship simulation | Implemented compartment damage, two engineering teams, fires, breaches and boarding during ship combat. Weapon arcs remain planned | A damaged hangar changes squad insertion. A disabled reactor persists through boarding |
 | 3. Expedition roster | Implemented six human, Veyri and synthetic specialists, overwatch, sight lines, injuries, equipment, ranks and extraction | Rescue a wounded engineer, extract early and still complete the next story mission |
-| 4. Living frontier | Three linked sectors, timed patrol movements, neutral contacts, faction standing, civilian traffic and station supply | Ignore a call, return later and see territorial change. A lost port must leave another viable route |
+| 4. Living frontier | Implemented three linked sectors, patrol movements, civilian trade, faction standing, supply, defense and liberation contracts | Ignore a call, return later and see territorial change. A lost port must leave another viable route |
 | 5. Campaign | Author three acts around the origins, purpose and ownership of the gate network. Carry the opening decision into access, prices and allied reinforcements | Complete the campaign by at least two alliances. Test old saves and all critical branches |
 | 6. Release preparation | Low-detail meshes, configurable controls, readable combat cues, audio mix, accessible alternatives, save export and performance budgets | Test on laptops with integrated graphics and desktops at multiple resolutions. Collect playtest data on early losses, confusion and dominant tactics |
 

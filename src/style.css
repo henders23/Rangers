@@ -602,45 +602,6 @@ h3 {
   letter-spacing: 0.1px;
   text-transform: none;
 }
-.chart {
-  height: 195px;
-  background:
-    linear-gradient(#03102244, #031022aa),
-    url(/orbit.webp) center/cover;
-  border: 1px solid var(--edge);
-  position: relative;
-  margin-bottom: 15px;
-}
-.routes {
-  width: 100%;
-  height: 100%;
-}
-.node {
-  position: absolute;
-  flex-direction: column;
-  font-weight: 600;
-  transform: translate(-50%, -32%);
-  text-shadow: 1px 1px 4px #000;
-}
-.n0 {
-  top: 64%;
-  left: 21%;
-}
-.n1 {
-  top: 33%;
-  left: 78%;
-}
-.node svg {
-  width: 45px;
-  height: 45px;
-  padding: 9px;
-  border: 1px solid;
-  border-radius: 50%;
-  background: #0b1c30;
-}
-.current {
-  color: var(--gold);
-}
 #feedback {
   position: absolute;
   top: calc(var(--head) + 10px);
@@ -1782,5 +1743,226 @@ body:has(.barracks) canvas {
   .tactical .orders button.full {
     min-height: 34px;
     margin-top: 7px;
+  }
+}
+
+/* Interstellar navigation */
+body:has(.atlas) canvas {
+  visibility: hidden;
+}
+.atlas {
+  position: absolute;
+  inset: var(--head) 0 0;
+  display: grid;
+  place-items: center;
+  background: #020914bd;
+  pointer-events: auto;
+  overflow: auto;
+  padding: 3vh 4vw;
+}
+.mapFrame {
+  width: min(100%, 1540px);
+}
+.atlasGrid {
+  display: grid;
+  grid-template-columns: 1fr clamp(330px, 28vw, 425px);
+  gap: 1.4vw;
+}
+.starChart,
+.stationPane {
+  border: 1px solid var(--edge);
+}
+.starChart {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 74% 41%, #57336c48, transparent 47%),
+    radial-gradient(ellipse at 22% 60%, #05608845, transparent 50%), #020d1a9c;
+  min-height: clamp(454px, 65vh, 810px);
+}
+.starChart:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(
+      90deg,
+      transparent 33.2%,
+      var(--edge) 33.3%,
+      transparent 33.4%,
+      transparent 66.5%,
+      var(--edge) 66.6%,
+      transparent 66.7%
+    ),
+    radial-gradient(#b2e7ff99 0.75px, transparent 1px) 0 0/97px 89px,
+    radial-gradient(#ffffff75 0.55px, transparent 1px) 0 0/39px 61px,
+    radial-gradient(#91bbfa88 0.65px, transparent 1px) 0 0/53px 37px;
+}
+.starChart > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.starChart polyline {
+  vector-effect: non-scaling-stroke;
+  stroke: #93d4ed66;
+  stroke-dasharray: 5 6;
+  stroke-width: 1.25;
+  fill: none;
+}
+.starChart .course {
+  stroke: var(--gold);
+  stroke-dasharray: none;
+  stroke-width: 2;
+}
+.zoneNames {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  text-align: center;
+  padding-top: 17px;
+}
+.zoneNames small {
+  font-size: 13px;
+  letter-spacing: 3px;
+}
+.world {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: clamp(45px, 5.5vh, 67px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  outline: 1px solid #90bfe56b;
+  outline-offset: 6px;
+}
+.world i {
+  border-radius: 50%;
+  width: 100%;
+  height: 100%;
+  background:
+    radial-gradient(ellipse at 76% 83%, #021021 14%, #051128de 35%, transparent 72%),
+    repeating-linear-gradient(-20deg, transparent 0 3px, #24406940 4px 7px),
+    radial-gradient(circle at 30% 20%, #fff, var(--tint) 34%, #0e273e);
+  box-shadow:
+    inset 2px 1px 6px #d7fbffad,
+    0 0 24px color-mix(in srgb, var(--tint) 50%, transparent);
+}
+.world:before {
+  content: '';
+  position: absolute;
+  inset: -14px;
+  border: 1px dashed #8ecae040;
+  border-radius: 50%;
+}
+.world.plotted,
+.world:hover,
+.world:focus-visible {
+  outline: 2px solid var(--gold);
+  color: var(--gold);
+}
+.world.hostile:before {
+  border: 2px dashed #ff7868;
+}
+.world span {
+  position: absolute;
+  top: calc(100% + 12px);
+  font: 600 clamp(18px, 1.55vw, 27px) var(--display);
+  white-space: nowrap;
+  text-shadow: 0 2px 4px #000;
+  background: #04101dbd;
+  padding: 1px 6px;
+}
+.world small {
+  display: block;
+  color: var(--mint);
+  letter-spacing: 0.7px;
+  font-size: 11px;
+  margin-top: 3px;
+}
+.world.hostile small,
+.distress {
+  color: #ff9f88;
+}
+.mapKey {
+  position: absolute;
+  bottom: 14px;
+  left: 18px;
+}
+.mapKey small {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: var(--gold);
+  font-size: 11px;
+}
+.stationPane {
+  background: #081423ef;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(18px, 1.8vw, 30px);
+  gap: 12px;
+}
+.stationPane h2 {
+  font-size: 36px;
+}
+.stationPane p {
+  font-size: 16px;
+  line-height: 1.23;
+}
+.dockStats,
+.relations div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.dockStats {
+  border-block: 1px solid var(--edge);
+  padding-block: 13px;
+}
+.stationPane .full {
+  margin: 0;
+}
+.relations {
+  margin-top: auto;
+  padding-top: 15px;
+  border-top: 1px solid var(--edge);
+}
+.relations div {
+  margin-top: 9px;
+}
+.relations small {
+  font-size: 11px;
+}
+.trade {
+  display: grid;
+  gap: 6px;
+}
+.trade button {
+  font-size: 15px;
+  min-height: 33px;
+}
+@media (max-height: 800px) {
+  .atlas {
+    padding: 2vh 3vw;
+  }
+  .atlas .rosterTitle {
+    margin-bottom: 1.5vh;
+  }
+  .stationPane {
+    gap: 9px;
+    padding: 16px;
+  }
+  .stationPane h2 {
+    font-size: 31px;
+  }
+  .relations {
+    padding-top: 9px;
+  }
+  .relations div {
+    margin-top: 6px;
+  }
+  .stationPane .full {
+    min-height: 40px;
   }
 }

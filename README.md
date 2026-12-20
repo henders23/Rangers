@@ -1,6 +1,6 @@
 # Rangers
 
-Captain RNS Vanguard across the Meridian frontier. Track a missing convoy, take an independent rescue contract, or join a patrol under fire. This is a playable opening chapter for laptop and desktop browsers with WebGL 2.
+Captain RNS Vanguard across the Meridian frontier. Track a missing convoy, take an independent rescue contract, or join a patrol under fire. This is a space campaign for laptop and desktop browsers with WebGL 2.
 
 [Campaign design and roadmap](docs/CAMPAIGN.md)
 
@@ -20,12 +20,20 @@ Open the local address printed by Vite. Run `npm test` for simulation tests, `np
 ## Captain's quick start
 
 - **Bridge** — Drag to inspect the ship. Scroll to zoom. Click the rotation hint to reset the camera. The sound control enables synthesized effects.
-- **Mission board** — Start *The Silent Convoy* for a solo ship duel. *Hold the Line* starts a five-ship battle. *A Debt of Stars* takes you to Vela for a squad mission. The sector map also lets you travel directly. You can switch between the two ports at any time outside combat.
+- **Mission board** — Start *The Silent Convoy* for a solo ship duel. *Hold the Line* starts a five-ship battle. *A Debt of Stars* takes you to Vela for a squad mission. The sector map also lets you travel directly. Each jump between connected stations takes a day.
 - **Ship combat** — Starts paused. Press Space to engage or pause. Click an enemy readout and select Hull, Weapons or Shields. Batteries fire automatically. Use minus to free reactor power, then plus to assign it. Each point adds battery speed, 1 shield per second or 11% evasion. Press T to fire a shield-piercing torpedo. Three are available per battle with six seconds between shots. Knocking out weapons reduces incoming damage. Destroying the generator strips shields and stops regeneration. Destroy or capture every hostile vessel.
 - **Boarding** — Click a Ranger or use 1–3. Click a blue square to move up to three steps by default or click a red drone to shoot. The percentage is the hit chance. Each unit gets two actions per round. Orthogonally adjacent crates give 25 percentage points of protection against non-adjacent fire. Brace adds 25 for one enemy phase. Striped walls block sight. Press W to spend your remaining actions on overwatch and shoot a moving drone. The medic can heal once per round. E ends your turn. Clear the deck on rescue and relay missions. A ship capture requires control of the bridge.
 - **Shipyard** — Repair damage and buy upgrades with mission credits. Shields and ammunition replenish between missions. The log records your decisions.
 
 The game saves automatically in local storage at station checkpoints. Reloading during combat returns you to your last checkpoint. Settings → New campaign replaces the save after confirmation.
+
+## The living frontier
+
+![The six stations on the frontier chart](docs/chart.jpg)
+
+Open **Sector map**. Select a planet to preview the shortest route and press **Jump**. A hop takes one day. Missions and rest each take a day too. An SOS marks an attack. Launch the local defense contract before the stated day or raiders take the docks. Liberation is harder and pays more. Emergency repairs, travel and mission access remain open everywhere.
+
+A civilian freighter moves daily and replenishes one unit of station supply. Meet it in port to sell charts or fund a full delivery. Every capital ship upgrade uses one supply. Local missions raise standing with the station faction. At +2, upgrades cost 20% less. Negative standing costs 20% extra. A patrol moves every two days and sends a frigate to battles at its current station outside Meridian.
 
 ## Boarding squad
 
@@ -36,7 +44,7 @@ Open **Squad** at a station or select the team in a mission briefing. Deploy thr
 - Plating, a smart sight or jump boots can be equipped one at a time. Each purchase stays with that Ranger. Switch back to owned equipment for free.
 - A successful tactical action earns 30 XP per deployed Ranger, plus 10 per kill and 5 per heal or objective action. Promotions at 40, 100 and 180 XP each add 1 HP and four percentage points of accuracy. Lieutenants also deal one extra damage.
 - Finishing at half health or lower costs one day of recovery. A downed Ranger needs two days. Swap in a reserve, travel, fight a ship battle without boarding or rest for free. Withdrawal still counts for injuries.
-- **Lifeline** is a repeatable rescue at either port. Spend one action beside or on the gold marker, return the carrier to the green airlock and spend one action to extract for 350 CR. If the carrier falls, pick up the engineer where they fell. Surviving drones can be left behind.
+- **Lifeline** is a repeatable rescue at any port. Spend one action beside or on the gold marker, return the carrier to the green airlock and spend one action to extract for 350 CR. If the carrier falls, pick up the engineer where they fell. Surviving drones can be left behind.
 
 Earlier saves retain their campaign and fleet. The starting squad joins at Rookie rank.
 
@@ -65,7 +73,7 @@ Orders can change during a tactical pause or live combat. Every sortie starts in
 
 - **Warden** carries the heaviest armor. **Corsair** has the fastest reload. **Veyri Lance** hits hardest per volley.
 - New captures retain their remaining hull percentage. Damage to your escorts persists after victories, losses and withdrawals. Disabled ships return to reserve. Repairs cost 3 CR per hull point and can be partial.
-- **Frontier Patrol** launches from Fleet command at either station. The next hostile pair rotates after a win. Each victory pays 480 CR, plus the usual bonus for a capture. The patrol stays available after the campaign ending.
+- **Frontier Patrol** launches from Fleet command at any station. The next hostile pair rotates after a win. Each victory pays 480 CR, plus the usual bonus for a capture. The patrol stays available after the campaign ending.
 - Older local saves restore ships recorded in the captain’s log at 75% hull. Previous versions did not store their condition. Migration preserves credits, story choices and prior rewards.
 
 ## Project layout
@@ -73,6 +81,7 @@ Orders can change during a tactical pause or live combat. Every sortie starts in
 | Path | Responsibility |
 | --- | --- |
 | `src/campaign.ts` | Station economy, mission definitions, progression and rewards |
+| `src/frontier.ts` | Travel, deadlines, occupation, supply and diplomacy |
 | `src/fleet.ts` | Captured ships, roster, repairs and repeatable patrols |
 | `src/roster.ts` | Recruitment, loadouts, injuries, promotions and Lifeline |
 | `src/save.ts` | Station checkpoint validation and migration |
@@ -86,4 +95,4 @@ Five project-supplied GLBs are packaged under `public/ships/`. Models 01–05 co
 
 ## Current limits
 
-One sector, two station menus and six authored operations plus repeatable patrols and rescues. Ship interiors use a four-room engineering schematic and three bridge layouts. You can command two escorts and keep additional ships in reserve. Squads use placeholder geometry. The gate decision records an ending. Later sectors and faction politics are in the roadmap.
+Three sectors, six stations and six authored operations plus repeatable patrols and rescues. Ship interiors use a four-room engineering schematic and three bridge layouts. You can command two escorts and keep additional ships in reserve. Squads use placeholder geometry. The gate decision records an ending. The next acts are in the roadmap.
