@@ -256,7 +256,7 @@ export function deck(t: Tactical) {
     tile.position.copy(location(p))
     stage.add(tile)
     // Armored bridge deck with a recessed control plinth and perimeter lighting.
-    const consoleTile = t.objective === p
+    const consoleTile = t.objective === p && t.carrier < 0
     const sel = active(t).pos === p
     const edge = sel ? 0xffba4e : options.includes(p) ? 0x409cba : 0x2c4257
     block(tile, 0, -0.1, 0, 0.98, 0.16, 0.98, edge)
@@ -280,7 +280,17 @@ export function deck(t: Tactical) {
         for (const x of [-0.3, 0.3]) block(tile, x, 0.105, 0, 0.038, 0.013, 0.51, 0xffdb77)
       }
     }
-    if (t.cover.includes(p)) {
+    if (t.extraction && t.exit === p) {
+      for (const x of [-0.36, 0.36]) block(tile, x, 0.048, 0, 0.08, 0.05, 0.78, 0x48ffab)
+    }
+    if (t.walls.includes(p)) {
+      block(tile, 0, 0.29, 0, 0.78, 0.58, 0.66, 0x42576d)
+      block(tile, 0, 0.58, 0, 0.86, 0.05, 0.72, 0x101825)
+      for (let j = -2; j <= 2; j++) {
+        block(tile, j * 0.145, 0.615, 0, 0.075, 0.02, 0.5, 0xffab3b)
+        tile.children.at(-1)!.rotation.y = 0.38
+      }
+    } else if (t.cover.includes(p)) {
       block(tile, 0, 0.19, 0, 0.72, 0.37, 0.67, 0x685647)
       block(tile, 0, 0.38, 0, 0.76, 0.072, 0.7, 0x9d7448)
       block(tile, 0, 0.42, 0, 0.31, 0.02, 0.53, 0x493c31)
@@ -291,6 +301,14 @@ export function deck(t: Tactical) {
     if (u) {
       const man = new T.Group()
       pawn(man, u.hostile, u.hostile ? 0xff4f42 : sel ? 0xffad40 : 0x44aaca)
+      if (!u.hostile) {
+        const tint = [0xf69446, 0x489bff, 0xe2feff, 0xe8be57, 0xbe79ff, 0xffae2d][u.id]
+        block(man, 0, 0.759, 0, 0.22, 0.045, 0.18, tint)
+        if (u.role === 'Gunner' || u.role === 'Sentry')
+          block(man, 0.18, 0.34, 0.31, 0.18, 0.14, 0.49, 0x455465)
+        if (u.role === 'Medic') block(man, -0.2, 0.47, 0, 0.18, 0.08, 0.18, 0x22ffcb)
+        if (u.watch) block(man, 0, 0.05, 0.29, 0.52, 0.04, 0.08, 0x72ffb3)
+      }
       man.rotation.y = u.hostile ? -1 : 1
       tile.add(man)
     }

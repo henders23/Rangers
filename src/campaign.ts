@@ -1,3 +1,4 @@
+import { lifeline, newRoster } from './roster.ts'
 import { byName, callSign, commission, patrol, type Escort } from './fleet.ts'
 export const ports = ['Haven Station', 'Vela Anchorage']
 export const ships = ['vanguard', 'escort', 'alien', 'machine', 'raider'] as const
@@ -102,7 +103,8 @@ export const upgrades = {
 } as const
 export function newGame() {
   return {
-    version: 2,
+    version: 3,
+    roster: newRoster(),
     fleet: [] as Escort[],
     patrols: 0,
     day: 1,
@@ -147,7 +149,8 @@ export function repair(g: Campaign) {
 }
 export function resolve(g: Campaign, m: Mission, win: boolean, hull: number, captured = '', fraction = 0.75) {
   const repeat = m.id === patrol(g).id
-  if ((!repeat && !available(g).includes(m)) || m.port !== g.port) return
+  const rescue = m.id === lifeline(g).id
+  if ((!repeat && !rescue && !available(g).includes(m)) || m.port !== g.port) return
   const model = byName(captured)
   if (!model || !m.enemies.includes(model)) captured = ''
   if (m.capture && !captured) win = false
@@ -155,6 +158,7 @@ export function resolve(g: Campaign, m: Mission, win: boolean, hull: number, cap
   g.hull = win ? Math.max(1, hull) : Math.max(hull, Math.ceil(maxHull(g) * 0.65))
   if (win) {
     if (repeat) g.patrols++
+    else if (rescue) g.roster.rescues++
     else g.completed.push(m.id)
     g.credits += m.reward
     if (model && captured) {

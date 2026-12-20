@@ -1,0 +1,225 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { newGame, resolve, jump, story } from '../src/campaign.ts'
+import {
+  hire,
+  assignRanger,
+  equip,
+  stats,
+  ready,
+  rest,
+  recovery,
+  rank,
+  settleSquad,
+  lifeline,
+} from '../src/roster.ts'
+import {
+  act,
+  endTurn,
+  canSecure,
+  deploy,
+  chance,
+  visible,
+  boardShip,
+  extraction,
+  result,
+} from '../src/tactics.ts'
+import { readCheckpoint } from '../src/save.ts'
+
+test('recruiting, assignment and personal equipment respect ownership and available credits', () => {
+  const g = newGame()
+  const r = g.roster
+  assignRanger(g, 4, 0)
+  equip(g, 4, 3)
+  assert.deepEqual(r.slots, [0, 1, 2])
+  hire(g, 4)
+  hire(g, 4)
+  equip(g, 4, 3)
+  equip(g, 4, 0)
+  equip(g, 4, 3)
+  assert.equal(g.credits, 700)
+  assignRanger(g, 4, 0)
+  assignRanger(g, 4, 1)
+  assert.deepEqual(r.slots, [4, 1, 2])
+  assert.equal(stats(r, 4, false).speed, 5)
+  assert.equal(stats(r, 0, false).speed, 3)
+  g.credits = 149
+  equip(g, 1, 1)
+  hire(g, 3)
+  assert.equal(r.members[1].gear, 0)
+  assert.equal(r.members[3].hired, false)
+  assert.equal(g.credits, 149)
+  assert.deepEqual(readCheckpoint(JSON.stringify(g)), g)
+})
+test('the same specialists, gear and campaign health bonus deploy to every deck', () => {
+  const g = newGame(),
+    r = g.roster
+  hire(g, 3)
+  assignRanger(g, 3, 2)
+  equip(g, 3, 1)
+  equip(g, 1, 2)
+  for (const t of [deploy(false, true, r), boardShip('alien', true, false, true, r), extraction(true, r)]) {
+    assert.equal(t.units[2].name, 'Rook')
+    assert.equal(t.units[2].power, 5)
+    assert.equal(t.units[2].hp, 16)
+    assert.equal(t.units[1].accuracy, 27)
+    assert.equal(t.units[1].range, 9)
+    t.units[0].hp--
+    t.selected = 2
+    act(t, 'heal')
+    assert.equal(t.units[2].ap, 2)
+  }
+})
+test('striped walls block fire both ways, scouts ignore low cover only', () => {
+  const t = deploy(false, false)
+  const [a, , , d] = t.units
+  a.pos = 18
+  d.pos = 21
+  assert.ok(!visible(t, a.pos, d.pos))
+  assert.ok(!visible(t, d.pos, a.pos))
+  assert.equal(chance(t, { ...a, role: 'Scout' }, d), 0)
+  t.walls = []
+  t.cover = [13, 19]
+  assert.equal(chance(t, a, d), 65)
+  assert.equal(chance(t, { ...a, role: 'Scout' }, d), 90)
+})
+test('reaction fire interrupts a moving drone before its attack, sentries cover two steps', () => {
+  for (const id of [0, 5]) {
+    const g = newGame()
+    hire(g, id)
+    assignRanger(g, id, 0)
+    const t = deploy(false, false, g.roster)
+    t.cover = []
+    t.walls = []
+    const [u, , , d] = t.units
+    t.units[4].hp = t.units[5].hp = 0
+    d.pos = 13
+    d.hp = id === 0 ? 4 : 8
+    act(t, 'watch')
+    assert.equal(u.ap, 0)
+    endTurn(t, () => 0)
+    assert.equal(u.hp, u.max)
+    assert.equal(d.hp, 0)
+    assert.equal(u.kills, 1)
+    assert.equal(u.watch, 0)
+    assert.deepEqual(
+      t.traces,
+      id === 0
+        ? [[8, 12]]
+        : [
+            [8, 12],
+            [8, 11],
+          ],
+    )
+    assert.equal(result(t), 'won')
+  }
+})
+test('overwatch expires without shooting a stationary target', () => {
+  const t = deploy(false, false)
+  t.units[4].hp = t.units[5].hp = 0
+  t.units[3].pos = 9
+  act(t, 'watch')
+  endTurn(t, () => 0)
+  assert.deepEqual(t.traces, [[9, 8]])
+  assert.equal(t.units[0].watch, 0)
+  assert.equal(t.units[0].ap, 2)
+})
+test('a downed carrier drops the engineer for a teammate to recover and extract', () => {
+  const g = newGame()
+  hire(g, 4)
+  assignRanger(g, 4, 0)
+  const t = extraction(false, g.roster)
+  const [scout, second, , drone] = t.units
+  t.units[4].hp = t.units[5].hp = 0
+  assert.ok(!canSecure(t))
+  scout.pos = 22
+  scout.hp = 2
+  act(t, 'secure')
+  assert.equal(t.carrier, 4)
+  assert.equal(t.objective, t.exit)
+  endTurn(t, () => 0)
+  assert.equal(scout.hp, 0)
+  assert.equal(t.carrier, -1)
+  assert.equal(t.objective, 22)
+  drone.hp = 0
+  assert.equal(result(t), '')
+  second.pos = 21
+  act(t, 'secure')
+  assert.equal(t.carrier, second.id)
+  second.pos = t.exit + 1
+  assert.ok(!canSecure(t))
+  second.pos = t.exit
+  t.selected = 2
+  assert.ok(!canSecure(t))
+  t.selected = 1
+  act(t, 'secure')
+  assert.equal(second.support, 2)
+  assert.equal(result(t), 'won')
+})
+test('only deployed Rangers earn XP once per action, with permanent rank bonuses', () => {
+  const g = newGame()
+  hire(g, 3)
+  const t = deploy(true, false, g.roster)
+  const m = g.roster.members
+  t.units[0].kills = 1
+  t.units[0].hp -= 3
+  t.selected = 2
+  act(t, 'heal')
+  m[1].xp = 150
+  const lines = settleSquad(g, t, true)
+  assert.match(lines[0], /Corporal/)
+  assert.match(lines[1], /Lieutenant/)
+  assert.deepEqual(settleSquad(g, t, true), [])
+  assert.deepEqual(
+    m.map((x) => x.xp),
+    [40, 180, 35, 0, 0, 0],
+  )
+  assert.equal(m[0].kills, 1)
+  assert.equal(m[3].missions, 0)
+  assert.equal(rank(m[1]), 3)
+  const next = boardShip('machine', false, false, true, g.roster)
+  assert.equal(next.units[0].hp, 11)
+  assert.equal(next.units[1].power, 5)
+  assert.equal(next.units[1].accuracy, 27)
+})
+test('withdrawal gives no XP, wounds clear with free rest, travel or a reserve', () => {
+  const g = newGame()
+  hire(g, 3)
+  g.credits = 0
+  rest(g)
+  assert.equal(g.day, 1)
+  const t = extraction(false, g.roster)
+  t.units[0].kills = 1
+  t.units[0].hp = 0
+  t.units[1].hp = 4
+  settleSquad(g, t, false)
+  resolve(g, lifeline(g), false, g.hull)
+  assert.equal(g.roster.members[0].xp, 0)
+  assert.equal(recovery(g, 0), 2)
+  assert.equal(recovery(g, 1), 1)
+  assert.ok(!ready(g))
+  rest(g)
+  assert.ok(!ready(g))
+  assignRanger(g, 3, 0)
+  assert.ok(ready(g))
+  assignRanger(g, 0, 0)
+  assert.equal(g.roster.slots[0], 3)
+  jump(g, 1)
+  assignRanger(g, 0, 0)
+  assert.equal(g.roster.slots[0], 0)
+  assert.ok(ready(g))
+  assert.equal(g.credits, 0)
+})
+test('Lifeline rotates at both ports, pays once and leaves the story intact', () => {
+  const g = newGame()
+  const initial = story(g),
+    mission = lifeline(g)
+  resolve(g, mission, true, 100)
+  resolve(g, mission, true, 100)
+  assert.equal(g.credits, 1550)
+  assert.notEqual(lifeline(g).id, mission.id)
+  jump(g, 1)
+  resolve(g, lifeline(g), true, 100)
+  assert.equal(g.roster.rescues, 2)
+  assert.equal(story(g), initial)
+})

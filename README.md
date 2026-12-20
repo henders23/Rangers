@@ -22,10 +22,23 @@ Open the local address printed by Vite. Run `npm test` for simulation tests, `np
 - **Bridge** — Drag to inspect the ship. Scroll to zoom. Click the rotation hint to reset the camera. The sound control enables synthesized effects.
 - **Mission board** — Start *The Silent Convoy* for a solo ship duel. *Hold the Line* starts a five-ship battle. *A Debt of Stars* takes you to Vela for a squad mission. The sector map also lets you travel directly. You can switch between the two ports at any time outside combat.
 - **Ship combat** — Starts paused. Press Space to engage or pause. Click an enemy readout and select Hull, Weapons or Shields. Batteries fire automatically. Use minus to free reactor power, then plus to assign it. Each point adds battery speed, 1 shield per second or 11% evasion. Press T to fire a shield-piercing torpedo. Three are available per battle with six seconds between shots. Knocking out weapons reduces incoming damage. Destroying the generator strips shields and stops regeneration. Destroy or capture every hostile vessel.
-- **Boarding** — Click a Ranger or use 1–3. Click a blue square to move up to three steps or click a red drone to shoot. The percentage is the hit chance. Each unit gets two actions per round. Orthogonally adjacent crates give 25 percentage points of protection against non-adjacent fire. Brace adds 25 for one enemy phase. The medic can heal once per round. E ends your turn. Clear the deck on rescue and relay missions. A ship capture requires control of the bridge.
-- **Shipyard** — Repair damage and buy upgrades with mission credits. Crew health, shields and ammunition replenish between missions. The log records your decisions.
+- **Boarding** — Click a Ranger or use 1–3. Click a blue square to move up to three steps by default or click a red drone to shoot. The percentage is the hit chance. Each unit gets two actions per round. Orthogonally adjacent crates give 25 percentage points of protection against non-adjacent fire. Brace adds 25 for one enemy phase. Striped walls block sight. Press W to spend your remaining actions on overwatch and shoot a moving drone. The medic can heal once per round. E ends your turn. Clear the deck on rescue and relay missions. A ship capture requires control of the bridge.
+- **Shipyard** — Repair damage and buy upgrades with mission credits. Shields and ammunition replenish between missions. The log records your decisions.
 
 The game saves automatically in local storage at station checkpoints. Reloading during combat returns you to your last checkpoint. Settings → New campaign replaces the save after confirmation.
+
+## Boarding squad
+
+Open **Squad** at a station or select the team in a mission briefing. Deploy three Rangers. Vale specializes in close combat, Kesh has the longest range and IX-7 heals. Hire Rook for heavy fire, Sira for speed and shots through cover, or AX-4 for two overwatch shots. Select a reserve and choose whom to replace.
+
+![Squad management and specialist equipment](docs/squad.jpg)
+
+- Plating, a smart sight or jump boots can be equipped one at a time. Each purchase stays with that Ranger. Switch back to owned equipment for free.
+- A successful tactical action earns 30 XP per deployed Ranger, plus 10 per kill and 5 per heal or objective action. Promotions at 40, 100 and 180 XP each add 1 HP and four percentage points of accuracy. Lieutenants also deal one extra damage.
+- Finishing at half health or lower costs one day of recovery. A downed Ranger needs two days. Swap in a reserve, travel, fight a ship battle without boarding or rest for free. Withdrawal still counts for injuries.
+- **Lifeline** is a repeatable rescue at either port. Spend one action beside or on the gold marker, return the carrier to the green airlock and spend one action to extract for 350 CR. If the carrier falls, pick up the engineer where they fell. Surviving drones can be left behind.
+
+Earlier saves retain their campaign and fleet. The starting squad joins at Rookie rank.
 
 ## Capture a capital ship
 
@@ -61,6 +74,7 @@ Orders can change during a tactical pause or live combat. Every sortie starts in
 | --- | --- |
 | `src/campaign.ts` | Station economy, mission definitions, progression and rewards |
 | `src/fleet.ts` | Captured ships, roster, repairs and repeatable patrols |
+| `src/roster.ts` | Recruitment, loadouts, injuries, promotions and Lifeline |
 | `src/save.ts` | Station checkpoint validation and migration |
 | `src/battle.ts` | Ship systems, power, fleet simulation and victory conditions |
 | `src/engineering.ts` | Crew assignments, compartment damage, fires and repair clocks |
@@ -68,8 +82,8 @@ Orders can change during a tactical pause or live combat. Every sortie starts in
 | `src/view.ts` | Three.js scene, model loading, camera, effects and tactical board |
 | `src/main.ts` | Interface, input, audio, save handling and game loop |
 
-Five project-supplied GLBs are packaged under `public/ships/`. Models 01–05 correspond to escort, Vanguard, alien, machine and raider. Optimized copies use reduced texture sizes, simplified meshes and meshopt compression. The orbital background is generated artwork. The emblem and tactical pieces are original to this prototype. Fonts are served locally through Fontsource. UI icons are from Lucide.
+Five project-supplied GLBs are packaged under `public/ships/`. Models 01–05 correspond to escort, Vanguard, alien, machine and raider. Optimized copies use reduced texture sizes, simplified meshes and meshopt compression. The orbital background and Ranger portraits are generated artwork. The emblem and tactical pieces are original to this prototype. Fonts are served locally through Fontsource. UI icons are from Lucide.
 
 ## Current limits
 
-One sector, two station menus and six authored operations plus repeatable patrols. Ship interiors use a four-room engineering schematic and three bridge layouts. You can command two escorts and keep additional ships in reserve. Squads use placeholder geometry. Cover changes hit chance, with no line-of-sight blocking yet. The gate decision records an ending. Later sectors, faction politics and recruitable crews are in the roadmap.
+One sector, two station menus and six authored operations plus repeatable patrols and rescues. Ship interiors use a four-room engineering schematic and three bridge layouts. You can command two escorts and keep additional ships in reserve. Squads use placeholder geometry. The gate decision records an ending. Later sectors and faction politics are in the roadmap.

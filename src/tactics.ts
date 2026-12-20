@@ -1,15 +1,5 @@
 import type { Ship } from './campaign.ts'
-export const team = [
-  { name: 'Vale', role: 'Assault', origin: 'Human', skill: 'Close shots deal 2 extra damage.', hp: 10 },
-  { name: 'Kesh', role: 'Marksman', origin: 'Veyri', skill: 'Extended range and +15% accuracy.', hp: 8 },
-  {
-    name: 'IX-7',
-    role: 'Medic',
-    origin: 'Synthetic',
-    skill: 'Repair 5 health on the weakest ally once per round.',
-    hp: 9,
-  },
-]
+import { newRoster, profiles, stats, type Roster } from './roster.ts'
 export const width = 8,
   height = 6
 export const cells = Array.from({ length: width * height }, (_, i) => i)
@@ -18,24 +8,56 @@ export const row = (p: number) => Math.floor(p / width)
 export const distance = (a: number, b: number) => Math.abs(col(a) - col(b)) + Math.abs(row(a) - row(b))
 const neighbors = (pos: number) => cells.filter((x) => distance(x, pos) === 1)
 function unit(name: string, pos: number, hp: number, hostile = false) {
-  return { name, pos, hp, max: hp, hostile, ap: 2, guard: false }
+  return {
+    name,
+    pos,
+    hp,
+    max: hp,
+    hostile,
+    ap: 2,
+    guard: false,
+    watch: 0,
+    kills: 0,
+    support: 0,
+    id: -1,
+    role: 'Drone',
+    speed: 3,
+    accuracy: 0,
+    power: 3,
+    range: 6,
+  }
 }
 export type Unit = ReturnType<typeof unit>
-export function deploy(rescue: boolean, kits: boolean) {
+export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoster()) {
   return {
+    settled: false,
+    extraction: false,
+    carrier: -1,
+    exit: 32,
     objective: -1,
+    walls: rescue ? [20, 35] : [19, 28],
     secured: false,
     round: 1,
     selected: 0,
     medkit: true,
     cover: rescue ? [3, 10, 14, 20, 25, 29, 35, 44] : [4, 10, 13, 19, 28, 33, 37, 42],
     units: [
-      ...team.map((t, i) => unit(t.name, [8, 24, 40][i], t.hp + (kits ? 2 : 0))),
+      ...roster.slots.map((id, i) => {
+        const data = stats(roster, id, kits)
+        return { ...unit(profiles[id].name, [8, 24, 40][i], data.hp), ...data }
+      }),
       ...[7, 23, 46].map((p, i) => unit('Drone ' + (i + 1), p, rescue ? 7 : 8, true)),
     ],
     log: 'Move to a marked tile or select a drone to shoot.',
     traces: [] as [number, number][],
   }
+}
+export function extraction(kits: boolean, roster: Roster) {
+  const t = deploy(true, kits, roster)
+  t.extraction = true
+  t.objective = 22
+  t.log = 'Find the engineer at the gold marker. Return to the green airlock.'
+  return t
 }
 export type Tactical = ReturnType<typeof deploy>
 // Bridge consoles are walkable. A Ranger can operate one from the tile or an adjacent tile.
@@ -44,11 +66,18 @@ const layouts = {
   machine: { objective: 31, cover: [3, 10, 13, 20, 25, 29, 34, 39, 44] },
   alien: { objective: 15, cover: [5, 9, 12, 18, 23, 28, 33, 37, 43] },
 }
-export function boardShip(model: Ship, kits: boolean, breach: boolean, powered: boolean) {
-  const t = deploy(false, kits)
+export function boardShip(
+  model: Ship,
+  kits: boolean,
+  breach: boolean,
+  powered: boolean,
+  roster: Roster = newRoster(),
+) {
+  const t = deploy(false, kits, roster)
   const layout = model === 'machine' || model === 'alien' ? layouts[model] : layouts.raider
   t.objective = layout.objective
   t.cover = layout.cover.slice()
+  t.walls = [layout.cover[2], layout.cover[5]]
   const landing = breach ? [0, 8, 16] : [8, 24, 41]
   const defenders = [6, 22, 46]
   t.units.forEach((u, i) => {
@@ -67,63 +96,102 @@ export function result(t: Tactical) {
 }
 export function canSecure(t: Tactical) {
   const u = active(t)
-  return t.objective >= 0 && !result(t) && !!u.hp && !!u.ap && distance(u.pos, t.objective) <= 1
+  if (t.objective < 0 || result(t) || !u.hp || !u.ap) return false
+  if (t.extraction && t.carrier >= 0) return t.carrier === u.id && u.pos === t.exit
+  return distance(u.pos, t.objective) <= 1
 }
 export const active = (t: Tactical) => t.units[t.selected]
 export const living = (t: Tactical, hostile: boolean) => t.units.filter((u) => u.hp && u.hostile === hostile)
-export function moves(t: Tactical, u: Unit) {
+// Record shortest paths so reaction fire can interrupt a move on any traversed tile.
+function paths(t: Tactical, u: Unit) {
   const blocked = new Set([...t.cover, ...t.units.filter((x) => x.hp).map((x) => x.pos)])
-  let frontier = [u.pos]
-  const reached: number[] = []
-  for (let i = 0; i < 3; i++) {
-    frontier = frontier.flatMap(neighbors).filter((p) => {
-      if (blocked.has(p)) return false
-      blocked.add(p)
-      reached.push(p)
-      return true
-    })
+  const routes = new Map<number, number[]>([[u.pos, []]])
+  for (const [at, route] of routes) {
+    if (route.length >= u.speed) continue
+    for (const p of neighbors(at)) {
+      if (!blocked.has(p) && !routes.has(p)) routes.set(p, [...route, p])
+    }
   }
-  return reached
+  return routes
+}
+export function moves(t: Tactical, u: Unit) {
+  return [...paths(t, u).keys()].slice(1)
+}
+
+// Intersect the shot with each high bulkhead. A line grazing a corner stays open.
+export function visible(t: Tactical, from: number, to: number) {
+  const dx = col(to) - col(from),
+    dy = row(to) - row(from)
+  for (const wall of t.walls) {
+    const x = col(wall) - col(from),
+      y = row(wall) - row(from)
+    if (Math.abs(x * 2 - dx) > Math.abs(dx) || Math.abs(y * 2 - dy) > Math.abs(dy)) continue
+    if (2 * Math.abs(x * dy - y * dx) < Math.abs(dx) + Math.abs(dy)) return false
+  }
+  return true
 }
 export const covered = (t: Tactical, pos: number) => neighbors(pos).some((c) => t.cover.includes(c))
 export function chance(t: Tactical, u: Unit, v: Unit) {
   const d = distance(u.pos, v.pos)
-  const scope = u.name === 'Kesh'
-  if (d > (scope ? 9 : 6)) return 0
-  const base = (u.hostile ? 89 : 105) + (scope ? 15 : 0) - d * 5
-  return Math.min(100, Math.max(15, base - (d > 1 && covered(t, v.pos) ? 25 : 0) - (v.guard ? 25 : 0)))
+  if (d > u.range || !visible(t, u.pos, v.pos)) return 0
+  const base = (u.hostile ? 89 : 105) + u.accuracy - d * 5
+  return Math.min(
+    100,
+    Math.max(15, base - (u.role !== 'Scout' && d > 1 && covered(t, v.pos) ? 25 : 0) - (v.guard ? 25 : 0)),
+  )
 }
 function shoot(t: Tactical, u: Unit, v: Unit, random: () => number) {
   const hit = random() * 100 < chance(t, u, v)
-  const dmg = u.hostile ? 3 : u.name === 'Vale' && distance(u.pos, v.pos) <= 3 ? 6 : 4
-  if (hit) v.hp = Math.max(0, v.hp - dmg)
+  const dmg = u.power + (u.role === 'Assault' && distance(u.pos, v.pos) <= 3 ? 2 : 0)
+  if (hit) {
+    v.hp = Math.max(0, v.hp - dmg)
+    if (!v.hp) {
+      u.kills++
+      if (t.extraction && t.carrier >= 0 && t.carrier === v.id) {
+        t.carrier = -1
+        t.objective = v.pos
+      }
+    }
+  }
   t.traces.push([u.pos, v.pos])
   return hit ? u.name + ' → ' + v.name + ' −' + dmg : u.name + ' missed'
 }
 export function act(
   t: Tactical,
-  cmd: 'move' | 'shoot' | 'guard' | 'heal' | 'secure',
+  cmd: 'move' | 'shoot' | 'guard' | 'heal' | 'secure' | 'watch',
   v = 0,
   random = Math.random,
 ) {
   const u = active(t)
   if (result(t) || !u?.hp || !u.ap) return
   if (cmd === 'secure' && canSecure(t)) {
-    t.secured = true
-    t.log = 'Bridge secured.'
+    u.support++
+    if (t.extraction && t.carrier < 0) {
+      t.carrier = u.id
+      t.objective = t.exit
+      t.log = u.name + ' has the engineer. Return to the green airlock.'
+    } else {
+      t.secured = true
+      t.log = t.extraction ? 'Engineer recovered.' : 'Bridge secured.'
+    }
+  } else if (cmd === 'watch' && living(t, true).length) {
+    u.watch = u.role === 'Sentry' ? 2 : 1
+    u.ap = 1
+    t.log = u.name + ' on overwatch. Will fire on enemy movement.'
   } else if (cmd === 'move' && moves(t, u).includes(v)) {
     u.pos = v
     t.log = covered(t, v) ? u.name + ' in cover.' : u.name + ' moved.'
   } else if (cmd === 'shoot' && t.units[v]?.hostile && t.units[v].hp && chance(t, u, t.units[v])) {
     t.log = shoot(t, u, t.units[v], random) + '.'
-  } else if (cmd === 'guard') {
+  } else if (cmd === 'guard' && !u.guard) {
     u.guard = true
     t.log = u.name + ' braced until next turn.'
-  } else if (cmd === 'heal' && t.medkit && u.name === 'IX-7') {
+  } else if (cmd === 'heal' && t.medkit && u.role === 'Medic') {
     const weak = living(t, false).sort((a, b) => a.hp / a.max - b.hp / b.max)[0]
     if (weak.hp === weak.max) return
     weak.hp = Math.min(weak.max, weak.hp + 5)
     t.medkit = false
+    u.support++
     t.log = 'Field repair on ' + weak.name + '.'
   } else return
   u.ap--
@@ -138,19 +206,37 @@ export function endTurn(t: Tactical, random = Math.random) {
   for (const e of living(t, true)) {
     const target = living(t, false).sort((a, b) => distance(a.pos, e.pos) - distance(b.pos, e.pos))[0]
     if (!target) break
-    const score = (p: number) => distance(p, target.pos) - (covered(t, p) ? 1.5 : 0)
-    if (distance(e.pos, target.pos) > 2)
-      e.pos = [e.pos, ...moves(t, e)].sort((a, b) => score(a) - score(b))[0]
-    if (chance(t, e, target)) events.push(shoot(t, e, target, random))
+    const score = (p: number) =>
+      distance(p, target.pos) - (covered(t, p) ? 1.5 : 0) + (visible(t, p, target.pos) ? 0 : 3)
+    if (distance(e.pos, target.pos) > 2 || !visible(t, e.pos, target.pos)) {
+      const routes = paths(t, e)
+      const dest = [...routes.keys()].sort((a, b) => score(a) - score(b))[0]
+      for (const p of routes.get(dest)!) {
+        e.pos = p
+        for (const watcher of living(t, false)) {
+          if (!e.hp) break
+          if (!watcher.watch || !chance(t, watcher, e)) continue
+          watcher.watch--
+          events.push('Overwatch · ' + shoot(t, watcher, e, random))
+        }
+        if (!e.hp) break
+      }
+    }
+    if (e.hp && chance(t, e, target)) events.push(shoot(t, e, target, random))
   }
   t.log =
     events.join('  ·  ') ||
-    (living(t, true).length ? 'Drones advancing.' : 'Deck clear. Seize the bridge at the gold console.')
+    (living(t, true).length
+      ? 'Drones advancing.'
+      : t.extraction
+        ? 'Deck clear. Return the engineer to the airlock.'
+        : 'Deck clear. Seize the bridge at the gold console.')
   t.round++
   t.medkit = true
   for (const u of living(t, false)) {
     u.ap = 2
     u.guard = false
+    u.watch = 0
   }
   t.selected = Math.max(
     0,

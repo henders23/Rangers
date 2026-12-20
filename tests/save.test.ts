@@ -36,7 +36,7 @@ test('old captures are restored once, including repeated classes, without paying
     ],
   })
   const g = readCheckpoint(raw)
-  assert.equal(g.version, 2)
+  assert.equal(g.version, 3)
   assert.equal(g.credits, legacy.credits)
   assert.deepEqual(
     g.fleet.map((s) => [s.id, s.model, s.active, s.hp]),
@@ -47,4 +47,28 @@ test('old captures are restored once, including repeated classes, without paying
     ],
   )
   assert.deepEqual(readCheckpoint(JSON.stringify(g)), g)
+})
+
+test('v2 saves keep the fleet and story, adding a fresh starting squad', () => {
+  const { roster, ...prior } = readCheckpoint(JSON.stringify(legacy))
+  prior.patrols = 4
+  prior.fleet[0].hp = 20
+  const migrated = readCheckpoint(JSON.stringify({ ...prior, version: 2 }))
+  assert.deepEqual(migrated, { ...prior, roster: newGame().roster })
+})
+test('a malformed roster cannot deploy duplicate, missing or unequipped Rangers', () => {
+  const g = newGame()
+  g.credits = 123
+  for (const slots of [
+    [0, 0, 2],
+    [0, 2, 5],
+    [0, 1, 77],
+    [1, 2],
+  ]) {
+    g.roster.slots = slots
+    assert.deepEqual(readCheckpoint(JSON.stringify(g)), newGame())
+  }
+  g.roster.slots = [0, 1, 2]
+  g.roster.members[0].gear = 3
+  assert.deepEqual(readCheckpoint(JSON.stringify(g)), newGame())
 })

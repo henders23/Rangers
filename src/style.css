@@ -1512,3 +1512,275 @@ body:has(.wingOrders) canvas.battle {
     padding-block: 6px;
   }
 }
+
+/* Personnel station */
+body:has(.barracks) canvas {
+  visibility: hidden;
+}
+.barracks {
+  position: absolute;
+  inset: var(--head) 0 0;
+  background: linear-gradient(100deg, #050e1ad9, #03101caa);
+  pointer-events: auto;
+  overflow: auto;
+  display: grid;
+  place-items: center;
+  padding: 3vh 4vw;
+}
+.rosterFrame {
+  width: min(100%, 1460px);
+}
+.rosterTitle,
+.rosterTitle > div:last-child,
+.rankRow,
+.person,
+.gear,
+.attributes,
+.swap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.rosterTitle,
+.rankRow,
+.gear,
+.attributes {
+  justify-content: space-between;
+}
+.rosterTitle {
+  margin-bottom: 2.6vh;
+}
+.rosterTitle small {
+  display: flex;
+  gap: 12px;
+}
+.rosterTitle h2,
+.profile h2 {
+  font-size: clamp(37px, 3.6vw, 62px);
+  margin-top: 7px;
+  text-transform: uppercase;
+}
+.rosterTitle .primary,
+.rosterTitle .secondary {
+  min-height: 40px;
+  font-size: 16px;
+}
+.crewLayout {
+  display: grid;
+  gap: 1.45vw;
+  grid-template-columns: 26% 1fr 32%;
+}
+.crewLayout > aside,
+.loadout,
+.dossier {
+  background: #091524f2;
+  border: 1px solid var(--edge);
+  padding: clamp(16px, 1.5vw, 26px);
+  min-width: 0;
+}
+.crewLayout > aside,
+.loadout {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1vh, 13px);
+}
+.crewLayout > aside > small,
+.loadout > small {
+  margin: 6px 0;
+  display: block;
+}
+.person + small {
+  margin-top: 16px !important;
+}
+.portrait {
+  display: block;
+  background: url(/rangers.webp) no-repeat;
+  background-size: 300% 200%;
+  aspect-ratio: 1;
+  flex: none;
+}
+.person {
+  flex: 1;
+  text-align: left;
+  border: 1px solid var(--edge);
+  justify-content: start;
+  padding: 5px 10px 5px 5px;
+  background: #101e2e;
+}
+.person .portrait {
+  height: clamp(44px, 6.7vh, 72px);
+}
+.person span strong,
+.gear strong,
+.rankRow strong {
+  font: 600 23px var(--display);
+}
+.person small,
+.gear small {
+  letter-spacing: 1px;
+  font-size: 11px;
+}
+.person span small,
+.gear em {
+  display: block;
+  margin-top: 3px;
+}
+.person > small {
+  margin-left: auto;
+}
+.crewLayout .dossier {
+  padding: 0;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+}
+.dossier > .portrait {
+  position: absolute;
+  inset: 0 auto auto 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  z-index: -1;
+}
+.profile {
+  padding: 24% 7% 6%;
+  background: linear-gradient(transparent, #081320ed 47%, #081320 85%);
+}
+.profile p {
+  margin-top: 10px;
+  min-height: 45px;
+}
+.attributes {
+  background: #081320;
+  padding: 5% 7%;
+  border-top: 1px solid var(--edge);
+}
+.attributes strong {
+  font: 600 26px var(--display);
+  display: block;
+  margin-top: 4px;
+}
+.attributes small {
+  font-size: 11px;
+}
+.loadout p {
+  font-size: 14px;
+}
+.loadout .bar {
+  flex: none;
+}
+.loadout > small {
+  margin-top: 10px;
+  color: var(--gold);
+}
+.gear {
+  flex: 1;
+  border: 1px solid var(--edge);
+  text-align: left;
+  padding: 8px 12px;
+}
+.gear strong {
+  font-size: 20px;
+}
+.gear em {
+  font: 14px Barlow;
+}
+.gear.selected small {
+  color: var(--gold);
+}
+.assignment {
+  border-top: 1px solid var(--edge);
+  padding-top: 12px;
+  margin-top: 5px;
+  min-height: 68px;
+}
+.assignment .full {
+  margin: 0;
+}
+.swap {
+  gap: 5px;
+  margin-top: 6px;
+}
+.swap button {
+  flex: 1;
+  padding: 0 6px;
+  min-height: 32px;
+  font-size: 16px;
+}
+.orders .portrait {
+  height: 32px;
+}
+.orders button:not(.full):disabled {
+  opacity: 0.65;
+}
+.orders button:not(.full) {
+  gap: 7px;
+  padding-inline: 6px;
+  font-size: 15px;
+}
+.orders button:not(.full) b {
+  font-size: 12px;
+}
+.tactical .orders {
+  padding: 16px 18px;
+}
+.tactical .orders button.full {
+  margin-top: 9px;
+  min-height: 37px;
+  font-size: 16px;
+}
+.tactical .ticker {
+  font-size: 13px;
+  line-height: 1.5;
+  bottom: 1.7vh;
+}
+.tile.exitTile {
+  box-shadow:
+    inset 0 0 0 2px #58e2af,
+    inset 0 0 27px #50d9a455;
+  color: var(--mint);
+}
+.exitTile > svg {
+  height: 27px;
+  width: 27px;
+}
+@media (max-height: 760px), (max-width: 1170px) {
+  .barracks {
+    padding: 2.5vh 3vw;
+  }
+  .rosterTitle {
+    margin-bottom: 2vh;
+  }
+  .crewLayout > aside,
+  .loadout {
+    padding: 14px;
+    gap: 6px;
+  }
+  .person {
+    gap: 7px;
+  }
+  .person .portrait {
+    height: 43px;
+  }
+  .gear {
+    padding: 6px 9px;
+  }
+  .gear em {
+    font-size: 13px;
+  }
+  .loadout p {
+    line-height: 1.3;
+  }
+  .assignment {
+    min-height: 61px;
+  }
+  .tactical .orders {
+    padding: 12px;
+  }
+  .tactical .orders button.full {
+    min-height: 34px;
+    margin-top: 7px;
+  }
+}
