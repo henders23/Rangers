@@ -8,7 +8,11 @@ export function readCheckpoint(raw: string | null): Campaign {
   try {
     const saved = JSON.parse(raw || 'null')
     if (
-      (saved?.version === 1 || saved?.version === 2 || saved?.version === 3 || saved?.version === 4) &&
+      (saved?.version === 1 ||
+        saved?.version === 2 ||
+        saved?.version === 3 ||
+        saved?.version === 4 ||
+        saved?.version === 5) &&
       saved.level &&
       [
         saved.day,
@@ -31,7 +35,9 @@ export function readCheckpoint(raw: string | null): Campaign {
       if (saved.version === 1) {
         const g: Campaign = {
           ...saved,
-          version: 4,
+          version: 5,
+          alliance: -1,
+          finale: '',
           frontier: newFrontier(saved.day),
           roster: newRoster(),
           fleet: [],
@@ -64,10 +70,26 @@ export function readCheckpoint(raw: string | null): Campaign {
         saved.fleet.filter((s: Escort) => s.active).length <= limit
       ) {
         if (saved.version === 2)
-          return { ...saved, version: 4, frontier: newFrontier(saved.day), roster: newRoster() }
+          return {
+            ...saved,
+            version: 5,
+            alliance: -1,
+            finale: '',
+            frontier: newFrontier(saved.day),
+            roster: newRoster(),
+          }
         if (validRoster(saved.roster)) {
-          if (saved.version === 3) return { ...saved, version: 4, frontier: newFrontier(saved.day) }
-          if (validFrontier(saved.frontier, saved.day)) return saved
+          if (saved.version === 3)
+            return { ...saved, version: 5, alliance: -1, finale: '', frontier: newFrontier(saved.day) }
+          if (validFrontier(saved.frontier, saved.day)) {
+            if (saved.version === 4) return { ...saved, version: 5, alliance: -1, finale: '' }
+            if (
+              [-1, 0, 1, 2].includes(saved.alliance) &&
+              ['', 'charter', 'keeper'].includes(saved.finale) &&
+              (!saved.finale || saved.alliance >= 0)
+            )
+              return saved
+          }
         }
       }
     }

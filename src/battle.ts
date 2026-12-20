@@ -48,7 +48,7 @@ export function engage(g: Campaign, m: Mission) {
   const escorts = support(g, m)
   return {
     enemies: m.enemies.map((model, i) => ({
-      ...target(model, m.id === 'gate' ? 1.15 : 1),
+      ...target(model, m.id === 'dawn' ? 1.45 : m.story >= 6 ? 1.25 : m.id === 'gate' ? 1.15 : 1),
       timer: 3 + i * 1.5,
     })),
     flight: deployed(g).map((s) => ({

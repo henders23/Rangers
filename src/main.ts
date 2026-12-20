@@ -1,3 +1,4 @@
+import { actLabel, decide, options, pending, epilogue } from './story.ts'
 import {
   dispatch,
   freighter,
@@ -69,7 +70,6 @@ import {
   story,
   repair,
   upgrade,
-  record,
   jump,
   resolve,
   type Campaign,
@@ -101,7 +101,7 @@ import {
   visible,
   extraction,
   living,
-  deploy,
+  storyDeck,
   cells,
   act,
   endTurn,
@@ -237,8 +237,10 @@ function home() {
         ? 'Investigate the distress signal in Echo Drift.'
         : next.id === 'relay'
           ? 'Board Relay Seven and recover its logs.'
-          : 'Break the blockade at Meridian Gate.'
-    : escapeText(g.ending)
+          : next.id === 'gate'
+            ? 'Break the blockade at Meridian Gate.'
+            : combatType(next) + ' at ' + next.location + '.'
+    : epilogue(g)
   return `<div class="identity">
     <div class="overline gold"><b class="stripes"></b> Ranger-class dreadnought</div>
     <h1>RNS Vanguard</h1>
@@ -247,8 +249,8 @@ function home() {
     <div class="hud">${status()}
     ${btn('resetView', icon(Mouse) + ' Drag to rotate ' + icon(Scan), 'rotate', false, 'Drag to rotate, scroll to zoom, click to reset')}
     <div class="mission">
-      <div class="overline gold">${icon(Crosshair)} ${next ? 'Story mission  /  0' + next.story : 'Campaign complete'}</div>
-      <h2>${next?.title || 'The Crossing'}</h2><p>${objective}</p>
+      <div class="overline gold">${icon(Crosshair)} ${next ? actLabel(next.story) : 'Campaign complete'}</div>
+      <h2>${next?.title || (g.finale === 'charter' ? 'Free Passage' : 'The New Keeper')}</h2><p>${objective}</p>
       ${btn('board', icon(ScrollText) + ' Mission board ' + icon(ArrowRight), 'primary full')}
     </div></div>`
 }
@@ -290,13 +292,13 @@ function brief(m: Mission) {
       ? 'Two patrol frigates are pinned down at Palisade. Break the blockade to secure the new crossing.'
       : m.briefing
   return (
-    title(m.title, kind(m)) +
+    title(m.title, m.story ? actLabel(m.story) + ' · ' + m.story + ' / 9' : kind(m)) +
     `<div class="line">${icon(Navigation)} ${ports[m.port]} / ${m.location}</div>
     <p>${briefing}</p>
     <div class="info"><div>Operation <strong>${combatType(m)}</strong></div>
     <div>${m.enemies.length ? 'Opposition' : 'Deployment'} <strong>${m.enemies.length ? m.enemies.length + ' hostile vessel' + (m.enemies.length > 1 ? 's' : '') : '3 Rangers'}</strong></div>
     ${m.enemies.length && deployed(g).length ? '<div>Escort wing<strong>' + deployed(g).map(callSign).join(' · ') + '</strong></div>' : ''}
-    ${escort ? '<div>Patrol support <strong>' + escort + ' frigate' + (escort === 1 ? '' : 's') + '</strong></div>' : ''}
+    ${escort ? '<div>Allied support <strong>' + escort + ' frigate' + (escort === 1 ? '' : 's') + '</strong></div>' : ''}
     <div>Reward <strong class="gold">${money(m.reward)}</strong></div>
     ${m.enemies.length ? '<div>Fleet prize + salvage <strong class="gold">+' + money(prizeBonus) + '</strong></div>' : ''}</div>
     ${m.enemies.length ? '<p class="hint">' + (m.capture ? 'Capture required. Disable mode is armed.' : 'Optional capture. Select Prepare boarding [B] to disable the target.') + ' Fire on the shield generator and weapons, then board and seize the bridge. One shuttle per battle. Captured hulls join your fleet on victory.</p>' : ''}
@@ -554,6 +556,7 @@ function settings() {
 let captured = ''
 let debrief: string[] = []
 function report() {
+  const choices = options(g)
   const summary =
     mission.id === 'line' && g.completed.includes('gate')
       ? 'The shipping lane is clear. Patrol Command can protect civilian traffic again.'
@@ -567,15 +570,14 @@ function report() {
     (debrief.length
       ? '<div class="debrief">' + debrief.map((line) => '<div>' + line + '</div>').join('') + '</div>'
       : '') +
-    (squadReport.length && (mission.id !== 'gate' || !won || g.ending)
+    (squadReport.length && !choices.length
       ? btn('crew', icon(Users) + (ready(g) ? 'Review squad' : 'Manage injuries'), 'secondary full')
       : '') +
-    (captured && (mission.id !== 'gate' || g.ending)
+    (captured && !choices.length
       ? btn('fleet', icon(Waypoints) + ' Inspect new escort', 'secondary full')
       : '') +
-    (mission.id === 'gate' && won && !g.ending
-      ? btn('open', 'Open the gate to all', 'primary full') +
-        btn('patrol', 'Give the key to the patrol', 'secondary full')
+    (choices.length
+      ? choices.map(([id, label]) => btn(id, label, 'secondary full')).join('')
       : btn('', won ? 'Return to bridge' : 'Regroup on the bridge', 'primary full'))
   )
 }
@@ -974,7 +976,7 @@ function launch() {
     tactical =
       mission.id === lifeline(g).id
         ? extraction(g.completed.includes('rescue'), g.roster)
-        : deploy(mission.id === 'rescue', g.completed.includes('rescue'), g.roster)
+        : storyDeck(mission.id, g.completed.includes('rescue'), g.roster)
 }
 function command(id: string) {
   const [cmd, arg] = id.split(':'),
@@ -1053,8 +1055,13 @@ function command(id: string) {
     render()
     return
   }
-  if (panel === 'report' && won && mission.id === 'gate' && !g.ending && !['open', 'patrol'].includes(cmd)) {
-    feedback('Choose who controls the gate to finish the story.')
+  if (pending(g)) {
+    if (decide(g, cmd)) {
+      panel = ''
+      save()
+      render()
+    } else feedback('Choose an outcome to continue.')
+
     return
   }
   switch (cmd) {
@@ -1146,15 +1153,6 @@ function command(id: string) {
       upgrade(g, arg as Upgrade)
       feedback(upgrades[arg as Upgrade][0] + ' installed.')
       break
-    case 'open':
-    case 'patrol':
-      g.ending =
-        cmd === 'open'
-          ? 'The convoy is home. All fleets share the gate.'
-          : 'The convoy is home. The patrol holds the gate.'
-      record(g, g.ending)
-      panel = ''
-      break
     default:
       panel = cmd
   }
@@ -1231,8 +1229,8 @@ function frame(now: number) {
   last = now
   requestAnimationFrame(frame)
 }
-if (g.completed.includes('gate') && !g.ending) {
-  mission = missions.find((m) => m.id === 'gate')!
+if (pending(g)) {
+  mission = missions.find((m) => m.id === pending(g))!
   won = true
   panel = 'report'
 }

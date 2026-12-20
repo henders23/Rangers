@@ -158,7 +158,8 @@ export function securePort(g: Campaign) {
 }
 export function support(g: Campaign, m: Mission) {
   if (m.id === 'line') return 2
-  const promised = m.id === 'gate' && g.completed.includes('line')
+  const promised =
+    (m.id === 'gate' && g.completed.includes('line')) || m.id === 'seal' || (m.story >= 7 && g.alliance >= 0)
   const patrol = patrolPort(g.day) === m.port && m.port >= 2
   return Number(promised) + Number(patrol)
 }

@@ -27,6 +27,16 @@ Open the local address printed by Vite. Run `npm test` for simulation tests, `np
 
 The game saves automatically in local storage at station checkpoints. Reloading during combat returns you to your last checkpoint. Settings → New campaign replaces the save after confirmation.
 
+## Campaign
+
+Each run has nine story missions across three acts. The mission board keeps optional contracts available between story operations and after the ending.
+
+1. **The Silent Convoy** follows a distress call to Meridian Gate. Your gate policy grants access to a different lead and improves standing with the Patrol or Choir.
+2. **The First Signal** traces the crossing back to its engineer. Rescue the witness, capture the memory vault and choose a partner.
+3. **Borrowed Light** opens with a mission specific to your alliance. Your partner reinforces the final battle. Choose a custodian or give every port its own key.
+
+Older campaigns that completed the crossing continue into Act II. Decisions save at the station. If you reload while deciding, the choice reopens without paying the mission reward twice.
+
 ## The living frontier
 
 ![The six stations on the frontier chart](docs/chart.jpg)
@@ -80,6 +90,7 @@ Orders can change during a tactical pause or live combat. Every sortie starts in
 
 | Path | Responsibility |
 | --- | --- |
+| `src/story.ts` | Later acts, alliance routes and endings |
 | `src/campaign.ts` | Station economy, mission definitions, progression and rewards |
 | `src/frontier.ts` | Travel, deadlines, occupation, supply and diplomacy |
 | `src/fleet.ts` | Captured ships, roster, repairs and repeatable patrols |
@@ -95,4 +106,4 @@ Five project-supplied GLBs are packaged under `public/ships/`. Models 01–05 co
 
 ## Current limits
 
-Three sectors, six stations and six authored operations plus repeatable patrols and rescues. Ship interiors use a four-room engineering schematic and three bridge layouts. You can command two escorts and keep additional ships in reserve. Squads use placeholder geometry. The gate decision records an ending. The next acts are in the roadmap.
+Three sectors, six stations and 15 authored operations across all branches plus repeatable patrols, rescues, defenses and liberations. Ship interiors use a four-room engineering schematic and three bridge layouts. You can command two escorts and keep additional ships in reserve. Squads use placeholder geometry.

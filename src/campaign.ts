@@ -1,3 +1,4 @@
+import { continuation, eligible, pending } from './story.ts'
 import { lifeline, newRoster } from './roster.ts'
 import { byName, callSign, commission, patrol, type Escort } from './fleet.ts'
 import {
@@ -106,6 +107,7 @@ export const missions: Mission[] = [
     report:
       'The survey keys are intact. Haven traffic control has plotted a safe route for the missing ships.',
   },
+  ...continuation,
 ]
 export type Upgrade = 'armor' | 'guns' | 'shield'
 export const upgrades = {
@@ -115,7 +117,9 @@ export const upgrades = {
 } as const
 export function newGame() {
   return {
-    version: 4,
+    version: 5,
+    alliance: -1,
+    finale: '',
     frontier: newFrontier(),
     roster: newRoster(),
     fleet: [] as Escort[],
@@ -133,7 +137,8 @@ export function newGame() {
 export type Campaign = ReturnType<typeof newGame>
 export const maxHull = (g: Campaign) => 100 + g.level.armor * 30
 export const maxShield = (g: Campaign) => 40 + g.level.shield * 15
-export const story = (g: Campaign) => missions.find((m) => m.story && !g.completed.includes(m.id))
+export const story = (g: Campaign) =>
+  pending(g) ? undefined : missions.find((m) => m.story && eligible(g, m) && !g.completed.includes(m.id))
 export const available = (g: Campaign) =>
   missions.filter((m) => !g.completed.includes(m.id) && (!m.story || story(g) === m))
 export function record(g: Campaign, message: string) {

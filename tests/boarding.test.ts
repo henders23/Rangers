@@ -155,8 +155,14 @@ test('a returning captain can play the capture contract without resetting any st
   const g = newGame()
   g.completed = ['echo', 'line', 'relay', 'rescue', 'gate']
   g.ending = 'The convoy is home. All fleets share the gate.'
-  assert.deepEqual(available(g), [prize])
+  assert.deepEqual(
+    available(g).map((m) => m.id),
+    ['prize', 'voices'],
+  )
   resolve(g, prize, true, 90, 'Warden')
   assert.equal(g.ending, 'The convoy is home. All fleets share the gate.')
-  assert.deepEqual(available(g), [])
+  assert.deepEqual(
+    available(g).map((m) => m.id),
+    ['voices'],
+  )
 })

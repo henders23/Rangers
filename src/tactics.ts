@@ -243,3 +243,24 @@ export function endTurn(t: Tactical, random = Math.random) {
     t.units.findIndex((u) => u.hp && !u.hostile),
   )
 }
+
+// Authored layouts keep the same interaction rules as patrol and boarding decks.
+export function storyDeck(id: string, kits: boolean, roster: Roster) {
+  const t = id === 'witness' ? extraction(kits, roster) : deploy(id === 'rescue', kits, roster)
+  const maps: Record<string, number[]> = {
+    voices: [2, 5, 12, 17, 21, 26, 30, 35, 38, 44],
+    witness: [3, 10, 14, 17, 19, 27, 30, 36, 42],
+    sanctuary: [4, 9, 13, 18, 21, 28, 33, 37, 43],
+    signal: [1, 4, 11, 14, 17, 12, 26, 29, 34, 38, 45],
+  }
+  if (maps[id]) {
+    t.cover = maps[id]
+    t.walls = [t.cover[2], t.cover[5], t.cover[7]]
+    if (id === 'witness') t.objective = 37
+    if (id === 'signal' || id === 'sanctuary') {
+      t.units.push(unit('Drone 4', 15, 9, true))
+      t.units.slice(3).forEach((u) => (u.hp = u.max = 10))
+    }
+  }
+  return t
+}

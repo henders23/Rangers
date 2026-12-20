@@ -33,6 +33,12 @@ Three active Rangers share each deployment. Recruit up to three reserves and inv
 
 Lifeline sends the team through a damaged freighter to retrieve an engineer. A scout can make the run while a sentry covers the return path. Tall striped bulkheads interrupt fire. A downed carrier leaves the engineer on the deck for another Ranger to recover. The objective ends the encounter even if hostile drones survive.
 
+## The First Signal and Borrowed Light
+
+The crossing keeps a copy of each traveller. A message from the Choir or an intercepted manifest leads the Rangers to the engineer who built the gate. Bringing the engineer back and capturing a Warden reveals how many people still hold passages open. The captain can support the Patrol evacuation, find sanctuary with the Veyri or transfer the imprints to a new generation of Wardens.
+
+The last act brings the first twelve volunteers home. A shared charter lets each station run its own crossing. Handing control to an ally produces a different policy for each alliance. The captain can continue patrols and rescues after the decision.
+
 ## Development order
 
 | Milestone | Playable change | Test before moving on |
@@ -41,7 +47,7 @@ Lifeline sends the team through a damaged freighter to retrieve an engineer. A s
 | 2. Capital ship simulation | Implemented compartment damage, two engineering teams, fires, breaches and boarding during ship combat. Weapon arcs remain planned | A damaged hangar changes squad insertion. A disabled reactor persists through boarding |
 | 3. Expedition roster | Implemented six human, Veyri and synthetic specialists, overwatch, sight lines, injuries, equipment, ranks and extraction | Rescue a wounded engineer, extract early and still complete the next story mission |
 | 4. Living frontier | Implemented three linked sectors, patrol movements, civilian trade, faction standing, supply, defense and liberation contracts | Ignore a call, return later and see territorial change. A lost port must leave another viable route |
-| 5. Campaign | Author three acts around the origins, purpose and ownership of the gate network. Carry the opening decision into access, prices and allied reinforcements | Complete the campaign by at least two alliances. Test old saves and all critical branches |
+| 5. Campaign | Implemented three acts, gate policy, alliance missions, reinforcements and a final decision at Far Beacon | Complete the campaign by at least two alliances. Test old saves and all critical branches |
 | 6. Release preparation | Low-detail meshes, configurable controls, readable combat cues, audio mix, accessible alternatives, save export and performance budgets | Test on laptops with integrated graphics and desktops at multiple resolutions. Collect playtest data on early losses, confusion and dominant tactics |
 
 ## Technical direction
