@@ -710,7 +710,9 @@ function modal() {
       return ''
   }
 }
+const sky = document.querySelector('#sky')!
 function render() {
+  sky.setAttribute('data-port', String(g.port))
   if (tactical) {
     renderTactics(tactical)
     return
@@ -993,9 +995,20 @@ function renderTactics(t: Tactical) {
     ${u.role === 'Medic' ? btn('heal', 'Repair weakest', 'secondary full', !u.ap || !t.medkit || !t.units.some((x) => x.hp && !x.hostile && x.hp < x.max)) : ''}
     ${btn('guard', icon(Shield) + ' Brace · −25% hit', 'secondary full', !u.ap || u.guard)}
     ${btn('end', 'End turn [' + keyName('end') + '] ' + icon(ArrowRight), 'primary full')}</div><div class="ticker">${t.log}</div></div>${withdrawBox()}`
-  view.deck(t)
+  view.deck(
+    t,
+    battle?.enemies[battle.index].model ??
+      (t.extraction ? 'rescue' : stations[g.port].faction === 2 ? 'machine' : 'alien'),
+  )
 }
-function finish(win: boolean) {
+let transition: number | undefined
+function showReport() {
+  clearTimeout(transition)
+  transition = undefined
+  document.body.classList.remove('aftermath')
+  render()
+}
+function finish(win: boolean, hold = 0) {
   if (tactical) squadReport = settleSquad(g, tactical, win)
   if (battle?.boarding) {
     disembark(battle, win)
@@ -1035,7 +1048,11 @@ function finish(win: boolean) {
   panel = 'report'
   save()
   tone(win ? 820 : 120, 0.4)
-  render()
+  // Commit the result immediately, then let the last volley play out.
+  if (hold > 0) {
+    document.body.classList.add('aftermath')
+    transition = window.setTimeout(showReport, hold)
+  } else render()
 }
 function startBoarding(b: Battle) {
   if (!ready(g) || !embark(b)) return
@@ -1089,6 +1106,10 @@ function launch() {
         : storyDeck(mission.id, g.completed.includes('rescue'), g.roster)
 }
 function command(id: string) {
+  if (transition !== undefined) {
+    showReport()
+    return
+  }
   const [cmd, arg] = id.split(':'),
     i = Number(arg)
   if (damagePanel && battle) {
@@ -1141,7 +1162,9 @@ function command(id: string) {
     if (cmd === 'torpedo') fire(battle)
     if (cmd === 'plus' || cmd === 'minus') power(battle, i, cmd === 'plus' ? 1 : -1)
     if (outcome(battle)) {
-      finish(outcome(battle) === 'won')
+      const wreck = view.syncShips(battle)
+      if (wreck) tone(82, 0.76)
+      finish(outcome(battle) === 'won', wreck ? 1250 : 0)
       return
     }
     render()
@@ -1159,9 +1182,11 @@ function command(id: string) {
       cmd === 'secure'
     )
       act(tactical, cmd, i)
-    if (tactical.traces.length) tone(220, 0.2)
+    if (tactical.cues.some((c) => c.kind === 'fire')) tone(220, 0.2)
     if (result(tactical)) {
-      finish(result(tactical) === 'won')
+      const lastShot = tactical.cues.some((c) => c.kind === 'fire') && view.animated()
+      if (lastShot) renderTactics(tactical)
+      finish(result(tactical) === 'won', lastShot ? view.deckTime() + 80 : 0)
       return
     }
     render()
@@ -1323,6 +1348,10 @@ ui.addEventListener('input', (e) => {
 })
 addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.altKey || e.metaKey) return
+  if (transition !== undefined) {
+    if (e.code === 'Escape' || e.code === 'Space') showReport()
+    return
+  }
   if (e.code === 'Space' && (battle || tactical)) e.preventDefault()
   if (binding) {
     e.preventDefault()
@@ -1379,8 +1408,9 @@ function frame(now: number) {
     const wasPaused = battle.paused
     step(battle, Math.min(0.5, (now - last) / 1000))
     if (battle.shots.length) tone(190, 0.18)
-    view.syncShips(battle)
-    if (outcome(battle)) finish(outcome(battle) === 'won')
+    const wreck = view.syncShips(battle)
+    if (wreck) tone(82, 0.76)
+    if (outcome(battle)) finish(outcome(battle) === 'won', wreck ? 1250 : 0)
     else if (
       (!wasPaused && battle.paused) ||
       (!battle.paused && now - paint > 150 && !ui.matches(':has(button:active)'))

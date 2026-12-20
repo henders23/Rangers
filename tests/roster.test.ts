@@ -103,7 +103,7 @@ test('reaction fire interrupts a moving drone before its attack, sentries cover 
     assert.equal(u.kills, 1)
     assert.equal(u.watch, 0)
     assert.deepEqual(
-      t.traces,
+      t.cues.filter((c) => c.kind === 'fire').map((c) => [c.from, c.to]),
       id === 0
         ? [[8, 12]]
         : [
@@ -120,7 +120,10 @@ test('overwatch expires without shooting a stationary target', () => {
   t.units[3].pos = 9
   act(t, 'watch')
   endTurn(t, () => 0)
-  assert.deepEqual(t.traces, [[9, 8]])
+  assert.deepEqual(
+    t.cues.filter((c) => c.kind === 'fire').map((c) => [c.from, c.to]),
+    [[9, 8]],
+  )
   assert.equal(t.units[0].watch, 0)
   assert.equal(t.units[0].ap, 2)
 })

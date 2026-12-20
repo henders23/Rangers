@@ -1,9 +1,12 @@
+import { Effects, lossEffect } from './effects.ts'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { type Ship } from './campaign.ts'
 import { type Battle, type Shot } from './battle.ts'
-import { active, cells, col, moves, row, type Tactical } from './tactics.ts'
+import type { Tactical } from './tactics.ts'
+import { Interior, type DeckStyle } from './interior.ts'
+import { tileX, tileZ } from './playback.ts'
 
 const canvas = document.querySelector('canvas')!
 function createRenderer() {
@@ -19,17 +22,25 @@ const renderer = createRenderer()
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6))
 const scene = new T.Scene()
 const perspective = new T.PerspectiveCamera(34, 1, 0.01, 100)
-const ortho = new T.OrthographicCamera(-4.15, 4.15, 3.1, -3.1, 0.1, 100)
-ortho.position.set(0, 9, 6)
+const ortho = new T.OrthographicCamera(-4.15, 4.15, 2.98, -2.47, 0.1, 100)
+ortho.position.set(0, 7.5, 7)
 ortho.lookAt(0, 0, 0)
+const fx = new Effects()
 const stage = new T.Group()
 scene.add(stage, new T.HemisphereLight(0xe1efff, 0x475e85, 1.85))
 function light(color: number, intensity: number, x: number, y: number, z: number) {
   const l = new T.DirectionalLight(color, intensity)
   l.position.set(x, y, z)
   scene.add(l)
+  return l
 }
-light(0xffe7bf, 4.3, 3, 5, -2)
+const keyLight = light(0xffe7bf, 4.3, 3, 5, -2)
+keyLight.shadow.mapSize.set(1024, 1024)
+Object.assign(keyLight.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 0.1, far: 17 })
+keyLight.shadow.camera.updateProjectionMatrix()
+keyLight.shadow.normalBias = 0.017
+keyLight.shadow.bias = -0.0002
+renderer.shadowMap.type = T.PCFShadowMap
 light(0x81b9ff, 2.4, -4, 1, 2)
 light(0xa4dcff, 2, 0, 0, -3)
 // The optional single-file build supplies a table of embedded GLBs.
@@ -110,9 +121,11 @@ function vessel(id: string, ship: Ship, x: number, y: number, size: number, angl
     })
 }
 function clear(next: string) {
+  renderer.shadowMap.enabled = keyLight.castShadow = next === 'deck' && !lightMode
   mode = next
   objects.clear()
   stage.clear()
+  fx.clear()
   dirty = true
   document.querySelectorAll('.beam').forEach((el) => el.remove())
   canvas.className = mode
@@ -145,6 +158,7 @@ export function inspect(ship: Ship) {
 }
 export function encounter(b: Battle) {
   clear('battle')
+  stage.add(fx.group)
   vessel('p', 'vanguard', -0.54, b.flight.length ? 0.015 : -0.04, b.flight.length ? 0.75 : 0.86, 2.18)
   b.flight.forEach((ship, i) =>
     vessel(
@@ -169,6 +183,10 @@ export function encounter(b: Battle) {
       e.model === 'raider' ? 2.09 : -1.05,
     ),
   )
+  // Resume after boarding with the previously removed ships already hidden.
+  b.enemies.forEach((e, i) => (objects.get('e' + i)!.visible = !!e.hp))
+  b.flight.forEach((e, i) => (objects.get('f' + i)!.visible = !!e.hp))
+  b.allies.forEach((hp, i) => (objects.get('a' + i)!.visible = !!hp))
   resize()
 }
 export function syncShips(b: Battle) {
@@ -178,17 +196,26 @@ export function syncShips(b: Battle) {
     flagship.rotation.y = heading
     dirty = true
   }
-  const sync = (id: string, hp: number) => {
+  let wreck = false
+  const sync = (id: string, hp: number, captured = false) => {
     const obj = objects.get(id)!
     if (obj.visible !== !!hp) {
+      const effect = lossEffect(id, captured)
+      if (!hp && effect && animated()) {
+        const size = effect === 'hit' ? 0.52 : 1
+        fx.burst(obj.position, obj.scale.x * size, effect)
+        if (effect === 'wreck') wreck = true
+      }
       obj.visible = !!hp
       dirty = true
     }
   }
+  sync('p', b.hp)
   b.flight.forEach((s, i) => sync('f' + i, s.hp))
   b.allies.forEach((hp, i) => sync('a' + i, hp))
-  b.enemies.forEach((e, i) => sync('e' + i, e.hp))
-  for (const s of b.shots.splice(0)) beam(s)
+  b.enemies.forEach((e, i) => sync('e' + i, e.hp, e.captured))
+  for (const s of b.shots.splice(0)) if (animated()) beam(s)
+  return wreck
 }
 // Project shot endpoints to the screen. A beam can fade without redrawing the fleet.
 function streak(a: T.Vector3, b: T.Vector3, color: number) {
@@ -220,124 +247,26 @@ function beam(s: Shot) {
   const a = objects.get(s.from)!.position.clone(),
     b = objects.get(s.to)!.position.clone()
   if (s.kind === 'miss') b.y += 0.25
+  const target = objects.get(s.to)!
+  if (s.kind !== 'miss' && target.visible) {
+    if (s.shielded) fx.burst(b, target.scale.x, 'shield', 70, target.quaternion)
+    b.x += Math.sign(a.x - b.x) * target.scale.x * (s.shielded ? 0.34 : 0.13)
+    b.z += 0.09
+    fx.burst(b, s.kind === 'torpedo' ? 0.42 : s.shielded ? 0.094 : 0.21, 'hit', 70)
+  }
   a.z = b.z = 0.15
   streak(a, b, s.kind === 'torpedo' ? 0xffba44 : s.from.startsWith('e') ? 0xff533d : 0x79efff)
 }
 
-// Shared primitives keep tactical rebuilds bounded as the player spends actions.
-const cube = new T.BoxGeometry()
-const sphere = new T.SphereGeometry(0.5, 12, 10)
-const materials = new Map<number, T.MeshStandardMaterial>()
-function block(
-  root: T.Group,
-  x: number,
-  y: number,
-  z: number,
-  w: number,
-  h: number,
-  d: number,
-  c: number,
-  round = false,
-) {
-  if (!materials.has(c))
-    materials.set(c, new T.MeshStandardMaterial({ color: c, roughness: 0.87, metalness: 0.15 }))
-  const mesh = new T.Mesh(round ? sphere : cube, materials.get(c))
-  mesh.scale.set(w, h, d)
-  mesh.position.set(x, y, z)
-  root.add(mesh)
-}
-function pawn(root: T.Group, bot: boolean, color: number) {
-  const metal = 0x26384c
-  block(root, 0, 0.013, 0, 0.54, 0.024, 0.54, 0x081019, true)
-  block(root, 0, 0.375, 0.118, 0.215, 0.14, 0.055, 0x172737)
-  block(root, 0, 0.38, 0.15, 0.15, 0.05, 0.01, bot ? 0xff2222 : 0x7feaff)
-  block(root, 0, 0.73, 0, 0.127, 0.06, 0.19, color)
-  if (bot) {
-    block(root, 0.1, 0.77, 0, 0.03, 0.18, 0.03, 0xff5533)
-    block(root, -0.1, 0.77, 0, 0.03, 0.18, 0.03, 0xff5533)
-  }
-  for (const dir of [-1, 1]) {
-    block(root, 0.103 * dir, 0.16, 0, 0.133, 0.29, 0.16, metal)
-    block(root, 0.103 * dir, 0.053, 0.04, 0.15, 0.1, 0.22, 0x101822)
-    block(root, 0.22 * dir, 0.375, 0, 0.13, 0.19, 0.22, color)
-    block(root, 0.215 * dir, 0.264, 0.09, 0.1, 0.16, 0.135, metal)
-  }
-  block(root, 0, 0.35, 0, 0.337, 0.29, 0.225, color)
-  block(root, 0, 0.395, -0.134, 0.28, 0.23, 0.11, metal)
-  block(root, 0, 0.61, 0, 0.34, 0.32, 0.32, bot ? 0x762133 : 0xd9e5ea, !bot)
-  block(root, 0, 0.62, 0.14, 0.258, 0.078, 0.075, bot ? 0xff8b69 : 0x36d6ff)
-  block(root, 0.18, 0.32, 0.2, 0.11, 0.1, 0.42, 0x101827)
-}
-function location(p: number, y = 0) {
-  return new T.Vector3(col(p) - 3.5, y, row(p) - 2.5)
-}
-export function deck(t: Tactical) {
-  clear('deck')
-  const options = active(t).ap ? moves(t, active(t)) : []
-  for (const p of cells) {
-    const tile = new T.Group()
-    tile.position.copy(location(p))
-    stage.add(tile)
-    // Armored bridge deck with a recessed control plinth and perimeter lighting.
-    const consoleTile = t.objective === p && t.carrier < 0
-    const sel = active(t).pos === p
-    const edge = sel ? 0xffba4e : options.includes(p) ? 0x409cba : 0x2c4257
-    block(tile, 0, -0.1, 0, 0.98, 0.16, 0.98, edge)
-    block(tile, 0, -0.05, 0, 0.91, 0.1, 0.91, sel ? 0x855936 : options.includes(p) ? 0x163e58 : 0x0b1929)
-    for (const dir of [-1, 1]) block(tile, 0.362 * dir, 0.005, 0.36, 0.085, 0.012, 0.03, edge)
-    if (t.objective >= 0) {
-      if (row(p) === 0 || row(p) === 5) {
-        const z = row(p) === 0 ? -0.47 : 0.47
-        block(tile, 0, 0.052, z, 0.99, 0.17, 0.09, 0x395367)
-        block(tile, 0, 0.144, z, 0.66, 0.014, 0.04, 0x75cae5)
-      }
-      if (col(p) === 0 || col(p) === 7) {
-        const x = col(p) === 0 ? -0.47 : 0.47
-        block(tile, x, 0.04, 0, 0.08, 0.13, 0.91, 0x51687b)
-        block(tile, x, 0.115, 0, 0.04, 0.01, 0.57, 0xffad40)
-      }
-      if (consoleTile) {
-        block(tile, 0, 0.036, 0, 0.8, 0.062, 0.8, 0xa9661d)
-        block(tile, 0, 0.08, 0, 0.68, 0.04, 0.68, 0x56361d)
-        block(tile, 0, 0.13, -0.28, 0.68, 0.16, 0.15, 0xffbd46)
-        for (const x of [-0.3, 0.3]) block(tile, x, 0.105, 0, 0.038, 0.013, 0.51, 0xffdb77)
-      }
-    }
-    if (t.extraction && t.exit === p) {
-      for (const x of [-0.36, 0.36]) block(tile, x, 0.048, 0, 0.08, 0.05, 0.78, 0x48ffab)
-    }
-    if (t.walls.includes(p)) {
-      block(tile, 0, 0.29, 0, 0.78, 0.58, 0.66, 0x42576d)
-      block(tile, 0, 0.58, 0, 0.86, 0.05, 0.72, 0x101825)
-      for (let j = -2; j <= 2; j++) {
-        block(tile, j * 0.145, 0.615, 0, 0.075, 0.02, 0.5, 0xffab3b)
-        tile.children.at(-1)!.rotation.y = 0.38
-      }
-    } else if (t.cover.includes(p)) {
-      block(tile, 0, 0.19, 0, 0.72, 0.37, 0.67, 0x685647)
-      block(tile, 0, 0.38, 0, 0.76, 0.072, 0.7, 0x9d7448)
-      block(tile, 0, 0.42, 0, 0.31, 0.02, 0.53, 0x493c31)
-      for (const z of [-0.13, 0, 0.13]) block(tile, 0, 0.435, z, 0.19, 0.02, 0.045, 0xe2ae50)
-      for (const d of [-1, 1]) block(tile, d * 0.235, 0.22, 0, 0.06, 0.41, 0.725, 0x433c36)
-    }
-    const u = t.units.find((x) => x.hp && x.pos === p)
-    if (u) {
-      const man = new T.Group()
-      pawn(man, u.hostile, u.hostile ? 0xff4f42 : sel ? 0xffad40 : 0x44aaca)
-      if (!u.hostile) {
-        const tint = [0xf69446, 0x489bff, 0xe2feff, 0xe8be57, 0xbe79ff, 0xffae2d][u.id]
-        block(man, 0, 0.759, 0, 0.22, 0.045, 0.18, tint)
-        if (u.role === 'Gunner' || u.role === 'Sentry')
-          block(man, 0.18, 0.34, 0.31, 0.18, 0.14, 0.49, 0x455465)
-        if (u.role === 'Medic') block(man, -0.2, 0.47, 0, 0.18, 0.08, 0.18, 0x22ffcb)
-        if (u.watch) block(man, 0, 0.05, 0.29, 0.52, 0.04, 0.08, 0x72ffb3)
-      }
-      man.rotation.y = u.hostile ? -1 : 1
-      tile.add(man)
-    }
-  }
+const interior = new Interior()
+export const animated = () => !still && motion.matches
+export function deck(t: Tactical, style: DeckStyle) {
+  if (mode !== 'deck') clear('deck')
+  interior.mount(stage, t, style, lightMode, animated())
   resize()
-  for (const [a, b] of t.traces.splice(0)) streak(location(a, 0.45), location(b, 0.45), 0xffab56)
+}
+export function deckTime() {
+  return animated() ? interior.remaining : 0
 }
 export function resize() {
   const w = canvas.clientWidth,
@@ -406,6 +335,15 @@ export function draw(now: number, animate: boolean) {
   ) {
     dirty = true
   }
+  if (mode === 'deck') {
+    dirty =
+      interior.paint(now, animated(), false, (from, to, hit, enemy) => {
+        const a = new T.Vector3(tileX(from), 0.67, tileZ(from))
+        const b = new T.Vector3(tileX(to), hit ? 0.47 : 0.95, tileZ(to))
+        streak(a, b, enemy ? 0xff7955 : 0xa3edff)
+      }) || dirty
+  }
+  if (mode === 'battle' && fx.draw(now, lightMode)) dirty = true
   if (!dirty) return
   const time = !still && motion.matches ? now / 1000 : 0
   if (mode === 'bridge')
@@ -414,7 +352,7 @@ export function draw(now: number, animate: boolean) {
       .rotation.set(pitch + 0.009 * Math.sin(time * 0.5), yaw + 0.016 * Math.sin(time * 0.35), 0)
   if (mode === 'inspect')
     objects.get('display')!.rotation.set(0.39, inspectionAngle + 0.015 * Math.sin(time), 0)
-  if (mode === 'battle' && animate) {
+  if (mode === 'battle' && animate && animated()) {
     let i = 0
     for (const obj of objects.values()) {
       obj.rotation.x = 0.32 + 0.045 * Math.sin(time * 0.7 + i++)

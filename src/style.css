@@ -756,7 +756,7 @@ h3 {
   min-height: 42px;
 }
 .board {
-  padding: calc(var(--deck) * 0.067) calc(var(--deck) * 0.018) calc(var(--deck) * 0.078);
+  padding: calc(var(--deck) * 0.1075) calc(var(--deck) * 0.018) calc(var(--deck) * 0.038);
 }
 .tile {
   position: relative;
@@ -2101,4 +2101,41 @@ body.contrast {
   .panel:has(.warning) .prefs .full {
     min-height: 34px;
   }
+}
+
+/* Each station has a separate orbital panorama. */
+#sky[data-port='1'] {
+  background-image: url(/orbit1.webp);
+}
+#sky[data-port='2'] {
+  background-image: url(/orbit2.webp);
+}
+#sky[data-port='3'] {
+  background-image: url(/orbit3.webp);
+}
+#sky[data-port='4'] {
+  background-image: url(/orbit4.webp);
+}
+#sky[data-port='5'] {
+  background-image: url(/orbit5.webp);
+}
+.aftermath .fight {
+  pointer-events: none;
+}
+.aftermath .fight .console,
+.aftermath .fight .orders,
+.aftermath .fight .readouts,
+.aftermath .combatHead button {
+  visibility: hidden;
+}
+.aftermath .board {
+  opacity: 0;
+}
+.aftermath .fight:after {
+  content: 'Space to continue';
+  position: absolute;
+  bottom: 7vh;
+  right: 4vw;
+  font: 12px var(--mono);
+  color: var(--dim);
 }

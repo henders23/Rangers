@@ -4,7 +4,7 @@ Captain RNS Vanguard across the Meridian frontier. Track a missing convoy, take 
 
 [Campaign design and roadmap](docs/CAMPAIGN.md)
 
-![Vanguard above Haven Station](docs/bridge.jpg)
+![RNS Vanguard at Vela Anchorage](docs/vela.jpg)
 
 ## Portable desktop build
 
@@ -31,10 +31,20 @@ Open the local address printed by Vite. Run `npm test` for simulation tests, `np
 
 The game saves automatically in local storage at station checkpoints. Reloading during combat returns you to your last checkpoint. Settings → New campaign replaces the save after confirmation. **Export save** downloads a JSON backup. **Import save** previews the day, station, credits and escort count before replacing your current campaign. Settings stay local to the browser.
 
+## Combat visuals
+
+Jump to **Vela Anchorage** to see the ringed planet. Each station has its own orbital panorama. In ship combat, a blue shell marks a shield impact. A torpedo pierces the shield. Disabled escorts throw sparks and can return for repairs. A captured ship leaves the fight intact. Space or Escape skips the last explosion.
+
+![Vanguard and the Corsair trading fire in The Silent Convoy](docs/combat.jpg)
+
+Choose **Squad → Lifeline** to see the rescue deck. Rangers follow the actual route between crates, pivot to fire and brace under fire. An overwatch shot can interrupt a hovering drone while it moves. A gold ring marks the selected Ranger. A green pulse indicates healing.
+
+![The Lifeline rescue deck with armored Rangers and security drones](docs/boarding.jpg)
+
 ## Desktop settings
 
-- **Graphics** toggles between high detail and lighter laptop meshes. The lighter set uses about 2.4 MiB across all five models. Each model stays below 30,000 triangles. Laptop mode also caps rendering at one physical pixel per CSS pixel.
-- **Motion** follows the operating system or reduces motion explicitly. **Contrast** adds distinct outlines to tactical tiles. Sound is optional and has an effects volume control.
+- **Graphics** toggles between high detail and lighter laptop meshes. The lighter set uses about 2.4 MiB across all five models. Each model stays below 30,000 triangles. Laptop mode caps rendering at one physical pixel per CSS pixel, turns off deck shadows and reduces debris counts.
+- **Motion** follows the operating system or reduces motion explicitly. Reduced motion shows the result of each action immediately and skips explosions. **Contrast** adds distinct outlines to tactical tiles. Sound is optional and has an effects volume control.
 - **Controls & shortcuts** lets you reassign ten actions to letters, digits or Space. Choosing a used key swaps bindings. Escape cancels.
 
 Run `npm run balance` for a reproducible comparison of combat tactics. See [release checks](docs/PLAYTEST.md) for results and remaining hardware tests.
@@ -112,11 +122,15 @@ Orders can change during a tactical pause or live combat. Every sortie starts in
 | `src/battle.ts` | Ship systems, power, fleet simulation and victory conditions |
 | `src/engineering.ts` | Crew assignments, compartment damage, fires and repair clocks |
 | `src/tactics.ts` | Grid movement, cover, damage, AI and squad abilities |
+| `src/playback.ts` | Timed poses from movement, attack and healing events |
+| `src/miniatures.ts` | Articulated Rangers and security drones |
+| `src/interior.ts` | Instanced scenery, equipment and tactical scene updates |
+| `src/effects.ts` | Shield impacts, debris, expanding shockwaves and flares |
 | `src/view.ts` | Three.js scene, model loading, camera, effects and tactical board |
 | `src/main.ts` | Interface, input, audio, save handling and game loop |
 
-Five project-supplied GLBs are packaged under `public/ships/` with laptop variants in `public/ships/light/`. Models 01–05 correspond to escort, Vanguard, alien, machine and raider. Optimized copies use reduced texture sizes, simplified meshes and meshopt compression. The orbital background and Ranger portraits are generated artwork. The emblem and tactical pieces are original to this prototype. Fonts are served locally through Fontsource. UI icons are from Lucide.
+Five project-supplied GLBs are packaged under `public/ships/` with laptop variants in `public/ships/light/`. Models 01–05 correspond to escort, Vanguard, alien, machine and raider. Optimized copies use reduced texture sizes, simplified meshes and meshopt compression. Haven and the Ranger portraits use generated artwork. The five other orbital views are pre-rendered procedural landscapes. The emblem and tactical pieces are original to this prototype. Fonts are served locally through Fontsource. UI icons are from Lucide.
 
 ## Current limits
 
-Three sectors, six stations and 15 authored operations across all branches plus repeatable patrols, rescues, defenses and liberations. Ship interiors use a four-room engineering schematic and three bridge layouts. You can command two escorts and keep additional ships in reserve. Squads use placeholder geometry.
+Three sectors, six stations and 15 authored operations across all branches plus repeatable patrols, rescues, defenses and liberations. Ship interiors use a four-room engineering schematic and three bridge layouts. You can command two escorts and keep additional ships in reserve. Squad figures use stylized articulated models. Orbital scenery is static.

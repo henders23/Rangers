@@ -28,6 +28,10 @@ function unit(name: string, pos: number, hp: number, hostile = false) {
   }
 }
 export type Unit = ReturnType<typeof unit>
+export type Cue =
+  | { kind: 'step'; actor: number; from: number; to: number }
+  | { kind: 'fire'; actor: number; from: number; to: number; target: number; hit: boolean; down: boolean }
+  | { kind: 'heal'; actor: number; target: number }
 export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoster()) {
   return {
     settled: false,
@@ -49,7 +53,7 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
       ...[7, 23, 46].map((p, i) => unit('Drone ' + (i + 1), p, rescue ? 7 : 8, true)),
     ],
     log: 'Move to a marked tile or select a drone to shoot.',
-    traces: [] as [number, number][],
+    cues: [] as Cue[],
   }
 }
 export function extraction(kits: boolean, roster: Roster) {
@@ -153,7 +157,15 @@ function shoot(t: Tactical, u: Unit, v: Unit, random: () => number) {
       }
     }
   }
-  t.traces.push([u.pos, v.pos])
+  t.cues.push({
+    kind: 'fire',
+    actor: t.units.indexOf(u),
+    from: u.pos,
+    to: v.pos,
+    target: t.units.indexOf(v),
+    hit,
+    down: !v.hp,
+  })
   return hit ? u.name + ' → ' + v.name + ' −' + dmg : u.name + ' missed'
 }
 export function act(
@@ -178,8 +190,13 @@ export function act(
     u.watch = u.role === 'Sentry' ? 2 : 1
     u.ap = 1
     t.log = u.name + ' on overwatch. Will fire on enemy movement.'
-  } else if (cmd === 'move' && moves(t, u).includes(v)) {
-    u.pos = v
+  } else if (cmd === 'move') {
+    const route = paths(t, u).get(v)
+    if (!route?.length) return
+    for (const to of route) {
+      t.cues.push({ kind: 'step', actor: t.selected, from: u.pos, to })
+      u.pos = to
+    }
     t.log = covered(t, v) ? u.name + ' in cover.' : u.name + ' moved.'
   } else if (cmd === 'shoot' && t.units[v]?.hostile && t.units[v].hp && chance(t, u, t.units[v])) {
     t.log = shoot(t, u, t.units[v], random) + '.'
@@ -190,6 +207,7 @@ export function act(
     const weak = living(t, false).sort((a, b) => a.hp / a.max - b.hp / b.max)[0]
     if (weak.hp === weak.max) return
     weak.hp = Math.min(weak.max, weak.hp + 5)
+    t.cues.push({ kind: 'heal', actor: t.selected, target: t.units.indexOf(weak) })
     t.medkit = false
     u.support++
     t.log = 'Field repair on ' + weak.name + '.'
@@ -212,6 +230,7 @@ export function endTurn(t: Tactical, random = Math.random) {
       const routes = paths(t, e)
       const dest = [...routes.keys()].sort((a, b) => score(a) - score(b))[0]
       for (const p of routes.get(dest)!) {
+        t.cues.push({ kind: 'step', actor: t.units.indexOf(e), from: e.pos, to: p })
         e.pos = p
         for (const watcher of living(t, false)) {
           if (!e.hp) break

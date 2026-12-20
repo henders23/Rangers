@@ -20,7 +20,7 @@ export type Vessel = {
   captured: boolean
   fired: boolean
 }
-export type Shot = { from: string; to: string; kind: 'beam' | 'torpedo' | 'miss' }
+export type Shot = { shielded?: boolean; from: string; to: string; kind: 'beam' | 'torpedo' | 'miss' }
 const enemyNames = {
   machine: 'Warden',
   alien: 'Veyri Lance',
@@ -159,7 +159,12 @@ export function disembark(b: Battle, taken: boolean) {
 function hit(b: Battle, damage: number, from: string, torpedo = false) {
   const e = b.enemies[b.index]
   if (!e || e.hp <= 0) return
-  b.shots.push({ from, to: 'e' + b.index, kind: torpedo ? 'torpedo' : 'beam' })
+  b.shots.push({
+    from,
+    to: 'e' + b.index,
+    shielded: !torpedo && e.shield > 0,
+    kind: torpedo ? 'torpedo' : 'beam',
+  })
   const absorbed = torpedo ? 0 : Math.min(damage, e.shield)
   e.shield -= absorbed
   damage -= absorbed
@@ -292,7 +297,12 @@ export function step(b: Battle, seconds: number, random = Math.random) {
       }
       const miss =
         ally === undefined && !b.broadside && !b.deck.damage[2].kind && random() < 0.11 * b.power[2]
-      b.shots.push({ from: 'e' + i, to: ally === undefined ? 'p' : 'a' + ally, kind: miss ? 'miss' : 'beam' })
+      b.shots.push({
+        from: 'e' + i,
+        to: ally === undefined ? 'p' : 'a' + ally,
+        shielded: ally === undefined && !miss && b.shield > 0,
+        kind: miss ? 'miss' : 'beam',
+      })
       if (miss) b.event = 'Incoming volley evaded.'
       else if (ally !== undefined) {
         b.allies[ally] = Math.max(0, b.allies[ally] - damage)

@@ -21,6 +21,12 @@ The table gives wins per 100 simulations. At the gate, two rail accelerators lef
 
 Chromium with software WebGL was used for desktop checks at 1280 × 720 and 1366 × 768, with an additional chart check at 1920 × 1080. Scenarios included recruiting and equipping a scout, rescuing an engineer, losing a station after withdrawal, changing alliances from a saved decision, winning the final battle, switching firing arcs, remapping overwatch, and transferring a save between sessions. The laptop ship budget is 900 KiB per GLB and 2.5 MiB for the complete set.
 
+## Visual regression checks
+
+The visual tests cover movement along valid steps, interrupted drone movement, shield and torpedo cues, captured ships, effect cleanup, and the six background assets. Both graphics modes draw the deck and figures in at most twelve instanced batches, excluding shadow passes and transient effects.
+
+To inspect the sequence manually, start Lifeline. Move Vale, put the squad on overwatch and end the turn. Check that drones move around the striped walls, the shooters face the target, and a downed drone stops on the hit tile. Repeat with reduced motion to see the final state immediately. In The Silent Convoy, compare shield hits with a torpedo. Let the final explosion finish, then check that the report and station checkpoint agree.
+
 ## Remaining player and hardware checks
 
 1. On a laptop with integrated graphics, compare both graphics modes during Hold the Line with two captured escorts. Record frame time and input delay during salvos. Repeat on a desktop GPU.
