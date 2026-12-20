@@ -9,6 +9,7 @@ export type Mission = {
   story: number
   reward: number
   enemies: Ship[]
+  capture?: boolean
   briefing: string
   report: string
 }
@@ -77,6 +78,20 @@ export const missions: Mission[] = [
     report:
       'The convoy is clear. Your bridge holds the only working gate key. The human patrol requests exclusive custody. Veyri pilots want an open crossing.',
   },
+  {
+    id: 'prize',
+    title: 'Take It Intact',
+    location: 'Ashen Belt',
+    port: 0,
+    story: 0,
+    reward: 900,
+    enemies: ['machine'],
+    capture: true,
+    briefing:
+      'A Warden carries the navigation keys to a lost survey fleet. Hold fire once its weapons and shields go down. Board the ship, reach the marked console and seize the bridge. Its first salvo can breach our hangar.',
+    report:
+      'The survey keys are intact. Haven traffic control has plotted a safe route for the missing ships.',
+  },
 ]
 export type Upgrade = 'armor' | 'guns' | 'shield'
 export const upgrades = {
@@ -127,13 +142,20 @@ export function repair(g: Campaign) {
   g.hull += points
   record(g, 'Repaired ' + points + ' hull.')
 }
-export function resolve(g: Campaign, m: Mission, win: boolean, hull: number) {
+export function resolve(g: Campaign, m: Mission, win: boolean, hull: number, captured = '') {
   if (!available(g).includes(m) || m.port !== g.port) return
+  if (m.capture && !captured) win = false
   g.day++
   g.hull = win ? Math.max(1, hull) : Math.max(hull, Math.ceil(maxHull(g) * 0.65))
   if (win) {
     g.completed.push(m.id)
     g.credits += m.reward
+    if (captured) {
+      g.credits += prizeBonus
+      record(g, captured + ' captured. +' + prizeBonus + ' CR salvage.')
+    }
   }
   record(g, m.title + (win ? ' completed. +' + m.reward + ' CR.' : ' interrupted. Emergency recovery.'))
 }
+
+export const prizeBonus = 250

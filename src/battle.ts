@@ -1,3 +1,4 @@
+import { engineering, maintain, strike } from './engineering.ts'
 import { maxShield, type Campaign, type Mission, type Ship } from './campaign.ts'
 
 export const systems = ['Hull', 'Weapons', 'Shields']
@@ -12,6 +13,8 @@ export type Vessel = {
   gun: number
   generator: number
   timer: number
+  captured: boolean
+  fired: boolean
 }
 export type Shot = { from: string; to: string; kind: 'beam' | 'torpedo' | 'miss' }
 const enemyNames = {
@@ -33,6 +36,8 @@ function target(model: Ship, scale: number): Vessel {
     gun: 20,
     generator: 16,
     timer: 3,
+    captured: false,
+    fired: false,
   }
 }
 export function engage(g: Campaign, m: Mission) {
@@ -51,6 +56,13 @@ export function engage(g: Campaign, m: Mission) {
     index: 0,
     system: 0,
     paused: true,
+    deck: engineering(),
+    disable: !!m.capture,
+    captureOnly: !!m.capture,
+    deployed: false,
+    captured: '',
+    boarding: false,
+    offered: false,
     elapsed: 0,
     charge: 0,
     cooldown: 0,
@@ -69,7 +81,69 @@ export function power(b: Battle, i: number, d: number) {
     return
   b.power[i] += d
 }
-export const outcome = (b: Battle) => (b.hp <= 0 ? 'lost' : b.enemies.every((e) => e.hp <= 0) ? 'won' : '')
+export function outcome(b: Battle) {
+  if (b.hp <= 0) return 'lost'
+  if (b.enemies.some((e) => e.hp > 0)) return ''
+  return b.captureOnly && !b.captured ? 'lost' : 'won'
+}
+// A live hull can be boarded as soon as its guns and shield field go down.
+export function canBoard(b: Battle) {
+  const e = b.enemies[b.index]
+  return !b.deployed && b.hp > 0 && e.hp > 0 && !e.gun && !e.shield
+}
+export function aim(b: Battle) {
+  if (!b.disable) return b.system
+  const target = b.enemies[b.index]
+  if (b.system === 1 && target.gun) return 1
+  return target.generator ? 2 : 1
+}
+export function focus(b: Battle, index: number) {
+  if (!b.enemies[index]?.hp || index === b.index || b.boarding) return
+  b.index = index
+  b.offered = false
+}
+// Stop the entire volley, including friendly fire, while the player decides.
+function offer(b: Battle) {
+  if (!canBoard(b)) return
+  if (!b.offered || b.disable) {
+    b.paused = true
+    b.offered = true
+    b.event = b.enemies[b.index].name + ' vulnerable. Boarding window open.'
+  }
+}
+function advanceTarget(b: Battle) {
+  b.index = Math.max(
+    0,
+    b.enemies.findIndex((e) => e.hp > 0),
+  )
+  b.system = 0
+  b.disable = false
+  b.offered = false
+}
+export function embark(b: Battle) {
+  if (!canBoard(b)) return false
+  b.paused = b.boarding = b.deployed = true
+  b.disable = false
+  b.shots.length = 0
+  return true
+}
+export function disembark(b: Battle, taken: boolean) {
+  if (!b.boarding) return
+  b.boarding = false
+  b.paused = true
+  const e = b.enemies[b.index]
+  if (taken) {
+    b.captured = e.name
+    e.captured = true
+    e.hp = 0
+    advanceTarget(b)
+    b.event = e.name + ' captured. Squad recovered.'
+  } else {
+    b.system = 0
+    b.event = 'Squad extracted. Boarding shuttle spent.'
+  }
+}
+
 function hit(b: Battle, damage: number, from: string, torpedo = false) {
   const e = b.enemies[b.index]
   if (!e || e.hp <= 0) return
@@ -79,14 +153,15 @@ function hit(b: Battle, damage: number, from: string, torpedo = false) {
   damage -= absorbed
   if (!damage) {
     b.event = e.name + ' shields absorbed ' + absorbed + '.'
+    offer(b)
     return
   }
   let msg = e.name + ' hit for ' + damage + '.'
-  if (b.system === 1 && e.gun > 0) {
+  if (aim(b) === 1 && e.gun > 0) {
     e.gun = Math.max(0, e.gun - damage)
     damage = Math.ceil(damage / 2)
-    if (!e.gun) msg = e.name + ' batteries impaired.'
-  } else if (b.system === 2 && e.generator > 0) {
+    if (!e.gun) msg = e.name + ' batteries disabled.'
+  } else if (aim(b) === 2 && e.generator > 0) {
     e.generator = Math.max(0, e.generator - damage)
     damage = Math.ceil(damage / 2)
     if (!e.generator) {
@@ -96,46 +171,46 @@ function hit(b: Battle, damage: number, from: string, torpedo = false) {
   }
   e.hp = Math.max(0, e.hp - damage)
   if (!e.hp) {
-    msg = e.name + ' disabled.'
-    b.index = Math.max(
-      0,
-      b.enemies.findIndex((x) => x.hp > 0),
-    )
-    b.system = 0
+    msg = e.name + ' destroyed.'
+    advanceTarget(b)
   }
   b.event = msg
+  offer(b)
 }
 export function fire(b: Battle) {
-  if (b.paused || b.ammo <= 0 || b.cooldown > 0 || outcome(b)) return
+  if (b.boarding || b.paused || b.ammo <= 0 || b.cooldown > 0 || outcome(b)) return
   b.ammo--
   b.cooldown = 6
   hit(b, 20, 'p', true)
 }
 // Advance in short substeps so weapon clocks survive slow rendering.
 export function step(b: Battle, seconds: number, random = Math.random) {
-  if (b.paused) return
-  while (seconds > 0 && !outcome(b)) {
+  if (b.paused || b.boarding) return
+  while (seconds > 0 && !b.paused && !outcome(b)) {
     const dt = Math.min(0.05, seconds)
     seconds -= dt
     b.elapsed += dt
     b.cooldown = Math.max(0, b.cooldown - dt)
-    b.charge += (dt * b.power[0]) / 6
+    b.hp = Math.max(0, b.hp - maintain(b.deck, dt))
+    if (!b.hp) break
+    b.charge += (dt * b.power[0]) / (b.deck.damage[0].kind ? 12 : 6)
     if (b.charge >= 1) {
       b.charge -= 1
       hit(b, 11 + b.bonus, 'p')
     }
-    if (outcome(b)) break
+    if (outcome(b) || b.paused) break
     b.allyTimer -= dt
     if (b.allyTimer <= 0) {
       b.allyTimer = 3.5
       b.allies.forEach((hp, i) => {
-        if (hp > 0 && !outcome(b)) hit(b, 6, 'a' + i)
+        if (hp > 0 && !b.paused && !outcome(b)) hit(b, 6, 'a' + i)
       })
     }
+    if (b.paused || outcome(b)) break
     b.regen += dt
     if (b.regen >= 1) {
       b.regen--
-      b.shield = Math.min(b.cap, b.shield + b.power[1])
+      if (!b.deck.damage[1].kind) b.shield = Math.min(b.cap, b.shield + b.power[1])
       b.enemies.forEach((e) => {
         if (e.generator && e.hp) e.shield = Math.min(e.cap, e.shield + 1)
       })
@@ -147,18 +222,22 @@ export function step(b: Battle, seconds: number, random = Math.random) {
       e.timer = 3.3 + i * 0.3
       const candidates = b.allies.map((hp, i) => (hp > 0 ? i : -1)).filter((i) => i >= 0)
       const ally = b.turn++ % 2 === 0 ? candidates[0] : undefined
+      // A disabled battery cannot strike the shuttle. Point defense can still hit Vanguard.
       const damage = e.gun ? (e.model === 'machine' ? 18 : 15) : 5
-      const miss = ally === undefined && random() < 0.11 * b.power[2]
+      const piercing = e.model === 'machine' && !e.fired && e.gun > 0
+      e.fired = true
+      const miss = ally === undefined && !b.deck.damage[2].kind && random() < 0.11 * b.power[2]
       b.shots.push({ from: 'e' + i, to: ally === undefined ? 'p' : 'a' + ally, kind: miss ? 'miss' : 'beam' })
       if (miss) b.event = 'Incoming volley evaded.'
       else if (ally !== undefined) {
         b.allies[ally] = Math.max(0, b.allies[ally] - damage)
         b.event = 'Patrol ' + (ally + 1) + ' took ' + damage + '.'
       } else {
-        const absorbed = Math.min(damage, b.shield)
+        const absorbed = Math.min(damage - (piercing ? 6 : 0), b.shield)
         b.shield -= absorbed
         b.hp = Math.max(0, b.hp - damage + absorbed)
-        b.event = e.name + ' struck Vanguard for ' + damage + '.'
+        b.event = e.name + (e.gun ? ' struck Vanguard for ' : ' point defense hit for ') + damage + '.'
+        if (absorbed < damage && b.hp) b.event += ' ' + strike(b.deck)
       }
     })
   }

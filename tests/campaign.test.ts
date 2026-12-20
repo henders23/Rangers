@@ -14,10 +14,10 @@ import {
 } from '../src/campaign.ts'
 import { engage, power, step, fire, outcome } from '../src/battle.ts'
 import { act, active, deploy, covered, chance, endTurn, moves, result } from '../src/tactics.ts'
-const [echo, line, relay, rescue, gate] = missions
+const [echo, line, relay, rescue, gate, prize] = missions
 test('gates require story order and correct station, rewards are paid once', () => {
   const g = newGame()
-  assert.deepEqual(available(g), [echo, line, rescue])
+  assert.deepEqual(available(g), [echo, line, rescue, prize])
   resolve(g, gate, true, 50)
   resolve(g, rescue, true, 99)
   assert.deepEqual(g, newGame())
@@ -31,7 +31,7 @@ test('gates require story order and correct station, rewards are paid once', () 
   assert.equal(story(g), gate)
   assert.equal(engage(g, gate).allies.length, 0)
   resolve(g, gate, true, 45)
-  assert.deepEqual(available(g), [line, rescue])
+  assert.deepEqual(available(g), [line, rescue, prize])
   assert.equal(story(g), undefined)
 })
 test('contracts add support without advancing story', () => {
@@ -79,10 +79,17 @@ test('pause, reactor budget, subsystem effects and torpedo cooldown', () => {
   assert.equal(b.enemies[0].gun, 0)
   assert.equal(b.ammo, 2)
   step(b, 6.1, () => 1)
+  assert.ok(b.paused, 'Guns and shield field down open a boarding decision')
+  assert.ok(b.cooldown > 0)
+  b.paused = false
+  step(b, 1.6, () => 1)
+  assert.equal(b.cooldown, 0)
   b.system = 2
   fire(b)
   assert.equal(b.enemies[0].shield, 0)
   assert.equal(b.enemies[0].generator, 0)
+  assert.equal(b.ammo, 1)
+  assert.ok(!b.paused, 'The same target does not interrupt fire twice')
   step(b, 50, () => 1)
   assert.equal(outcome(b), 'won')
 })

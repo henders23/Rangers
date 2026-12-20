@@ -232,11 +232,31 @@ export function deck(t: Tactical) {
     const tile = new T.Group()
     tile.position.copy(location(p))
     stage.add(tile)
+    // Armored bridge deck with a recessed control plinth and perimeter lighting.
+    const consoleTile = t.objective === p
     const sel = active(t).pos === p
     const edge = sel ? 0xffba4e : options.includes(p) ? 0x409cba : 0x2c4257
     block(tile, 0, -0.1, 0, 0.98, 0.16, 0.98, edge)
     block(tile, 0, -0.05, 0, 0.91, 0.1, 0.91, sel ? 0x855936 : options.includes(p) ? 0x163e58 : 0x0b1929)
     for (const dir of [-1, 1]) block(tile, 0.362 * dir, 0.005, 0.36, 0.085, 0.012, 0.03, edge)
+    if (t.objective >= 0) {
+      if (row(p) === 0 || row(p) === 5) {
+        const z = row(p) === 0 ? -0.47 : 0.47
+        block(tile, 0, 0.052, z, 0.99, 0.17, 0.09, 0x395367)
+        block(tile, 0, 0.144, z, 0.66, 0.014, 0.04, 0x75cae5)
+      }
+      if (col(p) === 0 || col(p) === 7) {
+        const x = col(p) === 0 ? -0.47 : 0.47
+        block(tile, x, 0.04, 0, 0.08, 0.13, 0.91, 0x51687b)
+        block(tile, x, 0.115, 0, 0.04, 0.01, 0.57, 0xffad40)
+      }
+      if (consoleTile) {
+        block(tile, 0, 0.036, 0, 0.8, 0.062, 0.8, 0xa9661d)
+        block(tile, 0, 0.08, 0, 0.68, 0.04, 0.68, 0x56361d)
+        block(tile, 0, 0.13, -0.28, 0.68, 0.16, 0.15, 0xffbd46)
+        for (const x of [-0.3, 0.3]) block(tile, x, 0.105, 0, 0.038, 0.013, 0.51, 0xffdb77)
+      }
+    }
     if (t.cover.includes(p)) {
       block(tile, 0, 0.19, 0, 0.72, 0.37, 0.67, 0x685647)
       block(tile, 0, 0.38, 0, 0.76, 0.072, 0.7, 0x9d7448)

@@ -1,3 +1,4 @@
+import type { Ship } from './campaign.ts'
 export const team = [
   { name: 'Vale', role: 'Assault', origin: 'Human', skill: 'Close shots deal 2 extra damage.', hp: 10 },
   { name: 'Kesh', role: 'Marksman', origin: 'Veyri', skill: 'Extended range and +15% accuracy.', hp: 8 },
@@ -22,6 +23,8 @@ function unit(name: string, pos: number, hp: number, hostile = false) {
 export type Unit = ReturnType<typeof unit>
 export function deploy(rescue: boolean, kits: boolean) {
   return {
+    objective: -1,
+    secured: false,
     round: 1,
     selected: 0,
     medkit: true,
@@ -35,8 +38,37 @@ export function deploy(rescue: boolean, kits: boolean) {
   }
 }
 export type Tactical = ReturnType<typeof deploy>
-export const result = (t: Tactical) =>
-  !t.units.some((u) => u.hp && u.hostile) ? 'won' : !t.units.some((u) => u.hp && !u.hostile) ? 'lost' : ''
+// Bridge consoles are walkable. A Ranger can operate one from the tile or an adjacent tile.
+const layouts = {
+  raider: { objective: 23, cover: [2, 5, 11, 17, 21, 27, 33, 38, 44] },
+  machine: { objective: 31, cover: [3, 10, 13, 20, 25, 29, 34, 39, 44] },
+  alien: { objective: 15, cover: [5, 9, 12, 18, 23, 28, 33, 37, 43] },
+}
+export function boardShip(model: Ship, kits: boolean, breach: boolean, powered: boolean) {
+  const t = deploy(false, kits)
+  const layout = model === 'machine' || model === 'alien' ? layouts[model] : layouts.raider
+  t.objective = layout.objective
+  t.cover = layout.cover.slice()
+  const landing = breach ? [0, 8, 16] : [8, 24, 41]
+  const defenders = [6, 22, 46]
+  t.units.forEach((u, i) => {
+    u.pos = u.hostile ? defenders[i - 3] : landing[i]
+    if (u.hostile && !powered) u.hp = u.max = 6
+  })
+  t.log =
+    (breach ? 'Aft hatch insertion.' : 'Shuttle docked.') +
+    (powered ? ' Security online.' : ' Reactor offline. Drones weakened.')
+  return t
+}
+export function result(t: Tactical) {
+  if (!living(t, false).length) return 'lost'
+  if (t.objective >= 0) return t.secured ? 'won' : ''
+  return living(t, true).length ? '' : 'won'
+}
+export function canSecure(t: Tactical) {
+  const u = active(t)
+  return t.objective >= 0 && !result(t) && !!u.hp && !!u.ap && distance(u.pos, t.objective) <= 1
+}
 export const active = (t: Tactical) => t.units[t.selected]
 export const living = (t: Tactical, hostile: boolean) => t.units.filter((u) => u.hp && u.hostile === hostile)
 export function moves(t: Tactical, u: Unit) {
@@ -68,10 +100,18 @@ function shoot(t: Tactical, u: Unit, v: Unit, random: () => number) {
   t.traces.push([u.pos, v.pos])
   return hit ? u.name + ' → ' + v.name + ' −' + dmg : u.name + ' missed'
 }
-export function act(t: Tactical, cmd: 'move' | 'shoot' | 'guard' | 'heal', v = 0, random = Math.random) {
+export function act(
+  t: Tactical,
+  cmd: 'move' | 'shoot' | 'guard' | 'heal' | 'secure',
+  v = 0,
+  random = Math.random,
+) {
   const u = active(t)
   if (result(t) || !u?.hp || !u.ap) return
-  if (cmd === 'move' && moves(t, u).includes(v)) {
+  if (cmd === 'secure' && canSecure(t)) {
+    t.secured = true
+    t.log = 'Bridge secured.'
+  } else if (cmd === 'move' && moves(t, u).includes(v)) {
     u.pos = v
     t.log = covered(t, v) ? u.name + ' in cover.' : u.name + ' moved.'
   } else if (cmd === 'shoot' && t.units[v]?.hostile && t.units[v].hp && chance(t, u, t.units[v])) {
@@ -103,7 +143,9 @@ export function endTurn(t: Tactical, random = Math.random) {
       e.pos = [e.pos, ...moves(t, e)].sort((a, b) => score(a) - score(b))[0]
     if (chance(t, e, target)) events.push(shoot(t, e, target, random))
   }
-  t.log = events.join('  ·  ') || 'Drones advancing.'
+  t.log =
+    events.join('  ·  ') ||
+    (living(t, true).length ? 'Drones advancing.' : 'Deck clear. Seize the bridge at the gold console.')
   t.round++
   t.medkit = true
   for (const u of living(t, false)) {

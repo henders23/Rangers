@@ -15,12 +15,18 @@ The player should feel the pull of an urgent investigation while having good rea
 
 On either side of these events the player can help the patrol hold a line against multiple enemy ships, or recover an alien survey team. The patrol can send an escort to the gate battle. Station earnings pay for repairs and permanent upgrades. A defeat returns the crew to port with an emergency hull patch. No grinding is required to retry.
 
+## Linked combat • Take It Intact
+
+The sixth operation is a Haven salvage contract. Bring down a Warden’s weapons and shield field, then send Vale, Kesh and IX-7 aboard. The bridge console is the objective. A fast squad can end the encounter before every drone falls. Capturing a ship in an ordinary battle also removes that enemy and earns a bonus if the mission succeeds.
+
+Damage control ties the two scales together. The crew can prioritize the hangar to preserve a wider landing formation, or leave it damaged while keeping the guns and deflectors operational. A disabled enemy generator weakens defenders. One shuttle per operation makes extraction a consequential choice. A living prize pays salvage at the station. The remaining fleet fight resumes from the exact moment of boarding.
+
 ## Development order
 
 | Milestone | Playable change | Test before moving on |
 | --- | --- | --- |
 | 1. Single sector | Two stations, five operations, both battle modes, local checkpoint, ending choice | Complete both endings, take a detour before the story, recover from defeat, reload a checkpoint |
-| 2. Capital ship simulation | Connect a deck layout, engineering teams, fires, breaches and weapon arcs to the existing reactor controls. Let the player disable and board a ship in a single encounter | A damaged hangar changes squad insertion. A disabled reactor persists through boarding |
+| 2. Capital ship simulation | Implemented compartment damage, two engineering teams, fires, breaches and boarding during ship combat. Weapon arcs remain planned | A damaged hangar changes squad insertion. A disabled reactor persists through boarding |
 | 3. Expedition roster | Recruit humans, Veyri and machine defectors. Add overwatch, sight lines, injuries, equipment and extraction objectives | Rescue a wounded engineer, extract early and still complete the next story mission |
 | 4. Living frontier | Three linked sectors, timed patrol movements, neutral contacts, faction standing, civilian traffic and station supply | Ignore a call, return later and see territorial change. A lost port must leave another viable route |
 | 5. Campaign | Author three acts around the origins, purpose and ownership of the gate network. Carry the opening decision into access, prices and allied reinforcements | Complete the campaign by at least two alliances. Test old saves and all critical branches |
