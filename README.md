@@ -6,6 +6,10 @@ Captain RNS Vanguard across the Meridian frontier. Track a missing convoy, take 
 
 ![Vanguard above Haven Station](docs/bridge.jpg)
 
+## Portable desktop build
+
+Run `npm ci` followed by `npm run standalone`. The generated `portable/Rangers.html` embeds the game, fonts, ship models and artwork for offline play. Open it in a WebGL 2 desktop browser. If local files are restricted, use the web build below. Browsers can store checkpoints separately for each file path and site. Export a save before moving between them.
+
 ## Run locally
 
 Use Node.js 22.18+ or 24 and npm. Install from the lockfile and start Vite.
@@ -21,11 +25,19 @@ Open the local address printed by Vite. Run `npm test` for simulation tests, `np
 
 - **Bridge** — Drag to inspect the ship. Scroll to zoom. Click the rotation hint to reset the camera. The sound control enables synthesized effects.
 - **Mission board** — Start *The Silent Convoy* for a solo ship duel. *Hold the Line* starts a five-ship battle. *A Debt of Stars* takes you to Vela for a squad mission. The sector map also lets you travel directly. Each jump between connected stations takes a day.
-- **Ship combat** — Starts paused. Press Space to engage or pause. Click an enemy readout and select Hull, Weapons or Shields. Batteries fire automatically. Use minus to free reactor power, then plus to assign it. Each point adds battery speed, 1 shield per second or 11% evasion. Press T to fire a shield-piercing torpedo. Three are available per battle with six seconds between shots. Knocking out weapons reduces incoming damage. Destroying the generator strips shields and stops regeneration. Destroy or capture every hostile vessel.
+- **Ship combat** — Starts paused. Press Space to engage or pause. Click an enemy readout and select Hull, Weapons or Shields. Batteries fire automatically. Use minus to free reactor power, then plus to assign it. Each point adds battery speed, 1 shield per second or 11% evasion. Press T to fire a shield-piercing torpedo. Three are available per battle with six seconds between shots. Knocking out weapons reduces incoming damage. Destroying the generator strips shields and stops regeneration. Destroy or capture every hostile vessel. **Turn broadside** adds 4 battery damage while taking torpedo tubes and evasion offline. **Face bow** restores them. Turning resets battery charge and needs working engines.
 - **Boarding** — Click a Ranger or use 1–3. Click a blue square to move up to three steps by default or click a red drone to shoot. The percentage is the hit chance. Each unit gets two actions per round. Orthogonally adjacent crates give 25 percentage points of protection against non-adjacent fire. Brace adds 25 for one enemy phase. Striped walls block sight. Press W to spend your remaining actions on overwatch and shoot a moving drone. The medic can heal once per round. E ends your turn. Clear the deck on rescue and relay missions. A ship capture requires control of the bridge.
 - **Shipyard** — Repair damage and buy upgrades with mission credits. Shields and ammunition replenish between missions. The log records your decisions.
 
-The game saves automatically in local storage at station checkpoints. Reloading during combat returns you to your last checkpoint. Settings → New campaign replaces the save after confirmation.
+The game saves automatically in local storage at station checkpoints. Reloading during combat returns you to your last checkpoint. Settings → New campaign replaces the save after confirmation. **Export save** downloads a JSON backup. **Import save** previews the day, station, credits and escort count before replacing your current campaign. Settings stay local to the browser.
+
+## Desktop settings
+
+- **Graphics** toggles between high detail and lighter laptop meshes. The lighter set uses about 2.4 MiB across all five models. Each model stays below 30,000 triangles. Laptop mode also caps rendering at one physical pixel per CSS pixel.
+- **Motion** follows the operating system or reduces motion explicitly. **Contrast** adds distinct outlines to tactical tiles. Sound is optional and has an effects volume control.
+- **Controls & shortcuts** lets you reassign ten actions to letters, digits or Space. Choosing a used key swaps bindings. Escape cancels.
+
+Run `npm run balance` for a reproducible comparison of combat tactics. See [release checks](docs/PLAYTEST.md) for results and remaining hardware tests.
 
 ## Campaign
 
@@ -95,6 +107,7 @@ Orders can change during a tactical pause or live combat. Every sortie starts in
 | `src/frontier.ts` | Travel, deadlines, occupation, supply and diplomacy |
 | `src/fleet.ts` | Captured ships, roster, repairs and repeatable patrols |
 | `src/roster.ts` | Recruitment, loadouts, injuries, promotions and Lifeline |
+| `src/preferences.ts` | Desktop controls and presentation settings |
 | `src/save.ts` | Station checkpoint validation and migration |
 | `src/battle.ts` | Ship systems, power, fleet simulation and victory conditions |
 | `src/engineering.ts` | Crew assignments, compartment damage, fires and repair clocks |
@@ -102,7 +115,7 @@ Orders can change during a tactical pause or live combat. Every sortie starts in
 | `src/view.ts` | Three.js scene, model loading, camera, effects and tactical board |
 | `src/main.ts` | Interface, input, audio, save handling and game loop |
 
-Five project-supplied GLBs are packaged under `public/ships/`. Models 01–05 correspond to escort, Vanguard, alien, machine and raider. Optimized copies use reduced texture sizes, simplified meshes and meshopt compression. The orbital background and Ranger portraits are generated artwork. The emblem and tactical pieces are original to this prototype. Fonts are served locally through Fontsource. UI icons are from Lucide.
+Five project-supplied GLBs are packaged under `public/ships/` with laptop variants in `public/ships/light/`. Models 01–05 correspond to escort, Vanguard, alien, machine and raider. Optimized copies use reduced texture sizes, simplified meshes and meshopt compression. The orbital background and Ranger portraits are generated artwork. The emblem and tactical pieces are original to this prototype. Fonts are served locally through Fontsource. UI icons are from Lucide.
 
 ## Current limits
 

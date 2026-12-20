@@ -63,6 +63,7 @@ export function engage(g: Campaign, m: Mission) {
     cap: maxShield(g),
     power: [3, 2, 1],
     supply: 6,
+    broadside: false,
     index: 0,
     system: 0,
     paused: true,
@@ -188,8 +189,17 @@ function hit(b: Battle, damage: number, from: string, torpedo = false) {
   b.event = msg
   offer(b)
 }
+// The torpedo tubes face forward. Turning breaks the current battery lock.
+export function turnShip(b: Battle) {
+  if (b.boarding || outcome(b) || b.deck.damage[2].kind) return
+  b.broadside = !b.broadside
+  b.charge = 0
+  b.event = b.broadside
+    ? 'Broadside · +4 battery damage. Torpedo tubes and evasion offline.'
+    : 'Bow forward · Torpedoes and evasion online.'
+}
 export function fire(b: Battle) {
-  if (b.boarding || b.paused || b.ammo <= 0 || b.cooldown > 0 || outcome(b)) return
+  if (b.broadside || b.boarding || b.paused || b.ammo <= 0 || b.cooldown > 0 || outcome(b)) return
   b.ammo--
   b.cooldown = 6
   hit(b, 20, 'p', true)
@@ -237,7 +247,7 @@ export function step(b: Battle, seconds: number, random = Math.random) {
     b.charge += (dt * b.power[0]) / (b.deck.damage[0].kind ? 12 : 6)
     if (b.charge >= 1) {
       b.charge -= 1
-      hit(b, 11 + b.bonus, 'p')
+      hit(b, 11 + b.bonus + (b.broadside ? 4 : 0), 'p')
     }
     if (outcome(b) || b.paused) break
     b.allyTimer -= dt
@@ -280,7 +290,8 @@ export function step(b: Battle, seconds: number, random = Math.random) {
           (escort.hp ? ' intercepted a volley. −' + loss + ' hull.' : ' disabled. Recovery beacon active.')
         return
       }
-      const miss = ally === undefined && !b.deck.damage[2].kind && random() < 0.11 * b.power[2]
+      const miss =
+        ally === undefined && !b.broadside && !b.deck.damage[2].kind && random() < 0.11 * b.power[2]
       b.shots.push({ from: 'e' + i, to: ally === undefined ? 'p' : 'a' + ally, kind: miss ? 'miss' : 'beam' })
       if (miss) b.event = 'Incoming volley evaded.'
       else if (ally !== undefined) {

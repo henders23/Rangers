@@ -1,0 +1,73 @@
+export const bindings = {
+  fleet: 'KeyF',
+  pause: 'Space',
+  torpedo: 'KeyT',
+  boarding: 'KeyB',
+  damage: 'KeyD',
+  watch: 'KeyW',
+  end: 'KeyE',
+  first: 'Digit1',
+  second: 'Digit2',
+  third: 'Digit3',
+}
+export type Action = keyof typeof bindings
+export const actions = Object.keys(bindings) as Action[]
+export const labels: Record<Action, string> = {
+  fleet: 'Fleet command',
+  pause: 'Engage / pause',
+  torpedo: 'Fire torpedo',
+  boarding: 'Boarding',
+  damage: 'Damage control',
+  watch: 'Overwatch',
+  end: 'End turn',
+  first: 'Ranger 1',
+  second: 'Ranger 2',
+  third: 'Ranger 3',
+}
+export function defaults() {
+  return { keys: { ...bindings }, light: false, contrast: false, still: false, sound: false, volume: 60 }
+}
+export type Options = ReturnType<typeof defaults>
+const validCode = (key: string) => /^(Key[A-Z]|Digit[0-9]|Space)$/.test(key)
+export const keyLabel = (code: string) => code.replace(/^(Key|Digit)/, '')
+export function rebind(p: Options, action: Action, code: string) {
+  if (!validCode(code) || !actions.includes(action)) return false
+  const clash = actions.find((k) => p.keys[k] === code)
+  if (clash) p.keys[clash] = p.keys[action]
+  p.keys[action] = code
+  return true
+}
+export function parseOptions(raw: string | null) {
+  const p = defaults()
+  try {
+    const data = JSON.parse(raw || 'null')
+    if (!data) return p
+    for (const key of ['light', 'contrast', 'still', 'sound'] as const)
+      if (typeof data[key] === 'boolean') p[key] = data[key]
+    if (Number.isInteger(data.volume) && data.volume >= 0 && data.volume <= 100) p.volume = data.volume
+    if (
+      data.keys &&
+      actions.every((k) => typeof data.keys[k] === 'string' && validCode(data.keys[k])) &&
+      new Set(actions.map((k) => data.keys[k])).size === actions.length
+    )
+      for (const k of actions) p.keys[k] = data.keys[k]
+  } catch {
+    /* damaged preferences leave campaign saves intact */
+  }
+  return p
+}
+const store = 'rangers-options'
+export function preferences() {
+  try {
+    return parseOptions(localStorage.getItem(store))
+  } catch {
+    return defaults()
+  }
+}
+export function persist(p: Options) {
+  try {
+    localStorage.setItem(store, JSON.stringify(p))
+  } catch {
+    /* session settings still apply */
+  }
+}

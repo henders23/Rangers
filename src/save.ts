@@ -5,6 +5,9 @@ import { type Campaign, newGame, ports } from './campaign.ts'
 
 // Decode outside the UI so migration can be exercised with old station checkpoints.
 export function readCheckpoint(raw: string | null): Campaign {
+  return decodeCheckpoint(raw) ?? newGame()
+}
+export function decodeCheckpoint(raw: string | null): Campaign | undefined {
   try {
     const saved = JSON.parse(raw || 'null')
     if (
@@ -22,7 +25,10 @@ export function readCheckpoint(raw: string | null): Campaign {
         saved.level.armor,
         saved.level.shield,
         saved.level.guns,
-      ].every(Number.isInteger) &&
+      ].every((n) => Number.isSafeInteger(n) && n >= 0) &&
+      [saved.level.armor, saved.level.guns, saved.level.shield].every((n) => n <= 2) &&
+      saved.hull >= 1 &&
+      saved.hull <= 100 + saved.level.armor * 30 &&
       ports[saved.port] &&
       saved.day >= 1 &&
       typeof saved.ending === 'string' &&
@@ -86,7 +92,8 @@ export function readCheckpoint(raw: string | null): Campaign {
             if (
               [-1, 0, 1, 2].includes(saved.alliance) &&
               ['', 'charter', 'keeper'].includes(saved.finale) &&
-              (!saved.finale || saved.alliance >= 0)
+              (!saved.finale || (saved.alliance >= 0 && saved.completed.includes('dawn'))) &&
+              (!saved.completed.includes('dawn') || saved.alliance >= 0)
             )
               return saved
           }
@@ -96,5 +103,5 @@ export function readCheckpoint(raw: string | null): Campaign {
   } catch {
     // Invalid JSON, start with an intact campaign.
   }
-  return newGame()
+  return undefined
 }

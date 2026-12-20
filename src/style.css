@@ -1966,3 +1966,139 @@ body:has(.atlas) canvas {
     min-height: 40px;
   }
 }
+
+/* Desktop controls and accessibility */
+.prefs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  margin-top: 16px;
+}
+.prefs .full {
+  margin: 0;
+  font-size: 16px;
+}
+.mix,
+.shortcut {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.mix {
+  margin: 18px 0 10px;
+}
+.mix output {
+  font: 13px var(--mono);
+  color: var(--gold);
+  min-width: 45px;
+}
+.mix input {
+  flex: 1;
+  accent-color: var(--gold);
+}
+.shortcut {
+  border: 1px solid var(--edge);
+  padding: 10px 13px;
+  background: #0c1929;
+  font-weight: 600;
+}
+.shortcut kbd {
+  font: 13px var(--mono);
+  color: var(--gold);
+}
+body.contrast {
+  --edge: #91afcaaa;
+  --dim: #f3f9ff;
+  --gold: #ffcf6a;
+  --mint: #91ffdb;
+  --blue: #85dfff;
+}
+.contrast .panel,
+.contrast .status,
+.contrast .mission,
+.contrast .orders,
+.contrast .ticker {
+  background: #020813;
+  color: white;
+}
+.contrast p,
+.contrast small,
+.contrast .sub,
+.contrast .captureHint {
+  color: white;
+}
+.contrast .red,
+.contrast .distress {
+  color: #ffae9e;
+}
+.contrast .tile:enabled {
+  outline: 2px dashed white;
+  outline-offset: -5px;
+}
+.contrast .tile.foe:enabled {
+  outline-style: solid;
+  outline-color: #ff9589;
+}
+.contrast .tile.chosen {
+  outline: 3px solid var(--gold);
+}
+.contrast button:focus-visible {
+  outline: 3px solid #fff;
+}
+.still * {
+  transition: none !important;
+}
+.still .beam {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+  .beam {
+    display: none;
+  }
+}
+.batteryRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -5px 0 5px;
+}
+.batteryRow small {
+  margin: 0;
+}
+.arc {
+  font: 600 15px var(--display);
+  gap: 6px;
+  color: var(--blue);
+  border: 1px solid var(--edge);
+  padding: 3px 8px;
+}
+.arc svg {
+  width: 15px;
+  height: 15px;
+}
+.panel p.warning {
+  color: var(--gold);
+  font-size: 15px;
+  margin-bottom: 6px;
+}
+@media (max-height: 820px) {
+  .panel:has(.warning) {
+    padding-block: 16px;
+  }
+  .panel:has(.warning) :is(p, .line, .info, .actions, .full) {
+    margin-block: 7px;
+  }
+  .panel:has(.warning) .info {
+    gap: 6px;
+  }
+  .panel:has(.warning) .prefs {
+    margin-top: 0;
+  }
+  .panel:has(.warning) .prefs .full {
+    min-height: 34px;
+  }
+}

@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "balance": "node --experimental-strip-types scripts/balance.ts",
+    "standalone": "node --experimental-strip-types scripts/standalone.mjs"
   },
   "dependencies": {
     "@fontsource/barlow": "^5.3.1",

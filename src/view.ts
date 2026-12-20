@@ -32,8 +32,12 @@ function light(color: number, intensity: number, x: number, y: number, z: number
 light(0xffe7bf, 4.3, 3, 5, -2)
 light(0x81b9ff, 2.4, -4, 1, 2)
 light(0xa4dcff, 2, 0, 0, -3)
+// The optional single-file build supplies a table of embedded GLBs.
+declare const RANGERS_SHIPS: Record<string, string> | undefined
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-const cache = new Map<Ship, Promise<T.Group>>()
+let lightMode = false,
+  still = false
+const cache = new Map<string, Promise<T.Group>>()
 const objects = new Map<string, T.Group>()
 let mode = '',
   dirty = true,
@@ -74,15 +78,18 @@ function engineGlow(root: T.Group) {
     }
 }
 function model(ship: Ship) {
-  if (!cache.has(ship))
+  const path = '/ships/' + (lightMode ? 'light/' : '') + ship + '.glb'
+  if (!cache.has(path))
     cache.set(
-      ship,
-      loader.loadAsync('/ships/' + ship + '.glb').then(({ scene: root }) => {
-        if (ship === 'vanguard') engineGlow(root)
-        return root
-      }),
+      path,
+      loader
+        .loadAsync(typeof RANGERS_SHIPS === 'undefined' ? path : RANGERS_SHIPS[path])
+        .then(({ scene: root }) => {
+          if (ship === 'vanguard') engineGlow(root)
+          return root
+        }),
     )
-  return cache.get(ship)!
+  return cache.get(path)!
 }
 function vessel(id: string, ship: Ship, x: number, y: number, size: number, angle: number) {
   const pivot = new T.Group()
@@ -109,6 +116,16 @@ function clear(next: string) {
   dirty = true
   document.querySelectorAll('.beam').forEach((el) => el.remove())
   canvas.className = mode
+}
+export function configure(light: boolean, reduce: boolean) {
+  still = reduce
+  if (light !== lightMode) {
+    lightMode = light
+    renderer.setPixelRatio(Math.min(devicePixelRatio, light ? 1 : 1.6))
+    mode = ''
+    bridge()
+  }
+  dirty = true
 }
 export function bridge() {
   if (mode === 'bridge') return
@@ -155,6 +172,12 @@ export function encounter(b: Battle) {
   resize()
 }
 export function syncShips(b: Battle) {
+  const flagship = objects.get('p')!
+  const heading = b.broadside ? 2.94 : 2.18
+  if (flagship.rotation.y !== heading) {
+    flagship.rotation.y = heading
+    dirty = true
+  }
   const sync = (id: string, hp: number) => {
     const obj = objects.get(id)!
     if (obj.visible !== !!hp) {
@@ -191,7 +214,7 @@ function streak(a: T.Vector3, b: T.Vector3, color: number) {
     transform: 'rotate(' + delta.angle() + 'rad)',
   })
   canvas.after(line)
-  line.addEventListener('animationend', () => line.remove(), { once: true })
+  setTimeout(() => line.remove(), 500)
 }
 function beam(s: Shot) {
   const a = objects.get(s.from)!.position.clone(),
@@ -373,11 +396,18 @@ const motion = matchMedia('(prefers-reduced-motion: no-preference)')
 let lastPaint = 0
 export function draw(now: number, animate: boolean) {
   // Stop continuous motion on slow renderers. Controls and fire effects always redraw.
-  if (animate && motion.matches && now - lastPaint > 33 && now - lastPaint < 180 && mode !== 'deck') {
+  if (
+    animate &&
+    !still &&
+    motion.matches &&
+    now - lastPaint > (lightMode ? 50 : 33) &&
+    now - lastPaint < 180 &&
+    mode !== 'deck'
+  ) {
     dirty = true
   }
   if (!dirty) return
-  const time = motion.matches ? now / 1000 : 0
+  const time = !still && motion.matches ? now / 1000 : 0
   if (mode === 'bridge')
     objects
       .get('hero')!

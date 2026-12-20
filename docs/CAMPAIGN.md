@@ -44,14 +44,14 @@ The last act brings the first twelve volunteers home. A shared charter lets each
 | Milestone | Playable change | Test before moving on |
 | --- | --- | --- |
 | 1. Single sector | Two stations, five operations, both battle modes, local checkpoint, ending choice | Complete both endings, take a detour before the story, recover from defeat, reload a checkpoint |
-| 2. Capital ship simulation | Implemented compartment damage, two engineering teams, fires, breaches and boarding during ship combat. Weapon arcs remain planned | A damaged hangar changes squad insertion. A disabled reactor persists through boarding |
+| 2. Capital ship simulation | Implemented compartment damage, two engineering teams, fires, breaches and boarding during ship combat. Bow and broadside arcs trade torpedoes and evasion for battery damage | A damaged hangar changes squad insertion. A disabled reactor persists through boarding |
 | 3. Expedition roster | Implemented six human, Veyri and synthetic specialists, overwatch, sight lines, injuries, equipment, ranks and extraction | Rescue a wounded engineer, extract early and still complete the next story mission |
 | 4. Living frontier | Implemented three linked sectors, patrol movements, civilian trade, faction standing, supply, defense and liberation contracts | Ignore a call, return later and see territorial change. A lost port must leave another viable route |
 | 5. Campaign | Implemented three acts, gate policy, alliance missions, reinforcements and a final decision at Far Beacon | Complete the campaign by at least two alliances. Test old saves and all critical branches |
-| 6. Release preparation | Low-detail meshes, configurable controls, readable combat cues, audio mix, accessible alternatives, save export and performance budgets | Test on laptops with integrated graphics and desktops at multiple resolutions. Collect playtest data on early losses, confusion and dominant tactics |
+| 6. Release preparation | Implemented laptop meshes and budgets, key remapping, contrast and motion options, effects volume, save transfers and a portable build | Test on laptops with integrated graphics and desktops at multiple resolutions. Collect playtest data on early losses, confusion and dominant tactics |
 
 ## Technical direction
 
-A laptop and desktop browser build lets a playtester jump straight to the bridge. TypeScript simulation functions own outcomes. Three.js renders the ships and tactical deck. The interface issues commands to the simulation. Keep the mission data separate from combat, so adding a new contract doesn't require a renderer change. Save campaign decisions at safe checkpoints. Add versioned migrations and encounter snapshots before the campaign grows beyond one sector.
+A laptop and desktop browser build lets a playtester jump straight to the bridge. TypeScript simulation functions own outcomes. Three.js renders the ships and tactical deck. The interface issues commands to the simulation. Keep the mission data separate from combat, so adding a new contract doesn't require a renderer change. Save campaign decisions at safe checkpoints. Versioned migrations preserve station checkpoints. Mid-encounter saves remain a possible future extension.
 
 Playtests should answer three questions first. Can a new captain read why their shields collapsed? Can they predict which square gives cover? Did helping another ship feel worth delaying the investigation?

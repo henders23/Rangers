@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { missions, newGame, resolve, available, prizeBonus } from '../src/campaign.ts'
-import { engage, step, fire, canBoard, embark, disembark, outcome, focus } from '../src/battle.ts'
+import { engage, turnShip, step, fire, canBoard, embark, disembark, outcome, focus } from '../src/battle.ts'
 import { assign, engineering, maintain, strike } from '../src/engineering.ts'
 import { boardShip, canSecure, result, act, moves, distance } from '../src/tactics.ts'
 const mission = (id: string) => missions.find((x) => x.id === id)!
@@ -165,4 +165,26 @@ test('a returning captain can play the capture contract without resetting any st
     available(g).map((m) => m.id),
     ['voices'],
   )
+})
+
+test('broadside arc adds battery damage, loses evasion, locks tubes and requires working engines to turn', () => {
+  const b = engage(newGame(), mission('echo'))
+  b.charge = 0.8
+  turnShip(b)
+  assert.equal(b.charge, 0)
+  b.paused = false
+  fire(b)
+  assert.equal(b.ammo, 3)
+  step(b, 3.1, () => 0)
+  assert.equal(b.shield, 25)
+  assert.equal(b.enemies[0].shield, 11) // 24 minus 15 damage, plus two shield ticks
+  turnShip(b)
+  fire(b)
+  assert.equal(b.ammo, 2)
+  strike(b.deck)
+  strike(b.deck)
+  strike(b.deck)
+  strike(b.deck)
+  turnShip(b)
+  assert.ok(!b.broadside)
 })

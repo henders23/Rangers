@@ -1,3 +1,13 @@
+import {
+  labels,
+  preferences,
+  persist,
+  rebind,
+  bindings,
+  actions,
+  keyLabel,
+  type Action,
+} from './preferences.ts'
 import { actLabel, decide, options, pending, epilogue } from './story.ts'
 import {
   dispatch,
@@ -79,6 +89,7 @@ import {
 import { assign, rooms } from './engineering.ts'
 import {
   engage,
+  turnShip,
   orders,
   order,
   step,
@@ -111,7 +122,7 @@ import {
   moves,
   type Tactical,
 } from './tactics.ts'
-import { readCheckpoint } from './save.ts'
+import { decodeCheckpoint, readCheckpoint } from './save.ts'
 import {
   classes,
   callSign,
@@ -151,6 +162,9 @@ function restore(): Campaign {
   }
   return newGame()
 }
+const prefs = preferences()
+const keyName = (k: Action) => keyLabel(prefs.keys[k])
+let incoming: Campaign | undefined, binding: Action | undefined
 let g = restore()
 let panel = '',
   mission: Mission = missions[0],
@@ -158,7 +172,6 @@ let panel = '',
   battle: Battle | undefined,
   tactical: Tactical | undefined
 let saving = true,
-  sound = false,
   audio: AudioContext | undefined
 let feedbackTimer = 0
 function feedback(msg: string) {
@@ -176,14 +189,14 @@ function save() {
   }
 }
 function tone(freq = 440, delay = 0.09) {
-  if (!sound || !window.AudioContext) return
+  if (!prefs.sound || !prefs.volume || !window.AudioContext) return
   audio ??= new AudioContext()
   const osc = audio.createOscillator(),
     vol = audio.createGain(),
     now = audio.currentTime
   osc.frequency.value = freq
   osc.frequency.exponentialRampToValueAtTime(freq * 0.56, now + delay)
-  vol.gain.setValueAtTime(0.045, now)
+  vol.gain.setValueAtTime((freq < 300 ? 0.00055 : 0.00075) * prefs.volume, now)
   vol.gain.exponentialRampToValueAtTime(0.001, now + delay)
   osc.connect(vol).connect(audio.destination)
   osc.start()
@@ -220,7 +233,7 @@ function header() {
   return `<header><div class="brand"><img src="/ranger.svg" alt="">RANGERS</div>
     <nav>${tab('', 'Bridge', Orbit)}${tab('map', 'Sector map', MapIcon)}${tab('fleet', 'Fleet', Waypoints)}${tab('yard', 'Shipyard', Wrench)}${tab('crew', 'Squad', Users)}</nav>
     <div class="resources"><span>${icon(CalendarDays)} DAY ${day()}</span><span class="gold">${icon(Coins)} ${money(g.credits)}</span></div>
-    <div class="tools">${btn('audio', icon(sound ? Volume2 : VolumeX), '', false, sound ? 'Mute' : 'Enable sound')}${btn('settings', icon(Settings), '', false, 'Settings')}</div></header>`
+    <div class="tools">${btn('audio', icon(prefs.sound ? Volume2 : VolumeX), '', false, prefs.sound ? 'Mute' : 'Enable sound')}${btn('settings', icon(Settings), '', false, 'Settings')}</div></header>`
 }
 function status() {
   const row = (i: IconNode, label: string, n: number, max: number, c: string) =>
@@ -249,7 +262,7 @@ function home() {
     <div class="hud">${status()}
     ${btn('resetView', icon(Mouse) + ' Drag to rotate ' + icon(Scan), 'rotate', false, 'Drag to rotate, scroll to zoom, click to reset')}
     <div class="mission">
-      <div class="overline gold">${icon(Crosshair)} ${next ? actLabel(next.story) : 'Campaign complete'}</div>
+      <div class="overline gold">${icon(Crosshair)} ${next ? actLabel(next.story).split(' / ')[0] + ' / Mission ' + next.story + ' of 9' : 'Campaign complete'}</div>
       <h2>${next?.title || (g.finale === 'charter' ? 'Free Passage' : 'The New Keeper')}</h2><p>${objective}</p>
       ${btn('board', icon(ScrollText) + ' Mission board ' + icon(ArrowRight), 'primary full')}
     </div></div>`
@@ -287,6 +300,7 @@ function brief(m: Mission) {
   const blocked = squadRequired && !ready(g)
   const here = g.port === m.port,
     escort = m.enemies.length && support(g, m)
+  const unprepared = m.id === 'gate' && !escort && !deployed(g).length && g.level.guns < 2
   const briefing =
     m.id === 'line' && g.completed.includes('gate')
       ? 'Two patrol frigates are pinned down at Palisade. Break the blockade to secure the new crossing.'
@@ -301,9 +315,10 @@ function brief(m: Mission) {
     ${escort ? '<div>Allied support <strong>' + escort + ' frigate' + (escort === 1 ? '' : 's') + '</strong></div>' : ''}
     <div>Reward <strong class="gold">${money(m.reward)}</strong></div>
     ${m.enemies.length ? '<div>Fleet prize + salvage <strong class="gold">+' + money(prizeBonus) + '</strong></div>' : ''}</div>
-    ${m.enemies.length ? '<p class="hint">' + (m.capture ? 'Capture required. Disable mode is armed.' : 'Optional capture. Select Prepare boarding [B] to disable the target.') + ' Fire on the shield generator and weapons, then board and seize the bridge. One shuttle per battle. Captured hulls join your fleet on victory.</p>' : ''}
+    ${m.enemies.length && !unprepared ? '<p class="hint">' + (m.capture ? 'Capture required. Disable mode is armed.' : 'Optional capture. Select Prepare boarding [' + keyName('boarding') + '] to disable the target.') + ' Fire on the shield generator and weapons, then board and seize the bridge. One shuttle per battle. Captured hulls join your fleet on victory.</p>' : ''}
     ${btn('manageSquad', icon(Users) + (ready(g) ? g.roster.slots.map((id) => profiles[id].name).join(' · ') : blocked ? 'Squad injured · Rest or replace' : 'Squad injured · Boarding unavailable') + icon(ChevronRight), 'secondary full')}
-    ${g.hull < 60 && m.enemies.length ? btn('yard', 'Low hull · Visit shipyard', 'secondary full') : ''}
+    ${unprepared ? '<p class="warning">Bring a frigate from Hold the Line or fit two rail accelerators. Shift power to batteries and fire torpedoes as they reload.</p><div class="prefs">' + btn('brief:line', 'Hold the Line', 'secondary full') + btn('yard', 'Visit shipyard', 'secondary full') + '</div>' : ''}
+    ${!unprepared && g.hull < 60 && m.enemies.length ? btn('yard', 'Low hull · Visit shipyard', 'secondary full') : ''}
     <div class="actions">${btn('board', 'Back', 'secondary')}${btn(here ? 'launch' : 'jump:' + m.port, here ? 'Launch mission ' + icon(ArrowRight) : 'Jump to ' + ports[m.port] + ' · ' + duration(m.port), 'primary', here && blocked)}</div>`
   )
 }
@@ -544,14 +559,80 @@ function crew() {
     <div class="assignment">${assignment}</div>
     </section></div></div></div>`
 }
+function applyOptions() {
+  document.body.classList.toggle('contrast', prefs.contrast)
+  document.body.classList.toggle('still', prefs.still)
+  view.configure(prefs.light, prefs.still)
+  persist(prefs)
+}
 function settings() {
+  const toggle = (id: string, label: string, value: string) =>
+    btn(id, label + ' · ' + value, 'secondary full')
   return (
     title('Command menu', 'Ranger systems') +
-    `<p>Drag the ship to rotate it. Scroll to zoom. F opens Fleet command. In combat, Attack fires at your target, Screen absorbs hits and Hold withdraws an escort. Space pauses ship combat. T fires a torpedo. B prepares boarding or launches a squad when the target is vulnerable. D opens damage control. During boarding, 1–3 select a Ranger, W sets overwatch and E ends the turn. High striped walls block shots. At half health or less Rangers need a day to recover, or two if downed. Escape closes panels or pauses an encounter.</p>
-    <p>${saving ? 'The campaign saves in this browser at stations. Reloading during combat restores your last station checkpoint.' : 'Storage unavailable. This session is temporary.'}</p>
-    ${btn('audio', icon(sound ? Volume2 : VolumeX) + ' Sound ' + (sound ? 'on' : 'off'), 'secondary full')}
-    ${btn('log', icon(ScrollText) + ' Captain’s log', 'secondary full')}${btn('confirm', 'New campaign', 'secondary full')}`
+    `<div class="prefs">
+ ${toggle('light', 'Graphics', prefs.light ? 'Laptop' : 'High')}
+ ${toggle('still', 'Motion', prefs.still ? 'Reduced' : 'System')}
+ ${toggle('contrast', 'Contrast', prefs.contrast ? 'High' : 'Normal')}
+ ${toggle('audio', 'Sound', prefs.sound ? 'On' : 'Off')}
+ </div>
+ <label class="mix">Effects volume <input type="range" min="0" max="100" step="5" value="${prefs.volume}"><output>${prefs.volume}%</output></label>
+ ${btn('controls', 'Controls & shortcuts ' + icon(ChevronRight), 'secondary full')}
+ ${btn('log', icon(ScrollText) + ' Captain’s log', 'secondary full')}
+ <p>${saving ? 'The campaign saves at stations. Reloading in combat restores your last checkpoint.' : 'Storage unavailable. Export a backup before closing this tab.'}</p>
+ <div class="prefs">${btn('export', 'Export save', 'primary full')}${btn('import', 'Import save', 'secondary full')}</div>
+ ${btn('confirm', 'New campaign', 'secondary full')}`
   )
+}
+function controls() {
+  return (
+    title('Controls', 'Command menu') +
+    '<p>Click an action, then press a letter, number or Space. Assigning a key already in use swaps the two keys. Escape cancels.</p>' +
+    '<div class="prefs">' +
+    actions
+      .map((k) =>
+        btn(
+          'bind:' + k,
+          labels[k] + ' <kbd>' + (binding === k ? 'Press key' : keyName(k)) + '</kbd>',
+          'shortcut ' + (binding === k ? 'selected' : ''),
+        ),
+      )
+      .join('') +
+    '</div>' +
+    '<p>Drag the ship to rotate and scroll to zoom. Escape closes panels or pauses combat. Striped walls block fire. At half health or less Rangers need a day to recover, or two if downed.</p>' +
+    btn('defaults', 'Reset shortcuts', 'secondary full') +
+    btn('settings', 'Back', 'primary full')
+  )
+}
+function exportSave() {
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(g, null, 2)], { type: 'application/json' }))
+  link.download = 'rangers-day-' + day() + '.json'
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 5000)
+}
+function importSave() {
+  const input = document.createElement('input')
+  input.type = 'file'
+  input.accept = '.json,application/json'
+  input.onchange = async () => {
+    const file = input.files?.[0]
+    if (!file) return
+    try {
+      const next = decodeCheckpoint(await file.text())
+      if (panel !== 'settings' || battle || tactical) return
+      if (next) {
+        incoming = next
+        panel = 'importSave'
+        render()
+        return
+      }
+    } catch {
+      /* retain current campaign */
+    }
+    feedback('Invalid save. Current campaign retained.')
+  }
+  input.click()
 }
 let captured = ''
 let debrief: string[] = []
@@ -562,7 +643,9 @@ function report() {
       ? 'The shipping lane is clear. Patrol Command can protect civilian traffic again.'
       : mission.report
   return (
-    title(won ? 'Mission complete' : 'Returned to port', mission.title) +
+    (choices.length
+      ? '<div class="overline gold">' + mission.title + '</div><h2>Mission complete</h2>'
+      : title(won ? 'Mission complete' : 'Returned to port', mission.title)) +
     (won
       ? `<p>${summary}</p><div class="line gold">${icon(Coins)} +${money(mission.reward)}</div>${captured ? '<div class="line mint">' + icon(Flag) + ' ' + captured + ' captured · +' + money(prizeBonus) + '</div>' : ''}`
       : (mission.capture ? '<p>The Warden was not secured. Try the capture again.</p>' : '') +
@@ -592,6 +675,23 @@ function modal() {
       return yard()
     case 'settings':
       return settings()
+    case 'controls':
+      return controls()
+    case 'importSave':
+      return (
+        title('Restore campaign?', 'Backup') +
+        '<p>Replace this campaign with day ' +
+        incoming!.day +
+        ' at ' +
+        ports[incoming!.port] +
+        '? The backup has ' +
+        money(incoming!.credits) +
+        ' and ' +
+        incoming!.fleet.length +
+        ' escorts.</p>' +
+        btn('restoreSave', 'Replace current save', 'primary full') +
+        btn('settings', 'Cancel', 'secondary full')
+      )
     case 'log':
       return (
         title('Captain’s log', 'RNS Vanguard') +
@@ -688,7 +788,7 @@ function damageControl(b: Battle) {
       .join('')}</div>
   </div>
   <div class="damageNotes">${deck.damage.map((d, i) => (d.kind ? '<div class="red">' + rooms[i].effect + (d.kind === 'Fire' ? ' · −1 hull/sec' : '') + '</div>' : '')).join('') || 'All stations operational. Breaches take 6s to seal. Fires take 4s to extinguish.'}</div>
-  ${btn('damage', 'Return to battle [D] ' + icon(ArrowRight), 'primary full')}</section></div>`
+  ${btn('damage', 'Return to battle [' + keyName('damage') + '] ' + icon(ArrowRight), 'primary full')}</section></div>`
 }
 function shipOrders(b: Battle) {
   const squadFit = ready(g)
@@ -699,14 +799,14 @@ function shipOrders(b: Battle) {
     : b.deployed
       ? 'Shuttle spent'
       : windowOpen
-        ? 'Board ship [B]'
+        ? 'Board ship [' + keyName('boarding') + ']'
         : b.disable
           ? b.captureOnly
             ? 'Capture orders'
-            : 'Cancel boarding [B]'
-          : 'Prepare boarding [B]'
+            : 'Cancel boarding [' + keyName('boarding') + ']'
+          : 'Prepare boarding [' + keyName('boarding') + ']'
   return `<div class="shipOrders">
-    ${btn('damage', icon(faults ? AlertTriangle : Wrench) + 'Damage control [D]' + (faults ? ' · ' + faults : ''), 'secondary ' + (faults ? 'alarm' : ''))}
+    ${btn('damage', icon(faults ? AlertTriangle : Wrench) + 'Damage control [' + keyName('damage') + ']' + (faults ? ' · ' + faults : ''), 'secondary ' + (faults ? 'alarm' : ''))}
     ${btn('boarding', icon(Users) + label, windowOpen ? 'primary' : 'secondary ' + (b.disable ? 'selected' : ''), b.deployed || !squadFit || (!windowOpen && b.captureOnly))}
   </div>`
 }
@@ -725,21 +825,30 @@ function instruction(b: Battle) {
         : 'Board for +' + money(prizeBonus) + ' or resume fire.')
     )
   }
+  if (b.broadside)
+    return (
+      'Broadside · +4 battery damage · No evasion or torpedoes' +
+      (b.deck.damage[2].kind ? ' · Repair engines to turn' : '')
+    )
   if (b.disable)
     return (
-      (b.paused ? 'Space to engage · ' : '') +
+      (b.paused ? keyName('pause') + ' to engage · ' : '') +
       'Disabling ' +
       e.name +
       ' · ' +
       (aim(b) === 2 ? 'Targeting shield generator' : 'Targeting weapons') +
       ' · Auto-pause on disable'
     )
-  if (b.paused && b.deployed && ready(g)) return b.event + ' Space to resume.'
+  if (b.paused && b.deployed && ready(g)) return b.event + ' ' + keyName('pause') + ' to resume.'
   return b.paused
     ? 'Tactical pause · ' +
         (b.elapsed
-          ? 'Space to resume · T fires a torpedo'
-          : 'Auto-fire on · T fires through shields · Space to engage')
+          ? keyName('pause') + ' to resume · ' + keyName('torpedo') + ' fires a torpedo'
+          : 'Auto-fire on · ' +
+            keyName('torpedo') +
+            ' fires through shields · ' +
+            keyName('pause') +
+            ' to engage')
     : b.event
 }
 const orderHints = [
@@ -786,8 +895,9 @@ function renderBattle(b: Battle) {
           .join('')}
       </div>
       <div><small>Target · ${e.name}</small>${systems.map((name, i) => btn('target:' + i, icon(Crosshair) + name + '<b>' + [e.hp, e.gun, e.generator][i] + '</b>', aim(b) === i ? 'selected system' : 'system', b.captureOnly && i === 0)).join('')}</div>
-      <div class="weapons"><small>Battery charge</small>${bar(b.charge, 1, 'orange')}
-      ${btn('torpedo', 'Torpedo ×' + b.ammo + (b.cooldown ? ' · ' + Math.ceil(b.cooldown) + 's' : ''), 'secondary full', b.paused || !b.ammo || b.cooldown > 0)}
+      <div class="weapons"><div class="batteryRow"><small>Battery · ${11 + b.bonus + (b.broadside ? 4 : 0)} DMG</small>
+      ${btn('turn', icon(Orbit) + (b.broadside ? 'Face bow' : 'Turn broadside'), 'arc', !!b.deck.damage[2].kind, b.deck.damage[2].kind ? 'Repair engines to turn' : 'Turning resets battery charge. Broadside adds 4 damage, locks torpedoes and stops evasion.')}</div>${bar(b.charge, 1, 'orange')}
+      ${btn('torpedo', b.broadside ? 'Tubes face forward' : 'Torpedo ×' + b.ammo + (b.cooldown ? ' · ' + Math.ceil(b.cooldown) + 's' : ''), 'secondary full', b.broadside || b.paused || !b.ammo || b.cooldown > 0)}
       ${btn('pause', b.captureOnly && canBoard(b) ? icon(Rocket) + ' Launch squad' : b.paused ? icon(Play) + (b.elapsed ? ' Resume' : ' Engage') : icon(Pause) + ' Pause', 'primary full')}</div>
       </div>
     </div></div>${damagePanel ? damageControl(b) : withdrawBox()}`
@@ -879,10 +989,10 @@ function renderTactics(t: Tactical) {
       .join('')}
     <p class="captureHint">${help} Striped walls block shots.</p>
     ${t.objective >= 0 ? btn('secure', icon(t.extraction ? (carrying ? DoorOpen : HeartPulse) : Cpu) + buttonText + ' · 1 AP', 'full ' + (canSecure(t) ? 'primary' : 'secondary'), !canSecure(t)) : ''}
-    ${btn('watch', icon(Eye) + 'Overwatch [W]', 'secondary full', !u.ap || !living(t, true).length, 'Spend remaining AP to fire on the first visible moving drone')}
+    ${btn('watch', icon(Eye) + 'Overwatch [' + keyName('watch') + ']', 'secondary full', !u.ap || !living(t, true).length, 'Spend remaining AP to fire on the first visible moving drone')}
     ${u.role === 'Medic' ? btn('heal', 'Repair weakest', 'secondary full', !u.ap || !t.medkit || !t.units.some((x) => x.hp && !x.hostile && x.hp < x.max)) : ''}
     ${btn('guard', icon(Shield) + ' Brace · −25% hit', 'secondary full', !u.ap || u.guard)}
-    ${btn('end', 'End turn [E] ' + icon(ArrowRight), 'primary full')}</div><div class="ticker">${t.log}</div></div>${withdrawBox()}`
+    ${btn('end', 'End turn [' + keyName('end') + '] ' + icon(ArrowRight), 'primary full')}</div><div class="ticker">${t.log}</div></div>${withdrawBox()}`
   view.deck(t)
 }
 function finish(win: boolean) {
@@ -1027,6 +1137,7 @@ function command(id: string) {
       battle.disable = battle.captureOnly
       battle.system = i
     }
+    if (cmd === 'turn') turnShip(battle)
     if (cmd === 'torpedo') fire(battle)
     if (cmd === 'plus' || cmd === 'minus') power(battle, i, cmd === 'plus' ? 1 : -1)
     if (outcome(battle)) {
@@ -1048,6 +1159,7 @@ function command(id: string) {
       cmd === 'secure'
     )
       act(tactical, cmd, i)
+    if (tactical.traces.length) tone(220, 0.2)
     if (result(tactical)) {
       finish(result(tactical) === 'won')
       return
@@ -1064,13 +1176,46 @@ function command(id: string) {
 
     return
   }
+  binding = undefined
   switch (cmd) {
+    case 'bind':
+      binding = arg as Action
+      break
+    case 'defaults':
+      prefs.keys = { ...bindings }
+      persist(prefs)
+      break
+    case 'light':
+    case 'contrast':
+    case 'still':
+      prefs[cmd] = !prefs[cmd]
+      applyOptions()
+      break
+    case 'export':
+      exportSave()
+      return
+    case 'import':
+      importSave()
+      return
+    case 'restoreSave':
+      if (incoming && panel === 'importSave') {
+        g = incoming
+        incoming = undefined
+        selectedShip = selectedRanger = 0
+        captured = ''
+        debrief = []
+        squadReport = []
+        panel = ''
+        resumeDecision()
+      }
+      break
     case 'resetView':
       view.recenter()
       return
     case 'audio':
-      sound = !sound
-      if (sound) tone(670)
+      prefs.sound = !prefs.sound
+      persist(prefs)
+      if (prefs.sound) tone(670)
       break
     case 'crew':
       returnToBrief = false
@@ -1167,29 +1312,48 @@ ui.addEventListener('click', (e) => {
     command(button.dataset.act!)
   } else if (el.classList.contains('scrim')) command(withdrawing ? 'resume' : '')
 })
+ui.addEventListener('input', (e) => {
+  const el = e.target
+  if (el instanceof HTMLInputElement && el.type === 'range') {
+    prefs.volume = el.valueAsNumber
+    ui.querySelector('output')!.textContent = prefs.volume + '%'
+    persist(prefs)
+    tone(660)
+  }
+})
 addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.altKey || e.metaKey) return
+  if (e.code === 'Space' && (battle || tactical)) e.preventDefault()
+  if (binding) {
+    e.preventDefault()
+    if (e.code === 'Escape' || rebind(prefs, binding, e.code)) {
+      binding = undefined
+      persist(prefs)
+      render()
+    } else feedback('Use a letter, a number or Space.')
+    return
+  }
   if (!e.repeat && !withdrawing) {
-    if (!battle && !tactical && e.code === 'KeyF') command(panel === 'fleet' ? '' : 'fleet')
+    if (!battle && !tactical && e.code === prefs.keys.fleet) command(panel === 'fleet' ? '' : 'fleet')
     if (battle && !tactical) {
-      if (e.code === 'KeyD') command('damage')
-      if (e.code === 'KeyB') command('boarding')
-      if (e.code === 'KeyT') command('torpedo')
+      if (e.code === prefs.keys.damage) command('damage')
+      if (e.code === prefs.keys.boarding) command('boarding')
+      if (e.code === prefs.keys.torpedo) command('torpedo')
     }
-    if (tactical && e.code === 'KeyW') {
+    if (tactical && e.code === prefs.keys.watch) {
       command('watch')
       return
     }
-    if (tactical && e.code === 'KeyE') {
+    if (tactical && e.code === prefs.keys.end) {
       command('end')
       return
     }
-    if (tactical && /^Digit[123]$/.test(e.code)) {
-      const i = Number(e.key) - 1
+    const i = [prefs.keys.first, prefs.keys.second, prefs.keys.third].indexOf(e.code)
+    if (tactical && i >= 0) {
       if (tactical.units[i]?.hp && tactical.units[i].ap) command('select:' + i)
     }
   }
-  if (e.code === 'Space' && battle && !tactical) {
+  if (e.code === prefs.keys.pause && battle && !tactical) {
     e.preventDefault()
     if (!e.repeat) togglePause()
   }
@@ -1229,10 +1393,14 @@ function frame(now: number) {
   last = now
   requestAnimationFrame(frame)
 }
-if (pending(g)) {
-  mission = missions.find((m) => m.id === pending(g))!
-  won = true
-  panel = 'report'
+function resumeDecision() {
+  if (pending(g)) {
+    mission = missions.find((m) => m.id === pending(g))!
+    won = true
+    panel = 'report'
+  }
 }
+applyOptions()
+resumeDecision()
 render()
 requestAnimationFrame(frame)
