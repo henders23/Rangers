@@ -1,0 +1,139 @@
+export const ports = ['Haven Station', 'Vela Anchorage']
+export const ships = ['vanguard', 'escort', 'alien', 'machine', 'raider'] as const
+export type Ship = (typeof ships)[number]
+export type Mission = {
+  id: string
+  title: string
+  location: string
+  port: number
+  story: number
+  reward: number
+  enemies: Ship[]
+  briefing: string
+  report: string
+}
+export const missions: Mission[] = [
+  {
+    id: 'echo',
+    title: 'The Silent Convoy',
+    location: 'Echo Drift',
+    port: 0,
+    story: 1,
+    reward: 650,
+    enemies: ['raider'],
+    briefing:
+      'Three colony ships vanished in Echo Drift. A raider is broadcasting their distress code. Disable its hull and recover the flight recorder.',
+    report:
+      'The raider was following a machine signal. The recorder points to a relay near Vela Anchorage. Meet the Veyri there.',
+  },
+  {
+    id: 'line',
+    title: 'Hold the Line',
+    location: 'Palisade',
+    port: 0,
+    story: 0,
+    reward: 850,
+    enemies: ['raider', 'machine'],
+    briefing:
+      'Two patrol frigates are pinned down at Palisade. Break the blockade and the patrol will send a fresh escort to the gate.',
+    report:
+      'The shipping lane is clear. Patrol Command has assigned a frigate to your next battle at the gate.',
+  },
+  {
+    id: 'relay',
+    title: 'Ghost Frequency',
+    location: 'Relay Seven',
+    port: 1,
+    story: 2,
+    reward: 800,
+    enemies: [],
+    briefing:
+      'A Veyri pilot heard the missing captains on Relay Seven. Board the relay with your squad and clear its machine guards to access the logs.',
+    report:
+      'The convoy is alive. A machine warden sealed the gate to stop a human blockade. The captains are asking you to reopen it.',
+  },
+  {
+    id: 'rescue',
+    title: 'A Debt of Stars',
+    location: 'Iris Shoal',
+    port: 1,
+    story: 0,
+    reward: 700,
+    enemies: [],
+    briefing:
+      'Veyri surveyors are sheltering in a sealed hold. Eliminate the security drones. Their flight surgeon offers permanent field kits for your squad.',
+    report: 'The surveyors are home. Veyri field kits add two health to every Ranger on future deployments.',
+  },
+  {
+    id: 'gate',
+    title: 'The Last Crossing',
+    location: 'Meridian Gate',
+    port: 1,
+    story: 3,
+    reward: 1200,
+    enemies: ['machine', 'alien'],
+    briefing:
+      'The warden and its Veyri protector stand between the convoy and home. Break their blockade and decide who will control the gate.',
+    report:
+      'The convoy is clear. Your bridge holds the only working gate key. The human patrol requests exclusive custody. Veyri pilots want an open crossing.',
+  },
+]
+export type Upgrade = 'armor' | 'guns' | 'shield'
+export const upgrades = {
+  armor: ['Hull plating', '+30 maximum hull and 30 hull restored', 450],
+  guns: ['Rail accelerator', '+3 damage per battery volley', 600],
+  shield: ['Shield matrix', '+15 maximum shields', 400],
+} as const
+export function newGame() {
+  return {
+    version: 1,
+    day: 1,
+    port: 0,
+    credits: 1200,
+    hull: 100,
+    level: { armor: 0, guns: 0, shield: 0 },
+    completed: [] as string[],
+    ending: '',
+    log: ['Ranger charter issued at Haven Station.'],
+  }
+}
+export type Campaign = ReturnType<typeof newGame>
+export const maxHull = (g: Campaign) => 100 + g.level.armor * 30
+export const maxShield = (g: Campaign) => 40 + g.level.shield * 15
+export const story = (g: Campaign) => missions.find((m) => m.story && !g.completed.includes(m.id))
+export const available = (g: Campaign) =>
+  missions.filter((m) => !g.completed.includes(m.id) && (!m.story || story(g) === m))
+export function record(g: Campaign, message: string) {
+  g.log.unshift('Day ' + g.day + '  /  ' + message)
+}
+export function jump(g: Campaign, port: number) {
+  if (!ports[port] || port === g.port) return
+  g.port = port
+  g.day++
+  record(g, 'Docked at ' + ports[port] + '.')
+}
+export function upgrade(g: Campaign, key: Upgrade) {
+  const cost = upgrades[key][2]
+  if (g.level[key] >= 2 || cost > g.credits) return
+  g.credits -= cost
+  g.level[key]++
+  if (key === 'armor') g.hull += 30
+  record(g, upgrades[key][0] + ' upgraded.')
+}
+export function repair(g: Campaign) {
+  const points = Math.min(maxHull(g) - g.hull, Math.floor(g.credits / 3))
+  if (!points) return
+  g.credits -= points * 3
+  g.hull += points
+  record(g, 'Repaired ' + points + ' hull.')
+}
+export function resolve(g: Campaign, m: Mission, win: boolean, hull: number) {
+  if (!available(g).includes(m) || m.port !== g.port) return
+  g.day++
+  g.hull = win ? Math.max(1, hull) : Math.max(hull, Math.ceil(maxHull(g) * 0.65))
+  if (win) {
+    g.completed.push(m.id)
+    g.credits += m.reward
+  }
+  record(g, m.title + (win ? ' completed. +' + m.reward + ' CR.' : ' interrupted. Emergency recovery.'))
+}

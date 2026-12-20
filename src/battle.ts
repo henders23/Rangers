@@ -1,0 +1,165 @@
+import { maxShield, type Campaign, type Mission, type Ship } from './campaign.ts'
+
+export const systems = ['Hull', 'Weapons', 'Shields']
+export const grid = ['Batteries', 'Barriers', 'Engines']
+export type Vessel = {
+  model: Ship
+  name: string
+  hp: number
+  max: number
+  shield: number
+  cap: number
+  gun: number
+  generator: number
+  timer: number
+}
+export type Shot = { from: string; to: string; kind: 'beam' | 'torpedo' | 'miss' }
+const enemyNames = {
+  machine: 'Warden',
+  alien: 'Veyri Lance',
+  raider: 'Corsair',
+  escort: 'Escort',
+  vanguard: 'Vanguard',
+}
+function target(model: Ship, scale: number): Vessel {
+  const hp = Math.round((model === 'machine' ? 85 : 70) * scale)
+  return {
+    model,
+    name: enemyNames[model],
+    hp,
+    max: hp,
+    shield: 24,
+    cap: 24,
+    gun: 20,
+    generator: 16,
+    timer: 3,
+  }
+}
+export function engage(g: Campaign, m: Mission) {
+  const escorts = m.id === 'line' ? 2 : m.id === 'gate' && g.completed.includes('line') ? 1 : 0
+  return {
+    enemies: m.enemies.map((model, i) => ({
+      ...target(model, m.id === 'gate' ? 1.15 : 1),
+      timer: 3 + i * 1.5,
+    })),
+    allies: Array.from({ length: escorts }, () => 42),
+    hp: g.hull,
+    shield: maxShield(g),
+    cap: maxShield(g),
+    power: [3, 2, 1],
+    supply: 6,
+    index: 0,
+    system: 0,
+    paused: true,
+    elapsed: 0,
+    charge: 0,
+    cooldown: 0,
+    ammo: 3,
+    bonus: g.level.guns * 3,
+    regen: 0,
+    allyTimer: 1.5,
+    turn: 0,
+    event: 'Route power, select a target and engage.',
+    shots: [] as Shot[],
+  }
+}
+export type Battle = ReturnType<typeof engage>
+export function power(b: Battle, i: number, d: number) {
+  if (b.power[i] + d < 0 || b.power[i] + d > 4 || (d > 0 && b.power.reduce((a, c) => a + c) + d > b.supply))
+    return
+  b.power[i] += d
+}
+export const outcome = (b: Battle) => (b.hp <= 0 ? 'lost' : b.enemies.every((e) => e.hp <= 0) ? 'won' : '')
+function hit(b: Battle, damage: number, from: string, torpedo = false) {
+  const e = b.enemies[b.index]
+  if (!e || e.hp <= 0) return
+  b.shots.push({ from, to: 'e' + b.index, kind: torpedo ? 'torpedo' : 'beam' })
+  const absorbed = torpedo ? 0 : Math.min(damage, e.shield)
+  e.shield -= absorbed
+  damage -= absorbed
+  if (!damage) {
+    b.event = e.name + ' shields absorbed ' + absorbed + '.'
+    return
+  }
+  let msg = e.name + ' hit for ' + damage + '.'
+  if (b.system === 1 && e.gun > 0) {
+    e.gun = Math.max(0, e.gun - damage)
+    damage = Math.ceil(damage / 2)
+    if (!e.gun) msg = e.name + ' batteries impaired.'
+  } else if (b.system === 2 && e.generator > 0) {
+    e.generator = Math.max(0, e.generator - damage)
+    damage = Math.ceil(damage / 2)
+    if (!e.generator) {
+      e.shield = 0
+      msg = e.name + ' shields offline.'
+    }
+  }
+  e.hp = Math.max(0, e.hp - damage)
+  if (!e.hp) {
+    msg = e.name + ' disabled.'
+    b.index = Math.max(
+      0,
+      b.enemies.findIndex((x) => x.hp > 0),
+    )
+    b.system = 0
+  }
+  b.event = msg
+}
+export function fire(b: Battle) {
+  if (b.paused || b.ammo <= 0 || b.cooldown > 0 || outcome(b)) return
+  b.ammo--
+  b.cooldown = 6
+  hit(b, 20, 'p', true)
+}
+// Advance in short substeps so weapon clocks survive slow rendering.
+export function step(b: Battle, seconds: number, random = Math.random) {
+  if (b.paused) return
+  while (seconds > 0 && !outcome(b)) {
+    const dt = Math.min(0.05, seconds)
+    seconds -= dt
+    b.elapsed += dt
+    b.cooldown = Math.max(0, b.cooldown - dt)
+    b.charge += (dt * b.power[0]) / 6
+    if (b.charge >= 1) {
+      b.charge -= 1
+      hit(b, 11 + b.bonus, 'p')
+    }
+    if (outcome(b)) break
+    b.allyTimer -= dt
+    if (b.allyTimer <= 0) {
+      b.allyTimer = 3.5
+      b.allies.forEach((hp, i) => {
+        if (hp > 0 && !outcome(b)) hit(b, 6, 'a' + i)
+      })
+    }
+    b.regen += dt
+    if (b.regen >= 1) {
+      b.regen--
+      b.shield = Math.min(b.cap, b.shield + b.power[1])
+      b.enemies.forEach((e) => {
+        if (e.generator && e.hp) e.shield = Math.min(e.cap, e.shield + 1)
+      })
+    }
+    b.enemies.forEach((e, i) => {
+      if (e.hp <= 0 || b.hp <= 0) return
+      e.timer -= dt
+      if (e.timer > 0) return
+      e.timer = 3.3 + i * 0.3
+      const candidates = b.allies.map((hp, i) => (hp > 0 ? i : -1)).filter((i) => i >= 0)
+      const ally = b.turn++ % 2 === 0 ? candidates[0] : undefined
+      const damage = e.gun ? (e.model === 'machine' ? 18 : 15) : 5
+      const miss = ally === undefined && random() < 0.11 * b.power[2]
+      b.shots.push({ from: 'e' + i, to: ally === undefined ? 'p' : 'a' + ally, kind: miss ? 'miss' : 'beam' })
+      if (miss) b.event = 'Incoming volley evaded.'
+      else if (ally !== undefined) {
+        b.allies[ally] = Math.max(0, b.allies[ally] - damage)
+        b.event = 'Patrol ' + (ally + 1) + ' took ' + damage + '.'
+      } else {
+        const absorbed = Math.min(damage, b.shield)
+        b.shield -= absorbed
+        b.hp = Math.max(0, b.hp - damage + absorbed)
+        b.event = e.name + ' struck Vanguard for ' + damage + '.'
+      }
+    })
+  }
+}

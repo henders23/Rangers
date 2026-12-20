@@ -1,0 +1,33 @@
+# Rangers • Campaign plan
+
+## The captain's charter
+
+You command RNS Vanguard, a human Ranger dreadnought with the authority to cross borders independently. A convoy has gone silent at the edge of the Meridian frontier. The human patrol calls it piracy. Alien pilots have heard the missing captains speaking through machine transmitters. Find out what happened and decide who should control the route home.
+
+The player should feel the pull of an urgent investigation while having good reasons to turn aside. Fleet calls are invitations. Completing the story should be possible without accepting a contract. A useful side mission should change a later tactical decision, an available ally or a story outcome.
+
+## First playable operation • The silent convoy
+
+1. Inspect the ship and squad above Haven Station. Consult the board or jump to the second hub, Vela Anchorage. Time advances on travel and operations. The ship can always get back to a station.
+2. Hunt a raider at Echo Drift. Pausable real-time batteries strip shields. Disabling a gun buys time while attacking the hull ends the fight sooner. Surviving damage carries back to port.
+3. Follow the recovered code to Vela. Send three specialists to the relay deck. Spend two actions each to move between cargo stacks, fire, heal or guard. Read the recovered log.
+4. Confront the machine warden at the gate. Choose whether to open the route to everyone or give the humans control. Keep the save available for outstanding contracts.
+
+On either side of these events the player can help the patrol hold a line against multiple enemy ships, or recover an alien survey team. The patrol can send an escort to the gate battle. Station earnings pay for repairs and permanent upgrades. A defeat returns the crew to port with an emergency hull patch. No grinding is required to retry.
+
+## Development order
+
+| Milestone | Playable change | Test before moving on |
+| --- | --- | --- |
+| 1. Single sector | Two stations, five operations, both battle modes, local checkpoint, ending choice | Complete both endings, take a detour before the story, recover from defeat, reload a checkpoint |
+| 2. Capital ship simulation | Connect a deck layout, engineering teams, fires, breaches and weapon arcs to the existing reactor controls. Let the player disable and board a ship in a single encounter | A damaged hangar changes squad insertion. A disabled reactor persists through boarding |
+| 3. Expedition roster | Recruit humans, Veyri and machine defectors. Add overwatch, sight lines, injuries, equipment and extraction objectives | Rescue a wounded engineer, extract early and still complete the next story mission |
+| 4. Living frontier | Three linked sectors, timed patrol movements, neutral contacts, faction standing, civilian traffic and station supply | Ignore a call, return later and see territorial change. A lost port must leave another viable route |
+| 5. Campaign | Author three acts around the origins, purpose and ownership of the gate network. Carry the opening decision into access, prices and allied reinforcements | Complete the campaign by at least two alliances. Test old saves and all critical branches |
+| 6. Release preparation | Low-detail meshes, configurable controls, readable combat cues, audio mix, accessible alternatives, save export and performance budgets | Test on laptops with integrated graphics and desktops at multiple resolutions. Collect playtest data on early losses, confusion and dominant tactics |
+
+## Technical direction
+
+A laptop and desktop browser build lets a playtester jump straight to the bridge. TypeScript simulation functions own outcomes. Three.js renders the ships and tactical deck. The interface issues commands to the simulation. Keep the mission data separate from combat, so adding a new contract doesn't require a renderer change. Save campaign decisions at safe checkpoints. Add versioned migrations and encounter snapshots before the campaign grows beyond one sector.
+
+Playtests should answer three questions first. Can a new captain read why their shields collapsed? Can they predict which square gives cover? Did helping another ship feel worth delaying the investigation?
