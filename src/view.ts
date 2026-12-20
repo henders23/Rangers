@@ -116,16 +116,38 @@ export function bridge() {
   vessel('hero', 'vanguard', 0.055, 0.035, 1, yaw)
   resize()
 }
+let inspection: Ship | undefined
+let inspectionAngle = 0
+export function inspect(ship: Ship) {
+  if (mode === 'inspect' && inspection === ship) return
+  clear('inspect')
+  inspection = ship
+  inspectionAngle = ship === 'raider' ? -1.08 : 2.1
+  vessel('display', ship, 0, 0, 1, inspectionAngle)
+  resize()
+}
 export function encounter(b: Battle) {
   clear('battle')
-  vessel('p', 'vanguard', -0.54, -0.04, 0.86, 2.18)
-  b.allies.forEach((_, i) => vessel('a' + i, 'escort', -0.75 + i * 0.42, 0.225, 0.36, 2.0))
+  vessel('p', 'vanguard', -0.54, b.flight.length ? 0.015 : -0.04, b.flight.length ? 0.75 : 0.86, 2.18)
+  b.flight.forEach((ship, i) =>
+    vessel(
+      'f' + i,
+      ship.model,
+      b.flight.length === 1 ? -0.55 : -0.8 + i * 0.46,
+      -0.275,
+      0.355,
+      ship.model === 'raider' ? -1.08 : 2.1,
+    ),
+  )
+  b.allies.forEach((_, i) =>
+    vessel('a' + i, 'escort', -0.75 + i * 0.42, b.flight.length ? 0.215 : 0.225, 0.36, 2.0),
+  )
   b.enemies.forEach((e, i) =>
     vessel(
       'e' + i,
       e.model,
       0.54,
-      b.enemies.length === 1 ? 0 : 0.165 - i * 0.34,
+      b.enemies.length === 1 ? 0 : (b.flight.length ? 0.12 : 0.165) - i * 0.34,
       b.enemies.length === 1 ? 0.88 : 0.61,
       e.model === 'raider' ? 2.09 : -1.05,
     ),
@@ -140,6 +162,7 @@ export function syncShips(b: Battle) {
       dirty = true
     }
   }
+  b.flight.forEach((s, i) => sync('f' + i, s.hp))
   b.allies.forEach((hp, i) => sync('a' + i, hp))
   b.enemies.forEach((e, i) => sync('e' + i, e.hp))
   for (const s of b.shots.splice(0)) beam(s)
@@ -287,19 +310,29 @@ export function resize() {
   const aspect = w / h
   perspective.aspect = aspect
   perspective.position.z =
-    mode === 'battle' ? Math.max(1.3, 3.95 / aspect) : Math.max(1.38, 2.57 / aspect) / zoom
+    mode === 'inspect'
+      ? Math.max(1.37, 2.32 / aspect)
+      : mode === 'battle'
+        ? Math.max(1.3, 3.95 / aspect)
+        : Math.max(1.38, 2.57 / aspect) / zoom
   perspective.updateProjectionMatrix()
   dirty = true
 }
 addEventListener('resize', resize)
 let drag: number[] | undefined
 canvas.onpointerdown = (e) => {
-  if (mode !== 'bridge') return
+  if (mode !== 'bridge' && mode !== 'inspect') return
   canvas.setPointerCapture(e.pointerId)
   drag = [e.clientX, e.clientY]
 }
 canvas.onpointermove = (e) => {
   if (!drag) return
+  if (mode === 'inspect') {
+    inspectionAngle += (e.clientX - drag[0]) * 0.009
+    drag = [e.clientX, e.clientY]
+    dirty = true
+    return
+  }
   yaw += (e.clientX - drag[0]) * 0.009
   pitch = T.MathUtils.clamp(pitch + (e.clientY - drag[1]) * 0.009, -1.48, 1.48)
   drag = [e.clientX, e.clientY]
@@ -331,6 +364,8 @@ export function draw(now: number, animate: boolean) {
     objects
       .get('hero')!
       .rotation.set(pitch + 0.009 * Math.sin(time * 0.5), yaw + 0.016 * Math.sin(time * 0.35), 0)
+  if (mode === 'inspect')
+    objects.get('display')!.rotation.set(0.39, inspectionAngle + 0.015 * Math.sin(time), 0)
   if (mode === 'battle' && animate) {
     let i = 0
     for (const obj of objects.values()) {

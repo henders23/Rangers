@@ -1,6 +1,9 @@
+import { classes, deployed, callSign } from './fleet.ts'
 import { engineering, maintain, strike } from './engineering.ts'
 import { maxShield, type Campaign, type Mission, type Ship } from './campaign.ts'
 
+export const orders = ['Attack', 'Screen', 'Hold'] as const
+export type Order = (typeof orders)[number]
 export const systems = ['Hull', 'Weapons', 'Shields']
 export const grid = ['Batteries', 'Barriers', 'Engines']
 export type Vessel = {
@@ -47,6 +50,12 @@ export function engage(g: Campaign, m: Mission) {
       ...target(model, m.id === 'gate' ? 1.15 : 1),
       timer: 3 + i * 1.5,
     })),
+    flight: deployed(g).map((s) => ({
+      ...s,
+      order: 'Attack' as Order,
+      timer: classes[s.model].interval / 2,
+    })),
+    capturedFraction: 0,
     allies: Array.from({ length: escorts }, () => 42),
     hp: g.hull,
     shield: maxShield(g),
@@ -134,6 +143,7 @@ export function disembark(b: Battle, taken: boolean) {
   const e = b.enemies[b.index]
   if (taken) {
     b.captured = e.name
+    b.capturedFraction = e.hp / e.max
     e.captured = true
     e.hp = 0
     advanceTarget(b)
@@ -183,6 +193,36 @@ export function fire(b: Battle) {
   b.cooldown = 6
   hit(b, 20, 'p', true)
 }
+export function order(b: Battle, i: number, cmd: Order) {
+  const ship = b.flight[i]
+  if (!ship?.hp || b.boarding || outcome(b) || !orders.includes(cmd)) return
+  ship.order = cmd
+}
+
+function escortVolley(b: Battle, dt: number) {
+  for (const [i, ship] of b.flight.entries()) {
+    if (!ship.hp || ship.order === 'Hold') continue
+    ship.timer -= dt
+    if (ship.timer > 0) continue
+    const spec = classes[ship.model]
+    ship.timer = spec.interval
+    hit(b, ship.order === 'Attack' ? spec.damage : Math.ceil(spec.damage / 2), 'f' + i)
+    if (b.paused || outcome(b)) break
+  }
+}
+
+// A screen intercepts before the patrol. Attack ships draw every third
+// otherwise unprotected salvo. Hold ships stay outside firing range.
+function intercept(b: Battle, turn: number, patrol: boolean) {
+  const screens = b.flight.filter((s) => s.hp && s.order === 'Screen')
+  const available = screens.length
+    ? screens
+    : !patrol && turn % 3 === 2
+      ? b.flight.filter((s) => s.hp && s.order === 'Attack')
+      : []
+  return available.length ? available[turn % available.length] : undefined
+}
+
 // Advance in short substeps so weapon clocks survive slow rendering.
 export function step(b: Battle, seconds: number, random = Math.random) {
   if (b.paused || b.boarding) return
@@ -207,6 +247,8 @@ export function step(b: Battle, seconds: number, random = Math.random) {
       })
     }
     if (b.paused || outcome(b)) break
+    escortVolley(b, dt)
+    if (b.paused || outcome(b)) break
     b.regen += dt
     if (b.regen >= 1) {
       b.regen--
@@ -221,11 +263,22 @@ export function step(b: Battle, seconds: number, random = Math.random) {
       if (e.timer > 0) return
       e.timer = 3.3 + i * 0.3
       const candidates = b.allies.map((hp, i) => (hp > 0 ? i : -1)).filter((i) => i >= 0)
-      const ally = b.turn++ % 2 === 0 ? candidates[0] : undefined
+      const turn = b.turn++
+      const ally = turn % 2 === 0 ? candidates[0] : undefined
+      const escort = intercept(b, turn, ally !== undefined)
       // A disabled battery cannot strike the shuttle. Point defense can still hit Vanguard.
       const damage = e.gun ? (e.model === 'machine' ? 18 : 15) : 5
       const piercing = e.model === 'machine' && !e.fired && e.gun > 0
       e.fired = true
+      if (escort) {
+        const loss = Math.max(1, damage - classes[escort.model].armor)
+        escort.hp = Math.max(0, escort.hp - loss)
+        b.shots.push({ from: 'e' + i, to: 'f' + b.flight.indexOf(escort), kind: 'beam' })
+        b.event =
+          callSign(escort) +
+          (escort.hp ? ' intercepted a volley. −' + loss + ' hull.' : ' disabled. Recovery beacon active.')
+        return
+      }
       const miss = ally === undefined && !b.deck.damage[2].kind && random() < 0.11 * b.power[2]
       b.shots.push({ from: 'e' + i, to: ally === undefined ? 'p' : 'a' + ally, kind: miss ? 'miss' : 'beam' })
       if (miss) b.event = 'Incoming volley evaded.'

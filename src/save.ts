@@ -1,0 +1,62 @@
+import { byName, classes, commission, limit, type Escort } from './fleet.ts'
+import { type Campaign, newGame, ports } from './campaign.ts'
+
+// Decode outside the UI so migration can be exercised with old station checkpoints.
+export function readCheckpoint(raw: string | null): Campaign {
+  try {
+    const saved = JSON.parse(raw || 'null')
+    if (
+      (saved?.version === 1 || saved?.version === 2) &&
+      saved.level &&
+      [
+        saved.day,
+        saved.credits,
+        saved.hull,
+        saved.port,
+        saved.level.armor,
+        saved.level.shield,
+        saved.level.guns,
+      ].every(Number.isInteger) &&
+      ports[saved.port] &&
+      typeof saved.ending === 'string' &&
+      Array.isArray(saved.completed) &&
+      saved.completed.every((entry: unknown) => typeof entry === 'string') &&
+      Array.isArray(saved.log) &&
+      saved.log.every((entry: unknown) => typeof entry === 'string')
+    ) {
+      // The previous release recorded captures newest first and paid the bonus immediately.
+      if (saved.version === 1) {
+        const g: Campaign = { ...saved, version: 2, fleet: [], patrols: 0 }
+        for (const entry of [...g.log].reverse()) {
+          const match = /^Day [0-9]+  \/  (.+) captured\. \+250 CR salvage\.$/.exec(entry)
+          const model = match && byName(match[1])
+          if (model) commission(g, model, 0.75)
+        }
+        return g
+      }
+      if (
+        Number.isSafeInteger(saved.patrols) &&
+        saved.patrols >= 0 &&
+        Array.isArray(saved.fleet) &&
+        saved.fleet.every(
+          (s: Escort, i: number) =>
+            s &&
+            s.id === i + 1 &&
+            Object.hasOwn(classes, s.model) &&
+            Number.isInteger(s.hp) &&
+            s.hp >= 0 &&
+            s.hp <= classes[s.model].max &&
+            typeof s.active === 'boolean' &&
+            (!s.active || s.hp > 0) &&
+            Number.isSafeInteger(s.sorties) &&
+            s.sorties >= 0,
+        ) &&
+        saved.fleet.filter((s: Escort) => s.active).length <= limit
+      )
+        return saved
+    }
+  } catch {
+    // Invalid JSON, start with an intact campaign.
+  }
+  return newGame()
+}

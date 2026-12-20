@@ -1216,3 +1216,299 @@ h3 {
     margin: 8px 0;
   }
 }
+
+/* Fleet command shares the bridge canvas with a separate inspection camera. */
+:root {
+  --roster: clamp(336px, 30vw, 480px);
+}
+nav {
+  gap: 0.6vw;
+  margin-left: 1vw;
+}
+nav button {
+  padding: 0 0.78vw;
+}
+body:has(canvas.inspect) #sky:after {
+  background: linear-gradient(to top, #030b14 0%, #071526df 19%, transparent 57%, #05112099 96%), #04121c44;
+}
+.hangar {
+  position: absolute;
+  inset: var(--head) 0 0;
+  display: grid;
+  grid-template-columns: var(--roster) auto;
+}
+.hangar aside {
+  pointer-events: auto;
+  background: linear-gradient(145deg, #0c1a2afa, #040e19ea);
+  border-right: 1px solid var(--edge);
+  padding: clamp(22px, 3.4vh, 44px) clamp(22px, 2.1vw, 38px);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.hangar h2 {
+  font-size: clamp(34px, 3vw, 60px);
+  text-transform: uppercase;
+  margin: 10px 0 0;
+}
+.hangar p {
+  font-size: 15px;
+}
+.wingCount,
+.patrolLink small,
+.turnHint,
+.shipRow,
+.manage,
+.wingOrders,
+.wingOrders > div,
+.inspectTitle,
+.shipStats {
+  display: flex;
+  align-items: center;
+}
+.wingCount,
+.inspectTitle,
+.shipStats {
+  justify-content: space-between;
+}
+.wingCount {
+  border-block: 1px solid var(--edge);
+  padding: 17px 0;
+  margin: 24px 0 16px;
+}
+.wingCount strong {
+  font: 15px var(--mono);
+  color: var(--mint);
+}
+.shipList {
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #49647a transparent;
+}
+.shipRow {
+  gap: 14px;
+  width: 100%;
+  padding: 15px 12px;
+  border: 1px solid var(--edge);
+  margin-bottom: 10px;
+  background-color: #081727;
+  text-align: left;
+}
+.shipRow.selected {
+  background: #ffb65214;
+}
+.shipRow .badge {
+  width: 37px;
+  height: 37px;
+}
+.shipRow .badge svg {
+  width: 18px;
+  height: 18px;
+}
+.shipLine {
+  flex: 1;
+  display: grid;
+  gap: 5px;
+}
+.shipLine strong {
+  font: 600 21px var(--display);
+}
+.shipLine small,
+.patrolLink small {
+  font-size: 11px;
+}
+.shipHP {
+  font: 12px var(--mono);
+  color: var(--text);
+  min-width: 52px;
+  text-align: right;
+}
+.shipHP .bar {
+  height: 4px;
+  margin-top: 9px;
+}
+.unclaimed {
+  padding: 2vh 0;
+}
+.unclaimed .badge {
+  color: var(--gold);
+  margin-bottom: 16px;
+}
+.unclaimed p {
+  margin: 10px 0;
+}
+.patrolLink {
+  margin-top: auto;
+  padding: 22px 0 0;
+  border-top: 1px solid var(--edge);
+}
+.patrolLink small {
+  gap: 9px;
+  color: var(--blue);
+}
+.patrolLink button {
+  justify-content: space-between;
+}
+canvas.inspect {
+  inset: calc(var(--head) + 6vh) 0 auto auto;
+  width: calc(100% - var(--roster));
+  height: 55vh;
+  cursor: grab;
+}
+canvas.inspect:active {
+  cursor: grabbing;
+}
+.inspectHUD {
+  padding: 4vh var(--pad);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.inspectTitle {
+  align-items: start;
+}
+.inspectTitle h2 {
+  font-size: clamp(40px, 4vw, 76px);
+  letter-spacing: 1px;
+}
+.inspectTitle small,
+.inspectTitle h2 {
+  text-shadow: 0 2px 8px #010915;
+}
+.turnHint {
+  justify-content: center;
+  font: 11px var(--mono);
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
+  color: #b0c3d7;
+  gap: 8px;
+  margin-bottom: 2vh;
+}
+.shipStats {
+  padding: 2.3vh 0;
+  border-block: 1px solid var(--edge);
+  background: #07111b9e;
+}
+.shipStats > div {
+  padding-left: 2vw;
+  border-left: 1px solid var(--edge);
+  flex: 1;
+}
+.shipStats > div:first-child {
+  border: 0;
+}
+.shipStats h3 {
+  font-size: clamp(22px, 2.1vw, 37px);
+  margin: 7px 0 0;
+}
+.shipStats em {
+  font: 13px var(--mono);
+}
+.manage {
+  gap: 16px;
+  margin-top: 2.5vh;
+}
+.manage button {
+  flex: 1;
+}
+.inspectBottom p {
+  margin-top: 12px;
+  text-align: center;
+  color: #aec4d9;
+}
+.wingOrders {
+  justify-content: center;
+  gap: 3vw;
+  background: #0c1b2b;
+  border-bottom: 1px solid var(--edge);
+  padding: 7px 0;
+}
+.wingOrders > div {
+  gap: 4px;
+}
+.wingOrders small {
+  margin: 0 9px 0 6px;
+  font-size: 12px;
+  letter-spacing: 0;
+}
+.wingOrders button {
+  font-size: 14px;
+  font-weight: 600;
+  border: 1px solid var(--edge);
+  padding: 5px 11px;
+}
+body:has(.wingOrders) canvas.battle {
+  height: 43%;
+  top: 19%;
+}
+@media (max-width: 1250px) {
+  header {
+    gap: 1.3vw;
+  }
+  nav {
+    gap: 0.3vw;
+    margin: 0;
+  }
+  nav button {
+    padding: 0 0.65vw;
+    gap: 6px;
+  }
+  .shipRow {
+    gap: 8px;
+    padding-inline: 8px;
+  }
+  .wingOrders {
+    gap: 1.6vw;
+  }
+}
+@media (max-height: 775px) {
+  .inspectHUD {
+    padding-block: 3vh;
+  }
+  canvas.inspect {
+    height: 50vh;
+  }
+  .hangar aside {
+    padding-block: 20px;
+  }
+  .wingCount {
+    padding: 12px 0;
+    margin: 18px 0 12px;
+  }
+  .shipRow {
+    padding-block: 10px;
+  }
+  .unclaimed {
+    padding-top: 0;
+  }
+  .turnHint {
+    margin-bottom: 1.5vh;
+  }
+  .shipStats {
+    padding-block: 1.7vh;
+  }
+  .manage {
+    margin-top: 1.7vh;
+  }
+  body:has(.wingOrders) canvas.battle {
+    height: 39%;
+    top: 19%;
+  }
+}
+.debrief {
+  padding: 12px 16px;
+  background: #06111c;
+  color: var(--dim);
+  margin-top: 16px;
+  border-left: 2px solid var(--blue);
+  font: 13px/1.8 var(--mono);
+}
+@media (max-height: 680px) {
+  body:has(.wingOrders) canvas.battle {
+    height: 35%;
+    top: 18%;
+  }
+  .readouts .contact {
+    padding-block: 6px;
+  }
+}

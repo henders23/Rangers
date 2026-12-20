@@ -34,13 +34,34 @@ Start **Take It Intact** at Haven Station. This optional contract is available o
 1. **Protect the shuttle.** Open **Damage control** with **D** to pause. Select Alpha or Bravo, then a compartment. Crews repair their assigned room as combat runs. Fires cost one hull per second and take four seconds to extinguish. Breaches take six seconds. A hangar breach forces the squad into a tight formation at the aft hatch. Other hits can slow guns, halt shield regeneration or disable evasion.
 2. **Disable the target.** Combat pauses when the target still has hull but its weapons and shield field are down. A destroyed shield generator also weakens its security drones. Press **B** to launch. On optional captures you can resume fire instead.
 3. **Seize the bridge.** Reach the gold console or an orthogonally adjacent tile with a Ranger who has one action left. Click **Seize bridge**. You can win while defenders are still active.
-4. **Return to command.** The fleet clock stops during boarding. If enemies remain, press **Space** to resume the same battle. Complete the mission for a 250 CR salvage bonus and a log entry. There is one shuttle per engagement. Extracting or losing the squad forfeits the bonus and returns you to battle, or ends a capture-only mission without a payout.
+4. **Return to command.** The fleet clock stops during boarding. If enemies remain, press **Space** to resume the same battle. Complete the mission to keep the captured ship, earn a 250 CR salvage bonus and record the capture in the log. There is one shuttle per engagement. Extracting or losing the squad forfeits the bonus and returns you to battle, or ends a capture-only mission without a payout.
+
+## Fleet command
+
+Open **Fleet** or press **F** at a station. Select a captured ship and drag to inspect its 3D model. The first two available escorts deploy automatically. Move one into reserve to make room for another ship. Friendly patrol frigates use separate slots.
+
+![Fleet command showing captured ships and their hull condition](docs/fleet.jpg)
+
+| Order | Behavior |
+| --- | --- |
+| Attack | Fire at Vanguard’s selected target and subsystem. Attackers occasionally draw return fire. |
+| Screen | Intercept incoming volleys, absorb damage with armor and return fire at half strength. |
+| Hold | Withdraw from weapons range. The escort neither fires nor takes hits. |
+
+Orders can change during a tactical pause or live combat. Every sortie starts in Attack. While the squad boards a target, escort orders, firing clocks and hulls freeze along with the rest of the fight.
+
+- **Warden** carries the heaviest armor. **Corsair** has the fastest reload. **Veyri Lance** hits hardest per volley.
+- New captures retain their remaining hull percentage. Damage to your escorts persists after victories, losses and withdrawals. Disabled ships return to reserve. Repairs cost 3 CR per hull point and can be partial.
+- **Frontier Patrol** launches from Fleet command at either station. The next hostile pair rotates after a win. Each victory pays 480 CR, plus the usual bonus for a capture. The patrol stays available after the campaign ending.
+- Older local saves restore ships recorded in the captain’s log at 75% hull. Previous versions did not store their condition. Migration preserves credits, story choices and prior rewards.
 
 ## Project layout
 
 | Path | Responsibility |
 | --- | --- |
 | `src/campaign.ts` | Station economy, mission definitions, progression and rewards |
+| `src/fleet.ts` | Captured ships, roster, repairs and repeatable patrols |
+| `src/save.ts` | Station checkpoint validation and migration |
 | `src/battle.ts` | Ship systems, power, fleet simulation and victory conditions |
 | `src/engineering.ts` | Crew assignments, compartment damage, fires and repair clocks |
 | `src/tactics.ts` | Grid movement, cover, damage, AI and squad abilities |
@@ -51,4 +72,4 @@ Five project-supplied GLBs are packaged under `public/ships/`. Models 01–05 co
 
 ## Current limits
 
-One sector, two station menus and six authored operations. Ship interiors use a four-room engineering schematic and three bridge layouts. Captures award salvage, with no persistent prize fleet. Squads use placeholder geometry. Cover changes hit chance, with no line-of-sight blocking yet. The gate decision records an ending. Later sectors, faction politics and recruitable crews are in the roadmap.
+One sector, two station menus and six authored operations plus repeatable patrols. Ship interiors use a four-room engineering schematic and three bridge layouts. You can command two escorts and keep additional ships in reserve. Squads use placeholder geometry. Cover changes hit chance, with no line-of-sight blocking yet. The gate decision records an ending. Later sectors, faction politics and recruitable crews are in the roadmap.

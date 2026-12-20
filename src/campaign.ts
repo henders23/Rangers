@@ -1,3 +1,4 @@
+import { byName, callSign, commission, patrol, type Escort } from './fleet.ts'
 export const ports = ['Haven Station', 'Vela Anchorage']
 export const ships = ['vanguard', 'escort', 'alien', 'machine', 'raider'] as const
 export type Ship = (typeof ships)[number]
@@ -101,7 +102,9 @@ export const upgrades = {
 } as const
 export function newGame() {
   return {
-    version: 1,
+    version: 2,
+    fleet: [] as Escort[],
+    patrols: 0,
     day: 1,
     port: 0,
     credits: 1200,
@@ -142,15 +145,21 @@ export function repair(g: Campaign) {
   g.hull += points
   record(g, 'Repaired ' + points + ' hull.')
 }
-export function resolve(g: Campaign, m: Mission, win: boolean, hull: number, captured = '') {
-  if (!available(g).includes(m) || m.port !== g.port) return
+export function resolve(g: Campaign, m: Mission, win: boolean, hull: number, captured = '', fraction = 0.75) {
+  const repeat = m.id === patrol(g).id
+  if ((!repeat && !available(g).includes(m)) || m.port !== g.port) return
+  const model = byName(captured)
+  if (!model || !m.enemies.includes(model)) captured = ''
   if (m.capture && !captured) win = false
   g.day++
   g.hull = win ? Math.max(1, hull) : Math.max(hull, Math.ceil(maxHull(g) * 0.65))
   if (win) {
-    g.completed.push(m.id)
+    if (repeat) g.patrols++
+    else g.completed.push(m.id)
     g.credits += m.reward
-    if (captured) {
+    if (model && captured) {
+      const ship = commission(g, model, fraction)
+      record(g, callSign(ship) + (ship.active ? ' assigned to Vanguard.' : ' held in reserve.'))
       g.credits += prizeBonus
       record(g, captured + ' captured. +' + prizeBonus + ' CR salvage.')
     }

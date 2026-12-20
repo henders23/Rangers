@@ -21,6 +21,12 @@ The sixth operation is a Haven salvage contract. Bring down a Warden’s weapons
 
 Damage control ties the two scales together. The crew can prioritize the hangar to preserve a wider landing formation, or leave it damaged while keeping the guns and deflectors operational. A disabled enemy generator weakens defenders. One shuttle per operation makes extraction a consequential choice. A living prize pays salvage at the station. The remaining fleet fight resumes from the exact moment of boarding.
 
+## Persistent fleet • Frontier Patrol
+
+Winning a battle with a captured ship adds its surviving hull to the roster. Two escorts can deploy with Vanguard. An armored Warden can screen the capital ship while a Veyri Lance attacks its target. A damaged ship can hold outside weapons range to save repairs. Escort damage carries back to the station even after a withdrawal. A disabled ship needs repairs before it can redeploy.
+
+Frontier Patrol is a repeatable contract at either station. It gives returning captains another chance to collect each ship class after the authored story ends. The current chapter uses three rotating enemy pairs. Faction relationships and territorial change remain planned for the living frontier.
+
 ## Development order
 
 | Milestone | Playable change | Test before moving on |

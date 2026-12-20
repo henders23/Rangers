@@ -7,6 +7,7 @@ import './style.css'
 import {
   createElement,
   Orbit,
+  Waypoints,
   Crosshair,
   Users,
   Map as MapIcon,
@@ -64,6 +65,8 @@ import {
 import { assign, rooms } from './engineering.ts'
 import {
   engage,
+  orders,
+  order,
   step,
   grid,
   systems,
@@ -92,32 +95,26 @@ import {
   moves,
   type Tactical,
 } from './tactics.ts'
+import { readCheckpoint } from './save.ts'
+import {
+  classes,
+  callSign,
+  deployed,
+  limit,
+  patrol,
+  repairBill,
+  repairEscort,
+  toggleEscort,
+  recover,
+  type Escort,
+} from './fleet.ts'
 import * as view from './view.ts'
 
 const ui = document.querySelector<HTMLElement>('#ui')!
 const key = 'rangers-meridian-v1'
 function restore(): Campaign {
   try {
-    const saved = JSON.parse(localStorage.getItem(key) || 'null')
-    if (
-      saved?.version === 1 &&
-      saved.level &&
-      [
-        saved.day,
-        saved.credits,
-        saved.hull,
-        saved.port,
-        saved.level.armor,
-        saved.level.shield,
-        saved.level.guns,
-      ].every(Number.isInteger) &&
-      ports[saved.port] &&
-      typeof saved.ending === 'string' &&
-      Array.isArray(saved.completed) &&
-      Array.isArray(saved.log) &&
-      saved.log.every((entry: unknown) => typeof entry === 'string')
-    )
-      return saved
+    return readCheckpoint(localStorage.getItem(key))
   } catch {
     /* Storage may be unavailable in private mode. */
   }
@@ -175,7 +172,14 @@ function escapeText(value: string) {
 const fmt = (n: number) => n.toLocaleString('en-US')
 const day = () => String(g.day).padStart(2, '0')
 const money = (n: number) => fmt(n) + ' CR'
-const kind = (m: Mission) => (m.story ? 'Story mission' : m.id === 'line' ? 'Fleet action' : 'Side contract')
+const kind = (m: Mission) =>
+  m.id.startsWith('patrol-')
+    ? 'Repeatable'
+    : m.story
+      ? 'Story mission'
+      : m.id === 'line'
+        ? 'Fleet action'
+        : 'Side contract'
 const combatType = (m: Mission) =>
   m.capture ? 'Ship capture' : m.enemies.length ? 'Ship combat' : 'Squad tactics'
 const bar = (n: number, max: number, cls = '') =>
@@ -183,7 +187,7 @@ const bar = (n: number, max: number, cls = '') =>
 function header() {
   const tab = (id: string, label: string, i: IconNode) => btn(id, icon(i) + label, panel === id ? 'on' : '')
   return `<header><div class="brand"><img src="/ranger.svg" alt="">RANGERS</div>
-    <nav>${tab('', 'Bridge', Orbit)}${tab('map', 'Sector map', MapIcon)}${tab('yard', 'Shipyard', Wrench)}${tab('crew', 'Squad', Users)}</nav>
+    <nav>${tab('', 'Bridge', Orbit)}${tab('map', 'Sector map', MapIcon)}${tab('fleet', 'Fleet', Waypoints)}${tab('yard', 'Shipyard', Wrench)}${tab('crew', 'Squad', Users)}</nav>
     <div class="resources"><span>${icon(CalendarDays)} DAY ${day()}</span><span class="gold">${icon(Coins)} ${money(g.credits)}</span></div>
     <div class="tools">${btn('audio', icon(sound ? Volume2 : VolumeX), '', false, sound ? 'Mute' : 'Enable sound')}${btn('settings', icon(Settings), '', false, 'Settings')}</div></header>`
 }
@@ -220,10 +224,15 @@ function home() {
 function title(text: string, tag: string) {
   return `<div class="panelHead"><div><div class="overline gold"><b class="stripes"></b>${tag}</div><h2>${text}</h2></div>${btn('', icon(X), 'close', false, 'Back to bridge')}</div>`
 }
+function postings() {
+  const jobs = available(g)
+  if (g.fleet.length || !jobs.length) jobs.push(patrol(g))
+  return jobs
+}
 function board() {
   return (
     title('Mission board', ports[g.port]) +
-    available(g)
+    postings()
       .sort((a, b) => b.story - a.story || Math.abs(a.port - g.port) - Math.abs(b.port - g.port))
       .map((m) =>
         btn(
@@ -234,9 +243,6 @@ function board() {
         ),
       )
       .join('') +
-    (available(g).length
-      ? ''
-      : '<p>All operations complete. Your log holds the record of this expedition.</p>') +
     btn('map', icon(MapIcon) + ' Sector map', 'secondary full')
   )
 }
@@ -253,10 +259,11 @@ function brief(m: Mission) {
     <p>${briefing}</p>
     <div class="info"><div>Operation <strong>${combatType(m)}</strong></div>
     <div>${m.enemies.length ? 'Opposition' : 'Deployment'} <strong>${m.enemies.length ? m.enemies.length + ' hostile vessel' + (m.enemies.length > 1 ? 's' : '') : '3 Rangers'}</strong></div>
+    ${m.enemies.length && deployed(g).length ? '<div>Escort wing<strong>' + deployed(g).map(callSign).join(' · ') + '</strong></div>' : ''}
     ${escort ? '<div>Patrol support <strong>1 frigate</strong></div>' : ''}
     <div>Reward <strong class="gold">${money(m.reward)}</strong></div>
-    ${m.enemies.length ? '<div>Capture bonus <strong class="gold">+' + money(prizeBonus) + '</strong></div>' : ''}</div>
-    ${m.enemies.length ? '<p class="hint">' + (m.capture ? 'Capture required. Disable mode is armed.' : 'Optional capture. Select Prepare boarding [B] to disable the target.') + ' Fire on the shield generator and weapons, then board and seize the bridge. One shuttle per battle.</p>' : ''}
+    ${m.enemies.length ? '<div>Fleet prize + salvage <strong class="gold">+' + money(prizeBonus) + '</strong></div>' : ''}</div>
+    ${m.enemies.length ? '<p class="hint">' + (m.capture ? 'Capture required. Disable mode is armed.' : 'Optional capture. Select Prepare boarding [B] to disable the target.') + ' Fire on the shield generator and weapons, then board and seize the bridge. One shuttle per battle. Captured hulls join your fleet on victory.</p>' : ''}
     ${g.hull < 60 && m.enemies.length ? btn('yard', 'Low hull · Visit shipyard', 'secondary full') : ''}
     <div class="actions">${btn('board', 'Back', 'secondary')}${btn(here ? 'launch' : 'jump:' + m.port, here ? 'Launch mission ' + icon(ArrowRight) : 'Jump to ' + ports[m.port] + ' · 1 day', 'primary')}</div>`
   )
@@ -275,7 +282,7 @@ function sector() {
           i,
         ) => `<div class="item"><div><small>${i === g.port ? 'Docked' : '1 day away'} · ${i ? 'Veyri' : 'Human'}</small><h3>${name}</h3>
     <span class="sub">${
-      available(g)
+      postings()
         .filter((m) => m.port === i)
         .map((m) => m.title)
         .join(' · ') || 'No active contracts'
@@ -284,6 +291,78 @@ function sector() {
       )
       .join('')
   )
+}
+let selectedShip = 0
+const statusLabel = (s: Escort) => (!s.hp ? 'Disabled' : s.active ? 'Deployed' : 'Reserve')
+function fleetScreen() {
+  const ship = g.fleet[selectedShip]
+  const model = ship?.model ?? 'machine'
+  const spec = classes[model],
+    count = deployed(g).length
+  const cost = ship ? repairBill(g, ship) : 0
+  const full = count === limit
+  const example = missions.find((m) => m.capture)!
+  const empty = !g.fleet.length
+  const listing = g.fleet
+    .map((s, i) =>
+      btn(
+        'inspect:' + i,
+        `
+    <span class="badge">${icon(s.active ? Navigation : s.hp ? Hexagon : Wrench)}</span>
+    <span class="shipLine"><strong>${callSign(s)}</strong><small class="${s.active ? 'mint' : s.hp ? '' : 'red'}">${statusLabel(s)}</small></span>
+    <span class="shipHP">${s.hp} HP ${bar(s.hp, classes[s.model].max, s.hp ? 'mint' : 'red')}</span>`,
+        i === selectedShip ? 'shipRow selected' : 'shipRow',
+      ),
+    )
+    .join('')
+  const needsRoom = ship && !ship.active && full
+  const ready = ship?.hp === spec.max
+  return `<div class="hangar">
+    <aside>
+      <div class="overline gold"><b class="stripes"></b> Ranger flotilla</div>
+      <h2>Fleet command</h2>
+      <div class="wingCount"><small>Active escorts</small><strong>${count} / ${limit}</strong></div>
+      ${
+        empty
+          ? `<div class="unclaimed">
+        <span class="badge">${icon(Crosshair)}</span>
+        <h3>Capture your first ship</h3>
+        <p>Disable a target, board it and seize the bridge. Win the battle to add its hull to your fleet.</p>
+        ${!g.completed.includes(example.id) ? btn('brief:prize', 'Take It Intact ' + icon(ArrowRight), 'primary full') : ''}</div>`
+          : '<div class="shipList">' + listing + '</div>'
+      }
+      <div class="patrolLink">
+        <small>${icon(Radio)} Repeatable operation</small>
+        ${btn('patrolJob', 'Frontier Patrol ' + icon(ArrowRight), 'secondary full')}
+      </div>
+    </aside>
+    <section class="inspectHUD">
+      <div class="inspectTitle">
+        <div><small class="gold">${empty ? 'Capture target' : spec.role} / ${ship ? statusLabel(ship) : 'Machine'}</small>
+        <h2>${ship ? callSign(ship) : spec.name}</h2></div>
+        ${btn('', icon(X), 'close', false, 'Back to bridge')}
+      </div>
+      <div class="inspectBottom">
+        <div class="turnHint">${icon(Mouse)} Drag to rotate</div>
+        <div class="shipStats">
+          <div><small>Hull</small><h3 class="mint">${ship?.hp ?? spec.max} / ${spec.max}</h3></div>
+          <div><small>Volley</small><h3>${spec.damage} <em>DMG</em></h3></div>
+          <div><small>Reload</small><h3>${spec.interval} <em>SEC</em></h3></div>
+          <div><small>Armor</small><h3>${spec.armor} <em>HP</em></h3></div>
+          <div><small>Sorties</small><h3>${ship?.sorties ?? '—'}</h3></div>
+        </div>
+        ${
+          ship
+            ? `<div class="manage">
+          ${btn('fixShip', icon(Wrench) + (ready ? 'Hull intact' : cost ? 'Repair · ' + money(cost) : 'Need 3 CR'), 'secondary', !cost)}
+          ${btn('assignShip', icon(Waypoints) + (ship.active ? 'To reserve' : !ship.hp ? 'Disabled' : full ? 'Wing full' : 'Deploy escort'), 'primary', !ship.hp || needsRoom)}
+        </div>
+        <p>${!ship.hp ? 'Repair this ship to return it to service.' : needsRoom ? 'Move a deployed ship to reserve to open a slot.' : 'Damage carries between missions. Repairs cost 3 CR per hull point.'}</p>`
+            : '<p>Deploy two captured ships alongside Vanguard. Give each one orders in combat.</p>'
+        }
+      </div>
+    </section>
+  </div>`
 }
 function yard() {
   return (
@@ -314,13 +393,14 @@ function crew() {
 function settings() {
   return (
     title('Command menu', 'Ranger systems') +
-    `<p>Drag the ship to rotate it. Scroll to zoom. Open the mission board for story leads and optional contracts. Space pauses ship combat. T fires a torpedo. B prepares boarding or launches a squad when the target is vulnerable. D opens damage control. During boarding, 1–3 select a Ranger and E ends the turn. Escape closes panels or pauses an encounter.</p>
+    `<p>Drag the ship to rotate it. Scroll to zoom. F opens Fleet command. In combat, Attack fires at your target, Screen absorbs hits and Hold withdraws an escort. Space pauses ship combat. T fires a torpedo. B prepares boarding or launches a squad when the target is vulnerable. D opens damage control. During boarding, 1–3 select a Ranger and E ends the turn. Escape closes panels or pauses an encounter.</p>
     <p>${saving ? 'The campaign saves in this browser at stations. Reloading during combat restores your last station checkpoint.' : 'Storage unavailable. This session is temporary.'}</p>
     ${btn('audio', icon(sound ? Volume2 : VolumeX) + ' Sound ' + (sound ? 'on' : 'off'), 'secondary full')}
     ${btn('log', icon(ScrollText) + ' Captain’s log', 'secondary full')}${btn('confirm', 'New campaign', 'secondary full')}`
   )
 }
 let captured = ''
+let debrief: string[] = []
 function report() {
   const summary =
     mission.id === 'line' && g.completed.includes('gate')
@@ -332,6 +412,12 @@ function report() {
       ? `<p>${summary}</p><div class="line gold">${icon(Coins)} +${money(mission.reward)}</div>${captured ? '<div class="line mint">' + icon(Flag) + ' ' + captured + ' captured · +' + money(prizeBonus) + '</div>' : ''}`
       : (mission.capture ? '<p>The Warden was not secured. Try the capture again.</p>' : '') +
         '<p>Recovery crews brought the team back to port. Emergency repairs guarantee at least 65% hull. The mission remains available.</p>') +
+    (debrief.length
+      ? '<div class="debrief">' + debrief.map((line) => '<div>' + line + '</div>').join('') + '</div>'
+      : '') +
+    (captured && (mission.id !== 'gate' || g.ending)
+      ? btn('fleet', icon(Waypoints) + ' Inspect new escort', 'secondary full')
+      : '') +
     (mission.id === 'gate' && won && !g.ending
       ? btn('open', 'Open the gate to all', 'primary full') +
         btn('patrol', 'Give the key to the patrol', 'secondary full')
@@ -377,6 +463,17 @@ function render() {
   }
   if (battle) {
     renderBattle(battle)
+    return
+  }
+  if (panel === 'fleet') {
+    const top = ui.querySelector('.shipList')?.scrollTop ?? 0
+    view.inspect(g.fleet[selectedShip]?.model ?? 'machine')
+    ui.innerHTML = header() + fleetScreen()
+    const list = ui.querySelector('.shipList')
+    if (list) {
+      list.scrollTop = top
+      list.querySelector('.selected')?.scrollIntoView({ block: 'nearest' })
+    }
     return
   }
   view.bridge()
@@ -480,6 +577,23 @@ function instruction(b: Battle) {
           : 'Auto-fire on · T fires through shields · Space to engage')
     : b.event
 }
+const orderHints = [
+  'Fire at full strength. Draw occasional return fire.',
+  'Intercept incoming volleys and fire at half strength.',
+  'Fall back outside weapons range. Stop firing and avoid hits.',
+]
+function wingOrders(b: Battle) {
+  if (!b.flight.length) return ''
+  return `<div class="wingOrders">${b.flight
+    .map(
+      (s, i) =>
+        `<div><strong class="${s.hp ? 'mint' : 'red'}">${callSign(s)}</strong>
+       <small>${s.hp ? s.hp + ' HP' : 'Disabled'}</small>
+       ${orders.map((cmd, n) => btn('order:' + i + ':' + n, cmd, s.order === cmd ? 'selected' : '', !s.hp, callSign(s) + ' · ' + cmd + ' · ' + orderHints[n])).join('')}
+    </div>`,
+    )
+    .join('')}</div>`
+}
 function renderBattle(b: Battle) {
   const e = b.enemies[b.index],
     free = b.supply - b.power.reduce((a, c) => a + c, 0)
@@ -492,6 +606,7 @@ function renderBattle(b: Battle) {
     <div class="alerts">${b.deck.damage.map((d, i) => (d.kind ? btn('damage', icon(d.kind === 'Fire' ? Flame : AlertTriangle) + rooms[i].name + ' · ' + d.kind + ' · ' + (b.deck.teams.includes(i) ? Math.ceil(d.remaining) + 's' : 'Assign crew'), 'alert') : '')).join('')}</div>
     <div class="enemy">${b.enemies.map((x, i) => btn('focus:' + i, `<strong>${x.name}</strong> ${x.captured ? 'Captured' : x.hp + ' HP / ' + x.shield + ' SH'} ${bar(x.hp, x.max, 'red')}`, 'contact ' + (b.index === i ? 'locked' : ''), !x.hp)).join('')}</div></div>
     <div class="console">
+      ${wingOrders(b)}
       <div class="message">${icon(b.paused ? Pause : Radio)} ${instruction(b)}</div>
       <div class="controls">
       <div><small>Reactor · ${free} free</small>
@@ -590,7 +705,22 @@ function finish(win: boolean) {
   }
   if (mission.capture && !battle?.captured) win = false
   captured = win && battle ? battle.captured : ''
-  resolve(g, mission, win, battle?.hp ?? g.hull, captured)
+  debrief =
+    battle?.flight.map((s) => {
+      const lost = g.fleet[s.id - 1].hp - s.hp
+      return (
+        callSign(s) +
+        ' · ' +
+        (!s.hp ? 'Disabled, returned to reserve' : lost ? '−' + lost + ' hull' : 'Undamaged')
+      )
+    }) ?? []
+  if (battle) recover(g, battle.flight)
+  resolve(g, mission, win, battle?.hp ?? g.hull, captured, battle?.capturedFraction)
+  if (captured) {
+    selectedShip = g.fleet.length - 1
+    const ship = g.fleet[selectedShip]
+    debrief.unshift(callSign(ship) + ' · ' + ship.hp + ' HP · ' + statusLabel(ship))
+  }
   won = win
   withdrawing = false
   battle = undefined
@@ -622,7 +752,7 @@ function togglePause() {
   }
 }
 function launch() {
-  if (!available(g).includes(mission) || g.port !== mission.port) return
+  if ((!available(g).includes(mission) && mission.id !== patrol(g).id) || g.port !== mission.port) return
   panel = ''
   if (mission.enemies.length) {
     damagePanel = false
@@ -674,6 +804,7 @@ function command(id: string) {
       togglePause()
       return
     }
+    if (cmd === 'order') order(battle, i, orders[Number(id.split(':')[2])])
     if (cmd === 'focus') focus(battle, i)
     if (cmd === 'target' && (!battle.captureOnly || i !== 0)) {
       battle.disable = battle.captureOnly
@@ -713,12 +844,26 @@ function command(id: string) {
       if (sound) tone(670)
       break
     case 'new':
+      selectedShip = 0
       g = newGame()
       panel = ''
       view.recenter()
       break
+    case 'inspect':
+      selectedShip = i
+      break
+    case 'assignShip':
+      toggleEscort(g, selectedShip)
+      break
+    case 'fixShip':
+      repairEscort(g, selectedShip)
+      break
+    case 'patrolJob':
+      mission = patrol(g)
+      panel = 'brief'
+      break
     case 'brief':
-      mission = missions.find((m) => m.id === arg)!
+      mission = postings().find((m) => m.id === arg)!
       panel = 'brief'
       break
     case 'port':
@@ -764,6 +909,7 @@ ui.addEventListener('click', (e) => {
 addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.altKey || e.metaKey) return
   if (!e.repeat && !withdrawing) {
+    if (!battle && !tactical && e.code === 'KeyF') command(panel === 'fleet' ? '' : 'fleet')
     if (battle && !tactical) {
       if (e.code === 'KeyD') command('damage')
       if (e.code === 'KeyB') command('boarding')
