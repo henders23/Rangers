@@ -1,3 +1,4 @@
+import { forces } from './war.ts'
 import { support } from './frontier.ts'
 import { classes, deployed, callSign } from './fleet.ts'
 import { engineering, maintain, strike } from './engineering.ts'
@@ -46,9 +47,11 @@ function target(model: Ship, scale: number): Vessel {
 }
 export function engage(g: Campaign, m: Mission) {
   const escorts = support(g, m)
+  const allyModel: Ship = m.side === undefined ? 'escort' : forces[m.side].model
+  const scale = m.id === 'dawn' ? 1.45 : m.story >= 6 ? 1.25 : m.id === 'gate' ? 1.15 : 1
   return {
     enemies: m.enemies.map((model, i) => ({
-      ...target(model, m.id === 'dawn' ? 1.45 : m.story >= 6 ? 1.25 : m.id === 'gate' ? 1.15 : 1),
+      ...target(model, m.side === undefined ? scale : i ? 0.55 : 0.9),
       timer: 3 + i * 1.5,
     })),
     flight: deployed(g).map((s) => ({
@@ -57,6 +60,7 @@ export function engage(g: Campaign, m: Mission) {
       timer: classes[s.model].interval / 2,
     })),
     capturedFraction: 0,
+    allyModel,
     allies: Array.from({ length: escorts }, () => 42),
     hp: g.hull,
     shield: maxShield(g),
@@ -306,7 +310,7 @@ export function step(b: Battle, seconds: number, random = Math.random) {
       if (miss) b.event = 'Incoming volley evaded.'
       else if (ally !== undefined) {
         b.allies[ally] = Math.max(0, b.allies[ally] - damage)
-        b.event = 'Patrol ' + (ally + 1) + ' took ' + damage + '.'
+        b.event = 'Ally ' + (ally + 1) + ' took ' + damage + '.'
       } else {
         const absorbed = Math.min(damage - (piercing ? 6 : 0), b.shield)
         b.shield -= absorbed

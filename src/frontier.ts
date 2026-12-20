@@ -1,37 +1,10 @@
 import type { Campaign, Mission } from './campaign.ts'
 
-export const sectors = ['Meridian', 'The Rift', 'Outer Veil']
-export const factions = ['Human Patrol', 'Veyri Accord', 'Machine Choir']
-export const stations = [
-  { name: 'Haven Station', faction: 0, x: 14, y: 30, contact: 'Quartermaster Lin' },
-  { name: 'Vela Anchorage', faction: 1, x: 20, y: 69, contact: 'Pilot Esha' },
-  { name: 'Driftwatch', faction: 0, x: 45, y: 19, contact: 'Captain Okoye' },
-  { name: 'Choir Spire', faction: 2, x: 51, y: 58, contact: 'Archivist N-6' },
-  { name: 'Sable Reach', faction: 1, x: 80, y: 31, contact: 'Envoy Thael' },
-  { name: 'Far Beacon', faction: 2, x: 84, y: 73, contact: 'Signal keeper V-2' },
-]
-export const ports = stations.map((s) => s.name)
-export const lanes = [
-  [0, 1],
-  [0, 2],
-  [1, 3],
-  [2, 3],
-  [2, 4],
-  [3, 5],
-  [4, 5],
-]
-export function route(from: number, to: number) {
-  const routes = new Map<number, number[]>([[from, [from]]])
-  for (const [p, path] of routes) {
-    if (p === to) return path
-    for (const pair of lanes) {
-      if (!pair.includes(p)) continue
-      const next = pair.find((n) => n !== p)!
-      if (!routes.has(next)) routes.set(next, [...path, next])
-    }
-  }
-  return []
-}
+import { ports, stations, sectors } from './chart.ts'
+import { moveFleets, reputation } from './war.ts'
+export * from './chart.ts'
+export { reputation }
+
 export function newFrontier(day = 1) {
   return {
     standing: [0, 0, 0],
@@ -70,16 +43,12 @@ export function validFrontier(f: Frontier, day: number) {
 const circuit = [0, 2, 4, 5, 3, 1]
 export const freighter = (day: number) => circuit[(day - 1) % 6]
 export const patrolPort = (day: number) => circuit[(Math.floor((day - 1) / 2) + 3) % 6]
-export function reputation(g: Campaign, faction: number, delta: number) {
-  const f = g.frontier
-  f.standing[faction] = Math.max(-3, Math.min(5, f.standing[faction] + delta))
-}
 export function supplied(g: Campaign, port = g.port) {
   return !g.frontier.occupied.includes(port) && g.frontier.stock[port] > 0
 }
 export function price(g: Campaign, base: number, port = g.port) {
   const f = g.frontier
-  const score = f.standing[stations[port].faction]
+  const score = f.standing[g.war.control[port]]
   return Math.round(base * (score >= 2 ? 0.8 : score < 0 ? 1.2 : 1))
 }
 function log(g: Campaign, txt: string) {
@@ -90,6 +59,7 @@ export function advance(g: Campaign, days = 1) {
   const f = g.frontier
   for (let i = 0; i < days; i++) {
     g.day++
+    moveFleets(g)
     if (g.day >= f.deadline) {
       if (f.alarm !== -1) {
         const port = f.alarm
@@ -157,9 +127,12 @@ export function securePort(g: Campaign) {
   reputation(g, stations[g.port].faction, 2)
 }
 export function support(g: Campaign, m: Mission) {
+  if (m.side !== undefined) return g.war.pact === m.side ? 3 : 2
   if (m.id === 'line') return 2
   const promised =
     (m.id === 'gate' && g.completed.includes('line')) || m.id === 'seal' || (m.story >= 7 && g.alliance >= 0)
   const patrol = patrolPort(g.day) === m.port && m.port >= 2
-  return Number(promised) + Number(patrol)
+  const pact =
+    g.war.pact === g.war.control[m.port] && (m.id.startsWith('patrol-') || m.id === dispatch(g, m.port)?.id)
+  return Number(promised) + Number(patrol) + Number(pact)
 }

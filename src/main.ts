@@ -1,4 +1,15 @@
 import {
+  interventions,
+  fleetAt,
+  forces,
+  mediate,
+  canMediate,
+  projectedWinner,
+  sendAid,
+  signPact,
+  aidCost,
+} from './war.ts'
+import {
   labels,
   preferences,
   persist,
@@ -10,6 +21,7 @@ import {
 } from './preferences.ts'
 import { actLabel, decide, options, pending, epilogue } from './story.ts'
 import {
+  advance,
   dispatch,
   freighter,
   hail,
@@ -217,13 +229,15 @@ const fmt = (n: number) => n.toLocaleString('en-US')
 const day = () => String(g.day).padStart(2, '0')
 const money = (n: number) => fmt(n) + ' CR'
 const kind = (m: Mission) =>
-  m.id.startsWith('patrol-') || m.id.startsWith('lifeline-')
-    ? 'Repeatable'
-    : m.story
-      ? 'Story mission'
-      : m.id === 'line'
-        ? 'Fleet action'
-        : 'Side contract'
+  m.side !== undefined
+    ? 'Fleet clash'
+    : m.id.startsWith('patrol-') || m.id.startsWith('lifeline-')
+      ? 'Repeatable'
+      : m.story
+        ? 'Story mission'
+        : m.id === 'line'
+          ? 'Fleet action'
+          : 'Side contract'
 const combatType = (m: Mission) =>
   m.capture ? 'Ship capture' : m.enemies.length ? 'Ship combat' : 'Squad tactics'
 const bar = (n: number, max: number, cls = '') =>
@@ -242,6 +256,7 @@ function status() {
     ${row(Hexagon, 'Hull', g.hull, maxHull(g), 'mint')}${row(Shield, 'Shields', maxShield(g), maxShield(g), 'blue')}${row(Zap, 'Reactor', 6, 6, 'orange')}</div>`
 }
 function home() {
+  const clash = g.war.clash
   const next = story(g)
   const objective = next
     ? next.port !== g.port
@@ -258,6 +273,7 @@ function home() {
     <div class="overline gold"><b class="stripes"></b> Ranger-class dreadnought</div>
     <h1>RNS Vanguard</h1>
     ${btn('map', '<span class="dot"></span> Docked <span class="slash">/</span> ' + ports[g.port] + icon(ChevronRight), 'dock')}
+    ${clash ? btn('locate:' + clash.port, icon(Swords) + ' Fleet clash · ' + ports[clash.port] + ' · ' + (clash.deadline - g.day) + 'd left', 'clashLink') : ''}
     </div>
     <div class="hud">${status()}
     ${btn('resetView', icon(Mouse) + ' Drag to rotate ' + icon(Scan), 'rotate', false, 'Drag to rotate, scroll to zoom, click to reset')}
@@ -273,6 +289,7 @@ function title(text: string, tag: string) {
 function postings() {
   const jobs = available(g)
   if (g.fleet.length || !jobs.length) jobs.push(patrol(g))
+  jobs.unshift(...interventions(g))
   const response = dispatch(g)
   if (response) jobs.unshift(response)
   jobs.push(lifeline(g))
@@ -307,12 +324,12 @@ function brief(m: Mission) {
       : m.briefing
   return (
     title(m.title, m.story ? actLabel(m.story) + ' · ' + m.story + ' / 9' : kind(m)) +
-    `<div class="line">${icon(Navigation)} ${ports[m.port]} / ${m.location}</div>
+    `<div class="line">${icon(Navigation)} ${m.side !== undefined ? m.location : ports[m.port] + ' / ' + m.location}</div>
     <p>${briefing}</p>
     <div class="info"><div>Operation <strong>${combatType(m)}</strong></div>
     <div>${m.enemies.length ? 'Opposition' : 'Deployment'} <strong>${m.enemies.length ? m.enemies.length + ' hostile vessel' + (m.enemies.length > 1 ? 's' : '') : '3 Rangers'}</strong></div>
     ${m.enemies.length && deployed(g).length ? '<div>Escort wing<strong>' + deployed(g).map(callSign).join(' · ') + '</strong></div>' : ''}
-    ${escort ? '<div>Allied support <strong>' + escort + ' frigate' + (escort === 1 ? '' : 's') + '</strong></div>' : ''}
+    ${escort ? '<div>Allied support <strong>' + escort + ' ship' + (escort === 1 ? '' : 's') + '</strong></div>' : ''}
     <div>Reward <strong class="gold">${money(m.reward)}</strong></div>
     ${m.enemies.length ? '<div>Fleet prize + salvage <strong class="gold">+' + money(prizeBonus) + '</strong></div>' : ''}</div>
     ${m.enemies.length && !unprepared ? '<p class="hint">' + (m.capture ? 'Capture required. Disable mode is armed.' : 'Optional capture. Select Prepare boarding [' + keyName('boarding') + '] to disable the target.') + ' Fire on the shield generator and weapons, then board and seize the bridge. One shuttle per battle. Captured hulls join your fleet on victory.</p>' : ''}
@@ -327,7 +344,72 @@ function duration(i: number) {
   const d = route(g.port, i).length - 1
   return d + ' day' + (d === 1 ? '' : 's')
 }
+const banners = ['#74c9ff', '#63ebc4', '#c4a5ff']
+const callsigns = ['Patrol', 'Accord', 'Choir']
+const signs = [
+  '<path d="M3 7l17 6 17-6-4 9-13 5-13-5zM10 21l10 4 10-4-10 13z"/>',
+  '<path d="M20 2l5 14-5 10-5-10zM4 10l8 7 5 12-10-6zm32 0-8 7-5 12 10-6zM16 32l4-3 4 3-4 6z"/>',
+  '<path fill-rule="evenodd" d="M20 1l16 9v20l-16 9-16-9V10zm0 6L9 13v14l11 6 11-6V13zm0 5 7 4v8l-7 4-7-4v-8z"/>',
+]
+const insignia = (i: number) =>
+  `<svg viewBox="0 0 40 40" fill="currentColor" aria-hidden="true" style="color:${banners[i]}">${signs[i]}</svg>`
+const score = (i: number) => (g.frontier.standing[i] > 0 ? '+' : '') + g.frontier.standing[i]
+function diplomacy() {
+  const w = g.war
+  return `<div class="atlas"><div class="mapFrame">
+    <div class="rosterTitle"><div><small class="gold"><b class="stripes"></b>Frontier / Day ${day()}</small>
+    <h2>Diplomacy</h2></div><div>${btn('chart', icon(MapIcon) + ' Sector map', 'secondary')}${btn('', icon(X), 'close', false, 'Back to bridge')}</div></div>
+    <div class="delegations">${forces
+      .map((force, i) => {
+        const standing = g.frontier.standing[i],
+          ally = w.pact === i
+        const at = fleetAt(w, i),
+          engaging = w.clash?.attacker === i
+        return `<section style="--flag:${banners[i]}">
+      <div class="insignia">${insignia(i)}</div>
+      <h2>${factions[i]}</h2>
+      <small>${ally ? 'Defense pact' : standing < 0 ? 'Hostile' : standing >= 2 ? 'Friendly' : 'Neutral'} · ${score(i)} standing</small>
+      <div class="territory"><strong>${w.control.filter((f) => f === i).length} orbits</strong> · ${w.control.flatMap((f, n) => (f === i ? [ports[n]] : [])).join(' / ') || 'No holdings'}</div>
+      <button class="locate" data-act="locate:${at}">${icon(Navigation)}<span><strong>${force.name} · ${ports[at]}</strong><br>${engaging ? 'Engaged until day ' + w.clash!.deadline : 'Next stop · ' + ports[fleetAt(w, i, 1)]}</span>${icon(ChevronRight)}</button>
+      ${btn('aid:' + i, standing >= 5 ? 'Standing at maximum' : w.aidDay === g.day ? 'Aid sent today' : 'Send aid · +1 · ' + money(aidCost), 'secondary full', standing >= 5 || w.aidDay === g.day || g.credits < aidCost)}
+      ${btn('pact:' + i, ally ? 'Pact active' : standing < 2 ? 'Pact requires +2' : w.pact >= 0 ? 'Replace existing pact' : 'Sign defense pact', !ally && standing >= 2 ? 'primary full' : 'secondary full', ally || standing < 2)}
+      </section>`
+      })
+      .join('')}</div>
+    <div class="treatyNotes"><p><strong>Defense pact</strong> · Your partner sends an extra ship when you take their side in a clash or fly patrol, defense and liberation missions in their territory. Fighting against them or falling below zero standing ends the pact. Your story alliance stays separate.</p>
+    <p><strong>Relations</strong> · Send one aid shipment per day. At +2 standing, refits in that faction’s territory cost 20% less. Negative standing adds 20%. Earn +1 with both sides to negotiate at a clash.</p></div>
+    </div></div>`
+}
+function clashInfo(to: number, days: number) {
+  const w = g.war,
+    c = w.clash
+  if (!c || c.port !== to) return ''
+  const defend = w.control[to],
+    late = g.day + days >= c.deadline
+  return `<div class="situation">
+    <small class="gold">${icon(Swords)} Fleet clash · Day ${c.deadline} deadline</small>
+    <p>${forces[c.attacker].name} attacks the ${factions[defend]}. ${late ? 'Arrival too late. ' : ''}Projected victor · ${factions[projectedWinner(g)]}</p>
+    ${
+      days
+        ? ''
+        : interventions(g)
+            .map((job) =>
+              btn('brief:' + job.id, insignia(job.side!) + job.title + icon(ChevronRight), 'secondary full'),
+            )
+            .join('') +
+          btn(
+            'mediate',
+            canMediate(g) ? 'Negotiate truce · +1 each' : 'Truce needs +1 with both',
+            'secondary full',
+            !canMediate(g),
+          )
+    }
+    </div>`
+}
+
 function sector() {
+  const w = g.war,
+    c = w.clash
   const f = g.frontier,
     to = destination,
     local = g.port === to,
@@ -344,41 +426,49 @@ function sector() {
     const alert = f.alarm === i,
       held = f.occupied.includes(i)
     const tags = [
+      c?.port === i ? 'Clash' : '',
       g.port === i ? 'Docked' : '',
       alert ? 'SOS' : held ? 'Occupied' : '',
       story(g)?.port === i ? 'Story' : '',
       convoy === i ? 'Trader' : '',
-      patrol === i ? 'Patrol' : '',
+      patrol === i ? 'Frigate' : '',
     ].filter(Boolean)
-    return `<button data-act="plot:${i}" style="left:${s.x}%;top:${s.y}%;--tint:${['#68baff', '#70ffd0', '#ffb76d', '#9f91ff', '#e694d0', '#77dcfa'][i]}" class="world ${i === to ? 'plotted' : ''} ${alert || held ? 'hostile' : ''}" aria-pressed="${to === i}"><i></i><span>${s.name}<small>${tags.join(' · ')}</small></span></button>`
+    const owner = w.control[i]
+    const ships = forces
+      .map((force, n) => (fleetAt(w, n) === i ? '<b title="' + force.name + '">' + insignia(n) + '</b>' : ''))
+      .join('')
+    return `<button data-act="plot:${i}" style="left:${s.x}%;top:${s.y}%;--flag:${banners[owner]};--tint:${['#68baff', '#70ffd0', '#ffb76d', '#9f91ff', '#e694d0', '#77dcfa'][i]}" class="world ${c?.port === i ? 'contested' : ''} ${i === to ? 'plotted' : ''} ${alert || held ? 'hostile' : ''}" aria-pressed="${to === i}"><i></i><div class="markers">${ships}</div><span><em style="color:${banners[owner]}">${callsigns[owner]}</em>${s.name}<small>${tags.join(' · ')}</small></span></button>`
   }
   const demand = local && convoy === to && !lost && f.hailed !== g.day
   return `<div class="atlas"><div class="mapFrame">
  <div class="rosterTitle"><div><small class="gold"><b class="stripes"></b> Navigation / Day ${day()}</small><h2>Frontier chart</h2></div>
- <div>${f.alarm >= 0 ? btn('plot:' + f.alarm, icon(Radio) + ' SOS · ' + ports[f.alarm] + ' · ' + (f.deadline - g.day) + 'd left', 'secondary distress') : ''}
+ <div>${btn('diplomacy', icon(Flag) + ' Diplomacy', 'secondary')}
+ ${c ? btn('plot:' + c.port, icon(Swords) + ' Clash · ' + ports[c.port] + ' · ' + (c.deadline - g.day) + 'd', 'secondary gold') : ''}
+ ${f.alarm >= 0 ? btn('plot:' + f.alarm, icon(Radio) + ' SOS · ' + ports[f.alarm] + ' · ' + (f.deadline - g.day) + 'd left', 'secondary distress') : ''}
  ${btn('', icon(X), 'close', false, 'Back to bridge')}</div></div>
  <div class="atlasGrid">
- <section class="starChart">
+ <section class="starChart" style="background-image:${stations.map((s, i) => 'radial-gradient(ellipse at ' + s.x + '% ' + s.y + '%, ' + banners[w.control[i]] + '26, transparent 32%)').join(',')}">
  <div class="zoneNames">${sectors.map((name) => '<small>' + name + '</small>').join('')}</div>
  <svg viewBox="0 0 100 100" preserveAspectRatio="none">
  ${lanes.map(([a, b]) => '<polyline points="' + coords(a) + ' ' + coords(b) + '"/>').join('')}
  <polyline class="course" points="${path.map(coords).join(' ')}"/></svg>
  ${stations.map(planet).join('')}
  <div class="mapKey"><small>${icon(Navigation)} ${local ? 'Select a station to plot a course' : path.map((i) => ports[i]).join(' › ')}</small></div>
+ <div class="mapActions">${btn('waitDay', icon(CalendarDays) + ' Wait 1 day', 'secondary')}${btn('log', icon(ScrollText) + ' Log', 'secondary')}</div>
  </section>
  <aside class="stationPane">
  <small class="gold">${sectors[Math.floor(to / 2)]} / ${local ? 'Docked' : duration(to) + ' away'}</small>
  <h2>${dest.name}</h2>
  <p>${dest.contact} · ${factions[dest.faction]}</p>
+ <strong style="color:${banners[w.control[to]]}">Orbit · ${factions[w.control[to]]} ${score(w.control[to])}${w.pact === w.control[to] ? ' · Pact' : ''}</strong>
+ ${clashInfo(to, days)}
  <div class="dockStats"><strong class="${lost ? 'red' : 'mint'}">${lost ? 'Occupied' : f.stock[to] + ' / 3 supply'}</strong><span>${!supplied(g, to) ? 'Upgrades offline' : 'Refits ' + price(g, 100, to) + '%'}</span></div>
  ${distress ? '<p class="red">' + (lost ? 'Liberate the docks to reopen the yard.' : late ? 'Raiders will take the docks before you arrive.' : 'Defend the station before day ' + f.deadline + '.') + '</p>' : ''}
- ${patrol === to ? '<p class="mint">Patrol on station · ' + (to >= 2 ? 'Extra frigate in local battles' : 'Guarding the inner lanes') + '</p>' : ''}
- ${convoy === to ? '<p>Freighter Ansel · ' + (lost ? 'Bypassing blockade' : f.hailed === g.day ? 'Trade complete' : 'Neutral contact') + '</p>' : ''}
- ${demand ? '<div class="trade">' + btn('hail:0', 'Sell charts · +75 CR', 'secondary') + btn('hail:1', 'Supply docks · +1 standing · −100 CR', 'secondary', g.credits < 100) + '</div>' : ''}
+ ${patrol === to ? '<p class="mint">Patrol on station · ' + (to >= 2 ? 'Frigate for local contracts' : 'Guarding the inner lanes') + '</p>' : ''}
+ ${convoy === to ? '<p>Freighter Ansel · ' + (lost ? 'Bypassing blockade' : f.hailed === g.day ? 'Trade complete' : 'Supply docks for +1 standing') + '</p>' : ''}
+ ${demand ? '<div class="trade">' + btn('hail:0', 'Charts · +75 CR', 'secondary') + btn('hail:1', 'Supply · −100 CR', 'secondary', g.credits < 100) + '</div>' : ''}
  ${local && distress ? btn('brief:' + distress.id, icon(Flag) + distress.title, 'primary full') : ''}
  ${btn('port:' + to, (local ? 'Mission board' : 'Jump · ' + duration(to)) + icon(ArrowRight), local && distress ? 'secondary full' : 'primary full')}
- <div class="relations"><small>Standing / +2 unlocks 20% off</small>
- ${factions.map((name, i) => '<div><span>' + name + '</span><b class="' + (f.standing[i] < 0 ? 'red' : 'mint') + '">' + (f.standing[i] > 0 ? '+' : '') + f.standing[i] + '</b></div>').join('')}</div>
  </aside></div></div></div>`
 }
 let selectedShip = 0
@@ -733,8 +823,8 @@ function render() {
     return
   }
   view.bridge()
-  if (panel === 'map') {
-    ui.innerHTML = header() + sector()
+  if (panel === 'map' || panel === 'diplomacy') {
+    ui.innerHTML = header() + (panel === 'map' ? sector() : diplomacy())
     return
   }
   if (panel === 'crew') {
@@ -878,9 +968,9 @@ function renderBattle(b: Battle) {
     <div><small class="mint">RNS Vanguard</small>
     <div class="meter">Hull ${bar(b.hp, maxHull(g))} ${b.hp}</div>
     <div class="meter">Shield ${bar(b.shield, b.cap, 'blue')} ${b.shield}</div>
-    <small>${b.allies.map((hp, i) => 'Patrol ' + (i + 1) + ' · ' + hp + ' HP').join(' / ')}</small></div>
+    <small>${mission.side !== undefined ? callsigns[mission.side] + ' · ' + b.allies.join(' / ') + ' HP' : b.allies.map((hp, i) => 'Patrol ' + (i + 1) + ' · ' + hp + ' HP').join(' / ')}</small></div>
     <div class="alerts">${b.deck.damage.map((d, i) => (d.kind ? btn('damage', icon(d.kind === 'Fire' ? Flame : AlertTriangle) + rooms[i].name + ' · ' + d.kind + ' · ' + (b.deck.teams.includes(i) ? Math.ceil(d.remaining) + 's' : 'Assign crew'), 'alert') : '')).join('')}</div>
-    <div class="enemy">${b.enemies.map((x, i) => btn('focus:' + i, `<strong>${x.name}</strong> ${x.captured ? 'Captured' : x.hp + ' HP / ' + x.shield + ' SH'} ${bar(x.hp, x.max, 'red')}`, 'contact ' + (b.index === i ? 'locked' : ''), !x.hp)).join('')}</div></div>
+    <div class="enemy ${mission.side !== undefined ? 'formation' : ''}">${b.enemies.map((x, i) => btn('focus:' + i, `<strong>${x.name}${mission.side !== undefined ? ' ' + (i + 1) : ''}</strong> ${x.captured ? 'Captured' : x.hp + ' HP / ' + x.shield + ' SH'} ${bar(x.hp, x.max, 'red')}`, 'contact ' + (b.index === i ? 'locked' : ''), !x.hp)).join('')}</div></div>
     <div class="console">
       ${wingOrders(b)}
       <div class="message">${icon(b.paused ? Pause : Radio)} ${instruction(b)}</div>
@@ -896,7 +986,7 @@ function renderBattle(b: Battle) {
           )
           .join('')}
       </div>
-      <div><small>Target · ${e.name}</small>${systems.map((name, i) => btn('target:' + i, icon(Crosshair) + name + '<b>' + [e.hp, e.gun, e.generator][i] + '</b>', aim(b) === i ? 'selected system' : 'system', b.captureOnly && i === 0)).join('')}</div>
+      <div><small>Target · ${e.name}${mission.side !== undefined ? ' ' + (b.index + 1) : ''}</small>${systems.map((name, i) => btn('target:' + i, icon(Crosshair) + name + '<b>' + [e.hp, e.gun, e.generator][i] + '</b>', aim(b) === i ? 'selected system' : 'system', b.captureOnly && i === 0)).join('')}</div>
       <div class="weapons"><div class="batteryRow"><small>Battery · ${11 + b.bonus + (b.broadside ? 4 : 0)} DMG</small>
       ${btn('turn', icon(Orbit) + (b.broadside ? 'Face bow' : 'Turn broadside'), 'arc', !!b.deck.damage[2].kind, b.deck.damage[2].kind ? 'Repair engines to turn' : 'Turning resets battery charge. Broadside adds 4 damage, locks torpedoes and stops evasion.')}</div>${bar(b.charge, 1, 'orange')}
       ${btn('torpedo', b.broadside ? 'Tubes face forward' : 'Torpedo ×' + b.ammo + (b.cooldown ? ' · ' + Math.ceil(b.cooldown) + 's' : ''), 'secondary full', b.broadside || b.paused || !b.ammo || b.cooldown > 0)}
@@ -1035,7 +1125,19 @@ function finish(win: boolean, hold = 0) {
     }) ?? []
   debrief.push(...squadReport)
   if (battle) recover(g, battle.flight)
+  const raid = g.frontier.alarm
+  const formerPact = g.war.pact
   resolve(g, mission, win, battle?.hp ?? g.hull, captured, battle?.capturedFraction)
+  if (mission.side !== undefined) {
+    if (!win) debrief.unshift(factions[g.war.control[g.port]] + ' controls ' + ports[g.port] + ' orbit.')
+    debrief.push(...factions.map((name, i) => name + ' · Standing ' + score(i)))
+  }
+  if (g.frontier.occupied.includes(raid))
+    debrief.push(
+      ports[raid] + ' fell to raiders. −1 standing with the ' + factions[stations[raid].faction] + '.',
+    )
+  if (formerPact >= 0 && g.war.pact < 0)
+    debrief.push('Defense pact with the ' + factions[formerPact] + ' ended.')
   if (captured) {
     selectedShip = g.fleet.length - 1
     const ship = g.fleet[selectedShip]
@@ -1086,7 +1188,8 @@ function launch() {
     (!available(g).includes(mission) &&
       mission.id !== patrol(g).id &&
       mission.id !== lifeline(g).id &&
-      mission.id !== dispatch(g)?.id) ||
+      mission.id !== dispatch(g)?.id &&
+      !interventions(g).some((job) => job.id === mission.id)) ||
     g.port !== mission.port
   )
     return
@@ -1251,7 +1354,10 @@ function command(id: string) {
       panel = 'crew'
       break
     case 'backBrief':
-      panel = mission.id.startsWith('defend-') || mission.id.startsWith('free-') ? 'board' : 'brief'
+      panel =
+        mission.side !== undefined || mission.id.startsWith('defend-') || mission.id.startsWith('free-')
+          ? 'board'
+          : 'brief'
       break
     case 'lifeline':
       mission = lifeline(g)
@@ -1300,16 +1406,40 @@ function command(id: string) {
       destination = g.port
       panel = 'map'
       break
+    case 'chart':
+      panel = 'map'
+      break
+    case 'locate':
+      destination = i
+      panel = 'map'
+      break
+    case 'pact':
+      signPact(g, i)
+      break
+    case 'aid':
+      sendAid(g, i)
+      break
+    case 'mediate':
+      if (canMediate(g)) {
+        mediate(g)
+        feedback('Ceasefire agreed. Orbital control retained. +1 standing with both sides.')
+      }
+      break
+    case 'waitDay':
+      advance(g)
+      break
     case 'plot':
       destination = i
       break
     case 'hail':
       hail(g, !!i)
       break
-    case 'port':
+    case 'port': {
+      const arriving = g.port !== i
       jump(g, i)
-      panel = 'board'
+      panel = arriving && g.war.clash?.port === i ? 'map' : 'board'
       break
+    }
     case 'jump':
       jump(g, i)
       break

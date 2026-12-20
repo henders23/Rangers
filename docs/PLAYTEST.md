@@ -21,6 +21,14 @@ The table gives wins per 100 simulations. At the gate, two rail accelerators lef
 
 Chromium with software WebGL was used for desktop checks at 1280 × 720 and 1366 × 768, with an additional chart check at 1920 × 1080. Scenarios included recruiting and equipping a scout, rescuing an engineer, losing a station after withdrawal, changing alliances from a saved decision, winning the final battle, switching firing arcs, remapping overwatch, and transferring a save between sessions. The laptop ship budget is 900 KiB per GLB and 2.5 MiB for the complete set.
 
+## Fleet clashes and diplomacy
+
+The simulation tests follow 180 campaign days and check that all three forces travel connected lanes, that orbit forecasts agree with unattended results, and that only one side can collect a reward. They also cover old checkpoints, collapsed pacts, orbital prices, truces and the effects of a simultaneous raid.
+
+At 1280 × 720, the browser check followed the Veyri defense through a victory and pact signing. With networking disabled, a version 5 checkpoint with two escorts and friendly Veyri standing was migrated, a pact was signed and a nine-ship battle was launched. Withdrawing gave Sable Reach to the Patrol. Reloading retained the new owner. Returning to the earlier checkpoint and mediating instead left the Accord in control.
+
+To compare the branches manually, export a save while docked at a clash. Try each side and a withdrawal, restoring the export between runs. With +1 standing on both sides, also try a truce. Check orbital control, refit prices, standing, and the next fleet positions in Diplomacy. A raid deadline can change standing on the same day as a fleet action.
+
 ## Visual regression checks
 
 The visual tests cover movement along valid steps, interrupted drone movement, shield and torpedo cues, captured ships, effect cleanup, and the six background assets. Both graphics modes draw the deck and figures in at most twelve instanced batches, excluding shadow passes and transient effects.
@@ -29,7 +37,7 @@ To inspect the sequence manually, start Lifeline. Move Vale, put the squad on ov
 
 ## Remaining player and hardware checks
 
-1. On a laptop with integrated graphics, compare both graphics modes during Hold the Line with two captured escorts. Record frame time and input delay during salvos. Repeat on a desktop GPU.
+1. On a laptop with integrated graphics, compare both graphics modes during a nine-ship fleet clash with a defense pact and two captured escorts. Record frame time and input delay during salvos. Repeat on a desktop GPU.
 2. Ask a first-time captain to reach Meridian Gate without prompting. Record deaths, upgrades and whether the captain discovered the optional patrol mission.
 3. Ask another captain to recover the engineer with reduced motion and high contrast. Check that the airlock and the movement, shooting and cover indicators are distinguishable.
 4. Export a checkpoint before the final decision and import it in a second desktop browser. Verify the station, fleet, injuries, squad and decision before continuing.

@@ -171,15 +171,26 @@ export function encounter(b: Battle) {
     ),
   )
   b.allies.forEach((_, i) =>
-    vessel('a' + i, 'escort', -0.75 + i * 0.42, b.flight.length ? 0.215 : 0.225, 0.36, 2.0),
+    vessel(
+      'a' + i,
+      b.allyModel,
+      -0.54 + (i - (b.allies.length - 1) / 2) * 0.39,
+      0.24,
+      b.allies.length > 2 ? 0.3 : 0.36,
+      2.0,
+    ),
   )
   b.enemies.forEach((e, i) =>
     vessel(
       'e' + i,
       e.model,
-      0.54,
-      b.enemies.length === 1 ? 0 : (b.flight.length ? 0.12 : 0.165) - i * 0.34,
-      b.enemies.length === 1 ? 0.88 : 0.61,
+      b.enemies.length === 3 ? (i ? 0.73 : 0.29) : 0.54,
+      b.enemies.length === 3
+        ? [0, 0.105, -0.21][i]
+        : b.enemies.length === 1
+          ? 0
+          : (b.flight.length ? 0.12 : 0.165) - i * 0.34,
+      b.enemies.length === 3 ? (i ? 0.43 : 0.53) : b.enemies.length === 1 ? 0.88 : 0.61,
       e.model === 'raider' ? 2.09 : -1.05,
     ),
   )

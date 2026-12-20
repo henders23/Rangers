@@ -1,3 +1,4 @@
+import { newWar, interventions, resolveClash } from './war.ts'
 import { continuation, eligible, pending } from './story.ts'
 import { lifeline, newRoster } from './roster.ts'
 import { byName, callSign, commission, patrol, type Escort } from './fleet.ts'
@@ -24,6 +25,7 @@ export type Mission = {
   story: number
   reward: number
   enemies: Ship[]
+  side?: number
   capture?: boolean
   briefing: string
   report: string
@@ -117,7 +119,8 @@ export const upgrades = {
 } as const
 export function newGame() {
   return {
-    version: 5,
+    version: 6,
+    war: newWar(),
     alliance: -1,
     finale: '',
     frontier: newFrontier(),
@@ -168,21 +171,25 @@ export function repair(g: Campaign) {
   record(g, 'Repaired ' + points + ' hull.')
 }
 export function resolve(g: Campaign, m: Mission, win: boolean, hull: number, captured = '', fraction = 0.75) {
+  const intervention = interventions(g).find((job) => job.id === m.id)
+  if (intervention) m = intervention
   const response = m.id === dispatch(g)?.id
   const repeat = m.id === patrol(g).id
   const rescue = m.id === lifeline(g).id
-  if ((!response && !repeat && !rescue && !available(g).includes(m)) || m.port !== g.port) return
+  if ((!intervention && !response && !repeat && !rescue && !available(g).includes(m)) || m.port !== g.port)
+    return
   const model = byName(captured)
   if (!model || !m.enemies.includes(model)) captured = ''
   if (m.capture && !captured) win = false
+  if (intervention) resolveClash(g, intervention.side!, win)
   if (win && response) securePort(g)
   advance(g)
   g.hull = win ? Math.max(1, hull) : Math.max(hull, Math.ceil(maxHull(g) * 0.65))
   if (win) {
-    if (!response) reputation(g, stations[g.port].faction, 1)
+    if (!response && !intervention) reputation(g, stations[g.port].faction, 1)
     if (repeat) g.patrols++
     else if (rescue) g.roster.rescues++
-    else if (!response) g.completed.push(m.id)
+    else if (!response && !intervention) g.completed.push(m.id)
     g.credits += m.reward
     if (model && captured) {
       const ship = commission(g, model, fraction)

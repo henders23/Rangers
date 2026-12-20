@@ -61,11 +61,29 @@ Older campaigns that completed the crossing continue into Act II. Decisions save
 
 ## The living frontier
 
-![The six stations on the frontier chart](docs/chart.jpg)
+Select **Fleet clash · Sable Reach** on the bridge, then **Jump**. Your first trip takes two days. Before day five, you can back the Veyri defenders, help the Human Patrol take the orbit or negotiate a truce. Older saves get four days from their current day to respond.
+
+![The first fleet clash at Sable Reach](docs/clash.jpg)
+
+### Who controls the orbit?
+
+Three independent forces travel the lanes. Kestrel Wing serves the Human Patrol, Glass Tide flies for the Veyri Accord and Chorus Nine serves the Machine Choir. The insignia beside a world shows a fleet's current location. The name above the station shows who controls its orbit. Open **Sector map → Diplomacy** to locate a fleet and see its next destination.
+
+- **Fight** with two allied ships against three enemies. A defense pact adds another ally. Deploy two captured escorts to bring the formation to nine ships. A victory pays 850 CR, grants +2 standing and secures the orbit for your side. Fighting costs one point of standing with your opponent. Losing or withdrawing gives them the orbit.
+- **Negotiate** on site at +1 standing or higher with both factions. The defender keeps the orbit, both factions grant +1 standing and no new clash starts for two days. To try it from a fresh campaign, send aid to the Patrol before jumping, then aid the Accord on arrival. Each shipment costs 200 CR and you can send one per day.
+- **Move on** or use **Wait 1 day**. The attacking force holds position. If the defender's fleet is present on the deadline, it saves the orbit. Otherwise the attacker takes control. The chart shows the projected winner. Haven and Vela remain protected.
+
+![Nine ships at Sable Reach with a Veyri pact and two captured escorts](docs/formation.jpg)
+
+At +2 standing, sign a defense pact with one faction. Your partner also sends an extra frigate on Frontier Patrol, defense and liberation missions in its territory. Signing a new pact replaces the previous one. Fighting against your partner or dropping below zero standing ends the pact. These agreements leave your Act III story alliance intact.
+
+![Faction relations and fleet movements](docs/diplomacy.jpg)
+
+### Docks and supplies
 
 Open **Sector map**. Select a planet to preview the shortest route and press **Jump**. A hop takes one day. Missions and rest each take a day too. An SOS marks an attack. Launch the local defense contract before the stated day or raiders take the docks. Liberation is harder and pays more. Emergency repairs, travel and mission access remain open everywhere.
 
-A civilian freighter moves daily and replenishes one unit of station supply. Meet it in port to sell charts or fund a full delivery. Every capital ship upgrade uses one supply. Local missions raise standing with the station faction. At +2, upgrades cost 20% less. Negative standing costs 20% extra. A patrol moves every two days and sends a frigate to battles at its current station outside Meridian.
+A civilian freighter moves daily and replenishes one unit of station supply. Meet it in port to sell charts or fund a full delivery. Every capital ship upgrade uses one supply. Local missions raise standing with the station faction. The faction controlling the orbit sets refit prices. At +2 with that faction, upgrades cost 20% less. Negative standing costs 20% extra. A raider blockade still closes the shipyard even when your ally holds the orbit. A patrol moves every two days and sends a frigate to local contracts outside Meridian. Fleet clashes have their own reinforcements.
 
 ## Boarding squad
 
@@ -103,7 +121,7 @@ Open **Fleet** or press **F** at a station. Select a captured ship and drag to i
 
 Orders can change during a tactical pause or live combat. Every sortie starts in Attack. While the squad boards a target, escort orders, firing clocks and hulls freeze along with the rest of the fight.
 
-- **Warden** carries the heaviest armor. **Corsair** has the fastest reload. **Veyri Lance** hits hardest per volley.
+- **Escort** is a Human Patrol frigate that can be captured during a clash. **Warden** carries the heaviest armor. **Corsair** has the fastest reload. **Veyri Lance** hits hardest per volley.
 - New captures retain their remaining hull percentage. Damage to your escorts persists after victories, losses and withdrawals. Disabled ships return to reserve. Repairs cost 3 CR per hull point and can be partial.
 - **Frontier Patrol** launches from Fleet command at any station. The next hostile pair rotates after a win. Each victory pays 480 CR, plus the usual bonus for a capture. The patrol stays available after the campaign ending.
 - Older local saves restore ships recorded in the captain’s log at 75% hull. Previous versions did not store their condition. Migration preserves credits, story choices and prior rewards.
@@ -114,7 +132,9 @@ Orders can change during a tactical pause or live combat. Every sortie starts in
 | --- | --- |
 | `src/story.ts` | Later acts, alliance routes and endings |
 | `src/campaign.ts` | Station economy, mission definitions, progression and rewards |
-| `src/frontier.ts` | Travel, deadlines, occupation, supply and diplomacy |
+| `src/chart.ts` | Stations, lanes and shortest routes |
+| `src/frontier.ts` | Travel, raids, occupation and supply |
+| `src/war.ts` | Fleet movement, orbital control, diplomacy and interventions |
 | `src/fleet.ts` | Captured ships, roster, repairs and repeatable patrols |
 | `src/roster.ts` | Recruitment, loadouts, injuries, promotions and Lifeline |
 | `src/preferences.ts` | Desktop controls and presentation settings |
@@ -133,4 +153,4 @@ Five project-supplied GLBs are packaged under `public/ships/` with laptop varian
 
 ## Current limits
 
-Three sectors, six stations and 15 authored operations across all branches plus repeatable patrols, rescues, defenses and liberations. Ship interiors use a four-room engineering schematic and three bridge layouts. You can command two escorts and keep additional ships in reserve. Squad figures use stylized articulated models. Orbital scenery is static.
+Three sectors, six stations and 15 authored operations across all branches plus repeatable patrols, rescues, defenses, liberations and fleet clashes. Task forces follow fixed circuits. One orbital clash can be active at a time alongside raider attacks. Ship interiors use a four-room engineering schematic and three bridge layouts. You can command two escorts and keep additional ships in reserve. Squad figures use stylized articulated models. Orbital scenery is static.

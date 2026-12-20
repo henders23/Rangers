@@ -2,6 +2,7 @@ import { ports } from './frontier.ts'
 import type { Campaign, Mission } from './campaign.ts'
 
 export const classes = {
+  escort: { name: 'Escort', role: 'Patrol frigate', max: 75, damage: 8, interval: 3.5, armor: 3 },
   machine: { name: 'Warden', role: 'Machine bulwark', max: 85, damage: 7, interval: 4, armor: 5 },
   alien: { name: 'Veyri Lance', role: 'Veyri striker', max: 70, damage: 11, interval: 4, armor: 2 },
   raider: { name: 'Corsair', role: 'Fast raider', max: 70, damage: 6, interval: 2.5, armor: 1 },
