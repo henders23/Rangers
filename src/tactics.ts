@@ -35,6 +35,7 @@ export type Cue =
 export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoster()) {
   return {
     settled: false,
+    defending: false,
     extraction: false,
     carrier: -1,
     exit: 32,
@@ -93,8 +94,23 @@ export function boardShip(
     (powered ? ' Security online.' : ' Reactor offline. Drones weakened.')
   return t
 }
+export const defenseRounds = 4
+export function defendVanguard(kits: boolean, roster: Roster) {
+  const t = deploy(false, kits, roster)
+  t.defending = true
+  t.cover = [2, 6, 11, 13, 17, 28, 30, 34, 37, 43]
+  t.walls = [11, 37]
+  t.units.slice(3).forEach((u, i) => {
+    u.pos = [5, 22, 45][i]
+    u.name = 'Breacher ' + (i + 1)
+    u.hp = u.max = 7
+  })
+  t.log = 'Boarding pod breached the hangar. Destroy all three breachers before they arm their charges.'
+  return t
+}
 export function result(t: Tactical) {
   if (!living(t, false).length) return 'lost'
+  if (t.defending && t.round > defenseRounds && living(t, true).length) return 'lost'
   if (t.objective >= 0) return t.secured ? 'won' : ''
   return living(t, true).length ? '' : 'won'
 }

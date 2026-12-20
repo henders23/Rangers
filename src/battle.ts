@@ -1,3 +1,4 @@
+import { bonuses, hasBoarders, boardingCost, type DefenseResult } from './command.ts'
 import { forces } from './war.ts'
 import { support } from './frontier.ts'
 import { classes, deployed, callSign } from './fleet.ts'
@@ -46,12 +47,18 @@ function target(model: Ship, scale: number): Vessel {
   }
 }
 export function engage(g: Campaign, m: Mission) {
+  const kit = bonuses(g.command)
   const escorts = support(g, m)
   const allyModel: Ship = m.side === undefined ? 'escort' : forces[m.side].model
   const scale = m.id === 'dawn' ? 1.45 : m.story >= 6 ? 1.25 : m.id === 'gate' ? 1.15 : 1
   return {
+    kit,
+    pod: hasBoarders(m),
+    intrusion: 'clear' as 'clear' | 'alert' | 'defending',
+    defense: undefined as DefenseResult | undefined,
     enemies: m.enemies.map((model, i) => ({
       ...target(model, m.side === undefined ? scale : i ? 0.55 : 0.9),
+      shield: 24 - kit.drain,
       timer: 3 + i * 1.5,
     })),
     flight: deployed(g).map((s) => ({
@@ -81,7 +88,7 @@ export function engage(g: Campaign, m: Mission) {
     elapsed: 0,
     charge: 0,
     cooldown: 0,
-    ammo: 3,
+    ammo: kit.ammo,
     bonus: g.level.guns * 3,
     regen: 0,
     allyTimer: 1.5,
@@ -91,6 +98,25 @@ export function engage(g: Campaign, m: Mission) {
   }
 }
 export type Battle = ReturnType<typeof engage>
+export function repel(b: Battle, action: 'deploy' | DefenseResult) {
+  if (b.intrusion === 'alert' && action === 'deploy') {
+    b.intrusion = 'defending'
+    b.shots.length = 0
+    return
+  }
+  if (action === 'deploy' || (action === 'sealed' ? b.intrusion !== 'alert' : b.intrusion !== 'defending'))
+    return
+  const cost = boardingCost(b.kit.shutters, action)
+  b.hp = Math.max(0, b.hp - cost.hull)
+  b.intrusion = 'clear'
+  b.defense = action
+  b.paused = true
+  b.event =
+    action === 'repelled'
+      ? 'Hangar secure. Boarders repelled.'
+      : (action === 'sealed' ? 'Bulkheads sealed.' : 'Hangar sabotaged.') + ' −' + cost.hull + ' hull.'
+}
+export const batteryDamage = (b: Battle) => b.kit.damage + b.bonus + (b.broadside ? 4 : 0)
 export function power(b: Battle, i: number, d: number) {
   if (b.power[i] + d < 0 || b.power[i] + d > 4 || (d > 0 && b.power.reduce((a, c) => a + c) + d > b.supply))
     return
@@ -104,7 +130,7 @@ export function outcome(b: Battle) {
 // A live hull can be boarded as soon as its guns and shield field go down.
 export function canBoard(b: Battle) {
   const e = b.enemies[b.index]
-  return !b.deployed && b.hp > 0 && e.hp > 0 && !e.gun && !e.shield
+  return b.intrusion === 'clear' && !b.deployed && b.hp > 0 && e.hp > 0 && !e.gun && !e.shield
 }
 export function aim(b: Battle) {
   if (!b.disable) return b.system
@@ -210,8 +236,8 @@ export function turnShip(b: Battle) {
 export function fire(b: Battle) {
   if (b.broadside || b.boarding || b.paused || b.ammo <= 0 || b.cooldown > 0 || outcome(b)) return
   b.ammo--
-  b.cooldown = 6
-  hit(b, 20, 'p', true)
+  b.cooldown = b.kit.reload
+  hit(b, b.kit.torpedo, 'p', true)
 }
 export function order(b: Battle, i: number, cmd: Order) {
   const ship = b.flight[i]
@@ -245,18 +271,18 @@ function intercept(b: Battle, turn: number, patrol: boolean) {
 
 // Advance in short substeps so weapon clocks survive slow rendering.
 export function step(b: Battle, seconds: number, random = Math.random) {
-  if (b.paused || b.boarding) return
+  if (b.paused || b.boarding || b.intrusion !== 'clear') return
   while (seconds > 0 && !b.paused && !outcome(b)) {
     const dt = Math.min(0.05, seconds)
     seconds -= dt
     b.elapsed += dt
     b.cooldown = Math.max(0, b.cooldown - dt)
-    b.hp = Math.max(0, b.hp - maintain(b.deck, dt))
+    b.hp = Math.max(0, b.hp - maintain(b.deck, dt, b.kit.repairs))
     if (!b.hp) break
-    b.charge += (dt * b.power[0]) / (b.deck.damage[0].kind ? 12 : 6)
+    b.charge += (dt * b.power[0] * b.kit.speed) / (b.deck.damage[0].kind ? 12 : 6)
     if (b.charge >= 1) {
       b.charge -= 1
-      hit(b, 11 + b.bonus + (b.broadside ? 4 : 0), 'p')
+      hit(b, batteryDamage(b), 'p')
     }
     if (outcome(b) || b.paused) break
     b.allyTimer -= dt
@@ -300,7 +326,10 @@ export function step(b: Battle, seconds: number, random = Math.random) {
         return
       }
       const miss =
-        ally === undefined && !b.broadside && !b.deck.damage[2].kind && random() < 0.11 * b.power[2]
+        ally === undefined &&
+        !b.broadside &&
+        !b.deck.damage[2].kind &&
+        random() < 0.11 * b.power[2] + (b.power[2] ? b.kit.evade : 0)
       b.shots.push({
         from: 'e' + i,
         to: ally === undefined ? 'p' : 'a' + ally,
@@ -319,5 +348,11 @@ export function step(b: Battle, seconds: number, random = Math.random) {
         if (absorbed < damage && b.hp) b.event += ' ' + strike(b.deck)
       }
     })
+    if (b.pod && b.elapsed >= 3 - 1e-8 && b.hp > 0) {
+      b.pod = false
+      b.paused = true
+      b.intrusion = 'alert'
+      b.event = 'Boarders in the hangar.'
+    }
   }
 }

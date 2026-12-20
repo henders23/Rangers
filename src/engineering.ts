@@ -28,14 +28,14 @@ export function strike(deck: Engineering) {
   damage.remaining = damage.kind === 'Breach' ? 6 : 4
   return rooms[index].name + (damage.kind === 'Fire' ? ' on fire.' : ' breached.')
 }
-export function maintain(deck: Engineering, dt: number) {
+export function maintain(deck: Engineering, dt: number, rate = 1) {
   let burnTime = 0
   deck.damage.forEach((d, i) => {
     if (!d.kind) return
     const repairing = deck.teams.includes(i)
-    if (d.kind === 'Fire') burnTime += repairing ? Math.min(dt, d.remaining) : dt
+    if (d.kind === 'Fire') burnTime += repairing ? Math.min(dt, d.remaining / rate) : dt
     if (!repairing) return
-    d.remaining = Math.max(0, d.remaining - dt)
+    d.remaining = Math.max(0, d.remaining - dt * rate)
     if (d.remaining < 1e-8) {
       d.kind = ''
       d.remaining = 0

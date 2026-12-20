@@ -29,6 +29,14 @@ At 1280 × 720, the browser check followed the Veyri defense through a victory a
 
 To compare the branches manually, export a save while docked at a clash. Try each side and a withdrawal, restoring the export between runs. With +1 standing on both sides, also try a truce. Check orbital control, refit prices, standing, and the next fleet positions in Diplomacy. A raid deadline can change standing on the same day as a fleet action.
 
+## Capital ship command
+
+The command tests cover both candidates in each department, promotions, purchases, repair clocks, casualties, shore leave and save migration. The boarding checks include an intact fleet clock during combat on deck, a successful defense, the four-round timer, sealing and sabotage.
+
+At 1280 × 720 with networking disabled, Chromium loaded the single-file build and migrated a version 6 save. Mara Holt, Saeli and Petra Shaw were appointed and the swarm rack was installed. After a successful Red Watch defense and ship victory, a reload restored day two with 550 CR, 120 crew, 80% morale and a win for each active officer. A separate browser run abandoned the deck with blast shutters equipped. Vanguard resumed the fight with ten hull lost, then returned to port with four casualties.
+
+On a physical laptop, compare the pause and resume controls during a Red Watch attack with reduced motion enabled and disabled. Confirm that the deck clock and crew loss report match in both modes.
+
 ## Visual regression checks
 
 The visual tests cover movement along valid steps, interrupted drone movement, shield and torpedo cues, captured ships, effect cleanup, and the six background assets. Both graphics modes draw the deck and figures in at most twelve instanced batches, excluding shadow passes and transient effects.

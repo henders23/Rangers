@@ -1,3 +1,4 @@
+import { newCommand, bonuses, redWatch, serviceReport, type DefenseResult } from './command.ts'
 import { newWar, interventions, resolveClash } from './war.ts'
 import { continuation, eligible, pending } from './story.ts'
 import { lifeline, newRoster } from './roster.ts'
@@ -119,7 +120,8 @@ export const upgrades = {
 } as const
 export function newGame() {
   return {
-    version: 6,
+    version: 7,
+    command: newCommand(),
     war: newWar(),
     alliance: -1,
     finale: '',
@@ -139,7 +141,7 @@ export function newGame() {
 }
 export type Campaign = ReturnType<typeof newGame>
 export const maxHull = (g: Campaign) => 100 + g.level.armor * 30
-export const maxShield = (g: Campaign) => 40 + g.level.shield * 15
+export const maxShield = (g: Campaign) => 40 + g.level.shield * 15 + bonuses(g.command).shield
 export const story = (g: Campaign) =>
   pending(g) ? undefined : missions.find((m) => m.story && eligible(g, m) && !g.completed.includes(m.id))
 export const available = (g: Campaign) =>
@@ -170,13 +172,27 @@ export function repair(g: Campaign) {
   g.hull += points
   record(g, 'Repaired ' + points + ' hull.')
 }
-export function resolve(g: Campaign, m: Mission, win: boolean, hull: number, captured = '', fraction = 0.75) {
+export function resolve(
+  g: Campaign,
+  m: Mission,
+  win: boolean,
+  hull: number,
+  captured = '',
+  fraction = 0.75,
+  defense?: DefenseResult,
+) {
+  const watch = redWatch(g)
+  const interception = m.id === watch.id
+  if (interception) m = watch
   const intervention = interventions(g).find((job) => job.id === m.id)
   if (intervention) m = intervention
   const response = m.id === dispatch(g)?.id
   const repeat = m.id === patrol(g).id
   const rescue = m.id === lifeline(g).id
-  if ((!intervention && !response && !repeat && !rescue && !available(g).includes(m)) || m.port !== g.port)
+  if (
+    (!interception && !intervention && !response && !repeat && !rescue && !available(g).includes(m)) ||
+    m.port !== g.port
+  )
     return
   const model = byName(captured)
   if (!model || !m.enemies.includes(model)) captured = ''
@@ -184,12 +200,13 @@ export function resolve(g: Campaign, m: Mission, win: boolean, hull: number, cap
   if (intervention) resolveClash(g, intervention.side!, win)
   if (win && response) securePort(g)
   advance(g)
+  const lines = serviceReport(g, win, hull, defense)
   g.hull = win ? Math.max(1, hull) : Math.max(hull, Math.ceil(maxHull(g) * 0.65))
   if (win) {
     if (!response && !intervention) reputation(g, stations[g.port].faction, 1)
     if (repeat) g.patrols++
     else if (rescue) g.roster.rescues++
-    else if (!response && !intervention) g.completed.push(m.id)
+    else if (!response && !intervention && !interception) g.completed.push(m.id)
     g.credits += m.reward
     if (model && captured) {
       const ship = commission(g, model, fraction)
@@ -199,6 +216,7 @@ export function resolve(g: Campaign, m: Mission, win: boolean, hull: number, cap
     }
   }
   record(g, m.title + (win ? ' completed. +' + m.reward + ' CR.' : ' interrupted. Emergency recovery.'))
+  return lines
 }
 
 export const prizeBonus = 250

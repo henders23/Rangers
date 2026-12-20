@@ -36,7 +36,7 @@ test('old captures are restored once, including repeated classes, without paying
     ],
   })
   const g = readCheckpoint(raw)
-  assert.equal(g.version, 6)
+  assert.equal(g.version, 7)
   assert.equal(g.credits, legacy.credits)
   assert.deepEqual(
     g.fleet.map((s) => [s.id, s.model, s.active, s.hp]),

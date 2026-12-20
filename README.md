@@ -25,11 +25,40 @@ Open the local address printed by Vite. Run `npm test` for simulation tests, `np
 
 - **Bridge** — Drag to inspect the ship. Scroll to zoom. Click the rotation hint to reset the camera. The sound control enables synthesized effects.
 - **Mission board** — Start *The Silent Convoy* for a solo ship duel. *Hold the Line* starts a five-ship battle. *A Debt of Stars* takes you to Vela for a squad mission. The sector map also lets you travel directly. Each jump between connected stations takes a day.
-- **Ship combat** — Starts paused. Press Space to engage or pause. Click an enemy readout and select Hull, Weapons or Shields. Batteries fire automatically. Use minus to free reactor power, then plus to assign it. Each point adds battery speed, 1 shield per second or 11% evasion. Press T to fire a shield-piercing torpedo. Three are available per battle with six seconds between shots. Knocking out weapons reduces incoming damage. Destroying the generator strips shields and stops regeneration. Destroy or capture every hostile vessel. **Turn broadside** adds 4 battery damage while taking torpedo tubes and evasion offline. **Face bow** restores them. Turning resets battery charge and needs working engines.
+- **Ship combat** — Starts paused. Press Space to engage or pause. Click an enemy readout and select Hull, Weapons or Shields. Batteries fire automatically. Use minus to free reactor power, then plus to assign it. Each point adds battery speed, 1 shield per second or 11% evasion. Press T to fire a shield-piercing torpedo. The standard rack carries three per battle with six seconds between shots. Knocking out weapons reduces incoming damage. Destroying the generator strips shields and stops regeneration. Destroy or capture every hostile vessel. **Turn broadside** adds 4 battery damage while taking torpedo tubes and evasion offline. **Face bow** restores them. Turning resets battery charge and needs working engines.
 - **Boarding** — Click a Ranger or use 1–3. Click a blue square to move up to three steps by default or click a red drone to shoot. The percentage is the hit chance. Each unit gets two actions per round. Orthogonally adjacent crates give 25 percentage points of protection against non-adjacent fire. Brace adds 25 for one enemy phase. Striped walls block sight. Press W to spend your remaining actions on overwatch and shoot a moving drone. The medic can heal once per round. E ends your turn. Clear the deck on rescue and relay missions. A ship capture requires control of the bridge.
 - **Shipyard** — Repair damage and buy upgrades with mission credits. Shields and ammunition replenish between missions. The log records your decisions.
 
 The game saves automatically in local storage at station checkpoints. Reloading during combat returns you to your last checkpoint. Settings → New campaign replaces the save after confirmation. **Export save** downloads a JSON backup. **Import save** previews the day, station, credits and escort count before replacing your current campaign. Settings stay local to the browser.
+
+## Command Vanguard
+
+Open **Command** from the bridge. Select a second candidate at the bottom of a department to compare their skills. Recruiting assigns the officer immediately. You can hire both and switch for free. Only the officer on duty in each department gets credit for a mission win. Two wins promote an ensign to lieutenant. Five wins promote them to commander. Each promotion improves their specialty.
+
+![Vanguard’s engineering, medical, weapons and science officers](docs/officers.jpg)
+
+| Department | First candidate | Second candidate |
+| --- | --- | --- |
+| Engineering | Mara Holt speeds up compartment repairs | Brass-6 increases shield capacity |
+| Medical | Elias Reed prevents crew losses | Saeli raises Ranger health on every deck |
+| Weapons | Petra Shaw strengthens battery volleys | Korr increases torpedo damage |
+| Science | Prism reduces starting enemy shields | Jun Park adds evasion with powered engines and the bow forward |
+
+**Ship loadout** lets you buy a different battery, torpedo rack and support module. Change owned fittings at any station for free. A pulse array charges quickly, while a siege cannon deals heavier hits. A swarm rack carries five light torpedoes. The heavy lance carries two. Choose repair drones to fight compartment damage or blast shutters to halve the cost of an enemy boarding.
+
+Vanguard starts with 120 crew and 70% morale. On return to port, every 12 hull damage or part thereof costs one crew member. Boarding losses are counted separately. A skeleton crew of 30 always survives. Replacements cost 8 CR each. Victory adds six morale, defeat or withdrawal costs ten, and each crew loss costs one. Shore leave adds 20 and advances the entire frontier by one day. Below 90 crew or 40% morale each costs 25 percentage points of repair speed. At 85% morale or higher, repairs gain 25 points.
+
+### Red Watch
+
+Start **Command → Red Watch** at any station and press **Space**. Three seconds into the fight, a pod lands in the hangar and pauses ship combat. Raider patrols and station liberations can also bring boarders.
+
+![Rangers face breacher drones in Vanguard’s hangar](docs/hangar.jpg)
+
+- **Deploy Rangers** to destroy three breacher drones in four rounds. Success adds four morale. Failing or abandoning the deck costs 20 hull and up to eight crew.
+- **Seal bulkheads** to contain the attack immediately for ten hull and up to four crew. An injured squad can still use this option.
+- **Resume** the same fight with Space. If the Rangers are fit, the outbound shuttle remains available for a capture. Finishing Red Watch pays 550 CR. Losing Vanguard still ends the mission in defeat.
+
+Older checkpoints keep their campaign, fleet and diplomacy. They start with a full crew, standard fittings and four open officer posts.
 
 ## Combat visuals
 
@@ -130,6 +159,7 @@ Orders can change during a tactical pause or live combat. Every sortie starts in
 
 | Path | Responsibility |
 | --- | --- |
+| `src/command.ts` | Officer service, crew, fittings and Red Watch |
 | `src/story.ts` | Later acts, alliance routes and endings |
 | `src/campaign.ts` | Station economy, mission definitions, progression and rewards |
 | `src/chart.ts` | Stations, lanes and shortest routes |
@@ -149,8 +179,8 @@ Orders can change during a tactical pause or live combat. Every sortie starts in
 | `src/view.ts` | Three.js scene, model loading, camera, effects and tactical board |
 | `src/main.ts` | Interface, input, audio, save handling and game loop |
 
-Five project-supplied GLBs are packaged under `public/ships/` with laptop variants in `public/ships/light/`. Models 01–05 correspond to escort, Vanguard, alien, machine and raider. Optimized copies use reduced texture sizes, simplified meshes and meshopt compression. Haven and the Ranger portraits use generated artwork. The five other orbital views are pre-rendered procedural landscapes. The emblem and tactical pieces are original to this prototype. Fonts are served locally through Fontsource. UI icons are from Lucide.
+Five project-supplied GLBs are packaged under `public/ships/` with laptop variants in `public/ships/light/`. Models 01–05 correspond to escort, Vanguard, alien, machine and raider. Optimized copies use reduced texture sizes, simplified meshes and meshopt compression. Haven, the Ranger portraits and the eight original officer portraits use generated artwork. The five other orbital views are pre-rendered procedural landscapes. The emblem and tactical pieces are original to this prototype. Fonts are served locally through Fontsource. UI icons are from Lucide.
 
 ## Current limits
 
-Three sectors, six stations and 15 authored operations across all branches plus repeatable patrols, rescues, defenses, liberations and fleet clashes. Task forces follow fixed circuits. One orbital clash can be active at a time alongside raider attacks. Ship interiors use a four-room engineering schematic and three bridge layouts. You can command two escorts and keep additional ships in reserve. Squad figures use stylized articulated models. Orbital scenery is static.
+Three sectors, six stations and 15 authored operations across all branches plus repeatable patrols, rescues, defenses, liberations, fleet clashes and Red Watch. Task forces follow fixed circuits. One orbital clash can be active at a time alongside raider attacks. Ship interiors use a four-room engineering schematic and three bridge layouts. You can command two escorts and keep additional ships in reserve. Squad figures use stylized articulated models. Orbital scenery is static.

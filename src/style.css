@@ -2319,3 +2319,349 @@ body.contrast {
     min-height: 34px;
   }
 }
+
+/* Vanguard complement and armament */
+@media (max-width: 1450px) {
+  nav {
+    margin-left: 0;
+    gap: 0.3vw;
+  }
+  nav button {
+    padding-inline: 0.7vw;
+    gap: 6px;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 1150px) {
+  nav button svg {
+    display: none;
+  }
+}
+.operations {
+  padding: 2vh 3.1vw;
+  background: linear-gradient(100deg, #050e1aeb, #03101cd4);
+}
+.operations .rosterTitle {
+  margin-bottom: 1.8vh;
+}
+.departments,
+.shipSlots {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.2vw;
+}
+.shipSlots {
+  grid-template-columns: repeat(3, 1fr);
+}
+.department {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--edge);
+  background: #0a1827f5;
+}
+.deptTitle,
+.shipCompany,
+.candidate,
+.fitting div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.deptTitle {
+  color: var(--gold);
+  padding: 12px 16px;
+  font: 600 21px var(--display);
+}
+.deptTitle small {
+  margin-left: auto;
+  letter-spacing: 0.6px;
+  font-size: 11px;
+}
+.officerPic:before,
+.candidate span,
+.transmission span {
+  background-image: url(/officers.webp);
+  background-position: var(--px) var(--py);
+  background-size: 400% auto;
+}
+.officerPic {
+  position: relative;
+  aspect-ratio: 1;
+  width: 100%;
+  max-height: clamp(165px, 27vh, 340px);
+  overflow: hidden;
+}
+.officerPic:before {
+  content: '';
+  position: absolute;
+  width: 100%;
+  aspect-ratio: 1;
+  top: 21%;
+  transform: translateY(-21%);
+}
+.officerPic > div {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 48%, #03112238 60%, #0a1827 99%);
+  padding: 0 16px 4px;
+  display: flex;
+  justify-content: flex-end;
+  flex-direction: column;
+  text-shadow: 0 2px 6px #030c19;
+}
+.officerPic small {
+  color: #d0e3f1;
+}
+.officerPic h2,
+.slotSummary h2 {
+  margin-top: 5px;
+  font-size: clamp(30px, 2.55vw, 44px);
+}
+.skill {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 8px 16px 12px;
+}
+.skill p {
+  font-size: 15px;
+  line-height: 1.25;
+  min-height: 2.6em;
+  color: #afc2d5;
+  font-style: italic;
+}
+.skill strong {
+  margin: 8px 0 auto;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.skill .full {
+  min-height: 40px;
+  font-size: 16px;
+  letter-spacing: 0.85px;
+}
+.assignedOfficer:disabled {
+  opacity: 1;
+  border-color: #68e2c455;
+  background: #68e2c410;
+  color: var(--mint);
+}
+.candidate {
+  margin-top: 13px;
+  padding-top: 12px;
+  width: 100%;
+  justify-content: flex-start;
+  border-top: 1px solid var(--edge);
+  text-align: left;
+  font-weight: 600;
+}
+.candidate span {
+  width: 43px;
+  aspect-ratio: 1;
+  border-radius: 4px;
+  flex: none;
+}
+.candidate svg {
+  margin-left: auto;
+}
+.candidate small {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 1px;
+  margin-bottom: 3px;
+}
+.shipCompany {
+  margin-top: 1.8vh;
+  background: #091726ed;
+  border: 1px solid var(--edge);
+  padding: 15px 20px;
+  gap: 1.1vw;
+}
+.shipCompany > div {
+  flex: 1;
+}
+.shipCompany small {
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+.shipCompany h3 {
+  font-size: 28px;
+  margin-top: 4px;
+}
+.shipCompany h3 em {
+  font-size: 20px;
+}
+.shipCompany .secondary {
+  font-size: 16px;
+  min-height: 40px;
+  padding-inline: 13px;
+}
+.companyHelp {
+  font-size: 15px;
+  color: #bdd0e0;
+  line-height: 1.38;
+  margin-top: 1.5vh;
+}
+.slotSummary {
+  padding: 2.5vh 20px;
+  background:
+    linear-gradient(110deg, #22466888, #1c35503b),
+    repeating-linear-gradient(120deg, transparent 0 12px, #86b7db08 12px 14px);
+}
+.slotSummary h2 {
+  margin-bottom: 8px;
+}
+.fitting {
+  display: block;
+  text-align: left;
+  padding: 2vh 20px;
+  flex: 1;
+  border-top: 1px solid var(--edge);
+}
+.fitting strong {
+  font-size: 20px;
+}
+.fitting div {
+  justify-content: space-between;
+}
+.fitting small {
+  color: var(--gold);
+}
+.fitting p {
+  margin-top: 6px;
+  line-height: 1.25;
+}
+.fitting:hover:not(:disabled) {
+  background: #1c3244;
+}
+.fitting.equipped {
+  box-shadow: inset 3px 0 var(--mint);
+  background: #68e2c410;
+  opacity: 1;
+}
+.fitting.equipped small {
+  color: var(--mint);
+}
+.intrusion {
+  border-top: 2px solid #ff7166;
+}
+.intrusion h2 {
+  margin-top: 12px;
+}
+@media (max-height: 800px), (max-width: 1150px) {
+  .operations .rosterTitle h2 {
+    font-size: 36px;
+  }
+  .departments {
+    gap: 1vw;
+  }
+  .deptTitle {
+    font-size: 19px;
+    padding: 8px 12px;
+    gap: 7px;
+  }
+  .skill {
+    padding: 5px 12px 10px;
+  }
+  .skill strong,
+  .skill p {
+    font-size: 15px;
+  }
+  .skill .full {
+    margin-top: 9px;
+    min-height: 34px;
+  }
+  .candidate {
+    margin-top: 9px;
+    padding-top: 8px;
+  }
+  .candidate span {
+    width: 37px;
+  }
+  .shipCompany {
+    padding: 10px 13px;
+  }
+  .shipCompany h3 {
+    font-size: 24px;
+  }
+  .companyHelp {
+    font-size: 14px;
+  }
+  .fitting {
+    padding: 1.75vh 14px;
+  }
+  .fitting strong {
+    font-size: 18px;
+  }
+}
+
+.transmission {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  margin-top: 15px;
+  background: #071422;
+  border-left: 2px solid var(--gold);
+}
+.transmission span {
+  width: 64px;
+  aspect-ratio: 1;
+  flex: none;
+}
+.transmission p {
+  font-size: 15px;
+  line-height: 1.3;
+  margin: 4px 0 0;
+}
+
+/* Keep launch and squad controls in view alongside longer officer briefings. */
+.panel:has(.missionBrief) {
+  width: min(940px, 96%);
+}
+.missionBrief {
+  display: grid;
+  grid-template-columns: 1.08fr 1fr;
+  gap: 32px;
+  border-top: 1px solid var(--edge);
+}
+.missionBrief .line,
+.missionBrief .info {
+  border: 0;
+}
+.missionBrief .info {
+  padding-bottom: 5px;
+  gap: 9px;
+}
+.missionBrief .info div {
+  gap: 12px;
+}
+.missionBrief .info strong {
+  text-align: right;
+}
+.missionBrief .transmission p {
+  margin: 4px 0 0;
+  line-height: 1.3;
+  font-size: 15px;
+}
+.missionBrief .full {
+  margin-top: 6px;
+}
+.missionBrief .hint {
+  margin-bottom: 6px;
+}
+.panel:has(.missionBrief) > .actions {
+  padding-top: 15px;
+  border-top: 1px solid var(--edge);
+}
+@media (max-height: 780px) {
+  .missionBrief p {
+    font-size: 16px;
+    line-height: 1.32;
+    margin-block: 12px;
+  }
+  .missionBrief .full {
+    min-height: 39px;
+  }
+}

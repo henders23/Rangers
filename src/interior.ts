@@ -6,6 +6,7 @@ import type { Ship } from './campaign.ts'
 
 export type DeckStyle = Ship | 'rescue'
 const palettes = {
+  vanguard: [0x142941, 0x346b92, 0x77e1ff],
   rescue: [0x1c2b39, 0xda7830, 0xffcb6b],
   machine: [0x22233e, 0x656193, 0xd694ff],
   alien: [0x102d36, 0x448b92, 0x66ffe3],
@@ -18,7 +19,7 @@ const graphite = 0x101924,
 function buildDeck(b: Parts, t: Tactical, style: DeckStyle, light: boolean) {
   b.reset()
   const add = b.add.bind(b)
-  const [floor, paint, neon] = palettes[style === 'vanguard' || style === 'escort' ? 'rescue' : style]
+  const [floor, paint, neon] = palettes[style === 'escort' ? 'rescue' : style]
   const u = active(t)
   const reachable = new Set(u.ap ? moves(t, u) : [])
   add(b.root, 'block', 0, -0.157, 0, 8.26, 0.188, 6.27, graphite)
