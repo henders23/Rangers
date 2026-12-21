@@ -127,7 +127,13 @@ The camera follows a moving unit through turns, frames a shot over the shooter's
 
 This model study shows Vale running, Kesh aiming and IX-7 crouching above Rook, Sira and AX-4. The models share a joint rig. Each suit has segmented armour, knee guards, shoulder markings and a vented power pack. Fitting plating, a smart sight or jump boots changes the visible equipment at the next deployment.
 
-Rangers crouch automatically beside cover. They rise to fire, then settle back. Legs alternate between planted steps and forward swings. These poses use the existing cover and movement rules.
+Open **Squad** and select a Ranger to inspect their gear in motion. Choose **Peek**, **Reload**, **Strike** or **Hit**. Drag the slider to pause at any point, drag the model to rotate it, and double-click to reset the angle. With reduced motion enabled, each button shows a still pose. The slider still works.
+
+In battle, Rangers rise from cover and lean away from an adjacent obstacle as they fire. They duck under suppression and recoil on impact. A close-combat takedown follows the strike through contact as the target falls. The same movements play from the tactical camera when close-ups are disabled.
+
+![Vale fitting a new magazine behind cover during a hangar drill](docs/ranger-reload.jpg)
+
+Rangers and humanoid opponents automatically change magazines after every third volley if the fight continues. Misses, suppression and overwatch count. Melee strikes don’t. Reloads cost **0 AP** and require no input.
 
 | Ranger | Weapon | Firing motion |
 | --- | --- | --- |
@@ -314,7 +320,7 @@ Orders can change during a tactical pause or live combat. Every sortie starts in
 | `src/fleet.ts` | Captured ships, roster, repairs and repeatable patrols |
 | `src/roster.ts` | Recruitment, loadouts, injuries, promotions and Lifeline |
 | `src/training.ts` | Skill branches, cosmetic options and validation |
-| `src/inspection.ts` | Interactive 3D preview of a Ranger and their equipment |
+| `src/inspection.ts` | Interactive 3D equipment and animation previews |
 | `src/preferences.ts` | Desktop controls and presentation settings |
 | `src/save.ts` | Station checkpoint validation and migration |
 | `src/battle.ts` | Ship systems, power, fleet simulation and victory conditions |
@@ -331,9 +337,9 @@ Orders can change during a tactical pause or live combat. Every sortie starts in
 | `src/blastFX.ts` | Grenade flight, impact rings and debris |
 | `src/battlefield.ts` | Five authored floor plans, entry points, elevations and objectives |
 | `src/fieldScene.ts` | Instanced 3D terrain, shutters, fog and navigation cues |
-| `src/playback.ts` | Timed poses from movement, attack and healing events |
+| `src/playback.ts` | Timed poses from movement, attacks, reloads, impacts and healing |
 | `src/miniatures.ts` | Articulated Rangers, enemy troops, walkers and drones |
-| `src/soldierMotion.ts` | Weapon timing and two-bone leg animation |
+| `src/soldierMotion.ts` | Weapon timing, two-bone leg animation, reloads, strikes and falls |
 | `src/interior.ts` | Instanced scenery, equipment and tactical scene updates |
 | `src/effects.ts` | Shield impacts, debris, expanding shockwaves and flares |
 | `src/view.ts` | Three.js scene, model loading, camera, effects and tactical board |

@@ -40,6 +40,7 @@ function unit(name: string, pos: number, hp: number, hostile = false) {
     intel: '',
     grenade: !hostile,
     watch: 0,
+    volleys: 0,
     kills: 0,
     support: 0,
     id: -1,
@@ -68,6 +69,7 @@ export type Cue =
       victims: number[]
       down: number[]
     }
+  | { kind: 'reload'; actor: number; from: number; to: number }
   | { kind: 'step'; actor: number; from: number; to: number }
   | {
       kind: 'fire'
@@ -393,6 +395,13 @@ function shoot(
     hit,
     down: !v.hp,
   })
+  // A magazine change is a presentation event. The next order, damage
+  // rolls and AP costs are independent of animation and camera settings.
+  if (attack !== 'melee' && (u.body === 'human' || u.body === 'veyri')) {
+    u.volleys++
+    if (u.volleys % 3 === 0 && !result(t) && living(t, !u.hostile).length)
+      t.cues.push({ kind: 'reload', actor: t.units.indexOf(u), from: u.pos, to: v.pos })
+  }
   if (attack === 'suppress') return v.name + ' pinned for one turn · −35 aim'
   if (attack === 'melee') return u.name + ' struck ' + v.name + ' −' + dmg
   return hit ? u.name + ' → ' + v.name + ' −' + dmg : u.name + ' missed'

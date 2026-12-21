@@ -1,5 +1,5 @@
 import { rigId } from './opposition.ts'
-import { smooth, firingCycle } from './soldierMotion.ts'
+import { smooth, firingCycle, impactCycle, strikeCycle } from './soldierMotion.ts'
 import { fieldWidth, fieldHeight, heightAt, type Battlefield } from './battlefield.ts'
 import { col, row, spotted, covered, type Cue, type Tactical } from './tactics.ts'
 
@@ -13,6 +13,9 @@ export function sequence(cues: Cue[], cinematic = false, teamSize = 3) {
       if (cue.kind === 'step') length = cue.actor >= teamSize ? 180 : cues.length === 1 ? 620 : 355
       if (cue.kind === 'fire') length = cue.down ? 1450 : cue.reaction ? 1050 : cue.actor >= teamSize ? 770 : 1120
     }
+    if (cue.kind === 'reload') length = cinematic ? 1070 : 510
+    if (cue.kind === 'fire' && cue.down && !cinematic) length = 485
+    if (cue.kind === 'fire' && cue.attack === 'melee' && cinematic) length = cue.down ? 1650 : 1070
     if (cue.kind === 'blast') length = (cue.grenade ? 940 : 520) * (cinematic ? 1.48 : 1)
     if (cue.kind === 'fire' && cue.attack === 'melee' && !cinematic) length = 430
     const start = duration
@@ -33,6 +36,22 @@ export function sequence(cues: Cue[], cinematic = false, teamSize = 3) {
 export type Sequence = ReturnType<typeof sequence>
 export const tileX = (p: number, field?: Battlefield) => col(p, field) - (field ? (fieldWidth - 1) / 2 : 3.5)
 export const tileZ = (p: number, field?: Battlefield) => row(p, field) - (field ? (fieldHeight - 1) / 2 : 2.5)
+// In the shooter's local frame +X is the weapon side. Lean away from a
+// side wall or over low frontal cover, with both boots on the source tile.
+export function peekSide(t: Tactical, p: number, angle: number) {
+  let side = 0, front = false
+  for (const q of t.cover) {
+    const dx = col(q, t.field) - col(p, t.field)
+    const dz = row(q, t.field) - row(p, t.field)
+    if (Math.abs(dx) + Math.abs(dz) !== 1) continue
+    const lateral = dx * Math.cos(angle) - dz * Math.sin(angle)
+    const forward = dx * Math.sin(angle) + dz * Math.cos(angle)
+    if (forward > 0.85) front = true
+    if (Math.abs(lateral) > 0.5) side -= Math.sign(lateral)
+  }
+  return Math.sign(side) || (front ? 0.48 : 0)
+}
+
 export function pose(t: Tactical, index: number, track: Sequence, time: number) {
   const unit = t.units[index]
   const field = t.field
@@ -46,7 +65,8 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
     hit = 0,
     healing = 0,
     alive = !!unit.hp
-  let stride = 0, run = 0, fireTime = -1, lunge = 0
+  let stride = 0, run = 0, fireTime = -1, reloadTime = -1, meleeTime = -1
+  let lean = 0, recoilSide = 0, flinch = 0
   const stance = (p: number) => rigId(unit) < 0 ? 0 : unit.guard ? 1 : covered(t, p) ? 0.86 : unit.watch ? 0.36 : 0
   let crouch = stance(unit.pos)
   let located = false,
@@ -92,23 +112,34 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
         alive = true
         fall = smooth(elapsed * 1.6)
       }
-      if (cue.victims.includes(index)) hit = Math.max(hit, 1 - Math.abs(elapsed - 0.16) * 6)
+      if (cue.victims.includes(index) && elapsed >= 0 && elapsed < 1) {
+        hit = impactCycle(elapsed)
+        const dx = tileX(cue.to, field) - x, dz = tileZ(cue.to, field) - z
+        if (dx || dz) angle = Math.atan2(dx, dz)
+        recoilSide = dx < 0 ? 1 : -1
+      }
       if (cue.actor === index && u >= 0 && u < 1 && cue.grenade) {
         angle = Math.atan2(col(cue.to, field) - col(cue.from, field), row(cue.to, field) - row(cue.from, field))
         crouch *= smooth(u * 2)
       }
     }
+    if (cue.kind === 'reload' && cue.actor === index && u >= 0 && u < 1) {
+      angle = Math.atan2(col(cue.to, field) - col(cue.from, field), row(cue.to, field) - row(cue.from, field))
+      reloadTime = u
+    }
     if (cue.kind === 'fire') {
-      if (cue.target === index && cue.down && u < (track.cinematic ? 1 : 0.53)) {
+      if (cue.target === index && cue.down && u < 1) {
         alive = true
-        if (track.cinematic) fall = Math.max(0, (u - 0.5) * 2)
+        fall = Math.max(0, (u - 0.48) / 0.52)
       }
       if (u >= 0 && u < 1) {
         if (cue.actor === index) {
           angle = Math.atan2(col(cue.to, field) - col(cue.from, field), row(cue.to, field) - row(cue.from, field))
-          if (cue.attack === 'melee') lunge = smooth(u / 0.46) * (1 - smooth((u - 0.46) / 0.4))
+          if (cue.attack === 'melee') meleeTime = u
           else {
             fireTime = u
+            if (rigId(unit) >= 0)
+              lean = peekSide(t, cue.from, angle) * smooth(u / 0.235) * (1 - smooth((u - 0.67) / 0.33))
             const span = Math.hypot(tileX(cue.to, field) - tileX(cue.from, field),
               tileZ(cue.to, field) - tileZ(cue.from, field))
             const rise = heightAt(field, cue.to) - heightAt(field, cue.from)
@@ -118,17 +149,24 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
           // Rise before discharge and settle back into the same cover.
           crouch *= 1 - smooth(u / 0.24) * (1 - smooth((u - 0.68) / 0.32))
         }
-        if (track.cinematic && cue.target === index)
-          angle = Math.atan2(col(cue.from, field) - col(cue.to, field), row(cue.from, field) - row(cue.to, field))
-        if (cue.target === index && cue.hit) hit = Math.max(0, 1 - Math.abs(u - 0.64) * 4)
+        if (cue.target === index) {
+          const incoming = Math.atan2(col(cue.from, field) - col(cue.to, field), row(cue.from, field) - row(cue.to, field))
+          const side = Math.sin(incoming - angle)
+          recoilSide = Math.abs(side) < 0.08 ? (index % 2 ? 1 : -1) : -Math.sign(side)
+          angle = incoming
+          if (cue.hit) hit = impactCycle((u - 0.46) / 0.54)
+          else if (cue.attack === 'suppress') flinch = smooth(u / 0.24) * (1 - smooth((u - 0.75) / 0.25))
+        }
       }
     }
     if (cue.kind === 'heal' && cue.target === index && u >= 0 && u < 1) healing = Math.sin(Math.PI * u)
   }
+  const { lunge, wind, swing } = strikeCycle(meleeTime)
+  crouch = Math.max(crouch, flinch)
   const shot = firingCycle(rigId(unit), fireTime)
   if (rigId(unit) >= 0) kick = shot.kick
   if (unit.hostile && !spotted(t, unit.pos)) alive = false
   if (unit.arrived === t.round && time < track.duration && track.clips.some(c => c.cue.actor >= 0 && t.units[c.cue.actor].hostile))
     alive = false
-  return { x, y, z, angle, pitch, lunge, gait, kick, hit, healing, alive, fall, stride, run, crouch, fireTime, shot }
+  return { x, y, z, angle, pitch, lean, reloadTime, wind, swing, recoilSide, flinch, lunge, gait, kick, hit, healing, alive, fall, stride, run, crouch, fireTime, shot }
 }

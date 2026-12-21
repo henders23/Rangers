@@ -1339,7 +1339,7 @@ function render() {
   if (panel === 'simulator') return simulator()
   if (panel === 'crew') {
     ui.innerHTML = header() + crew()
-    inspectRanger(ui.querySelector<HTMLElement>('.turntable')!, g.roster, selectedRanger, prefs.light)
+    inspectRanger(ui.querySelector<HTMLElement>('.turntable')!, g.roster, selectedRanger, prefs.light, view.animated())
     return
   }
   ui.innerHTML =
@@ -1549,9 +1549,14 @@ function playFilm(now: number) {
     f.sounded = shot.index
     tone(92, 0.32)
   }
-  if (shot.cue.kind === 'fire' && shot.u >= 0.29 && f.sounded !== shot.index) {
+  if (shot.cue.kind === 'reload' && shot.u >= 0.69 && f.sounded !== shot.index) {
     f.sounded = shot.index
-    tone(shot.enemy ? 170 : 240, 0.21)
+    tone(630, 0.061)
+  }
+  const melee = shot.cue.kind === 'fire' && shot.cue.attack === 'melee'
+  if (shot.cue.kind === 'fire' && shot.u >= (melee ? 0.46 : 0.29) && f.sounded !== shot.index) {
+    f.sounded = shot.index
+    tone(melee ? 115 : shot.enemy ? 170 : 240, 0.21)
   }
 }
 const camera = view.deckCamera
@@ -2412,7 +2417,7 @@ ui.addEventListener('click', (e) => {
 })
 ui.addEventListener('input', (e) => {
   const el = e.target
-  if (el instanceof HTMLInputElement && el.type === 'range') {
+  if (el instanceof HTMLInputElement && el.matches('.mix input[type=range]')) {
     prefs.volume = el.valueAsNumber
     ui.querySelector('output')!.textContent = prefs.volume + '%'
     persist(prefs)

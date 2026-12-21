@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { Parts, figure } from './miniatures.ts'
 import { pose, sequence } from './playback.ts'
-import { deploy, type Tactical } from './tactics.ts'
+import { deploy, type Cue, type Tactical } from './tactics.ts'
 import type { Roster } from './roster.ts'
 
 // Keep one canvas across menu changes. Draw on demand, even on laptops
@@ -29,10 +29,13 @@ function turntable() {
   camera.position.set(0, 1.09, 3.5)
   camera.lookAt(0, 0.48, 0)
   let current = ''
+  let frame = 0
   function draw() {
     const w = canvas.clientWidth, h = canvas.clientHeight
     if (!w || !h || !canvas.isConnected) return
-    renderer.setSize(w, h, false)
+    const ratio = renderer.getPixelRatio()
+    if (canvas.width !== Math.floor(w * ratio) || canvas.height !== Math.floor(h * ratio))
+      renderer.setSize(w, h, false)
     const size = Math.max(0.645, 0.79 * h / w)
     camera.top = size
     camera.bottom = -size
@@ -57,7 +60,8 @@ function turntable() {
     pivot.rotation.y = 0.74
     draw()
   }
-  return (el: HTMLElement, preview: Tactical, index: number, light: boolean) => {
+  return (el: HTMLElement, preview: Tactical, index: number, light: boolean, animate = false) => {
+    cancelAnimationFrame(frame)
     const u = preview.units[index]
     parts.reset()
     const place = figure(parts, u, 0)
@@ -70,12 +74,73 @@ function turntable() {
     canvas.setAttribute('aria-label', u.name + ' · Drag to rotate · Double-click to reset')
     el.append(canvas)
     draw()
+    if (u.hostile) return
+    // The turntable gets a private encounter, so trying a move never issues
+    // a campaign order or awards XP. A slider also supports reduced motion.
+    const controls = document.createElement('div')
+    controls.className = 'motionPreview'
+    controls.innerHTML = '<div></div><input aria-label="Animation position" type="range" min="0" max="1000" value="0">'
+    const slider = controls.querySelector('input')!
+    const from = u.pos, to = from + 4
+    const shot = { kind: 'fire', actor: 0, target: 1, from, to, hit: true, down: false } as const
+    const moves: [string, Cue, number][] = [
+      ['Peek', shot, 0.33],
+      ['Reload', { kind: 'reload', actor: 0, from, to }, 0.56],
+      ['Strike', { ...shot, attack: 'melee', to: from + 1 }, 0.46],
+      ['Hit', { ...shot, actor: 1, target: 0, from: to, to: from }, 0.55],
+    ]
+    let choice = 0
+    function paint(progress: number) {
+      const [name, cue] = moves[choice]
+      preview.cover = name === 'Peek' ? [from - 8] : []
+      const track = sequence([cue], true)
+      const time = progress * track.duration
+      const sample = pose(preview, 0, track, time)
+      // Centre the moving model on the inspection ring, retaining all joints.
+      place({ ...sample, x: 0, y: 0, z: -0.24 * sample.lunge, angle: 0 }, time / 1000, -1)
+      slider.value = String(Math.round(progress * 1000))
+      parts.update()
+      draw()
+    }
+    function select(i: number) {
+      choice = i
+      for (const [n, button] of controls.querySelectorAll('button').entries())
+        button.setAttribute('aria-pressed', String(n === choice))
+    }
+    moves.forEach(([name, , keyPose], i) => {
+      const button = document.createElement('button')
+      button.textContent = name
+      button.type = 'button'
+      button.onclick = () => {
+        cancelAnimationFrame(frame)
+        select(i)
+        if (!animate) return paint(keyPose)
+        let last = 0, elapsed = 0
+        function tick(now: number) {
+          if (!controls.isConnected) return
+          if (last) elapsed += Math.min(100, now - last)
+          last = now
+          const progress = Math.min(1, elapsed / 1800)
+          paint(progress)
+          if (progress < 1) frame = requestAnimationFrame(tick)
+        }
+        frame = requestAnimationFrame(tick)
+      }
+      controls.firstElementChild!.append(button)
+    })
+    slider.oninput = () => {
+      cancelAnimationFrame(frame)
+      select(choice)
+      paint(slider.valueAsNumber / 1000)
+    }
+    el.append(controls)
   }
 }
 let inspect: ReturnType<typeof turntable> | undefined
-export function inspectRanger(el: HTMLElement, roster: Roster, id: number, light: boolean) {
+export function inspectRanger(el: HTMLElement, roster: Roster, id: number, light: boolean, animate: boolean) {
   const preview = deploy(false, false, { ...roster, slots: [id] })
-  inspectUnit(el, preview, 0, light)
+  inspect ??= turntable()
+  inspect(el, preview, 0, light, animate)
 }
 export function inspectUnit(el: HTMLElement, preview: Tactical, index: number, light: boolean) {
   inspect ??= turntable()

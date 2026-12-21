@@ -1,5 +1,5 @@
 import { heightAt, type Battlefield } from './battlefield.ts'
-import { weapons } from './soldierMotion.ts'
+import { smooth, weapons } from './soldierMotion.ts'
 import * as T from 'three'
 import { pose, sequence, tileX, tileZ } from './playback.ts'
 import type { Tactical, Cue } from './tactics.ts'
@@ -67,13 +67,18 @@ export class ActionCamera {
         const offset = clearOffset(t, path, forward, 0.96, 1.78, 0.83)
         for (let j = start; j <= i; j++) this.offsets.set(j, offset)
       }
+      if (cue.kind === 'reload') {
+        const source = point(t.field, cue.from)
+        const aim = point(t.field, cue.to).sub(source).setY(0).normalize()
+        this.offsets.set(i, clearOffset(t, [source], aim, 0.68, -1.23, 0.29))
+      }
       if (cue.kind === 'fire') {
         const source = point(t.field, cue.from),
           dest = point(t.field, cue.to)
-        const direction = dest.clone().sub(source).normalize()
+        const direction = dest.clone().sub(source).setY(0).normalize()
         const near = source.distanceTo(dest) < 1.7
         this.offsets.set(i, clearOffset(t, [source], direction, near ? -0.65 : -1.43, near ? 1.9 : 1.1, 0.63))
-        if (cue.down) this.impactOffsets.set(i, clearOffset(t, [dest], direction, -0.74, 1.52, 0.72))
+        if (cue.down) this.impactOffsets.set(i, clearOffset(t, [dest], direction, -0.96, 1.65, 0.61))
       }
     }
   }
@@ -113,6 +118,14 @@ export class ActionCamera {
       camera.position.copy(center).add(new T.Vector3(-1.25, 1.6, 1.8))
       camera.lookAt(center)
       outcome = 'Repaired'
+    } else if (cue.kind === 'reload') {
+      beat = 'Reload'
+      const p = pose(t, cue.actor, this.track, time)
+      const center = new T.Vector3(p.x + Math.sin(p.angle) * 0.115,
+        p.y + 0.555 - 0.13 * p.crouch, p.z + Math.cos(p.angle) * 0.115)
+      camera.position.copy(center).addScaledVector(offset, 1.05 - 0.1 * u)
+      camera.lookAt(center)
+      if (u > 0.72) outcome = 'Ready'
     } else if (cue.kind === 'step') {
       const p = pose(t, cue.actor, this.track, time)
       const center = new T.Vector3(p.x, p.y + (actor.body === 'drone' ? 0.41 : 0.47), p.z)
@@ -125,9 +138,16 @@ export class ActionCamera {
       const b = point(t.field, cue.to, t.units[cue.target].body === 'drone' ? 0.44 : 0.56)
       if (cue.down && u >= 0.46) {
         const progress = (u - 0.46) / 0.54
-        camera.position.copy(b).addScaledVector(this.impactOffsets.get(i)!, 1.1 - 0.2 * progress)
-        b.y -= 0.22 * progress
+        const impact = this.impactOffsets.get(i)!
+        const drop = smooth(progress)
+        const follow = cue.attack === 'melee' ? 0.18 : 0.06
+        // Arc around the impact, keeping the pair in frame through a strike.
+        const boom = impact.clone().applyAxisAngle(new T.Vector3(0, 1, 0), 0.22 * drop)
+        b.lerp(a, follow)
+        b.y -= 0.26 * drop
+        camera.position.copy(b).addScaledVector(boom, 1.06 - (cue.attack === 'melee' ? 0.05 : 0.16) * drop)
         camera.lookAt(b)
+        if (cue.attack === 'melee') beat = 'Finishing strike'
       } else {
         camera.position.copy(a).addScaledVector(offset, 1.08 - 0.14 * u)
         // Bisect the sight lines in angle space so the distant target stays

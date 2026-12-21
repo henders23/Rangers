@@ -44,3 +44,34 @@ export function legPose(side: number, phase: number, run: number, crouch: number
   const pitch = run * 0.30 * Math.sin(2 * Math.PI * swing) * Math.sin(Math.PI * swing)
   return { thigh, knee, ankle: pitch - thigh - knee }
 }
+
+// Normalized choreography shared by the deck, cinematics and inspection rig.
+export function reloadCycle(t: number) {
+  const window = (a: number, b: number) => smooth((t - a) / (b - a))
+  const lift = window(0, 0.22) * (1 - window(0.76, 1))
+  const hold = window(0.1, 0.24) * (1 - window(0.73, 0.91))
+  const withdraw = window(0.25, 0.39) * (1 - window(0.56, 0.7))
+  const reach = window(0.37, 0.49) * (1 - window(0.49, 0.59))
+  const seat = window(0.66, 0.71) * (1 - window(0.71, 0.8))
+  return { lift, hold, withdraw, reach, seat }
+}
+
+export function strikeCycle(t: number) {
+  const wind = smooth(t / 0.23)
+  const drive = smooth((t - 0.23) / 0.23)
+  const recover = smooth((t - 0.56) / 0.44)
+  const lunge = drive * (1 - recover)
+  return { wind: wind * (1 - drive), lunge, swing: (2 * drive - wind) * (1 - recover) }
+}
+
+// The initial impact is sharp. The slower follow-through transfers the
+// weight onto bent knees before the torso rolls onto the deck.
+export function impactCycle(t: number) {
+  return smooth(t / 0.16) * (1 - smooth((t - 0.16) / 0.66))
+}
+
+export function collapse(fall: number) {
+  const buckle = smooth(fall / 0.62)
+  const roll = smooth((fall - 0.28) / 0.72)
+  return { buckle, roll, drop: 0.213 * buckle + 0.075 * roll }
+}
