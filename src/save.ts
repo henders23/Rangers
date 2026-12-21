@@ -2,7 +2,7 @@ import { newSurvey, validSurvey } from './survey.ts'
 import { newCommand, validCommand } from './command.ts'
 import { newWar, validWar } from './war.ts'
 import { newFrontier, validFrontier } from './frontier.ts'
-import { newRoster, validRoster } from './roster.ts'
+import { migrateRoster, newRoster, validRoster } from './roster.ts'
 import { byName, classes, commission, limit, type Escort } from './fleet.ts'
 import { type Campaign, newGame, ports } from './campaign.ts'
 
@@ -95,6 +95,7 @@ export function decodeCheckpoint(raw: string | null): Campaign | undefined {
             frontier: newFrontier(saved.day),
             roster: newRoster(),
           }
+        migrateRoster(saved.roster)
         if (validRoster(saved.roster)) {
           if (saved.version === 3)
             return { ...saved, version: 8, alliance: -1, finale: '', frontier: newFrontier(saved.day) }

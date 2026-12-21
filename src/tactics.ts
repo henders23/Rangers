@@ -1,5 +1,6 @@
 import { fieldCells, fieldWidth, heightAt, installField, type Battlefield, type Site } from './battlefield.ts'
 import { blastPlan } from './blast.ts'
+import type { Talent } from './training.ts'
 import type { Ship } from './campaign.ts'
 import { newRoster, profiles, stats, type Roster } from './roster.ts'
 export const width = 8,
@@ -35,6 +36,12 @@ function unit(name: string, pos: number, hp: number, hostile = false) {
     support: 0,
     id: -1,
     gear: 0,
+    weapon: 0,
+    paint: 0,
+    visor: 0,
+    helmet: 0,
+    path: [] as Talent[],
+    refunded: false,
     role: 'Drone',
     speed: 3,
     accuracy: 0,
@@ -88,7 +95,7 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
     units: [
       ...roster.slots.map((id, i) => {
         const data = stats(roster, id, kits)
-        return { ...unit(profiles[id].name, [8, 24, 40][i], data.hp), ...data, gear: roster.members[id].gear }
+        return { ...unit(profiles[id].name, [8, 24, 40][i], data.hp), ...data }
       }),
       ...[7, 23, 46].map((p, i) => unit('Drone ' + (i + 1), p, rescue ? 7 : 8, true)),
     ],
@@ -198,7 +205,7 @@ export function updateSight(t: Tactical) {
   field.sight.clear()
   for (const u of living(t, false))
     for (const p of fieldCells)
-      if (distance(u.pos, p, field) <= 9 && visible(t, u.pos, p)) field.sight.add(p)
+      if (distance(u.pos, p, field) <= Math.max(9, u.range) && visible(t, u.pos, p)) field.sight.add(p)
 }
 
 export function expand(t: Tactical, site: Site, breach = false) {
@@ -249,7 +256,11 @@ export function canSuppress(t: Tactical, enemy: Unit) {
     spotted(t, enemy.pos) && chance(t, u, enemy) > 0
 }
 
-export const meleePower = (u: Unit) => u.hostile ? u.power : u.role === 'Assault' ? 7 : 5
+const specialist = (u: Unit) => u.path.includes('specialist')
+export const meleePower = (u: Unit) => u.hostile ? u.power : u.role === 'Assault' ? (specialist(u) ? 9 : 7) : 5
+export const guardBonus = (u: Unit) => u.path.includes('fortify') ? 40 : 25
+export const reactionShots = (u: Unit) =>
+  (u.role === 'Sentry' ? (specialist(u) ? 3 : 2) : 1) + Number(u.path.includes('guardian'))
 
 export function chance(t: Tactical, u: Unit, v: Unit) {
   const d = distance(u.pos, v.pos, t.field)
@@ -259,7 +270,7 @@ export function chance(t: Tactical, u: Unit, v: Unit) {
   const protectedSide = covered(t, v.pos) && !flanked(t, u.pos, v.pos)
   return Math.min(
     100,
-    Math.max(15, base - (u.role !== 'Scout' && d > 1 && protectedSide ? 25 : 0) - (v.guard ? 25 : 0)),
+    Math.max(15, base - (u.role !== 'Scout' && d > 1 && protectedSide ? 25 : 0) - (v.guard ? guardBonus(v) : 0)),
   )
 }
 function injure(t: Tactical, u: Unit, v: Unit, damage: number) {
@@ -308,6 +319,7 @@ function shoot(
   const hit = attack === 'melee' || (attack !== 'suppress' && random() * 100 < chance(t, u, v))
   const dmg = attack === 'melee' ? meleePower(u)
     : u.power + (u.role === 'Assault' && distance(u.pos, v.pos, t.field) <= 3 ? 2 : 0)
+      + (u.path.includes('crossfire') && flanked(t, u.pos, v.pos) ? 2 : 0)
   if (hit) injure(t, u, v, dmg)
   if (attack === 'suppress') v.suppressed = true
   t.cues.push({
@@ -333,6 +345,7 @@ export function act(
 ) {
   const u = active(t)
   if (result(t) || !u?.hp || !u.ap) return
+  const killsBefore = u.kills
   if (cmd === 'grenade' && canThrow(t, v)) {
     detonate(t, v, true)
   } else if (cmd === 'break' && canBreak(t, v) && t.field?.tanks.includes(v)) {
@@ -368,7 +381,7 @@ export function act(
               : 'Bridge secured.'
     }
   } else if (cmd === 'watch' && living(t, true).length) {
-    u.watch = u.role === 'Sentry' ? 2 : 1
+    u.watch = reactionShots(u)
     u.ap = 1
     t.log = u.name + ' on overwatch. Will fire on enemy movement.'
   } else if (cmd === 'move') {
@@ -391,7 +404,7 @@ export function act(
   } else if (cmd === 'heal' && t.medkit && u.role === 'Medic') {
     const weak = living(t, false).sort((a, b) => a.hp / a.max - b.hp / b.max)[0]
     if (weak.hp === weak.max) return
-    weak.hp = Math.min(weak.max, weak.hp + 5)
+    weak.hp = Math.min(weak.max, weak.hp + (specialist(u) ? 8 : 5))
     t.cues.push({ kind: 'heal', actor: t.selected, target: t.units.indexOf(weak) })
     t.medkit = false
     u.support++
@@ -399,6 +412,11 @@ export function act(
   } else return
   updateSight(t)
   u.ap--
+  if (u.path.includes('momentum') && !u.refunded && u.kills > killsBefore && (cmd === 'shoot' || cmd === 'melee')) {
+    u.ap++
+    u.refunded = true
+    t.log += ' · Momentum +1 AP'
+  }
   if (!u.hp) u.ap = 0
   if (!u.ap) {
     const next = t.units.findIndex((x) => !x.hostile && x.hp && x.ap)
@@ -465,6 +483,7 @@ export function endTurn(t: Tactical, random = Math.random) {
   t.medkit = true
   for (const u of living(t, false)) {
     u.ap = 2
+    if (u.path.includes('repair')) u.hp = Math.min(u.max, u.hp + 1)
     u.guard = false
     u.watch = 0
   }

@@ -9,7 +9,7 @@ import { pose, sequence } from '../src/playback.ts'
 import { newRoster } from '../src/roster.ts'
 import {
   act, canStrike, canSuppress, canThrow, chance, deploy, distance, endTurn, expand,
-  extraction, flanked, meleePower, spotted, updateSight,
+  extraction, flanked, meleePower, result, spotted, updateSight,
 } from '../src/tactics.ts'
 
 function fieldGame(site: Site = 'hangar') {

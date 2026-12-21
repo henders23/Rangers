@@ -20,7 +20,10 @@ import {
   appoint,
 } from './command.ts'
 import { repel, batteryDamage } from './battle.ts'
-import { blastPlan } from './blast.ts'
+import { inspectRanger } from './inspection.ts'
+import { weapons } from './soldierMotion.ts'
+import { choices, helmets, injuries, paints, talentInfo, treatmentCost, visors } from './training.ts'
+import { blastPlan, fragPower } from './blast.ts'
 import { plans, heightAt } from './battlefield.ts'
 import { defendVanguard, defenseRounds } from './tactics.ts'
 import {
@@ -66,6 +69,7 @@ import '@fontsource/barlow-condensed/latin-600.css'
 import '@fontsource/barlow-condensed/latin-700.css'
 import '@fontsource/ibm-plex-mono/latin-500.css'
 import './style.css'
+import './personnel.css'
 import {
   createElement,
   Orbit,
@@ -162,6 +166,8 @@ import {
   canThrow,
   canSuppress,
   meleePower,
+  guardBonus,
+  reactionShots,
   flanked,
   canOpen,
   doorClosed,
@@ -189,6 +195,11 @@ import {
 } from './fleet.ts'
 import {
   profiles,
+  equipment,
+  customize,
+  train,
+  retrain,
+  treat,
   stats,
   rank,
   ranks,
@@ -780,6 +791,66 @@ let squadReport: string[] = []
 function portrait(id: number) {
   return `<span class="portrait" style="background-position:${(id % 3) * 50}% ${Math.floor(id / 3) * 100}%"></span>`
 }
+let personnelTab = 0
+const personnelTabs = ['Armour', 'Weapon', 'Skills', 'Style']
+function personalKit(id: number, slot: keyof typeof equipment) {
+  const m = g.roster.members[id]
+  const label = slot === 'gear' ? 'Protection' : weapons[id].name
+  return `<small class="gold">${label} / ${slot === 'gear' ? 'Suit' : 'Attachment'}</small>` +
+    equipment[slot].map((item) => {
+      const k = kit[item]
+      const base = slot === 'weapon' && !item
+      const current = m[slot] === item
+      const owned = m.owned.includes(item)
+      return btn(
+        slot + ':' + item,
+        `<span><strong>${base ? 'Stock' : k.name}</strong><em>${base ? 'Factory configuration' : k.description}</em></span>
+        <small>${current ? 'Equipped' : owned ? 'Equip' : money(k.cost)}</small>`,
+        current ? 'gear selected' : 'gear',
+        !m.hired || (!owned && g.credits < k.cost),
+      )
+    }).join('')
+}
+function skillTree(id: number) {
+  const m = g.roster.members[id]
+  const level = rank(m)
+  function branch(index: number) {
+    return choices([], 0).map((root) => {
+      const labels = choices([root], index).map((key) => talentInfo(id, key))
+      return `<div class="branch" title="${labels.map(([name, effect]) => name + ' · ' + effect).join(' / ')}">
+        ${labels.map(([name]) => name).join(' <em>or</em> ')}
+      </div>`
+    }).join('')
+  }
+  const tiers = ranks.slice(1).map((r, index) => {
+    const options = choices(m.path, index)
+    const open = m.hired && m.path.length === index && level > index
+    const status = m.path[index] ? 'Learned' : open ? 'Choose one' : r.xp + ' XP'
+    const skills = options.map((key, i) => {
+      const [name, effect] = talentInfo(id, key)
+      return btn('train:' + i, `<strong>${name}</strong><em>${effect}</em>`,
+        'talent' + (m.path[index] === key ? ' learned' : ''), !open)
+    }).join('')
+    return `<div class="tier ${open ? 'available' : ''}"><small>${r.name}<b>${status}</b></small>
+      <div>${skills || branch(index)}</div></div>`
+  }).join('')
+  return `<div class="skillTree">${tiers}</div>` +
+    (m.path.length ? btn('retrain', 'Reset choices · Free', 'retrain') : '')
+}
+function appearance(id: number) {
+  const m = g.roster.members[id]
+  const swatches = (part: 'paint' | 'visor', label: string) => {
+    const items = part === 'paint' ? paints : visors
+    return `<section><small>${label} <b>${items[m[part]][0]}</b></small><div class="swatches">` +
+      items.map(([name, color], i) => btn(part + ':' + i, i === 0 ? icon(RotateCcw) : '',
+        'swatch' + (m[part] === i ? ' equipped' : ''), !m.hired, label + ' · ' + name,
+        '--swatch:#' + color.toString(16).padStart(6, '0'))).join('') + '</div></section>'
+  }
+  return `<div class="appearance">${swatches('paint', 'Suit colour')}${swatches('visor', 'Visor')}
+    <section><small>Helmet</small><div class="swap">
+    ${helmets.map((name, i) => btn('helmet:' + i, name, i === m.helmet ? 'secondary selected' : 'secondary', !m.hired)).join('')}
+    </div></section><p>Cosmetic changes are free and carry over to combat.</p></div>`
+}
 function crew() {
   const { slots, members } = g.roster
   const id = selectedRanger,
@@ -790,6 +861,13 @@ function crew() {
   const days = recovery(g, id)
   const injured = members.some((_, i) => recovery(g, i) > 0)
   const data = stats(g.roster, id, g.completed.includes('rescue'))
+  const roleDetail = [
+    p.skill, 'Fire up to ' + data.range + ' tiles away with a precision rifle.',
+    'Restore ' + (m.path.includes('specialist') ? 8 : 5) + ' HP to the weakest standing ally once per round.',
+    p.skill, 'Move quickly and ignore cover penalties.',
+    'Take up to ' + (2 + Number(m.path.includes('specialist') || m.path.includes('guardian'))) + ' reaction shots on overwatch.',
+  ][id]
+  const aimBonus = data.accuracy + (g.survey.tech[1] ? 8 : 0)
   const candidates = members.map((_, i) => i).filter((i) => !slots.includes(i))
   const row = (i: number) => {
     const u = members[i],
@@ -808,7 +886,7 @@ function crew() {
         '<span><strong>' +
         r.name +
         '</strong><small>' +
-        r.role +
+        r.role + (rank(u) > u.path.length ? ' <b class="gold">+</b>' : '') + (u.injury ? ' <b class="red">✚</b>' : '') +
         '</small></span><small class="' +
         (medical ? 'red' : u.hired ? 'mint' : 'gold') +
         '">' +
@@ -837,25 +915,30 @@ function crew() {
     ${btn('', icon(X), 'close', false, 'Back to bridge')}</div></div>
     <div class="crewLayout"><aside><small>Active team · 03</small>${slots.map(row).join('')}
     <small>Reserves & recruitment</small>${candidates.map(row).join('')}</aside>
-    <div class="dossier">${portrait(id)}
-    <div class="profile"><small class="gold">${p.origin} / ${p.role}</small>
-    <h2>${p.name}</h2><p>${p.skill}</p></div>
-    <div class="attributes">${[
-      ['Health', data.hp + bonuses(g.command).health],
-      ['Move', data.speed],
-      ['Range', data.range],
-      ['Damage', data.power],
-    ]
-      .map(([name, value]) => '<div><small>' + name + '</small><strong>' + value + '</strong></div>')
-      .join('')}</div></div>
+    <div class="dossier">
+      <div class="turntable"><small>${icon(RotateCw)} Drag to rotate</small></div>
+      <div class="profile"><small class="gold">${p.origin} / ${p.role}</small>
+        <h2>${p.name}</h2><p>${roleDetail}</p></div>
+      <div class="attributes">${[
+        ['Health', data.hp + bonuses(g.command).health],
+        ['Move', data.speed + 1],
+        ['Range', data.range],
+        ['Damage', data.power],
+        ['Aim', (aimBonus >= 0 ? '+' : '') + aimBonus],
+      ].map(([name, value]) => '<div><small>' + name + '</small><strong>' + value + '</strong></div>').join('')}</div>
+    </div>
     <section class="loadout">
-    <div class="rankRow"><strong>${ranks[level].name}</strong><small class="gold">${m.xp} ${next ? '/ ' + next.xp : ''} XP</small></div>
-    ${bar(m.xp, next?.xp ?? 180, 'orange')}
-    <p>${m.missions} deployment${m.missions === 1 ? '' : 's'} · ${m.kills} kill${m.kills === 1 ? '' : 's'}</p>
-    <p>${next ? 'Next rank adds 1 HP and 4% accuracy.' + (level === 2 ? ' Gain 1 extra damage.' : '') : 'Maximum rank · +1 damage'}</p>
-    <small>Equipment · One active item</small>
-    ${kit.map((k, i) => btn('kit:' + i, '<span><strong>' + k.name + '</strong><em>' + k.description + '</em></span><small>' + (m.gear === i ? 'Equipped' : m.owned.includes(i) ? 'Equip' : money(k.cost)) + '</small>', m.gear === i ? 'gear selected' : 'gear', !m.hired || (!m.owned.includes(i) && g.credits < k.cost))).join('')}
-    <div class="assignment">${assignment}</div>
+      <div class="rankRow"><strong>${ranks[level].name}</strong><small class="gold">${m.xp} ${next ? '/ ' + next.xp : ''} XP</small></div>
+      ${bar(m.xp, next?.xp ?? 180, 'orange')}
+      <p class="history">${m.missions} sortie${m.missions === 1 ? '' : 's'} · ${m.kills} kill${m.kills === 1 ? '' : 's'} · ${m.wounds} wound${m.wounds === 1 ? '' : 's'}</p>
+      <div class="personnelTabs">${personnelTabs.map((name, i) =>
+        btn('personnel:' + i, name + (i === 2 && level > m.path.length ? ' +' : ''), personnelTab === i ? 'current' : '')
+      ).join('')}</div>
+      <div class="personalChoices">${personnelTab === 0 ? personalKit(id, 'gear') : personnelTab === 1 ? personalKit(id, 'weapon') : personnelTab === 2 ? skillTree(id) : appearance(id)}</div>
+      ${m.injury ? `<div class="medical"><strong>${injuries[m.injury][0]}</strong>
+        <p>${injuries[m.injury][1]} until a win above half HP. Treatment keeps the same return date.</p>
+        ${btn('treat', 'Treat · ' + money(treatmentCost), 'secondary', g.credits < treatmentCost)}</div>` : ''}
+      <div class="assignment">${assignment}</div>
     </section></div></div></div>`
 }
 function applyOptions() {
@@ -1201,6 +1284,7 @@ function render() {
   }
   if (panel === 'crew') {
     ui.innerHTML = header() + crew()
+    inspectRanger(ui.querySelector<HTMLElement>('.turntable')!, g.roster, selectedRanger, prefs.light)
     return
   }
   ui.innerHTML =
@@ -1515,7 +1599,7 @@ function renderTactics(t: Tactical) {
         ${btn(aimMode + ':' + blastTarget, warning ? 'Confirm friendly fire' : aimMode === 'grenade' ? 'Throw grenade' : 'Detonate tank', 'full primary' + (warning ? ' danger' : ''))}` : ''}
       ${btn('cancelAim', 'Cancel [Esc]', 'full secondary')}</div>`
     : `<div class="combatTools">
-      ${btn('aim:grenade', icon(Flame) + (u.grenade ? 'Grenade' : 'Spent'), 'secondary full', !u.grenade || !u.ap, 'One per mission · 4 damage in a 3 × 3 area · 1 AP')}
+      ${btn('aim:grenade', icon(Flame) + (u.grenade ? 'Grenade' : 'Spent'), 'secondary full', !u.grenade || !u.ap, 'One per mission · ' + fragPower(t) + ' damage in a 3 × 3 area · 1 AP')}
       ${btn('aim:break', icon(Crosshair) + 'Break cover', 'secondary full', !t.cover.some((p) => canBreak(t, p)), 'Destroy cover or detonate a fuel tank · 1 AP')}
       ${btn('aim:suppress', icon(Zap) + 'Suppress', 'secondary full', !t.units.some((v) => canSuppress(t, v)), 'Pin an enemy and reduce aim for one turn · 1 AP')}
       ${btn('aim:melee', icon(Swords) + 'Melee · ' + meleePower(u), 'secondary full', !t.units.some((v) => canStrike(t, v)), 'Guaranteed damage to an adjacent enemy · 1 AP')}
@@ -1636,9 +1720,9 @@ function renderTactics(t: Tactical) {
     <p class="fieldHint">Dark tiles hide contacts. Amber doors cost 1 AP. Mint decks give +12 aim downhill. ↗ marks a flanking shot.</p>
     ${t.objective >= 0 ? btn('secure', icon(t.extraction ? (carrying ? DoorOpen : HeartPulse) : Cpu) + buttonText + ' · 1 AP', 'full ' + (canSecure(t) ? 'primary' : 'secondary'), !canSecure(t)) : ''}
     ${tools}
-    ${btn('watch', icon(Eye) + 'Overwatch [' + keyName('watch') + ']', 'secondary full', !u.ap || !living(t, true).length, 'Spend remaining AP to fire on the first visible moving drone')}
+    ${btn('watch', icon(Eye) + 'Overwatch [' + keyName('watch') + ']', 'secondary full', !u.ap || !living(t, true).length, 'Spend remaining AP for up to ' + reactionShots(u) + ' reaction shots')}
     ${u.role === 'Medic' ? btn('heal', 'Repair weakest', 'secondary full', !u.ap || !t.medkit || !t.units.some((x) => x.hp && !x.hostile && x.hp < x.max)) : ''}
-    ${btn('guard', icon(Shield) + ' Brace · −25% hit', 'secondary full', !u.ap || u.guard)}
+    ${btn('guard', icon(Shield) + ' Brace · −' + guardBonus(u) + '% hit', 'secondary full', !u.ap || u.guard)}
     ${btn('end', 'End turn [' + keyName('end') + '] ' + icon(ArrowRight), 'primary full')}</div><div class="ticker">${warning ? 'Friendly fire · Review the damage before confirming.' : targeting || t.log}</div></div>${withdrawBox()}`
   view.deck(
     t,
@@ -2057,8 +2141,26 @@ function command(id: string) {
     case 'hire':
       hire(g, selectedRanger)
       break
-    case 'kit':
-      equip(g, selectedRanger, i)
+    case 'personnel':
+      if (personnelTabs[i]) personnelTab = i
+      break
+    case 'gear':
+    case 'weapon':
+      equip(g, selectedRanger, i, cmd)
+      break
+    case 'paint':
+    case 'helmet':
+    case 'visor':
+      customize(g, selectedRanger, cmd, i)
+      break
+    case 'train':
+      train(g, selectedRanger, i)
+      break
+    case 'retrain':
+      retrain(g, selectedRanger)
+      break
+    case 'treat':
+      treat(g, selectedRanger)
       break
     case 'swap':
       assignRanger(g, selectedRanger, i)

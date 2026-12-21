@@ -1,3 +1,4 @@
+import { choices, helmets, injuries, paints, trainingDefaults, treatmentCost, validTraining, visors } from './training.ts'
 import { advance } from './frontier.ts'
 import type { Campaign, Mission } from './campaign.ts'
 import type { Tactical } from './tactics.ts'
@@ -52,12 +53,17 @@ export const profiles = [
     cost: 400,
   },
 ]
+// IDs 0–3 also occur in the original single-slot checkpoints.
 export const kit = [
-  { name: 'Standard', description: 'Service rifle and light armor', cost: 0 },
+  { name: 'Service suit', description: 'Standard protection', cost: 0 },
   { name: 'Plating', description: '+3 maximum HP', cost: 150 },
-  { name: 'Smart sight', description: '+12% accuracy', cost: 180 },
+  { name: 'Smart sight', description: '+12 aim', cost: 180 },
   { name: 'Jump boots', description: '+1 tile per move', cost: 200 },
+  { name: 'Coil booster', description: '+1 damage · −10 aim', cost: 260 },
+  { name: 'Long barrel', description: '+1 weapon range', cost: 220 },
+  { name: 'Bastion suit', description: '+5 HP · −1 tile per move', cost: 280 },
 ]
+export const equipment = { gear: [0, 1, 3, 6], weapon: [0, 2, 4, 5] }
 export const ranks = [
   { name: 'Rookie', xp: 0 },
   { name: 'Corporal', xp: 40 },
@@ -69,6 +75,7 @@ export function newRoster() {
     slots: [0, 1, 2],
     rescues: 0,
     members: profiles.map((_, i) => ({
+      ...trainingDefaults(),
       hired: i < 3,
       xp: 0,
       returns: 0,
@@ -88,15 +95,47 @@ export function stats(r: Roster, id: number, kits: boolean) {
   const m = r.members[id],
     p = profiles[id],
     level = rank(m)
+  const specialist = m.path.includes('specialist')
+  const trained = (role: string) => Number(specialist && p.role === role)
   return {
     id,
     role: p.role,
-    hp: p.hp + (kits ? 2 : 0) + (m.gear === 1 ? 3 : 0) + level,
-    speed: 3 + Number(p.role === 'Scout') + Number(m.gear === 3),
-    accuracy: (p.role === 'Marksman' ? 15 : 0) + (m.gear === 2 ? 12 : 0) + level * 4,
-    power: 4 + Number(p.role === 'Gunner') + Number(level === 3),
-    range: p.role === 'Marksman' ? 9 : 6,
+    gear: m.gear,
+    weapon: m.weapon,
+    paint: m.paint,
+    visor: m.visor,
+    helmet: m.helmet,
+    path: m.path.slice(),
+    hp: p.hp + (kits ? 2 : 0) + (m.gear === 1 ? 3 : m.gear === 6 ? 5 : 0) + level +
+      2 * Number(m.path.includes('survivor')),
+    speed: 3 + Number(p.role === 'Scout') + Number(m.gear === 3) - Number(m.gear === 6) +
+      trained('Scout') + Number(m.path.includes('mobility')) - Number(m.injury === 1),
+    accuracy: (p.role === 'Marksman' ? 15 : 0) + (m.weapon === 2 ? 12 : m.weapon === 4 ? -10 : 0) +
+      level * 4 + trained('Marksman') * 10 + 12 * Number(m.path.includes('targeting')) - 10 * Number(m.injury === 2),
+    power: 4 + Number(p.role === 'Gunner') + Number(level === 3) + Number(m.weapon === 4) + trained('Gunner'),
+    range: (p.role === 'Marksman' ? 9 : 6) + Number(m.weapon === 5),
   }
+}
+export function train(g: Campaign, id: number, option: number) {
+  const m = g.roster.members[id]
+  if (!m?.hired || m.path.length >= rank(m) || ![0, 1].includes(option)) return
+  const skill = choices(m.path, m.path.length)[option]
+  if (skill) m.path.push(skill)
+}
+export function retrain(g: Campaign, id: number) {
+  const m = g.roster.members[id]
+  if (m?.hired) m.path = []
+}
+export function customize(g: Campaign, id: number, part: 'paint' | 'visor' | 'helmet', value: number) {
+  const m = g.roster.members[id]
+  const options = { paint: paints, visor: visors, helmet: helmets }[part]
+  if (m?.hired && Number.isInteger(value) && options?.[value]) m[part] = value
+}
+export function treat(g: Campaign, id: number) {
+  const m = g.roster.members[id]
+  if (!m?.hired || !m.injury || g.credits < treatmentCost) return
+  g.credits -= treatmentCost
+  m.injury = 0
 }
 export function hire(g: Campaign, id: number) {
   const m = g.roster.members[id]
@@ -118,15 +157,16 @@ export function assignRanger(g: Campaign, id: number, slot: number) {
     return
   slots[slot] = id
 }
-export function equip(g: Campaign, id: number, item: number) {
+export function equip(g: Campaign, id: number, item: number,
+  slot: keyof typeof equipment = item && equipment.weapon.includes(item) ? 'weapon' : 'gear') {
   const m = g.roster.members[id]
-  if (!m?.hired || !kit[item]) return
+  if (!m?.hired || !equipment[slot]?.includes(item)) return
   if (!m.owned.includes(item)) {
     if (kit[item].cost > g.credits) return
     g.credits -= kit[item].cost
     m.owned.push(item)
   }
-  m.gear = item
+  m[slot] = item
 }
 export function rest(g: Campaign) {
   if (!g.roster.members.some((m) => m.returns > g.day)) return
@@ -148,15 +188,21 @@ export function settleSquad(g: Campaign, t: Tactical, success: boolean) {
     m.kills += u.kills
     m.xp += earned
     const days = !u.hp ? 2 : u.hp * 2 <= u.max ? 1 : 0
-    if (days) m.returns = g.day + 1 + days
+    // A wound lasts through leave and one subsequent deployment. A fresh
+    // wound replaces the old penalty, so recovery never creates a debt spiral.
+    if (days) {
+      m.returns = g.day + 1 + days
+      m.wounds++
+      m.injury = days
+    } else if (success) m.injury = 0
     const promoted = rank(m) > before
     const line =
       u.name +
       ' · +' +
       earned +
       ' XP' +
-      (promoted ? ' · ' + ranks[rank(m)].name : '') +
-      (days ? ' · Injured ' + days + 'd' : '')
+      (promoted ? ' · ' + ranks[rank(m)].name + ' · Skill ready' : '') +
+      (days ? ' · ' + injuries[days][0] + ' · Leave ' + days + 'd' : '')
     lines.push(line)
     if (days || promoted) g.log.unshift('Day ' + (g.day + 1) + '  /  ' + line)
   }
@@ -176,6 +222,21 @@ export function lifeline(g: Campaign): Mission {
     report: 'The engineer is back aboard Vanguard. Another distress call is available from Squad command.',
   }
 }
+export function migrateRoster(r: Roster) {
+  if (!Array.isArray(r?.members)) return
+  const keys = Object.keys(trainingDefaults())
+  // Older checkpoints have none of the new fields. Reject partial records.
+  if (r.members.some((m) => !m || keys.some((key) => Object.hasOwn(m, key)))) return
+  for (const m of r.members) {
+    if (![0, 1, 2, 3].includes(m.gear) || !Array.isArray(m.owned) ||
+        m.owned.some((k) => ![0, 1, 2, 3].includes(k))) return
+    Object.assign(m, trainingDefaults())
+    if (m.gear === 2) {
+      m.weapon = 2
+      m.gear = 0
+    }
+  }
+}
 export function validRoster(r: Roster) {
   const nat = (v: number) => Number.isSafeInteger(v) && v >= 0
   return (
@@ -191,7 +252,9 @@ export function validRoster(r: Roster) {
         [m.xp, m.returns, m.missions, m.kills].every(nat) &&
         Array.isArray(m.owned) &&
         m.owned.includes(0) &&
-        m.owned.includes(m.gear) &&
+        validTraining(m, rank(m)) &&
+        equipment.gear.includes(m.gear) && equipment.weapon.includes(m.weapon) &&
+        m.owned.includes(m.gear) && m.owned.includes(m.weapon) &&
         m.owned.every((k) => nat(k) && !!kit[k]),
     ) &&
     Array.isArray(r.slots) &&

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { paints, visors } from './training.ts'
 import type { Unit } from './tactics.ts'
 import { bodyScale, bone, legPose, smooth, weapons } from './soldierMotion.ts'
 import type { pose } from './playback.ts'
@@ -95,12 +96,12 @@ type Pose = ReturnType<typeof pose>
 
 function ranger(b: Parts, root: Joint, u: Unit) {
   const add = b.add.bind(b)
-  const suit = suits[u.id],
-    glass = optics[u.id],
+  const suit = paints[u.paint][1] || suits[u.id],
+    glass = visors[u.visor][1] || optics[u.id],
     heavy = u.id === 3 || u.id === 5
   const robot = u.id === 2 || u.id === 5,
     veyri = u.id === 1 || u.id === 4
-  const plated = u.gear === 1
+  const plated = u.gear === 1 || u.gear === 6
   const hip = joint(root, 0, 0.45, 0)
   const legs = sides.map((s) => {
     const thigh = joint(hip, s * 0.086, 0, 0)
@@ -159,6 +160,12 @@ function ranger(b: Parts, root: Joint, u: Unit) {
     add(chest, 'drum', -0.157, 0.297, -0.103, 0.017, 0.244, 0.017, graphite)
     add(chest, 'light', -0.157, 0.423, -0.103, 0.022, 0.033, 0.022, glass)
   }
+  if (u.gear === 6) {
+    add(chest, 'armor', 0, 0.174, 0.121, 0.355, 0.127, 0.08, suit)
+    add(chest, 'light', 0, 0.174, 0.163, 0.14, 0.015, 0.012, glass)
+    for (const s of sides)
+      add(hip, 'armor', s * 0.144, -0.04, 0.026, 0.106, 0.181, 0.18, suit)
+  }
   const head = joint(chest, 0, 0.322, 0.025)
   add(head, 'drum', 0, -0.104, 0, 0.172, 0.07, 0.172, black)
   add(head, robot ? 'armor' : 'dome', 0, 0, 0, 0.269, 0.254, 0.271, robot ? graphite : porcelain)
@@ -178,6 +185,21 @@ function ranger(b: Parts, root: Joint, u: Unit) {
     add(head, 'light', s * 0.165, -0.01, 0, 0.029, 0.008, 0.029, glass)
     for (const y of [-0.052, -0.074])
       add(head, 'block', s * 0.037, y, 0.168, 0.048, 0.008, 0.01, black)
+  }
+  if (u.helmet === 1) {
+    // A projecting brow, rangefinder and illuminated asymmetric comms mast.
+    add(head, 'armor', 0, 0.053, 0.133, 0.294, 0.036, 0.149, suit)
+    add(head, 'drum', -0.11, 0.019, 0.163, 0.082, 0.09, 0.082, steel).rotation.x = Math.PI / 2
+    add(head, 'light', -0.11, 0.019, 0.209, 0.046, 0.046, 0.014, glass)
+    add(head, 'drum', 0.149, 0.11, -0.04, 0.016, 0.202, 0.016, steel)
+    add(head, 'light', 0.149, 0.212, -0.04, 0.021, 0.031, 0.021, glass)
+  } else if (u.helmet === 2) {
+    add(head, 'armor', 0, 0.105, 0.026, 0.269, 0.088, 0.274, suit)
+    add(head, 'armor', 0, 0.14, 0.031, 0.067, 0.04, 0.277, graphite)
+    for (const s of sides) {
+      add(head, 'armor', s * 0.125, -0.041, 0.088, 0.075, 0.137, 0.156, suit)
+      add(head, 'light', s * 0.125, -0.045, 0.17, 0.019, 0.066, 0.014, glass)
+    }
   }
   // Upper arm, articulated support grip and stock share the recoil pivot.
   const aim = joint(chest, 0, 0.161, 0.01)
@@ -222,7 +244,12 @@ function ranger(b: Parts, root: Joint, u: Unit) {
   const barrel = joint(weapon, 0, 0, 0.219)
   const slide = add(weapon, 'armor', 0, 0.056, -0.018, 0.079, 0.042, 0.165, steel)
   const energy = add(weapon, 'light', 0, 0.064, 0.192, 0.054, 0.015, 0.109, spec.color)
-  const tube = spec.length
+  const tube = spec.length + (u.weapon === 5 ? 0.116 : 0)
+  if (u.weapon === 4) {
+    for (let n = 0; n < 3; n++)
+      add(barrel, 'drum', 0, 0, 0.024 + n * 0.034, 0.157, 0.018, 0.157, suit).rotation.x = Math.PI / 2
+    add(weapon, 'light', 0, 0.065, 0.12, 0.033, 0.026, 0.127, glass)
+  }
   const rotary = u.id === 3
   if (rotary) {
     for (let i = 0; i < 4; i++) {
@@ -251,7 +278,7 @@ function ranger(b: Parts, root: Joint, u: Unit) {
       }
     }
   }
-  if (u.id === 1 || u.gear === 2) {
+  if (u.id === 1 || u.weapon === 2) {
     const scope = u.id === 1 ? 0.207 : 0.086
     add(weapon, 'drum', 0, 0.105, 0.052, 0.076, scope, 0.076, black).rotation.x = Math.PI / 2
     add(weapon, 'light', 0, 0.105, 0.053 + scope / 2, 0.042, 0.043, 0.004, glass)

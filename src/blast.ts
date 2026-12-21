@@ -1,6 +1,8 @@
 import { fieldCells, fieldWidth } from './battlefield.ts'
 import type { Tactical } from './tactics.ts'
 
+export const fragPower = (t: Tactical) => t.units[t.selected].path.includes('demolition') ? 6 : 4
+
 // Use one calculation for the targeting preview and the actual attack.
 // A tank contributes once, even when several simultaneous blasts reach it.
 export function blastPlan(t: Tactical, center: number, grenade: boolean) {
@@ -8,7 +10,7 @@ export function blastPlan(t: Tactical, center: number, grenade: boolean) {
   const damage = new Map<number, number>()
   const tanks = new Set<number>()
   if (!t.field || !fieldCells.includes(center) || t.walls.includes(center)) return { waves, damage }
-  if (grenade) waves.push({ center, power: 4, cells: [] })
+  if (grenade) waves.push({ center, power: fragPower(t), cells: [] })
   else if (t.field.tanks.includes(center)) {
     tanks.add(center)
     waves.push({ center, power: 5, cells: [] })

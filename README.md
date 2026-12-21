@@ -33,7 +33,7 @@ The game saves automatically in local storage at station checkpoints. Reloading 
 
 ## Boarding and ground combat
 
-The squad deploys on a 16 × 12 battlefield. Each Ranger has two action points (AP) per turn. Your team shares its view of the battlefield. Rangers can see up to nine steps horizontally and vertically combined. Dark areas show the floor plan and mission markers. Sentries in those areas stay hidden and hold their positions until spotted.
+The squad deploys on a 16 × 12 battlefield. Each Ranger has two action points (AP) per turn. Your team shares its view of the battlefield. Rangers can see nine steps horizontally and vertically combined. Kesh can see ten with a long barrel. Dark areas show the floor plan and mission markers. Sentries in those areas stay hidden and hold their positions until spotted.
 
 - Move beside an amber door and click its icon to open it for **1 AP**. An open door stays open for the rest of the mission. Check your firing lanes before you expose the squad.
 - Choose **Break cover** and click a red crosshair to destroy a crate or rock in weapon range for **1 AP**. The rubble is passable and no longer protects nearby units. Walls stay intact.
@@ -49,7 +49,7 @@ Each attack costs **1 AP**. Click an enemy for a standard shot, or use the four 
 | Grenade | Each Ranger carries one per deployment. Choose a visible tile within five steps. A grenade deals 4 damage in a 3 × 3 area and destroys low cover. |
 | Break cover | A red fuel tank with a flame symbol explodes for 5 damage in a 3 × 3 area. Nearby tanks can ignite in a chain reaction. |
 | Suppress | Pin one enemy in weapon range. It cannot move on its next turn and loses 35 points of ranged accuracy. A pinned Hunter cannot strike. Suppression deals no damage. |
-| Melee | Strike a horizontally or vertically adjacent enemy for 5 guaranteed damage. Vale deals 7. |
+| Melee | Strike a horizontally or vertically adjacent enemy for 5 guaranteed damage. Vale deals 7, or 9 with Breach drill. |
 
 **Blast preview** shows the affected tiles, damage to known units and any expected casualties. Overlapping blasts add together. Select another tile to adjust your aim. Throwing a grenade or hitting a tank requires confirmation. Check for friendly fire, especially if the engineer is with your squad.
 
@@ -210,12 +210,37 @@ Open **Squad** at a station or select the team in a mission briefing. Deploy thr
 
 ![Squad management and specialist equipment](docs/squad.jpg)
 
-- Plating, a smart sight or jump boots can be equipped one at a time. Each purchase stays with that Ranger. Switch back to owned equipment for free.
-- A successful tactical action earns 30 XP per deployed Ranger, plus 10 per kill and 5 per heal or objective action. Promotions at 40, 100 and 180 XP each add 1 HP and four percentage points of accuracy. Lieutenants also deal one extra damage.
-- Finishing at half health or lower costs one day of recovery. A downed Ranger needs two days. Swap in a reserve, travel, fight a ship battle without boarding or rest for free. Withdrawal still counts for injuries.
-- **Lifeline** is a repeatable rescue at any port. Spend one action beside or on the gold marker, return the carrier to the green airlock and spend one action to extract for 350 CR. If the carrier falls, pick up the engineer where they fell. Surviving drones can be left behind.
+### Equipment and appearance
 
-Earlier saves retain their campaign and fleet. The starting squad joins at Rookie rank.
+Select a Ranger and drag their model to rotate it. Double-click to reset the view. Each Ranger can use one **Armour** item and one **Weapon** attachment at once. Buying an item equips it immediately. Switching between items that Ranger already owns is free.
+
+| Armour | Effect | Weapon attachment | Effect |
+| --- | --- | --- | --- |
+| Plating | +3 HP | Smart sight | +12 aim |
+| Jump boots | +1 tile per move | Coil booster | +1 ranged damage, −10 aim |
+| Bastion suit | +5 HP, −1 tile per move | Long barrel | +1 range |
+
+Choose **Style** to change the suit colour, visor and helmet for free. The model in the preview uses the same equipment and appearance as the Ranger in battle. The small roster portraits stay the same.
+
+### Training and recovery
+
+![Kesh after a first promotion with Deadeye selected](docs/training.jpg)
+
+A successful deployment earns 30 XP, plus 10 per kill and 5 per heal or objective action. Each promotion grants 1 HP, four points of aim and one skill choice. Lieutenants also gain one ranged damage. A gold **+** marks unspent training. Open **Skills** and pick a Corporal skill to set the branch. Each subsequent rank offers two choices in that branch. **Reset choices** lets you train again without losing XP or credits.
+
+| Rank | Specialist branch | Survivor branch |
+| --- | --- | --- |
+| Corporal · 40 XP | Improve the Ranger's class ability | Gain 2 HP |
+| Sergeant · 100 XP | Crossfire adds 2 flanking damage or Demolitions adds 2 grenade damage | Quick step adds a tile per move or Entrench makes Brace reduce incoming accuracy by 40 points |
+| Lieutenant · 180 XP | Momentum refunds 1 AP on the first direct kill per deployment or Targeting adds 12 aim | Guardian adds an overwatch shot or Regeneration restores 1 HP each round while standing |
+
+Finishing at half health or below causes **joint strain** and one day of medical leave. It reduces movement by one tile. Going down causes **impact trauma** and two days of leave. It reduces aim by 10. A new injury replaces the previous penalty. Wounds count even on withdrawal.
+
+Rest for free, travel, or send a reserve while the Ranger recovers. After leave ends the penalty persists until the Ranger wins a deployment above half health. Paying 100 CR for treatment clears the penalty immediately and preserves the return date. The career wound count stays on the Ranger's record.
+
+**Lifeline** is a repeatable rescue at any port. Reach the engineer at the gold marker, pick them up and return the carrier to the green airlock to extract for 350 CR. If the carrier goes down, pick up the engineer where they fell. Kesh can reach the first promotion by scoring a kill and completing both objectives on a successful run.
+
+Earlier checkpoints keep their XP and equipment. An equipped smart sight moves to the weapon slot. Rangers who already have promotions can allocate their skills on the next visit to Squad.
 
 ## Capture a capital ship
 
@@ -257,6 +282,8 @@ Orders can change during a tactical pause or live combat. Every sortie starts in
 | `src/war.ts` | Fleet movement, orbital control, diplomacy and interventions |
 | `src/fleet.ts` | Captured ships, roster, repairs and repeatable patrols |
 | `src/roster.ts` | Recruitment, loadouts, injuries, promotions and Lifeline |
+| `src/training.ts` | Skill branches, cosmetic options and validation |
+| `src/inspection.ts` | Interactive 3D preview of a Ranger and their equipment |
 | `src/preferences.ts` | Desktop controls and presentation settings |
 | `src/save.ts` | Station checkpoint validation and migration |
 | `src/battle.ts` | Ship systems, power, fleet simulation and victory conditions |

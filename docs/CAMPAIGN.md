@@ -29,9 +29,9 @@ Frontier Patrol is a repeatable contract at either station. It gives returning c
 
 ## Expedition roster • Lifeline
 
-Three active Rangers share each deployment. Recruit up to three reserves and invest mission credits in personal equipment. Protection, mobility and accuracy compete for one slot. Each tactical victory builds experience. A wounded specialist can sit out while another takes the field. Rest is free so an empty treasury never blocks a story mission.
+Three active Rangers share each deployment. Recruit up to three reserves and invest mission credits in personal equipment. Pair one armour item with a weapon attachment. Each promotion opens a choice in the specialist or survivor skill tree. A wounded specialist can sit out while a reserve deploys. After medical leave, treatment or a victory above half health clears lingering penalties. Rest is free so an empty treasury never blocks a story mission.
 
-Lifeline sends the team through a damaged freighter to retrieve an engineer. A scout can make the run while a sentry covers the return path. Tall striped bulkheads interrupt fire. A downed carrier leaves the engineer on the deck for another Ranger to recover. The objective ends the encounter even if hostile drones survive.
+Lifeline sends the team through a damaged freighter to retrieve an engineer. A scout can make the run while a sentry covers the return path. Bulkheads and closed doors interrupt fire. Detonating the tanks at the entrance can expose a flanking route. A downed carrier leaves the engineer on the deck for another Ranger to recover. The objective ends the encounter even if hostile drones survive.
 
 ## The First Signal and Borrowed Light
 

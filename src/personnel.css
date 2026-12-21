@@ -1,0 +1,252 @@
+.crewLayout {
+  grid-template-columns: 24% 1fr 35%;
+  height: clamp(495px, calc(100dvh - var(--head) - 19vh), 700px);
+  grid-template-rows: minmax(0, 1fr);
+}
+.crewLayout > aside {
+  overflow: auto;
+}
+.crewLayout .dossier {
+  background:
+    linear-gradient(#5786a515 1px, transparent 1px) center / 32px 32px,
+    linear-gradient(90deg, #5786a515 1px, transparent 1px) center / 32px 32px,
+    radial-gradient(ellipse at 50% 36%, #2d5272, #10243a 51%, #081320 80%);
+}
+.turntable {
+  flex: 1;
+  position: relative;
+  min-height: 0;
+}
+body:has(.barracks) .turntable canvas {
+  visibility: visible;
+  cursor: grab;
+}
+.turntable canvas:active {
+  cursor: grabbing;
+}
+.turntable small {
+  display: flex;
+  align-items: center;
+  position: absolute;
+  bottom: 3%;
+  right: 4%;
+  font-size: 10px;
+  color: #bcd5e9;
+  gap: 6px;
+}
+.turntable svg {
+  width: 13px;
+  height: 13px;
+}
+.dossier .profile {
+  padding: 3% 6%;
+  background: linear-gradient(transparent, #081320 72%);
+}
+.dossier .profile p {
+  min-height: 2.5em;
+  margin-top: 6px;
+  line-height: 1.24;
+}
+.dossier .profile h2 {
+  font-size: clamp(32px, 4.9vh, 56px);
+  margin-top: 3px;
+}
+.dossier .attributes {
+  padding: 3.5% 6%;
+  gap: 6px;
+}
+.dossier .attributes small {
+  letter-spacing: 0.7px;
+}
+.loadout {
+  overflow-y: auto;
+}
+.loadout .history {
+  color: var(--dim);
+}
+.personnelTabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-bottom: 1px solid var(--edge);
+}
+.personnelTabs button {
+  font: 600 19px var(--display);
+  color: var(--dim);
+  min-height: 40px;
+  border-bottom: 2px solid transparent;
+}
+.personnelTabs .current {
+  color: var(--gold);
+  border-color: var(--gold);
+  background: linear-gradient(transparent, #ffb35014);
+}
+.personalChoices {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1vh, 10px);
+}
+.personalChoices > small {
+  margin-block: 3px;
+}
+.loadout .gear {
+  min-height: 48px;
+  background: #101f31;
+}
+.loadout .gear.selected,
+.talent.learned {
+  background: #312a23;
+  border: 1px solid #eba747b0;
+}
+.loadout .assignment {
+  min-height: 0;
+  margin-top: 2px;
+  padding-top: 10px;
+}
+.appearance,
+.skillTree {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 12px;
+}
+.appearance small,
+.tier small {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  color: var(--dim);
+  letter-spacing: 1px;
+}
+.appearance b,
+.tier.available small {
+  color: var(--gold);
+}
+.appearance p,
+.tier p {
+  color: var(--dim);
+}
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 7px;
+}
+.swatch {
+  height: 34px;
+  background: var(--swatch);
+  border: 2px solid #102033;
+  box-shadow: inset 0 0 0 1px #ffffff2b;
+}
+.swatch:first-child {
+  background: #23354a;
+}
+.swatch svg {
+  width: 16px;
+}
+.swatch.equipped {
+  outline: 2px solid var(--gold);
+}
+.swatch:hover:enabled {
+  outline: 2px solid white;
+}
+.tier > div {
+  display: flex;
+  gap: 7px;
+}
+.tier small {
+  font-size: 11px;
+  margin-bottom: 5px;
+}
+.talent {
+  display: block;
+  flex: 1;
+  text-align: left;
+  background: #122437;
+  border: 1px solid var(--edge);
+  padding: 7px 9px;
+}
+.talent strong {
+  display: block;
+  font: 600 18px var(--display);
+}
+.talent em {
+  font: 14px/1.15 Barlow;
+  display: block;
+  margin-top: 3px;
+}
+.talent:disabled {
+  opacity: 0.6;
+}
+.talent.learned {
+  color: var(--gold);
+  opacity: 1;
+}
+.retrain {
+  color: var(--blue);
+  font-size: 14px;
+  min-height: 24px;
+}
+.medical {
+  padding: 10px;
+  border-left: 2px solid #ff947a;
+  background: #e76e4815;
+}
+.medical strong {
+  color: #ffa588;
+}
+.medical .secondary {
+  margin-top: 6px;
+  min-height: 30px;
+  width: 100%;
+  font-size: 15px;
+}
+@media (max-height: 790px), (max-width: 1170px) {
+  .crewLayout {
+    grid-template-columns: 25% 1fr 35%;
+  }
+  .crewLayout .loadout, .crewLayout > aside {
+    padding: 12px;
+    gap: 6px;
+  }
+  .tier > div .talent {
+    padding: 5px 7px;
+  }
+  .skillTree {
+    gap: 8px;
+  }
+  .skillTree .talent em, .loadout .gear em {
+    font-size: 13px;
+  }
+  .gear span strong, .personnelTabs button {
+    font-size: 17px;
+  }
+  .dossier .attributes small {
+    font-size: 10px;
+  }
+  .loadout .gear {
+    padding: 5px 9px;
+  }
+}
+.branch {
+  position: relative;
+  flex: 1;
+  padding: 8px 5px;
+  font: 600 clamp(14px, 1.15vw, 18px) var(--display);
+  background: #102034;
+  color: #b1c5db;
+  text-align: center;
+}
+.branch em {
+  font: 13px Barlow;
+  color: var(--dim);
+}
+.branch::before {
+  content: '';
+  display: block;
+  position: absolute;
+  height: 16px;
+  top: -16px;
+  left: 50%;
+  border-left: 1px solid #627792;
+}
