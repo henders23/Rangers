@@ -139,6 +139,7 @@ function clear(next: string) {
   mode = next
   objects.clear()
   stage.clear()
+  keyLight.intensity = 4.3
   if (next === 'deck' && !lightMode) stage.add(deckLights)
   fx.clear()
   dirty = true
@@ -297,11 +298,11 @@ export function survey(sys: ReturnType<typeof system>) {
 }
 const interior = new Interior()
 const gunfire = new Gunfire()
-export function beginAction(t: Tactical) {
+export function beginAction(t: Tactical, action: ActionCamera) {
   document.querySelectorAll('.beam').forEach((el) => el.remove())
   canvas.classList.add('filming')
   stage.add(gunfire)
-  interior.film(t, lightMode)
+  interior.film(t, lightMode, action.track)
   resize()
 }
 export function drawAction(t: Tactical, action: ActionCamera, time: number) {
@@ -310,6 +311,7 @@ export function drawAction(t: Tactical, action: ActionCamera, time: number) {
   const muzzle = interior.closeup(t, action.track, time, sample.cue.actor)
   gunfire.visible = sample.cue.kind === 'fire'
   if (sample.cue.kind === 'fire') gunfire.paint(sample.cue, sample.u, sample.enemy, muzzle, t.units[sample.cue.actor].id, t.field)
+  interior.frameCamera(action.camera, deckLights, true)
   renderer.render(scene, action.camera)
   return sample
 }
@@ -321,6 +323,7 @@ export function endAction() {
 export const animated = () => !still && motion.matches
 export function deck(t: Tactical, style: DeckStyle) {
   if (mode !== 'deck') clear('deck')
+  keyLight.intensity = t.field && !lightMode ? 3.1 : 4.3
   interior.mount(stage, t, style, lightMode, animated(), deckCamera.camera.position.z > 0.1)
   resize()
 }
@@ -430,6 +433,7 @@ export function draw(now: number, animate: boolean) {
   }
   if (mode === 'survey') orrery.spin(time)
   lastPaint = now
+  if (mode === 'deck') interior.frameCamera(deckCamera.camera, deckLights)
   renderer.render(
     scene,
     mode === 'deck' ? deckCamera.camera : mode === 'survey' ? orrery.camera : perspective,

@@ -94,7 +94,22 @@ const stencil = texture(c => {
   c.globalCompositeOperation = 'destination-out'
   weather(c, 20000)
 })
+// A lamp fades into dust below it. The beam gets wider and softer as it
+// falls away from the housing, with a few narrow bands from the louvres.
+const shaft = texture(c => {
+  for (let y = 0; y < 256; y++) {
+    const t = y / 256
+    const edge = 0.25 + t * 0.25
+    const g = c.createLinearGradient(128 - edge * 256, 0, 128 + edge * 256, 0)
+    for (const [x, a] of [[0, 0], [0.17, 0.53], [0.29, 1], [0.38, 0.57],
+      [0.43, 0.73], [0.54, 0.66], [0.72, 0.91], [0.84, 0.44], [1, 0]])
+      g.addColorStop(x, 'rgba(255,255,255,' + a * (1 - t) ** 1.7 + ')')
+    c.fillStyle = g
+    c.fillRect(0, y, 256, 1)
+  }
+})
 export const surfaces = {
+  shaft: new T.MeshBasicMaterial({ map: shaft, transparent: true, opacity: 0.42, depthWrite: false, blending: T.AdditiveBlending }),
   stencil: new T.MeshStandardMaterial({ map: stencil, roughness: 0.93, transparent: true, opacity: 0.49, depthWrite: false }),
   plating: new T.MeshStandardMaterial({ map: deckMap, metalness: 0.49, roughness: 0.72 }),
   shell: new T.MeshStandardMaterial({ map: paintMap, metalness: 0.46, roughness: 0.42 }),

@@ -5,6 +5,7 @@ import { col, row, spotted, covered, type Cue, type Tactical } from './tactics.t
 
 // The simulator remains authoritative. Play its ordered steps and hits without
 // running combat again, including reaction fire partway through a route.
+export const impactAt = (cue: Extract<Cue, { kind: 'blast' }>) => cue.grenade ? 0.51 : cue.breach ? 0.41 : 0.12
 export function sequence(cues: Cue[], cinematic = false, teamSize = 3) {
   let duration = 0
   const clips = cues.map((cue) => {
@@ -16,7 +17,7 @@ export function sequence(cues: Cue[], cinematic = false, teamSize = 3) {
     if (cue.kind === 'reload') length = cinematic ? 1070 : 510
     if (cue.kind === 'fire' && cue.down && !cinematic) length = 485
     if (cue.kind === 'fire' && cue.attack === 'melee' && cinematic) length = cue.down ? 1650 : 1070
-    if (cue.kind === 'blast') length = (cue.grenade ? 940 : 520) * (cinematic ? 1.48 : 1)
+    if (cue.kind === 'blast') length = (cue.grenade ? 940 : cue.breach ? 590 : 520) * (cinematic ? 1.48 : 1)
     if (cue.kind === 'fire' && cue.attack === 'melee' && !cinematic) length = 430
     const start = duration
     duration += length
@@ -106,7 +107,7 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
       }
     }
     if (cue.kind === 'blast') {
-      const impact = cue.grenade ? 0.51 : 0.12
+      const impact = impactAt(cue)
       const elapsed = (u - impact) / (1 - impact)
       if (cue.down.includes(index) && elapsed < 1) {
         alive = true
@@ -117,6 +118,11 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
         const dx = tileX(cue.to, field) - x, dz = tileZ(cue.to, field) - z
         if (dx || dz) angle = Math.atan2(dx, dz)
         recoilSide = dx < 0 ? 1 : -1
+      }
+      if (cue.actor === index && u >= 0 && u < 1 && cue.breach) {
+        angle = Math.atan2(col(cue.to, field) - col(cue.from, field), row(cue.to, field) - row(cue.from, field))
+        fireTime = u
+        crouch *= 1 - smooth(u / 0.24) * (1 - smooth((u - 0.68) / 0.32))
       }
       if (cue.actor === index && u >= 0 && u < 1 && cue.grenade) {
         angle = Math.atan2(col(cue.to, field) - col(cue.from, field), row(cue.to, field) - row(cue.from, field))

@@ -2,6 +2,7 @@ import { contracts, raids, strikeTeam, shockDamage, waveRound } from './operatio
 import { strike } from './tactics.ts'
 import { formations, factions as opponents, missionForce, shipForce, type Faction } from './opposition.ts'
 import { simulation, linked, shotDamage } from './tactics.ts'
+import { impactAt } from './playback.ts'
 import { ActionCamera } from './actionCamera.ts'
 import {
   officers,
@@ -1517,7 +1518,7 @@ function startFilm(t: Tactical) {
     <div class="actionTop">${icon(Film)}<small>Action camera</small><i></i><span>${t.drill ? formations[t.force].name + ' drill' : mission.title}</span>
     ${btn('skip', 'Skip [Space] ' + icon(SkipForward), 'secondary')}</div>
     <div class="actionBottom"><small></small><h3></h3><strong></strong><div class="actionProgress"></div></div></div>`
-  view.beginAction(t)
+  view.beginAction(t, action)
   const hud = ui.querySelector<HTMLElement>('.actionBottom')!
   return { action, t, hud, elapsed: 0, last: 0, sounded: -1 }
 }
@@ -1545,7 +1546,7 @@ function playFilm(now: number) {
   hud.querySelector('h3')!.textContent = shot.actor + (shot.target ? '  →  ' + shot.target : '')
   hud.querySelector('strong')!.textContent = shot.outcome
   hud.style.setProperty('--progress', String(shot.progress))
-  if (shot.cue.kind === 'blast' && shot.u >= (shot.cue.grenade ? 0.51 : 0.12) && f.sounded !== shot.index) {
+  if (shot.cue.kind === 'blast' && shot.u >= impactAt(shot.cue) && f.sounded !== shot.index) {
     f.sounded = shot.index
     tone(92, 0.32)
   }

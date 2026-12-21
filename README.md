@@ -40,6 +40,20 @@ The squad deploys on a 16 × 12 battlefield. Each Ranger has two action points (
 - Walk onto a raised platform with mint edges to gain **12 percentage points** of accuracy against targets below you, up to 100%. Enemies get the same advantage.
 - Use the overhead view to find a path through tight corners. The arrow on a reachable tile marks high ground.
 
+### Battlefield scenery
+
+Open **Squad → Simulator → Start drill** to try the hangar. Rotate the camera to see the control booths, launch shutters and cargo markings. Walls on the near side cut away as you rotate. The action camera shows the surrounding room from the squad’s viewpoint.
+
+![Vale firing from cover on the flight deck](docs/flight-deck.jpg)
+
+The lab holds illuminated containment pods. A breach has torn open the archive, and survey dishes mark the rocky perimeter of an outpost. For a two-level foundry fight, choose **Squad → Strikes → Blackout Protocol**.
+
+![The induction foundry before the generator goes down](docs/induction-foundry.jpg)
+
+- Destroy the generator to shut down the live conduits. Wall signs read **GRID OFFLINE** and [emergency lighting](docs/foundry-offline.jpg) comes on. You still need to complete the mission objectives.
+- Shot-up cover leaves passable debris. Fuel tanks rupture in sequence, leaving smoking wreckage. Smoke is visual only and does not affect sight, movement or damage.
+- **Reduced motion** holds the smoke still and shows the result of an attack immediately. The **Laptop** graphics setting removes the ambient steam and light shafts and keeps a smaller plume on ruptured tanks and generators.
+
 ### Squad attacks
 
 Each attack costs **1 AP**. Click an enemy for a standard shot, or use the four buttons in the squad panel. **Escape** cancels targeting. You can rotate or zoom while choosing a target.
@@ -337,6 +351,8 @@ Orders can change during a tactical pause or live combat. Every sortie starts in
 | `src/blastFX.ts` | Grenade flight, impact rings and debris |
 | `src/battlefield.ts` | Five authored floor plans, entry points, elevations and objectives |
 | `src/fieldScene.ts` | Instanced 3D terrain, shutters, fog and navigation cues |
+| `src/backdrop.ts`, `src/atmosphere.ts` | Cutaway rooms, site lighting, emergency signs and smoke |
+| `src/destruction.ts` | Reconstructs cover and generator state before each impact during playback |
 | `src/playback.ts` | Timed poses from movement, attacks, reloads, impacts and healing |
 | `src/miniatures.ts` | Articulated Rangers, enemy troops, walkers and drones |
 | `src/soldierMotion.ts` | Weapon timing, two-bone leg animation, reloads, strikes and falls |

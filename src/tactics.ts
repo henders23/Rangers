@@ -66,6 +66,9 @@ export type Cue =
       from: number
       to: number
       grenade: boolean
+      breach?: boolean
+      destroyed?: number[]
+      conduits?: number[]
       victims: number[]
       down: number[]
     }
@@ -349,6 +352,7 @@ function detonate(t: Tactical, center: number, grenade: boolean) {
   const { waves, damage } = blastPlan(t, center, grenade)
   if (grenade) u.grenade = false
   const hits = new Map<string, number>()
+  const pending = new Set(t.cover)
   for (const wave of waves) {
     const victims: number[] = []
     const down: number[] = []
@@ -360,7 +364,12 @@ function detonate(t: Tactical, center: number, grenade: boolean) {
       victims.push(i)
       if (!v.hp) down.push(i)
     })
+    // Keep tanks on screen until their own chain-reaction beat.
+    const destroyed = wave.cells.filter(p => pending.has(p) &&
+      (!field.tanks.includes(p) || (p === wave.center && !(grenade && wave === waves[0]))))
+    for (const p of destroyed) pending.delete(p)
     t.cues.push({
+      destroyed, conduits: destroyed.includes(field.generator) ? field.live : undefined,
       kind: 'blast', actor: t.selected, from: u.pos, to: wave.center,
       grenade: grenade && wave === waves[0], victims, down,
     })
@@ -368,6 +377,7 @@ function detonate(t: Tactical, center: number, grenade: boolean) {
   if (damage.has(field.generator)) field.live = []
   field.broken.push(...t.cover.filter((p) => damage.has(p)))
   t.cover = t.cover.filter((p) => !damage.has(p))
+  field.ruptured.push(...field.tanks.filter(p => damage.has(p)))
   field.tanks = field.tanks.filter((p) => !damage.has(p))
   const label = grenade ? 'Grenade' : 'Tank rupture'
   t.log = [label, ...Array.from(hits, ([name, amount]) => name + ' −' + amount)].join(' · ')
@@ -426,7 +436,12 @@ export function act(
   } else if ((cmd === 'open' && canOpen(t, v)) || (cmd === 'break' && canBreak(t, v))) {
     t.cover = t.cover.filter((p) => p !== v)
     t.walls = t.walls.filter((p) => p !== v)
-    if (cmd === 'break') t.field!.broken.push(v)
+    if (cmd === 'break') {
+      t.field!.broken.push(v)
+      t.cues.push({ kind: 'blast', breach: true, actor: t.selected, from: u.pos, to: v,
+        grenade: false, victims: [], down: [], destroyed: [v],
+        conduits: v === t.field!.generator ? t.field!.live : undefined })
+    }
     if (v === t.field!.generator) {
       t.field!.live = []
       t.log = 'Generator destroyed. The conduits are safe.'

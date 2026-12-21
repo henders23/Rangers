@@ -1,4 +1,4 @@
-import { fieldHeight, fieldWidth, heightAt, type Battlefield } from './battlefield.ts'
+import { fieldHeight, fieldWidth, heightAt, perimeterHeight, type Battlefield } from './battlefield.ts'
 import * as T from 'three'
 import { tileX, tileZ } from './playback.ts'
 
@@ -53,6 +53,24 @@ export class TacticalCamera {
           const p = new T.Vector3(x, y, z).project(cam)
           bounds.expandByPoint(new T.Vector2(p.x, p.y))
         }
+    // Frame the two visible back walls, including the caps on their open
+    // ends. A hidden foreground wall must not shrink the playable area.
+    if (this.field) {
+      const roof = perimeterHeight(this.field) + 0.14
+      const outset = this.field.site === 'outpost' ? 2.55 : 1.56
+      for (const side of [-1, 1]) for (const y of [-0.68, roof]) {
+        const x = -Math.sign(cam.position.x) * (halfWidth + outset)
+        const z = -Math.sign(cam.position.z) * (halfDepth + outset)
+        if (Math.abs(cam.position.x) > 0.001) {
+          const p = new T.Vector3(x, y, side * (halfDepth + 1.1)).project(cam)
+          bounds.expandByPoint(new T.Vector2(p.x, p.y))
+        }
+        if (Math.abs(cam.position.z) > 0.001) {
+          const p = new T.Vector3(side * (halfWidth + 1.1), y, z).project(cam)
+          bounds.expandByPoint(new T.Vector2(p.x, p.y))
+        }
+      }
+    }
     const center = bounds.getCenter(new T.Vector2())
     const size = bounds.getSize(new T.Vector2())
     const scale = (1.97 * this.zoom) / Math.max(size.x, size.y)

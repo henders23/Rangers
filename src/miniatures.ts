@@ -8,6 +8,7 @@ import { bodyScale, bone, legPose, smooth, weapons, reloadCycle, collapse } from
 import type { pose } from './playback.ts'
 
 const geometries = {
+  shaft: new T.PlaneGeometry(),
   stencil: new T.PlaneGeometry().rotateX(-Math.PI / 2),
   plating: new T.BoxGeometry(),
   pool: new T.PlaneGeometry().rotateX(-Math.PI / 2),
@@ -62,7 +63,7 @@ export class Parts {
       const mesh = new T.InstancedMesh(
         geometries[form],
         form === 'light' || form === 'hoop' ? lamp : form === 'armor' ? surfaces.shell :
-          form === 'stencil' || form === 'plating' || form === 'pool' || form === 'contact' ? surfaces[form] : metal,
+          form === 'shaft' || form === 'stencil' || form === 'plating' || form === 'pool' || form === 'contact' ? surfaces[form] : metal,
         this.capacity,
       )
       mesh.frustumCulled = false

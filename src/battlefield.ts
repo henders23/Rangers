@@ -4,6 +4,9 @@ import type { Tactical } from './tactics.ts'
 
 export const fieldWidth = 16
 export const fieldHeight = 12
+export function perimeterHeight(field: Battlefield) {
+  return field.site === 'outpost' ? 2.73 : field.gallery ? 3.22 : 2.64
+}
 export const fieldCells = Array.from({ length: fieldWidth * fieldHeight }, (_, i) => i)
 
 // # bulkhead, D door, C breakable cover, X volatile tank, + raised deck. Digits and letters
@@ -102,6 +105,7 @@ export type Battlefield = {
   doors: number[]
   raised: number[]
   broken: number[]
+  ruptured: number[]
   tanks: number[]
   sight: Set<number>
   gallery: number
@@ -138,7 +142,7 @@ export function installField(t: Tactical, site: Site, breach = false) {
     return [end - 2, end - 1]
   }) : []
   const generator = map.indexOf('M')
-  t.field = { site, doors, raised: find('+'), broken: [], tanks: find('X'), sight: new Set<number>(),
+  t.field = { site, doors, raised: find('+'), broken: [], ruptured: [], tanks: find('X'), sight: new Set<number>(),
     gallery: plan ? plan.upper : 0, steps, generator, live: find('~') }
   t.walls = [...find('#'), ...doors]
   // Survey seeds also vary the cover at four optional positions.

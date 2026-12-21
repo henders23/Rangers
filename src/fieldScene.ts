@@ -178,13 +178,35 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
       } else if (outside) {
         for (let j = -1; j <= 1; j++)
           add(base, 'rock', j * 0.27, 0.17, j * -0.13, 0.47, j ? 0.46 : 0.7, 0.56, clad).rotation.z = j
+      } else if (site === 'station') {
+        // A ribbed pressure vessel with twin end caps and a top gauge.
+        add(base, 'armor', 0, 0.091, 0, 0.82, 0.182, 0.71, dark)
+        add(base, 'drum', 0, 0.3, 0, 0.49, 0.82, 0.49, clad).rotation.z = Math.PI / 2
+        for (const s of [-1, 1]) {
+          add(base, 'drum', s * 0.29, 0.3, 0, 0.52, 0.078, 0.52, dark).rotation.z = Math.PI / 2
+          add(base, 'drum', s * 0.412, 0.3, 0, 0.34, 0.048, 0.34, steel).rotation.z = Math.PI / 2
+        }
+        add(base, 'drum', 0, 0.545, 0, 0.23, 0.062, 0.23, dark)
+        add(base, 'light', 0, 0.577, 0, 0.123, 0.008, 0.043, glow)
+      } else if (site === 'wreck') {
+        const server = joint(base)
+        server.rotation.y = (p % 5 - 2) * 0.15
+        add(server, 'armor', 0, 0.245, 0, 0.76, 0.49, 0.56, dark)
+        for (const s of [-1, 1]) {
+          add(server, 'armor', s * 0.336, 0.27, 0, 0.073, 0.53, 0.63, clad)
+          for (let i = 0; i < 4; i++) {
+            add(server, 'block', 0, 0.09 + i * 0.104, s * 0.28, 0.55, 0.079, 0.046, steel)
+            add(server, 'light', 0.13, 0.09 + i * 0.104, s * 0.312, 0.17, 0.024, 0.019, glow)
+          }
+        }
       } else if (site === 'lab') {
         add(base, 'drum', 0, 0.24, 0, 0.64, 0.48, 0.64, clad)
         add(base, 'drum', 0, 0.5, 0, 0.72, 0.08, 0.72, dark)
         add(base, 'hoop', 0, 0.55, 0, 0.58, 1, 0.58, glow)
         add(base, 'dome', 0, 0.54, 0, 0.49, 0.22, 0.49, clad)
       } else {
-        if (site === 'wreck') base.rotation.y = (p % 5 - 2) * 0.15
+        for (let j = -2; j <= 2; j++)
+          add(base, 'block', j * 0.082, 0.466, -0.217, 0.045, 0.018, 0.156, seen ? 0xfcb442 : 0x765e46).rotation.y = 0.42
         add(base, 'armor', 0, 0.23, 0, 0.82, 0.46, 0.74, clad)
         for (const s of [-1, 1]) add(base, 'block', s * 0.24, 0.24, 0, 0.078, 0.5, 0.77, dark)
         for (const s of [-1, 1]) {
@@ -197,15 +219,34 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
       continue
     }
     if (field.broken.includes(p)) {
-      for (let j = -2; j <= 2; j++)
-        add(base, 'rock', j * 0.17, 0.028, Math.cos(j * 3) * 0.3, 0.21, 0.1, 0.16, clad)
+      const hot = field.ruptured.includes(p) || p === field.generator
+      add(base, 'contact', 0, 0.012, 0, 1.59, 1, 1.42, 0x010102)
+      if (hot) {
+        add(base, 'drum', 0, 0.034, 0, 0.55, 0.068, 0.55, dark)
+        add(base, 'pool', 0, 0.123, 0, 1.65, 1, 1.65, 0xff4715)
+      }
+      for (let j = 0; j < 9; j++) {
+        const a = j * 2.4 + p
+        const r = 0.22 + 0.16 * Math.sin(j * 13 + p)
+        const x = Math.sin(a) * r, z = Math.cos(a) * r
+        const piece = add(base, j % 2 ? 'rock' : 'block', x, 0.057, z, 0.123, 0.064,
+          0.11 + (j % 3) * 0.054, j % 3 === 0 ? (hot ? 0x953519 : clad) : dark)
+        piece.rotation.set(0.43 * Math.cos(a), a, 0.67 * Math.sin(a))
+        if (hot && j % 2)
+          add(base, 'light', x, 0.092, z, 0.089, 0.013, 0.027, 0xff9d29).rotation.copy(piece.rotation)
+      }
     } else if (!light && outside && seen && p % 3 === 0) {
       for (let j = -1; j <= 1; j++)
         add(base, 'rock', 0.32 + j * 0.06, 0.054, 0.34, 0.06, 0.19, 0.08, panel).rotation.z = -j * 0.53
     } else if (!light && site === 'station' && p % 3 === 1) {
       for (let j = -2; j <= 2; j++) add(base, 'block', j * 0.103, 0.004, 0.29, 0.066, 0.009, 0.17, dark)
     } else if (!light && site === 'wreck' && p % 3 === 0) {
-      add(base, 'block', 0, 0.009, 0.31, 0.66, 0.018, 0.055, clad).rotation.y = p
+      // Broken, half-buried cable trays mark the decompression path.
+      add(base, 'contact', 0, 0.012, 0.21, 0.98, 1, 0.58, 0x090a0f)
+      for (let k = 0; k < 3; k++)
+        add(base, 'block', 0.14 * Math.sin(p * k), 0.019, 0.13 * k,
+          0.39 - k * 0.1, 0.027, 0.061, k ? steel : dark).rotation.y = p + k
+      if (p % 4 === 0) add(base, 'light', 0.14, 0.043, 0.24, 0.115, 0.011, 0.027, 0xff5537).rotation.y = p
     } else if (!light && site === 'lab' && p % 2 === 1) {
       add(base, 'light', 0, 0.005, -0.39, 0.28, 0.01, 0.023, glow)
     }

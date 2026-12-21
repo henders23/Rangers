@@ -1,3 +1,6 @@
+import { Backdrop } from './backdrop.ts'
+import { Atmosphere, deckLighting } from './atmosphere.ts'
+import { pendingImpacts, sceneryAt } from './destruction.ts'
 import { ArcFX } from './arcFX.ts'
 import { BlastFX } from './blastFX.ts'
 import { buildField } from './fieldScene.ts'
@@ -176,6 +179,33 @@ function buildDeck(
 
 export class Interior {
   private floor = new Parts(2600)
+  private backdrop = new Backdrop()
+  private air = new Atmosphere()
+  private light = false
+  private pending = -1
+  private scenery?: Tactical
+  frameCamera(camera: T.Camera, lights: T.Group, action = false) {
+    if (this.scene?.field) this.backdrop.cutaway(camera, action)
+    if (!this.light) {
+      deckLighting(lights, this.scenery?.field)
+      const lamp = lights.children[1]
+      if (this.blast.visible && this.blast.brightness && lamp instanceof T.PointLight) {
+        lamp.position.copy(this.blast.positionOfFlash)
+        lamp.position.y += 0.62
+        lamp.color.setHex(0xff832c)
+        lamp.intensity = 60 * this.blast.brightness
+      }
+    }
+  }
+  private terrain(t: Tactical, track: ReturnType<typeof sequence>, time: number, filming: boolean) {
+    const pending = pendingImpacts(track, time)
+    if (pending.length === this.pending) return
+    this.pending = pending.length
+    this.scenery = sceneryAt(t, pending)
+    this.backdrop.configure(this.scenery.field!, this.light, t.terrain)
+    buildField(this.floor, this.scenery, this.light, filming)
+    this.air.configure(this.scenery.field!, this.light)
+  }
   private blast = new BlastFX()
   private arcs = new ArcFX()
   private units = new Parts(1000)
@@ -186,14 +216,18 @@ export class Interior {
   private last = -Infinity
   private live = false
   private style: DeckStyle = 'vanguard'
-  film(t: Tactical, light: boolean) {
+  film(t: Tactical, light: boolean, track?: ReturnType<typeof sequence>) {
     this.track = sequence([])
-    if (t.field) buildField(this.floor, t, light, true)
+    this.light = light
+    this.pending = -1
+    if (t.field) this.terrain(t, track ?? this.track, 0, true)
     else if (t.terrain >= 0) landscape(this.floor, t, light, true)
     else buildDeck(this.floor, t, this.style, light, false, true)
   }
   closeup(t: Tactical, track: ReturnType<typeof sequence>, time: number, actor: number) {
-    this.arcs.paint(t, time)
+    if (t.field) this.terrain(t, track, time, true)
+    this.air.paint(time)
+    this.arcs.paint(this.scenery ?? t, time)
     this.blast.paint(t, track, time)
     const muzzles = this.actors.map((place, i) => place(pose(t, i, track, time), time * 0.003, -1))
     this.units.update()
@@ -213,9 +247,16 @@ export class Interior {
     }
     if (!this.blast.parent) this.floor.group.add(this.blast, this.arcs)
     if (!parent.children.includes(this.floor.group)) parent.add(this.floor.group, this.units.group)
-    if (t.field) buildField(this.floor, t, light)
-    else if (t.terrain >= 0) landscape(this.floor, t, light)
-    else buildDeck(this.floor, t, style, light, backWall)
+    this.pending = -1
+    this.light = light
+    this.scenery = undefined
+    if (t.field) {
+      if (!this.backdrop.parent) this.floor.group.add(this.backdrop, this.air)
+    } else {
+      this.floor.group.remove(this.backdrop, this.air)
+      if (t.terrain >= 0) landscape(this.floor, t, light)
+      else buildDeck(this.floor, t, style, light, backWall)
+    }
     this.paint(performance.now(), animate, true)
   }
   get remaining() {
@@ -243,7 +284,9 @@ export class Interior {
           fire(muzzle.getWorldPosition(new T.Vector3()), cue.to, cue.hit, t.units[cue.actor].id)
         }
       }
-    this.arcs.paint(t, animate ? now : 0)
+    if (t.field) this.terrain(t, this.track, time, false)
+    this.air.paint(animate ? now : 0)
+    this.arcs.paint(this.scenery ?? t, animate ? now : 0)
     this.blast.paint(t, this.track, time)
     this.live = moving
     this.last = now

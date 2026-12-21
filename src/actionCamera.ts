@@ -1,7 +1,7 @@
 import { heightAt, type Battlefield } from './battlefield.ts'
 import { smooth, weapons } from './soldierMotion.ts'
 import * as T from 'three'
-import { pose, sequence, tileX, tileZ } from './playback.ts'
+import { impactAt, pose, sequence, tileX, tileZ } from './playback.ts'
 import type { Tactical, Cue } from './tactics.ts'
 
 type Shot = Extract<Cue, { kind: 'fire' }>
@@ -103,14 +103,16 @@ export class ActionCamera {
         : 'Advance'
     let outcome = ''
     if (cue.kind === 'blast') {
-      beat = cue.grenade ? 'Frag grenade' : 'Fuel tank'
+      beat = cue.breach ? 'Break cover' : cue.grenade ? 'Frag grenade' : 'Fuel tank'
       const a = point(t.field, cue.from)
       const b = point(t.field, cue.to)
       const center = cue.grenade ? a.clone().lerp(b, 0.52 + clamp(u * 1.8) * 0.48) : b
-      const distance = 3.9 + (cue.grenade ? (1 - clamp(u * 1.8)) * a.distanceTo(b) : 0)
+      const distance = (cue.breach ? 2.62 : 3.9) + (cue.grenade ? (1 - clamp(u * 1.8)) * a.distanceTo(b) : 0)
       camera.position.copy(center).addScaledVector(new T.Vector3(-0.42, 0.89, 0.65), distance)
       camera.lookAt(center)
-      if (u >= (cue.grenade ? 0.51 : 0.12)) outcome = cue.victims.length + ' hit · ' + cue.down.length + ' down'
+      if (u >= impactAt(cue)) outcome = cue.breach
+        ? cue.conduits ? 'Power cut' : 'Cover cleared'
+        : cue.victims.length + ' hit · ' + cue.down.length + ' down'
     } else if (cue.kind === 'heal') {
       beat = 'Field repair'
       const p = pose(t, cue.target, this.track, time)
