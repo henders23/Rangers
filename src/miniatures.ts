@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import type { Unit } from './tactics.ts'
+import { bodyScale, bone, legPose, smooth, weapons } from './soldierMotion.ts'
 import type { pose } from './playback.ts'
 
 const geometries = {
@@ -99,17 +100,28 @@ function ranger(b: Parts, root: Joint, u: Unit) {
     heavy = u.id === 3 || u.id === 5
   const robot = u.id === 2 || u.id === 5,
     veyri = u.id === 1 || u.id === 4
-  const hip = joint(root, 0, 0.42, 0)
+  const plated = u.gear === 1
+  const hip = joint(root, 0, 0.45, 0)
   const legs = sides.map((s) => {
-    const thigh = joint(hip, s * 0.083, 0, -s * 0.04)
-    const knee = joint(thigh, 0, -0.2, 0)
-    add(thigh, 'armor', 0, -0.092, 0, 0.127, 0.217, 0.157, graphite)
-    add(thigh, 'armor', s * 0.045, -0.092, 0.018, 0.078, 0.125, 0.137, suit)
-    add(knee, 'armor', 0, -0.084, 0, 0.116, 0.196, 0.13, steel)
-    add(knee, 'armor', 0, 0, 0.061, 0.125, 0.106, 0.09, graphite)
-    add(knee, 'armor', 0, -0.165, 0.03, 0.152, 0.099, 0.213, black)
-    add(knee, 'block', 0, -0.137, 0.087, 0.124, 0.041, 0.099, suit)
-    return { thigh, knee, s }
+    const thigh = joint(hip, s * 0.086, 0, 0)
+    const knee = joint(thigh, 0, -bone, 0)
+    const ankle = joint(knee, 0, -bone, 0)
+    add(thigh, 'armor', 0, -0.10, 0, 0.126, 0.207, 0.14, graphite)
+    add(thigh, 'armor', s * 0.051, -0.10, 0.018, 0.056, 0.13, 0.135, suit)
+    add(thigh, 'block', s * 0.08, -0.077, 0.02, 0.008, 0.018, 0.094, porcelain)
+    add(knee, 'drum', 0, 0, 0, 0.105, 0.137, 0.105, steel).rotation.z = Math.PI / 2
+    add(knee, 'armor', 0, -0.106, 0, 0.112, 0.191, 0.119, graphite)
+    add(knee, 'armor', 0, -0.013, 0.059, 0.132, 0.114, 0.088, suit).rotation.x = 0.18
+    add(knee, 'armor', 0, -0.103, 0.058, 0.096, 0.101, 0.043, plated ? porcelain : steel)
+    for (const y of [-0.086, -0.118]) add(knee, 'block', 0, y, 0.081, 0.063, 0.009, 0.008, black)
+    add(ankle, 'armor', 0, 0, 0.028, 0.14, 0.097, 0.199, graphite)
+    add(ankle, 'block', 0, -0.047, 0.028, 0.144, 0.028, 0.206, black)
+    add(ankle, 'armor', 0, 0.008, 0.097, 0.141, 0.061, 0.074, suit)
+    if (u.gear === 3) {
+      add(ankle, 'drum', 0, 0.019, -0.077, 0.079, 0.086, 0.079, steel)
+      add(ankle, 'light', 0, -0.019, -0.077, 0.065, 0.014, 0.065, glass)
+    }
+    return { thigh, knee, ankle, s }
   })
   add(hip, 'armor', 0, 0, 0, 0.275, 0.14, 0.19, black)
   for (let i = -2; i <= 2; i++)
@@ -125,6 +137,20 @@ function ranger(b: Parts, root: Joint, u: Unit) {
     add(chest, 'drum', s * 0.091, 0.148, -0.157, 0.075, 0.242, 0.075, suit)
     add(chest, 'light', s * 0.091, 0.275, -0.157, 0.05, 0.009, 0.05, glass)
   }
+  // Split cuirass, utility webbing and vented power pack.
+  for (const s of sides) {
+    const plate = joint(chest, s * 0.086, 0.167, 0.117)
+    plate.rotation.z = -s * 0.19
+    add(plate, 'armor', 0, 0, 0, 0.14, 0.083, 0.054, plated ? porcelain : suit)
+    add(plate, 'block', 0, 0.025, 0.027, 0.089, 0.009, 0.006, steel)
+    add(chest, 'armor', s * 0.119, 0.094, -0.098, 0.043, 0.177, 0.055, suit)
+    add(hip, 'armor', s * 0.139, 0.012, -0.02, 0.064, 0.108, 0.109, graphite)
+    add(hip, 'block', s * 0.168, 0.038, -0.02, 0.012, 0.029, 0.099, steel)
+    if (plated) add(chest, 'armor', s * 0.153, 0.08, 0.04, 0.052, 0.13, 0.131, porcelain)
+  }
+  for (const y of [0.068, 0.094, 0.212, 0.238])
+    add(chest, 'block', 0, y, -0.191, 0.123, 0.013, 0.018, steel)
+  if (u.id !== 2) add(chest, 'light', 0, 0.154, -0.19, 0.081, 0.014, 0.016, glass)
   if (u.id === 2) {
     add(chest, 'light', 0, 0.154, -0.19, 0.114, 0.032, 0.01, 0x00ff9d)
     add(chest, 'light', 0, 0.154, -0.19, 0.032, 0.114, 0.01, 0x00ff9d)
@@ -145,13 +171,26 @@ function ranger(b: Parts, root: Joint, u: Unit) {
     add(head, 'drum', s * 0.13, -0.01, 0, 0.101, 0.049, 0.101, suit).rotation.z = Math.PI / 2
     if (veyri) add(head, 'armor', s * 0.092, 0.061, -0.079, 0.045, 0.108, 0.224, suit).rotation.x = 0.59
   }
+  add(head, 'armor', 0, 0.027, -0.093, 0.211, 0.126, 0.091, suit)
+  add(head, 'block', 0, 0.032, -0.139, 0.103, 0.016, 0.011, graphite)
+  for (const s of sides) {
+    add(head, 'drum', s * 0.155, -0.01, 0, 0.065, 0.018, 0.065, steel).rotation.z = Math.PI / 2
+    add(head, 'light', s * 0.165, -0.01, 0, 0.029, 0.008, 0.029, glass)
+    for (const y of [-0.052, -0.074])
+      add(head, 'block', s * 0.037, y, 0.168, 0.048, 0.008, 0.01, black)
+  }
   // Upper arm, articulated support grip and stock share the recoil pivot.
   const aim = joint(chest, 0, 0.161, 0.01)
   for (const s of sides) {
     const shoulder = joint(aim, s * 0.196, 0, 0)
     add(shoulder, 'armor', 0, -0.052, 0.032, 0.117, 0.182, 0.153, graphite).rotation.x = -0.46
     add(shoulder, 'armor', 0, 0.004, 0, heavy ? 0.193 : 0.155, 0.135, 0.185, suit)
-    add(shoulder, 'block', 0, 0.053, 0.025, 0.14, 0.044, 0.094, porcelain)
+    add(shoulder, 'armor', s * 0.045, 0.03, 0, heavy || plated ? 0.164 : 0.112, 0.111, 0.194, suit)
+    add(shoulder, 'block', s * 0.049, 0.086, 0, 0.034, 0.009, 0.142, porcelain)
+    const edge = heavy || plated ? 0.129 : 0.103
+    add(shoulder, 'armor', s * edge, 0.013, 0, 0.017, 0.085, 0.124, graphite)
+    for (let tick = 0; tick <= u.id % 3; tick++)
+      add(shoulder, 'block', s * (edge + 0.01), 0.012, -0.033 + tick * 0.032, 0.009, 0.047, 0.016, porcelain).rotation.x = 0.3
     add(
       shoulder,
       'armor',
@@ -178,38 +217,74 @@ function ranger(b: Parts, root: Joint, u: Unit) {
   const weapon = joint(aim, 0.091, -0.05, 0.211)
   add(weapon, 'armor', 0, 0, 0, heavy ? 0.178 : 0.097, 0.126, 0.346, black)
   add(weapon, 'block', 0, 0.018, 0.133, 0.125, 0.076, 0.248, graphite)
-  add(weapon, 'light', 0, 0.062, 0.169, 0.05, 0.011, 0.117, glass)
   add(weapon, 'block', 0, -0.079, 0.052, 0.08, 0.101, 0.076, steel)
-  const tube = u.id === 1 ? 0.271 : 0.173
-  add(
-    weapon,
-    'drum',
-    0,
-    0,
-    0.219 + tube / 2,
-    heavy ? 0.116 : 0.061,
-    tube,
-    heavy ? 0.116 : 0.061,
-    black,
-  ).rotation.x = Math.PI / 2
-  if (u.id === 1) add(weapon, 'drum', 0, 0.092, 0.061, 0.075, 0.204, 0.075, black).rotation.x = Math.PI / 2
-  if (heavy)
-    for (const s of sides)
-      add(weapon, 'drum', s * 0.05, 0.03, 0.32, 0.057, 0.203, 0.057, steel).rotation.x = Math.PI / 2
-  const muzzle = joint(weapon, 0, 0, 0.219 + tube)
-  return (p: Pose, phase: number) => {
-    const crouch = u.guard ? 0.088 : u.watch ? 0.04 : 0
-    hip.position.y = 0.42 - crouch + 0.024 * Math.abs(p.gait) + 0.007 * Math.sin(phase)
-    chest.rotation.x = 0.14 + 0.16 * Math.abs(p.gait) + crouch - 0.31 * p.hit - 0.1 * p.kick
-    head.rotation.y = 0.07 * Math.sin(phase * 0.7)
-    head.rotation.x = -0.16
-    aim.position.z = 0.01 - p.kick * 0.098
-    aim.rotation.x = (u.watch ? -0.18 : -0.04) - 0.22 * p.kick
-    for (const { s, thigh, knee } of legs) {
-      thigh.rotation.x = -0.22 + s * 0.17 + s * p.gait * 0.68 - crouch * 4
-      thigh.rotation.z = s * 0.14
-      knee.rotation.x = 0.37 + crouch * 8 + Math.max(0, p.gait * s) * 0.69
+  const spec = weapons[u.id]
+  const barrel = joint(weapon, 0, 0, 0.219)
+  const slide = add(weapon, 'armor', 0, 0.056, -0.018, 0.079, 0.042, 0.165, steel)
+  const energy = add(weapon, 'light', 0, 0.064, 0.192, 0.054, 0.015, 0.109, spec.color)
+  const tube = spec.length
+  const rotary = u.id === 3
+  if (rotary) {
+    for (let i = 0; i < 4; i++) {
+      const a = i * Math.PI / 2
+      add(barrel, 'drum', 0.044 * Math.cos(a), 0.044 * Math.sin(a), tube / 2,
+        0.046, tube, 0.046, steel).rotation.x = Math.PI / 2
     }
+    add(barrel, 'drum', 0, 0, tube * 0.65, 0.145, 0.037, 0.145, graphite).rotation.x = Math.PI / 2
+    add(weapon, 'drum', 0.073, -0.066, -0.015, 0.154, 0.12, 0.154, suit).rotation.z = Math.PI / 2
+  } else if (u.id === 5) {
+    for (const side of sides) {
+      add(barrel, 'armor', side * 0.058, 0, tube / 2, 0.054, 0.093, tube, steel)
+      add(barrel, 'light', side * 0.029, 0, tube / 2, 0.008, 0.054, tube, glass)
+    }
+  } else {
+    add(barrel, 'drum', 0, 0, tube / 2, 0.058, tube, 0.058, black).rotation.x = Math.PI / 2
+    add(barrel, 'drum', 0, 0, tube - 0.032, 0.083, 0.064, 0.083, graphite).rotation.x = Math.PI / 2
+    if (u.id === 2) {
+      for (const z of [0.037, 0.064, 0.091])
+        add(barrel, 'drum', 0, 0, z, 0.103, 0.016, 0.103, steel).rotation.x = Math.PI / 2
+    } else {
+      for (const side of sides) {
+        add(weapon, 'armor', side * 0.062, 0.017, 0.128, 0.021, 0.053, 0.163, suit)
+        for (let i = 0; i < 3; i++)
+          add(weapon, 'block', side * 0.074, 0.017, 0.094 + i * 0.036, 0.006, 0.042, 0.014, black)
+      }
+    }
+  }
+  if (u.id === 1 || u.gear === 2) {
+    const scope = u.id === 1 ? 0.207 : 0.086
+    add(weapon, 'drum', 0, 0.105, 0.052, 0.076, scope, 0.076, black).rotation.x = Math.PI / 2
+    add(weapon, 'light', 0, 0.105, 0.053 + scope / 2, 0.042, 0.043, 0.004, glass)
+  }
+  const muzzle = joint(barrel, 0, 0, tube)
+  return (p: Pose, phase: number) => {
+    const { run, stride, crouch, fireTime } = p
+    const shot = p.shot
+    const sway = run * Math.sin(2 * Math.PI * stride)
+    const bob = run * Math.cos(4 * Math.PI * (stride - 0.16))
+    const breath = (1 - run) * (1 - shot.aim) * Math.sin(phase)
+    hip.position.y = 0.451 - 0.15 * crouch - 0.036 * run - 0.014 * bob + 0.004 * breath
+    hip.position.x = 0.021 * sway
+    for (const { s, thigh, knee, ankle } of legs) {
+      const leg = legPose(s, stride, run, crouch, hip.position.y)
+      thigh.rotation.x = leg.thigh
+      knee.rotation.x = leg.knee
+      ankle.rotation.x = leg.ankle
+    }
+
+    chest.rotation.x = 0.12 + run * 0.19 + crouch * 0.23 - 0.31 * p.hit - shot.kick * spec.climb * 0.48
+    chest.rotation.y = -0.15 * sway
+    chest.rotation.z = 0.046 * sway
+    head.rotation.set(-chest.rotation.x * 0.74, 0.12 * sway + 0.055 * breath, -0.036 * sway)
+    const ready = u.watch ? 0.07 : 0.16
+    aim.position.y = 0.161 + shot.aim * 0.036
+    aim.position.z = 0.01 - shot.kick * spec.recoil
+    aim.rotation.x = -chest.rotation.x + ready * (1 - shot.aim) + 0.25 * run - shot.kick * spec.climb
+    aim.rotation.z = -run * 0.28
+    slide.position.z = -0.018 - 0.073 * shot.bolt
+    barrel.position.z = 0.219 - (heavy ? 0.044 : 0.012) * shot.kick
+    if (rotary) barrel.rotation.z = 2 * Math.PI * smooth(fireTime / 0.72)
+    energy.scale.z = 0.055 + 0.087 * shot.charge
     return muzzle
   }
 }
@@ -250,7 +325,7 @@ export function figure(b: Parts, u: Unit, index: number) {
   return (p: Pose, phase: number, selected: number) => {
     base.position.set(p.x, 0, p.z)
     base.scale.setScalar(p.alive ? 1 : 0)
-    body.scale.setScalar(0.94)
+    body.scale.setScalar(bodyScale)
     body.rotation.y = p.angle
     const filming = selected === -1
     if (filming) stand.scale.setScalar(0)

@@ -50,6 +50,25 @@ The camera follows a moving unit through turns, frames a shot over the shooter's
 
 ![Vale firing on a moving sentry during overwatch](docs/action-camera.jpg)
 
+### Ranger armour and movement
+
+![Six Ranger poses rendered from the squad models](docs/ranger-poses.png)
+
+This model study shows Vale running, Kesh aiming and IX-7 crouching above Rook, Sira and AX-4. The models share a joint rig. Each suit has segmented armour, knee guards, shoulder markings and a vented power pack. Fitting plating, a smart sight or jump boots changes the visible equipment at the next deployment.
+
+Rangers crouch automatically beside cover. They rise to fire, then settle back. Legs alternate between planted steps and forward swings. These poses use the existing cover and movement rules.
+
+| Ranger | Weapon | Firing motion |
+| --- | --- | --- |
+| Vale | Assault carbine | Short recoil and cycling slide |
+| Kesh | Precision rifle | Long barrel, deliberate recoil and slow recovery |
+| IX-7 | Pulse rifle | Green charge indicator and light kick |
+| Rook | Rotary cannon | Spinning barrel cluster and heavy recoil |
+| Sira | Scout carbine | Compact barrel with rapid recovery |
+| AX-4 | Twin railgun | Paired rails slide back together |
+
+Each firing animation represents one resolved attack, including overwatch. Damage, hit chances and AP costs are unchanged.
+
 ## Explore the frontier
 
 Each of the six stations has a local system with four signals. New campaigns generate names, planets, contacts and terrain from a saved seed. Earlier saves get an unexplored chart. On **Explore**, select a signal and scan it. The first scan in each system advances the campaign one day. The other scans in that system are free. Travel via **Sector map** to survey another system.
@@ -208,7 +227,8 @@ Orders can change during a tactical pause or live combat. Every sortie starts in
 | `src/tacticalCamera.ts` | View presets, framing and projected tile controls |
 | `src/tactics.ts` | Grid movement, cover, damage, AI and squad abilities |
 | `src/playback.ts` | Timed poses from movement, attack and healing events |
-| `src/miniatures.ts` | Articulated Rangers and security drones |
+| `src/miniatures.ts` | Articulated Rangers, equipment and security drones |
+| `src/soldierMotion.ts` | Weapon timing and two-bone leg animation |
 | `src/interior.ts` | Instanced scenery, equipment and tactical scene updates |
 | `src/effects.ts` | Shield impacts, debris, expanding shockwaves and flares |
 | `src/view.ts` | Three.js scene, model loading, camera, effects and tactical board |

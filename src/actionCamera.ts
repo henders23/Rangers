@@ -1,3 +1,4 @@
+import { weapons } from './soldierMotion.ts'
 import * as T from 'three'
 import { pose, sequence, tileX, tileZ } from './playback.ts'
 import type { Tactical, Cue } from './tactics.ts'
@@ -91,7 +92,7 @@ export class ActionCamera {
           ? 'Overwatch'
           : actor.hostile
             ? 'Incoming fire'
-            : 'Rifle fire'
+            : weapons[actor.id].name
         : 'Advance'
     let outcome = ''
     if (cue.kind === 'step') {
@@ -155,11 +156,11 @@ export class Gunfire extends T.Group {
     this.sparks.frustumCulled = false
     this.add(this.bolt, this.plasma, this.sparks, this.glow)
   }
-  paint(cue: Shot, u: number, enemy: boolean, source: T.Vector3) {
+  paint(cue: Shot, u: number, enemy: boolean, source: T.Vector3, id = -1) {
     const aim = point(cue.to, cue.hit ? (enemy ? 0.57 : 0.44) : 1.12)
     const direction = aim.clone().sub(source).setY(0).normalize()
     if (!cue.hit) aim.addScaledVector(direction, 1.25)
-    const color = enemy ? 0xff5228 : 0x56deff
+    const color = enemy ? 0xff5228 : (weapons[id]?.color ?? 0x56deff)
     this.bolt.visible = u >= 0.29 && u < 0.49
     if (this.bolt.visible) {
       const end = source.clone().lerp(aim, clamp((u - 0.29) / 0.17))

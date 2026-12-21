@@ -1,3 +1,4 @@
+import { weapons } from './soldierMotion.ts'
 import { Gunfire, type ActionCamera } from './actionCamera.ts'
 import { TacticalCamera } from './tacticalCamera.ts'
 import { Orrery } from './planets.ts'
@@ -298,7 +299,7 @@ export function drawAction(t: Tactical, action: ActionCamera, time: number) {
   if (!sample) return
   const muzzle = interior.closeup(t, action.track, time, sample.cue.actor)
   gunfire.visible = sample.cue.kind === 'fire'
-  if (sample.cue.kind === 'fire') gunfire.paint(sample.cue, sample.u, sample.enemy, muzzle)
+  if (sample.cue.kind === 'fire') gunfire.paint(sample.cue, sample.u, sample.enemy, muzzle, t.units[sample.cue.actor].id)
   renderer.render(scene, action.camera)
   return sample
 }
@@ -395,10 +396,9 @@ export function draw(now: number, animate: boolean) {
   }
   if (mode === 'deck') {
     dirty =
-      interior.paint(now, animated(), false, (from, to, hit, enemy) => {
-        const a = new T.Vector3(tileX(from), 0.67, tileZ(from))
-        const b = new T.Vector3(tileX(to), hit ? 0.47 : 0.95, tileZ(to))
-        streak(a, b, enemy ? 0xff7955 : 0xa3edff)
+      interior.paint(now, animated(), false, (muzzle, to, hit, id) => {
+        const target = new T.Vector3(tileX(to), hit ? 0.47 : 0.95, tileZ(to))
+        streak(muzzle, target, weapons[id]?.color ?? 0xff7955)
       }) || dirty
   }
   if (mode === 'battle' && fx.draw(now, lightMode)) dirty = true

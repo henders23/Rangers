@@ -20,6 +20,7 @@ function unit(name: string, pos: number, hp: number, hostile = false) {
     kills: 0,
     support: 0,
     id: -1,
+    gear: 0,
     role: 'Drone',
     speed: 3,
     accuracy: 0,
@@ -62,7 +63,7 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
     units: [
       ...roster.slots.map((id, i) => {
         const data = stats(roster, id, kits)
-        return { ...unit(profiles[id].name, [8, 24, 40][i], data.hp), ...data }
+        return { ...unit(profiles[id].name, [8, 24, 40][i], data.hp), ...data, gear: roster.members[id].gear }
       }),
       ...[7, 23, 46].map((p, i) => unit('Drone ' + (i + 1), p, rescue ? 7 : 8, true)),
     ],

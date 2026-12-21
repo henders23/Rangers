@@ -215,7 +215,7 @@ export class Interior {
     now: number,
     animate: boolean,
     reset = false,
-    fire?: (from: number, to: number, hit: boolean, enemy: boolean) => void,
+    fire?: (muzzle: T.Vector3, to: number, hit: boolean, id: number) => void,
   ) {
     const t = this.scene!
     const time = animate ? now - this.start : this.track.duration
@@ -225,9 +225,13 @@ export class Interior {
     if (!reset && moving && now - this.last < 16) return false
     if (animate && fire)
       for (const { cue, start, length } of this.track.clips) {
-        const when = this.start + start + length * 0.31
-        if (cue.kind === 'fire' && this.last < when && now >= when)
-          fire(cue.from, cue.to, cue.hit, t.units[cue.actor].hostile)
+        const release = start + length * 0.29
+        const when = this.start + release
+        if (cue.kind === 'fire' && this.last < when && now >= when) {
+          // Sample the actual barrel at release even if a frame missed the flash.
+          const muzzle = this.actors[cue.actor](pose(t, cue.actor, this.track, release), now * 0.003, t.selected)
+          fire(muzzle.getWorldPosition(new T.Vector3()), cue.to, cue.hit, t.units[cue.actor].id)
+        }
       }
     this.live = moving
     this.last = now

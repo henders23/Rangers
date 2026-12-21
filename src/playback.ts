@@ -1,4 +1,5 @@
-import { col, row, type Cue, type Tactical } from './tactics.ts'
+import { smooth, firingCycle } from './soldierMotion.ts'
+import { col, row, covered, type Cue, type Tactical } from './tactics.ts'
 
 // The simulator remains authoritative. Play its ordered steps and hits without
 // running combat again, including reaction fire partway through a route.
@@ -38,6 +39,9 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
     hit = 0,
     healing = 0,
     alive = !!unit.hp
+  let stride = 0, run = 0, fireTime = -1
+  const stance = (p: number) => unit.hostile ? 0 : unit.guard ? 1 : covered(t, p) ? 0.86 : unit.watch ? 0.36 : 0
+  let crouch = stance(unit.pos)
   let located = false,
     fall = 0
   for (const [i, { cue, start, length }] of track.clips.entries()) {
@@ -48,6 +52,15 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
       if (u < 1 && !located) {
         x = tileX(cue.from) + dx * Math.max(0, u)
         z = tileZ(cue.from) + dz * Math.max(0, u)
+        if (!unit.hostile) {
+          const before = track.clips[i - 1]?.cue
+          const after = track.clips[i + 1]?.cue
+          const enter = before?.kind === 'step' && before.actor === index ? 1 : smooth(u / 0.25)
+          const exit = after?.kind === 'step' && after.actor === index ? 1 : smooth((1 - u) / 0.25)
+          stride = Math.max(0, u)
+          run = enter * exit
+          crouch = stance(cue.from) * (1 - enter) + stance(cue.to) * (1 - exit)
+        }
         located = true
       }
       if (u >= 0 && u < 1) {
@@ -71,7 +84,10 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
       if (u >= 0 && u < 1) {
         if (cue.actor === index) {
           angle = Math.atan2(col(cue.to) - col(cue.from), row(cue.to) - row(cue.from))
-          kick = Math.max(0, 1 - Math.abs(u - 0.4) * 4)
+          fireTime = u
+          if (unit.hostile) kick = Math.max(0, 1 - Math.abs(u - 0.4) * 4)
+          // Rise before discharge and settle back into the same cover.
+          crouch *= 1 - smooth(u / 0.24) * (1 - smooth((u - 0.68) / 0.32))
         }
         if (track.cinematic && cue.target === index)
           angle = Math.atan2(col(cue.from) - col(cue.to), row(cue.from) - row(cue.to))
@@ -80,5 +96,7 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
     }
     if (cue.kind === 'heal' && cue.target === index && u >= 0 && u < 1) healing = Math.sin(Math.PI * u)
   }
-  return { x, z, angle, gait, kick, hit, healing, alive, fall }
+  const shot = firingCycle(unit.id, fireTime)
+  if (!unit.hostile) kick = shot.kick
+  return { x, z, angle, gait, kick, hit, healing, alive, fall, stride, run, crouch, fireTime, shot }
 }
