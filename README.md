@@ -31,6 +31,29 @@ Open the local address printed by Vite. Run `npm test` for simulation tests, `np
 
 The game saves automatically in local storage at station checkpoints. Reloading during combat returns you to your last checkpoint. Settings → New campaign replaces the save after confirmation. **Export save** downloads a JSON backup. **Import save** previews the day, station, credits and escort count before replacing your current campaign. Settings stay local to the browser.
 
+## Squad camera
+
+Launch a battle from **Squad → Lifeline** or scan a landing site in **Explore**. Use the controls across the top of the battlefield to compare views without spending actions. These screenshots show the same squad and cover at the start of a derelict mission.
+
+| [Tactical](docs/tactical.jpg) | [Isometric](docs/isometric.jpg) | [Overhead](docs/overhead.jpg) |
+| --- | --- | --- |
+| ![Angled perspective](docs/tactical.jpg) | ![Isometric deck](docs/isometric.jpg) | ![Overhead deck](docs/overhead.jpg) |
+| The default perspective brings nearby Rangers forward and shows the height of cover. | Equal scale on all three axes makes it easy to compare paths. | A near-vertical view reveals tiles hidden behind units or tall cover. |
+
+Rotate in quarter turns with the curved arrows. Scroll over the battlefield or click **− / +** to zoom from 100% to 200%. Zoom follows the selected Ranger. Right-drag to pan while zoomed. Click the percentage to restore the starting orientation and zoom. The browser remembers the view across missions and reloads.
+
+## Explore the frontier
+
+Each of the six stations has a local system with four signals. New campaigns generate names, planets, contacts and terrain from a saved seed. Earlier saves get an unexplored chart. On **Explore**, select a signal and scan it. The first scan in each system advances the campaign one day. The other scans in that system are free. Travel via **Sector map** to survey another system.
+
+- **Mineral trace** opens a planetary landing. Clear the sentries and collect a sample at the gold marker. Spires block fire and rocks provide cover.
+- **Distress beacon** opens a derelict. Read the console, then recover the recorder at the second marker. You can avoid the sentries. Each interaction takes one action on the marked tile or an adjacent tile.
+- **Radio signal** opens an exchange with a local envoy. **Gravity spike** reveals an anomaly. Each lets you choose between data and credits.
+
+Scanned expeditions also appear on the local mission board. Each success grants credits and two data, once per site. An interrupted expedition can be retried. Spend data in **Explore → Research** on shields, Ranger accuracy, torpedo reload speed or post-mission hull repairs. The surveys are optional and leave story progression intact.
+
+![A first contact in the system survey](docs/envoy.jpg)
+
 ## Command Vanguard
 
 Open **Command** from the bridge. Select a second candidate at the bottom of a department to compare their skills. Recruiting assigns the officer immediately. You can hire both and switch for free. Only the officer on duty in each department gets credit for a mission win. Two wins promote an ensign to lieutenant. Five wins promote them to commander. Each promotion improves their specialty.
@@ -68,7 +91,7 @@ Jump to **Vela Anchorage** to see the ringed planet. Each station has its own or
 
 Choose **Squad → Lifeline** to see the rescue deck. Rangers follow the actual route between crates, pivot to fire and brace under fire. An overwatch shot can interrupt a hovering drone while it moves. A gold ring marks the selected Ranger. A green pulse indicates healing.
 
-![The Lifeline rescue deck with armored Rangers and security drones](docs/boarding.jpg)
+![A Ranger squad on the surface of a frozen planet](docs/landing.jpg)
 
 ## Desktop settings
 
@@ -171,6 +194,9 @@ Orders can change during a tactical pause or live combat. Every sortie starts in
 | `src/save.ts` | Station checkpoint validation and migration |
 | `src/battle.ts` | Ship systems, power, fleet simulation and victory conditions |
 | `src/engineering.ts` | Crew assignments, compartment damage, fires and repair clocks |
+| `src/survey.ts` | System generation, encounters, expeditions and research |
+| `src/planets.ts`, `src/landscape.ts` | Procedural planets and outdoor battlefields |
+| `src/tacticalCamera.ts` | View presets, framing and projected tile controls |
 | `src/tactics.ts` | Grid movement, cover, damage, AI and squad abilities |
 | `src/playback.ts` | Timed poses from movement, attack and healing events |
 | `src/miniatures.ts` | Articulated Rangers and security drones |
@@ -179,8 +205,8 @@ Orders can change during a tactical pause or live combat. Every sortie starts in
 | `src/view.ts` | Three.js scene, model loading, camera, effects and tactical board |
 | `src/main.ts` | Interface, input, audio, save handling and game loop |
 
-Five project-supplied GLBs are packaged under `public/ships/` with laptop variants in `public/ships/light/`. Models 01–05 correspond to escort, Vanguard, alien, machine and raider. Optimized copies use reduced texture sizes, simplified meshes and meshopt compression. Haven, the Ranger portraits and the eight original officer portraits use generated artwork. The five other orbital views are pre-rendered procedural landscapes. The emblem and tactical pieces are original to this prototype. Fonts are served locally through Fontsource. UI icons are from Lucide.
+Five project-supplied GLBs are packaged under `public/ships/` with laptop variants in `public/ships/light/`. Models 01–05 correspond to escort, Vanguard, alien, machine and raider. Optimized copies use reduced texture sizes, simplified meshes and meshopt compression. Haven, the Ranger portraits, the eight original officer portraits and the three envoy portraits use generated artwork. The five other orbital views are pre-rendered procedural landscapes. The emblem and tactical pieces are original to this prototype. Fonts are served locally through Fontsource. UI icons are from Lucide.
 
 ## Current limits
 
-Three sectors, six stations and 15 authored operations across all branches plus repeatable patrols, rescues, defenses, liberations, fleet clashes and Red Watch. Task forces follow fixed circuits. One orbital clash can be active at a time alongside raider attacks. Ship interiors use a four-room engineering schematic and three bridge layouts. You can command two escorts and keep additional ships in reserve. Squad figures use stylized articulated models. Orbital scenery is static.
+Three sectors, six stations and 15 authored operations across all branches plus repeatable patrols, rescues, defenses, liberations, fleet clashes and Red Watch. Task forces follow fixed circuits. One orbital clash can be active at a time alongside raider attacks. Ship interiors use a four-room engineering schematic and three bridge layouts. You can command two escorts and keep additional ships in reserve. Squad figures use stylized articulated models. Station backgrounds are static. Local surveys use animated planets. All squad maps use an 8 × 6 grid with a single walkable level.

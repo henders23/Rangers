@@ -195,6 +195,7 @@ export function postMedics(g: Campaign, t: Tactical) {
   const extra = bonuses(g.command).health
   for (const u of t.units)
     if (!u.hostile) {
+      if (g.survey.tech[1]) u.accuracy += 8
       u.max += extra
       u.hp += extra
     }

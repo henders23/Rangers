@@ -4,6 +4,7 @@ import type { Unit } from './tactics.ts'
 import type { pose } from './playback.ts'
 
 const geometries = {
+  rock: new T.DodecahedronGeometry(0.5),
   block: new T.BoxGeometry(),
   armor: new RoundedBoxGeometry(1, 1, 1, 1, 0.15),
   dome: new T.SphereGeometry(0.5, 12, 8),
@@ -243,7 +244,7 @@ export function figure(b: Parts, u: Unit, index: number) {
   const marker = b.add(base, 'hoop', 0, 0.034, 0, 0.84, 1, 0.84, 0xffb43b)
   const healing = b.add(base, 'hoop', 0, 0.04, 0, 0.8, 1, 0.8, 0x42ffae)
   return (p: Pose, phase: number, selected: number) => {
-    base.position.set(p.x, 0, p.z + 0.12)
+    base.position.set(p.x, 0, p.z)
     base.scale.setScalar(p.alive ? 1 : 0)
     body.scale.setScalar(0.94)
     body.rotation.y = p.angle

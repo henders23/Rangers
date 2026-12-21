@@ -1,3 +1,4 @@
+import { newSurvey, expeditions } from './survey.ts'
 import { newCommand, bonuses, redWatch, serviceReport, type DefenseResult } from './command.ts'
 import { newWar, interventions, resolveClash } from './war.ts'
 import { continuation, eligible, pending } from './story.ts'
@@ -26,6 +27,7 @@ export type Mission = {
   story: number
   reward: number
   enemies: Ship[]
+  site?: number
   side?: number
   capture?: boolean
   briefing: string
@@ -118,9 +120,10 @@ export const upgrades = {
   guns: ['Rail accelerator', '+3 damage per battery volley', 600],
   shield: ['Shield matrix', '+15 maximum shields', 400],
 } as const
-export function newGame() {
+export function newGame(seed = 1) {
   return {
-    version: 7,
+    version: 8,
+    survey: newSurvey(seed),
     command: newCommand(),
     war: newWar(),
     alliance: -1,
@@ -141,7 +144,8 @@ export function newGame() {
 }
 export type Campaign = ReturnType<typeof newGame>
 export const maxHull = (g: Campaign) => 100 + g.level.armor * 30
-export const maxShield = (g: Campaign) => 40 + g.level.shield * 15 + bonuses(g.command).shield
+export const maxShield = (g: Campaign) =>
+  40 + g.level.shield * 15 + bonuses(g.command).shield + (g.survey.tech[0] ? 8 : 0)
 export const story = (g: Campaign) =>
   pending(g) ? undefined : missions.find((m) => m.story && eligible(g, m) && !g.completed.includes(m.id))
 export const available = (g: Campaign) =>
@@ -181,6 +185,8 @@ export function resolve(
   fraction = 0.75,
   defense?: DefenseResult,
 ) {
+  const away = expeditions(g).find((job) => job.id === m.id)
+  if (away) m = away
   const watch = redWatch(g)
   const interception = m.id === watch.id
   if (interception) m = watch
@@ -190,7 +196,13 @@ export function resolve(
   const repeat = m.id === patrol(g).id
   const rescue = m.id === lifeline(g).id
   if (
-    (!interception && !intervention && !response && !repeat && !rescue && !available(g).includes(m)) ||
+    (!away &&
+      !interception &&
+      !intervention &&
+      !response &&
+      !repeat &&
+      !rescue &&
+      !available(g).includes(m)) ||
     m.port !== g.port
   )
     return
@@ -204,7 +216,13 @@ export function resolve(
   g.hull = win ? Math.max(1, hull) : Math.max(hull, Math.ceil(maxHull(g) * 0.65))
   if (win) {
     if (!response && !intervention) reputation(g, stations[g.port].faction, 1)
-    if (repeat) g.patrols++
+    if (g.survey.tech[3] && g.hull < maxHull(g)) {
+      const points = Math.min(10, maxHull(g) - g.hull)
+      g.hull += points
+      lines.push('Field synthesis · +' + points + ' hull')
+    }
+    if (away) g.survey.sites[g.port][away.site!] = 1
+    else if (repeat) g.patrols++
     else if (rescue) g.roster.rescues++
     else if (!response && !intervention && !interception) g.completed.push(m.id)
     g.credits += m.reward

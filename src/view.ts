@@ -1,3 +1,6 @@
+import { TacticalCamera } from './tacticalCamera.ts'
+import { Orrery } from './planets.ts'
+import type { system } from './survey.ts'
 import { Effects, lossEffect } from './effects.ts'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -22,9 +25,8 @@ const renderer = createRenderer()
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6))
 const scene = new T.Scene()
 const perspective = new T.PerspectiveCamera(34, 1, 0.01, 100)
-const ortho = new T.OrthographicCamera(-4.15, 4.15, 2.98, -2.47, 0.1, 100)
-ortho.position.set(0, 7.5, 7)
-ortho.lookAt(0, 0, 0)
+export const deckCamera = new TacticalCamera()
+
 const fx = new Effects()
 const stage = new T.Group()
 scene.add(stage, new T.HemisphereLight(0xe1efff, 0x475e85, 1.85))
@@ -122,6 +124,7 @@ function vessel(id: string, ship: Ship, x: number, y: number, size: number, angl
 }
 function clear(next: string) {
   renderer.shadowMap.enabled = keyLight.castShadow = next === 'deck' && !lightMode
+  if (mode === 'survey') canvas.removeAttribute('style')
   mode = next
   objects.clear()
   stage.clear()
@@ -230,7 +233,7 @@ export function syncShips(b: Battle) {
 }
 // Project shot endpoints to the screen. A beam can fade without redrawing the fleet.
 function streak(a: T.Vector3, b: T.Vector3, color: number) {
-  const camera = mode === 'deck' ? ortho : perspective
+  const camera = mode === 'deck' ? deckCamera.camera : mode === 'survey' ? orrery.camera : perspective
   camera.updateMatrixWorld()
   const bounds = canvas.getBoundingClientRect()
   const screen = (v: T.Vector3) => {
@@ -269,17 +272,37 @@ function beam(s: Shot) {
   streak(a, b, s.kind === 'torpedo' ? 0xffba44 : s.from.startsWith('e') ? 0xff533d : 0x79efff)
 }
 
+const orrery = new Orrery()
+let chartSeed = -1
+export function survey(sys: ReturnType<typeof system>) {
+  if (mode !== 'survey' || chartSeed !== sys.seed) {
+    clear('survey')
+    chartSeed = sys.seed
+    vessel('wreck', sys.wreck, 0, 0, 1, sys.wreck === 'raider' ? -1 : 2.05)
+    orrery.mount(stage, sys, objects.get('wreck')!)
+  }
+  resize()
+}
 const interior = new Interior()
 export const animated = () => !still && motion.matches
 export function deck(t: Tactical, style: DeckStyle) {
   if (mode !== 'deck') clear('deck')
-  interior.mount(stage, t, style, lightMode, animated())
+  interior.mount(stage, t, style, lightMode, animated(), deckCamera.camera.position.z > 0.1)
   resize()
 }
 export function deckTime() {
   return animated() ? interior.remaining : 0
 }
 export function resize() {
+  if (mode === 'survey') {
+    const box = document.querySelector('.systemScene')!.getBoundingClientRect()
+    Object.assign(canvas.style, {
+      left: box.left + 'px',
+      top: box.top + 'px',
+      width: box.width + 'px',
+      height: box.height + 'px',
+    })
+  } else if (canvas.style.width) canvas.removeAttribute('style')
   const w = canvas.clientWidth,
     h = canvas.clientHeight
   if (!w || !h) return
@@ -289,6 +312,7 @@ export function resize() {
   )
     renderer.setSize(w, h, false)
   const aspect = w / h
+  if (mode === 'survey') orrery.resize(aspect)
   perspective.aspect = aspect
   perspective.position.z =
     mode === 'inspect'
@@ -337,7 +361,7 @@ let lastPaint = 0
 export function draw(now: number, animate: boolean) {
   // Stop continuous motion on slow renderers. Controls and fire effects always redraw.
   if (
-    animate &&
+    (animate || mode === 'survey') &&
     !still &&
     motion.matches &&
     now - lastPaint > (lightMode ? 50 : 33) &&
@@ -370,7 +394,11 @@ export function draw(now: number, animate: boolean) {
       obj.position.z = 0.018 * Math.sin(time * 0.9 + i)
     }
   }
+  if (mode === 'survey') orrery.spin(time)
   lastPaint = now
-  renderer.render(scene, mode === 'deck' ? ortho : perspective)
+  renderer.render(
+    scene,
+    mode === 'deck' ? deckCamera.camera : mode === 'survey' ? orrery.camera : perspective,
+  )
   dirty = false
 }

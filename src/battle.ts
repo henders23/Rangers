@@ -48,6 +48,7 @@ function target(model: Ship, scale: number): Vessel {
 }
 export function engage(g: Campaign, m: Mission) {
   const kit = bonuses(g.command)
+  if (g.survey.tech[2]) kit.reload--
   const escorts = support(g, m)
   const allyModel: Ship = m.side === undefined ? 'escort' : forces[m.side].model
   const scale = m.id === 'dawn' ? 1.45 : m.story >= 6 ? 1.25 : m.id === 'gate' ? 1.15 : 1

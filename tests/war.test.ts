@@ -170,7 +170,7 @@ test('v5 migration keeps existing standings and grants a fresh four-day window',
   old.frontier.standing = [3, 4, 2]
   old.alliance = 1
   const g = decodeCheckpoint(JSON.stringify(old))!
-  assert.equal(g.version, 7)
+  assert.equal(g.version, 8)
   assert.equal(g.war.clash?.deadline, 32)
   assert.equal(g.alliance, 1)
   assert.deepEqual(g.frontier, old.frontier)

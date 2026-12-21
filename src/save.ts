@@ -1,3 +1,4 @@
+import { newSurvey, validSurvey } from './survey.ts'
 import { newCommand, validCommand } from './command.ts'
 import { newWar, validWar } from './war.ts'
 import { newFrontier, validFrontier } from './frontier.ts'
@@ -19,7 +20,8 @@ export function decodeCheckpoint(raw: string | null): Campaign | undefined {
         saved?.version === 4 ||
         saved?.version === 5 ||
         saved?.version === 6 ||
-        saved?.version === 7) &&
+        saved?.version === 7 ||
+        saved?.version === 8) &&
       saved.level &&
       [
         saved.day,
@@ -41,6 +43,8 @@ export function decodeCheckpoint(raw: string | null): Campaign | undefined {
       Array.isArray(saved.log) &&
       saved.log.every((entry: unknown) => typeof entry === 'string')
     ) {
+      if (saved.version < 8) saved.survey = newSurvey()
+      else if (!validSurvey(saved.survey)) return
       if (saved.version < 7) saved.command = newCommand()
       else if (!validCommand(saved.command)) return
       if (saved.version < 6) saved.war = newWar(saved.day)
@@ -48,7 +52,7 @@ export function decodeCheckpoint(raw: string | null): Campaign | undefined {
       if (saved.version === 1) {
         const g: Campaign = {
           ...saved,
-          version: 7,
+          version: 8,
           alliance: -1,
           finale: '',
           frontier: newFrontier(saved.day),
@@ -85,7 +89,7 @@ export function decodeCheckpoint(raw: string | null): Campaign | undefined {
         if (saved.version === 2)
           return {
             ...saved,
-            version: 7,
+            version: 8,
             alliance: -1,
             finale: '',
             frontier: newFrontier(saved.day),
@@ -93,19 +97,19 @@ export function decodeCheckpoint(raw: string | null): Campaign | undefined {
           }
         if (validRoster(saved.roster)) {
           if (saved.version === 3)
-            return { ...saved, version: 7, alliance: -1, finale: '', frontier: newFrontier(saved.day) }
+            return { ...saved, version: 8, alliance: -1, finale: '', frontier: newFrontier(saved.day) }
           if (
             validFrontier(saved.frontier, saved.day) &&
             validWar(saved.war, saved.day, saved.frontier.standing)
           ) {
-            if (saved.version === 4) return { ...saved, version: 7, alliance: -1, finale: '' }
+            if (saved.version === 4) return { ...saved, version: 8, alliance: -1, finale: '' }
             if (
               [-1, 0, 1, 2].includes(saved.alliance) &&
               ['', 'charter', 'keeper'].includes(saved.finale) &&
               (!saved.finale || (saved.alliance >= 0 && saved.completed.includes('dawn'))) &&
               (!saved.completed.includes('dawn') || saved.alliance >= 0)
             )
-              return { ...saved, version: 7 }
+              return { ...saved, version: 8 }
           }
         }
       }

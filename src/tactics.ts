@@ -34,6 +34,10 @@ export type Cue =
   | { kind: 'heal'; actor: number; target: number }
 export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoster()) {
   return {
+    terrain: -1,
+    derelict: false,
+    recorder: -1,
+    landSeed: 0,
     settled: false,
     defending: false,
     extraction: false,
@@ -116,6 +120,7 @@ export function result(t: Tactical) {
 }
 export function canSecure(t: Tactical) {
   const u = active(t)
+  if (t.terrain >= 0 && living(t, true).length) return false
   if (t.objective < 0 || result(t) || !u.hp || !u.ap) return false
   if (t.extraction && t.carrier >= 0) return t.carrier === u.id && u.pos === t.exit
   return distance(u.pos, t.objective) <= 1
@@ -194,13 +199,24 @@ export function act(
   if (result(t) || !u?.hp || !u.ap) return
   if (cmd === 'secure' && canSecure(t)) {
     u.support++
-    if (t.extraction && t.carrier < 0) {
+    if (t.recorder >= 0) {
+      t.objective = t.recorder
+      t.recorder = -1
+      t.log = 'Access restored. Recover the recorder at the new gold marker.'
+    } else if (t.extraction && t.carrier < 0) {
       t.carrier = u.id
       t.objective = t.exit
       t.log = u.name + ' has the engineer. Return to the green airlock.'
     } else {
       t.secured = true
-      t.log = t.extraction ? 'Engineer recovered.' : 'Bridge secured.'
+      t.log =
+        t.terrain >= 0
+          ? 'Sample collected.'
+          : t.derelict
+            ? 'Recorder recovered.'
+            : t.extraction
+              ? 'Engineer recovered.'
+              : 'Bridge secured.'
     }
   } else if (cmd === 'watch' && living(t, true).length) {
     u.watch = u.role === 'Sentry' ? 2 : 1
@@ -265,7 +281,11 @@ export function endTurn(t: Tactical, random = Math.random) {
       ? 'Drones advancing.'
       : t.extraction
         ? 'Deck clear. Return the engineer to the airlock.'
-        : 'Deck clear. Seize the bridge at the gold console.')
+        : t.terrain >= 0
+          ? 'Landing zone clear. Collect the sample at the gold marker.'
+          : t.derelict
+            ? 'Sentries down. Access the gold terminal.'
+            : 'Deck clear. Seize the bridge at the gold console.')
   t.round++
   t.medkit = true
   for (const u of living(t, false)) {

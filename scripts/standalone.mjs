@@ -24,7 +24,7 @@ let styles = css.source
 for (const x of out.filter((x) => /\.woff2?$/.test(x.fileName))) {
   styles = styles.replaceAll('/' + x.fileName, data('font/' + x.fileName.split('.').at(-1), x.source))
 }
-for (const image of ['orbit', 'orbit1', 'orbit2', 'orbit3', 'orbit4', 'orbit5', 'rangers', 'officers']) {
+for (const image of ['orbit', 'orbit1', 'orbit2', 'orbit3', 'orbit4', 'orbit5', 'rangers', 'officers', 'envoys']) {
   const path = '/' + image + '.webp'
   styles = styles.replaceAll(path, data('image/webp', await readFile('public' + path)))
 }

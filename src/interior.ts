@@ -1,3 +1,4 @@
+import { landscape } from './landscape.ts'
 import * as T from 'three'
 import { Parts, figure, joint } from './miniatures.ts'
 import { tileX, tileZ, sequence, pose } from './playback.ts'
@@ -16,10 +17,12 @@ const graphite = 0x101924,
   steel = 0x536574,
   bright = 0xb1c4ce
 
-function buildDeck(b: Parts, t: Tactical, style: DeckStyle, light: boolean) {
+function buildDeck(b: Parts, t: Tactical, style: DeckStyle, light: boolean, backWall: boolean) {
   b.reset()
   const add = b.add.bind(b)
-  const [floor, paint, neon] = palettes[style === 'escort' ? 'rescue' : style]
+  const [floor, paint, neon] = t.derelict
+    ? [0x31242b, 0x864936, 0xff8841]
+    : palettes[style === 'escort' ? 'rescue' : style]
   const u = active(t)
   const reachable = new Set(u.ap ? moves(t, u) : [])
   add(b.root, 'block', 0, -0.157, 0, 8.26, 0.188, 6.27, graphite)
@@ -127,7 +130,7 @@ function buildDeck(b: Parts, t: Tactical, style: DeckStyle, light: boolean) {
       add(bay, 'armor', 0, -0.087, 0, 0.966, 0.28, 0.213, steel)
       add(bay, 'light', 0, 0.062, 0, 0.693, 0.017, 0.037, neon)
       add(bay, 'block', 0.448, 0.039, 0, 0.087, 0.084, 0.24, graphite)
-      if (s === 1) continue
+      if (s === 1 || !backWall) continue
       add(bay, 'block', 0, 0.325, -0.11, 0.995, 0.75, 0.208, graphite)
       for (let k = 0; k < 3; k++) {
         add(
@@ -170,7 +173,7 @@ export class Interior {
   private scene: Tactical | undefined
   private last = -Infinity
   private live = false
-  mount(parent: T.Group, t: Tactical, style: DeckStyle, light: boolean, animate: boolean) {
+  mount(parent: T.Group, t: Tactical, style: DeckStyle, light: boolean, animate: boolean, backWall: boolean) {
     if (this.scene !== t) {
       this.scene = t
       this.units.reset()
@@ -182,7 +185,8 @@ export class Interior {
       this.start = performance.now()
     }
     if (!parent.children.includes(this.floor.group)) parent.add(this.floor.group, this.units.group)
-    buildDeck(this.floor, t, style, light)
+    if (t.terrain >= 0) landscape(this.floor, t, light)
+    else buildDeck(this.floor, t, style, light, backWall)
     this.paint(performance.now(), animate, true)
   }
   get remaining() {

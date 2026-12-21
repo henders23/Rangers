@@ -1,3 +1,4 @@
+import { views, type View } from './tacticalCamera.ts'
 export const bindings = {
   fleet: 'KeyF',
   pause: 'Space',
@@ -25,7 +26,15 @@ export const labels: Record<Action, string> = {
   third: 'Ranger 3',
 }
 export function defaults() {
-  return { keys: { ...bindings }, light: false, contrast: false, still: false, sound: false, volume: 60 }
+  return {
+    view: 'Tactical' as View,
+    keys: { ...bindings },
+    light: false,
+    contrast: false,
+    still: false,
+    sound: false,
+    volume: 60,
+  }
 }
 export type Options = ReturnType<typeof defaults>
 const validCode = (key: string) => /^(Key[A-Z]|Digit[0-9]|Space)$/.test(key)
@@ -42,6 +51,7 @@ export function parseOptions(raw: string | null) {
   try {
     const data = JSON.parse(raw || 'null')
     if (!data) return p
+    if (views.includes(data.view)) p.view = data.view
     for (const key of ['light', 'contrast', 'still', 'sound'] as const)
       if (typeof data[key] === 'boolean') p[key] = data[key]
     if (Number.isInteger(data.volume) && data.volume >= 0 && data.volume <= 100) p.volume = data.volume

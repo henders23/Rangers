@@ -24,7 +24,7 @@ test('import preview distinguishes a new game from corrupted or unsupported file
     { credits: -1 },
     { level: { armor: 3, guns: 0, shield: 2 } },
     { day: 0 },
-    { version: 8 },
+    { version: 9 },
     { completed: ['dawn'] },
     { frontier: null },
     { alliance: 3 },

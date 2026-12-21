@@ -66,6 +66,9 @@ import './style.css'
 import {
   createElement,
   Orbit,
+  RotateCcw,
+  RotateCw,
+  Radar,
   Waypoints,
   Crosshair,
   Users,
@@ -156,7 +159,7 @@ import {
   moves,
   type Tactical,
 } from './tactics.ts'
-import { decodeCheckpoint, readCheckpoint } from './save.ts'
+import { decodeCheckpoint } from './save.ts'
 import {
   classes,
   callSign,
@@ -184,17 +187,38 @@ import {
   recovery,
   lifeline,
 } from './roster.ts'
+import { views, magnifications } from './tacticalCamera.ts'
+import {
+  system,
+  scan,
+  investigate,
+  research,
+  expeditions,
+  expedition,
+  awayTeam,
+  firstSweep,
+  dataLeft,
+  projects,
+  cultures,
+  anomalies,
+  biomes,
+  signatures,
+  surveyKinds,
+  rewards,
+  tradePrices,
+} from './survey.ts'
 import * as view from './view.ts'
 
 const ui = document.querySelector<HTMLElement>('#ui')!
 const key = 'rangers-meridian-v1'
+const fresh = () => newGame(Math.floor(Math.random() * 4294967296))
 function restore(): Campaign {
   try {
-    return readCheckpoint(localStorage.getItem(key))
+    return decodeCheckpoint(localStorage.getItem(key)) ?? fresh()
   } catch {
     /* Storage may be unavailable in private mode. */
   }
-  return newGame()
+  return fresh()
 }
 const prefs = preferences()
 const keyName = (k: Action) => keyLabel(prefs.keys[k])
@@ -241,8 +265,8 @@ function icon(data: IconNode) {
   if (!iconCache.has(data)) iconCache.set(data, createElement(data).outerHTML)
   return iconCache.get(data)!
 }
-function btn(action: string, label: string, cls = '', disabled = false, title = '') {
-  return `<button class="${cls}" data-act="${action}" ${disabled ? 'disabled' : ''} ${title ? 'title="' + title + '" aria-label="' + title + '"' : ''}>${label}</button>`
+function btn(action: string, label: string, cls = '', disabled = false, title = '', style = '') {
+  return `<button class="${cls}" ${style ? 'style="' + style + '"' : ''} data-act="${action}" ${disabled ? 'disabled' : ''} ${title ? 'title="' + title + '" aria-label="' + title + '"' : ''}>${label}</button>`
 }
 function escapeText(value: string) {
   return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
@@ -272,9 +296,13 @@ const bar = (n: number, max: number, cls = '') =>
   `<span class="bar ${cls}"><i style="width:${Math.max(0, Math.min(100, (n / max) * 100))}%"></i></span>`
 function header() {
   const tab = (id: string, label: string, i: IconNode) =>
-    btn(id, icon(i) + label, (panel === 'loadout' ? 'command' : panel) === id ? 'on' : '')
+    btn(
+      id,
+      icon(i) + label,
+      (panel === 'research' ? 'explore' : panel === 'loadout' ? 'command' : panel) === id ? 'on' : '',
+    )
   return `<header><div class="brand"><img src="/ranger.svg" alt="">RANGERS</div>
-    <nav>${tab('', 'Bridge', Orbit)}${tab('command', 'Command', Shield)}${tab('map', 'Sector map', MapIcon)}${tab('fleet', 'Fleet', Waypoints)}${tab('yard', 'Shipyard', Wrench)}${tab('crew', 'Squad', Users)}</nav>
+    <nav>${tab('', 'Bridge', Orbit)}${tab('command', 'Command', Shield)}${tab('map', 'Sector map', MapIcon)}${tab('explore', 'Explore', Radar)}${tab('fleet', 'Fleet', Waypoints)}${tab('yard', 'Shipyard', Wrench)}${tab('crew', 'Squad', Users)}</nav>
     <div class="resources"><span>${icon(CalendarDays)} DAY ${day()}</span><span class="gold">${icon(Coins)} ${money(g.credits)}</span></div>
     <div class="tools">${btn('audio', icon(prefs.sound ? Volume2 : VolumeX), '', false, prefs.sound ? 'Mute' : 'Enable sound')}${btn('settings', icon(Settings), '', false, 'Settings')}</div></header>`
 }
@@ -321,7 +349,7 @@ function postings() {
   jobs.unshift(...interventions(g))
   const response = dispatch(g)
   if (response) jobs.unshift(response)
-  jobs.push(redWatch(g), lifeline(g))
+  jobs.push(redWatch(g), lifeline(g), ...expeditions(g))
   return jobs
 }
 function board() {
@@ -405,7 +433,7 @@ function brief(m: Mission) {
     ${btn('manageSquad', icon(Users) + (ready(g) ? g.roster.slots.map((id) => profiles[id].name).join(' · ') : blocked ? 'Squad injured · Rest or replace' : 'Squad injured · Boarding unavailable') + icon(ChevronRight), 'secondary full')}
     ${unprepared ? '<p class="warning">Bring a frigate from Hold the Line or fit two rail accelerators. Shift power to batteries and fire torpedoes as they reload.</p><div class="prefs">' + btn('brief:line', 'Hold the Line', 'secondary full') + btn('yard', 'Visit shipyard', 'secondary full') + '</div>' : ''}
     ${!unprepared && g.hull < 60 && m.enemies.length ? btn('yard', 'Low hull · Visit shipyard', 'secondary full') : ''}
-    </div></div><div class="actions">${btn('board', 'Back', 'secondary')}${btn(here ? 'launch' : 'jump:' + m.port, here ? 'Launch mission ' + icon(ArrowRight) : 'Jump to ' + ports[m.port] + ' · ' + duration(m.port), 'primary', here && blocked)}</div>`
+    </div></div><div class="actions">${btn(m.site !== undefined ? 'explore' : 'board', 'Back', 'secondary')}${btn(here ? 'launch' : 'jump:' + m.port, here ? 'Launch mission ' + icon(ArrowRight) : 'Jump to ' + ports[m.port] + ' · ' + duration(m.port), 'primary', here && blocked)}</div>`
   )
 }
 let destination = g.port
@@ -646,7 +674,7 @@ function fittingPage() {
     k = bonuses(c)
   const summary = [
     k.damage + g.level.guns * 3 + ' DMG · ' + Math.round(100 * k.speed) + '% charge speed',
-    k.ammo + ' × ' + k.torpedo + ' DMG · ' + k.reload + 's reload',
+    k.ammo + ' × ' + k.torpedo + ' DMG · ' + (k.reload - Number(g.survey.tech[2])) + 's reload',
     Math.round(k.repairs * 100) + '% repairs · ' + (k.shutters ? 'Armored' : 'Standard') + ' doors',
   ]
   return `<div class="shipSlots">${slots
@@ -912,6 +940,7 @@ function report() {
     (squadReport.length && !choices.length
       ? btn('crew', icon(Users) + (ready(g) ? 'Review squad' : 'Manage injuries'), 'secondary full')
       : '') +
+    (mission.site !== undefined ? btn('explore', 'Return to survey', 'secondary full') : '') +
     (captured && !choices.length
       ? btn('fleet', icon(Waypoints) + ' Inspect new escort', 'secondary full')
       : '') +
@@ -967,6 +996,156 @@ function modal() {
   }
 }
 const sky = document.querySelector('#sky')!
+let signal = 0
+function surveyPage(sys: ReturnType<typeof system>) {
+  const s = g.survey,
+    row = s.sites[g.port],
+    data = dataLeft(s)
+  const index = signal,
+    status = row[index],
+    culture = cultures[sys.culture],
+    anomaly = anomalies[sys.anomaly]
+  const site = expedition(g, index)
+  const desc = [
+    biomes[sys.biome] + ' · ' + sys.gravity + ' g',
+    'Silent vessel · Archive deck',
+    culture.name,
+    anomaly[0],
+  ]
+  const lab = panel === 'research'
+  let detail = ''
+  if (status < 0) {
+    detail =
+      '<p>' +
+      [
+        'A mineral deposit is pulsing beneath the surface. Scan the terrain for a safe landing zone.',
+        'A distress call repeats from a vessel with no engine signature. Scan for life signs.',
+        'An encrypted broadcast follows the rotation of the planet. Isolate its source.',
+        'The orbital rings are shifting. Map the gravity field to locate the disturbance.',
+      ][index] +
+      '</p>' +
+      btn(
+        'scan',
+        icon(Scan) + 'Scan signal · ' + (firstSweep(s, g.port) ? '1 day' : 'Free'),
+        'primary full',
+      ) +
+      '<p class="hint">The first scan in each system takes one day. Further scans here are free.</p>'
+  } else {
+    if (index === 2)
+      detail += '<div class="envoy" style="background-position:' + sys.culture * 50 + '% 44%"></div>'
+    if (status > 0) {
+      detail +=
+        '<p>' +
+        (status === 2
+          ? 'Survey rights sold.'
+          : index === 2
+            ? culture.reply
+            : ['Sample recovered.', 'Recorder recovered.', '', 'Anomaly mapped.'][index]) +
+        '</p><strong class="mint">Complete · +' +
+        (status === 2 ? money(tradePrices[index]) : rewards[index] + ' data') +
+        '</strong>'
+    } else if (site) {
+      detail +=
+        '<p>' +
+        site.briefing +
+        '</p><small class="gold">' +
+        money(site.reward) +
+        ' · 2 data</small>' +
+        btn('brief:' + site.id, 'Mission briefing ' + icon(ArrowRight), 'primary full')
+    } else {
+      detail +=
+        '<p>' +
+        (index === 2 ? '“' + culture.greeting + '”' : anomaly[1]) +
+        '</p>' +
+        btn(
+          'investigate:1',
+          (index === 2 ? culture.exchange : 'Study anomaly') + ' · ' + rewards[index] + ' data',
+          'primary full',
+        ) +
+        btn(
+          'investigate:2',
+          (index === 2 ? culture.trade : 'Sell readings') + ' · ' + money(tradePrices[index]),
+          'secondary full',
+        )
+    }
+  }
+  const lines = sys.position
+    .map(
+      ([x, y]) =>
+        '<ellipse cx="9" cy="49" rx="' +
+        Math.hypot(x - 9, (y - 49) * 0.88) +
+        '" ry="' +
+        Math.hypot((x - 9) / 0.88, y - 49) +
+        '"/>',
+    )
+    .join('')
+  const markers = sys.position
+    .map(([x, y], i) =>
+      btn(
+        'signal:' + i,
+        '<span>' +
+          sys.names[i] +
+          '<small>' +
+          (row[i] > 0 ? 'Complete' : row[i] === 0 ? surveyKinds[i] : signatures[i]) +
+          '</small></span>',
+        'signal' + (!lab && i === index ? ' selected' : '') + (row[i] > 0 ? ' done' : ''),
+        false,
+        sys.names[i],
+        'left:' + x + '%;top:' + y + '%;--diameter:' + [13, 15, 16, 20][i],
+      ),
+    )
+    .join('')
+  const researchList = projects
+    .map((project, i) =>
+      btn(
+        'research:' + i,
+        '<div><strong>' +
+          project.name +
+          '</strong><p>' +
+          project.detail +
+          '</p></div><small>' +
+          (s.tech[i] ? 'Fitted' : project.cost + ' data') +
+          '</small>',
+        'project' + (s.tech[i] ? ' done' : ''),
+        s.tech[i] || data < project.cost,
+      ),
+    )
+    .join('')
+  return (
+    '<main class="exploration"><div class="chartTitle"><small class="gold">' +
+    ports[g.port] +
+    ' / Local survey</small><h2>' +
+    sys.name +
+    ' system</h2></div>' +
+    '<div class="systemScene"><svg viewBox="0 0 100 100" preserveAspectRatio="none">' +
+    lines +
+    '</svg>' +
+    markers +
+    '</div>' +
+    '<div class="chartFooter">' +
+    btn('map', icon(MapIcon) + 'Change system', 'secondary') +
+    '<small>' +
+    row.filter((v) => v >= 0).length +
+    ' / 4 scanned</small></div>' +
+    '<aside class="surveyPanel"><div class="labLink"><small>' +
+    data +
+    ' data</small>' +
+    btn(lab ? 'explore' : 'research', icon(Cpu) + (lab ? 'Survey' : 'Research'), 'secondary') +
+    '</div>' +
+    (lab
+      ? '<small class="gold">Vanguard / Laboratory</small><h2>Research</h2>' + researchList
+      : '<small class="gold">' +
+        (status < 0 ? 'Unscanned signal' : surveyKinds[index]) +
+        '</small><h2>' +
+        sys.names[index] +
+        '</h2><h3>' +
+        (status < 0 ? signatures[index] : desc[index]) +
+        '</h3>' +
+        detail) +
+    '</aside></main>'
+  )
+}
+
 function render() {
   sky.setAttribute('data-port', String(g.port))
   if (tactical) {
@@ -975,6 +1154,12 @@ function render() {
   }
   if (battle) {
     renderBattle(battle)
+    return
+  }
+  if (panel === 'explore' || panel === 'research') {
+    const sys = system(g.survey, g.port)
+    ui.innerHTML = header() + surveyPage(sys)
+    view.survey(sys)
     return
   }
   if (panel === 'fleet') {
@@ -1167,27 +1352,62 @@ function renderBattle(b: Battle) {
       </div>
     </div></div>${b.intrusion === 'alert' ? boarderAlert(b) : damagePanel ? damageControl(b) : withdrawBox()}`
 }
+const camera = view.deckCamera
+let lastDeck: Tactical | undefined
+function cameraControls() {
+  return (
+    '<div class="cameraBar"><div>' +
+    views.map((v, i) => btn('view:' + i, v, prefs.view === v ? 'current' : '')).join('') +
+    '</div><div>' +
+    btn('rotate:-1', icon(RotateCcw), '', false, 'Rotate left') +
+    btn('rotate:1', icon(RotateCw), '', false, 'Rotate right') +
+    '</div><div>' +
+    btn('zoom:-1', icon(Minus), '', !camera.step, 'Zoom out') +
+    btn('resetView', Math.round(camera.zoom * 100) + '%', 'scale', false, 'Reset rotation and zoom') +
+    btn('zoom:1', icon(Plus), '', camera.step === magnifications.length - 1, 'Zoom toward active Ranger') +
+    '</div></div>'
+  )
+}
 function renderTactics(t: Tactical) {
+  if (lastDeck !== t) {
+    lastDeck = t
+    camera.reset()
+  }
+  camera.frame(prefs.view)
+  const landing = t.terrain >= 0
+  const operation = landing
+    ? 'Collect sample'
+    : t.derelict
+      ? t.recorder >= 0
+        ? 'Read console'
+        : 'Recover recorder'
+      : ''
   const carrying = t.carrier >= 0
-  const missionGoal = t.defending
-    ? 'Defend hangar'
-    : t.extraction
-      ? carrying
-        ? 'Extract engineer'
-        : 'Reach engineer'
-      : battle
-        ? 'Capture the bridge'
-        : 'Clear the deck'
-  const help = t.defending
-    ? 'Destroy all breachers by round ' + defenseRounds + '. ' + living(t, true).length + ' remaining.'
-    : t.extraction
-      ? carrying
-        ? profiles[t.carrier].name + ' must stand on the green airlock and extract.'
-        : 'Move onto or beside the gold marker to pick up the engineer.'
-      : battle
-        ? 'Move onto or beside the gold console to seize the bridge.'
-        : 'Click blue tiles to move and red drones to fire.'
-  const buttonText = t.extraction ? (carrying ? 'Extract' : 'Pick up') : 'Seize bridge'
+  const missionGoal =
+    operation ||
+    (t.defending
+      ? 'Defend hangar'
+      : t.extraction
+        ? carrying
+          ? 'Extract engineer'
+          : 'Reach engineer'
+        : battle
+          ? 'Capture the bridge'
+          : 'Clear the deck')
+  const help = landing
+    ? 'Clear all sentries, then collect the sample on or beside the gold tile. Rock spires block shots.'
+    : t.derelict
+      ? 'Move onto or beside the gold marker, then use the action below. You can evade the sentries.'
+      : t.defending
+        ? 'Destroy all breachers by round ' + defenseRounds + '. ' + living(t, true).length + ' remaining.'
+        : t.extraction
+          ? carrying
+            ? profiles[t.carrier].name + ' must stand on the green airlock and extract.'
+            : 'Move onto or beside the gold marker to pick up the engineer.'
+          : battle
+            ? 'Move onto or beside the gold console to seize the bridge.'
+            : 'Click blue tiles to move and red drones to fire.'
+  const buttonText = operation || (t.extraction ? (carrying ? 'Extract' : 'Pick up') : 'Seize bridge')
   const u = active(t),
     options = u.ap ? moves(t, u) : []
   const gridHTML = cells
@@ -1201,8 +1421,12 @@ function renderTactics(t: Tactical) {
             ? `${v.name} · ${v.hp} HP${shot ? ' · ' + shot + '%' : ''}`
             : t.cover.includes(p)
               ? t.walls.includes(p)
-                ? 'Bulkhead · Blocks fire'
-                : 'Cargo · Provides cover'
+                ? landing
+                  ? 'Spire · Blocks fire'
+                  : 'Bulkhead · Blocks fire'
+                : landing
+                  ? 'Rock · Provides cover'
+                  : 'Cargo · Provides cover'
               : options.includes(p)
                 ? 'Move' + (covered(t, p) ? ' to cover' : '')
                 : ''
@@ -1223,20 +1447,24 @@ function renderTactics(t: Tactical) {
                   : '·'
                 : '',
         'tile ' +
-          (t.extraction && p === t.exit && (carrying || p !== t.objective)
-            ? 'exitTile '
-            : p === t.objective
-              ? 'terminal '
-              : '') +
+          (v
+            ? ''
+            : t.extraction && p === t.exit && (carrying || p !== t.objective)
+              ? 'exitTile '
+              : p === t.objective
+                ? 'terminal '
+                : '') +
+          (v ? 'actor ' : '') +
           (v?.hostile ? 'foe' : '') +
           (v === u ? ' chosen' : ''),
         v ? (v.hostile ? !shot : !v.ap) : !options.includes(p),
         label,
+        camera.tileStyle(p, !!v),
       )
     })
     .join('')
-  ui.innerHTML = `<div class="fight tactical">${combatHead((t.defending ? 'Vanguard / Hangar' : battle ? battle.enemies[battle.index].name + '  /  Bridge' : 'Boarding') + '  /  Round ' + t.round)}
-    <div class="board">${gridHTML}</div>
+  ui.innerHTML = `<div class="fight tactical">${combatHead((operation ? mission.location : t.defending ? 'Vanguard / Hangar' : battle ? battle.enemies[battle.index].name + '  /  Bridge' : 'Boarding') + '  /  Round ' + t.round, cameraControls())}
+    <div class="board">${gridHTML}</div>${camera.step ? '<small class="panHint">Right-drag to pan · Wheel to zoom</small>' : ''}
     <div class="orders"><small>Squad / ${missionGoal}</small>
     ${t.units
       .slice(0, 3)
@@ -1256,7 +1484,7 @@ function renderTactics(t: Tactical) {
         ),
       )
       .join('')}
-    <p class="captureHint">${help} Striped walls block shots.</p>
+    <p class="captureHint">${help}${landing ? '' : ' Striped walls block shots.'}</p>
     ${t.objective >= 0 ? btn('secure', icon(t.extraction ? (carrying ? DoorOpen : HeartPulse) : Cpu) + buttonText + ' · 1 AP', 'full ' + (canSecure(t) ? 'primary' : 'secondary'), !canSecure(t)) : ''}
     ${btn('watch', icon(Eye) + 'Overwatch [' + keyName('watch') + ']', 'secondary full', !u.ap || !living(t, true).length, 'Spend remaining AP to fire on the first visible moving drone')}
     ${u.role === 'Medic' ? btn('heal', 'Repair weakest', 'secondary full', !u.ap || !t.medkit || !t.units.some((x) => x.hp && !x.hostile && x.hp < x.max)) : ''}
@@ -1390,7 +1618,8 @@ function launch() {
       mission.id !== patrol(g).id &&
       mission.id !== lifeline(g).id &&
       mission.id !== dispatch(g)?.id &&
-      !interventions(g).some((job) => job.id === mission.id)) ||
+      !interventions(g).some((job) => job.id === mission.id) &&
+      !expeditions(g).some((job) => job.id === mission.id)) ||
     g.port !== mission.port
   )
     return
@@ -1405,9 +1634,11 @@ function launch() {
     view.encounter(battle)
   } else
     tactical =
-      mission.id === lifeline(g).id
-        ? extraction(g.completed.includes('rescue'), g.roster)
-        : storyDeck(mission.id, g.completed.includes('rescue'), g.roster)
+      mission.site !== undefined
+        ? awayTeam(g, mission.site)
+        : mission.id === lifeline(g).id
+          ? extraction(g.completed.includes('rescue'), g.roster)
+          : storyDeck(mission.id, g.completed.includes('rescue'), g.roster)
   if (tactical) postMedics(g, tactical)
 }
 function command(id: string) {
@@ -1491,7 +1722,22 @@ function command(id: string) {
     return
   }
   if (tactical) {
-    if (cmd === 'select') tactical.selected = i
+    if (['view', 'rotate', 'zoom', 'resetView'].includes(cmd)) {
+      if (cmd === 'view') {
+        prefs.view = views[i]
+        persist(prefs)
+      }
+      if (cmd === 'rotate') camera.rotation = (camera.rotation + i + 4) % 4
+      if (cmd === 'zoom') camera.step = Math.max(0, Math.min(magnifications.length - 1, camera.step + i))
+      if (cmd === 'resetView') camera.reset()
+      camera.frame(prefs.view, active(tactical).pos)
+      render()
+      return
+    }
+    if (cmd === 'select') {
+      tactical.selected = i
+      if (camera.step) camera.frame(prefs.view, active(tactical).pos)
+    }
     if (cmd === 'end') endTurn(tactical)
     if (
       cmd === 'move' ||
@@ -1620,7 +1866,7 @@ function command(id: string) {
     case 'new':
       selectedRanger = 0
       selectedShip = 0
-      g = newGame()
+      g = fresh()
       panel = ''
       view.recenter()
       break
@@ -1633,12 +1879,27 @@ function command(id: string) {
     case 'fixShip':
       repairEscort(g, selectedShip)
       break
+    case 'signal':
+      signal = i
+      panel = 'explore'
+      break
+    case 'scan':
+      scan(g, signal)
+      break
+    case 'investigate':
+      investigate(g, signal, i)
+      break
+    case 'research':
+      if (arg !== undefined) research(g, i)
+      panel = 'research'
+      break
     case 'patrolJob':
       mission = patrol(g)
       panel = 'brief'
       break
     case 'brief':
       mission = postings().find((m) => m.id === arg)!
+      if (mission.site !== undefined) signal = mission.site
       panel = 'brief'
       break
     case 'map':
@@ -1698,6 +1959,40 @@ function command(id: string) {
   save()
   render()
 }
+let wheelAt = 0
+ui.addEventListener(
+  'wheel',
+  (e) => {
+    if (!tactical || withdrawing || e.ctrlKey || !(e.target as Element).closest('.board')) return
+    e.preventDefault()
+    if (e.deltaY && performance.now() - wheelAt > 130) {
+      wheelAt = performance.now()
+      command('zoom:' + (e.deltaY > 0 ? -1 : 1))
+    }
+  },
+  { passive: false },
+)
+ui.addEventListener('contextmenu', (e) => {
+  if ((e.target as Element).closest('.board')) e.preventDefault()
+})
+ui.addEventListener('pointerdown', (e) => {
+  const board = (e.target as Element).closest<HTMLElement>('.board')
+  if (!board || !camera.step || e.button !== 2) return
+  board.setPointerCapture(e.pointerId)
+  let x = e.clientX,
+    y = e.clientY
+  board.onpointermove = (event) => {
+    if (!board.hasPointerCapture(event.pointerId)) return
+    camera.pan((event.clientX - x) / board.clientWidth, (event.clientY - y) / board.clientHeight)
+    x = event.clientX
+    y = event.clientY
+    camera.frame(prefs.view)
+    board
+      .querySelectorAll<HTMLElement>('.tile')
+      .forEach((tile, p) => (tile.style.cssText = camera.tileStyle(p, tile.classList.contains('actor'))))
+    view.resize()
+  }
+})
 ui.addEventListener('click', (e) => {
   const el = e.target as HTMLElement
   const button = el.closest<HTMLButtonElement>('[data-act]')
