@@ -37,6 +37,12 @@ Lifeline sends the team through a damaged freighter to retrieve an engineer. A s
 
 The ship class or mission determines who holds the deck. Human Captains coordinate fire, Veyri Cantors interfere with distant shots and machine Conductors repair damaged allies. A nearby commander creates a choice between suppressing support and attacking the immediate threat. Closed doors cut links. The simulator lets captains test these choices with their own Rangers without advancing the campaign.
 
+## Station strikes
+
+At every station, the captain can take a paid sabotage, assassination or hostage rescue contract. The first available reserve joins the three active Rangers. Each operation takes one day and leaves story progress intact. A four-person deployment risks an extra injury but lets the captain split the team between two approaches.
+
+A raised gallery changes the firing angles. A marksman can cover the upper deck while another Ranger disables machinery or reaches a captive. The round-three arrivals reward teams that can move quickly or hold an entry point. A raid ends when the objective is complete, even if guards remain.
+
 ## The First Signal and Borrowed Light
 
 The crossing keeps a copy of each traveller. A message from the Choir or an intercepted manifest leads the Rangers to the engineer who built the gate. Bringing the engineer back and capturing a Warden reveals how many people still hold passages open. The captain can support the Patrol evacuation, find sanctuary with the Veyri or transfer the imprints to a new generation of Wardens.

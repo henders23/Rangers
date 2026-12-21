@@ -1,0 +1,100 @@
+import type { Campaign, Mission } from './campaign.ts'
+import type { Faction } from './opposition.ts'
+import type { Site } from './battlefield.ts'
+
+// The upper gallery starts at the specified column. Each approach spans two
+// stair tiles to its west. M drives all the live orange conduits (~).
+type Plan = {
+  name: string
+  title: string
+  briefing: string
+  report: string
+  reward: number
+  site: Site
+  force: Faction
+  upper: number
+  stairs: number[]
+  rows: string[]
+}
+export const raids = {
+  sabotage: {
+    title: 'Blackout Protocol', name: 'Induction foundry', site: 'station', force: 'machine',
+    reward: 650, upper: 10, stairs: [2, 8],
+    briefing: 'The legion is forging hulls under the station. Cut the gold relay on the factory floor, then climb the cyan stairs and disable the gallery relay. Each takes 1 AP from the same level.',
+    report: 'Both induction relays are down. Station workers have reclaimed the foundry.',
+    rows: [
+      '.....#........C.',
+      '..C..#.C...C....',
+      '.1...D.......!..',
+      '.....#....C..b..',
+      '...X.#.a.......e',
+      '.2....*..M..##D#',
+      'E....C.~~~......',
+      '.4...#......d.C.',
+      '.....D..........',
+      '.3.C.#.c...X...f',
+      '.....#..C....C..',
+      '.....#..........',
+    ],
+  },
+  hunt: {
+    title: 'The Red Corsair', name: 'Corsair launch bay', site: 'hangar', force: 'human',
+    reward: 550, upper: 9, stairs: [3, 6, 10],
+    briefing: 'A raider Captain is preparing another attack on Vanguard. Identify the gold star on the flight deck and eliminate the Captain. The rest of the boarding party is expendable.',
+    report: 'The Captain is dead. The remaining raiders have abandoned their attack run.',
+    rows: [
+      '...C.......#...e',
+      '......a....#.C..',
+      '.1.C...C...D....',
+      '...........#....',
+      '....##D#.....C..',
+      '.2.......X..b...',
+      'E..C...........*',
+      '.4...X.M....C...',
+      '....~~~..##D####',
+      '.3....c.....d...',
+      '...C.........C.f',
+      '.....C..........',
+    ],
+  },
+  hostage: {
+    title: 'A Life in Glass', name: 'Crystal detention wing', site: 'lab', force: 'veyri',
+    reward: 750, upper: 11, stairs: [1, 7],
+    briefing: 'Veyri renegades are holding our navigator in the upper detention wing. Climb the stairs, free the hostage for 1 AP and escort them back. Only the carrier can extract on the green airlock.',
+    report: 'The navigator is aboard Vanguard. Their star charts survived the raid.',
+    rows: [
+      '......#........e',
+      '...C..D......C..',
+      '.1....#.a.......',
+      '...C..#....##D##',
+      '......#..M...b..',
+      '.2...X..~~....*.',
+      'E...C...~...C...',
+      '.4..........d...',
+      '.....#D##..##D##',
+      '.3...#..c.......',
+      '...C.#.....C...f',
+      '.....#..........',
+    ],
+  },
+} satisfies Record<string, Plan>
+export type Raid = keyof typeof raids
+export const raidKeys = Object.keys(raids) as Raid[]
+export const waveRound = 3
+export const shockDamage = 3
+export function contracts(g: Campaign): Mission[] {
+  return raidKeys.map((raid) => {
+    const p = raids[raid]
+    return {
+      id: ['raid', raid, g.port, g.day].join('-'), raid, port: g.port, story: 0, enemies: [],
+      title: p.title, location: p.name, reward: p.reward, briefing: p.briefing, report: p.report,
+    }
+  })
+}
+
+export function strikeTeam(g: Campaign) {
+  const slots = g.roster.slots.slice()
+  const reserve = g.roster.members.findIndex((m, i) => m.hired && m.returns <= g.day && !slots.includes(i))
+  if (reserve >= 0) slots.push(reserve)
+  return slots
+}

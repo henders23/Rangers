@@ -50,7 +50,7 @@ export class ActionCamera {
   private offsets = new Map<number, T.Vector3>()
   private impactOffsets = new Map<number, T.Vector3>()
   constructor(t: Tactical, cues: Cue[]) {
-    this.track = sequence(cues, true)
+    this.track = sequence(cues, true, t.units.filter(u => !u.hostile).length)
     const clips = this.track.clips
     for (let i = 0; i < clips.length; i++) {
       const { cue } = clips[i]

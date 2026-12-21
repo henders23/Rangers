@@ -10,6 +10,7 @@ export const bindings = {
   first: 'Digit1',
   second: 'Digit2',
   third: 'Digit3',
+  fourth: 'Digit4',
 }
 export type Action = keyof typeof bindings
 export const actions = Object.keys(bindings) as Action[]
@@ -24,6 +25,7 @@ export const labels: Record<Action, string> = {
   first: 'Ranger 1',
   second: 'Ranger 2',
   third: 'Ranger 3',
+  fourth: 'Ranger 4',
 }
 export function defaults() {
   return {
@@ -56,6 +58,9 @@ export function parseOptions(raw: string | null) {
     for (const key of ['light', 'contrast', 'still', 'cinema', 'sound'] as const)
       if (typeof data[key] === 'boolean') p[key] = data[key]
     if (Number.isInteger(data.volume) && data.volume >= 0 && data.volume <= 100) p.volume = data.volume
+    if (data.keys && typeof data.keys === 'object' && !data.keys.fourth)
+      data.keys.fourth = Array.from({ length: 10 }, (_, i) => 'Digit' + ((4 + i) % 10))
+        .find(code => !Object.values(data.keys).includes(code))
     if (
       data.keys &&
       actions.every((k) => typeof data.keys[k] === 'string' && validCode(data.keys[k])) &&

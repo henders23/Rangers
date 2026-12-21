@@ -49,7 +49,7 @@ export class TacticalCamera {
     const bounds = new T.Box2()
     for (const x of [-halfWidth - 0.18, halfWidth + 0.18])
       for (const z of [-halfDepth - 0.24, halfDepth + 0.24])
-        for (const y of [-0.28, this.field ? 1.35 : 1.03]) {
+        for (const y of [this.field ? -0.58 : -0.28, this.field?.gallery ? 2.1 : this.field ? 1.35 : 1.03]) {
           const p = new T.Vector3(x, y, z).project(cam)
           bounds.expandByPoint(new T.Vector2(p.x, p.y))
         }

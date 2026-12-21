@@ -1,3 +1,4 @@
+import { ArcFX } from './arcFX.ts'
 import { BlastFX } from './blastFX.ts'
 import { buildField } from './fieldScene.ts'
 import { landscape } from './landscape.ts'
@@ -174,9 +175,10 @@ function buildDeck(
 }
 
 export class Interior {
-  private floor = new Parts(1500)
+  private floor = new Parts(2600)
   private blast = new BlastFX()
-  private units = new Parts(780)
+  private arcs = new ArcFX()
+  private units = new Parts(1000)
   private actors: ReturnType<typeof figure>[] = []
   private track = sequence([])
   private start = 0
@@ -191,6 +193,7 @@ export class Interior {
     else buildDeck(this.floor, t, this.style, light, false, true)
   }
   closeup(t: Tactical, track: ReturnType<typeof sequence>, time: number, actor: number) {
+    this.arcs.paint(t, time)
     this.blast.paint(t, track, time)
     const muzzles = this.actors.map((place, i) => place(pose(t, i, track, time), time * 0.003, -1))
     this.units.update()
@@ -201,14 +204,14 @@ export class Interior {
     if (this.scene !== t) {
       this.scene = t
       this.units.reset()
-      this.actors = t.units.map((u, i) => figure(this.units, u, i))
+      this.actors = t.units.map((u, i) => figure(this.units, u, i, !!t.field))
       this.track = sequence([])
     }
     if (t.cues.length) {
       this.track = sequence(t.cues.splice(0))
       this.start = performance.now()
     }
-    if (!this.blast.parent) this.floor.group.add(this.blast)
+    if (!this.blast.parent) this.floor.group.add(this.blast, this.arcs)
     if (!parent.children.includes(this.floor.group)) parent.add(this.floor.group, this.units.group)
     if (t.field) buildField(this.floor, t, light)
     else if (t.terrain >= 0) landscape(this.floor, t, light)
@@ -240,6 +243,7 @@ export class Interior {
           fire(muzzle.getWorldPosition(new T.Vector3()), cue.to, cue.hit, t.units[cue.actor].id)
         }
       }
+    this.arcs.paint(t, animate ? now : 0)
     this.blast.paint(t, this.track, time)
     this.live = moving
     this.last = now

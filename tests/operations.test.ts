@@ -1,0 +1,233 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import * as T from 'three'
+import { newGame, resolve } from '../src/campaign.ts'
+import { heightAt, fieldCells, passable } from '../src/battlefield.ts'
+import { Interior } from '../src/interior.ts'
+import { contracts, raidKeys, raids, strikeTeam, type Raid } from '../src/operations.ts'
+import { bindings, parseOptions } from '../src/preferences.ts'
+import { hire, settleSquad } from '../src/roster.ts'
+import { decodeCheckpoint } from '../src/save.ts'
+import { TacticalCamera, views } from '../src/tacticalCamera.ts'
+import { pose, sequence, tileX, tileZ } from '../src/playback.ts'
+import {
+  act, canStrike, distance, endTurn, living, moves, result, strike, updateSight,
+} from '../src/tactics.ts'
+
+const hit = () => 0, miss = () => 0.999
+
+function deploy(raid: Raid) {
+  const g = newGame()
+  hire(g, 3)
+  return strike(g, raid)
+}
+
+test('every strike map connects both decks through stairs, including both entry points', () => {
+  const camera = new TacticalCamera()
+  for (const raid of raidKeys) {
+    const t = deploy(raid), f = t.field!
+    assert.equal(raids[raid].rows.length, 12)
+    assert.ok(raids[raid].rows.every(row => row.length === 16))
+    assert.equal(new Set(t.units.map(u => u.pos)).size, 10)
+    assert.equal(f.steps.length, raids[raid].stairs.length * 2)
+    const seen = new Set([t.exit])
+    for (const p of seen)
+      for (const q of [p - 1, p + 1, p - 16, p + 16]) {
+        if (!fieldCells.includes(q) || distance(p, q, f) !== 1 || !passable(f, p, q)) continue
+        if (!t.cover.includes(q) || f.doors.includes(q)) seen.add(q)
+      }
+    assert.ok(t.units.every(u => seen.has(u.pos)))
+    assert.ok([t.recorder, t.objective].every(p => p < 0 || seen.has(p)))
+    for (const p of f.steps) assert.ok(seen.has(p))
+    camera.field = f
+    for (const view of views) for (let i = 0; i < 4; i++) {
+      camera.rotation = i
+      camera.frame(view)
+      for (const p of fieldCells) {
+        const { x, y } = camera.project(tileX(p, f), heightAt(f, p), tileZ(p, f))
+        assert.ok(x > 0 && x < 100 && y > 0 && y < 100)
+      }
+    }
+  }
+})
+
+test('no climbing or striking through a riser, with smooth animated steps up the stairs', () => {
+  const t = deploy('sabotage'), f = t.field!
+  const ranger = t.units[0], robot = t.units[4]
+  ranger.pos = 25
+  robot.pos = 26
+  updateSight(t)
+  assert.ok(!canStrike(t, robot))
+  assert.ok(!passable(f, 25, 26))
+  assert.ok(!passable(f, 25, 41))
+  ranger.pos = 39
+  updateSight(t)
+  assert.ok(moves(t, ranger).includes(42))
+  act(t, 'move', 42)
+  assert.equal(ranger.pos, 42)
+  const track = sequence(t.cues)
+  const mid = pose(t, 0, track, track.duration / 2)
+  assert.ok(mid.y > 0.24 && mid.y < 0.72)
+  assert.equal(pose(t, 0, track, track.duration).y, 0.96)
+})
+
+test('a reserve joins only if hired and fit, with their own progression and a remappable key', () => {
+  const g = newGame()
+  assert.deepEqual(strikeTeam(g), [0, 1, 2])
+  hire(g, 3)
+  hire(g, 4)
+  g.roster.members[3].returns = g.day + 2
+  assert.deepEqual(strikeTeam(g), [0, 1, 2, 4])
+  const t = strike(g, 'hunt')
+  assert.equal(t.units[3].name, 'Sira')
+  settleSquad(g, t, true)
+  assert.equal(g.roster.members[4].xp, 30)
+  assert.equal(g.roster.members[3].xp, 0)
+  assert.deepEqual(g.roster.slots, [0, 1, 2])
+  const old = { ...bindings, first: 'Digit4', fourth: undefined }
+  const prefs = parseOptions(JSON.stringify({ keys: old }))
+  assert.equal(prefs.keys.first, 'Digit4')
+  assert.notEqual(prefs.keys.fourth, 'Digit4')
+})
+
+test('a wave arrives once, holds an occupied entry and waits for its next attack phase', () => {
+  const t = deploy('hostage')
+  endTurn(t, miss)
+  assert.equal(living(t, true).length, 4)
+  const reserve = t.units[8]
+  t.units[0].pos = reserve.pos
+  updateSight(t)
+  endTurn(t, miss)
+  assert.equal(t.round, 3)
+  assert.equal(living(t, true).length, 5)
+  assert.equal(reserve.hp, 0)
+  assert.ok(!t.cues.some(c => c.actor >= 8))
+  t.units[0].pos = 33
+  updateSight(t)
+  endTurn(t, miss)
+  assert.equal(living(t, true).length, 6)
+  reserve.hp = 0
+  endTurn(t, miss)
+  assert.equal(reserve.hp, 0)
+})
+
+test('electricity damages either side, drops a carried hostage and shuts down after demolition', () => {
+  for (const action of ['break', 'grenade'] as const) {
+    const t = deploy('hostage'), f = t.field!
+    const [ranger, kesh] = t.units
+    const blade = t.units[4]
+    ranger.pos = f.live[0]
+    ranger.hp = 3
+    t.carrier = ranger.id
+    t.objective = t.exit
+    blade.pos = f.live[1]
+    blade.suppressed = true
+    updateSight(t)
+    endTurn(t, miss)
+    assert.equal(t.carrier, -1)
+    assert.equal(t.objective, ranger.pos)
+    assert.equal(blade.hp, blade.max - 3)
+    kesh.pos = f.generator - 2
+    t.selected = 1
+    updateSight(t)
+    act(t, action, f.generator)
+    assert.ok(!t.cover.includes(f.generator))
+    assert.equal(f.live.length, 0)
+    assert.ok(f.broken.includes(f.generator))
+  }
+})
+
+// Exercise complete routes with the real AP budget, line of sight, AI and
+// stairs. Fix hit rolls so movement regressions cannot hide behind luck.
+type Order = [number, 'shoot' | 'melee' | 'move' | 'secure', number] | 'end'
+function run(raid: Raid, orders: Order[]) {
+  const t = deploy(raid)
+  for (const cmd of orders) {
+    if (cmd === 'end') endTurn(t, miss)
+    else {
+      const [i, action, p] = cmd
+      t.selected = i
+      const ap = t.units[i].ap
+      act(t, action, p, hit)
+      assert.equal(t.units[i].ap, ap - 1, raid + ' round ' + t.round + ' ' + cmd)
+    }
+  }
+  assert.equal(result(t), 'won')
+  return t
+}
+
+test('Blackout Protocol requires both relays and a climb', () => {
+  const t = run('sabotage', [
+    [1,'move',85], [1,'secure',0], 'end', [1,'shoot',7], [1,'shoot',7], 'end',
+    [1,'shoot',6], [1,'shoot',6], 'end', [1,'melee',4], [1,'melee',4], 'end',
+    [1,'melee',4], [1,'move',55], 'end', [1,'shoot',5], [1,'shoot',5], 'end',
+    [1,'shoot',8], [1,'shoot',8], 'end', [1,'shoot',8], [1,'shoot',8], 'end',
+    [1,'shoot',8], [1,'move',42], 'end', [1,'move',45], [1,'secure',0],
+  ])
+  assert.equal(t.units[1].support, 2)
+})
+
+test('Red Corsair can end before the wave with surviving guards', () => {
+  const t = run('hunt', [[1,'move',85], [1,'shoot',5], 'end', [1,'shoot',5]])
+  assert.equal(living(t, true).length, 3)
+})
+
+test('A Life in Glass requires returning to the airlock with the navigator', () => {
+  const t = run('hostage', [
+    [1,'move',115], [1,'shoot',7], 'end', [3,'shoot',7], [1,'move',119], [1,'shoot',4], 'end',
+    [1,'melee',4], [1,'shoot',5], 'end', [1,'shoot',5], [1,'move',123], 'end',
+    [1,'shoot',6], [1,'shoot',6], 'end', [1,'move',93], [1,'secure',0], 'end',
+    [1,'move',123], [1,'move',119], 'end', [1,'move',115], [1,'move',96], 'end', [1,'secure',0],
+  ])
+  assert.equal(t.units[1].pos, t.exit)
+  assert.equal(t.units[1].id, t.carrier)
+})
+
+test('station contracts pay once per launch and preserve story and saves', () => {
+  const g = newGame()
+  for (const key of raidKeys) {
+    const m = contracts(g).find(job => job.raid === key)!
+    const before = g.credits
+    resolve(g, { ...m, reward: 100000 }, true, g.hull)
+    resolve(g, m, true, g.hull)
+    assert.equal(g.credits, before + m.reward)
+    assert.deepEqual(g.completed, [])
+    assert.deepEqual(decodeCheckpoint(JSON.stringify(g)), g)
+  }
+  assert.equal(g.day, 4)
+})
+
+test('all strike scenes render ten actors, electrical arcs and gallery props within instance budgets', () => {
+  const interior = new Interior()
+  const stage = new T.Group()
+  for (const r of raidKeys) {
+    const t = deploy(r)
+    for (const light of [true, false]) {
+      interior.mount(stage, t, 'vanguard', light, true)
+      interior.film(t, light)
+      interior.closeup(t, sequence([]), 0, 1)
+      stage.traverse(obj => {
+        if (obj instanceof T.InstancedMesh) {
+          assert.ok(obj.count <= obj.instanceMatrix.count)
+          assert.ok(obj.instanceMatrix.array.every(Number.isFinite))
+        }
+      })
+    }
+  }
+})
+
+test('rifles track elevation during the shot and settle after firing', () => {
+  const t = deploy('hunt')
+  t.selected = 1
+  act(t, 'move', 85)
+  t.cues = []
+  act(t, 'shoot', 5, hit)
+  const cue = t.cues[0]
+  assert.ok(cue.kind === 'fire')
+  const film = sequence([cue], true)
+  const angle = pose(t, 1, film, film.duration * 0.3).pitch
+  assert.ok(Math.abs(angle - Math.atan2(0.96, 7)) < 1e-6)
+  assert.equal(pose(t, 1, film, film.duration).pitch, 0)
+  const reply = sequence([{ ...cue, actor: 5, target: 1, from: cue.to, to: cue.from }], true)
+  assert.equal(pose(t, 5, reply, reply.duration * 0.3).pitch, -angle)
+})

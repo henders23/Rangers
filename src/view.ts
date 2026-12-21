@@ -40,7 +40,7 @@ function light(color: number, intensity: number, x: number, y: number, z: number
   return l
 }
 const keyLight = light(0xffe7bf, 4.3, 6, 10, -4)
-keyLight.shadow.mapSize.set(1024, 1024)
+keyLight.shadow.mapSize.set(2048, 2048)
 Object.assign(keyLight.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 0.1, far: 26 })
 keyLight.shadow.camera.updateProjectionMatrix()
 keyLight.shadow.normalBias = 0.017
@@ -48,6 +48,14 @@ keyLight.shadow.bias = -0.0002
 renderer.shadowMap.type = T.PCFShadowMap
 light(0x81b9ff, 2.4, -4, 1, 2)
 light(0xa4dcff, 2, 0, 0, -3)
+// Low-angle fill separates the two sides of the deck. Keep the strategic
+// ship lighting independent and skip local lights on reduced graphics.
+const deckLights = new T.Group()
+for (const [x, z, color] of [[-5, 2, 0x51caff], [4, -2, 0xff8331]]) {
+  const pool = new T.PointLight(color, 23, 9, 2)
+  pool.position.set(x, 2.3, z)
+  deckLights.add(pool)
+}
 // The optional single-file build supplies a table of embedded GLBs.
 declare const RANGERS_SHIPS: Record<string, string> | undefined
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
@@ -131,6 +139,7 @@ function clear(next: string) {
   mode = next
   objects.clear()
   stage.clear()
+  if (next === 'deck' && !lightMode) stage.add(deckLights)
   fx.clear()
   dirty = true
   document.querySelectorAll('.beam').forEach((el) => el.remove())

@@ -1,3 +1,4 @@
+import { surfaces } from './surfaces.ts'
 import { rigId } from './opposition.ts'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -7,6 +8,10 @@ import { bodyScale, bone, legPose, smooth, weapons } from './soldierMotion.ts'
 import type { pose } from './playback.ts'
 
 const geometries = {
+  stencil: new T.PlaneGeometry().rotateX(-Math.PI / 2),
+  plating: new T.BoxGeometry(),
+  pool: new T.PlaneGeometry().rotateX(-Math.PI / 2),
+  contact: new T.PlaneGeometry().rotateX(-Math.PI / 2),
   rock: new T.DodecahedronGeometry(0.5),
   block: new T.BoxGeometry(),
   armor: new RoundedBoxGeometry(1, 1, 1, 1, 0.15),
@@ -56,11 +61,12 @@ export class Parts {
     if (!batch) {
       const mesh = new T.InstancedMesh(
         geometries[form],
-        form === 'light' || form === 'hoop' ? lamp : metal,
+        form === 'light' || form === 'hoop' ? lamp : form === 'armor' ? surfaces.shell :
+          form === 'stencil' || form === 'plating' || form === 'pool' || form === 'contact' ? surfaces[form] : metal,
         this.capacity,
       )
       mesh.frustumCulled = false
-      mesh.castShadow = form !== 'light' && form !== 'hoop'
+      mesh.castShadow = mesh.material !== lamp && !mesh.material.transparent
       mesh.receiveShadow = mesh.castShadow
       mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
       batch = { mesh, parts: [] }
@@ -168,6 +174,18 @@ function ranger(b: Parts, root: Joint, u: Unit) {
     for (const s of sides)
       add(hip, 'armor', s * 0.144, -0.04, 0.026, 0.106, 0.181, 0.18, suit)
   }
+  // Collar, segmented shoulder guards and high-visibility squad markings.
+  for (const s of sides) {
+    const collar = joint(chest, s * 0.125, 0.235, -0.006)
+    collar.rotation.z = -s * 0.23
+    add(collar, 'armor', 0, 0, 0, 0.071, 0.085, 0.207, graphite)
+    add(collar, 'block', 0, 0.045, 0.02, 0.064, 0.008, 0.136, steel)
+    add(collar, 'light', 0, 0.024, 0.104, 0.045, 0.008, 0.012, glass)
+    for (const x of [0.028, 0.086]) {
+      add(chest, 'block', s * x, 0.074, 0.149, 0.043, 0.053, 0.026, graphite)
+      add(chest, 'block', s * x, 0.084, 0.164, 0.043, 0.01, 0.008, steel)
+    }
+  }
   const head = joint(chest, 0, 0.322, 0.025)
   add(head, 'drum', 0, -0.104, 0, 0.172, 0.07, 0.172, black)
   add(head, robot ? 'armor' : 'dome', 0, 0, 0, 0.269, 0.254, 0.271, robot ? graphite : porcelain)
@@ -179,6 +197,17 @@ function ranger(b: Parts, root: Joint, u: Unit) {
   for (const s of sides) {
     add(head, 'drum', s * 0.13, -0.01, 0, 0.101, 0.049, 0.101, suit).rotation.z = Math.PI / 2
     if (veyri) add(head, 'armor', s * 0.092, 0.061, -0.079, 0.045, 0.108, 0.224, suit).rotation.x = 0.59
+  }
+  if (!u.hostile || !veyri) {
+    for (const s of sides) {
+      add(head, 'armor', s * 0.111, -0.058, 0.113, 0.042, 0.091, 0.071, suit).rotation.z = -s * 0.3
+      add(head, 'light', s * 0.066, 0.016, 0.165, 0.064, 0.008, 0.005, 0xe2ffff)
+      add(head, 'armor', s * 0.065, 0.108, 0.04, 0.019, 0.02, 0.185, steel).rotation.x = 0.16
+    }
+    add(head, 'armor', 0, 0.038, 0.14, 0.26, 0.027, 0.052, graphite)
+    add(head, 'block', 0, -0.063, 0.17, 0.054, 0.064, 0.02, black)
+    for (let i = 0; i < 3; i++)
+      add(head, 'block', 0, -0.046 - i * 0.016, 0.182, 0.046, 0.006, 0.005, steel)
   }
   add(head, 'armor', 0, 0.027, -0.093, 0.211, 0.126, 0.091, suit)
   add(head, 'block', 0, 0.032, -0.139, 0.103, 0.016, 0.011, graphite)
@@ -330,11 +359,11 @@ function ranger(b: Parts, root: Joint, u: Unit) {
     chest.rotation.x = 0.12 + 0.32 * p.lunge + run * 0.19 + crouch * 0.23 - 0.31 * p.hit - shot.kick * spec.climb * 0.48
     chest.rotation.y = -0.15 * sway
     chest.rotation.z = 0.046 * sway
-    head.rotation.set(-chest.rotation.x * 0.74, 0.12 * sway + 0.055 * breath, -0.036 * sway)
+    head.rotation.set(-chest.rotation.x * 0.74 - p.pitch * 0.65, 0.12 * sway + 0.055 * breath, -0.036 * sway)
     const ready = u.watch ? 0.07 : 0.16
     aim.position.y = 0.161 + shot.aim * 0.036
     aim.position.z = 0.01 - shot.kick * spec.recoil + 0.095 * p.lunge
-    aim.rotation.x = -chest.rotation.x + ready * (1 - shot.aim) + 0.25 * run - shot.kick * spec.climb
+    aim.rotation.x = -chest.rotation.x - p.pitch + ready * (1 - shot.aim) + 0.25 * run - shot.kick * spec.climb
     aim.rotation.z = -run * 0.28
     slide.position.z = -0.018 - 0.073 * shot.bolt
     barrel.position.z = 0.219 - (heavy ? 0.044 : 0.012) * shot.kick
@@ -386,7 +415,7 @@ function drone(b: Parts, root: Joint, u: Unit) {
     hull.position.y = 0.454 + 0.046 * Math.sin(phase * 1.35)
     hull.position.z = -p.kick * 0.09
     hull.rotation.z = 0.065 * Math.sin(phase) - 0.44 * p.hit
-    hull.rotation.x = 0.19 * Math.abs(p.gait) - 0.31 * p.kick
+    hull.rotation.x = -p.pitch + 0.19 * Math.abs(p.gait) - 0.31 * p.kick
     return muzzle
   }
 }
@@ -439,14 +468,15 @@ function walker(b: Parts, root: Joint) {
       ankle.rotation.x = leg.ankle
       pod.position.z = -p.kick * 0.1
     }
-    turret.rotation.set(-0.13 * p.kick - 0.27 * p.hit, -0.11 * p.gait, 0.06 * p.gait)
+    turret.rotation.set(-p.pitch - 0.13 * p.kick - 0.27 * p.hit, -0.11 * p.gait, 0.06 * p.gait)
     return muzzle
   }
 }
-export function figure(b: Parts, u: Unit, index: number) {
+export function figure(b: Parts, u: Unit, index: number, grounded = false) {
   const base = joint(b.root),
     body = joint(base)
   const animate = u.body === 'walker' ? walker(b, body) : u.body === 'drone' ? drone(b, body, u) : ranger(b, body, u)
+  if (grounded) b.add(base, 'contact', 0, 0.021, 0, 1.1, 1, 0.92, 0x000000)
   const stand = b.add(base, 'drum', 0, 0.017, 0, 0.7, 0.014, 0.611, black)
   const ring = b.add(base, 'hoop', 0, 0.033, 0, 0.75, 1, 0.75, u.hostile ? red : cyan)
   const marker = b.add(base, 'hoop', 0, 0.034, 0, 0.84, 1, 0.84, 0xffb43b)
@@ -459,7 +489,7 @@ export function figure(b: Parts, u: Unit, index: number) {
     base.position.x += Math.sin(p.angle) * p.lunge * 0.41
     base.position.z += Math.cos(p.angle) * p.lunge * 0.41
     const filming = selected === -1
-    if (filming) stand.scale.setScalar(0)
+    if (filming || grounded) stand.scale.setScalar(0)
     else stand.scale.set(0.7, 0.014, 0.611)
     ring.scale.setScalar(filming ? 0 : u.watch ? 1 : 0.74)
     marker.scale.setScalar(index === selected || (!filming && u.leader && !u.suppressed) ? 0.86 : 0)

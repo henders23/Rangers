@@ -1,8 +1,9 @@
+import { raids, shockDamage, strikeTeam, waveRound, type Raid } from './operations.ts'
 import { missionForce, shipForce, type Body, type Force, type Faction } from './opposition.ts'
-import { fieldCells, fieldWidth, heightAt, installField, type Battlefield, type Site } from './battlefield.ts'
+import { fieldCells, fieldWidth, heightAt, installField, passable, type Battlefield, type Site } from './battlefield.ts'
 import { blastPlan } from './blast.ts'
 import type { Talent } from './training.ts'
-import type { Ship } from './campaign.ts'
+import type { Campaign, Ship } from './campaign.ts'
 import { newRoster, profiles, stats, type Roster } from './roster.ts'
 export const width = 8,
   height = 6
@@ -32,6 +33,8 @@ function unit(name: string, pos: number, hp: number, hostile = false) {
     guard: false,
     suppressed: false,
     shaken: false,
+    inbound: false,
+    arrived: 0,
     leader: false,
     body: (hostile ? 'drone' : 'human') as Body,
     intel: '',
@@ -82,6 +85,7 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
   return {
     force: 'security' as Force,
     drill: false,
+    raid: undefined as Raid | undefined,
     weakened: false,
     field: undefined as Battlefield | undefined,
     terrain: -1,
@@ -165,8 +169,23 @@ export function defendVanguard(kits: boolean, roster: Roster) {
   t.log = 'Boarding pod breached the hangar. Destroy all three breachers before they arm their charges.'
   return t
 }
+export function strike(g: Campaign, raid: Raid) {
+  const plan = raids[raid]
+  const t = deploy(false, g.completed.includes('rescue'), { ...g.roster, slots: strikeTeam(g) })
+  t.raid = raid
+  t.force = plan.force
+  t.extraction = raid === 'hostage'
+  if (raid !== 'hunt') t.objective = 0
+  if (raid === 'sabotage') t.recorder = 0
+  t.units.push(unit('', 0, 7, true), unit('', 0, 6, true), unit('', 0, 6, true))
+  expand(t, plan.site)
+  t.log = 'High ground grants +12 aim. Use the cyan stairs to reach the upper deck.'
+  return t
+}
+
 export function result(t: Tactical) {
   if (!living(t, false).length) return 'lost'
+  if (t.raid === 'hunt') return t.units.some((u) => u.leader && u.hp) ? '' : 'won'
   if (t.defending && t.round > defenseRounds && living(t, true).length) return 'lost'
   if (t.objective >= 0) return t.secured ? 'won' : ''
   return living(t, true).length ? '' : 'won'
@@ -176,7 +195,7 @@ export function canSecure(t: Tactical) {
   if (t.terrain >= 0 && living(t, true).length) return false
   if (t.objective < 0 || result(t) || !u.hp || !u.ap) return false
   if (t.extraction && t.carrier >= 0) return t.carrier === u.id && u.pos === t.exit
-  return distance(u.pos, t.objective, t.field) <= 1
+  return distance(u.pos, t.objective, t.field) <= 1 && (!t.raid || heightAt(t.field, u.pos) === heightAt(t.field, t.objective))
 }
 export const active = (t: Tactical) => t.units[t.selected]
 export const living = (t: Tactical, hostile: boolean) => t.units.filter((u) => u.hp && u.hostile === hostile)
@@ -187,7 +206,7 @@ function paths(t: Tactical, u: Unit) {
   for (const [at, route] of routes) {
     if (route.length >= u.speed) continue
     for (const p of neighbors(t, at)) {
-      if (!u.hostile && !spotted(t, p)) continue
+      if (!passable(t.field, at, p) || (!u.hostile && !spotted(t, p))) continue
       if (!blocked.has(p) && !routes.has(p)) routes.set(p, [...route, p])
     }
   }
@@ -266,7 +285,7 @@ export function canThrow(t: Tactical, p: number) {
 export function canStrike(t: Tactical, enemy: Unit) {
   const u = active(t)
   return !!u?.hp && !!u.ap && enemy.hostile && !!enemy.hp &&
-    distance(u.pos, enemy.pos, t.field) === 1 && spotted(t, enemy.pos)
+    passable(t.field, u.pos, enemy.pos) && distance(u.pos, enemy.pos, t.field) === 1 && spotted(t, enemy.pos)
 }
 
 export function canSuppress(t: Tactical, enemy: Unit) {
@@ -301,7 +320,7 @@ export function shotDamage(t: Tactical, u: Unit, v: Unit) {
 
 export function chance(t: Tactical, u: Unit, v: Unit) {
   const d = distance(u.pos, v.pos, t.field)
-  if (d > u.range || !visible(t, u.pos, v.pos)) return 0
+  if ((u.range === 1 && !passable(t.field, u.pos, v.pos)) || d > u.range || !visible(t, u.pos, v.pos)) return 0
   const bonus = heightAt(t.field, u.pos) > heightAt(t.field, v.pos) ? 12 : 0
   const command = t.force === 'human' && linked(t, u) ? 15 :
     t.force === 'veyri' && d > 3 && linked(t, v) ? -20 : 0
@@ -344,6 +363,7 @@ function detonate(t: Tactical, center: number, grenade: boolean) {
       grenade: grenade && wave === waves[0], victims, down,
     })
   }
+  if (damage.has(field.generator)) field.live = []
   field.broken.push(...t.cover.filter((p) => damage.has(p)))
   t.cover = t.cover.filter((p) => !damage.has(p))
   field.tanks = field.tanks.filter((p) => !damage.has(p))
@@ -398,17 +418,20 @@ export function act(
     t.cover = t.cover.filter((p) => p !== v)
     t.walls = t.walls.filter((p) => p !== v)
     if (cmd === 'break') t.field!.broken.push(v)
-    t.log = cmd === 'open' ? u.name + ' opened the door.' : u.name + ' destroyed cover.'
+    if (v === t.field!.generator) {
+      t.field!.live = []
+      t.log = 'Generator destroyed. The conduits are safe.'
+    } else t.log = cmd === 'open' ? u.name + ' opened the door.' : u.name + ' destroyed cover.'
   } else if (cmd === 'secure' && canSecure(t)) {
     u.support++
     if (t.recorder >= 0) {
       t.objective = t.recorder
       t.recorder = -1
-      t.log = 'Access restored. Recover the recorder at the new gold marker.'
+      t.log = t.raid ? 'Floor relay offline. Climb the stairs to the second relay.' : 'Access restored. Recover the recorder at the new gold marker.'
     } else if (t.extraction && t.carrier < 0) {
       t.carrier = u.id
       t.objective = t.exit
-      t.log = u.name + ' has the engineer. Return to the green airlock.'
+      t.log = u.name + (t.raid ? ' has the hostage.' : ' has the engineer.') + ' Return to the green airlock.'
     } else {
       t.secured = true
       t.log =
@@ -463,6 +486,19 @@ export function act(
     if (next >= 0) t.selected = next
   }
 }
+// Measure melee routes around the riser instead of chasing a Ranger
+// straight into the side of an elevated platform.
+function approach(t: Tactical, goal: number) {
+  const cost = new Map([[goal, 0]])
+  for (const [p, d] of cost) {
+    for (const q of neighbors(t, p)) {
+      if (cost.has(q) || t.cover.includes(q) || !passable(t.field, p, q)) continue
+      cost.set(q, d + 1)
+    }
+  }
+  return cost
+}
+
 export function endTurn(t: Tactical, random = Math.random) {
   if (result(t)) return
   const events: string[] = []
@@ -488,9 +524,10 @@ export function endTurn(t: Tactical, random = Math.random) {
     if (!target) continue
     const hunter = e.range === 1
     const sniper = e.role === 'Marksman' || e.role === 'Seeker'
+    const route = hunter && t.raid ? approach(t, target.pos) : undefined
     const score = (p: number) => {
       const d = distance(p, target.pos, t.field)
-      if (hunter) return d
+      if (hunter) return route?.get(p) ?? d
       const shelter = covered(t, p) && !flanked(t, target.pos, p)
       const flank = flanked(t, p, target.pos)
       const exposed = !visible(t, p, target.pos)
@@ -503,10 +540,11 @@ export function endTurn(t: Tactical, random = Math.random) {
       return d - (shelter ? 1.5 : 0) - (flank ? (e.role === 'Marauder' ? 4 : 1.5) : 0) + (exposed ? 3 : 0)
     }
     const gap = distance(e.pos, target.pos, t.field)
-    if (!e.suppressed && (e.leader || sniper || gap > (hunter ? 1 : 2) || !visible(t, e.pos, target.pos))) {
+    if (!e.suppressed && (e.leader || sniper || (hunter && !passable(t.field, e.pos, target.pos)) || gap > (hunter ? 1 : 2) || !visible(t, e.pos, target.pos))) {
       const routes = paths(t, e)
       const choices = [...routes.keys()].filter((p) => routes.get(p)!.every((q) => spotted(t, q)))
-      const dest = choices.sort((a, b) => score(a) - score(b))[0]
+      const risk = (p: number) => score(p) + (t.field?.live.includes(p) ? 6 : 0)
+      const dest = choices.sort((a, b) => risk(a) - risk(b))[0]
       for (const p of routes.get(dest)!) {
         t.cues.push({ kind: 'step', actor: t.units.indexOf(e), from: e.pos, to: p })
         e.pos = p
@@ -519,11 +557,31 @@ export function endTurn(t: Tactical, random = Math.random) {
         if (!e.hp) break
       }
     }
+    if (result(t)) break
     if (e.hp && chance(t, e, target)) {
       if (hunter && e.suppressed) events.push(e.name + ' pinned')
       else events.push(shoot(t, e, target, random, false, hunter ? 'melee' : undefined))
     }
     updateSight(t)
+  }
+  if (t.raid && t.field && !result(t)) {
+    for (const v of t.units) {
+      if (!v.hp || !t.field.live.includes(v.pos)) continue
+      injure(t, v, v, shockDamage)
+      if (!v.hostile || spotted(t, v.pos)) events.push(v.name + ' shocked −' + shockDamage)
+    }
+    updateSight(t)
+    if (t.round + 1 >= waveRound && !result(t)) {
+      for (const v of t.units.filter((u) => u.inbound)) {
+        // An occupied entry holds the wave until the next round.
+        if (t.units.some((u) => u.hp && u.pos === v.pos)) continue
+        v.inbound = false
+        v.arrived = t.round + 1
+        v.hp = v.max
+        events.unshift('Reinforcement · ' + v.role)
+      }
+    }
+    if (!events.length) events.push('Advance to the objective. Use the cyan stairs to change levels.')
   }
   t.log =
     events.join('  ·  ') ||

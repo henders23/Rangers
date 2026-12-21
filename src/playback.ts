@@ -5,13 +5,13 @@ import { col, row, spotted, covered, type Cue, type Tactical } from './tactics.t
 
 // The simulator remains authoritative. Play its ordered steps and hits without
 // running combat again, including reaction fire partway through a route.
-export function sequence(cues: Cue[], cinematic = false) {
+export function sequence(cues: Cue[], cinematic = false, teamSize = 3) {
   let duration = 0
   const clips = cues.map((cue) => {
     let length = cue.kind === 'step' ? 145 : cue.kind === 'heal' ? 450 : 285
     if (cinematic) {
-      if (cue.kind === 'step') length = cue.actor >= 3 ? 180 : cues.length === 1 ? 620 : 355
-      if (cue.kind === 'fire') length = cue.down ? 1450 : cue.reaction ? 1050 : cue.actor >= 3 ? 770 : 1120
+      if (cue.kind === 'step') length = cue.actor >= teamSize ? 180 : cues.length === 1 ? 620 : 355
+      if (cue.kind === 'fire') length = cue.down ? 1450 : cue.reaction ? 1050 : cue.actor >= teamSize ? 770 : 1120
     }
     if (cue.kind === 'blast') length = (cue.grenade ? 940 : 520) * (cinematic ? 1.48 : 1)
     if (cue.kind === 'fire' && cue.attack === 'melee' && !cinematic) length = 430
@@ -40,7 +40,8 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
   let x = tileX(unit.pos, field),
     z = tileZ(unit.pos, field),
     angle = unit.hostile ? -0.98 : 0.92
-  let gait = 0,
+  let pitch = 0,
+    gait = 0,
     kick = 0,
     hit = 0,
     healing = 0,
@@ -106,7 +107,13 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
         if (cue.actor === index) {
           angle = Math.atan2(col(cue.to, field) - col(cue.from, field), row(cue.to, field) - row(cue.from, field))
           if (cue.attack === 'melee') lunge = smooth(u / 0.46) * (1 - smooth((u - 0.46) / 0.4))
-          else fireTime = u
+          else {
+            fireTime = u
+            const span = Math.hypot(tileX(cue.to, field) - tileX(cue.from, field),
+              tileZ(cue.to, field) - tileZ(cue.from, field))
+            const rise = heightAt(field, cue.to) - heightAt(field, cue.from)
+            pitch = Math.atan2(rise, span) * smooth(u / 0.24) * (1 - smooth((u - 0.76) / 0.24))
+          }
           if (unit.hostile && cue.attack !== 'melee') kick = Math.max(0, 1 - Math.abs(u - 0.4) * 4)
           // Rise before discharge and settle back into the same cover.
           crouch *= 1 - smooth(u / 0.24) * (1 - smooth((u - 0.68) / 0.32))
@@ -121,5 +128,7 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
   const shot = firingCycle(rigId(unit), fireTime)
   if (rigId(unit) >= 0) kick = shot.kick
   if (unit.hostile && !spotted(t, unit.pos)) alive = false
-  return { x, y, z, angle, lunge, gait, kick, hit, healing, alive, fall, stride, run, crouch, fireTime, shot }
+  if (unit.arrived === t.round && time < track.duration && track.clips.some(c => c.cue.actor >= 0 && t.units[c.cue.actor].hostile))
+    alive = false
+  return { x, y, z, angle, pitch, lunge, gait, kick, hit, healing, alive, fall, stride, run, crouch, fireTime, shot }
 }

@@ -1,3 +1,4 @@
+import { raids } from './operations.ts'
 import { equipEnemy } from './opposition.ts'
 import type { Tactical } from './tactics.ts'
 
@@ -103,34 +104,64 @@ export type Battlefield = {
   broken: number[]
   tanks: number[]
   sight: Set<number>
+  gallery: number
+  steps: number[]
+  live: number[]
+  generator: number
 }
 
 export function heightAt(field: Battlefield | undefined, p: number): number {
-  return field?.raised.includes(p) ? 0.32 : 0
+  if (!field) return 0
+  const x = p % fieldWidth
+  if (field.gallery && x >= field.gallery) return 0.96
+  if (field.steps.includes(p)) return x === field.gallery - 2 ? 0.24 : 0.72
+  return field.raised.includes(p) ? 0.32 : 0
+}
+
+// Vertical risers can only be crossed along the run of the stairs.
+export function passable(field: Battlefield | undefined, a: number, b: number) {
+  if (!field?.gallery) return true
+  if (field.steps.includes(a) || field.steps.includes(b)) return Math.abs(a - b) === 1
+  return heightAt(field, a) === heightAt(field, b)
 }
 
 export function installField(t: Tactical, site: Site, breach = false) {
   if (t.field) return
-  const rows = [...plans[site].rows]
+  const plan = t.raid && raids[t.raid]
+  const rows = [...(plan || plans[site]).rows]
   if (t.landSeed % 2) rows.reverse()
   const map = rows.join('')
   const find = (symbol: string) => fieldCells.filter((p) => map[p] === symbol)
   const doors = find('D')
-  t.field = { site, doors, raised: find('+'), broken: [], tanks: find('X'), sight: new Set<number>() }
+  const steps = plan ? plan.stairs.flatMap((row) => {
+    const end = row * fieldWidth + plan.upper
+    return [end - 2, end - 1]
+  }) : []
+  const generator = map.indexOf('M')
+  t.field = { site, doors, raised: find('+'), broken: [], tanks: find('X'), sight: new Set<number>(),
+    gallery: plan ? plan.upper : 0, steps, generator, live: find('~') }
   t.walls = [...find('#'), ...doors]
   // Survey seeds also vary the cover at four optional positions.
   const extra = find('?').filter((_, i) => t.landSeed & (2 << i))
-  t.cover = [...t.walls, ...find('C'), ...t.field.tanks, ...extra]
+  t.cover = [...t.walls, ...find('C'), ...find('M'), ...t.field.tanks, ...extra]
   t.exit = map.indexOf('E')
   if (t.objective >= 0) t.objective = map.indexOf('*')
   if (t.recorder >= 0) t.recorder = map.indexOf('!')
+  let enemy = 0
   t.units.forEach((unit, i) => {
-    unit.pos = breach && !unit.hostile ? (2 + 2 * i) * fieldWidth : map.indexOf('123abcd'[i])
+    const symbol = unit.hostile ? 'abcdef'[enemy] : '1234'[i]
+    unit.pos = breach && !unit.hostile ? (2 + 2 * i) * fieldWidth : map.indexOf(symbol)
     if (!unit.hostile) {
       unit.speed++
       return
     }
-    equipEnemy(t, unit, i - 3)
+    const slot = enemy++
+    equipEnemy(t, unit, slot < 4 ? slot : slot === 4 ? 0 : 2)
+    if (slot >= 4) {
+      unit.name = unit.role + (slot === 4 && t.force !== 'machine' ? ' III' : ' II')
+      unit.hp = 0
+      unit.inbound = true
+    }
     if (unit.leader && map.includes('L')) unit.pos = map.indexOf('L')
   })
 }

@@ -3119,3 +3119,91 @@ canvas.deck.filming {
 .orders.targeting > .fieldHint {
   display: none;
 }
+
+/* Keep the health strip attached to a unit while the deck rotates. */
+.wide .tile.actor span {
+  background: #04111def;
+  box-shadow: 0 2px 6px #000b;
+  border: 1px solid #89afcb50;
+  padding: 1px 4px 3px;
+  gap: 3px;
+}
+.wide .tile.actor span::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: var(--hp);
+  height: 2px;
+  background: currentColor;
+}
+.wide .tile.actor.chosen span {
+  border-color: #f8bd6b;
+}
+.wide .tile.actor.foe span {
+  color: #ffa499;
+}
+.wide .tile.actor b {
+  color: #f4f8ff;
+}
+.wide .tile.incoming:not(.actor) {
+  color: #ff97ae;
+  background: #f83a581a;
+}
+.wide .tile.electric:not(.actor) {
+  color: #ffdf87;
+  filter: drop-shadow(0 1px 2px #310900);
+}
+.tactical .orders {
+  border-top: 2px solid #7bbce3;
+  background: linear-gradient(155deg, #15283af5, #07111ef7 65%);
+  box-shadow: 0 12px 35px #0007;
+}
+.tactical .orders > small {
+  color: #daeaf7;
+}
+.waveReadout {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 0 3px;
+  color: #ffad9a;
+  font: 12px var(--mono);
+}
+.waveReadout span {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  color: #ffc365;
+}
+.waveReadout svg {
+  width: 14px;
+  height: 14px;
+}
+.tactical.strike .orders button:not(.full) {
+  height: clamp(31px, 4.4vh, 44px);
+  margin-top: 4px;
+}
+.tactical.strike .orders .portrait {
+  height: 27px;
+}
+.tactical.strike .orders button.full {
+  margin-top: 6px;
+}
+@media (max-height: 810px) {
+  .tactical.strike .orders {
+    padding: 9px 12px;
+  }
+  .tactical.strike .orders button.full {
+    min-height: 30px;
+    margin-top: 4px;
+    font-size: 15px;
+  }
+  .strike .orders p {
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  .strike .waveReadout {
+    font-size: 11px;
+  }
+}

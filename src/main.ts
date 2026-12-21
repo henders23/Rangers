@@ -1,3 +1,5 @@
+import { contracts, raids, strikeTeam, shockDamage, waveRound } from './operations.ts'
+import { strike } from './tactics.ts'
 import { formations, factions as opponents, missionForce, shipForce, type Faction } from './opposition.ts'
 import { simulation, linked, shotDamage } from './tactics.ts'
 import { ActionCamera } from './actionCamera.ts'
@@ -304,7 +306,7 @@ const fmt = (n: number) => n.toLocaleString('en-US')
 const day = () => String(g.day).padStart(2, '0')
 const money = (n: number) => fmt(n) + ' CR'
 const kind = (m: Mission) =>
-  m.side !== undefined
+  m.raid ? 'Strike contract' : m.side !== undefined
     ? 'Fleet clash'
     : m.id.startsWith('watch-') || m.id.startsWith('patrol-') || m.id.startsWith('lifeline-')
       ? 'Repeatable'
@@ -378,13 +380,14 @@ function postings() {
   jobs.unshift(...interventions(g))
   const response = dispatch(g)
   if (response) jobs.unshift(response)
-  jobs.push(redWatch(g), lifeline(g), ...expeditions(g))
+  jobs.push(redWatch(g), lifeline(g), ...contracts(g), ...expeditions(g))
   return jobs
 }
-function board() {
+function board(strikes = false) {
   return (
-    title('Mission board', ports[g.port]) +
-    postings()
+    title(strikes ? 'Strike contracts' : 'Mission board', ports[g.port]) +
+    (strikes ? '<p>Each strike deploys your active squad and the first fit recruit in reserve. Two enemies arrive on round 3.</p>' : '') +
+    (strikes ? contracts(g) : postings())
       .sort((a, b) => b.story - a.story || Math.abs(a.port - g.port) - Math.abs(b.port - g.port))
       .map((m) =>
         btn(
@@ -438,7 +441,8 @@ function advice(m: Mission) {
 
 function brief(m: Mission) {
   const squadRequired = !m.enemies.length || !!m.capture
-  const force = m.site === undefined ? missionForce(m.id, g.roster.rescues) : surveyForce(system(g.survey, m.port), m.site)
+  const team = m.raid ? strikeTeam(g) : g.roster.slots
+  const force = m.raid ? raids[m.raid].force : m.site === undefined ? missionForce(m.id, g.roster.rescues) : surveyForce(system(g.survey, m.port), m.site)
   const blocked = squadRequired && !ready(g)
   const here = g.port === m.port,
     escort = m.enemies.length && support(g, m)
@@ -451,17 +455,17 @@ function brief(m: Mission) {
     title(m.title, m.story ? actLabel(m.story) + ' · ' + m.story + ' / 9' : kind(m)) +
     `<div class="missionBrief"><div><div class="line">${icon(Navigation)} ${m.side !== undefined ? m.location : ports[m.port] + ' / ' + m.location}</div>
     <p>${briefing}</p>
-    ${advice(m)}
+    ${m.raid ? '<p class="hint">Two reinforcements arrive on round 3. Live conduits deal 3 damage at round end. Use Break cover on the generator to shut them down.</p>' : advice(m)}
     ${hasBoarders(m) ? '<p class="warning">Hostile pod inbound. Defend the hangar in four rounds or seal the deck at a cost to hull and crew.</p>' : ''}
     </div><div><div class="info"><div>Operation <strong>${combatType(m)}</strong></div>
-    <div>${m.enemies.length ? 'Opposition' : 'Deployment'} <strong>${m.enemies.length ? m.enemies.length + ' hostile vessel' + (m.enemies.length > 1 ? 's' : '') : '3 Rangers'}</strong></div>
+    <div>${m.enemies.length ? 'Opposition' : 'Deployment'} <strong>${m.enemies.length ? m.enemies.length + ' hostile vessel' + (m.enemies.length > 1 ? 's' : '') : team.length + ' Rangers'}</strong></div>
     ${!m.enemies.length ? '<div>Opposition <strong>' + formations[force].name + '</strong></div>' : ''}
     ${m.enemies.length && deployed(g).length ? '<div>Escort wing<strong>' + deployed(g).map(callSign).join(' · ') + '</strong></div>' : ''}
     ${escort ? '<div>Allied support <strong>' + escort + ' ship' + (escort === 1 ? '' : 's') + '</strong></div>' : ''}
     <div>Reward <strong class="gold">${money(m.reward)}</strong></div>
     ${m.enemies.length ? '<div>Fleet prize + salvage <strong class="gold">+' + money(prizeBonus) + '</strong></div>' : ''}</div>
     ${m.enemies.length && !unprepared ? '<p class="hint">' + (m.capture ? 'Capture required. Disable mode is armed.' : 'Optional capture. Select Prepare boarding [' + keyName('boarding') + '] to disable the target.') + ' Fire on the shield generator and weapons, then board and seize the bridge. One shuttle per battle. Captured hulls join your fleet on victory.</p>' : ''}
-    ${btn('manageSquad', icon(Users) + (ready(g) ? g.roster.slots.map((id) => profiles[id].name).join(' · ') : blocked ? 'Squad injured · Rest or replace' : 'Squad injured · Boarding unavailable') + icon(ChevronRight), 'secondary full')}
+    ${btn('manageSquad', icon(Users) + (ready(g) ? team.map((id) => profiles[id].name).join(' · ') : blocked ? 'Squad injured · Rest or replace' : 'Squad injured · Boarding unavailable') + icon(ChevronRight), 'secondary full')}
     ${unprepared ? '<p class="warning">Bring a frigate from Hold the Line or fit two rail accelerators. Shift power to batteries and fire torpedoes as they reload.</p><div class="prefs">' + btn('brief:line', 'Hold the Line', 'secondary full') + btn('yard', 'Visit shipyard', 'secondary full') + '</div>' : ''}
     ${!unprepared && g.hull < 60 && m.enemies.length ? btn('yard', 'Low hull · Visit shipyard', 'secondary full') : ''}
     </div></div><div class="actions">${btn(m.site !== undefined ? 'explore' : 'board', 'Back', 'secondary')}${btn(here ? 'launch' : 'jump:' + m.port, here ? 'Launch mission ' + icon(ArrowRight) : 'Jump to ' + ports[m.port] + ' · ' + duration(m.port), 'primary', here && blocked)}</div>`
@@ -957,6 +961,7 @@ function crew() {
   return `<div class="barracks"><div class="rosterFrame">
     <div class="rosterTitle"><div><small class="gold"><b class="stripes"></b> RNS Vanguard / Personnel</small><h2>Boarding squad</h2></div>
     <div>${injured ? btn('rest', icon(HeartPulse) + ' Rest 1 day · Free', 'secondary') : ''}
+    ${btn('strikes', icon(Swords) + 'Strikes', 'secondary')}
     ${btn('simulator', icon(Crosshair) + 'Simulator', 'secondary')}
     ${btn(returnToBrief ? 'backBrief' : 'lifeline', returnToBrief ? 'Mission briefing ' + icon(ArrowRight) : 'Lifeline · Rescue ' + icon(ArrowRight), 'primary')}
     ${btn('', icon(X), 'close', false, 'Back to bridge')}</div></div>
@@ -1099,6 +1104,8 @@ function modal() {
   switch (panel) {
     case 'board':
       return board()
+    case 'strikes':
+      return board(true)
     case 'brief':
       return brief(mission)
 
@@ -1605,8 +1612,11 @@ function renderTactics(t: Tactical) {
         : 'Recover recorder'
       : ''
   const carrying = t.carrier >= 0
+  const raidGoal = t.raid === 'sabotage' ? 'Disable relay ' + (t.recorder >= 0 ? '1' : '2') + '/2'
+    : t.raid === 'hunt' ? 'Kill the Captain'
+    : t.raid === 'hostage' ? (carrying ? 'Extract hostage' : 'Free hostage') : ''
   const missionGoal =
-    operation ||
+    raidGoal || operation ||
     (t.defending
       ? 'Defend hangar'
       : t.extraction
@@ -1616,7 +1626,12 @@ function renderTactics(t: Tactical) {
         : battle
           ? 'Capture the bridge'
           : 'Clear the deck')
-  const help = landing
+  const incoming = t.units.filter(v => v.inbound).length
+  const raidHelp = t.raid === 'hunt' ? 'Eliminate the ★ Captain on the upper deck.'
+    : t.raid === 'sabotage' ? 'Operate the gold relay from its level. Cyan stairs lead up.'
+    : carrying ? profiles[t.carrier].name + ' must extract on the green airlock.'
+    : 'Free the hostage at the gold marker upstairs.'
+  const help = t.raid ? raidHelp : landing
     ? 'Clear all sentries, then collect the sample on or beside the gold tile.'
     : t.derelict
       ? 'Move onto or beside the gold marker, then use the action below. You can evade the sentries.'
@@ -1629,7 +1644,7 @@ function renderTactics(t: Tactical) {
           : battle
             ? 'Move onto or beside the gold console to seize the bridge.'
             : 'Click blue tiles to move and red targets to shoot.'
-  const buttonText = operation || (t.extraction ? (carrying ? 'Extract' : 'Pick up') : 'Seize bridge')
+  const buttonText = t.raid ? (t.extraction ? (carrying ? 'Extract' : 'Free hostage') : 'Disable relay') : operation || (t.extraction ? (carrying ? 'Extract' : 'Pick up') : 'Seize bridge')
   const u = active(t),
     options = u.ap ? moves(t, u) : []
   const preview = blastTarget >= 0 ? blastPlan(t, blastTarget, aimMode === 'grenade') : undefined
@@ -1655,6 +1670,7 @@ function renderTactics(t: Tactical) {
   const intel = commander
     ? '<b class="gold">★ ' + commander.name + (commander.suppressed ? ' · Pinned' : ' · ' + links + ' linked') +
       '</b><br>' + (commander.suppressed ? 'Command link disabled this turn.' : commander.intel + ' Suppress to disrupt.')
+    : t.raid ? (t.field?.live.length ? 'Break the generator to cut power. Conduits shock at round end.' : 'Power offline. The conduits are safe.')
     : 'Dark tiles hide contacts. Amber doors cost 1 AP. Mint decks give +12 aim downhill. ↗ marks a flanking shot.'
   const gridHTML = tacticalCells(t)
     .map((p) => {
@@ -1665,6 +1681,10 @@ function renderTactics(t: Tactical) {
       }
       const v = t.units.find((x) => x.hp && x.pos === p && (!x.hostile || spotted(t, p)))
       const tank = !!t.field?.tanks.includes(p)
+      const hazard = t.field?.live.includes(p)
+      const generator = t.field?.generator === p && t.cover.includes(p)
+      const stairs = t.field?.steps.includes(p)
+      const entry = t.units.some((v) => v.inbound && v.pos === p)
       const impact = preview?.damage.get(p)
       const throwing = aimMode === 'grenade' && canThrow(t, p)
       const demolishing = aimMode === 'break' && canBreak(t, p)
@@ -1672,7 +1692,7 @@ function renderTactics(t: Tactical) {
         const mark = throwing || (demolishing && tank)
         const cls = (impact ? ' impactTile' : '') + (blastTarget === p ? ' epicenter' : '') +
           (impact && v && !v.hostile ? ' friendlyFire' : '')
-        const hint = tank ? 'Fuel tank · 5 damage' : throwing ? 'Preview grenade' : 'Destroy cover'
+        const hint = generator ? 'Destroy generator · Make conduits safe' : tank ? 'Fuel tank · 5 damage' : throwing ? 'Preview grenade' : 'Destroy cover'
         const info = v ? v.name + ' · ' + v.hp + ' HP' : ''
         return btn(
           (mark ? 'mark:' : 'break:') + p,
@@ -1699,7 +1719,7 @@ function renderTactics(t: Tactical) {
                 ? landing
                   ? 'Barrier · Blocks fire'
                   : 'Bulkhead · Blocks fire'
-                : tank ? 'Volatile tank · Use Break cover to detonate' : landing
+                : generator ? '' : tank ? 'Volatile tank · Use Break cover to detonate' : landing
                   ? 'Rock · Provides cover'
                   : 'Destructible cover'
               : options.includes(p)
@@ -1710,7 +1730,9 @@ function renderTactics(t: Tactical) {
       return btn(
         action,
         v
-          ? `<span>${v.hostile ? (v.suppressed ? icon(Zap) : v.leader ? '<i class="gold">★</i>' : v.role[0]) : ''}${v.watch ? icon(Eye) : ''}${v.id >= 0 && t.carrier === v.id ? icon(HeartPulse) : ''}${v.hp} ${flank ? icon(ArrowUpRight) : covered(t, p) || v.guard ? icon(Shield) : ''}${special ? icon(Crosshair) : v.hostile && u.ap ? '<b>' + (shot ? shot + '%' : !visible(t, u.pos, v.pos) ? 'Wall' : 'Far') + '</b>' : ''}</span>`
+          ? `<span style="--hp:${100 * v.hp / v.max}%">${hazard ? icon(Zap) : ''}${v.hostile ? (v.suppressed ? icon(Zap) : v.leader ? '<i class="gold">★</i>' : v.role[0]) : ''}${v.watch ? icon(Eye) : ''}${v.id >= 0 && t.carrier === v.id ? icon(HeartPulse) : ''}${v.hp} ${flank ? icon(ArrowUpRight) : covered(t, p) || v.guard ? icon(Shield) : ''}${special ? icon(Crosshair) : v.hostile && u.ap ? '<b>' + (shot ? shot + '%' : !visible(t, u.pos, v.pos) ? 'Wall' : 'Far') + '</b>' : ''}</span>`
+          : generator || hazard ? icon(Zap)
+          : entry ? icon(Swords)
           : tank ? icon(Flame)
           : t.extraction && p === t.exit && (carrying || p !== t.objective)
             ? icon(DoorOpen)
@@ -1735,22 +1757,26 @@ function renderTactics(t: Tactical) {
           (v ? 'actor ' : '') +
           (v?.hostile ? 'foe' : '') +
           (tank ? ' fuel' : '') +
+          (generator || hazard ? ' electric' : '') +
+          (entry ? ' incoming' : '') +
           (special ? ' special' : '') +
           (v?.suppressed ? ' pinned' : '') +
           (flank ? ' flanked' : '') +
           (opensFlank ? ' opportunity' : '') +
           (v === u ? ' chosen' : ''),
         aimMode ? !special : (v ? (v.hostile ? !shot : !v.ap) : !options.includes(p)),
-        label,
+        [label, hazard && 'Live conduit · −' + shockDamage + ' HP at round end', stairs && 'Stairs',
+          generator && 'Generator · Use Break cover to cut power', entry && 'Reinforcement entry'].filter(Boolean).join(' · '),
         camera.tileStyle(p, !!v),
       )
     })
     .join('')
-  ui.innerHTML = `<div class="fight tactical">${combatHead((t.drill ? 'Simulation' : operation ? mission.location : t.defending ? 'Vanguard / Hangar' : battle ? battle.enemies[battle.index].name + '  /  Bridge' : 'Boarding') + '  /  Round ' + t.round, cameraControls())}
+  ui.innerHTML = `<div class="fight tactical${t.raid ? ' strike' : ''}">${combatHead((t.drill ? 'Simulation' : t.raid ? 'Strike' : operation ? mission.location : t.defending ? 'Vanguard / Hangar' : battle ? battle.enemies[battle.index].name + '  /  Bridge' : 'Boarding') + '  /  Round ' + t.round, cameraControls())}
     <div class="board${t.field ? ' wide' : ''}">${gridHTML}</div>${camera.step ? '<small class="panHint">Right-drag to pan · Wheel to zoom</small>' : ''}
-    <div class="orders${aimMode ? ' targeting' : ''}"><small>${t.field ? plans[t.field.site].name : 'Squad'} / ${missionGoal}</small>
+    <div class="orders${aimMode ? ' targeting' : ''}"><small>${t.raid ? raids[t.raid].name : t.field ? plans[t.field.site].name : 'Squad'} / ${missionGoal}</small>
+    ${t.raid ? '<div class="waveReadout">' + icon(Swords) + (incoming ? incoming + ' inbound · ' + (t.round < waveRound ? 'Round ' + waveRound : 'Entry blocked') : 'Wave deployed') + (t.field?.live.length ? '<span>' + icon(Zap) + ' −' + shockDamage + ' HP</span>' : '<span class="mint">Power cut</span>') + '</div>' : ''}
     ${t.units
-      .slice(0, 3)
+      .filter((v) => !v.hostile)
       .map((v, i) =>
         btn(
           'select:' + i,
@@ -1911,6 +1937,7 @@ function launch() {
       mission.id !== redWatch(g).id &&
       mission.id !== patrol(g).id &&
       mission.id !== lifeline(g).id &&
+      !contracts(g).some((job) => job.id === mission.id) &&
       mission.id !== dispatch(g)?.id &&
       !interventions(g).some((job) => job.id === mission.id) &&
       !expeditions(g).some((job) => job.id === mission.id)) ||
@@ -1927,7 +1954,7 @@ function launch() {
     if (!ready(g)) battle.deployed = true
     view.encounter(battle)
   } else
-    tactical =
+    tactical = mission.raid ? strike(g, mission.raid) :
       mission.site !== undefined
         ? awayTeam(g, mission.site)
         : storyDeck(mission.id, g.completed.includes('rescue'), g.roster)
@@ -1940,7 +1967,7 @@ function launch() {
           : ['rescue', 'sanctuary', 'voices'].includes(mission.id)
             ? 'lab'
             : 'station'
-    expand(tactical, site)
+    if (!tactical.field) expand(tactical, site)
     postMedics(g, tactical)
   }
 }
@@ -2067,7 +2094,7 @@ function command(id: string) {
         (aimMode !== cmd || blastTarget !== i)) return
     aimAt('')
     const previous = tactical.selected
-    if (cmd === 'select') tactical.selected = i
+    if (cmd === 'select' && tactical.units[i]?.ap && tactical.units[i].hp && !tactical.units[i].hostile) tactical.selected = i
     if (cmd === 'end') endTurn(tactical)
     if (
       cmd === 'open' ||
@@ -2199,6 +2226,7 @@ function command(id: string) {
       panel = 'crew'
       break
     case 'backBrief':
+      if (mission.raid) mission = contracts(g).find((m) => m.raid === mission.raid)!
       panel =
         mission.id.startsWith('watch-') ||
         mission.side !== undefined ||
@@ -2430,9 +2458,9 @@ addEventListener('keydown', (e) => {
       command('end')
       return
     }
-    const i = [prefs.keys.first, prefs.keys.second, prefs.keys.third].indexOf(e.code)
+    const i = [prefs.keys.first, prefs.keys.second, prefs.keys.third, prefs.keys.fourth].indexOf(e.code)
     if (tactical && i >= 0) {
-      if (tactical.units[i]?.hp && tactical.units[i].ap) command('select:' + i)
+      if (tactical.units[i]?.hp && !tactical.units[i].hostile && tactical.units[i].ap) command('select:' + i)
     }
   }
   if (e.code === prefs.keys.pause && battle && !tactical) {

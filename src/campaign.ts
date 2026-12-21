@@ -1,3 +1,4 @@
+import { contracts, type Raid } from './operations.ts'
 import { newSurvey, expeditions } from './survey.ts'
 import { newCommand, bonuses, redWatch, serviceReport, type DefenseResult } from './command.ts'
 import { newWar, interventions, resolveClash } from './war.ts'
@@ -28,6 +29,7 @@ export type Mission = {
   reward: number
   enemies: Ship[]
   site?: number
+  raid?: Raid
   side?: number
   capture?: boolean
   briefing: string
@@ -185,6 +187,8 @@ export function resolve(
   fraction = 0.75,
   defense?: DefenseResult,
 ) {
+  const raid = contracts(g).find((job) => job.id === m.id)
+  if (raid) m = raid
   const away = expeditions(g).find((job) => job.id === m.id)
   if (away) m = away
   const watch = redWatch(g)
@@ -196,7 +200,8 @@ export function resolve(
   const repeat = m.id === patrol(g).id
   const rescue = m.id === lifeline(g).id
   if (
-    (!away &&
+    (!raid &&
+      !away &&
       !interception &&
       !intervention &&
       !response &&
@@ -224,7 +229,7 @@ export function resolve(
     if (away) g.survey.sites[g.port][away.site!] = 1
     else if (repeat) g.patrols++
     else if (rescue) g.roster.rescues++
-    else if (!response && !intervention && !interception) g.completed.push(m.id)
+    else if (!raid && !response && !intervention && !interception) g.completed.push(m.id)
     g.credits += m.reward
     if (model && captured) {
       const ship = commission(g, model, fraction)

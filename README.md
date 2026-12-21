@@ -26,7 +26,7 @@ Open the local address printed by Vite. Run `npm test` for simulation tests, `np
 - **Bridge** — Drag to inspect the ship. Scroll to zoom. Click the rotation hint to reset the camera. The sound control enables synthesized effects.
 - **Mission board** — Start *The Silent Convoy* for a solo ship duel. *Hold the Line* starts a five-ship battle. *A Debt of Stars* takes you to Vela for a squad mission. The sector map also lets you travel directly. Each jump between connected stations takes a day.
 - **Ship combat** — Starts paused. Press Space to engage or pause. Click an enemy readout and select Hull, Weapons or Shields. Batteries fire automatically. Use minus to free reactor power, then plus to assign it. Each point adds battery speed, 1 shield per second or 11% evasion. Press T to fire a shield-piercing torpedo. The standard rack carries three per battle with six seconds between shots. Knocking out weapons reduces incoming damage. Destroying the generator strips shields and stops regeneration. Destroy or capture every hostile vessel. **Turn broadside** adds 4 battery damage while taking torpedo tubes and evasion offline. **Face bow** restores them. Turning resets battery charge and needs working engines.
-- **Boarding** — Click a Ranger or use 1–3. Click a blue square to move up to four steps by default or click a red target to shoot. The percentage is the hit chance. Each unit gets two actions per round. Cover on the side facing a shooter reduces their hit chance by 25 percentage points at ranges beyond one tile. Brace adds 25 for one enemy phase. Walls and closed doors block sight. Press W to spend your remaining actions on overwatch and shoot a moving hostile. The medic can heal once per round. E ends your turn. Clear the deck on rescue and relay missions. A ship capture requires control of the bridge.
+- **Boarding** — Click a Ranger or use 1–3 (also 4 on a four-person strike). Click a blue square to move up to four steps by default or click a red target to shoot. The percentage is the hit chance. Each unit gets two actions per round. Cover on the side facing a shooter reduces their hit chance by 25 percentage points at ranges beyond one tile. Brace adds 25 for one enemy phase. Walls and closed doors block sight. Press W to spend your remaining actions on overwatch and shoot a moving hostile. The medic can heal once per round. E ends your turn. Clear the deck on rescue and relay missions. A ship capture requires control of the bridge.
 - **Shipyard** — Repair damage and buy upgrades with mission credits. Shields and ammunition replenish between missions. The log records your decisions.
 
 The game saves automatically in local storage at station checkpoints. Reloading during combat returns you to your last checkpoint. Settings → New campaign replaces the save after confirmation. **Export save** downloads a JSON backup. **Import save** previews the day, station, credits and escort count before replacing your current campaign. Settings stay local to the browser.
@@ -72,6 +72,23 @@ Look for a **gold star** on the commander. A commander supports other visible en
 The hull determines who defends a ship. Human raiders also board Vanguard. Mission briefings identify the force at a ground site. The first **Lifeline** rescue still faces independent security drones. Later rescues rotate through humans, Veyri and machines.
 
 On that first rescue, select Kesh, choose **Break cover**, and target the first fuel tank just beyond the Hunter. Check the two overlapping blast areas before confirming.
+
+### Strike contracts
+
+Open **Squad → Strikes** or the **Mission board** at any station. These repeatable contracts deploy the three active Rangers plus the first hired reserve who is fit for duty. Hire Rook, Sira or AX-4 to bring a fourth Ranger. The briefing names the team. Press **4** to select the extra Ranger. The same XP, injury and recovery rules apply to everyone who deploys.
+
+![Four Rangers in the induction foundry, with the upper gallery and two stairways visible](docs/foundry.jpg)
+
+| Contract | Objective | Reward |
+| --- | --- | --- |
+| Blackout Protocol | Sabotage the floor relay and then the upper relay in the induction foundry. Each interaction costs 1 AP on or beside the marker at the same height. | 650 CR |
+| The Red Corsair | Eliminate the Captain in the launch bay. A marksman with a clear shot can win before reinforcements arrive. | 550 CR |
+| A Life in Glass | Free the navigator upstairs in the detention wing, then extract with the carrier on the green airlock. Another Ranger can pick up a dropped hostage. | 750 CR |
+
+- **Stairs** are marked in cyan. Move along their length to change levels. The upper gallery grants +12 aim when shooting downhill. You cannot melee through its side wall.
+- **Live conduits** spark orange. Standing on one at the end of the enemy phase costs 3 HP, even for an enemy. Use **Break cover** or a grenade to destroy the orange generator and cut power.
+- **Reinforcements** arrive at the two pink crossed-swords markers at the start of round 3. Occupying an entry delays that arrival. Reinforcements wait for the next enemy phase to act.
+- **Camera** options include Tactical, Isometric and Overhead. Use the wheel to zoom and right-drag to pan. The laptop setting keeps the new floor materials, health bars and objective markers while reducing lighting and geometry.
 
 ### Deployment locations
 
@@ -178,7 +195,7 @@ Choose **Squad → Lifeline** to see the rescue deck. Rangers follow the actual 
 
 - **Graphics** toggles between high detail and lighter laptop meshes. The lighter set uses about 2.4 MiB across all five models. Each model stays below 30,000 triangles. Laptop mode caps rendering at one physical pixel per CSS pixel, turns off deck shadows and reduces debris counts.
 - **Motion** follows the operating system or reduces motion explicitly. Reduced motion shows the result of each action immediately and skips explosions. **Contrast** adds distinct outlines to tactical tiles. Sound is optional and has an effects volume control.
-- **Controls & shortcuts** lets you reassign ten actions to letters, digits or Space. Choosing a used key swaps bindings. Escape cancels.
+- **Controls & shortcuts** lets you reassign eleven actions to letters, digits or Space. Choosing a used key swaps bindings. Escape cancels.
 
 Run `npm run balance` for a reproducible comparison of combat tactics. See [release checks](docs/PLAYTEST.md) for results and remaining hardware tests.
 
@@ -306,6 +323,8 @@ Orders can change during a tactical pause or live combat. Every sortie starts in
 | `src/planets.ts`, `src/landscape.ts` | Procedural planets and outdoor battlefields |
 | `src/actionCamera.ts` | Close-up camera angles, 3D tracers and impact effects |
 | `src/tacticalCamera.ts` | View presets, framing and projected tile controls |
+| `src/operations.ts` | Strike contracts, layouts, galleries and reserve deployment |
+| `src/surfaces.ts`, `src/arcFX.ts` | Procedural materials, contact shadows, electrical effects and deck markings |
 | `src/opposition.ts` | Enemy formations, abilities, mission assignments and model selection |
 | `src/tactics.ts` | Grid movement, sight, cover, damage, AI and squad abilities |
 | `src/blast.ts` | Shared damage calculation for grenade and fuel tank previews and resolution |
