@@ -17,18 +17,25 @@ const graphite = 0x101924,
   steel = 0x536574,
   bright = 0xb1c4ce
 
-function buildDeck(b: Parts, t: Tactical, style: DeckStyle, light: boolean, backWall: boolean) {
+function buildDeck(
+  b: Parts,
+  t: Tactical,
+  style: DeckStyle,
+  light: boolean,
+  backWall: boolean,
+  filming = false,
+) {
   b.reset()
   const add = b.add.bind(b)
   const [floor, paint, neon] = t.derelict
     ? [0x31242b, 0x864936, 0xff8841]
     : palettes[style === 'escort' ? 'rescue' : style]
   const u = active(t)
-  const reachable = new Set(u.ap ? moves(t, u) : [])
+  const reachable = new Set(!filming && u.ap ? moves(t, u) : [])
   add(b.root, 'block', 0, -0.157, 0, 8.26, 0.188, 6.27, graphite)
   for (const p of cells) {
     const base = joint(b.root, tileX(p), 0, tileZ(p))
-    const selected = u.pos === p,
+    const selected = !filming && u.pos === p,
       canMove = reachable.has(p)
     const tint = selected ? 0xffb036 : canMove ? 0x56c6ed : 0x27394b
     const surface = selected ? 0x81502b : canMove ? 0x1c506c : floor
@@ -173,7 +180,19 @@ export class Interior {
   private scene: Tactical | undefined
   private last = -Infinity
   private live = false
-  mount(parent: T.Group, t: Tactical, style: DeckStyle, light: boolean, animate: boolean, backWall: boolean) {
+  private style: DeckStyle = 'vanguard'
+  film(t: Tactical, light: boolean) {
+    this.track = sequence([])
+    if (t.terrain >= 0) landscape(this.floor, t, light, true)
+    else buildDeck(this.floor, t, this.style, light, false, true)
+  }
+  closeup(t: Tactical, track: ReturnType<typeof sequence>, time: number, actor: number) {
+    const muzzles = this.actors.map((place, i) => place(pose(t, i, track, time), time * 0.003, -1))
+    this.units.update()
+    return new T.Vector3().setFromMatrixPosition(muzzles[actor].matrixWorld)
+  }
+  mount(parent: T.Group, t: Tactical, style: DeckStyle, light: boolean, animate: boolean, backWall = true) {
+    this.style = style
     if (this.scene !== t) {
       this.scene = t
       this.units.reset()

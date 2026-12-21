@@ -32,6 +32,7 @@ export function defaults() {
     light: false,
     contrast: false,
     still: false,
+    cinema: true,
     sound: false,
     volume: 60,
   }
@@ -52,7 +53,7 @@ export function parseOptions(raw: string | null) {
     const data = JSON.parse(raw || 'null')
     if (!data) return p
     if (views.includes(data.view)) p.view = data.view
-    for (const key of ['light', 'contrast', 'still', 'sound'] as const)
+    for (const key of ['light', 'contrast', 'still', 'cinema', 'sound'] as const)
       if (typeof data[key] === 'boolean') p[key] = data[key]
     if (Number.isInteger(data.volume) && data.volume >= 0 && data.volume <= 100) p.volume = data.volume
     if (

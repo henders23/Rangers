@@ -1,3 +1,4 @@
+import { Gunfire, type ActionCamera } from './actionCamera.ts'
 import { TacticalCamera } from './tacticalCamera.ts'
 import { Orrery } from './planets.ts'
 import type { system } from './survey.ts'
@@ -284,6 +285,28 @@ export function survey(sys: ReturnType<typeof system>) {
   resize()
 }
 const interior = new Interior()
+const gunfire = new Gunfire()
+export function beginAction(t: Tactical) {
+  document.querySelectorAll('.beam').forEach((el) => el.remove())
+  canvas.classList.add('filming')
+  stage.add(gunfire)
+  interior.film(t, lightMode)
+  resize()
+}
+export function drawAction(t: Tactical, action: ActionCamera, time: number) {
+  const sample = action.sample(t, time, canvas.clientWidth / canvas.clientHeight)
+  if (!sample) return
+  const muzzle = interior.closeup(t, action.track, time, sample.cue.actor)
+  gunfire.visible = sample.cue.kind === 'fire'
+  if (sample.cue.kind === 'fire') gunfire.paint(sample.cue, sample.u, sample.enemy, muzzle)
+  renderer.render(scene, action.camera)
+  return sample
+}
+export function endAction() {
+  canvas.classList.remove('filming')
+  stage.remove(gunfire)
+  resize()
+}
 export const animated = () => !still && motion.matches
 export function deck(t: Tactical, style: DeckStyle) {
   if (mode !== 'deck') clear('deck')

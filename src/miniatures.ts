@@ -196,6 +196,7 @@ function ranger(b: Parts, root: Joint, u: Unit) {
   if (heavy)
     for (const s of sides)
       add(weapon, 'drum', s * 0.05, 0.03, 0.32, 0.057, 0.203, 0.057, steel).rotation.x = Math.PI / 2
+  const muzzle = joint(weapon, 0, 0, 0.219 + tube)
   return (p: Pose, phase: number) => {
     const crouch = u.guard ? 0.088 : u.watch ? 0.04 : 0
     hip.position.y = 0.42 - crouch + 0.024 * Math.abs(p.gait) + 0.007 * Math.sin(phase)
@@ -209,6 +210,7 @@ function ranger(b: Parts, root: Joint, u: Unit) {
       thigh.rotation.z = s * 0.14
       knee.rotation.x = 0.37 + crouch * 8 + Math.max(0, p.gait * s) * 0.69
     }
+    return muzzle
   }
 }
 function drone(b: Parts, root: Joint) {
@@ -228,18 +230,20 @@ function drone(b: Parts, root: Joint) {
     add(hull, 'armor', s * 0.29, 0.068, -0.128, 0.057, 0.226, 0.178, 0xd34131).rotation.x = -0.71
     add(hull, 'light', s * 0.29, 0.107, -0.018, 0.086, 0.015, 0.024, 0xff9265)
   }
+  const muzzle = joint(hull, 0, -0.12, 0.373)
   return (p: Pose, phase: number) => {
     hull.position.y = 0.454 + 0.046 * Math.sin(phase * 1.35)
     hull.position.z = -p.kick * 0.09
     hull.rotation.z = 0.065 * Math.sin(phase) - 0.44 * p.hit
     hull.rotation.x = 0.19 * Math.abs(p.gait) - 0.31 * p.kick
+    return muzzle
   }
 }
 export function figure(b: Parts, u: Unit, index: number) {
   const base = joint(b.root),
     body = joint(base)
   const animate = u.hostile ? drone(b, body) : ranger(b, body, u)
-  b.add(base, 'drum', 0, 0.017, 0, 0.7, 0.014, 0.611, black)
+  const stand = b.add(base, 'drum', 0, 0.017, 0, 0.7, 0.014, 0.611, black)
   const ring = b.add(base, 'hoop', 0, 0.033, 0, 0.75, 1, 0.75, u.hostile ? red : cyan)
   const marker = b.add(base, 'hoop', 0, 0.034, 0, 0.84, 1, 0.84, 0xffb43b)
   const healing = b.add(base, 'hoop', 0, 0.04, 0, 0.8, 1, 0.8, 0x42ffae)
@@ -248,10 +252,27 @@ export function figure(b: Parts, u: Unit, index: number) {
     base.scale.setScalar(p.alive ? 1 : 0)
     body.scale.setScalar(0.94)
     body.rotation.y = p.angle
-    ring.scale.setScalar(u.watch ? 1 : 0.74)
+    const filming = selected === -1
+    if (filming) stand.scale.setScalar(0)
+    else stand.scale.set(0.7, 0.014, 0.611)
+    ring.scale.setScalar(filming ? 0 : u.watch ? 1 : 0.74)
     marker.scale.setScalar(index === selected ? 0.86 : 0)
     healing.scale.setScalar(0.83 * p.healing)
     healing.position.y = p.healing * 0.89
-    animate(p, phase + index * 2.3)
+    const muzzle = animate(p, phase + index * 2.3)
+    const fall = Math.min(1, p.fall * 1.35)
+    if (u.hostile) {
+      body.rotation.z = fall * 2.6
+      // Roll about the hovering hull instead of swinging around the floor.
+      const drift = 0.43 * Math.sin(body.rotation.z)
+      body.position.set(
+        drift * Math.cos(p.angle),
+        0.43 * (1 - Math.cos(body.rotation.z)) - 0.22 * fall ** 2,
+        -drift * Math.sin(p.angle),
+      )
+    } else {
+      body.rotation.x = -1.32 * fall ** 2
+    }
+    return muzzle
   }
 }

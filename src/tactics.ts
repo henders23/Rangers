@@ -30,7 +30,16 @@ function unit(name: string, pos: number, hp: number, hostile = false) {
 export type Unit = ReturnType<typeof unit>
 export type Cue =
   | { kind: 'step'; actor: number; from: number; to: number }
-  | { kind: 'fire'; actor: number; from: number; to: number; target: number; hit: boolean; down: boolean }
+  | {
+      kind: 'fire'
+      reaction?: boolean
+      actor: number
+      from: number
+      to: number
+      target: number
+      hit: boolean
+      down: boolean
+    }
   | { kind: 'heal'; actor: number; target: number }
 export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoster()) {
   return {
@@ -165,7 +174,7 @@ export function chance(t: Tactical, u: Unit, v: Unit) {
     Math.max(15, base - (u.role !== 'Scout' && d > 1 && covered(t, v.pos) ? 25 : 0) - (v.guard ? 25 : 0)),
   )
 }
-function shoot(t: Tactical, u: Unit, v: Unit, random: () => number) {
+function shoot(t: Tactical, u: Unit, v: Unit, random: () => number, reaction = false) {
   const hit = random() * 100 < chance(t, u, v)
   const dmg = u.power + (u.role === 'Assault' && distance(u.pos, v.pos) <= 3 ? 2 : 0)
   if (hit) {
@@ -180,6 +189,7 @@ function shoot(t: Tactical, u: Unit, v: Unit, random: () => number) {
   }
   t.cues.push({
     kind: 'fire',
+    reaction,
     actor: t.units.indexOf(u),
     from: u.pos,
     to: v.pos,
@@ -268,7 +278,7 @@ export function endTurn(t: Tactical, random = Math.random) {
           if (!e.hp) break
           if (!watcher.watch || !chance(t, watcher, e)) continue
           watcher.watch--
-          events.push('Overwatch · ' + shoot(t, watcher, e, random))
+          events.push('Overwatch · ' + shoot(t, watcher, e, random, true))
         }
         if (!e.hp) break
       }

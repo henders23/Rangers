@@ -42,6 +42,14 @@ Launch a battle from **Squad → Lifeline** or scan a landing site in **Explore*
 
 Rotate in quarter turns with the curved arrows. Scroll over the battlefield or click **− / +** to zoom from 100% to 200%. Zoom follows the selected Ranger. Right-drag to pan while zoomed. Click the percentage to restore the starting orientation and zoom. The browser remembers the view across missions and reloads.
 
+### Action camera
+
+The filmstrip button beside **Tactical** toggles the action camera. It starts on, and you can also change it in **Settings**. The browser remembers your choice. Reduced motion in the game or operating system takes priority and skips close-ups.
+
+The camera follows a moving unit through turns, frames a shot over the shooter's shoulder and cuts to the target for a takedown. Overwatch interrupts movement at the tile where it triggered. **Space**, **Escape** or **Skip** returns immediately to your planning view, including the same rotation, zoom and pan. Skipping the enemy phase shows the results of all its actions. Playback never spends extra AP or rerolls hits.
+
+![Vale firing on a moving sentry during overwatch](docs/action-camera.jpg)
+
 ## Explore the frontier
 
 Each of the six stations has a local system with four signals. New campaigns generate names, planets, contacts and terrain from a saved seed. Earlier saves get an unexplored chart. On **Explore**, select a signal and scan it. The first scan in each system advances the campaign one day. The other scans in that system are free. Travel via **Sector map** to survey another system.
@@ -196,6 +204,7 @@ Orders can change during a tactical pause or live combat. Every sortie starts in
 | `src/engineering.ts` | Crew assignments, compartment damage, fires and repair clocks |
 | `src/survey.ts` | System generation, encounters, expeditions and research |
 | `src/planets.ts`, `src/landscape.ts` | Procedural planets and outdoor battlefields |
+| `src/actionCamera.ts` | Close-up camera angles, 3D tracers and impact effects |
 | `src/tacticalCamera.ts` | View presets, framing and projected tile controls |
 | `src/tactics.ts` | Grid movement, cover, damage, AI and squad abilities |
 | `src/playback.ts` | Timed poses from movement, attack and healing events |

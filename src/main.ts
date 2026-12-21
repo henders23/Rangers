@@ -1,3 +1,4 @@
+import { ActionCamera } from './actionCamera.ts'
 import {
   officers,
   slots,
@@ -66,6 +67,8 @@ import './style.css'
 import {
   createElement,
   Orbit,
+  Film,
+  SkipForward,
   RotateCcw,
   RotateCw,
   Radar,
@@ -860,6 +863,7 @@ function settings() {
  ${toggle('contrast', 'Contrast', prefs.contrast ? 'High' : 'Normal')}
  ${toggle('audio', 'Sound', prefs.sound ? 'On' : 'Off')}
  </div>
+ ${toggle('cinema', 'Action camera', prefs.cinema ? 'On' : 'Off')}
  <label class="mix">Effects volume <input type="range" min="0" max="100" step="5" value="${prefs.volume}"><output>${prefs.volume}%</output></label>
  ${btn('controls', 'Controls & shortcuts ' + icon(ChevronRight), 'secondary full')}
  ${btn('log', icon(ScrollText) + ' Captain’s log', 'secondary full')}
@@ -1147,6 +1151,7 @@ function surveyPage(sys: ReturnType<typeof system>) {
 }
 
 function render() {
+  if (film) return
   sky.setAttribute('data-port', String(g.port))
   if (tactical) {
     renderTactics(tactical)
@@ -1352,11 +1357,63 @@ function renderBattle(b: Battle) {
       </div>
     </div></div>${b.intrusion === 'alert' ? boarderAlert(b) : damagePanel ? damageControl(b) : withdrawBox()}`
 }
+let film: ReturnType<typeof startFilm> | undefined
+function startFilm(t: Tactical) {
+  const action = new ActionCamera(t, t.cues.splice(0))
+  ui.innerHTML = `<div class="actionScreen">
+    <div class="actionTop">${icon(Film)}<small>Action camera</small><i></i><span>${mission.title}</span>
+    ${btn('skip', 'Skip [Space] ' + icon(SkipForward), 'secondary')}</div>
+    <div class="actionBottom"><small></small><h3></h3><strong></strong><div class="actionProgress"></div></div></div>`
+  view.beginAction(t)
+  const hud = ui.querySelector<HTMLElement>('.actionBottom')!
+  return { action, t, hud, elapsed: 0, last: 0, sounded: -1 }
+}
+function endFilm() {
+  if (!film) return
+  film = undefined
+  view.endAction()
+  // Boarding returns to the paused ship encounter only after its final shot.
+  if (tactical && result(tactical)) finish(result(tactical) === 'won')
+  else render()
+}
+function playFilm(now: number) {
+  if (!film) return
+  const f = film
+  if (f.last) f.elapsed += Math.max(0, Math.min(100, now - f.last))
+  f.last = now
+  const shot = view.animated() ? view.drawAction(f.t, f.action, f.elapsed) : undefined
+  if (!shot) {
+    endFilm()
+    return
+  }
+  const { hud } = f
+  hud.classList.toggle('incoming', shot.enemy)
+  hud.querySelector('small')!.textContent = shot.beat
+  hud.querySelector('h3')!.textContent = shot.actor + (shot.target ? '  →  ' + shot.target : '')
+  hud.querySelector('strong')!.textContent = shot.outcome
+  hud.style.setProperty('--progress', String(shot.progress))
+  if (shot.cue.kind === 'fire' && shot.u >= 0.29 && f.sounded !== shot.index) {
+    f.sounded = shot.index
+    tone(shot.enemy ? 170 : 240, 0.21)
+  }
+}
 const camera = view.deckCamera
 let lastDeck: Tactical | undefined
 function cameraControls() {
   return (
     '<div class="cameraBar"><div>' +
+    btn(
+      'cinema',
+      icon(Film) + '<span>Action cam</span>',
+      prefs.cinema && view.animated() ? 'current' : '',
+      !view.animated(),
+      view.animated()
+        ? prefs.cinema
+          ? 'Disable action camera'
+          : 'Enable action camera'
+        : 'Action camera unavailable with reduced motion',
+    ) +
+    '</div><div>' +
     views.map((v, i) => btn('view:' + i, v, prefs.view === v ? 'current' : '')).join('') +
     '</div><div>' +
     btn('rotate:-1', icon(RotateCcw), '', false, 'Rotate left') +
@@ -1642,6 +1699,10 @@ function launch() {
   if (tactical) postMedics(g, tactical)
 }
 function command(id: string) {
+  if (film) {
+    if (id === 'skip') endFilm()
+    return
+  }
   if (transition !== undefined) {
     showReport()
     return
@@ -1722,6 +1783,12 @@ function command(id: string) {
     return
   }
   if (tactical) {
+    if (cmd === 'cinema') {
+      prefs.cinema = !prefs.cinema
+      persist(prefs)
+      render()
+      return
+    }
     if (['view', 'rotate', 'zoom', 'resetView'].includes(cmd)) {
       if (cmd === 'view') {
         prefs.view = views[i]
@@ -1748,6 +1815,12 @@ function command(id: string) {
       cmd === 'secure'
     )
       act(tactical, cmd, i)
+    if (prefs.cinema && view.animated() && tactical.cues.some((c) => c.kind !== 'heal')) {
+      film = startFilm(tactical)
+      // Save a completed sortie immediately, even if the tab closes during playback.
+      if (!battle && result(tactical)) finish(result(tactical) === 'won')
+      return
+    }
     if (tactical.cues.some((c) => c.kind === 'fire')) tone(220, 0.2)
     if (result(tactical)) {
       const lastShot = tactical.cues.some((c) => c.kind === 'fire') && view.animated()
@@ -1797,6 +1870,7 @@ function command(id: string) {
       break
     case 'light':
     case 'contrast':
+    case 'cinema':
     case 'still':
       prefs[cmd] = !prefs[cmd]
       applyOptions()
@@ -2012,6 +2086,13 @@ ui.addEventListener('input', (e) => {
 })
 addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.altKey || e.metaKey) return
+  if (film) {
+    if (e.code === 'Space' || e.code === 'Escape') {
+      e.preventDefault()
+      if (!e.repeat) endFilm()
+    }
+    return
+  }
   if (transition !== undefined) {
     if (e.code === 'Escape' || e.code === 'Space') showReport()
     return
@@ -2068,6 +2149,12 @@ document.addEventListener('visibilitychange', () => {
 let last = performance.now(),
   paint = 0
 function frame(now: number) {
+  if (film) {
+    playFilm(now)
+    last = now
+    requestAnimationFrame(frame)
+    return
+  }
   if (battle && !tactical) {
     const wasPaused = battle.paused
     step(battle, Math.min(0.5, (now - last) / 1000))

@@ -10,12 +10,12 @@ const landscapes = [
 ]
 // Tile tops stay on the same plane as the squad's boots. All relief is
 // decorative except for the rock piles and tall spires in the simulation.
-export function landscape(b: Parts, t: Tactical, light: boolean) {
+export function landscape(b: Parts, t: Tactical, light: boolean, filming = false) {
   b.reset()
   const add = b.add.bind(b),
     rand = randomStream(t.landSeed)
   const a = active(t),
-    reach = new Set(a.ap ? moves(t, a) : [])
+    reach = new Set(!filming && a.ap ? moves(t, a) : [])
   const { soil, sand, rock, stone, flora } = landscapes[t.terrain]
   add(b.root, 'block', 0, -0.21, 0, 8.08, 0.25, 6.09, rock)
   for (const p of cells) {
@@ -24,11 +24,11 @@ export function landscape(b: Parts, t: Tactical, light: boolean) {
       tall = t.walls.includes(p)
     // Draw the underlying color even when a movement highlight covers it.
     const ground = rand() > 0.66 ? sand : soil
-    const tint = p === a.pos ? 0xfcb23d : reach.has(p) ? 0x55d8ff : 0x253c4a
+    const tint = !filming && p === a.pos ? 0xfcb23d : reach.has(p) ? 0x55d8ff : 0x253c4a
     add(base, 'block', 0, -0.07, 0, 0.995, 0.083, 0.995, tint)
     add(base, 'armor', 0, -0.056, 0, 0.952, 0.104, 0.952, reach.has(p) ? 0x2c788c : ground)
     for (const side of [-1, 1]) {
-      if (reach.has(p) || p === a.pos) {
+      if (reach.has(p) || (!filming && p === a.pos)) {
         add(base, 'light', side * 0.459, 0.006, 0, 0.024, 0.012, 0.9, tint)
         add(base, 'light', 0, 0.006, side * 0.459, 0.9, 0.012, 0.024, tint)
       }

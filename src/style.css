@@ -2897,3 +2897,79 @@ body:has(canvas.survey) #sky:after {
 .project:disabled {
   opacity: 0.74;
 }
+
+canvas.deck.filming {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: none;
+}
+.actionScreen {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 47%, #01070d77);
+  pointer-events: auto;
+}
+.actionTop,
+.actionBottom {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  position: absolute;
+  inset: 0 0 auto;
+  height: clamp(54px, 8.5vh, 90px);
+  padding: 0 var(--pad);
+  background: #040d17f7;
+}
+.actionTop small,
+.actionTop > svg {
+  color: var(--gold);
+}
+.actionTop i {
+  height: 20px;
+  border-left: 1px solid var(--edge);
+}
+.actionTop span {
+  color: var(--dim);
+}
+.actionTop button {
+  margin-left: auto;
+  min-height: 34px;
+  font-size: 16px;
+}
+.actionBottom {
+  inset: auto 0 0;
+  height: clamp(64px, 10vh, 110px);
+  --team: #78eaff;
+}
+.actionBottom.incoming {
+  --team: #ff8d7a;
+}
+.actionBottom small {
+  color: var(--team);
+  padding: 5px 12px;
+  border: 1px solid currentColor;
+}
+.actionBottom h3 {
+  font-size: clamp(24px, 3.2vh, 36px);
+}
+.actionBottom strong {
+  margin-left: auto;
+  color: var(--gold);
+  font: 700 26px var(--display);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+.actionProgress {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--team);
+  transform-origin: left;
+  transform: scaleX(var(--progress, 0));
+}
+@media (max-width: 1350px) {
+  .cameraBar button span {
+    display: none;
+  }
+}
