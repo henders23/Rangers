@@ -1,10 +1,12 @@
+import { heightAt, type Battlefield } from './battlefield.ts'
 import { weapons } from './soldierMotion.ts'
 import * as T from 'three'
 import { pose, sequence, tileX, tileZ } from './playback.ts'
 import type { Tactical, Cue } from './tactics.ts'
 
 type Shot = Extract<Cue, { kind: 'fire' }>
-const point = (p: number, y = 0.51) => new T.Vector3(tileX(p), y, tileZ(p))
+const point = (field: Battlefield | undefined, p: number, y = 0.51) =>
+  new T.Vector3(tileX(p, field), heightAt(field, p) + y, tileZ(p, field))
 const right = (axis: T.Vector3) => new T.Vector3(axis.z, 0, -axis.x)
 const clamp = (n: number) => T.MathUtils.clamp(n, 0, 1)
 
@@ -20,7 +22,7 @@ function clearOffset(
 ) {
   const boxes = t.cover.map((p) => {
     const height = t.walls.includes(p) ? (t.terrain >= 0 ? 1.18 : 0.72) : 0.49
-    return new T.Box3().setFromCenterAndSize(point(p, height / 2), new T.Vector3(0.9, height, 0.9))
+    return new T.Box3().setFromCenterAndSize(point(t.field, p, height / 2), new T.Vector3(0.9, height, 0.9))
   })
   for (const lift of [0, 0.58, 1.4])
     for (const side of [1, -1]) {
@@ -54,11 +56,11 @@ export class ActionCamera {
       const { cue } = clips[i]
       if (cue.kind === 'step') {
         const start = i,
-          path = [point(cue.from), point(cue.to)]
+          path = [point(t.field, cue.from), point(t.field, cue.to)]
         while (i + 1 < clips.length) {
           const next = clips[i + 1].cue
           if (next.kind !== 'step' || next.actor !== cue.actor) break
-          path.push(point(next.to))
+          path.push(point(t.field, next.to))
           i++
         }
         const forward = path[path.length - 1].clone().sub(path[0]).normalize()
@@ -66,8 +68,8 @@ export class ActionCamera {
         for (let j = start; j <= i; j++) this.offsets.set(j, offset)
       }
       if (cue.kind === 'fire') {
-        const source = point(cue.from),
-          dest = point(cue.to)
+        const source = point(t.field, cue.from),
+          dest = point(t.field, cue.to)
         const direction = dest.clone().sub(source).normalize()
         const near = source.distanceTo(dest) < 1.7
         this.offsets.set(i, clearOffset(t, [source], direction, near ? -0.65 : -1.43, near ? 1.9 : 1.1, 0.63))
@@ -97,12 +99,12 @@ export class ActionCamera {
     let outcome = ''
     if (cue.kind === 'step') {
       const p = pose(t, cue.actor, this.track, time)
-      const center = new T.Vector3(p.x, actor.hostile ? 0.41 : 0.47, p.z)
+      const center = new T.Vector3(p.x, p.y + (actor.hostile ? 0.41 : 0.47), p.z)
       camera.position.copy(center).addScaledVector(offset, 1.03 - (0.09 * time) / duration)
       camera.lookAt(center)
     } else if (cue.kind === 'fire') {
-      const a = point(cue.from, actor.hostile ? 0.44 : 0.57)
-      const b = point(cue.to, actor.hostile ? 0.56 : 0.44)
+      const a = point(t.field, cue.from, actor.hostile ? 0.44 : 0.57)
+      const b = point(t.field, cue.to, actor.hostile ? 0.56 : 0.44)
       if (cue.down && u >= 0.46) {
         const progress = (u - 0.46) / 0.54
         camera.position.copy(b).addScaledVector(this.impactOffsets.get(i)!, 1.1 - 0.2 * progress)
@@ -156,8 +158,8 @@ export class Gunfire extends T.Group {
     this.sparks.frustumCulled = false
     this.add(this.bolt, this.plasma, this.sparks, this.glow)
   }
-  paint(cue: Shot, u: number, enemy: boolean, source: T.Vector3, id = -1) {
-    const aim = point(cue.to, cue.hit ? (enemy ? 0.57 : 0.44) : 1.12)
+  paint(cue: Shot, u: number, enemy: boolean, source: T.Vector3, id = -1, field?: Battlefield) {
+    const aim = point(field, cue.to, cue.hit ? (enemy ? 0.57 : 0.44) : 1.12)
     const direction = aim.clone().sub(source).setY(0).normalize()
     if (!cue.hit) aim.addScaledVector(direction, 1.25)
     const color = enemy ? 0xff5228 : (weapons[id]?.color ?? 0x56deff)

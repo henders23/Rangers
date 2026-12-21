@@ -1,12 +1,23 @@
+import { fieldCells, fieldWidth, heightAt, installField, type Battlefield, type Site } from './battlefield.ts'
 import type { Ship } from './campaign.ts'
 import { newRoster, profiles, stats, type Roster } from './roster.ts'
 export const width = 8,
   height = 6
 export const cells = Array.from({ length: width * height }, (_, i) => i)
-export const col = (p: number) => p % width
-export const row = (p: number) => Math.floor(p / width)
-export const distance = (a: number, b: number) => Math.abs(col(a) - col(b)) + Math.abs(row(a) - row(b))
-const neighbors = (pos: number) => cells.filter((x) => distance(x, pos) === 1)
+export const col = (p: number, field?: Battlefield) => p % (field ? fieldWidth : width)
+export const row = (p: number, field?: Battlefield) => Math.floor(p / (field ? fieldWidth : width))
+export const distance = (a: number, b: number, field?: Battlefield) =>
+  Math.abs(col(a, field) - col(b, field)) + Math.abs(row(a, field) - row(b, field))
+export const grid = (t: Tactical) => t.field ? fieldCells : cells
+function neighbors(t: Tactical, pos: number) {
+  const stride = t.field ? fieldWidth : width
+  const adjacent = []
+  if (pos >= stride) adjacent.push(pos - stride)
+  if (pos % stride) adjacent.push(pos - 1)
+  if (pos % stride < stride - 1) adjacent.push(pos + 1)
+  if (pos + stride < grid(t).length) adjacent.push(pos + stride)
+  return adjacent
+}
 function unit(name: string, pos: number, hp: number, hostile = false) {
   return {
     name,
@@ -44,6 +55,7 @@ export type Cue =
   | { kind: 'heal'; actor: number; target: number }
 export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoster()) {
   return {
+    field: undefined as Battlefield | undefined,
     terrain: -1,
     derelict: false,
     recorder: -1,
@@ -133,7 +145,7 @@ export function canSecure(t: Tactical) {
   if (t.terrain >= 0 && living(t, true).length) return false
   if (t.objective < 0 || result(t) || !u.hp || !u.ap) return false
   if (t.extraction && t.carrier >= 0) return t.carrier === u.id && u.pos === t.exit
-  return distance(u.pos, t.objective) <= 1
+  return distance(u.pos, t.objective, t.field) <= 1
 }
 export const active = (t: Tactical) => t.units[t.selected]
 export const living = (t: Tactical, hostile: boolean) => t.units.filter((u) => u.hp && u.hostile === hostile)
@@ -143,7 +155,8 @@ function paths(t: Tactical, u: Unit) {
   const routes = new Map<number, number[]>([[u.pos, []]])
   for (const [at, route] of routes) {
     if (route.length >= u.speed) continue
-    for (const p of neighbors(at)) {
+    for (const p of neighbors(t, at)) {
+      if (!u.hostile && !spotted(t, p)) continue
       if (!blocked.has(p) && !routes.has(p)) routes.set(p, [...route, p])
     }
   }
@@ -155,21 +168,52 @@ export function moves(t: Tactical, u: Unit) {
 
 // Intersect the shot with each high bulkhead. A line grazing a corner stays open.
 export function visible(t: Tactical, from: number, to: number) {
-  const dx = col(to) - col(from),
-    dy = row(to) - row(from)
+  const dx = col(to, t.field) - col(from, t.field),
+    dy = row(to, t.field) - row(from, t.field)
   for (const wall of t.walls) {
-    const x = col(wall) - col(from),
-      y = row(wall) - row(from)
+    if (wall === to && t.field) continue
+    const x = col(wall, t.field) - col(from, t.field),
+      y = row(wall, t.field) - row(from, t.field)
     if (Math.abs(x * 2 - dx) > Math.abs(dx) || Math.abs(y * 2 - dy) > Math.abs(dy)) continue
     if (2 * Math.abs(x * dy - y * dx) < Math.abs(dx) + Math.abs(dy)) return false
   }
   return true
 }
-export const covered = (t: Tactical, pos: number) => neighbors(pos).some((c) => t.cover.includes(c))
+export function updateSight(t: Tactical) {
+  const field = t.field
+  if (!field) return
+  field.sight.clear()
+  for (const u of living(t, false))
+    for (const p of fieldCells)
+      if (distance(u.pos, p, field) <= 9 && visible(t, u.pos, p)) field.sight.add(p)
+}
+
+export function expand(t: Tactical, site: Site, breach = false) {
+  installField(t, site, breach)
+  updateSight(t)
+}
+
+export const spotted = (t: Tactical, p: number) => !t.field || t.field.sight.has(p)
+export const doorClosed = (t: Tactical, p: number) =>
+  !!t.field?.doors.includes(p) && t.walls.includes(p)
+export function canOpen(t: Tactical, p: number) {
+  const u = active(t)
+  return !!u?.hp && !!u.ap && doorClosed(t, p) && distance(u.pos, p, t.field) === 1
+}
+export function canBreak(t: Tactical, p: number) {
+  const u = active(t)
+  return (
+    !!t.field && !!u?.hp && !!u.ap &&
+    t.cover.includes(p) && !t.walls.includes(p) &&
+    distance(u.pos, p, t.field) <= u.range && visible(t, u.pos, p)
+  )
+}
+export const covered = (t: Tactical, pos: number) => neighbors(t, pos).some((c) => t.cover.includes(c))
 export function chance(t: Tactical, u: Unit, v: Unit) {
-  const d = distance(u.pos, v.pos)
+  const d = distance(u.pos, v.pos, t.field)
   if (d > u.range || !visible(t, u.pos, v.pos)) return 0
-  const base = (u.hostile ? 89 : 105) + u.accuracy - d * 5
+  const bonus = heightAt(t.field, u.pos) > heightAt(t.field, v.pos) ? 12 : 0
+  const base = (u.hostile ? 89 : 105) + u.accuracy - d * 5 + bonus
   return Math.min(
     100,
     Math.max(15, base - (u.role !== 'Scout' && d > 1 && covered(t, v.pos) ? 25 : 0) - (v.guard ? 25 : 0)),
@@ -177,7 +221,7 @@ export function chance(t: Tactical, u: Unit, v: Unit) {
 }
 function shoot(t: Tactical, u: Unit, v: Unit, random: () => number, reaction = false) {
   const hit = random() * 100 < chance(t, u, v)
-  const dmg = u.power + (u.role === 'Assault' && distance(u.pos, v.pos) <= 3 ? 2 : 0)
+  const dmg = u.power + (u.role === 'Assault' && distance(u.pos, v.pos, t.field) <= 3 ? 2 : 0)
   if (hit) {
     v.hp = Math.max(0, v.hp - dmg)
     if (!v.hp) {
@@ -202,13 +246,18 @@ function shoot(t: Tactical, u: Unit, v: Unit, random: () => number, reaction = f
 }
 export function act(
   t: Tactical,
-  cmd: 'move' | 'shoot' | 'guard' | 'heal' | 'secure' | 'watch',
+  cmd: 'open' | 'break' | 'move' | 'shoot' | 'guard' | 'heal' | 'secure' | 'watch',
   v = 0,
   random = Math.random,
 ) {
   const u = active(t)
   if (result(t) || !u?.hp || !u.ap) return
-  if (cmd === 'secure' && canSecure(t)) {
+  if ((cmd === 'open' && canOpen(t, v)) || (cmd === 'break' && canBreak(t, v))) {
+    t.cover = t.cover.filter((p) => p !== v)
+    t.walls = t.walls.filter((p) => p !== v)
+    if (cmd === 'break') t.field!.broken.push(v)
+    t.log = cmd === 'open' ? u.name + ' opened the door.' : u.name + ' destroyed cover.'
+  } else if (cmd === 'secure' && canSecure(t)) {
     u.support++
     if (t.recorder >= 0) {
       t.objective = t.recorder
@@ -241,7 +290,11 @@ export function act(
       u.pos = to
     }
     t.log = covered(t, v) ? u.name + ' in cover.' : u.name + ' moved.'
-  } else if (cmd === 'shoot' && t.units[v]?.hostile && t.units[v].hp && chance(t, u, t.units[v])) {
+  } else if (
+    cmd === 'shoot' &&
+    t.units[v]?.hostile && t.units[v].hp &&
+    spotted(t, t.units[v].pos) && chance(t, u, t.units[v])
+  ) {
     t.log = shoot(t, u, t.units[v], random) + '.'
   } else if (cmd === 'guard' && !u.guard) {
     u.guard = true
@@ -255,6 +308,7 @@ export function act(
     u.support++
     t.log = 'Field repair on ' + weak.name + '.'
   } else return
+  updateSight(t)
   u.ap--
   if (!u.ap) {
     const next = t.units.findIndex((x) => !x.hostile && x.hp && x.ap)
@@ -265,13 +319,18 @@ export function endTurn(t: Tactical, random = Math.random) {
   if (result(t)) return
   const events: string[] = []
   for (const e of living(t, true)) {
-    const target = living(t, false).sort((a, b) => distance(a.pos, e.pos) - distance(b.pos, e.pos))[0]
-    if (!target) break
+    // A sentry in an unobserved room holds its post until the squad makes contact.
+    if (!spotted(t, e.pos)) continue
+    const target = living(t, false)
+      .filter((u) => !t.field || visible(t, e.pos, u.pos))
+      .sort((a, b) => distance(a.pos, e.pos, t.field) - distance(b.pos, e.pos, t.field))[0]
+    if (!target) continue
     const score = (p: number) =>
-      distance(p, target.pos) - (covered(t, p) ? 1.5 : 0) + (visible(t, p, target.pos) ? 0 : 3)
-    if (distance(e.pos, target.pos) > 2 || !visible(t, e.pos, target.pos)) {
+      distance(p, target.pos, t.field) - (covered(t, p) ? 1.5 : 0) + (visible(t, p, target.pos) ? 0 : 3)
+    if (distance(e.pos, target.pos, t.field) > 2 || !visible(t, e.pos, target.pos)) {
       const routes = paths(t, e)
-      const dest = [...routes.keys()].sort((a, b) => score(a) - score(b))[0]
+      const choices = [...routes.keys()].filter((p) => routes.get(p)!.every((q) => spotted(t, q)))
+      const dest = choices.sort((a, b) => score(a) - score(b))[0]
       for (const p of routes.get(dest)!) {
         t.cues.push({ kind: 'step', actor: t.units.indexOf(e), from: e.pos, to: p })
         e.pos = p
@@ -285,11 +344,12 @@ export function endTurn(t: Tactical, random = Math.random) {
       }
     }
     if (e.hp && chance(t, e, target)) events.push(shoot(t, e, target, random))
+    updateSight(t)
   }
   t.log =
     events.join('  ·  ') ||
     (living(t, true).length
-      ? 'Drones advancing.'
+      ? t.field ? 'No fire detected. Sweep the dark rooms for contacts.' : 'Drones advancing.'
       : t.extraction
         ? 'Deck clear. Return the engineer to the airlock.'
         : t.terrain >= 0

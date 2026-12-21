@@ -323,7 +323,7 @@ export function figure(b: Parts, u: Unit, index: number) {
   const marker = b.add(base, 'hoop', 0, 0.034, 0, 0.84, 1, 0.84, 0xffb43b)
   const healing = b.add(base, 'hoop', 0, 0.04, 0, 0.8, 1, 0.8, 0x42ffae)
   return (p: Pose, phase: number, selected: number) => {
-    base.position.set(p.x, 0, p.z)
+    base.position.set(p.x, p.y, p.z)
     base.scale.setScalar(p.alive ? 1 : 0)
     body.scale.setScalar(bodyScale)
     body.rotation.y = p.angle

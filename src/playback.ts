@@ -1,5 +1,6 @@
 import { smooth, firingCycle } from './soldierMotion.ts'
-import { col, row, covered, type Cue, type Tactical } from './tactics.ts'
+import { fieldWidth, fieldHeight, heightAt, type Battlefield } from './battlefield.ts'
+import { col, row, spotted, covered, type Cue, type Tactical } from './tactics.ts'
 
 // The simulator remains authoritative. Play its ordered steps and hits without
 // running combat again, including reaction fire partway through a route.
@@ -27,12 +28,14 @@ export function sequence(cues: Cue[], cinematic = false) {
   return { duration, clips, cinematic }
 }
 export type Sequence = ReturnType<typeof sequence>
-export const tileX = (p: number) => col(p) - 3.5
-export const tileZ = (p: number) => row(p) - 2.5
+export const tileX = (p: number, field?: Battlefield) => col(p, field) - (field ? (fieldWidth - 1) / 2 : 3.5)
+export const tileZ = (p: number, field?: Battlefield) => row(p, field) - (field ? (fieldHeight - 1) / 2 : 2.5)
 export function pose(t: Tactical, index: number, track: Sequence, time: number) {
   const unit = t.units[index]
-  let x = tileX(unit.pos),
-    z = tileZ(unit.pos),
+  const field = t.field
+  let y = heightAt(field, unit.pos)
+  let x = tileX(unit.pos, field),
+    z = tileZ(unit.pos, field),
     angle = unit.hostile ? -0.98 : 0.92
   let gait = 0,
     kick = 0,
@@ -47,11 +50,13 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
   for (const [i, { cue, start, length }] of track.clips.entries()) {
     const u = (time - start) / length
     if (cue.kind === 'step' && cue.actor === index) {
-      const dx = col(cue.to) - col(cue.from),
-        dz = row(cue.to) - row(cue.from)
+      const dx = col(cue.to, field) - col(cue.from, field),
+        dz = row(cue.to, field) - row(cue.from, field)
       if (u < 1 && !located) {
-        x = tileX(cue.from) + dx * Math.max(0, u)
-        z = tileZ(cue.from) + dz * Math.max(0, u)
+        x = tileX(cue.from, field) + dx * Math.max(0, u)
+        z = tileZ(cue.from, field) + dz * Math.max(0, u)
+        const base = heightAt(field, cue.from)
+        y = base + (heightAt(field, cue.to) - base) * smooth(u)
         if (!unit.hostile) {
           const before = track.clips[i - 1]?.cue
           const after = track.clips[i + 1]?.cue
@@ -69,7 +74,7 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
         const next = track.clips[i + 1]?.cue
         if (track.cinematic && next?.kind === 'step' && next.actor === index && u > 0.66) {
           const blend = (u - 0.66) / 0.34
-          const heading = Math.atan2(col(next.to) - col(next.from), row(next.to) - row(next.from))
+          const heading = Math.atan2(col(next.to, field) - col(next.from, field), row(next.to, field) - row(next.from, field))
           angle +=
             Math.atan2(Math.sin(heading - angle), Math.cos(heading - angle)) * blend * blend * (3 - 2 * blend)
         }
@@ -83,14 +88,14 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
       }
       if (u >= 0 && u < 1) {
         if (cue.actor === index) {
-          angle = Math.atan2(col(cue.to) - col(cue.from), row(cue.to) - row(cue.from))
+          angle = Math.atan2(col(cue.to, field) - col(cue.from, field), row(cue.to, field) - row(cue.from, field))
           fireTime = u
           if (unit.hostile) kick = Math.max(0, 1 - Math.abs(u - 0.4) * 4)
           // Rise before discharge and settle back into the same cover.
           crouch *= 1 - smooth(u / 0.24) * (1 - smooth((u - 0.68) / 0.32))
         }
         if (track.cinematic && cue.target === index)
-          angle = Math.atan2(col(cue.from) - col(cue.to), row(cue.from) - row(cue.to))
+          angle = Math.atan2(col(cue.from, field) - col(cue.to, field), row(cue.from, field) - row(cue.to, field))
         if (cue.target === index && cue.hit) hit = Math.max(0, 1 - Math.abs(u - 0.64) * 4)
       }
     }
@@ -98,5 +103,6 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
   }
   const shot = firingCycle(unit.id, fireTime)
   if (!unit.hostile) kick = shot.kick
-  return { x, z, angle, gait, kick, hit, healing, alive, fall, stride, run, crouch, fireTime, shot }
+  if (unit.hostile && !spotted(t, unit.pos)) alive = false
+  return { x, y, z, angle, gait, kick, hit, healing, alive, fall, stride, run, crouch, fireTime, shot }
 }

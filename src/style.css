@@ -2973,3 +2973,44 @@ canvas.deck.filming {
     display: none;
   }
 }
+
+/* Keep labels and clicks aligned on the full 16 × 12 deck. */
+.wide .tile.actor span {
+  font-size: 11px;
+  gap: 2px;
+  padding: 0 3px;
+  pointer-events: none;
+}
+.wide .tile.actor b {
+  font-size: 10px;
+}
+.wide .tile.actor svg {
+  width: 11px;
+  height: 11px;
+}
+.wide .tile.terminal > svg {
+  width: 18px;
+  height: 18px;
+}
+.tile.hatch {
+  color: #ffbe56;
+  background: #e998271a;
+}
+.tile.hatch:enabled {
+  color: white;
+  background: #ffaf3cb0;
+}
+.tile.smash,
+.tile.smash:enabled:hover {
+  cursor: crosshair;
+  color: white;
+  background: #ff584cb0;
+}
+.tile.smash:enabled:hover {
+  background: #ed4332ed;
+}
+.tactical .orders .fieldHint {
+  color: #a7c7d8;
+  font-size: 13px;
+  margin: 6px 0;
+}

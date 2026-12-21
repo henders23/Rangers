@@ -1,3 +1,4 @@
+import { buildField } from './fieldScene.ts'
 import { landscape } from './landscape.ts'
 import * as T from 'three'
 import { Parts, figure, joint } from './miniatures.ts'
@@ -183,7 +184,8 @@ export class Interior {
   private style: DeckStyle = 'vanguard'
   film(t: Tactical, light: boolean) {
     this.track = sequence([])
-    if (t.terrain >= 0) landscape(this.floor, t, light, true)
+    if (t.field) buildField(this.floor, t, light, true)
+    else if (t.terrain >= 0) landscape(this.floor, t, light, true)
     else buildDeck(this.floor, t, this.style, light, false, true)
   }
   closeup(t: Tactical, track: ReturnType<typeof sequence>, time: number, actor: number) {
@@ -204,7 +206,8 @@ export class Interior {
       this.start = performance.now()
     }
     if (!parent.children.includes(this.floor.group)) parent.add(this.floor.group, this.units.group)
-    if (t.terrain >= 0) landscape(this.floor, t, light)
+    if (t.field) buildField(this.floor, t, light)
+    else if (t.terrain >= 0) landscape(this.floor, t, light)
     else buildDeck(this.floor, t, style, light, backWall)
     this.paint(performance.now(), animate, true)
   }

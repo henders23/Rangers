@@ -1,3 +1,4 @@
+import { heightAt } from './battlefield.ts'
 import { weapons } from './soldierMotion.ts'
 import { Gunfire, type ActionCamera } from './actionCamera.ts'
 import { TacticalCamera } from './tacticalCamera.ts'
@@ -38,9 +39,9 @@ function light(color: number, intensity: number, x: number, y: number, z: number
   scene.add(l)
   return l
 }
-const keyLight = light(0xffe7bf, 4.3, 3, 5, -2)
+const keyLight = light(0xffe7bf, 4.3, 6, 10, -4)
 keyLight.shadow.mapSize.set(1024, 1024)
-Object.assign(keyLight.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 0.1, far: 17 })
+Object.assign(keyLight.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 0.1, far: 26 })
 keyLight.shadow.camera.updateProjectionMatrix()
 keyLight.shadow.normalBias = 0.017
 keyLight.shadow.bias = -0.0002
@@ -299,7 +300,7 @@ export function drawAction(t: Tactical, action: ActionCamera, time: number) {
   if (!sample) return
   const muzzle = interior.closeup(t, action.track, time, sample.cue.actor)
   gunfire.visible = sample.cue.kind === 'fire'
-  if (sample.cue.kind === 'fire') gunfire.paint(sample.cue, sample.u, sample.enemy, muzzle, t.units[sample.cue.actor].id)
+  if (sample.cue.kind === 'fire') gunfire.paint(sample.cue, sample.u, sample.enemy, muzzle, t.units[sample.cue.actor].id, t.field)
   renderer.render(scene, action.camera)
   return sample
 }
@@ -397,7 +398,8 @@ export function draw(now: number, animate: boolean) {
   if (mode === 'deck') {
     dirty =
       interior.paint(now, animated(), false, (muzzle, to, hit, id) => {
-        const target = new T.Vector3(tileX(to), hit ? 0.47 : 0.95, tileZ(to))
+        const field = deckCamera.field
+        const target = new T.Vector3(tileX(to, field), heightAt(field, to) + (hit ? 0.47 : 0.95), tileZ(to, field))
         streak(muzzle, target, weapons[id]?.color ?? 0xff7955)
       }) || dirty
   }

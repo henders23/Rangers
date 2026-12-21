@@ -20,6 +20,7 @@ import {
   appoint,
 } from './command.ts'
 import { repel, batteryDamage } from './battle.ts'
+import { plans, heightAt } from './battlefield.ts'
 import { defendVanguard, defenseRounds } from './tactics.ts'
 import {
   interventions,
@@ -153,7 +154,12 @@ import {
   extraction,
   living,
   storyDeck,
-  cells,
+  grid as tacticalCells,
+  expand,
+  canBreak,
+  canOpen,
+  doorClosed,
+  spotted,
   act,
   endTurn,
   chance,
@@ -887,7 +893,7 @@ function controls() {
       )
       .join('') +
     '</div>' +
-    '<p>Drag the ship to rotate and scroll to zoom. Escape closes panels or pauses combat. Striped walls block fire. At half health or less Rangers need a day to recover, or two if downed.</p>' +
+    '<p>Drag the ship to rotate and scroll to zoom. Escape closes panels or pauses combat. Walls and closed doors block fire. At half health or less Rangers need a day to recover, or two if downed.</p>' +
     btn('defaults', 'Reset shortcuts', 'secondary full') +
     btn('settings', 'Back', 'primary full')
   )
@@ -1399,6 +1405,7 @@ function playFilm(now: number) {
 }
 const camera = view.deckCamera
 let lastDeck: Tactical | undefined
+let breakingCover = false
 function cameraControls() {
   return (
     '<div class="cameraBar"><div>' +
@@ -1428,6 +1435,8 @@ function cameraControls() {
 function renderTactics(t: Tactical) {
   if (lastDeck !== t) {
     lastDeck = t
+    breakingCover = false
+    camera.field = t.field
     camera.reset()
   }
   camera.frame(prefs.view)
@@ -1452,7 +1461,7 @@ function renderTactics(t: Tactical) {
           ? 'Capture the bridge'
           : 'Clear the deck')
   const help = landing
-    ? 'Clear all sentries, then collect the sample on or beside the gold tile. Rock spires block shots.'
+    ? 'Clear all sentries, then collect the sample on or beside the gold tile.'
     : t.derelict
       ? 'Move onto or beside the gold marker, then use the action below. You can evade the sentries.'
       : t.defending
@@ -1467,9 +1476,17 @@ function renderTactics(t: Tactical) {
   const buttonText = operation || (t.extraction ? (carrying ? 'Extract' : 'Pick up') : 'Seize bridge')
   const u = active(t),
     options = u.ap ? moves(t, u) : []
-  const gridHTML = cells
+  const gridHTML = tacticalCells(t)
     .map((p) => {
-      const v = t.units.find((x) => x.hp && x.pos === p)
+      if (doorClosed(t, p)) {
+        const ready = canOpen(t, p) && !breakingCover
+        return btn('open:' + p, icon(DoorOpen), 'tile hatch', !ready,
+          ready ? 'Open door · 1 AP' : 'Closed door · Move alongside to open', camera.tileStyle(p, false))
+      }
+      if (breakingCover && canBreak(t, p))
+        return btn('break:' + p, icon(Crosshair), 'tile smash', false, 'Destroy cover · 1 AP', camera.tileStyle(p, false))
+      const v = t.units.find((x) => x.hp && x.pos === p && (!x.hostile || spotted(t, p)))
+      const high = heightAt(t.field, p) > 0
       const shot = v?.hostile && u.ap ? chance(t, u, v) : 0
       const label =
         !v && p === t.objective
@@ -1479,13 +1496,13 @@ function renderTactics(t: Tactical) {
             : t.cover.includes(p)
               ? t.walls.includes(p)
                 ? landing
-                  ? 'Spire · Blocks fire'
+                  ? 'Barrier · Blocks fire'
                   : 'Bulkhead · Blocks fire'
                 : landing
                   ? 'Rock · Provides cover'
-                  : 'Cargo · Provides cover'
+                  : 'Destructible cover'
               : options.includes(p)
-                ? 'Move' + (covered(t, p) ? ' to cover' : '')
+                ? 'Move' + (high ? ' to high ground' : '') + (covered(t, p) ? ' into cover' : '')
                 : ''
       const action = v ? (v.hostile ? 'shoot:' : 'select:') + t.units.indexOf(v) : 'move:' + p
       return btn(
@@ -1501,7 +1518,7 @@ function renderTactics(t: Tactical) {
               : options.includes(p)
                 ? covered(t, p)
                   ? icon(Shield)
-                  : '·'
+                  : high ? '↑' : '·'
                 : '',
         'tile ' +
           (v
@@ -1514,15 +1531,15 @@ function renderTactics(t: Tactical) {
           (v ? 'actor ' : '') +
           (v?.hostile ? 'foe' : '') +
           (v === u ? ' chosen' : ''),
-        v ? (v.hostile ? !shot : !v.ap) : !options.includes(p),
+        breakingCover || (v ? (v.hostile ? !shot : !v.ap) : !options.includes(p)),
         label,
         camera.tileStyle(p, !!v),
       )
     })
     .join('')
   ui.innerHTML = `<div class="fight tactical">${combatHead((operation ? mission.location : t.defending ? 'Vanguard / Hangar' : battle ? battle.enemies[battle.index].name + '  /  Bridge' : 'Boarding') + '  /  Round ' + t.round, cameraControls())}
-    <div class="board">${gridHTML}</div>${camera.step ? '<small class="panHint">Right-drag to pan · Wheel to zoom</small>' : ''}
-    <div class="orders"><small>Squad / ${missionGoal}</small>
+    <div class="board${t.field ? ' wide' : ''}">${gridHTML}</div>${camera.step ? '<small class="panHint">Right-drag to pan · Wheel to zoom</small>' : ''}
+    <div class="orders"><small>${t.field ? plans[t.field.site].name : 'Squad'} / ${missionGoal}</small>
     ${t.units
       .slice(0, 3)
       .map((v, i) =>
@@ -1541,12 +1558,14 @@ function renderTactics(t: Tactical) {
         ),
       )
       .join('')}
-    <p class="captureHint">${help}${landing ? '' : ' Striped walls block shots.'}</p>
+    <p class="captureHint">${help}</p>
+    <p class="fieldHint">Dark tiles hide contacts. Open amber doors from beside them for 1 AP. Mint platforms give +12 aim downhill.</p>
     ${t.objective >= 0 ? btn('secure', icon(t.extraction ? (carrying ? DoorOpen : HeartPulse) : Cpu) + buttonText + ' · 1 AP', 'full ' + (canSecure(t) ? 'primary' : 'secondary'), !canSecure(t)) : ''}
+    ${btn('demolish', icon(Crosshair) + (breakingCover ? 'Cancel targeting [Esc]' : 'Break cover · 1 AP'), breakingCover ? 'primary full' : 'secondary full', !t.cover.some((p) => canBreak(t, p)), 'Select low cover in weapon range to destroy it')}
     ${btn('watch', icon(Eye) + 'Overwatch [' + keyName('watch') + ']', 'secondary full', !u.ap || !living(t, true).length, 'Spend remaining AP to fire on the first visible moving drone')}
     ${u.role === 'Medic' ? btn('heal', 'Repair weakest', 'secondary full', !u.ap || !t.medkit || !t.units.some((x) => x.hp && !x.hostile && x.hp < x.max)) : ''}
     ${btn('guard', icon(Shield) + ' Brace · −25% hit', 'secondary full', !u.ap || u.guard)}
-    ${btn('end', 'End turn [' + keyName('end') + '] ' + icon(ArrowRight), 'primary full')}</div><div class="ticker">${t.log}</div></div>${withdrawBox()}`
+    ${btn('end', 'End turn [' + keyName('end') + '] ' + icon(ArrowRight), 'primary full')}</div><div class="ticker">${breakingCover ? 'Choose a red crosshair to destroy cover. Escape cancels.' : t.log}</div></div>${withdrawBox()}`
   view.deck(
     t,
     t.defending
@@ -1650,6 +1669,7 @@ function startBoarding(b: Battle) {
     !!e.generator,
     g.roster,
   )
+  expand(tactical, e.model === 'alien' ? 'lab' : e.model === 'machine' ? 'station' : 'hangar', !!b.deck.damage[3].kind)
   postMedics(g, tactical)
   render()
 }
@@ -1696,7 +1716,18 @@ function launch() {
         : mission.id === lifeline(g).id
           ? extraction(g.completed.includes('rescue'), g.roster)
           : storyDeck(mission.id, g.completed.includes('rescue'), g.roster)
-  if (tactical) postMedics(g, tactical)
+  if (tactical) {
+    const site =
+      tactical.terrain >= 0
+        ? 'outpost'
+        : tactical.derelict
+          ? 'wreck'
+          : ['rescue', 'sanctuary', 'voices'].includes(mission.id)
+            ? 'lab'
+            : 'station'
+    expand(tactical, site)
+    postMedics(g, tactical)
+  }
 }
 function command(id: string) {
   if (film) {
@@ -1713,6 +1744,7 @@ function command(id: string) {
     if (cmd === 'defend' && ready(g)) {
       repel(battle, 'deploy')
       tactical = defendVanguard(g.completed.includes('rescue'), g.roster)
+      expand(tactical, 'hangar')
       postMedics(g, tactical)
     } else if (cmd === 'sealDeck') {
       repel(battle, 'sealed')
@@ -1801,12 +1833,18 @@ function command(id: string) {
       render()
       return
     }
-    if (cmd === 'select') {
-      tactical.selected = i
-      if (camera.step) camera.frame(prefs.view, active(tactical).pos)
+    if (cmd === 'demolish') {
+      breakingCover = !breakingCover
+      render()
+      return
     }
+    breakingCover = false
+    const previous = tactical.selected
+    if (cmd === 'select') tactical.selected = i
     if (cmd === 'end') endTurn(tactical)
     if (
+      cmd === 'open' ||
+      cmd === 'break' ||
       cmd === 'move' ||
       cmd === 'shoot' ||
       cmd === 'heal' ||
@@ -1815,6 +1853,8 @@ function command(id: string) {
       cmd === 'secure'
     )
       act(tactical, cmd, i)
+    if (camera.step && (cmd === 'select' || previous !== tactical.selected))
+      camera.frame(prefs.view, active(tactical).pos)
     if (prefs.cinema && view.animated() && tactical.cues.some((c) => c.kind !== 'heal')) {
       film = startFilm(tactical)
       // Save a completed sortie immediately, even if the tab closes during playback.
@@ -2133,7 +2173,7 @@ addEventListener('keydown', (e) => {
   }
   if (e.key === 'Escape') {
     if (withdrawing || damagePanel) command('resume')
-    else if (tactical) command('retreat')
+    else if (tactical) command(breakingCover ? 'demolish' : 'retreat')
     else if (battle) {
       battle.paused = true
       render()

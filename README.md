@@ -26,21 +26,40 @@ Open the local address printed by Vite. Run `npm test` for simulation tests, `np
 - **Bridge** — Drag to inspect the ship. Scroll to zoom. Click the rotation hint to reset the camera. The sound control enables synthesized effects.
 - **Mission board** — Start *The Silent Convoy* for a solo ship duel. *Hold the Line* starts a five-ship battle. *A Debt of Stars* takes you to Vela for a squad mission. The sector map also lets you travel directly. Each jump between connected stations takes a day.
 - **Ship combat** — Starts paused. Press Space to engage or pause. Click an enemy readout and select Hull, Weapons or Shields. Batteries fire automatically. Use minus to free reactor power, then plus to assign it. Each point adds battery speed, 1 shield per second or 11% evasion. Press T to fire a shield-piercing torpedo. The standard rack carries three per battle with six seconds between shots. Knocking out weapons reduces incoming damage. Destroying the generator strips shields and stops regeneration. Destroy or capture every hostile vessel. **Turn broadside** adds 4 battery damage while taking torpedo tubes and evasion offline. **Face bow** restores them. Turning resets battery charge and needs working engines.
-- **Boarding** — Click a Ranger or use 1–3. Click a blue square to move up to three steps by default or click a red drone to shoot. The percentage is the hit chance. Each unit gets two actions per round. Orthogonally adjacent crates give 25 percentage points of protection against non-adjacent fire. Brace adds 25 for one enemy phase. Striped walls block sight. Press W to spend your remaining actions on overwatch and shoot a moving drone. The medic can heal once per round. E ends your turn. Clear the deck on rescue and relay missions. A ship capture requires control of the bridge.
+- **Boarding** — Click a Ranger or use 1–3. Click a blue square to move up to four steps by default or click a red drone to shoot. The percentage is the hit chance. Each unit gets two actions per round. Orthogonally adjacent crates give 25 percentage points of protection against non-adjacent fire. Brace adds 25 for one enemy phase. Walls and closed doors block sight. Press W to spend your remaining actions on overwatch and shoot a moving drone. The medic can heal once per round. E ends your turn. Clear the deck on rescue and relay missions. A ship capture requires control of the bridge.
 - **Shipyard** — Repair damage and buy upgrades with mission credits. Shields and ammunition replenish between missions. The log records your decisions.
 
 The game saves automatically in local storage at station checkpoints. Reloading during combat returns you to your last checkpoint. Settings → New campaign replaces the save after confirmation. **Export save** downloads a JSON backup. **Import save** previews the day, station, credits and escort count before replacing your current campaign. Settings stay local to the browser.
 
+## Boarding and ground combat
+
+The squad deploys on a 16 × 12 battlefield. Each Ranger has two action points (AP) per turn. Your team shares its view of the battlefield. Rangers can see up to nine steps horizontally and vertically combined. Dark areas show the floor plan and mission markers. Sentries in those areas stay hidden and hold their positions until spotted.
+
+- Move beside an amber door and click its icon to open it for **1 AP**. An open door stays open for the rest of the mission. Check your firing lanes before you expose the squad.
+- Choose **Break cover** and click a red crosshair to destroy a crate, tank or rock in weapon range for **1 AP**. Escape cancels targeting. The rubble is passable and no longer protects nearby units. Walls stay intact.
+- Walk onto a raised platform with mint edges to gain **12 percentage points** of accuracy against targets below you, up to 100%. Enemies get the same advantage.
+- Use the overhead view to find a path through tight corners. The arrow on a reachable tile marks high ground.
+
+| Battlefield | Where to find it |
+| --- | --- |
+| Capital ship hangar | Defend Vanguard against boarders or capture a raider |
+| Alien research lab | Board an alien vessel or launch the rescue story mission |
+| Industrial station | Launch Lifeline, rescue a witness or board a machine vessel |
+| Derelict archive | Scan a distress beacon, restore access and recover the recorder |
+| Frontier outpost | Investigate a mineral trace and retrieve the sample |
+
+Survey seeds vary the orientation of the outpost and archive and the positions of additional cover.
+
 ## Squad camera
 
-Launch a battle from **Squad → Lifeline** or scan a landing site in **Explore**. Use the controls across the top of the battlefield to compare views without spending actions. These screenshots show the same squad and cover at the start of a derelict mission.
+Launch a battle from **Squad → Lifeline** or scan a landing site in **Explore**. Use the controls across the top of the battlefield to compare views without spending actions. These earlier screenshots illustrate the three camera angles on the original compact deck.
 
 | [Tactical](docs/tactical.jpg) | [Isometric](docs/isometric.jpg) | [Overhead](docs/overhead.jpg) |
 | --- | --- | --- |
 | ![Angled perspective](docs/tactical.jpg) | ![Isometric deck](docs/isometric.jpg) | ![Overhead deck](docs/overhead.jpg) |
 | The default perspective brings nearby Rangers forward and shows the height of cover. | Equal scale on all three axes makes it easy to compare paths. | A near-vertical view reveals tiles hidden behind units or tall cover. |
 
-Rotate in quarter turns with the curved arrows. Scroll over the battlefield or click **− / +** to zoom from 100% to 200%. Zoom follows the selected Ranger. Right-drag to pan while zoomed. Click the percentage to restore the starting orientation and zoom. The browser remembers the view across missions and reloads.
+Rotate in quarter turns with the curved arrows. Scroll over the battlefield or click **− / +** to zoom from 100% to 300%. Zoom follows the selected Ranger. Right-drag to pan while zoomed. Click the percentage to restore the starting orientation and zoom. The browser remembers the view across missions and reloads.
 
 ### Action camera
 
@@ -73,7 +92,7 @@ Each firing animation represents one resolved attack, including overwatch. Damag
 
 Each of the six stations has a local system with four signals. New campaigns generate names, planets, contacts and terrain from a saved seed. Earlier saves get an unexplored chart. On **Explore**, select a signal and scan it. The first scan in each system advances the campaign one day. The other scans in that system are free. Travel via **Sector map** to survey another system.
 
-- **Mineral trace** opens a planetary landing. Clear the sentries and collect a sample at the gold marker. Spires block fire and rocks provide cover.
+- **Mineral trace** opens a planetary landing. Clear the sentries and collect a sample at the gold marker. Outpost walls block fire and rocks provide cover.
 - **Distress beacon** opens a derelict. Read the console, then recover the recorder at the second marker. You can avoid the sentries. Each interaction takes one action on the marked tile or an adjacent tile.
 - **Radio signal** opens an exchange with a local envoy. **Gravity spike** reveals an anomaly. Each lets you choose between data and credits.
 
@@ -118,7 +137,7 @@ Jump to **Vela Anchorage** to see the ringed planet. Each station has its own or
 
 Choose **Squad → Lifeline** to see the rescue deck. Rangers follow the actual route between crates, pivot to fire and brace under fire. An overwatch shot can interrupt a hovering drone while it moves. A gold ring marks the selected Ranger. A green pulse indicates healing.
 
-![A Ranger squad on the surface of a frozen planet](docs/landing.jpg)
+![Earlier landing prototype on a frozen planet](docs/landing.jpg)
 
 ## Desktop settings
 
@@ -225,7 +244,9 @@ Orders can change during a tactical pause or live combat. Every sortie starts in
 | `src/planets.ts`, `src/landscape.ts` | Procedural planets and outdoor battlefields |
 | `src/actionCamera.ts` | Close-up camera angles, 3D tracers and impact effects |
 | `src/tacticalCamera.ts` | View presets, framing and projected tile controls |
-| `src/tactics.ts` | Grid movement, cover, damage, AI and squad abilities |
+| `src/tactics.ts` | Grid movement, sight, cover, damage, AI and squad abilities |
+| `src/battlefield.ts` | Five authored floor plans, entry points, elevations and objectives |
+| `src/fieldScene.ts` | Instanced 3D terrain, shutters, fog and navigation cues |
 | `src/playback.ts` | Timed poses from movement, attack and healing events |
 | `src/miniatures.ts` | Articulated Rangers, equipment and security drones |
 | `src/soldierMotion.ts` | Weapon timing and two-bone leg animation |
@@ -238,4 +259,4 @@ Five project-supplied GLBs are packaged under `public/ships/` with laptop varian
 
 ## Current limits
 
-Three sectors, six stations and 15 authored operations across all branches plus repeatable patrols, rescues, defenses, liberations, fleet clashes and Red Watch. Task forces follow fixed circuits. One orbital clash can be active at a time alongside raider attacks. Ship interiors use a four-room engineering schematic and three bridge layouts. You can command two escorts and keep additional ships in reserve. Squad figures use stylized articulated models. Station backgrounds are static. Local surveys use animated planets. All squad maps use an 8 × 6 grid with a single walkable level.
+Three sectors, six stations and 15 authored operations across all branches plus repeatable patrols, rescues, defenses, liberations, fleet clashes and Red Watch. Task forces follow fixed circuits. One orbital clash can be active at a time alongside raider attacks. Ship interiors use a four-room engineering schematic and three bridge layouts. You can command two escorts and keep additional ships in reserve. Squad figures use stylized articulated models. Station backgrounds are static. Local surveys use animated planets. The five squad layouts use raised platforms on a single grid. There are no stacked floors.
