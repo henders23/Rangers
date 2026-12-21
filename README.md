@@ -26,7 +26,7 @@ Open the local address printed by Vite. Run `npm test` for simulation tests, `np
 - **Bridge** — Drag to inspect the ship. Scroll to zoom. Click the rotation hint to reset the camera. The sound control enables synthesized effects.
 - **Mission board** — Start *The Silent Convoy* for a solo ship duel. *Hold the Line* starts a five-ship battle. *A Debt of Stars* takes you to Vela for a squad mission. The sector map also lets you travel directly. Each jump between connected stations takes a day.
 - **Ship combat** — Starts paused. Press Space to engage or pause. Click an enemy readout and select Hull, Weapons or Shields. Batteries fire automatically. Use minus to free reactor power, then plus to assign it. Each point adds battery speed, 1 shield per second or 11% evasion. Press T to fire a shield-piercing torpedo. The standard rack carries three per battle with six seconds between shots. Knocking out weapons reduces incoming damage. Destroying the generator strips shields and stops regeneration. Destroy or capture every hostile vessel. **Turn broadside** adds 4 battery damage while taking torpedo tubes and evasion offline. **Face bow** restores them. Turning resets battery charge and needs working engines.
-- **Boarding** — Click a Ranger or use 1–3. Click a blue square to move up to four steps by default or click a red drone to shoot. The percentage is the hit chance. Each unit gets two actions per round. Cover on the side facing a shooter reduces their hit chance by 25 percentage points at ranges beyond one tile. Brace adds 25 for one enemy phase. Walls and closed doors block sight. Press W to spend your remaining actions on overwatch and shoot a moving drone. The medic can heal once per round. E ends your turn. Clear the deck on rescue and relay missions. A ship capture requires control of the bridge.
+- **Boarding** — Click a Ranger or use 1–3. Click a blue square to move up to four steps by default or click a red target to shoot. The percentage is the hit chance. Each unit gets two actions per round. Cover on the side facing a shooter reduces their hit chance by 25 percentage points at ranges beyond one tile. Brace adds 25 for one enemy phase. Walls and closed doors block sight. Press W to spend your remaining actions on overwatch and shoot a moving hostile. The medic can heal once per round. E ends your turn. Clear the deck on rescue and relay missions. A ship capture requires control of the bridge.
 - **Shipyard** — Repair damage and buy upgrades with mission credits. Shields and ammunition replenish between missions. The log records your decisions.
 
 The game saves automatically in local storage at station checkpoints. Reloading during combat returns you to your last checkpoint. Settings → New campaign replaces the save after confirmation. **Export save** downloads a JSON backup. **Import save** previews the day, station, credits and escort count before replacing your current campaign. Settings stay local to the browser.
@@ -48,16 +48,30 @@ Each attack costs **1 AP**. Click an enemy for a standard shot, or use the four 
 | --- | --- |
 | Grenade | Each Ranger carries one per deployment. Choose a visible tile within five steps. A grenade deals 4 damage in a 3 × 3 area and destroys low cover. |
 | Break cover | A red fuel tank with a flame symbol explodes for 5 damage in a 3 × 3 area. Nearby tanks can ignite in a chain reaction. |
-| Suppress | Pin one enemy in weapon range. It cannot move on its next turn and loses 35 points of ranged accuracy. A pinned Hunter cannot strike. Suppression deals no damage. |
+| Suppress | Pin one enemy in weapon range. It cannot move on its next turn and loses 35 points of ranged accuracy. A pinned Hunter or Blade cannot strike. Pin a commander to break its links. Suppression deals no damage. |
 | Melee | Strike a horizontally or vertically adjacent enemy for 5 guaranteed damage. Vale deals 7, or 9 with Breach drill. |
 
 **Blast preview** shows the affected tiles, damage to known units and any expected casualties. Overlapping blasts add together. Select another tile to adjust your aim. Throwing a grenade or hitting a tank requires confirmation. Check for friendly fire, especially if the engineer is with your squad.
 
 **Flanking** works for both sides. A shield protects against shots coming from that side of the target. A gold ↗ on a movement tile shows a position with a flanking shot on a visible enemy. The same arrow on an enemy means the active Ranger bypasses its cover. Brace still applies.
 
-**Enemy roles** appear on the board as H, M and S. Hover over a drone to read its capabilities. Hunters rush up to five tiles and strike for 4 damage. Marksmen try to keep seven tiles of distance and can shoot up to nine tiles for 4 damage. Sentinels maneuver for cover and flanking shots at up to six tiles for 3 damage.
+### Enemy forces and the combat simulator
 
-Try **Squad → Lifeline**. Select Kesh, choose **Break cover**, and target the first fuel tank just beyond the Hunter. Check the two overlapping blast areas before confirming.
+Open **Squad → Simulator**, choose a force and select a unit. Drag the model to rotate it. **Start drill** sends your active squad into a three-on-three hangar battle with its current loadout. Winning, losing or withdrawing returns you to the simulator. The drill costs no campaign time, leaves no wounds and awards no XP or credits.
+
+![The simulator shows a Titan's armour and the machines supporting it](docs/simulator.jpg)
+
+Look for a **gold star** on the commander. A commander supports other visible enemies within five steps and a clear line of sight. The orders panel shows the number of linked troops. Suppress the commander to interrupt support for one turn, or eliminate it to break the links permanently. Hover over an enemy to see its ability and the damage a successful shot would deal.
+
+| Force | Command ability | What to watch for |
+| --- | --- | --- |
+| Human raiders | The Captain gives linked troops +15 aim. | Marauders gain 2 damage when flanking. Gunner hits lower a Ranger’s aim by 15 for the next turn. |
+| Veyri renegades | The Cantor reduces your aim by 20 against linked troops beyond three tiles. | Blades can move five tiles and land a guaranteed melee hit. Seekers deal 1 extra damage to targets in the open. |
+| Machine legion | The Conductor restores up to 2 HP to the most damaged linked machine at the start of the enemy turn. | A Titan absorbs 2 damage from each ordinary shot. Flank it, suppress it, fire from an adjacent tile or use explosives. Watch the Marksman’s nine-tile range. |
+
+The hull determines who defends a ship. Human raiders also board Vanguard. Mission briefings identify the force at a ground site. The first **Lifeline** rescue still faces independent security drones. Later rescues rotate through humans, Veyri and machines.
+
+On that first rescue, select Kesh, choose **Break cover**, and target the first fuel tank just beyond the Hunter. Check the two overlapping blast areas before confirming.
 
 ### Deployment locations
 
@@ -142,9 +156,9 @@ Vanguard starts with 120 crew and 70% morale. On return to port, every 12 hull d
 
 Start **Command → Red Watch** at any station and press **Space**. Three seconds into the fight, a pod lands in the hangar and pauses ship combat. Raider patrols and station liberations can also bring boarders.
 
-![Rangers face breacher drones in Vanguard’s hangar](docs/hangar.jpg)
+![Earlier hangar defence against breacher drones](docs/hangar.jpg)
 
-- **Deploy Rangers** to destroy three breacher drones in four rounds. Success adds four morale. Failing or abandoning the deck costs 20 hull and up to eight crew.
+- **Deploy Rangers** to defeat three human raiders in four rounds. Success adds four morale. Failing or abandoning the deck costs 20 hull and up to eight crew.
 - **Seal bulkheads** to contain the attack immediately for ten hull and up to four crew. An injured squad can still use this option.
 - **Resume** the same fight with Space. If the Rangers are fit, the outbound shuttle remains available for a capture. Finishing Red Watch pays 550 CR. Losing Vanguard still ends the mission in defeat.
 
@@ -247,7 +261,7 @@ Earlier checkpoints keep their XP and equipment. An equipped smart sight moves t
 Start **Take It Intact** at Haven Station. This optional contract is available on existing saves, even after the ending. Press **Space** to engage. Vanguard targets the Warden’s shield generator and weapons in sequence. You can prioritize weapons to prevent the first piercing salvo. On other ship missions, press **B** to prepare boarding or target those systems manually.
 
 1. **Protect the shuttle.** Open **Damage control** with **D** to pause. Select Alpha or Bravo, then a compartment. Crews repair their assigned room as combat runs. Fires cost one hull per second and take four seconds to extinguish. Breaches take six seconds. A hangar breach forces the squad into a tight formation at the aft hatch. Other hits can slow guns, halt shield regeneration or disable evasion.
-2. **Disable the target.** Combat pauses when the target still has hull but its weapons and shield field are down. A destroyed shield generator also weakens its security drones. Press **B** to launch. On optional captures you can resume fire instead.
+2. **Disable the target.** Combat pauses when the target still has hull but its weapons and shield field are down. A destroyed shield generator also weakens its defenders. Press **B** to launch. On optional captures you can resume fire instead.
 3. **Seize the bridge.** Reach the gold console or an orthogonally adjacent tile with a Ranger who has one action left. Click **Seize bridge**. You can win while defenders are still active.
 4. **Return to command.** The fleet clock stops during boarding. If enemies remain, press **Space** to resume the same battle. Complete the mission to keep the captured ship, earn a 250 CR salvage bonus and record the capture in the log. There is one shuttle per engagement. Extracting or losing the squad forfeits the bonus and returns you to battle, or ends a capture-only mission without a payout.
 
@@ -292,13 +306,14 @@ Orders can change during a tactical pause or live combat. Every sortie starts in
 | `src/planets.ts`, `src/landscape.ts` | Procedural planets and outdoor battlefields |
 | `src/actionCamera.ts` | Close-up camera angles, 3D tracers and impact effects |
 | `src/tacticalCamera.ts` | View presets, framing and projected tile controls |
+| `src/opposition.ts` | Enemy formations, abilities, mission assignments and model selection |
 | `src/tactics.ts` | Grid movement, sight, cover, damage, AI and squad abilities |
 | `src/blast.ts` | Shared damage calculation for grenade and fuel tank previews and resolution |
 | `src/blastFX.ts` | Grenade flight, impact rings and debris |
 | `src/battlefield.ts` | Five authored floor plans, entry points, elevations and objectives |
 | `src/fieldScene.ts` | Instanced 3D terrain, shutters, fog and navigation cues |
 | `src/playback.ts` | Timed poses from movement, attack and healing events |
-| `src/miniatures.ts` | Articulated Rangers, equipment and security drones |
+| `src/miniatures.ts` | Articulated Rangers, enemy troops, walkers and drones |
 | `src/soldierMotion.ts` | Weapon timing and two-bone leg animation |
 | `src/interior.ts` | Instanced scenery, equipment and tactical scene updates |
 | `src/effects.ts` | Shield impacts, debris, expanding shockwaves and flares |

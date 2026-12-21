@@ -177,7 +177,7 @@ export function rest(g: Campaign) {
 // Called once at the end of a ground action, before the campaign advances its day.
 // A failed or withdrawn squad still needs medical care but earns no XP.
 export function settleSquad(g: Campaign, t: Tactical, success: boolean) {
-  if (t.settled) return []
+  if (t.drill || t.settled) return []
   t.settled = true
   const lines: string[] = []
   for (const u of t.units.filter((unit) => !unit.hostile)) {

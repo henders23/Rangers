@@ -17,7 +17,7 @@ export const continuation: Mission[] = [
     enemies: [],
     reward: 800,
     briefing:
-      'With the crossing open, a machine archivist has sent you a childhood memory in the voice of a missing pilot. The pilot is still alive. Clear the drones at Choir Spire and compare the recordings.',
+      'With the crossing open, a machine archivist has sent you a childhood memory in the voice of a missing pilot. The pilot is still alive. Disable the machine legion at Choir Spire and compare the recordings.',
     report:
       'The voice is a copy. Each passage leaves an imprint in the network. The oldest memory belongs to a human engineer who vanished before the first gate opened.',
   },
@@ -43,7 +43,7 @@ export const continuation: Mission[] = [
     enemies: [],
     reward: 900,
     briefing:
-      'The Pioneer has emerged from a crossing that lasted seventy years. Its engineer is alive. Reach the gold marker, pick up the engineer and return to the green airlock. The wreck is crawling with security drones.',
+      'The Pioneer has emerged from a crossing that lasted seventy years. Its engineer is alive. Reach the gold marker, pick up the engineer and return to the green airlock. Human raiders have already boarded the wreck.',
     report:
       '“We needed a mind on both sides to hold the passage open. I volunteered for one trip.” The engineer points you to a Warden guarding the copies. Its memory core holds the original orders.',
   },
@@ -83,7 +83,7 @@ export const continuation: Mission[] = [
     enemies: [],
     reward: 900,
     briefing:
-      'The Veyri Accord can shelter the imprints in a dormant grove of navigation crystals. Clear its caretaker drones before the shutdown order reaches the grove.',
+      'The Veyri Accord can shelter the imprints in a dormant grove of navigation crystals. Drive out the Veyri renegades before the shutdown order reaches the grove.',
     report:
       'Thousands of voices wake in the crystal. One sings a navigation sequence. It leads to the shutdown transmitter.',
   },

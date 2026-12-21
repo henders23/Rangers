@@ -17,7 +17,7 @@ On either side of these events the player can help the patrol hold a line agains
 
 ## Linked combat • Take It Intact
 
-The sixth operation is a Haven salvage contract. Bring down a Warden’s weapons and shield field, then send your active squad aboard. The bridge console is the objective. A fast squad can end the encounter before every drone falls. Capturing a ship in an ordinary battle also removes that enemy and earns a bonus if the mission succeeds.
+The sixth operation is a Haven salvage contract. Bring down a Warden’s weapons and shield field, then send your active squad aboard. The bridge console is the objective. A fast squad can end the encounter before every defender falls. Capturing a ship in an ordinary battle also removes that enemy and earns a bonus if the mission succeeds.
 
 Damage control ties the two scales together. The crew can prioritize the hangar to preserve a wider landing formation, or leave it damaged while keeping the guns and deflectors operational. A disabled enemy generator weakens defenders. One shuttle per operation makes extraction a consequential choice. A living prize pays salvage at the station. The remaining fleet fight resumes from the exact moment of boarding.
 
@@ -31,7 +31,11 @@ Frontier Patrol is a repeatable contract at either station. It gives returning c
 
 Three active Rangers share each deployment. Recruit up to three reserves and invest mission credits in personal equipment. Pair one armour item with a weapon attachment. Each promotion opens a choice in the specialist or survivor skill tree. A wounded specialist can sit out while a reserve deploys. After medical leave, treatment or a victory above half health clears lingering penalties. Rest is free so an empty treasury never blocks a story mission.
 
-Lifeline sends the team through a damaged freighter to retrieve an engineer. A scout can make the run while a sentry covers the return path. Bulkheads and closed doors interrupt fire. Detonating the tanks at the entrance can expose a flanking route. A downed carrier leaves the engineer on the deck for another Ranger to recover. The objective ends the encounter even if hostile drones survive.
+Lifeline sends the team through a damaged freighter to retrieve an engineer. A scout can make the run while a sentry covers the return path. Bulkheads and closed doors interrupt fire. Detonating the tanks at the entrance can expose a flanking route. A downed carrier leaves the engineer on the deck for another Ranger to recover. The objective ends the encounter even if defenders survive. The first rescue introduces security drones. Later rescues cycle through human raiders, Veyri renegades and the machine legion.
+
+## Enemy commands
+
+The ship class or mission determines who holds the deck. Human Captains coordinate fire, Veyri Cantors interfere with distant shots and machine Conductors repair damaged allies. A nearby commander creates a choice between suppressing support and attacking the immediate threat. Closed doors cut links. The simulator lets captains test these choices with their own Rangers without advancing the campaign.
 
 ## The First Signal and Borrowed Light
 

@@ -1,3 +1,4 @@
+import { equipEnemy } from './opposition.ts'
 import type { Tactical } from './tactics.ts'
 
 export const fieldWidth = 16
@@ -5,7 +6,8 @@ export const fieldHeight = 12
 export const fieldCells = Array.from({ length: fieldWidth * fieldHeight }, (_, i) => i)
 
 // # bulkhead, D door, C breakable cover, X volatile tank, + raised deck. Digits and letters
-// mark insertion points. E is the airlock, * the objective and ! the recorder.
+// mark insertion points. L pairs a commander with the vanguard.
+// E is the airlock, * the objective and ! the recorder.
 export const plans = {
   hangar: {
     name: 'Capital ship hangar',
@@ -32,7 +34,7 @@ export const plans = {
       '.....#....D...*.',
       '.1...####.#.....',
       '..C..#....###D##',
-      '.2.....a..#.....',
+      '.2.....a.L#.....',
       'E..++..X..D.C.b.',
       '...++.....#.....',
       '.3...##D###D####',
@@ -51,7 +53,7 @@ export const plans = {
       '...###D#####..?.',
       '.....#.....###D#',
       'E2.X.D..a..#....',
-      '.?...#...X.D..!.',
+      '.?...#.L.X.D..!.',
       '.3...##D####..c.',
       '..++......C#....',
       '..++..X.d..D....',
@@ -66,7 +68,7 @@ export const plans = {
       '..C.#.....b.#...',
       '.1..###D#####...',
       '....#.......#..*',
-      '.2.....aXX..D...',
+      '.2.....aXXL.D...',
       'E..C........#...',
       '....#####D###.C.',
       '.3..#...#...#...',
@@ -84,7 +86,7 @@ export const plans = {
       '.1.#.X...D.X..*#',
       '......a..#...b.#',
       '.2.C.....###D###',
-      'E.....X.........',
+      'E.....XL........',
       '...++...#.C..++.',
       '.3.++...#...c++.',
       '.....C..#......?',
@@ -128,17 +130,7 @@ export function installField(t: Tactical, site: Site, breach = false) {
       unit.speed++
       return
     }
-    unit.role = ['Hunter', 'Marksman', 'Sentinel', 'Hunter'][i - 3]
-    unit.name = unit.role + ' ' + (i - 2)
-    if (unit.role === 'Hunter') {
-      unit.speed = 5
-      unit.range = 1
-      unit.power = 4
-    } else if (unit.role === 'Marksman') {
-      unit.speed = 2
-      unit.range = 9
-      unit.power = 4
-      unit.accuracy = 10
-    }
+    equipEnemy(t, unit, i - 3)
+    if (unit.leader && map.includes('L')) unit.pos = map.indexOf('L')
   })
 }

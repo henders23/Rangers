@@ -106,16 +106,23 @@ export class ActionCamera {
       camera.position.copy(center).addScaledVector(new T.Vector3(-0.42, 0.89, 0.65), distance)
       camera.lookAt(center)
       if (u >= (cue.grenade ? 0.51 : 0.12)) outcome = cue.victims.length + ' hit · ' + cue.down.length + ' down'
+    } else if (cue.kind === 'heal') {
+      beat = 'Field repair'
+      const p = pose(t, cue.target, this.track, time)
+      const center = new T.Vector3(p.x, p.y + 0.48, p.z)
+      camera.position.copy(center).add(new T.Vector3(-1.25, 1.6, 1.8))
+      camera.lookAt(center)
+      outcome = 'Repaired'
     } else if (cue.kind === 'step') {
       const p = pose(t, cue.actor, this.track, time)
-      const center = new T.Vector3(p.x, p.y + (actor.hostile ? 0.41 : 0.47), p.z)
+      const center = new T.Vector3(p.x, p.y + (actor.body === 'drone' ? 0.41 : 0.47), p.z)
       camera.position.copy(center).addScaledVector(offset, 1.03 - (0.09 * time) / duration)
       camera.lookAt(center)
     } else if (cue.kind === 'fire') {
       if (cue.attack === 'melee') beat = 'Close combat'
       if (cue.attack === 'suppress') beat = 'Suppressive fire'
-      const a = point(t.field, cue.from, actor.hostile ? 0.44 : 0.57)
-      const b = point(t.field, cue.to, actor.hostile ? 0.56 : 0.44)
+      const a = point(t.field, cue.from, actor.body === 'drone' ? 0.44 : 0.57)
+      const b = point(t.field, cue.to, t.units[cue.target].body === 'drone' ? 0.44 : 0.56)
       if (cue.down && u >= 0.46) {
         const progress = (u - 0.46) / 0.54
         camera.position.copy(b).addScaledVector(this.impactOffsets.get(i)!, 1.1 - 0.2 * progress)
@@ -140,7 +147,7 @@ export class ActionCamera {
       beat,
       actor: actor.name,
       enemy: actor.hostile,
-      target: cue.kind === 'fire' ? t.units[cue.target].name : '',
+      target: cue.kind === 'fire' || cue.kind === 'heal' ? t.units[cue.target].name : '',
       outcome,
       u,
       progress: clamp(time / duration),

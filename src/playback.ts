@@ -1,3 +1,4 @@
+import { rigId } from './opposition.ts'
 import { smooth, firingCycle } from './soldierMotion.ts'
 import { fieldWidth, fieldHeight, heightAt, type Battlefield } from './battlefield.ts'
 import { col, row, spotted, covered, type Cue, type Tactical } from './tactics.ts'
@@ -45,7 +46,7 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
     healing = 0,
     alive = !!unit.hp
   let stride = 0, run = 0, fireTime = -1, lunge = 0
-  const stance = (p: number) => unit.hostile ? 0 : unit.guard ? 1 : covered(t, p) ? 0.86 : unit.watch ? 0.36 : 0
+  const stance = (p: number) => rigId(unit) < 0 ? 0 : unit.guard ? 1 : covered(t, p) ? 0.86 : unit.watch ? 0.36 : 0
   let crouch = stance(unit.pos)
   let located = false,
     fall = 0
@@ -59,7 +60,7 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
         z = tileZ(cue.from, field) + dz * Math.max(0, u)
         const base = heightAt(field, cue.from)
         y = base + (heightAt(field, cue.to) - base) * smooth(u)
-        if (!unit.hostile) {
+        if (unit.body !== 'drone') {
           const before = track.clips[i - 1]?.cue
           const after = track.clips[i + 1]?.cue
           const enter = before?.kind === 'step' && before.actor === index ? 1 : smooth(u / 0.25)
@@ -117,8 +118,8 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
     }
     if (cue.kind === 'heal' && cue.target === index && u >= 0 && u < 1) healing = Math.sin(Math.PI * u)
   }
-  const shot = firingCycle(unit.id, fireTime)
-  if (!unit.hostile) kick = shot.kick
+  const shot = firingCycle(rigId(unit), fireTime)
+  if (rigId(unit) >= 0) kick = shot.kick
   if (unit.hostile && !spotted(t, unit.pos)) alive = false
   return { x, y, z, angle, lunge, gait, kick, hit, healing, alive, fall, stride, run, crouch, fireTime, shot }
 }

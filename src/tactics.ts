@@ -1,3 +1,4 @@
+import { missionForce, shipForce, type Body, type Force, type Faction } from './opposition.ts'
 import { fieldCells, fieldWidth, heightAt, installField, type Battlefield, type Site } from './battlefield.ts'
 import { blastPlan } from './blast.ts'
 import type { Talent } from './training.ts'
@@ -30,6 +31,10 @@ function unit(name: string, pos: number, hp: number, hostile = false) {
     ap: 2,
     guard: false,
     suppressed: false,
+    shaken: false,
+    leader: false,
+    body: (hostile ? 'drone' : 'human') as Body,
+    intel: '',
     grenade: !hostile,
     watch: 0,
     kills: 0,
@@ -75,6 +80,9 @@ export type Cue =
   | { kind: 'heal'; actor: number; target: number }
 export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoster()) {
   return {
+    force: 'security' as Force,
+    drill: false,
+    weakened: false,
     field: undefined as Battlefield | undefined,
     terrain: -1,
     derelict: false,
@@ -99,7 +107,7 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
       }),
       ...[7, 23, 46].map((p, i) => unit('Drone ' + (i + 1), p, rescue ? 7 : 8, true)),
     ],
-    log: 'Move to a marked tile or select a drone to shoot.',
+    log: 'Move to a marked tile or select a hostile to shoot.',
     cues: [] as Cue[],
   }
 }
@@ -125,6 +133,8 @@ export function boardShip(
   roster: Roster = newRoster(),
 ) {
   const t = deploy(false, kits, roster)
+  t.force = shipForce(model)
+  t.weakened = !powered
   const layout = model === 'machine' || model === 'alien' ? layouts[model] : layouts.raider
   t.objective = layout.objective
   t.cover = layout.cover.slice()
@@ -137,13 +147,14 @@ export function boardShip(
   })
   t.log =
     (breach ? 'Aft hatch insertion.' : 'Shuttle docked.') +
-    (powered ? ' Security online.' : ' Reactor offline. Drones weakened.')
+    (powered ? ' Security online.' : ' Reactor offline. Defenders weakened.')
   return t
 }
 export const defenseRounds = 4
 export function defendVanguard(kits: boolean, roster: Roster) {
   const t = deploy(false, kits, roster)
   t.defending = true
+  t.force = 'human'
   t.cover = [2, 6, 11, 13, 17, 28, 30, 34, 37, 43]
   t.walls = [11, 37]
   t.units.slice(3).forEach((u, i) => {
@@ -213,6 +224,14 @@ export function expand(t: Tactical, site: Site, breach = false) {
   updateSight(t)
 }
 
+export function simulation(force: Faction, kits: boolean, roster: Roster) {
+  const t = deploy(false, kits, roster)
+  t.force = force
+  t.drill = true
+  expand(t, 'hangar')
+  return t
+}
+
 export const spotted = (t: Tactical, p: number) => !t.field || t.field.sight.has(p)
 export const doorClosed = (t: Tactical, p: number) =>
   !!t.field?.doors.includes(p) && t.walls.includes(p)
@@ -262,11 +281,31 @@ export const guardBonus = (u: Unit) => u.path.includes('fortify') ? 40 : 25
 export const reactionShots = (u: Unit) =>
   (u.role === 'Sentry' ? (specialist(u) ? 3 : 2) : 1) + Number(u.path.includes('guardian'))
 
+// Only contacts active in the encounter can give or receive command effects.
+export function linked(t: Tactical, u: Unit) {
+  if (!u.hostile || u.leader || !u.hp || !spotted(t, u.pos)) return false
+  return t.units.some((v) => v.leader && v.hp && !v.suppressed && spotted(t, v.pos) &&
+    distance(u.pos, v.pos, t.field) <= 5 && visible(t, v.pos, u.pos))
+}
+
+export function shotDamage(t: Tactical, u: Unit, v: Unit) {
+  const d = distance(u.pos, v.pos, t.field)
+  const flank = flanked(t, u.pos, v.pos)
+  let power = u.power
+  if (u.role === 'Assault' && d <= 3) power += 2
+  if (flank && (u.path.includes('crossfire') || u.role === 'Marauder')) power += 2
+  if (u.role === 'Seeker' && !covered(t, v.pos)) power++
+  if (v.role === 'Titan' && d > 1 && !flank && !v.suppressed) power -= 2
+  return Math.max(1, power)
+}
+
 export function chance(t: Tactical, u: Unit, v: Unit) {
   const d = distance(u.pos, v.pos, t.field)
   if (d > u.range || !visible(t, u.pos, v.pos)) return 0
   const bonus = heightAt(t.field, u.pos) > heightAt(t.field, v.pos) ? 12 : 0
-  const base = (u.hostile ? 89 : 105) + u.accuracy - d * 5 + bonus - (u.suppressed ? 35 : 0)
+  const command = t.force === 'human' && linked(t, u) ? 15 :
+    t.force === 'veyri' && d > 3 && linked(t, v) ? -20 : 0
+  const base = command - (u.shaken ? 15 : 0) + (u.hostile ? 89 : 105) + u.accuracy - d * 5 + bonus - (u.suppressed ? 35 : 0)
   const protectedSide = covered(t, v.pos) && !flanked(t, u.pos, v.pos)
   return Math.min(
     100,
@@ -317,10 +356,11 @@ function shoot(
   attack?: 'melee' | 'suppress',
 ) {
   const hit = attack === 'melee' || (attack !== 'suppress' && random() * 100 < chance(t, u, v))
-  const dmg = attack === 'melee' ? meleePower(u)
-    : u.power + (u.role === 'Assault' && distance(u.pos, v.pos, t.field) <= 3 ? 2 : 0)
-      + (u.path.includes('crossfire') && flanked(t, u.pos, v.pos) ? 2 : 0)
-  if (hit) injure(t, u, v, dmg)
+  const dmg = attack === 'melee' ? meleePower(u) : shotDamage(t, u, v)
+  if (hit) {
+    injure(t, u, v, dmg)
+    if (u.hostile && u.role === 'Gunner') v.shaken = true
+  }
   if (attack === 'suppress') v.suppressed = true
   t.cues.push({
     kind: 'fire',
@@ -426,26 +466,44 @@ export function act(
 export function endTurn(t: Tactical, random = Math.random) {
   if (result(t)) return
   const events: string[] = []
+  for (const ranger of living(t, false)) ranger.shaken = false
+  if (t.force === 'machine') {
+    const damaged = living(t, true).filter((u) => u.hp < u.max && linked(t, u))
+      .sort((a, b) => (b.max - b.hp) - (a.max - a.hp))[0]
+    if (damaged) {
+      const restored = Math.min(2, damaged.max - damaged.hp)
+      damaged.hp += restored
+      t.cues.push({ kind: 'heal', actor: t.units.findIndex((u) => u.leader), target: t.units.indexOf(damaged) })
+      events.push('Conductor repaired ' + damaged.name + ' +' + restored)
+    }
+  }
   for (const e of living(t, true)) {
     // A sentry in an unobserved room holds its post until the squad makes contact.
     if (!spotted(t, e.pos)) continue
+    const priority = (u: Unit) => distance(u.pos, e.pos, t.field) +
+      (e.role === 'Seeker' && covered(t, u.pos) ? 3 : 0)
     const target = living(t, false)
       .filter((u) => !t.field || visible(t, e.pos, u.pos))
-      .sort((a, b) => distance(a.pos, e.pos, t.field) - distance(b.pos, e.pos, t.field))[0]
+      .sort((a, b) => priority(a) - priority(b))[0]
     if (!target) continue
-    const hunter = e.role === 'Hunter'
-    const sniper = e.role === 'Marksman'
+    const hunter = e.range === 1
+    const sniper = e.role === 'Marksman' || e.role === 'Seeker'
     const score = (p: number) => {
       const d = distance(p, target.pos, t.field)
       if (hunter) return d
       const shelter = covered(t, p) && !flanked(t, target.pos, p)
       const flank = flanked(t, p, target.pos)
       const exposed = !visible(t, p, target.pos)
+      if (e.leader) {
+        const allies = living(t, true).filter((v) => v !== e && spotted(t, v.pos) &&
+          distance(p, v.pos, t.field) <= 5 && visible(t, p, v.pos))
+        return Math.abs(d - 5) - allies.length * 2 - Number(shelter) + (exposed ? 7 : 0)
+      }
       if (sniper) return Math.abs(d - 7) + (exposed ? 9 : 0) - (shelter ? 2 : 0)
-      return d - (shelter ? 1.5 : 0) - (flank ? 1.5 : 0) + (exposed ? 3 : 0)
+      return d - (shelter ? 1.5 : 0) - (flank ? (e.role === 'Marauder' ? 4 : 1.5) : 0) + (exposed ? 3 : 0)
     }
     const gap = distance(e.pos, target.pos, t.field)
-    if (!e.suppressed && (sniper || gap > (hunter ? 1 : 2) || !visible(t, e.pos, target.pos))) {
+    if (!e.suppressed && (e.leader || sniper || gap > (hunter ? 1 : 2) || !visible(t, e.pos, target.pos))) {
       const routes = paths(t, e)
       const choices = [...routes.keys()].filter((p) => routes.get(p)!.every((q) => spotted(t, q)))
       const dest = choices.sort((a, b) => score(a) - score(b))[0]
@@ -495,7 +553,9 @@ export function endTurn(t: Tactical, random = Math.random) {
 
 // Authored layouts keep the same interaction rules as patrol and boarding decks.
 export function storyDeck(id: string, kits: boolean, roster: Roster) {
-  const t = id === 'witness' ? extraction(kits, roster) : deploy(id === 'rescue', kits, roster)
+  const rescue = id === 'witness' || id.startsWith('lifeline-')
+  const t = rescue ? extraction(kits, roster) : deploy(id === 'rescue', kits, roster)
+  t.force = missionForce(id, roster.rescues)
   const maps: Record<string, number[]> = {
     voices: [2, 5, 12, 17, 21, 26, 30, 35, 38, 44],
     witness: [3, 10, 14, 17, 19, 27, 30, 36, 42],

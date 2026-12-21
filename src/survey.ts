@@ -1,3 +1,4 @@
+import { factions, shipForce } from './opposition.ts'
 import type { Campaign, Mission, Ship } from './campaign.ts'
 import { advance, ports } from './frontier.ts'
 import { deploy, distance, type Tactical } from './tactics.ts'
@@ -199,12 +200,17 @@ function connected(cover: number[]) {
     for (let q = 0; q < 48; q++) if (!cover.includes(q) && distance(p, q) === 1) seen.add(q)
   return seen.size + cover.length === 48
 }
+export function surveyForce(sys: ReturnType<typeof system>, site: number) {
+  return site === 1 ? shipForce(sys.wreck) : factions[sys.culture]
+}
+
 export function awayTeam(g: Campaign, site: number): Tactical {
   const sys = system(g.survey, g.port),
     rand = randomStream(sys.seed + site)
   const t = deploy(false, g.completed.includes('rescue'), g.roster)
   t.terrain = site === 0 ? sys.biome : -1
   t.derelict = site === 1
+  t.force = surveyForce(sys, site)
   t.landSeed = sys.seed
   t.objective = site === 0 ? 22 : 11
   t.recorder = site === 1 ? 38 : -1

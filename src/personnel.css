@@ -250,3 +250,55 @@ body:has(.barracks) .turntable canvas {
   left: 50%;
   border-left: 1px solid #627792;
 }
+
+.simCard {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: clamp(65px, 10vh, 100px);
+  text-align: left;
+  padding: 10px 14px;
+  background: #101f31;
+  border: 1px solid var(--edge);
+}
+.simCard span {
+  flex: 1;
+}
+.simCard strong {
+  font: 600 clamp(20px, 1.6vw, 27px) var(--display);
+}
+.simCard em {
+  display: block;
+  color: #aac3d6;
+  font: 400 15px Barlow, sans-serif;
+  margin-top: 2px;
+}
+.simCard svg {
+  width: 26px;
+  height: 26px;
+  color: #80b3da;
+}
+.simCard.selected {
+  background: linear-gradient(105deg, #423224, #211e20);
+  border-color: #e8a952;
+  box-shadow: inset 3px 0 #ffb550;
+}
+.simCard.selected svg {
+  color: var(--gold);
+}
+.simIntel {
+  margin-top: auto;
+  border-top: 1px solid var(--edge);
+  padding: 15px 2px 6px;
+}
+.simIntel p, .loadout .simIntel p {
+  margin-top: 8px;
+  font-size: clamp(15px, 1.2vw, 18px);
+  line-height: 1.35;
+}
+.simulator .crewLayout .dossier {
+  background:
+    linear-gradient(#7d98b914 1px, transparent 1px) center / 32px 32px,
+    linear-gradient(90deg, #7d98b914 1px, transparent 1px) center / 32px 32px,
+    radial-gradient(ellipse at 50% 32%, #71433d, #281e29 47%, #081320 73%);
+}

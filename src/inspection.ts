@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { Parts, figure } from './miniatures.ts'
 import { pose, sequence } from './playback.ts'
-import { deploy } from './tactics.ts'
+import { deploy, type Tactical } from './tactics.ts'
 import type { Roster } from './roster.ts'
 
 // Keep one canvas across menu changes. Draw on demand, even on laptops
@@ -28,7 +28,7 @@ function turntable() {
   }
   camera.position.set(0, 1.09, 3.5)
   camera.lookAt(0, 0.48, 0)
-  let current = -1
+  let current = ''
   function draw() {
     const w = canvas.clientWidth, h = canvas.clientHeight
     if (!w || !h || !canvas.isConnected) return
@@ -57,16 +57,15 @@ function turntable() {
     pivot.rotation.y = 0.74
     draw()
   }
-  return (el: HTMLElement, roster: Roster, id: number, light: boolean) => {
-    const preview = deploy(false, false, { ...roster, slots: [id] })
-    const u = preview.units[0]
+  return (el: HTMLElement, preview: Tactical, index: number, light: boolean) => {
+    const u = preview.units[index]
     parts.reset()
     const place = figure(parts, u, 0)
-    const stance = pose(preview, 0, sequence([]), 0)
-    place({ ...stance, x: 0, z: 0, angle: 0, crouch: 0 }, 0, -1)
+    const stance = pose(preview, index, sequence([]), 0)
+    place({ ...stance, alive: true, x: 0, y: 0, z: 0, angle: 0, crouch: 0 }, 0, -1)
     parts.update(true)
-    if (current !== id) pivot.rotation.y = 0.74
-    current = id
+    if (current !== u.name) pivot.rotation.y = 0.74
+    current = u.name
     renderer.setPixelRatio(Math.min(devicePixelRatio, light ? 1 : 1.6))
     canvas.setAttribute('aria-label', u.name + ' · Drag to rotate · Double-click to reset')
     el.append(canvas)
@@ -75,6 +74,10 @@ function turntable() {
 }
 let inspect: ReturnType<typeof turntable> | undefined
 export function inspectRanger(el: HTMLElement, roster: Roster, id: number, light: boolean) {
+  const preview = deploy(false, false, { ...roster, slots: [id] })
+  inspectUnit(el, preview, 0, light)
+}
+export function inspectUnit(el: HTMLElement, preview: Tactical, index: number, light: boolean) {
   inspect ??= turntable()
-  inspect(el, roster, id, light)
+  inspect(el, preview, index, light)
 }

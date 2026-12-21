@@ -1,3 +1,5 @@
+import { formations, factions as opponents, missionForce, shipForce, type Faction } from './opposition.ts'
+import { simulation, linked, shotDamage } from './tactics.ts'
 import { ActionCamera } from './actionCamera.ts'
 import {
   officers,
@@ -20,7 +22,7 @@ import {
   appoint,
 } from './command.ts'
 import { repel, batteryDamage } from './battle.ts'
-import { inspectRanger } from './inspection.ts'
+import { inspectRanger, inspectUnit } from './inspection.ts'
 import { weapons } from './soldierMotion.ts'
 import { choices, helmets, injuries, paints, talentInfo, treatmentCost, visors } from './training.ts'
 import { blastPlan, fragPower } from './blast.ts'
@@ -91,6 +93,7 @@ import {
   Hexagon,
   Zap,
   ArrowRight,
+  ArrowUpRight,
   CalendarDays,
   Coins,
   Mouse,
@@ -156,7 +159,6 @@ import {
   boardShip,
   canSecure,
   visible,
-  extraction,
   living,
   storyDeck,
   grid as tacticalCells,
@@ -222,6 +224,7 @@ import {
   expeditions,
   expedition,
   awayTeam,
+  surveyForce,
   firstSweep,
   dataLeft,
   projects,
@@ -435,6 +438,7 @@ function advice(m: Mission) {
 
 function brief(m: Mission) {
   const squadRequired = !m.enemies.length || !!m.capture
+  const force = m.site === undefined ? missionForce(m.id, g.roster.rescues) : surveyForce(system(g.survey, m.port), m.site)
   const blocked = squadRequired && !ready(g)
   const here = g.port === m.port,
     escort = m.enemies.length && support(g, m)
@@ -451,6 +455,7 @@ function brief(m: Mission) {
     ${hasBoarders(m) ? '<p class="warning">Hostile pod inbound. Defend the hangar in four rounds or seal the deck at a cost to hull and crew.</p>' : ''}
     </div><div><div class="info"><div>Operation <strong>${combatType(m)}</strong></div>
     <div>${m.enemies.length ? 'Opposition' : 'Deployment'} <strong>${m.enemies.length ? m.enemies.length + ' hostile vessel' + (m.enemies.length > 1 ? 's' : '') : '3 Rangers'}</strong></div>
+    ${!m.enemies.length ? '<div>Opposition <strong>' + formations[force].name + '</strong></div>' : ''}
     ${m.enemies.length && deployed(g).length ? '<div>Escort wing<strong>' + deployed(g).map(callSign).join(' · ') + '</strong></div>' : ''}
     ${escort ? '<div>Allied support <strong>' + escort + ' ship' + (escort === 1 ? '' : 's') + '</strong></div>' : ''}
     <div>Reward <strong class="gold">${money(m.reward)}</strong></div>
@@ -756,7 +761,7 @@ function boarderAlert(b: Battle) {
   return `<div class="scrim"><section class="panel intrusion">
   <div class="overline red">${icon(AlertTriangle)} RNS Vanguard / Hangar breach</div>
   <h2>Boarders aboard</h2>
-  <p>Three breacher drones are planting charges. The fleet battle is paused. Destroy them within ${defenseRounds} rounds to save the hangar and gain 4 morale.</p>
+  <p>Three human raiders are planting charges. The fleet battle is paused. Destroy them within ${defenseRounds} rounds to save the hangar and gain 4 morale.</p>
   <p>Failure costs ${cost('overrun')}. Sealing the deck now costs ${cost('sealed')}. ${b.kit.shutters ? 'Blast shutters halve both penalties.' : ''}</p>
   ${btn('defend', icon(Users) + (ready(g) ? 'Deploy Rangers' : 'Squad injured'), 'primary full', !ready(g))}
   ${btn('sealDeck', icon(Shield) + ' Seal bulkheads', 'secondary full')}</section></div>`
@@ -851,6 +856,47 @@ function appearance(id: number) {
     ${helmets.map((name, i) => btn('helmet:' + i, name, i === m.helmet ? 'secondary selected' : 'secondary', !m.hired)).join('')}
     </div></section><p>Cosmetic changes are free and carry over to combat.</p></div>`
 }
+let simForce: Faction = 'human'
+let simIndex = 1
+let simResult = ''
+function simulator() {
+  const preview = simulation(simForce, g.completed.includes('rescue'), g.roster)
+  const enemy = preview.units[3 + simIndex]
+  const group = formations[simForce]
+  const icons = [Users, Swords, Cpu]
+  const roles = {
+    human: ['Flanker', 'Commander', 'Fire support'],
+    veyri: ['Melee', 'Commander', 'Hunter'],
+    machine: ['Heavy walker', 'Commander', 'Sniper'],
+  }
+  ui.innerHTML = header() + `<div class="barracks simulator"><div class="rosterFrame">
+    <div class="rosterTitle"><div><small class="gold"><b class="stripes"></b> RNS Vanguard / Training</small>
+    <h2>Combat simulator</h2></div><div>
+    ${btn('simBack', icon(Users) + 'Back to squad', 'secondary')}
+    ${btn('', icon(X), 'close', false, 'Back to bridge')}</div></div>
+    <div class="crewLayout"><aside><small>Opposing force</small>
+    ${opponents.map((f, i) => btn('opponent:' + i, icon(icons[i]) + '<span><strong>' + formations[f].name +
+      '</strong><em>' + formations[f].tactic + '</em></span>', 'simCard' + (simForce === f ? ' selected' : ''))).join('')}
+    <section class="simIntel"><small class="gold">★ Command link</small>
+    <p>Commanders support allies within 5 tiles and line of sight. Suppress the commander to break the link for one turn.</p></section>
+    </aside><div class="dossier">
+    <div class="turntable"><small>${icon(RotateCw)} Drag to rotate</small></div>
+    <div class="profile"><small class="gold">${group.name} / ${roles[simForce][simIndex]}</small>
+    <h2>${enemy.name}</h2><p>${enemy.intel}</p></div>
+    <div class="attributes">${[['Health', enemy.hp], ['Move', enemy.speed], ['Range', enemy.range], ['Damage', enemy.power]]
+      .map(([label, value]) => '<div><small>' + label + '</small><strong>' + value + '</strong></div>').join('')}</div>
+    </div><section class="loadout"><small>Enemy formation</small>
+    ${preview.units.slice(3).map((unit, i) => btn('inspectHostile:' + i,
+      '<span><strong>' + unit.name + '</strong><em>' + roles[simForce][i] + '</em></span>' +
+      (unit.leader ? '<b class="gold">★</b>' : '') + '<small>' + unit.hp + ' HP</small>',
+      'simCard' + (i === simIndex ? ' selected' : ''))).join('')}
+    <section class="simIntel">
+    <small class="${simResult ? 'gold' : 'mint'}" role="status">${simResult || 'Hangar drill · 3 vs 3'}</small>
+    <p>${g.roster.slots.map((id) => profiles[id].name).join(' · ')}<br>Use your current loadout. No time, injuries or rewards carry over.</p></section>
+    ${btn('drill', 'Start drill ' + icon(ArrowRight), 'primary full')}</section></div></div></div>`
+  inspectUnit(ui.querySelector<HTMLElement>('.turntable')!, preview, 3 + simIndex, prefs.light)
+}
+
 function crew() {
   const { slots, members } = g.roster
   const id = selectedRanger,
@@ -911,6 +957,7 @@ function crew() {
   return `<div class="barracks"><div class="rosterFrame">
     <div class="rosterTitle"><div><small class="gold"><b class="stripes"></b> RNS Vanguard / Personnel</small><h2>Boarding squad</h2></div>
     <div>${injured ? btn('rest', icon(HeartPulse) + ' Rest 1 day · Free', 'secondary') : ''}
+    ${btn('simulator', icon(Crosshair) + 'Simulator', 'secondary')}
     ${btn(returnToBrief ? 'backBrief' : 'lifeline', returnToBrief ? 'Mission briefing ' + icon(ArrowRight) : 'Lifeline · Rescue ' + icon(ArrowRight), 'primary')}
     ${btn('', icon(X), 'close', false, 'Back to bridge')}</div></div>
     <div class="crewLayout"><aside><small>Active team · 03</small>${slots.map(row).join('')}
@@ -1282,6 +1329,7 @@ function render() {
     ui.innerHTML = header() + commandCenter()
     return
   }
+  if (panel === 'simulator') return simulator()
   if (panel === 'crew') {
     ui.innerHTML = header() + crew()
     inspectRanger(ui.querySelector<HTMLElement>('.turntable')!, g.roster, selectedRanger, prefs.light)
@@ -1294,13 +1342,15 @@ let withdrawing = false
 let damagePanel = false
 let chosenTeam = 0
 function combatHead(label: string, controls = '') {
-  return `<div class="combatHead"><div><small class="gold">${label}</small><h3>${mission.title}</h3></div>
+  return `<div class="combatHead"><div><small class="gold">${label}</small><h3>${tactical?.drill ? formations[tactical.force].name + ' drill' : mission.title}</h3></div>
   ${controls}${btn('retreat', tactical?.defending ? 'Abandon deck' : battle?.boarding ? 'Extract squad' : 'Withdraw', 'secondary')}</div>`
 }
 function withdrawBox() {
   if (!withdrawing) return ''
   const extract = battle?.boarding
-  const note = tactical?.defending
+  const note = tactical?.drill
+    ? 'End the drill and return to the simulator. Your campaign is unchanged.'
+    : tactical?.defending
     ? 'The charges will detonate. Surviving Rangers return to Vanguard and the fleet fight pauses.'
     : extract && !battle?.captureOnly
       ? 'Return to the paused battle without a prize. The shuttle cannot launch again during this fight.'
@@ -1363,7 +1413,7 @@ function instruction(b: Battle) {
   const e = b.enemies[b.index]
   if (canBoard(b) && ready(g)) {
     const landing = b.deck.damage[3].kind ? 'Aft hatch' : 'Hangar ready'
-    const defense = e.generator ? 'Full security' : 'Drones weakened'
+    const defense = formations[shipForce(e.model)].name + (e.generator ? '' : ' weakened')
     return (
       landing +
       ' · ' +
@@ -1457,7 +1507,7 @@ let film: ReturnType<typeof startFilm> | undefined
 function startFilm(t: Tactical) {
   const action = new ActionCamera(t, t.cues.splice(0))
   ui.innerHTML = `<div class="actionScreen">
-    <div class="actionTop">${icon(Film)}<small>Action camera</small><i></i><span>${mission.title}</span>
+    <div class="actionTop">${icon(Film)}<small>Action camera</small><i></i><span>${t.drill ? formations[t.force].name + ' drill' : mission.title}</span>
     ${btn('skip', 'Skip [Space] ' + icon(SkipForward), 'secondary')}</div>
     <div class="actionBottom"><small></small><h3></h3><strong></strong><div class="actionProgress"></div></div></div>`
   view.beginAction(t)
@@ -1511,11 +1561,6 @@ const modeHints = {
   break: 'Select low cover to destroy it. Fuel tanks show a blast preview first.',
   melee: 'Select an adjacent enemy for a guaranteed strike.',
   suppress: 'Select an enemy to stop movement and reduce aim by 35 for one turn.',
-}
-const droneHints: Record<string, string> = {
-  Hunter: 'Rushes up to 5 tiles · 4 melee damage',
-  Marksman: 'Keeps distance · Range 9 · 4 damage',
-  Sentinel: 'Seeks cover and flanks · Range 6 · 3 damage',
 }
 function cameraControls() {
   return (
@@ -1583,7 +1628,7 @@ function renderTactics(t: Tactical) {
             : 'Move onto or beside the gold marker to pick up the engineer.'
           : battle
             ? 'Move onto or beside the gold console to seize the bridge.'
-            : 'Click blue tiles to move and red drones to fire.'
+            : 'Click blue tiles to move and red targets to shoot.'
   const buttonText = operation || (t.extraction ? (carrying ? 'Extract' : 'Pick up') : 'Seize bridge')
   const u = active(t),
     options = u.ap ? moves(t, u) : []
@@ -1605,6 +1650,12 @@ function renderTactics(t: Tactical) {
       ${btn('aim:melee', icon(Swords) + 'Melee · ' + meleePower(u), 'secondary full', !t.units.some((v) => canStrike(t, v)), 'Guaranteed damage to an adjacent enemy · 1 AP')}
     </div>`
   const contacts = living(t, true).filter((v) => spotted(t, v.pos))
+  const commander = contacts.find((v) => v.leader)
+  const links = contacts.filter((v) => linked(t, v)).length
+  const intel = commander
+    ? '<b class="gold">★ ' + commander.name + (commander.suppressed ? ' · Pinned' : ' · ' + links + ' linked') +
+      '</b><br>' + (commander.suppressed ? 'Command link disabled this turn.' : commander.intel + ' Suppress to disrupt.')
+    : 'Dark tiles hide contacts. Amber doors cost 1 AP. Mint decks give +12 aim downhill. ↗ marks a flanking shot.'
   const gridHTML = tacticalCells(t)
     .map((p) => {
       if (doorClosed(t, p)) {
@@ -1642,7 +1693,7 @@ function renderTactics(t: Tactical) {
         !v && p === t.objective
           ? missionGoal
           : v
-            ? `${v.name} · ${v.hp} HP${shot ? ' · ' + shot + '%' : ''}${flank ? ' · Flanked' : ''}${v.suppressed ? ' · Pinned' : ''}${v.hostile ? ' · ' + droneHints[v.role] : ''}`
+            ? `${v.name} · ${v.hp} HP${shot ? ' · ' + shot + '%' : ''}${flank ? ' · Flanked' : ''}${v.suppressed ? ' · Pinned' : ''}${v.hostile ? ' · ' + v.intel + (linked(t, v) ? ' · Linked' : '') + (shot ? ' · ' + shotDamage(t, u, v) + ' damage' : '') : v.shaken ? ' · Shaken −15 aim' : ''}`
             : t.cover.includes(p)
               ? t.walls.includes(p)
                 ? landing
@@ -1659,7 +1710,7 @@ function renderTactics(t: Tactical) {
       return btn(
         action,
         v
-          ? `<span>${v.hostile ? (v.suppressed ? icon(Zap) : v.role[0]) : ''}${v.watch ? icon(Eye) : ''}${v.id >= 0 && t.carrier === v.id ? icon(HeartPulse) : ''}${v.hp} ${flank ? '↗' : covered(t, p) || v.guard ? icon(Shield) : ''}${special ? icon(Crosshair) : v.hostile && u.ap ? '<b>' + (shot ? shot + '%' : !visible(t, u.pos, v.pos) ? 'Wall' : 'Far') + '</b>' : ''}</span>`
+          ? `<span>${v.hostile ? (v.suppressed ? icon(Zap) : v.leader ? '<i class="gold">★</i>' : v.role[0]) : ''}${v.watch ? icon(Eye) : ''}${v.id >= 0 && t.carrier === v.id ? icon(HeartPulse) : ''}${v.hp} ${flank ? icon(ArrowUpRight) : covered(t, p) || v.guard ? icon(Shield) : ''}${special ? icon(Crosshair) : v.hostile && u.ap ? '<b>' + (shot ? shot + '%' : !visible(t, u.pos, v.pos) ? 'Wall' : 'Far') + '</b>' : ''}</span>`
           : tank ? icon(Flame)
           : t.extraction && p === t.exit && (carrying || p !== t.objective)
             ? icon(DoorOpen)
@@ -1667,7 +1718,7 @@ function renderTactics(t: Tactical) {
               ? t.extraction
                 ? icon(HeartPulse)
                 : icon(Flag)
-              : opensFlank ? '↗'
+              : opensFlank ? icon(ArrowUpRight)
               : options.includes(p)
                 ? covered(t, p)
                   ? icon(Shield)
@@ -1695,7 +1746,7 @@ function renderTactics(t: Tactical) {
       )
     })
     .join('')
-  ui.innerHTML = `<div class="fight tactical">${combatHead((operation ? mission.location : t.defending ? 'Vanguard / Hangar' : battle ? battle.enemies[battle.index].name + '  /  Bridge' : 'Boarding') + '  /  Round ' + t.round, cameraControls())}
+  ui.innerHTML = `<div class="fight tactical">${combatHead((t.drill ? 'Simulation' : operation ? mission.location : t.defending ? 'Vanguard / Hangar' : battle ? battle.enemies[battle.index].name + '  /  Bridge' : 'Boarding') + '  /  Round ' + t.round, cameraControls())}
     <div class="board${t.field ? ' wide' : ''}">${gridHTML}</div>${camera.step ? '<small class="panHint">Right-drag to pan · Wheel to zoom</small>' : ''}
     <div class="orders${aimMode ? ' targeting' : ''}"><small>${t.field ? plans[t.field.site].name : 'Squad'} / ${missionGoal}</small>
     ${t.units
@@ -1705,7 +1756,7 @@ function renderTactics(t: Tactical) {
           'select:' + i,
           portrait(v.id) +
             '<strong>' +
-            v.name +
+            v.name + (v.shaken ? ' −15 aim' : '') +
             '</strong> ' +
             v.hp +
             ' HP <b>' +
@@ -1717,7 +1768,7 @@ function renderTactics(t: Tactical) {
       )
       .join('')}
     <p class="captureHint">${help}</p>
-    <p class="fieldHint">Dark tiles hide contacts. Amber doors cost 1 AP. Mint decks give +12 aim downhill. ↗ marks a flanking shot.</p>
+    <p class="fieldHint">${intel}</p>
     ${t.objective >= 0 ? btn('secure', icon(t.extraction ? (carrying ? DoorOpen : HeartPulse) : Cpu) + buttonText + ' · 1 AP', 'full ' + (canSecure(t) ? 'primary' : 'secondary'), !canSecure(t)) : ''}
     ${tools}
     ${btn('watch', icon(Eye) + 'Overwatch [' + keyName('watch') + ']', 'secondary full', !u.ap || !living(t, true).length, 'Spend remaining AP for up to ' + reactionShots(u) + ' reaction shots')}
@@ -1740,6 +1791,14 @@ function showReport() {
   render()
 }
 function finish(win: boolean, hold = 0) {
+  if (tactical?.drill) {
+    simResult = (win ? 'Deck cleared' : withdrawing ? 'Drill ended' : 'Squad down') + ' · Round ' + tactical.round
+    tactical = undefined
+    withdrawing = false
+    panel = 'simulator'
+    render()
+    return
+  }
   if (tactical) squadReport.push(...settleSquad(g, tactical, win))
   if (battle && tactical?.defending) {
     repel(battle, win ? 'repelled' : 'overrun')
@@ -1871,9 +1930,7 @@ function launch() {
     tactical =
       mission.site !== undefined
         ? awayTeam(g, mission.site)
-        : mission.id === lifeline(g).id
-          ? extraction(g.completed.includes('rescue'), g.roster)
-          : storyDeck(mission.id, g.completed.includes('rescue'), g.roster)
+        : storyDeck(mission.id, g.completed.includes('rescue'), g.roster)
   if (tactical) {
     const site =
       tactical.terrain >= 0
@@ -2031,7 +2088,7 @@ function command(id: string) {
     if (prefs.cinema && view.animated() && tactical.cues.some((c) => c.kind !== 'heal')) {
       film = startFilm(tactical)
       // Save a completed sortie immediately, even if the tab closes during playback.
-      if (!battle && result(tactical)) finish(result(tactical) === 'won')
+      if (!battle && !tactical.drill && result(tactical)) finish(result(tactical) === 'won')
       return
     }
     if (tactical.cues.some((c) => c.kind === 'fire' || c.kind === 'blast')) tone(220, 0.2)
@@ -2113,6 +2170,25 @@ function command(id: string) {
       prefs.sound = !prefs.sound
       persist(prefs)
       if (prefs.sound) tone(670)
+      break
+    case 'simulator':
+      panel = 'simulator'
+      simResult = ''
+      break
+    case 'simBack':
+      panel = 'crew'
+      break
+    case 'opponent':
+      simForce = opponents[i]
+      simIndex = 1
+      simResult = ''
+      break
+    case 'inspectHostile':
+      simIndex = i
+      break
+    case 'drill':
+      tactical = simulation(simForce, g.completed.includes('rescue'), g.roster)
+      postMedics(g, tactical)
       break
     case 'crew':
       returnToBrief = false
