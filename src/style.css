@@ -3014,3 +3014,108 @@ canvas.deck.filming {
   font-size: 13px;
   margin: 6px 0;
 }
+
+.combatTools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 7px;
+}
+.tactical .combatTools button.full {
+  gap: 5px;
+  padding-inline: 3px;
+  font-size: clamp(13px, 1vw, 16px);
+}
+.combatTools svg {
+  width: 15px;
+  height: 15px;
+}
+.aimPanel {
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid #dfa95485;
+  background: #31271b70;
+}
+.tactical .aimPanel p {
+  font-size: 14px;
+  margin: 0 0 8px;
+}
+.aimPanel strong {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--gold);
+}
+.impact {
+  display: flex;
+  align-items: center;
+  font: 13px var(--mono);
+  padding: 3px 0;
+}
+.impact.risk {
+  color: #ff9b8d;
+}
+.aimPanel button.danger {
+  color: #220700;
+  background: #ff9681;
+}
+.wide .tile.fuel {
+  color: #ffbd62;
+  filter: drop-shadow(0 1px 2px #000);
+}
+.wide .throwTile {
+  cursor: crosshair;
+  background: #e6b35933;
+  color: #ffe8ad;
+  font: 600 13px Barlow;
+}
+.wide .tile.hostileAim {
+  color: #ffada5;
+  font: 600 12px Barlow;
+}
+.wide .tile.impactTile {
+  background: #ea722987;
+  color: white;
+  font: bold 13px var(--mono);
+}
+.wide .tile.friendlyFire {
+  background: #f53130ad;
+}
+.wide .tile.epicenter {
+  background: #ffc962cc;
+  color: #100f1d;
+}
+.wide .tile.actor.flanked span {
+  border-color: #ffd479;
+  color: #ffd479;
+}
+.wide .tile.actor.pinned span {
+  color: #e6aeff;
+}
+.wide .tile.actor.special span {
+  color: white;
+  background: #932b1b;
+  outline: 2px solid #ffce85;
+}
+@media (max-height: 840px) {
+  .tactical .orders .fieldHint {
+    font-size: 12px;
+    line-height: 1.25;
+  }
+  .tactical .orders button.full {
+    min-height: 31px;
+    margin-top: 6px;
+  }
+  .tactical .orders .captureHint {
+    margin: 6px 0;
+    line-height: 1.2;
+  }
+}
+
+.wide .tile.opportunity {
+  font-size: 17px;
+  color: #ffdc7a;
+  text-shadow: 0 1px 3px #121821;
+}
+.orders.targeting > button.full,
+.orders.targeting > .fieldHint {
+  display: none;
+}

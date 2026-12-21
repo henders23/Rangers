@@ -61,7 +61,14 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
       }
       continue
     } else if (t.cover.includes(p)) {
-      if (outside) {
+      if (field.tanks.includes(p)) {
+        add(base, 'drum', 0, 0.28, 0, 0.55, 0.56, 0.55, seen ? 0xde3923 : 0x682e33)
+        for (const h of [0.06, 0.46]) add(base, 'drum', 0, h, 0, 0.59, 0.08, 0.59, dark)
+        add(base, 'drum', 0, 0.58, 0, 0.26, 0.09, 0.26, steel)
+        add(base, 'hoop', 0, 0.569, 0, 0.47, 1, 0.47, seen ? 0xffaf39 : 0x8a4c37)
+        for (const s of [-1, 1])
+          add(base, 'light', 0, 0.27, s * 0.272, 0.06, 0.21, 0.025, seen ? 0xffc951 : 0x85503a)
+      } else if (outside) {
         for (let j = -1; j <= 1; j++)
           add(base, 'rock', j * 0.27, 0.17, j * -0.13, 0.47, j ? 0.46 : 0.7, 0.56, clad).rotation.z = j
       } else if (site === 'lab') {

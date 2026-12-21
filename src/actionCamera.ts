@@ -88,7 +88,7 @@ export class ActionCamera {
     camera.fov = aspect < 1.45 ? 50 : 40
     const actor = t.units[cue.actor]
     const offset = this.offsets.get(i)!
-    const beat =
+    let beat =
       cue.kind === 'fire'
         ? cue.reaction
           ? 'Overwatch'
@@ -97,12 +97,23 @@ export class ActionCamera {
             : weapons[actor.id].name
         : 'Advance'
     let outcome = ''
-    if (cue.kind === 'step') {
+    if (cue.kind === 'blast') {
+      beat = cue.grenade ? 'Frag grenade' : 'Fuel tank'
+      const a = point(t.field, cue.from)
+      const b = point(t.field, cue.to)
+      const center = cue.grenade ? a.clone().lerp(b, 0.52 + clamp(u * 1.8) * 0.48) : b
+      const distance = 3.9 + (cue.grenade ? (1 - clamp(u * 1.8)) * a.distanceTo(b) : 0)
+      camera.position.copy(center).addScaledVector(new T.Vector3(-0.42, 0.89, 0.65), distance)
+      camera.lookAt(center)
+      if (u >= (cue.grenade ? 0.51 : 0.12)) outcome = cue.victims.length + ' hit · ' + cue.down.length + ' down'
+    } else if (cue.kind === 'step') {
       const p = pose(t, cue.actor, this.track, time)
       const center = new T.Vector3(p.x, p.y + (actor.hostile ? 0.41 : 0.47), p.z)
       camera.position.copy(center).addScaledVector(offset, 1.03 - (0.09 * time) / duration)
       camera.lookAt(center)
     } else if (cue.kind === 'fire') {
+      if (cue.attack === 'melee') beat = 'Close combat'
+      if (cue.attack === 'suppress') beat = 'Suppressive fire'
       const a = point(t.field, cue.from, actor.hostile ? 0.44 : 0.57)
       const b = point(t.field, cue.to, actor.hostile ? 0.56 : 0.44)
       if (cue.down && u >= 0.46) {
@@ -119,7 +130,7 @@ export class ActionCamera {
         camera.lookAt(aim.add(camera.position))
       }
       if (u >= 0.48)
-        outcome = cue.down ? (actor.hostile ? 'Ranger down' : 'Takedown') : cue.hit ? 'Hit' : 'Miss'
+        outcome = cue.attack === 'suppress' ? 'Pinned' : cue.down ? (actor.hostile ? 'Ranger down' : 'Takedown') : cue.hit ? 'Hit' : 'Miss'
     } else return
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
@@ -163,7 +174,8 @@ export class Gunfire extends T.Group {
     const direction = aim.clone().sub(source).setY(0).normalize()
     if (!cue.hit) aim.addScaledVector(direction, 1.25)
     const color = enemy ? 0xff5228 : (weapons[id]?.color ?? 0x56deff)
-    this.bolt.visible = u >= 0.29 && u < 0.49
+    if (cue.attack === 'suppress') u = (u * 3) % 1
+    this.bolt.visible = cue.attack !== 'melee' && u >= 0.29 && u < 0.49
     if (this.bolt.visible) {
       const end = source.clone().lerp(aim, clamp((u - 0.29) / 0.17))
       const delta = end.clone().sub(source)
@@ -175,7 +187,7 @@ export class Gunfire extends T.Group {
     const hit = u >= 0.46 && cue.hit
     const elapsed = hit ? u - 0.46 : u - 0.28
     const strength = clamp(1 - elapsed / (hit ? 0.28 : 0.16))
-    this.plasma.visible = this.glow.visible = elapsed >= 0 && strength > 0
+    this.plasma.visible = this.glow.visible = (cue.attack !== 'melee' || hit) && elapsed >= 0 && strength > 0
     this.plasma.position.copy(hit ? aim : source)
     this.plasma.scale.setScalar((hit && cue.down ? 0.26 : 0.107) * strength)
     this.glow.position.copy(this.plasma.position)

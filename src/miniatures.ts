@@ -272,7 +272,7 @@ function ranger(b: Parts, root: Joint, u: Unit) {
       ankle.rotation.x = leg.ankle
     }
 
-    chest.rotation.x = 0.12 + run * 0.19 + crouch * 0.23 - 0.31 * p.hit - shot.kick * spec.climb * 0.48
+    chest.rotation.x = 0.12 + 0.32 * p.lunge + run * 0.19 + crouch * 0.23 - 0.31 * p.hit - shot.kick * spec.climb * 0.48
     chest.rotation.y = -0.15 * sway
     chest.rotation.z = 0.046 * sway
     head.rotation.set(-chest.rotation.x * 0.74, 0.12 * sway + 0.055 * breath, -0.036 * sway)
@@ -288,7 +288,7 @@ function ranger(b: Parts, root: Joint, u: Unit) {
     return muzzle
   }
 }
-function drone(b: Parts, root: Joint) {
+function drone(b: Parts, root: Joint, u: Unit) {
   const add = b.add.bind(b)
   const hull = joint(root, 0, 0.42, 0)
   add(hull, 'armor', 0, 0, 0, 0.377, 0.263, 0.422, 0x942536)
@@ -305,7 +305,21 @@ function drone(b: Parts, root: Joint) {
     add(hull, 'armor', s * 0.29, 0.068, -0.128, 0.057, 0.226, 0.178, 0xd34131).rotation.x = -0.71
     add(hull, 'light', s * 0.29, 0.107, -0.018, 0.086, 0.015, 0.024, 0xff9265)
   }
-  const muzzle = joint(hull, 0, -0.12, 0.373)
+  if (u.role === 'Hunter') {
+    for (const s of sides) {
+      add(hull, 'armor', s * 0.21, -0.05, 0.27, 0.09, 0.13, 0.43, 0xc14221).rotation.y = s * 0.19
+      add(hull, 'light', s * 0.21, -0.055, 0.42, 0.03, 0.075, 0.23, 0xff9d37).rotation.y = -s * 0.38
+    }
+  } else if (u.role === 'Marksman') {
+    add(hull, 'block', 0, -0.12, 0.39, 0.086, 0.084, 0.56, steel)
+    add(hull, 'light', 0, -0.12, 0.665, 0.076, 0.071, 0.032, 0xe2abff)
+    add(hull, 'drum', 0, 0.236, 0.07, 0.14, 0.28, 0.14, black).rotation.x = Math.PI / 2
+    add(hull, 'dome', 0, 0.236, 0.21, 0.099, 0.099, 0.045, 0xe2abff)
+  } else if (u.role === 'Sentinel') {
+    for (const s of sides)
+      add(hull, 'armor', s * 0.28, -0.02, 0.145, 0.242, 0.34, 0.1, 0x883438).rotation.y = s * 0.42
+  }
+  const muzzle = joint(hull, 0, -0.12, u.role === 'Marksman' ? 0.68 : 0.373)
   return (p: Pose, phase: number) => {
     hull.position.y = 0.454 + 0.046 * Math.sin(phase * 1.35)
     hull.position.z = -p.kick * 0.09
@@ -317,7 +331,7 @@ function drone(b: Parts, root: Joint) {
 export function figure(b: Parts, u: Unit, index: number) {
   const base = joint(b.root),
     body = joint(base)
-  const animate = u.hostile ? drone(b, body) : ranger(b, body, u)
+  const animate = u.hostile ? drone(b, body, u) : ranger(b, body, u)
   const stand = b.add(base, 'drum', 0, 0.017, 0, 0.7, 0.014, 0.611, black)
   const ring = b.add(base, 'hoop', 0, 0.033, 0, 0.75, 1, 0.75, u.hostile ? red : cyan)
   const marker = b.add(base, 'hoop', 0, 0.034, 0, 0.84, 1, 0.84, 0xffb43b)
@@ -327,6 +341,8 @@ export function figure(b: Parts, u: Unit, index: number) {
     base.scale.setScalar(p.alive ? 1 : 0)
     body.scale.setScalar(bodyScale)
     body.rotation.y = p.angle
+    base.position.x += Math.sin(p.angle) * p.lunge * 0.41
+    base.position.z += Math.cos(p.angle) * p.lunge * 0.41
     const filming = selected === -1
     if (filming) stand.scale.setScalar(0)
     else stand.scale.set(0.7, 0.014, 0.611)

@@ -26,7 +26,7 @@ Open the local address printed by Vite. Run `npm test` for simulation tests, `np
 - **Bridge** — Drag to inspect the ship. Scroll to zoom. Click the rotation hint to reset the camera. The sound control enables synthesized effects.
 - **Mission board** — Start *The Silent Convoy* for a solo ship duel. *Hold the Line* starts a five-ship battle. *A Debt of Stars* takes you to Vela for a squad mission. The sector map also lets you travel directly. Each jump between connected stations takes a day.
 - **Ship combat** — Starts paused. Press Space to engage or pause. Click an enemy readout and select Hull, Weapons or Shields. Batteries fire automatically. Use minus to free reactor power, then plus to assign it. Each point adds battery speed, 1 shield per second or 11% evasion. Press T to fire a shield-piercing torpedo. The standard rack carries three per battle with six seconds between shots. Knocking out weapons reduces incoming damage. Destroying the generator strips shields and stops regeneration. Destroy or capture every hostile vessel. **Turn broadside** adds 4 battery damage while taking torpedo tubes and evasion offline. **Face bow** restores them. Turning resets battery charge and needs working engines.
-- **Boarding** — Click a Ranger or use 1–3. Click a blue square to move up to four steps by default or click a red drone to shoot. The percentage is the hit chance. Each unit gets two actions per round. Orthogonally adjacent crates give 25 percentage points of protection against non-adjacent fire. Brace adds 25 for one enemy phase. Walls and closed doors block sight. Press W to spend your remaining actions on overwatch and shoot a moving drone. The medic can heal once per round. E ends your turn. Clear the deck on rescue and relay missions. A ship capture requires control of the bridge.
+- **Boarding** — Click a Ranger or use 1–3. Click a blue square to move up to four steps by default or click a red drone to shoot. The percentage is the hit chance. Each unit gets two actions per round. Cover on the side facing a shooter reduces their hit chance by 25 percentage points at ranges beyond one tile. Brace adds 25 for one enemy phase. Walls and closed doors block sight. Press W to spend your remaining actions on overwatch and shoot a moving drone. The medic can heal once per round. E ends your turn. Clear the deck on rescue and relay missions. A ship capture requires control of the bridge.
 - **Shipyard** — Repair damage and buy upgrades with mission credits. Shields and ammunition replenish between missions. The log records your decisions.
 
 The game saves automatically in local storage at station checkpoints. Reloading during combat returns you to your last checkpoint. Settings → New campaign replaces the save after confirmation. **Export save** downloads a JSON backup. **Import save** previews the day, station, credits and escort count before replacing your current campaign. Settings stay local to the browser.
@@ -36,9 +36,30 @@ The game saves automatically in local storage at station checkpoints. Reloading 
 The squad deploys on a 16 × 12 battlefield. Each Ranger has two action points (AP) per turn. Your team shares its view of the battlefield. Rangers can see up to nine steps horizontally and vertically combined. Dark areas show the floor plan and mission markers. Sentries in those areas stay hidden and hold their positions until spotted.
 
 - Move beside an amber door and click its icon to open it for **1 AP**. An open door stays open for the rest of the mission. Check your firing lanes before you expose the squad.
-- Choose **Break cover** and click a red crosshair to destroy a crate, tank or rock in weapon range for **1 AP**. Escape cancels targeting. The rubble is passable and no longer protects nearby units. Walls stay intact.
+- Choose **Break cover** and click a red crosshair to destroy a crate or rock in weapon range for **1 AP**. The rubble is passable and no longer protects nearby units. Walls stay intact.
 - Walk onto a raised platform with mint edges to gain **12 percentage points** of accuracy against targets below you, up to 100%. Enemies get the same advantage.
 - Use the overhead view to find a path through tight corners. The arrow on a reachable tile marks high ground.
+
+### Squad attacks
+
+Each attack costs **1 AP**. Click an enemy for a standard shot, or use the four buttons in the squad panel. **Escape** cancels targeting. You can rotate or zoom while choosing a target.
+
+| Action | Effect |
+| --- | --- |
+| Grenade | Each Ranger carries one per deployment. Choose a visible tile within five steps. A grenade deals 4 damage in a 3 × 3 area and destroys low cover. |
+| Break cover | A red fuel tank with a flame symbol explodes for 5 damage in a 3 × 3 area. Nearby tanks can ignite in a chain reaction. |
+| Suppress | Pin one enemy in weapon range. It cannot move on its next turn and loses 35 points of ranged accuracy. A pinned Hunter cannot strike. Suppression deals no damage. |
+| Melee | Strike a horizontally or vertically adjacent enemy for 5 guaranteed damage. Vale deals 7. |
+
+**Blast preview** shows the affected tiles, damage to known units and any expected casualties. Overlapping blasts add together. Select another tile to adjust your aim. Throwing a grenade or hitting a tank requires confirmation. Check for friendly fire, especially if the engineer is with your squad.
+
+**Flanking** works for both sides. A shield protects against shots coming from that side of the target. A gold ↗ on a movement tile shows a position with a flanking shot on a visible enemy. The same arrow on an enemy means the active Ranger bypasses its cover. Brace still applies.
+
+**Enemy roles** appear on the board as H, M and S. Hover over a drone to read its capabilities. Hunters rush up to five tiles and strike for 4 damage. Marksmen try to keep seven tiles of distance and can shoot up to nine tiles for 4 damage. Sentinels maneuver for cover and flanking shots at up to six tiles for 3 damage.
+
+Try **Squad → Lifeline**. Select Kesh, choose **Break cover**, and target the first fuel tank just beyond the Hunter. Check the two overlapping blast areas before confirming.
+
+### Deployment locations
 
 | Battlefield | Where to find it |
 | --- | --- |
@@ -245,6 +266,8 @@ Orders can change during a tactical pause or live combat. Every sortie starts in
 | `src/actionCamera.ts` | Close-up camera angles, 3D tracers and impact effects |
 | `src/tacticalCamera.ts` | View presets, framing and projected tile controls |
 | `src/tactics.ts` | Grid movement, sight, cover, damage, AI and squad abilities |
+| `src/blast.ts` | Shared damage calculation for grenade and fuel tank previews and resolution |
+| `src/blastFX.ts` | Grenade flight, impact rings and debris |
 | `src/battlefield.ts` | Five authored floor plans, entry points, elevations and objectives |
 | `src/fieldScene.ts` | Instanced 3D terrain, shutters, fog and navigation cues |
 | `src/playback.ts` | Timed poses from movement, attack and healing events |

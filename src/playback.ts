@@ -12,6 +12,8 @@ export function sequence(cues: Cue[], cinematic = false) {
       if (cue.kind === 'step') length = cue.actor >= 3 ? 180 : cues.length === 1 ? 620 : 355
       if (cue.kind === 'fire') length = cue.down ? 1450 : cue.reaction ? 1050 : cue.actor >= 3 ? 770 : 1120
     }
+    if (cue.kind === 'blast') length = (cue.grenade ? 940 : 520) * (cinematic ? 1.48 : 1)
+    if (cue.kind === 'fire' && cue.attack === 'melee' && !cinematic) length = 430
     const start = duration
     duration += length
     return { cue, start, length }
@@ -42,7 +44,7 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
     hit = 0,
     healing = 0,
     alive = !!unit.hp
-  let stride = 0, run = 0, fireTime = -1
+  let stride = 0, run = 0, fireTime = -1, lunge = 0
   const stance = (p: number) => unit.hostile ? 0 : unit.guard ? 1 : covered(t, p) ? 0.86 : unit.watch ? 0.36 : 0
   let crouch = stance(unit.pos)
   let located = false,
@@ -81,6 +83,19 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
         gait = Math.sin(2 * Math.PI * u)
       }
     }
+    if (cue.kind === 'blast') {
+      const impact = cue.grenade ? 0.51 : 0.12
+      const elapsed = (u - impact) / (1 - impact)
+      if (cue.down.includes(index) && elapsed < 1) {
+        alive = true
+        fall = smooth(elapsed * 1.6)
+      }
+      if (cue.victims.includes(index)) hit = Math.max(hit, 1 - Math.abs(elapsed - 0.16) * 6)
+      if (cue.actor === index && u >= 0 && u < 1 && cue.grenade) {
+        angle = Math.atan2(col(cue.to, field) - col(cue.from, field), row(cue.to, field) - row(cue.from, field))
+        crouch *= smooth(u * 2)
+      }
+    }
     if (cue.kind === 'fire') {
       if (cue.target === index && cue.down && u < (track.cinematic ? 1 : 0.53)) {
         alive = true
@@ -89,8 +104,9 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
       if (u >= 0 && u < 1) {
         if (cue.actor === index) {
           angle = Math.atan2(col(cue.to, field) - col(cue.from, field), row(cue.to, field) - row(cue.from, field))
-          fireTime = u
-          if (unit.hostile) kick = Math.max(0, 1 - Math.abs(u - 0.4) * 4)
+          if (cue.attack === 'melee') lunge = smooth(u / 0.46) * (1 - smooth((u - 0.46) / 0.4))
+          else fireTime = u
+          if (unit.hostile && cue.attack !== 'melee') kick = Math.max(0, 1 - Math.abs(u - 0.4) * 4)
           // Rise before discharge and settle back into the same cover.
           crouch *= 1 - smooth(u / 0.24) * (1 - smooth((u - 0.68) / 0.32))
         }
@@ -104,5 +120,5 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
   const shot = firingCycle(unit.id, fireTime)
   if (!unit.hostile) kick = shot.kick
   if (unit.hostile && !spotted(t, unit.pos)) alive = false
-  return { x, y, z, angle, gait, kick, hit, healing, alive, fall, stride, run, crouch, fireTime, shot }
+  return { x, y, z, angle, lunge, gait, kick, hit, healing, alive, fall, stride, run, crouch, fireTime, shot }
 }

@@ -20,6 +20,7 @@ import {
   appoint,
 } from './command.ts'
 import { repel, batteryDamage } from './battle.ts'
+import { blastPlan } from './blast.ts'
 import { plans, heightAt } from './battlefield.ts'
 import { defendVanguard, defenseRounds } from './tactics.ts'
 import {
@@ -157,6 +158,11 @@ import {
   grid as tacticalCells,
   expand,
   canBreak,
+  canStrike,
+  canThrow,
+  canSuppress,
+  meleePower,
+  flanked,
   canOpen,
   doorClosed,
   spotted,
@@ -1398,6 +1404,10 @@ function playFilm(now: number) {
   hud.querySelector('h3')!.textContent = shot.actor + (shot.target ? '  →  ' + shot.target : '')
   hud.querySelector('strong')!.textContent = shot.outcome
   hud.style.setProperty('--progress', String(shot.progress))
+  if (shot.cue.kind === 'blast' && shot.u >= (shot.cue.grenade ? 0.51 : 0.12) && f.sounded !== shot.index) {
+    f.sounded = shot.index
+    tone(92, 0.32)
+  }
   if (shot.cue.kind === 'fire' && shot.u >= 0.29 && f.sounded !== shot.index) {
     f.sounded = shot.index
     tone(shot.enemy ? 170 : 240, 0.21)
@@ -1405,7 +1415,24 @@ function playFilm(now: number) {
 }
 const camera = view.deckCamera
 let lastDeck: Tactical | undefined
-let breakingCover = false
+type AimMode = '' | 'grenade' | 'break' | 'suppress' | 'melee'
+let aimMode: AimMode = ''
+let blastTarget = -1
+function aimAt(mode: AimMode) {
+  aimMode = mode
+  blastTarget = -1
+}
+const modeHints = {
+  grenade: 'Select a tile within five steps to preview the blast. Grenades hit allies too.',
+  break: 'Select low cover to destroy it. Fuel tanks show a blast preview first.',
+  melee: 'Select an adjacent enemy for a guaranteed strike.',
+  suppress: 'Select an enemy to stop movement and reduce aim by 35 for one turn.',
+}
+const droneHints: Record<string, string> = {
+  Hunter: 'Rushes up to 5 tiles · 4 melee damage',
+  Marksman: 'Keeps distance · Range 9 · 4 damage',
+  Sentinel: 'Seeks cover and flanks · Range 6 · 3 damage',
+}
 function cameraControls() {
   return (
     '<div class="cameraBar"><div>' +
@@ -1435,7 +1462,7 @@ function cameraControls() {
 function renderTactics(t: Tactical) {
   if (lastDeck !== t) {
     lastDeck = t
-    breakingCover = false
+    aimAt('')
     camera.field = t.field
     camera.reset()
   }
@@ -1476,45 +1503,87 @@ function renderTactics(t: Tactical) {
   const buttonText = operation || (t.extraction ? (carrying ? 'Extract' : 'Pick up') : 'Seize bridge')
   const u = active(t),
     options = u.ap ? moves(t, u) : []
+  const preview = blastTarget >= 0 ? blastPlan(t, blastTarget, aimMode === 'grenade') : undefined
+  const affected = t.units.filter((v) => v.hp && (!v.hostile || spotted(t, v.pos)) && preview?.damage.has(v.pos))
+  const warning = affected.some((v) => !v.hostile)
+  const targeting = aimMode ? modeHints[aimMode] : ''
+  const tools = aimMode
+    ? `<div class="aimPanel"><small>${aimMode === 'break' ? 'Destroy cover' : aimMode} · 1 AP</small>
+      <p>${targeting}</p>
+      ${preview ? `<strong>${preview.waves.length} blast${preview.waves.length > 1 ? 's' : ''} · ${preview.damage.size} tiles</strong>
+        ${affected.map((v) => `<div class="impact ${v.hostile ? '' : 'risk'}">${v.name}<b>−${preview.damage.get(v.pos)} HP${preview.damage.get(v.pos)! >= v.hp ? ' · DOWN' : ''}</b></div>`).join('')}
+        ${btn(aimMode + ':' + blastTarget, warning ? 'Confirm friendly fire' : aimMode === 'grenade' ? 'Throw grenade' : 'Detonate tank', 'full primary' + (warning ? ' danger' : ''))}` : ''}
+      ${btn('cancelAim', 'Cancel [Esc]', 'full secondary')}</div>`
+    : `<div class="combatTools">
+      ${btn('aim:grenade', icon(Flame) + (u.grenade ? 'Grenade' : 'Spent'), 'secondary full', !u.grenade || !u.ap, 'One per mission · 4 damage in a 3 × 3 area · 1 AP')}
+      ${btn('aim:break', icon(Crosshair) + 'Break cover', 'secondary full', !t.cover.some((p) => canBreak(t, p)), 'Destroy cover or detonate a fuel tank · 1 AP')}
+      ${btn('aim:suppress', icon(Zap) + 'Suppress', 'secondary full', !t.units.some((v) => canSuppress(t, v)), 'Pin an enemy and reduce aim for one turn · 1 AP')}
+      ${btn('aim:melee', icon(Swords) + 'Melee · ' + meleePower(u), 'secondary full', !t.units.some((v) => canStrike(t, v)), 'Guaranteed damage to an adjacent enemy · 1 AP')}
+    </div>`
+  const contacts = living(t, true).filter((v) => spotted(t, v.pos))
   const gridHTML = tacticalCells(t)
     .map((p) => {
       if (doorClosed(t, p)) {
-        const ready = canOpen(t, p) && !breakingCover
+        const ready = canOpen(t, p) && !aimMode
         return btn('open:' + p, icon(DoorOpen), 'tile hatch', !ready,
           ready ? 'Open door · 1 AP' : 'Closed door · Move alongside to open', camera.tileStyle(p, false))
       }
-      if (breakingCover && canBreak(t, p))
-        return btn('break:' + p, icon(Crosshair), 'tile smash', false, 'Destroy cover · 1 AP', camera.tileStyle(p, false))
       const v = t.units.find((x) => x.hp && x.pos === p && (!x.hostile || spotted(t, p)))
+      const tank = !!t.field?.tanks.includes(p)
+      const impact = preview?.damage.get(p)
+      const throwing = aimMode === 'grenade' && canThrow(t, p)
+      const demolishing = aimMode === 'break' && canBreak(t, p)
+      if (throwing || demolishing || impact) {
+        const mark = throwing || (demolishing && tank)
+        const cls = (impact ? ' impactTile' : '') + (blastTarget === p ? ' epicenter' : '') +
+          (impact && v && !v.hostile ? ' friendlyFire' : '')
+        const hint = tank ? 'Fuel tank · 5 damage' : throwing ? 'Preview grenade' : 'Destroy cover'
+        const info = v ? v.name + ' · ' + v.hp + ' HP' : ''
+        return btn(
+          (mark ? 'mark:' : 'break:') + p,
+          impact && v ? '−' + impact : tank ? icon(Flame) : v ? v.hp + ' HP' : throwing ? '·' : icon(Crosshair),
+          'tile ' + (throwing ? 'throwTile' : 'smash') + cls + (v?.hostile ? ' hostileAim' : ''),
+          !throwing && !demolishing,
+          (v ? info + ' · ' : '') + hint,
+          camera.tileStyle(p, false),
+        )
+      }
       const high = heightAt(t.field, p) > 0
       const shot = v?.hostile && u.ap ? chance(t, u, v) : 0
+      const flank = v?.hostile && shot && flanked(t, u.pos, p)
+      const special = !!v && ((aimMode === 'melee' && canStrike(t, v)) || (aimMode === 'suppress' && canSuppress(t, v)))
+      const opensFlank = !aimMode && options.includes(p) && contacts.some((enemy) =>
+        flanked(t, p, enemy.pos) && chance(t, { ...u, pos: p }, enemy) > 0)
       const label =
         !v && p === t.objective
           ? missionGoal
           : v
-            ? `${v.name} · ${v.hp} HP${shot ? ' · ' + shot + '%' : ''}`
+            ? `${v.name} · ${v.hp} HP${shot ? ' · ' + shot + '%' : ''}${flank ? ' · Flanked' : ''}${v.suppressed ? ' · Pinned' : ''}${v.hostile ? ' · ' + droneHints[v.role] : ''}`
             : t.cover.includes(p)
               ? t.walls.includes(p)
                 ? landing
                   ? 'Barrier · Blocks fire'
                   : 'Bulkhead · Blocks fire'
-                : landing
+                : tank ? 'Volatile tank · Use Break cover to detonate' : landing
                   ? 'Rock · Provides cover'
                   : 'Destructible cover'
               : options.includes(p)
-                ? 'Move' + (high ? ' to high ground' : '') + (covered(t, p) ? ' into cover' : '')
+                ? 'Move' + (high ? ' to high ground' : '') + (covered(t, p) ? ' into cover' : '') +
+                  (opensFlank ? ' · Flanking shot from here' : '')
                 : ''
-      const action = v ? (v.hostile ? 'shoot:' : 'select:') + t.units.indexOf(v) : 'move:' + p
+      const action = v ? (special ? aimMode + ':' : v.hostile ? 'shoot:' : 'select:') + t.units.indexOf(v) : 'move:' + p
       return btn(
         action,
         v
-          ? `<span>${v.watch ? icon(Eye) : ''}${v.id >= 0 && t.carrier === v.id ? icon(HeartPulse) : ''}${v.hp} ${covered(t, p) || v.guard ? icon(Shield) : ''}${v.hostile && u.ap ? '<b>' + (shot ? shot + '%' : !visible(t, u.pos, v.pos) ? 'Wall' : 'Far') + '</b>' : ''}</span>`
+          ? `<span>${v.hostile ? (v.suppressed ? icon(Zap) : v.role[0]) : ''}${v.watch ? icon(Eye) : ''}${v.id >= 0 && t.carrier === v.id ? icon(HeartPulse) : ''}${v.hp} ${flank ? '↗' : covered(t, p) || v.guard ? icon(Shield) : ''}${special ? icon(Crosshair) : v.hostile && u.ap ? '<b>' + (shot ? shot + '%' : !visible(t, u.pos, v.pos) ? 'Wall' : 'Far') + '</b>' : ''}</span>`
+          : tank ? icon(Flame)
           : t.extraction && p === t.exit && (carrying || p !== t.objective)
             ? icon(DoorOpen)
             : p === t.objective
               ? t.extraction
                 ? icon(HeartPulse)
                 : icon(Flag)
+              : opensFlank ? '↗'
               : options.includes(p)
                 ? covered(t, p)
                   ? icon(Shield)
@@ -1530,8 +1599,13 @@ function renderTactics(t: Tactical) {
                 : '') +
           (v ? 'actor ' : '') +
           (v?.hostile ? 'foe' : '') +
+          (tank ? ' fuel' : '') +
+          (special ? ' special' : '') +
+          (v?.suppressed ? ' pinned' : '') +
+          (flank ? ' flanked' : '') +
+          (opensFlank ? ' opportunity' : '') +
           (v === u ? ' chosen' : ''),
-        breakingCover || (v ? (v.hostile ? !shot : !v.ap) : !options.includes(p)),
+        aimMode ? !special : (v ? (v.hostile ? !shot : !v.ap) : !options.includes(p)),
         label,
         camera.tileStyle(p, !!v),
       )
@@ -1539,7 +1613,7 @@ function renderTactics(t: Tactical) {
     .join('')
   ui.innerHTML = `<div class="fight tactical">${combatHead((operation ? mission.location : t.defending ? 'Vanguard / Hangar' : battle ? battle.enemies[battle.index].name + '  /  Bridge' : 'Boarding') + '  /  Round ' + t.round, cameraControls())}
     <div class="board${t.field ? ' wide' : ''}">${gridHTML}</div>${camera.step ? '<small class="panHint">Right-drag to pan · Wheel to zoom</small>' : ''}
-    <div class="orders"><small>${t.field ? plans[t.field.site].name : 'Squad'} / ${missionGoal}</small>
+    <div class="orders${aimMode ? ' targeting' : ''}"><small>${t.field ? plans[t.field.site].name : 'Squad'} / ${missionGoal}</small>
     ${t.units
       .slice(0, 3)
       .map((v, i) =>
@@ -1559,13 +1633,13 @@ function renderTactics(t: Tactical) {
       )
       .join('')}
     <p class="captureHint">${help}</p>
-    <p class="fieldHint">Dark tiles hide contacts. Open amber doors from beside them for 1 AP. Mint platforms give +12 aim downhill.</p>
+    <p class="fieldHint">Dark tiles hide contacts. Amber doors cost 1 AP. Mint decks give +12 aim downhill. ↗ marks a flanking shot.</p>
     ${t.objective >= 0 ? btn('secure', icon(t.extraction ? (carrying ? DoorOpen : HeartPulse) : Cpu) + buttonText + ' · 1 AP', 'full ' + (canSecure(t) ? 'primary' : 'secondary'), !canSecure(t)) : ''}
-    ${btn('demolish', icon(Crosshair) + (breakingCover ? 'Cancel targeting [Esc]' : 'Break cover · 1 AP'), breakingCover ? 'primary full' : 'secondary full', !t.cover.some((p) => canBreak(t, p)), 'Select low cover in weapon range to destroy it')}
+    ${tools}
     ${btn('watch', icon(Eye) + 'Overwatch [' + keyName('watch') + ']', 'secondary full', !u.ap || !living(t, true).length, 'Spend remaining AP to fire on the first visible moving drone')}
     ${u.role === 'Medic' ? btn('heal', 'Repair weakest', 'secondary full', !u.ap || !t.medkit || !t.units.some((x) => x.hp && !x.hostile && x.hp < x.max)) : ''}
     ${btn('guard', icon(Shield) + ' Brace · −25% hit', 'secondary full', !u.ap || u.guard)}
-    ${btn('end', 'End turn [' + keyName('end') + '] ' + icon(ArrowRight), 'primary full')}</div><div class="ticker">${breakingCover ? 'Choose a red crosshair to destroy cover. Escape cancels.' : t.log}</div></div>${withdrawBox()}`
+    ${btn('end', 'End turn [' + keyName('end') + '] ' + icon(ArrowRight), 'primary full')}</div><div class="ticker">${warning ? 'Friendly fire · Review the damage before confirming.' : targeting || t.log}</div></div>${withdrawBox()}`
   view.deck(
     t,
     t.defending
@@ -1764,6 +1838,7 @@ function command(id: string) {
     return
   }
   if (cmd === 'retreat') {
+    aimAt('')
     withdrawing = true
     if (battle) battle.paused = true
     render()
@@ -1833,18 +1908,32 @@ function command(id: string) {
       render()
       return
     }
-    if (cmd === 'demolish') {
-      breakingCover = !breakingCover
+    if (cmd === 'aim' || cmd === 'cancelAim') {
+      if (cmd === 'cancelAim') aimAt('')
+      else if (arg === 'grenade' || arg === 'break' || arg === 'suppress' || arg === 'melee') aimAt(arg)
       render()
       return
     }
-    breakingCover = false
+    if (cmd === 'mark') {
+      if ((aimMode === 'grenade' && canThrow(tactical, i)) ||
+          (aimMode === 'break' && tactical.field?.tanks.includes(i) && canBreak(tactical, i))) {
+        blastTarget = i
+        render()
+      }
+      return
+    }
+    if ((cmd === 'grenade' || (cmd === 'break' && tactical.field?.tanks.includes(i))) &&
+        (aimMode !== cmd || blastTarget !== i)) return
+    aimAt('')
     const previous = tactical.selected
     if (cmd === 'select') tactical.selected = i
     if (cmd === 'end') endTurn(tactical)
     if (
       cmd === 'open' ||
       cmd === 'break' ||
+      cmd === 'grenade' ||
+      cmd === 'suppress' ||
+      cmd === 'melee' ||
       cmd === 'move' ||
       cmd === 'shoot' ||
       cmd === 'heal' ||
@@ -1861,9 +1950,9 @@ function command(id: string) {
       if (!battle && result(tactical)) finish(result(tactical) === 'won')
       return
     }
-    if (tactical.cues.some((c) => c.kind === 'fire')) tone(220, 0.2)
+    if (tactical.cues.some((c) => c.kind === 'fire' || c.kind === 'blast')) tone(220, 0.2)
     if (result(tactical)) {
-      const lastShot = tactical.cues.some((c) => c.kind === 'fire') && view.animated()
+      const lastShot = tactical.cues.some((c) => c.kind === 'fire' || c.kind === 'blast') && view.animated()
       if (lastShot) renderTactics(tactical)
       finish(result(tactical) === 'won', lastShot ? view.deckTime() + 80 : 0)
       return
@@ -2154,6 +2243,7 @@ addEventListener('keydown', (e) => {
       if (e.code === prefs.keys.boarding) command('boarding')
       if (e.code === prefs.keys.torpedo) command('torpedo')
     }
+    if (tactical && aimMode && (e.code === prefs.keys.watch || e.code === prefs.keys.end)) return
     if (tactical && e.code === prefs.keys.watch) {
       command('watch')
       return
@@ -2173,7 +2263,7 @@ addEventListener('keydown', (e) => {
   }
   if (e.key === 'Escape') {
     if (withdrawing || damagePanel) command('resume')
-    else if (tactical) command(breakingCover ? 'demolish' : 'retreat')
+    else if (tactical) command(aimMode ? 'cancelAim' : 'retreat')
     else if (battle) {
       battle.paused = true
       render()

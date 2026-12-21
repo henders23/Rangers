@@ -1,3 +1,4 @@
+import { BlastFX } from './blastFX.ts'
 import { buildField } from './fieldScene.ts'
 import { landscape } from './landscape.ts'
 import * as T from 'three'
@@ -174,6 +175,7 @@ function buildDeck(
 
 export class Interior {
   private floor = new Parts(1500)
+  private blast = new BlastFX()
   private units = new Parts(780)
   private actors: ReturnType<typeof figure>[] = []
   private track = sequence([])
@@ -189,6 +191,7 @@ export class Interior {
     else buildDeck(this.floor, t, this.style, light, false, true)
   }
   closeup(t: Tactical, track: ReturnType<typeof sequence>, time: number, actor: number) {
+    this.blast.paint(t, track, time)
     const muzzles = this.actors.map((place, i) => place(pose(t, i, track, time), time * 0.003, -1))
     this.units.update()
     return new T.Vector3().setFromMatrixPosition(muzzles[actor].matrixWorld)
@@ -205,6 +208,7 @@ export class Interior {
       this.track = sequence(t.cues.splice(0))
       this.start = performance.now()
     }
+    if (!this.blast.parent) this.floor.group.add(this.blast)
     if (!parent.children.includes(this.floor.group)) parent.add(this.floor.group, this.units.group)
     if (t.field) buildField(this.floor, t, light)
     else if (t.terrain >= 0) landscape(this.floor, t, light)
@@ -230,12 +234,13 @@ export class Interior {
       for (const { cue, start, length } of this.track.clips) {
         const release = start + length * 0.29
         const when = this.start + release
-        if (cue.kind === 'fire' && this.last < when && now >= when) {
+        if (cue.kind === 'fire' && cue.attack !== 'melee' && this.last < when && now >= when) {
           // Sample the actual barrel at release even if a frame missed the flash.
           const muzzle = this.actors[cue.actor](pose(t, cue.actor, this.track, release), now * 0.003, t.selected)
           fire(muzzle.getWorldPosition(new T.Vector3()), cue.to, cue.hit, t.units[cue.actor].id)
         }
       }
+    this.blast.paint(t, this.track, time)
     this.live = moving
     this.last = now
     this.actors.forEach((place, i) =>

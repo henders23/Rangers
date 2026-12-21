@@ -1,4 +1,5 @@
 import { fieldCells, fieldWidth, heightAt, installField, type Battlefield, type Site } from './battlefield.ts'
+import { blastPlan } from './blast.ts'
 import type { Ship } from './campaign.ts'
 import { newRoster, profiles, stats, type Roster } from './roster.ts'
 export const width = 8,
@@ -27,6 +28,8 @@ function unit(name: string, pos: number, hp: number, hostile = false) {
     hostile,
     ap: 2,
     guard: false,
+    suppressed: false,
+    grenade: !hostile,
     watch: 0,
     kills: 0,
     support: 0,
@@ -41,10 +44,20 @@ function unit(name: string, pos: number, hp: number, hostile = false) {
 }
 export type Unit = ReturnType<typeof unit>
 export type Cue =
+  | {
+      kind: 'blast'
+      actor: number
+      from: number
+      to: number
+      grenade: boolean
+      victims: number[]
+      down: number[]
+    }
   | { kind: 'step'; actor: number; from: number; to: number }
   | {
       kind: 'fire'
       reaction?: boolean
+      attack?: 'melee' | 'suppress'
       actor: number
       from: number
       to: number
@@ -209,31 +222,97 @@ export function canBreak(t: Tactical, p: number) {
   )
 }
 export const covered = (t: Tactical, pos: number) => neighbors(t, pos).some((c) => t.cover.includes(c))
+// A side protects its half-plane. Diagonal fire can meet either of two sides.
+export function flanked(t: Tactical, from: number, to: number) {
+  if (!t.field || !covered(t, to)) return false
+  const dx = col(from, t.field) - col(to, t.field)
+  const dy = row(from, t.field) - row(to, t.field)
+  return !neighbors(t, to).some((p) => t.cover.includes(p) &&
+    (col(p, t.field) - col(to, t.field)) * dx + (row(p, t.field) - row(to, t.field)) * dy > 0)
+}
+
+export function canThrow(t: Tactical, p: number) {
+  const u = active(t)
+  return !!t.field && !!u?.hp && !!u.ap && u.grenade && fieldCells.includes(p) &&
+    !t.walls.includes(p) && distance(u.pos, p, t.field) <= 5 && visible(t, u.pos, p)
+}
+
+export function canStrike(t: Tactical, enemy: Unit) {
+  const u = active(t)
+  return !!u?.hp && !!u.ap && enemy.hostile && !!enemy.hp &&
+    distance(u.pos, enemy.pos, t.field) === 1 && spotted(t, enemy.pos)
+}
+
+export function canSuppress(t: Tactical, enemy: Unit) {
+  const u = active(t)
+  return !!u?.hp && !!u.ap && enemy.hostile && !!enemy.hp && !enemy.suppressed &&
+    spotted(t, enemy.pos) && chance(t, u, enemy) > 0
+}
+
+export const meleePower = (u: Unit) => u.hostile ? u.power : u.role === 'Assault' ? 7 : 5
+
 export function chance(t: Tactical, u: Unit, v: Unit) {
   const d = distance(u.pos, v.pos, t.field)
   if (d > u.range || !visible(t, u.pos, v.pos)) return 0
   const bonus = heightAt(t.field, u.pos) > heightAt(t.field, v.pos) ? 12 : 0
-  const base = (u.hostile ? 89 : 105) + u.accuracy - d * 5 + bonus
+  const base = (u.hostile ? 89 : 105) + u.accuracy - d * 5 + bonus - (u.suppressed ? 35 : 0)
+  const protectedSide = covered(t, v.pos) && !flanked(t, u.pos, v.pos)
   return Math.min(
     100,
-    Math.max(15, base - (u.role !== 'Scout' && d > 1 && covered(t, v.pos) ? 25 : 0) - (v.guard ? 25 : 0)),
+    Math.max(15, base - (u.role !== 'Scout' && d > 1 && protectedSide ? 25 : 0) - (v.guard ? 25 : 0)),
   )
 }
-function shoot(t: Tactical, u: Unit, v: Unit, random: () => number, reaction = false) {
-  const hit = random() * 100 < chance(t, u, v)
-  const dmg = u.power + (u.role === 'Assault' && distance(u.pos, v.pos, t.field) <= 3 ? 2 : 0)
-  if (hit) {
-    v.hp = Math.max(0, v.hp - dmg)
-    if (!v.hp) {
-      u.kills++
-      if (t.extraction && t.carrier >= 0 && t.carrier === v.id) {
-        t.carrier = -1
-        t.objective = v.pos
-      }
-    }
+function injure(t: Tactical, u: Unit, v: Unit, damage: number) {
+  v.hp = Math.max(0, v.hp - damage)
+  if (v.hp) return
+  if (u.hostile !== v.hostile) u.kills++
+  if (t.extraction && t.carrier >= 0 && t.carrier === v.id) {
+    t.carrier = -1
+    t.objective = v.pos
   }
+}
+
+function detonate(t: Tactical, center: number, grenade: boolean) {
+  const u = active(t)
+  const field = t.field!
+  const { waves, damage } = blastPlan(t, center, grenade)
+  if (grenade) u.grenade = false
+  const hits = new Map<string, number>()
+  for (const wave of waves) {
+    const victims: number[] = []
+    const down: number[] = []
+    t.units.forEach((v, i) => {
+      if (!v.hp || !wave.cells.includes(v.pos)) return
+      injure(t, u, v, wave.power)
+      if (v.hostile && !spotted(t, v.pos)) return
+      hits.set(v.name, (hits.get(v.name) ?? 0) + wave.power)
+      victims.push(i)
+      if (!v.hp) down.push(i)
+    })
+    t.cues.push({
+      kind: 'blast', actor: t.selected, from: u.pos, to: wave.center,
+      grenade: grenade && wave === waves[0], victims, down,
+    })
+  }
+  field.broken.push(...t.cover.filter((p) => damage.has(p)))
+  t.cover = t.cover.filter((p) => !damage.has(p))
+  field.tanks = field.tanks.filter((p) => !damage.has(p))
+  const label = grenade ? 'Grenade' : 'Tank rupture'
+  t.log = [label, ...Array.from(hits, ([name, amount]) => name + ' −' + amount)].join(' · ')
+}
+
+function shoot(
+  t: Tactical, u: Unit, v: Unit, random: () => number, reaction = false,
+  attack?: 'melee' | 'suppress',
+) {
+  const hit = attack === 'melee' || (attack !== 'suppress' && random() * 100 < chance(t, u, v))
+  const dmg = attack === 'melee' ? meleePower(u)
+    : u.power + (u.role === 'Assault' && distance(u.pos, v.pos, t.field) <= 3 ? 2 : 0)
+  if (hit) injure(t, u, v, dmg)
+  if (attack === 'suppress') v.suppressed = true
   t.cues.push({
     kind: 'fire',
+    attack,
     reaction,
     actor: t.units.indexOf(u),
     from: u.pos,
@@ -242,17 +321,27 @@ function shoot(t: Tactical, u: Unit, v: Unit, random: () => number, reaction = f
     hit,
     down: !v.hp,
   })
+  if (attack === 'suppress') return v.name + ' pinned for one turn · −35 aim'
+  if (attack === 'melee') return u.name + ' struck ' + v.name + ' −' + dmg
   return hit ? u.name + ' → ' + v.name + ' −' + dmg : u.name + ' missed'
 }
 export function act(
   t: Tactical,
-  cmd: 'open' | 'break' | 'move' | 'shoot' | 'guard' | 'heal' | 'secure' | 'watch',
+  cmd: 'grenade' | 'suppress' | 'melee' | 'open' | 'break' | 'move' | 'shoot' | 'guard' | 'heal' | 'secure' | 'watch',
   v = 0,
   random = Math.random,
 ) {
   const u = active(t)
   if (result(t) || !u?.hp || !u.ap) return
-  if ((cmd === 'open' && canOpen(t, v)) || (cmd === 'break' && canBreak(t, v))) {
+  if (cmd === 'grenade' && canThrow(t, v)) {
+    detonate(t, v, true)
+  } else if (cmd === 'break' && canBreak(t, v) && t.field?.tanks.includes(v)) {
+    detonate(t, v, false)
+  } else if (cmd === 'melee' && t.units[v] && canStrike(t, t.units[v])) {
+    t.log = shoot(t, u, t.units[v], random, false, cmd)
+  } else if (cmd === 'suppress' && t.units[v] && canSuppress(t, t.units[v])) {
+    t.log = shoot(t, u, t.units[v], random, false, cmd)
+  } else if ((cmd === 'open' && canOpen(t, v)) || (cmd === 'break' && canBreak(t, v))) {
     t.cover = t.cover.filter((p) => p !== v)
     t.walls = t.walls.filter((p) => p !== v)
     if (cmd === 'break') t.field!.broken.push(v)
@@ -310,6 +399,7 @@ export function act(
   } else return
   updateSight(t)
   u.ap--
+  if (!u.hp) u.ap = 0
   if (!u.ap) {
     const next = t.units.findIndex((x) => !x.hostile && x.hp && x.ap)
     if (next >= 0) t.selected = next
@@ -325,9 +415,19 @@ export function endTurn(t: Tactical, random = Math.random) {
       .filter((u) => !t.field || visible(t, e.pos, u.pos))
       .sort((a, b) => distance(a.pos, e.pos, t.field) - distance(b.pos, e.pos, t.field))[0]
     if (!target) continue
-    const score = (p: number) =>
-      distance(p, target.pos, t.field) - (covered(t, p) ? 1.5 : 0) + (visible(t, p, target.pos) ? 0 : 3)
-    if (distance(e.pos, target.pos, t.field) > 2 || !visible(t, e.pos, target.pos)) {
+    const hunter = e.role === 'Hunter'
+    const sniper = e.role === 'Marksman'
+    const score = (p: number) => {
+      const d = distance(p, target.pos, t.field)
+      if (hunter) return d
+      const shelter = covered(t, p) && !flanked(t, target.pos, p)
+      const flank = flanked(t, p, target.pos)
+      const exposed = !visible(t, p, target.pos)
+      if (sniper) return Math.abs(d - 7) + (exposed ? 9 : 0) - (shelter ? 2 : 0)
+      return d - (shelter ? 1.5 : 0) - (flank ? 1.5 : 0) + (exposed ? 3 : 0)
+    }
+    const gap = distance(e.pos, target.pos, t.field)
+    if (!e.suppressed && (sniper || gap > (hunter ? 1 : 2) || !visible(t, e.pos, target.pos))) {
       const routes = paths(t, e)
       const choices = [...routes.keys()].filter((p) => routes.get(p)!.every((q) => spotted(t, q)))
       const dest = choices.sort((a, b) => score(a) - score(b))[0]
@@ -343,7 +443,10 @@ export function endTurn(t: Tactical, random = Math.random) {
         if (!e.hp) break
       }
     }
-    if (e.hp && chance(t, e, target)) events.push(shoot(t, e, target, random))
+    if (e.hp && chance(t, e, target)) {
+      if (hunter && e.suppressed) events.push(e.name + ' pinned')
+      else events.push(shoot(t, e, target, random, false, hunter ? 'melee' : undefined))
+    }
     updateSight(t)
   }
   t.log =
@@ -357,6 +460,7 @@ export function endTurn(t: Tactical, random = Math.random) {
           : t.derelict
             ? 'Sentries down. Access the gold terminal.'
             : 'Deck clear. Seize the bridge at the gold console.')
+  for (const e of t.units) e.suppressed = false
   t.round++
   t.medkit = true
   for (const u of living(t, false)) {
