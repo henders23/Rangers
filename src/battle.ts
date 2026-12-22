@@ -1,7 +1,7 @@
 import { bonuses, hasBoarders, boardingCost, type DefenseResult } from './command.ts'
 import { forces } from './war.ts'
 import { support } from './frontier.ts'
-import { classes, deployed, callSign } from './fleet.ts'
+import { allyHull, classes, deployed, callSign } from './fleet.ts'
 import { engineering, maintain, strike } from './engineering.ts'
 import { maxHull, maxShield, type Campaign, type Mission, type Ship } from './campaign.ts'
 
@@ -79,7 +79,7 @@ function target(model: Ship, scale: number): Vessel {
     next: 2,
   }
 }
-export const allyHull = 95
+export { allyHull }
 export function engage(g: Campaign, m: Mission) {
   const kit = bonuses(g.command)
   if (g.survey.tech[2]) kit.reload--

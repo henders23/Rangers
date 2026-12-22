@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { newGame, resolve, missions, maxShield, story, jump } from '../src/campaign.ts'
-import { appoint, bonuses, fit, leave, muster, postMedics, redWatch, hasBoarders } from '../src/command.ts'
+import { signOfficer, appoint, bonuses, fit, leave, muster, postMedics, redWatch, hasBoarders } from '../src/command.ts'
 import { batteryDamage, engage, fire, outcome, repel, step, embark } from '../src/battle.ts'
 import { defendVanguard, endTurn, act, result, living, chance } from '../src/tactics.ts'
 import { strike, maintain } from '../src/engineering.ts'
@@ -30,16 +30,21 @@ test('officers charge once, replace only their counterpart, and only active head
   resolve(g, first, true, 100)
   assert.equal(c.service[0], 1)
   resolve(g, lifeline(g), true, 100)
-  assert.ok(g.log.some((x) => x.includes('Mara Holt promoted to Lieutenant')))
+  resolve(g, lifeline(g), true, 100)
+  // Merit earns it, and the captain signs it.
+  assert.equal(c.rank[0], 0)
+  assert.ok(g.log.some((x) => x.includes('Mara Holt is due for Lieutenant')))
+  assert.ok(signOfficer(g, 0))
+  assert.equal(signOfficer(g, 0), undefined)
   assert.equal(bonuses(c).repairs, 1.75)
-  for (let n = 0; n < 3; n++) resolve(g, lifeline(g), true, 100)
-  assert.ok(g.log.some((x) => x.includes('Mara Holt promoted to Commander')))
+  c.morale = 70
+  c.service[0] = 8
+  signOfficer(g, 0)
   assert.equal(c.service[1], 0)
-  assert.equal(c.service[0], 5)
-  assert.equal(bonuses(c).repairs, 2.25)
+  assert.equal(bonuses(c).repairs, 2)
   appoint(g, 1)
   assert.equal(c.heads[0], 1)
-  assert.equal(bonuses(c).repairs, 1.25)
+  assert.equal(bonuses(c).repairs, 1)
 })
 test('loadout changes battery timings, torpedo payloads and room repairs, and respects ownership', () => {
   const g = newGame()
@@ -225,7 +230,7 @@ test('v6 migration preserves the fleet, story and live frontier and invalid comm
   for (const patch of [
     { crew: 121 },
     { morale: -1 },
-    { heads: [-1, 1, -1, -1] },
+    { heads: [-1, 1, -1, -1, -1] },
     { service: [-1] },
     { fitted: [1, 0, 0] },
     { owned: [[0], [0, 0], [0]] },

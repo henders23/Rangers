@@ -134,7 +134,8 @@ test('every reckoning has distinct, valid options and at least one harsh or cost
     for (const option of matter.options) {
       const g = newGame()
       g.conduct.open = key
-      assert.deepEqual(settle(g, option.id), option)
+      const asked = reckoning(g).options.find((o) => o.id === option.id)
+      assert.deepEqual(settle(g, option.id), asked)
       assert.equal(g.conduct.open, '')
       assert.ok(validConduct(g.conduct), key)
       assert.deepEqual(decodeCheckpoint(JSON.stringify(g)), g, key + option.id)

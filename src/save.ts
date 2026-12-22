@@ -1,7 +1,9 @@
 import { raidKeys, rebuild } from './operations.ts'
 import { newQuarters, validQuarters } from './quarters.ts'
 import { newSurvey, validSurvey } from './survey.ts'
-import { newCommand, validCommand } from './command.ts'
+import { validPlans } from './council.ts'
+import { newContacts, validContacts } from './contacts.ts'
+import { newCommand, upgradeCommand, validCommand } from './command.ts'
 import { newConduct, validConduct } from './conduct.ts'
 import { newWar, validWar } from './war.ts'
 import { newFrontier, validFrontier } from './frontier.ts'
@@ -62,9 +64,19 @@ export function decodeCheckpoint(raw: string | null): Campaign | undefined {
       saved.strikes ??= { sabotage: 0, hunt: 0, hostage: 0 }
       if (!raidKeys.every((raid) => Number.isSafeInteger(saved.strikes[raid]) && saved.strikes[raid] >= 0 && saved.strikes[raid] <= saved.day + rebuild)) return
       if (saved.version < 8) saved.survey = newSurvey()
-      else if (!validSurvey(saved.survey)) return
+      else {
+        if (saved.survey) saved.survey.extra ??= 0
+        if (!validSurvey(saved.survey)) return
+      }
+      saved.contacts ??= newContacts(saved.day)
+      if (!validContacts(saved.contacts)) return
+      saved.plans ??= {}
+      if (!validPlans(saved.plans)) return
       if (saved.version < 7) saved.command = newCommand()
-      else if (!validCommand(saved.command)) return
+      else {
+        upgradeCommand(saved.command)
+        if (!validCommand(saved.command)) return
+      }
       if (saved.version < 6) saved.war = newWar(saved.day)
       // The previous release recorded captures newest first and paid the bonus immediately.
       if (saved.version === 1) {

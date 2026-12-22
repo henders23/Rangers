@@ -1,7 +1,9 @@
+import { closeJob, contactJob, newContacts } from './contacts.ts'
+import { afterPlan, type Plans } from './council.ts'
 import { newQuarters } from './quarters.ts'
 import { contracts, rebuild, type Raid, type StoryPlan } from './operations.ts'
 import { newSurvey, expeditions } from './survey.ts'
-import { newCommand, bonuses, redWatch, serviceReport, type DefenseResult } from './command.ts'
+import { captainRank, seniority, newCommand, bonuses, redWatch, serviceReport, type DefenseResult } from './command.ts'
 import { newWar, interventions, resolveClash } from './war.ts'
 import { continuation, eligible, pending } from './story.ts'
 import { lifeline, newRoster } from './roster.ts'
@@ -132,6 +134,9 @@ export function newGame(seed = 1) {
   return {
     version: 8,
     survey: newSurvey(seed),
+    contacts: newContacts(),
+    // Whose plan you went with, for the jobs that went to the table.
+    plans: {} as Plans,
     command: newCommand(),
     conduct: newConduct(),
     quarters: newQuarters(),
@@ -203,6 +208,8 @@ export function resolve(
   if (raid) m = raid
   const away = expeditions(g).find((job) => job.id === m.id)
   if (away) m = away
+  const strange = contactJob(g)?.id === m.id ? contactJob(g) : undefined
+  if (strange) m = strange
   const watch = redWatch(g)
   const interception = m.id === watch.id
   if (interception) m = watch
@@ -214,6 +221,7 @@ export function resolve(
   if (
     (!raid &&
       !away &&
+      !strange &&
       !interception &&
       !intervention &&
       !response &&
@@ -229,7 +237,8 @@ export function resolve(
   const held = intervention && resolveClash(g, intervention.side!, win)
   if (win && response) securePort(g)
   advance(g)
-  const lines = serviceReport(g, win, hull, defense)
+  const rank = captainRank(g), credit = afterPlan(g, m, win)
+  const lines = serviceReport(g, win, hull, defense, m.enemies.length, !!captured)
   if (held) lines.push('Same flag on the docks tonight. They noticed who kept it there.')
   g.hull = win ? Math.max(1, hull) : Math.max(hull, Math.ceil(maxHull(g) * 0.3))
   if (!win && m.story) {
@@ -237,7 +246,7 @@ export function resolve(
     lines.push('Word gets round · ' + factions[stations[g.port].faction] + ' −1 standing')
   }
   if (win) {
-    if (!response && !intervention) reputation(g, stations[g.port].faction, 1)
+    if (!response && !intervention && !strange) reputation(g, stations[g.port].faction, 1)
     if (g.survey.tech[3] && g.hull < maxHull(g)) {
       const points = Math.min(10, maxHull(g) - g.hull)
       g.hull += points
@@ -247,7 +256,7 @@ export function resolve(
     if (away) g.survey.sites[g.port][away.site!] = 1
     else if (repeat) g.patrols++
     else if (rescue) g.roster.rescues++
-    else if (!raid && !response && !intervention && !interception) g.completed.push(m.id)
+    else if (!raid && !response && !intervention && !interception && !strange) g.completed.push(m.id)
     const share = Math.round(m.reward * (m.raid === 'hostage' ? bounty(g.conduct, 'rescue') : raid ? bounty(g.conduct, 'strike') : rescue || m.id === 'rescue' || m.id === 'witness' || m.id === 'ledger' ? bounty(g.conduct, 'rescue') : 1)) - m.reward
     g.credits += m.reward + share
     if (share) lines.push('Reputation · +' + share + ' CR')
@@ -258,6 +267,12 @@ export function resolve(
       g.credits += prizeBonus
       record(g, captured + ' captured. +' + prizeBonus + ' CR salvage.')
     }
+  }
+  if (credit) lines.push(credit)
+  if (strange) closeJob(g, win)
+  if (captainRank(g) > rank) {
+    const s = seniority[captainRank(g)]
+    lines.push('Command has made you ' + s.name + '. ' + s.perk + '.')
   }
   record(g, m.title + (win ? ' completed. +' + m.reward + ' CR.' : ' interrupted. Emergency recovery.'))
   return lines

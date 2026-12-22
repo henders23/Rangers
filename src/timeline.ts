@@ -9,7 +9,7 @@ const signed: [mission: string, pick: (g: Campaign) => string, words: Record<str
   ['vault', (g) => (g.alliance < 0 ? '' : String(g.alliance)), { 0: 'Signed with the Human Patrol', 1: 'Signed with the Veyri Accord', 2: 'Signed with the Machine Choir' }],
   ['auction', (g) => g.conduct.deeds.tender ?? '', { refuse: 'Turned the Concession down', retain: 'Took the Concession’s retainer', wire: 'Took the retainer, and recorded it' }],
   ['ninth', (g) => g.conduct.deeds.comptroller ?? '', { court: 'Put Tolliver on trial', erase: 'Shot Tolliver, and burned the file', chair: 'Put Tolliver on shift' }],
-  ['dawn', (g) => g.finale.replace(/\d+$/, ''), { charter: 'Gave every port a key', keeper: 'Left it to an ally', shift: 'Put the twelve back on shift', volunteer: 'Let a Ranger take the chair' }],
+  ['dawn', (g) => g.finale.replace(/\d+$/, ''), { charter: 'Gave every port a key', keeper: 'Left it to an ally', tolliver: 'Left it to Tolliver', shift: 'Put the twelve back on shift', volunteer: 'Let a Ranger take the chair' }],
 ]
 export const verdictOf = (g: Campaign, id: string) => {
   const row = signed.find(([m]) => m === id)

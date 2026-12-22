@@ -5,7 +5,7 @@ import { missions, newGame } from '../src/campaign.ts'
 import { endow, fundPrice, limit } from '../src/conduct.ts'
 import { rebuild } from '../src/roster.ts'
 import { decodeCheckpoint } from '../src/save.ts'
-import { decide, epilogue, lastWords, watch } from '../src/story.ts'
+import { decide, epilogue, lastThings, lastWords, options, watch } from '../src/story.ts'
 import { distance, expand, storyDeck } from '../src/tactics.ts'
 
 const mission = (id: string) => missions.find((m) => m.id === id)!
@@ -59,7 +59,23 @@ test('the ending plays every line of the epilogue, and a volunteer is really gon
   assert.equal(g.roster.members[0].returns, g.day + watch)
   const beats = lastWords(g)
   assert.ok(beats.length > 3)
-  assert.equal(beats.join(' ').replace(/\s+/g, ' '), epilogue(g).trim().replace(/\s+/g, ' '))
+  for (const beat of beats) assert.ok(epilogue(g).replace(/\s+/g, ' ').includes(beat), beat)
+  // A captain who did everything still gets an ending, not an inventory.
+  g.conduct.deeds = { echo: 'pull', rescue: 'home', relay: 'carry', line: 'shield', gate: 'flowers', voices: 'listen', heir: 'spare', toll: 'sign', bounty: 'dead', ledger: 'names', ninth: 'tell', muster: 'everyone', auction: 'refund', comptroller: 'chair' }
+  assert.ok(lastWords(g).length <= beats.length + lastThings)
+  assert.ok(lastWords(g).some((b) => b.includes('sixty-one boats')))
+})
+
+test('Tolliver can only be left the gate if you put him in the chair', () => {
+  const g = newGame()
+  g.completed = missions.map((m) => m.id)
+  g.ending = 'x'
+  g.alliance = 1
+  g.conduct.deeds.comptroller = 'court'
+  assert.ok(!options(g).some(([id]) => id === 'tolliver'))
+  g.conduct.deeds.comptroller = 'chair'
+  assert.ok(decide(g, 'tolliver'))
+  assert.match(epilogue(g), /form for it/)
 })
 
 test('a rescue sends its last team in between the casualty and the airlock', () => {

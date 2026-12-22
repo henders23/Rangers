@@ -20,7 +20,7 @@ import { muster, onModels } from './soldier.ts'
 import { stain } from './surfaces.ts'
 import { Interior, type DeckStyle } from './interior.ts'
 import { tileX, tileZ } from './playback.ts'
-import { Cinema, type Scene } from './cinema.ts'
+import { Cinema, stranger, type Scene } from './cinema.ts'
 import type { Roster } from './roster.ts'
 
 const canvas = document.querySelector('canvas')!
@@ -551,6 +551,12 @@ onModels(() => {
   dirty = true
   refresh()
 })
+// Same scene, different ship.
+export function contact(ship: Ship) {
+  if (stranger.ship !== ship) playingScene = ''
+  stranger.ship = ship
+  stageScene('contact', { slots: [] } as unknown as Roster)
+}
 export function direct(seconds: number, progress: number) {
   sceneTime = animated() ? seconds : 4
   sceneProgress = animated() ? progress : 0.55

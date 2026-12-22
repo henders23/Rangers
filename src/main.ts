@@ -8,8 +8,18 @@ import {
   officers,
   slots,
   departments,
-  grade,
   grades,
+  deeds,
+  dueRank,
+  offered,
+  ownShip,
+  promotionsDue,
+  signOfficer,
+  farewell,
+  rankOf,
+  seniority,
+  captainRank,
+  record,
   thresholds,
   fittings,
   bonuses,
@@ -24,6 +34,9 @@ import {
   muster,
   appoint,
 } from './command.ts'
+import type { Ship } from './campaign.ts'
+import { affordable, chosen, costs, councilDue, councils, decide as settleOn, gains, goodwill, planShip, planSquad, type Proposal } from './council.ts'
+import { answerContact, barred, chance as oddsOf, contactJob, contacts, inReach, page as contactPage, type Answer } from './contacts.ts'
 import { answering, bite, broadsideBonus, helms, steer, heatTime, evade, locking, lockTime, repel, batteryDamage } from './battle.ts'
 import { inspectRanger, inspectUnit } from './inspection.ts'
 import { weapons } from './soldierMotion.ts'
@@ -79,6 +92,7 @@ import './style.css'
 import './personnel.css'
 import './title.css'
 import './charts.css'
+import './council.css'
 import './mobile.css'
 import {
   createElement,
@@ -197,7 +211,7 @@ import { decodeCheckpoint } from './save.ts'
 import { assignDuty, duties, fit as spareHand, hearOut, knock, onWatch, posted, scenes, type Duty, type Scene } from './quarters.ts'
 import { duePromotion, eligible, leadership, leads, medals, met, overlooked, pasts, pay, promote, relieve, vacancies } from './roster.ts'
 import { expired, mortarPower, pinPower, splash } from './tactics.ts'
-import { account, bond, endow, friends, fundPrice, gifts, name as reputationName, names, raise, ransom, recall, reckoning, refuses, remark, settle as answer, steadiness, type Option, type Reckoning } from './conduct.ts'
+import { account, bond, endow, friends, fundPrice, gifts, name as reputationName, names, raise, ransom, recall, aside, reckoning, refuses, remark, settle as answer, steadiness, type Option, type Reckoning } from './conduct.ts'
 import { canExecute, canFinish, canTake, finish as wrap } from './tactics.ts'
 import {
   classes,
@@ -241,6 +255,7 @@ import {
   expeditions,
   expedition,
   awayTeam,
+  strangeDeck,
   surveyForce,
   firstSweep,
   dataLeft,
@@ -398,7 +413,7 @@ const fmt = (n: number) => n.toLocaleString('en-US')
 const day = () => String(g.day).padStart(2, '0')
 const money = (n: number) => fmt(n) + ' CR'
 const kind = (m: Mission) =>
-  m.raid ? 'Strike contract' : m.side !== undefined
+  m.id.startsWith('contact-') ? 'Unknown contact' : m.raid ? 'Strike contract' : m.side !== undefined
     ? 'Fleet clash'
     : m.id.startsWith('watch-') || m.id.startsWith('patrol-') || m.id.startsWith('lifeline-')
       ? 'Repeatable'
@@ -427,7 +442,7 @@ function header() {
       (panel === 'research' ? 'explore' : panel === 'loadout' ? 'command' : panel) === id ? 'on' : '',
     )
   return `<header><div class="brand"><img src="/ranger.svg" alt="">RANGERS</div>
-    <nav>${tab('', 'Bridge', Orbit)}${tab('command', 'Command', Shield)}${tab('map', 'Sector map', MapIcon)}${tab('explore', 'Explore', Radar)}${tab('fleet', 'Fleet', Waypoints)}${tab('yard', 'Shipyard', Wrench)}${tab('crew', 'Squad' + (g.roster.members.some((_, i) => duePromotion(g, i)) ? '<i class="dot"></i>' : ''), Users)}${tab('quarters', 'Quarters' + (g.quarters.open ? '<i class="dot"></i>' : ''), BedDouble)}</nav>
+    <nav>${tab('', 'Bridge', Orbit)}${tab('command', 'Command' + (promotionsDue(g.command).length ? '<i class="dot"></i>' : ''), Shield)}${tab('map', 'Sector map', MapIcon)}${tab('explore', 'Explore', Radar)}${tab('fleet', 'Fleet', Waypoints)}${tab('yard', 'Shipyard', Wrench)}${tab('crew', 'Squad' + (g.roster.members.some((_, i) => duePromotion(g, i)) ? '<i class="dot"></i>' : ''), Users)}${tab('quarters', 'Quarters' + (g.quarters.open ? '<i class="dot"></i>' : ''), BedDouble)}</nav>
     <div class="resources"><span>${icon(CalendarDays)} DAY ${day()}</span><span class="gold">${icon(Coins)} ${money(g.credits)}</span></div>
     <div class="tools">${btn('audio', icon(prefs.sound ? Volume2 : VolumeX), '', false, prefs.sound ? 'Mute' : 'Enable sound')}${btn('settings', icon(Settings), '', false, 'Settings')}</div></header>`
 }
@@ -457,6 +472,7 @@ function home() {
     ${btn('map', '<span class="dot"></span> Docked <span class="slash">/</span> ' + ports[g.port] + icon(ChevronRight), 'dock')}
     ${clash ? btn('locate:' + clash.port, icon(Swords) + ' Fleet clash · ' + ports[clash.port] + ' · ' + (clash.deadline - g.day) + 'd left', 'clashLink') : ''}
     ${g.frontier.alarm >= 0 ? btn('plot:' + g.frontier.alarm, icon(Radio) + ' SOS · ' + ports[g.frontier.alarm] + ' falls in ' + (g.frontier.deadline - g.day) + 'd', 'clashLink sos', false, 'Raiders are at the port. Nobody answers, and it changes hands. −1 standing') : ''}
+    ${g.contacts.open ? btn(inReach(g) ? 'contact' : 'plot:' + g.contacts.port, icon(Radar) + (inReach(g) ? ' Unknown contact alongside' : ' Unknown contact · ' + ports[g.contacts.port] + ' · ' + daysHere() + 'd'), 'clashLink odd', false, contacts[g.contacts.open].trace) : ''}
     </div>
     <div class="hud">${status()}
     ${btn('resetView', icon(Mouse) + ' Drag to rotate ' + icon(Scan), 'rotate', false, 'Drag to rotate, scroll to zoom, click to reset')}
@@ -471,7 +487,7 @@ function home() {
     </div></div>`
 }
 const endingTitle = () =>
-  g.finale === 'shift' ? 'Back to Work' : g.finale.startsWith('volunteer') ? 'One Shift' : g.finale === 'charter' ? 'Somebody Else’s Shift' : 'Under New Management'
+  g.finale === 'shift' ? 'Back to Work' : g.finale.startsWith('volunteer') ? 'One Shift' : g.finale === 'tolliver' ? 'Continuity of Service' : g.finale === 'charter' ? 'Somebody Else’s Shift' : 'Under New Management'
 function title(text: string, tag: string) {
   return `<div class="panelHead"><div><div class="overline gold"><b class="stripes"></b>${tag}</div><h2>${text}</h2></div>${btn('', icon(X), 'close', false, 'Back to bridge')}</div>`
 }
@@ -481,6 +497,8 @@ function postings() {
   jobs.unshift(...interventions(g))
   const response = dispatch(g)
   if (response) jobs.unshift(response)
+  const strange = inReach(g) && contactJob(g)
+  if (strange) jobs.unshift(strange)
   jobs.push(redWatch(g), lifeline(g), ...contracts(g), ...expeditions(g))
   return jobs
 }
@@ -488,7 +506,7 @@ function postings() {
 function threat(m: Mission) {
   const score = m.enemies.length
     ? m.enemies.length + Number(m.side !== undefined) + Number(!!m.capture) + Number(m.enemies.includes('machine'))
-    : m.raid ? { hunt: 1, hostage: 2, sabotage: 3 }[m.raid] : ({ sanctuary: 2, signal: 2, vault: 3, relay: 2, voices: 3, errand: 1, toll: 3, ledger: 3 } as Record<string, number>)[m.id] ?? (m.story && m.story < 5 ? 2 : m.story || m.site !== undefined ? 3 : 1)
+    : m.raid ? { hunt: 1, hostage: 2, sabotage: 3 }[m.raid] : ({ sanctuary: 2, signal: 2, vault: 3, relay: 2, voices: 3, errand: 1, toll: 3, ledger: 3 } as Record<string, number>)[m.id] ?? (m.story && m.story < 5 ? 2 : m.story || m.site !== undefined ? 3 : m.id.startsWith('contact-') ? 2 : 1)
   return Math.max(1, Math.min(3, score))
 }
 // What the yard would fit before sending anybody into this, and whether it's fitted.
@@ -526,7 +544,7 @@ function comms(department: number, lines: [string, string]) {
     <p>“${lines[id % 2]}”</p></div></div>`
 }
 function portraitPosition(id: number) {
-  return '--px:' + ((id % 4) * 100) / 3 + '%;--py:' + (id < 4 ? 0 : 100) + '%'
+  return '--px:' + (id < 8 ? id % 4 : 4) * 25 + '%;--py:' + (id < 4 || id === 8 ? 0 : 100) + '%'
 }
 function advice(m: Mission) {
   if (!m.enemies.length)
@@ -559,14 +577,15 @@ const quote = ([id, line]: [number, string]) =>
   `<div class="transmission">${portrait(id)}<div><small class="gold">${profiles[id].name}</small><p>“${line}”</p></div></div>`
 // He'll never raise his voice. That's how you know what he is.
 const tolliver: Record<string, string> = {
-  auction: 'You lost me a morning and nine lots, Captain, and I’m not cross. I’d just like it to have been for us.',
+  auction: 'You lost me a morning and eight lots, Captain, and I’m not cross. I’d just like it to have been for us.',
   ninth: 'You’ll have read the file, then. I’d only ask you to notice that every page of it’s signed.',
 }
 const villain = (line?: string) =>
   line ? `<div class="transmission"><span class="portrait tolliver"></span><div><small class="gold">Tolliver · Comptroller</small><p>“${line}”</p></div></div>` : ''
 function squadRemark(m: Mission) {
   const memory = recall(g, m.id)
-  return (memory ? quote(memory) : '') + quote(remark(g, m.id))
+  const newer = aside(g, m.id)
+  return (memory ? quote(memory) : '') + quote(remark(g, m.id)) + (newer && !memory ? quote(newer) : '')
 }
 // The Concession hires in. Nobody on its books would call themselves a raider.
 const forceName = (m: Mission, force: keyof typeof formations) =>
@@ -587,7 +606,7 @@ function brief(m: Mission) {
   if (cleared(m)) m = { ...m, enemies: [], briefing: 'The escort’s gone. The Perpetuity’s drifting where you left it, with the lights on and dinner going cold. Four Rangers, one shuttle. Get upstairs and through the bodyguard with the gold star before the launch leaves.' }
   const squadRequired = !m.enemies.length || !!m.capture || !!m.plan
   const team = m.raid || m.plan ? strikeTeam(g) : g.roster.slots
-  const force = m.raid ? raids[m.raid].force : m.site === undefined ? missionForce(m.id, g.roster.rescues) : surveyForce(system(g.survey, m.port), m.site)
+  const force = m.raid ? raids[m.raid].force : m.id.startsWith('contact-') ? 'machine' : m.site === undefined ? missionForce(m.id, g.roster.rescues) : surveyForce(system(g.survey, m.port), m.site)
   const blocked = squadRequired && !ready(g)
   const here = g.port === m.port,
     escort = m.enemies.length && support(g, m)
@@ -600,6 +619,7 @@ function brief(m: Mission) {
     title(m.title, m.story ? actLabel(m.story) + ' · ' + m.story + ' / ' + chapterCount : kind(m)) +
     `<div class="missionBrief"><div><div class="line">${icon(Navigation)} ${m.side !== undefined ? m.location : ports[m.port] + ' / ' + m.location}</div>
     ${still(m)}<p>${briefing}</p>
+    ${planLine(m)}
     ${squadRemark(m)}
     ${m.id === 'muster' ? musterRoll() : ''}
     ${m.raid || (m.plan && !m.enemies.length) ? '<p class="hint">Two reinforcements arrive on round ' + raidWave(m.raid ?? setPieces[m.plan!].mode) + '. Live conduits deal 3 damage at round end. Use Break cover on the generator to shut them down.</p>' : advice(m)}
@@ -619,7 +639,7 @@ function brief(m: Mission) {
     ${btn('manageSquad', icon(Users) + (ready(g) ? team.map((id) => profiles[id].name).join(' · ') : blocked ? 'Squad injured · Rest or replace' : 'Squad injured · Boarding unavailable') + icon(ChevronRight), 'secondary full')}
     ${unprepared ? '<p class="warning">Refit first. You won’t win this one with what you’ve got. Bring a frigate from Hold the Line, or fit guns and armour, then break their shield generators before anything else.</p><div class="prefs">' + btn('brief:line', 'Hold the Line', 'secondary full') + btn('yard', 'Visit shipyard', 'secondary full') + '</div>' : ''}
     ${!unprepared && g.hull < 60 && m.enemies.length ? btn('yard', 'Low hull · Visit shipyard', 'secondary full') : ''}
-    </div></div><div class="actions">${btn(m.site !== undefined ? 'explore' : 'board', 'Back', 'secondary')}${btn(here ? 'launch' : 'jump:' + m.port, here ? 'Launch mission ' + icon(ArrowRight) : 'Jump to ' + ports[m.port] + ' · ' + duration(m.port), 'primary', here && blocked)}</div>`
+    </div></div><div class="actions">${btn(m.site !== undefined ? 'explore' : m.id.startsWith('contact-') ? 'contact' : 'board', 'Back', 'secondary')}${btn(here ? 'launch' : 'jump:' + m.port, here ? (councilDue(g, m) ? 'Call the council ' : 'Launch mission ') + icon(ArrowRight) : 'Jump to ' + ports[m.port] + ' · ' + duration(m.port), 'primary', here && blocked)}</div>`
   )
 }
 // Who answered when Rook rang round.
@@ -725,6 +745,7 @@ function sector() {
       c?.port === i ? chip('gold', Swords, 'Clash · ' + (c.deadline - g.day) + 'd') : '',
       convoy === i ? chip('', Coins, 'Trader') : '',
       patrol === i ? chip('', Shield, 'Patrol') : '',
+      g.contacts.open && g.contacts.port === i ? chip('odd', Radar, 'Unknown · ' + daysHere() + 'd') : '',
     ].filter(Boolean)
     const owner = w.control[i]
     const ships = forces
@@ -748,6 +769,7 @@ function sector() {
   const alerts = [
     next && next.port !== to ? btn('plot:' + next.port, icon(Crosshair) + '<span>Story · ' + ports[next.port] + '</span>', 'secondary gold') : '',
     c && c.port !== to ? btn('plot:' + c.port, icon(Swords) + '<span>Clash · ' + ports[c.port] + ' · ' + (c.deadline - g.day) + 'd</span>', 'secondary gold') : '',
+    g.contacts.open && g.contacts.port !== to ? btn('plot:' + g.contacts.port, icon(Radar) + '<span>Unknown contact · ' + ports[g.contacts.port] + '</span>', 'secondary odd') : '',
     f.alarm >= 0 && f.alarm !== to ? btn('plot:' + f.alarm, icon(Radio) + '<span>SOS · ' + ports[f.alarm] + ' · ' + (f.deadline - g.day) + 'd left</span>', 'secondary distress') : '',
   ].join('')
   return `<main class="exploration sector">
@@ -773,6 +795,7 @@ function sector() {
  ${convoy === to ? '<p>Freighter Ansel · ' + (lost ? 'Bypassing blockade' : hailWait(g) ? 'Nothing new to trade for ' + hailWait(g) + ' day' + (hailWait(g) > 1 ? 's' : '') : 'Supply docks for +1 standing') + '</p>' : ''}
  ${demand ? '<div class="trade">' + btn('hail:0', 'Charts · +75 CR', 'secondary') + btn('hail:1', 'Supply · −100 CR', 'secondary', g.credits < 100) + '</div>' : ''}
  ${jobs.length ? '<div class="jobs"><small class="gold">Work here</small>' + jobs.slice(0, 4).map(jobRow).join('') + '</div>' : '<p class="hint">Nothing on the board that can’t wait. Contracts show once you’re docked.</p>'}
+ ${g.contacts.open && g.contacts.port === to ? '<div class="unknown"><strong>Unknown contact</strong><p>' + contacts[g.contacts.open].trace + ' ' + (days > g.contacts.until - g.day ? '<b class="red">It’ll be gone before you arrive.</b>' : 'Gone in ' + daysHere() + ' day' + (daysHere() > 1 ? 's' : '') + '.') + '</p>' + (local ? btn('contact', icon(Radar) + 'Take a closer look', 'secondary full') : '') + '</div>' : ''}
  ${local && distress ? btn('brief:' + distress.id, icon(Flag) + distress.title, 'primary full') : ''}
  ${btn('port:' + to, (local ? 'Mission board' + (jobs.length > 4 ? ' · ' + (jobs.length - 4) + ' more' : '') : 'Jump · ' + duration(to)) + icon(ArrowRight), local && distress ? 'secondary full' : 'primary full')}
  ${alerts ? '<div class="alerts"><small class="gold">Elsewhere</small>' + alerts + '</div>' : ''}
@@ -850,34 +873,115 @@ function fleetScreen() {
     </section>
   </div>`
 }
+const daysHere = () => Math.max(1, g.contacts.until - g.day + 1)
 let candidates: number[] = []
+let thanks = ''
 function officersPage() {
   const c = g.command
-  return `<div class="departments">${departments
+  return `<div class="departments five">${departments
     .map((name, d) => {
-      const id = candidates[d] ?? (c.heads[d] >= 0 ? c.heads[d] : d * 2)
+      const id = candidates[d] ?? (c.heads[d] >= 0 ? c.heads[d] : c.posted.includes(d * 2) ? d * 2 + 1 : d * 2)
       const other = id ^ 1
-      const o = officers[id],
-        wins = c.service[id],
-        rank = Math.max(0, grade(wins))
-      const on = c.heads[d] === id,
-        reserve = wins >= 0 && !on
-      const alternate = officers[other]
-      return `<section class="department">
-      <div class="deptTitle">${icon([Wrench, HeartPulse, Crosshair, Orbit][d])}${name}
+      const o = officers[id], merit = c.service[id], rank = rankOf(c, id)
+      const on = c.heads[d] === id, gone = c.posted.includes(id), reserve = merit >= 0 && !on
+      const top = rank === grades.length - 1
+      const next = top ? ownShip : thresholds[rank + 1]
+      const ready = dueRank(c, id), leaving = offered(c, id)
+      const state = (n: number) => c.posted.includes(n) ? 'Commands a ship' : c.heads[d] === n ? 'On duty' : c.service[n] >= 0 ? 'Reserve' : 'Other candidate'
+      return `<section class="department${ready || leaving ? ' due' : ''}">
+      <div class="deptTitle">${icon([Wrench, HeartPulse, Crosshair, Orbit, Flag][d])}${name}
       <small class="${c.heads[d] === -1 ? '' : 'mint'}">${c.heads[d] === -1 ? 'Vacant' : on ? 'On duty' : officers[c.heads[d]].name}</small></div>
       <div class="officerPic" style="${portraitPosition(id)}">
-        <div><small>${o.species} · ${wins < 0 ? 'Candidate' : grades[rank]}</small>
+        <div><small>${o.species} · ${merit < 0 ? 'Candidate' : grades[rank] + '<b class="pips">' + '<i></i>'.repeat(rank + 1) + '</b>'}</small>
         <h2>${o.name}</h2></div>
       </div>
       <div class="skill">
         <p>“${o.line}”</p>
         <strong>${o.skill(rank)}</strong>
-        ${btn('appoint:' + id, on ? (rank === 2 ? 'Commander · Max rank' : wins + ' / ' + thresholds[rank + 1] + ' wins to promote') : reserve ? 'Assign to duty' : 'Recruit · ' + money(o.cost), on ? 'secondary full assignedOfficer' : 'primary full', on || (!reserve && g.credits < o.cost))}
-        ${btn('candidate:' + other, `<span style="${portraitPosition(other)}"></span><div><small>${c.heads[d] === other ? 'On duty' : c.service[other] >= 0 ? 'Reserve' : 'Other candidate'}</small>${alternate.name}</div>${icon(ChevronRight)}`, 'candidate')}
+        ${merit >= 0 && !gone ? `<div class="merit"><small>${top && (c.stayed.includes(id) || merit >= ownShip) ? 'Merit ' + merit : 'Merit ' + merit + ' / ' + next + ' · ' + (top ? 'a ship' : grades[rank + 1])}</small>${bar(merit, next, 'gold')}<em>${leaving ? 'Command’s offered them a ship. +10 morale if they go, and they’ll be back for the last battle.' : deeds[d]}</em></div>` : ''}
+        ${gone ? '<p class="mint">Left to command a ship. Will come when it counts.</p>'
+          : ready ? btn('signOfficer:' + id, icon(Flag) + 'Promote to ' + grades[rank + 1], 'primary full')
+          : leaving ? btn('farewell:' + id, 'Let them go', 'primary full') + btn('askStay:' + id, 'Ask them to stay', 'secondary full')
+          : on ? '<div class="onDuty">On duty</div>'
+          : btn('appoint:' + id, reserve ? 'Assign to duty' : 'Recruit · ' + money(o.cost), 'primary full', !reserve && g.credits < o.cost)}
+        ${btn('candidate:' + other, `<span style="${portraitPosition(other)}"></span><div><small>${state(other)}</small>${officers[other].name}</div>${icon(ChevronRight)}`, 'candidate')}
       </div></section>`
     })
-    .join('')}</div>`
+    .join('')}</div>${thanks ? '<p class="thanks">' + thanks + '</p>' : ''}`
+}
+// Where you stand with the people who sign your orders.
+function captaincy() {
+  const n = captainRank(g), next = seniority[n + 1]
+  return `<div class="captaincy"><small>You</small><strong>${seniority[n].name}</strong><span>${seniority[n].perk}${next ? ' · Service ' + record(g) + ' / ' + next.needs + ' to ' + next.name : ''}</span></div>`
+}
+const face = (id: number) => `<span class="face" style="${portraitPosition(id)}"></span>`
+const chips = (p: Proposal) => `<div class="terms">${gains(p).map((x) => '<b class="mint">' + x + '</b>').join('')}${goodwill(p).map((x) => '<b class="blue">' + x + '</b>').join('')}${costs(p).map((x) => '<b class="red">' + x + '</b>').join('')}</div>`
+function planLine(m: Mission) {
+  if (!Object.hasOwn(councils, m.id)) return ''
+  const p = chosen(g, m)
+  if (councilDue(g, m)) return '<p class="hint">Too big for one head. Your officers want to meet before you launch.</p>'
+  return `<div class="planned"><small class="gold">The plan</small><strong>${p ? p.title : 'Yours. Straight in'}</strong>${p ? chips(p) : ''}</div>`
+}
+// The room before a big job. Everybody has a plan, and somebody always hates it.
+let settled: { mission: Mission; plan?: Proposal } | undefined
+function councilScreen() {
+  const c = councils[mission.id], heads = g.command.heads, chair = heads[4]
+  if (settled) {
+    const p = settled.plan, id = p ? heads[p.dept] : chair
+    return `<main class="council decided"><section>
+      <div class="overline gold"><b class="stripes"></b>${mission.title}</div>
+      <h1>${p ? p.title : 'Your way'}</h1>
+      <div class="chairs">${id >= 0 ? face(id) : ''}<p>${p ? p.after : 'You thank everybody. You tell them how it’s going to go. They write it down. On the way out Vale says it’s what she’d have done, and she says it kindly, which is worse.'}</p></div>
+      ${p ? chips(p) : ''}
+      <p class="hint">${p ? 'If it works, ' + officers[id].name + ' gets the credit. If it doesn’t, the table’s still here.' : 'No help, and no bill.'}</p>
+      <div class="actions">${btn('brief:' + mission.id, 'Look it over', 'secondary')}${btn('launch', 'Launch mission ' + icon(ArrowRight), 'primary')}</div></section></main>`
+  }
+  return `<main class="council"><div class="agenda"><div><div class="overline gold"><b class="stripes"></b>Ship’s council / ${mission.title}</div>
+    <h1>${c.heading}</h1><p>${c.text}</p></div>
+    ${chair >= 0 ? `<div class="chairs">${face(chair)}<p><small class="gold">${officers[chair].name} · First officer</small>“${c.chair[chair % 2]}”</p></div>` : `<div class="chairs">${portrait(0)}<p><small class="gold">Vale · Minding the second chair</small>“You’ve no first officer, so you’ve got me. I’ll do the biscuits.”</p></div>`}</div>
+    <div class="table">${c.plans.map((p) => {
+      const id = heads[p.dept]
+      if (id < 0) return `<article class="empty"><small>${departments[p.dept]}</small><h3>Empty chair</h3><p>Nobody to speak for ${departments[p.dept] === 'First officer' ? 'the first officer’s side' : departments[p.dept].toLowerCase()}. Recruit a head and they’ll bring a plan.</p>${btn('command', 'Recruit', 'secondary full')}</article>`
+      const foe = p.against && heads[p.against[0]] >= 0 ? heads[p.against[0]] : -1
+      const can = affordable(g, p)
+      return `<article>${face(id)}<small class="gold">${officers[id].name} · ${departments[p.dept]}</small><h3>${p.title}</h3>
+        <p>“${p.lines[id % 2]}”</p>${chips(p)}
+        ${foe >= 0 ? `<div class="against">${face(foe)}<p><small>${officers[foe].name}</small>“${p.against![1]}”</p></div>` : ''}
+        ${btn('council:' + p.dept, can ? 'Go with ' + officers[id].name : 'Can’t afford it', 'primary full', !can)}</article>`
+    }).join('')}</div>
+    <footer>${btn('brief:' + mission.id, 'Leave the room', 'secondary')}<span>If the plan works, whoever thought of it earns 3 merit.</span>${btn('council:-1', 'Thank them, and do it your way', 'secondary')}</footer></main>`
+}
+// Something nobody's got on a list.
+let told: { name: string; kind: string; ship: Ship | 'vanguard'; answer: Answer } | undefined
+function contactScreen() {
+  const c = g.contacts
+  if (told) {
+    const { answer: a } = told, job = inReach(g) && contactJob(g)
+    return `<main class="stranger"><section>
+      <div class="overline gold"><b class="stripes"></b>${told.name}</div><h2>${a.choice.label}</h2>
+      <p class="after">${a.outcome.text}</p>
+      ${consequences({ ...a.outcome, id: '', label: '', detail: '', after: '' })}
+      ${a.lines.length ? '<div class="debrief">' + a.lines.map((x) => '<div>' + x + '</div>').join('') + '</div>' : ''}
+      ${job ? btn('brief:' + job.id, (job.enemies.length ? 'Battle stations ' : 'Pick the squad ') + icon(ArrowRight), 'primary') : btn('contactDone', 'Carry on ' + icon(ArrowRight), 'primary')}</section></main>`
+  }
+  const here = inReach(g) && contactPage(g)
+  if (!here) return `<main class="stranger"><section><h2>Nothing there</h2><p>Whatever it was, it’s gone.</p>${btn('', 'Back to the bridge', 'primary')}</section></main>`
+  const it = contacts[c.open], job = contactJob(g)
+  const lead = here.line && g.command.heads[here.line[0]] >= 0 ? g.command.heads[here.line[0]] : -1
+  return `<main class="stranger"><section>
+    <div class="overline gold"><b class="stripes"></b>${it.kind} / Near ${ports[c.port]}</div><h2>${it.name}</h2>
+    <p>${here.text}</p>
+    ${lead >= 0 ? `<div class="chairs">${face(lead)}<p><small class="gold">${officers[lead].name} · ${departments[here.line![0]]}</small>“${here.line![1]}”</p></div>`
+      : here.line ? `<p class="hint">There’d be a second opinion, but nobody’s running ${departments[here.line[0]].toLowerCase()}.</p>` : ''}
+    ${job ? `<p class="warning">${job.enemies.length ? 'They’re coming round, guns first.' : 'The airlock’s open. The squad’s waiting on you.'}</p>${btn('brief:' + job.id, (job.enemies.length ? 'Battle stations ' : 'Pick the squad ') + icon(ArrowRight), 'primary')}`
+      : `<div class="verdicts">${here.choices.map((o, i) => {
+        const lock = barred(g, o), odds = oddsOf(g, o), dept = o.dept ?? o.needs?.[0]
+        const who = dept !== undefined && g.command.heads[dept] >= 0 ? officers[g.command.heads[dept]].name : ''
+        const tag = lock !== '' ? '<small class="red">Needs a ' + (departments[lock] === 'First officer' ? 'first officer' : departments[lock].toLowerCase() + ' head') + (o.needs![1] > 1 ? ', ' + grades[o.needs![1] - 1] : '') + '</small>'
+          : o.bad ? `<small class="${odds >= 75 ? 'mint' : odds >= 55 ? '' : 'red'}">${odds}%<br>${who || 'Nobody on it'}</small>` : who ? '<small class="mint">' + who + '</small>' : ''
+        return btn('contactPick:' + o.id, `<kbd>${i + 1}</kbd><span><strong>${o.label}</strong><em>${o.detail}</em></span>${tag}`, '', lock !== '')
+      }).join('')}</div>`}
+    <div class="foot">${btn('', 'Back to the bridge', 'secondary')}<span>It’ll be here ${daysHere()} more day${daysHere() > 1 ? 's' : ''}.</span></div></section></main>`
 }
 function fittingPage() {
   const c = g.command,
@@ -919,7 +1023,7 @@ function commandCenter() {
     <div>${btn(arsenal ? 'command' : 'loadout', arsenal ? icon(Users) + ' Officers' : icon(Cpu) + ' Ship loadout', 'secondary')}
     ${btn('brief:' + redWatch(g).id, icon(Shield) + ' Red Watch ' + icon(ArrowRight), 'secondary')}
     ${btn('', icon(X), 'close', false, 'Back to bridge')}</div></div>
-    ${arsenal ? fittingPage() : officersPage()}
+    ${arsenal ? '' : captaincy()}${arsenal ? fittingPage() : officersPage()}
     <div class="shipCompany">
       <div><small>Crew</small><h3>${c.crew} <em>/ ${complement}</em></h3></div>
       <div><small>Morale</small><h3 class="${c.morale < 40 ? 'red' : 'mint'}">${c.morale}%</h3></div>
@@ -930,7 +1034,7 @@ function commandCenter() {
     </div>
     ${arsenal ? '' : `<div class="fund"><p><strong>The Fund</strong> Pensions for the families Command forgot. ${gifts(g.conduct) ? gifts(g.conduct) + ' of 3 paid. ' : ''}${fundPrice(g.conduct) ? 'Page one +1, and everyone aboard trusts you a step more. The last step can’t be bought.' : 'Nobody’s waiting on a letter.'}</p>
       ${fundPrice(g.conduct) ? btn('endow', 'Pay in · ' + money(fundPrice(g.conduct)), 'secondary', g.credits < fundPrice(g.conduct)) : '<strong class="mint">Paid in full</strong>'}</div>`}
-    <p class="companyHelp">${arsenal ? 'Buy once and switch at any station. Installed stats include officers and shipyard upgrades.' : 'Recruit one head per department. Swap officers for free. On-duty officers improve after 2 and 5 wins.'}
+    <p class="companyHelp">${arsenal ? 'Buy once and switch at any station. Installed stats include officers and shipyard upgrades.' : 'Recruit one head per department. Swap officers for free. Everyone on duty earns 1 merit a win, and more for doing their own job well.'}
       Shore leave adds 20 morale. Repairs slow below 90 crew or 40% morale and speed up at 85% morale.</p>
   </div></div>`
 }
@@ -1326,6 +1430,8 @@ function report() {
   const summary =
     mission.id === 'line' && g.completed.includes('gate')
       ? 'The lane’s open. The Patrol says it had it under control.'
+      : mission.id === 'muster' && !friends(g).length
+      ? 'One tug came. The rest of the book let it ring. You held the roads yourselves, and it took all day. There’s one line in Adair’s books that nobody could explain, seventy years of payments to a listening post for making noise. IX-7 has taken the noise away. There’s somebody underneath it.'
       : mission.report
   return (
     (choices.length
@@ -1345,17 +1451,19 @@ function report() {
     (debrief.length
       ? '<div class="debrief">' + debrief.map((line) => '<div>' + line + '</div>').join('') + '</div>'
       : '') +
+    (mission.id.startsWith('contact-') && inReach(g) ? btn('contact', icon(Radar) + 'See what was in there', 'primary full') : '') +
     (rangerReport.length && !choices.length
       ? btn('crew', icon(Users) + (g.roster.members.some((_, i) => duePromotion(g, i)) ? 'Promotions due · Squad' : ready(g) ? 'Review squad' : 'Manage injuries'), 'secondary full')
       : '') +
     (g.quarters.open && !choices.length ? btn('quarters', icon(BedDouble) + profiles[scenes[g.quarters.open].who[0]].name + ' wants a word', 'secondary full') : '') +
+    (promotionsDue(g.command).length && !choices.length ? btn('command', icon(Flag) + 'Officer promotion due · Command', 'secondary full') : '') +
     (mission.site !== undefined ? btn('explore', 'Return to survey', 'secondary full') : '') +
     (captured && !choices.length
       ? btn('fleet', icon(Waypoints) + ' Inspect new escort', 'secondary full')
       : '') +
     (choices.length
       ? villain(tolliver[mission.id]) + quote(counsel(g)) + '<div class="signatures">' + choices.map(([id, label]) => btn(id, '<span>' + label + '<small>' + stakes(g, id) + '</small></span>' + icon(ArrowRight), 'secondary full told')).join('') + '</div>'
-      : btn('', won ? 'Return to bridge' : 'Regroup on the bridge', 'primary full'))
+      : btn('', won ? 'Return to bridge' : 'Regroup on the bridge', mission.id.startsWith('contact-') && inReach(g) ? 'secondary full' : 'primary full'))
   )
 }
 // The logo makes its entrance once, not after every dialog.
@@ -1433,7 +1541,7 @@ function startEnding() {
   // Each ending opens on its own consequence.
   const scenes: Scenery[] = g.finale === 'shift'
     ? ['reckoning', 'gate', 'drift', 'rangers', 'vanguard']
-    : g.finale === 'keeper'
+    : g.finale === 'keeper' || g.finale === 'tolliver'
       ? ['gate', 'signal', 'dawn', 'rangers', 'vanguard']
       : g.finale === 'charter'
         ? ['dawn', 'rangers', 'vanguard', 'drift', 'gate']
@@ -1718,7 +1826,7 @@ function surveyPage(sys: ReturnType<typeof system>) {
 
 function render() {
   if (film) return
-  audio.music(stage === 'reckoning' ? 'reckoning' : stage ? 'title' : tactical ? 'squad' : battle ? 'ship' : 'bridge')
+  audio.music(stage === 'reckoning' || (!battle && !tactical && (panel === 'contact' || panel === 'council')) ? 'reckoning' : stage ? 'title' : tactical ? 'squad' : battle ? 'ship' : 'bridge')
   if (stage) {
     setScene()
     ui.innerHTML =
@@ -1757,6 +1865,17 @@ function render() {
       list.scrollTop = top
       list.querySelector('.selected')?.scrollIntoView({ block: 'nearest' })
     }
+    return
+  }
+  if (panel === 'council') {
+    view.bridge()
+    ui.innerHTML = councilScreen()
+    return
+  }
+  if (panel === 'contact') {
+    const ship = told?.ship ?? (g.contacts.open ? contacts[g.contacts.open].ship : 'escort')
+    ui.innerHTML = header() + contactScreen()
+    view.contact(ship as Ship)
     return
   }
   if (panel === 'map') {
@@ -2373,7 +2492,7 @@ function renderTactics(t: Tactical) {
     .join('')
   ui.innerHTML = `<div class="fight tactical${t.raid ? ' strike' : ''}">${combatHead((t.drill ? 'Simulation' : t.raid ? 'Strike' : operation ? mission.location : t.defending ? 'Vanguard / Hangar' : battle ? battle.enemies[battle.index].name + '  /  Bridge' : 'Boarding') + '  /  Round ' + t.round + (t.defending ? ' of ' + defenseRounds : ''), cameraControls())}
     <div class="board${t.field ? ' wide' : ''}">${gridHTML}</div>${camera.step ? '<small class="panHint">Right-drag to pan · Wheel to zoom</small>' : ''}
-    <div class="orders${aimMode ? ' targeting' : ''}"><small>${t.raid ? deckPlan(t)!.name : battle && !t.defending ? battle.enemies[battle.index].name + ' bridge' : t.field ? plans[t.field.site].name : 'Squad'} / ${missionGoal}</small>
+    <div class="orders${aimMode ? ' targeting' : ''}"><small>${t.raid ? deckPlan(t)!.name : battle && !t.defending ? battle.enemies[battle.index].name + ' bridge' : t.look ? mission.location : t.field ? plans[t.field.site].name : 'Squad'} / ${missionGoal}</small>
     ${t.wave ? '<div class="waveReadout">' + icon(Swords) + (incoming ? incoming + ' inbound · ' + (t.extraction && !t.raid ? 'When you reach ' + (mission.id === 'ledger' ? 'Adair' : 'the engineer') : t.round < t.wave ? 'Round ' + t.wave : 'Entry blocked') : 'Reinforcements are here') + (!t.raid ? '' : t.field?.live.length ? '<span>' + icon(Zap) + ' −' + shockDamage + ' HP</span>' : '<span class="mint">Power cut</span>') + '</div>' : ''}
     ${t.mortar >= 0 ? '<div class="waveReadout mortar">' + icon(AlertTriangle) + 'Mortar lands when you end the turn · −' + mortarPower(t) + ' HP. ' + (spotter ? spotter.name + ' is aiming it. Pin them or move' : 'Spotter unseen. Move') + '</div>' : ''}
     ${t.limit && !result(t) ? '<div class="waveReadout' + (t.limit - t.round < 3 ? ' mortar' : '') + '">' + icon(AlertTriangle) + (t.plan === 'ninth' ? 'Tolliver’s launch leaves' : t.raid === 'hunt' ? 'Captain’s shuttle leaves' : t.extraction ? 'They stop waiting for you' : 'Crew seals the bridge') + (t.round === t.limit ? ' · End of this round' : ' · End of round ' + t.limit) + '</div>' : ''}
@@ -2611,11 +2730,19 @@ function launch() {
       !contracts(g).some((job) => job.id === mission.id) &&
       mission.id !== dispatch(g)?.id &&
       !interventions(g).some((job) => job.id === mission.id) &&
+      mission.id !== contactJob(g)?.id &&
       !expeditions(g).some((job) => job.id === mission.id)) ||
     g.port !== mission.port
   )
     return
   if ((!mission.enemies.length || mission.capture || mission.plan) && !ready(g)) return
+  // The big ones go to the table first.
+  if (councilDue(g, mission)) {
+    settled = undefined
+    panel = 'council'
+    return
+  }
+  settled = undefined
   squadReport = []
   rangerReport = []
   tooLate = ''
@@ -2626,6 +2753,7 @@ function launch() {
     damagePanel = false
     chosenTeam = 0
     battle = engage(g, mission)
+    planShip(g, mission, battle)
     battle.lesson = !g.completed.length
     battle.warn = prefs.warn
     if (battle.lesson) {
@@ -2639,7 +2767,9 @@ function launch() {
     view.encounter(battle)
   } else
     tactical = mission.raid || mission.plan ? strike(g, (mission.raid ?? mission.plan)!) :
-      mission.site !== undefined
+      mission.id.startsWith('contact-')
+        ? strangeDeck(g)
+        : mission.site !== undefined
         ? awayTeam(g, mission.site)
         : storyDeck(mission.id, g.completed.includes('rescue'), g.roster)
   if (tactical) {
@@ -2648,6 +2778,7 @@ function launch() {
     if (!tactical.field && tactical.terrain < 0 && !tactical.derelict) tactical.landSeed = daySeed(mission.id, g.day)
     if (!tactical.field) expand(tactical, site)
     postMedics(g, tactical, mission.id)
+    planSquad(g, mission, tactical)
   }
 }
 // A card between scenes. Acts open with one, and so does anything that needs a breath first.
@@ -2943,6 +3074,41 @@ function command(id: string) {
       break
     case 'appoint':
       appoint(g, i)
+      break
+    case 'signOfficer':
+      thanks = officers[i].name + ': ' + (signOfficer(g, i) ?? '')
+      feedback(officers[i].name + ' is now ' + grades[rankOf(g.command, i)] + '.')
+      audio.play('victory', { vary: 0, gain: 0.5 })
+      break
+    case 'farewell':
+    case 'askStay':
+      farewell(g, i, cmd === 'farewell')
+      thanks = officers[i].name + ': ' + (cmd === 'farewell' ? '“If you’re ever in real trouble, look behind you.”' : '“I’d hoped you’d say that. Don’t tell the ship.”')
+      break
+    case 'council': {
+      const due = councilDue(g, mission)
+      const plan = settleOn(g, mission, i)
+      if (due && !councilDue(g, mission)) settled = { mission, plan }
+      panel = 'council'
+      break
+    }
+    case 'contact':
+      told = undefined
+      chapterTime = 0
+      panel = 'contact'
+      break
+    case 'contactPick': {
+      const it = contacts[g.contacts.open]
+      const answer = it && answerContact(g, arg)
+      if (answer) {
+        told = { name: it.name, kind: it.kind, ship: it.ship, answer }
+        audio.play('door', { gain: 0.5, rate: 0.7 })
+      }
+      break
+    }
+    case 'contactDone':
+      told = undefined
+      panel = ''
       break
     case 'fit':
       fit(g, i, Number(id.split(':')[2]))
@@ -3328,6 +3494,11 @@ addEventListener('keydown', (e) => {
     } else feedback('Use a letter, a number or Space.')
     return
   }
+  // One to four, for the choice in front of you.
+  if (panel === 'contact' && !battle && !tactical && !e.repeat && /^Digit[1-4]$/.test(e.code)) {
+    ui.querySelectorAll<HTMLButtonElement>('.stranger .verdicts button')[Number(e.code[5]) - 1]?.click()
+    return
+  }
   if (!e.repeat && !withdrawing) {
     if (!battle && !tactical && e.code === prefs.keys.fleet) command(panel === 'fleet' ? '' : 'fleet')
     if (battle && !tactical) {
@@ -3395,6 +3566,10 @@ function frame(now: number) {
     view.draw(now, true)
     requestAnimationFrame(frame)
     return
+  }
+  if (panel === 'contact' && !battle && !tactical) {
+    chapterTime += Math.min(100, now - last) / 1000
+    view.direct(chapterTime, 0)
   }
   if (battle && !tactical) {
     const wasPaused = battle.paused

@@ -1,5 +1,6 @@
 import { factions, shipForce, type Faction } from './opposition.ts'
 import type { Campaign, Mission, Ship } from './campaign.ts'
+import { commend } from './command.ts'
 import { advance, ports } from './frontier.ts'
 import { deploy, distance, type Tactical } from './tactics.ts'
 
@@ -48,7 +49,9 @@ export const tradePrices = [0, 0, 400, 250]
 // Store only the seed and outcomes. A survey stays identical after import and across graphics settings.
 // -1 unknown, 0 scanned, 1 recovered or shared, 2 sold.
 export function newSurvey(seed = 1) {
-  return { seed, sites: ports.map(() => signatures.map(() => -1)), tech: projects.map(() => false) }
+  return { seed, sites: ports.map(() => signatures.map(() => -1)), tech: projects.map(() => false),
+    // Data that came from somewhere stranger than a survey.
+    extra: 0 }
 }
 export type Survey = ReturnType<typeof newSurvey>
 export function dataLeft(s: Survey) {
@@ -56,7 +59,7 @@ export function dataLeft(s: Survey) {
     (sum, row) => sum + row.reduce((n, v, i) => n + (v === 1 ? rewards[i] : 0), 0),
     0,
   )
-  return found - projects.reduce((n, p, i) => n + (s.tech[i] ? p.cost : 0), 0)
+  return found + s.extra - projects.reduce((n, p, i) => n + (s.tech[i] ? p.cost : 0), 0)
 }
 export function validSurvey(s: Survey) {
   return (
@@ -75,6 +78,7 @@ export function validSurvey(s: Survey) {
     Array.isArray(s.tech) &&
     s.tech.length === projects.length &&
     s.tech.every((v) => typeof v === 'boolean') &&
+    Number.isSafeInteger(s.extra) && s.extra >= 0 &&
     dataLeft(s) >= 0
   )
 }
@@ -138,7 +142,10 @@ export const firstSweep = (s: Survey, port: number) => s.sites[port].every((v) =
 export function scan(g: Campaign, index: number) {
   const row = g.survey.sites[g.port]
   if (row[index] !== -1) return
-  if (firstSweep(g.survey, g.port)) advance(g)
+  if (firstSweep(g.survey, g.port)) {
+    advance(g)
+    commend(g, 3)
+  }
   row[index] = 0
   const sys = system(g.survey, g.port)
   log(g, 'Scanned ' + sys.names[index] + ' · ' + surveyKinds[index] + '.')
@@ -149,6 +156,7 @@ export function investigate(g: Campaign, index: number, choice: number) {
   if (row[index] !== 0 || ![2, 3].includes(index) || ![1, 2].includes(choice)) return
   const sys = system(s, g.port)
   row[index] = choice
+  commend(g, 3)
   if (choice === 2) g.credits += tradePrices[index]
   const subject = index === 2 ? cultures[sys.culture].name : anomalies[sys.anomaly][0]
   log(
@@ -210,13 +218,22 @@ export function surveyForce(sys: ReturnType<typeof system>, site: number) {
 }
 
 export function awayTeam(g: Campaign, site: number): Tactical {
-  const sys = system(g.survey, g.port),
-    rand = randomStream(sys.seed + site)
+  const sys = system(g.survey, g.port)
+  return layDeck(g, site, sys.seed, sys.biome, surveyForce(sys, site))
+}
+// Somebody else's corridors. The same ones every time you look.
+export function strangeDeck(g: Campaign) {
+  let seed = g.survey.seed
+  for (const ch of g.contacts.open + g.contacts.hulks) seed = (Math.imul(seed, 31) + ch.charCodeAt(0)) >>> 0
+  return layDeck(g, 1, seed, 0, 'machine')
+}
+function layDeck(g: Campaign, site: number, seed: number, biome: number, force: Faction): Tactical {
+  const rand = randomStream(seed + site)
   const t = deploy(false, g.completed.includes('rescue'), g.roster)
-  t.terrain = site === 0 ? sys.biome : -1
+  t.terrain = site === 0 ? biome : -1
   t.derelict = site === 1
-  t.force = surveyForce(sys, site)
-  t.landSeed = sys.seed
+  t.force = force
+  t.landSeed = seed
   t.objective = site === 0 ? 22 : 11
   t.recorder = site === 1 ? 38 : -1
   const reserved = [...t.units.map((u) => u.pos), t.objective, t.recorder]

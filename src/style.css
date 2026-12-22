@@ -2387,7 +2387,7 @@ body.contrast {
 .transmission span:not(.portrait) {
   background-image: url(/officers.webp);
   background-position: var(--px) var(--py);
-  background-size: 400% auto;
+  background-size: 500% auto;
 }
 .officerPic {
   position: relative;

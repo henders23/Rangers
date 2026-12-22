@@ -132,7 +132,7 @@ export const reckonings: Record<string, Reckoning> = {
     speaker: K, line: 'At Palisade we called this tidying. I was very good at tidying.',
     options: [
       { id: 'shield', label: 'Put Vanguard in the way', detail: 'She can shoot through you if she likes.', mercy: 2, hull: -25, standing: [0, -1], trust: [[S, 1], [K, 1], [R, -1]],
-        after: 'She fires once, and she doesn’t miss by accident or on purpose. Then the boats come in. Some of the raiders are fifteen.' },
+        after: 'She fires once. It goes wide. You’ll never know if she meant it to. Then the boats come in. Some of the raiders are fifteen.' },
       { id: 'leave', label: 'Turn the ship around', detail: 'What you don’t see won’t be in the log.', dread: 1, standing: [0, 1], trust: [[S, -1]],
         after: 'You feel it through the deck plates, eleven small knocks. Mess hall is quiet that night.' },
       { id: 'join', label: 'Give her a hand', detail: 'The Patrol pays for hulls. A boat has a hull.', dread: 3, credits: 440, standing: [0, 1], trust: [[A, 1], [R, 1], [S, -2]],
@@ -299,7 +299,7 @@ export const reckonings: Record<string, Reckoning> = {
     text: 'One man sent the order to switch off eleven million people. He’s a night clerk called Ivo Penn. It came up on his screen with the parking fines. He got time and a half, and he’s spent it.',
     speaker: S, line: 'He keeps asking me if he’s in trouble. I don’t know what to tell him, Captain. Is he?',
     options: [
-      { id: 'sign', label: 'Take his statement and get him out', detail: 'A witness, if you can keep him breathing.', mercy: 1, trust: [[S, 1], [X, 1]],
+      { id: 'sign', label: 'Take his statement and get him out', detail: 'The line’s going critical, and he’s gone back for his coat.', mercy: 1, hull: -15, trust: [[S, 1], [X, 1]],
         after: 'It takes him four goes to write it. He’s spelled “million” three different ways. You put him in the cabin next to IX-7’s, where it’s quiet.' },
       { id: 'invoice', label: 'Have him send one more order', detail: 'Pay the bearer. You’re the bearer.', dread: 1, credits: 450, trust: [[K, 1], [V, -1]],
         after: 'It goes through on the first try. Nobody at the other end reads them either. He asks if you’ll sign for it.' },
@@ -351,7 +351,7 @@ export const reckonings: Record<string, Reckoning> = {
     text: 'Wren Adair estimated three hundred and eight dead at the Meridian Gate, and signed it, and went home. The real number was three hundred and twelve. Adair hasn’t slept since. They aren’t sorry, exactly. They’d like to know who the other four were.',
     speaker: X, line: 'I understand the question. I have asked it about all of them.',
     options: [
-      { id: 'names', label: 'Read them all three hundred and twelve', detail: 'Not just the four. All of them.', mercy: 1, trust: [[X, 2], [V, 1]],
+      { id: 'names', label: 'Read them all three hundred and twelve', detail: 'Not just the four. All of them, over the ship’s speakers.', mercy: 1, morale: -5, trust: [[X, 2], [V, 1]],
         after: 'It takes an hour and ten minutes. At number sixty Adair stops writing them down. At number two hundred they ask you to slow down.' },
       { id: 'work', label: 'Put them to work', detail: 'Someone who can find forty million can find you some.', dread: 1, credits: 600, trust: [[K, 1], [X, -1]],
         after: 'Adair finds six hundred before supper, and thanks you for it. It’s a relief to them, you can see it. It’s only numbers.' },
@@ -650,7 +650,7 @@ const debts: [deed: string, choice: string, who: string][] = [
 ]
 export const friends = (g: Campaign) => debts.filter(([deed, choice]) => g.conduct.deeds[deed] === choice).map(([, , who]) => who)
 
-export function coda(g: Campaign) {
+export function legacy(g: Campaign) {
   const c = g.conduct, d = c.deeds
   const lines = [{
     unproven: 'The charter board files your report under miscellaneous.',
@@ -661,6 +661,7 @@ export function coda(g: Campaign) {
   if (d.echo === 'pull') lines.push('Dace Morrow runs a lifeboat station off Echo Drift. He is terrible at it. He has saved sixty-one people.')
   if (d.echo === 'drift') lines.push('Every so often the array still picks up a pod that isn’t there. IX-7 always answers it.')
   if (d.rescue === 'rook') lines.push('The kid from the survey ship turns up when she’s grown, looking for Rook. He lets her in.')
+  if (d.rescue === 'home') lines.push('Ishael drives the school shuttle now. Rook knows the route. He’s never once been on it.')
   if (d.relay === 'carry') lines.push('The voice from Relay Seven meets its own children at the dock. The youngest asks if it still snores.')
   if (d.relay === 'sell') lines.push('The Patrol has a new door guard at Headquarters. It knows three children’s names, and it asks every visitor.')
   if (d.gate === 'flowers') lines.push('The convoy captain gets a statue. He goes there at night with a bucket and scrubs his own name off it.')
@@ -670,11 +671,18 @@ export function coda(g: Campaign) {
   if (d.line === 'join') lines.push('Somebody has welded eleven small brass boats to the Palisade dock. Nobody’s been charged. Nobody’s been asked.')
   if (d.rescue === 'trial') lines.push('Ishael’s trial lasts a spring. She reads out the names from the third floor herself. It takes her most of April.')
   if (d.voices === 'listen') lines.push('The archivist rings on your birthday. You still haven’t bought a scarf.')
-  if (d.seal === 'publish' || d.seal === 'blackmail') lines.push('Pell’s file is still open. Somebody keeps moving it to the bottom of the pile.')
+  if (d.seal === 'publish') lines.push('Pell’s file is still open. It keeps getting moved to the bottom of the pile.')
+  if (d.seal === 'blackmail') lines.push('Two admirals send Vanguard a hamper every winter. You’ve never opened one.')
   if (d.witness === 'hers') lines.push('Oona Brandt builds one more gate. She names it after the boy, and she doesn’t say which boy.')
   if (d.vault === 'vote') lines.push('The registrar has reached name two million. He’s stopped asking when he can stop.')
-  if (d.convoy === 'auction') lines.push('The grain broker did very well. There’s a boy on the dock at Convoy Point who can tell you your registry number by heart.')
+  if (d.convoy === 'auction') lines.push('The grain broker did very well. There’s a boy on the dock at Driftwatch who can tell you your registry number by heart.')
   if (d.convoy === 'yours') lines.push('You never do get your cabin back. There are eleven drawings on the wall in there now, and every ship has too many guns.')
+  if (d.toll === 'sign') lines.push('Ivo Penn makes the tea. He reads everything before he signs it now. It takes him all day.')
+  if (d.toll === 'desk') lines.push('The toll house is a museum. There’s a desk in it with six pens in a row, and a rope round it.')
+  if (d.auction === 'refund') lines.push('Lot nine have a house with forty front doors. AX-4 has a key to all of them.')
+  if (d.bounty === 'dead') lines.push('You’re still officially dead in four systems. Marl Quill visits the grave when she’s passing. She’s very proud of it.')
+  if (d.bounty === 'post') lines.push('Marl Quill’s box is in the hunters’ bar at Sable Reach, behind the counter. They touch it for luck.')
+  if (d.ledger === 'dock') lines.push('No charges were ever brought over the actuary. Three hundred and twelve families say they were at home.')
   if (d.heir === 'spare') lines.push('A lighthouse off Far Reach reports clear skies. It has reported clear skies every day for a year.')
   if (d.comptroller === 'court') lines.push(d.tender === 'wire' ? 'Tolliver’s trial takes two days. They play your recordings. He asks for a copy.' : 'Tolliver’s trial takes a year. He does his own defence, and he’s very good. He gets eleven million counts, and he asks if they can be served concurrently.')
   if (d.comptroller === 'erase') lines.push('Every quarter day, something in the Perpetuity’s old office switches itself on, warms up, and finds it’s got nothing to print.')
@@ -699,8 +707,9 @@ export function coda(g: Campaign) {
   const lost = c.trust.filter((n, i) => g.roster.members[i].hired && n <= -2).length
   if (loyal > lost) lines.push('The squad re-enlists. Rook says it’s the food.')
   if (lost > loyal) lines.push('There are empty hooks in the armoury now. They left their jackets behind, folded.')
-  return lines.join(' ')
+  return { lines }
 }
+export const coda = (g: Campaign) => legacy(g).lines.join(' ')
 
 // One Ranger speaks up at each briefing. They do not agree with each other.
 const remarks: Record<string, [speaker: number, line: string]> = {
@@ -724,12 +733,31 @@ const remarks: Record<string, [speaker: number, line: string]> = {
   ledger: [X, 'I have read the estimate. It is good work. I would like you to know that I hate it.'],
   ninth: [V, 'I’ve read page nine. It’s the only page anybody’s ever thumbed. Let’s go and see him.'],
   muster: [R, 'I’ve rung everyone in the book. I didn’t know it was that big a book.'],
-  signal: [V, 'Six years on that post, and nobody picked up. How do you eat your dinner?'],
+  signal: [V, 'Somebody’s sat out there making noise on purpose. I’d like to see their face.'],
   dawn: [S, 'If we live, I’m sleeping for a week. If we don’t, same plan.'],
   sabotage: [R, 'Big machines, live floor, no exits. Smells like home.'],
   hunt: [K, 'You want it clean, or do you want it noticed?'],
   hostage: [X, 'Two days. Please be aware that they may not be pleased to see us.'],
   lifeline: [V, 'This is the job. The rest of it’s just what happens on the way.'],
+}
+// The newer hands weren't here for the start of it. They've got opinions all the same.
+const chorus: Record<string, [speaker: number, line: string][]> = {
+  gate: [[6, 'I’ve got a charge that’d open that gate. I’ve also got one that’d shut it for good. Just so you know.'], [11, 'HOW MANY CRATES IS FOUR THOUSAND PEOPLE.']],
+  voices: [[8, 'I was built to stand in front of a door like that one. I never asked what was behind it. I am asking now.'], [9, 'It’s on my frequency. It says hello, Juno. I haven’t told it I’m called Juno.']],
+  convoy: [[11, 'THIS UNIT CAN CARRY NINE CHILDREN. IT HAS BEEN CHECKED.'], [10, 'I robbed a convoy once. It had a cow in it. That’s all I’ll say.']],
+  toll: [[6, 'Two transmitters. I’ve brought two of everything. I had a feeling.'], [7, 'I paid that toll. It was my mother’s ring.']],
+  auction: [[10, 'I’ve been to these. You put your hand up to scratch your nose and you’ve bought a village.'], [8, 'They are selling people who stand in doorways. I would like to stand in one.']],
+  bounty: [[9, 'I’ve been listening to them argue about how to split you. It’s got quite personal.'], [10, 'What am I worth? No, go on. Oh. Well, that’s just rude.']],
+  errand: [[11, 'THIS UNIT WILL CARRY THE BEDDING. IT WILL NOT CARRY THE NOTICE.'], [7, 'I will go where you send me. I would like you to look at me while you do it.']],
+  ledger: [[9, 'The auditors count under their breath. Did you know that? It’s all primes.'], [6, 'An actuary. My mum wanted me to be an actuary.']],
+  ninth: [[7, 'I have fought eleven duels. Each time I knew the other one’s name. What’s his first name?'], [8, 'I will go in front. It is not a point of principle. It is how I am shaped.']],
+  muster: [[10, 'I rang some people as well. Don’t get your hopes up. They’re more the looting kind.'], [11, 'THIS UNIT HAS PUT OUT EIGHTY-SEVEN CUPS.']],
+  signal: [[9, 'I can hear them. I’ve been hearing them since I was nineteen. I thought it was the radio.'], [7, 'Seventy years. I have never waited for anything for a whole afternoon.']],
+  dawn: [[8, 'If somebody has to stand at the gate, I would be good at it. I would rather not. I wanted you to have both facts.'], [6, 'I’ve got one mine left. It’s a good one. I’ve been saving it for something with a ribbon on.']],
+}
+export const aside = (g: Campaign, id: string) => {
+  const here = (chorus[id] ?? []).filter(([who]) => g.roster.members[who].hired)
+  return here.length ? here[g.roster.slots.includes(here.at(-1)![0]) ? here.length - 1 : 0] : undefined
 }
 // Routine jobs have no script, so the squad talks about you instead.
 const gossip: Record<ReturnType<typeof name>, [speaker: number, line: string][]> = {
@@ -862,21 +890,23 @@ const echoes: Record<string, [deed: string, choice: string, speaker: number, lin
     ['gate', 'bill', X, 'You were paid five hundred to be quiet about the three hundred and twelve. I mention it because we are about to meet the person who counted them.'],
   ],
   ninth: [
+    ['bounty', 'dead', K, 'As far as he knows, we died on Tuesday. I would like to be the one who knocks.'],
     ['ledger', 'names', X, 'The actuary has asked me to give the Comptroller a list. It is three hundred and twelve names. I have it by heart.'],
     ['ledger', 'dock', X, 'There was not a great deal left of the actuary. I have signed for it.'],
     ['tender', 'retain', K, 'He still thinks we work for him. It would be rude to correct him before we are inside.'],
   ],
   muster: [
+    ['rescue', 'home', R, 'I rang her as well. Ishael. She picked up on the first ring. I’ve got nothing else to say about it.'],
+    ['ninth', 'fittings', S, 'I keep thinking about that steward. I keep thinking he’s laid a place for us.'],
     ['comptroller', 'erase', X, 'I looked in the cabinet after you had finished. There was one page left in the tray. It said “Good morning”.'],
     ['comptroller', 'chair', S, 'He rang from the chair last night. He didn’t want anything. He just wanted to know if we were there.'],
     ['comptroller', 'court', V, 'Tolliver’s barrister has sent us a bill for the towels.'],
-    ['ninth', 'fittings', S, 'I keep thinking about that steward. I keep thinking he’s laid a place for us.'],
   ],
   dawn: [
     ['quiet', 'song', X, 'I have prepared verse ten.'],
     ['quiet', 'thank', R, 'You said my name last night like you were putting it somewhere safe. Right. Let’s go and make you a liar.'],
     ['quiet', 'bed', V, 'Nobody slept. We just lay there being quiet for you.'],
-    ['echo', 'pull', R, 'Morrow’s turned up. One gun, no licence, drunk. I never said I was sorry he lived. I’m still not saying it.'],
+    ['echo', 'pull', R, 'Morrow’s stayed on. One gun, no licence, drunk. I never said I was sorry he lived. I’m still not saying it.'],
     ['echo', 'drift', X, 'There is an old pod signal on this channel. It has been eleven minutes from running out for some time.'],
   ],
   hostage: [
@@ -897,6 +927,17 @@ const kneelers: [speaker: number, text: string, line: string][] = [
 // The words on the page depend on what you have already done.
 export function reckoning(g: Campaign, key = g.conduct.open): Reckoning {
   const matter = reckonings[key]
+  if (key === 'muster' && !friends(g).length)
+    return {
+      ...matter,
+      text: 'The roads are full of lifeboats. One of them’s off the tug that came. The rest are Concession crews on a day rate, and their contracts ended when their ships did. There’s about an hour of air out there, and it isn’t evenly spread.',
+      line: 'I rang ninety-four people. One of them picked up. Go and get her first.',
+      options: matter.options.map((o) => o.id === 'everyone'
+        ? { ...o, after: 'You get sixty-one boats. You don’t get sixty-four. The tug’s skipper spends the whole trip sharing a blanket with the man who sank her.' }
+        : o.id === 'ours'
+          ? { ...o, label: 'The tug first', detail: 'She came. Nobody else did.', after: 'You get her. She’s sitting on the hatch with her bag packed. By the time you go back for the rest, it’s mostly quiet. Rook writes down the numbers of the boats.' }
+          : o),
+    }
   if (key === 'prisoners') {
     const [speaker, text, line] = kneelers[(g.conduct.prisoners + g.conduct.executions + g.day) % kneelers.length]
     const heads = Math.max(1, g.conduct.captives)

@@ -1,3 +1,5 @@
+import { captainRank } from './command.ts'
+import { drift } from './contacts.ts'
 import { serve } from './quarters.ts'
 import { friends } from './conduct.ts'
 import type { Campaign, Mission } from './campaign.ts'
@@ -51,7 +53,7 @@ export function supplied(g: Campaign, port = g.port) {
 export function price(g: Campaign, base: number, port = g.port) {
   const f = g.frontier
   const score = f.standing[g.war.control[port]]
-  return Math.round(base * (score >= 2 ? 0.8 : score < 0 ? 1.2 : 1))
+  return Math.round(base * (score >= 2 ? 0.8 : score < 0 ? 1.2 : 1) * (1 - 0.05 * captainRank(g)))
 }
 function log(g: Campaign, txt: string) {
   g.log.unshift('Day ' + g.day + '  /  ' + txt)
@@ -63,6 +65,7 @@ export function advance(g: Campaign, days = 1) {
     g.day++
     serve(g)
     moveFleets(g)
+    drift(g)
     if (g.day >= f.deadline) {
       if (f.alarm !== -1) {
         const port = f.alarm
@@ -132,10 +135,11 @@ export function securePort(g: Campaign) {
   reputation(g, stations[g.port].faction, 2)
 }
 export function support(g: Campaign, m: Mission) {
+  if (m.id.startsWith('contact-')) return 0
   if (m.side !== undefined) return g.war.pact === m.side ? 3 : 2
   if (m.id === 'line') return 2
   // Everybody you ever pulled out of anywhere, up to a point.
-  if (m.id === 'muster') return 1 + Math.min(2, Math.ceil(friends(g).length / 2))
+  if (m.id === 'muster') return 1 + Math.min(2, Math.ceil(friends(g).length / 2) + g.command.posted.length)
   const promised =
     (m.id === 'gate' && g.completed.includes('line')) || m.id === 'seal' || (m.story >= 7 && g.alliance >= 0)
   // A raider skipper you once pulled out of the dark remembers it.
@@ -143,5 +147,7 @@ export function support(g: Campaign, m: Mission) {
   const patrol = patrolPort(g.day) === m.port && m.port >= 2
   const pact =
     g.war.pact === g.war.control[m.port] && (m.id.startsWith('patrol-') || m.id === dispatch(g, m.port)?.id)
-  return Number(promised) + Number(debt) + Number(patrol) + Number(pact)
+  // An officer you let go comes back for the last one, with a ship.
+  const old = m.id === 'dawn' && g.command.posted.length > 0
+  return Number(old) + Number(promised) + Number(debt) + Number(patrol) + Number(pact)
 }

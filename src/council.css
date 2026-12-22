@@ -1,0 +1,358 @@
+/* Officers: portraits, merit and the captain's own standing */
+.face {
+  display: block;
+  flex: none;
+  width: 64px;
+  aspect-ratio: 1;
+  border: 1px solid var(--edge);
+  background: url(/officers.webp) var(--px) var(--py) / 500% auto;
+}
+.departments.five {
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.9vw;
+}
+.departments.five .officerPic {
+  max-height: clamp(130px, 22vh, 280px);
+}
+.departments.five .officerPic h2 {
+  font-size: clamp(25px, 2vw, 36px);
+}
+.departments.five .deptTitle {
+  font-size: 18px;
+  padding: 9px 13px;
+}
+.department.due {
+  border-color: var(--gold);
+  box-shadow: 0 0 24px #ffb35c2e;
+}
+.pips {
+  margin-left: 9px;
+}
+.pips i {
+  display: inline-block;
+  width: 5px;
+  height: 11px;
+  margin-right: 3px;
+  vertical-align: -1px;
+  background: var(--gold);
+}
+.merit {
+  margin: 10px 0;
+}
+.merit small {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--gold);
+  font-size: 11px;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+}
+.merit em {
+  display: block;
+  margin-top: 5px;
+  color: #9fb4c8;
+  font-size: 12.5px;
+  font-style: normal;
+  line-height: 1.3;
+}
+.onDuty {
+  padding: 8px;
+  color: var(--mint);
+  background: #68e2c410;
+  border: 1px solid #68e2c455;
+  text-align: center;
+  font-weight: 600;
+}
+.thanks {
+  margin-top: 12px;
+  color: var(--gold);
+  font-size: 17px;
+}
+.captaincy {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin: 0 0 1.4vh;
+  padding: 9px 16px;
+  background: #0a1827d9;
+  border-left: 3px solid var(--gold);
+}
+.captaincy strong {
+  color: white;
+  font: 700 23px var(--display);
+}
+.captaincy span {
+  color: #afc2d5;
+}
+
+/* The council room */
+.council {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2vh;
+  padding: 3.4vh 3vw 2.4vh;
+  overflow-y: auto;
+  background:
+    linear-gradient(180deg, #04080ff0 0%, #04080f6b 24%, #04080f00 38%, #04080fb8 80%, #04080f),
+    url(/council.webp) center 40% / cover;
+}
+.council .agenda {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 3vw;
+  align-items: start;
+}
+.council h1 {
+  margin: 7px 0 9px;
+  color: white;
+  font: 700 clamp(34px, 3.4vw, 56px) / 1 var(--display);
+}
+.council .agenda p,
+.stranger section > p {
+  color: #dfe6ec;
+  font-size: 17px;
+  line-height: 1.48;
+}
+.chairs {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin: 16px 0;
+}
+.council .agenda .chairs {
+  margin: 0;
+  padding: 13px;
+  background: #060c14c9;
+}
+.chairs p {
+  color: white;
+  font-size: 17px;
+  line-height: 1.4;
+}
+.chairs small {
+  display: block;
+  margin-bottom: 3px;
+}
+.chairs .portrait,
+.chairs .face {
+  flex: 0 0 76px;
+  width: 76px;
+  height: 76px;
+}
+.table {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-template-columns: none;
+  gap: 1vw;
+  margin-top: auto;
+}
+.table article {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-width: 460px;
+  padding: 16px;
+  background: #081019f0;
+  border: 1px solid #b98a4a4d;
+  border-top: 2px solid var(--gold);
+}
+.table article > .face {
+  width: 104px;
+  margin: -62px 0 10px;
+  border-color: #b98a4a;
+  box-shadow: 0 8px 26px #000a;
+}
+.table article.empty {
+  opacity: 0.72;
+  border-color: #56687a4d;
+}
+.table article.empty button {
+  margin-top: auto;
+}
+.table h3 {
+  margin: 5px 0 8px;
+  color: white;
+  font: 700 25px / 1.05 var(--display);
+}
+.table article > p {
+  color: #dfe6ec;
+  font-size: 15.5px;
+  line-height: 1.4;
+}
+.terms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0;
+}
+.terms b {
+  padding: 3px 9px;
+  font-size: 13.5px;
+  font-weight: 600;
+  background: #ffffff0d;
+}
+.against {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: auto 0 12px;
+  padding-top: 10px;
+  border-top: 1px solid #ffffff17;
+}
+.against .face {
+  width: 38px;
+}
+.against p {
+  color: #aebccb;
+  font-size: 13.5px;
+  line-height: 1.3;
+}
+.against small {
+  display: block;
+  color: #8a9bad;
+}
+.council footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  color: #aebccb;
+}
+.council.decided {
+  justify-content: center;
+  background:
+    linear-gradient(90deg, #04080ff5 0%, #04080fc4 42%, #04080f33 75%),
+    url(/council.webp) center / cover;
+}
+.council.decided section {
+  width: min(640px, 100%);
+}
+.council.decided .chairs p {
+  font-size: 20px;
+}
+.planned {
+  margin: 14px 0;
+  padding: 11px 15px;
+  background: #0d1b2a;
+  border-left: 3px solid var(--gold);
+}
+.planned strong {
+  display: block;
+  margin-top: 3px;
+  color: white;
+  font: 600 21px var(--display);
+}
+.planned .terms {
+  margin: 8px 0 0;
+}
+
+/* Unknown contacts */
+.stranger {
+  position: absolute;
+  inset: 62px 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 3vh 3.4vw;
+  overflow-y: auto;
+  pointer-events: none;
+  background: linear-gradient(270deg, #03070df5, #03070dcc 40%, transparent 66%);
+}
+.stranger section {
+  width: min(620px, 100%);
+  margin: auto 0;
+  pointer-events: auto;
+}
+.stranger h2 {
+  margin: 7px 0 12px;
+  color: white;
+  font: 700 clamp(34px, 3.6vw, 56px) / 1 var(--display);
+}
+.stranger .after {
+  font-size: 20px;
+}
+.stranger .debrief {
+  margin-bottom: 20px;
+}
+.stranger section > .primary {
+  margin-top: 14px;
+}
+.stranger .verdicts button {
+  background: #081019e6;
+  border-color: #6fc3d74d;
+  min-height: 62px;
+}
+.stranger .verdicts button:hover:not(:disabled),
+.stranger .verdicts button:focus-visible {
+  border-color: #8fe4f5;
+  background: #0f2432f0;
+}
+.stranger .verdicts button:disabled {
+  opacity: 0.5;
+}
+.stranger .verdicts kbd {
+  color: #8fe4f5;
+}
+.stranger .foot {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-top: 16px;
+  color: #9fb4c8;
+}
+.clashLink.odd,
+.globe em.odd,
+.alerts .odd {
+  color: #8fe4f5;
+}
+.unknown {
+  margin: 10px 0;
+  padding: 10px 13px;
+  background: #0c2531b3;
+  border-left: 3px solid #8fe4f5;
+}
+.unknown strong {
+  color: #8fe4f5;
+}
+.unknown p {
+  margin: 4px 0 8px;
+}
+@media (min-height: 760px) {
+  .stranger {
+    top: 78px;
+  }
+}
+@media (max-height: 800px) {
+  .council {
+    padding: 2.2vh 2.4vw 1.6vh;
+    gap: 1vh;
+  }
+  .council .agenda p,
+  .chairs p,
+  .stranger section > p {
+    font-size: 15.5px;
+  }
+  .table article {
+    padding: 12px;
+  }
+  .table article > .face {
+    width: 78px;
+    margin-top: -48px;
+  }
+  .table h3 {
+    font-size: 21px;
+  }
+  .table article > p {
+    font-size: 14px;
+  }
+  .departments.five .officerPic {
+    max-height: 120px;
+  }
+}
+.stranger .verdicts { margin-top: 16px; }

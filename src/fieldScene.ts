@@ -331,6 +331,31 @@ function rampart(b: Parts, base: ReturnType<typeof joint>, p: number, light: boo
   }
 }
 
+// On the planning board a wall is a cutaway: one dark mass, as long as it is,
+// with a bright line round the outside. Nothing else on the deck looks like that.
+function bulkhead(b: Parts, base: ReturnType<typeof joint>, t: Tactical, p: number, seen: boolean, light: boolean, outside: boolean, clad: number, glow: number) {
+  const add = b.add.bind(b), high = 0.86
+  const solid = (x: number, z: number) => {
+    const n = p + x + z * fieldWidth
+    return (p % fieldWidth) + x >= 0 && (p % fieldWidth) + x < fieldWidth && t.walls.includes(n) && !t.field!.doors.includes(n)
+  }
+  const body = outside ? blend(0x4a4038, 0x000000, seen ? 0 : 0.5) : seen ? blend(clad, 0x101316, 0.55) : 0x172332
+  add(base, outside ? 'rock' : 'block', 0, high / 2, 0, outside ? 1.12 : 1, high, outside ? 1.12 : 1, body)
+  if (outside) return
+  add(base, 'block', 0, high + 0.004, 0, 1, 0.012, 1, seen ? 0x07090b : 0x0a1018)
+  const rim = seen ? blend(glow, 0xffffff, 0.35) : 0x3c4c60
+  for (const [x, z] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
+    if (solid(x, z)) continue
+    const side = joint(base)
+    side.rotation.y = Math.atan2(x, z)
+    add(side, 'light', 0, high + 0.012, 0.478, 1, 0.012, 0.034, rim)
+    if (light) continue
+    add(side, 'plating', 0, 0.4, 0.502, 0.94, 0.62, 0.02, seen ? blend(clad, 0x20262a, 0.4) : 0x1d2a3a)
+    add(side, 'block', 0, 0.06, 0.512, 1, 0.12, 0.03, dark)
+    add(side, 'block', 0, 0.76, 0.51, 1, 0.045, 0.024, dark)
+  }
+}
+
 export function buildField(b: Parts, t: Tactical, light: boolean, filming = false, sightlines?: Set<number>, owner?: string) {
   const field = t.field!
   const site = field.site
@@ -436,19 +461,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
         rampart(b, base, p, light, clad, lamp, outside ? 'outdoors' : owner)
         continue
       }
-      add(base, 'block', 0, 0.34, 0, 0.99, 0.68, 0.99, outside ? blend(0x4a4038, 0x000000, seen ? 0 : 0.5) : seen ? steel : 0x172332)
-      if (!light) for (let i = 0; i < 4; i++) {
-        const side = joint(base)
-        side.rotation.y = i * Math.PI / 2
-        add(side, 'plating', 0, 0.369, 0.497, 0.716, 0.54, 0.047, clad)
-        add(side, 'block', 0.373, 0.356, 0.496, 0.094, 0.634, 0.1, dark)
-        add(side, 'light', 0.373, 0.493, 0.55, 0.036, 0.216, 0.01, glow)
-      }
-      add(base, 'armor', 0, 0.676, 0, 0.96, 0.09, 0.96, filming ? 0x35383a : clad)
-      for (const s of [-1, 1]) {
-        add(base, 'block', s * 0.33, 0.728, 0, 0.085, 0.025, 0.95, dark)
-        if (!filming) add(base, 'light', s * 0.33, 0.743, 0, 0.04, 0.01, 0.4, glow)
-      }
+      bulkhead(b, base, t, p, seen, light, outside, clad, glow)
       continue
     } else if (t.cover.includes(p)) {
       if (p === field.generator) {
@@ -477,6 +490,31 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
         add(base, 'drum', 0, 0.5, 0, 0.72, 0.08, 0.72, dark)
         add(base, 'hoop', 0, 0.55, 0, 0.58, 1, 0.58, glow)
         add(base, 'dome', 0, 0.54, 0, 0.49, 0.22, 0.49, clad)
+      } else if (t.look === 'archive') {
+        // Rows of drawers, one of them left open.
+        for (const s of [-1, 1]) {
+          add(base, 'armor', s * 0.2, 0.27, 0, 0.37, 0.54, 0.8, seen ? 0x4c5a50 : 0x28302e)
+          for (let k = 0; k < 3; k++) for (const face of [-1, 1]) {
+            const out = face > 0 && (p + k * 3 + s) % 7 === 0 ? 0.13 : 0
+            add(base, 'plating', s * 0.2, 0.11 + k * 0.165, face * 0.402 + out * 0.5, 0.32, 0.14, 0.02 + out, seen ? 0x74806f : 0x333c3a)
+            add(base, 'block', s * 0.2, 0.12 + k * 0.165, face * 0.417 + out, 0.1, 0.022, 0.02, 0xb09a5e)
+          }
+        }
+        if (p % 2) add(base, 'block', 0.12, 0.555, 0.1, 0.3, 0.03, 0.22, seen ? 0xc9bfa4 : 0x5a574e).rotation.y = 0.3
+      } else if (t.look === 'lodgings') {
+        // Whatever the families could drag across the door.
+        const cloth = [0x6b4a36, 0x4f5a4a, 0x5a5148, 0x6a3f34]
+        for (const [k, x, z, h] of [[0, -0.2, 0.18, 0.12], [1, 0.22, 0.14, 0.12], [2, 0.02, -0.2, 0.12], [3, -0.12, 0, 0.32], [4, 0.2, -0.06, 0.32], [5, 0.02, 0.02, 0.48]])
+          add(base, 'dome', x, h - 0.1, z, 0.46, 0.3, 0.36, seen ? cloth[(p + k) % 4] : 0x2e2f30).rotation.y = (p * 3 + k) * 0.7
+        if (p % 3 === 0) add(base, 'light', 0, 0.56, 0, 0.07, 0.09, 0.07, seen ? 0xffb35c : 0x6a5030)
+      } else if (site !== 'wreck' && noise(p * 5 + 2) > 0.62) {
+        // A blast barrier: low, sloped and obviously something you lean over.
+        const turn = noise(p * 9) > 0.5 ? Math.PI / 2 : 0
+        base.rotation.y = turn
+        add(base, 'armor', 0, 0.1, 0, 0.94, 0.2, 0.56, seen ? 0x4a4d4c : 0x262d33)
+        add(base, 'armor', 0, 0.3, 0, 0.94, 0.26, 0.26, clad)
+        for (let k = -2; k <= 2; k++) add(base, 'block', k * 0.19, 0.31, 0, 0.07, 0.2, 0.275, seen ? 0xb9822c : 0x4f4228).rotation.x = 0
+        add(base, 'block', 0, 0.44, 0, 0.95, 0.03, 0.29, dark)
       } else {
         if (site === 'wreck') base.rotation.y = (p % 5 - 2) * 0.15
         add(base, 'armor', 0, 0.23, 0, 0.82, 0.46, 0.74, clad)

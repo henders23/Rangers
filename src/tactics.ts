@@ -118,6 +118,8 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
     executed: 0,
     raid: undefined as Raid | undefined,
     plan: undefined as StoryPlan | undefined,
+    // What the cover is made of, where the place matters.
+    look: '' as '' | 'archive' | 'lodgings',
     // Some of the other side have never done this before. What everyone calls them.
     green: '',
     weakened: false,
@@ -1002,7 +1004,12 @@ export function storyDeck(id: string, kits: boolean, roster: Roster) {
     t.cover = maps[id]
     t.walls = [t.cover[2], t.cover[5], t.cover[7]]
     if (id === 'witness' || id === 'ledger') t.objective = 37
+    if (id === 'ledger') {
+      t.look = 'archive'
+      t.log = 'Find Adair at the gold marker. Get back to the green airlock.'
+    }
     if (id === 'errand') {
+      t.look = 'lodgings'
       t.objective = 37
       t.green = 'Docker'
     }

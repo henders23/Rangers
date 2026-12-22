@@ -9,6 +9,8 @@ export const classes = {
 }
 export type Prize = keyof typeof classes
 export const limit = 2
+// What a borrowed ship can take.
+export const allyHull = 95
 export const repairRate = 3
 export type Escort = {
   model: Prize

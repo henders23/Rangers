@@ -1,5 +1,5 @@
 import type { Campaign, Mission } from './campaign.ts'
-import { apply, coda, name, type Effect } from './conduct.ts'
+import { apply, coda, legacy, name, type Effect } from './conduct.ts'
 import { profiles } from './roster.ts'
 import { factions, reputation } from './frontier.ts'
 
@@ -130,7 +130,7 @@ export const continuation: Mission[] = [
     briefing:
       'If it can’t switch them off, the Concession will sell them. Eleven million minds, in lots, as labour. The sale’s today, off Driftwatch, with canapés. A Patrol frigate is guarding it on a private contract, next to a Corsair on the same contract, and they’ve been told not to talk to each other. Stop the sale. Try not to hit the stock.',
     report:
-      'Lots one to nine are off the block and breathing, or whatever it is they do. Tolliver rings while the hull’s still hot. He isn’t angry. He’s read your file, and he thinks you’re wasted on rescue. There’s a retainer, and there’s a pension, and he’d like an answer by close of business.',
+      'Lots one to eight are off the block and breathing, or whatever it is they do. Tolliver rings while the hull’s still hot. He isn’t angry. He’s read your file, and he thinks you’re wasted on rescue. There’s a retainer, and there’s a pension, and he’d like an answer by close of business.',
   },
   {
     id: 'bounty',
@@ -207,9 +207,9 @@ export const continuation: Mission[] = [
     enemies: [],
     reward: 1050,
     briefing:
-      'It’s a distress call. The first twelve have been asking to come home for seventy years, and the Concession has been paying somebody to talk over them. If they come home, the lease is void. The post’s still out there with a Choir guard contract, and nobody’s told it the money’s stopped. Clear it and give them a channel',
+      'There’s a voice under the static. It’s been there for seventy years, and the Concession has been paying to have it talked over. The post’s still running, with a Choir guard contract, and nobody’s told it that the money’s stopped. Clear it, and give whoever that is a channel.',
     report:
-      '“Is somebody there?” It takes you a while to answer. The twelve can come home if someone else will watch the road. Give the keys to your ally or teach every port to run its own gate. What’s left of the Concession’s guard fleet is already on its way to the first gate.',
+      '“Is somebody there?” It takes you a while to answer. It’s the first shift. Twelve people took the gate for one night, seventy years ago, and they’ve been asking to come home ever since. If they do, the Concession’s lease is void. They can come home if someone else will watch the road. Give the keys to your ally or teach every port to run its own gate. What’s left of the Concession’s guard fleet is already on its way to the first gate.',
   },
   {
     id: 'dawn',
@@ -281,6 +281,7 @@ export function options(g: Campaign): [string, string][] {
       return [
         ['charter', 'Give each port a key'],
         ['keeper', 'Entrust the ' + factions[g.alliance]],
+        ...(g.conduct.deeds.comptroller === 'chair' ? [['tolliver', 'Tolliver has asked to stay'] as [string, string]] : []),
         // Only a captain with a name gets offered the other two.
         ...(name(g.conduct) === 'reaper' ? [['shift', 'Put the twelve back on shift · +' + recall + ' CR'] as [string, string]] : []),
         ...(name(g.conduct) === 'rescuer' && volunteer(g) >= 0 ? [['volunteer', profiles[volunteer(g)].name + ' is asking for the job'] as [string, string]] : []),
@@ -297,7 +298,7 @@ export function counsel(g: Campaign): [number, string] {
     case 'vault':
       return [1, 'Three offers. They all want the vault. Ask yourself which of them will still answer when it’s full.']
     case 'auction':
-      return [3, 'I’ve been on a retainer. They’re very polite. They never once ask you for anything until the once.']
+      return [3, 'I’ve been on a retainer. They’re very polite. They only ever ask you for one thing. You’ll know it when it comes.']
     case 'ninth':
       return [0, 'He had eleven million people working for him and he knew every one of their numbers. I checked. He never looked up a name.']
     default:
@@ -314,12 +315,13 @@ export function stakes(g: Campaign, choice: string) {
     refuse: 'He’ll put a price on the ship, and on everyone aboard. You’ll have hunters to deal with. The squad will like you for it.',
     retain: 'You work for the Concession now. There’s an eviction at Haven, and it’s your name on the notice. Vale and Rook won’t like it.',
     wire: 'You do his dirty work and you keep the receipts. The eviction’s still an eviction. The recordings will matter if he ever sees a courtroom.',
-    court: 'Witnesses, a jury, and his own books read out loud. It’ll cost you, and it’ll take all spring. The court sends a cutter to help at Haven.',
+    court: 'Witnesses, a jury, and his own books read out loud. It’ll cost you, and it’ll take as long as he likes. The court sends a cutter to help at Haven.',
     erase: 'You shoot him, and then you burn the morning they print him from. His safe’s open. Nobody will ever hear him explain it.',
     chair: 'Twelve people have been holding the first gate for seventy years. He can hold one for a week and see. It isn’t mercy, and it isn’t the other thing.',
     charter: 'Nobody runs it alone, so everybody argues. The twelve go home.',
     keeper: 'One hand on every gate in the sector. The twelve go home, and you hope you picked well.',
     shift: 'The lanes open on time. Twelve people go back in the chairs, and your squad watches you do it.',
+    tolliver: 'He’ll do it for nothing. He’ll do it for ever, if you let him. The twelve go home, and you’ve left him the gate.',
     volunteer: 'One shift, with a relief on the way. You’d be sending someone who trusts you, and flying without them for ' + watch + ' days.',
   }
   return list[choice] ?? ''
@@ -370,14 +372,15 @@ export function volunteer(g: Campaign) {
   const { trust } = g.conduct, best = Math.max(...trust.map((n, id) => (id < 6 || g.roster.members[id].hired ? n : -3)))
   return best >= 2 ? trust.findIndex((n, id) => n === best && (id < 6 || g.roster.members[id].hired)) : -1
 }
-export const finales = ['', 'charter', 'keeper', 'shift', ...profiles.map((_, i) => 'volunteer' + i)]
-export function epilogue(g: Campaign) {
-  if (!g.finale) return ''
+export const finales = ['', 'charter', 'keeper', 'shift', 'tolliver', ...profiles.map((_, i) => 'volunteer' + i)]
+function finalShift(g: Campaign) {
   const taken = g.finale.startsWith('volunteer') ? profiles[Number(g.finale.slice(9))] : undefined
   const end = taken
     ? taken.name + ' asks before you can. One shift, in the chair, with a door that opens from the inside and a relief on the way in the spring. The ports take turns after that, because nobody wants to be the one who left a Ranger waiting. There’s a kettle. You drop by whenever you’re passing, and you’re always passing.'
     : g.finale === 'shift'
-    ? 'They’re still in the hangar when you tell them. It takes two squads and most of an afternoon. The last pilot goes up the ramp without being pushed, and that’s the one you’ll remember. The lanes open on time. The ports pay on time. On the gate channel, twelve voices ask if anybody’s there, and you’ve had the speaker taken out of the bridge.'
+    ? 'They’re still in the hangar when you tell them. It takes two squads and most of an afternoon. The last pilot goes up the ramp without being pushed, and that’s the one you’ll remember. Oona Brandt walks him to the foot of it. She doesn’t speak to you, then or ever again. The lanes open on time. The ports pay on time. On the gate channel, twelve voices ask if anybody’s there, and you’ve had the speaker taken out of the bridge.'
+    : g.finale === 'tolliver'
+    ? 'He’s delighted. He asks for a lamp and a better chair, and he starts that night. The lanes open to the second. By spring he’s got a form for it. By summer he’s got a fee. It’s a small one, and it’s very fair, and it’s every ship there is.'
     : g.finale === 'charter'
     ? 'Every port gets a key and an argument about who holds it. The ' + factions[g.alliance] +
       ' signs first. The twelve get a pension, a street name, and a night’s sleep.'
@@ -386,17 +389,26 @@ export function epilogue(g: Campaign) {
         'The Accord grows a crystal grove at every gate. You can leave a memory there on your way through. People leave the bad ones.',
         'The Choir gives every copy a ship and a vote. Eleven million new captains set out past the Veil. Not one of them has to breathe.',
       ][g.alliance]
-  return end + ' ' + coda(g)
+  // The first twelve get to go home, unless you sent them back.
+  return end + (g.finale === 'shift' ? '' : ' The twelve go home. Oona and the last pilot take a flat over a chip shop, and they’re both late for everything.')
+}
+export function epilogue(g: Campaign) {
+  return g.finale ? finalShift(g) + ' ' + coda(g) : ''
 }
 // The ending, cut into beats short enough to read while something burns behind them.
+// Each thing you did gets a screen to itself, and only the ones that stuck.
+export const lastThings = 7
 export function lastWords(g: Campaign) {
   const beats: string[] = []
-  for (const line of epilogue(g).match(/[^.?!]+[.?!]+\s*/g) ?? []) {
+  for (const line of finalShift(g).match(/[^.?!]+[.?!]+\s*/g) ?? []) {
     const last = beats.length - 1
     if (last >= 0 && (beats[last] + line).length < 175) beats[last] += line
     else beats.push(line)
   }
-  return beats.map((b) => b.trim())
+  const { lines } = legacy(g), middle = lines.slice(1, -1).reverse()
+  const kept = new Set(middle.slice(0, lastThings - 2))
+  // Told in the order it happened, with what they call you at the end.
+  return [...beats, ...lines.slice(1, -1).filter((l) => kept.has(l)), ...(lines.length > 1 ? [lines.at(-1)!] : []), lines[0]].map((b) => b.trim())
 }
 
 // The curtain between acts. Shown once, when the decision that ends one act is signed.
@@ -408,7 +420,7 @@ export function curtain(g: Campaign): Curtain | undefined {
       return { act: 2, lines: [
         g.ending === shared ? 'You left the gate open. Eleven ships went through on the first morning, and nobody counted them.' : 'You gave the Patrol the gate. The first queue formed before the paint was dry.',
         'Three thousand six hundred and eighty-eight people came home. That should have been the end of it.',
-        'Then somebody sent you your own childhood, in a voice you didn’t know.'] }
+        g.ending === shared ? 'Then somebody sent you your own childhood, in a voice you didn’t know.' : 'Then your new key opened a customs channel, and there was a dead man’s signature on it.'] }
     case 'vault':
       return { act: 3, lines: [
         'Eleven million people, copied without asking, holding the doors open for everybody else.',
@@ -416,13 +428,13 @@ export function curtain(g: Campaign): Curtain | undefined {
         'Somebody has been renting those people out. There’ll be an invoice. There’s always an invoice.'] }
     case 'auction':
       return { act: 4, lines: [
-        g.conduct.deeds.tender === 'refuse' ? 'You said no to a man who has never been told no by anybody who lived through the quarter.' : 'You’re on the books now. It’s the best money you’ve ever been paid, and nobody in the mess will sit with you.',
+        g.conduct.deeds.tender === 'refuse' ? 'You said no. The last person to do that didn’t see out the quarter.' : 'You’re on the books now. It’s the best money you’ve ever been paid, and nobody in the mess will sit with you.',
         'Three hundred and twelve people died waiting at the Meridian Gate. You’ve been calling it bad luck.',
         'Page one says bring them home. You’ve read the other page.'] }
     case 'ninth':
       return { act: 5, lines: [
         { court: 'Tolliver’s in a cell at Haven with a clean towel. He’s asked for a pencil.', erase: 'There isn’t a Tolliver any more. There isn’t a morning they can print him from.', chair: 'Tolliver’s in the chair. On the second night he asked if anybody was there.' }[g.conduct.deeds.comptroller] ?? '',
         'A company isn’t a man. It has standing orders, and it has a fleet.',
-        'And underneath seventy years of static, twelve people are asking to come home.'] }
+        'And there’s a line in the books that Adair can’t explain. Seventy years of payments, for static.'] }
   }
 }

@@ -8,7 +8,9 @@ import { pose, sequence } from './playback.ts'
 import { fill, muster } from './soldier.ts'
 import { deploy, type Tactical } from './tactics.ts'
 
-export type Scene = 'title' | 'gate' | 'drift' | 'signal' | 'rangers' | 'vanguard' | 'reckoning' | 'dawn' | 'watchman'
+// What the contact scene is looking at. Set before the scene is raised.
+export const stranger = { ship: 'escort' as Ship, lamp: 0xffb35c }
+export type Scene = 'title' | 'gate' | 'drift' | 'signal' | 'rangers' | 'vanguard' | 'reckoning' | 'dawn' | 'watchman' | 'contact'
 export const story: { scene: Scene; seconds: number; heading: string; text: string }[] = [
   {
     scene: 'gate', seconds: 11.4, heading: 'The Meridian frontier',
@@ -632,6 +634,37 @@ export class Cinema {
       const x = wide ? -0.33 * aspect : 0.1
       this.camera.position.set(x + 0.12 * drift, 0.8, wide ? 2.75 : 3.4)
       this.camera.lookAt(x + 0.05 * drift, wide ? 0.72 : 0.3, -1)
+    }
+  }
+  // Something out there with its lights off. A searchlight goes over it, slowly.
+  private contact() {
+    this.planet(0x101a24, 0x2c3c4a, 26, 30, -16, -80, 20, 0x3a7a9a)
+    this.sun.position.set(26, 12, -110)
+    this.sun.scale.setScalar(26)
+    this.sun.material.color.setHex(0x8fb4c8)
+    this.key.intensity = 0.55
+    this.key.color.setHex(0xa9cbe0)
+    this.fill.intensity = 0.28
+    this.rim.intensity = 4.5
+    this.rim.position.set(6, 4, -9)
+    const ship = this.ship(stranger.ship, 7.5)
+    ship.position.set(-2.4, 0.3, -5.5)
+    this.accent.color.setHex(stranger.lamp)
+    const dust = this.field(700, 23, 2, 16, 0.05, 0x8fc4dc)
+    const lamp = this.sprite(stranger.lamp, 0)
+    lamp.scale.setScalar(0.32)
+    this.props.add(lamp)
+    this.update = (t) => {
+      ship.rotation.set(0.22 + Math.sin(t * 0.07) * 0.06, 0.9 + t * 0.018, 0.18 + Math.sin(t * 0.05) * 0.1)
+      dust.position.x = Math.sin(t * 0.04) * 0.6
+      // The beam comes round every nine seconds, and there's one light still on.
+      const pass = (t / 9) % 1
+      this.accent.intensity = 46 * Math.max(0, Math.sin(pass * Math.PI)) ** 3
+      this.accent.position.set(mix(-7, 2.5, pass), 1.6, -1.2)
+      lamp.position.set(-1.5, 0.75, -3.1)
+      lamp.material.opacity = (Math.sin(t * 1.7) + Math.sin(t * 4.1) > -0.6 ? 0.8 : 0.05)
+      this.camera.position.set(Math.sin(t * 0.05) * 0.5, 0.35, 4.6)
+      this.camera.lookAt(0.1, 0.1, -5)
     }
   }
   private vanguard() {
