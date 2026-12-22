@@ -146,13 +146,13 @@ function workshop() {
 let reflections: T.Texture | undefined
 // Combat is lit like film stock. Space scenes keep their original exposure.
 function grade(next: 'space' | 'battle' | 'board' | 'film' | 'set', outdoors = false, terrain = -1) {
-  const war = next === 'battle'
+  const war = next === 'battle' || next === 'space'
   const deck = next !== 'space' && !war && !lightMode
   renderer.toneMapping = deck ? T.ACESFilmicToneMapping : T.NoToneMapping
   renderer.toneMappingExposure = next === 'film' ? 1.75 : next === 'set' ? 1.15 : 1.4
   if (deck || (war && !lightMode)) reflections ??= workshop()
   scene.environment = deck || (war && !lightMode) ? reflections! : null
-  scene.environmentIntensity = next === 'set' ? 0.32 : next === 'film' ? 0.62 : war ? 0.7 : 0.55
+  scene.environmentIntensity = next === 'set' ? 0.46 : next === 'film' ? 0.62 : war ? 0.7 : 0.55
   const film = next === 'film'
   sky.intensity = deck ? (film ? 2.1 : 1) : 1.85
   sky.color.setHex(deck ? 0xd5dde2 : 0xe1efff)

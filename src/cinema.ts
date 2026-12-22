@@ -418,9 +418,9 @@ export class Cinema {
       crew.paint(t)
       ship.position.set(1.6 + drift * 0.25, 3.05 + Math.sin(t * 0.23) * 0.07, -11)
       ship.rotation.set(0.2, 1.98 + drift * 0.03, 0.02 * Math.sin(t * 0.17))
-      this.rim.intensity = 5
-      this.fill.intensity = 1
-      this.key.intensity = 4
+      this.rim.intensity = 7
+      this.fill.intensity = 1.5
+      this.key.intensity = 5.2
       const wide = aspect > 1.15
       if (!wide || shot === 0) {
         // Low and slow, coming in on four people who have done this before.
