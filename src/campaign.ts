@@ -107,7 +107,7 @@ export const missions: Mission[] = [
     briefing:
       'The Warden is parked across the gate. There’s a Veyri cruiser beside it, sent by the half of the Accord that didn’t invite you, and four thousand people are breathing each other’s air on the far side. You’ve been asking nicely for a week. Break the blockade. Then somebody has to hold the key.',
     report:
-      'They come through one at a time with their lights off. Three hundred and twelve didn’t last the wait.|They were nearly all on one deck of the Harrow, behind a sealed door. There were only three hundred and eight berths down there, and somebody puts the difference down to paperwork. The rest are home. Your bridge now has the only working gate key. The Patrol wants it, and the Veyri want nobody to have it. The insurers have sent a form, and a woman in a grey coat to fill it in.',
+      'They come through one at a time with their lights off. Three hundred and twelve didn’t last the wait.|They were nearly all on one deck of the Harrow, behind a sealed door. There were only three hundred and eight berths down there, and nobody can tell you what the other four were doing there. The rest are home. Your bridge now has the only working gate key. The Patrol wants it, and the Veyri want nobody to have it. The insurers have sent a form, and a woman in a grey coat to fill it in.',
   },
   {
     id: 'prize',

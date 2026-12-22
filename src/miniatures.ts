@@ -113,8 +113,9 @@ export class Parts {
     }
     const piece = joint(parent, x, y, z)
     piece.scale.set(w, h, d)
+    // A crowded deck loses a buckle, not the picture.
+    if (batch.parts.length >= this.capacity) return piece
     const index = batch.parts.push(piece) - 1
-    if (index >= this.capacity) throw Error('Deck instance budget exceeded')
     batch.mesh.setColorAt(index, paint.setHex(tint))
     return piece
   }

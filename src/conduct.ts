@@ -230,7 +230,7 @@ export const reckonings: Record<string, Reckoning> = {
     options: [
       { id: 'listen', label: 'Leave her running', detail: 'Take the codes it offers, and go.', mercy: 2, standing: [2, 1], trust: [[S, 1], [X, 1]],
         after: 'You stay longer than you meant to. You tell her that school’s fine. On the way out she tells you to wear a scarf.' },
-      { id: 'burn', label: 'Copy the codes and burn the archive', detail: 'Nobody gets to use her voice again. Or anyone’s.', dread: 2, credits: 250, standing: [2, -1], trust: [[A, 1], [V, 1], [S, -1]],
+      { id: 'burn', label: 'Copy the codes and burn the archive', detail: 'Nobody gets to use this one of her again. Or any of them.', dread: 2, credits: 250, standing: [2, -1], trust: [[A, 1], [V, 1], [S, -1]],
         after: 'It burns for nine minutes. She talks for six of them. She thinks it’s you having the bad dream. For a second every radio on the ship says your name.' },
     ],
   },

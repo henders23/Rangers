@@ -288,6 +288,41 @@ Fixed after round 9:
 
 Still open: these numbers come from bots, not people. Covering a ship in the auction is expensive in a ship with no refits. Careful play on hard now loses about one mission in every one or two campaigns, which may still be too few.
 
+## Round 10 scores
+
+Added: a signature move for each Ranger, an officer with the conn, and Crane, who learns how you fight. A designer who read the code and a player who used the mouse and keyboard scored that build before the fixes below. Then the story was rewritten and read cold twice by readers who saw only the script.
+
+| Area | Score |
+| --- | --- |
+| Progression | 8 |
+| Difficulty curve | 7 |
+| Tactical depth | 8 (designer), 7 (player, for feel) |
+| Ship combat | 7 (designer), 6 (player) |
+| Choice | 8 |
+| Clarity | 6 (designer), 5 (player) |
+| Interface | 5 |
+| Looks | 8 |
+| One more mission | 7 |
+
+| Story | First draft | Second draft |
+| --- | --- | --- |
+| Captivating | 8 | 8 |
+| Impact | 8 | 9 |
+| Thought-provoking | 8.5 | 9 |
+| Satisfying | 7 | 8.5 |
+| Clarity | 5.5 | 7 |
+| Grit | 8 | 8.5 |
+
+Fixed after round 10:
+
+- **The deck panel.** Three parts: what's going on, who you've got, and what they can do. End turn never moves. When space runs out, the first part scrolls before anything else.
+- **Crowded decks** no longer risk an error when too many pieces are on screen.
+- **Orders explain themselves.** A greyed signature move or officer's order says why. The camera names the move. Officers no longer speak in front of the target.
+- **A first battle without the drills** shows the main keys, one at a time.
+- **Story.** Gates, copies and chairs follow one set of rules. The captain has a mother in the archive. The missing four have names. The last choice costs something every way.
+
+Still open: nobody has scored the interface since those fixes, or the story since the last edits. All these scores come from AI reviewers and bots, not people. With several surrenders and a rescue in reach on a small laptop, the orders list still scrolls. Some side characters share the same dry voice.
+
 ## Work, in order
 
 1. **Consequence.** Old choices return in briefings, bills and the ending. Mercy can cost. Broken trust loses people.

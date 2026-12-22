@@ -27,7 +27,7 @@ Open the local address printed by Vite. Run `npm test` for simulation tests, `np
 
 - **Bridge** — Drag to inspect the ship. Scroll to zoom. Click the rotation hint to reset the camera. The sound control mutes the recorded effects, narration and score. **Settings** has separate volumes for effects and music.
 - **Mission board** — Start *The Silent Convoy* for a solo ship duel. *Hold the Line* starts a five-ship battle. *A Debt of Stars* takes you to Vela for a squad mission. The sector map also lets you travel directly. Each jump between connected stations takes a day.
-- **Ship combat** — Starts paused. Press Space to engage or pause. Click an enemy readout and select Hull, Weapons or Shields. Batteries fire automatically. Use minus to free reactor power, then plus to assign it. Each point adds battery speed, 1 shield per second or 13% evasion. Press T to fire a shield-piercing torpedo. The standard rack carries three per battle with six seconds between shots. Every third enemy volley is a **heavy salvo**: a lock warning appears first. From mission 4 the gap is sometimes only two volleys, too short for the thrusters to recharge every time. Four units in Batteries build up heat, and 14 seconds of it starts a fire in Gunnery. Press **V** for an evasive burn before it lands. Knocking out weapons silences a ship, but its crew brings the guns back after about 16 seconds, loaded with a heavy salvo. Each repair is quicker and tougher than the last, so silencing a ship buys time and doesn't win the fight. Destroying the generator strips shields and stops regeneration. Destroy or capture every hostile vessel. **Turn broadside** adds 6 battery damage and belt armour, but takes torpedo tubes and evasion offline. **Face bow** restores them. Turning resets battery charge and needs working engines.
+- **Ship combat** — Starts paused. Press Space to engage or pause. Click an enemy readout and select Hull, Weapons or Shields. Batteries fire automatically. Use minus to free reactor power, then plus to assign it. Each point adds battery speed, 1 shield per second or 13% evasion. Press T to fire a shield-piercing torpedo. The standard rack carries three per battle with six seconds between shots. Every third enemy volley is a **heavy salvo**: a lock warning appears first. From mission 4 the gap is sometimes only two volleys, too short for the thrusters to recharge every time. Four units in Batteries build up heat, and 14 seconds of it starts a fire in Gunnery. Press **V** for an evasive burn before it lands. Knocking out weapons silences a ship, but its crew brings the guns back after about 16 seconds, loaded with a heavy salvo. Each repair is quicker and tougher than the last, so silencing a ship buys time and doesn't win the fight. Destroying the generator strips shields and stops regeneration. Destroy or capture every hostile vessel. **Turn broadside** adds 6 battery damage and belt armour, but takes torpedo tubes and evasion offline. **Face bow** restores them. Turning resets battery charge and needs working engines. Whoever has **the conn** gets one order of their own per battle, on **O**. Choose who that is on the Command screen. Commanders get two.
 - **Boarding** — Click a Ranger or use 1–3 (also 4 on a four-person strike). Click a blue square to move up to four steps by default or click a red target to shoot. The percentage is the hit chance. Each unit gets two actions per round. Cover on the side facing a shooter reduces their hit chance by 25 percentage points at ranges beyond one tile. Brace adds 25 for one enemy phase. Walls and closed doors block sight. Press W to spend your remaining actions on overwatch and shoot a moving hostile. The medic can heal once per round. E ends your turn. Clear the deck on rescue and relay missions. Once nobody is left to fight or on the way, **Finish the job** ends the sortie without the walk. A ship capture requires control of the bridge.
 - **Shipyard** — Repair damage and buy upgrades with mission credits. Shields and ammunition replenish between missions. The log records your decisions.
 
@@ -56,6 +56,14 @@ Each attack costs **1 AP**. Click an enemy for a standard shot, or use the four 
 **Blast preview** shows the affected tiles, damage to known units and any expected casualties. Overlapping blasts add together. Select another tile to adjust your aim. Throwing a grenade or hitting a tank requires confirmation. Check for friendly fire, especially if the engineer is with your squad.
 
 **Flanking** works for both sides. A shield protects against shots coming from that side of the target. A gold ↗ on a movement tile shows a position with a flanking shot on a visible enemy. The same arrow on an enemy means the active Ranger bypasses its cover. Brace still applies.
+
+### Signature moves
+
+Each Ranger has one move nobody else has, from Sergeant upwards. Press **X**, or use the gold star button. It works once a job, and twice after 260 XP. The button's tooltip says what it does and why it's greyed out. The action camera names it.
+
+### Crane
+
+The Concession's loss adjuster turns up on four story jobs and writes down how you fight. Lean on one habit and later enemies arrive ready for it: they shrug off some of a grenade, step round overwatch, hit back in melee or keep moving at long range. Change your habits and her notes go stale. She leaves when she's hurt. From her second visit, pin her as she tries and she gives up.
 
 ### Guided drills
 
@@ -265,11 +273,11 @@ Run `npm run balance` for a reproducible comparison of combat tactics. See [rele
 
 The campaign is fifteen story missions in five acts. Each act opens on a title card that remembers what you did. The mission board keeps optional contracts available between story operations and after the ending.
 
-1. **The Silent Convoy** follows a distress call to Meridian Gate. Your gate policy grants access to a different lead and improves standing with the Patrol or Choir.
-2. **The First Signal** traces the crossing back to its engineer. Rescue the witness, capture the memory vault and choose a partner.
-3. **Other People's Money** finds out who was paid while the gate was shut. Blow up a toll house, break up an auction, and decide what to do with the Concession's offer: refuse it, take the retainer, or take it and wear a wire.
-4. **Page Nine** goes after the man who signs the cheques. Fight off a bounty on your ship, or run an errand for him if you took his money. Raid the counting house, then beat the yacht *Perpetuity* in a ship battle and board her. Try him, shoot him, or put him to work.
-5. **Borrowed Light** calls in every favour. Friends you made earlier bring ships to Haven, and people you wronged don't. Your partner reinforces the final battle at Far Beacon. Choose a custodian or give every port its own key.
+1. **Four Thousand** follows a distress call to the Meridian Gate, where a convoy is waiting in the dark. Your gate policy grants access to a different lead and improves standing with the Patrol or Choir.
+2. **Eleven Million** finds out what a gate keeps. Rescue the engineer who built the first one, capture the memory vault and choose a partner.
+3. **Lot Sixty** finds out who's been renting it out. Blow up a toll house, break up an auction, and decide what to do with the Concession's offer: refuse it, take the retainer, or take it and wear a wire.
+4. **Three Hundred and Twelve** goes after the man who signs the cheques. Fight off a bounty on your ship, or run an errand for him if you took his money. Raid the counting house, then beat the yacht *Perpetuity* in a ship battle and board her. Try him, shoot him, or put him to work.
+5. **Twelve** calls in every favour. Friends you made earlier bring ships to Haven, and people you wronged don't. Your partner reinforces the final battle at Far Beacon. Then somebody has to sit down in the first chair.
 
 **The story so far**, on the bridge and in the log, lays out all five acts with what you chose, how each one ended and who owes you.
 

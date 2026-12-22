@@ -186,7 +186,7 @@ export class Interior {
   private lying = new Map<number, number>()
   private owner?: string
   private scars = new Set<number>()
-  private units = new Parts(1000)
+  private units = new Parts(1800)
   private actors: ReturnType<typeof figure>[] = []
   private track = sequence([])
   private start = 0

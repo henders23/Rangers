@@ -550,7 +550,7 @@ header nav .dot {
   overflow: hidden;
   border: 1px solid var(--edge);
 }
-.orders:has(.surrender) > p {
+.orders:has(.surrender) .facts > p {
   display: none;
 }
 

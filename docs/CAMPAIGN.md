@@ -43,21 +43,25 @@ At every station, the captain can take a paid sabotage, assassination or hostage
 
 A raised gallery changes the firing angles. A marksman can cover the upper deck while another Ranger disables machinery or reaches a captive. The round-three arrivals reward teams that can move quickly or hold an entry point. A raid ends when the objective is complete, even if guards remain.
 
-## The First Signal
+## What a gate needs
+
+The rules the script keeps to: somebody has to sit in a gate, awake, to hold it open. A night is a night if you're relieved, and doesn't end if you're not. Copies of everyone who crosses do the steering. Machine minds were run off from those copies. Putting a copy back into a body costs as much as a frigate. `src/script.ts` holds the lines that depend on your ally and on what you did about your mother.
+
+## Eleven Million
 
 The crossing keeps a copy of each traveller. A message from the Choir or an intercepted manifest leads the Rangers to the engineer who built the gate. Bringing the engineer back and capturing a Warden reveals how many people still hold passages open. The captain can support the Patrol evacuation, find sanctuary with the Veyri or transfer the imprints to a new generation of Wardens.
 
-## Other People's Money and Page Nine
+## Lot Sixty, and Three Hundred and Twelve
 
 A gate that stays shut makes somebody rich. Acts three and four follow the money: a toll house on the only open lane, an auction of rescued people's debts, and an offer of steady pay from the Meridian Concession. The offer is the hinge. Refusing it puts a price on the ship. Taking it means serving a notice on people who can't pay. Recording it costs credits later and helps in court.
 
 The counting house shows why 312 people died waiting at the gate. The comptroller behind it, Tolliver, is waiting aboard his yacht. A court, a bullet or a shift on the gate all end his career, and each changes who turns up at the end.
 
-## Borrowed Light
+## Twelve
 
 The muster at Haven counts the player's friends. Each one is somebody a past choice kept alive or kept faith with. Up to three bring a ship.
 
-The last act brings the first twelve volunteers home. A shared charter lets each station run its own crossing. Handing control to an ally produces a different policy for each alliance. The captain can continue patrols and rescues after the decision.
+The last act brings the first twelve volunteers home. A shared charter puts everyone on a rota, one night each, and the captain goes first. Handing control to an ally produces a different policy for each alliance. The captain can continue patrols and rescues after the decision.
 
 ## Councils and contacts
 
@@ -65,7 +69,7 @@ Seven missions open with a council: The Gate, The Toll House, the auction, Small
 
 Thirteen contacts drift through the frontier between missions. Four of them are one story, told in order, about a ship with Vanguard's number. `src/contacts.ts` holds them all.
 
-A captain who put Tolliver back in his chair can leave him the gate at the end. Every captain is offered the 312 back in exchange for the twelve. The epilogue shows only the seven or so things that mattered most, one screen each: Tolliver, then one from every act.
+A captain who put Tolliver back in his chair can leave him the gate at the end. Every captain is offered the 312 back in exchange for the twelve. The epilogue shows only the ten or so things that mattered most, one screen each: Tolliver, then one from every act.
 
 ## Development order
 

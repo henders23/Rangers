@@ -3130,8 +3130,8 @@ canvas.deck.filming {
   color: #ffdc7a;
   text-shadow: 0 1px 3px #121821;
 }
-.orders.targeting > button.full,
-.orders.targeting > .fieldHint {
+.orders.targeting .acts > button.full,
+.orders.targeting .fieldHint {
   display: none;
 }
 
@@ -3174,7 +3174,7 @@ canvas.deck.filming {
   background: linear-gradient(155deg, #15283af5, #07111ef7 65%);
   box-shadow: 0 12px 35px #0007;
 }
-.tactical .orders > small {
+.tactical .orders .facts > small {
   color: #daeaf7;
 }
 .waveReadout {

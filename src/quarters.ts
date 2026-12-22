@@ -334,7 +334,7 @@ export const scenes: Record<string, Scene> = {
     line: 'I was told that I was built. I would like one other person to know. Then I would like to know what he cost.',
     options: [
       { id: 'look', label: 'Look at the number', detail: 'It asked you to.', trust: [[A, 2]],
-        after: 'It’s forty credits. The kettle was forty credits. You tell AX-4 they were robbed, and it thinks about that for some time. “Yes,” it says. “They were.”' },
+        after: 'It’s forty credits. You’ve paid more for a kettle. You tell AX-4 they were robbed, and it thinks about that for some time. “Yes,” it says. “They were.”' },
       { id: 'burn', label: 'Burn it without looking', detail: 'It isn’t a price any more.', morale: 3, trust: [[A, 1]],
         after: 'It holds the page while you light it. It doesn’t let go until quite late on. There’s a mark on its thumb now, and it won’t have it buffed out.' },
       { id: 'joke', label: 'Tell it you’d have gone higher', detail: 'Read the room, Captain.', dread: 1, trust: [[A, -1], [K, 1]],
@@ -373,7 +373,7 @@ export const scenes: Record<string, Scene> = {
     line: 'They were asking for their mums. We had a laugh about it. Somebody did the voice.',
     options: [
       { id: 'names', label: 'Read the names out with her', detail: 'There are two hundred and six.', mercy: 1, morale: -2, trust: [[V, 2], [X, 1]],
-        after: 'You take a page each. By the end most of the crew are stood in the corridor. When you get to the last one, IX-7 says “Present.” It isn’t one of them. It just didn’t think that somebody should have to not answer.' },
+        after: 'You take a page each. By the end most of the crew are stood in the corridor. When you get to the last one, IX-7 says “Present.” It isn’t one of them. It just didn’t think that the last one should go unanswered.' },
       { id: 'orders', label: 'Tell her she was following orders', detail: 'She was.', dread: 1, trust: [[V, -1]],
         after: '“Yeah,” she says. “That’s what I’m stuck on.”' },
       { id: 'log', label: 'Find the call in the log', detail: 'It’ll still be there. They always keep it.', trust: [[V, 1]], xp: [[V, 25]],

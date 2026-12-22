@@ -49,7 +49,7 @@ test('the best ending closes on the knock, and every other one on somebody you g
     g.finale = finale
     g.completed = missions.filter((m) => m.story).map((m) => m.id)
     g.quarters.told = { forty: 'names', captain: 'tell', four: 'us' }
-    assert.match(lastWords(g).at(-1)!, finale === 'charter' ? /the relief\.$/ : /IX-7/, finale)
+    assert.match(lastWords(g).at(-1)!, finale === 'charter' ? /the relief\.$/ : finale === 'keeper' ? /chair four/ : /IX-7/, finale)
     assert.equal(new Set(lastWords(g)).size, lastWords(g).length, finale + ' says something twice')
   }
 })

@@ -1182,7 +1182,7 @@ export function endTurn(t: Tactical, random = Math.random) {
   t.log =
     events.join('  ·  ') ||
     (living(t, true).length
-      ? t.field ? 'No fire detected. Sweep the dark rooms for contacts.' : 'Drones advancing.'
+      ? t.field ? living(t, true).some((e) => spotted(t, e.pos)) ? 'You can see them. They’re holding their fire.' : 'No fire detected. Sweep the dark rooms for contacts.' : 'Drones advancing.'
       : t.extraction
         ? 'Deck clear. Return the engineer to the airlock.'
         : t.terrain >= 0
