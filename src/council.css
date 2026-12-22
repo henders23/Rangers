@@ -1144,3 +1144,10 @@ body:has(.panel [data-act='loadout']) canvas.bridge {
     margin-bottom: 0;
   }
 }
+.contact em {
+  white-space: nowrap;
+}
+.enemy:has(> :nth-child(3)) .contact em {
+  flex-basis: 100%;
+  grid-column: 1 / -1;
+}

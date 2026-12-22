@@ -12,7 +12,7 @@ export const woundOf = (ship: T.Object3D) => wounds.get(ship)
 export const reopen = (from: T.Material, to: T.MeshStandardMaterial) => skins.get(from)?.(to)
 
 // Call before the body's hung on its pivot, while its matrices are still its own.
-export function wound(ship: T.Object3D, body: T.Object3D) {
+export function wound(ship: T.Object3D, body: T.Object3D, side = 0) {
   const w: Wound = { harm: { value: 0 }, seats: { value: Array.from({ length: breaches }, () => new T.Vector3(9, 9, 9)) }, far: { value: 0 }, parts: [], found: false }
   body.updateMatrixWorld(true)
   body.traverse((o) => {
@@ -22,14 +22,14 @@ export function wound(ship: T.Object3D, body: T.Object3D) {
     const cut = (m: T.MeshStandardMaterial) => {
       m.side = T.DoubleSide
       m.onBeforeCompile = (shader) => {
-        Object.assign(shader.uniforms, { hull, harm: w.harm, seats: w.seats, far: w.far, flicker })
+        Object.assign(shader.uniforms, { hull, harm: w.harm, seats: w.seats, far: w.far, flicker, side: { value: side } })
         shader.vertexShader = shader.vertexShader
           .replace('#include <common>', '#include <common>\nuniform mat4 hull;\nvarying vec3 vHull;')
           .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHull=(hull*vec4(transformed,1.)).xyz;')
         shader.fragmentShader = shader.fragmentShader
           .replace('#include <common>', `#include <common>
 uniform vec3 seats[${breaches}];
-uniform float harm, flicker, far;
+uniform float harm, flicker, far, side;
 varying vec3 vHull;
 float speck(vec3 p){ return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453); }
 float torn(vec3 p){
@@ -53,6 +53,11 @@ if(harm>0.){
   if(!gl_FrontFacing) outgoingLight=vec3(1.5,.34,.05)*pow(ember,4.)*.8+vec3(.02,.006,.003);
   else outgoingLight+=vec3(1.7,.46,.07)*smoothstep(-.011,.002,gone)*(.15+1.1*ember*ember);
 }
+// Theirs catch a dirty red light along the edges and ours a cold one, so you
+// know who's who before you've read a name.
+float edge=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),3.);
+if(side>0.) outgoingLight=outgoingLight*vec3(1.02,.8,.68)+vec3(.55,.07,.03)*edge*.27;
+else if(side<0.) outgoingLight+=vec3(.1,.3,.5)*edge*.4;
 // Ships further off sink into the murk between here and there.
 outgoingLight=mix(outgoingLight,vec3(.012,.022,.034)+dot(outgoingLight,vec3(.3,.5,.2))*vec3(.3,.36,.44),far);
 #include <opaque_fragment>`)

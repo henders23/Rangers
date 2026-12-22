@@ -226,6 +226,9 @@ const burners: Partial<Record<Ship, Burners>> = {
   machine: { at: pairs([[0, 0.05], [0.06, 0.01], [0, -0.1]]), z: -0.503, size: 0.07, tint: 0xd070ff },
   raider: { at: pairs([[0.05, -0.08], [0.08, -0.02], [0, -0.03]]), z: 0.505, size: 0.075, tint: 0xff6a20 },
 }
+const hot = new T.SpriteMaterial({ map: ember, color: 0xff5a18, ...luminous })
+const hotHaze = hot.clone()
+hotHaze.opacity = 0.2
 function engineGlow(root: T.Group, ship: Ship) {
   const set = burners[ship]
   if (!set) return
@@ -276,7 +279,16 @@ function vessel(id: string, ship: Ship, x: number, y: number, size: number, angl
           o.material = (o.material as T.MeshStandardMaterial).clone()
           o.material.color.multiply(new T.Color(paint))
         })
-      if (mode === 'battle' && !lightMode && objects.get(id) === pivot) wound(pivot, body)
+      if (mode === 'battle' && !lightMode && objects.get(id) === pivot) {
+        const foe = id.startsWith('e')
+        wound(pivot, body, foe ? 1 : -1)
+        if (foe && ship !== 'alien' && ship !== 'machine')
+          body.traverse((o) => {
+            if (!(o instanceof T.Sprite)) return
+            o.material = o.material.opacity < 1 ? hotHaze : hot
+            o.scale.multiplyScalar(1.15)
+          })
+      }
       pivot.add(body)
       dirty = true
       if (id === 'hero') document.body.classList.add('ready')
