@@ -75,6 +75,7 @@ import '@fontsource/ibm-plex-mono/latin-500.css'
 import './style.css'
 import './personnel.css'
 import './title.css'
+import './mobile.css'
 import {
   createElement,
   Orbit,
@@ -273,7 +274,9 @@ let chapter = 0,
   chapterTime = 0,
   replay = false
 const prefs = preferences()
-const keyName = (k: Action) => keyLabel(prefs.keys[k])
+const handheld = matchMedia('(hover: none) and (pointer: coarse)').matches
+const taps: Partial<Record<Action, string>> = { pause: 'Tap the gold button', torpedo: 'Torpedo', evade: 'Evasive burn' }
+const keyName = (k: Action) => (handheld && taps[k]) || keyLabel(prefs.keys[k])
 let incoming: Campaign | undefined, binding: Action | undefined
 let g = restore()
 // The outcome stays on screen after the campaign has recorded the choice.
@@ -348,6 +351,8 @@ function icon(data: IconNode) {
   return iconCache.get(data)!
 }
 function btn(action: string, label: string, cls = '', disabled = false, title = '', style = '') {
+  // No keyboard, no shortcut hints.
+  if (handheld) label = label.replace(/ ?\[[^\]<]{1,22}\]/g, '')
   return `<button class="${cls}" ${style ? 'style="' + style + '"' : ''} data-act="${action}" ${disabled ? 'disabled' : ''} ${title ? 'title="' + title + '" aria-label="' + title + '"' : ''}>${label}</button>`
 }
 function escapeText(value: string) {
@@ -1786,7 +1791,7 @@ function cameraControls() {
           : 'Enable action camera'
         : 'Action camera unavailable with reduced motion',
     ) +
-    '</div><div>' +
+    '</div><div class="viewModes">' +
     views.map((v, i) => btn('view:' + i, v, prefs.view === v ? 'current' : '')).join('') +
     '</div><div>' +
     btn('rotate:-1', icon(RotateCcw), '', false, 'Rotate left') +
@@ -1799,13 +1804,21 @@ function cameraControls() {
   )
 }
 function renderTactics(t: Tactical) {
+  let fresh = false
   if (lastDeck !== t) {
     lastDeck = t
     aimAt('')
     camera.field = t.field
     camera.reset()
+    fresh = true
   }
-  camera.frame(prefs.view)
+  // Phones get a taller window and start close to the squad.
+  const small = innerWidth <= 720
+  camera.aspect = small ? innerWidth / Math.min(innerWidth, innerHeight * 0.46) : 1.5
+  if (fresh && small && t.field) {
+    camera.step = 3
+    camera.frame(prefs.view, active(t).pos)
+  } else camera.frame(prefs.view)
   const landing = t.terrain >= 0
   const operation = landing
     ? 'Collect sample'
@@ -2677,16 +2690,30 @@ ui.addEventListener(
   },
   { passive: false },
 )
+addEventListener('resize', () => {
+  if (tactical && !film && !stage) render()
+})
 ui.addEventListener('contextmenu', (e) => {
   if ((e.target as Element).closest('.board')) e.preventDefault()
 })
+let dragged = false
 ui.addEventListener('pointerdown', (e) => {
+  dragged = false
   const board = (e.target as Element).closest<HTMLElement>('.board')
-  if (!board || !camera.step || e.button !== 2) return
-  board.setPointerCapture(e.pointerId)
+  const touch = e.pointerType === 'touch'
+  if (!board || !camera.step || (e.button !== 2 && !touch)) return
+  // A finger has to travel before a tap becomes a drag.
+  let travel = touch ? 0 : 99
+  if (!touch) board.setPointerCapture(e.pointerId)
   let x = e.clientX,
     y = e.clientY
   board.onpointermove = (event) => {
+    if (touch && travel < 9) {
+      travel = Math.hypot(event.clientX - x, event.clientY - y)
+      if (travel < 9) return
+      board.setPointerCapture(event.pointerId)
+      dragged = true
+    }
     if (!board.hasPointerCapture(event.pointerId)) return
     camera.pan((event.clientX - x) / board.clientWidth, (event.clientY - y) / board.clientHeight)
     x = event.clientX
@@ -2702,6 +2729,10 @@ ui.addEventListener('click', (e) => {
   const el = e.target as HTMLElement
   const button = el.closest<HTMLButtonElement>('[data-act]')
   audio.unlock()
+  if (dragged) {
+    dragged = false
+    return
+  }
   if (button && !button.disabled) {
     audio.play('click', { gain: 0.5 })
     command(button.dataset.act!)

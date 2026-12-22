@@ -15,6 +15,8 @@ export class TacticalCamera {
   field?: Battlefield
   rotation = 0
   step = 0
+  // Width over height. Phones use a squarer window.
+  aspect = 1.5
   private overhead = false
   private offset = new T.Vector2()
   get zoom() {
@@ -38,6 +40,9 @@ export class TacticalCamera {
     const yaw = T.MathUtils.degToRad(angle + this.rotation * 90)
     const cam = mode === 'Tactical' ? this.perspective : this.ortho
     this.camera = cam
+    this.perspective.aspect = this.aspect
+    this.ortho.right = 5 * this.aspect
+    this.ortho.left = -this.ortho.right
     this.overhead = mode === 'Overhead'
     const halfWidth = this.field ? fieldWidth / 2 : 4
     const halfDepth = this.field ? fieldHeight / 2 : 3

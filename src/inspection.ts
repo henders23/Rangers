@@ -83,12 +83,11 @@ function turntable() {
     // a campaign order or awards XP. A slider also supports reduced motion.
     const controls = document.createElement('div')
     controls.className = 'motionPreview'
-    controls.innerHTML = '<div></div><input aria-label="Animation position" type="range" min="0" max="1000" value="0">'
-    const slider = controls.querySelector('input')!
+    controls.innerHTML = '<div></div>'
     const from = u.pos, to = from + 4
     const shot = { kind: 'fire', actor: 0, target: 1, from, to, hit: true, down: false } as const
     const moves: [string, Cue, number][] = [
-      ['Peek', shot, 0.33],
+      ['Fire', shot, 0.33],
       ['Reload', { kind: 'reload', actor: 0, from, to }, 0.56],
       ['Strike', { ...shot, attack: 'melee', to: from + 1 }, 0.46],
       ['Hit', { ...shot, actor: 1, target: 0, from: to, to: from }, 0.55],
@@ -96,13 +95,12 @@ function turntable() {
     let choice = 0
     function paint(progress: number) {
       const [name, cue] = moves[choice]
-      preview.cover = name === 'Peek' ? [from - 8] : []
+      preview.cover = name === 'Fire' ? [from - 8] : []
       const track = sequence([cue], true)
       const time = progress * track.duration
       const sample = pose(preview, 0, track, time)
       // Centre the moving model on the inspection ring, retaining all joints.
       place({ ...sample, x: 0, y: 0, z: -0.24 * sample.lunge, angle: 0 }, time / 1000, -1)
-      slider.value = String(Math.round(progress * 1000))
       parts.update()
       draw()
     }
@@ -132,11 +130,6 @@ function turntable() {
       }
       controls.firstElementChild!.append(button)
     })
-    slider.oninput = () => {
-      cancelAnimationFrame(frame)
-      select(choice)
-      paint(slider.valueAsNumber / 1000)
-    }
     el.append(controls)
   }
 }

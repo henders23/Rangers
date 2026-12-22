@@ -1,0 +1,554 @@
+/* Phones: one column, thumb navigation, and a taller battlefield. */
+@media (max-width: 720px) {
+  :root {
+    --head: 54px;
+    --pad: 16px;
+    --deck: 100vw;
+    --tabs: 58px;
+  }
+  body:has(header) #ui {
+    overflow: hidden;
+  }
+  header {
+    justify-content: space-between;
+    padding: 0 14px;
+  }
+  .brand {
+    font-size: 20px;
+    letter-spacing: 3px;
+    gap: 8px;
+  }
+  .brand img {
+    width: 34px;
+  }
+  .resources {
+    gap: 14px;
+    font-size: 13px;
+  }
+  .tools {
+    gap: 6px;
+  }
+  .tools button {
+    width: 40px;
+    height: 40px;
+  }
+  header nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 6;
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0;
+    height: var(--tabs);
+    background: #050c16f5;
+    border-top: 1px solid var(--edge);
+  }
+  header nav button {
+    flex-direction: column;
+    gap: 4px;
+    height: 100%;
+    min-width: 0;
+    padding: 0;
+    font-size: 11px;
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+  header nav button svg {
+    display: block;
+    width: 20px;
+    height: 20px;
+  }
+  /* Bridge */
+  .identity {
+    top: calc(var(--head) + 22px);
+    left: 16px;
+    right: 16px;
+  }
+  .identity h1 {
+    font-size: 40px;
+  }
+  .hud {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    inset: auto 16px calc(var(--tabs) + 14px);
+    width: auto;
+  }
+  .mission {
+    order: -1;
+    width: auto;
+    padding: 18px 20px;
+  }
+  .status {
+    width: auto;
+    padding: 10px 14px;
+    background: #07131fb8;
+  }
+  .status .stat {
+    margin-top: 6px;
+  }
+  /* Panels and full pages */
+  .scrim {
+    padding: 10px;
+    padding-bottom: calc(var(--tabs) + 10px);
+  }
+  .fight .scrim {
+    padding-bottom: 10px;
+  }
+  .panel {
+    width: 100%;
+    max-height: 100%;
+    padding: 20px 18px;
+    box-sizing: border-box;
+  }
+  .panel h2,
+  .rosterTitle h2 {
+    font-size: 32px;
+  }
+  .missionBrief,
+  .crewLayout,
+  .atlasGrid,
+  .departments,
+  .prefs {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .missionBrief > div {
+    min-width: 0;
+  }
+  .panel .actions {
+    position: sticky;
+    bottom: -20px;
+    margin: 14px -18px -20px;
+    padding: 12px 18px;
+    background: #0a1522;
+    border-top: 1px solid var(--edge);
+  }
+  .panel .actions button {
+    flex: 1;
+    min-width: 0;
+    padding: 0 10px;
+  }
+  .full {
+    white-space: normal;
+  }
+  .contract {
+    padding: 12px;
+    gap: 10px;
+  }
+  .barracks,
+  .atlas {
+    display: block;
+    bottom: var(--tabs);
+    padding: 16px;
+    overflow: hidden auto;
+  }
+  .rosterFrame,
+  .mapFrame {
+    width: 100%;
+  }
+  .rosterTitle {
+    display: block;
+  }
+  .rosterTitle > div:last-child {
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .rosterTitle > div:last-child button {
+    flex: 1 1 40%;
+    min-width: 0;
+    padding: 0 8px;
+  }
+  .crewLayout > aside {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 12px;
+    max-height: none;
+  }
+  .crewLayout > aside > :not(button) {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  .crewLayout > aside button {
+    margin: 0;
+    min-width: 0;
+  }
+  .dossier,
+  .loadout {
+    min-height: 0;
+  }
+  .crewLayout {
+    grid-template-rows: none !important;
+    height: auto !important;
+  }
+  .crewLayout > aside,
+  .dossier,
+  .loadout {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .dossier .turntable {
+    flex: none;
+    height: 340px;
+  }
+  .loadout {
+    padding: 16px;
+  }
+  .departments .department {
+    display: grid;
+    grid-template-columns: 104px minmax(0, 1fr);
+  }
+  .department .deptTitle {
+    grid-column: 1 / -1;
+  }
+  .department .officerPic {
+    width: 104px;
+    height: 104px;
+  }
+  .shipCompany {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .atlasGrid .starChart {
+    height: 380px;
+  }
+  .stationPane {
+    height: auto;
+  }
+  .hangar {
+    display: block;
+    bottom: var(--tabs);
+    overflow: hidden auto;
+    pointer-events: auto;
+  }
+  .hangar aside {
+    margin-top: 300px;
+    border-right: 0;
+  }
+  .hangar .inspectHUD {
+    display: block;
+    padding: 16px;
+    background: #07121ef2;
+  }
+  .hangar .inspectBottom .shipStats {
+    flex-wrap: wrap;
+  }
+  canvas.inspect {
+    inset: var(--head) 0 auto;
+    width: 100%;
+    height: 300px;
+  }
+  .exploration {
+    bottom: var(--tabs);
+  }
+  .chartTitle {
+    top: 12px;
+    left: 16px;
+  }
+  .systemScene {
+    inset: 62px 0 auto;
+    height: 38%;
+  }
+  .chartFooter {
+    display: none;
+  }
+  .surveyPanel {
+    inset: auto 0 0;
+    width: auto;
+    height: 47%;
+    border-radius: 0;
+    border-width: 1px 0 0;
+  }
+  /* Ground combat */
+  canvas.deck,
+  .board {
+    inset: 96px auto auto 0;
+    width: 100vw;
+    height: min(100vw, 46dvh);
+    transform: none;
+    left: 0;
+  }
+  canvas.deck.filming {
+    inset: 0;
+    height: 100%;
+  }
+  .board {
+    touch-action: none;
+  }
+  .combatHead {
+    height: 48px;
+    padding: 0 12px;
+  }
+  .combatHead > div:first-child {
+    min-width: 0;
+  }
+  .combatHead small {
+    display: none;
+  }
+  .combatHead h3 {
+    overflow: hidden;
+    margin: 0;
+    font-size: 20px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .combatHead .secondary {
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 14px;
+  }
+  .cameraBar {
+    position: absolute;
+    inset: 48px 0 auto;
+    z-index: 3;
+    justify-content: space-between;
+    height: 48px;
+    padding: 4px 8px;
+    gap: 4px;
+    background: #060f1ae0;
+  }
+  .cameraBar .viewModes {
+    display: none;
+  }
+  .cameraBar button {
+    min-width: 42px;
+    height: 40px;
+  }
+  .panHint {
+    display: none;
+  }
+  .tactical .orders {
+    inset: calc(96px + min(100vw, 46dvh)) 0 34px;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 6px;
+    width: auto;
+    max-width: none;
+    max-height: none;
+    padding: 8px 10px;
+    transform: none;
+    border-width: 1px 0 0;
+  }
+  .tactical .orders > * {
+    flex: 1 1 100%;
+    margin: 0 !important;
+  }
+  .tactical .orders > small {
+    display: none;
+  }
+  .tactical .orders > button:not(.full) {
+    display: grid;
+    flex: 1 1 28%;
+    grid-template-columns: 30px auto 1fr;
+    gap: 0 6px;
+    height: 46px;
+    min-width: 0;
+    padding: 2px 6px;
+    overflow: hidden;
+    font-size: 13px;
+    text-align: left;
+  }
+  .tactical .orders > button:not(.full) .portrait {
+    grid-row: 1 / 3;
+    width: 30px;
+    height: 34px;
+  }
+  .tactical .orders > button:not(.full) strong {
+    grid-column: 2 / -1;
+    min-width: 0;
+  }
+  .tactical .orders > button:not(.full) b {
+    margin: 0;
+    font-size: 12px;
+  }
+  .orders p {
+    font-size: 14px;
+    line-height: 1.35;
+  }
+  .tactical .orders .fieldHint {
+    display: none;
+  }
+  .tactical .orders .full {
+    min-height: 44px;
+    font-size: 15px;
+  }
+  .tactical .orders > button.full {
+    flex: 1 1 45%;
+  }
+  .combatTools {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  .surrender > div {
+    grid-template-columns: 1fr 1fr;
+  }
+  .surrender button {
+    min-height: 44px;
+  }
+  .ticker {
+    inset: auto 0 0;
+    height: 34px;
+    overflow: hidden;
+    padding: 4px 10px;
+    box-sizing: border-box;
+    font-size: 12px;
+    line-height: 13px;
+  }
+  .wide .tile.actor span {
+    font-size: 11px;
+  }
+  /* Ship combat */
+  canvas.battle {
+    inset: 215px 0 auto;
+    height: 32%;
+  }
+  .combatHead .shipOrders {
+    position: absolute;
+    inset: 48px 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 6px 10px;
+    background: #060f1ae0;
+  }
+  .shipOrders button {
+    min-width: 0;
+    padding: 0 6px !important;
+    font-size: 13px !important;
+  }
+  .readouts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 60px 12px 0;
+  }
+  .readouts > div {
+    width: auto;
+    min-width: 0;
+  }
+  .readouts .alerts {
+    order: 3;
+    grid-column: 1 / -1;
+  }
+  .readouts .meter {
+    grid-template-columns: 44px 1fr 28px;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .lock {
+    min-width: 0;
+  }
+  .console {
+    max-height: 52dvh;
+    overflow: hidden auto;
+  }
+  .message {
+    height: auto;
+    min-height: 40px;
+    padding: 8px 12px;
+    font-size: 13px;
+    line-height: 1.3;
+  }
+  .console .controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    padding: 10px 12px;
+  }
+  .console .controls > div {
+    width: auto;
+    min-width: 0;
+  }
+  .console .controls > .weapons {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .weapons .batteryRow,
+  .weapons .bar {
+    grid-column: 1 / -1;
+  }
+  .weapons .full {
+    margin: 0;
+    min-height: 46px;
+    padding: 0 8px;
+    font-size: 14px;
+  }
+  .weapons .full.primary:last-child {
+    grid-column: 1 / -1;
+  }
+  .power {
+    grid-template-columns: 62px 30px 1fr 30px;
+    gap: 5px;
+    font-size: 13px;
+  }
+  .wingOrders {
+    flex-wrap: wrap;
+  }
+  .compartments {
+    margin: 16px 0;
+  }
+  canvas.bridge {
+    inset: 90px 0 auto;
+    height: 44dvh;
+  }
+  .rosterTitle {
+    position: relative;
+  }
+  .rosterTitle .close {
+    position: absolute;
+    top: 0;
+    right: 0;
+    flex: none !important;
+    width: 40px;
+  }
+  .rosterTitle > div:last-child button {
+    flex: 1 1 auto;
+    padding: 0 12px;
+    font-size: 14px;
+  }
+  .panel .actions button {
+    font-size: 16px;
+  }
+  .department .officerPic h3 {
+    font-size: 17px;
+  }
+  .department .officerPic small {
+    display: none;
+  }
+  .tactical .orders {
+    padding-bottom: 60px;
+  }
+  .tactical .orders > button[data-act='end'] {
+    position: fixed;
+    inset: auto 10px 38px;
+    z-index: 2;
+    min-height: 46px;
+    box-shadow: 0 0 0 10px #0a1520;
+  }
+  /* Action camera */
+  .actionTop span,
+  .actionTop i {
+    display: none;
+  }
+  .actionBottom {
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    height: auto;
+    padding-block: 12px;
+  }
+  .actionBottom h3 {
+    font-size: 18px;
+  }
+  .actionBottom strong {
+    font-size: 18px;
+  }
+}

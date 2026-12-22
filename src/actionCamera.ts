@@ -99,7 +99,7 @@ export class ActionCamera {
     const u = clamp((time - start) / length)
     const camera = this.camera
     camera.aspect = aspect
-    camera.fov = aspect < 1.45 ? 50 : 40
+    camera.fov = aspect < 0.8 ? 74 : aspect < 1.45 ? 50 : 40
     const actor = t.units[cue.actor]
     const offset = this.offsets.get(i)!
     let beat =
