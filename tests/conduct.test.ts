@@ -134,7 +134,7 @@ test('every reckoning has distinct, valid options and at least one harsh or cost
     for (const option of matter.options) {
       const g = newGame()
       g.conduct.open = key
-      assert.equal(settle(g, option.id), option)
+      assert.deepEqual(settle(g, option.id), option)
       assert.equal(g.conduct.open, '')
       assert.ok(validConduct(g.conduct), key)
       assert.deepEqual(decodeCheckpoint(JSON.stringify(g)), g, key + option.id)
@@ -209,4 +209,27 @@ test('devotion saves a life once and broken trust costs the opening action', () 
   foe.pos = 101
   endTurn(t, () => 0)
   assert.ok(!vale.devoted)
+})
+test('a talking prisoner delays the wave and an execution ends all mercy', () => {
+  const { t, index } = captive()
+  t.units[5].inbound = true
+  t.wave = 3
+  act(t, 'take', index)
+  assert.equal(t.wave, 4)
+  const cruel = captive()
+  act(cruel.t, 'execute', cruel.index)
+  assert.equal(cruel.t.nerve, 0)
+  assert.equal(cruel.t.dismay, 10)
+})
+test('kneeling enemies wait their turn after a mission question and pay per head', () => {
+  const g = newGame()
+  g.conduct.captives = 0
+  raise(g, 'sanctuary', 3)
+  assert.equal(g.conduct.open, 'sanctuary')
+  settle(g, 'turn')
+  assert.equal(g.conduct.open, 'prisoners')
+  const before = g.credits
+  settle(g, 'brig')
+  assert.equal(g.credits, before + 60)
+  assert.equal(g.conduct.open, '')
 })

@@ -391,3 +391,8 @@ canvas.cinema {
     background: linear-gradient(180deg, transparent, #070304f0 40%);
   }
 }
+.surrender em {
+  grid-column: 1 / -1;
+  color: #d8c9b4;
+  font: 13px/1.35 var(--body, inherit);
+}

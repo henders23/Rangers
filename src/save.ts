@@ -46,7 +46,10 @@ export function decodeCheckpoint(raw: string | null): Campaign | undefined {
     ) {
       // Conduct arrived after version 8 shipped. Earlier captains start with a clean page.
       if (saved.conduct === undefined) saved.conduct = newConduct()
-      else if (!validConduct(saved.conduct)) return
+      else {
+        saved.conduct.captives ??= 0
+        if (!validConduct(saved.conduct)) return
+      }
       if (saved.version < 8) saved.survey = newSurvey()
       else if (!validSurvey(saved.survey)) return
       if (saved.version < 7) saved.command = newCommand()

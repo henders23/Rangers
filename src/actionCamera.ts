@@ -157,7 +157,7 @@ export class ActionCamera {
         camera.lookAt(aim.add(camera.position))
       }
       if (u >= 0.48)
-        outcome = cue.attack === 'suppress' ? 'Pinned' : cue.down ? (actor.hostile ? 'Ranger down' : 'Takedown') : cue.hit ? 'Hit' : 'Miss'
+        outcome = cue.attack === 'suppress' ? 'Pinned' : cue.execution ? 'Executed' : cue.down ? (actor.hostile ? 'Ranger down' : 'Enemy down') : cue.hit ? 'Hit' : 'Miss'
     } else return
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()

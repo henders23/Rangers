@@ -114,7 +114,7 @@ test('breach, extraction and two-stage recorder missions retain their rules on t
   const boarded = boardShip('alien', false, true, false)
   expand(boarded, 'lab', true)
   assert.ok(boarded.units.slice(0, 3).every((u) => u.pos % fieldWidth === 0 && !boarded.cover.includes(u.pos)))
-  assert.ok(boarded.units.slice(3).every((u) => u.hp === 6))
+  assert.ok(boarded.units.slice(3).every((u) => u.max === 6))
   const rescue = extraction(false, newRoster())
   expand(rescue, 'station')
   rescue.units[0].pos = rescue.objective
@@ -141,6 +141,9 @@ test('breach, extraction and two-stage recorder missions retain their rules on t
 test('a squad can clear a hangar, open the bridge and capture a raider through ordinary actions', () => {
   const t = boardShip('raider', false, false, true)
   expand(t, 'hangar')
+  // Only the starting fire team matters here. Reinforcements have their own test.
+  t.units = t.units.slice(0, 6)
+  t.units.slice(3).forEach((u) => (u.hp = u.max = 8))
   for (const drone of [3, 4, 5]) {
     act(t, 'shoot', drone, () => 0)
     act(t, 'shoot', drone, () => 0)

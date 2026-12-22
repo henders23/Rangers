@@ -22,6 +22,8 @@ export const newConduct = () => ({
   prisoners: 0,
   executions: 0,
   open: '',
+  // Kneeling enemies still waiting for an answer.
+  captives: 0,
   deeds: {} as Record<string, string>,
   trust: [0, 0, 0, 0, 0, 0],
 })
@@ -31,7 +33,7 @@ export const notorious = 6
 export function validConduct(c: Conduct) {
   const nat = (n: number) => Number.isSafeInteger(n) && n >= 0
   return (
-    !!c && [c.mercy, c.dread, c.prisoners, c.executions].every(nat) &&
+    !!c && [c.mercy, c.dread, c.prisoners, c.executions, c.captives].every(nat) &&
     (c.open === '' || Object.hasOwn(reckonings, c.open)) &&
     !!c.deeds && typeof c.deeds === 'object' && !Array.isArray(c.deeds) &&
     Object.values(c.deeds).every((v) => typeof v === 'string') &&
@@ -264,9 +266,9 @@ export const reckonings: Record<string, Reckoning> = {
     text: 'The deck’s gone quiet. You have prisoners kneeling in a row with their fingers laced, and nobody back home is expecting them.',
     speaker: K, line: 'They always look younger without the helmets. Yours do too.',
     options: [
-      { id: 'brig', label: 'Feed them and take them in', detail: 'Charter rates. It’s not much.', mercy: 1, credits: 60, trust: [[X, 1]],
+      { id: 'brig', label: 'Feed them and take them in', detail: 'Charter rates, per head. It’s not much.', mercy: 1, credits: 20, trust: [[X, 1]],
         after: 'The brig smells of soup for a week. One of them fixes the galley extractor and won’t say why.' },
-      { id: 'strip', label: 'Take everything and put them off', detail: 'Boots, badges, teeth if they’re gold.', dread: 1, credits: 180, trust: [[A, 1]],
+      { id: 'strip', label: 'Take everything and put them off', detail: 'Boots, badges, teeth if they’re gold.', dread: 1, credits: 60, trust: [[A, 1]],
         after: 'They’ll be picked up in a day or two. Probably. You keep the boots.' },
       { id: 'wall', label: 'No prisoners', detail: 'Page nine. Make sure they hear about it.', dread: 2, trust: [[R, 1], [A, 1], [X, -1], [S, -1]],
         after: 'It’s done before the engines are warm. You leave one alive to tell it. It’s always the youngest.' },
@@ -324,13 +326,15 @@ export function raise(g: Campaign, mission: string, captives: number) {
   const key = mission.startsWith('raid-') ? mission.split('-')[1] : mission.startsWith('lifeline-') ? 'lifeline' : mission
   if (Object.hasOwn(reckonings, key) && key !== 'prisoners' && !(key in g.conduct.deeds)) g.conduct.open = key
   else if (captives) g.conduct.open = 'prisoners'
+  g.conduct.captives = captives
 }
 export function settle(g: Campaign, choice: string) {
-  const c = g.conduct, matter = reckonings[c.open]
+  const c = g.conduct, matter = Object.hasOwn(reckonings, c.open) ? reckoning(g) : undefined
   const option = matter?.options.find((o) => o.id === choice)
   if (!option) return
   c.deeds[c.open] = option.id
-  c.open = ''
+  if (c.open === 'prisoners') c.captives = 0
+  c.open = c.captives ? 'prisoners' : ''
   c.mercy += option.mercy ?? 0
   c.dread += option.dread ?? 0
   g.credits = Math.max(0, g.credits + (option.credits ?? 0))
@@ -342,7 +346,7 @@ export function settle(g: Campaign, choice: string) {
   }
   for (const [id, change] of option.trust ?? []) sway(c, id, change)
   walkouts(g)
-  g.log.unshift('Day ' + g.day + '  /  ' + matter.heading + '. ' + option.label + '.')
+  g.log.unshift('Day ' + g.day + '  /  ' + matter!.heading + '. ' + option.label + '.')
   return option
 }
 function sway(c: Conduct, id: number, change: number) {
@@ -367,7 +371,7 @@ export function account(g: Campaign, t: Tactical) {
     ...gone,
   ]
 }
-export const ransom = 40
+export const ransom = 60
 
 // The first three signed for the duration. The others can hang up the rifle,
 // and stay aboard, and look at you across the mess.
@@ -567,7 +571,8 @@ export function reckoning(g: Campaign, key = g.conduct.open): Reckoning {
   const matter = reckonings[key]
   if (key === 'prisoners') {
     const [speaker, text, line] = kneelers[(g.conduct.prisoners + g.conduct.executions + g.day) % kneelers.length]
-    return { ...matter, speaker, text, line }
+    const heads = Math.max(1, g.conduct.captives)
+    return { ...matter, speaker, text, line, options: matter.options.map((o) => ({ ...o, ...(o.credits ? { credits: o.credits * heads } : {}) })) }
   }
   if (key === 'hostage' && g.conduct.deeds.rescue === 'home')
     return { ...matter, speaker: R, line: 'I’m not going to say it. I want you to know I’m not saying it.',

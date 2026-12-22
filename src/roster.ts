@@ -101,6 +101,7 @@ export function stats(r: Roster, id: number, kits: boolean) {
   return {
     id,
     role: p.role,
+    rank: level,
     gear: m.gear,
     weapon: m.weapon,
     paint: m.paint,

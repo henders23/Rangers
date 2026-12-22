@@ -168,8 +168,14 @@ test('Blackout Protocol requires both relays and a climb', () => {
 })
 
 test('Red Corsair can end before the wave with surviving guards', () => {
-  const t = run('hunt', [[1,'move',85], [1,'shoot',5], 'end', [1,'shoot',5]])
-  assert.equal(living(t, true).length, 3)
+  const t = deploy('hunt')
+  const captain = t.units.find((u) => u.leader)!
+  assert.equal(t.wave, 2)
+  assert.ok(living(t, true).length >= 4)
+  assert.equal(result(t), '')
+  captain.hp = 0
+  assert.ok(living(t, true).length >= 3)
+  assert.equal(result(t), 'won')
 })
 
 test('A Life in Glass requires returning to the airlock with the navigator', () => {
@@ -218,6 +224,7 @@ test('all strike scenes render ten actors, electrical arcs and gallery props wit
 
 test('rifles track elevation during the shot and settle after firing', () => {
   const t = deploy('hunt')
+  t.units[5].pos = 92
   t.selected = 1
   act(t, 'move', 85)
   t.cues = []

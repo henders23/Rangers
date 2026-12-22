@@ -9,7 +9,7 @@ import { newRoster, settleSquad } from '../src/roster.ts'
 import { awayTeam, system } from '../src/survey.ts'
 import {
   act, boardShip, chance, defendVanguard, endTurn, expand, linked,
-  shotDamage, simulation, storyDeck,
+  shotDamage, simulation, storyDeck, updateSight,
 } from '../src/tactics.ts'
 
 const practice = (f: Faction) => simulation(f, false, newRoster())
@@ -21,8 +21,8 @@ test('ship, story, defence and survey encounters field their own squads', () => 
       const t = boardShip(ship, false, false, powered)
       expand(t, 'hangar')
       assert.equal(t.force, shipForce(ship))
-      assert.deepEqual(t.units.slice(3).map(u => u.role), practice(t.force).units.slice(3).map(u => u.role))
-      if (!powered) assert.ok(t.units.slice(3).every(u => u.hp === 6 && u.max === 6))
+      assert.deepEqual(t.units.slice(3, 6).map(u => u.role), practice(t.force).units.slice(3).map(u => u.role))
+      if (!powered) assert.ok(t.units.slice(3).every(u => (u.inbound || u.hp === 6) && u.max === 6))
     }
   }
   const g = newGame()
@@ -182,4 +182,50 @@ test('commanders have a clear line to the front rank on every deck once spotted'
     t.field!.sight.add(leader.pos)
     assert.ok(linked(t, first), site)
   }
+})
+
+test('story decks call reinforcements that hunt the squad down', () => {
+  const t = storyDeck('witness', false, newGame().roster)
+  expand(t, 'station')
+  const foes = t.units.filter((u) => u.hostile)
+  assert.equal(foes.filter((u) => u.hp).length, 4)
+  assert.equal(foes.filter((u) => u.inbound).length, 2)
+  // On a rescue the second team waits for the pickup.
+  for (let i = 0; i < 4; i++) endTurn(t, () => 0.999)
+  assert.ok(foes.some((u) => u.inbound))
+  t.units[0].pos = t.objective
+  t.selected = 0
+  act(t, 'secure')
+  endTurn(t, () => 0.999)
+  const late = foes.filter((u) => u.arrived)
+  assert.equal(late.length, 2)
+  assert.ok(late.every((u) => u.hp && u.alert))
+})
+test('an alerted enemy keeps coming when it loses sight of the squad', () => {
+  const t = storyDeck('witness', false, newGame().roster)
+  expand(t, 'station')
+  const foe = t.units.find((u) => u.hostile && u.hp && !u.leader && u.speed > 2)!
+  t.units.filter((u) => u.hostile && u !== foe).forEach((u) => { u.hp = 0; u.inbound = false })
+  t.units.slice(0, 3).forEach((u, i) => (u.pos = [0, 16, 32][i]))
+  foe.pos = 15
+  foe.alert = false
+  updateSight(t)
+  endTurn(t, () => 0.999)
+  assert.equal(foe.pos, 15)
+  foe.alert = true
+  endTurn(t, () => 0.999)
+  assert.notEqual(foe.pos, 15)
+})
+test('medical charges run out', () => {
+  const t = practice('human')
+  const medic = t.units.findIndex((u) => u.role === 'Medic')
+  for (let i = 0; i < 3; i++) {
+    t.units[0].hp = 1
+    t.medkit = true
+    t.units[medic].ap = 2
+    t.selected = medic
+    act(t, 'heal')
+  }
+  assert.equal(t.meds, 0)
+  assert.equal(t.units[0].hp, 1)
 })
