@@ -125,6 +125,73 @@ function hall(b: Parts, lamp: number, light: boolean, wreck: boolean) {
     }
   }
 }
+// One thing per site that you would describe if you had to say where you were.
+function landmark(b: Parts, site: string, lamp: number) {
+  const add = b.add.bind(b)
+  for (const end of [0, 1]) {
+    const base = joint(b.root)
+    base.rotation.y = end * Math.PI
+    const spot = joint(base, -2.5, -0.55, -(fieldHeight / 2 + 1.75))
+    if (site === 'hangar') {
+      // A dropship with its ramp down and one engine out for repair.
+      add(spot, 'armor', 0, 1.15, 0, 5.2, 1.3, 1.7, 0x4b4f4c)
+      add(spot, 'armor', 2.9, 0.98, 0, 1.6, 0.8, 1.2, 0x3c4140)
+      add(spot, 'block', 3.1, 1.32, 0.3, 0.8, 0.2, 0.7, 0x0d1518)
+      add(spot, 'plating', -0.3, 1.2, 0.87, 2.4, 0.7, 0.04, 0x6b4a2c)
+      for (const x of [-2.1, -0.9, 1.2, 2]) add(spot, 'block', x, 1.15, 0.87, 0.07, 1.25, 0.06, 0x1a1c1d)
+      for (const x of [-1.9, 1.5]) {
+        add(spot, 'drum', x, 1.95, 0.4, 0.62, 1.2, 0.62, 0x35393a).rotation.z = Math.PI / 2
+        add(spot, 'drum', x - 0.62, 1.95, 0.4, 0.5, 0.06, 0.5, 0x0b0c0d).rotation.z = Math.PI / 2
+        for (const z of [-0.5, 0.6]) add(spot, 'block', x, 0.28, z, 0.13, 0.62, 0.13, 0x2a2d2e)
+      }
+      add(spot, 'light', 0.4, 1.68, 0.88, 0.5, 0.05, 0.03, lamp)
+    } else if (site === 'lab') {
+      // Cold sleep. Most of the lamps are out.
+      for (let i = 0; i < 8; i++) {
+        const pod = joint(spot, -3.4 + i * 1, 0, 0.3)
+        const dead = i % 3 !== 1
+        add(pod, 'armor', 0, 1.1, -0.18, 0.82, 2.3, 0.5, 0x3b4244)
+        add(pod, 'drum', 0, 1.16, 0.1, 0.6, 1.75, 0.6, dead ? 0x10181a : 0x274a48)
+        for (const y of [0.24, 1.16, 2.08]) add(pod, 'drum', 0, y, 0.1, 0.66, 0.08, 0.66, 0x202426)
+        add(pod, 'light', 0, 2.24, 0.24, 0.34, 0.05, 0.05, dead ? 0x3a0f0a : lamp)
+        if (!dead) add(pod, 'pool', 0, 1.1, 0.42, 1.2, 1, 2, lamp).rotation.x = Math.PI / 2
+      }
+    } else if (site === 'wreck') {
+      // Something came through here, and took the wall with it.
+      add(spot, 'block', 0, 1.5, -0.9, 5, 3.2, 0.1, 0x020203)
+      for (let i = 0; i < 13; i++) {
+        const k = i / 12, a = k * 6.283
+        const shard = add(spot, 'block', Math.cos(a) * 2.5, 1.5 + Math.sin(a) * 1.5, -0.4, 0.5 + 0.7 * noise(i), 0.22 + 0.2 * noise(i + 4), 0.07, i % 3 ? 0x34302c : 0x54402f)
+        shard.rotation.set(0.5 * noise(i + 9), 0.7 * (noise(i + 2) - 0.5), a + 1.2 * (noise(i + 7) - 0.5))
+      }
+      for (const [x, tilt] of [[-0.9, 0.5], [0.4, -0.35], [1.4, 0.8]]) add(spot, 'drum', x, 1.2, 0.1, 0.16, 3.4, 0.16, 0x3f352c).rotation.set(0.25, 0, tilt)
+    } else if (site === 'post') {
+      // Seventy years of other people's calls, on tape.
+      for (let i = 0; i < 7; i++) {
+        const rack = joint(spot, -3.3 + i * 1.12, 0, 0.1)
+        add(rack, 'armor', 0, 1.15, 0, 1, 2.3, 0.7, 0x35393a)
+        for (const s of [-1, 1]) {
+          add(rack, 'drum', s * 0.23, 1.8, 0.37, 0.4, 0.05, 0.4, 0x6a6458).rotation.x = Math.PI / 2
+          add(rack, 'drum', s * 0.23, 1.8, 0.4, 0.13, 0.05, 0.13, 0x141516).rotation.x = Math.PI / 2
+        }
+        for (let k = 0; k < 4; k++) add(rack, 'light', -0.3 + k * 0.2, 1.38, 0.36, 0.05, 0.03, 0.02, noise(i * 4 + k) > 0.6 ? 0xff4a22 : noise(i + k) > 0.4 ? lamp : 0x20221f)
+        for (const y of [0.35, 0.65, 0.95]) add(rack, 'plating', 0, y, 0.36, 0.84, 0.24, 0.03, 0x4a4b45)
+      }
+    } else {
+      // The air plant. It is why anybody is still alive in here.
+      for (const x of [-2, 1.2]) {
+        const fan = joint(spot, x, 1.5, -0.1)
+        fan.rotation.x = Math.PI / 2
+        add(fan, 'drum', 0, 0, 0, 2.7, 0.7, 2.7, 0x3d3b37)
+        add(fan, 'drum', 0, 0.34, 0, 2.35, 0.06, 2.35, 0x07080a)
+        for (let i = 0; i < 6; i++) add(fan, 'block', Math.cos(i * 1.047) * 0.6, 0.38, Math.sin(i * 1.047) * 0.6, 1.05, 0.03, 0.36, 0x57504a).rotation.set(0.3, -i * 1.047, 0)
+        add(fan, 'drum', 0, 0.42, 0, 0.4, 0.14, 0.4, 0x6a4a2a)
+        for (let i = -3; i <= 3; i++) add(fan, 'block', i * 0.36, 0.52, 0, 0.035, 0.035, 2.5, 0x24272a)
+      }
+      for (const y of [0.5, 0.9]) add(spot, 'drum', 3.4, y + 1, 0.2, 0.34, 2.2, 0.34, 0x5a4331).rotation.z = 0.02
+    }
+  }
+}
 // Open country out to a hazy ridge line.
 function country(b: Parts, soil: number, rock: number, light: boolean) {
   const add = b.add.bind(b)
@@ -210,7 +277,10 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
   }
   if (filming) {
     if (outside) country(b, floor, panel, light)
-    else hall(b, lamp, light, site === 'wreck')
+    else {
+      hall(b, lamp, light, site === 'wreck')
+      if (!light) landmark(b, site, lamp)
+    }
   }
   for (const p of fieldCells) {
     const y = heightAt(field, p)

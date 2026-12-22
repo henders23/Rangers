@@ -18,7 +18,7 @@ export class FleetFire extends Particles {
   fires: Fire[] = []
   flare?: { at: T.Vector3; size: number; k: number }
   constructor() {
-    super(900)
+    super(960)
   }
   shoot(s: Salvo, now = performance.now()) {
     this.salvos.push({ ...s, from: s.from.clone(), to: s.to.clone(), time: now, seed: Math.floor(now) % 997 })
@@ -63,6 +63,9 @@ export class FleetFire extends Particles {
     for (let k = 0; k < seats; k++) {
       const x = hull.x + (noise(seed + k * 3) - 0.5) * 0.5 * size
       const y = hull.y + (noise(seed + k * 7) - 0.5) * 0.12 * size
+      // The burn it has already left in the plating.
+      for (let i = 0; i < 2; i++)
+        this.push({ at: at.set(x + (i - 0.3) * 0.05 * size, y + 0.01 * i * size, hull.z + 0.1), size: size * (0.09 + 0.05 * i), color: 0x050404, alpha: 0.75, mask: Mask.scorch, turn: seed + k * 2 + i })
       const count = light ? 5 : 11
       for (let i = 0; i < count; i++) {
         const life = (now * (0.24 + 0.1 * noise(k + seed)) + i / count) % 1

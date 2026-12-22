@@ -6,6 +6,7 @@ import { Orrery } from './planets.ts'
 import type { system } from './survey.ts'
 import { Effects, lossEffect } from './effects.ts'
 import { FleetFire } from './fleetFire.ts'
+import { haze, Weather } from './weather.ts'
 import { flesh, type Flash } from './particles.ts'
 import * as T from 'three'
 import { FilmStock } from './filmStock.ts'
@@ -38,6 +39,7 @@ export const deckCamera = new TacticalCamera()
 
 const fx = new Effects()
 const guns = new FleetFire()
+const weather = new Weather()
 // Ships that have lost their last hull point keep tumbling for a moment.
 const dying = new Map<string, number>()
 let evading = 0
@@ -101,7 +103,7 @@ function workshop() {
 }
 let reflections: T.Texture | undefined
 // Combat is lit like film stock. Space scenes keep their original exposure.
-function grade(next: 'space' | 'board' | 'film' | 'set', outdoors = false) {
+function grade(next: 'space' | 'board' | 'film' | 'set', outdoors = false, terrain = -1) {
   const deck = next !== 'space' && !lightMode
   renderer.toneMapping = deck ? T.ACESFilmicToneMapping : T.NoToneMapping
   renderer.toneMappingExposure = next === 'film' ? 1.45 : next === 'set' ? 1.15 : 1.22
@@ -125,8 +127,8 @@ function grade(next: 'space' | 'board' | 'film' | 'set', outdoors = false) {
     l.distance = film ? 12 : 9
   })
   backLight.intensity = deck ? (film ? 2.4 : 1.5) : 2
-  scene.fog = film ? new T.Fog(outdoors ? 0x6f665c : 0x0d1114, outdoors ? 9 : 5, outdoors ? 46 : 27) : null
-  scene.background = film ? new T.Color(outdoors ? 0x6f665c : 0x0d1114) : null
+  scene.fog = film ? new T.Fog(outdoors ? haze(terrain) : 0x0d1114, outdoors ? 9 : 5, outdoors ? 46 : 27) : null
+  scene.background = film ? new T.Color(outdoors ? haze(terrain) : 0x0d1114) : null
 }
 
 // The optional single-file build supplies a table of embedded GLBs.
@@ -415,9 +417,10 @@ let film: FilmStock | undefined
 export function beginAction(t: Tactical, sightlines?: Set<number>) {
   document.querySelectorAll('.beam').forEach((el) => el.remove())
   canvas.classList.add('filming')
-  stage.add(gunfire)
+  stage.add(gunfire, weather)
+  weather.set(t.terrain >= 0 || t.field?.site === 'outpost', t.terrain)
   interior.film(t, lightMode, sightlines)
-  grade('film', t.terrain >= 0 || t.field?.site === 'outpost')
+  grade('film', t.terrain >= 0 || t.field?.site === 'outpost', t.terrain)
   resize()
 }
 export function drawAction(t: Tactical, action: ActionCamera, time: number) {
@@ -427,6 +430,7 @@ export function drawAction(t: Tactical, action: ActionCamera, time: number) {
   gunfire.visible = sample.cue.kind === 'fire'
   if (sample.cue.kind === 'fire') gunfire.paint(sample.cue, sample.u, sample.enemy, muzzle, t.units[sample.cue.actor].id, t.field, flesh(t.units[sample.cue.target].body))
   lampAt(sample.cue.kind === 'fire' ? gunfire.flash : interior.flash)
+  weather.paint(action.camera.position, time / 1000)
   bounce.intensity = 3.2
   bounce.position.copy(action.camera.position).y += 0.9
   if (lightMode) renderer.render(scene, action.camera)
@@ -435,7 +439,7 @@ export function drawAction(t: Tactical, action: ActionCamera, time: number) {
 }
 export function endAction() {
   canvas.classList.remove('filming')
-  stage.remove(gunfire)
+  stage.remove(gunfire, weather)
   bounce.intensity = 0
   lampAt()
   grade('board')
