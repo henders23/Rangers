@@ -41,6 +41,7 @@ const guns = new FleetFire()
 // Ships that have lost their last hull point keep tumbling for a moment.
 const dying = new Map<string, number>()
 let evading = 0
+let pan = 0, push = 0
 const stage = new T.Group()
 const sky = new T.HemisphereLight(0xe1efff, 0x475e85, 1.85)
 scene.add(stage, sky)
@@ -225,7 +226,10 @@ function clear(next: string) {
   guns.reset()
   dying.clear()
   evading = 0
-  perspective.position.x = perspective.position.y = 0
+  perspective.position.x = perspective.position.y = pan = push = 0
+  perspective.zoom = 1
+  perspective.rotation.set(0, 0, 0)
+  perspective.updateProjectionMatrix()
   dirty = true
   document.querySelectorAll('.beam').forEach((el) => el.remove())
   canvas.className = mode
@@ -297,6 +301,11 @@ export function encounter(b: Battle) {
       e.model === 'raider' ? 2.09 : -1.05,
     ),
   )
+  // Nobody flies in a line. Depth gives the drifting lens something to slide past.
+  for (const [id, obj] of objects) {
+    const i = Number(id.slice(1))
+    obj.position.z = id[0] === 'p' ? 0.1 : id[0] === 'a' ? -0.45 - 0.12 * i : id[0] === 'f' ? 0.22 : [0.06, -0.3, 0.2][i] ?? 0
+  }
   // Resume after boarding with the previously removed ships already hidden.
   b.enemies.forEach((e, i) => (objects.get('e' + i)!.visible = !!e.hp))
   b.flight.forEach((e, i) => (objects.get('f' + i)!.visible = !!e.hp))
@@ -376,7 +385,8 @@ function volley(s: Shot) {
   const a = from.position.clone(), b = target.position.clone()
   const side = Math.sign(b.x - a.x) || 1
   a.x += side * from.scale.x * 0.24
-  a.z = b.z = 0.16
+  a.z += 0.14
+  b.z += 0.14
   if (s.kind === 'miss') b.y += 0.13 * (b.y > 0 ? 1 : -1) + 0.05
   else b.x -= side * target.scale.x * (s.shielded ? 0.3 : 0.06)
   if (s.shielded) fx.burst(target.position, target.scale.x, 'shield', 180, target.quaternion)
@@ -577,9 +587,17 @@ export function draw(now: number, animate: boolean) {
       if (age > 1.05) obj.visible = false
     }
     if (guns.draw(now, lightMode) || shells) dirty = true
-    const shake = animated() ? guns.jolt(now) * 0.007 : 0
-    perspective.position.x = Math.sin(now * 0.071) * shake
-    perspective.position.y = Math.sin(now * 0.093 + 1) * shake
+    const kick = animated() ? guns.jolt(now) : 0
+    const shake = kick * 0.007
+    // The lens hangs off another ship: it drifts, and it flinches towards a hit.
+    const sway = animated() && animate ? 1 : 0
+    pan += ((sway ? Math.sin(now * 0.00017) * 0.1 : 0) - pan) * 0.04
+    push += (kick * 0.055 - push) * 0.12
+    perspective.position.x = pan + Math.sin(now * 0.071) * shake
+    perspective.position.y = pan * 0.35 + Math.sin(now * 0.093 + 1) * shake
+    perspective.zoom = 1 + push
+    perspective.lookAt(0, 0, 0)
+    perspective.updateProjectionMatrix()
   }
   if (!dirty) return
   const time = !still && motion.matches ? now / 1000 : 0

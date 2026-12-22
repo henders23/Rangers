@@ -98,7 +98,7 @@ export class Particles extends T.Mesh<T.InstancedBufferGeometry, T.ShaderMateria
       blendDst: T.OneMinusSrcAlphaFactor,
       vertexShader: `
 attribute vec4 place, look, shade, along;
-varying vec2 vSheet; varying vec4 vShade; varying float vAdd;
+varying vec2 vSheet; varying vec4 vShade; varying float vAdd, vLit;
 void main(){
   float s=sin(look.x), c=cos(look.x);
   vec2 q=mat2(c,s,-s,c)*position.xy;
@@ -117,18 +117,20 @@ void main(){
   }
   vSheet=((position.xy+.5)*.968+.016+vec2(mod(look.y,2.),floor(look.y*.5+.01)))*vec2(.5,1./3.);
   vShade=shade; vAdd=look.z;
+  // Smoke catches the lamps on top and sits in its own shadow below.
+  vLit=look.y<.5&&along.w<.5?mix(1.,.55+q.y*1.5+.45,1.-look.z):1.;
 }`,
       fragmentShader: `
 uniform sampler2D sheet;
-varying vec2 vSheet; varying vec4 vShade; varying float vAdd;
+varying vec2 vSheet; varying vec4 vShade; varying float vAdd, vLit;
 void main(){
   float a=texture2D(sheet,vSheet).a*vShade.a;
   if(a<.002) discard;
-  // Let faint edges die away before the display curve lifts them into a rim.
-  a*=smoothstep(.0,.05,a);
-  gl_FragColor=vec4(vShade.rgb*a,a*(1.-vAdd));
+  // Encode the full colour first. Encoding a faded one lifts its edge into a disc.
+  gl_FragColor=vec4(vShade.rgb*vLit,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
+  gl_FragColor=vec4(gl_FragColor.rgb*a,a*(1.-vAdd));
 }`,
     }))
     this.max = max

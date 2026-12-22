@@ -1,6 +1,7 @@
 import { surfaces, weathered } from './surfaces.ts'
 import { rigId } from './opposition.ts'
 import * as T from 'three'
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { paints, visors } from './training.ts'
 import type { Unit } from './tactics.ts'
@@ -8,13 +9,33 @@ import { bodyScale, bone, legPose, smooth, weapons, reloadCycle, collapse } from
 import type { pose } from './playback.ts'
 import { soldier } from './soldier.ts'
 
+// A chipped, layered stone. Shared by every scree slope and ridge.
+function boulder() {
+  const rough = new T.IcosahedronGeometry(0.5, 4)
+  rough.deleteAttribute('normal')
+  rough.deleteAttribute('uv')
+  const shape = mergeVertices(rough)
+  const at = shape.attributes.position, p = new T.Vector3()
+  for (let i = 0; i < at.count; i++) {
+    p.fromBufferAttribute(at, i)
+    const wave = (k: number, s: number) => Math.sin(p.x * k + s) * Math.sin(p.y * k * 1.3 + s * 2) * Math.sin(p.z * k * 0.9 + s * 3)
+    const strata = Math.round((p.y + 0.06 * Math.sin(p.x * 9)) * 9) / 9 - p.y
+    const r = 1 + 0.42 * wave(5, 1) + 0.24 * wave(11, 4) + 0.12 * wave(23, 2)
+    p.multiplyScalar(r)
+    p.y += strata * 0.45
+    at.setXYZ(i, p.x, p.y, p.z)
+  }
+  shape.computeVertexNormals()
+  shape.setAttribute('uv', new T.BufferAttribute(new Float32Array(at.count * 2), 2))
+  return shape
+}
 const geometries = {
   stencil: new T.PlaneGeometry().rotateX(-Math.PI / 2),
   plating: new T.BoxGeometry(),
   earth: new RoundedBoxGeometry(1, 1, 1, 1, 0.06),
   pool: new T.PlaneGeometry().rotateX(-Math.PI / 2),
   contact: new T.PlaneGeometry().rotateX(-Math.PI / 2),
-  rock: new T.DodecahedronGeometry(0.5),
+  rock: boulder(),
   block: new T.BoxGeometry(),
   armor: new RoundedBoxGeometry(1, 1, 1, 1, 0.15),
   dome: new T.SphereGeometry(0.5, 12, 8),

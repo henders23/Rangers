@@ -2786,8 +2786,7 @@ body:has(canvas.survey) #sky:after {
 }
 .systemScene {
   position: absolute;
-  inset: 8% calc(var(--aside) + 5vw) 10% 1vw;
-  background: radial-gradient(ellipse 20% 33% at 9% 49%, transparent 42%, #ffc58c14 52%, transparent 100%);
+  inset: 8% calc(var(--aside) + 5vw) 10% 0;
 }
 .systemScene > svg {
   width: 100%;

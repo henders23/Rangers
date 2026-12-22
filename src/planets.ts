@@ -4,15 +4,15 @@ import type { system } from './survey.ts'
 type System = ReturnType<typeof system>
 export const sunColors = ['#ffb45c', '#90cfff', '#ff8157']
 const colors = [
-  [0x9c3922, 0xffc477],
-  [0x225785, 0xd7ffff],
-  [0x00586e, 0x81d283],
-  [0x1548ae, 0x70f3ff],
-  [0x782c23, 0xf7ae5e],
-  [0x493582, 0xf998cc],
-  [0x622669, 0xffcca0],
-  [0x154a6b, 0x8fede9],
-  [0x542e1a, 0xffbd6a],
+  [0x5a2418, 0xc08a56],
+  [0x24455e, 0xb4cbd0],
+  [0x15424c, 0x7f9a5e],
+  [0x1f3f78, 0x7fb4c4],
+  [0x5a2a20, 0xc08d58],
+  [0x3b3056, 0xb07f98],
+  [0x46243f, 0xc2a184],
+  [0x1d4052, 0x86b0ab],
+  [0x43281a, 0xc2945a],
 ]
 const vertexShader = `
 varying vec3 vPoint;
@@ -90,7 +90,10 @@ void main(){
  vec3 albedo;
  if(kind==0){
   float flares=field(p*14.+f*4.);
-  albedo=mix(low,high,smoothstep(.18,.76,flares))+vec3(.45,.22,.11)*(1.-rim);
+  // Boiling plasma, darker at the limb where we see less of it.
+  float limb=pow(max(n.z,0.),.55);
+  albedo=mix(low*vec3(.75,.4,.22),mix(low,high,.22),smoothstep(.3,.72,flares))*(.35+.85*limb);
+  albedo+=low*pow(1.-max(n.z,0.),4.)*.5;
  }else{
   if(kind==3){
     float lat=p.y*46.+f*4.;
@@ -132,7 +135,7 @@ export function globe(kind: number, close = false) {
 // span stays at 100 world units, and the vertical span follows the panel aspect.
 export class Orrery {
   readonly camera = new T.OrthographicCamera(-50, 50, 30, -30, 0.1, 250)
-  private worlds = [0, 1, 2, 3].map((kind) => globe(kind))
+  private worlds = [0, 1, 2, 3].map((kind) => globe(kind, kind === 1 || kind === 2))
   private rings = new T.Group()
   private sys?: System
   private derelict?: T.Group

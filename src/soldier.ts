@@ -171,10 +171,12 @@ function bend(from: T.Vector3, to: T.Vector3, a: number, b: number, pole: T.Vect
 
 function edge(color: number) {
   const group = new T.Group()
-  const blade = new T.Mesh(new T.ConeGeometry(0.03, 0.46, 4).rotateX(Math.PI / 2).scale(0.3, 1, 1).translate(0, 0, 0.29),
+  // A slab of dark ceramic with one lit edge.
+  const outline = new T.Shape([[-0.012, 0.05], [0.03, 0.05], [0.036, 0.4], [0.014, 0.53], [-0.004, 0.42]].map(([x, y]) => new T.Vector2(x, y)))
+  const blade = new T.Mesh(new T.ExtrudeGeometry(outline, { depth: 0.006, bevelSize: 0.003, bevelThickness: 0.003, bevelSegments: 1 }).rotateX(Math.PI / 2).rotateZ(Math.PI / 2),
+    new T.MeshStandardMaterial({ color: 0x1b1a22, metalness: 0.85, roughness: 0.28 }))
+  const core = new T.Mesh(new T.BoxGeometry(0.004, 0.005, 0.36).translate(-0.003, -0.012, 0.23),
     new T.MeshBasicMaterial({ color }))
-  const core = new T.Mesh(new T.ConeGeometry(0.014, 0.42, 4).rotateX(Math.PI / 2).scale(0.5, 1, 1).translate(0, 0, 0.27),
-    new T.MeshBasicMaterial({ color: 0xffffff }))
   const hilt = new T.Mesh(new T.CylinderGeometry(0.013, 0.016, 0.12, 8).rotateX(Math.PI / 2),
     new T.MeshStandardMaterial({ color: 0x23182f, metalness: 0.6, roughness: 0.4 }))
   group.add(blade, core, hilt)

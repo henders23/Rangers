@@ -87,7 +87,7 @@ export class ActionCamera {
         const direction = dest.clone().sub(source).setY(0).normalize()
         const near = source.distanceTo(dest) < 1.7
         this.offsets.set(i, clearOffset(t, [source], direction, near ? -0.65 : -1.43, near ? 1.9 : 1.1, 0.63))
-        if (cue.down) this.impactOffsets.set(i, clearOffset(t, [dest], direction, -0.96, 1.65, 0.61))
+        if (cue.down) this.impactOffsets.set(i, clearOffset(t, [dest, point(t.field, cue.to, 0.14), point(t.field, cue.to, 0.14).addScaledVector(direction, 0.5)], direction, -0.96, 1.65, 0.61))
       }
     }
   }
@@ -141,7 +141,7 @@ export class ActionCamera {
       const b = point(t.field, cue.to)
       const center = cue.grenade ? a.clone().lerp(b, 0.52 + clamp(u * 1.8) * 0.48) : b
       const distance = 3.9 + (cue.grenade ? (1 - clamp(u * 1.8)) * a.distanceTo(b) : 0)
-      camera.position.copy(center).addScaledVector(new T.Vector3(-0.42, 0.89, 0.65), distance)
+      camera.position.copy(center).addScaledVector(new T.Vector3(-0.56, 0.5, 0.72), distance * 0.92)
       camera.lookAt(center)
       if (u >= (cue.grenade ? 0.51 : 0.12)) outcome = cue.victims.length + ' hit · ' + cue.down.length + ' down'
     } else if (cue.kind === 'heal') {

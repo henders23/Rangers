@@ -58,8 +58,9 @@ export function reloadCycle(t: number) {
 
 export function strikeCycle(t: number) {
   const wind = smooth(t / 0.23)
-  const drive = smooth((t - 0.23) / 0.23)
-  const recover = smooth((t - 0.56) / 0.44)
+  // A long wind-up, one hard blow, and a moment where neither of them moves.
+  const drive = smooth((t - 0.33) / 0.12)
+  const recover = smooth((t - 0.62) / 0.38)
   const lunge = drive * (1 - recover)
   return { wind: wind * (1 - drive), lunge, swing: (2 * drive - wind) * (1 - recover) }
 }
