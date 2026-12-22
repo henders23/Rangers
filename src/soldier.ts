@@ -82,10 +82,11 @@ function load(path: string) {
   }
   return waiting.get(path)!
 }
+const hurt = 'raider'
 // Ask for every model a scene needs. Returns true once they are all here.
-export function muster(units: Unit[], light: boolean) {
+export function muster(units: Unit[], light: boolean, rescue = false) {
   if (typeof document === 'undefined') return false
-  const missing = [...new Set(units.flatMap(files))].map((f) => (light ? 'light/' : '') + f).filter((f) => !models.has(f))
+  const missing = [...new Set([...units.flatMap(files), ...(rescue ? [hurt] : [])])].map((f) => (light ? 'light/' : '') + f).filter((f) => !models.has(f))
   if (!missing.length) return true
   Promise.all(missing.map(load)).then(() => {
     if (missing.every((f) => models.has(f))) for (const fn of listeners) fn()
@@ -512,6 +513,61 @@ function drone(u: Unit, kit: Kit, folder: string) {
       return muzzle
     },
   }
+}
+
+// Somebody limp, face down across a pair of shoulders. Nothing here moves by
+// itself, so the bones are set once.
+export function casualty(light: boolean) {
+  const folder = light ? 'light/' : ''
+  const model = models.get(folder + hurt)
+  if (!model) return
+  const { at, turn } = model
+  const holder = new T.Group()
+  const root = clone(model.root)
+  holder.add(root)
+  const bones: Record<string, T.Bone> = {}
+  root.traverse((o) => {
+    if (o instanceof T.Bone) bones[o.name] = o
+    if (o instanceof T.Mesh) {
+      // A station worker's suit: the same cut, faded to canvas.
+      const mat = tinted(o.material as T.Material, undefined, 0, 0, 9e9, 0.6)
+      const compile = mat.onBeforeCompile
+      mat.onBeforeCompile = (shader, renderer) => {
+        compile.call(mat, shader, renderer)
+        shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>',
+          'float worn=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.5,1.12,.7)*pow(worn,.8),.82);\n#include <roughnessmap_fragment>')
+      }
+      mat.customProgramCacheKey = () => 'casualty'
+      o.material = mat
+    }
+  })
+  const spin: Record<string, T.Quaternion> = {}
+  // Head to the carrier's right, belly down, sagging at both ends.
+  const lie = (roll: number, twist = 0) =>
+    frame(v().set(-Math.cos(roll), -Math.sin(roll), 0), v().set(Math.sin(roll) * 1, -Math.cos(roll), twist), new T.Quaternion())
+      .multiply(frame(v().set(0, 1, 0), v().set(0, 0, 1), new T.Quaternion()).invert())
+  const hang = (from: string, to: string, x: number, y: number, z: number) =>
+    carry(v().subVectors(at[to], at[from]), v().set(0, 0, 1), v().set(x, y, z), v().set(-1, -0.2, 0))
+  Object.assign(spin, {
+    Hips: lie(-0.42), Spine: lie(-0.14), Spine1: lie(0.12), Spine2: lie(0.34), Neck: lie(0.75, 0.2), Head: lie(1.05, 0.35),
+    LeftUpLeg: hang('LeftUpLeg', 'LeftLeg', 0.62, -0.8, 0.1), LeftLeg: hang('LeftLeg', 'LeftFoot', 0.12, -1, 0.04),
+    RightUpLeg: hang('RightUpLeg', 'RightLeg', 0.75, -0.66, -0.06), RightLeg: hang('RightLeg', 'RightFoot', 0.3, -1, -0.1),
+    LeftArm: hang('LeftArm', 'LeftForeArm', -0.25, -1, 0.16), LeftForeArm: hang('LeftForeArm', 'LeftHand', 0.05, -1, 0.1),
+    RightArm: hang('RightArm', 'RightForeArm', -0.1, -1, -0.14), RightForeArm: hang('RightForeArm', 'RightHand', 0.12, -1, -0.02),
+  })
+  // Parents come first in a skeleton, so anything unnamed goes with its parent.
+  root.traverse((o) => {
+    if (!(o instanceof T.Bone)) return
+    const up = o.parent instanceof T.Bone ? o.parent.name : ''
+    spin[o.name] ??= up ? spin[up] : new T.Quaternion()
+    const world = spin[o.name].clone().multiply(turn[o.name])
+    if (up) o.quaternion.copy(spin[up].clone().multiply(turn[up]).invert()).multiply(world)
+    else {
+      o.quaternion.copy(world)
+      o.position.set(0.17, 0, 0)
+    }
+  })
+  return holder
 }
 
 export function soldier(u: Unit, light: boolean) {

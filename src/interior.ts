@@ -231,7 +231,7 @@ export class Interior {
     this.surround.visible = !!t.field
     if (t.field) this.surround.set(placeOf(t, style, aboard), t.terrain, light)
     fill.value = 0.42
-    const skinned = muster(t.units, light)
+    const skinned = muster(t.units, light, t.extraction)
     if (this.scene !== t || this.skinned !== skinned || this.units.light !== light) {
       if (this.scene !== t) {
         this.lying.clear()
