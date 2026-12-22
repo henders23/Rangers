@@ -582,7 +582,7 @@ function walker(b: Parts, root: Joint) {
     return muzzle
   }
 }
-export const boardScale = bodyScale * 1.72
+export const boardScale = bodyScale * 1.95
 export function figure(b: Parts, u: Unit, index: number, grounded = false, laden?: () => boolean) {
   const base = joint(b.root),
     body = joint(base)
@@ -591,6 +591,8 @@ export function figure(b: Parts, u: Unit, index: number, grounded = false, laden
   const animate = model ? model.animate : u.body === 'walker' ? walker(b, body) : u.body === 'drone' ? drone(b, body, u) : ranger(b, body, u)
   const shadow = grounded ? b.add(base, 'contact', 0, 0.021, 0, 1.1, 1, 0.92, 0x000000) : undefined
   const stand = b.add(base, 'drum', 0, 0.017, 0, 0.7, 0.014, 0.611, black)
+  // A pool of dark to stand in, so nobody's lost against a lit floor.
+  const pit = grounded ? undefined : b.add(base, 'contact', 0, 0.03, 0, 2, 1, 2, 0x000000)
   const ring = b.add(base, 'hoop', 0, 0.033, 0, 0.75, 1, 0.75, u.hostile ? red : cyan)
   const marker = b.add(base, 'hoop', 0, 0.034, 0, 0.84, 1, 0.84, 0xffb43b)
   const healing = b.add(base, 'hoop', 0, 0.04, 0, 0.8, 1, 0.8, 0x42ffae)
@@ -606,6 +608,7 @@ export function figure(b: Parts, u: Unit, index: number, grounded = false, laden
     base.position.x += Math.sin(p.angle) * p.lunge * 0.5
     base.position.z += Math.cos(p.angle) * p.lunge * 0.5
     const filming = selected === -1
+    pit?.scale.setScalar(filming ? 0 : 2)
     if (filming || grounded) stand.scale.setScalar(0)
     else stand.scale.set(0.7, 0.014, 0.611)
     const down = p.fall >= 1

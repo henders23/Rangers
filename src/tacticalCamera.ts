@@ -100,7 +100,7 @@ export class TacticalCamera {
           ? Math.max(2.5, foot.y - head.y + 0.4) * (y ? 0.64 : 1)
           : Math.max(5, foot.y - head.y + 0.9)
       const top = this.overhead ? foot.y + height * 0.31 : foot.y
-      const crown = foot.y - this.project(x, y + (this.overhead ? 0.4 : 1.36), z).y
+      const crown = foot.y - this.project(x, y + (this.overhead ? 0.4 : 1.78), z).y
       const lift = 18 + (100 * (crown + (this.overhead ? width : 0))) / height
       return `--lift:${lift.toFixed(1)}%;left:${foot.x}%;top:${top}%;width:${width}%;height:${height}%;z-index:${Math.round(200 + foot.y)}`
     }
