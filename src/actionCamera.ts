@@ -210,8 +210,11 @@ export class ActionCamera {
         // Arc around the impact, keeping the pair in frame through a strike.
         const boom = impact.clone().applyAxisAngle(new T.Vector3(0, 1, 0), 0.22 * drop)
         b.lerp(a, follow)
-        b.y -= 0.26 * drop
-        camera.position.copy(b).addScaledVector(boom, 1.06 - (cue.attack === 'melee' ? 0.05 : 0.16) * drop)
+        // Some of them don't fit in the frame.
+        const big = t.units[cue.target].body === 'walker' ? 1 : 0, tiny = t.units[cue.target].body === 'drone' ? 1 : 0
+        b.y += 0.12 * big
+        b.y -= (0.26 + 0.12 * big) * drop
+        camera.position.copy(b).addScaledVector(boom, 1.06 + 0.24 * big - 0.2 * tiny - (cue.attack === 'melee' ? 0.05 : 0.16) * drop)
         camera.lookAt(b)
         subject = b
         other = b.clone().lerp(a, 0.25)
@@ -366,6 +369,13 @@ export class Gunfire extends T.Group {
           spray(melee ? 0 : 6, 0xffb35c, 2.6, 0.018, 1, 90, -0.4, 0.2)
         } else {
           spray(Math.round(40 * heavy), 0xffbf62, 3, 0.024, 1, 140, -0.2, 0.42)
+          // What's left of it goes on burning.
+          if (cue.down) for (let i = 0; i < 8; i++) {
+            const life = (age * 2.2 + i / 8) % 1
+            const seat = aim.clone().addScaledVector(direction, 0.12 * smooth(clamp(age * 3))).setY(aim.y - 0.42 * smooth(clamp(age * 3)))
+            puffs.push({ at: seat.add(new T.Vector3((noise(i + seed) - 0.5) * 0.25 + life * 0.12, life * 0.85, (noise(i * 3) - 0.5) * 0.25)), size: 0.14 + 0.5 * life, color: 0x141416, alpha: 0.5 * clamp(age * 8) * (1 - life) * clamp(life * 7), mask: Mask.smoke, turn: i * 2 + life * 1.4 })
+            if (life < 0.24) puffs.push({ at: seat.clone().setY(seat.y - life * 0.5), size: 0.13 * (1 - life), color: life < 0.15 ? 0xffc070 : 0xff5a18, alpha: 0.8 * clamp(age * 8) * (1 - life / 0.24), add: 1, bright: 1.7, mask: Mask.smoke, turn: i })
+          }
           for (let i = 0; i < 9 * heavy; i++)
             puffs.push({ at: aim.clone().add(new T.Vector3((noise(i) - 0.5) * 0.2, age * (0.3 + 0.5 * noise(i + 7)), (noise(i + 4) - 0.5) * 0.2)),
               size: 0.18 + age * 1.3, color: 0x17171a, alpha: 0.5 * clamp(1 - age / 0.52) * clamp(age * 30), mask: Mask.smoke, turn: i + age })

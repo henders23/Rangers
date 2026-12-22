@@ -107,13 +107,14 @@ export const surfaces = {
 // What the dirt is made of here: rust aboard, frost on ice, moss in a jungle.
 export const stain = { value: new T.Vector3(1.12, 0.86, 0.66) }
 // On film the set falls away into the dark either side of the people in it.
-export const focus = { a: { value: new T.Vector3() }, b: { value: new T.Vector3() }, dim: { value: 0 } }
+export const focus = { a: { value: new T.Vector3() }, b: { value: new T.Vector3() }, dim: { value: 0 }, heat: { value: 0 } }
 export function weathered<M extends T.MeshStandardMaterial>(mat: M, amount = 1) {
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.stain = stain
     shader.uniforms.focusA = focus.a
     shader.uniforms.focusB = focus.b
     shader.uniforms.dim = focus.dim
+    shader.uniforms.heat = focus.heat
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vSite;')
       .replace('#include <project_vertex>', `#include <project_vertex>
@@ -125,7 +126,7 @@ vSite=(modelMatrix*site).xyz;`)
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform vec3 stain, focusA, focusB;
-uniform float dim;
+uniform float dim, heat;
 varying vec3 vSite;
 float grit(vec3 p){ return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453); }
 float soil(vec3 p){
@@ -146,7 +147,8 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*stain,smoothstep(.5,.8,ru
   float away=smoothstep(.35,3.,near)*dim;
   // Quieter paint than whoever's stood in front of it, and nothing white burns out.
   float lit=dot(outgoingLight,vec3(.3,.59,.11));
-  outgoingLight=mix(vec3(lit),outgoingLight,.66)*.8/(1.+lit*.9);
+  // A muzzle flash or a hit gets its colour back.
+  outgoingLight=mix(vec3(lit),outgoingLight,mix(.66,1.12,heat))*mix(.76/(1.+lit*1.3),.92/(1.+lit*.5),heat);
   outgoingLight*=mix(vec3(1.),vec3(.16,.21,.29),away);
 }
 #include <opaque_fragment>`)

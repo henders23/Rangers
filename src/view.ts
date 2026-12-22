@@ -576,6 +576,7 @@ export function drawAction(t: Tactical, action: ActionCamera, time: number) {
   focus.a.value.copy(sample.subject)
   focus.b.value.copy(sample.other)
   focus.dim.value = 0.85
+  focus.heat.value = Math.min(1, flashLamp.intensity / 4)
   bounce.position.copy(action.camera.position).y += 0.9
   if (lightMode) renderer.render(scene, action.camera)
   else (film ??= new FilmStock(renderer, scene)).render(action.camera, time / 1000, sample.jolt)
