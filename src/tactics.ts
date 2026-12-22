@@ -37,6 +37,7 @@ function unit(name: string, pos: number, hp: number, hostile = false) {
     arrived: 0,
     leader: false,
     yielded: false,
+    devoted: false,
     bound: false,
     body: (hostile ? 'drone' : 'human') as Body,
     intel: '',
@@ -344,6 +345,11 @@ export function chance(t: Tactical, u: Unit, v: Unit) {
 }
 function injure(t: Tactical, u: Unit, v: Unit, damage: number) {
   v.hp = Math.max(0, v.hp - damage)
+  // Someone who would walk into fire for you does, once a mission, and gets up again.
+  if (!v.hp && v.devoted) {
+    v.devoted = false
+    v.hp = 1
+  }
   if (v.hp) return
   if (u.hostile !== v.hostile && !v.yielded) u.kills++
   if (v.yielded && !u.hostile) t.executed++

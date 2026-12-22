@@ -18,7 +18,7 @@ export const officers = [
     name: 'Brass-6',
     species: 'Synthetic',
     cost: 320,
-    line: 'I collect spare parts. And second chances.',
+    line: 'I’m mostly spare parts. Don’t ask whose.',
     skill: (n: number) => 'Deflectors hold ' + (10 + 5 * n) + ' extra shields.',
   },
   {
@@ -32,7 +32,7 @@ export const officers = [
     name: 'Saeli',
     species: 'Veyri',
     cost: 300,
-    line: 'On my world even a scar blooms.',
+    line: 'It’ll scar. Scars are the ones that worked.',
     skill: (n: number) => 'Every deployed Ranger gets +' + (1 + n) + ' HP.',
   },
   {
@@ -53,14 +53,14 @@ export const officers = [
     name: 'Prism',
     species: 'Synthetic',
     cost: 310,
-    line: 'Every shield hums a different song.',
+    line: 'Every shield has a bad spot. I listen for it.',
     skill: (n: number) => 'Enemies start with ' + (4 + 2 * n) + ' fewer shields.',
   },
   {
     name: 'Jun Park',
     species: 'Human',
     cost: 260,
-    line: 'I chart the space between their shots.',
+    line: 'I’ve been shot at by professionals. These aren’t.',
     skill: (n: number) => 'Add ' + (4 + 2 * n) + '% evasion with powered engines.',
   },
 ]
@@ -192,8 +192,8 @@ export function bonuses(c: Command) {
     shutters: module === 2,
   }
 }
-export function postMedics(g: Campaign, t: Tactical) {
-  brace(g, t)
+export function postMedics(g: Campaign, t: Tactical, mission = '') {
+  brace(g, t, mission)
   const extra = bonuses(g.command).health
   for (const u of t.units)
     if (!u.hostile) {

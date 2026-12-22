@@ -71,9 +71,9 @@ export const continuation: Mission[] = [
     enemies: ['raider', 'alien'],
     reward: 900,
     briefing:
-      'The Patrol is evacuating Driftwatch, badly. There’s an interdiction line across the road and transports queuing up behind it like cattle. Break the line. One captain says that the copy of her daughter counts as a passenger, and she has a gun.',
+      'The Patrol is evacuating Driftwatch, badly. There’s an interdiction line across the road and transports queuing up behind it like cattle. Break the line. There’s a rumour that some of the passengers are only files, and that they’ve bought tickets.',
     report:
-      'Every berth is full, and some have three in them. The captain has put her daughter in a lifeboat computer and strapped her in. Your escorts have a course to the shutdown transmitter.',
+      'Every berth is full, and some have three in them. The files have been given a shelf, with a blanket over it. Your escorts have a course to the shutdown transmitter.',
   },
   {
     id: 'sanctuary',
@@ -98,7 +98,7 @@ export const continuation: Mission[] = [
     capture: true,
     reward: 900,
     briefing:
-      'The Machine Choir will carry the copies in a new kind of Warden, one that asks first. The prototype still takes orders from the old network, and its last orders were yours. Capture it. Don’t break it, there’s going to be people in there.',
+      'The Machine Choir will carry the copies in a new kind of Warden, one that asks first. The prototype still takes orders from the old network, and somebody has just told it that you’re a trespasser. Capture it. Don’t break it, there’s going to be people in there.',
     report:
       'It takes on its first passengers, very carefully, like a big man holding a baby. They vote in a dead surveyor as captain. She finds you the shutdown transmitter before breakfast.',
   },
@@ -111,7 +111,7 @@ export const continuation: Mission[] = [
     enemies: [],
     reward: 1050,
     briefing:
-      'It was never a shutdown order. It’s a distress call. The first twelve have been asking to come home for seventy years, and a listening post out here has been jamming it. Clear the post and give them a channel.',
+      'It was never a shutdown order. It’s a distress call. The first twelve have been asking to come home for seventy years, and somebody has been jamming it the whole time. The latest somebody has a listening post out here with a Choir guard contract. Clear the post and give them a channel.',
     report:
       '“Is somebody there?” It takes you a while to answer. The twelve can come home if someone else will watch the road. Give the keys to your ally or teach every port to run its own gate. The guard fleet is coming to stop you either way.',
   },
@@ -126,7 +126,7 @@ export const continuation: Mission[] = [
     briefing:
       'Twelve people did one shift, and it’s lasted seventy years. Hold Far Beacon until they’re through. The guard fleet has never lost here. Break it with your allies, and then decide who gets the job.',
     report:
-      'Twelve shuttles come out of the light. The last pilot down the ramp is twenty-six years old, and Oona Brandt, who isn’t, runs the whole length of the hangar. Then the network asks your bridge who’s next.',
+      'Twelve shuttles come out of the light. The last pilot down the ramp is twenty-six, and he left port on the same day as Oona Brandt, in the next ship along. She runs the whole length of the hangar. Then the network asks your bridge who’s next.',
   },
 ]
 export function eligible(g: Campaign, m: Mission) {

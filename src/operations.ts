@@ -40,7 +40,7 @@ export const raids = {
   hunt: {
     title: 'The Red Corsair', name: 'Corsair launch bay', site: 'hangar', force: 'human',
     reward: 550, upper: 9, stairs: [3, 6, 10],
-    briefing: 'Page nine. A raider Captain has been taking lifeboats, and the Patrol won’t say so out loud, but it has sent a photograph. Find the gold star on the flight deck. Kill the Captain. Nobody’s paying for the rest.',
+    briefing: 'Page nine. Another raider Captain has been taking lifeboats, and the Patrol won’t say so out loud, but it has sent a photograph. Find the gold star on the flight deck. Kill the Captain. Nobody’s paying for the rest.',
     report: 'It’s done. The others stopped shooting when they saw. You send the photograph back with a line through it.',
     rows: [
       '...C.......#...e',
@@ -60,7 +60,7 @@ export const raids = {
   hostage: {
     title: 'A Life in Glass', name: 'Crystal detention wing', site: 'lab', force: 'veyri',
     reward: 750, upper: 11, stairs: [1, 7],
-    briefing: 'Renegades have our navigator in the upper detention wing, and they’ve been asking the same question for two days. Climb the stairs, free the hostage for 1 AP and walk them out. Only the carrier can extract on the green airlock.',
+    briefing: 'Renegades have a Patrol navigator in the upper detention wing, and they’ve been asking the same question for two days. Climb the stairs, free the hostage for 1 AP and walk them out. Only the carrier can extract on the green airlock.',
     report: 'The navigator’s aboard. They won’t let go of the blanket, and they won’t say what they told them.',
     rows: [
       '......#........e',

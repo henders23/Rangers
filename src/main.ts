@@ -186,7 +186,7 @@ import {
   type Tactical,
 } from './tactics.ts'
 import { decodeCheckpoint } from './save.ts'
-import { account, bond, name as reputationName, names, raise, reckonings, remark, settle as answer, steadiness, type Option } from './conduct.ts'
+import { account, bond, name as reputationName, names, raise, recall, reckoning, refuses, remark, settle as answer, steadiness, type Option, type Reckoning } from './conduct.ts'
 import { canExecute, canTake } from './tactics.ts'
 import {
   classes,
@@ -277,7 +277,7 @@ const keyName = (k: Action) => keyLabel(prefs.keys[k])
 let incoming: Campaign | undefined, binding: Action | undefined
 let g = restore()
 // The outcome stays on screen after the campaign has recorded the choice.
-let verdict: { matter: string; option: Option } | undefined
+let verdict: { matter: Reckoning; option: Option } | undefined
 let captives = 0
 let panel = '',
   mission: Mission = missions[0],
@@ -418,7 +418,7 @@ function home() {
     ${btn('resetView', icon(Mouse) + ' Drag to rotate ' + icon(Scan), 'rotate', false, 'Drag to rotate, scroll to zoom, click to reset')}
     <div class="mission">
       <div class="overline gold">${icon(Crosshair)} ${next ? actLabel(next.story).split(' / ')[0] + ' / Mission ' + next.story + ' of 9' : 'Campaign complete'}</div>
-      <h2>${next?.title || (g.finale === 'charter' ? 'Free Passage' : 'The New Keeper')}</h2><p>${objective}</p>
+      <h2>${next?.title || (g.finale === 'charter' ? 'Somebody Else’s Shift' : 'Under New Management')}</h2><p>${objective}</p>
       ${btn('board', icon(ScrollText) + ' Mission board ' + icon(ArrowRight), 'primary full')}
     </div></div>`
 }
@@ -466,8 +466,8 @@ function portraitPosition(id: number) {
 function advice(m: Mission) {
   if (!m.enemies.length)
     return comms(1, [
-      'Keep them behind cover. I’d rather mend a few bruises than carry someone off that deck.',
-      'I’ve woven a little more strength into their suits. It should buy us time in the open.',
+      'Keep them behind cover. I’m out of the good stretchers.',
+      'I’ve padded the suits. It turns a funeral into a limp.',
     ])
   if (hasBoarders(m))
     return comms(1, [
@@ -481,18 +481,20 @@ function advice(m: Mission) {
     ])
   if (m.enemies.length > 1)
     return comms(3, [
-      'I found a gap in their shield harmonics. Hit them before they recharge.',
+      'Their shields drop a beat every nine seconds. Be rude about it.',
       'Keep power in the engines. I can slip between their volleys, but only while we face them bow first.',
     ])
   return comms(0, [
     'Alpha has the guns. Bravo has the shields. Send one of them aft if the hangar opens up.',
-    'I’ve stretched the shield envelope. Please keep the hull inside it.',
+    'I’ve stretched the shields as far as they go. Don’t park anything you like at the edges.',
   ])
 }
 
+const quote = ([id, line]: [number, string]) =>
+  `<div class="transmission">${portrait(id)}<div><small class="gold">${profiles[id].name}</small><p>“${line}”</p></div></div>`
 function squadRemark(m: Mission) {
-  const said = remark(m.id)
-  return said ? `<div class="transmission">${portrait(said[0])}<div><small class="gold">${profiles[said[0]].name}</small><p>“${said[1]}”</p></div></div>` : ''
+  const memory = recall(g, m.id)
+  return (memory ? quote(memory) : '') + quote(remark(g, m.id))
 }
 function brief(m: Mission) {
   const squadRequired = !m.enemies.length || !!m.capture
@@ -1002,7 +1004,9 @@ function crew() {
     )
   }
   const assignment = !m.hired
-    ? btn('hire', icon(Users) + ' Combat pay · ' + money(p.cost), 'primary full', g.credits < p.cost)
+    ? refuses(g.conduct, id)
+      ? '<p class="red">Won’t carry a gun for you. Earn back some trust and ask again.</p>'
+      : btn('hire', icon(Users) + ' Combat pay · ' + money(p.cost), 'primary full', g.credits < p.cost)
     : days
       ? '<p class="red">Medical leave · ' +
         days +
@@ -1027,7 +1031,7 @@ function crew() {
       <div class="turntable"><small>${icon(RotateCw)} Drag to rotate</small></div>
       <div class="profile"><small class="gold">${p.origin} / ${p.role}</small>
         <h2>${p.name}</h2><p>${roleDetail}</p>
-        <p class="bond ${g.conduct.trust[id] < 0 ? 'red' : g.conduct.trust[id] > 0 ? 'mint' : ''}"><small>Trust</small> ${bond(g.conduct.trust[id])}${g.conduct.trust[id] ? ' · ' + signed(steadiness(g.conduct.trust[id])) + ' aim' : ''}</p></div>
+        <p class="bond ${g.conduct.trust[id] < 0 ? 'red' : g.conduct.trust[id] > 0 ? 'mint' : ''}"><small>Trust</small> ${bond(g.conduct.trust[id])}${g.conduct.trust[id] ? ' · ' + signed(steadiness(g.conduct.trust[id])) + ' aim' : ''}${g.conduct.trust[id] === 3 ? ' · Survives one fatal hit' : g.conduct.trust[id] === -3 ? ' · Starts with 1 AP' : ''}</p></div>
       <div class="attributes">${[
         ['Health', data.hp + bonuses(g.command).health],
         ['Move', data.speed + 1],
@@ -1134,7 +1138,7 @@ function report() {
   const choices = options(g)
   const summary =
     mission.id === 'line' && g.completed.includes('gate')
-      ? 'The shipping lane is clear. Patrol Command can protect civilian traffic again.'
+      ? 'The lane’s open. The Patrol says it had it under control.'
       : mission.report
   return (
     (choices.length
@@ -1143,7 +1147,7 @@ function report() {
     (won
       ? `<p>${summary}</p><div class="line gold">${icon(Coins)} +${money(mission.reward)}</div>${captured ? '<div class="line mint">' + icon(Flag) + ' ' + captured + ' captured · +' + money(prizeBonus) + '</div>' : ''}`
       : (mission.capture ? '<p>The Warden was not secured. Try the capture again.</p>' : '') +
-        '<p>Recovery crews brought the team back to port. Emergency repairs guarantee at least 65% hull. Check the board for current contracts.</p>') +
+        '<p>You got towed home. The yard’s patched you up to at least 65%, and nobody’s mentioned it, loudly. There’s still work on the board.</p>') +
     (debrief.length
       ? '<div class="debrief">' + debrief.map((line) => '<div>' + line + '</div>').join('') + '</div>'
       : '') +
@@ -1176,13 +1180,13 @@ function titleScreen() {
 function setScene() {
   if (stage === 'reckoning') {
     // Whoever is speaking steps to the front.
-    const lead = reckonings[verdict?.matter ?? g.conduct.open].speaker
+    const lead = (verdict?.matter ?? reckoning(g)).speaker
     view.stageScene('reckoning', { ...g.roster, slots: [lead, ...g.roster.slots.filter((id) => id !== lead)].slice(0, 3) })
   } else view.stageScene(stage === 'intro' ? opening[chapter].scene : 'title', g.roster)
 }
 const signed = (n: number) => (n > 0 ? '+' : '−') + Math.abs(n)
 function reckoningScreen() {
-  const matter = reckonings[verdict?.matter ?? g.conduct.open]
+  const matter = verdict?.matter ?? reckoning(g)
   const voice = `<div class="voice">${portrait(matter.speaker)}<p><small class="gold">${profiles[matter.speaker].name}</small>“${matter.line}”</p></div>`
   if (verdict) {
     const o = verdict.option
@@ -1250,7 +1254,7 @@ function welcome() {
     title('Your first orders', 'Captain, RNS Vanguard') +
     '<p>Four thousand people went missing nine days ago. This morning a raider in Echo Drift started playing their distress code. Start with him.</p>' +
     row(ScrollText, 'Take missions', 'Nine story missions, plus contracts for whoever’s paying. Some are ship duels. Others send your squad in on foot.') +
-    row(Users, 'Look after your people', 'Rangers gain ranks, talents and injuries. Train and equip them in Squad.') +
+    row(Users, 'Look after your people', 'Six Rangers aboard, three on combat pay. All six have opinions. Train and equip them in Squad.') +
     row(Flag, 'Page one or page nine', 'Beaten enemies may surrender. Take them in or shoot them. Your squad will have opinions, and word gets around.') +
     row(Swords, 'Choose your friends', 'Three peoples share the frontier and remember who you help. Their quarrel moves on every day you travel.') +
     `<div class="actions">${btn('', 'Look around the bridge', 'secondary')}${btn('brief:echo', 'Answer the signal ' + icon(ArrowRight), 'primary')}</div>`
@@ -2112,7 +2116,7 @@ function startBoarding(b: Battle) {
     g.roster,
   )
   expand(tactical, e.model === 'alien' ? 'lab' : e.model === 'machine' ? 'station' : 'hangar', !!b.deck.damage[3].kind)
-  postMedics(g, tactical)
+  postMedics(g, tactical, mission.id)
   render()
 }
 function togglePause() {
@@ -2168,7 +2172,7 @@ function launch() {
             ? 'lab'
             : 'station'
     if (!tactical.field) expand(tactical, site)
-    postMedics(g, tactical)
+    postMedics(g, tactical, mission.id)
   }
 }
 function confront() {
@@ -2182,7 +2186,7 @@ function confront() {
 function command(id: string) {
   if (stage === 'reckoning') {
     if (id.startsWith('answer:') && !verdict) {
-      const matter = g.conduct.open
+      const matter = reckoning(g)
       const option = answer(g, id.slice(7))
       if (option) {
         verdict = { matter, option }
@@ -2211,7 +2215,7 @@ function command(id: string) {
       repel(battle, 'deploy')
       tactical = defendVanguard(g.completed.includes('rescue'), g.roster)
       expand(tactical, 'hangar')
-      postMedics(g, tactical)
+      postMedics(g, tactical, mission.id)
     } else if (cmd === 'sealDeck') {
       repel(battle, 'sealed')
       if (outcome(battle)) {
@@ -2475,7 +2479,7 @@ function command(id: string) {
       break
     case 'drill':
       tactical = simulation(simForce, g.completed.includes('rescue'), g.roster)
-      postMedics(g, tactical)
+      postMedics(g, tactical, mission.id)
       break
     case 'crew':
       returnToBrief = false
@@ -2693,7 +2697,7 @@ addEventListener('keydown', (e) => {
   if (stage && !binding) {
     if (stage === 'reckoning') {
       const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code)
-      const option = !verdict && !e.repeat && reckonings[g.conduct.open].options[i]
+      const option = !verdict && !e.repeat && reckoning(g).options[i]
       if (option) command('answer:' + option.id)
     } else if (stage === 'intro') {
       const pressing = (e.target as Element).closest?.('button') && (e.code === 'Enter' || e.code === 'Space')

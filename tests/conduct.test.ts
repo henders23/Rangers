@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { newGame, resolve, missions } from '../src/campaign.ts'
-import { account, bounty, brace, coda, name, nerve, raise, ransom, reckonings, settle, validConduct } from '../src/conduct.ts'
+import { account, bounty, brace, coda, fallout, name, nerve, raise, ransom, recall, reckoning, reckonings, refuses, remark, settle, validConduct } from '../src/conduct.ts'
 import { decodeCheckpoint } from '../src/save.ts'
 import { act, canExecute, canTake, chance, endTurn, living, moves, result, simulation, type Tactical } from '../src/tactics.ts'
-import { newRoster } from '../src/roster.ts'
+import { hire, newRoster } from '../src/roster.ts'
 
 // A human patrol with everyone in plain view of Vale.
 function skirmish(nerve = 0.4) {
@@ -107,14 +107,14 @@ test('a deck is clear when the last enemy kneels', () => {
 test('reputation changes nerve, aim and pay', () => {
   const g = newGame()
   assert.equal(name(g.conduct), 'unproven')
-  g.conduct.mercy = 4
+  g.conduct.mercy = 6
   assert.equal(name(g.conduct), 'rescuer')
   assert.equal(bounty(g.conduct, 'rescue'), 1.25)
-  g.conduct.dread = 4
+  g.conduct.dread = 6
   assert.equal(name(g.conduct), 'grey')
-  g.conduct.dread = 9
+  g.conduct.dread = 11
   assert.equal(name(g.conduct), 'reaper')
-  assert.equal(nerve(g.conduct), 0)
+  assert.equal(nerve(g.conduct), 0.25)
   assert.equal(bounty(g.conduct, 'strike'), 1.25)
   const t = skirmish()
   const e = troops(t)[0]
@@ -162,4 +162,51 @@ test('older version 8 saves gain a clean page and broken ones are refused', () =
   assert.deepEqual(decodeCheckpoint(JSON.stringify(old))!.conduct, conduct)
   for (const bad of [{ ...conduct, open: 'toString' }, { ...conduct, trust: [9, 0, 0, 0, 0, 0] }, { ...conduct, mercy: -1 }, null])
     assert.equal(decodeCheckpoint(JSON.stringify({ ...g, conduct: bad })), undefined)
+})
+test('old choices return in briefings, in the ledger and in later questions', () => {
+  const g = newGame()
+  assert.equal(recall(g, 'line'), undefined)
+  g.conduct.deeds.echo = 'drift'
+  assert.match(recall(g, 'line')![1], /wreckage/)
+  g.conduct.deeds.seal = 'blackmail'
+  g.credits = 500
+  assert.equal(fallout(g, 'vault').length, 1)
+  assert.equal(g.credits, 100)
+  g.conduct.deeds.line = 'shield'
+  g.hull = 10
+  fallout(g, 'convoy')
+  assert.equal(g.hull, 1)
+  assert.doesNotMatch(reckoning(g, 'hostage').text, /Ishael/)
+  g.conduct.deeds.rescue = 'home'
+  assert.match(reckoning(g, 'hostage').text, /Ishael/)
+  for (const id of ['echo', 'patrol-3', 'watch', 'raid-hunt-2', 'constructor']) assert.ok(remark(g, id)[1])
+})
+test('a recruit whose trust runs out leaves combat pay and must be won back', () => {
+  const g = newGame()
+  g.credits = 5000
+  hire(g, 3)
+  g.roster.slots = [3, 1, 2]
+  g.conduct.trust[3] = -2
+  g.conduct.open = 'relay'
+  settle(g, 'carry')
+  assert.equal(g.roster.members[3].hired, false)
+  assert.deepEqual(g.roster.slots, [0, 1, 2])
+  assert.ok(decodeCheckpoint(JSON.stringify(g)))
+  assert.ok(refuses(g.conduct, 3))
+  hire(g, 3)
+  assert.equal(g.roster.members[3].hired, false)
+  g.conduct.trust[3] = -1
+  hire(g, 3)
+  assert.equal(g.roster.members[3].hired, true)
+})
+test('devotion saves a life once and broken trust costs the opening action', () => {
+  const g = newGame(), t = skirmish()
+  g.conduct.trust = [3, -3, 0, 0, 0, 0]
+  brace(g, t)
+  assert.deepEqual(t.units.slice(0, 3).map((u) => u.ap), [2, 1, 2])
+  const vale = t.units[0], foe = troops(t)[0]
+  vale.hp = 1
+  foe.pos = 101
+  endTurn(t, () => 0)
+  assert.ok(!vale.devoted)
 })

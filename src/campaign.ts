@@ -4,7 +4,7 @@ import { newCommand, bonuses, redWatch, serviceReport, type DefenseResult } from
 import { newWar, interventions, resolveClash } from './war.ts'
 import { continuation, eligible, pending } from './story.ts'
 import { lifeline, newRoster } from './roster.ts'
-import { bounty, newConduct } from './conduct.ts'
+import { bounty, fallout, newConduct } from './conduct.ts'
 import { byName, callSign, commission, patrol, type Escort } from './fleet.ts'
 import {
   advance,
@@ -98,7 +98,7 @@ export const missions: Mission[] = [
     reward: 1200,
     enemies: ['machine', 'alien'],
     briefing:
-      'The Warden is parked across the gate with a Veyri cruiser beside it, and four thousand people are breathing each other’s air on the far side. You’ve been asking nicely for a week. Break the blockade. Then somebody has to hold the key.',
+      'The Warden is parked across the gate. There’s a Veyri cruiser beside it, sent by the half of the Accord that didn’t invite you, and four thousand people are breathing each other’s air on the far side. You’ve been asking nicely for a week. Break the blockade. Then somebody has to hold the key.',
     report:
       'They come through one at a time with their lights off. Three hundred and twelve didn’t last the wait. The rest are home. Your bridge now has the only working gate key. The Patrol wants it, the Veyri want nobody to have it, and both of them are being very polite.',
   },
@@ -233,9 +233,10 @@ export function resolve(
     else if (repeat) g.patrols++
     else if (rescue) g.roster.rescues++
     else if (!raid && !response && !intervention && !interception) g.completed.push(m.id)
-    const share = Math.round(m.reward * (raid ? bounty(g.conduct, 'strike') : rescue ? bounty(g.conduct, 'rescue') : 1)) - m.reward
+    const share = Math.round(m.reward * (m.raid === 'hostage' ? bounty(g.conduct, 'rescue') : raid ? bounty(g.conduct, 'strike') : rescue ? bounty(g.conduct, 'rescue') : 1)) - m.reward
     g.credits += m.reward + share
     if (share) lines.push('Reputation · +' + share + ' CR')
+    lines.push(...fallout(g, m.id))
     if (model && captured) {
       const ship = commission(g, model, fraction)
       record(g, callSign(ship) + (ship.active ? ' assigned to Vanguard.' : ' held in reserve.'))

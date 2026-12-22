@@ -184,9 +184,9 @@ export function interventions(g: Campaign): Mission[] {
       report:
         'The ' +
         factions[side] +
-        ' secured ' +
+        ' holds ' +
         ports[c.port] +
-        ' orbit and now sets local refit prices. You earned +2 standing with them.',
+        ' now. New flag on the docks, same queue, different refit prices. You earned +2 standing with them.',
     }
   })
 }

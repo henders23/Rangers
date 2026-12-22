@@ -1,3 +1,4 @@
+import { refuses } from './conduct.ts'
 import { choices, helmets, injuries, paints, trainingDefaults, treatmentCost, validTraining, visors } from './training.ts'
 import { advance } from './frontier.ts'
 import type { Campaign, Mission } from './campaign.ts'
@@ -139,7 +140,7 @@ export function treat(g: Campaign, id: number) {
 }
 export function hire(g: Campaign, id: number) {
   const m = g.roster.members[id]
-  if (!m || m.hired || g.credits < profiles[id].cost) return
+  if (!m || m.hired || g.credits < profiles[id].cost || refuses(g.conduct, id)) return
   g.credits -= profiles[id].cost
   m.hired = true
   g.log.unshift('Day ' + g.day + '  /  ' + profiles[id].name + ' signed on for combat pay.')

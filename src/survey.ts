@@ -7,26 +7,26 @@ export const cultures = [
   {
     name: 'The Pelagic Union',
     world: 'Pelagic',
-    greeting: 'Every ocean we visit sings in a different key. May we hear the rain on your homeworld?',
+    greeting: 'You have rain? Standing water, just falling? Out of the sky? Prove it.',
     exchange: 'Share a rain recording',
     trade: 'Sell atmospheric charts',
-    reply: 'An answering chorus maps the currents beneath the ice.',
+    reply: 'They play it back slowed down, four hundred times. Then they send you a map of everything under the ice, by way of thanks.',
   },
   {
     name: 'The Khar Ascendancy',
     world: 'Khar',
-    greeting: 'Your engines woke the oldest stone in our city. Tell us how you coax fire out of the dark.',
+    greeting: 'You have parked over a tomb. We will overlook it for the reactor plans.',
     exchange: 'Exchange reactor designs',
     trade: 'License a drive design',
-    reply: 'The stonekeepers transmit a crystal lattice that stores heat for centuries.',
+    reply: 'They send back your plans with the mistakes marked, and a lattice that holds heat for centuries. The tomb is never mentioned again.',
   },
   {
     name: 'The Iridi Gardens',
     world: 'Iridi',
-    greeting: 'We send our children to the stars as seeds. Can you show us where they might grow?',
+    greeting: 'We post our children out as seeds. Most of them die. Where’s the soil good?',
     exchange: 'Share a seed bank',
     trade: 'Sell a survey of arable worlds',
-    reply: 'A seedcase unfolds in the airlock. Its petals trace a sequence of molecular diagrams.',
+    reply: 'A seedcase opens in the airlock and draws you a diagram. Rook puts it in a mug and gives it a name.',
   },
 ]
 export const biomes = ['Amber dunes', 'Frost basin', 'Verdant shelf']
@@ -186,8 +186,8 @@ export function expedition(g: Campaign, index: number): Mission | undefined {
       : 'Something buried down there has started transmitting, and it’s woken the sentries. Clear the landing site, then spend one action on or beside the gold marker to collect a sample. Tall rock spires block fire.',
     report:
       (wreck
-        ? 'The recorder holds a lost expedition’s flight telemetry.'
-        : 'The lab isolated an unusual conductor in the sample.') + ' Recovered 2 research data.',
+        ? 'It’s six weeks of course data, and then somebody reading out a will.'
+        : 'It hums if you leave it near a power cable. The lab would like it out of the lab.') + ' Recovered 2 research data.',
   }
 }
 export const expeditions = (g: Campaign) => [0, 1].flatMap((i) => expedition(g, i) ?? [])
