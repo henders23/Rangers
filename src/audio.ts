@@ -104,6 +104,45 @@ export function play(name: Effect, { gain = 1, rate = 1, pan = 0, delay = 0, var
   })
 }
 
+// Radio chatter. One short line at a time, and never twice in a row from habit.
+const voiced = [0, 1, 2, 5]
+export type Bark = 'kill' | 'hurt' | 'down' | 'reload' | 'take' | 'execute'
+const urgent: Bark[] = ['down', 'take', 'execute']
+let quietUntil = 0
+let alternate = false
+export function bark(ranger: number, kind: Bark, delay = 0) {
+  if (!voiced.includes(ranger) || !context) return
+  const now = performance.now()
+  if (!urgent.includes(kind) && (now < quietUntil || Math.random() < 0.35)) return
+  quietUntil = now + delay * 1000 + 4500
+  let name: string = kind
+  if (kind === 'kill') {
+    alternate = !alternate
+    if (alternate) name = 'kill2'
+  }
+  speak('voice' + ranger + '-' + name, delay)
+}
+function speak(name: string, delay: number) {
+  if (!context || !settings.sound || !settings.volume || document.hidden) return
+  const ctx = context
+  const due = ctx.currentTime + delay
+  load(name).then((buffer) => {
+    if (!buffer || ctx.currentTime > due + 0.6) return
+    const source = ctx.createBufferSource()
+    const gain = ctx.createGain()
+    gain.gain.value = 0.85
+    source.buffer = buffer
+    source.connect(gain).connect(effectBus)
+    source.start(Math.max(due, ctx.currentTime))
+  })
+}
+export function preloadVoices(rangers: number[]) {
+  if (context)
+    for (const id of rangers)
+      if (voiced.includes(id))
+        for (const kind of ['kill', 'kill2', 'hurt', 'down', 'reload', 'take', 'execute']) load('voice' + id + '-' + kind)
+}
+
 const overlap = 4
 function begin(track: Track, fade: number) {
   const ctx = context!

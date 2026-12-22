@@ -313,7 +313,21 @@ function weaponSound(t: Tactical, cue: Extract<Cue, { kind: 'fire' }>) {
   if (cue.attack === 'melee') return 'blade' as const
   return u.body === 'walker' ? ('railgun' as const) : u.body === 'drone' ? ('pulse' as const) : audio.shots[rigId(u)]
 }
+// Who speaks after a shot: the shooter over a kill, the target over a wound,
+// and whoever is still standing over a fallen Ranger.
+function chatter(t: Tactical, cue: Extract<Cue, { kind: 'fire' }>, delay: number) {
+  const u = t.units[cue.actor], v = t.units[cue.target]
+  if (!u || !v || !cue.hit || cue.attack === 'suppress') return
+  if (!u.hostile) {
+    if (cue.execution) audio.bark(u.id, 'execute', delay + 0.5)
+    else if (cue.down) audio.bark(u.id, 'kill', delay + 0.5)
+  } else if (cue.down) {
+    const witness = t.units.find((x) => !x.hostile && x.hp && x !== v)
+    if (witness) audio.bark(witness.id, 'down', delay + 0.4)
+  } else audio.bark(v.id, 'hurt', delay + 0.25)
+}
 function impact(t: Tactical, cue: Extract<Cue, { kind: 'fire' }>, delay = 0) {
+  chatter(t, cue, delay)
   if (!cue.hit) {
     if (cue.attack !== 'suppress') audio.play('ricochet', { gain: 0.5, delay })
     return
@@ -327,7 +341,10 @@ function deckSounds(t: Tactical) {
     const at = (u: number) => (start + length * u) / 1000
     if (cue.kind === 'step') audio.play('step', { gain: 0.55, delay: at(0.3), vary: 0.12 })
     if (cue.kind === 'heal') audio.play('heal', { delay: at(0) })
-    if (cue.kind === 'reload') audio.play('reload', { gain: 0.8, delay: at(0.1) })
+    if (cue.kind === 'reload') {
+      audio.play('reload', { gain: 0.8, delay: at(0.1) })
+      audio.bark(t.units[cue.actor].id, 'reload', at(0.1))
+    }
     if (cue.kind === 'blast') audio.play('blast', { delay: at(cue.grenade ? 0.51 : 0.12) })
     if (cue.kind === 'fire') {
       audio.play(weaponSound(t, cue), { delay: at(cue.attack === 'melee' ? 0.4 : marks.release) })
@@ -1755,7 +1772,10 @@ function playFilm(now: number) {
     once('right', 0.6, () => audio.play('step', { gain: 0.6, vary: 0.12 }))
   }
   if (cue.kind === 'blast') once('blast', cue.grenade ? 0.51 : 0.12, () => audio.play('blast'))
-  if (cue.kind === 'reload') once('reload', 0.18, () => audio.play('reload'))
+  if (cue.kind === 'reload') once('reload', 0.18, () => {
+    audio.play('reload')
+    audio.bark(f.t.units[cue.actor].id, 'reload')
+  })
   if (cue.kind === 'heal') once('heal', 0.05, () => audio.play('heal'))
   if (cue.kind === 'fire') {
     once('fire', cue.attack === 'melee' ? 0.4 : marks.release, () => audio.play(weaponSound(f.t, cue)))
@@ -1811,6 +1831,7 @@ function renderTactics(t: Tactical) {
     camera.field = t.field
     camera.reset()
     fresh = true
+    audio.preloadVoices(t.units.filter((u) => !u.hostile).map((u) => u.id))
   }
   // Phones get a taller window and start close to the squad.
   const small = innerWidth <= 720
@@ -2377,8 +2398,11 @@ function command(id: string) {
       cmd === 'guard' ||
       cmd === 'watch' ||
       cmd === 'secure'
-    )
+    ) {
+      const taken = tactical.taken, speaker = active(tactical).id
       act(tactical, cmd, i)
+      if (tactical.taken > taken) audio.bark(speaker, 'take', 0.2)
+    }
     if (camera.step && (cmd === 'select' || previous !== tactical.selected))
       camera.frame(prefs.view, active(tactical).pos)
     if ((cmd === 'open' || cmd === 'secure') && prefs.cinema && view.animated() && tactical.cues.some((c) => c.kind !== 'heal'))
