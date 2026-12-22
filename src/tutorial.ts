@@ -20,6 +20,10 @@ export type Lesson = {
   done?: (s: State) => boolean
   // A missed chance winds the step back to its start.
   missed?: (s: State) => boolean
+  // What Vale says about it.
+  again?: string
+  // A beat to watch the result before moving on.
+  hold?: { seconds: number; note: string }
 }
 export const drillMission: Mission = {
   id: 'drill',
@@ -40,6 +44,7 @@ export function shipDrill() {
   // It holds fire until the lesson about being shot at.
   e.timer = 1e6
   b.allies = []
+  b.cool = true
   b.event = 'Drill range clear.'
   return b
 }
@@ -95,6 +100,9 @@ function stageDeck(s: State, rangers: number[], enemies: [number, number, number
   updateSight(t)
 }
 let mark = 0
+const spent = (unit: number) => ({ tactical: t }: State) => !t!.units[unit].ap
+// The heavy volley went off and hit nothing, because somebody burned.
+const dodged = (b: Battle) => b.enemies[0].volleys !== 2 && b.thrust > 0 && b.event.startsWith('Heavy salvo went wide')
 
 export const lessons: Record<Drill, Lesson[]> = {
   squad: [
@@ -112,6 +120,8 @@ export const lessons: Record<Drill, Lesson[]> = {
       nudge: 'Pick a blue tile with a shield on it.',
       begin: (s) => stageDeck(s, [at(3, 1), at(5, 1), at(8, 1)], []),
       done: ({ tactical: t }) => t!.units[0].pos !== at(3, 1) && covered(t!, t!.units[0].pos),
+      missed: spent(0),
+      again: 'Out of points and out in the open. Go back and pick one with a shield.',
     },
     {
       title: 'Change Ranger',
@@ -147,6 +157,8 @@ export const lessons: Record<Drill, Lesson[]> = {
       nudge: 'Move to a tile marked ↗ first.',
       begin: (s) => stageDeck(s, [at(7, 5), at(5, 1), at(8, 1)], [[3, at(9, 6)]]),
       done: ({ tactical: t }) => t!.units[3].hp < t!.units[3].max,
+      missed: spent(0),
+      again: 'That was both your points and no shot. Back to the start. One move, to an arrow, then fire.',
     },
     {
       title: 'Keep their head down',
@@ -156,6 +168,7 @@ export const lessons: Record<Drill, Lesson[]> = {
       nudge: 'Press Suppress, then click the target.',
       begin: (s) => stageDeck(s, [at(2, 1), at(9, 1), at(8, 1)], [[3, at(9, 6)]], 1),
       done: ({ tactical: t }) => t!.units[3].suppressed,
+      missed: spent(1),
     },
     {
       title: 'Two for one',
@@ -165,6 +178,24 @@ export const lessons: Record<Drill, Lesson[]> = {
       nudge: 'Press Grenade, then click near the two raiders.',
       begin: (s) => stageDeck(s, [at(6, 2), at(3, 1), at(5, 1)], [[3, at(8, 4)], [5, at(8, 6)]]),
       done: ({ tactical: t }) => t!.units[3].hp < t!.units[3].max || t!.units[5].hp < t!.units[5].max,
+      missed: ({ tactical: t }) => !t!.units[0].grenade || !t!.units[0].ap,
+      again: 'Nice crater. Here’s another. The tile between them, this time.',
+    },
+    {
+      title: 'Patch the holes',
+      text: 'Kesh is hurt. IX-7 is your medic, and a patch gives the worst-off person 5 HP back. It’s one patch a round, and only a few charges a trip. Press Patch up.',
+      spot: ['[data-act="heal"]'],
+      allow: ['heal'],
+      nudge: 'Press Patch up in the squad panel.',
+      begin: (s) => {
+        stageDeck(s, [at(2, 1), at(5, 2), at(5, 1)], [], 2)
+        const t = s.tactical!
+        t.medkit = true
+        t.meds = Math.max(t.meds, 2)
+        t.units[1].hp = 3
+        mark = 3
+      },
+      done: ({ tactical: t }) => t!.units[1].hp > mark,
     },
     {
       title: 'Let them come to you',
@@ -186,7 +217,7 @@ export const lessons: Record<Drill, Lesson[]> = {
     },
     {
       title: 'Hands up',
-      text: 'Hurt people with nobody giving them orders sometimes quit. Take them prisoner for ' + ransom + ' CR and they may talk. Or shoot them: everyone who sees it is pinned, and nobody surrenders to you again. Both buttons work. That’s the job.',
+      text: 'Hurt people with nobody giving them orders sometimes quit. Take them prisoner for ' + ransom + ' CR and they may talk. Or shoot them: everyone who sees it is pinned, and nobody else on this deck will surrender. Both buttons work. That’s the job.',
       spot: ['.surrender'],
       allow: ['take', 'execute'],
       nudge: 'Decide what happens to the prisoner.',
@@ -207,7 +238,7 @@ export const lessons: Record<Drill, Lesson[]> = {
     },
     {
       title: 'Do what you came for',
-      text: 'Gold is the objective. Most jobs end when you finish it, whether or not anyone’s left standing. Move onto or beside it, then use the gold button in the squad panel.',
+      text: 'Gold is the objective. A lot of jobs end when you finish it, whether or not anyone’s left standing. The panel says which. Move onto or beside it, then use the gold button in the squad panel.',
       spot: ['[data-act="secure"]:not(:disabled)', '.board .terminal'],
       allow: ['move', 'secure', 'select', 'end'],
       nudge: 'Move to the gold marker and use it.',
@@ -277,19 +308,22 @@ export const lessons: Record<Drill, Lesson[]> = {
       nudge: 'Resume, then use Evasive burn.',
       begin: ({ battle: b }) => {
         const e = b!.enemies[0]
-        Object.assign(e, { gun: 20, volleys: 2, timer: lockTime - 0.05, rearm: 0 })
+        Object.assign(e, { gun: 20, volleys: 2, next: 2, timer: lockTime - 0.05, rearm: 0 })
         b!.broadside = false
         b!.thrust = 0
-        b!.power[2] = Math.max(1, b!.power[2])
+        b!.power = [4, 1, 1]
+        b!.burn = 0
         b!.deck.damage[2].kind = ''
         b!.paused = true
       },
-      done: ({ battle: b }) => b!.burn > 0,
-      missed: ({ battle: b }) => b!.enemies[0].volleys !== 2,
+      done: ({ battle: b }) => dodged(b!),
+      missed: ({ battle: b }) => b!.enemies[0].volleys !== 2 && !dodged(b!),
+      again: 'That one hurt. Again. Burn while the red bar’s still filling.',
+      hold: { seconds: 2.2, note: 'Heavy salvo went wide. That’s how it’s done.' },
     },
     {
       title: 'Put the fire out',
-      text: 'That one got through. A fire in Gunnery halves your rate of fire and eats a point of hull every second. Open Damage control with {damage}, pick a team, then click Gunnery.',
+      text: 'You won’t dodge them all. Say the next one gets through. A fire in Gunnery halves your rate of fire and eats a point of hull every second. Open Damage control with {damage}, pick a team, then click Gunnery.',
       spot: ['.compartments [data-act="post:0"]', '[data-act="damage"]'],
       allow: ['damage', 'team', 'post'],
       nudge: 'Open Damage control and send a team to Gunnery.',
@@ -323,7 +357,7 @@ export const lessons: Record<Drill, Lesson[]> = {
     },
     {
       title: 'Or take it home',
-      text: 'A dead ship is scrap. A live one is yours. Press Prepare boarding, or {boarding}, and the guns will go for its shields, then its weapons, and leave the hull alone.',
+      text: 'A dead ship is scrap. A live one is yours. Press Prepare boarding, or {boarding}, and the guns will go for its shields, then its weapons, and do the hull half the damage.',
       spot: ['[data-act="boarding"]'],
       allow: ['boarding'],
       nudge: 'Press Prepare boarding.',
@@ -346,8 +380,8 @@ export const lessons: Record<Drill, Lesson[]> = {
   ],
 }
 export const endings: Record<Drill, string> = {
-  squad: 'That’s the whole trade. High ground adds 12 to your aim. A Ranger who goes down comes back in a few days, if you win. Kill the one with the star first, or shut them up.',
-  ship: 'From here you’d launch the shuttle and fight for the bridge on foot. Captured ships join your fleet. Watch for the red bar, and pause before you need to.',
+  squad: 'That’s the whole trade. High ground adds 12 to your aim. A Ranger who goes down comes back in a few days, if you win. Kill the one with the star first, or shut them up. And when the panel says inbound, more are coming in through the pink markers. Stand on one and they have to wait.',
+  ship: 'From here you’d launch the shuttle and fight for the bridge on foot. Captured ships join your fleet. Watch for the red bar, and pause before you need to. Batteries at four run hot out there, and hot guns catch fire. Ease off before the heat does it for you.',
 }
 // Shots that would miss the point of the step. Flanking has to be from a flank.
 export function permitted(lesson: Lesson, id: string, s: State) {

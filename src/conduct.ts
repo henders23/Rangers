@@ -76,7 +76,8 @@ export function brace(g: Campaign, t: Tactical, mission = '') {
       // Veterans on the other side. Reserves still wait at zero until they arrive.
       u.max += 2
       if (u.hp) u.hp += 2
-      u.accuracy += 10
+      u.accuracy += 12
+      u.power++
     } else {
       const trust = g.conduct.trust[u.id]
       u.accuracy += steadiness(trust)

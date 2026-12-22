@@ -186,7 +186,7 @@ export function stakes(g: Campaign, choice: string) {
     charter: 'Nobody runs it alone, so everybody argues. The twelve go home.',
     keeper: 'One hand on every gate in the sector. The twelve go home, and you hope you picked well.',
     shift: 'The lanes open on time. Twelve people go back in the chairs, and your squad watches you do it.',
-    volunteer: 'One shift, with a relief on the way. You’d be sending someone who trusts you.',
+    volunteer: 'One shift, with a relief on the way. You’d be sending someone who trusts you, and flying without them for ' + watch + ' days.',
   }
   return list[choice] ?? ''
 }
@@ -212,12 +212,15 @@ export function decide(g: Campaign, choice: string) {
         g.conduct.trust = g.conduct.trust.map((n) => Math.max(-3, n - 2))
       }
       text = epilogue(g)
+      // Somebody who takes the chair is gone until the relief turns up.
+      if (choice === 'volunteer') g.roster.members[volunteer(g)].returns = g.day + watch
   }
   g.log.unshift('Day ' + g.day + '  /  ' + text)
   return true
 }
 // What the ports will pay for nothing to change.
 const recall = 3000
+export const watch = 14
 // The Ranger who believes in you most is the one who'll take the chair.
 export function volunteer(g: Campaign) {
   const best = Math.max(...g.conduct.trust)
@@ -240,4 +243,14 @@ export function epilogue(g: Campaign) {
         'The Choir gives every copy a ship and a vote. Eleven million new captains set out past the Veil. Not one of them has to breathe.',
       ][g.alliance]
   return end + ' ' + coda(g)
+}
+// The ending, cut into beats short enough to read while something burns behind them.
+export function lastWords(g: Campaign) {
+  const beats: string[] = []
+  for (const line of epilogue(g).match(/[^.?!]+[.?!]+\s*/g) ?? []) {
+    const last = beats.length - 1
+    if (last >= 0 && (beats[last] + line).length < 175) beats[last] += line
+    else beats.push(line)
+  }
+  return beats.map((b) => b.trim())
 }

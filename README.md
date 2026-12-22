@@ -25,7 +25,7 @@ Open the local address printed by Vite. Run `npm test` for simulation tests, `np
 
 - **Bridge** — Drag to inspect the ship. Scroll to zoom. Click the rotation hint to reset the camera. The sound control mutes the recorded effects, narration and score. **Settings** has separate volumes for effects and music.
 - **Mission board** — Start *The Silent Convoy* for a solo ship duel. *Hold the Line* starts a five-ship battle. *A Debt of Stars* takes you to Vela for a squad mission. The sector map also lets you travel directly. Each jump between connected stations takes a day.
-- **Ship combat** — Starts paused. Press Space to engage or pause. Click an enemy readout and select Hull, Weapons or Shields. Batteries fire automatically. Use minus to free reactor power, then plus to assign it. Each point adds battery speed, 1 shield per second or 13% evasion. Press T to fire a shield-piercing torpedo. The standard rack carries three per battle with six seconds between shots. Every third enemy volley is a **heavy salvo**: a lock warning appears first. Press **V** for an evasive burn before it lands. Knocking out weapons silences a ship, but its crew brings the guns back after about 11 seconds, loaded with a heavy salvo. Each repair is quicker and tougher than the last, so silencing a ship buys time and doesn't win the fight. Destroying the generator strips shields and stops regeneration. Destroy or capture every hostile vessel. **Turn broadside** adds 4 battery damage while taking torpedo tubes and evasion offline. **Face bow** restores them. Turning resets battery charge and needs working engines.
+- **Ship combat** — Starts paused. Press Space to engage or pause. Click an enemy readout and select Hull, Weapons or Shields. Batteries fire automatically. Use minus to free reactor power, then plus to assign it. Each point adds battery speed, 1 shield per second or 13% evasion. Press T to fire a shield-piercing torpedo. The standard rack carries three per battle with six seconds between shots. Every third enemy volley is a **heavy salvo**: a lock warning appears first. From mission 4 the gap is sometimes only two volleys, too short for the thrusters to recharge every time. Four units in Batteries build up heat, and 14 seconds of it starts a fire in Gunnery. Press **V** for an evasive burn before it lands. Knocking out weapons silences a ship, but its crew brings the guns back after about 11 seconds, loaded with a heavy salvo. Each repair is quicker and tougher than the last, so silencing a ship buys time and doesn't win the fight. Destroying the generator strips shields and stops regeneration. Destroy or capture every hostile vessel. **Turn broadside** adds 4 battery damage while taking torpedo tubes and evasion offline. **Face bow** restores them. Turning resets battery charge and needs working engines.
 - **Boarding** — Click a Ranger or use 1–3 (also 4 on a four-person strike). Click a blue square to move up to four steps by default or click a red target to shoot. The percentage is the hit chance. Each unit gets two actions per round. Cover on the side facing a shooter reduces their hit chance by 25 percentage points at ranges beyond one tile. Brace adds 25 for one enemy phase. Walls and closed doors block sight. Press W to spend your remaining actions on overwatch and shoot a moving hostile. The medic can heal once per round. E ends your turn. Clear the deck on rescue and relay missions. Once nobody is left to fight or on the way, **Finish the job** ends the sortie without the walk. A ship capture requires control of the bridge.
 - **Shipyard** — Repair damage and buy upgrades with mission credits. Shields and ammunition replenish between missions. The log records your decisions.
 
@@ -59,8 +59,8 @@ Each attack costs **1 AP**. Click an enemy for a standard shot, or use the four 
 
 New captains can learn both kinds of fighting before anything counts. Choose **Training** on the title screen, **Run the drills** on the bridge, or **Guided drills** in the simulator.
 
-- **Ship combat** covers reactor power, pausing, targeting, torpedoes, dodging a heavy salvo, repairs, the broadside and boarding.
-- **Squad combat** covers cover, hit chances, flanking, suppression, grenades, overwatch, prisoners, doors and objectives.
+- **Ship combat** covers reactor power, pausing, targeting, torpedoes, dodging a heavy salvo, repairs, the broadside and boarding. A missed dodge or a wasted turn rewinds that step.
+- **Squad combat** covers cover, hit chances, flanking, suppression, grenades, healing, overwatch, prisoners, doors and objectives.
 
 Vale explains each step, the control you need is lit, and the drill moves on when you've done it. Drills run on a separate campaign, so your save is untouched. You can leave at any point.
 
@@ -217,7 +217,7 @@ Jump to **Vela Anchorage** to see the ringed planet. Each station has its own or
 
 Choose **Squad → Lifeline** to see the rescue deck. Rangers follow the actual route between crates, pivot to fire and brace under fire. An overwatch shot can interrupt a hovering drone while it moves. A gold ring marks the selected Ranger. A green pulse indicates healing.
 
-![Earlier landing prototype on a frozen planet](docs/landing.jpg)
+![A squad on open desert outside a frontier outpost](docs/landing.jpg)
 
 ## Desktop settings
 
@@ -239,7 +239,7 @@ Older campaigns that completed the crossing continue into Act II. Decisions save
 
 ### How hard
 
-**New campaign** asks how you want it told. **By the book** is the standard game. **The long war** gives enemies two more health and ten more aim, and gives ships 25% more hull.
+**New campaign** asks how you want it told. **By the book** is the standard game. **The long war** gives enemies on foot two more health, twelve more aim and one more damage. Their ships get 25% more hull.
 
 ### What it costs
 

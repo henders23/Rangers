@@ -24,7 +24,7 @@ import {
   muster,
   appoint,
 } from './command.ts'
-import { evade, locking, lockTime, repel, batteryDamage } from './battle.ts'
+import { heatTime, evade, locking, lockTime, repel, batteryDamage } from './battle.ts'
 import { inspectRanger, inspectUnit } from './inspection.ts'
 import { weapons } from './soldierMotion.ts'
 import { choices, helmets, injuries, paints, talentInfo, treatmentCost, visors } from './training.ts'
@@ -52,7 +52,7 @@ import {
   keyLabel,
   type Action,
 } from './preferences.ts'
-import { actLabel, counsel, decide, stakes, options, pending, epilogue } from './story.ts'
+import { actLabel, counsel, decide, stakes, options, pending, lastWords } from './story.ts'
 import {
   advance,
   dispatch,
@@ -432,7 +432,7 @@ function home() {
           : next.id === 'gate'
             ? 'Break the blockade at Meridian Gate.'
             : combatType(next) + ' at ' + next.location + '.'
-    : epilogue(g)
+    : 'The report’s filed. The frontier hasn’t read it. There’s still work on the board.'
   return `<div class="identity">
     <div class="overline gold"><b class="stripes"></b> Ranger-class dreadnought</div>
     <h1>RNS Vanguard</h1>
@@ -443,11 +443,14 @@ function home() {
     ${btn('resetView', icon(Mouse) + ' Drag to rotate ' + icon(Scan), 'rotate', false, 'Drag to rotate, scroll to zoom, click to reset')}
     <div class="mission">
       <div class="overline gold">${icon(Crosshair)} ${next ? actLabel(next.story).split(' / ')[0] + ' / Mission ' + next.story + ' of 9' : 'Campaign complete'}</div>
-      <h2>${next?.title || (g.finale === 'shift' ? 'Back to Work' : g.finale.startsWith('volunteer') ? 'One Shift' : g.finale === 'charter' ? 'Somebody Else’s Shift' : 'Under New Management')}</h2><p>${objective}</p>
+      <h2>${next?.title || endingTitle()}</h2><p>${objective}</p>
       ${btn('board', icon(ScrollText) + ' Mission board ' + icon(ArrowRight), 'primary full')}
+      ${next ? '' : btn('ending', icon(Film) + 'Watch the ending', 'secondary full')}
       ${!g.completed.length && !(prefs.ship && prefs.squad) ? btn('training', icon(Crosshair) + 'New to this? Run the drills', 'secondary full') : ''}
     </div></div>`
 }
+const endingTitle = () =>
+  g.finale === 'shift' ? 'Back to Work' : g.finale.startsWith('volunteer') ? 'One Shift' : g.finale === 'charter' ? 'Somebody Else’s Shift' : 'Under New Management'
 function title(text: string, tag: string) {
   return `<div class="panelHead"><div><div class="overline gold"><b class="stripes"></b>${tag}</div><h2>${text}</h2></div>${btn('', icon(X), 'close', false, 'Back to bridge')}</div>`
 }
@@ -1040,7 +1043,7 @@ function crew() {
         '</strong><small>' +
         r.role + (rank(u) > u.path.length ? ' <b class="gold">+</b>' : '') + (u.injury ? ' <b class="red">✚</b>' : '') +
         '</small></span><small class="' +
-        (medical ? 'red' : u.hired ? 'mint' : 'gold') +
+        (g.finale === 'volunteer' + i && medical ? 'gold' : medical ? 'red' : u.hired ? 'mint' : 'gold') +
         '">' +
         tag +
         '</small>',
@@ -1234,7 +1237,7 @@ function setScene() {
     // Whoever is speaking steps to the front.
     const lead = (verdict?.matter ?? reckoning(g)).speaker
     view.stageScene('reckoning', { ...g.roster, slots: [lead, ...g.roster.slots.filter((id) => id !== lead)].slice(0, 3) })
-  } else view.stageScene(stage === 'intro' ? opening[chapter].scene : 'title', g.roster)
+  } else view.stageScene(stage === 'intro' ? reel[chapter].scene : 'title', g.roster)
 }
 const signed = (n: number) => (n > 0 ? '+' : '−') + Math.abs(n)
 function reckoningScreen() {
@@ -1265,13 +1268,35 @@ function reckoningScreen() {
     </section></div>`
 }
 function openingScreen() {
-  const part = opening[chapter]
+  const part = reel[chapter]
+  const last = chapter === reel.length - 1
+  if (reel !== opening && last)
+    return `<div class="opening credits"><div class="curtain"></div>
+      <div><small class="gold">${part.heading}</small><h2>${endingTitle()}</h2><p>${part.text}</p>${btn('nextScene', 'Back to the bridge ' + icon(ArrowRight), 'primary')}</div></div>`
   return `<div class="opening"><div class="curtain"></div><div class="letterbox"></div>
     <div class="narration" aria-live="polite"><small class="gold">${part.heading}</small><p>${part.text}</p></div>
-    <div class="chapters">${opening.map((_, i) => `<i class="${i < chapter ? 'seen' : i === chapter ? 'now' : ''}"></i>`).join('')}</div>
-    <div class="openingTools">${btn('nextScene', (chapter === opening.length - 1 ? 'Take command' : 'Next') + ' ' + icon(ChevronRight), 'secondary')}${btn('skipOpening', 'Skip [Esc] ' + icon(SkipForward), 'secondary')}</div></div>`
+    <div class="chapters">${reel.map((_, i) => `<i class="${i < chapter ? 'seen' : i === chapter ? 'now' : ''}"></i>`).join('')}</div>
+    <div class="openingTools">${btn('nextScene', (last ? 'Take command' : 'Next') + ' ' + icon(ChevronRight), 'secondary')}${btn('skipOpening', 'Skip [Esc] ' + icon(SkipForward), 'secondary')}</div></div>`
+}
+// The opening and the endings are shot on the same set.
+let reel = opening
+function startEnding() {
+  const beats = lastWords(g)
+  const scenes = ['gate', 'signal', 'drift', 'rangers', 'vanguard'] as const
+  reel = beats.map((text, i) => ({
+    scene: scenes[i % scenes.length],
+    seconds: 3.5 + text.length / 14,
+    heading: i ? 'Afterwards' : 'Far Beacon',
+    text,
+  }))
+  reel.push({ scene: 'title', seconds: 1e9, heading: 'The Meridian campaign', text: 'Day ' + day() + '. ' + g.roster.rescues + ' lifelines answered. ' + g.conduct.prisoners + ' prisoners taken. ' + (g.conduct.executions ? g.conduct.executions + ' shot with their hands up.' : 'Nobody shot with their hands up.') })
+  stage = 'intro'
+  panel = ''
+  chapter = 0
+  showChapter()
 }
 function startOpening(again: boolean) {
+  reel = opening
   stage = 'intro'
   panel = ''
   replay = again
@@ -1280,17 +1305,24 @@ function startOpening(again: boolean) {
 }
 function showChapter() {
   chapterTime = 0
-  audio.narrate(chapter + 1)
+  if (reel === opening) audio.narrate(chapter + 1)
   render()
 }
 function advanceOpening() {
-  if (++chapter < opening.length) showChapter()
+  if (++chapter < reel.length) showChapter()
   else endOpening()
 }
 function endOpening() {
   audio.hush()
   chapter = 0
   chapterTime = 0
+  if (reel !== opening) {
+    reel = opening
+    stage = ''
+    if (g.conduct.open) confront()
+    else render()
+    return
+  }
   stage = replay ? 'title' : ''
   if (!replay) {
     underway = true
@@ -1588,7 +1620,7 @@ function render() {
     header() + (panel ? `<div class="scrim"><section class="panel">${modal()}</section></div>` : home())
 }
 // A guided drill borrows the whole game and gives it back afterwards.
-let tutor: { drill: Drill; step: number; over: boolean; g: Campaign; stage: 'title' | 'intro' | 'reckoning' | ''; panel: string; mission: Mission } | undefined
+let tutor: { drill: Drill; step: number; over: boolean; note?: string; until?: number; g: Campaign; stage: 'title' | 'intro' | 'reckoning' | ''; panel: string; mission: Mission } | undefined
 const drillState = () => ({ battle, tactical, menu: damagePanel })
 function startDrill(drill: Drill) {
   tutor = { drill, step: 0, over: false, g: tutor?.g ?? g, stage: tutor ? tutor.stage : stage, panel: tutor?.panel ?? panel, mission: tutor?.mission ?? mission }
@@ -1618,6 +1650,7 @@ function endDrill() {
 }
 function nextLesson() {
   if (!tutor || tutor.over) return
+  tutor.note = tutor.until = undefined
   if (++tutor.step >= lessons[tutor.drill].length) {
     tutor.over = true
     prefs[tutor.drill] = true
@@ -1649,14 +1682,17 @@ function coach() {
   const lesson = lessons[drill][n]
   const text = lesson.text.replace(/\{(\w+)\}/g, (_, k) => '<kbd>' + keyName(k as Action) + '</kbd>')
   fight.insertAdjacentHTML('beforeend', `<aside class="coach ${drill}" aria-live="polite">${portrait(0)}<div>
-    <small><span class="gold">Vale</span> · ${n + 1} of ${lessons[drill].length}</small><h4>${lesson.title}</h4><p>${text}</p>
+    <small><span class="gold">Vale</span> · ${n + 1} of ${lessons[drill].length}</small><h4>${lesson.title}</h4><p>${text}</p>${tutor.note ? '<p class="nudge">' + tutor.note + '</p>' : ''}
     <div>${lesson.done ? '' : btn('tutorNext', 'Continue ' + icon(ArrowRight), 'primary')}${btn('tutorEnd', 'Leave drill', 'quiet')}</div></div></aside>`)
   for (const selector of lesson.spot ?? []) {
-    const el = ui.querySelector(selector)
-    if (!el) continue
-    el.classList.add('coached')
-    // Keep the pulse in time across redraws.
-    ;(el as HTMLElement).style.setProperty('--beat', -(performance.now() % 2200) / 1000 + 's')
+    const found = [...ui.querySelectorAll<HTMLElement>(selector)]
+    if (!found.length) continue
+    // Any tile that would do is lit, not just the first one.
+    for (const el of found[0].matches('.tile') ? found : found.slice(0, 1)) {
+      el.classList.add('coached')
+      // Keep the pulse in time across redraws.
+      el.style.setProperty('--beat', -(performance.now() % 2200) / 1000 + 's')
+    }
     break
   }
 }
@@ -1818,12 +1854,12 @@ function renderBattle(b: Battle) {
               name,
               i,
             ) => `<div class="power">${name} ${btn('minus:' + i, icon(Minus), '', !b.power[i], 'Reduce ' + name)}
-        ${bar(b.power[i], 4, 'pips orange')}${btn('plus:' + i, icon(Plus), '', !free || b.power[i] >= 4, 'Increase ' + name)}</div>`,
+        ${bar(b.power[i], 4, 'pips orange' + (!i && b.heat > 0.6 ? ' hot' : ''))}${btn('plus:' + i, icon(Plus), '', !free || b.power[i] >= 4, !i && b.power[0] === 3 ? 'Four units run hot. ' + heatTime + ' seconds of it starts a fire in Gunnery' : 'Increase ' + name)}</div>`,
           )
           .join('')}
       </div>
       <div><small>Target · ${e.name}${mission.side !== undefined ? ' ' + (b.index + 1) : ''}</small>${systems.map((name, i) => btn('target:' + i, icon(Crosshair) + name + '<b>' + (i === 1 && !e.gun && e.rearm > 0 ? 'Back in ' + Math.ceil(e.rearm) + 's' : [e.hp, e.gun, e.generator][i]) + '</b>', aim(b) === i ? 'selected system' : 'system', b.captureOnly && i === 0)).join('')}</div>
-      <div class="weapons"><div class="batteryRow"><small>Battery · ${batteryDamage(b)} DMG</small>
+      <div class="weapons"><div class="batteryRow"><small${b.heat > 0.6 ? ' class="red"' : ''}>Battery · ${b.heat > 0.15 ? 'Heat ' + Math.round(b.heat * 100) + '%' : batteryDamage(b) + ' DMG'}</small>
       ${btn('turn', icon(Orbit) + (b.broadside ? 'Face bow' : 'Turn broadside'), 'arc', !!b.deck.damage[2].kind, b.deck.damage[2].kind ? 'Repair engines to turn' : 'Turning resets battery charge. Broadside adds 4 damage, locks torpedoes and stops evasion.')}</div>${bar(b.charge, 1, 'orange')}
       ${btn('evade', icon(Orbit) + (b.burn > 0 ? 'Burning clear' : b.thrust > 0 ? 'Thrusters · ' + Math.ceil(b.thrust) + 's' : 'Evasive burn [' + keyName('evade') + ']'), (locking(b) >= 0 && !b.thrust ? 'primary' : 'secondary') + ' full', b.paused || b.broadside || b.thrust > 0 || !!b.deck.damage[2].kind, b.broadside ? 'Face bow to evade' : 'Dodge everything for 1.8 seconds. Resets the battery charge. 9 seconds to recharge')}
       ${btn('torpedo', b.broadside ? 'Tubes face forward' : 'Torpedo ×' + b.ammo + ' · ' + b.kit.torpedo + ' DMG' + (b.cooldown ? ' · ' + Math.ceil(b.cooldown) + 's' : ''), 'secondary full', b.broadside || b.paused || !b.ammo || b.cooldown > 0)}
@@ -2311,7 +2347,10 @@ function startBoarding(b: Battle) {
 }
 function togglePause() {
   if (tutor && (tutor.over || !permitted(lessons[tutor.drill][tutor.step], 'pause', drillState()))) {
-    if (!tutor.over) feedback(lessons[tutor.drill][tutor.step].nudge ?? 'Press Continue when you’re ready.')
+    if (!tutor.over) {
+      tutor.note = lessons[tutor.drill][tutor.step].nudge ?? 'Press Continue when you’re ready.'
+      render()
+    }
     return
   }
   if (battle && !tactical && !withdrawing && !damagePanel && battle.intrusion === 'clear') {
@@ -2416,7 +2455,8 @@ function command(id: string) {
     if (tutor.over) return
     const lesson = lessons[tutor.drill][tutor.step]
     if (!permitted(lesson, id, drillState())) {
-      feedback(lesson.nudge ?? 'Press Continue when you’re ready.')
+      tutor.note = lesson.nudge ?? 'Press Continue when you’re ready.'
+      render()
       return
     }
   }
@@ -2601,6 +2641,10 @@ function command(id: string) {
     if (decide(g, cmd)) {
       panel = ''
       save()
+      if (g.finale) {
+        startEnding()
+        return
+      }
       if (g.conduct.open) {
         confront()
         return
@@ -2615,6 +2659,7 @@ function command(id: string) {
     return
   }
   binding = undefined
+  if (cmd === 'ending' && g.finale) return startEnding()
   switch (cmd) {
     case 'command':
       candidates = []
@@ -3019,7 +3064,7 @@ function frame(now: number) {
   if (stage) {
     chapterTime += Math.min(100, now - last) / 1000
     last = now
-    const length = opening[chapter]?.seconds ?? 1
+    const length = reel[chapter]?.seconds ?? 1
     if (stage === 'intro') {
       view.direct(chapterTime, Math.min(1, chapterTime / length))
       const curtain = ui.querySelector<HTMLElement>('.curtain')
@@ -3050,10 +3095,18 @@ function frame(now: number) {
   }
   if (tutor && !tutor.over && !withdrawing) {
     const lesson = lessons[tutor.drill][tutor.step]
-    if (lesson.done?.(drillState())) nextLesson()
-    else if (lesson.missed?.(drillState())) {
+    if (tutor.until) {
+      if (now >= tutor.until) nextLesson()
+    } else if (lesson.done?.(drillState())) {
+      if (lesson.hold) {
+        tutor.until = now + lesson.hold.seconds * 1000
+        tutor.note = lesson.hold.note
+        render()
+      } else nextLesson()
+    } else if (lesson.missed?.(drillState())) {
+      aimAt('')
       lesson.begin?.(drillState())
-      feedback('Too late, and that one hurt. Again.')
+      tutor.note = lesson.again ?? 'That’s your points gone. Again from the top.'
       render()
     }
   }

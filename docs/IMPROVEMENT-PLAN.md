@@ -76,6 +76,32 @@ Taken before the fixes listed below.
 
 Fixed after round 3: enemy crews repair silenced guns faster and tougher each time; story decks change layout and enemy positions by the day, and the story decks use four different sites instead of two; soldiers hold while a hidden commander is near; a lone commander comes hunting; the gate, vault and beacon decisions state their stakes; failed story missions cost standing; The Long War leaves permanent injuries; wages start earlier; briefings show threat and an advised refit; varied walls, site landmarks, outdoor skies, dust, clean kill cameras and hull scorching. Guided drills teach both kinds of combat.
 
+## Round 4 scores
+
+Taken before the fixes listed below, by a reviewer playing as a newcomer and then through late-game saves. Ground and ship results leaned on bots. Not played: repelling boarders, survey landings, sabotage and hostage strikes, fleet clashes.
+
+| Area | Round 3 | Round 4 |
+| --- | --- | --- |
+| Tutorial, ship | – | 6 |
+| Tutorial, squad | – | 5 |
+| Tactical depth | 7 | 7 |
+| Tension | 7 | 5 |
+| Difficulty curve | 5 | 4 |
+| Ship battles | 6 | 5 |
+| Economy | 5 | 6 |
+| Mission variety | 5 | 7 |
+| Tone | 9 | 9 |
+| Choice quality | 8 | 8 |
+| Consequence | 7 | 6 |
+| Character | 8 | 8 |
+| First ten minutes | 8 | 7 |
+| Clarity | 7 | 6 |
+| Fun | 7 | 7 |
+
+Fixed after round 4: a wasted turn no longer strands anyone in the squad drill; the ship drill shows the bar it talks about and waits for the dodge to work; a healing lesson; batteries at full power overheat; late crews vary their heavy salvos; a rescue's last enemy team cuts off the walk back; The Long War hits harder on foot; the ending plays as a scene; a volunteer leaves the squad for 14 days. Every squad battle now sits inside a ship, station, wreck, asteroid or landscape, and planet missions are fought on sand, ice or moss.
+
+Bot results after the fixes: on The Long War, a squad that only advances and shoots wins 8 to 98% of story, rescue and boarding fights depending on the mission, and one that uses every order wins 73 to 100%.
+
 ## Work, in order
 
 1. **Consequence.** Old choices return in briefings, bills and the ending. Mercy can cost. Broken trust loses people.

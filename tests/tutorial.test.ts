@@ -29,6 +29,7 @@ test('Every squad lesson can be finished with the orders it teaches', () => {
       go('grenade', 8 * 16 + 5)
       assert.ok(t.units[3].hp < t.units[3].max && t.units[5].hp < t.units[5].max)
     },
+    'Patch the holes': () => go('heal', 0),
     'Let them come to you': () => go('watch', 0),
     'And wait': () => {
       endTurn(t, evenOdds)
@@ -75,7 +76,7 @@ test('Every ship lesson can be finished and nobody dies on the range', () => {
     Engage: () => void (b.paused = false),
     'Pick what to break': () => void (b.system = 1),
     'Torpedoes don’t care': () => { b.paused = false; fire(b) },
-    'The one that kills captains': () => { b.paused = false; step(b, 0.1); evade(b) },
+    'The one that kills captains': () => { b.paused = false; step(b, 0.1); evade(b); step(b, 1.65) },
     'Put the fire out': () => assign(b.deck, 0, 0),
     'Show them your side': () => turnShip(b),
     'Or take it home': () => void (b.disable = true),
@@ -107,5 +108,42 @@ test('A late dodge can be tried again and a drill never ends in defeat', () => {
   lesson.begin!(s)
   b.paused = false
   evade(b)
+  assert.equal(lesson.done!(s), false, 'the burn has to be seen to work')
+  for (let i = 0; i < 60 && !lesson.done!(s); i++) {
+    assert.equal(lesson.missed!(s), false)
+    step(b, 0.05)
+  }
   assert.ok(lesson.done!(s))
+  assert.ok(b.power.reduce((n, p) => n + p) <= b.supply)
+})
+
+test('Wasting a turn in the squad drill winds the step back instead of stranding anybody', () => {
+  const t = squadDrill()
+  const s = { tactical: t, menu: false }
+  const lesson = (title: string) => {
+    const l = lessons.squad.find((l) => l.title === title)!
+    l.begin!(s)
+    return l
+  }
+  const wrong = (title: string, waste: () => void) => {
+    const l = lesson(title)
+    waste()
+    assert.equal(l.done!(s), false, title)
+    assert.ok(l.missed!(s), title + ' notices')
+    l.begin!(s)
+    assert.equal(l.missed!(s), false, title + ' can be tried again')
+  }
+  wrong('Get behind something', () => {
+    for (let i = 0; i < 2; i++) {
+      t.selected = 0
+      act(t, 'move', moves(t, t.units[0]).find((p) => !covered(t, p))!, steadyHand)
+    }
+  })
+  wrong('Go round the side', () => {
+    for (let i = 0; i < 2; i++) {
+      t.selected = 0
+      act(t, 'move', moves(t, t.units[0]).find((p) => !flanked(t, p, t.units[3].pos))!, steadyHand)
+    }
+  })
+  wrong('Two for one', () => act(t, 'grenade', 3 * 16 + 4, steadyHand))
 })

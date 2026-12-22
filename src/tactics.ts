@@ -296,8 +296,13 @@ function reinforce(t: Tactical) {
       .sort((a, b) => walk.get(b)! - walk.get(a)! || a - b)
     const add = (slot: number, inbound: boolean, late = 0) => {
       const used = taken()
-      const far = open(inbound ? 14 : 9).filter((p) => !used.has(p) && [...used].every((q) => distance(p, q, t.field) > 2))
-      const pos = far[slot === 5 ? Math.floor(far.length / 2) : 0]
+      let far = open(inbound ? 14 : 9).filter((p) => !used.has(p) && [...used].every((q) => distance(p, q, t.field) > 2))
+      // On a rescue the last team comes in behind you, between the casualty and the airlock.
+      if (inbound && slot === 5 && t.extraction && !t.raid) {
+        const door = [...walk.keys()].filter((p) => walk.get(p)! >= 5 && walk.get(p)! <= 8 && !t.cover.includes(p) && !used.has(p) && [...used].every((q) => distance(p, q, t.field) > 2))
+        if (door.length) far = door.sort((a, b) => distance(a, t.objective, t.field) - distance(b, t.objective, t.field) || a - b)
+      }
+      const pos = far[slot === 5 && !(t.extraction && !t.raid) ? Math.floor(far.length / 2) : 0]
       if (pos === undefined) return
       const u = unit('', pos, t.weakened ? 6 : 8, true)
       t.units.push(u)

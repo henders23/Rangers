@@ -3337,27 +3337,28 @@ canvas.deck.filming {
   box-shadow: 0 18px 50px #000a;
 }
 .coach.squad {
-  left: var(--pad);
-  right: calc(var(--pad) + 372px);
-  bottom: 60px;
-  width: auto;
-  padding: 11px 16px;
+  right: 3.4vw;
+  top: calc(var(--head) + 12px);
+  width: min(24vw, 430px);
+  padding: 11px 14px;
 }
-.coach.squad > div {
-  flex: 1;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  column-gap: 22px;
+.coach.squad .portrait {
+  width: 40px;
+  height: 40px;
 }
-.coach.squad > div > :not(div) {
-  grid-column: 1;
+.coach.squad p {
+  font-size: 14px;
+  line-height: 1.38;
 }
-.coach.squad > div > div {
-  grid-column: 2;
-  grid-row: 1 / 4;
-  flex-direction: column;
-  justify-content: center;
-  margin: 0;
+/* She says it better than the hints do. */
+.fight:has(.coach.squad) .orders p {
+  display: none;
+}
+/* The panel steps down to leave Vale room above it. */
+.fight:has(.coach.squad) .orders {
+  top: auto;
+  bottom: 5.5%;
+  transform: none;
 }
 .drillOver .portrait {
   flex: none;
@@ -3381,9 +3382,51 @@ canvas.deck.filming {
 }
 .coach.ship {
   left: 50%;
-  top: calc(var(--head) + 14px);
+  top: calc(var(--head) + 84px);
   transform: translateX(-50%);
-  width: 470px;
+  width: 500px;
+}
+#ui:has(.damage) .coach.ship {
+  left: 20px;
+  top: calc(var(--head) + 14px);
+  transform: none;
+  width: max(250px, calc(50vw - 390px));
+  flex-direction: column;
+}
+.coach .nudge {
+  margin-top: 7px;
+  color: var(--gold);
+}
+.hot {
+  filter: hue-rotate(-28deg) saturate(1.6);
+}
+/* A floor tile is cut to shape, which eats an outline, so it glows instead.
+   A figure only gets the edge, so nobody is washed out. */
+.tile.coached:not(.actor) {
+  background: #ffb34a8c;
+  animation: beckon 0.8s ease-in-out infinite alternate;
+}
+.tile.actor.coached {
+  background: none;
+  box-shadow: none !important;
+}
+@keyframes beckon {
+  to {
+    background: #ffc46a50;
+  }
+}
+.credits > div:last-child {
+  position: absolute;
+  left: 8vw;
+  bottom: 16vh;
+  max-width: 520px;
+}
+.credits h2 {
+  font-size: 64px;
+  margin: 8px 0;
+}
+.credits p {
+  margin-bottom: 26px;
 }
 .coach > :first-child {
   flex: none;

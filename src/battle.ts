@@ -26,6 +26,8 @@ export type Vessel = {
   rearm: number
   // Times its guns have gone quiet. Crews get quicker at fixing them.
   silenced: number
+  // Volleys until the next heavy one.
+  next: number
 }
 export type Shot = { shielded?: boolean; heavy?: boolean; from: string; to: string; kind: 'beam' | 'torpedo' | 'miss' }
 const enemyNames = {
@@ -52,6 +54,7 @@ function target(model: Ship, scale: number): Vessel {
     volleys: 0,
     rearm: 0,
     silenced: 0,
+    next: 2,
   }
 }
 export function engage(g: Campaign, m: Mission) {
@@ -72,6 +75,7 @@ export function engage(g: Campaign, m: Mission) {
       timer: 3 + i * 1.5,
       // Two ships never load their heavy volleys together.
       volleys: i,
+      next: 2,
     })),
     flight: deployed(g).map((s) => ({
       ...s,
@@ -100,6 +104,11 @@ export function engage(g: Campaign, m: Mission) {
     offered: false,
     elapsed: 0,
     charge: 0,
+    // Four units in the batteries run hot. Enough heat starts a fire in Gunnery.
+    heat: 0,
+    cool: false,
+    // Later crews have read about you. Their heavy salvos stop keeping time.
+    erratic: m.story >= 4 || m.side !== undefined,
     cooldown: 0,
     // Thrusters burn briefly and need time to recharge.
     burn: 0,
@@ -249,7 +258,8 @@ function hit(b: Battle, damage: number, from: string, torpedo = false) {
 // Every third volley is a heavy one, and it announces itself.
 export const lockTime = 1.7
 export const rearmTime = 11
-export const heavy = (e: Vessel) => e.hp > 0 && e.gun > 0 && e.volleys % 3 === 2
+export const heatTime = 14
+export const heavy = (e: Vessel) => e.hp > 0 && e.gun > 0 && e.volleys >= e.next
 export const locking = (b: Battle) => b.enemies.findIndex((e) => heavy(e) && e.timer <= lockTime)
 export function evade(b: Battle) {
   if (b.paused || b.broadside || b.boarding || b.thrust > 0 || b.deck.damage[2].kind || outcome(b)) return
@@ -321,6 +331,12 @@ export function step(b: Battle, seconds: number, random = Math.random) {
       hit(b, batteryDamage(b), 'p')
     }
     if (outcome(b) || b.paused) break
+    b.heat = Math.max(0, b.heat + (b.power[0] < 4 || b.cool ? -2 * dt : b.deck.damage[0].kind ? 0 : dt) / heatTime)
+    if (b.heat >= 1) {
+      b.heat = 0
+      b.deck.damage[0] = { kind: 'Fire', remaining: 4 }
+      b.event = 'Batteries overheated. Fire in Gunnery.'
+    }
     b.allyTimer -= dt
     if (b.allyTimer <= 0) {
       b.allyTimer = 3.5
@@ -349,7 +365,7 @@ export function step(b: Battle, seconds: number, random = Math.random) {
           // Each patch is thicker than the last.
           e.gun = Math.min(28, 8 + 7 * e.silenced)
           // They come back angry.
-          e.volleys = 2
+          e.volleys = e.next = 2
           b.event = e.name + ' has a battery back online, and it’s loading heavy.'
         }
       }
@@ -365,6 +381,8 @@ export function step(b: Battle, seconds: number, random = Math.random) {
       e.timer = 3.3 + i * 0.3
       const big = heavy(e)
       e.volleys++
+      // Three volleys apart, or two. You can’t burn clear of every one, so choose.
+      if (big) e.next = e.volleys + (b.erratic && random() < 0.5 ? 1 : 2)
       const candidates = b.allies.map((hp, i) => (hp > 0 ? i : -1)).filter((i) => i >= 0)
       const turn = b.turn++
       const ally = turn % 2 === 0 && !big ? candidates[0] : undefined
