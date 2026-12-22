@@ -570,7 +570,12 @@ header nav .dot {
   font-weight: 600;
 }
 .wide .tile.shelled:not(.actor) {
-  background: #ff7a1a26;
+  background: repeating-linear-gradient(45deg, #ff2d1a80 0 5px, #2a060599 5px 11px);
+  color: #fff;
+  font-weight: 700;
+}
+.tile.spotter > span {
+  outline: 2px solid #ff3b24;
 }
 .tile.shelled {
   color: #ffc08a;

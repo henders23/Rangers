@@ -18,7 +18,7 @@ export class FleetFire extends Particles {
   fires: Fire[] = []
   flare?: { at: T.Vector3; size: number; k: number }
   constructor() {
-    super(960)
+    super(1700)
   }
   shoot(s: Salvo, now = performance.now()) {
     this.salvos.push({ ...s, from: s.from.clone(), to: s.to.clone(), time: now, seed: Math.floor(now) % 997 })
@@ -38,7 +38,7 @@ export class FleetFire extends Particles {
   jolt(now: number) {
     let k = 0
     for (const s of this.salvos)
-      if (s.kind !== 'gun' && s.end === 'hull') k = Math.max(k, 1 - Math.abs((now - s.time) / 1000 - (s.kind === 'heavy' ? 0.4 : 0.75)) / 0.3)
+      if (s.end === 'hull') k = Math.max(k, (s.kind === 'gun' ? 0.3 : 1) * (1 - Math.abs((now - s.time) / 1000 - (s.kind === 'heavy' ? 0.9 : s.kind === 'gun' ? 0.65 : 1.1)) / 0.4))
     for (const l of this.losses) k = Math.max(k, 1 - (now - l.time) / 700)
     return clamp(k)
   }
@@ -46,7 +46,7 @@ export class FleetFire extends Particles {
     this.begin()
     const busy = this.salvos.length + this.losses.length > 0 || !!this.flare
     for (const f of this.fires) this.burning(f, now / 1000, light)
-    this.salvos = this.salvos.filter((s) => (now - s.time) / 1000 < 2)
+    this.salvos = this.salvos.filter((s) => (now - s.time) / 1000 < 2.9)
     for (const s of this.salvos) this.salvo(s, (now - s.time) / 1000, light)
     this.losses = this.losses.filter((l) => now - l.time < 3200)
     for (const l of this.losses) this.breakup(l, (now - l.time) / 1000, light)
@@ -78,10 +78,11 @@ export class FleetFire extends Particles {
   }
   private salvo(s: Fired, age: number, light: boolean) {
     const torpedo = s.kind === 'torpedo', heavy = s.kind === 'heavy'
-    const rounds = torpedo ? 1 : heavy ? 7 : 4
-    const travel = torpedo ? 0.72 : heavy ? 0.3 : 0.2
+    const rounds = torpedo ? 1 : heavy ? 11 : 8
+    // Shells, not lasers. You get time to watch them come.
+    const travel = torpedo ? 1.05 : heavy ? 0.55 : 0.42
     for (let i = 0; i < rounds; i++) {
-      const t = age - i * (heavy ? 0.045 : 0.07)
+      const t = age - i * (heavy ? 0.075 : 0.065)
       if (t < 0) continue
       const jitter = (n: number, k: number) => (noise(s.seed + i * 11 + n) - 0.5) * k * s.size
       const from = at.copy(s.from).add(way.set(jitter(1, 0.25), jitter(2, 0.07), 0)).clone()

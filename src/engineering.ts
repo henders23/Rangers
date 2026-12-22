@@ -41,8 +41,8 @@ export function maintain(deck: Engineering, dt: number, rate = 1) {
       d.remaining = 0
     }
   })
-  // Each active fire costs one hull per second, including during repairs.
-  deck.burn = burnTime ? deck.burn + burnTime : 0
+  // Each active fire costs one hull every two seconds, including during repairs.
+  deck.burn = burnTime ? deck.burn + burnTime / 2 : 0
   const loss = Math.floor(deck.burn + 1e-8)
   deck.burn = Math.max(0, deck.burn - loss)
   return loss

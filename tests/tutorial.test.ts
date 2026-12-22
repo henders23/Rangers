@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { assign } from '../src/engineering.ts'
-import { evade, fire, outcome, power, step, turnShip } from '../src/battle.ts'
+import { evade, fire, outcome, power, step, steer, turnShip } from '../src/battle.ts'
 import { act, active, canExecute, canTake, chance, covered, endTurn, flanked, moves, spotted } from '../src/tactics.ts'
 import { evenOdds, keepAlive, lessons, permitted, shipDrill, squadDrill, steadyHand } from '../src/tutorial.ts'
 
@@ -79,6 +79,7 @@ test('Every ship lesson can be finished and nobody dies on the range', () => {
     'The one that kills captains': () => { b.paused = false; step(b, 0.1); evade(b); step(b, 1.65) },
     'Put the fire out': () => assign(b.deck, 0, 0),
     'Show them your side': () => turnShip(b),
+    'Choose your distance': () => steer(b, 2),
     'Or take it home': () => void (b.disable = true),
   }
   for (const lesson of lessons.ship) {

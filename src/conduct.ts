@@ -77,6 +77,11 @@ export function brace(g: Campaign, t: Tactical, mission = '') {
   t.nerve = nerve(g.conduct)
   // Word of how you treated Ishael reached the renegades before you did.
   if (mission === 'sanctuary') t.nerve = g.conduct.deeds.rescue === 'home' ? 0.85 : g.conduct.deeds.rescue === 'rook' ? 0 : t.nerve
+  // Relay Seven comes second in the story. On hard it was killing people like it came eighth.
+  if (g.hard && mission === 'relay') {
+    const last = t.units.findLastIndex((u) => u.inbound)
+    if (last >= 0) t.units.splice(last, 1)
+  }
   const second = t.units.find((u) => u.lead)
   if (second?.lead === 'plan') {
     if (t.wave) t.wave++

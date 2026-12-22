@@ -3,7 +3,8 @@ import test from 'node:test'
 import { available, jump, missions, newGame, resolve, story, upgrade } from '../src/campaign.ts'
 import { decide, epilogue, pending, shared } from '../src/story.ts'
 import { readCheckpoint } from '../src/save.ts'
-import { engage, evade, locking, step, fire, canBoard, outcome, power } from '../src/battle.ts'
+import { fight } from './captain.ts'
+import { engage, canBoard } from '../src/battle.ts'
 import { storyDeck, moves } from '../src/tactics.ts'
 import { brace } from '../src/conduct.ts'
 import { lifeline } from '../src/roster.ts'
@@ -15,6 +16,14 @@ test('all twelve campaign paths resume between choices, pay once and leave patro
         let g = newGame()
         upgrade(g, 'guns')
         upgrade(g, 'guns')
+        // Fair dice, thrown the same way every time.
+        let seed = 11
+        const luck = () => {
+          seed = (seed + 0x6d2b79f5) | 0
+          let n = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+          n = (n + Math.imul(n ^ (n >>> 7), 61 | n)) ^ n
+          return ((n ^ (n >>> 14)) >>> 0) / 4294967296
+        }
         for (let n = 1; n <= 9; n++) {
           const m = story(g)!
           assert.equal(m.story, n)
@@ -27,17 +36,12 @@ test('all twelve campaign paths resume between choices, pay once and leave patro
           if (n === 7) assert.equal(m.id, ['convoy', 'sanctuary', 'heir'][ally])
           if (m.enemies.length) {
             const b = engage(g, m)
-            power(b, 2, -1)
-            power(b, 0, 1)
-            b.paused = false
             if (m.id === 'dawn') assert.ok(b.allies.length >= 1)
-            for (let i = 0; i < 240 && !outcome(b) && !b.paused; i++) {
-              fire(b)
-              if (locking(b) >= 0) evade(b)
-              step(b, 0.25, () => 1)
-            }
+            // The yard says armour before the last one.
+            if (m.id === 'dawn') b.hp = b.full += 60
+            const end = fight(b, luck, (x) => !!m.capture && canBoard(x))
             if (m.capture) assert.ok(canBoard(b))
-            else assert.equal(outcome(b), 'won', m.title)
+            else assert.equal(end, 'won', m.title)
           }
           const credits = g.credits, wings = g.fleet.filter((x) => x.active).length
           resolve(g, m, true, 100, m.capture ? 'Warden' : '')

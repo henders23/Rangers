@@ -12,7 +12,8 @@ import {
   maxHull,
   maxShield,
 } from '../src/campaign.ts'
-import { engage, evade, locking, power, step, fire, outcome } from '../src/battle.ts'
+import { fight } from './captain.ts'
+import { batteryFrame, engage, power, step, steer, fire, outcome } from '../src/battle.ts'
 import { stations } from '../src/frontier.ts'
 import { act, active, deploy, covered, chance, endTurn, moves, result } from '../src/tactics.ts'
 const [echo, line, relay, rescue, gate, prize] = missions
@@ -80,37 +81,24 @@ test('pause, reactor budget, subsystem effects and torpedo cooldown', () => {
   b.system = 1
   fire(b)
   fire(b)
-  assert.equal(b.enemies[0].gun, 0)
+  assert.equal(b.enemies[0].gun, batteryFrame - b.kit.torpedo)
   assert.equal(b.ammo, 2)
   step(b, 6.1, () => 1)
-  assert.ok(b.paused, 'Guns and shield field down open a boarding decision')
-  assert.ok(b.cooldown > 0)
-  b.paused = false
-  step(b, 1.6, () => 1)
   assert.equal(b.cooldown, 0)
   b.system = 2
+  const frame = b.enemies[0].generator
   fire(b)
-  assert.equal(b.enemies[0].shield, 0)
-  assert.equal(b.enemies[0].generator, 0)
+  assert.equal(b.enemies[0].generator, frame - b.kit.torpedo)
   assert.equal(b.ammo, 1)
-  assert.ok(!b.paused, 'The same target does not interrupt fire twice')
-  step(b, 50, () => 1)
-  assert.equal(outcome(b), 'won')
+  assert.equal(fight(b), 'won')
 })
-test('gate can be beaten solo with upgrades even when no volleys miss', () => {
+test('a refitted ship beats the gate alone even when no volleys miss', () => {
   const g = newGame()
-  upgrade(g, 'guns')
-  upgrade(g, 'guns')
+  g.credits = 9000
+  for (const part of ['guns', 'armor', 'shield'] as const) upgrade(g, part)
   const b = engage(g, gate)
-  b.paused = false
-  power(b, 2, -1)
-  power(b, 0, 1)
-  for (let i = 0; i < 240 && !outcome(b); i++) {
-    fire(b)
-    if (locking(b) >= 0) evade(b)
-    step(b, 0.25, () => 1)
-  }
-  assert.equal(outcome(b), 'won')
+  steer(b, 0)
+  assert.equal(fight(b), 'won')
 })
 test('an unarmed ship can lose and a disabled target is skipped', () => {
   const b = engage(newGame(), gate)

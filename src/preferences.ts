@@ -37,6 +37,8 @@ export function defaults() {
     contrast: false,
     still: false,
     cinema: true,
+    // Stop the clock when a heavy salvo starts charging.
+    warn: true,
     sound: true,
     volume: 70,
     music: 55,
@@ -61,7 +63,7 @@ export function parseOptions(raw: string | null) {
     const data = JSON.parse(raw || 'null')
     if (!data) return p
     if (views.includes(data.view)) p.view = data.view
-    for (const key of ['light', 'contrast', 'still', 'cinema', 'ship', 'squad'] as const)
+    for (const key of ['light', 'contrast', 'still', 'cinema', 'warn', 'ship', 'squad'] as const)
       if (typeof data[key] === 'boolean') p[key] = data[key]
     const level = (n: unknown) => Number.isInteger(n) && Number(n) >= 0 && Number(n) <= 100
     // Settings saved before the soundtrack existed only covered synthesized

@@ -138,6 +138,40 @@ Added after round 5, at the player's request: six recruits with their own models
 
 Bot results after the fixes: a squad that never leaves the entry and fires on anything it sees wins 0 to 25% of four story decks, loses every Warden capture and never finishes the hostage or sabotage strikes. It still wins the Red Corsair hunt, the witness rescue and raider captures nearly every time. A squad that only advances and shoots wins 79 to 100% on the normal setting and 8 to 94% on The Long War. One that uses every order on The Long War wins 67 to 100%. Nobody outside the project has played this version.
 
+## Round 6 scores
+
+Two AI reviewers, on a build frozen at the end of round 5. One played the combat, the other played everything between missions.
+
+| Area | Score |
+| --- | --- |
+| First hour | 7.5 |
+| Clarity | 6.5 |
+| Tension | 7 |
+| Difficulty curve | 5.5 |
+| Tactical variety | 6.5 |
+| Ship battles | 5.5 |
+| Combat interface | 6.5 |
+| Visuals | 8 |
+| Fun | 7.5 |
+| Recruit variety | 7 |
+| Promotions | 4 |
+| Quarters: writing | 8.5 |
+| Quarters: choices | 5 |
+| Duties | 4 |
+| Economy | 6 |
+| Squad screen | 6.5 |
+| One more mission | 6 |
+
+Fixed after round 6:
+
+- **Ship battles are slugging matches.** Hulls are three times thicker, volleys are slower and heavier, and ships come apart in stages. Range is an order. The broadside shows its belt armour. Nobody can board a ship that still has its armour.
+- **Promotions.** Enemies keep pace with experience, not rank, so signing never costs you. Each second in command does something different. The next in line notices being passed over.
+- **Quarters.** Answers come back later. Duties are remembered between jobs.
+- **Clocks.** Hunts, rescues and boardings end if you wait too long. Mortars grow, and show their damage.
+- **Warnings.** An option pauses on every heavy salvo. The gate briefing says to refit first.
+
+Bot results after the fixes, on normal difficulty: a captain who strips shields and dodges heavy salvos wins every story battle, in 60 to 130 seconds. One who only waits wins 17 to 50% of most of them, and 97% of the easiest. On the last battle a refitted ship wins 99% on normal and 97% on hard; an unrefitted one wins about 80% and 67%. These are bots, not people. Two things are still open: a boarding squad that camps still takes a Corsair's bridge 30 times in 40, and walls and low cover look too alike.
+
 ## Work, in order
 
 1. **Consequence.** Old choices return in briefings, bills and the ending. Mercy can cost. Broken trust loses people.

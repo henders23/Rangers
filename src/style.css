@@ -3509,3 +3509,53 @@ canvas.deck.filming {
 .fund button {
   flex: none;
 }
+
+/* The way forward never hides below the fold. */
+.panel > .actions:last-child {
+  position: sticky;
+  bottom: -34px;
+  margin: 15px -35px -34px;
+  padding: 14px 35px 24px;
+  background: linear-gradient(#0b1725ee, #0b1725 40%);
+  border-top: 1px solid var(--edge);
+  z-index: 2;
+}
+
+.helm {
+  display: grid;
+  grid-template-columns: 72px 1fr repeat(3, auto);
+  align-items: center;
+  gap: 8px;
+  margin-top: 9px;
+}
+.helm i {
+  margin-right: 8px;
+  height: 3px;
+  background: linear-gradient(90deg, #3d5a75, #ff7a4c);
+  position: relative;
+}
+.helm i:after {
+  content: '';
+  position: absolute;
+  left: var(--at);
+  top: -5px;
+  width: 5px;
+  height: 13px;
+  margin-left: -2px;
+  background: #fff;
+}
+.helm button {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--edge);
+  font: 600 14px var(--display);
+}
+.helm button.selected {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+.contact em {
+  display: block;
+  font-style: normal;
+  color: var(--gold);
+}

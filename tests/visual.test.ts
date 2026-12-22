@@ -75,7 +75,7 @@ test('all boarding environments reuse bounded batches and keep combat state inta
 test('battery impacts signal shield contact and torpedoes bypass the shield effect', () => {
   const b = engage(newGame(), missions[0])
   b.paused = false
-  step(b, 2.1)
+  step(b, 2.4)
   assert.ok(b.shots[0].shielded)
   fire(b)
   assert.equal(b.shots.at(-1)?.shielded, false)

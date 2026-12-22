@@ -28,6 +28,10 @@ export type Vessel = {
   silenced: number
   // Volleys until the next heavy one.
   next: number
+  rally: boolean
+  // How much of her has come off. 0 whole, 1 armour gone, 2 broken-backed and burning.
+  stage: number
+  burn: number
 }
 export type Shot = { shielded?: boolean; heavy?: boolean; from: string; to: string; kind: 'beam' | 'torpedo' | 'miss' }
 const enemyNames = {
@@ -39,8 +43,20 @@ const enemyNames = {
 }
 // Whoever the Patrol could spare. They answer to these, not to a number.
 export const patrolNames = ['Second Shift', 'Cold Comfort', 'Long Memory', 'Fair Warning']
+// Two torpedoes and a volley. One used to do it, and nobody ever tried anything else.
+export const shieldFrame = 30
+export const batteryFrame = 30
+// These are half a mile long. They don't pop.
+const bulk = 3.1
+// Seconds between an enemy's volleys. Big guns, slow loaders.
+export const volleyTime = 4.8
+// How far a hull falls apart at each stage, and what that does to it.
+export const stages = [2 / 3, 1 / 3]
+export const helms = ['Open', 'Hold', 'Close'] as const
+// What distance does to everybody's guns.
+export const bite = (b: Battle) => 0.7 + 0.6 * b.range
 function target(model: Ship, scale: number): Vessel {
-  const hp = Math.round((model === 'machine' ? 85 : 70) * scale)
+  const hp = Math.round((model === 'machine' ? 85 : 70) * bulk * scale)
   return {
     model,
     name: enemyNames[model],
@@ -48,9 +64,13 @@ function target(model: Ship, scale: number): Vessel {
     max: hp,
     shield: 24,
     cap: 24,
-    gun: 20,
-    generator: 16,
-    timer: 3,
+    gun: batteryFrame,
+    generator: shieldFrame,
+    // The first raider you fight has one more trick. Used once.
+    rally: false,
+    stage: 0,
+    burn: 0,
+    timer: 3.6,
     captured: false,
     fired: false,
     volleys: 0,
@@ -59,12 +79,13 @@ function target(model: Ship, scale: number): Vessel {
     next: 2,
   }
 }
+export const allyHull = 95
 export function engage(g: Campaign, m: Mission) {
   const kit = bonuses(g.command)
   if (g.survey.tech[2]) kit.reload--
   const escorts = support(g, m)
   const allyModel: Ship = m.side === undefined ? 'escort' : forces[m.side].model
-  const scale = m.id === 'echo' ? 1.6 : m.id === 'dawn' ? 1.9 : m.story >= 6 ? 1.6 : m.id === 'seal' ? 1.25 : 1
+  const scale = m.id === 'dawn' ? 1.9 : m.story >= 6 ? 1.6 : m.id === 'seal' ? 1.25 : m.story ? 1 : m.side === undefined ? Math.min(1.6, 1 + 0.07 * g.completed.length) : 1.2
   const armour = g.hard ? 1.25 : 1
   return {
     kit,
@@ -74,7 +95,7 @@ export function engage(g: Campaign, m: Mission) {
     enemies: m.enemies.map((model, i) => ({
       ...target(model, armour * (m.side === undefined ? scale : i ? 0.55 : 0.9)),
       shield: 24 - kit.drain,
-      timer: 3 + i * 1.5,
+      timer: 3.6 + i * 2.4,
       // Two ships never load their heavy volleys together.
       volleys: i,
       next: 2,
@@ -86,7 +107,12 @@ export function engage(g: Campaign, m: Mission) {
     })),
     capturedFraction: 0,
     allyModel,
-    allies: Array.from({ length: escorts }, () => 42),
+    allies: Array.from({ length: escorts }, () => allyHull),
+    // Nought is long range, one is close enough to read her name. Helm is where you're steering: open, hold, close.
+    range: 0.5,
+    helm: 1,
+    // Ships that just lost a piece of themselves, for the camera.
+    breaks: [] as string[],
     hp: g.hull,
     full: maxHull(g),
     shield: maxShield(g),
@@ -117,6 +143,8 @@ export function engage(g: Campaign, m: Mission) {
     thrust: 0,
     // New captains get one pause when the first heavy salvo starts charging.
     lesson: false,
+    // Pause whenever a heavy salvo starts charging. A setting.
+    warn: false,
     ammo: kit.ammo,
     bonus: g.level.guns * 3,
     regen: 0,
@@ -147,7 +175,10 @@ export function repel(b: Battle, action: 'deploy' | DefenseResult) {
       ? 'Hangar secure. Boarders repelled.'
       : (action === 'sealed' ? 'Bulkheads sealed.' : 'Hangar sabotaged. The charges took a system with them.') + ' −' + cost.hull + ' hull, up to ' + cost.lost + ' crew.'
 }
-export const batteryDamage = (b: Battle) => b.kit.damage + b.bonus + (b.broadside ? 4 : 0)
+export const broadsideBonus = 6
+// Side on, she shows them her belt armour.
+export const belt = 0.7
+export const batteryDamage = (b: Battle) => b.kit.damage + b.bonus + (b.broadside ? broadsideBonus : 0)
 export function power(b: Battle, i: number, d: number) {
   if (b.power[i] + d < 0 || b.power[i] + d > 4 || (d > 0 && b.power.reduce((a, c) => a + c) + d > b.supply))
     return
@@ -158,10 +189,11 @@ export function outcome(b: Battle) {
   if (b.enemies.some((e) => e.hp > 0)) return ''
   return b.captureOnly && !b.captured ? 'lost' : 'won'
 }
-// A live hull can be boarded as soon as its guns and shield field go down.
+// A live hull can be boarded once its guns and shield field are down and there’s a
+// hole in the armour for the shuttle to cut into.
 export function canBoard(b: Battle) {
   const e = b.enemies[b.index]
-  return b.intrusion === 'clear' && !b.deployed && b.hp > 0 && e.hp > 0 && !e.gun && !e.shield
+  return b.intrusion === 'clear' && !b.deployed && b.hp > 0 && e.hp > 0 && !e.gun && !e.shield && e.stage > 0
 }
 export function aim(b: Battle) {
   if (!b.disable) return b.system
@@ -227,6 +259,9 @@ function hit(b: Battle, damage: number, from: string, torpedo = false) {
     shielded: !torpedo && e.shield > 0,
     kind: torpedo ? 'torpedo' : 'beam',
   })
+  if (!torpedo) damage = Math.round(damage * bite(b))
+  // Nothing left on this side to stop it.
+  if (e.stage && aim(b) === 0) damage = Math.round(damage * 1.2)
   const absorbed = torpedo ? 0 : Math.min(damage, e.shield)
   e.shield -= absorbed
   damage -= absorbed
@@ -249,9 +284,25 @@ function hit(b: Battle, damage: number, from: string, torpedo = false) {
     if (!e.generator) {
       e.shield = 0
       msg = e.name + ' shields offline.'
+      if (!e.gun && !e.stage) msg += ' Crack the armour and the squad can board.'
     }
   }
   e.hp = Math.max(0, e.hp - damage)
+  if (e.rally && e.hp && e.hp * 2 <= e.max) {
+    e.rally = false
+    e.gun = batteryFrame
+    e.rearm = 0
+    e.generator = shieldFrame / 2
+    e.shield = e.cap
+    e.volleys = e.next
+    msg = e.name + ' has thrown everything into the reactor. Shields up, guns up, and it’s loading heavy.'
+  }
+  while (e.hp && e.stage < stages.length && e.hp <= e.max * stages[e.stage]) {
+    msg = e.name + (e.stage++ ? '’s back is broken. She’s burning, and she’s still shooting.' : '’s armour is coming off in sheets. Hull shots bite deeper now.')
+    b.breaks.push('e' + b.index)
+    // Nobody goes quietly.
+    if (e.stage > 1 && e.gun) e.volleys = e.next
+  }
   if (!e.hp) {
     msg = e.name + ' destroyed.'
     advanceTarget(b)
@@ -261,12 +312,15 @@ function hit(b: Battle, damage: number, from: string, torpedo = false) {
 }
 // Every third volley is a heavy one, and it announces itself.
 export const lockTime = 1.7
-export const rearmTime = 11
+export const heavyFactor = 2.6
+export const rearmTime = 16
 export const heatTime = 14
 export const heavy = (e: Vessel) => e.hp > 0 && e.gun > 0 && e.volleys >= e.next
 export const locking = (b: Battle) => b.enemies.findIndex((e) => heavy(e) && e.timer <= lockTime)
+// Orders can be given in a pause. They can’t be given before the fight has started, or with a boarding party in the way.
+export const answering = (b: Battle) => !b.boarding && b.intrusion === 'clear' && (!b.paused || b.elapsed > 0)
 export function evade(b: Battle) {
-  if (b.paused || b.broadside || b.boarding || b.thrust > 0 || b.deck.damage[2].kind || outcome(b)) return
+  if (!answering(b) || b.broadside || b.thrust > 0 || b.deck.damage[2].kind || outcome(b)) return
   b.burn = 1.8
   b.thrust = 9
   b.charge = 0
@@ -278,11 +332,15 @@ export function turnShip(b: Battle) {
   b.broadside = !b.broadside
   b.charge = 0
   b.event = b.broadside
-    ? 'Broadside · +4 battery damage. Torpedo tubes and evasion offline.'
+    ? 'Broadside · +' + broadsideBonus + ' battery damage, and the belt armour’s facing them. Torpedo tubes and evasion offline.'
     : 'Bow forward · Torpedoes and evasion online.'
 }
+export function steer(b: Battle, helm: number) {
+  if (!helms[helm] || !b.deck || b.boarding || outcome(b)) return
+  b.helm = helm
+}
 export function fire(b: Battle) {
-  if (b.broadside || b.boarding || b.paused || b.ammo <= 0 || b.cooldown > 0 || outcome(b)) return
+  if (b.broadside || !answering(b) || b.ammo <= 0 || b.cooldown > 0 || outcome(b)) return
   b.ammo--
   b.cooldown = b.kit.reload
   hit(b, b.kit.torpedo, 'p', true)
@@ -327,9 +385,11 @@ export function step(b: Battle, seconds: number, random = Math.random) {
     b.cooldown = Math.max(0, b.cooldown - dt)
     b.burn = Math.max(0, b.burn - dt)
     b.thrust = Math.max(0, b.thrust - dt)
+    // Engines decide who chooses the distance.
+    if (b.helm !== 1 && !b.deck.damage[2].kind) b.range = Math.min(1, Math.max(0, b.range + (b.helm - 1) * dt * (0.02 + 0.02 * b.power[2])))
     b.hp = Math.max(0, b.hp - maintain(b.deck, dt, b.kit.repairs))
     if (!b.hp) break
-    b.charge += (dt * b.power[0] * b.kit.speed) / (b.deck.damage[0].kind ? 12 : 6)
+    b.charge += (dt * b.power[0] * b.kit.speed) / (b.deck.damage[0].kind ? 14 : 7)
     if (b.charge >= 1) {
       b.charge -= 1
       hit(b, batteryDamage(b), 'p')
@@ -343,7 +403,7 @@ export function step(b: Battle, seconds: number, random = Math.random) {
     }
     b.allyTimer -= dt
     if (b.allyTimer <= 0) {
-      b.allyTimer = 3.5
+      b.allyTimer = 4.5
       b.allies.forEach((hp, i) => {
         if (hp > 0 && !b.paused && !outcome(b)) hit(b, 6, 'a' + i)
       })
@@ -361,13 +421,22 @@ export function step(b: Battle, seconds: number, random = Math.random) {
     }
     b.enemies.forEach((e, i) => {
       if (e.hp <= 0 || b.hp <= 0) return
+      // A wreck on fire finishes itself, unless you’re trying to keep it.
+      if (e.stage > 1 && !b.captureOnly && !(b.disable && i === b.index) && (e.burn += dt) >= 1.5) {
+        e.burn = 0
+        if (!--e.hp) {
+          b.event = e.name + ' burned out.'
+          if (i === b.index) advanceTarget(b)
+          return
+        }
+      }
       const before = e.timer
       e.timer -= dt
       if (!e.gun && e.rearm > 0 && !(b.offered && i === b.index && b.disable)) {
         e.rearm -= dt
         if (e.rearm <= 0) {
           // Each patch is thicker than the last.
-          e.gun = Math.min(28, 8 + 7 * e.silenced)
+          e.gun = Math.min(34, 10 + 8 * e.silenced)
           // They come back angry.
           e.volleys = e.next = 2
           b.event = e.name + ' has a battery back online, and it’s loading heavy.'
@@ -375,14 +444,14 @@ export function step(b: Battle, seconds: number, random = Math.random) {
       }
       if (heavy(e) && before > lockTime && e.timer <= lockTime) {
         b.event = e.name + ' is charging a heavy salvo.'
-        if (b.lesson) {
+        if (b.lesson || b.warn) {
           b.lesson = false
           b.paused = true
           return
         }
       }
       if (e.timer > 0) return
-      e.timer = 3.3 + i * 0.3
+      e.timer = volleyTime + i * 1.6
       const big = heavy(e)
       e.volleys++
       // Three volleys apart, or two. You can’t burn clear of every one, so choose.
@@ -392,11 +461,13 @@ export function step(b: Battle, seconds: number, random = Math.random) {
       const ally = turn % 2 === 0 && !big ? candidates[0] : undefined
       const escort = intercept(b, turn, ally !== undefined)
       // A disabled battery cannot strike the shuttle. Point defense can still hit Vanguard.
-      const damage = e.gun ? Math.round((e.model === 'machine' ? 16 : 13) * (big ? 2 : 1)) : 5
+      const damage = e.gun ? Math.round((e.model === 'machine' ? 13 : 11) * (big ? heavyFactor : 1) * bite(b)) : 5
+      const braced = b.broadside ? belt : 1
       const piercing = e.model === 'machine' && !e.fired && e.gun > 0
       e.fired = true
       if (escort) {
-        const loss = Math.max(1, damage - classes[escort.model].armor)
+        // They’re small, and quick on their feet.
+        const loss = Math.max(1, Math.round((damage - classes[escort.model].armor) * 0.6))
         escort.hp = Math.max(0, escort.hp - loss)
         b.shots.push({ from: 'e' + i, to: 'f' + b.flight.indexOf(escort), kind: 'beam' })
         b.event =
@@ -408,7 +479,7 @@ export function step(b: Battle, seconds: number, random = Math.random) {
         ally === undefined &&
         (b.burn > 0 || (!b.broadside &&
         !b.deck.damage[2].kind &&
-        random() < 0.13 * b.power[2] + (b.power[2] ? b.kit.evade : 0)))
+        random() < 0.13 * (1.2 - 0.4 * b.range) * b.power[2] + (b.power[2] ? b.kit.evade : 0)))
       b.shots.push({
         heavy: big,
         from: 'e' + i,
@@ -419,13 +490,14 @@ export function step(b: Battle, seconds: number, random = Math.random) {
       if (miss) b.event = big ? 'Heavy salvo went wide. Good flying.' : 'Incoming volley evaded.'
       else if (ally !== undefined) {
         b.allies[ally] = Math.max(0, b.allies[ally] - damage)
-        b.event = 'Ally ' + (ally + 1) + ' took ' + damage + '.'
+        b.event = (b.allyModel === 'escort' ? patrolNames[ally % patrolNames.length] : 'Ally ' + (ally + 1)) + ' took ' + damage + '.' + (b.allies[ally] ? '' : ' She’s gone.')
       } else {
-        const absorbed = Math.min(big && e.model === 'alien' ? 0 : damage - (piercing ? 6 : 0), b.shield)
+        const force = Math.round(damage * braced)
+        const absorbed = Math.min(big && e.model === 'alien' ? 0 : Math.max(0, force - (piercing ? 6 : 0)), b.shield)
         b.shield -= absorbed
-        b.hp = Math.max(0, b.hp - damage + absorbed)
-        b.event = e.name + (e.gun ? (big ? ' landed a heavy salvo. −' : ' struck Vanguard for ') : ' point defense hit for ') + damage + '.'
-        if (absorbed < damage && b.hp) b.event += ' ' + strike(b.deck)
+        b.hp = Math.max(0, b.hp - force + absorbed)
+        b.event = e.name + (e.gun ? (big ? ' landed a heavy salvo. −' : ' struck Vanguard for ') : ' point defense hit for ') + force + '.'
+        if (absorbed < force && b.hp) b.event += ' ' + strike(b.deck)
       }
     })
     if (b.pod && b.elapsed >= 3 - 1e-8 && b.hp > 0) {

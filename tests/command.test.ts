@@ -56,14 +56,14 @@ test('loadout changes battery timings, torpedo payloads and room repairs, and re
   assert.equal(batteryDamage(b), 8)
   assert.equal(b.ammo, 2)
   b.paused = false
-  step(b, 1.35)
+  step(b, 1.6)
   assert.equal(b.enemies[0].shield, 16)
   fire(b)
   assert.equal(b.enemies[0].max - b.enemies[0].hp, 32)
   assert.equal(b.cooldown, 8)
   strike(b.deck)
   strike(b.deck)
-  assert.equal(maintain(b.deck, 3, b.kit.repairs), 2)
+  assert.equal(maintain(b.deck, 3, b.kit.repairs), 1)
   assert.equal(b.deck.damage[0].kind, '')
   g.credits = 1000
   fit(g, 0, 2)
@@ -89,11 +89,11 @@ test('science and weapons bonuses affect live combat and do not stack across cha
   const scan = engage(g, missions[0])
   assert.equal(scan.enemies[0].shield, 24)
   scan.paused = false
-  step(scan, 3.1, () => 0.14)
+  step(scan, 3.7, () => 0.14)
   assert.equal(scan.shield, 40)
   scan.power[2] = 0
-  step(scan, 3.3, () => 0)
-  assert.equal(scan.shield, 27)
+  step(scan, 4.8, () => 0)
+  assert.equal(scan.shield, 29)
 })
 test('losses reflect pre-recovery damage, medical care, and replacement budget', () => {
   const g = newGame()

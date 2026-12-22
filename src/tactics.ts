@@ -121,6 +121,8 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
     field: undefined as Battlefield | undefined,
     terrain: -1,
     derelict: false,
+    // Late story decks where the garrison is at full strength.
+    stiff: false,
     // The listening post has two consoles and a human crew.
     post: false,
     recorder: -1,
@@ -193,7 +195,7 @@ export function boardShip(
   t.weakened = !powered
   const layout = model === 'machine' || model === 'alien' ? layouts[model] : layouts.raider
   t.objective = layout.objective
-  t.limit = 10
+  t.limit = 9
   t.cover = layout.cover.slice()
   t.walls = [layout.cover[2], layout.cover[5]]
   const landing = breach ? [0, 8, 16] : [8, 24, 41]
@@ -312,7 +314,8 @@ function reinforce(t: Tactical) {
   const rookie = t.extraction && t.force === 'security'
   const squad = t.units.filter((u) => !u.hostile)
   // What they've lived through, not what's on their sleeve. Signing a promotion never costs you.
-  const level = squad.reduce((sum, u) => sum + u.seasoned, 0) / squad.length
+  // Out in the open there's nowhere to put that many people.
+  const level = Math.min(t.terrain >= 0 ? 1.9 : 3, squad.reduce((sum, u) => sum + u.seasoned, 0) / squad.length)
   if (t.raid) t.wave = raidWave(t.raid)
   else {
     const walk = approach(t, t.exit, true)
@@ -343,7 +346,7 @@ function reinforce(t: Tactical) {
     }
     const crew = t.units.filter((u) => u.hostile).length
     const machines = t.force === 'machine'
-    if (crew < 4 && !rookie && !machines && !t.defending) add(3, false)
+    if ((crew < 4 || t.stiff) && !rookie && !machines && !t.defending) add(3, false)
     add(4, true)
     if (!rookie && !t.defending && !(machines && crew > 3)) add(5, true)
     // Experienced squads draw more people, and then more people.
@@ -524,6 +527,8 @@ function detonate(t: Tactical, center: number, grenade: boolean) {
       grenade: grenade && wave === waves[0], victims, down,
     })
   }
+  // Nobody sleeps through that.
+  for (const e of living(t, true)) if (distance(e.pos, center, field) <= earshot) e.alert = true
   if (damage.has(field.generator)) field.live = []
   field.broken.push(...t.cover.filter((p) => damage.has(p)))
   t.cover = t.cover.filter((p) => !damage.has(p))
@@ -766,10 +771,11 @@ function bombard(t: Tactical, events: string[]) {
   const victims = t.units.filter((v) => v.hp && cells.includes(v.pos) && heightAt(t.field, v.pos) === heightAt(t.field, at))
   const power = mortarPower(t)
   t.shells++
-  for (const v of victims) injure(t, by, v, power)
+  const taken = (v: Unit) => (v.guard ? Math.ceil(power / 2) : power)
+  for (const v of victims) injure(t, by, v, taken(v))
   const ids = victims.map((v) => t.units.indexOf(v))
   t.cues.push({ kind: 'blast', actor: t.units.indexOf(by), from: by.pos, to: at, grenade: true, victims: ids, down: ids.filter((i) => !t.units[i].hp) })
-  events.push(victims.length ? 'Mortar · ' + victims.map((v) => v.name + ' −' + soak(v, power)).join(', ') : 'The mortar hits an empty floor')
+  events.push(victims.length ? 'Mortar · ' + victims.map((v) => v.name + ' −' + soak(v, taken(v))).join(', ') : 'The mortar hits an empty floor')
 }
 // Measure melee routes around the riser instead of chasing a Ranger
 // straight into the side of an elevated platform.
@@ -987,6 +993,7 @@ export function storyDeck(id: string, kits: boolean, roster: Roster) {
       t.objective = t.recorder = 0
     }
     if (id === 'signal' || id === 'sanctuary') {
+      t.stiff = true
       t.units.push(unit('Drone 4', 15, 9, true))
       t.units.slice(3).forEach((u) => (u.hp = u.max = 10))
     }

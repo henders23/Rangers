@@ -41,6 +41,7 @@ export function shipDrill() {
   const e = b.enemies[0]
   e.name = 'Target hulk'
   e.hp = e.max = 140
+  e.stage = 2
   // It holds fire until the lesson about being shot at.
   e.timer = 1e6
   b.allies = []
@@ -293,16 +294,16 @@ export const lessons: Record<Drill, Lesson[]> = {
     },
     {
       title: 'Torpedoes don’t care',
-      text: 'Torpedoes go straight through a shield. You carry a few, and the tubes take time to reload. Resume, then fire one with {torpedo}.',
+      text: 'Torpedoes go straight through a shield. You carry a few, and the tubes take time to reload. Fire one with {torpedo}.',
       spot: ['[data-act="torpedo"]:not(:disabled)', '[data-act="pause"]'],
       allow: ['pause', 'torpedo'],
-      nudge: 'Resume, then fire a torpedo.',
+      nudge: 'Fire a torpedo.',
       begin: ({ battle: b }) => void (mark = b!.ammo),
       done: ({ battle: b }) => b!.ammo < mark,
     },
     {
       title: 'The one that kills captains',
-      text: 'Now it shoots back. Every third volley is a heavy one, for double damage. The red bar is it charging. Resume, then burn clear with {evade} before the bar fills. A burn dodges everything for 1.8 seconds, but your guns lose their charge.',
+      text: 'Now it shoots back. Every third volley is a heavy one, for double damage. The red bar is it charging. Burn clear with {evade}, then resume. A burn dodges everything for 1.8 seconds, but your guns lose their charge.',
       spot: ['[data-act="evade"]:not(:disabled)', '[data-act="pause"]'],
       allow: ['pause', 'evade'],
       nudge: 'Resume, then use Evasive burn.',
@@ -323,7 +324,7 @@ export const lessons: Record<Drill, Lesson[]> = {
     },
     {
       title: 'Put the fire out',
-      text: 'You won’t dodge them all. Say the next one gets through. A fire in Gunnery halves your rate of fire and eats a point of hull every second. Open Damage control with {damage}, pick a team, then click Gunnery.',
+      text: 'You won’t dodge them all. Say the next one gets through. A fire in Gunnery halves your rate of fire and eats your hull while it burns. Open Damage control with {damage}, pick a team, then click Gunnery.',
       spot: ['.compartments [data-act="post:0"]', '[data-act="damage"]'],
       allow: ['damage', 'team', 'post'],
       nudge: 'Open Damage control and send a team to Gunnery.',
@@ -345,7 +346,7 @@ export const lessons: Record<Drill, Lesson[]> = {
     },
     {
       title: 'Show them your side',
-      text: 'Turn broadside and every gun bears, for 4 more damage a volley. You also can’t dodge or fire torpedoes until you turn back. It’s for finishing things. Turn her.',
+      text: 'Turn broadside and every gun bears, for 8 more damage a volley, and they have to shoot at your belt armour. You also can’t dodge or fire torpedoes until you turn back. It’s for slugging it out. Turn her.',
       spot: ['[data-act="turn"]'],
       allow: ['turn'],
       nudge: 'Press Turn broadside.',
@@ -356,8 +357,16 @@ export const lessons: Record<Drill, Lesson[]> = {
       done: ({ battle: b }) => b!.broadside,
     },
     {
+      title: 'Choose your distance',
+      text: 'Close range makes every gun hit harder. Theirs too, and you’re easier to hit. Long range buys time for your shield. Engines decide how fast you get there. Order Close.',
+      spot: ['[data-act="helm:2"]'],
+      allow: ['helm'],
+      nudge: 'Press Close under Range.',
+      done: ({ battle: b }) => b!.helm === 2,
+    },
+    {
       title: 'Or take it home',
-      text: 'A dead ship is scrap. A live one is yours. Press Prepare boarding, or {boarding}, and the guns will go for its shields, then its weapons, and do the hull half the damage.',
+      text: 'A big ship comes apart in pieces. Armour first, then her back. Once the armour’s off, a shuttle can cut in. A dead ship is scrap. A live one is yours. Press Prepare boarding, or {boarding}, and the guns will go for its shields, then its weapons, and do the hull half the damage.',
       spot: ['[data-act="boarding"]'],
       allow: ['boarding'],
       nudge: 'Press Prepare boarding.',

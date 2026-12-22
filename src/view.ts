@@ -13,7 +13,7 @@ import { FilmStock } from './filmStock.ts'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { type Ship } from './campaign.ts'
-import { type Battle, type Shot } from './battle.ts'
+import { allyHull, type Battle, type Shot } from './battle.ts'
 import type { Tactical } from './tactics.ts'
 import { muster, onModels } from './soldier.ts'
 import { stain } from './surfaces.ts'
@@ -73,6 +73,7 @@ function split(ship: T.Object3D): Hulk {
   return hulk
 }
 let evading = 0
+const berth = new WeakMap<T.Object3D, { x: number; size: number }>()
 let pan = 0, push = 0
 const stage = new T.Group()
 const sky = new T.HemisphereLight(0xe1efff, 0x475e85, 1.85)
@@ -351,9 +352,24 @@ export function encounter(b: Battle) {
 export function syncShips(b: Battle) {
   const flagship = objects.get('p')!
   const heading = b.broadside ? 2.94 : 2.18
-  if (flagship.rotation.y !== heading) {
-    flagship.rotation.y = heading
+  const swing = heading - flagship.rotation.y
+  if (swing) {
+    // She weighs nine hundred thousand tonnes. She comes round when she comes round.
+    flagship.rotation.y = !animated() || Math.abs(swing) < 0.004 ? heading : flagship.rotation.y + Math.sign(swing) * Math.min(Math.abs(swing), 0.0015 + Math.abs(swing) * 0.03)
     dirty = true
+  }
+  // Closing the range closes the picture.
+  for (const [id, obj] of objects) {
+    if (dying.has(id)) continue
+    const home = berth.get(obj) ?? { x: obj.position.x, size: obj.scale.x }
+    berth.set(obj, home)
+    const near = b.range - 0.5
+    const x = home.x - Math.sign(home.x) * near * 0.2, size = home.size * (1 + near * 0.3)
+    if (Math.abs(obj.position.x - x) > 1e-4) {
+      obj.position.x = x
+      obj.scale.setScalar(size)
+      dirty = true
+    }
   }
   let wreck = false
   const sync = (id: string, hp: number, captured = false) => {
@@ -384,8 +400,15 @@ export function syncShips(b: Battle) {
   guns.fires = [
     ...smoulder('p', b.hp, b.full, 5),
     ...b.enemies.flatMap((e, i) => smoulder('e' + i, e.captured ? 0 : e.hp, e.max, 31 + i * 17)),
-    ...b.allies.flatMap((hp, i) => smoulder('a' + i, hp, 42, 71 + i * 13)),
+    ...b.allies.flatMap((hp, i) => smoulder('a' + i, hp, allyHull, 71 + i * 13)),
   ]
+  for (const id of b.breaks.splice(0)) {
+    const obj = objects.get(id)
+    if (!obj || !animated()) continue
+    const now = performance.now() + 380
+    guns.lose(obj.position.clone().add(new T.Vector3(0.16 * obj.scale.x, 0, 0)), obj.scale.x * 0.5, now)
+    guns.lose(obj.position.clone().add(new T.Vector3(-0.14 * obj.scale.x, 0.02, 0)), obj.scale.x * 0.34, now + 420)
+  }
   evading = b.burn > 0 ? 1 - b.burn / 1.8 : 0
   for (const s of b.shots.splice(0)) if (animated()) volley(s)
   return wreck

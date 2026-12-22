@@ -1,7 +1,8 @@
 import test from 'node:test'
+import { fight } from './captain.ts'
 import assert from 'node:assert/strict'
 import { missions, newGame, resolve, prizeBonus, story } from '../src/campaign.ts'
-import { engage, order, step, embark, disembark, outcome } from '../src/battle.ts'
+import { engage, order, step, embark, disembark } from '../src/battle.ts'
 import { commission, deployed, recover, patrol, repairEscort, toggleEscort } from '../src/fleet.ts'
 import { readCheckpoint } from '../src/save.ts'
 
@@ -56,9 +57,9 @@ test('screen takes armored hits, hold stops firing and attack does full damage',
   b.power = [0, 0, 0]
   order(b, 0, 'Screen')
   order(b, 1, 'Hold')
-  step(b, 3.1, () => 1)
+  step(b, 3.7, () => 1)
   assert.equal(b.shield, 40)
-  assert.equal(b.flight[0].hp, 77)
+  assert.equal(b.flight[0].hp, 85 - 4)
   assert.equal(b.flight[1].hp, 70)
   assert.ok(!b.shots.some((s) => s.from === 'f1'))
   assert.ok(b.shots.some((s) => s.to === 'f0'))
@@ -66,9 +67,9 @@ test('screen takes armored hits, hold stops firing and attack does full damage',
   order(b, 1, 'Attack')
   b.enemies[0].shield = 0
   b.enemies[0].generator = 0
-  step(b, 3.5, () => 1)
+  step(b, 4.8, () => 1)
   assert.equal(b.enemies[0].max - b.enemies[0].hp, 11)
-  assert.equal(b.shield, 27)
+  assert.equal(b.shield, 29)
 })
 test('wing holds fire during boarding, preserves orders and is never reinforced mid-battle', () => {
   const g = newGame()
@@ -78,7 +79,7 @@ test('wing holds fire during boarding, preserves orders and is never reinforced 
   b.disable = true
   b.paused = false
   order(b, 1, 'Screen')
-  step(b, 35, () => 1)
+  step(b, 90, () => 1)
   assert.ok(b.paused)
   assert.ok(embark(b))
   const before = structuredClone(b.flight)
@@ -87,9 +88,7 @@ test('wing holds fire during boarding, preserves orders and is never reinforced 
   disembark(b, true)
   assert.ok(b.capturedFraction > 0 && b.capturedFraction < 1)
   assert.deepEqual(b.flight, before)
-  b.paused = false
-  step(b, 40, () => 1)
-  assert.equal(outcome(b), 'won')
+  assert.equal(fight(b), 'won')
   recover(g, b.flight)
   resolve(g, line, true, b.hp, b.captured, b.capturedFraction)
   assert.equal(g.fleet.length, 3)
