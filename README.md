@@ -172,7 +172,7 @@ Each firing animation represents one resolved attack, including overwatch. Damag
 
 ## Explore the frontier
 
-Each of the six stations has a local system with four signals. New campaigns generate names, planets, contacts and terrain from a saved seed. Earlier saves get an unexplored chart. On **Explore**, select a signal and scan it. A day’s sweep covers two of the four, so pick the two you want. The panel shows what each is likely to be worth. Travel via **Sector map** to survey another system.
+Each of the six stations has a local system with four signals. New campaigns generate names, planets, contacts and terrain from a saved seed. Earlier saves get an unexplored chart. On **Explore**, select a signal and scan it. A day’s sweep covers two of the four, so pick the two you want. The other two go quiet six days later. The panel shows what each is likely to be worth. Travel via **Sector map** to survey another system.
 
 - **Mineral trace** opens a planetary landing. Clear the sentries and collect a sample at the gold marker. Outpost walls block fire and rocks provide cover.
 - **Distress beacon** opens a derelict. Read the console, then recover the recorder at the second marker. You can avoid the sentries. Each interaction takes one action on the marked tile or an adjacent tile.
@@ -186,7 +186,7 @@ Scanned expeditions also appear on the local mission board. Each success grants 
 
 Open **Command** from the bridge. Vanguard has five posts: engineering, medical, weapons, science and first officer. Each has two candidates. Select the second at the bottom of a post to compare them. Recruiting assigns the officer immediately. You can hire both and switch for free.
 
-Officers earn **merit** for doing their own job well. The engineer earns it for bringing the ship home in one piece, the doctor for a job with nobody lost, weapons for kills, science for surveys, and the first officer for captured ships and strangers met. At 3, 8 and 16 merit an officer is ready for lieutenant, lieutenant commander and commander, but it doesn't happen until you sign for it. Each grade improves their specialty. A commander with 24 merit is offered a ship of their own. Let them go and they come back for the last battle. Ask them to stay and they might not forgive it.
+Officers earn **merit** for doing their own job well. The engineer earns it for bringing the ship home in one piece, the doctor for a job with nobody lost, weapons for kills, science for surveys, and the first officer for captured ships and strangers met. At 3, 9 and 20 merit an officer is ready for lieutenant, lieutenant commander and commander, but it doesn't happen until you sign for it. Each grade improves their specialty. A commander with 32 merit is offered a ship of their own. Let them go and they come back for the last battle. Ask them to stay and they might not forgive it.
 
 Your own rank rises with the ship's record, from captain to rear admiral. Each step takes 5% off station prices.
 
@@ -265,7 +265,7 @@ Older campaigns continue from where they stopped. A save that had already reache
 
 ### How hard
 
-**New campaign** asks how you want it told. **By the book** is the standard game. **The long war** gives enemies on foot two more health, twelve more aim and one more damage. Their ships get 25% more hull.
+**New campaign** asks how you want it told. **By the book** is the standard game. **The long war** gives enemies on foot two more health, twelve more aim and one more damage. Their ships get 25% more hull. A Ranger left behind on a lost deck comes back with a permanent injury, −1 health until you pay for surgery. In either mode, each loss on a job weakens the enemy for your next try, up to three times.
 
 ### What it costs
 
@@ -360,7 +360,7 @@ Choose **Style** to change the suit colour, visor and helmet for free. The model
 
 ![Kesh after a first promotion with Deadeye selected](docs/training.jpg)
 
-A successful deployment earns 20 XP, plus 5 per kill and 4 per heal or objective action. XP makes a Ranger eligible. You sign the promotion in **Squad**. The enemy keeps pace with XP, signed or not, so holding a promotion back only hurts you. Recruits who sign late arrive with some experience. Each one grants 1 HP, four points of aim and one skill choice, and a lieutenant also gains one ranged damage. A gold **▲** marks someone who is due and a **+** marks unspent training. Pick a Corporal skill to set the branch. Each later rank offers two choices in that branch. **Reset choices** lets you train again without losing XP or credits.
+A successful deployment earns 20 XP, plus 5 per kill and 4 per heal or objective action. XP makes a Ranger eligible. You sign the promotion in **Squad**. Story jobs have a fixed difficulty, so experience always helps there. On contracts and expeditions the enemy keeps pace with XP, signed or not. Recruits who sign late arrive with some experience. Each one grants 1 HP, four points of aim and one skill choice, and a lieutenant also gains one ranged damage. A gold **▲** marks someone who is due and a **+** marks unspent training. Pick a Corporal skill to set the branch. Each later rank offers two choices in that branch. **Reset choices** lets you train again without losing XP or credits.
 
 There are two lieutenant posts, at 150 CR each, and one second in command at 300 CR and 300 XP. What the second does for the team depends on who it is: 5 aim, 2 HP or a second grenade for everyone else, or enemy reinforcements a round late. Promoting somebody over a Ranger with a longer record costs you that Ranger's trust, and so does giving the last post away from the next in line. An officer who walks out leaves the post open. A lieutenant or second can be relieved of command, which frees the post and is not forgiven quickly. Long service, kills and wounds earn ribbons that show on the Ranger's file.
 
@@ -382,7 +382,7 @@ Earlier checkpoints keep their XP and equipment. An equipped smart sight moves t
 
 These fights are long. The first takes about a minute, most take one to two, and the last can take three.
 
-- **Range.** Order **Open**, **Hold** or **Close**. Every gun on both sides hits up to 30% harder at close range and 30% softer at long range. Closing also makes Vanguard easier to hit. Engine power sets how fast the distance changes.
+- **Range.** Order **Open**, **Hold** or **Close**. Every gun on both sides hits up to 30% harder at close range and 30% softer at long range. Heavy salvos don’t get any softer. Closing also makes Vanguard easier to hit. Engine power sets how fast the distance changes.
 - **Heavy salvos.** Ordinary volleys wear you down. A heavy one does 2.6 times the damage, and a red bar warns you while it charges. **Evasive burn** dodges everything for 1.8 seconds, then needs time to recharge. **Settings → Pause on heavy salvos** stops the clock each time. You can give orders while paused.
 - **Broadside.** Adds 6 damage to every volley and takes 30% off incoming fire, but there are no torpedoes and no dodging until you turn back.
 - **Coming apart.** At two thirds hull a ship loses its armour. Shots at the hull do 20% more and a shuttle can cut its way in. At one third its back breaks. It catches fire, loads a heavy salvo and burns until it dies.
