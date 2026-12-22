@@ -1,4 +1,4 @@
-import { heightAt, type Battlefield } from './battlefield.ts'
+import { fieldHeight, fieldWidth, heightAt, type Battlefield } from './battlefield.ts'
 import { smooth, weapons } from './soldierMotion.ts'
 import * as T from 'three'
 import { dark, flesh, fluids, Mask, noise, Particles, type Flesh } from './particles.ts'
@@ -11,8 +11,8 @@ const point = (field: Battlefield | undefined, p: number, y = 0.51) =>
 const right = (axis: T.Vector3) => new T.Vector3(axis.z, 0, -axis.x)
 const clamp = (n: number) => T.MathUtils.clamp(n, 0, 1)
 
-// Pick a clear side once per take. Changing shoulders mid-stride would flip
-// the direction of travel every time the subject passed a crate.
+// Try a handful of angles and keep the clearest. Settle it once per take:
+// changing shoulders mid-stride would flip the direction of travel.
 function clearOffset(
   t: Tactical,
   subjects: T.Vector3[],
@@ -20,37 +20,56 @@ function clearOffset(
   along: number,
   across: number,
   rise: number,
+  far?: T.Vector3,
 ) {
   const boxes = t.cover.map((p) => {
-    const height = t.walls.includes(p) ? (t.terrain >= 0 ? 1.18 : 0.72) : 0.49
-    return new T.Box3().setFromCenterAndSize(point(t.field, p, height / 2), new T.Vector3(0.9, height, 0.9))
+    const height = t.walls.includes(p) ? (t.terrain >= 0 ? 1.18 : 0.76) : p === t.field?.generator ? 0.78 : 0.55
+    return new T.Box3().setFromCenterAndSize(point(t.field, p, height / 2), new T.Vector3(0.94, height, 0.94))
   })
+  // The raised deck is as solid from the side as anything standing on it.
+  for (const p of t.field?.raised ?? [])
+    boxes.push(new T.Box3().setFromCenterAndSize(point(t.field, p, -0.18), new T.Vector3(1, 0.32, 1)))
   // Nobody else should stand between the lens and the action.
   for (const u of t.units) {
     const at = point(t.field, u.pos, 0.55)
-    if (!u.hp || subjects.some((s) => Math.hypot(s.x - at.x, s.z - at.z) < 0.6)) continue
+    if (!u.hp || [...subjects, ...(far ? [far] : [])].some((s) => Math.hypot(s.x - at.x, s.z - at.z) < 0.6)) continue
     const wide = u.body === 'walker' ? 1.15 : 0.8
     boxes.push(new T.Box3().setFromCenterAndSize(at, new T.Vector3(wide, 1.3, wide)))
   }
-  // Prefer the chosen angle, then swing wider and higher until it is clear.
-  for (const [lift, swing] of [[0, 1], [0, 0.55], [0.35, 1], [0.58, 1], [0.7, 0.5], [1.4, 1], [1.7, 0.4]])
-    for (const side of [1, -1]) {
-      const offset = forward
-        .clone()
-        .multiplyScalar(along)
-        .addScaledVector(right(forward), side * across * swing)
-      offset.y = rise + lift
-      const ray = new T.Ray(new T.Vector3(), offset.clone().normalize())
-      const hit = new T.Vector3()
-      if (
-        !subjects.some((subject) => {
-          ray.origin.copy(subject)
-          return boxes.some((box) => ray.intersectBox(box, hit) && hit.distanceTo(subject) < offset.length())
-        })
-      )
-        return offset
+  const ray = new T.Ray(), hit = new T.Vector3()
+  const hidden = (from: T.Vector3, to: T.Vector3) => {
+    ray.origin.copy(from)
+    ray.direction.copy(to).sub(from).normalize()
+    const span = to.distanceTo(from)
+    return boxes.some((box) => !box.containsPoint(to) && ray.intersectBox(box, hit) && hit.distanceTo(from) < span)
+  }
+  const side = right(forward)
+  let best = new T.Vector3(0.7, 2.6, 0.8), least = Infinity
+  // In order of preference: the chosen angle, then wider, then higher.
+  let taste = 0
+  for (const [lift, swing] of [[0, 1], [0, 0.55], [0.2, 1.25], [0.35, 1], [0.58, 1], [0.7, 0.5], [1, 0.8], [1.4, 1], [1.7, 0.4]])
+    for (const hand of [1, -1]) {
+      const offset = forward.clone().multiplyScalar(along).addScaledVector(side, hand * across * swing).setY(rise + lift)
+      let cost = 0.02 * taste++
+      for (const subject of subjects) {
+        const lens = subject.clone().add(offset)
+        // The chest matters most, but legs behind a crate and an arm behind a wall count too.
+        for (const [x, y, worth] of [[0, 0, 4], [0, 0.24, 2], [0, -0.28, 0.6], [0.26, 0, 0.5], [-0.26, 0, 0.5]]) {
+          const mark = subject.clone().addScaledVector(side, x)
+          mark.y += y
+          if (hidden(lens, mark)) cost += worth / subjects.length
+        }
+        if (far && hidden(lens, far.clone().setY(far.y + 0.2))) cost += 2.5 / subjects.length
+        if (boxes.some((box) => box.distanceToPoint(lens) < 0.3)) cost += 3
+        // Over a gallery, the parapet is as tall as the lens is high.
+        if (t.field) {
+          const out = Math.max(Math.abs(lens.x) - fieldWidth / 2, Math.abs(lens.z) - fieldHeight / 2)
+          if (out > 3.1 || (out > -0.1 && t.field.gallery && lens.x > t.field.gallery - fieldWidth / 2)) cost += 4
+        }
+      }
+      if (cost < least) [best, least] = [offset, cost]
     }
-  return new T.Vector3(0.7, 2.6, 0.8)
+  return { offset: best, blind: !!far && subjects.every((s) => hidden(s.clone().add(best), far.clone().setY(far.y + 0.2))) }
 }
 
 export class ActionCamera {
@@ -58,6 +77,7 @@ export class ActionCamera {
   readonly track
   private offsets = new Map<number, T.Vector3>()
   private impactOffsets = new Map<number, T.Vector3>()
+  private blind = new Set<number>()
   constructor(t: Tactical, cues: Cue[]) {
     this.track = sequence(cues, true, t.units.filter(u => !u.hostile).length)
     const clips = this.track.clips
@@ -73,27 +93,29 @@ export class ActionCamera {
           i++
         }
         const forward = path[path.length - 1].clone().sub(path[0]).normalize()
-        const offset = clearOffset(t, path, forward, 0.96, 1.78, 0.83)
+        const { offset } = clearOffset(t, path, forward, 0.96, 1.78, 0.83)
         for (let j = start; j <= i; j++) this.offsets.set(j, offset)
       }
       if (cue.kind === 'reload') {
         const source = point(t.field, cue.from)
         const aim = point(t.field, cue.to).sub(source).setY(0).normalize()
-        this.offsets.set(i, clearOffset(t, [source], aim, 0.68, -1.23, 0.29))
+        this.offsets.set(i, clearOffset(t, [source], aim, 0.68, -1.23, 0.29).offset)
       }
       if (cue.kind === 'fire') {
         const source = point(t.field, cue.from),
           dest = point(t.field, cue.to)
         const direction = dest.clone().sub(source).setY(0).normalize()
         const near = source.distanceTo(dest) < 1.7
-        this.offsets.set(i, clearOffset(t, [source], direction, near ? -0.65 : -1.43, near ? 1.9 : 1.1, 0.63))
-        if (cue.down || this.struck(t, cue)) this.impactOffsets.set(i, clearOffset(t, [dest, point(t.field, cue.to, 0.14), point(t.field, cue.to, 0.14).addScaledVector(direction, 0.5)], direction, -0.96, 1.65, 0.61))
+        const { offset, blind } = clearOffset(t, [source], direction, near ? -0.65 : -1.43, near ? 1.9 : 1.1, 0.63, dest)
+        this.offsets.set(i, offset)
+        if (blind && cue.hit && !cue.down && !cue.attack) this.blind.add(i)
+        if (cue.down || this.struck(t, cue, i)) this.impactOffsets.set(i, clearOffset(t, [dest, point(t.field, cue.to, 0.14), point(t.field, cue.to, 0.14).addScaledVector(direction, 0.5)], direction, -0.96, 1.65, 0.61).offset)
       }
     }
   }
-  // One of yours takes a round and stays up: go and look at them.
-  private struck(t: Tactical, cue: Cue) {
-    return cue.kind === 'fire' && cue.hit && !cue.down && !cue.attack && t.units[cue.actor].hostile && !t.units[cue.target].hostile
+  // One of yours takes a round and stays up, or cover hides whoever did: go and look.
+  private struck(t: Tactical, cue: Cue, i: number) {
+    return this.blind.has(i) || cue.kind === 'fire' && cue.hit && !cue.down && !cue.attack && t.units[cue.actor].hostile && !t.units[cue.target].hostile
   }
   // Bulkhead tiles the lens has to see across during this take.
   sightlines(t: Tactical) {
@@ -173,7 +195,7 @@ export class ActionCamera {
       if (cue.attack === 'suppress') beat = 'Suppressive fire'
       const a = point(t.field, cue.from, actor.body === 'drone' ? 0.44 : 0.57)
       const b = point(t.field, cue.to, t.units[cue.target].body === 'drone' ? 0.44 : 0.56)
-      const struck = this.struck(t, cue) && u >= 0.46 && u < 0.86
+      const struck = this.struck(t, cue, i) && u >= 0.46 && u < 0.86
       if ((cue.down || struck) && u >= 0.46) {
         const progress = (u - 0.46) / 0.54
         const impact = this.impactOffsets.get(i)!
