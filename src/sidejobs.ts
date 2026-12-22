@@ -38,8 +38,8 @@ export const sideJobs: Record<string, SideJob> = {
     by: 5,
     good: {
       label: 'Let them out', detail: '', mercy: 1, morale: 8,
-      log: 'Six cleaners run for the shuttle in their socks. One goes back for the kettle.',
-      after: 'Six cleaners came home with you, and a kettle. They’ve asked who’s paying them for tonight.',
+      log: 'Six cleaners run for the shuttle in their socks. One goes back for her good shoes.',
+      after: 'Six cleaners came home with you. They’ve asked who’s paying them for tonight.',
     },
     bad: {
       label: 'Walk them out in front', detail: 'Enemies −15 aim', dread: 2, morale: -6, trick: 'flinch', trust: [[3, -1]],

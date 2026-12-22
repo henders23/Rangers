@@ -330,8 +330,8 @@ export const scenes: Record<string, Scene> = {
   },
   valuation: {
     heading: 'What it fetched', who: [A], when: (g) => g.completed.includes('auction'),
-    text: 'AX-4 has found itself in the sale catalogue. It’s an old one, from before the war. Lot sixty, guard unit, one careless owner. There’s a price next to it in pencil. AX-4 has folded the page over so that you can’t see the number.',
-    line: 'I have wondered for eleven years. Now I have it, I do not want to be the only one who knows.',
+    text: 'AX-4 has torn a page out of the sale catalogue. Lot sixty, guard unit, AX pattern. Somebody’s pencilled in who it was run off from. Anton Xiberras, block four, aged twenty. He’d bought a ticket home. There’s a price as well. AX-4 has folded the page over so that you can’t see the number.',
+    line: 'I was told that I was built. I would like one other person to know. Then I would like to know what he cost.',
     options: [
       { id: 'look', label: 'Look at the number', detail: 'It asked you to.', trust: [[A, 2]],
         after: 'It’s forty credits. The kettle was forty credits. You tell AX-4 they were robbed, and it thinks about that for some time. “Yes,” it says. “They were.”' },
@@ -367,9 +367,22 @@ export const scenes: Record<string, Scene> = {
         after: 'He puts it away. The next morning there’s a ruler on your desk.' },
     ],
   },
+  four: {
+    heading: 'The other four', who: [V], when: (g) => g.completed.includes('muster') && !g.completed.includes('dawn'),
+    text: 'There’s a grey folder on your desk. It’s the loss adjuster’s, and it’s all you, up to the last page. That one’s headed “Excess, four”. There were three hundred and eight people on the Harrow’s lower deck when the doors started closing. These four were upstairs. They ran down to hold the doors for the others. Hettie Marsh, cook. Dov Ansel, second engineer. Perpetua Lune, midwife. Tobias Crane, deckhand, nineteen. Under “cause of loss” she’s left a blank.',
+    line: 'Crane. That’s her lad. She did the claim on her own lad, at the standard rate, and then she went looking for whoever was late.',
+    options: [
+      { id: 'us', label: 'Write “We were late”', detail: 'You were. It was nine days.', mercy: 2, morale: -3, trust: [[V, 2], [R, 1]],
+        after: 'It takes up less room than you’d think. Vale gets the paint out. You do the four names in locker nineteen yourself, under the others, and she holds the lamp.' },
+      { id: 'them', label: 'Write “The Crossing Concession”', detail: 'In capitals. It goes to the court.', mercy: 1, trust: [[V, 1], [X, 1]],
+        after: 'It’s true. You sign it, and you date it. Then you sit there for a while, because it’s true, and it doesn’t feel like the whole of it.' },
+      { id: 'blank', label: 'Leave it blank', detail: 'It isn’t that sort of box.', dread: 1, morale: 2,
+        after: 'You put the folder in a drawer. Vale waits to see if you’re going to say anything. “They ran the right way, though,” she says in the end. “All four of them.”' },
+    ],
+  },
   quiet: {
     heading: 'One more shift', who: [X], when: (g) => g.completed.includes('signal') && !g.completed.includes('dawn'),
-    text: 'Nobody’s sleeping. There’s one job left that matters. The whole squad’s ended up in the mess at four in the morning, and nobody’s turned the light on. They’ve left you a chair.',
+    text: 'Nobody’s sleeping. There’s one job left that matters. The whole squad’s ended up in the mess at four in the morning, and nobody’s turned the light on. IX-7’s got the gate channel open, turned down low, so that chair seven can listen. They’ve left you a chair.',
     line: 'I have calculated the odds. I would prefer to talk about something else. Does anybody know a song?',
     options: [
       { id: 'song', label: 'Start one', detail: 'You know one. It’s filthy.', morale: 10, trust: [[X, 1], [V, 1], [K, 1]],
@@ -397,7 +410,7 @@ export function knock(g: Campaign) {
   }
   // The last night comes first. Then newer hands, who haven’t learned not to bother you.
   const waiting = Object.keys(scenes).filter((id) => !(id in q.told) && present(g, scenes[id]) && (scenes[id].when?.(g) ?? true))
-  const keen = (id: string) => (id === 'quiet' ? 2 : Number(scenes[id].who[0] > 5))
+  const keen = (id: string) => (id === 'quiet' ? 3 : id === 'four' ? 2 : Number(scenes[id].who[0] > 5))
   q.open = waiting.sort((a, b) => keen(b) - keen(a))[0] ?? ''
   q.waited = 0
 }

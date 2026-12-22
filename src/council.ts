@@ -38,7 +38,7 @@ const E = 0, M = 1, W = 2, S = 3, F = 4
 export const councils: Record<string, Council> = {
   gate: {
     heading: 'How do you get past a Warden?',
-    text: 'There’s one table on the ship that’s bolted down, and this is it. The gate’s on the plot in amber with two red marks in front of it. Four thousand people are on the far side, and the air figures are pinned up by the kettle so that nobody has to ask.',
+    text: 'There’s one table on the ship that’s bolted down, and this is it. The gate’s on the plot in amber with two red marks in front of it. Four thousand people are on the far side, and the air figures are pinned up by the door so that nobody has to ask.',
     chair: ['The kettle’s on. Nobody leaves until we’ve got a plan or it boils dry.', 'I’ll take the other side of whatever we agree. Somebody should.'],
     plans: [
       { dept: W, title: 'Hit the Warden before it wakes',
@@ -176,7 +176,7 @@ export const councils: Record<string, Council> = {
     chair: ['I’ve served with worse. I’ve served with better, too, but they were dull. What’s the plan?', 'For once I haven’t got an objection. I’ve looked. It’s very annoying.'],
     plans: [
       { dept: S, title: 'Let the twelve do the talking',
-        lines: ['They have had seventy years to learn those ships. They would like to help.', 'I’ve asked the first shift. They’ve been watching those two for longer than I’ve been alive. They know where it hurts.'],
+        lines: ['They have been sat next to those ships all night. They would like to help.', 'I’ve asked the first shift. It’s been one night for them, and those two have been parked outside for all of it. They know where it hurts.'],
         ship: { drain: 12, stall: 3 }, against: [M, 'They’re very tired. Be quick.'],
         after: 'Twelve voices come up on the gunnery channel, one after another, very polite, and tell you where you’ll want to aim.' },
       { dept: E, title: 'Everything. Now. All of it',

@@ -55,7 +55,7 @@ export const missions: Mission[] = [
     briefing:
       'Three colony ships, four thousand people, nine days cold. This morning a raider in Echo Drift started playing their distress code on a loop. Either he found something or he did something. Disable his hull and pull the flight recorder.',
     report:
-      'He was bait fishing. He’d picked the code up from a machine signal and played it to see who’d come. There’s a retainer in his accounts, paid weekly, and he swears he doesn’t know who from. The recorder has the source, a relay near Vela Anchorage. The Veyri will meet you there. They say they’ve been hearing it for a week.',
+      'He was bait fishing. He’d picked the code up from a machine signal and played it to see who’d come. There’s a retainer in his accounts, paid weekly, and he swears he doesn’t know who from. The recorder has the source, a relay near Vela Anchorage. The Veyri will meet you there. They say they’ve been hearing voices in the gates for seventy years, and that they did mention it.',
   },
   {
     id: 'line',
@@ -66,7 +66,7 @@ export const missions: Mission[] = [
     reward: 850,
     enemies: ['raider', 'machine'],
     briefing:
-      'Two Patrol frigates are pinned at Palisade, and Command has already written the letters home. Break the blockade before they post them. The survivors will owe you a frigate at the gate.',
+      'Two Patrol frigates are pinned at Palisade, under the hill where the war started, and Command has already written the letters home. Break the blockade before they post them. The survivors will owe you a frigate at the gate.',
     report:
       'The lane’s open. The Patrol lost two hundred and six. They send a frigate, a bottle, and a lieutenant who can’t stop shaking. The frigate will meet you at the gate.',
   },
@@ -81,7 +81,7 @@ export const missions: Mission[] = [
     briefing:
       'A Veyri pilot heard the missing captains on Relay Seven, all three talking at once, none of them stopping for breath. Board the relay with your squad. Clear the machine guards and get the logs.',
     report:
-      'They’re alive. The relay had only copied their voices. A machine Warden shut the gate on the convoy to stop a human blockade fleet coming the other way. It’s been holding four thousand people in the dark ever since, and it thinks it’s helping.',
+      'They’re alive. The relay only had copies of their voices, and nobody can tell you why it had copies to hand. A machine Warden shut the gate on the convoy to stop a human blockade fleet coming the other way. It’s been holding four thousand people in the dark ever since, and it thinks it’s helping.',
   },
   {
     id: 'rescue',
@@ -107,7 +107,7 @@ export const missions: Mission[] = [
     briefing:
       'The Warden is parked across the gate. There’s a Veyri cruiser beside it, sent by the half of the Accord that didn’t invite you, and four thousand people are breathing each other’s air on the far side. You’ve been asking nicely for a week. Break the blockade. Then somebody has to hold the key.',
     report:
-      'They come through one at a time with their lights off. Three hundred and twelve didn’t last the wait. The rest are home. Your bridge now has the only working gate key. The Patrol wants it, the Veyri want nobody to have it, and both of them have sent fruit. The insurers have sent a form.',
+      'They come through one at a time with their lights off. Three hundred and twelve didn’t last the wait.|They were nearly all on one deck of the Harrow, behind a sealed door. There were only three hundred and eight berths down there, and somebody puts the difference down to paperwork. The rest are home. Your bridge now has the only working gate key. The Patrol wants it, and the Veyri want nobody to have it. The insurers have sent a form, and a woman in a grey coat to fill it in.',
   },
   {
     id: 'prize',

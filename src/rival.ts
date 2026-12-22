@@ -65,15 +65,15 @@ export function rivalReport(g: Campaign, t: Tactical | undefined, won: boolean) 
     r.fate = 'cell'
     g.credits += bounty
     apply(g, { mercy: 1, morale: 6 })
-    return ['Crane’s in the brig with her hands folded. She’s asked who does your books. Nobody will read her notes again. +' + bounty + ' CR · Page one +1 · +6 morale']
+    return ['Crane’s in the brig with her hands folded. She’s only asked for one thing. She’d like to know what day you set off for the gate. +' + bounty + ' CR · Page one +1 · +6 morale']
   }
   if (!u.hp && !u.gone) {
     r.fate = u.yielded ? 'shot' : 'dead'
     g.credits += bounty / 2
     apply(g, u.yielded ? { dread: 1, morale: -4 } : { morale: 4 })
     return [u.yielded
-      ? 'Crane had her hands up and her pencil still in one of them. Her notes stop halfway down a page. +' + bounty / 2 + ' CR · Page nine +1 · −4 morale'
-      : 'Crane is dead. The folder’s two inches thick, and it’s all you. +' + bounty / 2 + ' CR · +4 morale']
+      ? 'Crane had her hands up and her pencil still in one of them. There’s a photograph in the folder, of a lad in a deckhand’s jacket. Nobody asked her. +' + bounty / 2 + ' CR · Page nine +1 · −4 morale'
+      : 'Crane is dead. The folder’s two inches thick, and it’s all you, except for one page. +' + bounty / 2 + ' CR · +4 morale']
   }
   // She learns from the ones you win. Anybody can write up a loss.
   if (won) r.level = Math.min(3, r.level + 1)

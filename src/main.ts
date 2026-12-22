@@ -1,3 +1,4 @@
+import { tell } from './script.ts'
 import { known, signatures as showpieces } from './signature.ts'
 import { advice as filed, atLarge, briefed, expected, favourite, quits, rivalReport, role as adjuster } from './rival.ts'
 import { callReady, callUseful, calls, callsLeft, conn } from './conn.ts'
@@ -600,8 +601,8 @@ const quote = ([id, line]: [number, string]) =>
   `<div class="transmission">${portrait(id)}<div><small class="gold">${profiles[id].name}</small><p>“${line}”</p></div></div>`
 // He'll never raise his voice. That's how you know what he is.
 const tolliver: Record<string, string> = {
-  auction: 'You lost me a morning and eight lots, Captain, and I’m not cross. I’d just like it to have been for us.',
-  ninth: 'You’ll have read the file, then. I’d only ask you to notice that every page of it’s signed.',
+  auction: 'You’ve been through my gates four hundred times, Captain, and you never once asked what held them open. Nobody does. I’m not cross. I’d just like you on this side of the desk.',
+  ninth: 'Every child on this frontier gets their medicine by Tuesday, because somebody, somewhere, doesn’t get to go home. I’d like you to tell me which Tuesday you’d have given back.',
 }
 const villain = (line?: string) =>
   line ? `<div class="transmission"><span class="portrait tolliver"></span><div><small class="gold">Tolliver · Comptroller</small><p>“${line}”</p></div></div>` : ''
@@ -660,7 +661,7 @@ function brief(m: Mission) {
   const briefing =
     m.id === 'line' && g.completed.includes('gate')
       ? 'Two patrol frigates are pinned down at Palisade. Break the blockade to secure the new crossing.'
-      : m.briefing
+      : tell(g, m.briefing)
   return (
     title(m.title, m.story ? actLabel(m.story) + ' · ' + m.story + ' / ' + chapterCount : kind(m)) +
     `<div class="missionBrief"><div><div class="line">${icon(Navigation)} ${m.side !== undefined ? m.location : ports[m.port] + ' / ' + m.location}</div>
@@ -1513,16 +1514,16 @@ function report() {
     mission.id === 'line' && g.completed.includes('gate')
       ? 'The lane’s open. The Patrol says it had it under control.'
       : mission.id === 'muster' && !friends(g).length
-      ? 'One tug came. The rest of the book let it ring. You held the roads yourselves, and it took all day. There’s one line in Adair’s books that nobody could explain, seventy years of payments to a listening post for making noise. IX-7 has taken the noise away. There’s somebody underneath it.'
+      ? tell(g, 'One tug came. The rest of the book let it ring. You held the roads yourselves, and it took all day. {amends}|There’s one line in Adair’s books that nobody could explain, seventy years of payments to a listening post for making noise. IX-7 has taken the noise away. There’s somebody underneath it.')
       : mission.id === 'auction' && ['lost', 'rammed'].includes(g.conduct.deeds['side-auction'])
       ? mission.report.replace('Lots one to eight are', 'Seven of the first eight lots are')
-      : mission.report
+      : tell(g, mission.report)
   return (
     (choices.length
       ? '<div class="overline gold">' + mission.title + '</div><h2>Mission complete</h2>'
       : title(won ? 'Mission complete' : turnedBack ? 'You turned back' : 'Returned to port', mission.title)) +
     (won
-      ? `<p>${summary}</p><div class="line gold">${icon(Coins)} +${money(mission.reward)}</div>${captured ? '<div class="line mint">' + icon(Flag) + ' ' + captured + ' captured · +' + money(prizeBonus) + '</div>' : ''}`
+      ? `<p>${summary.split('|').join('</p><p>')}</p><div class="line gold">${icon(Coins)} +${money(mission.reward)}</div>${captured ? '<div class="line mint">' + icon(Flag) + ' ' + captured + ' captured · +' + money(prizeBonus) + '</div>' : ''}`
       : (mission.capture ? '<p>The Warden was not secured. Try the capture again.</p>' : '') +
         (tooLate ? '<p>' + tooLate + '</p>' : turnedBack && mission.enemies.length && !tactical
           ? '<p>You broke off and came home on your own engines. Nobody says anything about it, which takes them some effort. The job’s still on the board.</p>'
