@@ -23,7 +23,7 @@ import {
   muster,
   appoint,
 } from './command.ts'
-import { repel, batteryDamage } from './battle.ts'
+import { evade, locking, lockTime, repel, batteryDamage } from './battle.ts'
 import { inspectRanger, inspectUnit } from './inspection.ts'
 import { weapons } from './soldierMotion.ts'
 import { choices, helmets, injuries, paints, talentInfo, treatmentCost, visors } from './training.ts'
@@ -855,6 +855,7 @@ function yard() {
 let selectedRanger = 0
 let returnToBrief = false
 let squadReport: string[] = []
+let rangerReport: ReturnType<typeof settleSquad> = []
 function portrait(id: number) {
   return `<span class="portrait" style="background-position:${(id % 3) * 50}% ${Math.floor(id / 3) * 100}%"></span>`
 }
@@ -1148,10 +1149,15 @@ function report() {
       ? `<p>${summary}</p><div class="line gold">${icon(Coins)} +${money(mission.reward)}</div>${captured ? '<div class="line mint">' + icon(Flag) + ' ' + captured + ' captured · +' + money(prizeBonus) + '</div>' : ''}`
       : (mission.capture ? '<p>The Warden was not secured. Try the capture again.</p>' : '') +
         '<p>You got towed home. The yard’s patched you up to at least 65%, and nobody’s mentioned it, loudly. There’s still work on the board.</p>') +
+    (rangerReport.length
+      ? '<div class="rangerRows">' + rangerReport.map((r) => `<div class="${r.hurt ? 'hurt' : ''}">${portrait(r.id)}<strong>${profiles[r.id].name}</strong>
+        <span>${r.kills ? r.kills + (r.kills > 1 ? ' kills' : ' kill') : 'No kills'}</span><span>${r.xp ? '+' + r.xp + ' XP' : ''}</span>
+        <em>${r.rank ? '<b class="gold">' + r.rank + ' · Skill ready</b> ' : ''}${r.hurt || (r.rank ? '' : 'Fit for duty')}</em></div>`).join('') + '</div>'
+      : '') +
     (debrief.length
       ? '<div class="debrief">' + debrief.map((line) => '<div>' + line + '</div>').join('') + '</div>'
       : '') +
-    (squadReport.length && !choices.length
+    (rangerReport.length && !choices.length
       ? btn('crew', icon(Users) + (ready(g) ? 'Review squad' : 'Manage injuries'), 'secondary full')
       : '') +
     (mission.site !== undefined ? btn('explore', 'Return to survey', 'secondary full') : '') +
@@ -1597,6 +1603,9 @@ function shipOrders(b: Battle) {
 }
 function instruction(b: Battle) {
   const e = b.enemies[b.index]
+  const lock = locking(b)
+  if (lock >= 0 && b.paused && !b.burn)
+    return b.enemies[lock].name + ' is charging a heavy salvo. ' + keyName('pause') + ' to resume, then ' + keyName('evade') + ' to burn clear before it fires.'
   if (canBoard(b) && ready(g)) {
     const landing = b.deck.damage[3].kind ? 'Aft hatch' : 'Hangar ready'
     const defense = formations[shipForce(e.model)].name + (e.generator ? '' : ' weakened')
@@ -1664,7 +1673,7 @@ function renderBattle(b: Battle) {
     <div class="meter">Hull ${bar(b.hp, maxHull(g))} ${b.hp}</div>
     <div class="meter">Shield ${bar(b.shield, b.cap, 'blue')} ${b.shield}</div>
     <small>${mission.side !== undefined ? callsigns[mission.side] + ' · ' + b.allies.join(' / ') + ' HP' : b.allies.map((hp, i) => 'Patrol ' + (i + 1) + ' · ' + hp + ' HP').join(' / ')}</small></div>
-    <div class="alerts">${b.deck.damage.map((d, i) => (d.kind ? btn('damage', icon(d.kind === 'Fire' ? Flame : AlertTriangle) + rooms[i].name + ' · ' + d.kind + ' · ' + (b.deck.teams.includes(i) ? Math.ceil(d.remaining / b.kit.repairs) + 's' : 'Assign crew'), 'alert') : '')).join('')}</div>
+    <div class="alerts">${locking(b) >= 0 ? '<div class="lock"><strong>' + icon(AlertTriangle) + 'Heavy salvo · ' + b.enemies[locking(b)].name + '</strong>' + bar(lockTime - Math.max(0, b.enemies[locking(b)].timer), lockTime, 'red') + '</div>' : ''}${b.deck.damage.map((d, i) => (d.kind ? btn('damage', icon(d.kind === 'Fire' ? Flame : AlertTriangle) + rooms[i].name + ' · ' + d.kind + ' · ' + (b.deck.teams.includes(i) ? Math.ceil(d.remaining / b.kit.repairs) + 's' : 'Assign crew'), 'alert') : '')).join('')}</div>
     <div class="enemy ${mission.side !== undefined ? 'formation' : ''}">${b.enemies.map((x, i) => btn('focus:' + i, `<strong>${x.name}${mission.side !== undefined ? ' ' + (i + 1) : ''}</strong> ${x.captured ? 'Captured' : x.hp + ' HP / ' + x.shield + ' SH'} ${bar(x.hp, x.max, 'red')}`, 'contact ' + (b.index === i ? 'locked' : ''), !x.hp)).join('')}</div></div>
     <div class="console">
       ${wingOrders(b)}
@@ -1681,9 +1690,10 @@ function renderBattle(b: Battle) {
           )
           .join('')}
       </div>
-      <div><small>Target · ${e.name}${mission.side !== undefined ? ' ' + (b.index + 1) : ''}</small>${systems.map((name, i) => btn('target:' + i, icon(Crosshair) + name + '<b>' + [e.hp, e.gun, e.generator][i] + '</b>', aim(b) === i ? 'selected system' : 'system', b.captureOnly && i === 0)).join('')}</div>
+      <div><small>Target · ${e.name}${mission.side !== undefined ? ' ' + (b.index + 1) : ''}</small>${systems.map((name, i) => btn('target:' + i, icon(Crosshair) + name + '<b>' + (i === 1 && !e.gun && e.rearm > 0 ? 'Back in ' + Math.ceil(e.rearm) + 's' : [e.hp, e.gun, e.generator][i]) + '</b>', aim(b) === i ? 'selected system' : 'system', b.captureOnly && i === 0)).join('')}</div>
       <div class="weapons"><div class="batteryRow"><small>Battery · ${batteryDamage(b)} DMG</small>
       ${btn('turn', icon(Orbit) + (b.broadside ? 'Face bow' : 'Turn broadside'), 'arc', !!b.deck.damage[2].kind, b.deck.damage[2].kind ? 'Repair engines to turn' : 'Turning resets battery charge. Broadside adds 4 damage, locks torpedoes and stops evasion.')}</div>${bar(b.charge, 1, 'orange')}
+      ${btn('evade', icon(Orbit) + (b.burn > 0 ? 'Burning clear' : b.thrust > 0 ? 'Thrusters · ' + Math.ceil(b.thrust) + 's' : 'Evasive burn [' + keyName('evade') + ']'), (locking(b) >= 0 && !b.thrust ? 'primary' : 'secondary') + ' full', b.paused || b.thrust > 0 || !!b.deck.damage[2].kind, 'Dodge everything for 1.8 seconds. Resets the battery charge. 9 seconds to recharge')}
       ${btn('torpedo', b.broadside ? 'Tubes face forward' : 'Torpedo ×' + b.ammo + ' · ' + b.kit.torpedo + ' DMG' + (b.cooldown ? ' · ' + Math.ceil(b.cooldown) + 's' : ''), 'secondary full', b.broadside || b.paused || !b.ammo || b.cooldown > 0)}
       ${btn('pause', b.captureOnly && canBoard(b) ? icon(Rocket) + ' Launch squad' : b.paused ? icon(Play) + (b.elapsed ? ' Resume' : ' Engage') : icon(Pause) + ' Pause', 'primary full')}</div>
       </div>
@@ -2034,7 +2044,8 @@ function finish(win: boolean, hold = 0) {
     return
   }
   if (tactical) {
-    squadReport.push(...settleSquad(g, tactical, win), ...account(g, tactical))
+    rangerReport.push(...settleSquad(g, tactical, win))
+    squadReport.push(...account(g, tactical))
     // Anyone still kneeling when the shooting stops is waiting on the captain.
     if (win) captives += tactical.units.filter((u) => u.hp && u.yielded && !u.bound).length
   }
@@ -2159,12 +2170,14 @@ function launch() {
     return
   if ((!mission.enemies.length || mission.capture) && !ready(g)) return
   squadReport = []
+  rangerReport = []
   captives = 0
   panel = ''
   if (mission.enemies.length) {
     damagePanel = false
     chosenTeam = 0
     battle = engage(g, mission)
+    battle.lesson = !g.completed.length
     if (!ready(g)) battle.deployed = true
     view.encounter(battle)
   } else
@@ -2285,6 +2298,7 @@ function command(id: string) {
       battle.system = i
     }
     if (cmd === 'turn') turnShip(battle)
+    if (cmd === 'evade') evade(battle)
     if (cmd === 'torpedo') fire(battle)
     if (cmd === 'plus' || cmd === 'minus') power(battle, i, cmd === 'plus' ? 1 : -1)
     if (outcome(battle)) {
@@ -2460,6 +2474,7 @@ function command(id: string) {
         captured = ''
         debrief = []
         squadReport = []
+        rangerReport = []
         panel = ''
         stage = ''
         underway = true
@@ -2748,6 +2763,7 @@ addEventListener('keydown', (e) => {
       if (e.code === prefs.keys.damage) command('damage')
       if (e.code === prefs.keys.boarding) command('boarding')
       if (e.code === prefs.keys.torpedo) command('torpedo')
+      if (e.code === prefs.keys.evade) command('evade')
     }
     if (tactical && aimMode && (e.code === prefs.keys.watch || e.code === prefs.keys.end)) return
     if (tactical && e.code === prefs.keys.watch) {

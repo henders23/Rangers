@@ -21,6 +21,9 @@ export type Vessel = {
   timer: number
   captured: boolean
   fired: boolean
+  // Volleys fired, and seconds until a broken battery is back in action.
+  volleys: number
+  rearm: number
 }
 export type Shot = { shielded?: boolean; from: string; to: string; kind: 'beam' | 'torpedo' | 'miss' }
 const enemyNames = {
@@ -44,6 +47,8 @@ function target(model: Ship, scale: number): Vessel {
     timer: 3,
     captured: false,
     fired: false,
+    volleys: 0,
+    rearm: 0,
   }
 }
 export function engage(g: Campaign, m: Mission) {
@@ -51,7 +56,7 @@ export function engage(g: Campaign, m: Mission) {
   if (g.survey.tech[2]) kit.reload--
   const escorts = support(g, m)
   const allyModel: Ship = m.side === undefined ? 'escort' : forces[m.side].model
-  const scale = m.id === 'dawn' ? 1.45 : m.story >= 6 ? 1.25 : m.id === 'gate' ? 1.15 : 1
+  const scale = m.id === 'dawn' ? 1.9 : m.story >= 6 ? 1.6 : m.id === 'gate' ? 1.15 : 1
   return {
     kit,
     pod: hasBoarders(m),
@@ -89,6 +94,11 @@ export function engage(g: Campaign, m: Mission) {
     elapsed: 0,
     charge: 0,
     cooldown: 0,
+    // Thrusters burn briefly and need time to recharge.
+    burn: 0,
+    thrust: 0,
+    // New captains get one pause when the first heavy salvo starts charging.
+    lesson: false,
     ammo: kit.ammo,
     bonus: g.level.guns * 3,
     regen: 0,
@@ -208,7 +218,10 @@ function hit(b: Battle, damage: number, from: string, torpedo = false) {
   if (aim(b) === 1 && e.gun > 0) {
     e.gun = Math.max(0, e.gun - damage)
     damage = Math.ceil(damage / 2)
-    if (!e.gun) msg = e.name + ' batteries disabled.'
+    if (!e.gun) {
+      e.rearm = rearmTime
+      msg = e.name + ' batteries down. Their crew is already on it.'
+    }
   } else if (aim(b) === 2 && e.generator > 0) {
     e.generator = Math.max(0, e.generator - damage)
     damage = Math.ceil(damage / 2)
@@ -224,6 +237,18 @@ function hit(b: Battle, damage: number, from: string, torpedo = false) {
   }
   b.event = msg
   offer(b)
+}
+// Every third volley is a heavy one, and it announces itself.
+export const lockTime = 1.7
+export const rearmTime = 14
+export const heavy = (e: Vessel) => e.hp > 0 && e.gun > 0 && e.volleys % 3 === 2
+export const locking = (b: Battle) => b.enemies.findIndex((e) => heavy(e) && e.timer <= lockTime)
+export function evade(b: Battle) {
+  if (b.paused || b.boarding || b.thrust > 0 || b.deck.damage[2].kind || outcome(b)) return
+  b.burn = 1.8
+  b.thrust = 9
+  b.charge = 0
+  b.event = 'Burning hard. Batteries lost their lock.'
 }
 // The torpedo tubes face forward. Turning breaks the current battery lock.
 export function turnShip(b: Battle) {
@@ -278,6 +303,8 @@ export function step(b: Battle, seconds: number, random = Math.random) {
     seconds -= dt
     b.elapsed += dt
     b.cooldown = Math.max(0, b.cooldown - dt)
+    b.burn = Math.max(0, b.burn - dt)
+    b.thrust = Math.max(0, b.thrust - dt)
     b.hp = Math.max(0, b.hp - maintain(b.deck, dt, b.kit.repairs))
     if (!b.hp) break
     b.charge += (dt * b.power[0] * b.kit.speed) / (b.deck.damage[0].kind ? 12 : 6)
@@ -306,15 +333,34 @@ export function step(b: Battle, seconds: number, random = Math.random) {
     }
     b.enemies.forEach((e, i) => {
       if (e.hp <= 0 || b.hp <= 0) return
+      const before = e.timer
       e.timer -= dt
+      if (!e.gun && e.rearm > 0 && !(b.offered && i === b.index && b.disable)) {
+        e.rearm -= dt
+        if (e.rearm <= 0) {
+          e.gun = 10
+          e.volleys = 0
+          b.event = e.name + ' has a battery back online.'
+        }
+      }
+      if (heavy(e) && before > lockTime && e.timer <= lockTime) {
+        b.event = e.name + ' is charging a heavy salvo.'
+        if (b.lesson) {
+          b.lesson = false
+          b.paused = true
+          return
+        }
+      }
       if (e.timer > 0) return
       e.timer = 3.3 + i * 0.3
+      const big = heavy(e)
+      e.volleys++
       const candidates = b.allies.map((hp, i) => (hp > 0 ? i : -1)).filter((i) => i >= 0)
       const turn = b.turn++
-      const ally = turn % 2 === 0 ? candidates[0] : undefined
+      const ally = turn % 2 === 0 && !big ? candidates[0] : undefined
       const escort = intercept(b, turn, ally !== undefined)
       // A disabled battery cannot strike the shuttle. Point defense can still hit Vanguard.
-      const damage = e.gun ? (e.model === 'machine' ? 18 : 15) : 5
+      const damage = e.gun ? Math.round((e.model === 'machine' ? 16 : 13) * (big ? 1.8 : 1)) : 5
       const piercing = e.model === 'machine' && !e.fired && e.gun > 0
       e.fired = true
       if (escort) {
@@ -328,16 +374,16 @@ export function step(b: Battle, seconds: number, random = Math.random) {
       }
       const miss =
         ally === undefined &&
-        !b.broadside &&
+        (b.burn > 0 || (!b.broadside &&
         !b.deck.damage[2].kind &&
-        random() < 0.11 * b.power[2] + (b.power[2] ? b.kit.evade : 0)
+        random() < 0.13 * b.power[2] + (b.power[2] ? b.kit.evade : 0)))
       b.shots.push({
         from: 'e' + i,
         to: ally === undefined ? 'p' : 'a' + ally,
         shielded: ally === undefined && !miss && b.shield > 0,
         kind: miss ? 'miss' : 'beam',
       })
-      if (miss) b.event = 'Incoming volley evaded.'
+      if (miss) b.event = big ? 'Heavy salvo went wide. Good flying.' : 'Incoming volley evaded.'
       else if (ally !== undefined) {
         b.allies[ally] = Math.max(0, b.allies[ally] - damage)
         b.event = 'Ally ' + (ally + 1) + ' took ' + damage + '.'
@@ -345,7 +391,7 @@ export function step(b: Battle, seconds: number, random = Math.random) {
         const absorbed = Math.min(damage - (piercing ? 6 : 0), b.shield)
         b.shield -= absorbed
         b.hp = Math.max(0, b.hp - damage + absorbed)
-        b.event = e.name + (e.gun ? ' struck Vanguard for ' : ' point defense hit for ') + damage + '.'
+        b.event = e.name + (e.gun ? (big ? ' landed a heavy salvo. −' : ' struck Vanguard for ') : ' point defense hit for ') + damage + '.'
         if (absorbed < damage && b.hp) b.event += ' ' + strike(b.deck)
       }
     })

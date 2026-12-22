@@ -3217,3 +3217,56 @@ canvas.deck.filming {
     font-size: 11px;
   }
 }
+
+.lock {
+  display: grid;
+  gap: 6px;
+  min-width: 270px;
+  padding: 10px 14px;
+  color: #ffd2c4;
+  background: #3a0f0bd9;
+  border: 1px solid #ff5c3c;
+}
+.lock strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rangerRows {
+  display: grid;
+  gap: 4px;
+  margin: 12px 0;
+}
+.rangerRows > div {
+  display: grid;
+  grid-template-columns: 38px 1fr 72px 72px minmax(120px, 1.3fr);
+  align-items: center;
+  gap: 10px;
+  padding: 4px 10px 4px 4px;
+  background: #0a1622b8;
+  border-left: 3px solid #5fb59c;
+}
+.rangerRows > .hurt {
+  border-left-color: #e2573b;
+}
+.rangerRows .portrait {
+  width: 38px;
+  height: 38px;
+}
+.rangerRows span,
+.rangerRows em {
+  color: var(--dim);
+  font-size: 14px;
+  font-style: normal;
+}
+.rangerRows .hurt em {
+  color: #ff9a80;
+}
+@media (max-width: 720px) {
+  .rangerRows > div {
+    grid-template-columns: 34px 1fr auto auto;
+  }
+  .rangerRows em {
+    grid-column: 2 / -1;
+  }
+}

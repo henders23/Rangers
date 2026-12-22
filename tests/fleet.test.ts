@@ -58,7 +58,7 @@ test('screen takes armored hits, hold stops firing and attack does full damage',
   order(b, 1, 'Hold')
   step(b, 3.1, () => 1)
   assert.equal(b.shield, 40)
-  assert.equal(b.flight[0].hp, 75)
+  assert.equal(b.flight[0].hp, 77)
   assert.equal(b.flight[1].hp, 70)
   assert.ok(!b.shots.some((s) => s.from === 'f1'))
   assert.ok(b.shots.some((s) => s.to === 'f0'))
@@ -68,7 +68,7 @@ test('screen takes armored hits, hold stops firing and attack does full damage',
   b.enemies[0].generator = 0
   step(b, 3.5, () => 1)
   assert.equal(b.enemies[0].hp, 59)
-  assert.equal(b.shield, 25)
+  assert.equal(b.shield, 27)
 })
 test('wing holds fire during boarding, preserves orders and is never reinforced mid-battle', () => {
   const g = newGame()

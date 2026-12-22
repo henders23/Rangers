@@ -5,6 +5,7 @@ export const bindings = {
   torpedo: 'KeyT',
   boarding: 'KeyB',
   damage: 'KeyD',
+  evade: 'KeyV',
   watch: 'KeyW',
   end: 'KeyE',
   first: 'Digit1',
@@ -20,6 +21,7 @@ export const labels: Record<Action, string> = {
   torpedo: 'Fire torpedo',
   boarding: 'Boarding',
   damage: 'Damage control',
+  evade: 'Evasive burn',
   watch: 'Overwatch',
   end: 'End turn',
   first: 'Ranger 1',
@@ -66,6 +68,9 @@ export function parseOptions(raw: string | null) {
       if (typeof data.sound === 'boolean') p.sound = data.sound
     }
     if (Number.isInteger(data.volume) && data.volume >= 0 && data.volume <= 100) p.volume = data.volume
+    if (data.keys && typeof data.keys === 'object' && !data.keys.evade)
+      data.keys.evade = ['KeyV', 'KeyX', 'KeyC', 'KeyZ', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'KeyQ', 'KeyR', 'KeyY']
+        .find((code) => !Object.values(data.keys).includes(code))
     if (data.keys && typeof data.keys === 'object' && !data.keys.fourth)
       data.keys.fourth = Array.from({ length: 10 }, (_, i) => 'Digit' + ((4 + i) % 10))
         .find(code => !Object.values(data.keys).includes(code))

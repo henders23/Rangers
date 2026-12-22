@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { missions, newGame, resolve, available, prizeBonus } from '../src/campaign.ts'
-import { engage, turnShip, step, fire, canBoard, embark, disembark, outcome, focus } from '../src/battle.ts'
+import { engage, turnShip, step, fire, canBoard, embark, disembark, outcome, focus, evade, locking } from '../src/battle.ts'
 import { assign, engineering, maintain, strike } from '../src/engineering.ts'
 import { boardShip, canSecure, result, act, moves, distance } from '../src/tactics.ts'
 const mission = (id: string) => missions.find((x) => x.id === id)!
@@ -145,10 +145,10 @@ test('compartment damage reduces charging, suppresses evasion and burns hull unt
   assert.equal(b.shield, 20)
   assert.ok(Math.abs(b.charge - 0.275) < 0.001)
   step(b, 2, () => 0)
-  assert.equal(b.shield, 5, 'engine fire stops an otherwise certain dodge')
+  assert.equal(b.shield, 7, 'engine fire stops an otherwise certain dodge')
   step(b, 3, () => 0)
   assert.equal(b.deck.damage[1].kind, '')
-  assert.ok(b.shield > 5)
+  assert.ok(b.shield > 7)
 })
 
 test('a returning captain can play the capture contract without resetting any story progress', () => {
@@ -176,7 +176,7 @@ test('broadside arc adds battery damage, loses evasion, locks tubes and requires
   fire(b)
   assert.equal(b.ammo, 3)
   step(b, 3.1, () => 0)
-  assert.equal(b.shield, 25)
+  assert.equal(b.shield, 27)
   assert.equal(b.enemies[0].shield, 11) // 24 minus 15 damage, plus two shield ticks
   turnShip(b)
   fire(b)
@@ -187,4 +187,45 @@ test('broadside arc adds battery damage, loses evasion, locks tubes and requires
   strike(b.deck)
   turnShip(b)
   assert.ok(!b.broadside)
+})
+
+test('every third volley is heavy, announces itself, and an evasive burn dodges it', () => {
+  const run = (dodge: boolean) => {
+    const b = engage(newGame(), mission('echo'))
+    b.power = [0, 0, 0]
+    b.paused = false
+    b.shield = b.cap = 200
+    b.allies = []
+    while (locking(b) < 0) step(b, 0.05, () => 1)
+    const before = b.shield
+    if (dodge) evade(b)
+    step(b, 1.75, () => 1)
+    return before - b.shield
+  }
+  assert.equal(run(false), Math.round(13 * 1.8))
+  assert.equal(run(true), 0)
+})
+test('thrusters need time to recharge and cost the battery lock', () => {
+  const b = engage(newGame(), mission('echo'))
+  evade(b)
+  assert.equal(b.burn, 0, 'nothing happens while paused')
+  b.paused = false
+  b.charge = 0.7
+  evade(b)
+  assert.equal(b.charge, 0)
+  step(b, 2, () => 1)
+  evade(b)
+  assert.equal(b.burn, 0)
+})
+test('a silenced battery comes back at half strength unless the captain finishes the job', () => {
+  const b = engage(newGame(), mission('echo'))
+  b.paused = false
+  b.power = [0, 0, 0]
+  b.allies = []
+  b.enemies[0].gun = 0
+  b.enemies[0].rearm = 14
+  step(b, 13, () => 0)
+  assert.equal(b.enemies[0].gun, 0)
+  step(b, 1.2, () => 0)
+  assert.equal(b.enemies[0].gun, 10)
 })

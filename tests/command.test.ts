@@ -93,7 +93,7 @@ test('science and weapons bonuses affect live combat and do not stack across cha
   assert.equal(scan.shield, 40)
   scan.power[2] = 0
   step(scan, 3.3, () => 0)
-  assert.equal(scan.shield, 25)
+  assert.equal(scan.shield, 27)
 })
 test('losses reflect pre-recovery damage, medical care, and replacement budget', () => {
   const g = newGame()

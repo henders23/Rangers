@@ -181,7 +181,7 @@ export function rest(g: Campaign) {
 export function settleSquad(g: Campaign, t: Tactical, success: boolean) {
   if (t.drill || t.settled) return []
   t.settled = true
-  const lines: string[] = []
+  const lines: { id: number; text: string; kills: number; hurt: string; rank: string; xp: number }[] = []
   for (const u of t.units.filter((unit) => !unit.hostile)) {
     const m = g.roster.members[u.id]
     const before = rank(m)
@@ -205,7 +205,7 @@ export function settleSquad(g: Campaign, t: Tactical, success: boolean) {
       ' XP' +
       (promoted ? ' · ' + ranks[rank(m)].name + ' · Skill ready' : '') +
       (days ? ' · ' + injuries[days][0] + ' · Leave ' + days + 'd' : '')
-    lines.push(line)
+    lines.push({ id: u.id, text: line, kills: u.kills, hurt: days ? injuries[days][0] + ' · ' + days + ' days off' : '', rank: promoted ? ranks[rank(m)].name : '', xp: earned })
     if (days || promoted) g.log.unshift('Day ' + (g.day + 1) + '  /  ' + line)
   }
   return lines
