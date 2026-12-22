@@ -45,7 +45,7 @@ test('late crews stop keeping time with their heavy salvos', () => {
     return new Set(at.slice(1).map((n, i) => n - at[i]))
   }
   assert.deepEqual(gaps('echo'), new Set([3]))
-  assert.deepEqual(gaps('dawn'), new Set([2, 3]))
+  assert.deepEqual(gaps('dawn'), new Set([1, 2, 3]))
 })
 
 test('the ending plays every line of the epilogue, and a volunteer is really gone', () => {

@@ -121,7 +121,7 @@ export function system(s: Survey, port: number) {
   const names = [name + ' I', wrecks[(s.seed + port) % wrecks.length], name + ' II', name + ' III']
   const position = [
     [31, 32],
-    [44, 68],
+    [44, 63],
     [61, 23],
     [81, 56],
   ].map(([x, y]) => [x + roll(5) - 2, y + roll(9) - 4])

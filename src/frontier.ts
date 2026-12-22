@@ -75,7 +75,9 @@ export function advance(g: Campaign, days = 1) {
         log(g, ports[port] + ' fell to raiders. A liberation contract is available there.')
       }
       f.wave++
-      f.alarm = [0, 1, 2, 3].map((n) => 2 + ((n + f.wave) % 4)).find((p) => !f.occupied.includes(p)) ?? -1
+      // Early on they haven't the ships to hold more than two.
+      const spread = f.occupied.length >= 2 && g.completed.length < 7
+      f.alarm = spread ? -1 : [0, 1, 2, 3].map((n) => 2 + ((n + f.wave) % 4)).find((p) => !f.occupied.includes(p)) ?? -1
       f.deadline = g.day + 4
       if (f.alarm !== -1) log(g, ports[f.alarm] + ' under attack. Respond before day ' + f.deadline + '.')
     }

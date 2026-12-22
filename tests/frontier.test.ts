@@ -52,6 +52,10 @@ test('a missed deadline changes control, liberation restores supply, protected p
   resolve(g, m, true, 100)
   assert.equal(g.frontier.stock[2], 3)
   assert.equal(story(g), main)
+  // Early on they can only hold two.
+  advance(g, 32)
+  assert.equal(g.frontier.occupied.length, 2)
+  g.completed.push(...Array(7).fill('x'))
   advance(g, 32)
   assert.equal(g.frontier.occupied.length, 4)
   jump(g, 0)

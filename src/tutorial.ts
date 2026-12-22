@@ -346,7 +346,7 @@ export const lessons: Record<Drill, Lesson[]> = {
     },
     {
       title: 'Show them your side',
-      text: 'Turn broadside and every gun bears, for 8 more damage a volley, and they have to shoot at your belt armour. You also can’t dodge or fire torpedoes until you turn back. It’s for slugging it out. Turn her.',
+      text: 'Turn broadside and every gun bears, for 6 more damage a volley, and they have to shoot at your belt armour. You also can’t dodge or fire torpedoes until you turn back. It’s for slugging it out. Turn her.',
       spot: ['[data-act="turn"]'],
       allow: ['turn'],
       nudge: 'Press Turn broadside.',

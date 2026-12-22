@@ -215,8 +215,45 @@ Fixed after round 7:
 Added at the captain's request: ship's councils, unknown contacts, a first officer, and promotions the captain signs.
 
 Bot results, 14 campaigns each. A careful captain on hard wins every mission at the first try 85 to 100% of the time. A careless one on hard wins the toll house 79% of the time, up from 46%, and the *Perpetuity* 83%, up from 41%. These are bots, not people, and the samples are small.
+## Round 8 scores
 
-Still open: every signal in a system can be scanned in one day, so Explore has little to decide. Jumps are instant. The errand is still the easiest job in Act IV.
+Four reviewers again. Everything below marked fixed was changed after they scored it, so the scores are for the build before the fixes.
+
+| Area | Score |
+| --- | --- |
+| Start screen | 8 to 8.5 |
+| Story: tone | 8 |
+| Story: coherence | 5 |
+| Endings | 5 |
+| Councils | 6 to 8 |
+| Contacts | 6.5 to 7 |
+| Tactical depth | 7 |
+| Difficulty curve | 4 |
+| Ship battles | 6 |
+| Economy | 4 |
+| Progression | 3 |
+| Sector map | 7 |
+| Explore | 5.5 to 6 |
+| Soldiers | 7 |
+| Environments | 6.5 |
+| Board readability | 7 |
+| Clarity | 6 |
+| Fun | 7 |
+
+Fixed after round 8:
+
+- **A crash** on Page Nine, when the bodyguard had nowhere to stand.
+- **Story.** The council before the muster notices when nobody is coming. Prisoners shot on orders count. The endings keep one line for each act, and a third ending is open to everyone. Dozens of continuity slips are gone.
+- **Hard mode.** Each loss on a job weakens the enemy for the next try, and a Ranger carries at most one permanent injury. Story jobs have a fixed difficulty, so experience counts.
+- **Ship battles.** Staying at long range no longer softens heavy salvos. The pulse array is no longer both the cheapest gun and the best. A ship on her own learns to fire two heavy salvos in a row.
+- **Explore.** Planets you haven't scanned are visible again. A sweep covers two signals and the others go quiet after six days.
+- **Early war.** Raiders can hold only two ports until the middle of the campaign.
+- **Looks.** Engine fire on every hull, shields that ripple where they're hit, a different ship for each friend at the muster, heavier hits, smokier grenades, and rooms around each deck that suit the place.
+- **Interface.** Every order fits on a laptop screen. A double click no longer launches a mission by accident. Keys on the council match the chairs. Drill cards stay clear of what they're teaching. Closing the game in the middle of a mission is explained when you come back.
+
+Bot results, 14 campaigns each. A careless captain on hard finishes 14 of 14, with 8 losses a campaign, down from about 25. A careful captain on hard loses 0.4 times a campaign. These are bots, not people, and the samples are small.
+
+Still open: careful play is rarely in danger, even on hard, and bigger enemy numbers didn't change that. The late missions need a second objective or a shorter clock. A ruthless captain ends up with money and nothing to spend it on.
 
 ## Work, in order
 

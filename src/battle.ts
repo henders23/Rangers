@@ -28,6 +28,8 @@ export type Vessel = {
   silenced: number
   // Volleys until the next heavy one.
   next: number
+  // Whether the next heavy salvo has another one right behind it.
+  paired?: boolean
   rally: boolean
   // How much of her has come off. 0 whole, 1 armour gone, 2 broken-backed and burning.
   stage: number
@@ -462,7 +464,8 @@ export function step(b: Battle, seconds: number, random = Math.random) {
       const big = heavy(e)
       e.volleys++
       // Three volleys apart, or two. You can’t burn clear of every one, so choose.
-      if (big) e.next = e.volleys + (b.erratic && random() < 0.5 ? 1 : 2)
+      // On her own, she learns to follow one with another before your thrusters are back.
+      if (big) e.next = e.volleys + (b.act > 0 && b.enemies.length === 1 && (e.paired = !e.paired) ? 0 : b.erratic && random() < 0.5 ? 1 : 2)
       const candidates = b.allies.map((hp, i) => (hp > 0 ? i : -1)).filter((i) => i >= 0)
       const turn = b.turn++
       const ally = turn % 2 === 0 && !big ? candidates[0] : undefined

@@ -361,11 +361,10 @@
 .bulletin {
   position: fixed;
   z-index: 30;
-  top: calc(var(--head, 77px) + 14px);
-  left: 50%;
-  width: min(560px, 80vw);
-  padding: 12px 56px 12px 18px;
-  transform: translateX(-50%);
+  bottom: 14px;
+  left: 25%;
+  width: min(420px, 32vw);
+  padding: 10px 52px 10px 16px;
   background: #0a1420f2;
   border: 1px solid #ff6a5a66;
   border-left: 3px solid #ff6a5a;
@@ -375,9 +374,9 @@
   color: #9fb2c6;
 }
 .bulletin p {
-  margin: 6px 0 0;
-  font-size: 15px;
-  line-height: 1.4;
+  margin: 5px 0 0;
+  font-size: 14px;
+  line-height: 1.35;
 }
 .bulletin b {
   display: block;
@@ -487,4 +486,41 @@
 }
 .enemy:has(> :nth-child(3)) {
   align-items: flex-start;
+}
+/* The last row of planets sits close to the buttons, so its tags go side by side. */
+.globe[data-act='plot:1'] span > div {
+  flex-wrap: nowrap;
+  max-width: none;
+  margin-left: 56px;
+}
+.council kbd {
+  margin-right: 4px;
+}
+/* Laptops. Every order has to be on screen, because End turn sits over whatever isn't. */
+@media (max-height: 840px) {
+  .tactical .orders > button:not(.full) {
+    height: 34px;
+    margin-top: 4px;
+  }
+  .tactical .orders > button:not(.full) .portrait {
+    height: 28px;
+  }
+  .tactical .orders > small {
+    margin-bottom: 4px;
+  }
+}
+@media (max-height: 760px) {
+  .tactical .orders .fieldHint {
+    display: none;
+  }
+}
+/* Vale talks over the empty middle of the picture. */
+.coach.ship {
+  top: calc(var(--head) + 10px);
+  width: min(520px, 40vw);
+  padding: 11px 14px;
+}
+.fight:has(.coach.squad) .orders > small,
+.fight:has(.coach.squad) .headcount {
+  display: none;
 }
