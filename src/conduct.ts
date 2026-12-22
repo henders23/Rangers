@@ -384,6 +384,21 @@ export function overheads(g: Campaign, earned: number) {
   }
   return lines
 }
+// Pensions for the families Command forgot. Money buys the squad's respect
+// up to a point, and each round costs twice what the last one did.
+export const gifts = (c: Conduct) => Number(c.deeds.fund ?? 0)
+export const fundPrice = (c: Conduct) => (gifts(c) < 3 ? 800 * 2 ** gifts(c) : 0)
+export function endow(g: Campaign) {
+  const c = g.conduct, cost = fundPrice(c)
+  if (!cost || g.credits < cost) return
+  g.credits -= cost
+  c.deeds.fund = String(gifts(c) + 1)
+  c.mercy++
+  // The last step of trust can't be bought.
+  c.trust.forEach((n, id) => { if (n < limit - 1) sway(c, id, 1) })
+  g.log.unshift('Day ' + g.day + '  /  ' + ['The Fund paid out to forty families. Rook read every name before he signed.',
+    'The Fund bought back eleven homes the Patrol had repossessed.', 'The Fund put a wall up at Haven. There’s room left on it.'][gifts(c) - 1])
+}
 function sway(c: Conduct, id: number, change: number) {
   c.trust[id] = Math.max(-limit, Math.min(limit, c.trust[id] + change))
 }

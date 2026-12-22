@@ -3483,3 +3483,26 @@ canvas.deck.filming {
 .info strong.mint {
   color: var(--mint);
 }
+
+.fund {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-left: 2px solid var(--gold);
+  background: #ffb34a10;
+}
+.fund p {
+  margin: 0;
+  font-size: 15px;
+  color: #c3d2de;
+}
+.fund p strong {
+  color: var(--gold);
+  margin-right: 8px;
+}
+.fund button {
+  flex: none;
+}

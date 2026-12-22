@@ -583,7 +583,32 @@ function walker(b: Parts, root: Joint) {
   }
 }
 export const boardScale = bodyScale * 1.3
-export function figure(b: Parts, u: Unit, index: number, grounded = false) {
+// Somebody hurt, slung across the shoulders of whoever is walking them out.
+function casualty(b: Parts, parent: Joint) {
+  const load = joint(parent, 0, 0.8, -0.1)
+  const cloth = 0x8a5a2c, worn = 0x5f4126, skin = 0x8d6a55
+  // The trunk sags over both shoulders, so it's two halves rather than a plank.
+  for (const s of [-1, 1]) {
+    const half = joint(load, s * 0.075, 0, 0)
+    half.rotation.z = -s * 0.24
+    b.add(half, 'dome', 0, 0, 0, 0.22, 0.13, 0.15, s < 0 ? cloth : worn)
+    const leg = joint(load, 0.15, -0.025, s * 0.04)
+    leg.rotation.z = -1.02 + s * 0.1
+    b.add(leg, 'dome', 0.075, 0, 0, 0.21, 0.08, 0.08, cloth)
+    b.add(leg, 'dome', 0.2, -0.01, 0, 0.17, 0.062, 0.062, worn)
+    b.add(leg, 'armor', 0.285, 0.012, 0, 0.055, 0.095, 0.058, 0x1d2023)
+    const arm = joint(load, -0.15, -0.015, s * 0.07)
+    arm.rotation.z = 1.25 - s * 0.16
+    b.add(arm, 'dome', -0.09, 0, 0, 0.21, 0.056, 0.056, cloth)
+    b.add(arm, 'dome', -0.205, 0, 0, 0.055, 0.045, 0.045, skin)
+  }
+  b.add(load, 'armor', -0.075, 0.035, 0.0, 0.05, 0.075, 0.152, 0xb9b2a0)
+  const head = joint(load, -0.21, -0.045, 0.02)
+  b.add(head, 'dome', 0, 0, 0, 0.105, 0.115, 0.105, skin)
+  b.add(head, 'dome', -0.012, 0.012, -0.012, 0.112, 0.115, 0.11, 0x2c2521)
+  return load
+}
+export function figure(b: Parts, u: Unit, index: number, grounded = false, laden?: () => boolean) {
   const base = joint(b.root),
     body = joint(base)
   const model = soldier(u, b.light)
@@ -594,7 +619,13 @@ export function figure(b: Parts, u: Unit, index: number, grounded = false) {
   const ring = b.add(base, 'hoop', 0, 0.033, 0, 0.75, 1, 0.75, u.hostile ? red : cyan)
   const marker = b.add(base, 'hoop', 0, 0.034, 0, 0.84, 1, 0.84, 0xffb43b)
   const healing = b.add(base, 'hoop', 0, 0.04, 0, 0.8, 1, 0.8, 0x42ffae)
+  const load = laden && !u.hostile ? casualty(b, body) : undefined
   return (p: Pose, phase: number, selected: number) => {
+    if (load) {
+      load.scale.setScalar(laden!() && !p.fall ? 1 : 0)
+      load.position.y = 0.8 - 0.22 * p.crouch + 0.012 * Math.abs(Math.sin(p.gait * 6))
+      load.rotation.x = 0.1 + 0.25 * p.crouch
+    }
     base.position.set(p.x, p.y, p.z)
     base.scale.setScalar(p.alive ? 1 : 0)
     // Figures stand a little larger than life on the tactical board.

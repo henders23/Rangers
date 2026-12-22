@@ -2,6 +2,9 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { engage, heatTime, heavy, step } from '../src/battle.ts'
 import { missions, newGame } from '../src/campaign.ts'
+import { endow, fundPrice, limit } from '../src/conduct.ts'
+import { rebuild } from '../src/roster.ts'
+import { decodeCheckpoint } from '../src/save.ts'
 import { decide, epilogue, lastWords, watch } from '../src/story.ts'
 import { distance, expand, storyDeck } from '../src/tactics.ts'
 
@@ -64,4 +67,22 @@ test('a rescue sends its last team in between the casualty and the airlock', () 
   expand(t, 'wreck')
   const late = t.units.filter((u) => u.inbound)
   assert.ok(late.some((u) => distance(u.pos, t.exit, t.field) < distance(t.objective, t.exit, t.field)))
+})
+
+test('late money buys back health and some respect, never the last step of trust', () => {
+  const g = newGame()
+  g.credits = 10000
+  g.roster.members[0].scars = 2
+  rebuild(g, 0)
+  assert.equal(g.roster.members[0].scars, 1)
+  assert.ok(g.roster.members[0].returns > g.day)
+  g.conduct.trust = [limit, limit - 1, 0, -limit, 1, 0]
+  for (let i = 0; i < 5; i++) endow(g)
+  assert.deepEqual(g.conduct.trust, [limit, limit - 1, limit - 1, 0, limit - 1, limit - 1])
+  assert.equal(g.credits, 10000 - 900 - 800 - 1600 - 3200)
+  assert.equal(fundPrice(g.conduct), 0)
+  assert.ok(decodeCheckpoint(JSON.stringify(g)))
+  g.credits = 10
+  rebuild(g, 0)
+  assert.equal(g.roster.members[0].scars, 1)
 })

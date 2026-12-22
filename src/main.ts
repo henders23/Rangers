@@ -27,7 +27,7 @@ import {
 import { heatTime, evade, locking, lockTime, repel, batteryDamage } from './battle.ts'
 import { inspectRanger, inspectUnit } from './inspection.ts'
 import { weapons } from './soldierMotion.ts'
-import { choices, helmets, injuries, paints, talentInfo, treatmentCost, visors } from './training.ts'
+import { choices, helmets, injuries, paints, surgeryCost, talentInfo, treatmentCost, visors } from './training.ts'
 import { blastPlan, fragPower } from './blast.ts'
 import { plans, heightAt } from './battlefield.ts'
 import { defendVanguard, defenseRounds, distance } from './tactics.ts'
@@ -188,7 +188,7 @@ import {
   type Tactical,
 } from './tactics.ts'
 import { decodeCheckpoint } from './save.ts'
-import { account, bond, name as reputationName, names, raise, ransom, recall, reckoning, refuses, remark, settle as answer, steadiness, type Option, type Reckoning } from './conduct.ts'
+import { account, bond, endow, fundPrice, gifts, name as reputationName, names, raise, ransom, recall, reckoning, refuses, remark, settle as answer, steadiness, type Option, type Reckoning } from './conduct.ts'
 import { canExecute, canFinish, canTake, finish as wrap } from './tactics.ts'
 import {
   classes,
@@ -209,6 +209,7 @@ import {
   train,
   retrain,
   treat,
+  rebuild,
   stats,
   rank,
   ranks,
@@ -856,6 +857,8 @@ function commandCenter() {
       ${btn('muster', icon(Users) + (c.crew === complement ? 'Full crew' : count ? 'Hire ' + count + ' · ' + money(count * 8) : 'Need 8 CR'), 'secondary', !count)}
       ${btn('leaveDay', icon(CalendarDays) + ' Shore leave · 1 day', 'secondary', c.morale >= 100)}
     </div>
+    ${arsenal ? '' : `<div class="fund"><p><strong>The Fund</strong> Pensions for the families Command forgot. ${gifts(g.conduct) ? gifts(g.conduct) + ' of 3 paid. ' : ''}${fundPrice(g.conduct) ? 'Page one +1, and everyone aboard trusts you a step more. The last step can’t be bought.' : 'Nobody’s waiting on a letter.'}</p>
+      ${fundPrice(g.conduct) ? btn('endow', 'Pay in · ' + money(fundPrice(g.conduct)), 'secondary', g.credits < fundPrice(g.conduct)) : '<strong class="mint">Paid in full</strong>'}</div>`}
     <p class="companyHelp">${arsenal ? 'Buy once and switch at any station. Installed stats include officers and shipyard upgrades.' : 'Recruit one head per department. Swap officers for free. On-duty officers improve after 2 and 5 wins.'}
       Shore leave adds 20 morale. Repairs slow below 90 crew or 40% morale and speed up at 85% morale.</p>
   </div></div>`
@@ -1098,6 +1101,9 @@ function crew() {
       ${m.injury ? `<div class="medical"><strong>${injuries[m.injury][0]}</strong>
         <p>${injuries[m.injury][1]} until a win above half HP. Treatment keeps the same return date.</p>
         ${btn('treat', 'Treat · ' + money(treatmentCost), 'secondary', g.credits < treatmentCost)}</div>` : ''}
+      ${m.scars ? `<div class="medical"><strong>Permanent injuries · ${m.scars} of 3</strong>
+        <p>New joints give back 1 HP. Three days on the table. The Patrol won’t cover it.</p>
+        ${btn('rebuild', 'Operate · ' + money(surgeryCost), 'secondary', g.credits < surgeryCost)}</div>` : ''}
       <div class="assignment">${assignment}</div>
     </section></div></div></div>`
 }
@@ -1394,7 +1400,7 @@ function modal() {
         title('Training', 'Simulator') +
         '<p>Two guided drills with Vale. Nothing in here touches your campaign.</p>' +
         btn('tutor:ship', '<span>Ship combat' + (prefs.ship ? ' <b class="mint">Done</b>' : '') + '<small>Power, targeting, torpedoes, dodging, repairs and boarding. About three minutes.</small></span>' + icon(ArrowRight), 'secondary full told') +
-        btn('tutor:squad', '<span>Squad combat' + (prefs.squad ? ' <b class="mint">Done</b>' : '') + '<small>Cover, flanking, suppression, grenades, overwatch and prisoners. About four minutes.</small></span>' + icon(ArrowRight), 'secondary full told') +
+        btn('tutor:squad', '<span>Squad combat' + (prefs.squad ? ' <b class="mint">Done</b>' : '') + '<small>Cover, flanking, suppression, grenades, healing, overwatch and prisoners. About four minutes.</small></span>' + icon(ArrowRight), 'secondary full told') +
         btn('', 'Close', 'secondary full')
       )
     case 'confirm':
@@ -2224,6 +2230,25 @@ function renderTactics(t: Tactical) {
           (t.extraction ? 'rescue' : stations[g.port].faction === 2 ? 'machine' : 'alien')),
     t.defending || !!battle,
   )
+  spreadLabels()
+}
+// Figures standing close together keep their readouts apart. The nearer one
+// stays put and the one behind it moves up.
+function spreadLabels() {
+  const tags = [...ui.querySelectorAll<HTMLElement>('.tile.actor > span')]
+  tags.forEach((tag) => (tag.style.translate = ''))
+  const placed: { left: number; right: number; top: number; bottom: number }[] = []
+  const boxes = tags.map((tag) => ({ tag, box: tag.getBoundingClientRect() })).sort((a, b) => b.box.top - a.box.top)
+  for (const { tag, box } of boxes) {
+    let rise = 0
+    for (let tries = 0; tries < 6; tries++) {
+      const hit = placed.find((q) => box.left < q.right + 2 && box.right > q.left - 2 && box.top - rise < q.bottom + 2 && box.bottom - rise > q.top - 2)
+      if (!hit) break
+      rise = box.bottom - hit.top + 3
+    }
+    if (rise) tag.style.translate = '0 ' + -rise + 'px'
+    placed.push({ left: box.left, right: box.right, top: box.top - rise, bottom: box.bottom - rise })
+  }
 }
 let transition: number | undefined
 function showReport() {
@@ -2791,6 +2816,12 @@ function command(id: string) {
     case 'treat':
       treat(g, selectedRanger)
       break
+    case 'rebuild':
+      rebuild(g, selectedRanger)
+      break
+    case 'endow':
+      endow(g)
+      break
     case 'swap':
       assignRanger(g, selectedRanger, i)
       break
@@ -2945,6 +2976,7 @@ ui.addEventListener('pointerdown', (e) => {
     board
       .querySelectorAll<HTMLElement>('.tile')
       .forEach((tile, p) => (tile.style.cssText = camera.tileStyle(p, tile.classList.contains('actor'))))
+    spreadLabels()
     view.resize()
   }
 })

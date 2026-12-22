@@ -1,5 +1,5 @@
 import { refuses } from './conduct.ts'
-import { choices, helmets, injuries, paints, trainingDefaults, treatmentCost, validTraining, visors } from './training.ts'
+import { choices, helmets, injuries, paints, trainingDefaults, surgeryCost, treatmentCost, validTraining, visors } from './training.ts'
 import { advance } from './frontier.ts'
 import type { Campaign, Mission } from './campaign.ts'
 import type { Tactical } from './tactics.ts'
@@ -138,6 +138,15 @@ export function treat(g: Campaign, id: number) {
   if (!m?.hired || !m.injury || g.credits < treatmentCost) return
   g.credits -= treatmentCost
   m.injury = 0
+}
+// New joints, at a price the Patrol won't cover.
+export function rebuild(g: Campaign, id: number) {
+  const m = g.roster.members[id]
+  if (!m?.hired || !m.scars || g.credits < surgeryCost) return
+  g.credits -= surgeryCost
+  m.scars--
+  m.returns = Math.max(g.day, m.returns) + 3
+  g.log.unshift('Day ' + g.day + '  /  ' + profiles[id].name + ' went under the knife. Back on day ' + m.returns + '.')
 }
 export function hire(g: Campaign, id: number) {
   const m = g.roster.members[id]
