@@ -580,8 +580,8 @@ export function figure(b: Parts, u: Unit, index: number, grounded = false) {
     body.scale.setScalar(selected === -1 ? bodyScale : boardScale)
     body.rotation.order = 'YXZ'
     body.rotation.y = p.angle
-    base.position.x += Math.sin(p.angle) * p.lunge * 0.34
-    base.position.z += Math.cos(p.angle) * p.lunge * 0.34
+    base.position.x += Math.sin(p.angle) * p.lunge * 0.5
+    base.position.z += Math.cos(p.angle) * p.lunge * 0.5
     const filming = selected === -1
     if (filming || grounded) stand.scale.setScalar(0)
     else stand.scale.set(0.7, 0.014, 0.611)

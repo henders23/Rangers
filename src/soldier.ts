@@ -310,7 +310,7 @@ function biped(u: Unit, kit: Kit, folder: string) {
     // Standing soldiers blade the torso so both hands can reach the weapon.
     const lean = p.lean * 0.4
     const blade = (oneHanded ? 0.1 : -(0.42 - 0.12 * run)) * (1 - limp)
-    turnOf(0.06 + 0.26 * p.lunge + 0.24 * run + 0.2 * low + 0.05 * aim - 0.42 * p.hit - shot.kick * spec.climb * 0.5 +
+    turnOf(0.06 + 0.4 * p.lunge + 0.24 * run + 0.2 * low + 0.05 * aim - 0.42 * p.hit - shot.kick * spec.climb * 0.5 +
       0.3 * buckle * (1 - 1.3 * roll) + 0.1 * reload.lift, blade - 0.13 * sway + 0.5 * p.swing + side * 0.4 * p.hit + 0.1 * reload.lift,
       0.04 * sway - lean - side * 0.2 * p.hit, torso)
     for (const [name, k] of [['Spine', 0.34], ['Spine1', 0.7], ['Spine2', 1]] as const) {
@@ -374,11 +374,11 @@ function biped(u: Unit, kit: Kit, folder: string) {
         -shoulderX * 0.72 + 0.035 * hold,
         shoulderY - 0.05 - 0.125 * carryLow - 0.085 * hold * run + rise - 0.03 * lift + 0.05 * strike,
         at.RightArm.z + 0.045 + Math.min(stock, 0.17) - 0.035 * carryLow + 0.03 * low - shot.kick * spec.recoil * 0.55 +
-          0.13 * p.lunge - 0.05 * p.wind,
+          0.24 * p.lunge - 0.07 * p.wind,
       )
       turnOf(
         -p.pitch + 0.42 * carryLow - 0.32 * hold * run + 0.02 * breath - shot.kick * spec.climb * 0.8 - 0.5 * lift -
-          0.2 * p.wind + 0.3 * p.hit + 0.5 * buckle + 0.75 * roll,
+          0.35 * p.wind - 0.5 * p.lunge + 0.3 * p.hit + 0.5 * buckle + 0.75 * roll,
         0.5 * carryLow + 0.85 * hold * run + 1.15 * strike + 0.25 * lift + 0.06 * sway,
         -0.16 * carryLow - 0.5 * lift - 0.1 * lean, barrel)
     }
