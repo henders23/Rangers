@@ -1,0 +1,391 @@
+import * as T from 'three'
+import type { Ship } from './campaign.ts'
+import type { Roster } from './roster.ts'
+import { figure, Parts } from './miniatures.ts'
+import { globe } from './planets.ts'
+import { pose, sequence } from './playback.ts'
+import { deploy, type Tactical } from './tactics.ts'
+
+export type Scene = 'title' | 'gate' | 'drift' | 'signal' | 'rangers' | 'vanguard'
+export const story: { scene: Scene; seconds: number; heading: string; text: string }[] = [
+  {
+    scene: 'gate', seconds: 10.4, heading: 'The Meridian frontier',
+    text: 'Three peoples. A handful of stations. And one gate that holds them together.',
+  },
+  {
+    scene: 'drift', seconds: 12.6, heading: 'Echo Drift',
+    text: 'Nine days ago, three colony ships entered Echo Drift. They never came out. No wreckage. No distress call. Only silence.',
+  },
+  {
+    scene: 'signal', seconds: 12.3, heading: 'Voices in the dark',
+    text: 'The Human Patrol calls it piracy. The Veyri tell another story. Their pilots still hear the missing captains, speaking through machines.',
+  },
+  {
+    scene: 'rangers', seconds: 10.7, heading: 'The charter',
+    text: 'When no fleet can be trusted, the frontier sends for the Rangers. No flag. No border. Only the charter, and the people who keep it.',
+  },
+  {
+    scene: 'vanguard', seconds: 9.6, heading: 'RNS Vanguard',
+    text: 'The Vanguard is yours, Captain. Find the convoy. Bring them home. And decide who holds the road between the stars.',
+  },
+]
+
+const ease = (x: number) => {
+  const v = T.MathUtils.clamp(x, 0, 1)
+  return v * v * (3 - 2 * v)
+}
+const mix = T.MathUtils.lerp
+// A small repeatable generator keeps the star field identical between visits.
+function random(seed: number) {
+  return () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0
+    return seed / 4294967296
+  }
+}
+function glowTexture() {
+  const size = 64
+  const pixels = new Uint8Array(size * size * 4)
+  for (let i = 0; i < size * size; i++) {
+    const r = Math.hypot((i % size) - 31.5, Math.floor(i / size) - 31.5) / 32
+    pixels.set([255, 255, 255, 255 * Math.max(0, 1 - r) ** 2.6], i * 4)
+  }
+  const map = new T.DataTexture(pixels, size, size)
+  map.magFilter = T.LinearFilter
+  map.needsUpdate = true
+  return map
+}
+
+type Update = (seconds: number, progress: number, aspect: number) => void
+
+// The title screen and the opening share one small set: a star field, a
+// planet, the gate, the fleet models and the same squad used in combat.
+export class Cinema {
+  readonly camera = new T.PerspectiveCamera(32, 16 / 9, 0.05, 400)
+  readonly group = new T.Group()
+  private glow = glowTexture()
+  private stars = this.field(1800, 41, 90, 210, 0.85)
+  private world = globe(1)
+  private halo: T.Sprite
+  private sun: T.Sprite
+  private key = new T.DirectionalLight(0xffdfb8, 3.4)
+  private rim = new T.DirectionalLight(0x62b9ff, 3)
+  private fill = new T.HemisphereLight(0x9fc4ff, 0x1a1210, 0.7)
+  private accent = new T.PointLight(0xff4a26, 0, 30, 1.6)
+  private props = new T.Group()
+  private update: Update = () => {}
+  private crew: { key: string; parts: Parts; paint: (time: number, facing?: number) => void } | undefined
+  private model: (ship: Ship) => Promise<T.Group>
+  private changed: () => void
+  constructor(model: (ship: Ship) => Promise<T.Group>, changed: () => void) {
+    this.model = model
+    this.changed = changed
+    this.halo = this.sprite(0x4aa8ff, 0.5)
+    this.sun = this.sprite(0xffd9a0, 0.95)
+    this.group.add(this.stars, this.world, this.halo, this.sun, this.key, this.key.target, this.rim, this.fill,
+      this.accent, this.props)
+  }
+  private sprite(color: number, opacity: number) {
+    return new T.Sprite(new T.SpriteMaterial({
+      map: this.glow, color, opacity, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+    }))
+  }
+  private field(count: number, seed: number, near: number, far: number, size: number, color?: number) {
+    const next = random(seed)
+    const at = new Float32Array(count * 3), tint = new Float32Array(count * 3)
+    const shade = new T.Color()
+    for (let i = 0; i < count; i++) {
+      const y = 2 * next() - 1, a = 2 * Math.PI * next(), r = near + (far - near) * next()
+      const flat = Math.sqrt(1 - y * y)
+      at.set([r * flat * Math.cos(a), r * y, r * flat * Math.sin(a)], i * 3)
+      if (color === undefined) shade.setHSL(next() < 0.7 ? 0.59 : 0.09, 0.5, 0.35 + 0.6 * next() ** 3)
+      else shade.setHex(color).multiplyScalar(0.3 + 0.7 * next())
+      shade.toArray(tint, i * 3)
+    }
+    const shape = new T.BufferGeometry()
+    shape.setAttribute('position', new T.BufferAttribute(at, 3))
+    shape.setAttribute('color', new T.BufferAttribute(tint, 3))
+    return new T.Points(shape, new T.PointsMaterial({
+      size, map: this.glow, vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+      fog: false,
+    }))
+  }
+  private planet(low: number, high: number, salt: number, x: number, y: number, z: number, radius: number, sky: number) {
+    const u = this.world.material.uniforms
+    u.low.value.setHex(low)
+    u.high.value.setHex(high)
+    u.salt.value = salt
+    this.world.position.set(x, y, z)
+    this.world.scale.setScalar(radius)
+    this.halo.material.color.setHex(sky)
+    this.halo.position.set(x, y, z - radius * 0.4)
+    this.halo.scale.setScalar(radius * 3.5)
+  }
+  private ship(name: Ship, size: number) {
+    const pivot = new T.Group()
+    pivot.scale.setScalar(size)
+    this.props.add(pivot)
+    this.model(name).then((root) => {
+      if (!pivot.parent) return
+      pivot.add(root.clone())
+      this.changed()
+    }, () => {})
+    return pivot
+  }
+  // The crossing: three nested rings carrying a slow procession of beacons.
+  private gate(radius: number) {
+    const ring = new T.Group()
+    const steel = new T.MeshStandardMaterial({ color: 0x4d5f72, metalness: 0.6, roughness: 0.5 })
+    const light = new T.MeshBasicMaterial({ color: 0x7fe4ff })
+    ring.add(new T.Mesh(new T.TorusGeometry(radius, radius * 0.034, 10, 96), steel))
+    ring.add(new T.Mesh(new T.TorusGeometry(radius * 0.93, radius * 0.007, 6, 96), light))
+    const blocks = new T.InstancedMesh(new T.BoxGeometry(0.12, 0.17, 0.22).scale(radius, radius, radius), steel, 24)
+    const lamps = new T.InstancedMesh(new T.BoxGeometry(0.02, 0.07, 0.23).scale(radius, radius, radius), light, 24)
+    const spot = new T.Object3D()
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2
+      spot.position.set(Math.cos(a) * radius, Math.sin(a) * radius, 0)
+      spot.rotation.z = a
+      spot.scale.setScalar(i % 6 ? 0.72 : 1.45)
+      spot.updateMatrix()
+      blocks.setMatrixAt(i, spot.matrix)
+      lamps.setMatrixAt(i, spot.matrix)
+    }
+    const veil = this.sprite(0x3fb4ff, 0.34)
+    veil.scale.setScalar(radius * 2.5)
+    ring.add(blocks, lamps, veil)
+    this.props.add(ring)
+    return ring
+  }
+  private lineup(roster: Roster, count: number, light: boolean) {
+    const slots = [...roster.slots, ...[0, 1, 2, 3, 4, 5].filter((id) => !roster.slots.includes(id))].slice(0, count)
+    const key = JSON.stringify([slots, slots.map((id) => roster.members?.[id]), light])
+    if (this.crew?.key !== key) {
+      const parts = new Parts(260 * count)
+      const units = slots.map((id) => {
+        const preview: Tactical = deploy(false, false, { ...roster, slots: [id] })
+        return { preview, unit: preview.units[0] }
+      })
+      const actors = units.map(({ unit }, i) => figure(parts, unit, i))
+      // The leader stands forward. Ranks fall back on alternating sides.
+      const places = [[0, 0], [-0.74, -0.42], [0.76, -0.36], [1.46, -0.95], [-1.45, -1], [0.1, -1.3]]
+      const angles = [0.06, 0.34, -0.3, -0.42, 0.42, 0]
+      let first = true
+      const paint = (time: number, facing = 0) => {
+        actors.forEach((place, i) => {
+          const still = pose(units[i].preview, 0, sequence([]), 0)
+          place({ ...still, alive: true, x: places[i][0], y: 0, z: places[i][1], angle: angles[i] + facing,
+            crouch: 0, run: 0, healing: 0 }, time * 1.4 + i * 1.7, -1)
+        })
+        parts.update(first)
+        first = false
+      }
+      this.crew = { key, parts, paint }
+    }
+    this.props.add(this.crew.parts.group)
+    return this.crew
+  }
+  private platform() {
+    const deck = new T.Mesh(new T.CylinderGeometry(3.1, 3.3, 0.16, 64),
+      new T.MeshStandardMaterial({ color: 0x1b2733, metalness: 0.55, roughness: 0.42 }))
+    deck.position.set(0.1, -0.08, -0.4)
+    deck.receiveShadow = true
+    this.props.add(deck)
+    for (const [r, color] of [[2.95, 0xff9b3d], [2.2, 0x2d6d92]]) {
+      const ring = new T.Mesh(new T.RingGeometry(r - 0.02, r, 96), new T.MeshBasicMaterial({ color }))
+      ring.rotation.x = -Math.PI / 2
+      ring.position.set(0.1, 0.004, -0.4)
+      this.props.add(ring)
+    }
+  }
+  mount(name: Scene, roster: Roster, light: boolean) {
+    this.props.clear()
+    this.accent.intensity = 0
+    this.key.intensity = 3.4
+    this.key.color.setHex(0xffdfb8)
+    this.rim.color.setHex(0x62b9ff)
+    this.rim.intensity = 3
+    this.fill.intensity = 0.7
+    this.sun.visible = true
+    this.world.visible = this.halo.visible = true
+    this.key.position.set(-6, 5, 5)
+    this.rim.position.set(5, 3, -6)
+    this.sun.material.color.setHex(0xffd9a0)
+    this.sun.material.opacity = 0.95
+    if (name === 'gate') this.crossing()
+    else this[name](roster, light)
+  }
+  private title(roster: Roster, light: boolean) {
+    this.planet(0x14304e, 0xc9894f, 12, -10, -26, -62, 34, 0x3d8dff)
+    this.sun.position.set(-34, 13, -90)
+    this.sun.scale.setScalar(46)
+    this.platform()
+    const crew = this.lineup(roster, 4, light)
+    const ship = this.ship('vanguard', 9.5)
+    this.rim.intensity = 5
+    this.fill.intensity = 1.1
+    this.key.intensity = 4
+    this.update = (t, _, aspect) => {
+      const drift = Math.sin(t * 0.11)
+      ship.position.set(1.6 + drift * 0.25, 3.05 + Math.sin(t * 0.23) * 0.07, -11)
+      ship.rotation.set(0.2, 1.98 + drift * 0.03, 0.02 * Math.sin(t * 0.17))
+      this.world.rotation.y = t * 0.008
+      crew.paint(t)
+      const wide = aspect > 1.15
+      const reach = wide ? 5.1 : 5.6 / Math.max(0.62, aspect)
+      this.camera.position.set((wide ? -0.62 * aspect : 0.2) + drift * 0.1, 0.86, reach)
+      this.camera.lookAt((wide ? -0.6 * aspect : 0.2) + drift * 0.04, wide ? 0.98 : 0.35, -2)
+    }
+  }
+  private crossing() {
+    this.planet(0x16406b, 0x8ed6a8, 31, 26, -21, -74, 27, 0x58b6ff)
+    this.sun.position.set(-52, 20, -120)
+    this.sun.scale.setScalar(52)
+    const ring = this.gate(5.2)
+    ring.position.set(3.4, 1.7, -22)
+    ring.rotation.y = -0.42
+    const fleet = (['escort', 'alien', 'machine'] as Ship[]).map((name, i) => ({ body: this.ship(name, 1.9), i }))
+    this.update = (t, u) => {
+      ring.rotation.z = t * 0.03
+      this.world.rotation.y = t * 0.01
+      for (const { body, i } of fleet) {
+        const s = u * 0.72 + i * 0.13 - 0.05
+        body.position.set(mix(-4.6, 3.1, s) + (i - 1) * 0.5, mix(-1.3, 1.6, s) + (i - 1) * 0.9, mix(-3.5, -21, s))
+        body.lookAt(3.4, 1.7, -22)
+        body.rotateZ(Math.sin(t * 0.4 + i) * 0.06)
+      }
+      this.camera.position.set(mix(-2.4, 0.4, ease(u)), mix(0.6, 1.1, u), mix(6.4, 2.8, ease(u)))
+      this.camera.lookAt(mix(0.2, 2.1, ease(u)), 0.9, -14)
+    }
+  }
+  private drift() {
+    this.world.visible = this.halo.visible = false
+    this.sun.position.set(6, 4, -95)
+    this.sun.scale.setScalar(80)
+    this.sun.material.color.setHex(0x3a6d8f)
+    const dust = this.field(900, 7, 3, 34, 0.5, 0x3f7f98)
+    const debris = this.field(260, 19, 2, 13, 0.07, 0xbfe6ff)
+    this.props.add(dust, debris)
+    this.key.color.setHex(0x8fd0e6)
+    this.key.position.set(5, 6, -6)
+    this.fill.intensity = 0.32
+    const lamps: T.Sprite[] = []
+    const convoy = [0, 1, 2].map((i) => {
+      const body = this.ship('escort', 2.7 - i * 0.2)
+      const lamp = this.sprite(0xffb765, 1)
+      lamp.scale.setScalar(0.2)
+      lamp.position.set(0, 0.03, -0.45)
+      body.add(lamp)
+      lamps.push(lamp)
+      return body
+    })
+    this.update = (t, u) => {
+      dust.rotation.y = t * 0.012
+      debris.rotation.y = -t * 0.02
+      debris.rotation.x = t * 0.008
+      convoy.forEach((body, i) => {
+        body.position.set(-1.9 + i * 1.75 + u * 0.7, 0.75 - i * 0.62, -3.6 - i * 3.4 - u * 2.2)
+        body.rotation.set(0.12 + 0.05 * i + u * 0.12 * (i - 1), 2.7 + u * 0.09, u * 0.16 * (i - 1))
+        // One by one, the convoy goes dark.
+        const out = ease((u - 0.36 - i * 0.14) / 0.05)
+        const flicker = out > 0 && out < 1 ? Math.abs(Math.sin(t * 34)) : 1
+        lamps[i].material.opacity = (1 - out) * flicker
+      })
+      const fade = ease((u - 0.36) / 0.5)
+      this.key.intensity = mix(3.6, 0.5, fade)
+      this.rim.intensity = mix(2.2, 0.25, fade)
+      this.sun.material.opacity = mix(0.75, 0.22, fade)
+      this.camera.position.set(mix(1.8, 0.4, ease(u)), mix(0.9, 0.35, u), mix(4.4, 3.4, u))
+      this.camera.lookAt(0.2, 0.05, -5)
+    }
+  }
+  private signal() {
+    this.planet(0x2a1236, 0x8c3b5c, 77, -30, 16, -80, 20, 0xb04bff)
+    this.sun.position.set(24, 4, -110)
+    this.sun.scale.setScalar(44)
+    this.rim.color.setHex(0xb070ff)
+    this.rim.intensity = 4
+    this.key.position.set(5, 3, 3)
+    this.key.intensity = 2.2
+    this.fill.intensity = 0.4
+    this.accent.color.setHex(0xff3c22)
+    const alien = this.ship('alien', 3.1)
+    const machine = this.ship('machine', 7)
+    const raider = this.ship('raider', 2.4)
+    const waves = [0, 1, 2, 3].map(() => {
+      const wave = new T.Mesh(new T.RingGeometry(0.985, 1, 96), new T.MeshBasicMaterial({
+        color: 0xd18bff, transparent: true, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending,
+      }))
+      this.props.add(wave)
+      return wave
+    })
+    this.update = (t, u) => {
+      const turn = ease((u - 0.3) / 0.35)
+      raider.position.set(mix(-1.5, -6.5, ease(u / 0.42)), mix(0.35, 1.7, u), mix(-1.6, 3, ease(u / 0.42)))
+      raider.rotation.set(0.12, -0.95, -0.25)
+      alien.position.set(1.05 + 0.15 * u, -0.45, -3.2)
+      alien.rotation.set(0.2, -0.75 - 0.2 * u, 0.05 * Math.sin(t * 0.5))
+      machine.position.set(-1.9, 1.7, mix(-25, -13, turn))
+      machine.rotation.set(0.1, 0.55 + 0.06 * u, 0)
+      waves.forEach((wave, i) => {
+        const s = (t * 0.27 + i / 4) % 1
+        wave.position.copy(machine.position)
+        wave.scale.setScalar(1 + s * 15)
+        wave.lookAt(this.camera.position)
+        wave.material.opacity = (1 - s) * 0.5 * turn
+      })
+      this.accent.position.set(-2.4, 1.2, 0.8)
+      this.accent.intensity = (1 - turn) * 26 + turn * 7 * (0.6 + 0.4 * Math.sin(t * 9))
+      this.camera.position.set(mix(0.5, -0.3, ease(u)), 0.35, mix(4.6, 3.7, u))
+      this.camera.lookAt(mix(-0.5, 0, turn), mix(0.15, 0.55, turn), -5)
+    }
+  }
+  private rangers(roster: Roster, light: boolean) {
+    this.planet(0x14304e, 0xc9894f, 12, 22, -20, -74, 26, 0x3d8dff)
+    this.sun.position.set(-20, 7, -90)
+    this.sun.scale.setScalar(64)
+    this.platform()
+    const crew = this.lineup(roster, 4, light)
+    this.rim.intensity = 7
+    this.fill.intensity = 0.55
+    this.update = (t, u) => {
+      crew.paint(t)
+      this.key.intensity = mix(0.4, 4.2, ease((u - 0.08) / 0.4))
+      // Track past the rank at chest height, then pull back to the whole team.
+      const back = ease((u - 0.42) / 0.5)
+      this.camera.position.set(mix(mix(-1.5, 0.7, ease(u / 0.5)), 0.15, back), mix(0.88, 0.62, back), mix(1.55, 4.4, back))
+      this.camera.lookAt(mix(mix(-0.9, 0.35, ease(u / 0.5)), 0.2, back), mix(0.78, 0.6, back), -0.3)
+    }
+  }
+  private vanguard() {
+    this.planet(0x16406b, 0x8ed6a8, 31, -21, -23, -70, 27, 0x58b6ff)
+    this.sun.position.set(20, 9, -120)
+    this.sun.scale.setScalar(60)
+    const ship = this.ship('vanguard', 6.4)
+    const wing = [this.ship('escort', 1.25), this.ship('escort', 1.25)]
+    const ring = this.gate(9)
+    ring.position.set(5, 3, -58)
+    ring.rotation.y = -0.2
+    this.rim.intensity = 5
+    this.update = (t, u) => {
+      ring.rotation.z = t * 0.03
+      const s = ease(u * 0.5 + 0.1) * 2
+      ship.position.set(mix(-2.6, 2.6, s), mix(-0.3, 1.2, s), mix(-3.5, -23, s))
+      ship.lookAt(5, 3, -58)
+      wing.forEach((body, i) => {
+        body.position.copy(ship.position).add(new T.Vector3(i ? 3 : -3, i ? -0.7 : 1.3, -1.5 + i))
+        body.quaternion.copy(ship.quaternion)
+      })
+      this.camera.position.set(mix(2.9, 0.6, ease(u)), mix(0.55, 1.35, u), 4.4)
+      this.camera.lookAt(mix(-0.6, 2, ease(u)), mix(0.2, 1.1, u), -12)
+    }
+  }
+  paint(seconds: number, progress: number, aspect: number) {
+    this.camera.aspect = aspect
+    // Hold the horizontal framing on tall windows.
+    this.camera.fov = aspect < 1.5 ? Math.min(72, 2 * T.MathUtils.radToDeg(Math.atan(0.43 / aspect))) : 32
+    this.update(seconds, progress, aspect)
+    this.camera.updateProjectionMatrix()
+    this.camera.updateMatrixWorld()
+    this.stars.position.copy(this.camera.position)
+  }
+}

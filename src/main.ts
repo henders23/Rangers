@@ -74,6 +74,7 @@ import '@fontsource/barlow-condensed/latin-700.css'
 import '@fontsource/ibm-plex-mono/latin-500.css'
 import './style.css'
 import './personnel.css'
+import './title.css'
 import {
   createElement,
   Orbit,
@@ -239,6 +240,11 @@ import {
   tradePrices,
 } from './survey.ts'
 import * as view from './view.ts'
+import * as audio from './audio.ts'
+import { story as opening } from './cinema.ts'
+import { sequence } from './playback.ts'
+import { rigId } from './opposition.ts'
+import type { Cue } from './tactics.ts'
 
 const ui = document.querySelector<HTMLElement>('#ui')!
 const key = 'rangers-meridian-v1'
@@ -251,6 +257,19 @@ function restore(): Campaign {
   }
   return fresh()
 }
+function stored() {
+  try {
+    return !!decodeCheckpoint(localStorage.getItem(key))
+  } catch {
+    return false
+  }
+}
+// The game opens on the title. The opening plays before a new campaign.
+let stage: 'title' | 'intro' | '' = 'title'
+let underway = stored()
+let chapter = 0,
+  chapterTime = 0,
+  replay = false
 const prefs = preferences()
 const keyName = (k: Action) => keyLabel(prefs.keys[k])
 let incoming: Campaign | undefined, binding: Action | undefined
@@ -260,8 +279,7 @@ let panel = '',
   won = false,
   battle: Battle | undefined,
   tactical: Tactical | undefined
-let saving = true,
-  audio: AudioContext | undefined
+let saving = true
 let feedbackTimer = 0
 function feedback(msg: string) {
   const el = document.querySelector('#feedback')!
@@ -270,6 +288,8 @@ function feedback(msg: string) {
   feedbackTimer = window.setTimeout(() => (el.textContent = ''), 3200)
 }
 function save() {
+  // Browsing the title menu must not create or replace a campaign.
+  if (stage === 'title' && !underway) return
   try {
     localStorage.setItem(key, JSON.stringify(g))
   } catch {
@@ -277,19 +297,45 @@ function save() {
     feedback('Storage unavailable. Progress lasts for this session.')
   }
 }
-function tone(freq = 440, delay = 0.09) {
-  if (!prefs.sound || !prefs.volume || !window.AudioContext) return
-  audio ??= new AudioContext()
-  const osc = audio.createOscillator(),
-    vol = audio.createGain(),
-    now = audio.currentTime
-  osc.frequency.value = freq
-  osc.frequency.exponentialRampToValueAtTime(freq * 0.56, now + delay)
-  vol.gain.setValueAtTime((freq < 300 ? 0.00055 : 0.00075) * prefs.volume, now)
-  vol.gain.exponentialRampToValueAtTime(0.001, now + delay)
-  osc.connect(vol).connect(audio.destination)
-  osc.start()
-  osc.stop(now + delay)
+// Follow a combat cue with the sounds of its weapon, impact and casualties.
+// The progress marks match the animation in playback.ts.
+const marks = { release: 0.29, contact: 0.47 }
+function weaponSound(t: Tactical, cue: Extract<Cue, { kind: 'fire' }>) {
+  const u = t.units[cue.actor]
+  if (cue.attack === 'melee') return 'blade' as const
+  return u.body === 'walker' ? ('railgun' as const) : u.body === 'drone' ? ('pulse' as const) : audio.shots[rigId(u)]
+}
+function impact(t: Tactical, cue: Extract<Cue, { kind: 'fire' }>, delay = 0) {
+  if (!cue.hit) {
+    if (cue.attack !== 'suppress') audio.play('ricochet', { gain: 0.5, delay })
+    return
+  }
+  audio.play('armor', { gain: 0.8, delay })
+  if (cue.down)
+    audio.play(rigId(t.units[cue.target]) < 0 ? 'wreck' : 'collapse', { gain: 0.8, delay: delay + 0.16 })
+}
+function deckSounds(t: Tactical) {
+  for (const { cue, start, length } of sequence([...t.cues]).clips) {
+    const at = (u: number) => (start + length * u) / 1000
+    if (cue.kind === 'step') audio.play('step', { gain: 0.55, delay: at(0.3), vary: 0.12 })
+    if (cue.kind === 'heal') audio.play('heal', { delay: at(0) })
+    if (cue.kind === 'reload') audio.play('reload', { gain: 0.8, delay: at(0.1) })
+    if (cue.kind === 'blast') audio.play('blast', { delay: at(cue.grenade ? 0.51 : 0.12) })
+    if (cue.kind === 'fire') {
+      audio.play(weaponSound(t, cue), { delay: at(cue.attack === 'melee' ? 0.4 : marks.release) })
+      impact(t, cue, at(marks.contact))
+    }
+  }
+}
+function fleetSounds(b: Battle) {
+  for (const shot of b.shots) {
+    const pan = shot.from.startsWith('e') ? 0.45 : -0.45
+    if (shot.kind === 'torpedo') {
+      audio.play('railgun', { rate: 0.6, pan })
+      audio.play('blast', { gain: 0.8, pan: -pan, delay: 0.22 })
+    } else audio.play('battery', { gain: shot.from === 'p' ? 0.85 : 0.55, pan, rate: shot.from === 'p' ? 1 : 1.2 })
+    if (shot.shielded) audio.play('shield', { gain: 0.6, pan: -pan, delay: 0.08 })
+  }
 }
 const iconCache = new Map<IconNode, string>()
 function icon(data: IconNode) {
@@ -997,13 +1043,14 @@ function applyOptions() {
   document.body.classList.toggle('contrast', prefs.contrast)
   document.body.classList.toggle('still', prefs.still)
   view.configure(prefs.light, prefs.still)
+  audio.configure(prefs)
   persist(prefs)
 }
 function settings() {
   const toggle = (id: string, label: string, value: string) =>
     btn(id, label + ' · ' + value, 'secondary full')
   return (
-    title('Command menu', 'Ranger systems') +
+    title('Settings', 'Ranger systems') +
     `<div class="prefs">
  ${toggle('light', 'Graphics', prefs.light ? 'Laptop' : 'High')}
  ${toggle('still', 'Motion', prefs.still ? 'Reduced' : 'System')}
@@ -1011,12 +1058,13 @@ function settings() {
  ${toggle('audio', 'Sound', prefs.sound ? 'On' : 'Off')}
  </div>
  ${toggle('cinema', 'Action camera', prefs.cinema ? 'On' : 'Off')}
- <label class="mix">Effects volume <input type="range" min="0" max="100" step="5" value="${prefs.volume}"><output>${prefs.volume}%</output></label>
+ <label class="mix">Effects and voice <input data-mix="volume" type="range" min="0" max="100" step="5" value="${prefs.volume}"><output>${prefs.volume}%</output></label>
+ <label class="mix">Music <input data-mix="music" type="range" min="0" max="100" step="5" value="${prefs.music}"><output>${prefs.music}%</output></label>
  ${btn('controls', 'Controls & shortcuts ' + icon(ChevronRight), 'secondary full')}
  ${btn('log', icon(ScrollText) + ' Captain’s log', 'secondary full')}
  <p>${saving ? 'The campaign saves at stations. Reloading in combat restores your last checkpoint.' : 'Storage unavailable. Export a backup before closing this tab.'}</p>
  <div class="prefs">${btn('export', 'Export save', 'primary full')}${btn('import', 'Import save', 'secondary full')}</div>
- ${btn('confirm', 'New campaign', 'secondary full')}`
+ ${stage ? '' : '<div class="prefs">' + btn('titleScreen', 'Title screen', 'secondary full') + btn('confirm', 'New campaign', 'secondary full') + '</div>'}`
   )
 }
 function controls() {
@@ -1100,8 +1148,71 @@ function report() {
       : btn('', won ? 'Return to bridge' : 'Regroup on the bridge', 'primary full'))
   )
 }
+function titleScreen() {
+  const next = story(g)
+  return `<div class="titleScreen">
+    <div class="wordmark"><img src="/ranger.svg" alt=""><div><h1>RANGERS</h1><small>The Meridian campaign</small></div></div>
+    <p>Three colony ships are missing. One dreadnought answers.</p>
+    <nav aria-label="Main menu">
+    ${underway ? btn('continue', `<span>Continue<small>Day ${day()} · ${ports[g.port]} · ${next ? 'Mission ' + next.story + ' of 9' : 'Campaign complete'}</small></span>${icon(ArrowRight)}`, 'lead') : ''}
+    ${btn(underway ? 'confirm' : 'new', '<span>New campaign' + (underway ? '' : '<small>Take command of RNS Vanguard</small>') + '</span>' + (underway ? '' : icon(ArrowRight)), underway ? '' : 'lead')}
+    ${underway ? btn('opening', '<span>Watch the opening</span>') : ''}
+    ${btn('settings', '<span>Settings</span>')}
+    </nav>
+    <footer>${btn('audio', icon(prefs.sound ? Volume2 : VolumeX) + (prefs.sound ? 'Sound on' : 'Sound off'))}<span>Headphones recommended</span></footer>
+  </div>`
+}
+function openingScreen() {
+  const part = opening[chapter]
+  return `<div class="opening"><div class="curtain"></div><div class="letterbox"></div>
+    <div class="narration" aria-live="polite"><small class="gold">${part.heading}</small><p>${part.text}</p></div>
+    <div class="chapters">${opening.map((_, i) => `<i class="${i < chapter ? 'seen' : i === chapter ? 'now' : ''}"></i>`).join('')}</div>
+    <div class="openingTools">${btn('nextScene', (chapter === opening.length - 1 ? 'Take command' : 'Next') + ' ' + icon(ChevronRight), 'secondary')}${btn('skipOpening', 'Skip [Esc] ' + icon(SkipForward), 'secondary')}</div></div>`
+}
+function startOpening(again: boolean) {
+  stage = 'intro'
+  panel = ''
+  replay = again
+  chapter = 0
+  showChapter()
+}
+function showChapter() {
+  chapterTime = 0
+  audio.narrate(chapter + 1)
+  render()
+}
+function advanceOpening() {
+  if (++chapter < opening.length) showChapter()
+  else endOpening()
+}
+function endOpening() {
+  audio.hush()
+  chapter = 0
+  chapterTime = 0
+  stage = replay ? 'title' : ''
+  if (!replay) {
+    underway = true
+    panel = 'welcome'
+    save()
+  }
+  render()
+}
+function welcome() {
+  const row = (i: IconNode, name: string, text: string) =>
+    `<div class="orderRow">${icon(i)}<div><strong>${name}</strong><span>${text}</span></div></div>`
+  return (
+    title('Your first orders', 'Captain, RNS Vanguard') +
+    '<p>The convoy vanished nine days ago. This morning a raider in Echo Drift began broadcasting its distress code. Start there.</p>' +
+    row(ScrollText, 'Take missions', 'Nine story missions, plus contracts for credits. Some are ship duels. Others send your squad in on foot.') +
+    row(Users, 'Look after your people', 'Rangers gain ranks, talents and injuries. Train and equip them in Squad.') +
+    row(Swords, 'Choose your friends', 'Three peoples share the frontier and remember who you help. Their war moves on every day you travel.') +
+    `<div class="actions">${btn('', 'Look around the bridge', 'secondary')}${btn('brief:echo', 'Answer the signal ' + icon(ArrowRight), 'primary')}</div>`
+  )
+}
 function modal() {
   switch (panel) {
+    case 'welcome':
+      return welcome()
     case 'board':
       return board()
     case 'strikes':
@@ -1301,6 +1412,15 @@ function surveyPage(sys: ReturnType<typeof system>) {
 
 function render() {
   if (film) return
+  audio.music(stage ? 'title' : tactical ? 'squad' : battle ? 'ship' : 'bridge')
+  if (stage) {
+    view.stageScene(stage === 'intro' ? opening[chapter].scene : 'title', g.roster)
+    ui.innerHTML =
+      stage === 'intro'
+        ? openingScreen()
+        : titleScreen() + (panel ? `<div class="scrim over"><section class="panel">${modal()}</section></div>` : '')
+    return
+  }
   sky.setAttribute('data-port', String(g.port))
   if (tactical) {
     renderTactics(tactical)
@@ -1519,7 +1639,7 @@ function startFilm(t: Tactical) {
     <div class="actionBottom"><small></small><h3></h3><strong></strong><div class="actionProgress"></div></div></div>`
   view.beginAction(t)
   const hud = ui.querySelector<HTMLElement>('.actionBottom')!
-  return { action, t, hud, elapsed: 0, last: 0, sounded: -1 }
+  return { action, t, hud, elapsed: 0, last: 0, sounded: new Set<string>() }
 }
 function endFilm() {
   if (!film) return
@@ -1545,18 +1665,23 @@ function playFilm(now: number) {
   hud.querySelector('h3')!.textContent = shot.actor + (shot.target ? '  →  ' + shot.target : '')
   hud.querySelector('strong')!.textContent = shot.outcome
   hud.style.setProperty('--progress', String(shot.progress))
-  if (shot.cue.kind === 'blast' && shot.u >= (shot.cue.grenade ? 0.51 : 0.12) && f.sounded !== shot.index) {
-    f.sounded = shot.index
-    tone(92, 0.32)
+  const cue = shot.cue
+  const once = (mark: string, u: number, sound: () => void) => {
+    const id = shot.index + mark
+    if (shot.u < u || f.sounded.has(id)) return
+    f.sounded.add(id)
+    sound()
   }
-  if (shot.cue.kind === 'reload' && shot.u >= 0.69 && f.sounded !== shot.index) {
-    f.sounded = shot.index
-    tone(630, 0.061)
+  if (cue.kind === 'step') {
+    once('left', 0.1, () => audio.play('step', { gain: 0.7, vary: 0.12 }))
+    once('right', 0.6, () => audio.play('step', { gain: 0.6, vary: 0.12 }))
   }
-  const melee = shot.cue.kind === 'fire' && shot.cue.attack === 'melee'
-  if (shot.cue.kind === 'fire' && shot.u >= (melee ? 0.46 : 0.29) && f.sounded !== shot.index) {
-    f.sounded = shot.index
-    tone(melee ? 115 : shot.enemy ? 170 : 240, 0.21)
+  if (cue.kind === 'blast') once('blast', cue.grenade ? 0.51 : 0.12, () => audio.play('blast'))
+  if (cue.kind === 'reload') once('reload', 0.18, () => audio.play('reload'))
+  if (cue.kind === 'heal') once('heal', 0.05, () => audio.play('heal'))
+  if (cue.kind === 'fire') {
+    once('fire', cue.attack === 'melee' ? 0.4 : marks.release, () => audio.play(weaponSound(f.t, cue)))
+    once('hit', marks.contact, () => impact(f.t, cue))
   }
 }
 const camera = view.deckCamera
@@ -1842,7 +1967,7 @@ function finish(win: boolean, hold = 0) {
     view.encounter(battle)
     view.syncShips(battle)
     if (!outcome(battle)) {
-      tone(win ? 820 : 130, 0.3)
+      audio.play(win ? 'victory' : 'defeat', { vary: 0 })
       render()
       return
     }
@@ -1855,7 +1980,7 @@ function finish(win: boolean, hold = 0) {
     if (!outcome(battle) && !battle.captureOnly) {
       view.encounter(battle)
       view.syncShips(battle)
-      tone(win ? 820 : 130, 0.3)
+      audio.play(win ? 'victory' : 'defeat', { vary: 0 })
       render()
       return
     }
@@ -1900,7 +2025,7 @@ function finish(win: boolean, hold = 0) {
   tactical = undefined
   panel = 'report'
   save()
-  tone(win ? 820 : 120, 0.4)
+  audio.play(win ? 'victory' : 'defeat', { vary: 0, delay: 0.25 })
   // Commit the result immediately, then let the last volley play out.
   if (hold > 0) {
     document.body.classList.add('aftermath')
@@ -2055,7 +2180,7 @@ function command(id: string) {
     if (cmd === 'plus' || cmd === 'minus') power(battle, i, cmd === 'plus' ? 1 : -1)
     if (outcome(battle)) {
       const wreck = view.syncShips(battle)
-      if (wreck) tone(82, 0.76)
+      if (wreck) audio.play('wreck')
       finish(outcome(battle) === 'won', wreck ? 1250 : 0)
       return
     }
@@ -2117,13 +2242,16 @@ function command(id: string) {
       act(tactical, cmd, i)
     if (camera.step && (cmd === 'select' || previous !== tactical.selected))
       camera.frame(prefs.view, active(tactical).pos)
+    if ((cmd === 'open' || cmd === 'secure') && prefs.cinema && view.animated() && tactical.cues.some((c) => c.kind !== 'heal'))
+      audio.play('door', { gain: 0.8 })
     if (prefs.cinema && view.animated() && tactical.cues.some((c) => c.kind !== 'heal')) {
       film = startFilm(tactical)
       // Save a completed sortie immediately, even if the tab closes during playback.
       if (!battle && !tactical.drill && result(tactical)) finish(result(tactical) === 'won')
       return
     }
-    if (tactical.cues.some((c) => c.kind === 'fire' || c.kind === 'blast')) tone(220, 0.2)
+    if (cmd === 'open' || cmd === 'secure') audio.play('door', { gain: 0.8 })
+    deckSounds(tactical)
     if (result(tactical)) {
       const lastShot = tactical.cues.some((c) => c.kind === 'fire' || c.kind === 'blast') && view.animated()
       if (lastShot) renderTactics(tactical)
@@ -2133,7 +2261,27 @@ function command(id: string) {
     render()
     return
   }
-  if (pending(g)) {
+  if (stage) {
+    switch (cmd) {
+      case 'continue':
+        stage = ''
+        panel = ''
+        resumeDecision()
+        render()
+        return
+      case 'opening':
+        startOpening(true)
+        return
+      case 'nextScene':
+        if (stage === 'intro') advanceOpening()
+        return
+      case 'skipOpening':
+        if (stage === 'intro') endOpening()
+        return
+    }
+    if (stage === 'intro') return
+  }
+  if (pending(g) && !stage) {
     if (decide(g, cmd)) {
       panel = ''
       save()
@@ -2192,6 +2340,8 @@ function command(id: string) {
         debrief = []
         squadReport = []
         panel = ''
+        stage = ''
+        underway = true
         resumeDecision()
       }
       break
@@ -2201,7 +2351,7 @@ function command(id: string) {
     case 'audio':
       prefs.sound = !prefs.sound
       persist(prefs)
-      if (prefs.sound) tone(670)
+      audio.configure(prefs)
       break
     case 'simulator':
       panel = 'simulator'
@@ -2281,8 +2431,13 @@ function command(id: string) {
       selectedRanger = 0
       selectedShip = 0
       g = fresh()
-      panel = ''
       view.recenter()
+      startOpening(false)
+      return
+    case 'titleScreen':
+      save()
+      stage = 'title'
+      panel = ''
       break
     case 'inspect':
       selectedShip = i
@@ -2410,22 +2565,37 @@ ui.addEventListener('pointerdown', (e) => {
 ui.addEventListener('click', (e) => {
   const el = e.target as HTMLElement
   const button = el.closest<HTMLButtonElement>('[data-act]')
+  audio.unlock()
   if (button && !button.disabled) {
-    tone(460)
+    audio.play('click', { gain: 0.5 })
     command(button.dataset.act!)
   } else if (el.classList.contains('scrim')) command(withdrawing ? 'resume' : '')
 })
 ui.addEventListener('input', (e) => {
   const el = e.target
   if (el instanceof HTMLInputElement && el.matches('.mix input[type=range]')) {
-    prefs.volume = el.valueAsNumber
-    ui.querySelector('output')!.textContent = prefs.volume + '%'
+    const bus = el.dataset.mix === 'music' ? 'music' : 'volume'
+    prefs[bus] = el.valueAsNumber
+    el.parentElement!.querySelector('output')!.textContent = prefs[bus] + '%'
     persist(prefs)
-    tone(660)
+    audio.configure(prefs)
+    if (bus === 'volume') audio.play('click')
   }
 })
 addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.altKey || e.metaKey) return
+  audio.unlock()
+  if (stage && !binding) {
+    if (stage === 'intro') {
+      const pressing = (e.target as Element).closest?.('button') && (e.code === 'Enter' || e.code === 'Space')
+      if (e.code === 'Escape') command('skipOpening')
+      else if (!e.repeat && !pressing && ['Space', 'Enter', 'ArrowRight'].includes(e.code)) {
+        e.preventDefault()
+        command('nextScene')
+      }
+    } else if (e.code === 'Escape' && panel) command('')
+    return
+  }
   if (film) {
     if (e.code === 'Space' || e.code === 'Escape') {
       e.preventDefault()
@@ -2496,18 +2666,32 @@ function frame(now: number) {
     requestAnimationFrame(frame)
     return
   }
+  if (stage) {
+    chapterTime += Math.min(100, now - last) / 1000
+    last = now
+    const length = opening[chapter].seconds
+    if (stage === 'intro') {
+      view.direct(chapterTime, Math.min(1, chapterTime / length))
+      const curtain = ui.querySelector<HTMLElement>('.curtain')
+      if (curtain) curtain.style.opacity = String(Math.max(1 - chapterTime / 0.8, (chapterTime - length + 0.6) / 0.6, 0))
+      if (chapterTime >= length) advanceOpening()
+    } else view.direct(chapterTime, 0)
+    view.draw(now, true)
+    requestAnimationFrame(frame)
+    return
+  }
   if (battle && !tactical) {
     const wasPaused = battle.paused
     step(battle, Math.min(0.5, (now - last) / 1000))
-    if (battle.shots.length) tone(190, 0.18)
+    if (battle.shots.length) fleetSounds(battle)
     const wreck = view.syncShips(battle)
-    if (wreck) tone(82, 0.76)
+    if (wreck) audio.play('wreck')
     if (outcome(battle)) finish(outcome(battle) === 'won', wreck ? 1250 : 0)
     else if (
       (!wasPaused && battle.paused) ||
       (!battle.paused && now - paint > 150 && !ui.matches(':has(button:active)'))
     ) {
-      if (battle.intrusion === 'alert') tone(125, 0.5)
+      if (battle.intrusion === 'alert') audio.play('alert', { vary: 0 })
       renderBattle(battle)
       paint = now
     }
@@ -2524,6 +2708,5 @@ function resumeDecision() {
   }
 }
 applyOptions()
-resumeDecision()
 render()
 requestAnimationFrame(frame)

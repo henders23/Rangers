@@ -45,7 +45,7 @@ export const missions: Mission[] = [
     reward: 650,
     enemies: ['raider'],
     briefing:
-      'Three colony ships vanished in Echo Drift. A raider is broadcasting their distress code. Disable its hull and recover the flight recorder.',
+      'Three colony ships vanished in Echo Drift nine days ago. Now a raider is broadcasting their distress code. Disable its hull and recover the flight recorder.',
     report:
       'The raider was following a machine signal. The recorder points to a relay near Vela Anchorage. Meet the Veyri there.',
   },

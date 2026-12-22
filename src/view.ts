@@ -13,6 +13,8 @@ import { type Battle, type Shot } from './battle.ts'
 import type { Tactical } from './tactics.ts'
 import { Interior, type DeckStyle } from './interior.ts'
 import { tileX, tileZ } from './playback.ts'
+import { Cinema, type Scene } from './cinema.ts'
+import type { Roster } from './roster.ts'
 
 const canvas = document.querySelector('canvas')!
 function createRenderer() {
@@ -136,6 +138,12 @@ function vessel(id: string, ship: Ship, x: number, y: number, size: number, angl
 function clear(next: string) {
   renderer.shadowMap.enabled = keyLight.castShadow = next === 'deck' && !lightMode
   if (mode === 'survey') canvas.removeAttribute('style')
+  if (mode === 'cinema') {
+    scene.remove(cinema!.group)
+    scene.add(...daylight)
+    scene.background = null
+    playingScene = ''
+  }
   mode = next
   objects.clear()
   stage.clear()
@@ -150,8 +158,11 @@ export function configure(light: boolean, reduce: boolean) {
   if (light !== lightMode) {
     lightMode = light
     renderer.setPixelRatio(Math.min(devicePixelRatio, light ? 1 : 1.6))
-    mode = ''
-    bridge()
+    if (mode === 'cinema') playingScene = ''
+    else {
+      mode = ''
+      bridge()
+    }
   }
   dirty = true
 }
@@ -318,6 +329,31 @@ export function endAction() {
   stage.remove(gunfire)
   resize()
 }
+// The title and the opening bring their own set, camera and lights.
+let cinema: Cinema | undefined
+const daylight = scene.children.filter((c) => c instanceof T.Light)
+const space = new T.Color(0x02060d)
+let playingScene = '',
+  sceneTime = 0,
+  sceneProgress = 0
+export function stageScene(name: Scene, roster: Roster) {
+  if (mode === 'cinema' && playingScene === name) return
+  if (mode !== 'cinema') {
+    clear('cinema')
+    cinema ??= new Cinema(model, () => (dirty = true))
+    scene.remove(...daylight)
+    scene.add(cinema.group)
+    scene.background = space
+  }
+  playingScene = name
+  cinema!.mount(name, roster, lightMode)
+  dirty = true
+  resize()
+}
+export function direct(seconds: number, progress: number) {
+  sceneTime = animated() ? seconds : 4
+  sceneProgress = animated() ? progress : 0.55
+}
 export const animated = () => !still && motion.matches
 export function deck(t: Tactical, style: DeckStyle) {
   if (mode !== 'deck') clear('deck')
@@ -395,11 +431,11 @@ let lastPaint = 0
 export function draw(now: number, animate: boolean) {
   // Stop continuous motion on slow renderers. Controls and fire effects always redraw.
   if (
-    (animate || mode === 'survey') &&
+    (animate || mode === 'survey' || mode === 'cinema') &&
     !still &&
     motion.matches &&
-    now - lastPaint > (lightMode ? 50 : 33) &&
-    now - lastPaint < 180 &&
+    now - lastPaint > (mode === 'cinema' ? 15 : lightMode ? 50 : 33) &&
+    (now - lastPaint < 180 || mode === 'cinema') &&
     mode !== 'deck'
   ) {
     dirty = true
@@ -429,10 +465,11 @@ export function draw(now: number, animate: boolean) {
     }
   }
   if (mode === 'survey') orrery.spin(time)
+  if (mode === 'cinema') cinema!.paint(sceneTime, sceneProgress, canvas.clientWidth / canvas.clientHeight)
   lastPaint = now
   renderer.render(
     scene,
-    mode === 'deck' ? deckCamera.camera : mode === 'survey' ? orrery.camera : perspective,
+    mode === 'deck' ? deckCamera.camera : mode === 'survey' ? orrery.camera : mode === 'cinema' ? cinema!.camera : perspective,
   )
   dirty = false
 }

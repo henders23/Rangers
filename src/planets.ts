@@ -75,7 +75,7 @@ void main(){
  #include <colorspace_fragment>
 }`
 const sphere = new T.SphereGeometry(1, 56, 36)
-function globe(kind: number) {
+export function globe(kind: number) {
   const mat = new T.ShaderMaterial({
     vertexShader,
     fragmentShader,

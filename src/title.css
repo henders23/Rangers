@@ -1,0 +1,215 @@
+/* Title menu and opening sequence */
+canvas.cinema {
+  opacity: 1;
+  cursor: default;
+}
+.titleScreen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(28px, 7.5vh, 84px) 0 clamp(20px, 4vh, 44px) 6.2vw;
+  background: linear-gradient(90deg, #02060df0, #02060da8 26%, transparent 52%);
+}
+.titleScreen .wordmark {
+  display: flex;
+  align-items: center;
+  gap: 1.5vw;
+  color: white;
+}
+.titleScreen .wordmark img {
+  width: clamp(64px, 7.4vw, 118px);
+}
+.titleScreen h1 {
+  font: 700 clamp(62px, 8.6vw, 142px) / 0.86 var(--display);
+  letter-spacing: 0.055em;
+}
+.titleScreen .wordmark small {
+  display: block;
+  margin-top: 14px;
+  color: var(--gold);
+  letter-spacing: 0.34em;
+}
+.titleScreen > p {
+  margin-top: 26px;
+  font-size: clamp(17px, 1.35vw, 21px);
+  color: #dbe6f1;
+  max-width: 25em;
+}
+.titleScreen nav {
+  height: auto;
+  display: grid;
+  align-content: end;
+  gap: 4px;
+  margin: auto 0 0;
+  width: min(410px, 86vw);
+}
+.titleScreen nav button {
+  justify-content: space-between;
+  text-align: left;
+  min-height: 52px;
+  padding: 7px 20px;
+  border-left: 2px solid #7798b45e;
+  font: 600 23px var(--display);
+  letter-spacing: 0.03em;
+  color: #dce8f4;
+}
+.titleScreen nav button small {
+  display: block;
+  margin-top: 5px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: none;
+}
+.titleScreen nav button:hover,
+.titleScreen nav button:focus-visible {
+  border-color: var(--gold);
+  background: linear-gradient(90deg, #ffb35026, transparent);
+}
+.titleScreen nav .lead {
+  min-height: 78px;
+  border-color: var(--gold);
+  background: linear-gradient(90deg, #ffb3503d, #ffb35008);
+  font-size: 29px;
+  color: white;
+}
+.titleScreen nav .lead small {
+  color: #ffd9a3;
+}
+.titleScreen footer {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin-top: 26px;
+  color: var(--dim);
+  font-size: 14px;
+}
+.titleScreen footer button {
+  gap: 9px;
+}
+.scrim.over {
+  inset: 0;
+}
+.opening {
+  position: absolute;
+  inset: 0;
+}
+.curtain {
+  position: absolute;
+  inset: 0;
+  background: #010307;
+  pointer-events: none;
+}
+.letterbox {
+  position: absolute;
+  inset: 0;
+  border: solid #010307;
+  border-width: 8.5vh 0;
+  background: linear-gradient(0deg, #010307d9, transparent 38%);
+  pointer-events: none;
+}
+.narration {
+  position: absolute;
+  left: 50%;
+  bottom: 12.5vh;
+  transform: translateX(-50%);
+  width: min(790px, 86vw);
+  text-align: center;
+}
+.narration small {
+  letter-spacing: 0.24em;
+}
+.narration p {
+  margin-top: 12px;
+  color: white;
+  font-size: clamp(19px, 1.75vw, 27px);
+  line-height: 1.42;
+  text-wrap: balance;
+  text-shadow: 0 1px 14px #000;
+}
+.chapters {
+  position: absolute;
+  left: 6.2vw;
+  bottom: 3.8vh;
+  display: flex;
+  gap: 8px;
+}
+.chapters i {
+  width: 34px;
+  height: 3px;
+  background: #ffffff33;
+}
+.chapters .seen {
+  background: #ffffff99;
+}
+.chapters .now {
+  background: var(--gold);
+}
+.openingTools {
+  position: absolute;
+  right: 4vw;
+  bottom: 1.6vh;
+  display: flex;
+  gap: 10px;
+}
+.openingTools button {
+  min-height: 38px;
+  font-size: 15px;
+  padding: 0 14px;
+}
+.orderRow {
+  display: flex;
+  gap: 17px;
+  align-items: start;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--edge);
+}
+.orderRow svg {
+  color: var(--gold);
+  width: 23px;
+  height: 23px;
+  margin-top: 2px;
+}
+.orderRow strong {
+  display: block;
+  font: 600 20px var(--display);
+}
+.orderRow span {
+  display: block;
+  margin-top: 4px;
+  color: #c1cfdd;
+  line-height: 1.45;
+}
+.panel > p + .orderRow {
+  margin-top: 12px;
+  border-top: 1px solid var(--edge);
+}
+.contrast .titleScreen {
+  background: linear-gradient(90deg, #020813 40%, transparent 70%);
+}
+@media (max-width: 720px) {
+  .titleScreen {
+    padding-inline: 24px;
+    background: linear-gradient(180deg, #02060dd9, transparent 34%, transparent 44%, #02060de6 72%);
+  }
+  .openingTools {
+    right: 24px;
+  }
+  .chapters i {
+    width: 18px;
+  }
+  .narration {
+    bottom: 15vh;
+  }
+}
+@media (max-height: 620px) {
+  .titleScreen > p {
+    margin-top: 12px;
+  }
+  .titleScreen nav .lead {
+    min-height: 62px;
+  }
+  .titleScreen nav button {
+    min-height: 42px;
+  }
+}

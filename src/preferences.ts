@@ -35,8 +35,9 @@ export function defaults() {
     contrast: false,
     still: false,
     cinema: true,
-    sound: false,
-    volume: 60,
+    sound: true,
+    volume: 70,
+    music: 55,
   }
 }
 export type Options = ReturnType<typeof defaults>
@@ -55,8 +56,15 @@ export function parseOptions(raw: string | null) {
     const data = JSON.parse(raw || 'null')
     if (!data) return p
     if (views.includes(data.view)) p.view = data.view
-    for (const key of ['light', 'contrast', 'still', 'cinema', 'sound'] as const)
+    for (const key of ['light', 'contrast', 'still', 'cinema'] as const)
       if (typeof data[key] === 'boolean') p[key] = data[key]
+    const level = (n: unknown) => Number.isInteger(n) && Number(n) >= 0 && Number(n) <= 100
+    // Settings saved before the soundtrack existed only covered synthesized
+    // beeps, which started muted. Start those players with the new mix.
+    if (level(data.music)) {
+      p.music = data.music
+      if (typeof data.sound === 'boolean') p.sound = data.sound
+    }
     if (Number.isInteger(data.volume) && data.volume >= 0 && data.volume <= 100) p.volume = data.volume
     if (data.keys && typeof data.keys === 'object' && !data.keys.fourth)
       data.keys.fourth = Array.from({ length: 10 }, (_, i) => 'Digit' + ((4 + i) % 10))
