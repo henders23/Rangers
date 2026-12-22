@@ -5,7 +5,7 @@ import { landscape } from './landscape.ts'
 import { Surround, placeOf } from './surround.ts'
 import * as T from 'three'
 import { Parts, figure, joint } from './miniatures.ts'
-import { fill, muster } from './soldier.ts'
+import { fill, muster, outline } from './soldier.ts'
 import { tileX, tileZ, sequence, pose } from './playback.ts'
 import { Stains } from './actionCamera.ts'
 import { active, cells, moves, type Tactical } from './tactics.ts'
@@ -214,6 +214,7 @@ export class Interior {
   film(t: Tactical, light: boolean, sightlines?: Set<number>) {
     this.surround.visible = false
     fill.value = 0.1
+    outline.value = 0
     this.track = sequence([])
     if (t.field) buildField(this.floor, t, light, true, sightlines, this.owner)
     else if (t.terrain >= 0) landscape(this.floor, t, light, true)
@@ -232,7 +233,8 @@ export class Interior {
     this.surround.visible = !!t.field
     this.owner = aboard && style !== 'vanguard' ? style : undefined
     if (t.field) this.surround.set(placeOf(t, style, aboard), t.terrain, light)
-    fill.value = 0.42
+    fill.value = 0.46
+    outline.value = 0.5
     const skinned = muster(t.units, light, t.extraction)
     if (this.scene !== t || this.skinned !== skinned || this.units.light !== light) {
       if (this.scene !== t) {

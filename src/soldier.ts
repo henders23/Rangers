@@ -55,6 +55,9 @@ let loader: GLTFLoader | undefined
 const listeners = new Set<() => void>()
 // Extra fill light for small figures on a dark deck.
 export const fill = { value: 0 }
+// And a coloured edge on the planning board, so nobody sinks into the floor. Yours are cold, theirs are hot.
+export const outline = { value: 0 }
+const ours = new T.Color(0x7fd6ff), theirs = new T.Color(0xff4326)
 export const onModels = (fn: () => void) => listeners.add(fn)
 
 function files(u: Unit) {
@@ -103,7 +106,7 @@ export function muster(units: Unit[], light: boolean, rescue = false) {
   return false
 }
 
-function tinted(source: T.Material, key: number[] | undefined, paint: number, glass: number, top: number, metal: number) {
+function tinted(source: T.Material, key: number[] | undefined, paint: number, glass: number, top: number, metal: number, hostile = false) {
   const mat = source.clone() as T.MeshStandardMaterial
   mat.envMapIntensity = metal
   const uniforms = {
@@ -114,6 +117,8 @@ function tinted(source: T.Material, key: number[] | undefined, paint: number, gl
     glassOn: { value: glass ? 1 : 0 },
     headLine: { value: top },
     fill,
+    outline,
+    side: { value: hostile ? theirs : ours },
   }
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms)
@@ -123,7 +128,8 @@ function tinted(source: T.Material, key: number[] | undefined, paint: number, gl
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
 varying float vRest;
-uniform vec3 paintKey, paintColor, glassColor;
+uniform vec3 paintKey, paintColor, glassColor, side;
+uniform float outline;
 uniform float paintOn, glassOn, headLine, fill;
 vec3 toHsv(vec3 c){
   vec4 K=vec4(0.,-1./3.,2./3.,-1.);
@@ -148,7 +154,8 @@ diffuseColor.rgb=mix(diffuseColor.rgb,glassColor*pow(tone.z,2.2)*1.1,gleam*glass
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=max(roughnessFactor,.44);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor*=.55;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-totalEmissiveRadiance+=diffuseColor.rgb*(gleam*1.7+fill);`)
+totalEmissiveRadiance+=diffuseColor.rgb*(gleam*1.7+fill);
+totalEmissiveRadiance+=side*outline*pow(1.-clamp(dot(normalize(vViewPosition),normalize(vNormal)),0.,1.),3.6);`)
   }
   mat.customProgramCacheKey = () => 'soldier'
   return mat
@@ -211,7 +218,7 @@ function biped(u: Unit, kit: Kit, folder: string) {
     if (o instanceof T.Mesh) {
       const box = o.geometry.boundingBox ?? (o.geometry.computeBoundingBox(), o.geometry.boundingBox!)
       const line = box.min.y + (box.max.y - box.min.y) * 0.845
-      o.material = tinted(o.material as T.Material, kit.paint, u.hostile ? work(u) : paints[u.paint][1], 0, line, 1)
+      o.material = tinted(o.material as T.Material, kit.paint, u.hostile ? work(u) : paints[u.paint][1], 0, line, 1, u.hostile)
     }
   })
   const extra = (name: string) => v().fromArray(extras[name])
@@ -231,7 +238,7 @@ function biped(u: Unit, kit: Kit, folder: string) {
     const gun = models.get(folder + kit.weapon)!
     const body = clone(gun.root)
     body.traverse((o) => {
-      if (o instanceof T.Mesh) o.material = tinted(o.material as T.Material, undefined, 0, 0, 1, 1)
+      if (o instanceof T.Mesh) o.material = tinted(o.material as T.Material, undefined, 0, 0, 1, 1, u.hostile)
     })
     weapon.add(body)
     fore.fromArray(gun.extras.fore)

@@ -353,17 +353,37 @@ function bulkhead(b: Parts, base: ReturnType<typeof joint>, t: Tactical, p: numb
   const body = outside ? blend(0x4a4038, 0x000000, seen ? 0 : 0.5) : seen ? blend(clad, 0x101316, 0.4) : blend(clad, 0x0d1117, 0.6)
   add(base, outside ? 'rock' : 'block', 0, high / 2, 0, outside ? 1.12 : 1, high, outside ? 1.12 : 1, body)
   if (outside) return
-  add(base, 'block', 0, high + 0.004, 0, 1, 0.012, 1, seen ? blend(clad, 0x0b1218, 0.72) : 0x0a1018)
-  const rim = !glow ? 0x23282c : seen ? blend(glow, 0xffffff, 0.35) : 0x3c4c60
+  const top = seen ? blend(clad, 0x0b1218, 0.72) : 0x0a1018
+  add(base, 'block', 0, high + 0.004, 0, 1, 0.012, 1, top)
+  const rim = !glow ? 0x23282c : seen ? blend(glow, 0xffffff, 0.35) : 0x5a6f88
+  // What runs through a wall, seen from above: a cable tray, a vent, a hatch.
+  if (!light) {
+    const along = solid(1, 0) || solid(-1, 0) ? 0 : Math.PI / 2, run = joint(base)
+    run.rotation.y = along
+    const metal = seen ? blend(clad, 0x8f989c, 0.35) : 0x1d2733, deep = seen ? 0x0a0d10 : 0x070b12
+    add(run, 'armor', 0, high + 0.018, 0, 0.98, 0.03, 0.62, seen ? blend(clad, 0x20282e, 0.45) : 0x111a25)
+    const kind = Math.floor(noise(p * 13 + 5) * 5)
+    if (kind < 2) for (const z of [-0.12, 0.02, 0.15]) add(run, 'drum', 0, high + 0.06, z, 0.07 + 0.03 * noise(z * 40 + p), 1, 0.08, z > 0.1 ? (seen ? 0x7d4a2c : 0x2a2326) : metal).rotation.z = Math.PI / 2
+    else if (kind === 2) {
+      add(run, 'block', 0, high + 0.036, 0, 0.62, 0.01, 0.42, deep)
+      for (let k = -3; k <= 3; k++) add(run, 'block', k * 0.085, high + 0.05, 0, 0.03, 0.03, 0.42, metal).rotation.z = 0.5
+    } else if (kind === 3) {
+      add(run, 'plating', 0, high + 0.045, 0, 0.6, 0.04, 0.46, metal)
+      if (seen) for (let k = -2; k <= 2; k++) add(run, 'block', k * 0.11, high + 0.067, 0.19, 0.05, 0.006, 0.07, 0xb07d2a).rotation.y = 0.5
+    } else add(run, 'block', 0, high + 0.036, 0, 0.98, 0.008, 0.05, deep)
+  }
   for (const [x, z] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
     if (solid(x, z)) continue
     const side = joint(base)
     side.rotation.y = Math.atan2(x, z)
-    add(side, 'light', 0, high + 0.012, 0.478, 1, 0.012, 0.034, rim)
+    add(side, 'light', 0, high + 0.02, 0.478, 1, 0.026, seen ? 0.036 : 0.026, rim)
     if (light) continue
     add(side, 'plating', 0, 0.4, 0.502, 0.94, 0.62, 0.02, blend(clad, 0x20262a, 0.4))
     add(side, 'block', 0, 0.06, 0.512, 1, 0.12, 0.03, dark)
     add(side, 'block', 0, 0.76, 0.51, 1, 0.045, 0.024, dark)
+    const extra = noise(p * 7 + x * 3 + z)
+    if (extra > 0.7) for (let k = -1; k <= 1; k++) add(side, 'block', k * 0.13, 0.52, 0.516, 0.08, 0.2, 0.014, dark)
+    else if (extra < 0.3) add(side, 'drum', extra < 0.15 ? 0.32 : -0.32, 0.4, 0.55, 0.09, 0.72, 0.09, seen ? blend(clad, 0x8a5632, 0.5) : 0x1c2430)
   }
 }
 
