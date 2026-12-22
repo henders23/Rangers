@@ -4,7 +4,7 @@ import { fieldHeight, fieldWidth } from './battlefield.ts'
 import type { DeckStyle } from './interior.ts'
 import { noise } from './particles.ts'
 import { ground } from './miniatures.ts'
-import { surfaces } from './surfaces.ts'
+import { surfaces, weathered } from './surfaces.ts'
 import type { Tactical } from './tactics.ts'
 
 // Whatever the deck is a piece of, sliced open at waist height. Nothing out
@@ -140,8 +140,8 @@ export class Surround extends T.Group {
   private glow = new T.MeshBasicMaterial({ vertexColors: true })
   constructor() {
     super()
-    this.paint = (surfaces.shell as T.MeshStandardMaterial).clone()
-    this.stone = (ground as T.MeshStandardMaterial).clone()
+    this.paint = weathered((surfaces.shell as T.MeshStandardMaterial).clone(), 0.9)
+    this.stone = weathered((ground as T.MeshStandardMaterial).clone(), 1.2)
     for (const m of [this.paint, this.stone]) {
       m.vertexColors = true
       m.color.setHex(0xffffff)
@@ -164,7 +164,7 @@ export class Surround extends T.Group {
     for (const [parts, material] of [[solid, this.paint], [lit, this.glow], [rock, this.stone]] as const) {
       if (!parts.length) continue
       const whole = mergeGeometries(parts)
-      if (material !== this.glow) dusk(whole, place === 'outpost' ? 0.55 : 0.62)
+      if (material !== this.glow) dusk(whole, place === 'outpost' ? 0.8 : 0.62)
       const mesh = new T.Mesh(whole, material)
       mesh.receiveShadow = material !== this.glow
       mesh.frustumCulled = false
@@ -323,13 +323,15 @@ export class Surround extends T.Group {
       const d = Math.max(Math.abs(x) - fieldWidth / 2, Math.abs(z) - fieldHeight / 2, 0)
       return 0.05 + 0.75 * Math.exp(-d * d / 90)
     }
-    const sheet = new T.PlaneGeometry(120, 120, 100, 100).rotateX(-Math.PI / 2)
+    const sheet = new T.PlaneGeometry(120, 120, 120, 120).rotateX(-Math.PI / 2)
     const at = sheet.attributes.position
     for (let i = 0; i < at.count; i++) {
       const x = at.getX(i), z = at.getZ(i)
       const d = Math.max(Math.abs(x) - fieldWidth / 2 - 0.8, Math.abs(z) - fieldHeight / 2 - 0.8, 0)
       const roll = Math.sin(x * 0.31 + 1) * Math.cos(z * 0.27) + 0.5 * Math.sin(x * 0.7 - z * 0.5)
-      at.setY(i, -0.16 + Math.min(1, d / 5) * (roll * 0.42 + 0.12 * Math.sin(x * 1.9 + z) * Math.sin(z * 1.6)) - Math.min(0.5, d * 0.03))
+      // Level with the squad's boots where the board stops, tucked under it inside.
+      const under = Math.abs(x) < fieldWidth / 2 - 0.1 && Math.abs(z) < fieldHeight / 2 - 0.1
+      at.setY(i, (under ? -0.16 : -0.015) + Math.min(1, d / 5) * (roll * 0.42 + 0.12 * Math.sin(x * 1.9 + z) * Math.sin(z * 1.6)) - Math.min(0.5, d * 0.03))
     }
     rock.push(smooth(sheet, soil, fade))
     for (let i = 0; i < (light ? 60 : 260); i++) {
