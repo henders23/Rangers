@@ -388,20 +388,20 @@ export function encounter(b: Battle) {
     vessel(
       'e' + i,
       e.model,
-      b.enemies.length === 3 ? [0.24, 0.74, 0.72][i] : 0.54,
+      b.enemies.length === 3 ? [0.24, 0.8, 0.72][i] : 0.54,
       b.enemies.length === 3
-        ? [-0.02, 0.11, -0.15][i]
+        ? [-0.01, 0.17, -0.17][i]
         : b.enemies.length === 1
           ? 0
           : (b.flight.length ? 0.075 : 0.105) - i * 0.3,
-      b.enemies.length === 3 ? (i ? 0.43 : 0.53) : b.enemies.length === 1 ? 0.88 : 0.61,
+      b.enemies.length === 3 ? [0.58, 0.4, 0.44][i] : b.enemies.length === 1 ? 0.88 : 0.61,
       e.model === 'raider' ? 2.09 : -1.05,
     ),
   )
   // Nobody flies in a line. Depth gives the drifting lens something to slide past.
   for (const [id, obj] of objects) {
     const i = Number(id.slice(1))
-    obj.position.z = id[0] === 'p' ? 0.1 : id[0] === 'a' ? -0.45 - 0.12 * i : id[0] === 'f' ? 0.22 : [0.06, -0.3, 0.2][i] ?? 0
+    obj.position.z = id[0] === 'p' ? 0.1 : id[0] === 'a' ? -0.45 - 0.12 * i : id[0] === 'f' ? 0.22 : [0.1, -0.5, 0.24][i] ?? 0
   }
   // Resume after boarding with the previously removed ships already hidden.
   b.enemies.forEach((e, i) => (objects.get('e' + i)!.visible = !!e.hp))
@@ -456,6 +456,8 @@ export function syncShips(b: Battle) {
     const obj = objects.get(id)!
     const heat = hp > 0 ? (0.62 - hp / max) / 0.62 : 0
     if (!dying.has(id)) hurt(obj, heat)
+    const w = woundOf(obj)
+    if (w) w.far.value = Math.min(0.62, Math.max(0, -obj.position.z * 1.15))
     return heat > 0 && animated() ? [{ at: obj.position, size: obj.scale.x, heat, seed, ship: woundOf(obj)?.found ? obj : undefined, seats: woundOf(obj)?.seats.value }] : []
   }
   guns.fires = [
