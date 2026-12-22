@@ -57,6 +57,26 @@ function glowTexture() {
   return map
 }
 
+// A star is a hard point with a long, thin falloff. Half floats keep it from
+// banding into rings across a dark sky.
+function starTexture() {
+  const size = 256
+  const pixels = new Uint16Array(size * size * 4)
+  const one = T.DataUtils.toHalfFloat(1)
+  for (let i = 0; i < size * size; i++) {
+    const r = Math.min(1, Math.hypot((i % size) - 127.5, Math.floor(i / size) - 127.5) / 127)
+    const edge = (1 - r) ** 2
+    const v = 9 * Math.max(0, 1 - r / 0.045) ** 0.5 + (0.03 / (r + 0.035) - 0.028) * edge
+    pixels.set([one, one, one, 0], i * 4)
+    pixels.fill(T.DataUtils.toHalfFloat(Math.max(0, v)), i * 4, i * 4 + 3)
+    pixels[i * 4 + 3] = one
+  }
+  const map = new T.DataTexture(pixels, size, size, T.RGBAFormat, T.HalfFloatType)
+  map.magFilter = T.LinearFilter
+  map.needsUpdate = true
+  return map
+}
+
 type Update = (seconds: number, progress: number, aspect: number) => void
 
 // The title screen and the opening share one small set: a star field, a
@@ -66,7 +86,7 @@ export class Cinema {
   readonly group = new T.Group()
   private glow = glowTexture()
   private stars = this.field(1800, 41, 90, 210, 0.85)
-  private world = globe(1)
+  private world = globe(1, true)
   private halo: T.Sprite
   private sun: T.Sprite
   private key = new T.DirectionalLight(0xffdfb8, 3.4)
@@ -89,6 +109,7 @@ export class Cinema {
     this.key.shadow.bias = -0.0003
     this.halo = this.sprite(0x4aa8ff, 0.5)
     this.sun = this.sprite(0xffd9a0, 0.95)
+    this.sun.material.map = starTexture()
     this.group.add(this.stars, this.world, this.halo, this.sun, this.key, this.key.target, this.rim, this.fill,
       this.accent, this.props)
   }
@@ -126,7 +147,8 @@ export class Cinema {
     this.world.scale.setScalar(radius)
     this.halo.material.color.setHex(sky)
     this.halo.position.set(x, y, z - radius * 0.4)
-    this.halo.scale.setScalar(radius * 3.5)
+    this.halo.scale.setScalar(radius * 2.5)
+    this.halo.material.opacity = 0.16
   }
   private ship(name: Ship, size: number) {
     const pivot = new T.Group()
@@ -142,25 +164,55 @@ export class Cinema {
   // The crossing: three nested rings carrying a slow procession of beacons.
   private gate(radius: number) {
     const ring = new T.Group()
-    const steel = new T.MeshStandardMaterial({ color: 0x4d5f72, metalness: 0.6, roughness: 0.5 })
-    const light = new T.MeshBasicMaterial({ color: 0x7fe4ff })
-    ring.add(new T.Mesh(new T.TorusGeometry(radius, radius * 0.034, 10, 96), steel))
-    ring.add(new T.Mesh(new T.TorusGeometry(radius * 0.93, radius * 0.007, 6, 96), light))
-    const blocks = new T.InstancedMesh(new T.BoxGeometry(0.12, 0.17, 0.22).scale(radius, radius, radius), steel, 24)
-    const lamps = new T.InstancedMesh(new T.BoxGeometry(0.02, 0.07, 0.23).scale(radius, radius, radius), light, 24)
-    const spot = new T.Object3D()
-    for (let i = 0; i < 24; i++) {
-      const a = (i / 24) * Math.PI * 2
-      spot.position.set(Math.cos(a) * radius, Math.sin(a) * radius, 0)
-      spot.rotation.z = a
-      spot.scale.setScalar(i % 6 ? 0.72 : 1.45)
+    const steel = weathered(new T.MeshStandardMaterial({ color: 0xffffff, metalness: 0.55, roughness: 0.55 }), 0.7 / radius)
+    const box = new T.BoxGeometry()
+    const next = random(97)
+    const plates = new T.InstancedMesh(box, steel, 1500)
+    const lamps = new T.InstancedMesh(box, new T.MeshBasicMaterial(), 420)
+    const spot = new T.Object3D(), shade = new T.Color()
+    plates.count = lamps.count = 0
+    // Everything hangs off an angle, a distance from the rim and a depth.
+    const put = (mesh: T.InstancedMesh, a: number, out: number, z: number, w: number, h: number, d: number, tint: number, glow = 1, lean = 0) => {
+      const r = radius * (1 + out)
+      spot.position.set(Math.cos(a) * r, Math.sin(a) * r, z * radius)
+      spot.rotation.set(0, 0, a + lean)
+      spot.scale.set(w * radius, h * radius, d * radius)
       spot.updateMatrix()
-      blocks.setMatrixAt(i, spot.matrix)
-      lamps.setMatrixAt(i, spot.matrix)
+      mesh.setMatrixAt(mesh.count, spot.matrix)
+      mesh.setColorAt(mesh.count++, shade.setHex(tint).multiplyScalar(glow))
     }
-    const veil = this.sprite(0x3fb4ff, 0.34)
-    veil.scale.setScalar(radius * 2.5)
-    ring.add(blocks, lamps, veil)
+    const tones = [0x3b3e40, 0x4a4b49, 0x2b2e31, 0x565048, 0x38332f]
+    const turn = Math.PI * 2
+    for (let i = 0; i < 120; i++) {
+      const a = (i / 120) * turn, step = turn / 120
+      // Pressure spine, then armour that never quite lines up.
+      put(plates, a, 0, 0, 0.042, step * 1.05, 0.1, 0x202326)
+      if (next() > 0.1) put(plates, a, 0.036 + next() * 0.008, 0, 0.022 + next() * 0.018, step * (0.72 + 0.24 * next()), 0.13 + next() * 0.05, tones[Math.floor(next() * 5)])
+      put(plates, a, -0.032, i % 2 ? 0.038 : -0.038, 0.014, step * 0.8, 0.026, 0x34373a)
+      for (const z of [0.063, -0.063]) if (next() > 0.4) put(plates, a + next() * step * 0.4, next() * 0.02, z, 0.02 + next() * 0.024, step * (0.2 + next() * 0.4), 0.012 + next() * 0.028, tones[Math.floor(next() * 5)])
+      put(lamps, a, -0.044, 0, 0.004, step * 0.34, 0.012, 0x7fd8ff, i % 3 ? 1.6 : 3.2)
+    }
+    // Eight engine houses, with the masts and radiators bolted on over the years.
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * turn + 0.12, main = k % 2 === 0 ? 1.35 : 0.85
+      put(plates, a, 0.045, 0, 0.13 * main, 0.17 * main, 0.24 * main, 0x3d3f3f)
+      put(plates, a, 0.12 * main, 0, 0.06 * main, 0.11 * main, 0.16 * main, 0x514b43)
+      put(plates, a, -0.045 * main, 0, 0.05 * main, 0.06 * main, 0.1 * main, 0x26292c)
+      for (const side of [-1, 1]) {
+        put(plates, a + side * 0.105 * main, 0.05, 0, 0.075 * main, 0.05 * main, 0.17 * main, 0x2e3134)
+        put(plates, a + side * 0.05 * main, 0.19 * main, 0.03 * side, 0.11 * main, 0.006, 0.006, 0x5a5a58)
+        put(plates, a + side * 0.17 * main, 0.09, 0, 0.09 * main, 0.012, 0.15 * main, 0x443a33, 1, side * 0.25)
+        put(lamps, a + side * 0.05 * main, 0.245 * main, 0.03 * side, 0.007, 0.007, 0.007, 0xff3a20, 4)
+      }
+      for (let i = 0; i < 26; i++) {
+        const side = i % 2 ? 1 : -1
+        put(plates, a + (next() - 0.5) * 0.15 * main, 0.045 + (next() - 0.5) * 0.11 * main, side * 0.12 * main, 0.01 + next() * 0.03, 0.01 + next() * 0.04, 0.012 + next() * 0.03, tones[Math.floor(next() * 5)])
+        if (i < 13) put(lamps, a + (next() - 0.5) * 0.14 * main, 0.045 + (next() - 0.5) * 0.1 * main, side * 0.124 * main, 0.003, 0.004, 0.004, next() > 0.2 ? 0xffc880 : 0x9fdcff, 1.8)
+      }
+    }
+    const veil = this.sprite(0x2f88c4, 0.1)
+    veil.scale.setScalar(radius * 2.3)
+    ring.add(plates, lamps, veil)
     this.props.add(ring)
     return ring
   }
@@ -220,18 +272,57 @@ export class Cinema {
       piece(w, h, 0.8, x, (color === 0x5b3326 ? 0.9 : 0) - 0.17 + h / 2, z, color).rotation.y = x * 0.2
     for (const y of [3.7, 4]) piece(26, 0.12, 0.12, 0, y, -4.9, 0x4e3f34)
   }
-  private platform() {
-    const deck = new T.Mesh(new T.CylinderGeometry(3.1, 3.3, 0.16, 64),
-      new T.MeshStandardMaterial({ color: 0x1b2733, metalness: 0.55, roughness: 0.42 }))
-    deck.position.set(0.1, -0.08, -0.4)
-    deck.receiveShadow = true
-    this.props.add(deck)
-    for (const [r, color] of [[2.95, 0xff9b3d], [2.2, 0x2d6d92]]) {
-      const ring = new T.Mesh(new T.RingGeometry(r - 0.02, r, 96), new T.MeshBasicMaterial({ color }))
-      ring.rotation.x = -Math.PI / 2
-      ring.position.set(0.1, 0.004, -0.4)
-      this.props.add(ring)
+  // A landing pad with years of boots, fuel and bad approaches on it.
+  private platform(indoors = false) {
+    const next = random(23)
+    const base = weathered(new T.MeshStandardMaterial({ color: 0xffffff, metalness: 0.5, roughness: 0.6 }), 1.3)
+    const plates = new T.InstancedMesh(new T.BoxGeometry(), base, 700)
+    const lamps = new T.InstancedMesh(new T.BoxGeometry(), new T.MeshBasicMaterial(), 60)
+    plates.count = lamps.count = 0
+    plates.castShadow = plates.receiveShadow = true
+    const spot = new T.Object3D(), shade = new T.Color()
+    const put = (mesh: T.InstancedMesh, x: number, y: number, z: number, w: number, h: number, d: number, tint: number, glow = 1, turn = 0) => {
+      spot.position.set(x, y, z)
+      spot.rotation.set(0, turn, 0)
+      spot.scale.set(w, h, d)
+      spot.updateMatrix()
+      mesh.setMatrixAt(mesh.count, spot.matrix)
+      mesh.setColorAt(mesh.count++, shade.setHex(tint).multiplyScalar(glow))
     }
+    const wide = 9, deep = 5
+    put(plates, 0, -0.14, 0, wide * 1.12, 0.2, deep * 1.12, 0x15181a)
+    // Deck plates, each a slightly different age.
+    for (let x = -wide / 2 + 0.375; x < wide / 2; x += 0.75)
+      for (let z = -deep / 2 + 0.375; z < deep / 2; z += 0.75) {
+        const old = next()
+        put(plates, x, -0.045 - next() * 0.005, z, 0.735, 0.09, 0.735, old > 0.9 ? 0x4a3527 : old > 0.5 ? 0x34383a : 0x2b2f32)
+        if (old < 0.16) for (let i = 0; i < 5; i++) put(plates, x, 0.002, z - 0.24 + i * 0.12, 0.6, 0.012, 0.03, 0x181b1d)
+      }
+    if (indoors) {
+      this.props.add(plates)
+      return
+    }
+    // Worn hazard edging, rail posts and approach lamps.
+    for (let i = 0; i < 40; i++) {
+      const x = -wide / 2 + (i + 0.5) * (wide / 40)
+      if (next() > 0.14) put(plates, x, 0.002, -deep / 2 + 0.11, wide / 40, 0.008, 0.15, i % 2 ? 0x8f5a1c : 0x131415)
+    }
+    for (let i = 0; i <= 9; i++) {
+      const x = -wide / 2 + i
+      put(plates, x, 0.2, -deep / 2 - 0.06, 0.05, 0.5, 0.05, 0x3a3d3e)
+      put(lamps, x, 0.47, -deep / 2 - 0.06, 0.035, 0.03, 0.035, i % 3 ? 0xffa040 : 0xff3020, 2.6)
+      if (i < 9 && i !== 4) for (const y of [0.24, 0.42]) put(plates, x + 0.5, y, -deep / 2 - 0.06, 1, 0.022, 0.022, 0x4c4a46)
+    }
+    for (const [x, z, w, h, d, color, turn] of [
+      [2.7, -1.6, 0.8, 0.52, 0.6, 0x4a4334, 0.2], [2.75, -1.62, 0.5, 0.3, 0.42, 0x5b3326, -0.3],
+      [3.5, -1.2, 0.6, 0.66, 0.6, 0x363f40, -0.1], [-2.7, -1.75, 0.9, 0.44, 0.55, 0x3c4142, -0.25], [-3.5, -1.3, 0.6, 0.6, 0.6, 0x4a4334, 0.4],
+    ]) {
+      const up = color === 0x5b3326 ? 0.52 : 0
+      put(plates, x, up + h / 2, z, w, h, d, color, 1, turn)
+      put(plates, x, up + h * 0.5, z, w * 1.03, 0.035, d * 1.03, 0x1f2224, 1, turn)
+      put(plates, x, up + h - 0.02, z, w * 1.03, 0.04, d * 1.03, 0x2b2e2f, 1, turn)
+    }
+    this.props.add(plates, lamps)
   }
   mount(name: Scene, roster: Roster, light: boolean) {
     this.props.clear()
@@ -251,7 +342,7 @@ export class Cinema {
     else this[name](roster, light)
   }
   private title(roster: Roster, light: boolean) {
-    this.planet(0x14304e, 0xc9894f, 12, -10, -26, -62, 34, 0x3d8dff)
+    this.planet(0x1d3040, 0xb5794a, 12, -10, -26, -62, 34, 0x3d8dff)
     this.sun.position.set(-34, 13, -90)
     this.sun.scale.setScalar(46)
     this.platform()
@@ -273,7 +364,7 @@ export class Cinema {
     }
   }
   private crossing() {
-    this.planet(0x16406b, 0x8ed6a8, 31, 26, -21, -74, 27, 0x58b6ff)
+    this.planet(0x1d3c50, 0x93905c, 31, 26, -21, -74, 27, 0x58b6ff)
     this.sun.position.set(-52, 20, -120)
     this.sun.scale.setScalar(52)
     const ring = this.gate(5.2)
@@ -298,9 +389,22 @@ export class Cinema {
     this.sun.position.set(6, 4, -95)
     this.sun.scale.setScalar(80)
     this.sun.material.color.setHex(0x3a6d8f)
-    const dust = this.field(900, 7, 3, 34, 0.5, 0x3f7f98)
+    const dust = this.field(1500, 7, 3, 34, 0.13, 0x3f7f98)
     const debris = this.field(260, 19, 2, 13, 0.07, 0xbfe6ff)
-    this.props.add(dust, debris)
+    // Hull plate, torn frames and frozen cargo, all of it still turning.
+    const next = random(61)
+    const shards = Array.from({ length: 90 }, () => {
+      const near = next() ** 2
+      return {
+        at: new T.Vector3((next() - 0.5) * (5 + 14 * near), (next() - 0.5) * (3 + 8 * near), -1 - next() * 17),
+        size: new T.Vector3(0.03 + 0.24 * next() ** 3, 0.008 + 0.02 * next(), 0.03 + 0.2 * next() ** 2),
+        turn: next() * 6, rate: 0.05 + 0.3 * next(),
+      }
+    })
+    const scrap = new T.InstancedMesh(new T.BoxGeometry(), weathered(new T.MeshStandardMaterial({ color: 0x5a6266, metalness: 0.6, roughness: 0.5 }), 1.2), shards.length)
+    scrap.frustumCulled = false
+    const spot = new T.Object3D()
+    this.props.add(dust, debris, scrap)
     this.key.color.setHex(0x8fd0e6)
     this.key.position.set(5, 6, -6)
     this.fill.intensity = 0.32
@@ -318,8 +422,16 @@ export class Cinema {
       dust.rotation.y = t * 0.012
       debris.rotation.y = -t * 0.02
       debris.rotation.x = t * 0.008
+      shards.forEach(({ at, size, turn, rate }, i) => {
+        spot.position.copy(at)
+        spot.rotation.set(turn + t * rate, turn * 2 + t * rate * 0.6, turn)
+        spot.scale.copy(size)
+        spot.updateMatrix()
+        scrap.setMatrixAt(i, spot.matrix)
+      })
+      scrap.instanceMatrix.needsUpdate = true
       convoy.forEach((body, i) => {
-        body.position.set(-1.9 + i * 1.75 + u * 0.7, 0.75 - i * 0.62, -3.6 - i * 3.4 - u * 2.2)
+        body.position.set(-1.5 + i * 1.45 + u * 0.5, 0.55 - i * 0.5, -1.4 - i * 2.8 - u * 1.8)
         body.rotation.set(0.12 + 0.05 * i + u * 0.12 * (i - 1), 2.7 + u * 0.09, u * 0.16 * (i - 1))
         // One by one, the convoy goes dark.
         const out = ease((u - 0.36 - i * 0.14) / 0.05)
@@ -327,15 +439,15 @@ export class Cinema {
         lamps[i].material.opacity = (1 - out) * flicker
       })
       const fade = ease((u - 0.36) / 0.5)
-      this.key.intensity = mix(3.6, 0.5, fade)
-      this.rim.intensity = mix(2.2, 0.25, fade)
+      this.key.intensity = mix(5, 1.3, fade)
+      this.rim.intensity = mix(3.4, 0.8, fade)
       this.sun.material.opacity = mix(0.75, 0.22, fade)
       this.camera.position.set(mix(1.8, 0.4, ease(u)), mix(0.9, 0.35, u), mix(4.4, 3.4, u))
       this.camera.lookAt(0.2, 0.05, -5)
     }
   }
   private signal() {
-    this.planet(0x2a1236, 0x8c3b5c, 77, -30, 16, -80, 20, 0xb04bff)
+    this.planet(0x201426, 0x7c4650, 77, -30, 16, -80, 20, 0xb04bff)
     this.sun.position.set(24, 4, -110)
     this.sun.scale.setScalar(44)
     this.rim.color.setHex(0xb070ff)
@@ -376,7 +488,7 @@ export class Cinema {
     }
   }
   private rangers(roster: Roster, light: boolean) {
-    this.planet(0x14304e, 0xc9894f, 12, 22, -20, -74, 26, 0x3d8dff)
+    this.planet(0x1d3040, 0xb5794a, 12, 22, -20, -74, 26, 0x3d8dff)
     this.sun.position.set(-20, 7, -90)
     this.sun.scale.setScalar(64)
     this.platform()
@@ -396,7 +508,7 @@ export class Cinema {
   private reckoning(roster: Roster, light: boolean) {
     this.world.visible = this.halo.visible = this.sun.visible = this.stars.visible = false
     this.hangar()
-    this.platform()
+    this.platform(true)
     const crew = this.lineup(roster, 4, light)
     this.key.color.setHex(0xffc48f)
     this.key.position.set(-3.5, 5, 1.2)
@@ -418,7 +530,7 @@ export class Cinema {
     }
   }
   private vanguard() {
-    this.planet(0x16406b, 0x8ed6a8, 31, -21, -23, -70, 27, 0x58b6ff)
+    this.planet(0x1d3c50, 0x93905c, 31, -21, -23, -70, 27, 0x58b6ff)
     this.sun.position.set(20, 9, -120)
     this.sun.scale.setScalar(60)
     const ship = this.ship('vanguard', 6.4)
@@ -447,6 +559,11 @@ export class Cinema {
     this.update(seconds, progress, aspect)
     this.camera.updateProjectionMatrix()
     this.camera.updateMatrixWorld()
+    // The visible star lights the world, with a little cheat towards the lens.
+    const sun = this.world.material.uniforms.light.value as T.Vector3
+    sun.copy(this.sun.position).sub(this.world.position).normalize().transformDirection(this.camera.matrixWorldInverse)
+    sun.z = Math.abs(sun.z) * 0.25 + 0.06
+    sun.normalize()
     this.stars.position.copy(this.camera.position)
   }
 }

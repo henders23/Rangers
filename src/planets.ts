@@ -28,6 +28,8 @@ varying vec3 vNormal;
 uniform vec3 low,high;
 uniform float salt;
 uniform int kind;
+uniform vec3 light;
+uniform float close;
 float hash(vec3 p){
  p=fract(p*.1031);
  p+=dot(p,p.yzx+33.33);
@@ -48,8 +50,41 @@ float field(vec3 p){
  }
  return s;
 }
+// A world filling half the frame needs coastlines, weather and a night side.
+vec3 portrait(vec3 n, vec3 p){
+ vec3 warp=vec3(field(p*2.3+salt),field(p*2.3+salt+19.),field(p*2.3+salt+47.))-.5;
+ float h=field(p*2.6+warp*1.9+salt)+.16*(field(p*17.+salt)-.5);
+ float shore=smoothstep(.5,.512,h);
+ float relief=field(p*31.+warp*4.);
+ vec3 ground=mix(high*.42,high*.85,smoothstep(.5,.68,h))*(.55+.75*relief);
+ ground=mix(ground,vec3(.23,.2,.17),smoothstep(.45,.75,field(p*8.+salt*2.))*.65);
+ vec3 sea=low*mix(.42,.85,smoothstep(.41,.5,h));
+ vec3 albedo=mix(sea,ground,shore);
+ float ice=smoothstep(.86,.94,abs(p.y)+(h-.5)*.35);
+ albedo=mix(albedo,vec3(.72,.77,.8),ice);
+ vec3 q=p*vec3(3.2,5.4,3.2)+warp*3.4+salt*.7;
+ float sky=field(q)+.28*(field(q*6.3)-.5);
+ float cloud=smoothstep(.5,.78,sky);
+ float under=smoothstep(.5,.78,field(q+vec3(.05,.03,0.)));
+ albedo*=1.-.45*under*(1.-cloud);
+ float sun=dot(n,light), day=smoothstep(-.06,.32,sun)*max(sun+.05,0.);
+ float glint=pow(max(dot(reflect(-light,n),vec3(0.,0.,1.)),0.),38.)*(1.-shore)*(1.-cloud);
+ albedo=mix(albedo,vec3(.8,.82,.84),cloud*.88);
+ vec3 dusk=mix(vec3(1.,.42,.16),vec3(1.),smoothstep(0.,.3,sun));
+ vec3 c=albedo*day*dusk*1.5+vec3(1.,.85,.6)*glint*.18;
+ float town=smoothstep(.71,.8,noise(p*74.))*smoothstep(.5,.66,field(p*9.+3.))*shore;
+ c+=vec3(1.,.55,.2)*town*(1.-smoothstep(-.12,.04,sun))*(1.-cloud)*.5;
+ float rim=pow(1.-max(n.z,0.),3.2);
+ c+=vec3(.2,.42,.72)*rim*smoothstep(-.25,.5,sun)*.95;
+ return c*.5+albedo*.004;
+}
 void main(){
  vec3 n=normalize(vNormal), p=vPoint;
+ if(close>.5){
+  gl_FragColor=vec4(portrait(n,p),1.);
+  #include <colorspace_fragment>
+  return;
+ }
  float rim=pow(1.-max(n.z,0.),3.);
  float f=field(p*3.+salt);
  vec3 albedo;
@@ -67,15 +102,16 @@ void main(){
     albedo=mix(albedo,vec3(.96),smoothstep(.56,.78,cloud)*.77);
     albedo=mix(albedo,vec3(.8,.9,1.),smoothstep(.94,1.14,abs(p.y)+f*.24));
   }
-  float light=dot(n,normalize(vec3(-.93,.34,.39)));
-  albedo*=.028+max(0.,light)*1.42;
-  albedo+=vec3(.16,.39,.74)*rim*(.48+max(light,0.));
+  float lit=dot(n,light);
+  albedo*=.028+max(0.,lit)*1.42;
+  albedo+=vec3(.16,.39,.74)*rim*(.48+max(lit,0.));
  }
  gl_FragColor=vec4(albedo,1.);
  #include <colorspace_fragment>
 }`
 const sphere = new T.SphereGeometry(1, 56, 36)
-export function globe(kind: number) {
+const fine = new T.SphereGeometry(1, 160, 100)
+export function globe(kind: number, close = false) {
   const mat = new T.ShaderMaterial({
     vertexShader,
     fragmentShader,
@@ -84,16 +120,19 @@ export function globe(kind: number) {
       high: { value: new T.Color() },
       salt: { value: 0 },
       kind: { value: kind },
+      close: { value: close ? 1 : 0 },
+      // Direction to the sun, as the camera sees it.
+      light: { value: new T.Vector3(-0.93, 0.34, 0.39).normalize() },
     },
   })
-  return new T.Mesh(sphere, mat)
+  return new T.Mesh(close ? fine : sphere, mat)
 }
 
 // Chart coordinates are percentages, like the HTML selection rings. The horizontal
 // span stays at 100 world units, and the vertical span follows the panel aspect.
 export class Orrery {
   readonly camera = new T.OrthographicCamera(-50, 50, 30, -30, 0.1, 250)
-  private worlds = [0, 1, 2, 3].map(globe)
+  private worlds = [0, 1, 2, 3].map((kind) => globe(kind))
   private rings = new T.Group()
   private sys?: System
   private derelict?: T.Group
