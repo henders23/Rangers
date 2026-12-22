@@ -1,4 +1,4 @@
-import { raids, shockDamage, strikeTeam, raidWave, waveRound, type Raid } from './operations.ts'
+import { raids, setPieces, shockDamage, strikeTeam, raidWave, waveRound, type Raid, type StoryPlan } from './operations.ts'
 import { equipEnemy, staff, missionForce, shipForce, type Body, type Force, type Faction } from './opposition.ts'
 import { fieldCells, fieldWidth, heightAt, installField, passable, type Battlefield, type Site } from './battlefield.ts'
 import { blastPlan } from './blast.ts'
@@ -117,6 +117,9 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
     taken: 0,
     executed: 0,
     raid: undefined as Raid | undefined,
+    plan: undefined as StoryPlan | undefined,
+    // Some of the other side have never done this before. What everyone calls them.
+    green: '',
     weakened: false,
     field: undefined as Battlefield | undefined,
     terrain: -1,
@@ -224,10 +227,13 @@ export function defendVanguard(kits: boolean, roster: Roster) {
   t.log = 'Boarding pod breached the hangar. Three breachers, and a fourth still in the pod. Kill all of them before they arm their charges.'
   return t
 }
-export function strike(g: Campaign, raid: Raid) {
-  const plan = raids[raid]
+export function strike(g: Campaign, job: Raid | StoryPlan) {
+  const own = job === 'toll' || job === 'ninth' ? job : undefined
+  const plan = own ? setPieces[own] : raids[job as Raid]
+  const raid = own ? setPieces[own].mode : (job as Raid)
   const t = deploy(false, g.completed.includes('rescue'), { ...g.roster, slots: strikeTeam(g) })
   t.raid = raid
+  t.plan = own
   t.force = plan.force
   t.extraction = raid === 'hostage'
   if (raid === 'hunt') t.limit = 8
@@ -303,7 +309,7 @@ export function updateSight(t: Tactical) {
 export function expand(t: Tactical, site: Site, breach = false) {
   const fresh = !t.field
   installField(t, site, breach)
-  if (fresh && t.post) staff(t)
+  if (fresh && t.green) staff(t)
   if (fresh) reinforce(t)
   updateSight(t)
 }
@@ -317,7 +323,7 @@ function reinforce(t: Tactical) {
   // Out in the open there's nowhere to put that many people.
   const level = Math.min(t.terrain >= 0 ? 1.9 : 3, squad.reduce((sum, u) => sum + u.seasoned, 0) / squad.length)
   if (t.raid) t.wave = raidWave(t.raid)
-  else {
+  if (!t.raid || t.plan) {
     const walk = approach(t, t.exit, true)
     const taken = () => new Set(t.units.map((u) => u.pos))
     const open = (from: number) => fieldCells
@@ -344,6 +350,11 @@ function reinforce(t: Tactical) {
         u.hp = 0
       }
     }
+    if (t.plan) {
+      // The Concession pays for the good ones, and the more it's heard of you the more it pays for.
+      for (const slot of level >= 2 ? [2, 3, 0] : [2, 3]) add(slot, false)
+      for (const u of t.units) if (u.hostile && u.hp) u.hp = u.max += u.leader ? 12 : 2
+    } else {
     const crew = t.units.filter((u) => u.hostile).length
     const machines = t.force === 'machine'
     if ((crew < 4 || t.stiff) && !rookie && !machines && !t.defending) add(3, false)
@@ -354,6 +365,7 @@ function reinforce(t: Tactical) {
     // Machines never needed the numbers.
     if (!rookie && !t.defending && !machines && level >= 2) add(5, true, 2)
     t.wave = t.defending ? 2 : waveRound
+    }
   }
   const names = new Set<string>()
   for (const u of t.units) {
@@ -686,7 +698,7 @@ export function act(
             ? 'Recorder recovered.'
             : t.extraction
               ? 'Engineer recovered.'
-              : 'Bridge secured.'
+              : t.green ? 'Notice served. The lights go out, one deck at a time.' : 'Bridge secured.'
     }
   } else if (cmd === 'watch' && living(t, true).length) {
     u.watch = reactionShots(u)
@@ -967,7 +979,7 @@ export function endTurn(t: Tactical, random = Math.random) {
 // Where each story job happens, and a layout that changes with the day.
 export function storySite(id: string, rescues: number): Site {
   if (id.startsWith('lifeline-')) return (['hangar', 'lab', 'station', 'wreck'] as const)[rescues % 4]
-  return id === 'witness' ? 'wreck' : id === 'sanctuary' ? 'outpost' : ['rescue', 'voices'].includes(id) ? 'lab' : 'station'
+  return id === 'witness' ? 'wreck' : id === 'sanctuary' ? 'outpost' : ['rescue', 'voices'].includes(id) ? 'lab' : id === 'errand' ? 'wreck' : 'station'
 }
 export const daySeed = (id: string, day: number) => {
   let h = 2166136261 ^ day
@@ -975,21 +987,28 @@ export const daySeed = (id: string, day: number) => {
   return (h ^ (h >>> 13)) >>> 0
 }
 export function storyDeck(id: string, kits: boolean, roster: Roster) {
-  const rescue = id === 'witness' || id.startsWith('lifeline-')
+  const rescue = id === 'witness' || id === 'ledger' || id.startsWith('lifeline-')
   const t = rescue ? extraction(kits, roster) : deploy(id === 'rescue', kits, roster)
   t.force = missionForce(id, roster.rescues)
   const maps: Record<string, number[]> = {
     voices: [2, 5, 12, 17, 21, 26, 30, 35, 38, 44],
     witness: [3, 10, 14, 17, 19, 27, 30, 36, 42],
     sanctuary: [4, 9, 13, 18, 21, 28, 33, 37, 43],
+    errand: [3, 10, 14, 17, 19, 27, 30, 36, 42],
+    ledger: [2, 9, 12, 17, 20, 27, 31, 35, 43],
     signal: [1, 4, 11, 14, 17, 12, 26, 29, 34, 38, 45],
   }
   if (maps[id]) {
     t.cover = maps[id]
     t.walls = [t.cover[2], t.cover[5], t.cover[7]]
-    if (id === 'witness') t.objective = 37
+    if (id === 'witness' || id === 'ledger') t.objective = 37
+    if (id === 'errand') {
+      t.objective = 37
+      t.green = 'Docker'
+    }
     if (id === 'signal') {
       t.post = true
+      t.green = 'Operator'
       t.objective = t.recorder = 0
     }
     if (id === 'signal' || id === 'sanctuary') {

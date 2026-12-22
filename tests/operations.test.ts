@@ -4,7 +4,7 @@ import * as T from 'three'
 import { newGame, resolve } from '../src/campaign.ts'
 import { heightAt, fieldCells, passable } from '../src/battlefield.ts'
 import { Interior } from '../src/interior.ts'
-import { contracts, raidKeys, raids, strikeTeam, type Raid } from '../src/operations.ts'
+import { contracts, raidKeys, raids, setPieces, strikeTeam, type Raid, type StoryPlan } from '../src/operations.ts'
 import { bindings, parseOptions } from '../src/preferences.ts'
 import { hire, settleSquad } from '../src/roster.ts'
 import { decodeCheckpoint } from '../src/save.ts'
@@ -16,20 +16,21 @@ import {
 
 const hit = () => 0, miss = () => 0.999
 
-function deploy(raid: Raid) {
+function deploy(raid: Raid | StoryPlan) {
   const g = newGame()
   hire(g, 3)
   return strike(g, raid)
 }
 
 test('every strike map connects both decks through stairs, including both entry points', () => {
+  const plans = { ...raids, ...setPieces }
   const camera = new TacticalCamera()
-  for (const raid of raidKeys) {
+  for (const raid of [...raidKeys, 'toll', 'ninth'] as const) {
     const t = deploy(raid), f = t.field!
-    assert.equal(raids[raid].rows.length, 12)
-    assert.ok(raids[raid].rows.every(row => row.length === 16))
-    assert.equal(new Set(t.units.map(u => u.pos)).size, 10)
-    assert.equal(f.steps.length, raids[raid].stairs.length * 2)
+    assert.equal(plans[raid].rows.length, 12)
+    assert.ok(plans[raid].rows.every(row => row.length === 16))
+    assert.equal(new Set(t.units.map(u => u.pos)).size, t.plan ? 12 : 10)
+    assert.equal(f.steps.length, plans[raid].stairs.length * 2)
     const seen = new Set([t.exit])
     for (const p of seen)
       for (const q of [p - 1, p + 1, p - 16, p + 16]) {

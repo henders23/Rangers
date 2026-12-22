@@ -1,4 +1,5 @@
 import { serve } from './quarters.ts'
+import { friends } from './conduct.ts'
 import type { Campaign, Mission } from './campaign.ts'
 
 import { ports, stations, sectors } from './chart.ts'
@@ -133,6 +134,8 @@ export function securePort(g: Campaign) {
 export function support(g: Campaign, m: Mission) {
   if (m.side !== undefined) return g.war.pact === m.side ? 3 : 2
   if (m.id === 'line') return 2
+  // Everybody you ever pulled out of anywhere, up to a point.
+  if (m.id === 'muster') return 1 + Math.min(2, Math.ceil(friends(g).length / 2))
   const promised =
     (m.id === 'gate' && g.completed.includes('line')) || m.id === 'seal' || (m.story >= 7 && g.alliance >= 0)
   // A raider skipper you once pulled out of the dark remembers it.

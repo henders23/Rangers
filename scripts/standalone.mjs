@@ -35,8 +35,11 @@ for (const x of out.filter((x) => /\.woff2?$/.test(x.fileName))) {
   styles = styles.replaceAll('/' + x.fileName, data('font/' + x.fileName.split('.').at(-1), x.source))
 }
 for (const image of ['orbit', 'orbit1', 'orbit2', 'orbit3', 'orbit4', 'orbit5', 'rangers', 'recruits', 'stills', 'officers', 'envoys']) {
+  // Each picture is stored once, however many rules use it.
   const path = '/' + image + '.webp'
-  styles = styles.replaceAll(path, data('image/webp', await readFile('public' + path)))
+  const uses = new RegExp('url\\(["\']?' + path.replace('.', '\\.') + '["\']?\\)', 'g')
+  if (!uses.test(styles)) continue
+  styles = styles.replace(uses, 'var(--art-' + image + ')') + ':root{--art-' + image + ':url(' + data('image/webp', await readFile('public' + path)) + ')}'
 }
 const icon = data('image/svg+xml', await readFile('public/ranger.svg'))
 const js = app.code.replaceAll('/ranger.svg', icon).replace(/<\/script/gi, '<\\/script')

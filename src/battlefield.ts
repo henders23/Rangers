@@ -1,4 +1,4 @@
-import { raids } from './operations.ts'
+import { deckPlan } from './operations.ts'
 import { equipEnemy } from './opposition.ts'
 import type { Tactical } from './tactics.ts'
 
@@ -144,7 +144,7 @@ export function passable(field: Battlefield | undefined, a: number, b: number) {
 
 export function installField(t: Tactical, site: Site, breach = false) {
   if (t.field) return
-  const plan = t.raid && raids[t.raid]
+  const plan = deckPlan(t)
   const rows = [...(plan || plans[site]).rows]
   if (t.landSeed % 2) rows.reverse()
   const map = rows.join('')

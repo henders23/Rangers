@@ -4,6 +4,8 @@ Captain RNS Vanguard across the Meridian frontier. Track a missing convoy, take 
 
 [Campaign design and roadmap](docs/CAMPAIGN.md)
 
+![The title screen, with the squad on the pad and Vanguard overhead](docs/title.jpg)
+
 ![RNS Vanguard at Vela Anchorage](docs/vela.jpg)
 
 ## Portable desktop build
@@ -231,13 +233,19 @@ Run `npm run balance` for a reproducible comparison of combat tactics. See [rele
 
 ## Campaign
 
-Each run has nine story missions across three acts. The mission board keeps optional contracts available between story operations and after the ending.
+The campaign is fifteen story missions in five acts. Each act opens on a title card that remembers what you did. The mission board keeps optional contracts available between story operations and after the ending.
 
 1. **The Silent Convoy** follows a distress call to Meridian Gate. Your gate policy grants access to a different lead and improves standing with the Patrol or Choir.
 2. **The First Signal** traces the crossing back to its engineer. Rescue the witness, capture the memory vault and choose a partner.
-3. **Borrowed Light** opens with a mission specific to your alliance. Your partner reinforces the final battle. Choose a custodian or give every port its own key.
+3. **Other People's Money** finds out who was paid while the gate was shut. Blow up a toll house, break up an auction, and decide what to do with the Concession's offer: refuse it, take the retainer, or take it and wear a wire.
+4. **Page Nine** goes after the man who signs the cheques. Fight off a bounty on your ship, or run an errand for him if you took his money. Raid the counting house, then beat the yacht *Perpetuity* in a ship battle and board her. Try him, shoot him, or put him to work.
+5. **Borrowed Light** calls in every favour. Friends you made earlier bring ships to Haven, and people you wronged don't. Your partner reinforces the final battle at Far Beacon. Choose a custodian or give every port its own key.
 
-Older campaigns that completed the crossing continue into Act II. Decisions save at the station. If you reload while deciding, the choice reopens without paying the mission reward twice.
+**The story so far**, on the bridge and in the log, lays out all five acts with what you chose, how each one ended and who owes you.
+
+![The story so far, part way through Act IV](docs/story.jpg)
+
+Older campaigns continue from where they stopped. A save that had already reached the last act of the old, shorter story skips straight to the new last act. Decisions save at the station. If you reload while deciding, the choice reopens without paying the mission reward twice.
 
 ### How hard
 
@@ -273,7 +281,9 @@ At +2 standing, sign a defense pact with one faction. Your partner also sends an
 
 ### Docks and supplies
 
-Open **Sector map**. Select a planet to preview the shortest route and press **Jump**. A hop takes one day. Missions and rest each take a day too. An SOS marks an attack. Launch the local defense contract before the stated day or raiders take the docks. Liberation is harder and pays more. Emergency repairs, travel and mission access remain open everywhere.
+Open **Sector map**. Colour shows who holds each region, and the borders move as orbits change hands. Ships on the chart are where the fleets really are, and tags mark story missions, clashes, distress calls, the trader and the patrol. Select a planet to see its jobs and preview the shortest route, then press **Jump**. A hop takes one day. Missions and rest each take a day too. An SOS marks an attack. Launch the local defense contract before the stated day or raiders take the docks. Liberation is harder and pays more. Emergency repairs, travel and mission access remain open everywhere.
+
+![The sector chart from Choir Spire](docs/chart.jpg)
 
 A civilian freighter moves daily and replenishes one unit of station supply. Meet it in port to sell charts or fund a full delivery, once every six days. Every capital ship upgrade uses one supply. Local missions raise standing with the station faction. The faction controlling the orbit sets refit prices. At +2 with that faction, upgrades cost 20% less. Negative standing costs 20% extra. A raider blockade still closes the shipyard even when your ally holds the orbit. A patrol moves every two days and sends a frigate to local contracts outside Meridian. Fleet clashes have their own reinforcements.
 

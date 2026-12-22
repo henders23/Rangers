@@ -77,6 +77,15 @@ function starTexture() {
   return map
 }
 
+// The title cuts between three set-ups for as long as nobody presses anything.
+const cuts = [22, 13, 12]
+export function titleShot(t: number) {
+  let at = t % cuts.reduce((a, b) => a + b), shot = 0
+  while (at >= cuts[shot]) at -= cuts[shot++]
+  // The first shot opens the show, so only the cuts after it dip to black.
+  const dim = Math.max(0, 1 - at / 0.7, 1 - (cuts[shot] - at) / 0.7)
+  return { shot, u: at / cuts[shot], dim }
+}
 type Update = (seconds: number, progress: number, aspect: number) => void
 
 // The title screen and the opening share one small set: a star field, a
@@ -349,19 +358,80 @@ export class Cinema {
     this.platform()
     const crew = this.lineup(roster, 4, light)
     const ship = this.ship('vanguard', 9.5)
-    this.rim.intensity = 5
-    this.fill.intensity = 1.1
-    this.key.intensity = 4
+    this.accent.color.setHex(0xff6a2c)
+    // Somebody else's war, a long way off: hulls trading fire above the horizon.
+    const far = [[5.5, 5.4, 'escort'], [9.5, 7.2, 'escort'], [16.5, 6.1, 'machine']] as const
+    far.forEach(([x, y, name], i) => {
+      const body = this.ship(name, 1.7 + (i === 2 ? 1 : 0))
+      body.position.set(x, y, -34)
+      body.rotation.set(0.15, i === 2 ? -0.9 : 1.9, 0)
+    })
+    const next = random(88)
+    const flashes = Array.from({ length: 9 }, (_, i) => {
+      const flash = this.sprite(i % 3 ? 0xffa45c : 0x9fd8ff, 0)
+      const [x, y] = far[i % 3]
+      flash.position.set(x + (next() - 0.5) * 2, y + (next() - 0.5) * 0.7, -33.5)
+      this.props.add(flash)
+      return { flash, beat: 2.3 + next() * 3.1, at: next() * 5, size: 0.7 + next() * 1.9 }
+    })
+    const tracers = Array.from({ length: 12 }, (_, i) => {
+      const line = new T.Mesh(new T.BoxGeometry(0.62, 0.028, 0.028), new T.MeshBasicMaterial({
+        color: i % 2 ? 0xff7a45 : 0x8fdcff, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+      }))
+      this.props.add(line)
+      const from = far[i % 2 ? 2 : i % 4 ? 1 : 0], to = far[i % 2 ? (i % 4 === 1 ? 0 : 1) : 2]
+      return { line, from, to, beat: 1.7 + next() * 1.6, at: next() * 4, lift: (next() - 0.5) * 0.8 }
+    })
+    const embers = this.field(150, 52, 1.2, 6, 0.028, 0xff9a52)
+    const motes = this.field(260, 53, 1.5, 9, 0.02, 0x9fc6de)
+    this.props.add(embers, motes)
     this.update = (t, _, aspect) => {
       const drift = Math.sin(t * 0.11)
+      const { shot, u } = titleShot(t)
+      this.world.rotation.y = t * 0.008
+      embers.rotation.set(t * 0.031, t * 0.05, t * 0.022)
+      motes.rotation.set(-t * 0.012, t * 0.021, 0)
+      flashes.forEach(({ flash, beat, at, size }) => {
+        const age = (t + at) % beat
+        flash.material.opacity = 0.95 * Math.exp(-age * 5)
+        flash.scale.setScalar(size * (0.5 + Math.min(1, age * 6)))
+      })
+      tracers.forEach(({ line, from, to, beat, at, lift }) => {
+        const k = ((t + at) % beat) / 0.8
+        line.visible = k < 1
+        line.position.set(mix(from[0], to[0], k), mix(from[1], to[1] + lift, k), -33.6)
+        line.rotation.z = Math.atan2(to[1] + lift - from[1], to[0] - from[0])
+      })
+      // Something on the pad is still burning, just out of frame.
+      this.accent.position.set(3.4, 0.7, -0.5)
+      this.accent.intensity = 9 + 2.2 * Math.sin(t * 7.3) + 1.6 * Math.sin(t * 12.7 + 1)
+      crew.paint(t)
       ship.position.set(1.6 + drift * 0.25, 3.05 + Math.sin(t * 0.23) * 0.07, -11)
       ship.rotation.set(0.2, 1.98 + drift * 0.03, 0.02 * Math.sin(t * 0.17))
-      this.world.rotation.y = t * 0.008
-      crew.paint(t)
+      this.rim.intensity = 5
+      this.fill.intensity = 1
+      this.key.intensity = 4
       const wide = aspect > 1.15
-      const reach = wide ? 5.1 : 5.6 / Math.max(0.62, aspect)
-      this.camera.position.set((wide ? -0.62 * aspect : 0.2) + drift * 0.1, 0.86, reach)
-      this.camera.lookAt((wide ? -0.6 * aspect : 0.2) + drift * 0.04, wide ? 0.98 : 0.35, -2)
+      if (!wide || shot === 0) {
+        // Low and slow, coming in on four people who have done this before.
+        const near = ease(Math.min(1, u * 1.15))
+        const reach = wide ? mix(5.5, 4.6, near) : 5.6 / Math.max(0.62, aspect)
+        this.camera.position.set((wide ? -0.36 * aspect : 0.2) + drift * 0.08, wide ? mix(0.8, 0.52, near) : 0.86, reach)
+        this.camera.lookAt((wide ? -0.33 * aspect : 0.2) + drift * 0.03, wide ? mix(1.02, 0.98, near) : 0.35, -2)
+      } else if (shot === 1) {
+        // Along the rank at eye level, keeping everyone right of the menu.
+        const x = mix(1.15, -0.42, u)
+        this.key.intensity = 2.6
+        this.rim.intensity = 8
+        this.camera.position.set(x - 0.42, 0.93, 1.62)
+        this.camera.lookAt(x - 0.5, 0.82, -0.4)
+      } else {
+        // Under the keel as she comes over.
+        ship.position.set(mix(-1.2, 3.4, u), 2.7, -7)
+        ship.rotation.set(-0.16, 1.86 + u * 0.12, 0.05)
+        this.camera.position.set(-1.9, 0.62, 4.9)
+        this.camera.lookAt(mix(-1.1, -0.3, u), 2.05, -6)
+      }
     }
   }
   private crossing(home = false) {

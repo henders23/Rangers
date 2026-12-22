@@ -1,5 +1,6 @@
 import * as T from 'three'
 import type { system } from './survey.ts'
+import { Backdrop } from './backdrop.ts'
 
 type System = ReturnType<typeof system>
 export const sunColors = ['#ffb45c', '#90cfff', '#ff8157']
@@ -137,6 +138,23 @@ export class Orrery {
   readonly camera = new T.OrthographicCamera(-50, 50, 30, -30, 0.1, 250)
   private worlds = [0, 1, 2, 3].map((kind) => globe(kind, kind === 1 || kind === 2))
   private rings = new T.Group()
+  private backdrop = new Backdrop()
+  // Two crossed falloffs: a tight glare and a wide one that reaches the first orbit.
+  private corona = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+    uniforms: { tint: { value: new T.Color() }, time: { value: 0 } },
+    vertexShader: 'varying vec2 vP; void main(){ vP=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: `varying vec2 vP; uniform vec3 tint; uniform float time;
+void main(){ float r=length(vP), a=atan(vP.y,vP.x);
+ float ray=.72+.16*sin(a*7.+time*.21)+.12*sin(a*17.-time*.13);
+ float g=.34*pow(max(0.,1.-r),2.4)*ray+.5*smoothstep(.3,.2,r)*smoothstep(.12,.2,r);
+ gl_FragColor=vec4(tint*g*1.7,g); }`,
+  }))
+  private moons = [0, 1, 2].map(() => globe(2))
+  private belt = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), new T.MeshStandardMaterial({ color: 0x8a7f74, roughness: 1 }), 420)
+  private rocks: { a: number; r: number; s: number; v: number }[] = []
+  private spot = new T.Object3D()
+  private span = 60
   private sys?: System
   private derelict?: T.Group
   constructor() {
@@ -155,11 +173,25 @@ export class Orrery {
       )
     }
     this.rings.rotation.set(1.18, -0.28, 0)
+    this.belt.frustumCulled = false
+    for (let i = 0; i < this.belt.count; i++) {
+      // A cheap spread that looks thrown rather than placed.
+      const n = (k: number) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x) }
+      this.rocks.push({ a: n(1) * Math.PI * 2, r: (n(2) + n(3) - 1) * 3.4, s: 0.07 + 0.3 * n(4) ** 4, v: 0.6 + n(5) * 0.8 })
+    }
+    this.moons.forEach((m, i) => {
+      m.material.uniforms.low.value.setHex([0x4a4640, 0x5a4a44, 0x3c4650][i])
+      m.material.uniforms.high.value.setHex([0x9a948a, 0xb09a88, 0x98a4b0][i])
+      m.material.uniforms.salt.value = 7 + i * 19
+    })
   }
   mount(stage: T.Group, sys: System, derelict: T.Group) {
     this.sys = sys
     this.derelict = derelict
-    stage.add(...this.worlds, this.rings)
+    stage.add(this.backdrop.mesh, this.corona, this.belt, ...this.worlds, ...this.moons, this.rings)
+    const glow = new T.Color(sunColors[sys.star])
+    this.corona.material.uniforms.tint.value.copy(glow)
+    this.backdrop.set({ seed: 11 + (sys.seed % 53), warm: glow.clone().multiplyScalar(0.28) })
     this.worlds.forEach((world, i) => {
       const u = world.material.uniforms
       if (i === 0) {
@@ -174,9 +206,12 @@ export class Orrery {
       world.rotation.z = (sys.seed % 11) * 0.04 - 0.2
     })
   }
-  resize(aspect: number) {
+  resize(renderer: T.WebGLRenderer, width: number, height: number) {
+    const aspect = width / height
     if (!this.sys || !this.derelict) return
     const span = 100 / aspect
+    this.span = span
+    this.backdrop.develop(renderer, Math.min(1600, Math.round(width)), Math.min(1000, Math.round(height)))
     this.camera.top = span / 2
     this.camera.bottom = -span / 2
     this.camera.updateProjectionMatrix()
@@ -191,9 +226,32 @@ export class Orrery {
     this.rings.scale.copy(this.worlds[3].scale)
     this.derelict.position.set(pos[1][0] - 50, (0.5 - pos[1][1] / 100) * span, 0)
     this.derelict.scale.setScalar(15 * factor)
+    this.corona.position.copy(this.worlds[0].position).z = -20
+    this.corona.scale.setScalar(42 * factor)
   }
   spin(time: number) {
     this.worlds.forEach((world, i) => (world.rotation.y = time * (0.024 + 0.006 * i)))
+    this.corona.material.uniforms.time.value = time
+    // Moons for whoever's big enough to keep one.
+    this.moons.forEach((m, i) => {
+      const home = this.worlds[[1, 2, 2][i]], a = time * (0.09 - 0.022 * i) + i * 2.4 + 0.6
+      const r = home.scale.x * (1.5 + i * 0.24)
+      m.position.set(home.position.x + Math.cos(a) * r, home.position.y + Math.sin(a) * r * 0.42, Math.sin(a) > 0 ? -12 : 14)
+      m.scale.setScalar(home.scale.x * [0.17, 0.22, 0.12][i])
+      m.rotation.y = time * 0.05
+    })
+    // The belt runs between the middle orbits.
+    const sun = this.worlds[0].position
+    const mean = this.sys ? (Math.hypot(this.worlds[2].position.x - sun.x, this.worlds[2].position.y - sun.y) + Math.hypot(this.worlds[3].position.x - sun.x, this.worlds[3].position.y - sun.y)) / 2 : 50
+    this.rocks.forEach(({ a, r, s, v }, i) => {
+      const at = a + time * 0.006 * v
+      this.spot.position.set(sun.x + Math.cos(at) * (mean + r), sun.y + Math.sin(at) * (mean + r), -14)
+      this.spot.rotation.set(a * 3 + time * 0.2 * v, a * 5, 0)
+      this.spot.scale.setScalar(s * Math.min(1, this.span / 49))
+      this.spot.updateMatrix()
+      this.belt.setMatrixAt(i, this.spot.matrix)
+    })
+    this.belt.instanceMatrix.needsUpdate = true
     if (this.derelict) this.derelict.rotation.z = 0.19 + 0.06 * Math.sin(time * 0.35)
   }
 }

@@ -3,6 +3,7 @@ import { weapons } from './soldierMotion.ts'
 import { Gunfire, type ActionCamera } from './actionCamera.ts'
 import { TacticalCamera } from './tacticalCamera.ts'
 import { Orrery } from './planets.ts'
+import { Atlas } from './atlas.ts'
 import type { system } from './survey.ts'
 import { Effects, lossEffect, luminous } from './effects.ts'
 import { FleetFire } from './fleetFire.ts'
@@ -246,7 +247,7 @@ function vessel(id: string, ship: Ship, x: number, y: number, size: number, angl
 }
 function clear(next: string) {
   renderer.shadowMap.enabled = keyLight.castShadow = (next === 'deck' || next === 'cinema') && !lightMode
-  if (mode === 'survey') canvas.removeAttribute('style')
+  if (mode === 'survey' || mode === 'sector') canvas.removeAttribute('style')
   if (mode === 'cinema') {
     scene.remove(cinema!.group)
     scene.add(...daylight)
@@ -415,7 +416,7 @@ export function syncShips(b: Battle) {
 }
 // Project shot endpoints to the screen. A beam can fade without redrawing the fleet.
 function streak(a: T.Vector3, b: T.Vector3, color: number) {
-  const camera = mode === 'deck' ? widened() : mode === 'survey' ? orrery.camera : perspective
+  const camera = mode === 'deck' ? widened() : mode === 'survey' ? orrery.camera : mode === 'sector' ? atlas!.camera : perspective
   camera.updateMatrixWorld()
   const bounds = canvas.getBoundingClientRect()
   const screen = (v: T.Vector3) => {
@@ -465,6 +466,25 @@ export function survey(sys: ReturnType<typeof system>) {
     chartSeed = sys.seed
     vessel('wreck', sys.wreck, 0, 0, 1, sys.wreck === 'raider' ? -1 : 2.05)
     orrery.mount(stage, sys, objects.get('wreck')!)
+  }
+  resize()
+}
+// The sector chart. Ships are where the war and the timetable say they are.
+let atlas: Atlas | undefined
+let chartKey = ''
+export function sector(control: number[], port: number, fleets: { model: Ship; port: number }[]) {
+  atlas ??= new Atlas()
+  const key = [control, port, fleets.map((f) => f.model + f.port)].join('|')
+  if (mode !== 'sector' || chartKey !== key) {
+    clear('sector')
+    chartKey = key
+    vessel('hero', 'vanguard', 0, 0, 1, 2.05)
+    const crowd = [1, 1, 1, 1, 1, 1]
+    fleets.forEach((f, i) => vessel('fleet' + i, f.model, 0, 0, 1, f.model === 'raider' ? -1 : 2.05))
+    atlas.mount(stage, control, [
+      { ship: objects.get('hero')!, port, slot: 0 },
+      ...fleets.map((f, i) => ({ ship: objects.get('fleet' + i)!, port: f.port, slot: crowd[f.port]++ })),
+    ])
   }
   resize()
 }
@@ -569,7 +589,7 @@ function widened() {
   return deckLens
 }
 export function resize() {
-  if (mode === 'survey') {
+  if (mode === 'survey' || mode === 'sector') {
     const box = document.querySelector('.systemScene')!.getBoundingClientRect()
     Object.assign(canvas.style, {
       left: box.left + 'px',
@@ -587,7 +607,8 @@ export function resize() {
   )
     renderer.setSize(w, h, false)
   const aspect = w / h
-  if (mode === 'survey') orrery.resize(aspect)
+  if (mode === 'survey') orrery.resize(renderer, w, h)
+  if (mode === 'sector') atlas!.resize(renderer, w, h)
   perspective.aspect = aspect
   perspective.position.z =
     mode === 'inspect'
@@ -636,7 +657,7 @@ let lastPaint = 0
 export function draw(now: number, animate: boolean) {
   // Stop continuous motion on slow renderers. Controls and fire effects always redraw.
   if (
-    (animate || mode === 'survey' || mode === 'cinema') &&
+    (animate || mode === 'survey' || mode === 'sector' || mode === 'cinema') &&
     !still &&
     motion.matches &&
     now - lastPaint > (mode === 'cinema' ? 15 : lightMode ? 50 : 33) &&
@@ -735,6 +756,7 @@ export function draw(now: number, animate: boolean) {
     }
   }
   if (mode === 'survey') orrery.spin(time)
+  if (mode === 'sector') atlas!.spin(time)
   if (mode === 'cinema') cinema!.paint(sceneTime, sceneProgress, canvas.clientWidth / canvas.clientHeight)
   lastPaint = now
   if (mode === 'cinema' && !lightMode) {
@@ -744,7 +766,7 @@ export function draw(now: number, animate: boolean) {
   }
   renderer.render(
     scene,
-    mode === 'deck' ? widened() : mode === 'survey' ? orrery.camera : mode === 'cinema' ? cinema!.camera : perspective,
+    mode === 'deck' ? widened() : mode === 'survey' ? orrery.camera : mode === 'sector' ? atlas!.camera : mode === 'cinema' ? cinema!.camera : perspective,
   )
   dirty = false
 }

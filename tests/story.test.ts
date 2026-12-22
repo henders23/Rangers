@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { available, jump, missions, newGame, resolve, story, upgrade } from '../src/campaign.ts'
-import { decide, epilogue, pending, shared } from '../src/story.ts'
+import { counsel, curtain, decide, epilogue, pending, shared, stakes } from '../src/story.ts'
 import { readCheckpoint } from '../src/save.ts'
 import { fight } from './captain.ts'
 import { engage, canBoard } from '../src/battle.ts'
-import { storyDeck, moves } from '../src/tactics.ts'
+import { storyDeck, moves, strike } from '../src/tactics.ts'
+import { timeline } from '../src/timeline.ts'
 import { brace } from '../src/conduct.ts'
 import { lifeline } from '../src/roster.ts'
 
@@ -24,7 +25,8 @@ test('all twelve campaign paths resume between choices, pay once and leave patro
           n = (n + Math.imul(n ^ (n >>> 7), 61 | n)) ^ n
           return ((n ^ (n >>> 14)) >>> 0) / 4294967296
         }
-        for (let n = 1; n <= 9; n++) {
+        const answer = { open: 'refuse', patrol: ally ? 'retain' : 'wire' }[gate]!, fate = ['court', 'erase', 'chair'][ally]
+        for (let n = 1; n <= 15; n++) {
           const m = story(g)!
           assert.equal(m.story, n)
           assert.deepEqual(
@@ -34,16 +36,18 @@ test('all twelve campaign paths resume between choices, pay once and leave patro
           jump(g, m.port)
           if (n === 4) assert.equal(m.id, gate === 'open' ? 'voices' : 'seal')
           if (n === 7) assert.equal(m.id, ['convoy', 'sanctuary', 'heir'][ally])
+          if (n === 10) assert.equal(m.id, gate === 'open' ? 'bounty' : 'errand')
           if (m.enemies.length) {
             const b = engage(g, m)
-            if (m.id === 'dawn') assert.ok(b.allies.length >= 1)
-            // The yard says armour before the last one.
-            if (m.id === 'dawn') b.hp = b.full += 60
+            if (m.id === 'dawn' || m.id === 'muster') assert.ok(b.allies.length >= 1)
+            // The yard says armour before the big ones.
+            if (n >= 9) b.hp = b.full += 60
             const end = fight(b, luck, (x) => !!m.capture && canBoard(x))
             if (m.capture) assert.ok(canBoard(b))
             else assert.equal(end, 'won', m.title)
           }
-          const credits = g.credits, wings = g.fleet.filter((x) => x.active).length
+          // A newspaper pays for the recording, if there is one.
+          const credits = g.credits + (m.id === 'ledger' && g.conduct.deeds.tender === 'wire' ? 300 : 0), wings = g.fleet.filter((x) => x.active).length
           resolve(g, m, true, 100, m.capture ? 'Warden' : '')
           resolve(g, m, true, 100, m.capture ? 'Warden' : '')
           assert.equal(g.credits, credits + m.reward + (m.capture ? 250 : 0) - (n === 2 || n === 3 ? 150 : n > 3 ? Math.min(Math.round(m.reward * 0.6), Math.max(200 + 60 * wings, Math.round((credits + m.reward) * 0.15))) : 0))
@@ -52,15 +56,22 @@ test('all twelve campaign paths resume between choices, pay once and leave patro
             assert.equal(pending(g), m.id)
             assert.equal(story(g), undefined)
             assert.ok(!decide(g, 'invalid'))
-            const action = n === 3 ? gate : n === 6 ? 'ally' + ally : ending
+            const action = n === 3 ? gate : n === 6 ? 'ally' + ally : n === 9 ? answer : n === 12 ? fate : ending
+            assert.ok(stakes(g, action).length > 20, action)
+            assert.ok(counsel(g)[1])
             assert.ok(decide(g, action))
+            const card = curtain(g)
+            if (n < 15) {
+              assert.equal(card?.act, n / 3 + 1)
+              assert.ok(card!.lines.every((line) => line.length > 10))
+            }
             assert.ok(!decide(g, action))
             g = readCheckpoint(JSON.stringify(g))
           }
         }
         assert.equal(g.alliance, ally)
         assert.equal(g.finale, ending)
-        assert.equal(g.completed.length, 9)
+        assert.equal(g.completed.length, 15)
         assert.ok(epilogue(g))
         assert.equal(story(g), undefined)
         resolve(g, lifeline(g), true, 100)
@@ -133,4 +144,45 @@ test('the long war hardens every enemy and survives a reload', () => {
   const empty = c.units.filter((u) => u.hostile && !u.hp).length
   brace(hard, c)
   assert.equal(c.units.filter((u) => u.hostile && !u.hp).length, empty)
+})
+
+test('captains saved before the Concession existed finish the story they were in', () => {
+  const g = newGame()
+  Object.assign(g, { ending: shared, alliance: 1, completed: ['echo', 'relay', 'gate', 'voices', 'witness', 'vault', 'sanctuary', 'signal'] })
+  assert.equal(story(readCheckpoint(JSON.stringify(g)))?.id, 'dawn')
+  g.completed.push('dawn')
+  assert.equal(pending(g), 'dawn')
+  assert.ok(decide(g, 'charter'))
+  assert.equal(story(g), undefined)
+  assert.equal(pending(g), '')
+  // One mission earlier, and they meet it like everybody else.
+  g.completed = g.completed.slice(0, 7)
+  g.finale = ''
+  assert.equal(story(g)?.id, 'toll')
+})
+test('the people you saved turn up at Haven, and the timeline says who they are', () => {
+  const g = newGame()
+  const m = missions.find((x) => x.id === 'muster')!
+  assert.equal(engage(g, m).allies.length, 1)
+  assert.match(timeline(g), /Nobody, so far/)
+  g.conduct.deeds.echo = 'pull'
+  assert.equal(engage(g, m).allies.length, 2)
+  g.conduct.deeds.line = 'shield'
+  g.conduct.deeds.errand = 'hold'
+  assert.equal(engage(g, m).allies.length, 3)
+  assert.match(timeline(g), /Achterberg/)
+  assert.match(timeline(g), /data-act="brief:echo"/)
+  assert.doesNotMatch(timeline(g), /Tolliver|Page Nine/)
+})
+test('the toll house and the yacht play by strike rules on their own decks', () => {
+  const g = newGame()
+  for (const [id, mode] of [['toll', 'sabotage'], ['ninth', 'hunt']] as const) {
+    const t = strike(g, id)
+    assert.equal(t.raid, mode)
+    assert.equal(t.plan, id)
+    assert.equal(t.units.filter((u) => u.hostile).length, 8)
+    assert.equal(new Set(t.units.map((u) => u.pos)).size, t.units.length)
+    assert.ok(t.units.every((u) => u.pos >= 0))
+  }
+  assert.ok(strike(g, 'ninth').units.some((u) => u.leader))
 })

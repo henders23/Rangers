@@ -85,7 +85,7 @@ export function engage(g: Campaign, m: Mission) {
   if (g.survey.tech[2]) kit.reload--
   const escorts = support(g, m)
   const allyModel: Ship = m.side === undefined ? 'escort' : forces[m.side].model
-  const scale = m.id === 'dawn' ? 1.9 : m.story >= 6 ? 1.6 : m.id === 'seal' ? 1.25 : m.story ? 1 : m.side === undefined ? Math.min(1.6, 1 + 0.07 * g.completed.length) : 1.2
+  const scale = m.id === 'dawn' ? 1.9 : m.id === 'muster' ? 1.45 : m.id === 'auction' || m.id === 'bounty' ? 1.95 : m.story >= 6 ? 1.6 : m.id === 'seal' ? 1.25 : m.story ? 1 : m.side === undefined ? Math.min(1.6, 1 + 0.07 * g.completed.length) : 1.2
   const armour = g.hard ? 1.25 : 1
   return {
     kit,
@@ -93,7 +93,7 @@ export function engage(g: Campaign, m: Mission) {
     intrusion: 'clear' as 'clear' | 'alert' | 'defending',
     defense: undefined as DefenseResult | undefined,
     enemies: m.enemies.map((model, i) => ({
-      ...target(model, armour * (m.side === undefined ? scale : i ? 0.55 : 0.9)),
+      ...target(model, armour * (m.side === undefined ? scale * (m.id === 'muster' && i ? 0.6 : 1) : i ? 0.55 : 0.9)),
       shield: 24 - kit.drain,
       timer: 3.6 + i * 2.4,
       // Two ships never load their heavy volleys together.

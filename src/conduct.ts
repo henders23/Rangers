@@ -77,6 +77,8 @@ export function brace(g: Campaign, t: Tactical, mission = '') {
   t.nerve = nerve(g.conduct)
   // Word of how you treated Ishael reached the renegades before you did.
   if (mission === 'sanctuary') t.nerve = g.conduct.deeds.rescue === 'home' ? 0.85 : g.conduct.deeds.rescue === 'rook' ? 0 : t.nerve
+  // Nobody on the Marigold signed up for this.
+  if (mission === 'errand') t.nerve = Math.max(0.75, t.nerve)
   // Relay Seven comes second in the story. On hard it was killing people like it came eighth.
   if (g.hard && mission === 'relay') {
     const last = t.units.findLastIndex((u) => u.inbound)
@@ -255,7 +257,7 @@ export const reckonings: Record<string, Reckoning> = {
   },
   signal: {
     heading: 'Listening post',
-    text: 'Your own side has been jamming the distress call for six years. It’s only the latest post to do it. The duty log has every message the twelve ever sent. Behind all those Choir guard drones, the operators are Patrol kids on their first posting. They stopped listening in week two.',
+    text: 'The Concession paid for the jamming. Your own side rented them the staff, and has done for six years. The duty log has every message the twelve ever sent. Behind all those Choir guard drones, the operators are Patrol kids on their first posting. They stopped listening in week two.',
     speaker: V, line: 'I was that kid. Different post. I turned mine down too.',
     options: [
       { id: 'hear', label: 'Make them listen to all of it', detail: 'Six years. Start at the beginning.', mercy: 1, trust: [[V, 2]],
@@ -290,6 +292,97 @@ export const reckonings: Record<string, Reckoning> = {
         after: 'He asks Sira to thank the captain for the rescue. He says he’s expected at a signing.' },
       { id: 'erase', label: 'Page nine', detail: 'You can’t hang the original. He died in bed.', dread: 2, trust: [[R, 1], [A, 1], [X, -2]],
         after: 'It isn’t like shooting a man. There’s no mess. He’s telling you about his lunch, and then he isn’t.' },
+    ],
+  },
+  toll: {
+    heading: 'The night clerk',
+    text: 'One man sent the order to switch off eleven million people. He’s a night clerk called Ivo Penn. It came up on his screen with the parking fines. He got time and a half, and he’s spent it.',
+    speaker: S, line: 'He keeps asking me if he’s in trouble. I don’t know what to tell him, Captain. Is he?',
+    options: [
+      { id: 'sign', label: 'Take his statement and get him out', detail: 'A witness, if you can keep him breathing.', mercy: 1, trust: [[S, 1], [X, 1]],
+        after: 'It takes him four goes to write it. He’s spelled “million” three different ways. You put him in the cabin next to IX-7’s, where it’s quiet.' },
+      { id: 'invoice', label: 'Have him send one more order', detail: 'Pay the bearer. You’re the bearer.', dread: 1, credits: 450, trust: [[K, 1], [V, -1]],
+        after: 'It goes through on the first try. Nobody at the other end reads them either. He asks if you’ll sign for it.' },
+      { id: 'desk', label: 'Leave him at his desk', detail: 'The line’s going critical. He did it sitting down.', dread: 3, trust: [[R, 1], [A, 1], [S, -2]],
+        after: 'He doesn’t get up. He’s straightening the pens when the door shuts. You see the flash from the shuttle, and it’s very small.' },
+    ],
+  },
+  auction: {
+    heading: 'Lot nine',
+    text: 'You stopped the sale, but lot nine had gone. Forty copies, to a mining firm, for running drills nobody would send a person down. The buyer’s got a receipt and a clean conscience. He wants his goods or his money.',
+    speaker: A, line: 'I was a lot once. Somebody bid. I have always wanted to know how much.',
+    options: [
+      { id: 'refund', label: 'Buy them back', detail: 'At what he paid. He’s very fair about it.', mercy: 2, credits: -350, trust: [[A, 2], [X, 1]],
+        after: 'He gives you change. Forty people are standing in a drive the size of a lunchbox, and AX-4 carries it back to the ship in both hands.' },
+      { id: 'tear', label: 'Tear up the receipt', detail: 'He can tell the Patrol about it.', mercy: 1, dread: 1, standing: [0, -1], trust: [[A, 1], [R, 1]],
+        after: 'He does tell the Patrol about it. They take his side, in writing. He never does ask how many of the forty were children.' },
+      { id: 'honour', label: 'Honour the sale', detail: 'A deal’s a deal. There’s a finder’s fee.', dread: 3, credits: 550, trust: [[A, -2], [X, -1], [V, -1]],
+        after: 'He shakes your hand. AX-4 asks which mine. It writes the answer on the inside of its own arm.' },
+    ],
+  },
+  bounty: {
+    heading: 'Professional courtesy',
+    text: 'The second hunter’s alive. Marl Quill, forty years in the trade. She’s bleeding on your deck, and she’s got a suggestion. She rings it in, says you’re dead and collects. You’re off the list, and you get a third.',
+    speaker: K, line: 'She has read us the price for each of you. I am a little hurt.',
+    options: [
+      { id: 'dead', label: 'Die, and let her keep the money', detail: 'You won’t need it. You’re dead.', mercy: 2, trust: [[K, 1], [X, 1]],
+        after: 'It’s a lovely obituary. She read it out over the open channel with a catch in her voice. Haven sent a wreath before anyone could stop them.' },
+      { id: 'third', label: 'Die for a third', detail: 'Everybody’s got to eat.', dread: 1, credits: 500, trust: [[S, 1], [V, -1]],
+        after: 'She counts it out on the stretcher. IX-7 asks her to stop moving. She says forty years, and nobody’s ever once counted it back.' },
+      { id: 'post', label: 'Send her back with the price crossed out', detail: 'In a box. They’ll get the idea.', dread: 3, trust: [[R, 1], [A, 1], [X, -2]],
+        after: 'The next four hunters turn round at the marker. The fifth one sends a fruit basket.' },
+    ],
+  },
+  errand: {
+    heading: 'Three hundred people and their bedding',
+    text: 'They’re standing on the dock with everything they own. It’s minus nine. An old woman called Mrs Achterberg has asked you, very politely, where they’re supposed to go. It isn’t on the notice. You’ve checked both sides.',
+    speaker: R, line: 'I got moved on like this. I was six. I remember the boots. Yours are the same boots.',
+    options: [
+      { id: 'hold', label: 'Put them in our hold', detail: 'It’s heated. Just about.', mercy: 2, morale: -4, trust: [[R, 2], [X, 1]],
+        after: 'Somebody’s strung a washing line between the torpedo racks. Mrs Achterberg has taken over the galley, and there’s been a complaint, and there’s been an apology.' },
+      { id: 'fee', label: 'Give them the fee', detail: 'It’s what the Concession paid you to do it.', mercy: 2, credits: -400, trust: [[V, 1], [S, 1]],
+        after: 'It comes to a bit over a credit each. She gives you a receipt. You didn’t ask for one. You can tell she wanted you to have it.' },
+      { id: 'bonus', label: 'Clear the dock by nightfall', detail: 'There’s a bonus in the contract.', dread: 3, credits: 500, trust: [[R, -2], [X, -1], [A, 1]],
+        after: 'You use the fire hoses. It’s minus nine. In the morning the dock’s very clean, and there’s one slipper frozen to it.' },
+    ],
+  },
+  ledger: {
+    heading: 'Off by four',
+    text: 'Wren Adair estimated three hundred and eight dead at the Meridian Gate, and signed it, and went home. The real number was three hundred and twelve. Adair hasn’t slept since. They aren’t sorry, exactly. They’d like to know who the other four were.',
+    speaker: X, line: 'I understand the question. I have asked it about all of them.',
+    options: [
+      { id: 'names', label: 'Read them all three hundred and twelve', detail: 'Not just the four. All of them.', mercy: 1, trust: [[X, 2], [V, 1]],
+        after: 'It takes an hour and ten minutes. At number sixty Adair stops writing them down. At number two hundred they ask you to slow down.' },
+      { id: 'work', label: 'Put them to work', detail: 'Someone who can find forty million can find you some.', dread: 1, credits: 600, trust: [[K, 1], [X, -1]],
+        after: 'Adair finds six hundred before supper, and thanks you for it. It’s a relief to them, you can see it. It’s only numbers.' },
+      { id: 'dock', label: 'Tell the families where to find them', detail: 'You won’t have to do a thing.', dread: 3, trust: [[R, 1], [A, 1], [X, -2]],
+        after: 'You land at Haven, you open the door, and you go and check something at the back of the ship. It takes them about four minutes. That’s a coincidence.' },
+    ],
+  },
+  ninth: {
+    heading: 'The staff',
+    text: 'The Perpetuity has a crew of eleven, and they’re all copies. Cook, stewards, a pilot. They’ve been on for seventy years without a day off. Nobody’s told them they’re copies. The steward asks if the Comptroller will be wanting his supper.',
+    speaker: S, line: 'The cook showed me a picture of her little girl. She’s hoping to be home for the birthday. Which birthday, Captain?',
+    options: [
+      { id: 'tell', label: 'Sit them down and tell them', detail: 'In the good chairs. They’ve never sat in them.', mercy: 2, trust: [[S, 1], [X, 1]],
+        after: 'Nobody says anything. Then the cook gets up, because something’s burning, and she turns it off, and she sits back down. They keep the ship. They’ve earned it.' },
+      { id: 'wages', label: 'Open the safe and pay them', detail: 'Seventy years, eleven people. You’ll tell them after.', mercy: 2, credits: -250, trust: [[R, 1], [V, 1]],
+        after: 'There isn’t enough in the safe, so you make it up. The pilot counts his twice. He says there’s been a mistake, it’s far too much.' },
+      { id: 'fittings', label: 'Sell the yacht as she stands', detail: 'Fully staffed. It’s a selling point.', dread: 3, credits: 900, trust: [[S, -2], [X, -2], [A, -1]],
+        after: 'The new owner’s delighted. He says you can’t get people like that any more. The steward asks him about supper.' },
+    ],
+  },
+  muster: {
+    heading: 'After the roads',
+    text: 'The roads are full of lifeboats. Half are people who came because you asked. The other half are Concession crews on a day rate, and their contracts ended when their ships did. There’s about an hour of air out there, and it isn’t evenly spread.',
+    speaker: R, line: 'I rang them. I sat there with the book and I rang them. You tell me who I’m fetching first.',
+    options: [
+      { id: 'everyone', label: 'Nearest boat first. All of them', detail: 'You’ll be out there with your shields down.', mercy: 2, hull: -20, trust: [[X, 1], [S, 1], [R, 1]],
+        after: 'You get sixty-one boats. You don’t get sixty-four. Somebody’s ferry captain spends the whole trip sharing a blanket with the man who sank her.' },
+      { id: 'ours', label: 'Ours first', detail: 'They came because you asked.', dread: 1, morale: 5, trust: [[R, 1], [V, 1], [X, -1]],
+        after: 'You get all of yours. By the time you go back for the rest, it’s mostly quiet. Rook writes down the numbers of the boats.' },
+      { id: 'claim', label: 'Tow the wrecks first', detail: 'Three warships. Finders keepers.', dread: 4, credits: 900, trust: [[R, -2], [X, -2], [V, -1], [S, -1]],
+        after: 'It’s nine hundred, clear. On the lifeboat channel somebody says they can see your lights. They say it’s all right, everybody, Vanguard’s here.' },
     ],
   },
   prisoners: {
@@ -519,6 +612,14 @@ const bills: Record<string, Bill[]> = {
   heir: [
     { deed: 'prize', choice: 'strip', credits: 300, line: 'The buyer with the white shuttle has sent 300 CR more. It says the sleepers were “very fresh”. Vale has asked for the address.' },
   ],
+  ledger: [
+    { deed: 'toll', choice: 'invoice', credits: -200, line: 'The Concession has noticed the order Ivo Penn sent for you. They’ve asked for it back, with a compliments slip. −200 CR.' },
+    { deed: 'tender', choice: 'wire', credits: 300, line: 'A newspaper on Vela has bought ten minutes of Tolliver’s voice. +300 CR. They’d like the rest.' },
+  ],
+  muster: [
+    { deed: 'errand', choice: 'bonus', hull: -15, line: 'One of the tugs on the other side was from the Marigold. She rammed you. She was a very small tug. −15 hull.' },
+    { deed: 'bounty', choice: 'dead', credits: 250, line: 'Marl Quill has sent back the wreath money. +250 CR. “Glad you’re feeling better.”' },
+  ],
   signal: [
     { deed: 'witness', choice: 'jail', credits: -250, line: 'Oona Brandt found her great-grandson in your brig. She’s sent you an invoice for one hour of her time, seventy years overdue. −250 CR.' },
     { deed: 'witness', choice: 'meet', credits: 250, line: 'The raiders’ fuel dump was where the boy said it would be. +250 CR.' },
@@ -531,6 +632,23 @@ export function fallout(g: Campaign, mission: string) {
     return b.line
   })
 }
+
+// Who turns up when Rook rings round. Each of them is somebody you could have left.
+const debts: [deed: string, choice: string, who: string][] = [
+  ['echo', 'pull', 'Dace Morrow, in a lifeboat with a gun on it'],
+  ['line', 'shield', 'the Palisade ferries, crewed by people you wouldn’t let the Patrol shoot'],
+  ['rescue', 'home', 'Commander Ishael, who says she’s only driving'],
+  ['relay', 'carry', 'the voice from Relay Seven, flying a tug'],
+  ['witness', 'meet', 'Oona Brandt’s great-grandson and nine raiders who owe him money'],
+  ['convoy', 'yours', 'a Driftwatch transport. There’s a boy on the radio'],
+  ['sanctuary', 'turn', 'eighteen Veyri who used to be on the other side'],
+  ['heir', 'spare', 'a lighthouse. It’s brought the lighthouse'],
+  ['auction', 'refund', 'lot nine, all forty of them, in a mining barge'],
+  ['bounty', 'dead', 'Marl Quill, who’s heard there’s a body to collect'],
+  ['errand', 'hold', 'Mrs Achterberg and the Marigold’s last two tugs'],
+  ['comptroller', 'court', 'a court bailiff in a cutter, with paperwork'],
+]
+export const friends = (g: Campaign) => debts.filter(([deed, choice]) => g.conduct.deeds[deed] === choice).map(([, , who]) => who)
 
 export function coda(g: Campaign) {
   const c = g.conduct, d = c.deeds
@@ -558,6 +676,16 @@ export function coda(g: Campaign) {
   if (d.convoy === 'auction') lines.push('The grain broker did very well. There’s a boy on the dock at Convoy Point who can tell you your registry number by heart.')
   if (d.convoy === 'yours') lines.push('You never do get your cabin back. There are eleven drawings on the wall in there now, and every ship has too many guns.')
   if (d.heir === 'spare') lines.push('A lighthouse off Far Reach reports clear skies. It has reported clear skies every day for a year.')
+  if (d.comptroller === 'court') lines.push(d.tender === 'wire' ? 'Tolliver’s trial takes two days. They play your recordings. He asks for a copy.' : 'Tolliver’s trial takes a year. He does his own defence, and he’s very good. He gets eleven million counts, and he asks if they can be served concurrently.')
+  if (d.comptroller === 'erase') lines.push('Every quarter day, something in the Perpetuity’s old office switches itself on, warms up, and finds it’s got nothing to print.')
+  if (d.comptroller === 'chair') lines.push('Tolliver did his week. When they came to fetch him he’d written down the name of everybody who’d gone through. He’s asked if he can do another.')
+  if (d.auction === 'honour') lines.push('AX-4 puts in for some leave. It’s got the name of a mine written on its arm. There are forty more places set at supper after that.')
+  if (d.errand === 'hold') lines.push('The Marigold’s people never quite move out of your hold. The torpedo racks smell of soap.')
+  if (d.errand === 'bonus') lines.push('Somebody leaves a slipper on Vanguard’s ramp every time she docks at Haven. It’s always the left one.')
+  if (d.ledger === 'names') lines.push('Wren Adair keeps the books for the Fund now. They’re exact, and every number’s got a name next to it.')
+  if (d.ninth === 'tell' || d.ninth === 'wages') lines.push('The Perpetuity’s a restaurant. You can’t get a table. The cook closes one day a year for a birthday.')
+  if (d.muster === 'claim') lines.push('The lifeboat channel at Haven has a recording on it now. It says to try somebody else.')
+  if (d.muster === 'everyone') lines.push('There’s a reunion every year, sixty-one boats, both sides. There are three empty moorings, and nobody parks in them.')
   if (d.signal === 'cover') lines.push('There’s a medal ceremony for the listening post. Two of the kids don’t turn up. One of them has started talking.')
   const said = g.quarters.told
   if (said.stowaway === 'gun') lines.push('The stowaway makes corporal. She’s never found out what Vale crossed off her file, or how many times.')
@@ -589,6 +717,13 @@ const remarks: Record<string, [speaker: number, line: string]> = {
   convoy: [R, 'You put people on boats, and they look at you. Don’t look back, that’s my advice.'],
   sanctuary: [K, 'They’re scared of a rock. I’d laugh, but I was scared of you lot once.'],
   heir: [A, 'If it asks who I am, do not tell it. I would like to be the first to know.'],
+  toll: [R, 'Four hundred ships a day through here, and one bloke with a kettle. Somebody’s doing very well.'],
+  auction: [A, 'There will be a catalogue. Please do not read it to me.'],
+  bounty: [K, 'I am worth four hundred. The robot is worth nine. I have asked it not to mention this again.'],
+  errand: [R, 'They’ve got kids in there. I can hear them being told to be quiet. You can always hear that.'],
+  ledger: [X, 'I have read the estimate. It is good work. I would like you to know that I hate it.'],
+  ninth: [V, 'I’ve read page nine. It’s the only page anybody’s ever thumbed. Let’s go and see him.'],
+  muster: [R, 'I’ve rung everyone in the book. I didn’t know it was that big a book.'],
   signal: [V, 'Six years on that post, and nobody picked up. How do you eat your dinner?'],
   dawn: [S, 'If we live, I’m sleeping for a week. If we don’t, same plan.'],
   sabotage: [R, 'Big machines, live floor, no exits. Smells like home.'],
@@ -696,8 +831,46 @@ const echoes: Record<string, [deed: string, choice: string, speaker: number, lin
     ['prize', 'strip', V, 'I found out what the Choir does with sleepers. Somebody has to be in there first, to teach it how. Four of them were ours.'],
   ],
   signal: [
+    ['muster', 'claim', R, 'I’m not ringing round again. I’ve lost the book.'],
+    ['muster', 'everyone', X, 'Sixty-one boats. I have stopped dreaming about the other three. That is not true. I do not know why I said it.'],
     ['seal', 'blackmail', V, 'Two of your admirals run this post. They’ll have our photo up by the dartboard.'],
     ['witness', 'hers', X, 'Doctor Brandt has not slept since. She says it is the time difference.'],
+  ],
+  toll: [
+    ['vault', 'vote', A, 'The registrar is still reading. Somebody has asked him who paid for the pen.'],
+    ['convoy', 'auction', R, 'That broker’s still got the seat we sold him. He’s complaining about it to the radio.'],
+    ['heir', 'spare', A, 'The lighthouse says it will be sunny at the toll booth. I have thanked it.'],
+  ],
+  auction: [
+    ['toll', 'desk', S, 'They found the clerk’s pens. They were all still in a row.'],
+    ['toll', 'sign', X, 'Mister Penn has offered to make the tea. He has asked if there is a form for it.'],
+    ['relay', 'sell', X, 'Lot fourteen is listed as “voice, male, three children, one careful owner”. The careful owner is us.'],
+    ['prize', 'strip', V, 'I’ve seen the catalogue. The sleepers we sold are in it. They’re under “part exchange”.'],
+  ],
+  bounty: [
+    ['auction', 'refund', A, 'The forty people in the lunchbox have asked for a window. I have given them mine.'],
+    ['tender', 'refuse', V, 'You should’ve seen the lads when you told him where to file it. Moody lot. They were nearly smiling.'],
+  ],
+  errand: [
+    ['tender', 'wire', K, 'The recorder is running. It has a small red light. I find I am standing up straighter.'],
+    ['tender', 'retain', V, 'They’ve sent us hats. With the company on. I’ve put them in the engine.'],
+  ],
+  ledger: [
+    ['bounty', 'dead', S, 'It’s strange being dead. Everybody’s so much nicer about you.'],
+    ['errand', 'bonus', R, 'I’m only here because there’s somebody in there to fetch. You and me are going to talk after.'],
+    ['errand', 'hold', R, 'Mrs Achterberg’s darned my socks. I didn’t ask. She just looked at them.'],
+    ['gate', 'bill', X, 'You were paid five hundred to be quiet about the three hundred and twelve. I mention it because we are about to meet the person who counted them.'],
+  ],
+  ninth: [
+    ['ledger', 'names', X, 'The actuary has asked me to give the Comptroller a list. It is three hundred and twelve names. I have it by heart.'],
+    ['ledger', 'dock', X, 'There was not a great deal left of the actuary. I have signed for it.'],
+    ['tender', 'retain', K, 'He still thinks we work for him. It would be rude to correct him before we are inside.'],
+  ],
+  muster: [
+    ['comptroller', 'erase', X, 'I looked in the cabinet after you had finished. There was one page left in the tray. It said “Good morning”.'],
+    ['comptroller', 'chair', S, 'He rang from the chair last night. He didn’t want anything. He just wanted to know if we were there.'],
+    ['comptroller', 'court', V, 'Tolliver’s barrister has sent us a bill for the towels.'],
+    ['ninth', 'fittings', S, 'I keep thinking about that steward. I keep thinking he’s laid a place for us.'],
   ],
   dawn: [
     ['quiet', 'song', X, 'I have prepared verse ten.'],

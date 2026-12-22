@@ -11,8 +11,8 @@ export const shipForce = (ship: Ship): Faction =>
 
 export function missionForce(id: string, rescues: number): Force {
   if (id.startsWith('lifeline-') && rescues > 0) return factions[(rescues - 1) % factions.length]
-  if (['relay', 'signal', 'voices'].includes(id)) return 'machine'
-  if (id === 'witness') return 'human'
+  if (['relay', 'signal', 'voices', 'ledger'].includes(id)) return 'machine'
+  if (['witness', 'toll', 'errand', 'ninth'].includes(id)) return 'human'
   if (id === 'sanctuary') return 'veyri'
   return 'security'
 }
@@ -55,10 +55,10 @@ export function equipEnemy(t: Tactical, u: Unit, slot: number) {
   }
 }
 
-// Half the listening post is children in uniform.
+// Half the listening post is children in uniform. Half the Marigold is dockers.
 export function staff(t: Tactical) {
   t.units.filter((u) => u.hostile).slice(2, 4).forEach((u, i) => {
-    Object.assign(u, profiles.Operator, { role: 'Operator', name: 'Operator ' + ['I', 'II'][i], max: 6 })
+    Object.assign(u, profiles.Operator, { role: 'Operator', name: t.green + ' ' + ['I', 'II'][i], max: 6 })
     if (u.hp) u.hp = 6
   })
 }

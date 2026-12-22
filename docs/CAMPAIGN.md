@@ -43,9 +43,19 @@ At every station, the captain can take a paid sabotage, assassination or hostage
 
 A raised gallery changes the firing angles. A marksman can cover the upper deck while another Ranger disables machinery or reaches a captive. The round-three arrivals reward teams that can move quickly or hold an entry point. A raid ends when the objective is complete, even if guards remain.
 
-## The First Signal and Borrowed Light
+## The First Signal
 
 The crossing keeps a copy of each traveller. A message from the Choir or an intercepted manifest leads the Rangers to the engineer who built the gate. Bringing the engineer back and capturing a Warden reveals how many people still hold passages open. The captain can support the Patrol evacuation, find sanctuary with the Veyri or transfer the imprints to a new generation of Wardens.
+
+## Other People's Money and Page Nine
+
+A gate that stays shut makes somebody rich. Acts three and four follow the money: a toll house on the only open lane, an auction of rescued people's debts, and an offer of steady pay from the Meridian Concession. The offer is the hinge. Refusing it puts a price on the ship. Taking it means serving a notice on people who can't pay. Recording it costs credits later and helps in court.
+
+The counting house shows why 312 people died waiting at the gate. The comptroller behind it, Tolliver, is waiting aboard his yacht. A court, a bullet or a shift on the gate all end his career, and each changes who turns up at the end.
+
+## Borrowed Light
+
+The muster at Haven counts the player's friends. Each one is somebody a past choice kept alive or kept faith with. Up to three bring a ship.
 
 The last act brings the first twelve volunteers home. A shared charter lets each station run its own crossing. Handing control to an ally produces a different policy for each alliance. The captain can continue patrols and rescues after the decision.
 
@@ -57,7 +67,7 @@ The last act brings the first twelve volunteers home. A shared charter lets each
 | 2. Capital ship simulation | Implemented compartment damage, two engineering teams, fires, breaches and boarding during ship combat. Bow and broadside arcs trade torpedoes and evasion for battery damage | A damaged hangar changes squad insertion. A disabled reactor persists through boarding |
 | 3. Expedition roster | Implemented six human, Veyri and synthetic specialists, overwatch, sight lines, injuries, equipment, ranks and extraction | Rescue a wounded engineer, extract early and still complete the next story mission |
 | 4. Living frontier | Implemented three linked sectors, patrol movements, civilian trade, faction standing, supply, defense and liberation contracts | Ignore a call, return later and see territorial change. A lost port must leave another viable route |
-| 5. Campaign | Implemented three acts, gate policy, alliance missions, reinforcements and a final decision at Far Beacon | Complete the campaign by at least two alliances. Test old saves and all critical branches |
+| 5. Campaign | Implemented five acts and fifteen missions, with gate policy, alliance missions, the Concession's offer, a muster of past friends and a final decision at Far Beacon | Complete the campaign by at least two alliances. Test old saves and all critical branches |
 | 6. Release preparation | Implemented laptop meshes and budgets, key remapping, contrast and motion options, effects volume, save transfers and a portable build | Test on laptops with integrated graphics and desktops at multiple resolutions. Collect playtest data on early losses, confusion and dominant tactics |
 
 ## Technical direction

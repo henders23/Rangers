@@ -396,3 +396,98 @@ canvas.cinema {
   color: #d8c9b4;
   font: 13px/1.35 var(--body, inherit);
 }
+
+/* The title makes an entrance */
+.titleScreen > * {
+  position: relative;
+}
+.titleScreen .veil {
+  position: fixed;
+  inset: 0;
+  background: #010307;
+  opacity: 0;
+  pointer-events: none;
+}
+.titleScreen h1 {
+  color: transparent;
+  background:
+    repeating-linear-gradient(97deg, transparent 0 41px, #0a121b30 42px 43px, transparent 44px 97px),
+    linear-gradient(180deg, #ffffff 18%, #d3dde6 52%, #8194a5 88%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  filter: drop-shadow(0 3px 0 #0006) drop-shadow(0 12px 34px #000c);
+}
+.titleScreen > p span {
+  display: block;
+}
+.titleScreen > p span + span {
+  color: #ff8a6d;
+}
+.actStrip {
+  display: flex;
+  gap: 9px;
+  margin-top: 13px;
+}
+.actStrip span {
+  display: flex;
+  gap: 3px;
+}
+.actStrip i {
+  width: 17px;
+  height: 4px;
+  background: #ffffff33;
+}
+.actStrip .done {
+  background: var(--gold);
+}
+.actStrip .now {
+  background: #fff;
+  animation: beat 1.6s ease-in-out infinite;
+}
+@keyframes beat {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .titleScreen:not(.seen) .wordmark img {
+    animation: stamp 0.55s 0.35s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  }
+  .titleScreen:not(.seen) h1 {
+    animation: unroll 0.9s 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .titleScreen:not(.seen) .wordmark small,
+  .titleScreen:not(.seen) > p span,
+  .titleScreen:not(.seen) nav,
+  .titleScreen:not(.seen) footer {
+    animation: rise 0.8s 1.2s both;
+  }
+  .titleScreen:not(.seen) > p span {
+    animation-delay: 1.5s;
+  }
+  .titleScreen:not(.seen) > p span + span {
+    animation-delay: 2.1s;
+  }
+  .titleScreen:not(.seen) nav {
+    animation: rise 0.6s 0.7s both;
+  }
+}
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+@keyframes unroll {
+  from {
+    clip-path: inset(-10% 100% -20% 0);
+    letter-spacing: 0.16em;
+  }
+  to {
+    clip-path: inset(-10% -5% -20% 0);
+  }
+}
+.still .titleScreen *,
+.still .actCard * {
+  animation: none !important;
+}

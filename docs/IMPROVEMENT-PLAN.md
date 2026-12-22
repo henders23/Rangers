@@ -172,6 +172,14 @@ Fixed after round 6:
 
 Bot results after the fixes, on normal difficulty: a captain who strips shields and dodges heavy salvos wins every story battle, in 60 to 130 seconds. One who only waits wins 17 to 50% of most of them, and 97% of the easiest. On the last battle a refitted ship wins 99% on normal and 97% on hard; an unrefitted one wins about 80% and 67%. These are bots, not people. Two things are still open: a boarding squad that camps still takes a Corsair's bridge 30 times in 40, and walls and low cover look too alike.
 
+## After round 6
+
+- **A full campaign.** Fifteen missions in five acts, up from nine in three. Two new acts, two new decisions with lasting effects, title cards and a page that tells the story so far.
+- **Maps.** The sector chart shows territory, borders, moving fleets and the jobs at each port. The system survey has moons, an asteroid belt and a lit star field.
+- **Start screen.** The camera moves between three shots, a battle carries on in the distance, and Continue shows the act, mission and progress.
+
+Bot results for the new missions: careful squads win the toll house about 90% of the time on normal and 40% on hard, and the *Perpetuity* deck nearly always on normal and 40% on hard. Ships that play well win every new battle except the muster, which they win 82 to 100% of the time.
+
 ## Work, in order
 
 1. **Consequence.** Old choices return in briefings, bills and the ending. Mercy can cost. Broken trust loses people.

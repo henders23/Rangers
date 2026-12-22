@@ -79,6 +79,47 @@ export const raids = {
   },
 } satisfies Record<string, Plan>
 export type Raid = keyof typeof raids
+// The story’s own set pieces. They borrow a strike’s rules and nothing else.
+export const setPieces = {
+  toll: {
+    mode: 'sabotage', title: 'The Toll House', name: 'Toll House Four', site: 'station', force: 'human',
+    reward: 0, upper: 10, stairs: [4, 9], briefing: '', report: '',
+    rows: [
+      '...C....#.......',
+      '........#..C.b..',
+      '.1..C...D.......',
+      '....#.......!...',
+      '....#.C.........',
+      '.2.....a..##D##.',
+      'E..C...*..C...e.',
+      '......M.........',
+      '.4...~~~..X.d...',
+      '....#...........',
+      '.3..#..c..#..C.f',
+      '...C....C.#.....',
+    ],
+  },
+  ninth: {
+    mode: 'hunt', title: 'Page Nine', name: 'The Perpetuity', site: 'hangar', force: 'human',
+    reward: 0, upper: 9, stairs: [2, 6, 9], briefing: '', report: '',
+    rows: [
+      '...........#...e',
+      '.1.C..a....#.C..',
+      '...........D....',
+      '..##...C...#.b..',
+      '..#......C......',
+      '.2....X....#.C..',
+      'E..C.......#...*',
+      '.4.....C...D....',
+      '..#...M....#.d..',
+      '..##.~~~........',
+      '.3....c..C.#.C..',
+      '...C.......#...f',
+    ],
+  },
+} satisfies Record<string, Plan & { mode: Raid }>
+export type StoryPlan = keyof typeof setPieces
+export const deckPlan = (t: { raid?: Raid; plan?: StoryPlan }): Plan | undefined => (t.plan ? setPieces[t.plan] : t.raid && raids[t.raid])
 export const raidKeys = Object.keys(raids) as Raid[]
 // The Corsair’s crew are closer than anyone else’s.
 export const raidWave = (raid: Raid) => (raid === 'hunt' ? 2 : waveRound)

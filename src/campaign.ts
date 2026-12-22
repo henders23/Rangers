@@ -1,5 +1,5 @@
 import { newQuarters } from './quarters.ts'
-import { contracts, rebuild, type Raid } from './operations.ts'
+import { contracts, rebuild, type Raid, type StoryPlan } from './operations.ts'
 import { newSurvey, expeditions } from './survey.ts'
 import { newCommand, bonuses, redWatch, serviceReport, type DefenseResult } from './command.ts'
 import { newWar, interventions, resolveClash } from './war.ts'
@@ -33,6 +33,8 @@ export type Mission = {
   enemies: Ship[]
   site?: number
   raid?: Raid
+  // A set piece with a deck of its own.
+  plan?: StoryPlan
   side?: number
   capture?: boolean
   briefing: string
@@ -50,7 +52,7 @@ export const missions: Mission[] = [
     briefing:
       'Three colony ships, four thousand people, nine days cold. This morning a raider in Echo Drift started playing their distress code on a loop. Either he found something or he did something. Disable his hull and pull the flight recorder.',
     report:
-      'He was bait fishing. He’d picked the code up from a machine signal and played it to see who’d come. The recorder has the source, a relay near Vela Anchorage. The Veyri will meet you there. They say they’ve been hearing it for a week.',
+      'He was bait fishing. He’d picked the code up from a machine signal and played it to see who’d come. There’s a retainer in his accounts, paid weekly, and he swears he doesn’t know who from. The recorder has the source, a relay near Vela Anchorage. The Veyri will meet you there. They say they’ve been hearing it for a week.',
   },
   {
     id: 'line',
@@ -102,7 +104,7 @@ export const missions: Mission[] = [
     briefing:
       'The Warden is parked across the gate. There’s a Veyri cruiser beside it, sent by the half of the Accord that didn’t invite you, and four thousand people are breathing each other’s air on the far side. You’ve been asking nicely for a week. Break the blockade. Then somebody has to hold the key.',
     report:
-      'They come through one at a time with their lights off. Three hundred and twelve didn’t last the wait. The rest are home. Your bridge now has the only working gate key. The Patrol wants it, the Veyri want nobody to have it, and both of them have sent fruit.',
+      'They come through one at a time with their lights off. Three hundred and twelve didn’t last the wait. The rest are home. Your bridge now has the only working gate key. The Patrol wants it, the Veyri want nobody to have it, and both of them have sent fruit. The insurers have sent a form.',
   },
   {
     id: 'prize',
@@ -246,7 +248,7 @@ export function resolve(
     else if (repeat) g.patrols++
     else if (rescue) g.roster.rescues++
     else if (!raid && !response && !intervention && !interception) g.completed.push(m.id)
-    const share = Math.round(m.reward * (m.raid === 'hostage' ? bounty(g.conduct, 'rescue') : raid ? bounty(g.conduct, 'strike') : rescue || m.id === 'rescue' || m.id === 'witness' ? bounty(g.conduct, 'rescue') : 1)) - m.reward
+    const share = Math.round(m.reward * (m.raid === 'hostage' ? bounty(g.conduct, 'rescue') : raid ? bounty(g.conduct, 'strike') : rescue || m.id === 'rescue' || m.id === 'witness' || m.id === 'ledger' ? bounty(g.conduct, 'rescue') : 1)) - m.reward
     g.credits += m.reward + share
     if (share) lines.push('Reputation · +' + share + ' CR')
     lines.push(...fallout(g, m.id), ...overheads(g, m.reward + share))
