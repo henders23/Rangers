@@ -40,6 +40,9 @@ export function defaults() {
     sound: true,
     volume: 70,
     music: 55,
+    // Guided drills finished or waved away.
+    ship: false,
+    squad: false,
   }
 }
 export type Options = ReturnType<typeof defaults>
@@ -58,7 +61,7 @@ export function parseOptions(raw: string | null) {
     const data = JSON.parse(raw || 'null')
     if (!data) return p
     if (views.includes(data.view)) p.view = data.view
-    for (const key of ['light', 'contrast', 'still', 'cinema'] as const)
+    for (const key of ['light', 'contrast', 'still', 'cinema', 'ship', 'squad'] as const)
       if (typeof data[key] === 'boolean') p[key] = data[key]
     const level = (n: unknown) => Number.isInteger(n) && Number(n) >= 0 && Number(n) <= 100
     // Settings saved before the soundtrack existed only covered synthesized

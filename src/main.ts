@@ -2,6 +2,7 @@ import { contracts, raids, raidWave, strikeTeam, shockDamage } from './operation
 import { strike } from './tactics.ts'
 import { formations, factions as opponents, missionForce, shipForce, type Faction } from './opposition.ts'
 import { simulation, linked, shotDamage } from './tactics.ts'
+import { drillMission, endings, evenOdds, keepAlive, lessons, permitted, shipDrill, squadDrill, steadyHand, type Drill } from './tutorial.ts'
 import { ActionCamera } from './actionCamera.ts'
 import {
   officers,
@@ -296,6 +297,8 @@ function feedback(msg: string) {
   feedbackTimer = window.setTimeout(() => (el.textContent = ''), 3200)
 }
 function save() {
+  // Nothing that happens in a drill is written down.
+  if (tutor) return
   // Browsing the title menu must not create or replace a campaign.
   if (stage === 'title' && !underway) return
   try {
@@ -442,6 +445,7 @@ function home() {
       <div class="overline gold">${icon(Crosshair)} ${next ? actLabel(next.story).split(' / ')[0] + ' / Mission ' + next.story + ' of 9' : 'Campaign complete'}</div>
       <h2>${next?.title || (g.finale === 'shift' ? 'Back to Work' : g.finale.startsWith('volunteer') ? 'One Shift' : g.finale === 'charter' ? 'Somebody Else’s Shift' : 'Under New Management')}</h2><p>${objective}</p>
       ${btn('board', icon(ScrollText) + ' Mission board ' + icon(ArrowRight), 'primary full')}
+      ${!g.completed.length && !(prefs.ship && prefs.squad) ? btn('training', icon(Crosshair) + 'New to this? Run the drills', 'secondary full') : ''}
     </div></div>`
 }
 function title(text: string, tag: string) {
@@ -964,6 +968,7 @@ function simulator() {
   ui.innerHTML = header() + `<div class="barracks simulator"><div class="rosterFrame">
     <div class="rosterTitle"><div><small class="gold"><b class="stripes"></b> RNS Vanguard / Training</small>
     <h2>Combat simulator</h2></div><div>
+    ${btn('training', icon(ScrollText) + 'Guided drills', 'secondary')}
     ${btn('simBack', icon(Users) + 'Back to squad', 'secondary')}
     ${btn('', icon(X), 'close', false, 'Back to bridge')}</div></div>
     <div class="crewLayout"><aside><small>Opposing force</small>
@@ -1207,6 +1212,7 @@ function titleScreen() {
     ${underway ? btn('continue', `<span>Continue<small>Day ${day()} · ${ports[g.port]} · ${next ? 'Mission ' + next.story + ' of 9' : 'Campaign complete'}</small></span>${icon(ArrowRight)}`, 'lead') : ''}
     ${btn('confirm', '<span>New campaign' + (underway ? '' : '<small>Take command of RNS Vanguard</small>') + '</span>' + (underway ? '' : icon(ArrowRight)), underway ? '' : 'lead')}
     ${underway ? btn('opening', '<span>Watch the opening</span>') : ''}
+    ${btn('training', '<span>Training' + (prefs.ship && prefs.squad ? '' : '<small>Learn to fight, on foot and in the ship</small>') + '</span>')}
     ${btn('settings', '<span>Settings</span>')}
     </nav>
     <footer>${btn('audio', icon(prefs.sound ? Volume2 : VolumeX) + (prefs.sound ? 'Sound on' : 'Sound off'))}<span>Headphones recommended</span></footer>
@@ -1340,6 +1346,14 @@ function modal() {
       )
     case 'report':
       return report()
+    case 'training':
+      return (
+        title('Training', 'Simulator') +
+        '<p>Two guided drills with Vale. Nothing in here touches your campaign.</p>' +
+        btn('tutor:ship', '<span>Ship combat' + (prefs.ship ? ' <b class="mint">Done</b>' : '') + '<small>Power, targeting, torpedoes, dodging, repairs and boarding. About three minutes.</small></span>' + icon(ArrowRight), 'secondary full told') +
+        btn('tutor:squad', '<span>Squad combat' + (prefs.squad ? ' <b class="mint">Done</b>' : '') + '<small>Cover, flanking, suppression, grenades, overwatch and prisoners. About four minutes.</small></span>' + icon(ArrowRight), 'secondary full told') +
+        btn('', 'Close', 'secondary full')
+      )
     case 'confirm':
       return (
         title('New campaign', 'How do you want it told?') +
@@ -1519,10 +1533,12 @@ function render() {
   sky.setAttribute('data-port', String(g.port))
   if (tactical) {
     renderTactics(tactical)
+    coach()
     return
   }
   if (battle) {
     renderBattle(battle)
+    coach()
     return
   }
   if (panel === 'explore' || panel === 'research') {
@@ -1560,17 +1576,92 @@ function render() {
   ui.innerHTML =
     header() + (panel ? `<div class="scrim"><section class="panel">${modal()}</section></div>` : home())
 }
+// A guided drill borrows the whole game and gives it back afterwards.
+let tutor: { drill: Drill; step: number; over: boolean; g: Campaign; stage: 'title' | 'intro' | 'reckoning' | ''; panel: string; mission: Mission } | undefined
+const drillState = () => ({ battle, tactical, menu: damagePanel })
+function startDrill(drill: Drill) {
+  tutor = { drill, step: 0, over: false, g: tutor?.g ?? g, stage: tutor ? tutor.stage : stage, panel: tutor?.panel ?? panel, mission: tutor?.mission ?? mission }
+  g = newGame()
+  stage = ''
+  panel = ''
+  withdrawing = damagePanel = false
+  chosenTeam = 0
+  aimAt('')
+  mission = drillMission
+  battle = tactical = undefined
+  if (drill === 'ship') {
+    battle = shipDrill()
+    view.encounter(battle)
+  } else tactical = squadDrill()
+  lessons[drill][0].begin?.(drillState())
+  render()
+}
+function endDrill() {
+  if (!tutor) return
+  ;({ g, stage, panel, mission } = tutor)
+  tutor = undefined
+  battle = tactical = undefined
+  withdrawing = damagePanel = false
+  aimAt('')
+  render()
+}
+function nextLesson() {
+  if (!tutor || tutor.over) return
+  if (++tutor.step >= lessons[tutor.drill].length) {
+    tutor.over = true
+    prefs[tutor.drill] = true
+    persist(prefs)
+    if (battle) battle.paused = true
+    damagePanel = false
+    audio.play('victory', { vary: 0 })
+  } else {
+    aimAt('')
+    lessons[tutor.drill][tutor.step].begin?.(drillState())
+    audio.play('click')
+  }
+  render()
+}
+// The card is redrawn with the screen. The light follows whatever comes next.
+function coach() {
+  if (!tutor || withdrawing) return
+  const { drill, step: n, over } = tutor
+  const fight = ui.querySelector('.fight')
+  if (!fight) return
+  if (over) {
+    const other: Drill = drill === 'ship' ? 'squad' : 'ship'
+    fight.insertAdjacentHTML('beforeend', `<div class="scrim"><section class="panel drillOver">
+      <div class="overline gold"><b class="stripes"></b>Simulator</div><h2>Drill complete</h2>
+      <div class="voice">${portrait(0)}<p><small class="gold">Vale</small>“${endings[drill]}”</p></div>
+      <div class="actions">${btn('tutor:' + other, other === 'ship' ? 'Ship combat drill' : 'Squad combat drill', 'secondary')}${btn('tutorEnd', (tutor.stage ? 'Back to menu ' : 'Back to the ship ') + icon(ArrowRight), 'primary')}</div></section></div>`)
+    return
+  }
+  const lesson = lessons[drill][n]
+  const text = lesson.text.replace(/\{(\w+)\}/g, (_, k) => '<kbd>' + keyName(k as Action) + '</kbd>')
+  fight.insertAdjacentHTML('beforeend', `<aside class="coach ${drill}" aria-live="polite">${portrait(0)}<div>
+    <small><span class="gold">Vale</span> · ${n + 1} of ${lessons[drill].length}</small><h4>${lesson.title}</h4><p>${text}</p>
+    <div>${lesson.done ? '' : btn('tutorNext', 'Continue ' + icon(ArrowRight), 'primary')}${btn('tutorEnd', 'Leave drill', 'quiet')}</div></div></aside>`)
+  for (const selector of lesson.spot ?? []) {
+    const el = ui.querySelector(selector)
+    if (!el) continue
+    el.classList.add('coached')
+    // Keep the pulse in time across redraws.
+    ;(el as HTMLElement).style.setProperty('--beat', -(performance.now() % 2200) / 1000 + 's')
+    break
+  }
+}
 let withdrawing = false
 let damagePanel = false
 let chosenTeam = 0
 function combatHead(label: string, controls = '') {
-  return `<div class="combatHead"><div><small class="gold">${label}</small><h3>${tactical?.drill ? formations[tactical.force].name + ' drill' : mission.title}</h3></div>
+  return `<div class="combatHead"><div><small class="gold">${label}</small><h3>${tutor?.drill === 'squad' ? 'Squad combat drill' : tactical?.drill ? formations[tactical.force].name + ' drill' : mission.title}</h3></div>
   ${controls}${btn('retreat', tactical?.defending ? 'Abandon deck' : battle?.boarding ? 'Extract squad' : 'Withdraw', 'secondary')}</div>`
 }
 function withdrawBox() {
   if (!withdrawing) return ''
   const extract = battle?.boarding
-  const note = tactical?.drill
+  const note = tutor
+    ? 'Leave the drill. You can run it again from the title screen or the simulator.'
+    : tactical?.drill
     ? 'End the drill and return to the simulator. Your campaign is unchanged.'
     : tactical?.defending
     ? 'The charges will detonate. Surviving Rangers return to Vanguard and the fleet fight pauses.'
@@ -1867,7 +1958,7 @@ function renderTactics(t: Tactical) {
     : t.raid === 'hunt' ? 'Kill the Captain'
     : t.raid === 'hostage' ? (carrying ? 'Extract hostage' : 'Free hostage') : ''
   const missionGoal =
-    raidGoal || operation ||
+    raidGoal || operation || (t.drill && t.objective >= 0 ? 'Use the console' : '') ||
     (t.defending
       ? 'Defend hangar'
       : t.extraction
@@ -1906,7 +1997,7 @@ function renderTactics(t: Tactical) {
   const waiting = !living(t, true).length && incoming && t.objective < 0
     ? '<b class="gold">Quiet. ' + incoming + ' more are on the way.</b> Get into cover, set overwatch and end the turn. ' : ''
   const lesson = waiting || (t.round === 1 ? 'Click blue tiles to move and red targets to shoot. ' : '')
-  const buttonText = t.raid ? (t.extraction ? (carrying ? 'Extract' : 'Free hostage') : 'Disable relay') : operation || (t.extraction ? (carrying ? 'Extract' : 'Pick up') : 'Seize bridge')
+  const buttonText = t.raid ? (t.extraction ? (carrying ? 'Extract' : 'Free hostage') : 'Disable relay') : operation || (t.extraction ? (carrying ? 'Extract' : 'Pick up') : t.drill ? 'Use console' : 'Seize bridge')
   const u = active(t),
     options = u.ap ? moves(t, u) : []
   const preview = blastTarget >= 0 ? blastPlan(t, blastTarget, aimMode === 'grenade') : undefined
@@ -1956,7 +2047,7 @@ function renderTactics(t: Tactical) {
       const hazard = t.field?.live.includes(p)
       const generator = t.field?.generator === p && t.cover.includes(p)
       const stairs = t.field?.steps.includes(p)
-      const entry = t.units.some((v) => v.inbound && v.pos === p)
+      const entry = !!t.wave && t.units.some((v) => v.inbound && v.pos === p)
       const impact = preview?.damage.get(p)
       const throwing = aimMode === 'grenade' && canThrow(t, p)
       const demolishing = aimMode === 'break' && canBreak(t, p)
@@ -2094,6 +2185,12 @@ function showReport() {
   render()
 }
 function finish(win: boolean, hold = 0) {
+  if (tutor) {
+    // The last objective closes the lesson. Walking out just closes it.
+    if (win) nextLesson()
+    else endDrill()
+    return
+  }
   if (tactical?.drill) {
     simResult = (win ? 'Deck cleared' : withdrawing ? 'Drill ended' : 'Squad down') + ' · Round ' + tactical.round
     tactical = undefined
@@ -2200,6 +2297,10 @@ function startBoarding(b: Battle) {
   render()
 }
 function togglePause() {
+  if (tutor && (tutor.over || !permitted(lessons[tutor.drill][tutor.step], 'pause', drillState()))) {
+    if (!tutor.over) feedback(lessons[tutor.drill][tutor.step].nudge ?? 'Press Continue when you’re ready.')
+    return
+  }
   if (battle && !tactical && !withdrawing && !damagePanel && battle.intrusion === 'clear') {
     if (battle.paused && canBoard(battle)) {
       if (battle.captureOnly) {
@@ -2300,6 +2401,17 @@ function command(id: string) {
   }
   const [cmd, arg] = id.split(':'),
     i = Number(arg)
+  if (cmd === 'tutor' && (arg === 'ship' || arg === 'squad')) return startDrill(arg)
+  if (tutor) {
+    if (cmd === 'tutorEnd') return endDrill()
+    if (cmd === 'tutorNext') return nextLesson()
+    if (tutor.over) return
+    const lesson = lessons[tutor.drill][tutor.step]
+    if (!permitted(lesson, id, drillState())) {
+      feedback(lesson.nudge ?? 'Press Continue when you’re ready.')
+      return
+    }
+  }
   if (battle?.intrusion === 'alert') {
     if (cmd === 'defend' && ready(g)) {
       repel(battle, 'deploy')
@@ -2415,7 +2527,7 @@ function command(id: string) {
     const previous = tactical.selected
     if (cmd === 'select' && tactical.units[i]?.ap && tactical.units[i].hp && !tactical.units[i].hostile) tactical.selected = i
     if (cmd === 'finish') wrap(tactical)
-    if (cmd === 'end') endTurn(tactical)
+    if (cmd === 'end') endTurn(tactical, tutor ? evenOdds : undefined)
     if (
       cmd === 'take' ||
       cmd === 'execute' ||
@@ -2432,7 +2544,7 @@ function command(id: string) {
       cmd === 'secure'
     ) {
       const taken = tactical.taken, speaker = active(tactical).id
-      act(tactical, cmd, i)
+      act(tactical, cmd, i, tutor ? steadyHand : undefined)
       if (tactical.taken > taken) audio.bark(speaker, 'take', 0.2)
     }
     if (camera.step && (cmd === 'select' || previous !== tactical.selected))
@@ -2912,6 +3024,7 @@ function frame(now: number) {
   }
   if (battle && !tactical) {
     const wasPaused = battle.paused
+    if (tutor) keepAlive(battle)
     step(battle, Math.min(0.5, (now - last) / 1000))
     if (battle.shots.length) fleetSounds(battle)
     const wreck = view.syncShips(battle)
@@ -2923,7 +3036,17 @@ function frame(now: number) {
     ) {
       if (battle.intrusion === 'alert') audio.play('alert', { vary: 0 })
       renderBattle(battle)
+      coach()
       paint = now
+    }
+  }
+  if (tutor && !tutor.over && !withdrawing) {
+    const lesson = lessons[tutor.drill][tutor.step]
+    if (lesson.done?.(drillState())) nextLesson()
+    else if (lesson.missed?.(drillState())) {
+      lesson.begin?.(drillState())
+      feedback('Too late, and that one hurt. Again.')
+      render()
     }
   }
   view.draw(now, !panel && !tactical && !battle?.paused)
