@@ -1,5 +1,6 @@
 import type { Campaign } from './campaign.ts'
-import type { Tactical } from './tactics.ts'
+import { summon, type Tactical } from './tactics.ts'
+import { briefed, expected } from './rival.ts'
 import { onWatch } from './quarters.ts'
 import { profiles } from './roster.ts'
 import { plights, sideJobs } from './sidejobs.ts'
@@ -94,11 +95,11 @@ export function brace(g: Campaign, t: Tactical, mission = '') {
   }
   // What you did to them last time stays done.
   if (g.conduct.deeds['side-' + mission] === 'bad') t.side = undefined
-  if (t.side) t.side.by += Number(g.orders.includes('nobody')) - Number(g.hard)
+  if (t.side) t.side.by += Number(g.orders.includes('nobody'))
   // The late decks don't wait for ever, and on hard they wait less.
   // Every time you come back, somebody has bought you a bit longer.
-  if (t.chore && t.limit) t.limit += (g.hard ? ({ ninth: -1, ledger: 0 } as Record<string, number>)[t.chore] ?? -2 : 0) + (g.losses[mission] ?? 0)
-  t.lockdown += (g.losses[mission] ?? 0) - Number(g.hard)
+  if (t.chore && t.limit) t.limit += (g.hard ? ({ ninth: 0, ledger: 0, toll: 0, signal: -1 } as Record<string, number>)[t.chore] ?? -2 : 0) + (g.losses[mission] ?? 0)
+  t.lockdown += g.losses[mission] ?? 0
   const locker = g.conduct.locker
   if (!t.drill && !t.defending) {
     if (locker.red && !g.conduct.stow) {
@@ -112,6 +113,15 @@ export function brace(g: Campaign, t: Tactical, mission = '') {
     }
   }
   t.burners = locker.burners ? 3 : 0
+  if (!t.drill && !t.defending) {
+    // Nobody's had time to replace the ones you shot last time.
+    for (let n = 1; n < (g.losses[mission] ?? 0); n++) {
+      const at = t.units.findLastIndex((u) => u.inbound && !u.leader)
+      if (at >= 0) t.units.splice(at, 1)
+    }
+    if (expected(g, mission)) summon(t, mission, g.rival.level)
+    t.wise = briefed(g, t.chore)
+  }
   const second = t.units.find((u) => u.lead)
   if (second?.lead === 'plan') {
     if (t.extraction && !t.raid) t.grace++
@@ -796,6 +806,9 @@ export function legacy(g: Campaign) {
   if (d['side-signal'] === 'good') say('side-signal', 'The one night home has a reply on it now. She’d waited until she was ninety-four, and then she’d picked up.')
   if (d['side-muster'] === 'rammed') say('side-muster', 'Nobody will pilot Vanguard into Haven any more. You find your own way in.')
   if (d['side-auction'] === 'rammed') say('side-auction', 'Lot Four is a debris field, with a charted name. AX-4 asked for the name to be a number: eleven hundred.')
+  if (g.rival.fate === 'cell') say('side-crane', 'Crane did your books, in the end. She found four hundred credits you didn’t know you had.')
+  if (g.rival.fate === 'shot') say('side-crane', 'The Concession’s written off its loss adjuster. It was under “sundries”.')
+  if (!g.rival.fate && g.rival.met > 1) say('side-crane', 'There’s a book about you. It’s very accurate. It’s by somebody called Crane.')
   const said = g.quarters.told
   if (said.stowaway === 'gun') say('quarters', 'The stowaway makes corporal. She’s never found out what Vale crossed off her file, or how many times.')
   else if (said.stowaway === 'galley') say('quarters', 'The stowaway runs the galley now. The food’s still terrible. There’s a waiting list to transfer aboard.')

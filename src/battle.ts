@@ -1,3 +1,4 @@
+import { callReady, calls, callsLeft, conn } from './conn.ts'
 import { bonuses, hasBoarders, boardingCost, type DefenseResult } from './command.ts'
 import { forces } from './war.ts'
 import { support } from './frontier.ts'
@@ -118,6 +119,12 @@ export function engage(g: Campaign, m: Mission) {
     range: m.id === 'bounty' ? 0.75 : 0.5,
     // Somebody who shouldn't be out here. Clock counts down while they ask, and while you cover them.
     plight: plights[m.id] ? { state: 'waiting' as 'waiting' | 'calling' | 'covering' | 'saved' | 'lost' | 'rammed', at: plights[m.id].at, clock: 0, cover: coverTime - (g.orders.includes('nobody') ? 4 : 0) } : undefined,
+    call: { id: conn(g), left: callsLeft(g) },
+    // Seconds left on whatever they ordered.
+    doors: 0,
+    ghost: 0,
+    rush: 0,
+    clean: false,
     widow: g.conduct.locker.widow ? 45 : 0,
     // How many missions past the middle of the story. They bring better guns.
     act: m.side === undefined ? Math.max(0, m.story - 5) : 0,
@@ -359,6 +366,29 @@ export function rescue(b: Battle, way: 'cover' | 'ram') {
   b.system = system
   b.disable = disable
 }
+// One order, from whoever you left in charge of the room.
+export function callOut(b: Battle) {
+  if (!callReady(b) || outcome(b)) return
+  const { id } = b.call, e = b.enemies[b.index]
+  b.call.left--
+  if (id === 0) {
+    for (const d of b.deck.damage) Object.assign(d, { kind: '', remaining: 0 })
+    b.hp = Math.min(b.full, b.hp + 20)
+  }
+  if (id === 1) b.shield = b.cap
+  if (id === 2) b.doors = 10
+  if (id === 3) b.rush = 10
+  if (id === 4) b.clean = true
+  if (id === 6) {
+    e.shield = 0
+    e.generator = Math.max(0, e.generator - 15)
+  }
+  if (id === 7) b.ghost = 4
+  if (id === 8) for (const x of b.enemies) x.timer += 5
+  if (id === 9) for (const x of b.enemies) if (heavy(x)) x.next = x.volleys + 3
+  if (id === 5) for (let n = 0; n < 2 && !outcome(b); n++) hit(b, b.kit.torpedo, 'p', true)
+  b.event = calls[id].line + ' ' + calls[id].name + '.'
+}
 // The torpedo tubes face forward. Turning breaks the current battery lock.
 export function turnShip(b: Battle) {
   if (b.boarding || outcome(b) || b.deck.damage[2].kind) return
@@ -424,10 +454,15 @@ export function step(b: Battle, seconds: number, random = Math.random) {
     if (b.helm !== 1 && !b.deck.damage[2].kind) b.range = Math.min(1, Math.max(0, b.range + (b.helm - 1) * dt * (0.02 + 0.02 * b.power[2])))
     b.hp = Math.max(0, b.hp - maintain(b.deck, dt, b.kit.repairs))
     if (!b.hp) break
-    b.charge += (dt * b.power[0] * b.kit.speed) / (b.deck.damage[0].kind ? 14 : 7)
+    b.doors = Math.max(0, b.doors - dt)
+    b.ghost = Math.max(0, b.ghost - dt)
+    b.rush = Math.max(0, b.rush - dt)
+    b.charge += ((b.rush ? 2 : 1) * dt * b.power[0] * b.kit.speed) / (b.deck.damage[0].kind ? 14 : 7)
     if (b.charge >= 1) {
       b.charge -= 1
-      hit(b, batteryDamage(b), 'p')
+      const clean = b.clean
+      b.clean = false
+      hit(b, batteryDamage(b) * (clean ? 3 : 1), 'p')
     }
     if (outcome(b) || b.paused) break
     b.heat = Math.max(0, b.heat + (b.power[0] < 4 || b.cool ? -2 * dt : b.deck.damage[0].kind ? 0 : dt) / heatTime)
@@ -529,7 +564,7 @@ export function step(b: Battle, seconds: number, random = Math.random) {
       }
       const miss =
         ally === undefined && !alone &&
-        (b.burn > 0 || (!b.broadside &&
+        (b.burn > 0 || b.ghost > 0 || (!b.broadside &&
         !b.deck.damage[2].kind &&
         random() < 0.13 * (1.2 - 0.4 * b.range) * b.power[2] + (b.power[2] ? b.kit.evade : 0)))
       b.shots.push({
@@ -544,7 +579,7 @@ export function step(b: Battle, seconds: number, random = Math.random) {
         b.allies[ally] = Math.max(0, b.allies[ally] - damage)
         b.event = (b.allyModel === 'escort' ? escortName(b, ally) : 'Ally ' + (ally + 1)) + ' took ' + damage + '.' + (b.allies[ally] ? '' : ' She’s gone.')
       } else {
-        const force = Math.round(damage * braced)
+        const force = Math.round(damage * braced * (b.doors ? 0.5 : 1))
         const absorbed = Math.min(big && e.model === 'alien' ? 0 : Math.max(0, force - (piercing ? 6 : 0)), b.shield)
         b.shield -= absorbed
         b.hp = Math.max(0, b.hp - force + absorbed)

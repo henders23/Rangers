@@ -1,3 +1,4 @@
+import { newRival } from './rival.ts'
 import { closeJob, contactJob, newContacts } from './contacts.ts'
 import { afterPlan, type Plans } from './council.ts'
 import { newQuarters } from './quarters.ts'
@@ -147,6 +148,7 @@ export function newGame(seed = 1) {
     losses: {} as Record<string, number>,
     // How you like things done. One for each rank you've made.
     orders: [] as string[],
+    rival: newRival(),
     command: newCommand(),
     conduct: newConduct(),
     quarters: newQuarters(),

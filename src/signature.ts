@@ -1,0 +1,19 @@
+// The thing each of them does that nobody else can. They get it with their sergeant's stripes,
+// once a job, and twice a job when they've been out here long enough to be famous for it.
+export const known = 260
+export type Signature = { name: string; detail: string; line: string; aim?: 'foe'; free?: boolean }
+export const signatures: Signature[] = [
+  { name: 'First through the door', detail: 'Vale gets 2 more AP this turn', line: 'Vale doesn’t wait for the count.', free: true },
+  { name: 'The long goodbye', detail: 'One shot at anyone Kesh can see. It can’t miss and it does double damage', line: 'Kesh breathes out.', aim: 'foe' },
+  { name: 'Not today', detail: 'Puts a downed Ranger within 2 tiles back on their feet with 5 HP. If nobody’s down, everyone gets 3 HP', line: 'IX-7 says no.' },
+  { name: 'Wall of noise', detail: 'Pins every enemy Rook can see', line: 'Rook holds the trigger down and leans.' },
+  { name: 'Never here', detail: 'Sira gets 1 more AP, and nobody can see her until next turn unless she attacks', line: 'Sira was standing right there.', free: true },
+  { name: 'Kill box', detail: 'Every Ranger gets an overwatch shot, and keeps their AP', line: 'AX-4 assigns everybody a doorway.' },
+  { name: 'The big one', detail: 'One more grenade. Dutch’s next throw does 4 more damage', line: 'Dutch has been saving this.', free: true },
+  { name: 'The twelfth duel', detail: 'Ossa runs up to 2 tiles further than usual to an enemy and strikes. A kill costs no AP', line: 'Ossa asks for a name first.', aim: 'foe' },
+  { name: 'Stand behind me', detail: 'Until next turn, Psalm takes every shot meant for a Ranger within 3 tiles, at half damage', line: 'Psalm walks out in front.' },
+  { name: 'Wrong channel', detail: 'Their next wave comes 2 rounds late, and every enemy loses 8 aim for good', line: 'Juno does a very good impression of their captain.' },
+  { name: 'Put it down', detail: 'Pinned enemies at 60% health or less surrender. Machines take 3 damage instead', line: 'Moth talks to them. Nobody else had tried it.' },
+  { name: 'More boxes', detail: 'A grenade for every Ranger and 2 more dressings', line: 'THIS UNIT BROUGHT EXTRA BOXES.', free: true },
+]
+export const uses = (rank: number, xp: number) => (rank < 2 ? 0 : xp >= known ? 2 : 1)

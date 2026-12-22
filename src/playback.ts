@@ -65,7 +65,7 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
     hit = 0,
     healing = 0,
     // The dead stay where they fell until somebody needs the tile.
-    alive = !!unit.hp || (!unit.inbound && !t.units.some((v) => v.hp && v.pos === unit.pos))
+    alive = !!unit.hp || (!unit.inbound && !unit.gone && !t.units.some((v) => v.hp && v.pos === unit.pos))
   let stride = 0, run = 0, fireTime = -1, reloadTime = -1, meleeTime = -1
   let lean = 0, recoilSide = 0, flinch = 0
   const stance = (p: number) => rigId(unit) < 0 ? 0 : unit.yielded || unit.guard ? 1 : covered(t, p) ? 0.86 : unit.watch ? 0.36 : 0

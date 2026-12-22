@@ -120,6 +120,8 @@ export function newCommand() {
     rank: officers.map(() => 0),
     // Officers who've gone to ships of their own.
     posted: [] as number[],
+    // Who has the conn. Nobody in particular means whoever's senior.
+    conn: -1,
     // Asked to stay, and did.
     stayed: [] as number[],
     fitted: slots.map(() => 0),
@@ -133,6 +135,7 @@ const integer = (v: number, min = 0, max = Number.MAX_SAFE_INTEGER) =>
 export function upgradeCommand(c: Command) {
   if (!c || !Array.isArray(c.service) || !Array.isArray(c.heads)) return
   c.rank ??= [...c.service.map((n) => (n >= 5 ? 2 : n >= 2 ? 1 : 0))]
+  c.conn ??= -1
   c.posted ??= []
   c.stayed ??= []
   if (c.heads.length === 4 && c.service.length === 8) {
@@ -148,6 +151,7 @@ export function validCommand(c: Command) {
     integer(c.crew, 30, complement) &&
     integer(c.morale, 0, 100) &&
     integer(c.casualties) &&
+    integer(c.conn, -1, officers.length - 1) &&
     Array.isArray(c.service) &&
     c.service.length === officers.length &&
     c.service.every((n) => integer(n, -1)) &&

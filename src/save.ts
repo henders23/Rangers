@@ -1,3 +1,4 @@
+import { newRival, validRival } from './rival.ts'
 import { raidKeys, rebuild } from './operations.ts'
 import { newQuarters, validQuarters } from './quarters.ts'
 import { newSurvey, validSurvey } from './survey.ts'
@@ -78,6 +79,8 @@ export function decodeCheckpoint(raw: string | null): Campaign | undefined {
       if (!validContacts(saved.contacts)) return
       saved.orders ??= []
       if (!validOrders(saved.orders)) return
+      saved.rival ??= newRival()
+      if (!validRival(saved.rival)) return
       saved.losses ??= {}
       if (!validLosses(saved.losses)) return
       saved.plans ??= {}

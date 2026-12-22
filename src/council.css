@@ -734,3 +734,79 @@
     display: none;
   }
 }
+/* The one thing each of them does. */
+.tactical .orders button.ace,
+.weapons button.call {
+  color: #ffd99a;
+  border-color: #ffb34a88;
+  background: #ffb34a14;
+}
+.tactical .orders button.ace:disabled,
+.weapons button.call:disabled {
+  color: #ffd99a77;
+  border-color: #ffb34a33;
+}
+.waveReadout.crane {
+  color: #d9d2bd;
+}
+.hint.crane {
+  border-left-color: #cfc6b0;
+}
+.tier.sig {
+  margin-top: 8px;
+  border-left: 2px solid #ffb34a;
+}
+.tier.sig {
+  padding-left: 8px;
+}
+.tier.sig p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.conn {
+  display: grid;
+  gap: 3px;
+  margin: 8px 0;
+  padding: 7px 9px;
+  background: #ffb34a10;
+  border-left: 2px solid #ffb34a66;
+}
+.conn small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--gold);
+}
+.conn small svg {
+  width: 13px;
+  height: 13px;
+}
+.conn em {
+  font: 400 13px/1.3 var(--body, inherit);
+}
+.conn b {
+  color: #7fe3c0;
+  font-size: 12px;
+}
+.conn button {
+  height: 30px;
+  font-size: 12px;
+}
+/* Anybody with a signature move has read the instructions. Give the buttons the room. */
+@media (max-height: 760px) {
+  .orders:has(.ace) .captureHint {
+    display: none;
+  }
+  .tactical .orders:has(.ace) button.full {
+    min-height: 28px;
+    margin-top: 4px;
+  }
+  .orders:has(.ace) .waveReadout {
+    margin-block: 2px;
+  }
+}
+.weapons button.call.live {
+  color: #0c141f;
+  background: #ffb34a;
+}

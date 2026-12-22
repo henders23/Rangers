@@ -13,6 +13,8 @@ export const bindings = {
   suppress: 'KeyS',
   melee: 'KeyM',
   guard: 'KeyR',
+  ace: 'KeyX',
+  call: 'KeyO',
   first: 'Digit1',
   second: 'Digit2',
   third: 'Digit3',
@@ -34,6 +36,8 @@ export const labels: Record<Action, string> = {
   suppress: 'Suppress',
   melee: 'Melee',
   guard: 'Brace',
+  ace: 'Signature move',
+  call: 'Officer’s order',
   first: 'Ranger 1',
   second: 'Ranger 2',
   third: 'Ranger 3',
@@ -90,7 +94,7 @@ export function parseOptions(raw: string | null) {
       data.keys.fourth = Array.from({ length: 10 }, (_, i) => 'Digit' + ((4 + i) % 10))
         .find(code => !Object.values(data.keys).includes(code))
     // Actions added since keep their own key unless the player’s already using it.
-    for (const k of ['grenade', 'break', 'suppress', 'melee', 'guard'] as const)
+    for (const k of ['grenade', 'break', 'suppress', 'melee', 'guard', 'ace', 'call'] as const)
       if (data.keys && typeof data.keys === 'object' && !data.keys[k])
         data.keys[k] = [bindings[k], ...'GCSMRHJKLQXYZNOPUIA'].map((c) => (c.length > 1 ? c : 'Key' + c)).find((code) => !Object.values({ ...bindings, ...data.keys, [k]: '' }).includes(code))
     if (

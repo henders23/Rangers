@@ -3,6 +3,7 @@ import { choices, helmets, injuries, paints, trainingDefaults, surgeryCost, trea
 import { advance } from './frontier.ts'
 import type { Campaign, Mission } from './campaign.ts'
 import type { Tactical } from './tactics.ts'
+import { uses } from './signature.ts'
 import { duties, type Duty } from './quarters.ts'
 
 export const profiles = [
@@ -247,6 +248,7 @@ export function stats(r: Roster, id: number, kits: boolean) {
     role: p.role,
     rank: rank(m),
     seasoned: Math.min(3, eligible(m)),
+    ace: uses(rank(m), m.xp),
     lead: rank(m) === 4 ? p.lead : '' as Lead,
     gear: m.gear,
     weapon: m.weapon,

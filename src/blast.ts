@@ -2,8 +2,8 @@ import { fieldCells, fieldWidth } from './battlefield.ts'
 import type { Tactical } from './tactics.ts'
 
 export function fragPower(t: Tactical) {
-  const { role, path } = t.units[t.selected]
-  return 4 + t.burners + (path.includes('demolition') ? 2 : 0) + (role === 'Sapper' ? (path.includes('specialist') ? 3 : 1) : 0)
+  const { role, path, loaded } = t.units[t.selected]
+  return 4 + t.burners + loaded - (t.wise === 'grenade' ? 2 : 0) + (path.includes('demolition') ? 2 : 0) + (role === 'Sapper' ? (path.includes('specialist') ? 3 : 1) : 0)
 }
 
 // Use one calculation for the targeting preview and the actual attack.
