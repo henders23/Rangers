@@ -21,6 +21,7 @@ import { muster, onModels } from './soldier.ts'
 import { focus, stain } from './surfaces.ts'
 import { Interior, type DeckStyle } from './interior.ts'
 import { tileX, tileZ } from './playback.ts'
+import { weathered } from './surfaces.ts'
 import { armour, recoat } from './hull.ts'
 import { Cinema, stranger, type Scene } from './cinema.ts'
 import type { Roster } from './roster.ts'
@@ -276,7 +277,7 @@ function vessel(id: string, ship: Ship, x: number, y: number, size: number, angl
   model(ship)
     .then((root) => {
       const body = root.clone()
-      if (id === 'wreck') body.traverse((o) => (o.visible = !(o instanceof T.Sprite)))
+      if (id === 'wreck' || (id === 'hero' && docked && mode === 'bridge')) body.traverse((o) => (o.visible = !(o instanceof T.Sprite)))
       if (paint)
         body.traverse((o) => {
           if (!(o instanceof T.Mesh)) return
@@ -348,6 +349,48 @@ export function bridge() {
   clear('bridge')
   vessel('hero', 'vanguard', 0.055, 0.035, 1, yaw)
   resize()
+}
+// In the yard she's shut down and chocked, with a welder on her.
+let cradle: T.Group | undefined
+let docked = false
+export function yard(on: boolean) {
+  docked = on && mode === 'bridge'
+  const hero = objects.get('hero')
+  if (!docked || !hero) {
+    if (cradle) cradle.visible = false
+    hero?.traverse((o) => { if (o instanceof T.Sprite && o.parent !== cradle) o.visible = true })
+    dirty = true
+    return
+  }
+  if (!cradle) {
+    cradle = new T.Group()
+    const iron = weathered(new T.MeshStandardMaterial({ color: 0x2c2a29, metalness: 0.4, roughness: 0.8 }), 1.2)
+    const bar = (w: number, h: number, d: number, x: number, y: number, z: number, lean = 0) => {
+      const mesh = new T.Mesh(new T.BoxGeometry(w, h, d), iron)
+      mesh.position.set(x, y, z)
+      mesh.rotation.z = lean
+      cradle!.add(mesh)
+    }
+    for (const z of [-0.36, -0.2, -0.04, 0.12, 0.28]) {
+      bar(0.5, 0.012, 0.012, 0, -0.2, z)
+      for (const s of [-1, 1]) bar(0.01, 0.07, 0.014, s * 0.09, -0.17, z, s * 0.4)
+      // Gantry on the far side only: this side's where you're standing.
+      bar(0.011, 0.34, 0.011, 0.3, -0.03, z)
+      bar(0.13, 0.008, 0.01, 0.24, 0.07, z)
+    }
+    for (const y of [-0.2, -0.06, 0.07, 0.14]) bar(0.009, 0.009, 0.66, 0.3, y, -0.04)
+    for (const s of [-1, 1]) bar(0.014, 0.014, 0.74, s * 0.12, -0.205, -0.04)
+    for (const [x, y, z, size, color] of [[-0.17, 0.02, 0.12, 0.05, 0xbfe4ff], [-0.2, -0.05, -0.12, 0.035, 0xffb060], [0.3, 0.15, 0.28, 0.045, 0xffa040], [0.3, 0.15, -0.36, 0.045, 0xffa040]]) {
+      const lamp = new T.Sprite(new T.SpriteMaterial({ map: ember, color, ...luminous }))
+      lamp.position.set(x, y, z)
+      lamp.scale.setScalar(size)
+      cradle.add(lamp)
+    }
+  }
+  if (cradle.parent !== hero) hero.add(cradle)
+  cradle.visible = true
+  hero.traverse((o) => { if (o instanceof T.Sprite && o.parent !== cradle) o.visible = false })
+  dirty = true
 }
 let inspection: Ship | undefined
 let inspectionAngle = 0

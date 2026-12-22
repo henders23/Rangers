@@ -333,7 +333,7 @@ export class Cinema {
     piece(16, 1.6, 0.6, 0, 3.86, -3.5, 0x2a2f32)
     piece(16, 0.09, 0.7, 0, 3.02, -3.45, 0x4a4338)
     for (const y of [3.2, 3.36]) piece(16, 0.07, 0.07, 0, y, -3.12, y > 3.3 ? 0x5a3a28 : 0x3f4649)
-    for (const x of [-4.35, 3.05]) {
+    for (const x of [-4.35, 4.1]) {
       piece(0.62, 5, 0.62, x, 1.6, -3.45, 0x363c3f)
       piece(0.3, 5, 0.12, x, 1.6, -3.1, 0x5a4233)
       for (let k = 0; k < 5; k++) piece(0.7, 0.05, 0.68, x, 0.5 + k * 0.6, -3.44, 0x202427)
@@ -341,7 +341,7 @@ export class Cinema {
       piece(1.3, 0.24, 0.4, x + (x < 0 ? 0.62 : -0.62), 2.72, -3.5, 0x31373a, x < 0 ? 0.7 : -0.7)
     }
     piece(0.075, 3.2, 0.16, -1.95, 1.6, -3.5, 0x2c3235)
-    for (const x of [4.4, 5.6, 6.8]) piece(1.1, 4, 0.5, x, 1.6, -3.3, 0x3a4042)
+    for (const x of [5.5, 6.7, 7.9]) piece(1.1, 4, 0.5, x, 1.6, -3.3, 0x3a4042)
   }
   // The dry dock behind the crew: painted, a long way back, over the rail.
   private dock() {

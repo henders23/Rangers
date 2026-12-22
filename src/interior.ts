@@ -116,7 +116,11 @@ function buildDeck(
       add(base, 'drum', 0, 0.298, 0, 0.799, 0.058, 0.799, paint)
       add(base, 'drum', 0, 0.353, 0, 0.636, 0.052, 0.636, steel)
       add(base, 'drum', 0, 0.39, 0, 0.554, 0.041, 0.554, graphite)
-      add(base, 'hoop', 0, 0.415, 0, 0.44, 1, 0.44, neon)
+      for (let i = 0; i < 6; i++) {
+        const tube = joint(base)
+        tube.rotation.y = (i * Math.PI) / 3
+        add(tube, 'light', 0, 0.415, 0.19, 0.2, 0.012, 0.02, neon)
+      }
       for (let i = 0; i < 6; i++) {
         const fin = joint(base)
         fin.rotation.y = (i * Math.PI) / 3

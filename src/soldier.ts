@@ -165,9 +165,16 @@ float soot=smoothstep(.5,.8,muck(at*5.+3.)*.65+muck(at*13.)*.35)*.42;
 float skin=smoothstep(headLine*.985,headLine*1.015,vRest);
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.075,.052,.036),mud*(1.-gleam));
 diffuseColor.rgb*=1.-soot*(1.-skin*.75)*(1.-gleam);
+// Bright paint is the first to show it: yellowed, streaked, and rubbed to
+// primer on the bits that hit doorframes.
+float bright=smoothstep(.45,.85,tone.z)*(1.-skin)*(1.-gleam);
+float drips=smoothstep(.45,.8,muck(vec3(at.x*26.,at.y*5.,at.z*26.)));
+diffuseColor.rgb*=mix(vec3(1.),vec3(.74,.68,.58)*(1.-.26*drips),bright);
+float worn=smoothstep(.62,.68,muck(at*21.)*.6+muck(at*47.)*.4)*bright;
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.085,.08,.075),worn*.24*(1.-step(.3,outline)));
 // From the ceiling you're a painted model on a table, so the paint has to shout.
 diffuseColor.rgb=max(mix(vec3(dot(diffuseColor.rgb,vec3(.33))),diffuseColor.rgb,1.+.35*step(.2,outline)),0.);`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(max(roughnessFactor,.54)+(soot+mud)*.2,0.,1.);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(max(roughnessFactor,.54+.14*bright)+(soot+mud)*.2+(drips-.5)*.12*bright,0.,1.);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor*=.4*(1.-soot);')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 totalEmissiveRadiance+=diffuseColor.rgb*(gleam*1.7+fill);
