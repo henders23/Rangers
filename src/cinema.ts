@@ -79,6 +79,23 @@ function starTexture() {
   return map
 }
 
+let cloud: T.CanvasTexture | undefined
+function haze() {
+  if (cloud) return cloud
+  const c = document.createElement('canvas')
+  c.width = c.height = 128
+  const g = c.getContext('2d')!, next = random(17)
+  for (let i = 0; i < 26; i++) {
+    const a = next() * 6.283, d = next() * 34, r = 12 + next() * 20
+    const x = 64 + Math.cos(a) * d, y = 64 + Math.sin(a) * d
+    const fade = g.createRadialGradient(x, y, 0, x, y, r)
+    fade.addColorStop(0, 'rgba(255,255,255,.2)')
+    fade.addColorStop(1, 'rgba(255,255,255,0)')
+    g.fillStyle = fade
+    g.fillRect(0, 0, 128, 128)
+  }
+  return (cloud = new T.CanvasTexture(c))
+}
 // The title cuts between three set-ups for as long as nobody presses anything.
 const cuts = [22, 13, 12]
 export function titleShot(t: number) {
@@ -244,7 +261,7 @@ export class Cinema {
       parts.light = light
       const actors = units.map(({ unit }, i) => figure(parts, unit, i))
       // The leader stands forward. Ranks fall back on alternating sides.
-      const places = [[0, 0.12], [-0.6, -0.5], [0.58, -0.38], [1.12, -1.05], [-1.2, -1.15], [0.1, -1.3]]
+      const places = [[0, 0.12], [-0.6, -0.5], [0.6, -0.34], [1.3, -0.95], [-1.2, -1.15], [0.1, -1.3]]
       const angles = [0.06, 0.34, -0.3, -0.42, 0.42, 0]
       let first = true
       const paint = (time: number, facing = 0) => {
@@ -368,7 +385,7 @@ export class Cinema {
     this.platform()
     const crew = this.lineup(roster, 4, light)
     const ship = this.ship('vanguard', 9.5)
-    this.accent.color.setHex(0xff6a2c)
+    this.accent.color.setHex(0xff5a12)
     // Somebody else's war, a long way off: hulls trading fire above the horizon.
     const far = [[5.5, 5.4, 'escort'], [9.5, 7.2, 'escort'], [16.5, 6.1, 'machine']] as const
     far.forEach(([x, y, name], i) => {
@@ -392,6 +409,12 @@ export class Cinema {
       const from = far[i % 2 ? 2 : i % 4 ? 1 : 0], to = far[i % 2 ? (i % 4 === 1 ? 0 : 1) : 2]
       return { line, from, to, beat: 1.7 + next() * 1.6, at: next() * 4, lift: (next() - 0.5) * 0.8 }
     })
+    // And the smoke off it, lit from underneath, blowing across behind them.
+    const smoke = Array.from({ length: 16 }, (_, i) => {
+      const puff = new T.Sprite(new T.SpriteMaterial({ map: haze(), color: i % 3 ? 0x2a2a30 : 0x7a3a1c, transparent: true, depthWrite: false, opacity: 0 }))
+      this.props.add(puff)
+      return { puff, at: i / 16 + next() * 0.05, turn: next() * 6, high: next() }
+    })
     const embers = this.field(150, 52, 1.2, 6, 0.028, 0xff9a52)
     const motes = this.field(260, 53, 1.5, 9, 0.02, 0x9fc6de)
     this.props.add(embers, motes)
@@ -413,10 +436,17 @@ export class Cinema {
         line.rotation.z = Math.atan2(to[1] + lift - from[1], to[0] - from[0])
       })
       // Something on the pad is still burning, just out of frame.
-      this.accent.position.set(3.4, 0.7, -0.5)
-      this.accent.intensity = 9 + 2.2 * Math.sin(t * 7.3) + 1.6 * Math.sin(t * 12.7 + 1)
+      this.accent.position.set(2.7, 0.75, -1.5)
+      this.accent.intensity = 15 + 2.6 * Math.sin(t * 7.3) + 1.6 * Math.sin(t * 12.7 + 1)
+      smoke.forEach(({ puff, at, turn, high }) => {
+        const k = (at + t * 0.022) % 1
+        puff.position.set(3.4 - 4.6 * k, 0.1 + (1.5 + high) * k ** 0.7, -2.3 - high * 1.4)
+        puff.scale.setScalar(0.7 + 2.6 * k)
+        puff.material.rotation = turn + t * 0.05
+        puff.material.opacity = 0.5 * Math.min(1, k * 6) * (1 - k) ** 1.2
+      })
       crew.paint(t)
-      ship.position.set(1.6 + drift * 0.25, 3.05 + Math.sin(t * 0.23) * 0.07, -11)
+      ship.position.set(2.5 + drift * 0.25, 3.1 + Math.sin(t * 0.23) * 0.07, -11)
       ship.rotation.set(0.2, 1.98 + drift * 0.03, 0.02 * Math.sin(t * 0.17))
       this.rim.intensity = 7
       this.fill.intensity = 1.5

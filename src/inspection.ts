@@ -31,13 +31,17 @@ function turntable() {
   camera.lookAt(0, 0.48, 0)
   let current = ''
   let frame = 0
+  let portrait = false
   function draw() {
     const w = canvas.clientWidth, h = canvas.clientHeight
     if (!w || !h || !canvas.isConnected) return
     const ratio = renderer.getPixelRatio()
     if (canvas.width !== Math.floor(w * ratio) || canvas.height !== Math.floor(h * ratio))
       renderer.setSize(w, h, false)
-    const size = Math.max(0.58, 0.7 * h / w)
+    // Yours are framed from the knees up. The other lot you get to see all of.
+    const size = Math.max(0.58, 0.7 * h / w) * (portrait ? 0.65 : 1)
+    camera.position.y = portrait ? 1.33 : 1.09
+    camera.lookAt(0, portrait ? 0.74 : 0.48, 0)
     camera.top = size
     camera.bottom = -size
     camera.right = size * w / h
@@ -64,6 +68,7 @@ function turntable() {
   return (el: HTMLElement, preview: Tactical, index: number, light: boolean, animate = false) => {
     cancelAnimationFrame(frame)
     const u = preview.units[index]
+    portrait = !u.hostile
     parts.reset()
     parts.light = light
     fill.value = 0.12
