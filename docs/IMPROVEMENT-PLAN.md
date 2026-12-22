@@ -381,7 +381,7 @@ Done in this round:
 - Reports show pay after wages, put bad news first, and put the accounts below the decision.
 - Enemies who haven't been seen by round four come looking.
 
-Not done: capturable ships listed on Fleet, either/or research, a "rest until fit" button after a squad is wiped out.
+Not done: either/or research.
 
 ## Visual rounds
 
@@ -403,6 +403,12 @@ The player found ship combat confusing and picked the first of six drawn directi
 - Every incoming shot names its target and its room before it lands. One heavy salvo loads at a time.
 - Gone: range, the broadside, gun heat, belt armour, the damage-control dialog and shots that pierce or double.
 - Balance comes from hundreds of simulated fights per mission. Doing nothing usually loses. Ignoring heavy salvos loses the hardest fights.
+
+Second pass:
+
+- Guns start on her Engines, not her Guns, so a captain who never aims now loses. Before, aiming at Guns by default won the seal for you as long as you put the fires out.
+- Guns are the slow, safe target. Engines are the quick, risky one: knock them out and she burns.
+- A repaired gun room is braced for 12 seconds, so pounding one room forever isn't the whole game.
 
 Not known yet: whether it's fun over a whole campaign. Only the player can say.
 

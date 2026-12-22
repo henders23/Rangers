@@ -584,6 +584,12 @@ export function drawAction(t: Tactical, action: ActionCamera, time: number) {
   focus.dim.value = 0.85
   focus.heat.value = Math.min(1, flashLamp.intensity / 4)
   bounce.position.copy(action.camera.position).y += 0.9
+  // Somebody's gone down out of the light. The lamp follows them to the floor.
+  if (sample.cue.kind === 'fire' && sample.cue.down && sample.u > 0.5) {
+    const settle = Math.min(1, (sample.u - 0.5) / 0.22)
+    bounce.position.lerp(sample.subject.clone().setY(sample.subject.y + 1.15), 0.5 * settle)
+    bounce.intensity = 5.5 + 5 * settle
+  }
   if (lightMode) renderer.render(scene, action.camera)
   else (film ??= new FilmStock(renderer, scene)).render(action.camera, time / 1000, sample.jolt)
   return sample

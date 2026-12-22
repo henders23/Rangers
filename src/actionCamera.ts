@@ -213,8 +213,8 @@ export class ActionCamera {
         // Some of them don't fit in the frame.
         const big = t.units[cue.target].body === 'walker' ? 1 : 0, tiny = t.units[cue.target].body === 'drone' ? 1 : 0
         b.y += 0.12 * big
-        b.y -= (0.26 + 0.12 * big) * drop
-        camera.position.copy(b).addScaledVector(boom, 1.06 + 0.24 * big - 0.2 * tiny - (cue.attack === 'melee' ? 0.05 : 0.16) * drop)
+        b.y -= (0.26 + (cue.down ? 0.13 : 0.12) * (cue.down || big ? 1 : 0)) * drop
+        camera.position.copy(b).addScaledVector(boom, 1.06 + 0.24 * big - 0.2 * tiny - (cue.attack === 'melee' ? 0.05 : cue.down && !big ? 0.36 : 0.16) * drop)
         camera.lookAt(b)
         subject = b
         other = b.clone().lerp(a, 0.25)
