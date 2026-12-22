@@ -335,6 +335,8 @@ export const heavyFactor = 2.6
 export const rearmTime = 16
 export const heatTime = 14
 export const heavy = (e: Vessel) => e.hp > 0 && e.gun > 0 && e.volleys >= e.next
+// The last one in the fight learns to follow one with another before your thrusters are back.
+export const doubling = (b: Battle, e: Vessel) => b.enemies.length === 1 && !e.paired && (b.act > 0 || e.hp * 2 <= e.max)
 export const locking = (b: Battle) => b.enemies.findIndex((e) => heavy(e) && e.timer <= lockTime)
 // Orders can be given in a pause. They can’t be given before the fight has started, or with a boarding party in the way.
 export const answering = (b: Battle) => !b.boarding && b.intrusion === 'clear' && (!b.paused || b.elapsed > 0)
@@ -529,7 +531,7 @@ export function step(b: Battle, seconds: number, random = Math.random) {
         }
       }
       if (heavy(e) && before > lockTime && e.timer <= lockTime) {
-        b.event = e.name + ' is charging a heavy salvo.'
+        b.event = e.name + (doubling(b, e) ? ' has loaded two heavy salvos, one behind the other.' : ' is charging a heavy salvo.')
         if (b.lesson || b.warn) {
           b.lesson = false
           b.paused = true
@@ -543,8 +545,9 @@ export function step(b: Battle, seconds: number, random = Math.random) {
       const big = heavy(e)
       e.volleys++
       // Three volleys apart, or two. You can’t burn clear of every one, so choose.
-      // On her own, she learns to follow one with another before your thrusters are back.
-      if (big) e.next = e.volleys + (b.act > 0 && b.enemies.length === 1 && (e.paired = !e.paired) ? 0 : b.erratic && random() < 0.5 ? 1 : 2)
+      const twice = doubling(b, e)
+      if (big) e.paired = twice
+      if (big) e.next = e.volleys + (twice ? 0 : b.erratic && random() < 0.5 ? 1 : 2)
       const candidates = b.allies.map((hp, i) => (hp > 0 ? i : -1)).filter((i) => i >= 0)
       const turn = b.turn++
       const ally = turn % 2 === 0 && !big && !alone ? candidates[0] : undefined

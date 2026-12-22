@@ -1036,3 +1036,9 @@ body:has(.fight:not(.tactical) .radio) #feedback {
     max-height: 148px;
   }
 }
+
+/* Say who it is. */
+.wide .tile.actor span em {
+  font: 600 11px Barlow;
+  letter-spacing: 0;
+}

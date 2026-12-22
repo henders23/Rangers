@@ -47,7 +47,7 @@ import { affordable, agenda, chosen, costs, councilDue, councils, decide as sett
 import { answerContact, barred, chance as oddsOf, contactJob, contacts, inReach, page as contactPage, type Answer } from './contacts.ts'
 import { sideJobs, plights, ramDamage } from './sidejobs.ts'
 import { asking, purchase, sells, sour, stock, wares, welcome as trades, type Ware } from './market.ts'
-import { rescue, answering, bite, broadsideBonus, helms, steer, heatTime, evade, locking, lockTime, repel, batteryDamage, callOut } from './battle.ts'
+import { rescue, answering, bite, broadsideBonus, helms, steer, heatTime, evade, locking, doubling, lockTime, repel, batteryDamage, callOut } from './battle.ts'
 import { inspectRanger, inspectUnit } from './inspection.ts'
 import { weapons } from './soldierMotion.ts'
 import { choices, helmets, injuries, paints, surgeryCost, talentInfo, treatmentCost, visors } from './training.ts'
@@ -2188,7 +2188,7 @@ function instruction(b: Battle) {
   const e = b.enemies[b.index]
   const lock = locking(b)
   if (lock >= 0 && b.paused && !b.burn)
-    return b.enemies[lock].name + ' is charging a heavy salvo. ' + (b.plight?.state === 'covering' ? 'You’re covering somebody, so you can’t burn. Put power into barriers.' : b.broadside ? 'You can’t burn while you’re side on.' : b.deck.damage[2].kind ? 'Your engines are out. Repair them, or put power into barriers.' : b.thrust > 0 ? 'Thrusters need ' + Math.ceil(b.thrust) + 's. Put power into barriers.' : keyName('evade') + ' to burn clear.') + ' ' + keyName('pause') + ' to resume.'
+    return b.enemies[lock].name + (doubling(b, b.enemies[lock]) ? ' has loaded two. Burn clear of one, and put power into barriers for the other. ' : ' is charging a heavy salvo. ') + (b.plight?.state === 'covering' ? 'You’re covering somebody, so you can’t burn. Put power into barriers.' : b.broadside ? 'You can’t burn while you’re side on.' : b.deck.damage[2].kind ? 'Your engines are out. Repair them, or put power into barriers.' : b.thrust > 0 ? 'Thrusters need ' + Math.ceil(b.thrust) + 's. Put power into barriers.' : keyName('evade') + ' to burn clear.') + ' ' + keyName('pause') + ' to resume.'
   if (b.callers && b.paused && !b.elapsed) return b.event + ' ' + keyName('pause') + ' to engage.'
   if (canBoard(b) && ready(g)) {
     const landing = b.deck.damage[3].kind ? 'Aft hatch' : 'Hangar ready'
@@ -2627,7 +2627,7 @@ function renderTactics(t: Tactical) {
         v?.yielded
           ? `<span class="yielded">${v.bound ? 'Prisoner' : 'Hands up'}</span>`
           : v
-          ? `<span style="--hp:${100 * v.hp / v.max}%">${hazard ? icon(Zap) : ''}${v.hostile ? (v.suppressed ? icon(Zap) : v.leader ? '<i class="gold">★</i>' : v.role === adjuster ? 'Crane ' : v.role[0]) : ''}${v === spotter ? icon(Crosshair) : ''}${v.watch ? icon(Eye) : ''}${v.id >= 0 && t.carrier === v.id ? icon(HeartPulse) : ''}${v.hp} ${flank ? icon(ArrowUpRight) : covered(t, p) || v.guard ? icon(Shield) : ''}${special ? icon(Crosshair) : v.hostile && u.ap ? '<b>' + (shot ? shot + '%' : !visible(t, u.pos, v.pos) ? 'Blocked' : 'Too far') + '</b>' : ''}</span>`
+          ? `<span style="--hp:${100 * v.hp / v.max}%">${hazard ? icon(Zap) : ''}${v.hostile ? (v.suppressed ? icon(Zap) : v.leader ? '<i class="gold">★</i>' : '') + '<em>' + (v.role === adjuster ? 'Crane' : t.green === 'Docker' ? 'Docker' : v.role) + '</em>' : ''}${v === spotter ? icon(Crosshair) : ''}${v.watch ? icon(Eye) : ''}${v.id >= 0 && t.carrier === v.id ? icon(HeartPulse) : ''}${v.hp} ${flank ? icon(ArrowUpRight) : covered(t, p) || v.guard ? icon(Shield) : ''}${special ? icon(Crosshair) : v.hostile && u.ap ? '<b>' + (shot ? shot + '%' : !visible(t, u.pos, v.pos) ? 'No line' : 'Too far') + '</b>' : ''}</span>`
           : generator || hazard ? icon(Zap)
           : entry ? icon(Swords)
           : tank ? icon(Flame)

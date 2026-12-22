@@ -122,6 +122,15 @@ export const sideJobs: Record<string, SideJob> = {
 // Somebody else is out there in the big ship fights too, and they're not built for it.
 export type Plight = { who: string; at: number; plea: string; cover: string; ram: string; saved: string; lost: string; rammed: string }
 export const plights: Record<string, Plight> = {
+  echo: {
+    who: 'The Kittiwake', at: 34,
+    plea: 'You’re not the only one who heard that distress code. A fishing boat’s come to help. It’s two brothers, sixteen and nineteen, and they’ve brought soup.',
+    cover: 'You’re between them and the Kittiwake. Take what comes.',
+    ram: 'You tell the Kittiwake which way to steer. They say “Yes, Captain.” They’re thrilled.',
+    saved: 'The Kittiwake’s fine. You’ve got eleven litres of soup, and the younger one’s asked how you join.',
+    lost: 'The Kittiwake was hit. They’d only come to help. There’s soup all over the lane, frozen.',
+    rammed: 'The Kittiwake went where you sent her. Morrow only pretended that people would die out here.',
+  },
   auction: {
     who: 'Lot Four', at: 24,
     plea: 'Lot Four’s slipped her mooring, with eleven hundred minds aboard, and she’s drifting into the line of fire.',

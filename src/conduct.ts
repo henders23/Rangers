@@ -633,7 +633,7 @@ export const terms = (e: Effect) => [
 ].filter(Boolean).join(' · ')
 export const plightStakes = {
   saved: { mercy: 1, morale: 8 } as Effect,
-  rammed: { dread: 2, morale: -6, trust: [[A, -1]] } as Effect,
+  rammed: { dread: 2, morale: -6, trust: [[X, -1]] } as Effect,
   lost: { morale: -6 } as Effect,
 }
 // The other people on the deck, and what you did about them. A page-nine answer counts even if you walk away after it.
@@ -737,6 +737,8 @@ export function fallout(g: Campaign, mission: string) {
 const debts: [deed: string, choice: string, who: string, ship: string, hail: string][] = [
   ['echo', 'pull', 'Dace Morrow, in a lifeboat with a gun on it',
     'The Dace Morrow', 'Morrow here. I’ve been told which end the shells come out of.'],
+  ['side-echo', 'saved', 'the Kittiwake. It’s two brothers, and they’ve brought soup',
+    'Kittiwake', 'Kittiwake here! We heard a distress call. Is it a real one this time?'],
   ['line', 'shield', 'the Palisade ferries, crewed by people you wouldn’t let the Patrol shoot',
     'Palisade Ferry No. 6', 'This is the six o’clock from Palisade. We’re running late.'],
   ['rescue', 'home', 'Commander Ishael, who says she’s only driving',
@@ -824,6 +826,8 @@ export function legacy(g: Campaign) {
   if (d['side-errand'] === 'good') say('side-errand', 'Arno Achterberg lived to be ninety. He was buried with a rifle battery, and it still had some charge in it.')
   if (d['side-ledger'] === 'good' && d.ledger !== 'dock') say('side-ledger', 'Three hundred and twelve claims are paid in full. Adair signs every cheque twice, to be sure.')
   if (d['side-signal'] === 'good') say('side-signal', 'The one night home has a reply on it now. She’d waited until she was ninety-four, and then she’d picked up.')
+  if (d['side-echo'] === 'saved') say('side-echo', 'The younger brother off the Kittiwake signed on at nineteen. His first aid’s poor. His soup’s got better.')
+  if (d['side-echo'] === 'rammed') say('side-echo', 'Boats don’t stop for distress calls round Echo Drift any more. They say that a Ranger answered one once.')
   if (d['side-muster'] === 'rammed') say('side-muster', 'Nobody will pilot Vanguard into Haven any more. You find your own way in.')
   if (d['side-auction'] === 'rammed') say('side-auction', 'Lot Four is a debris field, with a charted name. AX-4 asked for the name to be a number: eleven hundred.')
   if (g.rival.fate === 'cell') say('side-crane', 'Crane did your books, in the end. She found four hundred credits you didn’t know you had.')
@@ -861,31 +865,31 @@ export const coda = (g: Campaign) => legacy(g).lines.join(' ')
 // One Ranger speaks up at each briefing. They do not agree with each other.
 const remarks: Record<string, [speaker: number, line: string]> = {
   echo: [R, 'I knew a skipper who did that trick with the distress code. Knew.'],
-  line: [K, 'We buried people in that hill. I was on the other side of it last time. The singing was better.'],
-  relay: [X, 'I have listened to the tape forty times. He is not asking to be rescued. He is asking who is there.'],
+  line: [K, 'They call it a war grave. It was a hill. We buried people in it. The singing was better last time.'],
+  relay: [X, 'I have listened to the tape forty times. In none of them does he ask to be rescued. He asks who is there. I do not have a number for that.'],
   rescue: [S, 'They’ve gone quiet to save air. Or they’ve gone quiet. Let’s find out which.'],
   prize: [V, 'So we shoot it, but gently. Has anybody told the guns?'],
-  gate: [R, 'Four thousand people and one door. I’ve seen how that goes. Let’s be quick.'],
-  voices: [K, 'It told me about my father’s boat. I never told anyone about the boat.'],
-  seal: [V, 'Somebody signed for them. I’d like to meet somebody.'],
-  witness: [X, 'She has been awake for seventy years or for one hour. I have packed for both.'],
-  vault: [A, 'I stood guard outside a room like that. They told me it was empty.'],
-  convoy: [R, 'You put people on boats, and they look at you. Don’t look back, that’s my advice.'],
+  gate: [R, 'Four thousand people and one door, son. I’ve seen how that goes. I’ll get the stretchers out.'],
+  voices: [K, 'You said “a message”. It is not a message. It told me about my father’s boat. I never told anyone about the boat.'],
+  seal: [V, 'Somebody signed for them. I had a bit about the handwriting. It’s not funny. I’d just like to meet somebody.'],
+  witness: [X, 'She has been awake for seventy years or for one hour. I have packed for both. I have not packed for when we tell her which.'],
+  vault: [A, 'I stood guard outside a room like that. They said it was empty. Who checked?'],
+  convoy: [R, 'You put people on boats, son, and they look at you. I’ll do the ropes. You do the looking.'],
   levy: [V, 'I’m not after being forgiven. I’d just like them to be able to stop.'],
   sanctuary: [K, 'My grandmother’s in a hill like this. I used to go and tell her my marks. It is a strange place to bring a gun.'],
-  heir: [A, 'If it asks who I am, do not tell it. I would like to be the first to know.'],
-  toll: [R, 'Four hundred ships a day through here, and one bloke with a kettle. Somebody’s doing very well.'],
-  auction: [A, 'There will be a catalogue. Please do not read it to me.'],
-  bounty: [K, 'I am worth four hundred. The robot is worth nine. I have asked it not to mention this again.'],
-  errand: [R, 'They’ve got kids in there. I can hear them being told to be quiet. You can always hear that.'],
+  heir: [A, 'It will ask who I am. Would you know what to say?'],
+  toll: [R, 'Four hundred ships a day through here, and one bloke with a kettle. I’ll bring him some milk. You can’t shoot a man if you’ve brought him milk.'],
+  auction: [A, 'There will be a catalogue. Do not read it to me. Am I in it?'],
+  bounty: [K, 'The notice says “wanted”. That is the wrong word. Nobody has ever wanted me. I have kept the notice.'],
+  errand: [R, 'They’ve got kids in there. I can hear them being told to be quiet. Hang on. I’ve got sweets in my other jacket.'],
   ledger: [X, 'I have read the estimate. It is good work. I would like you to know that I hate it.'],
   ninth: [V, 'I’ve read page nine. It’s the only page anybody’s ever thumbed. Let’s go and see him.'],
   muster: [R, 'I’ve rung everyone in the book. I didn’t know it was that big a book.'],
-  signal: [V, 'Seventy years they’ve paid to not hear something. You’d want to be very sure you wanted to know.'],
+  signal: [V, 'Seventy years they’ve paid to not hear something. I had a joke about my ex-husband. No. It’s gone.'],
   dawn: [S, 'If we live, I’m sleeping for a week. If we don’t, same plan.'],
   sabotage: [R, 'Big machines, live floor, no exits. Smells like home.'],
-  hunt: [K, 'You want it clean, or do you want it noticed?'],
-  hostage: [X, 'Two days. Please be aware that they may not be pleased to see us.'],
+  hunt: [K, 'The contract says “remove”. It means kill. I would rather we used the word.'],
+  hostage: [X, 'After two days, eighty-one in a hundred can still walk out. The figure does not say whether they are pleased to see you.'],
   lifeline: [V, 'This is the job. The rest of it’s just what happens on the way.'],
 }
 // The newer hands weren't here for the start of it. They've got opinions all the same.
@@ -922,12 +926,12 @@ const gossip: Record<ReturnType<typeof name>, [speaker: number, line: string][]>
   reaper: [
     [S, 'The dock kids play Rangers now. Nobody wants to be the other side. Nobody wants to be us, either.'],
     [K, 'They went quiet when we docked. I used to like that sound.'],
-    [X, 'I have restocked the sickbay. We are not using very much of it.'],
+    [X, 'I have used four dressings this month, and all of them were on us. I do not have a figure for the other side.'],
   ],
   grey: [
     [K, 'They asked me which captain you are today. I said wait for lunch.'],
     [V, 'Half of them want your autograph and half of them want your address.'],
-    [A, 'I keep two lists of what you have done. They are the same length. I check.'],
+    [A, 'I keep two lists of what you have done. They are the same length. Which one is today?'],
   ],
 }
 // Newer hands get a word in once they’ve signed.

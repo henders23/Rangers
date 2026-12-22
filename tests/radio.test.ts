@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { available, missions, newGame } from '../src/campaign.ts'
-import { engage } from '../src/battle.ts'
+import { doubling, engage } from '../src/battle.ts'
 import { ranged, storyDeck } from '../src/tactics.ts'
 import { airtime, beats, interrupt, listen, moment, newAirwaves } from '../src/radio.ts'
 import { reckonings, legacy } from '../src/conduct.ts'
@@ -82,4 +82,13 @@ test('a mortar with nobody aiming it is not a warning', () => {
     assert.ok(!ranged(t), key)
     Object.assign(by, { [key]: was })
   }
+})
+test('the last ship in a fight loads two at once, and only when there’s nobody else', () => {
+  const g = newGame(), b = engage(g, missions.find((m) => m.id === 'echo')!), e = b.enemies[0]
+  assert.ok(!doubling(b, e), 'too much, too soon')
+  e.hp = e.max / 2
+  assert.ok(doubling(b, e))
+  e.paired = true
+  assert.ok(!doubling(b, e), 'never three in a row')
+  assert.equal(b.plight?.state, 'waiting')
 })
