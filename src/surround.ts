@@ -134,7 +134,7 @@ function dusk(g: T.BufferGeometry, level: number, cold: boolean) {
     const k = level * (cold ? 0.16 + 0.84 * Math.exp(-d / 3.2) : 0.34 + 0.66 * Math.exp(-d / 4.5))
     // Greyer, too, and blue with distance.
     const grey = (c.getX(i) + c.getY(i) + c.getZ(i)) / 3, g = cold ? 0.6 : 0
-    c.setXYZ(i, (c.getX(i) * (1 - g) + grey * g) * k * (cold ? 0.46 : 1), (c.getY(i) * (1 - g) + grey * g) * k * (cold ? 0.74 : 1), (c.getZ(i) * (1 - g) + grey * g) * k * (cold ? 1.25 : 1))
+    c.setXYZ(i, (c.getX(i) * (1 - g) + grey * g) * k * (cold ? 0.6 : 1), (c.getY(i) * (1 - g) + grey * g) * k * (cold ? 0.8 : 1), (c.getZ(i) * (1 - g) + grey * g) * k * (cold ? 1.08 : 1))
   }
 }
 // Cheaper cousins of the boulders on the board: weathered lumps, never gemstones.
@@ -190,21 +190,19 @@ function furnish(place: Place, i: number, j: number, x: number, z: number, k: nu
 }
 export class Surround extends T.Group {
   private key = ''
-  private paint: T.MeshStandardMaterial
-  private stone: T.MeshStandardMaterial
+  private paint: T.MeshLambertMaterial
+  private stone: T.MeshLambertMaterial
   private glow = new T.MeshBasicMaterial({ vertexColors: true })
   constructor() {
     super()
-    this.paint = weathered((surfaces.shell as T.MeshStandardMaterial).clone(), 0.9)
-    this.stone = weathered((ground as T.MeshStandardMaterial).clone(), 1.2)
+    // Dead matt. Any sheen at all and the key light bleaches every deck to the
+    // same beige, however dark it's painted.
+    this.paint = weathered(new T.MeshLambertMaterial({ map: (surfaces.shell as T.MeshStandardMaterial).map }), 0.9)
+    this.stone = weathered(new T.MeshLambertMaterial({ map: (ground as T.MeshStandardMaterial).map }), 1.2)
     for (const m of [this.paint, this.stone]) {
       m.vertexColors = true
       m.color.setHex(0xffffff)
       m.side = T.DoubleSide
-      // Matt, or the key light bleaches every deck to the same beige.
-      m.metalness = 0
-      m.roughness = 1
-      m.envMapIntensity = 0.5
     }
   }
   set(place: Place, terrain: number, light: boolean) {
@@ -219,7 +217,7 @@ export class Surround extends T.Group {
     for (const [parts, material] of [[solid, this.paint], [lit, this.glow], [rock, this.stone]] as const) {
       if (!parts.length) continue
       const whole = mergeGeometries(parts)
-      if (material !== this.glow) dusk(whole, place === 'outpost' ? 0.85 : 0.15, place !== 'outpost')
+      if (material !== this.glow) dusk(whole, place === 'outpost' ? 0.85 : 0.68, place !== 'outpost')
       const mesh = new T.Mesh(whole, material)
       mesh.receiveShadow = material !== this.glow
       mesh.frustumCulled = false

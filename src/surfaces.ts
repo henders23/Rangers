@@ -108,7 +108,7 @@ export const surfaces = {
 export const stain = { value: new T.Vector3(1.12, 0.86, 0.66) }
 // On film the set falls away into the dark either side of the people in it.
 export const focus = { a: { value: new T.Vector3() }, b: { value: new T.Vector3() }, dim: { value: 0 }, heat: { value: 0 } }
-export function weathered<M extends T.MeshStandardMaterial>(mat: M, amount = 1) {
+export function weathered<M extends T.Material>(mat: M, amount = 1) {
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.stain = stain
     shader.uniforms.focusA = focus.a
