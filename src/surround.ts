@@ -116,7 +116,7 @@ function dusk(g: T.BufferGeometry, level: number) {
   const at = g.attributes.position, c = g.attributes.color
   for (let i = 0; i < at.count; i++) {
     const d = Math.max(Math.abs(at.getX(i)) - fieldWidth / 2, Math.abs(at.getZ(i)) - fieldHeight / 2, 0)
-    const k = level * (0.4 + 0.6 * Math.exp(-d / 6))
+    const k = level * (0.34 + 0.66 * Math.exp(-d / 4.5))
     c.setXYZ(i, c.getX(i) * k, c.getY(i) * k, c.getZ(i) * k)
   }
 }
@@ -164,7 +164,7 @@ export class Surround extends T.Group {
     for (const [parts, material] of [[solid, this.paint], [lit, this.glow], [rock, this.stone]] as const) {
       if (!parts.length) continue
       const whole = mergeGeometries(parts)
-      if (material !== this.glow) dusk(whole, place === 'outpost' ? 0.8 : 0.42)
+      if (material !== this.glow) dusk(whole, place === 'outpost' ? 0.85 : 0.68)
       const mesh = new T.Mesh(whole, material)
       mesh.receiveShadow = material !== this.glow
       mesh.frustumCulled = false

@@ -162,8 +162,9 @@ test('Blackout Protocol requires both relays and a climb', () => {
     [1,'shoot',6], [1,'shoot',6], 'end', [1,'melee',4], [1,'melee',4], 'end',
     [1,'melee',4], [1,'move',55], 'end', [1,'shoot',5], [1,'shoot',5], 'end',
     [1,'shoot',8], [1,'shoot',8], 'end', [1,'shoot',8], [1,'shoot',8], 'end',
-    [1,'shoot',8], [1,'move',42], 'end', [1,'move',45], [1,'secure',0],
+    [1,'shoot',8], [1,'move',42], 'end', [1,'move',45], [1,'secure',0], 'end', 'end',
   ])
+  assert.equal(t.fuse, t.round)
   assert.equal(t.units[1].support, 2)
 })
 
@@ -209,6 +210,44 @@ test('station contracts pay once per launch and preserve story and saves', () =>
     assert.deepEqual(decodeCheckpoint(JSON.stringify(g)), g)
   }
   assert.equal(g.day, 4)
+  // Done is done, until somebody rebuilds.
+  assert.deepEqual(contracts(g), [])
+  g.day = 30
+  assert.equal(contracts(g).length, 3)
+  assert.notEqual(contracts(g)[0].briefing, contracts(newGame())[0].briefing)
+})
+
+test('a squad that will not move is ranged by a mortar, and can move, pin or kill its way out', () => {
+  const arrange = () => {
+    const t = deploy('hunt')
+    t.walls = []
+    t.cover = []
+    for (const u of t.units) if (u.hostile) Object.assign(u, { inbound: false, hp: 0 })
+    const foe = t.units[4]
+    Object.assign(foe, { hp: 20, max: 20, alert: true, pos: 40, speed: 0, power: 0 })
+    const chief = t.units.find((u) => u.leader)
+    if (chief) Object.assign(chief, { hp: 20, pos: 15, speed: 0, power: 0 })
+    updateSight(t)
+    for (let i = 0; i < 3; i++) {
+      assert.equal(t.mortar, -1)
+      endTurn(t, miss)
+    }
+    assert.ok(t.mortar >= 0)
+    assert.match(t.log, /Mortar ranging/)
+    return { t, foe, mark: t.units.find((u) => u.pos === t.mortar)! }
+  }
+  const stay = arrange(), hp = stay.mark.hp
+  endTurn(stay.t, miss)
+  assert.equal(hp - stay.mark.hp, 4)
+  assert.equal(stay.t.cues.filter((c) => c.kind === 'blast').length, 1)
+  const run = arrange(), before = run.t.units.slice(0, 4).map((u) => u.hp)
+  run.t.units.slice(0, 4).forEach((u, i) => (u.pos = 176 + i))
+  endTurn(run.t, miss)
+  assert.deepEqual(run.t.units.slice(0, 4).map((u) => u.hp), before)
+  const pin = arrange()
+  pin.foe.suppressed = true
+  endTurn(pin.t, miss)
+  assert.equal(pin.mark.hp, hp)
 })
 
 test('all strike scenes render ten actors, electrical arcs and gallery props within instance budgets', () => {

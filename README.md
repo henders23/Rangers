@@ -8,7 +8,7 @@ Captain RNS Vanguard across the Meridian frontier. Track a missing convoy, take 
 
 ## Portable desktop build
 
-Run `npm ci` followed by `npm run standalone`. The generated `portable/Rangers.html` embeds the game, fonts, ship and soldier models, recordings and artwork for offline play (about 43 MB). Open it in a WebGL 2 desktop browser. If local files are restricted, use the web build below. Browsers can store checkpoints separately for each file path and site. Export a save before moving between them.
+Run `npm ci` followed by `npm run standalone`. The generated `portable/Rangers.html` embeds the game, fonts, ship and soldier models, recordings and artwork for offline play (about 51 MB). Open it in a WebGL 2 desktop browser. If local files are restricted, use the web build below. Browsers can store checkpoints separately for each file path and site. Export a save before moving between them.
 
 ## Run locally
 
@@ -92,19 +92,20 @@ After key missions someone in the squad puts a decision in front of you. Each an
 
 ### Strike contracts
 
-Open **Squad → Strikes** or the **Mission board** at any station. These repeatable contracts deploy the three active Rangers plus the first hired reserve who is fit for duty. Hire Rook, Sira or AX-4 to bring a fourth Ranger. The briefing names the team. Press **4** to select the extra Ranger. The same XP, injury and recovery rules apply to everyone who deploys.
+Open **Squad → Strikes** or the **Mission board** at any station. These repeatable contracts deploy the three active Rangers plus the first hired reserve who is fit for duty. Put a fourth Ranger on combat pay to bring them. A strike you've completed stays quiet for nine days, then somebody rebuilds. The briefing names the team. Press **4** to select the extra Ranger. The same XP, injury and recovery rules apply to everyone who deploys.
 
 ![Four Rangers in the induction foundry, with the upper gallery and two stairways visible](docs/foundry.jpg)
 
 | Contract | Objective | Reward |
 | --- | --- | --- |
-| Blackout Protocol | Sabotage the floor relay and then the upper relay in the induction foundry. Each interaction costs 1 AP on or beside the marker at the same height. | 650 CR |
+| Blackout Protocol | Sabotage the floor relay and then the upper relay in the induction foundry. Each interaction costs 1 AP on or beside the marker at the same height. Then survive two rounds while the line blows. | 650 CR |
 | The Red Corsair | Eliminate the Captain in the launch bay. A marksman with a clear shot can win before reinforcements arrive. | 550 CR |
 | A Life in Glass | Free the navigator upstairs in the detention wing, then extract with the carrier on the green airlock. Another Ranger can pick up a dropped hostage. | 750 CR |
 
 - **Stairs** are marked in cyan. Move along their length to change levels. The upper gallery grants +12 aim when shooting downhill. You cannot melee through its side wall.
 - **Live conduits** spark orange. Standing on one at the end of the enemy phase costs 3 HP, even for an enemy. Use **Break cover** or a grenade to destroy the orange generator and cut power.
 - **Medical charges** are limited on each sortie, and enemies grow with your squad.
+- **Mortars** punish standing still. Two full turns on one tile and an alerted enemy ranges a mortar on it. The tiles glow orange for a turn. Move, or pin or kill the spotter. This applies on every deck except the hangar defence and the drills.
 - **Reinforcements** arrive at the two pink crossed-swords markers at the start of round 3. Occupying an entry delays that arrival. Reinforcements wait for the next enemy phase to act.
 - **Camera** options include Tactical, Isometric and Overhead. Use the wheel to zoom and right-drag to pan. The laptop setting keeps the new floor materials, health bars and objective markers while reducing lighting and geometry.
 
@@ -112,9 +113,9 @@ Open **Squad → Strikes** or the **Mission board** at any station. These repeat
 
 | Battlefield | Where to find it |
 | --- | --- |
-| Capital ship hangar | Defend Vanguard against boarders or capture a raider |
+| Capital ship hangar | Defend Vanguard against boarders |
 | Alien research lab | Board an alien vessel or launch the rescue story mission |
-| Industrial station | Launch Lifeline, rescue a witness or board a machine vessel |
+| Industrial station | Launch Lifeline, rescue a witness, or board a raider or machine vessel |
 | Derelict archive | Scan a distress beacon, restore access and recover the recorder |
 | Frontier outpost | Investigate a mineral trace and retrieve the sample |
 
@@ -277,9 +278,44 @@ A civilian freighter moves daily and replenishes one unit of station supply. Mee
 
 ## Boarding squad
 
-Open **Squad** at a station or select the team in a mission briefing. Deploy three Rangers. Vale specializes in close combat, Kesh has the longest range and IX-7 heals. Hire Rook for heavy fire, Sira for speed and shots through cover, or AX-4 for two overwatch shots. Select a reserve and choose whom to replace.
+Open **Squad** at a station or select the team in a mission briefing. Three Rangers deploy. Vale, Kesh and IX-7 start on combat pay. Rook, Sira and AX-4 can be hired from the first day. Six more sign on once your record reaches them, and the squad list carries what's being said about them until then.
+
+| Ranger | Role | What they bring | Signs on after |
+| --- | --- | --- | --- |
+| Vale | Assault | 2 extra damage within three tiles | From the start |
+| Kesh | Marksman | The longest range | From the start |
+| IX-7 | Medic | Heals the weakest ally | From the start |
+| Rook | Gunner | Heavy fire | Hire any time |
+| Sira | Scout | Speed, and shots through cover | Hire any time |
+| AX-4 | Sentry | Two overwatch shots | Hire any time |
+| Dutch | Sapper | Two grenades, each with 1 extra damage | Hold the Line |
+| Ossa | Duelist | 8 melee damage. A melee kill costs no action | A Debt of Stars |
+| Psalm | Shield | Always braced. Allies beside it are harder to hit | Ghost Frequency |
+| Juno | Signals | 10 aim for everyone else within four tiles | The Last Crossing |
+| Moth | Suppressor | Suppressing also deals damage | Three prisoners taken, or A Voice in Glass |
+| Mule | Loader | Takes 1 less damage from every hit. Slow | Take It Intact |
+
+Everyone has opinions. New hands start judging your decisions when they sign.
 
 ![Squad management and specialist equipment](docs/squad.jpg)
+
+### Quarters
+
+**Quarters** is what happens between missions. After a job somebody may knock, and the bridge says who. There are 19 of these scenes. Each asks for an answer that moves trust, credits, morale or reputation. Put one off for three jobs and they stop asking, which costs trust too.
+
+![Quarters, with Dutch at the door and the duty board beside her](docs/quarters.jpg)
+
+Reserves on combat pay can be given a duty while the squad is away. It pays out as days pass.
+
+| Duty | Effect |
+| --- | --- |
+| Drill deck | XP every day, up to 100 |
+| Sickbay | The injured return in half the time |
+| Workshop | Credits from salvage |
+| Listening watch | Enemy reinforcements arrive a round late |
+| Stood down | Mends some broken trust |
+
+Each duty has Rangers who are better at it. Anyone deployed or injured is excused.
 
 ### Equipment and appearance
 
@@ -297,7 +333,9 @@ Choose **Style** to change the suit colour, visor and helmet for free. The model
 
 ![Kesh after a first promotion with Deadeye selected](docs/training.jpg)
 
-A successful deployment earns 30 XP, plus 10 per kill and 5 per heal or objective action. Each promotion grants 1 HP, four points of aim and one skill choice. Lieutenants also gain one ranged damage. A gold **+** marks unspent training. Open **Skills** and pick a Corporal skill to set the branch. Each subsequent rank offers two choices in that branch. **Reset choices** lets you train again without losing XP or credits.
+A successful deployment earns 30 XP, plus 10 per kill and 5 per heal or objective action. XP makes a Ranger eligible. You sign the promotion in **Squad**. Each one grants 1 HP, four points of aim and one skill choice, and a lieutenant also gains one ranged damage. A gold **▲** marks someone who is due and a **+** marks unspent training. Pick a Corporal skill to set the branch. Each later rank offers two choices in that branch. **Reset choices** lets you train again without losing XP or credits.
+
+There are two lieutenant posts, at 150 CR each, and one second in command at 300 CR and 300 XP. The second gives everyone else on the deck 5 aim. Promoting somebody over a Ranger with a longer record costs you that Ranger's trust. A lieutenant or second can be relieved of command, which frees the post and is not forgiven quickly. Long service, kills and wounds earn ribbons that show on the Ranger's file.
 
 | Rank | Specialist branch | Survivor branch |
 | --- | --- | --- |
@@ -353,6 +391,7 @@ Orders can change during a tactical pause or live combat. Every sortie starts in
 | `src/war.ts` | Fleet movement, orbital control, diplomacy and interventions |
 | `src/fleet.ts` | Captured ships, roster, repairs and repeatable patrols |
 | `src/roster.ts` | Recruitment, loadouts, injuries, promotions and Lifeline |
+| `src/quarters.ts` | Duties, crew scenes and what they cost |
 | `src/training.ts` | Skill branches, cosmetic options and validation |
 | `src/inspection.ts` | Interactive 3D equipment and animation previews |
 | `src/preferences.ts` | Desktop controls and presentation settings |

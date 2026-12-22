@@ -621,7 +621,7 @@ export function figure(b: Parts, u: Unit, index: number, grounded = false, laden
       const drift = 0.43 * Math.sin(body.rotation.z)
       body.position.set(
         drift * Math.cos(p.angle),
-        0.43 * (1 - Math.cos(body.rotation.z)) - 0.22 * fall ** 2,
+        0.43 * (1 - Math.cos(body.rotation.z)) - 0.33 * fall ** 2,
         -drift * Math.sin(p.angle),
       )
     } else {

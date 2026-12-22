@@ -104,8 +104,11 @@ export const surfaces = {
 
 // Oil, scorching and runs of rust, worked out from the position in the world
 // so neighbouring pieces share one stain. Costs no texture memory.
+// What the dirt is made of here: rust aboard, frost on ice, moss in a jungle.
+export const stain = { value: new T.Vector3(1.12, 0.86, 0.66) }
 export function weathered<M extends T.MeshStandardMaterial>(mat: M, amount = 1) {
   mat.onBeforeCompile = (shader) => {
+    shader.uniforms.stain = stain
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vSite;')
       .replace('#include <project_vertex>', `#include <project_vertex>
@@ -116,6 +119,7 @@ site=instanceMatrix*site;
 vSite=(modelMatrix*site).xyz;`)
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
+uniform vec3 stain;
 varying vec3 vSite;
 float grit(vec3 p){ return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453); }
 float soil(vec3 p){
@@ -129,7 +133,7 @@ float fine=soil(vSite*17.)*.6+soil(vSite*41.)*.4;
 float runs=soil(vec3(vSite.x*11.,vSite.y*1.1,vSite.z*11.));
 float grime=clamp(smoothstep(.42,.72,broad)*.62+smoothstep(.55,.85,runs)*.3+(fine-.5)*.34,0.,1.)*${amount.toFixed(2)};
 diffuseColor.rgb*=1.-grime*.62;
-diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,.86,.66),smoothstep(.5,.8,runs*broad*1.7)*.7);`)
+diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*stain,smoothstep(.5,.8,runs*broad*1.7)*.7);`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+(grime-.3)*.4+(fine-.5)*.25,.25,1.);')
   }
   mat.customProgramCacheKey = () => 'weathered' + amount

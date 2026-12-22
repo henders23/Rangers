@@ -1,3 +1,4 @@
+import { raidKeys, rebuild } from './operations.ts'
 import { newQuarters, validQuarters } from './quarters.ts'
 import { newSurvey, validSurvey } from './survey.ts'
 import { newCommand, validCommand } from './command.ts'
@@ -58,6 +59,8 @@ export function decodeCheckpoint(raw: string | null): Campaign | undefined {
       saved.hard = saved.hard === true
       saved.quarters ??= newQuarters()
       if (!validQuarters(saved.quarters)) return
+      saved.strikes ??= { sabotage: 0, hunt: 0, hostage: 0 }
+      if (!raidKeys.every((raid) => Number.isSafeInteger(saved.strikes[raid]) && saved.strikes[raid] >= 0 && saved.strikes[raid] <= saved.day + rebuild)) return
       if (saved.version < 8) saved.survey = newSurvey()
       else if (!validSurvey(saved.survey)) return
       if (saved.version < 7) saved.command = newCommand()

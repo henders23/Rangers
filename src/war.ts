@@ -186,7 +186,7 @@ export function interventions(g: Campaign): Mission[] {
         factions[side] +
         ' holds ' +
         ports[c.port] +
-        ' now. New flag on the docks, same queue, different refit prices. You earned +2 standing with them.',
+        ' tonight. Same docks, same queue, and somebody grateful behind the desk. You earned +2 standing with them.',
     }
   })
 }
@@ -199,4 +199,6 @@ export function resolveClash(g: Campaign, side: number, win: boolean) {
   reputation(g, rival, -1)
   if (win) reputation(g, side, 2)
   settle(g, win ? side : rival)
+  // Nothing changed hands. Somebody should say so.
+  return win && side === defender
 }

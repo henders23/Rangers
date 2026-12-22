@@ -102,6 +102,42 @@ Fixed after round 4: a wasted turn no longer strands anyone in the squad drill; 
 
 Bot results after the fixes: on The Long War, a squad that only advances and shoots wins 8 to 98% of story, rescue and boarding fights depending on the mission, and one that uses every order wins 73 to 100%.
 
+## Round 5 scores
+
+Two AI reviewers, on a build frozen before the fixes below. One looked only at the picture. The other played the content nobody had reached in round 4.
+
+| Area | Round 3 | Round 5 |
+| --- | --- | --- |
+| Soldiers | 7.5 | 8 |
+| Enemies | – | 7.5 |
+| Environments | 5.5 | 6 |
+| Surroundings | – | 6 |
+| Effects | 5.5 | 6.5 |
+| Lighting | 6.5 | 7 |
+| Cinematics | 6 | 7 |
+| Board readability | – | 7.5 |
+| Interface | – | 7.5 |
+| Repelling boarders | – | 7 |
+| Sabotage and hostage strikes | – | 6 |
+| Planet landing | – | 6 |
+| Fleet clash | – | 7 |
+| Ship capture | – | 7 |
+| Economy | 5 | 5 |
+| Difficulty curve | 5 | 5 |
+
+Fixed after round 5:
+
+- **Camping.** Overwatch from the entry used to win most ground missions. A squad that stays put is now ranged by a mortar, and every defender comes looking from round six.
+- **Strikes.** Blackout Protocol is no longer over the moment the second relay is cut. Completed strikes go quiet for nine days and come back with new briefings.
+- **Warnings.** Raids on ports show on the bridge from day one. The hangar defence counts the breacher still in the pod, and losing it now costs a ship system.
+- **Enemies.** Snipers stay inside their own range. A soldier takes two hits before giving up. No two share a name.
+- **Honest text.** Landing briefings name who is actually there, and a clash the defender wins says so.
+- **Picture.** Planets keep their ground in close-ups, each faction's ship has its own interior, destroyed ships break in two and burn, hits on Rangers get their own shot, and each ending has its own scenes. Story briefings have artwork.
+
+Added after round 5, at the player's request: six recruits with their own models, portraits and abilities, promotions with limited posts, and Quarters.
+
+Bot results after the fixes: a squad that never leaves the entry and fires on anything it sees wins 0 to 25% of four story decks, loses every Warden capture and never finishes the hostage or sabotage strikes. It still wins the Red Corsair hunt, the witness rescue and raider captures nearly every time. A squad that only advances and shoots wins 79 to 100% on the normal setting and 8 to 94% on The Long War. One that uses every order on The Long War wins 67 to 100%. Nobody outside the project has played this version.
+
 ## Work, in order
 
 1. **Consequence.** Old choices return in briefings, bills and the ending. Mercy can cost. Broken trust loses people.

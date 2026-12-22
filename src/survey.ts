@@ -1,4 +1,4 @@
-import { factions, shipForce } from './opposition.ts'
+import { factions, shipForce, type Faction } from './opposition.ts'
 import type { Campaign, Mission, Ship } from './campaign.ts'
 import { advance, ports } from './frontier.ts'
 import { deploy, distance, type Tactical } from './tactics.ts'
@@ -180,15 +180,20 @@ export function expedition(g: Campaign, index: number): Mission | undefined {
     title: (wreck ? 'Board the ' : 'Land on ') + sys.names[index],
     location: wreck ? 'Archive deck' : biomes[sys.biome],
     enemies: [],
-    reward: wreck ? 550 : 450,
+    reward: wreck ? 550 : 650,
     briefing: wreck
       ? 'Cold engines, no bodies, and the sentries still walking their rounds. Read the gold access console to locate the recorder, then recover it. Each interaction costs one action on or beside its tile. You can leave the sentries alive.'
-      : 'Something buried down there has started transmitting, and it’s woken the sentries. Clear the landing site, then spend one action on or beside the gold marker to collect a sample. Tall rock spires block fire.',
+      : 'Something buried down there has started transmitting, and ' + locals[surveyForce(sys, index)] + ' Clear the landing site, then spend one action on or beside the gold marker to collect a sample. Tall rock spires block fire.',
     report:
       (wreck
         ? 'It’s six weeks of course data, and then somebody reading out a will.'
         : 'It hums if you leave it near a power cable. The lab would like it out of the lab.') + ' Recovered 2 research data.',
   }
+}
+const locals: Record<Faction, string> = {
+  human: 'raiders got there first, with shovels.',
+  veyri: 'a renegade lance has set up camp on top of it.',
+  machine: 'it’s woken the sentries.',
 }
 export const expeditions = (g: Campaign) => [0, 1].flatMap((i) => expedition(g, i) ?? [])
 
@@ -224,7 +229,7 @@ export function awayTeam(g: Campaign, site: number): Tactical {
   t.walls = t.cover.slice(0, site === 0 ? 2 : 3)
   t.log =
     site === 0
-      ? 'Sentries online. Clear the landing zone to collect the sample.'
+      ? 'The landing zone’s hot. Clear it, then collect the sample.'
       : 'Find the console marked in gold. Read it to locate the recorder.'
   return t
 }

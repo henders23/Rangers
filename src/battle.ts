@@ -138,10 +138,12 @@ export function repel(b: Battle, action: 'deploy' | DefenseResult) {
   b.intrusion = 'clear'
   b.defense = action
   b.paused = true
+  // They came aboard to break something, and they broke it.
+  if (action === 'overrun') b.deck.damage[b.deck.damage[0].kind ? 1 : 0] = { kind: 'Fire', remaining: 10 }
   b.event =
     action === 'repelled'
       ? 'Hangar secure. Boarders repelled.'
-      : (action === 'sealed' ? 'Bulkheads sealed.' : 'Hangar sabotaged.') + ' −' + cost.hull + ' hull.'
+      : (action === 'sealed' ? 'Bulkheads sealed.' : 'Hangar sabotaged. The charges took a system with them.') + ' −' + cost.hull + ' hull, up to ' + cost.lost + ' crew.'
 }
 export const batteryDamage = (b: Battle) => b.kit.damage + b.bonus + (b.broadside ? 4 : 0)
 export function power(b: Battle, i: number, d: number) {

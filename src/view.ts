@@ -4,7 +4,7 @@ import { Gunfire, type ActionCamera } from './actionCamera.ts'
 import { TacticalCamera } from './tacticalCamera.ts'
 import { Orrery } from './planets.ts'
 import type { system } from './survey.ts'
-import { Effects, lossEffect } from './effects.ts'
+import { Effects, lossEffect, luminous } from './effects.ts'
 import { FleetFire } from './fleetFire.ts'
 import { haze, Weather } from './weather.ts'
 import { flesh, type Flash } from './particles.ts'
@@ -15,7 +15,8 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { type Ship } from './campaign.ts'
 import { type Battle, type Shot } from './battle.ts'
 import type { Tactical } from './tactics.ts'
-import { onModels } from './soldier.ts'
+import { muster, onModels } from './soldier.ts'
+import { stain } from './surfaces.ts'
 import { Interior, type DeckStyle } from './interior.ts'
 import { tileX, tileZ } from './playback.ts'
 import { Cinema, type Scene } from './cinema.ts'
@@ -42,6 +43,35 @@ const guns = new FleetFire()
 const weather = new Weather()
 // Ships that have lost their last hull point keep tumbling for a moment.
 const dying = new Map<string, number>()
+// The same ship twice, each half clipped at a ragged break, drifting apart.
+type Hulk = { halves: T.Group[]; planes: T.Plane[][]; skins: { mat: T.MeshStandardMaterial; color: T.Color }[]; bursts: number }
+const hulks = new Map<string, Hulk>()
+const breaks = [[0, 0, 1, 0.03], [0.5, 0.3, 0.81, 0.05]].map(([x, y, z, d]) => new T.Plane(new T.Vector3(x, y, z), d))
+function split(ship: T.Object3D): Hulk {
+  const hulk: Hulk = { halves: [], planes: [], skins: [], bursts: 0 }
+  for (const side of [1, -1]) {
+    const half = ship.clone() as T.Group
+    const planes = breaks.map((p) => p.clone())
+    half.traverse((o) => {
+      if (o instanceof T.Sprite) o.visible = false
+      if (!(o instanceof T.Mesh)) return
+      const mats = (Array.isArray(o.material) ? o.material : [o.material]).map((m: T.Material) => {
+        const mat = m.clone() as T.MeshStandardMaterial
+        mat.clippingPlanes = planes
+        mat.side = T.DoubleSide
+        if (mat.color) hulk.skins.push({ mat, color: mat.color.clone() })
+        return mat
+      })
+      o.material = mats.length > 1 ? mats : mats[0]
+    })
+    half.userData.side = side
+    half.visible = true
+    stage.add(half)
+    hulk.halves.push(half)
+    hulk.planes.push(planes)
+  }
+  return hulk
+}
 let evading = 0
 let pan = 0, push = 0
 const stage = new T.Group()
@@ -53,6 +83,7 @@ function light(color: number, intensity: number, x: number, y: number, z: number
   scene.add(l)
   return l
 }
+renderer.localClippingEnabled = true
 const keyLight = light(0xffe7bf, 4.3, 6, 10, -4)
 keyLight.shadow.mapSize.set(2048, 2048)
 Object.assign(keyLight.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 0.1, far: 26 })
@@ -66,7 +97,9 @@ const backLight = light(0xa4dcff, 2, 0, 0, -3)
 // ship lighting independent and skip local lights on reduced graphics.
 const deckLights = new T.Group()
 for (const [x, z, color] of [[-5, 2, 0x51caff], [4, -2, 0xff8331]]) {
+  // Coloured light belongs to ships. Outdoors these go dark.
   const pool = new T.PointLight(color, 23, 9, 2)
+  pool.name = 'pool'
   pool.position.set(x, 2.3, z)
   deckLights.add(pool)
 }
@@ -159,8 +192,7 @@ ctx.fillStyle = grad
 ctx.fillRect(0, 0, 128, 128)
 const plasma = new T.SpriteMaterial({
   map: new T.CanvasTexture(spriteCanvas),
-  blending: T.AdditiveBlending,
-  depthWrite: false,
+  ...luminous,
 })
 function engineGlow(root: T.Group) {
   for (const x of [-0.095, -0.055, 0, 0.055, 0.095])
@@ -228,6 +260,7 @@ function clear(next: string) {
   fx.clear()
   guns.reset()
   dying.clear()
+  hulks.clear()
   evading = 0
   perspective.position.x = perspective.position.y = pan = push = 0
   perspective.zoom = 1
@@ -480,8 +513,13 @@ export function direct(seconds: number, progress: number) {
   sceneProgress = animated() ? progress : 0.55
 }
 export const animated = () => !still && motion.matches
+const soils: [number, number, number][] = [[1.12, 0.86, 0.66], [0.82, 1, 1.16], [0.84, 1.02, 0.62]]
+export const soldiersReady = (t: Tactical) => muster(t.units, lightMode, t.extraction)
 export function deck(t: Tactical, style: DeckStyle, aboard = false) {
   if (mode !== 'deck') clear('deck')
+  const wild = t.terrain >= 0 || t.field?.site === 'outpost'
+  for (const l of deckLights.children) if (l.name) (l as T.PointLight).intensity = wild ? 0 : 23
+  stain.value.set(...(wild ? soils[t.terrain] ?? soils[0] : soils[0]))
   interior.mount(stage, t, style, lightMode, animated(), deckCamera.camera.position.z > 0.1, aboard)
   resize()
 }
@@ -603,13 +641,46 @@ export function draw(now: number, animate: boolean) {
       hero.position.y = rest.get(hero)! - 0.09 * k
       guns.flare = k > 0.02 && animated() ? { at: hero.position.clone().add(new T.Vector3(-0.43 * hero.scale.x, -0.05, 0.1)), size: hero.scale.x, k } : undefined
     }
+    if (dying.size) guns.fires = guns.fires.filter((f) => f.seed !== 7 && f.seed !== 20)
     for (const [id, born] of dying) {
       const obj = objects.get(id), age = (now - born) / 1000
       if (!obj) continue
       obj.rotation.z += 0.004 * Math.min(1, age)
       obj.position.y -= 0.0006 * Math.min(1, age)
       obj.position.y -= 0.0004 * Math.min(3, age)
-      if (age > 1.05) obj.visible = false
+      if (age < 0.42) continue
+      if (!hulks.has(id)) {
+        obj.visible = false
+        hulks.set(id, split(obj))
+      }
+      const hulk = hulks.get(id)!, t = age - 0.42
+      const apart = 0.16 * (1 - Math.exp(-t * 1.3)) + 0.035 * t
+      hulk.halves.forEach((half, n) => {
+        const { side } = half.userData
+        half.scale.copy(obj.scale)
+        half.rotation.set(obj.rotation.x + side * 0.1 * t, obj.rotation.y + side * 0.05 * t, obj.rotation.z - side * 0.13 * t)
+        half.position.copy(obj.position)
+        half.translateZ(side * apart * obj.scale.x)
+        half.updateMatrixWorld(true)
+        // Keep the piece on its own side of either break, so the tear is stepped.
+        hulk.planes[n].forEach((p, k) => {
+          p.copy(breaks[k])
+          if (side < 0) p.negate()
+          p.applyMatrix4(half.matrixWorld)
+        })
+      })
+      const burnt = Math.min(1, t / 2.2)
+      for (const { mat, color } of hulk.skins) {
+        mat.color.copy(color).multiplyScalar(1 - 0.8 * burnt)
+        mat.emissive?.setRGB(0.5, 0.1, 0.02).multiplyScalar(0.55 * Math.exp(-t * 1.6))
+      }
+      // The magazines go a moment after the reactor does.
+      if (hulk.bursts < 2 && t > 0.5 + hulk.bursts * 0.75) {
+        const half = hulk.halves[hulk.bursts++]
+        guns.lose(half.position, obj.scale.x * 0.55, now)
+      }
+      hulk.halves.forEach((half, n) => guns.fires.push({ at: half.position, size: obj.scale.x * 0.7, heat: 0.9 * Math.max(0, 1 - t / 7), seed: 7 + n * 13 }))
+      if (t > 9) for (const half of hulk.halves) half.visible = false
     }
     if (guns.draw(now, lightMode) || shells) dirty = true
     const kick = animated() ? guns.jolt(now) : 0

@@ -1,5 +1,5 @@
 import { newQuarters } from './quarters.ts'
-import { contracts, type Raid } from './operations.ts'
+import { contracts, rebuild, type Raid } from './operations.ts'
 import { newSurvey, expeditions } from './survey.ts'
 import { newCommand, bonuses, redWatch, serviceReport, type DefenseResult } from './command.ts'
 import { newWar, interventions, resolveClash } from './war.ts'
@@ -133,6 +133,8 @@ export function newGame(seed = 1) {
     command: newCommand(),
     conduct: newConduct(),
     quarters: newQuarters(),
+    // The first day each strike is on offer again. Zero means never done.
+    strikes: { sabotage: 0, hunt: 0, hostage: 0 } as Record<Raid, number>,
     war: newWar(),
     alliance: -1,
     finale: '',
@@ -149,7 +151,7 @@ export function newGame(seed = 1) {
     ending: '',
     // Captains who want it told straight.
     hard: false,
-    log: ['Ranger charter signed at Haven Station. Page one: bring them home. Page nine: whoever took them.'],
+    log: ['Day 1  /  Driftwatch under attack. Raiders take the port on day 4 unless somebody answers.', 'Ranger charter signed at Haven Station. Page one: bring them home. Page nine: whoever took them.'],
   }
 }
 export type Campaign = ReturnType<typeof newGame>
@@ -222,10 +224,11 @@ export function resolve(
   const model = byName(captured)
   if (!model || !m.enemies.includes(model)) captured = ''
   if (m.capture && !captured) win = false
-  if (intervention) resolveClash(g, intervention.side!, win)
+  const held = intervention && resolveClash(g, intervention.side!, win)
   if (win && response) securePort(g)
   advance(g)
   const lines = serviceReport(g, win, hull, defense)
+  if (held) lines.push('Same flag on the docks tonight. They noticed who kept it there.')
   g.hull = win ? Math.max(1, hull) : Math.max(hull, Math.ceil(maxHull(g) * 0.3))
   if (!win && m.story) {
     reputation(g, stations[g.port].faction, -1)
@@ -238,6 +241,7 @@ export function resolve(
       g.hull += points
       lines.push('Field synthesis · +' + points + ' hull')
     }
+    if (m.raid) g.strikes[m.raid] = g.day + rebuild
     if (away) g.survey.sites[g.port][away.site!] = 1
     else if (repeat) g.patrols++
     else if (rescue) g.roster.rescues++

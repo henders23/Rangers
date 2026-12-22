@@ -2,7 +2,7 @@ import { fieldCells, fieldHeight, fieldWidth, heightAt } from './battlefield.ts'
 import { noise } from './particles.ts'
 import { joint, type Parts } from './miniatures.ts'
 import { tileX, tileZ } from './playback.ts'
-import { active, moves, spotted, type Tactical } from './tactics.ts'
+import { active, moves, spotted, type Tactical, splash } from './tactics.ts'
 
 // Deck, cladding and running lights. Keep navigation colours consistent across sites.
 const palette = {
@@ -42,11 +42,13 @@ function perimeter(b: Parts, lamp: number, light: boolean, gallery: number, film
       add(module, 'block', 0, h / 2 - 0.29, 0.08, 0.985, h + 0.52, 0.21, dark)
       add(module, 'armor', 0, h - 0.057, 0.08, 0.956, 0.114, 0.186, steel)
       if (i % 3 === 0) {
-        if (i % 6 === 0 || !filming) add(module, 'light', 0, h + 0.006, 0.071, 0.68, 0.018, 0.047, lamp)
-        add(module, 'pool', 0, h + 0.039, -0.08, 1.94, 1, 1.25, lamp)
+        // One lamp in three still works. A ring of lit edges reads as a mat.
+        const lit = i % 9 === 3
+        add(module, 'light', 0, h + 0.006, 0.071, 0.68, 0.018, 0.047, lit ? lamp : 0x22272b)
+        if (lit) add(module, 'pool', 0, h + 0.039, -0.08, 1.94, 1, 1.25, lamp)
       }
       add(module, 'block', 0, h - 0.23, 0.19, 0.94, 0.172, 0.052, steel)
-      if (!filming) add(module, 'light', 0, h - 0.23, 0.22, 0.717, 0.037, 0.012, i % 2 ? 0x4fafff : lamp)
+      if (!filming && i % 6 === 1) add(module, 'light', 0, h - 0.23, 0.22, 0.717, 0.037, 0.012, lamp)
       if (light) continue
       for (const s of [-1, 1]) {
         add(module, 'armor', s * 0.39, h / 2 - 0.3, 0.194, 0.114, h + 0.51, 0.12, 0x344254)
@@ -308,6 +310,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
   const [floor, panel, lamp] = outside ? biomes[t.terrain] || palette.outpost : owners[owner ?? ''] ?? palette[site]
   const u = active(t)
   const reach = new Set(!filming && u.ap ? moves(t, u) : [])
+  const danger = new Set(t.mortar >= 0 ? splash(t, t.mortar) : [])
   b.reset()
   const add = b.add.bind(b)
   // On a planet the squad stands on the planet: one stretch of ground, no plates.
@@ -373,6 +376,11 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
       for (let k = -2; k <= 2; k++)
         add(base, 'light', k * 0.163, 0.017, 0, 0.092, 0.012, 0.556, 0xff7027).rotation.y = 0.34
       add(base, 'pool', 0, 0.028, 0, 1.84, 1, 1.78, 0xff590d)
+    }
+    // Where the mortar is about to land.
+    if (!filming && t.mortar >= 0 && danger.has(p)) {
+      add(base, 'hoop', 0, 0.026, 0, p === t.mortar ? 0.9 : 0.5, 1, p === t.mortar ? 0.9 : 0.5, 0xff8a1e)
+      add(base, 'pool', 0, 0.027, 0, 1.7, 1, 1.7, 0xff5a10)
     }
     if (t.units.some(v => v.inbound && v.pos === p)) {
       add(base, 'hoop', 0, 0.024, 0, 0.84, 1, 0.84, 0xff3554)

@@ -1,4 +1,4 @@
-import { contracts, raids, raidWave, strikeTeam, shockDamage } from './operations.ts'
+import { contracts, quiet, raids, raidWave, strikeTeam, shockDamage } from './operations.ts'
 import { strike } from './tactics.ts'
 import { formations, factions as opponents, missionForce, shipForce, type Faction } from './opposition.ts'
 import { daySeed, simulation, linked, shotDamage, storySite } from './tactics.ts'
@@ -192,7 +192,7 @@ import {
 import { decodeCheckpoint } from './save.ts'
 import { assignDuty, duties, fit as spareHand, hearOut, knock, onWatch, posted, scenes, type Duty, type Scene } from './quarters.ts'
 import { duePromotion, eligible, leads, medals, met, overlooked, pasts, pay, promote, relieve, vacancies } from './roster.ts'
-import { pinPower } from './tactics.ts'
+import { mortarPower, pinPower, splash } from './tactics.ts'
 import { account, bond, endow, fundPrice, gifts, name as reputationName, names, raise, ransom, recall, reckoning, refuses, remark, settle as answer, steadiness, type Option, type Reckoning } from './conduct.ts'
 import { canExecute, canFinish, canTake, finish as wrap } from './tactics.ts'
 import {
@@ -251,7 +251,7 @@ import {
 } from './survey.ts'
 import * as view from './view.ts'
 import * as audio from './audio.ts'
-import { story as opening } from './cinema.ts'
+import { story as opening, type Scene as Scenery } from './cinema.ts'
 import { sequence } from './playback.ts'
 import { rigId } from './opposition.ts'
 import type { Cue } from './tactics.ts'
@@ -444,6 +444,7 @@ function home() {
     <h1>RNS Vanguard</h1>
     ${btn('map', '<span class="dot"></span> Docked <span class="slash">/</span> ' + ports[g.port] + icon(ChevronRight), 'dock')}
     ${clash ? btn('locate:' + clash.port, icon(Swords) + ' Fleet clash · ' + ports[clash.port] + ' · ' + (clash.deadline - g.day) + 'd left', 'clashLink') : ''}
+    ${g.frontier.alarm >= 0 ? btn('plot:' + g.frontier.alarm, icon(Radio) + ' SOS · ' + ports[g.frontier.alarm] + ' falls in ' + (g.frontier.deadline - g.day) + 'd', 'clashLink sos', false, 'Raiders are at the port. Nobody answers, and it changes hands. −1 standing') : ''}
     </div>
     <div class="hud">${status()}
     ${btn('resetView', icon(Mouse) + ' Drag to rotate ' + icon(Scan), 'rotate', false, 'Drag to rotate, scroll to zoom, click to reset')}
@@ -499,6 +500,7 @@ function board(strikes = false) {
         ),
       )
       .join('') +
+    (strikes ? quiet(g).map((raid) => `<p class="hint">${raids[raid].title} · Done. Quiet until day ${g.strikes[raid]}.</p>`).join('') : '') +
     btn('map', icon(MapIcon) + ' Sector map', 'secondary full')
   )
 }
@@ -546,6 +548,13 @@ function squadRemark(m: Mission) {
   const memory = recall(g, m.id)
   return (memory ? quote(memory) : '') + quote(remark(g, m.id))
 }
+const stills = ['echo', 'line', 'relay', 'rescue', 'gate', 'prize', 'voices', 'seal', 'witness', 'vault', 'convoy', 'sanctuary', 'heir', 'signal', 'dawn']
+function still(m: Mission) {
+  const i = stills.indexOf(m.id)
+  if (i < 0 && m.enemies.length) return ''
+  const n = i < 0 ? 15 : i
+  return `<div class="still" role="presentation"><i style="background-position:${(n % 4) * 100 / 3}% ${Math.floor(n / 4) * 100 / 3}%"></i></div>`
+}
 function brief(m: Mission) {
   const squadRequired = !m.enemies.length || !!m.capture
   const team = m.raid ? strikeTeam(g) : g.roster.slots
@@ -561,7 +570,7 @@ function brief(m: Mission) {
   return (
     title(m.title, m.story ? actLabel(m.story) + ' · ' + m.story + ' / 9' : kind(m)) +
     `<div class="missionBrief"><div><div class="line">${icon(Navigation)} ${m.side !== undefined ? m.location : ports[m.port] + ' / ' + m.location}</div>
-    <p>${briefing}</p>
+    ${still(m)}<p>${briefing}</p>
     ${squadRemark(m)}
     ${m.raid ? '<p class="hint">Two reinforcements arrive on round ' + raidWave(m.raid) + '. Live conduits deal 3 damage at round end. Use Break cover on the generator to shut them down.</p>' : advice(m)}
     ${squadRequired && onWatch(g) ? '<p class="hint">' + posted(g, 'watch').map((i) => profiles[i].name).join('') + ' has been listening in. Their reinforcements will be a round late' + (onWatch(g) > 1 ? ', and the squad gets 5 aim' : '') + '.</p>' : ''}
@@ -1271,7 +1280,7 @@ function report() {
     (rangerReport.length
       ? '<div class="rangerRows">' + rangerReport.map((r) => `<div class="${r.hurt ? 'hurt' : ''}">${portrait(r.id)}<strong>${profiles[r.id].name}</strong>
         <span>${r.kills ? r.kills + (r.kills > 1 ? ' kills' : ' kill') : 'No kills'}</span><span>${r.xp ? '+' + r.xp + ' XP' : ''}</span>
-        <em>${r.rank ? '<b class="gold">Due for ' + r.rank.toLowerCase() + '</b> ' : ''}${r.medal ? '<b class="gold">' + r.medal + '</b> ' : ''}${r.hurt || (r.rank || r.medal ? '' : 'Fit for duty')}</em></div>`).join('') + '</div>'
+        <em>${r.rank ? '<b class="gold">Due for ' + r.rank.toLowerCase() + '</b>' + (r.medal || r.hurt ? ' · ' : '') : ''}${r.medal ? '<b class="gold">' + r.medal + '</b>' + (r.hurt ? ' · ' : '') : ''}${r.hurt || (r.rank || r.medal ? '' : 'Fit for duty')}</em></div>`).join('') + '</div>'
       : '') +
     (debrief.length
       ? '<div class="debrief">' + debrief.map((line) => '<div>' + line + '</div>').join('') + '</div>'
@@ -1285,7 +1294,7 @@ function report() {
       ? btn('fleet', icon(Waypoints) + ' Inspect new escort', 'secondary full')
       : '') +
     (choices.length
-      ? quote(counsel(g)) + choices.map(([id, label]) => btn(id, '<span>' + label + '<small>' + stakes(g, id) + '</small></span>' + icon(ArrowRight), 'secondary full told')).join('')
+      ? quote(counsel(g)) + '<div class="signatures">' + choices.map(([id, label]) => btn(id, '<span>' + label + '<small>' + stakes(g, id) + '</small></span>' + icon(ArrowRight), 'secondary full told')).join('') + '</div>'
       : btn('', won ? 'Return to bridge' : 'Regroup on the bridge', 'primary full'))
   )
 }
@@ -1309,7 +1318,10 @@ function setScene() {
     // Whoever is speaking steps to the front.
     const lead = (verdict?.matter ?? reckoning(g)).speaker
     view.stageScene('reckoning', { ...g.roster, slots: [lead, ...g.roster.slots.filter((id) => id !== lead)].slice(0, 3) })
-  } else view.stageScene(stage === 'intro' ? reel[chapter].scene : 'title', g.roster)
+  } else {
+    const scene = stage === 'intro' ? reel[chapter].scene : 'title'
+    view.stageScene(scene, scene === 'watchman' ? { ...g.roster, slots: [Number(g.finale.slice(9))] } : g.roster)
+  }
 }
 // What it did to you, and who noticed.
 function consequences(o: Option) {
@@ -1351,7 +1363,14 @@ function openingScreen() {
 let reel = opening
 function startEnding() {
   const beats = lastWords(g)
-  const scenes = ['gate', 'signal', 'drift', 'rangers', 'vanguard'] as const
+  // Each ending opens on its own consequence.
+  const scenes: Scenery[] = g.finale === 'shift'
+    ? ['reckoning', 'gate', 'drift', 'rangers', 'vanguard']
+    : g.finale === 'keeper'
+      ? ['gate', 'signal', 'dawn', 'rangers', 'vanguard']
+      : g.finale === 'charter'
+        ? ['dawn', 'rangers', 'vanguard', 'drift', 'gate']
+        : ['watchman', 'dawn', 'vanguard', 'rangers', 'gate']
   reel = beats.map((text, i) => ({
     scene: scenes[i % scenes.length],
     seconds: 3.5 + text.length / 14,
@@ -1407,7 +1426,9 @@ function welcome() {
     title('Your first orders', 'Captain, RNS Vanguard') +
     '<p>Four thousand people went missing nine days ago. This morning a raider in Echo Drift started playing their distress code. Start with him.</p>' +
     row(ScrollText, 'Take missions', 'Nine story missions, plus contracts for whoever’s paying. Some are ship duels. Others send your squad in on foot.') +
-    row(Users, 'Look after your people', 'Six Rangers aboard, three on combat pay. All six have opinions. Train and equip them in Squad.') +
+    row(Users, 'Look after your people', 'Three on combat pay, more on the books, and others on the docks who’ll sign once they’ve heard of you. Promote, train and equip them in Squad.') +
+    row(BedDouble, 'Between jobs', 'Quarters is where they come to talk. Spare hands can drill, nurse, strip salvage or keep a listening watch while you’re away.') +
+    row(AlertTriangle, 'Keep moving', 'Stay two turns on one tile and somebody ranges a mortar on it. Move, or pin or kill whoever’s aiming.') +
     row(Flag, 'Page one or page nine', 'Beaten enemies may surrender. Take them in or shoot them. Your squad will have opinions, and word gets around.') +
     row(Swords, 'Choose your friends', 'Three peoples share the frontier and remember who you help. Their quarrel moves on every day you travel.') +
     `<div class="actions">${btn('', 'Look around the bridge', 'secondary')}${btn('brief:echo', 'Answer the signal ' + icon(ArrowRight), 'primary')}</div>`
@@ -1952,7 +1973,7 @@ function startFilm(t: Tactical) {
     <div class="actionBottom"><small></small><h3></h3><strong></strong><div class="actionProgress"></div></div></div>`
   view.beginAction(t, action.sightlines(t))
   const hud = ui.querySelector<HTMLElement>('.actionBottom')!
-  return { action, t, hud, elapsed: 0, last: 0, sounded: new Set<string>() }
+  return { action, t, hud, asked: 0, elapsed: 0, last: 0, sounded: new Set<string>() }
 }
 let settling = 0
 function endFilm() {
@@ -1972,6 +1993,11 @@ function playFilm(now: number) {
   const clip = f.action.track.clips.find((c) => f.elapsed < c.start + c.length)
   const beat = clip ? (f.elapsed - clip.start) / clip.length : 0
   const fatal = clip && (clip.cue.kind === 'fire' ? clip.cue.down && beat > 0.46 && beat < 0.56 : clip.cue.kind === 'blast' && clip.cue.grenade && beat > 0.51 && beat < 0.6)
+  // Never open on a stand-in. Wait for the real soldiers, but not for ever.
+  if (!f.elapsed && !view.soldiersReady(f.t) && now - (f.asked ||= now) < 6000) {
+    view.drawAction(f.t, f.action, 0)
+    return
+  }
   if (f.last) f.elapsed += Math.max(0, Math.min(100, now - f.last)) * (fatal ? 0.3 : 1)
   f.last = now
   const shot = view.animated() ? view.drawAction(f.t, f.action, f.elapsed) : undefined
@@ -2095,18 +2121,19 @@ function renderTactics(t: Tactical) {
   if (t.log && history.at(-1) !== t.log) history.push(t.log)
   if (history.length > 9) history.shift()
   const incoming = t.units.filter(v => v.inbound).length
-  const raidHelp = t.raid === 'hunt' ? 'Eliminate the ★ Captain on the upper deck.'
+  const raidHelp = t.fuse ? 'The line blows in ' + (t.fuse - t.round) + (t.fuse - t.round > 1 ? ' rounds' : ' round') + '. Stay alive.'
+    : t.raid === 'hunt' ? 'Eliminate the ★ Captain on the upper deck.'
     : t.raid === 'sabotage' ? 'Operate the gold relay from its level. Cyan stairs lead up.'
     : carrying ? profiles[t.carrier].name + ' must extract on the green airlock.'
     : 'Free the hostage at the gold marker upstairs.'
   const help = t.raid ? raidHelp : landing
-    ? 'Clear all sentries, then collect the sample on or beside the gold tile.'
+    ? 'Clear the site, then collect the sample on or beside the gold tile.'
     : t.post
       ? 'Two consoles, both gold. Kill the jammer, then take the duty log. Hurt operators give up quickly.'
     : t.derelict
       ? 'Move onto or beside the gold marker, then use the action below. You can evade the sentries.'
       : t.defending
-        ? 'Destroy all breachers by round ' + defenseRounds + '. ' + living(t, true).length + ' remaining.'
+        ? 'Destroy all breachers by round ' + defenseRounds + '. ' + living(t, true).length + ' aboard' + (incoming ? ', ' + incoming + ' still in the pod.' : '.')
         : t.extraction
           ? carrying
             ? profiles[t.carrier].name + ' must stand on the green airlock and extract.'
@@ -2142,7 +2169,7 @@ function renderTactics(t: Tactical) {
       ${btn('aim:melee', icon(Swords) + 'Melee · ' + meleePower(u), 'secondary full', !t.units.some((v) => canStrike(t, v)), 'Guaranteed damage to an adjacent enemy · 1 AP')}
     </div>`
   const kneeling = t.units.filter((v) => v.yielded && !v.bound && v.hp && spotted(t, v.pos))
-  const surrendered = kneeling.length ? `<div class="surrender"><small class="gold">Surrendered</small>${kneeling.slice(0, 3).map((v) => {
+  const surrendered = kneeling.length ? `<div class="surrender${kneeling.length > 1 ? ' several' : ''}"><small class="gold">Surrendered</small>${kneeling.slice(0, 3).map((v) => {
     const n = t.units.indexOf(v)
     const near = t.units.find((r) => !r.hostile && r.hp && r.ap && r !== u && distance(r.pos, v.pos, t.field) <= 1)
     return `<div><strong>${v.name}</strong>${btn('take:' + n, 'Take prisoner', 'secondary', !canTake(t, v), '1 AP · +' + ransom + ' CR' + (t.intel || !incoming ? '' : ' · Delays reinforcements'))}${btn('execute:' + n, 'Execute', 'secondary danger', !canExecute(t, v), '1 AP · Pins every enemy who sees it · Nobody else will surrender')}
@@ -2155,6 +2182,7 @@ function renderTactics(t: Tactical) {
       '</b><br>' + (commander.suppressed ? 'Command link disabled this turn.' : commander.intel + ' Suppress to disrupt.')
     : t.raid ? (t.field?.live.length ? 'Break the generator to cut power. Conduits shock at round end.' : 'Power offline. The conduits are safe.')
     : 'Dark tiles hide contacts. Amber doors cost 1 AP. Mint decks give +12 aim downhill. ↗ marks a flanking shot.'
+  const shelled = new Set(t.mortar >= 0 ? splash(t, t.mortar) : [])
   const gridHTML = tacticalCells(t)
     .map((p) => {
       if (doorClosed(t, p)) {
@@ -2246,21 +2274,24 @@ function renderTactics(t: Tactical) {
           (generator || hazard ? ' electric' : '') +
           (entry ? ' incoming' : '') +
           (special ? ' special' : '') +
+          (shelled.has(p) ? ' shelled' : '') +
           (v?.suppressed ? ' pinned' : '') +
           (flank ? ' flanked' : '') +
           (opensFlank ? ' opportunity' : '') +
           (v === u ? ' chosen' : ''),
         aimMode ? !special : v?.yielded ? !canTake(t, v) : (v ? (v.hostile ? !shot : !v.ap) : !options.includes(p)),
-        [label, hazard && 'Live conduit · −' + shockDamage + ' HP at round end', stairs && 'Stairs',
+        [label, shelled.has(p) && 'Mortar · −' + mortarPower + ' HP when the turn ends', hazard && 'Live conduit · −' + shockDamage + ' HP at round end', stairs && 'Stairs',
           generator && 'Generator · Use Break cover to cut power', entry && 'Reinforcement entry'].filter(Boolean).join(' · '),
         camera.tileStyle(p, !!v),
       )
     })
     .join('')
-  ui.innerHTML = `<div class="fight tactical${t.raid ? ' strike' : ''}">${combatHead((t.drill ? 'Simulation' : t.raid ? 'Strike' : operation ? mission.location : t.defending ? 'Vanguard / Hangar' : battle ? battle.enemies[battle.index].name + '  /  Bridge' : 'Boarding') + '  /  Round ' + t.round, cameraControls())}
+  ui.innerHTML = `<div class="fight tactical${t.raid ? ' strike' : ''}">${combatHead((t.drill ? 'Simulation' : t.raid ? 'Strike' : operation ? mission.location : t.defending ? 'Vanguard / Hangar' : battle ? battle.enemies[battle.index].name + '  /  Bridge' : 'Boarding') + '  /  Round ' + t.round + (t.defending ? ' of ' + defenseRounds : ''), cameraControls())}
     <div class="board${t.field ? ' wide' : ''}">${gridHTML}</div>${camera.step ? '<small class="panHint">Right-drag to pan · Wheel to zoom</small>' : ''}
-    <div class="orders${aimMode ? ' targeting' : ''}"><small>${t.raid ? raids[t.raid].name : t.field ? plans[t.field.site].name : 'Squad'} / ${missionGoal}</small>
+    <div class="orders${aimMode ? ' targeting' : ''}"><small>${t.raid ? raids[t.raid].name : battle && !t.defending ? battle.enemies[battle.index].name + ' bridge' : t.field ? plans[t.field.site].name : 'Squad'} / ${missionGoal}</small>
     ${t.wave ? '<div class="waveReadout">' + icon(Swords) + (incoming ? incoming + ' inbound · ' + (t.extraction && !t.raid ? 'When you reach the engineer' : t.round < t.wave ? 'Round ' + t.wave : 'Entry blocked') : 'Reinforcements are here') + (!t.raid ? '' : t.field?.live.length ? '<span>' + icon(Zap) + ' −' + shockDamage + ' HP</span>' : '<span class="mint">Power cut</span>') + '</div>' : ''}
+    ${t.mortar >= 0 ? '<div class="waveReadout mortar">' + icon(AlertTriangle) + 'Mortar lands when you end the turn · −' + mortarPower + ' HP</div>' : ''}
+    ${t.fuse ? '<div class="waveReadout mortar">' + icon(Zap) + raidHelp + '</div>' : ''}
     ${canFinish(t) ? btn('finish', 'Deck clear · Finish the job ' + icon(ArrowRight), 'primary full', false, 'Nobody left to fight. Skip the walk back') : ''}
     ${t.units
       .filter((v) => !v.hostile)
@@ -2340,7 +2371,12 @@ function finish(win: boolean, hold = 0) {
     return
   }
   if (tactical) {
-    rangerReport.push(...settleSquad(g, tactical, win))
+    // Two fights on one job make one line in the report.
+    for (const line of settleSquad(g, tactical, win)) {
+      const before = rangerReport.find((r) => r.id === line.id)
+      if (!before) rangerReport.push(line)
+      else Object.assign(before, line, { xp: before.xp + line.xp, kills: before.kills + line.kills, rank: line.rank || before.rank, medal: line.medal || before.medal, hurt: line.hurt || before.hurt })
+    }
     squadReport.push(...account(g, tactical, win))
     // Anyone still kneeling when the shooting stops is waiting on the captain.
     if (win) captives += tactical.units.filter((u) => u.hp && u.yielded && !u.bound).length
@@ -2434,7 +2470,7 @@ function startBoarding(b: Battle) {
     g.roster,
   )
   tactical.landSeed = daySeed(mission.id + e.name, g.day)
-  expand(tactical, e.model === 'alien' ? 'lab' : e.model === 'machine' ? 'station' : 'hangar', !!b.deck.damage[3].kind)
+  expand(tactical, e.model === 'alien' ? 'lab' : 'station', !!b.deck.damage[3].kind)
   postMedics(g, tactical, mission.id)
   render()
 }
@@ -2624,7 +2660,7 @@ function command(id: string) {
     if (outcome(battle)) {
       const wreck = view.syncShips(battle)
       if (wreck) audio.play('wreck')
-      finish(outcome(battle) === 'won', wreck ? 1250 : 0)
+      finish(outcome(battle) === 'won', wreck ? 2900 : 0)
       return
     }
     render()
@@ -2845,7 +2881,7 @@ function command(id: string) {
       panel = 'crew'
       break
     case 'backBrief':
-      if (mission.raid) mission = contracts(g).find((m) => m.raid === mission.raid)!
+      if (mission.raid) mission = contracts(g).find((m) => m.raid === mission.raid) ?? mission
       panel =
         mission.id.startsWith('watch-') ||
         mission.side !== undefined ||
@@ -3113,6 +3149,7 @@ addEventListener('keydown', (e) => {
       const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code)
       const option = !verdict && !e.repeat && reckoning(g).options[i]
       if (option) command('answer:' + option.id)
+      else if (verdict && !e.repeat && e.code === 'Enter' && !(e.target as Element).closest?.('button')) command('carryOn')
     } else if (stage === 'intro') {
       const pressing = (e.target as Element).closest?.('button') && (e.code === 'Enter' || e.code === 'Space')
       if (e.code === 'Escape') command('skipOpening')
@@ -3215,7 +3252,7 @@ function frame(now: number) {
     if (battle.shots.length) fleetSounds(battle)
     const wreck = view.syncShips(battle)
     if (wreck) audio.play('wreck')
-    if (outcome(battle)) finish(outcome(battle) === 'won', wreck ? 1250 : 0)
+    if (outcome(battle)) finish(outcome(battle) === 'won', wreck ? 2900 : 0)
     else if (
       (!wasPaused && battle.paused) ||
       (!battle.paused && now - paint > 150 && !ui.matches(':has(button:active)'))

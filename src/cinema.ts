@@ -8,7 +8,7 @@ import { pose, sequence } from './playback.ts'
 import { fill, muster } from './soldier.ts'
 import { deploy, type Tactical } from './tactics.ts'
 
-export type Scene = 'title' | 'gate' | 'drift' | 'signal' | 'rangers' | 'vanguard' | 'reckoning'
+export type Scene = 'title' | 'gate' | 'drift' | 'signal' | 'rangers' | 'vanguard' | 'reckoning' | 'dawn' | 'watchman'
 export const story: { scene: Scene; seconds: number; heading: string; text: string }[] = [
   {
     scene: 'gate', seconds: 11.4, heading: 'The Meridian frontier',
@@ -339,6 +339,7 @@ export class Cinema {
     this.sun.material.color.setHex(0xffd9a0)
     this.sun.material.opacity = 0.95
     if (name === 'gate') this.crossing()
+    else if (name === 'dawn') this.crossing(true)
     else this[name](roster, light)
   }
   private title(roster: Roster, light: boolean) {
@@ -363,21 +364,35 @@ export class Cinema {
       this.camera.lookAt((wide ? -0.6 * aspect : 0.2) + drift * 0.04, wide ? 0.98 : 0.35, -2)
     }
   }
-  private crossing() {
+  private crossing(home = false) {
     this.planet(0x1d3c50, 0x93905c, 31, 26, -21, -74, 27, 0x58b6ff)
     this.sun.position.set(-52, 20, -120)
     this.sun.scale.setScalar(52)
+    if (home) {
+      // Morning on the far side, for the first time in seventy years.
+      this.sun.position.set(17, 9, -118)
+      this.sun.scale.setScalar(120)
+      this.sun.material.color.setHex(0xffb45e)
+      this.key.color.setHex(0xffb06a)
+      this.key.position.set(4, 3, -6)
+      this.key.intensity = 5
+      this.rim.color.setHex(0xffd2a0)
+      this.fill.intensity = 1
+    }
     const ring = this.gate(5.2)
     ring.position.set(3.4, 1.7, -22)
     ring.rotation.y = -0.42
-    const fleet = (['escort', 'alien', 'machine'] as Ship[]).map((name, i) => ({ body: this.ship(name, 1.9), i }))
+    const fleet = ((home ? ['escort', 'escort', 'alien', 'escort'] : ['escort', 'alien', 'machine']) as Ship[]).map((name, i) => ({ body: this.ship(name, 1.9), i }))
     this.update = (t, u) => {
       ring.rotation.z = t * 0.03
       this.world.rotation.y = t * 0.01
       for (const { body, i } of fleet) {
         const s = u * 0.72 + i * 0.13 - 0.05
-        body.position.set(mix(-4.6, 3.1, s) + (i - 1) * 0.5, mix(-1.3, 1.6, s) + (i - 1) * 0.9, mix(-3.5, -21, s))
-        body.lookAt(3.4, 1.7, -22)
+        // Going out they shrink into the ring. Coming home they grow out of it.
+        const k = home ? 1 - s : s
+        body.position.set(mix(-4.6, 3.1, k) + (i - 1) * 0.5, mix(-1.3, 1.6, k) + (i - 1) * 0.9, mix(-3.5, -21, k))
+        if (home) body.lookAt(-9, -3, 6)
+        else body.lookAt(3.4, 1.7, -22)
         body.rotateZ(Math.sin(t * 0.4 + i) * 0.06)
       }
       this.camera.position.set(mix(-2.4, 0.4, ease(u)), mix(0.6, 1.1, u), mix(6.4, 2.8, ease(u)))
@@ -502,6 +517,26 @@ export class Cinema {
       const back = ease((u - 0.42) / 0.5)
       this.camera.position.set(mix(mix(-1.5, 0.7, ease(u / 0.5)), 0.15, back), mix(0.88, 0.62, back), mix(1.55, 4.4, back))
       this.camera.lookAt(mix(mix(-0.9, 0.35, ease(u / 0.5)), 0.2, back), mix(0.78, 0.6, back), -0.3)
+    }
+  }
+  // One chair, one Ranger, and the road.
+  private watchman(roster: Roster, light: boolean) {
+    this.planet(0x1d3c50, 0x93905c, 31, -30, -26, -80, 27, 0x58b6ff)
+    this.sun.position.set(26, 10, -120)
+    this.sun.scale.setScalar(70)
+    this.platform()
+    const ring = this.gate(7)
+    ring.position.set(6, 5, -34)
+    ring.rotation.y = -0.3
+    const crew = this.lineup(roster, 1, light)
+    this.rim.intensity = 7
+    this.fill.intensity = 0.5
+    this.update = (t, u) => {
+      ring.rotation.z = t * 0.03
+      crew.paint(t * 0.6, mix(2.5, 2.8, u))
+      this.key.intensity = mix(3.4, 1.4, ease(u))
+      this.camera.position.set(mix(-0.9, -0.3, ease(u)), mix(1.05, 1.35, u), mix(1.9, 5.2, ease(u)))
+      this.camera.lookAt(mix(0.1, 1.1, ease(u)), mix(0.85, 1.5, u), -4)
     }
   }
   // After the job, in the hangar. One work light, one alarm lamp and nowhere to look.
