@@ -440,7 +440,7 @@ function home() {
     ${btn('resetView', icon(Mouse) + ' Drag to rotate ' + icon(Scan), 'rotate', false, 'Drag to rotate, scroll to zoom, click to reset')}
     <div class="mission">
       <div class="overline gold">${icon(Crosshair)} ${next ? actLabel(next.story).split(' / ')[0] + ' / Mission ' + next.story + ' of 9' : 'Campaign complete'}</div>
-      <h2>${next?.title || (g.finale === 'charter' ? 'Somebody Else’s Shift' : 'Under New Management')}</h2><p>${objective}</p>
+      <h2>${next?.title || (g.finale === 'shift' ? 'Back to Work' : g.finale.startsWith('volunteer') ? 'One Shift' : g.finale === 'charter' ? 'Somebody Else’s Shift' : 'Under New Management')}</h2><p>${objective}</p>
       ${btn('board', icon(ScrollText) + ' Mission board ' + icon(ArrowRight), 'primary full')}
     </div></div>`
 }
@@ -1177,7 +1177,7 @@ function report() {
     (won
       ? `<p>${summary}</p><div class="line gold">${icon(Coins)} +${money(mission.reward)}</div>${captured ? '<div class="line mint">' + icon(Flag) + ' ' + captured + ' captured · +' + money(prizeBonus) + '</div>' : ''}`
       : (mission.capture ? '<p>The Warden was not secured. Try the capture again.</p>' : '') +
-        '<p>You got towed home. The yard’s patched you up to at least 65%, and nobody’s mentioned it, loudly. There’s still work on the board.</p>') +
+        '<p>You got towed home. The yard’s done enough to keep the air in, and nobody’s mentioned it, loudly. There’s still work on the board.</p>') +
     (rangerReport.length
       ? '<div class="rangerRows">' + rangerReport.map((r) => `<div class="${r.hurt ? 'hurt' : ''}">${portrait(r.id)}<strong>${profiles[r.id].name}</strong>
         <span>${r.kills ? r.kills + (r.kills > 1 ? ' kills' : ' kill') : 'No kills'}</span><span>${r.xp ? '+' + r.xp + ' XP' : ''}</span>
@@ -1205,7 +1205,7 @@ function titleScreen() {
     <p>Page one: bring them home.<br>Page nine: whoever took them.</p>
     <nav aria-label="Main menu">
     ${underway ? btn('continue', `<span>Continue<small>Day ${day()} · ${ports[g.port]} · ${next ? 'Mission ' + next.story + ' of 9' : 'Campaign complete'}</small></span>${icon(ArrowRight)}`, 'lead') : ''}
-    ${btn(underway ? 'confirm' : 'new', '<span>New campaign' + (underway ? '' : '<small>Take command of RNS Vanguard</small>') + '</span>' + (underway ? '' : icon(ArrowRight)), underway ? '' : 'lead')}
+    ${btn('confirm', '<span>New campaign' + (underway ? '' : '<small>Take command of RNS Vanguard</small>') + '</span>' + (underway ? '' : icon(ArrowRight)), underway ? '' : 'lead')}
     ${underway ? btn('opening', '<span>Watch the opening</span>') : ''}
     ${btn('settings', '<span>Settings</span>')}
     </nav>
@@ -1342,10 +1342,11 @@ function modal() {
       return report()
     case 'confirm':
       return (
-        title('Start over?', 'New campaign') +
-        '<p>This replaces your current campaign in this browser.</p>' +
-        btn('new', 'Replace save', 'primary full') +
-        btn('settings', 'Cancel', 'secondary full')
+        title('New campaign', 'How do you want it told?') +
+        (underway ? '<p class="warning">This replaces your current campaign in this browser.</p>' : '') +
+        btn('new', '<span>By the book<small>The charter as written. Hard calls, fair odds.</small></span>' + icon(ArrowRight), 'secondary full told') +
+        btn('newHard', '<span>The long war<small>Enemies are tougher and shoot straighter. Ships carry 25% more hull. For captains who’ve done this before.</small></span>' + icon(ArrowRight), 'secondary full told') +
+        btn('', 'Cancel', 'secondary full')
       )
     default:
       return ''
@@ -2631,10 +2632,12 @@ function command(id: string) {
     case 'rest':
       rest(g)
       break
+    case 'newHard':
     case 'new':
       selectedRanger = 0
       selectedShip = 0
       g = fresh()
+      g.hard = cmd === 'newHard'
       view.recenter()
       startOpening(false)
       return

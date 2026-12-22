@@ -4,6 +4,7 @@ import { newConduct, validConduct } from './conduct.ts'
 import { newWar, validWar } from './war.ts'
 import { newFrontier, validFrontier } from './frontier.ts'
 import { migrateRoster, newRoster, validRoster } from './roster.ts'
+import { finales } from './story.ts'
 import { byName, classes, commission, limit, type Escort } from './fleet.ts'
 import { type Campaign, newGame, ports } from './campaign.ts'
 
@@ -51,6 +52,7 @@ export function decodeCheckpoint(raw: string | null): Campaign | undefined {
         saved.conduct.debt ??= 0
         if (!validConduct(saved.conduct)) return
       }
+      saved.hard = saved.hard === true
       if (saved.version < 8) saved.survey = newSurvey()
       else if (!validSurvey(saved.survey)) return
       if (saved.version < 7) saved.command = newCommand()
@@ -114,7 +116,7 @@ export function decodeCheckpoint(raw: string | null): Campaign | undefined {
             if (saved.version === 4) return { ...saved, version: 8, alliance: -1, finale: '' }
             if (
               [-1, 0, 1, 2].includes(saved.alliance) &&
-              ['', 'charter', 'keeper'].includes(saved.finale) &&
+              finales.includes(saved.finale) &&
               (!saved.finale || (saved.alliance >= 0 && saved.completed.includes('dawn'))) &&
               (!saved.completed.includes('dawn') || saved.alliance >= 0)
             )

@@ -57,13 +57,14 @@ export function engage(g: Campaign, m: Mission) {
   const escorts = support(g, m)
   const allyModel: Ship = m.side === undefined ? 'escort' : forces[m.side].model
   const scale = m.id === 'dawn' ? 1.9 : m.story >= 6 ? 1.6 : m.id === 'gate' ? 1.15 : 1
+  const armour = g.hard ? 1.25 : 1
   return {
     kit,
     pod: hasBoarders(m),
     intrusion: 'clear' as 'clear' | 'alert' | 'defending',
     defense: undefined as DefenseResult | undefined,
     enemies: m.enemies.map((model, i) => ({
-      ...target(model, m.side === undefined ? scale : i ? 0.55 : 0.9),
+      ...target(model, armour * (m.side === undefined ? scale : i ? 0.55 : 0.9)),
       shield: 24 - kit.drain,
       timer: 3 + i * 1.5,
     })),

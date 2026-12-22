@@ -144,6 +144,8 @@ export function newGame(seed = 1) {
     level: { armor: 0, guns: 0, shield: 0 },
     completed: [] as string[],
     ending: '',
+    // Captains who want it told straight.
+    hard: false,
     log: ['Ranger charter signed at Haven Station. Page one: bring them home. Page nine: whoever took them.'],
   }
 }

@@ -3303,3 +3303,19 @@ canvas.deck.filming {
 .ticker:hover ol {
   display: block;
 }
+.told {
+  justify-content: space-between;
+  text-align: left;
+  padding: 16px 18px;
+  height: auto;
+}
+.told small {
+  display: block;
+  margin-top: 5px;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--muted, #9fb0c3);
+  white-space: normal;
+  line-height: 1.4;
+}

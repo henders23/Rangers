@@ -71,7 +71,13 @@ export function brace(g: Campaign, t: Tactical, mission = '') {
   // Word of how you treated Ishael reached the renegades before you did.
   if (mission === 'sanctuary') t.nerve = g.conduct.deeds.rescue === 'home' ? 0.85 : g.conduct.deeds.rescue === 'rook' ? 0 : t.nerve
   for (const u of t.units)
-    if (!u.hostile) {
+    if (u.hostile) {
+      if (!g.hard) continue
+      // Veterans on the other side. Reserves still wait at zero until they arrive.
+      u.max += 2
+      if (u.hp) u.hp += 2
+      u.accuracy += 10
+    } else {
       const trust = g.conduct.trust[u.id]
       u.accuracy += steadiness(trust)
       u.devoted = trust === limit
@@ -362,7 +368,9 @@ function pay(g: Campaign, amount: number) {
 export function overheads(g: Campaign, earned: number) {
   const lines: string[] = []
   const wings = g.fleet.filter((s) => s.active).length
-  const upkeep = g.completed.length < 4 ? 0 : Math.min(Math.round(earned / 2), 200 + 60 * wings)
+  const upkeep = g.completed.length < 4 ? 0 : 
+    // The crew can read a ledger. A full safe is an expensive safe.
+    Math.min(Math.round(earned * 0.6), Math.max(200 + 60 * wings, Math.round(g.credits * 0.15)))
   if (upkeep) {
     g.credits = Math.max(0, g.credits - upkeep)
     lines.push('Wages, fuel and ammunition · −' + upkeep + ' CR')

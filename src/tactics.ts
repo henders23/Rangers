@@ -317,13 +317,14 @@ function reinforce(t: Tactical) {
     if (!rookie && !t.defending && !(machines && crew > 3)) add(5, true)
     // Experienced squads draw more people, and then more people.
     if (!rookie && !t.defending && level >= 1) add(3, false)
-    if (!rookie && !t.defending && level >= 2) add(5, true, 2)
+    // Machines never needed the numbers.
+    if (!rookie && !t.defending && !machines && level >= 2) add(5, true, 2)
     t.wave = t.defending ? 2 : waveRound
   }
   for (const u of t.units) {
     if (!u.hostile) continue
     // One hit should not be enough to make a soldier think about kneeling.
-    u.max += Math.round(level * (t.defending ? 2 : 3)) + Number(!t.weakened && (u.body === 'human' || u.body === 'veyri'))
+    u.max += Math.round(level * (t.defending || t.force === 'machine' ? 2 : 3)) + Number(!t.weakened && (u.body === 'human' || u.body === 'veyri'))
     if (u.hp) u.hp = u.max
     u.accuracy += Math.round(level * 5)
     // Word gets round. They start loading the good ammunition.

@@ -1,5 +1,6 @@
 import type { Campaign, Mission } from './campaign.ts'
-import { coda } from './conduct.ts'
+import { coda, name } from './conduct.ts'
+import { profiles } from './roster.ts'
 import { factions, reputation } from './frontier.ts'
 
 export const shared = 'The convoy is home. All fleets share the gate.'
@@ -156,6 +157,9 @@ export function options(g: Campaign): [string, string][] {
       return [
         ['charter', 'Give each port a key'],
         ['keeper', 'Entrust the ' + factions[g.alliance]],
+        // Only a captain with a name gets offered the other two.
+        ...(name(g.conduct) === 'reaper' ? [['shift', 'Put the twelve back on shift · +' + recall + ' CR'] as [string, string]] : []),
+        ...(name(g.conduct) === 'rescuer' && volunteer(g) >= 0 ? [['volunteer', profiles[volunteer(g)].name + ' is asking for the job'] as [string, string]] : []),
       ]
     default:
       return []
@@ -176,15 +180,33 @@ export function decide(g: Campaign, choice: string) {
       text = factions[g.alliance] + ' alliance signed.'
       break
     case 'dawn':
-      g.finale = choice === 'charter' ? 'charter' : 'keeper'
+      g.finale = choice === 'volunteer' ? 'volunteer' + volunteer(g) : choice
+      if (choice === 'shift') {
+        g.credits += recall
+        g.conduct.dread += 3
+        g.conduct.trust = g.conduct.trust.map((n) => Math.max(-3, n - 2))
+      }
       text = epilogue(g)
   }
   g.log.unshift('Day ' + g.day + '  /  ' + text)
   return true
 }
+// What the ports will pay for nothing to change.
+const recall = 3000
+// The Ranger who believes in you most is the one who'll take the chair.
+export function volunteer(g: Campaign) {
+  const best = Math.max(...g.conduct.trust)
+  return best >= 2 ? g.conduct.trust.indexOf(best) : -1
+}
+export const finales = ['', 'charter', 'keeper', 'shift', ...[0, 1, 2, 3, 4, 5].map((i) => 'volunteer' + i)]
 export function epilogue(g: Campaign) {
   if (!g.finale) return ''
-  const end = g.finale === 'charter'
+  const taken = g.finale.startsWith('volunteer') ? profiles[Number(g.finale.at(-1))] : undefined
+  const end = taken
+    ? taken.name + ' asks before you can. One shift, in the chair, with a door that opens from the inside and a relief on the way in the spring. The ports take turns after that, because nobody wants to be the one who left a Ranger waiting. There’s a kettle. You drop by whenever you’re passing, and you’re always passing.'
+    : g.finale === 'shift'
+    ? 'They’re still in the hangar when you tell them. It takes two squads and most of an afternoon. The last pilot goes up the ramp without being pushed, and that’s the one you’ll remember. The lanes open on time. The ports pay on time. On the gate channel, twelve voices ask if anybody’s there, and you’ve had the speaker taken out of the bridge.'
+    : g.finale === 'charter'
     ? 'Every port gets a key and an argument about who holds it. The ' + factions[g.alliance] +
       ' signs first. The twelve get a pension, a street name, and a night’s sleep.'
     : [

@@ -25,6 +25,30 @@ Each round, a panel of AI reviewers (combat designer, first-time playtester, nar
 | Cinematics | 5.5 |
 | Phone layout | 2 |
 
+## Round 2 scores
+
+Taken before the film treatment, ship combat effects, new opening scenes, hard mode and extra endings.
+
+| Area | Round 1 | Round 2 |
+| --- | --- | --- |
+| Tactical depth | 6 | 6.5 |
+| Tension | 3 | 4 |
+| Difficulty curve | 2 | 3 |
+| Ship battles | – | 4.5 |
+| Economy | – | 3 |
+| Tone | 7.5 | 8 |
+| Choice quality | 6 | 7 |
+| Consequence | 3.5 | 5 |
+| Character | 7 | 7.5 |
+| First five minutes | 7 | 8 |
+| Clarity | 6 | 6 |
+| Fun | 6 | 7 |
+| Soldiers | 7 | 6.5 |
+| Environments | 3.5 | 5 |
+| Effects | 2.5 | 4.5 |
+| Lighting | 4.5 | 5.5 |
+| Cinematics | 5.5 | 5 |
+
 ## Work, in order
 
 1. **Consequence.** Old choices return in briefings, bills and the ending. Mercy can cost. Broken trust loses people.
@@ -33,5 +57,5 @@ Each round, a panel of AI reviewers (combat designer, first-time playtester, nar
 4. **Places, not boards.** Hull walls, trusses, lamps and fog around the action camera, grimy surfaces, tone mapping and a desaturated grade.
 5. **Say what matters.** A clear shoot order, visible reasons for disabled orders, a camera cut when someone surrenders, a report worth reading, and less walking after the shooting stops.
 6. **Ship battles with decisions.** Guns that come back online, telegraphed volleys, more than one good setup.
-7. **Small screens.** A usable phone layout.
+7. **Desktop first.** The game is for computers. The phone layout that exists is no longer worked on.
 8. **Second panel**, then repeat.

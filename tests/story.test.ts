@@ -5,6 +5,7 @@ import { decide, epilogue, pending, shared } from '../src/story.ts'
 import { readCheckpoint } from '../src/save.ts'
 import { engage, evade, locking, step, fire, canBoard, outcome, power } from '../src/battle.ts'
 import { storyDeck, moves } from '../src/tactics.ts'
+import { brace } from '../src/conduct.ts'
 import { lifeline } from '../src/roster.ts'
 
 test('all twelve campaign paths resume between choices, pay once and leave patrol space open', () => {
@@ -41,7 +42,7 @@ test('all twelve campaign paths resume between choices, pay once and leave patro
           const credits = g.credits, wings = g.fleet.filter((x) => x.active).length
           resolve(g, m, true, 100, m.capture ? 'Warden' : '')
           resolve(g, m, true, 100, m.capture ? 'Warden' : '')
-          assert.equal(g.credits, credits + m.reward + (m.capture ? 250 : 0) - (n > 3 ? 200 + 60 * wings : 0))
+          assert.equal(g.credits, credits + m.reward + (m.capture ? 250 : 0) - (n > 3 ? Math.min(Math.round(m.reward * 0.6), Math.max(200 + 60 * wings, Math.round((credits + m.reward) * 0.15))) : 0))
           g = readCheckpoint(JSON.stringify(g))
           if (n % 3 === 0) {
             assert.equal(pending(g), m.id)
@@ -90,4 +91,42 @@ test('every authored infantry deck has clear landing tiles, reachable objectives
     }
     for (const other of t.units.slice(1)) assert.ok(seen.has(other.pos), m.title)
   }
+})
+
+test('a name opens a third way to end it, and the save keeps it', () => {
+  const finish = (mercy: number, dread: number) => {
+    const g = newGame()
+    Object.assign(g, { ending: shared, alliance: 0, completed: missions.filter((m) => m.story && !['seal', 'sanctuary', 'heir'].includes(m.id)).map((m) => m.id) })
+    Object.assign(g.conduct, { mercy, dread })
+    g.conduct.trust = [0, 1, 3, 0, 0, 0]
+    return g
+  }
+  const reaper = finish(0, 9), before = reaper.credits
+  assert.ok(!decide(reaper, 'volunteer'))
+  assert.ok(decide(reaper, 'shift'))
+  assert.equal(reaper.credits, before + 3000)
+  assert.deepEqual(reaper.conduct.trust, [-2, -1, 1, -2, -2, -2])
+  assert.equal(readCheckpoint(JSON.stringify(reaper)).finale, 'shift')
+  const rescuer = finish(9, 0)
+  assert.ok(!decide(rescuer, 'shift'))
+  assert.ok(decide(rescuer, 'volunteer'))
+  assert.equal(readCheckpoint(JSON.stringify(rescuer)).finale, 'volunteer2')
+  assert.match(epilogue(rescuer), /IX-7/)
+  assert.ok(!decide(finish(1, 1), 'shift'))
+})
+test('the long war hardens every enemy and survives a reload', () => {
+  const easy = newGame(), hard = newGame()
+  hard.hard = true
+  assert.equal(readCheckpoint(JSON.stringify(hard)).hard, true)
+  const { hard: _, ...old } = newGame()
+  assert.equal(readCheckpoint(JSON.stringify(old)).hard, false)
+  assert.ok(engage(hard, missions[0]).enemies[0].hp > engage(easy, missions[0]).enemies[0].hp)
+  const a = storyDeck('relay', false, easy.roster), b = storyDeck('relay', false, hard.roster)
+  brace(easy, a)
+  brace(hard, b)
+  a.units.forEach((u, i) => assert.equal(b.units[i].hp - u.hp, u.hostile && u.hp ? 2 : 0))
+  const c = storyDeck('sanctuary', false, hard.roster)
+  const empty = c.units.filter((u) => u.hostile && !u.hp).length
+  brace(hard, c)
+  assert.equal(c.units.filter((u) => u.hostile && !u.hp).length, empty)
 })

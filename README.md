@@ -196,6 +196,8 @@ Older checkpoints keep their campaign, fleet and diplomacy. They start with a fu
 
 ## Combat visuals
 
+Close-ups and story scenes pass through a film treatment: bloom, tone curve, grain and a dark vignette. Lightweight visuals skip it. In ship battles, guns fire tracer rounds, damaged hulls burn, an evasive burn rolls the ship and destroyed ships break up in stages.
+
 Jump to **Vela Anchorage** to see the ringed planet. Each station has its own orbital panorama. In ship combat, a blue shell marks a shield impact. A torpedo pierces the shield. Disabled escorts throw sparks and can return for repairs. A captured ship leaves the fight intact. Space or Escape skips the last explosion.
 
 ![Vanguard and the Corsair trading fire in The Silent Convoy](docs/combat.jpg)
@@ -221,6 +223,18 @@ Each run has nine story missions across three acts. The mission board keeps opti
 3. **Borrowed Light** opens with a mission specific to your alliance. Your partner reinforces the final battle. Choose a custodian or give every port its own key.
 
 Older campaigns that completed the crossing continue into Act II. Decisions save at the station. If you reload while deciding, the choice reopens without paying the mission reward twice.
+
+### How hard
+
+**New campaign** asks how you want it told. **By the book** is the standard game. **The long war** gives enemies two more health and ten more aim, and gives ships 25% more hull.
+
+### What it costs
+
+From the fourth story mission the crew takes wages after every win: 200 CR plus 60 per active escort, or 15% of your savings if that is more, up to 60% of what the job paid. Rangers left behind on a lost deck are traded back for 150 CR each. Unpaid debts come out of the next job.
+
+### How it ends
+
+Everyone can give each port a key or hand the lanes to an ally. A captain known as **Page Nine** gets a third, better paid offer. A captain known as **Page One** may find that the Ranger who trusts them most has one too.
 
 ## The living frontier
 
