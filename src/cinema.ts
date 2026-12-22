@@ -244,7 +244,7 @@ export class Cinema {
       parts.light = light
       const actors = units.map(({ unit }, i) => figure(parts, unit, i))
       // The leader stands forward. Ranks fall back on alternating sides.
-      const places = [[0, 0], [-0.74, -0.42], [0.76, -0.36], [1.46, -0.95], [-1.45, -1], [0.1, -1.3]]
+      const places = [[0, 0.12], [-0.6, -0.5], [0.58, -0.38], [1.12, -1.05], [-1.2, -1.15], [0.1, -1.3]]
       const angles = [0.06, 0.34, -0.3, -0.42, 0.42, 0]
       let first = true
       const paint = (time: number, facing = 0) => {
@@ -425,9 +425,9 @@ export class Cinema {
       if (!wide || shot === 0) {
         // Low and slow, coming in on four people who have done this before.
         const near = ease(Math.min(1, u * 1.15))
-        const reach = wide ? mix(5.5, 4.6, near) : 5.6 / Math.max(0.62, aspect)
-        this.camera.position.set((wide ? -0.36 * aspect : 0.2) + drift * 0.08, wide ? mix(0.8, 0.52, near) : 0.86, reach)
-        this.camera.lookAt((wide ? -0.33 * aspect : 0.2) + drift * 0.03, wide ? mix(1.02, 0.98, near) : 0.35, -2)
+        const reach = wide ? mix(4.7, 3.95, near) : 5.6 / Math.max(0.62, aspect)
+        this.camera.position.set((wide ? -0.3 * aspect : 0.2) + drift * 0.08, wide ? mix(0.8, 0.52, near) : 0.86, reach)
+        this.camera.lookAt((wide ? -0.27 * aspect : 0.2) + drift * 0.03, wide ? mix(1.02, 0.98, near) : 0.35, -2)
       } else if (shot === 1) {
         // Along the rank at eye level, keeping everyone right of the menu.
         const x = mix(1.15, -0.42, u)

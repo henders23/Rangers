@@ -15,10 +15,10 @@ function turntable() {
   const parts = new Parts(240)
   const pivot = new T.Group()
   pivot.add(parts.group)
-  scene.add(pivot, new T.HemisphereLight(0xe6f1ff, 0xb2c7e1, 1.6))
-  const key = new T.DirectionalLight(0xffe6c6, 3.1)
+  scene.add(pivot, new T.HemisphereLight(0xe6f1ff, 0x39465a, 1.15))
+  const key = new T.DirectionalLight(0xffdcb0, 4.2)
   key.position.set(-3, 5, 4)
-  const rim = new T.DirectionalLight(0x75caff, 5)
+  const rim = new T.DirectionalLight(0x75caff, 8)
   rim.position.set(2, 2, -3)
   scene.add(key, rim)
   for (const [r, color] of [[0.48, 0x4aaafa], [0.51, 0x346584], [0.38, 0x285b76]]) {

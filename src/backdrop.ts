@@ -40,6 +40,10 @@ void main(){
   c+=mix(flag,vec3(.9),.35)*line*.34*dash;
  }
  c*=.55+.75*smoothstep(.2,.7,dust);
+ // Space is black. The gas only shows where there's enough of it.
+ float glow=dot(c,vec3(.3,.5,.2));
+ c*=mix(.16,1.,smoothstep(.02,.2,glow));
+ c=mix(vec3(dot(c,vec3(.33))),c,1.25);
  float bright=1.;
  c+=vec3(.75,.86,1.)*(star(p,46.,.86)*.9+star(p+5.,92.,.84)*.5);
  c+=vec3(1.,.8,.58)*star(p+2.,21.,.9)*1.2*bright;

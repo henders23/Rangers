@@ -93,8 +93,8 @@ void main(){
   float flares=field(p*14.+f*4.);
   // Boiling plasma, darker at the limb where we see less of it.
   float limb=pow(max(n.z,0.),.55);
-  albedo=mix(low*vec3(.75,.4,.22),mix(low,high,.22),smoothstep(.3,.72,flares))*(.35+.85*limb);
-  albedo+=low*pow(1.-max(n.z,0.),4.)*.5;
+  albedo=mix(low,mix(low,high,.4),smoothstep(.3,.72,flares))*(.94+.06*flares);
+  albedo=mix(albedo*vec3(.95,.8,.7),mix(albedo,vec3(1.,.97,.92),.68),smoothstep(.05,.75,limb));
  }else{
   if(kind==3){
     float lat=p.y*46.+f*4.;
@@ -147,7 +147,7 @@ export class Orrery {
     fragmentShader: `varying vec2 vP; uniform vec3 tint; uniform float time;
 void main(){ float r=length(vP), a=atan(vP.y,vP.x);
  float ray=.72+.16*sin(a*7.+time*.21)+.12*sin(a*17.-time*.13);
- float g=.34*pow(max(0.,1.-r),2.4)*ray+.5*smoothstep(.3,.2,r)*smoothstep(.12,.2,r);
+ float g=.42*pow(max(0.,1.-r),2.)*ray+.9*pow(max(0.,1.-r*1.7),4.)+.5*smoothstep(.3,.2,r)*smoothstep(.12,.2,r);
  gl_FragColor=vec4(tint*g*1.7,g); }`,
   }))
   private moons = [0, 1, 2].map(() => globe(2))

@@ -1117,3 +1117,8 @@ button.lock.plight {
   font-size: 15px;
   line-height: 1.32;
 }
+
+/* In the yard she sits beside the price list, not behind it. */
+body:has(.panel [data-act='loadout']) canvas.bridge {
+  transform: translateX(-23%) scale(0.72);
+}

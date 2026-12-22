@@ -825,7 +825,7 @@ function sector() {
   return `<main class="exploration sector">
  <div class="chartTitle"><small class="gold"><b class="stripes"></b> Navigation / Day ${day()}</small><h2>Frontier chart</h2></div>
  <div class="systemScene">
- <div class="zoneNames">${sectors.map((name, i) => '<small style="left:' + [21, 67, 83][i] + '%;top:' + [54, 82, 12][i] + '%">' + name + '</small>').join('')}</div>
+ <div class="zoneNames">${sectors.map((name, i) => '<small style="left:' + [30, 67, 83][i] + '%;top:' + [27, 82, 12][i] + '%">' + name + '</small>').join('')}</div>
  <svg viewBox="0 0 100 100" preserveAspectRatio="none">
  ${lanes.map(([a, b]) => '<path class="lane" d="' + lane(a, b) + '"/>').join('')}
  ${course.map((d, i) => '<path class="course' + (forward(i) ? '' : ' back') + '" d="' + d + '"/>').join('')}</svg>
