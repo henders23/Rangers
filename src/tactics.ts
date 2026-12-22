@@ -1099,7 +1099,7 @@ export function endTurn(t: Tactical, random = Math.random) {
   }
   bombard(t, events)
   // Nobody guards a corridor for ever with a war going on next door.
-  if (t.field && !t.drill && t.round >= 6) for (const e of living(t, true)) e.alert = true
+  if (t.field && !t.drill && t.round >= (living(t, true).some((e) => spotted(t, e.pos)) ? 6 : 4)) for (const e of living(t, true)) e.alert = true
   for (const e of living(t, true)) {
     if (result(t)) break
     // A sentry in an unobserved room holds its post until the squad makes contact.
@@ -1189,7 +1189,7 @@ export function endTurn(t: Tactical, random = Math.random) {
   t.log =
     [...new Set(events)].map((e) => e + (events.filter((x) => x === e).length > 1 ? ' ×' + events.filter((x) => x === e).length : '')).join('  ·  ') ||
     (living(t, true).length
-      ? t.field ? living(t, true).some((e) => spotted(t, e.pos)) ? 'You can see them. They’re holding their fire.' : 'No fire detected. Sweep the dark rooms for contacts.' : 'Drones advancing.'
+      ? t.field ? living(t, true).some((e) => spotted(t, e.pos)) ? 'You can see them. They’re holding their fire.' : t.mortar >= 0 ? 'Somewhere out there, a mortar’s ranging. Get off the red tiles.' : 'No fire detected. Sweep the dark rooms for contacts.' : 'Drones advancing.'
       : t.extraction
         ? 'Deck clear. Return ' + t.casualty + ' to the airlock.'
         : t.terrain >= 0

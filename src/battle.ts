@@ -3,7 +3,7 @@ import { bonuses, hasBoarders, boardingCost, type DefenseResult } from './comman
 import { forces } from './war.ts'
 import { support } from './frontier.ts'
 import { allyHull, classes, deployed, callSign } from './fleet.ts'
-import { engineering, maintain, strike } from './engineering.ts'
+import { rooms, engineering, maintain, strike } from './engineering.ts'
 import { coverTime, patienceTime, plights, ramDamage } from './sidejobs.ts'
 import { maxHull, maxShield, worn, type Campaign, type Mission, type Ship } from './campaign.ts'
 
@@ -115,6 +115,9 @@ export function engage(g: Campaign, m: Mission) {
     allyModel,
     callers: undefined as string[] | undefined,
     allies: Array.from({ length: escorts }, () => allyHull),
+    // Each of them will do one thing for you, once. Screen is whoever's standing in front for the next big one.
+    called: [] as number[],
+    screen: -1,
     // Nought is long range, one is close enough to read her name. Helm is where you're steering: open, hold, close.
     range: m.id === 'bounty' ? 0.75 : 0.5,
     // Somebody who shouldn't be out here. Clock counts down while they ask, and while you cover them.
@@ -234,7 +237,44 @@ function offer(b: Battle) {
     b.event = b.enemies[b.index].name + ' vulnerable. Boarding window open.'
   }
 }
+// What the people who came will do for you. Everybody's good at something.
+export const favourKinds = {
+  screen: ['Take the next heavy', 'She’ll sit in front of you. The next heavy salvo hits her, and she might not live'],
+  ram: ['Everything at my target', '−45 hull to the ship you’re shooting at, straight through the shields'],
+  patch: ['Patch us up', '+30 hull, and her crew fix one broken system'],
+} as const
+export type Favour = keyof typeof favourKinds
+const favours: Record<string, Favour> = {
+  'The Dace Morrow': 'ram', Kittiwake: 'patch', 'Palisade Ferry No. 6': 'screen', 'Ishael’s Shuttle': 'patch', 'Relay Seven': 'patch', 'Nine Lives': 'ram',
+  'Driftwatch Four': 'patch', 'The Eighteen': 'ram', 'The Lighthouse': 'screen', 'Lot Nine': 'screen', 'Finders Keepers': 'ram', 'Marigold Tug': 'patch', 'Writ of Haven': 'screen',
+}
+export const favour = (b: Battle, i: number): Favour => favours[escortName(b, i)] ?? (['screen', 'ram', 'patch'] as const)[i % 3]
+export const canCall = (b: Battle, i: number) => b.allies[i] > 0 && !b.called.includes(i) && b.elapsed > 0 && !outcome(b) && !(favour(b, i) === 'screen' && b.screen >= 0)
+export function callIn(b: Battle, i: number) {
+  if (!canCall(b, i)) return
+  b.called.push(i)
+  const who = escortName(b, i), kind = favour(b, i)
+  if (kind === 'screen') {
+    b.screen = i
+    b.event = who + ' is moving in front of you.'
+  } else if (kind === 'patch') {
+    const before = b.hp
+    b.hp = Math.min(b.full, b.hp + 30)
+    const broken = b.deck.damage.findIndex((d) => d.kind)
+    if (broken >= 0) b.deck.damage[broken] = { kind: '', remaining: 0 }
+    b.event = who + ' put a crew aboard. +' + (b.hp - before) + ' hull' + (broken >= 0 ? ', and ' + rooms[broken].name + ' is working again.' : '.')
+  } else {
+    const e = b.enemies[b.index]
+    if (e.shield) e.shield = 0
+    const mode = b.system
+    b.system = 0
+    hit(b, Math.round(45 / bite(b)), 'a' + i)
+    b.system = mode
+  }
+}
 function advanceTarget(b: Battle) {
+  // One down, one to go. The loaders have had time to find the spares.
+  if (b.enemies.length > 1 && b.enemies.some((e) => e.hp > 0 && !e.captured)) b.ammo += 2
   b.index = Math.max(
     0,
     b.enemies.findIndex((e) => e.hp > 0),
@@ -332,6 +372,9 @@ function hit(b: Battle, damage: number, from: string, torpedo = false) {
 // Every third volley is a heavy one, and it announces itself.
 export const lockTime = 1.7
 export const heavyFactor = 2.6
+const round = (b: Battle, e: Vessel) => (e.model === 'machine' ? 13 : 11) * (1 + 0.03 * b.act)
+// What the next heavy one is going to do to whoever it hits, before shields.
+export const salvo = (b: Battle, e: Vessel) => Math.round(round(b, e) * heavyFactor * Math.max(1, bite(b)))
 export const rearmTime = 16
 export const heatTime = 14
 export const heavy = (e: Vessel) => e.hp > 0 && e.gun > 0 && e.volleys >= e.next
@@ -550,10 +593,13 @@ export function step(b: Battle, seconds: number, random = Math.random) {
       if (big) e.next = e.volleys + (twice ? 0 : b.erratic && random() < 0.5 ? 1 : 2)
       const candidates = b.allies.map((hp, i) => (hp > 0 ? i : -1)).filter((i) => i >= 0)
       const turn = b.turn++
-      const ally = turn % 2 === 0 && !big && !alone ? candidates[0] : undefined
+      // They take it in turns, unless one of them has offered to take the big one.
+      const shield = big && b.allies[b.screen] > 0 ? b.screen : undefined
+      if (shield !== undefined) b.screen = -1
+      const ally = shield ?? (turn % 2 === 0 && !big && !alone ? candidates[(turn / 2) % candidates.length] : undefined)
       const escort = alone ? undefined : intercept(b, turn, ally !== undefined)
       // A disabled battery cannot strike the shuttle. Point defense can still hit Vanguard.
-      const damage = e.gun ? Math.round((e.model === 'machine' ? 13 : 11) * (1 + 0.03 * b.act) * (big ? heavyFactor * Math.max(1, bite(b)) : bite(b))) : 5
+      const damage = e.gun ? (big ? salvo(b, e) : Math.round(round(b, e) * bite(b))) : 5
       // Belt armour stops the ordinary rounds. It was never going to stop the big ones.
       const braced = b.broadside && !big ? belt : 1
       const piercing = e.model === 'machine' && !e.fired && e.gun > 0

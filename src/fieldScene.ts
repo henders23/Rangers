@@ -563,8 +563,13 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
       continue
     }
     if (field.broken.includes(p)) {
-      for (let j = -2; j <= 2; j++)
-        add(base, 'rock', j * 0.17, 0.028, Math.cos(j * 3) * 0.3, 0.21, 0.1, 0.16, clad)
+      // Charred scraps of whatever stood here, thrown about and mostly small.
+      for (let j = 0; j < 9; j++) {
+        const a = noise(p * 11 + j) * 6.283, r = 0.08 + 0.42 * noise(p * 5 + j * 3), s = 0.04 + 0.11 * noise(p + j * 7) ** 2
+        const soot = [0x14110f, 0x1f1a17, 0x2b2521][j % 3]
+        const scrap = add(base, wild ? 'rock' : j % 4 ? 'plating' : 'armor', Math.cos(a) * r, s * 0.25, Math.sin(a) * r, s * 1.7, s * 0.5, s, soot)
+        scrap.rotation.set(noise(j + p) * 0.6 - 0.3, a * 2, noise(j * 3 + p) * 0.6 - 0.3)
+      }
     } else if (!light && t.terrain === 2 && seen && p % 2 === 0) growth(b, base, p, filming ? 6 : 3, 0.55)
     else if (!light && outside && seen && p % 3 === 0) {
       for (let j = -1; j <= 1; j++)

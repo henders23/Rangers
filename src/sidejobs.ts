@@ -120,7 +120,7 @@ export const sideJobs: Record<string, SideJob> = {
 }
 
 // Somebody else is out there in the big ship fights too, and they're not built for it.
-export type Plight = { who: string; at: number; plea: string; cover: string; ram: string; saved: string; lost: string; rammed: string }
+export type Plight = { who: string; at: number; plea: string; cover: string; ram: string; saved: string; lost: string; rammed: string; quiet: string }
 export const plights: Record<string, Plight> = {
   echo: {
     who: 'The Kittiwake', at: 34,
@@ -130,6 +130,7 @@ export const plights: Record<string, Plight> = {
     saved: 'The Kittiwake’s fine. You’ve got eleven litres of soup, and the younger one’s asked how you join.',
     lost: 'The Kittiwake was hit. They’d only come to help. There’s soup all over the lane, frozen.',
     rammed: 'The Kittiwake went where you sent her. Morrow only pretended that people would die out here.',
+    quiet: 'Is somebody there? My brother’s not answering. We only brought soup.',
   },
   auction: {
     who: 'Lot Four', at: 24,
@@ -139,6 +140,7 @@ export const plights: Record<string, Plight> = {
     saved: 'Lot Four is safe. Eleven hundred people have sent you one very long thank-you letter.',
     lost: 'Lot Four was hit, and the bidding on her closed.',
     rammed: 'You used Lot Four as a hammer. There were eleven hundred people in it. AX-4 has counted them twice.',
+    quiet: 'We wrote to you, Captain. Did the letter not',
   },
   muster: {
     who: 'The pilot boat', at: 20,
@@ -148,6 +150,7 @@ export const plights: Record<string, Plight> = {
     saved: 'The pilot boat limped in under your guns. He’s still apologising.',
     lost: 'The pilot boat is gone. Nobody’s sat in his chair at the harbour office.',
     rammed: 'The pilot did as he was asked. The harbour office has asked for his last orders in writing.',
+    quiet: 'Sorry about this, Captain. Girls, hold on to me. Sorry.',
   },
   dawn: {
     who: 'Small Mercy', at: 26,
@@ -157,6 +160,7 @@ export const plights: Record<string, Plight> = {
     saved: 'Small Mercy had blankets ready for all twelve. She’d brought thirteen, in case.',
     lost: 'Small Mercy was hit. The twelve had to be met by somebody else.',
     rammed: 'Small Mercy followed your heading to the end. There were nineteen aboard, and you’ve still got the blankets.',
+    quiet: 'Vanguard, we can see your lights. Are you coming, or shall we',
   },
 }
 // How long they'll keep asking, how long it takes to see them clear, and what a boat does to a hull.

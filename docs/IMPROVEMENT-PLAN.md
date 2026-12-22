@@ -357,6 +357,32 @@ Fixed after round 11:
 
 Still open: these fixes haven't been scored again. Enemy tags still use a letter for the type. The first ship battle is shorter, but still easy for anyone who evades every volley. Some side characters still sound alike.
 
+## Round 12 scores
+
+Two AI reviewers played a frozen build in a browser, one as a newcomer and one through the middle and end. Their scores are from before the fixes below.
+
+| Newcomer | /10 | Middle and end | /10 |
+| --- | --- | --- | --- |
+| First impression | 9 | Tactical depth | 8 |
+| Clarity | 7 | Ship combat | 7 |
+| Ship fights | 7 | Between missions | 7 |
+| Squad fights | 7 | Choices | 9 |
+| Interface | 7 | Pacing | 6.5 |
+| Visuals | 8 | Interface / visuals | 7 / 8 |
+| Story in play | 9 | Wanting to finish | 9 |
+
+Done in this round:
+
+- The first ship battle has a distress call in it, and the last enemy ship loads two heavy salvos once it's damaged.
+- Everybody who comes to the last battles does one thing for you, once: takes the next heavy salvo, hits your target, or patches you up. Enemy fire is shared between them.
+- Sinking one ship of several gives back two torpedoes. The finale's refit advice includes shields.
+- Heavy salvo warnings give the damage. Enemies on the ground are labelled by name.
+- The action camera scores nine angles on both sides and keeps the clearest.
+- Reports show pay after wages, put bad news first, and put the accounts below the decision.
+- Enemies who haven't been seen by round four come looking.
+
+Not done: capturable ships listed on Fleet, either/or research, a "rest until fit" button after a squad is wiped out.
+
 ## Work, in order
 
 1. **Consequence.** Old choices return in briefings, bills and the ending. Mercy can cost. Broken trust loses people.

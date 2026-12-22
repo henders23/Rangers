@@ -1042,3 +1042,50 @@ body:has(.fight:not(.tactical) .radio) #feedback {
   font: 600 11px Barlow;
   letter-spacing: 0;
 }
+
+/* Never sideways. The sticky row is what used to poke out. */
+.panel {
+  overflow-x: hidden;
+  scrollbar-color: #49647a transparent;
+}
+.line small {
+  margin-left: 12px;
+  color: #b3c3d3;
+}
+.combatTools.three {
+  grid-template-columns: 1.3fr 0.9fr 1.05fr;
+}
+.combatTools.three svg {
+  display: none;
+}
+.tactical .combatTools.three button.full {
+  letter-spacing: 0;
+}
+button.lock.plight {
+  height: auto;
+  text-align: left;
+}
+.message {
+  text-wrap: balance;
+  line-height: 1.15;
+}
+
+.friend em {
+  padding: 5px 4px;
+  color: #8ea5b8;
+  font: 500 14px var(--display);
+}
+.wingOrders {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.wingOrders:has(.friend) {
+  gap: 4px 26px;
+}
+.handsUp {
+  margin: 6px 0;
+  font-size: 13px;
+}
+.debrief:last-child {
+  margin-top: 22px;
+}
