@@ -141,13 +141,14 @@ function workshop() {
 }
 let reflections: T.Texture | undefined
 // Combat is lit like film stock. Space scenes keep their original exposure.
-function grade(next: 'space' | 'board' | 'film' | 'set', outdoors = false, terrain = -1) {
-  const deck = next !== 'space' && !lightMode
+function grade(next: 'space' | 'battle' | 'board' | 'film' | 'set', outdoors = false, terrain = -1) {
+  const war = next === 'battle'
+  const deck = next !== 'space' && !war && !lightMode
   renderer.toneMapping = deck ? T.ACESFilmicToneMapping : T.NoToneMapping
   renderer.toneMappingExposure = next === 'film' ? 1.75 : next === 'set' ? 1.15 : 1.22
-  if (deck) reflections ??= workshop()
-  scene.environment = deck ? reflections! : null
-  scene.environmentIntensity = next === 'set' ? 0.32 : next === 'film' ? 0.62 : 0.55
+  if (deck || (war && !lightMode)) reflections ??= workshop()
+  scene.environment = deck || (war && !lightMode) ? reflections! : null
+  scene.environmentIntensity = next === 'set' ? 0.32 : next === 'film' ? 0.62 : war ? 0.7 : 0.55
   const film = next === 'film'
   sky.intensity = deck ? (film ? 2.1 : 1) : 1.85
   sky.color.setHex(deck ? 0xd5dde2 : 0xe1efff)
@@ -164,7 +165,10 @@ function grade(next: 'space' | 'board' | 'film' | 'set', outdoors = false, terra
     l.position.y = film ? 3.5 : 2.3
     l.distance = film ? 12 : 9
   })
-  backLight.intensity = deck ? (film ? 2.4 : 1.5) : 2
+  backLight.intensity = deck ? (film ? 2.4 : 1.5) : war ? 6.5 : 2
+  // In a battle the sun's behind them, low and to the right, where the picture says it is.
+  backLight.color.setHex(war ? 0xffa866 : 0xa4dcff)
+  backLight.position.set(...((war ? [3.2, 1.5, -2.6] : [0, 0, -3]) as [number, number, number]))
   scene.fog = film ? new T.Fog(outdoors ? haze(terrain) : 0x18242c, outdoors ? 9 : 4, outdoors ? 46 : 24) : null
   scene.background = film ? new T.Color(outdoors ? haze(terrain) : 0x18242c) : null
 }
@@ -287,7 +291,7 @@ function clear(next: string) {
     playingScene = ''
   }
   mode = next
-  grade(next === 'deck' ? 'board' : next === 'cinema' ? 'set' : 'space')
+  grade(next === 'deck' ? 'board' : next === 'cinema' ? 'set' : next === 'battle' ? 'battle' : 'space')
   objects.clear()
   stage.clear()
   if (next === 'deck' && !lightMode) stage.add(deckLights)
@@ -350,7 +354,7 @@ const motley: Record<string, readonly [ship: Ship, size: number, paint: number]>
 export function encounter(b: Battle) {
   clear('battle')
   stage.add(fx.group, guns)
-  vessel('p', 'vanguard', -0.54, b.flight.length ? 0.015 : -0.04, b.flight.length ? 0.75 : 0.86, 2.18)
+  vessel('p', 'vanguard', -0.5, b.flight.length ? 0.015 : -0.04, b.flight.length ? 0.75 : 0.86, 2.18)
   b.flight.forEach((ship, i) =>
     vessel(
       'f' + i,
@@ -654,6 +658,27 @@ function widened() {
   deckLens.projectionMatrixInverse.copy(deckLens.projectionMatrix).invert()
   return deckLens
 }
+// Four corners round whoever you're shooting at.
+const bracket = document.createElement('div')
+bracket.className = 'bracket'
+canvas.after(bracket)
+let marked = ''
+export const mark = (id: string) => (marked = id)
+function frameTarget() {
+  const obj = mode === 'battle' ? objects.get(marked) : undefined
+  bracket.hidden = !obj?.visible || dying.has(marked)
+  if (!obj || bracket.hidden) return
+  perspective.updateMatrixWorld()
+  const at = obj.position.clone().project(perspective)
+  // Hulls lie along the picture, so they're a good deal wider than they're tall.
+  const unit = canvas.clientHeight / (2 * Math.tan(T.MathUtils.degToRad(perspective.fov / 2)) * (perspective.position.z - obj.position.z)) * perspective.zoom
+  const w = unit * obj.scale.x * 1.06, h = unit * obj.scale.x * 0.46
+  Object.assign(bracket.style, {
+    width: w + 'px', height: h + 'px',
+    left: canvas.offsetLeft + ((at.x + 1) / 2) * canvas.clientWidth - w / 2 + 'px',
+    top: canvas.offsetTop + ((1 - at.y) / 2) * canvas.clientHeight - h / 2 + 'px',
+  })
+}
 export function resize() {
   if (mode === 'survey' || mode === 'sector') {
     const box = document.querySelector('.systemScene')!.getBoundingClientRect()
@@ -721,6 +746,7 @@ export function recenter() {
 const motion = matchMedia('(prefers-reduced-motion: no-preference)')
 let lastPaint = 0
 export function draw(now: number, animate: boolean) {
+  frameTarget()
   // Stop continuous motion on slow renderers. Controls and fire effects always redraw.
   if (
     (animate || mode === 'survey' || mode === 'sector' || mode === 'cinema') &&

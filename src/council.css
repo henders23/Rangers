@@ -1089,3 +1089,20 @@ button.lock.plight {
 .debrief:last-child {
   margin-top: 22px;
 }
+
+.bracket {
+  position: absolute;
+  pointer-events: none;
+  --c: #ff7a68;
+  background:
+    linear-gradient(var(--c) 0 0) 0 0 / 18px 2px,
+    linear-gradient(var(--c) 0 0) 0 0 / 2px 18px,
+    linear-gradient(var(--c) 0 0) 100% 0 / 18px 2px,
+    linear-gradient(var(--c) 0 0) 100% 0 / 2px 18px,
+    linear-gradient(var(--c) 0 0) 0 100% / 18px 2px,
+    linear-gradient(var(--c) 0 0) 0 100% / 2px 18px,
+    linear-gradient(var(--c) 0 0) 100% 100% / 18px 2px,
+    linear-gradient(var(--c) 0 0) 100% 100% / 2px 18px;
+  background-repeat: no-repeat;
+  opacity: 0.75;
+}

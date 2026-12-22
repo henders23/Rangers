@@ -2273,6 +2273,7 @@ function wingOrders(b: Battle) {
     .join('')}</div>`
 }
 function renderBattle(b: Battle) {
+  view.mark('e' + b.index)
   const e = b.enemies[b.index],
     free = b.supply - b.power.reduce((a, c) => a + c, 0)
   ui.innerHTML = `<div class="fight">${combatHead('Ship combat  /  ' + mission.location, shipOrders(b))}
