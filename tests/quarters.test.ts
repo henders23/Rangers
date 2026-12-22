@@ -155,6 +155,7 @@ test('someone knocks after a job, remembers the answer, and stops asking if igno
   assert.equal(g.conduct.trust[who], -1)
   const all = company()
   all.completed = ['a', 'b', 'c', 'd', 'auction', 'ledger', 'muster', 'signal']
+  all.conduct.deeds.echo = 'pull'
   let heard = 0
   knock(all)
   assert.equal(all.quarters.open, 'quiet')

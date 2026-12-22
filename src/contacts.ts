@@ -29,7 +29,7 @@ export type Choice = {
   good: Outcome
   bad?: Outcome
 }
-export type Page = { text: string; line?: [dept: number, text: string]; choices: Choice[] }
+export type Page = { text: string; line?: [dept: number, one: string, other: string]; choices: Choice[] }
 export type Contact = {
   name: string
   kind: 'Derelict' | 'Unknown vessel' | 'Signal'
@@ -50,7 +50,8 @@ export const contacts: Record<string, Contact> = {
     pages: {
       start: {
         text: 'A bulk hauler, engines cold, turning over about once a minute. No hull damage. Every lifeboat’s still in its cradle. There’s one light on, in the galley, and it goes off when you point the big lamp at it.',
-        line: [S, 'There are forty minutes of air in that hull and it has been there for two years. Somebody is being very careful.'],
+        line: [S, 'There are forty minutes of air in that hull and it has been there for two years. Somebody is being very careful.',
+          'Forty minutes of air, two years old. Either that’s a very small person, or it’s somebody who’s good at sums.'],
         choices: [
           { id: 'knock', label: 'Knock', detail: 'Tap on the hull. Wait. Tap again.', odds: 70, dept: F,
             good: { text: 'Something taps back. It takes three hours to talk her out. She’s the ship’s cook. The rest walked out of the airlock one at a time, following a voice, and she’d had her headphones on. She’d like to work.', mercy: 1, crew: 1, morale: 6 },
@@ -68,7 +69,8 @@ export const contacts: Record<string, Contact> = {
     pages: {
       start: {
         text: 'A single machine voice on an open band, counting backwards. It’s at nine million and something. The Choir say it isn’t one of theirs, much too quickly.',
-        line: [S, 'It has been counting since before the Choir had a word for itself. I would like very much to hear what comes after zero.'],
+        line: [S, 'It has been counting since before the Choir had a word for itself. I would like very much to hear what comes after zero.',
+          'It’s counting down. I’ve never met a countdown that finished with cake, but I’m willing to be wrong.'],
         choices: [
           { id: 'ask', label: 'Ask what it’s counting', detail: 'Politely. On its own frequency.', needs: [S, 1], odds: 80, dept: S,
             good: { text: '“People,” it says. “I was asked to stop when there were none left to bring.” It’s a lifeboat beacon, from the first evacuation. Nobody told it the war had ended, or started again. You read it the names of everyone you’ve brought in. It takes them off the total and thanks you.', mercy: 2, data: 2, standing: [2, 1] },
@@ -84,7 +86,8 @@ export const contacts: Record<string, Contact> = {
     pages: {
       start: {
         text: 'It’s the size of a station and it’s grown, not built. The skin opens as you come alongside. Inside there’s a warm, wet corridor with lights at human head height. There’s a rail. Somebody’s gone to a lot of trouble to make it look like a hospital.',
-        line: [M, 'It’s got the red cross on the door, Captain. It’s got it upside down.'],
+        line: [M, 'It’s got the red cross on the door, Captain. It’s got it upside down.',
+          'My people don’t paint a cross on a healer’s door. We don’t need to be told. Who’s being told?'],
         choices: [
           { id: 'send', label: 'Send your wounded in', detail: 'It might be exactly what it looks like.', odds: 55, dept: M,
             good: { text: 'They come out six hours later, mended, holding hands and unable to say why. The surgeon has found an old bullet that wasn’t on anyone’s chart. It’s been polished.', morale: 10, crew: 4, data: 1 },
@@ -101,7 +104,8 @@ export const contacts: Record<string, Contact> = {
     pages: {
       start: {
         text: 'A Patrol picket, guns hot, holding a line that was abandoned four years ago. The lieutenant’s twenty-six. She was twenty-two when they posted her. She challenges you for a code word that belongs to a government that isn’t there any more.',
-        line: [W, 'She’s got us locked, and she’s done it properly. I’d hire her.'],
+        line: [W, 'She’s got us locked, and she’s done it properly. I’d hire her.',
+          'She’s locked on. She hasn’t fired. I like her already.'],
         choices: [
           { id: 'relieve', label: 'Relieve her', detail: 'Full dress. Read the order out loud.', odds: 75, dept: F,
             good: { text: 'You put on the good jacket and relieve her of her post. She salutes, hands you the log, and sits down on the deck. Eleven of them want to go home. The ship’s still sound, and it’s still got its guns.', mercy: 2, prize: 'escort', morale: 5 },
@@ -125,7 +129,8 @@ export const contacts: Record<string, Contact> = {
     pages: {
       start: {
         text: 'A pleasure boat with the band still playing. It’s a recording. There are sixty places laid and the food’s a year old. All the clocks have been stopped at ten to nine, and there’s a deck below that isn’t on the plans.',
-        line: [E, 'The deck below’s drawing more power than the engines did. Somebody’s got the heating on.'],
+        line: [E, 'The deck below’s drawing more power than the engines did. Somebody’s got the heating on.',
+          'There’s a heater running downstairs. I know what it’s for. It’s what I’d do, if I had something to keep warm.'],
         choices: [
           { id: 'below', label: 'Send the squad below', detail: 'Three Rangers, on foot. Bring back whatever’s warm.', good: { text: 'The band’s louder on the stairs.', deck: 'machine' } },
           { id: 'cut', label: 'Cut the power and wait', detail: 'Whatever it is, it can come up to you.', odds: 60, dept: E,
@@ -150,7 +155,8 @@ export const contacts: Record<string, Contact> = {
     pages: {
       start: {
         text: 'It’s a kid. She’s giving a position and a hull number, and she’s doing it well. She says her dad’s asleep and won’t wake up. She says please at the end of every line.',
-        line: [S, 'The background noise repeats every ninety-one seconds. I am sorry. I thought that you should know before you decided.'],
+        line: [S, 'The background noise repeats every ninety-one seconds. I am sorry. I thought that you should know before you decided.',
+          'It’s on a loop. Ninety-one seconds. You can hear somebody cough at the join. It’s a good cough. I’d have kept it too.'],
         choices: [
           { id: 'go', label: 'Go in anyway', detail: 'It might be a recording of something true.', good: { text: 'It’s a recording. Two Corsairs come out from behind the wreck with their lights off. But somebody recorded it, once, somewhere.', mercy: 1, fight: ['raider', 'raider'] } },
           { id: 'trace', label: 'Trace where it’s being played from', detail: 'Come at them from behind the speaker.', needs: [S, 1], odds: 75, dept: S,
@@ -176,7 +182,8 @@ export const contacts: Record<string, Contact> = {
     pages: {
       start: {
         text: 'It was launched before anyone out here had a word for ‘ship’. It’s been decelerating for nine hundred years and it’ll arrive on Tuesday. It’s going to Vela. There’s been a city on Vela for a century and a half.',
-        line: [S, 'It is asking whether the planet is empty. It has asked every year. I think this is the first time that anybody was in to answer.'],
+        line: [S, 'It is asking whether the planet is empty. It has asked every year. I think this is the first time that anybody was in to answer.',
+          'It’s asking if anybody’s home. It’s asked once a year, like an aunt. I think we’re the first ones to pick up.'],
         choices: [
           { id: 'truth', label: 'Tell it the truth', detail: 'Somebody got there first.', odds: 65, dept: S,
             good: { text: 'It’s quiet for a day. Then it asks where else there is. You send it every chart you’ve got. It’ll be another three hundred years. “We are good at this part,” it says. It sends you its own charts, for the trouble.', mercy: 2, data: 4 },
@@ -188,11 +195,12 @@ export const contacts: Record<string, Contact> = {
     },
   },
   auditor: {
-    name: 'Meridian Concession 4471', kind: 'Derelict', ship: 'raider', trace: 'Company markings. No company.', when: (g) => g.completed.includes('convoy'),
+    name: 'Revenue Cutter 4471', kind: 'Derelict', ship: 'raider', trace: 'Company markings. No company.', when: (g) => g.completed.includes('toll'),
     pages: {
       start: {
         text: 'A Concession tax cutter with a hole in it the exact size of a cargo tractor. The safe’s aboard. So is the crew, in their chairs, belts on. There’s a receipt on the door for one tractor.',
-        line: [E, 'I can have that safe open in an hour. I can have it open in a minute if you don’t mind what’s in it.'],
+        line: [E, 'I can have that safe open in an hour. I can have it open in a minute if you don’t mind what’s in it.',
+          'That’s a nine-pin lock. I’ve got one in my knee. Give me the hour.'],
         choices: [
           { id: 'safe', label: 'Open the safe', detail: 'Carefully.', odds: 65, dept: E,
             good: { text: 'Nine hundred credits and a list of farms. You keep one and burn the other.', credits: 900 },
@@ -210,7 +218,8 @@ export const contacts: Record<string, Contact> = {
     pages: {
       start: {
         text: 'There’s a Ranger dreadnought on the long scope, dark, four hours out. It’s using your transponder code. Not a copy of it. When your operator changes yours, that one changes too.',
-        line: [S, 'It is not an echo. An echo would be late.'],
+        line: [S, 'It is not an echo. An echo would be late.',
+          'That’s us. That’s our number. I’ve changed ours twice, and it’s quicker at it than I am.'],
         choices: [
           { id: 'hail', label: 'Hail it', detail: 'Ship to ship. Captain to captain.', good: { text: 'Somebody opens the channel. There’s breathing on it, and a bridge with your bridge’s bad fan. Then a voice that you’ve only ever heard on recordings says, “Not yet.” It’s yours.', data: 1, morale: -3 } },
           { id: 'chase', label: 'Chase it', detail: 'Full burn.', odds: 45, dept: E,
@@ -226,7 +235,8 @@ export const contacts: Record<string, Contact> = {
     pages: {
       start: {
         text: 'A lifeboat, RNS Vanguard stencilled on the side, number six. You go down and check. Number six is in its cradle, on your ship, where it’s always been. This one’s got scorch marks on it and a date inside that hasn’t happened yet.',
-        line: [M, 'There’s somebody in it. There was. I’d rather you heard this from me, and sitting down.'],
+        line: [M, 'There’s somebody in it. There was. I’d rather you heard this from me, and sitting down.',
+          'There was somebody in it. It wasn’t quick, and they weren’t alone. That’s all I’ll say with the door open.'],
         choices: [
           { id: 'look', label: 'Look', detail: 'You’re the captain.', good: { text: 'It’s Vale. She’s older, and she’s been dead about a month. She’s got a captain’s bars on. The real one, your one, stands next to you for a while, and says, “Well. I got promoted.”', morale: -4, trust: [[V, 1]], data: 1 } },
           { id: 'log', label: 'Take the log and seal it', detail: 'Read it alone. Tell nobody.', good: { text: 'It’s your handwriting for the first nine pages and hers after that. The gate keeps a copy of everyone who goes through, and one time it kept the ship. Page nine’s been torn out.', data: 3, trust: [[V, -1]] } },
@@ -240,7 +250,8 @@ export const contacts: Record<string, Contact> = {
     pages: {
       start: {
         text: 'She’s here, and this time she isn’t running. RNS Vanguard, fifty years older, with her back broken. The lights are on in the hangar. It’s your hangar. There’s a mug on the bench where you left one this morning.',
-        line: [F, 'I’ve walked round her on the scope. She fought something, Captain, and she was winning. Then she stopped.'],
+        line: [F, 'I’ve walked round her on the scope. She fought something, Captain, and she was winning. Then she stopped.',
+          'I’ve been round her twice. She was winning, and then she stopped. Nobody stops when they’re winning. I’d like to know who asked her to.'],
         choices: [
           { id: 'board', label: 'Board her', detail: 'Three Rangers. Find out how it ends.', good: { text: 'The airlock knows your code. It says welcome home.', deck: 'machine' } },
           { id: 'salvage', label: 'Take her guns', detail: 'She’d want you to. You’d want you to.', odds: 70, dept: E,
@@ -264,7 +275,8 @@ export const contacts: Record<string, Contact> = {
     pages: {
       start: {
         text: 'A Ranger dreadnought on the long scope, four hours out, young, with her paint still good. She’s seen you. She’s changing her transponder, and yours is changing with it. Then your own voice comes up on the hail, sounding very sure of itself, and asks who you are.',
-        line: [F, 'You could tell them. I would very much like to hear what you would say.'],
+        line: [F, 'We could tell them. I’ve thought about how I’d put it. I’ve got as far as “hello”.',
+          'You could tell them. I would very much like to hear what you would say.'],
         choices: [
           { id: 'notyet', label: '“Not yet.”', detail: 'You know how this goes.', good: { text: 'You say it, and you close the channel. Four hours later there’s nothing there. You go to your cabin and put the light on, for whoever’s watching.', morale: 6, data: 2 } },
           { id: 'warn', label: 'Tell them everything', detail: 'All of it. Every name.', odds: 50, dept: S,
@@ -281,7 +293,8 @@ export const contacts: Record<string, Contact> = {
     pages: {
       start: {
         text: 'Whoever she was, somebody’s had the name off already, and the engines, and the seats. That leaves the walls, and whatever was behind the walls.',
-        line: [E, 'I’ve made dinner out of worse. Give me six hours and a cutting crew.'],
+        line: [E, 'I’ve made dinner out of worse. Give me six hours and a cutting crew.',
+          'I know this class. I’m partly this class. I’d want it done with a clean saw.'],
         choices: [
           { id: 'cut', label: 'Cut her up', detail: 'Slow, dull and worth it. Usually.', odds: 70, dept: E,
             good: { text: 'Copper, two good pumps and a box of somebody’s letters. You sell the copper.', credits: 260 },

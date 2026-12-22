@@ -124,7 +124,7 @@ const done = (id: string) => (g: Campaign) => g.completed.includes(id)
 export const leads: Record<number, Rumour> = {
   6: { met: done('line'), rumour: 'There’s a bomb disposal officer drinking on her own at Palisade. Hold the line there, and she might look up.',
     sign: 'I’ve got all my fingers. In this trade that’s the whole CV.' },
-  7: { met: done('rescue'), rumour: 'One of the Veyri prisoners’ guards put his blade down before you got there. Finish the survey rescue.',
+  7: { met: done('rescue'), rumour: 'There’s a Veyri swordsman at the survey yard who put his blade down in the middle of a job and walked. Finish the survey rescue, and he might want to know who you are.',
     sign: 'I am told your doctor disapproves of killing. Good. Somebody should.' },
   8: { met: done('relay'), rumour: 'A chaplain has been riding the freighters since its church closed. It asks about Relay Seven.',
     sign: 'I have no god to recommend. I can stand in front of you.' },

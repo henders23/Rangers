@@ -457,7 +457,11 @@ export function settle(g: Campaign, choice: string) {
   const option = matter?.options.find((o) => o.id === choice)
   if (!option) return
   c.deeds[c.open] = option.id
-  if (c.open === 'prisoners') c.captives = 0
+  if (c.open === 'prisoners') {
+    // One of them's always left to tell it.
+    if (choice === 'wall') c.executions += Math.max(1, c.captives - 1)
+    c.captives = 0
+  }
   c.open = c.captives ? 'prisoners' : ''
   apply(g, option)
   walkouts(g)
@@ -599,7 +603,7 @@ export function walkouts(g: Campaign) {
 type Bill = { deed: string; choice: string; credits?: number; hull?: number; standing?: Effect['standing']; line: string }
 const bills: Record<string, Bill[]> = {
   prize: [
-    { deed: 'relay', choice: 'pull', credits: 150, line: 'The relay crew’s widow sent Rook 150 CR and a card. He’s put the card up.' },
+    { deed: 'relay', choice: 'pull', credits: 150, line: 'The convoy captain’s wife sent Rook 150 CR and a card. He’s put the card up.' },
   ],
   vault: [
     { deed: 'seal', choice: 'blackmail', credits: -400, line: 'Two admirals have found an unpaid docking fee. It’s 400 CR. It’s signed by both of them.' },
@@ -673,57 +677,63 @@ export function legacy(g: Campaign) {
     reaper: 'The gate towns keep their shutters down when Vanguard docks. There has been no trouble on the roads since. There is not much of anything.',
     grey: 'Half the frontier wants to buy you a drink. The other half wants to know which half you think they are.',
   }[name(c)]]
-  if (d.echo === 'pull') lines.push('Dace Morrow runs a lifeboat station off Echo Drift. He is terrible at it. He has saved sixty-one people.')
-  if (d.echo === 'drift') lines.push('Every so often the array still picks up a pod that isn’t there. IX-7 always answers it.')
-  if (d.rescue === 'rook') lines.push('The kid from the survey ship turns up when she’s grown, looking for Rook. He lets her in.')
-  if (d.rescue === 'home') lines.push('Ishael drives the school shuttle now. Rook knows the route. He’s never once been on it.')
-  if (d.relay === 'carry') lines.push('The voice from Relay Seven meets its own children at the dock. The youngest asks if it still snores.')
-  if (d.relay === 'sell') lines.push('The Patrol has a new door guard at Headquarters. It knows three children’s names, and it asks every visitor.')
-  if (d.gate === 'flowers') lines.push('The convoy captain gets a statue. He goes there at night with a bucket and scrubs his own name off it.')
-  if (d.prize === 'strip') lines.push('Vale has found the white shuttle. She’s taken a week’s leave, and a rifle.')
-  if (d.sanctuary === 'nine') lines.push('The grove sings again in the end. It stops when your ship’s in range.')
-  if (d.line === 'shield') lines.push('Eleven boatloads of raiders took jobs on the Palisade ferries. The fares are criminal.')
-  if (d.line === 'join') lines.push('Somebody has welded eleven small brass boats to the Palisade dock. Nobody’s been charged. Nobody’s been asked.')
-  if (d.rescue === 'trial') lines.push('Ishael’s trial lasts a spring. She reads out the names from the third floor herself. It takes her most of April.')
-  if (d.voices === 'listen') lines.push('The archivist rings on your birthday. You still haven’t bought a scarf.')
-  if (d.seal === 'publish') lines.push('Pell’s file is still open. It keeps getting moved to the bottom of the pile.')
-  if (d.seal === 'blackmail') lines.push('Two admirals send Vanguard a hamper every winter. You’ve never opened one.')
-  if (d.witness === 'hers') lines.push('Oona Brandt builds one more gate. She names it after the boy, and she doesn’t say which boy.')
-  if (d.vault === 'vote') lines.push('The registrar has reached name two million. He’s stopped asking when he can stop.')
-  if (d.convoy === 'auction') lines.push('The grain broker did very well. There’s a boy on the dock at Driftwatch who can tell you your registry number by heart.')
-  if (d.convoy === 'yours') lines.push('You never do get your cabin back. There are eleven drawings on the wall in there now, and every ship has too many guns.')
-  if (d.toll === 'sign') lines.push('Ivo Penn makes the tea. He reads everything before he signs it now. It takes him all day.')
-  if (d.toll === 'desk') lines.push('The toll house is a museum. There’s a desk in it with six pens in a row, and a rope round it.')
-  if (d.auction === 'refund') lines.push('Lot nine have a house with forty front doors. AX-4 has a key to all of them.')
-  if (d.bounty === 'dead') lines.push('You’re still officially dead in four systems. Marl Quill visits the grave when she’s passing. She’s very proud of it.')
-  if (d.bounty === 'post') lines.push('Marl Quill’s box is in the hunters’ bar at Sable Reach, behind the counter. They touch it for luck.')
-  if (d.ledger === 'dock') lines.push('No charges were ever brought over the actuary. Three hundred and twelve families say they were at home.')
-  if (d.heir === 'spare') lines.push('A lighthouse off Far Reach reports clear skies. It has reported clear skies every day for a year.')
-  if (d.comptroller === 'court') lines.push(d.tender === 'wire' ? 'Tolliver’s trial takes two days. They play your recordings. He asks for a copy.' : 'Tolliver’s trial takes a year. He does his own defence, and he’s very good. He gets eleven million counts, and he asks if they can be served concurrently.')
-  if (d.comptroller === 'erase') lines.push('Every quarter day, something in the Perpetuity’s old office switches itself on, warms up, and finds it’s got nothing to print.')
-  if (d.comptroller === 'renew') lines.push('Tolliver never misses a payment. It arrives on the first of every quarter, with a card. He’s signed it himself. He’s the ninth.')
-  if (d.comptroller === 'chair') lines.push('Tolliver did his week. When they came to fetch him he’d written down the name of everybody who’d gone through. He’s asked if he can do another.')
-  if (d.auction === 'honour') lines.push('AX-4 puts in for some leave. It’s got the name of a mine written on its arm. There are forty more places set at supper after that.')
-  if (d.errand === 'hold') lines.push('The Marigold’s people never quite move out of your hold. The torpedo racks smell of soap.')
-  if (d.errand === 'bonus') lines.push('Somebody leaves a slipper on Vanguard’s ramp every time she docks at Haven. It’s always the left one.')
-  if (d.ledger === 'names') lines.push('Wren Adair keeps the books for the Fund now. They’re exact, and every number’s got a name next to it.')
-  if (d.ninth === 'tell' || d.ninth === 'wages') lines.push('The Perpetuity’s a restaurant. You can’t get a table. The cook closes one day a year for a birthday.')
-  if (d.muster === 'claim') lines.push('The lifeboat channel at Haven has a recording on it now. It says to try somebody else.')
-  if (d.muster === 'everyone') lines.push('There’s a reunion every year, sixty-one boats, both sides. There are three empty moorings, and nobody parks in them.')
-  if (d.signal === 'cover') lines.push('There’s a medal ceremony for the listening post. Two of the kids don’t turn up. One of them has started talking.')
+  // Which job each line came from. The film has room for some of them.
+  const from = ['']
+  const say = (source: string, line: string) => {
+    from.push(source)
+    lines.push(line)
+  }
+  if (d.echo === 'pull') say('echo', 'Dace Morrow runs a lifeboat station off Echo Drift. He is terrible at it. He has saved sixty-one people.')
+  if (d.echo === 'drift') say('echo', 'Every so often the array still picks up a pod that isn’t there. IX-7 always answers it.')
+  if (d.rescue === 'rook') say('rescue', 'The kid from the survey ship turns up when she’s grown, looking for Rook. He lets her in.')
+  if (d.rescue === 'home') say('rescue', 'Ishael drives the school shuttle now. Rook knows the route. He’s never once been on it.')
+  if (d.relay === 'carry') say('relay', 'The voice from Relay Seven meets its own children at the dock. The youngest asks if it still snores.')
+  if (d.relay === 'sell') say('relay', 'The Patrol has a new door guard at Headquarters. It knows three children’s names, and it asks every visitor.')
+  if (d.gate === 'flowers') say('gate', 'The convoy captain gets a statue. He goes there at night with a bucket and scrubs his own name off it.')
+  if (d.prize === 'strip') say('prize', 'Vale has found the white shuttle. She’s taken a week’s leave, and a rifle.')
+  if (d.sanctuary === 'nine') say('sanctuary', 'The grove sings again in the end. It stops when your ship’s in range.')
+  if (d.line === 'shield') say('line', 'Eleven boatloads of raiders took jobs on the Palisade ferries. The fares are criminal.')
+  if (d.line === 'join') say('line', 'Somebody has welded eleven small brass boats to the Palisade dock. Nobody’s been charged. Nobody’s been asked.')
+  if (d.rescue === 'trial') say('rescue', 'Ishael’s trial lasts a spring. She reads out the names from the third floor herself. It takes her most of April.')
+  if (d.voices === 'listen') say('voices', 'The archivist rings on your birthday. You still haven’t bought a scarf.')
+  if (d.seal === 'publish') say('seal', 'Pell’s file is still open. It keeps getting moved to the bottom of the pile.')
+  if (d.seal === 'blackmail') say('seal', 'Two admirals send Vanguard a hamper every winter. You’ve never opened one.')
+  if (d.witness === 'hers') say('witness', 'Oona Brandt builds one more gate. She names it after the boy, and she doesn’t say which boy.')
+  if (d.vault === 'vote') say('vault', 'The registrar has reached name two million. He’s stopped asking when he can stop.')
+  if (d.convoy === 'auction') say('convoy', 'The grain broker did very well. There’s a boy on the dock at Driftwatch who can tell you your registry number by heart.')
+  if (d.convoy === 'yours') say('convoy', 'You never do get your cabin back. There are eleven drawings on the wall in there now, and every ship has too many guns.')
+  if (d.toll === 'sign') say('toll', 'Ivo Penn makes the tea. He reads everything before he signs it now. It takes him all day.')
+  if (d.toll === 'desk') say('toll', 'The toll house is a museum. There’s a desk in it with six pens in a row, and a rope round it.')
+  if (d.auction === 'refund') say('auction', 'Lot nine have a house with forty front doors. AX-4 has a key to all of them.')
+  if (d.bounty === 'dead') say('bounty', 'You’re still officially dead in four systems. Marl Quill visits the grave when she’s passing. She’s very proud of it.')
+  if (d.bounty === 'post') say('bounty', 'Marl Quill’s box is in the hunters’ bar at Sable Reach, behind the counter. They touch it for luck.')
+  if (d.ledger === 'dock') say('ledger', 'No charges were ever brought over the actuary. Three hundred and twelve families say they were at home.')
+  if (d.heir === 'spare') say('heir', 'A lighthouse off Far Reach reports clear skies. It has reported clear skies every day for a year.')
+  if (d.comptroller === 'court') say('comptroller', d.tender === 'wire' ? 'Tolliver’s trial takes two days. They play your recordings. He asks for a copy.' : 'Tolliver’s trial takes a year. He does his own defence, and he’s very good. He gets eleven million counts, and he asks if they can be served concurrently.')
+  if (d.comptroller === 'erase') say('comptroller', 'Every quarter day, something in the Perpetuity’s old office switches itself on, warms up, and finds it’s got nothing to print.')
+  if (d.comptroller === 'renew') say('comptroller', 'Tolliver never misses a payment. It arrives on the first of every quarter, with a card. He’s signed it himself. He’s the ninth.')
+  if (d.comptroller === 'chair') say('comptroller', g.finale === 'tolliver' ? 'Tolliver’s never asked for a day off. Nobody’s offered. He sends you a card at the end of every quarter, with the amount.' : 'Tolliver did his week. When they came to fetch him he’d written down the name of everybody who’d gone through. He’s asked if he can do another.')
+  if (d.auction === 'honour') say('auction', 'AX-4 puts in for some leave. It’s got the name of a mine written on its arm. There are forty more places set at supper after that.')
+  if (d.errand === 'hold') say('errand', 'The Marigold’s people never quite move out of your hold. The torpedo racks smell of soap.')
+  if (d.errand === 'bonus') say('errand', 'Somebody leaves a slipper on Vanguard’s ramp every time she docks at Haven. It’s always the left one.')
+  if (d.ledger === 'names') say('ledger', 'Wren Adair keeps the books for the Fund now. They’re exact, and every number’s got a name next to it.')
+  if (d.ninth === 'tell' || d.ninth === 'wages') say('ninth', 'The Perpetuity’s a restaurant. You can’t get a table. The cook closes one day a year for a birthday.')
+  if (d.muster === 'claim') say('muster', 'The lifeboat channel at Haven has a recording on it now. It says to try somebody else.')
+  if (d.muster === 'everyone') say('muster', 'There’s a reunion every year, sixty-one boats, both sides. There are three empty moorings, and nobody parks in them.')
+  if (d.signal === 'cover') say('signal', 'There’s a medal ceremony for the listening post. Two of the kids don’t turn up. One of them has started talking.')
   const said = g.quarters.told
-  if (said.stowaway === 'gun') lines.push('The stowaway makes corporal. She’s never found out what Vale crossed off her file, or how many times.')
-  else if (said.stowaway === 'galley') lines.push('The stowaway runs the galley now. The food’s still terrible. There’s a waiting list to transfer aboard.')
-  if (said.amnesty === 'burn') lines.push('Kesh says nine names every Palisade Day, once, quietly. You’ve started saying them too.')
-  if (said.friends === 'trap') lines.push('Moth still sets the table for four people who aren’t coming.')
-  if (said.friends === 'food') lines.push('Moth’s old crew runs a soup boat out of Echo. It’s the only one on the frontier with a gunner. She’s eighty-one.')
-  if (said.eightyseven === 'find') lines.push('One morning there are five loaders moving crates in the hold. Nobody knows who did the wiring. AX-4 has solder on its hands.')
-  if (said.eightyseven === 'lie') lines.push('Mule still asks which ship. You’ve started making up things that happen on it.')
+  if (said.stowaway === 'gun') say('quarters', 'The stowaway makes corporal. She’s never found out what Vale crossed off her file, or how many times.')
+  else if (said.stowaway === 'galley') say('quarters', 'The stowaway runs the galley now. The food’s still terrible. There’s a waiting list to transfer aboard.')
+  if (said.amnesty === 'burn') say('quarters', 'Kesh says nine names every Palisade Day, once, quietly. You’ve started saying them too.')
+  if (said.friends === 'trap') say('quarters', 'Moth still sets the table for four people who aren’t coming.')
+  if (said.friends === 'food') say('quarters', 'Moth’s old crew runs a soup boat out of Echo. It’s the only one on the frontier with a gunner. She’s eighty-one.')
+  if (said.eightyseven === 'find') say('quarters', 'One morning there are five loaders moving crates in the hold. Nobody knows who did the wiring. AX-4 has solder on its hands.')
+  if (said.eightyseven === 'lie') say('quarters', 'Mule still asks which ship. You’ve started making up things that happen on it.')
   const loyal = c.trust.filter((n, i) => g.roster.members[i].hired && n >= 2).length
   const lost = c.trust.filter((n, i) => g.roster.members[i].hired && n <= -2).length
-  if (loyal > lost) lines.push('The squad re-enlists. Rook says it’s the food.')
-  if (lost > loyal) lines.push('There are empty hooks in the armoury now. They left their jackets behind, folded.')
-  return { lines }
+  if (loyal > lost) say('squad', 'The squad re-enlists. Rook says it’s the food.')
+  if (lost > loyal) say('squad', 'There are empty hooks in the armoury now. They left their jackets behind, folded.')
+  return { lines, from }
 }
 export const coda = (g: Campaign) => legacy(g).lines.join(' ')
 
@@ -850,7 +860,7 @@ const echoes: Record<string, [deed: string, choice: string, speaker: number, lin
     ['gate', 'tell', V, 'Somebody put a brick through that convoy captain’s window. Then somebody else swept it up.'],
   ],
   voices: [
-    ['prize', 'strip', V, 'The Choir bought four pods off us and never said why. Shall I ask, or will you?'],
+    ['prize', 'strip', V, 'The Choir bought twelve pods off us and never said why. Shall I ask, or will you?'],
     ['gate', 'bill', X, 'The memorial fund has published its accounts. You are listed under catering.'],
   ],
   witness: [
@@ -872,7 +882,7 @@ const echoes: Record<string, [deed: string, choice: string, speaker: number, lin
     ['rescue', 'rook', K, 'They know about the airlock. They know about the camera. Nobody in there is going to kneel.'],
   ],
   heir: [
-    ['prize', 'strip', V, 'I found out what the Choir does with sleepers. Somebody has to be in there first, to teach it how. Four of them were ours.'],
+    ['prize', 'strip', V, 'I found out what the Choir does with sleepers. Somebody has to be in there first, to teach it how. Some of them were ours.'],
   ],
   signal: [
     ['muster', 'claim', R, 'I’m not ringing round again. I’ve lost the book.'],
@@ -955,6 +965,8 @@ export function reckoning(g: Campaign, key = g.conduct.open): Reckoning {
           ? { ...o, label: 'The tug first', detail: 'She came. Nobody else did.', after: 'You get her. She’s sitting on the hatch with her bag packed. By the time you go back for the rest, it’s mostly quiet. Rook writes down the numbers of the boats.' }
           : o),
     }
+  if (key === 'sanctuary' && g.conduct.deeds.rescue === 'rook')
+    return { ...matter, text: 'The renegades who held the grove were conscripts. Their officers told them that the crystals eat the dead. The ones you met were the rearguard. Nineteen more are shut in the lower grove, out of bullets. They won’t come out. They’ve heard what your airlock’s for.' }
   if (key === 'prisoners') {
     const [speaker, text, line] = kneelers[(g.conduct.prisoners + g.conduct.executions + g.day) % kneelers.length]
     const heads = Math.max(1, g.conduct.captives)
@@ -962,6 +974,6 @@ export function reckoning(g: Campaign, key = g.conduct.open): Reckoning {
   }
   if (key === 'hostage' && g.conduct.deeds.rescue === 'home')
     return { ...matter, speaker: R, line: 'I’m not going to say it. I want you to know I’m not saying it.',
-      text: matter.text + ' And the navigator knew the voice asking the questions. Commander Ishael. You paid for her shuttle.' }
+      text: matter.text + ' And the navigator knew the voice asking the questions. Commander Ishael. You gave her a shuttle.' }
   return matter
 }

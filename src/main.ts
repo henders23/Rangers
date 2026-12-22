@@ -35,7 +35,7 @@ import {
   appoint,
 } from './command.ts'
 import type { Ship } from './campaign.ts'
-import { affordable, chosen, costs, councilDue, councils, decide as settleOn, gains, goodwill, planShip, planSquad, type Proposal } from './council.ts'
+import { affordable, agenda, chosen, costs, councilDue, councils, decide as settleOn, gains, goodwill, planShip, planSquad, type Proposal } from './council.ts'
 import { answerContact, barred, chance as oddsOf, contactJob, contacts, inReach, page as contactPage, type Answer } from './contacts.ts'
 import { answering, bite, broadsideBonus, helms, steer, heatTime, evade, locking, lockTime, repel, batteryDamage } from './battle.ts'
 import { inspectRanger, inspectUnit } from './inspection.ts'
@@ -928,7 +928,7 @@ function planLine(m: Mission) {
 // The room before a big job. Everybody has a plan, and somebody always hates it.
 let settled: { mission: Mission; plan?: Proposal } | undefined
 function councilScreen() {
-  const c = councils[mission.id], heads = g.command.heads, chair = heads[4]
+  const c = agenda(g, mission), heads = g.command.heads, chair = heads[4]
   if (settled) {
     const p = settled.plan, id = p ? heads[p.dept] : chair
     return `<main class="council decided"><section>
@@ -974,7 +974,7 @@ function contactScreen() {
   return `<main class="stranger"><section>
     <div class="overline gold"><b class="stripes"></b>${it.kind} / Near ${ports[c.port]}</div><h2>${it.name}</h2>
     <p>${here.text}</p>
-    ${lead >= 0 ? `<div class="chairs">${face(lead)}<p><small class="gold">${officers[lead].name} · ${departments[here.line![0]]}</small>“${here.line![1]}”</p></div>`
+    ${lead >= 0 ? `<div class="chairs">${face(lead)}<p><small class="gold">${officers[lead].name} · ${departments[here.line![0]]}</small>“${here.line![1 + (lead % 2)]}”</p></div>`
       : here.line ? `<p class="hint">There’d be a second opinion, but nobody’s running ${departments[here.line[0]].toLowerCase()}.</p>` : ''}
     ${job ? `<p class="warning">${job.enemies.length ? 'They’re coming round, guns first.' : 'The airlock’s open. The squad’s waiting on you.'}</p>${btn('brief:' + job.id, (job.enemies.length ? 'Battle stations ' : 'Pick the squad ') + icon(ArrowRight), 'primary')}`
       : `<div class="verdicts">${here.choices.map((o, i) => {
@@ -1555,7 +1555,7 @@ function startEnding() {
     heading: i ? 'Afterwards' : 'Far Beacon',
     text,
   }))
-  reel.push({ scene: 'title', seconds: 1e9, heading: 'The Meridian campaign', text: 'Day ' + day() + '. ' + g.roster.rescues + ' lifelines answered. ' + g.conduct.prisoners + ' prisoners taken. ' + (g.conduct.executions ? g.conduct.executions + ' shot with their hands up.' : 'Nobody shot with their hands up.') })
+  reel.push({ scene: 'title', seconds: 1e9, heading: 'The Meridian campaign', text: 'Day ' + day() + '. ' + g.roster.rescues + ' lifelines answered. ' + g.conduct.prisoners + ' prisoners taken. ' + (g.conduct.executions ? g.conduct.executions + ' shot with their hands up. You signed for them.' : 'Nobody shot with their hands up.') })
   stage = 'intro'
   panel = ''
   chapter = 0

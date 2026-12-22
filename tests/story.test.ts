@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { available, jump, missions, newGame, resolve, story, upgrade } from '../src/campaign.ts'
-import { counsel, curtain, decide, epilogue, pending, shared, stakes } from '../src/story.ts'
+import { counsel, curtain, decide, epilogue, options, pending, shared, stakes } from '../src/story.ts'
 import { readCheckpoint } from '../src/save.ts'
 import { fight } from './captain.ts'
 import { engage, canBoard } from '../src/battle.ts'
@@ -108,7 +108,7 @@ test('every authored infantry deck has clear landing tiles, reachable objectives
   }
 })
 
-test('a name opens a third way to end it, and the save keeps it', () => {
+test('everyone is offered the twelve, and a name opens another way to end it, and the save keeps it', () => {
   const finish = (mercy: number, dread: number) => {
     const g = newGame()
     Object.assign(g, { ending: shared, alliance: 0, completed: missions.filter((m) => m.story && !['seal', 'sanctuary', 'heir'].includes(m.id)).map((m) => m.id) })
@@ -119,15 +119,15 @@ test('a name opens a third way to end it, and the save keeps it', () => {
   const reaper = finish(0, 9), before = reaper.credits
   assert.ok(!decide(reaper, 'volunteer'))
   assert.ok(decide(reaper, 'shift'))
-  assert.equal(reaper.credits, before + 3000)
+  assert.equal(reaper.credits, before)
   assert.deepEqual(reaper.conduct.trust, [-2, -1, 1, -2, -2, -2])
   assert.equal(readCheckpoint(JSON.stringify(reaper)).finale, 'shift')
   const rescuer = finish(9, 0)
-  assert.ok(!decide(rescuer, 'shift'))
+  assert.ok(options(rescuer).some(([id]) => id === 'shift'))
   assert.ok(decide(rescuer, 'volunteer'))
   assert.equal(readCheckpoint(JSON.stringify(rescuer)).finale, 'volunteer2')
   assert.match(epilogue(rescuer), /IX-7/)
-  assert.ok(!decide(finish(1, 1), 'shift'))
+  assert.ok(!decide(finish(1, 1), 'volunteer'))
 })
 test('the long war hardens every enemy and survives a reload', () => {
   const easy = newGame(), hard = newGame()

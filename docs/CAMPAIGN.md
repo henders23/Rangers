@@ -65,7 +65,7 @@ Seven missions open with a council: The Gate, The Toll House, the auction, Small
 
 Thirteen contacts drift through the frontier between missions. Four of them are one story, told in order, about a ship with Vanguard's number. `src/contacts.ts` holds them all.
 
-A captain who put Tolliver back in his chair can leave him the gate at the end. The epilogue shows only the seven or so things that mattered most, one screen each.
+A captain who put Tolliver back in his chair can leave him the gate at the end. Every captain is offered the 312 back in exchange for the twelve. The epilogue shows only the seven or so things that mattered most, one screen each: Tolliver, then one from every act.
 
 ## Development order
 

@@ -1,5 +1,5 @@
 import type { Campaign } from './campaign.ts'
-import { apply, reactions, sway, walkouts, type Option } from './conduct.ts'
+import { apply, friends, reactions, sway, walkouts, type Option } from './conduct.ts'
 
 // Between jobs the ship is mostly people waiting. Give them something to do,
 // and when one of them wants a word, have the word.
@@ -215,7 +215,7 @@ export const scenes: Record<string, Scene> = {
   },
   wall: {
     heading: 'Locker nineteen', who: [V], when: after(6),
-    text: 'Somebody’s been painting names inside locker nineteen. It’s everyone this ship was too late for. There’s two hundred and six of them, in five different people’s handwriting. Regulations say it’s defacement. The Patrol inspects on Friday.',
+    text: 'Somebody’s been painting names inside locker nineteen. It’s everyone this ship was too late for. It’s in five different people’s handwriting. There’s three hundred and twelve from the gate alone, and they’ve started on the door. Regulations say it’s defacement. The Patrol inspects on Friday.',
     line: 'Before you ask, one of the five’s mine. It’s the neat one.',
     options: [
       { id: 'add', label: 'Pick up the brush', detail: 'You can think of one they’ve missed.', mercy: 1, morale: 5, trust: [[V, 1], [R, 1]],
@@ -355,7 +355,7 @@ export const scenes: Record<string, Scene> = {
     ],
   },
   book: {
-    heading: 'The address book', who: [R], when: (g) => g.completed.includes('muster'),
+    heading: 'The address book', who: [R], when: (g) => g.completed.includes('muster') && friends(g).length > 0 && g.conduct.deeds.muster !== 'claim',
     text: 'Rook’s going through the book he rang round with. He’s got a ruler. He’s putting a line through the ones who can’t be rung again. He’s on the third page, and he’s sharpened the pencil twice.',
     line: 'You can sit down. You can’t help. There’s only the one ruler.',
     options: [
