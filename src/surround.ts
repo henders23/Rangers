@@ -148,6 +148,44 @@ function lump(x: number, y: number, z: number, s: number, seed: number, tint: nu
   return smooth(g.rotateY(seed).translate(x, y, z), tint, shade)
 }
 
+const muted = (hex: number) => new T.Color(hex).multiplyScalar(0.5).getHex()
+// What the rooms next door are for. Nobody files things on a warship or welds on a yacht.
+function furnish(place: Place, i: number, j: number, x: number, z: number, k: number, solid: T.BufferGeometry[], lit: T.BufferGeometry[], skin: number, cap: number, lamp: number) {
+  const row = ((j % 3) + 3) % 3, col = ((i % 5) + 5) % 5
+  const strip = () => lit.push(box(x, inside + 0.055, z, 0.5, 0.03, 0.09, lamp))
+  if (place === 'counting') {
+    // Filing, floor to ceiling, nine floors of it.
+    if (row !== 1 && col !== 3) {
+      solid.push(box(x, 0.1, z, 1, 0.6, 0.34, skin), box(x, 0.41, z, 1, 0.03, 0.38, cap))
+      if (k > 0.8) lit.push(box(x + 0.2, 0.43, z, 0.12, 0.03, 0.2, lamp))
+    }
+  } else if (place === 'tollhouse') {
+    // Lanes, and a booth to stop you using them.
+    if (col === 2 && row === 1) solid.push(box(x, 0.12, z, 0.8, 0.62, 0.7, skin), box(x, 0.44, z, 0.95, 0.04, 0.85, cap))
+    else if (row === 1) strip()
+    else if (row === 0 && k > 0.55) solid.push(box(x, -0.08, z + 0.4, 0.9, 0.2, 0.14, i % 2 ? 0x8a6d1c : 0x1c1c1c))
+  } else if (place === 'liner') {
+    if (row === 1 && k > 0.3) solid.push(box(x, inside + 0.06, z, 1, 0.02, 0.86, 0x4a1a1c))
+    else if (col === 1 && k > 0.4) solid.push(box(x, -0.02, z, 0.86, 0.26, 0.6, 0x9a8f7c), box(x - 0.33, 0.14, z, 0.16, 0.1, 0.5, 0xb8b0a0))
+    else if (k > 0.84) solid.push(tube(x, -0.02, z, 0.34, 0.05, cap, 'y'), tube(x, -0.1, z, 0.05, 0.2, cap, 'y'))
+  } else if (place === 'machine') {
+    // Racks. Somebody's in every one of them.
+    if (row !== 1 && k > 0.12) {
+      solid.push(box(x, 0.12, z, 0.42, 0.66, 0.7, skin), box(x, 0.46, z, 0.46, 0.03, 0.74, cap))
+      if (k > 0.45) lit.push(box(x, 0.48, z, 0.05, 0.02, 0.5, lamp))
+    }
+  } else if (place === 'marigold') {
+    if (k > 0.72) for (const y of [0, 1]) solid.push(box(x, -0.08 + y * 0.26, z, 0.9, 0.09, 0.44, [0x5a3a3a, 0x3a4a5a, 0x5a5236][(i * 7 + j + y + 90) % 3]))
+    else if (k > 0.58) solid.push(box(x, 0, z, 0.5, 0.4, 0.5, skin), box(x, 0.21, z, 0.54, 0.03, 0.54, cap))
+    else if (k < 0.08) strip()
+  } else if (place === 'alien') {
+    if (k > 0.8) solid.push(tube(x, 0.02, z, 0.36, 0.44, skin, 'y', 0.2), tube(x, 0.26, z, 0.16, 0.05, cap, 'y'))
+    else if (k < 0.1) lit.push(tube(x, inside + 0.05, z, 0.16, 0.03, lamp, 'y'))
+  } else if (k > 0.88) solid.push(box(x, 0.08, z, 0.66, 0.52, 0.56, skin), box(x, 0.35, z, 0.5, 0.04, 0.42, cap))
+  else if (k > 0.8) solid.push(tube(x, 0.08, z, 0.27, 0.54, skin, 'y'))
+  else if (k < 0.07) strip()
+  else if (k < 0.16) for (const s of [-0.2, 0, 0.2]) solid.push(tube(x, inside + 0.12, z + s, 0.06, 1, cap, 'x'))
+}
 export class Surround extends T.Group {
   private key = ''
   private paint: T.MeshStandardMaterial
@@ -179,7 +217,7 @@ export class Surround extends T.Group {
     for (const [parts, material] of [[solid, this.paint], [lit, this.glow], [rock, this.stone]] as const) {
       if (!parts.length) continue
       const whole = mergeGeometries(parts)
-      if (material !== this.glow) dusk(whole, place === 'outpost' ? 0.85 : 0.68)
+      if (material !== this.glow) dusk(whole, place === 'outpost' ? 0.85 : 0.44)
       const mesh = new T.Mesh(whole, material)
       mesh.receiveShadow = material !== this.glow
       mesh.frustumCulled = false
@@ -208,7 +246,7 @@ export class Surround extends T.Group {
     solid.push(
       plate(inner, inside, deck),
       band(inner, inside, inner, cut, skin, () => 0.6),
-      band(inner, cut, loop, cut, edge),
+      band(inner, cut, loop, cut, new T.Color(edge).multiplyScalar(0.7).getHex()),
       band(loop, cut, offset(loop, 0.3), -0.5, skin, dim),
       band(offset(loop, 0.3), -0.5, belly, keel, skin, dim),
     )
@@ -258,12 +296,10 @@ export class Surround extends T.Group {
       if (!free(x, z, 0.44)) continue
       if (!light) solid.push(tidy(new T.BoxGeometry(0.93, 0.05, 0.93).translate(x, inside + 0.02, z), deck, () => 0.72 + 0.5 * noise(i * 31 + j * 7 + 400)))
       // Partition walls on a coarse grid, with gaps where doors would be.
-      if (((i % 5) + 5) % 5 === 0 && Math.abs(j) !== 3) solid.push(box(x, 0.1, z, 0.2, 0.62, 1, skin), box(x, 0.415, z, 0.22, 0.03, 1, edge))
+      const cap = muted(edge)
+      if (((i % 5) + 5) % 5 === 0 && Math.abs(j) !== 3) solid.push(box(x, 0.1, z, 0.2, 0.62, 1, skin), box(x, 0.415, z, 0.22, 0.03, 1, cap))
       else if (light) continue
-      else if (k > 0.88) solid.push(box(x, 0.08, z, 0.66, 0.52, 0.56, skin), box(x, 0.35, z, 0.5, 0.04, 0.42, edge))
-      else if (k > 0.8) solid.push(tube(x, 0.08, z, 0.27, 0.54, skin, 'y'))
-      else if (k < 0.07) lit.push(box(x, inside + 0.055, z, 0.5, 0.03, 0.09, lamp))
-      else if (k < 0.16) for (const s of [-0.2, 0, 0.2]) solid.push(tube(x, inside + 0.12, z + s, 0.06, 1, edge, 'x'))
+      else furnish(place, i, j, x, z, k, solid, lit, skin, cap, lamp)
     }
   }
   private drive(place: Place, half: Point[], solid: T.BufferGeometry[], lit: T.BufferGeometry[]) {

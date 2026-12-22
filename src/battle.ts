@@ -3,7 +3,7 @@ import { forces } from './war.ts'
 import { support } from './frontier.ts'
 import { allyHull, classes, deployed, callSign } from './fleet.ts'
 import { engineering, maintain, strike } from './engineering.ts'
-import { maxHull, maxShield, type Campaign, type Mission, type Ship } from './campaign.ts'
+import { maxHull, maxShield, worn, type Campaign, type Mission, type Ship } from './campaign.ts'
 
 export const orders = ['Attack', 'Screen', 'Hold'] as const
 export type Order = (typeof orders)[number]
@@ -87,7 +87,7 @@ export function engage(g: Campaign, m: Mission) {
   const escorts = support(g, m)
   const allyModel: Ship = m.side === undefined ? 'escort' : forces[m.side].model
   const scale = m.id === 'dawn' ? 1.9 : m.id === 'muster' ? 1.45 : m.id === 'auction' || m.id === 'bounty' ? 1.95 : m.story >= 6 ? 1.6 : m.id === 'seal' ? 1.25 : m.story ? 1 : m.side === undefined ? Math.min(1.6, 1 + 0.07 * g.completed.length) : 1.2
-  const armour = g.hard ? 1.25 : 1
+  const armour = (g.hard ? 1.25 : 1) * (1 - 0.08 * worn(g, m.id))
   return {
     kit,
     pod: hasBoarders(m),
@@ -183,7 +183,7 @@ export function repel(b: Battle, action: 'deploy' | DefenseResult) {
 export const broadsideBonus = 6
 // Side on, she shows them her belt armour.
 export const belt = 0.7
-export const batteryDamage = (b: Battle) => b.kit.damage + b.bonus + (b.broadside ? broadsideBonus : 0)
+export const batteryDamage = (b: Battle) => b.kit.damage + Math.round(b.bonus / b.kit.speed) + (b.broadside ? broadsideBonus : 0)
 export function power(b: Battle, i: number, d: number) {
   if (b.power[i] + d < 0 || b.power[i] + d > 4 || (d > 0 && b.power.reduce((a, c) => a + c) + d > b.supply))
     return
@@ -468,7 +468,7 @@ export function step(b: Battle, seconds: number, random = Math.random) {
       const ally = turn % 2 === 0 && !big ? candidates[0] : undefined
       const escort = intercept(b, turn, ally !== undefined)
       // A disabled battery cannot strike the shuttle. Point defense can still hit Vanguard.
-      const damage = e.gun ? Math.round((e.model === 'machine' ? 13 : 11) * (1 + 0.03 * b.act) * (big ? heavyFactor : 1) * bite(b)) : 5
+      const damage = e.gun ? Math.round((e.model === 'machine' ? 13 : 11) * (1 + 0.03 * b.act) * (big ? heavyFactor * Math.max(1, bite(b)) : bite(b))) : 5
       // Belt armour stops the ordinary rounds. It was never going to stop the big ones.
       const braced = b.broadside && !big ? belt : 1
       const piercing = e.model === 'machine' && !e.fired && e.gun > 0

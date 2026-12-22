@@ -132,6 +132,8 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
     post: false,
     recorder: -1,
     landSeed: 0,
+    // How good they are, on the jobs that know. Everywhere else they keep up with you.
+    tier: undefined as number | undefined,
     settled: false,
     defending: false,
     extraction: false,
@@ -236,6 +238,7 @@ export function strike(g: Campaign, job: Raid | StoryPlan) {
   const t = deploy(false, g.completed.includes('rescue'), { ...g.roster, slots: strikeTeam(g) })
   t.raid = raid
   t.plan = own
+  if (own) t.tier = tiers[own]
   t.force = plan.force
   t.extraction = raid === 'hostage'
   if (raid === 'hunt') t.limit = 8
@@ -315,15 +318,17 @@ export function expand(t: Tactical, site: Site, breach = false) {
   if (fresh) reinforce(t)
   updateSight(t)
 }
+// Story jobs have their own idea of how hard they are, so getting better at this means something.
+const tiers: Record<string, number> = { relay: 0.3, voices: 1, witness: 1.6, sanctuary: 2, toll: 2.4, errand: 2.6, ledger: 2.8, ninth: 3, signal: 3 }
 // Every deck past the drills starts with a full fire team and has a second
-// one on the way. Both keep pace with the squad's experience.
+// one on the way.
 function reinforce(t: Tactical) {
   if (t.drill) return
   const rookie = t.extraction && t.force === 'security'
   const squad = t.units.filter((u) => !u.hostile)
   // What they've lived through, not what's on their sleeve. Signing a promotion never costs you.
   // Out in the open there's nowhere to put that many people.
-  const level = Math.min(t.terrain >= 0 ? 1.9 : 3, squad.reduce((sum, u) => sum + u.seasoned, 0) / squad.length)
+  const level = t.tier ?? Math.min(t.terrain >= 0 ? 1.9 : 3, squad.reduce((sum, u) => sum + u.seasoned, 0) / squad.length)
   if (t.raid) t.wave = raidWave(t.raid)
   if (!t.raid || t.plan) {
     const walk = approach(t, t.exit, true)
@@ -906,7 +911,8 @@ export function endTurn(t: Tactical, random = Math.random) {
       // The bodyguard stays with the man he’s paid to stand in front of, until you’re on the stairs.
       const choices = [...routes.keys()].filter((p) => !post || col(p, t.field) >= 12)
       const risk = (p: number) => score(p) + (t.field?.live.includes(p) ? 6 : 0)
-      const dest = choices.sort((a, b) => risk(a) - risk(b))[0]
+      // If they’ve been run out of there, anywhere will do.
+      const dest = (choices.length ? choices : [...routes.keys()]).sort((a, b) => risk(a) - risk(b))[0]
       march(t, e, routes.get(dest)!, random, events)
     }
     if (result(t)) break
@@ -994,6 +1000,7 @@ export function storyDeck(id: string, kits: boolean, roster: Roster) {
   const rescue = id === 'witness' || id === 'ledger' || id.startsWith('lifeline-')
   const t = rescue ? extraction(kits, roster) : deploy(id === 'rescue', kits, roster)
   t.force = missionForce(id, roster.rescues)
+  t.tier = tiers[id]
   const maps: Record<string, number[]> = {
     voices: [2, 5, 12, 17, 21, 26, 30, 35, 38, 44],
     witness: [3, 10, 14, 17, 19, 27, 30, 36, 42],

@@ -29,7 +29,7 @@ test('every strike map connects both decks through stairs, including both entry 
     const t = deploy(raid), f = t.field!
     assert.equal(plans[raid].rows.length, 12)
     assert.ok(plans[raid].rows.every(row => row.length === 16))
-    assert.equal(new Set(t.units.map(u => u.pos)).size, t.plan ? 12 : 10)
+    assert.equal(new Set(t.units.map(u => u.pos)).size, t.plan ? 13 : 10)
     assert.equal(f.steps.length, plans[raid].stairs.length * 2)
     const seen = new Set([t.exit])
     for (const p of seen)

@@ -71,10 +71,10 @@ export class BlastFX extends T.Group {
       const a = noise(i + 11) * 6.283, up = noise(i + 23), out = (0.25 + 0.7 * noise(i + 37)) * (1.1 - up * 0.6)
       const spread = big * (1 - (1 - clamp(progress * 1.5)) ** 4)
       const p = new T.Vector3(center.x + Math.cos(a) * out * spread, center.y + (up * 1.05 + 0.9 * progress * progress + 0.3 * progress) * spread, center.z + Math.sin(a) * out * spread)
-      const heat = clamp(1 - progress / (0.36 + 0.3 * noise(i + 61)))
+      const heat = i % 3 ? 0 : clamp(1 - progress / (0.24 + 0.22 * noise(i + 61)))
       const scale = (0.55 + 0.55 * noise(i + 71)) * big * (0.55 + 0.9 * Math.sqrt(progress))
-      puffs.push({ at: p, size: scale * (1 + 0.5 * progress), color: [0x2c2825, 0x3d3832, 0x524b42, 0x6b6256][Math.floor(noise(i + 81) * 4)], alpha: 0.5 * clamp((1 - progress) * 1.6) * clamp(progress * 14), mask: Mask.smoke, turn: i + progress * (noise(i) - 0.5) })
-      if (heat > 0.22) puffs.push({ at: p, size: scale * 0.92, color: heat > 0.8 ? 0xffb050 : heat > 0.3 ? 0xff5a10 : 0xd24a08,
+      puffs.push({ at: p, size: scale * (1 + 0.5 * progress), color: [0x2c2825, 0x3d3832, 0x524b42, 0x6b6256][Math.floor(noise(i + 81) * 4)], alpha: 0.82 * clamp((1 - progress) * 1.6) * clamp(progress * 14), mask: Mask.smoke, turn: i + progress * (noise(i) - 0.5) })
+      if (heat > 0.22) puffs.push({ at: p.clone().lerp(center, 0.45), size: scale * 0.8, color: heat > 0.8 ? 0xffb050 : heat > 0.3 ? 0xff5a10 : 0xd24a08,
         alpha: (heat - 0.22) ** 0.8, add: 0.35 + 0.4 * heat, mask: Mask.smoke, turn: i * 2 - progress, bright: 0.7 + 1.7 * heat })
     }
     for (let i = 0; i < 40; i++) {

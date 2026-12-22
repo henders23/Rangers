@@ -161,13 +161,16 @@ export class Cinema {
     this.halo.scale.setScalar(radius * 2.5)
     this.halo.material.opacity = 0.16
   }
-  private ship(name: Ship, size: number) {
+  private ship(name: Ship, size: number, cold = false) {
     const pivot = new T.Group()
     pivot.scale.setScalar(size)
     this.props.add(pivot)
     this.model(name).then((root) => {
       if (!pivot.parent) return
-      pivot.add(root.clone())
+      const body = root.clone()
+      // Nobody's home. Nothing's lit.
+      if (cold) body.traverse((o) => (o.visible = !(o instanceof T.Sprite)))
+      pivot.add(body)
       this.changed()
     }, () => {})
     return pivot
@@ -545,8 +548,8 @@ export class Cinema {
     this.rim.color.setHex(0xb070ff)
     this.rim.intensity = 4
     this.key.position.set(5, 3, 3)
-    this.key.intensity = 2.2
-    this.fill.intensity = 0.4
+    this.key.intensity = 3.4
+    this.fill.intensity = 0.7
     this.accent.color.setHex(0xff3c22)
     const alien = this.ship('alien', 3.1)
     const machine = this.ship('machine', 7)
@@ -647,13 +650,13 @@ export class Cinema {
     this.sun.position.set(26, 12, -110)
     this.sun.scale.setScalar(26)
     this.sun.material.color.setHex(0x8fb4c8)
-    this.key.intensity = 0.55
+    this.key.intensity = 1.35
     this.key.color.setHex(0xa9cbe0)
-    this.fill.intensity = 0.28
+    this.fill.intensity = 0.42
     this.rim.intensity = 4.5
     this.rim.position.set(6, 4, -9)
-    const ship = this.ship(stranger.ship, 7.5)
-    ship.position.set(-2.4, 0.3, -5.5)
+    const ship = this.ship(stranger.ship, 7.5, true)
+    ship.position.set(-4, 0.3, -7.6)
     this.accent.color.setHex(stranger.lamp)
     const dust = this.field(700, 23, 2, 16, 0.05, 0x8fc4dc)
     const lamp = this.sprite(stranger.lamp, 0)
@@ -666,7 +669,7 @@ export class Cinema {
       const pass = (t / 9) % 1
       this.accent.intensity = 46 * Math.max(0, Math.sin(pass * Math.PI)) ** 3
       this.accent.position.set(mix(-7, 2.5, pass), 1.6, -1.2)
-      lamp.position.set(-1.5, 0.75, -3.1)
+      lamp.position.set(-3, 0.75, -5.2)
       lamp.material.opacity = (Math.sin(t * 1.7) + Math.sin(t * 4.1) > -0.6 ? 0.8 : 0.05)
       this.camera.position.set(Math.sin(t * 0.05) * 0.5, 0.35, 4.6)
       this.camera.lookAt(0.1, 0.1, -5)
@@ -695,11 +698,14 @@ export class Cinema {
       this.camera.lookAt(mix(-0.6, 2, ease(u)), mix(0.2, 1.1, u), -12)
     }
   }
-  paint(seconds: number, progress: number, aspect: number) {
+  // How far right to slide the picture, for a page with words down the left of it.
+  paint(seconds: number, progress: number, aspect: number, aside = 0) {
     this.camera.aspect = aspect
     // Hold the horizontal framing on tall windows.
     this.camera.fov = aspect < 1.5 ? Math.min(72, 2 * T.MathUtils.radToDeg(Math.atan(0.43 / aspect))) : 32
     this.update(seconds, progress, aspect)
+    if (aside) this.camera.setViewOffset(aspect, 1, -aside * aspect, 0, aspect, 1)
+    else this.camera.clearViewOffset()
     this.camera.updateProjectionMatrix()
     this.camera.updateMatrixWorld()
     // The visible star lights the world, with a little cheat towards the lens.

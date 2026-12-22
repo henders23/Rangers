@@ -133,6 +133,9 @@ export const upgrades = {
 // The yards won’t fit the good stuff until you’re somebody. Then they charge for it.
 export const tiers = (g: Campaign) => (missions.some((m) => m.story >= 6 && g.completed.includes(m.id)) ? 3 : 2)
 export const refitCost = (g: Campaign, key: Upgrade) => price(g, upgrades[key][2] * (g.level[key] >= 2 ? 2.5 : 1))
+// You lost, but you didn't lose for nothing. They're carrying it too.
+export const worn = (g: Campaign, id: string) => g.losses[id] ?? 0
+export const validLosses = (l: unknown) => !!l && typeof l === 'object' && !Array.isArray(l) && Object.values(l).every((n) => Number.isSafeInteger(n) && n >= 1 && n <= 3)
 export function newGame(seed = 1) {
   return {
     version: 8,
@@ -140,6 +143,8 @@ export function newGame(seed = 1) {
     contacts: newContacts(),
     // Whose plan you went with, for the jobs that went to the table.
     plans: {} as Plans,
+    // Times you've lost each job since you last won it.
+    losses: {} as Record<string, number>,
     command: newCommand(),
     conduct: newConduct(),
     quarters: newQuarters(),
@@ -240,6 +245,8 @@ export function resolve(
   const held = intervention && resolveClash(g, intervention.side!, win)
   if (win && response) securePort(g)
   advance(g)
+  if (win) delete g.losses[m.id]
+  else g.losses[m.id] = Math.min(3, worn(g, m.id) + 1)
   const rank = captainRank(g), credit = afterPlan(g, m, win)
   const lines = serviceReport(g, win, hull, defense, m.enemies.length, !!captured)
   if (held) lines.push('Same flag on the docks tonight. They noticed who kept it there.')

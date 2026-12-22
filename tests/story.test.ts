@@ -180,7 +180,7 @@ test('the toll house and the yacht play by strike rules on their own decks', () 
     const t = strike(g, id)
     assert.equal(t.raid, mode)
     assert.equal(t.plan, id)
-    assert.equal(t.units.filter((u) => u.hostile).length, 8)
+    assert.equal(t.units.filter((u) => u.hostile).length, 9)
     assert.equal(new Set(t.units.map((u) => u.pos)).size, t.units.length)
     assert.ok(t.units.every((u) => u.pos >= 0))
   }

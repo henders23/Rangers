@@ -16,8 +16,8 @@ test('only the long war leaves a permanent mark, and it has a limit', () => {
       t.units[0].hp = 0
       settleSquad(g, t, false)
     }
-    assert.equal(before - stats(g.roster, 0, false).hp, hard ? 3 : 0)
-    assert.equal(readCheckpoint(JSON.stringify(g)).roster.members[0].scars, hard ? 3 : 0)
+    assert.equal(before - stats(g.roster, 0, false).hp, Number(hard))
+    assert.equal(readCheckpoint(JSON.stringify(g)).roster.members[0].scars, Number(hard))
   }
 })
 test('saves from before permanent injuries still load', () => {

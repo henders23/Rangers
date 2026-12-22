@@ -10,7 +10,7 @@ import { newFrontier, validFrontier } from './frontier.ts'
 import { migrateRoster, newRoster, validRoster } from './roster.ts'
 import { finales } from './story.ts'
 import { byName, classes, commission, limit, type Escort } from './fleet.ts'
-import { type Campaign, newGame, ports } from './campaign.ts'
+import { type Campaign, newGame, ports, validLosses } from './campaign.ts'
 
 // Decode outside the UI so migration can be exercised with old station checkpoints.
 export function readCheckpoint(raw: string | null): Campaign {
@@ -65,11 +65,17 @@ export function decodeCheckpoint(raw: string | null): Campaign | undefined {
       if (!raidKeys.every((raid) => Number.isSafeInteger(saved.strikes[raid]) && saved.strikes[raid] >= 0 && saved.strikes[raid] <= saved.day + rebuild)) return
       if (saved.version < 8) saved.survey = newSurvey()
       else {
-        if (saved.survey) saved.survey.extra ??= 0
+        if (saved.survey) {
+          saved.survey.extra ??= 0
+          // The clock starts now on anything already half swept.
+          saved.survey.swept ??= saved.survey.sites?.map?.((row: number[]) => (Array.isArray(row) && row.some((v) => v !== -1) ? saved.day : 0))
+        }
         if (!validSurvey(saved.survey)) return
       }
       saved.contacts ??= newContacts(saved.day)
       if (!validContacts(saved.contacts)) return
+      saved.losses ??= {}
+      if (!validLosses(saved.losses)) return
       saved.plans ??= {}
       if (!validPlans(saved.plans)) return
       if (saved.version < 7) saved.command = newCommand()

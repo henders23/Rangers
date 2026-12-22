@@ -37,7 +37,7 @@ function turntable() {
     const ratio = renderer.getPixelRatio()
     if (canvas.width !== Math.floor(w * ratio) || canvas.height !== Math.floor(h * ratio))
       renderer.setSize(w, h, false)
-    const size = Math.max(0.645, 0.79 * h / w)
+    const size = Math.max(0.58, 0.7 * h / w)
     camera.top = size
     camera.bottom = -size
     camera.right = size * w / h

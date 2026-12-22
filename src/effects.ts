@@ -56,23 +56,41 @@ export class Effects {
     32,
   )
   private shells = new T.InstancedMesh(
-    new T.SphereGeometry(0.5, 24, 16),
+    new T.SphereGeometry(0.5, 40, 28),
     new T.ShaderMaterial({
       ...luminous,
       vertexShader: `varying vec3 tint;
  varying float edge;
+ varying vec3 skin;
+ varying float near;
  void main(){
  vec4 pos=modelViewMatrix*instanceMatrix*vec4(position,1.);
  mat3 basis=mat3(instanceMatrix);
  vec3 n=normalize(normalMatrix*basis*(normal/vec3(dot(basis[0],basis[0]),dot(basis[1],basis[1]),dot(basis[2],basis[2]))));
  edge=pow(1.-abs(dot(n,normalize(-pos.xyz))),2.);
  tint=instanceColor;
+ skin=position*2.;
+ // Whoever's shooting is on the other side of the picture.
+ near=dot(normalize(basis*position),normalize(vec3(-sign(instanceMatrix[3].x),.12,.5)));
  gl_Position=projectionMatrix*pos;
  }`,
       fragmentShader: `varying vec3 tint;
  varying float edge;
+ varying vec3 skin;
+ varying float near;
+ float cell(vec2 p){
+ vec2 r=vec2(1.,1.732),h=r*.5,a=mod(p,r)-h,b=mod(p-h,r)-h;
+ vec2 g=abs(dot(a,a)<dot(b,b)?a:b);
+ return smoothstep(.36,.49,max(dot(g,normalize(vec2(1.,1.732))),g.x));
+ }
  void main(){
- gl_FragColor=vec4(tint,.035+.69*edge);
+ // Bright where it was hit, a ring running out from there, and next to nothing anywhere else.
+ float age=1.-sqrt(clamp(tint.b/.4,0.,1.));
+ float d=1.-near;
+ float hit=exp(-d*7.);
+ float ring=exp(-(d-age*1.5)*(d-age*1.5)*81.);
+ float hex=cell(skin.zy*vec2(11.,8.));
+ gl_FragColor=vec4(tint*(1.+2.5*hit),.02+.1*edge+hit*(.3+.7*hex)+ring*(.12+.5*hex));
  #include <colorspace_fragment>
  }`,
     }),

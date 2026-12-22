@@ -6,9 +6,11 @@ import type { Tactical } from './tactics.ts'
 export const departments = ['Engineering', 'Medical', 'Weapons', 'Science', 'First officer']
 export const grades = ['Ensign', 'Lieutenant', 'Lt Commander', 'Commander']
 // Merit, not missions. A job won is worth one, and being good at your own job is worth more.
-export const thresholds = [0, 3, 8, 16]
+export const thresholds = [0, 3, 9, 20]
+// What they used to be. Nobody loses a stripe because the rules changed.
+const earlier = [0, 3, 8, 16]
 // Enough of it, and somebody offers them a ship.
-export const ownShip = 24
+export const ownShip = 32
 export const deeds = [
   'Bring the ship home above 60% hull. Repairs and salvage on contacts.',
   'Win without losing any crew. Wounded and strangers on contacts.',
@@ -36,7 +38,7 @@ export const officers = [
     species: 'Human',
     cost: 240,
     line: 'Tell me their names before you tell me the count.',
-    skill: (n: number) => 'Prevent up to ' + (2 + n) + ' crew losses per mission.',
+    skill: (n: number) => 'Prevent up to ' + (2 + n) + ' crew losses per mission. The squad medic carries one more dressing.',
   },
   {
     name: 'Saeli',
@@ -151,7 +153,7 @@ export function validCommand(c: Command) {
     c.service.every((n) => integer(n, -1)) &&
     Array.isArray(c.rank) &&
     c.rank.length === officers.length &&
-    c.rank.every((n, i) => integer(n, 0, grades.length - 1) && n <= Math.max(0, grade(c.service[i]))) &&
+    c.rank.every((n, i) => integer(n, 0, grades.length - 1) && n <= Math.max(0, earlier.findLastIndex((k) => c.service[i] >= k))) &&
     [c.posted, c.stayed].every((list) => Array.isArray(list) && new Set(list).size === list.length && list.every((n) => integer(n, 0, officers.length - 1))) &&
     c.heads.every((id) => !c.posted.includes(id)) &&
     Array.isArray(c.heads) &&
@@ -273,6 +275,7 @@ export function bonuses(c: Command) {
     shield: level(1) ? 5 + 5 * level(1) : 0,
     saved: level(2) ? 1 + level(2) : 0,
     health: level(3),
+    dressings: Number(!!level(2)),
     damage: [11, 8, 18][battery] + level(4),
     speed: [1, 1.5, 0.7][battery],
     torpedo: [20, 14, 32][rack] + (level(5) ? 2 + 2 * level(5) : 0),
@@ -287,7 +290,8 @@ export function bonuses(c: Command) {
 }
 export function postMedics(g: Campaign, t: Tactical, mission = '') {
   brace(g, t, mission)
-  const extra = bonuses(g.command).health
+  const { health: extra, dressings } = bonuses(g.command)
+  if (t.medkit) t.meds += dressings
   for (const u of t.units)
     if (!u.hostile) {
       if (g.survey.tech[1]) u.accuracy += 8

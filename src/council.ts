@@ -89,7 +89,7 @@ export const councils: Record<string, Council> = {
     plans: [
       { dept: F, title: 'Turn the Patrol frigate',
         lines: ['Her captain’s got a pension and a daughter in the service. I’ll have a word. It’ll be a short word.', 'She’s Patrol, on a private job. I’ll read her own oath to her. Slowly.'],
-        ship: { first: 0.3 }, cost: { standing: [0, -1] }, against: [W, 'If she’s turned, she’s turned. If she hasn’t, she knows we’re coming.'],
+        ship: { first: 0.18 }, cost: { standing: [0, -1] }, against: [W, 'If she’s turned, she’s turned. If she hasn’t, she knows we’re coming.'],
         after: 'She doesn’t change sides. She does send half her gun crews on shore leave, on the morning of a battle.' },
       { dept: S, title: 'Bid',
         lines: ['I have opened an account. I am currently the highest bidder on lots three to six.', 'We’ll keep them busy. I’ve told them that I’m a widow with a mine.'],
@@ -267,8 +267,8 @@ export function planSquad(g: Campaign, m: Mission, t: Tactical) {
   const p = chosen(g, m)?.squad
   if (!p) return
   if (p.late) {
-    if (t.wave) t.wave += p.late
-    else if (t.extraction && !t.raid) t.grace += p.late
+    if (t.extraction && !t.raid) t.grace += p.late
+    else if (t.wave) t.wave += p.late
   }
   if (p.nerve) t.nerve = Math.min(0.9, t.nerve + p.nerve)
   for (let n = p.drop ?? 0; n > 0; n--) {

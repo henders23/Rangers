@@ -359,7 +359,7 @@ export function settleSquad(g: Campaign, t: Tactical, success: boolean) {
       m.returns = g.day + 1 + (traded ? 5 : days)
       m.wounds++
       // In the long war, some of it never heals.
-      if (traded && g.hard) m.scars = Math.min(3, m.scars + 1)
+      if (traded && g.hard) m.scars = Math.max(m.scars, 1)
       m.injury = days
     } else if (success) m.injury = 0
     // Eligible is not the same as promoted. That part is the captain’s.
@@ -372,7 +372,7 @@ export function settleSquad(g: Campaign, t: Tactical, success: boolean) {
       ' XP' +
       (promoted ? ' · Due for promotion to ' + ranks[m.rank + 1].name : '') +
       (days ? ' · ' + injuries[days][0] + ' · Leave ' + (traded ? 5 : days) + 'd' + (traded ? ' · Traded back −' + swap + ' CR' : '') : '')
-    if (traded && g.hard) g.log.unshift('Day ' + (g.day + 1) + '  /  ' + u.name + ' came back with a permanent injury. ' + m.scars + ' of 3.')
+    if (traded && g.hard) g.log.unshift('Day ' + (g.day + 1) + '  /  ' + u.name + ' came back with a permanent injury.')
     lines.push({ id: u.id, text: line, kills: u.kills, hurt: days ? injuries[days][0] + ' · ' + (traded ? '5 days' : days === 1 ? '1 day' : days + ' days') + ' off' + (traded ? ' · Traded back for ' + swap + ' CR' : '') : '', rank: promoted ? ranks[m.rank + 1].name : '', xp: earned, medal })
     if (days || promoted) g.log.unshift('Day ' + (g.day + 1) + '  /  ' + line)
   }

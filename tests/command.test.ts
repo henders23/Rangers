@@ -38,7 +38,7 @@ test('officers charge once, replace only their counterpart, and only active head
   assert.equal(signOfficer(g, 0), undefined)
   assert.equal(bonuses(c).repairs, 1.75)
   c.morale = 70
-  c.service[0] = 8
+  c.service[0] = 9
   signOfficer(g, 0)
   assert.equal(c.service[1], 0)
   assert.equal(bonuses(c).repairs, 2)

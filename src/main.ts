@@ -161,6 +161,7 @@ import {
   type Campaign,
   type Upgrade,
   type Mission,
+  worn,
 } from './campaign.ts'
 import { assign, rooms } from './engineering.ts'
 import {
@@ -261,6 +262,8 @@ import {
   strangeDeck,
   surveyForce,
   freshSweep,
+  fading,
+  lapsed,
   promises,
   dataLeft,
   projects,
@@ -626,6 +629,7 @@ function brief(m: Mission) {
     ${planLine(m)}
     ${squadRemark(m)}
     ${m.raid || (m.plan && !m.enemies.length) ? '<p class="hint">Two reinforcements arrive on round ' + raidWave(m.raid ?? setPieces[m.plan!].mode) + '. Live conduits deal 3 damage at round end. Use Break cover on the generator to shut them down.</p>' : advice(m)}
+    ${worn(g, m.id) ? '<p class="hint">' + (m.enemies.length ? 'They haven’t had time to patch what you did to them. Every hull starts −' + 8 * worn(g, m.id) + '%' + (squadRequired ? ', and their aim’s off by ' + 6 * worn(g, m.id) : '') : 'They’ve had no sleep since the last time you came. Their aim −' + 6 * worn(g, m.id)) + '.</p>' : ''}
     ${squadRequired && onWatch(g) ? '<p class="hint">' + posted(g, 'watch').map((i) => profiles[i].name).join('') + ' has been listening in. Their reinforcements will be a round late' + (onWatch(g) > 1 ? ', and the squad gets 5 aim' : '') + '.</p>' : ''}
     ${hasBoarders(m) ? '<p class="warning">Hostile pod inbound. Defend the hangar in four rounds or seal the deck at a cost to hull and crew.</p>' : ''}
     </div><div><div class="info"><div>Operation <strong>${combatType(m)}</strong></div>
@@ -798,7 +802,7 @@ function sector() {
  ${convoy === to ? '<p>Freighter Ansel · ' + (lost ? 'Bypassing blockade' : hailWait(g) ? 'Nothing new to trade for ' + hailWait(g) + ' day' + (hailWait(g) > 1 ? 's' : '') : 'Supply docks for +1 standing') + '</p>' : ''}
  ${demand ? '<div class="trade">' + btn('hail:0', 'Charts · +75 CR', 'secondary') + btn('hail:1', 'Supply · −100 CR', 'secondary', g.credits < 100) + '</div>' : ''}
  ${jobs.length ? '<div class="jobs"><small class="gold">Work here</small>' + jobs.slice(0, 4).map(jobRow).join('') + '</div>' : '<p class="hint">Nothing on the board that can’t wait. Contracts show once you’re docked.</p>'}
- ${g.contacts.open && g.contacts.port === to ? '<div class="unknown"><strong>Unknown contact</strong><p>' + contacts[g.contacts.open].trace + ' ' + (days > g.contacts.until - g.day ? '<b class="red">It’ll be gone before you arrive.</b>' : 'Gone in ' + daysHere() + ' day' + (daysHere() > 1 ? 's' : '') + '.') + '</p>' + (local ? btn('contact', icon(Radar) + 'Take a closer look', 'secondary full') : '') + '</div>' : ''}
+ ${g.contacts.open && g.contacts.port === to ? '<div class="trace"><strong>Unknown contact</strong><p>' + contacts[g.contacts.open].trace + ' ' + (days > g.contacts.until - g.day ? '<b class="red">It’ll be gone before you arrive.</b>' : 'Gone in ' + daysHere() + ' day' + (daysHere() > 1 ? 's' : '') + '.') + '</p>' + (local ? btn('contact', icon(Radar) + 'Take a closer look', 'secondary full') : '') + '</div>' : ''}
  ${local && distress ? btn('brief:' + distress.id, icon(Flag) + distress.title, 'primary full') : ''}
  ${btn('port:' + to, (local ? 'Mission board' + (jobs.length > 4 ? ' · ' + (jobs.length - 4) + ' more' : '') : 'Jump · ' + duration(to)) + icon(ArrowRight), local && distress ? 'secondary full' : 'primary full')}
  ${alerts ? '<div class="alerts"><small class="gold">Elsewhere</small>' + alerts + '</div>' : ''}
@@ -1339,7 +1343,7 @@ function crew() {
       ${m.injury ? `<div class="medical"><strong>${injuries[m.injury][0]}</strong>
         <p>${injuries[m.injury][1]} until a win above half HP. Treatment keeps the same return date.</p>
         ${btn('treat', 'Treat · ' + money(treatmentCost), 'secondary', g.credits < treatmentCost)}</div>` : ''}
-      ${m.scars ? `<div class="medical"><strong>Permanent injuries · ${m.scars} of 3</strong>
+      ${m.scars ? `<div class="medical"><strong>Permanent injury · −${m.scars} HP</strong>
         <p>New joints give back 1 HP. Three days on the table. The Patrol won’t cover it.</p>
         ${btn('rebuild', 'Operate · ' + money(surgeryCost), 'secondary', g.credits < surgeryCost)}</div>` : ''}
       <div class="assignment">${assignment}</div>
@@ -1694,8 +1698,10 @@ function surveyPage(sys: ReturnType<typeof system>) {
     anomaly[0],
   ]
   const lab = panel === 'research'
+  const gone = lapsed(g, g.port, index)
   let detail = ''
-  if (status < 0) {
+  if (gone) detail = '<p>Whatever it was, it’s stopped. The deposit’s been jumped, or the battery’s flat, or somebody got tired of waiting.</p>'
+  else if (status < 0) {
     detail =
       '<p>' +
       [
@@ -1711,7 +1717,7 @@ function surveyPage(sys: ReturnType<typeof system>) {
         'primary full',
       ) +
       '<p class="hint">Likely worth ' + promises[index] + '.</p><p class="hint">' +
-      (freshSweep(s, g.port) ? 'A day’s sweep covers two signals. Pick the two you want.' : 'There’s time for one more on today’s sweep.') + '</p>'
+      (freshSweep(s, g.port) ? (s.swept[g.port] ? 'These two won’t last. Quiet in ' + fading(g) + (fading(g) === 1 ? ' day.' : ' days.') : 'A day’s sweep covers two signals. The other two go quiet within a week.') : 'There’s time for one more on today’s sweep.') + '</p>'
   } else {
     if (index === 2)
       detail += '<div class="envoy" style="background-position:' + sys.culture * 50 + '% 44%"></div>'
@@ -1768,7 +1774,7 @@ function surveyPage(sys: ReturnType<typeof system>) {
         '<span>' +
           '<strong>' + sys.names[i] + '</strong>' +
           '<small>' +
-          (row[i] > 0 ? 'Complete' : row[i] === 0 ? surveyKinds[i] : signatures[i]) +
+          (row[i] > 0 ? 'Complete' : row[i] === 0 ? surveyKinds[i] : lapsed(g, g.port, i) ? 'Gone quiet' : signatures[i]) +
           '</small></span>',
         'signal' + (!lab && i === index ? ' selected' : '') + (row[i] > 0 ? ' done' : row[i] < 0 ? ' unknown' : ''),
         false,
@@ -1817,7 +1823,7 @@ function surveyPage(sys: ReturnType<typeof system>) {
     (lab
       ? '<small class="gold">Vanguard / Laboratory</small><h2>Research</h2>' + researchList
       : '<small class="gold">' +
-        (status < 0 ? 'Unscanned signal' : surveyKinds[index]) +
+        (gone ? 'Gone quiet' : status < 0 ? 'Unscanned signal' : surveyKinds[index]) +
         '</small><h2>' +
         sys.names[index] +
         '</h2><h3>' +
@@ -2521,7 +2527,7 @@ function renderTactics(t: Tactical) {
       )
     })
     .join('')
-  ui.innerHTML = `<div class="fight tactical${t.raid ? ' strike' : ''}">${combatHead((t.drill ? 'Simulation' : t.plan ? mission.location : t.raid ? 'Strike' : operation ? mission.location : t.defending ? 'Vanguard / Hangar' : battle ? battle.enemies[battle.index].name + '  /  Bridge' : 'Boarding') + '  /  Round ' + t.round + (t.defending ? ' of ' + defenseRounds : ''), cameraControls())}
+  ui.innerHTML = `<div class="fight tactical${t.raid ? ' strike' : ''}">${combatHead((t.drill ? 'Simulation' : t.plan ? mission.location : t.raid ? 'Strike' : operation ? mission.location : t.defending ? 'Vanguard / Hangar' : battle ? battle.enemies[battle.index].name + '  /  Bridge' : mission.location || 'Boarding') + '  /  Round ' + t.round + (t.defending ? ' of ' + defenseRounds : ''), cameraControls())}
     <div class="board${t.field ? ' wide' : ''}">${gridHTML}</div>${camera.step ? '<small class="panHint">Right-drag to pan · Wheel to zoom</small>' : ''}
     <div class="orders${aimMode ? ' targeting' : ''}"><small>${t.raid ? deckPlan(t)!.name : battle && !t.defending ? battle.enemies[battle.index].name + ' bridge' : t.look ? mission.location : t.field ? plans[t.field.site].name : 'Squad'} / ${missionGoal}</small>
     ${t.wave ? '<div class="waveReadout">' + icon(Swords) + (incoming ? incoming + ' inbound · ' + (t.extraction && !t.raid ? 'When you reach ' + (mission.id === 'ledger' ? 'Adair' : 'the engineer') : t.round < t.wave ? 'Round ' + t.wave : 'Entry blocked') : 'Reinforcements are here') + (!t.raid ? '' : t.field?.live.length ? '<span>' + icon(Zap) + ' −' + shockDamage + ' HP</span>' : '<span class="mint">Power cut</span>') + '</div>' : ''}
@@ -3693,7 +3699,7 @@ function frame(now: number) {
     } else {
       const veil = ui.querySelector<HTMLElement>('.titleScreen .veil')
       if (veil && view.animated()) veil.style.opacity = String(titleShot(chapterTime).dim)
-      view.direct(chapterTime, stage === 'card' ? 1 - Math.exp(-chapterTime / 14) : 0)
+      view.direct(chapterTime, stage === 'card' ? 1 - Math.exp(-chapterTime / 14) : 0, stage === 'card' ? (card!.scene === 'vanguard' ? 0.05 : card!.scene === 'signal' ? 0.1 : 0.17) : 0)
     }
     view.draw(now, true)
     requestAnimationFrame(frame)

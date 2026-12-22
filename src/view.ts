@@ -192,23 +192,44 @@ for (const [r, c] of [
   grad.addColorStop(r, c)
 ctx.fillStyle = grad
 ctx.fillRect(0, 0, 128, 128)
+// The same flame without the blue in it, to be coloured by whoever's burning it.
+const emberCanvas = document.createElement('canvas')
+emberCanvas.width = emberCanvas.height = 64
+const emberCtx = emberCanvas.getContext('2d')!
+const emberGrad = emberCtx.createRadialGradient(32, 32, 0, 32, 32, 32)
+for (const [r, c] of [[0, '#ffffff'], [0.3, '#ffffffcc'], [0.6, '#ffffff40'], [1, '#ffffff00']] as const) emberGrad.addColorStop(r, c)
+emberCtx.fillStyle = emberGrad
+emberCtx.fillRect(0, 0, 64, 64)
+const ember = new T.CanvasTexture(emberCanvas)
 const plasma = new T.SpriteMaterial({
   map: new T.CanvasTexture(spriteCanvas),
   ...luminous,
 })
-function engineGlow(root: T.Group) {
-  for (const x of [-0.095, -0.055, 0, 0.055, 0.095])
-    for (const y of [0.014, -0.052]) {
-      const glow = new T.Sprite(plasma)
-      glow.position.set(x, y, -0.501)
-      glow.scale.setScalar(0.054)
-      root.add(glow)
-      const halo = glow.clone()
-      halo.scale.setScalar(0.125)
-      halo.material = plasma.clone()
-      halo.material.opacity = 0.14
-      root.add(halo)
-    }
+// Where the fire comes out of each hull. Raiders were modelled the other way round, which is raiders all over.
+type Burners = { at: [number, number][]; z: number; size: number; tint: number }
+const pairs = (list: [number, number][]) => list.flatMap(([x, y]): [number, number][] => (x ? [[-x, y], [x, y]] : [[0, y]]))
+const burners: Partial<Record<Ship, Burners>> = {
+  vanguard: { at: pairs([[0.095, 0.014], [0.055, 0.014], [0, 0.014], [0.095, -0.052], [0.055, -0.052], [0, -0.052]]), z: -0.501, size: 0.054, tint: 0xffffff },
+  escort: { at: pairs([[0.1, -0.012], [0.05, -0.02], [0, -0.012]]), z: -0.505, size: 0.062, tint: 0xffffff },
+  alien: { at: pairs([[0, 0], [0.045, 0]]), z: -0.503, size: 0.08, tint: 0x5cffb0 },
+  machine: { at: pairs([[0, 0.05], [0.06, 0.01], [0, -0.1]]), z: -0.503, size: 0.07, tint: 0xd070ff },
+  raider: { at: pairs([[0.05, -0.08], [0.08, -0.02], [0, -0.03]]), z: 0.505, size: 0.075, tint: 0xff6a20 },
+}
+function engineGlow(root: T.Group, ship: Ship) {
+  const set = burners[ship]
+  if (!set) return
+  const core = ship === 'vanguard' || ship === 'escort' ? plasma : new T.SpriteMaterial({ map: ember, color: set.tint, ...luminous })
+  const haze = core.clone()
+  haze.opacity = 0.14
+  for (const [x, y] of set.at) {
+    const glow = new T.Sprite(core)
+    glow.position.set(x, y, set.z)
+    glow.scale.setScalar(set.size)
+    const halo = new T.Sprite(haze)
+    halo.position.copy(glow.position)
+    halo.scale.setScalar(set.size * 2.3)
+    root.add(glow, halo)
+  }
 }
 function model(ship: Ship) {
   const path = '/ships/' + (lightMode ? 'light/' : '') + ship + '.glb'
@@ -218,7 +239,7 @@ function model(ship: Ship) {
       loader
         .loadAsync(typeof RANGERS_SHIPS === 'undefined' ? path : RANGERS_SHIPS[path])
         .then(({ scene: root }) => {
-          if (ship === 'vanguard') engineGlow(root)
+          engineGlow(root, ship)
           return root
         }),
     )
@@ -226,7 +247,7 @@ function model(ship: Ship) {
 }
 const rest = new WeakMap<T.Object3D, number>()
 const depth = new WeakMap<T.Object3D, number>()
-function vessel(id: string, ship: Ship, x: number, y: number, size: number, angle: number) {
+function vessel(id: string, ship: Ship, x: number, y: number, size: number, angle: number, paint = 0) {
   const pivot = new T.Group()
   pivot.position.set(x, y, 0)
   pivot.scale.setScalar(size)
@@ -236,7 +257,15 @@ function vessel(id: string, ship: Ship, x: number, y: number, size: number, angl
   stage.add(pivot)
   model(ship)
     .then((root) => {
-      pivot.add(root.clone())
+      const body = root.clone()
+      if (id === 'wreck') body.traverse((o) => (o.visible = !(o instanceof T.Sprite)))
+      if (paint)
+        body.traverse((o) => {
+          if (!(o instanceof T.Mesh)) return
+          o.material = (o.material as T.MeshStandardMaterial).clone()
+          o.material.color.multiply(new T.Color(paint))
+        })
+      pivot.add(body)
       dirty = true
       if (id === 'hero') document.body.classList.add('ready')
     })
@@ -301,6 +330,20 @@ export function inspect(ship: Ship) {
   vessel('display', ship, 0, 0, 1, inspectionAngle)
   resize()
 }
+const motley: Record<string, readonly [ship: Ship, size: number, paint: number]> = {
+  'The Dace Morrow': ['escort', 0.62, 0xff9a5c],
+  'Palisade Ferry No. 6': ['escort', 1.15, 0xe8e2c8],
+  'Ishael’s Shuttle': ['alien', 0.6, 0xf0d080],
+  'Relay Seven': ['raider', 0.7, 0xffc060],
+  'Nine Lives': ['raider', 1.05, 0xb0705a],
+  'Driftwatch Four': ['escort', 1.2, 0x9ab4c8],
+  'The Eighteen': ['alien', 1, 0xc8ffe8],
+  'The Lighthouse': ['machine', 1.15, 0xfff0d0],
+  'Lot Nine': ['machine', 0.95, 0xd0a060],
+  'Finders Keepers': ['raider', 0.9, 0x9a8ab0],
+  'Marigold Tug': ['raider', 0.6, 0xffb030],
+  'Writ of Haven': ['escort', 0.85, 0x8fa8d8],
+}
 export function encounter(b: Battle) {
   clear('battle')
   stage.add(fx.group, guns)
@@ -315,26 +358,30 @@ export function encounter(b: Battle) {
       ship.model === 'raider' ? -1.08 : 2.1,
     ),
   )
-  b.allies.forEach((_, i) =>
+  b.allies.forEach((_, i) => {
+    // At the muster nobody's ship matches anybody else's.
+    const own = b.callers?.[i] ? motley[b.callers[i]] ?? ['escort', 0.8, 0xd9b48a] as const : undefined
+    const ship = own?.[0] ?? b.allyModel
     vessel(
       'a' + i,
-      b.allyModel,
+      ship,
       -0.54 + (i - (b.allies.length - 1) / 2) * 0.39,
       0.24 + (b.allies.length > 2 ? (i % 2 ? 0.045 : -0.015) : 0),
-      b.allies.length > 2 ? [0.27, 0.35, 0.3][i % 3] : 0.36,
-      2.0 + (i % 2 ? 0.07 : 0),
-    ),
-  )
+      (b.allies.length > 2 ? [0.27, 0.35, 0.3][i % 3] : 0.36) * (own?.[1] ?? 1),
+      (2.0 + (i % 2 ? 0.07 : 0)) - (ship === 'raider' ? Math.PI : 0),
+      own?.[2],
+    )
+  })
   b.enemies.forEach((e, i) =>
     vessel(
       'e' + i,
       e.model,
-      b.enemies.length === 3 ? [0.27, 0.79, 0.71][i] : 0.54,
+      b.enemies.length === 3 ? [0.24, 0.74, 0.72][i] : 0.54,
       b.enemies.length === 3
-        ? [0, 0.13, -0.13][i]
+        ? [-0.02, 0.11, -0.15][i]
         : b.enemies.length === 1
           ? 0
-          : (b.flight.length ? 0.12 : 0.165) - i * 0.34,
+          : (b.flight.length ? 0.075 : 0.105) - i * 0.3,
       b.enemies.length === 3 ? (i ? 0.43 : 0.53) : b.enemies.length === 1 ? 0.88 : 0.61,
       e.model === 'raider' ? 2.09 : -1.05,
     ),
@@ -561,7 +608,9 @@ export function contact(ship: Ship) {
   stranger.ship = ship
   stageScene('contact', { slots: [] } as unknown as Roster)
 }
-export function direct(seconds: number, progress: number) {
+let sceneAside = 0
+export function direct(seconds: number, progress: number, aside = 0) {
+  sceneAside = aside
   sceneTime = animated() ? seconds : 4
   sceneProgress = animated() ? progress : 0.55
 }
@@ -767,7 +816,7 @@ export function draw(now: number, animate: boolean) {
   }
   if (mode === 'survey') orrery.spin(time)
   if (mode === 'sector') atlas!.spin(time)
-  if (mode === 'cinema') cinema!.paint(sceneTime, sceneProgress, canvas.clientWidth / canvas.clientHeight)
+  if (mode === 'cinema') cinema!.paint(sceneTime, sceneProgress, canvas.clientWidth / canvas.clientHeight, sceneAside)
   lastPaint = now
   if (mode === 'cinema' && !lightMode) {
     ;(film ??= new FilmStock(renderer, scene)).render(cinema!.camera, sceneTime, 0, 0.88)

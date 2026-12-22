@@ -317,14 +317,14 @@ function biped(u: Unit, kit: Kit, folder: string) {
     spot.Hips.y -= settle
     if (kneel) spot.Hips.y = T.MathUtils.lerp(spot.Hips.y, rest('LeftUpLeg', 'LeftLeg').length() + at.Hips.y - at.LeftUpLeg.y + 0.03, kneel)
     spot.Hips.x += 0.018 * sway
-    spot.Hips.z -= 0.05 * p.hit + 0.03 * low
+    spot.Hips.z -= 0.15 * p.hit + 0.03 * low
 
     // Standing soldiers blade the torso so both hands can reach the weapon.
     const lean = p.lean * 0.4
     const blade = (oneHanded ? 0.1 : -(0.42 - 0.12 * run)) * (1 - limp)
-    turnOf(0.06 + 0.4 * p.lunge + 0.24 * run + 0.2 * low + 0.05 * aim - 0.42 * p.hit - shot.kick * spec.climb * 0.5 +
-      0.3 * buckle * (1 - 1.3 * roll) + 0.1 * reload.lift, blade - 0.13 * sway + 0.5 * p.swing + side * 0.4 * p.hit + 0.1 * reload.lift,
-      0.04 * sway - lean - side * 0.2 * p.hit, torso)
+    turnOf(0.06 + 0.4 * p.lunge + 0.24 * run + 0.2 * low + 0.05 * aim - 0.62 * p.hit - shot.kick * spec.climb * 0.5 +
+      0.3 * buckle * (1 - 1.3 * roll) + 0.1 * reload.lift, blade - 0.13 * sway + 0.5 * p.swing + side * 0.7 * p.hit + 0.1 * reload.lift,
+      0.04 * sway - lean - side * 0.3 * p.hit, torso)
     for (const [name, k] of [['Spine', 0.34], ['Spine1', 0.7], ['Spine2', 1]] as const) {
       follow(name)
       spin[name].copy(spin.Hips).slerp(torso, k)

@@ -67,12 +67,12 @@ export const bond = (n: number) => bonds[n + limit]
 export const steadiness = (n: number) => n * 3
 
 export function brace(g: Campaign, t: Tactical, mission = '') {
-  t.dismay = dismay(g.conduct)
+  t.dismay = dismay(g.conduct) + 6 * (g.losses[mission] ?? 0)
   // Somebody was listening while everyone else slept.
   const ear = onWatch(g)
   if (ear) {
-    if (t.wave) t.wave++
-    else if (t.extraction && !t.raid) t.grace = 1
+    if (t.extraction && !t.raid) t.grace = 1
+    else if (t.wave) t.wave++
   }
   t.nerve = nerve(g.conduct)
   // Word of how you treated Ishael reached the renegades before you did.
@@ -86,8 +86,8 @@ export function brace(g: Campaign, t: Tactical, mission = '') {
   }
   const second = t.units.find((u) => u.lead)
   if (second?.lead === 'plan') {
-    if (t.wave) t.wave++
-    else if (t.extraction && !t.raid) t.grace++
+    if (t.extraction && !t.raid) t.grace++
+    else if (t.wave) t.wave++
   }
   for (const u of t.units)
     if (u.hostile) {

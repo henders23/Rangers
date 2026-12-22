@@ -51,7 +51,9 @@ export const tradePrices = [0, 0, 400, 250]
 export function newSurvey(seed = 1) {
   return { seed, sites: ports.map(() => signatures.map(() => -1)), tech: projects.map(() => false),
     // Data that came from somewhere stranger than a survey.
-    extra: 0 }
+    extra: 0,
+    // The day each system was first swept. Zero means it hasn't been.
+    swept: ports.map(() => 0) }
 }
 export type Survey = ReturnType<typeof newSurvey>
 export function dataLeft(s: Survey) {
@@ -79,6 +81,7 @@ export function validSurvey(s: Survey) {
     s.tech.length === projects.length &&
     s.tech.every((v) => typeof v === 'boolean') &&
     Number.isSafeInteger(s.extra) && s.extra >= 0 &&
+    Array.isArray(s.swept) && s.swept.length === ports.length && s.swept.every((n) => Number.isSafeInteger(n) && n >= 0) &&
     dataLeft(s) >= 0
   )
 }
@@ -138,20 +141,25 @@ export function system(s: Survey, port: number) {
 function log(g: Campaign, message: string) {
   g.log.unshift('Day ' + g.day + '  /  ' + message)
 }
-// One day's sweep has time for two signals. The other two are another day.
+// One day's sweep has time for two signals. The other two won't wait about for you.
+export const patience = 6
+export const fading = (g: Campaign, port = g.port) => (g.survey.swept[port] ? Math.max(0, g.survey.swept[port] + patience - g.day) : patience)
+export const lapsed = (g: Campaign, port: number, index: number) => g.survey.sites[port][index] === -1 && !freshSignal(g, port)
+const freshSignal = (g: Campaign, port: number) => fading(g, port) > 0 || !freshSweep(g.survey, port)
 export const freshSweep = (s: Survey, port: number) => s.sites[port].filter((v) => v !== -1).length % 2 === 0
 export const promises = [
-  '650 CR and 2 data, if the squad can take the ground',
-  '550 CR and 2 data, if the squad can get to the recorder',
+  '800 CR and 2 data, if the squad can take the ground',
+  '700 CR and 2 data, if the squad can get to the recorder',
   '2 data, or 400 CR. Nobody gets shot',
   '1 data, or 250 CR. Nobody gets shot',
 ]
 export function scan(g: Campaign, index: number) {
   const row = g.survey.sites[g.port]
-  if (row[index] !== -1) return
+  if (row[index] !== -1 || lapsed(g, g.port, index)) return
   if (freshSweep(g.survey, g.port)) {
     advance(g)
     commend(g, 3)
+    g.survey.swept[g.port] ||= g.day
   }
   row[index] = 0
   const sys = system(g.survey, g.port)
@@ -195,7 +203,7 @@ export function expedition(g: Campaign, index: number): Mission | undefined {
     title: (wreck ? 'Board the ' : 'Land on ') + sys.names[index],
     location: wreck ? 'Archive deck' : biomes[sys.biome],
     enemies: [],
-    reward: wreck ? 550 : 650,
+    reward: wreck ? 700 : 800,
     briefing: wreck
       ? 'Cold engines, no bodies, and the sentries still walking their rounds. Read the gold access console to locate the recorder, then recover it. Each interaction costs one action on or beside its tile. You can leave the sentries alive.'
       : 'Something buried down there has started transmitting, and ' + locals[surveyForce(sys, index)] + ' Clear the landing site, then spend one action on or beside the gold marker to collect a sample. Tall rock spires block fire.',
