@@ -351,9 +351,13 @@ export function rescue(b: Battle, way: 'cover' | 'ram') {
   }
   p.state = 'rammed'
   b.event = 'She goes in at full burn. −' + ramDamage + '.'
-  const e = b.enemies[b.index]
-  e.shield = 0
+  // She isn't aiming at anything smaller than the ship.
+  const { system, disable } = b
+  b.system = 0
+  b.disable = false
   hit(b, ramDamage, 'p', true)
+  b.system = system
+  b.disable = disable
 }
 // The torpedo tubes face forward. Turning breaks the current battery lock.
 export function turnShip(b: Battle) {

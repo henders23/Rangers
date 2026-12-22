@@ -384,8 +384,8 @@ export const hasBoarders = (m: Mission) =>
 export const seniority = [
   { name: 'Captain', needs: 0, perk: 'Full price, everywhere' },
   { name: 'Senior Captain', needs: 8, perk: 'Station prices −5%' },
-  { name: 'Commodore', needs: 18, perk: 'Station prices −10%' },
-  { name: 'Rear Admiral', needs: 30, perk: 'Station prices −15%' },
+  { name: 'Commodore', needs: 16, perk: 'Station prices −10%' },
+  { name: 'Rear Admiral', needs: 24, perk: 'Station prices −15%' },
 ]
 // Every promotion lets you decide how things are done aboard. You pick one, and it stays picked.
 export type StandingOrder = { id: string; name: string; detail: string; line: string }
@@ -395,8 +395,8 @@ export const standing: [StandingOrder, StandingOrder][] = [
     { id: 'guns', name: 'Guns first', detail: 'Every ship battle starts with your battery loaded and their shields down by 8.', line: 'If we’re going to be rude, we’ll be rude first.' },
   ],
   [
-    { id: 'carry', name: 'Everyone walks out', detail: 'Every Ranger has +2 HP on a job.', line: 'I don’t want to write any more letters.' },
-    { id: 'warning', name: 'No warning', detail: 'Every Ranger has 3 AP in the first round of a job.', line: 'You don’t knock on page nine.' },
+    { id: 'carry', name: 'Everyone walks out', detail: 'Every Ranger has +3 HP on a job.', line: 'I don’t want to write any more letters.' },
+    { id: 'warning', name: 'No warning', detail: 'Every Ranger moves one tile further, on every job.', line: 'You don’t knock on page nine.' },
   ],
   [
     { id: 'road', name: 'The whole road', detail: 'One more ship turns up to every big battle you’ve got friends in.', line: 'Ring everybody. They’ll come.' },

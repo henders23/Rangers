@@ -4,7 +4,7 @@ import type { Campaign } from './campaign.ts'
 // Page nine money is hard to spend in a shop. Mrs Thrale sells off the back of a hospital ship,
 // and she only knows people who've done things. She doesn't do refunds.
 export const introduction = 4
-export const welcome = (g: Campaign) => g.conduct.dread >= introduction || owned(g)
+export const welcome = (g: Campaign) => (g.conduct.dread >= introduction && g.conduct.dread > g.conduct.mercy) || owned(g)
 const owned = (g: Campaign) => Object.values(g.conduct.locker).some((n) => n > 0)
 export type Ware = keyof Campaign['conduct']['locker']
 export const wares: Record<Ware, { name: string; cost: number; most: number; once?: boolean; detail: string; line: string; effect?: Effect }> = {

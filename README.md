@@ -92,6 +92,12 @@ A badly hurt human or Veyri fighter with no commander within seven tiles may thr
 
 After key missions someone in the squad puts a decision in front of you. Each answer moves your reputation towards rescuer or reaper, changes how much individual Rangers trust you, and shifts pay. Trust changes aim. Reputation changes how readily enemies give up, how badly they shoot at the start of a fight, and how the campaign ends. The **Captain's log** lists every decision.
 
+### Somebody else's emergency
+
+From Act III, every squad mission in the story has a second job on the deck. A **violet marker** shows where, and the orders panel shows its clock. Get a Ranger on or beside it and spend 1 AP on one of two answers. The page-one answer is kind and earns morale. The page-nine answer helps you in the fight, or pays. Miss the clock and you go home with neither, and 8 less morale. It only counts if you win the mission.
+
+These missions also have a time limit of their own, and most are shorter on hard. Every failed attempt gives you one round more.
+
 ### Strike contracts
 
 Open **Squad → Strikes** or the **Mission board** at any station. These repeatable contracts deploy the three active Rangers plus the first hired reserve who is fit for duty. Put a fourth Ranger on combat pay to bring them. A strike you've completed stays quiet for nine days, then somebody rebuilds. The briefing names the team. Press **4** to select the extra Ranger. The same XP, injury and recovery rules apply to everyone who deploys.
@@ -202,6 +208,14 @@ Your own rank rises with the ship's record, from captain to rear admiral. Each s
 **Ship loadout** lets you buy a different battery, torpedo rack and support module. Change owned fittings at any station for free. A pulse array charges quickly, while a siege cannon deals heavier hits. A swarm rack carries five light torpedoes. The heavy lance carries two. Choose repair drones to fight compartment damage or blast shutters to halve the cost of an enemy boarding.
 
 Vanguard starts with 120 crew and 70% morale. On return to port, every 12 hull damage or part thereof costs one crew member. Boarding losses are counted separately. A skeleton crew of 30 always survives. Replacements cost 8 CR each. Victory adds six morale, defeat or withdrawal costs ten, and each crew loss costs one. Shore leave adds 20 and advances the entire frontier by one day. Below 90 crew or 40% morale each costs 25 percentage points of repair speed. At 85% morale or higher, repairs gain 25 points.
+
+### Standing orders
+
+Each time Command promotes you, you get 5% off station prices and pick one of two standing orders on the **Command** screen. It stays picked for the whole campaign. They suit different captains: more time for other people, or a loaded battery when the battle starts.
+
+### Mrs Thrale
+
+Once your page-nine score reaches 4 and beats your page-one score, Mrs Thrale asks for you on the **Command** screen. She sells what the shipyard won't: ampoules that give your squad extra AP and then take it back, the other side's rota, stronger grenades, a bigger first torpedo, and danger money for a crew that's gone off you.
 
 ### Ship's councils
 
@@ -385,6 +399,7 @@ These fights are long. The first takes about a minute, most take one to two, and
 - **Range.** Order **Open**, **Hold** or **Close**. Every gun on both sides hits up to 30% harder at close range and 30% softer at long range. Heavy salvos don’t get any softer. Closing also makes Vanguard easier to hit. Engine power sets how fast the distance changes.
 - **Heavy salvos.** Ordinary volleys wear you down. A heavy one does 2.6 times the damage, and a red bar warns you while it charges. **Evasive burn** dodges everything for 1.8 seconds, then needs time to recharge. **Settings → Pause on heavy salvos** stops the clock each time. You can give orders while paused.
 - **Broadside.** Adds 6 damage to every volley and takes 30% off incoming fire, but there are no torpedoes and no dodging until you turn back.
+- **Distress calls.** In three of the late battles a ship in trouble calls you, and the battle pauses. Cover them and every volley comes at you for 12 seconds while you can't burn. Use them, and they ram your target and die. Or carry on, and win before their time runs out.
 - **Coming apart.** At two thirds hull a ship loses its armour. Shots at the hull do 20% more and a shuttle can cut its way in. At one third its back breaks. It catches fire, loads a heavy salvo and burns until it dies.
 
 ## Capture a capital ship

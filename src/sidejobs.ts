@@ -3,7 +3,7 @@ import type { Effect } from './conduct.ts'
 // The job you were sent on is never the only one down there. Each of the late decks has somebody
 // else on it, a clock of their own, and two ways to settle it. One of them's on page nine.
 // Nothing in here imports anything that runs, because the tactics read it.
-export type Trick = 'blast' | 'flinch' | 'nerve' | 'delay' | 'wait'
+export type Trick = 'blast' | 'flinch' | 'yield' | 'jam' | 'wait'
 type Way = Effect & {
   label: string
   // What it does, on the button.
@@ -59,9 +59,9 @@ export const sideJobs: Record<string, SideJob> = {
       after: 'You left the man in cabin 41 a rifle battery. He sent it back a week later, charged, with a note.',
     },
     bad: {
-      label: 'Hold the plug on the tannoy', detail: 'Enemies give up far sooner · Page nine +2', dread: 2, morale: -6, trick: 'nerve', trust: [[4, -1]],
+      label: 'Hold the plug on the tannoy', detail: 'Everyone in sight surrenders, bar their leader · Page nine +2', dread: 2, morale: -6, trick: 'yield', trust: [[4, -1]],
       log: 'You let the whole ship listen to him breathe, and you tell them what happens next.',
-      after: 'They put their rifles down for the man in cabin 41. He’s alive. He’s moved to a cabin with a lock.',
+      after: 'They put their rifles down for the man in cabin 41. He’s alive. Wherever he sleeps next, he’s asked for a lock.',
     },
     lost: 'The noise from cabin 41 stops.',
     missed: 'The man in cabin 41 was called Arno Achterberg. He was on the rota for Thursday. −8 morale',
@@ -84,21 +84,21 @@ export const sideJobs: Record<string, SideJob> = {
     missed: 'The claim files burned. Three hundred and twelve families have got your word for it. −8 morale',
   },
   ninth: {
-    name: 'The galley',
-    plea: 'The stewards are locked in the galley. So is the ship’s safe.',
-    by: 5,
+    name: 'The clerks',
+    plea: 'Tolliver’s locked four clerks in the purser’s office. They’ve seen the books. The cash box is in there with them.',
+    by: 4,
     good: {
-      label: 'Unlock the galley', detail: 'The launch leaves a round later · Page one +1', mercy: 1, trick: 'wait',
-      log: 'Four stewards come out. The oldest has the launch’s fuel cap in her apron.',
-      after: 'The stewards got home. The oldest had been taking the launch’s fuel cap to bed with her for eleven years, just in case.',
+      label: 'Unlock the office', detail: 'The launch leaves a round later · Page one +1', mercy: 1, trick: 'wait',
+      log: 'Four clerks come out. The oldest has the launch’s fuel cap in her handbag.',
+      after: 'The clerks got home. The oldest had been taking the launch’s fuel cap to bed with her for eleven years, just in case.',
     },
     bad: {
-      label: 'Crack the safe', detail: '+1,100 CR · Page nine +1', dread: 1, credits: 1100,
-      log: 'Eleven hundred, in small notes. The stewards watch you count it through the glass.',
-      after: 'You did the safe and left the door. A salvage crew found the stewards on Sunday. They were hungry, and they’d describe you to anybody.',
+      label: 'Just take the cash box', detail: '+1,100 CR · Page nine +1', dread: 1, credits: 1100,
+      log: 'Eleven hundred, in small notes. The clerks watch you count it through the glass.',
+      after: 'You did the cash box and left the door. The stewards found the clerks on Sunday. They were hungry, and they’d describe you to anybody.',
     },
-    lost: 'Smoke’s coming under the galley door. The knocking’s stopped.',
-    missed: 'There were four stewards in the galley. The Concession had them down as fittings. −8 morale',
+    lost: 'There’s smoke under the purser’s door. The knocking’s stopped.',
+    missed: 'There were four clerks in the purser’s office. The Concession had them down as stationery. −8 morale',
   },
   signal: {
     name: 'The first tape',
@@ -110,7 +110,7 @@ export const sideJobs: Record<string, SideJob> = {
       after: 'You sent the messages. Eleven had nobody left to go to. The twelfth was answered in four minutes.',
     },
     bad: {
-      label: 'Use the power for a jammer', detail: 'Their second team is two rounds late · Page nine +1', dread: 1, trick: 'delay',
+      label: 'Use the power for a jammer', detail: 'Every enemy pinned this round, −10 aim after · Page nine +1', dread: 1, trick: 'jam',
       log: 'The archive goes blank. So does every radio on the post.',
       after: 'You needed the power more than they needed the messages. You haven’t told the twelve, and they haven’t asked. IX-7 says they will.',
     },

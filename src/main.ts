@@ -1076,7 +1076,7 @@ function distress(b: Battle) {
   return `<div class="distress"><small class="gold">${icon(Radio)} Distress call</small><h3>${p.who}</h3><p>${p.plea}</p><div>
     ${btn('cover', '<kbd>1</kbd><span>Get in front of them<small>For ' + b.plight!.cover + ' seconds every volley comes at you, and you can’t burn clear. Page one +1 · +8 morale</small></span>', 'secondary')}
     ${btn('ram', '<kbd>2</kbd><span>Use them<small>−' + ramDamage + ' hull to your target, straight through the shields. They won’t survive it. Page nine +2</small></span>', 'secondary danger')}
-    ${btn('pause', '<kbd>3</kbd><span>Carry on fighting<small>They’ll last ' + Math.ceil(b.plight!.clock) + ' seconds. Win before then and they’ll live</small></span>', 'secondary')}</div></div>`
+    ${btn('carryOn', '<kbd>3</kbd><span>Carry on fighting<small>They’ll last ' + Math.ceil(b.plight!.clock) + ' seconds. Win before then and they’ll live</small></span>', 'secondary')}</div></div>`
 }
 function boarderAlert(b: Battle) {
   const cost = (result: 'sealed' | 'overrun') => {
@@ -1464,7 +1464,7 @@ function importSave() {
 let captured = ''
 // What the clock on a late deck is counting down to, and how it goes if it gets there.
 const sealed: Record<string, [string, string]> = {
-  sanctuary: ['The shutdown reaches the grove', 'The shutdown order got there before you did. The grove went quiet a row at a time. The archivist’s holding the last four rows by hand, and says to hurry.'],
+  sanctuary: ['The shutdown reaches the grove', 'The shutdown order got there before you did. The grove went quiet a row at a time. An Accord gardener’s holding the last four rows by hand, and says to hurry.'],
   toll: ['The order is resent', 'They got the order out again from the second transmitter. Two hundred thousand people went dark before IX-7 jammed it. It can jam it for about a day.'],
   errand: ['The bailiffs arrive', 'The Concession sent its own bailiffs, because you were taking too long. You brought the squad home past them. The notice still isn’t up.'],
   signal: ['The post burns its log', 'They’d started on the duty log with a blowtorch when you pulled out. The post has another copy. It always has another copy.'],
@@ -1479,6 +1479,8 @@ function report() {
       ? 'The lane’s open. The Patrol says it had it under control.'
       : mission.id === 'muster' && !friends(g).length
       ? 'One tug came. The rest of the book let it ring. You held the roads yourselves, and it took all day. There’s one line in Adair’s books that nobody could explain, seventy years of payments to a listening post for making noise. IX-7 has taken the noise away. There’s somebody underneath it.'
+      : mission.id === 'auction' && ['lost', 'rammed'].includes(g.conduct.deeds['side-auction'])
+      ? mission.report.replace('Lots one to eight are', 'Seven of the first eight lots are')
       : mission.report
   return (
     (choices.length
@@ -2236,7 +2238,7 @@ function renderBattle(b: Battle) {
       <div class="weapons"><div class="batteryRow"><small${b.heat > 0.6 ? ' class="red"' : ''}>Battery · ${b.heat > 0.15 ? 'Heat ' + Math.round(b.heat * 100) + '%' : Math.round(batteryDamage(b) * bite(b)) + ' DMG'}</small>
       ${btn('turn', icon(Orbit) + (b.broadside ? 'Face bow' : 'Turn broadside'), 'arc', !!b.deck.damage[2].kind, b.deck.damage[2].kind ? 'Repair engines to turn' : 'Turning resets battery charge. Broadside adds ' + broadsideBonus + ' damage and her belt armour takes the edge off incoming fire. No torpedoes, no dodging.')}</div>${bar(b.charge, 1, 'orange')}
       ${btn('evade', icon(Orbit) + (b.plight?.state === 'covering' ? 'Holding position' : b.burn > 0 ? 'Burning clear' : b.thrust > 0 ? 'Thrusters · ' + Math.ceil(b.thrust) + 's' : 'Evasive burn [' + keyName('evade') + ']'), (locking(b) >= 0 && !b.thrust && b.plight?.state !== 'covering' ? 'primary' : 'secondary') + ' full', !answering(b) || b.plight?.state === 'covering' || b.broadside || b.thrust > 0 || !!b.deck.damage[2].kind, b.broadside ? 'Face bow to evade' : 'Dodge everything for 1.8 seconds. Resets the battery charge. 9 seconds to recharge')}
-      ${btn('torpedo', b.broadside ? 'Tubes face forward' : 'Torpedo ×' + b.ammo + ' · ' + b.kit.torpedo + ' DMG' + (b.cooldown && b.ammo ? ' · ' + Math.ceil(b.cooldown) + 's' : ''), 'secondary full', b.broadside || !answering(b) || !b.ammo || b.cooldown > 0)}
+      ${btn('torpedo', b.broadside ? 'Tubes face forward' : 'Torpedo ×' + b.ammo + ' · ' + (b.kit.torpedo + b.widow) + ' DMG' + (b.cooldown && b.ammo ? ' · ' + Math.ceil(b.cooldown) + 's' : ''), 'secondary full', b.broadside || !answering(b) || !b.ammo || b.cooldown > 0)}
       ${btn('pause', b.captureOnly && canBoard(b) ? icon(Rocket) + ' Launch squad' : b.paused ? icon(Play) + (b.elapsed ? ' Resume' : ' Engage') : icon(Pause) + ' Pause', 'primary full')}</div>
       </div>
     </div></div>${b.intrusion === 'alert' ? boarderAlert(b) : b.plight?.state === 'calling' && b.paused && !damagePanel && !withdrawing ? distress(b) : damagePanel ? damageControl(b) : withdrawBox()}`
@@ -3103,6 +3105,7 @@ function command(id: string) {
     }
     if (cmd === 'turn') turnShip(battle)
     if (cmd === 'helm') steer(battle, i)
+    if (cmd === 'carryOn') battle.paused = false
     if (cmd === 'cover' || cmd === 'ram') {
       rescue(battle, cmd)
       if (!outcome(battle)) battle.paused = false
@@ -3735,7 +3738,7 @@ addEventListener('keydown', (e) => {
     return
   }
   if (!e.repeat && !withdrawing) {
-    if (battle?.plight?.state === 'calling' && battle.paused && !tactical && !damagePanel && !withdrawing && /^Digit[123]$/.test(e.code)) return command(['cover', 'ram', 'pause'][Number(e.code[5]) - 1])
+    if (battle?.plight?.state === 'calling' && battle.paused && !tactical && !damagePanel && !withdrawing && /^Digit[123]$/.test(e.code)) return command(['cover', 'ram', 'carryOn'][Number(e.code[5]) - 1])
     if (!battle && !tactical && e.code === prefs.keys.fleet) command(panel === 'fleet' ? '' : 'fleet')
     if (battle && !tactical) {
       if (e.code === prefs.keys.damage) command('damage')

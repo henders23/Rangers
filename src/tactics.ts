@@ -161,7 +161,7 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
     // Something out of a box from Mrs Thrale.
     rush: false,
     // Rounds to get out once you've lifted what you came for.
-    lockdown: 6,
+    lockdown: 7,
     burners: 0,
     // Reinforcements reach a deck on this round. Zero means none are coming.
     wave: 0,
@@ -359,8 +359,19 @@ function settleHere(t: Tactical, bad: boolean) {
   t.log = way.log
   if (way.trick === 'blast') for (const v of foes) injure(t, active(t), v, 4)
   if (way.trick === 'flinch') for (const v of t.units) if (v.hostile) v.accuracy -= 15
-  if (way.trick === 'nerve') t.nerve = Math.max(t.nerve, 0.95)
-  if (way.trick === 'delay' && t.units.some((v) => v.inbound)) t.wave += 2
+  // Someone's father, on every speaker on the ship.
+  if (way.trick === 'yield') {
+    const down = foes.filter((v) => !v.leader && spotted(t, v.pos) && v.pos !== t.exit)
+    for (const v of down) {
+      v.yielded = true
+      v.loose = 0
+    }
+    if (down.length) t.log += '  ·  ' + down.map((v) => v.name).join(', ') + (down.length > 1 ? ' surrender' : ' surrenders')
+  }
+  if (way.trick === 'jam') {
+    for (const v of t.units) if (v.hostile) v.accuracy -= 10
+    for (const v of foes) v.suppressed = true
+  }
   if (way.trick === 'wait' && t.limit) t.limit++
 }
 // Story jobs have their own idea of how hard they are, so getting better at this means something.

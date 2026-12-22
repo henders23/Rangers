@@ -409,7 +409,7 @@ export function lastWords(g: Campaign) {
   }
   const { lines, from } = legacy(g)
   // Tolliver first, then the latest thing from each act, then whatever else there's room for. One from the mess.
-  const act = (source: string) => source === 'comptroller' ? 9 : source === 'quarters' ? 0 : Math.ceil((continuation.find((m) => m.id === source)?.story ?? 1) / 3)
+  const act = (source: string) => source === 'comptroller' ? 9 : source === 'quarters' || source.startsWith('side-') ? 0 : Math.ceil((continuation.find((m) => m.id === source)?.story ?? 1) / 3)
   const middle = lines.slice(1, -1).map((line, i) => ({ line, act: act(from[i + 1]) })).reverse()
   const heads = middle.filter((x, i) => middle.findIndex((y) => y.act === x.act) === i).sort((a, b) => b.act - a.act)
   const rest = middle.filter((x) => x.act && !heads.includes(x))
