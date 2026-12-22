@@ -47,7 +47,10 @@ function turntable() {
   }
   const observer = new ResizeObserver(draw)
   observer.observe(canvas)
+  // You can walk round the enemy. Your own people don't stand for it.
+  let turns = false
   canvas.onpointerdown = (event) => {
+    if (!turns) return
     canvas.setPointerCapture(event.pointerId)
     let x = event.clientX
     canvas.onpointermove = (e) => {
@@ -75,7 +78,9 @@ function turntable() {
     if (current !== u.name) pivot.rotation.y = 0.74
     current = u.name
     renderer.setPixelRatio(Math.min(devicePixelRatio, light ? 1 : 1.6))
-    canvas.setAttribute('aria-label', u.name + ' · Drag to rotate · Double-click to reset')
+    turns = u.hostile
+    canvas.style.cursor = turns ? '' : 'default'
+    canvas.setAttribute('aria-label', u.name + (turns ? ' · Drag to rotate · Double-click to reset' : ''))
     el.append(canvas)
     draw()
     if (u.hostile) return

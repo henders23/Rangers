@@ -1151,3 +1151,7 @@ body:has(.panel [data-act='loadout']) canvas.bridge {
   flex-basis: 100%;
   grid-column: 1 / -1;
 }
+/* Refits happen indoors. */
+body:has(.panel [data-act='loadout']) #sky {
+  background: linear-gradient(90deg, #04090c33, #04090c99 60%), url(/dock.webp) 14% 50% / auto 118%;
+}

@@ -79,6 +79,13 @@ function starTexture() {
   return map
 }
 
+declare const RANGERS_ART: Record<string, string> | undefined
+function art(name: string) {
+  const path = '/' + name + '.webp'
+  const map = new T.TextureLoader().load(typeof RANGERS_ART === 'undefined' ? path : RANGERS_ART[path])
+  map.colorSpace = T.SRGBColorSpace
+  return map
+}
 let cloud: T.CanvasTexture | undefined
 function haze() {
   if (cloud) return cloud
@@ -303,6 +310,48 @@ export class Cinema {
       piece(w, h, 0.8, x, (color === 0x5b3326 ? 0.9 : 0) - 0.17 + h / 2, z, color).rotation.y = x * 0.2
     for (const y of [3.7, 4]) piece(26, 0.12, 0.12, 0, y, -4.9, 0x4e3f34)
   }
+  // The big window in the hangar wall. Everybody stands this side of it.
+  private bay() {
+    const steel = weathered(new T.MeshStandardMaterial({ metalness: 0.4, roughness: 0.75 }), 1.3)
+    const piece = (w: number, h: number, d: number, x: number, y: number, z: number, color: number, lean = 0) => {
+      const mat = weathered(steel.clone(), 1.3)
+      mat.color.setHex(color)
+      const mesh = new T.Mesh(new T.BoxGeometry(w, h, d), mat)
+      mesh.position.set(x, y, z)
+      mesh.rotation.z = lean
+      mesh.castShadow = mesh.receiveShadow = true
+      this.props.add(mesh)
+    }
+    const lamp = (w: number, h: number, x: number, y: number, z: number, color: number, glow: number) => {
+      const mesh = new T.Mesh(new T.BoxGeometry(w, h, 0.03), new T.MeshBasicMaterial({ color: new T.Color(color).multiplyScalar(glow) }))
+      mesh.position.set(x, y, z)
+      this.props.add(mesh)
+    }
+    piece(16, 0.2, 1.4, 0, -0.16, -3.1, 0x202427)
+    piece(16, 0.34, 0.4, 0, 0.1, -3.5, 0x33383a)
+    piece(16, 0.06, 0.5, 0, 0.3, -3.45, 0x4a4d4b)
+    piece(16, 1.6, 0.6, 0, 3.86, -3.5, 0x2a2f32)
+    piece(16, 0.09, 0.7, 0, 3.02, -3.45, 0x4a4338)
+    for (const y of [3.2, 3.36]) piece(16, 0.07, 0.07, 0, y, -3.12, y > 3.3 ? 0x5a3a28 : 0x3f4649)
+    for (const x of [-4.35, 3.05]) {
+      piece(0.62, 5, 0.62, x, 1.6, -3.45, 0x363c3f)
+      piece(0.3, 5, 0.12, x, 1.6, -3.1, 0x5a4233)
+      for (let k = 0; k < 5; k++) piece(0.7, 0.05, 0.68, x, 0.5 + k * 0.6, -3.44, 0x202427)
+      lamp(0.05, 0.34, x + (x < 0 ? 0.24 : -0.24), 2.3, -3.06, 0xff5a34, 1.6)
+      piece(1.3, 0.24, 0.4, x + (x < 0 ? 0.62 : -0.62), 2.72, -3.5, 0x31373a, x < 0 ? 0.7 : -0.7)
+    }
+    piece(0.075, 3.2, 0.16, -1.95, 1.6, -3.5, 0x2c3235)
+    for (const x of [4.4, 5.6, 6.8]) piece(1.1, 4, 0.5, x, 1.6, -3.3, 0x3a4042)
+  }
+  // The dry dock behind the crew: painted, a long way back, over the rail.
+  private dock() {
+    const back = new T.Mesh(new T.PlaneGeometry(19, 10.73), new T.MeshBasicMaterial({ map: this.dockyard ??= art('dock'), color: 0xc8c8c8 }))
+    back.position.set(0.2, 4.7, -9)
+    const pit = new T.Mesh(new T.PlaneGeometry(40, 6), new T.MeshBasicMaterial({ color: 0x04090c }))
+    pit.position.set(0, -3.6, -8.9)
+    this.props.add(back, pit)
+  }
+  private dockyard?: T.Texture
   // A landing pad with years of boots, fuel and bad approaches on it.
   private platform(indoors = false) {
     const next = random(23)
@@ -368,6 +417,7 @@ export class Cinema {
     this.rim.color.setHex(0x62b9ff)
     this.rim.intensity = 3
     this.fill.intensity = 0.7
+    this.fill.color.setHex(0x9fc4ff)
     this.sun.visible = this.stars.visible = true
     this.world.visible = this.halo.visible = true
     this.key.position.set(-6, 5, 5)
@@ -383,6 +433,7 @@ export class Cinema {
     this.sun.position.set(-34, 13, -90)
     this.sun.scale.setScalar(46)
     this.platform()
+    this.bay()
     const crew = this.lineup(roster, 4, light)
     const ship = this.ship('vanguard', 9.5)
     this.accent.color.setHex(0xff5a12)
@@ -446,8 +497,9 @@ export class Cinema {
         puff.material.opacity = 0.5 * Math.min(1, k * 6) * (1 - k) ** 1.2
       })
       crew.paint(t)
-      ship.position.set(2.5 + drift * 0.25, 3.1 + Math.sin(t * 0.23) * 0.07, -11)
-      ship.rotation.set(0.2, 1.98 + drift * 0.03, 0.02 * Math.sin(t * 0.17))
+      // She's holding station. She doesn't turn round for people to look at.
+      ship.position.set(2.5, 3.1, -11)
+      ship.rotation.set(0.2, 1.98, 0)
       this.rim.intensity = 7
       this.fill.intensity = 1.5
       this.key.intensity = 5.2
@@ -468,7 +520,7 @@ export class Cinema {
       } else {
         // Under the keel as she comes over.
         ship.position.set(mix(-1.2, 3.4, u), 2.7, -7)
-        ship.rotation.set(-0.16, 1.86 + u * 0.12, 0.05)
+        ship.rotation.set(-0.16, 1.92, 0.05)
         this.camera.position.set(-1.9, 0.62, 4.9)
         this.camera.lookAt(mix(-1.1, -0.3, u), 2.05, -6)
       }
@@ -613,20 +665,29 @@ export class Cinema {
     }
   }
   private rangers(roster: Roster, light: boolean) {
-    this.planet(0x1d3040, 0xb5794a, 12, 22, -20, -74, 26, 0x3d8dff)
-    this.sun.position.set(-20, 7, -90)
-    this.sun.scale.setScalar(64)
+    this.world.visible = this.halo.visible = this.sun.visible = this.stars.visible = false
+    this.dock()
     this.platform()
     const crew = this.lineup(roster, 4, light)
-    this.rim.intensity = 7
-    this.fill.intensity = 0.55
+    this.key.color.setHex(0xffc48a)
+    this.key.position.set(-5, 5, 4)
+    this.rim.color.setHex(0x6fc3c8)
+    this.rim.intensity = 6
+    this.fill.color.setHex(0x8fc0c4)
+    this.fill.intensity = 0.7
+    this.accent.color.setHex(0xffa04a)
+    this.accent.position.set(3, 1, -2.4)
+    const sparks = this.field(120, 52, 1.2, 6, 0.022, 0xffa860)
+    this.props.add(sparks)
     this.update = (t, u) => {
       crew.paint(t)
-      this.key.intensity = mix(0.4, 4.2, ease((u - 0.08) / 0.4))
-      // Track past the rank at chest height, then pull back to the whole team.
-      const back = ease((u - 0.42) / 0.5)
-      this.camera.position.set(mix(mix(-1.5, 0.7, ease(u / 0.5)), 0.15, back), mix(0.88, 0.62, back), mix(1.55, 4.4, back))
-      this.camera.lookAt(mix(mix(-0.9, 0.35, ease(u / 0.5)), 0.2, back), mix(0.78, 0.6, back), -0.3)
+      sparks.rotation.set(t * 0.02, t * 0.03, 0)
+      this.key.intensity = mix(1.4, 4.4, ease(u / 0.35))
+      this.accent.intensity = 3.5
+      // One slow pull back from the leader's shoulder to all four of them.
+      const k = ease(u)
+      this.camera.position.set(mix(-0.5, 0.2, k), mix(0.92, 0.7, k), mix(2.1, 4.4, k))
+      this.camera.lookAt(mix(-0.08, 0.25, k), mix(0.88, 0.72, k), -0.6)
     }
   }
   // One chair, one Ranger, and the road.
@@ -635,6 +696,7 @@ export class Cinema {
     this.sun.position.set(26, 10, -120)
     this.sun.scale.setScalar(70)
     this.platform()
+    this.bay()
     const ring = this.gate(7)
     ring.position.set(6, 5, -34)
     ring.rotation.y = -0.3

@@ -500,7 +500,6 @@ function home() {
     ${g.contacts.open ? btn(inReach(g) ? 'contact' : 'plot:' + g.contacts.port, icon(Radar) + (inReach(g) ? ' Unknown contact alongside' : ' Unknown contact · ' + ports[g.contacts.port] + ' · ' + daysHere() + 'd'), 'clashLink odd', false, contacts[g.contacts.open].trace) : ''}
     </div>
     <div class="hud">${status()}
-    ${btn('resetView', icon(Mouse) + ' Drag to rotate ' + icon(Scan), 'rotate', false, 'Drag to rotate, scroll to zoom, click to reset')}
     <div class="mission">
       <div class="overline gold">${icon(Crosshair)} ${next ? actLabel(next.story).split(' / ')[0] + ' / Mission ' + next.story + ' of ' + chapterCount : 'Campaign complete'}</div>
       <h2>${next?.title || endingTitle()}</h2><p>${objective}</p>
@@ -1390,7 +1389,7 @@ function crew() {
     ${candidates.length ? '<small>Reserves / Off combat pay</small><div class="reserves">' + candidates.map(row).join('') + '</div>' : ''}
     ${rumours.length ? '<small>Word on the docks</small>' + rumours.slice(0, 2).map((i) => '<p class="rumour">' + leads[i].rumour + '</p>').join('') : ''}</aside>
     <div class="dossier">
-      <div class="turntable"><small>${icon(RotateCw)} Drag to rotate</small></div>
+      <div class="turntable"></div>
       <div class="profile"><small class="gold">${p.origin} / ${p.role}</small>
         <h2>${p.name}</h2><p class="past">${pasts[id]}</p><p>${roleDetail}</p>
         <p class="bond ${g.conduct.trust[id] < 0 ? 'red' : g.conduct.trust[id] > 0 ? 'mint' : ''}"><small>Trust</small> ${bond(g.conduct.trust[id])}${g.conduct.trust[id] ? ' · ' + signed(steadiness(g.conduct.trust[id])) + ' aim' : ''}${g.conduct.trust[id] === 3 ? ' · Survives one fatal hit' : g.conduct.trust[id] === -3 ? ' · Starts with 1 AP' : ''}</p></div>
@@ -1466,7 +1465,7 @@ function controls() {
       )
       .join('') +
     '</div>' +
-    '<p>Drag the ship to rotate and scroll to zoom. Escape closes panels or pauses combat. Walls and closed doors block fire. At half health or less Rangers need a day to recover, or two if downed.</p>' +
+    '<p>Escape closes panels or pauses combat. Walls and closed doors block fire. At half health or less Rangers need a day to recover, or two if downed.</p>' +
     btn('defaults', 'Reset shortcuts', 'secondary full') +
     btn('settings', 'Back', 'primary full')
   )
@@ -3512,9 +3511,6 @@ function command(id: string) {
         resumeDecision()
       }
       break
-    case 'resetView':
-      view.recenter()
-      return
     case 'audio':
       prefs.sound = !prefs.sound
       persist(prefs)
@@ -3647,7 +3643,6 @@ function command(id: string) {
       selectedShip = 0
       g = fresh()
       g.hard = cmd === 'newHard'
-      view.recenter()
       startOpening(false)
       return
     case 'titleScreen':

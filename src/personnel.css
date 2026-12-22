@@ -8,9 +8,8 @@
 }
 .crewLayout .dossier {
   background:
-    linear-gradient(#5786a515 1px, transparent 1px) center / 32px 32px,
-    linear-gradient(90deg, #5786a515 1px, transparent 1px) center / 32px 32px,
-    radial-gradient(ellipse at 50% 30%, #23415a, #0d1c2c 44%, #060d17 72%);
+    linear-gradient(#060d1733, #060d1722 30%, #060d17 58%),
+    url(/armoury.webp) 50% 0 / 116% auto no-repeat #060d17;
 }
 .turntable {
   flex: 1;

@@ -21,6 +21,7 @@ import { muster, onModels } from './soldier.ts'
 import { focus, stain } from './surfaces.ts'
 import { Interior, type DeckStyle } from './interior.ts'
 import { tileX, tileZ } from './playback.ts'
+import { armour, recoat } from './hull.ts'
 import { Cinema, stranger, type Scene } from './cinema.ts'
 import type { Roster } from './roster.ts'
 
@@ -185,10 +186,9 @@ let lightMode = false,
 const cache = new Map<string, Promise<T.Group>>()
 const objects = new Map<string, T.Group>()
 let mode = '',
-  dirty = true,
-  yaw = 2.18,
-  pitch = 0.345,
-  zoom = 1
+  dirty = true
+// The Vanguard's good side.
+const yaw = 2.18, pitch = 0.345
 const spriteCanvas = document.createElement('canvas')
 spriteCanvas.width = spriteCanvas.height = 128
 const ctx = spriteCanvas.getContext('2d')!
@@ -254,6 +254,10 @@ function model(ship: Ship) {
         .loadAsync(typeof RANGERS_SHIPS === 'undefined' ? path : RANGERS_SHIPS[path])
         .then(({ scene: root }) => {
           engineGlow(root, ship)
+          root.updateMatrixWorld(true)
+          if (!lightMode) root.traverse((o) => {
+            if (o instanceof T.Mesh) armour(o.material as T.MeshStandardMaterial, o.matrixWorld.clone())
+          })
           return root
         }),
     )
@@ -276,7 +280,7 @@ function vessel(id: string, ship: Ship, x: number, y: number, size: number, angl
       if (paint)
         body.traverse((o) => {
           if (!(o instanceof T.Mesh)) return
-          o.material = (o.material as T.MeshStandardMaterial).clone()
+          o.material = recoat(o.material as T.MeshStandardMaterial)
           o.material.color.multiply(new T.Color(paint))
         })
       if (mode === 'battle' && !lightMode && objects.get(id) === pivot) {
@@ -303,6 +307,7 @@ function clear(next: string) {
   if (mode === 'survey' || mode === 'sector') canvas.removeAttribute('style')
   if (mode === 'cinema') {
     scene.remove(cinema!.group)
+    renderer.setPixelRatio(Math.min(devicePixelRatio, lightMode ? 1 : 1.6))
     scene.add(...daylight)
     scene.background = null
     playingScene = ''
@@ -620,6 +625,13 @@ export function stageScene(name: Scene, roster: Roster) {
   if (mode !== 'cinema') {
     clear('cinema')
     cinema ??= new Cinema(model, () => (dirty = true))
+    // Have the whole cast ready before anybody's cue, or the first one on stage stops the show.
+    if (!lightMode) for (const ship of ['vanguard', 'escort', 'alien', 'machine', 'raider'] as Ship[])
+      model(ship).then((root) => root.traverse((o) => {
+        if (!(o instanceof T.Mesh)) return
+        const { map, normalMap, roughnessMap } = o.material as T.MeshStandardMaterial
+        for (const x of [map, normalMap, roughnessMap]) if (x) renderer.initTexture(x)
+      })).catch(() => {})
     scene.remove(...daylight)
     scene.add(cinema.group)
     scene.background = space
@@ -753,57 +765,58 @@ export function resize() {
       ? Math.max(1.37, 2.32 / aspect)
       : mode === 'battle'
         ? Math.max(1.3, 4.05 / aspect)
-        : Math.max(1.38, 2.57 / aspect) / zoom
+        : Math.max(1.38, 2.57 / aspect)
   perspective.updateProjectionMatrix()
   dirty = true
 }
 addEventListener('resize', resize)
 let drag: number[] | undefined
 canvas.onpointerdown = (e) => {
-  if (mode !== 'bridge' && mode !== 'inspect') return
+  // The ship on the bridge is a picture, not a toy. The fleet yard's you can turn.
+  if (mode !== 'inspect') return
   canvas.setPointerCapture(e.pointerId)
   drag = [e.clientX, e.clientY]
 }
 canvas.onpointermove = (e) => {
   if (!drag) return
-  if (mode === 'inspect') {
-    inspectionAngle += (e.clientX - drag[0]) * 0.009
-    drag = [e.clientX, e.clientY]
-    dirty = true
-    return
-  }
-  yaw += (e.clientX - drag[0]) * 0.009
-  pitch = T.MathUtils.clamp(pitch + (e.clientY - drag[1]) * 0.009, -1.48, 1.48)
+  inspectionAngle += (e.clientX - drag[0]) * 0.009
   drag = [e.clientX, e.clientY]
   dirty = true
 }
 canvas.onlostpointercapture = () => (drag = undefined)
-canvas.onwheel = (e) => {
-  if (mode === 'bridge') {
-    zoom = T.MathUtils.clamp(zoom - e.deltaY * 0.001, 0.7, 1.5)
-    resize()
-  }
-}
-export function recenter() {
-  pitch = 0.345
-  yaw = 2.18
-  zoom = 1
-  resize()
-}
 const motion = matchMedia('(prefers-reduced-motion: no-preference)')
 let lastPaint = 0
+let strain = 0
+let lastCall = 0
+let turns = 0
+// How long the screen takes between refreshes, near enough.
+let beat = 16
 export function draw(now: number, animate: boolean) {
+  // Count refreshes for the filmed scenes. Counting milliseconds drops the odd
+  // frame whenever one turns up early, and a slow pan shows every one of them.
+  beat += (Math.min(40, now - lastCall) - beat) * 0.05
+  lastCall = now
   frameTarget()
   // Stop continuous motion on slow renderers. Controls and fire effects always redraw.
   if (
     (animate || mode === 'survey' || mode === 'sector' || mode === 'cinema') &&
     !still &&
     motion.matches &&
-    now - lastPaint > (mode === 'cinema' ? 15 : lightMode ? 50 : 33) &&
+    (mode === 'cinema' ? !(turns++ % (beat < 5.5 ? 3 : beat < 9.4 ? 2 : 1)) : now - lastPaint > (lightMode ? 50 : 33)) &&
     (now - lastPaint < 180 || mode === 'cinema') &&
     mode !== 'deck'
   ) {
     dirty = true
+  }
+  if (mode === 'cinema') {
+    // A sharp picture that stutters is worse than a soft one that doesn't.
+    const gap = now - lastPaint
+    if (dirty && lastPaint && gap < 400) strain += (gap - strain) * 0.06
+    if (strain > 24 && renderer.getPixelRatio() > 1) {
+      strain = 0
+      renderer.setPixelRatio(Math.max(1, renderer.getPixelRatio() * 0.8))
+      resize()
+    }
   }
   if (mode === 'deck') {
     dirty =
@@ -887,7 +900,7 @@ export function draw(now: number, animate: boolean) {
   if (mode === 'bridge')
     objects
       .get('hero')!
-      .rotation.set(pitch + 0.009 * Math.sin(time * 0.5), yaw + 0.016 * Math.sin(time * 0.35), 0)
+      .rotation.set(pitch, yaw, 0)
   if (mode === 'inspect')
     objects.get('display')!.rotation.set(0.39, inspectionAngle + 0.015 * Math.sin(time), 0)
   if (mode === 'battle' && animate && animated()) {

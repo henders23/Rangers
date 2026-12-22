@@ -34,13 +34,15 @@ let styles = css.source
 for (const x of out.filter((x) => /\.woff2?$/.test(x.fileName))) {
   styles = styles.replaceAll('/' + x.fileName, data('font/' + x.fileName.split('.').at(-1), x.source))
 }
-for (const image of ['orbit', 'orbit1', 'orbit2', 'orbit3', 'orbit4', 'orbit5', 'rangers', 'recruits', 'stills', 'stills2', 'officers', 'envoys']) {
+for (const image of ['orbit', 'orbit1', 'orbit2', 'orbit3', 'orbit4', 'orbit5', 'rangers', 'recruits', 'stills', 'stills2', 'officers', 'envoys', 'armoury', 'dock']) {
   // Each picture is stored once, however many rules use it.
   const path = '/' + image + '.webp'
   const uses = new RegExp('url\\(["\']?' + path.replace('.', '\\.') + '["\']?\\)', 'g')
   if (!uses.test(styles)) continue
   styles = styles.replace(uses, 'var(--art-' + image + ')') + ':root{--art-' + image + ':url(' + data('image/webp', await readFile('public' + path)) + ')}'
 }
+// Pictures hung inside a 3D scene.
+const art = { '/dock.webp': data('image/webp', await readFile('public/dock.webp')) }
 const icon = data('image/svg+xml', await readFile('public/ranger.svg'))
 const js = app.code.replaceAll('/ranger.svg', icon).replace(/<\/script/gi, '<\\/script')
 const notices = await readFile('public/THIRD-PARTY.txt', 'utf8')
@@ -58,6 +60,7 @@ const html = (await readFile('index.html', 'utf8'))
   .replace(
     '<script type="module" src="/src/main.ts"></script>',
     () => '<script type="module">const RANGERS_SHIPS=' + JSON.stringify(embedded) + ',RANGERS_AUDIO=' + JSON.stringify(recordings) +
+      ',RANGERS_ART=' + JSON.stringify(art) +
       ',RANGERS_SOLDIERS=' + JSON.stringify(soldiers) + ';\n' + js + '</script>',
   )
 await mkdir('portable', { recursive: true })

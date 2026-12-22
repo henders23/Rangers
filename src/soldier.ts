@@ -123,11 +123,18 @@ function tinted(source: T.Material, key: number[] | undefined, paint: number, gl
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms)
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying float vRest;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position.y;')
+      .replace('#include <common>', '#include <common>\nvarying float vRest;\nvarying vec3 vBody;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position.y;\nvBody = position;')
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
 varying float vRest;
+varying vec3 vBody;
+float mote(vec3 p){ return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453); }
+float muck(vec3 p){
+  vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+  return mix(mix(mix(mote(i),mote(i+vec3(1,0,0)),f.x),mix(mote(i+vec3(0,1,0)),mote(i+vec3(1,1,0)),f.x),f.y),
+    mix(mix(mote(i+vec3(0,0,1)),mote(i+vec3(1,0,1)),f.x),mix(mote(i+vec3(0,1,1)),mote(i+vec3(1,1,1)),f.x),f.y),f.z);
+}
 uniform vec3 paintKey, paintColor, glassColor, side;
 uniform float outline;
 uniform float paintOn, glassOn, headLine, fill;
@@ -151,10 +158,17 @@ diffuseColor.rgb=mix(diffuseColor.rgb,paintColor*pow(tone.z,2.2)*1.25,dye);
 // Visors, eyes and power cells keep their own light.
 float gleam=smoothstep(.55,.8,tone.y)*smoothstep(.62,.86,tone.z)*(1.-smoothstep(.07,.1,abs(tone.x-.5)));
 diffuseColor.rgb=mix(diffuseColor.rgb,glassColor*pow(tone.z,2.2)*1.1,gleam*glassOn);
+// Nobody's kit is clean: mud from the boots up, soot in patches.
+vec3 at=vBody/max(headLine,1e-3);
+float mud=(1.-smoothstep(.02,.42,at.y+.22*(muck(at*8.)-.5)))*.42;
+float soot=smoothstep(.5,.8,muck(at*5.+3.)*.65+muck(at*13.)*.35)*.42;
+float skin=smoothstep(headLine*.985,headLine*1.015,vRest);
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.075,.052,.036),mud*(1.-gleam));
+diffuseColor.rgb*=1.-soot*(1.-skin*.75)*(1.-gleam);
 // From the ceiling you're a painted model on a table, so the paint has to shout.
 diffuseColor.rgb=max(mix(vec3(dot(diffuseColor.rgb,vec3(.33))),diffuseColor.rgb,1.+.35*step(.2,outline)),0.);`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=max(roughnessFactor,.44);')
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor*=.55;')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(max(roughnessFactor,.54)+(soot+mud)*.2,0.,1.);')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor*=.4*(1.-soot);')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 totalEmissiveRadiance+=diffuseColor.rgb*(gleam*1.7+fill);
 totalEmissiveRadiance+=side*outline*pow(1.-clamp(dot(normalize(vViewPosition),normalize(vNormal)),0.,1.),mix(3.6,2.8,step(.3,outline)));`)

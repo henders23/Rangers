@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { planOf, plated } from './hull.ts'
 
 // Holes in ships. The hull is cut away where it's been hit, black and glowing
 // round the edge, and the fires in fleetFire.ts come out of the same holes.
@@ -18,10 +19,12 @@ export function wound(ship: T.Object3D, body: T.Object3D, side = 0) {
   body.traverse((o) => {
     if (!(o instanceof T.Mesh)) return
     const mat = (o.material as T.MeshStandardMaterial).clone(), hull = { value: o.matrixWorld.clone() }
+    const plan = planOf(o.material as T.Material)
     o.userData.hull = hull.value.toArray()
     const cut = (m: T.MeshStandardMaterial) => {
       m.side = T.DoubleSide
       m.onBeforeCompile = (shader) => {
+        if (plan) plated(shader, plan)
         Object.assign(shader.uniforms, { hull, harm: w.harm, seats: w.seats, far: w.far, flicker, side: { value: side } })
         shader.vertexShader = shader.vertexShader
           .replace('#include <common>', '#include <common>\nuniform mat4 hull;\nvarying vec3 vHull;')
@@ -62,7 +65,7 @@ else if(side<0.) outgoingLight+=vec3(.1,.3,.5)*edge*.4;
 outgoingLight=mix(outgoingLight,vec3(.012,.022,.034)+dot(outgoingLight,vec3(.3,.5,.2))*vec3(.3,.36,.44),far);
 #include <opaque_fragment>`)
       }
-      m.customProgramCacheKey = () => 'breach'
+      m.customProgramCacheKey = () => 'breach' + !!plan
       skins.set(m, cut)
     }
     cut(mat)
