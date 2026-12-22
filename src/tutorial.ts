@@ -260,12 +260,12 @@ export const lessons: Record<Drill, Lesson[]> = {
     },
     {
       title: 'Pick a room',
-      text: 'You don’t shoot at a ship. You shoot at a room in it. Break her shields and she can’t stop anything. Break her guns and she can’t shoot. Click her Shields.',
+      text: 'You don’t shoot at a ship. You shoot at a room in it. Break her shields and she can’t stop anything. Break her guns and she can’t shoot. Break her engines and she burns. Click her Shields.',
       spot: ['.deck.theirs [data-act="hitRoom:1"]'],
       allow: ['hitRoom', 'arm'],
       nudge: 'Click the room marked Shields on her ship.',
       begin: ({ battle: b }) => {
-        aim(b!, 0)
+        aim(b!, 2)
         b!.paused = true
       },
       done: ({ battle: b }) => b!.weapons.every((w) => w.room === 1),
@@ -363,7 +363,7 @@ export const lessons: Record<Drill, Lesson[]> = {
       done: ({ battle: b }) => b!.enemies[0].rooms[0].out,
       missed: ({ battle: b }) => !b!.enemies[0].big && !b!.enemies[0].rooms[0].out,
       again: 'Too late, that one got here. Again. Torpedo first, then her Guns.',
-      hold: { seconds: 2, note: 'No guns, no salvo. They’ll mend them, so make the most of it.' },
+      hold: { seconds: 2, note: 'No guns, no salvo. They’ll mend them and weld the door, so go for her Engines next. She’ll burn.' },
     },
     {
       title: 'Put the fire out',

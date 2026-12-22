@@ -264,7 +264,7 @@ test('taking her guns out stops a salvo she’s loading, and her crew mend them 
   const { b, e } = range()
   const guns = e.rooms[0]
   const silence = () => {
-    Object.assign(e, { big: true, timer: 5, load: 7, hp: e.max })
+    Object.assign(e, { big: true, timer: 5, load: 7, hp: e.max, braced: 0 })
     Object.assign(guns, { hp: 1, out: false, mend: 0 })
     b.hp = b.full
     b.ammo = 1
@@ -318,4 +318,32 @@ test('a capital ship comes apart in stages and burns once her back is broken', (
   const burning = e.hp
   step(b, 18.1, hit)
   assert.equal(e.hp, burning - 2)
+})
+test('repaired guns are braced for a while, and a broken engine room burns her', () => {
+  const { b, e } = range()
+  const guns = e.rooms[0]
+  b.hp = b.full = 60
+  Object.assign(guns, { hp: guns.max - 1, out: true, mend: 0 })
+  step(b, backIn(e, guns) + 0.1, hit)
+  assert.ok(!guns.out && e.braced > 0)
+  const hull = e.hp
+  b.cooldown = 0
+  fire(b, 0)
+  assert.equal(guns.hp, guns.max, 'the room holds')
+  assert.equal(hull - e.hp, b.kit.torpedo, 'the hull doesn’t')
+  step(b, e.braced + 0.1, hit)
+  b.cooldown = 0
+  b.ammo = 1
+  fire(b, 0)
+  assert.ok(guns.hp < guns.max)
+
+  const other = range(), engine = find(other.e, 'Engines')!
+  other.e.timer = 1e6
+  Object.assign(engine, { hp: 0, out: true, mend: 0 })
+  const before = other.e.hp
+  step(other.b, 6.1, hit)
+  assert.equal(before - other.e.hp, 2)
+  other.b.disable = true
+  step(other.b, 3.1, hit)
+  assert.equal(before - other.e.hp, 2, 'not if you want to keep her')
 })

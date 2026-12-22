@@ -332,6 +332,12 @@ body:has(.sea) canvas.battle {
   border-color: var(--blue);
   color: #c9ecff;
 }
+.sea .shot.braced {
+  left: -2px;
+  background: #26323d;
+  border-color: #a9bccb;
+  color: #e6eef5;
+}
 /* A ring for every shield. */
 .sea .deck .ring {
   position: absolute;

@@ -30,7 +30,8 @@ Open the local address printed by Vite. Run `npm test` for simulation tests, `np
 - **Ship combat** — Two ships with their decks open: yours on the left, your target on the right. Hull and shields are rows of blocks. A shield stops one point of damage and grows back. What gets through takes a block of hull each and breaks the room it hits. Striped blocks are the ones you're about to lose.
   - It starts paused. **Space** stops and starts the clock, and you can give any order while it's stopped.
   - Click one of her rooms to aim your guns there. They fire by themselves whenever their bar fills. Click a weapon card (or press **1** or **2**) first to aim just that one.
-  - Knock out her **Guns** and she can't shoot. Knock out her **Shields** and she can't stop anything. **Engines** stop her dodging, and losing the **Bridge** halves the speed of her repairs. Her crew mend one room at a time and get quicker at it.
+  - Knock out her **Guns** and she can't shoot. Knock out her **Shields** and she can't stop anything. Knock out her **Engines** and she burns, a block of hull every three seconds, and can't dodge. Losing the **Bridge** halves the speed of her repairs. Her crew mend one room at a time and get quicker at it.
+  - Guns are the safe target and Engines are the quick one. When her crew get the Guns working again they **brace** the room for 12 seconds. Shots there still cost hull but can't break it, so aim somewhere else or dodge.
   - Press **T**, then click a room, to fire a torpedo. It ignores shields and never misses.
   - Every few shots she loads a **heavy salvo**. A red box says when it lands, which room it hits and what it costs. Press **V** to dodge it, or knock her Guns out first. The thrusters take a while to recharge. Only one heavy salvo is ever loading at a time.
   - Move reactor power between Guns, Shields and Engines. Engines give lucky dodges against ordinary shots and faster thrusters.

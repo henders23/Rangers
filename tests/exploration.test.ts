@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { newGame, maxShield, missions, resolve, ports } from '../src/campaign.ts'
+import { bedrest, rest } from '../src/roster.ts'
 import { decodeCheckpoint } from '../src/save.ts'
 import { engage } from '../src/battle.ts'
 import { postMedics } from '../src/command.ts'
@@ -106,4 +107,16 @@ test('research spends recovered data once and modifies actual combat stats', () 
   assert.equal(active(t).accuracy, accuracy + 8)
   resolve(g, missions[0], true, 50)
   assert.equal(g.hull, 60)
+})
+test('resting until everybody’s fit stops the day the last one gets up', () => {
+  const g = newGame(), day = g.day
+  g.roster.members[0].returns = day + 3
+  g.roster.members[1].returns = day + 1
+  assert.equal(bedrest(g), 3)
+  rest(g)
+  assert.equal(g.day, day + 1)
+  rest(g, 9)
+  assert.equal(g.day, day + 3)
+  rest(g, 9)
+  assert.equal(g.day, day + 3, 'nobody’s in bed')
 })

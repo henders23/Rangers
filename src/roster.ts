@@ -331,10 +331,13 @@ export function equip(g: Campaign, id: number, item: number,
   }
   m[slot] = item
 }
-export function rest(g: Campaign) {
-  if (!g.roster.members.some((m) => m.returns > g.day)) return
-  advance(g)
-  g.log.unshift('Day ' + g.day + '  /  Squad rested in port.')
+// Days until everybody's out of the infirmary.
+export const bedrest = (g: Campaign) => Math.max(0, ...g.roster.members.map((m) => m.returns - g.day))
+export function rest(g: Campaign, days = 1) {
+  const n = Math.min(days, bedrest(g))
+  if (n < 1) return
+  advance(g, n)
+  g.log.unshift('Day ' + g.day + '  /  Squad rested in port' + (n > 1 ? ' for ' + n + ' days.' : '.'))
 }
 
 // Called once at the end of a ground action, before the campaign advances its day.

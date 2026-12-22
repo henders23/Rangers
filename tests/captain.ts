@@ -9,7 +9,7 @@ export function fight(b: Battle, random = () => 1, stop = (_: Battle) => false) 
     b.paused = false
     b.pod = false
     const e = b.enemies[b.index], field = find(e, 'Shields')
-    aim(b, e.big || !field || field.out ? 0 : 1)
+    aim(b, (e.big || !field || field.out) && !e.braced ? 0 : !field || field.out ? e.rooms.length - 1 : 1)
     muster(b.deck)
     fire(b)
     if (canDodge(b) && b.enemies[locking(b)].timer < 3) evade(b)

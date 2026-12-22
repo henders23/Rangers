@@ -47,7 +47,7 @@ import { affordable, agenda, chosen, costs, councilDue, councils, decide as sett
 import { answerContact, barred, chance as oddsOf, contactJob, contacts, inReach, page as contactPage, type Answer } from './contacts.ts'
 import { sideJobs, plights, ramDamage } from './sidejobs.ts'
 import { asking, purchase, sells, sour, stock, wares, welcome as trades, type Ware } from './market.ts'
-import { rescue, aim, allyHull, answering, armed, backIn, canDodge, canFire, evade, find, forecast, hullLeft, locking, favour, favourKinds, callIn, canCall, repel, callOut, chargeRate, shieldRate, refill, thrustTime, traits, strength, dodge, power, step, fire, order, focus, engage, embark, disembark, canBoard, outcome, orders, grid, escortName, type Battle, type Vessel } from './battle.ts'
+import { rescue, aim, allyHull, enemyNames, answering, armed, backIn, canDodge, canFire, evade, find, forecast, hullLeft, locking, favour, favourKinds, callIn, canCall, repel, callOut, chargeRate, shieldRate, refill, thrustTime, traits, strength, dodge, power, step, fire, order, focus, engage, embark, disembark, canBoard, outcome, orders, grid, escortName, type Battle, type Vessel } from './battle.ts'
 import { inspectRanger, inspectUnit } from './inspection.ts'
 import { weapons } from './soldierMotion.ts'
 import { choices, helmets, injuries, paints, surgeryCost, talentInfo, treatmentCost, visors } from './training.ts'
@@ -242,6 +242,7 @@ import {
   hire,
   assignRanger,
   ready,
+  bedrest,
   rest,
   equip,
   settleSquad,
@@ -844,6 +845,8 @@ function fleetScreen() {
   const full = count === limit
   const example = missions.find((m) => m.capture)!
   const empty = !g.fleet.length
+  // Anything that flies can be taken alive. These are the jobs that'll let you try.
+  const prey = available(g).filter((m) => m.enemies.length && !(empty && m.id === example.id)).slice(0, 3)
   const listing = g.fleet
     .map((s, i) =>
       btn(
@@ -868,10 +871,11 @@ function fleetScreen() {
           ? `<div class="unclaimed">
         <span class="badge">${icon(Crosshair)}</span>
         <h3>Capture your first ship</h3>
-        <p>Disable a target, board it and seize the bridge. Win the battle to add its hull to your fleet.</p>
+        <p>Disable a target, board it and seize the bridge. Win the battle to add its hull to your fleet.${prey.length || !g.completed.includes(example.id) ? '' : ' Nothing on the board flies right now. A frontier patrol will find you something that does.'}</p>
         ${!g.completed.includes(example.id) ? btn('brief:prize', 'Take It Intact ' + icon(ArrowRight), 'primary full') : ''}</div>`
           : '<div class="shipList">' + listing + '</div>'
       }
+      ${prey.length && g.fleet.length < 4 ? '<div class="prey"><small>' + icon(Crosshair) + ' Could be yours</small>' + prey.map((m) => btn('brief:' + m.id, '<span><strong>' + [...new Set(m.enemies)].map((x) => enemyNames[x]).join(' or ') + '</strong><small>' + m.title + ' · ' + ports[m.port] + '</small></span>' + icon(ChevronRight), 'secondary full')).join('') + '</div>' : ''}
       <div class="patrolLink">
         <small>${icon(Radio)} Repeatable operation</small>
         ${btn('patrolJob', 'Frontier Patrol ' + icon(ArrowRight), 'secondary full')}
@@ -1363,7 +1367,7 @@ function crew() {
           '</div>'
   return `<div class="barracks"><div class="rosterFrame">
     <div class="rosterTitle"><div><small class="gold"><b class="stripes"></b> RNS Vanguard / Personnel</small><h2>Boarding squad</h2></div>
-    <div>${injured ? btn('rest', icon(HeartPulse) + ' Rest 1 day · Free', 'primary') : ''}
+    <div>${injured ? btn('rest', icon(HeartPulse) + ' Rest 1 day', 'primary') + (bedrest(g) > 1 ? btn('restAll', bedrest(g) + ' days · All fit', 'secondary', false, g.frontier.alarm >= 0 && g.frontier.deadline <= g.day + bedrest(g) ? ports[g.frontier.alarm] + ' will fall to raiders while you wait' : 'Skip to the day the last of them gets up') : '') : ''}
     ${btn('strikes', icon(Swords) + 'Strikes', 'secondary')}
     ${btn('simulator', icon(Crosshair) + 'Simulator', 'secondary')}
     ${btn(returnToBrief ? 'backBrief' : 'lifeline', returnToBrief ? 'Mission briefing ' + icon(ArrowRight) : 'Lifeline · Rescue ' + icon(ArrowRight), returnToBrief ? 'primary' : 'secondary')}
@@ -2165,7 +2169,7 @@ function theirDeck(b: Battle) {
     .map((r, i) => {
       const guns = r.name === 'Guns'
       const state = r.out
-        ? 'Out · ' + seconds(backIn(e, r))
+        ? (r.name === 'Engines' ? (b.disable ? 'Out · ' : 'Burning · ') : 'Out · ') + seconds(backIn(e, r))
         : guns
           ? e.timer > 600 ? 'Holding fire' : (e.big ? 'Heavy ' : 'Fires ') + seconds(e.timer)
           : r.hp < r.max
@@ -2175,11 +2179,11 @@ function theirDeck(b: Battle) {
       return btn(
         'hitRoom:' + i,
         `${aimed.length ? `<span class="aims">${aimed.map((n) => '<b>' + n + '</b>').join('')}</span>` : ''}
-        ${icon(roomIcons[r.name])}<strong>${r.name}</strong><small>${state}</small>
+        ${guns && e.braced > 0 && !r.out ? `<span class="shot braced">${icon(Shield)} Braced ${seconds(e.braced)}</span>` : ''}${icon(r.out && r.name === 'Engines' && !b.disable ? Flame : roomIcons[r.name])}<strong>${r.name}</strong><small>${state}</small>
         <span class="pips">${Array.from({ length: r.max }, (_, n) => `<i class="${!r.out && n < r.hp ? 'on' : ''}"></i>`).join('')}</span>`,
-        'room ' + (r.out ? 'out' : r.hp < r.max ? 'hurt' : 'fine') + (guns && e.big && !r.out ? ' loading' : '') + (aimed.length ? ' aimed' : ''),
+        'room ' + (r.out ? (r.name === 'Engines' && !b.disable ? 'out fire' : 'out') : r.hp < r.max ? 'hurt' : 'fine') + (guns && e.big && !r.out ? ' loading' : '') + (aimed.length ? ' aimed' : ''),
         false,
-        (r.out ? r.name + ' knocked out. ' : '') + { Guns: 'Knock these out and she can’t shoot. It stops a heavy salvo too', Shields: 'Knock these out and she has no shields until they’re mended', Engines: 'Knock these out and she can’t dodge', Bridge: 'Knock this out and she loads and mends at half speed' }[r.name],
+        (r.out ? r.name + ' knocked out. ' : '') + { Guns: e.braced > 0 ? 'Her crew have shored this up. It can’t be broken for a few seconds, so aim somewhere else' : 'Slow and safe. Knock these out and she can’t shoot. It stops a heavy salvo too', Shields: 'Knock these out and she has no shields until they’re mended', Engines: 'Fast and risky. Knock these out and she burns, a block of hull every three seconds, and she can’t dodge', Bridge: 'Knock this out and she loads and mends at half speed' }[r.name],
         '--at:' + roomAt(e, i),
       )
     })
@@ -3353,7 +3357,10 @@ function command(id: string) {
       rescue(battle, cmd)
       if (!outcome(battle)) battle.paused = false
     }
-    if (cmd === 'evade') evade(battle)
+    if (cmd === 'evade') {
+      if (canDodge(battle)) audio.play('blast', { gain: 0.35, rate: 0.45, vary: 0 })
+      evade(battle)
+    }
     if (cmd === 'call' && callReady(battle)) {
       callOut(battle)
       const { id } = battle.call
@@ -3736,6 +3743,9 @@ function command(id: string) {
     case 'rest':
       rest(g)
       break
+    case 'restAll':
+      rest(g, bedrest(g))
+      break
     case 'newHard':
     case 'new':
       selectedRanger = 0
@@ -4087,7 +4097,11 @@ function frame(now: number) {
   if (battle && !tactical) {
     const wasPaused = battle.paused
     if (tutor) keepAlive(battle)
+    const lock = locking(battle), broken = battle.deck.damage.filter((d) => d.kind).length
     step(battle, Math.min(0.5, (now - last) / 1000))
+    // You hear it before you've found it on the screen.
+    if (locking(battle) >= 0 && locking(battle) !== lock && battle.enemies[locking(battle)].to === 'p') audio.play('alert', { gain: 0.55, vary: 0 })
+    if (battle.deck.damage.filter((d) => d.kind).length < broken) audio.play('heal', { gain: 0.35 })
     if (battle.shots.length || battle.breaks.length) {
       fleetSounds(battle)
       strikeMarks(battle)

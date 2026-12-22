@@ -3429,3 +3429,32 @@ canvas.deck.filming {
   font-style: normal;
   color: var(--gold);
 }
+/* What's out there worth keeping. */
+.prey {
+  display: grid;
+  gap: 8px;
+  padding: 16px 0;
+}
+.prey > small {
+  color: var(--dim);
+}
+.prey button {
+  justify-content: space-between;
+  min-height: 52px;
+  padding: 7px 14px;
+  text-align: left;
+}
+.prey strong,
+.prey button small {
+  display: block;
+}
+.prey strong {
+  font: 600 18px/1.1 var(--display);
+}
+.prey button small {
+  margin-top: 3px;
+  color: var(--dim);
+  font: 400 13px Barlow, sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+}

@@ -47,6 +47,8 @@ export type Vessel = {
   regen: number
   // Times her guns have gone quiet. Crews get quicker at fixing them.
   silenced: number
+  // Seconds her gun room is shored up for, after she gets it back.
+  braced: number
   captured: boolean
   rally: boolean
   // How much of her has come off. 0 whole, 1 holed, 2 burning.
@@ -65,7 +67,7 @@ export type Shot = {
   stopped?: number
 }
 export type Weapon = { name: string; damage: number; time: number; charge: number; room: number }
-const enemyNames = {
+export const enemyNames = {
   machine: 'Warden',
   alien: 'Veyri Lance',
   raider: 'Corsair',
@@ -114,6 +116,7 @@ function target(model: Ship, scale: number, small: boolean): Vessel {
     next: 2,
     regen: 0,
     silenced: 0,
+    braced: 0,
     captured: false,
     // The first raider you fight has one more trick. Used once.
     rally: false,
@@ -128,7 +131,9 @@ export function engage(g: Campaign, m: Mission) {
   const helpers = support(g, m)
   const escorts = helpers + Number(helpers > 0 && m.side === undefined && g.orders.includes('road'))
   const allyModel: Ship = m.side === undefined ? 'escort' : forces[m.side].model
-  const scale = m.id === 'dawn' ? 1.5 : m.id === 'muster' ? 1.1 : m.id === 'auction' ? 0.8 : m.id === 'bounty' ? 1.2 : m.story >= 6 ? 1.25 : m.id === 'seal' ? 1.6 : m.id === 'gate' ? 0.85 : m.story ? 1 : m.side === undefined ? Math.min(1.45, 1 + 0.05 * g.completed.length) : 1.2
+  const scale = m.id === 'dawn' ? 1.5 : m.id === 'muster' ? 1.1 : m.id === 'auction' ? 0.7 : m.id === 'bounty' ? 1.2 : m.story >= 6 ? 1.25 : m.id === 'seal' ? 1.6 : m.id === 'gate' ? 0.75 : m.story ? 1 : m.side === undefined ? Math.min(1.45, 1 + 0.05 * g.completed.length) : 1.2
+  // Nobody's told the gunners what to hit yet, so they shoot at the biggest thing there: her engines.
+  const lazy = 2
   const armour = (g.hard ? 1.25 : 1) * (1 - 0.08 * worn(g, m.id))
   const cap = maxShield(g)
   const hp = Math.max(1, Math.ceil(g.hull / block))
@@ -180,8 +185,8 @@ export function engage(g: Campaign, m: Mission) {
     supply: g.orders.includes('red') ? 7 : 6,
     index: 0,
     weapons: [
-      { ...kit.main, charge: g.orders.includes('guns') ? 0.99 : 0, room: 0 },
-      { name: 'Deck guns', damage: 1, time: 6, charge: 0, room: 0 },
+      { ...kit.main, charge: g.orders.includes('guns') ? 0.99 : 0, room: lazy },
+      { name: 'Deck guns', damage: 1, time: 6, charge: 0, room: lazy },
     ] as Weapon[],
     paused: true,
     deck: engineering(),
@@ -361,14 +366,15 @@ function hit(b: Battle, damage: number, from: string, at: number, torpedo = fals
   e.hp -= hull
   let msg = e.name + ' hit. −' + hull + ' hull.'
   const r = e.rooms[at]
-  if (r) {
+  if (r?.name === 'Guns' && e.braced > 0) msg += ' Her gun room’s braced. Pick another.'
+  else if (r) {
     r.hp = Math.max(0, r.hp - through)
     r.mend = 0
     if (!r.hp && !r.out) {
       r.out = true
       msg = 'Her ' + the(r) + ' are knocked out.'
       if (r.name === 'Bridge') msg = 'Her bridge is knocked out. Everything over there runs at half speed.'
-      if (r.name === 'Engines') msg += ' She can’t dodge.'
+      if (r.name === 'Engines') msg = 'Her engine room’s on fire. She can’t dodge, and she’s burning.'
       if (r.name === 'Shields') e.shield = 0
       if (r.name === 'Guns') {
         e.silenced++
@@ -570,6 +576,7 @@ function land(b: Battle, i: number, random: () => number) {
 // Her crew fix one thing at a time, and guns come first.
 export const mending = (e: Vessel) => e.rooms.find((r) => r.out) ?? e.rooms.find((r) => r.hp < r.max)
 export const mendRate = (e: Vessel) => (e.model === 'machine' ? 1.35 : 1) * (find(e, 'Bridge')?.out ? 0.5 : 1)
+export const braceTime = 12
 const quick = (e: Vessel, r: Room) => (r.name === 'Guns' ? 1 + 0.3 * Math.max(0, e.silenced - 1) : 1)
 // Seconds until that room's working again.
 export const backIn = (e: Vessel, r: Room) => ((r.max - r.hp) * mendTime - r.mend) / (mendRate(e) * quick(e, r))
@@ -583,7 +590,8 @@ function repairs(b: Battle, i: number, dt: number, random: () => number) {
   r.out = false
   b.event = e.name + '’s ' + the(r) + (r.name === 'Bridge' ? ' is' : ' are') + ' working again.'
   if (r.name === 'Guns') {
-    // They come back angry.
+    // They come back angry, and with the doors welded.
+    e.braced = braceTime
     e.volleys = e.next
     load(b, i, random)
   }
@@ -652,7 +660,9 @@ export function step(b: Battle, seconds: number, random = Math.random) {
     b.enemies.forEach((e, i) => {
       if (e.hp <= 0 || b.hp <= 0) return
       // A wreck on fire finishes itself, unless you’re trying to keep it.
-      if (e.stage > 1 && !(b.disable && i === b.index) && (e.burn += dt) >= 9) {
+      // So does one with her engine room alight, until they put it out.
+      const heat = (e.stage > 1 ? 1 / 9 : 0) + (find(e, 'Engines')?.out ? 1 / 3 : 0)
+      if (heat && !(b.disable && i === b.index) && (e.burn += dt * heat) >= 1 - 1e-9) {
         e.burn = 0
         if (!--e.hp) {
           b.event = e.name + ' burned out.'
@@ -660,6 +670,7 @@ export function step(b: Battle, seconds: number, random = Math.random) {
           return
         }
       }
+      e.braced = Math.max(0, e.braced - dt)
       repairs(b, i, dt, random)
       const field = find(e, 'Shields')
       if (e.shield < e.cap && !field?.out && (e.regen += dt * (field && field.hp < field.max ? 0.5 : 1)) >= regenTime) {
