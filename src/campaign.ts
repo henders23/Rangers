@@ -145,6 +145,8 @@ export function newGame(seed = 1) {
     plans: {} as Plans,
     // Times you've lost each job since you last won it.
     losses: {} as Record<string, number>,
+    // How you like things done. One for each rank you've made.
+    orders: [] as string[],
     command: newCommand(),
     conduct: newConduct(),
     quarters: newQuarters(),

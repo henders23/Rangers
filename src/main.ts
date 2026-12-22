@@ -19,6 +19,9 @@ import {
   rankOf,
   seniority,
   captainRank,
+  orderDue,
+  standing,
+  standOrder,
   record,
   thresholds,
   fittings,
@@ -37,7 +40,9 @@ import {
 import type { Ship } from './campaign.ts'
 import { affordable, agenda, chosen, costs, councilDue, councils, decide as settleOn, gains, goodwill, planShip, planSquad, type Proposal } from './council.ts'
 import { answerContact, barred, chance as oddsOf, contactJob, contacts, inReach, page as contactPage, type Answer } from './contacts.ts'
-import { answering, bite, broadsideBonus, helms, steer, heatTime, evade, locking, lockTime, repel, batteryDamage } from './battle.ts'
+import { sideJobs, plights, ramDamage } from './sidejobs.ts'
+import { asking, purchase, sells, sour, stock, wares, welcome as trades, type Ware } from './market.ts'
+import { rescue, answering, bite, broadsideBonus, helms, steer, heatTime, evade, locking, lockTime, repel, batteryDamage } from './battle.ts'
 import { inspectRanger, inspectUnit } from './inspection.ts'
 import { weapons } from './soldierMotion.ts'
 import { choices, helmets, injuries, paints, surgeryCost, talentInfo, treatmentCost, visors } from './training.ts'
@@ -187,6 +192,7 @@ import {
   active,
   boardShip,
   canSecure,
+  canAid,
   visible,
   living,
   storyDeck,
@@ -215,7 +221,7 @@ import { decodeCheckpoint } from './save.ts'
 import { assignDuty, duties, fit as spareHand, hearOut, knock, onWatch, posted, scenes, type Duty, type Scene } from './quarters.ts'
 import { duePromotion, eligible, leadership, leads, medals, met, overlooked, pasts, pay, promote, relieve, vacancies } from './roster.ts'
 import { expired, mortarPower, pinPower, splash } from './tactics.ts'
-import { account, bond, endow, friends, callers, fundPrice, gifts, name as reputationName, names, raise, ransom, recall, aside, reckoning, refuses, remark, settle as answer, steadiness, type Option, type Reckoning } from './conduct.ts'
+import { account, plightReport, sideReport, bond, endow, friends, callers, fundPrice, gifts, name as reputationName, names, raise, ransom, recall, aside, reckoning, refuses, remark, settle as answer, steadiness, type Option, type Reckoning } from './conduct.ts'
 import { canExecute, canFinish, canTake, finish as wrap } from './tactics.ts'
 import {
   classes,
@@ -921,8 +927,23 @@ function officersPage() {
 }
 // Where you stand with the people who sign your orders.
 function captaincy() {
-  const n = captainRank(g), next = seniority[n + 1]
-  return `<div class="captaincy"><small>You</small><strong>${seniority[n].name}</strong><span>${seniority[n].perk}${next ? ' · Service ' + record(g) + ' / ' + next.needs + ' to ' + next.name : ''}</span></div>`
+  const n = captainRank(g), next = seniority[n + 1], due = orderDue(g)
+  const mine = g.orders.map((id, k) => standing[k].find((o) => o.id === id)!)
+  return `<div class="captaincy${due ? ' due' : ''}"><small>You</small><strong>${seniority[n].name}</strong><span>${seniority[n].perk}${next ? ' · Service ' + record(g) + ' / ' + next.needs + ' to ' + next.name : ''}</span>
+    ${mine.map((o) => `<b title="${o.detail}">${o.name}</b>`).join('')}
+    ${due ? `<div class="standing"><p><strong class="gold">Your ship, your rules</strong> Pick one standing order. It stays picked.</p>${due.map((o) => btn('standing:' + o.id, `<span>${o.name}<em>“${o.line}”</em><small>${o.detail}</small></span>`, 'secondary')).join('')}</div>` : ''}</div>`
+}
+function thrale() {
+  const cold = sour(g)
+  return `<div class="thrale">${title('Mrs Thrale', 'The back of the hospital ship')}
+    <p>She’s got a cardigan, a card table and a cold room. She’s heard what you’ve done. She doesn’t mind, and that’s worse.</p>
+    <div class="wares">${(Object.keys(wares) as Ware[]).map((k) => {
+      const w = wares[k], have = stock(g, k), full = have >= w.most
+      const short = !full && g.credits < asking(g, k)
+      return `<article><div><h3>${w.name}${have && k !== 'hush' ? '<b class="mint">' + (w.once ? 'Fitted' : have + ' aboard') + '</b>' : ''}</h3><em>${w.line}</em><p>${w.detail}${k === 'hush' ? (cold.length ? ' Today that’s ' + cold.map((id) => profiles[id].name).join(', ') + '.' : ' Nobody aboard needs it.') : ''}</p></div>
+        ${full ? '<span>' + (w.once ? 'Yours' : 'That’s all she’ll sell you') + '</span>' : btn('buy:' + k, money(asking(g, k)), sells(g, k) ? 'primary' : 'secondary', !sells(g, k), short ? 'Not enough credits' : '')}</article>`
+    }).join('')}</div>
+    <div class="actions">${btn('command', 'Leave by the side door', 'secondary')}</div></div>`
 }
 const face = (id: number) => `<span class="face" style="${portraitPosition(id)}"></span>`
 const chips = (p: Proposal) => `<div class="terms">${gains(p).map((x) => '<b class="mint">' + x + '</b>').join('')}${goodwill(p).map((x) => '<b class="blue">' + x + '</b>').join('')}${costs(p).map((x) => '<b class="red">' + x + '</b>').join('')}</div>`
@@ -1044,10 +1065,18 @@ function commandCenter() {
       ${btn('leaveDay', icon(CalendarDays) + ' Shore leave · 1 day', 'secondary', c.morale >= 100)}
     </div>
     ${arsenal ? '' : `<div class="fund"><p><strong>The Fund</strong> Pensions for the families Command forgot. ${gifts(g.conduct) ? gifts(g.conduct) + ' of 3 paid. ' : ''}${fundPrice(g.conduct) ? 'Page one +1, and everyone aboard trusts you a step more. The last step can’t be bought.' : 'Nobody’s waiting on a letter.'}</p>
-      ${fundPrice(g.conduct) ? btn('endow', 'Pay in · ' + money(fundPrice(g.conduct)), 'secondary', g.credits < fundPrice(g.conduct)) : '<strong class="mint">Paid in full</strong>'}</div>`}
+      ${fundPrice(g.conduct) ? btn('endow', 'Pay in · ' + money(fundPrice(g.conduct)), 'secondary', g.credits < fundPrice(g.conduct)) : '<strong class="mint">Paid in full</strong>'}</div>${trades(g) ? `<div class="fund back"><p><strong>Mrs Thrale</strong> Sells what nobody else will, to people nobody else would. She’s asked for you by name.</p>${btn('thrale', 'Go and see her', 'secondary')}</div>` : ''}`}
     <p class="companyHelp">${arsenal ? 'Buy once and switch at any station. Installed stats include officers and shipyard upgrades.' : 'Recruit one head per department. Swap officers for free. Everyone on duty earns 1 merit a win, and more for doing their own job well.'}
       Shore leave adds 20 morale. Repairs slow below 90 crew or 40% morale and speed up at 85% morale.</p>
   </div></div>`
+}
+// Somebody's in trouble in the middle of your battle. There's no good time for it.
+function distress(b: Battle) {
+  const p = plights[mission.id]
+  return `<div class="distress"><small class="gold">${icon(Radio)} Distress call</small><h3>${p.who}</h3><p>${p.plea}</p><div>
+    ${btn('cover', '<kbd>1</kbd><span>Get in front of them<small>For ' + b.plight!.cover + ' seconds every volley comes at you, and you can’t burn clear. Page one +1 · +8 morale</small></span>', 'secondary')}
+    ${btn('ram', '<kbd>2</kbd><span>Use them<small>−' + ramDamage + ' hull to your target, straight through the shields. They won’t survive it. Page nine +2</small></span>', 'secondary danger')}
+    ${btn('pause', '<kbd>3</kbd><span>Carry on fighting<small>They’ll last ' + Math.ceil(b.plight!.clock) + ' seconds. Win before then and they’ll live</small></span>', 'secondary')}</div></div>`
 }
 function boarderAlert(b: Battle) {
   const cost = (result: 'sealed' | 'overrun') => {
@@ -1433,6 +1462,13 @@ function importSave() {
   input.click()
 }
 let captured = ''
+// What the clock on a late deck is counting down to, and how it goes if it gets there.
+const sealed: Record<string, [string, string]> = {
+  sanctuary: ['The shutdown reaches the grove', 'The shutdown order got there before you did. The grove went quiet a row at a time. The archivist’s holding the last four rows by hand, and says to hurry.'],
+  toll: ['The order is resent', 'They got the order out again from the second transmitter. Two hundred thousand people went dark before IX-7 jammed it. It can jam it for about a day.'],
+  errand: ['The bailiffs arrive', 'The Concession sent its own bailiffs, because you were taking too long. You brought the squad home past them. The notice still isn’t up.'],
+  signal: ['The post burns its log', 'They’d started on the duty log with a blowtorch when you pulled out. The post has another copy. It always has another copy.'],
+}
 // Said on the way home when the clock beat the squad.
 let tooLate = ''
 let debrief: string[] = []
@@ -1469,6 +1505,7 @@ function report() {
       ? btn('crew', icon(Users) + (g.roster.members.some((_, i) => duePromotion(g, i)) ? 'Promotions due · Squad' : ready(g) ? 'Review squad' : 'Manage injuries'), 'secondary full')
       : '') +
     (g.quarters.open && !choices.length ? btn('quarters', icon(BedDouble) + profiles[scenes[g.quarters.open].who[0]].name + ' wants a word', 'secondary full') : '') +
+    (orderDue(g) && !choices.length ? btn('command', icon(Flag) + 'You’ve been promoted. Pick a standing order', 'secondary full') : '') +
     (promotionsDue(g.command).length && !choices.length ? btn('command', icon(Flag) + 'Officer promotion due · Command', 'secondary full') : '') +
     (mission.site !== undefined ? btn('explore', 'Return to survey', 'secondary full') : '') +
     (captured && !choices.length
@@ -1664,6 +1701,8 @@ function modal() {
         title('Captain’s log', 'RNS Vanguard') + btn('campaign', icon(Film) + 'The story so far', 'secondary full') + conductSheet() +
         g.log.map((l) => `<div class="entry">${escapeText(l)}</div>`).join('')
       )
+    case 'thrale':
+      return thrale()
     case 'report':
       return report()
     case 'training':
@@ -2106,7 +2145,7 @@ function instruction(b: Battle) {
   const e = b.enemies[b.index]
   const lock = locking(b)
   if (lock >= 0 && b.paused && !b.burn)
-    return b.enemies[lock].name + ' is charging a heavy salvo. ' + (b.broadside ? 'You can’t burn while you’re side on.' : b.deck.damage[2].kind ? 'Your engines are out. Repair them, or put power into barriers.' : b.thrust > 0 ? 'Thrusters need ' + Math.ceil(b.thrust) + 's. Put power into barriers.' : keyName('evade') + ' to burn clear.') + ' ' + keyName('pause') + ' to resume.'
+    return b.enemies[lock].name + ' is charging a heavy salvo. ' + (b.plight?.state === 'covering' ? 'You’re covering somebody, so you can’t burn. Put power into barriers.' : b.broadside ? 'You can’t burn while you’re side on.' : b.deck.damage[2].kind ? 'Your engines are out. Repair them, or put power into barriers.' : b.thrust > 0 ? 'Thrusters need ' + Math.ceil(b.thrust) + 's. Put power into barriers.' : keyName('evade') + ' to burn clear.') + ' ' + keyName('pause') + ' to resume.'
   if (b.callers && b.paused && !b.elapsed) return b.event + ' ' + keyName('pause') + ' to engage.'
   if (canBoard(b) && ready(g)) {
     const landing = b.deck.damage[3].kind ? 'Aft hatch' : 'Hangar ready'
@@ -2175,7 +2214,7 @@ function renderBattle(b: Battle) {
     <div class="meter">Hull ${bar(b.hp, maxHull(g))} ${b.hp}</div>
     <div class="meter">Shield ${bar(b.shield, b.cap, 'blue')} ${b.shield}</div>
     <small>${mission.side !== undefined ? callsigns[mission.side] + ' · ' + b.allies.join(' / ') + ' HP' : b.allies.map((hp, i) => escortName(b, i) + ' ' + (hp || 'lost')).join(' · ')}</small></div>
-    <div class="alerts">${locking(b) >= 0 ? '<div class="lock"><strong>' + icon(AlertTriangle) + 'Heavy salvo · ' + b.enemies[locking(b)].name + '</strong>' + bar(lockTime - Math.max(0, b.enemies[locking(b)].timer), lockTime, 'red') + '</div>' : ''}${b.deck.damage.map((d, i) => (d.kind ? btn('damage', icon(d.kind === 'Fire' ? Flame : AlertTriangle) + rooms[i].name + ' · ' + d.kind + ' · ' + (b.deck.teams.includes(i) ? Math.ceil(d.remaining / b.kit.repairs) + 's' : 'Assign crew'), 'alert') : '')).join('')}</div>
+    <div class="alerts">${b.plight?.state === 'covering' || b.plight?.state === 'calling' ? '<div class="lock plight"><strong>' + icon(Radio) + (b.plight.state === 'covering' ? 'Covering ' : 'In danger · ') + plights[mission.id].who + '</strong>' + bar(b.plight.clock, b.plight.state === 'covering' ? b.plight.cover : 14, b.plight.state === 'covering' ? 'blue' : 'red') + '</div>' : ''}${locking(b) >= 0 ? '<div class="lock"><strong>' + icon(AlertTriangle) + 'Heavy salvo · ' + b.enemies[locking(b)].name + '</strong>' + bar(lockTime - Math.max(0, b.enemies[locking(b)].timer), lockTime, 'red') + '</div>' : ''}${b.deck.damage.map((d, i) => (d.kind ? btn('damage', icon(d.kind === 'Fire' ? Flame : AlertTriangle) + rooms[i].name + ' · ' + d.kind + ' · ' + (b.deck.teams.includes(i) ? Math.ceil(d.remaining / b.kit.repairs) + 's' : 'Assign crew'), 'alert') : '')).join('')}</div>
     <div class="enemy ${mission.side !== undefined ? 'formation' : ''}">${b.enemies.map((x, i) => btn('focus:' + i, `<strong>${x.name}${mission.side !== undefined ? ' ' + (i + 1) : ''}</strong> ${x.captured ? 'Captured' : x.hp + ' HP / ' + x.shield + ' SH' + (x.hp && x.stage && x.hp < x.max * 0.8 ? '<em>' + ['', 'Armour gone', 'Breaking up'][x.stage] + '</em>' : '')} ${bar(x.hp, x.max, 'red')}`, 'contact ' + (b.index === i ? 'locked' : ''), !x.hp)).join('')}</div></div>
     <div class="console">
       ${wingOrders(b)}
@@ -2196,11 +2235,11 @@ function renderBattle(b: Battle) {
       <div><small>Target · ${e.name}${mission.side !== undefined ? ' ' + (b.index + 1) : ''}</small>${systems.map((name, i) => btn('target:' + i, icon(Crosshair) + name + '<b>' + (i === 1 && !e.gun && e.rearm > 0 ? 'Back in ' + Math.ceil(e.rearm) + 's' : [e.hp, e.gun, e.generator][i]) + '</b>', aim(b) === i ? 'selected system' : 'system', b.captureOnly && i === 0)).join('')}</div>
       <div class="weapons"><div class="batteryRow"><small${b.heat > 0.6 ? ' class="red"' : ''}>Battery · ${b.heat > 0.15 ? 'Heat ' + Math.round(b.heat * 100) + '%' : Math.round(batteryDamage(b) * bite(b)) + ' DMG'}</small>
       ${btn('turn', icon(Orbit) + (b.broadside ? 'Face bow' : 'Turn broadside'), 'arc', !!b.deck.damage[2].kind, b.deck.damage[2].kind ? 'Repair engines to turn' : 'Turning resets battery charge. Broadside adds ' + broadsideBonus + ' damage and her belt armour takes the edge off incoming fire. No torpedoes, no dodging.')}</div>${bar(b.charge, 1, 'orange')}
-      ${btn('evade', icon(Orbit) + (b.burn > 0 ? 'Burning clear' : b.thrust > 0 ? 'Thrusters · ' + Math.ceil(b.thrust) + 's' : 'Evasive burn [' + keyName('evade') + ']'), (locking(b) >= 0 && !b.thrust ? 'primary' : 'secondary') + ' full', !answering(b) || b.broadside || b.thrust > 0 || !!b.deck.damage[2].kind, b.broadside ? 'Face bow to evade' : 'Dodge everything for 1.8 seconds. Resets the battery charge. 9 seconds to recharge')}
+      ${btn('evade', icon(Orbit) + (b.plight?.state === 'covering' ? 'Holding position' : b.burn > 0 ? 'Burning clear' : b.thrust > 0 ? 'Thrusters · ' + Math.ceil(b.thrust) + 's' : 'Evasive burn [' + keyName('evade') + ']'), (locking(b) >= 0 && !b.thrust && b.plight?.state !== 'covering' ? 'primary' : 'secondary') + ' full', !answering(b) || b.plight?.state === 'covering' || b.broadside || b.thrust > 0 || !!b.deck.damage[2].kind, b.broadside ? 'Face bow to evade' : 'Dodge everything for 1.8 seconds. Resets the battery charge. 9 seconds to recharge')}
       ${btn('torpedo', b.broadside ? 'Tubes face forward' : 'Torpedo ×' + b.ammo + ' · ' + b.kit.torpedo + ' DMG' + (b.cooldown && b.ammo ? ' · ' + Math.ceil(b.cooldown) + 's' : ''), 'secondary full', b.broadside || !answering(b) || !b.ammo || b.cooldown > 0)}
       ${btn('pause', b.captureOnly && canBoard(b) ? icon(Rocket) + ' Launch squad' : b.paused ? icon(Play) + (b.elapsed ? ' Resume' : ' Engage') : icon(Pause) + ' Pause', 'primary full')}</div>
       </div>
-    </div></div>${b.intrusion === 'alert' ? boarderAlert(b) : damagePanel ? damageControl(b) : withdrawBox()}`
+    </div></div>${b.intrusion === 'alert' ? boarderAlert(b) : b.plight?.state === 'calling' && b.paused && !damagePanel && !withdrawing ? distress(b) : damagePanel ? damageControl(b) : withdrawBox()}`
 }
 let film: ReturnType<typeof startFilm> | undefined
 // The last few things that happened on this deck. Hover the ticker to read them.
@@ -2390,6 +2429,7 @@ function renderTactics(t: Tactical) {
     ? '<b class="gold">Quiet. ' + incoming + ' more are on the way.</b> Get into cover, set overwatch and end the turn. ' : ''
   const lesson = waiting || (t.round === 1 ? 'Click blue tiles to move and red targets to shoot. ' : '')
   const buttonText = t.raid ? (t.extraction ? (carrying ? 'Extract' : 'Free hostage') : 'Disable relay') : operation || (t.extraction ? (carrying ? 'Extract' : 'Pick up') : t.drill ? 'Use console' : 'Seize bridge')
+  const aid = t.side && !aimMode && canAid(t) ? sideJobs[t.side.id] : undefined
   const u = active(t),
     options = u.ap ? moves(t, u) : []
   const preview = blastTarget >= 0 ? blastPlan(t, blastTarget, aimMode === 'grenade') : undefined
@@ -2431,6 +2471,7 @@ function renderTactics(t: Tactical) {
   const shelled = new Set(t.mortar >= 0 ? splash(t, t.mortar) : [])
   const eye = t.mortar >= 0 ? t.units[t.spotter] : undefined
   const spotter = eye?.hp && !eye.yielded && spotted(t, eye.pos) ? eye : undefined
+  const helping = (p: number) => t.side?.state === 'open' && t.side.pos === p
   const gridHTML = tacticalCells(t)
     .map((p) => {
       if (doorClosed(t, p)) {
@@ -2471,6 +2512,8 @@ function renderTactics(t: Tactical) {
       const label =
         !v && p === t.objective
           ? missionGoal
+          : !v && helping(p)
+          ? sideJobs[t.side!.id].name + ' · ' + sideJobs[t.side!.id].plea + ' Stand on it or beside it'
           : v
             ? v.yielded ? v.name + (v.bound ? ' · Prisoner' : ' · Surrendered' + (canTake(t, v) ? ' · Take prisoner · 1 AP' : ' · Move alongside to take prisoner'))
             : `${v.name} · ${v.hp} HP${shot ? ' · ' + shot + '%' : ''}${flank ? ' · Flanked' : ''}${v.suppressed ? ' · Pinned' : ''}${v.hostile ? ' · ' + v.intel + (linked(t, v) ? ' · Linked' : '') + (shot ? ' · ' + shotDamage(t, u, v) + ' damage' : '') : v.shaken ? ' · Shaken −15 aim' : ''}`
@@ -2502,6 +2545,7 @@ function renderTactics(t: Tactical) {
               ? t.extraction
                 ? icon(HeartPulse)
                 : icon(Flag)
+              : helping(p) ? icon(Users)
               : opensFlank ? icon(ArrowUpRight)
               : options.includes(p)
                 ? covered(t, p)
@@ -2515,7 +2559,7 @@ function renderTactics(t: Tactical) {
               ? 'exitTile '
               : p === t.objective
                 ? 'terminal '
-                : '') +
+                : helping(p) ? 'aidTile ' : '') +
           (v ? 'actor ' : '') +
           (v?.yielded ? 'kneeling' : v?.hostile ? 'foe' : '') +
           (tank ? ' fuel' : '') +
@@ -2540,7 +2584,8 @@ function renderTactics(t: Tactical) {
     <div class="orders${aimMode ? ' targeting' : ''}"><small>${t.raid ? deckPlan(t)!.name : battle && !t.defending ? battle.enemies[battle.index].name + ' bridge' : t.look ? mission.location : t.field ? plans[t.field.site].name : 'Squad'} / ${missionGoal}</small>
     ${t.wave ? '<div class="waveReadout">' + icon(Swords) + (incoming ? incoming + ' inbound · ' + (t.extraction && !t.raid ? 'Once you reach ' + (mission.id === 'ledger' ? 'Adair' : 'them') : t.round < t.wave ? 'Round ' + t.wave : 'Entry blocked') : living(t, true).length ? 'Reinforcements are here' : 'Nobody else is coming') + (!t.raid ? '' : t.field?.live.length ? '<span>' + icon(Zap) + ' −' + shockDamage + ' HP</span>' : '<span class="mint">Power cut</span>') + '</div>' : ''}
     ${t.mortar >= 0 ? '<div class="waveReadout mortar">' + icon(AlertTriangle) + 'Mortar lands when you end the turn · −' + mortarPower(t) + ' HP. ' + (spotter ? spotter.name + ' is aiming it. Pin them or move' : 'Spotter unseen. Move') + '</div>' : ''}
-    ${t.limit && !result(t) ? '<div class="waveReadout' + (t.limit - t.round < 3 ? ' mortar' : '') + '">' + icon(AlertTriangle) + (t.plan === 'ninth' ? 'Tolliver’s launch leaves' : t.raid === 'hunt' ? 'Captain’s shuttle leaves' : t.extraction ? 'Last lift' : 'Crew seals the bridge') + (t.round === t.limit ? ' · End of this round' : ' · End of round ' + t.limit) + '</div>' : ''}
+    ${t.limit && !result(t) ? '<div class="waveReadout' + (t.limit - t.round < 3 ? ' mortar' : '') + '">' + icon(AlertTriangle) + (t.plan === 'ninth' ? 'Tolliver’s launch leaves' : t.raid === 'hunt' ? 'Captain’s shuttle leaves' : t.chore === 'ledger' && carrying ? 'The building locks' : sealed[t.chore] ? sealed[t.chore][0] : t.extraction ? 'Last lift' : 'Crew seals the bridge') + (t.round === t.limit ? ' · End of this round' : ' · End of round ' + t.limit) + '</div>' : ''}
+    ${t.side ? `<div class="waveReadout side ${t.side.state}" title="${sideJobs[t.side.id].plea}">${icon(Users)}${sideJobs[t.side.id].name}${t.side.state === 'open' ? (t.side.by <= t.round ? ' · End of this round' : ' · End of round ' + t.side.by) : t.side.state === 'lost' ? ' · Too late' : ' · Settled'}</div>` : ''}
     ${t.fuse ? '<div class="waveReadout mortar">' + icon(Zap) + raidHelp + '</div>' : ''}
     ${canFinish(t) ? btn('finish', 'Deck clear · Finish the job ' + icon(ArrowRight), 'primary full', false, 'Nobody left to fight. Skip the walk back') : ''}
     ${t.units
@@ -2561,6 +2606,7 @@ function renderTactics(t: Tactical) {
         ),
       )
       .join('')}
+    ${aid ? `<div class="aid"><p>${aid.plea}</p>${btn('aid', aid.good.label, 'secondary', false, aid.good.detail + ' · 1 AP')}${btn('exploit', aid.bad.label, 'secondary danger', false, aid.bad.detail + ' · 1 AP')}<small>${aid.good.detail}</small><small>${aid.bad.detail}</small></div>` : ''}
     <p class="captureHint">${help.startsWith('Click') ? '' : lesson}${help}</p>
     ${t.drill || result(t) ? '' : `<p class="headcount"><b>${contacts.length}</b> in sight${unseen ? ` · <b>${unseen}</b> somewhere else` : ' · nobody else on the deck'}</p>`}
     <p class="fieldHint">${intel}</p>
@@ -2636,6 +2682,8 @@ function finish(win: boolean, hold = 0) {
     tooLate = win || !expired(tactical) ? '' :
       tactical.plan === 'ninth' ? 'You heard the launch go from the stairs. He’d left the office tidy. There’s a card on the desk with your name on it, and it says he’s sorry to have missed you.'
       : tactical.raid === 'hunt' ? 'The shuttle went while you were still working out the angles. You watched its running lights all the way to the lane. The Captain waved.'
+      : sealed[tactical.chore] ? sealed[tactical.chore][1]
+      : tactical.chore === 'ledger' && tactical.carrier >= 0 ? 'The doors came down one after another. You got the squad out through a skylight. Adair went back to the desk, and has told them nothing. Yet.'
       : tactical.extraction ? 'It went quiet in there before you got to the door. You found them sitting up against the wall. They’d heard you coming for a while.'
       : 'They welded the bridge shut from the inside and let the air out of the corridor. The squad got back to the shuttle. It wasn’t dignified.'
     // Two fights on one job make one line in the report.
@@ -2644,7 +2692,7 @@ function finish(win: boolean, hold = 0) {
       if (!before) rangerReport.push(line)
       else Object.assign(before, line, { xp: before.xp + line.xp, kills: before.kills + line.kills, rank: line.rank || before.rank, medal: line.medal || before.medal, hurt: line.hurt || before.hurt })
     }
-    squadReport.push(...account(g, tactical, win))
+    squadReport.push(...account(g, tactical, win), ...sideReport(g, tactical, win && !battle))
     // Anyone still kneeling when the shooting stops is waiting on the captain.
     if (win) captives += tactical.units.filter((u) => u.hp && u.yielded && !u.bound).length
   }
@@ -2704,6 +2752,7 @@ function finish(win: boolean, hold = 0) {
       )
     }) ?? []
   debrief.push(...squadReport)
+  if (battle) debrief.push(...plightReport(g, mission.id, battle, win))
   if (battle) recover(g, battle.flight)
   const raid = g.frontier.alarm
   const formerPact = g.war.pact
@@ -3054,6 +3103,10 @@ function command(id: string) {
     }
     if (cmd === 'turn') turnShip(battle)
     if (cmd === 'helm') steer(battle, i)
+    if (cmd === 'cover' || cmd === 'ram') {
+      rescue(battle, cmd)
+      if (!outcome(battle)) battle.paused = false
+    }
     if (cmd === 'evade') evade(battle)
     if (cmd === 'torpedo') fire(battle)
     if (cmd === 'plus' || cmd === 'minus') power(battle, i, cmd === 'plus' ? 1 : -1)
@@ -3119,6 +3172,8 @@ function command(id: string) {
       cmd === 'heal' ||
       cmd === 'guard' ||
       cmd === 'watch' ||
+      cmd === 'aid' ||
+      cmd === 'exploit' ||
       cmd === 'secure'
     ) {
       const taken = tactical.taken, speaker = active(tactical).id
@@ -3406,6 +3461,14 @@ function command(id: string) {
     case 'rebuild':
       rebuild(g, selectedRanger)
       break
+    case 'standing':
+      standOrder(g, arg!)
+      panel = 'command'
+      break
+    case 'buy':
+      purchase(g, arg as Ware)
+      panel = 'thrale'
+      break
     case 'endow':
       endow(g)
       break
@@ -3672,6 +3735,7 @@ addEventListener('keydown', (e) => {
     return
   }
   if (!e.repeat && !withdrawing) {
+    if (battle?.plight?.state === 'calling' && battle.paused && !tactical && !damagePanel && !withdrawing && /^Digit[123]$/.test(e.code)) return command(['cover', 'ram', 'pause'][Number(e.code[5]) - 1])
     if (!battle && !tactical && e.code === prefs.keys.fleet) command(panel === 'fleet' ? '' : 'fleet')
     if (battle && !tactical) {
       if (e.code === prefs.keys.damage) command('damage')

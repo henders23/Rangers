@@ -3,7 +3,7 @@ import { newQuarters, validQuarters } from './quarters.ts'
 import { newSurvey, validSurvey } from './survey.ts'
 import { validPlans } from './council.ts'
 import { newContacts, validContacts } from './contacts.ts'
-import { newCommand, upgradeCommand, validCommand } from './command.ts'
+import { newCommand, upgradeCommand, validCommand, validOrders } from './command.ts'
 import { newConduct, validConduct } from './conduct.ts'
 import { newWar, validWar } from './war.ts'
 import { newFrontier, validFrontier } from './frontier.ts'
@@ -54,6 +54,7 @@ export function decodeCheckpoint(raw: string | null): Campaign | undefined {
       else {
         saved.conduct.captives ??= 0
         saved.conduct.debt ??= 0
+        saved.conduct.locker ??= newConduct().locker
         // Six more people can have an opinion of you now.
         if (Array.isArray(saved.conduct.trust) && saved.conduct.trust.length === 6) saved.conduct.trust.push(0, 0, 0, 0, 0, 0)
         if (!validConduct(saved.conduct)) return
@@ -74,6 +75,8 @@ export function decodeCheckpoint(raw: string | null): Campaign | undefined {
       }
       saved.contacts ??= newContacts(saved.day)
       if (!validContacts(saved.contacts)) return
+      saved.orders ??= []
+      if (!validOrders(saved.orders)) return
       saved.losses ??= {}
       if (!validLosses(saved.losses)) return
       saved.plans ??= {}

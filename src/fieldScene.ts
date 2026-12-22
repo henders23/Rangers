@@ -612,6 +612,11 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
     if (t.extraction && p === t.exit) {
       add(base, 'pool', 0, 0.018, 0, 1.87, 1, 1.87, 0x17ff88)
       add(base, 'hoop', 0, 0.024, 0, 0.91, 1, 0.91, 0x54efba)
+    } else if (t.side?.state === 'open' && p === t.side.pos) {
+      add(base, 'pool', 0, 0.026, 0, 2, 1, 2, 0xa65cff)
+      add(base, 'hoop', 0, 0.023, 0, 0.92, 1, 0.92, 0xc79bff)
+      add(base, 'armor', 0, 0.12, 0, 0.34, 0.24, 0.26, 0x3a2f4d)
+      add(base, 'light', 0, 0.25, 0, 0.24, 0.03, 0.16, 0xc79bff)
     } else if (p === t.objective) {
       add(base, 'pool', 0, 0.026, 0, 2.12, 1, 2.12, 0xffae22)
       add(base, 'hoop', 0, 0.023, 0, 0.92, 1, 0.92, 0xffc74b)

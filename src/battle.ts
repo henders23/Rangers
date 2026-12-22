@@ -3,6 +3,7 @@ import { forces } from './war.ts'
 import { support } from './frontier.ts'
 import { allyHull, classes, deployed, callSign } from './fleet.ts'
 import { engineering, maintain, strike } from './engineering.ts'
+import { coverTime, patienceTime, plights, ramDamage } from './sidejobs.ts'
 import { maxHull, maxShield, worn, type Campaign, type Mission, type Ship } from './campaign.ts'
 
 export const orders = ['Attack', 'Screen', 'Hold'] as const
@@ -86,7 +87,8 @@ export { allyHull }
 export function engage(g: Campaign, m: Mission) {
   const kit = bonuses(g.command)
   if (g.survey.tech[2]) kit.reload--
-  const escorts = support(g, m)
+  const helpers = support(g, m)
+  const escorts = helpers + Number(helpers > 0 && m.side === undefined && g.orders.includes('road'))
   const allyModel: Ship = m.side === undefined ? 'escort' : forces[m.side].model
   const scale = m.id === 'dawn' ? 1.9 : m.id === 'muster' ? 1.45 : m.id === 'auction' || m.id === 'bounty' ? 1.95 : m.story >= 6 ? 1.6 : m.id === 'seal' ? 1.25 : m.story ? 1 : m.side === undefined ? Math.min(1.6, 1 + 0.07 * g.completed.length) : 1.2
   const armour = (g.hard ? 1.25 : 1) * (1 - 0.08 * worn(g, m.id))
@@ -97,7 +99,7 @@ export function engage(g: Campaign, m: Mission) {
     defense: undefined as DefenseResult | undefined,
     enemies: m.enemies.map((model, i) => ({
       ...target(model, armour * (m.side === undefined ? scale * ((m.id === 'muster' || m.id === 'auction') && i ? 0.6 : 1) : i ? 0.55 : 0.9)),
-      shield: 24 - kit.drain,
+      shield: Math.max(0, 24 - kit.drain - (g.orders.includes('guns') ? 8 : 0)),
       timer: 3.6 + i * 2.4,
       // Two ships never load their heavy volleys together.
       volleys: i,
@@ -114,6 +116,9 @@ export function engage(g: Campaign, m: Mission) {
     allies: Array.from({ length: escorts }, () => allyHull),
     // Nought is long range, one is close enough to read her name. Helm is where you're steering: open, hold, close.
     range: m.id === 'bounty' ? 0.75 : 0.5,
+    // Somebody who shouldn't be out here. Clock counts down while they ask, and while you cover them.
+    plight: plights[m.id] ? { state: 'waiting' as 'waiting' | 'calling' | 'covering' | 'saved' | 'lost' | 'rammed', at: plights[m.id].at, clock: 0, cover: coverTime - (g.orders.includes('nobody') ? 4 : 0) } : undefined,
+    widow: g.conduct.locker.widow ? 45 : 0,
     // How many missions past the middle of the story. They bring better guns.
     act: m.side === undefined ? Math.max(0, m.story - 5) : 0,
     helm: 1,
@@ -125,7 +130,7 @@ export function engage(g: Campaign, m: Mission) {
     shield: m.id === 'bounty' ? Math.round(maxShield(g) / 3) : maxShield(g),
     cap: maxShield(g),
     power: [3, 2, 1],
-    supply: 6,
+    supply: g.orders.includes('red') ? 7 : 6,
     broadside: false,
     index: 0,
     system: 0,
@@ -138,7 +143,7 @@ export function engage(g: Campaign, m: Mission) {
     boarding: false,
     offered: false,
     elapsed: 0,
-    charge: 0,
+    charge: g.orders.includes('guns') ? 0.99 : 0,
     // Four units in the batteries run hot. Enough heat starts a fire in Gunnery.
     heat: 0,
     cool: false,
@@ -327,11 +332,28 @@ export const locking = (b: Battle) => b.enemies.findIndex((e) => heavy(e) && e.t
 // Orders can be given in a pause. They can’t be given before the fight has started, or with a boarding party in the way.
 export const answering = (b: Battle) => !b.boarding && b.intrusion === 'clear' && (!b.paused || b.elapsed > 0)
 export function evade(b: Battle) {
-  if (!answering(b) || b.broadside || b.thrust > 0 || b.deck.damage[2].kind || outcome(b)) return
+  if (!answering(b) || b.plight?.state === 'covering' || b.broadside || b.thrust > 0 || b.deck.damage[2].kind || outcome(b)) return
   b.burn = 1.8
   b.thrust = 9
   b.charge = 0
   b.event = 'Burning hard. Your batteries lost their lock.'
+}
+// Stand in front of them, or make use of them, or do neither and listen.
+export function rescue(b: Battle, way: 'cover' | 'ram') {
+  const p = b.plight
+  if (p?.state !== 'calling' || outcome(b)) return
+  if (way === 'cover') {
+    p.state = 'covering'
+    p.clock = p.cover
+    b.burn = 0
+    b.event = 'You’re between them and the guns. Every volley’s coming at you, and you can’t burn clear.'
+    return
+  }
+  p.state = 'rammed'
+  b.event = 'She goes in at full burn. −' + ramDamage + '.'
+  const e = b.enemies[b.index]
+  e.shield = 0
+  hit(b, ramDamage, 'p', true)
 }
 // The torpedo tubes face forward. Turning breaks the current battery lock.
 export function turnShip(b: Battle) {
@@ -350,7 +372,9 @@ export function fire(b: Battle) {
   if (b.broadside || !answering(b) || b.ammo <= 0 || b.cooldown > 0 || outcome(b)) return
   b.ammo--
   b.cooldown = b.kit.reload
-  hit(b, b.kit.torpedo, 'p', true)
+  const extra = b.widow
+  b.widow = 0
+  hit(b, b.kit.torpedo + extra, 'p', true)
 }
 export function order(b: Battle, i: number, cmd: Order) {
   const ship = b.flight[i]
@@ -426,6 +450,19 @@ export function step(b: Battle, seconds: number, random = Math.random) {
         if (e.generator && e.hp) e.shield = Math.min(e.cap, e.shield + 1)
       })
     }
+    const p = b.plight
+    if (p?.state === 'waiting' && b.elapsed >= p.at) {
+      p.state = 'calling'
+      p.clock = patienceTime
+      b.paused = true
+      b.event = 'Distress call.'
+      break
+    }
+    if ((p?.state === 'calling' || p?.state === 'covering') && (p.clock -= dt) <= 0) {
+      p.state = p.state === 'covering' ? 'saved' : 'lost'
+      b.event = p.state === 'saved' ? 'They’re clear. You can move again.' : 'Their channel’s gone quiet.'
+    }
+    const alone = p?.state === 'covering'
     b.enemies.forEach((e, i) => {
       if (e.hp <= 0 || b.hp <= 0) return
       // A wreck on fire finishes itself, unless you’re trying to keep it.
@@ -468,8 +505,8 @@ export function step(b: Battle, seconds: number, random = Math.random) {
       if (big) e.next = e.volleys + (b.act > 0 && b.enemies.length === 1 && (e.paired = !e.paired) ? 0 : b.erratic && random() < 0.5 ? 1 : 2)
       const candidates = b.allies.map((hp, i) => (hp > 0 ? i : -1)).filter((i) => i >= 0)
       const turn = b.turn++
-      const ally = turn % 2 === 0 && !big ? candidates[0] : undefined
-      const escort = intercept(b, turn, ally !== undefined)
+      const ally = turn % 2 === 0 && !big && !alone ? candidates[0] : undefined
+      const escort = alone ? undefined : intercept(b, turn, ally !== undefined)
       // A disabled battery cannot strike the shuttle. Point defense can still hit Vanguard.
       const damage = e.gun ? Math.round((e.model === 'machine' ? 13 : 11) * (1 + 0.03 * b.act) * (big ? heavyFactor * Math.max(1, bite(b)) : bite(b))) : 5
       // Belt armour stops the ordinary rounds. It was never going to stop the big ones.
@@ -487,7 +524,7 @@ export function step(b: Battle, seconds: number, random = Math.random) {
         return
       }
       const miss =
-        ally === undefined &&
+        ally === undefined && !alone &&
         (b.burn > 0 || (!b.broadside &&
         !b.deck.damage[2].kind &&
         random() < 0.13 * (1.2 - 0.4 * b.range) * b.power[2] + (b.power[2] ? b.kit.evade : 0)))

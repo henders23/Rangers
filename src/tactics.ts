@@ -1,3 +1,4 @@
+import { sideJobs } from './sidejobs.ts'
 import { raids, setPieces, shockDamage, strikeTeam, raidWave, waveRound, type Raid, type StoryPlan } from './operations.ts'
 import { equipEnemy, staff, missionForce, shipForce, type Body, type Force, type Faction } from './opposition.ts'
 import { fieldCells, fieldWidth, heightAt, installField, passable, type Battlefield, type Site } from './battlefield.ts'
@@ -154,6 +155,14 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
     fuse: 0,
     // The last round this can still be done in. Zero when nobody's counting.
     limit: 0,
+    // Which story deck this is, and the other job that's going on there.
+    chore: '',
+    side: undefined as { id: string; pos: number; by: number; state: 'open' | 'good' | 'bad' | 'lost' } | undefined,
+    // Something out of a box from Mrs Thrale.
+    rush: false,
+    // Rounds to get out once you've lifted what you came for.
+    lockdown: 6,
+    burners: 0,
     // Reinforcements reach a deck on this round. Zero means none are coming.
     wave: 0,
     intel: false,
@@ -239,6 +248,8 @@ export function strike(g: Campaign, job: Raid | StoryPlan) {
   t.raid = raid
   t.plan = own
   if (own) t.tier = tiers[own]
+  if (own) t.chore = own
+  if (own === 'toll') t.limit = 10
   t.force = plan.force
   t.extraction = raid === 'hostage'
   if (raid === 'hunt') t.limit = 8
@@ -246,7 +257,7 @@ export function strike(g: Campaign, job: Raid | StoryPlan) {
   if (raid === 'sabotage') t.recorder = 0
   t.units.push(unit('', 0, 7, true), unit('', 0, 6, true), unit('', 0, 6, true))
   expand(t, plan.site)
-  t.log = 'High ground grants +12 aim. Use the cyan stairs to reach the upper deck.'
+  t.log = (t.side ? sideJobs[t.side.id].plea + ' ' : '') + 'High ground grants +12 aim. Use the cyan stairs to reach the upper deck.'
   return t
 }
 
@@ -316,7 +327,41 @@ export function expand(t: Tactical, site: Site, breach = false) {
   installField(t, site, breach)
   if (fresh && t.green) staff(t)
   if (fresh) reinforce(t)
+  if (fresh && t.chore) placeSide(t)
   updateSight(t)
+}
+// Somewhere you'd have to go out of your way to get to, but not so far that nobody would.
+function placeSide(t: Tactical) {
+  const job = sideJobs[t.chore]
+  if (!job) return
+  const home = approach(t, t.exit, true)
+  const goals = [t.objective, t.recorder].filter((p) => p >= 0).map((p) => approach(t, p, true))
+  if (!goals.length) goals.push(approach(t, t.units.find((u) => u.leader)?.pos ?? t.exit, true))
+  const taken = new Set(t.units.map((u) => u.pos))
+  const detour = (p: number) => Math.min(...goals.map((m) => m.get(p) ?? 0))
+  const spots = fieldCells.filter((p) => home.has(p) && home.get(p)! >= 7 && home.get(p)! <= 13 && detour(p) >= 4 && p !== t.exit &&
+    // Not on the other side of a wall you started next to.
+    t.units.every((u) => u.hostile || distance(u.pos, p, t.field) > 4) &&
+    !t.cover.includes(p) && !taken.has(p) && !t.field!.live.includes(p) && !t.field!.steps.includes(p))
+  const pos = spots.sort((a, b) => Math.min(9, detour(b)) - Math.min(9, detour(a)) || home.get(b)! - home.get(a)! || a - b)[0]
+  if (pos === undefined) return
+  t.side = { id: t.chore, pos, by: job.by, state: 'open' }
+  t.log = job.plea
+}
+export function canAid(t: Tactical) {
+  const u = active(t), s = t.side
+  return !!s && s.state === 'open' && !!u?.hp && !!u.ap && !result(t) && distance(u.pos, s.pos, t.field) <= 1 && heightAt(t.field, u.pos) === heightAt(t.field, s.pos)
+}
+function settleHere(t: Tactical, bad: boolean) {
+  const s = t.side!, way = sideJobs[s.id][bad ? 'bad' : 'good'], foes = living(t, true)
+  s.state = bad ? 'bad' : 'good'
+  active(t).support++
+  t.log = way.log
+  if (way.trick === 'blast') for (const v of foes) injure(t, active(t), v, 4)
+  if (way.trick === 'flinch') for (const v of t.units) if (v.hostile) v.accuracy -= 15
+  if (way.trick === 'nerve') t.nerve = Math.max(t.nerve, 0.95)
+  if (way.trick === 'delay' && t.units.some((v) => v.inbound)) t.wave += 2
+  if (way.trick === 'wait' && t.limit) t.limit++
 }
 // Story jobs have their own idea of how hard they are, so getting better at this means something.
 const tiers: Record<string, number> = { relay: 0.3, voices: 1, witness: 1.6, sanctuary: 2, toll: 2.4, errand: 2.6, ledger: 2.8, ninth: 3, signal: 3 }
@@ -628,6 +673,7 @@ export const canFinish = (t: Tactical) =>
   !!t.field && !result(t) && t.objective >= 0 && !living(t, true).length && !t.units.some((u) => u.inbound)
 export function finish(t: Tactical) {
   if (!canFinish(t)) return
+  if (t.side?.state === 'open') t.side.state = 'good'
   t.recorder = -1
   t.secured = true
   t.log = 'Deck secure. The squad finishes the job.'
@@ -635,14 +681,16 @@ export function finish(t: Tactical) {
 
 export function act(
   t: Tactical,
-  cmd: 'take' | 'execute' | 'grenade' | 'suppress' | 'melee' | 'open' | 'break' | 'move' | 'shoot' | 'guard' | 'heal' | 'secure' | 'watch',
+  cmd: 'aid' | 'exploit' | 'take' | 'execute' | 'grenade' | 'suppress' | 'melee' | 'open' | 'break' | 'move' | 'shoot' | 'guard' | 'heal' | 'secure' | 'watch',
   v = 0,
   random = Math.random,
 ) {
   const u = active(t)
   if (result(t) || !u?.hp || !u.ap) return
   const killsBefore = u.kills
-  if (cmd === 'take' && t.units[v] && canTake(t, t.units[v])) {
+  if ((cmd === 'aid' || cmd === 'exploit') && canAid(t)) {
+    settleHere(t, cmd === 'exploit')
+  } else if (cmd === 'take' && t.units[v] && canTake(t, t.units[v])) {
     t.units[v].bound = true
     t.taken++
     u.support++
@@ -688,12 +736,14 @@ export function act(
       t.log = t.post ? 'Jammer offline. The duty log is on the second console.' : t.raid ? 'Floor relay offline. Climb the stairs to the second relay.' : 'Access restored. Recover the recorder at the new gold marker.'
     } else if (t.extraction && t.carrier < 0) {
       t.carrier = u.id
-      t.limit = 0
+      // Lifting Adair trips something. The building starts locking its doors.
+      t.limit = t.chore === 'ledger' ? Math.max(t.limit, t.round + t.lockdown) : 0
       t.objective = t.exit
       t.log = u.name + (t.raid ? ' has the hostage.' : ' has the engineer.') + ' Return to the green airlock.'
     } else if (t.raid === 'sabotage') {
       // Cutting the line is the easy half.
       t.fuse = t.round + 2
+      t.limit = 0
       for (const e of living(t, true)) e.alert = true
       t.log = 'Both relays down. The line’s going critical, and everything on this floor knows who did it. Hold for two rounds.'
     } else {
@@ -970,10 +1020,15 @@ export function endTurn(t: Tactical, random = Math.random) {
   waver(t)
   if (t.field && !t.drill && !t.defending && !result(t)) range(t)
   for (const e of t.units) e.suppressed = false
+  if (t.side?.state === 'open' && t.round >= t.side.by) {
+    t.side.state = 'lost'
+    t.log += '  ·  ' + sideJobs[t.side.id].lost
+  }
   t.round++
   t.medkit = true
   for (const u of living(t, false)) {
-    u.ap = 2
+    // Up, up, and then down.
+    u.ap = t.rush && t.round === 2 ? 3 : t.rush && t.round === 4 ? 1 : 2
     if (u.path.includes('repair')) u.hp = Math.min(u.max, u.hp + 1)
     u.guard = u.role === 'Shield'
     u.watch = 0
@@ -1001,6 +1056,8 @@ export function storyDeck(id: string, kits: boolean, roster: Roster) {
   const t = rescue ? extraction(kits, roster) : deploy(id === 'rescue', kits, roster)
   t.force = missionForce(id, roster.rescues)
   t.tier = tiers[id]
+  if (Object.hasOwn(sideJobs, id)) t.chore = id
+  if (['sanctuary', 'errand', 'signal'].includes(id)) t.limit = id === 'signal' ? 11 : 10
   const maps: Record<string, number[]> = {
     voices: [2, 5, 12, 17, 21, 26, 30, 35, 38, 44],
     witness: [3, 10, 14, 17, 19, 27, 30, 36, 42],

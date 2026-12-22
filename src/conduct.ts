@@ -1,6 +1,8 @@
 import type { Campaign } from './campaign.ts'
 import type { Tactical } from './tactics.ts'
 import { onWatch } from './quarters.ts'
+import { plights, sideJobs } from './sidejobs.ts'
+import type { Battle } from './battle.ts'
 
 // The charter has two pages that matter. Page one is search and rescue. Page
 // nine lets a captain settle with whoever made the rescue necessary. Every
@@ -29,6 +31,8 @@ export const newConduct = () => ({
   debt: 0,
   deeds: {} as Record<string, string>,
   trust: Array.from({ length: 12 }, () => 0),
+  // What Mrs Thrale has sold you. The first two get used up.
+  locker: { red: 0, rota: 0, burners: 0, widow: 0, hush: 0 },
 })
 export type Conduct = ReturnType<typeof newConduct>
 export const limit = 3
@@ -41,7 +45,8 @@ export function validConduct(c: Conduct) {
     !!c.deeds && typeof c.deeds === 'object' && !Array.isArray(c.deeds) &&
     Object.values(c.deeds).every((v) => typeof v === 'string') &&
     Array.isArray(c.trust) && c.trust.length === 12 &&
-    c.trust.every((n) => Number.isInteger(n) && Math.abs(n) <= limit)
+    c.trust.every((n) => Number.isInteger(n) && Math.abs(n) <= limit) &&
+    !!c.locker && ['red', 'rota', 'burners', 'widow', 'hush'].every((k) => nat(c.locker[k as 'red']) && c.locker[k as 'red'] <= 9)
   )
 }
 
@@ -84,6 +89,25 @@ export function brace(g: Campaign, t: Tactical, mission = '') {
     const last = t.units.findLastIndex((u) => u.inbound)
     if (last >= 0) t.units.splice(last, 1)
   }
+  if (t.side) t.side.by += Number(g.orders.includes('nobody')) - Number(g.hard)
+  // The late decks don't wait for ever, and on hard they wait less.
+  // Every time you come back, somebody has bought you a bit longer.
+  if (t.chore && t.limit) t.limit += (g.hard ? (t.chore === 'ninth' ? -1 : -2) : 0) + (g.losses[mission] ?? 0)
+  t.lockdown += (g.losses[mission] ?? 0) - Number(g.hard)
+  const locker = g.conduct.locker
+  if (!t.drill && !t.defending) {
+    if (locker.red) {
+      locker.red--
+      t.rush = true
+    }
+    if (locker.rota && t.units.some((u) => u.inbound)) {
+      locker.rota--
+      if (t.extraction && !t.raid) t.grace += 2
+      else if (t.wave) t.wave += 2
+    }
+  }
+  t.burners = locker.burners ? 3 : 0
+  const quick = Number(t.rush) + Number(g.orders.includes('warning'))
   const second = t.units.find((u) => u.lead)
   if (second?.lead === 'plan') {
     if (t.extraction && !t.raid) t.grace++
@@ -102,6 +126,8 @@ export function brace(g: Campaign, t: Tactical, mission = '') {
         if (second.lead === 'care') u.hp = u.max += 2
         if (second.lead === 'stores') u.spare++
       }
+      if (g.orders.includes('carry')) u.hp = u.max += 2
+      if (quick) u.ap = 3
       const trust = g.conduct.trust[u.id]
       u.accuracy += steadiness(trust) + (ear === 2 ? 5 : 0)
       u.devoted = trust === limit
@@ -565,6 +591,28 @@ export function account(g: Campaign, t: Tactical, won = true) {
     ...gone,
   ]
 }
+// The other people on the deck, and what you did about them. Only counted once the job's done.
+export function sideReport(g: Campaign, t: Tactical | undefined, won: boolean) {
+  const job = t?.side && sideJobs[t.side.id]
+  if (!job || !won) return []
+  const { state, id } = t.side!
+  g.conduct.deeds['side-' + id] = state === 'good' || state === 'bad' ? state : 'lost'
+  if (state === 'good' || state === 'bad') {
+    const way = job[state]
+    apply(g, way)
+    return [way.after + (way.credits ? ' +' + way.credits + ' CR' : '') + (way.morale ? ' ' + (way.morale > 0 ? '+' : '−') + Math.abs(way.morale) + ' morale' : '')]
+  }
+  apply(g, { morale: -8 })
+  return [job.missed]
+}
+export function plightReport(g: Campaign, mission: string, b: Battle | undefined, won: boolean) {
+  const p = b?.plight, story = plights[mission]
+  if (!p || !story || !won || p.state === 'waiting') return []
+  const end = p.state === 'lost' ? 'lost' : p.state === 'rammed' ? 'rammed' : 'saved'
+  g.conduct.deeds['side-' + mission] = end
+  apply(g, end === 'saved' ? { mercy: 1, morale: 8 } : end === 'rammed' ? { dread: 2, morale: -6, trust: [[A, -1]] } : { morale: -6 })
+  return [story[end] + (end === 'saved' ? ' Page one +1 · +8 morale' : end === 'rammed' ? ' Page nine +2 · −6 morale' : '')]
+}
 export const ransom = 60
 
 // The first three signed for the duration. The others can hang up the rifle,
@@ -721,6 +769,13 @@ export function legacy(g: Campaign) {
   if (d.muster === 'claim') say('muster', 'The lifeboat channel at Haven has a recording on it now. It says to try somebody else.')
   if (d.muster === 'everyone') say('muster', 'There’s a reunion every year, sixty-one boats, both sides. There are three empty moorings, and nobody parks in them.')
   if (d.signal === 'cover') say('signal', 'There’s a medal ceremony for the listening post. Two of the kids don’t turn up. One of them has started talking.')
+  if (d['side-sanctuary'] === 'good') say('sanctuary', 'There’s a branch in the grove that hums when Vanguard’s in the lane. Nine thousand people, all slightly flat.')
+  if (d['side-toll'] === 'bad') say('toll', 'Four cleaners run a tea stall at the toll house now. There’s a photograph of you behind the counter, so they’ll know you.')
+  if (d['side-errand'] === 'good') say('errand', 'Arno Achterberg lived to be ninety. He was buried with a rifle battery, and it still had some charge in it.')
+  if (d['side-ledger'] === 'good') say('ledger', 'Three hundred and twelve claims are paid in full. Adair signs every cheque twice, to be sure.')
+  if (d['side-signal'] === 'good') say('signal', 'The one night home has a reply on it now. She’d waited until she was ninety-four, and then she’d picked up.')
+  if (d['side-muster'] === 'rammed') say('muster', 'Nobody will pilot Vanguard into Haven any more. You find your own way in.')
+  if (d['side-auction'] === 'rammed') say('auction', 'Lot Four is a debris field, with a charted name. AX-4 asked for the name to be a number: eleven hundred.')
   const said = g.quarters.told
   if (said.stowaway === 'gun') say('quarters', 'The stowaway makes corporal. She’s never found out what Vale crossed off her file, or how many times.')
   else if (said.stowaway === 'galley') say('quarters', 'The stowaway runs the galley now. The food’s still terrible. There’s a waiting list to transfer aboard.')
