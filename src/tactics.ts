@@ -134,9 +134,12 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
     meds: 2,
     // A tile somebody is ranging a mortar on, and who is doing it.
     mortar: -1,
+    shells: 0,
     spotter: -1,
     // Blackout Protocol: the round the overloaded line finally goes.
     fuse: 0,
+    // The last round this can still be done in. Zero when nobody's counting.
+    limit: 0,
     // Reinforcements reach a deck on this round. Zero means none are coming.
     wave: 0,
     intel: false,
@@ -162,6 +165,7 @@ export function extraction(kits: boolean, roster: Roster) {
   const t = deploy(true, kits, roster)
   t.extraction = true
   t.objective = 22
+  t.limit = 9
   t.log = 'Find the engineer at the gold marker. Return to the green airlock.'
   return t
 }
@@ -184,6 +188,7 @@ export function boardShip(
   t.weakened = !powered
   const layout = model === 'machine' || model === 'alien' ? layouts[model] : layouts.raider
   t.objective = layout.objective
+  t.limit = 10
   t.cover = layout.cover.slice()
   t.walls = [layout.cover[2], layout.cover[5]]
   const landing = breach ? [0, 8, 16] : [8, 24, 41]
@@ -218,6 +223,7 @@ export function strike(g: Campaign, raid: Raid) {
   t.raid = raid
   t.force = plan.force
   t.extraction = raid === 'hostage'
+  if (raid === 'hunt') t.limit = 8
   if (raid !== 'hunt') t.objective = 0
   if (raid === 'sabotage') t.recorder = 0
   t.units.push(unit('', 0, 7, true), unit('', 0, 6, true), unit('', 0, 6, true))
@@ -226,8 +232,9 @@ export function strike(g: Campaign, raid: Raid) {
   return t
 }
 
+export const expired = (t: Tactical) => t.limit > 0 && t.round > t.limit
 export function result(t: Tactical) {
-  if (!living(t, false).length) return 'lost'
+  if (!living(t, false).length || expired(t)) return 'lost'
   if (t.raid === 'hunt') return t.units.some((u) => u.leader && u.hp) ? '' : 'won'
   if (t.defending && t.round > defenseRounds && living(t, true).length) return 'lost'
   if (t.fuse) return t.round >= t.fuse || !living(t, true).length ? 'won' : ''
@@ -648,6 +655,7 @@ export function act(
       t.log = t.post ? 'Jammer offline. The duty log is on the second console.' : t.raid ? 'Floor relay offline. Climb the stairs to the second relay.' : 'Access restored. Recover the recorder at the new gold marker.'
     } else if (t.extraction && t.carrier < 0) {
       t.carrier = u.id
+      t.limit = 0
       t.objective = t.exit
       t.log = u.name + (t.raid ? ' has the hostage.' : ' has the engineer.') + ' Return to the green airlock.'
     } else if (t.raid === 'sabotage') {
@@ -716,7 +724,8 @@ export function act(
 }
 // Two turns on one tile is long enough for somebody to work out the angle.
 export const patience = 2
-export const mortarPower = 4
+// The first shell is a guess. They correct from there.
+export const mortarPower = (t: Tactical) => 4 + Math.min(2, t.shells >> 1)
 export const splash = (t: Tactical, center: number) => fieldCells.filter((p) => distance(p, center, t.field) <= 1)
 function range(t: Tactical) {
   const squad = living(t, false)
@@ -746,10 +755,12 @@ function bombard(t: Tactical, events: string[]) {
   }
   const cells = splash(t, at)
   const victims = t.units.filter((v) => v.hp && cells.includes(v.pos) && heightAt(t.field, v.pos) === heightAt(t.field, at))
-  for (const v of victims) injure(t, by, v, mortarPower)
+  const power = mortarPower(t)
+  t.shells++
+  for (const v of victims) injure(t, by, v, power)
   const ids = victims.map((v) => t.units.indexOf(v))
   t.cues.push({ kind: 'blast', actor: t.units.indexOf(by), from: by.pos, to: at, grenade: true, victims: ids, down: ids.filter((i) => !t.units[i].hp) })
-  events.push(victims.length ? 'Mortar · ' + victims.map((v) => v.name + ' −' + soak(v, mortarPower)).join(', ') : 'The mortar hits an empty floor')
+  events.push(victims.length ? 'Mortar · ' + victims.map((v) => v.name + ' −' + soak(v, power)).join(', ') : 'The mortar hits an empty floor')
 }
 // Measure melee routes around the riser instead of chasing a Ranger
 // straight into the side of an elevated platform.
@@ -778,6 +789,7 @@ function march(t: Tactical, e: Unit, route: number[], random: () => number, even
     if (!e.hp) return
   }
 }
+const holding = 'They’ve seen your firing line. They’re waiting for the mortar'
 // Out of contact, an alerted enemy closes on the nearest Ranger and opens doors to do it.
 function stalk(t: Tactical, e: Unit, random: () => number, events: string[]) {
   const squad = living(t, false)
@@ -794,7 +806,15 @@ function stalk(t: Tactical, e: Unit, random: () => number, events: string[]) {
   const routes = paths(t, e)
   const dest = [...routes.keys()].sort((a, b) =>
     (cost.get(a) ?? 99) + (t.field!.live.includes(a) ? 6 : 0) - (cost.get(b) ?? 99) - (t.field!.live.includes(b) ? 6 : 0))[0]
-  march(t, e, routes.get(dest)!, random, events)
+  // Nobody walks round a corner into guns that have been pointing at it since last turn.
+  const route = routes.get(dest)!
+  const line = squad.filter((u) => u.watch && u.stood === u.pos)
+  const seen = line.length > 1 && (t.shells || t.mortar >= 0) ? route.findIndex((p) => line.some((u) => visible(t, u.pos, p) && distance(u.pos, p, t.field) <= u.range)) : -1
+  if (seen >= 0 && !spotted(t, e.pos)) {
+    route.length = seen
+    if (!events.includes(holding)) events.push(holding)
+  }
+  march(t, e, route, random, events)
   updateSight(t)
   const target = squad.find((u) => u.hp && chance(t, e, u))
   // Coming through the door costs them their aim.

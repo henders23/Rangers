@@ -285,3 +285,17 @@ test('rifles track elevation during the shot and settle after firing', () => {
   const reply = sequence([{ ...cue, actor: 5, target: 1, from: cue.to, to: cue.from }], true)
   assert.equal(pose(t, 5, reply, reply.duration * 0.3).pitch, -angle)
 })
+
+test('the hunt has a clock, and a rescue stops counting once somebody is carried', () => {
+  const g = newGame()
+  const t = strike(g, 'hunt')
+  assert.ok(t.limit > 0)
+  t.round = t.limit
+  assert.equal(result(t), '')
+  t.round++
+  assert.equal(result(t), 'lost')
+  t.units.find((u) => u.leader)!.hp = 0
+  t.round = t.limit
+  assert.equal(result(t), 'won')
+  assert.equal(strike(g, 'sabotage').limit, 0)
+})

@@ -193,7 +193,7 @@ import {
 import { decodeCheckpoint } from './save.ts'
 import { assignDuty, duties, fit as spareHand, hearOut, knock, onWatch, posted, scenes, type Duty, type Scene } from './quarters.ts'
 import { duePromotion, eligible, leads, medals, met, overlooked, pasts, pay, promote, relieve, vacancies } from './roster.ts'
-import { mortarPower, pinPower, splash } from './tactics.ts'
+import { expired, mortarPower, pinPower, splash } from './tactics.ts'
 import { account, bond, endow, fundPrice, gifts, name as reputationName, names, raise, ransom, recall, reckoning, refuses, remark, settle as answer, steadiness, type Option, type Reckoning } from './conduct.ts'
 import { canExecute, canFinish, canTake, finish as wrap } from './tactics.ts'
 import {
@@ -1261,6 +1261,8 @@ function importSave() {
   input.click()
 }
 let captured = ''
+// Said on the way home when the clock beat the squad.
+let tooLate = ''
 let debrief: string[] = []
 function report() {
   const choices = options(g)
@@ -1275,7 +1277,7 @@ function report() {
     (won
       ? `<p>${summary}</p><div class="line gold">${icon(Coins)} +${money(mission.reward)}</div>${captured ? '<div class="line mint">' + icon(Flag) + ' ' + captured + ' captured · +' + money(prizeBonus) + '</div>' : ''}`
       : (mission.capture ? '<p>The Warden was not secured. Try the capture again.</p>' : '') +
-        (mission.enemies.length
+        (tooLate ? '<p>' + tooLate + '</p>' : mission.enemies.length
           ? '<p>You got towed home. The yard’s done enough to keep the air in, and nobody’s mentioned it, loudly. There’s still work on the board.</p>'
           : '<p>The shuttle came back without what it went for. Nobody talks in the lock. Somebody hoses the floor down, and the job’s still on the board.</p>')) +
     (rangerReport.length
@@ -2281,7 +2283,7 @@ function renderTactics(t: Tactical) {
           (opensFlank ? ' opportunity' : '') +
           (v === u ? ' chosen' : ''),
         aimMode ? !special : v?.yielded ? !canTake(t, v) : (v ? (v.hostile ? !shot : !v.ap) : !options.includes(p)),
-        [label, shelled.has(p) && 'Mortar · −' + mortarPower + ' HP when the turn ends', hazard && 'Live conduit · −' + shockDamage + ' HP at round end', stairs && 'Stairs',
+        [label, shelled.has(p) && 'Mortar · −' + mortarPower(t) + ' HP when the turn ends', hazard && 'Live conduit · −' + shockDamage + ' HP at round end', stairs && 'Stairs',
           generator && 'Generator · Use Break cover to cut power', entry && 'Reinforcement entry'].filter(Boolean).join(' · '),
         camera.tileStyle(p, !!v),
       )
@@ -2291,7 +2293,8 @@ function renderTactics(t: Tactical) {
     <div class="board${t.field ? ' wide' : ''}">${gridHTML}</div>${camera.step ? '<small class="panHint">Right-drag to pan · Wheel to zoom</small>' : ''}
     <div class="orders${aimMode ? ' targeting' : ''}"><small>${t.raid ? raids[t.raid].name : battle && !t.defending ? battle.enemies[battle.index].name + ' bridge' : t.field ? plans[t.field.site].name : 'Squad'} / ${missionGoal}</small>
     ${t.wave ? '<div class="waveReadout">' + icon(Swords) + (incoming ? incoming + ' inbound · ' + (t.extraction && !t.raid ? 'When you reach the engineer' : t.round < t.wave ? 'Round ' + t.wave : 'Entry blocked') : 'Reinforcements are here') + (!t.raid ? '' : t.field?.live.length ? '<span>' + icon(Zap) + ' −' + shockDamage + ' HP</span>' : '<span class="mint">Power cut</span>') + '</div>' : ''}
-    ${t.mortar >= 0 ? '<div class="waveReadout mortar">' + icon(AlertTriangle) + 'Mortar lands when you end the turn · −' + mortarPower + ' HP</div>' : ''}
+    ${t.mortar >= 0 ? '<div class="waveReadout mortar">' + icon(AlertTriangle) + 'Mortar lands when you end the turn · −' + mortarPower(t) + ' HP</div>' : ''}
+    ${t.limit && !result(t) ? '<div class="waveReadout' + (t.limit - t.round < 3 ? ' mortar' : '') + '">' + icon(AlertTriangle) + (t.raid === 'hunt' ? 'Captain’s shuttle leaves' : t.extraction ? 'They stop waiting for you' : 'Crew seals the bridge') + (t.round === t.limit ? ' · End of this round' : ' · End of round ' + t.limit) + '</div>' : ''}
     ${t.fuse ? '<div class="waveReadout mortar">' + icon(Zap) + raidHelp + '</div>' : ''}
     ${canFinish(t) ? btn('finish', 'Deck clear · Finish the job ' + icon(ArrowRight), 'primary full', false, 'Nobody left to fight. Skip the walk back') : ''}
     ${t.units
@@ -2372,6 +2375,10 @@ function finish(win: boolean, hold = 0) {
     return
   }
   if (tactical) {
+    tooLate = win || !expired(tactical) ? '' :
+      tactical.raid === 'hunt' ? 'The shuttle went while you were still working out the angles. You watched its running lights all the way to the lane. The Captain waved.'
+      : tactical.extraction ? 'It went quiet in there before you got to the door. You found them sitting up against the wall. They’d heard you coming for a while.'
+      : 'They welded the bridge shut from the inside and let the air out of the corridor. The squad got back to the shuttle. It wasn’t dignified.'
     // Two fights on one job make one line in the report.
     for (const line of settleSquad(g, tactical, win)) {
       const before = rangerReport.find((r) => r.id === line.id)
@@ -2513,6 +2520,7 @@ function launch() {
   if ((!mission.enemies.length || mission.capture) && !ready(g)) return
   squadReport = []
   rangerReport = []
+  tooLate = ''
   captives = 0
   g.quarters.tally = {}
   panel = ''
@@ -2840,6 +2848,7 @@ function command(id: string) {
         debrief = []
         squadReport = []
         rangerReport = []
+        tooLate = ''
         panel = ''
         stage = ''
         underway = true
