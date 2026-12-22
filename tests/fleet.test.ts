@@ -2,7 +2,7 @@ import test from 'node:test'
 import { fight } from './captain.ts'
 import assert from 'node:assert/strict'
 import { missions, newGame, resolve, prizeBonus, story } from '../src/campaign.ts'
-import { engage, order, step, embark, disembark } from '../src/battle.ts'
+import { hullLeft, engage, canBoard, order, step, embark, disembark } from '../src/battle.ts'
 import { commission, deployed, recover, patrol, repairEscort, toggleEscort } from '../src/fleet.ts'
 import { readCheckpoint } from '../src/save.ts'
 
@@ -57,19 +57,25 @@ test('screen takes armored hits, hold stops firing and attack does full damage',
   b.power = [0, 0, 0]
   order(b, 0, 'Screen')
   order(b, 1, 'Hold')
-  step(b, 3.7, () => 1)
-  assert.equal(b.shield, 40)
-  assert.equal(b.flight[0].hp, 85 - 4)
+  const e = b.enemies[0]
+  Object.assign(e, { to: 'f0', timer: 0.05, next: 9 })
+  step(b, 0.1, () => 1)
+  assert.equal(b.shield, b.cap)
+  assert.equal(b.flight[0].hp, 85 - 5, 'ten on the repair bill, less her plating')
   assert.equal(b.flight[1].hp, 70)
+  assert.equal(e.to, 'f0', 'she’ll take the next one too')
+  step(b, 11, () => 1)
   assert.ok(!b.shots.some((s) => s.from === 'f1'))
-  assert.ok(b.shots.some((s) => s.to === 'f0'))
   order(b, 0, 'Hold')
   order(b, 1, 'Attack')
-  b.enemies[0].shield = 0
-  b.enemies[0].generator = 0
-  step(b, 4.8, () => 1)
-  assert.equal(b.enemies[0].max - b.enemies[0].hp, 11)
-  assert.equal(b.shield, 29)
+  b.shots.length = 0
+  e.shield = 0
+  e.timer = 1e6
+  e.rooms[1].out = true
+  b.flight[1].timer = 0.01
+  const hull = e.hp
+  step(b, 0.05, () => 1)
+  assert.equal(hull - e.hp, 2)
 })
 test('wing holds fire during boarding, preserves orders and is never reinforced mid-battle', () => {
   const g = newGame()
@@ -77,9 +83,8 @@ test('wing holds fire during boarding, preserves orders and is never reinforced 
   commission(g, 'machine', 1)
   const b = engage(g, line)
   b.disable = true
-  b.paused = false
   order(b, 1, 'Screen')
-  step(b, 90, () => 1)
+  fight(b, () => 1, canBoard)
   assert.ok(b.paused)
   assert.ok(embark(b))
   const before = structuredClone(b.flight)
@@ -90,7 +95,7 @@ test('wing holds fire during boarding, preserves orders and is never reinforced 
   assert.deepEqual(b.flight, before)
   assert.equal(fight(b), 'won')
   recover(g, b.flight)
-  resolve(g, line, true, b.hp, b.captured, b.capturedFraction)
+  resolve(g, line, true, hullLeft(b), b.captured, b.capturedFraction)
   assert.equal(g.fleet.length, 3)
   assert.equal(g.fleet[2].sorties, 0)
   assert.ok(!g.fleet[2].active)

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { engage, heatTime, heavy, step } from '../src/battle.ts'
+import { engage, step } from '../src/battle.ts'
 import { missions, newGame } from '../src/campaign.ts'
 import { endow, fundPrice, limit } from '../src/conduct.ts'
 import { rebuild } from '../src/roster.ts'
@@ -9,21 +9,6 @@ import { decide, epilogue, lastThings, lastWords, options, watch } from '../src/
 import { distance, expand, storyDeck } from '../src/tactics.ts'
 
 const mission = (id: string) => missions.find((m) => m.id === id)!
-
-test('four units in the batteries start a fire, three never do', () => {
-  for (const power of [3, 4]) {
-    const b = engage(newGame(), mission('echo'))
-    b.enemies.forEach((e) => ((e.hp = e.max = 9999), (e.timer = 1e6)))
-    b.paused = false
-    b.power = [power, 1, 1]
-    let fires = 0
-    for (let i = 0; i < (heatTime + 1) * 20; i++) {
-      step(b, 0.05)
-      fires += Number(b.event.startsWith('Batteries overheated'))
-    }
-    assert.equal(fires > 0, power === 4)
-  }
-})
 
 test('late crews stop keeping time with their heavy salvos', () => {
   const gaps = (id: string) => {
@@ -35,17 +20,20 @@ test('late crews stop keeping time with their heavy salvos', () => {
     b.paused = false
     b.power = [0, 0, 0]
     const at: number[] = []
+    let shots = 0, last = 0
     for (let i = 0; i < 4000; i++) {
       b.hp = 100
-      const e = b.enemies[0], due = heavy(e), n = e.volleys
+      const e = b.enemies[0], due = e.big
+      if (!due && e.volleys !== last) shots++
+      last = e.volleys
       step(b, 0.05, roll)
       b.paused = false
-      if (due && e.volleys > n) at.push(n)
+      if (due && !e.big) at.push(shots)
     }
     return new Set(at.slice(1).map((n, i) => n - at[i]))
   }
-  assert.deepEqual(gaps('echo'), new Set([3]))
-  assert.deepEqual(gaps('dawn'), new Set([1, 2, 3]))
+  assert.deepEqual(gaps('echo'), new Set([2]))
+  assert.deepEqual(gaps('dawn'), new Set([1, 2]))
 })
 
 test('the ending plays every line of the epilogue, and a volunteer is really gone', () => {

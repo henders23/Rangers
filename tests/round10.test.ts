@@ -128,17 +128,17 @@ test('whoever has the conn gets one order', () => {
     b.paused = false
     step(b, 0.5, () => 0.99)
     b.shield = 1
-    b.hp -= 30
-    b.enemies[0].volleys = b.enemies[0].next
+    b.hp -= 8
+    Object.assign(b.enemies[0], { big: true, timer: 5, load: 7 })
     const was = structuredClone({ hp: b.hp, foe: b.enemies.map((e) => ({ ...e })) })
     b.paused = false
     callOut(b)
     assert.equal(b.call.left, 0)
     const e = b.enemies[0]
     const checks: (() => boolean)[] = [
-      () => b.hp === Math.min(b.full, was.hp + 20), () => b.shield === Math.min(b.cap, 1 + Math.round(b.cap * 0.6)), () => b.doors > 0, () => b.rush > 0, () => b.clean,
-      () => b.ammo === b.kit.ammo && e.hp < was.foe[0].hp, () => e.shield === 0 && e.generator < was.foe[0].generator, () => b.ghost > 0,
-      () => e.timer > was.foe[0].timer, () => e.next > was.foe[0].next,
+      () => b.hp === Math.min(b.full, was.hp + 4), () => b.shield === b.cap, () => b.doors > 0, () => b.rush > 0, () => b.clean,
+      () => b.ammo === b.kit.ammo && e.hp < was.foe[0].hp, () => e.shield === 0 && e.rooms[1].out, () => b.ghost > 0,
+      () => e.timer > was.foe[0].timer, () => !e.big,
     ]
     assert.ok(checks[id](), officers[id].name)
   }

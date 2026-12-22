@@ -4,16 +4,16 @@ import type { Campaign } from './campaign.ts'
 // Whoever has the conn gets to give one order of their own. Commanders get to give two.
 export type Call = { name: string; detail: string; line: string }
 export const calls: Call[] = [
-  { name: 'Tape and swearing', detail: 'Every damaged station fixed at once, and +20 hull', line: '“It’ll hold. Don’t lean on it.”' },
-  { name: 'Borrow from the lights', detail: '60% of your shields back', line: '“You will not need the lights.”' },
-  { name: 'Behind the doors', detail: 'Every hit does half damage for 10 seconds', line: '“If you’re not shooting, get behind a door.”' },
-  { name: 'Wake everybody up', detail: 'Batteries charge twice as fast for 10 seconds', line: '“It isn’t legal. It’s very good.”' },
-  { name: 'One clean shot', detail: 'Your next volley does triple damage', line: '“Nobody breathe.”' },
-  { name: 'Both tubes', detail: 'Two torpedoes, now, that don’t come out of your rack. Not while you’re broadside', line: '“These two are mine.”' },
-  { name: 'The bad spot', detail: 'Your target loses its shields and 15 off its generator', line: '“There. Hear that?”' },
-  { name: 'Somewhere else', detail: 'Nothing can hit you for 4 seconds, and the batteries keep charging', line: '“Hold on to something you like.”' },
+  { name: 'Tape and swearing', detail: 'Every broken room fixed at once, and +4 hull', line: '“It’ll hold. Don’t lean on it.”' },
+  { name: 'Borrow from the lights', detail: 'All of your shields back', line: '“You will not need the lights.”' },
+  { name: 'Behind the doors', detail: 'Every hit does half damage, rounded down, for 10 seconds', line: '“If you’re not shooting, get behind a door.”' },
+  { name: 'Wake everybody up', detail: 'Guns charge twice as fast for 10 seconds', line: '“It isn’t legal. It’s very good.”' },
+  { name: 'One clean shot', detail: 'Your main battery’s next shot does triple damage and can’t miss', line: '“Nobody breathe.”' },
+  { name: 'Both tubes', detail: 'Two torpedoes, now, that don’t come out of your rack', line: '“These two are mine.”' },
+  { name: 'The bad spot', detail: 'Your target’s shields are knocked out', line: '“There. Hear that?”' },
+  { name: 'Somewhere else', detail: 'Nothing can hit you for 4 seconds, and the guns keep charging', line: '“Hold on to something you like.”' },
   { name: 'Let me talk to them', detail: 'Every enemy holds fire for 5 more seconds', line: '“I was at the academy with one of those captains. I was a disappointment to him.”' },
-  { name: 'A word in the right ear', detail: 'Every heavy salvo they’ve loaded is lost, and they hold fire 3 more seconds', line: '“Somebody over there owes me money. He’s just paid.”' },
+  { name: 'A word in the right ear', detail: 'Any heavy salvo they’re loading is lost, and they hold fire 3 more seconds', line: '“Somebody over there owes me money. He’s just paid.”' },
 ]
 export function conn(g: Campaign) {
   const { heads, conn } = g.command
@@ -28,7 +28,7 @@ export function callUseful(b: Battle) {
   const e = b.enemies[b.index]
   return [
     b.hp < b.full || b.deck.damage.some((d) => d.kind), b.shield < b.cap, !b.doors, !b.rush, !b.clean,
-    !b.broadside, e?.shield > 0 || e?.generator > 0, !b.ghost, true, true,
+    true, e?.shield > 0 || e?.rooms.some((r) => r.name === 'Shields' && !r.out), !b.ghost, true, true,
   ][b.call.id]
 }
 export const callReady = (b: Battle) => b.call.id >= 0 && b.call.left > 0 && !b.boarding && b.intrusion === 'clear' && (!b.paused || b.elapsed > 0) && callUseful(b)

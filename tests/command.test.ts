@@ -1,8 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { newGame, resolve, missions, maxShield, story, jump } from '../src/campaign.ts'
+import { newGame, resolve, missions, story, jump } from '../src/campaign.ts'
 import { signOfficer, appoint, bonuses, fit, leave, muster, postMedics, redWatch, hasBoarders } from '../src/command.ts'
-import { batteryDamage, engage, fire, outcome, repel, step, embark } from '../src/battle.ts'
+import { dodge, engage, fire, hullLeft, outcome, repel, step, embark } from '../src/battle.ts'
+import { fight } from './captain.ts'
 import { defendVanguard, endTurn, act, result, living, chance } from '../src/tactics.ts'
 import { strike, maintain } from '../src/engineering.ts'
 import { lifeline, settleSquad, ready } from '../src/roster.ts'
@@ -18,9 +19,9 @@ test('officers charge once, replace only their counterpart, and only active head
   appoint(g, 1)
   const credits = g.credits
   assert.equal(credits, 600)
-  assert.equal(maxShield(g), 50)
+  assert.ok(bonuses(c).recharge > 1)
   appoint(g, 0)
-  assert.equal(maxShield(g), 40)
+  assert.equal(bonuses(c).recharge, 1)
   assert.equal(g.credits, credits)
   assert.equal(bonuses(c).repairs, 1.5)
   resolve(g, missions[0], false, 100)
@@ -58,47 +59,39 @@ test('loadout changes battery timings, torpedo payloads and room repairs, and re
   assert.equal(g.credits, 270)
   assert.equal(g.command.heads[2], -1)
   const b = engage(g, missions[0])
-  assert.equal(batteryDamage(b), 8)
-  assert.equal(b.ammo, 2)
+  assert.deepEqual([b.weapons[0].damage, b.ammo, b.kit.torpedo], [1, 2, 5])
   b.paused = false
-  step(b, 1.6)
-  assert.equal(b.enemies[0].shield, 16)
+  b.cooldown = 0
+  const hull = b.enemies[0].hp
   fire(b)
-  assert.equal(b.enemies[0].max - b.enemies[0].hp, 32)
-  assert.equal(b.cooldown, 8)
-  strike(b.deck)
-  strike(b.deck)
-  assert.equal(maintain(b.deck, 3, b.kit.repairs), 1)
-  assert.equal(b.deck.damage[0].kind, '')
+  assert.equal(hull - b.enemies[0].hp, 5)
+  assert.equal(b.cooldown, b.kit.reload)
+  assert.equal(b.kit.repairs, 1.5)
   g.credits = 1000
   fit(g, 0, 2)
   fit(g, 1, 1)
   appoint(g, 5)
   const heavy = engage(g, missions[0])
-  assert.equal(batteryDamage(heavy), 18)
+  assert.equal(heavy.weapons[0].damage, 4)
   assert.equal(heavy.ammo, 5)
-  assert.equal(heavy.kit.torpedo, 18)
-  assert.equal(batteryDamage(b), 8)
+  assert.equal(heavy.kit.torpedo, 3)
+  assert.ok(heavy.weapons[0].time > b.weapons[0].time)
+  assert.equal(b.weapons[0].damage, 1)
 })
 test('science and weapons bonuses affect live combat and do not stack across changes of command', () => {
   const g = newGame()
   appoint(g, 4)
   appoint(g, 6)
   const b = engage(g, missions[1])
-  assert.deepEqual(
-    b.enemies.map((e) => e.shield),
-    [20, 20],
-  )
-  assert.equal(batteryDamage(b), 12)
+  assert.deepEqual(b.enemies.map((e) => e.cap - e.shield), [1, 1])
+  assert.ok(b.speed > 1)
   appoint(g, 7)
   const scan = engage(g, missions[0])
-  assert.equal(scan.enemies[0].shield, 24)
-  scan.paused = false
-  step(scan, 3.7, () => 0.14)
-  assert.equal(scan.shield, 40)
+  assert.equal(scan.enemies[0].shield, scan.enemies[0].cap)
+  const plain = dodge(engage(newGame(), missions[0]))
+  assert.ok(dodge(scan) > plain)
   scan.power[2] = 0
-  step(scan, 4.8, () => 0)
-  assert.equal(scan.shield, 29)
+  assert.equal(dodge(scan), 0, 'nobody dodges with the engines off')
 })
 test('losses reflect pre-recovery damage, medical care, and replacement budget', () => {
   const g = newGame()
@@ -143,17 +136,13 @@ test('Red Watch freezes the exact battle for defense and pays once when the ship
   assert.equal(embark(b), false)
   assert.deepEqual(b, paused)
   repel(b, 'repelled')
-  assert.equal(b.hp, 100)
+  assert.equal(b.hp, b.full)
   assert.ok(!b.deployed && b.paused)
   b.paused = false
-  for (let i = 0; i < 50 && !outcome(b); i++) {
-    fire(b)
-    step(b, 1, () => 0)
-  }
-  assert.equal(outcome(b), 'won')
+  assert.equal(fight(b), 'won')
   assert.equal(b.intrusion, 'clear')
-  resolve(g, m, true, b.hp, '', 0, b.defense)
-  resolve(g, m, true, b.hp, '', 0, b.defense)
+  resolve(g, m, true, hullLeft(b), '', 0, b.defense)
+  resolve(g, m, true, hullLeft(b), '', 0, b.defense)
   assert.equal(g.command.morale, 80)
   assert.equal(g.credits, 1750)
   assert.equal(g.day, 2)
@@ -174,10 +163,10 @@ test('sealing and sabotage apply damage once and blast shutters cut casualties i
       repel(b, defense)
       repel(b, defense)
       const scale = (shutters ? 0.5 : 1) * (defense === 'sealed' ? 1 : 2)
-      assert.equal(b.hp, 100 - 10 * scale)
-      resolve(g, m, true, b.hp, '', 0, b.defense)
+      assert.equal(hullLeft(b), 100 - 10 * scale)
+      resolve(g, m, true, hullLeft(b), '', 0, b.defense)
       assert.equal(g.command.casualties, 4 * scale)
-      assert.equal(g.hull, b.hp)
+      assert.equal(g.hull, hullLeft(b))
     }
 })
 test('the defense deck can be cleared through play, times out, and records injuries', () => {

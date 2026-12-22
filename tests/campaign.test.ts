@@ -13,7 +13,7 @@ import {
   maxShield,
 } from '../src/campaign.ts'
 import { fight } from './captain.ts'
-import { batteryFrame, engage, power, step, steer, fire, outcome } from '../src/battle.ts'
+import { engage, find, power, step, fire, outcome } from '../src/battle.ts'
 import { stations } from '../src/frontier.ts'
 import { act, active, deploy, covered, chance, endTurn, moves, result } from '../src/tactics.ts'
 const [echo, line, relay, rescue, gate, prize] = missions
@@ -62,49 +62,49 @@ test('recovery keeps missions available, repair and upgrades respect funds and c
   assert.equal(maxHull(g), 160)
   assert.equal(g.hull, 160)
   upgrade(g, 'shield')
-  assert.equal(maxShield(g), 40)
+  assert.equal(maxShield(g), 2, 'no money left for it')
   assert.equal(g.credits, 210)
 })
-test('pause, reactor budget, subsystem effects and torpedo cooldown', () => {
+test('pause, reactor budget, room effects and torpedo cooldown', () => {
   const b = engage(newGame(), echo)
   power(b, 0, 1)
   assert.deepEqual(b.power, [3, 2, 1])
+  power(b, 0, 1)
+  assert.deepEqual(b.power, [3, 2, 1], 'that’s all there is')
   power(b, 2, -1)
-  power(b, 2, -1)
+  power(b, 0, 1)
   power(b, 0, 1)
   assert.deepEqual(b.power, [4, 2, 0])
   step(b, 10)
-  fire(b)
+  fire(b, 0)
   assert.equal(b.ammo, 3)
   assert.equal(b.elapsed, 0)
   b.paused = false
-  b.system = 1
-  fire(b)
-  fire(b)
-  assert.equal(b.enemies[0].gun, batteryFrame - b.kit.torpedo)
+  b.cooldown = 0
+  const field = find(b.enemies[0], 'Shields')!, hull = b.enemies[0].hp
+  fire(b, 1)
+  fire(b, 1)
   assert.equal(b.ammo, 2)
-  step(b, 6.1, () => 1)
-  assert.equal(b.cooldown, 0)
-  b.system = 2
-  const frame = b.enemies[0].generator
-  fire(b)
-  assert.equal(b.enemies[0].generator, frame - b.kit.torpedo)
-  assert.equal(b.ammo, 1)
+  assert.equal(hull - b.enemies[0].hp, b.kit.torpedo)
+  assert.equal(field.hp, field.max - b.kit.torpedo)
+  assert.equal(b.cooldown, b.kit.reload)
+  b.deck.damage[3] = { kind: 'Breach', remaining: 99 }
+  step(b, 2, () => 1)
+  assert.equal(b.cooldown, b.kit.reload, 'nobody can load them in there')
   assert.equal(fight(b), 'won')
 })
-test('a refitted ship beats the gate alone even when no volleys miss', () => {
+test('a refitted ship beats the gate alone even when nothing misses', () => {
   const g = newGame()
   g.credits = 9000
   for (const part of ['guns', 'armor', 'shield'] as const) upgrade(g, part)
-  const b = engage(g, gate)
-  steer(b, 0)
-  assert.equal(fight(b), 'won')
+  assert.equal(fight(engage(g, gate)), 'won')
 })
 test('an unarmed ship can lose and a disabled target is skipped', () => {
   const b = engage(newGame(), gate)
   b.paused = false
   b.power[0] = 0
   b.enemies[0].hp = 1
+  b.cooldown = 0
   fire(b)
   assert.equal(b.index, 1)
   step(b, 100, () => 1)

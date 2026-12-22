@@ -1,4 +1,4 @@
-import { aim, canBoard, engage, lockTime, type Battle } from './battle.ts'
+import { aim, canBoard, engage, type Battle } from './battle.ts'
 import { ransom } from './conduct.ts'
 import { newGame, type Mission } from './campaign.ts'
 import { active, covered, flanked, simulation, updateSight, type Tactical } from './tactics.ts'
@@ -40,20 +40,27 @@ export function shipDrill() {
   const b = engage(newGame(), drillMission)
   const e = b.enemies[0]
   e.name = 'Target hulk'
-  e.hp = e.max = 140
-  e.stage = 2
-  // It holds fire until the lesson about being shot at.
-  e.timer = 1e6
+  e.hp = e.max = 24
+  e.rally = false
   b.allies = []
-  b.cool = true
+  quiet(b)
   b.event = 'Drill range clear.'
   return b
 }
 // Nobody dies on the range. Hulls are topped up before they can break.
 export function keepAlive(b: Battle) {
-  if (b.hp < 40) b.hp = 40
+  if (b.hp < 8) b.hp = 8
   const e = b.enemies[0]
-  if (e.hp && e.hp < 45) e.hp = 45
+  if (e.hp && e.hp < 9) e.hp = 9
+}
+// It holds fire until the lesson about being shot at.
+function quiet(b: Battle) {
+  Object.assign(b.enemies[0], { timer: 1e6, load: 1e6, big: false, volleys: 0, next: 1e6 })
+}
+function loading(b: Battle, seconds: number) {
+  Object.assign(b.enemies[0], { timer: seconds, load: seconds + 1, big: true, to: 'p', room: 0 })
+  Object.assign(b.enemies[0].rooms[0], { hp: 3, out: false, mend: 0 })
+  b.paused = true
 }
 
 const at = (row: number, column: number) => row * 16 + column
@@ -102,9 +109,6 @@ function stageDeck(s: State, rangers: number[], enemies: [number, number, number
 }
 let mark = 0
 const spent = (unit: number) => ({ tactical: t }: State) => !t!.units[unit].ap
-// The heavy volley went off and hit nothing, because somebody burned.
-const dodged = (b: Battle) => b.enemies[0].volleys !== 2 && b.thrust > 0 && b.event.startsWith('Heavy salvo went wide')
-
 export const lessons: Record<Drill, Lesson[]> = {
   squad: [
     {
@@ -249,140 +253,167 @@ export const lessons: Record<Drill, Lesson[]> = {
   ],
   ship: [
     {
-      title: 'What you’re looking after',
-      text: 'Green is hull. Blue is shield. The shield grows back. The hull costs money, and when it’s gone, so are you. That hulk over there is a target. It can’t hurt you until I say so.',
-      spot: ['.readouts'],
+      title: 'Your ship, their ship',
+      text: 'That’s us on the left with the roof off, and that’s the target on the right. Green blocks are hull. When they’re gone, so are we. Blue is shields. Each one stops one point of damage, and they grow back. The hull doesn’t.',
+      spot: ['.vitals.mine'],
       allow: [],
     },
     {
-      title: 'Move the power',
-      text: 'The reactor makes six units. Batteries charge your guns, barriers regrow the shield, and engines dodge. Take one from barriers with − and give it to batteries with +.',
-      spot: ['[data-act="plus:0"]:not(:disabled)', '[data-act="minus:1"]'],
-      allow: ['plus:0', 'minus:1', 'minus:2'],
-      nudge: 'Take a unit from barriers and give it to batteries.',
+      title: 'Pick a room',
+      text: 'You don’t shoot at a ship. You shoot at a room in it. Break her shields and she can’t stop anything. Break her guns and she can’t shoot. Click her Shields.',
+      spot: ['.deck.theirs [data-act="hitRoom:1"]'],
+      allow: ['hitRoom', 'arm'],
+      nudge: 'Click the room marked Shields on her ship.',
       begin: ({ battle: b }) => {
-        b!.power = [3, 2, 1]
+        aim(b!, 0)
         b!.paused = true
       },
-      done: ({ battle: b }) => b!.power[0] >= 4,
+      done: ({ battle: b }) => b!.weapons.every((w) => w.room === 1),
     },
     {
-      title: 'Engage',
-      text: 'The guns fire by themselves whenever the battery bar fills. You can pause at any moment, give orders, and take as long as you like. Good captains pause a lot. Press Engage, or {pause}.',
-      spot: ['[data-act="pause"]'],
+      title: 'Start the clock',
+      text: 'Your guns fire by themselves every time their bar fills. You can stop the clock whenever you like, give orders, and take as long as you want over it. Good captains stop it a lot. Press Start, or {pause}.',
+      spot: ['.acts [data-act="pause"]'],
       allow: ['pause'],
-      nudge: 'Press Engage to start the clock.',
+      nudge: 'Press Start.',
       done: ({ battle: b }) => !b!.paused,
     },
     {
-      title: 'Watch the bar',
-      text: 'There it goes. Their shield soaks up battery fire until it’s empty. Let one land.',
-      spot: ['.weapons .bar', '.weapons'],
-      allow: [],
-      nudge: 'Wait for the battery to fire.',
-      begin: ({ battle: b }) => void (b!.charge = 0.35),
-      done: ({ battle: b }) => b!.enemies[0].shield < 24 && b!.charge < 0.5 && b!.charge > 0.12,
+      title: 'Do the sum',
+      text: 'She has two shields. The first two points of damage stop there. The next one gets in, takes a block off her hull and breaks the room. Watch it happen.',
+      spot: ['.vitals.theirs'],
+      allow: ['pause'],
+      nudge: 'Wait for the guns to get through.',
+      begin: ({ battle: b }) => {
+        b!.paused = false
+        b!.weapons[0].charge = 0.6
+        b!.weapons[1].charge = 0.75
+      },
+      done: ({ battle: b }) => b!.enemies[0].hp < b!.enemies[0].max,
     },
     {
-      title: 'Pick what to break',
-      text: 'Shoot the hull and it dies sooner. Shoot the weapons and it stops shooting back, until they fix them. Shoot the shields and it stays naked. Select Weapons.',
-      spot: ['[data-act="target:1"]'],
-      allow: ['target:1'],
-      nudge: 'Select Weapons under Target.',
-      begin: ({ battle: b }) => void (b!.paused = true),
-      done: ({ battle: b }) => aim(b!) === 1,
+      title: 'Use the spare power',
+      text: 'The reactor’s got one unit going begging. Guns charge faster with more. So do shields. Engines give you lucky dodges and quicker thrusters. Click the next empty block over Guns.',
+      spot: ['.reactor [data-act="plus:0"]:not(:disabled)'],
+      allow: ['plus:0', 'reactor:0'],
+      nudge: 'Give the spare unit to Guns.',
+      begin: ({ battle: b }) => {
+        b!.power = [2, 2, 1]
+        b!.paused = true
+      },
+      done: ({ battle: b }) => b!.power[0] >= 3,
     },
     {
-      title: 'Torpedoes don’t care',
-      text: 'Torpedoes go straight through a shield. You carry a few, and the tubes take time to reload. Fire one with {torpedo}.',
-      spot: ['[data-act="torpedo"]:not(:disabled)', '[data-act="pause"]'],
-      allow: ['pause', 'torpedo'],
-      nudge: 'Fire a torpedo.',
-      begin: ({ battle: b }) => void (mark = b!.ammo),
+      title: 'Torpedoes don’t do sums',
+      text: 'A torpedo goes straight through shields and never misses. You’ve got a few, and they’re slow to load. Click the torpedo card or press {torpedo}, then click one of her rooms.',
+      spot: ['.deck.theirs.picking .room', '.weapon.tube'],
+      allow: ['arm:2', 'torpedo', 'hitRoom', 'pause'],
+      nudge: 'Pick up the torpedo, then click a room.',
+      begin: ({ battle: b }) => {
+        b!.cooldown = 0
+        b!.enemies[0].shield = 2
+        mark = b!.ammo
+      },
       done: ({ battle: b }) => b!.ammo < mark,
     },
     {
       title: 'The one that kills captains',
-      text: 'Now it shoots back. Every third volley is a heavy one, for double damage. The red bar is it charging. Burn clear with {evade}, then resume. A burn dodges everything for 1.8 seconds, but your guns lose their charge.',
-      spot: ['[data-act="evade"]:not(:disabled)', '[data-act="pause"]'],
+      text: 'She’s loading a heavy salvo. The red box tells you when it lands, which room it hits, and what it’ll cost. The striped blocks on your hull are the ones you’re about to lose. It won’t miss by luck. Press Dodge, or {evade}.',
+      spot: ['.acts [data-act="evade"]:not(:disabled)', '.acts [data-act="pause"]'],
       allow: ['pause', 'evade'],
-      nudge: 'Resume, then use Evasive burn.',
+      nudge: 'Press Dodge the salvo.',
+      begin: ({ battle: b }) => {
+        loading(b!, 6)
+        b!.thrust = 0
+        b!.dodging = false
+      },
+      done: ({ battle: b }) => b!.dodging,
+      missed: ({ battle: b }) => !b!.enemies[0].big && !b!.dodging,
+      again: 'That one hurt. Again. Press Dodge before the clock runs out.',
+    },
+    {
+      title: 'And it goes wide',
+      text: 'Start the clock again and let it come. The thrusters need to recharge afterwards, so you won’t dodge every one. More power to Engines makes it quicker.',
+      spot: ['.acts [data-act="pause"]'],
+      allow: ['pause'],
+      nudge: 'Press Resume.',
       begin: ({ battle: b }) => {
         const e = b!.enemies[0]
-        Object.assign(e, { gun: 20, volleys: 2, next: 2, timer: lockTime - 0.05, rearm: 0 })
-        b!.broadside = false
-        b!.thrust = 0
-        b!.power = [4, 1, 1]
-        b!.burn = 0
-        b!.deck.damage[2].kind = ''
+        if (e.big) e.timer = Math.min(e.timer, 3)
         b!.paused = true
       },
-      done: ({ battle: b }) => dodged(b!),
-      missed: ({ battle: b }) => b!.enemies[0].volleys !== 2 && !dodged(b!),
-      again: 'That one hurt. Again. Burn while the red bar’s still filling.',
-      hold: { seconds: 2.2, note: 'Heavy salvo went wide. That’s how it’s done.' },
+      done: ({ battle: b }) => !b!.enemies[0].big,
+      hold: { seconds: 1.8, note: 'Heavy salvo went wide. That’s how it’s done.' },
+    },
+    {
+      title: 'Or stop it at the source',
+      text: 'She’s loading another, and the thrusters are flat. But a salvo has to come out of a gun. Put a torpedo into her Guns before it’s ready.',
+      spot: ['.deck.theirs.picking [data-act="hitRoom:0"]', '.weapon.tube'],
+      allow: ['arm:2', 'torpedo', 'hitRoom:0', 'pause'],
+      nudge: 'Pick up the torpedo, then click her Guns.',
+      begin: ({ battle: b }) => {
+        loading(b!, 9)
+        const guns = b!.enemies[0].rooms[0]
+        Object.assign(guns, { hp: b!.kit.torpedo, out: false, mend: 0 })
+        b!.thrust = 26
+        b!.dodging = false
+        b!.cooldown = 0
+        b!.ammo = Math.max(b!.ammo, 2)
+      },
+      done: ({ battle: b }) => b!.enemies[0].rooms[0].out,
+      missed: ({ battle: b }) => !b!.enemies[0].big && !b!.enemies[0].rooms[0].out,
+      again: 'Too late, that one got here. Again. Torpedo first, then her Guns.',
+      hold: { seconds: 2, note: 'No guns, no salvo. They’ll mend them, so make the most of it.' },
     },
     {
       title: 'Put the fire out',
-      text: 'You won’t dodge them all. Say the next one gets through. A fire in Gunnery halves your rate of fire and eats your hull while it burns. Open Damage control with {damage}, pick a team, then click Gunnery.',
-      spot: ['.compartments [data-act="post:0"]', '[data-act="damage"]'],
-      allow: ['damage', 'team', 'post'],
-      nudge: 'Open Damage control and send a team to Gunnery.',
+      text: 'They won’t all miss. Say that one hit your guns. A damaged room runs at half speed. A burning one stops, and eats a block of hull every few seconds. You’ve got two repair crews. Click your Guns to send one.',
+      spot: ['.deck.mine [data-act="room:0"]'],
+      allow: ['room', 'damage'],
+      nudge: 'Click the burning room on your own ship.',
       begin: ({ battle: b }) => {
-        b!.enemies[0].timer = 1e6
+        quiet(b!)
         b!.paused = true
         b!.deck.teams = [1, 2]
-        Object.assign(b!.deck.damage[0], { kind: 'Fire', remaining: 4 })
+        Object.assign(b!.deck.damage[0], { kind: 'Fire', remaining: 5 })
       },
       done: ({ battle: b }) => b!.deck.teams.includes(0),
     },
     {
       title: 'They need a minute',
-      text: 'Repairs only happen while the clock runs. Go back to the battle, then resume and give them a few seconds.',
-      spot: ['.damage .primary', '[data-act="pause"]'],
-      allow: ['damage', 'pause'],
-      nudge: 'Return to the battle and resume.',
-      done: ({ battle: b, menu }) => !menu && !b!.deck.damage[0].kind,
+      text: 'Crews only work while the clock’s running. Resume, and give them a few seconds. If two rooms go at once, {damage} sends both crews to the worst of it.',
+      spot: ['.acts [data-act="pause"]'],
+      allow: ['pause', 'damage'],
+      nudge: 'Resume, and let them work.',
+      done: ({ battle: b }) => !b!.deck.damage[0].kind,
     },
     {
-      title: 'Show them your side',
-      text: 'Turn broadside and every gun bears, for 6 more damage a volley, and they have to shoot at your belt armour. You also can’t dodge or fire torpedoes until you turn back. It’s for slugging it out. Turn her.',
-      spot: ['[data-act="turn"]'],
-      allow: ['turn'],
-      nudge: 'Press Turn broadside.',
+      title: 'Or take her home',
+      text: 'A dead ship is scrap. A live one’s yours. Press Take her alive, or {boarding}, and your guns will spare the hull and only break rooms.',
+      spot: ['.acts [data-act="boarding"]'],
+      allow: ['boarding'],
+      nudge: 'Press Take her alive.',
       begin: ({ battle: b }) => {
         b!.paused = true
-        b!.broadside = false
+        const e = b!.enemies[0]
+        // Holed already, with her guns off and her shields about to go.
+        e.hp = Math.min(e.hp, Math.floor(e.max * 0.6))
+        e.stage = Math.max(e.stage, 1)
+        Object.assign(e.rooms[0], { hp: 0, out: true, mend: 0 })
+        Object.assign(e.rooms[1], { hp: 1, out: false, mend: 0 })
+        e.shield = 1
       },
-      done: ({ battle: b }) => b!.broadside,
-    },
-    {
-      title: 'Choose your distance',
-      text: 'Close range makes every gun hit harder. Theirs too, and you’re easier to hit. Long range buys time for your shield. Engines decide how fast you get there. Order Close.',
-      spot: ['[data-act="helm:2"]'],
-      allow: ['helm'],
-      nudge: 'Press Close under Range.',
-      done: ({ battle: b }) => b!.helm === 2,
-    },
-    {
-      title: 'Or take it home',
-      text: 'A big ship comes apart in pieces. Armour first, then her back. Once the armour’s off, a shuttle can cut in. A dead ship is scrap. A live one is yours. Press Prepare boarding, or {boarding}, and the guns will go for its shields, then its weapons, and do the hull half the damage.',
-      spot: ['[data-act="boarding"]'],
-      allow: ['boarding'],
-      nudge: 'Press Prepare boarding.',
       done: ({ battle: b }) => b!.disable,
     },
     {
       title: 'Wait for the window',
-      text: 'Resume. The clock stops by itself when it has no guns and no shield left. Then you send three people across in a shuttle.',
-      spot: ['[data-act="pause"]'],
-      allow: ['pause', 'torpedo', 'turn'],
-      nudge: 'Resume and let the guns work.',
+      text: 'Guns out, shields out, and a hole in her side. Then you can send three people across in a shuttle. She’s only got shields left, so aim there and resume. The clock stops by itself when she’s ready.',
+      spot: ['.deck.theirs [data-act="hitRoom:1"]:not(.aimed)', '.acts [data-act="pause"]'],
+      allow: ['pause', 'torpedo', 'arm', 'hitRoom'],
+      nudge: 'Aim at her Shields, then resume.',
       begin: ({ battle: b }) => {
-        const e = b!.enemies[0]
-        e.generator = Math.min(e.generator, 8)
-        e.gun = Math.min(e.gun, 8)
-        b!.charge = 0.7
+        aim(b!, 0)
+        for (const w of b!.weapons) w.charge = Math.max(w.charge, 0.6)
       },
       done: ({ battle: b }) => canBoard(b!),
     },
@@ -390,7 +421,7 @@ export const lessons: Record<Drill, Lesson[]> = {
 }
 export const endings: Record<Drill, string> = {
   squad: 'That’s the whole trade. High ground adds 12 to your aim. A Ranger who goes down comes back in a few days, if you win. Kill the one with the star first, or shut them up. And when the panel says inbound, more are coming in through the pink markers. Stand on one and they have to wait.',
-  ship: 'From here you’d launch the shuttle and fight for the bridge on foot. Captured ships join your fleet. Watch for the red bar, and pause before you need to. Batteries at four run hot out there, and hot guns catch fire. Ease off before the heat does it for you.',
+  ship: 'From here you’d launch the shuttle and fight for the bridge on foot, and captured ships join your fleet. Out there they don’t come one at a time. The others show as cards down the side, and you click one to open her up. Watch for the red box. Stop the clock before you need to.',
 }
 // Shots that would miss the point of the step. Flanking has to be from a flank.
 export function permitted(lesson: Lesson, id: string, s: State) {

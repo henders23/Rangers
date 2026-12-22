@@ -52,28 +52,28 @@ export const officers = [
     species: 'Human',
     cost: 340,
     line: 'One clean shot. The next one is paperwork.',
-    skill: (n: number) => 'Batteries deal +' + (1 + n) + ' damage per volley.',
+    skill: (n: number) => 'Guns charge ' + (10 + 10 * n) + '% faster.',
   },
   {
     name: 'Korr',
     species: 'Veyri',
     cost: 300,
     line: 'I like to hear them cut their engines.',
-    skill: (n: number) => 'Torpedoes deal +' + (4 + 2 * n) + ' damage.',
+    skill: (n: number) => 'Torpedoes deal +' + (n > 1 ? 2 : 1) + ' damage' + (n ? ' and load ' + n + 's faster' : '') + '.',
   },
   {
     name: 'Prism',
     species: 'Synthetic',
     cost: 310,
     line: 'Every shield has a bad spot. I listen for it.',
-    skill: (n: number) => 'Enemies start with ' + (4 + 2 * n) + ' fewer shields.',
+    skill: (n: number) => 'Enemies start with ' + (n > 1 ? 'no shields' : '1 shield fewer') + '.',
   },
   {
     name: 'Jun Park',
     species: 'Human',
     cost: 260,
     line: 'I’ve been shot at by professionals. These aren’t.',
-    skill: (n: number) => 'Add ' + (4 + 2 * n) + '% evasion with powered engines.',
+    skill: (n: number) => '+' + (4 + 2 * n) + '% chance to dodge while the engines have power.',
   },
   {
     name: 'Halloran',
@@ -93,14 +93,14 @@ export const officers = [
 export const slots = ['Main battery', 'Torpedo rack', 'Support module']
 export const fittings = [
   [
-    { name: 'Rail battery', cost: 0, detail: 'Balanced fire. 11 base damage.' },
-    { name: 'Pulse array', cost: 300, detail: '8 base damage. Charges 50% faster.' },
-    { name: 'Siege cannon', cost: 380, detail: '18 base damage. Charges 30% slower.' },
+    { name: 'Rail battery', cost: 0, detail: '2 damage. Charges in 8s.' },
+    { name: 'Pulse array', cost: 300, detail: '1 damage. Charges in 3.5s. Good at wearing shields down.' },
+    { name: 'Siege cannon', cost: 380, detail: '4 damage. Charges in 14s. Goes through what the shields can’t stop.' },
   ],
   [
-    { name: 'Standard', cost: 0, detail: '3 torpedoes · 20 damage · 6s reload.' },
-    { name: 'Swarm rack', cost: 280, detail: '5 torpedoes · 14 damage · 4s reload.' },
-    { name: 'Heavy lance', cost: 350, detail: '2 torpedoes · 32 damage · 8s reload.' },
+    { name: 'Standard', cost: 0, detail: '3 torpedoes · 3 damage · 14s to load.' },
+    { name: 'Swarm rack', cost: 280, detail: '5 torpedoes · 2 damage · 9s to load.' },
+    { name: 'Heavy lance', cost: 350, detail: '2 torpedoes · 5 damage · 18s to load.' },
   ],
   [
     { name: 'Service bay', cost: 0, detail: 'Standard repair teams and deck armor.' },
@@ -276,16 +276,17 @@ export function bonuses(c: Command) {
       (c.crew < 90 ? 0.25 : 0) +
       (level(0) ? 0.25 * (1 + level(0)) : 0) +
       (module === 1 ? 0.5 : 0),
-    shield: level(1) ? 5 + 5 * level(1) : 0,
+    // How fast the shields come back.
+    recharge: 1 + 0.2 * level(1),
     saved: level(2) ? 1 + level(2) : 0,
     health: level(3),
     dressings: Number(!!level(2)),
-    damage: [11, 8, 18][battery] + level(4),
-    speed: [1, 1.5, 0.7][battery],
-    torpedo: [20, 14, 32][rack] + (level(5) ? 2 + 2 * level(5) : 0),
+    main: { name: fittings[0][battery].name, damage: [2, 1, 4][battery], time: [8, 3.5, 14][battery] },
+    speed: 1 + 0.1 * level(4),
+    torpedo: [3, 2, 5][rack] + [0, 1, 1, 2][level(5)],
     ammo: [3, 5, 2][rack],
-    reload: [6, 4, 8][rack],
-    drain: level(6) ? 2 + 2 * level(6) : 0,
+    reload: [14, 9, 18][rack] - Math.max(0, level(5) - 1),
+    drain: [0, 1, 1, 2][level(6)],
     evade: level(7) ? (2 + 2 * level(7)) / 100 : 0,
     shutters: module === 2,
     // How much bad news the first officer keeps off the mess deck.
@@ -396,7 +397,7 @@ export type StandingOrder = { id: string; name: string; detail: string; line: st
 export const standing: [StandingOrder, StandingOrder][] = [
   [
     { id: 'nobody', name: 'Nobody waits', detail: 'Everyone else’s clock runs one round longer on a late job, and covering a ship in trouble takes 4 seconds less.', line: 'We go to them first. The rest of it can shout.' },
-    { id: 'guns', name: 'Guns first', detail: 'Every ship battle starts with your battery loaded and their shields down by 8.', line: 'If we’re going to be rude, we’ll be rude first.' },
+    { id: 'guns', name: 'Guns first', detail: 'Every ship battle starts with your main battery loaded and one of their shields down.', line: 'If we’re going to be rude, we’ll be rude first.' },
   ],
   [
     { id: 'carry', name: 'Everyone walks out', detail: 'Every Ranger has +3 HP on a job.', line: 'I don’t want to write any more letters.' },

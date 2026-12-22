@@ -1,0 +1,785 @@
+/* Two ships with the roof off. */
+body:has(.sea) canvas.battle {
+  inset: var(--head) 0 auto;
+  height: calc(100% - var(--head) - 218px);
+}
+.sea .combatHead {
+  position: relative;
+  z-index: 3;
+}
+.sea .console {
+  height: 218px;
+  background: #071320f7;
+}
+.sea .message {
+  height: 36px;
+  font-size: 15px;
+}
+.sea .message b {
+  color: var(--text);
+  font-weight: 600;
+}
+/* How each of them is doing. */
+.vitals {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--head) + 14px);
+  display: grid;
+  gap: 5px;
+}
+.vitals.mine {
+  left: 28px;
+}
+.vitals.theirs {
+  right: 28px;
+}
+.vitals h3 {
+  margin: 0;
+  font-size: 27px;
+  line-height: 1.1;
+}
+.vitals h3 em {
+  margin-left: 12px;
+  color: #ffb9ad;
+  font: 500 14px Barlow, sans-serif;
+}
+.vitals > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.vitals small {
+  width: 46px;
+  color: var(--dim);
+}
+.vitals b {
+  min-width: 30px;
+  font: 700 25px/1 var(--display);
+}
+.vitals b.blue,
+.vitals b.red {
+  font-size: 19px;
+}
+.vitals > div:nth-child(2) b {
+  font-size: 27px;
+}
+.blocks {
+  display: flex;
+  gap: 3px;
+}
+.blocks i {
+  width: 13px;
+  height: 17px;
+  background: #0b1826b3;
+  border: 1px solid #5d718480;
+  transition: background 0.25s;
+}
+.theirs .blocks i {
+  width: 11px;
+}
+/* A refitted hull is a long row. It squeezes before it runs into anything. */
+.vitals .blocks:not(.shields) {
+  width: min(34vw, calc(var(--count) * 16px));
+}
+.vitals.theirs .blocks:not(.shields) {
+  width: min(29vw, calc(var(--count) * 14px));
+}
+.vitals .blocks:not(.shields) i {
+  flex: 1;
+  min-width: 2px;
+  box-sizing: border-box;
+}
+.blocks.mint {
+  --tone: var(--mint);
+}
+.blocks.gold {
+  --tone: var(--gold);
+}
+.blocks.red {
+  --tone: #ff7166;
+}
+.blocks .on {
+  background: var(--tone);
+  border-color: var(--tone);
+}
+.blocks .going {
+  border-color: #ff7166;
+  background: repeating-linear-gradient(135deg, #ff7166 0 4px, #3c0f12 4px 7px);
+  animation: going 0.7s infinite alternate;
+}
+@keyframes going {
+  to {
+    opacity: 0.45;
+  }
+}
+.blocks.shields {
+  --tone: var(--blue);
+}
+.blocks.shields i {
+  width: 34px;
+  height: 14px;
+  background: linear-gradient(90deg, #64c7ff66 var(--fill, 0%), #0b1826b3 var(--fill, 0%));
+}
+.blocks.shields .on {
+  background: var(--tone);
+}
+/* The rooms. */
+.deck {
+  position: absolute;
+  height: 0;
+  transform: translateX(-50%);
+}
+.deck .room {
+  position: absolute;
+  left: calc(var(--at) * 100%);
+  top: 0;
+  z-index: 1;
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  box-sizing: border-box;
+  width: 18.5%;
+  min-width: 92px;
+  max-width: 128px;
+  height: 88px;
+  --c: var(--mint);
+  background: #06231fc9;
+  border: 2px solid var(--c);
+  color: var(--c);
+}
+.deck.theirs .room {
+  width: 22.5%;
+  max-width: 122px;
+}
+.deck.theirs.small .room {
+  width: 36%;
+}
+.deck .room:hover {
+  filter: brightness(1.25);
+}
+.deck .room > svg {
+  width: 21px;
+  height: 21px;
+}
+.deck .room strong {
+  color: #fff;
+  font: 600 19px/1 var(--display);
+}
+.deck .room small {
+  color: var(--c);
+  font: 600 13px/1.15 Barlow, sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+.deck .hurt {
+  --c: var(--gold);
+  background: #33240ad4;
+}
+.deck .fire {
+  --c: #ff8a4c;
+  background: #48180bdb;
+  box-shadow: 0 0 26px #ff5a1a88;
+}
+.deck .fire > svg {
+  animation: going 0.4s infinite alternate;
+}
+.deck .out {
+  --c: #ff7166;
+  background: repeating-linear-gradient(135deg, #2a0d11e6 0 8px, #1a0a0ee6 8px 16px);
+}
+.deck .marked {
+  outline: 3px solid #ff4b3e;
+  outline-offset: 4px;
+  animation: marked 0.6s infinite alternate;
+}
+@keyframes marked {
+  to {
+    outline-color: #ff4b3e44;
+  }
+}
+.deck .loading {
+  --c: #ff7166;
+  background: #3c0f12d9;
+}
+.deck .jolt {
+  animation: jolt 0.35s;
+}
+@keyframes jolt {
+  20% {
+    translate: -5px 3px;
+    background: #fff8;
+  }
+  50% {
+    translate: 4px -3px;
+  }
+}
+.deck.theirs .aimed {
+  outline: 1px solid var(--gold);
+  outline-offset: 3px;
+}
+.deck.theirs .room {
+  cursor: crosshair;
+}
+.deck.picking .room {
+  outline: 2px dashed var(--gold);
+  outline-offset: 5px;
+}
+.aims {
+  position: absolute;
+  top: -14px;
+  right: -8px;
+  display: flex;
+  gap: 2px;
+}
+.aims b {
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: #1b1204;
+  font: 700 15px/1 var(--display);
+}
+.room .pips {
+  height: auto;
+  mask: none;
+  display: flex;
+  gap: 3px;
+  margin-top: 2px;
+}
+.room .pips i {
+  width: 14px;
+  height: 5px;
+  background: #0008;
+  border: 1px solid var(--c);
+}
+.room .pips .on {
+  background: var(--c);
+}
+.mend {
+  width: 74%;
+  height: 5px;
+  background: #0008;
+}
+.mend i {
+  display: block;
+  height: 100%;
+  background: #fff;
+}
+.crew {
+  position: absolute;
+  left: -12px;
+  bottom: -12px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #d9e6f2;
+  color: #10202f;
+}
+.crew svg {
+  width: 16px;
+  height: 16px;
+}
+.crew.busy {
+  background: var(--gold);
+}
+.crew.busy svg {
+  animation: wrench 0.5s infinite alternate;
+}
+@keyframes wrench {
+  from {
+    rotate: -28deg;
+  }
+  to {
+    rotate: 24deg;
+  }
+}
+.help {
+  position: absolute;
+  top: calc(100% + 7px);
+  padding: 3px 8px;
+  background: #ff8a4c;
+  color: #1d0b03;
+  font: 600 13px Barlow, sans-serif;
+  white-space: nowrap;
+}
+.shot {
+  position: absolute;
+  top: -31px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  background: #4a1216;
+  border: 1px solid #ff7166;
+  color: #ffd4cd;
+  font: 600 14px/1.2 var(--display);
+  white-space: nowrap;
+}
+.shot svg {
+  width: 13px;
+  height: 13px;
+}
+.shot.held {
+  background: #0c2a40;
+  border-color: var(--blue);
+  color: #c9ecff;
+}
+/* A ring for every shield. */
+.deck .ring {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  pointer-events: none;
+  width: calc(104% + var(--n) * 18px);
+  aspect-ratio: 1.72;
+  box-sizing: border-box;
+  border: 3px solid #64c7ff;
+  border-radius: 50%;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(1.09);
+  transition: opacity 0.35s, transform 0.35s;
+}
+.deck .ring.on {
+  opacity: calc(0.85 - var(--n) * 0.12);
+  transform: translate(-50%, -50%);
+  box-shadow: inset 0 0 34px #64c7ff26;
+}
+/* The one you mustn't miss. */
+.warning {
+  position: absolute;
+  z-index: 3;
+  width: 0;
+  height: 0;
+}
+.salvo {
+  position: absolute;
+  transform: translate(-50%, 58px);
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 186px;
+  padding: 12px 12px 11px;
+  background: #3b0d11f2;
+  border: 3px solid #ff7166;
+  box-shadow: 0 0 40px #ff3b2e55;
+  text-align: center;
+}
+.salvo strong {
+  font: 600 21px/1 var(--display);
+}
+.salvo > span:not(.bar) {
+  color: #ff7166;
+  font: 700 46px/1 var(--display);
+}
+.salvo .bar {
+  width: 100%;
+}
+.salvo p {
+  margin: 3px 0 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.salvo em {
+  display: block;
+  color: #ffc4bc;
+  font-size: 14px;
+  font-weight: 400;
+}
+.salvo.safe {
+  background: #08291ff2;
+  border-color: var(--mint);
+  box-shadow: none;
+}
+.salvo.safe > span:not(.bar) {
+  color: var(--mint);
+}
+.track {
+  position: absolute;
+  top: -3px;
+  left: var(--from, 0);
+  width: var(--run, 0);
+  height: 6px;
+  background: repeating-linear-gradient(90deg, #ff7166 0 15px, transparent 15px 26px);
+  animation: track 0.7s linear infinite;
+}
+@keyframes track {
+  to {
+    background-position-x: -26px;
+  }
+}
+/* Everybody else. */
+.ships {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--head) + 128px);
+  display: grid;
+  gap: 9px;
+  width: min(186px, 13.4vw);
+}
+.friends {
+  left: 14px;
+}
+.foes {
+  right: 14px;
+}
+.shipCard {
+  display: grid;
+  justify-content: stretch;
+  justify-items: start;
+  gap: 6px;
+  padding: 9px 11px;
+  background: #0a1a29ec;
+  border: 1px solid #68e2c466;
+  text-align: left;
+}
+.foes .shipCard {
+  border-color: #ff716677;
+}
+.foes .shipCard:hover {
+  background: #2a141b;
+}
+.foes .heavy {
+  border: 2px solid #ff7166;
+  background: #3b0d11f2;
+}
+.shipCard strong {
+  font: 600 18px/1 var(--display);
+}
+.shipCard .blocks {
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.shipCard .blocks i {
+  width: 8px;
+  height: 11px;
+}
+.shipCard .shields i {
+  width: 22px;
+  height: 7px;
+}
+.shipCard small {
+  color: #d5e0ea;
+  font: 500 14px/1.2 Barlow, sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.shipCard small.red {
+  color: #ff9a8f;
+}
+.shipCard .bar {
+  width: 100%;
+}
+.shipCard > button {
+  width: 100%;
+  min-height: 29px;
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  font: 600 15px var(--display);
+}
+.shipCard > button:disabled {
+  border-color: #6b7d8d;
+  color: #93a4b3;
+}
+.shipCard.gone {
+  opacity: 0.45;
+}
+.orderRow {
+  display: flex;
+  gap: 3px;
+  width: 100%;
+}
+.orderRow button {
+  flex: 1;
+  min-height: 27px;
+  border: 1px solid #52687b;
+  font: 600 14px var(--display);
+}
+.plea {
+  position: absolute;
+  z-index: 3;
+  top: calc(var(--head) + 14px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+/* What you can do about it. */
+.sea .controls {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr) 236px;
+  gap: 26px;
+  width: auto;
+  margin: 0 28px;
+  padding: 12px 0;
+}
+.reactor .lead {
+  margin: 0 0 7px;
+}
+.reactor > div {
+  display: flex;
+  gap: 14px;
+}
+.column {
+  position: relative;
+  flex: 1;
+  display: grid;
+  justify-items: center;
+}
+.stack {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+}
+.stack button {
+  height: 17px;
+  background: #15222e;
+  border: 1px solid #42566a;
+}
+.stack .on {
+  background: var(--mint);
+  border-color: var(--mint);
+}
+.stack .could:hover {
+  background: #68e2c455;
+}
+.column strong {
+  margin-top: 6px;
+  font: 600 17px/1 var(--display);
+}
+.column small {
+  margin: 2px 0 3px;
+  color: var(--dim);
+  font: 500 12.5px/1.2 Barlow, sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+.column > span {
+  display: flex;
+  gap: 6px;
+}
+.column > span button {
+  width: 31px;
+  height: 21px;
+  border: 1px solid #52687b;
+}
+.column > span svg {
+  width: 13px;
+}
+.sea .weapons {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 13px;
+}
+.weapon {
+  display: grid;
+  align-content: start;
+  justify-content: stretch;
+  justify-items: start;
+  gap: 9px;
+  padding: 13px 15px;
+  background: #11263a;
+  border: 2px solid #3f5c79;
+  text-align: left;
+}
+.weapon:hover:not(:disabled) {
+  border-color: #7fa3c4;
+}
+.weapon .top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.weapon strong {
+  font: 600 22px/1 var(--display);
+}
+.weapon kbd {
+  min-width: 13px;
+  padding: 2px 5px;
+  border: 1px solid #6f8aa3;
+  color: #cfe0ef;
+  font: 500 13px var(--mono);
+  text-align: center;
+}
+.weapon .bar {
+  width: 100%;
+  height: 13px;
+}
+.weapon .bar i {
+  transition: width 0.16s linear;
+}
+.weapon b {
+  font-size: 17px;
+  font-weight: 600;
+}
+.sea .weapon small {
+  margin: 0;
+  color: #b3c4d4;
+  font: 400 15px/1.2 Barlow, sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.weapon.ready,
+.weapon.armed {
+  border-color: var(--gold);
+}
+.weapon.armed {
+  background: #3a2a0f;
+}
+.weapon.cold {
+  opacity: 0.6;
+}
+.weapon:disabled {
+  opacity: 0.55;
+}
+.acts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: 1fr;
+  gap: 7px;
+}
+.acts button {
+  width: 100%;
+  min-height: 34px;
+  padding: 0 10px;
+  gap: 8px;
+  font-size: 17px;
+  line-height: 1.05;
+}
+.acts [data-act='pause'],
+.acts [data-act='evade'] {
+  font-size: 19px;
+}
+.sea .acts small {
+  display: block;
+  margin: 1px 0 0;
+  color: inherit;
+  font: 500 12.5px/1.1 Barlow, sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.dodge.charging {
+  background: linear-gradient(90deg, #64c7ff33 var(--fill), #0e1d2b var(--fill));
+}
+.dodge.primary {
+  animation: urge 0.6s infinite alternate;
+}
+@keyframes urge {
+  to {
+    box-shadow: 0 0 22px #ffb350;
+  }
+}
+/* What a shot did, where it did it. */
+.strikeMark {
+  position: fixed;
+  z-index: 6;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  font: 700 34px/1 var(--display);
+  text-shadow: 0 0 5px #000, 0 2px 9px #000;
+  animation: strikeMark 1.25s ease-out forwards;
+}
+.strikeMark.bad {
+  color: #ff7166;
+}
+.strikeMark.good {
+  color: #ffd27a;
+}
+.strikeMark.held {
+  color: var(--blue);
+  font-size: 23px;
+}
+.strikeMark.miss {
+  color: #c6d3df;
+  font-size: 23px;
+}
+.strikeMark.big {
+  font-size: 58px;
+}
+@keyframes strikeMark {
+  0% {
+    opacity: 0;
+    scale: 1.7;
+  }
+  12% {
+    opacity: 1;
+    scale: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 -48px;
+  }
+}
+/* Voices go along the bottom of the picture, under the ships. */
+.sea .radio {
+  top: auto !important;
+  bottom: 230px;
+  left: 24px;
+}
+.sea.left .radio {
+  left: min(214px, 15.4vw);
+}
+.sea .radio {
+  width: min(330px, 25vw) !important;
+}
+body:has(.sea) #feedback {
+  top: auto !important;
+  bottom: 232px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.sea .coach.ship {
+  top: calc(var(--head) + 10px);
+  left: 50%;
+  width: min(480px, 34vw);
+}
+@media (max-width: 1240px) {
+  .sea .controls {
+    grid-template-columns: 236px minmax(0, 1fr) 210px;
+    gap: 16px;
+    margin: 0 16px;
+  }
+  .blocks i {
+    width: 10px;
+  }
+  .theirs .blocks i {
+    width: 8px;
+  }
+  .weapon {
+    padding: 11px 10px;
+  }
+  .weapon strong {
+    font-size: 19px;
+  }
+  .vitals h3 em {
+    display: block;
+    margin: 2px 0 0;
+  }
+  .deck .room {
+    min-width: 78px;
+  }
+  .deck .room strong {
+    font-size: 17px;
+  }
+}
+@media (max-height: 760px) {
+  .deck .room {
+    height: 78px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sea *,
+  .strikeMark {
+    animation-duration: 0.01s !important;
+    animation-iteration-count: 1 !important;
+  }
+}

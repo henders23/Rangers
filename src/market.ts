@@ -25,7 +25,7 @@ export const wares: Record<Ware, { name: string; cost: number; most: number; onc
   },
   widow: {
     name: 'The widowmaker', cost: 1600, most: 1, once: true, effect: { dread: 1 },
-    detail: 'For good: your first torpedo in every battle does +45 damage. Page nine +1.',
+    detail: 'For good: your first torpedo in every battle does +6 damage. Page nine +1.',
     line: '“It was meant for a city. I’ve filed the number off.”',
   },
   hush: {

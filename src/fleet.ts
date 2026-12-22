@@ -2,15 +2,15 @@ import { ports } from './frontier.ts'
 import type { Campaign, Mission } from './campaign.ts'
 
 export const classes = {
-  escort: { name: 'Escort', role: 'Patrol frigate', max: 75, damage: 8, interval: 3.5, armor: 3 },
-  machine: { name: 'Warden', role: 'Machine bulwark', max: 85, damage: 7, interval: 4, armor: 5 },
-  alien: { name: 'Veyri Lance', role: 'Veyri striker', max: 70, damage: 11, interval: 4, armor: 2 },
-  raider: { name: 'Corsair', role: 'Fast raider', max: 70, damage: 6, interval: 2.5, armor: 1 },
+  escort: { name: 'Escort', role: 'Patrol frigate', max: 75, damage: 1, interval: 7, armor: 3 },
+  machine: { name: 'Warden', role: 'Machine bulwark', max: 85, damage: 1, interval: 8, armor: 5 },
+  alien: { name: 'Veyri Lance', role: 'Veyri striker', max: 70, damage: 2, interval: 10, armor: 2 },
+  raider: { name: 'Corsair', role: 'Fast raider', max: 70, damage: 1, interval: 5, armor: 1 },
 }
 export type Prize = keyof typeof classes
 export const limit = 2
 // What a borrowed ship can take.
-export const allyHull = 95
+export const allyHull = 8
 export const repairRate = 3
 export type Escort = {
   model: Prize

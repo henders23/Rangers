@@ -1,17 +1,18 @@
-import { type Battle, evade, fire, locking, outcome, step } from '../src/battle.ts'
+import { aim, type Battle, canDodge, evade, find, fire, locking, outcome, step } from '../src/battle.ts'
+import { muster } from '../src/engineering.ts'
 
-// A competent watch officer: strips the shields, saves the thrusters for heavy
-// salvos and sends the crews where the damage is.
+// A competent watch officer: shoots at the guns while something heavy's loading,
+// takes the shields apart the rest of the time, dodges when there's a dodge to be
+// had and sends the crews where the damage is.
 export function fight(b: Battle, random = () => 1, stop = (_: Battle) => false) {
-  for (let i = 0; i < 1600 && !outcome(b) && !stop(b); i++) {
+  for (let i = 0; i < 2400 && !outcome(b) && !stop(b); i++) {
     b.paused = false
     b.pod = false
-    b.system = b.enemies[b.index].generator ? 2 : 0
-    const faults = b.deck.damage.flatMap((d, room) => (d.kind ? [room] : []))
-    if (faults.length) b.deck.teams = [faults[0], faults[1] ?? (faults[0] + 1) % 4]
+    const e = b.enemies[b.index], field = find(e, 'Shields')
+    aim(b, e.big || !field || field.out ? 0 : 1)
+    muster(b.deck)
     fire(b)
-    const lock = locking(b)
-    if (lock >= 0 && b.enemies[lock].timer < 1) evade(b)
+    if (canDodge(b) && b.enemies[locking(b)].timer < 3) evade(b)
     step(b, 0.25, random)
   }
   return outcome(b)

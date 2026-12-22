@@ -47,11 +47,11 @@ export const councils: Record<string, Council> = {
         after: 'The tubes are loaded by midnight. The gunners write things on them. You don’t read them all.' },
       { dept: S, title: 'Sing it their own code',
         lines: ['Their shields talk to each other. I can make them argue.', 'I’ve got last week’s handshake off that relay. It’ll knock their shields down for a minute, and I’d like to be home by ten.'],
-        ship: { drain: 14 }, against: [W, 'And when it doesn’t work, I’ll be the one shooting at a shield.'],
+        ship: { drain: 2 }, against: [W, 'And when it doesn’t work, I’ll be the one shooting at a shield.'],
         after: 'The science deck hums all night. By morning, half the crew’s humming it too.' },
       { dept: E, title: 'Strip the cabins for armour',
         lines: ['I’ll take the bunks, the doors and the captain’s bath. She’ll hold. You’ll hate it.', 'There’s nine tonnes of comfort on this ship. I can weld it to the front.'],
-        ship: { shield: 14, supply: 1 }, cost: { morale: -8 }, against: [F, 'They’re sleeping four to a cabin already.'],
+        ship: { shield: 1, supply: 1 }, cost: { morale: -8 }, against: [F, 'They’re sleeping four to a cabin already.'],
         after: 'You sleep on the floor of your cabin. There isn’t a door. People say good morning as they go past.' },
       { dept: F, title: 'Buy the cruiser’s captain',
         lines: ['She doesn’t want to be here. Three hundred credits, and she’ll take her time getting started.', 'I went to school with the cruiser’s captain. She’s for sale. She always was.'],
@@ -143,7 +143,7 @@ export const councils: Record<string, Council> = {
         after: 'One of the bodyguards has rung in sick. The others have been seen reading.' },
       { dept: E, title: 'Cut his launch’s fuel line',
         lines: ['There’s a yard hand on that yacht who owes me. His launch’ll cough a bit before it catches.', 'I’ve a cousin in his engine room. Well. I’ve a cousin that is his engine room.'],
-        ship: { drain: 8 }, squad: { hp: 1 }, against: [S, 'Your cousin will be blamed.'],
+        ship: { drain: 1 }, squad: { hp: 1 }, against: [S, 'Your cousin will be blamed.'],
         after: 'It’s done by dinner. The yard hand wants a berth on Vanguard, and he’s already packed.' },
     ],
   },
@@ -162,11 +162,11 @@ export const councils: Record<string, Council> = {
         after: 'You read out the order of battle, and who’s at the front of it. There’s a pause on the channel, and then somebody says, “Right you are, Captain.”' },
       { dept: E, title: 'Hand out the spare plate',
         lines: ['We’ve got deck plate, chain and a week’s welding rod. Give me the night and I’ll make you some warships.', 'You can’t make a warship out of a dredger. You can make it very hard to look at, though.'],
-        ship: { shield: 10, maul: 0.06 }, cost: { credits: -350 }, against: [S, 'One of them has asked for flames down the side.'],
+        ship: { shield: 1, maul: 0.06 }, cost: { credits: -350 }, against: [S, 'One of them has asked for flames down the side.'],
         after: 'They all want flames down the side. By four in the morning you’re holding the brush.' },
       { dept: S, title: 'Send their fleet its final pay slip',
         lines: ['Their wages ended when their employer did. I have done the sum for each of them.', 'I’ve shown them the bank balance. Theirs, and the company’s. It’s a short letter.'],
-        ship: { drain: 12 }, against: [F, 'It’ll slow them down. It won’t stop them. They signed.'],
+        ship: { drain: 2 }, against: [F, 'It’ll slow them down. It won’t stop them. They signed.'],
         after: 'It goes out at midnight, one each. Nobody turns back. But the red line isn’t in such good order any more.' },
     ],
   },
@@ -177,11 +177,11 @@ export const councils: Record<string, Council> = {
     plans: [
       { dept: S, title: 'Let the twelve do the talking',
         lines: ['They have been sat next to those ships all night. They would like to help.', 'I’ve asked the first shift. It’s been one night for them, and those two have been parked outside for all of it. They know where it hurts.'],
-        ship: { drain: 12, stall: 3 }, against: [M, 'They’re very tired. Be quick.'],
+        ship: { drain: 2, stall: 3 }, against: [M, 'They’re very tired. Be quick.'],
         after: 'Twelve voices come up on the gunnery channel, one after another, very polite, and tell you where you’ll want to aim.' },
       { dept: E, title: 'Everything. Now. All of it',
         lines: ['I’m not saving anything for after. There’s no after on my worksheet.', 'I’ve wired myself in. It’s fine. I was mostly spares.'],
-        ship: { supply: 1, shield: 10 }, cost: { hull: -10 }, against: [F, 'I’d like there to be an after.'],
+        ship: { supply: 1, shield: 1 }, cost: { hull: -10 }, against: [F, 'I’d like there to be an after.'],
         after: 'Every breaker on the ship’s held shut with a spoon. The galley wants them back.' },
       { dept: W, title: 'Ram the first one',
         lines: ['Not all the way. Just enough. I’ve done the angles.', 'I’ve waited my whole life to say this. Ram it.'],
@@ -256,6 +256,7 @@ export function planShip(g: Campaign, m: Mission, b: Battle) {
     e.hp = Math.max(1, Math.round(e.hp * (1 - (p.maul ?? 0) - (i ? 0 : p.first ?? 0))))
     e.shield = Math.max(0, e.shield - (p.drain ?? 0))
     e.timer += p.stall ?? 0
+    e.load = e.timer
   })
   for (let i = 0; i < (p.ally ?? 0); i++) b.allies.push(allyHull)
   b.ammo = Math.max(0, b.ammo + (p.ammo ?? 0))
@@ -293,7 +294,7 @@ export function gains(p: Proposal): string[] {
     s.drain && 'Enemy shields −' + s.drain,
     s.stall && 'Enemy guns ' + s.stall + 's late',
     s.ally && '+' + s.ally + ' allied ship',
-    s.shield && '+' + s.shield + ' shields',
+    s.shield && '+' + s.shield + ' shield',
     s.supply && '+' + s.supply + ' reactor power',
     s.ammo && s.ammo > 0 && '+' + s.ammo + ' torpedoes',
     q.late && 'Their reinforcements ' + (q.late > 1 ? q.late + ' rounds' : 'a round') + ' late',

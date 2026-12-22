@@ -166,4 +166,4 @@ export const plights: Record<string, Plight> = {
 // How long they'll keep asking, how long it takes to see them clear, and what a boat does to a hull.
 export const patienceTime = 14
 export const coverTime = 12
-export const ramDamage = 70
+export const ramDamage = 8

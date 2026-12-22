@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { available, missions, newGame } from '../src/campaign.ts'
-import { callIn, doubling, engage, favour, salvo, step } from '../src/battle.ts'
+import { callIn, engage, favour, step, strength } from '../src/battle.ts'
 import { ranged, storyDeck } from '../src/tactics.ts'
 import { airtime, beats, interrupt, listen, moment, newAirwaves } from '../src/radio.ts'
 import { reckonings, legacy } from '../src/conduct.ts'
@@ -83,41 +83,31 @@ test('a mortar with nobody aiming it is not a warning', () => {
     Object.assign(by, { [key]: was })
   }
 })
-test('the last ship in a fight loads two at once, and only when there’s nobody else', () => {
-  const g = newGame(), b = engage(g, missions.find((m) => m.id === 'echo')!), e = b.enemies[0]
-  assert.ok(!doubling(b, e), 'too much, too soon')
-  e.hp = e.max / 2
-  assert.ok(doubling(b, e))
-  e.paired = true
-  assert.ok(!doubling(b, e), 'never three in a row')
-  assert.equal(b.plight?.state, 'waiting')
-})
 test('the people you saved each do one thing for you, once', () => {
   const g = newGame(), m = missions.find((m) => m.id === 'muster')!
   const b = engage(g, m)
-  b.allies = [95, 95, 95]
+  b.allies = [8, 8, 8]
   b.callers = ['Lot Nine', 'Nine Lives', 'Kittiwake']
   assert.deepEqual([0, 1, 2].map((i) => favour(b, i)), ['screen', 'ram', 'patch'])
   callIn(b, 0)
   assert.equal(b.called.length, 0, 'not before it starts')
   b.elapsed = 5
-  b.hp = b.full - 50
+  b.hp = b.full - 9
   callIn(b, 2)
   callIn(b, 2)
-  assert.equal(b.hp, b.full - 20)
+  assert.equal(b.hp, b.full - 4)
   const e = b.enemies[0], hp = e.hp
   callIn(b, 1)
-  assert.ok(hp - e.hp >= 44 && hp - e.hp <= 46, String(hp - e.hp))
+  assert.equal(hp - e.hp, 5)
   callIn(b, 0)
   assert.equal(b.screen, 0)
   // Straight at the hull that volunteered, not at you.
-  e.volleys = e.next
-  e.timer = 0.01
+  Object.assign(e, { big: true, to: 'a0', timer: 0.01 })
   b.enemies.forEach((x) => x !== e && (x.timer = 99))
   const before = b.hp
   b.paused = b.warn = b.lesson = false
   step(b, 0.1, () => 0.99)
   assert.equal(b.hp, before)
-  assert.equal(b.allies[0], Math.max(0, 95 - salvo(b, e)))
+  assert.equal(b.allies[0], 8 - strength(b, e, true))
   assert.equal(b.screen, -1)
 })

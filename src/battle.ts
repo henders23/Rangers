@@ -7,10 +7,24 @@ import { rooms, engineering, maintain, strike } from './engineering.ts'
 import { coverTime, patienceTime, plights, ramDamage } from './sidejobs.ts'
 import { maxHull, maxShield, worn, type Campaign, type Mission, type Ship } from './campaign.ts'
 
+// Two ships with their decks open. Every number is small enough to do in your head:
+// a shield stops one point of damage, whatever's left comes off the hull and breaks
+// the room it was aimed at.
 export const orders = ['Attack', 'Screen', 'Hold'] as const
 export type Order = (typeof orders)[number]
-export const systems = ['Hull', 'Weapons', 'Shields']
-export const grid = ['Batteries', 'Barriers', 'Engines']
+export const grid = ['Guns', 'Shields', 'Engines']
+// One block of hull in a fight is this much on the repair bill.
+export const block = 5
+export type RoomName = 'Guns' | 'Shields' | 'Engines' | 'Bridge'
+export type Room = {
+  name: RoomName
+  hp: number
+  max: number
+  // Knocked out until it's mended all the way.
+  out: boolean
+  // Seconds into mending the next pip.
+  mend: number
+}
 export type Vessel = {
   model: Ship
   name: string
@@ -18,26 +32,39 @@ export type Vessel = {
   max: number
   shield: number
   cap: number
-  gun: number
-  generator: number
+  rooms: Room[]
+  // Seconds until her next shot, and how long that shot takes to load.
   timer: number
-  captured: boolean
-  fired: boolean
-  // Volleys fired, and seconds until a broken battery is back in action.
+  load: number
+  // The big one. Only one of them loads at a time.
+  big: boolean
+  // Who it's for, and which room.
+  to: string
+  room: number
+  // Shots since the last heavy, and how many before the next.
   volleys: number
-  rearm: number
-  // Times its guns have gone quiet. Crews get quicker at fixing them.
-  silenced: number
-  // Volleys until the next heavy one.
   next: number
-  // Whether the next heavy salvo has another one right behind it.
-  paired?: boolean
+  regen: number
+  // Times her guns have gone quiet. Crews get quicker at fixing them.
+  silenced: number
+  captured: boolean
   rally: boolean
-  // How much of her has come off. 0 whole, 1 armour gone, 2 broken-backed and burning.
+  // How much of her has come off. 0 whole, 1 holed, 2 burning.
   stage: number
   burn: number
 }
-export type Shot = { shielded?: boolean; heavy?: boolean; from: string; to: string; kind: 'beam' | 'torpedo' | 'miss' }
+export type Shot = {
+  from: string
+  to: string
+  kind: 'beam' | 'torpedo' | 'miss'
+  shielded?: boolean
+  heavy?: boolean
+  // For the numbers that float off it.
+  room?: number
+  hull?: number
+  stopped?: number
+}
+export type Weapon = { name: string; damage: number; time: number; charge: number; room: number }
 const enemyNames = {
   machine: 'Warden',
   alien: 'Veyri Lance',
@@ -45,43 +72,53 @@ const enemyNames = {
   escort: 'Escort',
   vanguard: 'Vanguard',
 }
+// What to know about each of them. One line, and it's true.
+export const traits: Record<Ship, string> = {
+  machine: 'Thick hull. Mends fast.',
+  alien: 'Her heavy goes straight through shields.',
+  raider: 'Quick guns. Hard to hit.',
+  escort: 'Patrol frigate.',
+  vanguard: '',
+}
 // Whoever the Patrol could spare. They answer to these, not to a number.
 export const escortName = (b: Battle, i: number) => b.callers?.[i] ?? patrolNames[i % patrolNames.length]
 export const patrolNames = ['Second Shift', 'Cold Comfort', 'Long Memory', 'Fair Warning']
-// Two torpedoes and a volley. One used to do it, and nobody ever tried anything else.
-export const shieldFrame = 30
-export const batteryFrame = 30
-// These are half a mile long. They don't pop.
-const bulk = 3.1
-// Seconds between an enemy's volleys. Big guns, slow loaders.
-export const volleyTime = 4.8
-// How far a hull falls apart at each stage, and what that does to it.
+// Seconds to load an ordinary shot, and a heavy one. You see both coming.
+export const volleyTime = 4.5
+export const heavyTime = 7
 export const stages = [2 / 3, 1 / 3]
-export const helms = ['Open', 'Hold', 'Close'] as const
-// What distance does to everybody's guns.
-export const bite = (b: Battle) => 0.7 + 0.6 * b.range
-function target(model: Ship, scale: number): Vessel {
-  const hp = Math.round((model === 'machine' ? 85 : 70) * bulk * scale)
+export const mendTime = 3.5
+const regenTime = 6
+const room = (name: RoomName, max: number): Room => ({ name, hp: max, max, out: false, mend: 0 })
+export const find = (e: Vessel, name: RoomName) => e.rooms.find((r) => r.name === name)
+export const armed = (e: Vessel) => e.hp > 0 && !find(e, 'Guns')!.out
+function target(model: Ship, scale: number, small: boolean): Vessel {
+  const hp = Math.max(4, Math.round((model === 'machine' ? 28 : 24) * scale))
+  const cap = small ? 1 : 2
   return {
     model,
     name: enemyNames[model],
     hp,
     max: hp,
-    shield: 24,
-    cap: 24,
-    gun: batteryFrame,
-    generator: shieldFrame,
+    shield: cap,
+    cap,
+    // The ship you came for has four rooms. Anybody she brought has two.
+    rooms: small ? [room('Guns', 2), room('Engines', 2)] : [room('Guns', 4), room('Shields', 4), room('Engines', 3), room('Bridge', 3)],
+    timer: 5,
+    load: 5,
+    big: false,
+    to: 'p',
+    room: 0,
+    // The first heavy comes early. Better to meet it while you've something to lose.
+    volleys: small ? 0 : 1,
+    next: 2,
+    regen: 0,
+    silenced: 0,
+    captured: false,
     // The first raider you fight has one more trick. Used once.
     rally: false,
     stage: 0,
     burn: 0,
-    timer: 3.6,
-    captured: false,
-    fired: false,
-    volleys: 0,
-    rearm: 0,
-    silenced: 0,
-    next: 2,
   }
 }
 export { allyHull }
@@ -91,21 +128,22 @@ export function engage(g: Campaign, m: Mission) {
   const helpers = support(g, m)
   const escorts = helpers + Number(helpers > 0 && m.side === undefined && g.orders.includes('road'))
   const allyModel: Ship = m.side === undefined ? 'escort' : forces[m.side].model
-  const scale = m.id === 'dawn' ? 1.9 : m.id === 'muster' ? 1.45 : m.id === 'auction' || m.id === 'bounty' ? 1.95 : m.story >= 6 ? 1.6 : m.id === 'seal' ? 1.25 : m.story ? 1 : m.side === undefined ? Math.min(1.6, 1 + 0.07 * g.completed.length) : 1.2
+  const scale = m.id === 'dawn' ? 1.5 : m.id === 'muster' ? 1.25 : m.id === 'auction' ? 1.1 : m.id === 'bounty' ? 1.35 : m.story >= 6 ? 1.25 : m.id === 'seal' ? 1.2 : m.story ? 1 : m.side === undefined ? Math.min(1.45, 1 + 0.05 * g.completed.length) : 1.2
   const armour = (g.hard ? 1.25 : 1) * (1 - 0.08 * worn(g, m.id))
+  const cap = maxShield(g)
+  const hp = Math.max(1, Math.ceil(g.hull / block))
   return {
     kit,
     pod: hasBoarders(m),
     intrusion: 'clear' as 'clear' | 'alert' | 'defending',
     defense: undefined as DefenseResult | undefined,
-    enemies: m.enemies.map((model, i) => ({
-      ...target(model, armour * (m.side === undefined ? scale * ((m.id === 'muster' || m.id === 'auction') && i ? 0.6 : 1) : i ? 0.55 : 0.9)),
-      shield: Math.max(0, 24 - kit.drain - (g.orders.includes('guns') ? 8 : 0)),
-      timer: 3.6 + i * 2.4,
-      // Two ships never load their heavy volleys together.
-      volleys: i,
-      next: 2,
-    })),
+    enemies: m.enemies.map((model, i) => {
+      const e = target(model, armour * (m.side === undefined ? scale * (i ? 0.6 : 1) : i ? 0.55 : 0.9), !!i)
+      e.shield = Math.max(0, e.cap - kit.drain - Number(g.orders.includes('guns')))
+      e.timer = e.load = 5 + i * 2.5
+      e.room = i % 3
+      return e
+    }),
     flight: deployed(g).map((s) => ({
       ...s,
       order: 'Attack' as Order,
@@ -118,8 +156,6 @@ export function engage(g: Campaign, m: Mission) {
     // Each of them will do one thing for you, once. Screen is whoever's standing in front for the next big one.
     called: [] as number[],
     screen: -1,
-    // Nought is long range, one is close enough to read her name. Helm is where you're steering: open, hold, close.
-    range: m.id === 'bounty' ? 0.75 : 0.5,
     // Somebody who shouldn't be out here. Clock counts down while they ask, and while you cover them.
     plight: plights[m.id] ? { state: 'waiting' as 'waiting' | 'calling' | 'covering' | 'saved' | 'lost' | 'rammed', at: plights[m.id].at, clock: 0, cover: coverTime - (g.orders.includes('nobody') ? 4 : 0) } : undefined,
     call: { id: conn(g), left: callsLeft(g) },
@@ -128,24 +164,28 @@ export function engage(g: Campaign, m: Mission) {
     ghost: 0,
     rush: 0,
     clean: false,
-    widow: g.conduct.locker.widow ? 45 : 0,
+    widow: g.conduct.locker.widow ? 6 : 0,
     // How many missions past the middle of the story. They bring better guns.
     act: m.side === undefined ? Math.max(0, m.story - 5) : 0,
-    helm: 1,
     // Ships that just lost a piece of themselves, for the camera.
     breaks: [] as string[],
-    hp: g.hull,
-    full: maxHull(g),
+    hp,
+    // What she came in with, so the yard can work out what you did to her.
+    began: { hp, hull: g.hull, max: maxHull(g) },
+    full: Math.ceil(maxHull(g) / block),
     // They were waiting behind the moon.
-    shield: m.id === 'bounty' ? Math.round(maxShield(g) / 3) : maxShield(g),
-    cap: maxShield(g),
-    power: [3, 2, 1],
+    shield: m.id === 'bounty' ? 1 : cap,
+    cap,
+    power: [2, 2, 1],
     supply: g.orders.includes('red') ? 7 : 6,
-    broadside: false,
     index: 0,
-    system: 0,
+    weapons: [
+      { ...kit.main, charge: g.orders.includes('guns') ? 0.99 : 0, room: 0 },
+      { name: 'Deck guns', damage: 1, time: 6, charge: 0, room: 0 },
+    ] as Weapon[],
     paused: true,
     deck: engineering(),
+    // Taking her alive. The guns go for her rooms and leave the hull alone.
     disable: !!m.capture,
     captureOnly: !!m.capture,
     deployed: false,
@@ -153,30 +193,31 @@ export function engage(g: Campaign, m: Mission) {
     boarding: false,
     offered: false,
     elapsed: 0,
-    charge: g.orders.includes('guns') ? 0.99 : 0,
-    // Four units in the batteries run hot. Enough heat starts a fire in Gunnery.
-    heat: 0,
-    cool: false,
     // Later crews have read about you. Their heavy salvos stop keeping time.
     erratic: m.story >= 4 || m.side !== undefined,
-    cooldown: 0,
-    // Thrusters burn briefly and need time to recharge.
-    burn: 0,
+    // Seconds until the tubes are loaded, and until the thrusters are.
+    cooldown: 6,
     thrust: 0,
-    // New captains get one pause when the first heavy salvo starts charging.
+    // Told to get out of the way of the one that's coming.
+    dodging: false,
+    // Seconds left of actually doing it, for the camera.
+    burn: 0,
+    // New captains get one pause when the first heavy salvo starts loading.
     lesson: false,
-    // Pause whenever a heavy salvo starts charging. A setting.
+    // Pause whenever a heavy salvo starts loading. A setting.
     warn: false,
     ammo: kit.ammo,
-    bonus: g.level.guns * 3,
+    speed: kit.speed * (1 + 0.15 * g.level.guns),
     regen: 0,
-    allyTimer: 1.5,
+    allyTimer: 2,
     turn: 0,
-    event: 'Route power, select a target and engage.',
+    event: 'Click a room on their ship. Then start the clock.',
     shots: [] as Shot[],
   }
 }
 export type Battle = ReturnType<typeof engage>
+// Back into the numbers the shipyard uses.
+export const hullLeft = (b: Battle) => (b.hp <= 0 ? 0 : Math.max(1, Math.min(b.began.max, b.began.hull + (b.hp - b.began.hp) * block)))
 export function repel(b: Battle, action: 'deploy' | DefenseResult) {
   if (b.intrusion === 'alert' && action === 'deploy') {
     b.intrusion = 'defending'
@@ -186,7 +227,8 @@ export function repel(b: Battle, action: 'deploy' | DefenseResult) {
   if (action === 'deploy' || (action === 'sealed' ? b.intrusion !== 'alert' : b.intrusion !== 'defending'))
     return
   const cost = boardingCost(b.kit.shutters, action)
-  b.hp = Math.max(0, b.hp - cost.hull)
+  const hull = Math.round(cost.hull / block)
+  b.hp = Math.max(0, b.hp - hull)
   b.intrusion = 'clear'
   b.defense = action
   b.paused = true
@@ -195,12 +237,8 @@ export function repel(b: Battle, action: 'deploy' | DefenseResult) {
   b.event =
     action === 'repelled'
       ? 'Hangar secure. Boarders repelled.'
-      : (action === 'sealed' ? 'Bulkheads sealed.' : 'Hangar sabotaged. The charges took a system with them.') + ' −' + cost.hull + ' hull, up to ' + cost.lost + ' crew.'
+      : (action === 'sealed' ? 'Bulkheads sealed.' : 'Hangar sabotaged. The charges took a room with them.') + ' −' + hull + ' hull, up to ' + cost.lost + ' crew.'
 }
-export const broadsideBonus = 6
-// Side on, she shows them her belt armour.
-export const belt = 0.7
-export const batteryDamage = (b: Battle) => b.kit.damage + Math.round(b.bonus / b.kit.speed) + (b.broadside ? broadsideBonus : 0)
 export function power(b: Battle, i: number, d: number) {
   if (b.power[i] + d < 0 || b.power[i] + d > 4 || (d > 0 && b.power.reduce((a, c) => a + c) + d > b.supply))
     return
@@ -211,37 +249,39 @@ export function outcome(b: Battle) {
   if (b.enemies.some((e) => e.hp > 0)) return ''
   return b.captureOnly && !b.captured ? 'lost' : 'won'
 }
-// A live hull can be boarded once its guns and shield field are down and there’s a
-// hole in the armour for the shuttle to cut into.
+// Guns out, shields out, and a hole for the shuttle to go in by.
 export function canBoard(b: Battle) {
   const e = b.enemies[b.index]
-  return b.intrusion === 'clear' && !b.deployed && b.hp > 0 && e.hp > 0 && !e.gun && !e.shield && e.stage > 0
+  return b.intrusion === 'clear' && !b.deployed && b.hp > 0 && e.hp > 0 && !armed(e) && !e.shield && find(e, 'Shields')?.out !== false && e.stage > 0
 }
-export function aim(b: Battle) {
-  if (!b.disable) return b.system
-  const target = b.enemies[b.index]
-  if (b.system === 1 && target.gun) return 1
-  return target.generator ? 2 : 1
+// All your guns at once, or just the one you picked up.
+export function aim(b: Battle, at: number, weapon = -1) {
+  if (!b.enemies[b.index]?.rooms[at] || b.boarding) return
+  for (const [i, w] of b.weapons.entries()) if (weapon < 0 || i === weapon) w.room = at
 }
 export function focus(b: Battle, index: number) {
   if (!b.enemies[index]?.hp || index === b.index || b.boarding) return
   b.index = index
   b.offered = false
+  settle(b)
+}
+// A small ship doesn't have every room a big one does.
+function settle(b: Battle) {
+  const e = b.enemies[b.index]
+  for (const w of b.weapons) if (!e?.rooms[w.room]) w.room = 0
 }
 // Stop the entire volley, including friendly fire, while the player decides.
 function offer(b: Battle) {
-  if (!canBoard(b)) return
-  if (!b.offered || b.disable) {
-    b.paused = true
-    b.offered = true
-    b.event = b.enemies[b.index].name + ' vulnerable. Boarding window open.'
-  }
+  if (!canBoard(b) || b.offered) return
+  b.paused = true
+  b.offered = true
+  b.event = b.enemies[b.index].name + ' can’t shoot and can’t hide. You can board her.'
 }
 // What the people who came will do for you. Everybody's good at something.
 export const favourKinds = {
-  screen: ['Take the next heavy', 'She’ll sit in front of you. The next heavy salvo hits her, and she might not live'],
-  ram: ['Everything at my target', '−45 hull to the ship you’re shooting at, straight through the shields'],
-  patch: ['Patch us up', '+30 hull, and her crew fix one broken system'],
+  screen: ['Take the heavy', 'She’ll sit in front of you. The next heavy salvo hits her, and she might not live'],
+  ram: ['Hit my target', '−5 hull to the ship you’re shooting at, straight through the shields'],
+  patch: ['Patch us up', '+5 hull, and her crew fix one broken room'],
 } as const
 export type Favour = keyof typeof favourKinds
 const favours: Record<string, Favour> = {
@@ -257,31 +297,27 @@ export function callIn(b: Battle, i: number) {
   if (kind === 'screen') {
     b.screen = i
     b.event = who + ' is moving in front of you.'
+    // Including one that's already on its way.
+    const e = b.enemies[locking(b)]
+    if (e?.to === 'p') e.to = 'a' + i
   } else if (kind === 'patch') {
     const before = b.hp
-    b.hp = Math.min(b.full, b.hp + 30)
+    b.hp = Math.min(b.full, b.hp + 5)
     const broken = b.deck.damage.findIndex((d) => d.kind)
     if (broken >= 0) b.deck.damage[broken] = { kind: '', remaining: 0 }
     b.event = who + ' put a crew aboard. +' + (b.hp - before) + ' hull' + (broken >= 0 ? ', and ' + rooms[broken].name + ' is working again.' : '.')
-  } else {
-    const e = b.enemies[b.index]
-    if (e.shield) e.shield = 0
-    const mode = b.system
-    b.system = 0
-    hit(b, Math.round(45 / bite(b)), 'a' + i)
-    b.system = mode
-  }
+  } else hit(b, 5, 'a' + i, -1, true)
 }
 function advanceTarget(b: Battle) {
-  // One down, one to go. The loaders have had time to find the spares.
-  if (b.enemies.length > 1 && b.enemies.some((e) => e.hp > 0 && !e.captured)) b.ammo += 2
+  // One down, one to go. The loaders have had time to find a spare.
+  if (b.enemies.length > 1 && b.enemies.some((e) => e.hp > 0 && !e.captured)) b.ammo++
   b.index = Math.max(
     0,
     b.enemies.findIndex((e) => e.hp > 0),
   )
-  b.system = 0
-  b.disable = false
+  b.disable = b.captureOnly && !b.captured
   b.offered = false
+  settle(b)
 }
 export function embark(b: Battle) {
   if (!canBoard(b)) return false
@@ -303,64 +339,55 @@ export function disembark(b: Battle, taken: boolean) {
     advanceTarget(b)
     b.event = e.name + ' captured. Squad recovered.'
   } else {
-    b.system = 0
-    b.hp = Math.max(1, b.hp - 15)
-    b.event = 'Squad thrown off. They followed the shuttle home with their guns. −15 hull.'
+    b.hp = Math.max(1, b.hp - 3)
+    b.event = 'Squad thrown off. They followed the shuttle home with their guns. −3 hull.'
   }
 }
-
-function hit(b: Battle, damage: number, from: string, torpedo = false) {
+const the = (r: Room) => ({ Guns: 'guns', Shields: 'shields', Engines: 'engines', Bridge: 'bridge' })[r.name]
+// Shields first, one point each. What gets past comes off the hull and breaks the room.
+function hit(b: Battle, damage: number, from: string, at: number, torpedo = false) {
   const e = b.enemies[b.index]
   if (!e || e.hp <= 0) return
-  b.shots.push({
-    from,
-    to: 'e' + b.index,
-    shielded: !torpedo && e.shield > 0,
-    kind: torpedo ? 'torpedo' : 'beam',
-  })
-  if (!torpedo) damage = Math.round(damage * bite(b))
-  // Nothing left on this side to stop it.
-  if (e.stage && aim(b) === 0) damage = Math.round(damage * 1.2)
-  const absorbed = torpedo ? 0 : Math.min(damage, e.shield)
-  e.shield -= absorbed
-  damage -= absorbed
-  if (!damage) {
-    b.event = e.name + ' shields absorbed ' + absorbed + '.'
-    offer(b)
+  const stopped = torpedo ? 0 : Math.min(damage, e.shield)
+  e.shield -= stopped
+  const through = damage - stopped
+  // Taking her alive means pulling the shot. She can't die of it.
+  const hull = Math.min(e.hp - (b.disable ? 1 : 0), b.disable ? Math.min(1, through) : through)
+  b.shots.push({ from, to: 'e' + b.index, shielded: stopped > 0 && !through, kind: torpedo ? 'torpedo' : 'beam', room: at, hull: through && hull, stopped })
+  if (!through) {
+    b.event = e.name + '’s shields stopped it.'
     return
   }
-  let msg = e.name + ' hit for ' + damage + '.'
-  if (aim(b) === 1 && e.gun > 0) {
-    e.gun = Math.max(0, e.gun - damage)
-    damage = Math.ceil(damage / 2)
-    if (!e.gun) {
-      e.rearm = rearmTime / (e.model === 'machine' ? 2 : 1) / (1 + 0.6 * e.silenced++)
-      msg = e.name + (e.silenced > 1 ? ' batteries down again. They’re getting quicker at this.' : ' batteries down. Their crew is already on it.')
-    }
-  } else if (aim(b) === 2 && e.generator > 0) {
-    e.generator = Math.max(0, e.generator - damage)
-    damage = Math.ceil(damage / 2)
-    if (!e.generator) {
-      e.shield = 0
-      msg = e.name + ' shields offline.'
-      if (!e.gun && !e.stage) msg += ' Crack the armour and the squad can board.'
+  e.hp -= hull
+  let msg = e.name + ' hit. −' + hull + ' hull.'
+  const r = e.rooms[at]
+  if (r) {
+    r.hp = Math.max(0, r.hp - through)
+    r.mend = 0
+    if (!r.hp && !r.out) {
+      r.out = true
+      msg = 'Her ' + the(r) + ' are knocked out.'
+      if (r.name === 'Bridge') msg = 'Her bridge is knocked out. Everything over there runs at half speed.'
+      if (r.name === 'Engines') msg += ' She can’t dodge.'
+      if (r.name === 'Shields') e.shield = 0
+      if (r.name === 'Guns') {
+        e.silenced++
+        msg = e.big ? 'Her guns are knocked out, and the heavy salvo with them.' : 'Her guns are knocked out.'
+        e.big = false
+      }
     }
   }
-  e.hp = Math.max(0, e.hp - damage)
-  if (e.rally && e.hp && e.hp * 2 <= e.max) {
+  if (e.rally && e.hp > 0 && e.hp * 2 <= e.max) {
     e.rally = false
-    e.gun = batteryFrame
-    e.rearm = 0
-    e.generator = shieldFrame / 2
+    for (const x of e.rooms) Object.assign(x, { hp: x.max, out: false, mend: 0 })
     e.shield = e.cap
     e.volleys = e.next
-    msg = e.name + ' has thrown everything into the reactor. Shields up, guns up, and it’s loading heavy.'
+    if (!e.big) load(b, b.index, () => 0.5)
+    msg = e.name + ' has thrown everything into the reactor. Every room’s back, and she’s loading heavy.'
   }
-  while (e.hp && e.stage < stages.length && e.hp <= e.max * stages[e.stage]) {
-    msg = e.name + (e.stage++ ? '’s back is broken. She’s burning, and she’s still shooting.' : '’s armour is coming off in sheets. Hull shots bite deeper now.')
+  while (e.hp > 0 && e.stage < stages.length && e.hp <= e.max * stages[e.stage]) {
+    msg = e.name + (e.stage++ ? '’s back is broken. She’s burning.' : ' has a hole in her side.') + (e.big ? '' : ' ' + msg)
     b.breaks.push('e' + b.index)
-    // Nobody goes quietly.
-    if (e.stage > 1 && e.gun) e.volleys = e.next
   }
   if (!e.hp) {
     msg = e.name + ' destroyed.'
@@ -369,27 +396,33 @@ function hit(b: Battle, damage: number, from: string, torpedo = false) {
   b.event = msg
   offer(b)
 }
-// Every third volley is a heavy one, and it announces itself.
-export const lockTime = 1.7
-export const heavyFactor = 2.6
-const round = (b: Battle, e: Vessel) => (e.model === 'machine' ? 13 : 11) * (1 + 0.03 * b.act)
-// What the next heavy one is going to do to whoever it hits, before shields.
-export const salvo = (b: Battle, e: Vessel) => Math.round(round(b, e) * heavyFactor * Math.max(1, bite(b)))
-export const rearmTime = 16
-export const heatTime = 14
-export const heavy = (e: Vessel) => e.hp > 0 && e.gun > 0 && e.volleys >= e.next
-// The last one in the fight learns to follow one with another before your thrusters are back.
-export const doubling = (b: Battle, e: Vessel) => b.enemies.length === 1 && !e.paired && (b.act > 0 || e.hp * 2 <= e.max)
-export const locking = (b: Battle) => b.enemies.findIndex((e) => heavy(e) && e.timer <= lockTime)
+// What she hits for. Ships that came with somebody hit lighter.
+export const strength = (b: Battle, e: Vessel, big = e.big) => {
+  const small = e.rooms.length < 4
+  if (!big) return !small && b.act >= 3 ? 2 : 1
+  return (small ? 4 : e.model === 'machine' ? 6 : 5) + Math.min(2, Math.ceil(b.act / 3))
+}
+// What it'll cost you if you do nothing about it, right now.
+export function forecast(b: Battle, e: Vessel) {
+  const force = b.doors ? Math.floor(strength(b, e) / 2) : strength(b, e)
+  const stopped = e.big && e.model === 'alien' ? 0 : Math.min(force, b.shield)
+  return { force, stopped, hull: force - stopped }
+}
+export const locking = (b: Battle) => b.enemies.findIndex((e) => e.big && armed(e))
 // Orders can be given in a pause. They can’t be given before the fight has started, or with a boarding party in the way.
 export const answering = (b: Battle) => !b.boarding && b.intrusion === 'clear' && (!b.paused || b.elapsed > 0)
+export const canDodge = (b: Battle) =>
+  answering(b) && !b.dodging && b.thrust <= 0 && b.deck.damage[2].kind !== 'Fire' && b.plight?.state !== 'covering' && b.enemies[locking(b)]?.to === 'p' && !outcome(b)
+// Seconds for the thrusters to recharge. Power makes it quicker.
+export const thrustTime = 26
+export const refill = (b: Battle) => (b.deck.damage[2].kind === 'Fire' ? 0 : (0.5 + 0.5 * b.power[2]) * (b.deck.damage[2].kind ? 0.5 : 1))
 export function evade(b: Battle) {
-  if (!answering(b) || b.plight?.state === 'covering' || b.broadside || b.thrust > 0 || b.deck.damage[2].kind || outcome(b)) return
-  b.burn = 1.8
-  b.thrust = 9
-  b.charge = 0
-  b.event = 'Burning hard. Your batteries lost their lock.'
+  if (!canDodge(b)) return
+  b.dodging = true
+  b.thrust = thrustTime
+  b.event = 'Thrusters lit. That one’s going to miss.'
 }
+export const dodge = (b: Battle) => (b.deck.damage[2].kind || !b.power[2] ? 0 : 0.08 * b.power[2] + b.kit.evade)
 // Stand in front of them, or make use of them, or do neither and listen.
 export function rescue(b: Battle, way: 'cover' | 'ram') {
   const p = b.plight
@@ -397,19 +430,18 @@ export function rescue(b: Battle, way: 'cover' | 'ram') {
   if (way === 'cover') {
     p.state = 'covering'
     p.clock = p.cover
-    b.burn = 0
-    b.event = 'You’re between them and the guns. Every volley’s coming at you, and you can’t burn clear.'
+    b.dodging = false
+    for (const e of b.enemies) e.to = 'p'
+    b.event = 'You’re between them and the guns. Every shot’s coming at you, and you can’t dodge.'
     return
   }
   p.state = 'rammed'
-  b.event = 'She goes in at full burn. −' + ramDamage + '.'
   // She isn't aiming at anything smaller than the ship.
-  const { system, disable } = b
-  b.system = 0
+  const { disable } = b
   b.disable = false
-  hit(b, ramDamage, 'p', true)
-  b.system = system
-  b.disable = disable
+  hit(b, ramDamage, 'p', -1, true)
+  b.disable = disable && !outcome(b)
+  b.event = 'She goes in at full burn. −' + ramDamage + ' hull.'
 }
 // One order, from whoever you left in charge of the room.
 export function callOut(b: Battle) {
@@ -418,75 +450,148 @@ export function callOut(b: Battle) {
   b.call.left--
   if (id === 0) {
     for (const d of b.deck.damage) Object.assign(d, { kind: '', remaining: 0 })
-    b.hp = Math.min(b.full, b.hp + 20)
+    b.hp = Math.min(b.full, b.hp + 4)
   }
-  if (id === 1) b.shield = Math.min(b.cap, b.shield + Math.round(b.cap * 0.6))
+  if (id === 1) b.shield = b.cap
   if (id === 2) b.doors = 10
   if (id === 3) b.rush = 10
   if (id === 4) b.clean = true
+  if (id === 5) for (let n = 0; n < 2 && !outcome(b); n++) hit(b, b.kit.torpedo, 'p', b.weapons[0].room, true)
   if (id === 6) {
     e.shield = 0
-    e.generator = Math.max(0, e.generator - 15)
+    const r = find(e, 'Shields')
+    if (r) Object.assign(r, { hp: 0, out: true, mend: 0 })
   }
   if (id === 7) b.ghost = 4
   if (id === 8) for (const x of b.enemies) x.timer += 5
   if (id === 9) for (const x of b.enemies) {
     x.timer += 3
-    if (heavy(x)) x.next = x.volleys + 3
+    if (x.big) x.big = false
+    x.volleys = 0
   }
-  if (id === 5) for (let n = 0; n < 2 && !outcome(b); n++) hit(b, b.kit.torpedo, 'p', true)
   b.event = calls[id].line + ' ' + calls[id].name + '.'
+  offer(b)
 }
-// The torpedo tubes face forward. Turning breaks the current battery lock.
-export function turnShip(b: Battle) {
-  if (b.boarding || outcome(b) || b.deck.damage[2].kind) return
-  b.broadside = !b.broadside
-  b.charge = 0
-  b.event = b.broadside
-    ? 'Broadside · +' + broadsideBonus + ' battery damage, and the belt armour stops ordinary volleys. Heavy salvos go straight through. Torpedo tubes and evasion offline.'
-    : 'Bow forward · Torpedoes and evasion online.'
-}
-export function steer(b: Battle, helm: number) {
-  if (!helms[helm] || !b.deck || b.boarding || outcome(b)) return
-  b.helm = helm
-}
-export function fire(b: Battle) {
-  if (b.broadside || !answering(b) || b.ammo <= 0 || b.cooldown > 0 || outcome(b)) return
+export const canFire = (b: Battle) => answering(b) && b.ammo > 0 && b.cooldown <= 0 && !outcome(b)
+// Torpedoes don't miss, and shields don't stop them.
+export function fire(b: Battle, at = b.weapons[0].room) {
+  if (!canFire(b)) return
   b.ammo--
   b.cooldown = b.kit.reload
   const extra = b.widow
   b.widow = 0
-  hit(b, b.kit.torpedo + extra, 'p', true)
+  hit(b, b.kit.torpedo + extra, 'p', b.enemies[b.index].rooms[at] ? at : 0, true)
 }
 export function order(b: Battle, i: number, cmd: Order) {
   const ship = b.flight[i]
   if (!ship?.hp || b.boarding || outcome(b) || !orders.includes(cmd)) return
   ship.order = cmd
 }
-
 function escortVolley(b: Battle, dt: number) {
   for (const [i, ship] of b.flight.entries()) {
-    if (!ship.hp || ship.order === 'Hold') continue
+    if (!ship.hp || ship.order !== 'Attack') continue
     ship.timer -= dt
     if (ship.timer > 0) continue
-    const spec = classes[ship.model]
-    ship.timer = spec.interval
-    hit(b, ship.order === 'Attack' ? spec.damage : Math.ceil(spec.damage / 2), 'f' + i)
+    ship.timer = classes[ship.model].interval
+    hit(b, classes[ship.model].damage, 'f' + i, -1)
     if (b.paused || outcome(b)) break
   }
 }
-
-// A screen intercepts before the patrol. Attack ships draw every third
-// otherwise unprotected salvo. Hold ships stay outside firing range.
-function intercept(b: Battle, turn: number, patrol: boolean) {
-  const screens = b.flight.filter((s) => s.hp && s.order === 'Screen')
-  const available = screens.length
-    ? screens
-    : !patrol && turn % 3 === 2
-      ? b.flight.filter((s) => s.hp && s.order === 'Attack')
-      : []
-  return available.length ? available[turn % available.length] : undefined
+// Pick the next thing to throw, and who at. Everybody can see where it's going.
+function load(b: Battle, i: number, random: () => number) {
+  const e = b.enemies[i]
+  const slow = find(e, 'Bridge')?.out ? 2 : 1
+  e.big = e.volleys >= e.next && locking(b) < 0
+  // The last one left has nothing to save her guns for.
+  const cornered = b.act > 0 && b.enemies.length > 1 && b.enemies.filter((x) => x.hp > 0).length === 1
+  e.load = e.timer = ((e.big ? heavyTime : volleyTime * (e.model === 'raider' ? 0.8 : 1)) + (i && !e.big ? 2.5 : 0)) * slow * (cornered ? 0.8 : 1)
+  const turn = b.turn++
+  const alone = b.plight?.state === 'covering'
+  const friends = b.allies.flatMap((hp, n) => (hp > 0 ? ['a' + n] : []))
+  // A ship told to screen steps in front. Otherwise the others draw every second ordinary shot.
+  const screens = b.flight.flatMap((s, n) => (s.hp && s.order === 'Screen' ? ['f' + n] : []))
+  const wing = b.flight.flatMap((s, n) => (s.hp && s.order === 'Attack' ? ['f' + n] : []))
+  const others = [...friends, ...wing]
+  e.to = alone
+    ? 'p'
+    : e.big && b.allies[b.screen] > 0
+      ? 'a' + b.screen
+      : !e.big && screens.length
+        ? screens[turn % screens.length]
+        : !e.big && others.length && turn % 2 === 0
+          ? others[(turn / 2) % others.length]
+          : 'p'
+  e.room = [0, 1, 2, 3][Math.min(3, Math.floor(random() * 4))]
+  if (e.big) {
+    b.event = e.name + ' is loading a heavy salvo.'
+    if (b.lesson || b.warn) {
+      b.lesson = false
+      b.paused = true
+    }
+  }
 }
+function land(b: Battle, i: number, random: () => number) {
+  const e = b.enemies[i], big = e.big, from = 'e' + i
+  e.volleys = big ? 0 : e.volleys + 1
+  if (big) e.next = b.erratic && random() < 0.5 ? 1 : 2
+  const force = strength(b, e)
+  if (e.to[0] === 'a') {
+    const n = Number(e.to.slice(1))
+    if (!b.allies[n]) return
+    b.allies[n] = Math.max(0, b.allies[n] - force)
+    if (n === b.screen && big) b.screen = -1
+    b.shots.push({ from, to: e.to, kind: 'beam', heavy: big, hull: force })
+    b.event = (b.allyModel === 'escort' ? escortName(b, n) : 'Ally ' + (n + 1)) + ' hit. −' + force + ' hull.' + (b.allies[n] ? '' : ' She’s gone.')
+  } else if (e.to[0] === 'f') {
+    const ship = b.flight[Number(e.to.slice(1))]
+    if (!ship?.hp) return
+    // Ten points on the repair bill to a block, less whatever her plating's good for.
+    ship.hp = Math.max(0, ship.hp - Math.max(1, force * 10 - classes[ship.model].armor))
+    b.shots.push({ from, to: e.to, kind: 'beam', heavy: big, hull: force })
+    b.event = callSign(ship) + (ship.hp ? ' took it for you.' : ' is out of the fight. Recovery beacon active.')
+  } else {
+    // A heavy salvo doesn't miss by luck. You dodge it, or it hits.
+    const miss = b.ghost > 0 || (big ? b.dodging : b.plight?.state !== 'covering' && random() < dodge(b))
+    if (big && b.dodging) {
+      b.dodging = false
+      b.burn = 1.8
+    }
+    const { stopped, hull } = forecast(b, e)
+    b.shots.push({ from, to: 'p', heavy: big, kind: miss ? 'miss' : 'beam', shielded: !miss && stopped > 0 && !hull, room: e.room, hull: miss ? 0 : hull, stopped: miss ? 0 : stopped })
+    if (miss) {
+      b.event = big ? 'Heavy salvo went wide. Good flying.' : 'Dodged it.'
+      return
+    }
+    b.shield -= stopped
+    b.hp = Math.max(0, b.hp - hull)
+    b.event = !hull ? 'Shields stopped it.' : '−' + hull + ' hull. ' + strike(b.deck, e.room, hull > 1)
+  }
+}
+// Her crew fix one thing at a time, and guns come first.
+export const mending = (e: Vessel) => e.rooms.find((r) => r.out) ?? e.rooms.find((r) => r.hp < r.max)
+export const mendRate = (e: Vessel) => (e.model === 'machine' ? 1.35 : 1) * (find(e, 'Bridge')?.out ? 0.5 : 1)
+const quick = (e: Vessel, r: Room) => (r.name === 'Guns' ? 1 + 0.3 * Math.max(0, e.silenced - 1) : 1)
+// Seconds until that room's working again.
+export const backIn = (e: Vessel, r: Room) => ((r.max - r.hp) * mendTime - r.mend) / (mendRate(e) * quick(e, r))
+function repairs(b: Battle, i: number, dt: number, random: () => number) {
+  const e = b.enemies[i], r = mending(e)
+  if (!r || (b.disable && b.offered && i === b.index)) return
+  r.mend += dt * mendRate(e) * quick(e, r)
+  if (r.mend < mendTime) return
+  r.mend = 0
+  if (++r.hp < r.max || !r.out) return
+  r.out = false
+  b.event = e.name + '’s ' + the(r) + (r.name === 'Bridge' ? ' is' : ' are') + ' working again.'
+  if (r.name === 'Guns') {
+    // They come back angry.
+    e.volleys = e.next
+    load(b, i, random)
+  }
+}
+export const chargeRate = (b: Battle, w: Weapon) =>
+  ((b.rush ? 2 : 1) * (b.power[0] / 2) * b.speed * (b.deck.damage[0].kind === 'Fire' ? 0 : b.deck.damage[0].kind ? 0.5 : 1)) / w.time
+export const shieldRate = (b: Battle) =>
+  (b.power[1] * b.kit.recharge * (b.deck.damage[1].kind === 'Fire' ? 0 : b.deck.damage[1].kind ? 0.5 : 1)) / 15
 
 // Advance in short substeps so weapon clocks survive slow rendering.
 export function step(b: Battle, seconds: number, random = Math.random) {
@@ -495,47 +600,42 @@ export function step(b: Battle, seconds: number, random = Math.random) {
     const dt = Math.min(0.05, seconds)
     seconds -= dt
     b.elapsed += dt
-    b.cooldown = Math.max(0, b.cooldown - dt)
+    if (!b.deck.damage[3].kind) b.cooldown = Math.max(0, b.cooldown - dt)
     b.burn = Math.max(0, b.burn - dt)
-    b.thrust = Math.max(0, b.thrust - dt)
-    // Engines decide who chooses the distance.
-    if (b.helm !== 1 && !b.deck.damage[2].kind) b.range = Math.min(1, Math.max(0, b.range + (b.helm - 1) * dt * (0.02 + 0.02 * b.power[2])))
+    b.thrust = Math.max(0, b.thrust - dt * refill(b))
     b.hp = Math.max(0, b.hp - maintain(b.deck, dt, b.kit.repairs))
     if (!b.hp) break
     b.doors = Math.max(0, b.doors - dt)
     b.ghost = Math.max(0, b.ghost - dt)
     b.rush = Math.max(0, b.rush - dt)
-    b.charge += ((b.rush ? 2 : 1) * dt * b.power[0] * b.kit.speed) / (b.deck.damage[0].kind ? 14 : 7)
-    if (b.charge >= 1) {
-      b.charge -= 1
-      const clean = b.clean
-      b.clean = false
-      hit(b, batteryDamage(b) * (clean ? 3 : 1), 'p')
+    for (const [n, w] of b.weapons.entries()) {
+      w.charge += dt * chargeRate(b, w)
+      if (w.charge < 1) continue
+      w.charge = 0
+      const e = b.enemies[b.index]
+      const clean = n === 0 && b.clean
+      if (n === 0) b.clean = false
+      if (!clean && !find(e, 'Engines')!.out && random() < (e.model === 'raider' ? 0.16 : 0.08)) {
+        b.shots.push({ from: 'p', to: 'e' + b.index, kind: 'miss', room: w.room })
+        b.event = e.name + ' dodged it.'
+      } else hit(b, w.damage * (clean ? 3 : 1), 'p', w.room)
+      if (b.paused || outcome(b)) break
     }
     if (outcome(b) || b.paused) break
-    b.heat = Math.max(0, b.heat + (b.power[0] < 4 || b.cool ? -2 * dt : b.deck.damage[0].kind ? 0 : dt) / heatTime)
-    if (b.heat >= 1) {
-      b.heat = 0
-      b.deck.damage[0] = { kind: 'Fire', remaining: 4 }
-      b.event = 'Batteries overheated. Fire in Gunnery.'
-    }
     b.allyTimer -= dt
     if (b.allyTimer <= 0) {
-      b.allyTimer = 4.5
+      b.allyTimer = 7
       b.allies.forEach((hp, i) => {
-        if (hp > 0 && !b.paused && !outcome(b)) hit(b, 6, 'a' + i)
+        if (hp > 0 && !b.paused && !outcome(b)) hit(b, 1, 'a' + i, -1)
       })
     }
     if (b.paused || outcome(b)) break
     escortVolley(b, dt)
     if (b.paused || outcome(b)) break
-    b.regen += dt
-    if (b.regen >= 1) {
-      b.regen--
-      if (!b.deck.damage[1].kind) b.shield = Math.min(b.cap, b.shield + b.power[1])
-      b.enemies.forEach((e) => {
-        if (e.generator && e.hp) e.shield = Math.min(e.cap, e.shield + 1)
-      })
+    if (b.shield >= b.cap) b.regen = 0
+    else if ((b.regen += dt * shieldRate(b)) >= 1) {
+      b.regen = 0
+      b.shield++
     }
     const p = b.plight
     if (p?.state === 'waiting' && b.elapsed >= p.at && locking(b) < 0) {
@@ -549,11 +649,10 @@ export function step(b: Battle, seconds: number, random = Math.random) {
       p.state = p.state === 'covering' ? 'saved' : 'lost'
       b.event = p.state === 'saved' ? 'They’re clear. You can move again.' : 'Their channel’s gone quiet.'
     }
-    const alone = p?.state === 'covering'
     b.enemies.forEach((e, i) => {
       if (e.hp <= 0 || b.hp <= 0) return
       // A wreck on fire finishes itself, unless you’re trying to keep it.
-      if (e.stage > 1 && !b.captureOnly && !(b.disable && i === b.index) && (e.burn += dt) >= 1.5) {
+      if (e.stage > 1 && !(b.disable && i === b.index) && (e.burn += dt) >= 9) {
         e.burn = 0
         if (!--e.hp) {
           b.event = e.name + ' burned out.'
@@ -561,83 +660,17 @@ export function step(b: Battle, seconds: number, random = Math.random) {
           return
         }
       }
-      const before = e.timer
+      repairs(b, i, dt, random)
+      const field = find(e, 'Shields')
+      if (e.shield < e.cap && !field?.out && (e.regen += dt * (field && field.hp < field.max ? 0.5 : 1)) >= regenTime) {
+        e.regen = 0
+        e.shield++
+      }
+      if (!armed(e)) return
       e.timer -= dt
-      if (!e.gun && e.rearm > 0 && !(b.offered && i === b.index && b.disable)) {
-        e.rearm -= dt
-        if (e.rearm <= 0) {
-          // Each patch is thicker than the last.
-          e.gun = Math.min(34, 10 + 8 * e.silenced)
-          // They come back angry.
-          e.volleys = e.next = 2
-          b.event = e.name + ' has a battery back online, and it’s loading heavy.'
-        }
-      }
-      if (heavy(e) && before > lockTime && e.timer <= lockTime) {
-        b.event = e.name + (doubling(b, e) ? ' has loaded two heavy salvos, one behind the other.' : ' is charging a heavy salvo.')
-        if (b.lesson || b.warn) {
-          b.lesson = false
-          b.paused = true
-          return
-        }
-      }
       if (e.timer > 0) return
-      // The last one left has nothing to save her guns for.
-      const cornered = b.act > 0 && b.enemies.length > 1 && b.enemies.filter((x) => x.hp > 0).length === 1
-      e.timer = (volleyTime + i * 1.6) * (cornered ? 0.72 : 1)
-      const big = heavy(e)
-      e.volleys++
-      // Three volleys apart, or two. You can’t burn clear of every one, so choose.
-      const twice = doubling(b, e)
-      if (big) e.paired = twice
-      if (big) e.next = e.volleys + (twice ? 0 : b.erratic && random() < 0.5 ? 1 : 2)
-      const candidates = b.allies.map((hp, i) => (hp > 0 ? i : -1)).filter((i) => i >= 0)
-      const turn = b.turn++
-      // They take it in turns, unless one of them has offered to take the big one.
-      const shield = big && b.allies[b.screen] > 0 ? b.screen : undefined
-      if (shield !== undefined) b.screen = -1
-      const ally = shield ?? (turn % 2 === 0 && !big && !alone ? candidates[(turn / 2) % candidates.length] : undefined)
-      const escort = alone ? undefined : intercept(b, turn, ally !== undefined)
-      // A disabled battery cannot strike the shuttle. Point defense can still hit Vanguard.
-      const damage = e.gun ? (big ? salvo(b, e) : Math.round(round(b, e) * bite(b))) : 5
-      // Belt armour stops the ordinary rounds. It was never going to stop the big ones.
-      const braced = b.broadside && !big ? belt : 1
-      const piercing = e.model === 'machine' && !e.fired && e.gun > 0
-      e.fired = true
-      if (escort) {
-        // They’re small, and quick on their feet.
-        const loss = Math.max(1, Math.round((damage - classes[escort.model].armor) * 0.6))
-        escort.hp = Math.max(0, escort.hp - loss)
-        b.shots.push({ from: 'e' + i, to: 'f' + b.flight.indexOf(escort), kind: 'beam' })
-        b.event =
-          callSign(escort) +
-          (escort.hp ? ' intercepted a volley. −' + loss + ' hull.' : ' disabled. Recovery beacon active.')
-        return
-      }
-      const miss =
-        ally === undefined && (b.ghost > 0 || !alone &&
-        (b.burn > 0 || (!b.broadside &&
-        !b.deck.damage[2].kind &&
-        random() < 0.13 * (1.2 - 0.4 * b.range) * b.power[2] + (b.power[2] ? b.kit.evade : 0))))
-      b.shots.push({
-        heavy: big,
-        from: 'e' + i,
-        to: ally === undefined ? 'p' : 'a' + ally,
-        shielded: ally === undefined && !miss && b.shield > 0,
-        kind: miss ? 'miss' : 'beam',
-      })
-      if (miss) b.event = big ? 'Heavy salvo went wide. Good flying.' : 'Incoming volley evaded.'
-      else if (ally !== undefined) {
-        b.allies[ally] = Math.max(0, b.allies[ally] - damage)
-        b.event = (b.allyModel === 'escort' ? escortName(b, ally) : 'Ally ' + (ally + 1)) + ' took ' + damage + '.' + (b.allies[ally] ? '' : ' She’s gone.')
-      } else {
-        const force = Math.round(damage * braced * (b.doors ? 0.5 : 1))
-        const absorbed = Math.min(big && e.model === 'alien' ? 0 : Math.max(0, force - (piercing ? 6 : 0)), b.shield)
-        b.shield -= absorbed
-        b.hp = Math.max(0, b.hp - force + absorbed)
-        b.event = e.name + (e.gun ? (big ? ' landed a heavy salvo. −' : ' struck Vanguard for ') : ' point defense hit for ') + force + '.'
-        if (absorbed < force && b.hp) b.event += ' ' + strike(b.deck)
-      }
+      land(b, i, random)
+      if (b.hp > 0) load(b, i, random)
     })
     if (b.pod && b.elapsed >= 3 - 1e-8 && b.hp > 0) {
       b.pod = false

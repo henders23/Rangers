@@ -98,7 +98,7 @@ test('research spends recovered data once and modifies actual combat stats', () 
   for (const row of g.survey.sites.slice(0, 2)) row.fill(1)
   for (const i of [0, 0, 1, 2, 3]) research(g, i)
   assert.equal(dataLeft(g.survey), 2)
-  assert.equal(maxShield(g), shield + 8)
+  assert.equal(maxShield(g), shield + 1)
   assert.equal(engage(g, missions[0]).kit.reload, reload - 1)
   const t = awayTeam(g, 0),
     accuracy = active(t).accuracy

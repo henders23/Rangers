@@ -41,7 +41,7 @@ test('all twelve campaign paths resume between choices, pay once and leave patro
             const b = engage(g, m)
             if (m.id === 'dawn' || m.id === 'muster') assert.ok(b.allies.length >= 1)
             // The yard says armour before the big ones.
-            if (n >= 9) b.hp = b.full += 60
+            if (n >= 9) b.hp = b.full += 12
             const end = fight(b, luck, (x) => !!m.capture && canBoard(x))
             if (m.capture) assert.ok(canBoard(b))
             else assert.equal(end, 'won', m.title)

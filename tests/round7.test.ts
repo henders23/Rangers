@@ -1,6 +1,5 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { engage, step, turnShip } from '../src/battle.ts'
 import { heightAt } from '../src/battlefield.ts'
 import { missions, newGame, refitCost, tiers, upgrade } from '../src/campaign.ts'
 import { decide, options } from '../src/story.ts'
@@ -21,22 +20,6 @@ test('the bodyguard waits upstairs until a Ranger climbs', () => {
     endTurn(t, () => 0.5)
     assert.ok(heightAt(t.field, guard.pos) > 0.9 && guard.pos % 16 >= 12, 'round ' + t.round)
   }
-})
-
-test('belt armour stops ordinary volleys and not heavy ones', () => {
-  const lost = (broadside: boolean, volleys: number) => {
-    const g = newGame(), b = engage(g, mission('echo'))
-    if (broadside) turnShip(b)
-    b.paused = b.warn = b.lesson = false
-    b.power = [0, 0, 0]
-    b.shield = 0
-    Object.assign(b.enemies[0], { volleys, next: volleys === 2 ? 2 : 9, timer: 0.01 })
-    const before = b.hp
-    step(b, 0.05, () => 0.99)
-    return before - b.hp
-  }
-  assert.ok(lost(true, 0) < lost(false, 0))
-  assert.equal(lost(true, 2), lost(false, 2))
 })
 
 test('the last refit is only for sale once you are somebody', () => {

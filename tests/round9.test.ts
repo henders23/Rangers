@@ -81,7 +81,10 @@ test('covering a ship puts every gun on you, and it ends', () => {
   const b = engage(g, m)
   b.hp = b.full = 9999
   b.paused = false
-  step(b, plights.dawn.at + 1, () => 0.5)
+  step(b, plights.dawn.at - 1, () => 0.5)
+  assert.equal(b.plight!.state, 'waiting')
+  // They don't call while something heavy's on its way.
+  step(b, 20, () => 0.5)
   assert.equal(b.plight!.state, 'calling')
   assert.ok(b.paused)
   const allies = [...b.allies]
@@ -129,7 +132,7 @@ test('a rank lets you pick one order, once, and old saves still open', () => {
   assert.deepEqual(g.orders, [])
   standOrder(g, 'guns')
   assert.equal(orderDue(g), undefined)
-  assert.equal(engage(g, missions[0]).enemies[0].shield, 16)
+  assert.equal(engage(g, missions[0]).enemies[0].shield, 1)
   assert.deepEqual(decodeCheckpoint(JSON.stringify(g))!.orders, ['guns'])
   const old = JSON.parse(JSON.stringify(g))
   delete old.orders

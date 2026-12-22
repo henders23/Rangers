@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { assign } from '../src/engineering.ts'
-import { evade, fire, outcome, power, step, steer, turnShip } from '../src/battle.ts'
+import { send } from '../src/engineering.ts'
+import { aim, evade, fire, outcome, power, step } from '../src/battle.ts'
 import { act, active, canExecute, canTake, chance, covered, endTurn, flanked, moves, spotted } from '../src/tactics.ts'
 import { evenOdds, keepAlive, lessons, permitted, shipDrill, squadDrill, steadyHand } from '../src/tutorial.ts'
 
@@ -72,15 +72,15 @@ test('Every ship lesson can be finished and nobody dies on the range', () => {
     }
   }
   const play: Record<string, () => void> = {
-    'Move the power': () => { power(b, 1, -1); power(b, 0, 1) },
-    Engage: () => void (b.paused = false),
-    'Pick what to break': () => void (b.system = 1),
-    'Torpedoes don’t care': () => { b.paused = false; fire(b) },
-    'The one that kills captains': () => { b.paused = false; step(b, 0.1); evade(b); step(b, 1.65) },
-    'Put the fire out': () => assign(b.deck, 0, 0),
-    'Show them your side': () => turnShip(b),
-    'Choose your distance': () => steer(b, 2),
-    'Or take it home': () => void (b.disable = true),
+    'Pick a room': () => aim(b, 1),
+    'Start the clock': () => void (b.paused = false),
+    'Use the spare power': () => power(b, 0, 1),
+    'Torpedoes don’t do sums': () => { b.paused = false; fire(b, 0) },
+    'The one that kills captains': () => evade(b),
+    'Or stop it at the source': () => { b.paused = false; fire(b, 0) },
+    'Put the fire out': () => send(b.deck, 0),
+    'Or take her home': () => void (b.disable = true),
+    'Wait for the window': () => { aim(b, 1); run(() => false) },
   }
   for (const lesson of lessons.ship) {
     lesson.begin?.(s)
@@ -109,12 +109,13 @@ test('A late dodge can be tried again and a drill never ends in defeat', () => {
   lesson.begin!(s)
   b.paused = false
   evade(b)
-  assert.equal(lesson.done!(s), false, 'the burn has to be seen to work')
-  for (let i = 0; i < 60 && !lesson.done!(s); i++) {
-    assert.equal(lesson.missed!(s), false)
-    step(b, 0.05)
-  }
-  assert.ok(lesson.done!(s))
+  assert.ok(lesson.done!(s) && !lesson.missed!(s))
+  const hull = b.hp, after = lessons.ship[lessons.ship.indexOf(lesson) + 1]
+  after.begin!(s)
+  b.paused = false
+  for (let i = 0; i < 90 && !after.done!(s); i++) step(b, 0.05)
+  assert.ok(after.done!(s))
+  assert.equal(b.hp, hull, 'it really did miss')
   assert.ok(b.power.reduce((n, p) => n + p) <= b.supply)
 })
 

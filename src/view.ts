@@ -15,7 +15,8 @@ import { FilmStock } from './filmStock.ts'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { type Ship } from './campaign.ts'
-import { allyHull, type Battle, type Shot } from './battle.ts'
+import type { Battle, Shot } from './battle.ts'
+import { ownRooms, roomAt } from './decks.ts'
 import type { Tactical } from './tactics.ts'
 import { muster, onModels } from './soldier.ts'
 import { focus, stain } from './surfaces.ts'
@@ -79,7 +80,6 @@ function split(ship: T.Object3D): Hulk {
 let evading = 0
 // The worst fire in the battle lights the plating round it.
 const blaze = new T.PointLight(0xff6a22, 0, 0.9, 1.4)
-const berth = new WeakMap<T.Object3D, { x: number; size: number }>()
 let pan = 0, push = 0
 const stage = new T.Group()
 const sky = new T.HemisphereLight(0xe1efff, 0x475e85, 1.85)
@@ -264,7 +264,6 @@ function model(ship: Ship) {
   return cache.get(path)!
 }
 const rest = new WeakMap<T.Object3D, number>()
-const depth = new WeakMap<T.Object3D, number>()
 function vessel(id: string, ship: Ship, x: number, y: number, size: number, angle: number, paint = 0) {
   const pivot = new T.Group()
   pivot.position.set(x, y, 0)
@@ -359,95 +358,53 @@ export function inspect(ship: Ship) {
   vessel('display', ship, 0, 0, 1, inspectionAngle)
   resize()
 }
-const motley: Record<string, readonly [ship: Ship, size: number, paint: number]> = {
-  'The Dace Morrow': ['escort', 0.62, 0xff9a5c],
-  'Palisade Ferry No. 6': ['escort', 1.15, 0xe8e2c8],
-  'Ishael’s Shuttle': ['alien', 0.6, 0xf0d080],
-  'Relay Seven': ['raider', 0.7, 0xffc060],
-  'Nine Lives': ['raider', 1.05, 0xb0705a],
-  'Driftwatch Four': ['escort', 1.2, 0x9ab4c8],
-  'The Eighteen': ['alien', 1, 0xc8ffe8],
-  'The Lighthouse': ['machine', 1.15, 0xfff0d0],
-  'Lot Nine': ['machine', 0.95, 0xd0a060],
-  'Finders Keepers': ['raider', 0.9, 0x9a8ab0],
-  'Marigold Tug': ['raider', 0.6, 0xffb030],
-  'Writ of Haven': ['escort', 0.85, 0x8fa8d8],
+// Whose decks are open, and where on the picture they sit. Left to right, as a
+// fraction of the canvas: your side's cards, you, them, their side's cards.
+let decks: { left: boolean; right: boolean; small: boolean[] } | undefined
+let open = 0
+const lean = 0.2
+function berthOf(id: string) {
+  const { left, right, small } = decks!
+  const from = left ? 0.155 : 0.035, to = right ? 0.845 : 0.965
+  const room = to - from - 0.075
+  if (id === 'p') return { x: from + room * 0.28, width: room * 0.56 }
+  const i = Number(id.slice(1))
+  return { x: to - room * 0.22, width: room * 0.44 * (small[i] ? 0.72 : 1) }
 }
 export function encounter(b: Battle) {
   clear('battle')
   stage.add(fx.group, guns, blaze)
-  vessel('p', 'vanguard', -0.47, b.flight.length ? 0 : -0.085, b.flight.length ? 0.75 : 0.86, 2.18)
-  b.flight.forEach((ship, i) =>
-    vessel(
-      'f' + i,
-      ship.model,
-      b.flight.length === 1 ? -0.55 : -0.8 + i * 0.46,
-      -0.275,
-      0.355,
-      ship.model === 'raider' ? -1.08 : 2.1,
-    ),
-  )
-  b.allies.forEach((_, i) => {
-    // At the muster nobody's ship matches anybody else's.
-    const own = b.callers?.[i] ? motley[b.callers[i]] ?? ['escort', 0.8, 0xd9b48a] as const : undefined
-    const ship = own?.[0] ?? b.allyModel
-    vessel(
-      'a' + i,
-      ship,
-      -0.54 + (i - (b.allies.length - 1) / 2) * 0.39,
-      0.24 + (b.allies.length > 2 ? (i % 2 ? 0.045 : -0.015) : 0),
-      (b.allies.length > 2 ? [0.27, 0.35, 0.3][i % 3] : 0.36) * (own?.[1] ?? 1),
-      (2.0 + (i % 2 ? 0.07 : 0)) - (ship === 'raider' ? Math.PI : 0),
-      own?.[2],
-    )
-  })
-  b.enemies.forEach((e, i) =>
-    vessel(
-      'e' + i,
-      e.model,
-      b.enemies.length === 3 ? [0.24, 0.8, 0.72][i] : 0.54,
-      b.enemies.length === 3
-        ? [-0.01, 0.17, -0.17][i]
-        : b.enemies.length === 1
-          ? 0
-          : (b.flight.length ? 0.075 : 0.105) - i * 0.3,
-      b.enemies.length === 3 ? [0.58, 0.4, 0.44][i] : b.enemies.length === 1 ? 0.88 : 0.61,
-      e.model === 'raider' ? 2.09 : -1.05,
-    ),
-  )
-  // Nobody flies in a line. Depth gives the drifting lens something to slide past.
-  for (const [id, obj] of objects) {
-    const i = Number(id.slice(1))
-    obj.position.z = id[0] === 'p' ? 0.1 : id[0] === 'a' ? -0.45 - 0.12 * i : id[0] === 'f' ? 0.22 : [0.1, -0.5, 0.24][i] ?? 0
-  }
-  // Resume after boarding with the previously removed ships already hidden.
-  b.enemies.forEach((e, i) => (objects.get('e' + i)!.visible = !!e.hp))
-  b.flight.forEach((e, i) => (objects.get('f' + i)!.visible = !!e.hp))
-  b.allies.forEach((hp, i) => (objects.get('a' + i)!.visible = !!hp))
+  decks = { left: b.allies.length + b.flight.length > 0, right: b.enemies.length > 1, small: b.enemies.map((e) => e.rooms.length < 4) }
+  open = b.index
+  vessel('p', 'vanguard', 0, 0, 1, Math.PI / 2)
+  b.enemies.forEach((e, i) => vessel('e' + i, e.model, 0, 0, 1, e.model === 'raider' ? Math.PI / 2 : -Math.PI / 2))
+  for (const obj of objects.values()) obj.rotation.x = Math.PI / 2 - lean
+  b.enemies.forEach((e, i) => (objects.get('e' + i)!.visible = i === open && !!e.hp))
   resize()
 }
-export function syncShips(b: Battle) {
-  const flagship = objects.get('p')!
-  const heading = b.broadside ? 2.94 : 2.18
-  const swing = heading - flagship.rotation.y
-  if (swing) {
-    // She weighs nine hundred thousand tonnes. She comes round when she comes round.
-    flagship.rotation.y = !animated() || Math.abs(swing) < 0.004 ? heading : flagship.rotation.y + Math.sign(swing) * Math.min(Math.abs(swing), 0.0015 + Math.abs(swing) * 0.03)
-    dirty = true
-  }
-  // Closing the range closes the picture.
+// Put both ships where their rooms are going to be drawn.
+function moor() {
+  if (!decks) return
+  const tall = 2 * perspective.position.z * Math.tan(T.MathUtils.degToRad(perspective.fov / 2)), wide = tall * perspective.aspect
   for (const [id, obj] of objects) {
     if (dying.has(id)) continue
-    const home = berth.get(obj) ?? { x: obj.position.x, size: obj.scale.x }
-    berth.set(obj, home)
-    const near = b.range - 0.5
-    const x = home.x - Math.sign(home.x) * near * 0.2, size = home.size * (1 + near * 0.3)
-    if (Math.abs(obj.position.x - x) > 1e-4) {
-      obj.position.x = x
-      obj.scale.setScalar(size)
-      dirty = true
-    }
+    const at = berthOf(id)
+    obj.position.set((at.x - 0.5) * wide, id === 'p' ? -0.02 * tall : -0.02 * tall, 0)
+    obj.scale.setScalar(Math.min(at.width * wide, tall * 0.95))
+    rest.set(obj, obj.position.y)
   }
+}
+// The rectangle a ship covers on the page, for laying its rooms over it.
+export function outline(id: string) {
+  const obj = mode === 'battle' ? objects.get(id) : undefined
+  if (!obj) return
+  const w = canvas.clientWidth, h = canvas.clientHeight
+  const p = obj.position.clone().project(perspective)
+  const tall = 2 * perspective.position.z * Math.tan(T.MathUtils.degToRad(perspective.fov / 2))
+  const length = (obj.scale.x / tall) * h * perspective.zoom
+  return { x: canvas.offsetLeft + ((p.x + 1) / 2) * w, y: canvas.offsetTop + ((1 - p.y) / 2) * h, length }
+}
+export function syncShips(b: Battle) {
   let wreck = false
   const sync = (id: string, hp: number, captured = false) => {
     const obj = objects.get(id)!
@@ -466,9 +423,24 @@ export function syncShips(b: Battle) {
     }
   }
   sync('p', b.hp)
-  b.flight.forEach((s, i) => sync('f' + i, s.hp))
-  b.allies.forEach((hp, i) => sync('a' + i, hp))
-  b.enemies.forEach((e, i) => sync('e' + i, e.hp, e.captured))
+  // One of theirs at a time. The next one waits until the last has finished coming apart.
+  const going = b.enemies.some((e, i) => !e.hp && dying.has('e' + i) && performance.now() - dying.get('e' + i)! < 2200)
+  b.enemies.forEach((e, i) => {
+    const obj = objects.get('e' + i)!
+    if (i === open) sync('e' + i, e.hp, e.captured)
+    else if (!dying.has('e' + i) && obj.visible) {
+      obj.visible = false
+      dirty = true
+    }
+  })
+  if (open !== b.index && b.enemies[b.index].hp && !going) {
+    for (const id of dying.keys()) for (const half of hulks.get(id)?.halves ?? []) half.visible = false
+    const was = objects.get('e' + open)!
+    if (!dying.has('e' + open)) was.visible = false
+    open = b.index
+    objects.get('e' + open)!.visible = true
+    dirty = true
+  }
   const smoulder = (id: string, hp: number, max: number, seed: number) => {
     const obj = objects.get(id)!
     const heat = hp > 0 ? (0.62 - hp / max) / 0.62 : 0
@@ -479,8 +451,7 @@ export function syncShips(b: Battle) {
   }
   guns.fires = [
     ...smoulder('p', b.hp, b.full, 5),
-    ...b.enemies.flatMap((e, i) => smoulder('e' + i, e.captured ? 0 : e.hp, e.max, 31 + i * 17)),
-    ...b.allies.flatMap((hp, i) => smoulder('a' + i, hp, allyHull, 71 + i * 13)),
+    ...b.enemies.flatMap((e, i) => (i === open ? smoulder('e' + i, e.captured ? 0 : e.hp, e.max, 31 + i * 17) : [])),
   ]
   for (const id of b.breaks.splice(0)) {
     const obj = objects.get(id)
@@ -490,7 +461,7 @@ export function syncShips(b: Battle) {
     guns.lose(obj.position.clone().add(new T.Vector3(-0.14 * obj.scale.x, 0.02, 0)), obj.scale.x * 0.34, now + 420)
   }
   evading = b.burn > 0 ? 1 - b.burn / 1.8 : 0
-  for (const s of b.shots.splice(0)) if (animated()) volley(s)
+  for (const s of b.shots.splice(0)) if (animated()) volley(b, s)
   return wreck
 }
 // Project shot endpoints to the screen. A beam can fade without redrawing the fleet.
@@ -519,18 +490,27 @@ function streak(a: T.Vector3, b: T.Vector3, color: number) {
   canvas.after(line)
   setTimeout(() => line.remove(), 500)
 }
-function volley(s: Shot) {
-  const from = objects.get(s.from)!, target = objects.get(s.to)!
-  const a = from.position.clone(), b = target.position.clone()
-  const side = Math.sign(b.x - a.x) || 1
-  a.x += side * from.scale.x * 0.24
-  a.z += 0.14
-  b.z += 0.14
-  if (s.kind === 'miss') b.y += 0.13 * (b.y > 0 ? 1 : -1) + 0.05
-  else b.x -= side * target.scale.x * (s.shielded ? 0.3 : 0.06)
-  if (s.shielded) fx.burst(target.position, target.scale.x, 'shield', 180, target.quaternion)
+// Where a shot leaves from or lands. Ships that are only cards shoot from the edge.
+function muzzle(b: Battle, id: string, at?: number) {
+  const obj = objects.get(id), n = Number(id.slice(1))
+  if (!obj?.visible) {
+    const tall = 2 * perspective.position.z * Math.tan(T.MathUtils.degToRad(perspective.fov / 2))
+    return new T.Vector3((id[0] === 'e' ? 0.5 : -0.5) * tall * perspective.aspect * 0.98, (0.26 - n * 0.16) * tall, 0.14)
+  }
+  const along = id === 'p' ? ownRooms[at ?? 0] : at === undefined || at < 0 ? 0.3 + 0.4 * Math.random() : roomAt(b.enemies[n], at)
+  const p = obj.position.clone()
+  p.x += (along - 0.5) * obj.scale.x
+  p.z += 0.14 * obj.scale.x
+  return p
+}
+function volley(b: Battle, s: Shot) {
+  const from = s.from === 'p' ? muzzle(b, 'p', 0) : s.from[0] === 'e' ? muzzle(b, s.from, 0) : muzzle(b, s.from)
+  const to = muzzle(b, s.to, s.room)
+  const target = objects.get(s.to), size = target?.visible ? target.scale.x : 0.3
+  if (s.kind === 'miss') to.y += 0.34 * size
+  if (s.shielded && target?.visible) to.x = target.position.x + Math.sign(from.x - target.position.x) * target.scale.x * 0.5
   guns.shoot({
-    from: a, to: b, size: target.scale.x,
+    from, to, size: size * 0.8,
     color: s.kind === 'torpedo' ? 0xffba44 : s.from.startsWith('e') ? 0xff4a2c : 0x79dfff,
     kind: s.kind === 'torpedo' ? 'torpedo' : s.heavy ? 'heavy' : 'gun',
     end: s.kind === 'miss' ? 'miss' : s.shielded ? 'shield' : 'hull',
@@ -695,49 +675,6 @@ function widened() {
   deckLens.projectionMatrixInverse.copy(deckLens.projectionMatrix).invert()
   return deckLens
 }
-// Four corners round whoever you're shooting at.
-const bracket = document.createElement('div')
-bracket.className = 'bracket'
-canvas.after(bracket)
-let marked = ''
-const extents = new WeakMap<T.Object3D, T.Box3>()
-export const mark = (id: string) => (marked = id)
-function frameTarget() {
-  const obj = mode === 'battle' ? objects.get(marked) : undefined
-  bracket.hidden = !obj?.visible || dying.has(marked)
-  if (!obj || bracket.hidden) return
-  perspective.updateMatrixWorld()
-  obj.updateMatrixWorld()
-  let hull = extents.get(obj)
-  if (!hull) {
-    // Measure the hull once, and leave out the engine glow.
-    hull = new T.Box3()
-    const back = obj.matrixWorld.clone().invert(), part = new T.Box3()
-    obj.traverse((o) => {
-      if (!(o instanceof T.Mesh)) return
-      o.geometry.computeBoundingBox()
-      hull!.union(part.copy(o.geometry.boundingBox!).applyMatrix4(new T.Matrix4().multiplyMatrices(back, o.matrixWorld)))
-    })
-    if (hull.isEmpty()) {
-      bracket.hidden = true
-      return
-    }
-    extents.set(obj, hull)
-  }
-  let [left, right, top, bottom] = [1, -1, -1, 1]
-  const p = new T.Vector3()
-  for (let k = 0; k < 8; k++) {
-    // Pulled in a little, because a hull never fills the corners of its box.
-    p.set(k & 1 ? hull.max.x : hull.min.x, k & 2 ? hull.max.y : hull.min.y, k & 4 ? hull.max.z : hull.min.z).multiplyScalar(0.78).applyMatrix4(obj.matrixWorld).project(perspective)
-    left = Math.min(left, p.x); right = Math.max(right, p.x)
-    top = Math.max(top, p.y); bottom = Math.min(bottom, p.y)
-  }
-  const w = canvas.clientWidth / 2, h = canvas.clientHeight / 2
-  Object.assign(bracket.style, {
-    left: canvas.offsetLeft + (left + 1) * w + 'px', top: canvas.offsetTop + (1 - top) * h + 'px',
-    width: (right - left) * w + 'px', height: (top - bottom) * h + 'px',
-  })
-}
 export function resize() {
   if (mode === 'survey' || mode === 'sector') {
     const box = document.querySelector('.systemScene')!.getBoundingClientRect()
@@ -764,9 +701,10 @@ export function resize() {
     mode === 'inspect'
       ? Math.max(1.37, 2.32 / aspect)
       : mode === 'battle'
-        ? Math.max(1.3, 4.05 / aspect)
+        ? 2.4
         : Math.max(1.38, 2.57 / aspect)
   perspective.updateProjectionMatrix()
+  if (mode === 'battle') moor()
   dirty = true
 }
 addEventListener('resize', resize)
@@ -796,7 +734,6 @@ export function draw(now: number, animate: boolean) {
   // frame whenever one turns up early, and a slow pan shows every one of them.
   beat += (Math.min(40, now - lastCall) - beat) * 0.05
   lastCall = now
-  frameTarget()
   // Stop continuous motion on slow renderers. Controls and fire effects always redraw.
   if (
     (animate || mode === 'survey' || mode === 'sector' || mode === 'cinema') &&
@@ -833,8 +770,8 @@ export function draw(now: number, animate: boolean) {
     if (hero) {
       const k = Math.sin(Math.PI * evading)
       if (evading || hero.rotation.z) dirty = true
-      hero.rotation.z = animated() ? -0.55 * k : 0
-      hero.position.y = rest.get(hero)! - 0.09 * k
+      hero.rotation.z = animated() ? -0.12 * k : 0
+      hero.position.y = rest.get(hero)! - 0.16 * k
       guns.flare = k > 0.02 && animated() ? { at: hero.position.clone().add(new T.Vector3(-0.43 * hero.scale.x, -0.05, 0.1)), size: hero.scale.x, k } : undefined
     }
     if (dying.size) guns.fires = guns.fires.filter((f) => f.seed !== 7 && f.seed !== 20)
@@ -887,8 +824,8 @@ export function draw(now: number, animate: boolean) {
     const shake = kick * 0.007
     // The lens hangs off another ship: it drifts, and it flinches towards a hit.
     const sway = animated() && animate ? 1 : 0
-    pan += ((sway ? Math.sin(now * 0.00017) * 0.06 : 0) - pan) * 0.04
-    push += (kick * 0.055 - push) * 0.12
+    pan += ((sway ? Math.sin(now * 0.00017) * 0.012 : 0) - pan) * 0.04
+    push += (kick * 0.012 - push) * 0.12
     perspective.position.x = pan + Math.sin(now * 0.071) * shake
     perspective.position.y = pan * 0.35 + Math.sin(now * 0.093 + 1) * shake
     perspective.zoom = 1 + push
@@ -906,9 +843,7 @@ export function draw(now: number, animate: boolean) {
   if (mode === 'battle' && animate && animated()) {
     let i = 0
     for (const obj of objects.values()) {
-      obj.rotation.x = 0.32 + 0.045 * Math.sin(time * 0.7 + i++)
-      depth.has(obj) || depth.set(obj, obj.position.z)
-      obj.position.z = depth.get(obj)! + 0.018 * Math.sin(time * 0.9 + i)
+      obj.rotation.x = Math.PI / 2 - lean + 0.02 * Math.sin(time * 0.6 + i++)
     }
   }
   if (mode === 'survey') orrery.spin(time)

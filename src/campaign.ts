@@ -140,9 +140,9 @@ export const missions: Mission[] = [
 ]
 export type Upgrade = 'armor' | 'guns' | 'shield'
 export const upgrades = {
-  armor: ['Hull plating', '+30 maximum hull and 30 hull restored', 450],
-  guns: ['Rail accelerator', '+3 damage per battery volley', 600],
-  shield: ['Shield matrix', '+15 maximum shields', 400],
+  armor: ['Hull plating', '+30 maximum hull and 30 hull restored. That’s 6 blocks in a fight', 450],
+  guns: ['Rail accelerator', 'Guns charge 15% faster', 600],
+  shield: ['Shield matrix', '+1 shield', 400],
 } as const
 // The yards won’t fit the good stuff until you’re somebody. Then they charge for it.
 export const tiers = (g: Campaign) => (missions.some((m) => m.story >= 6 && g.completed.includes(m.id)) ? 3 : 2)
@@ -189,7 +189,7 @@ export function newGame(seed = 1) {
 export type Campaign = ReturnType<typeof newGame>
 export const maxHull = (g: Campaign) => 100 + g.level.armor * 30
 export const maxShield = (g: Campaign) =>
-  40 + g.level.shield * 15 + bonuses(g.command).shield + (g.survey.tech[0] ? 8 : 0)
+  2 + g.level.shield + Number(g.survey.tech[0])
 export const story = (g: Campaign) =>
   pending(g) ? undefined : missions.find((m) => m.story && eligible(g, m) && !g.completed.includes(m.id))
 export const available = (g: Campaign) =>
