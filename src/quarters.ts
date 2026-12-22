@@ -367,6 +367,32 @@ export const scenes: Record<string, Scene> = {
         after: 'He puts it away. The next morning there’s a ruler on your desk.' },
     ],
   },
+  forty: {
+    heading: 'Page forty', who: [V], when: (g) => g.completed.includes('auction'),
+    text: 'Vale’s got page forty of the catalogue, and she’s reading it with her finger. It’s the Fourth Levy, conscripts, all of them eighteen. They died at Palisade in the ninth year. In the tenth year there’s a machine company with the same number of heads. She’s only ever turned down one distress call. It was in the tenth year. It came from machines, and she was told that it was a trick.',
+    line: 'They were asking for their mums. We had a laugh about it. Somebody did the voice.',
+    options: [
+      { id: 'names', label: 'Read the names out with her', detail: 'There are two hundred and six.', mercy: 1, morale: -2, trust: [[V, 2], [X, 1]],
+        after: 'You take a page each. By the end most of the crew are stood in the corridor. When you get to the last one, IX-7 says “Present.” It isn’t one of them. It just didn’t think that somebody should have to not answer.' },
+      { id: 'orders', label: 'Tell her she was following orders', detail: 'She was.', dread: 1, trust: [[V, -1]],
+        after: '“Yeah,” she says. “That’s what I’m stuck on.”' },
+      { id: 'log', label: 'Find the call in the log', detail: 'It’ll still be there. They always keep it.', trust: [[V, 1]], xp: [[V, 25]],
+        after: 'It lasts for six minutes. She listens to all of it, standing up. Then she writes down the position, and asks you when you’re next going that way.' },
+    ],
+  },
+  captain: {
+    heading: 'The captain of the Harrow', who: [X], when: (g) => g.completed.includes('ledger') && g.conduct.deeds.ledger !== 'dock' && !g.completed.includes('dawn'),
+    text: 'Captain Fenn comes aboard on the first of the month for his sleeping tablets. He’s the one who sealed the lower deck, on day six, so that the rest could breathe. He thinks that he decided it. You’ve seen the sheet of paper that says he would. It’s got the day on it. He’s sat outside the sickbay with his hat on his knees.',
+    line: 'If he is told, it was done to him. If he is not told, he did it. I have tried to work out which of those is the injury.',
+    options: [
+      { id: 'tell', label: 'Tell him', detail: 'It was never his idea.', mercy: 1, trust: [[X, 1], [V, 1]],
+        after: 'He reads it twice. “I still did it, though,” he says. He leaves without the tablets. He gets as far as the airlock, and he comes back, and he asks if he can keep the paper.' },
+      { id: 'keep', label: 'Give him his tablets', detail: 'He’s carrying enough.', trust: [[X, -1]],
+        after: 'He says thank you. He asks how you’re sleeping. You tell him that you’re sleeping fine.' },
+      { id: 'adair', label: 'Send him to Wren Adair', detail: 'One of them wrote it down. The other one did it.', dread: 1, trust: [[X, 1]],
+        after: 'He’s gone for most of the day. You never find out what was said. Adair sends you a note to say that he left his hat, and that he can come back for it.' },
+    ],
+  },
   four: {
     heading: 'The other four', who: [V], when: (g) => g.completed.includes('muster') && !g.completed.includes('dawn'),
     text: 'There’s a grey folder on your desk. It’s the loss adjuster’s, and it’s all you, up to the last page. That one’s headed “Excess, four”. There were three hundred and eight people on the Harrow’s lower deck when the doors started closing. These four were upstairs. They ran down to hold the doors for the others. Hettie Marsh, cook. Dov Ansel, second engineer. Perpetua Lune, midwife. Tobias Crane, deckhand, nineteen. Under “cause of loss” she’s left a blank.',
@@ -410,7 +436,7 @@ export function knock(g: Campaign) {
   }
   // The last night comes first. Then newer hands, who haven’t learned not to bother you.
   const waiting = Object.keys(scenes).filter((id) => !(id in q.told) && present(g, scenes[id]) && (scenes[id].when?.(g) ?? true))
-  const keen = (id: string) => (id === 'quiet' ? 3 : id === 'four' ? 2 : Number(scenes[id].who[0] > 5))
+  const keen = (id: string) => (id === 'quiet' ? 3 : ['forty', 'captain', 'four'].includes(id) ? 2 : Number(scenes[id].who[0] > 5))
   q.open = waiting.sort((a, b) => keen(b) - keen(a))[0] ?? ''
   q.waited = 0
 }

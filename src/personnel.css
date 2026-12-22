@@ -603,6 +603,19 @@ header nav .dot {
 .panel:has(.signatures) {
   width: min(1080px, 96%);
 }
+@media (max-height: 760px) {
+  .panel:has(.signatures) p {
+    margin-block: 8px;
+    line-height: 1.4;
+  }
+  .panel:has(.signatures) .signatures .told {
+    padding-block: 8px;
+  }
+  .panel:has(.signatures) .signatures .told small {
+    font-size: 14px;
+    line-height: 1.35;
+  }
+}
 .signatures {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));

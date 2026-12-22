@@ -43,6 +43,11 @@ export const favourite = (r: Rival): Habit | undefined => {
 export const atLarge = (g: Campaign) => g.rival.met > 0 && !g.rival.fate
 // Late decks have read whatever she wrote last.
 export const briefed = (g: Campaign, chore: string) => (atLarge(g) && chore ? favourite(g.rival) : undefined)
+// What she really wants to know. It takes her three meetings to ask it properly.
+export const asks: Record<string, string> = {
+  ledger: 'One for the file, Captain. What day did you set off for the gate? Not what day you got there. I’ve got that.',
+  signal: 'It isn’t for the company. There isn’t a company. He was on the Harrow, and he was nineteen. What day did you set off?',
+}
 export const expected = (g: Campaign, id: string) => stops.includes(id) && !g.rival.fate && !g.losses[id]
 export const quits = (u: Unit) => u.hp <= u.max * nerve
 

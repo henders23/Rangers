@@ -401,7 +401,7 @@ export const reckonings: Record<string, Reckoning> = {
       { id: 'work', label: 'Put them to work', detail: 'Someone who can find forty million can find you some.', dread: 1, credits: 600, trust: [[K, 1], [X, -1]],
         after: 'Adair finds six hundred before supper, and thanks you for it. It’s a relief to them, you can see it. It’s only numbers.' },
       { id: 'dock', label: 'Tell the families where to find them', detail: 'You won’t have to do a thing.', dread: 3, trust: [[R, 1], [A, 1], [X, -2]],
-        after: 'You land at Haven, you open the door, and you go and check something at the back of the ship. It takes them about four minutes. That’s a coincidence.' },
+        after: 'You land at Haven, you open the door, and you go and check something at the back of the ship. It takes them about four minutes. You don’t ask.' },
     ],
   },
   ninth: {
@@ -791,7 +791,7 @@ export function legacy(g: Campaign) {
   if (d.bounty === 'post') say('bounty', 'Marl Quill’s box is in the hunters’ bar at Sable Reach, behind the counter. They touch it for luck.')
   if (d.ledger === 'dock') say('ledger', 'No charges were ever brought over the actuary. Three hundred and twelve families say they were at home.')
   if (d.heir === 'spare') say('heir', 'A lighthouse off Far Reach reports clear skies. It has reported clear skies every day for a year.')
-  if (d.comptroller === 'court') say('comptroller', d.tender === 'wire' ? 'Tolliver’s trial takes two days. They play your recordings. He asks for a copy.' : 'Tolliver’s trial takes a year. He does his own defence, and he’s very good. He gets eleven million counts, and he asks if they can be served concurrently.')
+  if (d.comptroller === 'court') say('comptroller', g.finale === 'shift' ? 'Tolliver’s trial takes a year. You’re not asked to speak. You’d have had to say what you did.' : d.tender === 'wire' ? 'Tolliver’s trial takes two days. They play your recordings. He asks for a copy.' : 'Tolliver’s trial takes a year. He does his own defence, and he’s very good. He gets eleven million counts, and he asks if they can be served concurrently.')
   if (d.comptroller === 'erase') say('comptroller', 'Every quarter day, something in the Perpetuity’s old office switches itself on, warms up, and finds it’s got nothing to print.')
   if (d.comptroller === 'renew') say('comptroller', 'Tolliver never misses a payment. It arrives on the first of every quarter, with a card. He’s signed it himself. He’s the ninth.')
   if (d.comptroller === 'chair') say('comptroller', g.finale === 'tolliver' ? 'Tolliver’s never asked for a day off. Nobody’s offered. He sends you a card at the end of every quarter, with the amount.' : 'Tolliver did his week. When they came to fetch him he’d written down the name of everybody who’d gone through. He’s asked if he can do another.')
@@ -819,6 +819,10 @@ export function legacy(g: Campaign) {
     say('mother', mother(g))
     say('seven', g.finale === 'shift' ? 'IX-7 still takes a chair to the gate window on Sundays. It brings two cups. One has two sugars in it.' : g.finale === 'volunteer2' ? 'Imogen Xu sat outside the gate until IX-7’s shift was over. It had her chair. She’d told it which arm wobbles.' : 'Imogen Xu comes aboard on Sundays. She and IX-7 do the crossword. They get the same ones wrong.')
   }
+  if (said.captain === 'tell') say('captain', 'Captain Fenn came off the tablets in the spring. He’s got a boat. He sits off the gate in it and counts them all through.')
+  if (said.captain === 'keep') say('captain', 'Captain Fenn never does find out. IX-7 still does his tablets. It’s counted them twice every month since.')
+  if (said.captain === 'adair') say('captain', 'Fenn and Adair have a table at the back of the café on Haven. Nobody’s ever heard either of them say anything.')
+  if (said.forty === 'names') say('forty', 'They’ve put a second wall up at Palisade, next to the first. It’s got the same names on it.')
   if (said.four === 'us') say('four', 'There are four more names in locker nineteen, in your handwriting. Somebody dusts them.')
   if (said.four === 'them') say('four', 'The Harrow claim gets settled in the end. It’s forty million, and it goes to three hundred and twelve families. Under “cause” it says what you wrote.')
   if (said.four === 'blank') say('four', 'On the Harrow file there’s still a box with nothing in it. Every year somebody writes to ask you about it.')

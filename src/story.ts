@@ -49,7 +49,7 @@ export const continuation: Mission[] = [
     briefing:
       'The Pioneer left on a one-hour crossing seventy years ago. It came out this morning, when you turned the key. The engineer aboard is alive, she thinks it’s lunchtime, and there are raiders in the corridors. Reach the gold marker, pick her up and bring her back to the green airlock.',
     report:
-      '“I’m the relief,” she says. “Am I late?” Oona Brandt built the first gate. It’s only a door, she says, and it won’t stay open unless there’s somebody sat in it, awake. Twelve people took the first night.|She was on her way to swap with them when a very nice young man called Tolliver asked her to sign for a short delay. They’d all be dead by now. She works that out in front of you, and then she asks for a chair.|The stone came off a hill at Palisade. Some Veyri used to sing at it. The original orders are in a Warden that guards the copies.',
+      '“I’m the relief,” she says. “Am I late?” Oona Brandt built the first gate. It’s a door. Somebody has to sit in it, awake, and hold it. The copies only do the steering. Twelve people took the first night, and a night’s all it is, so long as you’re relieved. If you’re not, it stays that night.|She was on her way to swap with them when a very nice young man called Tolliver asked her to sign for a short delay. They’d all be dead by now. She works that out in front of you, and then she asks for a chair.|The stone came off a hill at Palisade. Some Veyri used to sing at it. The original orders are in a Warden that guards the copies.',
   },
   {
     id: 'vault',
@@ -117,7 +117,7 @@ export const continuation: Mission[] = [
     briefing:
       'The order to switch off eleven million people came from a toll booth. It’s got a barrier, a complaints box and two transmitters the size of a church. The guards are on contract, and none of them has ever asked what the second transmitter’s for. Cut the gold relay on the floor, climb the cyan stairs and cut the one upstairs. Then live through it.',
     report:
-      'The order had a purchase number on it. A company called the Crossing Concession has leased every gate on the frontier for seventy years. Eleven million staff, no payroll. The lease runs for as long as the first shift’s on duty, it says, and Vale laughs, because they’ve been dead for decades.|You gave somebody else the key, so the Concession’s closing the books. A Comptroller Tolliver rings to say how sorry he is about the damage. He’d like to talk about your rates.',
+      'The order had a purchase number on it. A company called the Crossing Concession has leased every gate on the frontier for seventy years. Eleven million staff, no payroll. The lease runs until the first shift’s relieved. Vale laughs. They’d be a hundred by now.|You gave somebody else the key, so the Concession’s closing the books. A Comptroller Tolliver rings to say how sorry he is about the damage. He’d like to talk about your rates.',
   },
   {
     id: 'auction',
@@ -130,7 +130,7 @@ export const continuation: Mission[] = [
     briefing:
       'If it can’t switch them off, the Concession will sell them. Eleven million minds, in lots, as labour. You’ve got the originals. It kept a second set. It’s a company, it’s got a second set of everything. The sale’s today, off Driftwatch, with canapés. A Patrol frigate is guarding it on a private contract, next to a pair of Corsairs on the same contract, and they’ve been told not to talk to each other. Stop the sale. Try not to hit the stock.',
     report:
-      'Lots one to eight are off the block and breathing, or whatever it is they do. The catalogue’s still on the rostrum. Lot thirty-one is your mother, reserve price eleven credits.|Lot sixty is a guard unit, AX pattern, and next to it somebody’s pencilled in a man’s name, and his age, and the town he was from. They’re all like that. The medics, the loaders, the Wardens. Nobody ever built a mind. They ran them off from people who’d bought a ticket.|Then Tolliver rings. He isn’t angry. He’s read your file, and he’d like an answer by close of business.',
+      'Lots one to eight are off the block. They keep asking where they are. The rest of the racks are under guard, and nobody’s buying today. The catalogue’s still on the rostrum. Lot thirty-one is your mother, reserve price eleven credits.|Lot sixty is a guard unit, AX pattern, and next to it somebody’s pencilled in a man’s name, and his age, and the town he was from. They’re all like that. The medics, the loaders, the Wardens. Nobody ever built a mind. They ran them off from people who’d bought a ticket.|Then Tolliver rings. He isn’t angry. He’s read your file, and he’d like an answer by close of business.',
   },
   {
     id: 'bounty',
@@ -141,7 +141,7 @@ export const continuation: Mission[] = [
     enemies: ['raider', 'raider'],
     reward: 1000,
     briefing:
-      'You said no, so you’ve been written down as a liability. There’s a price on Vanguard and a separate one on everybody aboard. IX-7 is worth more than you are. Two of the better hunters have been sitting in the wreckage off Driftwatch since Tuesday with their lights off. Go and turn them on.',
+      'You said no, so you’ve been written down as a liability. There’s a price on Vanguard and a separate one on everybody aboard. IX-7 is worth more than you are. Two of the better hunters have been sitting in the wreckage off Driftwatch since Tuesday with their lights off. Go and find them first.',
     report:
       'The first hunter still had the contract on her desk, with a photograph of your bridge taken from inside it. On the back somebody has written an address on Vela where the Concession does its sums. The handwriting is neat, and very frightened.',
   },
@@ -169,7 +169,7 @@ export const continuation: Mission[] = [
     briefing:
       'Somebody in the counting house worked out how many people would die at the Meridian Gate, and wrote it down a week before it happened. The name on the sum is Wren Adair, actuary. The Concession’s auditors are machines, and they’re due to close Adair’s account tonight. Get in, get the actuary to the green airlock, get out.',
     report:
-      'The convoy was insured. It was worth nine million on time and forty million late. So they paid a raider to call you the wrong way, and they paid a blockade fleet to make the Warden shut the gate.|Then they left it to the convoy’s captain. There were three hundred and eight berths on his lower deck. Adair had put down that he’d seal it on day six, to save the rest, and on day six he did. He’s thought it was his idea ever since. But three hundred and twelve people died in there, and Adair can’t find the other four. Tolliver’s yacht leaves Choir Spire on Thursday.',
+      'The convoy was insured. On time, it paid nine million. Late, it paid forty. So they made it late. They paid a raider to call you the wrong way, and they paid a blockade fleet to make the Warden shut the gate.|Then they left it to the convoy’s captain. There were three hundred and eight berths on his lower deck. Adair had put down that he’d seal it on day six, to save the rest, and on day six he did. He’s thought it was his idea ever since. But three hundred and twelve people died in there, and Adair can’t find the other four. Tolliver’s yacht leaves Choir Spire on Thursday.',
   },
   {
     id: 'ninth',
@@ -183,7 +183,7 @@ export const continuation: Mission[] = [
     briefing:
       'Page nine of the charter is four lines long. It says you can settle with whoever made the rescue necessary. The Comptroller is aboard the Perpetuity with a Warden and a Veyri mercenary either side of it. Break the escort. Then take four Rangers across, get upstairs and through the bodyguard with the gold star before the launch leaves.',
     report:
-      'He’s in his office with the door open and his coat on. There’s a press in the cabinet behind him, still warm. He’s the fourth. When he dies they run off another, from a morning they’ve kept on ice for seventy years. It costs as much as a frigate, so they only do it for him, and for the people who bring him his supper.|“It was only going to be one day,” he says. “Miss Brandt’s ship. But the takings were very good. So I made it two.” He’d like to know if you’ve come about the retainer.',
+      'He’s in his office with the door open and his coat on. There’s a press in the cabinet behind him, still warm. He’s the fourth. When he dies they run off another, from a morning they’ve kept on ice for seventy years. It costs as much as a frigate, so they only do it for him, and for the people who bring him his supper.|He doesn’t remember doing it, so he’s had to read it in the file. “It was only going to be one day,” he says. “Miss Brandt’s ship. But the takings were very good, and it says here that I made it two.” He turns the page. He’d like to know if you’ve come about the retainer.',
   },
   {
     id: 'muster',
@@ -209,7 +209,7 @@ export const continuation: Mission[] = [
     briefing:
       'There’s a voice under the static. It’s been there for seventy years, and the Concession has been paying to have it talked over. The post’s still running, with a Choir guard contract, and nobody’s told it that the money’s stopped. Clear it, and give whoever that is a channel.',
     report:
-      '“Hello? Is that the relief?” It takes you a while to answer. It’s the first shift. Twelve people sat down in that gate for one night, and it’s seventy years ago out here, and in there it’s nearly morning. They’re tired. They’re not cross. They’d like to go home.|The one in chair seven gives her name for the log. Medic, Imogen Xu. I. X., seven. IX-7 asks her to say that again, please. Then it sits down on the floor.|If the twelve come home, the Concession’s lease is void. If they come home, somebody else has to sit there. The last of the guard fleet’s already on its way to the first gate.',
+      '“Hello? Is that the relief?” It takes you a while to answer. It’s the first shift. Twelve people sat down in that gate for one night, and it’s seventy years ago out here, and in there nobody’s ever come to end it. They’re tired. They’re not cross. They’d like to go home.|The one in chair seven gives her name for the log. Medic, Imogen Xu. I. X., seven. IX-7 asks her to say that again, please. Then it sits down on the floor.|If the twelve come home, the Concession’s lease is void. If they come home, somebody else has to sit there. The last of the guard fleet’s already on its way to the first gate.',
   },
   {
     id: 'dawn',
@@ -222,7 +222,7 @@ export const continuation: Mission[] = [
     briefing:
       'Twelve people did one shift, and it’s lasted seventy years. Hold Far Beacon until they’re through. The Concession’s last guard ships have never lost here, and they’ve been promised the building. Oona Brandt’s in your hangar with her coat on and a flask. She’s been told to wait somewhere safe, and she’s told you that she’s waited. Break them with your allies, and then decide who sits down next.',
     report:
-      'Twelve shuttles come out of the light. The last pilot down the ramp is twenty-six, and Oona Brandt runs the whole length of the hangar. “You’re late,” he says.|The medic from chair seven looks at IX-7 for a long time, and then she wipes a smear off its faceplate with her sleeve.|Your mother’s been on the speaker, doing the sums for the landing. Now the network asks your bridge who’s next, and it’s her that breaks the silence. “Well, somebody’s got to, love,” she says. “It only wants to not be the same somebody.”',
+      'Twelve shuttles come out of the light. The last pilot down the ramp is twenty-six, and Oona Brandt runs the whole length of the hangar. “You’re late,” he says.|The medic from chair seven looks at IX-7 for a long time, and then she wipes a smear off its faceplate with her sleeve.|Your mother’s been on the speaker, doing the sums for the landing. There’s a hospital boat in the lane, and two liners behind her, nineteen hundred people. If the chairs are empty at midnight, the lane shuts on them. The network asks your bridge who’s next, and it’s her that breaks the silence. “Well, somebody’s got to, love,” she says. “It only wants to not be the same somebody.”',
   },
 ]
 // Captains who were past the listening post before the Concession had a name carry on where they were.
@@ -323,7 +323,7 @@ export function stakes(g: Campaign, choice: string) {
     erase: 'You shoot him, and then you burn the morning they print him from. His safe’s open. Nobody will ever hear him explain it.',
     chair: 'Somebody has to sit in a gate to hold it open. He’s been sending out the bills for seventy years. He can hold one for a week and see. It isn’t mercy, and it isn’t the other thing.',
     renew: 'He’s got the new terms in his pocket. He keeps the yacht, the office and the morning he’s printed from. You keep the money. Your squad came a long way to watch you shake his hand.',
-    charter: 'Twelve chairs, and everyone on the frontier on the rota. One night each, once in your life. The twelve go home. Somebody’s got to go first.',
+    charter: 'One night each, once in your life. The twelve go home. But nobody’s signed anything, and the last lot were told it was one night. Somebody’s got to go first and trust a stranger to turn up.',
     keeper: 'They’ll find people for the chairs. They haven’t said how, and you’ve noticed that they haven’t said. The twelve go home.',
     shift: 'The network’s got copies of all three hundred and twelve, and enough power to run them off once. Alive, by morning. It wants its twelve back for it, and that’s chair seven as well.',
     tolliver: 'He’ll do it for nothing. He’ll do it for ever, if you let him. The twelve go home, and you’ve left him the gate.',
@@ -380,7 +380,7 @@ function finalShift(g: Campaign) {
   const end = taken
     ? taken.name + ' asks before you can. One shift, in the chair, with a door that opens from the inside and a relief on the way in a fortnight. The ports take turns after that, because nobody wants to be the one who left a Ranger waiting. You drop by whenever you’re passing, and you’re always passing.'
     : g.finale === 'shift'
-    ? 'They’re still in the hangar when you tell them. It takes two squads and most of an afternoon. The last pilot goes up the ramp without being pushed. Oona Brandt walks him to the foot of it, and she never speaks to you again. Imogen Xu asks IX-7 if it’ll be all right. It says yes. It’s the only lie that it’s ever told. By morning there are three hundred and twelve people on the dock at Meridian, asking what day it is. Somebody’s got to tell them, and it’s you. The lanes open on time. On the gate channel somebody asks if that’s the relief, and you’ve had the speaker taken out of the bridge.'
+    ? 'They’re still in the hangar when you tell them. It takes two squads and most of an afternoon. The last pilot goes up the ramp without being pushed. Oona Brandt walks him to the foot of it, and she never speaks to you again. Imogen Xu asks IX-7 if it’ll be all right. It says yes. It’s the only lie that it’s ever told. By morning the three hundred and twelve are on the dock at Meridian. They’ve been run off from the last time they crossed, and they’re asking what day it is. Somebody’s got to tell them, and it’s you. The lanes open on time. On the gate channel somebody asks if that’s the relief, and you’ve had the speaker taken out of the bridge.'
     : g.finale === 'tolliver'
     ? 'He’s delighted. He asks for a lamp and a better chair, and he starts that night. The lanes open to the second. By spring he’s got a form for it. By summer he’s got a fee. It’s a small one, and it’s very fair, and it’s every ship there is.'
     : g.finale === 'charter'
@@ -400,12 +400,13 @@ export function epilogue(g: Campaign) {
 // The ending, cut into beats short enough to read while something burns behind them.
 const firstNight = [
   'You go first. You sit down in chair one with a flask, and a scarf on.',
-  'It’s like holding a door for somebody who’s got their hands full. The ships go through all night, and you can feel every one of them.',
-  'You’re more frightened than you’ve ever been, and it’s the best thing you’ve ever done.',
-  'In the morning there’s a knock. It’s a girl from Echo Drift, with a lunchbox. She says she’s the relief.',
+  'You hold the door. That’s all it is. The hospital boat goes through, and then the liners, and you can feel every one of them.',
+  'There aren’t any clocks. After a while you start to wonder if it’s been one night. That’s what the twelve thought, too.',
+  'Nobody comes. You go on holding it.',
+  'Then there’s a knock. It’s a girl from Echo Drift, with a lunchbox. She says she’s the relief.',
 ]
 // Each thing you did gets a screen to itself, and only the ones that stuck.
-export const lastThings = 9
+export const lastThings = 10
 export function lastWords(g: Campaign) {
   const beats: string[] = []
   for (const line of finalShift(g).match(/[^.?!]+[.?!]+\s*/g) ?? []) {
@@ -415,13 +416,14 @@ export function lastWords(g: Campaign) {
   }
   const { lines, from } = legacy(g)
   // Tolliver first, then the latest thing from each act, then whatever else there's room for. One from the mess.
-  const act = (source: string) => source === 'mother' ? 12 : source === 'seven' ? 11 : source === 'four' ? 10 : source === 'comptroller' ? 9 : source === 'quarters' || source.startsWith('side-') ? 0 : Math.ceil((continuation.find((m) => m.id === source)?.story ?? 1) / 3)
+  const act = (source: string) => source === 'mother' ? 12 : source === 'seven' ? 11 : source === 'four' ? 10 : source === 'captain' ? 9.5 : source === 'forty' ? 9.4 : source === 'comptroller' ? 9 : source === 'quarters' || source.startsWith('side-') ? 0 : Math.ceil((continuation.find((m) => m.id === source)?.story ?? 1) / 3)
   const middle = lines.slice(1, -1).map((line, i) => ({ line, act: act(from[i + 1]) })).reverse()
   const heads = middle.filter((x, i) => middle.findIndex((y) => y.act === x.act) === i).sort((a, b) => b.act - a.act)
   const rest = middle.filter((x) => x.act && !heads.includes(x))
   const kept = new Set([...heads, ...rest].slice(0, lastThings - 2).map((x) => x.line))
-  // Told in the order it happened, with what they call you at the end.
-  const told = [...beats, ...lines.slice(1, -1).filter((l) => kept.has(l)), ...(lines.length > 1 ? [lines.at(-1)!] : []), lines[0]].map((b) => b.trim())
+  // Told in the order it happened, with what they call you, and then the two people you got back.
+  const family = lines.filter((_, i) => from[i] === 'mother' || from[i] === 'seven')
+  const told = [...beats, ...[...lines.slice(1).filter((l, i) => !family.includes(l) && (kept.has(l) || i === lines.length - 2)), lines[0]], ...family].map((b) => b.trim())
   // Your own night in the chair is the last thing anybody sees.
   if (g.finale === 'charter') told.push(...firstNight)
   return told

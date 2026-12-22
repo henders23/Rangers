@@ -1,6 +1,6 @@
 import { tell } from './script.ts'
 import { known, signatures as showpieces } from './signature.ts'
-import { advice as filed, atLarge, briefed, expected, favourite, quits, rivalReport, role as adjuster } from './rival.ts'
+import { advice as filed, asks, atLarge, briefed, expected, favourite, quits, rivalReport, role as adjuster } from './rival.ts'
 import { callReady, callUseful, calls, callsLeft, conn } from './conn.ts'
 import { contracts, deckPlan, quiet, raids, setPieces, raidWave, strikeTeam, shockDamage } from './operations.ts'
 import { strike } from './tactics.ts'
@@ -639,8 +639,8 @@ function rivalBrief(m: Mission) {
   const k = sideJobs[m.id] ? briefed(g, m.id) : undefined
   if (!k && !expected(g, m.id)) return ''
   const here = expected(g, m.id), effect = [k && filed[k].done + '.', here && g.rival.met ? 'She’ll be there herself. Hurt her and she leaves. If she’s pinned when she tries, she gives up.' : ''].filter(Boolean).join(' ')
-  if (here && !g.rival.met) return '<p class="hint crane">A woman in a grey coat has been asking at the docks what you cost to run.</p>'
-  return '<div class="transmission"><span class="portrait crane"></span><div><small class="gold">Crane · Loss adjuster' + (k ? ' · From her notes' : '') + '</small><p>“' + (k ? filed[k].seen + '.' : 'I’ll be along. Don’t tidy up.') + '”</p><p class="effect">' + effect + '</p></div></div>'
+  if (here && !g.rival.met) return '<p class="hint crane">A woman in a grey coat has been asking at the docks what you cost to run. She also wanted to know what day you left for the gate, and nobody could tell her.</p>'
+  return '<div class="transmission"><span class="portrait crane"></span><div><small class="gold">Crane · Loss adjuster' + (k ? ' · From her notes' : '') + '</small><p>“' + (here && asks[m.id] ? asks[m.id] : k ? filed[k].seen + '.' : 'I’ll be along. Don’t tidy up.') + '”</p><p class="effect">' + effect + '</p></div></div>'
 }
 // Two clocks, and whatever's in the cold bag.
 function sideBrief(m: Mission) {
