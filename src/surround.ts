@@ -131,10 +131,10 @@ function dusk(g: T.BufferGeometry, level: number, cold: boolean) {
   const at = g.attributes.position, c = g.attributes.color
   for (let i = 0; i < at.count; i++) {
     const d = Math.max(Math.abs(at.getX(i)) - fieldWidth / 2, Math.abs(at.getZ(i)) - fieldHeight / 2, 0)
-    const k = level * (cold ? 0.16 + 0.84 * Math.exp(-d / 3.2) : 0.34 + 0.66 * Math.exp(-d / 4.5))
+    const k = level * (cold ? 0.16 + 0.84 * Math.exp(-d / 3.2) : 0.3 + 0.7 * Math.exp(-d / 4))
     // Greyer, too, and blue with distance.
-    const grey = (c.getX(i) + c.getY(i) + c.getZ(i)) / 3, g = cold ? 0.6 : 0
-    c.setXYZ(i, (c.getX(i) * (1 - g) + grey * g) * k * (cold ? 0.6 : 1), (c.getY(i) * (1 - g) + grey * g) * k * (cold ? 0.8 : 1), (c.getZ(i) * (1 - g) + grey * g) * k * (cold ? 1.08 : 1))
+    const grey = (c.getX(i) + c.getY(i) + c.getZ(i)) / 3, g = cold ? 0.6 : 0.3
+    c.setXYZ(i, (c.getX(i) * (1 - g) + grey * g) * k * (cold ? 0.6 : 0.74), (c.getY(i) * (1 - g) + grey * g) * k * (cold ? 0.8 : 0.86), (c.getZ(i) * (1 - g) + grey * g) * k * (cold ? 1.08 : 1.02))
   }
 }
 // Cheaper cousins of the boulders on the board: weathered lumps, never gemstones.
@@ -217,7 +217,7 @@ export class Surround extends T.Group {
     for (const [parts, material] of [[solid, this.paint], [lit, this.glow], [rock, this.stone]] as const) {
       if (!parts.length) continue
       const whole = mergeGeometries(parts)
-      if (material !== this.glow) dusk(whole, place === 'outpost' ? 0.85 : 0.68, place !== 'outpost')
+      if (material !== this.glow) dusk(whole, place === 'outpost' ? 0.6 : 0.68, place !== 'outpost')
       const mesh = new T.Mesh(whole, material)
       mesh.receiveShadow = material !== this.glow
       mesh.frustumCulled = false
