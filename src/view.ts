@@ -7,6 +7,7 @@ import { Atlas } from './atlas.ts'
 import type { system } from './survey.ts'
 import { Effects, lossEffect, luminous } from './effects.ts'
 import { FleetFire } from './fleetFire.ts'
+import { flicker, hurt, reopen, wound, woundOf } from './breach.ts'
 import { haze, Weather } from './weather.ts'
 import { flesh, type Flash } from './particles.ts'
 import * as T from 'three'
@@ -58,6 +59,7 @@ function split(ship: T.Object3D): Hulk {
       if (!(o instanceof T.Mesh)) return
       const mats = (Array.isArray(o.material) ? o.material : [o.material]).map((m: T.Material) => {
         const mat = m.clone() as T.MeshStandardMaterial
+        reopen(m, mat)
         mat.clippingPlanes = planes
         mat.side = T.DoubleSide
         if (mat.color) hulk.skins.push({ mat, color: mat.color.clone() })
@@ -274,6 +276,7 @@ function vessel(id: string, ship: Ship, x: number, y: number, size: number, angl
           o.material = (o.material as T.MeshStandardMaterial).clone()
           o.material.color.multiply(new T.Color(paint))
         })
+      if (mode === 'battle' && !lightMode && objects.get(id) === pivot) wound(pivot, body)
       pivot.add(body)
       dirty = true
       if (id === 'hero') document.body.classList.add('ready')
@@ -452,7 +455,8 @@ export function syncShips(b: Battle) {
   const smoulder = (id: string, hp: number, max: number, seed: number) => {
     const obj = objects.get(id)!
     const heat = hp > 0 ? (0.62 - hp / max) / 0.62 : 0
-    return heat > 0 && animated() ? [{ at: obj.position, size: obj.scale.x, heat, seed }] : []
+    if (!dying.has(id)) hurt(obj, heat)
+    return heat > 0 && animated() ? [{ at: obj.position, size: obj.scale.x, heat, seed, ship: woundOf(obj)?.found ? obj : undefined, seats: woundOf(obj)?.seats.value }] : []
   }
   guns.fires = [
     ...smoulder('p', b.hp, b.full, 5),
@@ -847,6 +851,7 @@ export function draw(now: number, animate: boolean) {
       hulk.halves.forEach((half, n) => guns.fires.push({ at: half.position, size: obj.scale.x * 0.7, heat: 0.9 * Math.max(0, 1 - t / 7), seed: 7 + n * 13 }))
       if (t > 9) for (const half of hulk.halves) half.visible = false
     }
+    flicker.value = now * 0.001
     const worst = guns.fires.reduce<(typeof guns.fires)[number] | undefined>((a, f) => (!a || f.heat * f.size > a.heat * a.size ? f : a), undefined)
     blaze.intensity = worst ? worst.heat * (0.55 + 0.25 * Math.sin(now * 0.013) + 0.15 * Math.sin(now * 0.037)) : 0
     if (worst) blaze.position.copy(worst.at).add(new T.Vector3(0, 0.08, 0.26 * worst.size))

@@ -6,7 +6,7 @@ import { Mask, noise, Particles } from './particles.ts'
 export type Salvo = { from: T.Vector3; to: T.Vector3; size: number; color: number; kind: 'gun' | 'heavy' | 'torpedo'; end: 'hull' | 'shield' | 'miss' }
 type Fired = Salvo & { time: number; seed: number }
 // A burning hull. Heat runs from nothing to one.
-export type Fire = { at: T.Vector3; size: number; heat: number; seed: number }
+export type Fire = { at: T.Vector3; size: number; heat: number; seed: number; ship?: T.Object3D; seats?: T.Vector3[] }
 type Loss = { at: T.Vector3; size: number; time: number }
 
 const clamp = (n: number) => Math.min(1, Math.max(0, n))
@@ -58,15 +58,16 @@ export class FleetFire extends Particles {
     this.end()
     return busy
   }
-  private burning({ at: hull, size, heat, seed }: Fire, now: number, light: boolean) {
-    const seats = Math.ceil(heat * 4)
+  private burning({ at: hull, size, heat, seed, ship, seats: holes }: Fire, now: number, light: boolean) {
+    const seats = Math.ceil(heat * (ship ? 5 : 4))
     for (let k = 0; k < seats; k++) {
       // Spread along the hull, which runs uphill to the right.
       const along = ((k * 0.382 + noise(seed + k * 3) * 0.2) % 1) - 0.5
-      const x = hull.x + along * 0.56 * size
-      const y = hull.y + (along * 0.1 + (noise(seed + k * 7) - 0.5) * 0.07) * size
+      const hole = ship && holes ? ship.localToWorld(holes[k].clone()) : undefined
+      const x = hole ? hole.x : hull.x + along * 0.56 * size
+      const y = hole ? hole.y : hull.y + (along * 0.1 + (noise(seed + k * 7) - 0.5) * 0.07) * size
       // The burn it has already left in the plating.
-      for (let i = 0; i < 2; i++)
+      if (!hole) for (let i = 0; i < 2; i++)
         this.push({ at: at.set(x + (i - 0.3) * 0.05 * size, y + 0.01 * i * size, hull.z + 0.1), size: size * (0.09 + 0.05 * i), color: 0x050404, alpha: 0.75, mask: Mask.scorch, turn: seed + k * 2 + i })
       const count = light ? 5 : 11
       for (let i = 0; i < count; i++) {
