@@ -350,10 +350,10 @@ function bulkhead(b: Parts, base: ReturnType<typeof joint>, t: Tactical, p: numb
     const n = p + x + z * fieldWidth
     return (p % fieldWidth) + x >= 0 && (p % fieldWidth) + x < fieldWidth && t.walls.includes(n) && !t.field!.doors.includes(n)
   }
-  const body = outside ? blend(0x4a4038, 0x000000, seen ? 0 : 0.5) : seen ? blend(clad, 0x101316, 0.55) : blend(clad, 0x0d1117, 0.6)
+  const body = outside ? blend(0x4a4038, 0x000000, seen ? 0 : 0.5) : seen ? blend(clad, 0x101316, 0.4) : blend(clad, 0x0d1117, 0.6)
   add(base, outside ? 'rock' : 'block', 0, high / 2, 0, outside ? 1.12 : 1, high, outside ? 1.12 : 1, body)
   if (outside) return
-  add(base, 'block', 0, high + 0.004, 0, 1, 0.012, 1, seen ? 0x07090b : 0x0a1018)
+  add(base, 'block', 0, high + 0.004, 0, 1, 0.012, 1, seen ? blend(clad, 0x0b1218, 0.72) : 0x0a1018)
   const rim = !glow ? 0x23282c : seen ? blend(glow, 0xffffff, 0.35) : 0x3c4c60
   for (const [x, z] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
     if (solid(x, z)) continue

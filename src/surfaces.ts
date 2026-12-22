@@ -132,7 +132,7 @@ float broad=soil(vSite*1.3+4.)*.6+soil(vSite*3.7)*.4;
 float fine=soil(vSite*17.)*.6+soil(vSite*41.)*.4;
 float runs=soil(vec3(vSite.x*11.,vSite.y*1.1,vSite.z*11.));
 float grime=clamp(smoothstep(.42,.72,broad)*.62+smoothstep(.55,.85,runs)*.3+(fine-.5)*.34,0.,1.)*${amount.toFixed(2)};
-diffuseColor.rgb*=1.-grime*.62;
+diffuseColor.rgb*=1.-grime*.5;
 diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*stain,smoothstep(.5,.8,runs*broad*1.7)*.7);`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+(grime-.3)*.4+(fine-.5)*.25,.25,1.);')
   }

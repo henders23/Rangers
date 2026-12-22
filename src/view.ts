@@ -145,7 +145,7 @@ function grade(next: 'space' | 'battle' | 'board' | 'film' | 'set', outdoors = f
   const war = next === 'battle'
   const deck = next !== 'space' && !war && !lightMode
   renderer.toneMapping = deck ? T.ACESFilmicToneMapping : T.NoToneMapping
-  renderer.toneMappingExposure = next === 'film' ? 1.75 : next === 'set' ? 1.15 : 1.22
+  renderer.toneMappingExposure = next === 'film' ? 1.75 : next === 'set' ? 1.15 : 1.4
   if (deck || (war && !lightMode)) reflections ??= workshop()
   scene.environment = deck || (war && !lightMode) ? reflections! : null
   scene.environmentIntensity = next === 'set' ? 0.32 : next === 'film' ? 0.62 : war ? 0.7 : 0.55
@@ -154,8 +154,8 @@ function grade(next: 'space' | 'battle' | 'board' | 'film' | 'set', outdoors = f
   sky.color.setHex(deck ? 0xd5dde2 : 0xe1efff)
   sky.groundColor.setHex(deck ? 0x3a332c : 0x475e85)
   keyLight.intensity = deck ? (film ? 3.5 : 4.6) : 4.3
-  keyLight.color.setHex(film ? 0xffd9ab : 0xffe7bf)
-  coolLight.intensity = deck ? (film ? 1.7 : 1.1) : 2.4
+  keyLight.color.setHex(film ? 0xffd9ab : next === 'board' ? 0xfff0dc : 0xffe7bf)
+  coolLight.intensity = deck ? (film ? 1.7 : 1.9) : 2.4
   coolLight.color.setHex(film ? 0x7fb4d8 : 0x81b9ff)
   deckLights.children.forEach((l, i) => {
     if (i > 1 || !(l instanceof T.PointLight)) return
@@ -626,13 +626,14 @@ export function direct(seconds: number, progress: number, aside = 0) {
   sceneProgress = animated() ? progress : 0.55
 }
 export const animated = () => !still && motion.matches
+const aboardShip: [number, number, number] = [1.05, 0.92, 0.8]
 const soils: [number, number, number][] = [[1.12, 0.86, 0.66], [0.82, 1, 1.16], [0.84, 1.02, 0.62]]
 export const soldiersReady = (t: Tactical) => muster(t.units, lightMode, t.extraction)
 export function deck(t: Tactical, style: DeckStyle, aboard = false) {
   if (mode !== 'deck') clear('deck')
   const wild = t.terrain >= 0 || t.field?.site === 'outpost'
   for (const l of deckLights.children) if (l.name) (l as T.PointLight).intensity = wild ? 0 : 23
-  stain.value.set(...(wild ? soils[t.terrain] ?? soils[0] : soils[0]))
+  stain.value.set(...(wild ? soils[t.terrain] ?? soils[0] : aboardShip))
   interior.mount(stage, t, style, lightMode, animated(), deckCamera.camera.position.z > 0.1, aboard)
   resize()
 }

@@ -127,12 +127,12 @@ const within = (loop: Point[], x: number, z: number) => {
 const clearOfBoard = (x: number, z: number, gap: number) => Math.abs(x) > fieldWidth / 2 + gap || Math.abs(z) > fieldHeight / 2 + gap
 
 // The fight is lit. Everything around it falls away into the dark.
-function dusk(g: T.BufferGeometry, level: number) {
+function dusk(g: T.BufferGeometry, level: number, cold: boolean) {
   const at = g.attributes.position, c = g.attributes.color
   for (let i = 0; i < at.count; i++) {
     const d = Math.max(Math.abs(at.getX(i)) - fieldWidth / 2, Math.abs(at.getZ(i)) - fieldHeight / 2, 0)
     const k = level * (0.34 + 0.66 * Math.exp(-d / 4.5))
-    c.setXYZ(i, c.getX(i) * k, c.getY(i) * k, c.getZ(i) * k)
+    c.setXYZ(i, c.getX(i) * k * (cold ? 0.74 : 1), c.getY(i) * k * (cold ? 0.92 : 1), c.getZ(i) * k * (cold ? 1.16 : 1))
   }
 }
 // Cheaper cousins of the boulders on the board: weathered lumps, never gemstones.
@@ -217,7 +217,7 @@ export class Surround extends T.Group {
     for (const [parts, material] of [[solid, this.paint], [lit, this.glow], [rock, this.stone]] as const) {
       if (!parts.length) continue
       const whole = mergeGeometries(parts)
-      if (material !== this.glow) dusk(whole, place === 'outpost' ? 0.85 : 0.44)
+      if (material !== this.glow) dusk(whole, place === 'outpost' ? 0.85 : 0.3, place !== 'outpost')
       const mesh = new T.Mesh(whole, material)
       mesh.receiveShadow = material !== this.glow
       mesh.frustumCulled = false
