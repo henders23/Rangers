@@ -68,7 +68,7 @@ export const missions: Mission[] = [
     briefing:
       'Two Patrol frigates are pinned at Palisade, under the hill where the war started, and Command has already written the letters home. Break the blockade before they post them. The survivors will owe you a frigate at the gate.',
     report:
-      'The lane’s open. The Patrol lost two hundred and six. They send a frigate, a bottle, and a lieutenant who can’t stop shaking. The frigate will meet you at the gate.',
+      'The lane’s open. The Patrol lost a hundred and ninety-eight. They send a frigate, a bottle, and a lieutenant who can’t stop shaking. The frigate will meet you at the gate.',
   },
   {
     id: 'relay',

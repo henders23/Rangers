@@ -388,7 +388,7 @@ export const scenes: Record<string, Scene> = {
       { id: 'tell', label: 'Tell him', detail: 'It was never his idea.', mercy: 1, trust: [[X, 1], [V, 1]],
         after: 'He reads it twice. “I still did it, though,” he says. He leaves without the tablets. He gets as far as the airlock, and he comes back, and he asks if he can keep the paper.' },
       { id: 'keep', label: 'Give him his tablets', detail: 'He’s carrying enough.', trust: [[X, -1]],
-        after: 'He says thank you. He asks how you’re sleeping. You tell him that you’re sleeping fine.' },
+        after: 'He says thank you. He asks how you’re sleeping. You say you’re sleeping fine. “Liar,” he says, and he leaves you two of the tablets.' },
       { id: 'adair', label: 'Send him to Wren Adair', detail: 'One of them wrote it down. The other one did it.', dread: 1, trust: [[X, 1]],
         after: 'He’s gone for most of the day. You never find out what was said. Adair sends you a note to say that he left his hat, and that he can come back for it.' },
     ],
@@ -398,7 +398,7 @@ export const scenes: Record<string, Scene> = {
     text: 'There’s a grey folder on your desk. It’s the loss adjuster’s, and it’s all you, up to the last page. That one’s headed “Excess, four”. There were three hundred and eight people on the Harrow’s lower deck when the doors started closing. These four were upstairs. They ran down to hold the doors for the others. Hettie Marsh, cook. Dov Ansel, second engineer. Perpetua Lune, midwife. Tobias Crane, deckhand, nineteen. Under “cause of loss” she’s left a blank.',
     line: 'Crane. That’s her lad. She did the claim on her own lad, at the standard rate, and then she went looking for whoever was late.',
     options: [
-      { id: 'us', label: 'Write “We were late”', detail: 'You were. It was nine days.', mercy: 2, morale: -3, trust: [[V, 2], [R, 1]],
+      { id: 'us', label: 'Write “We were late”', detail: 'You were. It was a fortnight.', mercy: 2, morale: -3, trust: [[V, 2], [R, 1]],
         after: 'It takes up less room than you’d think. Vale gets the paint out. You do the four names in locker nineteen yourself, under the others, and she holds the lamp.' },
       { id: 'them', label: 'Write “The Crossing Concession”', detail: 'In capitals. It goes to the court.', mercy: 1, trust: [[V, 1], [X, 1]],
         after: 'It’s true. You sign it, and you date it. Then you sit there for a while, because it’s true, and it doesn’t feel like the whole of it.' },
@@ -416,7 +416,7 @@ export const scenes: Record<string, Scene> = {
       { id: 'thank', label: 'Thank them', detail: 'By name. All of them.', morale: 6, mercy: 1, trust: [[V, 1], [R, 1], [X, 1]],
         after: 'You get through all of them. You nearly don’t. Nobody looks at anybody, and somebody passes you a mug, and it’s hot.' },
       { id: 'bed', label: 'Order them to bed', detail: 'You need them sharp.', morale: -2, xp: [[V, 10], [K, 10], [X, 10]],
-        after: 'They go. You sit in the dark for a bit with the empty chairs. They’re all still warm.' },
+        after: 'They go. You sit in the dark for a bit with the empty chairs. Then the light goes on. Vale’s forgotten her tea, and she’d like to know what you’re looking at.' },
     ],
   },
 }
