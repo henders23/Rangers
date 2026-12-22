@@ -42,6 +42,7 @@ import { inspectRanger, inspectUnit } from './inspection.ts'
 import { weapons } from './soldierMotion.ts'
 import { choices, helmets, injuries, paints, surgeryCost, talentInfo, treatmentCost, visors } from './training.ts'
 import { blastPlan, fragPower } from './blast.ts'
+import { intent } from './fieldScene.ts'
 import { plans, heightAt } from './battlefield.ts'
 import { defendVanguard, defenseRounds, distance } from './tactics.ts'
 import {
@@ -259,7 +260,8 @@ import {
   awayTeam,
   strangeDeck,
   surveyForce,
-  firstSweep,
+  freshSweep,
+  promises,
   dataLeft,
   projects,
   cultures,
@@ -1463,7 +1465,7 @@ function report() {
       ? btn('fleet', icon(Waypoints) + ' Inspect new escort', 'secondary full')
       : '') +
     (choices.length
-      ? villain(tolliver[mission.id]) + quote(counsel(g)) + '<div class="signatures">' + choices.map(([id, label]) => btn(id, '<span>' + label + '<small>' + stakes(g, id) + '</small></span>' + icon(ArrowRight), 'secondary full told')).join('') + '</div>'
+      ? '<div class="hearing">' + villain(tolliver[mission.id]) + quote(counsel(g)) + '</div><div class="signatures' + (choices.length > 3 ? ' even' : '') + '">' + choices.map(([id, label]) => btn(id, '<span>' + label + '<small>' + stakes(g, id) + '</small></span>' + icon(ArrowRight), 'secondary full told')).join('') + '</div>'
       : btn('', won ? 'Return to bridge' : 'Regroup on the bridge', mission.id.startsWith('contact-') && inReach(g) ? 'secondary full' : 'primary full'))
   )
 }
@@ -1705,10 +1707,11 @@ function surveyPage(sys: ReturnType<typeof system>) {
       '</p>' +
       btn(
         'scan',
-        icon(Scan) + 'Scan signal · ' + (firstSweep(s, g.port) ? '1 day' : 'Free'),
+        icon(Scan) + 'Scan signal · ' + (freshSweep(s, g.port) ? '1 day' : 'Same sweep'),
         'primary full',
       ) +
-      '<p class="hint">The first scan in each system takes one day. Further scans here are free.</p>'
+      '<p class="hint">Likely worth ' + promises[index] + '.</p><p class="hint">' +
+      (freshSweep(s, g.port) ? 'A day’s sweep covers two signals. Pick the two you want.' : 'There’s time for one more on today’s sweep.') + '</p>'
   } else {
     if (index === 2)
       detail += '<div class="envoy" style="background-position:' + sys.culture * 50 + '% 44%"></div>'
@@ -2159,7 +2162,7 @@ function renderBattle(b: Battle) {
     <div class="meter">Shield ${bar(b.shield, b.cap, 'blue')} ${b.shield}</div>
     <small>${mission.side !== undefined ? callsigns[mission.side] + ' · ' + b.allies.join(' / ') + ' HP' : b.allies.map((hp, i) => escortName(b, i) + ' ' + (hp || 'lost')).join(' · ')}</small></div>
     <div class="alerts">${locking(b) >= 0 ? '<div class="lock"><strong>' + icon(AlertTriangle) + 'Heavy salvo · ' + b.enemies[locking(b)].name + '</strong>' + bar(lockTime - Math.max(0, b.enemies[locking(b)].timer), lockTime, 'red') + '</div>' : ''}${b.deck.damage.map((d, i) => (d.kind ? btn('damage', icon(d.kind === 'Fire' ? Flame : AlertTriangle) + rooms[i].name + ' · ' + d.kind + ' · ' + (b.deck.teams.includes(i) ? Math.ceil(d.remaining / b.kit.repairs) + 's' : 'Assign crew'), 'alert') : '')).join('')}</div>
-    <div class="enemy ${mission.side !== undefined ? 'formation' : ''}">${b.enemies.map((x, i) => btn('focus:' + i, `<strong>${x.name}${mission.side !== undefined ? ' ' + (i + 1) : ''}</strong> ${x.captured ? 'Captured' : x.hp + ' HP / ' + x.shield + ' SH' + (x.hp && x.stage ? '<em>' + ['', 'Armour gone', 'Breaking up'][x.stage] + '</em>' : '')} ${bar(x.hp, x.max, 'red')}`, 'contact ' + (b.index === i ? 'locked' : ''), !x.hp)).join('')}</div></div>
+    <div class="enemy ${mission.side !== undefined ? 'formation' : ''}">${b.enemies.map((x, i) => btn('focus:' + i, `<strong>${x.name}${mission.side !== undefined ? ' ' + (i + 1) : ''}</strong> ${x.captured ? 'Captured' : x.hp + ' HP / ' + x.shield + ' SH' + (x.hp && x.stage && x.hp < x.max * 0.8 ? '<em>' + ['', 'Armour gone', 'Breaking up'][x.stage] + '</em>' : '')} ${bar(x.hp, x.max, 'red')}`, 'contact ' + (b.index === i ? 'locked' : ''), !x.hp)).join('')}</div></div>
     <div class="console">
       ${wingOrders(b)}
       <div class="message">${icon(b.paused ? Pause : Radio)} ${instruction(b)}</div>
@@ -2379,6 +2382,7 @@ function renderTactics(t: Tactical) {
   const affected = t.units.filter((v) => v.hp && (!v.hostile || spotted(t, v.pos)) && preview?.damage.has(v.pos))
   const warning = affected.some((v) => !v.hostile)
   const contacts = living(t, true).filter((v) => spotted(t, v.pos))
+  const unseen = living(t, true).filter((v) => !v.inbound).length - contacts.length
   const best = u.ap && !aimMode
     ? contacts.map((v) => [chance(t, u, v), v] as const).filter(([odds]) => odds).sort((a, b) => b[0] - a[0] || a[1].hp - b[1].hp)[0]
     : undefined
@@ -2544,6 +2548,7 @@ function renderTactics(t: Tactical) {
       )
       .join('')}
     <p class="captureHint">${help.startsWith('Click') ? '' : lesson}${help}</p>
+    ${t.drill || result(t) ? '' : `<p class="headcount"><b>${contacts.length}</b> in sight${unseen ? ` · <b>${unseen}</b> somewhere else` : ' · nobody else on the deck'}</p>`}
     <p class="fieldHint">${intel}</p>
     ${aimMode ? '' : surrendered}
     ${t.objective >= 0 ? btn('secure', icon(t.extraction ? (carrying ? DoorOpen : HeartPulse) : Cpu) + buttonText + ' · 1 AP', 'full ' + (canSecure(t) ? 'primary' : 'secondary'), !canSecure(t)) : ''}
@@ -2552,6 +2557,7 @@ function renderTactics(t: Tactical) {
     ${u.role === 'Medic' ? btn('heal', icon(HeartPulse) + 'Patch up weakest · ' + t.meds + ' left', 'secondary full', !u.ap || !t.medkit || !t.meds || !t.units.some((x) => x.hp && !x.hostile && x.hp < x.max)) : ''}
     ${btn('guard', icon(Shield) + ' Brace · −' + guardBonus(u) + '% hit [' + keyName('guard') + ']', 'secondary full', !u.ap || u.guard, 'Harder to hit until your next turn. Halves mortar damage')}
     ${btn('end', 'End turn [' + keyName('end') + '] ' + icon(ArrowRight), 'primary full')}</div><div class="ticker">${history.length > 1 ? '<ol>' + history.slice(0, -1).map((line) => '<li>' + line + '</li>').join('') + '</ol>' : ''}${warning ? 'Friendly fire · Review the damage before confirming.' : targeting || t.log}</div></div>${withdrawBox()}`
+  intent.aiming = !!aimMode
   view.deck(
     t,
     t.defending
@@ -2854,7 +2860,53 @@ function confront() {
   audio.play('door', { gain: 0.5, rate: 0.7 })
   render()
 }
+// Getting there. A day of it goes by in under a second, and any key ends it.
+let transit: { to: number; path: number[]; began: number; span: number; frame: number } | undefined
+const watches = [
+  'Rook’s won eleven credits off the engine room. He says it’s a system.',
+  'IX-7 is counting the bandages again. Same number as yesterday.',
+  'Somebody’s singing in the aft lock. Nobody’s owned up.',
+  'Kesh hasn’t come out of the scope blister since the last station.',
+  'The galley’s down to the brown packets.',
+  'Vale’s cleaning a rifle that was clean this morning.',
+  'Nothing on the radio but the time signal and somebody’s divorce.',
+  'The heating’s gone on C deck. They’ve started wearing the body armour to bed.',
+]
+function setSail(to: number) {
+  const path = route(g.port, to)
+  destination = to
+  render()
+  const days = path.length - 1
+  transit = { to, path, began: performance.now(), span: 900 + 700 * days, frame: 0 }
+  ui.querySelector('.exploration')?.classList.add('underWay')
+  ui.insertAdjacentHTML('beforeend', `<div class="transit" role="status"><small>Under way to ${ports[to]}</small><strong></strong><p>${watches[(g.day * 5 + to) % watches.length]}</p><i><b></b></i></div>`)
+  audio.play('shield', { gain: 0.5, rate: 0.45 })
+  const tick = () => {
+    if (!transit) return
+    const u = Math.min(1, (performance.now() - transit.began) / transit.span)
+    const eased = u * u * (3 - 2 * u)
+    view.sail({ path, u: eased })
+    const label = ui.querySelector('.transit strong'), bar = ui.querySelector<HTMLElement>('.transit b')
+    if (label) label.textContent = 'Day ' + Math.min(g.day + days, g.day + Math.floor(eased * days + 0.02))
+    if (bar) bar.style.width = eased * 100 + '%'
+    if (u >= 1) arrive()
+    else transit.frame = requestAnimationFrame(tick)
+  }
+  tick()
+}
+function arrive() {
+  if (!transit) return
+  const { to, frame } = transit
+  cancelAnimationFrame(frame)
+  transit = undefined
+  view.sail()
+  jump(g, to)
+  panel = 'map'
+  save()
+  render()
+}
 function command(id: string) {
+  if (transit) return arrive()
   if (id === 'withdraw' && performance.now() < settling) return
   if (id === 'readNews') {
     bulletin = []
@@ -3400,6 +3452,7 @@ function command(id: string) {
       break
     case 'port': {
       const arriving = g.port !== i
+      if (arriving && panel === 'map' && !transit && ports[i] && view.animated()) return setSail(i)
       jump(g, i)
       panel = arriving && g.war.clash?.port === i ? 'map' : 'board'
       break
@@ -3480,6 +3533,7 @@ ui.addEventListener('click', (e) => {
     dragged = false
     return
   }
+  if (transit) return arrive()
   if (button && !button.disabled) {
     audio.play('click', { gain: 0.5 })
     command(button.dataset.act!)
@@ -3536,6 +3590,11 @@ addEventListener('keydown', (e) => {
       persist(prefs)
       render()
     } else feedback('Use a letter, a number or Space.')
+    return
+  }
+  if (transit) {
+    e.preventDefault()
+    if (!e.repeat) arrive()
     return
   }
   // One to four, for the choice in front of you.

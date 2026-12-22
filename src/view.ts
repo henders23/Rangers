@@ -488,6 +488,10 @@ export function sector(control: number[], port: number, fleets: { model: Ship; p
   }
   resize()
 }
+export function sail(voyage?: { path: number[]; u: number }) {
+  if (atlas) atlas.voyage = voyage
+  dirty = true
+}
 const interior = new Interior()
 const gunfire = new Gunfire()
 let film: FilmStock | undefined

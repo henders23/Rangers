@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { engage, step, turnShip } from '../src/battle.ts'
 import { heightAt } from '../src/battlefield.ts'
 import { missions, newGame, refitCost, tiers, upgrade } from '../src/campaign.ts'
+import { decide, options } from '../src/story.ts'
 import { callers, friends } from '../src/conduct.ts'
 import { parseOptions, bindings } from '../src/preferences.ts'
 import { daySeed, endTurn, expand, result, storyDeck, storySite, strike } from '../src/tactics.ts'
@@ -77,4 +78,19 @@ test('settings saved before the squad hotkeys keep their own keys', () => {
   assert.equal(keys.fleet, 'KeyG')
   assert.equal(new Set(Object.values(keys)).size, Object.keys(bindings).length)
   assert.equal(keys.guard, 'KeyR')
+})
+
+test('only a captain on the retainer can renew it, and the old job comes with it', () => {
+  const g = newGame()
+  g.completed = missions.filter((m) => m.story < 13).map((m) => m.id)
+  g.ending = 'x'
+  g.alliance = 1
+  g.conduct.deeds.tender = 'wire'
+  assert.ok(!options(g).some(([id]) => id === 'renew'))
+  g.conduct.deeds.tender = 'retain'
+  const before = g.credits
+  assert.ok(decide(g, 'renew'))
+  assert.equal(g.credits, before + 2400)
+  g.completed.push('muster', 'signal', 'dawn')
+  assert.ok(options(g).some(([id]) => id === 'shift'))
 })

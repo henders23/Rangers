@@ -367,6 +367,8 @@ function bulkhead(b: Parts, base: ReturnType<typeof joint>, t: Tactical, p: numb
   }
 }
 
+// With a grenade in hand, where you could walk to is noise.
+export const intent = { aiming: false }
 export function buildField(b: Parts, t: Tactical, light: boolean, filming = false, sightlines?: Set<number>, owner?: string) {
   const field = t.field!
   const site = field.site
@@ -374,7 +376,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
   const look = dressing(t)
   const [floor, panel, lamp] = sets[look] ?? (outside ? biomes[t.terrain] || palette.outpost : owners[owner ?? ''] ?? palette[site])
   const u = active(t)
-  const reach = new Set(!filming && u.ap ? moves(t, u) : [])
+  const reach = new Set(!filming && u.ap && !intent.aiming ? moves(t, u) : [])
   const danger = new Set(t.mortar >= 0 ? splash(t, t.mortar) : [])
   b.reset()
   const add = b.add.bind(b)

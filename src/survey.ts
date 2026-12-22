@@ -138,11 +138,18 @@ export function system(s: Survey, port: number) {
 function log(g: Campaign, message: string) {
   g.log.unshift('Day ' + g.day + '  /  ' + message)
 }
-export const firstSweep = (s: Survey, port: number) => s.sites[port].every((v) => v === -1)
+// One day's sweep has time for two signals. The other two are another day.
+export const freshSweep = (s: Survey, port: number) => s.sites[port].filter((v) => v !== -1).length % 2 === 0
+export const promises = [
+  '650 CR and 2 data, if the squad can take the ground',
+  '550 CR and 2 data, if the squad can get to the recorder',
+  '2 data, or 400 CR. Nobody gets shot',
+  '1 data, or 250 CR. Nobody gets shot',
+]
 export function scan(g: Campaign, index: number) {
   const row = g.survey.sites[g.port]
   if (row[index] !== -1) return
-  if (firstSweep(g.survey, g.port)) {
+  if (freshSweep(g.survey, g.port)) {
     advance(g)
     commend(g, 3)
   }

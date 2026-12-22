@@ -621,6 +621,7 @@ const bills: Record<string, Bill[]> = {
     { deed: 'bounty', choice: 'dead', credits: 250, line: 'Marl Quill has sent back the wreath money. +250 CR. “Glad you’re feeling better.”' },
   ],
   signal: [
+    { deed: 'comptroller', choice: 'renew', credits: 400, line: 'A quarterly bonus from the Concession. +400 CR. It’s for the fleet you shot down. They’ve put it under “testing”.' },
     { deed: 'witness', choice: 'jail', credits: -250, line: 'Oona Brandt found her great-grandson in your brig. She’s sent you an invoice for one hour of her time, seventy years overdue. −250 CR.' },
     { deed: 'witness', choice: 'meet', credits: 250, line: 'The raiders’ fuel dump was where the boy said it would be. +250 CR.' },
   ],
@@ -700,6 +701,7 @@ export function legacy(g: Campaign) {
   if (d.heir === 'spare') lines.push('A lighthouse off Far Reach reports clear skies. It has reported clear skies every day for a year.')
   if (d.comptroller === 'court') lines.push(d.tender === 'wire' ? 'Tolliver’s trial takes two days. They play your recordings. He asks for a copy.' : 'Tolliver’s trial takes a year. He does his own defence, and he’s very good. He gets eleven million counts, and he asks if they can be served concurrently.')
   if (d.comptroller === 'erase') lines.push('Every quarter day, something in the Perpetuity’s old office switches itself on, warms up, and finds it’s got nothing to print.')
+  if (d.comptroller === 'renew') lines.push('Tolliver never misses a payment. It arrives on the first of every quarter, with a card. He’s signed it himself. He’s the ninth.')
   if (d.comptroller === 'chair') lines.push('Tolliver did his week. When they came to fetch him he’d written down the name of everybody who’d gone through. He’s asked if he can do another.')
   if (d.auction === 'honour') lines.push('AX-4 puts in for some leave. It’s got the name of a mine written on its arm. There are forty more places set at supper after that.')
   if (d.errand === 'hold') lines.push('The Marigold’s people never quite move out of your hold. The torpedo racks smell of soap.')
@@ -914,6 +916,7 @@ const echoes: Record<string, [deed: string, choice: string, speaker: number, lin
     ['ninth', 'fittings', S, 'I keep thinking about that steward. I keep thinking he’s laid a place for us.'],
     ['comptroller', 'erase', X, 'I looked in the cabinet after you had finished. There was one page left in the tray. It said “Good morning”.'],
     ['comptroller', 'chair', S, 'He rang from the chair last night. He didn’t want anything. He just wanted to know if we were there.'],
+    ['comptroller', 'renew', V, 'You shook his hand. I was stood behind you, and I had a clear shot, and you shook his hand.'],
     ['comptroller', 'court', V, 'Tolliver’s barrister has sent us a bill for the towels.'],
   ],
   dawn: [

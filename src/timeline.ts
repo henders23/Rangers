@@ -8,7 +8,7 @@ const signed: [mission: string, pick: (g: Campaign) => string, words: Record<str
   ['gate', (g) => (g.ending ? (/patrol/.test(g.ending) ? 'patrol' : 'open') : ''), { open: 'Left the gate open to everyone', patrol: 'Gave the gate to the Patrol' }],
   ['vault', (g) => (g.alliance < 0 ? '' : String(g.alliance)), { 0: 'Signed with the Human Patrol', 1: 'Signed with the Veyri Accord', 2: 'Signed with the Machine Choir' }],
   ['auction', (g) => g.conduct.deeds.tender ?? '', { refuse: 'Turned the Concession down', retain: 'Took the Concession’s retainer', wire: 'Took the retainer, and recorded it' }],
-  ['ninth', (g) => g.conduct.deeds.comptroller ?? '', { court: 'Put Tolliver on trial', erase: 'Shot Tolliver, and burned the file', chair: 'Put Tolliver on shift' }],
+  ['ninth', (g) => g.conduct.deeds.comptroller ?? '', { court: 'Put Tolliver on trial', erase: 'Shot Tolliver, and burned the file', chair: 'Put Tolliver on shift', renew: 'Renewed the Concession’s contract' }],
   ['dawn', (g) => g.finale.replace(/\d+$/, ''), { charter: 'Gave every port a key', keeper: 'Left it to an ally', tolliver: 'Left it to Tolliver', shift: 'Put the twelve back on shift', volunteer: 'Let a Ranger take the chair' }],
 ]
 export const verdictOf = (g: Campaign, id: string) => {

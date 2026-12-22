@@ -18,6 +18,14 @@ export const lanes = [
   [3, 5],
   [4, 5],
 ]
+// Lanes bow a little, always the same way, whichever end you start from.
+export function along(from: number, to: number, u: number) {
+  const back = !lanes.some(([a, b]) => a === from && b === to)
+  const p = stations[back ? to : from], q = stations[back ? from : to], k = back ? 1 - u : u
+  const mx = (p.x + q.x) / 2 + (q.y - p.y) * 0.05, my = (p.y + q.y) / 2 - (q.x - p.x) * 0.05
+  const mix = (a: number, m: number, b: number) => (1 - k) ** 2 * a + 2 * k * (1 - k) * m + k * k * b
+  return { x: mix(p.x, mx, q.x), y: mix(p.y, my, q.y) }
+}
 export function route(from: number, to: number) {
   const routes = new Map<number, number[]>([[from, [from]]])
   for (const [p, path] of routes) {

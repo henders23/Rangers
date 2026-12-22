@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { Backdrop } from './backdrop.ts'
-import { stations } from './chart.ts'
+import { along, stations } from './chart.ts'
 import { globe } from './planets.ts'
 
 // Percent coordinates, the same ones the labels and lanes use on top of it.
@@ -22,6 +22,9 @@ export class Atlas {
   private gates: T.Group[] = []
   private traffic: Traffic[] = []
   private factor = 1
+  private span = 56
+  // The way there, and how far along it Vanguard is.
+  voyage?: { path: number[]; u: number }
   constructor() {
     this.camera.position.z = 100
     this.worlds.forEach((world, i) => {
@@ -63,7 +66,7 @@ export class Atlas {
     stage.add(this.backdrop.mesh, ...this.halos, ...this.worlds, this.rings, ...this.gates)
   }
   resize(renderer: T.WebGLRenderer, width: number, height: number) {
-    const span = (100 * height) / width
+    const span = (this.span = (100 * height) / width)
     this.camera.top = span / 2
     this.camera.bottom = -span / 2
     this.camera.updateProjectionMatrix()
@@ -93,5 +96,16 @@ export class Atlas {
       ship.position.set(world.position.x + Math.cos(a) * r * 1.15, world.position.y + Math.sin(a) * r, 12)
       ship.scale.setScalar((slot ? 4.4 : 7.4) * this.factor)
     }
+    const hero = this.traffic[0]?.ship
+    if (hero) hero.rotation.y = 2.05
+    if (!hero || !this.voyage) return
+    const { path, u } = this.voyage
+    const reach = Math.min(u, 0.9999) * (path.length - 1), leg = Math.floor(reach)
+    const at = along(path[leg], path[leg + 1], reach - leg)
+    const y = (0.5 - at.y / 100) * this.span
+    // Leaves from its berth and settles into the next one.
+    const berth = (1 - Math.sin(Math.PI * u)) * 4.6 * this.factor
+    hero.position.set(at.x - 50 + berth * 0.8, y + berth * 0.7, 20)
+    if (stations[path[leg + 1]].x < stations[path[leg]].x) hero.rotation.y = 2.05 - Math.PI
   }
 }

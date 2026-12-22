@@ -255,6 +255,7 @@ export const terms: Record<string, Effect> = {
   court: { mercy: 2, credits: -300, trust: [[0, 1], [2, 1], [3, -1]] },
   erase: { dread: 3, credits: 900, trust: [[3, 1], [1, 1], [2, -2]] },
   chair: { dread: 1, mercy: 1, trust: [[5, 1], [4, 1], [2, -1]] },
+  renew: { dread: 4, credits: 2400, morale: -15, trust: [[0, -2], [2, -2], [3, -1]] },
 }
 export function options(g: Campaign): [string, string][] {
   switch (pending(g)) {
@@ -276,6 +277,8 @@ export function options(g: Campaign): [string, string][] {
         ['court', 'Put him on trial · −300 CR'],
         ['erase', 'Page nine. Him, and the file · +900 CR'],
         ['chair', 'Make him work a shift'],
+        // Only somebody already on the books gets this one.
+        ...(g.conduct.deeds.tender === 'retain' ? [['renew', 'Renew the contract · +2,400 CR'] as [string, string]] : []),
       ]
     case 'dawn':
       return [
@@ -283,7 +286,7 @@ export function options(g: Campaign): [string, string][] {
         ['keeper', 'Entrust the ' + factions[g.alliance]],
         ...(g.conduct.deeds.comptroller === 'chair' ? [['tolliver', 'Tolliver has asked to stay'] as [string, string]] : []),
         // Only a captain with a name gets offered the other two.
-        ...(name(g.conduct) === 'reaper' ? [['shift', 'Put the twelve back on shift · +' + recall + ' CR'] as [string, string]] : []),
+        ...(name(g.conduct) === 'reaper' || g.conduct.deeds.comptroller === 'renew' ? [['shift', 'Put the twelve back on shift · +' + recall + ' CR'] as [string, string]] : []),
         ...(name(g.conduct) === 'rescuer' && volunteer(g) >= 0 ? [['volunteer', profiles[volunteer(g)].name + ' is asking for the job'] as [string, string]] : []),
       ]
     default:
@@ -318,6 +321,7 @@ export function stakes(g: Campaign, choice: string) {
     court: 'Witnesses, a jury, and his own books read out loud. It’ll cost you, and it’ll take as long as he likes. The court sends a cutter to help at Haven.',
     erase: 'You shoot him, and then you burn the morning they print him from. His safe’s open. Nobody will ever hear him explain it.',
     chair: 'Twelve people have been holding the first gate for seventy years. He can hold one for a week and see. It isn’t mercy, and it isn’t the other thing.',
+    renew: 'He’s got the new terms in his pocket. He keeps the yacht, the office and the morning he’s printed from. You keep the money. Your squad came a long way to watch you shake his hand.',
     charter: 'Nobody runs it alone, so everybody argues. The twelve go home.',
     keeper: 'One hand on every gate in the sector. The twelve go home, and you hope you picked well.',
     shift: 'The lanes open on time. Twelve people go back in the chairs, and your squad watches you do it.',
@@ -348,7 +352,7 @@ export function decide(g: Campaign, choice: string) {
     case 'ninth':
       g.conduct.deeds.comptroller = choice
       apply(g, terms[choice])
-      text = { court: 'Comptroller Tolliver handed over for trial.', erase: 'Comptroller Tolliver settled under page nine. The file’s been burned.', chair: 'Comptroller Tolliver has started his first shift.' }[choice]!
+      text = { court: 'Comptroller Tolliver handed over for trial.', erase: 'Comptroller Tolliver settled under page nine. The file’s been burned.', chair: 'Comptroller Tolliver has started his first shift.', renew: 'Contract renewed with the Crossing Concession. Comptroller Tolliver sends his thanks.' }[choice]!
       break
     case 'dawn':
       g.finale = choice === 'volunteer' ? 'volunteer' + volunteer(g) : choice
@@ -433,7 +437,7 @@ export function curtain(g: Campaign): Curtain | undefined {
         'Page one says bring them home. You’ve read the other page.'] }
     case 'ninth':
       return { act: 5, lines: [
-        { court: 'Tolliver’s in a cell at Haven with a clean towel. He’s asked for a pencil.', erase: 'There isn’t a Tolliver any more. There isn’t a morning they can print him from.', chair: 'Tolliver’s in the chair. On the second night he asked if anybody was there.' }[g.conduct.deeds.comptroller] ?? '',
+        { court: 'Tolliver’s in a cell at Haven with a clean towel. He’s asked for a pencil.', erase: 'There isn’t a Tolliver any more. There isn’t a morning they can print him from.', chair: 'Tolliver’s in the chair. On the second night he asked if anybody was there.', renew: 'You shook his hand. He says he’s sorry about the fleet. It was ordered last quarter, and it can’t be cancelled.' }[g.conduct.deeds.comptroller] ?? '',
         'A company isn’t a man. It has standing orders, and it has a fleet.',
         'And there’s a line in the books that Adair can’t explain. Seventy years of payments, for static.'] }
   }

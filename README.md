@@ -172,7 +172,7 @@ Each firing animation represents one resolved attack, including overwatch. Damag
 
 ## Explore the frontier
 
-Each of the six stations has a local system with four signals. New campaigns generate names, planets, contacts and terrain from a saved seed. Earlier saves get an unexplored chart. On **Explore**, select a signal and scan it. The first scan in each system advances the campaign one day. The other scans in that system are free. Travel via **Sector map** to survey another system.
+Each of the six stations has a local system with four signals. New campaigns generate names, planets, contacts and terrain from a saved seed. Earlier saves get an unexplored chart. On **Explore**, select a signal and scan it. A day’s sweep covers two of the four, so pick the two you want. The panel shows what each is likely to be worth. Travel via **Sector map** to survey another system.
 
 - **Mineral trace** opens a planetary landing. Clear the sentries and collect a sample at the gold marker. Outpost walls block fire and rocks provide cover.
 - **Distress beacon** opens a derelict. Read the console, then recover the recorder at the second marker. You can avoid the sentries. Each interaction takes one action on the marked tile or an adjacent tile.

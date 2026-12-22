@@ -7,13 +7,13 @@ import { postMedics } from '../src/command.ts'
 import { act, active, canSecure, cells, distance, living, result } from '../src/tactics.ts'
 import { system, awayTeam, dataLeft, scan, research, expedition, investigate } from '../src/survey.ts'
 
-test('only the first scan per port spends a day, and a signal pays out once', () => {
+test('a day of scanning covers two signals, and a signal pays out once', () => {
   const g = newGame(37)
   const { day, credits } = g
   investigate(g, 2, 1)
   assert.equal(dataLeft(g.survey), 0)
   for (const i of [2, 3, 2, 1, 0]) scan(g, i)
-  assert.equal(g.day, day + 1)
+  assert.equal(g.day, day + 2)
   investigate(g, 2, 2)
   investigate(g, 2, 1)
   investigate(g, 3, 1)
@@ -22,7 +22,7 @@ test('only the first scan per port spends a day, and a signal pays out once', ()
   assert.equal(dataLeft(g.survey), 1)
   g.port = 1
   scan(g, 0)
-  assert.equal(g.day, day + 2)
+  assert.equal(g.day, day + 3)
   const restored = decodeCheckpoint(JSON.stringify(g))!
   assert.deepEqual(restored, g)
   assert.deepEqual(system(restored.survey, 0), system(g.survey, 0))
