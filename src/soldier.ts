@@ -31,13 +31,15 @@ const squad: Kit[] = [
   { body: 'moth', weapon: 'cannon', height: 1.05, paint: [0.48, 0.09, 0.2], helmet: [0.185, 0.045, 0.022] },
   { body: 'mule', weapon: 'cannon', height: 1.13, paint: [0.07, 0.05, 0.5] },
 ]
+// Conscripts and dockers don’t get raider red. They get whatever was in the locker.
+const work = (u: Unit) => (!u.hostile || u.body !== 'human' ? 0 : u.name.startsWith('Docker') ? 0x8a7448 : u.role === 'Operator' ? 0x5c7a86 : 0)
 function kitOf(u: Unit): Kit {
   if (u.body === 'drone') return { body: 'drone', weapon: '', height: 1 }
   if (u.body === 'walker') return { body: 'titan', weapon: 'cannon', height: 1.22 }
   if (!u.hostile) return squad[u.id]
   if (u.body === 'veyri')
     return { body: 'veyri', weapon: u.role === 'Blade' ? 'blade' : u.role === 'Seeker' ? 'sniper' : 'pulse', height: 1.05 }
-  return { body: 'raider', weapon: u.role === 'Gunner' ? 'cannon' : 'rifle', height: u.leader ? 1.05 : 1 }
+  return { body: 'raider', weapon: u.role === 'Gunner' ? 'cannon' : 'rifle', height: u.leader ? 1.05 : 1, ...(work(u) ? { paint: [0, 0.07, 0.35] } : {}) }
 }
 
 declare const RANGERS_SOLDIERS: Record<string, string> | undefined
@@ -209,7 +211,7 @@ function biped(u: Unit, kit: Kit, folder: string) {
     if (o instanceof T.Mesh) {
       const box = o.geometry.boundingBox ?? (o.geometry.computeBoundingBox(), o.geometry.boundingBox!)
       const line = box.min.y + (box.max.y - box.min.y) * 0.845
-      o.material = tinted(o.material as T.Material, kit.paint, u.hostile ? 0 : paints[u.paint][1], 0, line, 1)
+      o.material = tinted(o.material as T.Material, kit.paint, u.hostile ? work(u) : paints[u.paint][1], 0, line, 1)
     }
   })
   const extra = (name: string) => v().fromArray(extras[name])

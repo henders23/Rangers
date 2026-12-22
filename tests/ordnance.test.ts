@@ -200,7 +200,7 @@ test('each battlefield has volatile low cover and melee always returns the actor
     const t = fieldGame(site)
     assert.ok(t.field!.tanks.length >= 2)
     assert.ok(t.field!.tanks.every((p) => t.cover.includes(p) && !t.walls.includes(p)))
-    t.units[3].pos = 50
+    t.units[3].pos = t.units[0].pos + 1
     updateSight(t)
     act(t, 'melee', 3)
     const track = sequence(t.cues)

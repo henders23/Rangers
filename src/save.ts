@@ -38,7 +38,7 @@ export function decodeCheckpoint(raw: string | null): Campaign | undefined {
         saved.level.shield,
         saved.level.guns,
       ].every((n) => Number.isSafeInteger(n) && n >= 0) &&
-      [saved.level.armor, saved.level.guns, saved.level.shield].every((n) => n <= 2) &&
+      [saved.level.armor, saved.level.guns, saved.level.shield].every((n) => n <= 3) &&
       saved.hull >= 1 &&
       saved.hull <= 100 + saved.level.armor * 30 &&
       ports[saved.port] &&

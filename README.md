@@ -184,9 +184,13 @@ Scanned expeditions also appear on the local mission board. Each success grants 
 
 ## Command Vanguard
 
-Open **Command** from the bridge. Select a second candidate at the bottom of a department to compare their skills. Recruiting assigns the officer immediately. You can hire both and switch for free. Only the officer on duty in each department gets credit for a mission win. Two wins promote an ensign to lieutenant. Five wins promote them to commander. Each promotion improves their specialty.
+Open **Command** from the bridge. Vanguard has five posts: engineering, medical, weapons, science and first officer. Each has two candidates. Select the second at the bottom of a post to compare them. Recruiting assigns the officer immediately. You can hire both and switch for free.
 
-![Vanguard’s engineering, medical, weapons and science officers](docs/officers.jpg)
+Officers earn **merit** for doing their own job well. The engineer earns it for bringing the ship home in one piece, the doctor for a job with nobody lost, weapons for kills, science for surveys, and the first officer for captured ships and strangers met. At 3, 8 and 16 merit an officer is ready for lieutenant, lieutenant commander and commander, but it doesn't happen until you sign for it. Each grade improves their specialty. A commander with 24 merit is offered a ship of their own. Let them go and they come back for the last battle. Ask them to stay and they might not forgive it.
+
+Your own rank rises with the ship's record, from captain to rear admiral. Each step takes 5% off station prices.
+
+![Vanguard’s engineering, medical, weapons and science officers, from an earlier build](docs/officers.jpg)
 
 | Department | First candidate | Second candidate |
 | --- | --- | --- |
@@ -199,6 +203,14 @@ Open **Command** from the bridge. Select a second candidate at the bottom of a d
 
 Vanguard starts with 120 crew and 70% morale. On return to port, every 12 hull damage or part thereof costs one crew member. Boarding losses are counted separately. A skeleton crew of 30 always survives. Replacements cost 8 CR each. Victory adds six morale, defeat or withdrawal costs ten, and each crew loss costs one. Shore leave adds 20 and advances the entire frontier by one day. Below 90 crew or 40% morale each costs 25 percentage points of repair speed. At 85% morale or higher, repairs gain 25 points.
 
+### Ship's councils
+
+Before seven of the big missions, the officers meet round the table. Each one who has something to say puts up a plan with a cost and an effect on the fight, such as arriving with more allies or delaying the enemy's second team. You pick one, or go in without a plan. The officer whose plan wins gets the credit. Lose, and they'll sit down again.
+
+### Unknown contacts
+
+Now and then the scope picks up something that shouldn't be there. It stays near one port for a few days and shows on the sector map as **Unknown**. Go and look. You can hail it, search it, strip it, board it or leave it alone, and some choices depend on which officer is on duty and how good they are. One contact comes back more than once.
+
 ### Red Watch
 
 Start **Command → Red Watch** at any station and press **Space**. Three seconds into the fight, a pod lands in the hangar and pauses ship combat. Raider patrols and station liberations can also bring boarders.
@@ -209,7 +221,11 @@ Start **Command → Red Watch** at any station and press **Space**. Three second
 - **Seal bulkheads** to contain the attack immediately for ten hull and up to four crew. An injured squad can still use this option.
 - **Resume** the same fight with Space. If the Rangers are fit, the outbound shuttle remains available for a capture. Finishing Red Watch pays 550 CR. Losing Vanguard still ends the mission in defeat.
 
-Older checkpoints keep their campaign, fleet and diplomacy. They start with a full crew, standard fittings and four open officer posts.
+Older checkpoints keep their campaign, fleet and diplomacy. They start with a full crew, standard fittings and five open officer posts.
+
+## Squad keys
+
+**G** throws a grenade, **C** breaks cover, **S** suppresses, **M** is melee and **R** braces. **W** is overwatch and **E** ends the turn. On the sector map the arrow keys move between stations and Enter jumps. Change the combat keys in **Settings → Controls**.
 
 ## Combat visuals
 
@@ -444,7 +460,7 @@ Orders can change during a tactical pause or live combat. Every sortie starts in
 
 Soldiers and weapons were generated with Tripo, then cleaned, reposed and reduced in Blender by the scripts in `scripts/assets/`. The score was made with Suno. Narration and effects were made with ElevenLabs. See `public/THIRD-PARTY.txt`, and check each service's licence before any commercial release.
 
-Five project-supplied GLBs are packaged under `public/ships/` with laptop variants in `public/ships/light/`. Models 01–05 correspond to escort, Vanguard, alien, machine and raider. Optimized copies use reduced texture sizes, simplified meshes and meshopt compression. Haven, the Ranger portraits, the eight original officer portraits and the three envoy portraits use generated artwork. The five other orbital views are pre-rendered procedural landscapes. The emblem and tactical pieces are original to this prototype. Fonts are served locally through Fontsource. UI icons are from Lucide.
+Five project-supplied GLBs are packaged under `public/ships/` with laptop variants in `public/ships/light/`. Models 01–05 correspond to escort, Vanguard, alien, machine and raider. Optimized copies use reduced texture sizes, simplified meshes and meshopt compression. Haven, the Ranger portraits, the ten officer portraits and the council room and the three envoy portraits use generated artwork. The five other orbital views are pre-rendered procedural landscapes. The emblem and tactical pieces are original to this prototype. Fonts are served locally through Fontsource. UI icons are from Lucide.
 
 ## Current limits
 

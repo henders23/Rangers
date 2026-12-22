@@ -634,20 +634,34 @@ export function fallout(g: Campaign, mission: string) {
 }
 
 // Who turns up when Rook rings round. Each of them is somebody you could have left.
-const debts: [deed: string, choice: string, who: string][] = [
-  ['echo', 'pull', 'Dace Morrow, in a lifeboat with a gun on it'],
-  ['line', 'shield', 'the Palisade ferries, crewed by people you wouldn’t let the Patrol shoot'],
-  ['rescue', 'home', 'Commander Ishael, who says she’s only driving'],
-  ['relay', 'carry', 'the voice from Relay Seven, flying a tug'],
-  ['witness', 'meet', 'Oona Brandt’s great-grandson and nine raiders who owe him money'],
-  ['convoy', 'yours', 'a Driftwatch transport. There’s a boy on the radio'],
-  ['sanctuary', 'turn', 'eighteen Veyri who used to be on the other side'],
-  ['heir', 'spare', 'a lighthouse. It’s brought the lighthouse'],
-  ['auction', 'refund', 'lot nine, all forty of them, in a mining barge'],
-  ['bounty', 'dead', 'Marl Quill, who’s heard there’s a body to collect'],
-  ['errand', 'hold', 'Mrs Achterberg and the Marigold’s last two tugs'],
-  ['comptroller', 'court', 'a court bailiff in a cutter, with paperwork'],
+const debts: [deed: string, choice: string, who: string, ship: string, hail: string][] = [
+  ['echo', 'pull', 'Dace Morrow, in a lifeboat with a gun on it',
+    'The Dace Morrow', 'Morrow here. I’ve been told which end the shells come out of.'],
+  ['line', 'shield', 'the Palisade ferries, crewed by people you wouldn’t let the Patrol shoot',
+    'Palisade Ferry No. 6', 'This is the six o’clock from Palisade. We’re running late.'],
+  ['rescue', 'home', 'Commander Ishael, who says she’s only driving',
+    'Ishael’s Shuttle', 'Commander Ishael. I’m only driving. Tell him that.'],
+  ['relay', 'carry', 'the voice from Relay Seven, flying a tug',
+    'Relay Seven', 'You carried me out of there. It’s my turn. Mind your heads.'],
+  ['witness', 'meet', 'Oona Brandt’s great-grandson and nine raiders who owe him money',
+    'Nine Lives', 'Nine of us, and we all owe him money. So don’t let him die.'],
+  ['convoy', 'yours', 'a Driftwatch transport. There’s a boy on the radio',
+    'Driftwatch Four', 'Is that them? Is that Vanguard? Mum, it’s them.'],
+  ['sanctuary', 'turn', 'eighteen Veyri who used to be on the other side',
+    'The Eighteen', 'Last time we met you, you let us walk away. We walked here.'],
+  ['heir', 'spare', 'a lighthouse. It’s brought the lighthouse',
+    'The Lighthouse', 'I have never been anywhere before. It is very big. Where shall I shine it?'],
+  ['auction', 'refund', 'lot nine, all forty of them, in a mining barge',
+    'Lot Nine', 'Lot nine, reporting. All forty of us. Nobody’s for sale.'],
+  ['bounty', 'dead', 'Marl Quill, who’s heard there’s a body to collect',
+    'Finders Keepers', 'Marl Quill. I heard there was a body. I’m glad it’s not yours yet.'],
+  ['errand', 'hold', 'Mrs Achterberg and the Marigold’s last two tugs',
+    'Marigold Tug', 'Mrs Achterberg speaking. I’ve brought both tugs and a flask.'],
+  ['comptroller', 'court', 'a court bailiff in a cutter, with paperwork',
+    'Writ of Haven', 'This is an officer of the court. You’re all being served.'],
 ]
+// The same people, by the name on the bow, and what they say when they get there.
+export const callers = (g: Campaign) => debts.filter(([deed, choice]) => g.conduct.deeds[deed] === choice).map(([, , , ship, hail]) => ({ ship, hail })).reverse()
 export const friends = (g: Campaign) => debts.filter(([deed, choice]) => g.conduct.deeds[deed] === choice).map(([, , who]) => who)
 
 export function legacy(g: Campaign) {

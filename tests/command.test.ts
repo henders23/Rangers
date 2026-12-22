@@ -104,7 +104,7 @@ test('losses reflect pre-recovery damage, medical care, and replacement budget',
   const g = newGame()
   appoint(g, 2)
   resolve(g, missions[0], false, 0)
-  assert.equal(g.hull, 30)
+  assert.equal(g.hull, 70)
   assert.equal(g.command.crew, 113)
   assert.equal(g.command.casualties, 7)
   assert.equal(g.command.morale, 53)

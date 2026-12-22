@@ -66,7 +66,7 @@ export const councils: Record<string, Council> = {
     plans: [
       { dept: E, title: 'Go in with the heating engineers',
         lines: ['Their boiler’s forty years old. If it goes tonight, their second shift will be stood outside in the snow.', 'I know their boiler. We dated. I can have it off for an hour.'],
-        squad: { late: 1 }, against: [W, 'So we’re relying on the boiler.'],
+        squad: { late: 2, aim: 5 }, against: [W, 'So we’re relying on the boiler.'],
         after: 'At nine that night the toll house goes cold. You can see the second shift from orbit, stamping.' },
       { dept: W, title: 'A sniper’s hour first',
         lines: ['Give me one hour and the far ridge. There’ll be one fewer when you go in.', 'I’ll thin them out. It’s kinder, if you think about it, and I haven’t.'],
@@ -279,7 +279,7 @@ export function gains(p: Proposal): string[] {
     s.shield && '+' + s.shield + ' shields',
     s.supply && '+' + s.supply + ' reactor power',
     s.ammo && s.ammo > 0 && '+' + s.ammo + ' torpedoes',
-    q.late && 'Their reinforcements a round late',
+    q.late && 'Their reinforcements ' + (q.late > 1 ? q.late + ' rounds' : 'a round') + ' late',
     q.drop && 'One fewer guard',
     q.hp && 'Rangers +' + q.hp + ' HP',
     q.aim && 'Rangers +' + q.aim + ' aim',

@@ -119,7 +119,7 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
     raid: undefined as Raid | undefined,
     plan: undefined as StoryPlan | undefined,
     // What the cover is made of, where the place matters.
-    look: '' as '' | 'archive' | 'lodgings',
+    look: '' as '' | 'archive' | 'lodgings' | 'customs' | 'liner',
     // Some of the other side have never done this before. What everyone calls them.
     green: '',
     weakened: false,
@@ -363,7 +363,7 @@ function reinforce(t: Tactical) {
     add(4, true)
     if (!rookie && !t.defending && !(machines && crew > 3)) add(5, true)
     // Experienced squads draw more people, and then more people.
-    if (!rookie && !t.defending && level >= 1) add(3, false)
+    if (!rookie && !t.defending && level >= 2) add(3, false)
     // Machines never needed the numbers.
     if (!rookie && !t.defending && !machines && level >= 2) add(5, true, 2)
     t.wave = t.defending ? 2 : waveRound
@@ -377,11 +377,11 @@ function reinforce(t: Tactical) {
     for (let i = 1; names.has(u.name); i++) u.name = role + ' ' + ['II', 'III', 'IV', 'V', 'VI', 'VII'][i - 1]
     names.add(u.name)
     // One hit should not be enough to make a soldier think about kneeling.
-    u.max += Math.round(level * (t.defending || t.force === 'machine' ? 2 : 2.6)) + Number(!t.weakened && (u.body === 'human' || u.body === 'veyri'))
+    u.max += Math.round(level * 1.4) + Number(!t.weakened && (u.body === 'human' || u.body === 'veyri'))
     if (u.hp) u.hp = u.max
-    u.accuracy += Math.round(level * 5)
+    u.accuracy += Math.round(level * 3)
     // Word gets round. They start loading the good ammunition.
-    u.power += Number(level >= 1.5)
+    u.power += Number(level >= 2.8)
   }
 }
 
@@ -902,7 +902,9 @@ export function endTurn(t: Tactical, random = Math.random) {
     const gap = distance(e.pos, target.pos, t.field)
     if (!e.suppressed && (e.leader || sniper || (hunter && !passable(t.field, e.pos, target.pos)) || gap > (hunter ? 1 : 2) || !visible(t, e.pos, target.pos))) {
       const routes = paths(t, e)
-      const choices = [...routes.keys()]
+      const post = t.plan === 'ninth' && e.leader && !living(t, false).some((u) => heightAt(t.field, u.pos) > 0.9)
+      // The bodyguard stays with the man he’s paid to stand in front of, until you’re on the stairs.
+      const choices = [...routes.keys()].filter((p) => !post || col(p, t.field) >= 12)
       const risk = (p: number) => score(p) + (t.field?.live.includes(p) ? 6 : 0)
       const dest = choices.sort((a, b) => risk(a) - risk(b))[0]
       march(t, e, routes.get(dest)!, random, events)
@@ -981,7 +983,7 @@ export function endTurn(t: Tactical, random = Math.random) {
 // Where each story job happens, and a layout that changes with the day.
 export function storySite(id: string, rescues: number): Site {
   if (id.startsWith('lifeline-')) return (['hangar', 'lab', 'station', 'wreck'] as const)[rescues % 4]
-  return id === 'witness' ? 'wreck' : id === 'sanctuary' ? 'outpost' : ['rescue', 'voices'].includes(id) ? 'lab' : id === 'errand' ? 'wreck' : 'station'
+  return id === 'witness' ? 'wreck' : id === 'sanctuary' ? 'outpost' : ['rescue', 'voices'].includes(id) ? 'lab' : id === 'errand' ? 'marigold' : id === 'ledger' ? 'counting' : id === 'heir' ? 'foundry' : 'station'
 }
 export const daySeed = (id: string, day: number) => {
   let h = 2166136261 ^ day

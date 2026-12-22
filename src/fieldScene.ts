@@ -10,6 +10,9 @@ const palette = {
   lab: [0x47565a, 0x8a9c98, 0x7fe3c8],
   wreck: [0x4a4240, 0x87543f, 0xff6a38],
   station: [0x4a4b4f, 0x9a6f49, 0xffb566],
+  counting: [0x46524a, 0x6d7a68, 0x9be08a],
+  marigold: [0x5a4a3c, 0x7a6450, 0xffa648],
+  foundry: [0x33303c, 0x6a5b80, 0xb99cff],
   post: [0x42474a, 0x5f6a68, 0x9fd0b8],
   outpost: [0x6d5646, 0x84705c, 0xffc476],
 }
@@ -20,6 +23,14 @@ const owners: Record<string, readonly [number, number, number]> = {
   machine: [0x24272c, 0x3d434b, 0xb08cff],
   alien: [0x2f2940, 0x54436b, 0x4ff0d2],
 }
+// Four places in the story that nobody would mistake for anywhere else.
+const sets: Record<string, readonly [number, number, number]> = {
+  archive: [0x46524a, 0x6d7a68, 0x9be08a],
+  lodgings: [0x5a4a3c, 0x7a6450, 0xffa648],
+  customs: [0x4b4f50, 0x86703a, 0xffc93c],
+  liner: [0x33231c, 0xb9a888, 0xffd9a0],
+}
+export const dressing = (t: Tactical) => t.look || (t.plan === 'toll' ? 'customs' : t.plan === 'ninth' ? 'liner' : '')
 const dark = 0x101112
 const blend = (a: number, b: number, k: number) =>
   [16, 8, 0].reduce((c, s) => c | (Math.round(((a >> s) & 255) * (1 - k) + ((b >> s) & 255) * k) << s), 0)
@@ -339,18 +350,18 @@ function bulkhead(b: Parts, base: ReturnType<typeof joint>, t: Tactical, p: numb
     const n = p + x + z * fieldWidth
     return (p % fieldWidth) + x >= 0 && (p % fieldWidth) + x < fieldWidth && t.walls.includes(n) && !t.field!.doors.includes(n)
   }
-  const body = outside ? blend(0x4a4038, 0x000000, seen ? 0 : 0.5) : seen ? blend(clad, 0x101316, 0.55) : 0x172332
+  const body = outside ? blend(0x4a4038, 0x000000, seen ? 0 : 0.5) : seen ? blend(clad, 0x101316, 0.55) : blend(clad, 0x0d1117, 0.6)
   add(base, outside ? 'rock' : 'block', 0, high / 2, 0, outside ? 1.12 : 1, high, outside ? 1.12 : 1, body)
   if (outside) return
   add(base, 'block', 0, high + 0.004, 0, 1, 0.012, 1, seen ? 0x07090b : 0x0a1018)
-  const rim = seen ? blend(glow, 0xffffff, 0.35) : 0x3c4c60
+  const rim = !glow ? 0x23282c : seen ? blend(glow, 0xffffff, 0.35) : 0x3c4c60
   for (const [x, z] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
     if (solid(x, z)) continue
     const side = joint(base)
     side.rotation.y = Math.atan2(x, z)
     add(side, 'light', 0, high + 0.012, 0.478, 1, 0.012, 0.034, rim)
     if (light) continue
-    add(side, 'plating', 0, 0.4, 0.502, 0.94, 0.62, 0.02, seen ? blend(clad, 0x20262a, 0.4) : 0x1d2a3a)
+    add(side, 'plating', 0, 0.4, 0.502, 0.94, 0.62, 0.02, blend(clad, 0x20262a, 0.4))
     add(side, 'block', 0, 0.06, 0.512, 1, 0.12, 0.03, dark)
     add(side, 'block', 0, 0.76, 0.51, 1, 0.045, 0.024, dark)
   }
@@ -360,7 +371,8 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
   const field = t.field!
   const site = field.site
   const outside = site === 'outpost'
-  const [floor, panel, lamp] = outside ? biomes[t.terrain] || palette.outpost : owners[owner ?? ''] ?? palette[site]
+  const look = dressing(t)
+  const [floor, panel, lamp] = sets[look] ?? (outside ? biomes[t.terrain] || palette.outpost : owners[owner ?? ''] ?? palette[site])
   const u = active(t)
   const reach = new Set(!filming && u.ap ? moves(t, u) : [])
   const danger = new Set(t.mortar >= 0 ? splash(t, t.mortar) : [])
@@ -392,11 +404,11 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
     const selected = !filming && u.pos === p
     const moving = reach.has(p)
     const shelled = !filming && danger.has(p)
-    const edge = shelled ? 0xff3b24 : wild ? blend(floor, 0x000000, seen ? 0.45 : 0.75) : selected ? 0xffba4c : moving ? 0x60ddff : y ? (filming ? 0x2c3338 : 0x458ba2) : seen ? 0x162231 : 0x090f1b
+    const edge = shelled ? 0xff3b24 : wild ? blend(floor, 0x000000, seen ? 0.45 : 0.75) : selected ? 0xffba4c : moving ? 0x60ddff : y ? (filming ? 0x2c3338 : 0x8a939a) : seen ? 0x162231 : 0x090f1b
     const face = shelled ? (selected ? 0xc0401c : 0x7d1610) : wild
       ? blend(blend(floor, 0x000000, seen ? 0 : 0.58), selected ? 0xd07a24 : 0x1d86b4, selected ? 0.7 : moving ? 0.68 : 0)
       : selected ? 0xb06b2c : moving ? 0x23678a : seen ? floor : 0x1a2535
-    const clad = seen ? panel : outside ? blend(panel, 0x000000, 0.55) : 0x334255
+    const clad = seen ? panel : outside ? blend(panel, 0x000000, 0.55) : blend(panel, 0x141c26, 0.72)
     const tall = filming && !sightlines?.has(p)
     const glow = seen ? lamp : 0x455769
     if (field.steps.includes(p)) {
@@ -461,7 +473,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
         rampart(b, base, p, light, clad, lamp, outside ? 'outdoors' : owner)
         continue
       }
-      bulkhead(b, base, t, p, seen, light, outside, clad, glow)
+      bulkhead(b, base, t, p, seen, light, outside, clad, filming ? 0 : glow)
       continue
     } else if (t.cover.includes(p)) {
       if (p === field.generator) {
@@ -490,7 +502,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
         add(base, 'drum', 0, 0.5, 0, 0.72, 0.08, 0.72, dark)
         add(base, 'hoop', 0, 0.55, 0, 0.58, 1, 0.58, glow)
         add(base, 'dome', 0, 0.54, 0, 0.49, 0.22, 0.49, clad)
-      } else if (t.look === 'archive') {
+      } else if (look === 'archive') {
         // Rows of drawers, one of them left open.
         for (const s of [-1, 1]) {
           add(base, 'armor', s * 0.2, 0.27, 0, 0.37, 0.54, 0.8, seen ? 0x4c5a50 : 0x28302e)
@@ -501,13 +513,33 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
           }
         }
         if (p % 2) add(base, 'block', 0.12, 0.555, 0.1, 0.3, 0.03, 0.22, seen ? 0xc9bfa4 : 0x5a574e).rotation.y = 0.3
-      } else if (t.look === 'lodgings') {
+      } else if (look === 'liner') {
+        // Good furniture. Benches in cream leather, and the odd plinth.
+        if (p % 3 === 0) {
+          add(base, 'plating', 0, 0.2, 0, 0.5, 0.4, 0.5, seen ? 0x2a1c16 : 0x1b1715)
+          add(base, 'plating', 0, 0.42, 0, 0.58, 0.04, 0.58, seen ? 0xb58a3e : 0x4c4028)
+          add(base, 'dome', 0, 0.4, 0, 0.3, 0.42, 0.3, seen ? 0xd8cdb6 : 0x55524b)
+        } else {
+          base.rotation.y = p % 2 ? Math.PI / 2 : 0
+          add(base, 'block', 0, 0.04, 0, 0.8, 0.08, 0.5, seen ? 0x8a6a30 : 0x3a3222)
+          for (const s of [-1, 1]) add(base, 'armor', s * 0.225, 0.2, 0.04, 0.44, 0.2, 0.54, seen ? 0xcfc0a2 : 0x55503f)
+          add(base, 'armor', 0, 0.27, -0.27, 0.92, 0.4, 0.14, seen ? 0xbfae8e : 0x4d4838)
+        }
+      } else if (look === 'lodgings') {
         // Whatever the families could drag across the door.
         const cloth = [0x6b4a36, 0x4f5a4a, 0x5a5148, 0x6a3f34]
-        for (const [k, x, z, h] of [[0, -0.2, 0.18, 0.12], [1, 0.22, 0.14, 0.12], [2, 0.02, -0.2, 0.12], [3, -0.12, 0, 0.32], [4, 0.2, -0.06, 0.32], [5, 0.02, 0.02, 0.48]])
-          add(base, 'dome', x, h - 0.1, z, 0.46, 0.3, 0.36, seen ? cloth[(p + k) % 4] : 0x2e2f30).rotation.y = (p * 3 + k) * 0.7
-        if (p % 3 === 0) add(base, 'light', 0, 0.56, 0, 0.07, 0.09, 0.07, seen ? 0xffb35c : 0x6a5030)
-      } else if (site !== 'wreck' && noise(p * 5 + 2) > 0.62) {
+        // Mattresses, mostly, with a crate under them and a blanket over the top.
+        const shade = (k: number) => (seen ? cloth[(p + k) % 4] : 0x2e2f30)
+        base.rotation.y = (noise(p * 7) - 0.5) * 0.5
+        add(base, 'armor', 0, 0.09, 0, 0.78, 0.18, 0.5, seen ? 0x54402c : 0x292522)
+        for (let k = 0; k < 3; k++) {
+          const pad = add(base, 'armor', (noise(p + k * 3) - 0.5) * 0.12, 0.24 + k * 0.115, 0, 0.88, 0.105, 0.56, shade(k))
+          pad.rotation.y = (noise(p * 3 + k) - 0.5) * 0.3
+        }
+        add(base, 'plating', 0.12, 0.532, 0, 0.42, 0.02, 0.6, shade(3)).rotation.y = 0.12
+        for (const s of [-1, 1]) add(base, 'plating', 0.12, 0.42, s * 0.3, 0.42, 0.22, 0.015, shade(3))
+        if (p % 3 === 0) add(base, 'light', -0.2, 0.58, 0, 0.07, 0.09, 0.07, seen ? 0xffb35c : 0x6a5030)
+      } else if (site !== 'wreck' && noise(p * 5 + 2) > (look === 'customs' ? 0.3 : 0.62)) {
         // A blast barrier: low, sloped and obviously something you lean over.
         const turn = noise(p * 9) > 0.5 ? Math.PI / 2 : 0
         base.rotation.y = turn
@@ -517,14 +549,14 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
         add(base, 'block', 0, 0.44, 0, 0.95, 0.03, 0.29, dark)
       } else {
         if (site === 'wreck') base.rotation.y = (p % 5 - 2) * 0.15
-        add(base, 'armor', 0, 0.23, 0, 0.82, 0.46, 0.74, clad)
-        for (const s of [-1, 1]) add(base, 'block', s * 0.24, 0.24, 0, 0.078, 0.5, 0.77, dark)
+        // A crate, smaller than its tile and never the colour of the walls.
+        const crate = seen ? [0x5f6a52, 0x7a6038, 0x56626b][p % 3] : 0x2b3034
+        add(base, 'armor', 0, 0.2, 0, 0.72, 0.4, 0.62, crate)
+        add(base, 'plating', 0, 0.41, 0, 0.66, 0.03, 0.56, blend(crate, 0xffffff, 0.12))
         for (const s of [-1, 1]) {
-          add(base, 'plating', 0, 0.232, s * 0.37, 0.35, 0.319, 0.02, steel)
-          add(base, 'light', 0, 0.264, s * 0.386, 0.136, 0.026, 0.01, glow)
-          add(base, 'block', s * 0.39, 0.416, 0, 0.075, 0.116, 0.715, steel)
+          add(base, 'plating', 0, 0.2, s * 0.312, 0.35, 0.22, 0.02, steel)
+          add(base, 'block', s * 0.33, 0.2, 0, 0.05, 0.41, 0.64, blend(crate, 0x000000, 0.45))
         }
-        if (!filming) add(base, 'light', 0, 0.47, 0, 0.25, 0.02, 0.07, glow)
       }
       continue
     }
@@ -535,6 +567,14 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
     else if (!light && outside && seen && p % 3 === 0) {
       for (let j = -1; j <= 1; j++)
         add(base, 'rock', 0.32 + j * 0.06, 0.054, 0.34, 0.06, 0.19, 0.08, panel).rotation.z = -j * 0.53
+    } else if (!light && look === 'customs' && Math.floor(p / fieldWidth) % 4 === 1) {
+      // Queue here. Have your papers ready.
+      for (let j = -2; j <= 2; j++) add(base, 'block', j * 0.2, 0.004, 0.36, 0.1, 0.009, 0.17, seen ? 0xc79a28 : 0x4a3d1c).rotation.y = 0.5
+    } else if (!light && look === 'liner') {
+      add(base, 'block', 0.47, 0.004, 0, 0.018, 0.008, 0.96, seen ? 0xa98440 : 0x3a301f)
+      if (Math.floor(p / fieldWidth) === 6) add(base, 'plating', 0, 0.004, 0, 0.98, 0.01, 0.74, seen ? 0x6a2420 : 0x2a1716)
+    } else if (!light && look === 'lodgings' && p % 4 === 1) {
+      add(base, 'plating', 0.1, 0.006, 0.08, 0.6, 0.012, 0.7, seen ? [0x7a3f34, 0x4c5f5a, 0x7d6a40][p % 3] : 0x2a2826).rotation.y = p
     } else if (!light && site === 'station' && p % 3 === 1) {
       for (let j = -2; j <= 2; j++) add(base, 'block', j * 0.103, 0.004, 0.29, 0.066, 0.009, 0.17, dark)
     } else if (!light && site === 'wreck' && p % 3 === 0) {
@@ -566,7 +606,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
         add(base, 'light', s * 0.433, 0.013, 0, 0.022, 0.012, 0.5, selected ? 0xffba4c : 0x60ddff)
     } else if (y || selected || moving)
       for (const s of [-1, 1])
-        add(base, 'light', s * 0.433, 0.013, 0, 0.027, 0.018, 0.68, y ? (seen ? 0x76ffdf : 0x3a686e) : edge)
+        add(base, 'light', s * 0.433, 0.013, 0, 0.027, 0.018, 0.68, y && !moving && !selected ? (seen ? 0xf4f1e4 : 0x5d6468) : edge)
     if (t.extraction && p === t.exit) {
       add(base, 'pool', 0, 0.018, 0, 1.87, 1, 1.87, 0x17ff88)
       add(base, 'hoop', 0, 0.024, 0, 0.91, 1, 0.91, 0x54efba)

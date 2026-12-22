@@ -130,6 +130,9 @@ export const upgrades = {
   guns: ['Rail accelerator', '+3 damage per battery volley', 600],
   shield: ['Shield matrix', '+15 maximum shields', 400],
 } as const
+// The yards won’t fit the good stuff until you’re somebody. Then they charge for it.
+export const tiers = (g: Campaign) => (missions.some((m) => m.story >= 6 && g.completed.includes(m.id)) ? 3 : 2)
+export const refitCost = (g: Campaign, key: Upgrade) => price(g, upgrades[key][2] * (g.level[key] >= 2 ? 2.5 : 1))
 export function newGame(seed = 1) {
   return {
     version: 8,
@@ -180,8 +183,8 @@ export function jump(g: Campaign, port: number) {
 }
 export function upgrade(g: Campaign, key: Upgrade) {
   if (!supplied(g)) return
-  const cost = price(g, upgrades[key][2])
-  if (g.level[key] >= 2 || cost > g.credits) return
+  const cost = refitCost(g, key)
+  if (g.level[key] >= tiers(g) || cost > g.credits) return
   g.credits -= cost
   g.level[key]++
   g.frontier.stock[g.port]--
@@ -240,8 +243,10 @@ export function resolve(
   const rank = captainRank(g), credit = afterPlan(g, m, win)
   const lines = serviceReport(g, win, hull, defense, m.enemies.length, !!captured)
   if (held) lines.push('Same flag on the docks tonight. They noticed who kept it there.')
-  g.hull = win ? Math.max(1, hull) : Math.max(hull, Math.ceil(maxHull(g) * 0.3))
-  if (!win && m.story) {
+  g.hull = win ? Math.max(1, hull) : Math.max(hull, Math.ceil(maxHull(g) * (m.story ? 0.7 : 0.3)))
+  // They tow you in and weld on whatever's lying about. A bad week shouldn't become a bad war.
+  if (!win && m.story && hull < g.hull) lines.push('Towed in and patched · ' + g.hull + ' hull')
+  if (!win && m.story && g.frontier.standing[stations[g.port].faction] >= 0) {
     reputation(g, stations[g.port].faction, -1)
     lines.push('Word gets round · ' + factions[stations[g.port].faction] + ' −1 standing')
   }

@@ -61,6 +61,8 @@ export function staff(t: Tactical) {
     Object.assign(u, profiles.Operator, { role: 'Operator', name: t.green + ' ' + ['I', 'II'][i], max: 6 })
     if (u.hp) u.hp = 6
   })
+  // Nobody on the Marigold is a soldier, whatever they’re holding.
+  if (t.green === 'Docker') t.units.filter((u) => u.hostile).forEach((u, i) => (u.name = 'Docker ' + ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][i]))
 }
 export function rigId(u: Unit) {
   if (!u.hostile) return u.id

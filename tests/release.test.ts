@@ -22,7 +22,7 @@ test('import preview distinguishes a new game from corrupted or unsupported file
   assert.deepEqual(decodeCheckpoint(JSON.stringify(g)), g)
   for (const patch of [
     { credits: -1 },
-    { level: { armor: 3, guns: 0, shield: 2 } },
+    { level: { armor: 4, guns: 0, shield: 2 } },
     { day: 0 },
     { version: 9 },
     { completed: ['dawn'] },

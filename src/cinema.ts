@@ -336,6 +336,11 @@ export class Cinema {
     this.props.add(plates, lamps)
   }
   mount(name: Scene, roster: Roster, light: boolean) {
+    // Free what the last scene uploaded. A shared model just uploads again if it's needed.
+    for (const prop of this.props.children)
+      if (prop !== this.crew?.parts.group) prop.traverse((o) => {
+        if (o instanceof T.Mesh || o instanceof T.Points) o.geometry.dispose()
+      })
     this.props.clear()
     this.accent.intensity = 0
     this.key.intensity = 3.4

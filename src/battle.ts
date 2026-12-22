@@ -42,6 +42,7 @@ const enemyNames = {
   vanguard: 'Vanguard',
 }
 // Whoever the Patrol could spare. They answer to these, not to a number.
+export const escortName = (b: Battle, i: number) => b.callers?.[i] ?? patrolNames[i % patrolNames.length]
 export const patrolNames = ['Second Shift', 'Cold Comfort', 'Long Memory', 'Fair Warning']
 // Two torpedoes and a volley. One used to do it, and nobody ever tried anything else.
 export const shieldFrame = 30
@@ -93,7 +94,7 @@ export function engage(g: Campaign, m: Mission) {
     intrusion: 'clear' as 'clear' | 'alert' | 'defending',
     defense: undefined as DefenseResult | undefined,
     enemies: m.enemies.map((model, i) => ({
-      ...target(model, armour * (m.side === undefined ? scale * (m.id === 'muster' && i ? 0.6 : 1) : i ? 0.55 : 0.9)),
+      ...target(model, armour * (m.side === undefined ? scale * ((m.id === 'muster' || m.id === 'auction') && i ? 0.6 : 1) : i ? 0.55 : 0.9)),
       shield: 24 - kit.drain,
       timer: 3.6 + i * 2.4,
       // Two ships never load their heavy volleys together.
@@ -107,15 +108,19 @@ export function engage(g: Campaign, m: Mission) {
     })),
     capturedFraction: 0,
     allyModel,
+    callers: undefined as string[] | undefined,
     allies: Array.from({ length: escorts }, () => allyHull),
     // Nought is long range, one is close enough to read her name. Helm is where you're steering: open, hold, close.
-    range: 0.5,
+    range: m.id === 'bounty' ? 0.75 : 0.5,
+    // How many missions past the middle of the story. They bring better guns.
+    act: m.side === undefined ? Math.max(0, m.story - 5) : 0,
     helm: 1,
     // Ships that just lost a piece of themselves, for the camera.
     breaks: [] as string[],
     hp: g.hull,
     full: maxHull(g),
-    shield: maxShield(g),
+    // They were waiting behind the moon.
+    shield: m.id === 'bounty' ? Math.round(maxShield(g) / 3) : maxShield(g),
     cap: maxShield(g),
     power: [3, 2, 1],
     supply: 6,
@@ -332,7 +337,7 @@ export function turnShip(b: Battle) {
   b.broadside = !b.broadside
   b.charge = 0
   b.event = b.broadside
-    ? 'Broadside · +' + broadsideBonus + ' battery damage, and the belt armour’s facing them. Torpedo tubes and evasion offline.'
+    ? 'Broadside · +' + broadsideBonus + ' battery damage, and the belt armour stops ordinary volleys. Heavy salvos go straight through. Torpedo tubes and evasion offline.'
     : 'Bow forward · Torpedoes and evasion online.'
 }
 export function steer(b: Battle, helm: number) {
@@ -451,7 +456,9 @@ export function step(b: Battle, seconds: number, random = Math.random) {
         }
       }
       if (e.timer > 0) return
-      e.timer = volleyTime + i * 1.6
+      // The last one left has nothing to save her guns for.
+      const cornered = b.act > 0 && b.enemies.length > 1 && b.enemies.filter((x) => x.hp > 0).length === 1
+      e.timer = (volleyTime + i * 1.6) * (cornered ? 0.72 : 1)
       const big = heavy(e)
       e.volleys++
       // Three volleys apart, or two. You can’t burn clear of every one, so choose.
@@ -461,8 +468,9 @@ export function step(b: Battle, seconds: number, random = Math.random) {
       const ally = turn % 2 === 0 && !big ? candidates[0] : undefined
       const escort = intercept(b, turn, ally !== undefined)
       // A disabled battery cannot strike the shuttle. Point defense can still hit Vanguard.
-      const damage = e.gun ? Math.round((e.model === 'machine' ? 13 : 11) * (big ? heavyFactor : 1) * bite(b)) : 5
-      const braced = b.broadside ? belt : 1
+      const damage = e.gun ? Math.round((e.model === 'machine' ? 13 : 11) * (1 + 0.03 * b.act) * (big ? heavyFactor : 1) * bite(b)) : 5
+      // Belt armour stops the ordinary rounds. It was never going to stop the big ones.
+      const braced = b.broadside && !big ? belt : 1
       const piercing = e.model === 'machine' && !e.fired && e.gun > 0
       e.fired = true
       if (escort) {
@@ -490,7 +498,7 @@ export function step(b: Battle, seconds: number, random = Math.random) {
       if (miss) b.event = big ? 'Heavy salvo went wide. Good flying.' : 'Incoming volley evaded.'
       else if (ally !== undefined) {
         b.allies[ally] = Math.max(0, b.allies[ally] - damage)
-        b.event = (b.allyModel === 'escort' ? patrolNames[ally % patrolNames.length] : 'Ally ' + (ally + 1)) + ' took ' + damage + '.' + (b.allies[ally] ? '' : ' She’s gone.')
+        b.event = (b.allyModel === 'escort' ? escortName(b, ally) : 'Ally ' + (ally + 1)) + ' took ' + damage + '.' + (b.allies[ally] ? '' : ' She’s gone.')
       } else {
         const force = Math.round(damage * braced)
         const absorbed = Math.min(big && e.model === 'alien' ? 0 : Math.max(0, force - (piercing ? 6 : 0)), b.shield)

@@ -10,13 +10,17 @@ import type { Tactical } from './tactics.ts'
 // Whatever the deck is a piece of, sliced open at waist height. Nothing out
 // here is walkable, and nothing stands taller than the cut.
 type Point = [number, number]
-type Place = 'vanguard' | 'raider' | 'machine' | 'alien' | 'station' | 'wreck' | 'post' | 'outpost'
+type Place = 'vanguard' | 'raider' | 'machine' | 'alien' | 'station' | 'wreck' | 'post' | 'outpost' | 'liner' | 'counting' | 'tollhouse' | 'marigold'
 export function placeOf(t: Tactical, style: DeckStyle, aboard: boolean): Place {
   const site = t.field?.site
   if (aboard && (style === 'vanguard' || style === 'raider' || style === 'machine' || style === 'alien')) return style
-  if (t.plan === 'ninth') return 'vanguard'
+  if (t.plan === 'ninth') return 'liner'
+  if (t.plan === 'toll') return 'tollhouse'
+  if (t.look === 'archive') return 'counting'
+  if (t.look === 'lodgings') return 'marigold'
   if (site === 'hangar') return t.raid ? 'raider' : 'vanguard'
   if (site === 'lab') return 'alien'
+  if (site === 'foundry') return 'machine'
   return site ?? 'station'
 }
 // Half outlines, tail to nose. Each clears the board by at least two tiles' worth of deck.
@@ -30,6 +34,12 @@ const outlines: Record<Exclude<Place, 'post' | 'outpost'>, Point[]> = {
     return [1.6 + 15.6 * Math.cos(a) * (Math.cos(a) > 0 ? 1.12 : 0.94), 9.7 * Math.sin(a) ** 0.72 * swell]
   }),
   station: [[-12.4, 3], [-12.4, 6.6], [-9.4, 9.4], [9.4, 9.4], [12.4, 6.6], [12.4, 3]],
+  // A yacht. All of it pointing the same way, and none of it for anything.
+  liner: [[-15.5, 1.4], [-14.2, 4.6], [-11, 7.4], [-5, 8.8], [3, 9], [9.5, 8], [15, 5.8], [20.5, 3.2], [26, 0.7]],
+  counting: [[-10.8, 3], [-10.8, 9.2], [-6.4, 9.2], [-6.4, 10.6], [6.4, 10.6], [6.4, 9.2], [10.8, 9.2], [10.8, 3]],
+  tollhouse: [[-17, 1.6], [-17, 3.6], [-11.6, 4.6], [-11.6, 8.6], [-8, 10.2], [8, 10.2], [11.6, 8.6], [11.6, 4.6], [17, 3.6], [17, 1.6]],
+  // An old freighter that somebody's bolted houses onto.
+  marigold: [[-13.6, 3], [-13.6, 7], [-10.6, 7.4], [-10.6, 9.6], [-5.6, 9.6], [-5.4, 8.4], [-0.6, 8.4], [-0.4, 10.2], [4.4, 10.2], [4.6, 8.6], [10.8, 8.2], [13.6, 5.4], [14, 2]],
   wreck: [[-14, 2.4], [-14.4, 5.6], [-11.4, 8.9], [-2, 8.9], [0.4, 8.1], [4, 9.2], [7.4, 8.3], [9.6, 9], [11.3, 7.2], [10.6, 5], [12.9, 3.6], [11.7, 1.2]],
 }
 const skins: Record<Place, [skin: number, deck: number, cut: number, lamp: number]> = {
@@ -39,6 +49,10 @@ const skins: Record<Place, [skin: number, deck: number, cut: number, lamp: numbe
   alien: [0x33494a, 0x1c292b, 0x5f827c, 0x7fe3c8],
   station: [0x64625c, 0x2b2c2e, 0xa39a86, 0xffb566],
   wreck: [0x4a3d36, 0x211d1b, 0x80604a, 0xff6a38],
+  liner: [0xb0a48c, 0x3a2820, 0xe2cf9e, 0xffd9a0],
+  counting: [0x56615a, 0x2c342f, 0x93a188, 0x9be08a],
+  tollhouse: [0x5e5c54, 0x2b2c2e, 0xb8953c, 0xffc93c],
+  marigold: [0x6e4a30, 0x33281f, 0xa87a4a, 0xffa648],
   post: [0x4d4a46, 0x35332f, 0x77716a, 0x9fd0b8],
   outpost: [0x6d5646, 0x5a4638, 0x84705c, 0xffc476],
 }
@@ -210,12 +224,12 @@ export class Surround extends T.Group {
         if (light) continue
         // Outer skin: panels, seams and a line of lit ports.
         if ((i + k) % 2) solid.push(box(px + nx * 0.17, 0.06, pz + nz * 0.17, long / n * 0.8, 0.5, 0.14, skin, turn))
-        if (place === 'wreck' ? noise(i * 5 + k) > 0.86 : (i * 3 + k) % 4 === 0)
+        if (place === 'wreck' ? noise(i * 5 + k) > 0.86 : place === 'liner' ? k === 0 : (i * 3 + k) % 4 === 0)
           lit.push(box(px + nx * 0.29, -0.16, pz + nz * 0.29, 0.34, 0.09, 0.06, lamp, turn))
       }
     })
     this.compartments(place, inner, solid, lit, light)
-    if (place === 'station') this.docks(solid, lit, light)
+    if (place === 'station' || place === 'tollhouse') this.docks(solid, lit, light)
     else this.drive(place, half, solid, lit)
     if (place === 'wreck')
       // What came off is still keeping pace.

@@ -59,6 +59,14 @@ The muster at Haven counts the player's friends. Each one is somebody a past cho
 
 The last act brings the first twelve volunteers home. A shared charter lets each station run its own crossing. Handing control to an ally produces a different policy for each alliance. The captain can continue patrols and rescues after the decision.
 
+## Councils and contacts
+
+Seven missions open with a council: The Gate, The Toll House, the auction, Small Print, Page Nine, the muster and the dawn. `src/council.ts` holds the plans and who argues against them.
+
+Thirteen contacts drift through the frontier between missions. Four of them are one story, told in order, about a ship with Vanguard's number. `src/contacts.ts` holds them all.
+
+A captain who put Tolliver back in his chair can leave him the gate at the end. The epilogue shows only the seven or so things that mattered most, one screen each.
+
 ## Development order
 
 | Milestone | Playable change | Test before moving on |

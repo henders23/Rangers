@@ -49,13 +49,13 @@ test('contracts add support without advancing story', () => {
 test('recovery keeps missions available, repair and upgrades respect funds and caps', () => {
   const g = newGame()
   resolve(g, echo, false, 0)
-  assert.equal(g.hull, 30)
+  assert.equal(g.hull, 70)
   assert.equal(story(g), echo)
   // Losing a story job costs standing here, and standing sets the prices.
   assert.equal(g.frontier.standing[stations[0].faction], -1)
   g.frontier.standing[stations[0].faction] = 0
   repair(g)
-  assert.equal(g.credits, 990)
+  assert.equal(g.credits, 1110)
   upgrade(g, 'armor')
   upgrade(g, 'armor')
   upgrade(g, 'armor')
@@ -63,7 +63,7 @@ test('recovery keeps missions available, repair and upgrades respect funds and c
   assert.equal(g.hull, 160)
   upgrade(g, 'shield')
   assert.equal(maxShield(g), 40)
-  assert.equal(g.credits, 90)
+  assert.equal(g.credits, 210)
 })
 test('pause, reactor budget, subsystem effects and torpedo cooldown', () => {
   const b = engage(newGame(), echo)

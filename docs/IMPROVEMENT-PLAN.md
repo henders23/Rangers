@@ -180,6 +180,44 @@ Bot results after the fixes, on normal difficulty: a captain who strips shields 
 
 Bot results for the new missions: careful squads win the toll house about 90% of the time on normal and 40% on hard, and the *Perpetuity* deck nearly always on normal and 40% on hard. Ships that play well win every new battle except the muster, which they win 82 to 100% of the time.
 
+## Round 7 scores
+
+Four reviewers played the fifteen-mission build. Scores are out of ten.
+
+| Area | Score |
+| --- | --- |
+| Start screen | 8.5 to 9 |
+| Story: tone | 8.5 |
+| Story: coherence | 6.5 |
+| Endings | 6 |
+| Tactical depth | 7 |
+| Difficulty curve | 5 |
+| Ship battles | 6 |
+| Economy | 4 |
+| Sector map | 7 to 7.5 |
+| Explore | 6 |
+| Soldiers | 8 |
+| Environments | 6 |
+| Board readability | 6 |
+| Fun | 7.5 |
+
+Fixed after round 7:
+
+- **Experience helps.** Enemies used to grow faster than the squad did. They don't now.
+- **No more autopilot.** Belt armour doesn't stop heavy salvos, enemy guns improve through the second half, and the last ship left fires faster. Turning side on and waiting now loses the muster and the dawn.
+- **Own decks.** The Counting House, the *Marigold* and the memory foundry have their own floor plans. Those and the Toll House and the *Perpetuity* have their own hulls, colours and furniture.
+- **The bodyguard** on the *Perpetuity* stays upstairs until you climb.
+- **Money.** A third level of each refit goes on sale after Act II. Losing a story battle no longer starts a spiral.
+- **Friends by name.** The people you saved arrive at the muster in their own ships and say so.
+- **Story.** The muster admits it when nobody came. Act cards stop giving things away. The endings account for the twelve, and there is one more of them. The newer Rangers have more to say.
+- **Interface.** News of fallen ports, arrow keys on the map, keys for every squad order, and focus that stays put.
+
+Added at the captain's request: ship's councils, unknown contacts, a first officer, and promotions the captain signs.
+
+Bot results, 14 campaigns each. A careful captain on hard wins every mission at the first try 85 to 100% of the time. A careless one on hard wins the toll house 79% of the time, up from 46%, and the *Perpetuity* 83%, up from 41%. These are bots, not people, and the samples are small.
+
+Still open: every signal in a system can be scanned in one day, so Explore has little to decide. Jumps are instant. The errand is still the easiest job in Act IV.
+
 ## Work, in order
 
 1. **Consequence.** Old choices return in briefings, bills and the ending. Mercy can cost. Broken trust loses people.

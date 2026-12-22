@@ -125,7 +125,7 @@ export const continuation: Mission[] = [
     story: 9,
     port: 2,
     location: 'Bonded anchorage',
-    enemies: ['escort', 'raider'],
+    enemies: ['escort', 'raider', 'raider'],
     reward: 1150,
     briefing:
       'If it can’t switch them off, the Concession will sell them. Eleven million minds, in lots, as labour. The sale’s today, off Driftwatch, with canapés. A Patrol frigate is guarding it on a private contract, next to a Corsair on the same contract, and they’ve been told not to talk to each other. Stop the sale. Try not to hit the stock.',

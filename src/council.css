@@ -356,3 +356,54 @@
   }
 }
 .stranger .verdicts { margin-top: 16px; }
+
+/* News that came in while the ship was moving. */
+.bulletin {
+  position: fixed;
+  z-index: 30;
+  top: calc(var(--head, 77px) + 14px);
+  left: 50%;
+  width: min(560px, 80vw);
+  padding: 12px 56px 12px 18px;
+  transform: translateX(-50%);
+  background: #0a1420f2;
+  border: 1px solid #ff6a5a66;
+  border-left: 3px solid #ff6a5a;
+  box-shadow: 0 14px 40px #000a;
+}
+.bulletin small {
+  color: #9fb2c6;
+}
+.bulletin p {
+  margin: 6px 0 0;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.bulletin b {
+  display: block;
+  font-weight: 600;
+}
+.bulletin .close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+/* The way out of a report never hides below the fold either. */
+.panel > [data-act='']:last-child {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  box-shadow: 0 14px 0 14px #0b1725;
+}
+/* An act turns on this one. It gets room to breathe. */
+.signatures .told {
+  padding-block: 14px;
+}
+.signatures .told > span {
+  font-size: 19px;
+}
+.signatures .told small {
+  margin-top: 6px;
+  font: 400 15px/1.45 var(--body, 'Barlow', sans-serif);
+  letter-spacing: 0;
+}

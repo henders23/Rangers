@@ -8,6 +8,11 @@ export const bindings = {
   evade: 'KeyV',
   watch: 'KeyW',
   end: 'KeyE',
+  grenade: 'KeyG',
+  break: 'KeyC',
+  suppress: 'KeyS',
+  melee: 'KeyM',
+  guard: 'KeyR',
   first: 'Digit1',
   second: 'Digit2',
   third: 'Digit3',
@@ -24,6 +29,11 @@ export const labels: Record<Action, string> = {
   evade: 'Evasive burn',
   watch: 'Overwatch',
   end: 'End turn',
+  grenade: 'Grenade',
+  break: 'Break cover',
+  suppress: 'Suppress',
+  melee: 'Melee',
+  guard: 'Brace',
   first: 'Ranger 1',
   second: 'Ranger 2',
   third: 'Ranger 3',
@@ -38,7 +48,7 @@ export function defaults() {
     still: false,
     cinema: true,
     // Stop the clock when a heavy salvo starts charging.
-    warn: true,
+    warn: false,
     sound: true,
     volume: 70,
     music: 55,
@@ -79,6 +89,10 @@ export function parseOptions(raw: string | null) {
     if (data.keys && typeof data.keys === 'object' && !data.keys.fourth)
       data.keys.fourth = Array.from({ length: 10 }, (_, i) => 'Digit' + ((4 + i) % 10))
         .find(code => !Object.values(data.keys).includes(code))
+    // Actions added since keep their own key unless the player’s already using it.
+    for (const k of ['grenade', 'break', 'suppress', 'melee', 'guard'] as const)
+      if (data.keys && typeof data.keys === 'object' && !data.keys[k])
+        data.keys[k] = [bindings[k], ...'GCSMRHJKLQXYZNOPUIA'].map((c) => (c.length > 1 ? c : 'Key' + c)).find((code) => !Object.values({ ...bindings, ...data.keys, [k]: '' }).includes(code))
     if (
       data.keys &&
       actions.every((k) => typeof data.keys[k] === 'string' && validCode(data.keys[k])) &&
