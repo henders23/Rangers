@@ -983,6 +983,11 @@ export const patience = 2
 // The first shell is a guess. They correct from there.
 export const mortarPower = (t: Tactical) => 4 + Math.min(2, t.shells >> 1)
 export const splash = (t: Tactical, center: number) => fieldCells.filter((p) => distance(p, center, t.field) <= 1)
+// Only while there's still somebody aiming it.
+export const ranged = (t: Tactical) => {
+  const by = t.mortar >= 0 ? t.units[t.spotter] : undefined
+  return !!by?.hp && !by.yielded && !by.suppressed
+}
 function range(t: Tactical) {
   const squad = living(t, false).filter((u) => !u.unseen)
   for (const u of squad) {
@@ -1176,13 +1181,13 @@ export function endTurn(t: Tactical, random = Math.random) {
         v.alert = true
         v.arrived = t.round + 1
         v.hp = v.max
-        events.unshift(v.role === adjuster ? 'A woman in a grey coat, with a folder · ' + t.stop : 'Reinforcement · ' + v.role)
+        events.unshift(v.role === adjuster ? 'A woman in a grey coat, with a folder' : 'Reinforcement · ' + v.role)
       }
     }
     if (t.raid && !events.length) events.push('Advance to the objective. Use the cyan stairs to change levels.')
   }
   t.log =
-    events.join('  ·  ') ||
+    [...new Set(events)].map((e) => e + (events.filter((x) => x === e).length > 1 ? ' ×' + events.filter((x) => x === e).length : '')).join('  ·  ') ||
     (living(t, true).length
       ? t.field ? living(t, true).some((e) => spotted(t, e.pos)) ? 'You can see them. They’re holding their fire.' : 'No fire detected. Sweep the dark rooms for contacts.' : 'Drones advancing.'
       : t.extraction

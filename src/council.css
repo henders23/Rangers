@@ -582,10 +582,6 @@
 .orders:has(.aid) .waveReadout {
   letter-spacing: -0.02em;
 }
-/* Nothing you can't press gets in the way of something you can. */
-.orders:has(.aid) [data-act='secure']:disabled {
-  display: none;
-}
 .orders:has(.aid) .fieldHint,
 .orders:has(.aid) .captureHint,
 .orders:has(.aid) .headcount {
@@ -861,24 +857,24 @@ body:has(.fight:not(.tactical)) #feedback {
   display: none;
 }
 /* Raids squash the roster, not these. */
-.tactical .orders .acts .aid button,
-.tactical .orders .acts .surrender button {
+.tactical .orders .asks .aid button,
+.tactical .orders .asks .surrender button {
   height: auto;
 }
-.tactical .orders .acts .surrender.several > div {
+.tactical .orders .asks .surrender.several > div {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 5px;
 }
-.tactical .orders .acts .surrender.several strong {
+.tactical .orders .asks .surrender.several strong {
   grid-column: auto;
   overflow: hidden;
   font-size: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.tactical .orders .acts .surrender.several button {
+.tactical .orders .asks .surrender.several button {
   width: auto;
   min-height: 27px;
   margin: 0;
@@ -929,4 +925,114 @@ body:has(.fight:not(.tactical) .radio) #feedback {
   margin: 3px 0 0;
   font-size: 16px;
   line-height: 1.4;
+}
+
+/* What's running out. On the board, where nothing can push it off the screen. */
+.clocks {
+  position: absolute;
+  z-index: 4;
+  left: 24px;
+  bottom: calc(1.7vh + 34px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  max-width: 440px;
+  pointer-events: none;
+}
+.clocks .waveReadout {
+  margin: 0;
+  padding: 5px 11px;
+  background: #081220e0;
+  border-left: 2px solid currentColor;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+.clocks .waveReadout[title] {
+  pointer-events: auto;
+}
+.clocks .waveReadout.mortar {
+  color: #ffd3c4;
+  background: #5a160ee8;
+}
+.clocks .waveReadout svg {
+  flex: none;
+}
+/* Standing on the bottom edge, so that what's above the squad can come and go. */
+.tactical .orders {
+  top: auto;
+  bottom: calc(1.7vh + 34px);
+  transform: none;
+  max-height: calc(100dvh - var(--head) - 1.7vh - 48px);
+}
+.tactical .orders .asks {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.tactical .ticker .scout {
+  position: absolute;
+  inset: 0;
+  color: #bfe6ff;
+  background: #08111d;
+}
+.tactical .orders:has(.aid) .facts {
+  display: none;
+}
+/* Out of reach, it only needs saying. */
+.aid.far button small {
+  display: none !important;
+}
+.tactical .orders .acts {
+  flex-shrink: 0;
+}
+.wide .tile .left {
+  padding: 2px 6px;
+  color: #fff;
+  background: #0a1420e6;
+  border-radius: 2px;
+  font: 600 13px Barlow;
+  white-space: nowrap;
+}
+/* Every way out of a report, side by side and always on screen. */
+.panel .ways {
+  position: sticky;
+  bottom: -34px;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px -35px -34px;
+  padding: 12px 35px 18px;
+  background: #0b1725;
+}
+.panel .ways > button {
+  flex: 1 1 200px;
+  width: auto;
+  margin: 0;
+  box-shadow: none;
+}
+.panel .ways > .primary {
+  order: 9;
+  flex-basis: 100%;
+}
+.panel .ways:has(.signatures) {
+  position: static;
+  display: block;
+}
+.bulletin {
+  top: calc(var(--head) + 14px);
+  bottom: auto;
+  left: 50%;
+}
+/* Foreheads. */
+.departments.five .officerPic:before {
+  top: 0;
+  transform: none;
+}
+@media (max-height: 840px) {
+  .departments.five .officerPic {
+    max-height: 148px;
+  }
 }

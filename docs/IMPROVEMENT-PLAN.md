@@ -323,6 +323,40 @@ Fixed after round 10:
 
 Still open: nobody has scored the interface since those fixes, or the story since the last edits. All these scores come from AI reviewers and bots, not people. With several surrenders and a rescue in reach on a small laptop, the orders list still scrolls. Some side characters share the same dry voice.
 
+## Round 11 scores
+
+Added: people on the radio in every mission, *Six Minutes* (Vale's way back), and hints of the captain's mother and Tolliver in act one. An AI player and an AI story reader scored that build, before the fixes below.
+
+| Area | Score |
+| --- | --- |
+| First impression | 9 |
+| Clarity | 6.5 |
+| Squad fights | 7.5 |
+| Ship fights | 6.5 |
+| Interface | 6 |
+| Looks | 8.5 |
+| Story during play | 8 |
+| Wanting to keep playing | 8 |
+
+| Story, read cold | Score |
+| --- | --- |
+| Captivating | 8 |
+| Impact | 8.5 |
+| Thought-provoking | 9 |
+| Satisfying | 7.5 |
+| Clarity | 6.5 |
+| Grit | 8 |
+
+Fixed after round 11:
+
+- **Clocks and warnings** sit on the board, so nothing can push them off the screen. The squad's rows and orders no longer move when somebody surrenders.
+- **No false alarms.** The mortar warning goes when nobody's aiming it. A rescue no longer promises a turn that isn't coming.
+- **The radio waits** for the action camera. Lost rescues and Crane's entrance go over the radio instead of the log.
+- **Pointing at a tile** says what you could shoot from it and how many could shoot you.
+- **Outcomes** end in more than one way, and the harsh choices have reasons behind them.
+
+Still open: these fixes haven't been scored again. Enemy tags still use a letter for the type. The first ship battle is shorter, but still easy for anyone who evades every volley. Some side characters still sound alike.
+
 ## Work, in order
 
 1. **Consequence.** Old choices return in briefings, bills and the ending. Mercy can cost. Broken trust loses people.

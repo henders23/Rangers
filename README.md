@@ -271,7 +271,7 @@ Run `npm run balance` for a reproducible comparison of combat tactics. See [rele
 
 ## Campaign
 
-The campaign is fifteen story missions in five acts. Each act opens on a title card that remembers what you did. The mission board keeps optional contracts available between story operations and after the ending.
+The campaign is fifteen story missions in five acts. Each act opens on a title card that remembers what you did. The mission board keeps optional contracts available between story operations and after the ending. People talk over the radio while you fight, and a lot of the story happens there. After the auction, look for Vale in the crew quarters: a conversation there opens *Six Minutes*, an optional squad mission.
 
 1. **Four Thousand** follows a distress call to the Meridian Gate, where a convoy is waiting in the dark. Your gate policy grants access to a different lead and improves standing with the Patrol or Choir.
 2. **Eleven Million** finds out what a gate keeps. Rescue the engineer who built the first one, capture the memory vault and choose a partner.

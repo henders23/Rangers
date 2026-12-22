@@ -43,6 +43,14 @@ At every station, the captain can take a paid sabotage, assassination or hostage
 
 A raised gallery changes the firing angles. A marksman can cover the upper deck while another Ranger disables machinery or reaches a captive. The round-three arrivals reward teams that can move quickly or hold an entry point. A raid ends when the objective is complete, even if guards remain.
 
+## Who talks during a mission
+
+Every mission has a few lines over the radio, in `src/radio.ts`. A line waits for its moment: a round, a time in a ship battle, picking somebody up, the last enemy, the first ship under half. Only one plays at a time, each is said once an attempt, and none of them stops the fight. Put a reveal here first, and let the debrief deal with what it means.
+
+*Six Minutes* is optional. It opens on the mission board once Vale has read page forty with you.
+
+Don't end every outcome on a quiet line. Some should end on a bill, a joke, a fight or somebody walking in.
+
 ## What a gate needs
 
 The rules the script keeps to: somebody has to sit in a gate, awake, to hold it open. A night is a night if you're relieved, and doesn't end if you're not. Copies of everyone who crosses do the steering. Machine minds were run off from those copies. Putting a copy back into a body costs as much as a frigate. `src/script.ts` holds the lines that depend on your ally and on what you did about your mother.

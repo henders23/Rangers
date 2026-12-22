@@ -148,16 +148,21 @@ export function moment(when: string, at: { battle?: Battle; tactical?: Tactical;
 // Long enough to read it twice.
 export const airtime = (line: string) => 3.2 + line.length / 15
 
-export type Airwaves = { said: Set<string>; got: number; line?: Beat; until: number }
-export const newAirwaves = (): Airwaves => ({ said: new Set(), got: 0, until: 0 })
+export type Airwaves = { said: Set<string>; got: number; line?: Beat; until: number; urgent: Beat[] }
+export const newAirwaves = (): Airwaves => ({ said: new Set(), got: 0, until: 0, urgent: [] })
+// Something that can't wait for the script. Said once.
+export function interrupt(a: Airwaves, beat: Beat) {
+  if (a.said.has(beat[0])) return
+  a.said.add(beat[0])
+  a.urgent.push(beat)
+}
 // One at a time, in the order they're written. Two people never talk over each other.
 export function listen(a: Airwaves, id: string, at: { battle?: Battle; tactical?: Tactical }, now: number, aboard: (ranger: number) => boolean = () => true) {
   if (at.tactical && at.tactical.carrier >= 0 && !a.got) a.got = at.tactical.round
   if (now < a.until) return false
   const had = a.line
   a.line = undefined
-  if (!Object.hasOwn(beats, id)) return !!had
-  const next = beats[id].find((b) => !a.said.has(b[0]) && (typeof b[1] !== 'number' || aboard(b[1])) && moment(b[0], { ...at, got: a.got }))
+  const next = a.urgent.shift() ?? (Object.hasOwn(beats, id) ? beats[id] : []).find((b) => !a.said.has(b[0]) && (typeof b[1] !== 'number' || aboard(b[1])) && moment(b[0], { ...at, got: a.got }))
   if (next) {
     a.said.add(next[0])
     a.line = next

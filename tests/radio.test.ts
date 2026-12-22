@@ -2,8 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { available, missions, newGame } from '../src/campaign.ts'
 import { engage } from '../src/battle.ts'
-import { storyDeck } from '../src/tactics.ts'
-import { airtime, beats, listen, moment, newAirwaves } from '../src/radio.ts'
+import { ranged, storyDeck } from '../src/tactics.ts'
+import { airtime, beats, interrupt, listen, moment, newAirwaves } from '../src/radio.ts'
 import { reckonings, legacy } from '../src/conduct.ts'
 
 test('every fight in the campaign has somebody on the radio, waiting for something that can happen', () => {
@@ -60,4 +60,26 @@ test('Vale can go back once she’s read page forty, and not before', () => {
     assert.ok(legacy(g).from.includes('levy'), o.id + ' leaves no mark')
   }
   assert.equal(storyDeck('levy', false, g.roster).casualty, 'the signaller')
+})
+test('news that can’t wait goes next, once, even on a job with no script', () => {
+  const g = newGame(), t = storyDeck('ledger', false, g.roster), a = newAirwaves()
+  interrupt(a, ['lost', 'Too late', 'The last of it goes.'])
+  interrupt(a, ['lost', 'Too late', 'The last of it goes.'])
+  assert.ok(listen(a, 'watch-1', { tactical: t }, 0))
+  assert.equal(a.line![0], 'lost')
+  listen(a, 'watch-1', { tactical: t }, 60)
+  assert.equal(a.line, undefined)
+})
+test('a mortar with nobody aiming it is not a warning', () => {
+  const t = storyDeck('ledger', false, newGame().roster), by = t.units.find((u) => u.hostile && u.hp)!
+  assert.ok(!ranged(t))
+  t.mortar = t.units[0].pos
+  t.spotter = t.units.indexOf(by)
+  assert.ok(ranged(t))
+  for (const [key, value] of [['yielded', true], ['suppressed', true], ['hp', 0]] as const) {
+    const was = by[key]
+    Object.assign(by, { [key]: value })
+    assert.ok(!ranged(t), key)
+    Object.assign(by, { [key]: was })
+  }
 })
