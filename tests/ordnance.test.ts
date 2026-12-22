@@ -178,8 +178,8 @@ test('grenade and chain reaction playback uses one cue per wave and no simulated
   const saved = t.units.map((v) => v.hp)
   interior.film(t, false)
   assert.equal(film.track.clips.length, 3)
-  assert.ok(pose(t, 3, film.track, 0).alive)
-  assert.ok(!pose(t, 3, film.track, film.track.duration).alive)
+  assert.ok(pose(t, 3, film.track, 0).alive && !pose(t, 3, film.track, 0).fall)
+  assert.equal(pose(t, 3, film.track, film.track.duration).fall, 1)
   for (const c of film.track.clips) {
     for (const f of [0.05, 0.4, 0.7, 0.95]) {
       const time = c.start + c.length * f

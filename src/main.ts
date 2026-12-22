@@ -1711,7 +1711,11 @@ function endFilm() {
 function playFilm(now: number) {
   if (!film) return
   const f = film
-  if (f.last) f.elapsed += Math.max(0, Math.min(100, now - f.last))
+  // Hold on the instant a killing shot lands.
+  const clip = f.action.track.clips.find((c) => f.elapsed < c.start + c.length)
+  const beat = clip ? (f.elapsed - clip.start) / clip.length : 0
+  const fatal = clip && (clip.cue.kind === 'fire' ? clip.cue.down && beat > 0.46 && beat < 0.56 : clip.cue.kind === 'blast' && clip.cue.grenade && beat > 0.51 && beat < 0.6)
+  if (f.last) f.elapsed += Math.max(0, Math.min(100, now - f.last)) * (fatal ? 0.3 : 1)
   f.last = now
   const shot = view.animated() ? view.drawAction(f.t, f.action, f.elapsed) : undefined
   if (!shot) {

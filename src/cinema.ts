@@ -2,6 +2,7 @@ import * as T from 'three'
 import type { Ship } from './campaign.ts'
 import type { Roster } from './roster.ts'
 import { figure, Parts } from './miniatures.ts'
+import { weathered } from './surfaces.ts'
 import { globe } from './planets.ts'
 import { pose, sequence } from './playback.ts'
 import { fill, muster } from './soldier.ts'
@@ -80,6 +81,12 @@ export class Cinema {
   constructor(model: (ship: Ship) => Promise<T.Group>, changed: () => void) {
     this.model = model
     this.changed = changed
+    // The squad stands close to the origin, so one tight shadow map is enough.
+    this.key.castShadow = true
+    this.key.shadow.mapSize.set(2048, 2048)
+    Object.assign(this.key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 0.1, far: 22 })
+    this.key.shadow.normalBias = 0.012
+    this.key.shadow.bias = -0.0003
     this.halo = this.sprite(0x4aa8ff, 0.5)
     this.sun = this.sprite(0xffd9a0, 0.95)
     this.group.add(this.stars, this.world, this.halo, this.sun, this.key, this.key.target, this.rim, this.fill,
@@ -87,7 +94,7 @@ export class Cinema {
   }
   private sprite(color: number, opacity: number) {
     return new T.Sprite(new T.SpriteMaterial({
-      map: this.glow, color, opacity, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+      map: this.glow, color, opacity, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false,
     }))
   }
   private field(count: number, seed: number, near: number, far: number, size: number, color?: number) {
@@ -107,7 +114,7 @@ export class Cinema {
     shape.setAttribute('color', new T.BufferAttribute(tint, 3))
     return new T.Points(shape, new T.PointsMaterial({
       size, map: this.glow, vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
-      fog: false,
+      fog: false, toneMapped: false,
     }))
   }
   private planet(low: number, high: number, salt: number, x: number, y: number, z: number, radius: number, sky: number) {
@@ -188,6 +195,31 @@ export class Cinema {
     this.props.add(this.crew.parts.group)
     return this.crew
   }
+  // Behind the squad after a job: ribbed bulkheads, a shuttered bay and crates.
+  private hangar() {
+    const steel = weathered(new T.MeshStandardMaterial({ metalness: 0.5, roughness: 0.62 }), 1.2)
+    const piece = (w: number, h: number, d: number, x: number, y: number, z: number, color: number, lit = false) => {
+      const mat = lit ? new T.MeshBasicMaterial({ color }) : steel.clone()
+      if (!lit) weathered(mat as T.MeshStandardMaterial, 1.2)
+      ;(mat as T.MeshStandardMaterial).color.setHex(color)
+      const mesh = new T.Mesh(new T.BoxGeometry(w, h, d), mat)
+      mesh.position.set(x, y, z)
+      mesh.castShadow = mesh.receiveShadow = !lit
+      this.props.add(mesh)
+      return mesh
+    }
+    piece(26, 0.2, 14, 0, -0.27, -2, 0x23262a)
+    piece(26, 7, 0.3, 0, 3, -5.6, 0x2a2e31)
+    for (let i = -5; i <= 5; i++) {
+      piece(0.34, 7, 0.6, i * 2.1, 3, -5.3, 0x34383a)
+      piece(1.55, 1.5, 0.14, i * 2.1 + 1.05, 0.75, -5.35, i % 3 ? 0x3c4144 : 0x5a4233)
+      if (i % 2) piece(0.9, 0.05, 0.05, i * 2.1 + 1.05, 2.3, -5.2, 0xff5a34, true)
+    }
+    for (let i = 0; i < 9; i++) piece(3.8, 0.26, 0.12, -2.1, 0.12 + i * 0.3, -5.12, i % 2 ? 0x4b4a45 : 0x413f3b)
+    for (const [w, h, x, z, color] of [[1, 0.9, 2.7, -3.2, 0x4d4636], [0.8, 0.6, 3.6, -2.6, 0x3a4346], [0.7, 0.5, 2.6, -3.1, 0x5b3326], [1.2, 1.1, -3.4, -3.7, 0x41484a]])
+      piece(w, h, 0.8, x, (color === 0x5b3326 ? 0.9 : 0) - 0.17 + h / 2, z, color).rotation.y = x * 0.2
+    for (const y of [3.7, 4]) piece(26, 0.12, 0.12, 0, y, -4.9, 0x4e3f34)
+  }
   private platform() {
     const deck = new T.Mesh(new T.CylinderGeometry(3.1, 3.3, 0.16, 64),
       new T.MeshStandardMaterial({ color: 0x1b2733, metalness: 0.55, roughness: 0.42 }))
@@ -209,7 +241,7 @@ export class Cinema {
     this.rim.color.setHex(0x62b9ff)
     this.rim.intensity = 3
     this.fill.intensity = 0.7
-    this.sun.visible = true
+    this.sun.visible = this.stars.visible = true
     this.world.visible = this.halo.visible = true
     this.key.position.set(-6, 5, 5)
     this.rim.position.set(5, 3, -6)
@@ -362,7 +394,8 @@ export class Cinema {
   }
   // After the job, in the hangar. One work light, one alarm lamp and nowhere to look.
   private reckoning(roster: Roster, light: boolean) {
-    this.world.visible = this.halo.visible = this.sun.visible = false
+    this.world.visible = this.halo.visible = this.sun.visible = this.stars.visible = false
+    this.hangar()
     this.platform()
     const crew = this.lineup(roster, 4, light)
     this.key.color.setHex(0xffc48f)
@@ -374,7 +407,7 @@ export class Cinema {
     this.accent.position.set(2.6, 2.2, -1.4)
     this.update = (t, _, aspect) => {
       crew.paint(t * 0.7)
-      this.key.intensity = 2.5 + 0.12 * Math.sin(t * 13) * Math.sin(t * 1.7)
+      this.key.intensity = 4.4 + 0.2 * Math.sin(t * 13) * Math.sin(t * 1.7)
       this.rim.intensity = 5
       this.accent.intensity = 6 + 5 * Math.max(0, Math.sin(t * 1.6))
       const wide = aspect > 1.15

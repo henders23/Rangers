@@ -64,13 +64,14 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
     kick = 0,
     hit = 0,
     healing = 0,
-    alive = !!unit.hp
+    // The dead stay where they fell until somebody needs the tile.
+    alive = !!unit.hp || !t.units.some((v) => v.hp && v.pos === unit.pos)
   let stride = 0, run = 0, fireTime = -1, reloadTime = -1, meleeTime = -1
   let lean = 0, recoilSide = 0, flinch = 0
   const stance = (p: number) => rigId(unit) < 0 ? 0 : unit.yielded || unit.guard ? 1 : covered(t, p) ? 0.86 : unit.watch ? 0.36 : 0
   let crouch = stance(unit.pos)
   let located = false,
-    fall = 0
+    fall = unit.hp ? 0 : 1
   for (const [i, { cue, start, length }] of track.clips.entries()) {
     const u = (time - start) / length
     if (cue.kind === 'step' && cue.actor === index) {

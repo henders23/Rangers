@@ -6,6 +6,7 @@ import * as T from 'three'
 import { Parts, figure, joint } from './miniatures.ts'
 import { fill, muster } from './soldier.ts'
 import { tileX, tileZ, sequence, pose } from './playback.ts'
+import { Stains } from './actionCamera.ts'
 import { active, cells, moves, type Tactical } from './tactics.ts'
 import type { Ship } from './campaign.ts'
 
@@ -179,6 +180,8 @@ export class Interior {
   private floor = new Parts(2600)
   private blast = new BlastFX()
   private arcs = new ArcFX()
+  private stains = new Stains()
+  private lying = new Map<number, number>()
   private units = new Parts(1000)
   private actors: ReturnType<typeof figure>[] = []
   private track = sequence([])
@@ -188,6 +191,20 @@ export class Interior {
   private last = -Infinity
   private live = false
   private style: DeckStyle = 'vanguard'
+  get flash() {
+    return this.blast.visible ? this.blast.flash : undefined
+  }
+  // Bodies keep the direction in which they fell.
+  private poses(t: Tactical, track: ReturnType<typeof sequence>, time: number) {
+    const all = t.units.map((u, i) => {
+      const p = pose(t, i, track, time)
+      if (p.fall > 0 && p.fall < 1) this.lying.set(i, p.angle)
+      else if (p.fall >= 1) p.angle = this.lying.get(i) ?? p.angle
+      return p
+    })
+    this.stains.paint(t, all)
+    return all
+  }
   film(t: Tactical, light: boolean) {
     fill.value = 0.1
     this.track = sequence([])
@@ -198,7 +215,8 @@ export class Interior {
   closeup(t: Tactical, track: ReturnType<typeof sequence>, time: number, actor: number) {
     this.arcs.paint(t, time)
     this.blast.paint(t, track, time)
-    const muzzles = this.actors.map((place, i) => place(pose(t, i, track, time), time * 0.003, -1))
+    const poses = this.poses(t, track, time)
+    const muzzles = this.actors.map((place, i) => place(poses[i], time * 0.003, -1))
     this.units.update()
     return new T.Vector3().setFromMatrixPosition(muzzles[actor].matrixWorld)
   }
@@ -207,6 +225,7 @@ export class Interior {
     fill.value = 0.42
     const skinned = muster(t.units, light)
     if (this.scene !== t || this.skinned !== skinned || this.units.light !== light) {
+      if (this.scene !== t) this.lying.clear()
       this.scene = t
       this.skinned = skinned
       this.units.light = light
@@ -218,7 +237,7 @@ export class Interior {
       this.track = sequence(t.cues.splice(0))
       this.start = performance.now()
     }
-    if (!this.blast.parent) this.floor.group.add(this.blast, this.arcs)
+    if (!this.blast.parent) this.floor.group.add(this.stains, this.blast, this.arcs)
     if (!parent.children.includes(this.floor.group)) parent.add(this.floor.group, this.units.group)
     if (t.field) buildField(this.floor, t, light)
     else if (t.terrain >= 0) landscape(this.floor, t, light)
@@ -254,8 +273,9 @@ export class Interior {
     this.blast.paint(t, this.track, time)
     this.live = moving
     this.last = now
+    const poses = this.poses(t, this.track, time)
     this.actors.forEach((place, i) =>
-      place(pose(t, i, this.track, time), animate ? now * 0.003 : 0, t.selected),
+      place(poses[i], animate ? now * 0.003 : 0, t.selected),
     )
     this.units.update(reset)
     return true

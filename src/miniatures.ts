@@ -1,4 +1,4 @@
-import { surfaces } from './surfaces.ts'
+import { surfaces, weathered } from './surfaces.ts'
 import { rigId } from './opposition.ts'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -11,17 +11,19 @@ import { soldier } from './soldier.ts'
 const geometries = {
   stencil: new T.PlaneGeometry().rotateX(-Math.PI / 2),
   plating: new T.BoxGeometry(),
+  earth: new RoundedBoxGeometry(1, 1, 1, 1, 0.06),
   pool: new T.PlaneGeometry().rotateX(-Math.PI / 2),
   contact: new T.PlaneGeometry().rotateX(-Math.PI / 2),
   rock: new T.DodecahedronGeometry(0.5),
   block: new T.BoxGeometry(),
   armor: new RoundedBoxGeometry(1, 1, 1, 1, 0.15),
   dome: new T.SphereGeometry(0.5, 12, 8),
-  drum: new T.CylinderGeometry(0.5, 0.5, 1, 10),
+  drum: new T.CylinderGeometry(0.5, 0.5, 1, 20),
   hoop: new T.RingGeometry(0.465, 0.5, 40).rotateX(-Math.PI / 2),
   light: new T.BoxGeometry(),
 }
-const metal = new T.MeshStandardMaterial({ metalness: 0.36, roughness: 0.66 })
+const metal = weathered(new T.MeshStandardMaterial({ metalness: 0.36, roughness: 0.66 }))
+const ground = weathered(new T.MeshStandardMaterial({ metalness: 0, roughness: 0.96 }), 1.2)
 const lamp = new T.MeshBasicMaterial()
 const black = 0x09111d
 const graphite = 0x263342
@@ -77,7 +79,7 @@ export class Parts {
       const mesh = new T.InstancedMesh(
         geometries[form],
         form === 'light' || form === 'hoop' ? lamp : form === 'armor' ? surfaces.shell :
-          form === 'stencil' || form === 'plating' || form === 'pool' || form === 'contact' ? surfaces[form] : metal,
+          form === 'earth' || form === 'rock' ? ground : form === 'stencil' || form === 'plating' || form === 'pool' || form === 'contact' ? surfaces[form] : metal,
         this.capacity,
       )
       mesh.frustumCulled = false
@@ -566,7 +568,7 @@ export function figure(b: Parts, u: Unit, index: number, grounded = false) {
   const model = soldier(u, b.light)
   if (model) b.attach(model.holder)
   const animate = model ? model.animate : u.body === 'walker' ? walker(b, body) : u.body === 'drone' ? drone(b, body, u) : ranger(b, body, u)
-  if (grounded) b.add(base, 'contact', 0, 0.021, 0, 1.1, 1, 0.92, 0x000000)
+  const shadow = grounded ? b.add(base, 'contact', 0, 0.021, 0, 1.1, 1, 0.92, 0x000000) : undefined
   const stand = b.add(base, 'drum', 0, 0.017, 0, 0.7, 0.014, 0.611, black)
   const ring = b.add(base, 'hoop', 0, 0.033, 0, 0.75, 1, 0.75, u.hostile ? red : cyan)
   const marker = b.add(base, 'hoop', 0, 0.034, 0, 0.84, 1, 0.84, 0xffb43b)
@@ -583,8 +585,10 @@ export function figure(b: Parts, u: Unit, index: number, grounded = false) {
     const filming = selected === -1
     if (filming || grounded) stand.scale.setScalar(0)
     else stand.scale.set(0.7, 0.014, 0.611)
-    ring.scale.setScalar(filming ? 0 : u.watch ? 1 : 0.74)
-    marker.scale.setScalar(index === selected || (!filming && u.leader && !u.suppressed) ? 0.86 : 0)
+    const down = p.fall >= 1
+    shadow?.scale.set(1.1, 1, 0.92).multiplyScalar(1 - 0.7 * Math.min(1, p.fall))
+    ring.scale.setScalar(filming || down ? 0 : u.watch ? 1 : 0.74)
+    marker.scale.setScalar(index === selected || (!filming && !down && u.leader && !u.suppressed) ? 0.86 : 0)
     healing.scale.setScalar(0.83 * p.healing)
     healing.position.y = p.healing * 0.89
     const muzzle = animate(p, phase + index * 2.3)

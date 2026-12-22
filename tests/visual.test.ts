@@ -42,8 +42,8 @@ test('overwatch reveals the interrupted drone until the shot lands', () => {
   )
   assert.equal(pose(t, 3, track, 0).x, tileX(13))
   assert.equal(pose(t, 3, track, track.clips[1].start).x, tileX(12))
-  assert.ok(pose(t, 3, track, track.clips[1].start).alive)
-  assert.ok(!pose(t, 3, track, track.duration).alive)
+  assert.equal(pose(t, 3, track, track.clips[1].start).fall, 0)
+  assert.equal(pose(t, 3, track, track.duration).fall, 1)
 })
 test('all boarding environments reuse bounded batches and keep combat state intact', () => {
   const stage = new T.Group(),

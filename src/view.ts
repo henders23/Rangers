@@ -5,6 +5,7 @@ import { TacticalCamera } from './tacticalCamera.ts'
 import { Orrery } from './planets.ts'
 import type { system } from './survey.ts'
 import { Effects, lossEffect } from './effects.ts'
+import { flesh, type Flash } from './particles.ts'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
@@ -35,7 +36,8 @@ export const deckCamera = new TacticalCamera()
 
 const fx = new Effects()
 const stage = new T.Group()
-scene.add(stage, new T.HemisphereLight(0xe1efff, 0x475e85, 1.85))
+const sky = new T.HemisphereLight(0xe1efff, 0x475e85, 1.85)
+scene.add(stage, sky)
 function light(color: number, intensity: number, x: number, y: number, z: number) {
   const l = new T.DirectionalLight(color, intensity)
   l.position.set(x, y, z)
@@ -49,8 +51,8 @@ keyLight.shadow.camera.updateProjectionMatrix()
 keyLight.shadow.normalBias = 0.017
 keyLight.shadow.bias = -0.0002
 renderer.shadowMap.type = T.PCFShadowMap
-light(0x81b9ff, 2.4, -4, 1, 2)
-light(0xa4dcff, 2, 0, 0, -3)
+const coolLight = light(0x81b9ff, 2.4, -4, 1, 2)
+const backLight = light(0xa4dcff, 2, 0, 0, -3)
 // Low-angle fill separates the two sides of the deck. Keep the strategic
 // ship lighting independent and skip local lights on reduced graphics.
 const deckLights = new T.Group()
@@ -59,6 +61,55 @@ for (const [x, z, color] of [[-5, 2, 0x51caff], [4, -2, 0xff8331]]) {
   pool.position.set(x, 2.3, z)
   deckLights.add(pool)
 }
+// Muzzle flashes and explosions share one lamp, always present at zero.
+const flashLamp = new T.PointLight(0xffb878, 0, 7, 1.8)
+deckLights.add(flashLamp)
+function lampAt(flash?: Flash) {
+  flashLamp.intensity = flash?.power ?? 0
+  if (flash?.power) {
+    flashLamp.position.copy(flash.at)
+    flashLamp.color.setHex(flash.color)
+  }
+}
+// A dark workshop with a few strip lights, seen only in reflections.
+function workshop() {
+  const room = new T.Scene()
+  const box = (w: number, h: number, d: number, x: number, y: number, z: number, color: number, glow: number) => {
+    const mesh = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshBasicMaterial({ color: new T.Color(color).multiplyScalar(glow), side: T.DoubleSide }))
+    mesh.position.set(x, y, z)
+    room.add(mesh)
+  }
+  box(20, 10, 20, 0, 3, 0, 0x2b3138, 1)
+  box(20, 0.1, 20, 0, -1.9, 0, 0x191613, 1)
+  for (const x of [-5, 0, 5]) box(0.8, 0.1, 9, x, 7.6, 0, 0xffe6c4, 9)
+  box(0.1, 1.2, 8, -9.6, 3, 0, 0x7fb4e0, 4)
+  box(8, 0.8, 0.1, 0, 2, 9.6, 0xff9a55, 3)
+  const maker = new T.PMREMGenerator(renderer)
+  const map = maker.fromScene(room, 0.03).texture
+  maker.dispose()
+  return map
+}
+let reflections: T.Texture | undefined
+// Combat is lit like film stock. Space scenes keep their original exposure.
+function grade(next: 'space' | 'board' | 'film' | 'set', outdoors = false) {
+  const deck = next !== 'space' && !lightMode
+  renderer.toneMapping = deck ? T.ACESFilmicToneMapping : T.NoToneMapping
+  renderer.toneMappingExposure = next === 'film' ? 1.08 : next === 'set' ? 1.15 : 1.22
+  if (deck) reflections ??= workshop()
+  scene.environment = deck ? reflections! : null
+  scene.environmentIntensity = next === 'set' ? 0.32 : 0.55
+  const film = next === 'film'
+  sky.intensity = deck ? (film ? 0.55 : 1) : 1.85
+  sky.color.setHex(deck ? 0xd5dde2 : 0xe1efff)
+  sky.groundColor.setHex(deck ? 0x3a332c : 0x475e85)
+  keyLight.intensity = deck ? (film ? 4.2 : 4.6) : 4.3
+  keyLight.color.setHex(film ? 0xffd9ab : 0xffe7bf)
+  coolLight.intensity = deck ? 1.1 : 2.4
+  backLight.intensity = deck ? 1.5 : 2
+  scene.fog = film ? new T.Fog(outdoors ? 0x6f665c : 0x0d1114, outdoors ? 9 : 5, outdoors ? 46 : 27) : null
+  scene.background = film ? new T.Color(outdoors ? 0x6f665c : 0x0d1114) : null
+}
+
 // The optional single-file build supplies a table of embedded GLBs.
 declare const RANGERS_SHIPS: Record<string, string> | undefined
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
@@ -137,7 +188,7 @@ function vessel(id: string, ship: Ship, x: number, y: number, size: number, angl
     })
 }
 function clear(next: string) {
-  renderer.shadowMap.enabled = keyLight.castShadow = next === 'deck' && !lightMode
+  renderer.shadowMap.enabled = keyLight.castShadow = (next === 'deck' || next === 'cinema') && !lightMode
   if (mode === 'survey') canvas.removeAttribute('style')
   if (mode === 'cinema') {
     scene.remove(cinema!.group)
@@ -146,6 +197,7 @@ function clear(next: string) {
     playingScene = ''
   }
   mode = next
+  grade(next === 'deck' ? 'board' : next === 'cinema' ? 'set' : 'space')
   objects.clear()
   stage.clear()
   if (next === 'deck' && !lightMode) stage.add(deckLights)
@@ -314,6 +366,7 @@ export function beginAction(t: Tactical) {
   canvas.classList.add('filming')
   stage.add(gunfire)
   interior.film(t, lightMode)
+  grade('film', t.terrain >= 0 || t.field?.site === 'outpost')
   resize()
 }
 export function drawAction(t: Tactical, action: ActionCamera, time: number) {
@@ -321,13 +374,16 @@ export function drawAction(t: Tactical, action: ActionCamera, time: number) {
   if (!sample) return
   const muzzle = interior.closeup(t, action.track, time, sample.cue.actor)
   gunfire.visible = sample.cue.kind === 'fire'
-  if (sample.cue.kind === 'fire') gunfire.paint(sample.cue, sample.u, sample.enemy, muzzle, t.units[sample.cue.actor].id, t.field)
+  if (sample.cue.kind === 'fire') gunfire.paint(sample.cue, sample.u, sample.enemy, muzzle, t.units[sample.cue.actor].id, t.field, flesh(t.units[sample.cue.target].body))
+  lampAt(sample.cue.kind === 'fire' ? gunfire.flash : interior.flash)
   renderer.render(scene, action.camera)
   return sample
 }
 export function endAction() {
   canvas.classList.remove('filming')
   stage.remove(gunfire)
+  lampAt()
+  grade('board')
   resize()
 }
 // The title and the opening bring their own set, camera and lights.
@@ -456,6 +512,7 @@ export function draw(now: number, animate: boolean) {
         const target = new T.Vector3(tileX(to, field), heightAt(field, to) + (hit ? 0.47 : 0.95), tileZ(to, field))
         streak(muzzle, target, weapons[id]?.color ?? 0xff7955)
       }) || dirty
+    lampAt(interior.flash)
   }
   if (mode === 'battle' && fx.draw(now, lightMode)) dirty = true
   if (!dirty) return

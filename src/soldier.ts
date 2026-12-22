@@ -280,8 +280,8 @@ function biped(u: Unit, kit: Kit, folder: string) {
     const low = kneel ? 0.2 : Math.max(crouch * (1 - roll), 0.6 * buckle * (1 - 0.85 * roll))
 
     // The body topples from the ankles once the knees have given way.
-    root.rotation.set(-1.46 * roll * roll, 0, side * 0.34 * roll)
-    root.position.set(0, 0.075 * roll * kit.height, 0)
+    root.rotation.set(-1.58 * roll * roll, 0, side * 0.14 * roll)
+    root.position.set(0, 0.062 * roll * kit.height, 0)
 
     const settle = legLength * (0.03 + 0.4 * low) + 0.035 * run + 0.014 * bob - 0.0035 * breath + 0.1 * buckle * (1 - roll)
     spin.Hips.copy(turnOf(0.1 * run + 0.12 * low, -0.24 * (1 - run) + 0.16 * sway, 0.03 * sway))

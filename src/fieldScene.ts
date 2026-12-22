@@ -1,17 +1,18 @@
 import { fieldCells, fieldHeight, fieldWidth, heightAt } from './battlefield.ts'
+import { noise } from './particles.ts'
 import { joint, type Parts } from './miniatures.ts'
 import { tileX, tileZ } from './playback.ts'
 import { active, moves, spotted, type Tactical } from './tactics.ts'
 
 // Deck, cladding and running lights. Keep navigation colours consistent across sites.
 const palette = {
-  hangar: [0x425973, 0x6b849a, 0xffbd53],
-  lab: [0x345760, 0x83c9c5, 0x59ffcf],
-  wreck: [0x4e3c40, 0xb95f42, 0xff6634],
-  station: [0x414859, 0xd38343, 0xffbc60],
-  outpost: [0x935638, 0xbb7850, 0xffcf6a],
+  hangar: [0x4c545a, 0x767c7a, 0xffb65a],
+  lab: [0x47565a, 0x8a9c98, 0x7fe3c8],
+  wreck: [0x4a4240, 0x87543f, 0xff6a38],
+  station: [0x4a4b4f, 0x9a6f49, 0xffb566],
+  outpost: [0x6d5646, 0x84705c, 0xffc476],
 }
-const biomes = [palette.outpost, [0x56819b, 0x92c9dc, 0xa0faff], [0x355444, 0x68916c, 0xb3ef81]]
+const biomes = [palette.outpost, [0x6c8390, 0x93a9b1, 0xb4eaf0], [0x3f4d41, 0x647262, 0xb7d68a]]
 const dark = 0x0a121c
 const steel = 0x405162
 
@@ -75,6 +76,71 @@ function stairway(b: Parts, base: ReturnType<typeof joint>) {
   }
 }
 
+// Beyond the playable tiles: apron, ribbed walls, conduit, lamps and trusses.
+// Only filmed, so it never hides the board from the planning camera.
+function hall(b: Parts, lamp: number, light: boolean, wreck: boolean) {
+  const add = b.add.bind(b)
+  const reach = 3.4, tall = 4.4
+  const w = fieldWidth + reach * 2, d = fieldHeight + reach * 2
+  add(b.root, 'block', 0, -0.62, 0, w, 0.1, d, 0x1a1c1e)
+  for (let side = 0; side < 4; side++) {
+    const wall = joint(b.root)
+    wall.rotation.y = side * Math.PI / 2
+    const span = side % 2 ? d : w, depth = (side % 2 ? w : d) / 2
+    add(wall, 'block', 0, tall / 2 - 0.6, depth + 0.2, span, tall, 0.2, 0x24282b)
+    const bays = Math.round(span / 2.2)
+    for (let i = 0; i < bays; i++) {
+      const x = (i + 0.5) / bays * span - span / 2
+      const bay = joint(wall, x, 0, depth)
+      if (wreck && (i * 5 + side) % 7 === 0) bay.rotation.z = 0.09
+      add(bay, 'armor', -1.05, tall / 2 - 0.6, 0, 0.22, tall, 0.36, 0x3a3c3b)
+      add(bay, 'plating', 0, 0.35, 0.05, 1.8, 1.55, 0.09, i % 3 ? 0x45494a : 0x54483c)
+      add(bay, 'plating', 0, 2.1, 0.05, 1.8, 1.5, 0.09, 0x383d40)
+      add(bay, 'block', 0, 1.22, -0.08, 2.2, 0.16, 0.2, 0x211f1d)
+      for (const y of [2.96, 3.14]) add(bay, 'drum', 0, y, -0.12, 0.1, 2.2, 0.1, y > 3 ? 0x5c4635 : 0x3c4346).rotation.z = Math.PI / 2
+      if ((i + side) % 2 === 0 && !(wreck && i % 4 === 0)) {
+        add(bay, 'block', 0, 1.62, -0.05, 0.9, 0.14, 0.14, 0x15171a)
+        add(bay, 'light', 0, 1.6, -0.13, 0.74, 0.06, 0.03, lamp)
+        const wash = add(bay, 'pool', 0, 1.2, -0.01, 3.2, 1, 3, lamp)
+        wash.rotation.x = -Math.PI / 2
+      }
+      if (light) continue
+      if (i % 3 === 1) {
+        add(bay, 'armor', 0.2, -0.22, -0.7, 0.9, 0.66, 0.7, 0x4b4335)
+        add(bay, 'block', 0.2, -0.05, -0.7, 0.93, 0.07, 0.73, 0x1b1a18)
+        add(bay, 'armor', -0.45, -0.34, -0.95, 0.42, 0.42, 0.42, 0x3e4648)
+      } else if (i % 3 === 2)
+        for (const s of [-0.3, 0.15]) add(bay, 'drum', s, -0.24, -0.6, 0.38, 0.62, 0.38, s > 0 ? 0x5a2f25 : 0x3f4a45)
+    }
+  }
+  for (let i = -3; i <= 3; i++) {
+    const beam = joint(b.root, i * 3.1, 3.7, 0)
+    if (wreck && i === 1) beam.rotation.x = 0.07
+    for (const y of [0, 0.4]) add(beam, 'block', 0, y, 0, 0.14, 0.09, d, 0x2a2b2b)
+    for (let j = 0; j < 12; j++) add(beam, 'block', 0, 0.2, (j - 5.5) * d / 12, 0.06, 0.06, d / 11, 0x242626).rotation.x = j % 2 ? 0.27 : -0.27
+    if (i % 2 === 0) for (const z of [-3.6, 3.6]) {
+      add(beam, 'armor', 0, -0.12, z, 0.5, 0.14, 1.5, 0x17191b)
+      add(beam, 'light', 0, -0.2, z, 0.34, 0.02, 1.3, 0xffe1b0)
+    }
+  }
+}
+// Open country out to a hazy ridge line.
+function country(b: Parts, soil: number, rock: number, light: boolean) {
+  const add = b.add.bind(b)
+  add(b.root, 'earth', 0, -0.36, 0, 90, 0.1, 90, soil)
+  const count = light ? 40 : 130
+  for (let i = 0; i < count; i++) {
+    const a = noise(i + 7) * 6.283, far = 9.5 + 32 * noise(i + 31) ** 1.6
+    const s = 0.25 + (far - 9) * 0.13 * noise(i + 57) + (i % 11 ? 0 : 1.2)
+    const stone = add(b.root, 'rock', Math.cos(a) * far, s * 0.1 - 0.3, Math.sin(a) * far, s * 1.5, s * (0.6 + noise(i)), s * 1.3, rock)
+    stone.rotation.set(noise(i) * 3, a * 3, 0)
+  }
+  for (let i = 0; i < 34; i++) {
+    const a = i / 34 * 6.283, far = 40 + 5 * noise(i + 3), s = 9 + 10 * noise(i + 19)
+    add(b.root, 'rock', Math.cos(a) * far, -2, Math.sin(a) * far, s * 1.7, s, s, rock).rotation.y = i
+  }
+}
+
 export function buildField(b: Parts, t: Tactical, light: boolean, filming = false) {
   const field = t.field!
   const site = field.site
@@ -93,13 +159,17 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
         1.84, 1, 1.84, 0xaac9db)
     }
   }
+  if (filming) {
+    if (outside) country(b, floor, panel, light)
+    else hall(b, lamp, light, site === 'wreck')
+  }
   for (const p of fieldCells) {
     const y = heightAt(field, p)
     const base = joint(b.root, tileX(p, field), y, tileZ(p, field))
-    const seen = spotted(t, p)
+    const seen = filming || spotted(t, p)
     const selected = !filming && u.pos === p
     const moving = reach.has(p)
-    const edge = selected ? 0xffba4c : moving ? 0x60ddff : y ? 0x458ba2 : seen ? 0x162231 : 0x090f1b
+    const edge = selected ? 0xffba4c : moving ? 0x60ddff : y ? (filming ? 0x2c3338 : 0x458ba2) : seen ? 0x162231 : 0x090f1b
     const face = selected ? 0xb06b2c : moving ? 0x23678a : seen ? floor : 0x1a2535
     const clad = seen ? panel : 0x334255
     const glow = seen ? lamp : 0x455769
@@ -110,7 +180,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
       continue
     }
     add(base, 'block', 0, -(y + 0.12) / 2, 0, 0.99, y + 0.08, 0.99, edge)
-    const plate = add(base, outside ? 'armor' : 'plating', 0, -0.035, 0, 0.963, 0.07, 0.963, face)
+    const plate = add(base, outside ? 'earth' : 'plating', 0, -0.035, 0, 0.963, 0.07, 0.963, face)
     if (outside) plate.scale.set(0.96, 0.072, 0.96)
     else plate.rotation.y = Math.PI / 2 * ((p * 7 + Math.floor(p / 16)) % 4)
     if (field.gallery && p % fieldWidth === field.gallery && !field.steps.includes(p - 1)) {
@@ -145,7 +215,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
       if (locked) {
         add(base, 'block', 0, 0.32, 0, 0.84, 0.64, 0.31, dark)
         for (let i = 0; i < 4; i++)
-          add(base, 'block', 0, 0.09 + i * 0.154, 0, 0.8, 0.118, 0.34, seen ? 0xdc7822 : 0x704327)
+          add(base, 'block', 0, 0.09 + i * 0.154, 0, 0.8, 0.118, 0.34, seen ? 0xa8622a : 0x5a3a26)
         add(base, 'light', 0, 0.65, 0, 0.8, 0.023, 0.075, 0xffae38)
         continue
       }
@@ -169,7 +239,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
         generator(b, base)
       } else if (field.tanks.includes(p)) {
         add(base, 'pool', 0, 0.019, 0, 1.51, 1, 1.51, 0xff5212)
-        add(base, 'drum', 0, 0.28, 0, 0.55, 0.56, 0.55, seen ? 0xde3923 : 0x682e33)
+        add(base, 'drum', 0, 0.28, 0, 0.55, 0.56, 0.55, seen ? 0x8f2c1c : 0x4a2626)
         for (const h of [0.06, 0.46]) add(base, 'drum', 0, h, 0, 0.59, 0.08, 0.59, dark)
         add(base, 'drum', 0, 0.58, 0, 0.26, 0.09, 0.26, steel)
         add(base, 'hoop', 0, 0.569, 0, 0.47, 1, 0.47, seen ? 0xffaf39 : 0x8a4c37)

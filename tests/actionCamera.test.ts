@@ -51,7 +51,7 @@ test('reaction fire interrupts a drone mid-route and shows the takedown only at 
   const impact = start + length * 0.66
   assert.equal(film.sample(t, impact, 16 / 9)?.outcome, 'Enemy down')
   assert.ok(pose(t, 3, film.track, impact).fall > 0)
-  assert.equal(pose(t, 3, film.track, film.track.duration).alive, false)
+  assert.equal(pose(t, 3, film.track, film.track.duration).fall, 1)
   assert.deepEqual(t, after)
 })
 

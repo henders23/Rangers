@@ -101,3 +101,39 @@ export const surfaces = {
   pool: new T.MeshBasicMaterial({ map: halo, transparent: true, opacity: 0.32, depthWrite: false, blending: T.AdditiveBlending }),
   contact: new T.MeshBasicMaterial({ map: halo, transparent: true, opacity: 0.85, depthWrite: false }),
 }
+
+// Oil, scorching and runs of rust, worked out from the position in the world
+// so neighbouring pieces share one stain. Costs no texture memory.
+export function weathered<M extends T.MeshStandardMaterial>(mat: M, amount = 1) {
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vSite;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+vec4 site=vec4(transformed,1.);
+#ifdef USE_INSTANCING
+site=instanceMatrix*site;
+#endif
+vSite=(modelMatrix*site).xyz;`)
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+varying vec3 vSite;
+float grit(vec3 p){ return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453); }
+float soil(vec3 p){
+  vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+  return mix(mix(mix(grit(i),grit(i+vec3(1,0,0)),f.x),mix(grit(i+vec3(0,1,0)),grit(i+vec3(1,1,0)),f.x),f.y),
+    mix(mix(grit(i+vec3(0,0,1)),grit(i+vec3(1,0,1)),f.x),mix(grit(i+vec3(0,1,1)),grit(i+vec3(1,1,1)),f.x),f.y),f.z);
+}`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+float broad=soil(vSite*1.3+4.)*.6+soil(vSite*3.7)*.4;
+float fine=soil(vSite*17.)*.6+soil(vSite*41.)*.4;
+float runs=soil(vec3(vSite.x*11.,vSite.y*1.1,vSite.z*11.));
+float grime=clamp(smoothstep(.42,.72,broad)*.62+smoothstep(.55,.85,runs)*.3+(fine-.5)*.34,0.,1.)*${amount.toFixed(2)};
+diffuseColor.rgb*=1.-grime*.62;
+diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,.86,.66),smoothstep(.5,.8,runs*broad*1.7)*.7);`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+(grime-.3)*.4+(fine-.5)*.25,.25,1.);')
+  }
+  mat.customProgramCacheKey = () => 'weathered' + amount
+  return mat
+}
+weathered(surfaces.plating)
+weathered(surfaces.shell, 0.9)

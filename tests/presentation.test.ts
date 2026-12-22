@@ -112,7 +112,7 @@ test('a finishing strike connects at impact, then buckles the knees and rolls th
   const start = collapse(at(3, 0.59).fall)
   assert.ok(start.buckle > 0 && start.roll === 0)
   assert.ok(collapse(at(3, 0.98).fall).roll > 0.95)
-  assert.ok(!at(3, 1).alive)
+  assert.equal(at(3, 1).fall, 1)
 })
 
 test('a heavy Ranger cycles the magazine without invalid instance transforms', () => {
