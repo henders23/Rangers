@@ -2668,7 +2668,7 @@ body.contrast {
   transform: translate(-50%, -82%);
 }
 .tile.actor span {
-  bottom: -4px;
+  bottom: var(--lift, -4px);
   white-space: nowrap;
   border-radius: 3px;
 }

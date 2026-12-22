@@ -6,6 +6,7 @@ import { paints, visors } from './training.ts'
 import type { Unit } from './tactics.ts'
 import { bodyScale, bone, legPose, smooth, weapons, reloadCycle, collapse } from './soldierMotion.ts'
 import type { pose } from './playback.ts'
+import { soldier } from './soldier.ts'
 
 const geometries = {
   stencil: new T.PlaneGeometry().rotateX(-Math.PI / 2),
@@ -39,11 +40,25 @@ export class Parts {
   readonly root = new T.Group()
   private batches = new Map<Form, { mesh: T.InstancedMesh; parts: Joint[] }>()
   private capacity: number
+  private models: T.Object3D[] = []
+  light = false
   constructor(capacity: number) {
     this.capacity = capacity
   }
+  // Skinned models render beside the instanced pieces.
+  attach(model: T.Object3D) {
+    this.models.push(model)
+    this.group.add(model)
+  }
   reset() {
     this.root.clear()
+    for (const model of this.models.splice(0)) {
+      model.removeFromParent()
+      model.traverse((o) => {
+        if (o instanceof T.Mesh) (o.material as T.Material).dispose()
+        if (o instanceof T.SkinnedMesh) o.skeleton.dispose()
+      })
+    }
     for (const { parts } of this.batches.values()) parts.length = 0
   }
   add(
@@ -544,10 +559,13 @@ function walker(b: Parts, root: Joint) {
     return muzzle
   }
 }
+export const boardScale = bodyScale * 1.3
 export function figure(b: Parts, u: Unit, index: number, grounded = false) {
   const base = joint(b.root),
     body = joint(base)
-  const animate = u.body === 'walker' ? walker(b, body) : u.body === 'drone' ? drone(b, body, u) : ranger(b, body, u)
+  const model = soldier(u, b.light)
+  if (model) b.attach(model.holder)
+  const animate = model ? model.animate : u.body === 'walker' ? walker(b, body) : u.body === 'drone' ? drone(b, body, u) : ranger(b, body, u)
   if (grounded) b.add(base, 'contact', 0, 0.021, 0, 1.1, 1, 0.92, 0x000000)
   const stand = b.add(base, 'drum', 0, 0.017, 0, 0.7, 0.014, 0.611, black)
   const ring = b.add(base, 'hoop', 0, 0.033, 0, 0.75, 1, 0.75, u.hostile ? red : cyan)
@@ -556,7 +574,8 @@ export function figure(b: Parts, u: Unit, index: number, grounded = false) {
   return (p: Pose, phase: number, selected: number) => {
     base.position.set(p.x, p.y, p.z)
     base.scale.setScalar(p.alive ? 1 : 0)
-    body.scale.setScalar(bodyScale)
+    // Figures stand a little larger than life on the tactical board.
+    body.scale.setScalar(selected === -1 ? bodyScale : boardScale)
     body.rotation.order = 'YXZ'
     body.rotation.y = p.angle
     base.position.x += Math.sin(p.angle) * p.lunge * 0.34
@@ -580,7 +599,15 @@ export function figure(b: Parts, u: Unit, index: number, grounded = false) {
         -drift * Math.sin(p.angle),
       )
     } else {
-      body.rotation.x = u.body === 'walker' ? -1.32 * fall ** 2 : 0
+      body.rotation.x = u.body === 'walker' && !model ? -1.32 * fall ** 2 : 0
+    }
+    if (model) {
+      const { holder } = model
+      holder.visible = p.alive
+      holder.position.copy(base.position).add(body.position)
+      holder.quaternion.copy(body.quaternion)
+      holder.scale.copy(body.scale)
+      holder.updateMatrixWorld(true)
     }
     return muzzle
   }

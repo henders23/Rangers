@@ -4,6 +4,7 @@ import type { Roster } from './roster.ts'
 import { figure, Parts } from './miniatures.ts'
 import { globe } from './planets.ts'
 import { pose, sequence } from './playback.ts'
+import { fill, muster } from './soldier.ts'
 import { deploy, type Tactical } from './tactics.ts'
 
 export type Scene = 'title' | 'gate' | 'drift' | 'signal' | 'rangers' | 'vanguard'
@@ -158,13 +159,16 @@ export class Cinema {
   }
   private lineup(roster: Roster, count: number, light: boolean) {
     const slots = [...roster.slots, ...[0, 1, 2, 3, 4, 5].filter((id) => !roster.slots.includes(id))].slice(0, count)
-    const key = JSON.stringify([slots, slots.map((id) => roster.members?.[id]), light])
-    if (this.crew?.key !== key) {
-      const parts = new Parts(260 * count)
-      const units = slots.map((id) => {
+    const units = slots.map((id) => {
         const preview: Tactical = deploy(false, false, { ...roster, slots: [id] })
         return { preview, unit: preview.units[0] }
       })
+    fill.value = 0
+    const skinned = muster(units.map(({ unit }) => unit), light)
+    const key = JSON.stringify([units.map(({ unit }) => unit), light, skinned])
+    if (this.crew?.key !== key) {
+      const parts = new Parts(260 * count)
+      parts.light = light
       const actors = units.map(({ unit }, i) => figure(parts, unit, i))
       // The leader stands forward. Ranks fall back on alternating sides.
       const places = [[0, 0], [-0.74, -0.42], [0.76, -0.36], [1.46, -0.95], [-1.45, -1], [0.1, -1.3]]

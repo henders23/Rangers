@@ -2707,6 +2707,11 @@ function resumeDecision() {
     panel = 'report'
   }
 }
+view.onSoldiers(() => {
+  // Swap the stand-ins for finished models, except while a film is rolling.
+  if (stage) view.stageScene(stage === 'intro' ? opening[chapter].scene : 'title', g.roster)
+  else if (!film && transition === undefined && (tactical || panel === 'crew' || panel === 'simulator')) render()
+})
 applyOptions()
 render()
 requestAnimationFrame(frame)

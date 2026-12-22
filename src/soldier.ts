@@ -1,0 +1,469 @@
+import * as T from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
+import { clone } from 'three/addons/utils/SkeletonUtils.js'
+import { rigId } from './opposition.ts'
+import type { pose } from './playback.ts'
+import { bone, collapse, legPose, reloadCycle, weapons } from './soldierMotion.ts'
+import type { Unit } from './tactics.ts'
+import { paints, visors } from './training.ts'
+
+// Skinned characters driven by the same poses as the block figures in
+// miniatures.ts. The block figures stand in until a model has loaded, and in
+// tests that run without a browser. scripts/assets/soldiers.py prepares the files.
+type Pose = ReturnType<typeof pose>
+type Kit = { body: string; weapon: string; height: number; paint?: number[]; helmet?: number[] }
+// Paint keys are [hue, tolerance, minimum saturation]. A negative hue marks
+// light, unsaturated panels. Heads are never repainted.
+// Helmet fit is [scale, height above the head joint, depth].
+const squad: Kit[] = [
+  { body: 'vale', weapon: 'rifle', height: 1, paint: [0.045, 0.045, 0.6], helmet: [0.185, 0.045, 0.022] },
+  { body: 'kesh', weapon: 'sniper', height: 1, paint: [0.6, 0.1, 0.35], helmet: [0.185, 0.045, 0.022] },
+  { body: 'ix7', weapon: 'pulse', height: 0.99, paint: [-1, 0.2, 0.5], helmet: [0.195, 0.045, 0.022] },
+  { body: 'rook', weapon: 'cannon', height: 1.04, paint: [0.115, 0.05, 0.5], helmet: [0.185, 0.045, 0.022] },
+  { body: 'sira', weapon: 'rifle', height: 0.99, paint: [0.76, 0.09, 0.3], helmet: [0.185, 0.045, 0.022] },
+  { body: 'ax4', weapon: 'railgun', height: 1.06, paint: [0.125, 0.05, 0.5], helmet: [0.195, 0.045, 0.022] },
+]
+function kitOf(u: Unit): Kit {
+  if (u.body === 'drone') return { body: 'drone', weapon: '', height: 1 }
+  if (u.body === 'walker') return { body: 'titan', weapon: 'cannon', height: 1.22 }
+  if (!u.hostile) return squad[u.id]
+  if (u.body === 'veyri')
+    return { body: 'veyri', weapon: u.role === 'Blade' ? 'blade' : u.role === 'Seeker' ? 'sniper' : 'pulse', height: 1.05 }
+  return { body: 'raider', weapon: u.role === 'Gunner' ? 'cannon' : 'rifle', height: u.leader ? 1.05 : 1 }
+}
+
+declare const RANGERS_SOLDIERS: Record<string, string> | undefined
+type Model = {
+  root: T.Object3D
+  at: Record<string, T.Vector3>
+  turn: Record<string, T.Quaternion>
+  extras: Record<string, number[]>
+}
+const models = new Map<string, Model>()
+const waiting = new Map<string, Promise<void>>()
+let loader: GLTFLoader | undefined
+const listeners = new Set<() => void>()
+// Extra fill light for small figures on a dark deck.
+export const fill = { value: 0 }
+export const onModels = (fn: () => void) => listeners.add(fn)
+
+function files(u: Unit) {
+  const kit = kitOf(u)
+  const list = [kit.body]
+  if (kit.weapon && kit.weapon !== 'blade') list.push(kit.weapon)
+  if (!u.hostile && u.helmet) list.push('helmet' + u.helmet)
+  return list
+}
+function load(path: string) {
+  if (!waiting.has(path)) {
+    loader ??= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+    const url = '/soldiers/' + path + '.glb'
+    waiting.set(path, loader
+      .loadAsync(typeof RANGERS_SOLDIERS === 'undefined' ? url : RANGERS_SOLDIERS[url])
+      .then(({ scene }) => {
+        scene.updateMatrixWorld(true)
+        const model: Model = { root: scene, at: {}, turn: {}, extras: {} }
+        scene.traverse((o) => {
+          for (const [k, v] of Object.entries(o.userData)) if (Array.isArray(v)) model.extras[k] = v
+          if (o instanceof T.Bone) {
+            model.at[o.name] = o.getWorldPosition(new T.Vector3())
+            model.turn[o.name] = o.getWorldQuaternion(new T.Quaternion())
+          }
+          if (o instanceof T.Mesh) {
+            o.castShadow = o.receiveShadow = true
+            o.frustumCulled = false
+          }
+        })
+        models.set(path, model)
+      }, () => {
+        waiting.delete(path)
+      }))
+  }
+  return waiting.get(path)!
+}
+// Ask for every model a scene needs. Returns true once they are all here.
+export function muster(units: Unit[], light: boolean) {
+  if (typeof document === 'undefined') return false
+  const missing = [...new Set(units.flatMap(files))].map((f) => (light ? 'light/' : '') + f).filter((f) => !models.has(f))
+  if (!missing.length) return true
+  Promise.all(missing.map(load)).then(() => {
+    if (missing.every((f) => models.has(f))) for (const fn of listeners) fn()
+  })
+  return false
+}
+
+function tinted(source: T.Material, key: number[] | undefined, paint: number, glass: number, top: number, metal: number) {
+  const mat = source.clone() as T.MeshStandardMaterial
+  mat.envMapIntensity = metal
+  const uniforms = {
+    paintKey: { value: new T.Vector3(...(key ?? [0, 0, 2])) },
+    paintColor: { value: new T.Color(paint || 0xffffff) },
+    paintOn: { value: paint && key ? 1 : 0 },
+    glassColor: { value: new T.Color(glass || 0xffffff) },
+    glassOn: { value: glass ? 1 : 0 },
+    headLine: { value: top },
+    fill,
+  }
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms)
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying float vRest;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position.y;')
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+varying float vRest;
+uniform vec3 paintKey, paintColor, glassColor;
+uniform float paintOn, glassOn, headLine, fill;
+vec3 toHsv(vec3 c){
+  vec4 K=vec4(0.,-1./3.,2./3.,-1.);
+  vec4 p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g));
+  vec4 q=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r));
+  float d=q.x-min(q.w,q.y);
+  return vec3(abs(q.z+(q.w-q.y)/(6.*d+1e-5)),d/(q.x+1e-5),q.x);
+}`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+vec3 tone=toHsv(pow(diffuseColor.rgb,vec3(.4545)));
+float dye=0.;
+if(paintKey.x<0.) dye=smoothstep(paintKey.z,paintKey.z+.16,tone.z)*(1.-smoothstep(paintKey.y*.6,paintKey.y,tone.y));
+else{
+  float away=abs(tone.x-paintKey.x); away=min(away,1.-away);
+  dye=(1.-smoothstep(paintKey.y*.7,paintKey.y,away))*smoothstep(paintKey.z*.7,paintKey.z,tone.y)*smoothstep(.12,.24,tone.z);
+}
+dye*=paintOn*(1.-smoothstep(headLine*.985,headLine*1.015,vRest));
+diffuseColor.rgb=mix(diffuseColor.rgb,paintColor*pow(tone.z,2.2)*1.25,dye);
+// Visors, eyes and power cells keep their own light.
+float gleam=smoothstep(.55,.8,tone.y)*smoothstep(.62,.86,tone.z)*(1.-smoothstep(.07,.1,abs(tone.x-.5)));
+diffuseColor.rgb=mix(diffuseColor.rgb,glassColor*pow(tone.z,2.2)*1.1,gleam*glassOn);`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=max(roughnessFactor,.44);')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor*=.55;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+totalEmissiveRadiance+=diffuseColor.rgb*(gleam*1.7+fill);`)
+  }
+  mat.customProgramCacheKey = () => 'soldier'
+  return mat
+}
+
+const v = () => new T.Vector3()
+const basis = new T.Matrix4()
+// The rotation that carries one direction and pole onto another pair.
+function frame(dir: T.Vector3, pole: T.Vector3, out: T.Quaternion) {
+  const y = v().copy(dir).normalize()
+  const x = v().crossVectors(y, pole).normalize()
+  const z = v().crossVectors(x, y)
+  return out.setFromRotationMatrix(basis.makeBasis(x, y, z))
+}
+const qa = new T.Quaternion(), qb = new T.Quaternion()
+const carry = (fromDir: T.Vector3, fromPole: T.Vector3, dir: T.Vector3, pole: T.Vector3) =>
+  frame(dir, pole, new T.Quaternion()).multiply(frame(fromDir, fromPole, qa).invert())
+
+// Place the middle joint of a two-bone limb. The target is pulled in if the
+// limb cannot reach it, and the reached end point is returned.
+function bend(from: T.Vector3, to: T.Vector3, a: number, b: number, pole: T.Vector3, joint: T.Vector3) {
+  const line = v().subVectors(to, from)
+  const reach = Math.min(line.length(), (a + b) * 0.995)
+  line.normalize()
+  const side = v().copy(pole).addScaledVector(line, -pole.dot(line)).normalize()
+  const along = (a * a - b * b + reach * reach) / (2 * reach)
+  joint.copy(from).addScaledVector(line, along).addScaledVector(side, Math.sqrt(Math.max(0, a * a - along * along)))
+  return v().copy(from).addScaledVector(line, reach)
+}
+
+function edge(color: number) {
+  const group = new T.Group()
+  const blade = new T.Mesh(new T.ConeGeometry(0.03, 0.46, 4).rotateX(Math.PI / 2).scale(0.3, 1, 1).translate(0, 0, 0.29),
+    new T.MeshBasicMaterial({ color }))
+  const core = new T.Mesh(new T.ConeGeometry(0.014, 0.42, 4).rotateX(Math.PI / 2).scale(0.5, 1, 1).translate(0, 0, 0.27),
+    new T.MeshBasicMaterial({ color: 0xffffff }))
+  const hilt = new T.Mesh(new T.CylinderGeometry(0.013, 0.016, 0.12, 8).rotateX(Math.PI / 2),
+    new T.MeshStandardMaterial({ color: 0x23182f, metalness: 0.6, roughness: 0.4 }))
+  group.add(blade, core, hilt)
+  return group
+}
+
+const free = new T.Euler(0, 0, 0, 'YXZ')
+const turnOf = (x: number, y: number, z: number, out = new T.Quaternion()) => out.setFromEuler(free.set(x, y, z, 'YXZ'))
+
+function biped(u: Unit, kit: Kit, folder: string) {
+  const model = models.get(folder + kit.body)!
+  const { at, turn, extras } = model
+  const id = rigId(u)
+  const spec = weapons[id] ?? weapons[3]
+  const holder = new T.Group()
+  const root = clone(model.root)
+  root.scale.setScalar(kit.height)
+  holder.add(root)
+  const bones: Record<string, T.Bone> = {}
+  root.traverse((o) => {
+    if (o instanceof T.Bone) bones[o.name] = o
+    if (o instanceof T.Mesh) {
+      const box = o.geometry.boundingBox ?? (o.geometry.computeBoundingBox(), o.geometry.boundingBox!)
+      const line = box.min.y + (box.max.y - box.min.y) * 0.845
+      o.material = tinted(o.material as T.Material, kit.paint, u.hostile ? 0 : paints[u.paint][1], 0, line, 1)
+    }
+  })
+  const extra = (name: string) => v().fromArray(extras[name])
+  const hands = [
+    { side: 'Left', s: 1, palm: extra('leftPalm'), f: extra('leftForward'), n: extra('leftNormal') },
+    { side: 'Right', s: -1, palm: extra('rightPalm'), f: extra('rightForward'), n: extra('rightNormal') },
+  ]
+  const weapon = new T.Group()
+  root.add(weapon)
+  const muzzle = new T.Object3D()
+  const fore = v().set(0, 0, 0.12)
+  let stock = 0.13
+  if (kit.weapon === 'blade') {
+    weapon.add(edge(0x3dffd2))
+    muzzle.position.z = 0.5
+  } else {
+    const gun = models.get(folder + kit.weapon)!
+    const body = clone(gun.root)
+    body.traverse((o) => {
+      if (o instanceof T.Mesh) o.material = tinted(o.material as T.Material, undefined, 0, 0, 1, 1)
+    })
+    weapon.add(body)
+    fore.fromArray(gun.extras.fore)
+    muzzle.position.fromArray(gun.extras.muzzle)
+    const box = new T.Box3().setFromObject(gun.root)
+    stock = -box.min.z
+  }
+  weapon.add(muzzle)
+  if (!u.hostile && u.helmet && kit.helmet) {
+    const shell = clone(models.get(folder + 'helmet' + u.helmet)!.root)
+    shell.traverse((o) => {
+      if (o instanceof T.Mesh)
+        o.material = tinted(o.material as T.Material, squad[0].paint, paints[u.paint][1] || [0xe27a28, 0x4678bc, 0xf1f7fc, 0xcf9a36, 0x9366b9, 0x485164][u.id],
+          visors[u.visor][1], 9e9, 1)
+    })
+    const cap = new T.Group()
+    cap.add(shell)
+    const [scale, y, z] = kit.helmet
+    cap.scale.setScalar(scale)
+    const mount = new T.Group()
+    mount.quaternion.copy(turn.Head).invert()
+    cap.position.set(0, y, z)
+    mount.add(cap)
+    bones.Head.add(mount)
+  }
+
+  const spin: Record<string, T.Quaternion> = {}, spot: Record<string, T.Vector3> = {}
+  for (const name in bones) {
+    spin[name] = new T.Quaternion()
+    spot[name] = v().copy(at[name])
+  }
+  const parent: Record<string, string> = {}
+  for (const name in bones) if (bones[name].parent instanceof T.Bone) parent[name] = bones[name].parent.name
+  const order = Object.keys(bones)
+  const rest = (a: string, b: string) => v().subVectors(at[b], at[a])
+  const follow = (name: string) =>
+    spot[name].copy(at[name]).sub(at[parent[name]]).applyQuaternion(spin[parent[name]]).add(spot[parent[name]])
+  const torso = new T.Quaternion(), gaze = new T.Quaternion(), barrel = new T.Quaternion()
+  const grip = v(), pole = v(), joint = v(), target = v()
+  const shoulderY = at.RightArm.y, shoulderX = -at.RightArm.x
+  const front = v().set(0, 0, 1), back = v().set(0, 0, -1)
+  const legLength = at.LeftUpLeg.y - at.LeftFoot.y
+  const large = kit.body === 'titan'
+  const oneHanded = kit.weapon === 'blade'
+
+  const animate = (p: Pose, phase: number) => {
+    const { run, stride, crouch, shot } = p
+    const reload = reloadCycle(p.reloadTime)
+    const { buckle, roll } = collapse(p.fall)
+    const side = p.recoilSide || 1
+    const strike = p.wind + p.lunge
+    const sway = run * Math.sin(2 * Math.PI * stride)
+    const bob = run * Math.cos(4 * Math.PI * (stride - 0.16))
+    const breath = (1 - run) * (1 - shot.aim) * Math.sin(phase)
+    const aim = Math.max(shot.aim, u.watch ? 0.85 : 0)
+    const low = Math.max(crouch * (1 - roll), 0.6 * buckle * (1 - 0.85 * roll))
+
+    // The body topples from the ankles once the knees have given way.
+    root.rotation.set(-1.46 * roll * roll, 0, side * 0.34 * roll)
+    root.position.set(0, 0.075 * roll * kit.height, 0)
+
+    const settle = legLength * (0.03 + 0.4 * low) + 0.035 * run + 0.014 * bob - 0.0035 * breath + 0.1 * buckle * (1 - roll)
+    spin.Hips.copy(turnOf(0.1 * run + 0.12 * low, -0.24 * (1 - run) + 0.16 * sway, 0.03 * sway))
+    spot.Hips.copy(at.Hips)
+    spot.Hips.y -= settle
+    spot.Hips.x += 0.018 * sway
+    spot.Hips.z -= 0.05 * p.hit + 0.03 * low
+
+    // Standing soldiers blade the torso so both hands can reach the weapon.
+    const lean = p.lean * 0.4
+    const blade = oneHanded ? 0.1 : -(0.42 - 0.12 * run)
+    turnOf(0.06 + 0.26 * p.lunge + 0.24 * run + 0.2 * low + 0.05 * aim - 0.42 * p.hit - shot.kick * spec.climb * 0.5 +
+      0.3 * buckle * (1 - 1.3 * roll) + 0.1 * reload.lift, blade - 0.13 * sway + 0.5 * p.swing + side * 0.4 * p.hit + 0.1 * reload.lift,
+      0.04 * sway - lean - side * 0.2 * p.hit, torso)
+    for (const [name, k] of [['Spine', 0.34], ['Spine1', 0.7], ['Spine2', 1]] as const) {
+      follow(name)
+      spin[name].copy(spin.Hips).slerp(torso, k)
+    }
+    turnOf(0.1 * low - p.pitch * 0.7 + 0.1 * aim + 0.36 * reload.lift + 0.4 * p.flinch - 0.45 * p.hit + 0.3 * buckle * (1 - 1.8 * roll),
+      0.1 * Math.sin(phase * 0.37) * (1 - aim) * (1 - run) - 0.09 * aim + side * 0.3 * p.hit - 0.3 * p.swing,
+      -0.13 * aim - lean * 0.5, gaze)
+    follow('Neck')
+    spin.Neck.copy(torso).slerp(gaze, 0.55)
+    follow('Head')
+    spin.Head.copy(gaze)
+
+    for (const s of [1, -1]) {
+      const name = s > 0 ? 'Left' : 'Right'
+      const hipName = name + 'UpLeg', kneeName = name + 'Leg', footName = name + 'Foot'
+      follow(hipName)
+      const hip = 0.451 - 0.15 * crouch - 0.036 * run - 0.014 * bob
+      const leg = legPose(s, stride, run, crouch, hip)
+      const bent = leg.thigh + leg.knee
+      const lift = hip - bone * (Math.cos(leg.thigh) + Math.cos(bent)) - 0.061
+      const reach = -bone * (Math.sin(leg.thigh) + Math.sin(bent))
+      // Left foot leads while standing. The stance widens as it lowers.
+      const stance = s * (0.055 + 0.05 * low) * (1 - run) * (1 - 0.8 * roll) + 0.02 * s * strike
+      target.copy(at[footName])
+      target.x += s * (0.012 + 0.03 * low + (large ? 0.02 : 0)) * (1 - run)
+      target.y += Math.max(0, lift) / kit.height
+      target.z += (run * reach) / kit.height + stance 
+      const pitch = leg.thigh + leg.knee + leg.ankle
+      target.y += Math.max(0, Math.sin(pitch)) * 0.05
+      const upper = rest(hipName, kneeName), lower = rest(kneeName, footName)
+      pole.set(s * (0.14 + 0.2 * low), 0, 1)
+      const end = bend(spot[hipName], target, upper.length(), lower.length(), pole, joint)
+      spot[kneeName].copy(joint)
+      spin[hipName].copy(carry(upper, front, v().subVectors(joint, spot[hipName]), pole))
+      spin[kneeName].copy(carry(lower, front, v().subVectors(end, joint), pole))
+      spot[footName].copy(end)
+      turnOf(pitch - 0.5 * roll, s * 0.14 * (1 - run) - 0.08 * (1 - run), 0, spin[footName])
+    }
+
+    // Weapon: stock in the shoulder to aim, muzzle low and across to carry.
+    const rise = large ? -0.2 : 0
+    const hold = 1 - aim
+    const carryLow = hold * (1 - run)
+    const lift = reload.lift
+    if (oneHanded) {
+      grip.set(-shoulderX - 0.06 + 0.12 * p.swing, shoulderY - 0.27 + 0.2 * strike, 0.13 + 0.17 * p.lunge - 0.05 * p.wind)
+      turnOf(0.1 - 0.9 * p.wind + 0.35 * p.lunge - 0.5 * run, 0.35 + 0.8 * p.swing, 0, barrel)
+    } else {
+      grip.set(
+        -shoulderX * 0.72 + 0.035 * hold,
+        shoulderY - 0.05 - 0.125 * carryLow - 0.085 * hold * run + rise - 0.03 * lift + 0.05 * strike,
+        at.RightArm.z + 0.045 + Math.min(stock, 0.17) - 0.035 * carryLow + 0.03 * low - shot.kick * spec.recoil * 0.55 +
+          0.13 * p.lunge - 0.05 * p.wind,
+      )
+      turnOf(
+        -p.pitch + 0.42 * carryLow - 0.32 * hold * run + 0.02 * breath - shot.kick * spec.climb * 0.8 - 0.5 * lift -
+          0.2 * p.wind + 0.3 * p.hit + 0.5 * buckle + 0.75 * roll,
+        0.5 * carryLow + 0.85 * hold * run + 1.15 * strike + 0.25 * lift + 0.06 * sway,
+        -0.16 * carryLow - 0.5 * lift - 0.1 * lean, barrel)
+    }
+    // Position follows the chest. Direction stays on the target.
+    turnOf(0, blade, 0, qb).invert()
+    grip.sub(at.Spine2).applyQuaternion(qa.copy(torso).multiply(qb)).add(spot.Spine2)
+    weapon.position.copy(grip)
+    weapon.quaternion.copy(barrel)
+
+    for (const { side: name, s, palm, f, n } of hands) {
+      const shoulder = name + 'Shoulder', armName = name + 'Arm', elbow = name + 'ForeArm', hand = name + 'Hand'
+      follow(shoulder)
+      spin[shoulder].copy(torso)
+      follow(armName)
+      const fingers = v(), normal = v()
+      if (s < 0) {
+        fingers.set(0.12, -0.34, 0.93)
+        normal.set(1, 0.05, -0.1)
+        target.set(-0.012, 0.004, -0.006)
+      } else if (oneHanded) {
+        fingers.set(-0.25, -0.5, 0.8)
+        normal.set(-0.8, -0.3, -0.4)
+        target.set(0, 0, 0)
+      } else {
+        fingers.set(-0.62, 0.1, 0.78)
+        normal.set(-0.1, 1, 0.05)
+        target.copy(fore)
+        target.y -= 0.006
+      }
+      let wrist: T.Vector3
+      const place = () => {
+        fingers.normalize()
+        normal.addScaledVector(fingers, -normal.dot(fingers)).normalize()
+        spin[hand].copy(carry(f, n, fingers, normal))
+        return target.clone().sub(v().subVectors(palm, at[hand]).applyQuaternion(spin[hand]))
+      }
+      if (oneHanded && s > 0) {
+        target.set(shoulderX + 0.1 - 0.07 * p.swing, shoulderY - 0.24, 0.12 + 0.05 * p.wind - 0.09 * p.lunge)
+          .sub(at.Spine2).applyQuaternion(torso).add(spot.Spine2)
+        wrist = place()
+      } else {
+        const local = target.clone()
+        fingers.applyQuaternion(barrel)
+        normal.applyQuaternion(barrel)
+        target.applyQuaternion(barrel).add(grip)
+        if (s > 0 && reload.hold) {
+          // Change magazines: receiver, belt, receiver.
+          const cell = v().set(0.012, -0.03, 0.07).applyQuaternion(barrel).add(grip)
+          const belt = v().set(0.11, at.Hips.y + 0.03, 0.07).sub(at.Hips).applyQuaternion(spin.Hips).add(spot.Hips)
+          target.lerp(cell.lerp(belt, Math.max(reload.reach, reload.withdraw)), reload.hold)
+        }
+        wrist = place()
+        // Shorter arms take the handguard further back.
+        if (s > 0 && !reload.hold) {
+          const span = (rest(armName, elbow).length() + rest(elbow, hand).length()) * 0.985
+          for (let i = 0; i < 12 && wrist.distanceTo(spot[armName]) > span; i++) {
+            local.z -= fore.z * 0.07
+            target.copy(local).applyQuaternion(barrel).add(grip)
+            wrist = place()
+          }
+        }
+      }
+      const upper = rest(armName, elbow), lower = rest(elbow, hand)
+      pole.set(s * (0.55 + (large ? 0.4 : 0)), -1, -0.35 + 0.2 * run)
+      const end = bend(spot[armName], wrist, upper.length(), lower.length(), pole, joint)
+      spot[elbow].copy(joint)
+      const line = v().subVectors(end, joint)
+      spin[armName].copy(carry(upper, back, v().subVectors(joint, spot[armName]), pole))
+      spin[elbow].copy(carry(lower, back, line, pole)).slerp(carry(lower, n, line, normal), 0.45)
+    }
+
+    for (const name of order) {
+      const b = bones[name]
+      const world = qa.copy(spin[name]).multiply(turn[name])
+      if (parent[name]) b.quaternion.copy(qb.copy(spin[parent[name]]).multiply(turn[parent[name]]).invert()).multiply(world)
+      else {
+        b.quaternion.copy(world)
+        b.position.copy(spot[name])
+      }
+    }
+    return muzzle
+  }
+  return { holder, animate }
+}
+
+function drone(u: Unit, kit: Kit, folder: string) {
+  const holder = new T.Group()
+  const hull = new T.Group()
+  const body = clone(models.get(folder + kit.body)!.root)
+  body.position.y = -0.2
+  hull.add(body)
+  hull.scale.setScalar(u.leader ? 0.86 : u.role === 'Hunter' ? 0.68 : 0.74)
+  holder.add(hull)
+  const lamp = u.leader ? 0xffc04a : u.role === 'Marksman' ? 0xd79bff : u.role === 'Hunter' ? 0xff7a2a : 0xff4433
+  const eye = new T.Mesh(new T.SphereGeometry(0.052, 14, 10), new T.MeshBasicMaterial({ color: lamp }))
+  eye.position.set(0, 0.035, 0.335)
+  hull.add(eye)
+  const muzzle = new T.Object3D()
+  muzzle.position.set(0, -0.16, 0.51)
+  hull.add(muzzle)
+  return {
+    holder,
+    animate(p: Pose, phase: number) {
+      hull.position.set(0, 0.56 + 0.04 * Math.sin(phase * 1.35), -p.kick * 0.09)
+      hull.rotation.set(-p.pitch + 0.19 * Math.abs(p.gait) - 0.24 * p.kick, 0, 0.05 * Math.sin(phase) - 0.44 * p.hit)
+      return muzzle
+    },
+  }
+}
+
+export function soldier(u: Unit, light: boolean) {
+  const folder = light ? 'light/' : ''
+  if (!files(u).every((f) => models.has(folder + f))) return
+  const kit = kitOf(u)
+  return u.body === 'drone' ? drone(u, kit, folder) : biped(u, kit, folder)
+}

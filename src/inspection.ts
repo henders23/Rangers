@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { Parts, figure } from './miniatures.ts'
 import { pose, sequence } from './playback.ts'
+import { fill, muster } from './soldier.ts'
 import { deploy, type Cue, type Tactical } from './tactics.ts'
 import type { Roster } from './roster.ts'
 
@@ -64,6 +65,9 @@ function turntable() {
     cancelAnimationFrame(frame)
     const u = preview.units[index]
     parts.reset()
+    parts.light = light
+    fill.value = 0.12
+    muster([u], light)
     const place = figure(parts, u, 0)
     const stance = pose(preview, index, sequence([]), 0)
     place({ ...stance, alive: true, x: 0, y: 0, z: 0, angle: 0, crouch: 0 }, 0, -1)

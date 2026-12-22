@@ -4,6 +4,7 @@ import { buildField } from './fieldScene.ts'
 import { landscape } from './landscape.ts'
 import * as T from 'three'
 import { Parts, figure, joint } from './miniatures.ts'
+import { fill, muster } from './soldier.ts'
 import { tileX, tileZ, sequence, pose } from './playback.ts'
 import { active, cells, moves, type Tactical } from './tactics.ts'
 import type { Ship } from './campaign.ts'
@@ -183,10 +184,12 @@ export class Interior {
   private track = sequence([])
   private start = 0
   private scene: Tactical | undefined
+  private skinned = false
   private last = -Infinity
   private live = false
   private style: DeckStyle = 'vanguard'
   film(t: Tactical, light: boolean) {
+    fill.value = 0.1
     this.track = sequence([])
     if (t.field) buildField(this.floor, t, light, true)
     else if (t.terrain >= 0) landscape(this.floor, t, light, true)
@@ -201,8 +204,12 @@ export class Interior {
   }
   mount(parent: T.Group, t: Tactical, style: DeckStyle, light: boolean, animate: boolean, backWall = true) {
     this.style = style
-    if (this.scene !== t) {
+    fill.value = 0.42
+    const skinned = muster(t.units, light)
+    if (this.scene !== t || this.skinned !== skinned || this.units.light !== light) {
       this.scene = t
+      this.skinned = skinned
+      this.units.light = light
       this.units.reset()
       this.actors = t.units.map((u, i) => figure(this.units, u, i, !!t.field))
       this.track = sequence([])
@@ -230,7 +237,7 @@ export class Interior {
     const t = this.scene!
     const time = animate ? now - this.start : this.track.duration
     const moving = animate && time < this.track.duration
-    if (!reset && !this.live && !moving && (!animate || now - this.last < 95 || now - this.last > 300))
+    if (!reset && !this.live && !moving && (!animate || now - this.last < (this.units.light ? 95 : 40) || now - this.last > 300))
       return false
     if (!reset && moving && now - this.last < 16) return false
     if (animate && fire)

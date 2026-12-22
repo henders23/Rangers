@@ -11,6 +11,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { type Ship } from './campaign.ts'
 import { type Battle, type Shot } from './battle.ts'
 import type { Tactical } from './tactics.ts'
+import { onModels } from './soldier.ts'
 import { Interior, type DeckStyle } from './interior.ts'
 import { tileX, tileZ } from './playback.ts'
 import { Cinema, type Scene } from './cinema.ts'
@@ -350,6 +351,14 @@ export function stageScene(name: Scene, roster: Roster) {
   dirty = true
   resize()
 }
+// Models arrive after the first frame of a scene. Rebuild it around them.
+let refresh = () => {}
+export const onSoldiers = (fn: () => void) => (refresh = fn)
+onModels(() => {
+  playingScene = ''
+  dirty = true
+  refresh()
+})
 export function direct(seconds: number, progress: number) {
   sceneTime = animated() ? seconds : 4
   sceneProgress = animated() ? progress : 0.55
