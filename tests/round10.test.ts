@@ -7,11 +7,12 @@ import { appoint, officers, postMedics } from '../src/command.ts'
 import { bounty, favourite, rivalReport, stops, validRival } from '../src/rival.ts'
 import { signatures } from '../src/signature.ts'
 import { profiles } from '../src/roster.ts'
-import { act, canAce, chance, distance, endTurn, expand, living, spotted, storyDeck, storySite, strike, updateSight, type Tactical } from '../src/tactics.ts'
+import { act, canAce, canThrow, chance, distance, endTurn, expand, living, spotted, storyDeck, storySite, strike, updateSight, type Tactical } from '../src/tactics.ts'
 import { fieldCells } from '../src/battlefield.ts'
 
-function deck(id: number, xp = 120, stop = 'sanctuary') {
+function deck(id: number, xp = 120, stop = 'sanctuary', met = 1) {
   const g = newGame()
+  g.rival.met = met
   const m = g.roster.members[id]
   Object.assign(m, { hired: true, xp, rank: 2 })
   g.roster.slots = [id, ...[0, 1, 2].filter((x) => x !== id)].slice(0, 3)
@@ -93,7 +94,7 @@ test('Crane leaves when it stops being worth it, unless you pin her', () => {
     assert.equal(rivalReport(g, t, true).length, 0)
     assert.equal(g.rival.fate, pinned ? 'cell' : '')
     assert.equal(g.credits - credits, pinned ? bounty : 0)
-    assert.equal(g.rival.file.grenade, 3)
+    assert.equal(g.rival.file.grenade, 6)
     assert.ok(validRival(g.rival))
     const next = storyDeck('sanctuary', true, g.roster)
     expand(next, 'outpost')
@@ -135,10 +136,62 @@ test('whoever has the conn gets one order', () => {
     assert.equal(b.call.left, 0)
     const e = b.enemies[0]
     const checks: (() => boolean)[] = [
-      () => b.hp === Math.min(b.full, was.hp + 20), () => b.shield === b.cap, () => b.doors > 0, () => b.rush > 0, () => b.clean,
+      () => b.hp === Math.min(b.full, was.hp + 20), () => b.shield === Math.min(b.cap, 1 + Math.round(b.cap * 0.6)), () => b.doors > 0, () => b.rush > 0, () => b.clean,
       () => b.ammo === b.kit.ammo && e.hp < was.foe[0].hp, () => e.shield === 0 && e.generator < was.foe[0].generator, () => b.ghost > 0,
       () => e.timer > was.foe[0].timer, () => e.next > was.foe[0].next,
     ]
     assert.ok(checks[id](), officers[id].name)
   }
+})
+
+test('the first time, she always gets away, and she says so', () => {
+  const { g, t } = deck(0, 120, 'toll', 0)
+  const u = t.units.find((v) => v.name === 'Crane')!
+  assert.match(t.stop, /Don’t get up/)
+  assert.match(deck(0, 120, 'toll', 1).t.stop, /You again/)
+  Object.assign(u, { inbound: false, hp: 2, alert: true, suppressed: true })
+  endTurn(t, () => 0.99)
+  assert.ok(u.gone && !u.yielded)
+  rivalReport(g, t, true)
+  assert.equal(g.rival.met, 1)
+})
+test('nobody kneels in the doorway', () => {
+  const { t } = deck(0, 120, 'toll')
+  const u = t.units.find((v) => v.name === 'Crane')!
+  for (const w of t.units) if (w.pos === t.exit) w.pos = t.objective + 1
+  Object.assign(u, { inbound: false, hp: 2, alert: true, suppressed: true, pos: t.exit })
+  endTurn(t, () => 0.99)
+  assert.ok(u.yielded)
+  assert.notEqual(u.pos, t.exit)
+})
+test('a kill box and an overwatch add up, and a grenade gives Sira away', () => {
+  const { t } = deck(5)
+  const u = t.units[0]
+  u.ap = 3
+  act(t, 'watch')
+  const alone = u.watch
+  Object.assign(u, { ap: 3, watch: 0 })
+  t.selected = 0
+  act(t, 'ace')
+  t.selected = 0
+  u.ap = 3
+  act(t, 'watch')
+  assert.equal(u.watch, alone + 1)
+  const { t: s } = deck(4)
+  face(s)
+  act(s, 'ace')
+  s.units[0].grenade = true
+  const at = fieldCells.find((p) => distance(p, s.units[0].pos, s.field) === 3 && canThrow(s, p))!
+  act(s, 'grenade', at)
+  assert.equal(s.units[0].unseen, false)
+})
+test('she only cares what you have done lately', () => {
+  const g = newGame()
+  g.rival.met = 1
+  g.rival.file = { grenade: 0, watch: 8, melee: 0, long: 0 }
+  const t = storyDeck('sanctuary', true, g.roster)
+  t.habits.grenade = 4
+  const [line] = rivalReport(g, t, true)
+  assert.match(line, /stopped waiting/)
+  assert.equal(favourite(g.rival), 'grenade')
 })

@@ -1,6 +1,6 @@
 import type { Campaign } from './campaign.ts'
 import { summon, type Tactical } from './tactics.ts'
-import { briefed, expected } from './rival.ts'
+import { briefed, expected, opener } from './rival.ts'
 import { onWatch } from './quarters.ts'
 import { profiles } from './roster.ts'
 import { plights, sideJobs } from './sidejobs.ts'
@@ -119,7 +119,10 @@ export function brace(g: Campaign, t: Tactical, mission = '') {
       const at = t.units.findLastIndex((u) => u.inbound && !u.leader)
       if (at >= 0) t.units.splice(at, 1)
     }
-    if (expected(g, mission)) summon(t, mission, g.rival.level)
+    if (expected(g, mission)) {
+      t.elusive = !g.rival.met
+      summon(t, g.rival.level, opener(mission, g.rival.met))
+    }
     t.wise = briefed(g, t.chore)
   }
   const second = t.units.find((u) => u.lead)
@@ -808,6 +811,7 @@ export function legacy(g: Campaign) {
   if (d['side-auction'] === 'rammed') say('side-auction', 'Lot Four is a debris field, with a charted name. AX-4 asked for the name to be a number: eleven hundred.')
   if (g.rival.fate === 'cell') say('side-crane', 'Crane did your books, in the end. She found four hundred credits you didn’t know you had.')
   if (g.rival.fate === 'shot') say('side-crane', 'The Concession’s written off its loss adjuster. It was under “sundries”.')
+  if (g.rival.fate === 'dead') say('side-crane', 'Crane’s folder turned up in a sale. Somebody bid four times what it was worth. Nobody saw their face.')
   if (!g.rival.fate && g.rival.met > 1) say('side-crane', 'There’s a book about you. It’s very accurate. It’s by somebody called Crane.')
   const said = g.quarters.told
   if (said.stowaway === 'gun') say('quarters', 'The stowaway makes corporal. She’s never found out what Vale crossed off her file, or how many times.')

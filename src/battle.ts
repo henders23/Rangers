@@ -375,7 +375,7 @@ export function callOut(b: Battle) {
     for (const d of b.deck.damage) Object.assign(d, { kind: '', remaining: 0 })
     b.hp = Math.min(b.full, b.hp + 20)
   }
-  if (id === 1) b.shield = b.cap
+  if (id === 1) b.shield = Math.min(b.cap, b.shield + Math.round(b.cap * 0.6))
   if (id === 2) b.doors = 10
   if (id === 3) b.rush = 10
   if (id === 4) b.clean = true
@@ -385,7 +385,10 @@ export function callOut(b: Battle) {
   }
   if (id === 7) b.ghost = 4
   if (id === 8) for (const x of b.enemies) x.timer += 5
-  if (id === 9) for (const x of b.enemies) if (heavy(x)) x.next = x.volleys + 3
+  if (id === 9) for (const x of b.enemies) {
+    x.timer += 3
+    if (heavy(x)) x.next = x.volleys + 3
+  }
   if (id === 5) for (let n = 0; n < 2 && !outcome(b); n++) hit(b, b.kit.torpedo, 'p', true)
   b.event = calls[id].line + ' ' + calls[id].name + '.'
 }
@@ -563,10 +566,10 @@ export function step(b: Battle, seconds: number, random = Math.random) {
         return
       }
       const miss =
-        ally === undefined && !alone &&
-        (b.burn > 0 || b.ghost > 0 || (!b.broadside &&
+        ally === undefined && (b.ghost > 0 || !alone &&
+        (b.burn > 0 || (!b.broadside &&
         !b.deck.damage[2].kind &&
-        random() < 0.13 * (1.2 - 0.4 * b.range) * b.power[2] + (b.power[2] ? b.kit.evade : 0)))
+        random() < 0.13 * (1.2 - 0.4 * b.range) * b.power[2] + (b.power[2] ? b.kit.evade : 0))))
       b.shots.push({
         heavy: big,
         from: 'e' + i,

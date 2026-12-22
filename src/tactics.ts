@@ -1,6 +1,6 @@
 import { sideJobs } from './sidejobs.ts'
 import { signatures } from './signature.ts'
-import { nerve as patienceOf, opener, quits, role as adjuster, type Habit } from './rival.ts'
+import { quits, role as adjuster, type Habit } from './rival.ts'
 import { raids, setPieces, shockDamage, strikeTeam, raidWave, waveRound, type Raid, type StoryPlan } from './operations.ts'
 import { equipEnemy, staff, missionForce, shipForce, type Body, type Force, type Faction } from './opposition.ts'
 import { fieldCells, fieldWidth, heightAt, installField, passable, type Battlefield, type Site } from './battlefield.ts'
@@ -87,6 +87,7 @@ function unit(name: string, pos: number, hp: number, hostile = false) {
     unseen: false,
     ward: false,
     loaded: 0,
+    boxed: 0,
     // Crane doesn't die. She has another appointment.
     gone: false,
     filed: false,
@@ -167,7 +168,9 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
     limit: 0,
     // Which story deck this is, and the other job that's going on there.
     chore: '',
+    // What Crane says at the door, and whether this is the time she always gets away.
     stop: '',
+    elusive: false,
     side: undefined as { id: string; pos: number; by: number; state: 'open' | 'good' | 'bad' | 'lost' } | undefined,
     // Something out of a box from Mrs Thrale.
     rush: false,
@@ -527,14 +530,22 @@ export function canAce(t: Tactical, v?: Unit) {
   if (signatures[u.id]?.aim) return (v ? [v] : foes).some((e) => e.hostile && !!e.hp && !e.yielded && spotted(t, e.pos) &&
     (u.id === 1 ? distance(u.pos, e.pos, t.field) <= 14 && visible(t, u.pos, e.pos) : !!charge(t, u, e)))
   if (v) return false
-  if (u.id === 2) return t.units.some((w) => !w.hostile && (w.hp ? w.hp < w.max : fallen(t, u, w)))
+  if (u.id === 2) return t.units.some((w) => fallen(t, u, w)) || (t.units.every((w) => w.hostile || w.hp) && living(t, false).some((w) => w.hp < w.max))
   if (u.id === 3) return foes.some((e) => !e.suppressed && visible(t, u.pos, e.pos))
   if (u.id === 5) return living(t, true).length > 0
-  if (u.id === 10) return foes.some((e) => talked(e))
+  if (u.id === 10) return foes.some((e) => talked(t, e))
   return true
 }
+// Hands up, and out of the doorway. Somebody has to get past.
+function surrender(t: Tactical, e: Unit) {
+  e.yielded = true
+  if (!t.field || e.pos !== t.exit) return
+  const aside = [...approach(t, t.exit, true)].filter(([p]) => p !== t.exit && p !== t.objective && !t.field!.live.includes(p) && !t.field!.steps.includes(p) && !t.cover.includes(p) && !t.units.some((v) => v.hp && v.pos === p))
+    .sort((a, b) => a[1] - b[1])[0]
+  if (aside) e.pos = aside[0]
+}
 const flesh = (e: Unit) => e.body === 'human' || e.body === 'veyri'
-const talked = (e: Unit) => e.suppressed && (flesh(e) ? e.hp <= e.max * 0.6 && !e.leader : true)
+const talked = (t: Tactical, e: Unit) => e.suppressed && (flesh(e) ? !t.executed && e.hp <= e.max * 0.75 && !e.leader && !(t.elusive && e.role === adjuster) : true)
 const fallen = (t: Tactical, u: Unit, w: Unit) => !w.hostile && !w.hp && distance(u.pos, w.pos, t.field) <= 2 && !t.units.some((x) => x.hp && x.pos === w.pos)
 // The last tile Ossa stands on, and how she's getting there.
 function charge(t: Tactical, u: Unit, e: Unit) {
@@ -568,11 +579,14 @@ function showOff(t: Tactical, u: Unit, v: Unit | undefined, random: () => number
     u.unseen = true
     u.ap++
   }
-  if (u.id === 5) for (const w of squad) w.watch++
+  if (u.id === 5) for (const w of squad) {
+    w.watch++
+    w.boxed++
+  }
   if (u.id === 6) {
     if (u.grenade) u.spare++
     else u.grenade = true
-    u.loaded = 4
+    u.loaded += 4
   }
   if (u.id === 7) {
     for (const to of charge(t, u, v!)!) {
@@ -591,17 +605,17 @@ function showOff(t: Tactical, u: Unit, v: Unit | undefined, random: () => number
     for (const e of t.units) if (e.hostile) e.accuracy -= 8
   }
   if (u.id === 10) {
-    for (const e of foes.filter(talked)) {
+    for (const e of foes.filter((e) => talked(t, e))) {
       if (flesh(e)) {
-        e.yielded = true
+        surrender(t, e)
         e.loose = 0
       } else injure(t, u, e, 3)
       done += (done ? ', ' : '') + e.name
     }
   }
   if (u.id === 11) {
-    t.meds += 2
     for (const w of squad) {
+      w.hp = Math.min(w.max, w.hp + 2)
       if (w.grenade) w.spare++
       else w.grenade = true
     }
@@ -613,7 +627,7 @@ export const pinPower = (u: Unit) => u.role === 'Suppressor' ? (specialist(u) ? 
 export const soak = (v: Unit, damage: number) =>
   v.role === 'Loader' && damage > 1 && v.soaked < 2 ? Math.max(1, damage - (specialist(v) ? 2 : 1)) : damage
 // She comes in with the second team, or by herself if there isn't one.
-export function summon(t: Tactical, stop: string, level: number) {
+export function summon(t: Tactical, level: number, line: string) {
   if (!t.field || t.drill || t.units.some((u) => u.role === adjuster)) return
   const doors = t.units.filter((u) => u.inbound)
   const walk = approach(t, t.exit, true), used = new Set(t.units.map((u) => u.pos))
@@ -622,8 +636,8 @@ export function summon(t: Tactical, stop: string, level: number) {
   if (pos === undefined) return
   const u = unit('Crane', pos, 14 + 4 * level, true)
   Object.assign(u, { role: adjuster, body: 'human', speed: 4, range: 8, accuracy: 5 + 4 * level, power: 3 + Number(level > 1), hp: 0, inbound: true })
-  u.intel = 'The loss adjuster. At ' + Math.floor(u.max * patienceOf) + ' HP or less she leaves on her next turn. Nothing kills her unless she’s pinned, and if she’s pinned when she wants to leave she gives up.'
-  t.stop = stop
+  u.intel = 'The loss adjuster. She leaves when it starts to hurt. ' + (t.elusive ? 'You won’t catch her tonight.' : 'Pin her or she gets away.')
+  t.stop = line
   t.units.push(u)
   if (!t.wave && !(t.extraction && !t.raid)) t.wave = waveRound
 }
@@ -684,7 +698,7 @@ function injure(t: Tactical, u: Unit, v: Unit, damage: number) {
   v.hp = Math.max(0, v.hp - soak(v, damage))
   v.wounds++
   // She always has a way out, unless you've pinned her down.
-  if (v.role === adjuster && !v.suppressed && !v.yielded) v.hp = Math.max(1, v.hp)
+  if (v.role === adjuster && (!v.suppressed || t.elusive) && !v.yielded) v.hp = Math.max(1, v.hp)
   // Someone who would walk into fire for you does, once a mission, and gets up again.
   if (!v.hp && v.devoted) {
     v.devoted = false
@@ -852,7 +866,7 @@ export function act(
     if (!t.intel && t.units.some((e) => e.inbound)) {
       t.intel = true
       if (t.extraction && !t.raid) {
-        t.grace = 1
+        t.grace++
         t.log += ' They talk. The second team will be a round late.'
       } else {
         t.wave++
@@ -912,7 +926,7 @@ export function act(
               : t.green ? 'Notice served. The lights go out, one deck at a time.' : 'Bridge secured.'
     }
   } else if (cmd === 'watch' && living(t, true).length) {
-    u.watch = Math.max(u.watch, reactionShots(u))
+    u.watch = reactionShots(u) + u.boxed
     t.habits.watch++
     u.ap = 1
     t.log = u.name + ' on overwatch. Will fire on enemy movement.'
@@ -943,6 +957,8 @@ export function act(
     u.support++
     t.log = 'Field repair on ' + weak.name + '.'
   } else return
+  // Nobody misses that.
+  if (cmd === 'grenade' || cmd === 'break' || cmd === 'execute') u.unseen = false
   updateSight(t)
   u.ap--
   waver(t)
@@ -1082,8 +1098,8 @@ export function endTurn(t: Tactical, random = Math.random) {
     // A sentry in an unobserved room holds its post until the squad makes contact.
     if (!spotted(t, e.pos) && !e.alert) continue
     if (e.role === adjuster && quits(e)) {
-      if (e.suppressed) {
-        e.yielded = true
+      if (e.suppressed && !t.elusive) {
+        surrender(t, e)
         e.loose = 0
         events.push('Crane puts the folder down and her hands up')
       } else {
@@ -1158,7 +1174,7 @@ export function endTurn(t: Tactical, random = Math.random) {
         v.alert = true
         v.arrived = t.round + 1
         v.hp = v.max
-        events.unshift(v.role === adjuster ? 'A woman in a grey coat, with a folder · ' + opener(t.stop) : 'Reinforcement · ' + v.role)
+        events.unshift(v.role === adjuster ? 'A woman in a grey coat, with a folder · ' + t.stop : 'Reinforcement · ' + v.role)
       }
     }
     if (t.raid && !events.length) events.push('Advance to the objective. Use the cyan stairs to change levels.')
@@ -1201,6 +1217,7 @@ export function endTurn(t: Tactical, random = Math.random) {
     u.watch = 0
     u.soaked = 0
     u.unseen = u.ward = false
+    u.boxed = 0
   }
   t.selected = Math.max(
     0,

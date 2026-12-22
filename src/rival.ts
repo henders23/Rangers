@@ -18,9 +18,9 @@ export const bounty = 600
 // She goes when it stops being worth it.
 export const nerve = 0.4
 export const advice: Record<Habit, { seen: string; done: string }> = {
-  grenade: { seen: 'You like grenades', done: 'They’re wearing padded coats. Your grenades do 2 less damage' },
+  grenade: { seen: 'You like grenades', done: 'They’ve been told to get down. Your grenades do 2 less damage' },
   watch: { seen: 'You like to sit and wait for them', done: 'They know where you’ll be pointing. Your overwatch loses 20 aim' },
-  melee: { seen: 'You like to get close', done: 'They’re carrying knives. Every melee strike costs you 2 HP' },
+  melee: { seen: 'You like to get close', done: 'They’ve been told to hit back. Every melee strike costs you 2 HP' },
   long: { seen: 'You like to keep your distance', done: 'They’ve been told to keep moving. Your shots past 6 tiles lose 15 aim' },
 }
 const openers = [
@@ -29,7 +29,13 @@ const openers = [
   '“That’s company property you’re carrying. So’s Adair.”',
   '“Nobody’s paying me for this one. I want to see how it comes out.”',
 ]
-export const opener = (id: string) => openers[Math.max(0, stops.indexOf(id))]
+export const opener = (id: string, met: number) => openers[!met ? 0 : id === 'ledger' ? 2 : id === 'signal' ? 3 : 1]
+const dropped: Record<Habit, string> = {
+  grenade: 'You’ve stopped throwing things.',
+  watch: 'You’ve stopped waiting for them.',
+  melee: 'You’ve stopped getting close.',
+  long: 'You’ve stopped keeping your distance.',
+}
 export const favourite = (r: Rival): Habit | undefined => {
   const top = habits.toSorted((a, b) => r.file[b] - r.file[a])[0]
   return r.file[top] ? top : undefined
@@ -43,11 +49,15 @@ export const quits = (u: Unit) => u.hp <= u.max * nerve
 export function rivalReport(g: Campaign, t: Tactical | undefined, won: boolean) {
   if (!t || t.drill) return []
   const r = g.rival
-  for (const k of habits) r.file[k] += t.habits[k]
+  const before = favourite(r)
+  // She only cares what you've done lately. You only get so many grenades, so those count double.
+  if (habits.some((k) => t.habits[k])) for (const k of habits) r.file[k] = Math.floor(r.file[k] / 2) + t.habits[k] * (k === 'grenade' ? 2 : 1)
+  const after = favourite(r)
+  const news = atLarge(g) && before && after && before !== after ? ['A postcard, no return address: “' + dropped[before] + ' Who told you?” She’s started a new page. ' + advice[after].seen + '.'] : []
   // Tonight's work is on file. Asking twice doesn't count it twice.
   t.habits = { grenade: 0, watch: 0, melee: 0, long: 0 }
   const u = t.units.find((v) => v.role === role)
-  if (!u || r.fate || u.filed) return []
+  if (!u || r.fate || u.filed) return news
   u.filed = true
   if (u.inbound) return won ? ['You were gone before the loss adjuster got there. She left her card on the door.'] : []
   r.met++

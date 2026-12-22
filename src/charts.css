@@ -669,3 +669,12 @@ body:has(canvas.survey) #sky:after {
 .portrait.tolliver {
   background: url(/stills2.webp) 87.27% 100% / 711.1% 200%;
 }
+/* She got the bit of the sheet he wasn't using. */
+.portrait.crane {
+  background: url(/stills2.webp) 100% 81.82% / 914.3% 257.2%;
+}
+.transmission p.effect {
+  margin-top: 5px;
+  font-style: normal;
+  color: #c9d3de;
+}
