@@ -885,3 +885,48 @@ body:has(.fight:not(.tactical)) #feedback {
   padding: 3px 7px;
   font-size: 12px;
 }
+/* Somebody's on the radio. It never gets in the way of a click. */
+.radio {
+  position: absolute;
+  z-index: 4;
+  top: calc(var(--head) + 14px);
+  left: 24px;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  box-sizing: border-box;
+  width: min(420px, 34vw);
+  padding: 11px 15px 12px 12px;
+  background: #081220eb;
+  border-left: 3px solid var(--gold);
+  box-shadow: 0 10px 30px #0009;
+  pointer-events: none;
+}
+.fight:not(.tactical) .radio {
+  top: calc(var(--head) + 122px);
+}
+body:has(.fight:not(.tactical) .radio) #feedback {
+  top: calc(var(--head) + 246px);
+}
+.radio .portrait,
+.radio .set {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+.radio .set {
+  display: grid;
+  place-items: center;
+  color: var(--gold);
+  background: #ffb34a14;
+  border: 1px solid #ffb34a44;
+}
+.radio .set svg {
+  width: 20px;
+  height: 20px;
+}
+.radio p {
+  margin: 3px 0 0;
+  font-size: 16px;
+  line-height: 1.4;
+}

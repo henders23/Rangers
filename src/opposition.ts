@@ -12,7 +12,7 @@ export const shipForce = (ship: Ship): Faction =>
 export function missionForce(id: string, rescues: number): Force {
   if (id.startsWith('lifeline-') && rescues > 0) return factions[(rescues - 1) % factions.length]
   if (['relay', 'signal', 'voices', 'ledger'].includes(id)) return 'machine'
-  if (['witness', 'toll', 'errand', 'ninth'].includes(id)) return 'human'
+  if (['witness', 'toll', 'errand', 'ninth', 'levy'].includes(id)) return 'human'
   if (id === 'sanctuary') return 'veyri'
   return 'security'
 }

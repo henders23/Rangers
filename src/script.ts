@@ -14,6 +14,7 @@ const amends = [
 ]
 // Whoever you'd least like to have left behind.
 const faces = [
+  ['levy', 'names', 'Thirty-one machines held the hangar door. When it was over they fell in and called their own names out.'],
   ['convoy', 'yours', 'The boy who used to sleep in your cabin read out the ranges on the radio, and he didn’t get one wrong.'],
   ['echo', 'pull', 'Dace Morrow put his lifeboat between you and a cruiser. He’d shut his eyes, he says.'],
   ['rescue', 'home', 'Ishael drove her shuttle straight through the middle of it, twice, for other people’s wounded.'],

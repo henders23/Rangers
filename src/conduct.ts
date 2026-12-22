@@ -417,6 +417,19 @@ export const reckonings: Record<string, Reckoning> = {
         after: 'The new owner’s delighted. He says you can’t get people like that any more. The steward asks him about supper.' },
     ],
   },
+  levy: {
+    heading: 'Thirty-one',
+    text: 'They’ve formed up on your hangar deck in two rows, with gaps in them where the others would be. The signaller wants to know who’s relieved them, and what their orders are. There’s a list of names in your pocket, and a boy’s name for every one of these. There’s also a man on the radio who paid for them, in good faith, by the ton.',
+    speaker: V, line: 'I’ll do it. Whatever it is you’re going to tell them, I’ll say it. It should be me.',
+    options: [
+      { id: 'names', label: 'Give them their names', detail: 'All two hundred and six. Then ask them what they want.', mercy: 2, morale: 4, trust: [[V, 2], [X, 1], [A, 1]],
+        after: 'Vale reads. It takes her most of the night. When she gets to Private Colin Dobbs, one of them puts its hand up, and then it looks at its hand. In the morning they ask for a lift to Palisade. One of them’s remembered a dog.' },
+      { id: 'stand', label: 'Tell them they’re relieved', detail: 'It’s what they’ve been waiting for. You needn’t say the rest.', mercy: 1, trust: [[V, 1], [K, 1], [X, -1]],
+        after: 'Vale gives the order in her best voice. Thirty-one rifles go down on the deck, all at once. They’ve got jobs at Haven now, on the lifts. Every so often one of them asks IX-7 if there’s something that it ought to know.' },
+      { id: 'weight', label: 'Honour the sale', detail: 'He’s got a receipt.', dread: 4, credits: 1100, trust: [[V, -3], [X, -2], [A, -2]],
+        after: 'They march onto the barge in step. The signaller asks Vale if she’s coming too. She’s in the airlock for six minutes afterwards, with the light off. You timed it. You don’t know why you timed it.' },
+    ],
+  },
   muster: {
     heading: 'After the roads',
     text: 'The roads are full of lifeboats. Half are people who came because you asked. The other half are Concession crews on a day rate, and their contracts ended when their ships did. There’s about an hour of air out there, and it isn’t evenly spread.',
@@ -800,6 +813,9 @@ export function legacy(g: Campaign) {
   if (d.errand === 'bonus') say('errand', 'Somebody leaves a slipper on Vanguard’s ramp every time she docks at Haven. It’s always the left one.')
   if (d.ledger === 'names') say('ledger', 'Wren Adair keeps the books for the Fund now. They’re exact, and every number’s got a name next to it.')
   if (d.ninth === 'tell' || d.ninth === 'wages') say('ninth', 'The Perpetuity’s a restaurant. You can’t get a table. The cook closes one day a year for a birthday.')
+  if (d.levy === 'names') say('levy', 'Private Colin Dobbs went home. His little sister’s older than he is now. She’d kept the dog’s lead.')
+  if (d.levy === 'stand') say('levy', 'The lifts at Haven have never once broken down. The attendants all stand up when Vale gets in.')
+  if (d.levy === 'weight') say('levy', 'Vale’s got a girder in her cabin. She found out where the barge went, and that was what was left.')
   if (d.muster === 'claim') say('muster', 'The lifeboat channel at Haven has a recording on it now. It says to try somebody else.')
   if (d.muster === 'everyone') say('muster', 'There’s a reunion every year, sixty-one boats, both sides. There are three empty moorings, and nobody parks in them.')
   if (d.signal === 'cover') say('signal', 'There’s a medal ceremony for the listening post. Two of the kids don’t turn up. One of them has started talking.')
@@ -855,6 +871,7 @@ const remarks: Record<string, [speaker: number, line: string]> = {
   witness: [X, 'She has been awake for seventy years or for one hour. I have packed for both.'],
   vault: [A, 'I stood guard outside a room like that. They told me it was empty.'],
   convoy: [R, 'You put people on boats, and they look at you. Don’t look back, that’s my advice.'],
+  levy: [V, 'I’m not after being forgiven. I’d just like them to be able to stop.'],
   sanctuary: [K, 'My grandmother’s in a hill like this. I used to go and tell her my marks. It is a strange place to bring a gun.'],
   heir: [A, 'If it asks who I am, do not tell it. I would like to be the first to know.'],
   toll: [R, 'Four hundred ships a day through here, and one bloke with a kettle. Somebody’s doing very well.'],

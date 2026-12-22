@@ -150,6 +150,8 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
     defending: false,
     extraction: false,
     carrier: -1,
+    // Who the squad's come to fetch.
+    casualty: 'the engineer',
     exit: 32,
     objective: -1,
     walls: rescue ? [20, 35] : [19, 28],
@@ -397,7 +399,7 @@ function settleHere(t: Tactical, bad: boolean) {
   if (way.trick === 'wait' && t.limit) t.limit++
 }
 // Story jobs have their own idea of how hard they are, so getting better at this means something.
-const tiers: Record<string, number> = { relay: 0.3, voices: 1, witness: 1.6, sanctuary: 2, toll: 2.4, errand: 2.6, ledger: 2.8, ninth: 3, signal: 3 }
+const tiers: Record<string, number> = { relay: 0.3, voices: 1, levy: 2.4, witness: 1.6, sanctuary: 2, toll: 2.4, errand: 2.6, ledger: 2.8, ninth: 3, signal: 3 }
 // Every deck past the drills starts with a full fire team and has a second
 // one on the way.
 function reinforce(t: Tactical) {
@@ -907,7 +909,7 @@ export function act(
       // Lifting Adair trips something. The building starts locking its doors.
       t.limit = t.chore === 'ledger' ? Math.max(t.limit, t.round + t.lockdown) : 0
       t.objective = t.exit
-      t.log = u.name + (t.raid ? ' has the hostage.' : (t.chore === 'ledger' ? ' has Adair.' : ' has the engineer.')) + ' Return to the green airlock.'
+      t.log = u.name + (t.raid ? ' has the hostage.' : ' has ' + t.casualty + '.') + ' Return to the green airlock.'
     } else if (t.raid === 'sabotage') {
       // Cutting the line is the easy half.
       t.fuse = t.round + 2
@@ -922,7 +924,7 @@ export function act(
           : t.post ? 'The channel is open.' : t.derelict
             ? 'Recorder recovered.'
             : t.extraction
-              ? 'Engineer recovered.'
+              ? t.casualty[0].toUpperCase() + t.casualty.slice(1) + ' recovered.'
               : t.green ? 'Notice served. The lights go out, one deck at a time.' : 'Bridge secured.'
     }
   } else if (cmd === 'watch' && living(t, true).length) {
@@ -1184,7 +1186,7 @@ export function endTurn(t: Tactical, random = Math.random) {
     (living(t, true).length
       ? t.field ? living(t, true).some((e) => spotted(t, e.pos)) ? 'You can see them. They’re holding their fire.' : 'No fire detected. Sweep the dark rooms for contacts.' : 'Drones advancing.'
       : t.extraction
-        ? 'Deck clear. Return the engineer to the airlock.'
+        ? 'Deck clear. Return ' + t.casualty + ' to the airlock.'
         : t.terrain >= 0
           ? 'Landing zone clear. Collect the sample at the gold marker.'
           : t.derelict
@@ -1229,7 +1231,7 @@ export function endTurn(t: Tactical, random = Math.random) {
 // Where each story job happens, and a layout that changes with the day.
 export function storySite(id: string, rescues: number): Site {
   if (id.startsWith('lifeline-')) return (['hangar', 'lab', 'station', 'wreck'] as const)[rescues % 4]
-  return id === 'witness' ? 'wreck' : id === 'sanctuary' ? 'outpost' : ['rescue', 'voices'].includes(id) ? 'lab' : id === 'errand' ? 'marigold' : id === 'ledger' ? 'counting' : id === 'heir' ? 'foundry' : 'station'
+  return id === 'witness' ? 'wreck' : id === 'sanctuary' || id === 'levy' ? 'outpost' : ['rescue', 'voices'].includes(id) ? 'lab' : id === 'errand' ? 'marigold' : id === 'ledger' ? 'counting' : id === 'heir' ? 'foundry' : 'station'
 }
 export const daySeed = (id: string, day: number) => {
   let h = 2166136261 ^ day
@@ -1237,7 +1239,7 @@ export const daySeed = (id: string, day: number) => {
   return (h ^ (h >>> 13)) >>> 0
 }
 export function storyDeck(id: string, kits: boolean, roster: Roster) {
-  const rescue = id === 'witness' || id === 'ledger' || id.startsWith('lifeline-')
+  const rescue = id === 'witness' || id === 'ledger' || id === 'levy' || id.startsWith('lifeline-')
   const t = rescue ? extraction(kits, roster) : deploy(id === 'rescue', kits, roster)
   t.force = missionForce(id, roster.rescues)
   t.tier = tiers[id]
@@ -1249,14 +1251,20 @@ export function storyDeck(id: string, kits: boolean, roster: Roster) {
     sanctuary: [4, 9, 13, 18, 21, 28, 33, 37, 43],
     errand: [3, 10, 14, 17, 19, 27, 30, 36, 42],
     ledger: [2, 9, 12, 17, 20, 27, 31, 35, 43],
+    levy: [3, 10, 14, 17, 19, 27, 30, 36, 42],
     signal: [1, 4, 11, 14, 17, 12, 26, 29, 34, 38, 45],
   }
   if (maps[id]) {
     t.cover = maps[id]
     t.walls = [t.cover[2], t.cover[5], t.cover[7]]
-    if (id === 'witness' || id === 'ledger') t.objective = 37
+    if (id === 'witness' || id === 'ledger' || id === 'levy') t.objective = 37
+    if (id === 'levy') {
+      t.casualty = 'the signaller'
+      t.log = 'Find the signaller at the gold marker. Get back to the shuttle, on the green one.'
+    }
     if (id === 'ledger') {
       t.look = 'archive'
+      t.casualty = 'Adair'
       t.log = 'Find Adair at the gold marker. Get back to the green airlock.'
     }
     if (id === 'errand') {

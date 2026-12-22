@@ -1,7 +1,7 @@
 // One mixer for effects, narration and music. Browsers keep audio locked until
 // the first click or key press, so requests made earlier start at that moment.
 export const effects = [
-  'alert', 'armor', 'battery', 'blade', 'blast', 'click', 'collapse', 'defeat', 'door', 'heal', 'pulse',
+  'alert', 'armor', 'battery', 'blade', 'blast', 'click', 'collapse', 'defeat', 'door', 'heal', 'pulse', 'radio',
   'railgun', 'reload', 'ricochet', 'rifle', 'rotary', 'shield', 'sniper', 'step', 'victory', 'wreck',
 ] as const
 export type Effect = (typeof effects)[number]

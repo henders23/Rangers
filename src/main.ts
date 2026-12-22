@@ -1,4 +1,5 @@
 import { tell } from './script.ts'
+import { listen, newAirwaves } from './radio.ts'
 import { known, signatures as showpieces } from './signature.ts'
 import { advice as filed, asks, atLarge, briefed, expected, favourite, quits, rivalReport, role as adjuster } from './rival.ts'
 import { callReady, callUseful, calls, callsLeft, conn } from './conn.ts'
@@ -530,7 +531,7 @@ function postings() {
 function threat(m: Mission) {
   const score = m.enemies.length
     ? m.enemies.length + Number(m.side !== undefined) + Number(!!m.capture) + Number(m.enemies.includes('machine'))
-    : m.raid ? { hunt: 1, hostage: 2, sabotage: 3 }[m.raid] : ({ sanctuary: 2, signal: 2, vault: 3, relay: 2, voices: 3, errand: 1, toll: 3, ledger: 3 } as Record<string, number>)[m.id] ?? (m.story && m.story < 5 ? 2 : m.story || m.site !== undefined ? 3 : m.id.startsWith('contact-') ? 2 : 1)
+    : m.raid ? { hunt: 1, hostage: 2, sabotage: 3 }[m.raid] : ({ sanctuary: 2, signal: 2, vault: 3, relay: 2, voices: 3, errand: 1, levy: 2, toll: 3, ledger: 3 } as Record<string, number>)[m.id] ?? (m.story && m.story < 5 ? 2 : m.story || m.site !== undefined ? 3 : m.id.startsWith('contact-') ? 2 : 1)
   return Math.max(1, Math.min(3, score))
 }
 // What the yard would fit before sending anybody into this, and whether it's fitted.
@@ -613,7 +614,7 @@ function squadRemark(m: Mission) {
 }
 // The Concession hires in. Nobody on its books would call themselves a raider.
 const forceName = (m: Mission, force: keyof typeof formations) =>
-  ({ toll: 'Contract guards', ninth: 'Contract guards', errand: 'Dockers with rifles', ledger: 'Audit machines' } as Record<string, string>)[m.id] ?? formations[force].name
+  ({ toll: 'Contract guards', ninth: 'Contract guards', errand: 'Dockers with rifles', ledger: 'Audit machines', levy: 'Salvage crew' } as Record<string, string>)[m.id] ?? formations[force].name
 // Break the Perpetuity's escort once and it stays broken.
 const cleared = (m: Mission) => m.id === 'ninth' && !!g.conduct.deeds.escort
 const stills = ['echo', 'line', 'relay', 'rescue', 'gate', 'prize', 'voices', 'seal', 'witness', 'vault', 'convoy', 'sanctuary', 'heir', 'signal', 'dawn']
@@ -1961,11 +1962,13 @@ function redraw() {
   if (tactical) {
     renderTactics(tactical)
     coach()
+    showRadio()
     return
   }
   if (battle) {
     renderBattle(battle)
     coach()
+    showRadio()
     return
   }
   if (panel === 'explore' || panel === 'research') {
@@ -2293,6 +2296,30 @@ function renderBattle(b: Battle) {
 // The signature move that’s about to be on camera, if it’s one of those.
 let flourish = ''
 let film: ReturnType<typeof startFilm> | undefined
+// What's coming over the radio, and which fight it belongs to.
+let airwaves = newAirwaves()
+let tuned: object | undefined
+function onAir() {
+  const at = battle && !tactical ? { battle } : tactical ? { tactical } : undefined
+  if (!at || tutor || tactical?.drill || tactical?.defending || (battle && tactical)) return
+  if (tuned !== (battle ?? tactical)) {
+    tuned = battle ?? tactical
+    airwaves = newAirwaves()
+  }
+  // The clock stops while a panel's up or a distress call's waiting for an answer.
+  if (withdrawing || damagePanel || battle?.intrusion === 'alert' || battle?.plight?.state === 'calling') return
+  if (!listen(airwaves, mission.id, at, performance.now() / 1000, (id) => g.roster.members[id].hired)) return
+  if (airwaves.line) audio.play('radio', { gain: 0.5 })
+  showRadio()
+}
+function showRadio() {
+  ui.querySelector('.radio')?.remove()
+  const line = airwaves.line, fight = ui.querySelector('.fight')
+  if (!line || !fight || tuned !== (battle ?? tactical) || (battle && tactical)) return
+  const [, who, text] = line
+  const face = typeof who === 'number' ? portrait(who) : who.endsWith('Tolliver') ? '<span class="portrait tolliver"></span>' : '<span class="set">' + icon(Radio) + '</span>'
+  fight.insertAdjacentHTML('beforeend', `<aside class="radio" role="status">${face}<div><small class="gold">${typeof who === 'number' ? profiles[who].name : who}</small><p>“${text}”</p></div></aside>`)
+}
 // The last few things that happened on this deck. Hover the ticker to read them.
 const history: string[] = []
 let historian: Tactical | undefined
@@ -2435,7 +2462,7 @@ function renderTactics(t: Tactical) {
   const raidGoal = t.plan === 'ninth' ? 'Reach Tolliver' : t.raid === 'sabotage' ? 'Disable relay ' + (t.recorder >= 0 ? '1' : '2') + '/2'
     : t.raid === 'hunt' ? 'Kill the Captain'
     : t.raid === 'hostage' ? (carrying ? 'Extract hostage' : 'Free hostage') : ''
-  const casualty = mission.id === 'ledger' ? 'Adair' : 'engineer'
+  const casualty = t.casualty.replace('the ', '')
   const missionGoal =
     raidGoal || operation || (t.drill && t.objective >= 0 ? 'Use the console' : '') ||
     (t.defending
@@ -2473,7 +2500,7 @@ function renderTactics(t: Tactical) {
         : t.extraction
           ? carrying
             ? profiles[t.carrier].name + ' must stand on the green airlock and extract.'
-            : 'Move onto or beside the gold marker to pick up ' + (mission.id === 'ledger' ? 'Adair.' : 'the engineer.')
+            : 'Move onto or beside the gold marker to pick up ' + t.casualty + '.'
           : battle
             ? 'Move onto or beside the gold console to seize the bridge.'
             : 'Click blue tiles to move and red targets to shoot.'
@@ -3914,9 +3941,11 @@ function frame(now: number) {
       if (battle.intrusion === 'alert') audio.play('alert', { vary: 0 })
       renderBattle(battle)
       coach()
+      showRadio()
       paint = now
     }
   }
+  onAir()
   if (tutor && !tutor.over && !withdrawing) {
     const lesson = lessons[tutor.drill][tutor.step]
     if (tutor.until) {

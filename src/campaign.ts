@@ -55,7 +55,7 @@ export const missions: Mission[] = [
     briefing:
       'Three colony ships, four thousand people, nine days cold. This morning a raider in Echo Drift started playing their distress code on a loop. Either he found something or he did something. Disable his hull and pull the flight recorder.',
     report:
-      'He was bait fishing. He’d picked the code up from a machine signal and played it to see who’d come. There’s a retainer in his accounts, paid weekly, and he swears he doesn’t know who from. The recorder has the source, a relay near Vela Anchorage. The Veyri will meet you there. They say they’ve been hearing voices in the gates for seventy years, and that they did mention it.',
+      'He was bait fishing. He’d picked the code up from a machine signal and played it to see who’d come. There’s a retainer in his accounts, paid weekly, and he swears he doesn’t know who from. Under the captains’ voices on the tape there’s a woman singing, and nobody can account for her. The recorder has the source, a relay near Vela Anchorage. The Veyri will meet you there. They say they’ve been hearing voices in the gates for seventy years, and that they did mention it.',
   },
   {
     id: 'line',
@@ -123,6 +123,19 @@ export const missions: Mission[] = [
     report:
       'The keys are intact. Haven traffic control reads the list of missing ships out loud, twice, and then plots them a road home.',
   },
+  {
+    id: 'levy',
+    title: 'Six Minutes',
+    location: 'Palisade, position nine',
+    port: 0,
+    story: 0,
+    reward: 300,
+    enemies: [],
+    briefing:
+      'It’s the position Vale got out of the log. Fourth Levy, machine company, two hundred and six strong. They called for help here in the tenth year of the war, for six minutes, and she left them to it. Nobody ever told them that it was over. They’re still there. So is a salvage crew, with cutting gear, because the Concession’s sold them by weight. Find their signaller, and get it out.',
+    report:
+      'There are thirty-one left. They’ve been stood in a trench on that hill for fourteen years, holding it, because they’d been told to hold it. They’d swept it. They’d put up a little shelf for the ones who’d stopped.|Vale carries the signaller down herself. She won’t let anybody take the other arm.',
+  },
   ...continuation,
 ]
 export type Upgrade = 'armor' | 'guns' | 'shield'
@@ -180,7 +193,7 @@ export const maxShield = (g: Campaign) =>
 export const story = (g: Campaign) =>
   pending(g) ? undefined : missions.find((m) => m.story && eligible(g, m) && !g.completed.includes(m.id))
 export const available = (g: Campaign) =>
-  missions.filter((m) => !g.completed.includes(m.id) && (!m.story || story(g) === m))
+  missions.filter((m) => !g.completed.includes(m.id) && (m.id === 'levy' ? 'forty' in g.quarters.told : !m.story || story(g) === m))
 export function record(g: Campaign, message: string) {
   g.log.unshift('Day ' + g.day + '  /  ' + message)
 }

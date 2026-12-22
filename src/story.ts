@@ -21,7 +21,7 @@ export const continuation: Mission[] = [
     enemies: [],
     reward: 800,
     briefing:
-      'With the crossing open, something at Choir Spire has sent you a present. It’s the sound of a kitchen. There’s a pan on, and a woman singing with her back to you, and she’s got the words wrong. You know the kitchen. You know the words, too, the wrong ones. She’s been dead for twenty-one years. Clear the machine legion and find out who’s got her.',
+      'With the crossing open, something at Choir Spire has sent you a present. It’s the sound of a kitchen. There’s a pan on, and a woman singing with her back to you, and she’s got the words wrong. You know the kitchen. The ferry’s coming over the hill. It’s supposed to be the harbour. You only ever knew one person who sang it like that. She’s been dead for twenty-one years. Clear the machine legion and find out who’s got her.',
     report:
       'It isn’t a recording. Every time somebody goes through a gate, the gate keeps a copy, and the copy goes on thinking. Your mother went through twice. The oldest one in there is an engineer who set out for a night shift seventy years ago. She’s still working. She’d like to know when she’s on her break.',
   },
@@ -169,7 +169,7 @@ export const continuation: Mission[] = [
     briefing:
       '{turn} Somebody in the counting house worked out how many people would die at the Meridian Gate, and wrote it down a week before it happened. The name on the sum is Wren Adair, actuary. The Concession’s auditors are machines, and they’re due to close Adair’s account tonight. Get in, get the actuary to the green airlock, get out.',
     report:
-      'The convoy was insured. On time, it paid nine million. Late, it paid forty. So they made it late. They paid a raider to call you the wrong way, and they paid a blockade fleet to make the Warden shut the gate. Everything you’ve called bad luck since Echo Drift has got a receipt.|Then they left it to the convoy’s captain. There were three hundred and eight berths on his lower deck. Adair had put down that he’d seal it on day six, to save the rest, and on day six he did. He’s thought it was his idea ever since. |But three hundred and twelve people died behind that door. Adair can’t find the other four. Tolliver’s yacht leaves Choir Spire on Thursday.',
+      'Adair’s got it all in a folder. On time, the convoy paid nine million. Late, it paid forty. So the Concession bought a raider, and a blockade, and nine days. Everything you’ve called bad luck since Echo Drift has got a receipt.|There were three hundred and eight berths behind the door that Captain Fenn shut. He’s thought it was his idea ever since. But three hundred and twelve people died there, and Adair can’t find the other four. Tolliver’s yacht leaves Choir Spire on Thursday.',
   },
   {
     id: 'ninth',
@@ -209,7 +209,7 @@ export const continuation: Mission[] = [
     briefing:
       'There’s a voice under the static. It’s been there for seventy years, and the Concession has been paying to have it talked over. The post’s still running, with a Choir guard contract, and nobody’s told it that the money’s stopped. Clear it, and give whoever that is a channel.',
     report:
-      '“Hello? Is that the relief?” It takes you a while to answer. It’s the first shift. Twelve people sat down in that gate for one night, and it’s seventy years ago out here, and in there nobody’s ever come to end it. They’re tired. They’re not cross. They’d like to go home.|The one in chair seven gives her name for the log. Medic, Imogen Xu. I. X., seven. IX-7 asks her to say that again, please. Then it sits down on the floor.|If the twelve come home, the Concession’s lease is void. If they come home, somebody else has to sit there. The last of the guard fleet’s already on its way to the first gate.',
+      'It’s the first shift. Twelve people sat down in that gate for one night, and it’s seventy years ago out here, and in there nobody’s ever come to end it. “Is that the relief?” they say. They’re tired. They’re not cross. They’d like to go home.|The one in chair seven gives her name for the log. Medic, Imogen Xu. I. X., seven. IX-7 asks her to say that again, please. Then it sits down on the floor.|If the twelve come home, the Concession’s lease is void. If they come home, somebody else has to sit there. The last of the guard fleet’s already on its way to the first gate.',
   },
   {
     id: 'dawn',
@@ -407,11 +407,11 @@ const firstNight = [
   'You go first. You sit down in chair one with a flask, and a scarf on.',
   'You hold the door. That’s all it is. The hospital boat goes through, and then the liners, and you can feel every one of them.',
   'There aren’t any clocks. After a while you start to wonder if it’s been one night. That’s what the twelve thought, too.',
-  'Nobody comes. You go on holding it.',
+  'Nobody comes. You go on holding it. You find that you’re singing, and that you’ve got the words wrong.',
   'Then there’s a knock. It’s a girl from Echo Drift, with a lunchbox. She says she’s the relief.',
 ]
 // Each thing you did gets a screen to itself, and only the ones that stuck.
-export const lastThings = 10
+export const lastThings = 11
 export function lastWords(g: Campaign) {
   const beats: string[] = []
   for (const line of finalShift(g).match(/[^.?!]+[.?!]+\s*/g) ?? []) {
@@ -421,7 +421,7 @@ export function lastWords(g: Campaign) {
   }
   const { lines, from } = legacy(g)
   // Tolliver first, then the latest thing from each act, then whatever else there's room for. One from the mess.
-  const act = (source: string) => source === 'mother' ? 12 : source === 'seven' ? 11 : source === 'four' ? 10 : source === 'captain' ? 9.5 : source === 'forty' ? 9.4 : source === 'comptroller' ? 9 : source === 'quarters' || source.startsWith('side-') ? 0 : Math.ceil((continuation.find((m) => m.id === source)?.story ?? 1) / 3)
+  const act = (source: string) => source === 'mother' ? 12 : source === 'seven' ? 11 : source === 'four' ? 10 : source === 'captain' ? 9.5 : source === 'levy' ? 9.45 : source === 'forty' ? 9.4 : source === 'comptroller' ? 9 : source === 'quarters' || source.startsWith('side-') ? 0 : Math.ceil((continuation.find((m) => m.id === source)?.story ?? 1) / 3)
   const middle = lines.slice(1, -1).map((line, i) => ({ line, act: act(from[i + 1]) })).reverse()
   const heads = middle.filter((x, i) => middle.findIndex((y) => y.act === x.act) === i).sort((a, b) => b.act - a.act)
   const rest = middle.filter((x) => x.act && !heads.includes(x))
@@ -445,6 +445,7 @@ export function curtain(g: Campaign): Curtain | undefined {
       return { act: 2, lines: [
         g.ending === shared ? 'You left the gate open. Eleven ships went through on the first morning, and nobody counted them.' : 'You gave the Patrol the gate. The first queue formed before the paint was dry.',
         'Three thousand six hundred and eighty-eight people came home. That should have been the end of it.',
+        'You got a bill for the crossing, from a firm that you’d never heard of. It was very polite. It was signed with a T.',
         g.ending === shared ? 'Then somebody rang the bridge and played you your mother, singing.' : 'Then your new key opened a customs channel, and somebody in uniform had signed for four thousand people. Twice.'] }
     case 'vault':
       return { act: 3, lines: [

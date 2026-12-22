@@ -49,7 +49,7 @@ export function timeline(g: Campaign) {
       <ol>${rows.join('')}</ol>${verdict ? `<p class="verdict"><small>How it ended</small>${verdict}</p>` : ''}</section>`
   })
   const owed = friends(g)
-  const sides = missions.filter((m) => !m.story)
+  const sides = missions.filter((m) => !m.story && (m.id !== 'levy' || 'forty' in g.quarters.told))
   return `<div class="timeline">${acts.join('')}</div>
     <div class="ledgerRow"><section><h4>People who owe you</h4>${owed.length ? '<ul>' + owed.map((who) => '<li>' + who[0].toUpperCase() + who.slice(1) + '.</li>').join('') + '</ul>' : '<p>Nobody, so far. Mercy on the job is how you get some.</p>'}</section>
     <section><h4>Unfinished business</h4><ul>${sides.map((m) => `<li class="${g.completed.includes(m.id) ? 'done' : ''}">${g.completed.includes(m.id) ? m.title + ' · Done' : `<button type="button" data-act="brief:${m.id}">${m.title} · ${ports[m.port]}</button>`}</li>`).join('')}</ul></section></div>`
