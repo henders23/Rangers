@@ -13,7 +13,7 @@ const stock = {
     time: { value: 0 },
     jolt: { value: 0 },
     tint: { value: new T.Color(1, 1, 1) },
-    wash: { value: 0.78 },
+    wash: { value: 0.92 },
   },
   vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
   fragmentShader: `
@@ -33,8 +33,11 @@ void main(){
   c=aces(c*tint);
   float grey=dot(c,vec3(.299,.587,.114));
   c=mix(vec3(grey),c,wash);
-  c=mix(c,c*c*(3.-2.*c),.35);
-  c*=1.-smoothstep(.12,.62,edge)*.62;
+  c=mix(c,c*c*(3.-2.*c),.3);
+  // Cold in the shadows, warm where the light lands.
+  c+=vec3(.0,.0035,.0075)*(1.-smoothstep(.0,.35,grey));
+  c*=mix(vec3(1.),vec3(1.05,1.,.94),smoothstep(.25,.8,grey));
+  c*=1.-smoothstep(.12,.62,edge)*.42;
   c=mix(c*12.92,1.055*pow(max(c,vec3(0.)),vec3(1./2.4))-.055,step(.0031308,c));
   c+=(grain(floor(gl_FragCoord.xy)+fract(time)*91.7)-.5)*.05*(1.-.6*grey);
   gl_FragColor=vec4(c,1.);
@@ -57,7 +60,7 @@ export class FilmStock {
     this.composer.addPass(this.bloom)
     this.composer.addPass(this.look)
   }
-  render(camera: T.Camera, time: number, jolt = 0, wash = 0.78) {
+  render(camera: T.Camera, time: number, jolt = 0, wash = 0.92) {
     const { renderer, composer, look } = this
     const now = renderer.getDrawingBufferSize(new T.Vector2())
     if (!now.equals(this.size)) {

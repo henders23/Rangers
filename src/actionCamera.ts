@@ -152,6 +152,7 @@ export class ActionCamera {
     camera.fov = aspect < 0.8 ? 74 : aspect < 1.45 ? 50 : 40
     const actor = t.units[cue.actor]
     const offset = this.offsets.get(i)!
+    let subject = new T.Vector3()
     let beat =
       cue.kind === 'fire'
         ? cue.reaction
@@ -169,6 +170,7 @@ export class ActionCamera {
       const distance = 3.9 + (cue.grenade ? (1 - clamp(u * 1.8)) * a.distanceTo(b) : 0)
       camera.position.copy(center).addScaledVector(new T.Vector3(-0.56, 0.5, 0.72), distance * 0.92)
       camera.lookAt(center)
+      subject = center
       if (u >= (cue.grenade ? 0.51 : 0.12)) outcome = cue.victims.length + ' hit · ' + cue.down.length + ' down'
     } else if (cue.kind === 'heal') {
       beat = 'Field repair'
@@ -176,6 +178,7 @@ export class ActionCamera {
       const center = new T.Vector3(p.x, p.y + 0.48, p.z)
       camera.position.copy(center).add(new T.Vector3(-1.25, 1.6, 1.8))
       camera.lookAt(center)
+      subject = center
       outcome = 'Repaired'
     } else if (cue.kind === 'reload') {
       beat = 'Reload'
@@ -184,12 +187,14 @@ export class ActionCamera {
         p.y + 0.555 - 0.13 * p.crouch, p.z + Math.cos(p.angle) * 0.115)
       camera.position.copy(center).addScaledVector(offset, 1.05 - 0.1 * u)
       camera.lookAt(center)
+      subject = center
       if (u > 0.72) outcome = 'Ready'
     } else if (cue.kind === 'step') {
       const p = pose(t, cue.actor, this.track, time)
       const center = new T.Vector3(p.x, p.y + (actor.body === 'drone' ? 0.41 : 0.47), p.z)
       camera.position.copy(center).addScaledVector(offset, 1.03 - (0.09 * time) / duration)
       camera.lookAt(center)
+      subject = center
     } else if (cue.kind === 'fire') {
       if (cue.attack === 'melee') beat = 'Close combat'
       if (cue.attack === 'suppress') beat = 'Suppressive fire'
@@ -207,6 +212,7 @@ export class ActionCamera {
         b.y -= 0.26 * drop
         camera.position.copy(b).addScaledVector(boom, 1.06 - (cue.attack === 'melee' ? 0.05 : 0.16) * drop)
         camera.lookAt(b)
+        subject = b
         if (cue.attack === 'melee') beat = 'Finishing strike'
       } else {
         camera.position.copy(a).addScaledVector(offset, 1.08 - 0.14 * u)
@@ -215,6 +221,7 @@ export class ActionCamera {
         const aim = a.clone().sub(camera.position).normalize()
         aim.add(b.clone().sub(camera.position).normalize())
         camera.lookAt(aim.add(camera.position))
+        subject = a
       }
       if (u >= 0.48)
         outcome = cue.attack === 'suppress' ? 'Pinned' : cue.execution ? 'Executed' : cue.down ? (actor.hostile ? 'Ranger down' : 'Enemy down') : cue.hit ? 'Hit' : 'Miss'
@@ -239,6 +246,7 @@ export class ActionCamera {
     camera.updateMatrixWorld()
     return {
       index: i,
+      subject,
       cue,
       jolt: shock,
       beat,
