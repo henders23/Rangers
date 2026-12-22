@@ -400,27 +400,27 @@ export function lastWords(g: Campaign) {
 }
 
 // The curtain between acts. Shown once, when the decision that ends one act is signed.
-export type Curtain = { act: number; still: string; lines: string[] }
+export type Curtain = { act: number; lines: string[] }
 export function curtain(g: Campaign): Curtain | undefined {
   const last = g.completed.filter((id) => ['gate', 'vault', 'auction', 'ninth'].includes(id)).at(-1)
   switch (last) {
     case 'gate':
-      return { act: 2, still: 'vault', lines: [
+      return { act: 2, lines: [
         g.ending === shared ? 'You left the gate open. Eleven ships went through on the first morning, and nobody counted them.' : 'You gave the Patrol the gate. The first queue formed before the paint was dry.',
         'Three thousand six hundred and eighty-eight people came home. That should have been the end of it.',
         'Then somebody sent you your own childhood, in a voice you didn’t know.'] }
     case 'vault':
-      return { act: 3, still: 'auction', lines: [
+      return { act: 3, lines: [
         'Eleven million people, copied without asking, holding the doors open for everybody else.',
         'The ' + factions[g.alliance] + ' will help you. Everyone who’s ever helped you has wanted something.',
         'Somebody has been renting those people out. There’ll be an invoice. There’s always an invoice.'] }
     case 'auction':
-      return { act: 4, still: 'ledger', lines: [
+      return { act: 4, lines: [
         g.conduct.deeds.tender === 'refuse' ? 'You said no to a man who has never been told no by anybody who lived through the quarter.' : 'You’re on the books now. It’s the best money you’ve ever been paid, and nobody in the mess will sit with you.',
         'Three hundred and twelve people died waiting at the Meridian Gate. You’ve been calling it bad luck.',
         'Page one says bring them home. You’ve read the other page.'] }
     case 'ninth':
-      return { act: 5, still: 'muster', lines: [
+      return { act: 5, lines: [
         { court: 'Tolliver’s in a cell at Haven with a clean towel. He’s asked for a pencil.', erase: 'There isn’t a Tolliver any more. There isn’t a morning they can print him from.', chair: 'Tolliver’s in the chair. On the second night he asked if anybody was there.' }[g.conduct.deeds.comptroller] ?? '',
         'A company isn’t a man. It has standing orders, and it has a fleet.',
         'And underneath seventy years of static, twelve people are asking to come home.'] }

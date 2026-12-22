@@ -2,6 +2,7 @@ Generated assets
 
 Soldier and weapon models (soldiers/): generated with Tripo, edited in Blender.
 Score (audio/music-*.mp3): generated with Suno.
+Pictures for the later missions and the comptroller (stills2.webp): generated with Suno.
 Narration and sound effects (other files in audio/): generated with ElevenLabs (elevenlabs.io).
 Each service's terms govern reuse of these files.
 

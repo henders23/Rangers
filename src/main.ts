@@ -557,6 +557,13 @@ function advice(m: Mission) {
 
 const quote = ([id, line]: [number, string]) =>
   `<div class="transmission">${portrait(id)}<div><small class="gold">${profiles[id].name}</small><p>“${line}”</p></div></div>`
+// He'll never raise his voice. That's how you know what he is.
+const tolliver: Record<string, string> = {
+  auction: 'You lost me a morning and nine lots, Captain, and I’m not cross. I’d just like it to have been for us.',
+  ninth: 'You’ll have read the file, then. I’d only ask you to notice that every page of it’s signed.',
+}
+const villain = (line?: string) =>
+  line ? `<div class="transmission"><span class="portrait tolliver"></span><div><small class="gold">Tolliver · Comptroller</small><p>“${line}”</p></div></div>` : ''
 function squadRemark(m: Mission) {
   const memory = recall(g, m.id)
   return (memory ? quote(memory) : '') + quote(remark(g, m.id))
@@ -567,7 +574,10 @@ const forceName = (m: Mission, force: keyof typeof formations) =>
 // Break the Perpetuity's escort once and it stays broken.
 const cleared = (m: Mission) => m.id === 'ninth' && !!g.conduct.deeds.escort
 const stills = ['echo', 'line', 'relay', 'rescue', 'gate', 'prize', 'voices', 'seal', 'witness', 'vault', 'convoy', 'sanctuary', 'heir', 'signal', 'dawn']
+const laterStills = ['toll', 'auction', 'bounty', 'errand', 'ledger', 'ninth', 'muster']
 function still(m: Mission) {
+  const late = laterStills.indexOf(m.id)
+  if (late >= 0) return `<div class="still" role="presentation"><i class="late" style="background-position:${(late % 4) * 100 / 3}% ${Math.floor(late / 4) * 100}%"></i></div>`
   const i = stills.indexOf(m.id)
   if (i < 0 && m.enemies.length) return ''
   const n = i < 0 ? 15 : i
@@ -1344,7 +1354,7 @@ function report() {
       ? btn('fleet', icon(Waypoints) + ' Inspect new escort', 'secondary full')
       : '') +
     (choices.length
-      ? quote(counsel(g)) + '<div class="signatures">' + choices.map(([id, label]) => btn(id, '<span>' + label + '<small>' + stakes(g, id) + '</small></span>' + icon(ArrowRight), 'secondary full told')).join('') + '</div>'
+      ? villain(tolliver[mission.id]) + quote(counsel(g)) + '<div class="signatures">' + choices.map(([id, label]) => btn(id, '<span>' + label + '<small>' + stakes(g, id) + '</small></span>' + icon(ArrowRight), 'secondary full told')).join('') + '</div>'
       : btn('', won ? 'Return to bridge' : 'Regroup on the bridge', 'primary full'))
   )
 }

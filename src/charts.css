@@ -660,3 +660,12 @@ body:has(canvas.survey) #sky:after {
   min-width: 0;
   white-space: normal;
 }
+
+.still i.late {
+  aspect-ratio: 16 / 9;
+  background: url(/stills2.webp) 0 0 / 400% 200%;
+}
+/* The last cell of the sheet: a square in a wide frame. */
+.portrait.tolliver {
+  background: url(/stills2.webp) 87.27% 100% / 711.1% 200%;
+}
