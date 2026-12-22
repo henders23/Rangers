@@ -87,9 +87,13 @@ export class ActionCamera {
         const direction = dest.clone().sub(source).setY(0).normalize()
         const near = source.distanceTo(dest) < 1.7
         this.offsets.set(i, clearOffset(t, [source], direction, near ? -0.65 : -1.43, near ? 1.9 : 1.1, 0.63))
-        if (cue.down) this.impactOffsets.set(i, clearOffset(t, [dest, point(t.field, cue.to, 0.14), point(t.field, cue.to, 0.14).addScaledVector(direction, 0.5)], direction, -0.96, 1.65, 0.61))
+        if (cue.down || this.struck(t, cue)) this.impactOffsets.set(i, clearOffset(t, [dest, point(t.field, cue.to, 0.14), point(t.field, cue.to, 0.14).addScaledVector(direction, 0.5)], direction, -0.96, 1.65, 0.61))
       }
     }
+  }
+  // One of yours takes a round and stays up: go and look at them.
+  private struck(t: Tactical, cue: Cue) {
+    return cue.kind === 'fire' && cue.hit && !cue.down && !cue.attack && t.units[cue.actor].hostile && !t.units[cue.target].hostile
   }
   // Bulkhead tiles the lens has to see across during this take.
   sightlines(t: Tactical) {
@@ -169,7 +173,8 @@ export class ActionCamera {
       if (cue.attack === 'suppress') beat = 'Suppressive fire'
       const a = point(t.field, cue.from, actor.body === 'drone' ? 0.44 : 0.57)
       const b = point(t.field, cue.to, t.units[cue.target].body === 'drone' ? 0.44 : 0.56)
-      if (cue.down && u >= 0.46) {
+      const struck = this.struck(t, cue) && u >= 0.46 && u < 0.86
+      if ((cue.down || struck) && u >= 0.46) {
         const progress = (u - 0.46) / 0.54
         const impact = this.impactOffsets.get(i)!
         const drop = smooth(progress)

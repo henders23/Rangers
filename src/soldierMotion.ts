@@ -6,6 +6,12 @@ export const weapons = [
   { name: 'Rotary cannon', length: 0.218, recoil: 0.072, climb: 0.11, recover: 0.35, color: 0xff9740 },
   { name: 'Scout carbine', length: 0.119, recoil: 0.041, climb: 0.10, recover: 0.17, color: 0xef96ff },
   { name: 'Twin railgun', length: 0.237, recoil: 0.082, climb: 0.16, recover: 0.39, color: 0xffdb78 },
+  { name: 'Breaching carbine', length: 0.165, recoil: 0.061, climb: 0.16, recover: 0.24, color: 0xffa860 },
+  { name: 'Sidearm and blade', length: 0.139, recoil: 0.038, climb: 0.08, recover: 0.24, color: 0xffd9c0 },
+  { name: 'Escort railgun', length: 0.237, recoil: 0.078, climb: 0.14, recover: 0.38, color: 0xe8e2c0 },
+  { name: 'Signals carbine', length: 0.119, recoil: 0.04, climb: 0.09, recover: 0.17, color: 0xffd080 },
+  { name: 'Salvaged cannon', length: 0.218, recoil: 0.07, climb: 0.13, recover: 0.33, color: 0x9fffe0 },
+  { name: 'Deck cannon', length: 0.218, recoil: 0.06, climb: 0.07, recover: 0.36, color: 0xffa040 },
 ]
 
 export function smooth(x: number) {

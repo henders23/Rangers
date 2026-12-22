@@ -7,7 +7,7 @@ import { paints, visors } from './training.ts'
 import type { Unit } from './tactics.ts'
 import { bodyScale, bone, legPose, smooth, weapons, reloadCycle, collapse } from './soldierMotion.ts'
 import type { pose } from './playback.ts'
-import { casualty, soldier } from './soldier.ts'
+import { casualty, soldier, suits } from './soldier.ts'
 
 // A chipped, layered stone. Shared by every scree slope and ridge.
 function boulder() {
@@ -134,8 +134,7 @@ export function joint(parent: Joint, x = 0, y = 0, z = 0) {
   parent.add(part)
   return part
 }
-const suits = [0xe27a28, 0x4678bc, 0xf1f7fc, 0xcf9a36, 0x9366b9, 0x485164]
-const optics = [cyan, 0x55ffea, 0x35ffba, 0xffdf64, 0xfe91fc, 0xff9c28]
+const optics = [cyan, 0x55ffea, 0x35ffba, 0xffdf64, 0xfe91fc, 0xff9c28, 0xffb060, 0xf0e080, 0xffffff, 0x9fe0ff, 0x80ffd8, 0xffa830]
 const sides = [-1, 1]
 type Pose = ReturnType<typeof pose>
 
@@ -202,11 +201,11 @@ function arm(b: Parts, chest: Joint, s: number, heavy: boolean, plated: boolean,
 function ranger(b: Parts, root: Joint, u: Unit) {
   const add = b.add.bind(b)
   const model = rigId(u)
-  const robot = model === 2 || model === 5,
-    veyri = model === 1 || model === 4
+  const robot = [2, 5, 8, 11].includes(model),
+    veyri = [1, 4, 7].includes(model)
   const suit = u.hostile ? (veyri ? 0x773ab4 : 0xb42629) : paints[u.paint][1] || suits[model],
     glass = u.hostile ? (veyri ? 0x76ffec : 0xff982c) : visors[u.visor][1] || optics[model],
-    heavy = model === 3 || model === 5
+    heavy = [3, 5, 8, 10, 11].includes(model)
   const plated = u.gear === 1 || u.gear === 6
   const hip = joint(root, 0, 0.45, 0)
   const legs = sides.map((s) => {

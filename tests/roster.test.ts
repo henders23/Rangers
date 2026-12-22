@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { newGame, resolve, jump, story } from '../src/campaign.ts'
 import {
   hire,
+  promote,
   assignRanger,
   equip,
   stats,
@@ -172,14 +173,16 @@ test('only deployed Rangers earn XP once per action, with permanent rank bonuses
   m[1].xp = 160
   const lines = settleSquad(g, t, true)
   assert.match(lines[0].text, /\+25 XP/)
-  assert.match(lines[1].text, /Lieutenant/)
+  assert.match(lines[1].text, /Due for promotion to Corporal/)
   assert.deepEqual(settleSquad(g, t, true), [])
   assert.deepEqual(
     m.map((x) => x.xp),
-    [40, 180, 24, 0, 0, 0],
+    [40, 180, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   )
   assert.equal(m[0].kills, 1)
   assert.equal(m[3].missions, 0)
+  assert.equal(rank(m[1]), 0)
+  promote(g, 1), promote(g, 1), promote(g, 1), promote(g, 1), promote(g, 0)
   assert.equal(rank(m[1]), 3)
   const next = boardShip('machine', false, false, true, g.roster)
   assert.equal(next.units[0].hp, 11)

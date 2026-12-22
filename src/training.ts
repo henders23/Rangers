@@ -8,6 +8,12 @@ const specialties = [
   ['Heavy fire', '+1 ranged damage'],
   ['Pathfinder', '+1 tile per move'],
   ['Fire control', '+1 overwatch shot'],
+  ['Shaped charges', '+2 grenade damage'],
+  ['First blood', '+2 melee damage'],
+  ['Broad shoulders', 'Shelter costs 20 aim'],
+  ['Fire net', 'Fire support gives 18 aim'],
+  ['Walking fire', '+2 suppression damage'],
+  ['Armour plate', 'Shrugs off 1 more damage'],
 ]
 export const talents = {
   specialist: ['Specialist', 'Improve class skill'],

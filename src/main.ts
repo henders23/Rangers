@@ -115,6 +115,8 @@ import {
   Navigation,
   Eye,
   HeartPulse,
+  BedDouble,
+  ChevronsUp,
   DoorOpen,
   Flame,
   Cpu,
@@ -188,6 +190,9 @@ import {
   type Tactical,
 } from './tactics.ts'
 import { decodeCheckpoint } from './save.ts'
+import { assignDuty, duties, fit as spareHand, hearOut, knock, onWatch, posted, scenes, type Duty, type Scene } from './quarters.ts'
+import { duePromotion, eligible, leads, medals, met, overlooked, pasts, pay, promote, relieve, vacancies } from './roster.ts'
+import { pinPower } from './tactics.ts'
 import { account, bond, endow, fundPrice, gifts, name as reputationName, names, raise, ransom, recall, reckoning, refuses, remark, settle as answer, steadiness, type Option, type Reckoning } from './conduct.ts'
 import { canExecute, canFinish, canTake, finish as wrap } from './tactics.ts'
 import {
@@ -410,7 +415,7 @@ function header() {
       (panel === 'research' ? 'explore' : panel === 'loadout' ? 'command' : panel) === id ? 'on' : '',
     )
   return `<header><div class="brand"><img src="/ranger.svg" alt="">RANGERS</div>
-    <nav>${tab('', 'Bridge', Orbit)}${tab('command', 'Command', Shield)}${tab('map', 'Sector map', MapIcon)}${tab('explore', 'Explore', Radar)}${tab('fleet', 'Fleet', Waypoints)}${tab('yard', 'Shipyard', Wrench)}${tab('crew', 'Squad', Users)}</nav>
+    <nav>${tab('', 'Bridge', Orbit)}${tab('command', 'Command', Shield)}${tab('map', 'Sector map', MapIcon)}${tab('explore', 'Explore', Radar)}${tab('fleet', 'Fleet', Waypoints)}${tab('yard', 'Shipyard', Wrench)}${tab('crew', 'Squad' + (g.roster.members.some((_, i) => duePromotion(g, i)) ? '<i class="dot"></i>' : ''), Users)}${tab('quarters', 'Quarters' + (g.quarters.open ? '<i class="dot"></i>' : ''), BedDouble)}</nav>
     <div class="resources"><span>${icon(CalendarDays)} DAY ${day()}</span><span class="gold">${icon(Coins)} ${money(g.credits)}</span></div>
     <div class="tools">${btn('audio', icon(prefs.sound ? Volume2 : VolumeX), '', false, prefs.sound ? 'Mute' : 'Enable sound')}${btn('settings', icon(Settings), '', false, 'Settings')}</div></header>`
 }
@@ -446,6 +451,7 @@ function home() {
       <div class="overline gold">${icon(Crosshair)} ${next ? actLabel(next.story).split(' / ')[0] + ' / Mission ' + next.story + ' of 9' : 'Campaign complete'}</div>
       <h2>${next?.title || endingTitle()}</h2><p>${objective}</p>
       ${btn('board', icon(ScrollText) + ' Mission board ' + icon(ArrowRight), 'primary full')}
+      ${g.quarters.open ? btn('quarters', icon(BedDouble) + profiles[scenes[g.quarters.open].who[0]].name + ' wants a word', 'secondary full') : ''}
       ${next ? '' : btn('ending', icon(Film) + 'Watch the ending', 'secondary full')}
       ${!g.completed.length && !(prefs.ship && prefs.squad) ? btn('training', icon(Crosshair) + 'New to this? Run the drills', 'secondary full') : ''}
     </div></div>`
@@ -558,6 +564,7 @@ function brief(m: Mission) {
     <p>${briefing}</p>
     ${squadRemark(m)}
     ${m.raid ? '<p class="hint">Two reinforcements arrive on round ' + raidWave(m.raid) + '. Live conduits deal 3 damage at round end. Use Break cover on the generator to shut them down.</p>' : advice(m)}
+    ${squadRequired && onWatch(g) ? '<p class="hint">' + posted(g, 'watch').map((i) => profiles[i].name).join('') + ' has been listening in. Their reinforcements will be a round late' + (onWatch(g) > 1 ? ', and the squad gets 5 aim' : '') + '.</p>' : ''}
     ${hasBoarders(m) ? '<p class="warning">Hostile pod inbound. Defend the hangar in four rounds or seal the deck at a cost to hull and crew.</p>' : ''}
     </div><div><div class="info"><div>Operation <strong>${combatType(m)}</strong></div>
     <div>${m.enemies.length ? 'Opposition' : 'Deployment'} <strong>${m.enemies.length ? m.enemies.length + ' hostile vessel' + (m.enemies.length > 1 ? 's' : '') : team.length + ' Rangers'}</strong></div>
@@ -905,7 +912,7 @@ let returnToBrief = false
 let squadReport: string[] = []
 let rangerReport: ReturnType<typeof settleSquad> = []
 function portrait(id: number) {
-  return `<span class="portrait" style="background-position:${(id % 3) * 50}% ${Math.floor(id / 3) * 100}%"></span>`
+  return `<span class="portrait${id > 5 ? ' late' : ''}" style="background-position:${(id % 3) * 50}% ${Math.floor(id % 6 / 3) * 100}%"></span>`
 }
 let personnelTab = 0
 const personnelTabs = ['Armour', 'Weapon', 'Skills', 'Style']
@@ -938,10 +945,10 @@ function skillTree(id: number) {
       </div>`
     }).join('')
   }
-  const tiers = ranks.slice(1).map((r, index) => {
+  const tiers = ranks.slice(1, 4).map((r, index) => {
     const options = choices(m.path, index)
     const open = m.hired && m.path.length === index && level > index
-    const status = m.path[index] ? 'Learned' : open ? 'Choose one' : r.xp + ' XP'
+    const status = m.path[index] ? 'Learned' : open ? 'Choose one' : m.xp >= r.xp && m.hired ? 'On promotion' : r.xp + ' XP'
     const skills = options.map((key, i) => {
       const [name, effect] = talentInfo(id, key)
       return btn('train:' + i, `<strong>${name}</strong><em>${effect}</em>`,
@@ -964,8 +971,58 @@ function appearance(id: number) {
   }
   return `<div class="appearance">${swatches('paint', 'Suit colour')}${swatches('visor', 'Visor')}
     <section><small>Helmet</small><div class="swap">
-    ${helmets.map((name, i) => btn('helmet:' + i, name, i === m.helmet ? 'secondary selected' : 'secondary', !m.hired)).join('')}
+    ${id === 11 ? '<p>Nothing in the locker fits.</p>' : helmets.map((name, i) => btn('helmet:' + i, name, i === m.helmet ? 'secondary selected' : 'secondary', !m.hired)).join('')}
     </div></section><p>Cosmetic changes are free and carry over to combat.</p></div>`
+}
+// Stripes are the captain’s to give. So is the look on everyone else’s face.
+function promotion(id: number) {
+  const { members } = g.roster, m = members[id], level = m.rank + 1
+  const down = m.rank > 2 ? btn('relieve', 'Relieve of command', 'retrain', false, 'Back to sergeant, and they lose their third skill. They won’t forget it') : ''
+  if (eligible(m) < level) return down
+  const post = ranks[level].name
+  if (vacancies(g.roster, level) < 1)
+    return `<p class="post">Ready for ${post.toLowerCase()}. ${members.flatMap((o, i) => (o.rank === level ? [profiles[i].name] : [])).join(' and ')} ${level === 4 ? 'has the job' : 'have the posts'}.</p>` + down
+  const passed = overlooked(g, id).map((i) => profiles[i].name)
+  const gain = level === 4 ? 'Everyone else on the deck gets 5 aim' : '+1 HP · +4 aim · ' + (level === 3 ? '+1 damage · ' : '') + 'New skill'
+  return `<div class="post due">${btn('promote', icon(ChevronsUp) + (level === 4 ? 'Make second in command' : 'Promote to ' + post.toLowerCase()) + (pay[level] ? ' · ' + money(pay[level]) : ''), 'primary full', g.credits < pay[level])}
+    <small>${gain}${level > 2 ? ' · Trusts you more' : ''}</small>${passed.length ? `<small class="red">${passed.join(' and ')} ${passed.length > 1 ? 'have' : 'has'} the longer record, and will take it badly.</small>` : ''}</div>` + down
+}
+let handled: { scene: Scene; option: Option } | undefined
+let chosenHand = -1
+function quarters() {
+  const { members } = g.roster, q = g.quarters
+  const scene = handled?.scene ?? (q.open ? scenes[q.open] : undefined)
+  const spare = members.map((_, i) => i).filter((i) => spareHand(g, i))
+  if (!spare.includes(chosenHand)) chosenHand = spare.find((i) => !members[i].duty) ?? -1
+  const hand = (i: number) => btn('hand:' + i, portrait(i) + `<span><strong>${profiles[i].name}</strong><small>${members[i].duty ? duties[members[i].duty as 'drill'].name : 'Idle'}</small></span>`, 'person' + (i === chosenHand ? ' selected' : ''))
+  const talk = !scene
+    ? `<div class="silence"><h3>Nobody’s knocking</h3><p>${Object.keys(q.told).length ? 'The ship’s quiet. Somebody’s humming two decks down.' : 'They’re still working out what sort of captain you are. Give it a job or two.'}</p></div>`
+    : `<div class="talk"><div class="faces">${scene.who.map(portrait).join('')}</div>
+      <div class="overline gold"><b class="stripes"></b>${scene.who.map((i) => profiles[i].name).join(' and ')}</div>` + (handled
+      ? `<h2>${handled.option.label}</h2><p class="after">${handled.option.after}</p>${consequences(handled.option)}${btn('dismiss', 'Shut the door ' + icon(ArrowRight), 'primary')}</div>`
+      : `<h2>${scene.heading}</h2><p>${scene.text}</p><p class="said">“${scene.line}”</p>
+      <div class="verdicts">${scene.options.map((o) => btn('hear:' + o.id, `<span><strong>${o.label}</strong><em>${o.detail}</em></span>${o.credits ? '<small>' + signed(o.credits) + ' CR</small>' : ''}`, '', g.credits + (o.credits ?? 0) < 0)).join('')}</div>
+      ${q.waited ? `<p class="hint">${q.waited > 1 ? 'They won’t ask again.' : 'This has waited once already.'}</p>` : ''}</div>`)
+  const board = (Object.keys(duties) as Exclude<Duty, ''>[]).map((key) => {
+    const d = duties[key], on = posted(g, key)
+    const free = on.length < d.room && chosenHand >= 0 && members[chosenHand].duty !== key
+    return `<div class="duty"><div><strong>${d.name}</strong><em>${d.detail}</em>
+      ${d.best.length ? `<small class="${on.some((i) => d.best.includes(i)) ? 'mint' : ''}">${d.best.filter((i) => members[i].hired).map((i) => profiles[i].name).join(', ') || 'The right person'}: ${d.bonus}</small>` : ''}</div>
+      <div class="berths">${on.map((i) => btn('off:' + i, portrait(i), '', false, 'Take ' + profiles[i].name + ' off ' + d.name.toLowerCase())).join('')}${on.length < d.room ? btn('duty:' + key, icon(Plus), 'berth', !free, free ? 'Post ' + profiles[chosenHand].name : 'Nobody free') : ''}</div></div>`
+  }).join('')
+  const earned = Object.entries(q.tally).map(([key, n]) => {
+    const [kind, id] = key.split(':'), who = id ? profiles[Number(id)].name : ''
+    return kind === 'xp' ? who + ' +' + n + ' XP' : kind === 'credits' ? 'Workshop +' + n + ' CR' : kind === 'beds' ? n + (n > 1 ? ' days' : ' day') + ' of leave saved' : kind === 'healed' ? n + (n > 1 ? ' injuries' : ' injury') + ' healed' : who + ' trusts you more'
+  })
+  return `<div class="barracks quarters"><div class="rosterFrame">
+    <div class="rosterTitle"><div><small class="gold"><b class="stripes"></b> RNS Vanguard / Below decks</small><h2>Quarters</h2></div>
+    <div>${btn('crew', icon(Users) + 'Squad', 'secondary')}${btn('', icon(X), 'close', false, 'Back to bridge')}</div></div>
+    <div class="below"><section class="confide">${talk}</section>
+    <section class="rota"><small class="gold">Spare hands</small>
+      ${spare.length ? '<div class="hands">' + spare.map(hand).join('') + '</div>' : '<p>Everyone fit to work is on the team. Put more people on combat pay and the rest can earn their keep down here.</p>'}
+      <small class="gold">Duties</small>${board}
+      <p class="tally">${earned.length ? 'Since the last job · ' + earned.join(' · ') : 'Duties pay out as days pass. Anyone deployed or injured is excused.'}</p>
+    </section></div></div></div>`
 }
 let simForce: Faction = 'human'
 let simIndex = 1
@@ -1019,14 +1076,17 @@ function crew() {
   const days = recovery(g, id)
   const injured = members.some((_, i) => recovery(g, i) > 0)
   const data = stats(g.roster, id, g.completed.includes('rescue'))
-  const roleDetail = [
-    p.skill, 'Fire up to ' + data.range + ' tiles away with a precision rifle.',
-    'Restore ' + (m.path.includes('specialist') ? 8 : 5) + ' HP to the weakest standing ally once per round.',
-    p.skill, 'Move quickly and ignore cover penalties.',
-    'Take up to ' + (2 + Number(m.path.includes('specialist') || m.path.includes('guardian'))) + ' reaction shots on overwatch.',
-  ][id]
+  const roleDetail = {
+    1: 'Fire up to ' + data.range + ' tiles away with a precision rifle.',
+    2: 'Restore ' + (m.path.includes('specialist') ? 8 : 5) + ' HP to the weakest standing ally once per round.',
+    4: 'Move quickly and ignore cover penalties.',
+    5: 'Take up to ' + (2 + Number(m.path.includes('specialist') || m.path.includes('guardian'))) + ' reaction shots on overwatch.',
+  }[id] ?? p.skill
+  const known = members.map((_, i) => i).filter((i) => met(g, i))
+  const rumours = Object.keys(leads).map(Number).filter((i) => !met(g, i))
   const aimBonus = data.accuracy + steadiness(g.conduct.trust[id]) + (g.survey.tech[1] ? 8 : 0)
-  const candidates = members.map((_, i) => i).filter((i) => !slots.includes(i))
+  const candidates = known.filter((i) => !slots.includes(i))
+    .sort((a, b) => Number(members[b].hired) - Number(members[a].hired) || a - b)
   const row = (i: number) => {
     const u = members[i],
       r = profiles[i],
@@ -1037,14 +1097,16 @@ function crew() {
         ? money(r.cost)
         : slots.includes(i)
           ? '0' + (slots.indexOf(i) + 1)
-          : 'Reserve'
+          : u.duty
+            ? duties[u.duty].name
+            : 'Reserve'
     return btn(
       'ranger:' + i,
       portrait(i) +
         '<span><strong>' +
         r.name +
         '</strong><small>' +
-        r.role + (rank(u) > u.path.length ? ' <b class="gold">+</b>' : '') + (u.injury ? ' <b class="red">✚</b>' : '') +
+        r.role + (duePromotion(g, i) ? ' <b class="gold">▲</b>' : Math.min(3, rank(u)) > u.path.length ? ' <b class="gold">+</b>' : '') + (u.injury ? ' <b class="red">✚</b>' : '') +
         '</small></span><small class="' +
         (g.finale === 'volunteer' + i && medical ? 'gold' : medical ? 'red' : u.hired ? 'mint' : 'gold') +
         '">' +
@@ -1056,7 +1118,7 @@ function crew() {
   const assignment = !m.hired
     ? refuses(g.conduct, id)
       ? '<p class="red">Won’t carry a gun for you. Earn back some trust and ask again.</p>'
-      : btn('hire', icon(Users) + ' Combat pay · ' + money(p.cost), 'primary full', g.credits < p.cost)
+      : (leads[id] ? '<p class="sign">“' + leads[id].sign + '”</p>' : '') + btn('hire', icon(Users) + ' Combat pay · ' + money(p.cost), 'primary full', g.credits < p.cost)
     : days
       ? '<p class="red">Medical leave · ' +
         days +
@@ -1076,11 +1138,12 @@ function crew() {
     ${btn(returnToBrief ? 'backBrief' : 'lifeline', returnToBrief ? 'Mission briefing ' + icon(ArrowRight) : 'Lifeline · Rescue ' + icon(ArrowRight), 'primary')}
     ${btn('', icon(X), 'close', false, 'Back to bridge')}</div></div>
     <div class="crewLayout"><aside><small>Active team · 03</small>${slots.map(row).join('')}
-    <small>Reserves / Off combat pay</small>${candidates.map(row).join('')}</aside>
+    <small>Reserves / Off combat pay</small>${candidates.map(row).join('')}
+    ${rumours.length ? '<small>Word on the docks</small>' + rumours.slice(0, 2).map((i) => '<p class="rumour">' + leads[i].rumour + '</p>').join('') : ''}</aside>
     <div class="dossier">
       <div class="turntable"><small>${icon(RotateCw)} Drag to rotate</small></div>
       <div class="profile"><small class="gold">${p.origin} / ${p.role}</small>
-        <h2>${p.name}</h2><p>${roleDetail}</p>
+        <h2>${p.name}</h2><p class="past">${pasts[id]}</p><p>${roleDetail}</p>
         <p class="bond ${g.conduct.trust[id] < 0 ? 'red' : g.conduct.trust[id] > 0 ? 'mint' : ''}"><small>Trust</small> ${bond(g.conduct.trust[id])}${g.conduct.trust[id] ? ' · ' + signed(steadiness(g.conduct.trust[id])) + ' aim' : ''}${g.conduct.trust[id] === 3 ? ' · Survives one fatal hit' : g.conduct.trust[id] === -3 ? ' · Starts with 1 AP' : ''}</p></div>
       <div class="attributes">${[
         ['Health', data.hp + bonuses(g.command).health],
@@ -1092,10 +1155,12 @@ function crew() {
     </div>
     <section class="loadout">
       <div class="rankRow"><strong>${ranks[level].name}</strong><small class="gold">${m.xp} ${next ? '/ ' + next.xp : ''} XP</small></div>
-      ${bar(m.xp, next?.xp ?? 180, 'orange')}
+      ${bar(m.xp, next?.xp ?? 300, 'orange')}
+      ${m.hired ? promotion(id) : ''}
       <p class="history">${m.missions} sortie${m.missions === 1 ? '' : 's'} · ${m.kills} kill${m.kills === 1 ? '' : 's'} · ${m.wounds} wound${m.wounds === 1 ? '' : 's'}${m.scars ? ' · <span class="red">Permanent injuries −' + m.scars + ' HP</span>' : ''}</p>
+      ${medals(m).length ? '<p class="ribbons">' + medals(m).map(([name, why]) => `<span title="${why}">${name}</span>`).join('') + '</p>' : ''}
       <div class="personnelTabs">${personnelTabs.map((name, i) =>
-        btn('personnel:' + i, name + (i === 2 && level > m.path.length ? ' +' : ''), personnelTab === i ? 'current' : '')
+        btn('personnel:' + i, name + (i === 2 && Math.min(3, level) > m.path.length ? ' +' : ''), personnelTab === i ? 'current' : '')
       ).join('')}</div>
       <div class="personalChoices">${personnelTab === 0 ? personalKit(id, 'gear') : personnelTab === 1 ? personalKit(id, 'weapon') : personnelTab === 2 ? skillTree(id) : appearance(id)}</div>
       ${m.injury ? `<div class="medical"><strong>${injuries[m.injury][0]}</strong>
@@ -1206,14 +1271,15 @@ function report() {
     (rangerReport.length
       ? '<div class="rangerRows">' + rangerReport.map((r) => `<div class="${r.hurt ? 'hurt' : ''}">${portrait(r.id)}<strong>${profiles[r.id].name}</strong>
         <span>${r.kills ? r.kills + (r.kills > 1 ? ' kills' : ' kill') : 'No kills'}</span><span>${r.xp ? '+' + r.xp + ' XP' : ''}</span>
-        <em>${r.rank ? '<b class="gold">' + r.rank + ' · Skill ready</b> ' : ''}${r.hurt || (r.rank ? '' : 'Fit for duty')}</em></div>`).join('') + '</div>'
+        <em>${r.rank ? '<b class="gold">Due for ' + r.rank.toLowerCase() + '</b> ' : ''}${r.medal ? '<b class="gold">' + r.medal + '</b> ' : ''}${r.hurt || (r.rank || r.medal ? '' : 'Fit for duty')}</em></div>`).join('') + '</div>'
       : '') +
     (debrief.length
       ? '<div class="debrief">' + debrief.map((line) => '<div>' + line + '</div>').join('') + '</div>'
       : '') +
     (rangerReport.length && !choices.length
-      ? btn('crew', icon(Users) + (ready(g) ? 'Review squad' : 'Manage injuries'), 'secondary full')
+      ? btn('crew', icon(Users) + (g.roster.members.some((_, i) => duePromotion(g, i)) ? 'Promotions due · Squad' : ready(g) ? 'Review squad' : 'Manage injuries'), 'secondary full')
       : '') +
+    (g.quarters.open && !choices.length ? btn('quarters', icon(BedDouble) + profiles[scenes[g.quarters.open].who[0]].name + ' wants a word', 'secondary full') : '') +
     (mission.site !== undefined ? btn('explore', 'Return to survey', 'secondary full') : '') +
     (captured && !choices.length
       ? btn('fleet', icon(Waypoints) + ' Inspect new escort', 'secondary full')
@@ -1245,24 +1311,21 @@ function setScene() {
     view.stageScene('reckoning', { ...g.roster, slots: [lead, ...g.roster.slots.filter((id) => id !== lead)].slice(0, 3) })
   } else view.stageScene(stage === 'intro' ? reel[chapter].scene : 'title', g.roster)
 }
+// What it did to you, and who noticed.
+function consequences(o: Option) {
+  const mark = (n: number | undefined, label: string, unit = '', cls = n! > 0 ? 'mint' : 'red') => (n ? `<span class="${cls}">${label ? label + ' ' : ''}${signed(n)}${unit}</span>` : '')
+  return `<div class="marks">${mark(o.mercy, 'Page one', '', 'mint')}${mark(o.dread, 'Page nine', '', 'red')}${mark(o.credits, '', ' CR', 'gold')}${mark(o.hull, 'Hull')}${mark(o.morale, 'Morale', '%')}${o.standing ? '<span>' + factions[o.standing[0]] + ' ' + signed(o.standing[1]) + '</span>' : ''}</div>
+      <div class="feelings">${(o.trust ?? []).map(([id, n]) => `<div>${portrait(id)}<span><strong>${profiles[id].name}</strong><small class="${n > 0 ? 'mint' : 'red'}">${n > 1 ? 'Won’t forget this' : n > 0 ? 'Approves' : n < -1 ? 'Won’t forgive this' : 'Disapproves'}</small></span></div>`).join('')}</div>`
+}
 const signed = (n: number) => (n > 0 ? '+' : '−') + Math.abs(n)
 function reckoningScreen() {
   const matter = verdict?.matter ?? reckoning(g)
   const voice = `<div class="voice">${portrait(matter.speaker)}<p><small class="gold">${profiles[matter.speaker].name}</small>“${matter.line}”</p></div>`
   if (verdict) {
     const o = verdict.option
-    const marks = [
-      o.mercy ? '<span class="mint">Page one ' + signed(o.mercy) + '</span>' : '',
-      o.dread ? '<span class="red">Page nine ' + signed(o.dread) + '</span>' : '',
-      o.credits ? '<span class="gold">' + signed(o.credits) + ' CR</span>' : '',
-      o.hull ? '<span class="red">Hull ' + signed(o.hull) + '</span>' : '',
-      o.morale ? '<span class="red">Morale ' + signed(o.morale) + '%</span>' : '',
-      o.standing ? '<span>' + factions[o.standing[0]] + ' ' + signed(o.standing[1]) + '</span>' : '',
-    ]
     return `<div class="reckoning"><section>
       <div class="overline gold"><b class="stripes"></b>${matter.heading}</div><h2>${o.label}</h2>
-      <p class="after">${o.after}</p><div class="marks">${marks.join('')}</div>
-      <div class="feelings">${(o.trust ?? []).map(([id, n]) => `<div>${portrait(id)}<span><strong>${profiles[id].name}</strong><small class="${n > 0 ? 'mint' : 'red'}">${n > 1 ? 'Won’t forget this' : n > 0 ? 'Approves' : n < -1 ? 'Won’t forgive this' : 'Disapproves'}</small></span></div>`).join('')}</div>
+      <p class="after">${o.after}</p>${consequences(o)}
       <p class="hint">${names[reputationName(g.conduct)][0]} · ${names[reputationName(g.conduct)][1]}</p>
       ${btn('carryOn', 'Carry on ' + icon(ArrowRight), 'primary')}</section></div>`
   }
@@ -1617,6 +1680,10 @@ function render() {
     return
   }
   if (panel === 'simulator') return simulator()
+  if (panel === 'quarters') {
+    ui.innerHTML = header() + quarters()
+    return
+  }
   if (panel === 'crew') {
     ui.innerHTML = header() + crew()
     inspectRanger(ui.querySelector<HTMLElement>('.turntable')!, g.roster, selectedRanger, prefs.light, view.animated())
@@ -2069,9 +2136,9 @@ function renderTactics(t: Tactical) {
         ${btn(aimMode + ':' + blastTarget, warning ? 'Confirm friendly fire' : aimMode === 'grenade' ? 'Throw grenade' : 'Detonate tank', 'full primary' + (warning ? ' danger' : ''))}` : ''}
       ${btn('cancelAim', 'Cancel [Esc]', 'full secondary')}</div>`
     : `${best ? btn('shoot:' + t.units.indexOf(best[1]), icon(Crosshair) + ' Shoot ' + best[1].name + ' · ' + best[0] + '%', 'primary full', false, shotDamage(t, u, best[1]) + ' damage · 1 AP · Or click any red target') : ''}<div class="combatTools">
-      ${btn('aim:grenade', icon(Flame) + (u.grenade ? 'Grenade' : 'Spent'), 'secondary full', !u.grenade || !u.ap, 'One per mission · ' + fragPower(t) + ' damage in a 3 × 3 area · 1 AP')}
+      ${btn('aim:grenade', icon(Flame) + (u.grenade ? 'Grenade' + (u.spare ? ' × 2' : '') : 'Spent'), 'secondary full', !u.grenade || !u.ap, (u.role === 'Sapper' ? 'Two' : 'One') + ' per mission · ' + fragPower(t) + ' damage in a 3 × 3 area · 1 AP')}
       ${btn('aim:break', icon(Crosshair) + 'Break cover', 'secondary full', !t.cover.some((p) => canBreak(t, p)), 'Destroy cover or detonate a fuel tank · 1 AP')}
-      ${btn('aim:suppress', icon(Zap) + 'Suppress', 'secondary full', !t.units.some((v) => canSuppress(t, v)), 'Pin an enemy and reduce aim for one turn · 1 AP')}
+      ${btn('aim:suppress', icon(Zap) + 'Suppress', 'secondary full', !t.units.some((v) => canSuppress(t, v)), 'Pin an enemy and reduce aim for one turn' + (pinPower(u) ? ' · ' + pinPower(u) + ' damage' : '') + ' · 1 AP')}
       ${btn('aim:melee', icon(Swords) + 'Melee · ' + meleePower(u), 'secondary full', !t.units.some((v) => canStrike(t, v)), 'Guaranteed damage to an adjacent enemy · 1 AP')}
     </div>`
   const kneeling = t.units.filter((v) => v.yielded && !v.bound && v.hp && spotted(t, v.pos))
@@ -2343,6 +2410,7 @@ function finish(win: boolean, hold = 0) {
   }
   won = win
   if (win) raise(g, mission.id, captives)
+  knock(g)
   withdrawing = false
   battle = undefined
   tactical = undefined
@@ -2409,6 +2477,7 @@ function launch() {
   squadReport = []
   rangerReport = []
   captives = 0
+  g.quarters.tally = {}
   panel = ''
   if (mission.enemies.length) {
     damagePanel = false
@@ -2794,6 +2863,38 @@ function command(id: string) {
       break
     case 'hire':
       hire(g, selectedRanger)
+      break
+    case 'promote':
+      if (promote(g, selectedRanger)) {
+        audio.play('victory', { gain: 0.45, vary: 0 })
+        personnelTab = g.roster.members[selectedRanger].rank < 4 ? 2 : personnelTab
+        feedback(profiles[selectedRanger].name + ' · ' + ranks[g.roster.members[selectedRanger].rank].name)
+      }
+      break
+    case 'relieve':
+      relieve(g, selectedRanger)
+      break
+    case 'quarters':
+      handled = undefined
+      panel = 'quarters'
+      break
+    case 'hand':
+      chosenHand = i
+      break
+    case 'duty':
+      assignDuty(g, chosenHand, arg as Duty)
+      break
+    case 'off':
+      assignDuty(g, i, '')
+      chosenHand = i
+      break
+    case 'hear': {
+      const scene = scenes[g.quarters.open], option = scene && hearOut(g, arg)
+      if (option) handled = { scene, option }
+      break
+    }
+    case 'dismiss':
+      handled = undefined
       break
     case 'personnel':
       if (personnelTabs[i]) personnelTab = i

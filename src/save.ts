@@ -1,3 +1,4 @@
+import { newQuarters, validQuarters } from './quarters.ts'
 import { newSurvey, validSurvey } from './survey.ts'
 import { newCommand, validCommand } from './command.ts'
 import { newConduct, validConduct } from './conduct.ts'
@@ -50,9 +51,13 @@ export function decodeCheckpoint(raw: string | null): Campaign | undefined {
       else {
         saved.conduct.captives ??= 0
         saved.conduct.debt ??= 0
+        // Six more people can have an opinion of you now.
+        if (Array.isArray(saved.conduct.trust) && saved.conduct.trust.length === 6) saved.conduct.trust.push(0, 0, 0, 0, 0, 0)
         if (!validConduct(saved.conduct)) return
       }
       saved.hard = saved.hard === true
+      saved.quarters ??= newQuarters()
+      if (!validQuarters(saved.quarters)) return
       if (saved.version < 8) saved.survey = newSurvey()
       else if (!validSurvey(saved.survey)) return
       if (saved.version < 7) saved.command = newCommand()

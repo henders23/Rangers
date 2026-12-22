@@ -74,8 +74,8 @@ export class BlastFX extends T.Group {
       const heat = clamp(1 - progress / (0.36 + 0.3 * noise(i + 61)))
       const scale = (0.55 + 0.55 * noise(i + 71)) * big * (0.55 + 0.9 * Math.sqrt(progress))
       puffs.push({ at: p, size: scale * (1 + 0.5 * progress), color: [0x2c2825, 0x3d3832, 0x524b42, 0x6b6256][Math.floor(noise(i + 81) * 4)], alpha: 0.5 * clamp((1 - progress) * 1.6) * clamp(progress * 14), mask: Mask.smoke, turn: i + progress * (noise(i) - 0.5) })
-      if (heat > 0) puffs.push({ at: p, size: scale * 0.92, color: heat > 0.8 ? 0xffb050 : heat > 0.3 ? 0xff5a10 : 0xb03004,
-        alpha: heat ** 0.8, add: 0.35 + 0.4 * heat, mask: Mask.smoke, turn: i * 2 - progress, bright: 0.7 + 1.7 * heat })
+      if (heat > 0.22) puffs.push({ at: p, size: scale * 0.92, color: heat > 0.8 ? 0xffb050 : heat > 0.3 ? 0xff5a10 : 0xd24a08,
+        alpha: (heat - 0.22) ** 0.8, add: 0.35 + 0.4 * heat, mask: Mask.smoke, turn: i * 2 - progress, bright: 0.7 + 1.7 * heat })
     }
     for (let i = 0; i < 40; i++) {
       const a = noise(i + 101) * 6.283, speed = big * (2.4 + 4.6 * noise(i + 131)), climb = 1 + 4.4 * noise(i + 151)

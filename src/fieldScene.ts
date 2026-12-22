@@ -14,6 +14,12 @@ const palette = {
   outpost: [0x6d5646, 0x84705c, 0xffc476],
 }
 const biomes = [palette.outpost, [0x6c8390, 0x93a9b1, 0xb4eaf0], [0x3f4d41, 0x647262, 0xb7d68a]]
+// A ship looks like the people who fly it, whatever the room is for.
+const owners: Record<string, readonly [number, number, number]> = {
+  raider: [0x4a3b31, 0x6b4a36, 0xff8a3c],
+  machine: [0x24272c, 0x3d434b, 0xb08cff],
+  alien: [0x2f2940, 0x54436b, 0x4ff0d2],
+}
 const dark = 0x101112
 const blend = (a: number, b: number, k: number) =>
   [16, 8, 0].reduce((c, s) => c | (Math.round(((a >> s) & 255) * (1 - k) + ((b >> s) & 255) * k) << s), 0)
@@ -211,9 +217,35 @@ function country(b: Parts, soil: number, rock: number, light: boolean) {
   }
 }
 
+// Broad leaves and a few stems. Enough to say that something lives here.
+function growth(b: Parts, base: ReturnType<typeof joint>, p: number, blades: number, size = 1) {
+  const clump = joint(base, 0.3 * (noise(p) - 0.5), 0, 0.3 * (noise(p + 5) - 0.5))
+  for (let i = 0; i < blades; i++) {
+    const leaf = joint(clump)
+    leaf.rotation.set(0, i / blades * 6.283 + noise(p + i), 0.5 + 0.55 * noise(p * 3 + i))
+    const long = size * (0.34 + 0.24 * noise(p * 7 + i))
+    b.add(leaf, 'dome', 0.02, long * 0.5, 0, 0.022, long, 0.1 * size + 0.02, [0x3d6b3a, 0x2c5236, 0x587a3a, 0x37604c][i % 4])
+  }
+}
 // Bulkheads reach head height and beyond once the camera is down among them.
-function rampart(b: Parts, base: ReturnType<typeof joint>, p: number, light: boolean, clad: number, lamp: number) {
+function rampart(b: Parts, base: ReturnType<typeof joint>, p: number, light: boolean, clad: number, lamp: number, owner = '') {
   const add = b.add.bind(b)
+  if (owner === 'alien') {
+    // Grown rather than built: ribs over a dark skin, lit from between.
+    add(base, 'block', 0, 1, 0, 0.96, 2, 0.96, 0x15111f)
+    add(base, 'dome', 0, 2, 0, 1.16, 0.5, 1.16, 0x2a2238)
+    for (let i = 0; i < (light ? 0 : 4); i++) {
+      const side = joint(base)
+      side.rotation.y = i * Math.PI / 2
+      for (const x of [-0.34, 0, 0.34]) {
+        const rib = 0.17 + 0.07 * noise(p * 3 + x * 9 + i)
+        add(side, 'dome', x, 0.55, 0.48, rib * 1.35, 1.5, 0.2, clad)
+        add(side, 'dome', x, 1.5, 0.46, rib * 1.15, 1.3, 0.24, blend(clad, 0x000000, 0.3))
+      }
+      for (const x of [-0.17, 0.17]) if (noise(p + i + x) > 0.45) add(side, 'light', x, 0.9 + 0.3 * noise(p + x), 0.5, 0.018, 0.9, 0.012, blend(lamp, 0x000000, 0.35))
+    }
+    return
+  }
   add(base, 'block', 0, 1, 0, 0.99, 2, 0.99, steel)
   add(base, 'armor', 0, 2.03, 0, 1.03, 0.16, 1.03, dark)
   if (light) return
@@ -222,7 +254,17 @@ function rampart(b: Parts, base: ReturnType<typeof joint>, p: number, light: boo
     const side = joint(base)
     side.rotation.y = i * Math.PI / 2
     // Neighbouring tiles share a build, so a wall reads as bays instead of a grid.
-    const kind = Math.floor(noise(Math.floor(p / 2) * 3 + 17) * 5)
+    const pick = noise(Math.floor(p / 2) * 3 + 17)
+    // Sheet and panels outdoors, bare pipework on machines, patched sheet on raiders.
+    const kind = owner === 'outdoors' ? (pick < 0.55 ? 0 : 3) : owner === 'machine' ? (pick < 0.6 ? 1 : 2)
+      : owner === 'raider' ? [0, 0, 3, 3, 1][Math.floor(pick * 5)] : Math.floor(pick * 5)
+    if (owner === 'outdoors') {
+      // The wind banks soil against anything that stands still.
+      for (const x of [-0.3, 0.05, 0.36]) add(side, 'rock', x, 0, 0.58, 0.46, 0.22 + 0.16 * noise(p * 3 + x * 5 + i), 0.34, clad)
+    } else if (owner === 'raider' && noise(p * 11 + i) > 0.6) {
+      const patch = add(side, 'plating', 0.2 * (noise(p + i) - 0.5), 0.8 + 0.5 * noise(p * 2 + i), 0.57, 0.46, 0.36, 0.02, 0x7a3a24)
+      patch.rotation.z = 0.5 * (noise(p * 5) - 0.5)
+    } else if (owner === 'machine') add(side, 'light', -0.44, 1, 0.555, 0.02, 1.5, 0.01, blend(lamp, 0x000000, 0.45))
     const low = worn > 0.7 ? 0x5d4a3a : clad, high = worn < 0.3 ? 0x54504a : clad
     if (kind === 0) {
       // Corrugated sheet.
@@ -259,17 +301,17 @@ function rampart(b: Parts, base: ReturnType<typeof joint>, p: number, light: boo
   }
 }
 
-export function buildField(b: Parts, t: Tactical, light: boolean, filming = false, sightlines?: Set<number>) {
+export function buildField(b: Parts, t: Tactical, light: boolean, filming = false, sightlines?: Set<number>, owner?: string) {
   const field = t.field!
   const site = field.site
   const outside = site === 'outpost'
-  const [floor, panel, lamp] = outside ? biomes[t.terrain] || palette.outpost : palette[site]
+  const [floor, panel, lamp] = outside ? biomes[t.terrain] || palette.outpost : owners[owner ?? ''] ?? palette[site]
   const u = active(t)
   const reach = new Set(!filming && u.ap ? moves(t, u) : [])
   b.reset()
   const add = b.add.bind(b)
   // On a planet the squad stands on the planet: one stretch of ground, no plates.
-  const wild = outside && !filming
+  const wild = outside
   if (!wild) add(b.root, 'block', 0, -0.17, 0, fieldWidth + 0.15, 0.18, fieldHeight + 0.15, dark)
   if (!outside) {
     perimeter(b, lamp, light, field.gallery, filming)
@@ -292,7 +334,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
     const seen = filming || spotted(t, p)
     const selected = !filming && u.pos === p
     const moving = reach.has(p)
-    const edge = wild ? blend(floor, 0x000000, seen ? 0.45 : 0.75) : selected ? 0xffba4c : moving ? 0x60ddff : filming && outside ? (y ? 0x4b3529 : 0x241d18) : y ? (filming ? 0x2c3338 : 0x458ba2) : seen ? 0x162231 : 0x090f1b
+    const edge = wild ? blend(floor, 0x000000, seen ? 0.45 : 0.75) : selected ? 0xffba4c : moving ? 0x60ddff : y ? (filming ? 0x2c3338 : 0x458ba2) : seen ? 0x162231 : 0x090f1b
     const face = wild
       ? blend(blend(floor, 0x000000, seen ? 0 : 0.58), selected ? 0xd07a24 : 0x1d86b4, selected ? 0.7 : moving ? 0.68 : 0)
       : selected ? 0xb06b2c : moving ? 0x23678a : seen ? floor : 0x1a2535
@@ -308,7 +350,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
     add(base, 'block', 0, -(y + 0.12) / 2, 0, 0.99, y + 0.08, 0.99, edge)
     const plate = add(base, outside ? 'earth' : 'plating', 0, -0.035, 0, 0.963, 0.07, 0.963, face)
     if (outside) plate.scale.set(1.02, 0.072, 1.02)
-    if (wild) {
+    if (wild && !filming) {
       // A chalk grid, only as strong as it needs to be to count steps.
       const line = blend(face, 0x000000, 0.3)
       add(base, 'block', 0.5, 0.0015, 0, 0.018, 0.003, 1, line)
@@ -353,7 +395,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
       }
     } else if (t.walls.includes(p)) {
       if (tall) {
-        rampart(b, base, p, light, clad, lamp)
+        rampart(b, base, p, light, clad, lamp, outside ? 'outdoors' : owner)
         continue
       }
       add(base, 'block', 0, 0.34, 0, 0.99, 0.68, 0.99, outside ? blend(0x4a4038, 0x000000, seen ? 0 : 0.5) : seen ? steel : 0x172332)
@@ -387,6 +429,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
         for (const s of [-1, 1])
           add(base, 'light', 0, 0.27, s * 0.272, 0.06, 0.21, 0.025, seen ? 0xffc951 : 0x85503a)
       } else if (outside) {
+        if (t.terrain === 2 && !light) growth(b, base, p, filming ? 9 : 5)
         for (let j = -1; j <= 1; j++)
           add(base, 'rock', j * 0.27, 0.17, j * -0.13, 0.47, j ? 0.46 : 0.7, 0.56, clad).rotation.z = j
       } else if (site === 'lab') {
@@ -410,7 +453,8 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
     if (field.broken.includes(p)) {
       for (let j = -2; j <= 2; j++)
         add(base, 'rock', j * 0.17, 0.028, Math.cos(j * 3) * 0.3, 0.21, 0.1, 0.16, clad)
-    } else if (!light && outside && seen && p % 3 === 0) {
+    } else if (!light && t.terrain === 2 && seen && p % 2 === 0) growth(b, base, p, filming ? 6 : 3, 0.55)
+    else if (!light && outside && seen && p % 3 === 0) {
       for (let j = -1; j <= 1; j++)
         add(base, 'rock', 0.32 + j * 0.06, 0.054, 0.34, 0.06, 0.19, 0.08, panel).rotation.z = -j * 0.53
     } else if (!light && site === 'station' && p % 3 === 1) {
@@ -427,18 +471,18 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
       add(base, 'block', 0.225, 0.006, -0.215, 0.032, 0.012, 0.47, filming ? 0x6a6e6c : seen ? 0xd4e3e3 : steel)
     }
     // Up close, a raised plate has a scuffed painted lip. The planning board keeps its light.
-    if (y && filming)
+    if (y && filming && !outside)
       for (const s of [-1, 1]) for (let k = -1; k <= 1; k++) {
         if (noise(p * 3 + k + s) > 0.3) add(base, 'block', s * 0.45, 0.004, k * 0.3, 0.055, 0.008, 0.2 + 0.08 * noise(p + k), 0x7a5120)
       }
     else if (wild) {
-      if (y) for (let k = 0; k < 6; k++) {
+      if (y) for (let k = 0; k < (filming && !light ? 20 : 6); k++) {
         // A rock shelf rather than a platform.
         const s = 0.16 + 0.14 * noise(p * 5 + k)
         const along = noise(p * 3 + k * 2) - 0.5, side = k % 4
         const at = side % 2 ? [along, side > 1 ? 0.47 : -0.47] : [side > 1 ? 0.47 : -0.47, along]
         const n = p + (side % 2 ? (side > 1 ? fieldWidth : -fieldWidth) : side > 1 ? 1 : -1)
-        if (!field.raised.includes(n)) add(base, 'rock', at[0], -0.12, at[1], s * 1.4, 0.3, s * 1.4, clad).rotation.y = k + p
+        if (!field.raised.includes(n)) add(base, 'rock', at[0], filming ? -0.1 - 0.24 * noise(k + p) : -0.12, at[1], s * (filming ? 2.1 : 1.4), filming ? 0.42 : 0.3, s * (filming ? 1.7 : 1.4), clad).rotation.y = k + p
       }
       if (selected || moving) for (const s of [-1, 1])
         add(base, 'light', s * 0.433, 0.013, 0, 0.022, 0.012, 0.5, selected ? 0xffba4c : 0x60ddff)

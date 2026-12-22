@@ -96,7 +96,10 @@ export function contracts(g: Campaign): Mission[] {
 
 export function strikeTeam(g: Campaign) {
   const slots = g.roster.slots.slice()
-  const reserve = g.roster.members.findIndex((m, i) => m.hired && m.returns <= g.day && !slots.includes(i))
+  // Take the most senior spare hand, and leave anyone on a watch at it if you can.
+  const { members } = g.roster
+  const reserve = members.map((_, i) => i).filter((i) => members[i].hired && members[i].returns <= g.day && !slots.includes(i))
+    .sort((a, b) => Number(members[a].duty === 'watch') - Number(members[b].duty === 'watch') || members[b].rank - members[a].rank || a - b)[0] ?? -1
   if (reserve >= 0) slots.push(reserve)
   return slots
 }

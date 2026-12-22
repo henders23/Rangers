@@ -1,3 +1,4 @@
+import { serve } from './quarters.ts'
 import type { Campaign, Mission } from './campaign.ts'
 
 import { ports, stations, sectors } from './chart.ts'
@@ -59,6 +60,7 @@ export function advance(g: Campaign, days = 1) {
   const f = g.frontier
   for (let i = 0; i < days; i++) {
     g.day++
+    serve(g)
     moveFleets(g)
     if (g.day >= f.deadline) {
       if (f.alarm !== -1) {

@@ -223,13 +223,13 @@ const recall = 3000
 export const watch = 14
 // The Ranger who believes in you most is the one who'll take the chair.
 export function volunteer(g: Campaign) {
-  const best = Math.max(...g.conduct.trust)
-  return best >= 2 ? g.conduct.trust.indexOf(best) : -1
+  const { trust } = g.conduct, best = Math.max(...trust.map((n, id) => (id < 6 || g.roster.members[id].hired ? n : -3)))
+  return best >= 2 ? trust.findIndex((n, id) => n === best && (id < 6 || g.roster.members[id].hired)) : -1
 }
-export const finales = ['', 'charter', 'keeper', 'shift', ...[0, 1, 2, 3, 4, 5].map((i) => 'volunteer' + i)]
+export const finales = ['', 'charter', 'keeper', 'shift', ...profiles.map((_, i) => 'volunteer' + i)]
 export function epilogue(g: Campaign) {
   if (!g.finale) return ''
-  const taken = g.finale.startsWith('volunteer') ? profiles[Number(g.finale.at(-1))] : undefined
+  const taken = g.finale.startsWith('volunteer') ? profiles[Number(g.finale.slice(9))] : undefined
   const end = taken
     ? taken.name + ' asks before you can. One shift, in the chair, with a door that opens from the inside and a relief on the way in the spring. The ports take turns after that, because nobody wants to be the one who left a Ranger waiting. There’s a kettle. You drop by whenever you’re passing, and you’re always passing.'
     : g.finale === 'shift'

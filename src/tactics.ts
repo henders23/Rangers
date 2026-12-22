@@ -63,6 +63,8 @@ function unit(name: string, pos: number, hp: number, hostile = false) {
     helmet: 0,
     path: [] as Talent[],
     refunded: false,
+    // Grenades left after the one in hand.
+    spare: 0,
     role: 'Drone',
     speed: 3,
     accuracy: 0,
@@ -135,7 +137,8 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
     units: [
       ...roster.slots.map((id, i) => {
         const data = stats(roster, id, kits)
-        return { ...unit(profiles[id].name, [8, 24, 40][i], data.hp), ...data }
+        return { ...unit(profiles[id].name, [8, 24, 40][i], data.hp), ...data,
+          spare: Number(data.role === 'Sapper'), guard: data.role === 'Shield' }
       }),
       ...[7, 23, 46].map((p, i) => unit('Drone ' + (i + 1), p, rescue ? 7 : 8, true)),
     ],
@@ -389,7 +392,28 @@ export function canSuppress(t: Tactical, enemy: Unit) {
 }
 
 const specialist = (u: Unit) => u.path.includes('specialist')
-export const meleePower = (u: Unit) => u.hostile ? u.power : u.role === 'Assault' ? (specialist(u) ? 9 : 7) : 5
+export const meleePower = (u: Unit) => u.hostile ? u.power : u.role === 'Assault' ? (specialist(u) ? 9 : 7) :
+  u.role === 'Duelist' ? (specialist(u) ? 10 : 8) : 5
+export const pinPower = (u: Unit) => u.role === 'Suppressor' ? (specialist(u) ? 4 : 2) : 0
+export const soak = (v: Unit, damage: number) =>
+  v.role === 'Loader' && damage > 1 ? Math.max(1, damage - (specialist(v) ? 2 : 1)) : damage
+// What the people around you are worth, in aim.
+export function backing(t: Tactical, u: Unit) {
+  if (u.hostile) return 0
+  let bonus = 0
+  for (const v of living(t, false)) {
+    if (v === u) continue
+    if (v.role === 'Signals' && distance(u.pos, v.pos, t.field) <= 4) bonus += specialist(v) ? 18 : 10
+    // The Second doesn’t shout. They don’t have to.
+    if (v.rank === 4) bonus += 5
+  }
+  return bonus
+}
+export function shelter(t: Tactical, v: Unit) {
+  if (v.hostile || !t.field) return 0
+  const near = living(t, false).find((w) => w !== v && w.role === 'Shield' && distance(w.pos, v.pos, t.field) === 1)
+  return near ? (specialist(near) ? 20 : 10) : 0
+}
 export const guardBonus = (u: Unit) => u.path.includes('fortify') ? 40 : 25
 export const reactionShots = (u: Unit) =>
   (u.role === 'Sentry' ? (specialist(u) ? 3 : 2) : 1) + Number(u.path.includes('guardian'))
@@ -418,7 +442,7 @@ export function chance(t: Tactical, u: Unit, v: Unit) {
   const bonus = heightAt(t.field, u.pos) > heightAt(t.field, v.pos) ? 12 : 0
   const command = t.force === 'human' && linked(t, u) ? 15 :
     t.force === 'veyri' && d > 3 && linked(t, v) ? -20 : 0
-  const base = command - (u.shaken ? 15 : 0) + (u.hostile ? (t.drill ? 89 : 95) - t.dismay : 105) + u.accuracy - d * 5 + bonus - (u.suppressed ? 35 : 0)
+  const base = command - (u.shaken ? 15 : 0) + (u.hostile ? (t.drill ? 89 : 95) - t.dismay : 105) + u.accuracy + backing(t, u) - shelter(t, v) - d * 5 + bonus - (u.suppressed ? 35 : 0)
   const protectedSide = covered(t, v.pos) && !flanked(t, u.pos, v.pos)
   return Math.min(
     // Point blank is the only certainty.
@@ -427,7 +451,7 @@ export function chance(t: Tactical, u: Unit, v: Unit) {
   )
 }
 function injure(t: Tactical, u: Unit, v: Unit, damage: number) {
-  v.hp = Math.max(0, v.hp - damage)
+  v.hp = Math.max(0, v.hp - soak(v, damage))
   // Someone who would walk into fire for you does, once a mission, and gets up again.
   if (!v.hp && v.devoted) {
     v.devoted = false
@@ -453,7 +477,7 @@ function detonate(t: Tactical, center: number, grenade: boolean) {
   const u = active(t)
   const field = t.field!
   const { waves, damage } = blastPlan(t, center, grenade)
-  if (grenade) u.grenade = false
+  if (grenade) u.grenade = u.spare-- > 0
   const hits = new Map<string, number>()
   for (const wave of waves) {
     const victims: number[] = []
@@ -462,7 +486,7 @@ function detonate(t: Tactical, center: number, grenade: boolean) {
       if (!v.hp || !wave.cells.includes(v.pos)) return
       injure(t, u, v, wave.power)
       if (v.hostile && !spotted(t, v.pos)) return
-      hits.set(v.name, (hits.get(v.name) ?? 0) + wave.power)
+      hits.set(v.name, (hits.get(v.name) ?? 0) + soak(v, wave.power))
       victims.push(i)
       if (!v.hp) down.push(i)
     })
@@ -483,8 +507,9 @@ function shoot(
   t: Tactical, u: Unit, v: Unit, random: () => number, reaction = false,
   attack?: 'melee' | 'suppress',
 ) {
-  const hit = attack === 'melee' || (attack !== 'suppress' && random() * 100 < chance(t, u, v))
-  const dmg = attack === 'melee' ? meleePower(u) : shotDamage(t, u, v)
+  const pin = attack === 'suppress' ? pinPower(u) : 0
+  const hit = attack === 'melee' || !!pin || (attack !== 'suppress' && random() * 100 < chance(t, u, v))
+  const dmg = soak(v, attack === 'melee' ? meleePower(u) : pin || shotDamage(t, u, v))
   if (hit) {
     injure(t, u, v, dmg)
     if (u.hostile && u.role === 'Gunner') v.shaken = true
@@ -510,7 +535,7 @@ function shoot(
     if (u.volleys % 3 === 0 && !result(t) && living(t, !u.hostile).length)
       t.cues.push({ kind: 'reload', actor: t.units.indexOf(u), from: u.pos, to: v.pos })
   }
-  if (attack === 'suppress') return v.name + ' pinned for one turn · −35 aim'
+  if (attack === 'suppress') return v.name + (v.hp ? ' pinned for one turn · −35 aim' : ' cut down') + (pin ? ' · −' + pin + ' HP' : '')
   if (attack === 'melee') return u.name + ' struck ' + v.name + ' −' + dmg
   return hit ? u.name + ' → ' + v.name + ' −' + dmg : u.name + ' missed'
 }
@@ -656,6 +681,9 @@ export function act(
     u.ap++
     u.refunded = true
     t.log += ' · Momentum +1 AP'
+  } else if (u.role === 'Duelist' && cmd === 'melee' && u.kills > killsBefore) {
+    u.ap++
+    t.log += ' · Still moving'
   }
   if (!u.hp) u.ap = 0
   if (!u.ap) {
@@ -825,7 +853,7 @@ export function endTurn(t: Tactical, random = Math.random) {
   for (const u of living(t, false)) {
     u.ap = 2
     if (u.path.includes('repair')) u.hp = Math.min(u.max, u.hp + 1)
-    u.guard = false
+    u.guard = u.role === 'Shield'
     u.watch = 0
   }
   t.selected = Math.max(

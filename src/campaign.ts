@@ -1,3 +1,4 @@
+import { newQuarters } from './quarters.ts'
 import { contracts, type Raid } from './operations.ts'
 import { newSurvey, expeditions } from './survey.ts'
 import { newCommand, bonuses, redWatch, serviceReport, type DefenseResult } from './command.ts'
@@ -131,6 +132,7 @@ export function newGame(seed = 1) {
     survey: newSurvey(seed),
     command: newCommand(),
     conduct: newConduct(),
+    quarters: newQuarters(),
     war: newWar(),
     alliance: -1,
     finale: '',

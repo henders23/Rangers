@@ -191,6 +191,7 @@ function model(ship: Ship) {
   return cache.get(path)!
 }
 const rest = new WeakMap<T.Object3D, number>()
+const depth = new WeakMap<T.Object3D, number>()
 function vessel(id: string, ship: Ship, x: number, y: number, size: number, angle: number) {
   const pivot = new T.Group()
   pivot.position.set(x, y, 0)
@@ -607,6 +608,7 @@ export function draw(now: number, animate: boolean) {
       if (!obj) continue
       obj.rotation.z += 0.004 * Math.min(1, age)
       obj.position.y -= 0.0006 * Math.min(1, age)
+      obj.position.y -= 0.0004 * Math.min(3, age)
       if (age > 1.05) obj.visible = false
     }
     if (guns.draw(now, lightMode) || shells) dirty = true
@@ -634,7 +636,8 @@ export function draw(now: number, animate: boolean) {
     let i = 0
     for (const obj of objects.values()) {
       obj.rotation.x = 0.32 + 0.045 * Math.sin(time * 0.7 + i++)
-      obj.position.z = 0.018 * Math.sin(time * 0.9 + i)
+      depth.has(obj) || depth.set(obj, obj.position.z)
+      obj.position.z = depth.get(obj)! + 0.018 * Math.sin(time * 0.9 + i)
     }
   }
   if (mode === 'survey') orrery.spin(time)

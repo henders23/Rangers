@@ -1561,6 +1561,9 @@ body:has(.barracks) canvas {
   aspect-ratio: 1;
   flex: none;
 }
+.portrait.late {
+  background-image: url(/recruits.webp);
+}
 .person {
   flex: 1;
   text-align: left;

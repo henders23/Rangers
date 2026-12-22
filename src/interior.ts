@@ -184,6 +184,7 @@ export class Interior {
   private arcs = new ArcFX()
   private stains = new Stains()
   private lying = new Map<number, number>()
+  private owner?: string
   private scars = new Set<number>()
   private units = new Parts(1000)
   private actors: ReturnType<typeof figure>[] = []
@@ -214,7 +215,7 @@ export class Interior {
     this.surround.visible = false
     fill.value = 0.1
     this.track = sequence([])
-    if (t.field) buildField(this.floor, t, light, true, sightlines)
+    if (t.field) buildField(this.floor, t, light, true, sightlines, this.owner)
     else if (t.terrain >= 0) landscape(this.floor, t, light, true)
     else buildDeck(this.floor, t, this.style, light, false, true)
   }
@@ -229,6 +230,7 @@ export class Interior {
   mount(parent: T.Group, t: Tactical, style: DeckStyle, light: boolean, animate: boolean, backWall = true, aboard = false) {
     this.style = style
     this.surround.visible = !!t.field
+    this.owner = aboard && style !== 'vanguard' ? style : undefined
     if (t.field) this.surround.set(placeOf(t, style, aboard), t.terrain, light)
     fill.value = 0.42
     const skinned = muster(t.units, light, t.extraction)
@@ -250,7 +252,7 @@ export class Interior {
     }
     if (!this.blast.parent) this.floor.group.add(this.surround, this.stains, this.blast, this.arcs)
     if (!parent.children.includes(this.floor.group)) parent.add(this.floor.group, this.units.group)
-    if (t.field) buildField(this.floor, t, light)
+    if (t.field) buildField(this.floor, t, light, false, undefined, this.owner)
     else if (t.terrain >= 0) landscape(this.floor, t, light)
     else buildDeck(this.floor, t, style, light, backWall)
     this.paint(performance.now(), animate, true)

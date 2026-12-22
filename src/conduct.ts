@@ -1,10 +1,11 @@
 import type { Campaign } from './campaign.ts'
 import type { Tactical } from './tactics.ts'
+import { onWatch } from './quarters.ts'
 
 // The charter has two pages that matter. Page one is search and rescue. Page
 // nine lets a captain settle with whoever made the rescue necessary. Every
 // hard call is written down on one side or the other, and the squad reads it.
-type Effect = {
+export type Effect = {
   mercy?: number
   dread?: number
   credits?: number
@@ -27,7 +28,7 @@ export const newConduct = () => ({
   // What you promised when you had nothing. It comes out of the next job.
   debt: 0,
   deeds: {} as Record<string, string>,
-  trust: [0, 0, 0, 0, 0, 0],
+  trust: Array.from({ length: 12 }, () => 0),
 })
 export type Conduct = ReturnType<typeof newConduct>
 export const limit = 3
@@ -39,7 +40,7 @@ export function validConduct(c: Conduct) {
     (c.open === '' || Object.hasOwn(reckonings, c.open)) &&
     !!c.deeds && typeof c.deeds === 'object' && !Array.isArray(c.deeds) &&
     Object.values(c.deeds).every((v) => typeof v === 'string') &&
-    Array.isArray(c.trust) && c.trust.length === 6 &&
+    Array.isArray(c.trust) && c.trust.length === 12 &&
     c.trust.every((n) => Number.isInteger(n) && Math.abs(n) <= limit)
   )
 }
@@ -67,6 +68,12 @@ export const steadiness = (n: number) => n * 3
 
 export function brace(g: Campaign, t: Tactical, mission = '') {
   t.dismay = dismay(g.conduct)
+  // Somebody was listening while everyone else slept.
+  const ear = onWatch(g)
+  if (ear) {
+    if (t.wave) t.wave++
+    else if (t.extraction && !t.raid) t.grace = 1
+  }
   t.nerve = nerve(g.conduct)
   // Word of how you treated Ishael reached the renegades before you did.
   if (mission === 'sanctuary') t.nerve = g.conduct.deeds.rescue === 'home' ? 0.85 : g.conduct.deeds.rescue === 'rook' ? 0 : t.nerve
@@ -80,7 +87,7 @@ export function brace(g: Campaign, t: Tactical, mission = '') {
       u.power++
     } else {
       const trust = g.conduct.trust[u.id]
-      u.accuracy += steadiness(trust)
+      u.accuracy += steadiness(trust) + (ear === 2 ? 5 : 0)
       u.devoted = trust === limit
       // They still come. They take their time about it.
       if (trust === -limit) u.ap = 1
@@ -345,6 +352,13 @@ export function settle(g: Campaign, choice: string) {
   c.deeds[c.open] = option.id
   if (c.open === 'prisoners') c.captives = 0
   c.open = c.captives ? 'prisoners' : ''
+  apply(g, option)
+  walkouts(g)
+  g.log.unshift('Day ' + g.day + '  /  ' + matter!.heading + '. ' + option.label + '.')
+  return { ...option, trust: reactions(g, option) }
+}
+export function apply(g: Campaign, option: Effect) {
+  const c = g.conduct
   c.mercy += option.mercy ?? 0
   c.dread += option.dread ?? 0
   pay(g, option.credits ?? 0)
@@ -354,10 +368,27 @@ export function settle(g: Campaign, choice: string) {
     const [side, change] = option.standing
     g.frontier.standing[side] = Math.max(-3, Math.min(5, g.frontier.standing[side] + change))
   }
-  for (const [id, change] of option.trust ?? []) sway(c, id, change)
-  walkouts(g)
-  g.log.unshift('Day ' + g.day + '  /  ' + matter!.heading + '. ' + option.label + '.')
-  return option
+  for (const [id, change] of reactions(g, option)) sway(c, id, change)
+}
+// The newer hands judge you by a rule of their own.
+const creeds: Record<number, [likes: (o: Effect) => boolean, hates: (o: Effect) => boolean]> = {
+  6: [(o) => (o.mercy ?? 0) >= 2, (o) => (o.dread ?? 0) >= 3],
+  7: [(o) => (o.dread ?? 0) >= 2 && !o.credits, (o) => (o.credits ?? 0) >= 250],
+  8: [(o) => (o.mercy ?? 0) >= 2, (o) => (o.dread ?? 0) >= 2],
+  9: [(o) => o.standing?.[0] === 0 && o.standing[1] < 0, (o) => o.standing?.[0] === 0 && o.standing[1] > 0],
+  10: [(o) => (o.credits ?? 0) >= 250, (o) => (o.dread ?? 0) >= 3 && !o.credits],
+  11: [(o) => (o.credits ?? 0) < 0 || (o.hull ?? 0) < 0 || (o.morale ?? 0) < 0, (o) => (o.dread ?? 0) >= 4],
+}
+export function reactions(g: Campaign, option: Effect) {
+  const list = [...(option.trust ?? [])]
+  for (const key in creeds) {
+    const id = Number(key)
+    if (!g.roster.members[id].hired || list.some(([who]) => who === id)) continue
+    const [likes, hates] = creeds[id]
+    if (hates(option)) list.push([id, -1])
+    else if (likes(option)) list.push([id, 1])
+  }
+  return list
 }
 // Kindness on credit is still on credit.
 function pay(g: Campaign, amount: number) {
@@ -399,7 +430,7 @@ export function endow(g: Campaign) {
   g.log.unshift('Day ' + g.day + '  /  ' + ['The Fund paid out to forty families. Rook read every name before he signed.',
     'The Fund bought back eleven homes the Patrol had repossessed.', 'The Fund put a wall up at Haven. There’s room left on it.'][gifts(c) - 1])
 }
-function sway(c: Conduct, id: number, change: number) {
+export function sway(c: Conduct, id: number, change: number) {
   c.trust[id] = Math.max(-limit, Math.min(limit, c.trust[id] + change))
 }
 // What the squad did on the deck counts as much as what the captain signs.
@@ -432,10 +463,16 @@ const farewells: Record<number, string> = {
   [R]: 'Rook has come off combat pay. “I’ll cook. I’ll clean. I’m not carrying a gun for you.”',
   [S]: 'Sira has come off combat pay. “Smugglers have rules, Captain. I thought you’d have more.”',
   [A]: 'AX-4 has come off combat pay. “I have left one set of orders already. It gets easier.”',
+  6: 'Dutch has come off combat pay. “I’ve disarmed worse than you, love. I’m not standing next to it.”',
+  7: 'Ossa has come off combat pay. “I had a commander like you. I still have the medal. You may have it.”',
+  8: 'Psalm has come off combat pay. “I will bury whoever you bring me. I will not help you bring them.”',
+  9: 'Juno has come off combat pay. “I’ve already been thrown out of one of these. I know where the door is.”',
+  10: 'Moth has come off combat pay. “It’s all right. I just thought you lot were different.”',
+  11: 'Mule has come off combat pay. “THIS UNIT WILL CARRY BOXES.”',
 }
-function walkouts(g: Campaign) {
+export function walkouts(g: Campaign) {
   const { slots, members } = g.roster, lines: string[] = []
-  for (const id of [R, S, A]) {
+  for (let id = 3; id < members.length; id++) {
     if (!members[id].hired || g.conduct.trust[id] > -limit) continue
     members[id].hired = false
     const slot = slots.indexOf(id)
@@ -555,10 +592,20 @@ const gossip: Record<ReturnType<typeof name>, [speaker: number, line: string][]>
     [A, 'I keep two lists of what you have done. They are the same length. I check.'],
   ],
 }
+// Newer hands get a word in once they’ve signed.
+const chatter: Record<number, string[]> = {
+  6: ['If I tell you to run, don’t ask me which way. It won’t matter.', 'I’ve packed two. One’s for the door. The other’s for if I’m wrong about the door.'],
+  7: ['In my regiment we sang before this. It was a terrible song. I miss it.', 'They will have guns. This is sad for them. A gun is such a long way to hold a person.'],
+  8: ['I have prepared some words for afterwards. I prepare them for both sides. It saves time.', 'Stand behind me if you like. Most people do, in the end.'],
+  9: ['Patrol encryption’s been the same since I wrote it. I did tell them.', 'I’ve got their frequency. They’re complaining about the food. It’s very humanising.'],
+  10: ['I know this lot. Well. I know their boots. We bought off the same dead man.', 'Can I say something? When we get in there, don’t trust the quiet one.'],
+  11: ['WEIGHT OF SQUAD: ACCEPTABLE.', 'THIS UNIT HAS CARRIED WORSE THINGS THAN YOU.'],
+}
 export function remark(g: Campaign, id: string) {
   const key = id.startsWith('raid-') ? id.split('-')[1] : id.split('-')[0]
   if (Object.hasOwn(remarks, key) && !(key in g.conduct.deeds)) return remarks[key]
-  const talk = gossip[name(g.conduct)]
+  const crew = Object.keys(chatter).map(Number).filter((i) => g.roster.members[i].hired)
+  const talk = [...gossip[name(g.conduct)], ...crew.flatMap((i) => chatter[i].map((line) => [i, line] as [number, string]))]
   return talk[g.day % talk.length]
 }
 

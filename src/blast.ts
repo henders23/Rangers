@@ -1,7 +1,10 @@
 import { fieldCells, fieldWidth } from './battlefield.ts'
 import type { Tactical } from './tactics.ts'
 
-export const fragPower = (t: Tactical) => t.units[t.selected].path.includes('demolition') ? 6 : 4
+export function fragPower(t: Tactical) {
+  const { role, path } = t.units[t.selected]
+  return 4 + (path.includes('demolition') ? 2 : 0) + (role === 'Sapper' ? (path.includes('specialist') ? 3 : 1) : 0)
+}
 
 // Use one calculation for the targeting preview and the actual attack.
 // A tank contributes once, even when several simultaneous blasts reach it.

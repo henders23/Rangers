@@ -18,7 +18,7 @@ from mathutils import Matrix, Quaternion, Vector
 
 source, target = sys.argv[1:3]
 only = sys.argv[3:]
-characters = ['vale', 'kesh', 'ix7', 'rook', 'sira', 'ax4', 'raider', 'veyri', 'titan']
+characters = ['vale', 'kesh', 'ix7', 'rook', 'sira', 'ax4', 'dutch', 'ossa', 'psalm', 'juno', 'moth', 'mule', 'raider', 'veyri', 'titan']
 # length, angle to turn, tilt correction, then points as (along the barrel, height)
 weapons = {
     'rifle': (0.42, 180, 0, (-0.187, 0.13), (0.27, 0.285), (0.5, 0.31), None),

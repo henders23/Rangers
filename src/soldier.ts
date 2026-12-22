@@ -16,6 +16,7 @@ type Kit = { body: string; weapon: string; height: number; paint?: number[]; hel
 // Paint keys are [hue, tolerance, minimum saturation]. A negative hue marks
 // light, unsaturated panels. Heads are never repainted.
 // Helmet fit is [scale, height above the head joint, depth].
+export const suits = [0xe27a28, 0x4678bc, 0xf1f7fc, 0xcf9a36, 0x9366b9, 0x485164, 0x9c3a26, 0xd8d2c4, 0x2c3c58, 0x6b7350, 0x4f8a86, 0xc8702a]
 const squad: Kit[] = [
   { body: 'vale', weapon: 'rifle', height: 1, paint: [0.045, 0.045, 0.6], helmet: [0.185, 0.045, 0.022] },
   { body: 'kesh', weapon: 'sniper', height: 1, paint: [0.6, 0.1, 0.35], helmet: [0.185, 0.045, 0.022] },
@@ -23,6 +24,12 @@ const squad: Kit[] = [
   { body: 'rook', weapon: 'cannon', height: 1.04, paint: [0.115, 0.05, 0.5], helmet: [0.185, 0.045, 0.022] },
   { body: 'sira', weapon: 'rifle', height: 0.99, paint: [0.76, 0.09, 0.3], helmet: [0.185, 0.045, 0.022] },
   { body: 'ax4', weapon: 'railgun', height: 1.06, paint: [0.125, 0.05, 0.5], helmet: [0.195, 0.045, 0.022] },
+  { body: 'dutch', weapon: 'rifle', height: 0.97, paint: [0.02, 0.05, 0.5], helmet: [0.185, 0.045, 0.022] },
+  { body: 'ossa', weapon: 'pulse', height: 1.03, paint: [-1, 0.45, 0.36], helmet: [0.185, 0.045, 0.022] },
+  { body: 'psalm', weapon: 'railgun', height: 1.08, paint: [0.6, 0.12, 0.25], helmet: [0.195, 0.045, 0.022] },
+  { body: 'juno', weapon: 'rifle', height: 0.97, paint: [-1, 0.45, 0.44], helmet: [0.185, 0.045, 0.022] },
+  { body: 'moth', weapon: 'cannon', height: 1.05, paint: [0.48, 0.09, 0.2], helmet: [0.185, 0.045, 0.022] },
+  { body: 'mule', weapon: 'cannon', height: 1.13, paint: [0.07, 0.05, 0.5] },
 ]
 function kitOf(u: Unit): Kit {
   if (u.body === 'drone') return { body: 'drone', weapon: '', height: 1 }
@@ -235,7 +242,7 @@ function biped(u: Unit, kit: Kit, folder: string) {
     const shell = clone(models.get(folder + 'helmet' + u.helmet)!.root)
     shell.traverse((o) => {
       if (o instanceof T.Mesh)
-        o.material = tinted(o.material as T.Material, squad[0].paint, paints[u.paint][1] || [0xe27a28, 0x4678bc, 0xf1f7fc, 0xcf9a36, 0x9366b9, 0x485164][u.id],
+        o.material = tinted(o.material as T.Material, squad[0].paint, paints[u.paint][1] || suits[u.id],
           visors[u.visor][1], 9e9, 1)
     })
     const cap = new T.Group()

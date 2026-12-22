@@ -1,8 +1,9 @@
-import { refuses } from './conduct.ts'
+import { refuses, sway } from './conduct.ts'
 import { choices, helmets, injuries, paints, trainingDefaults, surgeryCost, treatmentCost, validTraining, visors } from './training.ts'
 import { advance } from './frontier.ts'
 import type { Campaign, Mission } from './campaign.ts'
 import type { Tactical } from './tactics.ts'
+import { duties, type Duty } from './quarters.ts'
 
 export const profiles = [
   {
@@ -53,7 +54,88 @@ export const profiles = [
     hp: 10,
     cost: 400,
   },
+  {
+    name: 'Dutch',
+    role: 'Sapper',
+    origin: 'Human',
+    skill: 'Carry two grenades. Each deals 1 extra damage.',
+    hp: 10,
+    cost: 320,
+  },
+  {
+    name: 'Ossa',
+    role: 'Duelist',
+    origin: 'Veyri',
+    skill: 'Strike for 8 in melee and move one extra tile. A melee kill costs no action.',
+    hp: 9,
+    cost: 340,
+  },
+  {
+    name: 'Psalm',
+    role: 'Shield',
+    origin: 'Synthetic',
+    skill: 'Start every round braced. Enemies lose 10 aim against anyone alongside.',
+    hp: 11,
+    cost: 380,
+  },
+  {
+    name: 'Juno',
+    role: 'Signals',
+    origin: 'Human',
+    skill: 'Everyone else within four tiles gets 10 aim.',
+    hp: 8,
+    cost: 340,
+  },
+  {
+    name: 'Moth',
+    role: 'Suppressor',
+    origin: 'Human',
+    skill: 'Suppressive fire also deals 2 damage.',
+    hp: 9,
+    cost: 280,
+  },
+  {
+    name: 'Mule',
+    role: 'Loader',
+    origin: 'Synthetic',
+    skill: 'Every hit does 1 less damage. Slow, and very hard to put down.',
+    hp: 14,
+    cost: 420,
+  },
 ]
+// Who they were before, in as few words as they would use.
+export const pasts = [
+  'Turned a distress call down once, on orders. Hasn’t since.',
+  'Knelt at Palisade, and ran. Shoots for the people who were behind the wall.',
+  'Built to certify deaths. Got interested in the alternative.',
+  'Buried a brother in this job. Still does the crossword he left.',
+  'Smuggled medicine through four blockades. Charged for three.',
+  'Somebody took its orders out and left the rest running.',
+  'Thirty years clearing Patrol mines. She laid most of them.',
+  'Champion of a regiment that has asked him never to say so.',
+  'A chaplain unit. The faith was discontinued. The chaplain wasn’t.',
+  'Broke the customs story from inside the Patrol. It cost her the uniform.',
+  'Raider. You took him alive, and he’s still working out why.',
+  'Cargo loader, serial 87. Nobody told it what happened to the other 86.',
+]
+// Six more people who might carry a gun for you, once you’ve given them a reason.
+type Lead = { met: (g: Campaign) => boolean; rumour: string; sign: string }
+const done = (id: string) => (g: Campaign) => g.completed.includes(id)
+export const leads: Record<number, Lead> = {
+  6: { met: done('line'), rumour: 'There’s a bomb disposal officer drinking on her own at Palisade. Hold the line there, and she might look up.',
+    sign: 'I’ve got all my fingers. In this trade that’s the whole CV.' },
+  7: { met: done('rescue'), rumour: 'One of the Veyri prisoners’ guards put his blade down before you got there. Finish the survey rescue.',
+    sign: 'I am told your doctor disapproves of killing. Good. Somebody should.' },
+  8: { met: done('relay'), rumour: 'A chaplain has been riding the freighters since its church closed. It asks about Relay Seven.',
+    sign: 'I have no god to recommend. I can stand in front of you.' },
+  9: { met: done('gate'), rumour: 'An officer’s been leaking customs manifests to the ports. She’ll need somewhere to go once the gate’s open.',
+    sign: 'They took my rank and left me the radio. That was careless.' },
+  10: { met: (g) => g.conduct.prisoners >= 3 || done('voices')(g), rumour: 'There’s a kid in the brig who keeps offering to help. Take three prisoners alive, or wait until the brig’s full.',
+    sign: 'You could’ve shot me. I’ve thought about it a lot. You could’ve, though.' },
+  11: { met: done('prize'), rumour: 'The Warden’s hold has a loader in it that never stopped working. Take the ship and ask it to.',
+    sign: 'LOAD. CARRY. HOLD. WHICH ONE IS THIS.' },
+}
+export const met = (g: Campaign, id: number) => !leads[id] || g.roster.members[id].hired || leads[id].met(g)
 // IDs 0–3 also occur in the original single-slot checkpoints.
 export const kit = [
   { name: 'Service suit', description: 'Standard protection', cost: 0 },
@@ -70,7 +152,12 @@ export const ranks = [
   { name: 'Corporal', xp: 40 },
   { name: 'Sergeant', xp: 100 },
   { name: 'Lieutenant', xp: 180 },
+  { name: 'Second', xp: 300 },
 ]
+// A small ship has room for so many officers. Somebody always misses out.
+export const posts = [99, 99, 99, 2, 1]
+export const pay = [0, 0, 60, 150, 300]
+
 export function newRoster() {
   return {
     slots: [0, 1, 2],
@@ -84,24 +171,70 @@ export function newRoster() {
       gear: 0,
       missions: 0,
       kills: 0,
+      rank: 0,
+      duty: '' as Duty,
+      shift: 0,
     })),
   }
 }
 export type Roster = ReturnType<typeof newRoster>
 export type Member = Roster['members'][number]
-export const rank = (m: Member) => ranks.findLastIndex((r) => m.xp >= r.xp)
+export const rank = (m: Member) => m.rank
+// What the service record says they could be. The stripes are yours to give.
+export const eligible = (m: Member) => ranks.findLastIndex((r) => m.xp >= r.xp)
+export const vacancies = (r: Roster, level: number) => posts[level] - r.members.filter((m) => m.rank === level).length
+export const duePromotion = (g: Campaign, id: number) => {
+  const m = g.roster.members[id]
+  return m.hired && eligible(m) > m.rank && vacancies(g.roster, m.rank + 1) > 0
+}
+// Anyone with a longer record who watches the post go to somebody else.
+export function overlooked(g: Campaign, id: number) {
+  const { members } = g.roster, level = members[id].rank + 1
+  if (level < 3) return []
+  return members.flatMap((m, i) => (i !== id && m.hired && m.rank < level && eligible(m) >= level && m.xp > members[id].xp ? [i] : []))
+}
+export function promote(g: Campaign, id: number) {
+  const m = g.roster.members[id]
+  if (!m || !duePromotion(g, id) || g.credits < pay[m.rank + 1]) return
+  const passed = overlooked(g, id)
+  m.rank++
+  g.credits -= pay[m.rank]
+  if (m.rank >= 3) sway(g.conduct, id, 1)
+  for (const i of passed) sway(g.conduct, i, -1)
+  g.log.unshift('Day ' + g.day + '  /  ' + profiles[id].name + (m.rank === 4 ? ' is second in command.' : ' made ' + ranks[m.rank].name.toLowerCase() + '.') +
+    (passed.length ? ' ' + passed.map((i) => profiles[i].name).join(' and ') + ' heard about it from somebody else.' : ''))
+  return passed
+}
+// Taking them back is quick. It isn’t forgotten.
+export function relieve(g: Campaign, id: number) {
+  const m = g.roster.members[id]
+  if (!m?.hired || m.rank < 3) return
+  m.rank = 2
+  m.path = m.path.slice(0, 2)
+  sway(g.conduct, id, -2)
+  g.log.unshift('Day ' + g.day + '  /  ' + profiles[id].name + ' was relieved of command.')
+}
+const ribbons: [name: string, why: string, won: (m: Member) => boolean][] = [
+  ['Deck Ribbon', 'Five sorties', (m) => m.missions >= 5],
+  ['Long Watch', 'Fifteen sorties', (m) => m.missions >= 15],
+  ['Steady Hand', 'Ten kills', (m) => m.kills >= 10],
+  ['Black Ribbon', 'Twenty-five kills. Nobody wears it to dinner', (m) => m.kills >= 25],
+  ['Wound Stripe', 'Hurt, and came back', (m) => m.wounds >= 1],
+  ['Stubborn Bastard', 'Hurt four times, and came back', (m) => m.wounds >= 4],
+]
+export const medals = (m: Member) => ribbons.filter(([, , won]) => won(m)).map(([name, why]) => [name, why] as const)
 export const recovery = (g: Campaign, id: number) => Math.max(0, g.roster.members[id].returns - g.day)
 export const ready = (g: Campaign) => g.roster.slots.every((id) => !recovery(g, id))
 export function stats(r: Roster, id: number, kits: boolean) {
   const m = r.members[id],
     p = profiles[id],
-    level = rank(m)
+    level = Math.min(3, rank(m))
   const specialist = m.path.includes('specialist')
   const trained = (role: string) => Number(specialist && p.role === role)
   return {
     id,
     role: p.role,
-    rank: level,
+    rank: rank(m),
     gear: m.gear,
     weapon: m.weapon,
     paint: m.paint,
@@ -110,17 +243,17 @@ export function stats(r: Roster, id: number, kits: boolean) {
     path: m.path.slice(),
     hp: p.hp + (kits ? 2 : 0) + (m.gear === 1 ? 3 : m.gear === 6 ? 5 : 0) + level +
       2 * Number(m.path.includes('survivor')) - m.scars,
-    speed: 3 + Number(p.role === 'Scout') + Number(m.gear === 3) - Number(m.gear === 6) +
+    speed: 3 + Number(p.role === 'Scout' || p.role === 'Duelist') - Number(p.role === 'Loader') + Number(m.gear === 3) - Number(m.gear === 6) +
       trained('Scout') + Number(m.path.includes('mobility')) - Number(m.injury === 1),
     accuracy: (p.role === 'Marksman' ? 15 : 0) + (m.weapon === 2 ? 8 : m.weapon === 4 ? -10 : 0) +
       level * 4 + trained('Marksman') * 10 + 12 * Number(m.path.includes('targeting')) - 10 * Number(m.injury === 2),
     power: 4 + Number(p.role === 'Gunner') + Number(level === 3) + Number(m.weapon === 4) + trained('Gunner'),
-    range: (p.role === 'Marksman' ? 9 : 6) + Number(m.weapon === 5),
+    range: (p.role === 'Marksman' ? 9 : p.role === 'Duelist' ? 5 : 6) + Number(m.weapon === 5),
   }
 }
 export function train(g: Campaign, id: number, option: number) {
   const m = g.roster.members[id]
-  if (!m?.hired || m.path.length >= rank(m) || ![0, 1].includes(option)) return
+  if (!m?.hired || m.path.length >= Math.min(3, rank(m)) || ![0, 1].includes(option)) return
   const skill = choices(m.path, m.path.length)[option]
   if (skill) m.path.push(skill)
 }
@@ -150,7 +283,7 @@ export function rebuild(g: Campaign, id: number) {
 }
 export function hire(g: Campaign, id: number) {
   const m = g.roster.members[id]
-  if (!m || m.hired || g.credits < profiles[id].cost || refuses(g.conduct, id)) return
+  if (!m || m.hired || g.credits < profiles[id].cost || refuses(g.conduct, id) || !met(g, id)) return
   g.credits -= profiles[id].cost
   m.hired = true
   g.log.unshift('Day ' + g.day + '  /  ' + profiles[id].name + ' signed on for combat pay.')
@@ -167,6 +300,7 @@ export function assignRanger(g: Campaign, id: number, slot: number) {
   )
     return
   slots[slot] = id
+  members[id].duty = ''
 }
 export function equip(g: Campaign, id: number, item: number,
   slot: keyof typeof equipment = item && equipment.weapon.includes(item) ? 'weapon' : 'gear') {
@@ -191,10 +325,10 @@ export const swap = 150
 export function settleSquad(g: Campaign, t: Tactical, success: boolean) {
   if (t.drill || t.settled) return []
   t.settled = true
-  const lines: { id: number; text: string; kills: number; hurt: string; rank: string; xp: number }[] = []
+  const lines: { id: number; text: string; kills: number; hurt: string; rank: string; xp: number; medal: string }[] = []
   for (const u of t.units.filter((unit) => !unit.hostile)) {
     const m = g.roster.members[u.id]
-    const before = rank(m)
+    const before = eligible(m), decorated = medals(m).length
     const earned = success ? 20 + u.kills * 5 + u.support * 4 : 0
     m.missions++
     m.kills += u.kills
@@ -212,16 +346,18 @@ export function settleSquad(g: Campaign, t: Tactical, success: boolean) {
       if (traded && g.hard) m.scars = Math.min(3, m.scars + 1)
       m.injury = days
     } else if (success) m.injury = 0
-    const promoted = rank(m) > before
+    // Eligible is not the same as promoted. That part is the captain’s.
+    const promoted = eligible(m) > before && eligible(m) > m.rank
+    const medal = medals(m).slice(decorated).map(([name]) => name).join(' · ')
     const line =
       u.name +
       ' · +' +
       earned +
       ' XP' +
-      (promoted ? ' · ' + ranks[rank(m)].name + ' · Skill ready' : '') +
+      (promoted ? ' · Due for promotion to ' + ranks[m.rank + 1].name : '') +
       (days ? ' · ' + injuries[days][0] + ' · Leave ' + (traded ? 5 : days) + 'd' + (traded ? ' · Traded back −' + swap + ' CR' : '') : '')
     if (traded && g.hard) g.log.unshift('Day ' + (g.day + 1) + '  /  ' + u.name + ' came back with a permanent injury. ' + m.scars + ' of 3.')
-    lines.push({ id: u.id, text: line, kills: u.kills, hurt: days ? injuries[days][0] + ' · ' + (traded ? 5 : days) + ' days off' + (traded ? ' · Traded back for ' + swap + ' CR' : '') : '', rank: promoted ? ranks[rank(m)].name : '', xp: earned })
+    lines.push({ id: u.id, text: line, kills: u.kills, hurt: days ? injuries[days][0] + ' · ' + (traded ? 5 : days) + ' days off' + (traded ? ' · Traded back for ' + swap + ' CR' : '') : '', rank: promoted ? ranks[m.rank + 1].name : '', xp: earned, medal })
     if (days || promoted) g.log.unshift('Day ' + (g.day + 1) + '  /  ' + line)
   }
   return lines
@@ -243,6 +379,17 @@ export function lifeline(g: Campaign): Mission {
 }
 export function migrateRoster(r: Roster) {
   if (!Array.isArray(r?.members)) return
+  migrateTraining(r)
+  if (r.members.some((m) => !m)) return
+  // Rank used to follow experience by itself, and there were six of them.
+  for (const m of r.members) {
+    m.rank ??= Math.min(3, eligible(m))
+    m.duty ??= ''
+    m.shift ??= 0
+  }
+  if (r.members.length === 6) r.members.push(...newRoster().members.slice(6))
+}
+function migrateTraining(r: Roster) {
   // Permanent injuries came later than the rest of the medical record.
   if (r.members.every((m) => m && Object.hasOwn(m, 'wounds') && !Object.hasOwn(m, 'scars'))) for (const m of r.members) m.scars = 0
   const keys = Object.keys(trainingDefaults())
@@ -270,10 +417,11 @@ export function validRoster(r: Roster) {
         m &&
         typeof m.hired === 'boolean' &&
         (i >= 3 || m.hired) &&
-        [m.xp, m.returns, m.missions, m.kills].every(nat) &&
+        [m.xp, m.returns, m.missions, m.kills, m.rank, m.shift].every(nat) &&
+        m.rank <= eligible(m) && (m.duty === '' || Object.hasOwn(duties, m.duty)) &&
         Array.isArray(m.owned) &&
         m.owned.includes(0) &&
-        validTraining(m, rank(m)) &&
+        validTraining(m, Math.min(3, rank(m))) &&
         equipment.gear.includes(m.gear) && equipment.weapon.includes(m.weapon) &&
         m.owned.includes(m.gear) && m.owned.includes(m.weapon) &&
         m.owned.every((k) => nat(k) && !!kit[k]),

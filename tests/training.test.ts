@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { newGame, resolve } from '../src/campaign.ts'
 import {
-  assignRanger, customize, equip, hire, lifeline, ready, recovery, rest, retrain, settleSquad,
+  assignRanger, customize, equip, hire, lifeline, promote, ready, recovery, rest, retrain, settleSquad,
   stats, train, treat,
 } from '../src/roster.ts'
 import { act, chance, deploy, endTurn, expand, meleePower, reactionShots, updateSight } from '../src/tactics.ts'
@@ -14,7 +14,7 @@ function veteran(id = 0, options = [0, 0, 0]) {
   const g = newGame()
   hire(g, id)
   if (id >= 3) assignRanger(g, id, 0)
-  g.roster.members[id].xp = 180
+  Object.assign(g.roster.members[id], { xp: 180, rank: 3 })
   for (const option of options) train(g, id, option)
   return g
 }
@@ -22,8 +22,11 @@ function veteran(id = 0, options = [0, 0, 0]) {
 test('legacy sight and armour ownership migrate independently without a new charge', () => {
   const g = newGame()
   const legacy = JSON.parse(JSON.stringify(g))
+  legacy.roster.members.length = 6
+  legacy.conduct.trust.length = 6
+  delete legacy.quarters
   for (const m of legacy.roster.members)
-    for (const key of Object.keys(trainingDefaults())) delete m[key]
+    for (const key of [...Object.keys(trainingDefaults()), 'rank', 'duty', 'shift']) delete m[key]
   Object.assign(legacy.roster.members[0], { gear: 2, owned: [0, 2, 1], xp: 110, kills: 11 })
   const loaded = decodeCheckpoint(JSON.stringify(legacy))!
   const m = loaded.roster.members[0]
@@ -69,9 +72,14 @@ test('training requires rank, follows the chosen path and resets without losing 
   assert.equal(m.path.length, 0)
   m.xp = 40
   train(g, 0, 1)
+  assert.equal(m.path.length, 0, 'a skill comes with the stripe, not the experience')
+  promote(g, 0)
+  train(g, 0, 1)
   train(g, 0, 0)
   assert.deepEqual(m.path, ['survivor'])
   m.xp = 180
+  promote(g, 0)
+  promote(g, 0)
   train(g, 0, 0)
   train(g, 0, 0)
   assert.deepEqual(m.path, ['survivor', 'mobility', 'guardian'])

@@ -65,7 +65,7 @@ test('specialists have distinct recoil, no recoil before firing and a complete r
 })
 
 test('each weapon and kit animates from a finite muzzle within the instance budget', () => {
-  for (const slots of [[0, 1, 2], [3, 4, 5]]) {
+  for (const slots of [[0, 1, 2], [3, 4, 5], [6, 7, 8], [9, 10, 11]]) {
     for (const gear of [0, 1, 2, 3]) {
       const roster = newRoster()
       roster.slots = slots

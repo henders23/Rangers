@@ -46,6 +46,10 @@ void main(){
     const shape = new T.BufferGeometry()
     shape.setAttribute('position', new T.BufferAttribute(new Float32Array(count * 3), 3).setUsage(T.DynamicDrawUsage))
     this.motes = new T.Points(shape, new T.PointsMaterial({ size: 0.02, transparent: true, depthWrite: false, opacity: 0.4, fog: false }))
+    // Round and soft, however close they drift.
+    this.motes.material.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <map_particle_fragment>', '#include <map_particle_fragment>\ndiffuseColor.a*=smoothstep(.5,.08,length(gl_PointCoord-.5));')
+    }
     this.motes.frustumCulled = this.sky.frustumCulled = false
     this.sky.renderOrder = -10
     this.add(this.sky, this.motes)

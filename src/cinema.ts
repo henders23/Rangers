@@ -217,7 +217,7 @@ export class Cinema {
     return ring
   }
   private lineup(roster: Roster, count: number, light: boolean) {
-    const slots = [...roster.slots, ...[0, 1, 2, 3, 4, 5].filter((id) => !roster.slots.includes(id))].slice(0, count)
+    const slots = [...roster.slots, ...roster.members.map((_, id) => id).sort((a, b) => Number(roster.members[b].hired) - Number(roster.members[a].hired) || a - b).filter((id) => !roster.slots.includes(id))].slice(0, count)
     const units = slots.map((id) => {
         const preview: Tactical = deploy(false, false, { ...roster, slots: [id] })
         return { preview, unit: preview.units[0] }
