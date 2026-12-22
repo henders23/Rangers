@@ -383,6 +383,20 @@ Done in this round:
 
 Not done: capturable ships listed on Fleet, either/or research, a "rest until fit" button after a squad is wiped out.
 
+## Visual rounds
+
+Twenty-four rounds, each its own commit, each compared blind (by AI judges) with the best so far. Losing rounds were undone. The latest beat the original on all eight screens that could be compared fairly.
+
+Last changes, from the player's own notes:
+
+- Ship hulls have plates, seams, dirt, dull metal and lit windows, so they no longer look like plastic. Bright armour is grubbier.
+- The ships on the start screen and bridge hold still. Drag to rotate is gone there and on your own squad.
+- The opening draws evenly at every screen refresh rate, and the crew stand in a dry dock instead of empty space.
+
+Still weak: bodies react too little to hits, the squad line-up is stiff, loose props look plain, and "enemy down" shots are dark.
+
+Next: ship combat gets redesigned along FTL lines. Six directions are drawn; the player picks one before anything's built.
+
 ## Work, in order
 
 1. **Consequence.** Old choices return in briefings, bills and the ending. Mercy can cost. Broken trust loses people.
