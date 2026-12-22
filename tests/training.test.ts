@@ -122,7 +122,7 @@ test('flank damage and first direct kill AP refund apply only when eligible', ()
 test('demolitions affects the forecast and resolution without amplifying chain reactions', () => {
   const t = deploy(false, false, veteran(0, [0, 1, 1]).roster)
   expand(t, 'lab')
-  assert.equal(t.units[0].accuracy, 20)
+  assert.equal(t.units[0].accuracy, 24)
   const plan = blastPlan(t, 34, true)
   assert.deepEqual(plan.waves.map((w) => w.power), [6, 5, 5])
   const v = t.units[3]

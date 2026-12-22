@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { jump, newGame, resolve, story } from '../src/campaign.ts'
 import { advance, dispatch, lanes, price, reputation, support } from '../src/frontier.ts'
-import { engage, fire, outcome, step } from '../src/battle.ts'
+import { engage, evade, fire, locking, outcome, step } from '../src/battle.ts'
 import { commission, patrol } from '../src/fleet.ts'
 import { decodeCheckpoint } from '../src/save.ts'
 import { forces, fleetAt, interventions, mediate, projectedWinner, sendAid, signPact } from '../src/war.ts'
@@ -150,9 +150,10 @@ test('fresh ships can defeat each faction with timed torpedoes and full battery 
         const b = engage(g, m)
         b.power = [4, 2, 0]
         b.paused = false
-        for (let i = 0; i < 90 && !outcome(b); i++) {
+        for (let i = 0; i < 360 && !outcome(b); i++) {
           fire(b)
-          step(b, 1, () => 1)
+          if (locking(b) >= 0) evade(b)
+          step(b, 0.25, () => 1)
         }
         assert.equal(outcome(b), 'won')
         models.add(m.enemies[0])

@@ -45,12 +45,12 @@ export const injuries = [
 ]
 export const treatmentCost = 100
 export function trainingDefaults() {
-  return { weapon: 0, path: [] as Talent[], paint: 0, visor: 0, helmet: 0, injury: 0, wounds: 0 }
+  return { weapon: 0, path: [] as Talent[], paint: 0, visor: 0, helmet: 0, injury: 0, wounds: 0, scars: 0 }
 }
 export function validTraining(m: Member, level: number) {
   const validIndex = (n: number, list: readonly unknown[]) => Number.isInteger(n) && n >= 0 && n < list.length
   return validIndex(m.paint, paints) && validIndex(m.visor, visors) && validIndex(m.helmet, helmets) &&
-    validIndex(m.injury, injuries) && Number.isSafeInteger(m.wounds) && m.wounds >= 0 &&
+    validIndex(m.injury, injuries) && validIndex(m.scars, [0, 0, 0, 0]) && Number.isSafeInteger(m.wounds) && m.wounds >= 0 &&
     Array.isArray(m.path) && m.path.length <= level &&
     m.path.every((key, i) => choices(m.path, i).includes(key))
 }

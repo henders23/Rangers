@@ -368,7 +368,7 @@ function pay(g: Campaign, amount: number) {
 export function overheads(g: Campaign, earned: number) {
   const lines: string[] = []
   const wings = g.fleet.filter((s) => s.active).length
-  const upkeep = g.completed.length < 4 ? 0 : 
+  const upkeep = g.completed.length < 2 ? 0 : g.completed.length < 4 ? Math.min(150, Math.round(earned * 0.3)) :
     // The crew can read a ledger. A full safe is an expensive safe.
     Math.min(Math.round(earned * 0.6), Math.max(200 + 60 * wings, Math.round(g.credits * 0.15)))
   if (upkeep) {

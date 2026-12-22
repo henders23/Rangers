@@ -166,7 +166,9 @@ export function installField(t: Tactical, site: Site, breach = false) {
   if (t.recorder >= 0) t.recorder = map.indexOf('!')
   let enemy = 0
   t.units.forEach((unit, i) => {
-    const symbol = unit.hostile ? 'abcdef'[enemy] : '1234'[i]
+    // The same rooms, but not the same people standing in them.
+    const turn = t.raid || t.post || t.drill ? 0 : (t.landSeed >>> 5) % 4
+    const symbol = unit.hostile ? (enemy < 4 ? 'abcd'[(enemy + turn) % 4] : 'abcdef'[enemy]) : '1234'[i]
     unit.pos = breach && !unit.hostile ? (2 + 2 * i) * fieldWidth : map.indexOf(symbol)
     if (!unit.hostile) {
       unit.speed++

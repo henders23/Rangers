@@ -9,6 +9,7 @@ import { byName, callSign, commission, patrol, type Escort } from './fleet.ts'
 import {
   advance,
   dispatch,
+  factions,
   newFrontier,
   ports,
   price,
@@ -224,6 +225,10 @@ export function resolve(
   advance(g)
   const lines = serviceReport(g, win, hull, defense)
   g.hull = win ? Math.max(1, hull) : Math.max(hull, Math.ceil(maxHull(g) * 0.3))
+  if (!win && m.story) {
+    reputation(g, stations[g.port].faction, -1)
+    lines.push('Word gets round · ' + factions[stations[g.port].faction] + ' −1 standing')
+  }
   if (win) {
     if (!response && !intervention) reputation(g, stations[g.port].faction, 1)
     if (g.survey.tech[3] && g.hull < maxHull(g)) {

@@ -25,7 +25,7 @@ Open the local address printed by Vite. Run `npm test` for simulation tests, `np
 
 - **Bridge** — Drag to inspect the ship. Scroll to zoom. Click the rotation hint to reset the camera. The sound control mutes the recorded effects, narration and score. **Settings** has separate volumes for effects and music.
 - **Mission board** — Start *The Silent Convoy* for a solo ship duel. *Hold the Line* starts a five-ship battle. *A Debt of Stars* takes you to Vela for a squad mission. The sector map also lets you travel directly. Each jump between connected stations takes a day.
-- **Ship combat** — Starts paused. Press Space to engage or pause. Click an enemy readout and select Hull, Weapons or Shields. Batteries fire automatically. Use minus to free reactor power, then plus to assign it. Each point adds battery speed, 1 shield per second or 13% evasion. Press T to fire a shield-piercing torpedo. The standard rack carries three per battle with six seconds between shots. Every third enemy volley is a **heavy salvo**: a lock warning appears first. Press **V** for an evasive burn before it lands. Knocking out weapons silences a ship, but its crew brings the guns back after about 14 seconds. Destroying the generator strips shields and stops regeneration. Destroy or capture every hostile vessel. **Turn broadside** adds 4 battery damage while taking torpedo tubes and evasion offline. **Face bow** restores them. Turning resets battery charge and needs working engines.
+- **Ship combat** — Starts paused. Press Space to engage or pause. Click an enemy readout and select Hull, Weapons or Shields. Batteries fire automatically. Use minus to free reactor power, then plus to assign it. Each point adds battery speed, 1 shield per second or 13% evasion. Press T to fire a shield-piercing torpedo. The standard rack carries three per battle with six seconds between shots. Every third enemy volley is a **heavy salvo**: a lock warning appears first. Press **V** for an evasive burn before it lands. Knocking out weapons silences a ship, but its crew brings the guns back after about 11 seconds, loaded with a heavy salvo. Each repair is quicker and tougher than the last, so silencing a ship buys time and doesn't win the fight. Destroying the generator strips shields and stops regeneration. Destroy or capture every hostile vessel. **Turn broadside** adds 4 battery damage while taking torpedo tubes and evasion offline. **Face bow** restores them. Turning resets battery charge and needs working engines.
 - **Boarding** — Click a Ranger or use 1–3 (also 4 on a four-person strike). Click a blue square to move up to four steps by default or click a red target to shoot. The percentage is the hit chance. Each unit gets two actions per round. Cover on the side facing a shooter reduces their hit chance by 25 percentage points at ranges beyond one tile. Brace adds 25 for one enemy phase. Walls and closed doors block sight. Press W to spend your remaining actions on overwatch and shoot a moving hostile. The medic can heal once per round. E ends your turn. Clear the deck on rescue and relay missions. Once nobody is left to fight or on the way, **Finish the job** ends the sortie without the walk. A ship capture requires control of the bridge.
 - **Shipyard** — Repair damage and buy upgrades with mission credits. Shields and ammunition replenish between missions. The log records your decisions.
 
@@ -55,6 +55,17 @@ Each attack costs **1 AP**. Click an enemy for a standard shot, or use the four 
 
 **Flanking** works for both sides. A shield protects against shots coming from that side of the target. A gold ↗ on a movement tile shows a position with a flanking shot on a visible enemy. The same arrow on an enemy means the active Ranger bypasses its cover. Brace still applies.
 
+### Guided drills
+
+New captains can learn both kinds of fighting before anything counts. Choose **Training** on the title screen, **Run the drills** on the bridge, or **Guided drills** in the simulator.
+
+- **Ship combat** covers reactor power, pausing, targeting, torpedoes, dodging a heavy salvo, repairs, the broadside and boarding.
+- **Squad combat** covers cover, hit chances, flanking, suppression, grenades, overwatch, prisoners, doors and objectives.
+
+Vale explains each step, the control you need is lit, and the drill moves on when you've done it. Drills run on a separate campaign, so your save is untouched. You can leave at any point.
+
+![Vale teaching the squad combat drill](docs/tutorial-squad.jpg)
+
 ### Enemy forces and the combat simulator
 
 Open **Squad → Simulator**, choose a force and select a unit. Drag the model to rotate it. **Start drill** sends your active squad into a three-on-three hangar battle with its current loadout. Winning, losing or withdrawing returns you to the simulator. The drill costs no campaign time, leaves no wounds and awards no XP or credits.
@@ -75,7 +86,7 @@ On that first rescue, select Kesh, choose **Break cover**, and target the first 
 
 ### Surrender, prisoners and reputation
 
-A badly hurt human or Veyri fighter who is cut off from a living commander may throw down their weapon. Machines never surrender. Nobody shoots at a kneeling enemy by accident: a Ranger beside one gets two explicit orders, **Take prisoner** or **Execute**. Prisoners are worth 60 CR each, and the first one to talk delays reinforcements by a round. What happens to them afterwards is your decision. An execution pins every enemy who sees it, and nobody on that deck will surrender again.
+A badly hurt human or Veyri fighter with no commander within seven tiles may throw down their weapon, whether or not you can see the commander. Suppressing the commander breaks that hold for a turn. Machines never surrender. Nobody shoots at a kneeling enemy by accident: a Ranger beside one gets two explicit orders, **Take prisoner** or **Execute**. Prisoners are worth 60 CR each, and the first one to talk delays reinforcements by a round. What happens to them afterwards is your decision. An execution pins every enemy who sees it, and nobody on that deck will surrender again.
 
 After key missions someone in the squad puts a decision in front of you. Each answer moves your reputation towards rescuer or reaper, changes how much individual Rangers trust you, and shifts pay. Trust changes aim. Reputation changes how readily enemies give up, how badly they shoot at the start of a fight, and how the campaign ends. The **Captain's log** lists every decision.
 
@@ -230,7 +241,7 @@ Older campaigns that completed the crossing continue into Act II. Decisions save
 
 ### What it costs
 
-From the fourth story mission the crew takes wages after every win: 200 CR plus 60 per active escort, or 15% of your savings if that is more, up to 60% of what the job paid. Rangers left behind on a lost deck are traded back for 150 CR each. Unpaid debts come out of the next job.
+The crew takes up to 150 CR after the second and third story missions. From the fourth, wages after every win are 200 CR plus 60 per active escort, or 15% of your savings if that is more, up to 60% of what the job paid. Rangers left behind on a lost deck are traded back for 150 CR each. Unpaid debts come out of the next job.
 
 ### How it ends
 

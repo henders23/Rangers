@@ -49,6 +49,33 @@ Taken before the film treatment, ship combat effects, new opening scenes, hard m
 | Lighting | 4.5 | 5.5 |
 | Cinematics | 5.5 | 5 |
 
+## Round 3 scores
+
+Taken before the fixes listed below.
+
+| Area | Round 2 | Round 3 |
+| --- | --- | --- |
+| Tactical depth | 6.5 | 7 |
+| Tension | 4 | 7 |
+| Difficulty curve | 3 | 5 |
+| Ship battles | 4.5 | 6 |
+| Economy | 3 | 5 |
+| Mission variety | – | 5 |
+| Tone | 8 | 9 |
+| Choice quality | 7 | 8 |
+| Consequence | 5 | 7 |
+| Character | 7.5 | 8 |
+| First five minutes | 8 | 8 |
+| Clarity | 6 | 7 |
+| Fun | 7 | 7 |
+| Soldiers | 6.5 | 7.5 |
+| Environments | 5 | 5.5 |
+| Effects | 4.5 | 5.5 |
+| Lighting | 5.5 | 6.5 |
+| Cinematics | 5 | 6 |
+
+Fixed after round 3: enemy crews repair silenced guns faster and tougher each time; story decks change layout and enemy positions by the day, and the story decks use four different sites instead of two; soldiers hold while a hidden commander is near; a lone commander comes hunting; the gate, vault and beacon decisions state their stakes; failed story missions cost standing; The Long War leaves permanent injuries; wages start earlier; briefings show threat and an advised refit; varied walls, site landmarks, outdoor skies, dust, clean kill cameras and hull scorching. Guided drills teach both kinds of combat.
+
 ## Work, in order
 
 1. **Consequence.** Old choices return in briefings, bills and the ending. Mercy can cost. Broken trust loses people.

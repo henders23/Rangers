@@ -24,6 +24,8 @@ export type Vessel = {
   // Volleys fired, and seconds until a broken battery is back in action.
   volleys: number
   rearm: number
+  // Times its guns have gone quiet. Crews get quicker at fixing them.
+  silenced: number
 }
 export type Shot = { shielded?: boolean; heavy?: boolean; from: string; to: string; kind: 'beam' | 'torpedo' | 'miss' }
 const enemyNames = {
@@ -49,6 +51,7 @@ function target(model: Ship, scale: number): Vessel {
     fired: false,
     volleys: 0,
     rearm: 0,
+    silenced: 0,
   }
 }
 export function engage(g: Campaign, m: Mission) {
@@ -56,7 +59,7 @@ export function engage(g: Campaign, m: Mission) {
   if (g.survey.tech[2]) kit.reload--
   const escorts = support(g, m)
   const allyModel: Ship = m.side === undefined ? 'escort' : forces[m.side].model
-  const scale = m.id === 'dawn' ? 1.9 : m.story >= 6 ? 1.6 : m.id === 'gate' ? 1.15 : 1
+  const scale = m.id === 'dawn' ? 1.9 : m.story >= 6 ? 1.6 : m.id === 'seal' ? 1.25 : 1
   const armour = g.hard ? 1.25 : 1
   return {
     kit,
@@ -67,6 +70,8 @@ export function engage(g: Campaign, m: Mission) {
       ...target(model, armour * (m.side === undefined ? scale : i ? 0.55 : 0.9)),
       shield: 24 - kit.drain,
       timer: 3 + i * 1.5,
+      // Two ships never load their heavy volleys together.
+      volleys: i,
     })),
     flight: deployed(g).map((s) => ({
       ...s,
@@ -222,8 +227,8 @@ function hit(b: Battle, damage: number, from: string, torpedo = false) {
     e.gun = Math.max(0, e.gun - damage)
     damage = Math.ceil(damage / 2)
     if (!e.gun) {
-      e.rearm = e.model === 'machine' ? rearmTime / 2 : rearmTime
-      msg = e.name + ' batteries down. Their crew is already on it.'
+      e.rearm = rearmTime / (e.model === 'machine' ? 2 : 1) / (1 + 0.6 * e.silenced++)
+      msg = e.name + (e.silenced > 1 ? ' batteries down again. They’re getting quicker at this.' : ' batteries down. Their crew is already on it.')
     }
   } else if (aim(b) === 2 && e.generator > 0) {
     e.generator = Math.max(0, e.generator - damage)
@@ -243,7 +248,7 @@ function hit(b: Battle, damage: number, from: string, torpedo = false) {
 }
 // Every third volley is a heavy one, and it announces itself.
 export const lockTime = 1.7
-export const rearmTime = 14
+export const rearmTime = 11
 export const heavy = (e: Vessel) => e.hp > 0 && e.gun > 0 && e.volleys % 3 === 2
 export const locking = (b: Battle) => b.enemies.findIndex((e) => heavy(e) && e.timer <= lockTime)
 export function evade(b: Battle) {
@@ -341,9 +346,11 @@ export function step(b: Battle, seconds: number, random = Math.random) {
       if (!e.gun && e.rearm > 0 && !(b.offered && i === b.index && b.disable)) {
         e.rearm -= dt
         if (e.rearm <= 0) {
-          e.gun = 10
-          e.volleys = 0
-          b.event = e.name + ' has a battery back online.'
+          // Each patch is thicker than the last.
+          e.gun = Math.min(28, 8 + 7 * e.silenced)
+          // They come back angry.
+          e.volleys = 2
+          b.event = e.name + ' has a battery back online, and it’s loading heavy.'
         }
       }
       if (heavy(e) && before > lockTime && e.timer <= lockTime) {

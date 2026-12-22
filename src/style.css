@@ -3430,3 +3430,10 @@ canvas.deck.filming {
     outline-color: #ffe0ae;
   }
 }
+
+.info strong.red {
+  color: #ff7f74;
+}
+.info strong.mint {
+  color: var(--mint);
+}

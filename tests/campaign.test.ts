@@ -13,6 +13,7 @@ import {
   maxShield,
 } from '../src/campaign.ts'
 import { engage, evade, locking, power, step, fire, outcome } from '../src/battle.ts'
+import { stations } from '../src/frontier.ts'
 import { act, active, deploy, covered, chance, endTurn, moves, result } from '../src/tactics.ts'
 const [echo, line, relay, rescue, gate, prize] = missions
 test('gates require story order and correct station, rewards are paid once', () => {
@@ -49,6 +50,9 @@ test('recovery keeps missions available, repair and upgrades respect funds and c
   resolve(g, echo, false, 0)
   assert.equal(g.hull, 30)
   assert.equal(story(g), echo)
+  // Losing a story job costs standing here, and standing sets the prices.
+  assert.equal(g.frontier.standing[stations[0].faction], -1)
+  g.frontier.standing[stations[0].faction] = 0
   repair(g)
   assert.equal(g.credits, 990)
   upgrade(g, 'armor')

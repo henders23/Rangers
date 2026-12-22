@@ -42,7 +42,7 @@ test('all twelve campaign paths resume between choices, pay once and leave patro
           const credits = g.credits, wings = g.fleet.filter((x) => x.active).length
           resolve(g, m, true, 100, m.capture ? 'Warden' : '')
           resolve(g, m, true, 100, m.capture ? 'Warden' : '')
-          assert.equal(g.credits, credits + m.reward + (m.capture ? 250 : 0) - (n > 3 ? Math.min(Math.round(m.reward * 0.6), Math.max(200 + 60 * wings, Math.round((credits + m.reward) * 0.15))) : 0))
+          assert.equal(g.credits, credits + m.reward + (m.capture ? 250 : 0) - (n === 2 || n === 3 ? 150 : n > 3 ? Math.min(Math.round(m.reward * 0.6), Math.max(200 + 60 * wings, Math.round((credits + m.reward) * 0.15))) : 0))
           g = readCheckpoint(JSON.stringify(g))
           if (n % 3 === 0) {
             assert.equal(pending(g), m.id)

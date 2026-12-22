@@ -109,11 +109,11 @@ export function stats(r: Roster, id: number, kits: boolean) {
     helmet: m.helmet,
     path: m.path.slice(),
     hp: p.hp + (kits ? 2 : 0) + (m.gear === 1 ? 3 : m.gear === 6 ? 5 : 0) + level +
-      2 * Number(m.path.includes('survivor')),
+      2 * Number(m.path.includes('survivor')) - m.scars,
     speed: 3 + Number(p.role === 'Scout') + Number(m.gear === 3) - Number(m.gear === 6) +
       trained('Scout') + Number(m.path.includes('mobility')) - Number(m.injury === 1),
     accuracy: (p.role === 'Marksman' ? 15 : 0) + (m.weapon === 2 ? 8 : m.weapon === 4 ? -10 : 0) +
-      level * 4 + trained('Marksman') * 10 + 8 * Number(m.path.includes('targeting')) - 10 * Number(m.injury === 2),
+      level * 4 + trained('Marksman') * 10 + 12 * Number(m.path.includes('targeting')) - 10 * Number(m.injury === 2),
     power: 4 + Number(p.role === 'Gunner') + Number(level === 3) + Number(m.weapon === 4) + trained('Gunner'),
     range: (p.role === 'Marksman' ? 9 : 6) + Number(m.weapon === 5),
   }
@@ -199,6 +199,8 @@ export function settleSquad(g: Campaign, t: Tactical, success: boolean) {
     if (days) {
       m.returns = g.day + 1 + (traded ? 5 : days)
       m.wounds++
+      // In the long war, some of it never heals.
+      if (traded && g.hard) m.scars = Math.min(3, m.scars + 1)
       m.injury = days
     } else if (success) m.injury = 0
     const promoted = rank(m) > before
@@ -209,6 +211,7 @@ export function settleSquad(g: Campaign, t: Tactical, success: boolean) {
       ' XP' +
       (promoted ? ' · ' + ranks[rank(m)].name + ' · Skill ready' : '') +
       (days ? ' · ' + injuries[days][0] + ' · Leave ' + (traded ? 5 : days) + 'd' + (traded ? ' · Traded back −' + swap + ' CR' : '') : '')
+    if (traded && g.hard) g.log.unshift('Day ' + (g.day + 1) + '  /  ' + u.name + ' came back with a permanent injury. ' + m.scars + ' of 3.')
     lines.push({ id: u.id, text: line, kills: u.kills, hurt: days ? injuries[days][0] + ' · ' + (traded ? 5 : days) + ' days off' + (traded ? ' · Traded back for ' + swap + ' CR' : '') : '', rank: promoted ? ranks[rank(m)].name : '', xp: earned })
     if (days || promoted) g.log.unshift('Day ' + (g.day + 1) + '  /  ' + line)
   }
@@ -231,6 +234,8 @@ export function lifeline(g: Campaign): Mission {
 }
 export function migrateRoster(r: Roster) {
   if (!Array.isArray(r?.members)) return
+  // Permanent injuries came later than the rest of the medical record.
+  if (r.members.every((m) => m && Object.hasOwn(m, 'wounds') && !Object.hasOwn(m, 'scars'))) for (const m of r.members) m.scars = 0
   const keys = Object.keys(trainingDefaults())
   // Older checkpoints have none of the new fields. Reject partial records.
   if (r.members.some((m) => !m || keys.some((key) => Object.hasOwn(m, key)))) return

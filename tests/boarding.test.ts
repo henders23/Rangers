@@ -217,15 +217,34 @@ test('thrusters need time to recharge and cost the battery lock', () => {
   evade(b)
   assert.equal(b.burn, 0)
 })
-test('a silenced battery comes back at half strength unless the captain finishes the job', () => {
+test('a silenced battery comes back sooner and tougher each time unless the captain finishes the job', () => {
   const b = engage(newGame(), mission('echo'))
   b.paused = false
   b.power = [0, 0, 0]
   b.allies = []
-  b.enemies[0].gun = 0
-  b.enemies[0].rearm = 14
-  step(b, 13, () => 0)
-  assert.equal(b.enemies[0].gun, 0)
-  step(b, 1.2, () => 0)
-  assert.equal(b.enemies[0].gun, 10)
+  const e = b.enemies[0]
+  const silence = () => {
+    e.shield = 0
+    e.gun = 1
+    e.hp = e.max
+    b.hp = 100
+    b.system = 1
+    b.ammo = 1
+    b.cooldown = 0
+    fire(b)
+    b.paused = false
+    b.offered = true
+    assert.equal(e.gun, 0)
+    return e.rearm
+  }
+  const first = silence()
+  step(b, first - 0.5, () => 0)
+  assert.equal(e.gun, 0)
+  step(b, 0.7, () => 0)
+  const patched = e.gun
+  assert.ok(patched > 0 && patched < 20)
+  assert.equal(e.volleys, 2, 'the next one is heavy')
+  assert.ok(silence() < first)
+  step(b, first, () => 0)
+  assert.ok(e.gun > patched)
 })

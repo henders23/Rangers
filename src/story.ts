@@ -165,6 +165,31 @@ export function options(g: Campaign): [string, string][] {
       return []
   }
 }
+// Who speaks up before you sign, and what each signature actually does.
+export function counsel(g: Campaign): [number, string] {
+  switch (pending(g)) {
+    case 'gate':
+      return [0, 'Somebody’s going to be standing at that gate with a list, Captain. You’re choosing who writes it.']
+    case 'vault':
+      return [1, 'Three offers. They all want the vault. Ask yourself which of them will still answer when it’s full.']
+    default:
+      return [2, 'Twelve people did this for seventy years. I have calculated how long the next ones will last. Would you like the number?']
+  }
+}
+export function stakes(g: Campaign, choice: string) {
+  const list: Record<string, string> = {
+    open: 'Anyone can cross, including the ones you’re chasing. Machine Choir +2. The archivist at Choir Spire will talk to you.',
+    patrol: 'Permits, queues, and guns to enforce them. Meridian Patrol +2. You’ll be sent to collect the orders somebody sealed.',
+    ally0: 'They move the living first and argue about the rest later. +2 standing, and a frigate for the last battle.',
+    ally1: 'They’ll plant the copies in crystal and guard them. Nobody’s sure what grows. +2 standing, and a frigate for the last battle.',
+    ally2: 'They’ll give the copies ships of their own. Eleven million new captains. +2 standing, and a frigate for the last battle.',
+    charter: 'Nobody runs it alone, so everybody argues. The twelve go home.',
+    keeper: 'One hand on every gate in the sector. The twelve go home, and you hope you picked well.',
+    shift: 'The lanes open on time. Twelve people go back in the chairs, and your squad watches you do it.',
+    volunteer: 'One shift, with a relief on the way. You’d be sending someone who trusts you.',
+  }
+  return list[choice] ?? ''
+}
 export function decide(g: Campaign, choice: string) {
   if (!options(g).some(([id]) => id === choice)) return false
   let text = ''

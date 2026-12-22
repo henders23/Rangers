@@ -516,7 +516,9 @@ function waver(t: Tactical) {
   for (const u of living(t, true)) {
     if ((u.body !== 'human' && u.body !== 'veyri') || u.leader || u.loose || !spotted(t, u.pos)) continue
     const green = u.role === 'Operator' && t.nerve > 0
-    if (u.hp > u.max * (green ? Math.max(0.85, t.nerve) : t.nerve) || (!green && linked(t, u)) || u.pos === t.exit) continue
+    // You may not be able to see who's shouting at them. They can hear it.
+    const held = t.units.some((v) => v.leader && v.hp && !v.suppressed && distance(u.pos, v.pos, t.field) <= 7)
+    if (u.hp > u.max * (green ? Math.max(0.85, t.nerve) : t.nerve) || (!green && held) || u.pos === t.exit) continue
     u.yielded = true
     u.loose = 0
     names.push(u.name)
@@ -729,7 +731,9 @@ export function endTurn(t: Tactical, random = Math.random) {
       .filter((u) => !t.field || visible(t, e.pos, u.pos))
       .sort((a, b) => priority(a) - priority(b))[0]
     if (!target) {
-      if (t.field && e.alert && !e.suppressed && !e.leader) stalk(t, e, random, events)
+      // A commander with nobody left to command comes looking for you.
+      const alone = e.leader && (t.round >= 8 || !living(t, true).some((v) => v !== e))
+      if (t.field && e.alert && !e.suppressed && (!e.leader || alone)) stalk(t, e, random, events)
       continue
     }
     const hunter = e.range === 1
@@ -826,6 +830,16 @@ export function endTurn(t: Tactical, random = Math.random) {
 }
 
 // Authored layouts keep the same interaction rules as patrol and boarding decks.
+// Where each story job happens, and a layout that changes with the day.
+export function storySite(id: string, rescues: number): Site {
+  if (id.startsWith('lifeline-')) return (['hangar', 'lab', 'station', 'wreck'] as const)[rescues % 4]
+  return id === 'witness' ? 'wreck' : id === 'sanctuary' ? 'outpost' : ['rescue', 'voices'].includes(id) ? 'lab' : 'station'
+}
+export const daySeed = (id: string, day: number) => {
+  let h = 2166136261 ^ day
+  for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619)
+  return (h ^ (h >>> 13)) >>> 0
+}
 export function storyDeck(id: string, kits: boolean, roster: Roster) {
   const rescue = id === 'witness' || id.startsWith('lifeline-')
   const t = rescue ? extraction(kits, roster) : deploy(id === 'rescue', kits, roster)
