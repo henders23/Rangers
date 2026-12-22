@@ -2012,7 +2012,6 @@ function redraw() {
     return
   }
   view.bridge()
-  view.yard(panel === 'yard')
   if (panel === 'diplomacy') {
     ui.innerHTML = header() + diplomacy()
     return

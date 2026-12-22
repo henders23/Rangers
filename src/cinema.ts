@@ -682,7 +682,7 @@ export class Cinema {
     this.update = (t, u) => {
       crew.paint(t)
       sparks.rotation.set(t * 0.02, t * 0.03, 0)
-      this.key.intensity = mix(1.4, 4.4, ease(u / 0.35))
+      this.key.intensity = mix(1.8, 5.8, ease(u / 0.35))
       this.accent.intensity = 3.5
       // One slow pull back from the leader's shoulder to all four of them.
       const k = ease(u)
