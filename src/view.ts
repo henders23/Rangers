@@ -5,6 +5,7 @@ import { TacticalCamera } from './tacticalCamera.ts'
 import { Orrery } from './planets.ts'
 import type { system } from './survey.ts'
 import { Effects, lossEffect } from './effects.ts'
+import { FleetFire } from './fleetFire.ts'
 import { flesh, type Flash } from './particles.ts'
 import * as T from 'three'
 import { FilmStock } from './filmStock.ts'
@@ -36,6 +37,10 @@ const perspective = new T.PerspectiveCamera(34, 1, 0.01, 100)
 export const deckCamera = new TacticalCamera()
 
 const fx = new Effects()
+const guns = new FleetFire()
+// Ships that have lost their last hull point keep tumbling for a moment.
+const dying = new Map<string, number>()
+let evading = 0
 const stage = new T.Group()
 const sky = new T.HemisphereLight(0xe1efff, 0x475e85, 1.85)
 scene.add(stage, sky)
@@ -182,12 +187,14 @@ function model(ship: Ship) {
     )
   return cache.get(path)!
 }
+const rest = new WeakMap<T.Object3D, number>()
 function vessel(id: string, ship: Ship, x: number, y: number, size: number, angle: number) {
   const pivot = new T.Group()
   pivot.position.set(x, y, 0)
   pivot.scale.setScalar(size)
   pivot.rotation.set(0.32, angle, 0)
   objects.set(id, pivot)
+  rest.set(pivot, y)
   stage.add(pivot)
   model(ship)
     .then((root) => {
@@ -215,6 +222,10 @@ function clear(next: string) {
   stage.clear()
   if (next === 'deck' && !lightMode) stage.add(deckLights)
   fx.clear()
+  guns.reset()
+  dying.clear()
+  evading = 0
+  perspective.position.x = perspective.position.y = 0
   dirty = true
   document.querySelectorAll('.beam').forEach((el) => el.remove())
   canvas.className = mode
@@ -250,7 +261,7 @@ export function inspect(ship: Ship) {
 }
 export function encounter(b: Battle) {
   clear('battle')
-  stage.add(fx.group)
+  stage.add(fx.group, guns)
   vessel('p', 'vanguard', -0.54, b.flight.length ? 0.015 : -0.04, b.flight.length ? 0.75 : 0.86, 2.18)
   b.flight.forEach((ship, i) =>
     vessel(
@@ -302,14 +313,17 @@ export function syncShips(b: Battle) {
   let wreck = false
   const sync = (id: string, hp: number, captured = false) => {
     const obj = objects.get(id)!
-    if (obj.visible !== !!hp) {
+    if (obj.visible !== !!hp && !dying.has(id)) {
       const effect = lossEffect(id, captured)
       if (!hp && effect && animated()) {
         const size = effect === 'hit' ? 0.52 : 1
-        fx.burst(obj.position, obj.scale.x * size, effect)
-        if (effect === 'wreck') wreck = true
+        if (effect === 'wreck') {
+          wreck = true
+          guns.lose(obj.position, obj.scale.x, performance.now() + 180)
+          dying.set(id, performance.now())
+        } else fx.burst(obj.position, obj.scale.x * size, effect)
       }
-      obj.visible = !!hp
+      if (hp || !dying.has(id)) obj.visible = !!hp
       dirty = true
     }
   }
@@ -317,7 +331,18 @@ export function syncShips(b: Battle) {
   b.flight.forEach((s, i) => sync('f' + i, s.hp))
   b.allies.forEach((hp, i) => sync('a' + i, hp))
   b.enemies.forEach((e, i) => sync('e' + i, e.hp, e.captured))
-  for (const s of b.shots.splice(0)) if (animated()) beam(s)
+  const smoulder = (id: string, hp: number, max: number, seed: number) => {
+    const obj = objects.get(id)!
+    const heat = hp > 0 ? (0.62 - hp / max) / 0.62 : 0
+    return heat > 0 && animated() ? [{ at: obj.position, size: obj.scale.x, heat, seed }] : []
+  }
+  guns.fires = [
+    ...smoulder('p', b.hp, b.full, 5),
+    ...b.enemies.flatMap((e, i) => smoulder('e' + i, e.captured ? 0 : e.hp, e.max, 31 + i * 17)),
+    ...b.allies.flatMap((hp, i) => smoulder('a' + i, hp, 42, 71 + i * 13)),
+  ]
+  evading = b.burn > 0 ? 1 - b.burn / 1.8 : 0
+  for (const s of b.shots.splice(0)) if (animated()) volley(s)
   return wreck
 }
 // Project shot endpoints to the screen. A beam can fade without redrawing the fleet.
@@ -346,19 +371,21 @@ function streak(a: T.Vector3, b: T.Vector3, color: number) {
   canvas.after(line)
   setTimeout(() => line.remove(), 500)
 }
-function beam(s: Shot) {
-  const a = objects.get(s.from)!.position.clone(),
-    b = objects.get(s.to)!.position.clone()
-  if (s.kind === 'miss') b.y += 0.25
-  const target = objects.get(s.to)!
-  if (s.kind !== 'miss' && target.visible) {
-    if (s.shielded) fx.burst(b, target.scale.x, 'shield', 70, target.quaternion)
-    b.x += Math.sign(a.x - b.x) * target.scale.x * (s.shielded ? 0.34 : 0.13)
-    b.z += 0.09
-    fx.burst(b, s.kind === 'torpedo' ? 0.42 : s.shielded ? 0.094 : 0.21, 'hit', 70)
-  }
-  a.z = b.z = 0.15
-  streak(a, b, s.kind === 'torpedo' ? 0xffba44 : s.from.startsWith('e') ? 0xff533d : 0x79efff)
+function volley(s: Shot) {
+  const from = objects.get(s.from)!, target = objects.get(s.to)!
+  const a = from.position.clone(), b = target.position.clone()
+  const side = Math.sign(b.x - a.x) || 1
+  a.x += side * from.scale.x * 0.24
+  a.z = b.z = 0.16
+  if (s.kind === 'miss') b.y += 0.13 * (b.y > 0 ? 1 : -1) + 0.05
+  else b.x -= side * target.scale.x * (s.shielded ? 0.3 : 0.06)
+  if (s.shielded) fx.burst(target.position, target.scale.x, 'shield', 180, target.quaternion)
+  guns.shoot({
+    from: a, to: b, size: target.scale.x,
+    color: s.kind === 'torpedo' ? 0xffba44 : s.from.startsWith('e') ? 0xff4a2c : 0x79dfff,
+    kind: s.kind === 'torpedo' ? 'torpedo' : s.heavy ? 'heavy' : 'gun',
+    end: s.kind === 'miss' ? 'miss' : s.shielded ? 'shield' : 'hull',
+  })
 }
 
 const orrery = new Orrery()
@@ -532,7 +559,28 @@ export function draw(now: number, animate: boolean) {
       }) || dirty
     lampAt(interior.flash)
   }
-  if (mode === 'battle' && fx.draw(now, lightMode)) dirty = true
+  if (mode === 'battle') {
+    const shells = fx.draw(now, lightMode)
+    const hero = objects.get('p')
+    if (hero) {
+      const k = Math.sin(Math.PI * evading)
+      if (evading || hero.rotation.z) dirty = true
+      hero.rotation.z = animated() ? -0.55 * k : 0
+      hero.position.y = rest.get(hero)! - 0.09 * k
+      guns.flare = k > 0.02 && animated() ? { at: hero.position.clone().add(new T.Vector3(-0.43 * hero.scale.x, -0.05, 0.1)), size: hero.scale.x, k } : undefined
+    }
+    for (const [id, born] of dying) {
+      const obj = objects.get(id), age = (now - born) / 1000
+      if (!obj) continue
+      obj.rotation.z += 0.004 * Math.min(1, age)
+      obj.position.y -= 0.0006 * Math.min(1, age)
+      if (age > 1.05) obj.visible = false
+    }
+    if (guns.draw(now, lightMode) || shells) dirty = true
+    const shake = animated() ? guns.jolt(now) * 0.007 : 0
+    perspective.position.x = Math.sin(now * 0.071) * shake
+    perspective.position.y = Math.sin(now * 0.093 + 1) * shake
+  }
   if (!dirty) return
   const time = !still && motion.matches ? now / 1000 : 0
   if (mode === 'bridge')

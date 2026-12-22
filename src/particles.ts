@@ -123,7 +123,9 @@ uniform sampler2D sheet;
 varying vec2 vSheet; varying vec4 vShade; varying float vAdd;
 void main(){
   float a=texture2D(sheet,vSheet).a*vShade.a;
-  if(a<.004) discard;
+  if(a<.002) discard;
+  // Let faint edges die away before the display curve lifts them into a rim.
+  a*=smoothstep(.0,.05,a);
   gl_FragColor=vec4(vShade.rgb*a,a*(1.-vAdd));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

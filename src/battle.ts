@@ -3,7 +3,7 @@ import { forces } from './war.ts'
 import { support } from './frontier.ts'
 import { classes, deployed, callSign } from './fleet.ts'
 import { engineering, maintain, strike } from './engineering.ts'
-import { maxShield, type Campaign, type Mission, type Ship } from './campaign.ts'
+import { maxHull, maxShield, type Campaign, type Mission, type Ship } from './campaign.ts'
 
 export const orders = ['Attack', 'Screen', 'Hold'] as const
 export type Order = (typeof orders)[number]
@@ -25,7 +25,7 @@ export type Vessel = {
   volleys: number
   rearm: number
 }
-export type Shot = { shielded?: boolean; from: string; to: string; kind: 'beam' | 'torpedo' | 'miss' }
+export type Shot = { shielded?: boolean; heavy?: boolean; from: string; to: string; kind: 'beam' | 'torpedo' | 'miss' }
 const enemyNames = {
   machine: 'Warden',
   alien: 'Veyri Lance',
@@ -76,6 +76,7 @@ export function engage(g: Campaign, m: Mission) {
     allyModel,
     allies: Array.from({ length: escorts }, () => 42),
     hp: g.hull,
+    full: maxHull(g),
     shield: maxShield(g),
     cap: maxShield(g),
     power: [3, 2, 1],
@@ -379,6 +380,7 @@ export function step(b: Battle, seconds: number, random = Math.random) {
         !b.deck.damage[2].kind &&
         random() < 0.13 * b.power[2] + (b.power[2] ? b.kit.evade : 0)))
       b.shots.push({
+        heavy: big,
         from: 'e' + i,
         to: ally === undefined ? 'p' : 'a' + ally,
         shielded: ally === undefined && !miss && b.shield > 0,

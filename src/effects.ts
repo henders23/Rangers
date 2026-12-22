@@ -119,13 +119,8 @@ export class Effects {
       if (shield) {
         if (e.rotation) stamp.quaternion.copy(e.rotation)
         stamp.scale.set(r * 0.76, r * 0.54, r * 1.19)
-        this.put(this.shells, paint.copy(arc).multiplyScalar((1 - t) ** 2))
+        this.put(this.shells, paint.copy(arc).multiplyScalar(0.4 * (1 - t) ** 2))
         return true
-      }
-      if (big) {
-        stamp.rotation.set(1.21, 0.12, 0.23)
-        stamp.scale.setScalar(r * (0.46 + Math.sqrt(t) * 1.48))
-        this.put(this.waves, paint.copy(warm).multiplyScalar((1 - t) ** 3))
       }
       stamp.rotation.set(0, 0, 0)
       stamp.scale.set(r * (1.2 + t), r * (0.78 + t), 1)
