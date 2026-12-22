@@ -310,7 +310,7 @@ function rampart(b: Parts, base: ReturnType<typeof joint>, p: number, light: boo
     if (kind === 0) {
       // Corrugated sheet.
       add(side, 'block', 0, 1, 0.49, 0.98, 1.98, 0.02, 0x2a2d2f)
-      for (let k = 0; k < 7; k++) add(side, 'drum', -0.42 + k * 0.14, 1, 0.5, 0.11, 1.92, 0.07, k === (p % 7) ? 0x5a3a28 : blend(low, 0x16191b, 0.42 + 0.3 * noise(p * 5 + k)))
+      for (let k = 0; k < 7; k++) add(side, 'drum', -0.42 + k * 0.14, 1, 0.5, 0.11, 1.92, 0.07, k === (p % 7) ? 0x5d4a3a : low)
       for (const h of [0.3, 1.05, 1.8]) add(side, 'block', 0, h, 0.545, 0.99, 0.05, 0.02, dark)
     } else if (kind === 1) {
       // Pipe bank over a recess.

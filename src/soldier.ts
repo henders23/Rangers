@@ -123,18 +123,11 @@ function tinted(source: T.Material, key: number[] | undefined, paint: number, gl
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms)
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying float vRest;\nvarying vec3 vBody;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position.y;\nvBody = position;')
+      .replace('#include <common>', '#include <common>\nvarying float vRest;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position.y;')
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
 varying float vRest;
-varying vec3 vBody;
-float mote(vec3 p){ return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453); }
-float muck(vec3 p){
-  vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
-  return mix(mix(mix(mote(i),mote(i+vec3(1,0,0)),f.x),mix(mote(i+vec3(0,1,0)),mote(i+vec3(1,1,0)),f.x),f.y),
-    mix(mix(mote(i+vec3(0,0,1)),mote(i+vec3(1,0,1)),f.x),mix(mote(i+vec3(0,1,1)),mote(i+vec3(1,1,1)),f.x),f.y),f.z);
-}
 uniform vec3 paintKey, paintColor, glassColor, side;
 uniform float outline;
 uniform float paintOn, glassOn, headLine, fill;
@@ -158,15 +151,6 @@ diffuseColor.rgb=mix(diffuseColor.rgb,paintColor*pow(tone.z,2.2)*1.25,dye);
 // Visors, eyes and power cells keep their own light.
 float gleam=smoothstep(.55,.8,tone.y)*smoothstep(.62,.86,tone.z)*(1.-smoothstep(.07,.1,abs(tone.x-.5)));
 diffuseColor.rgb=mix(diffuseColor.rgb,glassColor*pow(tone.z,2.2)*1.1,gleam*glassOn);
-// Nobody's kit is clean: mud from the boots up, soot in patches, long scrapes.
-vec3 at=vBody/max(headLine,1e-3);
-float mud=(1.-smoothstep(.02,.42,at.y+.22*(muck(at*16.)-.5)))*.5;
-float soot=smoothstep(.52,.78,muck(at*9.+3.)*.6+muck(at*31.)*.4)*.55;
-float scrape=smoothstep(.76,.86,muck(at*vec3(14.,90.,14.)))*smoothstep(.45,.7,muck(at*7.+9.));
-float skin=smoothstep(headLine*.985,headLine*1.015,vRest);
-diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.075,.052,.036),mud*(1.-gleam));
-diffuseColor.rgb*=1.-soot*(1.-skin*.75)*(1.-gleam);
-diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.32,.31,.29),scrape*.45*(1.-skin)*(1.-gleam));
 // From the ceiling you're a painted model on a table, so the paint has to shout.
 diffuseColor.rgb=max(mix(vec3(dot(diffuseColor.rgb,vec3(.33))),diffuseColor.rgb,1.+.35*step(.2,outline)),0.);`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=max(roughnessFactor,.44);')

@@ -33,13 +33,8 @@ function atlas() {
       const n = cloud(u, v)
       const smoke = clamp((1 - r) * 1.5) * clamp(n * 2.1 - 0.35 - r * 0.35) * clamp((1 - r) * 5)
       const glow = clamp(1 - r) ** 2.4
-      // Burning gas, not petals: tongues of every length, torn up on the way out.
-      const lick = (lobes: number, salt: number) => {
-        const s = (a / 6.2832 + 0.5) * lobes, i = Math.floor(s), f = s - i, k = f * f * (3 - 2 * f)
-        return noise((i % lobes) + salt) * (1 - k) + noise(((i + 1) % lobes) + salt) * k
-      }
-      const reach = 0.12 + 0.62 * lick(9, 211) ** 2 + 0.34 * lick(23, 307) ** 3
-      const star = clamp((clamp(1 - r / reach) * 2.2 * clamp(n * 2.4 - 0.45) + clamp(1 - r * 3.2) * 1.2) * clamp((1 - r) * 5))
+      const rays = Math.abs(Math.cos(a * 2.5 + 0.6)) ** 7 * 0.72 + Math.abs(Math.cos(a * 4 + 1.9)) ** 16 * 0.5
+      const star = clamp((clamp(1 - r / (0.2 + rays)) * 1.8 + clamp(1 - r * 3.6)) * clamp((1 - r) * 5))
       // The edge of a pool follows the plates and the dirt, not a circle.
       const pool = clamp((0.62 + 0.5 * (cloud(u * 0.8 + 0.1, v * 0.8 + 0.3) - 0.5) + 0.12 * Math.sin(a * 2 + 1) - r) * 9)
       const burn = clamp((0.95 + 0.7 * (n - 0.5) + 0.12 * Math.sin(a * 9) * Math.sin(a * 5) - r) * 1.5)
