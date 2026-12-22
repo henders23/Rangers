@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { newGame, resolve, jump, story } from '../src/campaign.ts'
 import {
   hire,
+  overlooked,
+  vacancies,
   promote,
   assignRanger,
   equip,
@@ -14,6 +16,7 @@ import {
   settleSquad,
   lifeline,
 } from '../src/roster.ts'
+import { walkouts } from '../src/conduct.ts'
 import {
   act,
   endTurn,
@@ -230,4 +233,36 @@ test('Lifeline rotates at both ports, pays once and leaves the story intact', ()
   resolve(g, lifeline(g), true, 100)
   assert.equal(g.roster.rescues, 2)
   assert.equal(story(g), initial)
+})
+
+test('experience brings the enemy on, not the stripes', () => {
+  const g = newGame()
+  for (const id of [0, 1, 2]) g.roster.members[id].xp = 200
+  const plain = deploy(false, false, g.roster).units.slice(0, 3)
+  for (const id of [0, 1, 2]) g.roster.members[id].rank = 2
+  const signed = deploy(false, false, g.roster).units.slice(0, 3)
+  assert.deepEqual(plain.map((u) => u.seasoned), signed.map((u) => u.seasoned))
+  assert.ok(signed.every((u, i) => u.hp > plain[i].hp && u.accuracy > plain[i].accuracy))
+})
+
+test('an officer who walks out leaves the post behind, and a late hire is no rookie', () => {
+  const g = newGame()
+  for (const id of [0, 1, 2]) g.roster.members[id].xp = 200
+  Object.assign(g.roster.members[3], { hired: true, xp: 200, rank: 3 })
+  g.conduct.trust[3] = -3
+  walkouts(g)
+  assert.equal(g.roster.members[3].rank, 2)
+  assert.equal(vacancies(g.roster, 3), 2)
+  g.credits = 9999
+  hire(g, 5)
+  assert.equal(g.roster.members[5].xp, 120)
+})
+
+test('the next in line minds when the last post goes, even with the shorter record', () => {
+  const g = newGame()
+  ;[300, 250, 200].forEach((xp, id) => Object.assign(g.roster.members[id], { xp, rank: 2 }))
+  assert.deepEqual(overlooked(g, 0), [])
+  g.credits = 9999
+  promote(g, 0)
+  assert.deepEqual(overlooked(g, 1), [2])
 })

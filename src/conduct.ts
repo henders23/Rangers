@@ -77,6 +77,11 @@ export function brace(g: Campaign, t: Tactical, mission = '') {
   t.nerve = nerve(g.conduct)
   // Word of how you treated Ishael reached the renegades before you did.
   if (mission === 'sanctuary') t.nerve = g.conduct.deeds.rescue === 'home' ? 0.85 : g.conduct.deeds.rescue === 'rook' ? 0 : t.nerve
+  const second = t.units.find((u) => u.lead)
+  if (second?.lead === 'plan') {
+    if (t.wave) t.wave++
+    else if (t.extraction && !t.raid) t.grace++
+  }
   for (const u of t.units)
     if (u.hostile) {
       if (!g.hard) continue
@@ -86,6 +91,10 @@ export function brace(g: Campaign, t: Tactical, mission = '') {
       u.accuracy += 12
       u.power++
     } else {
+      if (second && second !== u) {
+        if (second.lead === 'care') u.hp = u.max += 2
+        if (second.lead === 'stores') u.spare++
+      }
       const trust = g.conduct.trust[u.id]
       u.accuracy += steadiness(trust) + (ear === 2 ? 5 : 0)
       u.devoted = trust === limit
@@ -95,7 +104,7 @@ export function brace(g: Campaign, t: Tactical, mission = '') {
     }
 }
 
-const V = 0, K = 1, X = 2, R = 3, S = 4, A = 5
+const V = 0, K = 1, X = 2, R = 3, S = 4, A = 5, D = 6, M = 10
 export const reckonings: Record<string, Reckoning> = {
   echo: {
     heading: 'Man overboard',
@@ -475,6 +484,11 @@ export function walkouts(g: Campaign) {
   for (let id = 3; id < members.length; id++) {
     if (!members[id].hired || g.conduct.trust[id] > -limit) continue
     members[id].hired = false
+    // Stripes stay with the ship. Somebody else can have the post.
+    if (members[id].rank > 2) {
+      members[id].rank = 2
+      members[id].path = members[id].path.slice(0, 2)
+    }
     const slot = slots.indexOf(id)
     if (slot >= 0) slots[slot] = [V, K, X].find((i) => !slots.includes(i))!
     lines.push(farewells[id])
@@ -540,6 +554,14 @@ export function coda(g: Campaign) {
   if (d.convoy === 'yours') lines.push('You never do get your cabin back. There are eleven drawings on the wall in there now, and every ship has too many guns.')
   if (d.heir === 'spare') lines.push('A lighthouse off Far Reach reports clear skies. It has reported clear skies every day for a year.')
   if (d.signal === 'cover') lines.push('There’s a medal ceremony for the listening post. Two of the kids don’t turn up. One of them has started talking.')
+  const said = g.quarters.told
+  if (said.stowaway === 'gun') lines.push('The stowaway makes corporal. She’s never found out what Vale crossed off her file, or how many times.')
+  else if (said.stowaway === 'galley') lines.push('The stowaway runs the galley now. The food’s still terrible. There’s a waiting list to transfer aboard.')
+  if (said.amnesty === 'burn') lines.push('Kesh says nine names every Palisade Day, once, quietly. You’ve started saying them too.')
+  if (said.friends === 'trap') lines.push('Moth still sets the table for four people who aren’t coming.')
+  if (said.friends === 'food') lines.push('Moth’s old crew runs a soup boat out of Echo. It’s the only one on the frontier with a gunner. She’s eighty-one.')
+  if (said.eightyseven === 'find') lines.push('One morning there are five loaders moving crates in the hold. Nobody knows who did the wiring. AX-4 has solder on its hands.')
+  if (said.eightyseven === 'lie') lines.push('Mule still asks which ship. You’ve started making up things that happen on it.')
   const loyal = c.trust.filter((n, i) => g.roster.members[i].hired && n >= 2).length
   const lost = c.trust.filter((n, i) => g.roster.members[i].hired && n <= -2).length
   if (loyal > lost) lines.push('The squad re-enlists. Rook says it’s the food.')
@@ -610,7 +632,21 @@ export function remark(g: Campaign, id: string) {
 }
 
 // What you did last time gets into the next briefing.
+// A deed is a story decision or something you said in Quarters.
 const echoes: Record<string, [deed: string, choice: string, speaker: number, line: string][]> = {
+  hunt: [
+    ['friends', 'trap', M, 'They used to do jobs like this, my old lot. Before I rang them. I’ll go last, if that’s all right.'],
+    ['friends', 'food', M, 'Gran’s lent us the good gun. She wants it back clean.'],
+  ],
+  sabotage: [
+    ['mine', 'defuse', D, 'You remember what I showed you with the pin? Good. Forget it. I’ll do this one.'],
+    ['mine', 'space', D, 'I’d have liked my mine back for this. I’m not bringing it up. I’m only saying.'],
+  ],
+  prize: [
+    ['stowaway', 'gun', V, 'The kid’s asked to come on this one. I’ve said no. I’m telling you before she does.'],
+    ['stowaway', 'galley', V, 'The kid’s packed us all lunch. Don’t open yours. Say thank you, and don’t open it.'],
+    ['stowaway', 'home', V, 'That stowaway’s mum sent socks. Eleven pairs. She’s guessed everyone’s size and she’s right.'],
+  ],
   line: [
     ['echo', 'pull', V, 'Morrow’s been telling the whole dock you’re a saint. Can you make him stop?'],
     ['echo', 'squeeze', K, 'The dock is saying you let Morrow count. They want to know how far he got.'],
@@ -639,6 +675,8 @@ const echoes: Record<string, [deed: string, choice: string, speaker: number, lin
   ],
   vault: [
     ['seal', 'blackmail', V, 'Two of your admirals sent a birthday card. It isn’t your birthday.'],
+    ['amnesty', 'burn', K, 'One of the nine names I told you is on the guard roster here. If you see a man with a bad moustache, please miss.'],
+    ['amnesty', 'sign', K, 'The Accord has written to thank you for your signature. I kept it. It is a lovely letter.'],
     ['prize', 'eight', X, 'This Warden also has a hold. I have brought spare power cells. I counted this time.'],
   ],
   convoy: [
@@ -657,6 +695,9 @@ const echoes: Record<string, [deed: string, choice: string, speaker: number, lin
     ['witness', 'hers', X, 'Doctor Brandt has not slept since. She says it is the time difference.'],
   ],
   dawn: [
+    ['quiet', 'song', X, 'I have prepared verse ten.'],
+    ['quiet', 'thank', R, 'You said my name last night like you were putting it somewhere safe. Right. Let’s go and make you a liar.'],
+    ['quiet', 'bed', V, 'Nobody slept. We just lay there being quiet for you.'],
     ['echo', 'pull', R, 'Morrow’s turned up. One gun, no licence, drunk. I never said I was sorry he lived. I’m still not saying it.'],
     ['echo', 'drift', X, 'There is an old pod signal on this channel. It has been eleven minutes from running out for some time.'],
   ],
@@ -666,7 +707,7 @@ const echoes: Record<string, [deed: string, choice: string, speaker: number, lin
 }
 export const recall = (g: Campaign, id: string) => {
   const key = id.startsWith('raid-') ? id.split('-')[1] : id
-  return (echoes[key] ?? []).find(([deed, choice]) => g.conduct.deeds[deed] === choice)?.slice(2) as [number, string] | undefined
+  return (echoes[key] ?? []).find(([deed, choice]) => (g.conduct.deeds[deed] ?? g.quarters.told[deed]) === choice)?.slice(2) as [number, string] | undefined
 }
 
 const kneelers: [speaker: number, text: string, line: string][] = [

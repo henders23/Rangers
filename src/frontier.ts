@@ -79,11 +79,13 @@ export function advance(g: Campaign, days = 1) {
     if (!f.occupied.includes(p)) f.stock[p] = Math.min(3, f.stock[p] + 1)
   }
 }
+// The Ansel's crew have only got so much news to sell.
+export const hailWait = (g: Campaign) => g.frontier.hailed ? Math.max(0, g.frontier.hailed + 6 - g.day) : 0
 export function hail(g: Campaign, donate: boolean) {
   const f = g.frontier
   if (
     freighter(g.day) !== g.port ||
-    f.hailed === g.day ||
+    hailWait(g) ||
     f.occupied.includes(g.port) ||
     (donate && g.credits < 100)
   )

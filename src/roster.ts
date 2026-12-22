@@ -12,7 +12,7 @@ export const profiles = [
     origin: 'Human',
     skill: 'Deal 2 extra damage within three tiles.',
     hp: 10,
-    cost: 0,
+    cost: 0, lead: 'front' as Lead,
   },
   {
     name: 'Kesh',
@@ -20,7 +20,7 @@ export const profiles = [
     origin: 'Veyri',
     skill: 'Shoot up to nine tiles away with +15% accuracy.',
     hp: 8,
-    cost: 0,
+    cost: 0, lead: 'plan' as Lead,
   },
   {
     name: 'IX-7',
@@ -28,7 +28,7 @@ export const profiles = [
     origin: 'Synthetic',
     skill: 'Restore 5 HP to the weakest standing ally once per round.',
     hp: 9,
-    cost: 0,
+    cost: 0, lead: 'care' as Lead,
   },
   {
     name: 'Rook',
@@ -36,7 +36,7 @@ export const profiles = [
     origin: 'Human',
     skill: 'Heavy rounds deal 1 extra damage on every hit.',
     hp: 11,
-    cost: 360,
+    cost: 360, lead: 'front' as Lead,
   },
   {
     name: 'Sira',
@@ -44,7 +44,7 @@ export const profiles = [
     origin: 'Veyri',
     skill: 'Move one extra tile per action and ignore cover penalties.',
     hp: 8,
-    cost: 300,
+    cost: 300, lead: 'plan' as Lead,
   },
   {
     name: 'AX-4',
@@ -52,7 +52,7 @@ export const profiles = [
     origin: 'Synthetic',
     skill: 'Take two reaction shots on overwatch instead of one.',
     hp: 10,
-    cost: 400,
+    cost: 400, lead: 'front' as Lead,
   },
   {
     name: 'Dutch',
@@ -60,7 +60,7 @@ export const profiles = [
     origin: 'Human',
     skill: 'Carry two grenades. Each deals 1 extra damage.',
     hp: 10,
-    cost: 320,
+    cost: 320, lead: 'stores' as Lead,
   },
   {
     name: 'Ossa',
@@ -68,7 +68,7 @@ export const profiles = [
     origin: 'Veyri',
     skill: 'Strike for 8 in melee and move one extra tile. A melee kill costs no action.',
     hp: 9,
-    cost: 340,
+    cost: 340, lead: 'front' as Lead,
   },
   {
     name: 'Psalm',
@@ -76,7 +76,7 @@ export const profiles = [
     origin: 'Synthetic',
     skill: 'Start every round braced. Enemies lose 10 aim against anyone alongside.',
     hp: 11,
-    cost: 380,
+    cost: 380, lead: 'care' as Lead,
   },
   {
     name: 'Juno',
@@ -84,7 +84,7 @@ export const profiles = [
     origin: 'Human',
     skill: 'Everyone else within four tiles gets 10 aim.',
     hp: 8,
-    cost: 340,
+    cost: 340, lead: 'plan' as Lead,
   },
   {
     name: 'Moth',
@@ -92,7 +92,7 @@ export const profiles = [
     origin: 'Human',
     skill: 'Suppressive fire also deals 2 damage.',
     hp: 9,
-    cost: 280,
+    cost: 280, lead: 'stores' as Lead,
   },
   {
     name: 'Mule',
@@ -100,7 +100,7 @@ export const profiles = [
     origin: 'Synthetic',
     skill: 'Every hit does 1 less damage. Slow, and very hard to put down.',
     hp: 14,
-    cost: 420,
+    cost: 420, lead: 'care' as Lead,
   },
 ]
 // Who they were before, in as few words as they would use.
@@ -119,9 +119,9 @@ export const pasts = [
   'Cargo loader, serial 87. Nobody told it what happened to the other 86.',
 ]
 // Six more people who might carry a gun for you, once you’ve given them a reason.
-type Lead = { met: (g: Campaign) => boolean; rumour: string; sign: string }
+type Rumour = { met: (g: Campaign) => boolean; rumour: string; sign: string }
 const done = (id: string) => (g: Campaign) => g.completed.includes(id)
-export const leads: Record<number, Lead> = {
+export const leads: Record<number, Rumour> = {
   6: { met: done('line'), rumour: 'There’s a bomb disposal officer drinking on her own at Palisade. Hold the line there, and she might look up.',
     sign: 'I’ve got all my fingers. In this trade that’s the whole CV.' },
   7: { met: done('rescue'), rumour: 'One of the Veyri prisoners’ guards put his blade down before you got there. Finish the survey rescue.',
@@ -182,6 +182,14 @@ export type Member = Roster['members'][number]
 export const rank = (m: Member) => m.rank
 // What the service record says they could be. The stripes are yours to give.
 export const eligible = (m: Member) => ranks.findLastIndex((r) => m.xp >= r.xp)
+// What each of them is like in charge. The Second’s way of doing it covers the whole team.
+export type Lead = '' | 'front' | 'care' | 'plan' | 'stores'
+export const leadership: Record<Exclude<Lead, ''>, { name: string; detail: string }> = {
+  front: { name: 'Leads from the front', detail: 'Everyone else gets 5 aim while they’re standing' },
+  care: { name: 'Looks after people', detail: 'Everyone else starts with 2 more HP' },
+  plan: { name: 'Thinks ahead', detail: 'Enemy reinforcements arrive a round late' },
+  stores: { name: 'Packs for everyone', detail: 'Everyone else carries a second grenade' },
+}
 export const vacancies = (r: Roster, level: number) => posts[level] - r.members.filter((m) => m.rank === level).length
 export const duePromotion = (g: Campaign, id: number) => {
   const m = g.roster.members[id]
@@ -191,7 +199,10 @@ export const duePromotion = (g: Campaign, id: number) => {
 export function overlooked(g: Campaign, id: number) {
   const { members } = g.roster, level = members[id].rank + 1
   if (level < 3) return []
-  return members.flatMap((m, i) => (i !== id && m.hired && m.rank < level && eligible(m) >= level && m.xp > members[id].xp ? [i] : []))
+  const out = members.flatMap((m, i) => (i !== id && m.hired && m.rank < level && eligible(m) >= level ? [i] : []))
+  // Once the last post goes, the next in line feels it too. There's only ever one of those.
+  const next = vacancies(g.roster, level) === 1 ? out.toSorted((a, b) => members[b].xp - members[a].xp)[0] : -1
+  return out.filter((i) => i === next || members[i].xp > members[id].xp)
 }
 export function promote(g: Campaign, id: number) {
   const m = g.roster.members[id]
@@ -235,6 +246,8 @@ export function stats(r: Roster, id: number, kits: boolean) {
     id,
     role: p.role,
     rank: rank(m),
+    seasoned: Math.min(3, eligible(m)),
+    lead: rank(m) === 4 ? p.lead : '' as Lead,
     gear: m.gear,
     weapon: m.weapon,
     paint: m.paint,
@@ -286,6 +299,9 @@ export function hire(g: Campaign, id: number) {
   if (!m || m.hired || g.credits < profiles[id].cost || refuses(g.conduct, id) || !met(g, id)) return
   g.credits -= profiles[id].cost
   m.hired = true
+  // They've been shot at before, just not by your lot. Late hires aren't recruits.
+  const crew = g.roster.members.filter((o) => o.hired && o !== m).map((o) => o.xp).sort((a, b) => a - b)
+  m.xp = Math.max(m.xp, Math.round(crew[crew.length >> 1] * 0.6))
   g.log.unshift('Day ' + g.day + '  /  ' + profiles[id].name + ' signed on for combat pay.')
 }
 export function assignRanger(g: Campaign, id: number, slot: number) {
@@ -299,8 +315,8 @@ export function assignRanger(g: Campaign, id: number, slot: number) {
     slots.includes(id)
   )
     return
+  // Their berth below decks is still theirs when they get back.
   slots[slot] = id
-  members[id].duty = ''
 }
 export function equip(g: Campaign, id: number, item: number,
   slot: keyof typeof equipment = item && equipment.weapon.includes(item) ? 'weapon' : 'gear') {

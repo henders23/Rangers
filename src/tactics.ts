@@ -4,7 +4,7 @@ import { fieldCells, fieldWidth, heightAt, installField, passable, type Battlefi
 import { blastPlan } from './blast.ts'
 import type { Talent } from './training.ts'
 import type { Campaign, Ship } from './campaign.ts'
-import { newRoster, profiles, stats, type Roster } from './roster.ts'
+import { newRoster, profiles, stats, type Lead, type Roster } from './roster.ts'
 export const width = 8,
   height = 6
 export const cells = Array.from({ length: width * height }, (_, i) => i)
@@ -52,6 +52,11 @@ function unit(name: string, pos: number, hp: number, hostile = false) {
     // A Ranger who has had enough of your orders will not shoot a captive.
     scruple: false,
     rank: 0,
+    // The rank their record has earned, signed or not.
+    seasoned: 0,
+    lead: '' as Lead,
+    // Hits a loader has shrugged off this round.
+    soaked: 0,
     body: (hostile ? 'drone' : 'human') as Body,
     intel: '',
     grenade: !hostile,
@@ -306,7 +311,8 @@ function reinforce(t: Tactical) {
   if (t.drill) return
   const rookie = t.extraction && t.force === 'security'
   const squad = t.units.filter((u) => !u.hostile)
-  const level = squad.reduce((sum, u) => sum + u.rank, 0) / squad.length
+  // What they've lived through, not what's on their sleeve. Signing a promotion never costs you.
+  const level = squad.reduce((sum, u) => sum + u.seasoned, 0) / squad.length
   if (t.raid) t.wave = raidWave(t.raid)
   else {
     const walk = approach(t, t.exit, true)
@@ -354,11 +360,11 @@ function reinforce(t: Tactical) {
     for (let i = 1; names.has(u.name); i++) u.name = role + ' ' + ['II', 'III', 'IV', 'V', 'VI', 'VII'][i - 1]
     names.add(u.name)
     // One hit should not be enough to make a soldier think about kneeling.
-    u.max += Math.round(level * (t.defending || t.force === 'machine' ? 2 : 3)) + Number(!t.weakened && (u.body === 'human' || u.body === 'veyri'))
+    u.max += Math.round(level * (t.defending || t.force === 'machine' ? 2 : 2.6)) + Number(!t.weakened && (u.body === 'human' || u.body === 'veyri'))
     if (u.hp) u.hp = u.max
     u.accuracy += Math.round(level * 5)
     // Word gets round. They start loading the good ammunition.
-    u.power += Number(level >= 1)
+    u.power += Number(level >= 1.5)
   }
 }
 
@@ -418,7 +424,7 @@ export const meleePower = (u: Unit) => u.hostile ? u.power : u.role === 'Assault
   u.role === 'Duelist' ? (specialist(u) ? 10 : 8) : 5
 export const pinPower = (u: Unit) => u.role === 'Suppressor' ? (specialist(u) ? 4 : 2) : 0
 export const soak = (v: Unit, damage: number) =>
-  v.role === 'Loader' && damage > 1 ? Math.max(1, damage - (specialist(v) ? 2 : 1)) : damage
+  v.role === 'Loader' && damage > 1 && v.soaked < 2 ? Math.max(1, damage - (specialist(v) ? 2 : 1)) : damage
 // What the people around you are worth, in aim.
 export function backing(t: Tactical, u: Unit) {
   if (u.hostile) return 0
@@ -427,7 +433,7 @@ export function backing(t: Tactical, u: Unit) {
     if (v === u) continue
     if (v.role === 'Signals' && distance(u.pos, v.pos, t.field) <= 4) bonus += specialist(v) ? 18 : 10
     // The Second doesn’t shout. They don’t have to.
-    if (v.rank === 4) bonus += 5
+    if (v.lead === 'front') bonus += 5
   }
   return bonus
 }
@@ -534,7 +540,10 @@ function shoot(
   const hit = attack === 'melee' || !!pin || (attack !== 'suppress' && random() * 100 < chance(t, u, v))
   const dmg = soak(v, attack === 'melee' ? meleePower(u) : pin || shotDamage(t, u, v))
   if (hit) {
+    if (v.role === 'Loader') v.soaked++
     injure(t, u, v, dmg)
+    // A duelist finishes the stroke with the blade up.
+    if (attack === 'melee' && u.role === 'Duelist' && !v.hp) u.guard = true
     if (u.hostile && u.role === 'Gunner') v.shaken = true
   }
   if (attack === 'suppress') v.suppressed = true
@@ -940,6 +949,7 @@ export function endTurn(t: Tactical, random = Math.random) {
     if (u.path.includes('repair')) u.hp = Math.min(u.max, u.hp + 1)
     u.guard = u.role === 'Shield'
     u.watch = 0
+    u.soaked = 0
   }
   t.selected = Math.max(
     0,

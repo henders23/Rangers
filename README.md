@@ -274,7 +274,7 @@ At +2 standing, sign a defense pact with one faction. Your partner also sends an
 
 Open **Sector map**. Select a planet to preview the shortest route and press **Jump**. A hop takes one day. Missions and rest each take a day too. An SOS marks an attack. Launch the local defense contract before the stated day or raiders take the docks. Liberation is harder and pays more. Emergency repairs, travel and mission access remain open everywhere.
 
-A civilian freighter moves daily and replenishes one unit of station supply. Meet it in port to sell charts or fund a full delivery. Every capital ship upgrade uses one supply. Local missions raise standing with the station faction. The faction controlling the orbit sets refit prices. At +2 with that faction, upgrades cost 20% less. Negative standing costs 20% extra. A raider blockade still closes the shipyard even when your ally holds the orbit. A patrol moves every two days and sends a frigate to local contracts outside Meridian. Fleet clashes have their own reinforcements.
+A civilian freighter moves daily and replenishes one unit of station supply. Meet it in port to sell charts or fund a full delivery, once every six days. Every capital ship upgrade uses one supply. Local missions raise standing with the station faction. The faction controlling the orbit sets refit prices. At +2 with that faction, upgrades cost 20% less. Negative standing costs 20% extra. A raider blockade still closes the shipyard even when your ally holds the orbit. A patrol moves every two days and sends a frigate to local contracts outside Meridian. Fleet clashes have their own reinforcements.
 
 ## Boarding squad
 
@@ -301,7 +301,7 @@ Everyone has opinions. New hands start judging your decisions when they sign.
 
 ### Quarters
 
-**Quarters** is what happens between missions. After a job somebody may knock, and the bridge says who. There are 19 of these scenes. Each asks for an answer that moves trust, credits, morale or reputation. Put one off for three jobs and they stop asking, which costs trust too.
+**Quarters** is what happens between missions. After a job somebody may knock, and the bridge says who. There are 19 of these scenes. Each asks for an answer that moves trust, credits, morale or reputation. Put one off for three jobs and they stop asking, which costs trust too. Some answers come back later, in briefings and at the end of the war.
 
 ![Quarters, with Dutch at the door and the duty board beside her](docs/quarters.jpg)
 
@@ -311,11 +311,11 @@ Reserves on combat pay can be given a duty while the squad is away. It pays out 
 | --- | --- |
 | Drill deck | XP every day, up to 100 |
 | Sickbay | The injured return in half the time |
-| Workshop | Credits from salvage |
+| Workshop | Credits from salvage, up to 250 CR between jobs |
 | Listening watch | Enemy reinforcements arrive a round late |
 | Stood down | Mends some broken trust |
 
-Each duty has Rangers who are better at it. Anyone deployed or injured is excused.
+Each duty has Rangers who are better at it. Anyone deployed or injured is excused, and picks their duty up again when they’re back.
 
 ### Equipment and appearance
 
@@ -323,7 +323,7 @@ Select a Ranger and drag their model to rotate it. Double-click to reset the vie
 
 | Armour | Effect | Weapon attachment | Effect |
 | --- | --- | --- | --- |
-| Plating | +3 HP | Smart sight | +12 aim |
+| Plating | +3 HP | Smart sight | +8 aim |
 | Jump boots | +1 tile per move | Coil booster | +1 ranged damage, −10 aim |
 | Bastion suit | +5 HP, −1 tile per move | Long barrel | +1 range |
 
@@ -333,9 +333,9 @@ Choose **Style** to change the suit colour, visor and helmet for free. The model
 
 ![Kesh after a first promotion with Deadeye selected](docs/training.jpg)
 
-A successful deployment earns 30 XP, plus 10 per kill and 5 per heal or objective action. XP makes a Ranger eligible. You sign the promotion in **Squad**. Each one grants 1 HP, four points of aim and one skill choice, and a lieutenant also gains one ranged damage. A gold **▲** marks someone who is due and a **+** marks unspent training. Pick a Corporal skill to set the branch. Each later rank offers two choices in that branch. **Reset choices** lets you train again without losing XP or credits.
+A successful deployment earns 20 XP, plus 5 per kill and 4 per heal or objective action. XP makes a Ranger eligible. You sign the promotion in **Squad**. The enemy keeps pace with XP, signed or not, so holding a promotion back only hurts you. Recruits who sign late arrive with some experience. Each one grants 1 HP, four points of aim and one skill choice, and a lieutenant also gains one ranged damage. A gold **▲** marks someone who is due and a **+** marks unspent training. Pick a Corporal skill to set the branch. Each later rank offers two choices in that branch. **Reset choices** lets you train again without losing XP or credits.
 
-There are two lieutenant posts, at 150 CR each, and one second in command at 300 CR and 300 XP. The second gives everyone else on the deck 5 aim. Promoting somebody over a Ranger with a longer record costs you that Ranger's trust. A lieutenant or second can be relieved of command, which frees the post and is not forgiven quickly. Long service, kills and wounds earn ribbons that show on the Ranger's file.
+There are two lieutenant posts, at 150 CR each, and one second in command at 300 CR and 300 XP. What the second does for the team depends on who it is: 5 aim, 2 HP or a second grenade for everyone else, or enemy reinforcements a round late. Promoting somebody over a Ranger with a longer record costs you that Ranger's trust, and so does giving the last post away from the next in line. An officer who walks out leaves the post open. A lieutenant or second can be relieved of command, which frees the post and is not forgiven quickly. Long service, kills and wounds earn ribbons that show on the Ranger's file.
 
 | Rank | Specialist branch | Survivor branch |
 | --- | --- | --- |

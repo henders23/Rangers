@@ -7,11 +7,13 @@ export type Duty = '' | 'drill' | 'sickbay' | 'workshop' | 'watch' | 'leave'
 export const duties: Record<Exclude<Duty, ''>, { name: string; detail: string; room: number; best: number[]; bonus: string }> = {
   drill: { name: 'Drill deck', detail: '+6 XP a day, up to 100. After that it has to be real.', room: 2, best: [0, 3, 7], bonus: '+3 XP for everyone on the deck' },
   sickbay: { name: 'Sickbay', detail: 'The wounded come back twice as fast.', room: 1, best: [2, 8], bonus: 'Injuries heal without treatment' },
-  workshop: { name: 'Workshop', detail: 'Strips salvage for 30 CR a day.', room: 1, best: [5, 6, 11], bonus: '50 CR a day' },
+  workshop: { name: 'Workshop', detail: 'Strips salvage for 30 CR a day, until the hold’s empty. New job, new scrap.', room: 1, best: [5, 6, 11], bonus: '50 CR a day' },
   watch: { name: 'Listening watch', detail: 'Enemy reinforcements arrive a round late.', room: 1, best: [1, 4, 9, 10], bonus: '+5 aim for the squad' },
   leave: { name: 'Stood down', detail: 'Three days off mends some trust, up to “Listens”.', room: 2, best: [], bonus: '' },
 }
 export const drillCap = 100
+// What there is to strip between one job and the next.
+export const scrap = 250
 export const newQuarters = () => ({
   open: '',
   // How many jobs the open conversation has been put off for.
@@ -33,7 +35,7 @@ export const fit = (g: Campaign, id: number) => {
   return m.hired && m.returns <= g.day && !g.roster.slots.includes(id)
 }
 export const posted = (g: Campaign, duty: Duty) =>
-  g.roster.members.flatMap((m, id) => (m.duty === duty && fit(g, id) ? [id] : []))
+  g.roster.members.flatMap((m, id) => (m.duty === duty && fit(g, id) ? [id] : [])).slice(0, duty ? duties[duty].room : undefined)
 export function assignDuty(g: Campaign, id: number, duty: Duty) {
   const m = g.roster.members[id]
   if (!m || !fit(g, id) || (duty && !Object.hasOwn(duties, duty)) || m.duty === duty) return
@@ -59,9 +61,9 @@ export function serve(g: Campaign) {
   }
   if (posted(g, 'sickbay').length) {
     const healer = good('sickbay')
-    for (const m of members) {
+    for (const [id, m] of members.entries()) {
       // Somebody sitting in the gate’s chair isn’t in a bed.
-      if (m.returns > g.day && m.returns - g.day <= 8) {
+      if (m.returns > g.day && g.finale !== 'volunteer' + id) {
         m.returns--
         count('beds', 1)
       }
@@ -72,9 +74,9 @@ export function serve(g: Campaign) {
     }
   }
   if (posted(g, 'workshop').length) {
-    const made = good('workshop') ? 50 : 30
+    const made = Math.min(good('workshop') ? 50 : 30, scrap - (q.tally.credits ?? 0))
     g.credits += made
-    count('credits', made)
+    if (made) count('credits', made)
   }
   for (const id of posted(g, 'leave')) {
     members[id].shift++
@@ -91,7 +93,7 @@ export type Scene = {
   when?: (g: Campaign) => boolean
   text: string
   line: string
-  options: (Option & { xp?: [id: number, amount: number][] })[]
+  options: (Option & { xp?: [id: number, amount: number][]; away?: [id: number, days: number][] })[]
 }
 const V = 0, K = 1, X = 2, R = 3, S = 4, A = 5, D = 6, O = 7, P = 8, J = 9, M = 10, L = 11
 const after = (n: number) => (g: Campaign) => g.completed.length >= n
@@ -153,12 +155,12 @@ export const scenes: Record<string, Scene> = {
     text: 'Sira’s won two weeks’ wages off the flight deck. All of it, in one night. The flight deck would like you to look at the cards. You’ve looked at the cards.',
     line: 'I didn’t mark them. I noticed they were marked. That’s a different sin.',
     options: [
-      { id: 'back', label: 'Make her give it back', detail: 'All of it. With an apology.', morale: 4, trust: [[S, -1]],
+      { id: 'back', label: 'Make her give it back', detail: 'All of it. With an apology.', mercy: 1, morale: 6, trust: [[S, -1]],
         after: 'She gives it back in an envelope. It’s forty credits over. That’s the apology.' },
       { id: 'cut', label: 'Take a third and say nothing', detail: 'The house always wins. You’re the house.', dread: 1, credits: 180, morale: -5, trust: [[S, 1]],
         after: 'She counts it out on your desk, and she looks at you like she’s found a relative.' },
-      { id: 'play', label: 'Sit down and play her for it', detail: 'You’ve seen the cards too.', morale: 6, trust: [[S, 1]],
-        after: 'It’s the best hand anyone’s ever seen, because you both know every card in it. She folds. The flight deck gets its wages. Nobody ever finds out who let who win.' },
+      { id: 'play', label: 'Sit down and play her for it', detail: 'You’ve seen the cards too. You’ll need a stake.', credits: -150, morale: 6, trust: [[S, 1]],
+        after: 'It’s the best hand anyone’s ever seen, because you both know every card in it. She folds. The flight deck gets its wages, and she keeps your stake. Nobody ever finds out who let who win.' },
     ],
   },
   coat: {
@@ -166,9 +168,9 @@ export const scenes: Record<string, Scene> = {
     text: 'Rook’s brother’s widow has written. She doesn’t want money. She wants his service coat back, because their boy’s started asking. Rook’s been wearing it. He’s been wearing it the whole time, under the armour.',
     line: 'It’s got a hole in it. I never fixed the hole. What do I tell the lad about the hole?',
     options: [
-      { id: 'send', label: 'Help him post it', detail: 'Three days’ leave. He should take it himself.', mercy: 1, trust: [[R, 2]],
+      { id: 'send', label: 'Help him post it', detail: 'Three days’ leave. He should take it himself.', mercy: 1, trust: [[R, 2]], away: [[R, 3]],
         after: 'He goes. He comes back cold and lighter, with a drawing of a man who’s mostly gun. He’s told the boy that the hole was moths.' },
-      { id: 'keep', label: 'Tell him to hang on to it', detail: 'It’s stopped two rounds. It’s kit.', trust: [[R, -1]], xp: [[R, 10]],
+      { id: 'keep', label: 'Tell him to hang on to it', detail: 'It’s stopped two rounds. It’s kit.', trust: [[R, -1]], xp: [[R, 30]],
         after: 'He keeps it. He writes to her that it got lost. He’s a bad liar, even on paper.' },
     ],
   },
@@ -187,7 +189,7 @@ export const scenes: Record<string, Scene> = {
   },
   serial: {
     heading: 'What it used to be', who: [A], when: after(5),
-    text: 'A dealer at Choir Spire has a file on AX-4. It’s from before somebody took its orders out. The dealer wants two hundred and fifty credits. AX-4 has the money. It’s come to ask if it should.',
+    text: 'A dealer at Choir Spire has a file on AX-4. It’s from before somebody took its orders out. The dealer wants two hundred and fifty credits. AX-4 hasn’t got it. It’s come to ask if you have, and if you should.',
     line: 'I have read the cover. The cover has a number on it. The number is large, and it is headed “confirmed”.',
     options: [
       { id: 'read', label: 'Buy it, and read it together', detail: 'Whatever’s in there already happened.', credits: -250, trust: [[A, 2]],
@@ -244,8 +246,8 @@ export const scenes: Record<string, Scene> = {
     options: [
       { id: 'go', label: 'Act surprised', detail: 'You’ve faced worse.', morale: 8, trust: [[K, 1]],
         after: 'You’re so bad at it that they cheer. AX-4’s given you a spent casing. It’s polished it for a week.' },
-      { id: 'work', label: 'Say you’re busy', detail: 'There’s a chart that needs looking at.', morale: -4, trust: [[K, -1]],
-        after: 'You look at the chart. About nine, somebody slides a plate under the door. It’s a good trick. The door’s airtight.' },
+      { id: 'work', label: 'Say you’re busy', detail: 'There’s a chart that needs looking at. There’s money in it.', credits: 220, morale: -4, trust: [[K, -1]],
+        after: 'You look at the chart. It’s got a wreck on it that nobody’s claimed. About nine, somebody slides a plate under the door. It’s a good trick. The door’s airtight.' },
     ],
   },
   mine: {
@@ -253,10 +255,10 @@ export const scenes: Record<string, Scene> = {
     text: 'Dutch has a live Patrol mine under her bunk. It’s one of hers. She laid it thirty years ago, and she went back for it. She says it’s perfectly safe. She says it helps her sleep.',
     line: 'Everyone keeps something, love. Some people keep letters. Letters never kept me honest.',
     options: [
-      { id: 'space', label: 'Put it out of the airlock', detail: 'There are ninety people on this ship.', morale: 2, trust: [[D, -1]],
+      { id: 'space', label: 'Put it out of the airlock', detail: 'There are a hundred and twenty people on this ship.', morale: 6, trust: [[D, -1]],
         after: 'She carries it to the lock herself, and she says something to it. It goes off a mile out. It’s beautiful. She doesn’t watch.' },
-      { id: 'defuse', label: 'Ask her to teach you to defuse it', detail: 'Bring steady hands.', trust: [[D, 2]], xp: [[D, 15]],
-        after: 'Four hours, and you never once breathe out. When it’s done she gives you the pin. The casing makes a decent bedside table.' },
+      { id: 'defuse', label: 'Ask her to teach you to defuse it', detail: 'Two days in a cold hold. Nobody else on the deck.', trust: [[D, 2]], morale: -3, away: [[D, 2]],
+        after: 'Two days, and you never once breathe out. When it’s done she gives you the pin. The casing makes a decent bedside table.' },
       { id: 'keep', label: 'Leave it. Move the bunks either side', detail: 'She’s the expert.', morale: -3, trust: [[D, 1]],
         after: 'Nobody complains about her snoring any more.' },
     ],
@@ -327,7 +329,7 @@ export const scenes: Record<string, Scene> = {
     ],
   },
   quiet: {
-    heading: 'One more shift', who: [X], when: (g) => g.completed.includes('signal'),
+    heading: 'One more shift', who: [X], when: (g) => g.completed.includes('signal') && !g.completed.includes('dawn'),
     text: 'Nobody’s sleeping. There’s one job left that matters. The whole squad’s ended up in the mess at four in the morning, and nobody’s turned the light on. They’ve left you a chair.',
     line: 'I have calculated the odds. I would prefer to talk about something else. Does anybody know a song?',
     options: [
@@ -340,7 +342,7 @@ export const scenes: Record<string, Scene> = {
     ],
   },
 }
-const present = (g: Campaign, s: Scene) => s.who.every((id) => g.roster.members[id].hired)
+const present = (g: Campaign, s: Scene) => s.who.every((id) => g.roster.members[id].hired && g.roster.members[id].returns <= g.day)
 // After each job, somebody might want a word. Put it off twice and they stop asking.
 export function knock(g: Campaign) {
   const q = g.quarters
@@ -354,9 +356,10 @@ export function knock(g: Campaign) {
     }
     q.open = ''
   }
-  // Newer hands first. They haven’t learned not to bother you.
+  // The last night comes first. Then newer hands, who haven’t learned not to bother you.
   const waiting = Object.keys(scenes).filter((id) => !(id in q.told) && present(g, scenes[id]) && (scenes[id].when?.(g) ?? true))
-  q.open = waiting.sort((a, b) => Number(scenes[b].who[0] > 5) - Number(scenes[a].who[0] > 5))[0] ?? ''
+  const keen = (id: string) => (id === 'quiet' ? 2 : Number(scenes[id].who[0] > 5))
+  q.open = waiting.sort((a, b) => keen(b) - keen(a))[0] ?? ''
   q.waited = 0
 }
 export function hearOut(g: Campaign, choice: string) {
@@ -367,6 +370,7 @@ export function hearOut(g: Campaign, choice: string) {
   q.open = ''
   apply(g, option)
   for (const [id, amount] of option.xp ?? []) g.roster.members[id].xp += amount
+  for (const [id, days] of option.away ?? []) g.roster.members[id].returns = Math.max(g.day, g.roster.members[id].returns) + days
   walkouts(g)
   g.log.unshift('Day ' + g.day + '  /  ' + scene.heading + '. ' + option.label + '.')
   return { ...option, trust: reactions(g, option).filter(([id]) => g.roster.members[id].hired) }

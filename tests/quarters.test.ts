@@ -156,7 +156,9 @@ test('someone knocks after a job, remembers the answer, and stops asking if igno
   const all = company()
   all.completed = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'signal']
   let heard = 0
-  for (knock(all); all.quarters.open; knock(all)) {
+  knock(all)
+  assert.equal(all.quarters.open, 'quiet')
+  for (knock(all); all.quarters.open; all.roster.members.forEach((m) => (m.returns = 0)), knock(all)) {
     const scene = scenes[all.quarters.open]
     assert.ok(scene.options.length > 1)
     assert.ok(hearOut(all, scene.options[heard++ % scene.options.length].id), scene.heading)

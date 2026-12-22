@@ -58,6 +58,7 @@ import {
   dispatch,
   freighter,
   hail,
+  hailWait,
   lanes,
   patrolPort,
   price,
@@ -192,7 +193,7 @@ import {
 } from './tactics.ts'
 import { decodeCheckpoint } from './save.ts'
 import { assignDuty, duties, fit as spareHand, hearOut, knock, onWatch, posted, scenes, type Duty, type Scene } from './quarters.ts'
-import { duePromotion, eligible, leads, medals, met, overlooked, pasts, pay, promote, relieve, vacancies } from './roster.ts'
+import { duePromotion, eligible, leadership, leads, medals, met, overlooked, pasts, pay, promote, relieve, vacancies } from './roster.ts'
 import { expired, mortarPower, pinPower, splash } from './tactics.ts'
 import { account, bond, endow, fundPrice, gifts, name as reputationName, names, raise, ransom, recall, reckoning, refuses, remark, settle as answer, steadiness, type Option, type Reckoning } from './conduct.ts'
 import { canExecute, canFinish, canTake, finish as wrap } from './tactics.ts'
@@ -692,7 +693,7 @@ function sector() {
       .join('')
     return `<button data-act="plot:${i}" style="left:${s.x}%;top:${s.y}%;--flag:${banners[owner]};--tint:${['#68baff', '#70ffd0', '#ffb76d', '#9f91ff', '#e694d0', '#77dcfa'][i]}" class="world ${c?.port === i ? 'contested' : ''} ${i === to ? 'plotted' : ''} ${alert || held ? 'hostile' : ''}" aria-pressed="${to === i}"><i></i><div class="markers">${ships}</div><span><em style="color:${banners[owner]}">${callsigns[owner]}</em>${s.name}<small>${tags.join(' · ')}</small></span></button>`
   }
-  const demand = local && convoy === to && !lost && f.hailed !== g.day
+  const demand = local && convoy === to && !lost && !hailWait(g)
   return `<div class="atlas"><div class="mapFrame">
  <div class="rosterTitle"><div><small class="gold"><b class="stripes"></b> Navigation / Day ${day()}</small><h2>Frontier chart</h2></div>
  <div>${btn('diplomacy', icon(Flag) + ' Diplomacy', 'secondary')}
@@ -718,7 +719,7 @@ function sector() {
  <div class="dockStats"><strong class="${lost ? 'red' : 'mint'}">${lost ? 'Occupied' : f.stock[to] + ' / 3 supply'}</strong><span>${!supplied(g, to) ? 'Upgrades offline' : 'Refits ' + price(g, 100, to) + '%'}</span></div>
  ${distress ? '<p class="red">' + (lost ? 'Liberate the docks to reopen the yard.' : late ? 'Raiders will take the docks before you arrive.' : 'Defend the station before day ' + f.deadline + '.') + '</p>' : ''}
  ${patrol === to ? '<p class="mint">Patrol on station · ' + (to >= 2 ? 'Frigate for local contracts' : 'Guarding the inner lanes') + '</p>' : ''}
- ${convoy === to ? '<p>Freighter Ansel · ' + (lost ? 'Bypassing blockade' : f.hailed === g.day ? 'Trade complete' : 'Supply docks for +1 standing') + '</p>' : ''}
+ ${convoy === to ? '<p>Freighter Ansel · ' + (lost ? 'Bypassing blockade' : hailWait(g) ? 'Nothing new to trade for ' + hailWait(g) + ' day' + (hailWait(g) > 1 ? 's' : '') : 'Supply docks for +1 standing') + '</p>' : ''}
  ${demand ? '<div class="trade">' + btn('hail:0', 'Charts · +75 CR', 'secondary') + btn('hail:1', 'Supply · −100 CR', 'secondary', g.credits < 100) + '</div>' : ''}
  ${local && distress ? btn('brief:' + distress.id, icon(Flag) + distress.title, 'primary full') : ''}
  ${btn('port:' + to, (local ? 'Mission board' : 'Jump · ' + duration(to)) + icon(ArrowRight), local && distress ? 'secondary full' : 'primary full')}
@@ -993,9 +994,10 @@ function promotion(id: number) {
   if (vacancies(g.roster, level) < 1)
     return `<p class="post">Ready for ${post.toLowerCase()}. ${members.flatMap((o, i) => (o.rank === level ? [profiles[i].name] : [])).join(' and ')} ${level === 4 ? 'has the job' : 'have the posts'}.</p>` + down
   const passed = overlooked(g, id).map((i) => profiles[i].name)
-  const gain = level === 4 ? 'Everyone else on the deck gets 5 aim' : '+1 HP · +4 aim · ' + (level === 3 ? '+1 damage · ' : '') + 'New skill'
+  const lead = leadership[profiles[id].lead as 'front']
+  const gain = level === 4 ? lead.name + ' · ' + lead.detail : '+1 HP · +4 aim · ' + (level === 3 ? '+1 damage · ' : '') + 'New skill'
   return `<div class="post due">${btn('promote', icon(ChevronsUp) + (level === 4 ? 'Make second in command' : 'Promote to ' + post.toLowerCase()) + (pay[level] ? ' · ' + money(pay[level]) : ''), 'primary full', g.credits < pay[level])}
-    <small>${gain}${level > 2 ? ' · Trusts you more' : ''}</small>${passed.length ? `<small class="red">${passed.join(' and ')} ${passed.length > 1 ? 'have' : 'has'} the longer record, and will take it badly.</small>` : ''}</div>` + down
+    <small>${gain}${level > 2 ? ' · Trusts you more' : ''}</small>${passed.length ? `<small class="red">${passed.join(' and ')} ${passed.length > 1 ? 'are' : 'is'} up for this too, and will take it badly.</small>` : ''}</div>` + down
 }
 let handled: { scene: Scene; option: Option } | undefined
 let chosenHand = -1
@@ -1116,7 +1118,7 @@ function crew() {
         '<span><strong>' +
         r.name +
         '</strong><small>' +
-        r.role + (duePromotion(g, i) ? ' <b class="gold">▲</b>' : Math.min(3, rank(u)) > u.path.length ? ' <b class="gold">+</b>' : '') + (u.injury ? ' <b class="red">✚</b>' : '') +
+        (slots.includes(i) || tag === 'Reserve' ? r.role : '<b class="' + (medical ? 'red' : u.hired ? 'mint' : 'gold') + '">' + (medical ? 'Back in ' : '') + tag + '</b>') + (duePromotion(g, i) ? ' <b class="gold">▲</b>' : u.hired && Math.min(3, rank(u)) > u.path.length ? ' <b class="gold">+</b>' : '') + (u.injury ? ' <b class="red">✚</b>' : '') +
         '</small></span><small class="' +
         (g.finale === 'volunteer' + i && medical ? 'gold' : medical ? 'red' : u.hired ? 'mint' : 'gold') +
         '">' +
@@ -1148,7 +1150,7 @@ function crew() {
     ${btn(returnToBrief ? 'backBrief' : 'lifeline', returnToBrief ? 'Mission briefing ' + icon(ArrowRight) : 'Lifeline · Rescue ' + icon(ArrowRight), 'primary')}
     ${btn('', icon(X), 'close', false, 'Back to bridge')}</div></div>
     <div class="crewLayout"><aside><small>Active team · 03</small>${slots.map(row).join('')}
-    <small>Reserves / Off combat pay</small>${candidates.map(row).join('')}
+    ${candidates.length ? '<small>Reserves / Off combat pay</small><div class="reserves">' + candidates.map(row).join('') + '</div>' : ''}
     ${rumours.length ? '<small>Word on the docks</small>' + rumours.slice(0, 2).map((i) => '<p class="rumour">' + leads[i].rumour + '</p>').join('') : ''}</aside>
     <div class="dossier">
       <div class="turntable"><small>${icon(RotateCw)} Drag to rotate</small></div>
@@ -1166,6 +1168,7 @@ function crew() {
     <section class="loadout">
       <div class="rankRow"><strong>${ranks[level].name}</strong><small class="gold">${m.xp} ${next ? '/ ' + next.xp : ''} XP</small></div>
       ${bar(m.xp, next?.xp ?? 300, 'orange')}
+      ${level === 4 ? `<p class="post">${leadership[p.lead as 'front'].name}. ${leadership[p.lead as 'front'].detail}.</p>` : ''}
       ${m.hired ? promotion(id) : ''}
       <p class="history">${m.missions} sortie${m.missions === 1 ? '' : 's'} · ${m.kills} kill${m.kills === 1 ? '' : 's'} · ${m.wounds} wound${m.wounds === 1 ? '' : 's'}${m.scars ? ' · <span class="red">Permanent injuries −' + m.scars + ' HP</span>' : ''}</p>
       ${medals(m).length ? '<p class="ribbons">' + medals(m).map(([name, why]) => `<span title="${why}">${name}</span>`).join('') + '</p>' : ''}

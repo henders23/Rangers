@@ -60,12 +60,15 @@ test('a missed deadline changes control, liberation restores supply, protected p
   assert.ok(supplied(g))
   assert.deepEqual(readCheckpoint(JSON.stringify(g)), g)
 })
-test('the freighter trades once per day, resupplies and moves independently of the patrol', () => {
+test('the freighter trades once a week, resupplies and moves independently of the patrol', () => {
   const g = newGame()
   hail(g, false)
   hail(g, false)
   assert.equal(g.credits, 1275)
   jump(g, 2)
+  hail(g, true)
+  assert.equal(g.credits, 1275)
+  g.frontier.hailed = 0
   hail(g, true)
   assert.equal(g.credits, 1175)
   assert.equal(g.frontier.stock[2], 3)

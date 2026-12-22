@@ -608,3 +608,31 @@ header nav .dot {
   height: 100%;
   margin: 0;
 }
+
+.reserves {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.reserves .person {
+  position: relative;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px;
+}
+.reserves .portrait {
+  height: 44px;
+}
+.reserves .person strong {
+  font-size: 18px;
+}
+.reserves .person span small b {
+  font-weight: inherit;
+}
+.reserves .person span small {
+  margin-top: 0;
+  letter-spacing: 0;
+}
+.reserves .person > small {
+  display: none;
+}
