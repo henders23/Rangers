@@ -5,7 +5,7 @@ export const effects = [
   'railgun', 'reload', 'ricochet', 'rifle', 'rotary', 'shield', 'sniper', 'step', 'victory', 'wreck',
 ] as const
 export type Effect = (typeof effects)[number]
-export const tracks = ['title', 'bridge', 'squad', 'ship'] as const
+export const tracks = ['title', 'bridge', 'squad', 'ship', 'reckoning'] as const
 export type Track = (typeof tracks)[number]
 // One entry per Ranger rig, in the same order as the weapon table.
 export const shots: Effect[] = ['rifle', 'sniper', 'pulse', 'rotary', 'rifle', 'railgun']

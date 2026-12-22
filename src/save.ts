@@ -1,5 +1,6 @@
 import { newSurvey, validSurvey } from './survey.ts'
 import { newCommand, validCommand } from './command.ts'
+import { newConduct, validConduct } from './conduct.ts'
 import { newWar, validWar } from './war.ts'
 import { newFrontier, validFrontier } from './frontier.ts'
 import { migrateRoster, newRoster, validRoster } from './roster.ts'
@@ -43,6 +44,9 @@ export function decodeCheckpoint(raw: string | null): Campaign | undefined {
       Array.isArray(saved.log) &&
       saved.log.every((entry: unknown) => typeof entry === 'string')
     ) {
+      // Conduct arrived after version 8 shipped. Earlier captains start with a clean page.
+      if (saved.conduct === undefined) saved.conduct = newConduct()
+      else if (!validConduct(saved.conduct)) return
       if (saved.version < 8) saved.survey = newSurvey()
       else if (!validSurvey(saved.survey)) return
       if (saved.version < 7) saved.command = newCommand()

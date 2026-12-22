@@ -182,8 +182,8 @@ export function expedition(g: Campaign, index: number): Mission | undefined {
     enemies: [],
     reward: wreck ? 550 : 450,
     briefing: wreck
-      ? 'The engines have gone cold, but sentries still guard the archive. Read the gold access console to locate the recorder, then recover it. Each interaction costs one action on or beside its tile. You can leave the sentries alive.'
-      : 'A buried transmitter is waking the sentries. Clear the landing site, then spend one action on or beside the gold marker to collect a sample. Tall rock spires block fire.',
+      ? 'Cold engines, no bodies, and the sentries still walking their rounds. Read the gold access console to locate the recorder, then recover it. Each interaction costs one action on or beside its tile. You can leave the sentries alive.'
+      : 'Something buried down there has started transmitting, and it’s woken the sentries. Clear the landing site, then spend one action on or beside the gold marker to collect a sample. Tall rock spires block fire.',
     report:
       (wreck
         ? 'The recorder holds a lost expedition’s flight telemetry.'

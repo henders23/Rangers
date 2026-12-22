@@ -2378,7 +2378,7 @@ body.contrast {
 }
 .officerPic:before,
 .candidate span,
-.transmission span {
+.transmission span:not(.portrait) {
   background-image: url(/officers.webp);
   background-position: var(--px) var(--py);
   background-size: 400% auto;

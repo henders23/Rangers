@@ -275,7 +275,9 @@ function biped(u: Unit, kit: Kit, folder: string) {
     const bob = run * Math.cos(4 * Math.PI * (stride - 0.16))
     const breath = (1 - run) * (1 - shot.aim) * Math.sin(phase)
     const aim = Math.max(shot.aim, u.watch ? 0.85 : 0)
-    const low = Math.max(crouch * (1 - roll), 0.6 * buckle * (1 - 0.85 * roll))
+    const kneel = u.yielded ? 1 - roll : 0
+    weapon.visible = !u.yielded
+    const low = kneel ? 0.2 : Math.max(crouch * (1 - roll), 0.6 * buckle * (1 - 0.85 * roll))
 
     // The body topples from the ankles once the knees have given way.
     root.rotation.set(-1.46 * roll * roll, 0, side * 0.34 * roll)
@@ -285,6 +287,7 @@ function biped(u: Unit, kit: Kit, folder: string) {
     spin.Hips.copy(turnOf(0.1 * run + 0.12 * low, -0.24 * (1 - run) + 0.16 * sway, 0.03 * sway))
     spot.Hips.copy(at.Hips)
     spot.Hips.y -= settle
+    if (kneel) spot.Hips.y = T.MathUtils.lerp(spot.Hips.y, rest('LeftUpLeg', 'LeftLeg').length() + at.Hips.y - at.LeftUpLeg.y + 0.03, kneel)
     spot.Hips.x += 0.018 * sway
     spot.Hips.z -= 0.05 * p.hit + 0.03 * low
 
@@ -324,13 +327,15 @@ function biped(u: Unit, kit: Kit, folder: string) {
       const pitch = leg.thigh + leg.knee + leg.ankle
       target.y += Math.max(0, Math.sin(pitch)) * 0.05
       const upper = rest(hipName, kneeName), lower = rest(kneeName, footName)
+      if (kneel) target.set(spot[hipName].x + s * 0.02, T.MathUtils.lerp(target.y, 0.07, kneel), spot[hipName].z - lower.length() * 0.94 * kneel)
       pole.set(s * (0.14 + 0.2 * low), 0, 1)
+      if (kneel) pole.set(s * 0.1, -0.4, 1)
       const end = bend(spot[hipName], target, upper.length(), lower.length(), pole, joint)
       spot[kneeName].copy(joint)
       spin[hipName].copy(carry(upper, front, v().subVectors(joint, spot[hipName]), pole))
       spin[kneeName].copy(carry(lower, front, v().subVectors(end, joint), pole))
       spot[footName].copy(end)
-      turnOf(pitch - 0.5 * roll, s * 0.14 * (1 - run) - 0.08 * (1 - run), 0, spin[footName])
+      turnOf(kneel ? 1.25 * kneel : pitch - 0.5 * roll, s * 0.14 * (1 - run) - 0.08 * (1 - run), 0, spin[footName])
     }
 
     // Weapon: stock in the shoulder to aim, muzzle low and across to carry.
@@ -387,7 +392,13 @@ function biped(u: Unit, kit: Kit, folder: string) {
         spin[hand].copy(carry(f, n, fingers, normal))
         return target.clone().sub(v().subVectors(palm, at[hand]).applyQuaternion(spin[hand]))
       }
-      if (oneHanded && s > 0) {
+      if (kneel) {
+        // Fingers laced behind the head.
+        fingers.set(-s * 0.85, 0.35, -0.3)
+        normal.set(-s * 0.1, 0.1, 1)
+        target.set(s * 0.075, 0.075, -0.075).applyQuaternion(gaze).add(spot.Head)
+        wrist = place()
+      } else if (oneHanded && s > 0) {
         target.set(shoulderX + 0.1 - 0.07 * p.swing, shoulderY - 0.24, 0.12 + 0.05 * p.wind - 0.09 * p.lunge)
           .sub(at.Spine2).applyQuaternion(torso).add(spot.Spine2)
         wrist = place()
@@ -415,6 +426,7 @@ function biped(u: Unit, kit: Kit, folder: string) {
       }
       const upper = rest(armName, elbow), lower = rest(elbow, hand)
       pole.set(s * (0.55 + (large ? 0.4 : 0)), -1, -0.35 + 0.2 * run)
+      if (kneel) pole.set(s, 0.1, 0.15)
       const end = bend(spot[armName], wrist, upper.length(), lower.length(), pole, joint)
       spot[elbow].copy(joint)
       const line = v().subVectors(end, joint)

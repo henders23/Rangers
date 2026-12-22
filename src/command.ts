@@ -1,3 +1,4 @@
+import { brace } from './conduct.ts'
 import type { Campaign, Mission } from './campaign.ts'
 import { advance } from './frontier.ts'
 import type { Tactical } from './tactics.ts'
@@ -192,6 +193,7 @@ export function bonuses(c: Command) {
   }
 }
 export function postMedics(g: Campaign, t: Tactical) {
+  brace(g, t)
   const extra = bonuses(g.command).health
   for (const u of t.units)
     if (!u.hostile) {
@@ -259,8 +261,9 @@ export function redWatch(g: Campaign): Mission {
     reward: 550,
     enemies: ['raider'],
     briefing:
-      'A Corsair is stalking the evacuation shuttles. Keep the raider busy while the last families escape. Expect a boarding pod on our hangar deck.',
-    report: 'The evacuation shuttles made it through. Dock control confirms everyone is accounted for.',
+      'There are families still boarding at the shuttle dock, and a Corsair circling like it’s got all day. Give it something else to shoot at. Expect a boarding pod on our hangar deck.',
+    report:
+      'The last shuttle’s away. Dock control counted everybody twice. Same number both times. You take the good ones where you get them.',
   }
 }
 export const hasBoarders = (m: Mission) =>

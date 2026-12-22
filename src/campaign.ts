@@ -4,6 +4,7 @@ import { newCommand, bonuses, redWatch, serviceReport, type DefenseResult } from
 import { newWar, interventions, resolveClash } from './war.ts'
 import { continuation, eligible, pending } from './story.ts'
 import { lifeline, newRoster } from './roster.ts'
+import { bounty, newConduct } from './conduct.ts'
 import { byName, callSign, commission, patrol, type Escort } from './fleet.ts'
 import {
   advance,
@@ -45,9 +46,9 @@ export const missions: Mission[] = [
     reward: 650,
     enemies: ['raider'],
     briefing:
-      'Three colony ships vanished in Echo Drift nine days ago. Now a raider is broadcasting their distress code. Disable its hull and recover the flight recorder.',
+      'Three colony ships, four thousand people, nine days cold. This morning a raider in Echo Drift started playing their distress code on a loop. Either he found something or he did something. Disable his hull and pull the flight recorder.',
     report:
-      'The raider was following a machine signal. The recorder points to a relay near Vela Anchorage. Meet the Veyri there.',
+      'He was bait fishing. He’d picked the code up from a machine signal and played it to see who’d come. The recorder has the source, a relay near Vela Anchorage. The Veyri will meet you there. They say they’ve been hearing it for a week.',
   },
   {
     id: 'line',
@@ -58,9 +59,9 @@ export const missions: Mission[] = [
     reward: 850,
     enemies: ['raider', 'machine'],
     briefing:
-      'Two patrol frigates are pinned down at Palisade. Break the blockade and the patrol will send a fresh escort to the gate.',
+      'Two Patrol frigates are pinned at Palisade, and Command has already written the letters home. Break the blockade before they post them. The survivors will owe you a frigate at the gate.',
     report:
-      'The shipping lane is clear. Patrol Command has assigned a frigate to your next battle at the gate.',
+      'The lane’s open. The Patrol lost two hundred and six. They send a frigate, a bottle, and a lieutenant who can’t stop shaking. The frigate will meet you at the gate.',
   },
   {
     id: 'relay',
@@ -71,9 +72,9 @@ export const missions: Mission[] = [
     reward: 800,
     enemies: [],
     briefing:
-      'A Veyri pilot heard the missing captains on Relay Seven. Board the relay with your squad and clear its machine guards to access the logs.',
+      'A Veyri pilot heard the missing captains on Relay Seven, all three talking at once, none of them stopping for breath. Board the relay with your squad. Clear the machine guards and get the logs.',
     report:
-      'The convoy is alive. A machine warden sealed the gate to stop a human blockade. The captains are asking you to reopen it.',
+      'They’re alive. The relay had only copied their voices. A machine Warden shut the gate on the convoy to stop a human blockade fleet coming the other way. It’s been holding four thousand people in the dark ever since, and it thinks it’s helping.',
   },
   {
     id: 'rescue',
@@ -84,8 +85,9 @@ export const missions: Mission[] = [
     reward: 700,
     enemies: [],
     briefing:
-      'Veyri surveyors are sheltering in a sealed hold. Eliminate the security drones. Their flight surgeon offers permanent field kits for your squad.',
-    report: 'The surveyors are home. Veyri field kits add two health to every Ranger on future deployments.',
+      'Eleven Veyri surveyors have welded themselves into a hold on Iris Shoal, and the station’s own security drones are cutting through the door. They’ve stopped answering the radio to save air. Destroy the drones. Their flight surgeon will pay in field kits.',
+    report:
+      'You got the door open with six minutes of air left. The surgeon hands out field kits with hands that won’t keep still. Every Ranger gets +2 health on future deployments.',
   },
   {
     id: 'gate',
@@ -96,9 +98,9 @@ export const missions: Mission[] = [
     reward: 1200,
     enemies: ['machine', 'alien'],
     briefing:
-      'The warden and its Veyri protector stand between the convoy and home. Break their blockade and decide who will control the gate.',
+      'The Warden is parked across the gate with a Veyri cruiser beside it, and four thousand people are breathing each other’s air on the far side. You’ve been asking nicely for a week. Break the blockade. Then somebody has to hold the key.',
     report:
-      'The convoy is clear. Your bridge holds the only working gate key. The human patrol requests exclusive custody. Veyri pilots want an open crossing.',
+      'They come through one at a time with their lights off. Three hundred and twelve didn’t last the wait. The rest are home. Your bridge now has the only working gate key. The Patrol wants it, the Veyri want nobody to have it, and both of them are being very polite.',
   },
   {
     id: 'prize',
@@ -110,9 +112,9 @@ export const missions: Mission[] = [
     enemies: ['machine'],
     capture: true,
     briefing:
-      'A Warden carries the navigation keys to a lost survey fleet. Hold fire once its weapons and shields go down. Board the ship, reach the marked console and seize the bridge. Its first salvo can breach our hangar.',
+      'A Warden is hauling the navigation keys to a lost survey fleet, and it’s got people in the hold. Blow it up and you’ll never find either. Hold fire once its weapons and shields go down. Board, reach the marked console and seize the bridge. Its first salvo can breach our hangar.',
     report:
-      'The survey keys are intact. Haven traffic control has plotted a safe route for the missing ships.',
+      'The keys are intact. Haven traffic control reads the list of missing ships out loud, twice, and then plots them a road home.',
   },
   ...continuation,
 ]
@@ -127,6 +129,7 @@ export function newGame(seed = 1) {
     version: 8,
     survey: newSurvey(seed),
     command: newCommand(),
+    conduct: newConduct(),
     war: newWar(),
     alliance: -1,
     finale: '',
@@ -141,7 +144,7 @@ export function newGame(seed = 1) {
     level: { armor: 0, guns: 0, shield: 0 },
     completed: [] as string[],
     ending: '',
-    log: ['Ranger charter issued at Haven Station.'],
+    log: ['Ranger charter signed at Haven Station. Page one: bring them home. Page nine: whoever took them.'],
   }
 }
 export type Campaign = ReturnType<typeof newGame>
@@ -230,7 +233,9 @@ export function resolve(
     else if (repeat) g.patrols++
     else if (rescue) g.roster.rescues++
     else if (!raid && !response && !intervention && !interception) g.completed.push(m.id)
-    g.credits += m.reward
+    const share = Math.round(m.reward * (raid ? bounty(g.conduct, 'strike') : rescue ? bounty(g.conduct, 'rescue') : 1)) - m.reward
+    g.credits += m.reward + share
+    if (share) lines.push('Reputation · +' + share + ' CR')
     if (model && captured) {
       const ship = commission(g, model, fraction)
       record(g, callSign(ship) + (ship.active ? ' assigned to Vanguard.' : ' held in reserve.'))

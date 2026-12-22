@@ -111,11 +111,11 @@ export function dispatch(g: Campaign, port = g.port): Mission | undefined {
     reward: lost ? 700 : 500,
     enemies: lost ? ['raider', 'machine'] : ['raider'],
     briefing: lost
-      ? 'Raiders control the docks. Destroy their flagship and its Warden escort to restore supply and shipyard access.'
-      : 'A Corsair is closing on the supply docks. Launch before day ' +
+      ? 'Raiders have the docks, and they’ve started charging for water. Destroy their flagship and its Warden escort to restore supply and shipyard access.'
+      : 'A Corsair is on its way to the supply docks, and the garrison is nine people and a dog. Launch before day ' +
         f.deadline +
         ' to save the station. If the docks fall, the local shipyard closes until liberation.',
-    report: name + ' is secure. The docks are fully stocked. Local standing increased.',
+    report: name + ' is holding. The docks are fully stocked and somebody’s painted your ship’s name on a wall. Local standing increased.',
   }
 }
 export function securePort(g: Campaign) {
@@ -131,8 +131,10 @@ export function support(g: Campaign, m: Mission) {
   if (m.id === 'line') return 2
   const promised =
     (m.id === 'gate' && g.completed.includes('line')) || m.id === 'seal' || (m.story >= 7 && g.alliance >= 0)
+  // A raider skipper you once pulled out of the dark remembers it.
+  const debt = m.id === 'dawn' && g.conduct.deeds.echo === 'pull'
   const patrol = patrolPort(g.day) === m.port && m.port >= 2
   const pact =
     g.war.pact === g.war.control[m.port] && (m.id.startsWith('patrol-') || m.id === dispatch(g, m.port)?.id)
-  return Number(promised) + Number(patrol) + Number(pact)
+  return Number(promised) + Number(debt) + Number(patrol) + Number(pact)
 }

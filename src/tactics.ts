@@ -36,6 +36,8 @@ function unit(name: string, pos: number, hp: number, hostile = false) {
     inbound: false,
     arrived: 0,
     leader: false,
+    yielded: false,
+    bound: false,
     body: (hostile ? 'drone' : 'human') as Body,
     intel: '',
     grenade: !hostile,
@@ -87,6 +89,11 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
   return {
     force: 'security' as Force,
     drill: false,
+    // Set from the captain's reputation. Zero nerve means nobody gives up.
+    nerve: 0,
+    dismay: 0,
+    taken: 0,
+    executed: 0,
     raid: undefined as Raid | undefined,
     weakened: false,
     field: undefined as Battlefield | undefined,
@@ -200,10 +207,10 @@ export function canSecure(t: Tactical) {
   return distance(u.pos, t.objective, t.field) <= 1 && (!t.raid || heightAt(t.field, u.pos) === heightAt(t.field, t.objective))
 }
 export const active = (t: Tactical) => t.units[t.selected]
-export const living = (t: Tactical, hostile: boolean) => t.units.filter((u) => u.hp && u.hostile === hostile)
+export const living = (t: Tactical, hostile: boolean) => t.units.filter((u) => u.hp && u.hostile === hostile && !u.yielded)
 // Record shortest paths so reaction fire can interrupt a move on any traversed tile.
 function paths(t: Tactical, u: Unit) {
-  const blocked = new Set([...t.cover, ...t.units.filter((x) => x.hp).map((x) => x.pos)])
+  const blocked = new Set([...t.cover, ...t.units.filter((x) => x.hp && !x.yielded).map((x) => x.pos)])
   const routes = new Map<number, number[]>([[u.pos, []]])
   for (const [at, route] of routes) {
     if (route.length >= u.speed) continue
@@ -212,6 +219,8 @@ function paths(t: Tactical, u: Unit) {
       if (!blocked.has(p) && !routes.has(p)) routes.set(p, [...route, p])
     }
   }
+  // Step past a kneeling prisoner, but never stop on top of one.
+  for (const v of t.units) if (v.yielded && v.hp) routes.delete(v.pos)
   return routes
 }
 export function moves(t: Tactical, u: Unit) {
@@ -286,13 +295,13 @@ export function canThrow(t: Tactical, p: number) {
 
 export function canStrike(t: Tactical, enemy: Unit) {
   const u = active(t)
-  return !!u?.hp && !!u.ap && enemy.hostile && !!enemy.hp &&
+  return !!u?.hp && !!u.ap && enemy.hostile && !!enemy.hp && !enemy.yielded &&
     passable(t.field, u.pos, enemy.pos) && distance(u.pos, enemy.pos, t.field) === 1 && spotted(t, enemy.pos)
 }
 
 export function canSuppress(t: Tactical, enemy: Unit) {
   const u = active(t)
-  return !!u?.hp && !!u.ap && enemy.hostile && !!enemy.hp && !enemy.suppressed &&
+  return !!u?.hp && !!u.ap && enemy.hostile && !!enemy.hp && !enemy.yielded && !enemy.suppressed &&
     spotted(t, enemy.pos) && chance(t, u, enemy) > 0
 }
 
@@ -304,7 +313,7 @@ export const reactionShots = (u: Unit) =>
 
 // Only contacts active in the encounter can give or receive command effects.
 export function linked(t: Tactical, u: Unit) {
-  if (!u.hostile || u.leader || !u.hp || !spotted(t, u.pos)) return false
+  if (!u.hostile || u.leader || u.yielded || !u.hp || !spotted(t, u.pos)) return false
   return t.units.some((v) => v.leader && v.hp && !v.suppressed && spotted(t, v.pos) &&
     distance(u.pos, v.pos, t.field) <= 5 && visible(t, v.pos, u.pos))
 }
@@ -326,7 +335,7 @@ export function chance(t: Tactical, u: Unit, v: Unit) {
   const bonus = heightAt(t.field, u.pos) > heightAt(t.field, v.pos) ? 12 : 0
   const command = t.force === 'human' && linked(t, u) ? 15 :
     t.force === 'veyri' && d > 3 && linked(t, v) ? -20 : 0
-  const base = command - (u.shaken ? 15 : 0) + (u.hostile ? 89 : 105) + u.accuracy - d * 5 + bonus - (u.suppressed ? 35 : 0)
+  const base = command - (u.shaken ? 15 : 0) + (u.hostile ? 89 - t.dismay : 105) + u.accuracy - d * 5 + bonus - (u.suppressed ? 35 : 0)
   const protectedSide = covered(t, v.pos) && !flanked(t, u.pos, v.pos)
   return Math.min(
     100,
@@ -336,7 +345,8 @@ export function chance(t: Tactical, u: Unit, v: Unit) {
 function injure(t: Tactical, u: Unit, v: Unit, damage: number) {
   v.hp = Math.max(0, v.hp - damage)
   if (v.hp) return
-  if (u.hostile !== v.hostile) u.kills++
+  if (u.hostile !== v.hostile && !v.yielded) u.kills++
+  if (v.yielded && !u.hostile) t.executed++
   if (t.extraction && t.carrier >= 0 && t.carrier === v.id) {
     t.carrier = -1
     t.objective = v.pos
@@ -406,16 +416,51 @@ function shoot(
   if (attack === 'melee') return u.name + ' struck ' + v.name + ' −' + dmg
   return hit ? u.name + ' → ' + v.name + ' −' + dmg : u.name + ' missed'
 }
+// Hurt soldiers who have lost touch with their leader throw down their weapons.
+// Suppressing a leader breaks that link as surely as killing them.
+function waver(t: Tactical) {
+  const names: string[] = []
+  for (const u of living(t, true)) {
+    if ((u.body !== 'human' && u.body !== 'veyri') || u.leader || !spotted(t, u.pos)) continue
+    if (u.hp > u.max * t.nerve || linked(t, u) || u.pos === t.exit) continue
+    u.yielded = true
+    names.push(u.name)
+  }
+  if (names.length) t.log += '  ·  ' + names.join(', ') + (names.length > 1 ? ' surrender' : ' surrenders')
+}
+export function canTake(t: Tactical, v: Unit) {
+  const u = active(t)
+  return !!u?.hp && !!u.ap && v.yielded && !v.bound && !!v.hp &&
+    passable(t.field, u.pos, v.pos) && distance(u.pos, v.pos, t.field) === 1
+}
+export function canExecute(t: Tactical, v: Unit) {
+  const u = active(t)
+  return !!u?.hp && !!u.ap && v.yielded && !v.bound && !!v.hp && spotted(t, v.pos) && chance(t, u, v) > 0
+}
+
 export function act(
   t: Tactical,
-  cmd: 'grenade' | 'suppress' | 'melee' | 'open' | 'break' | 'move' | 'shoot' | 'guard' | 'heal' | 'secure' | 'watch',
+  cmd: 'take' | 'execute' | 'grenade' | 'suppress' | 'melee' | 'open' | 'break' | 'move' | 'shoot' | 'guard' | 'heal' | 'secure' | 'watch',
   v = 0,
   random = Math.random,
 ) {
   const u = active(t)
   if (result(t) || !u?.hp || !u.ap) return
   const killsBefore = u.kills
-  if (cmd === 'grenade' && canThrow(t, v)) {
+  if (cmd === 'take' && t.units[v] && canTake(t, t.units[v])) {
+    t.units[v].bound = true
+    t.taken++
+    u.support++
+    t.log = u.name + ' cuffed ' + t.units[v].name + '.'
+  } else if (cmd === 'execute' && t.units[v] && canExecute(t, t.units[v])) {
+    const victim = t.units[v]
+    injure(t, u, victim, victim.hp)
+    t.cues.push({ kind: 'fire', actor: t.selected, from: u.pos, to: victim.pos, target: v, hit: true, down: true })
+    // Everyone who saw it gets their head down.
+    const witnesses = living(t, true).filter((e) => spotted(t, e.pos))
+    for (const e of witnesses) e.suppressed = true
+    t.log = u.name + ' shot ' + victim.name + ' on their knees.' + (witnesses.length ? ' ' + witnesses.length + ' pinned by fear' : '')
+  } else if (cmd === 'grenade' && canThrow(t, v)) {
     detonate(t, v, true)
   } else if (cmd === 'break' && canBreak(t, v) && t.field?.tanks.includes(v)) {
     detonate(t, v, false)
@@ -466,7 +511,7 @@ export function act(
     t.log = covered(t, v) ? u.name + ' in cover.' : u.name + ' moved.'
   } else if (
     cmd === 'shoot' &&
-    t.units[v]?.hostile && t.units[v].hp &&
+    t.units[v]?.hostile && t.units[v].hp && !t.units[v].yielded &&
     spotted(t, t.units[v].pos) && chance(t, u, t.units[v])
   ) {
     t.log = shoot(t, u, t.units[v], random) + '.'
@@ -484,6 +529,7 @@ export function act(
   } else return
   updateSight(t)
   u.ap--
+  waver(t)
   if (u.path.includes('momentum') && !u.refunded && u.kills > killsBefore && (cmd === 'shoot' || cmd === 'melee')) {
     u.ap++
     u.refunded = true
@@ -603,6 +649,7 @@ export function endTurn(t: Tactical, random = Math.random) {
           : t.derelict
             ? 'Sentries down. Access the gold terminal.'
             : 'Deck clear. Seize the bridge at the gold console.')
+  waver(t)
   for (const e of t.units) e.suppressed = false
   t.round++
   t.medkit = true

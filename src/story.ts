@@ -1,4 +1,5 @@
 import type { Campaign, Mission } from './campaign.ts'
+import { coda } from './conduct.ts'
 import { factions, reputation } from './frontier.ts'
 
 export const shared = 'The convoy is home. All fleets share the gate.'
@@ -17,9 +18,9 @@ export const continuation: Mission[] = [
     enemies: [],
     reward: 800,
     briefing:
-      'With the crossing open, a machine archivist has sent you a childhood memory in the voice of a missing pilot. The pilot is still alive. Disable the machine legion at Choir Spire and compare the recordings.',
+      'With the crossing open, a machine archivist at Choir Spire has sent you a present. It’s your own childhood, told in the voice of a missing pilot. The pilot is alive and says they never met you. Clear the machine legion and find out who’s been reading you.',
     report:
-      'The voice is a copy. Each passage leaves an imprint in the network. The oldest memory belongs to a human engineer who vanished before the first gate opened.',
+      'It’s a copy. Everyone who goes through a gate leaves one behind, and the network keeps them all. The oldest is a human engineer who vanished before the first gate opened. She’s still working.',
   },
   {
     id: 'seal',
@@ -30,9 +31,9 @@ export const continuation: Mission[] = [
     enemies: ['alien', 'raider'],
     reward: 800,
     briefing:
-      'Your Patrol key opens the Driftwatch customs channel. Two ships are running the blockade with recordings of the missing pilots. Intercept them before the evidence disappears. A Patrol frigate is waiting.',
+      'Your Patrol key opens a customs channel that it really shouldn’t. Two ships are running the Driftwatch blockade with recordings of the missing pilots, and somebody in uniform signed them through. Stop them before the evidence goes out of an airlock. A Patrol frigate is waiting.',
     report:
-      'The manifests list a passenger twice, once in a cabin and once in the gate itself. The earliest duplicate was a human engineer who built the first crossing.',
+      'The manifests list one passenger twice, once in a cabin and once inside the gate. They’ve been copying people for years, and stamping the paperwork. The first name on the list is the engineer who built the first crossing.',
   },
   {
     id: 'witness',
@@ -43,9 +44,9 @@ export const continuation: Mission[] = [
     enemies: [],
     reward: 900,
     briefing:
-      'The Pioneer has emerged from a crossing that lasted seventy years. Its engineer is alive. Reach the gold marker, pick up the engineer and return to the green airlock. Human raiders have already boarded the wreck.',
+      'The Pioneer left on a one-hour crossing seventy years ago. It’s just come out. The engineer aboard is alive, she thinks it’s lunchtime, and there are raiders in the corridors. Reach the gold marker, pick her up and bring her back to the green airlock.',
     report:
-      '“We needed a mind on both sides to hold the passage open. I volunteered for one trip.” The engineer points you to a Warden guarding the copies. Its memory core holds the original orders.',
+      '“We needed a mind on both sides to hold it open. I said I’d do one trip.” Oona Brandt asks what year it is, and then she asks for a chair. The original orders are in a Warden that guards the copies.',
   },
   {
     id: 'vault',
@@ -57,9 +58,9 @@ export const continuation: Mission[] = [
     capture: true,
     reward: 1050,
     briefing:
-      'Capture the Warden intact. Disable its systems and seize the bridge. The memory vault inside contains the only record of who agreed to stay behind.',
+      'There’s a Warden sitting on the memory vault with the only record of who agreed to any of this. Take it whole. Kill its guns and shields, then seize the bridge. If it burns, so does every name in it.',
     report:
-      'Only twelve people volunteered. Millions now hold gates open without their consent. A shutdown order is spreading across the network. Choose a partner to reach the source. Your ally sends a frigate and grants +2 standing.',
+      'Twelve people volunteered. There are eleven million in there. Nobody asked the rest. Now somebody has sent an order to shut the whole network off with them inside. You can’t reach the source alone, so choose who you’re going to owe. Your ally sends a frigate and gives +2 standing.',
   },
   {
     id: 'convoy',
@@ -70,9 +71,9 @@ export const continuation: Mission[] = [
     enemies: ['raider', 'alien'],
     reward: 900,
     briefing:
-      'The Human Patrol has ordered an evacuation. Buy the transports a clear launch corridor by breaking the interdiction line. One captain insists that the copy of her daughter counts as a passenger.',
+      'The Patrol is evacuating Driftwatch, badly. There’s an interdiction line across the road and transports queuing up behind it like cattle. Break the line. One captain says that the copy of her daughter counts as a passenger, and she has a gun.',
     report:
-      'Every berth is full. The captain has stored her daughter in a lifeboat computer. Your escorts recover a course to the shutdown transmitter.',
+      'Every berth is full, and some have three in them. The captain has put her daughter in a lifeboat computer and strapped her in. Your escorts have a course to the shutdown transmitter.',
   },
   {
     id: 'sanctuary',
@@ -83,9 +84,9 @@ export const continuation: Mission[] = [
     enemies: [],
     reward: 900,
     briefing:
-      'The Veyri Accord can shelter the imprints in a dormant grove of navigation crystals. Drive out the Veyri renegades before the shutdown order reaches the grove.',
+      'The Veyri Accord has a dormant crystal grove that could hold all of them. Eleven million. Renegades have moved in with cutting charges, because somebody told them it eats the dead. Drive them out before the shutdown order reaches the grove.',
     report:
-      'Thousands of voices wake in the crystal. One sings a navigation sequence. It leads to the shutdown transmitter.',
+      'The crystals wake up a few thousand at a time. It sounds like a station concourse. One of them is singing a navigation sequence, over and over. It leads to the transmitter.',
   },
   {
     id: 'heir',
@@ -97,9 +98,9 @@ export const continuation: Mission[] = [
     capture: true,
     reward: 900,
     briefing:
-      'The Machine Choir offers to carry the imprints in a new generation of Wardens. Capture the prototype. Its bridge still answers to the old network.',
+      'The Machine Choir will carry the copies in a new kind of Warden, one that asks first. The prototype still takes orders from the old network, and its last orders were yours. Capture it. Don’t break it, there’s going to be people in there.',
     report:
-      'The prototype accepts its first passengers. They elect a former surveyor as captain. She identifies the shutdown transmitter.',
+      'It takes on its first passengers, very carefully, like a big man holding a baby. They vote in a dead surveyor as captain. She finds you the shutdown transmitter before breakfast.',
   },
   {
     id: 'signal',
@@ -110,9 +111,9 @@ export const continuation: Mission[] = [
     enemies: [],
     reward: 1050,
     briefing:
-      'The shutdown order is a distress signal. The first twelve volunteers are trying to go home. Clear the listening post and give them a channel to your ship.',
+      'It was never a shutdown order. It’s a distress call. The first twelve have been asking to come home for seventy years, and a listening post out here has been jamming it. Clear the post and give them a channel.',
     report:
-      'The twelve can leave if someone else watches the crossings. They offer two options. Give the keys to your ally or teach each port to run its own gate. The ancient guard fleet is moving to stop you.',
+      '“Is somebody there?” It takes you a while to answer. The twelve can come home if someone else will watch the road. Give the keys to your ally or teach every port to run its own gate. The guard fleet is coming to stop you either way.',
   },
   {
     id: 'dawn',
@@ -123,9 +124,9 @@ export const continuation: Mission[] = [
     enemies: ['machine', 'alien'],
     reward: 1600,
     briefing:
-      'Hold Far Beacon long enough for the first twelve to cross back. Break the guard fleet with your allies. Then decide who will guide the ships that follow.',
+      'Twelve people did one shift, and it’s lasted seventy years. Hold Far Beacon until they’re through. The guard fleet has never lost here. Break it with your allies, and then decide who gets the job.',
     report:
-      'Twelve shuttles emerge at dawn. The engineer recognizes the last pilot and runs across the hangar. On your bridge, the network asks for its next keeper.',
+      'Twelve shuttles come out of the light. The last pilot down the ramp is twenty-six years old, and Oona Brandt, who isn’t, runs the whole length of the hangar. Then the network asks your bridge who’s next.',
   },
 ]
 export function eligible(g: Campaign, m: Mission) {
@@ -183,13 +184,13 @@ export function decide(g: Campaign, choice: string) {
 }
 export function epilogue(g: Campaign) {
   if (!g.finale) return ''
-  if (g.finale === 'charter')
-    return (
-      'Each port elects its own navigator. The ' + factions[g.alliance] + ' signs the first free charter.'
-    )
-  return [
-    'The Patrol opens a rescue lane through every gate. Crossing now requires a human transit permit.',
-    'The Accord grows a crystal refuge at every gate. Travellers choose which memories to leave behind.',
-    'The Choir grants each imprint a ship and a vote. The first elected Warden sets a course beyond the Veil.',
-  ][g.alliance]
+  const end = g.finale === 'charter'
+    ? 'Every port gets a key and an argument about who holds it. The ' + factions[g.alliance] +
+      ' signs first. The twelve get a pension, a street name, and a night’s sleep.'
+    : [
+        'The Patrol runs a rescue lane through every gate. You need a permit to be rescued now. The queue is very orderly.',
+        'The Accord grows a crystal grove at every gate. You can leave a memory there on your way through. People leave the bad ones.',
+        'The Choir gives every copy a ship and a vote. Eleven million new captains set out past the Veil. Not one of them has to breathe.',
+      ][g.alliance]
+  return end + ' ' + coda(g)
 }

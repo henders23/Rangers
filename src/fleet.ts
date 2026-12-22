@@ -77,7 +77,7 @@ export function patrol(g: Campaign): Mission {
       classes[enemies[0]].name +
       ' and a ' +
       classes[enemies[1]].name +
-      ' are intercepting civilian traffic. Clear the approach. You can bring one of them back intact.',
-    report: 'Civilian flights have resumed. The next patrol is available through Fleet command.',
+      ' are working the approach, stopping civilian ships and leaving them open to space. Stop them. You can bring one back intact, if you’re feeling thrifty.',
+    report: 'Traffic’s moving. They’ve started waving again, the brave ones. Fleet command has the next patrol.',
   }
 }

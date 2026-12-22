@@ -142,7 +142,7 @@ export function hire(g: Campaign, id: number) {
   if (!m || m.hired || g.credits < profiles[id].cost) return
   g.credits -= profiles[id].cost
   m.hired = true
-  g.log.unshift('Day ' + g.day + '  /  ' + profiles[id].name + ' joined the Rangers.')
+  g.log.unshift('Day ' + g.day + '  /  ' + profiles[id].name + ' signed on for combat pay.')
 }
 export function assignRanger(g: Campaign, id: number, slot: number) {
   const { slots, members } = g.roster
@@ -218,8 +218,9 @@ export function lifeline(g: Campaign): Mission {
     enemies: [],
     reward: 350,
     briefing:
-      'An engineer is trapped on a damaged freighter. Reach the gold marker and spend 1 AP to pick them up. Bring the carrier to the green airlock on the left and extract. If the carrier goes down, another Ranger can take over.',
-    report: 'The engineer is back aboard Vanguard. Another distress call is available from Squad command.',
+      'Bad air, bad hull, and an engineer stuck on the wrong side of it. Page one, by the book. Reach the gold marker and spend 1 AP to pick them up. Bring the carrier to the green airlock on the left and extract. If the carrier goes down, another Ranger can take over.',
+    report:
+      'The engineer’s aboard, swearing, which the medic says is a good sign. There’s another call waiting in Squad command. There’s always another call.',
   }
 }
 export function migrateRoster(r: Roster) {

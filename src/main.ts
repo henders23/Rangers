@@ -186,6 +186,8 @@ import {
   type Tactical,
 } from './tactics.ts'
 import { decodeCheckpoint } from './save.ts'
+import { account, bond, name as reputationName, names, raise, reckonings, remark, settle as answer, steadiness, type Option } from './conduct.ts'
+import { canExecute, canTake } from './tactics.ts'
 import {
   classes,
   callSign,
@@ -265,7 +267,7 @@ function stored() {
   }
 }
 // The game opens on the title. The opening plays before a new campaign.
-let stage: 'title' | 'intro' | '' = 'title'
+let stage: 'title' | 'intro' | 'reckoning' | '' = 'title'
 let underway = stored()
 let chapter = 0,
   chapterTime = 0,
@@ -274,6 +276,9 @@ const prefs = preferences()
 const keyName = (k: Action) => keyLabel(prefs.keys[k])
 let incoming: Campaign | undefined, binding: Action | undefined
 let g = restore()
+// The outcome stays on screen after the campaign has recorded the choice.
+let verdict: { matter: string; option: Option } | undefined
+let captives = 0
 let panel = '',
   mission: Mission = missions[0],
   won = false,
@@ -485,6 +490,10 @@ function advice(m: Mission) {
   ])
 }
 
+function squadRemark(m: Mission) {
+  const said = remark(m.id)
+  return said ? `<div class="transmission">${portrait(said[0])}<div><small class="gold">${profiles[said[0]].name}</small><p>“${said[1]}”</p></div></div>` : ''
+}
 function brief(m: Mission) {
   const squadRequired = !m.enemies.length || !!m.capture
   const team = m.raid ? strikeTeam(g) : g.roster.slots
@@ -501,6 +510,7 @@ function brief(m: Mission) {
     title(m.title, m.story ? actLabel(m.story) + ' · ' + m.story + ' / 9' : kind(m)) +
     `<div class="missionBrief"><div><div class="line">${icon(Navigation)} ${m.side !== undefined ? m.location : ports[m.port] + ' / ' + m.location}</div>
     <p>${briefing}</p>
+    ${squadRemark(m)}
     ${m.raid ? '<p class="hint">Two reinforcements arrive on round 3. Live conduits deal 3 damage at round end. Use Break cover on the generator to shut them down.</p>' : advice(m)}
     ${hasBoarders(m) ? '<p class="warning">Hostile pod inbound. Defend the hangar in four rounds or seal the deck at a cost to hull and crew.</p>' : ''}
     </div><div><div class="info"><div>Operation <strong>${combatType(m)}</strong></div>
@@ -963,7 +973,7 @@ function crew() {
     p.skill, 'Move quickly and ignore cover penalties.',
     'Take up to ' + (2 + Number(m.path.includes('specialist') || m.path.includes('guardian'))) + ' reaction shots on overwatch.',
   ][id]
-  const aimBonus = data.accuracy + (g.survey.tech[1] ? 8 : 0)
+  const aimBonus = data.accuracy + steadiness(g.conduct.trust[id]) + (g.survey.tech[1] ? 8 : 0)
   const candidates = members.map((_, i) => i).filter((i) => !slots.includes(i))
   const row = (i: number) => {
     const u = members[i],
@@ -992,7 +1002,7 @@ function crew() {
     )
   }
   const assignment = !m.hired
-    ? btn('hire', icon(Users) + ' Recruit · ' + money(p.cost), 'primary full', g.credits < p.cost)
+    ? btn('hire', icon(Users) + ' Combat pay · ' + money(p.cost), 'primary full', g.credits < p.cost)
     : days
       ? '<p class="red">Medical leave · ' +
         days +
@@ -1012,11 +1022,12 @@ function crew() {
     ${btn(returnToBrief ? 'backBrief' : 'lifeline', returnToBrief ? 'Mission briefing ' + icon(ArrowRight) : 'Lifeline · Rescue ' + icon(ArrowRight), 'primary')}
     ${btn('', icon(X), 'close', false, 'Back to bridge')}</div></div>
     <div class="crewLayout"><aside><small>Active team · 03</small>${slots.map(row).join('')}
-    <small>Reserves & recruitment</small>${candidates.map(row).join('')}</aside>
+    <small>Reserves / Off combat pay</small>${candidates.map(row).join('')}</aside>
     <div class="dossier">
       <div class="turntable"><small>${icon(RotateCw)} Drag to rotate</small></div>
       <div class="profile"><small class="gold">${p.origin} / ${p.role}</small>
-        <h2>${p.name}</h2><p>${roleDetail}</p></div>
+        <h2>${p.name}</h2><p>${roleDetail}</p>
+        <p class="bond ${g.conduct.trust[id] < 0 ? 'red' : g.conduct.trust[id] > 0 ? 'mint' : ''}"><small>Trust</small> ${bond(g.conduct.trust[id])}${g.conduct.trust[id] ? ' · ' + signed(steadiness(g.conduct.trust[id])) + ' aim' : ''}</p></div>
       <div class="attributes">${[
         ['Health', data.hp + bonuses(g.command).health],
         ['Move', data.speed + 1],
@@ -1152,7 +1163,7 @@ function titleScreen() {
   const next = story(g)
   return `<div class="titleScreen">
     <div class="wordmark"><img src="/ranger.svg" alt=""><div><h1>RANGERS</h1><small>The Meridian campaign</small></div></div>
-    <p>Three colony ships are missing. One dreadnought answers.</p>
+    <p>Page one: bring them home.<br>Page nine: whoever took them.</p>
     <nav aria-label="Main menu">
     ${underway ? btn('continue', `<span>Continue<small>Day ${day()} · ${ports[g.port]} · ${next ? 'Mission ' + next.story + ' of 9' : 'Campaign complete'}</small></span>${icon(ArrowRight)}`, 'lead') : ''}
     ${btn(underway ? 'confirm' : 'new', '<span>New campaign' + (underway ? '' : '<small>Take command of RNS Vanguard</small>') + '</span>' + (underway ? '' : icon(ArrowRight)), underway ? '' : 'lead')}
@@ -1161,6 +1172,41 @@ function titleScreen() {
     </nav>
     <footer>${btn('audio', icon(prefs.sound ? Volume2 : VolumeX) + (prefs.sound ? 'Sound on' : 'Sound off'))}<span>Headphones recommended</span></footer>
   </div>`
+}
+function setScene() {
+  if (stage === 'reckoning') {
+    // Whoever is speaking steps to the front.
+    const lead = reckonings[verdict?.matter ?? g.conduct.open].speaker
+    view.stageScene('reckoning', { ...g.roster, slots: [lead, ...g.roster.slots.filter((id) => id !== lead)].slice(0, 3) })
+  } else view.stageScene(stage === 'intro' ? opening[chapter].scene : 'title', g.roster)
+}
+const signed = (n: number) => (n > 0 ? '+' : '−') + Math.abs(n)
+function reckoningScreen() {
+  const matter = reckonings[verdict?.matter ?? g.conduct.open]
+  const voice = `<div class="voice">${portrait(matter.speaker)}<p><small class="gold">${profiles[matter.speaker].name}</small>“${matter.line}”</p></div>`
+  if (verdict) {
+    const o = verdict.option
+    const marks = [
+      o.mercy ? '<span class="mint">Page one ' + signed(o.mercy) + '</span>' : '',
+      o.dread ? '<span class="red">Page nine ' + signed(o.dread) + '</span>' : '',
+      o.credits ? '<span class="gold">' + signed(o.credits) + ' CR</span>' : '',
+      o.hull ? '<span class="red">Hull ' + signed(o.hull) + '</span>' : '',
+      o.morale ? '<span class="red">Morale ' + signed(o.morale) + '%</span>' : '',
+      o.standing ? '<span>' + factions[o.standing[0]] + ' ' + signed(o.standing[1]) + '</span>' : '',
+    ]
+    return `<div class="reckoning"><section>
+      <div class="overline gold"><b class="stripes"></b>${matter.heading}</div><h2>${o.label}</h2>
+      <p class="after">${o.after}</p><div class="marks">${marks.join('')}</div>
+      <div class="feelings">${(o.trust ?? []).map(([id, n]) => `<div>${portrait(id)}<span><strong>${profiles[id].name}</strong><small class="${n > 0 ? 'mint' : 'red'}">${n > 1 ? 'Won’t forget this' : n > 0 ? 'Approves' : n < -1 ? 'Won’t forgive this' : 'Disapproves'}</small></span></div>`).join('')}</div>
+      <p class="hint">${names[reputationName(g.conduct)][0]} · ${names[reputationName(g.conduct)][1]}</p>
+      ${btn('carryOn', 'Carry on ' + icon(ArrowRight), 'primary')}</section></div>`
+  }
+  return `<div class="reckoning"><section>
+    <div class="overline red"><b class="stripes"></b>Your call, Captain</div><h2>${matter.heading}</h2>
+    <p>${matter.text}</p>${voice}
+    <div class="verdicts">${matter.options.map((o, i) =>
+      btn('answer:' + o.id, `<kbd>${i + 1}</kbd><span><strong>${o.label}</strong><em>${o.detail}</em></span>${o.credits || o.hull ? '<small>' + [o.credits && signed(o.credits) + ' CR', o.hull && 'Hull ' + signed(o.hull)].filter(Boolean).join('<br>') + '</small>' : ''}`)).join('')}</div>
+    </section></div>`
 }
 function openingScreen() {
   const part = opening[chapter]
@@ -1202,12 +1248,19 @@ function welcome() {
     `<div class="orderRow">${icon(i)}<div><strong>${name}</strong><span>${text}</span></div></div>`
   return (
     title('Your first orders', 'Captain, RNS Vanguard') +
-    '<p>The convoy vanished nine days ago. This morning a raider in Echo Drift began broadcasting its distress code. Start there.</p>' +
-    row(ScrollText, 'Take missions', 'Nine story missions, plus contracts for credits. Some are ship duels. Others send your squad in on foot.') +
+    '<p>Four thousand people went missing nine days ago. This morning a raider in Echo Drift started playing their distress code. Start with him.</p>' +
+    row(ScrollText, 'Take missions', 'Nine story missions, plus contracts for whoever’s paying. Some are ship duels. Others send your squad in on foot.') +
     row(Users, 'Look after your people', 'Rangers gain ranks, talents and injuries. Train and equip them in Squad.') +
-    row(Swords, 'Choose your friends', 'Three peoples share the frontier and remember who you help. Their war moves on every day you travel.') +
+    row(Flag, 'Page one or page nine', 'Beaten enemies may surrender. Take them in or shoot them. Your squad will have opinions, and word gets around.') +
+    row(Swords, 'Choose your friends', 'Three peoples share the frontier and remember who you help. Their quarrel moves on every day you travel.') +
     `<div class="actions">${btn('', 'Look around the bridge', 'secondary')}${btn('brief:echo', 'Answer the signal ' + icon(ArrowRight), 'primary')}</div>`
   )
+}
+function conductSheet() {
+  const c = g.conduct, known = names[reputationName(c)]
+  return `<div class="conduct"><div><small>Known as</small><h3>${known[0]}</h3><p>${known[1]}</p></div>
+    <div class="pages"><span class="mint"><b>${c.mercy}</b>Page one</span><span class="red"><b>${c.dread}</b>Page nine</span>
+    <span><b>${c.prisoners}</b>Prisoners taken</span><span><b>${c.executions}</b>Prisoners shot</span></div></div>`
 }
 function modal() {
   switch (panel) {
@@ -1243,7 +1296,7 @@ function modal() {
       )
     case 'log':
       return (
-        title('Captain’s log', 'RNS Vanguard') +
+        title('Captain’s log', 'RNS Vanguard') + conductSheet() +
         g.log.map((l) => `<div class="entry">${escapeText(l)}</div>`).join('')
       )
     case 'report':
@@ -1412,11 +1465,13 @@ function surveyPage(sys: ReturnType<typeof system>) {
 
 function render() {
   if (film) return
-  audio.music(stage ? 'title' : tactical ? 'squad' : battle ? 'ship' : 'bridge')
+  audio.music(stage === 'reckoning' ? 'reckoning' : stage ? 'title' : tactical ? 'squad' : battle ? 'ship' : 'bridge')
   if (stage) {
-    view.stageScene(stage === 'intro' ? opening[chapter].scene : 'title', g.roster)
+    setScene()
     ui.innerHTML =
-      stage === 'intro'
+      stage === 'reckoning'
+        ? reckoningScreen()
+        : stage === 'intro'
         ? openingScreen()
         : titleScreen() + (panel ? `<div class="scrim over"><section class="panel">${modal()}</section></div>` : '')
     return
@@ -1794,6 +1849,11 @@ function renderTactics(t: Tactical) {
       ${btn('aim:suppress', icon(Zap) + 'Suppress', 'secondary full', !t.units.some((v) => canSuppress(t, v)), 'Pin an enemy and reduce aim for one turn · 1 AP')}
       ${btn('aim:melee', icon(Swords) + 'Melee · ' + meleePower(u), 'secondary full', !t.units.some((v) => canStrike(t, v)), 'Guaranteed damage to an adjacent enemy · 1 AP')}
     </div>`
+  const kneeling = t.units.filter((v) => v.yielded && !v.bound && v.hp && spotted(t, v.pos))
+  const surrendered = kneeling.length ? `<div class="surrender"><small class="gold">Surrendered</small>${kneeling.slice(0, 3).map((v) => {
+    const n = t.units.indexOf(v)
+    return `<div><strong>${v.name}</strong>${btn('take:' + n, 'Take prisoner', 'secondary', !canTake(t, v), 'From an adjacent tile · 1 AP · +40 CR')}${btn('execute:' + n, 'Execute', 'secondary danger', !canExecute(t, v), 'In range and in sight · 1 AP · Pins every enemy who sees it')}</div>`
+  }).join('')}</div>` : ''
   const contacts = living(t, true).filter((v) => spotted(t, v.pos))
   const commander = contacts.find((v) => v.leader)
   const links = contacts.filter((v) => linked(t, v)).length
@@ -1834,7 +1894,7 @@ function renderTactics(t: Tactical) {
         )
       }
       const high = heightAt(t.field, p) > 0
-      const shot = v?.hostile && u.ap ? chance(t, u, v) : 0
+      const shot = v?.hostile && !v.yielded && u.ap ? chance(t, u, v) : 0
       const flank = v?.hostile && shot && flanked(t, u.pos, p)
       const special = !!v && ((aimMode === 'melee' && canStrike(t, v)) || (aimMode === 'suppress' && canSuppress(t, v)))
       const opensFlank = !aimMode && options.includes(p) && contacts.some((enemy) =>
@@ -1843,7 +1903,8 @@ function renderTactics(t: Tactical) {
         !v && p === t.objective
           ? missionGoal
           : v
-            ? `${v.name} · ${v.hp} HP${shot ? ' · ' + shot + '%' : ''}${flank ? ' · Flanked' : ''}${v.suppressed ? ' · Pinned' : ''}${v.hostile ? ' · ' + v.intel + (linked(t, v) ? ' · Linked' : '') + (shot ? ' · ' + shotDamage(t, u, v) + ' damage' : '') : v.shaken ? ' · Shaken −15 aim' : ''}`
+            ? v.yielded ? v.name + (v.bound ? ' · Prisoner' : ' · Surrendered' + (canTake(t, v) ? ' · Take prisoner · 1 AP' : ' · Move alongside to take prisoner'))
+            : `${v.name} · ${v.hp} HP${shot ? ' · ' + shot + '%' : ''}${flank ? ' · Flanked' : ''}${v.suppressed ? ' · Pinned' : ''}${v.hostile ? ' · ' + v.intel + (linked(t, v) ? ' · Linked' : '') + (shot ? ' · ' + shotDamage(t, u, v) + ' damage' : '') : v.shaken ? ' · Shaken −15 aim' : ''}`
             : t.cover.includes(p)
               ? t.walls.includes(p)
                 ? landing
@@ -1856,10 +1917,12 @@ function renderTactics(t: Tactical) {
                 ? 'Move' + (high ? ' to high ground' : '') + (covered(t, p) ? ' into cover' : '') +
                   (opensFlank ? ' · Flanking shot from here' : '')
                 : ''
-      const action = v ? (special ? aimMode + ':' : v.hostile ? 'shoot:' : 'select:') + t.units.indexOf(v) : 'move:' + p
+      const action = v?.yielded ? 'take:' + t.units.indexOf(v) : v ? (special ? aimMode + ':' : v.hostile ? 'shoot:' : 'select:') + t.units.indexOf(v) : 'move:' + p
       return btn(
         action,
-        v
+        v?.yielded
+          ? `<span class="yielded">${v.bound ? 'Prisoner' : 'Hands up'}</span>`
+          : v
           ? `<span style="--hp:${100 * v.hp / v.max}%">${hazard ? icon(Zap) : ''}${v.hostile ? (v.suppressed ? icon(Zap) : v.leader ? '<i class="gold">★</i>' : v.role[0]) : ''}${v.watch ? icon(Eye) : ''}${v.id >= 0 && t.carrier === v.id ? icon(HeartPulse) : ''}${v.hp} ${flank ? icon(ArrowUpRight) : covered(t, p) || v.guard ? icon(Shield) : ''}${special ? icon(Crosshair) : v.hostile && u.ap ? '<b>' + (shot ? shot + '%' : !visible(t, u.pos, v.pos) ? 'Wall' : 'Far') + '</b>' : ''}</span>`
           : generator || hazard ? icon(Zap)
           : entry ? icon(Swords)
@@ -1885,7 +1948,7 @@ function renderTactics(t: Tactical) {
                 ? 'terminal '
                 : '') +
           (v ? 'actor ' : '') +
-          (v?.hostile ? 'foe' : '') +
+          (v?.yielded ? 'kneeling' : v?.hostile ? 'foe' : '') +
           (tank ? ' fuel' : '') +
           (generator || hazard ? ' electric' : '') +
           (entry ? ' incoming' : '') +
@@ -1894,7 +1957,7 @@ function renderTactics(t: Tactical) {
           (flank ? ' flanked' : '') +
           (opensFlank ? ' opportunity' : '') +
           (v === u ? ' chosen' : ''),
-        aimMode ? !special : (v ? (v.hostile ? !shot : !v.ap) : !options.includes(p)),
+        aimMode ? !special : v?.yielded ? !canTake(t, v) : (v ? (v.hostile ? !shot : !v.ap) : !options.includes(p)),
         [label, hazard && 'Live conduit · −' + shockDamage + ' HP at round end', stairs && 'Stairs',
           generator && 'Generator · Use Break cover to cut power', entry && 'Reinforcement entry'].filter(Boolean).join(' · '),
         camera.tileStyle(p, !!v),
@@ -1925,6 +1988,7 @@ function renderTactics(t: Tactical) {
       .join('')}
     <p class="captureHint">${help}</p>
     <p class="fieldHint">${intel}</p>
+    ${aimMode ? '' : surrendered}
     ${t.objective >= 0 ? btn('secure', icon(t.extraction ? (carrying ? DoorOpen : HeartPulse) : Cpu) + buttonText + ' · 1 AP', 'full ' + (canSecure(t) ? 'primary' : 'secondary'), !canSecure(t)) : ''}
     ${tools}
     ${btn('watch', icon(Eye) + 'Overwatch [' + keyName('watch') + ']', 'secondary full', !u.ap || !living(t, true).length, 'Spend remaining AP for up to ' + reactionShots(u) + ' reaction shots')}
@@ -1955,7 +2019,11 @@ function finish(win: boolean, hold = 0) {
     render()
     return
   }
-  if (tactical) squadReport.push(...settleSquad(g, tactical, win))
+  if (tactical) {
+    squadReport.push(...settleSquad(g, tactical, win), ...account(g, tactical))
+    // Anyone still kneeling when the shooting stops is waiting on the captain.
+    if (win) captives += tactical.units.filter((u) => u.hp && u.yielded && !u.bound).length
+  }
   if (battle && tactical?.defending) {
     repel(battle, win ? 'repelled' : 'overrun')
     if (!ready(g)) {
@@ -2020,6 +2088,7 @@ function finish(win: boolean, hold = 0) {
     debrief.unshift(callSign(ship) + ' · ' + ship.hp + ' HP · ' + statusLabel(ship))
   }
   won = win
+  if (win) raise(g, mission.id, captives)
   withdrawing = false
   battle = undefined
   tactical = undefined
@@ -2076,6 +2145,7 @@ function launch() {
     return
   if ((!mission.enemies.length || mission.capture) && !ready(g)) return
   squadReport = []
+  captives = 0
   panel = ''
   if (mission.enemies.length) {
     damagePanel = false
@@ -2101,7 +2171,31 @@ function launch() {
     postMedics(g, tactical)
   }
 }
+function confront() {
+  stage = 'reckoning'
+  panel = ''
+  chapterTime = 0
+  verdict = undefined
+  audio.play('door', { gain: 0.5, rate: 0.7 })
+  render()
+}
 function command(id: string) {
+  if (stage === 'reckoning') {
+    if (id.startsWith('answer:') && !verdict) {
+      const matter = g.conduct.open
+      const option = answer(g, id.slice(7))
+      if (option) {
+        verdict = { matter, option }
+        save()
+        render()
+      }
+    } else if (id === 'carryOn' && verdict) {
+      verdict = undefined
+      stage = ''
+      render()
+    }
+    return
+  }
   if (film) {
     if (id === 'skip') endFilm()
     return
@@ -2227,6 +2321,8 @@ function command(id: string) {
     if (cmd === 'select' && tactical.units[i]?.ap && tactical.units[i].hp && !tactical.units[i].hostile) tactical.selected = i
     if (cmd === 'end') endTurn(tactical)
     if (
+      cmd === 'take' ||
+      cmd === 'execute' ||
       cmd === 'open' ||
       cmd === 'break' ||
       cmd === 'grenade' ||
@@ -2267,7 +2363,8 @@ function command(id: string) {
         stage = ''
         panel = ''
         resumeDecision()
-        render()
+        if (g.conduct.open && !pending(g)) confront()
+        else render()
         return
       case 'opening':
         startOpening(true)
@@ -2285,9 +2382,17 @@ function command(id: string) {
     if (decide(g, cmd)) {
       panel = ''
       save()
+      if (g.conduct.open) {
+        confront()
+        return
+      }
       render()
     } else feedback('Choose an outcome to continue.')
 
+    return
+  }
+  if (!stage && g.conduct.open) {
+    confront()
     return
   }
   binding = undefined
@@ -2586,7 +2691,11 @@ addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.altKey || e.metaKey) return
   audio.unlock()
   if (stage && !binding) {
-    if (stage === 'intro') {
+    if (stage === 'reckoning') {
+      const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code)
+      const option = !verdict && !e.repeat && reckonings[g.conduct.open].options[i]
+      if (option) command('answer:' + option.id)
+    } else if (stage === 'intro') {
       const pressing = (e.target as Element).closest?.('button') && (e.code === 'Enter' || e.code === 'Space')
       if (e.code === 'Escape') command('skipOpening')
       else if (!e.repeat && !pressing && ['Space', 'Enter', 'ArrowRight'].includes(e.code)) {
@@ -2669,7 +2778,7 @@ function frame(now: number) {
   if (stage) {
     chapterTime += Math.min(100, now - last) / 1000
     last = now
-    const length = opening[chapter].seconds
+    const length = opening[chapter]?.seconds ?? 1
     if (stage === 'intro') {
       view.direct(chapterTime, Math.min(1, chapterTime / length))
       const curtain = ui.querySelector<HTMLElement>('.curtain')
@@ -2709,7 +2818,7 @@ function resumeDecision() {
 }
 view.onSoldiers(() => {
   // Swap the stand-ins for finished models, except while a film is rolling.
-  if (stage) view.stageScene(stage === 'intro' ? opening[chapter].scene : 'title', g.roster)
+  if (stage) setScene()
   else if (!film && transition === undefined && (tactical || panel === 'crew' || panel === 'simulator')) render()
 })
 applyOptions()

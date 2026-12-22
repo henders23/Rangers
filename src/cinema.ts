@@ -7,27 +7,27 @@ import { pose, sequence } from './playback.ts'
 import { fill, muster } from './soldier.ts'
 import { deploy, type Tactical } from './tactics.ts'
 
-export type Scene = 'title' | 'gate' | 'drift' | 'signal' | 'rangers' | 'vanguard'
+export type Scene = 'title' | 'gate' | 'drift' | 'signal' | 'rangers' | 'vanguard' | 'reckoning'
 export const story: { scene: Scene; seconds: number; heading: string; text: string }[] = [
   {
-    scene: 'gate', seconds: 10.4, heading: 'The Meridian frontier',
-    text: 'Three peoples. A handful of stations. And one gate that holds them together.',
+    scene: 'gate', seconds: 11.4, heading: 'The Meridian frontier',
+    text: 'The war’s been over four years. Nobody won it. They just ran out of kids to send. What’s left out here is three tired armies, and one gate.',
   },
   {
-    scene: 'drift', seconds: 12.6, heading: 'Echo Drift',
-    text: 'Nine days ago, three colony ships entered Echo Drift. They never came out. No wreckage. No distress call. Only silence.',
+    scene: 'drift', seconds: 11.6, heading: 'Echo Drift',
+    text: 'Nine days back, three colony ships went into Echo Drift. Four thousand people. Farmers, mostly. Not one of them came out.',
   },
   {
-    scene: 'signal', seconds: 12.3, heading: 'Voices in the dark',
-    text: 'The Human Patrol calls it piracy. The Veyri tell another story. Their pilots still hear the missing captains, speaking through machines.',
+    scene: 'signal', seconds: 11.9, heading: 'The tape',
+    text: 'Patrol says pirates. Veyri say machines. Me, I’ve heard the tape. That’s their captain talking, all right. He just never stops to breathe.',
   },
   {
-    scene: 'rangers', seconds: 10.7, heading: 'The charter',
-    text: 'When no fleet can be trusted, the frontier sends for the Rangers. No flag. No border. Only the charter, and the people who keep it.',
+    scene: 'rangers', seconds: 12.6, heading: 'The charter',
+    text: 'So they send for us. Rangers. Search and rescue, says the charter. Page one: bring them home. There’s a page nine, too. That one’s for whoever took them.',
   },
   {
-    scene: 'vanguard', seconds: 9.6, heading: 'RNS Vanguard',
-    text: 'The Vanguard is yours, Captain. Find the convoy. Bring them home. And decide who holds the road between the stars.',
+    scene: 'vanguard', seconds: 11.8, heading: 'RNS Vanguard',
+    text: 'You’ve got an old ship, a bad squad, and both pages, Captain. Which one you read from is up to you. Just don’t tell us afterwards you had no choice.',
   },
 ]
 
@@ -358,6 +358,30 @@ export class Cinema {
       const back = ease((u - 0.42) / 0.5)
       this.camera.position.set(mix(mix(-1.5, 0.7, ease(u / 0.5)), 0.15, back), mix(0.88, 0.62, back), mix(1.55, 4.4, back))
       this.camera.lookAt(mix(mix(-0.9, 0.35, ease(u / 0.5)), 0.2, back), mix(0.78, 0.6, back), -0.3)
+    }
+  }
+  // After the job, in the hangar. One work light, one alarm lamp and nowhere to look.
+  private reckoning(roster: Roster, light: boolean) {
+    this.world.visible = this.halo.visible = this.sun.visible = false
+    this.platform()
+    const crew = this.lineup(roster, 4, light)
+    this.key.color.setHex(0xffc48f)
+    this.key.position.set(-3.5, 5, 1.2)
+    this.rim.color.setHex(0xff2f1c)
+    this.rim.position.set(4, 1.6, -4)
+    this.fill.intensity = 0.2
+    this.accent.color.setHex(0xff3018)
+    this.accent.position.set(2.6, 2.2, -1.4)
+    this.update = (t, _, aspect) => {
+      crew.paint(t * 0.7)
+      this.key.intensity = 2.5 + 0.12 * Math.sin(t * 13) * Math.sin(t * 1.7)
+      this.rim.intensity = 5
+      this.accent.intensity = 6 + 5 * Math.max(0, Math.sin(t * 1.6))
+      const wide = aspect > 1.15
+      const drift = Math.sin(t * 0.09)
+      const x = wide ? -0.33 * aspect : 0.1
+      this.camera.position.set(x + 0.12 * drift, 0.8, wide ? 2.75 : 3.4)
+      this.camera.lookAt(x + 0.05 * drift, wide ? 0.72 : 0.3, -1)
     }
   }
   private vanguard() {
