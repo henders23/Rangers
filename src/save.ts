@@ -55,6 +55,7 @@ export function decodeCheckpoint(raw: string | null): Campaign | undefined {
         saved.conduct.captives ??= 0
         saved.conduct.debt ??= 0
         saved.conduct.locker ??= newConduct().locker
+        saved.conduct.stow ??= false
         // Six more people can have an opinion of you now.
         if (Array.isArray(saved.conduct.trust) && saved.conduct.trust.length === 6) saved.conduct.trust.push(0, 0, 0, 0, 0, 0)
         if (!validConduct(saved.conduct)) return

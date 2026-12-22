@@ -94,7 +94,7 @@ After key missions someone in the squad puts a decision in front of you. Each an
 
 ### Somebody else's emergency
 
-From Act III, every squad mission in the story has a second job on the deck. A **violet marker** shows where, and the orders panel shows its clock. Get a Ranger on or beside it and spend 1 AP on one of two answers. The page-one answer is kind and earns morale. The page-nine answer helps you in the fight, or pays. Miss the clock and you go home with neither, and 8 less morale. It only counts if you win the mission.
+From Act III, every squad mission in the story has a second job on the deck. A **violet marker** shows where, and the orders panel shows its clock. Get a Ranger on or beside it, then spend 2 AP, which is normally a whole turn, on one of two answers. The page-one answer is kind and earns morale. The page-nine answer helps you in the fight, or pays. Miss the clock and you go home with neither, and 8 less morale. A page-one answer only counts if you win the mission. A page-nine answer counts even if you lose or withdraw, and you can't take it back on the next try.
 
 These missions also have a time limit of their own, and most are shorter on hard. Every failed attempt gives you one round more.
 
@@ -215,7 +215,7 @@ Each time Command promotes you, you get 5% off station prices and pick one of tw
 
 ### Mrs Thrale
 
-Once your page-nine score reaches 4 and beats your page-one score, Mrs Thrale asks for you on the **Command** screen. She sells what the shipyard won't: ampoules that give your squad extra AP and then take it back, the other side's rota, stronger grenades, a bigger first torpedo, and danger money for a crew that's gone off you.
+Once your page-nine score reaches 4 and beats your page-one score, Mrs Thrale asks for you on the **Command** screen. She sells what the shipyard won't: ampoules that give your squad extra AP and then take it back, the other side's rota, stronger grenades, a bigger first torpedo, and danger money for a crew that's gone off you. The briefing lets you leave the ampoules and the rota aboard.
 
 ### Ship's councils
 

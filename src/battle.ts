@@ -455,7 +455,7 @@ export function step(b: Battle, seconds: number, random = Math.random) {
       })
     }
     const p = b.plight
-    if (p?.state === 'waiting' && b.elapsed >= p.at) {
+    if (p?.state === 'waiting' && b.elapsed >= p.at && locking(b) < 0) {
       p.state = 'calling'
       p.clock = patienceTime
       b.paused = true

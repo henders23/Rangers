@@ -253,7 +253,40 @@ Fixed after round 8:
 
 Bot results, 14 campaigns each. A careless captain on hard finishes 14 of 14, with 8 losses a campaign, down from about 25. A careful captain on hard loses 0.4 times a campaign. These are bots, not people, and the samples are small.
 
-Still open: careful play is rarely in danger, even on hard, and bigger enemy numbers didn't change that. The late missions need a second objective or a shorter clock. A ruthless captain ends up with money and nothing to spend it on.
+Left for round 9: careful play was rarely in danger, the late missions needed a second objective or a shorter clock, and a ruthless captain had nothing to spend money on.
+
+## Round 9 scores
+
+Two reviewers: a designer who read the code and ran bot campaigns, and a player who used the mouse and keyboard. They scored the build before the fixes below.
+
+| Area | Score |
+| --- | --- |
+| Depth | 8 |
+| Tension | 8 (designer), 6 (player) |
+| Difficulty curve | 6 |
+| Economy | 7 |
+| Progression | 6 |
+| Choice | 6 |
+| Story: coherence | 6 |
+| Story: tone | 9 |
+| Clarity | 6 |
+| Squad screen | 7 |
+| Ship screen | 6 |
+| One more mission | 8 |
+| Fun | 7 |
+
+Fixed after round 9:
+
+- **The second job was too easy.** It now sits beyond the fight, near an enemy where the deck allows, and takes a Ranger a whole turn.
+- **Tricks that did nothing.** The jammer and the tannoy now change the fight. The ram always takes 70 off the hull.
+- **Hidden costs.** Both answers show what they cost before you choose, and the report repeats it.
+- **Unfair blame.** Finishing the mission before their time runs out saves them. A page-nine answer stands even if you withdraw.
+- **Distress calls** no longer hide your hull, interrupt a heavy salvo or decline a boarding by accident. They name the ship you'd ram.
+- **Standing orders.** No warning now gives one extra tile of movement instead of an extra action. Everyone walks out gives 3 health.
+- **Mrs Thrale** only deals with captains whose page-nine score beats their page-one score. The briefing lets you leave her ampoules and rota aboard.
+- **Story.** Eight or so contradictions between second jobs, reports and endings are gone.
+
+Still open: these numbers come from bots, not people. Covering a ship in the auction is expensive in a ship with no refits. Careful play on hard now loses about one mission in every one or two campaigns, which may still be too few.
 
 ## Work, in order
 

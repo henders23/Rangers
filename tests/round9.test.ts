@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { engage, outcome, rescue, step } from '../src/battle.ts'
 import { missions, newGame } from '../src/campaign.ts'
-import { plightReport, sideReport } from '../src/conduct.ts'
+import { brace, plightReport, sideReport } from '../src/conduct.ts'
 import { orderDue, postMedics, standOrder, standing } from '../src/command.ts'
 import { asking, purchase, welcome } from '../src/market.ts'
 import { decodeCheckpoint } from '../src/save.ts'
@@ -34,20 +34,42 @@ test('either answer settles it, and only a finished job counts', () => {
     const { g, t } = make(id)
     assert.ok(!canAid(t))
     t.units[t.selected].pos = t.side!.pos
+    t.units[t.selected].ap = 1
+    assert.ok(!canAid(t), 'it takes a whole turn')
+    t.units[t.selected].ap = 2
     assert.ok(canAid(t))
     act(t, way)
     assert.ok(!canAid(t))
-    assert.deepEqual(sideReport(g, t, false), [])
     const { mercy, dread } = g.conduct
-    assert.equal(sideReport(g, t, true).length, 1)
+    // Walk away after a kindness and nobody hears of it. The other thing stays done.
+    assert.equal(sideReport(g, t, false).length, way === 'aid' ? 0 : 1)
+    if (way === 'aid') assert.equal(sideReport(g, t, true).length, 1)
     assert.ok(way === 'aid' ? g.conduct.mercy > mercy : g.conduct.dread > dread)
   }
+})
+
+test('what you did to them stays done, and the ampoules can stay aboard', () => {
+  const { g, t } = make('toll')
+  t.units[t.selected].pos = t.side!.pos
+  act(t, 'exploit')
+  sideReport(g, t, false)
+  const { dread } = g.conduct
+  assert.ok(dread > 0)
+  g.conduct.locker.red = 1
+  g.conduct.stow = true
+  const again = make('toll').t
+  brace(g, again, 'toll')
+  assert.equal(again.side, undefined)
+  assert.equal(again.rush, false)
+  assert.equal(g.conduct.locker.red, 1)
+  sideReport(g, again, false)
+  assert.equal(g.conduct.dread, dread)
 })
 
 test('nobody waits for ever', () => {
   const { g, t } = make('sanctuary')
   t.units.forEach((u) => { if (u.hostile) u.hp = u.inbound ? 0 : u.hp; else u.hp = u.max = 999 })
-  for (let i = 0; i < 5; i++) endTurn(t)
+  for (let i = 0; i < 6; i++) endTurn(t)
   assert.equal(t.side!.state, 'lost')
   const morale = g.command.morale
   sideReport(g, t, true)

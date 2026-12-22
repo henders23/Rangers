@@ -1,6 +1,7 @@
 import type { Campaign } from './campaign.ts'
 import type { Tactical } from './tactics.ts'
 import { onWatch } from './quarters.ts'
+import { profiles } from './roster.ts'
 import { plights, sideJobs } from './sidejobs.ts'
 import type { Battle } from './battle.ts'
 
@@ -33,6 +34,8 @@ export const newConduct = () => ({
   trust: Array.from({ length: 12 }, () => 0),
   // What Mrs Thrale has sold you. The first two get used up.
   locker: { red: 0, rota: 0, burners: 0, widow: 0, hush: 0 },
+  // Leave the ampoules and the rota aboard for this one.
+  stow: false,
 })
 export type Conduct = ReturnType<typeof newConduct>
 export const limit = 3
@@ -46,7 +49,7 @@ export function validConduct(c: Conduct) {
     Object.values(c.deeds).every((v) => typeof v === 'string') &&
     Array.isArray(c.trust) && c.trust.length === 12 &&
     c.trust.every((n) => Number.isInteger(n) && Math.abs(n) <= limit) &&
-    !!c.locker && ['red', 'rota', 'burners', 'widow', 'hush'].every((k) => nat(c.locker[k as 'red']) && c.locker[k as 'red'] <= 9)
+    typeof c.stow === 'boolean' && !!c.locker && ['red', 'rota', 'burners', 'widow', 'hush'].every((k) => nat(c.locker[k as 'red']) && c.locker[k as 'red'] <= 9)
   )
 }
 
@@ -89,6 +92,8 @@ export function brace(g: Campaign, t: Tactical, mission = '') {
     const last = t.units.findLastIndex((u) => u.inbound)
     if (last >= 0) t.units.splice(last, 1)
   }
+  // What you did to them last time stays done.
+  if (g.conduct.deeds['side-' + mission] === 'bad') t.side = undefined
   if (t.side) t.side.by += Number(g.orders.includes('nobody')) - Number(g.hard)
   // The late decks don't wait for ever, and on hard they wait less.
   // Every time you come back, somebody has bought you a bit longer.
@@ -96,11 +101,11 @@ export function brace(g: Campaign, t: Tactical, mission = '') {
   t.lockdown += (g.losses[mission] ?? 0) - Number(g.hard)
   const locker = g.conduct.locker
   if (!t.drill && !t.defending) {
-    if (locker.red) {
+    if (locker.red && !g.conduct.stow) {
       locker.red--
       t.rush = true
     }
-    if (locker.rota && t.units.some((u) => u.inbound)) {
+    if (locker.rota && !g.conduct.stow && t.units.some((u) => u.inbound)) {
       locker.rota--
       if (t.extraction && !t.raid) t.grace += 2
       else if (t.wave) t.wave += 2
@@ -591,10 +596,23 @@ export function account(g: Campaign, t: Tactical, won = true) {
     ...gone,
   ]
 }
-// The other people on the deck, and what you did about them. Only counted once the job's done.
+// Everything a choice costs and pays, in the words the rest of the game uses.
+export const terms = (e: Effect) => [
+  e.credits ? (e.credits > 0 ? '+' : '−') + Math.abs(e.credits).toLocaleString('en-GB') + ' CR' : '',
+  e.mercy ? 'Page one +' + e.mercy : '',
+  e.dread ? 'Page nine +' + e.dread : '',
+  e.morale ? (e.morale > 0 ? '+' : '−') + Math.abs(e.morale) + ' morale' : '',
+  ...(e.trust ?? []).map(([id, n]) => profiles[id].name + ' ' + (n > 0 ? '+' : '−') + Math.abs(n) + ' trust'),
+].filter(Boolean).join(' · ')
+export const plightStakes = {
+  saved: { mercy: 1, morale: 8 } as Effect,
+  rammed: { dread: 2, morale: -6, trust: [[A, -1]] } as Effect,
+  lost: { morale: -6 } as Effect,
+}
+// The other people on the deck, and what you did about them. A page-nine answer counts even if you walk away after it.
 export function sideReport(g: Campaign, t: Tactical | undefined, won: boolean) {
   const job = t?.side && sideJobs[t.side.id]
-  if (!job || !won) return []
+  if (!job || (!won && t.side!.state !== 'bad')) return []
   const { id } = t.side!
   // If you're finished before their time's up, you go back for them.
   const state = t.side!.state === 'open' ? 'good' : t.side!.state
@@ -602,18 +620,18 @@ export function sideReport(g: Campaign, t: Tactical | undefined, won: boolean) {
   if (state === 'good' || state === 'bad') {
     const way = job[state]
     apply(g, way)
-    return [way.after + (way.credits ? ' +' + way.credits + ' CR' : '') + (way.morale ? ' ' + (way.morale > 0 ? '+' : '−') + Math.abs(way.morale) + ' morale' : '')]
+    return [way.after + ' ' + terms(way)]
   }
   apply(g, { morale: -8 })
-  return [job.missed]
+  return [job.missed + ' −8 morale']
 }
 export function plightReport(g: Campaign, mission: string, b: Battle | undefined, won: boolean) {
   const p = b?.plight, story = plights[mission]
   if (!p || !story || !won || p.state === 'waiting') return []
   const end = p.state === 'lost' ? 'lost' : p.state === 'rammed' ? 'rammed' : 'saved'
   g.conduct.deeds['side-' + mission] = end
-  apply(g, end === 'saved' ? { mercy: 1, morale: 8 } : end === 'rammed' ? { dread: 2, morale: -6, trust: [[A, -1]] } : { morale: -6 })
-  return [story[end] + (end === 'saved' ? ' Page one +1 · +8 morale' : end === 'rammed' ? ' Page nine +2 · −6 morale' : '')]
+  apply(g, plightStakes[end])
+  return [story[end] + ' ' + terms(plightStakes[end])]
 }
 export const ransom = 60
 

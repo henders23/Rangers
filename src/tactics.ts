@@ -339,16 +339,21 @@ function placeSide(t: Tactical) {
   if (!goals.length) goals.push(approach(t, t.units.find((u) => u.leader)?.pos ?? t.exit, true))
   const taken = new Set(t.units.map((u) => u.pos))
   const detour = (p: number) => Math.min(...goals.map((m) => m.get(p) ?? 0))
-  const spots = fieldCells.filter((p) => home.has(p) && home.get(p)! >= 7 && home.get(p)! <= 13 && detour(p) >= 4 && p !== t.exit &&
+  const spots = fieldCells.filter((p) => home.has(p) && home.get(p)! >= 8 && home.get(p)! <= 12 && detour(p) >= 4 && p !== t.exit &&
     // Not on the other side of a wall you started next to.
     t.units.every((u) => u.hostile || distance(u.pos, p, t.field) > 4) &&
     !t.cover.includes(p) && !taken.has(p) && !t.field!.live.includes(p) && !t.field!.steps.includes(p))
-  const pos = spots.sort((a, b) => Math.min(9, detour(b)) - Math.min(9, detour(a)) || home.get(b)! - home.get(a)! || a - b)[0]
+  // Somebody's standing over it, if anybody can be.
+  const guard = (p: number) => Number(t.units.some((u) => u.hostile && u.hp && distance(u.pos, p, t.field) <= 5))
+  const pos = spots.sort((a, b) => guard(b) - guard(a) || Math.min(9, detour(b)) - Math.min(9, detour(a)) || home.get(b)! - home.get(a)! || a - b)[0]
   if (pos === undefined) return
   t.side = { id: t.chore, pos, by: job.by, state: 'open' }
   t.log = job.plea
 }
-export function canAid(t: Tactical) {
+// It takes a Ranger a whole turn, so get there first.
+export const choreCost = 2
+export const canAid = (t: Tactical) => nearAid(t) && active(t).ap >= choreCost
+export function nearAid(t: Tactical) {
   const u = active(t), s = t.side
   return !!s && s.state === 'open' && !!u?.hp && !!u.ap && !result(t) && distance(u.pos, s.pos, t.field) <= 1 && heightAt(t.field, u.pos) === heightAt(t.field, s.pos)
 }
@@ -750,7 +755,7 @@ export function act(
       // Lifting Adair trips something. The building starts locking its doors.
       t.limit = t.chore === 'ledger' ? Math.max(t.limit, t.round + t.lockdown) : 0
       t.objective = t.exit
-      t.log = u.name + (t.raid ? ' has the hostage.' : ' has the engineer.') + ' Return to the green airlock.'
+      t.log = u.name + (t.raid ? ' has the hostage.' : (t.chore === 'ledger' ? ' has Adair.' : ' has the engineer.')) + ' Return to the green airlock.'
     } else if (t.raid === 'sabotage') {
       // Cutting the line is the easy half.
       t.fuse = t.round + 2
