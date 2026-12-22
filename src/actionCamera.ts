@@ -153,6 +153,7 @@ export class ActionCamera {
     const actor = t.units[cue.actor]
     const offset = this.offsets.get(i)!
     let subject = new T.Vector3()
+    let other: T.Vector3 | undefined
     let beat =
       cue.kind === 'fire'
         ? cue.reaction
@@ -213,6 +214,7 @@ export class ActionCamera {
         camera.position.copy(b).addScaledVector(boom, 1.06 - (cue.attack === 'melee' ? 0.05 : 0.16) * drop)
         camera.lookAt(b)
         subject = b
+        other = b.clone().lerp(a, 0.25)
         if (cue.attack === 'melee') beat = 'Finishing strike'
       } else {
         camera.position.copy(a).addScaledVector(offset, 1.08 - 0.14 * u)
@@ -222,6 +224,7 @@ export class ActionCamera {
         aim.add(b.clone().sub(camera.position).normalize())
         camera.lookAt(aim.add(camera.position))
         subject = a
+        other = b
       }
       if (u >= 0.48)
         outcome = cue.attack === 'suppress' ? 'Pinned' : cue.execution ? 'Executed' : cue.down ? (actor.hostile ? 'Ranger down' : 'Enemy down') : cue.hit ? 'Hit' : 'Miss'
@@ -247,6 +250,7 @@ export class ActionCamera {
     return {
       index: i,
       subject,
+      other: other ?? subject,
       cue,
       jolt: shock,
       beat,

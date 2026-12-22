@@ -17,7 +17,7 @@ import { type Ship } from './campaign.ts'
 import { allyHull, type Battle, type Shot } from './battle.ts'
 import type { Tactical } from './tactics.ts'
 import { muster, onModels } from './soldier.ts'
-import { stain } from './surfaces.ts'
+import { focus, stain } from './surfaces.ts'
 import { Interior, type DeckStyle } from './interior.ts'
 import { tileX, tileZ } from './playback.ts'
 import { Cinema, stranger, type Scene } from './cinema.ts'
@@ -571,8 +571,11 @@ export function drawAction(t: Tactical, action: ActionCamera, time: number) {
   bounce.intensity = 5.5
   // Whoever the lens is on, lit from the far side and above.
   const lens = action.camera, ahead = lens.getWorldDirection(new T.Vector3())
-  rim.position.copy(sample.subject).addScaledVector(ahead.setY(0).normalize(), 1.3).setY(sample.subject.y + 1.5)
-  rim.intensity = 9
+  rim.position.copy(sample.subject).addScaledVector(ahead.setY(0).normalize(), 1.45).setY(Math.max(sample.subject.y, 0.5) + 1.7)
+  rim.intensity = 22
+  focus.a.value.copy(sample.subject)
+  focus.b.value.copy(sample.other)
+  focus.dim.value = 0.85
   bounce.position.copy(action.camera.position).y += 0.9
   if (lightMode) renderer.render(scene, action.camera)
   else (film ??= new FilmStock(renderer, scene)).render(action.camera, time / 1000, sample.jolt)
@@ -581,7 +584,7 @@ export function drawAction(t: Tactical, action: ActionCamera, time: number) {
 export function endAction() {
   canvas.classList.remove('filming')
   stage.remove(gunfire, weather)
-  bounce.intensity = rim.intensity = 0
+  bounce.intensity = rim.intensity = focus.dim.value = 0
   lampAt()
   grade('board')
   resize()

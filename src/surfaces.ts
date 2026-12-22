@@ -106,9 +106,14 @@ export const surfaces = {
 // so neighbouring pieces share one stain. Costs no texture memory.
 // What the dirt is made of here: rust aboard, frost on ice, moss in a jungle.
 export const stain = { value: new T.Vector3(1.12, 0.86, 0.66) }
+// On film the set falls away into the dark either side of the people in it.
+export const focus = { a: { value: new T.Vector3() }, b: { value: new T.Vector3() }, dim: { value: 0 } }
 export function weathered<M extends T.MeshStandardMaterial>(mat: M, amount = 1) {
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.stain = stain
+    shader.uniforms.focusA = focus.a
+    shader.uniforms.focusB = focus.b
+    shader.uniforms.dim = focus.dim
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vSite;')
       .replace('#include <project_vertex>', `#include <project_vertex>
@@ -119,7 +124,8 @@ site=instanceMatrix*site;
 vSite=(modelMatrix*site).xyz;`)
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
-uniform vec3 stain;
+uniform vec3 stain, focusA, focusB;
+uniform float dim;
 varying vec3 vSite;
 float grit(vec3 p){ return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453); }
 float soil(vec3 p){
@@ -134,6 +140,16 @@ float runs=soil(vec3(vSite.x*11.,vSite.y*1.1,vSite.z*11.));
 float grime=clamp(smoothstep(.46,.76,broad)*.5+smoothstep(.55,.85,runs)*.3+(fine-.5)*.34,0.,1.)*${amount.toFixed(2)};
 diffuseColor.rgb*=1.-grime*.5;
 diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*stain,smoothstep(.5,.8,runs*broad*1.7)*.7);`)
+      .replace('#include <opaque_fragment>', `if(dim>0.){
+  vec3 span=focusB-focusA;
+  float near=distance(vSite,focusA+span*clamp(dot(vSite-focusA,span)/max(dot(span,span),1e-4),0.,1.));
+  float away=smoothstep(.35,3.,near)*dim;
+  // Quieter paint than whoever's stood in front of it, and nothing white burns out.
+  float lit=dot(outgoingLight,vec3(.3,.59,.11));
+  outgoingLight=mix(vec3(lit),outgoingLight,.66)*.8/(1.+lit*.9);
+  outgoingLight*=mix(vec3(1.),vec3(.16,.21,.29),away);
+}
+#include <opaque_fragment>`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+(grime-.3)*.4+(fine-.5)*.25,.25,1.);')
   }
   mat.customProgramCacheKey = () => 'weathered' + amount
