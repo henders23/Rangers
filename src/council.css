@@ -1122,3 +1122,25 @@ button.lock.plight {
 body:has(.panel [data-act='loadout']) canvas.bridge {
   transform: translateX(-23%) scale(0.72);
 }
+
+/* More room for whoever you came to look at. */
+@media (min-width: 900px) {
+  .crewLayout .dossier .profile {
+    padding-block: 8px 6px;
+  }
+  .crewLayout .dossier .profile h2 {
+    font-size: clamp(24px, 2.1vw, 34px);
+    margin: 0;
+  }
+  .crewLayout .dossier .profile p {
+    margin: 2px 0;
+    font-size: 14px;
+    line-height: 1.35;
+  }
+  .crewLayout .dossier .attributes {
+    padding-block: 9px;
+  }
+  .crewLayout .motionPreview {
+    margin-bottom: 0;
+  }
+}
