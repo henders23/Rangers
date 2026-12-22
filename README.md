@@ -118,11 +118,13 @@ Open **Squad → Strikes** or the **Mission board** at any station. These repeat
 | Derelict archive | Scan a distress beacon, restore access and recover the recorder |
 | Frontier outpost | Investigate a mineral trace and retrieve the sample |
 
+The planning board is a slice of the place you are fighting in. Boarding actions show the hull of the ship around you, cut open at waist height. Stations have docking arms, the archive is torn open at the bow, the listening post sits on its asteroid and outposts stand on open ground. None of it is walkable, and none of it stands in front of a tile.
+
 Survey seeds vary the orientation of the outpost and archive and the positions of additional cover.
 
 ## Squad camera
 
-Launch a battle from **Squad → Lifeline** or scan a landing site in **Explore**. Use the controls across the top of the battlefield to compare views without spending actions. These earlier screenshots illustrate the three camera angles on the original compact deck.
+Launch a battle from **Squad → Lifeline** or scan a landing site in **Explore**. Use the controls across the top of the battlefield to compare views without spending actions. The screenshots show The Red Corsair from all three.
 
 | [Tactical](docs/tactical.jpg) | [Isometric](docs/isometric.jpg) | [Overhead](docs/overhead.jpg) |
 | --- | --- | --- |

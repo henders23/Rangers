@@ -44,7 +44,7 @@ const geometries = {
   light: new T.BoxGeometry(),
 }
 const metal = weathered(new T.MeshStandardMaterial({ metalness: 0.36, roughness: 0.66 }))
-const ground = weathered(new T.MeshStandardMaterial({ metalness: 0, roughness: 0.96 }), 1.2)
+export const ground = weathered(new T.MeshStandardMaterial({ metalness: 0, roughness: 0.96 }), 1.2)
 const lamp = new T.MeshBasicMaterial()
 const black = 0x09111d
 const graphite = 0x263342

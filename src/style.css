@@ -63,7 +63,6 @@ canvas.battle {
   width: 100%;
   height: 51%;
 }
-canvas.deck,
 .board {
   position: absolute;
   inset: calc(50% + 8px) auto auto 36%;
@@ -752,9 +751,13 @@ h3 {
   margin-top: 12px;
   min-height: 42px;
 }
+/* Zoomed tiles run on past the window, under the console, and stay clickable. */
 .board {
-  overflow: clip;
   isolation: isolate;
+}
+.tactical .combatHead {
+  position: relative;
+  z-index: 1;
 }
 .tile {
   position: absolute;

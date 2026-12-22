@@ -2186,6 +2186,7 @@ function renderTactics(t: Tactical) {
       ? 'vanguard'
       : (battle?.enemies[battle.index].model ??
           (t.extraction ? 'rescue' : stations[g.port].faction === 2 ? 'machine' : 'alien')),
+    t.defending || !!battle,
   )
 }
 let transition: number | undefined

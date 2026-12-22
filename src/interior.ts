@@ -2,6 +2,7 @@ import { ArcFX } from './arcFX.ts'
 import { BlastFX } from './blastFX.ts'
 import { buildField } from './fieldScene.ts'
 import { landscape } from './landscape.ts'
+import { Surround, placeOf } from './surround.ts'
 import * as T from 'three'
 import { Parts, figure, joint } from './miniatures.ts'
 import { fill, muster } from './soldier.ts'
@@ -179,6 +180,7 @@ function buildDeck(
 export class Interior {
   private floor = new Parts(2600)
   private blast = new BlastFX()
+  private surround = new Surround()
   private arcs = new ArcFX()
   private stains = new Stains()
   private lying = new Map<number, number>()
@@ -209,6 +211,7 @@ export class Interior {
     return all
   }
   film(t: Tactical, light: boolean, sightlines?: Set<number>) {
+    this.surround.visible = false
     fill.value = 0.1
     this.track = sequence([])
     if (t.field) buildField(this.floor, t, light, true, sightlines)
@@ -223,8 +226,10 @@ export class Interior {
     this.units.update()
     return new T.Vector3().setFromMatrixPosition(muzzles[actor].matrixWorld)
   }
-  mount(parent: T.Group, t: Tactical, style: DeckStyle, light: boolean, animate: boolean, backWall = true) {
+  mount(parent: T.Group, t: Tactical, style: DeckStyle, light: boolean, animate: boolean, backWall = true, aboard = false) {
     this.style = style
+    this.surround.visible = !!t.field
+    if (t.field) this.surround.set(placeOf(t, style, aboard), t.terrain, light)
     fill.value = 0.42
     const skinned = muster(t.units, light)
     if (this.scene !== t || this.skinned !== skinned || this.units.light !== light) {
@@ -243,7 +248,7 @@ export class Interior {
       this.track = sequence(t.cues.splice(0))
       this.start = performance.now()
     }
-    if (!this.blast.parent) this.floor.group.add(this.stains, this.blast, this.arcs)
+    if (!this.blast.parent) this.floor.group.add(this.surround, this.stains, this.blast, this.arcs)
     if (!parent.children.includes(this.floor.group)) parent.add(this.floor.group, this.units.group)
     if (t.field) buildField(this.floor, t, light)
     else if (t.terrain >= 0) landscape(this.floor, t, light)

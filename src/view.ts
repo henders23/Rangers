@@ -358,7 +358,7 @@ export function syncShips(b: Battle) {
 }
 // Project shot endpoints to the screen. A beam can fade without redrawing the fleet.
 function streak(a: T.Vector3, b: T.Vector3, color: number) {
-  const camera = mode === 'deck' ? deckCamera.camera : mode === 'survey' ? orrery.camera : perspective
+  const camera = mode === 'deck' ? widened() : mode === 'survey' ? orrery.camera : perspective
   camera.updateMatrixWorld()
   const bounds = canvas.getBoundingClientRect()
   const screen = (v: T.Vector3) => {
@@ -479,13 +479,32 @@ export function direct(seconds: number, progress: number) {
   sceneProgress = animated() ? progress : 0.55
 }
 export const animated = () => !still && motion.matches
-export function deck(t: Tactical, style: DeckStyle) {
+export function deck(t: Tactical, style: DeckStyle, aboard = false) {
   if (mode !== 'deck') clear('deck')
-  interior.mount(stage, t, style, lightMode, animated(), deckCamera.camera.position.z > 0.1)
+  interior.mount(stage, t, style, lightMode, animated(), deckCamera.camera.position.z > 0.1, aboard)
   resize()
 }
 export function deckTime() {
   return animated() ? interior.remaining : 0
+}
+// The canvas runs behind the whole console, but tiles are clicked on a 3:2
+// window in it. Widen the lens so that both still agree on every corner.
+const deckLens = new T.Camera()
+function widened() {
+  const camera = deckCamera.camera
+  const board = document.querySelector('.board')?.getBoundingClientRect()
+  const full = canvas.getBoundingClientRect()
+  if (!board?.width || !full.width) return camera
+  camera.updateMatrixWorld()
+  const sx = board.width / full.width, sy = board.height / full.height
+  const cx = (2 * (board.x - full.x) + board.width) / full.width - 1
+  const cy = 1 - (2 * (board.y - full.y) + board.height) / full.height
+  deckLens.matrixAutoUpdate = deckLens.matrixWorldAutoUpdate = false
+  deckLens.matrixWorld.copy(camera.matrixWorld)
+  deckLens.matrixWorldInverse.copy(camera.matrixWorldInverse)
+  deckLens.projectionMatrix.set(sx, 0, 0, cx, 0, sy, 0, cy, 0, 0, 1, 0, 0, 0, 0, 1).multiply(camera.projectionMatrix)
+  deckLens.projectionMatrixInverse.copy(deckLens.projectionMatrix).invert()
+  return deckLens
 }
 export function resize() {
   if (mode === 'survey') {
@@ -628,7 +647,7 @@ export function draw(now: number, animate: boolean) {
   }
   renderer.render(
     scene,
-    mode === 'deck' ? deckCamera.camera : mode === 'survey' ? orrery.camera : mode === 'cinema' ? cinema!.camera : perspective,
+    mode === 'deck' ? widened() : mode === 'survey' ? orrery.camera : mode === 'cinema' ? cinema!.camera : perspective,
   )
   dirty = false
 }
