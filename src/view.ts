@@ -362,6 +362,9 @@ export function inspect(ship: Ship) {
 // fraction of the canvas: your side's cards, you, them, their side's cards.
 let decks: { left: boolean; right: boolean; small: boolean[] } | undefined
 let open = 0
+// The ship on the picture, which lags behind the one you picked while a wreck clears.
+export const showing = () => open
+let waiting = false
 const lean = 0.2
 function berthOf(id: string) {
   const { left, right, small } = decks!
@@ -433,8 +436,8 @@ export function syncShips(b: Battle) {
       dirty = true
     }
   })
-  if (open !== b.index && b.enemies[b.index].hp && !going) {
-    for (const id of dying.keys()) for (const half of hulks.get(id)?.halves ?? []) half.visible = false
+  waiting = open !== b.index && !!b.enemies[b.index].hp
+  if (waiting && !going) {
     const was = objects.get('e' + open)!
     if (!dying.has('e' + open)) was.visible = false
     open = b.index
@@ -775,6 +778,7 @@ export function draw(now: number, animate: boolean) {
       guns.flare = k > 0.02 && animated() ? { at: hero.position.clone().add(new T.Vector3(-0.43 * hero.scale.x, -0.05, 0.1)), size: hero.scale.x, k } : undefined
     }
     if (dying.size) guns.fires = guns.fires.filter((f) => f.seed !== 7 && f.seed !== 20)
+    const next = [...objects].some(([id, o]) => id[0] === 'e' && o.visible && !dying.has(id)) || waiting
     for (const [id, born] of dying) {
       const obj = objects.get(id), age = (now - born) / 1000
       if (!obj) continue
@@ -794,6 +798,8 @@ export function draw(now: number, animate: boolean) {
         half.rotation.set(obj.rotation.x + side * 0.1 * t, obj.rotation.y + side * 0.05 * t, obj.rotation.z - side * 0.13 * t)
         half.position.copy(obj.position)
         half.translateZ(side * apart * obj.scale.x)
+        // If there's another one behind her, she drops out of the way.
+        if (age > 1.5 && next) half.position.y -= 0.9 * (age - 1.5) ** 2
         half.updateMatrixWorld(true)
         // Keep the piece on its own side of either break, so the tear is stepped.
         hulk.planes[n].forEach((p, k) => {

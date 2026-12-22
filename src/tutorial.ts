@@ -293,7 +293,7 @@ export const lessons: Record<Drill, Lesson[]> = {
     },
     {
       title: 'Use the spare power',
-      text: 'The reactor’s got one unit going begging. Guns charge faster with more. So do shields. Engines give you lucky dodges and quicker thrusters. Click the next empty block over Guns.',
+      text: 'The reactor’s got one unit going begging. Guns charge faster with more. So do shields. Engines give you lucky dodges and quicker thrusters. Press the plus under Guns.',
       spot: ['.reactor [data-act="plus:0"]:not(:disabled)'],
       allow: ['plus:0', 'reactor:0'],
       nudge: 'Give the spare unit to Guns.',

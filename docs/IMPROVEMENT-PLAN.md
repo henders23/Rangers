@@ -395,7 +395,16 @@ Last changes, from the player's own notes:
 
 Still weak: bodies react too little to hits, the squad line-up is stiff, loose props look plain, and "enemy down" shots are dark.
 
-Next: ship combat gets redesigned along FTL lines. Six directions are drawn; the player picks one before anything's built.
+## Open decks
+
+The player found ship combat confusing and picked the first of six drawn directions: two ships with the roof off, rooms you can click, small numbers you can count, and cards for everybody else.
+
+- One block of hull is five on the repair bill. One shield stops one point.
+- Every incoming shot names its target and its room before it lands. One heavy salvo loads at a time.
+- Gone: range, the broadside, gun heat, belt armour, the damage-control dialog and shots that pierce or double.
+- Balance comes from hundreds of simulated fights per mission. Doing nothing usually loses. Ignoring heavy salvos loses the hardest fights.
+
+Not known yet: whether it's fun over a whole campaign. Only the player can say.
 
 ## Work, in order
 

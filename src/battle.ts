@@ -128,7 +128,7 @@ export function engage(g: Campaign, m: Mission) {
   const helpers = support(g, m)
   const escorts = helpers + Number(helpers > 0 && m.side === undefined && g.orders.includes('road'))
   const allyModel: Ship = m.side === undefined ? 'escort' : forces[m.side].model
-  const scale = m.id === 'dawn' ? 1.5 : m.id === 'muster' ? 1.25 : m.id === 'auction' ? 1.1 : m.id === 'bounty' ? 1.35 : m.story >= 6 ? 1.25 : m.id === 'seal' ? 1.2 : m.story ? 1 : m.side === undefined ? Math.min(1.45, 1 + 0.05 * g.completed.length) : 1.2
+  const scale = m.id === 'dawn' ? 1.5 : m.id === 'muster' ? 1.1 : m.id === 'auction' ? 0.8 : m.id === 'bounty' ? 1.2 : m.story >= 6 ? 1.25 : m.id === 'seal' ? 1.6 : m.id === 'gate' ? 0.85 : m.story ? 1 : m.side === undefined ? Math.min(1.45, 1 + 0.05 * g.completed.length) : 1.2
   const armour = (g.hard ? 1.25 : 1) * (1 - 0.08 * worn(g, m.id))
   const cap = maxShield(g)
   const hp = Math.max(1, Math.ceil(g.hull / block))

@@ -20,89 +20,89 @@ body:has(.sea) canvas.battle {
   font-weight: 600;
 }
 /* How each of them is doing. */
-.vitals {
+.sea .vitals {
   position: absolute;
   z-index: 1;
   top: calc(var(--head) + 14px);
   display: grid;
   gap: 5px;
 }
-.vitals.mine {
+.sea .vitals.mine {
   left: 28px;
 }
-.vitals.theirs {
+.sea .vitals.theirs {
   right: 28px;
 }
-.vitals h3 {
+.sea .vitals h3 {
   margin: 0;
   font-size: 27px;
   line-height: 1.1;
 }
-.vitals h3 em {
+.sea .vitals h3 em {
   margin-left: 12px;
   color: #ffb9ad;
   font: 500 14px Barlow, sans-serif;
 }
-.vitals > div {
+.sea .vitals > div {
   display: flex;
   align-items: center;
   gap: 10px;
 }
-.vitals small {
+.sea .vitals small {
   width: 46px;
   color: var(--dim);
 }
-.vitals b {
+.sea .vitals b {
   min-width: 30px;
   font: 700 25px/1 var(--display);
 }
-.vitals b.blue,
-.vitals b.red {
+.sea .vitals b.blue,
+.sea .vitals b.red {
   font-size: 19px;
 }
-.vitals > div:nth-child(2) b {
+.sea .vitals > div:nth-child(2) b {
   font-size: 27px;
 }
-.blocks {
+.sea .blocks {
   display: flex;
   gap: 3px;
 }
-.blocks i {
+.sea .blocks i {
   width: 13px;
   height: 17px;
   background: #0b1826b3;
   border: 1px solid #5d718480;
   transition: background 0.25s;
 }
-.theirs .blocks i {
+.sea .theirs .blocks i {
   width: 11px;
 }
 /* A refitted hull is a long row. It squeezes before it runs into anything. */
-.vitals .blocks:not(.shields) {
+.sea .vitals .blocks:not(.shields) {
   width: min(34vw, calc(var(--count) * 16px));
 }
-.vitals.theirs .blocks:not(.shields) {
+.sea .vitals.theirs .blocks:not(.shields) {
   width: min(29vw, calc(var(--count) * 14px));
 }
-.vitals .blocks:not(.shields) i {
+.sea .vitals .blocks:not(.shields) i {
   flex: 1;
   min-width: 2px;
   box-sizing: border-box;
 }
-.blocks.mint {
+.sea .blocks.mint {
   --tone: var(--mint);
 }
-.blocks.gold {
+.sea .blocks.gold {
   --tone: var(--gold);
 }
-.blocks.red {
+.sea .blocks.red {
   --tone: #ff7166;
 }
-.blocks .on {
+.sea .blocks .on {
   background: var(--tone);
   border-color: var(--tone);
 }
-.blocks .going {
+.sea .blocks .going {
   border-color: #ff7166;
   background: repeating-linear-gradient(135deg, #ff7166 0 4px, #3c0f12 4px 7px);
   animation: going 0.7s infinite alternate;
@@ -112,24 +112,25 @@ body:has(.sea) canvas.battle {
     opacity: 0.45;
   }
 }
-.blocks.shields {
+.sea .blocks.shields {
   --tone: var(--blue);
 }
-.blocks.shields i {
+.sea .blocks.shields i {
   width: 34px;
   height: 14px;
   background: linear-gradient(90deg, #64c7ff66 var(--fill, 0%), #0b1826b3 var(--fill, 0%));
 }
-.blocks.shields .on {
+.sea .blocks.shields .on {
   background: var(--tone);
 }
 /* The rooms. */
-.deck {
+.sea .deck {
   position: absolute;
+  z-index: 1;
   height: 0;
   transform: translateX(-50%);
 }
-.deck .room {
+.sea .deck .room {
   position: absolute;
   left: calc(var(--at) * 100%);
   top: 0;
@@ -149,48 +150,48 @@ body:has(.sea) canvas.battle {
   border: 2px solid var(--c);
   color: var(--c);
 }
-.deck.theirs .room {
+.sea .deck.theirs .room {
   width: 22.5%;
   max-width: 122px;
 }
-.deck.theirs.small .room {
+.sea .deck.theirs.small .room {
   width: 36%;
 }
-.deck .room:hover {
+.sea .deck .room:hover {
   filter: brightness(1.25);
 }
-.deck .room > svg {
+.sea .deck .room > svg {
   width: 21px;
   height: 21px;
 }
-.deck .room strong {
+.sea .deck .room strong {
   color: #fff;
   font: 600 19px/1 var(--display);
 }
-.deck .room small {
+.sea .deck .room small {
   color: var(--c);
   font: 600 13px/1.15 Barlow, sans-serif;
   letter-spacing: 0;
   text-transform: none;
   white-space: nowrap;
 }
-.deck .hurt {
+.sea .deck .hurt {
   --c: var(--gold);
   background: #33240ad4;
 }
-.deck .fire {
+.sea .deck .fire {
   --c: #ff8a4c;
   background: #48180bdb;
   box-shadow: 0 0 26px #ff5a1a88;
 }
-.deck .fire > svg {
+.sea .deck .fire > svg {
   animation: going 0.4s infinite alternate;
 }
-.deck .out {
+.sea .deck .out {
   --c: #ff7166;
   background: repeating-linear-gradient(135deg, #2a0d11e6 0 8px, #1a0a0ee6 8px 16px);
 }
-.deck .marked {
+.sea .deck .marked {
   outline: 3px solid #ff4b3e;
   outline-offset: 4px;
   animation: marked 0.6s infinite alternate;
@@ -200,11 +201,11 @@ body:has(.sea) canvas.battle {
     outline-color: #ff4b3e44;
   }
 }
-.deck .loading {
+.sea .deck .loading {
   --c: #ff7166;
   background: #3c0f12d9;
 }
-.deck .jolt {
+.sea .deck .jolt {
   animation: jolt 0.35s;
 }
 @keyframes jolt {
@@ -216,25 +217,25 @@ body:has(.sea) canvas.battle {
     translate: 4px -3px;
   }
 }
-.deck.theirs .aimed {
+.sea .deck.theirs .aimed {
   outline: 1px solid var(--gold);
   outline-offset: 3px;
 }
-.deck.theirs .room {
+.sea .deck.theirs .room {
   cursor: crosshair;
 }
-.deck.picking .room {
+.sea .deck.picking .room {
   outline: 2px dashed var(--gold);
   outline-offset: 5px;
 }
-.aims {
+.sea .aims {
   position: absolute;
   top: -14px;
   right: -8px;
   display: flex;
   gap: 2px;
 }
-.aims b {
+.sea .aims b {
   display: grid;
   place-items: center;
   width: 21px;
@@ -244,33 +245,33 @@ body:has(.sea) canvas.battle {
   color: #1b1204;
   font: 700 15px/1 var(--display);
 }
-.room .pips {
+.sea .room .pips {
   height: auto;
   mask: none;
   display: flex;
   gap: 3px;
   margin-top: 2px;
 }
-.room .pips i {
+.sea .room .pips i {
   width: 14px;
   height: 5px;
   background: #0008;
   border: 1px solid var(--c);
 }
-.room .pips .on {
+.sea .room .pips .on {
   background: var(--c);
 }
-.mend {
+.sea .mend {
   width: 74%;
   height: 5px;
   background: #0008;
 }
-.mend i {
+.sea .mend i {
   display: block;
   height: 100%;
   background: #fff;
 }
-.crew {
+.sea .crew {
   position: absolute;
   left: -12px;
   bottom: -12px;
@@ -282,14 +283,14 @@ body:has(.sea) canvas.battle {
   background: #d9e6f2;
   color: #10202f;
 }
-.crew svg {
+.sea .crew svg {
   width: 16px;
   height: 16px;
 }
-.crew.busy {
+.sea .crew.busy {
   background: var(--gold);
 }
-.crew.busy svg {
+.sea .crew.busy svg {
   animation: wrench 0.5s infinite alternate;
 }
 @keyframes wrench {
@@ -300,7 +301,7 @@ body:has(.sea) canvas.battle {
     rotate: 24deg;
   }
 }
-.help {
+.sea .help {
   position: absolute;
   top: calc(100% + 7px);
   padding: 3px 8px;
@@ -309,7 +310,7 @@ body:has(.sea) canvas.battle {
   font: 600 13px Barlow, sans-serif;
   white-space: nowrap;
 }
-.shot {
+.sea .shot {
   position: absolute;
   top: -31px;
   display: flex;
@@ -322,17 +323,17 @@ body:has(.sea) canvas.battle {
   font: 600 14px/1.2 var(--display);
   white-space: nowrap;
 }
-.shot svg {
+.sea .shot svg {
   width: 13px;
   height: 13px;
 }
-.shot.held {
+.sea .shot.held {
   background: #0c2a40;
   border-color: var(--blue);
   color: #c9ecff;
 }
 /* A ring for every shield. */
-.deck .ring {
+.sea .deck .ring {
   position: absolute;
   left: 50%;
   top: 0;
@@ -346,20 +347,20 @@ body:has(.sea) canvas.battle {
   transform: translate(-50%, -50%) scale(1.09);
   transition: opacity 0.35s, transform 0.35s;
 }
-.deck .ring.on {
+.sea .deck .ring.on {
   opacity: calc(0.85 - var(--n) * 0.12);
   transform: translate(-50%, -50%);
   box-shadow: inset 0 0 34px #64c7ff26;
 }
 /* The one you mustn't miss. */
-.warning {
+.sea .warning {
   position: absolute;
-  z-index: 3;
   width: 0;
   height: 0;
 }
-.salvo {
+.sea .salvo {
   position: absolute;
+  z-index: 3;
   transform: translate(-50%, 58px);
   display: grid;
   justify-items: center;
@@ -371,38 +372,39 @@ body:has(.sea) canvas.battle {
   box-shadow: 0 0 40px #ff3b2e55;
   text-align: center;
 }
-.salvo strong {
+.sea .salvo strong {
   font: 600 21px/1 var(--display);
 }
-.salvo > span:not(.bar) {
+.sea .salvo > span:not(.bar) {
   color: #ff7166;
   font: 700 46px/1 var(--display);
 }
-.salvo .bar {
+.sea .salvo .bar {
   width: 100%;
 }
-.salvo p {
+.sea .salvo p {
   margin: 3px 0 0;
   font-size: 16px;
   font-weight: 600;
   line-height: 1.2;
 }
-.salvo em {
+.sea .salvo em {
   display: block;
   color: #ffc4bc;
   font-size: 14px;
   font-weight: 400;
 }
-.salvo.safe {
+.sea .salvo.safe {
   background: #08291ff2;
   border-color: var(--mint);
   box-shadow: none;
 }
-.salvo.safe > span:not(.bar) {
+.sea .salvo.safe > span:not(.bar) {
   color: var(--mint);
 }
-.track {
+.sea .track {
   position: absolute;
+  z-index: 0;
   top: -3px;
   left: var(--from, 0);
   width: var(--run, 0);
@@ -416,7 +418,7 @@ body:has(.sea) canvas.battle {
   }
 }
 /* Everybody else. */
-.ships {
+.sea .ships {
   position: absolute;
   z-index: 2;
   top: calc(var(--head) + 128px);
@@ -424,13 +426,13 @@ body:has(.sea) canvas.battle {
   gap: 9px;
   width: min(186px, 13.4vw);
 }
-.friends {
+.sea .friends {
   left: 14px;
 }
-.foes {
+.sea .foes {
   right: 14px;
 }
-.shipCard {
+.sea .shipCard {
   display: grid;
   justify-content: stretch;
   justify-items: start;
@@ -440,74 +442,93 @@ body:has(.sea) canvas.battle {
   border: 1px solid #68e2c466;
   text-align: left;
 }
-.foes .shipCard {
+.sea .foes .shipCard {
   border-color: #ff716677;
 }
-.foes .shipCard:hover {
+.sea .foes .shipCard:hover {
   background: #2a141b;
 }
-.foes .heavy {
+.sea .foes .heavy {
   border: 2px solid #ff7166;
   background: #3b0d11f2;
 }
-.shipCard strong {
+.sea .shipCard strong {
   font: 600 18px/1 var(--display);
 }
-.shipCard .blocks {
+.sea .shipCard .blocks {
   flex-wrap: wrap;
   gap: 2px;
 }
-.shipCard .blocks i {
+.sea .shipCard .blocks i {
   width: 8px;
   height: 11px;
 }
-.shipCard .shields i {
+.sea .shipCard .shields i {
   width: 22px;
   height: 7px;
 }
-.shipCard small {
+.sea .shipCard small {
   color: #d5e0ea;
   font: 500 14px/1.2 Barlow, sans-serif;
   letter-spacing: 0;
   text-transform: none;
 }
-.shipCard small.red {
+.sea .shipCard small.red {
   color: #ff9a8f;
 }
-.shipCard .bar {
+.sea .shipCard .bar {
   width: 100%;
 }
-.shipCard > button {
+.sea .shipCard > button {
   width: 100%;
   min-height: 29px;
   border: 1px solid var(--gold);
   color: var(--gold);
   font: 600 15px var(--display);
 }
-.shipCard > button:disabled {
+.sea .shipCard > button:disabled {
   border-color: #6b7d8d;
   color: #93a4b3;
 }
-.shipCard.gone {
+.sea .shipCard.gone {
   opacity: 0.45;
 }
-.orderRow {
+.sea .orderRow {
   display: flex;
   gap: 3px;
   width: 100%;
+  padding: 0;
+  border: 0;
 }
-.orderRow button {
+.sea .orderRow button {
   flex: 1;
   min-height: 27px;
   border: 1px solid #52687b;
   font: 600 14px var(--display);
 }
-.plea {
+.sea .plea {
   position: absolute;
   z-index: 3;
-  top: calc(var(--head) + 14px);
+  top: calc(var(--head) + 24px);
   left: 50%;
   transform: translateX(-50%);
+}
+/* A full wing has to fit above the console. */
+.sea .friends:has(> :nth-child(4)) {
+  top: calc(var(--head) + 112px);
+  gap: 5px;
+}
+.sea .friends:has(> :nth-child(4)) .shipCard {
+  gap: 4px;
+  padding: 6px 9px;
+}
+.sea .friends:has(> :nth-child(4)) .shipCard > button,
+.sea .friends .orderRow button {
+  min-height: 24px;
+}
+.sea .plea .lock {
+  width: 216px;
+  min-width: 0;
 }
 /* What you can do about it. */
 .sea .controls {
@@ -518,41 +539,41 @@ body:has(.sea) canvas.battle {
   margin: 0 28px;
   padding: 12px 0;
 }
-.reactor .lead {
+.sea .reactor .lead {
   margin: 0 0 7px;
 }
-.reactor > div {
+.sea .reactor > div {
   display: flex;
   gap: 14px;
 }
-.column {
+.sea .column {
   position: relative;
   flex: 1;
   display: grid;
   justify-items: center;
 }
-.stack {
+.sea .stack {
   display: grid;
   gap: 4px;
   width: 100%;
 }
-.stack button {
-  height: 17px;
+.sea .stack button {
+  height: 16px;
   background: #15222e;
   border: 1px solid #42566a;
 }
-.stack .on {
+.sea .stack .on {
   background: var(--mint);
   border-color: var(--mint);
 }
-.stack .could:hover {
+.sea .stack .could:hover {
   background: #68e2c455;
 }
-.column strong {
+.sea .column strong {
   margin-top: 6px;
   font: 600 17px/1 var(--display);
 }
-.column small {
+.sea .column small {
   margin: 2px 0 3px;
   color: var(--dim);
   font: 500 12.5px/1.2 Barlow, sans-serif;
@@ -560,16 +581,16 @@ body:has(.sea) canvas.battle {
   text-transform: none;
   white-space: nowrap;
 }
-.column > span {
+.sea .column > span {
   display: flex;
   gap: 6px;
 }
-.column > span button {
+.sea .column > span button {
   width: 31px;
   height: 21px;
   border: 1px solid #52687b;
 }
-.column > span svg {
+.sea .column > span svg {
   width: 13px;
 }
 .sea .weapons {
@@ -577,7 +598,7 @@ body:has(.sea) canvas.battle {
   grid-template-columns: repeat(3, 1fr);
   gap: 13px;
 }
-.weapon {
+.sea .weapon {
   display: grid;
   align-content: start;
   justify-content: stretch;
@@ -588,18 +609,18 @@ body:has(.sea) canvas.battle {
   border: 2px solid #3f5c79;
   text-align: left;
 }
-.weapon:hover:not(:disabled) {
+.sea .weapon:hover:not(:disabled) {
   border-color: #7fa3c4;
 }
-.weapon .top {
+.sea .weapon .top {
   display: flex;
   align-items: center;
   gap: 9px;
 }
-.weapon strong {
+.sea .weapon strong {
   font: 600 22px/1 var(--display);
 }
-.weapon kbd {
+.sea .weapon kbd {
   min-width: 13px;
   padding: 2px 5px;
   border: 1px solid #6f8aa3;
@@ -607,14 +628,14 @@ body:has(.sea) canvas.battle {
   font: 500 13px var(--mono);
   text-align: center;
 }
-.weapon .bar {
+.sea .weapon .bar {
   width: 100%;
   height: 13px;
 }
-.weapon .bar i {
+.sea .weapon .bar i {
   transition: width 0.16s linear;
 }
-.weapon b {
+.sea .weapon b {
   font-size: 17px;
   font-weight: 600;
 }
@@ -625,26 +646,26 @@ body:has(.sea) canvas.battle {
   letter-spacing: 0;
   text-transform: none;
 }
-.weapon.ready,
-.weapon.armed {
+.sea .weapon.ready,
+.sea .weapon.armed {
   border-color: var(--gold);
 }
-.weapon.armed {
+.sea .weapon.armed {
   background: #3a2a0f;
 }
-.weapon.cold {
+.sea .weapon.cold {
   opacity: 0.6;
 }
-.weapon:disabled {
+.sea .weapon:disabled {
   opacity: 0.55;
 }
-.acts {
+.sea .acts {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-auto-rows: 1fr;
   gap: 7px;
 }
-.acts button {
+.sea .acts button {
   width: 100%;
   min-height: 34px;
   padding: 0 10px;
@@ -652,8 +673,8 @@ body:has(.sea) canvas.battle {
   font-size: 17px;
   line-height: 1.05;
 }
-.acts [data-act='pause'],
-.acts [data-act='evade'] {
+.sea .acts [data-act='pause'],
+.sea .acts [data-act='evade'] {
   font-size: 19px;
 }
 .sea .acts small {
@@ -664,10 +685,10 @@ body:has(.sea) canvas.battle {
   letter-spacing: 0;
   text-transform: none;
 }
-.dodge.charging {
+.sea .dodge.charging {
   background: linear-gradient(90deg, #64c7ff33 var(--fill), #0e1d2b var(--fill));
 }
-.dodge.primary {
+.sea .dodge.primary {
   animation: urge 0.6s infinite alternate;
 }
 @keyframes urge {
@@ -748,31 +769,31 @@ body:has(.sea) #feedback {
     gap: 16px;
     margin: 0 16px;
   }
-  .blocks i {
+  .sea .blocks i {
     width: 10px;
   }
-  .theirs .blocks i {
+  .sea .theirs .blocks i {
     width: 8px;
   }
-  .weapon {
+  .sea .weapon {
     padding: 11px 10px;
   }
-  .weapon strong {
+  .sea .weapon strong {
     font-size: 19px;
   }
-  .vitals h3 em {
+  .sea .vitals h3 em {
     display: block;
     margin: 2px 0 0;
   }
-  .deck .room {
+  .sea .deck .room {
     min-width: 78px;
   }
-  .deck .room strong {
+  .sea .deck .room strong {
     font-size: 17px;
   }
 }
 @media (max-height: 760px) {
-  .deck .room {
+  .sea .deck .room {
     height: 78px;
   }
 }

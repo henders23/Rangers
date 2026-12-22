@@ -27,7 +27,17 @@ Open the local address printed by Vite. Run `npm test` for simulation tests, `np
 
 - **Bridge** — Drag to inspect the ship. Scroll to zoom. Click the rotation hint to reset the camera. The sound control mutes the recorded effects, narration and score. **Settings** has separate volumes for effects and music.
 - **Mission board** — Start *The Silent Convoy* for a solo ship duel. *Hold the Line* starts a five-ship battle. *A Debt of Stars* takes you to Vela for a squad mission. The sector map also lets you travel directly. Each jump between connected stations takes a day.
-- **Ship combat** — Starts paused. Press Space to engage or pause. Click an enemy readout and select Hull, Weapons or Shields. Batteries fire automatically. Use minus to free reactor power, then plus to assign it. Each point adds battery speed, 1 shield per second or 13% evasion. Press T to fire a shield-piercing torpedo. The standard rack carries three per battle with six seconds between shots. Every third enemy volley is a **heavy salvo**: a lock warning appears first. From mission 4 the gap is sometimes only two volleys, too short for the thrusters to recharge every time. Four units in Batteries build up heat, and 14 seconds of it starts a fire in Gunnery. Press **V** for an evasive burn before it lands. Knocking out weapons silences a ship, but its crew brings the guns back after about 16 seconds, loaded with a heavy salvo. Each repair is quicker and tougher than the last, so silencing a ship buys time and doesn't win the fight. Destroying the generator strips shields and stops regeneration. Destroy or capture every hostile vessel. **Turn broadside** adds 6 battery damage and belt armour, but takes torpedo tubes and evasion offline. **Face bow** restores them. Turning resets battery charge and needs working engines. Whoever has **the conn** gets one order of their own per battle, on **O**. Choose who that is on the Command screen. Commanders get two.
+- **Ship combat** — Two ships with their decks open: yours on the left, your target on the right. Hull and shields are rows of blocks. A shield stops one point of damage and grows back. What gets through takes a block of hull each and breaks the room it hits. Striped blocks are the ones you're about to lose.
+  - It starts paused. **Space** stops and starts the clock, and you can give any order while it's stopped.
+  - Click one of her rooms to aim your guns there. They fire by themselves whenever their bar fills. Click a weapon card (or press **1** or **2**) first to aim just that one.
+  - Knock out her **Guns** and she can't shoot. Knock out her **Shields** and she can't stop anything. **Engines** stop her dodging, and losing the **Bridge** halves the speed of her repairs. Her crew mend one room at a time and get quicker at it.
+  - Press **T**, then click a room, to fire a torpedo. It ignores shields and never misses.
+  - Every few shots she loads a **heavy salvo**. A red box says when it lands, which room it hits and what it costs. Press **V** to dodge it, or knock her Guns out first. The thrusters take a while to recharge. Only one heavy salvo is ever loading at a time.
+  - Move reactor power between Guns, Shields and Engines. Engines give lucky dodges against ordinary shots and faster thrusters.
+  - A damaged room on your ship runs at half speed. A burning one stops, and costs a block of hull every six seconds. Click it to send one of your two repair crews, or press **D** to send both to the worst rooms.
+  - In bigger battles the other enemies are cards on the right, with their hull, shields, countdown and who they're aiming at. Click one to open her decks. Your friends are cards on the left, each with a favour you can call in once or orders you can give.
+  - **B** takes her alive: your guns spare the hull and only break rooms. Knock out her guns and shields and put a hole in her, then send the squad across.
+  - Whoever has **the conn** gets one order of their own per battle, on **O**. Choose who that is on the Command screen. Commanders get two.
 - **Boarding** — Click a Ranger or use 1–3 (also 4 on a four-person strike). Click a blue square to move up to four steps by default or click a red target to shoot. The percentage is the hit chance. Each unit gets two actions per round. Cover on the side facing a shooter reduces their hit chance by 25 percentage points at ranges beyond one tile. Brace adds 25 for one enemy phase. Walls and closed doors block sight. Press W to spend your remaining actions on overwatch and shoot a moving hostile. The medic can heal once per round. E ends your turn. Clear the deck on rescue and relay missions. Once nobody is left to fight or on the way, **Finish the job** ends the sortie without the walk. A ship capture requires control of the bridge.
 - **Shipyard** — Repair damage and buy upgrades with mission credits. Shields and ammunition replenish between missions. The log records your decisions.
 
@@ -69,7 +79,7 @@ The Concession's loss adjuster turns up on four story jobs and writes down how y
 
 New captains can learn both kinds of fighting before anything counts. Choose **Training** on the title screen, **Run the drills** on the bridge, or **Guided drills** in the simulator.
 
-- **Ship combat** covers reactor power, pausing, targeting, torpedoes, dodging a heavy salvo, repairs, the broadside and boarding. A missed dodge or a wasted turn rewinds that step.
+- **Ship combat** covers reading both ships, pausing, aiming at rooms, reactor power, torpedoes, heavy salvos, repairs and boarding. A missed dodge or a wasted turn rewinds that step.
 - **Squad combat** covers cover, hit chances, flanking, suppression, grenades, healing, overwatch, prisoners, doors and objectives.
 
 Vale explains each step, the control you need is lit, and the drill moves on when you've done it. Drills run on a separate campaign, so your save is untouched. You can leave at any point.
@@ -210,8 +220,8 @@ Your own rank rises with the ship's record, from captain to rear admiral. Each s
 | --- | --- | --- |
 | Engineering | Mara Holt speeds up compartment repairs | Brass-6 increases shield capacity |
 | Medical | Elias Reed prevents crew losses | Saeli raises Ranger health on every deck |
-| Weapons | Petra Shaw strengthens battery volleys | Korr increases torpedo damage |
-| Science | Prism reduces starting enemy shields | Jun Park adds evasion with powered engines and the bow forward |
+| Weapons | Petra Shaw makes the guns charge faster | Korr increases torpedo damage |
+| Science | Prism takes one shield off each enemy at the start | Jun Park makes your ship harder to hit |
 
 **Ship loadout** lets you buy a different battery, torpedo rack and support module. Change owned fittings at any station for free. A pulse array charges quickly, while a siege cannon deals heavier hits. A swarm rack carries five light torpedoes. The heavy lance carries two. Choose repair drones to fight compartment damage or blast shutters to halve the cost of an enemy boarding.
 
@@ -405,17 +415,16 @@ Earlier checkpoints keep their XP and equipment. An equipped smart sight moves t
 These fights are long. The first takes about a minute, most take one to two, and the last can take three.
 
 - **Range.** Order **Open**, **Hold** or **Close**. Every gun on both sides hits up to 30% harder at close range and 30% softer at long range. Heavy salvos don’t get any softer. Closing also makes Vanguard easier to hit. Engine power sets how fast the distance changes.
-- **Heavy salvos.** Ordinary volleys wear you down. A heavy one does 2.6 times the damage, and a red bar warns you while it charges. **Evasive burn** dodges everything for 1.8 seconds, then needs time to recharge. **Settings → Pause on heavy salvos** stops the clock each time. You can give orders while paused.
-- **Broadside.** Adds 6 damage to every volley and takes 30% off incoming fire, but there are no torpedoes and no dodging until you turn back.
-- **Distress calls.** In three of the late battles a ship in trouble calls you, and the battle pauses. Cover them and every volley comes at you for 12 seconds while you can't burn. Use them, and they ram your target and die. Or carry on, and win before their time runs out.
+- **Heavy salvos.** Ordinary shots wear you down. A heavy one takes four to eight blocks at once, and the red box warns you while it loads. **Dodge** makes the next one miss, then needs time to recharge. **Settings → Pause on heavy salvos** stops the clock each time. You can give orders while paused.
+- **Distress calls.** In three of the late battles a ship in trouble calls you, and the battle pauses. Cover them and every shot comes at you for 12 seconds while you can't dodge. Use them, and they ram your target and die. Or carry on, and win before their time runs out.
 - **Coming apart.** At two thirds hull a ship loses its armour. Shots at the hull do 20% more and a shuttle can cut its way in. At one third its back breaks. It catches fire, loads a heavy salvo and burns until it dies.
 
 ## Capture a capital ship
 
-Start **Take It Intact** at Haven Station. This optional contract is available on existing saves, even after the ending. Press **Space** to engage. Vanguard targets the Warden’s shield generator and weapons in sequence. You can prioritize weapons to prevent the first piercing salvo. On other ship missions, press **B** to prepare boarding or target those systems manually.
+Start **Take It Intact** at Haven Station. This optional contract is available on existing saves, even after the ending. Your guns spare her hull from the start. On other ship missions, press **B** to do the same.
 
-1. **Protect the shuttle.** Open **Damage control** with **D** to pause. Select Alpha or Bravo, then a compartment. Crews repair their assigned room as combat runs. Fires cost one hull every two seconds and take four seconds to extinguish. Breaches take six seconds. A hangar breach forces the squad into a tight formation at the aft hatch. Other hits can slow guns, halt shield regeneration or disable evasion.
-2. **Disable the target.** Combat pauses when the target still has hull but its armour is broken and its weapons and shield field are down. A destroyed shield generator also weakens its defenders. Press **B** to launch. On optional captures you can resume fire instead.
+1. **Protect the shuttle.** Click a broken room on your own ship to send a repair crew. Fires cost a block of hull every six seconds and take eight seconds to put out. Other damage takes six. A damaged hangar forces the squad into a tight formation at the aft hatch.
+2. **Disable the target.** Combat pauses when her guns and shields are knocked out and there’s a hole in her side. Press **B** to launch. On optional captures you can resume fire instead.
 3. **Seize the bridge.** Reach the gold console or an orthogonally adjacent tile with a Ranger who has one action left. Click **Seize bridge**. You can win while defenders are still active.
 4. **Return to command.** The fleet clock stops during boarding. If enemies remain, press **Space** to resume the same battle. Complete the mission to keep the captured ship, earn a 250 CR salvage bonus and record the capture in the log. There is one shuttle per engagement. Extracting or losing the squad forfeits the bonus and returns you to battle, or ends a capture-only mission without a payout.
 
@@ -428,7 +437,7 @@ Open **Fleet** or press **F** at a station. Select a captured ship and drag to i
 | Order | Behavior |
 | --- | --- |
 | Attack | Fire at Vanguard’s selected target and subsystem. Attackers occasionally draw return fire. |
-| Screen | Intercept incoming volleys, absorb damage with armor and return fire at half strength. |
+| Screen | Take hits meant for you, less her plating. She doesn’t fire while she’s doing it. |
 | Hold | Withdraw from weapons range. The escort neither fires nor takes hits. |
 
 Orders can change during a tactical pause or live combat. Every sortie starts in Attack. While the squad boards a target, escort orders, firing clocks and hulls freeze along with the rest of the fight.

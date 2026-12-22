@@ -572,7 +572,7 @@ function advice(m: Mission) {
   if (m.enemies.length > 1)
     return comms(3, [
       'Their shields drop a beat every nine seconds. Be rude about it.',
-      'Keep power in the engines. I can slip between their volleys, but only while we face them bow first.',
+      'Keep power in the engines. I can slip between their shots, but not if you starve me.',
     ])
   return comms(0, [
     'Alpha has the guns. Bravo has the shields. Send one of them aft if the hangar opens up.',
@@ -1094,7 +1094,7 @@ const pleading = (b: Battle) => b.plight?.state === 'calling' && b.paused && !wi
 function distress(b: Battle) {
   const p = plights[mission.id]
   return `<div class="mayday"><small class="gold">${icon(Radio)} Distress call</small><h3>${p.who}</h3><p>${p.plea}</p><div>
-    ${btn('cover', '<kbd>1</kbd><span>Get in front of them<small>For ' + b.plight!.cover + ' seconds every volley comes at you, and you can’t burn clear. ' + terms(plightStakes.saved) + '</small></span>', 'secondary')}
+    ${btn('cover', '<kbd>1</kbd><span>Get in front of them<small>For ' + b.plight!.cover + ' seconds every shot comes at you, and you can’t dodge. ' + terms(plightStakes.saved) + '</small></span>', 'secondary')}
     ${btn('ram', '<kbd>2</kbd><span>Use them<small>−' + ramDamage + ' hull to ' + b.enemies[b.index].name + ', straight through the shields. They won’t survive it. ' + terms(plightStakes.rammed) + '</small></span>', 'secondary danger')}
     ${btn('carryOn', '<kbd>3</kbd><span>Carry on fighting<small>They’ll last ' + Math.ceil(b.plight!.clock) + ' seconds. Win before then and they’ll live. If not, ' + terms(plightStakes.lost) + '</small></span>', 'secondary')}</div></div>`
 }
@@ -2144,7 +2144,7 @@ function ownDeck(b: Battle) {
       const crew = b.deck.teams.filter((at) => at === i).length
       return btn(
         'room:' + i,
-        `${shot ? `<span class="shot${forecast(b, shot).hull ? '' : ' held'}">${forecast(b, shot).hull ? '−' + forecast(b, shot).hull : icon(Shield)} in ${seconds(shot.timer)}</span>` : ''}
+        `${shot && shot.timer < 600 ? `<span class="shot${forecast(b, shot).hull ? '' : ' held'}">${forecast(b, shot).hull ? '−' + forecast(b, shot).hull : icon(Shield)} in ${seconds(shot.timer)}</span>` : ''}
         ${icon(d.kind === 'Fire' ? Flame : roomIcons[r.name as keyof typeof roomIcons])}<strong>${r.name}</strong>
         <small>${!d.kind ? 'Working' : (d.kind === 'Fire' ? 'On fire' : 'Damaged') + (team ? ' · ' + seconds(left) : '')}</small>
         ${d.kind ? `<span class="mend"><i style="width:${Math.round(100 * (1 - d.remaining / fixTime[d.kind]))}%"></i></span>` : ''}
@@ -2167,7 +2167,7 @@ function theirDeck(b: Battle) {
       const state = r.out
         ? 'Out · ' + seconds(backIn(e, r))
         : guns
-          ? (e.big ? 'Heavy ' : 'Fires ') + seconds(e.timer)
+          ? e.timer > 600 ? 'Holding fire' : (e.big ? 'Heavy ' : 'Fires ') + seconds(e.timer)
           : r.hp < r.max
             ? 'Damaged'
             : 'Working'
@@ -2307,7 +2307,7 @@ function acts(b: Battle) {
         : (b.disable ? 'Taking her alive' : 'Take her alive') + ' [' + keyName('boarding') + ']'
   const field = find(e, 'Shields')
   const needs = [armed(e) && 'guns out', (e.shield > 0 || (field && !field.out)) && 'shields out', !e.stage && 'a hole in her side'].filter(Boolean).join(', ')
-  return `${btn('pause', window && b.captureOnly && b.paused ? icon(Rocket) + 'Send the squad' : b.paused ? icon(Play) + (b.elapsed ? 'Resume' : 'Start') + ' [' + keyName('pause') + ']' : icon(Pause) + 'Pause [' + keyName('pause') + ']', 'primary')}
+  return `${btn('pause', window && b.captureOnly && b.paused ? icon(Rocket) + 'Board her [' + keyName('pause') + ']' : b.paused ? icon(Play) + (b.elapsed ? 'Resume' : 'Start') + ' [' + keyName('pause') + ']' : icon(Pause) + 'Pause [' + keyName('pause') + ']', 'primary')}
     ${btn(
       'evade',
       b.plight?.state === 'covering' ? 'Holding position' : b.dodging ? 'Dodging' : b.deck.damage[2].kind === 'Fire' ? 'Engines on fire' : b.thrust > 0 ? `<span>Thrusters<small>${refill(b) ? 'Ready in ' + seconds(b.thrust / refill(b)) : ''}</small></span>` : icon(Zap) + 'Dodge the salvo [' + keyName('evade') + ']',
@@ -2317,7 +2317,7 @@ function acts(b: Battle) {
       '--fill:' + Math.round(100 * (1 - b.thrust / thrustTime)) + '%',
     )}
     ${b.call.id >= 0 ? btn('call', icon(Star) + (orderLeft(b) ? calls[b.call.id].name + ' · ' + orderLeft(b) : b.call.left ? calls[b.call.id].name + (b.call.left > 1 ? ' ×2' : '') + ' [' + keyName('call') + ']' : 'Order given'), 'secondary call' + (orderLeft(b) ? ' live' : ''), !callReady(b), officers[b.call.id].name + ' · ' + calls[b.call.id].detail + (b.call.left && !callUseful(b) ? ' · Nothing to use it on yet' : !b.elapsed ? ' · Start the clock first' : '')) : ''}
-    ${btn('boarding', icon(Users) + `<span>${board}${b.disable && !window && needs ? '<small>Needs ' + needs + '</small>' : ''}</span>`, (window ? 'primary' : 'secondary') + (b.disable ? ' selected' : ''), b.deployed || !fit || (!window && b.captureOnly), window ? 'Send the squad across for her bridge' : 'Your guns spare the hull and only break rooms. Board her when she can’t fight')}`
+    ${window && b.captureOnly && b.paused ? '' : btn('boarding', icon(Users) + `<span>${board}${b.disable && !window && needs ? '<small>Needs ' + needs + '</small>' : ''}</span>`, (window ? 'primary' : 'secondary') + (b.disable ? ' selected' : ''), b.deployed || !fit || (!window && b.captureOnly), window ? 'Send the squad across for her bridge' : 'Your guns spare the hull and only break rooms. Board her when she can’t fight')}`
 }
 function instruction(b: Battle) {
   const e = b.enemies[b.index]
@@ -2374,6 +2374,7 @@ function overlay() {
   for (const el of ui.querySelectorAll<HTMLElement>('.deck')) {
     const at = view.outline(el.dataset.deck!)
     if (!at) continue
+    el.style.visibility = el.classList.contains('theirs') && battle && view.showing() !== battle.index ? 'hidden' : ''
     el.style.left = at.x.toFixed(1) + 'px'
     el.style.top = at.y.toFixed(1) + 'px'
     el.style.width = at.length.toFixed(1) + 'px'
