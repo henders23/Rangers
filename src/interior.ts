@@ -182,6 +182,7 @@ export class Interior {
   private arcs = new ArcFX()
   private stains = new Stains()
   private lying = new Map<number, number>()
+  private scars = new Set<number>()
   private units = new Parts(1000)
   private actors: ReturnType<typeof figure>[] = []
   private track = sequence([])
@@ -202,13 +203,15 @@ export class Interior {
       else if (p.fall >= 1) p.angle = this.lying.get(i) ?? p.angle
       return p
     })
-    this.stains.paint(t, all)
+    for (const { cue, start, length } of track.clips)
+      if (cue.kind === 'blast' && time > start + length * (cue.grenade ? 0.53 : 0.14)) this.scars.add(cue.to)
+    this.stains.paint(t, all, this.scars)
     return all
   }
-  film(t: Tactical, light: boolean) {
+  film(t: Tactical, light: boolean, sightlines?: Set<number>) {
     fill.value = 0.1
     this.track = sequence([])
-    if (t.field) buildField(this.floor, t, light, true)
+    if (t.field) buildField(this.floor, t, light, true, sightlines)
     else if (t.terrain >= 0) landscape(this.floor, t, light, true)
     else buildDeck(this.floor, t, this.style, light, false, true)
   }
@@ -225,7 +228,10 @@ export class Interior {
     fill.value = 0.42
     const skinned = muster(t.units, light)
     if (this.scene !== t || this.skinned !== skinned || this.units.light !== light) {
-      if (this.scene !== t) this.lying.clear()
+      if (this.scene !== t) {
+        this.lying.clear()
+        this.scars.clear()
+      }
       this.scene = t
       this.skinned = skinned
       this.units.light = light

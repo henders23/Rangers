@@ -131,7 +131,7 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
     if (cue.kind === 'fire') {
       if (cue.target === index && cue.down && u < 1) {
         alive = true
-        fall = Math.max(0, (u - 0.48) / 0.52)
+        fall = Math.min(0.999, Math.max(0, (u - 0.47) / 0.4))
       }
       if (u >= 0 && u < 1) {
         if (cue.actor === index) {
@@ -162,6 +162,8 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
     }
     if (cue.kind === 'heal' && cue.target === index && u >= 0 && u < 1) healing = Math.sin(Math.PI * u)
   }
+  // How a body goes down: onto its back, onto its face, or twisted round.
+  const style = unit.yielded ? 1 : (unit.pos * 7 + index * 5) % 3
   const { lunge, wind, swing } = strikeCycle(meleeTime)
   crouch = Math.max(crouch, flinch)
   const shot = firingCycle(rigId(unit), fireTime)
@@ -169,5 +171,5 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
   if (unit.hostile && !spotted(t, unit.pos)) alive = false
   if (unit.arrived === t.round && time < track.duration && track.clips.some(c => c.cue.actor >= 0 && t.units[c.cue.actor].hostile))
     alive = false
-  return { x, y, z, angle, pitch, lean, reloadTime, wind, swing, recoilSide, flinch, lunge, gait, kick, hit, healing, alive, fall, stride, run, crouch, fireTime, shot }
+  return { x, y, z, angle, pitch, lean, reloadTime, wind, swing, recoilSide, flinch, lunge, gait, kick, hit, healing, alive, fall, style, stride, run, crouch, fireTime, shot }
 }

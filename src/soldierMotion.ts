@@ -71,7 +71,7 @@ export function impactCycle(t: number) {
 }
 
 export function collapse(fall: number) {
-  const buckle = smooth(fall / 0.62)
-  const roll = smooth((fall - 0.28) / 0.72)
+  const buckle = smooth(fall / 0.42)
+  const roll = smooth((fall - 0.2) / 0.6)
   return { buckle, roll, drop: 0.213 * buckle + 0.075 * roll }
 }

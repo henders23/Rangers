@@ -91,6 +91,30 @@ export class ActionCamera {
       }
     }
   }
+  // Bulkhead tiles the lens has to see across during this take.
+  sightlines(t: Tactical) {
+    const open = new Set<number>()
+    const walls = t.walls.map((p) => [p, tileX(p, t.field), tileZ(p, t.field)])
+    for (const { cue, start, length } of this.track.clips) {
+      const ends = [cue.actor, 'target' in cue ? cue.target : -1].filter((i) => i >= 0)
+      for (const u of [0.02, 0.3, 0.45, 0.48, 0.75, 0.98]) {
+        const time = start + length * u
+        if (!this.sample(t, time, 16 / 9)) continue
+        const from = this.camera.position.clone()
+        const marks = ends.map((i) => pose(t, i, this.track, time)).map((p) => [p.x, p.z])
+        if (cue.kind === 'blast') for (const x of [-1.6, 0, 1.6]) for (const z of [-1.6, 0, 1.6])
+          marks.push([tileX(cue.to, t.field) + x, tileZ(cue.to, t.field) + z])
+        for (const [x, z] of marks) {
+          const dx = x - from.x, dz = z - from.z, span = dx * dx + dz * dz || 1
+          for (const [p, wx, wz] of walls) {
+            const k = clamp(((wx - from.x) * dx + (wz - from.z) * dz) / span)
+            if (Math.hypot(from.x + dx * k - wx, from.z + dz * k - wz) < 0.95) open.add(p)
+          }
+        }
+      }
+    }
+    return open
+  }
   sample(t: Tactical, time: number, aspect: number) {
     const { clips, duration } = this.track
     const i = clips.findIndex((c) => time < c.start + c.length)
@@ -169,10 +193,12 @@ export class ActionCamera {
         outcome = cue.attack === 'suppress' ? 'Pinned' : cue.execution ? 'Executed' : cue.down ? (actor.hostile ? 'Ranger down' : 'Enemy down') : cue.hit ? 'Hit' : 'Miss'
     } else return
     // Recoil, impacts and explosions reach the operator.
+    let shock = 0
     const jolt = (at: number, force: number, decay: number) => {
       const age = u - at
       if (age < 0 || age > decay) return
       const k = force * (1 - age / decay) ** 2, s = time * 0.071
+      shock = Math.max(shock, Math.min(1, k * 14))
       camera.position.add(new T.Vector3(Math.sin(s * 1.7) * k, Math.sin(s * 2.3 + 1) * k, Math.sin(s * 1.3 + 2) * k))
       camera.rotateZ(Math.sin(s * 2.1) * k * 0.5)
       camera.fov -= k * 30
@@ -187,6 +213,7 @@ export class ActionCamera {
     return {
       index: i,
       cue,
+      jolt: shock,
       beat,
       actor: actor.name,
       enemy: actor.hostile,
@@ -223,9 +250,11 @@ export class Gunfire extends T.Group {
       const pop = clamp(1 - age / 0.055)
       if (age >= 0 && pop > 0) {
         const tip = source.clone().addScaledVector(direction, 0.05)
-        puffs.push({ at: tip, size: 0.36 * (0.6 + 0.4 * pop), color: 0xffcf90, alpha: pop, add: 1, bright: 1.7, mask: Mask.star, turn: seed })
-        puffs.push({ at: tip, along: direction.clone().multiplyScalar(0.42 * pop), size: 0.13, color: 0xffb35c, alpha: pop, add: 1, bright: 2.4 })
-        puffs.push({ at: tip, size: 1.3, color, alpha: 0.4 * pop, add: 1 })
+        puffs.push({ at: tip, size: 0.2 * (0.6 + 0.4 * pop), color: 0xffd9a0, alpha: pop, add: 1, bright: 3, mask: Mask.star, turn: seed + Math.floor(age * 60) })
+        const across = right(direction)
+        for (const [bend, reach] of [[0.16, 0.24], [-0.2, 0.2], [0.02, 0.36]])
+          puffs.push({ at: tip, along: direction.clone().multiplyScalar(reach * (0.7 + 0.5 * noise(seed + bend))).addScaledVector(across, bend * reach).setY(bend * 0.12), size: 0.075, color: 0xffa040, alpha: pop, add: 1, bright: 3.2 })
+        puffs.push({ at: tip, size: 0.9, color, alpha: 0.12 * pop, add: 1 })
         flash.at.copy(tip).setY(tip.y + 0.12)
         flash.color = 0xffb878
         flash.power = 16 * pop
@@ -235,8 +264,8 @@ export class Gunfire extends T.Group {
         const head = clamp(age / 0.165), span = source.distanceTo(aim)
         const tail = Math.max(0, head - Math.min(0.85, 1.5 / span))
         const start = source.clone().lerp(aim, tail), run = aim.clone().sub(source)
-        puffs.push({ at: start, along: run.clone().multiplyScalar(head - tail), size: 0.075, color, alpha: 0.95, add: 1, bright: 2.2 })
-        puffs.push({ at: source.clone().lerp(aim, tail + (head - tail) * 0.45), along: run.multiplyScalar((head - tail) * 0.55), size: 0.034, color: 0xfff3dc, alpha: 1, add: 1, bright: 3 })
+        puffs.push({ at: start, along: run.clone().multiplyScalar(head - tail), size: 0.05, color, alpha: 0.7, add: 1, bright: 2 })
+        puffs.push({ at: source.clone().lerp(aim, tail + (head - tail) * 0.45), along: run.multiplyScalar((head - tail) * 0.55), size: 0.02, color: 0xfff3dc, alpha: 1, add: 1, bright: 5 })
       }
       if (age > 0.01)
         for (let i = 0; i < 6; i++) {
@@ -272,18 +301,29 @@ export class Gunfire extends T.Group {
         const heavy = cue.down ? 1 : 0.55
         const wet = struck !== 'machine'
         const pop = clamp(1 - age / 0.05)
-        puffs.push({ at: aim, size: wet ? 0.26 : 0.55, color: 0xffc27a, alpha: pop, add: 1, bright: 2, mask: Mask.star, turn: seed })
+        puffs.push({ at: aim, size: wet ? 0.12 : 0.45, color: 0xffc27a, alpha: pop * (wet ? 0.6 : 1), add: 1, bright: 2, mask: wet ? Mask.glow : Mask.star, turn: seed })
         flash.at.copy(aim)
         flash.color = 0xff9040
         flash.power = Math.max(flash.power, (wet ? 5 : 14) * pop)
         if (wet) {
           const shade = fluids[struck]
-          for (let i = 0; i < 9 * heavy; i++) {
+          for (let i = 0; i < 4; i++) {
             const grow = 1 - (1 - clamp(age * 5)) ** 3
             puffs.push({ at: aim.clone().addScaledVector(direction, grow * (0.08 + 0.34 * noise(i + seed))).add(new T.Vector3((noise(i * 3) - 0.5) * 0.3 * grow, (noise(i * 5) - 0.4) * 0.3 * grow - age * 0.25, (noise(i * 9) - 0.5) * 0.3 * grow)),
-              size: (0.16 + 0.42 * grow) * (0.6 + noise(i)), color: shade, alpha: 0.62 * heavy * clamp(1 - age / 0.4), mask: Mask.smoke, turn: i * 2 })
+              size: (0.16 + 0.42 * grow) * (0.6 + noise(i)), color: shade, alpha: 0.42 * heavy * clamp(1 - age / 0.22), mask: Mask.smoke, turn: i * 2 })
           }
-          spray(Math.round(34 * heavy), shade, 1.7, 0.034, 0, 40, 0.8, 0.5)
+          // Thick ropes thrown out along the line of the round.
+          for (let i = 0; i < 12 * heavy; i++) {
+            const k = 0.5 + 1.5 * noise(seed + i * 3), across = right(direction)
+            const flight = direction.clone().multiplyScalar(1.5 * k).addScaledVector(across, (noise(seed + i) - 0.5) * 1.5).setY(0.2 + 1.3 * noise(seed + i * 7))
+            const at = aim.clone().addScaledVector(flight, time)
+            at.y -= 4.9 * time * time
+            const fade = clamp(1 - age / (0.2 + 0.2 * noise(i)))
+            if (at.y < aim.y - 0.5 || !fade) continue
+            flight.y -= 9.8 * time
+            puffs.push({ at, along: flight.multiplyScalar(-0.075), size: 0.022 + 0.022 * noise(i + 5), color: shade, alpha: 0.95 * fade })
+          }
+          spray(Math.round(26 * heavy), shade, 1.7, 0.02, 0, 40, 1.1, 0.4)
           spray(melee ? 0 : 6, 0xffb35c, 2.6, 0.018, 1, 90, -0.4, 0.2)
         } else {
           spray(Math.round(40 * heavy), 0xffbf62, 3, 0.024, 1, 140, -0.2, 0.42)
@@ -307,18 +347,22 @@ export class Stains extends Particles {
   constructor() {
     super(120, true)
   }
-  paint(t: Tactical, poses: ReturnType<typeof pose>[]) {
+  paint(t: Tactical, poses: ReturnType<typeof pose>[], scars: Iterable<number> = []) {
     this.begin()
+    for (const p of scars)
+      this.push({ at: point(t.field, p, 0.024), size: 2.7, color: 0x040302, alpha: 0.85, mask: Mask.scorch, turn: p * 1.7, flat: true })
     for (const p of t.field?.broken ?? [])
       this.push({ at: point(t.field, p, 0.026), size: 1.7, color: 0x050403, alpha: 0.72, mask: Mask.smoke, turn: p, flat: true })
     poses.forEach((p, i) => {
-      if (!p.alive || p.fall <= 0.35) return
+      if (!p.alive || p.fall <= 0.12) return
       const kind = flesh(t.units[i].body)
-      const grow = smooth((p.fall - 0.35) / 0.65)
+      const grow = smooth((p.fall - 0.12) / 0.88)
       const at = (back: number, side: number, y: number) =>
         new T.Vector3(p.x - Math.sin(p.angle) * back + Math.cos(p.angle) * side, p.y + y, p.z - Math.cos(p.angle) * back - Math.sin(p.angle) * side)
-      this.push({ at: at(0.42, 0.04, 0.03), size: 0.92 * grow, color: fluids[kind], alpha: 0.94, mask: Mask.splat, turn: i * 2.4, flat: true })
-      this.push({ at: at(0.72, -0.1, 0.034), size: 1.25 * grow, color: fluids[kind], alpha: 0.66, mask: Mask.splat, turn: i * 5 + 1, flat: true })
+      // Thrown behind at the instant of the hit, then a pool that spreads.
+      const way = p.style === 1 ? -1 : 1
+      this.push({ at: at(0.95, 0.12, 0.03), size: 1.1, color: fluids[kind], alpha: 0.8 * clamp(grow * 6), mask: Mask.splat, turn: i * 5 + 1, flat: true })
+      this.push({ at: at(0.3 * way, 0.04, 0.034), size: 0.25 + 0.95 * grow, color: fluids[kind], alpha: 0.95 * clamp(grow * 3), mask: Mask.pool, turn: i * 2.4, flat: true })
     })
     this.end()
   }

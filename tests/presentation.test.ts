@@ -109,7 +109,7 @@ test('a finishing strike connects at impact, then buckles the knees and rolls th
   assert.equal(at(3, 0.45).hit, 0)
   assert.ok(at(3, 0.55).hit > 0.9)
   assert.equal(film.sample(t, track.duration * 0.55, 4 / 3)?.beat, 'Finishing strike')
-  const start = collapse(at(3, 0.59).fall)
+  const start = collapse(at(3, 0.53).fall)
   assert.ok(start.buckle > 0 && start.roll === 0)
   assert.ok(collapse(at(3, 0.98).fall).roll > 0.95)
   assert.equal(at(3, 1).fall, 1)

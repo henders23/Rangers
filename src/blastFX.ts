@@ -9,8 +9,8 @@ const clamp = (n: number) => T.MathUtils.clamp(n, 0, 1)
 export class BlastFX extends T.Group {
   readonly flash = dark()
   private frag = new T.Mesh(new T.IcosahedronGeometry(0.06, 1), new T.MeshStandardMaterial({ color: 0x4c5648, metalness: 0.4, roughness: 0.5 }))
-  private debris = new T.InstancedMesh(new T.DodecahedronGeometry(0.5), new T.MeshStandardMaterial({ color: 0x2a2826, roughness: 0.9 }), 30)
-  private puffs = new Particles(150)
+  private debris = new T.InstancedMesh(new T.DodecahedronGeometry(0.5), new T.MeshStandardMaterial({ color: 0x2a2826, roughness: 0.9 }), 60)
+  private puffs = new Particles(190)
   constructor() {
     super()
     this.visible = false
@@ -57,9 +57,9 @@ export class BlastFX extends T.Group {
     const pop = clamp(1 - progress / 0.14)
     this.flash.at.copy(center).setY(center.y + 0.5)
     this.flash.color = 0xff9440
-    this.flash.power = 130 * big * clamp(1 - progress / 0.5) ** 2
-    puffs.push({ at: center, size: 4.6 * big, color: 0xffb066, alpha: pop * 0.85, add: 1, bright: 2 })
-    puffs.push({ at: center, size: 2.3 * big, color: 0xfff0cc, alpha: pop, add: 1, bright: 3, mask: Mask.star, turn: to })
+    this.flash.power = 70 * big * clamp(1 - progress / 0.5) ** 2
+    puffs.push({ at: center, size: 3 * big, color: 0xffb066, alpha: pop * 0.4, add: 1, bright: 2 })
+    puffs.push({ at: center, size: 1.1 * big, color: 0xfff0cc, alpha: pop, add: 1, bright: 4 })
     // A dust ring races along the floor ahead of the smoke.
     for (let i = 0; i < 18; i++) {
       const a = i / 18 * 6.283 + noise(i) * 0.3
@@ -70,12 +70,12 @@ export class BlastFX extends T.Group {
     for (let i = 0; i < 30; i++) {
       const a = noise(i + 11) * 6.283, up = noise(i + 23), out = (0.25 + 0.7 * noise(i + 37)) * (1.1 - up * 0.6)
       const spread = big * (1 - (1 - clamp(progress * 1.5)) ** 4)
-      const p = new T.Vector3(center.x + Math.cos(a) * out * spread, center.y + (up * 1.05 + 0.3 * progress) * spread, center.z + Math.sin(a) * out * spread)
-      const heat = clamp(1 - progress / (0.24 + 0.24 * noise(i + 61)))
+      const p = new T.Vector3(center.x + Math.cos(a) * out * spread, center.y + (up * 1.05 + 0.9 * progress * progress + 0.3 * progress) * spread, center.z + Math.sin(a) * out * spread)
+      const heat = clamp(1 - progress / (0.36 + 0.3 * noise(i + 61)))
       const scale = (0.55 + 0.55 * noise(i + 71)) * big * (0.55 + 0.9 * Math.sqrt(progress))
-      puffs.push({ at: p, size: scale, color: 0x15120f, alpha: 0.75 * clamp((1 - progress) * 1.7) * clamp(progress * 14), mask: Mask.smoke, turn: i + progress * (noise(i) - 0.5) })
-      if (heat > 0) puffs.push({ at: p, size: scale * 0.92, color: heat > 0.72 ? 0xffd48a : heat > 0.35 ? 0xff7a22 : 0x7a2a08,
-        alpha: heat ** 0.8, add: 0.6 + 0.3 * heat, mask: Mask.smoke, turn: i * 2 - progress, bright: 0.8 + 1.8 * heat })
+      puffs.push({ at: p, size: scale * (1 + 0.5 * progress), color: progress > 0.5 ? 0x2c2825 : 0x15120f, alpha: 0.8 * clamp((1 - progress) * 1.7 + 0.25) * clamp(progress * 14), mask: Mask.smoke, turn: i + progress * (noise(i) - 0.5) })
+      if (heat > 0) puffs.push({ at: p, size: scale * 0.92, color: heat > 0.8 ? 0xffb050 : heat > 0.3 ? 0xff5a10 : 0xb03004,
+        alpha: heat ** 0.8, add: 0.35 + 0.4 * heat, mask: Mask.smoke, turn: i * 2 - progress, bright: 0.7 + 1.7 * heat })
     }
     for (let i = 0; i < 40; i++) {
       const a = noise(i + 101) * 6.283, speed = big * (2.4 + 4.6 * noise(i + 131)), climb = 1 + 4.4 * noise(i + 151)

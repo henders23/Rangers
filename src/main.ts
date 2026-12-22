@@ -1738,7 +1738,7 @@ function startFilm(t: Tactical) {
     <div class="actionTop">${icon(Film)}<small>Action camera</small><i></i><span>${t.drill ? formations[t.force].name + ' drill' : mission.title}</span>
     ${btn('skip', 'Skip [Space] ' + icon(SkipForward), 'secondary')}</div>
     <div class="actionBottom"><small></small><h3></h3><strong></strong><div class="actionProgress"></div></div></div>`
-  view.beginAction(t)
+  view.beginAction(t, action.sightlines(t))
   const hud = ui.querySelector<HTMLElement>('.actionBottom')!
   return { action, t, hud, elapsed: 0, last: 0, sounded: new Set<string>() }
 }

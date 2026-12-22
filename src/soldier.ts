@@ -4,7 +4,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
 import { rigId } from './opposition.ts'
 import type { pose } from './playback.ts'
-import { bone, collapse, legPose, reloadCycle, weapons } from './soldierMotion.ts'
+import { bone, collapse, legPose, reloadCycle, smooth, weapons } from './soldierMotion.ts'
 import type { Unit } from './tactics.ts'
 import { paints, visors } from './training.ts'
 
@@ -261,6 +261,8 @@ function biped(u: Unit, kit: Kit, folder: string) {
   const grip = v(), pole = v(), joint = v(), target = v()
   const shoulderY = at.RightArm.y, shoulderX = -at.RightArm.x
   const front = v().set(0, 0, 1), back = v().set(0, 0, -1)
+  const planted = v()
+  const pivot = v(), undo = new T.Quaternion(), rest3 = v()
   const legLength = at.LeftUpLeg.y - at.LeftFoot.y
   const large = kit.body === 'titan'
   const oneHanded = kit.weapon === 'blade'
@@ -269,6 +271,12 @@ function biped(u: Unit, kit: Kit, folder: string) {
     const { run, stride, crouch, shot } = p
     const reload = reloadCycle(p.reloadTime)
     const { buckle, roll } = collapse(p.fall)
+    // Go limp: the rifle leaves the hands and the head follows late.
+    const limp = smooth((p.fall - 0.22) / 0.4)
+    const late = smooth((p.fall - 0.4) / 0.5)
+    const settled = smooth((p.fall - 0.62) / 0.38)
+    const thud = p.fall > 0.74 && p.fall < 1 ? Math.abs(Math.sin((p.fall - 0.74) * 24)) * (1 - p.fall) * 0.09 : 0
+    const forward = p.style === 1 ? 1 : -1
     const side = p.recoilSide || 1
     const strike = p.wind + p.lunge
     const sway = run * Math.sin(2 * Math.PI * stride)
@@ -280,8 +288,16 @@ function biped(u: Unit, kit: Kit, folder: string) {
     const low = kneel ? 0.2 : Math.max(crouch * (1 - roll), 0.6 * buckle * (1 - 0.85 * roll))
 
     // The body topples from the ankles once the knees have given way.
-    root.rotation.set(-1.58 * roll * roll, 0, side * 0.14 * roll)
-    root.position.set(0, 0.062 * roll * kit.height, 0)
+    root.rotation.set(forward * 1.52 * roll + (forward > 0 ? 0.03 : 0), 0, side * (p.style === 2 ? 0.5 * roll * (1 - 0.4 * settled) : 0.12 * roll))
+    root.rotation.order = 'YXZ'
+    root.rotation.y = p.style === 2 ? side * 1.1 * smooth((p.fall - 0.05) / 0.7) : side * 0.18 * roll
+    // The hips drop almost straight down and everything else hangs off them.
+    pivot.set(0, at.Hips.y * kit.height, 0)
+    const drop = Math.max(roll, 0.55 * buckle)
+    root.position.copy(pivot).applyEuler(root.rotation).negate()
+    root.position.y += T.MathUtils.lerp(at.Hips.y, forward > 0 ? 0.1 : 0.085, roll) * kit.height + thud
+    root.position.z += -forward * -0.2 * drop
+    undo.copy(root.quaternion).invert()
 
     const settle = legLength * (0.03 + 0.4 * low) + 0.035 * run + 0.014 * bob - 0.0035 * breath + 0.1 * buckle * (1 - roll)
     spin.Hips.copy(turnOf(0.1 * run + 0.12 * low, -0.24 * (1 - run) + 0.16 * sway, 0.03 * sway))
@@ -293,7 +309,7 @@ function biped(u: Unit, kit: Kit, folder: string) {
 
     // Standing soldiers blade the torso so both hands can reach the weapon.
     const lean = p.lean * 0.4
-    const blade = oneHanded ? 0.1 : -(0.42 - 0.12 * run)
+    const blade = (oneHanded ? 0.1 : -(0.42 - 0.12 * run)) * (1 - limp)
     turnOf(0.06 + 0.26 * p.lunge + 0.24 * run + 0.2 * low + 0.05 * aim - 0.42 * p.hit - shot.kick * spec.climb * 0.5 +
       0.3 * buckle * (1 - 1.3 * roll) + 0.1 * reload.lift, blade - 0.13 * sway + 0.5 * p.swing + side * 0.4 * p.hit + 0.1 * reload.lift,
       0.04 * sway - lean - side * 0.2 * p.hit, torso)
@@ -301,7 +317,7 @@ function biped(u: Unit, kit: Kit, folder: string) {
       follow(name)
       spin[name].copy(spin.Hips).slerp(torso, k)
     }
-    turnOf(0.1 * low - p.pitch * 0.7 + 0.1 * aim + 0.36 * reload.lift + 0.4 * p.flinch - 0.45 * p.hit + 0.3 * buckle * (1 - 1.8 * roll),
+    turnOf((forward > 0 ? -0.35 * roll + 0.5 * late : 0.55 * roll - 0.6 * late) + 0.1 * low - p.pitch * 0.7 + 0.1 * aim + 0.36 * reload.lift + 0.4 * p.flinch - 0.45 * p.hit + 0.3 * buckle * (1 - 1.8 * roll),
       0.1 * Math.sin(phase * 0.37) * (1 - aim) * (1 - run) - 0.09 * aim + side * 0.3 * p.hit - 0.3 * p.swing,
       -0.13 * aim - lean * 0.5, gaze)
     follow('Neck')
@@ -327,6 +343,13 @@ function biped(u: Unit, kit: Kit, folder: string) {
       const pitch = leg.thigh + leg.knee + leg.ankle
       target.y += Math.max(0, Math.sin(pitch)) * 0.05
       const upper = rest(hipName, kneeName), lower = rest(kneeName, footName)
+      if (roll > 0 && !kneel) {
+        // Boots stay on the deck while the body goes over, then slide out.
+        planted.set(s * 0.1, at[footName].y * kit.height, s * 0.09 - forward * 0.12 * settled)
+        planted.sub(root.position).applyQuaternion(undo).divideScalar(kit.height)
+        rest3.set(target.x + s * (0.04 + 0.05 * p.style), at.Hips.y - legLength * (s > 0 ? 0.97 : 0.8), forward > 0 ? -0.02 : 0.02)
+        target.lerp(planted.lerp(rest3, settled), Math.min(1, roll * 4))
+      }
       if (kneel) target.set(spot[hipName].x + s * 0.02, T.MathUtils.lerp(target.y, 0.07, kneel), spot[hipName].z - lower.length() * 0.94 * kneel)
       pole.set(s * (0.14 + 0.2 * low), 0, 1)
       if (kneel) pole.set(s * 0.1, -0.4, 1)
@@ -364,6 +387,14 @@ function biped(u: Unit, kit: Kit, folder: string) {
     grip.sub(at.Spine2).applyQuaternion(qa.copy(torso).multiply(qb)).add(spot.Spine2)
     weapon.position.copy(grip)
     weapon.quaternion.copy(barrel)
+    if (limp > 0) {
+      // It clatters down beside them and stays where it stops.
+      planted.set(-0.34 * side - 0.05, 0.035, 0.22 * -forward + 0.1)
+      planted.sub(root.position).applyQuaternion(undo).divideScalar(kit.height)
+      rest3.copy(grip)
+      weapon.position.lerp(planted, limp)
+      weapon.quaternion.slerp(turnOf(0, 0.9 * side, Math.PI / 2 * side, qb).premultiply(undo), limp)
+    }
 
     for (const { side: name, s, palm, f, n } of hands) {
       const shoulder = name + 'Shoulder', armName = name + 'Arm', elbow = name + 'ForeArm', hand = name + 'Hand'
@@ -425,6 +456,13 @@ function biped(u: Unit, kit: Kit, folder: string) {
         }
       }
       const upper = rest(armName, elbow), lower = rest(elbow, hand)
+      if (limp > 0 && !kneel) {
+        // Arms trail behind the fall and land wherever they land.
+        const up = p.style === 2 ? (s === side ? 0.9 : 0.1) : s > 0 ? 0.55 : 0.05
+        rest3.set(s * (0.3 - 0.1 * up), -0.34 + 0.55 * up + 0.3 * Math.sin(Math.PI * roll), forward * (0.02 - 0.24 * Math.sin(Math.PI * roll)))
+        rest3.applyQuaternion(torso).add(spot[armName])
+        wrist.lerp(rest3, limp)
+      }
       pole.set(s * (0.55 + (large ? 0.4 : 0)), -1, -0.35 + 0.2 * run)
       if (kneel) pole.set(s, 0.1, 0.15)
       const end = bend(spot[armName], wrist, upper.length(), lower.length(), pole, joint)
@@ -466,6 +504,7 @@ function drone(u: Unit, kit: Kit, folder: string) {
   return {
     holder,
     animate(p: Pose, phase: number) {
+      eye.visible = p.fall < 0.3
       hull.position.set(0, 0.56 + 0.04 * Math.sin(phase * 1.35), -p.kick * 0.09)
       hull.rotation.set(-p.pitch + 0.19 * Math.abs(p.gait) - 0.24 * p.kick, 0, 0.05 * Math.sin(phase) - 0.44 * p.hit)
       return muzzle

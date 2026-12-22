@@ -7,6 +7,7 @@ import type { system } from './survey.ts'
 import { Effects, lossEffect } from './effects.ts'
 import { flesh, type Flash } from './particles.ts'
 import * as T from 'three'
+import { FilmStock } from './filmStock.ts'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { type Ship } from './campaign.ts'
@@ -64,6 +65,9 @@ for (const [x, z, color] of [[-5, 2, 0x51caff], [4, -2, 0xff8331]]) {
 // Muzzle flashes and explosions share one lamp, always present at zero.
 const flashLamp = new T.PointLight(0xffb878, 0, 7, 1.8)
 deckLights.add(flashLamp)
+// A bounce card beside the lens keeps faces readable between the bulkheads.
+const bounce = new T.PointLight(0xffe4c8, 0, 8, 1.6)
+deckLights.add(bounce)
 function lampAt(flash?: Flash) {
   flashLamp.intensity = flash?.power ?? 0
   if (flash?.power) {
@@ -94,18 +98,27 @@ let reflections: T.Texture | undefined
 function grade(next: 'space' | 'board' | 'film' | 'set', outdoors = false) {
   const deck = next !== 'space' && !lightMode
   renderer.toneMapping = deck ? T.ACESFilmicToneMapping : T.NoToneMapping
-  renderer.toneMappingExposure = next === 'film' ? 1.08 : next === 'set' ? 1.15 : 1.22
+  renderer.toneMappingExposure = next === 'film' ? 1.45 : next === 'set' ? 1.15 : 1.22
   if (deck) reflections ??= workshop()
   scene.environment = deck ? reflections! : null
-  scene.environmentIntensity = next === 'set' ? 0.32 : 0.55
+  scene.environmentIntensity = next === 'set' ? 0.32 : next === 'film' ? 0.36 : 0.55
   const film = next === 'film'
-  sky.intensity = deck ? (film ? 0.55 : 1) : 1.85
+  sky.intensity = deck ? (film ? 1.25 : 1) : 1.85
   sky.color.setHex(deck ? 0xd5dde2 : 0xe1efff)
   sky.groundColor.setHex(deck ? 0x3a332c : 0x475e85)
-  keyLight.intensity = deck ? (film ? 4.2 : 4.6) : 4.3
+  keyLight.intensity = deck ? (film ? 3.5 : 4.6) : 4.3
   keyLight.color.setHex(film ? 0xffd9ab : 0xffe7bf)
-  coolLight.intensity = deck ? 1.1 : 2.4
-  backLight.intensity = deck ? 1.5 : 2
+  coolLight.intensity = deck ? (film ? 0.6 : 1.1) : 2.4
+  coolLight.color.setHex(film ? 0x8fa3b0 : 0x81b9ff)
+  deckLights.children.forEach((l, i) => {
+    if (i > 1 || !(l instanceof T.PointLight)) return
+    l.color.setHex(film ? [0x7f97a0, 0xd07a3c][i] : [0x51caff, 0xff8331][i])
+    l.intensity = film ? [12, 17][i] : 23
+    // Hang them above the bulkheads for close-ups.
+    l.position.y = film ? 3.5 : 2.3
+    l.distance = film ? 12 : 9
+  })
+  backLight.intensity = deck ? (film ? 2.4 : 1.5) : 2
   scene.fog = film ? new T.Fog(outdoors ? 0x6f665c : 0x0d1114, outdoors ? 9 : 5, outdoors ? 46 : 27) : null
   scene.background = film ? new T.Color(outdoors ? 0x6f665c : 0x0d1114) : null
 }
@@ -361,11 +374,12 @@ export function survey(sys: ReturnType<typeof system>) {
 }
 const interior = new Interior()
 const gunfire = new Gunfire()
-export function beginAction(t: Tactical) {
+let film: FilmStock | undefined
+export function beginAction(t: Tactical, sightlines?: Set<number>) {
   document.querySelectorAll('.beam').forEach((el) => el.remove())
   canvas.classList.add('filming')
   stage.add(gunfire)
-  interior.film(t, lightMode)
+  interior.film(t, lightMode, sightlines)
   grade('film', t.terrain >= 0 || t.field?.site === 'outpost')
   resize()
 }
@@ -376,12 +390,16 @@ export function drawAction(t: Tactical, action: ActionCamera, time: number) {
   gunfire.visible = sample.cue.kind === 'fire'
   if (sample.cue.kind === 'fire') gunfire.paint(sample.cue, sample.u, sample.enemy, muzzle, t.units[sample.cue.actor].id, t.field, flesh(t.units[sample.cue.target].body))
   lampAt(sample.cue.kind === 'fire' ? gunfire.flash : interior.flash)
-  renderer.render(scene, action.camera)
+  bounce.intensity = 3.2
+  bounce.position.copy(action.camera.position).y += 0.9
+  if (lightMode) renderer.render(scene, action.camera)
+  else (film ??= new FilmStock(renderer, scene)).render(action.camera, time / 1000, sample.jolt)
   return sample
 }
 export function endAction() {
   canvas.classList.remove('filming')
   stage.remove(gunfire)
+  bounce.intensity = 0
   lampAt()
   grade('board')
   resize()
@@ -533,6 +551,11 @@ export function draw(now: number, animate: boolean) {
   if (mode === 'survey') orrery.spin(time)
   if (mode === 'cinema') cinema!.paint(sceneTime, sceneProgress, canvas.clientWidth / canvas.clientHeight)
   lastPaint = now
+  if (mode === 'cinema' && !lightMode) {
+    ;(film ??= new FilmStock(renderer, scene)).render(cinema!.camera, sceneTime, 0, 0.88)
+    dirty = false
+    return
+  }
   renderer.render(
     scene,
     mode === 'deck' ? deckCamera.camera : mode === 'survey' ? orrery.camera : mode === 'cinema' ? cinema!.camera : perspective,

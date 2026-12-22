@@ -18,10 +18,10 @@ function lattice(x: number, y: number, period: number) {
 const cloud = (x: number, y: number) =>
   0.53 * lattice(x * 4, y * 4, 4) + 0.28 * lattice(x * 9, y * 9, 9) + 0.19 * lattice(x * 19, y * 19, 19)
 
-// Four masks in one sheet: smoke, soft glow, muzzle star and splatter.
+// Six masks in one sheet: smoke, soft glow, muzzle star, splatter, pool, scorch.
 function atlas() {
-  const side = size * 2
-  const pixels = new Uint8Array(side * side * 4)
+  const side = size * 2, tall = size * 3
+  const pixels = new Uint8Array(side * tall * 4)
   const spots = Array.from({ length: 26 }, (_, i) => {
     const a = noise(i + 3) * 6.283, r = 0.3 + 0.55 * noise(i + 47)
     return [Math.cos(a) * r, Math.sin(a) * r, 0.02 + 0.09 * noise(i + 91) * (1.1 - r)]
@@ -35,12 +35,15 @@ function atlas() {
       const glow = clamp(1 - r) ** 2.4
       const rays = Math.abs(Math.cos(a * 2.5 + 0.6)) ** 7 * 0.72 + Math.abs(Math.cos(a * 4 + 1.9)) ** 16 * 0.5
       const star = clamp((clamp(1 - r / (0.2 + rays)) * 1.8 + clamp(1 - r * 3.6)) * clamp((1 - r) * 5))
-      let drop = clamp((0.34 + 0.2 * Math.sin(a * 3 + 1) * Math.sin(a * 5) + 0.22 * (n - 0.5) - r) * 14)
+      // The edge of a pool follows the plates and the dirt, not a circle.
+      const pool = clamp((0.62 + 0.5 * (cloud(u * 0.8 + 0.1, v * 0.8 + 0.3) - 0.5) + 0.12 * Math.sin(a * 2 + 1) - r) * 9)
+      const burn = clamp((0.95 + 0.7 * (n - 0.5) + 0.12 * Math.sin(a * 9) * Math.sin(a * 5) - r) * 1.5)
+      let drop = clamp((0.26 + 0.5 * (cloud(u * 0.9 + 0.4, v * 0.9 + 0.2) - 0.5) - r) * 12)
       for (const [sx, sy, sr] of spots) drop = Math.max(drop, clamp((sr - Math.hypot(px - sx, py - sy)) * 50))
-      for (const [mask, cx, cy] of [[smoke, 0, 0], [glow, 1, 0], [star, 0, 1], [drop, 1, 1]])
+      for (const [mask, cx, cy] of [[smoke, 0, 0], [glow, 1, 0], [star, 0, 1], [drop, 1, 1], [pool, 0, 2], [burn, 1, 2]])
         pixels.set([255, 255, 255, 255 * mask], ((y + cy * size) * side + x + cx * size) * 4)
     }
-  const map = new T.DataTexture(pixels, side, side)
+  const map = new T.DataTexture(pixels, side, tall)
   map.magFilter = T.LinearFilter
   map.minFilter = T.LinearMipmapLinearFilter
   map.generateMipmaps = true
@@ -48,7 +51,7 @@ function atlas() {
   return map
 }
 let sheet: T.DataTexture | undefined
-export const Mask = { smoke: 0, glow: 1, star: 2, splat: 3 } as const
+export const Mask = { smoke: 0, glow: 1, star: 2, splat: 3, pool: 4, scorch: 5 } as const
 
 export type Puff = {
   at: T.Vector3
@@ -112,7 +115,7 @@ void main(){
     vec4 front=projectionMatrix*vec4(view.xy,min(view.z+place.w*.5,-.12),1.);
     gl_Position.z=front.z/front.w*gl_Position.w;
   }
-  vSheet=(position.xy+.5)*.484+.008+vec2(mod(look.y,2.),floor(look.y*.5+.01))*.5;
+  vSheet=((position.xy+.5)*.968+.016+vec2(mod(look.y,2.),floor(look.y*.5+.01)))*vec2(.5,1./3.);
   vShade=shade; vAdd=look.z;
 }`,
       fragmentShader: `

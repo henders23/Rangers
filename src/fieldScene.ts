@@ -14,12 +14,12 @@ const palette = {
   outpost: [0x6d5646, 0x84705c, 0xffc476],
 }
 const biomes = [palette.outpost, [0x6c8390, 0x93a9b1, 0xb4eaf0], [0x3f4d41, 0x647262, 0xb7d68a]]
-const dark = 0x0a121c
-const steel = 0x405162
+const dark = 0x101112
+const steel = 0x45484a
 
 // Mechanical edge modules sit below the walkable deck, so rotating the
 // camera cannot put a foreground wall between a soldier and the player.
-function perimeter(b: Parts, lamp: number, light: boolean, gallery: number) {
+function perimeter(b: Parts, lamp: number, light: boolean, gallery: number, filming: boolean) {
   const add = b.add.bind(b)
   add(b.root, 'armor', 0, -0.36, 0, fieldWidth, 0.43, fieldHeight, 0x141e2e)
   for (let side = 0; side < 4; side++) {
@@ -34,11 +34,11 @@ function perimeter(b: Parts, lamp: number, light: boolean, gallery: number) {
       add(module, 'block', 0, h / 2 - 0.29, 0.08, 0.985, h + 0.52, 0.21, dark)
       add(module, 'armor', 0, h - 0.057, 0.08, 0.956, 0.114, 0.186, steel)
       if (i % 3 === 0) {
-        add(module, 'light', 0, h + 0.006, 0.071, 0.68, 0.018, 0.047, lamp)
+        if (i % 6 === 0 || !filming) add(module, 'light', 0, h + 0.006, 0.071, 0.68, 0.018, 0.047, lamp)
         add(module, 'pool', 0, h + 0.039, -0.08, 1.94, 1, 1.25, lamp)
       }
       add(module, 'block', 0, h - 0.23, 0.19, 0.94, 0.172, 0.052, steel)
-      add(module, 'light', 0, h - 0.23, 0.22, 0.717, 0.037, 0.012, i % 2 ? 0x4fafff : lamp)
+      if (!filming) add(module, 'light', 0, h - 0.23, 0.22, 0.717, 0.037, 0.012, i % 2 ? 0x4fafff : lamp)
       if (light) continue
       for (const s of [-1, 1]) {
         add(module, 'armor', s * 0.39, h / 2 - 0.3, 0.194, 0.114, h + 0.51, 0.12, 0x344254)
@@ -142,7 +142,29 @@ function country(b: Parts, soil: number, rock: number, light: boolean) {
   }
 }
 
-export function buildField(b: Parts, t: Tactical, light: boolean, filming = false) {
+// Bulkheads reach head height and beyond once the camera is down among them.
+function rampart(b: Parts, base: ReturnType<typeof joint>, p: number, light: boolean, clad: number, lamp: number) {
+  const add = b.add.bind(b)
+  add(base, 'block', 0, 1, 0, 0.99, 2, 0.99, steel)
+  add(base, 'armor', 0, 2.03, 0, 1.03, 0.16, 1.03, dark)
+  if (light) return
+  const worn = noise(p + 3)
+  for (let i = 0; i < 4; i++) {
+    const side = joint(base)
+    side.rotation.y = i * Math.PI / 2
+    add(side, 'plating', 0, 0.5, 0.497, 0.86, 0.84, 0.05, worn > 0.7 ? 0x5d4a3a : clad)
+    add(side, 'plating', 0, 1.42, 0.497, 0.86, 0.86, 0.05, worn < 0.3 ? 0x54504a : clad)
+    add(side, 'block', 0, 0.97, 0.51, 0.98, 0.07, 0.06, dark)
+    add(side, 'block', 0.46, 1, 0.5, 0.07, 1.98, 0.09, dark)
+    if ((p + i) % 3 === 0) add(side, 'drum', -0.28, 1, 0.56, 0.07, 2, 0.07, 0x5c4635)
+    if ((p * 5 + i) % 7 === 0) {
+      add(side, 'light', 0.05, 1.76, 0.55, 0.4, 0.05, 0.02, lamp)
+      add(side, 'pool', 0.05, 1.5, 0.535, 1.2, 1, 1.4, lamp).rotation.x = Math.PI / 2
+    }
+  }
+}
+
+export function buildField(b: Parts, t: Tactical, light: boolean, filming = false, sightlines?: Set<number>) {
   const field = t.field!
   const site = field.site
   const outside = site === 'outpost'
@@ -153,7 +175,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
   const add = b.add.bind(b)
   add(b.root, 'block', 0, -0.17, 0, fieldWidth + 0.15, 0.18, fieldHeight + 0.15, dark)
   if (!outside) {
-    perimeter(b, lamp, light, field.gallery)
+    perimeter(b, lamp, light, field.gallery, filming)
     if (site === 'hangar' || site === 'station') {
       const start = field.gallery ? field.gallery + 0.95 : 13.47
       add(b.root, 'stencil', start - fieldWidth / 2, field.gallery ? 0.97 : 0.013, -4.79,
@@ -173,6 +195,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
     const edge = selected ? 0xffba4c : moving ? 0x60ddff : y ? (filming ? 0x2c3338 : 0x458ba2) : seen ? 0x162231 : 0x090f1b
     const face = selected ? 0xb06b2c : moving ? 0x23678a : seen ? floor : 0x1a2535
     const clad = seen ? panel : 0x334255
+    const tall = filming && !sightlines?.has(p)
     const glow = seen ? lamp : 0x455769
     if (field.steps.includes(p)) {
       if (moving) add(base, 'light', 0, 0.047, 0, 0.63, 0.022, 0.105, 0xffde83).rotation.z = 0.448
@@ -216,11 +239,15 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
       if (locked) {
         add(base, 'block', 0, 0.32, 0, 0.84, 0.64, 0.31, dark)
         for (let i = 0; i < 4; i++)
-          add(base, 'block', 0, 0.09 + i * 0.154, 0, 0.8, 0.118, 0.34, seen ? 0xa8622a : 0x5a3a26)
+          add(base, 'block', 0, 0.09 + i * 0.154, 0, 0.8, 0.118, 0.34, seen ? (filming ? 0x5b4632 : 0x8a5a34) : 0x5a3a26)
         add(base, 'light', 0, 0.65, 0, 0.8, 0.023, 0.075, 0xffae38)
         continue
       }
     } else if (t.walls.includes(p)) {
+      if (tall) {
+        rampart(b, base, p, light, clad, lamp)
+        continue
+      }
       add(base, 'block', 0, 0.34, 0, 0.99, 0.68, 0.99, seen ? steel : 0x172332)
       if (!light) for (let i = 0; i < 4; i++) {
         const side = joint(base)
@@ -239,10 +266,15 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
       if (p === field.generator) {
         generator(b, base)
       } else if (field.tanks.includes(p)) {
-        add(base, 'pool', 0, 0.019, 0, 1.51, 1, 1.51, 0xff5212)
-        add(base, 'drum', 0, 0.28, 0, 0.55, 0.56, 0.55, seen ? 0x8f2c1c : 0x4a2626)
-        for (const h of [0.06, 0.46]) add(base, 'drum', 0, h, 0, 0.59, 0.08, 0.59, dark)
-        add(base, 'drum', 0, 0.58, 0, 0.26, 0.09, 0.26, steel)
+        if (!filming) add(base, 'pool', 0, 0.019, 0, 1.51, 1, 1.51, 0xff5212)
+        add(base, 'drum', 0, 0.28, 0, 0.5, 0.56, 0.5, seen ? 0x5a2a20 : 0x4a2626)
+        for (const h of [0.04, 0.2, 0.37, 0.54]) add(base, 'drum', 0, h, 0, 0.535, 0.035, 0.535, h > 0.5 || h < 0.1 ? dark : 0x3b231c)
+        add(base, 'drum', 0.12, 0.575, 0.05, 0.1, 0.05, 0.1, steel)
+        if (filming) {
+          add(base, 'block', 0, 0.285, 0.252, 0.2, 0.12, 0.012, 0x9a7a2c).rotation.z = 0.03
+          add(base, 'block', 0, 0.285, -0.252, 0.2, 0.12, 0.012, 0x9a7a2c)
+          continue
+        }
         add(base, 'hoop', 0, 0.569, 0, 0.47, 1, 0.47, seen ? 0xffaf39 : 0x8a4c37)
         for (const s of [-1, 1])
           add(base, 'light', 0, 0.27, s * 0.272, 0.06, 0.21, 0.025, seen ? 0xffc951 : 0x85503a)
