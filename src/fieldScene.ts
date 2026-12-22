@@ -1,4 +1,4 @@
-import { fieldCells, fieldHeight, fieldWidth, heightAt } from './battlefield.ts'
+import { fieldCells, fieldHeight, fieldWidth, heightAt, type Battlefield } from './battlefield.ts'
 import { noise } from './particles.ts'
 import { joint, type Parts } from './miniatures.ts'
 import { tileX, tileZ } from './playback.ts'
@@ -360,16 +360,16 @@ function bulkhead(b: Parts, base: ReturnType<typeof joint>, t: Tactical, p: numb
   if (!light) {
     const along = solid(1, 0) || solid(-1, 0) ? 0 : Math.PI / 2, run = joint(base)
     run.rotation.y = along
-    const metal = seen ? blend(clad, 0x8f989c, 0.35) : 0x1d2733, deep = seen ? 0x0a0d10 : 0x070b12
+    const metal = seen ? blend(clad, 0x5d666b, 0.42) : 0x18212c, deep = seen ? 0x0a0d10 : 0x070b12
     add(run, 'armor', 0, high + 0.018, 0, 0.98, 0.03, 0.62, seen ? blend(clad, 0x20282e, 0.45) : 0x111a25)
     const kind = Math.floor(noise(p * 13 + 5) * 5)
-    if (kind < 2) for (const z of [-0.12, 0.02, 0.15]) add(run, 'drum', 0, high + 0.06, z, 0.07 + 0.03 * noise(z * 40 + p), 1, 0.08, z > 0.1 ? (seen ? 0x7d4a2c : 0x2a2326) : metal).rotation.z = Math.PI / 2
+    if (kind < 2) for (const z of [-0.12, 0.02, 0.15]) add(run, 'drum', 0, high + 0.06, z, 0.07 + 0.03 * noise(z * 40 + p), 1, 0.08, z > 0.1 ? (seen ? blend(clad, 0x6b3f28, 0.55) : 0x211e22) : metal).rotation.z = Math.PI / 2
     else if (kind === 2) {
       add(run, 'block', 0, high + 0.036, 0, 0.62, 0.01, 0.42, deep)
       for (let k = -3; k <= 3; k++) add(run, 'block', k * 0.085, high + 0.05, 0, 0.03, 0.03, 0.42, metal).rotation.z = 0.5
     } else if (kind === 3) {
       add(run, 'plating', 0, high + 0.045, 0, 0.6, 0.04, 0.46, metal)
-      if (seen) for (let k = -2; k <= 2; k++) add(run, 'block', k * 0.11, high + 0.067, 0.19, 0.05, 0.006, 0.07, 0xb07d2a).rotation.y = 0.5
+      if (seen) for (let k = -2; k <= 2; k++) add(run, 'block', k * 0.11, high + 0.067, 0.19, 0.05, 0.006, 0.07, 0x7d5d2a).rotation.y = 0.5
     } else add(run, 'block', 0, high + 0.036, 0, 0.98, 0.008, 0.05, deep)
   }
   for (const [x, z] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
@@ -387,6 +387,26 @@ function bulkhead(b: Parts, base: ReturnType<typeof joint>, t: Tactical, p: numb
   }
 }
 
+// The open floor, broken up by its walls and doors.
+let plan: { key: Battlefield; rooms: number[][] } | undefined
+function roomsOf(t: Tactical) {
+  if (plan?.key === t.field) return plan!.rooms
+  const shut = new Set([...t.walls, ...t.field!.doors]), rooms: number[][] = []
+  for (const start of fieldCells) {
+    if (shut.has(start)) continue
+    const room = [start]
+    shut.add(start)
+    for (const p of room)
+      for (const n of [p % fieldWidth ? p - 1 : -1, (p + 1) % fieldWidth ? p + 1 : -1, p - fieldWidth, p + fieldWidth])
+        if (n >= 0 && n < fieldWidth * fieldHeight && !shut.has(n)) {
+          shut.add(n)
+          room.push(n)
+        }
+    if (room.length > 5) rooms.push(room)
+  }
+  plan = { key: t.field!, rooms }
+  return rooms
+}
 // With a grenade in hand, where you could walk to is noise.
 export const intent = { aiming: false }
 export function buildField(b: Parts, t: Tactical, light: boolean, filming = false, sightlines?: Set<number>, owner?: string) {
@@ -419,6 +439,20 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
       if (!light) landmark(b, cells ? 'cells' : site, lamp)
     }
   }
+  // Somebody left a light on in each of them, and no two the same.
+  if (!filming && !light && !outside)
+    roomsOf(t).forEach((room, i) => {
+      const spots = room.length > 34 ? [0, 1] : [0]
+      const wide = [...room].sort((a, z) => (a % fieldWidth) - (z % fieldWidth))
+      spots.forEach((n) => {
+        const slice = spots.length > 1 ? wide.slice(n ? wide.length / 2 : 0, n ? undefined : wide.length / 2) : wide
+        const x = slice.reduce((s, p) => s + tileX(p, field), 0) / slice.length, z = slice.reduce((s, p) => s + tileZ(p, field), 0) / slice.length
+        const at = slice.reduce((a, p) => (Math.hypot(tileX(p, field) - x, tileZ(p, field) - z) < Math.hypot(tileX(a, field) - x, tileZ(a, field) - z) ? p : a))
+        const hue = [lamp, 0x4f95c8, 0xc98a5a][(i + n) % 3], size = Math.min(7, 2.4 + Math.sqrt(slice.length) * 0.75)
+        for (const k of [1.3, 1])
+          add(b.root, 'pool', tileX(at, field), heightAt(field, at) + 0.017 - k * 0.003, tileZ(at, field), size * k, 1, size * k, spotted(t, at) ? hue : blend(hue, 0x0a1420, 0.3))
+      })
+    })
   for (const p of fieldCells) {
     const y = heightAt(field, p)
     const base = joint(b.root, tileX(p, field), y, tileZ(p, field))

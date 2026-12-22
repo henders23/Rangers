@@ -217,7 +217,7 @@ export class Surround extends T.Group {
     for (const [parts, material] of [[solid, this.paint], [lit, this.glow], [rock, this.stone]] as const) {
       if (!parts.length) continue
       const whole = mergeGeometries(parts)
-      if (material !== this.glow) dusk(whole, place === 'outpost' ? 0.85 : 0.3, place !== 'outpost')
+      if (material !== this.glow) dusk(whole, place === 'outpost' ? 0.85 : 0.18, place !== 'outpost')
       const mesh = new T.Mesh(whole, material)
       mesh.receiveShadow = material !== this.glow
       mesh.frustumCulled = false
