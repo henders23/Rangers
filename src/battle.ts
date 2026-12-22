@@ -37,6 +37,8 @@ const enemyNames = {
   escort: 'Escort',
   vanguard: 'Vanguard',
 }
+// Whoever the Patrol could spare. They answer to these, not to a number.
+export const patrolNames = ['Second Shift', 'Cold Comfort', 'Long Memory', 'Fair Warning']
 function target(model: Ship, scale: number): Vessel {
   const hp = Math.round((model === 'machine' ? 85 : 70) * scale)
   return {
@@ -62,7 +64,7 @@ export function engage(g: Campaign, m: Mission) {
   if (g.survey.tech[2]) kit.reload--
   const escorts = support(g, m)
   const allyModel: Ship = m.side === undefined ? 'escort' : forces[m.side].model
-  const scale = m.id === 'dawn' ? 1.9 : m.story >= 6 ? 1.6 : m.id === 'seal' ? 1.25 : 1
+  const scale = m.id === 'echo' ? 1.6 : m.id === 'dawn' ? 1.9 : m.story >= 6 ? 1.6 : m.id === 'seal' ? 1.25 : 1
   const armour = g.hard ? 1.25 : 1
   return {
     kit,

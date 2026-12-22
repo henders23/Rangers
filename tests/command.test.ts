@@ -59,7 +59,7 @@ test('loadout changes battery timings, torpedo payloads and room repairs, and re
   step(b, 1.35)
   assert.equal(b.enemies[0].shield, 16)
   fire(b)
-  assert.equal(b.enemies[0].hp, 38)
+  assert.equal(b.enemies[0].max - b.enemies[0].hp, 32)
   assert.equal(b.cooldown, 8)
   strike(b.deck)
   strike(b.deck)

@@ -159,6 +159,7 @@ import {
   canBoard,
   embark,
   disembark,
+  patrolNames,
   type Battle,
 } from './battle.ts'
 import {
@@ -1934,7 +1935,7 @@ function renderBattle(b: Battle) {
     <div><small class="mint">RNS Vanguard</small>
     <div class="meter">Hull ${bar(b.hp, maxHull(g))} ${b.hp}</div>
     <div class="meter">Shield ${bar(b.shield, b.cap, 'blue')} ${b.shield}</div>
-    <small>${mission.side !== undefined ? callsigns[mission.side] + ' · ' + b.allies.join(' / ') + ' HP' : b.allies.map((hp, i) => 'Patrol ' + (i + 1) + ' · ' + hp + ' HP').join(' / ')}</small></div>
+    <small>${mission.side !== undefined ? callsigns[mission.side] + ' · ' + b.allies.join(' / ') + ' HP' : b.allies.map((hp, i) => patrolNames[i % patrolNames.length] + ' ' + (hp || 'lost')).join(' · ')}</small></div>
     <div class="alerts">${locking(b) >= 0 ? '<div class="lock"><strong>' + icon(AlertTriangle) + 'Heavy salvo · ' + b.enemies[locking(b)].name + '</strong>' + bar(lockTime - Math.max(0, b.enemies[locking(b)].timer), lockTime, 'red') + '</div>' : ''}${b.deck.damage.map((d, i) => (d.kind ? btn('damage', icon(d.kind === 'Fire' ? Flame : AlertTriangle) + rooms[i].name + ' · ' + d.kind + ' · ' + (b.deck.teams.includes(i) ? Math.ceil(d.remaining / b.kit.repairs) + 's' : 'Assign crew'), 'alert') : '')).join('')}</div>
     <div class="enemy ${mission.side !== undefined ? 'formation' : ''}">${b.enemies.map((x, i) => btn('focus:' + i, `<strong>${x.name}${mission.side !== undefined ? ' ' + (i + 1) : ''}</strong> ${x.captured ? 'Captured' : x.hp + ' HP / ' + x.shield + ' SH'} ${bar(x.hp, x.max, 'red')}`, 'contact ' + (b.index === i ? 'locked' : ''), !x.hp)).join('')}</div></div>
     <div class="console">

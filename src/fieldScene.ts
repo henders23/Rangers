@@ -135,6 +135,16 @@ function hall(b: Parts, lamp: number, light: boolean, wreck: boolean) {
     }
   }
 }
+// The Veyri grow their cells. This is what they grow them from.
+function crystals(b: Parts, base: ReturnType<typeof joint>, p: number, seen: boolean) {
+  b.add(base, 'rock', 0, 0.06, 0, 0.78, 0.22, 0.74, 0x2a2733).rotation.y = p
+  for (let i = 0; i < 5; i++) {
+    const a = i * 1.257 + p, tall = 0.42 + 0.4 * noise(p * 3 + i)
+    const shard = b.add(base, 'armor', Math.cos(a) * 0.2, tall * 0.42, Math.sin(a) * 0.2, 0.17, tall, 0.17, seen ? (i % 2 ? 0x7a5fc4 : 0x4f7fb4) : 0x37324c)
+    shard.rotation.set(Math.sin(a) * 0.35, a, -Math.cos(a) * 0.35)
+  }
+  b.add(base, 'light', 0, 0.34, 0, 0.09, 0.6, 0.09, seen ? 0xb59cff : 0x4b4470).rotation.y = 0.78
+}
 // One thing per site that you would describe if you had to say where you were.
 function landmark(b: Parts, site: string, lamp: number) {
   const add = b.add.bind(b)
@@ -155,6 +165,24 @@ function landmark(b: Parts, site: string, lamp: number) {
         for (const z of [-0.5, 0.6]) add(spot, 'block', x, 0.28, z, 0.13, 0.62, 0.13, 0x2a2d2e)
       }
       add(spot, 'light', 0.4, 1.68, 0.88, 0.5, 0.05, 0.03, lamp)
+    } else if (site === 'cells') {
+      // Five cells, grown shut. Somebody is sitting in two of them.
+      for (let i = 0; i < 5; i++) {
+        const cell = joint(spot, -3 + i * 1.6, 0, 0.1)
+        add(cell, 'block', 0, 1.1, -0.62, 1.5, 2.3, 0.1, 0x15141c)
+        add(cell, 'armor', 0, 0.06, -0.1, 1.5, 0.14, 1.1, 0x2c2936)
+        for (const s of [-1, 1]) add(cell, 'armor', s * 0.76, 1.15, -0.1, 0.14, 2.4, 1.1, 0x34303f)
+        for (let k = 0; k < 5; k++) {
+          const bar = add(cell, k === 2 ? 'light' : 'armor', -0.56 + k * 0.28, 1.15, 0.42, k === 2 ? 0.05 : 0.11, 2.3, k === 2 ? 0.05 : 0.11, k === 2 ? 0x9f86ff : k % 2 ? 0x6d58ad : 0x4a74a6)
+          bar.rotation.set(0, 0.78, 0.05 * (noise(i * 5 + k) - 0.5))
+        }
+        if (i % 3 === 1) {
+          add(cell, 'dome', 0.1, 0.72, -0.3, 0.24, 0.3, 0.24, 0x4a4038)
+          add(cell, 'armor', 0.1, 0.42, -0.28, 0.42, 0.52, 0.34, 0x4c4436)
+          add(cell, 'armor', 0.1, 0.24, 0.02, 0.4, 0.18, 0.5, 0x3a352d)
+        }
+        add(cell, 'pool', 0, 0.16, 0.1, 1.7, 1, 1.5, 0x7a5cff)
+      }
     } else if (site === 'lab') {
       // Cold sleep. Most of the lamps are out.
       for (let i = 0; i < 8; i++) {
@@ -315,6 +343,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
   const add = b.add.bind(b)
   // On a planet the squad stands on the planet: one stretch of ground, no plates.
   const wild = outside
+  const cells = t.raid === 'hostage'
   if (!wild) add(b.root, 'block', 0, -0.17, 0, fieldWidth + 0.15, 0.18, fieldHeight + 0.15, dark)
   if (!outside) {
     perimeter(b, lamp, light, field.gallery, filming)
@@ -328,7 +357,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
     if (outside) country(b, floor, panel, light)
     else {
       hall(b, lamp, light, site === 'wreck')
-      if (!light) landmark(b, site, lamp)
+      if (!light) landmark(b, cells ? 'cells' : site, lamp)
     }
   }
   for (const p of fieldCells) {
@@ -440,6 +469,8 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
         if (t.terrain === 2 && !light) growth(b, base, p, filming ? 9 : 5)
         for (let j = -1; j <= 1; j++)
           add(base, 'rock', j * 0.27, 0.17, j * -0.13, 0.47, j ? 0.46 : 0.7, 0.56, clad).rotation.z = j
+      } else if (cells) {
+        crystals(b, base, p, seen)
       } else if (site === 'lab') {
         add(base, 'drum', 0, 0.24, 0, 0.64, 0.48, 0.64, clad)
         add(base, 'drum', 0, 0.5, 0, 0.72, 0.08, 0.72, dark)

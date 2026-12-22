@@ -67,7 +67,7 @@ test('screen takes armored hits, hold stops firing and attack does full damage',
   b.enemies[0].shield = 0
   b.enemies[0].generator = 0
   step(b, 3.5, () => 1)
-  assert.equal(b.enemies[0].hp, 59)
+  assert.equal(b.enemies[0].max - b.enemies[0].hp, 11)
   assert.equal(b.shield, 27)
 })
 test('wing holds fire during boarding, preserves orders and is never reinforced mid-battle', () => {
