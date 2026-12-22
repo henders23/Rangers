@@ -193,7 +193,8 @@ export function disembark(b: Battle, taken: boolean) {
     b.event = e.name + ' captured. Squad recovered.'
   } else {
     b.system = 0
-    b.event = 'Squad extracted. Boarding shuttle spent.'
+    b.hp = Math.max(1, b.hp - 15)
+    b.event = 'Squad thrown off. They followed the shuttle home with their guns. −15 hull.'
   }
 }
 
@@ -219,7 +220,7 @@ function hit(b: Battle, damage: number, from: string, torpedo = false) {
     e.gun = Math.max(0, e.gun - damage)
     damage = Math.ceil(damage / 2)
     if (!e.gun) {
-      e.rearm = rearmTime
+      e.rearm = e.model === 'machine' ? rearmTime / 2 : rearmTime
       msg = e.name + ' batteries down. Their crew is already on it.'
     }
   } else if (aim(b) === 2 && e.generator > 0) {
@@ -244,11 +245,11 @@ export const rearmTime = 14
 export const heavy = (e: Vessel) => e.hp > 0 && e.gun > 0 && e.volleys % 3 === 2
 export const locking = (b: Battle) => b.enemies.findIndex((e) => heavy(e) && e.timer <= lockTime)
 export function evade(b: Battle) {
-  if (b.paused || b.boarding || b.thrust > 0 || b.deck.damage[2].kind || outcome(b)) return
+  if (b.paused || b.broadside || b.boarding || b.thrust > 0 || b.deck.damage[2].kind || outcome(b)) return
   b.burn = 1.8
   b.thrust = 9
   b.charge = 0
-  b.event = 'Burning hard. Batteries lost their lock.'
+  b.event = 'Burning hard. Your batteries lost their lock.'
 }
 // The torpedo tubes face forward. Turning breaks the current battery lock.
 export function turnShip(b: Battle) {
@@ -360,7 +361,7 @@ export function step(b: Battle, seconds: number, random = Math.random) {
       const ally = turn % 2 === 0 && !big ? candidates[0] : undefined
       const escort = intercept(b, turn, ally !== undefined)
       // A disabled battery cannot strike the shuttle. Point defense can still hit Vanguard.
-      const damage = e.gun ? Math.round((e.model === 'machine' ? 16 : 13) * (big ? 1.8 : 1)) : 5
+      const damage = e.gun ? Math.round((e.model === 'machine' ? 16 : 13) * (big ? 2 : 1)) : 5
       const piercing = e.model === 'machine' && !e.fired && e.gun > 0
       e.fired = true
       if (escort) {
@@ -388,7 +389,7 @@ export function step(b: Battle, seconds: number, random = Math.random) {
         b.allies[ally] = Math.max(0, b.allies[ally] - damage)
         b.event = 'Ally ' + (ally + 1) + ' took ' + damage + '.'
       } else {
-        const absorbed = Math.min(damage - (piercing ? 6 : 0), b.shield)
+        const absorbed = Math.min(big && e.model === 'alien' ? 0 : damage - (piercing ? 6 : 0), b.shield)
         b.shield -= absorbed
         b.hp = Math.max(0, b.hp - damage + absorbed)
         b.event = e.name + (e.gun ? (big ? ' landed a heavy salvo. −' : ' struck Vanguard for ') : ' point defense hit for ') + damage + '.'

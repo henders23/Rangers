@@ -24,6 +24,8 @@ export const newConduct = () => ({
   open: '',
   // Kneeling enemies still waiting for an answer.
   captives: 0,
+  // What you promised when you had nothing. It comes out of the next job.
+  debt: 0,
   deeds: {} as Record<string, string>,
   trust: [0, 0, 0, 0, 0, 0],
 })
@@ -33,7 +35,7 @@ export const notorious = 6
 export function validConduct(c: Conduct) {
   const nat = (n: number) => Number.isSafeInteger(n) && n >= 0
   return (
-    !!c && [c.mercy, c.dread, c.prisoners, c.executions, c.captives].every(nat) &&
+    !!c && [c.mercy, c.dread, c.prisoners, c.executions, c.captives, c.debt].every(nat) &&
     (c.open === '' || Object.hasOwn(reckonings, c.open)) &&
     !!c.deeds && typeof c.deeds === 'object' && !Array.isArray(c.deeds) &&
     Object.values(c.deeds).every((v) => typeof v === 'string') &&
@@ -56,7 +58,7 @@ export const names = {
 } as const
 export const dismay = (c: Conduct) => ({ unproven: 0, rescuer: 0, reaper: 10, grey: 5 })[name(c)]
 // The share of health at which a cut-off enemy throws down their weapon.
-export const nerve = (c: Conduct) => ({ unproven: 0.5, rescuer: 0.75, reaper: 0.25, grey: 0.5 })[name(c)]
+export const nerve = (c: Conduct) => ({ unproven: 0.45, rescuer: 0.75, reaper: 0.25, grey: 0.45 })[name(c)]
 export const bounty = (c: Conduct, kind: 'rescue' | 'strike') =>
   (kind === 'rescue' ? name(c) === 'rescuer' : name(c) === 'reaper') ? 1.25 : 1
 export const bonds = ['Won’t meet your eye', 'Has doubts', 'Uneasy', 'Follows orders', 'Listens', 'Trusts you', 'Would walk into fire']
@@ -75,6 +77,7 @@ export function brace(g: Campaign, t: Tactical, mission = '') {
       u.devoted = trust === limit
       // They still come. They take their time about it.
       if (trust === -limit) u.ap = 1
+      u.scruple = trust === -limit && (u.id === V || u.id === X)
     }
 }
 
@@ -126,7 +129,7 @@ export const reckonings: Record<string, Reckoning> = {
     options: [
       { id: 'trial', label: 'Put her on trial', detail: 'Hand her over, alive, with witnesses.', mercy: 1, standing: [1, -1], trust: [[R, 1], [V, 1]],
         after: 'She doesn’t argue. She hands the child to Kesh and holds out her wrists. The court sits in spring.' },
-      { id: 'home', label: 'Send her home', detail: 'The war’s over. Somebody has to act like it.', mercy: 2, standing: [1, 1], trust: [[K, 1], [S, 1], [R, -2]],
+      { id: 'home', label: 'Send her home', detail: 'She did six days of the worst thing anyone’s done, and then twenty years of school runs.', mercy: 2, standing: [1, 1], trust: [[K, 1], [S, 1], [R, -2]],
         after: 'Rook doesn’t say a word. He takes his tray to another table, and he keeps taking it there.' },
       { id: 'rook', label: 'Give Rook ten minutes', detail: 'The airlock camera has been faulty all week.', dread: 3, standing: [1, -1], trust: [[R, 2], [X, -1], [K, -2]],
         after: 'It takes him four. He washes his hands for a lot longer. The kid asks where the lady went.' },
@@ -153,7 +156,7 @@ export const reckonings: Record<string, Reckoning> = {
       { id: 'listen', label: 'Leave her running', detail: 'Take the codes it offers, and go.', mercy: 2, standing: [2, 1], trust: [[S, 1], [X, 1]],
         after: 'You stay longer than you meant to. On the way out she tells you to wear a scarf.' },
       { id: 'burn', label: 'Copy the codes and burn the archive', detail: 'Nobody gets to use her voice again. Or anyone’s.', dread: 2, credits: 250, standing: [2, -1], trust: [[A, 1], [V, 1], [S, -1]],
-        after: 'The archive goes up like paper. For a second every radio on the ship says your name.' },
+        after: 'It burns for nine minutes. She talks for six of them. For a second every radio on the ship says your name.' },
     ],
   },
   seal: {
@@ -171,7 +174,7 @@ export const reckonings: Record<string, Reckoning> = {
   },
   witness: {
     heading: 'Seventy years late',
-    text: 'The engineer, Oona Brandt, built the first gate and then climbed into it. She wants to talk to the raiders you took off the wreck, because one of them is her great-grandson. He shot two of her crew.',
+    text: 'The engineer, Oona Brandt, built the first gate and then climbed into it. One raider got off that wreck alive in the back of your shuttle, and she wants to talk to him. He’s her great-grandson. He shot two of her crew.',
     speaker: X, line: 'She has asked me for his blood type. I do not think it is for a transfusion.',
     options: [
       { id: 'meet', label: 'Let them talk', detail: 'You keep the gun on your side of the table.', mercy: 2, trust: [[X, 1], [S, 1]],
@@ -198,7 +201,7 @@ export const reckonings: Record<string, Reckoning> = {
   },
   sanctuary: {
     heading: 'Renegades',
-    text: 'The renegades who held the grove were conscripts. Their officers told them that the crystals eat the dead. There are nineteen left, on their knees, and the Accord’s law for this is an old one.',
+    text: 'The renegades who held the grove were conscripts. Their officers told them that the crystals eat the dead. The ones you met were the rearguard. Nineteen more are on their knees in the lower grove, and the Accord’s law for this is an old one.',
     speaker: K, line: 'I knelt like that once. The officer had a cold. He sneezed, and I ran.',
     options: [
       { id: 'turn', label: 'Let them hear the crystals', detail: 'Some of their own dead are in there. It’ll take time.', mercy: 2, trust: [[K, 2], [S, 1], [A, -1]],
@@ -268,7 +271,7 @@ export const reckonings: Record<string, Reckoning> = {
     options: [
       { id: 'brig', label: 'Feed them and take them in', detail: 'Charter rates, per head. It’s not much.', mercy: 1, credits: 20, trust: [[X, 1]],
         after: 'The brig smells of soup for a week. One of them fixes the galley extractor and won’t say why.' },
-      { id: 'strip', label: 'Take everything and put them off', detail: 'Boots, badges, teeth if they’re gold.', dread: 1, credits: 60, trust: [[A, 1]],
+      { id: 'strip', label: 'Take everything and put them off', detail: 'Boots, badges, teeth if they’re gold.', dread: 1, credits: 30, trust: [[A, 1]],
         after: 'They’ll be picked up in a day or two. Probably. You keep the boots.' },
       { id: 'wall', label: 'No prisoners', detail: 'Page nine. Make sure they hear about it.', dread: 2, trust: [[R, 1], [A, 1], [X, -1], [S, -1]],
         after: 'It’s done before the engines are warm. You leave one alive to tell it. It’s always the youngest.' },
@@ -337,7 +340,7 @@ export function settle(g: Campaign, choice: string) {
   c.open = c.captives ? 'prisoners' : ''
   c.mercy += option.mercy ?? 0
   c.dread += option.dread ?? 0
-  g.credits = Math.max(0, g.credits + (option.credits ?? 0))
+  pay(g, option.credits ?? 0)
   g.hull = Math.max(1, g.hull + (option.hull ?? 0))
   g.command.morale = Math.max(0, Math.min(100, g.command.morale + (option.morale ?? 0)))
   if (option.standing) {
@@ -349,11 +352,36 @@ export function settle(g: Campaign, choice: string) {
   g.log.unshift('Day ' + g.day + '  /  ' + matter!.heading + '. ' + option.label + '.')
   return option
 }
+// Kindness on credit is still on credit.
+function pay(g: Campaign, amount: number) {
+  const left = g.credits + amount
+  g.credits = Math.max(0, left)
+  if (left < 0) g.conduct.debt -= left
+}
+// Wages, fuel and whoever you owe, once the job has paid.
+export function overheads(g: Campaign, earned: number) {
+  const lines: string[] = []
+  const wings = g.fleet.filter((s) => s.active).length
+  const upkeep = g.completed.length < 4 ? 0 : Math.min(Math.round(earned / 2), 200 + 60 * wings)
+  if (upkeep) {
+    g.credits = Math.max(0, g.credits - upkeep)
+    lines.push('Wages, fuel and ammunition · −' + upkeep + ' CR')
+  }
+  const owed = Math.min(g.conduct.debt, g.credits)
+  if (owed) {
+    g.credits -= owed
+    g.conduct.debt -= owed
+    lines.push('Debt collected · −' + owed + ' CR' + (g.conduct.debt ? ' · ' + g.conduct.debt + ' CR still owed' : ''))
+  }
+  return lines
+}
 function sway(c: Conduct, id: number, change: number) {
   c.trust[id] = Math.max(-limit, Math.min(limit, c.trust[id] + change))
 }
 // What the squad did on the deck counts as much as what the captain signs.
-export function account(g: Campaign, t: Tactical) {
+export function account(g: Campaign, t: Tactical, won = true) {
+  // Prisoners on a deck you ran from are not prisoners.
+  if (!won) t.taken = 0
   const c = g.conduct
   c.prisoners += t.taken
   c.executions += t.executed
@@ -367,7 +395,7 @@ export function account(g: Campaign, t: Tactical) {
   const gone = walkouts(g)
   return [
     ...(t.taken ? ['Prisoners taken · ' + t.taken + ' · +' + t.taken * ransom + ' CR'] : []),
-    ...(t.executed ? ['Prisoners shot · ' + t.executed] : []),
+    ...(t.executed ? ['Prisoners shot · ' + t.executed + ' · Page nine +' + Math.min(3, t.executed), t.executed > 1 ? 'IX-7 and Sira won’t look at you' : 'IX-7 disapproves'] : []),
     ...gone,
   ]
 }
@@ -418,7 +446,7 @@ const bills: Record<string, Bill[]> = {
 }
 export function fallout(g: Campaign, mission: string) {
   return (bills[mission] ?? []).filter((b) => g.conduct.deeds[b.deed] === b.choice).map((b) => {
-    g.credits = Math.max(0, g.credits + (b.credits ?? 0))
+    pay(g, b.credits ?? 0)
     g.hull = Math.max(1, g.hull + (b.hull ?? 0))
     return b.line
   })
@@ -440,6 +468,16 @@ export function coda(g: Campaign) {
   if (d.gate === 'flowers') lines.push('The convoy captain gets a statue. He goes there at night with a bucket and scrubs his own name off it.')
   if (d.prize === 'strip') lines.push('Vale has found the white shuttle. She’s taken a week’s leave, and a rifle.')
   if (d.sanctuary === 'nine') lines.push('The grove sings again in the end. It stops when your ship’s in range.')
+  if (d.line === 'shield') lines.push('Eleven boatloads of raiders took jobs on the Palisade ferries. The fares are criminal.')
+  if (d.line === 'join') lines.push('Somebody has welded eleven small brass boats to the Palisade dock. Nobody’s been charged. Nobody’s been asked.')
+  if (d.rescue === 'trial') lines.push('Ishael’s trial lasts a spring. She reads out the names from the third floor herself. It takes her most of April.')
+  if (d.voices === 'listen') lines.push('The archivist rings on your birthday. You still haven’t bought a scarf.')
+  if (d.seal === 'publish' || d.seal === 'blackmail') lines.push('Pell’s file is still open. Somebody keeps moving it to the bottom of the pile.')
+  if (d.witness === 'hers') lines.push('Oona Brandt builds one more gate. She names it after the boy, and she doesn’t say which boy.')
+  if (d.vault === 'vote') lines.push('The registrar has reached name two million. He’s stopped asking when he can stop.')
+  if (d.convoy === 'auction') lines.push('The grain broker did very well. There’s a boy on the dock at Convoy Point who can tell you your registry number by heart.')
+  if (d.convoy === 'yours') lines.push('You never do get your cabin back. There are eleven drawings on the wall in there now, and every ship has too many guns.')
+  if (d.heir === 'spare') lines.push('A lighthouse off Far Reach reports clear skies. It has reported clear skies every day for a year.')
   if (d.signal === 'cover') lines.push('There’s a medal ceremony for the listening post. Two of the kids don’t turn up. One of them has started talking.')
   const loyal = c.trust.filter((n, i) => g.roster.members[i].hired && n >= 2).length
   const lost = c.trust.filter((n, i) => g.roster.members[i].hired && n <= -2).length

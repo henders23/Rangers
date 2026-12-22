@@ -62,7 +62,7 @@ test('the same specialists, gear and campaign health bonus deploy to every deck'
     assert.equal(t.units[2].name, 'Rook')
     assert.equal(t.units[2].power, 5)
     assert.equal(t.units[2].hp, 16)
-    assert.equal(t.units[1].accuracy, 27)
+    assert.equal(t.units[1].accuracy, 23)
     assert.equal(t.units[1].range, 9)
     t.units[0].hp--
     t.selected = 2
@@ -164,18 +164,19 @@ test('only deployed Rangers earn XP once per action, with permanent rank bonuses
   hire(g, 3)
   const t = deploy(true, false, g.roster)
   const m = g.roster.members
+  m[0].xp = 15
   t.units[0].kills = 1
   t.units[0].hp -= 3
   t.selected = 2
   act(t, 'heal')
-  m[1].xp = 150
+  m[1].xp = 160
   const lines = settleSquad(g, t, true)
-  assert.match(lines[0].text, /Corporal/)
+  assert.match(lines[0].text, /\+25 XP/)
   assert.match(lines[1].text, /Lieutenant/)
   assert.deepEqual(settleSquad(g, t, true), [])
   assert.deepEqual(
     m.map((x) => x.xp),
-    [40, 180, 35, 0, 0, 0],
+    [40, 180, 24, 0, 0, 0],
   )
   assert.equal(m[0].kills, 1)
   assert.equal(m[3].missions, 0)
@@ -198,7 +199,7 @@ test('withdrawal gives no XP, wounds clear with free rest, travel or a reserve',
   settleSquad(g, t, false)
   resolve(g, lifeline(g), false, g.hull)
   assert.equal(g.roster.members[0].xp, 0)
-  assert.equal(recovery(g, 0), 2)
+  assert.equal(recovery(g, 0), 5)
   assert.equal(recovery(g, 1), 1)
   assert.ok(!ready(g))
   rest(g)
@@ -207,6 +208,7 @@ test('withdrawal gives no XP, wounds clear with free rest, travel or a reserve',
   assert.ok(ready(g))
   assignRanger(g, 0, 0)
   assert.equal(g.roster.slots[0], 3)
+  for (let i = 0; i < 3; i++) rest(g)
   jump(g, 1)
   assignRanger(g, 0, 0)
   assert.equal(g.roster.slots[0], 0)

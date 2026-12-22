@@ -12,7 +12,7 @@ import {
   maxHull,
   maxShield,
 } from '../src/campaign.ts'
-import { engage, power, step, fire, outcome } from '../src/battle.ts'
+import { engage, evade, locking, power, step, fire, outcome } from '../src/battle.ts'
 import { act, active, deploy, covered, chance, endTurn, moves, result } from '../src/tactics.ts'
 const [echo, line, relay, rescue, gate, prize] = missions
 test('gates require story order and correct station, rewards are paid once', () => {
@@ -47,10 +47,10 @@ test('contracts add support without advancing story', () => {
 test('recovery keeps missions available, repair and upgrades respect funds and caps', () => {
   const g = newGame()
   resolve(g, echo, false, 0)
-  assert.equal(g.hull, 65)
+  assert.equal(g.hull, 30)
   assert.equal(story(g), echo)
   repair(g)
-  assert.equal(g.credits, 1095)
+  assert.equal(g.credits, 990)
   upgrade(g, 'armor')
   upgrade(g, 'armor')
   upgrade(g, 'armor')
@@ -58,7 +58,7 @@ test('recovery keeps missions available, repair and upgrades respect funds and c
   assert.equal(g.hull, 160)
   upgrade(g, 'shield')
   assert.equal(maxShield(g), 40)
-  assert.equal(g.credits, 195)
+  assert.equal(g.credits, 90)
 })
 test('pause, reactor budget, subsystem effects and torpedo cooldown', () => {
   const b = engage(newGame(), echo)
@@ -101,9 +101,10 @@ test('gate can be beaten solo with upgrades even when no volleys miss', () => {
   b.paused = false
   power(b, 2, -1)
   power(b, 0, 1)
-  for (let i = 0; i < 60 && !outcome(b); i++) {
+  for (let i = 0; i < 240 && !outcome(b); i++) {
     fire(b)
-    step(b, 1, () => 1)
+    if (locking(b) >= 0) evade(b)
+    step(b, 0.25, () => 1)
   }
   assert.equal(outcome(b), 'won')
 })

@@ -48,6 +48,7 @@ export function decodeCheckpoint(raw: string | null): Campaign | undefined {
       if (saved.conduct === undefined) saved.conduct = newConduct()
       else {
         saved.conduct.captives ??= 0
+        saved.conduct.debt ??= 0
         if (!validConduct(saved.conduct)) return
       }
       if (saved.version < 8) saved.survey = newSurvey()

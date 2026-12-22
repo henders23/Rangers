@@ -31,6 +31,7 @@ const profiles = {
   Blade: profile('veyri', 5, 1, 4, 'Cannot miss in melee. Suppress to stop the charge.'),
   Cantor: profile('veyri', 3, 6, 3, 'Veils linked warriors. Shots from over 3 tiles lose 20 aim.'),
   Seeker: profile('veyri', 3, 8, 3, 'Hunts targets in the open for +1 damage.'),
+  Operator: profile('human', 3, 6, 2, 'A conscript on a first posting. Quick to give up.'),
   Titan: profile('walker', 2, 5, 5, 'Armour absorbs 2 damage per shot. Flank, pin or get adjacent to bypass it.'),
   Conductor: profile('drone', 3, 6, 3, 'Repairs one linked machine for up to 2 HP before moving.'),
 }
@@ -54,6 +55,13 @@ export function equipEnemy(t: Tactical, u: Unit, slot: number) {
   }
 }
 
+// Half the listening post is children in uniform.
+export function staff(t: Tactical) {
+  t.units.filter((u) => u.hostile).slice(2, 4).forEach((u, i) => {
+    Object.assign(u, profiles.Operator, { role: 'Operator', name: 'Operator ' + ['I', 'II'][i], max: 6 })
+    if (u.hp) u.hp = 6
+  })
+}
 export function rigId(u: Unit) {
   if (!u.hostile) return u.id
   if (u.body === 'human') return u.role === 'Gunner' ? 3 : 0

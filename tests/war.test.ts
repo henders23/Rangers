@@ -129,7 +129,7 @@ test('defense pacts grant reinforcements, break on betrayal or hostility and lea
   assert.equal(g.war.control[4], 1)
   assert.equal(g.war.pact, -1)
   assert.equal(g.credits, 1200)
-  assert.equal(g.hull, 65)
+  assert.equal(g.hull, 30)
   assert.equal(g.alliance, 2)
   assert.equal(g.frontier.standing[1], 1)
   reputation(g, 0, 4)

@@ -95,6 +95,7 @@ test('climbing a platform lifts the model and gives twelve points of downhill ai
   assert.ok(half > 0 && half < heightAt(t.field, 19))
   assert.equal(pose(t, 0, path, path.duration).y, heightAt(t.field, 19))
   const enemy = t.units[3]
+  enemy.guard = true
   const boosted = chance(t, u, enemy)
   t.field!.raised = []
   assert.equal(boosted - chance(t, u, enemy), 12)

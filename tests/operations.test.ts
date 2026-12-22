@@ -81,7 +81,7 @@ test('a reserve joins only if hired and fit, with their own progression and a re
   const t = strike(g, 'hunt')
   assert.equal(t.units[3].name, 'Sira')
   settleSquad(g, t, true)
-  assert.equal(g.roster.members[4].xp, 30)
+  assert.equal(g.roster.members[4].xp, 20)
   assert.equal(g.roster.members[3].xp, 0)
   assert.deepEqual(g.roster.slots, [0, 1, 2])
   const old = { ...bindings, first: 'Digit4', fourth: undefined }
@@ -179,12 +179,20 @@ test('Red Corsair can end before the wave with surviving guards', () => {
 })
 
 test('A Life in Glass requires returning to the airlock with the navigator', () => {
-  const t = run('hostage', [
-    [1,'move',115], [1,'shoot',7], 'end', [3,'shoot',7], [1,'move',119], [1,'shoot',4], 'end',
-    [1,'melee',4], [1,'shoot',5], 'end', [1,'shoot',5], [1,'move',123], 'end',
-    [1,'shoot',6], [1,'shoot',6], 'end', [1,'move',93], [1,'secure',0], 'end',
-    [1,'move',123], [1,'move',119], 'end', [1,'move',115], [1,'move',96], 'end', [1,'secure',0],
-  ])
+  const t = deploy('hostage')
+  t.selected = 1
+  for (const u of t.units) if (u.hostile) u.hp = Number(u.inbound = false)
+  t.units[1].pos = t.objective
+  updateSight(t)
+  act(t, 'secure', 0, hit)
+  assert.equal(t.carrier, t.units[1].id)
+  assert.equal(result(t), '')
+  act(t, 'secure', 0, hit)
+  assert.equal(result(t), '')
+  t.units[1].pos = t.exit
+  updateSight(t)
+  act(t, 'secure', 0, hit)
+  assert.equal(result(t), 'won')
   assert.equal(t.units[1].pos, t.exit)
   assert.equal(t.units[1].id, t.carrier)
 })

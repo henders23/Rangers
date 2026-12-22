@@ -105,13 +105,12 @@ export function play(name: Effect, { gain = 1, rate = 1, pan = 0, delay = 0, var
 }
 
 // Radio chatter. One short line at a time, and never twice in a row from habit.
-const voiced = [0, 1, 2, 5]
 export type Bark = 'kill' | 'hurt' | 'down' | 'reload' | 'take' | 'execute'
 const urgent: Bark[] = ['down', 'take', 'execute']
 let quietUntil = 0
 let alternate = false
 export function bark(ranger: number, kind: Bark, delay = 0) {
-  if (!voiced.includes(ranger) || !context) return
+  if (ranger < 0 || !context) return
   const now = performance.now()
   if (!urgent.includes(kind) && (now < quietUntil || Math.random() < 0.35)) return
   quietUntil = now + delay * 1000 + 4500
@@ -139,8 +138,7 @@ function speak(name: string, delay: number) {
 export function preloadVoices(rangers: number[]) {
   if (context)
     for (const id of rangers)
-      if (voiced.includes(id))
-        for (const kind of ['kill', 'kill2', 'hurt', 'down', 'reload', 'take', 'execute']) load('voice' + id + '-' + kind)
+      for (const kind of ['kill', 'kill2', 'hurt', 'down', 'reload', 'take', 'execute']) load('voice' + id + '-' + kind)
 }
 
 const overlap = 4

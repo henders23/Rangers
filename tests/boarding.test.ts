@@ -202,7 +202,7 @@ test('every third volley is heavy, announces itself, and an evasive burn dodges 
     step(b, 1.75, () => 1)
     return before - b.shield
   }
-  assert.equal(run(false), Math.round(13 * 1.8))
+  assert.equal(run(false), 13 * 2)
   assert.equal(run(true), 0)
 })
 test('thrusters need time to recharge and cost the battery lock', () => {

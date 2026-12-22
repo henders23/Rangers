@@ -32,7 +32,7 @@ test('legacy sight and armour ownership migrate independently without a new char
   assert.equal(m.kills, 11)
   equip(loaded, 0, 1)
   assert.equal(loaded.credits, g.credits)
-  assert.equal(stats(loaded.roster, 0, false).accuracy, 20)
+  assert.equal(stats(loaded.roster, 0, false).accuracy, 16)
   assert.equal(stats(loaded.roster, 0, false).hp, 15)
   train(loaded, 0, 0)
   train(loaded, 0, 1)
@@ -122,7 +122,7 @@ test('flank damage and first direct kill AP refund apply only when eligible', ()
 test('demolitions affects the forecast and resolution without amplifying chain reactions', () => {
   const t = deploy(false, false, veteran(0, [0, 1, 1]).roster)
   expand(t, 'lab')
-  assert.equal(t.units[0].accuracy, 24)
+  assert.equal(t.units[0].accuracy, 20)
   const plan = blastPlan(t, 34, true)
   assert.deepEqual(plan.waves.map((w) => w.power), [6, 5, 5])
   const v = t.units[3]
@@ -179,7 +179,7 @@ test('treatment does not bypass mandatory leave and never bills twice', () => {
   treat(g, 0)
   treat(g, 0)
   assert.equal(stats(g.roster, 0, false).accuracy, 0)
-  assert.equal(recovery(g, 0), 2)
+  assert.equal(recovery(g, 0), 5)
   assert.equal(g.credits, 150)
 })
 

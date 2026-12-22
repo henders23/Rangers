@@ -80,6 +80,8 @@ export const raids = {
 } satisfies Record<string, Plan>
 export type Raid = keyof typeof raids
 export const raidKeys = Object.keys(raids) as Raid[]
+// The Corsair’s crew are closer than anyone else’s.
+export const raidWave = (raid: Raid) => (raid === 'hunt' ? 2 : waveRound)
 export const waveRound = 3
 export const shockDamage = 3
 export function contracts(g: Campaign): Mission[] {

@@ -3270,3 +3270,36 @@ canvas.deck.filming {
     grid-column: 2 / -1;
   }
 }
+
+/* The order panel grows upward, so End turn never moves under the pointer. */
+.tactical .orders {
+  top: auto;
+  bottom: calc(var(--head) + 1vh);
+  transform: none;
+}
+.tactical .orders > [data-act='end'] {
+  position: sticky;
+  bottom: -16px;
+  z-index: 2;
+  box-shadow: 0 -10px 14px #07111e;
+}
+.surrender > div {
+  grid-template-columns: 1fr 1fr;
+}
+.surrender > div:not(:first-of-type) em {
+  display: none;
+}
+.surrender > div:not(:first-of-type):hover em {
+  display: block;
+}
+.ticker ol {
+  display: none;
+  margin: 0 0 8px;
+  padding: 0 0 8px;
+  list-style: none;
+  border-bottom: 1px solid #7798b45e;
+  color: #b9c8d6;
+}
+.ticker:hover ol {
+  display: block;
+}

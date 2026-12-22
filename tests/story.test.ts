@@ -3,7 +3,7 @@ import test from 'node:test'
 import { available, jump, missions, newGame, resolve, story, upgrade } from '../src/campaign.ts'
 import { decide, epilogue, pending, shared } from '../src/story.ts'
 import { readCheckpoint } from '../src/save.ts'
-import { engage, step, fire, canBoard, outcome, power } from '../src/battle.ts'
+import { engage, evade, locking, step, fire, canBoard, outcome, power } from '../src/battle.ts'
 import { storyDeck, moves } from '../src/tactics.ts'
 import { lifeline } from '../src/roster.ts'
 
@@ -30,17 +30,18 @@ test('all twelve campaign paths resume between choices, pay once and leave patro
             power(b, 0, 1)
             b.paused = false
             if (m.id === 'dawn') assert.ok(b.allies.length >= 1)
-            for (let i = 0; i < 60 && !outcome(b) && !b.paused; i++) {
+            for (let i = 0; i < 240 && !outcome(b) && !b.paused; i++) {
               fire(b)
-              step(b, 1, () => 1)
+              if (locking(b) >= 0) evade(b)
+              step(b, 0.25, () => 1)
             }
             if (m.capture) assert.ok(canBoard(b))
             else assert.equal(outcome(b), 'won', m.title)
           }
-          const credits = g.credits
+          const credits = g.credits, wings = g.fleet.filter((x) => x.active).length
           resolve(g, m, true, 100, m.capture ? 'Warden' : '')
           resolve(g, m, true, 100, m.capture ? 'Warden' : '')
-          assert.equal(g.credits, credits + m.reward + (m.capture ? 250 : 0))
+          assert.equal(g.credits, credits + m.reward + (m.capture ? 250 : 0) - (n > 3 ? 200 + 60 * wings : 0))
           g = readCheckpoint(JSON.stringify(g))
           if (n % 3 === 0) {
             assert.equal(pending(g), m.id)

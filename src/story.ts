@@ -71,7 +71,7 @@ export const continuation: Mission[] = [
     enemies: ['raider', 'alien'],
     reward: 900,
     briefing:
-      'The Patrol is evacuating Driftwatch, badly. There’s an interdiction line across the road and transports queuing up behind it like cattle. Break the line. There’s a rumour that some of the passengers are only files, and that they’ve bought tickets.',
+      'The Patrol is evacuating Driftwatch, badly. There’s an interdiction line across the road and transports queuing behind it with their engines off to save fuel. Break the line. There’s a rumour that some of the passengers are only files, and that they’ve bought tickets.',
     report:
       'Every berth is full, and some have three in them. The files have been given a shelf, with a blanket over it. Your escorts have a course to the shutdown transmitter.',
   },
@@ -100,7 +100,7 @@ export const continuation: Mission[] = [
     briefing:
       'The Machine Choir will carry the copies in a new kind of Warden, one that asks first. The prototype still takes orders from the old network, and somebody has just told it that you’re a trespasser. Capture it. Don’t break it, there’s going to be people in there.',
     report:
-      'It takes on its first passengers, very carefully, like a big man holding a baby. They vote in a dead surveyor as captain. She finds you the shutdown transmitter before breakfast.',
+      'It takes on its first passengers one at a time, and asks each of them if that hurt. They vote in a dead surveyor as captain. She finds you the shutdown transmitter before breakfast.',
   },
   {
     id: 'signal',

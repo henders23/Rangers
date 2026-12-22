@@ -4,7 +4,7 @@ import { newCommand, bonuses, redWatch, serviceReport, type DefenseResult } from
 import { newWar, interventions, resolveClash } from './war.ts'
 import { continuation, eligible, pending } from './story.ts'
 import { lifeline, newRoster } from './roster.ts'
-import { bounty, fallout, newConduct } from './conduct.ts'
+import { bounty, fallout, overheads, newConduct } from './conduct.ts'
 import { byName, callSign, commission, patrol, type Escort } from './fleet.ts'
 import {
   advance,
@@ -87,7 +87,7 @@ export const missions: Mission[] = [
     briefing:
       'Eleven Veyri surveyors have welded themselves into a hold on Iris Shoal, and the station’s own security drones are cutting through the door. They’ve stopped answering the radio to save air. Destroy the drones. Their flight surgeon will pay in field kits.',
     report:
-      'You got the door open with six minutes of air left. The surgeon hands out field kits with hands that won’t keep still. Every Ranger gets +2 health on future deployments.',
+      'You got the door open with six minutes of air left. The surgeon gives you field kits. She drops the first two. Every Ranger gets +2 health on future deployments.',
   },
   {
     id: 'gate',
@@ -100,7 +100,7 @@ export const missions: Mission[] = [
     briefing:
       'The Warden is parked across the gate. There’s a Veyri cruiser beside it, sent by the half of the Accord that didn’t invite you, and four thousand people are breathing each other’s air on the far side. You’ve been asking nicely for a week. Break the blockade. Then somebody has to hold the key.',
     report:
-      'They come through one at a time with their lights off. Three hundred and twelve didn’t last the wait. The rest are home. Your bridge now has the only working gate key. The Patrol wants it, the Veyri want nobody to have it, and both of them are being very polite.',
+      'They come through one at a time with their lights off. Three hundred and twelve didn’t last the wait. The rest are home. Your bridge now has the only working gate key. The Patrol wants it, the Veyri want nobody to have it, and both of them have sent fruit.',
   },
   {
     id: 'prize',
@@ -221,7 +221,7 @@ export function resolve(
   if (win && response) securePort(g)
   advance(g)
   const lines = serviceReport(g, win, hull, defense)
-  g.hull = win ? Math.max(1, hull) : Math.max(hull, Math.ceil(maxHull(g) * 0.65))
+  g.hull = win ? Math.max(1, hull) : Math.max(hull, Math.ceil(maxHull(g) * 0.3))
   if (win) {
     if (!response && !intervention) reputation(g, stations[g.port].faction, 1)
     if (g.survey.tech[3] && g.hull < maxHull(g)) {
@@ -233,10 +233,10 @@ export function resolve(
     else if (repeat) g.patrols++
     else if (rescue) g.roster.rescues++
     else if (!raid && !response && !intervention && !interception) g.completed.push(m.id)
-    const share = Math.round(m.reward * (m.raid === 'hostage' ? bounty(g.conduct, 'rescue') : raid ? bounty(g.conduct, 'strike') : rescue ? bounty(g.conduct, 'rescue') : 1)) - m.reward
+    const share = Math.round(m.reward * (m.raid === 'hostage' ? bounty(g.conduct, 'rescue') : raid ? bounty(g.conduct, 'strike') : rescue || m.id === 'rescue' || m.id === 'witness' ? bounty(g.conduct, 'rescue') : 1)) - m.reward
     g.credits += m.reward + share
     if (share) lines.push('Reputation · +' + share + ' CR')
-    lines.push(...fallout(g, m.id))
+    lines.push(...fallout(g, m.id), ...overheads(g, m.reward + share))
     if (model && captured) {
       const ship = commission(g, model, fraction)
       record(g, callSign(ship) + (ship.active ? ' assigned to Vanguard.' : ' held in reserve.'))

@@ -99,7 +99,7 @@ test('losses reflect pre-recovery damage, medical care, and replacement budget',
   const g = newGame()
   appoint(g, 2)
   resolve(g, missions[0], false, 0)
-  assert.equal(g.hull, 65)
+  assert.equal(g.hull, 30)
   assert.equal(g.command.crew, 113)
   assert.equal(g.command.casualties, 7)
   assert.equal(g.command.morale, 53)
@@ -117,7 +117,7 @@ test('losses reflect pre-recovery damage, medical care, and replacement budget',
   g.command.crew = 65
   g.command.morale = 20
   assert.equal(bonuses(g.command).repairs, 0.5)
-  for (let n = 0; n < 20; n++) resolve(g, missions[0], false, 0)
+  for (let n = 0; n < 60; n++) resolve(g, missions[0], false, 0)
   assert.equal(g.command.crew, 30)
   assert.equal(g.command.morale, 0)
 })

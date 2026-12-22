@@ -58,7 +58,7 @@ export const profiles = [
 export const kit = [
   { name: 'Service suit', description: 'Standard protection', cost: 0 },
   { name: 'Plating', description: '+3 maximum HP', cost: 150 },
-  { name: 'Smart sight', description: '+12 aim', cost: 180 },
+  { name: 'Smart sight', description: '+8 aim', cost: 180 },
   { name: 'Jump boots', description: '+1 tile per move', cost: 200 },
   { name: 'Coil booster', description: '+1 damage · −10 aim', cost: 260 },
   { name: 'Long barrel', description: '+1 weapon range', cost: 220 },
@@ -112,8 +112,8 @@ export function stats(r: Roster, id: number, kits: boolean) {
       2 * Number(m.path.includes('survivor')),
     speed: 3 + Number(p.role === 'Scout') + Number(m.gear === 3) - Number(m.gear === 6) +
       trained('Scout') + Number(m.path.includes('mobility')) - Number(m.injury === 1),
-    accuracy: (p.role === 'Marksman' ? 15 : 0) + (m.weapon === 2 ? 12 : m.weapon === 4 ? -10 : 0) +
-      level * 4 + trained('Marksman') * 10 + 12 * Number(m.path.includes('targeting')) - 10 * Number(m.injury === 2),
+    accuracy: (p.role === 'Marksman' ? 15 : 0) + (m.weapon === 2 ? 8 : m.weapon === 4 ? -10 : 0) +
+      level * 4 + trained('Marksman') * 10 + 8 * Number(m.path.includes('targeting')) - 10 * Number(m.injury === 2),
     power: 4 + Number(p.role === 'Gunner') + Number(level === 3) + Number(m.weapon === 4) + trained('Gunner'),
     range: (p.role === 'Marksman' ? 9 : 6) + Number(m.weapon === 5),
   }
@@ -178,6 +178,7 @@ export function rest(g: Campaign) {
 
 // Called once at the end of a ground action, before the campaign advances its day.
 // A failed or withdrawn squad still needs medical care but earns no XP.
+export const swap = 150
 export function settleSquad(g: Campaign, t: Tactical, success: boolean) {
   if (t.drill || t.settled) return []
   t.settled = true
@@ -185,15 +186,18 @@ export function settleSquad(g: Campaign, t: Tactical, success: boolean) {
   for (const u of t.units.filter((unit) => !unit.hostile)) {
     const m = g.roster.members[u.id]
     const before = rank(m)
-    const earned = success ? 30 + u.kills * 10 + u.support * 5 : 0
+    const earned = success ? 20 + u.kills * 5 + u.support * 4 : 0
     m.missions++
     m.kills += u.kills
     m.xp += earned
     const days = !u.hp ? 2 : u.hp * 2 <= u.max ? 1 : 0
+    // Left on a deck you lost. The other side sends them back, at a price.
+    const traded = !success && !u.hp
+    if (traded) g.credits = Math.max(0, g.credits - swap)
     // A wound lasts through leave and one subsequent deployment. A fresh
     // wound replaces the old penalty, so recovery never creates a debt spiral.
     if (days) {
-      m.returns = g.day + 1 + days
+      m.returns = g.day + 1 + (traded ? 5 : days)
       m.wounds++
       m.injury = days
     } else if (success) m.injury = 0
@@ -204,8 +208,8 @@ export function settleSquad(g: Campaign, t: Tactical, success: boolean) {
       earned +
       ' XP' +
       (promoted ? ' · ' + ranks[rank(m)].name + ' · Skill ready' : '') +
-      (days ? ' · ' + injuries[days][0] + ' · Leave ' + days + 'd' : '')
-    lines.push({ id: u.id, text: line, kills: u.kills, hurt: days ? injuries[days][0] + ' · ' + days + ' days off' : '', rank: promoted ? ranks[rank(m)].name : '', xp: earned })
+      (days ? ' · ' + injuries[days][0] + ' · Leave ' + (traded ? 5 : days) + 'd' + (traded ? ' · Traded back −' + swap + ' CR' : '') : '')
+    lines.push({ id: u.id, text: line, kills: u.kills, hurt: days ? injuries[days][0] + ' · ' + (traded ? 5 : days) + ' days off' + (traded ? ' · Traded back for ' + swap + ' CR' : '') : '', rank: promoted ? ranks[rank(m)].name : '', xp: earned })
     if (days || promoted) g.log.unshift('Day ' + (g.day + 1) + '  /  ' + line)
   }
   return lines
