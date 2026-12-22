@@ -1,0 +1,37 @@
+# Improvement plan
+
+The goal: a gritty tactical campaign about a search and rescue squad that can also be a kill team, where the hard calls hurt and the fights are worth surviving.
+
+Each round, a panel of AI reviewers (combat designer, first-time playtester, narrative designer, technical art director) plays the current build and scores it. Fixes follow, then the panel plays again. Scores are the reviewers' opinions. Win rates come from bots, not people.
+
+## Round 1 scores
+
+| Area | Score / 10 |
+| --- | --- |
+| Tactical depth | 6 |
+| Tension | 3 |
+| Difficulty curve | 2 |
+| Tone | 7.5 |
+| Choice quality | 6 |
+| Consequence | 3.5 |
+| Character | 7 |
+| First five minutes | 7 |
+| Clarity | 6 |
+| Fun | 6 |
+| Soldiers | 7 |
+| Environments | 3.5 |
+| Effects | 2.5 |
+| Lighting | 4.5 |
+| Cinematics | 5.5 |
+| Phone layout | 2 |
+
+## Work, in order
+
+1. **Consequence.** Old choices return in briefings, bills and the ending. Mercy can cost. Broken trust loses people.
+2. **Fights worth surviving.** Reinforcements on story decks, enemies that hunt once alerted, limited medical charges, enemies that scale with the squad. Prisoners and executions become real tactical trades.
+3. **Violence with weight.** Muzzle flash, travelling tracers, smoke, blood, sparks, casings, scorch marks, fire and debris. Bodies stay where they fall. Camera kick.
+4. **Places, not boards.** Hull walls, trusses, lamps and fog around the action camera, grimy surfaces, tone mapping and a desaturated grade.
+5. **Say what matters.** A clear shoot order, visible reasons for disabled orders, a camera cut when someone surrenders, a report worth reading, and less walking after the shooting stops.
+6. **Ship battles with decisions.** Guns that come back online, telegraphed volleys, more than one good setup.
+7. **Small screens.** A usable phone layout.
+8. **Second panel**, then repeat.
