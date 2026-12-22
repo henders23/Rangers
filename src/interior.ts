@@ -233,7 +233,7 @@ export class Interior {
     this.surround.visible = !!t.field
     this.owner = aboard && style !== 'vanguard' ? style : undefined
     if (t.field) this.surround.set(placeOf(t, style, aboard), t.terrain, light)
-    fill.value = 0.46
+    fill.value = 0.62
     outline.value = 0.5
     const skinned = muster(t.units, light, t.extraction)
     if (this.scene !== t || this.skinned !== skinned || this.units.light !== light) {

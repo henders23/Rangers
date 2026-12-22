@@ -582,7 +582,7 @@ function walker(b: Parts, root: Joint) {
     return muzzle
   }
 }
-export const boardScale = bodyScale * 1.5
+export const boardScale = bodyScale * 1.72
 export function figure(b: Parts, u: Unit, index: number, grounded = false, laden?: () => boolean) {
   const base = joint(b.root),
     body = joint(base)
