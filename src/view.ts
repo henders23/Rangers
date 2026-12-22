@@ -74,6 +74,8 @@ function split(ship: T.Object3D): Hulk {
   return hulk
 }
 let evading = 0
+// The worst fire in the battle lights the plating round it.
+const blaze = new T.PointLight(0xff6a22, 0, 0.9, 1.4)
 const berth = new WeakMap<T.Object3D, { x: number; size: number }>()
 let pan = 0, push = 0
 const stage = new T.Group()
@@ -353,8 +355,8 @@ const motley: Record<string, readonly [ship: Ship, size: number, paint: number]>
 }
 export function encounter(b: Battle) {
   clear('battle')
-  stage.add(fx.group, guns)
-  vessel('p', 'vanguard', -0.5, b.flight.length ? 0.015 : -0.04, b.flight.length ? 0.75 : 0.86, 2.18)
+  stage.add(fx.group, guns, blaze)
+  vessel('p', 'vanguard', -0.47, b.flight.length ? 0 : -0.085, b.flight.length ? 0.75 : 0.86, 2.18)
   b.flight.forEach((ship, i) =>
     vessel(
       'f' + i,
@@ -664,20 +666,42 @@ const bracket = document.createElement('div')
 bracket.className = 'bracket'
 canvas.after(bracket)
 let marked = ''
+const extents = new WeakMap<T.Object3D, T.Box3>()
 export const mark = (id: string) => (marked = id)
 function frameTarget() {
   const obj = mode === 'battle' ? objects.get(marked) : undefined
   bracket.hidden = !obj?.visible || dying.has(marked)
   if (!obj || bracket.hidden) return
   perspective.updateMatrixWorld()
-  const at = obj.position.clone().project(perspective)
-  // Hulls lie along the picture, so they're a good deal wider than they're tall.
-  const unit = canvas.clientHeight / (2 * Math.tan(T.MathUtils.degToRad(perspective.fov / 2)) * (perspective.position.z - obj.position.z)) * perspective.zoom
-  const w = unit * obj.scale.x * 1.06, h = unit * obj.scale.x * 0.46
+  obj.updateMatrixWorld()
+  let hull = extents.get(obj)
+  if (!hull) {
+    // Measure the hull once, and leave out the engine glow.
+    hull = new T.Box3()
+    const back = obj.matrixWorld.clone().invert(), part = new T.Box3()
+    obj.traverse((o) => {
+      if (!(o instanceof T.Mesh)) return
+      o.geometry.computeBoundingBox()
+      hull!.union(part.copy(o.geometry.boundingBox!).applyMatrix4(new T.Matrix4().multiplyMatrices(back, o.matrixWorld)))
+    })
+    if (hull.isEmpty()) {
+      bracket.hidden = true
+      return
+    }
+    extents.set(obj, hull)
+  }
+  let [left, right, top, bottom] = [1, -1, -1, 1]
+  const p = new T.Vector3()
+  for (let k = 0; k < 8; k++) {
+    // Pulled in a little, because a hull never fills the corners of its box.
+    p.set(k & 1 ? hull.max.x : hull.min.x, k & 2 ? hull.max.y : hull.min.y, k & 4 ? hull.max.z : hull.min.z).multiplyScalar(0.78).applyMatrix4(obj.matrixWorld).project(perspective)
+    left = Math.min(left, p.x); right = Math.max(right, p.x)
+    top = Math.max(top, p.y); bottom = Math.min(bottom, p.y)
+  }
+  const w = canvas.clientWidth / 2, h = canvas.clientHeight / 2
   Object.assign(bracket.style, {
-    width: w + 'px', height: h + 'px',
-    left: canvas.offsetLeft + ((at.x + 1) / 2) * canvas.clientWidth - w / 2 + 'px',
-    top: canvas.offsetTop + ((1 - at.y) / 2) * canvas.clientHeight - h / 2 + 'px',
+    left: canvas.offsetLeft + (left + 1) * w + 'px', top: canvas.offsetTop + (1 - top) * h + 'px',
+    width: (right - left) * w + 'px', height: (top - bottom) * h + 'px',
   })
 }
 export function resize() {
@@ -706,7 +730,7 @@ export function resize() {
     mode === 'inspect'
       ? Math.max(1.37, 2.32 / aspect)
       : mode === 'battle'
-        ? Math.max(1.3, 3.95 / aspect)
+        ? Math.max(1.3, 4.05 / aspect)
         : Math.max(1.38, 2.57 / aspect) / zoom
   perspective.updateProjectionMatrix()
   dirty = true
@@ -819,12 +843,15 @@ export function draw(now: number, animate: boolean) {
       hulk.halves.forEach((half, n) => guns.fires.push({ at: half.position, size: obj.scale.x * 0.7, heat: 0.9 * Math.max(0, 1 - t / 7), seed: 7 + n * 13 }))
       if (t > 9) for (const half of hulk.halves) half.visible = false
     }
+    const worst = guns.fires.reduce<(typeof guns.fires)[number] | undefined>((a, f) => (!a || f.heat * f.size > a.heat * a.size ? f : a), undefined)
+    blaze.intensity = worst ? worst.heat * (0.55 + 0.25 * Math.sin(now * 0.013) + 0.15 * Math.sin(now * 0.037)) : 0
+    if (worst) blaze.position.copy(worst.at).add(new T.Vector3(0, 0.08, 0.26 * worst.size))
     if (guns.draw(now, lightMode) || shells) dirty = true
     const kick = animated() ? guns.jolt(now) : 0
     const shake = kick * 0.007
     // The lens hangs off another ship: it drifts, and it flinches towards a hit.
     const sway = animated() && animate ? 1 : 0
-    pan += ((sway ? Math.sin(now * 0.00017) * 0.1 : 0) - pan) * 0.04
+    pan += ((sway ? Math.sin(now * 0.00017) * 0.06 : 0) - pan) * 0.04
     push += (kick * 0.055 - push) * 0.12
     perspective.position.x = pan + Math.sin(now * 0.071) * shake
     perspective.position.y = pan * 0.35 + Math.sin(now * 0.093 + 1) * shake

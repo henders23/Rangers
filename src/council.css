@@ -1106,3 +1106,14 @@ button.lock.plight {
   background-repeat: no-repeat;
   opacity: 0.75;
 }
+
+/* On the ship screen it has a warship behind it, so it keeps itself small. */
+.fight:not(.tactical) .radio {
+  width: min(370px, 29vw);
+  padding: 8px 12px 9px 10px;
+  background: #081220c7;
+}
+.fight:not(.tactical) .radio p {
+  font-size: 15px;
+  line-height: 1.32;
+}

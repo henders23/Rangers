@@ -61,8 +61,10 @@ export class FleetFire extends Particles {
   private burning({ at: hull, size, heat, seed }: Fire, now: number, light: boolean) {
     const seats = Math.ceil(heat * 4)
     for (let k = 0; k < seats; k++) {
-      const x = hull.x + (noise(seed + k * 3) - 0.5) * 0.5 * size
-      const y = hull.y + (noise(seed + k * 7) - 0.5) * 0.12 * size
+      // Spread along the hull, which runs uphill to the right.
+      const along = ((k * 0.382 + noise(seed + k * 3) * 0.2) % 1) - 0.5
+      const x = hull.x + along * 0.56 * size
+      const y = hull.y + (along * 0.1 + (noise(seed + k * 7) - 0.5) * 0.07) * size
       // The burn it has already left in the plating.
       for (let i = 0; i < 2; i++)
         this.push({ at: at.set(x + (i - 0.3) * 0.05 * size, y + 0.01 * i * size, hull.z + 0.1), size: size * (0.09 + 0.05 * i), color: 0x050404, alpha: 0.75, mask: Mask.scorch, turn: seed + k * 2 + i })
@@ -71,8 +73,14 @@ export class FleetFire extends Particles {
         const life = (now * (0.24 + 0.1 * noise(k + seed)) + i / count) % 1
         const spread = noise(i * 5 + k) - 0.5
         at.set(x - life * 0.34 * size * (0.6 + 0.4 * noise(i)), y + (0.05 * life + 0.09 * spread * life) * size, hull.z + 0.12)
-        this.push({ at, size: size * (0.025 + 0.13 * life), color: 0x1b1815, alpha: 0.6 * heat * (1 - life) * clamp(life * 8), mask: Mask.smoke, turn: i * 2 + life })
-        if (life < 0.35) this.push({ at, size: size * 0.055 * (1 - life), color: life < 0.12 ? 0xffc070 : 0xff5a18, alpha: (1 - life / 0.35) * (0.6 + 0.4 * noise(now * 9 + i)), add: 1, mask: Mask.smoke, turn: i, bright: 1.7 })
+        this.push({ at, size: size * (0.018 + 0.12 * life), color: 0x15120f, alpha: 0.7 * heat * (1 - life) * clamp(life * 8), mask: Mask.smoke, turn: i * 2 + life })
+        if (life < 0.35) this.push({ at, size: size * 0.034 * (1 - life), color: life < 0.12 ? 0xffd9a0 : 0xff5a18, alpha: (1 - life / 0.35) * (0.6 + 0.4 * noise(now * 9 + i)), add: 1, mask: Mask.smoke, turn: i, bright: 1.9 })
+      }
+      // A white-hot hole, and bits of ship leaving through it.
+      this.push({ at: at.set(x, y, hull.z + 0.125), size: size * (0.026 + 0.008 * noise(now * 11 + k)), color: 0xffb060, alpha: 0.9 * heat, add: 1, bright: 2.4 })
+      if (!light) for (let i = 0; i < 6; i++) {
+        const life = (now * (0.5 + 0.3 * noise(i + k * 5)) + i / 6) % 1, a = noise(i * 7 + k + Math.floor(now * 0.5 + i / 6)) * 6.283
+        this.push({ at: at.set(x + (Math.cos(a) * 0.14 - 0.1) * life * size, y + Math.sin(a) * 0.13 * life * size, hull.z + 0.14), size: size * 0.007, color: 0xffa040, alpha: heat * (1 - life), add: 1, bright: 2.2 })
       }
     }
   }
