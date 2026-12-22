@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { defaults, parseOptions, rebind, bindings } from '../src/preferences.ts'
 import { newGame, ships } from '../src/campaign.ts'
 import { decodeCheckpoint } from '../src/save.ts'
@@ -52,4 +52,26 @@ test('each laptop ship stays within mesh and download budgets', () => {
     bytes += low.bytes
   }
   assert.ok(bytes < 2.5 * 1024 * 1024)
+})
+test('options saved before the soundtrack keep their bindings and start with sound on', () => {
+  const { music: _, ...old } = { ...defaults(), sound: false, volume: 40 }
+  const p = parseOptions(JSON.stringify(old))
+  assert.ok(p.sound)
+  assert.equal(p.volume, 40)
+  assert.equal(p.music, defaults().music)
+  assert.ok(!parseOptions(JSON.stringify({ ...defaults(), sound: false })).sound)
+})
+test('every soldier and weapon has a smaller laptop variant within budget', () => {
+  const folder = new URL('../public/soldiers/', import.meta.url)
+  const names = readdirSync(folder).filter(f => f.endsWith('.glb'))
+  assert.ok(names.length >= 17)
+  let light = 0, full = 0
+  for (const name of names) {
+    const high = readFileSync(new URL(name, folder)).length
+    const low = readFileSync(new URL('light/' + name, folder)).length
+    assert.ok(low < high && low < 260 * 1024 && high < 700 * 1024, name)
+    light += low
+    full += high
+  }
+  assert.ok(light < 3 * 1024 * 1024 && full < 9 * 1024 * 1024)
 })

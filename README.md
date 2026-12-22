@@ -8,7 +8,7 @@ Captain RNS Vanguard across the Meridian frontier. Track a missing convoy, take 
 
 ## Portable desktop build
 
-Run `npm ci` followed by `npm run standalone`. The generated `portable/Rangers.html` embeds the game, fonts, ship models and artwork for offline play. Open it in a WebGL 2 desktop browser. If local files are restricted, use the web build below. Browsers can store checkpoints separately for each file path and site. Export a save before moving between them.
+Run `npm ci` followed by `npm run standalone`. The generated `portable/Rangers.html` embeds the game, fonts, ship and soldier models, recordings and artwork for offline play (about 43 MB). Open it in a WebGL 2 desktop browser. If local files are restricted, use the web build below. Browsers can store checkpoints separately for each file path and site. Export a save before moving between them.
 
 ## Run locally
 
@@ -23,7 +23,7 @@ Open the local address printed by Vite. Run `npm test` for simulation tests, `np
 
 ## Captain's quick start
 
-- **Bridge** — Drag to inspect the ship. Scroll to zoom. Click the rotation hint to reset the camera. The sound control enables synthesized effects.
+- **Bridge** — Drag to inspect the ship. Scroll to zoom. Click the rotation hint to reset the camera. The sound control mutes the recorded effects, narration and score. **Settings** has separate volumes for effects and music.
 - **Mission board** — Start *The Silent Convoy* for a solo ship duel. *Hold the Line* starts a five-ship battle. *A Debt of Stars* takes you to Vela for a squad mission. The sector map also lets you travel directly. Each jump between connected stations takes a day.
 - **Ship combat** — Starts paused. Press Space to engage or pause. Click an enemy readout and select Hull, Weapons or Shields. Batteries fire automatically. Use minus to free reactor power, then plus to assign it. Each point adds battery speed, 1 shield per second or 11% evasion. Press T to fire a shield-piercing torpedo. The standard rack carries three per battle with six seconds between shots. Knocking out weapons reduces incoming damage. Destroying the generator strips shields and stops regeneration. Destroy or capture every hostile vessel. **Turn broadside** adds 4 battery damage while taking torpedo tubes and evasion offline. **Face bow** restores them. Turning resets battery charge and needs working engines.
 - **Boarding** — Click a Ranger or use 1–3 (also 4 on a four-person strike). Click a blue square to move up to four steps by default or click a red target to shoot. The percentage is the hit chance. Each unit gets two actions per round. Cover on the side facing a shooter reduces their hit chance by 25 percentage points at ranges beyond one tile. Brace adds 25 for one enemy phase. Walls and closed doors block sight. Press W to spend your remaining actions on overwatch and shoot a moving hostile. The medic can heal once per round. E ends your turn. Clear the deck on rescue and relay missions. A ship capture requires control of the bridge.
@@ -72,6 +72,12 @@ Look for a **gold star** on the commander. A commander supports other visible en
 The hull determines who defends a ship. Human raiders also board Vanguard. Mission briefings identify the force at a ground site. The first **Lifeline** rescue still faces independent security drones. Later rescues rotate through humans, Veyri and machines.
 
 On that first rescue, select Kesh, choose **Break cover**, and target the first fuel tank just beyond the Hunter. Check the two overlapping blast areas before confirming.
+
+### Surrender, prisoners and reputation
+
+A badly hurt human or Veyri fighter who is cut off from a living commander may throw down their weapon. Machines never surrender. Nobody shoots at a kneeling enemy by accident: a Ranger beside one gets two explicit orders, **Take prisoner** or **Execute**. Prisoners are worth a ransom. An execution pins every enemy who sees it.
+
+After key missions someone in the squad puts a decision in front of you. Each answer moves your reputation towards rescuer or reaper, changes how much individual Rangers trust you, and shifts pay. Trust changes aim. Reputation changes how readily enemies give up, how badly they shoot at the start of a fight, and how the campaign ends. The **Captain's log** lists every decision.
 
 ### Strike contracts
 
@@ -340,10 +346,16 @@ Orders can change during a tactical pause or live combat. Every sortie starts in
 | `src/playback.ts` | Timed poses from movement, attacks, reloads, impacts and healing |
 | `src/miniatures.ts` | Articulated Rangers, enemy troops, walkers and drones |
 | `src/soldierMotion.ts` | Weapon timing, two-bone leg animation, reloads, strikes and falls |
+| `src/soldier.ts` | Skinned soldier and weapon models, poses, and the fallback to procedural figures |
+| `src/conduct.ts` | Reputation, squad trust, prisoners, authored decisions and their consequences |
+| `src/cinema.ts` | Title, narrated opening and decision scenes |
+| `src/audio.ts` | Recorded effects, narration and adaptive score |
 | `src/interior.ts` | Instanced scenery, equipment and tactical scene updates |
 | `src/effects.ts` | Shield impacts, debris, expanding shockwaves and flares |
 | `src/view.ts` | Three.js scene, model loading, camera, effects and tactical board |
 | `src/main.ts` | Interface, input, audio, save handling and game loop |
+
+Soldiers and weapons were generated with Tripo, then cleaned, reposed and reduced in Blender by the scripts in `scripts/assets/`. The score was made with Suno. Narration and effects were made with ElevenLabs. See `public/THIRD-PARTY.txt`, and check each service's licence before any commercial release.
 
 Five project-supplied GLBs are packaged under `public/ships/` with laptop variants in `public/ships/light/`. Models 01–05 correspond to escort, Vanguard, alien, machine and raider. Optimized copies use reduced texture sizes, simplified meshes and meshopt compression. Haven, the Ranger portraits, the eight original officer portraits and the three envoy portraits use generated artwork. The five other orbital views are pre-rendered procedural landscapes. The emblem and tactical pieces are original to this prototype. Fonts are served locally through Fontsource. UI icons are from Lucide.
 

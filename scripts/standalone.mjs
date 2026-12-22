@@ -1,6 +1,6 @@
 // Produce a portable WebGL build with no network or local server dependency.
 import { build } from 'vite'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { ships } from '../src/campaign.ts'
 
 const embedded = {}
@@ -10,6 +10,16 @@ for (const folder of ['', 'light/'])
     const path = '/ships/' + folder + name + '.glb'
     embedded[path] = data('model/gltf-binary', await readFile('public' + path))
   }
+// Recordings, soldiers and weapons are looked up by the same paths the web build requests.
+const embed = async (folder, extension, mime) =>
+  Object.fromEntries(await Promise.all(
+    (await readdir('public' + folder)).filter((f) => f.endsWith(extension))
+      .map(async (f) => [folder + f, data(mime, await readFile('public' + folder + f))])))
+const recordings = await embed('/audio/', '.mp3', 'audio/mpeg')
+const soldiers = {
+  ...(await embed('/soldiers/', '.glb', 'model/gltf-binary')),
+  ...(await embed('/soldiers/light/', '.glb', 'model/gltf-binary')),
+}
 const result = await build({
   configFile: false,
   logLevel: 'error',
@@ -44,7 +54,8 @@ const html = (await readFile('index.html', 'utf8'))
   )
   .replace(
     '<script type="module" src="/src/main.ts"></script>',
-    () => '<script type="module">const RANGERS_SHIPS=' + JSON.stringify(embedded) + ';\n' + js + '</script>',
+    () => '<script type="module">const RANGERS_SHIPS=' + JSON.stringify(embedded) + ',RANGERS_AUDIO=' + JSON.stringify(recordings) +
+      ',RANGERS_SOLDIERS=' + JSON.stringify(soldiers) + ';\n' + js + '</script>',
   )
 await mkdir('portable', { recursive: true })
 await writeFile('portable/Rangers.html', html)
