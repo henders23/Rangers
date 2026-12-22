@@ -131,7 +131,7 @@ function dusk(g: T.BufferGeometry, level: number, cold: boolean) {
   const at = g.attributes.position, c = g.attributes.color
   for (let i = 0; i < at.count; i++) {
     const d = Math.max(Math.abs(at.getX(i)) - fieldWidth / 2, Math.abs(at.getZ(i)) - fieldHeight / 2, 0)
-    const k = level * (0.34 + 0.66 * Math.exp(-d / 4.5))
+    const k = level * (cold ? 0.16 + 0.84 * Math.exp(-d / 3.2) : 0.34 + 0.66 * Math.exp(-d / 4.5))
     c.setXYZ(i, c.getX(i) * k * (cold ? 0.74 : 1), c.getY(i) * k * (cold ? 0.92 : 1), c.getZ(i) * k * (cold ? 1.16 : 1))
   }
 }

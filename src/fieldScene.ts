@@ -450,7 +450,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
         const at = slice.reduce((a, p) => (Math.hypot(tileX(p, field) - x, tileZ(p, field) - z) < Math.hypot(tileX(a, field) - x, tileZ(a, field) - z) ? p : a))
         const hue = [lamp, 0x4f95c8, 0xc98a5a][(i + n) % 3], size = Math.min(7, 2.4 + Math.sqrt(slice.length) * 0.75)
         for (const k of [1.3, 1])
-          add(b.root, 'pool', tileX(at, field), heightAt(field, at) + 0.017 - k * 0.003, tileZ(at, field), size * k, 1, size * k, spotted(t, at) ? hue : blend(hue, 0x0a1420, 0.3))
+          add(b.root, 'pool', tileX(at, field), heightAt(field, at) + 0.017 - k * 0.003, tileZ(at, field), size * k, 1, size * k, t.units.some((s) => !s.hostile && s.hp && room.includes(s.pos)) ? blend(hue, 0x000000, 0.72) : spotted(t, at) ? hue : blend(hue, 0x0a1420, 0.3))
       })
     })
   for (const p of fieldCells) {
@@ -463,7 +463,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
     const edge = shelled ? 0xff3b24 : wild ? blend(floor, 0x000000, seen ? 0.45 : 0.75) : selected ? 0xffba4c : moving ? 0x60ddff : y ? (filming ? 0x2c3338 : 0x8a939a) : seen ? 0x162231 : 0x090f1b
     const face = shelled ? (selected ? 0xc0401c : 0x7d1610) : wild
       ? blend(blend(floor, 0x000000, seen ? 0 : 0.58), selected ? 0xd07a24 : 0x1d86b4, selected ? 0.7 : moving ? 0.68 : 0)
-      : selected ? 0xb06b2c : moving ? 0x23678a : seen ? floor : 0x1a2535
+      : selected ? 0xb06b2c : moving ? 0x1c6590 : seen ? floor : 0x1a2535
     const clad = seen ? panel : outside ? blend(panel, 0x000000, 0.55) : blend(panel, 0x141c26, 0.72)
     const tall = filming && !sightlines?.has(p)
     const glow = seen ? lamp : 0x455769
