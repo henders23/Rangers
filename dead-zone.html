@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rangers • The Dead Zone</title>
+    <link rel="icon" href="/ranger.svg" />
+  </head>
+  <body style="background:#080a10;margin:0">
+    <main id="battle" aria-label="Rangers ship duel">
+      <canvas id="sky"></canvas>
+      <div class="panel blue"><canvas></canvas></div>
+      <div class="panel red"><canvas></canvas></div>
+      <canvas id="hulls" aria-label="Two 3D ships. Drag to rotate, double-click to reset."></canvas>
+      <div id="ink"></div>
+      <div id="gutter"></div>
+      <div class="tag ours">RNS VANGUARD <span>‘09’</span></div>
+      <div class="tag theirs">SYNTH COLLECTIVE<b>‘HARROWER’</b></div>
+      <div id="load">Acquiring contact…</div>
+      <svg id="lines" viewBox="0 0 1280 720"></svg>
+      <div id="pins"></div>
+      <div class="telemetry friendly">
+        <h2>Sector 04 <i>–</i> The Dead Zone</h2>
+        <div>Crew <b>32</b> <span id="ftl">FTL <b>0%</b></span></div>
+        <div id="status"></div>
+      </div>
+      <div class="telemetry hostile">
+        <h2>Synth-Collective warship</h2>
+        <div>Hull <span id="enemyHull"></span></div>
+        <div>Shield <span id="enemyShield"></span></div>
+        <div id="threat"></div>
+        <div id="warning"></div>
+      </div>
+      <nav>
+        <button id="pause"></button>
+        <button id="sound" aria-label="Toggle sound"></button>
+        <button id="help" aria-label="How to play">?</button>
+      </nav>
+      <canvas id="tracer" width="1280" height="720"></canvas>
+      <div id="message" role="status"></div>
+      <div id="console">
+        <div class="steel"></div><div class="dash"></div>
+        <div class="gauges">
+          <div>Hull <span id="ourHull"></span></div>
+          <div>Shield <span id="ourShield"></span></div>
+        </div>
+        <section id="guns" aria-label="Weapon selection"></section>
+        <div class="trigger">
+          <div>Power <b id="watts"></b><span id="meter"></span></div>
+          <div id="lock">Targeting</div>
+          <button id="fire">Fire</button><button id="jump">FTL Jump</button>
+        </div>
+        <i class="bolt"></i><i class="bolt"></i>
+      </div>
+      <div id="tip" hidden></div>
+      <div id="overlay" hidden></div>
+    </main>
+    <script type="module" src="/src/duel/main.ts"></script>
+  </body>
+</html>
