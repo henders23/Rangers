@@ -8,6 +8,26 @@ Captain RNS Vanguard across the Meridian frontier. Track a missing convoy, take 
 
 ![RNS Vanguard at Vela Anchorage](docs/vela.jpg)
 
+## The Dead Zone · playable ship combat prototype
+
+Open **/dead-zone.html** on the local Vite server or the web build. Run `npm run duel` to make **portable/Rangers-Dead-Zone.html**. This separate desktop WebGL 2 encounter includes both 3D models, the artwork and the fonts. It starts paused and leaves campaign checkpoints untouched.
+
+![Vanguard and Harrower in the Dead Zone](docs/dead-zone.jpg)
+
+- **Pick a target.** Click a system on the red ship. Three marks under each label show its condition. The red panel above the Harrower shows its next lock and charge. A projectile keeps its target once launched.
+- **Fire.** Select a weapon with **1–4** or the illustrated cards and press **Enter** or **Fire**. This starts or resumes combat. **Space** pauses both ships and any rounds in flight.
+- **Manage damage.** Select a friendly system to focus repairs and route four reserve power units to it. Click it again to release. With fewer than two reactor marks, repairs continue but reserve power cuts out.
+- **Survive.** Destroy the Harrower or charge your jump drive and press **FTL Jump** to disengage. Your bridge and reactor must be online. Drag either ship to inspect it, double-click to restore both views, or press **?** for the guide and restart.
+
+| Weapon | Recharge | Effect |
+| --- | --- | --- |
+| Railgun | 6 s | Removes two shield cells or deals five hull damage and one system damage. |
+| Flak cannon | 4.5 s | Strips four cells or deals two hull damage and one system damage. |
+| Missile | 10 s | Bypasses shields for three hull damage and two system damage. Four rounds. |
+| Ion blast | 8 s | Drains two cells and jams a system for five seconds through shields. |
+
+A bridge boost speeds up escape and evades one in three shots. Boost weapons to recharge 40% faster, shields to double regeneration, or the reactor to accelerate repairs shipwide. Losing weapons prevents firing, losing the bridge impairs aim, and losing shield control collapses the barrier. The enemy has the same four targets and alternates attacks across them.
+
 ## Portable desktop build
 
 Run `npm ci` followed by `npm run standalone`. The generated `portable/Rangers.html` embeds the game, fonts, ship and soldier models, recordings and artwork for offline play (about 51 MB). Open it in a WebGL 2 desktop browser. If local files are restricted, use the web build below. Browsers can store checkpoints separately for each file path and site. Export a save before moving between them.

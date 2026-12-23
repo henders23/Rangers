@@ -9,6 +9,7 @@
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "preview": "vite preview",
     "balance": "node --experimental-strip-types scripts/balance.ts",
+    "duel": "node scripts/duel.mjs",
     "standalone": "node --experimental-strip-types scripts/standalone.mjs"
   },
   "dependencies": {
