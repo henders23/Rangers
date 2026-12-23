@@ -26,6 +26,7 @@ for (const folder of ['', 'light/']) {
       textureCompress({ ...size(folder ? 512 : 1024), slots: /baseColor/, quality: 84 }),
       textureCompress({ ...size(1024), slots: /normal/, quality: 80 }),
       textureCompress({ ...size(512), slots: /metallicRoughness/, quality: 76 }),
+      textureCompress({ ...size(256), slots: /emissive/, quality: 80 }),
       meshopt({ encoder: MeshoptEncoder, level: 'medium' }),
     )
     await io.write(to + '/' + folder + file, doc)
