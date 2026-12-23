@@ -1,8 +1,5 @@
-@import '@fontsource/barlow-condensed/latin-500.css';
-@import '@fontsource/barlow-condensed/latin-600.css';
-@import '@fontsource/barlow-condensed/latin-700-italic.css';
 *{box-sizing:border-box}
-:root{--bone:#f1e8d5;--amber:#ffb34d;--blood:#ff7663;--cyan:#9be3ff;--black:#06090c;--metal:#54636c}
+:host,:root{--bone:#f1e8d5;--amber:#ffb34d;--blood:#ff7663;--cyan:#9be3ff;--black:#06090c;--metal:#54636c}
 body{display:grid;place-items:center;height:100dvh;overflow:hidden;background-image:radial-gradient(#1a1d25,transparent)!important}
 button{font:inherit;text-transform:uppercase;color:inherit;cursor:pointer;background:transparent;border:none;padding:0;line-height:1}
 button:disabled{cursor:default}
@@ -139,3 +136,18 @@ footer button:disabled{color:#aebac0;background:#303d45;box-shadow:0 0 0 1px #64
 .ending[data-lost="1"] .panel.red,.ending[data-lost="0"] .panel.blue{visibility:hidden}
 .shattered[data-lost="1"] :is(#hulls,#scars,#vents){clip-path:inset(0 50% 0 0)}
 .shattered[data-lost="0"] :is(#hulls,#scars,#vents){clip-path:inset(0 0 0 50%)}
+:host{position:absolute;inset:0;display:block;background:#080b10}
+#battle.campaign{height:770px}
+.campaign :is(#sky,#hulls,#scars,#vents,#lines,#tracer,#ink){height:720px}
+.campaign #message{bottom:224px}
+.campaign #gutter{height:784px}
+#orders{position:absolute;bottom:169px;left:12px;right:12px;display:flex;gap:6px;align-items:center;padding:6px 10px;height:50px;border-block:3px solid #030407;background:linear-gradient(#263541,#10181f);box-shadow:inset 0 0 0 2px #72818c}
+#orders button{background:#17232e;color:#f1e9d5;border:1px solid #9ca6a8;height:30px;box-shadow:0 0 0 2px #020507;letter-spacing:.3px;padding:0 10px;font-size:17px;font-weight:600;white-space:nowrap}
+#orders button:disabled{opacity:.54}
+#orders button.active,#orders button:hover:not(:disabled){background:#ffbd55;color:#0c1119}
+#orders button.alert{background:#aa3920;color:#fff}
+#orders small{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;padding-left:6px;color:#ffdb9d}
+.ending #orders{visibility:hidden}
+.campaign .theirs{max-width:280px;white-space:nowrap}
+.campaign .modal{width:610px}
+.coached{outline:3px solid #ffde6a!important;outline-offset:3px;box-shadow:0 0 20px #ff9a16!important}

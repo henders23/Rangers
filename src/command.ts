@@ -93,9 +93,9 @@ export const officers = [
 export const slots = ['Main battery', 'Torpedo rack', 'Support module']
 export const fittings = [
   [
-    { name: 'Rail battery', cost: 0, detail: '2 damage. Charges in 8s.' },
-    { name: 'Pulse array', cost: 300, detail: '1 damage. Charges in 3.5s. Good at wearing shields down.' },
-    { name: 'Siege cannon', cost: 380, detail: '4 damage. Charges in 14s. Goes through what the shields can’t stop.' },
+    { name: 'Rail battery', cost: 0, detail: 'Railgun · 5 hull damage. Charges in 6s.' },
+    { name: 'Pulse array', cost: 300, detail: 'Railgun · 4 hull damage. Charges in 2.6s. Good at wearing shields down.' },
+    { name: 'Siege cannon', cost: 380, detail: 'Railgun · 7 hull damage. Charges in 10.5s. Best against bare armour.' },
   ],
   [
     { name: 'Standard', cost: 0, detail: '3 torpedoes · 3 damage · 14s to load.' },
@@ -405,7 +405,7 @@ export const standing: [StandingOrder, StandingOrder][] = [
   ],
   [
     { id: 'road', name: 'The whole road', detail: 'One more ship turns up to every big battle you’ve got friends in.', line: 'Ring everybody. They’ll come.' },
-    { id: 'red', name: 'Run her hot', detail: 'The reactor has one more unit of power.', line: 'The red line’s only there to frighten engineers.' },
+    { id: 'red', name: 'Run her hot', detail: 'Extra reactor power speeds up weapon charging by 10%.', line: 'The red line’s only there to frighten engineers.' },
   ],
 ]
 export const validOrders = (list: unknown) =>

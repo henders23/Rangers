@@ -1,4 +1,4 @@
-# Rangers
+# The Coyotes of Kestrel 9
 
 Captain RNS Mantis across the Meridian frontier. Track a missing convoy, take an independent rescue contract, or join a patrol under fire. This is a space campaign for laptop and desktop browsers with WebGL 2.
 
@@ -6,11 +6,11 @@ Captain RNS Mantis across the Meridian frontier. Track a missing convoy, take an
 
 ![The start screen: Brack leads Hask, Grist and Teller out of a burning wreck](docs/title.jpg)
 
-![RNS Mantis at Vela Anchorage](docs/vela.jpg)
+![RNS Mantis at Haven Station](docs/bridge.jpg)
 
-## The Dead Zone · playable ship combat prototype
+## Ship combat · The Dead Zone
 
-Open **/dead-zone.html** on the local Vite server or the web build. Run `npm run duel` to make **portable/Rangers-Dead-Zone.html**. This separate desktop WebGL 2 encounter includes both 3D models, the artwork and the fonts. It starts paused and leaves campaign checkpoints untouched.
+Every campaign ship battle uses the fixed-profile console. For a standalone practice fight against the Harrower, open **/dead-zone.html** on the local Vite server or the web build. Run `npm run duel` to make **portable/Kestrel-9-Dead-Zone.html**. This separate desktop WebGL 2 encounter includes both 3D models, the artwork and the fonts. It starts paused and leaves campaign checkpoints untouched.
 
 ![Mantis and Harrower in the Dead Zone](docs/dead-zone.jpg)
 
@@ -23,6 +23,8 @@ The ships stay in a fixed isometric view. Destroy the Harrower before it destroy
 - **Route power.** Click a Mantis system to prioritise repairs and route four reserve units. Click again to release. The four segments on each weapon show its power draw. A reactor with fewer than two marks cuts reserve power.
 - **Keep battle scars.** Repair crews extinguish fires, while penetrations stay on the armour. A new duel restores health and ammunition and keeps up to six marks per system on Mantis. The browser saves them locally when storage is available. Use **? → Refit & restart** to clear them. The opponent gets a fresh hull each duel.
 
+The following values apply to The Dead Zone. In campaign battles the installed battery, missile rack, upgrades and officer bonuses affect these numbers. Hover a weapon for its current specifications.
+
 | Weapon | Recharge | Effect |
 | --- | --- | --- |
 | Railgun | 6 s | Removes two shield cells or deals five hull damage and one system damage. |
@@ -34,7 +36,7 @@ A bridge boost evades one in three shots. Boost weapons to recharge 40% faster, 
 
 ## Portable desktop build
 
-Run `npm ci` followed by `npm run standalone`. The generated `portable/Rangers.html` embeds the game, fonts, ship and soldier models, recordings and artwork for offline play (about 51 MB). Open it in a WebGL 2 desktop browser. If local files are restricted, use the web build below. Browsers can store checkpoints separately for each file path and site. Export a save before moving between them.
+Run `npm ci` followed by `npm run standalone`. The generated `portable/The-Coyotes-of-Kestrel-9.html` embeds the game, fonts, ship and soldier models, recordings and artwork for offline play (about 59 MiB). Open it in a WebGL 2 desktop browser. If local files are restricted, use the web build below. Browsers can store checkpoints separately for each file path and site. Export a save before moving between them.
 
 ## Run locally
 
@@ -51,18 +53,13 @@ Open the local address printed by Vite. Run `npm test` for simulation tests, `np
 
 - **Bridge** — Drag to inspect the ship. Scroll to zoom. Click the rotation hint to reset the camera. The sound control mutes the recorded effects, narration and score. **Settings** has separate volumes for effects and music.
 - **Mission board** — Start *The Silent Convoy* for a solo ship duel. *Hold the Line* starts a five-ship battle. *A Debt of Stars* takes you to Vela for a squad mission. The sector map also lets you travel directly. Each jump between connected stations takes a day.
-- **Ship combat** — Two ships with their decks open: yours on the left, your target on the right. Hull and shields are rows of blocks. A shield stops one point of damage and grows back. What gets through takes a block of hull each and breaks the room it hits. Striped blocks are the ones you're about to lose.
-  - It starts paused. **Space** stops and starts the clock, and you can give any order while it's stopped.
-  - Click one of her rooms to aim your guns there. They fire by themselves whenever their bar fills. Click a weapon card (or press **1** or **2**) first to aim just that one.
-  - Knock out her **Guns** and she can't shoot. Knock out her **Shields** and she can't stop anything. Knock out her **Engines** and she burns, a block of hull every three seconds, and can't dodge. Losing the **Bridge** halves the speed of her repairs. Her crew mend one room at a time and get quicker at it.
-  - Guns are the safe target and Engines are the quick one. When her crew get the Guns working again they **brace** the room for 12 seconds. Shots there still cost hull but can't break it, so aim somewhere else or dodge.
-  - Press **T**, then click a room, to fire a torpedo. It ignores shields and never misses.
-  - Every few shots she loads a **heavy salvo**. A red box says when it lands, which room it hits and what it costs. Press **V** to dodge it, or knock her Guns out first. The thrusters take a while to recharge. Only one heavy salvo is ever loading at a time.
-  - Move reactor power between Guns, Shields and Engines. Engines give lucky dodges against ordinary shots and faster thrusters.
-  - A damaged room on your ship runs at half speed. A burning one stops, and costs a block of hull every six seconds. Click it to send one of your two repair crews, or press **D** to send both to the worst rooms.
-  - In bigger battles the other enemies are cards on the right, with their hull, shields, countdown and who they're aiming at. Click one to open her decks. Your friends are cards on the left, each with a favour you can call in once or orders you can give.
-  - **B** takes her alive: your guns spare the hull and only break rooms. Knock out her guns and shields and put a hole in her, then send the squad across.
-  - Whoever has **the conn** gets one order of their own per battle, on **O**. Choose who that is on the Command screen. Commanders get two.
+- **Ship combat** — Pick a subsystem on the right, then use **Fire** for one shot or **Lock Fire** to repeat. **1–4** fire the weapons. Hold **Shift** with a weapon key to toggle its lock. Press **Space** to pause. Shots already in flight keep their targets.
+  - Open with **Flak Cannon** to strip shields. **Railgun** punches exposed armour. **Missile** bypasses shields. **Ion Blast** temporarily jams a system.
+  - **Weapons** can interrupt a heavy salvo when disabled. **Shields** controls regeneration. Knocking out the **Reactor** starts a fire and slows incoming shots. A broken **Bridge** slows enemy repairs and reloads.
+  - Click a Mantis subsystem on the left to send a repair crew and route reserve power. Click again to release the reserve. **D** sends both crews to the worst damage. Fire costs hull until extinguished. The Mantis keeps its scars across station checkpoints.
+  - Watch the countdown for heavy salvos. **V** engages the dodge thrusters. They need time to recharge.
+  - In fleet actions click a numbered contact above the guns. Each lock stays with its original ship and subsystem. Use **Fleet** for escort orders and allied favours. **O** uses the active officer’s order.
+  - **B** toggles **Take alive**. Breach the hull and disable weapons and shields, then press **B** again to board. Your squad takes over on the enemy deck.
 - **Boarding** — Click a Ranger or use 1–3 (also 4 on a four-person strike). Click a blue square to move up to four steps by default or click a red target to shoot. The percentage is the hit chance. Each unit gets two actions per round. Cover on the side facing a shooter reduces their hit chance by 25 percentage points at ranges beyond one tile. Brace adds 25 for one enemy phase. Walls and closed doors block sight. Press W to spend your remaining actions on overwatch and shoot a moving hostile. The medic can heal once per round. E ends your turn. Clear the deck on rescue and relay missions. Once nobody is left to fight or on the way, **Finish the job** ends the sortie without the walk. A ship capture requires control of the bridge.
 - **Shipyard** — Repair damage and buy upgrades with mission credits. Shields and ammunition replenish between missions. The log records your decisions.
 
@@ -104,7 +101,7 @@ The Concession's loss adjuster turns up on four story jobs and writes down how y
 
 New captains can learn both kinds of fighting before anything counts. Choose **Training** on the title screen, **Run the drills** on the bridge, or **Guided drills** in the simulator.
 
-- **Ship combat** covers reading both ships, pausing, aiming at rooms, reactor power, torpedoes, heavy salvos, repairs and boarding. A missed dodge or a wasted turn rewinds that step.
+- **Ship combat** covers reading both ships, pausing, aiming at subsystems, locking guns, power, missiles, heavy salvos, repairs and boarding. A missed dodge or a wasted turn rewinds that step.
 - **Squad combat** covers cover, hit chances, flanking, suppression, grenades, healing, overwatch, prisoners, doors and objectives.
 
 Brack explains each step, the control you need is lit, and the drill moves on when you've done it. Drills run on a separate campaign, so your save is untouched. You can leave at any point.
@@ -286,9 +283,7 @@ Older checkpoints keep their campaign, fleet and diplomacy. They start with a fu
 
 ## Combat visuals
 
-Close-ups and story scenes pass through a film treatment: bloom, tone curve, grain and a dark vignette. Lightweight visuals skip it. In ship battles, guns fire tracer rounds, damaged hulls burn, an evasive burn rolls the ship and destroyed ships break up in stages.
-
-Jump to **Vela Anchorage** to see the ringed planet. Each station has its own orbital panorama. In ship combat, a blue shell marks a shield impact. A torpedo pierces the shield. Disabled escorts throw sparks and can return for repairs. A captured ship leaves the fight intact. Space or Escape skips the last explosion.
+Close-ups and story scenes use bloom, a tone curve, grain and a dark vignette. Lightweight visuals skip that pass. Ship combat uses a fixed orthographic view of the 3D models, with separate layers for shield flashes, impact craters, smoke and fire. Railgun streaks, flak bursts, missile trails and ion arcs each have their own sound. A destroyed hull breaks apart in a chain of explosions.
 
 ![Mantis and the Corsair trading fire in The Silent Convoy](docs/combat.jpg)
 
@@ -299,7 +294,7 @@ Choose **Squad → Lifeline** to see the rescue deck. Rangers follow the actual 
 ## Desktop settings
 
 - **Graphics** toggles between high detail and lighter laptop meshes. The lighter set uses about 2.4 MiB across all five models. Each model stays below 30,000 triangles. Laptop mode caps rendering at one physical pixel per CSS pixel, turns off deck shadows and reduces debris counts.
-- **Motion** follows the operating system or reduces motion explicitly. Reduced motion shows the result of each action immediately and skips explosions. **Contrast** adds distinct outlines to tactical tiles. Sound is optional and has an effects volume control.
+- **Motion** follows the operating system or reduces motion explicitly. Reduced motion shortens squad actions and reduces flashes, debris and camera shake during ship combat. **Contrast** adds distinct outlines to tactical tiles. Sound is optional and has an effects volume control.
 - **Controls & shortcuts** lets you reassign eleven actions to letters, digits or Space. Choosing a used key swaps bindings. Escape cancels.
 
 Run `npm run balance` for a reproducible comparison of combat tactics. See [release checks](docs/PLAYTEST.md) for results and remaining hardware tests.
@@ -443,18 +438,19 @@ Earlier checkpoints keep their XP and equipment. An equipped smart sight moves t
 
 ## Fighting a capital ship
 
-These fights are long. The first takes about a minute, most take one to two, and the last can take three.
+The opening engagement tests a single target. Later missions introduce enemy escorts, boarding pods and distress calls. Use **Training → Ship combat** to try the controls without changing the campaign.
 
-- **Range.** Order **Open**, **Hold** or **Close**. Every gun on both sides hits up to 30% harder at close range and 30% softer at long range. Heavy salvos don’t get any softer. Closing also makes Mantis easier to hit. Engine power sets how fast the distance changes.
-- **Heavy salvos.** Ordinary shots wear you down. A heavy one takes four to eight blocks at once, and the red box warns you while it loads. **Dodge** makes the next one miss, then needs time to recharge. **Settings → Pause on heavy salvos** stops the clock each time. You can give orders while paused.
+![Two independent locks in Hold the Line](docs/contacts.jpg)
+
+- **Heavy salvos.** Ordinary shots wear you down. A heavy one takes four to eight blocks at once, and the order strip warns you while it loads. **Dodge** makes the next one miss, then needs time to recharge. **Settings → Pause on heavy salvos** stops the clock each time. You can give orders while paused.
 - **Distress calls.** In three of the late battles a ship in trouble calls you, and the battle pauses. Cover them and every shot comes at you for 12 seconds while you can't dodge. Use them, and they ram your target and die. Or carry on, and win before their time runs out.
-- **Coming apart.** At two thirds hull a ship loses its armour. Shots at the hull do 20% more and a shuttle can cut its way in. At one third its back breaks. It catches fire, loads a heavy salvo and burns until it dies.
+- **Coming apart.** At two thirds hull a ship loses its armour. A shuttle can now cut its way in. At one third its back breaks. It starts burning unless you are taking it alive.
 
 ## Capture a capital ship
 
 Start **Take It Intact** at Haven Station. This optional contract is available on existing saves, even after the ending. Your guns spare her hull from the start. On other ship missions, press **B** to do the same.
 
-1. **Protect the shuttle.** Click a broken room on your own ship to send a repair crew. Fires cost a block of hull every six seconds and take eight seconds to put out. Other damage takes six. A damaged hangar forces the squad into a tight formation at the aft hatch.
+1. **Protect the shuttle.** Click a broken room on your own ship to send a repair crew. Fires cost a block of hull every six seconds and take eight seconds to put out. Other damage takes six. Damage to the Bridge affects hangar operations and forces a tight formation at the aft hatch.
 2. **Disable the target.** Combat pauses when her guns and shields are knocked out and there’s a hole in her side. Press **B** to launch. On optional captures you can resume fire instead.
 3. **Seize the bridge.** Reach the gold console or an orthogonally adjacent tile with a Ranger who has one action left. Click **Seize bridge**. You can win while defenders are still active.
 4. **Return to command.** The fleet clock stops during boarding. If enemies remain, press **Space** to resume the same battle. Complete the mission to keep the captured ship, earn a 250 CR salvage bonus and record the capture in the log. There is one shuttle per engagement. Extracting or losing the squad forfeits the bonus and returns you to battle, or ends a capture-only mission without a payout.
@@ -467,7 +463,7 @@ Open **Fleet** or press **F** at a station. Select a captured ship and drag to i
 
 | Order | Behavior |
 | --- | --- |
-| Attack | Fire at Mantis’s selected target and subsystem. Attackers occasionally draw return fire. |
+| Attack | Fire on Mantis’s current target. Attackers occasionally draw return fire. |
 | Screen | Take hits meant for you, less her plating. She doesn’t fire while she’s doing it. |
 | Hold | Withdraw from weapons range. The escort neither fires nor takes hits. |
 
@@ -495,7 +491,9 @@ Orders can change during a tactical pause or live combat. Every sortie starts in
 | `src/inspection.ts` | Interactive 3D equipment and animation previews |
 | `src/preferences.ts` | Desktop controls and presentation settings |
 | `src/save.ts` | Station checkpoint validation and migration |
-| `src/battle.ts` | Ship systems, power, fleet simulation and victory conditions |
+| `src/battle.ts` | Campaign batteries, repairs, fleet orders, boarding and victory conditions |
+| `src/duel/` | Shared combat console, orthographic ship renderer, damage decals, weapon effects and practice duel |
+| `src/print.css` | Campaign lettering, colours, controls, caption boxes and panel borders |
 | `src/engineering.ts` | Crew assignments, compartment damage, fires and repair clocks |
 | `src/survey.ts` | System generation, encounters, expeditions and research |
 | `src/planets.ts`, `src/landscape.ts` | Procedural planets and outdoor battlefields |
@@ -528,4 +526,4 @@ Five project-supplied GLBs are packaged under `public/ships/` with laptop varian
 
 ## Current limits
 
-Three sectors, six stations and 15 authored operations across all branches plus repeatable patrols, rescues, defenses, liberations, fleet clashes and Red Watch. Task forces follow fixed circuits. One orbital clash can be active at a time alongside raider attacks. Ship interiors use a four-room engineering schematic and three bridge layouts. You can command two escorts and keep additional ships in reserve. Squad figures use stylized articulated models. Station backgrounds are static. Local surveys use animated planets. The five squad layouts use raised platforms on a single grid. There are no stacked floors.
+Three sectors, six stations and 15 authored operations across all branches plus repeatable patrols, rescues, defenses, liberations, fleet clashes and Red Watch. Task forces follow fixed circuits. One orbital clash can be active at a time alongside raider attacks. Fleet actions show one hostile profile at a time. The contact strip switches targets while all ships share a combat clock. You can command two escorts and keep additional ships in reserve. Squad figures use stylized articulated models. Station backgrounds are static. Local surveys use animated planets. The five squad layouts use raised platforms on a single grid. There are no stacked floors.

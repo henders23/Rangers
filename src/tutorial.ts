@@ -1,4 +1,4 @@
-import { aim, canBoard, engage, type Battle } from './battle.ts'
+import { aim, canBoard, engage, installBattery, projectBattery, type Battle } from './battle.ts'
 import { ransom } from './conduct.ts'
 import { newGame, type Mission } from './campaign.ts'
 import { active, covered, flanked, simulation, updateSight, type Tactical } from './tactics.ts'
@@ -44,6 +44,7 @@ export function shipDrill() {
   e.rally = false
   b.allies = []
   quiet(b)
+  installBattery(b)
   b.event = 'Drill range clear.'
   return b
 }
@@ -254,73 +255,64 @@ export const lessons: Record<Drill, Lesson[]> = {
   ],
   ship: [
     {
-      title: 'Your ship, their ship',
-      text: 'That’s us on the left with the roof off, and that’s the target on the right. Green blocks are hull. When they’re gone, so are we. Blue is shields. Each one stops one point of damage, and they grow back. The hull doesn’t.',
-      spot: ['.vitals.mine'],
+      title: 'The firing range',
+      text: 'We’re on the left. The hulk’s on the right. Blue cells stop incoming fire. Lose the last green hull plate and we’re walking home. Press {pause} during a fight to stop the clock and give orders.',
       allow: [],
     },
     {
-      title: 'Pick a room',
-      text: 'You don’t shoot at a ship. You shoot at a room in it. Break her shields and she can’t stop anything. Break her guns and she can’t shoot. Break her engines and she burns. Click her Shields.',
-      spot: ['.deck.theirs [data-act="hitRoom:1"]'],
-      allow: ['hitRoom', 'arm'],
-      nudge: 'Click the room marked Shields on her ship.',
-      begin: ({ battle: b }) => {
-        aim(b!, 2)
-        b!.paused = true
-      },
-      done: ({ battle: b }) => b!.weapons.every((w) => w.room === 1),
+      title: 'Pick a subsystem',
+      text: 'See those four labels on the hulk? Pick Shields. We’ll strip the field and hit the generator before it grows back.',
+      spot: ['#pin1-Shields'],
+      allow: ['hitRoom'],
+      nudge: 'Click Shields on the right.',
+      done: ({ battle: b }) => b!.battery!.d.target === 'Shields',
     },
     {
-      title: 'Start the clock',
-      text: 'Your guns fire by themselves every time their bar fills. You can stop the clock whenever you like, give orders, and take as long as you want over it. Good captains stop it a lot. Press Start, or {pause}.',
-      spot: ['.acts [data-act="pause"]'],
-      allow: ['pause'],
-      nudge: 'Press Start.',
-      done: ({ battle: b }) => !b!.paused,
+      title: 'Strip the shield',
+      text: 'Flak takes out four shield cells in one go. The gold bar means it’s loaded. Click Fire under Flak Cannon to send a single burst and start the clock.',
+      spot: ['.weapon:nth-child(2) .fire'],
+      allow: ['fireGun:1'],
+      done: ({ battle: b }) => !b!.enemies[0].shield,
     },
     {
-      title: 'Do the sum',
-      text: 'She has two shields. The first two points of damage stop there. The next one gets in, takes a block off her hull and breaks the room. Watch it happen.',
-      spot: ['.vitals.theirs'],
-      allow: ['pause'],
-      nudge: 'Wait for the guns to get through.',
-      begin: ({ battle: b }) => {
-        b!.paused = false
-        b!.weapons[0].charge = 0.6
-        b!.weapons[1].charge = 0.75
-      },
+      title: 'Lock the railgun',
+      text: 'Click Lock Fire under Railgun. It’ll fire as soon as it’s charged and keep hitting that generator, even if you aim the other guns elsewhere.',
+      spot: ['.weapon:first-child .auto'],
+      allow: ['lockGun:0'],
       done: ({ battle: b }) => b!.enemies[0].hp < b!.enemies[0].max,
     },
     {
-      title: 'Use the spare power',
-      text: 'The reactor’s got one unit going begging. Guns charge faster with more. So do shields. Engines give you lucky dodges and quicker thrusters. Press the plus under Guns.',
-      spot: ['.reactor [data-act="plus:0"]:not(:disabled)'],
-      allow: ['plus:0', 'reactor:0'],
-      nudge: 'Give the spare unit to Guns.',
-      begin: ({ battle: b }) => {
-        b!.power = [2, 2, 1]
-        b!.paused = true
-      },
-      done: ({ battle: b }) => b!.power[0] >= 3,
+      title: 'Cease fire',
+      text: 'See the target’s name under Railgun? Click it to release the lock. You can do that with time stopped.',
+      spot: ['.weapon:first-child .auto'],
+      begin: ({ battle: b }) => { b!.paused = true },
+      allow: ['lockGun:0'],
+      done: ({ battle: b }) => !b!.battery!.d.locks[0],
     },
     {
-      title: 'Torpedoes don’t do sums',
-      text: 'A torpedo goes straight through shields and never misses. You’ve got a few, and they’re slow to load. Click the torpedo card or press {torpedo}, then click one of her rooms.',
-      spot: ['.deck.theirs.picking .room', '.weapon.tube'],
-      allow: ['arm:2', 'torpedo', 'hitRoom', 'pause'],
-      nudge: 'Pick up the torpedo, then click a room.',
+      title: 'Route reserve power',
+      text: 'Click Weapons on the Mantis. Watch the power bars fill. All four guns will reload faster. Click another system to move the reserve.',
+      spot: ['#pin0-Weapons'],
+      allow: ['room:0'],
+      done: ({ battle: b }) => b!.battery!.d.priority === 'Weapons',
+    },
+    {
+      title: 'Straight through',
+      text: 'They’ve got the shield back up. Fire a missile. It goes straight through. Count your rounds, though. Ion blasts also get through and jam a system for five seconds.',
+      spot: ['.weapon:nth-child(3) .fire'],
+      allow: ['fireGun:2'],
       begin: ({ battle: b }) => {
         b!.cooldown = 0
         b!.enemies[0].shield = 2
         mark = b!.ammo
+        projectBattery(b!)
       },
-      done: ({ battle: b }) => b!.ammo < mark,
+      done: ({ battle: b }) => b!.ammo < mark && !b!.battery!.d.shots.length,
     },
     {
       title: 'The one that kills captains',
-      text: 'She’s loading a heavy salvo. The red box tells you when it lands, which room it hits, and what it’ll cost. The striped blocks on your hull are the ones you’re about to lose. It won’t miss by luck. Press Dodge, or {evade}.',
-      spot: ['.acts [data-act="evade"]:not(:disabled)', '.acts [data-act="pause"]'],
+      text: 'She’s loading a heavy salvo. The warning above your guns tells you when it’ll hit and where. Press Dodge, or {evade}.',
+      spot: ['[data-act="evade"]:not(:disabled)', '#pause'],
       allow: ['pause', 'evade'],
       nudge: 'Press Dodge the salvo.',
       begin: ({ battle: b }) => {
@@ -334,8 +326,8 @@ export const lessons: Record<Drill, Lesson[]> = {
     },
     {
       title: 'And it goes wide',
-      text: 'Start the clock again and let it come. The thrusters need to recharge afterwards, so you won’t dodge every one. More power to Engines makes it quicker.',
-      spot: ['.acts [data-act="pause"]'],
+      text: 'Start the clock again and let it come. The thrusters need to recharge afterwards, so you won’t dodge every one.',
+      spot: ['#pause'],
       allow: ['pause'],
       nudge: 'Press Resume.',
       begin: ({ battle: b }) => {
@@ -347,34 +339,15 @@ export const lessons: Record<Drill, Lesson[]> = {
       hold: { seconds: 1.8, note: 'Heavy salvo went wide. That’s how it’s done.' },
     },
     {
-      title: 'Or stop it at the source',
-      text: 'She’s loading another, and the thrusters are flat. But a salvo has to come out of a gun. Put a torpedo into her Guns before it’s ready.',
-      spot: ['.deck.theirs.picking [data-act="hitRoom:0"]', '.weapon.tube'],
-      allow: ['arm:2', 'torpedo', 'hitRoom:0', 'pause'],
-      nudge: 'Pick up the torpedo, then click her Guns.',
-      begin: ({ battle: b }) => {
-        loading(b!, 9)
-        const guns = b!.enemies[0].rooms[0]
-        Object.assign(guns, { hp: b!.kit.torpedo, out: false, mend: 0 })
-        b!.thrust = 26
-        b!.dodging = false
-        b!.cooldown = 0
-        b!.ammo = Math.max(b!.ammo, 2)
-      },
-      done: ({ battle: b }) => b!.enemies[0].rooms[0].out,
-      missed: ({ battle: b }) => !b!.enemies[0].big && !b!.enemies[0].rooms[0].out,
-      again: 'Too late, that one got here. Again. Torpedo first, then her Guns.',
-      hold: { seconds: 2, note: 'No guns, no salvo. They’ll mend them and weld the door, so go for her Engines next. She’ll burn.' },
-    },
-    {
       title: 'Put the fire out',
-      text: 'They won’t all miss. Say that one hit your guns. A damaged room runs at half speed. A burning one stops, and eats a block of hull every few seconds. You’ve got two repair crews. Click your Guns to send one.',
-      spot: ['.deck.mine [data-act="room:0"]'],
+      text: 'They won’t all miss. Say that one hit your guns. A damaged room runs at half speed. A burning one stops, and eats a block of hull every few seconds. You’ve got two repair crews. Click Weapons on the Mantis to send one.',
+      spot: ['#pin0-Weapons'],
       allow: ['room', 'damage'],
       nudge: 'Click the burning room on your own ship.',
       begin: ({ battle: b }) => {
         quiet(b!)
         b!.paused = true
+        b!.battery!.d.priority = null
         b!.deck.teams = [1, 2]
         Object.assign(b!.deck.damage[0], { kind: 'Fire', remaining: 5 })
       },
@@ -383,17 +356,17 @@ export const lessons: Record<Drill, Lesson[]> = {
     {
       title: 'They need a minute',
       text: 'Crews only work while the clock’s running. Resume, and give them a few seconds. If two rooms go at once, {damage} sends both crews to the worst of it.',
-      spot: ['.acts [data-act="pause"]'],
+      spot: ['#pause'],
       allow: ['pause', 'damage'],
       nudge: 'Resume, and let them work.',
       done: ({ battle: b }) => !b!.deck.damage[0].kind,
     },
     {
       title: 'Or take her home',
-      text: 'A dead ship is scrap. A live one’s yours. Press Take her alive, or {boarding}, and your guns will spare the hull and only break rooms.',
-      spot: ['.acts [data-act="boarding"]'],
+      text: 'A dead ship is scrap. A live one’s yours. Press Take alive, or {boarding}, and your guns will spare the hull and only break rooms.',
+      spot: ['[data-act="boarding"]'],
       allow: ['boarding'],
-      nudge: 'Press Take her alive.',
+      nudge: 'Press Take alive.',
       begin: ({ battle: b }) => {
         b!.paused = true
         const e = b!.enemies[0]
@@ -402,19 +375,18 @@ export const lessons: Record<Drill, Lesson[]> = {
         e.stage = Math.max(e.stage, 1)
         Object.assign(e.rooms[0], { hp: 0, out: true, mend: 0 })
         Object.assign(e.rooms[1], { hp: 1, out: false, mend: 0 })
-        e.shield = 1
+        e.shield = 0
       },
       done: ({ battle: b }) => b!.disable,
     },
     {
       title: 'Wait for the window',
-      text: 'Guns out, shields out, and a hole in her side. Then you can send three people across in a shuttle. She’s only got shields left, so aim there and resume. The clock stops by itself when she’s ready.',
-      spot: ['.deck.theirs [data-act="hitRoom:1"]:not(.aimed)', '.acts [data-act="pause"]'],
-      allow: ['pause', 'torpedo', 'arm', 'hitRoom'],
-      nudge: 'Aim at her Shields, then resume.',
+      text: 'Guns out, shields out, and a hole in her side. One more railgun hit on Shields will do it. Click Fire. The clock stops when the shuttle can go.',
+      spot: ['.weapon:first-child .fire'],
+      allow: ['fireGun:0'],
       begin: ({ battle: b }) => {
-        aim(b!, 0)
-        for (const w of b!.weapons) w.charge = Math.max(w.charge, 0.6)
+        aim(b!, 1)
+        b!.battery!.d.charges[0] = 1
       },
       done: ({ battle: b }) => canBoard(b!),
     },
@@ -422,7 +394,7 @@ export const lessons: Record<Drill, Lesson[]> = {
 }
 export const endings: Record<Drill, string> = {
   squad: 'That’s the whole trade. High ground adds 12 to your aim. A Ranger who goes down comes back in a few days, if you win. Kill the one with the star first, or shut them up. And when the panel says inbound, more are coming in through the pink markers. Stand on one and they have to wait.',
-  ship: 'From here you’d launch the shuttle and fight for the bridge on foot, and captured ships join your fleet. Out there they don’t come one at a time. The others show as cards down the side, and you click one to open her up. Watch for the red box. Stop the clock before you need to.',
+  ship: 'From here you’d launch the shuttle and fight for the bridge on foot, and captured ships join your fleet. Out there they don’t come one at a time. Click a contact above your guns to switch targets. Each lock stays with its ship. Stop the clock before you need to.',
 }
 // Shots that would miss the point of the step. Flanking has to be from a flank.
 export function permitted(lesson: Lesson, id: string, s: State) {

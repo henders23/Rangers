@@ -1,0 +1,41 @@
+    <main id="battle" aria-label="The Coyotes of Kestrel 9 ship duel">
+      <canvas id="sky"></canvas>
+      <div class="panel blue"><canvas></canvas></div>
+      <div class="panel red"><canvas></canvas></div>
+      <canvas id="hulls" aria-label="Mantis and Harrower in fixed isometric profile."></canvas>
+      <canvas id="scars" width="1920" height="1080"></canvas>
+      <canvas id="vents" width="1280" height="720"></canvas>
+      <div id="ink"></div>
+      <div id="gutter"></div>
+      <div class="tag ours">RNS MANTIS</div>
+      <div class="tag theirs">SYNTH COLLECTIVE<b>‘HARROWER’</b></div>
+      <div id="load">Acquiring contact…</div>
+      <svg id="lines" viewBox="0 0 1280 720"></svg>
+      <div id="pins"></div>
+      <div class="telemetry hostile">
+        <h2>Synth-Collective warship</h2>
+        <div>Hull <span id="enemyHull"></span></div>
+        <div>Shield <span id="enemyShield"></span></div>
+        <div id="threat"></div>
+        <div id="warning"></div>
+      </div>
+      <nav>
+        <button id="pause"></button>
+        <button id="sound" aria-label="Toggle sound"></button>
+        <button id="help" aria-label="How to play">?</button>
+      </nav>
+      <canvas id="tracer" width="1280" height="720"></canvas>
+      <div id="message" role="status"></div>
+      <div id="console">
+        <div class="steel"></div><div class="dash"></div>
+        <section id="guns" aria-label="Weapon controls"></section>
+        <section class="gauges" aria-label="Mantis status">
+          <div id="lock"></div>
+          <div>Hull <span id="ourHull"></span><b id="hullValue"></b></div>
+          <div>Shield <span id="ourShield"></span><b id="shieldValue"></b></div>
+          <div>Power <span id="meter"></span><b id="watts"></b></div>
+        </section>
+      </div>
+      <div id="tip" hidden></div>
+      <div id="overlay" hidden></div>
+    </main>

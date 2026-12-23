@@ -175,11 +175,12 @@ function vent(c:Context, time:number, severity:number, seed:number) {
 }
 
 export function damageLayer(mask: HTMLCanvasElement, decals: Context, fx: Context,
-  point:(side:number,k:System)=>number[]) {
-  const scars: Scar[][] = [[],[]]
+  point:(side:number,k:System)=>number[], plates?:Scar[][]) {
+  const scars: Scar[][] = plates ?? [[],[]]
   let persistent=true
-  try { scars[0]=readScars(localStorage.getItem(scarKey)) } catch { persistent=false }
+  if(!plates) try { scars[0]=readScars(localStorage.getItem(scarKey)) } catch { persistent=false }
   const save=()=>{
+    if(plates) return
     try { localStorage.setItem(scarKey,JSON.stringify(scars[0])) } catch { persistent=false }
   }
   function location(side:number,target:System,index:number):Point{

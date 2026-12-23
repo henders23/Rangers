@@ -19,32 +19,46 @@ function plume() {
   return new T.CanvasTexture(c)
 }
 
-export async function models(canvas: HTMLCanvasElement, place: (side: number, k: System, x: number, y: number) => void) {
-  const renderer = new T.WebGLRenderer({ canvas, alpha: true })
+declare const RANGERS_SHIPS: Record<string,string> | undefined
+type Anchor = [number,System,number,number]
+const cache = new Map<string, ReturnType<typeof renderProfile>>()
+let renderer: T.WebGLRenderer | undefined
+export function profile(enemy='alien', light=false) {
+  const key=enemy+light
+  if(!cache.has(key)) cache.set(key,renderProfile(enemy,light).catch(err=>{cache.delete(key);throw err}))
+  return cache.get(key)!
+}
+async function renderProfile(enemy:string, light:boolean) {
+  const anchors:Anchor[]=[]
+  const canvas = document.createElement('canvas')
+  canvas.width=1920;canvas.height=1080
+  const gpu = renderer ??= new T.WebGLRenderer({ alpha:true })
   const scene = new T.Scene()
   const cam = new T.OrthographicCamera(0,1280,720,0,1,4200)
   cam.position.z=2000
   const hemi = new T.HemisphereLight(0xfff7e1,0xbbc5e6,1.89)
   scene.add(hemi)
-  function light(x:number,y:number,z:number,col:number,power:number) {
+  function addLight(x:number,y:number,z:number,col:number,power:number) {
     const key = new T.DirectionalLight(col,power)
     key.position.set(x,y,z)
     scene.add(key)
   }
-  light(1,4,2,0xffebd3,3.6)
-  light(-2,1,-2,0xb9eaff,4.4)
-  light(0,-2,3,0xb4dafc,1.08)
+  addLight(1,4,2,0xffebd3,3.6)
+  addLight(-2,1,-2,0xb9eaff,4.4)
+  addLight(0,-2,3,0xb4dafc,1.08)
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   function loadHull(id: string) {
-    if (typeof DUEL_MODELS === 'undefined') return loader.loadAsync('/ships/' + id + '.glb')
-    // Decode the portable build directly, avoiding multi-megabyte data URLs.
-    const binary = atob(DUEL_MODELS[id])
+    const path='/ships/'+(light?'light/':'')+id+'.glb'
+    const data = typeof DUEL_MODELS!=='undefined' ? DUEL_MODELS[id] :
+      typeof RANGERS_SHIPS!=='undefined' ? RANGERS_SHIPS[path]?.split(',')[1] : ''
+    if (!data) return loader.loadAsync(path)
+    const binary = atob(data)
     const bytes = new Uint8Array(binary.length)
     for (let j = 0; j < binary.length; j++) bytes[j] = binary.charCodeAt(j)
     return loader.parseAsync(bytes.buffer, '')
   }
   const flame = plume()
-  const hulls = await Promise.all(['vanguard','alien'].map(async (id,i) => {
+  const hulls = await Promise.all(['vanguard',enemy].map(async (id,i) => {
     const { scene: hull } = await loadHull(id)
     const pivot = new T.Group()
     pivot.position.set(centers[i][0],720-centers[i][1],0)
@@ -58,7 +72,7 @@ export async function models(canvas: HTMLCanvasElement, place: (side: number, k:
       const mat = o.material as T.MeshStandardMaterial
       mat.metalness = i ? 0.34 : 0.49
       mat.roughness = 0.62
-      mat.customProgramCacheKey = () => 'duel-' + id
+      mat.customProgramCacheKey = () => 'duel-' + i + id
       mat.onBeforeCompile = shader => {
         const repaint = i ? `
           float signal = max(0., diffuseColor.b - diffuseColor.r * 1.17 - 0.043);
@@ -118,16 +132,17 @@ export async function models(canvas: HTMLCanvasElement, place: (side: number, k:
   })
   const print = new T.Scene()
   print.add(new T.Mesh(new T.PlaneGeometry(2,2),ink))
-  renderer.setSize(1920,1080,false)
+  gpu.setSize(1920,1080,false)
   function draw(){
-    renderer.setRenderTarget(target)
-    renderer.render(scene,cam)
-    renderer.setRenderTarget(null)
-    renderer.render(print,cam)
+    gpu.setRenderTarget(target)
+    gpu.render(scene,cam)
+    gpu.setRenderTarget(null)
+    gpu.render(print,cam)
+    canvas.getContext('2d')!.drawImage(gpu.domElement,0,0)
     hulls.forEach((h,i)=>{
       for (const k of Object.keys(pins[i]) as System[]) {
         const p = new T.Vector3(...pins[i][k]).applyMatrix4(h.matrixWorld)
-        place(i,k,p.x,720-p.y)
+        anchors.push([i,k,p.x,720-p.y])
       }
     })
   }
@@ -142,5 +157,15 @@ export async function models(canvas: HTMLCanvasElement, place: (side: number, k:
   const image = baked.getImageData(0,0,mask.width,mask.height)
   for (let i=3; i<image.data.length; i+=4) if (image.data[i]<240) image.data[i]=0
   baked.putImageData(image,0,0)
-  return mask
+  target.dispose()
+  ink.dispose()
+  flame.dispose()
+  scene.traverse(o=>{
+    if (o instanceof T.Mesh) {
+      o.geometry.dispose()
+      for(const texture of Object.values(o.material)) if(texture instanceof T.Texture) texture.dispose()
+      o.material.dispose()
+    } else if(o instanceof T.Sprite) o.material.dispose()
+  })
+  return {canvas,mask,anchors}
 }

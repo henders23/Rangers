@@ -4,20 +4,24 @@
 
 `npm test` checks campaign progression, recoverable failures, tactical geometry, overwatch, injuries, finances, travel, fleet orders, save migrations, input settings and mesh budgets. The campaign test walks both gate policies, all three alliances and both final decisions. It simulates ship fights through victory or a boarding opportunity and resolves tactical outcomes separately. It does not play every branch through the browser.
 
-`npm run balance` runs 100 seeded simulations for each of six tactics in each of three engagements. The ship begins at full hull. Every run targets hull and leaves damage control unattended. The four strategies with torpedoes fire them when available. The three power-shift strategies transfer one point from engines to batteries.
+`npm run balance` runs 100 seeded simulations per row and mission with the campaign battery. Each run starts at full hull, keeps the indicated weapons locked and acquires a new contact after each kill. The simulated captain leaves the repair teams in place and never dodges. The first encounter includes the Corsair’s rally.
 
 | Tactic | The Silent Convoy | Hold the Line | The Last Crossing |
 | --- | ---: | ---: | ---: |
-| Automatic fire | 100 | 100 | 0 |
-| Torpedoes | 100 | 100 | 1 |
-| Broadside | 100 | 100 | 0 |
-| Power shift and torpedoes | 100 | 100 | 0 |
-| Power shift, torpedoes and two rail accelerators | 100 | 100 | 100 |
-| Power shift, torpedoes and patrol support when available | 100 | 100 | 100 |
+| Railgun and flak on reactor | 0 | 7 | 0 |
+| All four on reactor | 68 | 100 | 95 |
+| All four on weapons | 100 | 100 | 92 |
+| All four on reactor, boost weapons | 100 | 100 | 100 |
+| Boost and two rail accelerators | 100 | 100 | 100 |
+| Boost and patrol support where available | 100 | 100 | 100 |
 
-The table gives wins per 100 simulations. At the gate, two rail accelerators left 17 hull on average. Patrol support left 84. The briefing now points an unprepared captain to both options. Human playtesters may find other approaches, including disabling weapons or capturing a target early.
+These are victories per 100 simulations. The boosted four-gun opening is strong. Revisit the time available to react to multiple hostiles when designing the fleet view.
 
 ## Browser checks
+
+The new desktop build was tested at 1280 × 720 in Chromium with software WebGL. The single-file campaign ran with additional network requests blocked. Checks covered the title and bridge, campaign navigation, the ship drill through the boarding window, the squad drill handoff, the first mission through its victory report and switching contacts with different locks in Hold the Line.
+
+### Earlier build checks
 
 Chromium with software WebGL was used for desktop checks at 1280 × 720 and 1366 × 768, with an additional chart check at 1920 × 1080. Scenarios included recruiting and equipping a scout, rescuing an engineer, losing a station after withdrawal, changing alliances from a saved decision, winning the final battle, switching firing arcs, remapping overwatch, and transferring a save between sessions. The laptop ship budget is 900 KiB per GLB and 2.5 MiB for the complete set.
 

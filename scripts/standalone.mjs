@@ -64,5 +64,5 @@ const html = (await readFile('index.html', 'utf8'))
       ',RANGERS_SOLDIERS=' + JSON.stringify(soldiers) + ';\n' + js + '</script>',
   )
 await mkdir('portable', { recursive: true })
-await writeFile('portable/Rangers.html', html)
-console.log('Saved portable/Rangers.html')
+await writeFile('portable/The-Coyotes-of-Kestrel-9.html', html)
+console.log('Saved portable/The-Coyotes-of-Kestrel-9.html')

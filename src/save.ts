@@ -1,3 +1,4 @@
+import { readScars } from './duel/hull.ts'
 import { newRival, validRival } from './rival.ts'
 import { raidKeys, rebuild } from './operations.ts'
 import { newQuarters, validQuarters } from './quarters.ts'
@@ -50,6 +51,7 @@ export function decodeCheckpoint(raw: string | null): Campaign | undefined {
       Array.isArray(saved.log) &&
       saved.log.every((entry: unknown) => typeof entry === 'string')
     ) {
+      saved.plates = readScars(JSON.stringify(saved.plates ?? []))
       // Conduct arrived after version 8 shipped. Earlier captains start with a clean page.
       if (saved.conduct === undefined) saved.conduct = newConduct()
       else {

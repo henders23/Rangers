@@ -110,6 +110,7 @@
   top: calc(var(--u) * 326);
 }
 .cover nav button {
+  white-space: normal;
   justify-content: flex-start;
   text-align: left;
   padding: calc(var(--u) * 9) calc(var(--u) * 20);
@@ -123,6 +124,8 @@
   color: var(--ink);
 }
 .cover nav small {
+  white-space: normal;
+  text-wrap: balance;
   display: block;
   margin-top: calc(var(--u) * 5);
   font: italic 700 max(12px, calc(var(--u) * 17)) / 1.25 var(--hand);

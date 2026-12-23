@@ -1,0 +1,653 @@
+/* Kestrel 9. Common inks, paper, lettering and gutters for campaign pages. */
+:root {
+  --ink: #0d0d12;
+  --paper: #f6e9ca;
+  --caption: #ffca56;
+  --flame: #f26437;
+  --steel: #27303b;
+  --gold: var(--caption);
+  --text: var(--paper);
+  --dim: #d5ceba;
+  --blue: #86d7fd;
+  --mint: #9fdb99;
+  --edge: #968f7e88;
+  --letter: Anton, Impact, sans-serif;
+  --speech: 'Comic Neue', 'Barlow', sans-serif;
+  --mono: 'Barlow Condensed', sans-serif;
+  --screen: radial-gradient(#06080b66 0.7px, transparent 1px) 0 0/4px 4px;
+  --plate: linear-gradient(132deg, #2c3941f7, #151a23fa 65%);
+  --press: 0 0 0 2px var(--ink), 4px 5px 0 2px var(--ink);
+}
+#ui:after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 0 5px var(--paper),
+    inset 0 0 0 9px var(--ink);
+  background: radial-gradient(#120a0b21 0.7px, transparent 1px) 0 0/3px 3px;
+}
+#ui:has(.encounter):after {
+  display: none;
+}
+#space:not(.battle),
+#sky {
+  filter: contrast(1.16) saturate(0.85);
+}
+#sky:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--screen);
+  opacity: 0.5;
+}
+body:not(.contrast)
+  #ui
+  :is(
+    .panel,
+    .mission,
+    .orders,
+    .status,
+    .rosterFrame,
+    .mapFrame,
+    .chartFooter,
+    .stationPane,
+    .surveyPanel,
+    .shipList,
+    .shipStats,
+    .coach,
+    .bulletin,
+    .radio,
+    .readouts > div,
+    .ticker,
+    .aimPanel,
+    .actionBottom,
+    .situation,
+    .debrief,
+    .mayday,
+    .prey,
+    .council .table article,
+    .delegations section,
+    .assignment,
+    .shipCompany > div,
+    .confide,
+    .opening .narration,
+    .actCard section
+  ) {
+  background: var(--screen), var(--plate);
+  border: 2px solid #999a8e;
+  border-radius: 0;
+  box-shadow:
+    var(--press),
+    inset 0 0 0 2px #0a0d13;
+  backdrop-filter: none;
+}
+#ui :is(.barracks, .atlas, .scrim) {
+  background: var(--screen), #080b12b8;
+  backdrop-filter: none;
+}
+#ui :is(.barracks, .atlas) {
+  background: var(--screen), radial-gradient(ellipse at 35% 40%, #30404aeb, #121922fa);
+}
+#ui .panel:before,
+#ui .mission:before {
+  background: repeating-linear-gradient(115deg, var(--flame) 0 9px, var(--ink) 9px 13px);
+  width: 110px;
+  height: 6px;
+  top: 0;
+  left: 0;
+}
+#ui
+  :is(
+    .panel,
+    .mission,
+    .barracks,
+    .atlas,
+    .exploration,
+    .hangar,
+    .fight,
+    .council,
+    .delegations,
+    .opening,
+    .actCard,
+    .actionScreen,
+    .inspection
+  )
+  :is(h2, h3, h4) {
+  font-family: var(--letter);
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.45px;
+  color: var(--paper);
+  text-shadow: 2px 2px 0 #080809;
+  line-height: 1.12;
+}
+#ui :is(.panel, .mission, .barracks, .atlas, .exploration, .hangar, .fight, .council) h2 {
+  font-size: clamp(26px, 2.55vw, 42px);
+}
+#ui :is(.panelHead, .rosterTitle, .chartTitle) h2,
+#ui .mission h2,
+#ui .profile h2 {
+  color: #fff0ce;
+  transform: skewX(-5deg);
+  text-shadow:
+    2px 2px 0 #ac3923,
+    4px 4px 0 #090809;
+}
+#ui
+  :is(
+    .mission,
+    .panel,
+    .orders,
+    .status,
+    .surveyPanel,
+    .stationPane,
+    .shipStats,
+    .coach,
+    .readouts,
+    .fight,
+    .atlas,
+    .barracks,
+    .exploration,
+    .hangar,
+    .council,
+    .delegations,
+    .bulletin,
+    .ticker
+  )
+  :is(
+    button,
+    .item,
+    .contract,
+    .person,
+    .portrait,
+    .info,
+    .entry,
+    .gear,
+    .skill,
+    .candidate,
+    .shipRow,
+    .project,
+    .fitting,
+    .department,
+    .stat,
+    .face,
+    .badge,
+    .treatyNotes,
+    kbd
+  ) {
+  border-radius: 0;
+}
+#ui
+  :is(
+    .overline,
+    .rosterTitle > div > small,
+    .chartTitle > small,
+    .combatHead > div > small,
+    .inspectTitle > small,
+    .coach small,
+    .radio small,
+    .actionTop small
+  ) {
+  font: 600 15px/1.15 var(--display);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+#ui
+  :is(.panelHead, .identity, .mission, .status, .chartTitle, .combatHead, .rosterTitle, .inspectTitle)
+  > :is(.overline, small),
+#ui .panelHead .overline,
+#ui .rosterTitle > div:first-child > small:first-child,
+#ui .combatHead > div:first-child > small.gold {
+  display: inline-flex;
+  gap: 7px;
+  background: var(--caption);
+  color: var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+  padding: 3px 8px;
+  text-shadow: none;
+  font-weight: 700;
+  align-items: center;
+}
+#ui .stripes {
+  display: none;
+}
+#ui .mission .overline,
+#ui .combatHead > div:first-child > small.gold {
+  background: var(--flame);
+}
+#ui .status .overline {
+  display: flex;
+}
+#ui .status .log {
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 14px;
+}
+#ui :is(.identity h1, .actCard h1) {
+  font-family: var(--letter);
+  font-weight: 400;
+  line-height: 1.08;
+  text-transform: uppercase;
+  color: #ffdf97;
+  letter-spacing: 0;
+  transform: skew(-6deg);
+  text-shadow:
+    3px 3px #bf4429,
+    6px 6px var(--ink);
+  -webkit-text-stroke: 1px var(--ink);
+}
+#ui .identity h1 {
+  font-size: clamp(41px, 4.6vw, 80px);
+  margin: 12px 0 15px;
+}
+#ui .dock {
+  padding: 6px 10px;
+  background: var(--ink);
+  border: 1px solid #e9d6aa;
+  color: var(--paper);
+}
+#ui .status {
+  padding: 17px 20px;
+  width: clamp(345px, 29vw, 465px);
+}
+#ui .status .stat {
+  margin-top: 10px;
+}
+#ui .stat .bar {
+  height: 13px;
+  transform: skewX(-11deg);
+}
+#ui .stat strong {
+  font-size: 16px;
+}
+#ui
+  :is(
+    .mission,
+    .panel,
+    .orders,
+    .crewLayout,
+    .readouts,
+    .atlas,
+    .exploration,
+    .hangar,
+    .council,
+    .barracks,
+    .tactical,
+    .prefs,
+    .coach,
+    .bulletin,
+    .scrim
+  )
+  :is(.primary, .secondary, .contract, .item, .shipRow, .gear, .candidate, .project, .person, .fitting, .close):not(.tile) {
+  font-family: var(--display);
+  border: 1px solid #7c847e;
+  box-shadow: 1px 2px 0 1px var(--ink);
+  background-color: #232e38;
+  color: var(--paper);
+}
+#ui
+  :is(.mission, .panel, .orders, .barracks, .atlas, .exploration, .hangar, .council, .coach, .scrim, .fight, .bulletin)
+  .primary:not(:disabled),
+#ui :is(.panel, .barracks, .atlas, .hangar, .fight) button.selected:not(.tile, .signal, .globe) {
+  background: linear-gradient(#ffdb7b, #ffb737);
+  color: #131214;
+  border-color: #ffdf9b;
+  box-shadow:
+    inset 0 -3px 0 #9b5b1f,
+    2px 3px var(--ink);
+  font-weight: 700;
+}
+#ui :is(.panel, .barracks, .atlas, .hangar, .fight) button.selected :is(small, em),
+#ui .primary small {
+  color: inherit;
+}
+#ui
+  :is(.mission, .panel, .orders, .barracks, .atlas, .exploration, .hangar, .council, .scrim, .fight, .bulletin)
+  button:not(.tile, .actor, .world, .system, .board, .signal, .globe):not(:disabled):hover {
+  background-color: #6f301c;
+  color: #ffdf84;
+  border-color: var(--caption);
+  box-shadow:
+    0 0 0 1px var(--ink),
+    2px 2px var(--flame);
+}
+#ui .primary:not(:disabled):hover {
+  background: #ffedb8 !important;
+  color: var(--ink) !important;
+}
+#ui
+  :is(
+    .mission,
+    .panel,
+    .barracks,
+    .atlas,
+    .orders,
+    .exploration,
+    .hangar,
+    .council,
+    .scrim,
+    .bulletin,
+    .opening,
+    .actionScreen,
+    .fight
+  )
+  button:focus-visible {
+  outline: 3px solid #ffb72d;
+  outline-offset: 2px;
+}
+#ui
+  :is(
+    .mission,
+    .coach,
+    .radio,
+    .transmission,
+    .voice,
+    .mayday,
+    .verdicts,
+    .said,
+    .confide,
+    .council,
+    .actCard,
+    .inspection,
+    .contact,
+    .intro,
+    .tactical .orders
+  )
+  p,
+#ui .panel > p:not(.warning),
+#ui .orderRow span {
+  font-family: var(--speech);
+  font-weight: 700;
+  font-style: italic;
+  line-height: 1.28;
+  color: #f2e9d4;
+}
+#ui
+  :is(.panel, .barracks, .fight, .exploration, .council, .hangar, .rosterFrame)
+  :is(
+    .transmission,
+    .said,
+    .voice,
+    .told,
+    .department,
+    .act,
+    .contactCard,
+    .orderRow,
+    .candidate,
+    .info > div,
+    .fitting,
+    .shipCompany,
+    .person,
+    .gear,
+    .assignment,
+    .treatyNotes,
+    .chatter,
+    .readout,
+    .waveReadout,
+    .clocks,
+    .tactical .orders,
+    .teamList button,
+    .shipRow,
+    .crewLayout > aside,
+    .attributes,
+    .insignia,
+    .ticker,
+    .gear,
+    .person,
+    .dossier,
+    .skill,
+    .officerPic,
+    .situation,
+    .project,
+    .cameraBar > div,
+    .contract,
+    .inspectBottom
+  ) {
+  border-radius: 0;
+  border-color: #777d7c;
+  box-shadow: 1px 2px 0 #080a0c;
+}
+#ui :is(.panel, .fight, .barracks, .council, .rosterFrame) :is(.transmission, .voice, .said) {
+  background: #10161f;
+  border-left: 5px solid var(--flame);
+  padding: 10px 13px;
+}
+#ui :is(.radio, .coach) .portrait,
+#ui .crewLayout .portrait {
+  outline: 2px solid var(--ink);
+  background-color: #c87435;
+}
+#ui .panel .info > div {
+  background: #101822;
+}
+#ui :is(.entry, .debrief, .item, .contract, .told, .panel, .orders, .person, .gear, .coach, .readouts) :is(small, .muted) {
+  letter-spacing: 0.4px;
+}
+#ui .panel .overline svg,
+#ui .mission .overline svg {
+  height: 15px;
+}
+#ui :is(.barracks, .atlas) :is(.mapFrame, .rosterFrame) {
+  padding: clamp(12px, 1.45vw, 26px);
+}
+#ui .rosterTitle {
+  border-bottom: 3px solid var(--ink);
+  padding-bottom: 10px;
+}
+#ui .exploration .chartTitle {
+  color: var(--paper);
+}
+#ui .chartFooter {
+  padding: 8px;
+}
+#ui .combatHead {
+  background: linear-gradient(90deg, #141920fa, #182331b8);
+  border-bottom: 3px solid var(--ink);
+}
+#ui .fight .tile.actor span {
+  font-family: var(--display);
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+#ui .fight .ticker {
+  color: var(--paper);
+  font-size: 14px;
+}
+#ui .actionTop,
+#ui .actionBottom,
+#ui .combatHead h3 {
+  color: var(--paper);
+  text-shadow: 2px 2px #08090b;
+}
+#ui .fight .tile.chosen span {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+#ui .panel,
+#ui .orders,
+.barracks * {
+  scrollbar-color: var(--caption) #0f1319;
+}
+
+/* Cover masthead and running title */
+#ui .cover h1 {
+  font-size: calc(var(--u) * 122);
+  line-height: 0.98;
+  top: calc(var(--u) * 42);
+  left: calc(var(--u) * 59);
+  letter-spacing: calc(var(--u) * -2);
+  text-shadow:
+    calc(var(--u) * 6) calc(var(--u) * 6) 0 #bb3320,
+    calc(var(--u) * 10) calc(var(--u) * 11) 0 var(--ink);
+  -webkit-text-stroke: calc(var(--u) * 6) var(--ink);
+}
+.cover h1 b {
+  display: block;
+  font: 400 0.78em/1.08 var(--letter);
+  color: var(--paper);
+  letter-spacing: 0;
+}
+.cover h1 i {
+  font-style: normal;
+  color: var(--caption);
+  font-size: 1.17em;
+}
+#ui .cover .strapline {
+  top: calc(var(--u) * 288);
+  transform: rotate(-2deg);
+}
+#ui .cover.saved .strapline {
+  display: none;
+}
+#ui > header {
+  background: var(--screen), linear-gradient(#222731, #10141d);
+  border-bottom: 4px solid var(--ink);
+  box-shadow: 0 2px 0 #ede1c599;
+  gap: 1.45vw;
+  padding: 4px 2.7vw 0;
+}
+#ui > header .brand {
+  font: 400 clamp(16px, 1.47vw, 25px)/1.05 var(--letter);
+  color: var(--caption);
+  text-shadow: 2px 2px #a73921;
+  transform: skew(-7deg);
+  text-transform: uppercase;
+  white-space: nowrap;
+  letter-spacing: 0.1px;
+}
+.brand small {
+  display: block;
+  color: var(--paper);
+  font: inherit;
+  letter-spacing: 0.3px;
+  font-size: 0.83em;
+}
+#ui > header nav {
+  gap: 0.4vw;
+  margin: 0;
+}
+#ui > header nav button {
+  color: var(--paper);
+  font: 600 clamp(14px, 1.16vw, 20px) var(--display);
+  padding: 0 0.55vw;
+  letter-spacing: 0.38px;
+  gap: 5px;
+  height: 62%;
+  border: 2px solid transparent;
+}
+#ui > header nav button.on,
+#ui > header nav button:hover {
+  background: var(--caption);
+  color: var(--ink);
+  border-color: var(--ink);
+  box-shadow: 2px 3px 0 var(--flame);
+}
+#ui > header nav button:after {
+  display: none;
+}
+#ui > header nav button.on svg {
+  color: inherit;
+}
+#ui > header .resources {
+  gap: 1vw;
+}
+#ui > header .tools {
+  gap: 6px;
+}
+#ui > header .resources span {
+  font-size: 15px;
+  white-space: nowrap;
+}
+@media (max-width: 1360px) {
+  #ui > header nav button > svg {
+    display: none;
+  }
+}
+@media (max-height: 800px) {
+  #ui .mission {
+    padding: 16px 18px;
+  }
+  #ui .mission .full {
+    min-height: 37px;
+    margin-top: 10px;
+  }
+  #ui .mission h2 {
+    margin: 8px 0;
+  }
+  #ui .panel {
+    padding: 20px 25px;
+  }
+  #ui .panel p {
+    margin-block: 12px;
+  }
+}
+#ui .encounter,
+#gunnery {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+}
+.encounter .interruptions:not(:empty) {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  background: #06090d99;
+  display: grid;
+  place-items: center;
+}
+#ui .encounter .radio {
+  top: auto;
+  bottom: 31%;
+  left: 2%;
+  right: auto;
+  width: min(30vw, 410px);
+  pointer-events: none;
+}
+#ui .encounter .coach.ship {
+  left: 2.8vw;
+  top: 11vh;
+  transform: none;
+  width: min(36vw, 420px);
+  font-size: 16px;
+}
+#ui .encounter:has(.interruptions:not(:empty)) .radio {
+  display: none;
+}
+#ui .encounter .mayday {
+  position: relative;
+  inset: auto;
+  transform: none;
+  width: min(830px, 92%);
+  padding: 22px;
+}
+#ui .encounter .mayday > div {
+  display: flex;
+  gap: 10px;
+}
+#ui .encounter .mayday button {
+  flex: 1;
+  white-space: normal;
+  text-align: left;
+  padding: 9px;
+  align-items: start;
+}
+#ui .mayday small {
+  display: block;
+  font: 500 16px/1.2 var(--display);
+  text-transform: none;
+}
+#ui .encounter .squadron h3 {
+  margin: 20px 0 6px;
+}
+#ui .combatHead > div:first-child > small.gold {
+  font-size: 13px;
+  padding: 2px 7px;
+}
+#ui .combatHead h3 {
+  font-size: clamp(20px, 1.8vw, 33px);
+}
+#ui .encounter:has(#gunnery[inert]) .radio {
+  display: none;
+}

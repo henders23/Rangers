@@ -1,10 +1,16 @@
-# Rangers • Campaign plan
+# The Coyotes of Kestrel 9 • Campaign plan
 
 ## The captain's charter
 
-You command RNS Vanguard, a human Ranger dreadnought with the authority to cross borders independently. A convoy has gone silent at the edge of the Meridian frontier. The human patrol calls it piracy. Alien pilots have heard the missing captains speaking through machine transmitters. Find out what happened and decide who should control the route home.
+You command RNS Mantis, a human Ranger dreadnought with the authority to cross borders independently. A convoy has gone silent at the edge of the Meridian frontier. The human patrol calls it piracy. Alien pilots have heard the missing captains speaking through machine transmitters. Find out what happened and decide who should control the route home.
 
 The player should feel the pull of an urgent investigation while having good reasons to turn aside. Fleet calls are invitations. Completing the story should be possible without accepting a contract. A useful side mission should change a later tactical decision, an available ally or a story outcome.
+
+## Ship combat and the next fleet pass
+
+The campaign and the Dead Zone practice encounter share a comic panel for Mantis, a second panel for the selected hostile and four gun controls. Every lock belongs to a weapon, contact and subsystem. A switch of focus leaves existing locks and rounds in flight alone.
+
+The next fleet prototype should put all contacts in view while preserving this targeting model. Start with Hold the Line. Show small side profiles for the other ships, incoming fire paths and the target of each escort. Keep two detailed profiles for aiming and repairs. Test whether the captain can split fire, screen a heavy salvo and seize a disabled contact without losing sight of the other ship.
 
 ## First playable operation • The silent convoy
 
@@ -23,7 +29,7 @@ Damage control ties the two scales together. The crew can prioritize the hangar 
 
 ## Persistent fleet • Frontier Patrol
 
-Winning a battle with a captured ship adds its surviving hull to the roster. Two escorts can deploy with Vanguard. An armored Warden can screen the capital ship while a Veyri Lance attacks its target. A damaged ship can hold outside weapons range to save repairs. Escort damage carries back to the station even after a withdrawal. A disabled ship needs repairs before it can redeploy.
+Winning a battle with a captured ship adds its surviving hull to the roster. Two escorts can deploy with Mantis. An armored Warden can screen the capital ship while a Veyri Lance attacks its target. A damaged ship can hold outside weapons range to save repairs. Escort damage carries back to the station even after a withdrawal. A disabled ship needs repairs before it can redeploy.
 
 Frontier Patrol is a repeatable contract at either station. It gives returning captains another chance to collect each ship class after the authored story ends. The current chapter uses three rotating enemy pairs. Faction standing influences refit prices. An unanswered attack can close a local shipyard.
 
@@ -75,7 +81,7 @@ The last act brings the first twelve volunteers home. A shared charter puts ever
 
 Seven missions open with a council: The Gate, The Toll House, the auction, Small Print, Page Nine, the muster and the dawn. `src/council.ts` holds the plans and who argues against them.
 
-Thirteen contacts drift through the frontier between missions. Four of them are one story, told in order, about a ship with Vanguard's number. `src/contacts.ts` holds them all.
+Thirteen contacts drift through the frontier between missions. Four of them are one story, told in order, about a ship with Mantis's number. `src/contacts.ts` holds them all.
 
 A captain who put Tolliver back in his chair can leave him the gate at the end. Every captain is offered the 312 back in exchange for the twelve. The epilogue shows only the ten or so things that mattered most, one screen each: Tolliver, then one from every act.
 

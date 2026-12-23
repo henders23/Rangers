@@ -178,6 +178,7 @@ export function newGame(seed = 1) {
     port: 0,
     credits: 1200,
     hull: 100,
+    plates: [] as import('./duel/hull.ts').Scar[],
     level: { armor: 0, guns: 0, shield: 0 },
     completed: [] as string[],
     ending: '',

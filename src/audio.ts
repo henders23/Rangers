@@ -220,3 +220,23 @@ if (typeof document !== 'undefined')
     if (document.hidden) context.suspend()
     else context.resume().then(score, () => {})
   })
+
+import { report } from './duel/ordnance.ts'
+import type { Event as ShotEvent } from './duel/combat.ts'
+export function ordnance(event: ShotEvent) {
+  if (!context || !settings.sound || !settings.volume || document.hidden) return
+  const { shot, disabled, breach } = event
+  const hit = event.type === 'impact',
+    pan = (shot.enemy === hit ? -1 : 1) * 0.58
+  if (event.text === 'Destroyed') {
+    play('wreck', { pan, gain: 1, rate: 0.72 })
+    play('blast', { pan, gain: 1.25, rate: 0.53, delay: 0.67 })
+    play('collapse', { pan, gain: 0.68, rate: 0.65, delay: 1.24 })
+  } else if (shot.miss && hit) play('ricochet', { pan, rate: 0.52 })
+  else {
+    report(context, effectBus, shot.slot, shot.enemy, hit, !breach)
+    if (disabled) play('blast', { pan, gain: 0.95, rate: 0.83 })
+    else if (hit) play(breach ? 'armor' : 'shield', { pan, rate: 0.74, gain: 0.52 })
+    else play((['railgun', 'battery', 'blast', 'pulse'] as const)[shot.slot], { pan, gain: 0.53, rate: 0.82 })
+  }
+}

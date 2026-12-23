@@ -2,6 +2,8 @@
 // depends on the camera, browser timers or campaign state.
 export const systems = ['Bridge', 'Weapons', 'Reactor', 'Shields'] as const
 export type System = typeof systems[number]
+// Campaign engineering and targeting index. The label rails use their own visual order.
+export const stations: System[] = ['Weapons', 'Shields', 'Reactor', 'Bridge']
 export const detail: Record<System, string> = {
   Bridge: 'Controls targeting. Offline reduces accuracy.',
   Weapons: 'Controls reload speed. Offline prevents firing.',
@@ -30,7 +32,7 @@ function ship(hull: number) {
 export type Ship = ReturnType<typeof ship>
 export const online = (s: Ship, k: System) => s.parts[k].hp > 0 && s.parts[k].jam <= 0
 export const effective = (s: Ship, k: System) => online(s, k) ? s.parts[k].hp / 3 : 0
-export type Shot = { enemy: boolean; slot: number; target: System; left: number; miss: boolean }
+export type Shot = { contact?: number; enemy: boolean; slot: number; target: System; left: number; miss: boolean }
 export type Event = { type: 'shot' | 'impact'; shot: Shot; text: string; breach?: boolean; disabled?: boolean }
 export function newDuel() {
   return {
@@ -66,7 +68,7 @@ export function incoming(d: Duel) {
   const [target, slot] = orders[d.salvo % orders.length]
   return { target, slot }
 }
-function launch(d: Duel, slot: number, target: System): Event {
+export function launch(d: Duel, slot: number, target: System): Event {
   d.charges[slot] = 0
   if (slot === 2 && --d.ammo === 0) d.locks[slot] = null
   const miss = !online(d.us, 'Bridge') && d.fired % 2 === 0

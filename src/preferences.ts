@@ -25,7 +25,7 @@ export const actions = Object.keys(bindings) as Action[]
 export const labels: Record<Action, string> = {
   fleet: 'Fleet command',
   pause: 'Engage / pause',
-  torpedo: 'Fire torpedo',
+  torpedo: 'Fire missile',
   boarding: 'Boarding',
   damage: 'Send repair crews',
   evade: 'Dodge a heavy salvo',
@@ -38,10 +38,10 @@ export const labels: Record<Action, string> = {
   guard: 'Brace',
   ace: 'Signature move',
   call: 'Officer’s order',
-  first: 'Ranger 1',
-  second: 'Ranger 2',
-  third: 'Ranger 3',
-  fourth: 'Ranger 4',
+  first: 'Ranger / gun 1',
+  second: 'Ranger / gun 2',
+  third: 'Ranger / gun 3',
+  fourth: 'Ranger / gun 4',
 }
 export function defaults() {
   return {

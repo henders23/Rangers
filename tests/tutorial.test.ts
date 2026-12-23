@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { send } from '../src/engineering.ts'
-import { aim, evade, fire, outcome, power, step } from '../src/battle.ts'
+import { aim, evade, gunOrder, outcome, priority, step } from '../src/battle.ts'
 import { act, active, canExecute, canTake, chance, covered, endTurn, flanked, moves, spotted } from '../src/tactics.ts'
 import { evenOdds, keepAlive, lessons, permitted, shipDrill, squadDrill, steadyHand } from '../src/tutorial.ts'
 
@@ -72,22 +71,23 @@ test('Every ship lesson can be finished and nobody dies on the range', () => {
     }
   }
   const play: Record<string, () => void> = {
-    'Pick a room': () => aim(b, 1),
-    'Start the clock': () => void (b.paused = false),
-    'Use the spare power': () => power(b, 0, 1),
-    'Torpedoes don’t do sums': () => { b.paused = false; fire(b, 0) },
+    'Pick a subsystem': () => aim(b, 1),
+    'Strip the shield': () => gunOrder(b, 1, false),
+    'Lock the railgun': () => gunOrder(b, 0, true),
+    'Cease fire': () => gunOrder(b, 0, true),
+    'Route reserve power': () => priority(b, 0),
+    'Straight through': () => gunOrder(b, 2, false),
     'The one that kills captains': () => evade(b),
-    'Or stop it at the source': () => { b.paused = false; fire(b, 0) },
-    'Put the fire out': () => send(b.deck, 0),
+    'Put the fire out': () => priority(b, 0),
     'Or take her home': () => void (b.disable = true),
-    'Wait for the window': () => { aim(b, 1); run(() => false) },
+    'Wait for the window': () => gunOrder(b, 0, false),
   }
   for (const lesson of lessons.ship) {
     lesson.begin?.(s)
     if (!lesson.done) continue
     assert.equal(lesson.done(s), false, lesson.title + ' starts unfinished')
     if (play[lesson.title]) play[lesson.title]()
-    else run(() => lesson.done!(s))
+    if (!lesson.done(s)) run(() => lesson.done!(s))
     assert.ok(lesson.done(s), lesson.title)
   }
 })

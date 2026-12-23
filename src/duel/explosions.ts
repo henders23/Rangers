@@ -5,7 +5,7 @@ type Context = CanvasRenderingContext2D
 type Burst = {x:number; y:number; start:number; size:number; kind:'ion'|'fire'|'core'; sounded?:boolean}
 const tau = Math.PI*2
 const clamp = (x:number) => Math.max(0,Math.min(1,x))
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+const systemReduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // Hot, turbulent gas cools to a sooty shell. Two different scales of noise
 // give the plume a rolling edge and small incandescent pockets inside it.
@@ -20,7 +20,7 @@ const fireballs=Array.from({length:18},(_,i)=>sprite(116,116,(x,y)=>{
   const ash=10+grain*39+n*22
   return [ash+heat*505,ash*0.77+heat*heat*368,ash*0.65+heat**4*226,clamp(edge*9)*255]
 }))
-function blast(c:Context, b:Burst, time:number) {
+function blast(c:Context, b:Burst, time:number, reduced:boolean) {
   const core=b.kind==='core', ion=b.kind==='ion'
   const t=(time-b.start)/(core?2.45:1.24)
   if(t<0 || t>=1) return
@@ -158,7 +158,7 @@ function boom(audio:AudioContext|undefined,core:boolean,ion:boolean){
 }
 
 export function explosions(game: HTMLElement, mask:HTMLCanvasElement, scars:HTMLCanvasElement,
-  context:()=>AudioContext|undefined) {
+  context:()=>AudioContext|undefined, reduced=systemReduced) {
   let bursts:Burst[]=[]
   let finale: {side:number; start:number; pieces:ReturnType<typeof splitHull>} | undefined
   return {
@@ -195,7 +195,7 @@ export function explosions(game: HTMLElement, mask:HTMLCanvasElement, scars:HTML
           boom(context(),b.kind==='core',b.kind==='ion')
           b.sounded=true
         }
-        blast(c,b,time)
+        blast(c,b,time,reduced)
       }
       bursts=bursts.filter(b=>time-b.start<(b.kind==='core'?2.45:1.24))
       c.restore()
