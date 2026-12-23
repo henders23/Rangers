@@ -514,7 +514,7 @@
     display: none;
   }
 }
-/* Vale talks over the empty middle of the picture. */
+/* Brack talks over the empty middle of the picture. */
 .coach.ship {
   top: calc(var(--head) + 10px);
   width: min(520px, 40vw);

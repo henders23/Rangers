@@ -132,9 +132,9 @@ export const missions: Mission[] = [
     reward: 300,
     enemies: [],
     briefing:
-      'It’s the position Vale got out of the log. Fourth Levy, machine company, two hundred and six strong. They called for help here in the tenth year of the war, for six minutes, and she left them to it. Nobody ever told them that it was over. They’re still there. So is a salvage crew, with cutting gear, because the Concession’s sold them by weight. Find their signaller, and get it out.',
+      'It’s the position Brack got out of the log. Fourth Levy, machine company, two hundred and six strong. They called for help here in the tenth year of the war, for six minutes, and he left them to it. Nobody ever told them that it was over. They’re still there. So is a salvage crew, with cutting gear, because the Concession’s sold them by weight. Find their signaller, and get it out.',
     report:
-      'There are thirty-one left. They’ve been stood in a trench on that hill for fourteen years, holding it, because they’d been told to hold it. They’d swept it. They’d put up a little shelf for the ones who’d stopped.|Vale carries the signaller down herself. She won’t let anybody take the other arm.',
+      'There are thirty-one left. They’ve been stood in a trench on that hill for fourteen years, holding it, because they’d been told to hold it. They’d swept it. They’d put up a little shelf for the ones who’d stopped.|Brack carries the signaller down himself. He won’t let anybody take the other arm.',
   },
   ...continuation,
 ]

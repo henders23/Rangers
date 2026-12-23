@@ -41,7 +41,7 @@ export type Contact = {
   pages: Record<string, Page>
 }
 const E = 0, M = 1, W = 2, S = 3, F = 4
-const V = 0, K = 1, X = 2, R = 3, SI = 4, A = 5
+const V = 0, K = 1, R = 2, X = 3, SI = 4, A = 5
 const walk: Choice = { id: 'leave', label: 'Leave it where it is', detail: 'Log it, and go.', good: { text: 'You put a number on it and a marker buoy, and you go. Nobody says anything on the bridge for a bit.' } }
 
 export const contacts: Record<string, Contact> = {
@@ -171,7 +171,7 @@ export const contacts: Record<string, Contact> = {
       won: {
         text: 'The tape player’s bolted to a chair in the flagship’s hold. There’s a rack of others behind it. Somebody’s been collecting.',
         choices: [
-          { id: 'keep', label: 'Send the tapes home', detail: 'To whoever’s left to get them.', good: { text: 'There are forty-three. You find addresses for nineteen. You don’t listen to them first. Vale does, all of them, so that you don’t have to.', mercy: 2, trust: [[V, 1]] } },
+          { id: 'keep', label: 'Send the tapes home', detail: 'To whoever’s left to get them.', good: { text: 'There are forty-three. You find addresses for nineteen. You don’t listen to them first. Brack does, all of them, so that you don’t have to.', mercy: 2, trust: [[V, 1]] } },
           { id: 'use', label: 'Keep the rack', detail: 'It works, doesn’t it?', good: { text: 'It works on raiders too, it turns out. They’ve got kids. The Corsairs give you a wide berth and a good price from now on.', credits: 600, dread: 3, trust: [[R, -1]] } },
         ],
       },
@@ -238,9 +238,9 @@ export const contacts: Record<string, Contact> = {
         line: [M, 'There’s somebody in it. There was. I’d rather you heard this from me, and sitting down.',
           'There was somebody in it. It wasn’t quick, and they weren’t alone. That’s all I’ll say with the door open.'],
         choices: [
-          { id: 'look', label: 'Look', detail: 'You’re the captain.', good: { text: 'It’s Vale. She’s older, and she’s been dead about a month. She’s got a captain’s bars on. The real one, your one, stands next to you for a while, and says, “Well. I got promoted.”', morale: -4, trust: [[V, 1]], data: 1 } },
+          { id: 'look', label: 'Look', detail: 'You’re the captain.', good: { text: 'It’s Brack. He’s older, and he’s been dead about a month. He’s got a captain’s bars on. The real one, your one, stands next to you for a while, and says, “Well. I got promoted.”', morale: -4, trust: [[V, 1]], data: 1 } },
           { id: 'log', label: 'Take the log and seal it', detail: 'Read it alone. Tell nobody.', good: { text: 'It’s your handwriting for the first nine pages and hers after that. The gate keeps a copy of everyone who goes through, and one time it kept the ship. Page nine’s been torn out.', data: 3, trust: [[V, -1]] } },
-          { id: 'fire', label: 'Put it into the sun', detail: 'Some things aren’t for finding.', good: { text: 'You watch it all the way in. Nobody asks. Vale asks who was in it, a week later, in the lift, and you say nobody, and she says, “Right.”', dread: 1 } },
+          { id: 'fire', label: 'Put it into the sun', detail: 'Some things aren’t for finding.', good: { text: 'You watch it all the way in. Nobody asks. Brack asks who was in it, a week later, in the lift, and you say nobody, and he says, “Right.”', dread: 1 } },
         ],
       },
     },

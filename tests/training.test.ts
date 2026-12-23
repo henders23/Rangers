@@ -97,7 +97,7 @@ test('all six specialist skills affect their intended attack, movement or suppor
   const unit = (id: number) => deploy(false, false, veteran(id).roster).units.find((u) => u.id === id)!
   assert.equal(meleePower(unit(0)), 9)
   assert.equal(unit(1).accuracy, 37)
-  const t = deploy(false, false, veteran(2).roster)
+  const t = deploy(false, false, { ...veteran(2).roster, slots: [0, 1, 2] })
   t.selected = 2
   t.units[0].hp = 1
   act(t, 'heal')

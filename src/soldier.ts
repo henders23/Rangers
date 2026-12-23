@@ -12,16 +12,17 @@ import { paints, visors } from './training.ts'
 // miniatures.ts. The block figures stand in until a model has loaded, and in
 // tests that run without a browser. scripts/assets/soldiers.py prepares the files.
 type Pose = ReturnType<typeof pose>
-type Kit = { body: string; weapon: string; height: number; paint?: number[]; helmet?: number[] }
+type Kit = { body: string; weapon: string; height: number; paint?: number[]; helmet?: number[]; aged?: boolean }
 // Paint keys are [hue, tolerance, minimum saturation]. A negative hue marks
 // light, unsaturated panels. Heads are never repainted.
+// Aged kit has its dirt painted on already, and only gets a dusting more.
 // Helmet fit is [scale, height above the head joint, depth].
-export const suits = [0xe27a28, 0x4678bc, 0xf1f7fc, 0xcf9a36, 0x9366b9, 0x485164, 0x9c3a26, 0xd8d2c4, 0x2c3c58, 0x6b7350, 0x4f8a86, 0xc8702a]
-const squad: Kit[] = [
-  { body: 'vale', weapon: 'rifle', height: 1, paint: [0.045, 0.045, 0.6], helmet: [0.185, 0.045, 0.022] },
-  { body: 'kesh', weapon: 'sniper', height: 1, paint: [0.6, 0.1, 0.35], helmet: [0.185, 0.045, 0.022] },
-  { body: 'ix7', weapon: 'pulse', height: 0.99, paint: [-1, 0.2, 0.5], helmet: [0.195, 0.045, 0.022] },
-  { body: 'rook', weapon: 'cannon', height: 1.04, paint: [0.115, 0.05, 0.5], helmet: [0.185, 0.045, 0.022] },
+export const suits = [0xe27a28, 0x4b4474, 0x5d6142, 0xd9d0b8, 0x9366b9, 0x485164, 0x9c3a26, 0xd8d2c4, 0x2c3c58, 0x6b7350, 0x4f8a86, 0xc8702a]
+export const squad: Kit[] = [
+  { body: 'brack', weapon: 'rifle', height: 1, paint: [0.045, 0.045, 0.5], helmet: [0.185, 0.045, 0.022], aged: true },
+  { body: 'hask', weapon: 'sniper', height: 1.05, paint: [0.74, 0.08, 0.18], helmet: [0.185, 0.045, 0.022], aged: true },
+  { body: 'teller', weapon: 'pulse', height: 0.95, paint: [0.19, 0.09, 0.2], helmet: [0.185, 0.045, 0.022], aged: true },
+  { body: 'grist', weapon: 'cannon', height: 1.24, paint: [-1, 0.4, 0.5], aged: true },
   { body: 'sira', weapon: 'rifle', height: 0.99, paint: [0.76, 0.09, 0.3], helmet: [0.185, 0.045, 0.022] },
   { body: 'ax4', weapon: 'railgun', height: 1.06, paint: [0.125, 0.05, 0.5], helmet: [0.195, 0.045, 0.022] },
   { body: 'dutch', weapon: 'rifle', height: 0.97, paint: [0.02, 0.05, 0.5], helmet: [0.185, 0.045, 0.022] },
@@ -106,7 +107,7 @@ export function muster(units: Unit[], light: boolean, rescue = false) {
   return false
 }
 
-function tinted(source: T.Material, key: number[] | undefined, paint: number, glass: number, top: number, metal: number, hostile = false) {
+function tinted(source: T.Material, key: number[] | undefined, paint: number, glass: number, top: number, metal: number, hostile = false, dirt = 1) {
   const mat = source.clone() as T.MeshStandardMaterial
   mat.envMapIntensity = metal
   const uniforms = {
@@ -116,6 +117,7 @@ function tinted(source: T.Material, key: number[] | undefined, paint: number, gl
     glassColor: { value: new T.Color(glass || 0xffffff) },
     glassOn: { value: glass ? 1 : 0 },
     headLine: { value: top },
+    dirt: { value: dirt },
     fill,
     outline,
     side: { value: hostile ? theirs : ours },
@@ -137,7 +139,7 @@ float muck(vec3 p){
 }
 uniform vec3 paintKey, paintColor, glassColor, side;
 uniform float outline;
-uniform float paintOn, glassOn, headLine, fill;
+uniform float paintOn, glassOn, headLine, fill, dirt;
 vec3 toHsv(vec3 c){
   vec4 K=vec4(0.,-1./3.,2./3.,-1.);
   vec4 p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g));
@@ -160,8 +162,8 @@ float gleam=smoothstep(.55,.8,tone.y)*smoothstep(.62,.86,tone.z)*(1.-smoothstep(
 diffuseColor.rgb=mix(diffuseColor.rgb,glassColor*pow(tone.z,2.2)*1.1,gleam*glassOn);
 // Nobody's kit is clean: mud from the boots up, soot in patches.
 vec3 at=vBody/max(headLine,1e-3);
-float mud=(1.-smoothstep(.02,.42,at.y+.22*(muck(at*8.)-.5)))*.42;
-float soot=smoothstep(.5,.8,muck(at*5.+3.)*.65+muck(at*13.)*.35)*.42;
+float mud=(1.-smoothstep(.02,.42,at.y+.22*(muck(at*8.)-.5)))*mix(.12,.42,dirt);
+float soot=smoothstep(.5,.8,muck(at*5.+3.)*.65+muck(at*13.)*.35)*mix(.2,.42,dirt);
 float skin=smoothstep(headLine*.985,headLine*1.015,vRest);
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.075,.052,.036),mud*(1.-gleam));
 diffuseColor.rgb*=1.-soot*(1.-skin*.75)*(1.-gleam);
@@ -241,7 +243,7 @@ function biped(u: Unit, kit: Kit, folder: string) {
     if (o instanceof T.Mesh) {
       const box = o.geometry.boundingBox ?? (o.geometry.computeBoundingBox(), o.geometry.boundingBox!)
       const line = box.min.y + (box.max.y - box.min.y) * 0.845
-      o.material = tinted(o.material as T.Material, kit.paint, u.hostile ? work(u) : paints[u.paint][1], 0, line, 1, u.hostile)
+      o.material = tinted(o.material as T.Material, kit.paint, u.hostile ? work(u) : paints[u.paint][1], 0, line, 1, u.hostile, kit.aged ? 0 : 1)
     }
   })
   const extra = (name: string) => v().fromArray(extras[name])

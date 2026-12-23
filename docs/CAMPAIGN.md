@@ -47,7 +47,7 @@ A raised gallery changes the firing angles. A marksman can cover the upper deck 
 
 Every mission has a few lines over the radio, in `src/radio.ts`. A line waits for its moment: a round, a time in a ship battle, picking somebody up, the last enemy, the first ship under half. Only one plays at a time, each is said once an attempt, and none of them stops the fight. Put a reveal here first, and let the debrief deal with what it means.
 
-*Six Minutes* is optional. It opens on the mission board once Vale has read page forty with you.
+*Six Minutes* is optional. It opens on the mission board once Brack has read page forty with you.
 
 Don't end every outcome on a quiet line. Some should end on a bill, a joke, a fight or somebody walking in.
 

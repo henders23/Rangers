@@ -75,7 +75,7 @@ export const councils: Record<string, Council> = {
       { dept: M, title: 'Everyone gets the good stuff',
         lines: ['I’ve got nine doses of something they stopped making. They won’t feel much. Nor will I, after.', 'I can make them hard to kill until morning. In the morning they’ll wish that I hadn’t.'],
         squad: { hp: 3 }, cost: { morale: -4 }, against: [F, 'They stopped making it for a reason.'],
-        after: 'They line up for it. Rook asks what’s in it. The surgeon tells him. He gets back in the line.' },
+        after: 'They line up for it. Brack asks what’s in it. The surgeon tells him. He gets back in the line.' },
       { dept: S, title: 'Send them their own redundancy letters',
         lines: ['I have their letterhead. I can write in the voice. It is a very easy voice.', 'Half of them are on a week’s notice. They just haven’t been told. I could tell them.'],
         squad: { nerve: 0.25 }, cost: { mercy: 1 }, against: [W, 'You’re going to shoot at them with stationery.'],

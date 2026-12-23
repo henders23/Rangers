@@ -11,27 +11,24 @@ import { deploy, type Tactical } from './tactics.ts'
 // What the contact scene is looking at. Set before the scene is raised.
 export const stranger = { ship: 'escort' as Ship, lamp: 0xffb35c }
 export type Scene = 'title' | 'gate' | 'drift' | 'signal' | 'rangers' | 'vanguard' | 'reckoning' | 'dawn' | 'watchman' | 'contact'
-export const story: { scene: Scene; seconds: number; heading: string; text: string }[] = [
-  {
-    scene: 'gate', seconds: 11.4, heading: 'The Meridian frontier',
-    text: 'The war’s been over four years. Nobody won it. They just ran out of kids to send. What’s left out here is three tired armies, and one gate.',
-  },
-  {
-    scene: 'drift', seconds: 11.6, heading: 'Echo Drift',
-    text: 'Nine days back, three colony ships went into Echo Drift. Four thousand people. Farmers, mostly. Not one of them came out.',
-  },
-  {
-    scene: 'signal', seconds: 11.9, heading: 'The tape',
-    text: 'Patrol says pirates. Veyri say machines. Me, I’ve heard the tape. That’s their captain talking, all right. He just never stops to breathe.',
-  },
-  {
-    scene: 'rangers', seconds: 12.6, heading: 'The charter',
-    text: 'So they send for us. Rangers. Search and rescue, says the charter. Page one: bring them home. There’s a page nine, too. That one’s for whoever took them.',
-  },
-  {
-    scene: 'vanguard', seconds: 11.8, heading: 'RNS Vanguard',
-    text: 'You’ve got an old ship, a bad squad, and both pages, Captain. Which one you read from is up to you. Just don’t tell us afterwards you had no choice.',
-  },
+// The second caption in each frame starts at the turn.
+const part = (scene: Scene, seconds: number, heading: string, one: string, two: string) => ({ scene, seconds, heading, text: one + two, turn: one.length })
+export const story = [
+  part('gate', 11.4, 'The Meridian frontier',
+    'The war’s been over four years. Nobody won it. ',
+    'They just ran out of kids to send. What’s left out here is three tired armies, and one gate.'),
+  part('drift', 11.6, 'Echo Drift',
+    'Nine days back, three colony ships went into Echo Drift. Four thousand people. Farmers, mostly. ',
+    'Not one of them came out.'),
+  part('signal', 11.9, 'The tape',
+    'Patrol says pirates. Veyri say machines. Me, I’ve heard the tape. ',
+    'That’s their captain talking, all right. He just never stops to breathe.'),
+  part('rangers', 12.6, 'The charter',
+    'So they send for us. Rangers. Search and rescue, says the charter. Page one: bring them home. ',
+    'There’s a page nine, too. That one’s for whoever took them.'),
+  part('vanguard', 11.8, 'RNS Vanguard',
+    'You’ve got an old ship, a bad squad, and both pages, Captain. ',
+    'Which one you read from is up to you. Just don’t tell us afterwards you had no choice.'),
 ]
 
 const ease = (x: number) => {

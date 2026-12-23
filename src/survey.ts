@@ -27,7 +27,7 @@ export const cultures = [
     greeting: 'We post our children out as seeds. Most of them die. Where’s the soil good?',
     exchange: 'Share a seed bank',
     trade: 'Sell a survey of arable worlds',
-    reply: 'A seedcase opens in the airlock and draws you a diagram. Rook puts it in a mug and gives it a name.',
+    reply: 'A seedcase opens in the airlock and draws you a diagram. Brack puts it in a mug and gives it a name.',
   },
 ]
 export const biomes = ['Amber dunes', 'Frost basin', 'Verdant shelf']

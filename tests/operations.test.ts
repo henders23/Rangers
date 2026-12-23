@@ -74,17 +74,16 @@ test('no climbing or striking through a riser, with smooth animated steps up the
 
 test('a reserve joins only if hired and fit, with their own progression and a remappable key', () => {
   const g = newGame()
-  assert.deepEqual(strikeTeam(g), [0, 1, 2])
-  hire(g, 3)
+  assert.deepEqual(strikeTeam(g), [0, 1, 3, 2])
   hire(g, 4)
-  g.roster.members[3].returns = g.day + 2
-  assert.deepEqual(strikeTeam(g), [0, 1, 2, 4])
+  g.roster.members[2].returns = g.day + 2
+  assert.deepEqual(strikeTeam(g), [0, 1, 3, 4])
   const t = strike(g, 'hunt')
   assert.equal(t.units[3].name, 'Sira')
   settleSquad(g, t, true)
   assert.equal(g.roster.members[4].xp, 20)
-  assert.equal(g.roster.members[3].xp, 0)
-  assert.deepEqual(g.roster.slots, [0, 1, 2])
+  assert.equal(g.roster.members[2].xp, 0)
+  assert.deepEqual(g.roster.slots, [0, 1, 3])
   const old = { ...bindings, first: 'Digit4', fourth: undefined }
   const prefs = parseOptions(JSON.stringify({ keys: old }))
   assert.equal(prefs.keys.first, 'Digit4')

@@ -171,6 +171,7 @@ test('sealing and sabotage apply damage once and blast shutters cut casualties i
 })
 test('the defense deck can be cleared through play, times out, and records injuries', () => {
   const g = newGame()
+  g.roster.slots = [0, 1, 2]
   appoint(g, 3)
   const t = defendVanguard(false, g.roster)
   postMedics(g, t)

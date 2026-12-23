@@ -3261,7 +3261,7 @@ canvas.deck.filming {
 .fight:has(.coach.squad) .orders p {
   display: none;
 }
-/* The panel steps down to leave Vale room above it. */
+/* The panel steps down to leave Brack room above it. */
 .fight:has(.coach.squad) .orders {
   top: auto;
   bottom: 5.5%;

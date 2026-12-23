@@ -6,7 +6,7 @@ import { decodeCheckpoint } from '../src/save.ts'
 import { act, canExecute, canTake, chance, endTurn, living, moves, result, simulation, type Tactical } from '../src/tactics.ts'
 import { hire, newRoster } from '../src/roster.ts'
 
-// A human patrol with everyone in plain view of Vale.
+// A human patrol with everyone in plain view of Brack.
 function skirmish(nerve = 0.4) {
   const t = simulation('human', false, newRoster())
   t.drill = false
@@ -94,7 +94,7 @@ test('an execution pins every witness and costs trust', () => {
   const g = newGame()
   account(g, t)
   assert.equal(g.conduct.dread, 1)
-  assert.equal(g.conduct.trust[2], -1)
+  assert.equal(g.conduct.trust[3], -1)
 })
 test('a deck is clear when the last enemy kneels', () => {
   const t = skirmish()
@@ -185,31 +185,31 @@ test('old choices return in briefings, in the ledger and in later questions', ()
 test('a recruit whose trust runs out leaves combat pay and must be won back', () => {
   const g = newGame()
   g.credits = 5000
-  hire(g, 3)
-  g.roster.slots = [3, 1, 2]
-  g.conduct.trust[3] = -2
-  g.conduct.open = 'relay'
-  settle(g, 'carry')
-  assert.equal(g.roster.members[3].hired, false)
-  assert.deepEqual(g.roster.slots, [0, 1, 2])
+  hire(g, 4)
+  g.roster.slots = [4, 1, 3]
+  g.conduct.trust[4] = -1
+  g.conduct.open = 'line'
+  settle(g, 'join')
+  assert.equal(g.roster.members[4].hired, false)
+  assert.deepEqual(g.roster.slots, [0, 1, 3])
   assert.ok(decodeCheckpoint(JSON.stringify(g)))
-  assert.ok(refuses(g.conduct, 3))
-  hire(g, 3)
-  assert.equal(g.roster.members[3].hired, false)
-  g.conduct.trust[3] = -1
-  hire(g, 3)
-  assert.equal(g.roster.members[3].hired, true)
+  assert.ok(refuses(g.conduct, 4))
+  hire(g, 4)
+  assert.equal(g.roster.members[4].hired, false)
+  g.conduct.trust[4] = -1
+  hire(g, 4)
+  assert.equal(g.roster.members[4].hired, true)
 })
 test('devotion saves a life once and broken trust costs the opening action', () => {
   const g = newGame(), t = skirmish()
   g.conduct.trust = [3, -3, 0, 0, 0, 0]
   brace(g, t)
   assert.deepEqual(t.units.slice(0, 3).map((u) => u.ap), [2, 1, 2])
-  const vale = t.units[0], foe = troops(t)[0]
-  vale.hp = 1
+  const brack = t.units[0], foe = troops(t)[0]
+  brack.hp = 1
   foe.pos = 101
   endTurn(t, () => 0)
-  assert.ok(!vale.devoted)
+  assert.ok(!brack.devoted)
 })
 test('a talking prisoner delays the wave and an execution ends all mercy', () => {
   const { t, index } = captive()

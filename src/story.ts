@@ -117,7 +117,7 @@ export const continuation: Mission[] = [
     briefing:
       'The order to switch off eleven million people came from a toll booth. It’s got a barrier, a complaints box and two transmitters the size of a church. The guards are on contract, and none of them has ever asked what the second transmitter’s for. Cut the gold relay on the floor, climb the cyan stairs and cut the one upstairs. Then live through it.',
     report:
-      'The order had a purchase number on it. A company called the Crossing Concession has leased every gate on the frontier for seventy years. Eleven million staff, no payroll. The lease runs until the first shift’s relieved. Vale laughs. They’d be a hundred by now.|You gave somebody else the key, so the Concession’s closing the books. A Comptroller Tolliver rings to say how sorry he is about the damage. He’d like to talk about your rates.',
+      'The order had a purchase number on it. A company called the Crossing Concession has leased every gate on the frontier for seventy years. Eleven million staff, no payroll. The lease runs until the first shift’s relieved. Brack laughs. They’d be a hundred by now.|You gave somebody else the key, so the Concession’s closing the books. A Comptroller Tolliver rings to say how sorry he is about the damage. He’d like to talk about your rates.',
   },
   {
     id: 'auction',
@@ -141,7 +141,7 @@ export const continuation: Mission[] = [
     enemies: ['raider', 'raider'],
     reward: 1000,
     briefing:
-      'You said no, so you’ve been written down as a liability. There’s a price on Vanguard and a separate one on everybody aboard. IX-7 is worth more than you are. Two of the better hunters have been sitting in the wreckage off Driftwatch since Tuesday with their lights off. Go and find them first.',
+      'You said no, so you’ve been written down as a liability. There’s a price on Vanguard and a separate one on everybody aboard. Grist is worth more than you are. Two of the better hunters have been sitting in the wreckage off Driftwatch since Tuesday with their lights off. Go and find them first.',
     report:
       'The first hunter still had the contract on her desk, with a photograph of your bridge taken from inside it. On the back somebody has written an address on Vela where the Concession does its sums. The handwriting is neat, and very frightened.',
   },
@@ -194,9 +194,9 @@ export const continuation: Mission[] = [
     enemies: ['machine', 'escort', 'raider'],
     reward: 1300,
     briefing:
-      'A company doesn’t stop because you’ve got the man. It has standing orders. The Concession’s guard fleet is on its way to Haven to repossess the station, the gates and you. {excuse} So Rook has put a call out on the lifeboat channel, to everybody you ever pulled out of anywhere. Let’s see who’s in.',
+      'A company doesn’t stop because you’ve got the man. It has standing orders. The Concession’s guard fleet is on its way to Haven to repossess the station, the gates and you. {excuse} So Teller has put a call out on the lifeboat channel, to everybody you ever pulled out of anywhere. Let’s see who’s in.',
     report:
-      'What turned up for you wasn’t a fleet. It was tugs, and a ferry, and a man who’d welded a gun to a fire tender. {face} They held. {amends}|There’s one line in Adair’s books that nobody could explain, seventy years of payments to a listening post for making noise. IX-7 has taken the noise away. There’s somebody underneath it.',
+      'What turned up for you wasn’t a fleet. It was tugs, and a ferry, and a man who’d welded a gun to a fire tender. {face} They held. {amends}|There’s one line in Adair’s books that nobody could explain, seventy years of payments to a listening post for making noise. Grist has taken the noise away. There’s somebody underneath it.',
   },
   {
     id: 'signal',
@@ -209,7 +209,7 @@ export const continuation: Mission[] = [
     briefing:
       'There’s a voice under the static. It’s been there for seventy years, and the Concession has been paying to have it talked over. The post’s still running, with a Choir guard contract, and nobody’s told it that the money’s stopped. Clear it, and give whoever that is a channel.',
     report:
-      'It’s the first shift. Twelve people sat down in that gate for one night, and it’s seventy years ago out here, and in there nobody’s ever come to end it. “Is that the relief?” they say. They’re tired. They’re not cross. They’d like to go home.|If they come home, the Concession’s lease is void, and the last of its guard fleet’s already on its way to stop you. But the copies can only steer. They can’t hold a door. That takes twelve people, awake, so somebody else would have to go in.|The one in chair seven gives her name for the log. Medic, Imogen Xu. I. X., seven. IX-7 asks her to say that again, please. Then it sits down on the floor.',
+      'It’s the first shift. Twelve people sat down in that gate for one night, and it’s seventy years ago out here, and in there nobody’s ever come to end it. “Is that the relief?” they say. They’re tired. They’re not cross. They’d like to go home.|If they come home, the Concession’s lease is void, and the last of its guard fleet’s already on its way to stop you. But the copies can only steer. They can’t hold a door. That takes twelve people, awake, so somebody else would have to go in.|The one in chair seven gives her name for the log. Medic, Imogen Xu. I. X., chair seven. There’s a stencil under the rust on Grist’s back, and it says IX-7. Grist asks her to say that again, please. Then it sits down on the floor.',
   },
   {
     id: 'dawn',
@@ -222,7 +222,7 @@ export const continuation: Mission[] = [
     briefing:
       'Twelve people did one shift, and it’s lasted seventy years. Hold Far Beacon until they’re through. The Concession’s last guard ships are all it’s got left, and they’ve been told that they can keep what they take. Oona Brandt’s in your hangar with her coat on and a flask. She’s been told to wait somewhere safe, and she’s told you that she’s waited. Break them with your allies, and then decide who sits down next.',
     report:
-      'They come out of the light one at a time, twelve chairs, twelve shuttles. The last one down the ramp is twenty-six. He was going to marry Oona Brandt on the Saturday, and she runs the whole length of the hangar. “You’re late,” he says.|The medic from chair seven looks at IX-7 for a long time, and then she wipes a smear off its faceplate with her sleeve.|Your mother’s been on the speaker, doing the sums for the landing. There’s a hospital boat in the lane, and two liners behind her, nineteen hundred people. If the chairs are empty at midnight, the lane shuts on them. The network asks your bridge who’s next, and it’s her that breaks the silence. “Well, somebody’s got to, love,” she says. “It just can’t always be the same somebody.”',
+      'They come out of the light one at a time, twelve chairs, twelve shuttles. The last one down the ramp is twenty-six. He was going to marry Oona Brandt on the Saturday, and she runs the whole length of the hangar. “You’re late,” he says.|The medic from chair seven looks at Grist for a long time, and then she wipes the soot off its lens with her sleeve.|Your mother’s been on the speaker, doing the sums for the landing. There’s a hospital boat in the lane, and two liners behind her, nineteen hundred people. If the chairs are empty at midnight, the lane shuts on them. The network asks your bridge who’s next, and it’s her that breaks the silence. “Well, somebody’s got to, love,” she says. “It just can’t always be the same somebody.”',
   },
 ]
 // Captains who were past the listening post before the Concession had a name carry on where they were.
@@ -249,13 +249,13 @@ export function pending(g: Campaign) {
 }
 // What each answer to the Concession does the moment you give it.
 export const terms: Record<string, Effect> = {
-  refuse: { mercy: 1, morale: 6, trust: [[0, 1], [3, 1], [2, 1]] },
-  retain: { dread: 2, credits: 1500, trust: [[0, -1], [3, -1], [5, 1]] },
-  wire: { dread: 1, credits: 600, trust: [[1, 1], [4, 1], [2, -1]] },
-  court: { mercy: 2, credits: -300, trust: [[0, 1], [2, 1], [3, -1]] },
-  erase: { dread: 3, credits: 900, trust: [[3, 1], [1, 1], [2, -2]] },
-  chair: { dread: 1, mercy: 1, trust: [[5, 1], [4, 1], [2, -1]] },
-  renew: { dread: 4, credits: 2400, morale: -15, trust: [[0, -2], [2, -2], [3, -1]] },
+  refuse: { mercy: 1, morale: 6, trust: [[0, 1], [2, 1], [3, 1]] },
+  retain: { dread: 2, credits: 1500, trust: [[0, -1], [2, -1], [5, 1]] },
+  wire: { dread: 1, credits: 600, trust: [[1, 1], [4, 1], [3, -1]] },
+  court: { mercy: 2, credits: -300, trust: [[0, 1], [3, 1], [2, -1]] },
+  erase: { dread: 3, credits: 900, trust: [[2, 1], [1, 1], [3, -2]] },
+  chair: { dread: 1, mercy: 1, trust: [[5, 1], [4, 1], [3, -1]] },
+  renew: { dread: 4, credits: 2400, morale: -15, trust: [[0, -2], [3, -2], [2, -1]] },
 }
 export function options(g: Campaign): [string, string][] {
   switch (pending(g)) {
@@ -302,11 +302,11 @@ export function counsel(g: Campaign): [number, string] {
     case 'vault':
       return [1, 'That stone came off our hill. We buried people in it. We asked for it back for forty years, and then we stopped asking, and your side called that the war. So. Three offers. Ask yourself which of them will still answer when the vault is full.']
     case 'auction':
-      return [3, 'I’ve been on a retainer. They’re very polite. They only ever ask you for one thing. You’ll know it when it comes.']
+      return [2, 'I’ve been on a retainer. They’re very polite. They only ever ask you for one thing. You’ll know it when it comes.']
     case 'ninth':
       return [0, 'He had eleven million people working for him and he knew every one of their numbers. I checked. He never looked up a name.']
     default:
-      return [2, 'She takes two sugars. I did not know that about myself. I would like you to have that before you sign.']
+      return [3, 'She takes two sugars. I did not know that about myself. I would like you to have that before you sign.']
   }
 }
 export function stakes(g: Campaign, choice: string) {
@@ -317,7 +317,7 @@ export function stakes(g: Campaign, choice: string) {
     ally1: 'They’ll plant the copies in crystal and guard them. Nobody’s sure what grows. +2 standing, and a frigate for the last battle.',
     ally2: 'They’ll give the copies ships of their own. Eleven million new captains. +2 standing, and a frigate for the last battle.',
     refuse: 'He’ll put a price on the ship, and on everyone aboard. You’ll have hunters to deal with. The squad will like you for it.',
-    retain: 'You work for the Concession now. There’s an eviction at Haven, and it’s your name on the notice. Vale and Rook won’t like it.',
+    retain: 'You work for the Concession now. There’s an eviction at Haven, and it’s your name on the notice. Brack and Teller won’t like it.',
     wire: 'You do his dirty work and you keep the receipts. The eviction’s still an eviction. The recordings will matter if he ever sees a courtroom.',
     court: 'Witnesses, a jury, and his own books read out loud. It’ll cost you, and it’ll take as long as he likes. The court sends a cutter to help at Haven.',
     erase: 'You shoot him, and then you burn the morning they print him from. His safe’s open. Nobody will ever hear him explain it.',
@@ -380,7 +380,7 @@ function finalShift(g: Campaign) {
   const end = taken
     ? taken.name + ' asks before you can. One shift, in chair one, with eleven people from the ports in the others. There’s a door that opens from the inside, and another Ranger outside it to make sure of the relief. The ports take turns after that, because nobody wants to be the one who left a Ranger waiting. It’s a night, and then a fortnight in sickbay getting used to being one person again. You drop by whenever you’re passing, and you’re always passing.'
     : g.finale === 'shift'
-    ? 'They’re still in the hangar when you tell them. It takes two squads and most of an afternoon. The last pilot goes up the ramp without being pushed. Oona Brandt walks him to the foot of it, and she never speaks to you again. Imogen Xu asks IX-7 if it’ll be all right. It says yes. It’s the only lie that it’s ever told. By morning the three hundred and twelve are on the dock at Meridian. They’ve been run off from the last gate they went through alive, and they’re asking what day it is. Somebody’s got to tell them, and it’s you. The lanes open on time. On the gate channel somebody asks if that’s the relief, and you’ve had the speaker taken out of the bridge.'
+    ? 'They’re still in the hangar when you tell them. It takes two squads and most of an afternoon. The last pilot goes up the ramp without being pushed. Oona Brandt walks him to the foot of it, and she never speaks to you again. Imogen Xu asks Grist if it’ll be all right. It says yes. It’s the only lie that it’s ever told. By morning the three hundred and twelve are on the dock at Meridian. They’ve been run off from the last gate they went through alive, and they’re asking what day it is. Somebody’s got to tell them, and it’s you. The lanes open on time. On the gate channel somebody asks if that’s the relief, and you’ve had the speaker taken out of the bridge.'
     : g.finale === 'tolliver'
     ? 'He’s delighted. He asks for a lamp and a better chair, and he starts that night. The lanes open to the second. By spring he’s got a form for it. By summer he’s got a fee. It’s a small one, and it’s very fair, and it’s every ship there is.'
     : g.finale === 'charter'
@@ -401,7 +401,7 @@ export function epilogue(g: Campaign) {
 const keepers = [
   'There’s a girl in chair four tonight, over a parking fine. She’s asked if anybody’s coming. The Patrol says that it’s looking into it.',
   'You rang the grove last week to ask who’s in chair four, and how long she’s been there. They sang to you.',
-  'There’s a loader in chair four. It says that it doesn’t mind. IX-7 has asked it how it would know.',
+  'There’s a loader in chair four. It says that it doesn’t mind. Grist has asked it how it would know.',
 ]
 const firstNight = [
   'You go first, with eleven people you’ve never met. You take chair one, with a flask, and a scarf on. Once it starts you can’t hear the others.',
@@ -456,7 +456,7 @@ export function curtain(g: Campaign): Curtain | undefined {
       return { act: 4, lines: [
         g.conduct.deeds.tender === 'refuse' ? 'You said no. The last person to do that didn’t see out the quarter.' : 'You’re on the books now. It’s the best money you’ve ever been paid, and nobody in the mess will sit with you.',
         'They always said the war stopped because everyone ran out of kids to send. It’s on page forty of the catalogue. They ran out in the ninth year. After that they sent the same ones again, in steel.',
-        g.roster.members[5].hired ? 'AX-4 has read page forty. It’s asked if somebody could leave the light on.' : 'IX-7 has read page forty. It’s asked if it could have its own copy.',
+        g.roster.members[5].hired ? 'AX-4 has read page forty. It’s asked if somebody could leave the light on.' : 'Grist has read page forty. It’s asked if it could have its own copy.',
         'And three hundred and twelve people died waiting at the Meridian Gate. You’ve been calling that bad luck.'] }
     case 'ninth':
       return { act: 5, lines: [

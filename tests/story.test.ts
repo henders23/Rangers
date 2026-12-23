@@ -113,20 +113,20 @@ test('everyone is offered the twelve, and a name opens another way to end it, an
     const g = newGame()
     Object.assign(g, { ending: shared, alliance: 0, completed: missions.filter((m) => m.story && !['seal', 'sanctuary', 'heir'].includes(m.id)).map((m) => m.id) })
     Object.assign(g.conduct, { mercy, dread })
-    g.conduct.trust = [0, 1, 3, 0, 0, 0]
+    g.conduct.trust = [0, 1, 0, 3, 0, 0]
     return g
   }
   const reaper = finish(0, 9), before = reaper.credits
   assert.ok(!decide(reaper, 'volunteer'))
   assert.ok(decide(reaper, 'shift'))
   assert.equal(reaper.credits, before)
-  assert.deepEqual(reaper.conduct.trust, [-2, -1, 1, -2, -2, -2])
+  assert.deepEqual(reaper.conduct.trust, [-2, -1, -2, 1, -2, -2])
   assert.equal(readCheckpoint(JSON.stringify(reaper)).finale, 'shift')
   const rescuer = finish(9, 0)
   assert.ok(options(rescuer).some(([id]) => id === 'shift'))
   assert.ok(decide(rescuer, 'volunteer'))
-  assert.equal(readCheckpoint(JSON.stringify(rescuer)).finale, 'volunteer2')
-  assert.match(epilogue(rescuer), /IX-7/)
+  assert.equal(readCheckpoint(JSON.stringify(rescuer)).finale, 'volunteer3')
+  assert.match(epilogue(rescuer), /Grist/)
   assert.ok(!decide(finish(1, 1), 'volunteer'))
 })
 test('the long war hardens every enemy and survives a reload', () => {

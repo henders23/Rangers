@@ -48,7 +48,7 @@ test('ship moments follow the battle', () => {
   b.enemies[0].hp = 0
   assert.ok(moment('one', { battle: b }) && !moment('half', { battle: b }))
 })
-test('Vale can go back once she’s read page forty, and not before', () => {
+test('Brack can go back once he’s read page forty, and not before', () => {
   const g = newGame(), listed = () => available(g).some((m) => m.id === 'levy')
   assert.ok(!listed())
   g.quarters.told.forty = 'orders'

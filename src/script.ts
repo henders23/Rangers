@@ -26,7 +26,7 @@ const faces = [
 export function tell(g: Campaign, text: string) {
   return text
     .replace('{excuse}', excuses[g.alliance] ?? 'Everybody you’ve ever signed anything with regrets that they’re busy.')
-    .replace('{face}', faces.find(([deed, choice]) => g.conduct.deeds[deed] === choice)?.[2] ?? 'Rook knew all of them by their first names.')
+    .replace('{face}', faces.find(([deed, choice]) => g.conduct.deeds[deed] === choice)?.[2] ?? 'Teller knew all of them by their first names.')
     .replace('{turn}', g.conduct.deeds.tender === 'retain' ? 'You’re still on the Concession’s payroll. Last night somebody pushed a page of its books under your door, and that’s the end of that.' : '')
     .replace('{amends}', amends[g.alliance] ?? '')
     .replace('{her}', g.conduct.deeds.voices === 'burn' ? 'She doesn’t remember the fire. That was a different one of her.' : 'She says she’s fine. She always says that she’s fine.')

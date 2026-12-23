@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { Parts, figure } from './miniatures.ts'
 import { pose, sequence } from './playback.ts'
-import { fill, muster } from './soldier.ts'
+import { fill, muster, squad } from './soldier.ts'
 import { deploy, type Cue, type Tactical } from './tactics.ts'
 import type { Roster } from './roster.ts'
 
@@ -73,6 +73,8 @@ function turntable() {
     muster([u], light)
     const place = figure(parts, u, 0)
     const stance = pose(preview, index, sequence([]), 0)
+    // The big ones stand further back, or their heads leave the picture.
+    pivot.scale.setScalar(u.hostile ? 1 : Math.min(1, 1.1 / (squad[u.id]?.height ?? 1)))
     place({ ...stance, alive: true, x: 0, y: 0, z: 0, angle: 0, crouch: 0 }, 0, -1)
     parts.update(true)
     if (current !== u.name) pivot.rotation.y = 0.74

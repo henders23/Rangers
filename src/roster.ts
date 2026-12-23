@@ -8,7 +8,7 @@ import { duties, type Duty } from './quarters.ts'
 
 export const profiles = [
   {
-    name: 'Vale',
+    name: 'Brack',
     role: 'Assault',
     origin: 'Human',
     skill: 'Deal 2 extra damage within three tiles.',
@@ -16,7 +16,7 @@ export const profiles = [
     cost: 0, lead: 'front' as Lead,
   },
   {
-    name: 'Kesh',
+    name: 'Hask',
     role: 'Marksman',
     origin: 'Veyri',
     skill: 'Shoot up to nine tiles away with +15% accuracy.',
@@ -24,20 +24,20 @@ export const profiles = [
     cost: 0, lead: 'plan' as Lead,
   },
   {
-    name: 'IX-7',
+    name: 'Teller',
     role: 'Medic',
-    origin: 'Synthetic',
+    origin: 'Human',
     skill: 'Restore 5 HP to the weakest standing ally once per round.',
     hp: 9,
     cost: 0, lead: 'care' as Lead,
   },
   {
-    name: 'Rook',
+    name: 'Grist',
     role: 'Gunner',
-    origin: 'Human',
+    origin: 'Synthetic',
     skill: 'Heavy rounds deal 1 extra damage on every hit.',
     hp: 11,
-    cost: 360, lead: 'front' as Lead,
+    cost: 0, lead: 'front' as Lead,
   },
   {
     name: 'Sira',
@@ -108,8 +108,8 @@ export const profiles = [
 export const pasts = [
   'Turned a distress call down once, on orders. Hasn’t since.',
   'Knelt at Palisade, and ran. Shoots for the people who were behind the wall.',
-  'Built to certify deaths. Got interested in the alternative.',
   'Buried a brother in this job. Still does the crossword he left.',
+  'Stencilled IX-7. A medic’s mind, bolted into a siege frame when they ran short of gunners. It still counts the wounded.',
   'Smuggled medicine through four blockades. Charged for three.',
   'Somebody took its orders out and left the rest running.',
   'Thirty years clearing Patrol mines. She laid most of them.',
@@ -161,11 +161,11 @@ export const pay = [0, 0, 60, 150, 300]
 
 export function newRoster() {
   return {
-    slots: [0, 1, 2],
+    slots: [0, 1, 3],
     rescues: 0,
     members: profiles.map((_, i) => ({
       ...trainingDefaults(),
-      hired: i < 3,
+      hired: i < 4,
       xp: 0,
       returns: 0,
       owned: [0],
@@ -408,6 +408,8 @@ export function migrateRoster(r: Roster) {
     m.duty ??= ''
     m.shift ??= 0
   }
+  // The first four are the ship's own, and nobody pays them to stay.
+  if (r.members[3]) r.members[3].hired = true
   if (r.members.length === 6) r.members.push(...newRoster().members.slice(6))
 }
 function migrateTraining(r: Roster) {
@@ -437,7 +439,7 @@ export function validRoster(r: Roster) {
       (m, i) =>
         m &&
         typeof m.hired === 'boolean' &&
-        (i >= 3 || m.hired) &&
+        (i >= 4 || m.hired) &&
         [m.xp, m.returns, m.missions, m.kills, m.rank, m.shift].every(nat) &&
         m.rank <= eligible(m) && (m.duty === '' || Object.hasOwn(duties, m.duty)) &&
         Array.isArray(m.owned) &&

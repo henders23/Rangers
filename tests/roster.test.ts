@@ -35,7 +35,7 @@ test('recruiting, assignment and personal equipment respect ownership and availa
   const r = g.roster
   assignRanger(g, 4, 0)
   equip(g, 4, 3)
-  assert.deepEqual(r.slots, [0, 1, 2])
+  assert.deepEqual(r.slots, [0, 1, 3])
   hire(g, 4)
   hire(g, 4)
   equip(g, 4, 3)
@@ -44,26 +44,24 @@ test('recruiting, assignment and personal equipment respect ownership and availa
   assert.equal(g.credits, 700)
   assignRanger(g, 4, 0)
   assignRanger(g, 4, 1)
-  assert.deepEqual(r.slots, [4, 1, 2])
+  assert.deepEqual(r.slots, [4, 1, 3])
   assert.equal(stats(r, 4, false).speed, 5)
   assert.equal(stats(r, 0, false).speed, 3)
   g.credits = 149
   equip(g, 1, 1)
-  hire(g, 3)
+  hire(g, 5)
   assert.equal(r.members[1].gear, 0)
-  assert.equal(r.members[3].hired, false)
+  assert.equal(r.members[5].hired, false)
   assert.equal(g.credits, 149)
   assert.deepEqual(readCheckpoint(JSON.stringify(g)), g)
 })
 test('the same specialists, gear and campaign health bonus deploy to every deck', () => {
   const g = newGame(),
     r = g.roster
-  hire(g, 3)
-  assignRanger(g, 3, 2)
   equip(g, 3, 1)
   equip(g, 1, 2)
   for (const t of [deploy(false, true, r), boardShip('alien', true, false, true, r), extraction(true, r)]) {
-    assert.equal(t.units[2].name, 'Rook')
+    assert.equal(t.units[2].name, 'Grist')
     assert.equal(t.units[2].power, 5)
     assert.equal(t.units[2].hp, 16)
     assert.equal(t.units[1].accuracy, 23)
@@ -165,7 +163,7 @@ test('a downed carrier drops the engineer for a teammate to recover and extract'
 })
 test('only deployed Rangers earn XP once per action, with permanent rank bonuses', () => {
   const g = newGame()
-  hire(g, 3)
+  g.roster.slots = [0, 1, 2]
   const t = deploy(true, false, g.roster)
   const m = g.roster.members
   m[0].xp = 15
@@ -194,7 +192,6 @@ test('only deployed Rangers earn XP once per action, with permanent rank bonuses
 })
 test('withdrawal gives no XP, wounds clear with free rest, travel or a reserve', () => {
   const g = newGame()
-  hire(g, 3)
   g.credits = 0
   rest(g)
   assert.equal(g.day, 1)
@@ -210,10 +207,10 @@ test('withdrawal gives no XP, wounds clear with free rest, travel or a reserve',
   assert.ok(!ready(g))
   rest(g)
   assert.ok(!ready(g))
-  assignRanger(g, 3, 0)
+  assignRanger(g, 2, 0)
   assert.ok(ready(g))
   assignRanger(g, 0, 0)
-  assert.equal(g.roster.slots[0], 3)
+  assert.equal(g.roster.slots[0], 2)
   for (let i = 0; i < 3; i++) rest(g)
   jump(g, 1)
   assignRanger(g, 0, 0)
@@ -237,9 +234,9 @@ test('Lifeline rotates at both ports, pays once and leaves the story intact', ()
 
 test('experience brings the enemy on, not the stripes', () => {
   const g = newGame()
-  for (const id of [0, 1, 2]) g.roster.members[id].xp = 200
+  for (const id of g.roster.slots) g.roster.members[id].xp = 200
   const plain = deploy(false, false, g.roster).units.slice(0, 3)
-  for (const id of [0, 1, 2]) g.roster.members[id].rank = 2
+  for (const id of g.roster.slots) g.roster.members[id].rank = 2
   const signed = deploy(false, false, g.roster).units.slice(0, 3)
   assert.deepEqual(plain.map((u) => u.seasoned), signed.map((u) => u.seasoned))
   assert.ok(signed.every((u, i) => u.hp > plain[i].hp && u.accuracy > plain[i].accuracy))
@@ -248,10 +245,10 @@ test('experience brings the enemy on, not the stripes', () => {
 test('an officer who walks out leaves the post behind, and a late hire is no rookie', () => {
   const g = newGame()
   for (const id of [0, 1, 2]) g.roster.members[id].xp = 200
-  Object.assign(g.roster.members[3], { hired: true, xp: 200, rank: 3 })
-  g.conduct.trust[3] = -3
+  Object.assign(g.roster.members[4], { hired: true, xp: 200, rank: 3 })
+  g.conduct.trust[4] = -3
   walkouts(g)
-  assert.equal(g.roster.members[3].rank, 2)
+  assert.equal(g.roster.members[4].rank, 2)
   assert.equal(vacancies(g.roster, 3), 2)
   g.credits = 9999
   hire(g, 5)
@@ -265,4 +262,14 @@ test('the next in line minds when the last post goes, even with the shorter reco
   g.credits = 9999
   promote(g, 0)
   assert.deepEqual(overlooked(g, 1), [2])
+})
+
+test('a save from before the four hands Grist over without a fee', () => {
+  const g = newGame()
+  g.roster.members[3].hired = false
+  g.roster.slots = [0, 1, 2]
+  const back = readCheckpoint(JSON.stringify(g))
+  assert.ok(back.roster.members[3].hired)
+  assert.deepEqual(back.roster.slots, [0, 1, 2])
+  assert.equal(back.credits, g.credits)
 })

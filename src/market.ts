@@ -19,8 +19,8 @@ export const wares: Record<Ware, { name: string; cost: number; most: number; onc
     line: '“A nice lad in their payroll office. Three children. Don’t ask me how I got him to do it.”',
   },
   burners: {
-    name: 'Burners', cost: 1300, most: 1, once: true, effect: { dread: 1, trust: [[2, -1]] },
-    detail: 'For good: every grenade does +3 damage. Page nine +1. IX-7 has treated what these do.',
+    name: 'Burners', cost: 1300, most: 1, once: true, effect: { dread: 1, trust: [[3, -1]] },
+    detail: 'For good: every grenade does +3 damage. Page nine +1. Grist has treated what these do.',
     line: '“They’re banned in nine systems, love. This is the tenth.”',
   },
   widow: {

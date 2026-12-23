@@ -69,11 +69,11 @@ test('Captain links require sight, range, contact and a conscious, unpinned comm
 
 test('human flanking damage and Gunner debuff apply only on qualifying attacks', () => {
   const t = practice('human')
-  const [vale, , medic, marauder, , gunner] = t.units
-  t.cover = [vale.pos - 1]
-  assert.equal(shotDamage(t, marauder, vale), 5)
-  t.cover = [vale.pos + 1]
-  assert.equal(shotDamage(t, marauder, vale), 3)
+  const [brack, , medic, marauder, , gunner] = t.units
+  t.cover = [brack.pos - 1]
+  assert.equal(shotDamage(t, marauder, brack), 5)
+  t.cover = [brack.pos + 1]
+  assert.equal(shotDamage(t, marauder, brack), 3)
   endTurn(t, () => 0)
   assert.ok(medic.shaken)
   const aim = chance(t, medic, gunner)
@@ -85,38 +85,38 @@ test('human flanking damage and Gunner debuff apply only on qualifying attacks',
 
 test('Cantor veil affects only distant shots and suppression stops a Blade strike', () => {
   const t = practice('veyri')
-  const [vale, kesh, , blade, cantor, seeker] = t.units
-  const close = { ...kesh, pos: blade.pos - 3 }
-  const near = chance(t, close, blade), far = chance(t, kesh, blade)
+  const [brack, hask, , blade, cantor, seeker] = t.units
+  const close = { ...hask, pos: blade.pos - 3 }
+  const near = chance(t, close, blade), far = chance(t, hask, blade)
   cantor.suppressed = true
   assert.equal(chance(t, close, blade), near)
-  assert.equal(chance(t, kesh, blade), far + 20)
-  assert.equal(shotDamage(t, seeker, vale), 4)
-  t.cover.push(vale.pos + 1)
-  assert.equal(shotDamage(t, seeker, vale), 3)
-  blade.pos = vale.pos + 16
+  assert.equal(chance(t, hask, blade), far + 20)
+  assert.equal(shotDamage(t, seeker, brack), 4)
+  t.cover.push(brack.pos + 1)
+  assert.equal(shotDamage(t, seeker, brack), 3)
+  blade.pos = brack.pos + 16
   act(t, 'suppress', 3)
   endTurn(t, miss)
-  assert.equal(vale.hp, vale.max)
+  assert.equal(brack.hp, brack.max)
   endTurn(t, miss)
-  assert.equal(vale.hp, vale.max - 4)
+  assert.equal(brack.hp, brack.max - 4)
 })
 
 test('Titan armour, bypasses and Conductor repair agree with damage previews', () => {
   const t = practice('machine')
-  const [, kesh, , titan, , marksman] = t.units
+  const [, hask, , titan, , marksman] = t.units
   assert.equal(titan.hp, 11)
   t.cover = []
   t.selected = 1
-  assert.equal(shotDamage(t, kesh, titan), kesh.power - 2)
-  assert.equal(shotDamage(t, { ...kesh, pos: titan.pos - 1 }, titan), kesh.power)
+  assert.equal(shotDamage(t, hask, titan), hask.power - 2)
+  assert.equal(shotDamage(t, { ...hask, pos: titan.pos - 1 }, titan), hask.power)
   t.cover.push(titan.pos - 1)
-  assert.equal(shotDamage(t, { ...kesh, pos: titan.pos + 3 }, titan), kesh.power)
+  assert.equal(shotDamage(t, { ...hask, pos: titan.pos + 3 }, titan), hask.power)
   t.cover.pop()
   act(t, 'shoot', 3, () => 0)
   assert.equal(titan.hp, 9)
   act(t, 'suppress', 3)
-  assert.equal(shotDamage(t, kesh, titan), kesh.power)
+  assert.equal(shotDamage(t, hask, titan), hask.power)
   marksman.hp--
   endTurn(t, miss)
   assert.equal(titan.hp, 11)
@@ -218,6 +218,7 @@ test('an alerted enemy keeps coming when it loses sight of the squad', () => {
 })
 test('medical charges run out', () => {
   const t = practice('human')
+  Object.assign(t.units[2], { role: 'Medic', heal: 5 })
   const medic = t.units.findIndex((u) => u.role === 'Medic')
   for (let i = 0; i < 3; i++) {
     t.units[0].hp = 1

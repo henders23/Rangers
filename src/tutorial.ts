@@ -20,7 +20,7 @@ export type Lesson = {
   done?: (s: State) => boolean
   // A missed chance winds the step back to its start.
   missed?: (s: State) => boolean
-  // What Vale says about it.
+  // What Brack says about it.
   again?: string
   // A beat to watch the result before moving on.
   hold?: { seconds: number; note: string }
@@ -65,7 +65,8 @@ function loading(b: Battle, seconds: number) {
 
 const at = (row: number, column: number) => row * 16 + column
 export function squadDrill() {
-  const t = simulation('human', false, newGame().roster)
+  // The drill needs a medic to teach with.
+  const t = simulation('human', false, { ...newGame().roster, slots: [0, 1, 2] })
   t.objective = at(5, 11)
   const spots = [at(3, 1), at(5, 1), at(8, 1)]
   t.units.forEach((u, i) => {
@@ -119,7 +120,7 @@ export const lessons: Record<Drill, Lesson[]> = {
     },
     {
       title: 'Get behind something',
-      text: 'Blue tiles are in reach. A shield means there’s cover next to it, and cover takes 25% off their aim. Move Vale onto a shield.',
+      text: 'Blue tiles are in reach. A shield means there’s cover next to it, and cover takes 25% off their aim. Move Brack onto a shield.',
       spot: ['.board [title*="into cover"]'],
       allow: ['move'],
       nudge: 'Pick a blue tile with a shield on it.',
@@ -130,10 +131,10 @@ export const lessons: Record<Drill, Lesson[]> = {
     },
     {
       title: 'Change Ranger',
-      text: 'Good. Now Kesh, the best shot you have. Click the name in the squad list, or press {second}.',
+      text: 'Good. Now Hask, the best shot you have. Click the name in the squad list, or press {second}.',
       spot: ['.orders [data-act="select:1"]'],
       allow: ['select:1'],
-      nudge: 'Select Kesh first.',
+      nudge: 'Select Hask first.',
       done: ({ tactical: t }) => t!.selected === 1,
     },
     {
@@ -156,7 +157,7 @@ export const lessons: Record<Drill, Lesson[]> = {
     },
     {
       title: 'Go round the side',
-      text: 'Now they’re the one in cover. Cover only works from the front. Tiles marked with a ↗ arrow see past it. Move Vale to one, then shoot.',
+      text: 'Now they’re the one in cover. Cover only works from the front. Tiles marked with a ↗ arrow see past it. Move Brack to one, then shoot.',
       spot: ['.board .flanked', '.board .opportunity'],
       allow: ['move', 'shoot'],
       nudge: 'Move to a tile marked ↗ first.',
@@ -188,7 +189,7 @@ export const lessons: Record<Drill, Lesson[]> = {
     },
     {
       title: 'Patch the holes',
-      text: 'Kesh is hurt. IX-7 is your medic, and a patch gives the worst-off person 5 HP back. It’s one patch a round, and only a few charges a trip. Press Patch up.',
+      text: 'Hask is hurt. Teller is your medic, and a patch gives the worst-off person 5 HP back. It’s one patch a round, and only a few charges a trip. Press Patch up.',
       spot: ['[data-act="heal"]'],
       allow: ['heal'],
       nudge: 'Press Patch up in the squad panel.',
@@ -204,7 +205,7 @@ export const lessons: Record<Drill, Lesson[]> = {
     },
     {
       title: 'Let them come to you',
-      text: 'Overwatch spends what you have left. The first of them to move where Kesh can see gets shot for it. Press Overwatch, or {watch}.',
+      text: 'Overwatch spends what you have left. The first of them to move where Hask can see gets shot for it. Press Overwatch, or {watch}.',
       spot: ['[data-act="watch"]'],
       allow: ['watch'],
       nudge: 'Press Overwatch.',

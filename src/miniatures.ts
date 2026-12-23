@@ -202,7 +202,7 @@ function arm(b: Parts, chest: Joint, s: number, heavy: boolean, plated: boolean,
 function ranger(b: Parts, root: Joint, u: Unit) {
   const add = b.add.bind(b)
   const model = rigId(u)
-  const robot = [2, 5, 8, 11].includes(model),
+  const robot = [3, 5, 8, 11].includes(model),
     veyri = [1, 4, 7].includes(model)
   const suit = u.hostile ? (veyri ? 0x773ab4 : 0xb42629) : paints[u.paint][1] || suits[model],
     glass = u.hostile ? (veyri ? 0x76ffec : 0xff982c) : visors[u.visor][1] || optics[model],
@@ -258,7 +258,7 @@ function ranger(b: Parts, root: Joint, u: Unit) {
   for (const y of [0.068, 0.094, 0.212, 0.238])
     add(chest, 'block', 0, y, -0.191, 0.123, 0.013, 0.018, steel)
   if (model !== 2) add(chest, 'light', 0, 0.154, -0.19, 0.081, 0.014, 0.016, glass)
-  if (model === 2) {
+  if (model === 3) {
     add(chest, 'light', 0, 0.154, -0.19, 0.114, 0.032, 0.01, 0x00ff9d)
     add(chest, 'light', 0, 0.154, -0.19, 0.032, 0.114, 0.01, 0x00ff9d)
   }
@@ -409,7 +409,7 @@ function ranger(b: Parts, root: Joint, u: Unit) {
   } else {
     add(barrel, 'drum', 0, 0, tube / 2, 0.058, tube, 0.058, black).rotation.x = Math.PI / 2
     add(barrel, 'drum', 0, 0, tube - 0.032, 0.083, 0.064, 0.083, graphite).rotation.x = Math.PI / 2
-    if (model === 2) {
+    if (model === 3) {
       for (const z of [0.037, 0.064, 0.091])
         add(barrel, 'drum', 0, 0, z, 0.103, 0.016, 0.103, steel).rotation.x = Math.PI / 2
     } else {

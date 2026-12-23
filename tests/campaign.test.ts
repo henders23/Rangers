@@ -139,6 +139,7 @@ test('range, cover, field repair, victory and defeat', () => {
   assert.equal(chance(t, a, d), normal + 25)
   a.hp = 1
   t.selected = 2
+  med.role = 'Medic'
   act(t, 'heal')
   act(t, 'heal')
   assert.equal(a.hp, 6)

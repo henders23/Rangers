@@ -99,9 +99,12 @@ import '@fontsource/barlow/latin-600.css'
 import '@fontsource/barlow-condensed/latin-600.css'
 import '@fontsource/barlow-condensed/latin-700.css'
 import '@fontsource/ibm-plex-mono/latin-500.css'
+import '@fontsource/anton/latin-400.css'
+import '@fontsource/comic-neue/latin-700-italic.css'
 import './style.css'
 import './personnel.css'
 import './title.css'
+import './comic.css'
 import './charts.css'
 import './council.css'
 import './sea.css'
@@ -213,7 +216,7 @@ import { decodeCheckpoint } from './save.ts'
 import { assignDuty, duties, fit as spareHand, hearOut, knock, onWatch, posted, scenes, type Duty, type Scene } from './quarters.ts'
 import { duePromotion, eligible, leadership, leads, medals, met, overlooked, pasts, pay, promote, relieve, vacancies } from './roster.ts'
 import { expired, mortarPower, ranged, pinPower, splash } from './tactics.ts'
-import { account, plightReport, plightStakes, terms, sideReport, bond, endow, friends, callers, fundPrice, gifts, name as reputationName, names, raise, ransom, recall, aside, reckoning, refuses, remark, settle as answer, steadiness, type Option, type Reckoning } from './conduct.ts'
+import { account, plightReport, plightStakes, terms, sideReport, bond, endow, friends, callers, fundPrice, gifts, name as reputationName, names, raise, ransom, recall, aside, reckoning, reckonings, refuses, remark, settle as answer, steadiness, type Option, type Reckoning } from './conduct.ts'
 import { canExecute, canFinish, canTake, finish as wrap } from './tactics.ts'
 import {
   classes,
@@ -276,7 +279,7 @@ import {
 } from './survey.ts'
 import * as view from './view.ts'
 import * as audio from './audio.ts'
-import { story as opening, titleShot, type Scene as Scenery } from './cinema.ts'
+import { story as opening, type Scene as Scenery } from './cinema.ts'
 import { sequence } from './playback.ts'
 import { rigId } from './opposition.ts'
 import type { Cue } from './tactics.ts'
@@ -675,7 +678,7 @@ function brief(m: Mission) {
     </div></div><div class="actions">${btn(m.site !== undefined ? 'explore' : m.id.startsWith('contact-') ? 'contact' : 'board', 'Back', 'secondary')}${btn(here ? 'launch' : 'jump:' + m.port, here ? (councilDue(g, m) ? 'Call the council ' : 'Launch mission ') + icon(ArrowRight) : 'Jump to ' + ports[m.port] + ' · ' + duration(m.port), 'primary', here && blocked)}</div>`
   )
 }
-// Who answered when Rook rang round.
+// Who answered when Teller rang round.
 function musterRoll() {
   const who = friends(g)
   return '<div class="roll"><small class="gold">Turned up</small>' + (who.length ? '<ul>' + who.map((x) => '<li>' + x + '</li>').join('') + '</ul>' : '<p>One Haven tug. Her skipper says she only came to see who else would.</p>') + '</div>'
@@ -971,7 +974,7 @@ const chips = (p: Proposal) => `<div class="terms">${gains(p).map((x) => '<b cla
 function planLine(m: Mission) {
   if (!Object.hasOwn(councils, m.id)) return ''
   const p = chosen(g, m)
-  if (councilDue(g, m)) return '<p class="hint">Too big for one head. ' + (g.command.heads.some((n) => n >= 0) ? 'Your officers want to meet before you launch.' : 'You’ll want to talk it over first, and you haven’t got any officers. Vale’s put the kettle on.') + '</p>'
+  if (councilDue(g, m)) return '<p class="hint">Too big for one head. ' + (g.command.heads.some((n) => n >= 0) ? 'Your officers want to meet before you launch.' : 'You’ll want to talk it over first, and you haven’t got any officers. Brack’s put the kettle on.') + '</p>'
   return `<div class="planned"><small class="gold">The plan</small><strong>${p ? p.title : 'Yours. Straight in'}</strong>${p ? chips(p) : ''}</div>`
 }
 // The room before a big job. Everybody has a plan, and somebody always hates it.
@@ -983,14 +986,14 @@ function councilScreen() {
     return `<main class="council decided"><section>
       <div class="overline gold"><b class="stripes"></b>${mission.title}</div>
       <h1>${p ? p.title : 'Your way'}</h1>
-      <div class="chairs">${id >= 0 ? face(id) : ''}<p>${p ? p.after : 'You thank everybody. You tell them how it’s going to go. They write it down. On the way out Vale says it’s what she’d have done, and she says it kindly, which is worse.'}</p></div>
+      <div class="chairs">${id >= 0 ? face(id) : ''}<p>${p ? p.after : 'You thank everybody. You tell them how it’s going to go. They write it down. On the way out Brack says it’s what he’d have done, and he says it kindly, which is worse.'}</p></div>
       ${p ? chips(p) : ''}
       <p class="hint">${p ? 'If it works, ' + officers[id].name + ' gets the credit. If it doesn’t, the table’s still here.' : 'No help, and no bill.'}</p>
       <div class="actions">${btn('brief:' + mission.id, 'Look it over', 'secondary')}${btn('launch', 'Launch mission ' + icon(ArrowRight), 'primary')}</div></section></main>`
   }
   return `<main class="council"><div class="agenda"><div><div class="overline gold"><b class="stripes"></b>Ship’s council / ${mission.title}</div>
     <h1>${c.heading}</h1><p>${c.text}</p></div>
-    ${chair >= 0 ? `<div class="chairs">${face(chair)}<p><small class="gold">${officers[chair].name} · First officer</small>“${c.chair[chair % 2]}”</p></div>` : `<div class="chairs">${portrait(0)}<p><small class="gold">Vale · Minding the second chair</small>“You’ve no first officer, so you’ve got me. I’ll do the biscuits.”</p></div>`}</div>
+    ${chair >= 0 ? `<div class="chairs">${face(chair)}<p><small class="gold">${officers[chair].name} · First officer</small>“${c.chair[chair % 2]}”</p></div>` : `<div class="chairs">${portrait(0)}<p><small class="gold">Brack · Minding the second chair</small>“You’ve no first officer, so you’ve got me. I’ll do the biscuits.”</p></div>`}</div>
     <div class="table">${c.plans.map((p, seat) => {
       const id = heads[p.dept]
       if (id < 0) return `<article class="empty"><small>${departments[p.dept]}</small><h3>Empty chair</h3><p>Nobody to speak for ${departments[p.dept] === 'First officer' ? 'the first officer’s side' : departments[p.dept].toLowerCase()}. Recruit a head and they’ll bring a plan.</p>${btn('command', 'Recruit', 'secondary full')}</article>`
@@ -1205,7 +1208,7 @@ function appearance(id: number) {
   }
   return `<div class="appearance">${swatches('paint', 'Suit colour')}${swatches('visor', 'Visor')}
     <section><small>Helmet</small><div class="swap">
-    ${id === 11 ? '<p>Nothing in the locker fits.</p>' : helmets.map((name, i) => btn('helmet:' + i, name, i === m.helmet ? 'secondary selected' : 'secondary', !m.hired)).join('')}
+    ${id === 3 || id === 11 ? '<p>Nothing in the locker fits.</p>' : helmets.map((name, i) => btn('helmet:' + i, name, i === m.helmet ? 'secondary selected' : 'secondary', !m.hired)).join('')}
     </div></section><p>Cosmetic changes are free and carry over to combat.</p></div>`
 }
 // Stripes are the captain’s to give. So is the look on everyone else’s face.
@@ -1491,7 +1494,7 @@ let captured = ''
 // What the clock on a late deck is counting down to, and how it goes if it gets there.
 const sealed: Record<string, [string, string]> = {
   sanctuary: ['The shutdown reaches the grove', 'The shutdown order got there before you did. The grove went quiet a row at a time. An Accord gardener’s holding the last four rows by hand, and says to hurry.'],
-  toll: ['The order is resent', 'They got the order out again from the second transmitter. Two hundred thousand people went dark before IX-7 jammed it. It can jam it for about a day.'],
+  toll: ['The order is resent', 'They got the order out again from the second transmitter. Two hundred thousand people went dark before Grist jammed it. It can jam it for about a day.'],
   errand: ['The bailiffs arrive', 'The Concession sent its own bailiffs, because you were taking too long. You brought the squad home past them. The notice still isn’t up.'],
   signal: ['The post burns its log', 'They’d started on the duty log with a blowtorch when you pulled out. The post has another copy. It always has another copy.'],
 }
@@ -1509,7 +1512,7 @@ function report() {
     mission.id === 'line' && g.completed.includes('gate')
       ? 'The lane’s open. The Patrol says it had it under control.'
       : mission.id === 'muster' && !friends(g).length
-      ? tell(g, 'One tug came. The rest of the book let it ring. You held the roads yourselves, and it took all day. {amends}|There’s one line in Adair’s books that nobody could explain, seventy years of payments to a listening post for making noise. IX-7 has taken the noise away. There’s somebody underneath it.')
+      ? tell(g, 'One tug came. The rest of the book let it ring. You held the roads yourselves, and it took all day. {amends}|There’s one line in Adair’s books that nobody could explain, seventy years of payments to a listening post for making noise. Grist has taken the noise away. There’s somebody underneath it.')
       : mission.id === 'auction' && ['lost', 'rammed'].includes(g.conduct.deeds['side-auction'])
       ? mission.report.replace('Lots one to eight are', 'Seven of the first eight lots are')
       : tell(g, mission.report)
@@ -1550,6 +1553,13 @@ function report() {
     '</div>' + (choices.length ? accounts : '')
   )
 }
+// Three of the screens are printed pages, so nothing in 3D needs drawing behind them.
+declare const RANGERS_ART: Record<string, string> | undefined
+const art = (name: string) => {
+  const path = '/comic/' + name + '.webp'
+  return typeof RANGERS_ART === 'undefined' ? path : RANGERS_ART[path]
+}
+const printed = () => stage === 'title' || stage === 'reckoning' || (stage === 'intro' && reel === opening)
 // The logo makes its entrance once, not after every dialog.
 let titled = false
 setTimeout(() => (titled = true), 3500)
@@ -1559,26 +1569,23 @@ function titleScreen() {
   const reached = next ? next.story - 1 : g.finale ? chapterCount : missions.filter((m) => m.story && g.completed.includes(m.id)).length
   // Where you are, in one strip: five acts of three.
   const strip = `<div class="actStrip" aria-hidden="true">${chapters.map((_, i) => '<span>' + [1, 2, 3].map((k) => '<i class="' + (i * 3 + k <= reached ? 'done' : i * 3 + k === reached + 1 ? 'now' : '') + '"></i>').join('') + '</span>').join('')}</div>`
-  return `<div class="titleScreen${titled ? ' seen' : ''}"><div class="veil"></div>
-    <div class="wordmark"><img src="/ranger.svg" alt=""><div><h1>RANGERS</h1><small>The Meridian campaign</small></div></div>
-    <p><span>Page one: bring them home.</span><span>Page nine: whoever took them.</span></p>
+  return `<div class="sheet cover${underway ? ' saved' : ''}${titled ? ' seen' : ''}">
+    <img src="${art('cover')}" alt="Brack leads Hask, Grist and Teller out of a burning wreck">
+    <h1>Rangers</h1><p class="cap strapline">The Meridian campaign</p>
     <nav aria-label="Main menu">
-    ${underway ? btn('continue', `<span>Continue<small>${next ? 'Act ' + numerals[act - 1] + ' · ' + next.title : g.finale ? 'Campaign complete' : 'A decision is waiting'}</small><small>Day ${day()} · ${ports[g.port]} · ${names[reputationName(g.conduct)][0]}</small>${strip}</span>${icon(ArrowRight)}`, 'lead') : ''}
-    ${btn('confirm', '<span>New campaign' + (underway ? '' : '<small>Five acts. Fifteen missions. Take command of RNS Vanguard.</small>') + '</span>' + (underway ? '' : icon(ArrowRight)), underway ? '' : 'lead')}
-    ${btn('training', '<span>Training' + (prefs.ship && prefs.squad ? '' : '<small>Learn to fight, on foot and in the ship</small>') + '</span>')}
-    ${underway ? btn('opening', '<span>Watch the opening</span>') : ''}
-    ${btn('settings', '<span>Settings</span>')}
+    ${underway ? btn('continue', `<span>Continue<small>${next ? 'Act ' + numerals[act - 1] + ' · ' + next.title : g.finale ? 'Campaign complete' : 'A decision is waiting'}</small><small>Day ${day()} · ${ports[g.port]} · ${names[reputationName(g.conduct)][0]}</small>${strip}</span>`, 'lead') : ''}
+    ${btn('confirm', '<span>New campaign' + (underway ? '' : '<small>Five acts. Fifteen missions. Take command of RNS Vanguard.</small>') + '</span>', underway ? '' : 'lead')}
+    ${btn('training', '<span>Training' + (underway || (prefs.ship && prefs.squad) ? '' : '<small>Learn to fight, on foot and in the ship</small>') + '</span>')}
+    ${underway ? btn('opening', 'Read the opening') : ''}
+    ${btn('settings', 'Settings')}
     </nav>
-    <footer>${btn('audio', icon(prefs.sound ? Volume2 : VolumeX) + (prefs.sound ? 'Sound on' : 'Sound off'))}<span>Headphones recommended</span></footer>
+    <p class="cap bringHome">Page one: bring them home.</p><p class="cap rust takers">Page nine: whoever took them.</p>
+    <footer>${btn('audio', icon(prefs.sound ? Volume2 : VolumeX) + (prefs.sound ? 'Sound on' : 'Sound off'))}</footer>
   </div>`
 }
 function setScene() {
-  if (stage === 'reckoning') {
-    // Whoever is speaking steps to the front.
-    const lead = (verdict?.matter ?? reckoning(g)).speaker
-    view.stageScene('reckoning', { ...g.roster, slots: [lead, ...g.roster.slots.filter((id) => id !== lead)].slice(0, 3) })
-  } else {
-    const scene = stage === 'intro' ? reel[chapter].scene : stage === 'card' ? card!.scene : 'title'
+  if (!printed()) {
+    const scene = stage === 'intro' ? reel[chapter].scene : card!.scene
     view.stageScene(scene, scene === 'watchman' ? { ...g.roster, slots: [Number(g.finale.slice(9))] } : g.roster)
   }
 }
@@ -1589,25 +1596,48 @@ function consequences(o: Option) {
       <div class="feelings">${(o.trust ?? []).map(([id, n]) => `<div>${portrait(id)}<span><strong>${profiles[id].name}</strong><small class="${n > 0 ? 'mint' : 'red'}">${n > 1 ? 'Won’t forget this' : n > 0 ? 'Approves' : n < -1 ? 'Won’t forgive this' : 'Disapproves'}</small></span></div>`).join('')}</div>`
 }
 const signed = (n: number) => (n > 0 ? '+' : '−') + Math.abs(n)
+// Decisions away from the story borrow the nearest picture.
+const pictures: Record<string, string> = {
+  vault: 'ledger', levy: 'auction', hunt: 'rangers', sabotage: 'rescue', hostage: 'signal', lifeline: 'seal',
+}
+// Break a long caption where a sentence ends, as near the middle as it will go.
+function captions(text: string) {
+  const ends = [...text.matchAll(/[.?!]”? (?=[A-Z“‘])/g)].map((m) => m.index! + m[0].length)
+  if (!ends.length) return [text]
+  const at = ends.reduce((a, b) => (Math.abs(b - text.length * 0.42) < Math.abs(a - text.length * 0.42) ? b : a))
+  return [text.slice(0, at).trim(), text.slice(at)]
+}
 function reckoningScreen() {
   const matter = verdict?.matter ?? reckoning(g)
-  const voice = `<div class="voice">${portrait(matter.speaker)}<p><small class="gold">${profiles[matter.speaker].name}</small>“${matter.line}”</p></div>`
+  const key = Object.keys(reckonings).find((k) => reckonings[k].heading === matter.heading)!
+  const page = (heading: string, words: string, speaker: string, foot: string) => `<div class="sheet call"><div class="page">
+    <section class="frame art"><img src="${art('scene-' + (pictures[key] ?? key))}" alt=""><h2>${heading}</h2>${words}</section>
+    <section class="frame who"><img src="${art('who' + matter.speaker)}" alt="">${speaker}<p class="cap name">${profiles[matter.speaker].name}</p></section>
+    ${foot}</div></div>`
   if (verdict) {
-    const o = verdict.option
-    return `<div class="reckoning"><section>
-      <div class="overline gold"><b class="stripes"></b>${matter.heading}</div><h2>${o.label}</h2>
-      <p class="after">${o.after}</p>${consequences(o)}
-      <p class="hint">${names[reputationName(g.conduct)][0]} · ${names[reputationName(g.conduct)][1]}</p>
-      ${btn('carryOn', 'Carry on ' + icon(ArrowRight), 'primary')}</section></div>`
+    const o = verdict.option, [title, note] = names[reputationName(g.conduct)]
+    return page(o.label, `<p class="cap two">${o.after}</p>`, '',
+      `<div class="outcome">${consequences(o)}<p class="standingNow">${title}<br>${note}</p>${btn('carryOn', 'Carry on')}</div>`)
   }
-  return `<div class="reckoning"><section>
-    <div class="overline red"><b class="stripes"></b>Your call, Captain</div><h2>${matter.heading}</h2>
-    <p>${matter.text}</p>${voice}
-    <div class="verdicts">${matter.options.map((o, i) =>
-      btn('answer:' + o.id, `<kbd>${i + 1}</kbd><span><strong>${o.label}</strong><em>${o.detail}</em></span>${o.credits || o.hull ? '<small>' + [o.credits && signed(o.credits) + ' CR', o.hull && 'Hull ' + signed(o.hull)].filter(Boolean).join('<br>') + '</small>' : ''}`)).join('')}</div>
-    </section></div>`
+  const [one, two] = captions(matter.text)
+  return page(matter.heading, `<p class="cap one">${one}</p>${two ? `<p class="cap two">${two}</p>` : ''}`,
+    `<p class="balloon">${matter.line}</p>`,
+    `<div class="verdicts">${matter.options.map((o, i) =>
+      btn('answer:' + o.id, `<kbd>${i + 1}</kbd><span><strong>${o.label}</strong><em>${o.detail}</em></span>${o.credits || o.hull ? '<small>' + [o.credits && signed(o.credits) + ' CR', o.hull && 'Hull ' + signed(o.hull)].filter(Boolean).join('<br>') + '</small>' : ''}`)).join('')}</div>`)
+}
+// The opening is one page, inked a frame at a time as it's read out.
+function comicPage() {
+  const last = chapter === reel.length - 1
+  return `<div class="sheet strip"><div class="page">${opening.map((part, i) => {
+    if (i > chapter) return `<section class="frame f${i + 1} blank"></section>`
+    const [one, two] = [part.text.slice(0, part.turn), part.text.slice(part.turn)]
+    return `<section class="frame f${i + 1}${i === chapter ? ' now' : ''}" style="--beat:${(part.seconds * part.turn / part.text.length * 0.86).toFixed(1)}s"${i === chapter ? ' aria-live="polite"' : ''}>
+      <img src="${art(i === 3 ? 'who0' : 'page' + (i + 1))}" alt=""><p class="cap one">${one}</p><p class="cap two">${two}</p></section>`
+  }).join('')}
+    <div class="openingTools">${last ? '' : btn('skipOpening', 'Skip [Esc]')}${btn('nextScene', last ? 'Take command' : 'Next')}</div></div></div>`
 }
 function openingScreen() {
+  if (reel === opening) return comicPage()
   const part = reel[chapter]
   const last = chapter === reel.length - 1
   if (reel !== opening && last)
@@ -1619,7 +1649,7 @@ function openingScreen() {
     <div class="openingTools">${btn('nextScene', (last ? 'Take command' : 'Next') + ' ' + icon(ChevronRight), 'secondary')}${btn('skipOpening', 'Skip [Esc] ' + icon(SkipForward), 'secondary')}</div></div>`
 }
 // The opening and the endings are shot on the same set.
-let reel = opening
+let reel: { scene: Scenery; seconds: number; heading: string; text: string }[] = opening
 function startEnding() {
   const beats = lastWords(g)
   // Each ending opens on its own consequence.
@@ -1741,7 +1771,7 @@ function modal() {
     case 'training':
       return (
         title('Training', 'Simulator') +
-        '<p>Two guided drills with Vale. Nothing in here touches your campaign.</p>' +
+        '<p>Two guided drills with Brack. Nothing in here touches your campaign.</p>' +
         btn('tutor:ship', '<span>Ship combat' + (prefs.ship ? ' <b class="mint">Done</b>' : '') + '<small>Aiming, shields, power, torpedoes, dodging, repairs and boarding. About three minutes.</small></span>' + icon(ArrowRight), 'secondary full told') +
         btn('tutor:squad', '<span>Squad combat' + (prefs.squad ? ' <b class="mint">Done</b>' : '') + '<small>Cover, flanking, suppression, grenades, healing, overwatch and prisoners. About four minutes.</small></span>' + icon(ArrowRight), 'secondary full told') +
         btn('', 'Close', 'secondary full')
@@ -2079,14 +2109,14 @@ function coach() {
     const other: Drill = drill === 'ship' ? 'squad' : 'ship'
     fight.insertAdjacentHTML('beforeend', `<div class="scrim"><section class="panel drillOver">
       <div class="overline gold"><b class="stripes"></b>Simulator</div><h2>Drill complete</h2>
-      <div class="voice">${portrait(0)}<p><small class="gold">Vale</small>“${endings[drill]}”</p></div>
+      <div class="voice">${portrait(0)}<p><small class="gold">Brack</small>“${endings[drill]}”</p></div>
       <div class="actions">${btn('tutor:' + other, other === 'ship' ? 'Ship combat drill' : 'Squad combat drill', 'secondary')}${btn('tutorEnd', (tutor.stage ? 'Back to menu ' : 'Back to the ship ') + icon(ArrowRight), 'primary')}</div></section></div>`)
     return
   }
   const lesson = lessons[drill][n]
   const text = lesson.text.replace(/\{(\w+)\}/g, (_, k) => '<kbd>' + keyName(k as Action) + '</kbd>')
   fight.insertAdjacentHTML('beforeend', `<aside class="coach ${drill}" aria-live="polite">${portrait(0)}<div>
-    <small><span class="gold">Vale</span> · ${n + 1} of ${lessons[drill].length}</small><h4>${lesson.title}</h4><p>${text}</p>${tutor.note ? '<p class="nudge">' + tutor.note + '</p>' : ''}
+    <small><span class="gold">Brack</span> · ${n + 1} of ${lessons[drill].length}</small><h4>${lesson.title}</h4><p>${text}</p>${tutor.note ? '<p class="nudge">' + tutor.note + '</p>' : ''}
     <div>${lesson.done ? '' : btn('tutorNext', 'Continue ' + icon(ArrowRight), 'primary')}${btn('tutorEnd', 'Leave drill', 'quiet')}</div></div></aside>`)
   for (const selector of lesson.spot ?? []) {
     const found = [...ui.querySelectorAll<HTMLElement>(selector)]
@@ -3175,12 +3205,12 @@ function confront() {
 // Getting there. A day of it goes by in under a second, and any key ends it.
 let transit: { to: number; back: string; path: number[]; began: number; span: number; frame: number } | undefined
 const watches = [
-  'Rook’s won eleven credits off the engine room. He says it’s a system.',
-  'IX-7 is counting the bandages again. Same number as yesterday.',
+  'Brack’s won eleven credits off the engine room. He says it’s a system.',
+  'Grist is counting the bandages again. Same number as yesterday.',
   'Somebody’s singing in the aft lock. Nobody’s owned up.',
-  'Kesh hasn’t come out of the scope blister since the last station.',
+  'Hask hasn’t come out of the scope blister since the last station.',
   'The galley’s down to the brown packets.',
-  'Vale’s cleaning a rifle that was clean this morning.',
+  'Brack’s cleaning a rifle that was clean this morning.',
   'Nothing on the radio but the time signal and somebody’s divorce.',
   'The heating’s gone on C deck. They’ve started wearing the body armour to bed.',
 ]
@@ -4080,13 +4110,10 @@ function frame(now: number) {
       view.direct(chapterTime, Math.min(1, chapterTime / length))
       const curtain = ui.querySelector<HTMLElement>('.curtain')
       if (curtain) curtain.style.opacity = String(Math.max(1 - chapterTime / 0.8, (chapterTime - length + 0.6) / 0.6, 0))
-      if (chapterTime >= length) advanceOpening()
-    } else {
-      const veil = ui.querySelector<HTMLElement>('.titleScreen .veil')
-      if (veil && view.animated()) veil.style.opacity = String(titleShot(chapterTime).dim)
-      view.direct(chapterTime, stage === 'card' ? 1 - Math.exp(-chapterTime / 14) : 0, stage === 'card' ? (card!.scene === 'vanguard' ? 0.05 : card!.scene === 'signal' ? 0.1 : 0.17) : 0)
-    }
-    view.draw(now, true)
+      // The printed page waits for you to take command.
+      if (chapterTime >= length && (reel !== opening || chapter < reel.length - 1)) advanceOpening()
+    } else if (card) view.direct(chapterTime, 1 - Math.exp(-chapterTime / 14), card.scene === 'vanguard' ? 0.05 : card.scene === 'signal' ? 0.1 : 0.17)
+    if (!printed()) view.draw(now, true)
     requestAnimationFrame(frame)
     return
   }

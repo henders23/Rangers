@@ -3,10 +3,10 @@
 export const known = 260
 export type Signature = { name: string; detail: string; line: string; aim?: 'foe'; free?: boolean }
 export const signatures: Signature[] = [
-  { name: 'First through the door', detail: 'Vale gets 2 more AP this turn', line: 'Vale doesn’t wait for the count.', free: true },
-  { name: 'The long goodbye', detail: 'One shot at anyone Kesh can see. It can’t miss and it does double damage', line: 'Kesh breathes out.', aim: 'foe' },
-  { name: 'Not today', detail: 'Puts a downed Ranger within 2 tiles back on their feet with 5 HP. If nobody’s down anywhere, everyone gets 3 HP', line: 'IX-7 says no.' },
-  { name: 'Wall of noise', detail: 'Pins every enemy Rook can see', line: 'Rook holds the trigger down and leans.' },
+  { name: 'First through the door', detail: 'Brack gets 2 more AP this turn', line: 'Brack doesn’t wait for the count.', free: true },
+  { name: 'The long goodbye', detail: 'One shot at anyone Hask can see. It can’t miss and it does double damage', line: 'Hask breathes out.', aim: 'foe' },
+  { name: 'Not today', detail: 'Puts a downed Ranger within 2 tiles back on their feet with 5 HP. If nobody’s down anywhere, everyone gets 3 HP', line: 'Teller says no.' },
+  { name: 'Wall of noise', detail: 'Pins every enemy Grist can see', line: 'Grist holds the trigger down and leans.' },
   { name: 'Never here', detail: 'Sira gets 1 more AP, and nobody can see her until next turn unless she attacks', line: 'Sira was standing right there.', free: true },
   { name: 'Kill box', detail: 'Every Ranger gets an overwatch shot, and keeps their AP', line: 'AX-4 assigns everybody a doorway.' },
   { name: 'The big one', detail: 'One more grenade. Dutch’s next throw does 4 more damage', line: 'Dutch has been saving this.', free: true },

@@ -25,7 +25,7 @@ export const sideJobs: Record<string, SideJob> = {
       after: 'You pulled the charge off the branch. The nine thousand never stirred. One of them was snoring.',
     },
     bad: {
-      label: 'Turn it on them', detail: 'Every enemy −4 HP', dread: 2, morale: -4, trick: 'blast', trust: [[2, -1]],
+      label: 'Turn it on them', detail: 'Every enemy −4 HP', dread: 2, morale: -4, trick: 'blast', trust: [[3, -1]],
       log: 'Four metres to the left, and facing the other way. It takes some of them, and it takes the branch.',
       after: 'You turned the charge round. It did what it was made for. So did the nine thousand behind it, for about a second.',
     },
@@ -42,9 +42,9 @@ export const sideJobs: Record<string, SideJob> = {
       after: 'Six cleaners came home with you. They’ve asked who’s paying them for tonight.',
     },
     bad: {
-      label: 'Walk them out in front', detail: 'Enemies −15 aim', dread: 2, morale: -6, trick: 'flinch', trust: [[3, -1]],
+      label: 'Walk them out in front', detail: 'Enemies −15 aim', dread: 2, morale: -6, trick: 'flinch', trust: [[2, -1]],
       log: 'You put the cleaners between you and the guns. The guards know all of them by name.',
-      after: 'The cleaners lived, most of them. You’d stood behind them. Rook won’t stand anywhere near you.',
+      after: 'The cleaners lived, most of them. You’d stood behind them. Teller won’t stand anywhere near you.',
     },
     lost: 'Somebody bangs on the bunk room door for a while, and then they don’t.',
     missed: 'Nobody unlocked the bunk room. There were six of them. The Concession has docked their pay for leaving early.',
@@ -112,7 +112,7 @@ export const sideJobs: Record<string, SideJob> = {
     bad: {
       label: 'Use the power for a jammer', detail: 'Every enemy pinned this round, −10 aim after', dread: 1, trick: 'jam',
       log: 'The archive goes blank. So does every radio on the post.',
-      after: 'You needed the power more than they needed the messages. You haven’t told the twelve, and they haven’t asked. IX-7 says they will.',
+      after: 'You needed the power more than they needed the messages. You haven’t told the twelve, and they haven’t asked. Grist says they will.',
     },
     lost: 'The archive finishes wiping. Archive empty, it says. Have a nice day.',
     missed: 'The messages home are gone. The twelve have asked if anybody ever wrote back.',

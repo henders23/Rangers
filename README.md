@@ -4,7 +4,7 @@ Captain RNS Vanguard across the Meridian frontier. Track a missing convoy, take 
 
 [Campaign design and roadmap](docs/CAMPAIGN.md)
 
-![The title screen, with the squad on the pad and Vanguard overhead](docs/title.jpg)
+![The start screen: Brack leads Hask, Grist and Teller out of a burning wreck](docs/title.jpg)
 
 ![RNS Vanguard at Vela Anchorage](docs/vela.jpg)
 
@@ -46,7 +46,7 @@ The game saves automatically in local storage at station checkpoints. Reloading 
 
 ## Boarding and ground combat
 
-The squad deploys on a 16 × 12 battlefield. Each Ranger has two action points (AP) per turn. Your team shares its view of the battlefield. Rangers can see nine steps horizontally and vertically combined. Kesh can see ten with a long barrel. Dark areas show the floor plan and mission markers. Sentries in those areas stay hidden and hold their positions until spotted.
+The squad deploys on a 16 × 12 battlefield. Each Ranger has two action points (AP) per turn. Your team shares its view of the battlefield. Rangers can see nine steps horizontally and vertically combined. Hask can see ten with a long barrel. Dark areas show the floor plan and mission markers. Sentries in those areas stay hidden and hold their positions until spotted.
 
 - Move beside an amber door and click its icon to open it for **1 AP**. An open door stays open for the rest of the mission. Check your firing lanes before you expose the squad.
 - Choose **Break cover** and click a red crosshair to destroy a crate or rock in weapon range for **1 AP**. The rubble is passable and no longer protects nearby units. Walls stay intact.
@@ -62,7 +62,7 @@ Each attack costs **1 AP**. Click an enemy for a standard shot, or use the four 
 | Grenade | Each Ranger carries one per deployment. Choose a visible tile within five steps. A grenade deals 4 damage in a 3 × 3 area and destroys low cover. |
 | Break cover | A red fuel tank with a flame symbol explodes for 5 damage in a 3 × 3 area. Nearby tanks can ignite in a chain reaction. |
 | Suppress | Pin one enemy in weapon range. It cannot move on its next turn and loses 35 points of ranged accuracy. A pinned Hunter or Blade cannot strike. Pin a commander to break its links. Suppression deals no damage. |
-| Melee | Strike a horizontally or vertically adjacent enemy for 5 guaranteed damage. Vale deals 7, or 9 with Breach drill. |
+| Melee | Strike a horizontally or vertically adjacent enemy for 5 guaranteed damage. Brack deals 7, or 9 with Breach drill. |
 
 **Blast preview** shows the affected tiles, damage to known units and any expected casualties. Overlapping blasts add together. Select another tile to adjust your aim. Throwing a grenade or hitting a tank requires confirmation. Check for friendly fire, especially if the engineer is with your squad.
 
@@ -83,9 +83,9 @@ New captains can learn both kinds of fighting before anything counts. Choose **T
 - **Ship combat** covers reading both ships, pausing, aiming at rooms, reactor power, torpedoes, heavy salvos, repairs and boarding. A missed dodge or a wasted turn rewinds that step.
 - **Squad combat** covers cover, hit chances, flanking, suppression, grenades, healing, overwatch, prisoners, doors and objectives.
 
-Vale explains each step, the control you need is lit, and the drill moves on when you've done it. Drills run on a separate campaign, so your save is untouched. You can leave at any point.
+Brack explains each step, the control you need is lit, and the drill moves on when you've done it. Drills run on a separate campaign, so your save is untouched. You can leave at any point.
 
-![Vale teaching the squad combat drill](docs/tutorial-squad.jpg)
+![Brack teaching the squad combat drill](docs/tutorial-squad.jpg)
 
 ### Enemy forces and the combat simulator
 
@@ -103,7 +103,7 @@ Look for a **gold star** on the commander. A commander supports other visible en
 
 The hull determines who defends a ship. Human raiders also board Vanguard. Mission briefings identify the force at a ground site. The first **Lifeline** rescue still faces independent security drones. Later rescues rotate through humans, Veyri and machines.
 
-On that first rescue, select Kesh, choose **Break cover**, and target the first fuel tank just beyond the Hunter. Check the two overlapping blast areas before confirming.
+On that first rescue, select Hask, choose **Break cover**, and target the first fuel tank just beyond the Hunter. Check the two overlapping blast areas before confirming.
 
 ### Surrender, prisoners and reputation
 
@@ -168,28 +168,28 @@ The filmstrip button beside **Tactical** toggles the action camera. It starts on
 
 The camera follows a moving unit through turns, frames a shot over the shooter's shoulder and cuts to the target for a takedown. Overwatch interrupts movement at the tile where it triggered. **Space**, **Escape** or **Skip** returns immediately to your planning view, including the same rotation, zoom and pan. Skipping the enemy phase shows the results of all its actions. Playback never spends extra AP or rerolls hits.
 
-![Vale firing on a moving sentry during overwatch](docs/action-camera.jpg)
+![Brack firing on a moving sentry during overwatch](docs/action-camera.jpg)
 
 ### Ranger armour and movement
 
-![Six Ranger poses rendered from the squad models](docs/ranger-poses.png)
+![Teller, Hask, Brack and Grist as they appear in the game](docs/ranger-poses.png)
 
-This model study shows Vale running, Kesh aiming and IX-7 crouching above Rook, Sira and AX-4. The models share a joint rig. Each suit has segmented armour, knee guards, shoulder markings and a vented power pack. Fitting plating, a smart sight or jump boots changes the visible equipment at the next deployment.
+The models share a joint rig. Each suit has segmented armour, knee guards, shoulder markings and a vented power pack. Fitting plating, a smart sight or jump boots changes the visible equipment at the next deployment.
 
 Open **Squad** and select a Ranger to inspect their gear in motion. Choose **Peek**, **Reload**, **Strike** or **Hit**. Drag the slider to pause at any point, drag the model to rotate it, and double-click to reset the angle. With reduced motion enabled, each button shows a still pose. The slider still works.
 
 In battle, Rangers rise from cover and lean away from an adjacent obstacle as they fire. They duck under suppression and recoil on impact. A close-combat takedown follows the strike through contact as the target falls. The same movements play from the tactical camera when close-ups are disabled.
 
-![Vale fitting a new magazine behind cover during a hangar drill](docs/ranger-reload.jpg)
+![Brack fitting a new magazine behind cover during a hangar drill](docs/ranger-reload.jpg)
 
 Rangers and humanoid opponents automatically change magazines after every third volley if the fight continues. Misses, suppression and overwatch count. Melee strikes don’t. Reloads cost **0 AP** and require no input.
 
 | Ranger | Weapon | Firing motion |
 | --- | --- | --- |
-| Vale | Assault carbine | Short recoil and cycling slide |
-| Kesh | Precision rifle | Long barrel, deliberate recoil and slow recovery |
-| IX-7 | Pulse rifle | Green charge indicator and light kick |
-| Rook | Rotary cannon | Spinning barrel cluster and heavy recoil |
+| Brack | Assault carbine | Short recoil and cycling slide |
+| Hask | Precision rifle | Long barrel, deliberate recoil and slow recovery |
+| Teller | Pulse rifle | Green charge indicator and light kick |
+| Grist | Rotary cannon | Spinning barrel cluster and heavy recoil |
 | Sira | Scout carbine | Compact barrel with rapid recovery |
 | AX-4 | Twin railgun | Paired rails slide back together |
 
@@ -282,7 +282,13 @@ Run `npm run balance` for a reproducible comparison of combat tactics. See [rele
 
 ## Campaign
 
-The campaign is fifteen story missions in five acts. Each act opens on a title card that remembers what you did. The mission board keeps optional contracts available between story operations and after the ending. People talk over the radio while you fight, and a lot of the story happens there. After the auction, look for Vale in the crew quarters: a conversation there opens *Six Minutes*, an optional squad mission.
+The campaign is fifteen story missions in five acts. It opens on a single comic page that is inked a frame at a time as it's read out. Each act opens on a title card that remembers what you did, and every hard call is a comic page of its own.
+
+![The opening, as one comic page](docs/opening.jpg)
+
+![A hard call: three choices, and what Teller thinks](docs/decision.jpg)
+
+The mission board keeps optional contracts available between story operations and after the ending. People talk over the radio while you fight, and a lot of the story happens there. After the auction, look for Brack in the crew quarters: a conversation there opens *Six Minutes*, an optional squad mission.
 
 1. **Four Thousand** follows a distress call to the Meridian Gate, where a convoy is waiting in the dark. Your gate policy grants access to a different lead and improves standing with the Patrol or Choir.
 2. **Eleven Million** finds out what a gate keeps. Rescue the engineer who built the first one, capture the memory vault and choose a partner.
@@ -338,14 +344,14 @@ A civilian freighter moves daily and replenishes one unit of station supply. Mee
 
 ## Boarding squad
 
-Open **Squad** at a station or select the team in a mission briefing. Three Rangers deploy. Vale, Kesh and IX-7 start on combat pay. Rook, Sira and AX-4 can be hired from the first day. Six more sign on once your record reaches them, and the squad list carries what's being said about them until then.
+Open **Squad** at a station or select the team in a mission briefing. Three Rangers deploy. Brack, Hask, Grist and Teller start on combat pay, with Teller in reserve. Sira and AX-4 can be hired from the first day. Teller is the only medic among them, so take Teller along when you expect to be hit. Six more sign on once your record reaches them, and the squad list carries what's being said about them until then.
 
 | Ranger | Role | What they bring | Signs on after |
 | --- | --- | --- | --- |
-| Vale | Assault | 2 extra damage within three tiles | From the start |
-| Kesh | Marksman | The longest range | From the start |
-| IX-7 | Medic | Heals the weakest ally | From the start |
-| Rook | Gunner | Heavy fire | Hire any time |
+| Brack | Assault | 2 extra damage within three tiles | From the start |
+| Hask | Marksman | The longest range | From the start |
+| Teller | Medic | Heals the weakest ally | From the start |
+| Grist | Gunner | Heavy fire | From the start |
 | Sira | Scout | Speed, and shots through cover | Hire any time |
 | AX-4 | Sentry | Two overwatch shots | Hire any time |
 | Dutch | Sapper | Two grenades, each with 1 extra damage | Hold the Line |
@@ -391,7 +397,7 @@ Choose **Style** to change the suit colour, visor and helmet for free. The model
 
 ### Training and recovery
 
-![Kesh after a first promotion with Deadeye selected](docs/training.jpg)
+![Hask after a first promotion with Deadeye selected](docs/training.jpg)
 
 A successful deployment earns 20 XP, plus 5 per kill and 4 per heal or objective action. XP makes a Ranger eligible. You sign the promotion in **Squad**. Story jobs have a fixed difficulty, so experience always helps there. On contracts and expeditions the enemy keeps pace with XP, signed or not. Recruits who sign late arrive with some experience. Each one grants 1 HP, four points of aim and one skill choice, and a lieutenant also gains one ranged damage. A gold **▲** marks someone who is due and a **+** marks unspent training. Pick a Corporal skill to set the branch. Each later rank offers two choices in that branch. **Reset choices** lets you train again without losing XP or credits.
 
@@ -407,7 +413,7 @@ Finishing at half health or below causes **joint strain** and one day of medical
 
 Rest for free, travel, or send a reserve while the Ranger recovers. After leave ends the penalty persists until the Ranger wins a deployment above half health. Paying 100 CR for treatment clears the penalty immediately and preserves the return date. The career wound count stays on the Ranger's record.
 
-**Lifeline** is a repeatable rescue at any port. Reach the engineer at the gold marker, pick them up and return the carrier to the green airlock to extract for 350 CR. If the carrier goes down, pick up the engineer where they fell. Kesh can reach the first promotion by scoring a kill and completing both objectives on a successful run.
+**Lifeline** is a repeatable rescue at any port. Reach the engineer at the gold marker, pick them up and return the carrier to the green airlock to extract for 350 CR. If the carrier goes down, pick up the engineer where they fell. Hask can reach the first promotion by scoring a kill and completing both objectives on a successful run.
 
 Earlier checkpoints keep their XP and equipment. An equipped smart sight moves to the weapon slot. Rangers who already have promotions can allocate their skills on the next visit to Squad.
 
@@ -484,7 +490,8 @@ Orders can change during a tactical pause or live combat. Every sortie starts in
 | `src/soldierMotion.ts` | Weapon timing, two-bone leg animation, reloads, strikes and falls |
 | `src/soldier.ts` | Skinned soldier and weapon models, poses, and the fallback to procedural figures |
 | `src/conduct.ts` | Reputation, squad trust, prisoners, authored decisions and their consequences |
-| `src/cinema.ts` | Title, narrated opening and decision scenes |
+| `src/cinema.ts` | Opening script, act cards and ending scenes |
+| `src/comic.css` | Start screen, opening page and hard calls |
 | `src/audio.ts` | Recorded effects, narration and adaptive score |
 | `src/interior.ts` | Instanced scenery, equipment and tactical scene updates |
 | `src/effects.ts` | Shield impacts, debris, expanding shockwaves and flares |

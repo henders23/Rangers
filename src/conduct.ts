@@ -156,19 +156,19 @@ export function brace(g: Campaign, t: Tactical, mission = '') {
     }
 }
 
-const V = 0, K = 1, X = 2, R = 3, S = 4, A = 5, D = 6, M = 10
+const V = 0, K = 1, R = 2, X = 3, S = 4, A = 5, D = 6, M = 10
 export const reckonings: Record<string, Reckoning> = {
   echo: {
     heading: 'Man overboard',
     text: 'There’s one lifepod off the raider. Dace Morrow, skipper, forty minutes of air. He swears he never touched the convoy. He found the beacon, and he used it as bait, because bait pays.',
-    speaker: R, line: 'Forty minutes. Took me longer than that to bury my brother. Your call, Captain.',
+    speaker: K, line: 'Forty minutes. Took me longer than that to bury my brother. Your call, Captain.',
     options: [
       { id: 'pull', label: 'Bring him aboard', detail: 'It’s what the charter says.', mercy: 2, trust: [[X, 1], [S, 1], [R, -1]],
         after: 'Morrow weeps on the hangar floor. He owes you a life, and he says so, several times, to anybody with a uniform on.' },
       { id: 'squeeze', label: 'Talk first, air later', detail: 'He has thirty-eight minutes to remember where he stashed his take.', dread: 1, credits: 300, trust: [[K, 1], [X, -1]],
         after: 'He remembers with nine minutes left. You find his cache. You find him too, blue at the lips, still saying numbers.' },
       { id: 'drift', label: 'Log it as wreckage', detail: 'Nobody else heard the call.', dread: 3, trust: [[R, 1], [X, -2], [S, -1]],
-        after: 'The pod keeps transmitting for thirty-one minutes. IX-7 listens to all of it. Nobody asks IX-7 to stop.' },
+        after: 'The pod keeps transmitting for thirty-one minutes. Grist listens to all of it. Nobody asks Grist to stop.' },
     ],
   },
   line: {
@@ -179,7 +179,7 @@ export const reckonings: Record<string, Reckoning> = {
       { id: 'shield', label: 'Put Vanguard in the way', detail: 'She can shoot through you if she likes.', mercy: 2, hull: -25, standing: [0, -1], trust: [[S, 1], [K, 1], [R, -1]],
         after: 'She fires once. It goes wide. You’ll never know if she meant it to. Then the boats come in. Some of the raiders are fifteen.' },
       { id: 'leave', label: 'Turn the ship around', detail: 'What you don’t see won’t be in the log.', dread: 1, standing: [0, 1], trust: [[S, -1]],
-        after: 'You feel it through the deck plates, eleven small knocks. In the morning the Patrol sends over a crate of beer. Rook puts it out of the airlock.' },
+        after: 'You feel it through the deck plates, eleven small knocks. In the morning the Patrol sends over a crate of beer. Brack puts it out of the airlock.' },
       { id: 'join', label: 'Give her a hand', detail: 'It’s two months’ wages, and you’re a month behind. The Patrol says a boat’s a hull.', dread: 3, credits: 440, standing: [0, 1], trust: [[A, 1], [R, 1], [S, -2]],
         after: 'Forty credits a boat. The clerk counts them out twice, and he doesn’t look up either time.' },
     ],
@@ -194,20 +194,20 @@ export const reckonings: Record<string, Reckoning> = {
       { id: 'sell', label: 'Sell it to the Patrol', detail: 'They’ll open it up to see how it works.', dread: 2, credits: 500, standing: [0, 1], trust: [[X, -2], [V, 1]],
         after: 'It figures out where it’s going about an hour before you get there. It doesn’t shout. It just says each name again.' },
       { id: 'pull', label: 'Pull the plug', detail: 'Whatever it is, it shouldn’t have to be this.', trust: [[R, 1], [X, -1], [A, 1]],
-        after: 'Rook does it, one hand flat on the casing. “Off you go, son,” he says, and nobody laughs.' },
+        after: 'Brack does it, one hand flat on the casing. “Off you go, son,” he says, and nobody laughs.' },
     ],
   },
   rescue: {
     heading: 'The surveyor',
-    text: 'One of the rescued Veyri isn’t a surveyor. Rook knows the face. Commander Ishael, who shelled the hospital at Cawdor for six days. She’s fifty now, and she’s holding somebody’s kid.',
+    text: 'One of the rescued Veyri isn’t a surveyor. Teller knows the face. Commander Ishael, who shelled the hospital at Cawdor for six days. She’s fifty now, and she’s holding somebody’s kid.',
     speaker: R, line: 'I had friends on the third floor. I’ll wait outside, Captain. Say the word or don’t.',
     options: [
       { id: 'trial', label: 'Put her on trial', detail: 'Hand her over, alive, with witnesses.', mercy: 1, standing: [1, -1], trust: [[R, 1], [V, 1]],
-        after: 'She doesn’t argue. She hands the child to Kesh and holds out her wrists. The court sits in spring.' },
+        after: 'She doesn’t argue. She hands the child to Hask and holds out her wrists. The court sits in spring.' },
       { id: 'home', label: 'Send her home', detail: 'She did six days of the worst thing anyone’s done, and then twenty years of school runs.', mercy: 2, standing: [1, 1], trust: [[K, 1], [S, 1], [R, -2]],
-        after: 'Rook doesn’t say a word. He takes his tray to another table, and he keeps taking it there.' },
-      { id: 'rook', label: 'Give Rook ten minutes', detail: 'The airlock camera has been faulty all week.', dread: 3, standing: [1, -1], trust: [[R, 2], [X, -1], [K, -2]],
-        after: 'It takes him four. He comes out and says the hospital had a hundred and ninety beds, and does anybody want to say anything. Nobody does. The kid asks where the lady went.' },
+        after: 'Teller doesn’t say a word. She takes her tray to another table, and she keeps taking it there.' },
+      { id: 'rook', label: 'Give Teller ten minutes', detail: 'The airlock camera has been faulty all week.', dread: 3, standing: [1, -1], trust: [[R, 2], [X, -1], [K, -2]],
+        after: 'It takes her four. She comes out and says the hospital had a hundred and ninety beds, and does anybody want to say anything. Nobody does. The kid asks where the lady went.' },
     ],
   },
   prize: {
@@ -220,7 +220,7 @@ export const reckonings: Record<string, Reckoning> = {
       { id: 'eight', label: 'Save eight', detail: 'Pick them by the manifest. Pilots first.', dread: 1, trust: [[A, 1], [X, -1]],
         after: 'You read four names out loud so that somebody has. One of the eight was married to one of the four.' },
       { id: 'strip', label: 'Sell the pods as they stand', detail: 'It’d pay for armour for everyone you’ve got. The Choir says that they won’t wake up, so they won’t mind.', dread: 4, credits: 700, standing: [2, 1], trust: [[V, -2], [X, -2], [S, -1]],
-        after: 'The buyer sends a clean white shuttle with no windows. Vale asks for a transfer. There’s nowhere to transfer to.' },
+        after: 'The buyer sends a clean white shuttle with no windows. Brack asks for a transfer. There’s nowhere to transfer to.' },
     ],
   },
   voices: {
@@ -250,7 +250,7 @@ export const reckonings: Record<string, Reckoning> = {
   witness: {
     heading: 'Seventy years late',
     text: 'The engineer, Oona Brandt, built the first gate, and then it kept her for seventy years. One raider got off that wreck alive in the back of your shuttle, and she wants to talk to him. He’s her great-grandson. She’d left a baby with her sister. Just for the night, she’d said. He shot two of her crew.',
-    speaker: X, line: 'She has asked me for his blood type. I do not think it is for a transfusion.',
+    speaker: R, line: 'She’s asked me for his blood type. I don’t think it’s for a transfusion.',
     options: [
       { id: 'meet', label: 'Let them talk', detail: 'You keep the gun on your side of the table.', mercy: 2, trust: [[X, 1], [S, 1]],
         after: 'Four hours. He comes out holding a photograph of a farm. He tells you where the raiders refuel.' },
@@ -269,9 +269,9 @@ export const reckonings: Record<string, Reckoning> = {
       { id: 'yours', label: 'Give up your own cabin', detail: 'Then there are two seats.', mercy: 2, morale: -5, trust: [[R, 1], [S, 1], [V, 1]],
         after: 'You sleep in the gun gallery from then on. The boy leaves a drawing of the ship on your bunk. It has too many guns.' },
       { id: 'boy', label: 'Take the boy', detail: 'A copy is a copy.', trust: [[X, -1], [A, -1], [R, 1]],
-        after: 'She spits at you. She’s a good shot. The computer says “Mum, don’t.” The boy eats four dinners and is sick in Rook’s helmet.' },
+        after: 'She spits at you. She’s a good shot. The computer says “Mum, don’t.” The boy eats four dinners and is sick in Brack’s helmet.' },
       { id: 'auction', label: 'Sell the seat', detail: 'A grain broker’ll pay six hundred. That’s a season of medicine for the ones already aboard.', dread: 3, credits: 600, trust: [[R, -2], [S, -1], [V, -1]],
-        after: 'The broker complains about the legroom. All the way out. Rook has to be walked round the deck.' },
+        after: 'The broker complains about the legroom. All the way out. Teller has to be walked round the deck.' },
     ],
   },
   sanctuary: {
@@ -308,7 +308,7 @@ export const reckonings: Record<string, Reckoning> = {
       { id: 'hear', label: 'Make them listen to all of it', detail: 'Eleven hours. Start at the beginning.', mercy: 1, trust: [[V, 2]],
         after: 'They get to the end of it at four in the morning. Then one of them picks up the handset and says, sorry, sorry, we’re here, go ahead.' },
       { id: 'cover', label: 'Seal the log and bill the Patrol', detail: 'Silence is worth something. Ask anyone here.', dread: 2, credits: 600, standing: [0, 1], trust: [[V, -2]],
-        after: 'It’s a very clean transaction. The kids get medals so they won’t talk. Vale throws a chair.' },
+        after: 'It’s a very clean transaction. The kids get medals so they won’t talk. Brack throws a chair.' },
       { id: 'court', label: 'Arrest the commander', detail: 'He signed the order. He can carry it.', mercy: 1, standing: [0, -1], trust: [[R, 1], [V, 1]],
         after: 'He’s a tired man with a photo of his dog. He says he thought it would stop on its own.' },
     ],
@@ -334,7 +334,7 @@ export const reckonings: Record<string, Reckoning> = {
       { id: 'vote', label: 'Tell the others who he is', detail: 'Eleven million people. Let them deal with it.', mercy: 1, trust: [[V, 1], [S, 1], [R, -1]],
         after: 'They hold a vote. It takes four seconds. They make him read out the names, all of them, and he’s got to about nine thousand.' },
       { id: 'quiet', label: 'Say nothing', detail: 'He’s done nothing wrong. He’s also standing next to them.', dread: 1, trust: [[K, 1], [X, -1]],
-        after: 'He asks Vale to thank the captain for the rescue. Two of the others follow him out. When you look again there’s only the pen.' },
+        after: 'He asks Brack to thank the captain for the rescue. Two of the others follow him out. When you look again there’s only the pen.' },
       { id: 'erase', label: 'Page nine', detail: 'You can’t hang the original. He died in bed.', dread: 2, trust: [[R, 1], [A, 1], [X, -2]],
         after: 'It isn’t like shooting a man. There’s no mess. He’s telling you about his lunch, and then he isn’t.' },
     ],
@@ -345,7 +345,7 @@ export const reckonings: Record<string, Reckoning> = {
     speaker: S, line: 'He keeps asking me if he’s in trouble. I don’t know what to tell him, Captain. Is he?',
     options: [
       { id: 'sign', label: 'Take his statement and get him out', detail: 'The line’s going critical, and he’s gone back for his coat.', mercy: 1, hull: -15, trust: [[S, 1], [X, 1]],
-        after: 'It takes him four goes to write it. He’s spelled “million” three different ways. You put him in the cabin next to IX-7’s, where it’s quiet.' },
+        after: 'It takes him four goes to write it. He’s spelled “million” three different ways. You put him in the cabin next to Grist’s, where it’s quiet.' },
       { id: 'invoice', label: 'Have him send one more order', detail: 'Pay the bearer. You’re the bearer.', dread: 1, credits: 450, trust: [[K, 1], [V, -1]],
         after: 'It goes through on the first try. Nobody at the other end reads them either. He asks if you’ll sign for it.' },
       { id: 'desk', label: 'Leave him at his desk', detail: 'The line’s going critical. He did it sitting down.', dread: 3, trust: [[R, 1], [A, 1], [S, -2]],
@@ -373,7 +373,7 @@ export const reckonings: Record<string, Reckoning> = {
       { id: 'dead', label: 'Die, and let her keep the money', detail: 'You won’t need it. You’re dead.', mercy: 2, trust: [[K, 1], [X, 1]],
         after: 'It’s a lovely obituary. She read it out over the open channel with a catch in her voice. Haven sent a wreath before anyone could stop them.' },
       { id: 'third', label: 'Die for a third', detail: 'Everybody’s got to eat.', dread: 1, credits: 500, trust: [[S, 1], [V, -1]],
-        after: 'She counts it out on the stretcher. IX-7 asks her to stop moving. She says forty years, and nobody’s ever once counted it back.' },
+        after: 'She counts it out on the stretcher. Teller asks her to stop moving. She says forty years, and nobody’s ever once counted it back.' },
       { id: 'post', label: 'Send her back with the price crossed out', detail: 'In a box. They’ll get the idea.', dread: 3, trust: [[R, 1], [A, 1], [X, -2]],
         after: 'The next four hunters turn round at the marker. The fifth one sends his resignation.' },
     ],
@@ -414,7 +414,7 @@ export const reckonings: Record<string, Reckoning> = {
       { id: 'wages', label: 'Open the safe and pay them', detail: 'Seventy years, eleven people. You’ll tell them after.', mercy: 2, credits: -250, trust: [[R, 1], [V, 1]],
         after: 'There isn’t enough in the safe, so you make it up. The pilot counts his twice. He says there’s been a mistake, it’s far too much.' },
       { id: 'fittings', label: 'Sell the yacht as she stands', detail: 'They’ve got a warm ship and a job, and they’re happy. You’d only be telling them for your own sake.', dread: 3, credits: 900, trust: [[S, -2], [X, -2], [A, -1]],
-        after: 'The new owner’s delighted. He says you can’t get people like that any more. It’s on the invoice under fittings: staff, eleven. Rook finds the invoice, and he puts your safe through your cabin window.' },
+        after: 'The new owner’s delighted. He says you can’t get people like that any more. It’s on the invoice under fittings: staff, eleven. Brack finds the invoice, and he puts your safe through your cabin window.' },
     ],
   },
   levy: {
@@ -423,11 +423,11 @@ export const reckonings: Record<string, Reckoning> = {
     speaker: V, line: 'I’ll do it. Whatever it is you’re going to tell them, I’ll say it. It should be me.',
     options: [
       { id: 'names', label: 'Give them their names', detail: 'All two hundred and six. Then ask them what they want.', mercy: 2, morale: 4, trust: [[V, 2], [X, 1], [A, 1]],
-        after: 'Vale reads. It takes her most of the night. When she gets to Private Colin Dobbs, one of them puts its hand up, and then it looks at its hand. In the morning they ask for a lift to Palisade. One of them’s remembered a dog.' },
+        after: 'Brack reads. It takes him most of the night. When he gets to Private Colin Dobbs, one of them puts its hand up, and then it looks at its hand. In the morning they ask for a lift to Palisade. One of them’s remembered a dog.' },
       { id: 'stand', label: 'Tell them they’re relieved', detail: 'It’s what they’ve been waiting for. You needn’t say the rest.', mercy: 1, trust: [[V, 1], [K, 1], [X, -1]],
-        after: 'Vale gives the order in her best voice. Thirty-one rifles go down on the deck, all at once. They’ve got jobs at Haven now, on the lifts. Within a month they’ve joined the union. Within two they’re running it. They’ve asked for the war’s back pay, and somebody’s going to have to tell them what for.' },
+        after: 'Brack gives the order in his best voice. Thirty-one rifles go down on the deck, all at once. They’ve got jobs at Haven now, on the lifts. Within a month they’ve joined the union. Within two they’re running it. They’ve asked for the war’s back pay, and somebody’s going to have to tell them what for.' },
       { id: 'weight', label: 'Honour the sale', detail: 'You’ve seen what’s coming to Haven. Eleven hundred buys a lot of armour, and they were switched off once already.', dread: 4, credits: 1100, trust: [[V, -3], [X, -2], [A, -2]],
-        after: 'They march onto the barge in step. The signaller asks Vale if she’s coming too. She’s in the airlock for six minutes afterwards, with the light off. You timed it. You don’t know why you timed it.' },
+        after: 'They march onto the barge in step. The signaller asks Brack if he’s coming too. He’s in the airlock for six minutes afterwards, with the light off. You timed it. You don’t know why you timed it.' },
     ],
   },
   muster: {
@@ -438,7 +438,7 @@ export const reckonings: Record<string, Reckoning> = {
       { id: 'everyone', label: 'Nearest boat first. All of them', detail: 'You’ll be out there with your shields down.', mercy: 2, hull: -20, trust: [[X, 1], [S, 1], [R, 1]],
         after: 'You get sixty-one boats. You don’t get sixty-four. Somebody’s ferry captain spends the whole trip sharing a blanket with the man who sank her.' },
       { id: 'ours', label: 'Ours first', detail: 'They came because you asked.', dread: 1, morale: 5, trust: [[R, 1], [V, 1], [X, -1]],
-        after: 'You get all of yours. By the time you go back for the rest, it’s mostly quiet. It’s forty-one people. Rook tells you the number at breakfast, every day, until you shout at him.' },
+        after: 'You get all of yours. By the time you go back for the rest, it’s mostly quiet. It’s forty-one people. Teller tells you the number at breakfast, every day, until you shout at her.' },
       { id: 'claim', label: 'Tow the wrecks first', detail: 'If the drives go, they take the dock with them. Probably. And it’s nine hundred.', dread: 4, credits: 900, trust: [[R, -2], [X, -2], [V, -1], [S, -1]],
         after: 'It’s nine hundred, clear. On the lifeboat channel somebody says they can see your lights. They say it’s all right, everybody, Vanguard’s here.' },
     ],
@@ -462,9 +462,9 @@ export const reckonings: Record<string, Reckoning> = {
     speaker: R, line: 'She kept them polished. Bloody hell. She kept them polished.',
     options: [
       { id: 'post', label: 'Send them home', detail: 'Forty letters. Postage is on you.', mercy: 1, credits: -80, trust: [[R, 1], [V, 1]],
-        after: 'Rook writes the letters. He calls every one of them brave. Three families write back.' },
+        after: 'Teller writes the letters. She calls every one of them brave. Three families write back.' },
       { id: 'sell', label: 'Sell them', detail: 'The dead don’t draw a pension. Somebody will.', dread: 2, credits: 320, trust: [[R, -2]],
-        after: 'He weighs them like fish. Eight credits a head. Rook finds out.' },
+        after: 'He weighs them like fish. Eight credits a head. Teller finds out.' },
     ],
   },
   sabotage: {
@@ -473,7 +473,7 @@ export const reckonings: Record<string, Reckoning> = {
     speaker: S, line: 'My mother smuggled for both sides. She’d be on that list. Twice.',
     options: [
       { id: 'escort', label: 'Walk them out', detail: 'Through the crowd, weapons up.', mercy: 1, morale: -3, trust: [[S, 2]],
-        after: 'Someone throws a bolt and it opens Vale’s cheek. Nobody shoots. It’s the hardest thing you do all month.' },
+        after: 'Someone throws a bolt and it opens Brack’s cheek. Nobody shoots. It’s the hardest thing you do all month.' },
       { id: 'list', label: 'It’s their station', detail: 'You came for the foundry. The foundry’s done.', dread: 1, credits: 150, trust: [[S, -2], [A, 1], [R, 1]],
         after: 'The militia chips in for a bonus. You don’t look back at the gantry on the way out. Sira does.' },
     ],
@@ -495,7 +495,7 @@ export const reckonings: Record<string, Reckoning> = {
     speaker: X, line: 'I also hear knocking. It is slower than it was.',
     options: [
       { id: 'back', label: 'Go back in', detail: 'You’ll take hull damage. Page one doesn’t say “most of them”.', mercy: 2, hull: -25, trust: [[X, 1], [S, 1], [A, -1]],
-        after: 'You cut through three decks for a nineteen-year-old with a spanner. She hits Rook with it before she sees the badge.' },
+        after: 'You cut through three decks for a nineteen-year-old with a spanner. She hits Brack with it before she sees the badge.' },
       { id: 'gone', label: 'Take the money', detail: 'It could be the pipes.', dread: 2, credits: 260, trust: [[X, -2], [S, -1]],
         after: 'It could be. The engineer stops talking to anybody. You find out later that she’d learned the code. It wasn’t the pipes.' },
     ],
@@ -596,7 +596,7 @@ export function endow(g: Campaign) {
   c.mercy++
   // The last step of trust can't be bought.
   c.trust.forEach((n, id) => { if (n < limit - 1) sway(c, id, 1) })
-  g.log.unshift('Day ' + g.day + '  /  ' + ['The Fund paid out to forty families. Rook read every name before he signed.',
+  g.log.unshift('Day ' + g.day + '  /  ' + ['The Fund paid out to forty families. Teller read every name before she signed.',
     'The Fund bought back eleven homes the Patrol had repossessed.', 'The Fund put a wall up at Haven. There’s room left on it.'][gifts(c) - 1])
 }
 export function sway(c: Conduct, id: number, change: number) {
@@ -619,7 +619,7 @@ export function account(g: Campaign, t: Tactical, won = true) {
   const gone = walkouts(g)
   return [
     ...(t.taken ? ['Prisoners taken · ' + t.taken + ' · +' + t.taken * ransom + ' CR'] : []),
-    ...(t.executed ? ['Prisoners shot · ' + t.executed + ' · Page nine +' + Math.min(3, t.executed), t.executed > 1 ? 'IX-7 and Sira won’t look at you' : 'IX-7 disapproves'] : []),
+    ...(t.executed ? ['Prisoners shot · ' + t.executed + ' · Page nine +' + Math.min(3, t.executed), t.executed > 1 ? 'Grist and Sira won’t look at you' : 'Grist disapproves'] : []),
     ...gone,
   ]
 }
@@ -662,11 +662,10 @@ export function plightReport(g: Campaign, mission: string, b: Battle | undefined
 }
 export const ransom = 60
 
-// The first three signed for the duration. The others can hang up the rifle,
+// The first four signed for the duration. The others can hang up the rifle,
 // and stay aboard, and look at you across the mess.
-export const refuses = (c: Conduct, id: number) => id >= 3 && c.trust[id] <= -2
+export const refuses = (c: Conduct, id: number) => id >= 4 && c.trust[id] <= -2
 const farewells: Record<number, string> = {
-  [R]: 'Rook has come off combat pay. “I’ll cook. I’ll clean. I’m not carrying a gun for you.”',
   [S]: 'Sira has come off combat pay. “Smugglers have rules, Captain. I thought you’d have more.”',
   [A]: 'AX-4 has come off combat pay. “I have left one set of orders already. It gets easier.”',
   6: 'Dutch has come off combat pay. “I’ve disarmed worse than you, love. I’m not standing next to it.”',
@@ -678,7 +677,7 @@ const farewells: Record<number, string> = {
 }
 export function walkouts(g: Campaign) {
   const { slots, members } = g.roster, lines: string[] = []
-  for (let id = 3; id < members.length; id++) {
+  for (let id = 4; id < members.length; id++) {
     if (!members[id].hired || g.conduct.trust[id] > -limit) continue
     members[id].hired = false
     // Stripes stay with the ship. Somebody else can have the post.
@@ -687,7 +686,7 @@ export function walkouts(g: Campaign) {
       members[id].path = members[id].path.slice(0, 2)
     }
     const slot = slots.indexOf(id)
-    if (slot >= 0) slots[slot] = [V, K, X].find((i) => !slots.includes(i))!
+    if (slot >= 0) slots[slot] = [V, K, X, R].find((i) => !slots.includes(i))!
     lines.push(farewells[id])
     g.log.unshift('Day ' + g.day + '  /  ' + farewells[id])
   }
@@ -698,7 +697,7 @@ export function walkouts(g: Campaign) {
 type Bill = { deed: string; choice: string; credits?: number; hull?: number; standing?: Effect['standing']; line: string }
 const bills: Record<string, Bill[]> = {
   prize: [
-    { deed: 'relay', choice: 'pull', credits: 150, line: 'The convoy captain’s wife sent Rook 150 CR and a card. He’s put the card up.' },
+    { deed: 'relay', choice: 'pull', credits: 150, line: 'The convoy captain’s wife sent Teller 150 CR and a card. She’s put the card up.' },
   ],
   vault: [
     { deed: 'seal', choice: 'blackmail', credits: -400, line: 'Two admirals have found an unpaid docking fee. It’s 400 CR. It’s signed by both of them.' },
@@ -709,7 +708,7 @@ const bills: Record<string, Bill[]> = {
     { deed: 'line', choice: 'join', hull: -20, line: 'Nobody in that line took to the boats. They stayed at the guns until the guns stopped. −20 hull.' },
   ],
   heir: [
-    { deed: 'prize', choice: 'strip', credits: 300, line: 'The buyer with the white shuttle has sent 300 CR more. It says the sleepers were “very fresh”. Vale has asked for the address.' },
+    { deed: 'prize', choice: 'strip', credits: 300, line: 'The buyer with the white shuttle has sent 300 CR more. It says the sleepers were “very fresh”. Brack has asked for the address.' },
   ],
   ledger: [
     { deed: 'toll', choice: 'invoice', credits: -200, line: 'The Concession has noticed the order Ivo Penn sent for you. They’ve asked for it back, with a compliments slip. −200 CR.' },
@@ -733,7 +732,7 @@ export function fallout(g: Campaign, mission: string) {
   })
 }
 
-// Who turns up when Rook rings round. Each of them is somebody you could have left.
+// Who turns up when Teller rings round. Each of them is somebody you could have left.
 const debts: [deed: string, choice: string, who: string, ship: string, hail: string][] = [
   ['echo', 'pull', 'Dace Morrow, in a lifeboat with a gun on it',
     'The Dace Morrow', 'Morrow here. I’ve been told which end the shells come out of.'],
@@ -781,13 +780,13 @@ export function legacy(g: Campaign) {
     lines.push(line)
   }
   if (d.echo === 'pull') say('echo', 'Dace Morrow runs a lifeboat station off Echo Drift. He is terrible at it. He has saved forty-four people.')
-  if (d.echo === 'drift') say('echo', 'Every so often the array still picks up a pod that isn’t there. IX-7 always answers it.')
-  if (d.rescue === 'rook') say('rescue', 'The kid from the survey ship turns up when she’s grown, looking for Rook. He lets her in.')
-  if (d.rescue === 'home') say('rescue', 'Ishael drives the school shuttle now. Rook knows the route. He’s never once been on it.')
+  if (d.echo === 'drift') say('echo', 'Every so often the array still picks up a pod that isn’t there. Grist always answers it.')
+  if (d.rescue === 'rook') say('rescue', 'The kid from the survey ship turns up when she’s grown, looking for Teller. Teller lets her in.')
+  if (d.rescue === 'home') say('rescue', 'Ishael drives the school shuttle now. Teller knows the route. She’s never once been on it.')
   if (d.relay === 'carry') say('relay', 'The voice from Relay Seven meets its own children at the dock. The youngest asks if it still snores.')
   if (d.relay === 'sell') say('relay', 'The Patrol has a new door guard at Headquarters. It knows three children’s names, and it asks every visitor.')
   if (d.gate === 'flowers') say('gate', 'The convoy captain gets a statue. He goes there at night with a bucket and scrubs his own name off it.')
-  if (d.prize === 'strip') say('prize', 'Vale has found the white shuttle. She’s taken a week’s leave, and a rifle.')
+  if (d.prize === 'strip') say('prize', 'Brack has found the white shuttle. He’s taken a week’s leave, and a rifle.')
   if (d.sanctuary === 'nine') say('sanctuary', 'The grove sings again in the end. It stops when your ship’s in range.')
   if (d.line === 'shield') say('line', 'Eleven boatloads of raiders took jobs on the Palisade ferries. The fares are criminal.')
   if (d.line === 'join') say('line', 'Somebody has welded eleven small brass boats to the Palisade dock. Nobody’s been charged. Nobody’s been asked.')
@@ -816,8 +815,8 @@ export function legacy(g: Campaign) {
   if (d.ledger === 'names') say('ledger', 'Wren Adair keeps the books for the Fund now. They’re exact, and every number’s got a name next to it.')
   if (d.ninth === 'tell' || d.ninth === 'wages') say('ninth', 'The Perpetuity’s a restaurant. You can’t get a table. The cook closes one day a year for a birthday.')
   if (d.levy === 'names') say('levy', 'Private Colin Dobbs went home. His little sister’s older than he is now. She’d kept the dog’s lead.')
-  if (d.levy === 'stand') say('levy', 'The lifts at Haven have never once broken down. The attendants all stand up when Vale gets in.')
-  if (d.levy === 'weight') say('levy', 'Vale’s got a girder in her cabin. She found out where the barge went, and that was what was left.')
+  if (d.levy === 'stand') say('levy', 'The lifts at Haven have never once broken down. The attendants all stand up when Brack gets in.')
+  if (d.levy === 'weight') say('levy', 'Brack’s got a girder in his cabin. He found out where the barge went, and that was what was left.')
   if (d.muster === 'claim') say('muster', 'The lifeboat channel at Haven has a recording on it now. It says to try somebody else.')
   if (d.muster === 'everyone') say('muster', 'There’s a reunion every year, sixty-one boats, both sides. There are three empty moorings, and nobody parks in them.')
   if (d.signal === 'cover') say('signal', 'There’s a medal ceremony for the listening post. Two of the kids don’t turn up. One of them has started talking.')
@@ -837,26 +836,26 @@ export function legacy(g: Campaign) {
   const said = g.quarters.told
   if (g.finale) {
     say('mother', mother(g))
-    say('seven', g.finale === 'shift' ? 'IX-7 still takes a chair to the gate window on Sundays. It brings two cups. One has two sugars in it.' : g.finale === 'volunteer2' ? 'Imogen Xu sat outside the gate until IX-7’s shift was over. It had her chair. She’d told it which arm wobbles.' : 'Imogen Xu comes aboard on Sundays. She and IX-7 do the crossword. They get the same ones wrong.')
+    say('seven', g.finale === 'shift' ? 'Grist still takes a chair to the gate window on Sundays. It brings two cups. One has two sugars in it.' : g.finale === 'volunteer3' ? 'Imogen Xu sat outside the gate until Grist’s shift was over. It had her chair. She’d told it which arm wobbles.' : 'Imogen Xu comes aboard on Sundays. She and Grist do the crossword. They get the same ones wrong.')
   }
   if (said.captain === 'tell') say('captain', 'Captain Fenn came off the tablets in the spring. He’s got a boat. He sits off the gate in it and counts them all through.')
-  if (said.captain === 'keep') say('captain', 'Captain Fenn never does find out. IX-7 still does his tablets. It’s counted them twice every month since.')
+  if (said.captain === 'keep') say('captain', 'Captain Fenn never does find out. Grist still does his tablets. It’s counted them twice every month since.')
   if (said.captain === 'adair') say('captain', 'Fenn and Adair have a table at the back of the café on Haven. Nobody’s ever heard either of them say anything.')
   if (said.forty === 'names') say('forty', 'They’ve put a second wall up at Palisade, next to the first. It’s got the same names on it.')
   if (said.four === 'us') say('four', g.finale === 'shift' ? 'Four of them came to locker nineteen to see where you’d written their names. They wanted to know why it said that you were late.' : 'There are four more names in locker nineteen, in your handwriting. Somebody dusts them.')
   if (said.four === 'them') say('four', 'The Harrow claim gets settled in the end. It’s forty million, and it goes to three hundred and twelve families. Under “cause” it says what you wrote.')
   if (said.four === 'blank') say('four', 'On the Harrow file there’s still a box with nothing in it. Every year somebody writes to ask you about it.')
   if (said.valuation === 'look') say('quarters', 'AX-4 wrote to the town that was on the page. There’s a sister. She’s written back to ask what it likes to eat.')
-  if (said.stowaway === 'gun') say('quarters', 'The stowaway makes corporal. She’s never found out what Vale crossed off her file, or how many times.')
+  if (said.stowaway === 'gun') say('quarters', 'The stowaway makes corporal. She’s never found out what Brack crossed off her file, or how many times.')
   else if (said.stowaway === 'galley') say('quarters', 'The stowaway runs the galley now. The food’s still terrible. There’s a waiting list to transfer aboard.')
-  if (said.amnesty === 'burn') say('quarters', 'Kesh says nine names every Palisade Day, once, quietly. You’ve started saying them too.')
+  if (said.amnesty === 'burn') say('quarters', 'Hask says nine names every Palisade Day, once, quietly. You’ve started saying them too.')
   if (said.friends === 'trap') say('quarters', 'Moth still sets the table for four people who aren’t coming.')
   if (said.friends === 'food') say('quarters', 'Moth’s old crew runs a soup boat out of Echo. It’s the only one on the frontier with a gunner. She’s eighty-one.')
   if (said.eightyseven === 'find') say('quarters', 'One morning there are five loaders moving crates in the hold. Nobody knows who did the wiring. AX-4 has solder on its hands.')
   if (said.eightyseven === 'lie') say('quarters', 'Mule still asks which ship. You’ve started making up things that happen on it.')
   const loyal = c.trust.filter((n, i) => g.roster.members[i].hired && n >= 2).length
   const lost = c.trust.filter((n, i) => g.roster.members[i].hired && n <= -2).length
-  if (loyal > lost) say('squad', 'The squad re-enlists. Rook says it’s the food.')
+  if (loyal > lost) say('squad', 'The squad re-enlists. Brack says it’s the food.')
   if (lost > loyal) say('squad', 'There are empty hooks in the armoury now. They left their jackets behind, folded.')
   return { lines, from }
 }
@@ -864,17 +863,17 @@ export const coda = (g: Campaign) => legacy(g).lines.join(' ')
 
 // One Ranger speaks up at each briefing. They do not agree with each other.
 const remarks: Record<string, [speaker: number, line: string]> = {
-  echo: [R, 'I knew a skipper who did that trick with the distress code. Knew.'],
+  echo: [V, 'I knew a skipper who did that trick with the distress code. Knew.'],
   line: [K, 'They call it a war grave. It was a hill. We buried people in it. The singing was better last time.'],
   relay: [X, 'I have listened to the tape forty times. In none of them does he ask to be rescued. He asks who is there. I do not have a number for that.'],
   rescue: [S, 'They’ve gone quiet to save air. Or they’ve gone quiet. Let’s find out which.'],
   prize: [V, 'So we shoot it, but gently. Has anybody told the guns?'],
-  gate: [R, 'Four thousand people and one door, son. I’ve seen how that goes. I’ll get the stretchers out.'],
+  gate: [V, 'Four thousand people and one door, son. I’ve seen how that goes. I’ll get the stretchers out.'],
   voices: [K, 'You said “a message”. It is not a message. It told me about my father’s boat. I never told anyone about the boat.'],
   seal: [V, 'Somebody signed for them. I had a bit about the handwriting. It’s not funny. I’d just like to meet somebody.'],
   witness: [X, 'She has been awake for seventy years or for one hour. I have packed for both. I have not packed for when we tell her which.'],
   vault: [A, 'I stood guard outside a room like that. They said it was empty. Who checked?'],
-  convoy: [R, 'You put people on boats, son, and they look at you. I’ll do the ropes. You do the looking.'],
+  convoy: [V, 'You put people on boats, son, and they look at you. I’ll do the ropes. You do the looking.'],
   levy: [V, 'I’m not after being forgiven. I’d just like them to be able to stop.'],
   sanctuary: [K, 'My grandmother’s in a hill like this. I used to go and tell her my marks. It is a strange place to bring a gun.'],
   heir: [A, 'It will ask who I am. Would you know what to say?'],
@@ -885,9 +884,9 @@ const remarks: Record<string, [speaker: number, line: string]> = {
   ledger: [X, 'I have read the estimate. It is good work. I would like you to know that I hate it.'],
   ninth: [V, 'I’ve read page nine. It’s the only page anybody’s ever thumbed. Let’s go and see him.'],
   muster: [R, 'I’ve rung everyone in the book. I didn’t know it was that big a book.'],
-  signal: [V, 'Seventy years they’ve paid to not hear something. I had a joke about my ex-husband. No. It’s gone.'],
+  signal: [V, 'Seventy years they’ve paid to not hear something. I had a joke about my ex-wife. No. It’s gone.'],
   dawn: [S, 'If we live, I’m sleeping for a week. If we don’t, same plan.'],
-  sabotage: [R, 'Big machines, live floor, no exits. Smells like home.'],
+  sabotage: [V, 'Big machines, live floor, no exits. Smells like home.'],
   hunt: [K, 'The contract says “remove”. It means kill. I would rather we used the word.'],
   hostage: [X, 'After two days, eighty-one in a hundred can still walk out. The figure does not say whether they are pleased to see you.'],
   lifeline: [V, 'This is the job. The rest of it’s just what happens on the way.'],
@@ -919,14 +918,14 @@ const gossip: Record<ReturnType<typeof name>, [speaker: number, line: string][]>
     [R, 'Paid work. Nobody’s crying down the radio. I’ll take it.'],
   ],
   rescuer: [
-    [R, 'Brig’s full. I’ve got a pirate peeling spuds. He’s good.'],
+    [V, 'Brig’s full. I’ve got a pirate peeling spuds. He’s good.'],
     [X, 'Our survival rate for enemies now exceeds our survival rate for houseplants.'],
     [S, 'They’ve started waving at us. I keep reaching for my gun.'],
   ],
   reaper: [
     [S, 'The dock kids play Rangers now. Nobody wants to be the other side. Nobody wants to be us, either.'],
     [K, 'They went quiet when we docked. I used to like that sound.'],
-    [X, 'I have used four dressings this month, and all of them were on us. I do not have a figure for the other side.'],
+    [R, 'I’ve used four dressings this month, and all of them were on us. I haven’t got a number for the other side.'],
   ],
   grey: [
     [K, 'They asked me which captain you are today. I said wait for lunch.'],
@@ -1018,7 +1017,7 @@ const echoes: Record<string, [deed: string, choice: string, speaker: number, lin
   ],
   toll: [
     ['vault', 'vote', A, 'The registrar is still reading. Somebody has asked him who paid for the pen.'],
-    ['convoy', 'auction', R, 'That broker’s still got the seat we sold him. He’s complaining about it to the radio.'],
+    ['convoy', 'auction', V, 'That broker’s still got the seat we sold him. He’s complaining about it to the radio.'],
     ['heir', 'spare', A, 'The lighthouse says it will be sunny at the toll booth. I have thanked it.'],
   ],
   auction: [
@@ -1088,7 +1087,7 @@ export function reckoning(g: Campaign, key = g.conduct.open): Reckoning {
       options: matter.options.map((o) => o.id === 'everyone'
         ? { ...o, after: 'You get sixty-one boats. You don’t get sixty-four. The tug’s skipper spends the whole trip sharing a blanket with the man who sank her.' }
         : o.id === 'ours'
-          ? { ...o, label: 'The tug first', detail: 'She came. Nobody else did.', after: 'You get her. She’s sitting on the hatch with her bag packed. By the time you go back for the rest, it’s mostly quiet. Rook writes down the numbers of the boats.' }
+          ? { ...o, label: 'The tug first', detail: 'She came. Nobody else did.', after: 'You get her. She’s sitting on the hatch with her bag packed. By the time you go back for the rest, it’s mostly quiet. Teller writes down the numbers of the boats.' }
           : o),
     }
   if (key === 'sanctuary' && g.conduct.deeds.rescue === 'rook')

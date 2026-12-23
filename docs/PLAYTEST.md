@@ -41,7 +41,7 @@ On a physical laptop, compare the pause and resume controls during a Red Watch a
 
 The visual tests cover movement along valid steps, interrupted drone movement, shield and torpedo cues, captured ships, effect cleanup, and the six background assets. Both graphics modes draw the deck and figures in at most twelve instanced batches, excluding shadow passes and transient effects.
 
-To inspect the sequence manually, start Lifeline. Move Vale, put the squad on overwatch and end the turn. Check that drones move around the striped walls, the shooters face the target, and a downed drone stops on the hit tile. Repeat with reduced motion to see the final state immediately. In The Silent Convoy, compare shield hits with a torpedo. Let the final explosion finish, then check that the report and station checkpoint agree.
+To inspect the sequence manually, start Lifeline. Move Brack, put the squad on overwatch and end the turn. Check that drones move around the striped walls, the shooters face the target, and a downed drone stops on the hit tile. Repeat with reduced motion to see the final state immediately. In The Silent Convoy, compare shield hits with a torpedo. Let the final explosion finish, then check that the report and station checkpoint agree.
 
 ## Remaining player and hardware checks
 

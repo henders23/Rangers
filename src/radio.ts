@@ -7,7 +7,7 @@ import type { Tactical } from './tactics.ts'
 //   t12   twelve seconds into a battle     half   the first ship you met is under half
 //   one   one ship left to fight           hurt   your own hull's under 40%
 export type Beat = [when: string, who: number | string, line: string]
-const V = 0, K = 1, X = 2, R = 3
+const V = 0, K = 1, R = 2, X = 3
 const mum = 'A woman, singing', harrow = 'The Harrow'
 export const beats: Record<string, Beat[]> = {
   echo: [
@@ -105,7 +105,7 @@ export const beats: Record<string, Beat[]> = {
   levy: [
     ['r1', 'The signaller', 'THIS IS FOURTH LEVY AT POSITION NINE. WE ARE STILL HERE. IS ANYBODY COMING. OVER.'],
     ['r2', V, 'That’s it. That’s the call. That’s the same one. It’s even got the same crackle.'],
-    ['r3', 'The salvage foreman', 'It’s scrap, love! It’s all got a ticket on! I’ve got four kids and a lorry on hire!'],
+    ['r3', 'The salvage foreman', 'It’s scrap, mate! It’s all got a ticket on! I’ve got four kids and a lorry on hire!'],
     ['got', 'The signaller', 'I KNOW YOUR VOICE. YOU ARE THE ONE WHO LAUGHED.'],
     ['got+1', V, 'Yeah. That was me.'],
     ['got+2', 'The signaller', 'ALL RIGHT. IT IS GOOD THAT YOU CAME. MIND THAT STEP, IT IS LOOSE.'],
