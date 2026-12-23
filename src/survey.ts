@@ -37,7 +37,7 @@ export const anomalies = [
   ['Glass rain', 'Lightning flashes through clouds of suspended diamond dust.'],
 ]
 export const projects = [
-  { name: 'Phase screen', cost: 2, detail: 'Add one more shield to Vanguard.' },
+  { name: 'Phase screen', cost: 2, detail: 'Add one more shield to Mantis.' },
   { name: 'Survey optics', cost: 3, detail: 'All Rangers gain 8 percentage points of accuracy.' },
   { name: 'Induction coils', cost: 4, detail: 'Reduce torpedo reload time by one second.' },
   { name: 'Field synthesis', cost: 3, detail: 'Restore 10 hull after every successful mission.' },

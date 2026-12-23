@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { newDuel, advance, fire, flightTime, incoming, jump, jumpReady, online, ready, systems, boost } from '../src/duel/combat.ts'
+import { mark, nextPlate, readScars } from '../src/duel/hull.ts'
+import { newDuel, advance, fire, flightTime, incoming, toggleLock, power, gunPower, online, ready, systems, boost } from '../src/duel/combat.ts'
 
 test('the first salvo is manual and tactical pause freezes both weapons and shots', () => {
   const d = newDuel()
@@ -85,27 +86,8 @@ test('repair priority works during a brownout and restores reactor reserve', () 
   assert.ok(online(d.us,'Weapons'))
 })
 
-test('boosting the bridge enables an early escape, while a jam blocks the jump', () => {
-  const d = newDuel()
-  d.priority = 'Bridge'
-  jump(d)
-  assert.equal(d.result, '')
-  d.paused = false
-  advance(d, 16)
-  // The third incoming volley damaged the reactor and interrupted reserve power.
-  assert.equal(d.us.parts.Reactor.hp, 1)
-  assert.ok(!jumpReady(d))
-  advance(d, 4.5)
-  assert.ok(jumpReady(d))
-  d.us.parts.Bridge.jam = 1
-  jump(d)
-  assert.equal(d.result, '')
-  advance(d, 1.1)
-  jump(d)
-  assert.equal(d.result, 'Escaped')
-})
 
-test('active gunnery wins, inactivity loses and neither result can be undone by firing or jumping', () => {
+test('active gunnery wins, inactivity loses and neither result can be undone by firing or locking', () => {
   for (const active of [false,true]) {
     const d = newDuel()
     d.paused = false
@@ -120,7 +102,95 @@ test('active gunnery wins, inactivity loses and neither result can be undone by 
     const final = structuredClone(d)
     fire(d)
     advance(d,10)
-    jump(d)
+    toggleLock(d, 1)
     assert.deepEqual(d,final)
+  }
+})
+
+test('two locks keep distinct targets, survive pause, repeat and toggle off independently', () => {
+  const d = newDuel()
+  d.target = 'Shields'
+  toggleLock(d,1)
+  d.target = 'Weapons'
+  toggleLock(d,0)
+  d.target = 'Bridge'
+  assert.ok(!d.paused)
+  const shots = advance(d,1.8).filter(e=>e.type==='shot')
+  assert.deepEqual(shots.map(e=>e.shot.target),['Shields','Weapons'])
+  d.paused=true
+  toggleLock(d,0)
+  assert.ok(d.paused)
+  assert.deepEqual(advance(d,50),[])
+  d.paused=false
+  const second=advance(d,9).filter(e=>e.type==='shot'&&!e.shot.enemy)
+  assert.ok(second.length>0)
+  assert.ok(second.every(e=>e.shot.target==='Shields'))
+  toggleLock(d,1)
+  assert.ok(!advance(d,4).some(e=>e.type==='shot'&&!e.shot.enemy))
+})
+
+test('locks wait for working guns and disengage on last missile', () => {
+  const d = newDuel()
+  d.us.parts.Weapons.jam=1
+  d.ammo=1
+  d.charges[2]=1
+  toggleLock(d,2)
+  assert.equal(gunPower(d),0)
+  advance(d,0.75)
+  assert.equal(d.ammo,1)
+  advance(d,0.5)
+  assert.equal(d.ammo,0)
+  toggleLock(d,2)
+  assert.equal(d.locks[2],null)
+  assert.equal(d.fired,1)
+})
+
+test('gun and total power track boosts and damage',()=>{
+  const d = newDuel()
+  assert.deepEqual([gunPower(d),power(d)],[3,12])
+  d.priority='Weapons'
+  assert.deepEqual([gunPower(d),power(d)],[4,16])
+  d.priority='Shields'
+  assert.deepEqual([gunPower(d),power(d)],[3,16])
+  d.us.parts.Reactor.hp=1
+  assert.deepEqual([gunPower(d),power(d)],[2,8])
+})
+
+test('only a penetrating physical hit marks a hull',()=>{
+  for(const slot of [0,1,2,3]) for(const cells of [0,4]){
+    const d=newDuel()
+    d.them.shields=cells
+    d.charges[slot]=1
+    fire(d,slot)
+    const e=advance(d,0.75).find(e=>e.type==='impact')
+    assert.equal(e?.breach,slot===2 || (cells===0 && slot!==3))
+  }
+})
+
+test('Mantis plate scars survive repeated battles and never grow beyond the fitted locations',()=>{
+  let scars=readScars(null)
+  for(let i=0;i<20;i++) for(const k of systems) {
+    assert.equal(nextPlate(scars,0,k),i%6)
+    mark(scars,0,k,i%3)
+    const loaded=readScars(JSON.stringify(scars))
+    assert.deepEqual(scars,loaded)
+    scars=loaded
+  }
+  assert.equal(scars.length,24)
+  assert.deepEqual(readScars('corrupted'),[])
+  assert.deepEqual(readScars('[null,{"target":"Bridge","index":999}]'),[])
+})
+
+test('entering an outage triggers one explosion per disable, including ion outages',()=>{
+  for(const slot of [0,1,2,3]){
+    const d=newDuel()
+    d.them.shields=0
+    d.them.parts.Weapons.hp=1
+    for(let salvo=0;salvo<2;salvo++){
+      d.charges[slot]=1
+      fire(d,slot)
+      const hit=advance(d,0.7).find(e=>e.type==='impact')
+      assert.equal(hit?.disabled,salvo===0)
+    }
   }
 })

@@ -11,12 +11,12 @@ const V = 0, K = 1, R = 2, X = 3
 const mum = 'A woman, singing', harrow = 'The Harrow'
 export const beats: Record<string, Beat[]> = {
   echo: [
-    ['t5', 'Dace Morrow', 'Vanguard, is it? Lovely. I’d like it noted that I was only playing a tape.'],
+    ['t5', 'Dace Morrow', 'Mantis, is it? Lovely. I’d like it noted that I was only playing a tape.'],
     ['t24', K, 'Listen underneath it. Under the captains. There is a woman singing about a ferry, and she has got the words wrong.'],
     ['half', 'Dace Morrow', 'All right! Somebody pays me. Every Friday. I’ve never met them. They’ve got ever such nice handwriting.'],
   ],
   line: [
-    ['t8', 'Patrol frigate', 'Vanguard, we’ve been told not to expect you. So we didn’t. Please don’t go away again.'],
+    ['t8', 'Patrol frigate', 'Mantis, we’ve been told not to expect you. So we didn’t. Please don’t go away again.'],
     ['one', K, 'That hill is where they dug the stone out. I used to know what the stone was for.'],
   ],
   relay: [
@@ -31,7 +31,7 @@ export const beats: Record<string, Beat[]> = {
     ['last', 'The flight surgeon', 'It has gone quiet. Is that good? Somebody tell me if that is good.'],
   ],
   gate: [
-    ['t5', 'Captain Fenn, the Harrow', 'Vanguard, this is Fenn. I can see your lights. I’m not going to tell them yet. I’ve told them twice before.'],
+    ['t5', 'Captain Fenn, the Harrow', 'Mantis, this is Fenn. I can see your lights. I’m not going to tell them yet. I’ve told them twice before.'],
     ['t22', 'The Warden', 'PLEASE MOVE AWAY FROM THE DOOR. THERE ARE PEOPLE BEHIND IT.'],
     ['half', K, 'It thinks that we are the fleet it was warned about. It has been guarding them from us.'],
     ['one', 'Captain Fenn, the Harrow', 'There’s a deck I don’t want to talk about on an open channel. Just come on. Please. Just come on.'],
@@ -111,7 +111,7 @@ export const beats: Record<string, Beat[]> = {
     ['got+2', 'The signaller', 'ALL RIGHT. IT IS GOOD THAT YOU CAME. MIND THAT STEP, IT IS LOOSE.'],
   ],
   muster: [
-    ['t5', 'Concession guard fleet', 'RNS Vanguard, your account is in arrears. Please stop where you are and have your ship ready for collection.'],
+    ['t5', 'Concession guard fleet', 'RNS Mantis, your account is in arrears. Please stop where you are and have your ship ready for collection.'],
     ['t20', 'Haven traffic control', 'Haven to all boats. I’m going to read your names out. It isn’t for anything. I’d just like somebody to have said them.'],
     ['one', 'Concession guard fleet', 'We’re, look, we’re on a day rate. Is there somebody we can talk to?'],
   ],

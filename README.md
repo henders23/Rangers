@@ -1,23 +1,27 @@
 # Rangers
 
-Captain RNS Vanguard across the Meridian frontier. Track a missing convoy, take an independent rescue contract, or join a patrol under fire. This is a space campaign for laptop and desktop browsers with WebGL 2.
+Captain RNS Mantis across the Meridian frontier. Track a missing convoy, take an independent rescue contract, or join a patrol under fire. This is a space campaign for laptop and desktop browsers with WebGL 2.
 
 [Campaign design and roadmap](docs/CAMPAIGN.md)
 
 ![The start screen: Brack leads Hask, Grist and Teller out of a burning wreck](docs/title.jpg)
 
-![RNS Vanguard at Vela Anchorage](docs/vela.jpg)
+![RNS Mantis at Vela Anchorage](docs/vela.jpg)
 
 ## The Dead Zone · playable ship combat prototype
 
 Open **/dead-zone.html** on the local Vite server or the web build. Run `npm run duel` to make **portable/Rangers-Dead-Zone.html**. This separate desktop WebGL 2 encounter includes both 3D models, the artwork and the fonts. It starts paused and leaves campaign checkpoints untouched.
 
-![Vanguard and Harrower in the Dead Zone](docs/dead-zone.jpg)
+![Mantis and Harrower in the Dead Zone](docs/dead-zone.jpg)
 
-- **Pick a target.** Click a system on the red ship. Three marks under each label show its condition. The red panel above the Harrower shows its next lock and charge. A projectile keeps its target once launched.
-- **Fire.** Select a weapon with **1–4** or the illustrated cards and press **Enter** or **Fire**. This starts or resumes combat. **Space** pauses both ships and any rounds in flight.
-- **Manage damage.** Select a friendly system to focus repairs and route four reserve power units to it. Click it again to release. With fewer than two reactor marks, repairs continue but reserve power cuts out.
-- **Survive.** Destroy the Harrower or charge your jump drive and press **FTL Jump** to disengage. Your bridge and reactor must be online. Drag either ship to inspect it, double-click to restore both views, or press **?** for the guide and restart.
+The ships stay in a fixed isometric view. Destroy the Harrower before it destroys the RNS Mantis.
+
+- **Aim.** Pick an enemy system. Three marks under each label show its condition. The enemy panel shows the next incoming attack. Each projectile keeps its target once launched.
+- **Fire once.** Click **Fire** below a charged gun or press **1–4**. This starts or resumes combat. The long bar shows charge.
+- **Lock Fire.** Click this button below a gun or press **Shift + 1–4**. The gun fires repeatedly at the selected system when charged. Its red button names the target. Click again to release. Each gun holds an independent lock, even if you change your manual aim.
+- **Pause.** Press **Space** to stop both ships and rounds in flight. Change locks and repair orders while paused. Press **Space** again to resume.
+- **Route power.** Click a Mantis system to prioritise repairs and route four reserve units. Click again to release. The four segments on each weapon show its power draw. A reactor with fewer than two marks cuts reserve power.
+- **Keep battle scars.** Repair crews extinguish fires, while penetrations stay on the armour. A new duel restores health and ammunition and keeps up to six marks per system on Mantis. The browser saves them locally when storage is available. Use **? → Refit & restart** to clear them. The opponent gets a fresh hull each duel.
 
 | Weapon | Recharge | Effect |
 | --- | --- | --- |
@@ -26,7 +30,7 @@ Open **/dead-zone.html** on the local Vite server or the web build. Run `npm run
 | Missile | 10 s | Bypasses shields for three hull damage and two system damage. Four rounds. |
 | Ion blast | 8 s | Drains two cells and jams a system for five seconds through shields. |
 
-A bridge boost speeds up escape and evades one in three shots. Boost weapons to recharge 40% faster, shields to double regeneration, or the reactor to accelerate repairs shipwide. Losing weapons prevents firing, losing the bridge impairs aim, and losing shield control collapses the barrier. The enemy has the same four targets and alternates attacks across them.
+A bridge boost evades one in three shots. Boost weapons to recharge 40% faster, shields to double regeneration, or the reactor to accelerate repairs shipwide. Losing weapons prevents firing, losing the bridge impairs aim, and losing shield control collapses the barrier. The enemy has the same four targets and alternates attacks across them.
 
 ## Portable desktop build
 
@@ -121,7 +125,7 @@ Look for a **gold star** on the commander. A commander supports other visible en
 | Veyri renegades | The Cantor reduces your aim by 20 against linked troops beyond three tiles. | Blades can move five tiles and land a guaranteed melee hit. Seekers deal 1 extra damage to targets in the open. |
 | Machine legion | The Conductor restores up to 2 HP to the most damaged linked machine at the start of the enemy turn. | A Titan absorbs 2 damage from each ordinary shot. Flank it, suppress it, fire from an adjacent tile or use explosives. Watch the Marksman’s nine-tile range. |
 
-The hull determines who defends a ship. Human raiders also board Vanguard. Mission briefings identify the force at a ground site. The first **Lifeline** rescue still faces independent security drones. Later rescues rotate through humans, Veyri and machines.
+The hull determines who defends a ship. Human raiders also board Mantis. Mission briefings identify the force at a ground site. The first **Lifeline** rescue still faces independent security drones. Later rescues rotate through humans, Veyri and machines.
 
 On that first rescue, select Hask, choose **Break cover**, and target the first fuel tank just beyond the Hunter. Check the two overlapping blast areas before confirming.
 
@@ -161,7 +165,7 @@ Open **Squad → Strikes** or the **Mission board** at any station. These repeat
 
 | Battlefield | Where to find it |
 | --- | --- |
-| Capital ship hangar | Defend Vanguard against boarders |
+| Capital ship hangar | Defend Mantis against boarders |
 | Alien research lab | Board an alien vessel or launch the rescue story mission |
 | Industrial station | Launch Lifeline, rescue a witness, or board a raider or machine vessel |
 | Derelict archive | Scan a distress beacon, restore access and recover the recorder |
@@ -227,15 +231,15 @@ Scanned expeditions also appear on the local mission board. Each success grants 
 
 ![A first contact in the system survey](docs/envoy.jpg)
 
-## Command Vanguard
+## Command Mantis
 
-Open **Command** from the bridge. Vanguard has five posts: engineering, medical, weapons, science and first officer. Each has two candidates. Select the second at the bottom of a post to compare them. Recruiting assigns the officer immediately. You can hire both and switch for free.
+Open **Command** from the bridge. Mantis has five posts: engineering, medical, weapons, science and first officer. Each has two candidates. Select the second at the bottom of a post to compare them. Recruiting assigns the officer immediately. You can hire both and switch for free.
 
 Officers earn **merit** for doing their own job well. The engineer earns it for bringing the ship home in one piece, the doctor for a job with nobody lost, weapons for kills, science for surveys, and the first officer for captured ships and strangers met. At 3, 9 and 20 merit an officer is ready for lieutenant, lieutenant commander and commander, but it doesn't happen until you sign for it. Each grade improves their specialty. A commander with 32 merit is offered a ship of their own. Let them go and they come back for the last battle. Ask them to stay and they might not forgive it.
 
 Your own rank rises with the ship's record, from captain to rear admiral. Each step takes 5% off station prices.
 
-![Vanguard’s engineering, medical, weapons and science officers, from an earlier build](docs/officers.jpg)
+![Mantis’s engineering, medical, weapons and science officers, from an earlier build](docs/officers.jpg)
 
 | Department | First candidate | Second candidate |
 | --- | --- | --- |
@@ -246,7 +250,7 @@ Your own rank rises with the ship's record, from captain to rear admiral. Each s
 
 **Ship loadout** lets you buy a different battery, torpedo rack and support module. Change owned fittings at any station for free. A pulse array charges quickly, while a siege cannon deals heavier hits. A swarm rack carries five light torpedoes. The heavy lance carries two. Choose repair drones to fight compartment damage or blast shutters to halve the cost of an enemy boarding.
 
-Vanguard starts with 120 crew and 70% morale. On return to port, every 12 hull damage or part thereof costs one crew member. Boarding losses are counted separately. A skeleton crew of 30 always survives. Replacements cost 8 CR each. Victory adds six morale, defeat or withdrawal costs ten, and each crew loss costs one. Shore leave adds 20 and advances the entire frontier by one day. Below 90 crew or 40% morale each costs 25 percentage points of repair speed. At 85% morale or higher, repairs gain 25 points.
+Mantis starts with 120 crew and 70% morale. On return to port, every 12 hull damage or part thereof costs one crew member. Boarding losses are counted separately. A skeleton crew of 30 always survives. Replacements cost 8 CR each. Victory adds six morale, defeat or withdrawal costs ten, and each crew loss costs one. Shore leave adds 20 and advances the entire frontier by one day. Below 90 crew or 40% morale each costs 25 percentage points of repair speed. At 85% morale or higher, repairs gain 25 points.
 
 ### Standing orders
 
@@ -272,7 +276,7 @@ Start **Command → Red Watch** at any station and press **Space**. Three second
 
 - **Deploy Rangers** to defeat three human raiders in four rounds. Success adds four morale. Failing or abandoning the deck costs 20 hull and up to eight crew.
 - **Seal bulkheads** to contain the attack immediately for ten hull and up to four crew. An injured squad can still use this option.
-- **Resume** the same fight with Space. If the Rangers are fit, the outbound shuttle remains available for a capture. Finishing Red Watch pays 550 CR. Losing Vanguard still ends the mission in defeat.
+- **Resume** the same fight with Space. If the Rangers are fit, the outbound shuttle remains available for a capture. Finishing Red Watch pays 550 CR. Losing Mantis still ends the mission in defeat.
 
 Older checkpoints keep their campaign, fleet and diplomacy. They start with a full crew, standard fittings and five open officer posts.
 
@@ -286,7 +290,7 @@ Close-ups and story scenes pass through a film treatment: bloom, tone curve, gra
 
 Jump to **Vela Anchorage** to see the ringed planet. Each station has its own orbital panorama. In ship combat, a blue shell marks a shield impact. A torpedo pierces the shield. Disabled escorts throw sparks and can return for repairs. A captured ship leaves the fight intact. Space or Escape skips the last explosion.
 
-![Vanguard and the Corsair trading fire in The Silent Convoy](docs/combat.jpg)
+![Mantis and the Corsair trading fire in The Silent Convoy](docs/combat.jpg)
 
 Choose **Squad → Lifeline** to see the rescue deck. Rangers follow the actual route between crates, pivot to fire and brace under fire. An overwatch shot can interrupt a hovering drone while it moves. A gold ring marks the selected Ranger. A green pulse indicates healing.
 
@@ -441,7 +445,7 @@ Earlier checkpoints keep their XP and equipment. An equipped smart sight moves t
 
 These fights are long. The first takes about a minute, most take one to two, and the last can take three.
 
-- **Range.** Order **Open**, **Hold** or **Close**. Every gun on both sides hits up to 30% harder at close range and 30% softer at long range. Heavy salvos don’t get any softer. Closing also makes Vanguard easier to hit. Engine power sets how fast the distance changes.
+- **Range.** Order **Open**, **Hold** or **Close**. Every gun on both sides hits up to 30% harder at close range and 30% softer at long range. Heavy salvos don’t get any softer. Closing also makes Mantis easier to hit. Engine power sets how fast the distance changes.
 - **Heavy salvos.** Ordinary shots wear you down. A heavy one takes four to eight blocks at once, and the red box warns you while it loads. **Dodge** makes the next one miss, then needs time to recharge. **Settings → Pause on heavy salvos** stops the clock each time. You can give orders while paused.
 - **Distress calls.** In three of the late battles a ship in trouble calls you, and the battle pauses. Cover them and every shot comes at you for 12 seconds while you can't dodge. Use them, and they ram your target and die. Or carry on, and win before their time runs out.
 - **Coming apart.** At two thirds hull a ship loses its armour. Shots at the hull do 20% more and a shuttle can cut its way in. At one third its back breaks. It catches fire, loads a heavy salvo and burns until it dies.
@@ -463,7 +467,7 @@ Open **Fleet** or press **F** at a station. Select a captured ship and drag to i
 
 | Order | Behavior |
 | --- | --- |
-| Attack | Fire at Vanguard’s selected target and subsystem. Attackers occasionally draw return fire. |
+| Attack | Fire at Mantis’s selected target and subsystem. Attackers occasionally draw return fire. |
 | Screen | Take hits meant for you, less her plating. She doesn’t fire while she’s doing it. |
 | Hold | Withdraw from weapons range. The escort neither fires nor takes hits. |
 
@@ -520,7 +524,7 @@ Orders can change during a tactical pause or live combat. Every sortie starts in
 
 Soldiers and weapons were generated with Tripo, then cleaned, reposed and reduced in Blender by the scripts in `scripts/assets/`. The score was made with Suno. Narration and effects were made with ElevenLabs. See `public/THIRD-PARTY.txt`, and check each service's licence before any commercial release.
 
-Five project-supplied GLBs are packaged under `public/ships/` with laptop variants in `public/ships/light/`. Models 01–05 correspond to escort, Vanguard, alien, machine and raider. Optimized copies use reduced texture sizes, simplified meshes and meshopt compression. Haven, the Ranger portraits, the ten officer portraits and the council room and the three envoy portraits use generated artwork. The five other orbital views are pre-rendered procedural landscapes. The emblem and tactical pieces are original to this prototype. Fonts are served locally through Fontsource. UI icons are from Lucide.
+Five project-supplied GLBs are packaged under `public/ships/` with laptop variants in `public/ships/light/`. Models 01–05 correspond to escort, Mantis (asset ID `vanguard`), alien, machine and raider. Optimized copies use reduced texture sizes, simplified meshes and meshopt compression. Haven, the Ranger portraits, the ten officer portraits and the council room and the three envoy portraits use generated artwork. The five other orbital views are pre-rendered procedural landscapes. The emblem and tactical pieces are original to this prototype. Fonts are served locally through Fontsource. UI icons are from Lucide.
 
 ## Current limits
 

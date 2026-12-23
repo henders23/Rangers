@@ -26,7 +26,7 @@ export const story = [
   part('rangers', 12.6, 'The charter',
     'So they send for us. Rangers. Search and rescue, says the charter. Page one: bring them home. ',
     'There’s a page nine, too. That one’s for whoever took them.'),
-  part('vanguard', 11.8, 'RNS Vanguard',
+  part('vanguard', 11.8, 'RNS Mantis',
     'You’ve got an old ship, a bad squad, and both pages, Captain. ',
     'Which one you read from is up to you. Just don’t tell us afterwards you had no choice.'),
 ]

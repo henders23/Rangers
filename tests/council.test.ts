@@ -139,7 +139,7 @@ test('officers make the odds, open the locked choices and take the credit', () =
   const a = answerContact(h, 'ask')!
   assert.equal(h.command.service[6], merit + (a.won ? 2 : 0))
 })
-test('the other Vanguard turns up in order', () => {
+test('the other Mantis turns up in order', () => {
   const g = newGame()
   g.completed = Array.from({ length: 13 }, (_, i) => 'x' + i)
   assert.ok(!eligibleContacts(g).includes('echo2'))

@@ -480,7 +480,7 @@ function home() {
     : 'The report’s filed. The frontier hasn’t read it. There’s still work on the board.'
   return `<div class="identity">
     <div class="overline gold"><b class="stripes"></b> Ranger-class dreadnought</div>
-    <h1>RNS Vanguard</h1>
+    <h1>RNS Mantis</h1>
     ${btn('map', '<span class="dot"></span> Docked <span class="slash">/</span> ' + ports[g.port] + icon(ChevronRight), 'dock')}
     ${clash ? btn('locate:' + clash.port, icon(Swords) + ' Fleet clash · ' + ports[clash.port] + ' · ' + (clash.deadline - g.day) + 'd left', 'clashLink') : ''}
     ${g.frontier.alarm >= 0 ? btn('plot:' + g.frontier.alarm, icon(Radio) + ' SOS · ' + ports[g.frontier.alarm] + ' falls in ' + (g.frontier.deadline - g.day) + 'd', 'clashLink sos', false, 'Raiders are at the port. Nobody answers, and it changes hands. −1 standing') : ''}
@@ -906,7 +906,7 @@ function fleetScreen() {
           ${btn('assignShip', icon(Waypoints) + (ship.active ? 'To reserve' : !ship.hp ? 'Disabled' : full ? 'Wing full' : 'Deploy escort'), 'primary', !ship.hp || needsRoom)}
         </div>
         <p>${!ship.hp ? 'Repair this ship to return it to service.' : needsRoom ? 'Move a deployed ship to reserve to open a slot.' : 'Damage carries between missions. Repairs cost 3 CR per hull point.'}</p>`
-            : '<p>Deploy two captured ships alongside Vanguard. Give each one orders in combat.</p>'
+            : '<p>Deploy two captured ships alongside Mantis. Give each one orders in combat.</p>'
         }
       </div>
     </section>
@@ -1074,7 +1074,7 @@ function commandCenter() {
     count = replacements(g),
     arsenal = panel === 'loadout'
   return `<div class="barracks operations"><div class="rosterFrame">
-    <div class="rosterTitle"><div><small class="gold"><b class="stripes"></b> RNS Vanguard / Command</small><h2>${arsenal ? 'Ship loadout' : 'Bridge officers'}</h2></div>
+    <div class="rosterTitle"><div><small class="gold"><b class="stripes"></b> RNS Mantis / Command</small><h2>${arsenal ? 'Ship loadout' : 'Bridge officers'}</h2></div>
     <div>${btn(arsenal ? 'command' : 'loadout', arsenal ? icon(Users) + ' Officers' : icon(Cpu) + ' Ship loadout', 'secondary')}
     ${councilDue(g, mission) && g.port === mission.port ? btn('table', 'Back to the council ' + icon(ArrowRight), 'primary') : ''}
     ${btn('brief:' + redWatch(g).id, icon(Shield) + ' Red Watch ' + icon(ArrowRight), 'secondary')}
@@ -1111,7 +1111,7 @@ function boarderAlert(b: Battle) {
     return hull + ' hull and up to ' + lost + ' crew'
   }
   return `<div class="scrim"><section class="panel intrusion">
-  <div class="overline red">${icon(AlertTriangle)} RNS Vanguard / Hangar breach</div>
+  <div class="overline red">${icon(AlertTriangle)} RNS Mantis / Hangar breach</div>
   <h2>Boarders aboard</h2>
   <p>Three human raiders are planting charges. The fleet battle is paused. Destroy them within ${defenseRounds} rounds to save the hangar and gain 4 morale.</p>
   <p>Failure costs ${cost('overrun')}. Sealing the deck now costs ${cost('sealed')}. ${b.kit.shutters ? 'Blast shutters halve both penalties.' : ''}</p>
@@ -1253,7 +1253,7 @@ function quarters() {
     return kind === 'xp' ? who + ' +' + n + ' XP' : kind === 'credits' ? 'Workshop +' + n + ' CR' : kind === 'beds' ? n + (n > 1 ? ' days' : ' day') + ' of leave saved' : kind === 'healed' ? n + (n > 1 ? ' injuries' : ' injury') + ' healed' : who + ' trusts you more'
   })
   return `<div class="barracks quarters"><div class="rosterFrame">
-    <div class="rosterTitle"><div><small class="gold"><b class="stripes"></b> RNS Vanguard / Below decks</small><h2>Quarters</h2></div>
+    <div class="rosterTitle"><div><small class="gold"><b class="stripes"></b> RNS Mantis / Below decks</small><h2>Quarters</h2></div>
     <div>${btn('crew', icon(Users) + 'Squad', 'secondary')}${btn('', icon(X), 'close', false, 'Back to bridge')}</div></div>
     <div class="below"><section class="confide">${talk}</section>
     <section class="rota"><small class="gold">Spare hands</small>
@@ -1276,7 +1276,7 @@ function simulator() {
     machine: ['Heavy walker', 'Commander', 'Sniper'],
   }
   ui.innerHTML = header() + `<div class="barracks simulator"><div class="rosterFrame">
-    <div class="rosterTitle"><div><small class="gold"><b class="stripes"></b> RNS Vanguard / Training</small>
+    <div class="rosterTitle"><div><small class="gold"><b class="stripes"></b> RNS Mantis / Training</small>
     <h2>Combat simulator</h2></div><div>
     ${btn('training', icon(ScrollText) + 'Guided drills', 'secondary')}
     ${btn('simBack', icon(Users) + 'Back to squad', 'secondary')}
@@ -1369,7 +1369,7 @@ function crew() {
           slots.map((who, i) => btn('swap:' + i, profiles[who].name, 'secondary')).join('') +
           '</div>'
   return `<div class="barracks"><div class="rosterFrame">
-    <div class="rosterTitle"><div><small class="gold"><b class="stripes"></b> RNS Vanguard / Personnel</small><h2>Boarding squad</h2></div>
+    <div class="rosterTitle"><div><small class="gold"><b class="stripes"></b> RNS Mantis / Personnel</small><h2>Boarding squad</h2></div>
     <div>${injured ? btn('rest', icon(HeartPulse) + ' Rest 1 day', 'primary') + (bedrest(g) > 1 ? btn('restAll', bedrest(g) + ' days · All fit', 'secondary', false, g.frontier.alarm >= 0 && g.frontier.deadline <= g.day + bedrest(g) ? ports[g.frontier.alarm] + ' will fall to raiders while you wait' : 'Skip to the day the last of them gets up') : '') : ''}
     ${btn('strikes', icon(Swords) + 'Strikes', 'secondary')}
     ${btn('simulator', icon(Crosshair) + 'Simulator', 'secondary')}
@@ -1574,7 +1574,7 @@ function titleScreen() {
     <h1>Rangers</h1><p class="cap strapline">The Meridian campaign</p>
     <nav aria-label="Main menu">
     ${underway ? btn('continue', `<span>Continue<small>${next ? 'Act ' + numerals[act - 1] + ' · ' + next.title : g.finale ? 'Campaign complete' : 'A decision is waiting'}</small><small>Day ${day()} · ${ports[g.port]} · ${names[reputationName(g.conduct)][0]}</small>${strip}</span>`, 'lead') : ''}
-    ${btn('confirm', '<span>New campaign' + (underway ? '' : '<small>Five acts. Fifteen missions. Take command of RNS Vanguard.</small>') + '</span>', underway ? '' : 'lead')}
+    ${btn('confirm', '<span>New campaign' + (underway ? '' : '<small>Five acts. Fifteen missions. Take command of RNS Mantis.</small>') + '</span>', underway ? '' : 'lead')}
     ${btn('training', '<span>Training' + (underway || (prefs.ship && prefs.squad) ? '' : '<small>Learn to fight, on foot and in the ship</small>') + '</span>')}
     ${underway ? btn('opening', 'Read the opening') : ''}
     ${btn('settings', 'Settings')}
@@ -1712,7 +1712,7 @@ function welcome() {
   const row = (i: IconNode, name: string, text: string) =>
     `<div class="orderRow">${icon(i)}<div><strong>${name}</strong><span>${text}</span></div></div>`
   return (
-    title('Your first orders', 'Captain, RNS Vanguard') +
+    title('Your first orders', 'Captain, RNS Mantis') +
     '<p>Four thousand people went missing nine days ago. This morning a raider in Echo Drift started playing their distress code. Start with him.</p>' +
     row(ScrollText, 'Take missions', 'Fifteen story missions in five acts, plus contracts for whoever’s paying. Some are ship duels. Others send your squad in on foot.') +
     row(Users, 'Look after your people', 'Three on combat pay, more on the books, and others on the docks who’ll sign once they’ve heard of you. Promote and train them in Squad. They come and talk in Quarters.') +
@@ -1761,7 +1761,7 @@ function modal() {
       )
     case 'log':
       return (
-        title('Captain’s log', 'RNS Vanguard') + btn('campaign', icon(Film) + 'The story so far', 'secondary full') + conductSheet() +
+        title('Captain’s log', 'RNS Mantis') + btn('campaign', icon(Film) + 'The story so far', 'secondary full') + conductSheet() +
         g.log.map((l) => `<div class="entry">${escapeText(l)}</div>`).join('')
       )
     case 'thrale':
@@ -1929,7 +1929,7 @@ function surveyPage(sys: ReturnType<typeof system>) {
     btn(lab ? 'explore' : 'research', icon(Cpu) + (lab ? 'Survey' : 'Research'), 'secondary') +
     '</div>' +
     (lab
-      ? '<small class="gold">Vanguard / Laboratory</small><h2>Research</h2>' + researchList
+      ? '<small class="gold">Mantis / Laboratory</small><h2>Research</h2>' + researchList
       : '<small class="gold">' +
         (gone ? 'Gone quiet' : status < 0 ? 'Unscanned signal' : surveyKinds[index]) +
         '</small><h2>' +
@@ -2147,7 +2147,7 @@ function withdrawBox() {
     : tactical?.drill
     ? 'End the drill and return to the simulator. Your campaign is unchanged.'
     : tactical?.defending
-    ? 'The charges will detonate. Surviving Rangers return to Vanguard and the fleet fight pauses.'
+    ? 'The charges will detonate. Surviving Rangers return to Mantis and the fleet fight pauses.'
     : extract && !battle?.captureOnly
       ? 'Return to the paused battle without a prize. The shuttle cannot launch again during this fight.'
       : 'Return to port without the reward. It costs a day and 10 morale' + (mission.story ? ', and this port will think less of you.' : '.')
@@ -2237,7 +2237,7 @@ function vitals(b: Battle) {
   const e = b.enemies[b.index], lock = locking(b)
   const going = lock >= 0 && b.enemies[lock].to === 'p' && !b.dodging ? Math.min(b.hp, forecast(b, b.enemies[lock]).hull) : 0
   const field = find(e, 'Shields')
-  return `<div class="vitals mine"><h3>RNS Vanguard</h3>
+  return `<div class="vitals mine"><h3>RNS Mantis</h3>
     <div><small>Hull</small>${blocks(b.hp, b.full, going)}<b class="${tone(b.hp, b.full)}">${b.hp}</b></div>
     <div><small>Shield</small>${layers(b.shield, b.cap, b.regen)}<b class="${b.shield ? 'blue' : 'red'}">${b.shield || 'Down'}</b></div></div>
   <div class="vitals theirs"><h3>${numbered(b, b.index)}<em>${traits[e.model]}</em></h3>
@@ -2828,7 +2828,7 @@ function renderTactics(t: Tactical) {
       )
     })
     .join('')
-  ui.innerHTML = `<div class="fight tactical${t.raid ? ' strike' : ''}">${combatHead((t.drill ? 'Simulation' : t.plan ? mission.location : t.raid ? 'Strike' : operation ? mission.location : t.defending ? 'Vanguard / Hangar' : battle ? battle.enemies[battle.index].name + '  /  Bridge' : mission.location || 'Boarding') + '  /  Round ' + t.round + (t.defending ? ' of ' + defenseRounds : ''), cameraControls())}
+  ui.innerHTML = `<div class="fight tactical${t.raid ? ' strike' : ''}">${combatHead((t.drill ? 'Simulation' : t.plan ? mission.location : t.raid ? 'Strike' : operation ? mission.location : t.defending ? 'Mantis / Hangar' : battle ? battle.enemies[battle.index].name + '  /  Bridge' : mission.location || 'Boarding') + '  /  Round ' + t.round + (t.defending ? ' of ' + defenseRounds : ''), cameraControls())}
     <div class="board${t.field ? ' wide' : ''}">${gridHTML}</div>${camera.step ? '<small class="panHint">Right-drag to pan · Wheel to zoom</small>' : ''}
     <div class="clocks">
     ${t.wave ? '<div class="waveReadout">' + icon(Swords) + (incoming ? incoming + ' inbound · ' + (t.extraction && !t.raid ? 'Once you reach ' + (mission.id === 'ledger' ? 'Adair' : 'them') : t.round < t.wave ? 'Round ' + t.wave : 'Entry blocked') : living(t, true).length ? 'Reinforcements are here' : 'Nobody else is coming') + (!t.raid ? '' : t.field?.live.length ? '<span>' + icon(Zap) + ' −' + shockDamage + ' HP</span>' : '<span class="mint">Power cut</span>') + '</div>' : ''}

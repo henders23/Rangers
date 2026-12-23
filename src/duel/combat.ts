@@ -3,13 +3,13 @@
 export const systems = ['Bridge', 'Weapons', 'Reactor', 'Shields'] as const
 export type System = typeof systems[number]
 export const detail: Record<System, string> = {
-  Bridge: 'Controls targeting and jump drive. Offline reduces accuracy.',
+  Bridge: 'Controls targeting. Offline reduces accuracy.',
   Weapons: 'Controls reload speed. Offline prevents firing.',
   Reactor: 'Runs all systems. Damage slows recharge and cuts reserve power.',
   Shields: 'Rebuilds shield cells. Offline drops the barrier.',
 }
 export const boostText: Record<System, string> = {
-  Bridge: 'Faster jump and one in three incoming hits evaded',
+  Bridge: 'Evade one in three enemy shots',
   Weapons: '40% faster weapon charging',
   Reactor: 'Faster repairs across the ship',
   Shields: 'Double shield regeneration',
@@ -31,12 +31,13 @@ export type Ship = ReturnType<typeof ship>
 export const online = (s: Ship, k: System) => s.parts[k].hp > 0 && s.parts[k].jam <= 0
 export const effective = (s: Ship, k: System) => online(s, k) ? s.parts[k].hp / 3 : 0
 export type Shot = { enemy: boolean; slot: number; target: System; left: number; miss: boolean }
-export type Event = { type: 'shot' | 'impact'; shot: Shot; text: string }
+export type Event = { type: 'shot' | 'impact'; shot: Shot; text: string; breach?: boolean; disabled?: boolean }
 export function newDuel() {
   return {
     us: ship(24), them: ship(32), time: 0, started: false, paused: true,
-    result: '' as '' | 'Victory' | 'Defeat' | 'Escaped',
-    charges: [0.75, 1, 0.4, 0.2], ammo: 4, jump: 0, slot: 1,
+    result: '' as '' | 'Victory' | 'Defeat',
+    charges: [0.75, 1, 0.4, 0.2], ammo: 4, slot: 1,
+    locks: arsenal.map((): System | null => null),
     target: 'Weapons' as System, priority: null as System | null,
     enemyCharge: 0.12, salvo: 0, shots: [] as Shot[], fired: 0,
   }
@@ -44,7 +45,13 @@ export function newDuel() {
 export type Duel = ReturnType<typeof newDuel>
 export const reserve = (d: Duel) => online(d.us, 'Reactor') && d.us.parts.Reactor.hp >= 2
 export const boost = (d: Duel, k: System) => reserve(d) && d.priority === k
-export const jumpReady = (d: Duel) => d.jump >= 1 && online(d.us, 'Bridge') && online(d.us, 'Reactor')
+export function gunPower(d: Duel) {
+  if (!online(d.us, 'Weapons')) return 0
+  if (!online(d.us, 'Reactor')) return 1
+  return boost(d, 'Weapons') ? 4 : reserve(d) ? 3 : 2
+}
+export const power = (d: Duel) => gunPower(d) * arsenal.length +
+  (d.priority && d.priority !== 'Weapons' && reserve(d) ? 4 : 0)
 export const ready = (d: Duel, i: number) => !d.result && online(d.us, 'Weapons') &&
   d.charges[i] >= 1 && (i !== 2 || d.ammo > 0)
 export const flightTime = 0.55
@@ -52,27 +59,36 @@ export const flightTime = 0.55
 // Announce the attack before it launches. The attack sequence cycles through
 // all four systems. The current lock stays fixed in flight.
 const orders: [System, number][] = [
-  ['Shields', 1], ['Weapons', 0], ['Reactor', 2], ['Bridge', 0],
+  ['Reactor', 2], ['Shields', 1], ['Weapons', 0], ['Bridge', 0],
   ['Shields', 3], ['Reactor', 0], ['Weapons', 2], ['Bridge', 1],
 ]
 export function incoming(d: Duel) {
   const [target, slot] = orders[d.salvo % orders.length]
   return { target, slot }
 }
-export function fire(d: Duel): Event | undefined {
-  if (!ready(d, d.slot)) return
-  d.started = true
-  d.paused = false
-  d.charges[d.slot] = 0
-  if (d.slot === 2) d.ammo--
+function launch(d: Duel, slot: number, target: System): Event {
+  d.charges[slot] = 0
+  if (slot === 2 && --d.ammo === 0) d.locks[slot] = null
   const miss = !online(d.us, 'Bridge') && d.fired % 2 === 0
   d.fired++
-  const shot = { enemy: false, slot: d.slot, target: d.target, left: flightTime, miss }
+  const shot = { enemy: false, slot, target, left: flightTime, miss }
   d.shots.push(shot)
-  return { type: 'shot', shot, text: arsenal[shot.slot].name + ' away' }
+  return { type: 'shot', shot, text: arsenal[slot].name + ' away' }
 }
-export function jump(d: Duel) {
-  if (!d.result && jumpReady(d)) d.result = 'Escaped'
+export function fire(d: Duel, slot = d.slot): Event | undefined {
+  if (!ready(d, slot)) return
+  d.started = true
+  d.paused = false
+  return launch(d, slot, d.target)
+}
+// Each gun holds its own solution. Changing the manual aim leaves it intact.
+export function toggleLock(d: Duel, slot: number) {
+  if (d.result || (slot === 2 && !d.ammo)) return
+  d.locks[slot] = d.locks[slot] ? null : d.target
+  if (!d.started) {
+    d.started = true
+    d.paused = false
+  }
 }
 function impact(d: Duel, shot: Shot) {
   if (shot.miss) return 'Evaded'
@@ -128,10 +144,11 @@ export function advance(d: Duel, elapsed: number): Event[] {
     d.time += dt
     restore(d, d.us, dt)
     restore(d, d.them, dt)
-    if (online(d.us, 'Bridge') && online(d.us, 'Reactor'))
-      d.jump = Math.min(1, d.jump + dt * (boost(d, 'Bridge') ? 1.8 : 1) / 28)
-    for (let i = 0; i < arsenal.length; i++)
+    for (let i = 0; i < arsenal.length; i++) {
       d.charges[i] = Math.min(1, d.charges[i] + dt * rate(d.us) * (boost(d, 'Weapons') ? 1.4 : 1) / arsenal[i].seconds)
+      const target = d.locks[i]
+      if (target && ready(d, i)) events.push(launch(d, i, target))
+    }
     d.enemyCharge += dt * rate(d.them) / 3.15
     if (d.enemyCharge >= 1) {
       const miss = (!online(d.them, 'Bridge') && d.salvo % 2 === 0) || (boost(d, 'Bridge') && d.salvo % 3 === 0)
@@ -143,7 +160,15 @@ export function advance(d: Duel, elapsed: number): Event[] {
     }
     for (const shot of d.shots) {
       shot.left -= dt
-      if (shot.left <= 0) events.push({ type: 'impact', shot, text: impact(d, shot) })
+      if (shot.left <= 0) {
+        const ship = shot.enemy ? d.us : d.them
+        const before = ship.hull
+        const operating = online(ship,shot.target)
+        const intact = ship.parts[shot.target].hp > 0
+        const text = impact(d, shot)
+        const disabled = (operating && !online(ship,shot.target)) || (intact && !ship.parts[shot.target].hp)
+        events.push({ type: 'impact', shot, text, breach: ship.hull < before, disabled })
+      }
       if (d.result) break
     }
     if (d.shots[0]?.left <= 0) d.shots = d.shots.filter(s => s.left > 0)

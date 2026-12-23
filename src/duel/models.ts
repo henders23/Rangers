@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import type { System } from './combat.ts'
 declare const DUEL_MODELS: Record<string, string> | undefined
-export const centers = [[372, 393], [916, 247]]
+export const centers = [[340, 316], [907, 245]]
 const pins: Record<System, [number,number,number]>[] = [
   { Bridge: [0,0.081,-0.115], Weapons: [-0.042,0.069,0.191], Reactor: [-0.14,0,-0.225], Shields: [-0.175,0.017,0.005] },
   { Bridge: [0,0.115,-0.1], Weapons: [0.012,0.018,0.276], Reactor: [0,0.076,-0.32], Shields: [-0.075,0.025,0.03] },
@@ -48,9 +48,9 @@ export async function models(canvas: HTMLCanvasElement, place: (side: number, k:
     const { scene: hull } = await loadHull(id)
     const pivot = new T.Group()
     pivot.position.set(centers[i][0],720-centers[i][1],0)
-    pivot.rotation.set(i ? 0.65 : 0.51, i ? 1.025 : 1.095,i ? -0.081 : -0.044,'ZXY')
-    const scale = i ? 606 : 611
-    pivot.scale.set(scale,scale*1.07,scale)
+    // Equal foreshortening of all three axes in the orthographic projection.
+    pivot.rotation.set(Math.asin(1 / Math.sqrt(3)), Math.PI / 4, 0, 'ZXY')
+    pivot.scale.setScalar(i ? 603 : 660)
     scene.add(pivot)
     pivot.add(hull)
     hull.traverse(o=>{
@@ -132,23 +132,15 @@ export async function models(canvas: HTMLCanvasElement, place: (side: number, k:
     })
   }
   draw()
-  const rest = hulls.map(h=>h.rotation.clone())
-  let raf = 0
-  const update = () => { if (!raf) raf=requestAnimationFrame(()=>{raf=0;draw()}) }
-  const reset = (i:number) => {hulls[i].rotation.copy(rest[i]); update()}
-  canvas.onpointerdown = e=>{
-    const b = canvas.getBoundingClientRect()
-    const side = Number((e.clientX-b.left)/b.width*1280 > 305 + (e.clientY-b.top)/b.height*720)
-    const start = hulls[side].rotation.clone()
-    canvas.setPointerCapture(e.pointerId)
-    canvas.onpointermove = m=>{
-      const rot = hulls[side].rotation
-      rot.y = start.y + (m.clientX-e.clientX)*0.009
-      rot.x = T.MathUtils.clamp(start.x + (m.clientY-e.clientY)*0.008,-1.25,1.25)
-      update()
-    }
-    canvas.onlostpointercapture=()=>{canvas.onpointermove=null}
-  }
-  canvas.ondblclick=()=>{reset(0);reset(1)}
-  return () => {reset(0);reset(1)}
+  // Snapshot the hull alpha while the WebGL drawing buffer is still valid.
+  const mask = document.createElement('canvas')
+  mask.width = canvas.width
+  mask.height = canvas.height
+  const baked = mask.getContext('2d', { willReadFrequently: true })!
+  baked.drawImage(canvas, 0, 0)
+  // Exhaust glows are translucent. Keep them out of detached armour plates.
+  const image = baked.getImageData(0,0,mask.width,mask.height)
+  for (let i=3; i<image.data.length; i+=4) if (image.data[i]<240) image.data[i]=0
+  baked.putImageData(image,0,0)
+  return mask
 }

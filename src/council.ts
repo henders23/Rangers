@@ -144,7 +144,7 @@ export const councils: Record<string, Council> = {
       { dept: E, title: 'Cut his launch’s fuel line',
         lines: ['There’s a yard hand on that yacht who owes me. His launch’ll cough a bit before it catches.', 'I’ve a cousin in his engine room. Well. I’ve a cousin that is his engine room.'],
         ship: { drain: 1 }, squad: { hp: 1 }, against: [S, 'Your cousin will be blamed.'],
-        after: 'It’s done by dinner. The yard hand wants a berth on Vanguard, and he’s already packed.' },
+        after: 'It’s done by dinner. The yard hand wants a berth on Mantis, and he’s already packed.' },
     ],
   },
   muster: {
