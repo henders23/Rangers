@@ -13,7 +13,7 @@ import { signatures } from './signature.ts'
 // The new campaign's screens. Each one is a comic page, and the same nav runs across the top.
 export type Tab = '' | 'jobs' | 'lockers' | 'workshop'
 // Where you are, who you've sat down with, what you said to them, and what you're looking at in a locker.
-export type Place = { tab: Tab; talk: number; said: number; item: string }
+export type Place = { tab: Tab; talk: number; said: number; item: string; fitted?: Upgrade | 'hull' }
 type Tools = {
   btn: (action: string, label: string, cls?: string, disabled?: boolean) => string
   art: (name: string) => string
@@ -192,7 +192,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
   }
   function workshop() {
     const need = maxHull(g) - g.hull, can = Math.min(need, Math.floor(g.credits / 3))
-    return page('workshop', `<section class="shot window">${head('Workshop')}${says((need > 40 ? 'She’s got holes in her, Captain. I’ve put a mattress in one. It isn’t a good mattress.' : need ? 'Mind the floor. Some of it’s new. Some of it isn’t floor.' : 'Nothing’s falling off. I don’t like it. It’s never nothing.') + '<em>Sara Munoz, from the pipe</em>')}</section>
+    return page('workshop', `<section class="shot window">${head('Workshop')}${says((at.fitted ? fittedLine[at.fitted] : need > 40 ? 'She’s got holes in her, Captain. I’ve put a mattress in one. It isn’t a good mattress.' : need ? 'Mind the floor. Some of it’s new. Some of it isn’t floor.' : 'Nothing’s falling off. I don’t like it. It’s never nothing.') + '<em>Sara Munoz, from the pipe</em>')}</section>
       <div class="drawers"><section class="sheeted hull"><div><small>Hull</small><h2>${g.hull} of ${maxHull(g)}</h2><div class="gauge"><i style="width:${(100 * g.hull) / maxHull(g)}%"></i></div><p>It’s 3 CR a point, and she stops when the money does.</p></div>${btn('t-fix', need ? can ? 'Patch ' + can + ' · ' + cr(can * 3) : 'Can’t afford a plate' : 'Nothing to patch', 'go', !can)}</section>
       ${(Object.keys(upgrades) as Upgrade[]).map((k) => {
         const max = g.level[k] >= top, price = refit(g, k)
@@ -211,6 +211,13 @@ const parts: Record<Upgrade, [string, string]> = {
   armor: ['More plate', '+30 hull. It’s off three different navies and a hotel.'],
   guns: ['Faster loaders', 'Guns load 15% faster. Munoz says don’t ask what was in the way before.'],
   shield: ['Another shield coil', '+1 shield. It runs off the kettle’s circuit. You can’t have both.'],
+}
+// What Munoz says when you've just paid for something.
+const fittedLine: Record<Upgrade | 'hull', string> = {
+  hull: 'That’s the holes shut. I want the mattress back.',
+  armor: 'Thicker now. One plate still says “Pool this way”.',
+  guns: 'She loads quicker. Nobody stand behind her.',
+  shield: 'Coil’s in. No more tea, Captain.',
 }
 // What each of them is for, said once, at the first council.
 const post: Record<number, string> = { 0: 'you', 4: 'scout', 6: 'sapper' }
