@@ -91,6 +91,9 @@ function unit(name: string, pos: number, hp: number, hostile = false) {
     // Crane doesn't die. She has another appointment.
     gone: false,
     filed: false,
+    // Black-glass Husks shatter on death; Audit Trail marks a target for extra damage.
+    husk: false,
+    marked: false,
   }
 }
 export type Unit = ReturnType<typeof unit>
@@ -188,6 +191,9 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
     // What the squad keeps doing, and what the other side has been told about it.
     habits: { grenade: 0, watch: 0, melee: 0, long: 0 } as Record<Habit, number>,
     wise: undefined as Habit | undefined,
+    // Vohn's battle-cry (+2 squad damage this turn) and Black-Glass Husk shatter decks.
+    rally: false,
+    husks: false,
     // Reinforcements reach a deck on this round. Zero means none are coming.
     wave: 0,
     intel: false,
@@ -351,6 +357,7 @@ export function updateSight(t: Tactical) {
   for (const u of living(t, false))
     for (const p of fieldCells)
       if (distance(u.pos, p, field) <= Math.max(9, u.range) && visible(t, u.pos, p)) field.sight.add(p)
+  for (const e of t.units) if (e.hostile && e.hp && e.marked) field.sight.add(e.pos)
   for (const e of t.units) if (e.hostile && e.hp && field.sight.has(e.pos)) e.alert = true
 }
 
@@ -638,6 +645,32 @@ function showOff(t: Tactical, u: Unit, v: Unit | undefined, random: () => number
       else w.grenade = true
     }
   }
+  if (who === 12) {
+    u.ward = true
+    const near = squad.filter((w) => distance(u.pos, w.pos, t.field) <= 3)
+    for (const w of near) w.guard = true
+    const anchored = covered(t, u.pos) || (!!t.field && neighbors(t, u.pos).some((p) => t.field!.doors.includes(p)))
+    if (anchored) u.ap++
+    done = near.length + ' braced' + (anchored ? ' · +1 AP' : '')
+  }
+  if (who === 13) {
+    if (t.units.some((e) => e.inbound)) {
+      if (t.extraction && !t.raid) t.grace += 2
+      else if (t.wave) t.wave += 2
+    }
+    const all = living(t, true)
+    for (const e of all) {
+      e.marked = true
+      t.field?.sight.add(e.pos)
+    }
+    done = all.length + ' marked'
+  }
+  if (who === 14) {
+    t.rally = true
+    const shook = foes.filter((e) => distance(u.pos, e.pos, t.field) <= 5)
+    for (const e of shook) e.shaken = true
+    done = '+2 damage this turn' + (shook.length ? ' · ' + shook.length + ' shaken' : '')
+  }
   if (sig.free) u.ap++
   t.log = sig.line + (done ? ' ' + done + '.' : '')
 }
@@ -671,6 +704,16 @@ export function backing(t: Tactical, u: Unit) {
   }
   return bonus
 }
+// Two Coyotes sighting the same hostile from at least a right angle apart.
+export function crossfired(t: Tactical, u: Unit, v: Unit) {
+  if (u.hostile || !v.hostile || !t.field) return false
+  const ux = col(u.pos, t.field) - col(v.pos, t.field), uy = row(u.pos, t.field) - row(v.pos, t.field)
+  return living(t, false).some((w) => {
+    if (w === u || distance(w.pos, v.pos, t.field) > w.range || !visible(t, w.pos, v.pos)) return false
+    const wx = col(w.pos, t.field) - col(v.pos, t.field), wy = row(w.pos, t.field) - row(v.pos, t.field)
+    return ux * wx + uy * wy <= 0
+  })
+}
 export function shelter(t: Tactical, v: Unit) {
   if (v.hostile || !t.field) return 0
   const near = living(t, false).find((w) => w !== v && w.role === 'Shield' && distance(w.pos, v.pos, t.field) === 1)
@@ -693,6 +736,10 @@ export function shotDamage(t: Tactical, u: Unit, v: Unit) {
   let power = u.power + Number(u.leader && t.executed > 0)
   if (u.role === 'Assault' && d <= 3) power += 2
   if (flank && (u.path.includes('crossfire') || u.role === 'Marauder')) power += 2
+  if (!u.hostile && v.suppressed && d <= 3) power += 2
+  if (crossfired(t, u, v)) power++
+  if (!u.hostile && t.rally) power += 2
+  if (!u.hostile && v.marked) power += 2
   if (u.role === 'Seeker' && !covered(t, v.pos)) power++
   if (v.role === 'Titan' && d > 1 && !flank && !v.suppressed) power -= 2
   return Math.max(1, power)
@@ -701,7 +748,7 @@ export function shotDamage(t: Tactical, u: Unit, v: Unit) {
 export function chance(t: Tactical, u: Unit, v: Unit) {
   const d = distance(u.pos, v.pos, t.field)
   if ((u.range === 1 && !passable(t.field, u.pos, v.pos)) || d > u.range || !visible(t, u.pos, v.pos)) return 0
-  const bonus = heightAt(t.field, u.pos) > heightAt(t.field, v.pos) ? 12 : 0
+  const bonus = (heightAt(t.field, u.pos) > heightAt(t.field, v.pos) ? 12 : 0) + (crossfired(t, u, v) ? 10 : 0)
   const command = t.force === 'human' && linked(t, u) ? 15 :
     t.force === 'veyri' && d > 3 && linked(t, v) ? -20 : 0
   const base = command - (u.shaken ? 15 : 0) + (u.hostile ? (t.drill ? 89 : 95) - t.dismay : 105) + u.accuracy + backing(t, u) - shelter(t, v) - d * 5 + bonus - (u.suppressed ? 35 : 0)
@@ -725,6 +772,17 @@ function injure(t: Tactical, u: Unit, v: Unit, damage: number) {
   }
   if (v.hp) return
   if (u.hostile !== v.hostile && !v.yielded) u.kills++
+  // Black-glass Husks shatter on death, slicing unbraced neighbours.
+  if (v.husk && t.field) {
+    v.husk = false
+    const cut: string[] = []
+    for (const w of t.units) {
+      if (!w.hp || w === v || distance(w.pos, v.pos, t.field) !== 1 || heightAt(t.field, w.pos) !== heightAt(t.field, v.pos) || w.guard) continue
+      injure(t, v, w, 1)
+      cut.push(w.name)
+    }
+    if (cut.length) t.log += ' · Glass shards cut ' + cut.join(', ')
+  }
   if (v.yielded && !u.hostile) {
     // It works once. After that they know what kneeling gets them.
     if (!t.executed++) t.dismay += horror
@@ -786,11 +844,13 @@ function shoot(
   if (guard) v = guard
   const pin = attack === 'suppress' ? pinPower(u) : 0
   const hit = attack === 'melee' || attack === 'sure' || !!pin || (attack !== 'suppress' && random() * 100 < odds)
-  const raw = attack === 'melee' ? meleePower(u) : pin || shotDamage(t, u, meant) * (attack === 'sure' ? 2 : 1)
+  const breach = attack === 'melee' && !u.hostile ? (meant.suppressed ? 2 : 0) + (t.rally ? 2 : 0) + (meant.marked ? 2 : 0) : 0
+  const raw = attack === 'melee' ? meleePower(u) + breach : pin || shotDamage(t, u, meant) * (attack === 'sure' ? 2 : 1)
   const dmg = soak(v, guard || (v.ward && u.hostile) ? Math.ceil(raw / 2) : raw)
   if (!u.hostile && attack !== 'suppress') u.unseen = false
   if (!u.hostile && !attack && distance(u.pos, v.pos, t.field) > 6) t.habits.long++
   if (hit) {
+    if (!u.hostile && meant.marked) meant.marked = false
     if (v.role === 'Loader') v.soaked++
     injure(t, u, v, dmg)
     // A duelist finishes the stroke with the blade up.
@@ -968,15 +1028,18 @@ export function act(
   } else if (cmd === 'guard' && !u.guard) {
     u.guard = true
     t.log = u.name + ' braced until next turn.'
-  } else if (cmd === 'heal' && t.medkit && t.meds && u.role === 'Medic') {
-    const weak = living(t, false).sort((a, b) => a.hp / a.max - b.hp / b.max)[0]
-    if (weak.hp === weak.max) return
-    weak.hp = Math.min(weak.max, weak.hp + (specialist(u) ? 8 : 5))
+  } else if (cmd === 'heal' && canHeal(t, u)) {
+    const reach = u.role === 'Medic'
+    const pool = living(t, false).filter((x) => x.hp < x.max && (reach || distance(u.pos, x.pos, t.field) <= 1))
+    const weak = pool.sort((a, b) => a.hp / a.max - b.hp / b.max)[0]
+    if (!weak) return
+    const mend = reach ? (specialist(u) ? 8 : 5) : 3
+    weak.hp = Math.min(weak.max, weak.hp + mend)
     t.cues.push({ kind: 'heal', actor: t.selected, target: t.units.indexOf(weak) })
     t.medkit = false
     t.meds--
     u.support++
-    t.log = 'Field repair on ' + weak.name + '.'
+    t.log = (reach ? 'Field repair on ' : 'Field dressing on ') + weak.name + ' (+' + mend + ' HP).'
   } else return
   // Nobody misses that.
   if (cmd === 'grenade' || cmd === 'break' || cmd === 'execute') u.unseen = false
@@ -997,7 +1060,11 @@ export function act(
     if (next >= 0) t.selected = next
   }
 }
-// Two turns on one tile is long enough for somebody to work out the angle.
+export function canHeal(t: Tactical, u = active(t)) {
+  if (!u?.hp || u.hostile || !u.ap || !t.medkit || !t.meds || result(t)) return false
+  return living(t, false).some((x) => x.hp < x.max && (u.role === 'Medic' || distance(u.pos, x.pos, t.field) <= 1))
+}
+// Two turns in the same spot is long enough for somebody to work out the angle.
 export const patience = 2
 // The first shell is a guess. They correct from there.
 export const mortarPower = (t: Tactical) => 4 + Math.min(2, t.shells >> 1)
@@ -1010,7 +1077,8 @@ export const ranged = (t: Tactical) => {
 function range(t: Tactical) {
   const squad = living(t, false).filter((u) => !u.unseen)
   for (const u of squad) {
-    u.still = u.stood === u.pos ? u.still + 1 : 0
+    // Stepping one tile back and forth stays inside the bracket; relocate at least 2 tiles.
+    u.still = u.stood >= 0 && distance(u.stood, u.pos, t.field) <= 1 ? u.still + 1 : 0
     u.stood = u.pos
   }
   if (t.mortar >= 0) return
@@ -1039,6 +1107,11 @@ function bombard(t: Tactical, events: string[]) {
   t.shells++
   const taken = (v: Unit) => (v.guard ? Math.ceil(power / 2) : power)
   for (const v of victims) injure(t, by, v, taken(v))
+  if (t.field) {
+    const hit = new Set(cells.filter((p) => !t.walls.includes(p) && !t.field!.doors.includes(p)))
+    t.field.broken.push(...t.cover.filter((p) => hit.has(p)))
+    t.cover = t.cover.filter((p) => !hit.has(p))
+  }
   const ids = victims.map((v) => t.units.indexOf(v))
   t.cues.push({ kind: 'blast', actor: t.units.indexOf(by), from: by.pos, to: at, grenade: true, victims: ids, down: ids.filter((i) => !t.units[i].hp) })
   events.push(victims.length ? 'Mortar · ' + victims.map((v) => v.name + ' −' + soak(v, taken(v))).join(', ') : 'The mortar hits an empty floor')
@@ -1105,6 +1178,7 @@ function stalk(t: Tactical, e: Unit, random: () => number, events: string[]) {
 export function endTurn(t: Tactical, random = Math.random) {
   if (result(t)) return
   const events: string[] = []
+  t.rally = false
   for (const ranger of living(t, false)) ranger.shaken = false
   if (t.force === 'machine') {
     const damaged = living(t, true).filter((u) => u.hp < u.max && u.body !== 'human' && linked(t, u))

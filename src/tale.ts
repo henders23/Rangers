@@ -1,6 +1,7 @@
 import { engage, hullLeft, installBattery, type Battle } from './battle.ts'
 import { maxHull, maxShield, newGame, upgrades, type Campaign, type Mission, type Upgrade } from './campaign.ts'
 import { ransom } from './conduct.ts'
+import { favourite, habits } from './rival.ts'
 import { eligible, profiles, recovery, settleSquad } from './roster.ts'
 import { strike, type Tactical } from './tactics.ts'
 import type { StoryPlan } from './operations.ts'
@@ -390,10 +391,21 @@ export function land(g: Campaign, id: string): Tactical {
   // Everybody knows what they're fighting for.
   if (g.tale!.truth === 'truth') for (const u of t.units) if (!u.hostile) u.accuracy += 5
   const foes = t.units.filter((u) => u.hostile)
+  // Black-glass Husks were one of each before; they shatter when dropped.
+  if (id === 'tale-post' || id === 'tale-call' || id === 'tale-seal' || id === 'tale-relay' || id === 'tale-heart' || id === 'tale-stand') {
+    t.husks = true
+    foes.forEach((u, i) => {
+      u.body = (['human', 'veyri', 'drone'] as const)[i % 3]
+      u.husk = true
+      u.intel = 'Black-glass Husk. Shatters on death, dealing 1 shard damage to unbraced adjacent units.'
+    })
+  }
+  // Living opponents without a nearby officer will drop their weapons if hurt badly enough.
+  if (!t.husks && t.force !== 'machine' && t.force !== 'security') t.nerve = 0.42
+  // From Act 2 onward, the Caretaker watches your habits and briefs the other side.
+  if (g.tale!.mission >= 4 && story[id]) t.wise = favourite(g.rival)
   if (id === 'tale-post') {
     const { plan } = g.tale!
-    // They were one of each, before.
-    foes.forEach((u, i) => (u.body = (['human', 'veyri', 'drone'] as const)[i % 3]))
     if (plan === 'bag') {
       t.meds += 2
       for (const u of t.units) if (!u.hostile) u.speed--
@@ -424,8 +436,6 @@ export function land(g: Campaign, id: string): Tactical {
   }
   if (id === 'tale-heart' || id === 'tale-stand') {
     const { plan, pods } = g.tale!
-    // One of each, before the glass got into them.
-    foes.forEach((u, i) => (u.body = (['human', 'veyri', 'drone'] as const)[i % 3]))
     // Rusk's crew turned out their pockets.
     if (pods === 'covered') t.meds += 2
     if (id === 'tale-heart' && plan === 'blank') {
@@ -485,6 +495,10 @@ export function comeHome(g: Campaign, id: string, won: boolean, from: { battle?:
   let prisoners = 0
   const hurt: number[] = []
   if (from.tactical) {
+    // Remember how the squad fights so the Caretaker can counter stale habits from Act 2 onward.
+    if (habits.some((k) => from.tactical!.habits[k])) {
+      for (const k of habits) g.rival.file[k] = Math.floor(g.rival.file[k] / 2) + from.tactical.habits[k] * (k === 'grenade' ? 2 : 1)
+    }
     // Nobody out here trades wounded for money, so that part of the old rules stays home.
     const purse = g.credits
     for (const line of settleSquad(g, from.tactical, won)) if (line.hurt) hurt.push(line.id)

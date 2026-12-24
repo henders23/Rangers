@@ -4,15 +4,14 @@ A brief for whoever draws next, person or agent. Written 24 December 2026, again
 
 | Part of the game | State |
 | --- | --- |
-| Opening, Missions 1 to 6 | Drawn |
-| Mission 7, opening | Drawn, except the last page |
-| Rest of Missions 7 to 9 | **27 pictures needed**, listed below |
-| Missions 10 to 12 | Being written. Add them under [Act 4](#act-4-missions-10-to-12) |
+| Opening, Missions 1 to 7, Mission 8 opening | Drawn |
+| Rest of Missions 8 to 9 | **15 pictures needed**, listed below |
+| Missions 10 to 12 | **22 pictures needed**, listed under [Act 4](#act-4-missions-10-to-12) |
 | Older pictures on briefing and result screens | [Replace when there's time](#later-the-older-pictures) |
 
 Until a page is drawn, the game shows two portraits talking, so nothing is broken and pages can be done one at a time.
 
-To check this list against the game, look in `src/act3.ts`. A beat with `cast:` in it is an undrawn page.
+To check this list against the game, look in `src/act3.ts` and `src/act4.ts`. A beat with `cast:` in it is an undrawn page.
 
 ## What it has to look like
 
@@ -51,53 +50,13 @@ Send `art/comic-cast.jpg` with every request. It has a labelled face for everybo
 
 Kestrel 9 herself is `art/ships/kestrel-9-exterior.webp`, and `public/comic/cover.webp` shows her with her name on.
 
-## Act 3: Missions 7 to 9
+## Act 3: Missions 8 to 9 (remaining)
 
 Each table is one set in `src/act3.ts`, in the order it's read. "File" is the name to save under in `public/comic/`. "Cut" is a page layout from `cuts` in `src/pages.ts`, and "whole page" means `scene(...)`. The layouts are suggestions.
 
 The words are already in `src/act3.ts`. Keep them as they are.
 
-**Priority:** if you can only draw a few, do `borrow`, `facing` and `allradios` first. They're the three big moments.
-
-### `forge`, last page. Everybody is about to shoot at them
-
-| File | Shape | Page | Picture |
-| --- | --- | --- | --- |
-| `helm` | 16:9 | Whole page | Sira at the controls looks back over her shoulder. Brack leans on her seat with a mug, unimpressed. Through the windscreen, clean white ships on one side and boxy green robot ships on the other all turn their guns this way, lit by the burning forge |
-
-### `furnace`. Why the Star-Forge is dying
-
-Page: cut `bigRight`, in this order.
-
-| File | Shape | Picture |
-| --- | --- | --- |
-| `reactor` | 3:2 | Juno jabs a finger at a wall of old dials in the furnace hall. The Assessor stands stiffly behind her, looking the other way |
-| `invoices` | 3:2 | Tally holds a long strip of paper up to the Assessor, who is three times its height. Robot clerks at their desks have stopped to stare |
-| `controls` | 1:1 | The forge's great control desk, split open. Black glass has grown through it like roots, and has been there a long time. The Assessor's lamp lights it. Brack crouches to look, hand on his rifle |
-
-### `price`. The Synths want to borrow Grist
-
-Pages: `form` and `borrow` side by side in cut `pair`, then `ladder` as a whole page.
-
-| File | Shape | Picture |
-| --- | --- | --- |
-| `form` | 1:1 | The Assessor pulls open one of its own chest drawers, and a paper form unrolls across the floor to Brack's boots |
-| `borrow` | 1:1 | **Priority.** The Assessor looks down at Grist, who holds its tiny notebook in both huge hands. Rows of robot clerks lean in to see. It should be touching, not a joke |
-| `ladder` | 16:9 | Kestrel 9's boarding ramp. Teller, close up, rounds on Brack, furious. Far behind them Grist waits alone between two tall Synths, small for once |
-
-### `ringcity`. Castigon's guns turn on their own admiral
-
-Grist may be away from here until Mission 9, so **keep Grist out of every Mission 8 picture**.
-
-Pages: `castigon` as a caption picture, then the other four in cut `zagzig`.
-
-| File | Shape | Picture |
-| --- | --- | --- |
-| `castigon` | 16:9 | Wide view of a battered city built as a ring round a pale tan planet, with a bite taken out of it by an old war. Thousands of lit windows, huge guns along the rim, and one grand old hotel. Kestrel 9 is small in the lower left. Leave the top left dark for the captions. Replaces `world-ring` in this beat only; the map still uses that file |
-| `hoteltalk` | 3:2 | A steel corridor on Kestrel 9, with a polished wooden hotel door riveted into the wall. Moth points at it. Dutch puts a finger to her lips. The door is in `hoteldoor.webp` |
-| `wraycall` | 2:1 | Wray's tired face, huge and pale blue, on the bridge screen. Brack looks up at her, seen from behind, arms folded |
-| `gunsturn` | 2:1 | Juno turns from an orange radar screen, alarmed. Yale stares out of the window, where a row of enormous guns is swinging round, all the same way |
-| `tidying` | 3:2 | Pell alone in a dark gun-control room, hands folded, far too calm. Small screens behind him each show a gun. Thin black glass threads creep over one shoulder of his spotless uniform |
+**Priority:** if you can only draw a few, do `facing` and `allradios` first. They're the two remaining big Act 3 moments. (Grist may be away from Mission 8 until Mission 9, so **keep Grist out of every Mission 8 picture**.)
 
 ### `gridkey`. The key's out, but two guns are still awake
 
@@ -165,7 +124,7 @@ Eleven years ago Brack was told to switch off a call for help. This time he does
 | --- | --- | --- |
 | `harvester` | 16:9 | A black moon, cracked with dull red light, hanging over two hundred tiny drifting boats with their lights out. Leave the top left dark for the captions |
 | `leaveiton` | 3:2 | **Priority.** Juno's hand on the volume dial of a radio covered in blinking call lights. Brack's gauntlet is over hers, stopping it. The same angle as `picket`, the other way round |
-| `kettle` | 3:2 | Brack at the bridge window with a mug, the Harvester filling the glass |
+| `mug` | 3:2 | Brack at the bridge window with a mug, the Harvester filling the glass |
 
 ### `relay`. An old mast on a moonlet
 
