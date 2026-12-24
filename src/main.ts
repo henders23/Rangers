@@ -2199,11 +2199,13 @@ function redraw() {
     // Pressing something on a page keeps your place on it. A new page starts at the top.
     const leaf = [g.tale.step, !!g.tale.news, place.tab, place.talk, place.tab === 'lockers' && selectedRanger].join()
     const top = leaf === lastLeaf ? ui.querySelector('.aboard')?.scrollTop ?? 0 : 0
+    const turned = leaf !== lastLeaf
     lastLeaf = leaf
     warm(coming(g))
     ui.innerHTML = aboard(g, place, selectedRanger, { btn, art: (name) => name.startsWith('/') ? name : art(name), gear: icon(Settings) }) +
       (panel ? `<div class="scrim over"><section class="panel">${modal()}</section></div>` : '')
     ui.querySelector('.aboard')?.scrollTo(0, top)
+    if (turned) ui.querySelector('.aboard')?.classList.add('turned')
     return
   }
   if (panel === 'explore' || panel === 'research') {

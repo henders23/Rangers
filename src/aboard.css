@@ -172,6 +172,7 @@
   box-shadow: 3px 3px 0 var(--ink);
   text-align: left;
   font-size: max(15px, calc(var(--u) * 18.5));
+  text-wrap: pretty;
   line-height: 1.2;
   text-transform: uppercase;
 }
@@ -190,7 +191,7 @@
 .shot > .low {
   left: 14px;
   bottom: 14px;
-  max-width: min(var(--u) * 480, 100% - 28px);
+  max-width: min(var(--u) * 560, 100% - 28px);
 }
 .tagged {
   position: absolute;
@@ -453,6 +454,11 @@
 /* Aftermath */
 .aboard.after {
   grid-template: 1fr auto / 1.5fr 1fr 1fr;
+}
+/* Three frames across leaves less room for the words. */
+.aboard.after.n2 .says {
+  padding-inline: calc(var(--u) * 13);
+  font-size: max(14px, calc(var(--u) * 17));
 }
 .aboard.after.n1 {
   grid-template: 1fr auto / 1.8fr 1fr;
@@ -930,4 +936,29 @@ body:has(.aboard.workshop) canvas.bridge {
 }
 .aboard.after:has(> .runners) {
   grid-template-rows: auto 1fr auto;
+}
+
+/* A new page goes down a frame at a time, then the words. Pressing something on it doesn't start it again. */
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.still) .aboard.turned :is(.shot, .idea, .task, .drawers > .sheeted, .doll, .stash, .chart) {
+    animation: laid 0.26s calc(var(--n, 0) * 70ms) cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  }
+  body:not(.still) .aboard.turned .words {
+    animation: laid 0.2s calc(160ms + var(--n, 0) * 130ms) both;
+  }
+  .turned :is(.shot, .idea, .task, .sheeted):nth-child(2) {
+    --n: 1;
+  }
+  .turned :is(.shot, .idea, .task, .sheeted):nth-child(3) {
+    --n: 2;
+  }
+  .turned :is(.shot, .idea, .task, .sheeted):nth-child(n + 4) {
+    --n: 3;
+  }
+}
+@keyframes laid {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--u) * 14));
+  }
 }
