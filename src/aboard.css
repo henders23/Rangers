@@ -143,8 +143,8 @@
 }
 /* A balloon needs headroom, so the picture starts lower and fades up into it. */
 .shot:has(> .words) > img {
-  inset: calc(var(--u) * 64) 0 0;
-  height: calc(100% - var(--u) * 64);
+  inset: calc(var(--u) * 72) 0 0;
+  height: calc(100% - var(--u) * 72);
   mask-image: linear-gradient(transparent, #000 calc(var(--u) * 70));
 }
 .shot:has(> .words) {
@@ -168,6 +168,9 @@
   border: 2px solid var(--ink);
   box-shadow: 3px 3px 0 var(--ink);
   text-align: left;
+  font-size: max(15px, calc(var(--u) * 18.5));
+  line-height: 1.2;
+  text-transform: uppercase;
 }
 .shot > :is(.head, .note, .says) {
   position: absolute;
@@ -215,6 +218,9 @@
   border-radius: max(20px, calc(var(--u) * 26));
   text-align: center;
   text-wrap: balance;
+  font-size: max(15px, calc(var(--u) * 19));
+  line-height: 1.2;
+  text-transform: uppercase;
 }
 .aboard .shot > .says {
   position: absolute;

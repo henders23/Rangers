@@ -226,6 +226,12 @@
   height: 100%;
   fill: #fbf7ea;
 }
+/* One ink line round the balloon and its tail together. */
+.spoken .utter,
+.chat .bubble {
+  --line: calc(var(--u) * 1.6);
+  filter: drop-shadow(var(--line) 0 0 var(--ink)) drop-shadow(calc(var(--line) * -1) 0 0 var(--ink)) drop-shadow(0 var(--line) 0 var(--ink)) drop-shadow(0 calc(var(--line) * -1) 0 var(--ink));
+}
 .spoken .speech {
   position: absolute;
   margin: 0;
