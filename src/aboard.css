@@ -944,7 +944,7 @@ body:has(.aboard.workshop) canvas.bridge {
     animation: laid 0.26s calc(var(--n, 0) * 70ms) cubic-bezier(0.2, 0.8, 0.3, 1) both;
   }
   body:not(.still) .aboard.turned .words {
-    animation: laid 0.2s calc(160ms + var(--n, 0) * 130ms) both;
+    animation: said 0.2s calc(160ms + var(--n, 0) * 130ms) both;
   }
   .turned :is(.shot, .idea, .task, .sheeted):nth-child(2) {
     --n: 1;
@@ -956,9 +956,22 @@ body:has(.aboard.workshop) canvas.bridge {
     --n: 3;
   }
 }
-@keyframes laid {
+/* The pictures never fade, so a slow machine shows a page and not a blank. */
+@keyframes said {
   from {
     opacity: 0;
+  }
+}
+@keyframes laid {
+  from {
     transform: translateY(calc(var(--u) * 14));
   }
+}
+
+/* What a thing is, big enough to read from the bunk. */
+.aboard .facts > div > p {
+  font-size: max(15px, calc(var(--u) * 20));
+}
+.aboard .facts h2 {
+  font-size: calc(var(--u) * 34);
 }
