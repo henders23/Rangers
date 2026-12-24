@@ -167,19 +167,19 @@ export const thirtyTwo: Beat[] = [
   ...drawn(newestHand),
 ]
 
-const u = (n: number) => `calc(var(--u) * ${n})`
+export const u = (n: number) => `calc(var(--u) * ${n})`
 // The panels up to this one are inked. The rest are still pencil.
+// Lines arrive in the order they are said.
+export const utter = (s: Speech, n: number) => `<div class="utter" style="--beat:${(0.35 + n * 1.1).toFixed(2)}s">
+        ${s.tail ? `<svg viewBox="0 0 1600 900" aria-hidden="true"><polygon points="${s.tail.map((p) => p.join()).join(' ')}"/></svg>` : ''}
+        <p class="speech ${s.kind ?? ''}" style="left:${u(s.at[0])};top:${u(s.at[1])};width:${u(s.width)}">${s.text}</p></div>`
 export function speechPage(panels: Panel[], chapter: number, tools: string) {
   return `<div class="sheet strip spoken${panels.length === 1 ? ' whole' : ''}"><div class="page">${panels.map(({ art, alt, box: [x, y, w, h], speech, focus }, i) => {
     const place = `left:${u(x)};top:${u(y)};width:${u(w)};height:${u(h)}`
     if (i > chapter) return `<section class="frame blank" style="${place}"></section>`
     const now = i === chapter
-    // Lines arrive in the order they are said.
-    const beat = (n: number) => `--beat:${(0.35 + n * 1.1).toFixed(2)}s`
     return `<section class="frame${now ? ' now' : ''}" style="${place}"><img src="${art}" alt="${alt}"${focus ? ` style="object-position:${focus}"` : ''}></section>
-      <div class="lines${now ? ' now" aria-live="polite' : ''}">${speech.map((s, n) => `<div class="utter" style="${beat(n)}">
-        ${s.tail ? `<svg viewBox="0 0 1600 900" aria-hidden="true"><polygon points="${s.tail.map((p) => p.join()).join(' ')}"/></svg>` : ''}
-        <p class="speech ${s.kind ?? ''}" style="left:${u(s.at[0])};top:${u(s.at[1])};width:${u(s.width)}">${s.text}</p></div>`).join('')}</div>`
+      <div class="lines${now ? ' now" aria-live="polite' : ''}">${speech.map(utter).join('')}</div>`
   }).join('')}
     <div class="openingTools">${tools}</div></div></div>`
 }

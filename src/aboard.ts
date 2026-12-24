@@ -2,6 +2,7 @@ import { maxHull, upgrades, type Campaign, type Upgrade } from './campaign.ts'
 import { ransom } from './conduct.ts'
 import { doing, folk, lockers, quip, scene, topic, waiting, type Line } from './mess.ts'
 import { portrait, view } from './pages.ts'
+import { briefPage, briefs, picturesOf, ringing } from './briefs.ts'
 import { equipment, kit, profiles, ranks, recovery, stats } from './roster.ts'
 import { weapons } from './soldierMotion.ts'
 import { aftermath, chapters, decisions, setbacks, teaser, type Told } from './missions.ts'
@@ -15,7 +16,7 @@ import { starmap } from './starmap.ts'
 // The new campaign's screens. Each one is a comic page, and the same nav runs across the top.
 export type Tab = '' | 'map' | 'jobs' | 'lockers' | 'workshop'
 // Where you are, who you've sat down with, what you said to them, and what you're looking at in a locker.
-export type Place = { tab: Tab; talk: number; said: number; item: string; fitted?: Upgrade | 'hull' }
+export type Place = { tab: Tab; talk: number; said: number; item: string; fitted?: Upgrade | 'hull'; call?: boolean }
 type Tools = {
   btn: (action: string, label: string, cls?: string, disabled?: boolean) => string
   art: (name: string) => string
@@ -39,7 +40,7 @@ const lent = (g: Campaign) => (boarders(g.tale!).includes(3) ? [] : ['brack4', '
 export function coming(g: Campaign) {
   const t = g.tale!, c = chapters[t.mission]
   const faces = t.step === 'table' ? c.plans.flatMap((id) => [view(plans[id].who, plans[id].line), view(...plans[id].minds)]) : waiting(t).flatMap((id) => [...facing(scene(id, t)?.lines ?? [], lent(g)), view(Number(id), doing[Number(id)] ?? '')])
-  return [...new Set([c.picture, c.gap.picture, c.hard?.picture, 'mess', ...faces])].filter((name): name is string => !!name)
+  return [...new Set([...(ringing(t) ? picturesOf(briefs[t.mission]) : []), c.picture, c.gap.picture, c.hard?.picture, 'mess', ...faces])].filter((name): name is string => !!name)
 }
 export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear }: Tools) {
   const t = g.tale!
@@ -79,7 +80,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
       return page('after n1', shot(image(chapter.picture), head(p.title), 'big') + frame(p.minds) +
         foot('', btn('t-plan:', 'Back to the table', 'plain') + btn('t-go:' + chapter.first, 'Take her in', 'go')))
     }
-    return page('moot', `<header class="opener"><h1>Ship’s council</h1>${mug(Brack)}<p>“${chapter.council}”</p></header>` +
+    return page('moot', `<header class="opener"><h1>Ship’s council</h1>${mug(Brack)}<p>“${chapter.council}”</p>${briefs[t.mission] ? btn('t-call', 'The job again', 'plain') : ''}</header>` +
       `<div class="spread n3">${chapter.plans.map((id) => {
         const p = plans[id], own = p.who === Brack
         // The first council's also where you find out who they are.
@@ -220,6 +221,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
       }).join('')}</div>`)
   }
   if (t.news) return news()
+  if (ringing(t) || (at.call && briefs[t.mission])) return briefPage(briefs[t.mission], chapter.title, art, btn('t-brief', at.call ? 'Back to the table' : 'Take the job'))
   if (at.tab === 'map') return page('starmap', starmap(g, at.item, { btn, image, mug, price: cr, gist: (j) => j.gist ?? gist[j.id], trick: (id) => [trick[id] ?? '', sideJob(id)?.joins === undefined ? '' : `<b>${profiles[sideJob(id)!.joins!].name}</b> joins your squad.`].join(' ').trim(), home }))
   if (at.tab === 'lockers') return locker()
   if (at.tab === 'workshop') return workshop()

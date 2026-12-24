@@ -1,0 +1,101 @@
+/* The big screen on the bridge, with somebody on it asking for something. */
+.brief .wall {
+  position: absolute;
+  inset: 0 0 auto;
+  aspect-ratio: 16 / 9;
+  background: radial-gradient(circle at 48% 32%, #17414a, #071318 62%);
+}
+.strip.brief .wall > .bridge {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.strip.brief .wall > .planet {
+  position: absolute;
+  left: 11%;
+  top: 13%;
+  width: 21%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+.brief .place {
+  position: absolute;
+  left: 11%;
+  top: 11%;
+  color: #ffca56;
+  font: 400 calc(var(--u) * 24) / 1.1 var(--head);
+  text-transform: uppercase;
+}
+.brief .caller {
+  position: absolute;
+  left: 36%;
+  top: 8.5%;
+  width: 26%;
+  height: 48%;
+  overflow: hidden;
+  border: calc(var(--u) * 4) solid #0b2229;
+}
+.strip.brief .caller img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 12%;
+}
+.brief .caller b {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  padding: calc(var(--u) * 5) calc(var(--u) * 12) calc(var(--u) * 14);
+  background: #ffca56;
+  color: var(--ink);
+  font: 400 calc(var(--u) * 21) / 1.1 var(--head);
+  text-transform: uppercase;
+}
+/* The screen's own lines, over whatever's on it and under whoever's in front. */
+.brief .wall > i {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(#0003 0 2px, transparent 2px 5px), linear-gradient(105deg, #bff4ff14 20%, transparent 45%);
+}
+.brief .docket {
+  position: absolute;
+  inset: auto calc(var(--u) * 24) calc(var(--u) * 27);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 46);
+  padding: calc(var(--u) * 14) calc(var(--u) * 20);
+  background: #0d0d12f0;
+  color: var(--bone);
+}
+.brief .docket h1 {
+  color: #ffca56;
+  font: 400 calc(var(--u) * 40) / 1 var(--head);
+  text-transform: uppercase;
+}
+.brief dl {
+  display: flex;
+  gap: calc(var(--u) * 40);
+  margin: 0;
+}
+.brief dt {
+  color: #b8ac92;
+  font: 400 max(11px, calc(var(--u) * 17)) / 1.2 var(--head);
+  text-transform: uppercase;
+}
+.brief dd {
+  margin: 0;
+  font: italic 700 max(12px, calc(var(--u) * 24)) / 1.2 var(--hand);
+}
+.strip.brief .openingTools {
+  position: static;
+  margin-left: auto;
+}
+.strip.brief .openingTools button {
+  background: #f26437;
+  border-color: var(--ink);
+  color: var(--ink);
+}
