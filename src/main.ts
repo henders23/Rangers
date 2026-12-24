@@ -113,6 +113,7 @@ import './sea.css'
 import './mobile.css'
 import './print.css'
 import '@fontsource/saira-stencil-one/latin.css'
+import './grit.css'
 import './aboard.css'
 import {
   createElement,
@@ -150,6 +151,7 @@ import {
   Navigation,
   Eye,
   HeartPulse,
+  Package,
   BedDouble,
   ChevronsUp,
   DoorOpen,
@@ -341,8 +343,13 @@ function begin(saved?: Campaign) {
   stage = ''
   panel = ''
   selectedRanger = 0
+  let cut = false
+  try {
+    cut = !!localStorage.getItem(taleKey + '-out')
+  } catch {}
   save()
   render()
+  if (cut) feedback('The game closed with a job half done, so it never happened.')
 }
 // Orders given aboard, in the new campaign. Anything else on this list belongs to the old one.
 const shared = ['', 'settings', 'controls', 'light', 'contrast', 'cinema', 'warn', 'still', 'audio', 'bind', 'defaults', 'export', 'titleScreen', 'gear', 'weapon', 'train', 'retrain']
@@ -2291,13 +2298,13 @@ function ordersStrip(b: Battle) {
       !canDodge(b),
       'Evade a heavy salvo',
     ) +
-    btn(
+    (g.tale ? '' : btn(
       'boarding',
       board ? 'Board ship' : b.disable ? 'Taking alive' : 'Take alive',
       board ? 'alert' : b.disable ? 'active' : '',
       b.deployed || !ready(g) || (!board && b.captureOnly),
       'Disable weapons and shields, then breach the hull',
-    ) +
+    )) +
     (b.flight.length + b.allies.length ? btn('squadron', 'Fleet ' + (b.flight.length + b.allies.length)) : '') +
     (b.call.id >= 0
       ? btn(
@@ -2578,6 +2585,7 @@ function renderTactics(t: Tactical) {
       : t.green ? 'Serve the notice' : ''
   const carrying = t.carrier >= 0
   const fetch = deckPlan(t)?.fetch
+  const cargo = fetch ? Package : HeartPulse
   const raidGoal = t.plan === 'ninth' ? 'Reach Tolliver' : t.raid === 'sabotage' ? (t.plan === 'scrap' ? 'Cut clamp ' : 'Disable relay ') + (t.recorder >= 0 ? '1' : '2') + '/2'
     : t.raid === 'hunt' ? 'Kill the Captain'
     : t.raid === 'hostage' ? (fetch ? (carrying ? 'Carry it out' : 'Get ' + fetch) : carrying ? 'Extract hostage' : 'Free hostage') : ''
@@ -2737,7 +2745,7 @@ function renderTactics(t: Tactical) {
         v?.yielded
           ? `<span class="yielded">${v.bound ? 'Prisoner' : 'Hands up'}</span>`
           : v
-          ? `<span style="--hp:${100 * v.hp / v.max}%">${hazard ? icon(Zap) : ''}${v.hostile ? (v.suppressed ? icon(Zap) : v.leader ? '<i class="gold">★</i>' : '') + '<em>' + (v.role === adjuster ? 'Crane' : t.green === 'Docker' ? 'Docker' : t.crew?.[v.role] ?? v.role) + '</em>' : ''}${v === spotter ? icon(Crosshair) : ''}${v.watch ? icon(Eye) : ''}${v.id >= 0 && t.carrier === v.id ? icon(HeartPulse) : ''}${v.hp} ${flank ? icon(ArrowUpRight) : covered(t, p) || v.guard ? icon(Shield) : ''}${special ? icon(Crosshair) : v.hostile && u.ap ? '<b>' + (shot ? shot + '%' : !visible(t, u.pos, v.pos) ? 'No line' : 'Too far') + '</b>' : ''}</span>`
+          ? `<span style="--hp:${100 * v.hp / v.max}%">${hazard ? icon(Zap) : ''}${v.hostile ? (v.suppressed ? icon(Zap) : v.leader ? '<i class="gold">★</i>' : '') + '<em>' + (v.role === adjuster ? 'Crane' : t.green === 'Docker' ? 'Docker' : t.crew?.[v.role] ?? v.role) + '</em>' : ''}${v === spotter ? icon(Crosshair) : ''}${v.watch ? icon(Eye) : ''}${v.id >= 0 && t.carrier === v.id ? icon(cargo) : ''}${v.hp} ${flank ? icon(ArrowUpRight) : covered(t, p) || v.guard ? icon(Shield) : ''}${special ? icon(Crosshair) : v.hostile && u.ap ? '<b>' + (shot ? shot + '%' : !visible(t, u.pos, v.pos) ? 'No line' : 'Too far') + '</b>' : ''}</span>`
           : generator || hazard ? icon(Zap)
           : entry ? icon(Swords)
           : tank ? icon(Flame)
@@ -2745,7 +2753,7 @@ function renderTactics(t: Tactical) {
             ? icon(DoorOpen)
             : p === t.objective
               ? t.extraction
-                ? icon(HeartPulse)
+                ? icon(cargo)
                 : icon(Flag)
               : helping(p) ? icon(Users)
               : opensFlank ? icon(ArrowUpRight)
@@ -2821,7 +2829,7 @@ function renderTactics(t: Tactical) {
       .join('')}
     </div><div class="acts">
     ${canFinish(t) ? btn('finish', 'Deck clear · Finish the job ' + icon(ArrowRight), 'primary full', false, 'Nobody left to fight. Skip the walk back') : ''}
-    ${t.objective >= 0 ? btn('secure', icon(t.extraction ? (carrying ? DoorOpen : HeartPulse) : Cpu) + buttonText + ' · 1 AP', 'full ' + (canSecure(t) ? 'primary' : 'secondary'), !canSecure(t)) : ''}
+    ${t.objective >= 0 ? btn('secure', icon(t.extraction ? (carrying ? DoorOpen : cargo) : Cpu) + buttonText + ' · 1 AP', 'full ' + (canSecure(t) ? 'primary' : 'secondary'), !canSecure(t)) : ''}
     ${tools}
     <div class="combatTools${u.role === 'Medic' ? ' three' : ''}">
     ${btn('watch', icon(Eye) + 'Overwatch [' + keyName('watch') + ']', 'secondary full', !u.ap || !living(t, true).length, 'Spend remaining AP for up to ' + reactionShots(u) + ' reaction shots')}
@@ -3514,7 +3522,7 @@ function command(id: string) {
     confront()
     return
   }
-  if (g.tale && !stage) {
+  if (g.tale && !stage && !battle && !tactical) {
     if (orderAboard(id) || !shared.includes(cmd)) return
   }
   binding = undefined
@@ -3757,6 +3765,11 @@ function command(id: string) {
       return
     case 'titleScreen':
       save()
+      // Put the old campaign back where the title screen expects it.
+      if (shelved) {
+        g = shelved
+        shelved = undefined
+      }
       stage = 'title'
       panel = ''
       break

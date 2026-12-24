@@ -583,7 +583,20 @@ function walker(b: Parts, root: Joint) {
   }
 }
 export const boardScale = bodyScale * 1.95
-export function figure(b: Parts, u: Unit, index: number, grounded = false, laden?: () => boolean) {
+// Whatever they came for, strapped across somebody's back.
+function parcel() {
+  const load = new T.Group()
+  const piece = (w: number, h: number, d: number, color: number) => {
+    const mesh = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshStandardMaterial({ color, roughness: 0.7, metalness: 0.2 }))
+    mesh.position.set(0, 0, -0.16)
+    load.add(mesh)
+  }
+  piece(0.44, 0.3, 0.2, 0xd4622a)
+  for (const w of [0.1, 0.28]) piece(w, 0.32, 0.17, 0x1a1816)
+  piece(0.07, 0.07, 0.22, 0xffd873)
+  return load
+}
+export function figure(b: Parts, u: Unit, index: number, grounded = false, laden?: () => boolean, boxed = false) {
   const base = joint(b.root),
     body = joint(base)
   const model = soldier(u, b.light)
@@ -596,7 +609,7 @@ export function figure(b: Parts, u: Unit, index: number, grounded = false, laden
   const ring = b.add(base, 'hoop', 0, 0.033, 0, 0.75, 1, 0.75, u.hostile ? red : cyan)
   const marker = b.add(base, 'hoop', 0, 0.034, 0, 0.84, 1, 0.84, 0xffb43b)
   const healing = b.add(base, 'hoop', 0, 0.04, 0, 0.8, 1, 0.8, 0x42ffae)
-  const load = laden && !u.hostile ? casualty(b.light) : undefined
+  const load = laden && !u.hostile ? (boxed ? parcel() : casualty(b.light)) : undefined
   if (load) b.attach(load)
   return (p: Pose, phase: number, selected: number) => {
     base.position.set(p.x, p.y, p.z)

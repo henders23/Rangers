@@ -1,3 +1,4 @@
+import { deckPlan } from './operations.ts'
 import { fieldCells, fieldHeight, fieldWidth, heightAt, type Battlefield } from './battlefield.ts'
 import { noise } from './particles.ts'
 import { joint, type Parts } from './miniatures.ts'
@@ -422,7 +423,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
   const add = b.add.bind(b)
   // On a planet the squad stands on the planet: one stretch of ground, no plates.
   const wild = outside
-  const cells = t.raid === 'hostage'
+  const cells = t.raid === 'hostage' && !deckPlan(t)?.fetch
   if (!wild) add(b.root, 'block', 0, -0.17, 0, fieldWidth + 0.15, 0.18, fieldHeight + 0.15, dark)
   if (!outside) {
     perimeter(b, lamp, light, field.gallery, filming)
@@ -679,7 +680,15 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
     } else if (p === t.objective) {
       add(base, 'pool', 0, 0.026, 0, 2.12, 1, 2.12, 0xffae22)
       add(base, 'hoop', 0, 0.023, 0, 0.92, 1, 0.92, 0xffc74b)
-      if (t.extraction && t.carrier < 0) {
+      if (t.extraction && deckPlan(t)?.fetch) {
+        // Something worth coming for, and small enough to run with.
+        if (t.carrier < 0) {
+          add(base, 'armor', 0, 0.21, 0, 0.62, 0.36, 0.42, 0xd4622a)
+          add(base, 'plating', 0, 0.4, 0, 0.5, 0.03, 0.32, 0xe4dac7)
+          for (const s of [-1, 1]) add(base, 'block', s * 0.2, 0.21, 0, 0.07, 0.38, 0.45, dark)
+          add(base, 'light', 0, 0.43, 0, 0.12, 0.03, 0.12, 0xffd873)
+        }
+      } else if (t.extraction && t.carrier < 0) {
         add(base, 'armor', 0, 0.292, -0.05, 0.37, 0.406, 0.26, 0xffb747)
         add(base, 'dome', 0, 0.58, -0.02, 0.26, 0.286, 0.255, 0xe4dac7)
         add(base, 'armor', 0, 0.59, 0.068, 0.23, 0.115, 0.112, dark)
