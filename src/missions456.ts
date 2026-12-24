@@ -12,7 +12,7 @@ export const Yale = 12, Tally = 13, Vohn = 14
 
 export const chapters: Record<number, Chapter> = {
   4: {
-    title: 'The Neutral Port Shakedown', gist: 'Somebody at Halfway might be able to open Vance’s slate.', first: 'tale-docks', second: 'tale-blockade',
+    title: 'The Neutral Port Shakedown', gist: 'Juno needs somewhere quiet to open Vance’s slate.', first: 'tale-docks', second: 'tale-blockade',
     council: 'The Directorate’s shut the port to get at that slate. We’re leaving. Ideas?',
     picture: 'halfway', plans: ['vents', 'lights', 'walk'],
     gap: { name: 'The way out', title: 'Berth nine', picture: 'scene-line', go: 'Cast off', text: 'You’re loose, and Corporal Yale’s come too. There are two pickets and a port gun in the way.' },

@@ -1,7 +1,7 @@
 import { maxHull, upgrades, type Campaign, type Upgrade } from './campaign.ts'
 import { ransom } from './conduct.ts'
 import { doing, folk, lockers, quip, scene, topic, waiting, type Line } from './mess.ts'
-import { portrait, view } from './pages.ts'
+import { portrait, showing, view } from './pages.ts'
 import { briefPage, briefs, picturesOf, ringing } from './briefs.ts'
 import { equipment, kit, profiles, ranks, recovery, stats } from './roster.ts'
 import { weapons } from './soldierMotion.ts'
@@ -37,8 +37,8 @@ function facing(lines: Line[], away: string[] = []) {
   for (const [who, line] of lines) used.push(view(who, line, [...away, ...used]) ?? '')
   return used
 }
-// Grist’s in the background of these, and can’t be while it’s on loan.
-const lent = (g: Campaign) => (boarders(g.tale!).includes(3) ? [] : ['brack4', 'teller1'])
+// Pictures with somebody in the background who isn’t aboard: Grist, on loan, or anybody who’s died.
+const lent = (g: Campaign) => showing([...g.tale!.lost, ...(boarders(g.tale!).includes(3) ? [] : [3])])
 // The pictures the next page wants, so they're in before you turn it.
 export function coming(g: Campaign) {
   const t = g.tale!, c = chapters[t.mission]

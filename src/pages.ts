@@ -65,6 +65,8 @@ export function say(x: number, y: number, width: number, text: string, mouth?: P
 }
 export const wire = (x: number, y: number, width: number, text: string): Speech => ({ at: [x, y], width, text, kind: 'wire' })
 
+// Somebody’s name, the first time you meet them.
+export const label = (x: number, y: number, width: number, text: string): Speech => ({ at: [x, y], width, text, kind: 'label' })
 // What the page says itself, in a box.
 export const note = (x: number, y: number, width: number, text: string): Speech => ({ at: [x, y], width, text, kind: 'note' })
 export const pane = (art: string, alt: string, box: Panel['box'], ...speech: Speech[]): Panel => ({ art, alt, box, speech })
@@ -106,7 +108,25 @@ export function view(who: Who, line: string, used: string[] = []) {
   const from = line.length % all.length, turned = [...all.slice(from), ...all.slice(0, from)]
   return turned.find((name) => !used.includes(name)) ?? turned[0]
 }
-// Where the head is in each of those pictures, so a small frame can hold all of it. How far down it
+// Who else is in those pictures. They can't be in two places at once, or in one if they've died.
+const behind: Record<string, number[]> = {
+  brack1: [1, 6], brack2: [4, 10], brack3: [5, 9], brack4: [2, 3], hask1: [9], teller1: [3], sira1: [0], dutch1: [10], juno1: [4, 6], moth1: [0, 1],
+}
+export const showing = (people: number[]) => Object.keys(behind).filter((name) => behind[name].some((id) => people.includes(id)))
+// A picture for everybody on each page of a comic that isn't drawn, and a new one each time until they run out.
+export function casting(beats: Beat[], lost: number[] = []) {
+  const used: string[] = []
+  return beats.map((b) => 'cast' in b ? b.cast.map((who) => {
+    if (typeof who === 'string') return faces[who]
+    const others = showing([...b.cast.filter((id): id is number => typeof id === 'number' && id !== who), ...lost])
+    const all = [...(views[who] ?? []), portrait(who)!].filter((name) => !others.includes(name)), line = b.lines.find(([id]) => id === who)?.[1] ?? ''
+    // A new one, or else whichever was longest ago.
+    const fresh = all.filter((name) => !used.includes(name)), name = fresh[line.length % fresh.length] ?? all.sort((a, z) => used.lastIndexOf(a) - used.lastIndexOf(z))[0]
+    used.push(name)
+    return name
+  }) : [])
+}
+// Where the head is in each portrait, so a small frame can hold all of it. How far down it
 // starts, how tall it is and where its middle is, all in picture widths.
 const heads = [
   [0.17, 0.83, 0.52], [0.18, 0.64, 0.5], [0.05, 0.62, 0.47], [0.2, 0.5, 0.44], [0.22, 0.66, 0.53], [0.25, 0.58, 0.49],
@@ -163,17 +183,22 @@ export const thirtyTwo: Beat[] = [
   ...drawn([
     pane('hask', 'Moth points at Hask, who is cleaning a very long rifle.', cuts.zagzig[0],
       say(150, 37, 230, 'That’s the one who shot me!', [109, 106]),
-      say(250, 173, 200, 'In the arm. You are welcome.', [472, 127])),
+      say(250, 173, 200, 'In the arm. You are welcome.', [472, 127]),
+      label(34, 388, 100, 'Hask')),
     focus('50% 0%', pane('stitch', 'Teller sews up Moth’s arm.', cuts.zagzig[1],
       say(953, 35, 275, 'Hask puts the holes in, and I sew them up. It’s a system that works.', [924, 126]),
-      say(693, 368, 260, 'Now hold still......', [892, 239]))),
+      say(693, 368, 260, 'Now hold still......', [892, 239]),
+      label(1440, 388, 124, 'Teller'))),
     pane('count', 'Grist holds a tiny notebook. Moth looks up at it.', cuts.zagzig[2],
       say(510, 474, 330, 'I still count the wounded. You are number eleven.', [441, 524]),
       say(700, 580, 200, 'Eleven this year?', [744, 616]),
-      say(580, 778, 215, 'It has been a quiet week.', [437, 627])),
+      say(580, 778, 215, 'It has been a quiet week.', [437, 627]),
+      label(34, 825, 110, 'Grist')),
     pane('cards', 'AX-4 and Sira play cards. Sira has her boots up.', cuts.zagzig[3],
       say(1127, 474, 230, 'You have five kings.', [1097, 568]),
-      say(1347, 530, 190, 'It’s a big galaxy.', [1476, 593])),
+      say(1347, 530, 190, 'It’s a big galaxy.', [1476, 593]),
+      label(971, 825, 104, 'AX-4'),
+      label(1100, 825, 100, 'Sira')),
   ]),
   ...drawn(newestHand),
 ]
