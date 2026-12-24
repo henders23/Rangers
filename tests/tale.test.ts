@@ -9,6 +9,7 @@ import { chapters, comics, decisions, pulsar } from '../src/missions.ts'
 import { outcome } from '../src/battle.ts'
 import { beats } from '../src/radio.ts'
 import { assign, boarders, broke, canGo, canSail, comeHome, decide, fight, jobs, land, newTale, party, read, sail, signOn, taleKey, unread } from '../src/tale.ts'
+import { profiles } from '../src/roster.ts'
 import { talkers } from '../src/mess.ts'
 import { dice, duel, sortie, walk } from './coyotes.ts'
 
@@ -279,8 +280,8 @@ test('going back for them costs hull, and leaving them costs a job with Sarro', 
   }
   assert.equal(go.hull - stay.hull, 50)
   assert.ok(go.credits > stay.credits)
-  assert.deepEqual(jobs(stay).map((j) => j.id), ['tale-letters', 'tale-safe', 'tale-vow'])
-  assert.deepEqual(jobs(go).map((j) => j.id), ['tale-letters', 'tale-claim', 'tale-vow'])
+  assert.deepEqual(jobs(stay).map((j) => j.id), ['tale-letters', 'tale-safe', 'tale-vow', 'tale-ring'])
+  assert.deepEqual(jobs(go).map((j) => j.id), ['tale-letters', 'tale-claim', 'tale-vow', 'tale-ring'])
   assert.deepEqual(jobs(later(3)).map((j) => j.id), ['tale-hush', 'tale-water', 'tale-kit'])
 })
 
@@ -464,4 +465,33 @@ test('every page of Missions 2 to 6 has something to press, and short things to 
     delete t.news
     for (const step of ['table', 'breach', ...(c.hard ? ['offer'] : [])] as const) for (const plan of ['', ...c.plans]) check(Object.assign(g, { tale: { ...t, step, plan } }))
   }
+})
+
+test('four of them only fight for you if you did their job', () => {
+  for (const [mission, id, who] of [[2, 'tale-ring', 7], [3, 'tale-hush', 5], [4, 'tale-chapel', 8], [5, 'tale-loader', 11]] as const) {
+    const g = later(mission), t = g.tale!
+    assert.ok(!boarders(t).includes(who) && !g.roster.members[who].hired)
+    assert.match(aboard(g, { ...start(), tab: 'jobs' }, 0, tools), new RegExp(profiles[who].name + '</b> joins your squad'))
+    comeHome(g, id, false, { tactical: land(g, id) })
+    assert.ok(!boarders(t).includes(who), 'nobody joins a job that went badly')
+    delete t.news
+    comeHome(g, id, true, { tactical: land(g, id) })
+    assert.ok(boarders(t).includes(who) && g.roster.members[who].hired)
+    assert.match(aboard(g, start(), 0, tools), /joins the squad/)
+    delete t.news
+    for (const item of ['', 'gun', 'keep', '1', '6']) assert.match(aboard(g, { ...start(), tab: 'lockers', item }, who, tools), new RegExp(profiles[who].name))
+    assign(g, who, 1)
+    assert.ok(land(g, 'tale-haul').units.some((u) => !u.hostile && u.id === who))
+    assert.ok(reload(g)?.tale)
+    // Leave without them and the wall's cleared.
+    const skipped = later(mission)
+    if (mission < 6) sail(skipped)
+    assert.ok(!boarders(skipped.tale!).includes(who) && !jobs(skipped).some((j) => j.id === id))
+  }
+})
+
+test('the last fight of Act 2 hits harder when you’ve got everybody behind you', () => {
+  const lead = (choice: 'stayed' | 'left', past: Past) => fight(later(6, choice, past), 'tale-black').enemies[0].bite
+  assert.equal(lead('stayed', {}), 2)
+  assert.equal(lead('left', { ledger: 'sold' }), 1)
 })
