@@ -280,9 +280,9 @@ export const moreJobs: Record<string, Job> = {
   'tale-safe': {
     ...base, id: 'tale-safe', title: 'Safe Conduct', location: 'The Redline picket', reward: 650, enemies: ['raider', 'raider', 'raider'], looks: ['directorate-picket', 'directorate-picket', 'directorate-picket'],
     who: Hask, kind: 'Because you stayed', art: 'scene-prisoners',
-    gist: 'Get Sarro home, past two Directorate pickets.',
-    ask: 'Sarro would like to go home. Two Directorate ships would prefer otherwise.',
-    briefing: 'Two picket ships, sitting across the way to Krell space.',
+    gist: 'Get Sarro home, past three Directorate pickets.',
+    ask: 'Sarro would like to go home. Three Directorate ships would prefer otherwise.',
+    briefing: 'Three picket ships, sitting across the way to Krell space.',
     minds: [Dutch, 'We’re a ferry now, are we?'], gain: 'Money.',
     report: 'Sarro’s people were waiting. They paid in Krell coin, and it’s very heavy.',
     thanks: 'Sarro asked me to come home as well. I said that I was busy.',
@@ -326,9 +326,9 @@ export const moreJobs: Record<string, Job> = {
   'tale-water': {
     ...base, id: 'tale-water', title: 'The Water Run', location: 'The Halfway lane', reward: 750, enemies: ['machine', 'raider', 'raider'], looks: ['synth-harrower', 'synth-salvager', 'synth-salvager'],
     who: Sira, kind: 'Paid work', art: 'scene-seal',
-    gist: 'Get Halfway’s water back off two Synth bailiffs.',
-    ask: 'Two Synths have impounded Halfway’s water. My cousin’s port, Captain. All of it.',
-    briefing: 'Two Synth warships, and a water hauler behind them.',
+    gist: 'Get Halfway’s water back off three Synth bailiffs.',
+    ask: 'Three Synths have impounded Halfway’s water. My cousin’s port, Captain. All of it.',
+    briefing: 'Three Synth ships, and a water hauler behind them.',
     minds: [Grist, 'People can last for three days without water. It is day two.'], gain: 'The best money on the wall.',
     report: 'Halfway got its water back. They let the children turn the taps on.',
     thanks: 'My cousin’s named the tank after you. It leaks.',
@@ -444,8 +444,10 @@ export const talks: Record<number, Gap> = {
   3: {
     order: ['supper', Sira, AX4, Moth, Teller], done: { [Teller]: 'tale-kit', [AX4]: 'tale-hush' },
     scenes: {
-      supper: () => ({
-        lines: [[Moth, 'So who’s the caretaker?'], [Juno, 'Somebody who’s kept a war going for twenty years.'], [Grist, 'It was very polite.']],
+      // Teller wrote “unknown” on forty-four forms after Mission 1. This is what goes in the gap.
+      supper: ({ box }) => ({
+        lines: [[Moth, 'So who’s the caretaker?'], [Juno, 'Somebody who’s kept a war going for twenty years.'],
+          [Teller, box === 'sold' ? 'It killed the forty-four. That’s what was in the box we sold.' : 'It’s the quiet at the end of that recording. It killed the forty-four.']],
         replies: [
           { say: 'I promised Vance. We’re going to stop it.', back: [[Moth, 'There’s only thirty-two of us.'], [Dutch, 'And only one of them. That we’ve seen.']] },
           { say: 'We could just walk away from this.', back: [[Hask, 'I have tried that. It is further than it looks.']] },
