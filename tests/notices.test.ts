@@ -41,7 +41,7 @@ test('on the deck the crew say what the panels used to, and only if they’re st
     return n
   }
   assert.match(say()![2], /Gravity goes next/)
-  assert.deepEqual(say(true)!.slice(0, 2), ['sighted', 1])
+  assert.deepEqual(say(true)!.slice(0, 2), ['sighted', 0])
   assert.equal(say(true), undefined)
   const hask = t.units.find((u) => u.id === 1)!, teller = t.units.find((u) => u.id === 2)!
   hask.hp = 0

@@ -126,6 +126,7 @@ export function bark(ranger: number, kind: Bark, delay = 0) {
   }
   speak('voice' + ranger + '-' + name, delay)
 }
+let speaking = 0
 function speak(name: string, delay: number) {
   if (!context || !settings.sound || !settings.volume || document.hidden) return
   const ctx = context
@@ -139,9 +140,12 @@ function speak(name: string, delay: number) {
     source.connect(gain).connect(effectBus)
     // The music steps back for a voice, unless the narrator's already made it.
     if (!narration) {
-      ramp(duck, 0.5, 0.1)
+      speaking++
+      setTimeout(() => {
+        if (speaking && !narration) ramp(duck, 0.5, 0.1)
+      }, Math.max(0, due - ctx.currentTime) * 1000)
       source.onended = () => {
-        if (!narration) ramp(duck, 1, 0.5)
+        if (!--speaking && !narration) ramp(duck, 1, 0.5)
       }
     }
     source.start(Math.max(due, ctx.currentTime))

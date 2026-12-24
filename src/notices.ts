@@ -29,12 +29,14 @@ export function deckNotice(t: Tactical, id: string, said: Set<string>, sighted: 
   const by = (key: string, who: number, line: string, own: string): Notice => up(who) ? [key, who, line] : [key, Brack, own]
   const foes = living(t, true), inbound = t.units.some((u) => u.inbound)
   const mine = t.units.filter((u) => !u.hostile)
-  return first([
+  const word = first([
     [mine.some((u) => !u.hp), by('fallen', Teller, 'One down. Cover me.', 'We’ve got one down. Cover them.')],
-    [id === 'tale-hull' && t.round > 0 && sighted, by('sighted', Hask, 'I have a shot.', 'There. Take the shot.')],
+    [id === 'tale-hull' && t.round > 0 && sighted, ['sighted', Brack, 'There. Take the shot.']],
     [!!t.drift && !adrift(t), ['spin', Brack, 'Gravity goes next. Pick your spot.']],
     [t.wave > 0 && t.round >= t.wave && !inbound && foes.some((u) => spotted(t, u.pos)), by('wave', Hask, 'More of them. Naturally.', 'More of them. Of course there are.')],
     [mine.some((u) => t.log.includes(u.name + ' shocked')), by('shock', Teller, 'Stop standing on the cables.', 'Stay off the cables.')],
     [t.round > 1 && !foes.length && !inbound, ['clear', Brack, 'That’s all of them. Get moving.']],
   ], said)
+  // Nobody gives advice from the floor.
+  return word && up(word[1] as number) ? word : undefined
 }

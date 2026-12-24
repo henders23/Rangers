@@ -13,7 +13,7 @@ export const beats: Record<string, Beat[]> = {
   'tale-ambush': [
     ['t5', 'Scavenger, Gleaner', 'THIS WRECK IS CLAIMED. YOU ARE ALSO A WRECK. YOU ARE ALSO CLAIMED.'],
     ['t20', 5, 'They have stopped taking orders. I did that. I did not do it like this.'],
-    ['half', 0, 'She’s coming apart. Keep on her reactor.'],
+    ['half', 0, 'She’s coming apart. Keep hitting her.'],
     ['one', 9, 'One left. It’s still trying to weigh us.'],
   ],
   'tale-hull': [

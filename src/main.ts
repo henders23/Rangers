@@ -2308,9 +2308,9 @@ function crewOrders(b: Battle) {
   const threat = b.enemies[locking(b)], coming = threat?.to === 'p'
   const ships = b.enemies.length < 2 ? '' : b.enemies.map((ship, i) =>
     btn('focus:' + i, `${ship.name}<i style="--hp:${(100 * ship.hp) / ship.max}%"></i>`, 'contact' + (b.index === i ? ' active' : ''), !ship.hp, ship.hp ? 'Aim at ' + ship.name : ship.name + ' is gone')).join('')
-  const label = b.dodging ? 'Dodging' : coming ? (canDodge(b) ? 'Dodge' : 'Brace') + ' · ' + seconds(threat.timer) : b.thrust ? 'Dodge in ' + seconds(b.thrust) : 'Dodge'
+  const label = b.dodging ? 'Dodging' : coming ? (canDodge(b) ? 'Dodge' : 'Can’t dodge') + ' · ' + seconds(threat.timer) : b.thrust ? 'Dodge in ' + seconds(b.thrust) : 'Dodge'
   return ships + '<small></small>' +
-    btn('evade', label, coming && !b.dodging ? 'alert heavy' : '', !canDodge(b), 'Get out of the way of a heavy salvo') +
+    btn('evade', label, coming && canDodge(b) ? 'alert heavy' : '', !canDodge(b), 'Get out of the way of a heavy salvo') +
     btn('retreat', 'Withdraw')
 }
 function ordersStrip(b: Battle) {
@@ -2652,6 +2652,7 @@ function renderTactics(t: Tactical) {
     camera.step = 3
     camera.frame(prefs.view, active(t).pos)
   } else camera.frame(prefs.view)
+  const lean = !!g.tale && !tutor
   const landing = t.terrain >= 0
   const operation = landing
     ? 'Collect sample'
@@ -2663,7 +2664,8 @@ function renderTactics(t: Tactical) {
   const carrying = t.carrier >= 0
   const fetch = deckPlan(t)?.fetch
   const cargo = fetch ? Package : HeartPulse
-  const raidGoal = t.plan === 'ninth' ? 'Reach Tolliver' : t.raid === 'sabotage' ? (t.plan === 'scrap' ? 'Cut clamp ' : 'Disable relay ') + (t.recorder >= 0 ? '1' : '2') + '/2'
+  const raidGoal = lean && t.fuse ? 'Stay alive'
+    : t.plan === 'ninth' ? 'Reach Tolliver' : t.raid === 'sabotage' ? (t.plan === 'scrap' ? 'Cut clamp ' : 'Disable relay ') + (t.recorder >= 0 ? '1' : '2') + '/2'
     : t.raid === 'hunt' ? 'Kill the Captain'
     : t.raid === 'hostage' ? (fetch ? (carrying ? 'Back to the airlock' : 'Get ' + fetch) : carrying ? 'Extract hostage' : 'Free hostage') : ''
   const casualty = t.casualty.replace('the ', '')
@@ -2741,7 +2743,6 @@ function renderTactics(t: Tactical) {
       ${btn('aim:melee', icon(Swords) + 'Melee · ' + meleePower(u) + ' [' + keyName('melee') + ']', 'secondary full', !t.units.some((v) => canStrike(t, v)), 'Guaranteed damage to an adjacent enemy · 1 AP')}
     </div>`}`
   // The new campaign keeps to what you can press right now. Shoot, Grenade, Overwatch and Brace stay put.
-  const lean = !!g.tale && !tutor
   const order = (id: string, label: string, key: string, disabled: boolean, note: string) => btn(id, label, 'secondary full', disabled, note + ' · 1 action' + (handheld || !key ? '' : ' · ' + key))
   const orders = () => [
     order('aim:grenade', icon(Flame) + 'Grenade' + (u.spare ? ' ×' + (u.spare + 1) : ''), keyName('grenade'), !u.grenade || !u.ap, fragPower(t) + ' damage in a 3 × 3 area'),
@@ -2919,7 +2920,7 @@ function renderTactics(t: Tactical) {
       )
       .join('')}
     </div><div class="acts">
-    ${canFinish(t) ? btn('finish', 'Deck clear · Finish the job ' + icon(ArrowRight), 'primary full', false, 'Nobody left to fight. Skip the walk back') : ''}
+    ${canFinish(t) && (mission.id !== 'tale-hull' || carrying) ? btn('finish', 'Deck clear · Finish the job ' + icon(ArrowRight), 'primary full', false, 'Nobody left to fight. Skip the walk back') : ''}
     ${t.objective >= 0 && (!lean || canSecure(t)) ? btn('secure', icon(t.extraction ? (carrying ? DoorOpen : cargo) : Cpu) + buttonText + (lean ? '' : ' · 1 AP'), 'full ' + (canSecure(t) ? 'primary' : 'secondary'), !canSecure(t)) : ''}
     ${tools}
     ${lean ? (aimMode ? '' : `<div class="combatTools${orders().length % 3 === 1 ? '' : ' three'}">${orders().join('')}</div>`) : `<div class="combatTools${u.role === 'Medic' ? ' three' : ''}">

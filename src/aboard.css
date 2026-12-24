@@ -556,8 +556,8 @@
   height: var(--cell);
   padding: 0;
   overflow: hidden;
-  border: 2px solid #465463;
-  background: #0d161f;
+  border: 2px solid #6b6252;
+  background: #15120e;
 }
 .cell img {
   display: block;
@@ -694,8 +694,8 @@
   justify-content: flex-start;
   gap: 2px;
   padding: calc(var(--u) * 7) calc(var(--u) * 10);
-  border: 2px solid #465463;
-  background: #0d161f;
+  border: 2px solid #6b6252;
+  background: #15120e;
   color: var(--bone);
   font: inherit;
   font-size: max(13px, calc(var(--u) * 15));
