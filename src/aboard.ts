@@ -147,13 +147,13 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
   }
 
   // The wall: a line for each job, and the rest of it if you ask.
-  const row = (who: string, title: string, line: string, kind: string, pay: string, inside: string, cls = '') =>
-    `<details class="task ${cls}" name="job"><summary>${who}<span><b>${title}</b><em>${line}</em></span><small>${kind}</small><strong>${pay}</strong><i class="fold"></i></summary><div class="opened">${inside}</div></details>`
+  const row = (who: string, title: string, line: string, kind: string, pay: string, inside: string, picture: string, cls = '') =>
+    `<details class="task ${cls}" name="job"><summary>${image(picture, 'slice')}${who}<span><b>${title}</b><em>${line}</em></span><small>${kind}</small><strong>${pay}</strong><i class="fold"></i></summary><div class="opened">${inside}</div></details>`
   function wall() {
     const list = jobs(g), next = chapters[t.mission + 1]
-    const ahead = row(mug(Juno), next.title, next.gist, 'Story', '', `<div>${list.length ? '<p class="speech">“The other jobs won’t wait, Captain. They go when we do.”</p>' : ''}${btn('t-sail', 'Set a course', 'go')}</div>`, 'story')
+    const ahead = row(mug(Juno), next.title, next.gist, 'Story', '', `<div>${list.length ? '<p class="speech">“The other jobs won’t wait, Captain. They go when we do.”</p>' : ''}${btn('t-sail', 'Set a course', 'go')}</div>`, next.picture, 'story')
     return page('wall', `<h1 class="unseen">Jobs</h1><div class="list">${list.map((j) =>
-      row(mug(j.who), j.title, j.gist ?? gist[j.id], j.enemies.length ? 'Ship fight' : 'Squad job', cr(payFor(t, j)), `${image(j.art)}<div><p class="speech">“${j.ask}”</p>${trick[j.id] ? `<p>${trick[j.id]}</p>` : ''}${j.joins === undefined ? '' : `<p>Do this and <b>${profiles[j.joins].name}</b> joins your squad.</p>`}${btn('t-go:' + j.id, 'Take the job', 'go')}</div>`)).join('') ||
+      row(mug(j.who), j.title, j.gist ?? gist[j.id], j.enemies.length ? 'Ship fight' : 'Squad job', cr(payFor(t, j)), `${image(j.art)}<div><p class="speech">“${j.ask}”</p>${trick[j.id] ? `<p>${trick[j.id]}</p>` : ''}${j.joins === undefined ? '' : `<p>Do this and <b>${profiles[j.joins].name}</b> joins your squad.</p>`}${btn('t-go:' + j.id, 'Take the job', 'go')}</div>`, j.art)).join('') ||
       '<p class="none">Nothing on the wall. Somebody’s pinned up a drawing of the kettle.</p>'}
       ${ahead}</div>`)
   }
@@ -208,8 +208,8 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
     const stock = kit.map((_, n) => n)
     const owned = stock.filter((n) => m.owned.includes(n)), sale = stock.filter((n) => !m.owned.includes(n))
     const worn = (n: number) => m.gear === n || (n > 0 && m.weapon === n)
-    const shelf = (list: number[], size: number) => list.map((n) => cell(String(n), thing(n), kit[n].name, worn(n) ? 'worn' : '',
-      worn(n) ? '<span class="tag">Fitted</span>' : m.owned.includes(n) ? '' : `<span class="tag price">${cr(kit[n].cost)}</span>`)).join('') + '<span class="cell empty"></span>'.repeat(Math.max(0, size - list.length))
+    const shelf = (list: number[]) => list.map((n) => cell(String(n), thing(n), kit[n].name, worn(n) ? 'worn' : '',
+      worn(n) ? '<span class="tag">Fitted</span>' : m.owned.includes(n) ? '<span class="tag yours">Yours</span>' : `<span class="tag price">${cr(kit[n].cost)}</span>`)).join('')
 
     const n = /^\d$/.test(at.item) && kit[Number(at.item)] ? Number(at.item) : -1
     const facts = (picture: string, kind: string, title: string, text: string, rest = '') =>
@@ -238,7 +238,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
       `<section class="doll">${shot(image(portrait(id), 'm' + id), head(called(id)))}
         <div class="slots">${slot('Weapon', cell('gun', gun, weapons[id].name))}${slot('Attachment', m.weapon ? cell(String(m.weapon), thing(m.weapon), kit[m.weapon].name) : '<span class="cell empty"></span>')}${slot('Suit', cell(String(m.gear), thing(m.gear), kit[m.gear].name))}${slot('Personal', cell('keep', keep, l.keep[0], earned ? '' : 'dim'))}</div>
         <div class="sheeted fitness"><dl>${Object.entries(sheet(id)).map(([k, v]) => `<div><dt>${k}</dt><dd>${k === 'Aim' ? aim(v) : v}</dd></div>`).join('')}</dl>${m.injury ? `<p class="bad">${injuries[m.injury].join('. ')} until the next job’s done.</p>` : ''}${swaps}</div></section>
-      <section class="stash"><h2>In the locker</h2><div class="cells">${shelf(owned, 7)}</div><h2>For sale</h2><div class="cells">${shelf(sale, 7)}</div>
+      <section class="stash"><h2>In the locker, and for sale</h2><div class="cells">${shelf([...owned, ...sale])}</div>
         <div aria-live="polite">${detail()}</div>
         <h2>Skills${m.path.length ? btn('retrain', 'Unlearn them', 'plain') : ''}</h2><div class="skills">${tiers}${ace}</div></section>`)
   }
