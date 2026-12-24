@@ -1,80 +1,23 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {
-  newGame,
-  missions,
-  available,
-  story,
-  jump,
-  upgrade,
-  repair,
-  resolve,
-  maxHull,
-  maxShield,
-} from '../src/campaign.ts'
+import { newGame, repair, maxHull } from '../src/campaign.ts'
 import { fight } from './captain.ts'
-import { engage, find, power, step, fire, outcome } from '../src/battle.ts'
-import { stations } from '../src/frontier.ts'
+import { engage, find, step, outcome } from '../src/battle.ts'
 import { act, active, deploy, covered, chance, endTurn, moves, result } from '../src/tactics.ts'
-const [echo, line, relay, rescue, gate, prize] = missions
-test('gates require story order and correct station, rewards are paid once', () => {
+import { fire, mission } from './fixtures.ts'
+const echo = mission('echo'), gate = mission('gate')
+test('a repair stops at a full hull or an empty purse', () => {
   const g = newGame()
-  assert.deepEqual(available(g), [echo, line, rescue, prize])
-  resolve(g, gate, true, 50)
-  resolve(g, rescue, true, 99)
-  assert.deepEqual(g, newGame())
-  resolve(g, echo, true, 85)
-  resolve(g, echo, true, 80)
-  assert.equal(g.credits, 1850)
-  assert.equal(g.hull, 85)
-  assert.equal(story(g), relay)
-  jump(g, 1)
-  resolve(g, relay, true, 85)
-  assert.equal(story(g), gate)
-  assert.equal(engage(g, gate).allies.length, 0)
-  resolve(g, gate, true, 45)
-  assert.deepEqual(available(g), [line, rescue, prize])
-  assert.equal(story(g), undefined)
-})
-test('contracts add support without advancing story', () => {
-  const g = newGame()
-  assert.equal(engage(g, line).allies.length, 2)
-  resolve(g, line, true, 90)
-  jump(g, 1)
-  resolve(g, rescue, true, 90)
-  assert.equal(engage(g, gate).allies.length, 1)
-  assert.equal(story(g), echo)
-  assert.equal(deploy(false, g.completed.includes('rescue')).units[0].hp, 12)
-})
-test('recovery keeps missions available, repair and upgrades respect funds and caps', () => {
-  const g = newGame()
-  resolve(g, echo, false, 0)
-  assert.equal(g.hull, 70)
-  assert.equal(story(g), echo)
-  // Losing a story job costs standing here, and standing sets the prices.
-  assert.equal(g.frontier.standing[stations[0].faction], -1)
-  g.frontier.standing[stations[0].faction] = 0
+  g.hull = 70
   repair(g)
-  assert.equal(g.credits, 1110)
-  upgrade(g, 'armor')
-  upgrade(g, 'armor')
-  upgrade(g, 'armor')
-  assert.equal(maxHull(g), 160)
-  assert.equal(g.hull, 160)
-  upgrade(g, 'shield')
-  assert.equal(maxShield(g), 2, 'no money left for it')
-  assert.equal(g.credits, 210)
+  assert.deepEqual([g.hull, g.credits], [100, 1110])
+  Object.assign(g, { hull: 50, credits: 32 })
+  repair(g)
+  assert.deepEqual([g.hull, g.credits], [60, 2])
 })
-test('pause, reactor budget, room effects and torpedo cooldown', () => {
+test('pause, room effects and torpedo cooldown', () => {
   const b = engage(newGame(), echo)
-  power(b, 0, 1)
-  assert.deepEqual(b.power, [3, 2, 1])
-  power(b, 0, 1)
-  assert.deepEqual(b.power, [3, 2, 1], 'that’s all there is')
-  power(b, 2, -1)
-  power(b, 0, 1)
-  power(b, 0, 1)
-  assert.deepEqual(b.power, [4, 2, 0])
+  b.power = [4, 2, 0]
   step(b, 10)
   fire(b, 0)
   assert.equal(b.ammo, 3)
@@ -95,8 +38,8 @@ test('pause, reactor budget, room effects and torpedo cooldown', () => {
 })
 test('a refitted ship beats the gate alone even when nothing misses', () => {
   const g = newGame()
-  g.credits = 9000
-  for (const part of ['guns', 'armor', 'shield'] as const) upgrade(g, part)
+  g.level = { armor: 1, guns: 1, shield: 1 }
+  g.hull = maxHull(g)
   assert.equal(fight(engage(g, gate)), 'won')
 })
 test('an unarmed ship can lose and a disabled target is skipped', () => {

@@ -2,9 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync } from 'node:fs'
 import { engage } from '../src/battle.ts'
-import { missions, newGame } from '../src/campaign.ts'
+import { newGame } from '../src/campaign.ts'
 import { systems } from '../src/duel/combat.ts'
 import { isLook, picturePath, pictures } from '../src/duel/pictures.ts'
+import { missions } from './fixtures.ts'
 
 test('every drawn ship has its picture and somewhere to aim at each system', () => {
   for (const [id, p] of Object.entries(pictures)) {

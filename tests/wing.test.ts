@@ -5,6 +5,7 @@ import { fight, newTale } from '../src/tale.ts'
 import { boards, friends, storyFights } from '../src/missions.ts'
 import { afloat, begin, foeOf, holder, odds, send, waiting } from '../src/wing.ts'
 import { dice, duel } from './coyotes.ts'
+import { mission } from './fixtures.ts'
 
 function battle(id: string, mission = 3) {
   const g = newTale()

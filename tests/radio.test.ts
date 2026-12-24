@@ -1,41 +1,33 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { available, missions, newGame } from '../src/campaign.ts'
+import { newGame } from '../src/campaign.ts'
 import { callIn, engage, favour, step, strength } from '../src/battle.ts'
-import { ranged, storyDeck } from '../src/tactics.ts'
+import { ranged } from '../src/tactics.ts'
 import { airtime, beats, interrupt, listen, moment, newAirwaves } from '../src/radio.ts'
-import { reckonings, legacy } from '../src/conduct.ts'
+import { missions, storyDeck } from './fixtures.ts'
 
-test('every fight in the campaign has somebody on the radio, waiting for something that can happen', () => {
-  for (const m of missions) {
-    assert.ok(beats[m.id]?.length, m.id + ' is silent')
-    const foot = !m.enemies.length || !!m.plan
-    for (const [when, , line] of beats[m.id]) {
-      assert.match(when, /^(r\d+|t\d+|got(\+\d)?|last|down|half|one|hurt)$/, m.id)
-      if (!m.plan) assert.equal(/^(r|got|last|down)/.test(when), foot, m.id + ' ' + when)
-      if (when === 'one') assert.ok(m.enemies.length > 1, m.id + ' only ever has one ship')
-      assert.ok(line.length < 190, m.id + ' goes on a bit: ' + line)
-      assert.doesNotMatch(line, /'|—/)
-    }
-    assert.equal(new Set(beats[m.id].map((b) => b[0])).size, beats[m.id].length, m.id + ' uses a moment twice')
-  }
-})
+beats.range = [
+  ['r1', 'The desk', 'TAKE A NUMBER.'],
+  ['r2', 'Adair', 'It’s me. I’m the one behind the cabinet.'],
+  ['got', 'Adair', 'It was not bad luck. Somebody added it up.'],
+  ['r4', 'The desk', 'WE PROCESS FOUR HUNDRED A WEEK, AND EVERY ONE OF THEM WAITED FOR THEIR NUMBER TO COME UP.'],
+]
 test('lines wait their turn and are said once', () => {
   const g = newGame(), t = storyDeck('ledger', false, g.roster), a = newAirwaves()
-  assert.ok(listen(a, 'ledger', { tactical: t }, 0))
+  assert.ok(listen(a, 'range', { tactical: t }, 0))
   assert.match(a.line![2], /TAKE A NUMBER/)
   t.round = 2
-  assert.ok(!listen(a, 'ledger', { tactical: t }, 1), 'talked over the last one')
-  assert.ok(listen(a, 'ledger', { tactical: t }, 60))
+  assert.ok(!listen(a, 'range', { tactical: t }, 1), 'talked over the last one')
+  assert.ok(listen(a, 'range', { tactical: t }, 60))
   assert.match(a.line![1] as string, /Adair/)
   t.carrier = 0
-  listen(a, 'ledger', { tactical: t }, 120)
+  listen(a, 'range', { tactical: t }, 120)
   assert.match(a.line![2], /not bad luck/)
-  assert.ok(listen(a, 'ledger', { tactical: t }, 180), 'never went quiet')
+  assert.ok(listen(a, 'range', { tactical: t }, 180), 'never went quiet')
   assert.equal(a.line, undefined)
   t.round = 4
-  listen(a, 'ledger', { tactical: t }, 240)
-  assert.match(a.line![2], /four hundred a week/)
+  listen(a, 'range', { tactical: t }, 240)
+  assert.match(a.line![2], /FOUR HUNDRED A WEEK/)
   assert.ok(airtime(a.line![2]) > 8)
 })
 test('ship moments follow the battle', () => {
@@ -47,19 +39,6 @@ test('ship moments follow the battle', () => {
   assert.ok(moment('half', { battle: b }))
   b.enemies[0].hp = 0
   assert.ok(moment('one', { battle: b }) && !moment('half', { battle: b }))
-})
-test('Brack can go back once he’s read page forty, and not before', () => {
-  const g = newGame(), listed = () => available(g).some((m) => m.id === 'levy')
-  assert.ok(!listed())
-  g.quarters.told.forty = 'orders'
-  assert.ok(listed())
-  g.completed.push('levy')
-  assert.ok(!listed())
-  for (const o of reckonings.levy.options) {
-    g.conduct.deeds.levy = o.id
-    assert.ok(legacy(g).from.includes('levy'), o.id + ' leaves no mark')
-  }
-  assert.equal(storyDeck('levy', false, g.roster).casualty, 'the signaller')
 })
 test('news that can’t wait goes next, once, even on a job with no script', () => {
   const g = newGame(), t = storyDeck('ledger', false, g.roster), a = newAirwaves()

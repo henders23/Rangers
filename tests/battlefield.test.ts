@@ -6,10 +6,10 @@ import { Interior } from '../src/interior.ts'
 import { pose, sequence, tileX, tileZ } from '../src/playback.ts'
 import { newRoster } from '../src/roster.ts'
 import {
-  act, boardShip, canBreak, canOpen, chance, covered, deploy, distance, endTurn, expand,
-  extraction, moves, result, spotted, storyDeck, updateSight, visible,
+  act, boardShip, canBreak, canOpen, chance, covered, deploy, distance, endTurn, expand, moves, result, spotted, updateSight, visible,
 } from '../src/tactics.ts'
 import { TacticalCamera, views } from '../src/tacticalCamera.ts'
+import { extraction, storyDeck } from './fixtures.ts'
 
 const sites = Object.keys(plans) as Site[]
 

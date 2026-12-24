@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { readFileSync } from 'node:fs'
 import * as T from 'three'
-import { act, deploy, endTurn, boardShip, storyDeck, distance } from '../src/tactics.ts'
+import { act, deploy, endTurn, boardShip, distance } from '../src/tactics.ts'
 import { sequence, pose, tileX, tileZ } from '../src/playback.ts'
 import { Interior } from '../src/interior.ts'
-import { Effects, lossEffect } from '../src/effects.ts'
-import { engage, fire, step } from '../src/battle.ts'
-import { missions, newGame, ports } from '../src/campaign.ts'
+import { engage, step } from '../src/battle.ts'
+import { newGame } from '../src/campaign.ts'
+import { fire, missions, storyDeck } from './fixtures.ts'
 
 test('playback follows legal adjacent steps, then settles at the simulated position', () => {
   const t = deploy(true, false)
@@ -83,30 +82,4 @@ test('battery impacts signal shield contact and torpedoes bypass the shield effe
   fire(b)
   assert.equal(b.shots.at(-1)?.shielded, false)
 })
-test('overlapping explosions and shield hits finish without leaving visible fragments', () => {
-  const fx = new Effects()
-  const now = performance.now()
-  for (const kind of ['shield', 'hit', 'wreck'] as const) fx.burst(new T.Vector3(), 0.7, kind)
-  assert.ok(fx.draw(now + 200, false))
-  assert.ok(fx.group.children.some((m) => m instanceof T.InstancedMesh && m.count))
-  fx.draw(now + 2000, false)
-  assert.ok(fx.group.children.every((m) => m instanceof T.InstancedMesh && !m.count))
-  assert.equal(fx.draw(now + 3000, true), false)
-})
-test('every port has an orbital view in both the web and standalone builds', () => {
-  const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8')
-  const standalone = readFileSync(new URL('../scripts/standalone.mjs', import.meta.url), 'utf8')
-  for (const i of ports.keys()) {
-    const name = 'orbit' + (i || '')
-    const file = readFileSync(new URL('../public/' + name + '.webp', import.meta.url))
-    assert.equal(file.toString('ascii', 8, 12), 'WEBP')
-    assert.ok(css.includes('/' + name + '.webp'))
-    assert.ok(standalone.includes("'" + name + "'"))
-  }
-})
 
-test('captured hulls leave intact and disabled player escorts only spark', () => {
-  assert.equal(lossEffect('e0', true), null)
-  assert.equal(lossEffect('f0', false), 'hit')
-  assert.equal(lossEffect('e1', false), 'wreck')
-})

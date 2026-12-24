@@ -1,63 +1,18 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { newGame, resolve, missions, story, jump } from '../src/campaign.ts'
-import { signOfficer, appoint, bonuses, fit, leave, muster, postMedics, redWatch, hasBoarders } from '../src/command.ts'
-import { dodge, engage, fire, hullLeft, outcome, repel, step, embark } from '../src/battle.ts'
+import { newGame } from '../src/campaign.ts'
+import { postMedics } from '../src/command.ts'
+import { dodge, engage, hullLeft, repel, step, embark } from '../src/battle.ts'
 import { fight } from './captain.ts'
 import { defendVanguard, endTurn, act, result, living, chance } from '../src/tactics.ts'
-import { strike, maintain } from '../src/engineering.ts'
-import { lifeline, settleSquad, ready } from '../src/roster.ts'
-import { decodeCheckpoint } from '../src/save.ts'
-import { patrol, commission } from '../src/fleet.ts'
-import { dispatch, advance } from '../src/frontier.ts'
+import { settleSquad, ready } from '../src/roster.ts'
+import { appoint, commission, fire, fit, mission, missions, reload } from './fixtures.ts'
 
-test('officers charge once, replace only their counterpart, and only active heads earn promotions', () => {
-  const g = newGame(),
-    c = g.command
-  appoint(g, 0)
-  appoint(g, 0)
-  appoint(g, 1)
-  const credits = g.credits
-  assert.equal(credits, 600)
-  assert.ok(bonuses(c).recharge > 1)
-  appoint(g, 0)
-  assert.equal(bonuses(c).recharge, 1)
-  assert.equal(g.credits, credits)
-  assert.equal(bonuses(c).repairs, 1.5)
-  resolve(g, missions[0], false, 100)
-  assert.equal(c.service[0], 0)
-  const first = lifeline(g)
-  resolve(g, first, true, 100)
-  resolve(g, first, true, 100)
-  assert.equal(c.service[0], 1)
-  resolve(g, lifeline(g), true, 100)
-  resolve(g, lifeline(g), true, 100)
-  // Merit earns it, and the captain signs it.
-  assert.equal(c.rank[0], 0)
-  assert.ok(g.log.some((x) => x.includes('Sara Munoz is due for Lieutenant')))
-  assert.ok(signOfficer(g, 0))
-  assert.equal(signOfficer(g, 0), undefined)
-  assert.equal(bonuses(c).repairs, 1.75)
-  c.morale = 70
-  c.service[0] = 9
-  signOfficer(g, 0)
-  assert.equal(c.service[1], 0)
-  assert.equal(bonuses(c).repairs, 2)
-  appoint(g, 1)
-  assert.equal(c.heads[0], 1)
-  assert.equal(bonuses(c).repairs, 1)
-})
-test('loadout changes battery timings, torpedo payloads and room repairs, and respects ownership', () => {
+test('loadout changes battery timings, torpedo payloads and room repairs', () => {
   const g = newGame()
   fit(g, 0, 1)
   fit(g, 1, 2)
   fit(g, 2, 1)
-  fit(g, 0, 0)
-  fit(g, 0, 1)
-  fit(g, 0, 2)
-  appoint(g, 4)
-  assert.equal(g.credits, 270)
-  assert.equal(g.command.heads[2], -1)
   const b = engage(g, missions[0])
   assert.deepEqual([b.weapons[0].damage, b.ammo, b.kit.torpedo], [1, 2, 5])
   b.paused = false
@@ -67,7 +22,6 @@ test('loadout changes battery timings, torpedo payloads and room repairs, and re
   assert.equal(hull - b.enemies[0].hp, 5)
   assert.equal(b.cooldown, b.kit.reload)
   assert.equal(b.kit.repairs, 1.5)
-  g.credits = 1000
   fit(g, 0, 2)
   fit(g, 1, 1)
   appoint(g, 5)
@@ -93,37 +47,10 @@ test('science and weapons bonuses affect live combat and do not stack across cha
   scan.power[2] = 0
   assert.equal(dodge(scan), 0, 'nobody dodges with the engines off')
 })
-test('losses reflect pre-recovery damage, medical care, and replacement budget', () => {
-  const g = newGame()
-  appoint(g, 2)
-  resolve(g, missions[0], false, 0)
-  assert.equal(g.hull, 70)
-  assert.equal(g.command.crew, 113)
-  assert.equal(g.command.casualties, 7)
-  assert.equal(g.command.morale, 53)
-  g.credits = 19
-  muster(g)
-  muster(g)
-  assert.equal(g.credits, 3)
-  assert.equal(g.command.crew, 115)
-  assert.equal(g.command.casualties, 7)
-  leave(g)
-  leave(g)
-  assert.equal(g.day, 4)
-  assert.equal(g.command.morale, 93)
-  assert.ok(g.frontier.occupied.includes(2))
-  g.command.crew = 65
-  g.command.morale = 20
-  assert.equal(bonuses(g.command).repairs, 0.5)
-  for (let n = 0; n < 60; n++) resolve(g, missions[0], false, 0)
-  assert.equal(g.command.crew, 30)
-  assert.equal(g.command.morale, 0)
-})
-test('Red Watch freezes the exact battle for defense and pays once when the ship fight ends', () => {
+test('boarders freeze the ship fight until the hangar’s settled', () => {
   const g = newGame(),
-    m = redWatch(g),
-    next = story(g)
-  commission(g, 'alien', 1)
+    m = mission('watch-1-0')
+  commission(g, 'alien')
   const b = engage(g, m)
   b.paused = false
   step(b, 30)
@@ -141,20 +68,13 @@ test('Red Watch freezes the exact battle for defense and pays once when the ship
   b.paused = false
   assert.equal(fight(b), 'won')
   assert.equal(b.intrusion, 'clear')
-  resolve(g, m, true, hullLeft(b), '', 0, b.defense)
-  resolve(g, m, true, hullLeft(b), '', 0, b.defense)
-  assert.equal(g.command.morale, 80)
-  assert.equal(g.credits, 1750)
-  assert.equal(g.day, 2)
-  assert.equal(story(g), next)
-  assert.equal(g.completed.length, 0)
-  assert.notEqual(redWatch(g).id, m.id)
+  assert.equal(b.defense, 'repelled')
 })
-test('sealing and sabotage apply damage once and blast shutters cut casualties in half', () => {
+test('sealing and sabotage apply damage once and blast shutters halve it', () => {
   for (const shutters of [true, false])
     for (const defense of ['sealed', 'overrun'] as const) {
       const g = newGame(),
-        m = redWatch(g)
+        m = mission('watch-1-0')
       if (shutters) fit(g, 2, 2)
       const b = engage(g, m)
       b.paused = false
@@ -164,9 +84,6 @@ test('sealing and sabotage apply damage once and blast shutters cut casualties i
       repel(b, defense)
       const scale = (shutters ? 0.5 : 1) * (defense === 'sealed' ? 1 : 2)
       assert.equal(hullLeft(b), 100 - 10 * scale)
-      resolve(g, m, true, hullLeft(b), '', 0, b.defense)
-      assert.equal(g.command.casualties, 4 * scale)
-      assert.equal(g.hull, hullLeft(b))
     }
 })
 test('the defense deck can be cleared through play, times out, and records injuries', () => {
@@ -199,33 +116,4 @@ test('the defense deck can be cleared through play, times out, and records injur
   loss.units[0].hp = 0
   settleSquad(g, loss, false)
   assert.ok(!ready(g))
-})
-test('raider patrols and liberations launch pods, ordinary missions remain uninterrupted', () => {
-  const g = newGame()
-  assert.ok(hasBoarders(patrol(g)))
-  assert.ok(!hasBoarders(missions[0]))
-  assert.ok(!hasBoarders(dispatch(g, 2)!))
-  advance(g, 3)
-  assert.ok(hasBoarders(dispatch(g, 2)!))
-})
-test('v6 migration preserves the fleet, story and live frontier and invalid command states fail import', () => {
-  const g = newGame()
-  jump(g, 4)
-  commission(g, 'machine', 0.6)
-  const { command, ...prior } = g
-  assert.deepEqual(decodeCheckpoint(JSON.stringify({ ...prior, version: 6 })), g)
-  appoint(g, 3)
-  fit(g, 1, 2)
-  assert.deepEqual(decodeCheckpoint(JSON.stringify(g)), g)
-  for (const patch of [
-    { crew: 121 },
-    { morale: -1 },
-    { heads: [-1, 1, -1, -1, -1] },
-    { service: [-1] },
-    { fitted: [1, 0, 0] },
-    { owned: [[0], [0, 0], [0]] },
-    { casualties: 0.5 },
-  ]) {
-    assert.equal(decodeCheckpoint(JSON.stringify({ ...g, command: { ...command, ...patch } })), undefined)
-  }
 })

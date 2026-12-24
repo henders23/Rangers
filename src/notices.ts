@@ -2,9 +2,6 @@ import type { Battle } from './battle.ts'
 import { adrift, living, spotted, type Tactical } from './tactics.ts'
 import type { Beat } from './radio.ts'
 
-// What the crew tell you about the fight you're in: how to start, what's coming, what just went wrong.
-// Each one is said once a fight, and never over the top of the story.
-export const wordLimit = 9
 export const munoz = 'Munoz, on the radio'
 const Brack = 0, Hask = 1, Teller = 2, Sira = 4, Ax4 = 5, Juno = 9
 type Notice = Beat

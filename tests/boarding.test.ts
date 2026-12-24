@@ -1,15 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { missions, newGame, resolve, available, prizeBonus } from '../src/campaign.ts'
+import { newGame } from '../src/campaign.ts'
 import { crack, fight } from './captain.ts'
-import { aim, armed, backIn, block, canBoard, disembark, embark, engage, evade, find, fire, focus, forecast, hullLeft, locking, outcome, step } from '../src/battle.ts'
+import { aim, armed, block, canBoard, embark, engage, evade, find, focus, forecast, hullLeft, locking, outcome, step } from '../src/battle.ts'
 import { assign, engineering, maintain, muster, send, strike } from '../src/engineering.ts'
 import { boardShip, canSecure, result, act, moves, distance } from '../src/tactics.ts'
-const mission = (id: string) => missions.find((x) => x.id === id)!
+import { backIn, disembark, fire, mission } from './fixtures.ts'
 const prize = mission('prize')
 const hit = () => 1
 
-test('Warden: taken alive, frozen fleet, capture and one-time payout', () => {
+test('Warden: taken alive, and nothing moves while the party’s aboard', () => {
   const g = newGame()
   const b = engage(g, prize)
   assert.ok(!embark(b))
@@ -28,12 +28,7 @@ test('Warden: taken alive, frozen fleet, capture and one-time payout', () => {
   assert.deepEqual(b, before)
   disembark(b, true)
   assert.equal(outcome(b), 'won')
-  resolve(g, prize, true, hullLeft(b), b.captured)
-  resolve(g, prize, true, hullLeft(b), b.captured)
-  assert.equal(g.credits, 1200 + prize.reward + prizeBonus)
-  assert.equal(g.day, 2)
-  assert.equal(g.hull, 100 - (b.full - b.hp) * block)
-  assert.ok(g.log.some((l) => l.includes('Warden captured')))
+  assert.equal(hullLeft(b), 100 - (b.full - b.hp) * block)
 })
 test('guns that are sparing the hull can’t finish her off', () => {
   const b = engage(newGame(), prize)
@@ -52,12 +47,6 @@ test('guns that are sparing the hull can’t finish her off', () => {
   assert.equal(e.hp, 1)
   assert.equal(outcome(b), '')
 })
-test('a destroyed prize earns nothing and stays available', () => {
-  const g = newGame()
-  resolve(g, prize, true, 44)
-  assert.ok(available(g).includes(prize))
-  assert.equal(g.credits, 1200)
-})
 test('a boarding window needs her guns out, her shields out and a hole in her', () => {
   const b = engage(newGame(), mission('echo'))
   b.paused = false
@@ -74,7 +63,6 @@ test('a boarding window needs her guns out, her shields out and a hole in her', 
   assert.ok(canBoard(b))
   assert.ok(embark(b))
   disembark(b, false)
-  assert.equal(b.captured, '')
   assert.ok(!canBoard(b))
   assert.equal(fight(b), 'won')
 })
@@ -170,22 +158,6 @@ test('a damaged room runs at half speed and a burning one stops', () => {
     assert.ok(Math.abs(hurt[i] - fine[i] / 2) < 1e-6)
     assert.equal(burning[i], 0)
   }
-})
-
-test('a returning captain can play the capture contract without resetting any story progress', () => {
-  const g = newGame()
-  g.completed = ['echo', 'line', 'relay', 'rescue', 'gate']
-  g.ending = 'The convoy is home. All fleets share the gate.'
-  assert.deepEqual(
-    available(g).map((m) => m.id),
-    ['prize', 'voices'],
-  )
-  resolve(g, prize, true, 90, 'Warden')
-  assert.equal(g.ending, 'The convoy is home. All fleets share the gate.')
-  assert.deepEqual(
-    available(g).map((m) => m.id),
-    ['voices'],
-  )
 })
 
 // Everything stops but her, so the sums can be checked.

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { missions, newGame } from '../src/campaign.ts'
+import { newGame } from '../src/campaign.ts'
 import {
   aim,
   canBoard,
@@ -16,7 +16,7 @@ import {
 } from '../src/battle.ts'
 import { stations } from '../src/duel/combat.ts'
 import { mark } from '../src/duel/hull.ts'
-import { decodeCheckpoint } from '../src/save.ts'
+import { missions, reload } from './fixtures.ts'
 
 function encounter(id = 'echo') {
   const b = engage(
@@ -140,11 +140,11 @@ test('An enemy heavy hit disables a system and its repair restores the battery',
   assert.equal(projectBattery(b).us.parts.Weapons.hp, 3)
 })
 
-test('Kestrel 9 scars survive station checkpoints and older saves get clean plates', () => {
+test('Kestrel 9 scars survive a save, and older saves get clean plates', () => {
   const g = newGame()
   mark(g.plates, 0, 'Bridge', 2)
-  assert.deepEqual(decodeCheckpoint(JSON.stringify(g))?.plates, g.plates)
-  assert.deepEqual(decodeCheckpoint(JSON.stringify({ ...g, plates: undefined }))?.plates, [])
+  assert.deepEqual(reload(g)?.plates, g.plates)
+  assert.deepEqual(reload({ ...g, plates: undefined! })?.plates, [])
 })
 
 test('the system that says “Send crew” is the one that needs it, and clicking it mends it', () => {

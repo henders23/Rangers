@@ -177,7 +177,7 @@ Any tool will do if it can take reference pictures and the result matches. What 
 
 - **ElevenLabs**, model `gpt-image-2.5-sunburst`, medium quality, with `art/comic-cast.jpg` as the reference. Four pictures on one 2x2 sheet at 4K, 3:2, cost about 440 credits. This made most of the live pages.
 - **Canva**, with the cast sheet and one finished panel as references. A very good match, one picture at a time. Its trial allowance ran out after a handful.
-- For a hard composition, paste a rough layout together first and have it inked. `art/title-layout.jpg` is the one the title screen was made from.
+- For a hard composition, paste a rough layout together first and have it inked. The title screen was made that way.
 
 Check what credits are left before starting, and don't buy any without asking Paul.
 
