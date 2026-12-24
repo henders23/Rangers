@@ -396,7 +396,7 @@ export const seniority = [
 export type StandingOrder = { id: string; name: string; detail: string; line: string }
 export const standing: [StandingOrder, StandingOrder][] = [
   [
-    { id: 'nobody', name: 'Nobody waits', detail: 'Everyone else’s clock runs one round longer on a late job, and covering a ship in trouble takes 6 seconds less.', line: 'We go to them first. The rest of it can shout.' },
+    { id: 'nobody', name: 'Nobody waits', detail: 'Everyone else’s clock runs one round longer on a late job, and covering a ship in trouble takes 8 seconds less.', line: 'We go to them first. The rest of it can shout.' },
     { id: 'guns', name: 'Guns first', detail: 'Every ship battle starts with your main battery loaded and one of their shields down.', line: 'If we’re going to be rude, we’ll be rude first.' },
   ],
   [

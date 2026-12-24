@@ -2496,7 +2496,7 @@ function renderBattle(b: Battle) {
         : '<h1>' +
         escapeText(mission.title) +
         '</h1><p><strong>Target</strong> a red system, then Fire once or Lock Fire to repeat. Each gun remembers the ship and system. Click a lock again to release it.</p>' +
-        '<p><strong>Flak</strong> strips shields. Railguns tear through bare armour. Missiles bypass shields and ion bursts jam a system for eight seconds.</p>' +
+        '<p><strong>Flak</strong> strips shields. Railguns tear through bare armour. Missiles bypass shields and ion bursts jam a system for ten seconds.</p>' +
         '<p>Select a Kestrel 9 system for reserve power and priority repairs. Watch for a heavy salvo and dodge before it lands. To board, choose Take alive, disable weapons and shields, and breach the hull.</p>' +
         '<p><strong>' +
         keyName('pause') +

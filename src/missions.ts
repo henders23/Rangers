@@ -47,7 +47,7 @@ export const chapters: Record<number, Chapter> = {
     title: 'Quiet on the Ridge', gist: 'There’s one place on Vance’s slate. Post Forty.', first: 'tale-post', second: 'tale-chase',
     council: 'Listening Post 40 is under the ice. The lights are on, and nobody’s answering.',
     picture: 'scene-signal', plans: ['bag', 'knock', 'look'],
-    gap: { name: 'The dark', title: 'Something out there', picture: 'scene-scout', go: 'Run for it', text: 'It’s sitting between you and the way home.', ship: true, tip: 'Nothing you’ve got will hurt it. Stay alive for <b>two minutes</b>.' },
+    gap: { name: 'The dark', title: 'Something out there', picture: 'scene-scout', go: 'Run for it', text: 'It’s sitting between you and the way home.', ship: true, tip: 'Nothing you’ve got will hurt it. Stay alive for <b>two and a half minutes</b>.' },
   },
   ...later.chapters,
 }
@@ -152,7 +152,7 @@ export const councils: Record<string, Plan> = {
   greet: {
     who: Hask, title: 'Say hello first',
     line: 'They are Krell. I will greet them in the old form. They have to answer it.',
-    gain: 'Enemy guns start 8 seconds late', cost: 'Your missiles load late',
+    gain: 'Enemy guns start 10 seconds late', cost: 'Your missiles load late',
     minds: [Dutch, 'And if they weren’t brought up properly?'],
     after: 'The old form takes four minutes. Both ships say all of it.',
   },

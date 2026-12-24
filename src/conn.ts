@@ -6,14 +6,14 @@ export type Call = { name: string; detail: string; line: string }
 export const calls: Call[] = [
   { name: 'Tape and swearing', detail: 'Every broken room fixed at once, and +4 hull', line: '“It’ll hold. Don’t lean on it.”' },
   { name: 'Borrow from the lights', detail: 'All of your shields back', line: '“You will not need the lights.”' },
-  { name: 'Behind the doors', detail: 'Every hit does half damage, rounded down, for 16 seconds', line: '“If you’re not shooting, get behind a door.”' },
-  { name: 'Wake everybody up', detail: 'Guns charge twice as fast for 16 seconds', line: '“It isn’t legal. It’s very good.”' },
+  { name: 'Behind the doors', detail: 'Every hit does half damage, rounded down, for 20 seconds', line: '“If you’re not shooting, get behind a door.”' },
+  { name: 'Wake everybody up', detail: 'Guns charge twice as fast for 20 seconds', line: '“It isn’t legal. It’s very good.”' },
   { name: 'One clean shot', detail: 'Your main battery’s next shot does triple damage and can’t miss', line: '“Nobody breathe.”' },
   { name: 'Both tubes', detail: 'Two torpedoes, now, that don’t come out of your rack', line: '“These two are mine.”' },
   { name: 'The bad spot', detail: 'Your target’s shields are knocked out', line: '“There. Hear that?”' },
-  { name: 'Somewhere else', detail: 'Nothing can hit you for 6 seconds, and the guns keep charging', line: '“Hold on to something you like.”' },
-  { name: 'Let me talk to them', detail: 'Every enemy holds fire for 8 more seconds', line: '“I was at the academy with one of those captains. I was a disappointment to him.”' },
-  { name: 'A word in the right ear', detail: 'Any heavy salvo they’re loading is lost, and they hold fire 5 more seconds', line: '“Somebody over there owes me money. He’s just paid.”' },
+  { name: 'Somewhere else', detail: 'Nothing can hit you for 8 seconds, and the guns keep charging', line: '“Hold on to something you like.”' },
+  { name: 'Let me talk to them', detail: 'Every enemy holds fire for 10 more seconds', line: '“I was at the academy with one of those captains. I was a disappointment to him.”' },
+  { name: 'A word in the right ear', detail: 'Any heavy salvo they’re loading is lost, and they hold fire 6 more seconds', line: '“Somebody over there owes me money. He’s just paid.”' },
 ]
 export function conn(g: Campaign) {
   const { heads, conn } = g.command
