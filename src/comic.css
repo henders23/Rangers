@@ -89,10 +89,6 @@
 .cover .cap {
   font-size: max(12px, calc(var(--u) * 20));
 }
-.cover .strapline {
-  left: calc(var(--u) * 66);
-  top: calc(var(--u) * 250);
-}
 .cover nav {
   position: absolute;
   left: calc(var(--u) * 66);
@@ -165,14 +161,6 @@
 }
 .cover .actStrip .now {
   background: var(--ink);
-}
-.cover .bringHome {
-  left: calc(var(--u) * 66);
-  bottom: calc(var(--u) * 92);
-}
-.cover .takers {
-  left: calc(var(--u) * 120);
-  bottom: calc(var(--u) * 36);
 }
 .cover footer {
   position: absolute;
@@ -454,8 +442,6 @@
   .outcome {
     animation: printed 0.3s 0.5s both;
   }
-  .cover:not(.seen) .bringHome { animation-delay: 1s; }
-  .cover:not(.seen) .takers { animation-delay: 1.5s; }
   .call .frame { animation-delay: 0s; }
   .call .who { animation-delay: 0.18s; }
   .call .verdicts,

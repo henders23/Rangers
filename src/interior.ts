@@ -1,3 +1,4 @@
+import { deckPlan } from './operations.ts'
 import { ArcFX } from './arcFX.ts'
 import { BlastFX } from './blastFX.ts'
 import { buildField } from './fieldScene.ts'
@@ -8,7 +9,7 @@ import { Parts, figure, joint } from './miniatures.ts'
 import { fill, muster, outline } from './soldier.ts'
 import { tileX, tileZ, sequence, pose } from './playback.ts'
 import { Stains } from './actionCamera.ts'
-import { active, cells, moves, type Tactical } from './tactics.ts'
+import { adrift, active, cells, moves, type Tactical } from './tactics.ts'
 import type { Ship } from './campaign.ts'
 
 export type DeckStyle = Ship | 'rescue'
@@ -213,6 +214,8 @@ export class Interior {
     for (const { cue, start, length } of track.clips)
       if (cue.kind === 'blast' && time > start + length * (cue.grenade ? 0.53 : 0.14)) this.scars.add(cue.to)
     this.stains.paint(t, all, this.scars)
+    // With the gravity gone nobody's boots are on the floor, and nor is anybody else.
+    if (adrift(t)) all.forEach((p, i) => (p.y += 0.17 + Math.sin(time * 0.0014 + i * 2.1) * 0.05))
     return all
   }
   film(t: Tactical, light: boolean, sightlines?: Set<number>) {
@@ -249,7 +252,7 @@ export class Interior {
       this.skinned = skinned
       this.units.light = light
       this.units.reset()
-      this.actors = t.units.map((u, i) => figure(this.units, u, i, !!t.field, t.extraction ? () => t.carrier === u.id : undefined))
+      this.actors = t.units.map((u, i) => figure(this.units, u, i, !!t.field, t.extraction ? () => t.carrier === u.id : undefined, !!deckPlan(t)?.fetch))
       this.track = sequence([])
     }
     if (t.cues.length) {
