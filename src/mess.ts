@@ -1,10 +1,12 @@
-import type { Box, Tale } from './tale.ts'
+import { talks } from './missions.ts'
+import type { Tale } from './tale.ts'
 
 // What gets said aboard, between jobs. A few of them at a time, and nobody's keeping score.
-export type Line = [who: number, says: string]
+// A number is one of the crew. A name is somebody with no portrait yet.
+export type Line = [who: number | string, says: string]
 type Reply = { say: string; back: Line[] }
-type Scene = { lines: Line[]; replies: Reply[] }
-const Brack = 0, Hask = 1, Teller = 2, Grist = 3, Dutch = 6, Juno = 9, Moth = 10
+export type Scene = { lines: Line[]; replies: Reply[] }
+const Brack = 0, Hask = 1, Teller = 2, Grist = 3, Sira = 4, Dutch = 6, Juno = 9, Moth = 10
 
 const scenes: Record<string, (sold: boolean) => Scene> = {
   // The first supper after the convoy. It always plays first.
@@ -53,12 +55,17 @@ const scenes: Record<string, (sold: boolean) => Scene> = {
     ],
   }),
 }
-export const scene = (id: string, box: Box): Scene | undefined => scenes[id]?.(box === 'sold')
-// Who still has something to say, in the order they'll say it. What's remembered is
-// which thing Brack said back: 'supper-0', '1-1'. Grist's is about a job, so it goes when the job's done.
-export const waiting = (t: Tale) => ['supper', Hask, Teller, Grist].map(String).filter((id) =>
-  !t.heard.some((h) => h.split('-')[0] === id) && !(id === String(Grist) && t.done.includes('tale-ward')))
-export const talkers = [Hask, Teller, Grist]
+export function scene(id: string, t: Tale): Scene | undefined {
+  return t.mission > 1 ? talks[t.mission].scenes[id]?.(t.choice) : scenes[id]?.(t.box === 'sold')
+}
+// What's remembered is which thing Brack said back: 'supper-0', '1-1', and '2.1-1' after Mission 2.
+export const topic = (id: string, t: Tale) => (t.mission > 1 ? t.mission + '.' : '') + id
+// Who still has something to say, in the order they'll say it. If it's about a job, it goes when the job's done.
+export function waiting(t: Tale) {
+  const { order, done }: { order: (string | number)[]; done: Record<string, string> } = talks[t.mission] ?? { order: ['supper', Hask, Teller, Grist], done: { [Grist]: 'tale-ward' } }
+  return order.map(String).filter((id) => !t.heard.some((h) => h.split('-')[0] === topic(id, t)) && !t.done.includes(done[id]))
+}
+export const talkers = [Hask, Teller, Grist, Sira, Dutch, Juno, Moth]
 
 // The last three are the thing in the bottom of the locker: its name, and what's said about it before and after it's earned.
 type Locker = { past: string; greeting: string; quips: Record<number, string>; keep: [string, string, string] }
@@ -81,7 +88,8 @@ export const lockers: Record<number, Locker> = {
       3: 'Boots? You think that I plan to run again? Fine. Buy the boots.', 4: 'This is a loud way to say what I was already saying.',
       5: 'Good. Now they can be further away from everybody.', 6: 'Nobody will see me in this. They will see the wall I am standing in.',
     },
-    keep: ['Something in a flag', 'It’s long, it’s heavy, and it’s none of your business yet.', ''],
+    keep: ['Something in a flag', 'It’s long, it’s heavy, and it’s none of your business yet.',
+      'It’s the rifle from Palisade. Hask has taken the flag off it, and cleaned it. <b>+1 range and +10 aim.</b>'],
   },
   [Teller]: {
     past: 'Buried a brother in this job. Wears his coat. The hole was in it when she got it.',
@@ -91,7 +99,8 @@ export const lockers: Record<number, Locker> = {
       3: 'So I can get to you quicker. You could just get shot nearer.', 4: 'I’m only going to have to sew them up again.',
       5: 'It won’t fit in the bag. Everything has to fit in the bag.', 6: 'I can’t feel my hands in this. I need my hands.',
     },
-    keep: ['Her brother’s kit', 'It’s a field kit with a name on it, and the name isn’t hers. She’s never opened it.', ''],
+    keep: ['Her brother’s kit', 'It’s a field kit with a name on it, and the name isn’t hers. She’s never opened it.',
+      'It’s open now. There’s a list in the lid of everything he’d run out of. <b>+1 move, and one more field dressing for the party.</b>'],
   },
   [Grist]: {
     past: 'A medic’s mind, bolted into a siege frame when they ran short of gunners. Still counts the wounded.',

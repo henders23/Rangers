@@ -25,7 +25,7 @@ function deploy(raid: Raid | StoryPlan) {
 test('every strike map connects both decks through stairs, including both entry points', () => {
   const plans = { ...raids, ...setPieces }
   const camera = new TacticalCamera()
-  for (const raid of [...raidKeys, 'toll', 'ninth', 'breach', 'scrap', 'ward', 'haul'] as const) {
+  for (const raid of [...raidKeys, 'toll', 'ninth', 'breach', 'scrap', 'ward', 'haul', 'prow', 'post', 'letters', 'vow', 'hush', 'kit'] as const) {
     const t = deploy(raid), f = t.field!
     assert.equal(plans[raid].rows.length, 12)
     assert.ok(plans[raid].rows.every(row => row.length === 16))
