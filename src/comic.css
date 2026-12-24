@@ -275,6 +275,96 @@
   left: 42.6%;
 }
 
+/* Two people talking, for a scene that hasn't been drawn */
+.chat .frame {
+  top: calc(var(--u) * 23);
+  height: calc(var(--u) * 854);
+  width: calc(var(--u) * 770);
+}
+.chat .frame.left { left: calc(var(--u) * 20); }
+.chat .frame.right { left: calc(var(--u) * 810); }
+.chat .frame.whole { left: calc(var(--u) * 20); width: calc(var(--u) * 1560); }
+/* Faces sit low, so the words have the top of the page. */
+.chat .left img,
+.chat .right img {
+  inset: auto 0 0;
+  height: 74%;
+  object-position: 50% 0;
+}
+.chat .silent img { filter: brightness(0.55); }
+.chat .tag {
+  position: absolute;
+  left: calc(var(--u) * 14);
+  bottom: calc(var(--u) * 14);
+  margin: 0;
+  padding: calc(var(--u) * 6) calc(var(--u) * 14) calc(var(--u) * 7);
+  background: var(--rust);
+  color: var(--ink);
+  font: 400 max(12px, calc(var(--u) * 28)) / 1.15 var(--head);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.chat .tag small {
+  margin-left: calc(var(--u) * 10);
+  color: inherit;
+  font: inherit;
+  font-size: 0.68em;
+  letter-spacing: 0.05em;
+}
+.chat .exchange {
+  position: absolute;
+  left: calc(var(--u) * 48);
+  right: calc(var(--u) * 48);
+  top: calc(var(--u) * 46);
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 26);
+}
+.chat .bubble {
+  position: relative;
+  max-width: calc(var(--u) * 680);
+  margin: 0;
+  padding: calc(var(--u) * 15) calc(var(--u) * 26) calc(var(--u) * 17);
+  background: #fbf7ea;
+  border-radius: calc(var(--u) * 36);
+  color: var(--ink);
+  text-align: center;
+  text-wrap: balance;
+  font: italic 700 max(12px, calc(var(--u) * 29)) / 1.2 var(--hand);
+  text-transform: uppercase;
+}
+.chat .bubble.left { align-self: flex-start; }
+.chat .bubble.right { align-self: flex-end; }
+.chat .bubble::after {
+  content: '';
+  position: absolute;
+  top: calc(100% - var(--u) * 2);
+  left: 56%;
+  width: calc(var(--u) * 34);
+  height: calc(var(--u) * 26);
+  background: inherit;
+  clip-path: polygon(0 0, 100% 0, 70% 100%);
+}
+.chat .bubble.right::after { left: 38%; transform: scaleX(-1); }
+.chat .telling {
+  position: absolute;
+  left: calc(var(--u) * 60);
+  right: calc(var(--u) * 60);
+  top: calc(var(--u) * 62);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--u) * 16);
+}
+.chat .telling .cap {
+  position: static;
+  font-size: max(13px, calc(var(--u) * 34));
+}
+.chat .openingTools {
+  right: calc(var(--u) * 38);
+  bottom: calc(var(--u) * 40);
+}
+
 /* Hard calls */
 .call .art {
   left: 1.75%;
@@ -494,6 +584,8 @@
   .strip .now { animation: printed 0.35s both; }
   .strip .now .cap.two { animation: printed 0.3s var(--beat, 4s) both; }
   .spoken .lines.now { animation: none; }
+  .chat .bubble,
+  .chat .telling .cap { animation: printed 0.25s var(--beat, 0s) both; }
   .spoken .now .utter { animation: printed 0.25s var(--beat, 0s) both; }
 }
 @keyframes slam {

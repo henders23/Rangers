@@ -289,7 +289,7 @@ import { adrift, glide, sway } from './tactics.ts'
 import * as view from './view.ts'
 import * as audio from './audio.ts'
 import { story as opening, type Scene as Scenery } from './cinema.ts'
-import { newestHand, speechPage } from './pages.ts'
+import { captionPage, speechPage, talkPage, thirtyTwo, wordsOf, type Beat, type Who } from './pages.ts'
 import { sequence } from './playback.ts'
 import { rigId } from './opposition.ts'
 import type { Cue } from './tactics.ts'
@@ -1732,11 +1732,7 @@ function comicPage() {
 }
 function openingScreen() {
   if (reel === opening) return comicPage()
-  if (reel === handReel) {
-    const last = chapter === reel.length - 1
-    return speechPage(newestHand.map((p) => ({ ...p, art: art(p.art) })), chapter,
-      (last ? '' : btn('skipOpening', 'Skip [Esc]')) + btn('nextScene', last ? 'Take command' : 'Next'))
-  }
+  if (comic) return comicBeat(comic.beats[chapter])
   const part = reel[chapter]
   const last = chapter === reel.length - 1
   if (reel !== opening && last)
@@ -1747,22 +1743,31 @@ function openingScreen() {
     <div class="chapters">${reel.map((_, i) => `<i class="${i < chapter ? 'seen' : i === chapter ? 'now' : ''}"></i>`).join('')}</div>
     <div class="openingTools">${btn('nextScene', (last ? 'Take command' : 'Next') + ' ' + icon(ChevronRight), 'secondary')}${btn('skipOpening', 'Skip [Esc] ' + icon(SkipForward), 'secondary')}</div></div>`
 }
-// The page before Mission 1, with long enough on each panel to read what's said.
-const handReel = newestHand.map((p) => ({
-  scene: 'vanguard' as Scenery,
-  seconds: 2.5 + p.speech.reduce((n, s) => n + s.text.length, 0) / 12,
-  heading: 'Kestrel 9',
-  text: p.speech.map((s) => s.text).join(' '),
-}))
-const onPaper = () => reel === opening || reel === handReel
-// A new game starts on the page. Nothing is saved over until it's been read or skipped.
-function meetTheCrew() {
-  reel = handReel
+// A comic told a beat at a time. `done` runs when it's been read or skipped.
+let comic: { beats: Beat[]; done: () => void; last: string } | undefined
+function playComic(beats: Beat[], done: () => void, last = 'Carry on') {
+  comic = { beats, done, last }
+  // Long enough on each beat to read what's said.
+  reel = beats.map((b) => {
+    const text = wordsOf(b).join(' ')
+    return { scene: 'vanguard', seconds: 3 + text.length / 12, heading: '', text }
+  })
   stage = 'intro'
   panel = ''
   chapter = 0
   showChapter()
 }
+function comicBeat(b: Beat) {
+  const last = chapter === reel.length - 1
+  const tools = (last ? '' : btn('skipOpening', 'Skip [Esc]')) + btn('nextScene', last ? comic!.last : 'Next')
+  if ('panels' in b) return speechPage(b.panels.map((p) => ({ ...p, art: art(p.art) })), b.shown, tools)
+  if ('caption' in b) return captionPage(b.caption, b.picture ? art(b.picture) : '', tools)
+  const person = (id: Who) => typeof id === 'string' ? { name: id } : ({ name: profiles[id].name, role: id ? profiles[id].role : 'Captain', art: art('who' + id) })
+  return talkPage([person(b.cast[0]), person(b.cast[1])], b.lines.map(([who, text]) => ({ side: who === b.cast[0] ? 0 : 1, text })), tools)
+}
+const onPaper = () => reel === opening || !!comic
+// A new game starts on the comic. Nothing is saved over until it's been read or skipped.
+const meetTheCrew = () => playComic(thirtyTwo, begin, 'Take command')
 // The opening and the endings are shot on the same set.
 let reel: { scene: Scenery; seconds: number; heading: string; text: string }[] = opening
 function startEnding() {
@@ -1808,9 +1813,12 @@ function endOpening() {
   audio.hush()
   chapter = 0
   chapterTime = 0
-  if (reel === handReel) {
+  if (comic) {
+    const { done } = comic
+    comic = undefined
     reel = opening
-    return begin()
+    stage = ''
+    return done()
   }
   if (reel !== opening) {
     reel = opening
