@@ -234,7 +234,7 @@ export const contacts: Record<string, Contact> = {
     name: 'Contact Nine-Zero-Nine', kind: 'Derelict', ship: 'vanguard', trace: 'A lifeboat from your own ship.', after: 'echo1', when: (g) => g.completed.length >= 6,
     pages: {
       start: {
-        text: 'A lifeboat, RNS Mantis stencilled on the side, number six. You go down and check. Number six is in its cradle, on your ship, where it’s always been. This one’s got scorch marks on it and a date inside that hasn’t happened yet.',
+        text: 'A lifeboat, Kestrel 9 stencilled on the side, number six. You go down and check. Number six is in its cradle, on your ship, where it’s always been. This one’s got scorch marks on it and a date inside that hasn’t happened yet.',
         line: [M, 'There’s somebody in it. There was. I’d rather you heard this from me, and sitting down.',
           'There was somebody in it. It wasn’t quick, and they weren’t alone. That’s all I’ll say with the door open.'],
         choices: [
@@ -246,10 +246,10 @@ export const contacts: Record<string, Contact> = {
     },
   },
   echo3: {
-    name: 'Contact Nine-Zero-Nine', kind: 'Derelict', ship: 'vanguard', trace: 'RNS Mantis. Drifting. Open to space.', after: 'echo2', when: (g) => g.completed.length >= 9,
+    name: 'Contact Nine-Zero-Nine', kind: 'Derelict', ship: 'vanguard', trace: 'Kestrel 9. Drifting. Open to space.', after: 'echo2', when: (g) => g.completed.length >= 9,
     pages: {
       start: {
-        text: 'She’s here, and this time she isn’t running. RNS Mantis, fifty years older, with her back broken. The lights are on in the hangar. It’s your hangar. There’s a mug on the bench where you left one this morning.',
+        text: 'She’s here, and this time she isn’t running. Kestrel 9, fifty years older, with her back broken. The lights are on in the hangar. It’s your hangar. There’s a mug on the bench where you left one this morning.',
         line: [F, 'I’ve walked round her on the scope. She fought something, Captain, and she was winning. Then she stopped.',
           'I’ve been round her twice. She was winning, and then she stopped. Nobody stops when they’re winning. I’d like to know who asked her to.'],
         choices: [

@@ -255,7 +255,7 @@ export function muster(g: Campaign) {
   if (!count) return
   g.command.crew += count
   g.credits -= count * 8
-  note(g, count + ' relief crew joined Mantis. −' + count * 8 + ' CR.')
+  note(g, count + ' relief crew joined Kestrel 9. −' + count * 8 + ' CR.')
 }
 export function leave(g: Campaign) {
   if (g.command.morale >= 100) return
@@ -337,7 +337,7 @@ export function serviceReport(g: Campaign, win: boolean, hull: number, defense?:
       {
         repelled: 'Boarders repelled. +4 morale.',
         sealed: 'Bulkheads sealed.',
-        overrun: 'Boarders sabotaged Mantis.',
+        overrun: 'Boarders sabotaged Kestrel 9.',
       }[defense],
     )
   if (casualties) lines.push(casualties + ' crew lost · ' + c.crew + ' on duty')
@@ -371,7 +371,7 @@ export function redWatch(g: Campaign): Mission {
     title: 'Red Watch',
     port: g.port,
     story: 0,
-    location: 'Mantis perimeter',
+    location: 'Kestrel 9 perimeter',
     reward: 550,
     enemies: ['raider'],
     briefing:

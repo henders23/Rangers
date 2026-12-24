@@ -23,7 +23,7 @@ export class Atlas {
   private traffic: Traffic[] = []
   private factor = 1
   private span = 56
-  // The way there, and how far along it Mantis is.
+  // The way there, and how far along it Kestrel 9 is.
   voyage?: { path: number[]; u: number }
   constructor() {
     this.camera.position.z = 100

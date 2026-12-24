@@ -65,7 +65,7 @@ export const names = {
   unproven: ['Unproven', 'Nobody out here has made up their mind about you yet.'],
   rescuer: ['Page One', 'Word is you take prisoners. Enemies surrender sooner, and rescues pay 25% more.'],
   reaper: ['Page Nine', 'Word is you don’t. Enemies lose 10 aim and strikes pay 25% more. Only the desperate surrender to you.'],
-  grey: ['Both Pages', 'They don’t know which Mantis will turn up. Enemies lose 5 aim.'],
+  grey: ['Both Pages', 'They don’t know which Kestrel 9 will turn up. Enemies lose 5 aim.'],
 } as const
 export const dismay = (c: Conduct) => ({ unproven: 0, rescuer: 0, reaper: 10, grey: 5 })[name(c)]
 // The share of health at which a cut-off enemy throws down their weapon.
@@ -176,7 +176,7 @@ export const reckonings: Record<string, Reckoning> = {
     text: 'Eleven raider lifeboats are tumbling clear of Palisade. The Patrol commander wants them used for target practice. She lost two hundred people this week, and she is asking nicely.',
     speaker: K, line: 'At Palisade we called this tidying. I was very good at tidying.',
     options: [
-      { id: 'shield', label: 'Put Mantis in the way', detail: 'She can shoot through you if she likes.', mercy: 2, hull: -25, standing: [0, -1], trust: [[S, 1], [K, 1], [R, -1]],
+      { id: 'shield', label: 'Put Kestrel 9 in the way', detail: 'She can shoot through you if she likes.', mercy: 2, hull: -25, standing: [0, -1], trust: [[S, 1], [K, 1], [R, -1]],
         after: 'She fires once. It goes wide. You’ll never know if she meant it to. Then the boats come in. Some of the raiders are fifteen.' },
       { id: 'leave', label: 'Turn the ship around', detail: 'What you don’t see won’t be in the log.', dread: 1, standing: [0, 1], trust: [[S, -1]],
         after: 'You feel it through the deck plates, eleven small knocks. In the morning the Patrol sends over a crate of beer. Brack puts it out of the airlock.' },
@@ -440,7 +440,7 @@ export const reckonings: Record<string, Reckoning> = {
       { id: 'ours', label: 'Ours first', detail: 'They came because you asked.', dread: 1, morale: 5, trust: [[R, 1], [V, 1], [X, -1]],
         after: 'You get all of yours. By the time you go back for the rest, it’s mostly quiet. It’s forty-one people. Teller tells you the number at breakfast, every day, until you shout at her.' },
       { id: 'claim', label: 'Tow the wrecks first', detail: 'If the drives go, they take the dock with them. Probably. And it’s nine hundred.', dread: 4, credits: 900, trust: [[R, -2], [X, -2], [V, -1], [S, -1]],
-        after: 'It’s nine hundred, clear. On the lifeboat channel somebody says they can see your lights. They say it’s all right, everybody, Mantis’s here.' },
+        after: 'It’s nine hundred, clear. On the lifeboat channel somebody says they can see your lights. They say it’s all right, everybody, Kestrel 9’s here.' },
     ],
   },
   prisoners: {
@@ -747,7 +747,7 @@ const debts: [deed: string, choice: string, who: string, ship: string, hail: str
   ['witness', 'meet', 'Oona Brandt’s great-grandson and nine raiders who owe him money',
     'Nine Lives', 'Nine of us, and we all owe him money. So don’t let him die.'],
   ['convoy', 'yours', 'a Driftwatch transport. There’s a boy on the radio',
-    'Driftwatch Four', 'Is that them? Is that Mantis? Mum, it’s them.'],
+    'Driftwatch Four', 'Is that them? Is that Kestrel 9? Mum, it’s them.'],
   ['sanctuary', 'turn', 'eighteen Veyri who used to be on the other side',
     'The Eighteen', 'Last time we met you, you let us walk away. We walked here.'],
   ['heir', 'spare', 'a lighthouse. It’s brought the lighthouse',
@@ -769,8 +769,8 @@ export function legacy(g: Campaign) {
   const c = g.conduct, d = c.deeds
   const lines = [{
     unproven: 'The charter board files your report under miscellaneous.',
-    rescuer: 'They paint a white number one on Mantis’s bow, crooked, by hand. Nobody admits to it. Nobody paints over it.',
-    reaper: 'The gate towns keep their shutters down when Mantis docks. There has been no trouble on the roads since. There is not much of anything.',
+    rescuer: 'They paint a white number one on Kestrel 9’s bow, crooked, by hand. Nobody admits to it. Nobody paints over it.',
+    reaper: 'The gate towns keep their shutters down when Kestrel 9 docks. There has been no trouble on the roads since. There is not much of anything.',
     grey: 'Half the frontier wants to buy you a drink. The other half wants to know which half you think they are.',
   }[name(c)]]
   // Which job each line came from. The film has room for some of them.
@@ -793,7 +793,7 @@ export function legacy(g: Campaign) {
   if (d.rescue === 'trial') say('rescue', 'Ishael’s trial lasts a spring. She reads out the names from the third floor herself. It takes her most of April.')
   if (d.voices === 'burn') say('voices', 'You never told her about the fire. She’s never asked how you knew what she’d say.')
   if (d.seal === 'publish') say('seal', 'Pell’s file is still open. It keeps getting moved to the bottom of the pile.')
-  if (d.seal === 'blackmail') say('seal', 'Two admirals send Mantis a hamper every winter. You’ve never opened one.')
+  if (d.seal === 'blackmail') say('seal', 'Two admirals send Kestrel 9 a hamper every winter. You’ve never opened one.')
   if (d.witness === 'hers') say('witness', 'Oona Brandt builds one more gate. She names it after the boy, and she doesn’t say which boy.')
   if (d.vault === 'vote') say('vault', 'The registrar has reached name two million. He’s stopped asking when he can stop.')
   if (d.convoy === 'auction') say('convoy', 'The grain broker did very well. There’s a boy on the dock at Driftwatch who can tell you your registry number by heart.')
@@ -811,7 +811,7 @@ export function legacy(g: Campaign) {
   if (d.comptroller === 'chair') say('comptroller', g.finale === 'tolliver' ? 'Tolliver’s never asked for a day off. Nobody’s offered. He sends you a card at the end of every quarter, with the amount.' : 'Tolliver did his week. When they came to fetch him he’d written down the name of everybody who’d gone through. He’s asked if he can do another.')
   if (d.auction === 'honour') say('auction', 'AX-4 puts in for some leave. It’s got the name of a mine written on its arm. There are forty more places set at supper after that.')
   if (d.errand === 'hold') say('errand', 'The Marigold’s people never quite move out of your hold. The torpedo racks smell of soap.')
-  if (d.errand === 'bonus') say('errand', 'Somebody leaves a slipper on Mantis’s ramp every time she docks at Haven. It’s always the left one.')
+  if (d.errand === 'bonus') say('errand', 'Somebody leaves a slipper on Kestrel 9’s ramp every time she docks at Haven. It’s always the left one.')
   if (d.ledger === 'names') say('ledger', 'Wren Adair keeps the books for the Fund now. They’re exact, and every number’s got a name next to it.')
   if (d.ninth === 'tell' || d.ninth === 'wages') say('ninth', 'The Perpetuity’s a restaurant. You can’t get a table. The cook closes one day a year for a birthday.')
   if (d.levy === 'names') say('levy', 'Private Colin Dobbs went home. His little sister’s older than he is now. She’d kept the dog’s lead.')
@@ -820,14 +820,14 @@ export function legacy(g: Campaign) {
   if (d.muster === 'claim') say('muster', 'The lifeboat channel at Haven has a recording on it now. It says to try somebody else.')
   if (d.muster === 'everyone') say('muster', 'There’s a reunion every year, sixty-one boats, both sides. There are three empty moorings, and nobody parks in them.')
   if (d.signal === 'cover') say('signal', 'There’s a medal ceremony for the listening post. Two of the kids don’t turn up. One of them has started talking.')
-  if (d['side-sanctuary'] === 'good' && d.sanctuary !== 'nine') say('side-sanctuary', 'There’s a branch in the grove that hums when Mantis’s in the lane. Nine thousand people, all slightly flat.')
+  if (d['side-sanctuary'] === 'good' && d.sanctuary !== 'nine') say('side-sanctuary', 'There’s a branch in the grove that hums when Kestrel 9’s in the lane. Nine thousand people, all slightly flat.')
   if (d['side-toll'] === 'bad') say('side-toll', 'Four cleaners run a tea stall at the toll house now. There’s a photograph of you behind the counter, so they’ll know you.')
   if (d['side-errand'] === 'good') say('side-errand', 'Arno Achterberg lived to be ninety. He was buried with a rifle battery, and it still had some charge in it.')
   if (d['side-ledger'] === 'good' && d.ledger !== 'dock') say('side-ledger', 'Three hundred and twelve claims are paid in full. Adair signs every cheque twice, to be sure.')
   if (d['side-signal'] === 'good') say('side-signal', 'The one night home has a reply on it now. She’d waited until she was ninety-four, and then she’d picked up.')
   if (d['side-echo'] === 'saved') say('side-echo', 'The younger brother off the Kittiwake signed on at nineteen. His first aid’s poor. His soup’s got better.')
   if (d['side-echo'] === 'rammed') say('side-echo', 'Boats don’t stop for distress calls round Echo Drift any more. They say that a Ranger answered one once.')
-  if (d['side-muster'] === 'rammed') say('side-muster', 'Nobody will pilot Mantis into Haven any more. You find your own way in.')
+  if (d['side-muster'] === 'rammed') say('side-muster', 'Nobody will pilot Kestrel 9 into Haven any more. You find your own way in.')
   if (d['side-auction'] === 'rammed') say('side-auction', 'Lot Four is a debris field, with a charted name. AX-4 asked for the name to be a number: eleven hundred.')
   if (g.rival.fate === 'cell') say('side-crane', 'Crane did your books, in the end. She found four hundred credits you didn’t know you had.')
   if (g.rival.fate === 'shot') say('side-crane', 'The Concession’s written off its loss adjuster. It was under “sundries”.')

@@ -167,7 +167,7 @@ test('only a penetrating physical hit marks a hull',()=>{
   }
 })
 
-test('Mantis plate scars survive repeated battles and never grow beyond the fitted locations',()=>{
+test('Kestrel 9 plate scars survive repeated battles and never grow beyond the fitted locations',()=>{
   let scars=readScars(null)
   for(let i=0;i<20;i++) for(const k of systems) {
     assert.equal(nextPlate(scars,0,k),i%6)

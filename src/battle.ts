@@ -74,7 +74,7 @@ export const enemyNames = {
   alien: 'Veyri Lance',
   raider: 'Corsair',
   escort: 'Escort',
-  vanguard: 'Mantis',
+  vanguard: 'Kestrel 9',
 }
 // What to know about each of them. One line, and it's true.
 export const traits: Record<Ship, string> = {

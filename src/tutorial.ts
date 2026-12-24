@@ -291,7 +291,7 @@ export const lessons: Record<Drill, Lesson[]> = {
     },
     {
       title: 'Route reserve power',
-      text: 'Click Weapons on the Mantis. Watch the power bars fill. All four guns will reload faster. Click another system to move the reserve.',
+      text: 'Click Weapons on Kestrel 9. Watch the power bars fill. All four guns will reload faster. Click another system to move the reserve.',
       spot: ['#pin0-Weapons'],
       allow: ['room:0'],
       done: ({ battle: b }) => b!.battery!.d.priority === 'Weapons',
@@ -340,7 +340,7 @@ export const lessons: Record<Drill, Lesson[]> = {
     },
     {
       title: 'Put the fire out',
-      text: 'They won’t all miss. Say that one hit your guns. A damaged room runs at half speed. A burning one stops, and eats a block of hull every few seconds. You’ve got two repair crews. Click Weapons on the Mantis to send one.',
+      text: 'They won’t all miss. Say that one hit your guns. A damaged room runs at half speed. A burning one stops, and eats a block of hull every few seconds. You’ve got two repair crews. Click Weapons on Kestrel 9 to send one.',
       spot: ['#pin0-Weapons'],
       allow: ['room', 'damage'],
       nudge: 'Click the burning room on your own ship.',
