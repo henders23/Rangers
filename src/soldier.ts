@@ -539,12 +539,25 @@ function drone(u: Unit, kit: Kit, folder: string) {
   const hull = new T.Group()
   const body = clone(models.get(folder + kit.body)!.root)
   body.position.y = -0.2
+  // Bare polished metal goes solid white under the film lights. These things are scuffed.
+  body.traverse((o) => {
+    if (!(o instanceof T.Mesh)) return
+    const mat = (o.material as T.MeshStandardMaterial).clone()
+    mat.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=max(roughnessFactor,.62);')
+        .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor*=.5;')
+    }
+    mat.customProgramCacheKey = () => 'drone'
+    o.material = mat
+  })
   hull.add(body)
   hull.scale.setScalar(u.leader ? 0.86 : u.role === 'Hunter' ? 0.68 : 0.74)
   holder.add(hull)
   const lamp = u.leader ? 0xffc04a : u.role === 'Marksman' ? 0xd79bff : u.role === 'Hunter' ? 0xff7a2a : 0xff4433
-  const eye = new T.Mesh(new T.SphereGeometry(0.052, 14, 10), new T.MeshBasicMaterial({ color: lamp }))
-  eye.position.set(0, 0.035, 0.335)
+  const eye = new T.Mesh(new T.SphereGeometry(0.036, 20, 14), new T.MeshBasicMaterial({ color: lamp }))
+  // Set back in its socket, so it reads as a lens and not a ball on the nose.
+  eye.position.set(0, 0.035, 0.292)
   hull.add(eye)
   const muzzle = new T.Object3D()
   muzzle.position.set(0, -0.16, 0.51)
