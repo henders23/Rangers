@@ -175,13 +175,13 @@ test('every page aboard has something to press, and no holes in it', () => {
   check(g)
   for (const box of ['sold', 'opened'] as const) {
     const h = home(box)
-    for (let beat = 0; beat < 9; beat++) check(h, { ...start(), beat })
+    check(h)
     check(h, { ...start(), said: 1 })
     h.tale!.heard = ['supper']
     check(h)
     for (const talk of [1, 2, 3]) for (const said of [-1, 0, 1]) check(h, { ...start(), talk, said })
     for (const tab of ['jobs', 'workshop'] as const) check(h, { ...start(), tab })
-    for (const who of boarders) check(h, { ...start(), tab: 'lockers' }, who)
+    for (const who of boarders) for (const item of ['', 'gun', 'keep', '0', '1', '4']) check(h, { ...start(), tab: 'lockers', item }, who)
     for (const j of jobs(h)) for (const win of [true, false]) {
       h.tale!.news = { job: j.id, won: win, pay: 1, wages: 1, prisoners: 1, hull: 1, hurt: [0, 1] }
       check(h)

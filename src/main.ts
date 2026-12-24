@@ -365,13 +365,16 @@ function orderAboard(id: string) {
     place = ashore()
   }
   if (cmd === 't-talk' && talkers.includes(i)) place = { ...ashore(), talk: i }
-  if (cmd === 't-next') place.beat++
+  if (cmd === 't-item') place.item = arg
   if (cmd === 't-say') place.said = i
   if (cmd === 't-heard') {
     if (!t.heard.includes(arg)) t.heard.push(arg)
     place = ashore()
   }
-  if (cmd === 't-pick') selectedRanger = i
+  if (cmd === 't-pick') {
+    selectedRanger = i
+    place.item = ''
+  }
   if (cmd === 't-team') assign(g, selectedRanger, i)
   if (cmd === 't-fix') repair(g)
   if (cmd === 't-fit' && fitShip(g, arg as Upgrade)) audio.play('heal', { gain: 0.35 })

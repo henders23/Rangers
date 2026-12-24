@@ -1,89 +1,64 @@
 import type { Box, Tale } from './tale.ts'
 
-// What gets said aboard, between jobs. Nobody's keeping score.
-export type Line = { who?: number; art?: string; says?: string; note?: string }
-export type Reply = { say: string; back: Line[] }
-type Talk = { lines: Line[]; replies: Reply[] }
-const Brack = 0, Hask = 1, Teller = 2, Grist = 3, Sira = 4, AX = 5, Dutch = 6, Psalm = 8, Juno = 9, Moth = 10, Mule = 11
+// What gets said aboard, between jobs. A few of them at a time, and nobody's keeping score.
+export type Line = [who: number, says: string]
+type Reply = { say: string; back: Line[] }
+type Scene = { lines: Line[]; replies: Reply[] }
+const Brack = 0, Hask = 1, Teller = 2, Grist = 3, Dutch = 6, Juno = 9, Moth = 10
 
-// The first supper after the convoy. It always plays, and Moth's as new to them as you are.
-export const supper = (box: Box): Line[] => [
-  { art: 'mess', note: 'Supper, three hours later. It’s brown packets again. Nobody wants to talk about the convoy, so they’re all talking about something else.' },
-  { who: Moth, says: 'Which chair’s mine?' },
-  { who: Dutch, says: 'Not that one, love, it’s got a hole in it. Not that one either. That’s Mule.' },
-  { who: Mule, says: 'THIS UNIT IS NOT A CHAIR. THIS UNIT DOES NOT MIND.' },
-  { who: Psalm, says: 'Would anybody like grace? I have nobody to address it to, but I still know the words.' },
-  { who: Grist, says: 'I have put out forty-four extra cups. I know. I will put them away in a minute.' },
-  { who: Moth, says: 'So what was on it? The box?' },
-  ...(box === 'sold'
-    ? [
-        { who: Juno, note: 'There’s a bottle going round. Juno passes it on.', says: 'No idea. We sold it.' },
-        { who: Sira, says: 'We sold it very well. I’ve counted the money twice, to be polite.' },
-      ]
-    : [
-        { who: Juno, note: 'Nobody’s turned the recorder off. It’s just finished.', says: 'A man reading out cargo weights. Then nobody reading out cargo weights.' },
-        { who: AX, says: 'I have listened to it nine times. For thirty-eight seconds they are all fine.' },
-      ]),
-]
-export const supperReplies = (_: Box): Reply[] => [
-  { say: 'Sit down, Moth. That one’s yours now.', back: [{ who: Moth, says: 'It wobbles.' }, { who: Brack, says: 'They all wobble.' }] },
-  { say: 'Don’t get comfortable. We’re in port in two days.', back: [{ who: Moth, says: 'What if I’ve already got comfortable?' }, { who: Brack, says: 'Then it’s your turn to wash up.' }] },
-]
-// What gets remembered is which thing Brack said: 'supper-0', 'supper-1', or 'supper' if he left them to it.
-export const suppered = (heard: string[]) => heard.some((h) => h.split('-')[0] === 'supper')
-
-const talks: Record<number, (box: Box) => Talk> = {
-  [Hask]: (box) => ({
+const scenes: Record<string, (sold: boolean) => Scene> = {
+  // The first supper after the convoy. It always plays first.
+  supper: (sold) => ({
     lines: [
-      { who: Hask, note: 'Hask is cleaning a rifle that was clean this morning.', says: 'The breaks in that hull go inwards, Captain. I have seen ships shot, and I have seen ships rammed.' },
-      { who: Hask, says: 'I have not seen one opened like a tin by something that left no mark on it.' },
-      box === 'sold'
-        ? { who: Hask, says: 'You did not ask the broker what was in the box.' }
-        : { who: Hask, says: 'I know that place on the recording. On our charts it was a hole. Somebody had drawn the edges very carefully.' },
+      [Moth, 'Which chair’s mine? And what was in the box?'],
+      sold ? [Juno, 'No idea. We sold it.'] : [Juno, 'A man reading out cargo weights. Then nobody reading out cargo weights.'],
+      [Grist, 'I have put out forty-four extra cups. I know. I will put them away in a minute.'],
     ],
     replies: [
-      { say: 'Could the Krell do that?', back: [{ who: Hask, says: 'If we could, the war would be nineteen years shorter.', note: 'Hask goes back to the rifle. It’s still clean.' }] },
-      { say: 'Keep it to yourself for now.', back: [{ who: Hask, says: 'I kept Palisade to myself for nine years. I am very good at it. I do not recommend it.', note: 'Hask goes back to the rifle. It’s still clean.' }] },
+      { say: 'Sit down, Moth. That one’s yours now.', back: [[Moth, 'It wobbles.'], [Dutch, 'They all wobble, love.']] },
+      { say: 'Don’t get comfortable. We’re in port in two days.', back: [[Moth, 'What if I’ve already got comfortable?'], [Dutch, 'Then it’s your turn to wash up.']] },
     ],
   }),
-  [Teller]: (box) => ({
+  [Hask]: (sold) => ({
     lines: [
-      { who: Teller, note: 'Teller’s filling in forms, in her brother’s coat.', says: 'There were forty-four of them. No burns, no blast, no holes. I’ve written “unknown” forty-four times.' },
-      { who: Brack, says: 'Who are the forms for?' },
-      { who: Teller, says: box === 'sold' ? 'Nobody. We don’t send them anywhere. Whoever bought that box knows what goes in the gap, and they paid us so that we wouldn’t.' : 'Nobody. We don’t send them anywhere. I just think somebody should’ve filled one in.' },
+      [Hask, 'The breaks in that hull go inwards, Captain. I have seen ships shot, and I have seen ships rammed.'],
+      [Dutch, 'It wasn’t a mine either. I’d have been proud of it.'],
+      [Hask, sold ? 'You did not ask the broker what was in the box.' : 'I know that place on the recording. On our charts it was a hole. Somebody had drawn the edges very carefully.'],
     ],
     replies: [
-      { say: 'Give me half.', back: [{ who: Teller, says: 'There’s only one R in “torn”, Captain.', note: 'She didn’t mention it until about the thirtieth.' }] },
-      { say: 'Get some sleep.', back: [{ who: Teller, says: 'You first. I can see your hands from here.', note: 'She writes the last name out in full.' }] },
+      { say: 'Could the Krell do that?', back: [[Hask, 'If we could, the war would be nineteen years shorter.']] },
+      { say: 'Keep it to yourself for now.', back: [[Hask, 'I kept Palisade to myself for nine years. I am very good at it. I do not recommend it.']] },
+    ],
+  }),
+  [Teller]: (sold) => ({
+    lines: [
+      [Teller, 'Forty-four of them. No burns, no blast, no holes. I’ve written “unknown” forty-four times.'],
+      [Juno, 'Who are the forms for?'],
+      [Teller, sold ? 'Nobody. Whoever bought that box knows what goes in the gap, and they paid us so that we wouldn’t.' : 'Nobody. We don’t send them anywhere. I just think somebody should’ve filled one in.'],
+    ],
+    replies: [
+      { say: 'Give me half.', back: [[Teller, 'There’s only one R in “torn”, Captain.']] },
+      { say: 'Get some sleep.', back: [[Teller, 'You first. I can see your hands from here.']] },
     ],
   }),
   [Grist]: () => ({
     lines: [
-      { who: Grist, note: 'Grist is folding blankets with hands built for something else.', says: 'I got the beds ready before we boarded. There was one for each of them.' },
-      { who: Brack, says: 'We’ve only got three beds.' },
-      { who: Grist, says: 'I was being hopeful. I was a medic on Ward Nine, before the gun. We had two hundred beds, and I kept the book.' },
+      [Grist, 'I got the beds ready before we boarded. There was one for each of them.'],
+      [Moth, 'We’ve only got three beds.'],
+      [Grist, 'I was being hopeful. I was a medic on Ward Nine, before the gun. We had two hundred beds, and I kept the book.'],
     ],
     replies: [
-      { say: 'What’s in the book?', back: [{ who: Grist, says: 'Everyone. I believe that I missed one. It has been a long time to believe that.', note: 'Grist folds the blanket again, in case.' }] },
-      { say: 'Do you want to go and get it?', back: [{ who: Grist, says: 'It would not pay well, Captain. I have put it on the wall in small letters.', note: 'Grist folds the blanket again, in case.' }] },
+      { say: 'What’s in the book?', back: [[Grist, 'Everyone. I believe that I missed one. It has been a long time to believe that.']] },
+      { say: 'Do you want to go and get it?', back: [[Grist, 'It would not pay well, Captain. I have put it on the wall in small letters.']] },
     ],
   }),
 }
-export const talk = (who: number, box: Box): Talk | undefined => talks[who]?.(box)
-export const talkers = Object.keys(talks).map(Number)
-
-// Where everybody is, and what they're doing about it.
-export function doing(t: Tale): [who: number, text: string][] {
-  const after = (id: number, before: string, then: string): [number, string] => [id, t.heard.some((h) => h.split('-')[0] === String(id)) ? then : before]
-  const sold = t.box === 'sold'
-  return [
-    after(Hask, 'Taking the rifle apart. Again.', 'Putting the rifle back together.'),
-    after(Teller, 'Doing paperwork for nobody.', t.heard.includes(Teller + '-0') ? 'Has started correcting your half.' : 'Has run out of forms.'),
-    t.keepsakes.includes(Grist) ? [Grist, 'Reading. Won’t say where it’s got to.'] : after(Grist, 'Folding blankets.', 'Has run out of blankets.'),
-    [Juno, sold ? 'Isn’t drinking.' : 'Asleep on the recorder.'],
-    [Moth, t.done.includes('tale-scrap') ? 'Telling it again. There’s more of them every time.' : t.heard.includes('supper-1') ? 'Washing up. Badly.' : 'Has a chair. It wobbles.'],
-  ]
-}
+export const scene = (id: string, box: Box): Scene | undefined => scenes[id]?.(box === 'sold')
+// Who still has something to say, in the order they'll say it. What's remembered is
+// which thing Brack said back: 'supper-0', '1-1'. Grist's is about a job, so it goes when the job's done.
+export const waiting = (t: Tale) => ['supper', Hask, Teller, Grist].map(String).filter((id) =>
+  !t.heard.some((h) => h.split('-')[0] === id) && !(id === String(Grist) && t.done.includes('tale-ward')))
+export const talkers = [Hask, Teller, Grist]
 
 // The last three are the thing in the bottom of the locker: its name, and what's said about it before and after it's earned.
 type Locker = { past: string; greeting: string; quips: Record<number, string>; keep: [string, string, string] }
