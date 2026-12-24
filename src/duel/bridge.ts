@@ -599,7 +599,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
   }
   function showTip(b: HTMLElement) {
     const tip = el('tip')
-    if (!b.dataset.tip || help || duel.result || matchMedia('(hover: none)').matches) return
+    if (!b.dataset.tip || help || duel.result) return
     tip.innerHTML = b.dataset.tip
     tip.hidden = false
     const r = b.getBoundingClientRect(),

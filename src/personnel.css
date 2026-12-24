@@ -522,7 +522,7 @@ header nav .dot {
   }
 }
 
-@media (min-width: 721px) and (max-width: 1600px) {
+@media (max-width: 1600px) {
   header {
     gap: 1.2vw;
     padding: 0 2vw;
