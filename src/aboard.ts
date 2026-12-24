@@ -1,6 +1,7 @@
 import { maxHull, upgrades, type Campaign, type Upgrade } from './campaign.ts'
 import { ransom } from './conduct.ts'
 import { folk, lockers, quip, scene, topic, waiting, type Line } from './mess.ts'
+import { view } from './pages.ts'
 import { equipment, kit, profiles, ranks, recovery, stats } from './roster.ts'
 import { weapons } from './soldierMotion.ts'
 import { aftermath, chapters, choices as ninety, last, setbacks, type Told } from './missions.ts'
@@ -32,7 +33,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
   const head = (text: string) => `<h1 class="head">${text}</h1>`
   const shot = (picture: string, inside: string, cls = '') => `<section class="shot ${cls}">${picture}${inside}</section>`
   // One frame: a face, a balloon and a name.
-  const frame = ([who, line]: Line, tag = typeof who === 'number' ? called(who) : who) => shot(typeof who === 'number' ? image('who' + who, 'm' + who) : '', `<div class="words">${says(line)}</div><span class="tagged">${tag}</span>`)
+  const frame = ([who, line]: Line, tag = typeof who === 'number' ? called(who) : who) => shot(view(who, line) ? image(view(who, line), view(who, line) === 'who' + who ? 'm' + who : '') : '', `<div class="words">${says(line)}</div><span class="tagged">${tag}</span>`)
   const strip = (lines: Line[]) => `<div class="spread n${lines.length}">${lines.map((l) => frame(l)).join('')}</div>`
   // Whatever there is to press runs along the bottom of the page.
   const foot = (text: string, buttons: string) => `<div class="answers">${text ? `<p>${text}</p>` : ''}${buttons}</div>`
@@ -98,9 +99,9 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
     const written: Told | undefined = (n.won ? aftermath : setbacks)[n.job]
     if (written) return told(written.title, written.picture, written.text, written.lines)
     if (n.job === 'offer') return sold
-      ? told('Paid in full', 'scene-seal', 'A shuttle with no markings came for it. The man who signed had very clean gloves.',
+      ? told('Paid in full', 'after-sold', 'A shuttle with no markings came for it. The man who signed had very clean gloves.',
           [[Juno, 'They paid us not to look. So I looked at the paperwork, Captain. There isn’t any.'], [Brack, 'It’s a box. We’ve all got rent.']])
-      : told('Forty seconds', 'scene-relay', 'The first thirty-eight are a man reading out cargo weights. Then he says, “That’s odd. It’s gone quiet.”',
+      : told('Forty seconds', 'after-opened', 'The first thirty-eight are a man reading out cargo weights. Then he says, “That’s odd. It’s gone quiet.”',
           [[Juno, 'There’s a position on it. It’s empty space. The broker’s rung back to say somebody will be round.'], [Brack, 'Four hundred, and an enemy. I’ve had worse weeks.']])
     if (!job) return n.job === 'tale-hull'
       ? told('That went badly', 'scene-witness', 'Everybody came back over the gap. The box is still in there.', [[Teller, 'They’ll walk. Give me an hour. Then you can go and be stupid again.']])

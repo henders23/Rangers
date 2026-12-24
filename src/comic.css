@@ -254,12 +254,18 @@
   color: var(--ink);
   text-align: center;
   text-wrap: balance;
-  font: italic 700 max(9px, calc(var(--u) * 20.5)) / 1.2 var(--hand);
+  font: italic 700 max(12px, calc(var(--u) * 22)) / 1.2 var(--hand);
   text-transform: uppercase;
 }
 .spoken .speech.wire {
   border-radius: 0;
   background: #f7c04a;
+}
+.spoken .speech.note {
+  border-radius: 0;
+  background: var(--bone);
+  box-shadow: inset 0 0 0 calc(var(--u) * 2.5) var(--ink);
+  text-align: left;
 }
 .spoken .speech.label {
   padding: calc(var(--u) * 5) calc(var(--u) * 12) calc(var(--u) * 6);
@@ -270,10 +276,17 @@
   text-transform: uppercase;
 }
 .spoken .openingTools {
-  bottom: 3.6%;
-  right: auto;
-  left: 42.6%;
+  right: calc(var(--u) * 38);
+  bottom: calc(var(--u) * 40);
 }
+
+/* One picture across the page */
+.spoken.whole .speech {
+  padding: calc(var(--u) * 14) calc(var(--u) * 24) calc(var(--u) * 16);
+  border-radius: calc(var(--u) * 36);
+  font-size: max(12px, calc(var(--u) * 28));
+}
+.spoken.whole :is(.wire, .note) { border-radius: 0; }
 
 /* Two people talking, for a scene that hasn't been drawn */
 .chat .frame {
@@ -292,19 +305,7 @@
   object-position: 50% 0;
 }
 .chat .silent img { filter: brightness(0.55); }
-/* Nobody's drawn this one yet: a figure against the fire, facing in. */
-.chat .left img.shade,
-.chat .right img.shade {
-  inset: calc(var(--u) * -796) auto auto calc(var(--u) * -1633);
-  width: calc(var(--u) * 3186);
-  max-width: none;
-  height: auto;
-}
-.chat .left img.shade {
-  transform: scaleX(-1);
-  transform-origin: calc(var(--u) * 2018) 0;
-}
-/* Or a voice on the radio. */
+/* A voice on the radio. */
 .chat .wave {
   position: absolute;
   inset: 46% 10% 22%;

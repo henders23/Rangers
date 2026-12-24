@@ -1,7 +1,7 @@
 import type { Mission } from './campaign.ts'
 import type { Line, Scene } from './mess.ts'
 import type { StoryPlan } from './operations.ts'
-import type { Beat } from './pages.ts'
+import { cuts, drawn, focus, note, pane, say, scene, wire, type Beat } from './pages.ts'
 import type { Job, Plan } from './tale.ts'
 
 // Everything that's written for Missions 2 and 3: the comics, the councils, the
@@ -52,39 +52,82 @@ export const comics: Record<string, { mission: number; step: string; button: str
   redline: {
     mission: 2, step: 'table', button: 'Call the council',
     beats: [
-      { picture: 'scene-convoy', caption: ['Redline-9.', 'Four days after.'] },
-      { cast: [Sira, Hask], lines: [[Sira, 'I can’t tell who won.'], [Hask, 'I can. Nobody came back for them.']] },
-      { cast: [Juno, Brack], lines: [[Juno, 'There’s a beacon under all this. It’s an old Directorate code.'], [Juno, 'Brack, have you ever seen this one?'], [Juno, 'Brack?']] },
+      ...drawn([
+        focus('82% 50%', pane('debris', 'Half a frigate drifts in a field of wreckage. One red light blinks on it.', cuts.bigLeft[0],
+          note(38, 41, 180, 'Redline-9.'),
+          note(38, 91, 260, 'Four days after.'))),
+        pane('graves', 'Sira turns round at the controls. Hask leans beside her. Dead ships fill the window.', cuts.bigLeft[1],
+          say(1347, 37, 215, 'I can’t tell who won.', [1368, 189]),
+          say(1157, 353, 330, 'I can. Nobody came back for them.', [1196, 177])),
+        pane('deskbrack', 'Juno looks round from her radio. Brack stands frozen in the doorway behind her.', cuts.bigLeft[2],
+          say(971, 474, 350, 'There’s a beacon under all this. It’s an old Directorate code.', [1205, 580]),
+          say(971, 750, 270, 'Brack, have you ever seen this one?'),
+          say(1107, 816, 110, 'Brack?')),
+      ]),
     ],
   },
   vance: {
     mission: 2, step: 'offer', button: 'Ninety seconds',
     beats: [
-      { cast: ['Commander Vance', Brack], lines: [['Commander Vance', 'Brack? What are you doing here on my boat? Did they send you?'], [Brack, 'No one sent me.']] },
-      { cast: ['Commander Vance', Brack], lines: [['Commander Vance', 'Kestrel 9… I swear I signed the order to scrap her six years ago.']] },
-      { cast: ['Commander Vance', Brack], lines: [['Commander Vance', 'You remember me dragging your ass out of that fire on Virilon Beta?'], ['Commander Vance', 'It’s too late for me now, Brack, but there’s something I need you to do…']] },
-      { cast: ['Commander Vance', Brack], lines: [['Commander Vance', 'This war… it isn’t a stalemate and it isn’t an accident.'], ['Commander Vance', 'There’s another player behind everything. It’s all here…']] },
-      { cast: ['Commander Vance', Brack], lines: [['Commander Vance', 'Find out who or what this is, and end this war. Promise me…'], [Brack, 'I will.'], ['Commander Vance', 'You always were a good lad, even then.']] },
-      { cast: ['Munoz, on the radio', Grist], lines: [['Munoz, on the radio', 'That reactor’s got ninety seconds!'], [Grist, 'There are nine people behind this door, including Krell.']] },
-      { cast: [Teller, Brack], lines: [[Teller, 'Brack! What do we do!']] },
+      scene('vance', 'Vance lies pinned in his captain’s chair, holding a slate. Brack kneels beside him.',
+        say(60, 45, 620, 'Brack? What are you doing here on my boat? Did they send you?', [530, 335]),
+        say(1150, 60, 400, 'No one sent me.', [1050, 330])),
+      ...drawn([
+        pane('scrap', 'Vance’s face, close, with a crooked smile.', cuts.zagzig[0],
+          say(425, 37, 206, 'Kestrel 9… I swear I signed the order to scrap her six years ago.', [444, 289])),
+        focus('50% 30%', pane('fire', 'Years ago. A younger Vance drags an unconscious soldier out of a burning corridor.', cuts.zagzig[1],
+          note(677, 37, 390, 'You remember me dragging your ass out of that fire on Virilon Beta?'))),
+        focus('50% 20%', pane('watchers', 'Brack kneels by the chair on the ruined bridge. Teller and Grist wait in the doorway.', cuts.zagzig[2],
+          say(350, 474, 420, 'It’s too late for me now, Brack, but there’s something I need you to do…', [304, 726]))),
+        pane('handover', 'Vance holds a glowing slate out to Brack.', cuts.zagzig[3],
+          say(1207, 474, 300, 'This war… it isn’t a stalemate and it isn’t an accident.', [1196, 560])),
+      ]),
+      ...drawn([
+        pane('slate', 'Brack stares at the slate. There’s a long black shape on it.', cuts.bigLeft[0],
+          say(40, 43, 500, 'There’s another player behind everything. It’s all here…')),
+        pane('promise', 'Vance pulls Brack close by the collar.', cuts.bigLeft[1],
+          say(1147, 35, 400, 'Find out who or what this is, and end this war. Promise me…', [1268, 148]),
+          say(977, 363, 120, 'I will.', [1155, 281])),
+        pane('slack', 'Vance’s hand goes slack in Brack’s.', cuts.bigLeft[2],
+          say(1077, 474, 380, 'You always were a good lad, even then.')),
+      ]),
+      scene('redline', 'Grist and Teller at a sealed door on a burning ship. There’s a hand on the glass.',
+        wire(50, 45, 440, 'That reactor’s got ninety seconds!'),
+        say(560, 45, 480, 'There are nine people behind this door, including Krell.', [600, 270]),
+        say(1090, 130, 430, 'Brack! What do we do!', [1290, 320])),
     ],
   },
   forty: {
     mission: 3, step: 'table', button: 'Call the council',
     beats: [
-      { picture: 'scene-relay', caption: ['Three outposts. One Directorate, one Krell, one Synth.', 'Nobody’s home at any of them.'] },
-      { cast: [Moth, Hask], lines: [[Moth, 'They’d just poured the tea.']] },
-      { picture: 'scene-signal', caption: ['Listening Post 40.'] },
-      { cast: [Hask, Brack], lines: [[Hask, 'You know this place.'], [Brack, 'I was on a picket ship, eleven years back. They called us for help.'], [Brack, 'We were told to leave it.']] },
-      { cast: [Hask, Brack], lines: [[Hask, 'Told by whom?'], [Brack, 'There wasn’t a name on it.']] },
+      { picture: 'outposts', caption: ['Three outposts. One Directorate, one Krell, one Synth.', 'Nobody’s home at any of them.'] },
+      scene('canteen', 'Moth holds a frozen teacup in a canteen laid for dinner. Hask watches the dark.',
+        say(420, 60, 480, 'They’d just poured the tea.', [400, 290])),
+      { picture: 'post40', caption: ['Listening Post 40.'] },
+      ...drawn([
+        pane('radio', 'Brack stands by an old radio with its call light still blinking. Hask watches him.', cuts.bigRight[0],
+          say(34, 37, 250, 'You know this place.', [109, 148])),
+        pane('picket', 'Eleven years ago. A gloved hand switches off the radio. Young Brack looks up at the officer.', cuts.bigRight[1],
+          note(34, 750, 440, 'I was on a picket ship, eleven years back. They called us for help.'),
+          note(270, 826, 350, 'We were told to leave it.')),
+        pane('underice', 'Hask, very close. Brack behind, looking down, with a red light in his eye.', cuts.bigRight[2],
+          say(693, 793, 230, 'Told by whom?', [826, 706]),
+          say(1163, 47, 390, 'There wasn’t a name on it.', [1275, 168])),
+      ]),
     ],
   },
   tape: {
     mission: 3, step: 'breach', button: 'Back to the ship',
     beats: [
-      { cast: [Teller, Grist], lines: [[Teller, 'That’s three people.'], [Grist, 'It is one now. I do not know how to count it.']] },
-      { cast: ['A voice on the tape', Juno], lines: [['A voice on the tape', 'Whenever one side starts to win, something stops it. Every time.'], ['A voice on the tape', 'We’ve checked. Is anybody getting this?']] },
-      { cast: [Sira, Brack], lines: [[Sira, 'There’s something out there. I can’t see it.'], [Sira, 'I can see what it’s in front of.']] },
+      scene('glass', 'Teller and Grist look at something made from three soldiers and black glass.',
+        say(60, 60, 440, 'That’s three people.', [330, 340]),
+        say(700, 45, 560, 'It is one now. I do not know how to count it.', [1200, 250])),
+      focus('50% 20%', scene('tape', 'The crew lean in round the mess table to hear an old tape recorder.',
+        wire(50, 643, 640, 'Whenever one side starts to win, something stops it. Every time.'),
+        wire(50, 753, 520, 'We’ve checked. Is anybody getting this?'))),
+      scene('nostars', 'Sira and Brack look out at a long black shape with no stars in it.',
+        say(140, 75, 500, 'There’s something out there. I can’t see it.', [455, 400]),
+        say(640, 400, 400, 'I can see what it’s in front of.', [560, 515])),
     ],
   },
 }
