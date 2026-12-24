@@ -22,6 +22,16 @@ export function smooth(x: number) {
   return v * v * (3 - 2 * v)
 }
 
+// Something with weight going after a target: it gathers speed, slows down and never overshoots.
+export type Drift = { at: number; speed: number }
+export function drift(d: Drift, to: number, lag: number, gap: number) {
+  const w = 2 / lag, x = w * gap, fade = 1 / (1 + x + 0.48 * x * x + 0.235 * x ** 3), off = d.at - to
+  const push = (d.speed + w * off) * gap
+  d.speed = (d.speed - w * push) * fade
+  d.at = to + (off + push) * fade
+  return d.at
+}
+
 export function firingCycle(id: number, time: number) {
   if (time < 0 || !weapons[id]) return { aim: 0, kick: 0, bolt: 0, charge: 0 }
   const weapon = weapons[id]
