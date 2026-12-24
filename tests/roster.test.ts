@@ -82,7 +82,7 @@ test('striped walls block fire both ways, scouts ignore low cover only', () => {
   assert.equal(chance(t, { ...a, role: 'Scout' }, d), 0)
   t.walls = []
   t.cover = [13, 19]
-  assert.equal(chance(t, a, d), 65)
+  assert.equal(chance(t, a, d), 55)
   assert.equal(chance(t, { ...a, role: 'Scout' }, d), 90)
 })
 test('reaction fire interrupts a moving drone before its attack, sentries cover two steps', () => {

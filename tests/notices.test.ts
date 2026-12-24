@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { recap, deckNotice, shipNotice, wordLimit } from '../src/notices.ts'
+import { reactions, recap, deckNotice, shipNotice, wordLimit } from '../src/notices.ts'
 import { drawnFace, view } from '../src/pages.ts'
 import { doing, talkers } from '../src/mess.ts'
-import { fight, land, newTale } from '../src/tale.ts'
+import { boarders, fight, land, newTale } from '../src/tale.ts'
 import { beats } from '../src/radio.ts'
 
 const words = (line: string) => line.split(' ').length
@@ -60,14 +60,44 @@ test('on the deck the crew say what the panels used to, and only if they’re st
   const hask = t.units.find((u) => u.id === 1)!, teller = t.units.find((u) => u.id === 2)!
   hask.hp = 0
   assert.equal(say()![1], 2)
-  said.delete('fallen')
   teller.hp = 0
-  assert.equal(say()![1], 0, 'spoke from the floor')
+  const witness = say()![1]
+  assert.ok(t.units.some((u) => u.id === witness && u.hp > 0), 'spoke from the floor')
   t.log = 'Brack shocked −3'
   assert.equal(say()![1], 0)
   for (const u of t.units) if (u.hostile) Object.assign(u, { hp: 0, inbound: false })
   t.round = 4
   assert.match(say()![2], /all of them/)
+})
+test('the squad react to a bad hit, a big kill and each other going down, once each', () => {
+  const g = newTale()
+  g.tale!.step = 'breach'
+  const t = land(g, 'tale-hull'), said = new Set(['spin', 'sighted'])
+  const say = () => {
+    const n = deckNotice(t, 'tale-hull', said, false)
+    if (n) said.add(n[0])
+    return n && [n[1], n[2]]
+  }
+  const [brack, hask] = t.units
+  assert.equal(say(), undefined)
+  // Coming in hurt is no news. Being shot is.
+  hask.hp = 1
+  assert.equal(say(), undefined)
+  hask.wounds = 1
+  assert.deepEqual(say(), [1, reactions[1].hurt])
+  brack.trophy = true
+  assert.deepEqual(say(), [0, reactions[0].proud])
+  assert.equal(say(), undefined)
+  hask.hp = 0
+  assert.equal(say()![0], 2)
+  t.units.find((u) => u.id === 2)!.hp = 0
+  assert.notEqual(say(), undefined, 'nobody noticed the second one')
+  assert.equal(say(), undefined)
+})
+test('everybody who can go on a job has something short to say on it', () => {
+  const g = newTale(9)
+  for (const id of boarders(g.tale!)) assert.ok(reactions[id], 'nothing for ' + id)
+  for (const r of Object.values(reactions)) for (const line of Object.values(r)) assert.ok(words(line) <= wordLimit, line)
 })
 test('a story line on the deck always has somebody there to say it', () => {
   for (const id of ['tale-hull', 'tale-scrap']) {

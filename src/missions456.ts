@@ -460,7 +460,7 @@ export const beats: Record<string, Beat[]> = {
   ],
   'tale-loader': [
     ['r1', 0, 'Something’s stacking boxes in there. Go and find it.'],
-    ['r3', 'A loud voice, upstairs', 'BOX. NEXT BOX. NEXT BOX.'],
+    ['r3', 'A loud voice, below', 'BOX. NEXT BOX. NEXT BOX.'],
     ['got', 'Mule', 'YOU ARE NOT A BOX.'],
     ['last', 0, 'One left. It’s got my crate. Mind out.'],
   ],

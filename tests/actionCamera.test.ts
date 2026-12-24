@@ -3,7 +3,7 @@ import test from 'node:test'
 import * as T from 'three'
 import { ActionCamera, Gunfire } from '../src/actionCamera.ts'
 import { Interior } from '../src/interior.ts'
-import { pose, sequence, tileX, tileZ } from '../src/playback.ts'
+import { longest, pose, sequence, tileX, tileZ } from '../src/playback.ts'
 import { parseOptions } from '../src/preferences.ts'
 import { act, deploy, endTurn, type Cue } from '../src/tactics.ts'
 
@@ -70,10 +70,15 @@ test('ranged and adjacent camera angles frame both combatants and report misses'
       const shot = film.sample(t, 0.6 * film.track.duration, aspect)!
       assert.equal(shot.beat, 'Incoming fire')
       assert.equal(shot.outcome, 'Miss')
-      for (const p of [from, to]) {
-        const v = new T.Vector3(tileX(p), 0.5, tileZ(p)).project(film.camera)
-        assert.ok(Math.abs(v.x) < 1 && Math.abs(v.y) < 0.8 && Math.abs(v.z) < 1)
+      // One picture each, side by side, and they look at each other across the gutter.
+      assert.equal(shot.split, 1)
+      const middle = (p: number, lens: T.Camera) => new T.Vector3(tileX(p), 0.6, tileZ(p)).project(lens)
+      for (const [p, lens] of [[from, film.camera], [to, film.reverse]] as const) {
+        const v = middle(p, lens)
+        assert.ok(Math.abs(v.x) < 0.2 && Math.abs(v.y) < 0.8 && Math.abs(v.z) < 1)
+        assert.ok(Math.abs(lens.aspect - aspect / 2) < 1e-9)
       }
+      assert.equal(film.sample(t, 0.2 * film.track.duration, aspect)!.split, 0)
     }
 })
 test('the camera timeline caps long turns and retains the order of every event', () => {
@@ -83,7 +88,7 @@ test('the camera timeline caps long turns and retains the order of every event',
     t,
     Array.from({ length: 10 }, () => ({ ...cue })),
   )
-  assert.equal(track.track.duration, 5700)
+  assert.equal(track.track.duration, longest)
   for (const [i, clip] of track.track.clips.entries())
     assert.equal(track.sample(t, clip.start + clip.length / 2, 16 / 9)?.index, i)
 })

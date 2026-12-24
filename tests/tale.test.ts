@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { aboard, start } from '../src/aboard.ts'
+import { aboard, start, type Muster } from '../src/aboard.ts'
 import type { Battle } from '../src/battle.ts'
 import { maxHull, type Campaign } from '../src/campaign.ts'
 import { decodeCheckpoint } from '../src/save.ts'
@@ -9,7 +9,7 @@ import { chapters, comics, decisions, pulsar } from '../src/missions.ts'
 import { stand } from '../src/missions1012.ts'
 import { outcome } from '../src/battle.ts'
 import { beats } from '../src/radio.ts'
-import { assign, boarders, broke, canGo, canSail, comeHome, decide, fight, jobs, land, newTale, party, read, sail, signOn, taleKey, unread } from '../src/tale.ts'
+import { assign, available, boarders, broke, canGo, canSail, comeHome, decide, fight, jobs, land, newTale, party, pickTeam, read, sail, signOn, swap, taleKey, unread } from '../src/tale.ts'
 import { profiles } from '../src/roster.ts'
 import { talkers } from '../src/mess.ts'
 import { dice, duel, sortie, walk } from './coyotes.ts'
@@ -594,6 +594,44 @@ test('Yale’s, Tally’s and Vohn’s own jobs earn something money can’t buy
   }
 })
 
+test('you pick who goes on a squad job, and only from people who can', () => {
+  const g = later(5), t = g.tale!, job = 'tale-stock'
+  const team = party(g, job)
+  assert.equal(team.length, 4)
+  const page = (at: Muster, who = 1, item = '') => aboard(g, { ...start(), muster: at, item }, who, tools)
+  const at = (team: number[], id = job): Muster => ({ job: id, team, from: 'jobs' })
+  assert.match(page(at(team)), /data-act="t-go:tale-stock"/)
+  for (const item of ['gear', 'weapon', 'gear-3', 'weapon-2']) assert.doesNotMatch(page(at(team), 1, item), /undefined|NaN|\[object/)
+
+  // The Captain always goes, nobody goes twice, and a stranger doesn't go at all.
+  const spare = boarders(t).find((i) => !team.includes(i))!
+  assert.deepEqual(swap(g, job, team, 0, spare), team)
+  assert.deepEqual(swap(g, job, team, 1, 2), team)
+  assert.deepEqual(swap(g, job, team, 1, 4), team)
+  assert.ok(!page(at(team)).includes(profiles[11].name), 'nobody who hasn’t signed on is offered')
+  const picked = swap(g, job, team, 1, spare)
+  assert.deepEqual(land(g, job, picked).units.filter((u) => !u.hostile).map((u) => u.id), picked)
+
+  // Nor does anybody in the sickbay, or Grist while it's on loan.
+  g.roster.members[spare].returns = g.day + 3
+  assert.ok(!available(g, job).includes(spare))
+  assert.deepEqual(swap(g, job, team, 1, spare), team)
+  assert.match(page(at(team)), /In the sickbay/)
+  const lent = later(7, 'left', { pact: 'lent' })
+  assert.ok(!available(lent, 'tale-shift').includes(3))
+
+  // It's their job, so they're coming.
+  const own = party(later(4), 'tale-forty')
+  assert.ok(own.includes(10))
+  assert.deepEqual(swap(later(4), 'tale-forty', own, 10, 6), own)
+
+  // Who you took is who you're offered next time.
+  g.roster.members[spare].returns = 0
+  pickTeam(g, picked)
+  assert.deepEqual(party(g, job), picked)
+  assert.ok(reload(g)?.tale)
+})
+
 test('Missions 10 to 12 run to the end, and the room can cost you somebody', () => {
   const g = later(9), t = g.tale!
   t.heard = Object.keys(comics).filter((id) => comics[id].mission < 10)
@@ -714,6 +752,8 @@ test('organic surrenders, universal adjacent dressings, Husk shatter, synergies,
   assert.equal(mate.hp, mate.max - 2)
   assert.equal(t.meds, 1)
 
+  // The other two are out of it, so only the mate can add crossfire.
+  t.units[2].hp = t.units[3].hp = 0
   // Suppress-and-Breach (+2 dmg at <= 3 tiles) and Crossfire (+10 aim, +1 dmg).
   const foe = t.units.find((x) => x.hostile && x.hp)!
   foe.pos = u.pos + 2

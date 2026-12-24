@@ -108,10 +108,13 @@ test('Titan armour, bypasses and Conductor repair agree with damage previews', (
   assert.equal(titan.hp, 11)
   t.cover = []
   t.selected = 1
+  // On her own, so nobody's adding crossfire.
+  t.units[0].hp = t.units[2].hp = 0
+  const from = (p: number) => { const at = hask.pos; hask.pos = p; const n = shotDamage(t, hask, titan); hask.pos = at; return n }
   assert.equal(shotDamage(t, hask, titan), hask.power - 2)
-  assert.equal(shotDamage(t, { ...hask, pos: titan.pos - 1 }, titan), hask.power)
+  assert.equal(from(titan.pos - 1), hask.power)
   t.cover.push(titan.pos - 1)
-  assert.equal(shotDamage(t, { ...hask, pos: titan.pos + 3 }, titan), hask.power)
+  assert.equal(from(titan.pos + 3), hask.power)
   t.cover.pop()
   act(t, 'shoot', 3, () => 0)
   assert.equal(titan.hp, 9)

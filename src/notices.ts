@@ -8,6 +8,22 @@ export const wordLimit = 9
 export const munoz = 'Munoz, on the radio'
 const Brack = 0, Hask = 1, Teller = 2, Sira = 4, Ax4 = 5, Juno = 9
 type Notice = Beat
+// What each of them says when they're badly hit, when they put the big one down, and when it's one of the others.
+export const reactions: Record<number, { hurt: string; proud: string; fallen: string }> = {
+  0: { hurt: 'I’m fine. Eyes front.', proud: 'Next.', fallen: 'We’ve got one down. Cover them.' },
+  1: { hurt: 'I have been shot by better.', proud: 'That one will not get up.', fallen: 'Get them behind something. I will cover.' },
+  2: { hurt: 'I’ll stitch it later. Keep moving.', proud: 'I’m a doctor. Don’t make me do that.', fallen: 'One down. Cover me.' },
+  3: { hurt: 'Damage logged. I am still counting.', proud: 'I have adjusted the count.', fallen: 'One of ours is down. I counted.' },
+  5: { hurt: 'I have a hole. It is not important.', proud: 'Target closed. I recommend the next one.', fallen: 'One of us has stopped. I object.' },
+  6: { hurt: 'Ow. Right. Who wants a grenade?', proud: 'Big ones fall over just the same.', fallen: 'One down! Somebody get to them!' },
+  7: { hurt: 'A fair hit. I will return it.', proud: 'A good opponent. Past tense.', fallen: 'Stand over them. Nobody touches them.' },
+  8: { hurt: 'It hurts. I was told it would.', proud: 'Forgive me. Or do not.', fallen: 'One has fallen. Stand close to me.' },
+  10: { hurt: 'I’m hit! Is it bad? Don’t say.', proud: 'Did you see that? Did anybody see that?', fallen: 'They’re down! Somebody do something!' },
+  11: { hurt: 'DENT. CARRYING ON.', proud: 'HEAVY ITEM PUT DOWN.', fallen: 'FRIEND ON FLOOR. HANDLE WITH CARE.' },
+  12: { hurt: 'Took one. Still on the door.', proud: 'They should’ve sent two.', fallen: 'One down! Get behind me!' },
+  13: { hurt: 'That is an expense. I noted it.', proud: 'Account closed.', fallen: 'We are one short. Please correct this.' },
+  14: { hurt: 'I have lost ships. This is nothing.', proud: 'I have sunk bigger.', fallen: 'We do not leave them there.' },
+}
 const first = (options: [boolean, Notice][], said: Set<string>) => options.find(([now, [id]]) => now && !said.has(id))?.[1]
 
 export function shipNotice(b: Battle, id: string, said: Set<string>): Notice | undefined {
@@ -40,13 +56,18 @@ export function deckNotice(t: Tactical, id: string, said: Set<string>, sighted: 
   // If they're not here to say it, the Captain does.
   const by = (key: string, who: number, line: string, own: string): Notice => up(who) ? [key, who, line] : [key, Brack, own]
   const foes = living(t, true), inbound = t.units.some((u) => u.inbound)
-  const mine = t.units.filter((u) => !u.hostile)
+  const mine = t.units.filter((u) => !u.hostile), down = mine.filter((u) => !u.hp)
+  const able = mine.filter((u) => u.hp && reactions[u.id])
+  // Teller sees to the first of them. After that it's whoever's still up.
+  const witness = down.length === 1 ? able.find((u) => u.id === Teller) ?? able[0] : able.at(-1)
   const word = first([
-    [mine.some((u) => !u.hp), by('fallen', Teller, 'One down. Cover me.', 'We’ve got one down. Cover them.')],
+    ...down.map((u): [boolean, Notice] => [!!witness, ['fallen' + u.id, witness?.id ?? Brack, witness ? reactions[witness.id].fallen : '']]),
     [id === 'tale-hull' && t.round > 0 && sighted, ['sighted', Brack, 'There. Take the shot.']],
     [!!t.drift && !adrift(t), ['spin', Brack, 'Gravity goes next. Pick your spot.']],
     [t.wave > 0 && t.round >= t.wave && !inbound && foes.some((u) => spotted(t, u.pos)), by('wave', Hask, 'More of them. Naturally.', 'More of them. Of course there are.')],
     [mine.some((u) => t.log.includes(u.name + ' shocked')), by('shock', Teller, 'Stop standing on the cables.', 'Stay off the cables.')],
+    ...able.map((u): [boolean, Notice] => [u.trophy, ['proud' + u.id, u.id, reactions[u.id].proud]]),
+    ...able.map((u): [boolean, Notice] => [u.wounds > 0 && u.hp <= u.max / 2, ['hurt' + u.id, u.id, reactions[u.id].hurt]]),
     [t.round > 1 && !foes.length && !inbound, ['clear', Brack, 'That’s all of them. Get moving.']],
   ], said)
   // Nobody gives advice from the floor.
