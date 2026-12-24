@@ -4,8 +4,8 @@ A brief for whoever draws next, person or agent. Written 24 December 2026, again
 
 | Part of the game | State |
 | --- | --- |
-| Opening, Missions 1 to 7, Mission 8 opening | Drawn |
-| Rest of Missions 8 to 9 | **15 pictures needed**, listed below |
+| Opening, Missions 1 to 8, Mission 9 (all except 2 panels of `drift`) | Drawn |
+| Rest of Mission 9 | **2 pictures needed**, listed below |
 | Missions 10 to 12 | **22 pictures needed**, listed under [Act 4](#act-4-missions-10-to-12) |
 | Older pictures on briefing and result screens | [Replace when there's time](#later-the-older-pictures) |
 
@@ -50,67 +50,16 @@ Send `art/comic-cast.jpg` with every request. It has a labelled face for everybo
 
 Kestrel 9 herself is `art/ships/kestrel-9-exterior.webp`, and `public/comic/cover.webp` shows her with her name on.
 
-## Act 3: Missions 8 to 9 (remaining)
+## Act 3: Mission 9 (remaining)
 
-Each table is one set in `src/act3.ts`, in the order it's read. "File" is the name to save under in `public/comic/`. "Cut" is a page layout from `cuts` in `src/pages.ts`, and "whole page" means `scene(...)`. The layouts are suggestions.
-
-The words are already in `src/act3.ts`. Keep them as they are.
-
-**Priority:** if you can only draw a few, do `facing` and `allradios` first. They're the two remaining big Act 3 moments. (Grist may be away from Mission 8 until Mission 9, so **keep Grist out of every Mission 8 picture**.)
-
-### `gridkey`. The key's out, but two guns are still awake
-
-Page: cut `pair`.
-
-| File | Shape | Picture |
-| --- | --- | --- |
-| `pellcuffed` | 1:1 | The wrecked gun-control room. Pell, in handcuffs, straightens a stack of papers on a broken desk. Brack stands over him with a big brass key. Yale watches from the door |
-| `twoguns` | 1:1 | From behind Sira and Brack in the cockpit: two colossal guns fill the windscreen, turning until the barrels point straight at us, one red light on each |
-
-### `bargain`. Wray, Vohn and Redline-9
-
-Redline-9 was a battle. The Krell were leaving when Wray gave the order to fire, and thousands died on both sides. It's played straight.
-
-Pages: `wraydeal` as a whole page, then `facing`, then `secondpage`, each a whole page.
-
-| File | Shape | Picture |
-| --- | --- | --- |
-| `wraydeal` | 16:9 | The faded ballroom of the grand hotel, cracked chandelier, sandbags at the windows. Wray pours Brack a cup of tea at a long bare table. Her cruisers hang in the sky outside |
-| `facing` | 16:9 | **Priority.** Vohn and Wray face to face across the table, Krell warriors behind one and officers behind the other. Neither looks away. Wray looks ashamed, not angry. Brack sits between them, in the middle distance |
-| `secondpage` | 16:9 | Juno, close, shows Brack a page on a glowing slate, keeping her voice down. Behind them, out of focus, Wray stands alone at the window with her back to us |
+Only two panels remain in `drift` (`src/act3.ts`). Once drawn, they can be wired as a `pair` page after `namesread`/`quarter` (or combined with `namesread`/`quarter` in cut `bigRight`).
 
 ### `drift`. On the way to the Krell fortress
 
-The second picture depends on the player's choice in Mission 7, so both versions are needed.
-
-Pages: `citadel` as a caption picture, then cut `bigRight` with `namesread` or `quarter` first, `lunch` second and `ownships` third.
-
 | File | Shape | Picture |
 | --- | --- | --- |
-| `citadel` | 16:9 | An ancient Krell fortress of iron and bone, all spires and hanging banners, wedged into an asteroid belt. Violet light in its windows. Kestrel 9 is tiny in front of it. Leave the top left dark for the captions. Replaces `world-drift` in this beat only |
-| `namesread` | 3:2 | For the choice `lent`. Grist is home, sitting in the medbay with its notebook worn to rags. Teller has a hand on its arm |
-| `quarter` | 3:2 | For the choice `shared`. **No Assessor aboard:** it's on a screen, lamp blazing. Tally stands in front of it beside a chest of coins, caught out and rather pleased |
 | `lunch` | 3:2 | Rusk stands on Kestrel 9's deck with a kitbag and a napkin still tucked in his collar. Brack looks him up and down |
 | `ownships` | 1:1 | Vohn grips the rail at the bridge window, shaken. Outside, a line of Krell warships hangs dead still, facing us. Hask stands beside him, head tilted, listening |
-
-### `warhall`. The door, and the drum behind it
-
-Page: cut `pair`.
-
-| File | Shape | Picture |
-| --- | --- | --- |
-| `drumdoor` | 1:1 | A towering door of iron and bone, open a crack, with violet light and dust shaking out of it. Vohn and Brack in front of it, small, weapons up |
-| `hears` | 1:1 | Close on Hask, eyes shut, one hand pressed to the side of the head. Teller faces Hask, calm and very near, not reaching for her gun |
-
-### `weaklink`. The caretaker sets off
-
-Pages: `drumstops` as a caption picture, then the other two as whole pages.
-
-| File | Shape | Picture |
-| --- | --- | --- |
-| `drumstops` | 16:9 | Inside the War-Hall. A war drum the size of a house, split across the skin, black glass spilling out of it. Dust hanging in the air. The squad stands tiny below. Leave the top left dark for the captions. Replaces `starsout`, which is already used in Mission 6 |
-| `allradios` | 16:9 | **Priority.** Kestrel 9's bridge in the dark. Every screen, lamp and radio has come on at once, the same cold white. Brack stands in the middle of it, facing them. The crew have frozen behind him |
-| `moving` | 16:9 | Juno and Sira lean over the glowing star map. A black stain is spreading across it. Three small ship markers stand in its way. Juno has her hand over her mouth |
 
 ## Act 4: Missions 10 to 12
 
