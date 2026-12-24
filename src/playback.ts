@@ -7,13 +7,16 @@ import { col, row, spotted, covered, type Cue, type Tactical } from './tactics.t
 export const longest = 9000
 // How long one tile takes on foot, seen from above.
 export const stepTime = 215
+// What it takes to get going, and to pull up again, on top of that.
+const gather = 130
 
 // The simulator remains authoritative. Play its ordered steps and hits without
 // running combat again, including reaction fire partway through a route.
 export function sequence(cues: Cue[], cinematic = false, teamSize = 3) {
   let duration = 0
-  const clips = cues.map((cue) => {
+  const clips = cues.map((cue, i) => {
     let length = cue.kind === 'step' ? stepTime : cue.kind === 'heal' ? 450 : 285
+    if (cue.kind === 'step') for (const by of [cues[i - 1], cues[i + 1]]) if (by?.kind !== 'step' || by.actor !== cue.actor) length += gather
     if (cinematic) {
       if (cue.kind === 'step') length = cue.actor >= teamSize ? 180 : cues.length === 1 ? 620 : 355
       if (cue.kind === 'fire') length = cue.down ? 2500 : cue.reaction ? 1800 : cue.actor >= teamSize ? 1550 : 2100
@@ -156,15 +159,20 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
   if (walk) {
     const { line, tiles } = walk, n = tiles.length - 1
     const now = Math.max(0, Math.min(1, (time - walk.start) / (walk.end - walk.start)))
-    // Get going, keep one speed, slow down.
-    const ramp = Math.min(0.4, 0.55 / n), pace = 1 / (1 - ramp)
-    const speeding = (k: number) => k < ramp ? pace * k * k / (2 * ramp) : pace * (k - ramp / 2)
+    // Get going, keep one speed, slow down. Nothing about it starts or stops suddenly.
+    const ramp = Math.min(0.42, 330 / (walk.end - walk.start)), pace = 1 / (1 - ramp)
+    const speeding = (k: number) => k < ramp ? pace * ramp * ((k / ramp) ** 3 - (k / ramp) ** 4 / 2) : pace * (k - ramp / 2)
     const share = now > 0.5 ? 1 - speeding(1 - now) : speeding(now)
     const far = share * line.length
-    if (time < walk.end) ({ x, y, z } = line.point(far))
+    if (time < walk.end) {
+      ({ x, y, z } = line.point(far))
+      // Onto the stairs and off them without a bump.
+      const reach = Math.min(0.3, far, line.length - far)
+      y = (line.point(far - reach).y + 2 * y + line.point(far + reach).y) / 4
+    }
     if (now > 0) {
       // Look a little way ahead, so a corner turns the shoulders before the feet.
-      const a = line.point(Math.min(far, line.length - 0.05) - 0.12), b = line.point(Math.max(far + 0.38, 0.4))
+      const a = line.point(Math.min(far, line.length - 0.05) - 0.12), b = line.point(Math.max(far + 0.6, 0.6))
       angle = Math.atan2(b.x - a.x, b.z - a.z)
     }
     walking = now > 0 && now < 1
@@ -172,7 +180,8 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
       const enter = smooth(now / ramp), exit = smooth((1 - now) / ramp)
       gait = Math.sin(2 * Math.PI * far / 2.5)
       if (unit.body !== 'drone') {
-        stride = far
+        // The same beat all the way, with short steps at either end, so a boot on the floor stays put.
+        stride = pace * line.length * now
         run = enter * exit
         crouch = stance(tiles[0]) * (1 - enter) + stance(tiles[n]) * (1 - exit)
       }
@@ -248,5 +257,5 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
   if (unit.hostile && !spotted(t, unit.pos)) alive = false
   if (unit.arrived === t.round && time < track.duration && track.clips.some(c => c.cue.actor >= 0 && t.units[c.cue.actor].hostile))
     alive = false
-  return { x, y, z, angle, pitch, lean, reloadTime, wind, swing, recoilSide, flinch, lunge, gait, kick, hit, healing, alive, fall, busy, style, stride, run, crouch, fireTime, shot }
+  return { x, y, z, angle, pitch, lean, reloadTime, wind, swing, recoilSide, flinch, lunge, gait, kick, hit, healing, alive, fall, busy, walking, style, stride, run, crouch, fireTime, shot }
 }

@@ -106,6 +106,17 @@ export function view(who: Who, line: string, used: string[] = []) {
   const from = line.length % all.length, turned = [...all.slice(from), ...all.slice(0, from)]
   return turned.find((name) => !used.includes(name)) ?? turned[0]
 }
+// Where the head is in each of those pictures, so a small frame can hold all of it. How far down it
+// starts, how tall it is and where its middle is, all in picture widths.
+const heads = [
+  [0.17, 0.83, 0.52], [0.18, 0.64, 0.5], [0.05, 0.62, 0.47], [0.2, 0.5, 0.44], [0.22, 0.66, 0.53], [0.25, 0.58, 0.49],
+  [0, 0.88, 0.5], [0, 0.98, 0.55], [0, 0.85, 0.43], [0, 0.74, 0.6], [0, 0.68, 0.47], [0, 0.58, 0.47],
+  [0.05, 0.62, 0.5], [0.03, 0.62, 0.62], [0.03, 0.66, 0.52],
+]
+export const framing = (id: number) => {
+  const [top, tall, mid] = heads[id] ?? [0, 1, 0.5]
+  return `--top:${top};--tall:${tall};--mid:${mid}`
+}
 export const portrait = (who: Who) => (typeof who === 'number' ? late[who - 12] ?? 'who' + who : faces[who])
 
 // Whoever's calling, however they're announced: 'Dovi, Free Delivery', or 'Sarro' on a bad line.
