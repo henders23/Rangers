@@ -330,6 +330,7 @@ let g = restore()
 // The old campaign waits here while the new one's being played.
 let shelved: Campaign | undefined
 let place = ashore()
+let lastLeaf = ''
 const slot = () => (g.tale ? taleKey : key)
 function savedTale() {
   try {
@@ -2088,7 +2089,10 @@ function redraw() {
   }
   if (g.tale) {
     view.bridge()
-    const top = ui.querySelector('.aboard')?.scrollTop ?? 0
+    // Pressing something on a page keeps your place on it. A new page starts at the top.
+    const leaf = [g.tale.step, !!g.tale.news, place.tab, place.talk, place.tab === 'lockers' && selectedRanger].join()
+    const top = leaf === lastLeaf ? ui.querySelector('.aboard')?.scrollTop ?? 0 : 0
+    lastLeaf = leaf
     ui.innerHTML = aboard(g, place, selectedRanger, { btn, art: (name) => name.startsWith('/') ? name : art(name), gear: icon(Settings) }) +
       (panel ? `<div class="scrim over"><section class="panel">${modal()}</section></div>` : '')
     ui.querySelector('.aboard')!.scrollTop = top
