@@ -50,6 +50,8 @@ export type Vessel = {
   volleys: number
   next: number
   regen: number
+  // How much harder she hits than most of them.
+  bite?: number
   // Times her guns have gone quiet. Crews get quicker at fixing them.
   silenced: number
   // Seconds her gun room is shored up for, after she gets it back.
@@ -432,8 +434,9 @@ function hit(b: Battle, damage: number, from: string, at: number, torpedo = fals
 // What she hits for. Ships that came with somebody hit lighter.
 export const strength = (b: Battle, e: Vessel, big = e.big) => {
   const small = (b.enemies.indexOf(e)>0 && !b.paired) || e.rooms.length < 4
-  if (!big) return !small && (b.battery || b.act >= 3) ? 2 : 1
-  return (small ? 4 : e.model === 'machine' ? 6 : 5) + Math.min(2, Math.ceil(b.act / 3))
+  const extra = e.bite ?? 0
+  if (!big) return (!small && (b.battery || b.act >= 3) ? 2 : 1) + extra
+  return (small ? 4 : e.model === 'machine' ? 6 : 5) + Math.min(2, Math.ceil(b.act / 3)) + extra
 }
 // What it'll cost you if you do nothing about it, right now.
 export function forecast(b: Battle, e: Vessel) {
@@ -822,7 +825,8 @@ function cycleBattery(b:Battle,dt:number){
       if (!b.deck.damage[3].kind) b.cooldown=Math.max(0,b.cooldown-dt*rate)
       d.charges[slot]=1-b.cooldown/b.kit.reload
     } else d.charges[slot]=Math.min(1,d.charges[slot]+dt*rate/cooldown)
-    if(!b.enemies[hosts[slot]]?.hp) d.locks[slot]=null
+    // A locked gun moves on to the next ship when its target's gone.
+    if(!b.enemies[hosts[slot]]?.hp) hosts[slot]=b.index
     const lock=d.locks[slot]
     if(lock&&charged(d,slot)) dispatch(b,slot,hosts[slot],lock)
   }

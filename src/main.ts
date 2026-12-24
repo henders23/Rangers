@@ -290,7 +290,7 @@ import * as view from './view.ts'
 import * as audio from './audio.ts'
 import { story as opening, type Scene as Scenery } from './cinema.ts'
 import { boards, chapters as acts, comics, friends as wingmates } from './missions.ts'
-import { faces, captionPage, speechPage, talkPage, thirtyTwo, wordsOf, type Beat, type Who } from './pages.ts'
+import { faces, portrait as likeness, captionPage, speechPage, talkPage, thirtyTwo, wordsOf, type Beat, type Who } from './pages.ts'
 import { sequence } from './playback.ts'
 import { rigId } from './opposition.ts'
 import type { Cue } from './tactics.ts'
@@ -453,8 +453,8 @@ function chatter(t: Tactical, cue: Extract<Cue, { kind: 'fire' }>, delay: number
   const u = t.units[cue.actor], v = t.units[cue.target]
   if (!u || !v || !cue.hit || cue.attack === 'suppress') return
   if (!u.hostile) {
-    if (cue.execution) audio.bark(u.id, 'execute', delay + 0.5)
-    else if (cue.down) audio.bark(u.id, 'kill', delay + 0.5)
+    if (cue.execution) audio.bark(rigId(u), 'execute', delay + 0.5)
+    else if (cue.down) audio.bark(rigId(u), 'kill', delay + 0.5)
   } else if (cue.down) {
     const witness = t.units.find((x) => !x.hostile && x.hp && x !== v)
     if (witness) audio.bark(witness.id, 'down', delay + 0.4)
@@ -1243,6 +1243,7 @@ let returnToBrief = false
 let squadReport: string[] = []
 let rangerReport: ReturnType<typeof settleSquad> = []
 function portrait(id: number) {
+  if (id > 11) return `<span class="portrait" style="background:url(${art(likeness(id)!)}) 50% 20% / cover"></span>`
   return `<span class="portrait${id > 5 ? ' late' : ''}" style="background-position:${(id % 3) * 50}% ${Math.floor(id % 6 / 3) * 100}%"></span>`
 }
 let personnelTab = 0
@@ -2146,8 +2147,8 @@ function redraw() {
     // A comic that's due plays before the page it opens.
     const due = !panel && unread(g.tale)
     if (due) {
-      const t = g.tale
-      playComic(comics[due].beats, () => {
+      const t = g.tale, { beats } = comics[due]
+      playComic(typeof beats === 'function' ? beats(t) : beats, () => {
         readComic(t, due)
         save()
         render()
@@ -2685,7 +2686,7 @@ function renderTactics(t: Tactical) {
     aimAt('')
     camera.field = t.field
     camera.reset()
-    audio.preloadVoices(t.units.filter((u) => !u.hostile).map((u) => u.id))
+    audio.preloadVoices(t.units.filter((u) => !u.hostile).map(rigId))
   }
   camera.frame(prefs.view)
   const lean = !!g.tale && !tutor
@@ -2698,9 +2699,9 @@ function renderTactics(t: Tactical) {
         : t.post ? 'Take the duty log' : 'Recover recorder'
       : t.green ? 'Serve the notice' : ''
   const carrying = t.carrier >= 0
-  const fetch = deckPlan(t)?.fetch
+  const fetch = deckPlan(t)?.fetch, twice = deckPlan(t)?.twice
   const cargo = fetch ? Package : HeartPulse
-  const raidGoal = lean && t.fuse ? 'Stay alive' : deckPlan(t)?.goal ?? (t.plan === 'ninth' ? 'Reach Tolliver' : t.raid === 'sabotage' ? (t.plan === 'scrap' ? 'Cut clamp ' : 'Disable relay ') + (t.recorder >= 0 ? '1' : '2') + '/2'
+  const raidGoal = lean && t.fuse ? 'Stay alive' : deckPlan(t)?.goal ?? (t.plan === 'ninth' ? 'Reach Tolliver' : t.raid === 'sabotage' ? (twice?.goal ?? 'Disable relay') + ' ' + (t.recorder >= 0 ? '1' : '2') + '/2'
     : t.raid === 'hunt' ? 'Kill the Captain'
     : t.raid === 'hostage' ? (fetch ? (carrying ? 'Back to the airlock' : 'Get ' + fetch) : carrying ? 'Extract hostage' : 'Free hostage') : '')
   const casualty = t.casualty.replace('the ', '')
@@ -2722,10 +2723,10 @@ function renderTactics(t: Tactical) {
   if (t.log && history.at(-1) !== t.log) history.push(t.log)
   if (history.length > 9) history.shift()
   const incoming = t.units.filter(v => v.inbound).length
-  const raidHelp = t.fuse ? (t.plan === 'scrap' ? 'She floats off in ' : 'The line blows in ') + (t.fuse - t.round) + (t.fuse - t.round > 1 ? ' rounds' : ' round') + '. Stay alive.'
+  const raidHelp = t.fuse ? (twice?.then ?? 'The line blows in') + ' ' + (t.fuse - t.round) + (t.fuse - t.round > 1 ? ' rounds' : ' round') + '. Stay alive.'
     : t.plan === 'ninth' ? 'The ★ man upstairs is Tolliver’s bodyguard. Go through him before the launch leaves.'
     : t.raid === 'hunt' ? 'Eliminate the ★ Captain on the upper deck.'
-    : t.plan === 'scrap' ? 'Cut both gold clamps, each from its own level. Cyan stairs lead up.'
+    : twice ? twice.help
     : t.raid === 'sabotage' ? 'Operate the gold relay from its level. Cyan stairs lead up.'
     : carrying ? profiles[t.carrier].name + ' must extract on the green airlock.'
     : fetch ? 'Get ' + fetch + ' from the gold marker. Cyan stairs lead up to it.'
@@ -2750,7 +2751,7 @@ function renderTactics(t: Tactical) {
   const waiting = !living(t, true).length && incoming && t.objective < 0
     ? '<b class="gold">Quiet. ' + incoming + ' more are on the way.</b> Get into cover, set overwatch and end the turn. ' : ''
   const lesson = waiting || (t.round === 1 ? 'Click blue tiles to move and red targets to shoot. ' : '')
-  const buttonText = t.raid ? (t.extraction ? (carrying ? 'Extract' : fetch ? 'Take ' + fetch : 'Free hostage') : t.plan === 'scrap' ? 'Cut clamp' : t.plan === 'prow' ? 'Open the door' : 'Disable relay') : operation || (t.extraction ? (carrying ? 'Extract' : 'Pick up') : t.drill ? 'Use console' : 'Seize bridge')
+  const buttonText = t.raid ? (t.extraction ? (carrying ? 'Extract' : deckPlan(t)?.press ?? (fetch ? 'Take ' + fetch : 'Free hostage')) : twice?.press ?? deckPlan(t)?.press ?? 'Disable relay') : operation || (t.extraction ? (carrying ? 'Extract' : 'Pick up') : t.drill ? 'Use console' : 'Seize bridge')
   const aid = t.side && !aimMode && nearAid(t) ? sideJobs[t.side.id] : undefined
   const u = active(t),
     options = u.ap ? moves(t, u) : []

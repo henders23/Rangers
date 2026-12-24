@@ -103,7 +103,33 @@ export const profiles = [
     hp: 14,
     cost: 420, lead: 'care' as Lead,
   },
+  // They come aboard in Act 2 of the new campaign. The old one never meets them.
+  {
+    name: 'Yale',
+    role: 'Shield',
+    origin: 'Human',
+    skill: 'Start every round braced. Enemies lose 10 aim against anyone alongside.',
+    hp: 10,
+    cost: 0, lead: 'care' as Lead,
+  },
+  {
+    name: 'Tally',
+    role: 'Signals',
+    origin: 'Synthetic',
+    skill: 'Everyone else within four tiles gets 10 aim.',
+    hp: 8,
+    cost: 0, lead: 'plan' as Lead,
+  },
+  {
+    name: 'Vohn',
+    role: 'Duelist',
+    origin: 'Veyri',
+    skill: 'Strike for 8 in melee and move one extra tile. A melee kill costs no action.',
+    hp: 10,
+    cost: 0, lead: 'front' as Lead,
+  },
 ]
+export const firstTwelve = 12
 // Who they were before, in as few words as they would use.
 export const pasts = [
   'Turned a distress call down once, on orders. Hasn’t since.',
@@ -118,6 +144,9 @@ export const pasts = [
   'Broke the customs story from inside the Patrol. It cost her the uniform.',
   'Raider. You took him alive, and he’s still working out why.',
   'Cargo loader, serial 87. Nobody told it what happened to the other 86.',
+  'Dock marine. Told to guard a door, and guarded a different one.',
+  'Kept the books for both sides of a war. Reported it as a mistake.',
+  'Commanded a Krell fleet until there wasn’t one.',
 ]
 // Six more people who might carry a gun for you, once you’ve given them a reason.
 type Rumour = { met: (g: Campaign) => boolean; rumour: string; sign: string }
@@ -136,7 +165,7 @@ export const leads: Record<number, Rumour> = {
   11: { met: done('prize'), rumour: 'The Warden’s hold has a loader in it that never stopped working. Take the ship and ask it to.',
     sign: 'LOAD. CARRY. HOLD. WHICH ONE IS THIS.' },
 }
-export const met = (g: Campaign, id: number) => !leads[id] || g.roster.members[id].hired || leads[id].met(g)
+export const met = (g: Campaign, id: number) => id < firstTwelve && (!leads[id] || g.roster.members[id].hired || leads[id].met(g))
 // IDs 0–3 also occur in the original single-slot checkpoints.
 export const kit = [
   { name: 'Service suit', description: 'Standard protection', cost: 0 },
@@ -410,7 +439,7 @@ export function migrateRoster(r: Roster) {
   }
   // The first four are the ship's own, and nobody pays them to stay.
   if (r.members[3]) r.members[3].hired = true
-  if (r.members.length === 6) r.members.push(...newRoster().members.slice(6))
+  if ([6, firstTwelve].includes(r.members.length)) r.members.push(...newRoster().members.slice(r.members.length))
 }
 function migrateTraining(r: Roster) {
   // Permanent injuries came later than the rest of the medical record.

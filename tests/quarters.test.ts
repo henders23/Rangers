@@ -4,7 +4,7 @@ import { newGame } from '../src/campaign.ts'
 import { apply, brace } from '../src/conduct.ts'
 import { advance } from '../src/frontier.ts'
 import { assignDuty, hearOut, knock, onWatch, posted, scenes } from '../src/quarters.ts'
-import { duePromotion, equip, hire, leads, medals, met, overlooked, profiles, promote, relieve, stats, train } from '../src/roster.ts'
+import { duePromotion, equip, hire, firstTwelve, leads, medals, met, overlooked, profiles, promote, relieve, stats, train } from '../src/roster.ts'
 import { decodeCheckpoint } from '../src/save.ts'
 import { act, backing, chance, deploy, endTurn, expand, meleePower, shelter, soak, type Unit } from '../src/tactics.ts'
 import { fragPower } from '../src/blast.ts'
@@ -60,7 +60,7 @@ test('promotion is a decision with limited posts, a price and a witness', () => 
 test('six more recruits wait for a reason, and each brings a skill of their own', () => {
   const g = newGame()
   g.credits = 9000
-  assert.equal(profiles.length, 12)
+  assert.equal(firstTwelve, 12)
   for (const id of Object.keys(leads).map(Number)) {
     hire(g, id)
     assert.equal(g.roster.members[id].hired, false)
@@ -186,7 +186,7 @@ test('a campaign from before the recruits loads with its ranks and six new place
   old.roster.members[1].xp = 400
   const loaded = decodeCheckpoint(JSON.stringify(old))!
   assert.equal(loaded.roster.members[1].rank, 3)
-  assert.equal(loaded.roster.members.length, 12)
+  assert.equal(loaded.roster.members.length, profiles.length)
   assert.equal(loaded.conduct.trust.length, 12)
   equip(loaded, 1, 1)
   loaded.roster.members[1].rank = 9

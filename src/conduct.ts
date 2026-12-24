@@ -147,7 +147,7 @@ export function brace(g: Campaign, t: Tactical, mission = '') {
       if (g.orders.includes('carry')) u.hp = u.max += 3
       if (g.orders.includes('warning')) u.speed++
       if (t.rush) u.ap = 3
-      const trust = g.conduct.trust[u.id]
+      const trust = g.conduct.trust[u.id] ?? 0
       u.accuracy += steadiness(trust) + (ear === 2 ? 5 : 0)
       u.devoted = trust === limit
       // They still come. They take their time about it.
@@ -600,7 +600,7 @@ export function endow(g: Campaign) {
     'The Fund bought back eleven homes the Patrol had repossessed.', 'The Fund put a wall up at Haven. There’s room left on it.'][gifts(c) - 1])
 }
 export function sway(c: Conduct, id: number, change: number) {
-  c.trust[id] = Math.max(-limit, Math.min(limit, c.trust[id] + change))
+  if (id in c.trust) c.trust[id] = Math.max(-limit, Math.min(limit, c.trust[id] + change))
 }
 // What the squad did on the deck counts as much as what the captain signs.
 export function account(g: Campaign, t: Tactical, won = true) {
@@ -678,7 +678,7 @@ const farewells: Record<number, string> = {
 export function walkouts(g: Campaign) {
   const { slots, members } = g.roster, lines: string[] = []
   for (let id = 4; id < members.length; id++) {
-    if (!members[id].hired || g.conduct.trust[id] > -limit) continue
+    if (!members[id].hired || (g.conduct.trust[id] ?? 0) > -limit) continue
     members[id].hired = false
     // Stripes stay with the ship. Somebody else can have the post.
     if (members[id].rank > 2) {

@@ -6,7 +6,8 @@ import type { Look } from './duel/pictures.ts'
 // Fights with more than two ships in them. Everybody fights one ship at a time:
 // Kestrel 9 has the full gunnery console, and each friend runs a duel of her own
 // alongside. Whoever's left over on the other side waits for somebody to be free.
-export type Friend = { name: string; look: Look; hull: number; pace: number }
+// `owed` is a choice she only turns up for.
+export type Friend = { name: string; look: Look; hull: number; pace: number; owed?: string }
 export type Ally = Friend & {
   // Which enemy she's fighting. Nobody means she's helping Kestrel 9.
   foe: number

@@ -354,6 +354,8 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
             ? 'Ion ' + Math.ceil(p.jam) + 's'
             : danger
               ? 'Incoming'
+              : !side && own?.deck.damage[i].kind && !own.deck.teams.includes(i)
+                ? 'Send crew'
               : !p.hp
                 ? 'Offline'
                 : !side && focus

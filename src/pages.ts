@@ -71,7 +71,9 @@ export const faces: Record<string, string> = {
   'Corporal Yale': 'face-yale', Tally: 'face-tally', 'War-Chief Vohn': 'face-vohn',
   'Major Pell': 'face-pell', 'Captain Rusk': 'face-rusk', 'Admiral Wray': 'face-wray',
 }
-export const portrait = (who: Who) => (typeof who === 'number' ? 'who' + who : faces[who])
+// The last three in `profiles` signed on in Act 2.
+const late = ['face-yale', 'face-tally', 'face-vohn']
+export const portrait = (who: Who) => (typeof who === 'number' ? late[who - 12] ?? 'who' + who : faces[who])
 
 // One click's worth of a comic. Either people talking, or a caption over a
 // picture, or a drawn page inked up to one of its panels.

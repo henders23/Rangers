@@ -2,11 +2,14 @@ import type { Mission } from './campaign.ts'
 import type { Line, Scene } from './mess.ts'
 import type { StoryPlan } from './operations.ts'
 import type { Beat } from './pages.ts'
-import type { Job, Plan } from './tale.ts'
+import type { Job, Plan, Tale } from './tale.ts'
 import type { Friend } from './wing.ts'
+import * as act2 from './act2.ts'
+import * as later from './missions456.ts'
 
 // Everything that's written for Missions 2 and 3: the comics, the councils, the
 // fights, the pages after them, and the jobs and conversations in the gaps.
+// Missions 4 to 6 are in missions456.ts, and join the lists here.
 // What it all does is in tale.ts. How it's laid out is in aboard.ts.
 const Brack = 0, Hask = 1, Teller = 2, Grist = 3, Sira = 4, AX4 = 5, Dutch = 6, Juno = 9, Moth = 10
 
@@ -23,7 +26,7 @@ export type Chapter = {
   picture: string
   plans: string[]
   // The page between the two fights.
-  gap: { name: string; title: string; picture: string; text: string; go: string }
+  gap: { name: string; title: string; picture: string; text: string; go: string; tip?: string; ship?: boolean }
   hard?: { name: string; title: string; picture: string; text: string; plea: Line }
 }
 export const chapters: Record<number, Chapter> = {
@@ -31,7 +34,7 @@ export const chapters: Record<number, Chapter> = {
     title: 'The Dead-Zone Contract', gist: '', first: 'tale-ambush', second: 'tale-hull',
     council: 'Dead convoy. A thousand for its black box. Scavengers got there first.',
     picture: 'scene-convoy', plans: ['cold', 'drum', 'plain'],
-    gap: { name: 'The wreck', title: 'The flagship', picture: 'scene-witness', go: 'Take the squad across', text: 'The black box is in the front half, up the stairs. In, box, out. Don’t lick anything.' },
+    gap: { name: 'The wreck', title: 'The flagship', picture: 'scene-witness', go: 'Take the squad across', text: 'The black box is in the front half, up the stairs. In, box, out. Don’t lick anything.', tip: 'Gravity goes every second round. Everybody moves <b>2 further</b> and loses <b>15 aim</b>.' },
   },
   2: {
     title: 'Aftermath at Redline-9', gist: 'Somebody’s calling on an old Directorate code.', first: 'tale-field', second: 'tale-prow',
@@ -44,12 +47,15 @@ export const chapters: Record<number, Chapter> = {
     title: 'Quiet on the Ridge', gist: 'There’s one place on Vance’s slate. Post Forty.', first: 'tale-post', second: 'tale-chase',
     council: 'Listening Post 40 is under the ice. The lights are on, and nobody’s answering.',
     picture: 'scene-signal', plans: ['bag', 'knock', 'look'],
-    gap: { name: 'The dark', title: 'Something out there', picture: 'scene-scout', go: 'Run for it', text: 'It’s sitting between you and the way home.' },
+    gap: { name: 'The dark', title: 'Something out there', picture: 'scene-scout', go: 'Run for it', text: 'It’s sitting between you and the way home.', ship: true, tip: 'Nothing you’ve got will hurt it. Stay alive for <b>80 seconds</b>.' },
   },
+  ...later.chapters,
 }
-export const last = 3
+export const last = 6
+// What's written on the wall after the last of them.
+export const teaser = { title: 'The Dying Star-Forge', gist: 'Vohn knows where the black ships go to be mended.' }
 
-export const comics: Record<string, { mission: number; step: string; button: string; beats: Beat[] }> = {
+export const comics: Record<string, { mission: number; step: string; button: string; beats: Beat[] | ((t: Tale) => Beat[]) }> = {
   redline: {
     mission: 2, step: 'table', button: 'Call the council',
     beats: [
@@ -88,9 +94,18 @@ export const comics: Record<string, { mission: number; step: string; button: str
       { cast: [Sira, Brack], lines: [[Sira, 'There’s something out there. I can’t see it.'], [Sira, 'I can see what it’s in front of.']] },
     ],
   },
+  // Act 2. The panels and the words are in act2.ts.
+  halfway: { mission: 4, step: 'table', button: 'Call the council', beats: [...act2.halfway, ...act2.lockdown] },
+  signed: { mission: 4, step: 'offer', button: 'Tell them something', beats: act2.signed },
+  convoy: { mission: 5, step: 'table', button: 'Call the council', beats: (t) => act2.convoy(t.truth || 'truth') },
+  ledger: { mission: 5, step: 'offer', button: 'Decide', beats: act2.ledger },
+  anchor: { mission: 6, step: 'table', button: 'Call the council', beats: (t) => act2.anchor(t.ledger || 'leaked') },
+  arrival: { mission: 6, step: 'breach', button: 'Back to the ship', beats: act2.arrival },
+  cost: { mission: 6, step: 'home', button: 'To the mess', beats: act2.cost },
 }
 
 export const councils: Record<string, Plan> = {
+  ...later.councils,
   greet: {
     who: Hask, title: 'Say hello first',
     line: 'They are Krell. I will greet them in the old form. They have to answer it.',
@@ -137,12 +152,14 @@ export const councils: Record<string, Plan> = {
 
 const base = { port: 0, story: 0, enemies: [] as Mission['enemies'], reward: 0, briefing: '', report: '' }
 export const storyFights: Record<string, Mission> = {
+  ...later.storyFights,
   'tale-field': { ...base, id: 'tale-field', story: 1, title: 'Aftermath at Redline-9', location: 'Redline-9', enemies: ['alien', 'alien'], looks: ['krell-ironclad', 'krell-blood-fang'] },
   'tale-prow': { ...base, id: 'tale-prow', story: 1, title: 'Aftermath at Redline-9', location: 'A split frigate' },
   'tale-post': { ...base, id: 'tale-post', story: 1, title: 'Quiet on the Ridge', location: 'Listening Post 40' },
   'tale-chase': { ...base, id: 'tale-chase', story: 1, title: 'Quiet on the Ridge', location: 'The pulsar', enemies: ['alien'], looks: ['architect-scout'], reward: 700 },
 }
 export const shipNames: Record<string, string[]> = {
+  ...later.shipNames,
   'tale-field': ['Carrion Right', 'Seconds'],
   'tale-chase': ['No name on it'],
   'tale-safe': ['Due Process', 'Fair Warning', 'Small Print'],
@@ -151,17 +168,20 @@ export const shipNames: Record<string, string[]> = {
 }
 // Who turns up on your side, if you've made any friends out there.
 export const friends: Record<string, Friend[]> = {
+  ...later.friends,
   'tale-toll': [{ name: 'Free Delivery', look: 'synth-hauler', hull: 28, pace: 0.95 }],
   'tale-safe': [{ name: 'Salt Debt', look: 'krell-ironclad', hull: 28, pace: 1 }],
   'tale-water': [{ name: 'Free Delivery', look: 'synth-hauler', hull: 32, pace: 1.05 }],
 }
 export const storyDecks: Record<string, StoryPlan> = {
+  ...later.storyDecks,
   'tale-prow': 'prow', 'tale-post': 'post', 'tale-letters': 'letters', 'tale-vow': 'vow', 'tale-hush': 'hush', 'tale-kit': 'kit',
 }
 // How long you have to stay alive in front of something you can't hurt.
 export const pulsar = 80
 
 export const moreJobs: Record<string, Job> = {
+  ...later.moreJobs,
   // After Mission 2.
   'tale-letters': {
     ...base, id: 'tale-letters', title: 'Dead Letters', location: 'Mail ship, adrift', reward: 450, who: Juno, kind: 'Paid work', art: 'scene-ledger',
@@ -235,11 +255,13 @@ export const moreJobs: Record<string, Job> = {
 export const boards: Record<number, (choice: string) => string[]> = {
   2: (choice) => ['tale-letters', choice === 'stayed' ? 'tale-safe' : 'tale-claim', 'tale-vow'],
   3: () => ['tale-hush', 'tale-water', 'tale-kit'],
+  ...later.boards,
 }
 
 // The page after something that isn't on the wall. One picture, a line, and somebody on it.
 export type Told = { title: string; picture: string; text: string; lines: Line[] }
 export const aftermath: Record<string, Told> = {
+  ...later.aftermath,
   stayed: { title: 'Nine', picture: 'scene-errand', text: 'All nine of them got out. Kestrel 9’s missing some plating.',
     lines: [[Teller, 'Nine. I’ve counted them twice. It’s a good number.'], [Hask, 'One of them is Krell. Sarro bet Vance ten credits that you would not stay.']] },
   left: { title: 'Clear', picture: 'scene-line', text: 'You were away with ten seconds to spare.',
@@ -248,22 +270,33 @@ export const aftermath: Record<string, Told> = {
     lines: [[Sira, 'I’m going to go and sit down somewhere without windows.'], [Juno, 'It called itself a caretaker. So who’s it looking after?']] },
 }
 export const setbacks: Record<string, Told> = {
+  ...later.setbacks,
   'tale-field': { title: 'That went badly', picture: 'scene-convoy', text: 'Munoz put the fires out behind a dead cruiser. They’re still there.', lines: [[Sira, 'I’ve found all the mines, anyway.']] },
   'tale-prow': { title: 'That went badly', picture: 'scene-frigate', text: 'Everybody got back. The beacon’s still going.', lines: [[Brack, 'Somebody’s still pressing that button. We’re going back.']] },
   'tale-post': { title: 'That went badly', picture: 'scene-signal', text: 'Everybody’s up the ladder. Nothing followed you.', lines: [[Teller, 'They don’t bleed. I looked. I wish I hadn’t.']] },
   'tale-chase': { title: 'That went badly', picture: 'scene-scout', text: 'Sira hid you in the pulsar’s shadow. It’s still out there.', lines: [[Sira, 'It isn’t looking for us. It’s waiting for us.']] },
 }
-export const choices = {
-  stayed: { label: 'Get that door open', terms: ['Nine people live', '600 CR', '50 off the hull'], pay: 600 },
-  left: { label: 'Take the slate and go', terms: ['1,000 CR of salvage', 'Not a scratch', 'Nine people don’t live'], pay: 1000 },
+// The decision a mission stops for: which part of the story remembers it, and the two ways it can go.
+export type Decision = { field: 'choice' | 'truth' | 'ledger'; options: Record<string, { label: string; terms: string[]; pay: number; log: string }> }
+export const decisions: Record<number, Decision> = {
+  2: {
+    field: 'choice',
+    options: {
+      stayed: { label: 'Get that door open', terms: ['Nine people live', '600 CR', '50 off the hull'], pay: 600, log: 'Went back for nine people.' },
+      left: { label: 'Take the slate and go', terms: ['1,000 CR of salvage', 'Not a scratch', 'Nine people don’t live'], pay: 1000, log: 'Took the slate and left.' },
+    },
+  },
+  ...later.decisions,
 }
 
 // What gets said in the mess in each gap, in the order they'll say it.
-export const talks: Record<number, { order: (string | number)[]; done: Record<number, string>; scenes: Record<string, (choice: string) => Scene> }> = {
+export type Gap = { order: (string | number)[]; done: Record<number, string>; scenes: Record<string, (t: Tale) => Scene> }
+export const talks: Record<number, Gap> = {
+  ...later.talks,
   2: {
     order: ['supper', Juno, Dutch, Hask], done: { [Hask]: 'tale-vow' },
     scenes: {
-      supper: (choice) => choice === 'stayed' ? {
+      supper: ({ choice }) => choice === 'stayed' ? {
         lines: [[Moth, 'There’s nine more for supper. We’ve run out of chairs.'], [Dutch, 'Sit on the floor, love. It’s good for you.'], [Hask, 'Sarro has asked who is in charge of the salt.']],
         replies: [
           { say: 'They can have my chair.', back: [[Moth, 'It’s got tape on it.']] },

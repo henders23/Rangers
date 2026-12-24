@@ -5,6 +5,7 @@ import type { Beat } from './radio.ts'
 // What the crew tell you about the fight you're in: how to start, what's coming, what just went wrong.
 // Each one is said once a fight, and never over the top of the story.
 export const wordLimit = 9
+export const munoz = 'Munoz, on the radio'
 const Brack = 0, Hask = 1, Teller = 2, Sira = 4, Ax4 = 5, Juno = 9
 type Notice = Beat
 const first = (options: [boolean, Notice][], said: Set<string>) => options.find(([now, [id]]) => now && !said.has(id))?.[1]
@@ -19,6 +20,7 @@ export function shipNotice(b: Battle, id: string, said: Set<string>): Notice | u
     [!!b.flee && !b.elapsed, ['hold', Sira, 'Can’t kill it. Keep us alive till the pulsar.']],
     [learning && !b.elapsed, ['flak', Brack, 'Flak first. Get her shields down.']],
     [learning && b.elapsed > 0 && !enemy.shield && enemy.hp > 0, ['rail', Brack, 'Shields down. Now the railgun.']],
+    [b.deck.damage.some((d, i) => d.kind && !b.deck.teams.includes(i)), ['crew', munoz, 'Something’s broken. Click it, and I’ll send somebody.']],
     [b.news?.kind === 'won', ['won' + b.news?.foe, Sira, b.news?.who + ' got theirs. They’re free.']],
     [b.news?.kind === 'lost', ['lost' + b.news?.who, Teller, b.news?.who + ' is out. Lifeboats away.']],
     [b.event.startsWith('Heavy salvo went wide'), ['wide', Sira, 'Missed. You’re welcome.']],

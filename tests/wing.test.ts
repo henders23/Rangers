@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { gunOrder, outcome, step } from '../src/battle.ts'
+import { aim, gunOrder, outcome, step } from '../src/battle.ts'
 import { fight, newTale } from '../src/tale.ts'
-import { friends } from '../src/missions.ts'
+import { boards, friends, storyFights } from '../src/missions.ts'
 import { afloat, begin, foeOf, holder, odds, send, waiting } from '../src/wing.ts'
 import { dice, duel } from './coyotes.ts'
 
@@ -11,6 +11,8 @@ function battle(id: string, mission = 3) {
   Object.assign(g.tale!, { mission, step: 'home', choice: 'stayed', box: 'opened' })
   return fight(g, id)
 }
+// Act 2's fights are in tale.test.ts, with the ship you'd have by then.
+const missionOf = (id: string) => Number(Object.keys(boards).find((n) => boards[Number(n)]('stayed').includes(id)) ?? 1)
 const run = (b: ReturnType<typeof battle>, seconds: number) => {
   b.paused = false
   step(b, seconds, dice(4))
@@ -90,11 +92,27 @@ test('When yours is finished first, you take over from a friend', () => {
   assert.equal(b.index, 1)
   assert.equal(b.wing[0].foe, -1)
 })
+test('Locked guns stay locked when the ship in front of them goes down', () => {
+  const b = battle('tale-water')
+  begin(b)
+  aim(b, 2)
+  for (const gun of [0, 1]) gunOrder(b, gun, true)
+  const locks = [...b.battery!.d.locks]
+  assert.deepEqual(locks.slice(0, 2), ['Reactor', 'Reactor'])
+  b.enemies[0].hp = 1
+  b.enemies[0].shield = 0
+  b.battery!.d.charges[0] = 1
+  run(b, 1)
+  assert.equal(b.enemies[0].hp, 0)
+  assert.deepEqual(b.battery!.d.locks, locks)
+  assert.deepEqual(b.battery!.hosts.slice(0, 2), [b.index, b.index])
+})
 test('Friends have a fair chance, and every fight can be won and lost', () => {
   for (const [id, crew] of Object.entries(friends)) {
     const b = battle(id), n = crew.length
-    for (let i = 0; i < n; i++) assert.ok(odds(b.wing[i], b.enemies[i + 1]) > 0, id)
+    for (let i = 0; i < n; i++) if (b.enemies[i + 1]) assert.ok(odds(b.wing[i], b.enemies[i + 1]) > 0, id)
     assert.ok(crew.every((f) => f.name.length <= 13), 'names fit on the tag')
+    if (Object.values(storyFights).some((f) => f.id === id) || missionOf(id) > 3) continue
     let wins = 0
     for (let s = 0; s < 20; s++) wins += Number(duel(battle(id, id === 'tale-toll' ? 1 : 3), dice(s * 31)) === 'won')
     assert.ok(wins >= 10, id + ' ' + wins)
