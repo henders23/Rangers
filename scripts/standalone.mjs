@@ -34,7 +34,7 @@ let styles = css.source
 for (const x of out.filter((x) => /\.woff2?$/.test(x.fileName))) {
   styles = styles.replaceAll('/' + x.fileName, data('font/' + x.fileName.split('.').at(-1), x.source))
 }
-for (const image of ['orbit', 'orbit1', 'orbit2', 'orbit3', 'orbit4', 'orbit5', 'rangers', 'recruits', 'stills', 'stills2', 'officers', 'envoys', 'armoury', 'dock']) {
+for (const image of ['orbit', 'orbit1', 'orbit2', 'orbit3', 'orbit4', 'orbit5', 'rangers', 'recruits', 'stills', 'stills2', 'officers', 'envoys', 'armoury', 'dock', 'council']) {
   // Each picture is stored once, however many rules use it.
   const path = '/' + image + '.webp'
   const uses = new RegExp('url\\(["\']?' + path.replace('.', '\\.') + '["\']?\\)', 'g')

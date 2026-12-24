@@ -1,6 +1,11 @@
+import { hullEffects, shipCues, type Perspective } from './duel/sound.ts'
+import type { Event as ShotEvent } from './duel/combat.ts'
+export { shipEffects } from './duel/sound.ts'
+
 // One mixer for effects, narration and music. Browsers keep audio locked until
 // the first click or key press, so requests made earlier start at that moment.
 export const effects = [
+  ...hullEffects,
   'alert', 'armor', 'battery', 'blade', 'blast', 'click', 'collapse', 'defeat', 'door', 'heal', 'pulse', 'radio',
   'railgun', 'reload', 'ricochet', 'rifle', 'rotary', 'shield', 'sniper', 'step', 'victory', 'wreck',
 ] as const
@@ -30,10 +35,17 @@ let token = 0
 const buffers = new Map<string, Promise<AudioBuffer | undefined>>()
 const recent = new Map<string, number>()
 
-function load(name: string) {
+// Decode while the ship profiles load. This context never plays anything.
+// Starting 16 decodes at the first click can otherwise lose the first shot.
+export function prime(preload: readonly Effect[]) {
+  if (context || typeof OfflineAudioContext === 'undefined') return
+  const decoder = new OfflineAudioContext(1, 1, 48000)
+  for (const name of preload) load(name, decoder)
+}
+
+function load(name: string, ctx: BaseAudioContext = context!) {
   let pending = buffers.get(name)
   if (!pending) {
-    const ctx = context!
     pending = fetch(url(name))
       .then((r) => r.arrayBuffer())
       .then((data) => ctx.decodeAudioData(data))
@@ -87,12 +99,14 @@ export function unlock(preload: readonly Effect[] = effects) {
   if (context.state === 'suspended') context.resume().then(score, () => {})
 }
 
-export function play(name: Effect, { gain = 1, rate = 1, pan = 0, delay = 0, vary = 0.06 } = {}) {
+export function play(name: Effect, { gain = 1, rate = 1, pan = 0, delay = 0, vary = 0.06, offset = 0 } = {}) {
   if (!context || !settings.sound || !settings.volume || document.hidden) return
-  // Collapse duplicates landing on the same frame into one sound.
+  // Merge duplicate debris in a salvo while preserving simultaneous
+  // strikes on opposite sides of the battle.
+  const key = name.startsWith('hull-') ? name + Math.sign(pan) : name
   const now = performance.now() + delay * 1000
-  if (Math.abs(now - (recent.get(name) ?? -Infinity)) < 45) return
-  recent.set(name, now)
+  if (Math.abs(now - (recent.get(key) ?? -Infinity)) < 45) return
+  recent.set(key, now)
   const ctx = context
   const due = ctx.currentTime + delay
   load(name).then((buffer) => {
@@ -105,7 +119,7 @@ export function play(name: Effect, { gain = 1, rate = 1, pan = 0, delay = 0, var
     volume.gain.value = gain
     place.pan.value = Math.max(-0.8, Math.min(0.8, pan))
     source.connect(volume).connect(place).connect(effectBus)
-    source.start(Math.max(due, ctx.currentTime))
+    source.start(Math.max(due, ctx.currentTime), offset)
   })
 }
 
@@ -246,29 +260,15 @@ if (typeof document !== 'undefined')
     else context.resume().then(score, () => {})
   })
 
-// Both consoles use the original recorded ship effects. Trigger each impact
-// on contact so a pause in flight also pauses the time to the impact sound.
-import type { Event as ShotEvent } from './duel/combat.ts'
-export const shipEffects = ['click', 'railgun', 'battery', 'blast', 'pulse', 'armor', 'shield', 'ricochet', 'wreck', 'collapse'] as const
-
-export function ordnance({shot, type, disabled, breach, text}: ShotEvent) {
-  const pan = (shot.enemy === (type === 'impact') ? -1 : 1) * 0.42
-  if (text === 'Destroyed') {
-    play('wreck', { pan, gain: 1, rate: 0.88 })
-    play('blast', { pan, gain: 0.95, rate: 0.62, delay: 0.67 })
-    play('collapse', { pan, gain: 0.63, rate: 0.78, delay: 1.24 })
-  } else if (type === 'shot') {
-    const voice = ['railgun','battery','blast','pulse'] as const
-    const rate = [0.78,0.9,0.72,1][shot.slot]
-    play(voice[shot.slot], { pan, rate: rate * (shot.enemy ? 0.87 : 1), gain: shot.enemy ? 0.65 : 0.88 })
-  } else if (shot.miss) play('ricochet',{ pan, rate:0.68, gain:0.43 })
-  else if (disabled) play(shot.slot===3?'shield':'collapse',{ pan, gain:0.84, rate:shot.enemy?0.7:0.85 })
-  else if (breach && shot.enemy) {
-    // It's your hull. It ought to sound like it.
-    play('armor',{ pan, gain:0.95, rate:0.7 })
-    play('blast',{ pan, gain:0.75, rate:0.6, delay:0.04 })
-  } else if (breach) {
-    play('armor',{ pan, gain:0.68 })
-    play('blast',{ pan, gain:shot.slot===2?0.84:0.43, rate:shot.slot===2?0.62:0.88, delay:0.04 })
-  } else play('shield',{ pan, gain:0.6 })
+// Preserve space for the first transient of a salvo. Following rounds
+// within the same burst add texture without summing several full peaks.
+let lastStrike = -Infinity
+export function ordnance(event: ShotEvent, view: Perspective = 'kestrel') {
+  if (!context || !settings.sound || !settings.volume || document.hidden) return
+  const now = context.currentTime
+  const strike = event.type === 'impact' && event.breach && !event.shot.miss
+  const overlap = strike && now - lastStrike < 0.14
+  if (strike) lastStrike = now
+  const gain = overlap ? 0.46 : 0.8
+  for (const cue of shipCues(event, view)) play(cue.name, { ...cue, gain: cue.gain * gain })
 }
