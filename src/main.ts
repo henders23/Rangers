@@ -334,7 +334,7 @@ const trial = Object.keys(wingmates).find((id) => id === new URLSearchParams(loc
 const wanted = new URLSearchParams(location.search)
 // ?after=2 to ?after=9 go to the mess after that mission.
 const gap = Number(wanted.get('after')), after = gap >= 2 && gap <= newest ? gap : 0
-const act = Number(wanted.get('act')), skip = act === 2 || act === 3 || !!after
+const issue = Number(wanted.get('act')), skip = issue === 2 || issue === 3 || !!after
 let g = restore()
 // The old campaign waits here while the new one's being played.
 let shelved: Campaign | undefined
@@ -1802,7 +1802,7 @@ function comicBeat(b: Beat) {
   const tools = (last ? '' : btn('skipOpening', 'Skip [Esc]')) + btn('nextScene', last ? comic!.last : 'Next')
   if ('panels' in b) return speechPage(b.panels.map((p) => ({ ...p, art: art(p.art) })), b.shown, tools)
   if ('caption' in b) return captionPage(b.caption, b.picture ? art(b.picture) : '', tools)
-  const person = (id: Who) => typeof id === 'string' ? { name: id, art: faces[id] && art(faces[id]) } : ({ name: profiles[id].name, role: id ? profiles[id].role : 'Captain', art: art('who' + id) })
+  const person = (id: Who) => typeof id === 'string' ? { name: id, art: faces[id] && art(faces[id]) } : ({ name: profiles[id].name, role: id ? profiles[id].role : 'Captain', art: art(likeness(id)!) })
   return talkPage([person(b.cast[0]), person(b.cast[1])], b.lines.map(([who, text]) => ({ side: who === b.cast[0] ? 0 : 1, text })), tools)
 }
 const onPaper = () => reel === opening || !!comic
@@ -4393,14 +4393,14 @@ if (trial) {
 } else if (skip) {
   // ?act=2 starts at Mission 4, and ?act=3 at Mission 7, with an ordinary crew, and leaves your saves alone too.
   g = newTale(Math.floor(Math.random() * 4294967296))
-  const at = after || (act === 3 ? 7 : 4)
+  const at = after || (issue === 3 ? 7 : 4)
   Object.assign(g.tale!, { mission: at, box: 'sold', ...decided(after || at - 1) }, after && { step: 'home', heard: Object.keys(comics) })
   signOn(g)
-  Object.assign(g.level, { armor: 1, guns: 1, shield: 1 })
+  Object.assign(g.level, at > 6 ? { armor: 2, guns: 2, shield: 1 } : { armor: 1, guns: 1, shield: 1 })
   g.hull = maxHull(g)
   g.credits = 900
   g.day = 14
-  for (const m of g.roster.members) if (m.hired) Object.assign(m, { xp: 70, rank: eligible({ ...m, xp: 70 }) })
+  for (const m of g.roster.members) if (m.hired) Object.assign(m, { xp: at > 6 ? 130 : 70, rank: eligible({ ...m, xp: at > 6 ? 130 : 70 }) })
   stage = ''
 }
 render()

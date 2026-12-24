@@ -80,7 +80,7 @@ export const storyFights: Record<string, Mission> = {
   'tale-forge': { ...base, id: 'tale-forge', story: 1, title: 'The Dying Star-Forge', location: 'The furnace deck' },
   'tale-city': { ...base, id: 'tale-city', story: 1, title: 'The Crumbling Ring-City', location: 'Castigon Ring' },
   'tale-grid': { ...base, id: 'tale-grid', story: 1, title: 'The Crumbling Ring-City', location: 'Off Castigon Ring', enemies: ['machine', 'machine', 'raider'], looks: ['defence-satellite', 'defence-satellite', 'directorate-picket'] },
-  'tale-escort': { ...base, id: 'tale-escort', story: 1, title: 'Into the Citadel-Drift', location: 'The Citadel-Drift', enemies: ['alien', 'alien', 'alien', 'alien'], looks: ['krell-ironclad', 'krell-blood-fang', 'krell-blood-fang', 'krell-ironclad'] },
+  'tale-escort': { ...base, id: 'tale-escort', story: 1, title: 'Into the Citadel-Drift', location: 'The Citadel-Drift', enemies: ['alien', 'alien', 'alien'], looks: ['krell-ironclad', 'krell-blood-fang', 'krell-ironclad'] },
   'tale-hall': { ...base, id: 'tale-hall', story: 1, title: 'Into the Citadel-Drift', location: 'The War-Hall' },
 }
 export const shipNames: Record<string, string[]> = {
@@ -88,7 +88,7 @@ export const shipNames: Record<string, string[]> = {
   'tale-pilgrims': ['Elbow Grease', 'Stain', 'Rinse'],
   'tale-grid': ['City Gun Nine', 'City Gun Ten', 'Night Watch'],
   'tale-lamps': ['City Gun Four', 'City Gun Five', 'Lost Dog'],
-  'tale-escort': ['Old Grudge', 'First Cut', 'Second Cut', 'Last Word'],
+  'tale-escort': ['Old Grudge', 'First Cut', 'Last Word'],
   'tale-strays': ['Deaf Ear', 'Loud Mouth', 'Bad Temper'],
 }
 const delivery: Friend = { name: 'Free Delivery', look: 'synth-hauler', hull: 38, pace: 1.1 }
@@ -97,13 +97,15 @@ const debt: Friend = { name: 'Salt Debt', look: 'krell-ironclad', hull: 36, pace
 const synths: Friend = { name: 'Fair Share', look: 'synth-harrower', hull: 38, pace: 1.05 }
 const counted: Friend = { ...synths, hull: 44, pace: 1.2, owed: 'lent' }
 const uncounted: Friend = { ...synths, owed: 'shared' }
+// He isn't here, and you haven't seen him.
+const friendly: Friend = { name: 'Plain Dealing', look: 'directorate-picket', hull: 32, pace: 1 }
 const slate: Friend = { name: 'Clean Slate', look: 'directorate-cruiser', hull: 42, pace: 1.1 }
 export const friends: Record<string, Friend[]> = {
-  'tale-siege': [delivery, debt],
+  'tale-siege': [delivery, friendly, debt],
   'tale-pilgrims': [delivery, counted, uncounted],
   'tale-grid': [delivery, counted, uncounted],
   'tale-lamps': [delivery, counted, uncounted],
-  'tale-escort': [{ name: 'Best Behaviour', look: 'directorate-picket', hull: 22, pace: 0.8 }, counted, uncounted, { ...slate, owed: 'cleared' }],
+  'tale-escort': [{ name: 'Best Manners', look: 'directorate-picket', hull: 24, pace: 0.9 }, counted, uncounted, { ...slate, owed: 'cleared' }],
   'tale-strays': [{ ...synths, owed: 'fuel-synths' }, { ...slate, owed: 'fuel-humans' }, { name: 'Grave Debt', look: 'krell-dread-fortress', hull: 44, pace: 1, owed: 'fuel-krell' }],
 }
 export const storyDecks: Record<string, StoryPlan> = {
@@ -356,7 +358,7 @@ export const talks: Record<number, Gap> = {
     order: ['supper', Vohn, Hask, Juno, Grist], done: { [Vohn]: 'tale-seal' },
     scenes: {
       supper: ({ late }) => ({
-        lines: [[Dutch, 'There’s a Synth, a Krell and an admiral outside, all wanting to borrow a cup of something.'], [Moth, 'Is that a joke?'], [Dutch, 'It was, last month.']],
+        lines: [[Dutch, 'There’s a Synth, a Krell and an admiral at the door. They all want sugar.'], [Moth, 'Is that a joke?'], [Dutch, 'It was, last month.']],
         replies: [
           { say: 'Let them all in.', back: [[Moth, 'We’ve only got nine chairs!'], [late === 'krell' ? Hask : Teller, late === 'krell' ? 'My people will stand. They are used to it, this week.' : 'Then they can take turns. It’ll be good for them.']] },
           { say: 'Who’s doing the washing up?', back: [[Dutch, 'Whoever we left until last.']] },
@@ -404,7 +406,7 @@ export const beats: Record<string, Beat[]> = {
   'tale-siege': [
     ['t5', clement, 'Scrub, brothers! Scrub!'],
     ['t14', 'Forge Gun Two', 'PLEASE STAND STILL. YOU ARE BEING MISTAKEN FOR SOMEBODY ELSE.'],
-    ['t24', 'Dovi, Free Delivery', 'Which ones are ours? Are any of them ours?'],
+    ['t24', 'Captain Rusk, Plain Dealing', 'I’m not here, Captain. You haven’t seen me. Mind your left.'],
     ['one', Sira, 'One left. Then we knock.'],
   ],
   'tale-forge': [

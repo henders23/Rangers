@@ -259,7 +259,7 @@ const names: Record<string, string[]> = {
 // Some of them have been built up since you last looked.
 const heavies: Record<string, [hull: number, shields: number]> = {
   'tale-blockade': [0.8, 2], 'tale-fine': [0.8, 2], 'tale-convoy': [0.72, 2], 'tale-repo': [0.82, 2], 'tale-lure': [0.85, 2], 'tale-black': [1.5, 3], 'tale-bread': [0.7, 2],
-  'tale-siege': [0.75, 2], 'tale-pilgrims': [0.8, 2], 'tale-grid': [0.8, 2], 'tale-lamps': [0.8, 2], 'tale-escort': [0.75, 2], 'tale-strays': [0.85, 3],
+  'tale-siege': [0.8, 2], 'tale-pilgrims': [0.85, 2], 'tale-grid': [0.78, 2], 'tale-lamps': [0.76, 3], 'tale-escort': [0.8, 2], 'tale-strays': [0.8, 3],
 }
 export function fight(g: Campaign, id: string): Battle {
   const b = engage(g, jobById(id))
@@ -295,7 +295,8 @@ export function fight(g: Campaign, id: string): Battle {
   const owing = [choice, pact, wray, ...['synths', 'humans', 'krell'].filter((who) => late && who !== late).map((who) => 'fuel-' + who)]
   const side = friends[id]?.filter((f) => !f.owed || owing.includes(f.owed))
   // The more of a fleet you've got behind you, the harder their biggest one comes at you.
-  if (id === 'tale-black' && choice === 'stayed' && ledger === 'leaked' && g.level.shield) b.enemies[0].bite = 2
+  const crowded = { 'tale-black': choice === 'stayed' && ledger === 'leaked', 'tale-siege': choice === 'stayed', 'tale-escort': wray === 'cleared' }[id]
+  if (crowded && g.level.shield) b.enemies[0].bite = 2
   // Half their captains have read it, and their hearts aren't in it.
   if (ledger === 'leaked' && jobById(id).story && g.tale!.mission === 6) for (const e of b.enemies) e.hp = Math.round(e.hp * 0.8)
   if (plan === 'limp' && id === 'tale-convoy') b.enemies[0].hp = Math.round(b.enemies[0].hp * 0.75)

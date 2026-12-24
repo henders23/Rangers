@@ -546,7 +546,7 @@ export const setPieces = {
   // Mission 7. Two lumps of black glass in the reactor controls.
   forge: {
     mode: 'sabotage', title: 'The Dying Star-Forge', name: 'The furnace deck', site: 'station', force: 'machine',
-    reward: 0, upper: 10, stairs: [2, 9], briefing: '', report: '', tier: 2.1,
+    reward: 0, upper: 10, stairs: [2, 9], briefing: '', report: '', tier: 2.8,
     crew: { Titan: 'Furnace hand', Conductor: 'Foreman', Marksman: 'Gauge', Sentinel: 'Riveter' },
     twice: { press: 'Break the glass', goal: 'Break the glass', then: 'It all lets go in', help: 'Break both gold lumps of glass, each from its own level. Cyan stairs lead up.' },
     rows: [
@@ -566,7 +566,7 @@ export const setPieces = {
   },
   shift: {
     mode: 'sabotage', title: 'Night Shift', name: 'Forge, line four', site: 'station', force: 'machine',
-    reward: 0, upper: 11, stairs: [2, 9], briefing: '', report: '', tier: 2.2,
+    reward: 0, upper: 11, stairs: [2, 9], briefing: '', report: '', tier: 2.9,
     crew: { Titan: 'Furnace hand', Conductor: 'Shift leader', Marksman: 'Gauge', Sentinel: 'Riveter' },
     twice: { press: 'Switch it off', goal: 'Switch off line', then: 'The line stops in', help: 'Switch off both gold panels, each from its own level. Cyan stairs lead up.' },
     rows: [
@@ -587,7 +587,7 @@ export const setPieces = {
   form: {
     mode: 'hostage', title: 'Notice', name: 'Records office', site: 'lab', force: 'security',
     reward: 0, upper: 10, stairs: [3, 9], briefing: '', report: '',
-    goal: 'Find the form', press: 'Take the form', fetch: 'the form', crew: { Hunter: 'Usher', Marksman: 'Filing clerk', Sentinel: 'Stamp' }, tier: 2,
+    goal: 'Find the form', press: 'Take the form', fetch: 'the form', crew: { Hunter: 'Usher', Marksman: 'Filing clerk', Sentinel: 'Stamp' }, tier: 2.8,
     rows: [
       '...#..C...#...e.',
       '.1.D....C.#.C...',
@@ -607,7 +607,7 @@ export const setPieces = {
   city: {
     mode: 'hostage', title: 'The Crumbling Ring-City', name: 'Castigon grid control', site: 'station', force: 'human',
     reward: 0, upper: 11, stairs: [3, 8], briefing: '', report: '',
-    goal: 'Find the grid key', press: 'Pull the key', fetch: 'the grid key', crew: { Marauder: 'Marine', Captain: 'Major Pell', Gunner: 'Marine gunner' }, tier: 2.1,
+    goal: 'Find the grid key', press: 'Pull the key', fetch: 'the grid key', crew: { Marauder: 'Marine', Captain: 'Major Pell', Gunner: 'Marine gunner' }, tier: 2.8,
     rows: [
       '....#..C...#...e',
       '.1..#......#.C..',
@@ -626,7 +626,7 @@ export const setPieces = {
   lift: {
     mode: 'hostage', title: 'Going Down', name: 'Castigon, lift six', site: 'station', force: 'security',
     reward: 0, upper: 11, stairs: [2, 8], briefing: '', report: '',
-    goal: 'Find the lift', press: 'Force the doors', fetch: 'the nineteen', crew: { Hunter: 'Doorman', Marksman: 'Bellhop', Sentinel: 'Concierge' }, tier: 2.2,
+    goal: 'Find the lift', press: 'Force the doors', fetch: 'the nineteen', crew: { Hunter: 'Doorman', Marksman: 'Bellhop', Sentinel: 'Concierge' }, tier: 3,
     rows: [
       '.....#..C..#...e',
       '.1.C.#.....#.C..',
@@ -645,7 +645,7 @@ export const setPieces = {
   mum: {
     mode: 'hostage', title: 'Level Nine', name: 'Castigon, level nine', site: 'lab', force: 'human',
     reward: 0, upper: 10, stairs: [2, 9], briefing: '', report: '',
-    goal: 'Find the blue door', press: 'Knock', fetch: 'Yale’s mum', crew: { Marauder: 'Marine', Captain: 'Lieutenant', Gunner: 'Marine gunner' }, tier: 2.1,
+    goal: 'Find the blue door', press: 'Knock', fetch: 'Yale’s mum', crew: { Marauder: 'Marine', Captain: 'Lieutenant', Gunner: 'Marine gunner' }, tier: 2.9,
     rows: [
       '...#...#..#....e',
       '.1.D.C.#..#.C...',
@@ -665,7 +665,7 @@ export const setPieces = {
   hall: {
     mode: 'hunt', title: 'Into the Citadel-Drift', name: 'The War-Hall', site: 'hangar', force: 'veyri',
     reward: 0, upper: 10, stairs: [2, 8], briefing: '', report: '',
-    goal: 'Stop the drummer', leaves: 'The whole hall wakes up', crew: { Blade: 'Guard, drumming', Cantor: 'The drummer', Seeker: 'Guard with a rifle' }, tier: 2.2,
+    goal: 'Stop the drummer', leaves: 'The whole hall wakes up', crew: { Blade: 'Guard, drumming', Cantor: 'The drummer', Seeker: 'Guard with a rifle' }, tier: 3.2,
     rows: [
       '..C....C..#....e',
       '.1..##....#.C...',
@@ -683,7 +683,7 @@ export const setPieces = {
   },
   fuel: {
     mode: 'sabotage', title: 'Kind Regards', name: 'The broker’s depot', site: 'hangar', force: 'human',
-    reward: 0, upper: 11, stairs: [3, 8], briefing: '', report: '', tier: 2.3,
+    reward: 0, upper: 11, stairs: [3, 8], briefing: '', report: '', tier: 3.2,
     crew: { Marauder: 'Contractor', Captain: 'Account manager', Gunner: 'Senior contractor' },
     twice: { press: 'Open the valve', goal: 'Open valve', then: 'The tanks are empty in', help: 'Open both gold valves, each from its own level. Cyan stairs lead up.' },
     rows: [
@@ -704,7 +704,7 @@ export const setPieces = {
   seal: {
     mode: 'hostage', title: 'The Other Half', name: 'The Grave Oath', site: 'wreck', force: 'veyri',
     reward: 0, upper: 10, stairs: [2, 8], briefing: '', report: '',
-    goal: 'Find the seal', press: 'Take the seal', fetch: 'the seal', crew: { Blade: 'Husk', Cantor: 'Husk, humming', Seeker: 'Husk with a rifle' }, tier: 2.2, drift: true,
+    goal: 'Find the seal', press: 'Take the seal', fetch: 'the seal', crew: { Blade: 'Husk', Cantor: 'Husk, humming', Seeker: 'Husk with a rifle' }, tier: 3.1, drift: true,
     rows: [
       '..C..#....#....e',
       '.1...#.C..#..C..',
