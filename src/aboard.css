@@ -908,8 +908,17 @@
     padding: 10px 0;
     background: var(--ink);
   }
-  .shot.uninked {
+  /* One frame at a time, so the new one's never off the bottom of the screen. */
+  .shot.uninked,
+  .spread:has(.fresh) > .shot:not(.fresh) {
     display: none;
+  }
+  .spread:not(:has(.fresh)) > .shot {
+    height: 235px;
+  }
+  .aboard.workshop > .drawers {
+    margin: 0;
+    padding: 0;
   }
   .people {
     grid-template-columns: repeat(3, 1fr);
@@ -944,5 +953,47 @@
 @media (prefers-reduced-motion: reduce) {
   .shot.fresh {
     animation: none;
+  }
+}
+/* A phone on its side has room for the whole strip in one row. */
+@media (max-height: 500px) and (min-width: 600px) {
+  .spread,
+  .spread.wide.n3 {
+    flex-direction: row;
+  }
+  .aboard .spread > .shot:is(.shot, .uninked, .fresh) {
+    display: block;
+    flex: 1;
+    height: calc(100vh - 86px);
+  }
+  .answers {
+    flex-direction: row;
+    align-items: center;
+  }
+  .answers small {
+    margin-right: auto;
+  }
+  .spread.wide.n3 > .shot:not(:first-child) > img {
+    left: 0;
+    width: 100%;
+  }
+  .spread.wide.n3 > .shot:not(:first-child) .says {
+    align-self: center;
+    max-width: none;
+  }
+  .aboard > .big,
+  .aboard:is(.mess, .offer) > .big {
+    height: 310px;
+  }
+  .seats {
+    grid-template-columns: repeat(5, 1fr);
+  }
+  .shot > .under {
+    width: min(420px, 100% - 28px);
+  }
+  .mess > .big > .says {
+    left: auto;
+    top: 40%;
+    width: 330px;
   }
 }
