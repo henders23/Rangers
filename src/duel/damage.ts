@@ -175,7 +175,7 @@ function vent(c:Context, time:number, severity:number, seed:number) {
 }
 
 export function damageLayer(mask: HTMLCanvasElement, decals: Context, fx: Context,
-  point:(side:number,k:System)=>number[], plates?:Scar[][]) {
+  point:(side:number,k:System)=>number[], plates?:Scar[][], drawn=false) {
   const scars: Scar[][] = plates ?? [[],[]]
   let persistent=true
   if(!plates) try { scars[0]=readScars(localStorage.getItem(scarKey)) } catch { persistent=false }
@@ -183,9 +183,22 @@ export function damageLayer(mask: HTMLCanvasElement, decals: Context, fx: Contex
     if(plates) return
     try { localStorage.setItem(scarKey,JSON.stringify(scars[0])) } catch { persistent=false }
   }
+  // The plate offsets were measured on the modelled hulls. On a drawn ship,
+  // pull any that miss her back towards the system they belong to.
+  const outline=drawn ? mask.getContext('2d')! : undefined
+  const found=new Map<string,Point>()
   function location(side:number,target:System,index:number):Point{
-    const [x,y]=point(side,target), [u,v]=offset(side,target,index)
-    return [x+u,y+v]
+    const [x,y]=point(side,target)
+    let [u,v]=offset(side,target,index)
+    if(!side||!outline) return [x+u,y+v]
+    const key=target+index
+    let site=found.get(key)
+    if(!site){
+      const k=mask.width/1280
+      for(let i=0;i<4&&!outline.getImageData(Math.round((x+u)*k),Math.round((y+v)*k),1,1).data[3];i++){u*=0.6;v*=0.6}
+      found.set(key,site=[x+u,y+v])
+    }
+    return site
   }
   // A scar is deterministic. Rasterise its chipped edges only once, even
   // when later impacts overlap it or replace one of the six occupied sites.

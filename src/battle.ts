@@ -1,3 +1,4 @@
+import { pictures, type Look } from './duel/pictures.ts'
 import { arsenal, newDuel, boost, launch, ready as charged, toggleLock, flightTime, stations, type System, type Event as GunEvent } from './duel/combat.ts'
 import { send } from './engineering.ts'
 import { callReady, calls, callsLeft, conn } from './conn.ts'
@@ -28,6 +29,8 @@ export type Room = {
 }
 export type Vessel = {
   model: Ship
+  // The drawn ship she appears as, if she isn't one of the modelled ones.
+  look?: Look
   name: string
   hp: number
   max: number
@@ -148,6 +151,11 @@ export function engage(g: Campaign, m: Mission) {
     defense: undefined as DefenseResult | undefined,
     enemies: m.enemies.map((model, i) => {
       const e = target(model, armour * (m.side === undefined ? scale * (i ? 0.6 : 1) : i ? 0.55 : 0.9), !!i)
+      const look = m.looks?.[i]
+      if (look) {
+        e.look = look
+        e.name = pictures[look].name
+      }
       e.shield = Math.max(0, e.cap - kit.drain - Number(g.orders.includes('guns')))
       e.timer = e.load = 5 + i * 2.5
       e.room = i % 3
