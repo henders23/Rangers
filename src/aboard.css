@@ -835,7 +835,15 @@
   }
   .aboard > .shot,
   .spread .shot {
-    height: 240px;
+    height: 300px;
+  }
+  /* The balloon goes over the face on a page. Here there's only room above it. */
+  .shot:has(.tagged) {
+    background: #06080c;
+  }
+  .shot:has(.tagged) > img {
+    top: 84px;
+    height: calc(100% - 84px);
   }
   .aboard > .big {
     height: 380px;
@@ -936,6 +944,18 @@
   }
   .scene .shot {
     height: calc(100vh - 150px);
+  }
+  .aboard:is(.after, .offer) {
+    flex-flow: row wrap;
+  }
+  .aboard:is(.after, .offer) > .shot {
+    flex: 1 1 28%;
+  }
+  .aboard:is(.after, .offer) > :is(.ideas, .answers) {
+    flex: 1 0 100%;
+  }
+  .ideas {
+    grid-template-columns: 1fr 1fr;
   }
   .aboard > .big {
     height: 270px;
