@@ -2,25 +2,28 @@ import type { Tale } from './tale.ts'
 import { drawnFace, say, u, utter, type Speech } from './pages.ts'
 
 // Who's asking, before anybody argues about how. The call comes up on the big
-// screen on the bridge: a face, one line, what Brack says back, and the job.
+// screen on the bridge: a face, one line, what Brack says, and the job.
 export type Brief = {
   // Whoever's on the screen. Their portrait's in `faces`, in pages.ts.
   who: string
   asks: string
-  back: string
+  // What Brack says to open with, or what Brack says back.
+  hail?: string
+  back?: string
   world: string
   job: string
   where: string
   pays: string
 }
-// Dovi's how they hear about work, until Halfway goes. After that it's the navies who ring.
+// Skarn's their broker: an old Krell who knows who's hiring. After Mission 6 it's the navies who ring.
+// He isn't "the broker", who buys the black box and sells fuel to the wrong people.
 export const briefs: Record<number, Brief> = {
   1: {
-    who: 'Dovi, Sira’s cousin', asks: 'A broker wants a black box out of the Shattered Reach. He won’t say why.', back: 'What’s he paying?',
+    who: 'Skarn, who finds the work', hail: 'Hey Skarn, what you got for us today?', asks: 'A broker I’ve never met wants a black box out of the Shattered Reach.',
     world: 'reach', job: 'Search the dead convoy', where: 'The Shattered Reach', pays: '1,000 CR',
   },
   2: {
-    who: 'Dovi, at Halfway', asks: 'There’s a beacon going off at Redline-9. Nobody’s paying. I did ask.', back: 'We’ll have a look anyway.',
+    who: 'Skarn', hail: 'Hey Skarn. Anything that pays?', asks: 'No. But there’s a beacon going off at Redline-9, on one of your old codes.',
     world: 'redline', job: 'Find who’s calling', where: 'Redline-9', pays: 'Nothing',
   },
   3: {
@@ -28,15 +31,15 @@ export const briefs: Record<number, Brief> = {
     world: 'ridge', job: 'Find out what happened there', where: 'The Ridge', pays: 'Whatever’s left',
   },
   4: {
-    who: 'Dovi, at Halfway', asks: 'Open that slate at Halfway. Nobody’ll listen in. I’ll put a cake in for you.', back: 'Don’t go to any trouble.',
-    world: 'halfway', job: 'Get the slate open', where: 'Halfway', pays: 'Cake',
+    who: 'Skarn', hail: 'Hey Skarn. We need somewhere quiet.', asks: 'Open that slate at Halfway. Nobody there listens. They only charge you.',
+    world: 'halfway', job: 'Get the slate open', where: 'Halfway', pays: 'Nothing',
   },
   5: {
-    who: 'Dovi, at Halfway', asks: 'Somebody’s paying every port on the courier lane to look the other way.', back: 'Then we’d better look.',
+    who: 'Skarn', hail: 'Hey Skarn. You look worried.', asks: 'Somebody’s paying every port on the courier lane to look the other way.',
     world: 'lane', job: 'Stop what comes through', where: 'The courier lane', pays: 'Nobody’s said',
   },
   6: {
-    who: 'Dovi, at Halfway', asks: 'You want both navies at Anchor-Point? Tell them you’re dying.', back: 'We usually are.',
+    who: 'Skarn', hail: 'Hey Skarn. How do you get two navies to turn up?', asks: 'Sit at Anchor-Point and tell them both you’re dying. You usually are.',
     world: 'anchor', job: 'See who turns up to watch', where: 'Anchor-Point', pays: '900 CR',
   },
   7: {
@@ -61,7 +64,9 @@ export const picturesOf = (b: Brief) => ['bridge', 'world-' + b.world, drawnFace
 // The page is 1600 by 900. The bridge has a hole in it where the screen is.
 export function briefPage(b: Brief, title: string, art: (name: string) => string, tools: string) {
   const [bridge, world, face] = picturesOf(b).map(art)
-  const lines: Speech[] = [say(1010, 60, 520, b.asks, [858, 262]), { at: [50, 420], width: 320, text: b.back, tail: [[325, 434], [325, 470], [398, 460]] }]
+  const caller = say(1010, 60, 520, b.asks, [900, 285])
+  const brack: Speech = { at: [50, 420], width: 320, text: b.hail ?? b.back!, tail: [[325, 434], [325, 470], [398, 460]] }
+  const lines = b.hail ? [brack, caller] : [caller, brack]
   return `<main class="sheet strip spoken whole brief"><div class="page">
     <section class="frame" style="left:${u(20)};top:${u(23)};width:${u(1560)};height:${u(854)}"><div class="wall">
       <img class="planet" src="${world}" alt=""><b class="place">${b.where}</b>

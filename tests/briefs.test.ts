@@ -9,7 +9,8 @@ test('every mission starts with somebody asking for something, in a line', () =>
   assert.deepEqual(Object.keys(briefs), Object.keys(chapters))
   for (const b of Object.values(briefs)) {
     for (const name of picturesOf(b)) assert.ok(existsSync(new URL(`../public/comic/${name}.webp`, import.meta.url)), name)
-    assert.ok(b.asks.length <= 80 && b.back.length <= 40, b.asks)
+    assert.ok(b.asks.length <= 80, b.asks)
+    assert.ok(!b.hail !== !b.back && (b.hail ?? b.back)!.length <= 48, 'Brack says one thing')
     assert.ok(b.asks.toLowerCase().includes(b.where.toLowerCase()), 'nobody says where: ' + b.asks)
     assert.ok(b.job.length <= 32 && b.pays.length <= 16, b.job)
   }
