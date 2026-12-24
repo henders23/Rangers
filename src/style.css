@@ -3171,14 +3171,6 @@ canvas.deck.filming {
 .rangerRows .hurt em {
   color: #ff9a80;
 }
-@media (max-width: 720px) {
-  .rangerRows > div {
-    grid-template-columns: 34px 1fr auto auto;
-  }
-  .rangerRows em {
-    grid-column: 2 / -1;
-  }
-}
 
 /* The order panel grows upward, so End turn never moves under the pointer. */
 .tactical .orders {
