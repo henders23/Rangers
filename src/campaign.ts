@@ -1,3 +1,4 @@
+import type { Look } from './duel/pictures.ts'
 import { newRival } from './rival.ts'
 import { closeJob, contactJob, newContacts } from './contacts.ts'
 import { afterPlan, type Plans } from './council.ts'
@@ -34,6 +35,8 @@ export type Mission = {
   story: number
   reward: number
   enemies: Ship[]
+  // A drawn ship to show for each enemy, by the same index. How she fights still comes from `enemies`.
+  looks?: (Look | undefined)[]
   site?: number
   raid?: Raid
   // A set piece with a deck of its own.
@@ -187,7 +190,7 @@ export function newGame(seed = 1) {
     log: ['Day 1  /  Driftwatch under attack. Raiders take the port on day 4 unless somebody answers.', 'Ranger charter signed at Haven Station. Page one: bring them home. Page nine: whoever took them.'],
   }
 }
-export type Campaign = ReturnType<typeof newGame>
+export type Campaign = ReturnType<typeof newGame> & { tale?: import('./tale.ts').Tale }
 export const maxHull = (g: Campaign) => 100 + g.level.armor * 30
 export const maxShield = (g: Campaign) =>
   2 + g.level.shield + Number(g.survey.tech[0])
@@ -293,7 +296,7 @@ export function resolve(
     lines.push(...fallout(g, m.id), ...overheads(g, m.reward + share))
     if (model && captured) {
       const ship = commission(g, model, fraction)
-      record(g, callSign(ship) + (ship.active ? ' assigned to Mantis.' : ' held in reserve.'))
+      record(g, callSign(ship) + (ship.active ? ' assigned to Kestrel 9.' : ' held in reserve.'))
       g.credits += prizeBonus
       record(g, captured + ' captured. +' + prizeBonus + ' CR salvage.')
     }

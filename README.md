@@ -1,27 +1,27 @@
 # The Coyotes of Kestrel 9
 
-Captain RNS Mantis across the Meridian frontier. Track a missing convoy, take an independent rescue contract, or join a patrol under fire. This is a space campaign for laptop and desktop browsers with WebGL 2.
+Command Kestrel 9 across the Meridian frontier. Track a missing convoy, take an independent rescue contract, or join a patrol under fire. This is a space campaign for laptop and desktop browsers with WebGL 2.
 
 [Campaign design and roadmap](docs/CAMPAIGN.md)
 
 ![The start screen: Brack leads Hask, Grist and Teller out of a burning wreck](docs/title.jpg)
 
-![RNS Mantis at Haven Station](docs/bridge.jpg)
+![Kestrel 9 at Haven Station](docs/bridge.jpg)
 
 ## Ship combat · The Dead Zone
 
 Every campaign ship battle uses the fixed-profile console. For a standalone practice fight against the Harrower, open **/dead-zone.html** on the local Vite server or the web build. Run `npm run duel` to make **portable/Kestrel-9-Dead-Zone.html**. This separate desktop WebGL 2 encounter includes both 3D models, artwork, fonts and ten recordings from the original ElevenLabs effects library. The demo and campaign share the same weapon sounds. Impacts play when a shot lands, so you can pause mid-flight without hearing the hit early. It starts paused and leaves campaign checkpoints untouched.
 
-![Mantis and Harrower in the Dead Zone](docs/dead-zone.jpg)
+![Kestrel 9 and Harrower in the Dead Zone](docs/dead-zone.jpg)
 
-The ships stay in a fixed isometric view. Destroy the Harrower before it destroys the RNS Mantis.
+The ships stay in a fixed isometric view. Destroy the Harrower before it destroys Kestrel 9.
 
 - **Aim.** Pick an enemy system. Three marks under each label show its condition. The enemy panel shows the next incoming attack. Each projectile keeps its target once launched.
 - **Fire once.** Click **Fire** below a charged gun or press **1–4**. This starts or resumes combat. The long bar shows charge.
 - **Lock Fire.** Click this button below a gun or press **Shift + 1–4**. The gun fires repeatedly at the selected system when charged. Its red button names the target. Click again to release. Each gun holds an independent lock, even if you change your manual aim.
 - **Pause.** Press **Space** to stop both ships and rounds in flight. Change locks and repair orders while paused. Press **Space** again to resume.
-- **Route power.** Click a Mantis system to prioritise repairs and route four reserve units. Click again to release. The four segments on each weapon show its power draw. A reactor with fewer than two marks cuts reserve power.
-- **Keep battle scars.** Repair crews extinguish fires, while penetrations stay on the armour. A new duel restores health and ammunition and keeps up to six marks per system on Mantis. The browser saves them locally when storage is available. Use **? → Refit & restart** to clear them. The opponent gets a fresh hull each duel.
+- **Route power.** Click a Kestrel 9 system to prioritise repairs and route four reserve units. Click again to release. The four segments on each weapon show its power draw. A reactor with fewer than two marks cuts reserve power.
+- **Keep battle scars.** Repair crews extinguish fires, while penetrations stay on the armour. A new duel restores health and ammunition and keeps up to six marks per system on Kestrel 9. The browser saves them locally when storage is available. Use **? → Refit & restart** to clear them. The opponent gets a fresh hull each duel.
 
 The following values apply to The Dead Zone. In campaign battles the installed battery, missile rack, upgrades and officer bonuses affect these numbers. Hover a weapon for its current specifications.
 
@@ -33,6 +33,17 @@ The following values apply to The Dead Zone. In campaign battles the installed b
 | Ion blast | 8 s | Drains two cells and jams a system for five seconds through shields. |
 
 A bridge boost evades one in three shots. Boost weapons to recharge 40% faster, shields to double regeneration, or the reactor to accelerate repairs shipwide. Losing weapons prevents firing, losing the bridge impairs aim, and losing shield control collapses the barrier. The enemy has the same four targets and alternates attacks across them.
+
+### Drawn ships
+
+Thirteen more enemy ships are ready for new missions: Krell, Synth-Collective, Directorate and Architect. They're drawn rather than modelled, and listed in `src/duel/pictures.ts`. To use one, name it in a mission's `looks`, in the same order as `enemies`. `enemies` still decides how the ship fights.
+
+```ts
+enemies: ['raider', 'raider'],
+looks: ['krell-ironclad', 'krell-blood-fang'],
+```
+
+To see one in the practice duel, open `/dead-zone.html?ship=krell-ironclad`. Outside the ship duel, the 3D views still show the model named in `enemies`.
 
 ## Portable desktop build
 
@@ -51,12 +62,12 @@ Open the local address printed by Vite. Run `npm test` for simulation tests, `np
 
 ## Captain's quick start
 
-- **Bridge** — The bridge shows the 3D Mantis with inked armour, halftone shadows and red recognition stripes. Open Fleet to turn the models for inspection. The sound control mutes the recorded effects, narration and score. **Settings** has separate volumes for effects and music.
+- **Bridge** — The bridge shows the 3D Kestrel 9 with inked armour, halftone shadows and red recognition stripes. Open Fleet to turn the models for inspection. The sound control mutes the recorded effects, narration and score. **Settings** has separate volumes for effects and music.
 - **Mission board** — Start *The Silent Convoy* for a solo ship duel. *Hold the Line* starts a five-ship battle. *A Debt of Stars* takes you to Vela for a squad mission. The sector map also lets you travel directly. Each jump between connected stations takes a day.
 - **Ship combat** — Pick a subsystem on the right, then use **Fire** for one shot or **Lock Fire** to repeat. **1–4** fire the weapons. Hold **Shift** with a weapon key to toggle its lock. Press **Space** to pause. Shots already in flight keep their targets.
   - Open with **Flak Cannon** to strip shields. **Railgun** punches exposed armour. **Missile** bypasses shields. **Ion Blast** temporarily jams a system.
   - **Weapons** can interrupt a heavy salvo when disabled. **Shields** controls regeneration. Knocking out the **Reactor** starts a fire and slows incoming shots. A broken **Bridge** slows enemy repairs and reloads.
-  - Click a Mantis subsystem on the left to send a repair crew and route reserve power. Click again to release the reserve. **D** sends both crews to the worst damage. Fire costs hull until extinguished. The Mantis keeps its scars across station checkpoints.
+  - Click a Kestrel 9 subsystem on the left to send a repair crew and route reserve power. Click again to release the reserve. **D** sends both crews to the worst damage. Fire costs hull until extinguished. Kestrel 9 keeps its scars across station checkpoints.
   - Watch the countdown for heavy salvos. **V** engages the dodge thrusters. They need time to recharge.
   - In fleet actions click a numbered contact above the guns. Each lock stays with its original ship and subsystem. Use **Fleet** for escort orders and allied favours. **O** uses the active officer’s order.
   - **B** toggles **Take alive**. Breach the hull and disable weapons and shields, then press **B** again to board. Your squad takes over on the enemy deck.
@@ -122,7 +133,7 @@ Look for a **gold star** on the commander. A commander supports other visible en
 | Veyri renegades | The Cantor reduces your aim by 20 against linked troops beyond three tiles. | Blades can move five tiles and land a guaranteed melee hit. Seekers deal 1 extra damage to targets in the open. |
 | Machine legion | The Conductor restores up to 2 HP to the most damaged linked machine at the start of the enemy turn. | A Titan absorbs 2 damage from each ordinary shot. Flank it, suppress it, fire from an adjacent tile or use explosives. Watch the Marksman’s nine-tile range. |
 
-The hull determines who defends a ship. Human raiders also board Mantis. Mission briefings identify the force at a ground site. The first **Lifeline** rescue still faces independent security drones. Later rescues rotate through humans, Veyri and machines.
+The hull determines who defends a ship. Human raiders also board Kestrel 9. Mission briefings identify the force at a ground site. The first **Lifeline** rescue still faces independent security drones. Later rescues rotate through humans, Veyri and machines.
 
 On that first rescue, select Hask, choose **Break cover**, and target the first fuel tank just beyond the Hunter. Check the two overlapping blast areas before confirming.
 
@@ -162,7 +173,7 @@ Open **Squad → Strikes** or the **Mission board** at any station. These repeat
 
 | Battlefield | Where to find it |
 | --- | --- |
-| Capital ship hangar | Defend Mantis against boarders |
+| Capital ship hangar | Defend Kestrel 9 against boarders |
 | Alien research lab | Board an alien vessel or launch the rescue story mission |
 | Industrial station | Launch Lifeline, rescue a witness, or board a raider or machine vessel |
 | Derelict archive | Scan a distress beacon, restore access and recover the recorder |
@@ -228,26 +239,26 @@ Scanned expeditions also appear on the local mission board. Each success grants 
 
 ![A first contact in the system survey](docs/envoy.jpg)
 
-## Command Mantis
+## Command Kestrel 9
 
-Open **Command** from the bridge. Mantis has five posts: engineering, medical, weapons, science and first officer. Each has two candidates. Select the second at the bottom of a post to compare them. Recruiting assigns the officer immediately. You can hire both and switch for free.
+Open **Command** from the bridge. Kestrel 9 has five posts: engineering, medical, weapons, science and first officer. Each has two candidates. Select the second at the bottom of a post to compare them. Recruiting assigns the officer immediately. You can hire both and switch for free.
 
 Officers earn **merit** for doing their own job well. The engineer earns it for bringing the ship home in one piece, the doctor for a job with nobody lost, weapons for kills, science for surveys, and the first officer for captured ships and strangers met. At 3, 9 and 20 merit an officer is ready for lieutenant, lieutenant commander and commander, but it doesn't happen until you sign for it. Each grade improves their specialty. A commander with 32 merit is offered a ship of their own. Let them go and they come back for the last battle. Ask them to stay and they might not forgive it.
 
 Your own rank rises with the ship's record, from captain to rear admiral. Each step takes 5% off station prices.
 
-![Mantis’s engineering, medical, weapons and science officers, from an earlier build](docs/officers.jpg)
+![Kestrel 9’s engineering, medical, weapons and science officers, from an earlier build](docs/officers.jpg)
 
 | Department | First candidate | Second candidate |
 | --- | --- | --- |
-| Engineering | Mara Holt speeds up compartment repairs | Brass-6 increases shield capacity |
+| Engineering | Sara Munoz speeds up compartment repairs | Brass-6 increases shield capacity |
 | Medical | Elias Reed prevents crew losses | Saeli raises Ranger health on every deck |
 | Weapons | Petra Shaw makes the guns charge faster | Korr increases torpedo damage |
 | Science | Prism takes one shield off each enemy at the start | Jun Park makes your ship harder to hit |
 
 **Ship loadout** lets you buy a different battery, torpedo rack and support module. Change owned fittings at any station for free. A pulse array charges quickly, while a siege cannon deals heavier hits. A swarm rack carries five light torpedoes. The heavy lance carries two. Choose repair drones to fight compartment damage or blast shutters to halve the cost of an enemy boarding.
 
-Mantis starts with 120 crew and 70% morale. On return to port, every 12 hull damage or part thereof costs one crew member. Boarding losses are counted separately. A skeleton crew of 30 always survives. Replacements cost 8 CR each. Victory adds six morale, defeat or withdrawal costs ten, and each crew loss costs one. Shore leave adds 20 and advances the entire frontier by one day. Below 90 crew or 40% morale each costs 25 percentage points of repair speed. At 85% morale or higher, repairs gain 25 points.
+Kestrel 9 starts with 120 crew and 70% morale. On return to port, every 12 hull damage or part thereof costs one crew member. Boarding losses are counted separately. A skeleton crew of 30 always survives. Replacements cost 8 CR each. Victory adds six morale, defeat or withdrawal costs ten, and each crew loss costs one. Shore leave adds 20 and advances the entire frontier by one day. Below 90 crew or 40% morale each costs 25 percentage points of repair speed. At 85% morale or higher, repairs gain 25 points.
 
 ### Standing orders
 
@@ -273,7 +284,7 @@ Start **Command → Red Watch** at any station and press **Space**. Three second
 
 - **Deploy Rangers** to defeat three human raiders in four rounds. Success adds four morale. Failing or abandoning the deck costs 20 hull and up to eight crew.
 - **Seal bulkheads** to contain the attack immediately for ten hull and up to four crew. An injured squad can still use this option.
-- **Resume** the same fight with Space. If the Rangers are fit, the outbound shuttle remains available for a capture. Finishing Red Watch pays 550 CR. Losing Mantis still ends the mission in defeat.
+- **Resume** the same fight with Space. If the Rangers are fit, the outbound shuttle remains available for a capture. Finishing Red Watch pays 550 CR. Losing Kestrel 9 still ends the mission in defeat.
 
 Older checkpoints keep their campaign, fleet and diplomacy. They start with a full crew, standard fittings and five open officer posts.
 
@@ -285,7 +296,7 @@ Older checkpoints keep their campaign, fleet and diplomacy. They start with a fu
 
 Close-ups and story scenes use bloom, a tone curve, grain and a dark vignette. Lightweight visuals skip that pass. Ship combat uses a fixed orthographic view of the 3D models, with separate layers for shield flashes, impact craters, smoke and fire. Railgun streaks, flak bursts, missile trails and ion arcs each have their own sound. A destroyed hull breaks apart in a chain of explosions.
 
-![Mantis and the Corsair trading fire in The Silent Convoy](docs/combat.jpg)
+![Kestrel 9 and the Corsair trading fire in The Silent Convoy](docs/combat.jpg)
 
 Choose **Squad → Lifeline** to see the rescue deck. Rangers follow the actual route between crates, pivot to fire and brace under fire. An overwatch shot can interrupt a hovering drone while it moves. A gold ring marks the selected Ranger. A green pulse indicates healing.
 
@@ -463,7 +474,7 @@ Open **Fleet** or press **F** at a station. Select a captured ship and drag to i
 
 | Order | Behavior |
 | --- | --- |
-| Attack | Fire on Mantis’s current target. Attackers occasionally draw return fire. |
+| Attack | Fire on Kestrel 9’s current target. Attackers occasionally draw return fire. |
 | Screen | Take hits meant for you, less her plating. She doesn’t fire while she’s doing it. |
 | Hold | Withdraw from weapons range. The escort neither fires nor takes hits. |
 
@@ -522,7 +533,7 @@ Orders can change during a tactical pause or live combat. Every sortie starts in
 
 Soldiers and weapons were generated with Tripo, then cleaned, reposed and reduced in Blender by the scripts in `scripts/assets/`. The score was made with Suno. Narration and effects were made with ElevenLabs. See `public/THIRD-PARTY.txt`, and check each service's licence before any commercial release.
 
-Five project-supplied GLBs are packaged under `public/ships/` with laptop variants in `public/ships/light/`. Models 01–05 correspond to escort, Mantis (asset ID `vanguard`), alien, machine and raider. Optimized copies use reduced texture sizes, simplified meshes and meshopt compression. Haven, the Ranger portraits, the ten officer portraits and the council room and the three envoy portraits use generated artwork. The five other orbital views are pre-rendered procedural landscapes. The emblem and tactical pieces are original to this prototype. Fonts are served locally through Fontsource. UI icons are from Lucide.
+Five project-supplied GLBs are packaged under `public/ships/` with laptop variants in `public/ships/light/`. Models 01–05 correspond to escort, Kestrel 9 (asset ID `vanguard`), alien, machine and raider. Optimized copies use reduced texture sizes, simplified meshes and meshopt compression. Haven, the Ranger portraits, the ten officer portraits and the council room and the three envoy portraits use generated artwork. The five other orbital views are pre-rendered procedural landscapes. The emblem and tactical pieces are original to this prototype. Fonts are served locally through Fontsource. UI icons are from Lucide.
 
 ## Current limits
 

@@ -141,7 +141,7 @@ export const continuation: Mission[] = [
     enemies: ['raider', 'raider'],
     reward: 1000,
     briefing:
-      'You said no, so you’ve been written down as a liability. There’s a price on Mantis and a separate one on everybody aboard. Grist is worth more than you are. Two of the better hunters have been sitting in the wreckage off Driftwatch since Tuesday with their lights off. Go and find them first.',
+      'You said no, so you’ve been written down as a liability. There’s a price on Kestrel 9 and a separate one on everybody aboard. Grist is worth more than you are. Two of the better hunters have been sitting in the wreckage off Driftwatch since Tuesday with their lights off. Go and find them first.',
     report:
       'The first hunter still had the contract on her desk, with a photograph of your bridge taken from inside it. On the back somebody has written an address on Vela where the Concession does its sums. The handwriting is neat, and very frightened.',
   },

@@ -10,13 +10,48 @@ export type Beat = [when: string, who: number | string, line: string]
 const V = 0, K = 1, R = 2, X = 3
 const mum = 'A woman, singing', harrow = 'The Harrow'
 export const beats: Record<string, Beat[]> = {
+  'tale-ambush': [
+    ['t5', 'Scavenger, Gleaner', 'THIS WRECK IS CLAIMED. YOU ARE ALSO A WRECK. YOU ARE ALSO CLAIMED.'],
+    ['t20', 5, 'They have stopped taking orders. I did that. I did not do it like this.'],
+    ['half', 0, 'She’s coming apart. Keep on her engines.'],
+    ['one', 9, 'One left. It’s still trying to weigh us.'],
+  ],
+  'tale-hull': [
+    ['r1', 0, 'Two halves and one bad floor. Watch your feet.'],
+    ['r2', 10, 'Captain? I’m on the ceiling.'],
+    ['r3', 3, 'There are crew in this corridor. They were not shot.'],
+    ['got', 2, 'This door was locked from the inside. Whatever did it was outside the hull. There’s no burn on any of them. There’s nothing.'],
+    ['got+1', 0, 'We’ve got the box. Look at your boots and walk.'],
+    ['last', 1, 'One drone left. It is trying to weld the wall back on. I am almost sorry.'],
+  ],
+  'tale-scrap': [
+    ['r1', 'Somebody on the dock', 'Is that Moth? Moth! You owe me forty credits!'],
+    ['r2', 10, 'I do owe him forty credits.'],
+    ['last', 0, 'Last one. Somebody ask him if he wants his forty credits.'],
+  ],
+  'tale-toll': [
+    ['t5', 'Lucky Penny', 'It’s a hundred to come through. Two hundred if you’re ugly. That’s three hundred, that is.'],
+    ['one', 4, 'My cousin’s listening in. He says could you do it louder.'],
+  ],
+  'tale-notice': [
+    ['t5', 'Final Notice', 'Good evening, Captain Brack. We do apologise for the hour. It’s about a box.'],
+    ['half', 'Final Notice', 'I’m afraid I’ll have to put that in writing.'],
+    ['one', 9, 'The other one’s asking if we’d consider instalments.'],
+  ],
+  'tale-ward': [
+    ['r1', 'Ward Nine', 'WELCOME TO WARD NINE. PLEASE TAKE A SEAT. YOU WILL BE SEEN SHORTLY.'],
+    ['r2', 3, 'They believe we are patients. They are not wrong for very long.'],
+    ['got', 3, 'This is my writing. I had forgotten that I had writing.'],
+    ['last', 'Ward Nine', 'VISITING HOURS ARE NOW OVER.'],
+  ],
+  'tale-haul': [['r1', 0, 'One cell. In and out. Kettle’s on.']],
   echo: [
-    ['t5', 'Dace Morrow', 'Mantis, is it? Lovely. I’d like it noted that I was only playing a tape.'],
+    ['t5', 'Dace Morrow', 'Kestrel 9, is it? Lovely. I’d like it noted that I was only playing a tape.'],
     ['t24', K, 'Listen underneath it. Under the captains. There is a woman singing about a ferry, and she has got the words wrong.'],
     ['half', 'Dace Morrow', 'All right! Somebody pays me. Every Friday. I’ve never met them. They’ve got ever such nice handwriting.'],
   ],
   line: [
-    ['t8', 'Patrol frigate', 'Mantis, we’ve been told not to expect you. So we didn’t. Please don’t go away again.'],
+    ['t8', 'Patrol frigate', 'Kestrel 9, we’ve been told not to expect you. So we didn’t. Please don’t go away again.'],
     ['one', K, 'That hill is where they dug the stone out. I used to know what the stone was for.'],
   ],
   relay: [
@@ -31,7 +66,7 @@ export const beats: Record<string, Beat[]> = {
     ['last', 'The flight surgeon', 'It has gone quiet. Is that good? Somebody tell me if that is good.'],
   ],
   gate: [
-    ['t5', 'Captain Fenn, the Harrow', 'Mantis, this is Fenn. I can see your lights. I’m not going to tell them yet. I’ve told them twice before.'],
+    ['t5', 'Captain Fenn, the Harrow', 'Kestrel 9, this is Fenn. I can see your lights. I’m not going to tell them yet. I’ve told them twice before.'],
     ['t22', 'The Warden', 'PLEASE MOVE AWAY FROM THE DOOR. THERE ARE PEOPLE BEHIND IT.'],
     ['half', K, 'It thinks that we are the fleet it was warned about. It has been guarding them from us.'],
     ['one', 'Captain Fenn, the Harrow', 'There’s a deck I don’t want to talk about on an open channel. Just come on. Please. Just come on.'],
@@ -111,7 +146,7 @@ export const beats: Record<string, Beat[]> = {
     ['got+2', 'The signaller', 'ALL RIGHT. IT IS GOOD THAT YOU CAME. MIND THAT STEP, IT IS LOOSE.'],
   ],
   muster: [
-    ['t5', 'Concession guard fleet', 'RNS Mantis, your account is in arrears. Please stop where you are and have your ship ready for collection.'],
+    ['t5', 'Concession guard fleet', 'Kestrel 9, your account is in arrears. Please stop where you are and have your ship ready for collection.'],
     ['t20', 'Haven traffic control', 'Haven to all boats. I’m going to read your names out. It isn’t for anything. I’d just like somebody to have said them.'],
     ['one', 'Concession guard fleet', 'We’re, look, we’re on a day rate. Is there somebody we can talk to?'],
   ],

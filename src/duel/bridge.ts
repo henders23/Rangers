@@ -10,6 +10,7 @@ import { damageLayer } from './damage.ts'
 import { explosions } from './explosions.ts'
 import { profile } from './models.ts'
 import { drawing } from './art.ts'
+import { pictures, type Look } from './pictures.ts'
 import {
   advance,
   arsenal,
@@ -45,10 +46,11 @@ type CampaignBridge = {
   info: () => string
   complete: () => void
 }
-export function mountBridge(host: HTMLElement, control?: CampaignBridge) {
+export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: Look) {
   const root = host.attachShadow({ mode: 'open' })
   root.innerHTML = '<style>' + styles + '</style>' + markup
   const b = control?.b
+  const foe = look ? pictures[look].name : 'Harrower'
   const el = (id: string) => root.getElementById(id)!
   const button = (id: string) => el(id) as HTMLButtonElement
   const game = el('battle')
@@ -456,7 +458,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge) {
       '<b style="color:' +
       (shot.enemy ? '#ff9587' : '#acdfff') +
       '">' +
-      (shot.enemy ? 'Mantis' : (control?.name(current) ?? 'Harrower')) +
+      (shot.enemy ? 'Kestrel 9' : (control?.name(current) ?? foe)) +
       ' / ' +
       e.text +
       '</b>'
@@ -540,8 +542,8 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge) {
     const result = duel.result
     const report =
       result === 'Victory'
-        ? 'Harrower destroyed. Mantis holds the Dead Zone.'
-        : 'Mantis lost. The Synth Collective controls the sector.'
+        ? foe + ' destroyed. Kestrel 9 holds the Dead Zone.'
+        : 'Kestrel 9 lost. The Synth Collective controls the sector.'
     overlays.innerHTML =
       '<section role="dialog" aria-modal="true" class="modal"><h1>' +
       (guide ? 'Captain’s field guide' : result) +
@@ -549,7 +551,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge) {
       (guide
         ? `<p><strong>1. Aim and fire.</strong> Click an enemy system. Fire shoots once when charged. Lock Fire repeats on that system until you click it again. Each gun can hold a different target.</p>
     <p><strong>2. Break their shields.</strong> Open with flak, then fire the railgun. Missiles bypass shields. Ion blasts jam systems. The long bars show charge and the four small bars show power.</p>
-    <p><strong>3. Protect Mantis.</strong> Click a friendly system for priority repairs and reserve power. Click again to release. A reactor hit can cut reserve power.</p>
+    <p><strong>3. Protect Kestrel 9.</strong> Click a friendly system for priority repairs and reserve power. Click again to release. A reactor hit can cut reserve power.</p>
     <p><strong>Space</strong> pauses time. <strong>1–4</strong> fire once and resume. <strong>Shift + 1–4</strong> toggle locks. You can change locks while paused.</p><button id="close">Back to duel</button>`
         : '<p>' +
           report +
@@ -562,7 +564,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge) {
           '</p>') +
       '<button id="reset">New duel</button>' +
       (damage?.count
-        ? `<div class="refit"><span>Mantis · ${damage.count} scar${damage.count === 1 ? '' : 's'} retained${damage.persistent ? '' : ' this session'}</span><button id="refit">Refit &amp; restart</button></div>`
+        ? `<div class="refit"><span>Kestrel 9 · ${damage.count} scar${damage.count === 1 ? '' : 's'} retained${damage.persistent ? '' : ' this session'}</span><button id="refit">Refit &amp; restart</button></div>`
         : '') +
       '</section>'
     if (guide) button('close').onclick = closePanel
@@ -682,7 +684,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge) {
     loaded = false
     el('load').hidden = false
     const enemy = b?.enemies[index]
-    profile(enemy?.model, control?.light)
+    profile(enemy?.look ?? enemy?.model ?? look, control?.light)
       .then(({ canvas, mask, anchors }) => {
         if (disposed || current !== index) return
         const hulls = el('hulls') as HTMLCanvasElement
@@ -695,7 +697,12 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge) {
           const label = document.createElement('b')
           label.textContent = name
           root.querySelector('.theirs')!.append(label)
-          hulls.setAttribute('aria-label', 'Mantis and ' + name + ' in fixed isometric profile')
+          hulls.setAttribute('aria-label', 'Kestrel 9 and ' + name + ' in fixed isometric profile')
+        }
+        if (look && !control) {
+          root.querySelector('h2')!.textContent = foe
+          root.querySelector('.theirs')!.textContent = foe
+          hulls.setAttribute('aria-label', 'Kestrel 9 and ' + foe + ' in fixed isometric profile')
         }
         const context = (id: string) => (el(id) as HTMLCanvasElement).getContext('2d')!
         blasts = explosions(game, mask, el('scars') as HTMLCanvasElement, control?.still)
@@ -705,6 +712,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge) {
           context('vents'),
           point,
           control ? [control.plates, enemyScars![index]] : undefined,
+          !!(enemy ? enemy.look : look),
         )
         redrawPins()
         loaded = true

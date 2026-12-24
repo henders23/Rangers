@@ -1,7 +1,7 @@
 import { sideJobs } from './sidejobs.ts'
 import { signatures } from './signature.ts'
 import { quits, role as adjuster, type Habit } from './rival.ts'
-import { raids, setPieces, shockDamage, strikeTeam, raidWave, waveRound, type Raid, type StoryPlan } from './operations.ts'
+import { deckPlan, setPieces, shockDamage, strikeTeam, raidWave, waveRound, type Raid, type StoryPlan } from './operations.ts'
 import { equipEnemy, staff, missionForce, shipForce, type Body, type Force, type Faction } from './opposition.ts'
 import { fieldCells, fieldWidth, heightAt, installField, passable, type Battlefield, type Site } from './battlefield.ts'
 import { blastPlan } from './blast.ts'
@@ -152,6 +152,10 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
     carrier: -1,
     // Who the squad's come to fetch.
     casualty: 'the engineer',
+    // Every second round the spin goes and nobody weighs anything.
+    drift: false,
+    // Other names for what the enemy sent, by role.
+    crew: undefined as Record<string, string> | undefined,
     exit: 32,
     objective: -1,
     walls: rescue ? [20, 35] : [19, 28],
@@ -260,13 +264,16 @@ export function defendVanguard(kits: boolean, roster: Roster) {
   return t
 }
 export function strike(g: Campaign, job: Raid | StoryPlan) {
-  const own = job === 'toll' || job === 'ninth' ? job : undefined
-  const plan = own ? setPieces[own] : raids[job as Raid]
+  const own = Object.hasOwn(setPieces, job) ? (job as StoryPlan) : undefined
+  const plan = deckPlan(own ? { plan: own } : { raid: job as Raid })!
   const raid = own ? setPieces[own].mode : (job as Raid)
   const t = deploy(false, g.completed.includes('rescue'), { ...g.roster, slots: strikeTeam(g) })
   t.raid = raid
   t.plan = own
-  if (own) t.tier = tiers[own]
+  if (own) t.tier = plan.tier ?? tiers[own]
+  if (plan.fetch) t.casualty = plan.fetch
+  t.drift = !!plan.drift
+  t.crew = plan.crew
   if (own) t.chore = own
   if (own === 'toll') t.limit = 10
   t.force = plan.force
@@ -274,12 +281,16 @@ export function strike(g: Campaign, job: Raid | StoryPlan) {
   if (raid === 'hunt') t.limit = 8
   if (raid !== 'hunt') t.objective = 0
   if (raid === 'sabotage') t.recorder = 0
-  t.units.push(unit('', 0, 7, true), unit('', 0, 6, true), unit('', 0, 6, true))
+  t.units.push(...[7, 6, 6].slice(0, plan.alone ? 1 : 3).map((hp) => unit('', 0, hp, true)))
   expand(t, plan.site)
   t.log = (t.side ? sideJobs[t.side.id].plea + ' ' : '') + 'High ground grants +12 aim. Use the cyan stairs to reach the upper deck.'
   return t
 }
 
+// Weightless rounds. Everybody goes further, and nobody shoots straight.
+export const adrift = (t: Tactical, round = t.round) => t.drift && round % 2 === 0
+export const glide = 2
+export const sway = 15
 export const expired = (t: Tactical) => t.limit > 0 && t.round > t.limit
 export function result(t: Tactical) {
   if (!living(t, false).length || expired(t)) return 'lost'
@@ -304,7 +315,7 @@ function paths(t: Tactical, u: Unit) {
   const blocked = new Set([...t.cover, ...t.units.filter((x) => x.hp && !x.yielded).map((x) => x.pos)])
   const routes = new Map<number, number[]>([[u.pos, []]])
   for (const [at, route] of routes) {
-    if (route.length >= u.speed) continue
+    if (route.length >= u.speed + (adrift(t) ? glide : 0)) continue
     for (const p of neighbors(t, at)) {
       if (!passable(t.field, at, p) || (!u.hostile && !spotted(t, p))) continue
       if (!blocked.has(p) && !routes.has(p)) routes.set(p, [...route, p])
@@ -437,7 +448,9 @@ function reinforce(t: Tactical) {
         u.hp = 0
       }
     }
-    if (t.plan) {
+    if (deckPlan(t)?.tier !== undefined) {
+      // The Coyotes' decks are drawn with everyone already on them.
+    } else if (t.plan) {
       // The Concession pays for the good ones, and the more it's heard of you the more it pays for.
       for (const slot of level >= 2 ? [2, 3, 0] : [2, 3]) add(slot, false)
       for (const u of t.units) if (u.hostile && u.hp) u.hp = u.max += u.leader ? 12 : 2
@@ -458,7 +471,8 @@ function reinforce(t: Tactical) {
   for (const u of t.units) {
     if (!u.hostile) continue
     // No two of them answer to the same name.
-    const role = u.name.replace(/ (I+|IV|V|VI)$/, '')
+    const role = t.crew?.[u.role] ?? u.name.replace(/ (I+|IV|V|VI)$/, '')
+    if (t.crew) u.name = role
     for (let i = 1; names.has(u.name); i++) u.name = role + ' ' + ['II', 'III', 'IV', 'V', 'VI', 'VII'][i - 1]
     names.add(u.name)
     // One hit should not be enough to make a soldier think about kneeling.
@@ -690,10 +704,11 @@ export function chance(t: Tactical, u: Unit, v: Unit) {
     t.force === 'veyri' && d > 3 && linked(t, v) ? -20 : 0
   const base = command - (u.shaken ? 15 : 0) + (u.hostile ? (t.drill ? 89 : 95) - t.dismay : 105) + u.accuracy + backing(t, u) - shelter(t, v) - d * 5 + bonus - (u.suppressed ? 35 : 0)
   const protectedSide = covered(t, v.pos) && !flanked(t, u.pos, v.pos)
+  const loose = adrift(t) && d > 1 ? sway : 0
   return Math.min(
     // Point blank is the only certainty.
     d > 1 ? 95 : 100,
-    Math.max(15, base - (t.wise === 'long' && !u.hostile && d > 6 ? 15 : 0) - (u.role !== 'Scout' && d > 1 && protectedSide ? 25 : 0) - (v.guard ? guardBonus(v) : 0)),
+    Math.max(15, base - loose - (t.wise === 'long' && !u.hostile && d > 6 ? 15 : 0) - (u.role !== 'Scout' && d > 1 && protectedSide ? 25 : 0) - (v.guard ? guardBonus(v) : 0)),
   )
 }
 function injure(t: Tactical, u: Unit, v: Unit, damage: number) {
@@ -909,7 +924,7 @@ export function act(
       // Lifting Adair trips something. The building starts locking its doors.
       t.limit = t.chore === 'ledger' ? Math.max(t.limit, t.round + t.lockdown) : 0
       t.objective = t.exit
-      t.log = u.name + (t.raid ? ' has the hostage.' : ' has ' + t.casualty + '.') + ' Return to the green airlock.'
+      t.log = u.name + (t.raid && !deckPlan(t)?.fetch ? ' has the hostage.' : ' has ' + t.casualty + '.') + ' Return to the green airlock.'
     } else if (t.raid === 'sabotage') {
       // Cutting the line is the easy half.
       t.fuse = t.round + 2
@@ -1208,13 +1223,15 @@ export function endTurn(t: Tactical, random = Math.random) {
     t.log += '  ·  Nobody was watching ' + v.name + '. The gun is back in their hands.'
   }
   waver(t)
-  if (t.field && !t.drill && !t.defending && !result(t)) range(t)
+  // Repair drones don’t keep a mortar.
+  if (t.field && !t.drill && !t.defending && !(t.plan && t.force === 'security') && !result(t)) range(t)
   for (const e of t.units) e.suppressed = false
   if (t.side?.state === 'open' && t.round >= t.side.by) {
     t.side.state = 'lost'
     t.log += '  ·  ' + sideJobs[t.side.id].lost
   }
   t.round++
+  if (t.drift && !result(t)) t.log += adrift(t) ? '  ·  The spin’s gone. Nobody weighs anything this round.' : '  ·  The spin’s back. Everybody lands on something.'
   t.medkit = true
   for (const u of living(t, false)) {
     // Up, up, and then down.

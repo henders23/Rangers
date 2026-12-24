@@ -1,6 +1,7 @@
 import { readScars } from './duel/hull.ts'
 import { newRival, validRival } from './rival.ts'
 import { raidKeys, rebuild } from './operations.ts'
+import { validTale } from './tale.ts'
 import { newQuarters, validQuarters } from './quarters.ts'
 import { newSurvey, validSurvey } from './survey.ts'
 import { validPlans } from './council.ts'
@@ -64,6 +65,7 @@ export function decodeCheckpoint(raw: string | null): Campaign | undefined {
         if (!validConduct(saved.conduct)) return
       }
       saved.hard = saved.hard === true
+      if (saved.tale !== undefined && !validTale(saved.tale)) return
       saved.quarters ??= newQuarters()
       if (!validQuarters(saved.quarters)) return
       saved.strikes ??= { sabotage: 0, hunt: 0, hostage: 0 }
