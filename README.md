@@ -34,6 +34,17 @@ The following values apply to The Dead Zone. In campaign battles the installed b
 
 A bridge boost evades one in three shots. Boost weapons to recharge 40% faster, shields to double regeneration, or the reactor to accelerate repairs shipwide. Losing weapons prevents firing, losing the bridge impairs aim, and losing shield control collapses the barrier. The enemy has the same four targets and alternates attacks across them.
 
+### Drawn ships
+
+Thirteen more enemy ships are ready for new missions: Krell, Synth-Collective, Directorate and Architect. They're drawn rather than modelled, and listed in `src/duel/pictures.ts`. To use one, name it in a mission's `looks`, in the same order as `enemies`. `enemies` still decides how the ship fights.
+
+```ts
+enemies: ['raider', 'raider'],
+looks: ['krell-ironclad', 'krell-blood-fang'],
+```
+
+To see one in the practice duel, open `/dead-zone.html?ship=krell-ironclad`. Outside the ship duel, the 3D views still show the model named in `enemies`.
+
 ## Portable desktop build
 
 Run `npm ci` followed by `npm run standalone`. The generated `portable/The-Coyotes-of-Kestrel-9.html` embeds the game, fonts, ship and soldier models, recordings and artwork for offline play (about 59 MiB). Open it in a WebGL 2 desktop browser. If local files are restricted, use the web build below. Browsers can store checkpoints separately for each file path and site. Export a save before moving between them.
@@ -240,7 +251,7 @@ Your own rank rises with the ship's record, from captain to rear admiral. Each s
 
 | Department | First candidate | Second candidate |
 | --- | --- | --- |
-| Engineering | Mara Holt speeds up compartment repairs | Brass-6 increases shield capacity |
+| Engineering | Sara Munoz speeds up compartment repairs | Brass-6 increases shield capacity |
 | Medical | Elias Reed prevents crew losses | Saeli raises Ranger health on every deck |
 | Weapons | Petra Shaw makes the guns charge faster | Korr increases torpedo damage |
 | Science | Prism takes one shield off each enemy at the start | Jun Park makes your ship harder to hit |

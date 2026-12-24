@@ -2,6 +2,7 @@ import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import type { System } from './combat.ts'
+import { isLook, picturePath, pictures, type Look } from './pictures.ts'
 declare const DUEL_MODELS: Record<string, string> | undefined
 export const centers = [[340, 316], [907, 245]]
 const pins: Record<System, [number,number,number]>[] = [
@@ -20,6 +21,7 @@ function plume() {
 }
 
 declare const RANGERS_SHIPS: Record<string,string> | undefined
+declare const RANGERS_ART: Record<string,string> | undefined
 type Anchor = [number,System,number,number]
 const cache = new Map<string, ReturnType<typeof renderProfile>>()
 let renderer: T.WebGLRenderer | undefined
@@ -28,7 +30,32 @@ export function profile(enemy='alien', light=false) {
   if(!cache.has(key)) cache.set(key,renderProfile(enemy,light).catch(err=>{cache.delete(key);throw err}))
   return cache.get(key)!
 }
+async function loadPicture(id: Look) {
+  const path = picturePath(id)
+  const image = new Image()
+  image.src = (typeof RANGERS_ART !== 'undefined' && RANGERS_ART[path]) || path
+  await image.decode()
+  return image
+}
+// A drawn ship goes on beside the modelled one, mirrored so both point the same way.
+function place(id: Look, image: HTMLImageElement, canvas: HTMLCanvasElement): Anchor[] {
+  const { width, at } = pictures[id]
+  const height = width * image.naturalHeight / image.naturalWidth
+  const [x, y] = centers[1]
+  const c = canvas.getContext('2d')!
+  c.save()
+  c.scale(canvas.width/1280, canvas.height/720)
+  c.translate(x, y)
+  c.scale(-1, 1)
+  c.imageSmoothingQuality = 'high'
+  c.drawImage(image, -width/2, -height/2, width, height)
+  c.restore()
+  return (Object.keys(at) as System[]).map((k): Anchor =>
+    [1, k, x + width*(0.5 - at[k][0]/100), y + height*(at[k][1]/100 - 0.5)])
+}
 async function renderProfile(enemy:string, light:boolean) {
+  const look = isLook(enemy) ? enemy : undefined
+  const picture = look && await loadPicture(look)
   const anchors:Anchor[]=[]
   const canvas = document.createElement('canvas')
   canvas.width=1920;canvas.height=1080
@@ -58,7 +85,7 @@ async function renderProfile(enemy:string, light:boolean) {
     return loader.parseAsync(bytes.buffer, '')
   }
   const flame = plume()
-  const hulls = await Promise.all(['vanguard',enemy].map(async (id,i) => {
+  const hulls = await Promise.all((look ? ['vanguard'] : ['vanguard',enemy]).map(async (id,i) => {
     const { scene: hull } = await loadHull(id)
     const pivot = new T.Group()
     pivot.position.set(centers[i][0],720-centers[i][1],0)
@@ -147,6 +174,7 @@ async function renderProfile(enemy:string, light:boolean) {
     })
   }
   draw()
+  if (look && picture) anchors.push(...place(look, picture, canvas))
   // Snapshot the hull alpha while the WebGL drawing buffer is still valid.
   const mask = document.createElement('canvas')
   mask.width = canvas.width

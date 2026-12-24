@@ -69,7 +69,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
       foot('Gravity goes every second round. Everybody moves <b>2 further</b> and loses <b>15 aim</b>.', btn('t-tab:lockers', 'Lockers', 'plain') + btn('t-go:tale-hull', 'Take the squad across', 'go')))
   }
   function box() {
-    return page('offer', shot(image('scene-prisoners'), head('Unread, please') + cap('The broker’s on the line. “I’ll take it unread, Captain. That’s rather the point of it.”', 'low'), 'big') + frame([Juno, 'I can have it open in ten minutes. I’m only saying.']) +
+    return page('offer', shot(image('scene-ledger'), head('Unread, please') + cap('The broker’s on the line. “I’ll take it unread, Captain. That’s rather the point of it.”', 'low'), 'big') + frame([Juno, 'I can have it open in ten minutes. I’m only saying.']) +
       `<div class="ideas">${(['sold', 'opened'] as const).map((id) => `<article class="sheeted choice"><p>${offer[id].terms.join('. ')}.</p>${btn('t-box:' + id, offer[id].label, 'go')}</article>`).join('')}</div>`, false)
   }
 
@@ -91,7 +91,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
           [[Juno, 'There’s a position on it. It’s empty space. The broker’s rung back to say somebody will be round.'], [Brack, 'So that’s us not getting paid.']])
     if (!job) return n.job === 'tale-hull'
       ? told('That went badly', 'scene-witness', 'Everybody came back over the gap. The box is still in there.', [[Teller, 'They’ll walk. Give me an hour. Then you can go and be stupid again.']])
-      : told('That went badly', 'scene-gate', 'You hid behind a dead freighter while Holt put the fires out. They haven’t left.', [[Teller, 'Nobody’s dead. I checked twice, because it seemed unlikely.']])
+      : told('That went badly', 'scene-gate', 'You hid behind a dead freighter while Munoz put the fires out. They haven’t left.', [[Teller, 'Nobody’s dead. I checked twice, because it seemed unlikely.']])
     return told(n.won ? job.title : 'Not today', job.art, n.won ? job.report : 'You came home without it. The job’s still on the wall if you want it.',
       [[job.who, n.won ? thanks[job.id] : 'It’ll keep. Probably.']])
   }
@@ -173,7 +173,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
   }
   function workshop() {
     const need = maxHull(g) - g.hull, can = Math.min(need, Math.floor(g.credits / 3))
-    return page('workshop', `<section class="shot window">${head('Workshop')}${says((need > 40 ? 'She’s got holes in her, Captain. I’ve put a mattress in one. It isn’t a good mattress.' : need ? 'Mind the floor. Some of it’s new. Some of it isn’t floor.' : 'Nothing’s falling off. I don’t like it. It’s never nothing.') + '<em>Mara Holt, from the pipe</em>')}</section>
+    return page('workshop', `<section class="shot window">${head('Workshop')}${says((need > 40 ? 'She’s got holes in her, Captain. I’ve put a mattress in one. It isn’t a good mattress.' : need ? 'Mind the floor. Some of it’s new. Some of it isn’t floor.' : 'Nothing’s falling off. I don’t like it. It’s never nothing.') + '<em>Sara Munoz, from the pipe</em>')}</section>
       <div class="drawers"><section class="sheeted hull"><div><small>Hull</small><h2>${g.hull} of ${maxHull(g)}</h2><div class="gauge"><i style="width:${(100 * g.hull) / maxHull(g)}%"></i></div><p>It’s 3 CR a point, and she stops when the money does.</p></div>${btn('t-fix', need ? can ? 'Patch ' + can + ' · ' + cr(can * 3) : 'Can’t afford a plate' : 'Nothing to patch', 'go', !can)}</section>
       ${(Object.keys(upgrades) as Upgrade[]).map((k) => {
         const max = g.level[k] >= top, price = refit(g, k)
@@ -190,7 +190,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
 }
 const parts: Record<Upgrade, [string, string]> = {
   armor: ['More plate', '+30 hull. It’s off three different navies and a hotel.'],
-  guns: ['Faster loaders', 'Guns load 15% faster. Holt says don’t ask what was in the way before.'],
+  guns: ['Faster loaders', 'Guns load 15% faster. Munoz says don’t ask what was in the way before.'],
   shield: ['Another shield coil', '+1 shield. It runs off the kettle’s circuit. You can’t have both.'],
 }
 const gist: Record<string, string> = {

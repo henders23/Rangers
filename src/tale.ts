@@ -131,7 +131,7 @@ const side: Record<string, Job> = {
     ask: 'There’s a hulk out past the lane with a good power cell in it. It’s not much. We’re not much.',
     briefing: 'Find the power cell at the gold marker and carry it back to the green airlock. The hulk’s old drones are still doing their rounds.',
     minds: [Hask, 'We have become the people we used to shoot at.'], gain: 'A little money. This one’s always here when you’re short.',
-    report: 'One power cell, slightly foxed. Holt says it’ll run the kettle.',
+    report: 'One power cell, slightly foxed. Munoz says it’ll run the kettle.',
   },
 }
 export const broke = 300
@@ -277,7 +277,7 @@ export function decide(g: Campaign, box: 'sold' | 'opened') {
   t.news = { job: 'offer', won: true, pay: offer[box].pay, wages: cut, prisoners: 0, hull: g.hull, hurt: [] }
 }
 
-// The workshop. Holt has no freighters to wait for and only one price list.
+// The workshop. Munoz has no freighters to wait for and only one price list.
 export const top = 2
 export const refit = (g: Campaign, key: Upgrade) => upgrades[key][2] * (g.level[key] + 1)
 export function fitShip(g: Campaign, key: Upgrade) {
