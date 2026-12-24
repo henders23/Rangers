@@ -40,16 +40,16 @@ export const briefs: Record<number, Brief> = {
     world: 'anchor', job: 'See who turns up to watch', where: 'Anchor-Point', pays: '900 CR',
   },
   7: {
-    who: 'Captain Rusk', asks: 'Every black ship we hit limped off the same way. Nobody’ll tell me where.', back: 'Vohn knows where.',
-    world: 'forge', job: 'Find who’s mending them', where: 'The Star-Forge', pays: 'Nothing',
+    who: 'Captain Rusk', asks: 'No one navy can stop those black ships. All three might. Try the Synths first.', back: 'They’ll want it in writing.',
+    world: 'forge', job: 'Get the Synths on our side', where: 'The Star-Forge', pays: 'Nothing',
   },
   8: {
     who: 'Admiral Wray', asks: 'I’ll talk, Captain. Castigon Ring. Come quietly.', back: 'We’ve never managed it before.',
     world: 'ring', job: 'Get Wray on our side', where: 'Castigon Ring', pays: 'Nothing',
   },
   9: {
-    who: 'Captain Rusk', asks: 'The Krell are shooting at everybody, even each other. I’d like an escort.', back: 'I expect you would.',
-    world: 'drift', job: 'Get the envoys to the War-Hall', where: 'The Citadel-Drift', pays: 'Nothing',
+    who: 'Captain Rusk', asks: 'That’s two navies. The Krell are shooting at everybody. I’d like an escort.', back: 'I expect you would.',
+    world: 'drift', job: 'Get the Krell on our side', where: 'The Citadel-Drift', pays: 'Nothing',
   },
 }
 const mark = (t: Tale) => 'brief.' + t.mission
