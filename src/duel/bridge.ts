@@ -836,9 +836,12 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
           closing = false
           game.inert = false
           finishTime = 0
-          if (watching === kestrel) b.paused = true
-          else swing(kestrel)
-          return
+          if (watching !== kestrel) {
+            swing(kestrel)
+            return
+          }
+          // Carry on down, so the next ship is brought in before this one is counted as lost again.
+          b.paused = true
         } else return
       }
       // The whole thing's been settled somewhere you weren't looking.
