@@ -4,7 +4,8 @@ import * as T from 'three'
 import { fieldHeight, fieldWidth } from '../src/battlefield.ts'
 import { newGame } from '../src/campaign.ts'
 import { Surround, placeOf } from '../src/surround.ts'
-import { defendVanguard, expand, storyDeck, strike } from '../src/tactics.ts'
+import { defendVanguard, expand, strike } from '../src/tactics.ts'
+import { storyDeck } from './fixtures.ts'
 
 const places = ['vanguard', 'raider', 'machine', 'alien', 'station', 'wreck', 'post', 'outpost'] as const
 

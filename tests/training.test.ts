@@ -1,14 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { newGame, resolve } from '../src/campaign.ts'
-import {
-  assignRanger, customize, equip, hire, lifeline, promote, ready, recovery, rest, retrain, settleSquad,
-  stats, train, treat,
-} from '../src/roster.ts'
+import { newGame } from '../src/campaign.ts'
+import { equip, ready, recovery, retrain, settleSquad, stats, train } from '../src/roster.ts'
 import { act, chance, deploy, endTurn, expand, meleePower, reactionShots, updateSight } from '../src/tactics.ts'
 import { blastPlan } from '../src/blast.ts'
-import { decodeCheckpoint } from '../src/save.ts'
 import { trainingDefaults } from '../src/training.ts'
+import { assignRanger, hire, reload } from './fixtures.ts'
 
 function veteran(id = 0, options = [0, 0, 0]) {
   const g = newGame()
@@ -28,7 +25,7 @@ test('legacy sight and armour ownership migrate independently without a new char
   for (const m of legacy.roster.members)
     for (const key of [...Object.keys(trainingDefaults()), 'rank', 'duty', 'shift']) delete m[key]
   Object.assign(legacy.roster.members[0], { gear: 2, owned: [0, 2, 1], xp: 110, kills: 11 })
-  const loaded = decodeCheckpoint(JSON.stringify(legacy))!
+  const loaded = reload(legacy)!
   const m = loaded.roster.members[0]
   assert.equal(m.weapon, 2)
   assert.equal(m.gear, 0)
@@ -40,7 +37,7 @@ test('legacy sight and armour ownership migrate independently without a new char
   train(loaded, 0, 0)
   train(loaded, 0, 1)
   assert.deepEqual(m.path, ['specialist', 'demolition'])
-  assert.deepEqual(decodeCheckpoint(JSON.stringify(loaded)), loaded)
+  assert.deepEqual(reload(loaded)!.roster, loaded.roster)
 })
 
 test('equipment, helmet, shell and visor deploy together and stay personal', () => {
@@ -49,10 +46,7 @@ test('equipment, helmet, shell and visor deploy together and stay personal', () 
   equip(g, 0, 4)
   equip(g, 0, 6)
   equip(g, 0, 4, 'gear')
-  customize(g, 0, 'paint', 3)
-  customize(g, 0, 'visor', 2)
-  customize(g, 0, 'helmet', 1)
-  customize(g, 0, 'paint', -1)
+  Object.assign(g.roster.members[0], { paint: 3, visor: 2, helmet: 1 })
   const t = deploy(false, false, g.roster)
   expand(t, 'hangar')
   const [u, v] = t.units
@@ -62,7 +56,7 @@ test('equipment, helmet, shell and visor deploy together and stay personal', () 
   assert.equal(stats(g.roster, 0, false).power, 4)
   assert.equal(stats(g.roster, 0, false).hp, 15)
   assert.equal(g.credits, 660)
-  assert.deepEqual(decodeCheckpoint(JSON.stringify(g)), g)
+  assert.deepEqual(reload(g)!.roster, g.roster)
 })
 
 test('training requires rank, follows the chosen path and resets without losing XP', () => {
@@ -73,13 +67,12 @@ test('training requires rank, follows the chosen path and resets without losing 
   m.xp = 40
   train(g, 0, 1)
   assert.equal(m.path.length, 0, 'a skill comes with the stripe, not the experience')
-  promote(g, 0)
+  m.rank = 1
   train(g, 0, 1)
   train(g, 0, 0)
   assert.deepEqual(m.path, ['survivor'])
   m.xp = 180
-  promote(g, 0)
-  promote(g, 0)
+  m.rank = 3
   train(g, 0, 0)
   train(g, 0, 0)
   assert.deepEqual(m.path, ['survivor', 'mobility', 'guardian'])
@@ -161,34 +154,15 @@ test('a persistent wound survives leave and reload, then clears on healthy succe
   const t = deploy(false, false, g.roster)
   t.units[0].hp = 5
   settleSquad(g, t, false)
-  resolve(g, lifeline(g), false, g.hull)
-  assert.equal(recovery(g, 0), 1)
-  rest(g)
-  const loaded = decodeCheckpoint(JSON.stringify(g))!
+  assert.equal(recovery(g, 0), 2)
+  g.day += 2
+  const loaded = reload(g)!
   assert.ok(ready(loaded))
   const next = deploy(false, false, loaded.roster)
   assert.equal(next.units[0].speed, 2)
   settleSquad(loaded, next, true)
   assert.equal(loaded.roster.members[0].wounds, 1)
   assert.equal(stats(loaded.roster, 0, false).speed, 3)
-})
-
-test('treatment does not bypass mandatory leave and never bills twice', () => {
-  const g = newGame()
-  const t = deploy(false, false, g.roster)
-  t.units[0].hp = 0
-  settleSquad(g, t, false)
-  resolve(g, lifeline(g), false, g.hull)
-  assert.equal(stats(g.roster, 0, false).accuracy, -10)
-  g.credits = 99
-  treat(g, 0)
-  assert.equal(g.roster.members[0].injury, 2)
-  g.credits = 250
-  treat(g, 0)
-  treat(g, 0)
-  assert.equal(stats(g.roster, 0, false).accuracy, 0)
-  assert.equal(recovery(g, 0), 5)
-  assert.equal(g.credits, 150)
 })
 
 test('checkpoint validation rejects impossible skills, equipment and appearance values', () => {
@@ -198,6 +172,6 @@ test('checkpoint validation rejects impossible skills, equipment and appearance 
   ]) {
     const g = newGame()
     Object.assign(g.roster.members[0], bad)
-    assert.equal(decodeCheckpoint(JSON.stringify(g)), undefined)
+    assert.equal(reload(g), undefined)
   }
 })

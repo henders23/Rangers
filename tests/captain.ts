@@ -1,5 +1,6 @@
-import { aim, type Battle, canDodge, evade, find, fire, locking, outcome, step } from '../src/battle.ts'
+import { aim, type Battle, canDodge, evade, find, locking, outcome, step } from '../src/battle.ts'
 import { muster } from '../src/engineering.ts'
+import { fire } from './fixtures.ts'
 
 // A competent watch officer: shoots at the guns while something heavy's loading,
 // takes the shields apart the rest of the time, dodges when there's a dodge to be

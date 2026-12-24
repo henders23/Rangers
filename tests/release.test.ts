@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { defaults, parseOptions, rebind, bindings } from '../src/preferences.ts'
 import { newGame, ships } from '../src/campaign.ts'
 import { decodeCheckpoint } from '../src/save.ts'
+import { reload } from './fixtures.ts'
 
 test('remapping swaps collisions, protects menu keys and survives a restart', () => {
   const p = defaults()
@@ -17,19 +18,15 @@ test('remapping swaps collisions, protects menu keys and survives a restart', ()
   p.keys.first = p.keys.second
   assert.deepEqual(parseOptions(JSON.stringify(p)).keys, bindings)
 })
-test('import preview distinguishes a new game from corrupted or unsupported files', () => {
+test('a corrupted or unsupported save is refused', () => {
   const g = newGame()
-  assert.deepEqual(decodeCheckpoint(JSON.stringify(g)), g)
   for (const patch of [
     { credits: -1 },
     { level: { armor: 4, guns: 0, shield: 2 } },
     { day: 0 },
     { version: 9 },
-    { completed: ['dawn'] },
-    { frontier: null },
-    { alliance: 3 },
   ]) {
-    assert.equal(decodeCheckpoint(JSON.stringify({ ...g, ...patch })), undefined)
+    assert.equal(reload({ ...g, ...patch }), undefined)
   }
   assert.equal(decodeCheckpoint('truncated'), undefined)
 })

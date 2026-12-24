@@ -325,7 +325,7 @@ export function callIn(b: Battle, i: number) {
     b.event = who + ' put a crew aboard. +' + (b.hp - before) + ' hull' + (broken >= 0 ? ', and ' + rooms[broken].name + ' is working again.' : '.')
   } else hit(b, 5, 'a' + i, -1, true)
 }
-function advanceTarget(b: Battle) {
+export function advanceTarget(b: Battle) {
   // One down, one to go. The loaders have had time to find a spare.
   if (b.enemies.length > 1 && b.enemies.some((e) => e.hp > 0 && !e.captured)) b.ammo++
   if (b.paired) relieve(b)
@@ -346,7 +346,7 @@ export function embark(b: Battle) {
 }
 const the = (r: Room) => ({ Guns: 'guns', Shields: 'shields', Engines: 'engines', Bridge: 'bridge' })[r.name]
 // Shields first, one point each. What gets past comes off the hull and breaks the room.
-function hit(b: Battle, damage: number, from: string, at: number, torpedo = false, slot = -1, offerBoarding = true) {
+export function hit(b: Battle, damage: number, from: string, at: number, torpedo = false, slot = -1, offerBoarding = true) {
   const e = b.enemies[b.index]
   if (!e || e.hp <= 0) return
   const stopped = torpedo ? 0 : Math.min(slot>=0 ? arsenal[slot].shield : damage, e.shield)
