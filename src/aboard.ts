@@ -229,7 +229,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
       (m.path.length > 2 ? '' : unpicked(g, id)
         ? choices(m.path, m.path.length).map((key, i) => { const [title, effect] = talentInfo(id, key); return skill(title, effect, 'Learn this one', 'train:' + i) }).join('')
         : `<div class="skill locked"><b>Next skill</b><span>${m.xp} of ${ranks[m.path.length + 1].xp} experience</span></div>`)
-    const ace = m.rank > 1 ? skill(signatures[id].name, signatures[id].detail.replaceAll('Ranger', 'Coyote'), 'Once a job') : ''
+    const ace = m.rank > 1 ? skill(signatures[id].name, signatures[id].detail.replaceAll('Ranger', 'Coyote'), m.xp >= 260 ? 'Twice a job' : 'Once a job') : ''
     const place = id === Brack ? 'Always goes across' : recovery(g, id) ? 'In the sickbay. Back after one job' : going.includes(id) ? 'Going across' : ''
     const swaps = place ? `<p>${place}.</p>` : `<p>Staying aboard. Send across instead of</p><div class="swaps">${[...g.roster.slots, t.fourth].filter((i) => i > 0).map((i) => btn('t-team:' + i, profiles[i].name, 'plain')).join('')}</div>`
     const aim = (v: number) => (v < 0 ? '−' : '+') + Math.abs(v)

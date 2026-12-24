@@ -273,28 +273,28 @@ export const talks: Record<number, Gap> = {
       }),
       [Hask]: ({ truth }) => ({
         lines: truth === 'truth'
-          ? [[Hask, 'He signed a thing he should not have signed.'], [Hask, 'I fired a thing I should not have fired. I find that I cannot hate him.']]
-          : [[Hask, 'Moth asked me what the bounty is for. I said that I did not know.'], [Hask, 'I am a poor liar, Captain. He thanked me.']],
+          ? [[Hask, 'Vance signed a bury order he should’ve burned.'], [Hask, 'I pulled the trigger at Palisade. Hard to spit on him when my own hands aren’t clean.']]
+          : [[Hask, 'Moth asked what the bounty’s for. Told him I didn’t know.'], [Hask, 'I’m a lousy liar, Captain. He didn’t push it.']],
         replies: truth === 'truth' ? [
-          { say: 'I’ve been trying to.', back: [[Hask, 'I would not hurry. It keeps.']] },
-          { say: 'He could have said.', back: [[Hask, 'He sent for you, at the end. That was him saying.']] },
+          { say: 'I’ve been trying to hate him all week.', back: [[Hask, 'Don’t rush it. Grudges keep fine in cold storage.']] },
+          { say: 'He could have told me straight.', back: [[Hask, 'He keyed his beacon for you at the end. That was him telling you.']] },
         ] : [
-          { say: 'He pulled me out of a fire.', back: [[Hask, 'Yes. And now he has put you in one.']] },
-          { say: 'I’ll tell them when it’s done.', back: [[Hask, 'I said that about Palisade. I said it for six years.']] },
+          { say: 'He dragged me out of a fire on Virilon.', back: [[Hask, 'Aye. And dropped you straight into a bigger one.']] },
+          { say: 'I’ll tell the crew once this job’s done.', back: [[Hask, 'Told myself that after Palisade. Six years went by.']] },
         ],
       }),
       [Psalm]: () => ({
-        lines: [[Psalm, 'I read the names last night. All of them. It took until morning.'], [Teller, 'Even the ones who shot at us?'], [Psalm, 'They did not have anybody else to do it.']],
+        lines: [[Psalm, 'Read the casualty roll until shift change. Every name on the dock.'], [Teller, 'Even the marines who shot at us?'], [Psalm, 'Nobody else was going to read theirs.']],
         replies: [
-          { say: 'Read mine, if it comes to it.', back: [[Psalm, 'I would sooner stand in the way.']] },
-          { say: 'Who asked you to?', back: [[Psalm, 'My church did, once. It is still talking. I have put it on the wall.']] },
+          { say: 'Read mine too, if my luck runs out.', back: [[Psalm, 'Rather take the slug in front of you first.']] },
+          { say: 'Who taught you that litany?', back: [[Psalm, 'My old order. Their chapel hulk’s still broadcasting—pinned it to the board.']] },
         ],
       }),
       [Moth]: () => ({
-        lines: [[Moth, 'If somebody’s owed forty credits, and they’re a raider, does it still count?'], [Dutch, 'Do you want it to count?'], [Moth, 'I think I do. It’s horrible.']],
+        lines: [[Moth, 'If you owe forty credits to a raider who tried to space you, does it still count?'], [Dutch, 'You itching to pay him or shoot him?'], [Moth, 'Pay him, weirdly. Drives me mad.']],
         replies: [
-          { say: 'It counts.', back: [[Moth, 'I knew you’d say that. I’ve already got my coat on.']] },
-          { say: 'I’ll lend you it.', back: [[Moth, 'Then I’d owe you forty credits!'], [Dutch, 'He’s learning.']] },
+          { say: 'Settle your debts. Keeps the air clean.', back: [[Moth, 'Knew you’d say that. Gear’s already by the lock.']] },
+          { say: 'I’ll front you the forty.', back: [[Moth, 'Then I’d owe you forty!'], [Dutch, 'Kid’s finally learning maths.']] },
         ],
       }),
     },
@@ -303,50 +303,50 @@ export const talks: Record<number, Gap> = {
     order: ['supper', Tally, Moth, Grist, Dutch], done: { [Tally]: 'tale-stock', [Grist]: 'tale-repo', [Dutch]: 'tale-first' },
     scenes: {
       supper: ({ ledger, truth }) => ledger === 'leaked' ? {
-        lines: [[Moth, 'My mum’s heard it! I’ve got a letter! I didn’t know she knew where I was.'], [Hask, 'The Krell courts say that it is a forgery. They said it very quickly.'], [Juno, 'That’s how you know.']],
+        lines: [[Moth, 'Half the frontier’s heard Tally’s broadcast! Even got a wire from my mum.'], [Hask, 'Krell Admiralty called the ledger a Directorate fake within ten minutes.'], [Juno, 'Which means every word hit home.']],
         replies: [
-          { say: 'What does your mum say?', back: [[Moth, 'She says sit up straight.']] },
-          { say: 'Somebody’ll come for us now.', back: [[Dutch, 'Somebody was always coming for us, love.']] },
+          { say: 'What did your mum wire?', back: [[Moth, 'Told me to keep my head down and send rent.']] },
+          { say: 'Navies’ll be gunning for us now.', back: [[Dutch, 'They were already gunning for us. At least now we know why.']] },
         ],
       } : {
-        lines: [[Moth, 'We’re rich! Are we rich?'], truth === 'buried' ? [Juno, 'That’s two things you’re not telling people, Captain.'] : [Juno, 'One admiral’s got it. I hope she can read.'], [Hask, 'My people are still dying of those crates. I only mention it.']],
+        lines: [[Moth, 'Twelve hundred credits! We actually flush for once?'], truth === 'buried' ? [Juno, 'That’s two dirty secrets you’ve pocketed now, Captain.'] : [Juno, 'One admiral knows the truth. Hope she actually reads past page one.'], [Hask, 'My clans are still dying to those rigged crates, Captain.']],
         replies: [
-          { say: 'Wray can stop her half of it.', back: [[Hask, 'Then half of us will be grateful.']] },
-          { say: 'We needed the guns.', back: [[Moth, 'They’re really good guns.'], [Hask, 'Yes. They always are.']] },
+          { say: 'Wray can choke off her half of the shipments.', back: [[Hask, 'Half a ceasefire’s still a slaughter for the other half.']] },
+          { say: 'We needed the gun refit to stay alive.', back: [[Moth, 'Loaders do cycle fast now.'], [Hask, 'Weapons always justify themselves.']] },
         ],
       },
       [Tally]: () => ({
-        lines: [[Tally, 'I have been asked to put my things in a locker. I do not have things.'], [Moth, 'You can have my hat.'], [Tally, 'One hat. Thank you. I will start a list.']],
+        lines: [[Tally, 'Quartermaster gave me a personal locker. I own zero personal items.'], [Moth, 'Take my spare cap.'], [Tally, 'Item one: cloth cap, oil-stained. Inventory opened.']],
         replies: [
-          { say: 'You can have two hats.', back: [[Tally, 'Two. That is a wardrobe.']] },
-          { say: 'What was it like over there?', back: [[Tally, 'Quiet. I was employee of the year. There was one employee.']] },
+          { say: 'Keep a wrench in there too.', back: [[Tally, 'Item two: spanner. Almost looks lived in.']] },
+          { say: 'What was life like on that carrier?', back: [[Tally, 'Quiet. Nine years of double-entry books and zero conversation.']] },
         ],
       }),
       [Moth]: ({ truth }) => truth === 'truth' ? {
-        lines: [[Moth, 'Would you have told us about him? If Juno hadn’t been there?'], [Dutch, 'Moth.'], [Moth, 'I’m only asking!']],
+        lines: [[Moth, 'Be honest—would you have told us about Vance if Juno hadn’t cracked the slate?'], [Dutch, 'Drop it, Moth.'], [Moth, 'Just asking!']],
         replies: [
-          { say: 'No. Probably not.', back: [[Moth, 'That’s what I said! Dutch, you owe me five credits.']] },
-          { say: 'I’d have got round to it.', back: [[Dutch, 'He’d have gone and sat in the hold for a week.']] },
+          { say: 'Probably not. Sat on it too long as it was.', back: [[Moth, 'Ha! Dutch, you owe me five credits.']] },
+          { say: 'Would’ve got it out eventually.', back: [[Dutch, 'Sure—after a week sulking in the cargo bay.']] },
         ],
       } : {
-        lines: [[Moth, 'There isn’t a bounty, is there?'], [Moth, 'It was him. Vance. He signed it. AX-4 told me. I only had to ask nicely.']],
+        lines: [[Moth, 'Cut the bounty talk, Captain.'], [Moth, 'Vance signed the Post Forty bury order. AX-4 pulled the hash off the cache.']],
         replies: [
-          { say: 'I should have said.', back: [[Moth, 'Yeah. I’d have sooner had that than the bounty.']] },
-          { say: 'Who else knows?', back: [[Moth, 'Everybody. We’ve been waiting for you to tell us. We had a table picked out.']] },
+          { say: 'Should’ve told you all myself.', back: [[Moth, 'Yeah. Would’ve taken the truth over a rigged payout.']] },
+          { say: 'Who else knows?', back: [[Moth, 'Whole mess. Been waiting to see if you’d own up.']] },
         ],
       },
       [Grist]: () => ({
-        lines: [[Grist, 'I read the ledger. Four of the crates went to Ward Nine.'], [Teller, 'To a hospital?'], [Grist, 'I signed for them. I remember thinking how light they were.']],
+        lines: [[Grist, 'Checked the ledger entries. Four black-glass crates went straight to Ward Nine.'], [Teller, 'To a military hospital?'], [Grist, 'I signed the manifest myself. Remember thinking how light they were.']],
         replies: [
-          { say: 'You didn’t know.', back: [[Grist, 'No. I have written that down as well. It does not take up much room.']] },
-          { say: 'What was in them?', back: [[Grist, 'I believe that they became my arms, Captain.']] },
+          { say: 'No way you could’ve known what was inside, Grist.', back: [[Grist, 'Still signed it. That stays in my log.']] },
+          { say: 'What did they build out of those crates?', back: [[Grist, 'Pretty sure they bolted it into my gun arms, Captain.']] },
         ],
       }),
       [Dutch]: () => ({
-        lines: [[Dutch, 'Thirty years of mines. I’ve cleared every one of mine but the first.'], [Moth, 'Why not the first?'], [Dutch, 'Because then I’d be done.']],
+        lines: [[Dutch, 'Thirty years sweeping orbital mines. Pulled every one I ever laid except the first.'], [Moth, 'Why leave number one?'], [Dutch, 'Because once it’s disarmed, I’m officially retired.']],
         replies: [
-          { say: 'You’ll never be done. We’re a mess.', back: [[Dutch, 'That’s the nicest thing you’ve ever said to me.']] },
-          { say: 'Where is it?', back: [[Dutch, 'It’s on the wall, love. I put a little cross on it.']] },
+          { say: 'You’ll never retire on this ship—too much junk left to blow up.', back: [[Dutch, 'Sweetest thing any skipper’s ever told me.']] },
+          { say: 'Where’s the old yard?', back: [[Dutch, 'Pinned it on the job board. Marked with a grease cross.']] },
         ],
       }),
     },
@@ -355,39 +355,39 @@ export const talks: Record<number, Gap> = {
     order: ['supper', Sira, Vohn, Juno, Hask], done: {},
     scenes: {
       supper: () => ({
-        lines: [[Moth, 'I keep thinking we’re due back in port.'], [Teller, 'We’re not, Moth.'], [Grist, 'I do not have a book that is big enough.']],
+        lines: [[Moth, 'Keep waiting for Sira to plot the jump back to Halfway.'], [Teller, 'There’s nothing left to dock at, Moth.'], [Grist, 'Nine thousand souls. Not enough ink on this ship to list them.']],
         replies: [
-          { say: 'It did that because of us.', back: [[Dutch, 'It did that because of it. Don’t you dare do its job for it.']] },
-          { say: 'Nobody has to stay for this.', back: [[Moth, 'There’s nowhere else to go.'], [Teller, 'And we wouldn’t.']] },
+          { say: 'That black ship burned them because of us.', back: [[Dutch, 'Don’t do the bastard’s job for him. It pulled that trigger, not you.']] },
+          { say: 'Anyone wants off at the next beacon, say so now.', back: [[Moth, 'Nowhere left to run to.'], [Teller, 'And we’re not leaving the job half-done.']] },
         ],
       }),
       [Sira]: () => ({
-        lines: [[Sira, 'He wrote the recipe down for me once. It just says “eggs”.'], [Hask, 'How many eggs?'], [Sira, 'It doesn’t say. That’s what was wrong with it.']],
+        lines: [[Sira, 'Found Dovi’s burnt recipe scrap in my coat pocket. Just says “eggs and rum”.'], [Hask, 'No quantities?'], [Sira, 'None. Explains why his baking tasted like hull sealant.']],
         replies: [
-          { say: 'What was he like?', back: [[Sira, 'Loud. He’d have hated this. Everybody being quiet.']] },
-          { say: 'Are you going to make one?', back: [[Sira, 'I’m going to make it badly. It’s how he’d want it.']] },
+          { say: 'Halfway won’t be the same without him.', back: [[Sira, 'Halfway’s ash, Captain. And I want the thing that lit it dead.']] },
+          { say: 'Keep the scrap, Sira.', back: [[Sira, 'Going in my flight jacket till this war’s buried.']] },
         ],
       }),
       [Vohn]: ({ choice }) => ({
-        lines: [[Vohn, 'I had forty ships. Now I have a bunk, and a blanket with a duck on it.'], [Teller, 'It’s the clean one.'], choice === 'stayed' ? [Vohn, 'Sarro told me you go back for people. I said nobody does.'] : [Vohn, 'You pulled out a Krell war-chief. Why?']],
+        lines: [[Vohn, 'Yesterday I led forty Krell warships. Today I’ve got a bare bunk and ration stew.'], [Teller, 'Eat it hot—that’s the best it gets.'], choice === 'stayed' ? [Vohn, 'Sarro told me you risked your hull to pull him off Redline. Thought he was lying.'] : [Vohn, 'You dragged a Krell war-chief out of a dead pod. Why?']],
         replies: [
-          { say: 'We had a spare duck.', back: [[Vohn, 'Hm. I will stay until I understand that.']] },
-          { say: 'I need somebody who’s fought them.', back: [[Vohn, 'I have not fought them. I have been hit by them. Next time I will fight them.']] },
+          { say: 'You hate those black ships as much as we do.', back: [[Vohn, 'More. I watched them gut my flagship without breaking stride.']] },
+          { say: 'Need a commander who’s traded broadsides with them.', back: [[Vohn, 'I didn’t trade—I got butchered. Next time we hit back together.']] },
         ],
       }),
       // What it's all for, and what it'll take. Whichever way he says it.
       [Juno]: () => ({
-        lines: [[Juno, 'It called us a field. It isn’t looking after the war. It’s growing it.'], [Moth, 'Growing it for what?'], [Juno, 'Harvest. All three sides, once we’re worn out enough.']],
+        lines: [[Juno, 'It called the sector a field. It isn’t policing this war—it’s farming us.'], [Moth, 'Farming us for what?'], [Juno, 'Harvest. Bleed all three empires dry, then sweep up the scraps.']],
         replies: [
-          { say: 'Then we stop it.', back: [[Vohn, 'One navy cannot. Nor can two.'], [Juno, 'That’s all of them, then. Who’s going to ask?']] },
-          { say: 'We need all three navies.', back: [[Vohn, 'Nobody has ever had two in one room.'], [Juno, 'Then I’ll find a bigger room.']] },
+          { say: 'Then we break the reaper first.', back: [[Vohn, 'One navy can’t crack that hull. Nor two.'], [Juno, 'Takes all three, then. Who’s mad enough to call ’em?']] },
+          { say: 'We need all three navies on one frequency.', back: [[Vohn, 'Never seen two of us in one room without blood on the deck.'], [Juno, 'Guess we’re about to try.']] },
         ],
       }),
       [Hask]: () => ({
-        lines: [[Vohn, 'You are Hask. Of Palisade.'], [Hask, 'Yes.'], [Vohn, 'I signed your death warrant. It was a Tuesday.']],
+        lines: [[Vohn, 'Hask. Third Recon. Palisade.'], [Hask, 'Aye.'], [Vohn, 'I signed your execution warrant myself.']],
         replies: [
-          { say: 'Is this going to be a problem?', back: [[Vohn, 'I have no navy, no court and no pen. No.']] },
-          { say: 'Hask’s one of mine now.', back: [[Hask, 'I have been his for years, War-Chief. The food is worse.']] },
+          { say: 'Going to be a problem in my mess?', back: [[Vohn, 'No court, no fleet, no executioner left. Forget it.']] },
+          { say: 'Hask wears our patch now.', back: [[Hask, 'Been his problem for years, War-Chief. Rations are worse, too.']] },
         ],
       }),
     },

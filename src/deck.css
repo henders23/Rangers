@@ -615,3 +615,20 @@ body.coyotes #ui .lean .tile.special:not(.marked) span {
   background: #1e1b16;
   outline: 0;
 }
+/* Whatever's special about them goes beside the trigger, not on top of it. */
+.lean .deeds .lead {
+  flex: 1.25 1 0;
+  display: flex;
+  gap: 7px;
+  min-height: 0;
+}
+.lean .deeds .lead:empty {
+  display: none;
+}
+.lean .deeds .lead > button {
+  flex: 1;
+}
+body.coyotes #ui .lean .crewbar .lead .primary {
+  font-size: 24px;
+  background: #f26437;
+}

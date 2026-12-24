@@ -232,7 +232,7 @@ import { assignDuty, duties, fit as spareHand, hearOut, knock, onWatch, posted, 
 import { duePromotion, eligible, leadership, leads, medals, met, overlooked, pasts, pay, promote, relieve, vacancies } from './roster.ts'
 import { expired, mortarPower, ranged, pinPower, splash } from './tactics.ts'
 import { account, plightReport, plightStakes, terms, sideReport, bond, endow, friends, callers, fundPrice, gifts, name as reputationName, names, raise, ransom, recall, aside, reckoning, reckonings, refuses, remark, settle as answer, steadiness, type Option, type Reckoning } from './conduct.ts'
-import { canExecute, canFinish, canTake, finish as wrap } from './tactics.ts'
+import { canExecute, canFinish, canHeal, canTake, crossfired, finish as wrap } from './tactics.ts'
 import {
   classes,
   callSign,
@@ -779,7 +779,7 @@ const orderLeft = (b: Battle) => (b.clean ? 'next volley' : b.doors || b.ghost |
 function rivalLine(t: Tactical) {
   const e = t.units.find((v) => v.role === adjuster && v.hp && !v.yielded)
   if (e && spotted(t, e.pos)) return '<div class="waveReadout crane">' + icon(Users) + (quits(e) ? t.elusive ? 'Crane leaves next turn' : e.suppressed ? 'Crane · Pinned. End the turn and she gives up' : 'Crane leaves next turn. Pin her' : 'Crane · Leaves at ' + Math.floor(e.max * 0.4) + ' HP' + (t.elusive ? '' : '. Pin her')) + '</div>'
-  return t.wise ? '<div class="waveReadout crane" title="' + filed[t.wise].done + '">' + icon(Users) + { grenade: 'They get down · Grenades −2', watch: 'They know your angles · Overwatch −20', melee: 'They hit back · Melee costs you 2 HP', long: 'They keep moving · −15 aim past 6 tiles' }[t.wise] + '</div>' : ''
+  return t.wise ? '<div class="waveReadout crane" title="' + filed[t.wise].done + '">' + icon(Users) + (g.tale ? 'Caretaker adapted · ' : '') + { grenade: 'They get down · Grenades −2', watch: 'They know your angles · Overwatch −20', melee: 'They hit back · Melee costs you 2 HP', long: 'They keep moving · −15 aim past 6 tiles' }[t.wise] + '</div>' : ''
 }
 // Somebody's keeping notes.
 function rivalBrief(m: Mission) {
@@ -2687,9 +2687,15 @@ function playFilm(now: number) {
   hud.classList.toggle('open', shot.split > 0.9)
   who.textContent = shot.actor
   mark.textContent = shot.target
-  hud.querySelector('strong')!.textContent = shot.outcome
-  hud.style.setProperty('--progress', String(shot.progress))
   const cue = shot.cue
+  const sfx = g.tale && shot.outcome
+    ? (cue.kind === 'blast' ? (cue.grenade ? 'KRAK!' : 'THOOM!')
+      : cue.kind === 'fire' && cue.attack === 'melee' && cue.down ? 'SLAM!'
+      : cue.kind === 'fire' && cue.attack === 'suppress' ? 'BRRRT!'
+      : shot.outcome)
+    : shot.outcome
+  hud.querySelector('strong')!.textContent = sfx
+  hud.style.setProperty('--progress', String(shot.progress))
   const once = (mark: string, u: number, sound: () => void) => {
     const id = shot.index + mark
     if (shot.u < u || f.sounded.has(id)) return
@@ -2915,7 +2921,7 @@ function renderTactics(t: Tactical) {
         ${affected.map((v) => `<div class="impact ${v.hostile ? '' : 'risk'}">${v.name}<b>−${preview.damage.get(v.pos)} HP${preview.damage.get(v.pos)! >= v.hp ? ' · DOWN' : ''}</b></div>`).join('')}
         ${btn(aimMode + ':' + blastTarget, warning ? 'Confirm friendly fire' : aimMode === 'grenade' ? 'Throw grenade' : 'Detonate tank', 'full primary' + (warning ? ' danger' : ''))}` : ''}
       ${btn('cancelAim', 'Cancel [Esc]', 'full secondary')}</div>`
-    : `${lean ? living(t, true).length ? btn('aim:shoot', icon(Crosshair) + (best ? 'Fire' : u.ap ? 'No shot from here' : 'No actions left'), 'primary full', !best, 'F') : '' : best ? btn('shoot:' + t.units.indexOf(best[1]), icon(Crosshair) + ' Shoot ' + best[1].name + ' · ' + best[0] + '%', 'primary full', false, shotDamage(t, u, best[1]) + ' damage · 1 AP · Or click any red target') : g.tale && !tutor ? '' : btn('shoot:-1', icon(Crosshair) + (u.ap ? ' No shot from here' : ' No AP left'), 'secondary full', true)}${u.ace ? btn(sig.aim ? 'aim:ace' : 'ace', icon(Star) + sig.name + (u.ace > 1 ? ' ×2' : '') + ' [' + keyName('ace') + ']', 'secondary full ace', !canAce(t), sig.detail.replaceAll('Ranger', 'Coyote') + (sig.free ? ' · Free' : ' · 1 AP') + (canAce(t) ? '' : !u.ap && !sig.free ? ' · No AP left' : ' · Nothing here to use it on yet') + ' · Once a job' + (u.ace > 1 ? ', and once more' : '')) : ''}${g.tale && !tutor ? '' : `<div class="combatTools">
+    : `${lean ? '<div class="lead">' : ''}${lean ? living(t, true).length ? btn('aim:shoot', icon(Crosshair) + (best ? 'Fire' : u.ap ? 'No shot from here' : 'No actions left'), 'primary full', !best, 'F') : '' : best ? btn('shoot:' + t.units.indexOf(best[1]), icon(Crosshair) + ' Shoot ' + best[1].name + ' · ' + best[0] + '%', 'primary full', false, shotDamage(t, u, best[1]) + ' damage' + (crossfired(t, u, best[1]) ? ' · Crossfire' : '') + (best[1].marked ? ' · Marked' : '') + ' · 1 AP · Or click any red target') : g.tale && !tutor ? '' : btn('shoot:-1', icon(Crosshair) + (u.ap ? ' No shot from here' : ' No AP left'), 'secondary full', true)}${u.ace ? btn(sig.aim ? 'aim:ace' : 'ace', icon(Star) + sig.name + (u.ace > 1 ? ' ×2' : '') + (lean ? '' : ' [' + keyName('ace') + ']'), 'secondary full ace', !canAce(t), sig.detail.replaceAll('Ranger', 'Coyote') + (sig.free ? ' · Free' : ' · 1 AP') + (canAce(t) ? '' : !u.ap && !sig.free ? ' · No AP left' : ' · Nothing here to use it on yet') + ' · Once a job' + (u.ace > 1 ? ', and once more' : '')) : ''}${lean ? '</div>' : ''}${g.tale && !tutor ? '' : `<div class="combatTools">
       ${btn('aim:grenade', icon(Flame) + (u.grenade ? 'Grenade' + (u.spare ? ' × ' + (u.spare + 1) : '') + ' [' + keyName('grenade') + ']' : 'Spent'), 'secondary full', !u.grenade || !u.ap, (u.role === 'Sapper' ? 'Two' : 'One') + ' per mission · ' + fragPower(t) + ' damage in a 3 × 3 area · 1 AP')}
       ${btn('aim:break', icon(Crosshair) + 'Break [' + keyName('break') + ']', 'secondary full', !t.cover.some((p) => canBreak(t, p)), 'Destroy cover or detonate a fuel tank · 1 AP')}
       ${btn('aim:suppress', icon(Zap) + 'Suppress [' + keyName('suppress') + ']', 'secondary full', !t.units.some((v) => canSuppress(t, v)), 'Pin an enemy and reduce aim for one turn' + (pinPower(u) ? ' · ' + pinPower(u) + ' damage' : '') + ' · 1 AP')}
@@ -2923,7 +2929,8 @@ function renderTactics(t: Tactical) {
     </div>`}`
   // The new campaign keeps to what you can press right now. Shoot, Grenade, Overwatch and Brace stay put.
   const order = (id: string, label: string, key: string, disabled: boolean, note: string) => btn(id, label, 'secondary full', disabled, note + ' · 1 action' + (!key ? '' : ' · ' + key))
-  const wounded = () => u.role === 'Medic' && t.meds && t.units.some((x) => x.hp && !x.hostile && x.hp < x.max) ? order('heal', icon(HeartPulse) + 'Patch up ×' + t.meds, '', !u.ap || !t.medkit, 'Patches up whoever’s worst hurt') : ''
+  const wounded = () => t.meds && (u.role === 'Medic' ? t.units.some((x) => x.hp && !x.hostile && x.hp < x.max) : canHeal(t))
+    ? order('heal', icon(HeartPulse) + (u.role === 'Medic' ? 'Patch up ×' : 'Field dressing ×') + t.meds, '', !canHeal(t), u.role === 'Medic' ? 'Patches up whoever’s worst hurt' : 'Bandages self or an adjacent Coyote for 3 HP') : ''
   // With nobody left to fight, there's nothing to do but leave.
   const orders = () => !living(t, true).length ? [wounded()].filter(Boolean) : [
     order('aim:grenade', icon(Flame) + 'Grenade' + (u.spare ? ' ×' + (u.spare + 1) : ''), keyName('grenade'), !u.grenade || !u.ap, fragPower(t) + ' damage in a 3 × 3 area'),
@@ -3112,7 +3119,7 @@ function renderTactics(t: Tactical) {
     <div class="combatTools${u.role === 'Medic' ? ' three' : ''}">
     ${btn('watch', icon(Eye) + 'Overwatch [' + keyName('watch') + ']', 'secondary full', !u.ap || !living(t, true).length, 'Spend remaining AP for up to ' + reactionShots(u) + ' reaction shots')}
     ${btn('guard', icon(Shield) + 'Brace [' + keyName('guard') + ']', 'secondary full', !u.ap || u.guard, guardBonus(u) + '% harder to hit until your next turn. Halves mortar damage')}
-    ${u.role === 'Medic' ? btn('heal', 'Patch up · ' + t.meds, 'secondary full', !u.ap || !t.medkit || !t.meds || !t.units.some((x) => x.hp && !x.hostile && x.hp < x.max), 'Patch up whoever’s worst hurt. ' + t.meds + ' left') : ''}
+    ${u.role === 'Medic' || canHeal(t) ? btn('heal', (u.role === 'Medic' ? 'Patch up · ' : 'Field dressing · ') + t.meds, 'secondary full', !canHeal(t), (u.role === 'Medic' ? 'Patch up whoever’s worst hurt. ' : 'Bandage self or adjacent Coyote (+3 HP). ') + t.meds + ' left') : ''}
     </div>
     </div>
     ${btn('end', 'End turn [' + keyName('end') + '] ' + icon(ArrowRight), 'primary full')}</div>`

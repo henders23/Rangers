@@ -1,7 +1,7 @@
-import { cuts, drawn, pane, say, scene, wire, type Beat } from './pages.ts'
+import { cuts, drawn, focus, pane, say, scene, wire, type Beat } from './pages.ts'
 
 // The comics for Missions 7 to 9. missions.ts says when each one plays.
-// Only the start of Mission 7 is drawn. The rest is two people talking, or a line over a picture.
+// Missions 7 and 8, and all of Mission 9 except two panels of drift, are drawn.
 // Swap a beat for a drawn page when there's one to swap it for. The words can stay as they are.
 const Brack = 0, Hask = 1, Teller = 2, Grist = 3, Sira = 4, AX4 = 5, Dutch = 6, Juno = 9, Moth = 10, Yale = 12, Tally = 13, Vohn = 14
 export const clement = 'Brother Clement', assessor = 'The Assessor', wray = 'Admiral Wray', pell = 'Major Pell', rusk = 'Captain Rusk', caretaker = 'The caretaker'
@@ -23,156 +23,144 @@ export const forge: Beat[] = [
       wire(1290, 50, 270, 'We’re not with them.'),
       say(1285, 160, 275, 'THAT IS WHAT THEY WOULD SAY.', [1225, 195])),
   ]),
-  { cast: [Sira, Brack], lines: [
-    [Sira, 'So they’re both going to shoot at us.'],
-    [Brack, 'Makes a change from taking turns.'],
-  ] },
+  scene('bothsides', 'Sira turns back from the helm and Brack leans on the rail while Clean Hands ships and Star-Forge turrets both open fire outside.',
+    say(70, 50, 500, 'So they’re both going to shoot at us.', [405, 345]),
+    say(930, 50, 520, 'Makes a change from taking turns.', [1175, 250])),
 ]
 
 // The forge lets them in, and finds out why it's dying.
 export const furnace: Beat[] = [
-  { cast: [Juno, assessor], lines: [
-    [Juno, 'Somebody’s bleeding your reactor. Look at the numbers.'],
-    [assessor, 'WE HAVE LOOKED. THE NUMBERS ARE FINE.'],
-    [Juno, 'It’s the numbers that are lying to you.'],
-  ] },
-  { cast: [Tally, assessor], lines: [
-    [Tally, 'You have mended eleven ships that you never built. I have the invoices.'],
-    [assessor, 'WHO IS THIS?'],
-    [Tally, 'I used to work for you.'],
-  ] },
-  { cast: [assessor, Brack], lines: [
-    [assessor, 'THERE IS SOMETHING IN THE CONTROLS.'],
-    [Brack, 'Since when?'],
-    [assessor, 'IT SAYS “SINCE ALWAYS”.'],
-  ] },
+  ...drawn([
+    pane('bleeding', 'Juno taps a cracked reactor terminal in the smoky Star-Forge control room while the towering Assessor watches motionless.', cuts.bigRight[0],
+      say(30, 32, 330, 'Somebody’s bleeding your reactor. Look at the numbers.', [215, 165]),
+      say(350, 342, 282, 'WE HAVE LOOKED. THE NUMBERS ARE FINE.', [452, 278]),
+      say(30, 355, 295, 'It’s the numbers that are lying to you.', [195, 285])),
+    pane('invoices', 'Little clerk robot Tally holds up a long ribbon of paper invoices, looking way up at the baffled Assessor.', cuts.bigRight[1],
+      say(32, 472, 315, 'You have mended eleven ships that you never built. I have the invoices.', [205, 665]),
+      say(468, 474, 164, 'WHO IS THIS?', [412, 548]),
+      say(32, 795, 235, 'I used to work for you.', [195, 755])),
+    pane('controls', 'Black alien glass creeps through the Star-Forge reactor console as the Assessor shines its lamp on it and Brack squints down.', cuts.bigRight[2],
+      say(680, 38, 290, 'THERE IS SOMETHING IN THE CONTROLS.', [945, 190]),
+      say(1305, 42, 240, 'Since when?', [1345, 285]),
+      say(1035, 175, 260, 'IT SAYS “SINCE ALWAYS”.', [1000, 215])),
+  ]),
 ]
 
 // The first ally, and what it costs. Ends on who pays.
 export const price: Beat[] = [
-  { cast: [assessor, Brack], lines: [
-    [assessor, 'THE COLLECTIVE WILL FIGHT BESIDE YOU.'],
-    [Brack, 'Good.'],
-    [assessor, 'THERE IS A FORM.'],
-  ] },
-  { cast: [assessor, Grist], lines: [
-    [assessor, 'THAT UNIT HAS COUNTED EVERY WOUNDED PERSON IT EVER MET.'],
-    [Grist, 'Yes. It is a long book.'],
-    [assessor, 'WE HAVE NEVER COUNTED. WE WOULD LIKE TO BORROW IT.'],
-  ] },
-  { cast: [Teller, Brack], lines: [
-    [Teller, 'They want to borrow Grist?'],
-    [Brack, 'That, or a quarter of what we earn.'],
-    [Teller, 'Grist isn’t a ladder, Captain.'],
-  ] },
+  ...drawn([
+    pane('theform', 'The Assessor slides a thick brick of Collective paperwork out of its chest drawer toward a deadpan Brack.', cuts.bigRight[0],
+      say(272, 30, 232, 'THE COLLECTIVE WILL FIGHT BESIDE YOU.', [245, 100]),
+      say(512, 34, 120, 'Good.', [465, 132]),
+      say(30, 360, 225, 'THERE IS A FORM.')),
+    pane('borrow', 'The Assessor points inquisitively at Grist, who stands calmly in the forge gloom holding its battered ward book.', cuts.bigRight[1],
+      say(268, 468, 360, 'THAT UNIT HAS COUNTED EVERY WOUNDED PERSON IT EVER MET.', [235, 530]),
+      say(412, 792, 218, 'Yes. It is a long book.'),
+      say(30, 770, 330, 'WE HAVE NEVER COUNTED. WE WOULD LIKE TO BORROW IT.')),
+    pane('ladder', 'Teller steps up fiercely in front of Brack in Kestrel 9’s corridor while Grist waits quietly behind them with its book.', cuts.bigRight[2],
+      say(683, 40, 350, 'They want to borrow Grist?', [915, 250]),
+      say(1140, 40, 420, 'That, or a quarter of what we earn.', [1330, 245]),
+      say(683, 780, 395, 'Grist isn’t a ladder, Captain.', [915, 620])),
+  ]),
 ]
 
 // Mission 8, on the way in.
 export const ringcity: Beat[] = [
-  { picture: 'world-ring', caption: ['Castigon Ring.', 'Two million people, forty guns and one very good hotel.'] },
-  { cast: [Moth, Dutch], lines: [
-    [Moth, 'Castigon? Isn’t that where our door’s from?'],
-    [Dutch, 'Nobody mention the door, love.'],
-  ] },
-  { cast: [wray, Brack], lines: [
-    [wray, 'I’ve buried eleven thousand people this year, Captain. I’m tired.'],
-    [Brack, 'Then help me bury what did it.'],
-    [wray, 'I’m eight minutes out. Get the kettle on.'],
-  ] },
-  { cast: [Juno, Yale], lines: [
-    [Juno, 'The city’s guns are turning round. They’re pointing at Wray.'],
-    [Yale, 'They can’t. Somebody’d need the grid key.'],
-    [Juno, 'Who’s got the grid key?'],
-  ] },
-  { cast: [pell, Yale], lines: [
-    [pell, 'Corporal Yale. You left your door.'],
-    [Yale, 'Major Pell? What are you doing down there?'],
-    [pell, 'Tidying.'],
-  ] },
+  { picture: 'ringwindow', caption: ['Castigon Ring.', 'Two million people, forty guns and one very good hotel.'] },
+  ...drawn([
+    focus('50% 35%', pane('castigondoor', 'Moth grins and thumbs at the wooden hotel door riveted into Kestrel 9’s bulkhead while Dutch shushes him fiercely.', cuts.zigzag[0],
+      say(36, 34, 355, 'Castigon? Isn’t that where our door’s from?', [285, 160]),
+      say(560, 34, 355, 'Nobody mention the door, love.', [570, 195]))),
+    pane('kettle', 'Admiral Wray looks bone-tired on Kestrel 9’s scratched bridge screen while Brack listens with his tin mug.', cuts.zigzag[1],
+      say(966, 28, 342, 'I’ve buried eleven thousand people this year, Captain. I’m tired.', [1170, 150]),
+      say(1318, 32, 250, 'Then help me bury what did it.', [1415, 145]),
+      say(972, 346, 325, 'I’m eight minutes out. Get the kettle on.', [1180, 280])),
+    pane('turnguns', 'Juno points out the viewport in alarm beside Corporal Yale as Castigon Ring’s massive defence guns swivel outward.', cuts.zigzag[2],
+      say(32, 470, 325, 'The city’s guns are turning round. They’re pointing at Wray.', [215, 610]),
+      say(368, 470, 262, 'They can’t. Somebody’d need the grid key.', [445, 595]),
+      say(32, 795, 250, 'Who’s got the grid key?', [215, 735])),
+    focus('50% 35%', pane('tidying', 'Major Pell smiles faintly on the intercepted monitor as he turns the brass grid key while Corporal Yale stares in shock.', cuts.zigzag[3],
+      say(680, 474, 315, 'Corporal Yale. You left your door.', [1010, 580]),
+      say(1170, 474, 390, 'Major Pell? What are you doing down there?', [1335, 580]),
+      { at: [710, 685], width: 165, text: 'Tidying.', tail: [[840, 696], [840, 720], [980, 615]] })),
+  ]),
 ]
 
 // The key's out. Two of the guns haven't noticed.
 export const gridkey: Beat[] = [
-  { cast: [pell, Brack], lines: [
-    [pell, 'It never threatened me, you know. It only ever asked me to tidy up.'],
-    [Brack, 'You pointed a city at your own fleet.'],
-    [pell, 'Yes. It does look untidy, doesn’t it?'],
-  ] },
-  { cast: [Sira, Brack], lines: [
-    [Sira, 'Two of the guns are still awake. They’ve seen us.'],
-    [Brack, 'Good. Better us than her.'],
-  ] },
+  ...drawn([
+    pane('pellcuffed', 'Major Pell sits handcuffed in the wrecked gun-control room straightening papers while Captain Brack holds up the brass key and Corporal Yale watches from the blown doorway.', cuts.pair[0],
+      say(36, 36, 350, 'Never once threatened me, you know. Just asked me to keep order.', [200, 375]),
+      say(420, 36, 355, 'You aimed orbital guns at your own fleet, Pell.', [560, 260]),
+      say(36, 178, 285, 'Mutineers and deserters, Captain. Someone had to sweep up.', [185, 385])),
+    pane('twoguns', 'From inside Kestrel 9’s cockpit past Sira and Brack, two colossal Castigon Ring orbital guns swivel round with red targeting lamps aimed straight at the windscreen.', cuts.pair[1],
+      say(828, 38, 370, 'Two gun platforms ignored the shutoff. They’re tracking us now.', [1005, 385]),
+      say(1225, 38, 340, 'Good. Draw their fire off Wray’s hull.', [1395, 395])),
+  ]),
 ]
 
 // The second ally. Ends on what to do about Redline-9.
 export const bargain: Beat[] = [
-  { cast: [wray, Brack], lines: [
-    [wray, 'You kept my city standing. You can have every cruiser I’ve got.'],
-    [Brack, 'And what do you want?'],
-    [wray, 'Tell everybody that Redline-9 wasn’t my fault.'],
-  ] },
-  { cast: [Vohn, wray], lines: [
-    [Vohn, 'It was your fault. Six thousand of mine died there.'],
-    [wray, 'They were leaving. I gave the order to fire.'],
-    [Vohn, 'So we turned round. Four thousand of yours.'],
-  ] },
-  { cast: [Juno, Brack], lines: [
-    [Juno, 'There’s a second page. Two people signed the order about Post Forty.'],
-    [Brack, 'Vance. And who else?'],
-    [Juno, 'She was only a captain then.'],
-  ] },
+  scene('wraydeal', 'Inside Castigon Ring’s sandbagged hotel ballroom with cruisers outside the arched windows, Admiral Wray pours Captain Brack a cup of tea across a long bare table.',
+    say(52, 40, 475, 'You saved my docks. You can have every cruiser I can fuel.', [455, 370]),
+    say(1080, 40, 310, 'What’s the catch?', [1145, 395]),
+    say(465, 165, 465, 'Clear my name on Redline-9. Put it on the open band.', [525, 375])),
+  scene('facing', 'War-Chief Vohn leans across the bare ballroom table facing Admiral Wray, Krell warriors behind him and Directorate officers behind her, with Captain Brack watching between them.',
+    say(52, 36, 505, 'You ordered the volley! Six thousand of my blood burned there!', [535, 255]),
+    say(960, 36, 500, 'Your frigates broke formation. I fired to hold the lane.', [1135, 275]),
+    say(52, 182, 415, 'So we turned back and bled four thousand of yours.', [495, 310])),
+  scene('secondpage', 'Juno leans in close to show Captain Brack a glowing slate in the dim ballroom while Admiral Wray stands alone at the sandbagged window behind them.',
+    say(52, 38, 520, 'Hold on—there’s a second signature on the Post Forty bury order.', [765, 395]),
+    say(1135, 38, 390, 'Vance signed it. Who else?', [1180, 305]),
+    say(52, 174, 445, 'Wray. Back when she still had captain’s stripes.', [735, 440])),
 ]
 
 // Mission 9, on the way in.
 export const drift = (pact: 'shared' | 'lent'): Beat[] => [
-  { picture: 'world-drift', caption: ['The Citadel-Drift.', 'The oldest Krell fortress there is.', 'Somebody’s playing a drum in it.'] },
+  { picture: 'citadel', caption: ['The Citadel-Drift.', 'Oldest Krell stronghold on the rim.', 'Something inside is beating the war-drum.'] },
   pact === 'lent'
-    ? { cast: [Grist, Teller], lines: [
-      [Grist, 'I am back. They asked me for the number.'],
-      [Teller, 'And did you give it to them?'],
-      [Grist, 'I read them the names instead. It took nine days. Nobody left.'],
-    ] }
-    : { cast: [assessor, Tally], lines: [
-      [assessor, 'YOUR FIRST QUARTER HAS ARRIVED. IT IS FOUR CREDITS SHORT.'],
-      [Tally, 'I know. I wished to see if you would check.'],
-      [assessor, 'WE LIKE THIS ONE.'],
-    ] },
+    ? focus('50% 42%', scene('namesread', 'Grist sits hunched on a crate in Kestrel 9’s medbay holding its tattered ward notebook while Teller rests a quiet hand on Grist’s battered metal arm.',
+      say(48, 36, 520, 'I am back, Teller. The Collective asked for the final casualty count.', [535, 225]),
+      say(1070, 42, 365, 'Did you hand it over?', [970, 260]),
+      say(48, 172, 425, 'No. I read them every name instead. Nine days straight.', [520, 265])))
+    : scene('quarter', 'The Assessor blazes indignantly on a bulkhead monitor while little robot clerk Tally stands proudly beside a ledger and an open chest of coins.',
+      say(48, 36, 510, 'FIRST REMITTANCE RECEIVED. FOUR CREDITS SHORT.', [495, 305]),
+      say(1005, 40, 535, 'Deliberate. Wanted to see if your auditors still checked the pennies.', [985, 335]),
+      say(48, 166, 395, 'NOTED. DO NOT DO IT AGAIN.', [480, 330])),
   { cast: [rusk, Brack], lines: [
-    [rusk, 'I’m your envoy to the Krell. They asked for volunteers.'],
-    [Brack, 'And you volunteered?'],
-    [rusk, 'I was at lunch.'],
+    [rusk, 'Directorate envoy to the Krell clans. They asked for a volunteer.'],
+    [Brack, 'You put your hand up?'],
+    [rusk, 'Missed the briefing. Came back from mess with orders on my desk.'],
   ] },
   { cast: [Vohn, Hask], lines: [
-    [Vohn, 'Those are my own ships out there. They do not answer me.'],
-    [Hask, 'They are listening to something else, War-Chief.'],
+    [Vohn, 'Those are my old ironclads out there. Dead silent on every hail.'],
+    [Hask, 'They’re not ignoring you, War-Chief. Something else has the channel.'],
   ] },
 ]
 
 // The door of the War-Hall.
 export const warhall: Beat[] = [
-  { cast: [Vohn, Brack], lines: [
-    [Vohn, 'That is the war drum. It is only played when we are losing.'],
-    [Brack, 'Who’s playing it?'],
-    [Vohn, 'Nobody that I know.'],
-  ] },
-  { cast: [Hask, Teller], lines: [
-    [Hask, 'I can hear it from here. It is telling me to shoot all of you.'],
-    [Teller, 'Are you going to?'],
-    [Hask, 'No. I have been told to shoot people before.'],
-  ] },
+  ...drawn([
+    pane('drumdoor', 'War-Chief Vohn and Captain Brack stand small with rifles raised before a towering Krell iron-and-bone bulkhead door glowing violet through a vibrating crack.', cuts.pair[0],
+      say(36, 36, 375, 'The blood-drum. Clans only strike it when the hull’s already lost.', [245, 495]),
+      say(445, 36, 325, 'Who’s hammering it now?', [555, 510]),
+      say(36, 182, 320, 'No Krell alive. Open the bulkhead.', [240, 505])),
+    pane('hears', 'Hask squeezes their eyes shut with one hand pressed to their temple in pain while Teller stands close and calm, not reaching for a weapon.', cuts.pair[1],
+      say(828, 34, 390, 'Drum’s inside my skull. Telling me to turn the rifle on the squad.', [1045, 250]),
+      say(1235, 34, 325, 'Keep your safety on, Hask.', [1365, 285]),
+      say(828, 728, 370, 'Relax. I’ve ignored worse orders than this.', [1055, 465])),
+  ]),
 ]
 
 // Three allies. Ends on which of them has to wait.
 export const weaklink: Beat[] = [
-  { picture: 'starsout', caption: ['The drum stops.', 'Then every radio in the galaxy comes on at once.'] },
-  { cast: [caretaker, Brack], lines: [
-    [caretaker, 'You’ve made three friends, Captain. In twenty years, nobody’s managed two.'],
-    [Brack, 'We’re coming for you.'],
-    [caretaker, 'No need. I’ve already set off.'],
-  ] },
-  { cast: [Juno, Sira], lines: [
-    [Juno, 'It’s moving. All of it. We’ve got days.'],
-    [Sira, 'We’ve got the fuel to get two of them ready.'],
-    [Juno, 'There are three of them.'],
-  ] },
+  { picture: 'drumstops', caption: ['The drum cuts out.', 'Then every speaker in the sector bursts with static.'] },
+  scene('allradios', 'Every monitor and radio on Kestrel 9’s dark bridge blazes cold static white as Captain Brack stands unyielding in the centre and the crew freeze behind him.',
+    wire(45, 36, 520, 'Three fleets under one roof, Captain. Nobody’s managed two in twenty years.'),
+    say(595, 40, 410, 'We’re coming to tear your wires out.', [785, 345]),
+    wire(1045, 36, 505, 'Save the fuel. I’m already on my way to you.')),
+  scene('moving', 'Juno raises a hand over her mouth and Sira braces on the tactical table as a creeping ink-black stain spreads across the star map toward three tiny ships.',
+    say(45, 36, 490, 'Whole black mass just broke orbit. We’ve got days, tops.', [480, 260]),
+    say(1045, 36, 510, 'Refinery’s dry. Only enough burn-fuel to get two fleets moving.', [1145, 225]),
+    say(45, 166, 375, 'We brought three. Somebody stays behind.', [460, 315])),
 ]

@@ -4,7 +4,7 @@ import { aboard, start, type Muster } from '../src/aboard.ts'
 import type { Battle } from '../src/battle.ts'
 import { maxHull, type Campaign } from '../src/campaign.ts'
 import { decodeCheckpoint } from '../src/save.ts'
-import { adrift, endTurn, glide, moves, result, sway } from '../src/tactics.ts'
+import { act, adrift, canHeal, chance, crossfired, endTurn, glide, moves, result, shotDamage, sway, updateSight } from '../src/tactics.ts'
 import { chapters, comics, decisions, pulsar } from '../src/missions.ts'
 import { stand } from '../src/missions1012.ts'
 import { outcome } from '../src/battle.ts'
@@ -732,4 +732,64 @@ test('each plan in Act 4 does what it says', () => {
   assert.ok(blank.wave === walkin.wave + 1 && blank.units[0].speed === walkin.units[0].speed - 1)
   const foe = (t: typeof bang) => t.units.find((u) => u.hostile)!
   assert.ok(foe(bang).hp === foe(walkin).hp - 3 && bang.wave === walkin.wave - 1)
+})
+
+test('organic surrenders, universal adjacent dressings, Husk shatter, synergies, and Caretaker adaptation work in tale', () => {
+  const g = later(4)
+  const t = land(g, 'tale-docks')
+  assert.ok(t.nerve > 0, 'living enemies can surrender in tale')
+
+  // Any Coyote (not just Teller) can use field dressings on an adjacent hurt ally for +3 HP.
+  const u = t.units[0], mate = t.units[1]
+  u.role = 'Assault'
+  mate.pos = u.pos + 1
+  mate.hp = mate.max - 5
+  t.meds = 2
+  t.medkit = true
+  t.selected = 0
+  assert.ok(canHeal(t, u))
+  act(t, 'heal')
+  assert.equal(mate.hp, mate.max - 2)
+  assert.equal(t.meds, 1)
+
+  // The other two are out of it, so only the mate can add crossfire.
+  t.units[2].hp = t.units[3].hp = 0
+  // Suppress-and-Breach (+2 dmg at <= 3 tiles) and Crossfire (+10 aim, +1 dmg).
+  const foe = t.units.find((x) => x.hostile && x.hp)!
+  foe.pos = u.pos + 2
+  mate.pos = foe.pos + 16
+  t.cover = t.cover.filter((p) => ![u.pos, u.pos + 1, foe.pos, mate.pos].includes(p))
+  t.walls = t.walls.filter((p) => ![u.pos, u.pos + 1, foe.pos, mate.pos].includes(p))
+  updateSight(t)
+  assert.ok(crossfired(t, u, foe))
+  const baseDmg = shotDamage(t, u, foe)
+  const baseOdds = chance(t, u, foe)
+  foe.suppressed = true
+  assert.equal(shotDamage(t, u, foe), baseDmg + 2)
+  mate.hp = 0
+  assert.ok(!crossfired(t, u, foe))
+  assert.equal(shotDamage(t, u, foe), baseDmg + 1)
+  assert.ok(chance(t, u, foe) <= baseOdds)
+
+  // Black-glass Husks shatter on death and never surrender across Acts 1-4.
+  for (const [m, id] of [[9, 'tale-post'], [9, 'tale-call'], [9, 'tale-seal'], [10, 'tale-relay'], [12, 'tale-heart'], [12, 'tale-stand']] as const) {
+    const h = land(later(m), id)
+    assert.ok(h.husks && !h.nerve)
+    const husk = h.units.find((x) => x.hostile && x.hp)!
+    const ranger = h.units[0]
+    husk.hp = 1
+    husk.pos = ranger.pos + 1
+    ranger.guard = false
+    const before = ranger.hp
+    h.selected = 0
+    act(h, 'melee', h.units.indexOf(husk), () => 0)
+    assert.equal(ranger.hp, before - 1, id + ' Husk shatters adjacent unbraced Coyote')
+  }
+
+  // Caretaker remembers habits from previous decks and adapts from Mission 4 onward.
+  const g2 = later(4)
+  const deck = land(g2, 'tale-docks')
+  deck.habits.grenade = 4
+  comeHome(g2, 'tale-docks', true, { tactical: deck })
+  assert.equal(land(g2, 'tale-docks').wise, 'grenade')
 })

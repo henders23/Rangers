@@ -98,6 +98,8 @@ test('blasts stop at closed doors, solid corners and the edge of a row', () => {
 test('flanking bypasses a shielded side but preserves brace and uses the real board stride', () => {
   const t = fieldGame()
   const [u, , , v] = t.units
+  // On their own, so nobody's adding crossfire.
+  t.units[1].hp = t.units[2].hp = 0
   t.cover = [84]
   t.walls = []
   v.pos = 85
