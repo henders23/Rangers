@@ -8,7 +8,7 @@
   --yellow: #ffca56;
   --hot: #f26437;
   --mint: #9fdb99;
-  --steel: #1a232d;
+  --steel: #2b2824;
   --blood: #a52b0d;
   --head: Anton, Impact, sans-serif;
   --hand: 'Comic Neue', 'Comic Sans MS', cursive;
@@ -261,7 +261,7 @@
 .aboard .runners button {
   min-height: 34px;
   padding: 5px calc(var(--u) * 15);
-  background: #1d2630;
+  background: #2f2b26;
   color: var(--bone);
   font: 400 max(15px, calc(var(--u) * 18)) / 1.2 var(--head);
   text-transform: uppercase;
@@ -404,7 +404,8 @@
   flex: none;
   background: var(--bone);
 }
-.task summary {
+.task summary,
+.task .next {
   display: flex;
   align-items: center;
   gap: calc(var(--u) * 16);
@@ -424,15 +425,15 @@
   outline: 3px solid var(--hot);
   outline-offset: -3px;
 }
-.task summary > span {
+.task :is(summary, .next) > span {
   flex: 1;
 }
-.task summary b {
+.task :is(summary, .next) b {
   display: block;
   font: 400 calc(var(--u) * 24) / 1.15 var(--head);
   text-transform: uppercase;
 }
-.aboard .task summary em {
+.aboard .task :is(summary, .next) em {
   color: inherit;
   font: inherit;
   font-size: max(15px, calc(var(--u) * 18));
@@ -487,7 +488,7 @@
 }
 .task.story > summary:hover,
 .task.story[open] > summary {
-  background: #26333f;
+  background: #3a352e;
 }
 .story .fold {
   border-color: var(--bone);
@@ -508,7 +509,7 @@
   justify-content: flex-start;
   gap: 9px;
   padding: 3px;
-  background: #1d2630;
+  background: #2f2b26;
   color: var(--bone);
 }
 .aboard .people .mug {
@@ -574,9 +575,12 @@
   border-color: var(--yellow);
   box-shadow: 0 0 0 2px var(--yellow);
 }
+.stash .cells .empty {
+  display: none;
+}
 .aboard .cell.empty {
   border-style: dashed;
-  border-color: #33404d;
+  border-color: #4a443a;
   background: none;
 }
 .cell.dim img {
@@ -650,7 +654,7 @@
   grid-template-columns: repeat(7, var(--cell));
   justify-content: space-between;
 }
-.facts {
+.aboard .facts {
   display: flex;
   gap: calc(var(--u) * 16);
   min-height: calc(var(--u) * 200);
@@ -662,14 +666,14 @@
   flex: none;
   border-color: var(--ink);
 }
-.facts > div {
+.aboard .facts > div {
   flex: 1;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: calc(var(--u) * 5);
 }
-.facts button {
+.aboard .facts button {
   margin-top: auto;
 }
 .changes {
@@ -710,7 +714,7 @@
   border-color: var(--yellow);
 }
 .aboard .skill.pick:hover {
-  background: #26333f;
+  background: #3a352e;
 }
 .aboard .skill.locked {
   border-style: dashed;
@@ -971,5 +975,17 @@
   }
   .cells .empty:nth-child(n + 5) {
     display: block;
+  }
+}
+
+.task .next {
+  cursor: default;
+}
+.aboard .opener .mug {
+  align-self: center;
+}
+@media (min-width: 721px) {
+  .aboard.after:has(> .runners) {
+    grid-template-rows: auto 1fr auto;
   }
 }

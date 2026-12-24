@@ -13,20 +13,24 @@ export const beats: Record<string, Beat[]> = {
   'tale-ambush': [
     ['t5', 'Scavenger, Gleaner', 'THIS WRECK IS CLAIMED. YOU ARE ALSO A WRECK. YOU ARE ALSO CLAIMED.'],
     ['t20', 5, 'They have stopped taking orders. I did that. I did not do it like this.'],
-    ['half', 0, 'She’s coming apart. Keep on her engines.'],
+    ['half', 0, 'She’s coming apart. Keep on her reactor.'],
     ['one', 9, 'One left. It’s still trying to weigh us.'],
   ],
   'tale-hull': [
-    ['r1', 0, 'Two halves and one bad floor. Watch your feet.'],
+    ['r1', 0, 'Blue to move. Red to shoot. Box is upstairs.'],
     ['r2', 10, 'Captain? I’m on the ceiling.'],
-    ['r3', 3, 'There are crew in this corridor. They were not shot.'],
-    ['got', 2, 'This door was locked from the inside. Whatever did it was outside the hull. There’s no burn on any of them. There’s nothing.'],
+    ['r2', 3, 'Captain. I am on the ceiling.'],
+    ['r2', 0, 'Boots on. We’re floating.'],
+    ['r3', 3, 'I have counted the crew. I will count again.'],
+    ['got', 2, 'Forty-four of them. Locked in. Not a mark on them.'],
+    ['got', 0, 'Forty-four of them. Locked in. Not a mark on them.'],
     ['got+1', 0, 'We’ve got the box. Look at your boots and walk.'],
     ['last', 1, 'One drone left. It is trying to weld the wall back on. I am almost sorry.'],
   ],
   'tale-scrap': [
     ['r1', 'Somebody on the dock', 'Is that Moth? Moth! You owe me forty credits!'],
     ['r2', 10, 'I do owe him forty credits.'],
+    ['r2', 0, 'He does owe him forty credits.'],
     ['last', 0, 'Last one. Somebody ask him if he wants his forty credits.'],
   ],
   'tale-toll': [

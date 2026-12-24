@@ -14,7 +14,7 @@ test('Every squad lesson can be finished with the orders it teaches', () => {
   let lesson = lessons.squad[0]
   const play: Record<string, () => void> = {
     'Get behind something': () => go('move', moves(t, active(t)).find((p) => covered(t, p))!),
-    'Change Ranger': () => void (t.selected = 1),
+    'Change Coyote': () => void (t.selected = 1),
     'Take the shot': () => go('shoot', 3),
     'Their turn': () => endTurn(t, evenOdds),
     'Go round the side': () => {

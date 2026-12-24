@@ -115,7 +115,7 @@ export const lessons: Record<Drill, Lesson[]> = {
   squad: [
     {
       title: 'Three people and a floor plan',
-      text: 'This is a simulator, so nobody bleeds. Your squad is on the left. Each Ranger gets 2 action points a turn, shown as AP. Moving costs one. Shooting costs one. Spend them in any order.',
+      text: 'This is a simulator, so nobody bleeds. Your squad is on the left. Each Coyote gets 2 action points a turn, shown as AP. Moving costs one. Shooting costs one. Spend them in any order.',
       spot: ['.orders [data-act="select:0"]'],
       allow: [],
     },
@@ -131,7 +131,7 @@ export const lessons: Record<Drill, Lesson[]> = {
       again: 'Out of points and out in the open. Go back and pick one with a shield.',
     },
     {
-      title: 'Change Ranger',
+      title: 'Change Coyote',
       text: 'Good. Now Hask, the best shot you have. Click the name in the squad list, or press {second}.',
       spot: ['.orders [data-act="select:1"]'],
       allow: ['select:1'],
@@ -179,7 +179,7 @@ export const lessons: Record<Drill, Lesson[]> = {
     },
     {
       title: 'Two for one',
-      text: 'Each Ranger carries one grenade. It ignores cover, wrecks whatever it touches, and doesn’t care whose side you’re on. Press Grenade, click between those two, check the preview, and throw it.',
+      text: 'Each Coyote carries one grenade. It ignores cover, wrecks whatever it touches, and doesn’t care whose side you’re on. Press Grenade, click between those two, check the preview, and throw it.',
       spot: ['.aimPanel [data-act^="grenade:"]', '.board [data-act="mark:' + at(8, 5) + '"]', '[data-act="aim:grenade"]'],
       allow: ['aim:grenade', 'mark', 'grenade', 'cancelAim'],
       nudge: 'Press Grenade, then click near the two raiders.',
@@ -393,7 +393,7 @@ export const lessons: Record<Drill, Lesson[]> = {
   ],
 }
 export const endings: Record<Drill, string> = {
-  squad: 'That’s the whole trade. High ground adds 12 to your aim. A Ranger who goes down comes back in a few days, if you win. Kill the one with the star first, or shut them up. And when the panel says inbound, more are coming in through the pink markers. Stand on one and they have to wait.',
+  squad: 'That’s the whole trade. High ground adds 12 to your aim. A Coyote who goes down comes back in a few days, if you win. Kill the one with the star first, or shut them up. And when the panel says inbound, more are coming in through the pink markers. Stand on one and they have to wait.',
   ship: 'From here you’d launch the shuttle and fight for the bridge on foot, and captured ships join your fleet. Out there they don’t come one at a time. Click a contact above your guns to switch targets. Each lock stays with its ship. Stop the clock before you need to.',
 }
 // Shots that would miss the point of the step. Flanking has to be from a flank.

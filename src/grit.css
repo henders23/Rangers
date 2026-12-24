@@ -26,7 +26,7 @@ body.coyotes #ui .fight :is(.combatHead h2, .combatHead h3, .actionBottom h3) {
   letter-spacing: 1px;
   text-shadow: 2px 2px #100d0a;
 }
-body.coyotes:not(.contrast) #ui .fight :is(.orders, .radio, .waveReadout, .ticker, .aimPanel, .cameraBar > div) {
+body.coyotes:not(.contrast) #ui .fight :is(.orders, .waveReadout, .ticker, .aimPanel, .cameraBar > div) {
   background: var(--screen), var(--plate);
   border-color: #7d7565;
 }
@@ -61,4 +61,364 @@ body.coyotes #ui .waveReadout.spin.gone {
 }
 body.coyotes #ui .waveReadout.spin.gone svg {
   color: #14110c;
+}
+
+/* Whoever's talking gets a balloon, the same as they do on the page. */
+body.coyotes #ui .fight .radio {
+  gap: 12px;
+  width: auto;
+  max-width: min(400px, 34vw);
+  padding: 12px 20px 13px 12px;
+  color: #0d0d12;
+  background: #fff;
+  border: 3px solid #0d0d12;
+  border-radius: 22px;
+  box-shadow: 4px 5px 0 #0009;
+}
+body.coyotes #ui .fight .radio small {
+  display: inline-block;
+  padding: 1px 8px 2px;
+  color: #0d0d12;
+  background: var(--caption);
+  border: 2px solid #0d0d12;
+  font: 400 13px / 1.2 Anton, Impact, sans-serif;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+}
+body.coyotes #ui .fight .radio p {
+  margin: 4px 0 0;
+  color: inherit;
+  font: italic 700 18px / 1.22 'Comic Neue', 'Comic Sans MS', cursive;
+}
+body.coyotes #ui .fight .radio :is(.portrait, .set) {
+  width: 52px;
+  height: 52px;
+  border: 2px solid #0d0d12;
+  outline: 0;
+}
+body.coyotes #ui .fight .radio .set {
+  color: #0d0d12;
+  background: #d9d2c1;
+}
+/* Over the gutter, where there's no label to stand on. */
+body.coyotes #ui .encounter .radio {
+  left: 33.5%;
+  bottom: 35%;
+  max-width: 28%;
+}
+
+/* The deck: one goal, your people, and what they can do. */
+.lean .orders {
+  gap: 8px;
+}
+#ui .lean .goal {
+  margin: 0;
+  color: var(--caption);
+  font: 400 21px / 1.15 var(--stencil);
+  text-transform: uppercase;
+}
+.tactical.lean .orders .facts {
+  flex: none;
+  min-height: 0;
+}
+.lean .asks:empty,
+.lean .ticker:empty {
+  display: none;
+}
+#ui .lean .roster > button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.lean .roster strong {
+  flex: none;
+  width: 62px;
+}
+.lean .roster > button > span:not(.portrait) {
+  width: 20px;
+  text-align: right;
+}
+.lean .life {
+  flex: 1;
+  height: 9px;
+  border: 2px solid #0d0d12;
+  background: linear-gradient(90deg, #9fc36b var(--hp), #0d0d12 0);
+}
+.lean .roster b {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  width: 42px;
+  margin: 0;
+}
+.lean .pip {
+  width: 10px;
+  height: 10px;
+  background: var(--caption);
+  border: 1px solid #0d0d12;
+  transform: rotate(45deg);
+}
+body.coyotes #ui .lean .roster > .selected {
+  color: var(--paper);
+  background: #4a3a1c;
+  outline: 3px solid var(--caption);
+  outline-offset: -3px;
+}
+.lean .combatTools.three {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+#ui .lean .combatTools button.full {
+  margin: 0;
+  padding: 0 4px;
+  min-height: 40px;
+  font-size: 15px;
+}
+#ui .lean [data-act='end'] small {
+  margin: 0 0 0 10px;
+  align-self: center;
+  line-height: 1;
+  opacity: 0.75;
+  font: 500 14px 'Barlow Condensed', sans-serif;
+}
+
+/* The action camera is a panel in the same comic. */
+body.coyotes #ui .actionTop {
+  inset: auto 18px 18px auto;
+  z-index: 2;
+  height: auto;
+  padding: 0;
+  background: none;
+}
+body.coyotes #ui .actionTop button {
+  color: var(--paper);
+  background: #1e1b16e8;
+  border: 2px solid #7d7260;
+}
+body.coyotes #ui .actionTop > :not(button) {
+  display: none;
+}
+body.coyotes #ui .actionBottom {
+  --team: #f0b23a;
+  height: auto;
+  padding: 0 0 26px 26px;
+  background: none;
+  pointer-events: none;
+}
+body.coyotes #ui .actionBottom.incoming {
+  --team: #e0593a;
+}
+body.coyotes #ui .actionBottom small {
+  display: none;
+}
+body.coyotes #ui .actionBottom h3 {
+  padding: 3px 14px 5px;
+  color: #0d0d12;
+  background: var(--team);
+  border: 3px solid #0d0d12;
+  box-shadow: 4px 4px 0 #0d0d12;
+  text-shadow: none;
+  font: 400 24px / 1.2 Anton, Impact, sans-serif;
+  text-transform: uppercase;
+}
+body.coyotes #ui .actionBottom strong {
+  position: absolute;
+  left: 26px;
+  bottom: 84px;
+  color: #fff3d6;
+  font: 400 clamp(56px, 13vh, 130px) / 1 Anton, Impact, sans-serif;
+  letter-spacing: 1px;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 10px #0d0d12;
+  text-shadow: 6px 7px 0 var(--team);
+  transform: rotate(-4deg);
+  transform-origin: left bottom;
+}
+body.coyotes #ui .actionProgress {
+  display: none;
+}
+
+/* Held upright, the ship fight lies on its side, so both ships and all four guns still fit. */
+@media (max-width: 720px) and (orientation: portrait) {
+  #ui .encounter {
+    inset: 0 auto auto 100vw;
+    width: 100dvh;
+    height: 100vw;
+    transform-origin: 0 0;
+    transform: rotate(90deg);
+  }
+}
+@media (max-width: 720px), (max-height: 500px) {
+  body.coyotes #ui .fight .radio p {
+    font-size: 15px;
+  }
+  body.coyotes #ui .fight .radio :is(.portrait, .set) {
+    width: 38px;
+    height: 38px;
+  }
+  body.coyotes #ui .fight .radio {
+    padding: 7px 14px 8px 8px;
+    border-radius: 16px;
+  }
+  body.coyotes #ui .encounter .radio {
+    max-width: 42%;
+  }
+}
+@media (max-width: 720px) {
+  body.coyotes #ui .tactical .radio {
+    inset: 104px 10px auto;
+    max-width: none;
+  }
+  .tactical .orders {
+    flex-wrap: nowrap;
+    overflow-y: auto;
+  }
+  .tactical .orders > * {
+    flex: none;
+  }
+  .tactical .orders .roster {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+  }
+  .tactical .clocks {
+    top: auto;
+    left: 10px;
+    bottom: calc(100dvh - 90px - min(100vw, 46dvh));
+  }
+  .tactical.lean .orders {
+    bottom: 0;
+    padding-bottom: 10px;
+  }
+  .tactical.lean .orders .roster {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  #ui .tactical.lean .orders .roster > button {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 3px 6px;
+    height: auto;
+    margin: 0;
+    padding: 5px;
+  }
+  .lean .roster > button strong {
+    display: none;
+  }
+  .lean .roster .life {
+    order: 3;
+    flex: 1 0 100%;
+  }
+  #ui .lean .combatTools button.full {
+    min-height: 44px;
+  }
+  .tactical.lean .orders > button.full[data-act='end'] {
+    position: static;
+    flex: none;
+    height: 48px;
+    margin-top: auto !important;
+    box-shadow: none;
+  }
+}
+
+/* Held upright, a comic page is one panel at a time, with what's said underneath it. */
+@media (max-width: 720px) and (orientation: portrait) {
+  #ui .spoken .page {
+    position: absolute;
+    inset: 0;
+    transform: none;
+    width: auto;
+    height: auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 12px;
+    padding: 14px;
+  }
+  .spoken .page > :not(.now, .openingTools) {
+    display: none;
+  }
+  .spoken .frame.now,
+  .spoken .lines.now,
+  .spoken .utter,
+  .spoken .speech,
+  .spoken .openingTools {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+  }
+  .spoken .frame.now {
+    flex: none;
+  }
+  .spoken .frame.now img {
+    position: static;
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .spoken .lines.now {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .spoken .lines svg {
+    display: none;
+  }
+  .spoken .utter {
+    display: flex;
+  }
+  .spoken .utter:nth-child(even) {
+    justify-content: flex-end;
+  }
+  .spoken .speech,
+  .spoken .speech.label {
+    max-width: 82%;
+    padding: 10px 16px;
+    border: 3px solid #0d0d12;
+    border-radius: 22px;
+    font-size: 17px;
+  }
+  .spoken .speech:is(.wire, .label) {
+    border-radius: 0;
+  }
+  .spoken .openingTools {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  #ui .spoken .openingTools button {
+    min-height: 46px;
+    padding: 0 20px;
+    font-size: 18px;
+  }
+  /* The front cover, with buttons a thumb can find. */
+  #ui .cover nav,
+  #ui .cover.saved nav {
+    inset: auto 16px 20px;
+    align-items: stretch;
+    gap: 8px;
+  }
+  #ui .cover nav button {
+    max-width: none;
+    min-height: 46px;
+    margin: 0;
+    padding: 8px 16px;
+    font-size: 21px;
+  }
+  #ui .cover nav small {
+    margin-top: 2px;
+    font-size: 14px;
+  }
+  #ui .cover nav button:not(.lead) small {
+    display: none;
+  }
+  #ui .cover footer {
+    inset: auto 16px auto auto;
+    top: 14px;
+  }
+  #ui .cover footer button {
+    min-height: 40px;
+    font-size: 0;
+  }
 }

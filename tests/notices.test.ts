@@ -1,0 +1,66 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { deckNotice, shipNotice, wordLimit } from '../src/notices.ts'
+import { fight, land, newTale } from '../src/tale.ts'
+import { beats } from '../src/radio.ts'
+
+const words = (line: string) => line.split(' ').length
+test('the first ship fight is taught by the Captain, in the order you need it', () => {
+  const g = newTale()
+  g.tale!.plan = 'plain'
+  const b = fight(g, 'tale-ambush'), said = new Set<string>()
+  const say = () => {
+    const n = shipNotice(b, 'tale-ambush', said)
+    if (n) said.add(n[0])
+    return n?.[2]
+  }
+  assert.match(say()!, /Flak first/)
+  assert.equal(say(), undefined, 'said twice')
+  b.elapsed = 5
+  b.enemies[0].shield = 0
+  assert.match(say()!, /railgun/)
+  Object.assign(b.enemies[0], { big: true, to: 'p' })
+  assert.match(say()!, /Dodge/)
+  b.dodging = true
+  b.enemies[0].big = false
+  b.event = 'Heavy salvo went wide. Good flying.'
+  assert.match(say()!, /welcome/)
+  b.event = 'Gleaner’s guns are working again.'
+  assert.match(say()!, /Break it again/)
+})
+test('on the deck the crew say what the panels used to, and only if they’re standing', () => {
+  const g = newTale()
+  g.tale!.step = 'breach'
+  const t = land(g, 'tale-hull'), said = new Set<string>()
+  const say = (sighted = false) => {
+    const n = deckNotice(t, 'tale-hull', said, sighted)
+    if (n) {
+      said.add(n[0])
+      assert.ok(words(n[2]) <= wordLimit, n[2])
+    }
+    return n
+  }
+  assert.match(say()![2], /Gravity goes next/)
+  assert.deepEqual(say(true)!.slice(0, 2), ['sighted', 1])
+  assert.equal(say(true), undefined)
+  const hask = t.units.find((u) => u.id === 1)!, teller = t.units.find((u) => u.id === 2)!
+  hask.hp = 0
+  assert.equal(say()![1], 2)
+  said.delete('fallen')
+  teller.hp = 0
+  assert.equal(say()![1], 0, 'spoke from the floor')
+  t.log = 'Brack shocked −3'
+  assert.equal(say()![1], 0)
+  for (const u of t.units) if (u.hostile) Object.assign(u, { hp: 0, inbound: false })
+  t.round = 4
+  assert.match(say()![2], /all of them/)
+})
+test('a story line on the deck always has somebody there to say it', () => {
+  for (const id of ['tale-hull', 'tale-scrap']) {
+    const told = beats[id]
+    for (const when of new Set(told.map((b) => b[0]))) {
+      const who = told.filter((b) => b[0] === when).map((b) => b[1])
+      if (['r2', 'got'].includes(when)) assert.ok(who.includes(0) || who.some((w) => typeof w === 'string'), id + ' ' + when)
+    }
+  }
+})

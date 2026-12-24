@@ -7,8 +7,10 @@ export const effects = [
 export type Effect = (typeof effects)[number]
 export const tracks = ['title', 'bridge', 'squad', 'ship', 'reckoning'] as const
 export type Track = (typeof tracks)[number]
-// One entry per Ranger rig, in the same order as the weapon table.
-export const shots: Effect[] = ['rifle', 'sniper', 'pulse', 'rotary', 'rifle', 'railgun']
+// One entry for each of the crew, in the same order as the weapon table.
+export const shots: Effect[] = ['rifle', 'sniper', 'pulse', 'rotary', 'rifle', 'railgun', 'rifle', 'rifle', 'railgun', 'rifle', 'rotary', 'rotary']
+// Two people with the same gun shouldn't sound like one person.
+export const pitch = [1, 1, 1, 1, 1.12, 1, 0.85, 1.2, 0.85, 1.06, 0.8, 0.9]
 
 // The optional single-file build supplies a table of embedded recordings.
 declare const RANGERS_AUDIO: Record<string, string> | undefined
@@ -132,9 +134,16 @@ function speak(name: string, delay: number) {
     if (!buffer || ctx.currentTime > due + 0.6) return
     const source = ctx.createBufferSource()
     const gain = ctx.createGain()
-    gain.gain.value = 0.85
+    gain.gain.value = 1.15
     source.buffer = buffer
     source.connect(gain).connect(effectBus)
+    // The music steps back for a voice, unless the narrator's already made it.
+    if (!narration) {
+      ramp(duck, 0.5, 0.1)
+      source.onended = () => {
+        if (!narration) ramp(duck, 1, 0.5)
+      }
+    }
     source.start(Math.max(due, ctx.currentTime))
   })
 }
@@ -249,8 +258,12 @@ export function ordnance({shot, type, disabled, breach, text}: ShotEvent) {
     const rate = [0.78,0.9,0.72,1][shot.slot]
     play(voice[shot.slot], { pan, rate: rate * (shot.enemy ? 0.87 : 1), gain: shot.enemy ? 0.65 : 0.88 })
   } else if (shot.miss) play('ricochet',{ pan, rate:0.68, gain:0.43 })
-  else if (disabled) play(shot.slot===3?'shield':'wreck',{ pan, gain:0.84, rate:0.91 })
-  else if (breach) {
+  else if (disabled) play(shot.slot===3?'shield':'collapse',{ pan, gain:0.84, rate:shot.enemy?0.7:0.85 })
+  else if (breach && shot.enemy) {
+    // It's your hull. It ought to sound like it.
+    play('armor',{ pan, gain:0.95, rate:0.7 })
+    play('blast',{ pan, gain:0.75, rate:0.6, delay:0.04 })
+  } else if (breach) {
     play('armor',{ pan, gain:0.68 })
     play('blast',{ pan, gain:shot.slot===2?0.84:0.43, rate:shot.slot===2?0.62:0.88, delay:0.04 })
   } else play('shield',{ pan, gain:0.6 })
