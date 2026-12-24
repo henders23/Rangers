@@ -3,7 +3,8 @@ Generated assets
 Soldier and weapon models (soldiers/): generated with Tripo, edited in Blender.
 Score (audio/music-*.mp3): generated with Suno.
 Pictures for the later missions and the comptroller (stills2.webp), and the comic pages (comic/): generated with Suno. Ships in them are drawn from the game’s own models.
-Narration and sound effects (other files in audio/): generated with ElevenLabs (elevenlabs.io).
+The ship effects in audio/hull-*.mp3 were generated with OpenAI Sound and edited for this game.
+Narration and the original effect recordings were generated with ElevenLabs (elevenlabs.io).
 Each service's terms govern reuse of these files.
 
 three

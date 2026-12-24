@@ -33,7 +33,7 @@ export function shipNotice(b: Battle, id: string, said: Set<string>): Notice | u
   return first([
     [learning && heavy && !b.dodging, ['heavy', Brack, 'Big one coming. Hit Dodge.']],
     [!learning && heavy && !b.dodging, ['heavy', Ax4, 'Heavy salvo. I recommend being elsewhere.']],
-    [!!b.flee && !b.elapsed, ['hold', Sira, 'Can’t kill it. Keep us alive till the pulsar.']],
+    [!!b.flee && !b.elapsed, ['hold', Sira, id === 'tale-ram' ? 'Can’t kill it. Just keep us in one piece.' : 'Can’t kill it. Keep us alive till the pulsar.']],
     [learning && !b.elapsed, ['flak', Brack, 'Flak first. Get her shields down.']],
     [learning && b.elapsed > 0 && !enemy.shield && enemy.hp > 0, ['rail', Brack, 'Shields down. Now the railgun.']],
     [b.deck.damage[0].kind === 'Fire' && !b.deck.teams.includes(0), ['guns', munoz, 'Guns are on fire. Click Weapons on our ship.']],

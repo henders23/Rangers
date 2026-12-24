@@ -10,7 +10,9 @@ Command Kestrel 9 across the Meridian frontier. Track a missing convoy, take an 
 
 ## Ship combat · The Dead Zone
 
-Every campaign ship battle uses the fixed-profile console. For a standalone practice fight against the Harrower, open **/dead-zone.html** on the local Vite server or the web build. Run `npm run duel` to make **portable/Kestrel-9-Dead-Zone.html**. This separate desktop WebGL 2 encounter includes both 3D models, artwork, fonts and ten recordings from the original ElevenLabs effects library. The demo and campaign share the same weapon sounds. Impacts play when a shot lands, so you can pause mid-flight without hearing the hit early. It starts paused and leaves campaign checkpoints untouched.
+Every campaign ship battle uses the fixed-profile console. For a standalone practice fight against the Harrower, open **/dead-zone.html** on the local Vite server or the web build. Run `npm run duel` to make **portable/Kestrel-9-Dead-Zone.html**. This separate desktop WebGL 2 encounter includes both 3D models, artwork, fonts and the weapon and impact recordings. The demo and campaign share the same weapon sounds. Impacts play when a shot lands, so you can pause mid-flight without hearing the hit early. It starts paused and leaves campaign checkpoints untouched.
+
+**Listen for the breach.** Shields scatter a hit with a bright crackle. A railgun round punches through plate, flak lands in a cluster and a missile blasts metal loose inside the target. If a system goes down, the impact is followed by a longer groan of buckling steel. Only hits aboard Kestrel 9 carry the low deck thump, even when you are watching an allied duel. To try this in the campaign, use `/?fight=tale-water` on the local server and switch duels with the arrow keys.
 
 ![Kestrel 9 and Harrower in the Dead Zone](docs/dead-zone.jpg)
 
@@ -23,14 +25,14 @@ The ships stay in a fixed isometric view. Destroy the Harrower before it destroy
 - **Route power.** Click a Kestrel 9 system to prioritise repairs and route four reserve units. Click again to release. The four segments on each weapon show its power draw. A reactor with fewer than two marks cuts reserve power.
 - **Keep battle scars.** Repair crews extinguish fires, while penetrations stay on the armour. A new duel restores health and ammunition and keeps up to six marks per system on Kestrel 9. The browser saves them locally when storage is available. Use **? → Refit & restart** to clear them. The opponent gets a fresh hull each duel.
 
-The following values apply to The Dead Zone. In campaign battles the installed battery, missile rack, upgrades and officer bonuses affect these numbers. Hover a weapon for its current specifications.
+These are real-time values for The Dead Zone at the standard recharge rate. In campaign battles the installed battery, missile rack, upgrades and officer bonuses affect these numbers. Hover a weapon for its current specifications.
 
 | Weapon | Recharge | Effect |
 | --- | --- | --- |
-| Railgun | 6 s | Removes two shield cells or deals five hull damage and one system damage. |
-| Flak cannon | 4.5 s | Strips four cells or deals two hull damage and one system damage. |
-| Missile | 10 s | Bypasses shields for three hull damage and two system damage. Four rounds. |
-| Ion blast | 8 s | Drains two cells and jams a system for five seconds through shields. |
+| Railgun | 12 s | Removes two shield cells or deals five hull damage and one system damage. |
+| Flak cannon | 9 s | Strips four cells or deals two hull damage and one system damage. |
+| Missile | 20 s | Bypasses shields for three hull damage and two system damage. Four rounds. |
+| Ion blast | 16 s | Drains two cells and jams a system for ten seconds through shields. |
 
 A bridge boost evades one in three shots. Boost weapons to recharge 40% faster, shields to double regeneration, or the reactor to accelerate repairs shipwide. Losing weapons prevents firing, losing the bridge impairs aim, and losing shield control collapses the barrier. The enemy has the same four targets and alternates attacks across them.
 
@@ -47,7 +49,7 @@ To see one in the practice duel, open `/dead-zone.html?ship=krell-ironclad`. Out
 
 ## Portable desktop build
 
-Run `npm ci` followed by `npm run standalone`. The generated `portable/The-Coyotes-of-Kestrel-9.html` embeds the game, fonts, ship and soldier models, recordings and artwork for offline play (about 59 MiB). Open it in a WebGL 2 desktop browser. If local files are restricted, use the web build below. Browsers can store checkpoints separately for each file path and site. Export a save before moving between them.
+Run `npm ci` followed by `npm run standalone`. The generated `portable/The-Coyotes-of-Kestrel-9.html` embeds the game, fonts, ship and soldier models, recordings and artwork for offline play (about 101 MiB). Open it in a WebGL 2 desktop browser. If local files are restricted, use the web build below. Browsers can store checkpoints separately for each file path and site. Export a save before moving between them.
 
 ## Run locally
 
@@ -531,7 +533,7 @@ Orders can change during a tactical pause or live combat. Every sortie starts in
 | `src/view.ts` | Three.js scene, model loading, camera, effects and tactical board |
 | `src/main.ts` | Interface, input, audio, save handling and game loop |
 
-Soldiers and weapons were generated with Tripo, then cleaned, reposed and reduced in Blender by the scripts in `scripts/assets/`. The score was made with Suno. Narration and effects were made with ElevenLabs. See `public/THIRD-PARTY.txt`, and check each service's licence before any commercial release.
+Soldiers and weapons were generated with Tripo, then cleaned, reposed and reduced in Blender by the scripts in `scripts/assets/`. The score was made with Suno. The original narration and effects use ElevenLabs recordings. The additional ship effects in `public/audio/hull-*.mp3` were made with OpenAI Sound. See `public/THIRD-PARTY.txt`, and check each service's licence before any commercial release.
 
 Five project-supplied GLBs are packaged under `public/ships/` with laptop variants in `public/ships/light/`. Models 01–05 correspond to escort, Kestrel 9 (asset ID `vanguard`), alien, machine and raider. Optimized copies use reduced texture sizes, simplified meshes and meshopt compression. Haven, the Ranger portraits, the ten officer portraits and the council room and the three envoy portraits use generated artwork. The five other orbital views are pre-rendered procedural landscapes. The emblem and tactical pieces are original to this prototype. Fonts are served locally through Fontsource. UI icons are from Lucide.
 

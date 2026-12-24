@@ -4,6 +4,7 @@ import { ransom } from './conduct.ts'
 import { eligible, profiles, recovery, settleSquad } from './roster.ts'
 import { strike, type Tactical } from './tactics.ts'
 import type { StoryPlan } from './operations.ts'
+import { ramming, stand } from './missions1012.ts'
 import { boards, chapters, comics, councils, decisions, friends, last, moreJobs, pulsar, shipNames, storyDecks, storyFights } from './missions.ts'
 import { join } from './wing.ts'
 
@@ -17,6 +18,8 @@ export type Ledger = '' | 'leaked' | 'sold'
 export type Pact = '' | 'shared' | 'lent'
 export type Wray = '' | 'cleared' | 'forced'
 export type Late = '' | 'synths' | 'humans' | 'krell'
+export type Pods = '' | 'covered' | 'pushed'
+export type Heart = '' | 'ship' | 'line'
 export type News = { job: string; won: boolean; pay: number; wages: number; prisoners: number; hull: number; hurt: number[] }
 export type Tale = {
   // Which story mission you're on, or have just come back from.
@@ -35,6 +38,11 @@ export type Tale = {
   pact: Pact
   wray: Wray
   late: Late
+  // Whether you went back for Rusk's crew, and what you paid to put the Harvester out.
+  pods: Pods
+  heart: Heart
+  // Whoever didn't come home from the last room.
+  lost: number[]
   // Side jobs done. Each is done once.
   done: string[]
   // Conversations had, and comics read.
@@ -78,7 +86,7 @@ export function newTale(seed = 1): Campaign {
   g.credits = 200
   g.log = ['Day 1  /  A convoy adrift in the Shattered Reach. Somebody wants its black box, and won’t say who they are.']
   g.roster.members.forEach((m, i) => (m.hired = shipped.includes(i)))
-  g.tale = { mission: 1, step: 'table', plan: '', box: '', choice: '', truth: '', ledger: '', pact: '', wray: '', late: '', done: [], heard: [], keepsakes: [], runs: 0, fourth: Teller }
+  g.tale = { mission: 1, step: 'table', plan: '', box: '', choice: '', truth: '', ledger: '', pact: '', wray: '', late: '', pods: '', heart: '', lost: [], done: [], heard: [], keepsakes: [], runs: 0, fourth: Teller }
   return g
 }
 const strings = (v: unknown) => Array.isArray(v) && v.every((x) => typeof x === 'string')
@@ -94,9 +102,13 @@ export function upgradeTale(t: Tale) {
   t.pact ??= ''
   t.wray ??= ''
   t.late ??= ''
+  // Or one from Act 3.
+  t.pods ??= ''
+  t.heart ??= ''
+  t.lost ??= []
 }
 export function validTale(t: Tale) {
-  const settled = (m: number, choice: string) => (t.mission > m || (t.mission === m && t.step === 'home')) === (choice !== '')
+  const settled = (m: number, choice: string) => (t.mission > m || (t.mission === m && (t.step === 'home' || (!!chapters[m].early && t.step === 'breach')))) === (choice !== '')
   return !!t && typeof t === 'object' &&
     Object.hasOwn(chapters, t.mission) && (t.step !== 'offer' || t.mission === 1 || !!decisions[t.mission]) &&
     ['table', 'breach', 'offer', 'home'].includes(t.step) &&
@@ -104,6 +116,7 @@ export function validTale(t: Tale) {
     ['', 'sold', 'opened'].includes(t.box) && settled(1, t.box) &&
     Object.entries(decisions).every(([m, { field, options }]) => (t[field] === '' || Object.hasOwn(options, t[field])) && settled(Number(m), t[field])) &&
     strings(t.done) && strings(t.heard) && count(t.runs) &&
+    Array.isArray(t.lost) && t.lost.every((i) => i !== Brack && !!profiles[i]) && (!t.lost.length || t.heart === 'line') &&
     Array.isArray(t.keepsakes) && t.keepsakes.every((i) => !!profiles[i]) &&
     (t.fourth === -1 || boarders(t).includes(t.fourth)) &&
     (t.news === undefined || (typeof t.news.job === 'string' && typeof t.news.won === 'boolean' &&
@@ -203,7 +216,8 @@ export function jobs(g: Campaign): Job[] {
   const t = g.tale!
   if (t.step !== 'home') return []
   const board = (t.mission > 1 ? boards[t.mission](t.choice) : ['tale-scrap', t.box === 'opened' ? 'tale-notice' : 'tale-toll', 'tale-ward']).filter((id) => !t.done.includes(id))
-  if (g.credits < broke) board.push('tale-haul')
+  // There's no salvage to be had inside the Harvester.
+  if (g.credits < broke && t.mission < 11) board.push('tale-haul')
   return board.map((id) => side[id])
 }
 // The next fight in the story, if you're in the middle of one.
@@ -274,6 +288,7 @@ const names: Record<string, string[]> = {
 const heavies: Record<string, [hull: number, shields: number]> = {
   'tale-blockade': [0.8, 2], 'tale-fine': [0.8, 2], 'tale-convoy': [0.72, 2], 'tale-repo': [0.82, 2], 'tale-lure': [0.85, 2], 'tale-black': [1.5, 3], 'tale-bread': [0.7, 2],
   'tale-siege': [0.8, 2], 'tale-pilgrims': [0.85, 2], 'tale-grid': [0.78, 2], 'tale-lamps': [0.76, 3], 'tale-escort': [0.8, 2], 'tale-strays': [0.8, 3],
+  'tale-rear': [0.8, 3], 'tale-cattle': [0.8, 3], 'tale-shell': [0.7, 3],
 }
 export function fight(g: Campaign, id: string): Battle {
   const b = engage(g, jobById(id))
@@ -337,6 +352,20 @@ export function fight(g: Campaign, id: string): Battle {
       b.hp = Math.max(1, b.hp - 3)
     }
   }
+  if (id === 'tale-rear') {
+    if (plan === 'crumbs') for (const e of b.enemies) e.hp = Math.round(e.hp * 0.75)
+    if (plan === 'forecast') {
+      for (const e of b.enemies) e.load = e.timer += 5
+      b.shield = Math.max(0, b.shield - 1)
+    }
+  }
+  if (id === 'tale-shell') {
+    if (plan === 'spear') {
+      b.enemies[0].hp = Math.round((b.enemies[0].hp * 2) / 3)
+      b.shield = Math.max(0, b.shield - 1)
+    }
+    if (plan === 'sums') for (const e of b.enemies) e.load = e.timer += 5
+  }
   if (id === 'tale-field') {
     if (plan === 'greet') for (const e of b.enemies) e.load = e.timer += 5
     if (plan === 'mines') {
@@ -346,9 +375,15 @@ export function fight(g: Campaign, id: string): Battle {
   }
   // Nothing you've got goes through it. Stay alive until the star does the work.
   if (id === 'tale-chase') b.flee = pulsar
+  // The door's closing, and going straight at it is quicker.
+  if (id === 'tale-ram') {
+    b.flee = ramming - (g.tale!.pods === 'pushed' ? 12 : 0)
+    b.enemies[0].bite = 1
+    b.enemies[0].load = b.enemies[0].timer *= 0.75
+  }
   installBattery(b)
   if (b.enemies.length > 1 || side?.length) join(b, side ?? [], id === 'tale-ambush')
-  if ((id === 'tale-field' && plan === 'greet') || (id === 'tale-convoy' && plan === 'codes') || (id === 'tale-lure' && plan === 'rock') || (id === 'tale-siege' && plan === 'aloud')) b.cooldown = b.kit.reload * 1.5
+  if ((id === 'tale-field' && plan === 'greet') || (id === 'tale-convoy' && plan === 'codes') || (id === 'tale-lure' && plan === 'rock') || (id === 'tale-siege' && plan === 'aloud') || (id === 'tale-rear' && plan === 'crumbs') || (id === 'tale-shell' && plan === 'sums')) b.cooldown = b.kit.reload * 1.5
   return b
 }
 export const decks: Record<string, StoryPlan> = { 'tale-hull': 'breach', 'tale-scrap': 'scrap', 'tale-ward': 'ward', 'tale-haul': 'haul', ...storyDecks }
@@ -398,6 +433,32 @@ export function land(g: Campaign, id: string, going = party(g, id)): Tactical {
     if (plan === 'lift') {
       for (const u of foes) if (u.hp) u.hp -= 3
       t.wave--
+    }
+  }
+  if (id === 'tale-heart' || id === 'tale-stand') {
+    const { plan, pods } = g.tale!
+    // One of each, before the glass got into them.
+    foes.forEach((u, i) => (u.body = (['human', 'veyri', 'drone'] as const)[i % 3]))
+    // Rusk's crew turned out their pockets.
+    if (pods === 'covered') t.meds += 2
+    if (id === 'tale-heart' && plan === 'blank') {
+      t.wave++
+      for (const u of t.units) if (!u.hostile) u.speed--
+    }
+    if (id === 'tale-heart' && plan === 'bang') {
+      for (const u of foes) if (u.hp) u.hp -= 3
+      t.wave--
+    }
+  }
+  // There's nothing to fetch. They only have to still be there at the end of it.
+  if (id === 'tale-stand') {
+    t.objective = t.recorder = -1
+    t.fuse = stand + 1
+    t.holding = true
+    for (const u of foes) {
+      u.alert = true
+      u.power += 1
+      u.accuracy += 10
     }
   }
   // He's kept himself fit, and he's had time to.
@@ -458,15 +519,19 @@ export function comeHome(g: Campaign, id: string, won: boolean, from: { battle?:
     news.pay = payFor(t, m)
     news.wages = pay(g, news.pay)
     const c = chapters[t.mission]
-    if (id === c.first) t.step = 'breach'
-    else if (id === c.second) t.step = c.hard || t.mission === 1 ? 'offer' : 'home'
+    if (id === c.first) t.step = c.early ? 'offer' : 'breach'
+    else if (id === c.second) t.step = (c.hard && !c.early) || t.mission === 1 ? 'offer' : 'home'
     else if (id === 'tale-haul') t.runs++
     else t.done.push(id)
     if (side[id]?.personal) t.keepsakes.push(side[id].who)
     signOn(g)
+    // The door shut behind whoever was still standing.
+    if (id === 'tale-stand') t.lost = from.tactical?.units.filter((u) => !u.hostile && !u.hp && u.id !== Brack).map((u) => u.id) ?? []
   } else {
     g.losses[id] = Math.min(3, (g.losses[id] ?? 0) + 1)
     if (onStory) g.hull = news.hull = Math.max(g.hull, 70)
+    // Nobody has to try that twice. There's always the other way.
+    if (id === 'tale-stand') Object.assign(t, { step: 'offer', heart: '' })
   }
   g.log.unshift('Day ' + g.day + '  /  ' + m.title + (onStory ? ', ' + m.location : '') + '. ' + (won ? 'Done.' : 'Not done.'))
   // Winning part of the story goes straight on to the next part.
@@ -497,10 +562,11 @@ export function decide(g: Campaign, box: string) {
 // The other decisions: Vance's slate, the ledger, three pacts, and ninety seconds at Redline-9.
 function settle(g: Campaign, id: string) {
   const t = g.tale!, { field, options } = decisions[t.mission], { pay: sum, log } = options[id]
-  Object.assign(t, { [field]: id, step: 'home' })
+  // Holding the room is a fight of its own. Burning the ship isn't.
+  Object.assign(t, { [field]: id, step: chapters[t.mission].early && id !== 'ship' ? 'breach' : 'home' })
   const cut = sum > 0 ? pay(g, sum) : 0
   if (sum < 0) g.credits = Math.max(0, g.credits + sum)
-  if (id === 'stayed') g.hull = Math.max(10, g.hull - 50)
+  if (id === 'stayed' || id === 'covered') g.hull = Math.max(10, g.hull - 50)
   // Somebody has to take Grist's place.
   if (id === 'lent') {
     const spare = boarders(t).find((i) => ![...g.roster.slots, t.fourth].includes(i)) ?? -1, at = g.roster.slots.indexOf(Grist)
@@ -509,6 +575,8 @@ function settle(g: Campaign, id: string) {
   }
   if (id === 'sold') g.level.guns = Math.min(3, g.level.guns + 1)
   g.log.unshift('Day ' + g.day + '  /  ' + log)
+  // Straight into it.
+  if (id === 'line') return
   t.news = { job: id, won: true, pay: Math.max(0, sum), wages: cut, prisoners: 0, hull: g.hull, hurt: [] }
 }
 

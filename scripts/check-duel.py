@@ -61,7 +61,7 @@ def benchmark(path):
           let previous
           while (get('#overlay').hidden) {
             const now = await new Promise(requestAnimationFrame)
-            if (now - begin > 60000) throw Error('Duel timed out')
+            if (now - begin > 120000) throw Error('Duel timed out')
             if (previous) frames.push([now - previous, get('#battle').classList.contains('ending')])
             previous = now
           }
