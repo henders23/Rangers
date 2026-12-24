@@ -33,7 +33,7 @@ export function sortie(t: Tactical, random: () => number, rounds = 40) {
       const close = foes.find((v) => canStrike(t, v))
       const before = u.ap
       if (close) act(t, 'melee', t.units.indexOf(close), random)
-      else if (target && target[0] >= (adrift(t) ? 40 : 50)) act(t, 'shoot', t.units.indexOf(target[1]), random)
+      else if (target && target[0] >= (adrift(t) ? 30 : 40)) act(t, 'shoot', t.units.indexOf(target[1]), random)
       else if (u.role === 'Medic' && t.meds && t.medkit && t.units.some((x) => !x.hostile && x.hp && x.hp <= x.max - 5)) act(t, 'heal', 0, random)
       else {
         const goal = t.raid === 'hunt' ? t.units.find((x) => x.leader)!.pos : t.extraction && t.carrier >= 0 ? t.exit : t.objective

@@ -3,6 +3,9 @@ import { smooth, firingCycle, impactCycle, strikeCycle } from './soldierMotion.t
 import { fieldWidth, fieldHeight, heightAt, type Battlefield } from './battlefield.ts'
 import { col, row, spotted, covered, type Cue, type Tactical } from './tactics.ts'
 
+// The longest anybody waits for one order or one enemy turn, in milliseconds.
+export const longest = 9000
+
 // The simulator remains authoritative. Play its ordered steps and hits without
 // running combat again, including reaction fire partway through a route.
 export function sequence(cues: Cue[], cinematic = false, teamSize = 3) {
@@ -11,7 +14,7 @@ export function sequence(cues: Cue[], cinematic = false, teamSize = 3) {
     let length = cue.kind === 'step' ? 145 : cue.kind === 'heal' ? 450 : 285
     if (cinematic) {
       if (cue.kind === 'step') length = cue.actor >= teamSize ? 180 : cues.length === 1 ? 620 : 355
-      if (cue.kind === 'fire') length = cue.down ? 1450 : cue.reaction ? 1050 : cue.actor >= teamSize ? 770 : 1120
+      if (cue.kind === 'fire') length = cue.down ? 2500 : cue.reaction ? 1800 : cue.actor >= teamSize ? 1550 : 2100
     }
     if (cue.kind === 'reload') length = cinematic ? 1070 : 510
     if (cue.kind === 'fire' && cue.down && !cinematic) length = 485
@@ -23,13 +26,13 @@ export function sequence(cues: Cue[], cinematic = false, teamSize = 3) {
     return { cue, start, length }
   })
   // Bound the total wait even if several sentries interrupt the enemy phase.
-  if (cinematic && duration > 5700) {
-    const factor = 5700 / duration
+  if (cinematic && duration > longest) {
+    const factor = longest / duration
     for (const clip of clips) {
       clip.start *= factor
       clip.length *= factor
     }
-    duration = 5700
+    duration = longest
   }
   return { duration, clips, cinematic }
 }

@@ -73,6 +73,10 @@ export class Parts {
     this.models.push(model)
     this.group.add(model)
   }
+  // What's painted on the floor rather than standing on it.
+  get decals() {
+    return (['contact', 'hoop', 'pool'] as const).flatMap((form) => this.batches.get(form)?.mesh ?? [])
+  }
   reset() {
     this.root.clear()
     for (const model of this.models.splice(0)) {
@@ -582,7 +586,7 @@ function walker(b: Parts, root: Joint) {
     return muzzle
   }
 }
-export const boardScale = bodyScale * 1.95
+export const boardScale = bodyScale * 2.3
 // Whatever they came for, strapped across somebody's back.
 function parcel() {
   const load = new T.Group()

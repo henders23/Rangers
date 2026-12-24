@@ -1,4 +1,6 @@
 import { heightAt } from './battlefield.ts'
+import { DeckInk, inset, white, type Panel } from './deckInk.ts'
+import { inkOf } from './fieldScene.ts'
 import { weapons } from './soldierMotion.ts'
 import { Gunfire, type ActionCamera } from './actionCamera.ts'
 import { TacticalCamera } from './tacticalCamera.ts'
@@ -176,7 +178,7 @@ function grade(next: 'space' | 'battle' | 'board' | 'film' | 'set', outdoors = f
   // In a battle the sun's behind them, low and to the right, where the picture says it is.
   backLight.color.setHex(war ? 0xffa866 : 0xa4dcff)
   backLight.position.set(...((war ? [3.2, 1.5, -2.6] : [0, 0, -3]) as [number, number, number]))
-  scene.fog = film ? new T.Fog(outdoors ? haze(terrain) : 0x18242c, outdoors ? 9 : 4, outdoors ? 46 : 24) : null
+  scene.fog = film ? new T.Fog(outdoors ? haze(terrain) : 0x18242c, outdoors ? 9 : 7, outdoors ? 46 : 40) : null
   scene.background = film ? new T.Color(outdoors ? haze(terrain) : 0x18242c) : null
 }
 
@@ -560,6 +562,11 @@ export function sail(voyage?: { path: number[]; u: number }) {
 const interior = new Interior()
 const gunfire = new Gunfire()
 let film: FilmStock | undefined
+let press: DeckInk | undefined
+const printer = () => (press ??= new DeckInk(renderer, lightMode ? 0 : 4))
+const tint = new T.Color()
+// The slant of the gutter between two pictures, across for each unit up.
+const slant = 0.2
 export function beginAction(t: Tactical, sightlines?: Set<number>) {
   document.querySelectorAll('.beam').forEach((el) => el.remove())
   canvas.classList.add('filming')
@@ -577,24 +584,34 @@ export function drawAction(t: Tactical, action: ActionCamera, time: number) {
   if (sample.cue.kind === 'fire') gunfire.paint(sample.cue, sample.u, sample.enemy, muzzle, t.units[sample.cue.actor].id, t.field, flesh(t.units[sample.cue.target].body))
   lampAt(sample.cue.kind === 'fire' ? gunfire.flash : interior.flash)
   weather.paint(action.camera.position, time / 1000)
-  bounce.intensity = 5.5
-  // Whoever the lens is on, lit from the far side and above.
-  const lens = action.camera, ahead = lens.getWorldDirection(new T.Vector3())
-  rim.position.copy(sample.subject).addScaledVector(ahead.setY(0).normalize(), 1.45).setY(Math.max(sample.subject.y, 0.5) + 1.7)
-  rim.intensity = 22
   focus.a.value.copy(sample.subject)
   focus.b.value.copy(sample.other)
-  focus.dim.value = 0.85
+  focus.dim.value = 0.3
   focus.heat.value = Math.min(1, flashLamp.intensity / 4)
-  bounce.position.copy(action.camera.position).y += 0.9
-  // Somebody's gone down out of the light. The lamp follows them to the floor.
-  if (sample.cue.kind === 'fire' && sample.cue.down && sample.u > 0.5) {
-    const settle = Math.min(1, (sample.u - 0.5) / 0.22)
-    bounce.position.lerp(sample.subject.clone().setY(sample.subject.y + 1.15), 0.5 * settle)
-    bounce.intensity = 5.5 + 5 * settle
+  const scenery = [...interior.scenery, gunfire, weather]
+  // Light whoever the lens is on from the far side and above, then print them.
+  const shoot = (lens: T.PerspectiveCamera, subject: T.Vector3, panel?: Panel) => {
+    rim.position.copy(subject).addScaledVector(lens.getWorldDirection(new T.Vector3()).setY(0).normalize(), 1.45).setY(Math.max(subject.y, 0.5) + 1.7)
+    rim.intensity = 22
+    bounce.position.copy(lens.position).y += 0.9
+    bounce.intensity = 5.5
+    // Somebody's gone down out of the light. The lamp follows them to the floor.
+    if (sample.cue.kind === 'fire' && sample.cue.down && sample.u > 0.5 && panel?.side !== -1) {
+      const settle = Math.min(1, (sample.u - 0.5) / 0.22)
+      bounce.position.lerp(subject.clone().setY(subject.y + 1.15), 0.5 * settle)
+      bounce.intensity = 5.5 + 5 * settle
+    }
+    const share = panel?.side === 1 ? 0.5 : 1 - 0.5 * sample.split
+    const cut = !panel ? lens : inset(deckLens, lens, panel.side === 1 ? 2 * panel.x - 0.5 : share - 1, 0, share, 1)
+    printer().render(scene, cut, lens, scenery, white, true, panel)
   }
-  if (lightMode) renderer.render(scene, action.camera)
-  else (film ??= new FilmStock(renderer, scene)).render(action.camera, time / 1000, sample.jolt)
+  if (!sample.split) shoot(action.camera, sample.subject)
+  else {
+    // The second picture comes in from the right and pushes the first one over.
+    const x = 1.1 - 0.6 * sample.split
+    shoot(action.camera, sample.subject, { x, lean: slant, side: -1 })
+    shoot(action.reverse, sample.other, { x, lean: slant, side: 1 })
+  }
   return sample
 }
 export function endAction() {
@@ -662,6 +679,7 @@ export function deck(t: Tactical, style: DeckStyle, aboard = false) {
   const wild = t.terrain >= 0 || t.field?.site === 'outpost'
   for (const l of deckLights.children) if (l.name) (l as T.PointLight).intensity = wild ? 0 : 23
   stain.value.set(...(wild ? soils[t.terrain] ?? soils[0] : aboardShip))
+  tint.setRGB(...inkOf(t))
   interior.mount(stage, t, style, lightMode, animated(), deckCamera.camera.position.z > 0.1, aboard)
   resize()
 }
@@ -676,16 +694,10 @@ function widened() {
   const board = document.querySelector('.board')?.getBoundingClientRect()
   const full = canvas.getBoundingClientRect()
   if (!board?.width || !full.width) return camera
-  camera.updateMatrixWorld()
   const sx = board.width / full.width, sy = board.height / full.height
   const cx = (2 * (board.x - full.x) + board.width) / full.width - 1
   const cy = 1 - (2 * (board.y - full.y) + board.height) / full.height
-  deckLens.matrixAutoUpdate = deckLens.matrixWorldAutoUpdate = false
-  deckLens.matrixWorld.copy(camera.matrixWorld)
-  deckLens.matrixWorldInverse.copy(camera.matrixWorldInverse)
-  deckLens.projectionMatrix.set(sx, 0, 0, cx, 0, sy, 0, cy, 0, 0, 1, 0, 0, 0, 0, 1).multiply(camera.projectionMatrix)
-  deckLens.projectionMatrixInverse.copy(deckLens.projectionMatrix).invert()
-  return deckLens
+  return inset(deckLens, camera, cx, cy, sx, sy)
 }
 export function resize() {
   if (mode === 'survey' || mode === 'sector') {
@@ -875,9 +887,14 @@ export function draw(now: number, animate: boolean) {
     dirty = false
     return
   }
+  if (mode === 'deck') {
+    printer().render(scene, widened(), deckCamera.camera, interior.scenery, tint)
+    dirty = false
+    return
+  }
   renderer.render(
     scene,
-    mode === 'deck' ? widened() : mode === 'survey' ? orrery.camera : mode === 'sector' ? atlas!.camera : mode === 'cinema' ? cinema!.camera : perspective,
+    mode === 'survey' ? orrery.camera : mode === 'sector' ? atlas!.camera : mode === 'cinema' ? cinema!.camera : perspective,
   )
   dirty = false
 }

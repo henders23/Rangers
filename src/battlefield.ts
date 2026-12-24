@@ -172,42 +172,54 @@ export type Battlefield = {
   broken: number[]
   tanks: number[]
   sight: Set<number>
-  gallery: number
+  // Everything on the upper deck, and the stair tiles that lead to it.
+  loft: Set<number>
   steps: number[]
   live: number[]
   generator: number
 }
 
+// Which way is up from the top stair: 1 to the right, -1 to the left, 0 from the bottom one.
+const climb = (field: Battlefield, p: number) => field.loft.has(p + 1) ? 1 : field.loft.has(p - 1) ? -1 : 0
+export const uphill = (field: Battlefield, p: number) =>
+  climb(field, p) || (field.steps.includes(p + 1) ? climb(field, p + 1) : climb(field, p - 1))
+
 export function heightAt(field: Battlefield | undefined, p: number): number {
   if (!field) return 0
-  const x = p % fieldWidth
-  if (field.gallery && x >= field.gallery) return 0.96
-  if (field.steps.includes(p)) return x === field.gallery - 2 ? 0.24 : 0.72
+  if (field.loft.has(p)) return 0.96
+  if (field.steps.includes(p)) return climb(field, p) ? 0.72 : 0.24
   return field.raised.includes(p) ? 0.32 : 0
 }
 
 // Vertical risers can only be crossed along the run of the stairs.
 export function passable(field: Battlefield | undefined, a: number, b: number) {
-  if (!field?.gallery) return true
+  if (!field?.loft.size) return true
   if (field.steps.includes(a) || field.steps.includes(b)) return Math.abs(a - b) === 1
   return heightAt(field, a) === heightAt(field, b)
 }
+
+// The usual shape: everything from one column to the far wall is upstairs.
+const galleries = ({ upper = 0, stairs = [] }: { upper?: number; stairs?: number[] }) =>
+  Array.from({ length: fieldHeight }, (_, y) =>
+    (stairs.includes(y) ? '--' : '..').padStart(upper, '.').padEnd(fieldWidth, '^'))
 
 export function installField(t: Tactical, site: Site, breach = false) {
   if (t.field) return
   const plan = deckPlan(t)
   const rows = [...(plan || plans[site]).rows]
-  if (t.landSeed % 2) rows.reverse()
+  const levels = plan ? [...(plan.levels ?? galleries(plan))] : []
+  if (t.landSeed % 2) {
+    rows.reverse()
+    levels.reverse()
+  }
   const map = rows.join('')
   const find = (symbol: string) => fieldCells.filter((p) => map[p] === symbol)
   const doors = find('D')
-  const steps = plan ? plan.stairs.flatMap((row) => {
-    const end = row * fieldWidth + plan.upper
-    return [end - 2, end - 1]
-  }) : []
+  const level = levels.join('')
+  const steps = fieldCells.filter((p) => level[p] === '-')
   const generator = map.indexOf('M')
   t.field = { site, doors, raised: find('+'), broken: [], tanks: find('X'), sight: new Set<number>(),
-    gallery: plan ? plan.upper : 0, steps, generator, live: find('~') }
+    loft: new Set(fieldCells.filter((p) => level[p] === '^')), steps, generator, live: find('~') }
   t.walls = [...find('#'), ...doors]
   // Survey seeds also vary the cover at four optional positions.
   const extra = find('?').filter((_, i) => t.landSeed & (2 << i))

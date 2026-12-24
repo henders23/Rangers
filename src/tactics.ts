@@ -66,6 +66,8 @@ function unit(name: string, pos: number, hp: number, hostile = false) {
     watch: 0,
     volleys: 0,
     kills: 0,
+    // Whether they've put down whoever was in charge, or three of anybody.
+    trophy: false,
     support: 0,
     id: -1,
     gear: 0,
@@ -702,13 +704,13 @@ export function chance(t: Tactical, u: Unit, v: Unit) {
   const bonus = heightAt(t.field, u.pos) > heightAt(t.field, v.pos) ? 12 : 0
   const command = t.force === 'human' && linked(t, u) ? 15 :
     t.force === 'veyri' && d > 3 && linked(t, v) ? -20 : 0
-  const base = command - (u.shaken ? 15 : 0) + (u.hostile ? (t.drill ? 89 : 95) - t.dismay : 105) + u.accuracy + backing(t, u) - shelter(t, v) - d * 5 + bonus - (u.suppressed ? 35 : 0)
+  const base = command - (u.shaken ? 15 : 0) + (u.hostile ? (t.drill ? 89 : 100) - t.dismay : 105) + u.accuracy + backing(t, u) - shelter(t, v) - d * 5 + bonus - (u.suppressed ? 35 : 0)
   const protectedSide = covered(t, v.pos) && !flanked(t, u.pos, v.pos)
   const loose = adrift(t) && d > 1 ? sway : 0
   return Math.min(
     // Point blank is the only certainty.
     d > 1 ? 95 : 100,
-    Math.max(15, base - loose - (t.wise === 'long' && !u.hostile && d > 6 ? 15 : 0) - (u.role !== 'Scout' && d > 1 && protectedSide ? 25 : 0) - (v.guard ? guardBonus(v) : 0)),
+    Math.max(15, base - loose - (t.wise === 'long' && !u.hostile && d > 6 ? 15 : 0) - (u.role !== 'Scout' && d > 1 && protectedSide ? 35 : 0) - (v.guard ? guardBonus(v) : 0)),
   )
 }
 function injure(t: Tactical, u: Unit, v: Unit, damage: number) {
@@ -722,7 +724,10 @@ function injure(t: Tactical, u: Unit, v: Unit, damage: number) {
     v.hp = 1
   }
   if (v.hp) return
-  if (u.hostile !== v.hostile && !v.yielded) u.kills++
+  if (u.hostile !== v.hostile && !v.yielded) {
+    u.kills++
+    u.trophy ||= v.leader || u.kills >= 3
+  }
   if (v.yielded && !u.hostile) {
     // It works once. After that they know what kneeling gets them.
     if (!t.executed++) t.dismay += horror
@@ -1098,6 +1103,29 @@ function stalk(t: Tactical, e: Unit, random: () => number, events: string[]) {
   if (e.hp && target && door === undefined && !result(t)) events.push(shoot(t, e, target, random, false, e.range === 1 ? 'melee' : undefined))
 }
 
+// What a shot from here is worth: how likely it is, how much it does, and more if it puts somebody down.
+function worth(t: Tactical, e: Unit, u: Unit) {
+  const odds = chance(t, e, u) / 100, hurts = shotDamage(t, e, u)
+  return odds * (Math.min(hurts, u.hp) + (hurts >= u.hp ? 4 : 0) + Number(u.id === t.carrier))
+}
+const bestMark = (t: Tactical, e: Unit) => living(t, false).filter((u) => !u.unseen).map((u) => [worth(t, e, u), u] as const)
+  .filter(([value]) => value).sort((a, b) => b[0] - a[0])[0]?.[1]
+// Somewhere with a good shot that can't be shot back at. Getting round your cover is how they find one.
+function stance(t: Tactical, e: Unit, routes: Map<number, number[]>, nearest: Unit) {
+  const squad = living(t, false).filter((u) => !u.unseen)
+  const cost = approach(t, nearest.pos, true)
+  // Heavies don't mind being shot at. Anybody badly hurt does.
+  const nerve = (e.role === 'Titan' ? 0.35 : e.role === 'Marauder' ? 0.7 : 1) * (e.hp * 3 <= e.max ? 1.7 : 1)
+  const score = (p: number) => {
+    const there = { ...e, pos: p }
+    const shot = Math.max(...squad.map((u) => worth(t, there, u)))
+    const risk = squad.reduce((sum, u) => sum + chance(t, u, there) / 100, 0)
+    const crowd = living(t, true).filter((v) => v !== e && distance(v.pos, p, t.field) === 1).length
+    return shot * 1.6 - risk * nerve - crowd * 0.4 - (shot ? 0.05 : 0.3) * (cost.get(p) ?? 30) - (t.field!.live.includes(p) ? 6 : 0)
+  }
+  return [...routes.keys()].map((p) => [score(p), p] as const).sort((a, b) => b[0] - a[0])[0][1]
+}
+
 export function endTurn(t: Tactical, random = Math.random) {
   if (result(t)) return
   const events: string[] = []
@@ -1143,6 +1171,17 @@ export function endTurn(t: Tactical, random = Math.random) {
       continue
     }
     const hunter = e.range === 1
+    // Anybody with a gun and no orders to stay put thinks about where to use it.
+    if (t.field && !t.drill && !hunter && !e.leader && e.role !== adjuster) {
+      if (!e.suppressed) {
+        const routes = paths(t, e)
+        march(t, e, routes.get(stance(t, e, routes, target))!, random, events)
+      }
+      const mark = e.hp && !result(t) && bestMark(t, e)
+      if (mark) events.push(shoot(t, e, mark, random))
+      updateSight(t)
+      continue
+    }
     const sniper = e.role === 'Marksman' || e.role === 'Seeker' || e.role === adjuster
     const route = hunter && t.raid ? approach(t, target.pos) : undefined
     const score = (p: number) => {
