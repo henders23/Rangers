@@ -9,9 +9,10 @@ import { boarders, boons, canSail, effects, jobs, offer, party, plans, refit, si
 import { tricks } from './missions456.ts'
 import { choices, injuries, talentInfo } from './training.ts'
 import { signatures } from './signature.ts'
+import { starmap } from './starmap.ts'
 
 // The new campaign's screens. Each one is a comic page, and the same nav runs across the top.
-export type Tab = '' | 'jobs' | 'lockers' | 'workshop'
+export type Tab = '' | 'map' | 'jobs' | 'lockers' | 'workshop'
 // Where you are, who you've sat down with, what you said to them, and what you're looking at in a locker.
 export type Place = { tab: Tab; talk: number; said: number; item: string; fitted?: Upgrade | 'hull' }
 type Tools = {
@@ -44,11 +45,12 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
   const nav = () => {
     const news: Record<Tab, boolean> = {
       '': t.step === 'home' && waiting(t).length > 0,
+      map: false,
       jobs: jobs(g).some((j) => j.id !== 'tale-haul'),
       lockers: boarders(t).some((i) => unpicked(g, i)),
       workshop: g.hull < maxHull(g),
     }
-    const tabs: [Tab, string][] = [['', home], ['jobs', 'Jobs'], ['lockers', 'Lockers'], ['workshop', 'Workshop']]
+    const tabs: [Tab, string][] = [['', home], ['map', 'Map'], ['jobs', 'Jobs'], ['lockers', 'Lockers'], ['workshop', 'Workshop']]
     return `<nav class="runners" aria-label="Aboard"><strong>Kestrel 9</strong>${tabs.filter(([tab]) => tab !== 'jobs' || t.step === 'home')
       .map(([tab, label]) => btn('t-tab:' + tab, label + (news[tab] && at.tab !== tab ? '<i title="Something new"></i>' : ''), at.tab === tab ? 'on' : '')).join('')}
       <span class="purse"><b>${cr(g.credits)}</b></span>${btn('settings', gear + '<span class="unseen">Settings</span>', 'cog')}</nav>`
@@ -92,6 +94,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
     const sums = [
       `Hull <b>${n.hull} of ${maxHull(g)}</b>`,
       ...n.hurt.map((i) => `<b>${profiles[i].name}</b> ${i ? 'is out for one job' : 'took a bad one'}`),
+      ...(n.won && job?.joins !== undefined ? [`<b>${profiles[job.joins].name}</b> joins the squad`] : []),
       ...(n.prisoners ? [`Prisoners <b>${cr(n.prisoners * ransom)}</b>`] : []),
       ...(n.won && n.pay ? [`Paid <b>${cr(n.pay)}</b>, less ${cr(n.wages)} wages`] : []),
     ].map((x) => `<span>${x}</span>`).join('')
@@ -131,7 +134,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
       ? row(mug(Juno), next.title, next.gist, 'Story', '', `<div>${list.length ? '<p class="speech">“The other jobs won’t wait, Captain. They go when we do.”</p>' : ''}${btn('t-sail', 'Set a course', 'go')}</div>`, 'story')
       : `<div class="task story"><div class="next">${mug(Juno)}<span><b>${teaser.title}</b><em>“${teaser.gist}”</em></span><small>Next issue</small></div></div>`
     return page('wall', `<h1 class="unseen">Jobs</h1><div class="list">${list.map((j) =>
-      row(mug(j.who), j.title, j.gist ?? gist[j.id], j.enemies.length ? 'Ship fight' : 'Squad job', cr(j.reward), `${image(j.art)}<div><p class="speech">“${j.ask}”</p>${trick[j.id] ? `<p>${trick[j.id]}</p>` : ''}${btn('t-go:' + j.id, 'Take the job', 'go')}</div>`)).join('') ||
+      row(mug(j.who), j.title, j.gist ?? gist[j.id], j.enemies.length ? 'Ship fight' : 'Squad job', cr(j.reward), `${image(j.art)}<div><p class="speech">“${j.ask}”</p>${trick[j.id] ? `<p>${trick[j.id]}</p>` : ''}${j.joins === undefined ? '' : `<p>Do this and <b>${profiles[j.joins].name}</b> joins your squad.</p>`}${btn('t-go:' + j.id, 'Take the job', 'go')}</div>`)).join('') ||
       '<p class="none">Nothing on the wall. Somebody’s pinned up a drawing of the kettle.</p>'}
       ${ahead}</div>`)
   }
@@ -200,6 +203,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
       }).join('')}</div>`)
   }
   if (t.news) return news()
+  if (at.tab === 'map') return page('starmap', starmap(g, at.item, { btn, image, mug, price: cr, gist: (j) => j.gist ?? gist[j.id], trick: (id) => [trick[id] ?? '', sideJob(id)?.joins === undefined ? '' : `<b>${profiles[sideJob(id)!.joins!].name}</b> joins your squad.`].join(' ').trim(), home }))
   if (at.tab === 'lockers') return locker()
   if (at.tab === 'workshop') return workshop()
   if (t.step === 'table') return table()
