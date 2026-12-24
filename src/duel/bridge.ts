@@ -752,6 +752,12 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
       if (!b || !control || !loaded || help) return
       const events = b.battery!.events.splice(0)
       for (const e of events) event(e)
+      // Got away. She's still out there, so nothing blows up.
+      if (!closing && b.flee && b.hp > 0 && b.elapsed >= b.flee) {
+        closing = true
+        control.complete()
+        return
+      }
       const lost = b.hp <= 0 ? 0 : !b.enemies[current].hp && !b.enemies[current].captured ? 1 : -1
       if (!closing && lost >= 0) {
         closing = true

@@ -35,7 +35,7 @@ export function sortie(t: Tactical, random: () => number, rounds = 40) {
       else if (target && target[0] >= (adrift(t) ? 40 : 50)) act(t, 'shoot', t.units.indexOf(target[1]), random)
       else if (u.role === 'Medic' && t.meds && t.medkit && t.units.some((x) => !x.hostile && x.hp && x.hp <= x.max - 5)) act(t, 'heal', 0, random)
       else {
-        const goal = t.extraction && t.carrier >= 0 ? t.exit : t.objective
+        const goal = t.raid === 'hunt' ? t.units.find((x) => x.leader)!.pos : t.extraction && t.carrier >= 0 ? t.exit : t.objective
         const far = walk(t, goal), here = far.get(u.pos) ?? 99
         // Leave the carrier a clear run at the airlock.
         const door = t.field!.doors.find((p) => doorClosed(t, p) && canOpen(t, p) && (far.get(p) ?? 99) < here)
