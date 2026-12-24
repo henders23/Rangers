@@ -491,3 +491,65 @@ body.coyotes #ui .fight .radio:after {
     font-size: 17px;
   }
 }
+/* The same for two people talking, and for a picture with a caption. */
+@media (max-width: 720px) and (orientation: portrait) {
+  #ui .chat .page {
+    inset: 0;
+    transform: none;
+    width: auto;
+    height: auto;
+    display: grid;
+    grid-template: 40% auto 1fr / 1fr 1fr;
+    gap: 12px;
+    padding: 14px;
+  }
+  #ui .chat .page > * {
+    position: relative;
+    inset: auto;
+    width: auto;
+    height: auto;
+    max-width: none;
+  }
+  #ui .chat .frame.whole,
+  #ui .chat :is(.exchange, .telling, .openingTools) {
+    grid-column: 1 / -1;
+  }
+  #ui .chat :is(.exchange, .telling) {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  #ui .chat :is(.bubble, .cap) {
+    position: relative;
+    inset: auto;
+    width: auto;
+    max-width: 84%;
+    margin: 0;
+    font-size: 17px;
+  }
+  #ui .chat .bubble {
+    padding: 10px 16px;
+    border-radius: 22px;
+  }
+  #ui .chat .bubble.right {
+    align-self: flex-end;
+  }
+  #ui .chat .bubble.left,
+  #ui .chat .cap {
+    align-self: flex-start;
+  }
+  #ui .chat .openingTools {
+    display: flex;
+    align-self: end;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+  #ui .chat .openingTools button {
+    min-height: 46px;
+    padding: 0 20px;
+    font-size: 18px;
+  }
+  #ui .chat .tag {
+    font-size: 15px;
+  }
+}
