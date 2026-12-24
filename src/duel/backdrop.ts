@@ -1,0 +1,88 @@
+import { sky, shield } from './space.ts'
+
+// The ships stay in a fixed projection. Composite the star field, both
+// rotated shields, the high-resolution 3D profiles and the comic print once
+// per change of state. Only the moving effects need to repaint every frame.
+export function backdrop(output: HTMLCanvasElement) {
+  const layer = () => document.createElement('canvas')
+  const stars = layer()
+  sky(stars)
+  const fields = [layer(), layer()]
+  fields.forEach((field, i) => shield(field, !!i))
+  const base = layer()
+  const print = layer()
+  const ctx = output.getContext('2d', { alpha: false })!
+  let profiles: HTMLCanvasElement | undefined
+  let previous = ''
+  let scale = 0
+  function size(next: number) {
+    scale = next
+    for (const plate of [output, base, print]) {
+      plate.width = Math.round(1280 * scale)
+      plate.height = Math.round(720 * scale)
+      plate.getContext('2d')!.setTransform(plate.width / 1280, 0, 0, plate.height / 720, 0, 0)
+    }
+    const back = base.getContext('2d')!
+    back.drawImage(stars, 0, 0, 1280, 720)
+    const panel = print.getContext('2d')!
+    const dots = layer()
+    dots.width = dots.height = 3
+    const dot = dots.getContext('2d')!
+    dot.fillStyle = '#080a1340'
+    dot.beginPath()
+    dot.arc(1.5, 1.5, 1, 0, Math.PI * 2)
+    dot.fill()
+    panel.fillStyle = panel.createPattern(dots, 'repeat')!
+    panel.fillRect(0, 0, 1280, 720)
+    panel.save()
+    panel.translate(301, 0)
+    panel.rotate(-Math.PI / 4)
+    panel.fillStyle = '#050609'
+    panel.fillRect(-10, -18, 20, 1060)
+    panel.fillStyle = '#f1e8d5'
+    panel.fillRect(-6, -18, 12, 1060)
+    panel.restore()
+    previous = ''
+  }
+  function draw(levels: number[], lost = -1, shattered = false) {
+    if (!profiles) return
+    const next = Math.min(1.5, Math.max(1, devicePixelRatio * Math.min(innerWidth / 1280, innerHeight / 720)))
+    if (next !== scale) size(next)
+    const key = levels.join(',') + '/' + lost + '/' + shattered
+    if (previous === key) return
+    previous = key
+    ctx.drawImage(base, 0, 0, 1280, 720)
+    for (const side of [0, 1]) {
+      if (!levels[side] || lost === side) continue
+      ctx.save()
+      ctx.beginPath()
+      ctx.moveTo(301, 0)
+      ctx.lineTo(1021, 720)
+      ctx.lineTo(side * 1280, 720)
+      ctx.lineTo(side * 1280, 0)
+      ctx.clip()
+      ctx.translate(side ? 907 : 340, side ? 245 : 316)
+      ctx.rotate(Math.PI / 6)
+      ctx.scale(side ? 0.934 : 0.979, side ? 0.942 : 1.05)
+      ctx.globalAlpha = Math.min(1, 0.41 + levels[side] * 0.1475)
+      ctx.drawImage(fields[side], -400, -260, 800, 520)
+      ctx.restore()
+    }
+    ctx.save()
+    if (shattered) {
+      ctx.beginPath()
+      ctx.rect(lost === 1 ? 0 : 640, 0, 640, 720)
+      ctx.clip()
+    }
+    ctx.drawImage(profiles, 0, 0, 1280, 720)
+    ctx.restore()
+    ctx.drawImage(print, 0, 0, 1280, 720)
+  }
+  return {
+    draw,
+    contact(canvas: HTMLCanvasElement) {
+      profiles = canvas
+      previous = ''
+    },
+  }
+}

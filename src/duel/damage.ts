@@ -187,11 +187,33 @@ export function damageLayer(mask: HTMLCanvasElement, decals: Context, fx: Contex
     const [x,y]=point(side,target), [u,v]=offset(side,target,index)
     return [x+u,y+v]
   }
-  function stamp(){
+  // A scar is deterministic. Rasterise its chipped edges only once, even
+  // when later impacts overlap it or replace one of the six occupied sites.
+  const cache=new WeakMap<Scar,HTMLCanvasElement>()
+  function stamp(change?:Point){
+    const radius=80
     decals.save()
-    decals.clearRect(0,0,mask.width,mask.height)
     decals.scale(mask.width/1280,mask.height/720)
-    scars.forEach((hull,side)=>hull.forEach(s=>breach(decals,s,...location(side,s.target,s.index))))
+    if(change){
+      decals.beginPath()
+      decals.rect(Math.floor(change[0]-radius-1),Math.floor(change[1]-radius-1),radius*2+3,radius*2+3)
+      decals.clip()
+    }
+    decals.clearRect(0,0,1280,720)
+    scars.forEach((hull,side)=>hull.forEach(s=>{
+      const [x,y]=location(side,s.target,s.index)
+      if(change && (Math.abs(x-change[0])>radius*2+3||Math.abs(y-change[1])>radius*2+3)) return
+      let tile=cache.get(s)
+      if(!tile){
+        tile=document.createElement('canvas')
+        tile.width=tile.height=radius*3
+        const c=tile.getContext('2d')!
+        c.scale(1.5,1.5)
+        breach(c,s,radius,radius)
+        cache.set(s,tile)
+      }
+      decals.drawImage(tile,x-radius,y-radius,radius*2,radius*2)
+    }))
     decals.globalCompositeOperation='destination-in'
     decals.drawImage(mask,0,0,1280,720)
     decals.restore()
@@ -235,9 +257,10 @@ export function damageLayer(mask: HTMLCanvasElement, decals: Context, fx: Contex
     get count(){return scars[0].length},
     aim(side:number,target:System){return location(side,target,nextPlate(scars[side],side,target))},
     impact(side:number,target:System,weapon:number) {
+      const site=nextPlate(scars[side],side,target)
       mark(scars[side],side,target,weapon)
       if(!side) save()
-      stamp()
+      stamp(location(side,target,site))
     },
     reset(refit:boolean){
       if(refit){ scars[0]=[]; save() }

@@ -22,7 +22,6 @@ export function sky(canvas: HTMLCanvasElement) {
     grain.data.set([gray,gray,gray,255],n)
   }
   ctx.putImageData(grain,0,0)
-  canvas.parentElement!.style.setProperty('--grain','url(' + paper.toDataURL() + ')')
   c.fillStyle = '#090d19'
   c.fillRect(0, 0, 1280, 720)
   c.globalCompositeOperation = 'lighter'
@@ -54,6 +53,10 @@ export function sky(canvas: HTMLCanvasElement) {
       c.fillRect(x,y-8,0.72,16)
     }
   }
+  c.globalAlpha=.048
+  c.globalCompositeOperation='source-over'
+  c.fillStyle=c.createPattern(paper,'repeat')!
+  c.fillRect(0,0,1280,720)
 }
 export function shield(canvas: HTMLCanvasElement, enemy: boolean) {
   const c = plate(canvas, 800, 520)

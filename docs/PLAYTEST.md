@@ -21,6 +21,21 @@ These are victories per 100 simulations. The boosted four-gun opening is strong.
 
 The new desktop build was tested at 1280 × 720 in Chromium with software WebGL. The single-file campaign ran with additional network requests blocked. Checks covered the title and bridge, campaign navigation, the ship drill through the boarding window, the squad drill handoff, the first mission through its victory report and switching contacts with different locks in Hold the Line.
 
+### The Dead Zone frame pacing
+
+The test starts a fresh duel, boosts Mantis weapons, targets the Harrower reactor and locks all four guns. It measures the intervals between browser animation frames through the result panel, including hull breakup. The two runs below used the same 1280 × 720 Chromium setup with a 60 Hz frame clock, two CPU cores and SwiftShader. The previous build was `ea62468`. Results vary by machine and run.
+
+| Measurement | Previous | Cached scenery and recorded effects |
+| --- | ---: | ---: |
+| Average fps during weapons fire | 13.0 | 56.4 |
+| 95th percentile frame time during weapons fire | 216.6 ms | 16.8 ms |
+| Average fps during ship destruction | 20.7 | 41.3 |
+| Average fps for the full duel | 13.9 | 54.5 |
+| 95th percentile frame time for the full duel | 200.1 ms | 33.3 ms |
+| Frames over 34 ms for the full duel | 245 | 24 |
+
+For a repeat check, run `npm run duel` followed by `python scripts/check-duel.py` with Python Playwright and Chromium installed. This optional check supplies the saved HTML to a fresh browser, blocks further requests and verifies that the duel plays recorded audio without oscillator tones. It reports timing separately for firing and destruction. Also check mute, resume and restart by hand. A new duel should restore full shields and clear the debris while keeping Mantis scars.
+
 ### Earlier build checks
 
 Chromium with software WebGL was used for desktop checks at 1280 × 720 and 1366 × 768, with an additional chart check at 1920 × 1080. Scenarios included recruiting and equipping a scout, rescuing an engineer, losing a station after withdrawal, changing alliances from a saved decision, winning the final battle, switching firing arcs, remapping overwatch, and transferring a save between sessions. The laptop ship budget is 900 KiB per GLB and 2.5 MiB for the complete set.

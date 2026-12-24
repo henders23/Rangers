@@ -62,7 +62,7 @@ export function configure(next: typeof settings) {
 
 // Call from a user gesture. Later calls do nothing unless the browser
 // suspended playback, for example after the laptop went to sleep.
-export function unlock() {
+export function unlock(preload: readonly Effect[] = effects) {
   if (!window.AudioContext) return
   if (!context) {
     context = new AudioContext()
@@ -77,7 +77,7 @@ export function unlock() {
     effectBus.connect(limiter)
     musicBus.connect(duck).connect(limiter)
     configure(settings)
-    for (const name of effects) load(name)
+    for (const name of preload) load(name)
   }
   if (context.state === 'suspended') context.resume().then(score, () => {})
 }
@@ -221,22 +221,25 @@ if (typeof document !== 'undefined')
     else context.resume().then(score, () => {})
   })
 
-import { report } from './duel/ordnance.ts'
+// Both consoles use the original recorded ship effects. Trigger each impact
+// on contact so a pause in flight also pauses the time to the impact sound.
 import type { Event as ShotEvent } from './duel/combat.ts'
-export function ordnance(event: ShotEvent) {
-  if (!context || !settings.sound || !settings.volume || document.hidden) return
-  const { shot, disabled, breach } = event
-  const hit = event.type === 'impact',
-    pan = (shot.enemy === hit ? -1 : 1) * 0.58
-  if (event.text === 'Destroyed') {
-    play('wreck', { pan, gain: 1, rate: 0.72 })
-    play('blast', { pan, gain: 1.25, rate: 0.53, delay: 0.67 })
-    play('collapse', { pan, gain: 0.68, rate: 0.65, delay: 1.24 })
-  } else if (shot.miss && hit) play('ricochet', { pan, rate: 0.52 })
-  else {
-    report(context, effectBus, shot.slot, shot.enemy, hit, !breach)
-    if (disabled) play('blast', { pan, gain: 0.95, rate: 0.83 })
-    else if (hit) play(breach ? 'armor' : 'shield', { pan, rate: 0.74, gain: 0.52 })
-    else play((['railgun', 'battery', 'blast', 'pulse'] as const)[shot.slot], { pan, gain: 0.53, rate: 0.82 })
-  }
+export const shipEffects = ['click', 'railgun', 'battery', 'blast', 'pulse', 'armor', 'shield', 'ricochet', 'wreck', 'collapse'] as const
+
+export function ordnance({shot, type, disabled, breach, text}: ShotEvent) {
+  const pan = (shot.enemy === (type === 'impact') ? -1 : 1) * 0.42
+  if (text === 'Destroyed') {
+    play('wreck', { pan, gain: 1, rate: 0.88 })
+    play('blast', { pan, gain: 0.95, rate: 0.62, delay: 0.67 })
+    play('collapse', { pan, gain: 0.63, rate: 0.78, delay: 1.24 })
+  } else if (type === 'shot') {
+    const voice = ['railgun','battery','blast','pulse'] as const
+    const rate = [0.78,0.9,0.72,1][shot.slot]
+    play(voice[shot.slot], { pan, rate: rate * (shot.enemy ? 0.87 : 1), gain: shot.enemy ? 0.65 : 0.88 })
+  } else if (shot.miss) play('ricochet',{ pan, rate:0.68, gain:0.43 })
+  else if (disabled) play(shot.slot===3?'shield':'wreck',{ pan, gain:0.84, rate:0.91 })
+  else if (breach) {
+    play('armor',{ pan, gain:0.68 })
+    play('blast',{ pan, gain:shot.slot===2?0.84:0.43, rate:shot.slot===2?0.62:0.88, delay:0.04 })
+  } else play('shield',{ pan, gain:0.6 })
 }

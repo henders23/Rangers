@@ -10,7 +10,7 @@ Captain RNS Mantis across the Meridian frontier. Track a missing convoy, take an
 
 ## Ship combat · The Dead Zone
 
-Every campaign ship battle uses the fixed-profile console. For a standalone practice fight against the Harrower, open **/dead-zone.html** on the local Vite server or the web build. Run `npm run duel` to make **portable/Kestrel-9-Dead-Zone.html**. This separate desktop WebGL 2 encounter includes both 3D models, the artwork and the fonts. It starts paused and leaves campaign checkpoints untouched.
+Every campaign ship battle uses the fixed-profile console. For a standalone practice fight against the Harrower, open **/dead-zone.html** on the local Vite server or the web build. Run `npm run duel` to make **portable/Kestrel-9-Dead-Zone.html**. This separate desktop WebGL 2 encounter includes both 3D models, artwork, fonts and ten recordings from the original ElevenLabs effects library. The demo and campaign share the same weapon sounds. Impacts play when a shot lands, so you can pause mid-flight without hearing the hit early. It starts paused and leaves campaign checkpoints untouched.
 
 ![Mantis and Harrower in the Dead Zone](docs/dead-zone.jpg)
 
@@ -51,7 +51,7 @@ Open the local address printed by Vite. Run `npm test` for simulation tests, `np
 
 ## Captain's quick start
 
-- **Bridge** — Drag to inspect the ship. Scroll to zoom. Click the rotation hint to reset the camera. The sound control mutes the recorded effects, narration and score. **Settings** has separate volumes for effects and music.
+- **Bridge** — The bridge shows the 3D Mantis with inked armour, halftone shadows and red recognition stripes. Open Fleet to turn the models for inspection. The sound control mutes the recorded effects, narration and score. **Settings** has separate volumes for effects and music.
 - **Mission board** — Start *The Silent Convoy* for a solo ship duel. *Hold the Line* starts a five-ship battle. *A Debt of Stars* takes you to Vela for a squad mission. The sector map also lets you travel directly. Each jump between connected stations takes a day.
 - **Ship combat** — Pick a subsystem on the right, then use **Fire** for one shot or **Lock Fire** to repeat. **1–4** fire the weapons. Hold **Shift** with a weapon key to toggle its lock. Press **Space** to pause. Shots already in flight keep their targets.
   - Open with **Flak Cannon** to strip shields. **Railgun** punches exposed armour. **Missile** bypasses shields. **Ion Blast** temporarily jams a system.

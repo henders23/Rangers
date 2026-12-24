@@ -15,6 +15,12 @@ export function tracer(c: Context, shot: Shot, x: number, y: number, a: number, 
     c.beginPath()
     c.moveTo(from, dy)
     c.lineTo(to, end)
+    const alpha = c.globalAlpha
+    c.strokeStyle = color
+    c.globalAlpha = alpha * 0.16
+    c.lineWidth = width * 3.4
+    c.stroke()
+    c.globalAlpha = alpha
     c.strokeStyle = color
     c.lineWidth = width
     c.stroke()
@@ -30,8 +36,7 @@ export function tracer(c: Context, shot: Shot, x: number, y: number, a: number, 
     c.restore()
   }
   const pos = distance * u
-  c.shadowColor = color
-  c.shadowBlur = 10
+
   if (shot.slot === 0) {
     const from = Math.max(0, pos - 240)
     ray(from, 0, pos, 0, 5)
@@ -88,63 +93,4 @@ export function tracer(c: Context, shot: Shot, x: number, y: number, a: number, 
     glow(c, 30, ['white', '#6cfaff', '#0088ff00'])
   }
   c.restore()
-}
-
-// A stereo transient, mechanical report and a different pitch contour per gun.
-export function report(ctx: AudioContext, bus: AudioNode, slot: number, enemy: boolean, hit: boolean, shield: boolean) {
-  const pan = ctx.createStereoPanner()
-  pan.pan.value = (enemy === hit ? -1 : 1) * 0.52
-  pan.connect(bus)
-  const now = ctx.currentTime
-  function layer(offset: number, duration: number, hz: number, end: number, level: number, wave: OscillatorType | 'noise') {
-    const start = now + offset
-    const gain = ctx.createGain()
-    gain.gain.setValueAtTime(0, start)
-    gain.gain.linearRampToValueAtTime(level, start + 0.006)
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration)
-    gain.connect(pan)
-    if (wave === 'noise') {
-      const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * duration), ctx.sampleRate)
-      const data = buffer.getChannelData(0)
-      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
-      const source = ctx.createBufferSource(),
-        filter = ctx.createBiquadFilter()
-      source.buffer = buffer
-      filter.type = 'lowpass'
-      filter.frequency.setValueAtTime(hz, start)
-      filter.frequency.exponentialRampToValueAtTime(end, start + duration)
-      source.connect(filter).connect(gain)
-      source.start(start)
-    } else {
-      const osc = ctx.createOscillator()
-      osc.type = wave
-      osc.frequency.setValueAtTime(hz, start)
-      osc.frequency.exponentialRampToValueAtTime(end, start + duration)
-      osc.connect(gain)
-      osc.start(start)
-      osc.stop(start + duration)
-    }
-  }
-  if (hit) {
-    layer(0, 0.42, shield ? 960 : 170, shield ? 252 : 39, 0.16, 'sine')
-    layer(0, 0.53, shield ? 3400 : 2400, 120, 0.26, 'noise')
-    if (shield) layer(0.055, 0.55, 1200, 508, 0.06, 'triangle')
-  } else if (slot === 0) {
-    layer(0, 0.16, 196, 1550, 0.09, 'triangle')
-    layer(0.045, 0.9, 146, 24, 0.3, 'sine')
-    layer(0.04, 0.7, 8700, 96, 0.42, 'noise')
-  } else if (slot === 1) {
-    for (let i = 0; i < 4; i++) {
-      layer(i * 0.052, 0.19, 5300, 240, 0.3, 'noise')
-      layer(i * 0.052, 0.27, 200 - i * 15, 50, 0.16, 'triangle')
-    }
-  } else if (slot === 2) {
-    layer(0, 0.33, 96, 28, 0.26, 'sine')
-    layer(0, 0.97, 990, 5900, 0.46, 'noise')
-    layer(0.08, 0.75, 130, 580, 0.09, 'triangle')
-  } else {
-    layer(0, 0.6, 1750, 76, 0.13, 'triangle')
-    layer(0.036, 0.5, 2010, 112, 0.12, 'sine')
-    layer(0, 0.52, 9300, 1450, 0.13, 'noise')
-  }
 }

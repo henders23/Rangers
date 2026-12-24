@@ -11,6 +11,7 @@ import { flicker, hurt, reopen, wound, woundOf } from './breach.ts'
 import { haze, Weather } from './weather.ts'
 import { flesh, type Flash } from './particles.ts'
 import * as T from 'three'
+import { BridgeInk } from './bridgeInk.ts'
 import { FilmStock } from './filmStock.ts'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
@@ -37,6 +38,7 @@ function createRenderer() {
   }
 }
 const renderer = createRenderer()
+const ink = new BridgeInk()
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6))
 const scene = new T.Scene()
 const perspective = new T.PerspectiveCamera(34, 1, 0.01, 100)
@@ -275,6 +277,7 @@ function vessel(id: string, ship: Ship, x: number, y: number, size: number, angl
   model(ship)
     .then((root) => {
       const body = root.clone()
+      if (mode === 'bridge' && id === 'hero') ink.prepare(body)
       if (id === 'wreck') body.traverse((o) => (o.visible = !(o instanceof T.Sprite)))
       if (paint)
         body.traverse((o) => {
@@ -750,7 +753,7 @@ export function draw(now: number, animate: boolean) {
     motion.matches &&
     (mode === 'cinema' ? !(turns++ % (beat < 5.5 ? 3 : beat < 9.4 ? 2 : 1)) : now - lastPaint > (lightMode ? 50 : 33)) &&
     (now - lastPaint < 180 || mode === 'cinema') &&
-    mode !== 'deck'
+    mode !== 'deck' && mode !== 'bridge'
   ) {
     dirty = true
   }
@@ -862,6 +865,11 @@ export function draw(now: number, animate: boolean) {
   if (mode === 'sector') atlas!.spin(time)
   if (mode === 'cinema') cinema!.paint(sceneTime, sceneProgress, canvas.clientWidth / canvas.clientHeight, sceneAside)
   lastPaint = now
+  if (mode === 'bridge') {
+    ink.render(renderer, scene, perspective)
+    dirty = false
+    return
+  }
   if (mode === 'cinema' && !lightMode) {
     ;(film ??= new FilmStock(renderer, scene)).render(cinema!.camera, sceneTime, 0, 0.88)
     dirty = false

@@ -1,10 +1,11 @@
 import './fonts.css'
 import styles from './comic.css?inline'
 import markup from './bridge.html?raw'
-import { report, tracer as drawShot } from './ordnance.ts'
+import * as mixer from '../audio.ts'
+import { tracer as drawShot } from './ordnance.ts'
 import { mark, type Scar } from './hull.ts'
 import type { Battle } from '../battle.ts'
-import { sky, shield } from './space.ts'
+import { backdrop } from './backdrop.ts'
 import { damageLayer } from './damage.ts'
 import { explosions } from './explosions.ts'
 import { profile } from './models.ts'
@@ -52,8 +53,12 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge) {
   const button = (id: string) => el(id) as HTMLButtonElement
   const game = el('battle')
   const overlays = el('overlay')
-  const panels = [...root.querySelectorAll<HTMLCanvasElement>('.panel canvas')]
-  const tracer = (el('tracer') as HTMLCanvasElement).getContext('2d', { willReadFrequently: true })!
+  const page = backdrop(el('hulls') as HTMLCanvasElement)
+  function compose() {
+    const lost = game.classList.contains('ending') ? Number(game.dataset.lost) : -1
+    page.draw([duel.us.shields, duel.them.shields], lost, game.classList.contains('shattered'))
+  }
+  const tracer = (el('tracer') as HTMLCanvasElement).getContext('2d')!
   let duel = b?.battery?.d ?? newDuel(),
     help = false,
     loaded = false,
@@ -90,12 +95,11 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge) {
   let scale = 1
   function fit() {
     scale = Math.min(innerWidth / 1280, innerHeight / (control ? 770 : 720))
+    if (loaded) compose()
     game.style.transform = 'translate(-50%,-50%) scale(' + scale + ')'
   }
   fit()
   window.addEventListener('resize', fit)
-  sky(el('sky') as HTMLCanvasElement)
-  panels.forEach((c, i) => shield(c, !!i))
 
   // Fixed label rails with projected subsystem hardpoints.
   const tags = [
@@ -140,7 +144,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge) {
         paint()
         clearTimeout(timer)
         el('tip').hidden = true
-        tone(520, 0.06)
+        click()
       }
       return { node, line: el('line' + key), x, y, point: [x, y] }
     }),
@@ -191,7 +195,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge) {
       if (!loaded || help || duel.result) return
       if (control) return control.command('lockGun:' + i)
       toggleLock(duel, i)
-      tone(duel.locks[i] ? 620 : 310, 0.09)
+      click()
       paint()
     }
     node.querySelector('header')!.dataset.tip = hint(w.name + ' · ' + w.seconds + 's', w.tip)
@@ -264,6 +268,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge) {
   let messageUntil = 0
   function paint() {
     const d = duel
+    compose()
     game.classList.toggle('running', !d.paused && !d.result && !help)
     bar('ourHull', d.us.hull, d.us.max, 12, d.us.hull < 7 ? 'bad' : d.us.hull < 14 ? 'warn' : '')
     bar('ourShield', d.us.shields, b?.cap ?? 4, b?.cap ?? 4)
@@ -282,7 +287,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge) {
             '%'
         : 'Enemy weapons offline',
     )
-    el('warning').style.setProperty('--charge', d.enemyCharge * 100 + '%')
+    el('warning').style.transform = 'scaleX(' + d.enemyCharge + ')'
     el('threat').dataset.tip = hint(
       'Incoming · ' + arsenal[next.slot].name,
       'Enemy targeting your ' + next.target.toLowerCase() + '. The weapon fires at 100%.',
@@ -316,20 +321,20 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge) {
     }
     for (const side of [0, 1]) {
       const s = side ? d.them : d.us
-      panels[side].style.opacity = String(s.shields ? 0.41 + s.shields * 0.1475 : 0)
       pins[side].forEach(({ node, line }, i) => {
         const k = systems[i],
           p = s.parts[k]
         const focus = side ? d.target === k : d.priority === k
         const down = !online(s, k)
         const danger = !side && (!enemy || enemy.to === 'p') && attack && d.enemyCharge > 0.64 && next.target === k
-        node.className =
+        const nextClass =
           'pin' +
           (node.classList.contains('coached') ? ' coached' : '') +
           (focus ? (side ? ' locked' : ' boosted') : '') +
           (down ? ' down' : '') +
           (danger ? ' incoming' : '')
-        node.setAttribute('aria-pressed', String(focus))
+        if (node.className !== nextClass) node.className = nextClass
+        if (node.getAttribute('aria-pressed') !== String(focus)) node.setAttribute('aria-pressed', String(focus))
         set(node.querySelector('.hp')!, cells(3, p.hp))
         set(
           node.querySelector('small')!,
@@ -348,7 +353,8 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge) {
                     : '',
         )
         line.style.setProperty('--pin', danger ? '#ff705c' : focus ? (side ? '#ffc057' : '#95eeff') : '#f8f2dd')
-        line.children[2].setAttribute('visibility', focus || danger ? 'visible' : 'hidden')
+        const visible = focus || danger ? 'visible' : 'hidden'
+        if (line.children[2].getAttribute('visibility') !== visible) line.children[2].setAttribute('visibility', visible)
         node.dataset.tip = hintFor(side, k)
       })
     }
@@ -360,7 +366,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge) {
         lock = d.locks[i]
       node.classList.toggle('loaded', live)
       node.classList.toggle('locked', !!lock)
-      node.style.setProperty('--pct', (empty ? 0 : pct) + '%')
+      node.querySelector<HTMLElement>('.charge i')!.style.transform = 'scaleX(' + (empty ? 0 : d.charges[i]) + ')'
       set(
         node.querySelector('small')!,
         empty
@@ -406,22 +412,20 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge) {
       set(el('message'), '')
     }
   }
-  let audio: AudioContext | undefined
-  function tone(hz: number, duration: number, rough = false) {
-    if (!sound || control || !window.AudioContext) return
-    audio ??= new AudioContext()
-    if (audio.state === 'suspended') void audio.resume()
-    const osc = audio.createOscillator(),
-      gain = audio.createGain(),
-      now = audio.currentTime
-    osc.type = rough ? 'sawtooth' : 'triangle'
-    osc.frequency.setValueAtTime(hz, now)
-    osc.frequency.exponentialRampToValueAtTime(hz * 0.23, now + duration)
-    gain.gain.setValueAtTime(0.08, now)
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration)
-    osc.connect(gain).connect(audio.destination)
-    osc.start()
-    osc.stop(now + duration)
+  function click() {
+    if (!sound || control) return
+    mixer.unlock(mixer.shipEffects)
+    mixer.play('click', { gain: 0.43 })
+  }
+  function destruction(side: number) {
+    blasts?.destroy(side, duel.time)
+    const play = control?.play ?? mixer.ordnance
+    play({
+      type: 'impact',
+      text: 'Destroyed',
+      disabled: true,
+      shot: { enemy: side === 0, slot: 2, target: 'Reactor', left: 0, miss: false },
+    })
   }
   type Hit = { x: number; y: number; born: number; color: string }
   let hits: Hit[] = []
@@ -432,7 +436,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge) {
     const { shot } = e,
       hit = e.type === 'impact'
     if (control) control.play(e)
-    else if (sound && audio && !shot.miss) report(audio, audio.destination, shot.slot, shot.enemy, hit, !e.breach)
+    else mixer.ordnance(e)
     if (!shot.enemy && shot.contact !== undefined && shot.contact !== current) {
       if (e.breach && enemyScars) mark(enemyScars[shot.contact], 1, shot.target, shot.slot)
       return
@@ -446,9 +450,6 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge) {
     if (e.disabled) blasts?.disable(x, y, duel.time, shot.slot === 3)
     if (hit && !shot.miss && !e.disabled) {
       hits.push({ x, y, born: duel.time, color: arsenal[shot.slot].color })
-      const shell = panels[shot.enemy ? 0 : 1].parentElement!
-      shell.classList.add('flash')
-      setTimeout(() => shell.classList.remove('flash'), 180)
     }
 
     shown =
@@ -463,9 +464,16 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge) {
   }
   function effects() {
     const c = tracer
+    // Once the last shot lands the effects plane carries only debris and
+    // fire. Keep hulls, armour marks, text and in-flight rounds at full size.
+    const scale = closing || duel.result ? 0.75 : 1
+    if (c.canvas.width !== 1280 * scale) {
+      c.canvas.width = 1280 * scale
+      c.canvas.height = 720 * scale
+      c.scale(scale, scale)
+    }
     c.clearRect(0, 0, 1280, 720)
     c.globalCompositeOperation = 'lighter'
-    c.shadowBlur = 0
     for (const shot of duel.result ? [] : duel.shots) {
       if (shot.contact !== undefined && !shot.enemy && shot.contact !== current) continue
       const other = shot.enemy && shot.contact !== undefined && shot.contact !== current
@@ -478,8 +486,6 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge) {
     hits = hits.filter((h) => duel.time + finishTime - h.born < 0.72)
     for (const h of hits) {
       const t = (duel.time + finishTime - h.born) / 0.72
-      c.shadowColor = h.color
-      c.shadowBlur = 10
       c.globalAlpha = 1 - t
       const g = c.createRadialGradient(h.x, h.y, 0, h.x, h.y, 72)
       g.addColorStop(0, 'white')
@@ -489,22 +495,23 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge) {
       c.fillRect(h.x - 72, h.y - 72, 144, 144)
       c.strokeStyle = '#ffca70'
       c.lineWidth = 2
+      c.beginPath()
       for (let j = 0; j < 24; j++) {
         const a = j * 2.4,
           r = t * (43 + 8 * (j % 9))
-        c.beginPath()
         c.moveTo(h.x + r * Math.cos(a), h.y + r * Math.sin(a))
         c.lineTo(h.x + (r + 13) * Math.cos(a), h.y + (r + 13) * Math.sin(a))
-        c.stroke()
       }
+      c.stroke()
       c.globalAlpha = 1
     }
     blasts?.draw(c, duel.time + finishTime)
+    if (closing || duel.result) compose()
   }
   function shoot(i: number) {
     if (!loaded || help || duel.result) return
     if (control) return control.command('fireGun:' + i)
-    if (!duel.started) tone(320, 0.06)
+    if (!duel.started) click()
     const e = fire(duel, i)
     if (e) event(e)
     paint()
@@ -512,7 +519,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge) {
   function toggle() {
     if (!loaded || help || duel.result) return
     if (control) return control.command('pause')
-    if (!duel.started) tone(410, 0.12)
+    if (!duel.started) click()
     duel.started = true
     duel.paused = !duel.paused
     paint()
@@ -613,11 +620,8 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge) {
   button('sound').onclick = () => {
     if (control) return control.command('toggleBridgeSound')
     sound = !sound
-    if (!sound) {
-      void audio?.close()
-      audio = undefined
-    }
-    tone(710, 0.16)
+    mixer.configure({ sound, volume: 70, music: 0 })
+    click()
     paint()
   }
   if (!control)
@@ -659,7 +663,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge) {
       const events = advance(duel, Math.min(0.25, (now - last) / 1000))
       for (const e of events) event(e)
       if (duel.result) {
-        blasts?.destroy(duel.result === 'Victory' ? 1 : 0, duel.time)
+        destruction(duel.result === 'Victory' ? 1 : 0)
         el('tip').hidden = true
       }
       if (duel.time > messageUntil) shown = ''
@@ -682,9 +686,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge) {
       .then(({ canvas, mask, anchors }) => {
         if (disposed || current !== index) return
         const hulls = el('hulls') as HTMLCanvasElement
-        hulls.width = canvas.width
-        hulls.height = canvas.height
-        hulls.getContext('2d')!.drawImage(canvas, 0, 0)
+        page.contact(canvas)
         for (const anchor of anchors) place(...anchor)
         if (control && enemy) {
           const name = control.name(index)
@@ -695,8 +697,8 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge) {
           root.querySelector('.theirs')!.append(label)
           hulls.setAttribute('aria-label', 'Mantis and ' + name + ' in fixed isometric profile')
         }
-        const context = (id: string) => (el(id) as HTMLCanvasElement).getContext('2d', { willReadFrequently: true })!
-        blasts = explosions(game, mask, el('scars') as HTMLCanvasElement, () => (sound ? audio : undefined), control?.still)
+        const context = (id: string) => (el(id) as HTMLCanvasElement).getContext('2d')!
+        blasts = explosions(game, mask, el('scars') as HTMLCanvasElement, control?.still)
         damage = damageLayer(
           mask,
           context('scars'),
@@ -748,14 +750,8 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge) {
         if (control) game.inert = true
         el('message').textContent = ''
         finishTime = 0
-        blasts!.destroy(lost, duel.time)
+        destruction(lost)
         el('tip').hidden = true
-        control.play({
-          type: 'impact',
-          shot: { enemy: lost === 0, slot: 2, miss: false, left: 0, target: 'Reactor' },
-          text: 'Destroyed',
-          disabled: true,
-        })
         last = now
       }
       if (closing) {
