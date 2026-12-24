@@ -226,32 +226,6 @@ canvas.cinema {
   color: #d8c9b4;
   font: 13px/1.35 var(--body, inherit);
 }
-.actStrip {
-  display: flex;
-  gap: 9px;
-  margin-top: 13px;
-}
-.actStrip span {
-  display: flex;
-  gap: 3px;
-}
-.actStrip i {
-  width: 17px;
-  height: 4px;
-  background: #ffffff33;
-}
-.actStrip .done {
-  background: var(--gold);
-}
-.actStrip .now {
-  background: #fff;
-  animation: beat 1.6s ease-in-out infinite;
-}
-@keyframes beat {
-  50% {
-    opacity: 0.35;
-  }
-}
 
 .still .actCard * {
   animation: none !important;

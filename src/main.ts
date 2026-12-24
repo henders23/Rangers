@@ -82,7 +82,7 @@ import {
   keyLabel,
   type Action,
 } from './preferences.ts'
-import { actLabel, actNumber, counsel, curtain, decide, stakes, options, pending, lastWords, chapters, numerals, length as chapterCount } from './story.ts'
+import { actLabel, counsel, curtain, decide, stakes, options, pending, lastWords, chapters, numerals, length as chapterCount } from './story.ts'
 import { timeline } from './timeline.ts'
 import {
   advance,
@@ -1703,21 +1703,13 @@ let titled = false
 setTimeout(() => (titled = true), 3500)
 function titleScreen() {
   const tale = savedTale()
-  const next = story(g)
-  const act = next ? actNumber(next.story) : 5
-  const reached = next ? next.story - 1 : g.finale ? chapterCount : missions.filter((m) => m.story && g.completed.includes(m.id)).length
-  // Where you are, in one strip: five acts of three.
-  const strip = `<div class="actStrip" aria-hidden="true">${chapters.map((_, i) => '<span>' + [1, 2, 3].map((k) => '<i class="' + (i * 3 + k <= reached ? 'done' : i * 3 + k === reached + 1 ? 'now' : '') + '"></i>').join('') + '</span>').join('')}</div>`
-  return `<div class="sheet cover${underway ? ' saved' : ''}${titled ? ' seen' : ''}">
+  return `<div class="sheet cover${tale ? ' saved' : ''}${titled ? ' seen' : ''}">
     <img src="${art('cover')}" alt="Brack leads Hask, Grist and Teller out of a burning wreck">
     <h1><span>The Coyotes</span> <b>of Kestrel <i>9</i></b></h1>
     <nav aria-label="Main menu">
-    ${btn('coyotes', '<span>' + (tale ? 'Continue' : 'Mission 1') + '<small>' + acts[tale?.tale?.mission ?? 1].title + (tale ? ' · Day ' + tale.day : '') + '</small></span>', 'lead')}
-    ${tale ? btn('coyotesNew', 'Start again') : ''}
-    ${underway ? btn('continue', `<span>The old campaign<small>${next ? 'Act ' + numerals[act - 1] + ' · ' + next.title : g.finale ? 'Campaign complete' : 'A decision is waiting'}</small><small>Day ${day()} · ${ports[g.port]} · ${names[reputationName(g.conduct)][0]}</small>${strip}</span>`) : ''}
-    ${btn('confirm', '<span>' + (underway ? 'Start the old campaign again' : 'The old campaign') + '</span>')}
-    ${btn('training', '<span>Training' + (tale || underway || (prefs.ship && prefs.squad) ? '' : '<small>Learn to fight, on foot and in the ship</small>') + '</span>')}
-    ${underway ? btn('opening', 'Read the opening') : ''}
+    ${tale ? btn('coyotes', '<span>Continue<small>' + acts[tale.tale?.mission ?? 1].title + ' · Day ' + tale.day + '</small></span>', 'lead') : ''}
+    ${tale ? btn('coyotesNew', 'Start new campaign') : btn('coyotes', '<span>Start new<br>campaign</span>', 'lead')}
+    ${btn('training', '<span>Training' + (tale || (prefs.ship && prefs.squad) ? '' : '<small>Learn to fight, on foot and in the ship</small>') + '</span>')}
     ${btn('settings', 'Settings')}
     </nav>
     <footer>${btn('audio', icon(prefs.sound ? Volume2 : VolumeX) + (prefs.sound ? 'Sound on' : 'Sound off'))}</footer>
@@ -1953,9 +1945,9 @@ function modal() {
       )
     case 'afresh':
       return (
-        title('Start Mission 1 again?', 'The Coyotes') +
-        '<p class="warning">This replaces your saved Mission 1. The old campaign isn’t touched.</p>' +
-        btn('coyotesAgain', 'Start again ' + icon(ArrowRight), 'primary full') +
+        title('Start new campaign?', 'The Coyotes') +
+        '<p class="warning">This replaces your saved campaign.</p>' +
+        btn('coyotesAgain', 'Start new campaign ' + icon(ArrowRight), 'primary full') +
         btn('', 'Cancel', 'secondary full')
       )
     case 'confirm':
