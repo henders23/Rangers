@@ -1,65 +1,6 @@
 /* Title menu and opening sequence */
-canvas.cinema {
-  opacity: 1;
-  cursor: default;
-}
 .scrim.over {
   inset: 0;
-}
-.opening {
-  position: absolute;
-  inset: 0;
-}
-.curtain {
-  position: absolute;
-  inset: 0;
-  background: #010307;
-  pointer-events: none;
-}
-.letterbox {
-  position: absolute;
-  inset: 0;
-  border: solid #010307;
-  border-width: 8.5vh 0;
-  background: linear-gradient(0deg, #010307d9, transparent 38%);
-  pointer-events: none;
-}
-.narration {
-  position: absolute;
-  left: 50%;
-  bottom: 12.5vh;
-  transform: translateX(-50%);
-  width: min(790px, 86vw);
-  text-align: center;
-}
-.narration small {
-  letter-spacing: 0.24em;
-}
-.narration p {
-  margin-top: 12px;
-  color: white;
-  font-size: clamp(19px, 1.75vw, 27px);
-  line-height: 1.42;
-  text-wrap: balance;
-  text-shadow: 0 1px 14px #000;
-}
-.chapters {
-  position: absolute;
-  left: 6.2vw;
-  bottom: 3.8vh;
-  display: flex;
-  gap: 8px;
-}
-.chapters i {
-  width: 34px;
-  height: 3px;
-  background: #ffffff33;
-}
-.chapters .seen {
-  background: #ffffff99;
-}
-.chapters .now {
-  background: var(--gold);
 }
 .openingTools {
   position: absolute;
@@ -72,124 +13,6 @@ canvas.cinema {
   min-height: 38px;
   font-size: 15px;
   padding: 0 14px;
-}
-.orderRow {
-  display: flex;
-  gap: 17px;
-  align-items: start;
-  padding: 15px 0;
-  border-bottom: 1px solid var(--edge);
-}
-.orderRow svg {
-  color: var(--gold);
-  width: 23px;
-  height: 23px;
-  margin-top: 2px;
-}
-.orderRow strong {
-  display: block;
-  font: 600 20px var(--display);
-}
-.orderRow span {
-  display: block;
-  margin-top: 4px;
-  color: #c1cfdd;
-  line-height: 1.45;
-}
-.panel > p + .orderRow {
-  margin-top: 12px;
-  border-top: 1px solid var(--edge);
-}
-
-.verdicts {
-  display: grid;
-  gap: 9px;
-}
-.verdicts button {
-  width: 100%;
-  justify-content: flex-start;
-  gap: 16px;
-  min-height: 70px;
-  padding: 11px 18px;
-  text-align: left;
-  text-transform: none;
-  background: #120a0bd9;
-  border: 1px solid #a5574866;
-}
-.verdicts button:hover,
-.verdicts button:focus-visible {
-  border-color: #ff6d4d;
-  background: #2b1110e6;
-}
-.verdicts button > span {
-  flex: 1;
-}
-.verdicts strong {
-  display: block;
-  font: 600 21px var(--display);
-  color: white;
-}
-.verdicts em {
-  display: block;
-  margin-top: 3px;
-  font: 400 15px var(--body, inherit);
-  color: #cdbfb9;
-}
-.verdicts small {
-  text-align: right;
-  color: var(--gold);
-}
-.verdicts kbd {
-  color: #ff8d72;
-  font: 700 22px var(--display);
-}
-.marks,
-.feelings {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 22px;
-  margin: 20px 0;
-  font: 600 19px var(--display);
-}
-.feelings > div {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-}
-.feelings small {
-  display: block;
-  margin-top: 2px;
-}
-.conduct {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px 30px;
-  justify-content: space-between;
-  padding: 14px 0 20px;
-  border-bottom: 1px solid var(--edge);
-}
-.conduct h3 {
-  font-size: 27px;
-}
-.conduct > div:first-child {
-  flex: 1 1 260px;
-}
-.pages {
-  display: flex;
-  gap: 20px;
-}
-.pages span {
-  max-width: 74px;
-  font-size: 13px;
-}
-.pages b {
-  display: block;
-  font: 700 30px var(--display);
-}
-.transmission .portrait {
-  flex: 0 0 48px;
-  width: 48px;
-  height: 48px;
 }
 .surrender {
   display: grid;
@@ -218,15 +41,8 @@ canvas.cinema {
   color: #ffe2b4;
   background: #2b2113e6;
 }
-.bond {
-  margin-top: 6px;
-}
 .surrender em {
   grid-column: 1 / -1;
   color: #d8c9b4;
   font: 13px/1.35 var(--body, inherit);
-}
-
-.still .actCard * {
-  animation: none !important;
 }

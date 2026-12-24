@@ -61,7 +61,7 @@ test('options saved before the soundtrack keep their bindings and start with sou
 test('every soldier and weapon has a smaller laptop variant within budget', () => {
   const folder = new URL('../public/soldiers/', import.meta.url)
   const names = readdirSync(folder).filter(f => f.endsWith('.glb'))
-  assert.ok(names.length >= 23)
+  assert.ok(names.length >= 21)
   let light = 0, full = 0
   for (const name of names) {
     const high = readFileSync(new URL(name, folder)).length

@@ -34,15 +34,15 @@ let styles = css.source
 for (const x of out.filter((x) => /\.woff2?$/.test(x.fileName))) {
   styles = styles.replaceAll('/' + x.fileName, data('font/' + x.fileName.split('.').at(-1), x.source))
 }
-for (const image of ['orbit', 'orbit1', 'orbit2', 'orbit3', 'orbit4', 'orbit5', 'rangers', 'recruits', 'stills', 'stills2', 'officers', 'envoys', 'armoury', 'dock', 'council']) {
+for (const image of ['orbit', 'rangers', 'recruits']) {
   // Each picture is stored once, however many rules use it.
   const path = '/' + image + '.webp'
   const uses = new RegExp('url\\(["\']?' + path.replace('.', '\\.') + '["\']?\\)', 'g')
   if (!uses.test(styles)) continue
   styles = styles.replace(uses, 'var(--art-' + image + ')') + ':root{--art-' + image + ':url(' + data('image/webp', await readFile('public' + path)) + ')}'
 }
-// Pictures hung inside a 3D scene, and the comic pages.
-const art = { '/dock.webp': data('image/webp', await readFile('public/dock.webp')), ...(await embed('/comic/', '.webp', 'image/webp')), ...(await embed('/ships/art/', '.webp', 'image/webp')) }
+// The comic pages, and the drawn ships.
+const art = { ...(await embed('/comic/', '.webp', 'image/webp')), ...(await embed('/ships/art/', '.webp', 'image/webp')) }
 const icon = data('image/svg+xml', await readFile('public/ranger.svg'))
 const js = app.code.replaceAll('/ranger.svg', icon).replace(/<\/script/gi, '<\\/script')
 const notices = await readFile('public/THIRD-PARTY.txt', 'utf8')

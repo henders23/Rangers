@@ -3,25 +3,31 @@ import assert from 'node:assert/strict'
 import { newGame } from '../src/campaign.ts'
 import { callIn, engage, favour, step, strength } from '../src/battle.ts'
 import { ranged } from '../src/tactics.ts'
-import { airtime, interrupt, listen, moment, newAirwaves } from '../src/radio.ts'
+import { airtime, beats, interrupt, listen, moment, newAirwaves } from '../src/radio.ts'
 import { missions, storyDeck } from './fixtures.ts'
 
+beats.range = [
+  ['r1', 'The desk', 'TAKE A NUMBER.'],
+  ['r2', 'Adair', 'It’s me. I’m the one behind the cabinet.'],
+  ['got', 'Adair', 'It was not bad luck. Somebody added it up.'],
+  ['r4', 'The desk', 'WE PROCESS FOUR HUNDRED A WEEK, AND EVERY ONE OF THEM WAITED FOR THEIR NUMBER TO COME UP.'],
+]
 test('lines wait their turn and are said once', () => {
   const g = newGame(), t = storyDeck('ledger', false, g.roster), a = newAirwaves()
-  assert.ok(listen(a, 'ledger', { tactical: t }, 0))
+  assert.ok(listen(a, 'range', { tactical: t }, 0))
   assert.match(a.line![2], /TAKE A NUMBER/)
   t.round = 2
-  assert.ok(!listen(a, 'ledger', { tactical: t }, 1), 'talked over the last one')
-  assert.ok(listen(a, 'ledger', { tactical: t }, 60))
+  assert.ok(!listen(a, 'range', { tactical: t }, 1), 'talked over the last one')
+  assert.ok(listen(a, 'range', { tactical: t }, 60))
   assert.match(a.line![1] as string, /Adair/)
   t.carrier = 0
-  listen(a, 'ledger', { tactical: t }, 120)
+  listen(a, 'range', { tactical: t }, 120)
   assert.match(a.line![2], /not bad luck/)
-  assert.ok(listen(a, 'ledger', { tactical: t }, 180), 'never went quiet')
+  assert.ok(listen(a, 'range', { tactical: t }, 180), 'never went quiet')
   assert.equal(a.line, undefined)
   t.round = 4
-  listen(a, 'ledger', { tactical: t }, 240)
-  assert.match(a.line![2], /four hundred a week/)
+  listen(a, 'range', { tactical: t }, 240)
+  assert.match(a.line![2], /FOUR HUNDRED A WEEK/)
   assert.ok(airtime(a.line![2]) > 8)
 })
 test('ship moments follow the battle', () => {

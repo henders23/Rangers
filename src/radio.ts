@@ -10,8 +10,6 @@ import type { Tactical } from './tactics.ts'
 //   t12   twelve seconds into a battle     half   the first ship you met is under half
 //   one   one ship left to fight           hurt   your own hull's under 40%
 export type Beat = [when: string, who: number | string, line: string]
-const V = 0, K = 1, R = 2, X = 3
-const mum = 'A woman, singing', harrow = 'The Harrow'
 export const beats: Record<string, Beat[]> = {
   ...later,
   ...third,
@@ -135,123 +133,6 @@ export const beats: Record<string, Beat[]> = {
     ['r3', 'A stretcher', 'PLEASE LIE DOWN. PLEASE LIE DOWN. PLEASE LIE DOWN.'],
     ['got', 2, 'It’s still cold. Don’t anybody drop it. Don’t anybody breathe on it.'],
     ['last', 0, 'One left. Get her and that box out of here.'],
-  ],
-  echo: [
-    ['t5', 'Dace Morrow', 'Kestrel 9, is it? Lovely. I’d like it noted that I was only playing a tape.'],
-    ['t24', K, 'Listen underneath it. Under the captains. There is a woman singing about a ferry, and she has got the words wrong.'],
-    ['half', 'Dace Morrow', 'All right! Somebody pays me. Every Friday. I’ve never met them. They’ve got ever such nice handwriting.'],
-  ],
-  line: [
-    ['t8', 'Patrol frigate', 'Kestrel 9, we’ve been told not to expect you. So we didn’t. Please don’t go away again.'],
-    ['one', K, 'That hill is where they dug the stone out. I used to know what the stone was for.'],
-  ],
-  relay: [
-    ['r1', harrow, 'This is the Harrow. We are holding. Is somebody coming?'],
-    ['r2', harrow, 'This is the Harrow. We are holding. Is somebody coming?'],
-    ['r3', X, 'It is not talking to us. It has said that nineteen thousand times. It says it exactly as hopefully every time.'],
-    ['last', 'The Warden', 'THE DOOR IS SHUT. NOBODY ELSE WILL BE HURT.'],
-  ],
-  rescue: [
-    ['r1', 'The flight surgeon', 'There are eleven of us and we have stopped talking to save the air. I am spending some on you. Please hurry.'],
-    ['r4', 'The flight surgeon', 'They are through the first bolt. The child has asked if that is you. I have said yes.'],
-    ['last', 'The flight surgeon', 'It has gone quiet. Is that good? Somebody tell me if that is good.'],
-  ],
-  gate: [
-    ['t5', 'Captain Fenn, the Harrow', 'Kestrel 9, this is Fenn. I can see your lights. I’m not going to tell them yet. I’ve told them twice before.'],
-    ['t22', 'The Warden', 'PLEASE MOVE AWAY FROM THE DOOR. THERE ARE PEOPLE BEHIND IT.'],
-    ['half', K, 'It thinks that we are the fleet it was warned about. It has been guarding them from us.'],
-    ['one', 'Captain Fenn, the Harrow', 'There’s a deck I don’t want to talk about on an open channel. Just come on. Please. Just come on.'],
-  ],
-  prize: [['t7', 'Somebody in the hold', 'We can hear you shooting. Could you, um. Could you do it a bit further along?']],
-  voices: [
-    ['r1', mum, 'Hush, love, the ferry’s coming over the hill…'],
-    ['r2', V, 'Ferries don’t go over hills.'],
-    ['r4', 'Your mother', 'Is there somebody there? Mind the step. I’ve only just done it.'],
-    ['last', X, 'Captain, your pulse is a hundred and forty. I am not asking. I am only letting you know that I noticed.'],
-  ],
-  seal: [
-    ['t6', 'Customs Officer Pell', 'You are in a restricted lane, Captain! I have a form here that says so, and it’s been countersigned!'],
-    ['half', 'Customs Officer Pell', 'Do you know whose name’s on this? Do you? Six of them! Six! I had to buy a bigger folder!'],
-  ],
-  witness: [
-    ['r1', 'A raider, quite young', 'Whoever that is, we were here first! It’s a family wreck! I can prove it!'],
-    ['r2', 'Dr Oona Brandt', 'Engine control to anyone sensible. There are men with guns in my corridor, and they’re leaning on things.'],
-    ['got', 'Dr Oona Brandt', 'You’re the relief for the relief, are you? Good. I’m due on at six. What do you mean, what year?'],
-    ['got+1', 'Dr Oona Brandt', 'That door panel’s a Mark Nine. I haven’t designed the Mark Two.'],
-    ['got+2', 'Dr Oona Brandt', 'He’ll be wondering where I’ve got to.'],
-  ],
-  vault: [
-    ['t6', 'The Warden', 'THIS VESSEL CONTAINS ELEVEN MILLION PERSONS. PLEASE LOWER YOUR VOICE.'],
-    ['half', X, 'I can hear them. They are not frightened. They are working. They have not been told to stop.'],
-  ],
-  convoy: [
-    ['t6', 'A boy on the transport', 'Are you the Rangers? My mum says that you’re not real. Can you do something so she can see?'],
-    ['one', 'A boy on the transport', 'She saw.'],
-  ],
-  sanctuary: [
-    ['r1', K, 'You will hear singing. It is not for us. Do not join in.'],
-    ['r3', 'A conscript, shouting', 'It eats the dead! They told us! They showed us a film!'],
-    ['last', K, 'I know that boy’s accent. That is forty minutes from my mother’s house.'],
-  ],
-  heir: [['t6', 'The unfinished ship', 'HELLO. I AM NOT READY YET. PLEASE DO NOT LET THEM START ME ANGRY.']],
-  toll: [
-    ['r1', 'Ivo Penn, clerk', 'Oh! Hello. Um. Have you got an appointment? Only nobody’s, nobody’s ever actually come before.'],
-    ['r3', 'Ivo Penn, clerk', 'I just stamp them. I don’t, I’m not supposed to read them. Is it bad? It’s bad, isn’t it. I’ve stamped quite a lot of them.'],
-    ['last', V, 'Seventy years, and it’s a bloke with a stamp. I wanted it to be somebody I could hate.'],
-  ],
-  auction: [
-    ['t5', 'The auctioneer', 'Lot six, ladies and gentlemen. A schoolteacher. Very patient. Do I hear forty?'],
-    ['t19', 'The auctioneer', 'Lot thirty-one. Navigation. Female, thirty-eight, sings a little. Do I hear eleven? Eleven credits, anywhere?'],
-    ['t27', V, 'Captain? You’ve stopped talking. Captain. Tell us what to shoot.'],
-    ['one', 'The auctioneer', 'Ladies and gentlemen, there’ll be a short delay. Do stay for the fish.'],
-  ],
-  bounty: [
-    ['t5', 'Marl Quill', 'Morning! Marl Quill, Finders Keepers. I’ve got you down as dead or alive, and I’ll be honest with you, there’s a lot less paperwork in dead.'],
-    ['half', 'Marl Quill', 'Ooh, that’s good. That’s very good. Who’s that on your guns? Are they happy where they are?'],
-    ['hurt', 'Marl Quill', 'Don’t take it personally, sweetheart. I send flowers. I’ve got an account.'],
-  ],
-  errand: [
-    ['r1', 'Mrs Achterberg', 'Whoever has come aboard my ship will wipe their feet.'],
-    ['r3', 'Mrs Achterberg', 'I have three hundred people and one boiler. I have buried two husbands and sat through a war. You may have the ship when the washing is dry.'],
-    ['last', R, 'She’s right, you know. We’re the ones they’d ring us about.'],
-  ],
-  ledger: [
-    ['r1', 'An auditor', 'YOUR VISIT IS IMPORTANT TO US. PLEASE TAKE A NUMBER.'],
-    ['r2', 'Wren Adair, actuary', 'Rangers? You are eleven minutes ahead of my estimate. Nobody has ever been ahead of my estimate.'],
-    ['got', 'Wren Adair, actuary', 'The gate was not bad luck. I priced it. The convoy was worth more late than on time. Four point four times more. So somebody made it late.'],
-    ['got+1', 'Wren Adair, actuary', 'The raider was four hundred a week. The blockade was two million. It is all itemised. I was quite pleased with the layout.'],
-    ['got+2', 'Wren Adair, actuary', 'I wrote that the captain would shut the lower deck on day six. He shut it on day six. I have never met him. Is he all right?'],
-  ],
-  ninth: [
-    ['t6', 'Comptroller Tolliver', 'Captain. I did hope that it would be you. We’re just sitting down to supper, so do forgive the gunnery.'],
-    ['r1', 'Comptroller Tolliver', 'Do mind the carpet, if you would. It’s an original. One can’t say that of everybody aboard.'],
-    ['r3', 'Comptroller Tolliver', 'I’ve died three times, you know. One doesn’t remember it. One’s simply told, at breakfast, and one says “Oh dear.”'],
-    ['last', 'The steward', 'Will the Comptroller be wanting his supper kept warm, sir?'],
-  ],
-  levy: [
-    ['r1', 'The signaller', 'THIS IS FOURTH LEVY AT POSITION NINE. WE ARE STILL HERE. IS ANYBODY COMING. OVER.'],
-    ['r2', V, 'That’s it. That’s the call. That’s the same one. It’s even got the same crackle.'],
-    ['r3', 'The salvage foreman', 'It’s scrap, mate! It’s all got a ticket on! I’ve got four kids and a lorry on hire!'],
-    ['got', 'The signaller', 'I KNOW YOUR VOICE. YOU ARE THE ONE WHO LAUGHED.'],
-    ['got+1', V, 'Yeah. That was me.'],
-    ['got+2', 'The signaller', 'ALL RIGHT. IT IS GOOD THAT YOU CAME. MIND THAT STEP, IT IS LOOSE.'],
-  ],
-  muster: [
-    ['t5', 'Concession guard fleet', 'Kestrel 9, your account is in arrears. Please stop where you are and have your ship ready for collection.'],
-    ['t20', 'Haven traffic control', 'Haven to all boats. I’m going to read your names out. It isn’t for anything. I’d just like somebody to have said them.'],
-    ['one', 'Concession guard fleet', 'We’re, look, we’re on a day rate. Is there somebody we can talk to?'],
-  ],
-  signal: [
-    ['r1', 'Something under the static', '…lo? …anybody th…'],
-    ['r3', 'An operator, about nineteen', 'We just play the noise! It’s only noise! Is there, hang on, is there somebody in it?'],
-    ['r5', 'Something under the static', '…is it morning yet? Only nobody’s said…'],
-    ['last', X, 'I would like to turn the noise off now, Captain. I would like to do it myself, please.'],
-  ],
-  dawn: [
-    ['t5', 'Dr Oona Brandt', 'I’m not under your feet. I’m near them. Carry on.'],
-    ['t16', 'Your mother', 'That’s one. Mind how you go, love. That’s two.'],
-    ['half', 'Your mother', 'Seven. Oh, you’ve left your cup. Never mind, somebody’ll fetch it. Eight.'],
-    ['one', 'Your mother', 'And twelve. There they are. Look at that. The ferry’s coming over the hill.'],
   ],
 }
 

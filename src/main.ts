@@ -42,9 +42,7 @@ import './style.css'
 import './personnel.css'
 import './title.css'
 import './comic.css'
-import './charts.css'
 import './council.css'
-import './sea.css'
 import './print.css'
 import './grit.css'
 import './deck.css'
@@ -988,7 +986,7 @@ function showRadio() {
   const line = airwaves.line, fight = ui.querySelector('.fight')
   if (!line || !fight || (battle && outcome(battle)) || tuned !== (battle ?? tactical) || (battle && tactical)) return
   const [, who, text] = line
-  const face = typeof who === 'number' ? portrait(who) : who.endsWith('Tolliver') ? '<span class="portrait tolliver"></span>' : drawnFace(who) ? `<span class="portrait drawn" style="background-image:url(${art(drawnFace(who)!)})"></span>` : '<span class="set">' + icon(Radio) + '</span>'
+  const face = typeof who === 'number' ? portrait(who) : drawnFace(who) ? `<span class="portrait drawn" style="background-image:url(${art(drawnFace(who)!)})"></span>` : '<span class="set">' + icon(Radio) + '</span>'
   fight.insertAdjacentHTML('beforeend', `<aside class="radio" role="status">${face}<div><small class="gold">${typeof who === 'number' ? profiles[who].name : who}</small><p>${who === tooSlow ? text : '“' + text.replace(/[“”]/g, '') + '”'}</p></div></aside>`)
 }
 // The last few things that happened on this deck. Hover the ticker to read them.
