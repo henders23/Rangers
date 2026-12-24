@@ -6,11 +6,18 @@ import { comics } from '../src/missions.ts'
 import * as act2 from '../src/act2.ts'
 import * as act3 from '../src/act3.ts'
 import * as act4 from '../src/act4.ts'
-import { faces, portrait, thirtyTwo, views, wordsOf, type Beat } from '../src/pages.ts'
+import { faces, framing, portrait, thirtyTwo, views, wordsOf, type Beat } from '../src/pages.ts'
 
 // Act 2, with both versions of the pages that change with what you chose.
 const second: Beat[] = [act2.halfway, act2.lockdown, act2.signed, act2.convoy('truth'), act2.convoy('buried'), act2.ledger, act2.anchor('leaked'), act2.anchor('sold'), act2.arrival, act2.cost, act3.drift('shared'), act3.drift('lent'),
   ...['synths', 'humans', 'krell'].map(act4.muster), act4.ending({ heart: 'ship', lost: [], pods: 'covered' }), act4.ending({ heart: 'line', lost: [1, 2, 13], pods: 'pushed' })].flat()
+
+test('everybody who can fight has a whole head in the crew’s strip', () => {
+  profiles.forEach((p, id) => {
+    const [top, tall, mid] = [...framing(id).matchAll(/:([\d.]+)/g)].map((m) => Number(m[1]))
+    assert.ok(portrait(id) && tall < 1 && top + tall <= 1.25 && mid > 0.3 && mid < 0.7, p.name)
+  })
+})
 
 test('every beat of every comic is short, has its art and is spoken by somebody on screen', () => {
   const drawn = (name: string) => assert.ok(existsSync(new URL('../public/comic/' + name + '.webp', import.meta.url)), name)

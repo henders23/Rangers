@@ -302,8 +302,8 @@ import * as view from './view.ts'
 import * as audio from './audio.ts'
 import { story as opening, type Scene as Scenery } from './cinema.ts'
 import { boards, chapters as acts, comics, friends as wingmates, last as newest } from './missions.ts'
-import { drawnFace, faces, portrait as likeness, captionPage, speechPage, talkPage, thirtyTwo, wordsOf, type Beat, type Who } from './pages.ts'
-import { sequence, stepTime, tileX, tileZ, trail } from './playback.ts'
+import { drawnFace, faces, framing, portrait as likeness, captionPage, speechPage, talkPage, thirtyTwo, wordsOf, type Beat, type Who } from './pages.ts'
+import { sequence, tileX, tileZ, trail } from './playback.ts'
 import { rigId } from './opposition.ts'
 import type { Cue } from './tactics.ts'
 
@@ -3076,7 +3076,7 @@ function renderTactics(t: Tactical) {
     ${t.objective >= 0 && (!lean || canSecure(t)) ? btn('secure', icon(t.extraction ? (carrying ? DoorOpen : cargo) : Cpu) + buttonText + (lean ? '' : ' · 1 AP'), 'full ' + (canSecure(t) ? 'primary' : 'secondary'), !canSecure(t)) : ''}`
   // The new campaign's fights: the deck fills the screen, with the crew and their orders along the bottom.
   const mates = lean ? t.units.filter((v) => !v.hostile).map((v, i) => btn('select:' + i,
-    `<img src="${art(likeness(v.id) ?? 'who' + v.id)}" alt=""><strong>${v.name}</strong><b>${v.hp ? (v.watch ? icon(Eye) : '') + '<i class="pip"></i>'.repeat(v.ap) : 'Out'}</b>` +
+    `<span class="mug"><img src="${art(likeness(v.id) ?? 'who' + v.id)}" style="${framing(v.id)}" alt=""></span><strong>${v.name}</strong><b>${v.hp ? (v.watch ? icon(Eye) : '') + '<i class="pip"></i>'.repeat(v.ap) : 'Out'}</b>` +
     `<i class="life" style="--of:${v.max}">${'<i></i>'.repeat(v.hp)}</i>`,
     'mate' + (v === u ? ' selected' : '') + (v.shaken ? ' shaken' : '') + (v.hp ? v.hp <= v.max / 3 ? ' low' : '' : ' out'),
     !v.ap || !v.hp,
@@ -3200,9 +3200,12 @@ function drawTrail() {
 }
 // Everything on the board that's stuck to the deck, moved to wherever the deck has got to.
 let tagged = new Set<number>()
-function restick(t: Tactical, all: boolean) {
+// Bare tiles nobody can pick have nothing to show, so they wait until the picture's still.
+function restick(t: Tactical, moving: boolean, still = false) {
   const tiles = ui.querySelectorAll<HTMLElement>('.board > .tile'), walkers = view.walkers()
-  if (all) tiles.forEach((tile, p) => (tile.style.cssText = camera.tileStyle(p, tile.classList.contains('actor'))))
+  if (moving || still) tiles.forEach((tile, p) => {
+    if (still || !(tile as HTMLButtonElement).disabled || tile.className.trim() !== 'tile') tile.style.cssText = camera.tileStyle(p, tile.classList.contains('actor'))
+  })
   const now = new Set<number>()
   for (const i of new Set([...tagged, ...walkers.keys()])) {
     const { pos } = t.units[i] ?? {}, at = walkers.get(i), tile = tiles[pos]
@@ -3219,9 +3222,21 @@ addEventListener('keyup', (e) => held.delete(e.code))
 const squadKeys = ['watch', 'end', 'grenade', 'break', 'suppress', 'melee', 'guard', 'ace', 'first', 'second', 'third', 'fourth'] as const
 const looking = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight']
 let swinging = false
+// Whoever's walking with the camera on them. When they get there it goes to whoever's next.
+let following = -1
 function glideDeck(gap: number) {
   const t = tactical
   if (!t || !ui.querySelector('.board')) return
+  // It's their picture the moment they take hold of it.
+  if (held.size || aimMode) following = -1
+  if (following >= 0) {
+    const at = view.walkers().get(following)
+    if (at && !film) camera.frame(prefs.view, at)
+    else if (film || !view.deckTime()) {
+      following = -1
+      camera.frame(prefs.view, active(t).pos)
+    }
+  }
   if (held.size) {
     const go = (...codes: string[]) => Number(codes.some((c) => held.has(c)))
     const by = gap / 1300
@@ -3229,7 +3244,7 @@ function glideDeck(gap: number) {
     camera.frame(prefs.view)
   }
   const moved = camera.glide(prefs.view, gap)
-  if (moved || view.walkers().size || tagged.size) restick(t, moved)
+  if (moved || swinging || view.walkers().size || tagged.size) restick(t, moved, swinging && !moved)
   if (moved) {
     drawTrail()
     view.resize()
@@ -3843,13 +3858,10 @@ function command(id: string) {
     }
     // Stay with whoever's walking until they get there, then go to whoever's next.
     const next = previous !== tactical.selected
-    if (camera.step && (cmd === 'select' || cmd === 'move' || next))
-      camera.frame(prefs.view, tactical.units[cmd === 'move' ? previous : tactical.selected].pos)
-    if (camera.step && cmd === 'move' && next) {
-      const t = tactical, chosen = t.selected
-      window.setTimeout(() => {
-        if (tactical === t && t.selected === chosen && !aimMode && !film) camera.frame(prefs.view, active(t).pos)
-      }, view.deckWait(t) + tactical.cues.length * stepTime + 120)
+    if (camera.step && cmd === 'move' && view.animated()) following = previous
+    else if (camera.step && (cmd === 'select' || next)) {
+      following = -1
+      camera.frame(prefs.view, active(tactical).pos)
     }
     // The camera's for shots and blasts. You can see people walk from where you are.
     const filmed = prefs.cinema && view.animated() && tactical.cues.some((c) => c.kind === 'fire' || c.kind === 'blast')
@@ -4298,6 +4310,7 @@ ui.addEventListener(
     if (e.deltaY && performance.now() - wheelAt > 130) {
       wheelAt = performance.now()
       const box = ui.querySelector('.board')!.getBoundingClientRect()
+      following = -1
       camera.zoomAt(camera.step + (e.deltaY > 0 ? -1 : 1), (e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height)
       camera.frame(prefs.view)
       render()
@@ -4330,6 +4343,7 @@ ui.addEventListener('pointerdown', (e) => {
       dragged = true
     }
     if (!board.hasPointerCapture(event.pointerId)) return
+    following = -1
     camera.pan((event.clientX - x) / board.clientWidth, (event.clientY - y) / board.clientHeight, true)
     x = event.clientX
     y = event.clientY

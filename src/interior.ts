@@ -11,6 +11,7 @@ import { join, tileX, tileZ, sequence, pose } from './playback.ts'
 import { Stains } from './actionCamera.ts'
 import { adrift, active, cells, distance, living, moves, spotted, type Tactical } from './tactics.ts'
 import type { Ship } from './campaign.ts'
+import { drift, smooth, type Drift } from './soldierMotion.ts'
 
 export type DeckStyle = Ship | 'rescue'
 const palettes = {
@@ -199,7 +200,7 @@ export class Interior {
   private skinned = false
   private last = -Infinity
   // Which way each of them is really facing. They turn to look, they don't flick round.
-  private facing = new Map<number, number>()
+  private facing = new Map<number, Drift & { crouch: Drift; stride: number; tread: number }>()
   private turning = false
   private live = false
   private style: DeckStyle = 'vanguard'
@@ -229,20 +230,29 @@ export class Interior {
     this.turning = false
     all.forEach((p, i) => {
       const u = t.units[i], was = this.facing.get(i)
-      if (!p.alive || p.fall) return
+      if (!p.alive || p.fall) return void this.facing.delete(i)
       let want = p.angle
       if (!p.busy) {
         const near = living(t, !u.hostile).filter((v) => !v.yielded && (u.hostile || spotted(t, v.pos)))
           .sort((a, b) => distance(u.pos, a.pos, t.field) - distance(u.pos, b.pos, t.field))[0]
-        want = near ? Math.atan2(tileX(near.pos, t.field) - p.x, tileZ(near.pos, t.field) - p.z) : was ?? p.angle
+        want = near ? Math.atan2(tileX(near.pos, t.field) - p.x, tileZ(near.pos, t.field) - p.z) : was?.at ?? p.angle
       }
-      if (was !== undefined && gap < Infinity) {
-        const off = Math.atan2(Math.sin(want - was), Math.cos(want - was))
-        if (Math.abs(off) > 0.01) this.turning = true
-        want = was + off * (1 - Math.exp(-gap / (p.busy ? 55 : 130)))
+      if (!was || gap === Infinity) return void (p.angle = want, this.facing.set(i, { at: want, speed: 0, crouch: { at: p.crouch, speed: 0 }, stride: p.stride, tread: 0 }))
+      const off = Math.atan2(Math.sin(want - was.at), Math.cos(want - was.at)), acting = p.busy && !p.walking
+      p.angle = drift(was, was.at + off, acting ? 55 : p.walking ? 125 : 210, gap)
+      // Whoever's shooting gets up and down with the shot. Everybody else takes a moment over it.
+      if (acting) was.crouch = { at: p.crouch, speed: 0 }
+      else p.crouch = drift(was.crouch, p.crouch, 130, gap)
+      if (Math.abs(off) > 0.01 || Math.abs(was.speed) > 1e-4 || Math.abs(was.crouch.speed) > 1e-4) this.turning = true
+      // One unbroken run of steps, and a shuffle of the feet to turn on the spot.
+      const spin = Math.abs(was.speed) * 1000
+      was.tread += p.walking ? Math.max(0, p.stride - was.stride) : spin * gap * 0.0011
+      was.stride = p.walking ? p.stride : 0
+      if (t.units[i].body !== 'drone') {
+        p.stride = was.tread
+        if (p.walking) p.lean += Math.max(-0.3, Math.min(0.3, was.speed * 55)) * p.run
+        else if (!p.busy) p.run = 0.3 * smooth(spin / 5)
       }
-      this.facing.set(i, want)
-      p.angle = want
     })
   }
   film(t: Tactical, light: boolean, sightlines?: Set<number>) {
@@ -314,7 +324,7 @@ export class Interior {
     const t = this.scene!
     const time = animate ? now - this.start : this.track.duration
     const moving = animate && time < this.track.duration
-    if (!reset && !this.live && !this.turning && !moving && (!animate || now - this.last < (this.units.light ? 95 : 40) || now - this.last > 300))
+    if (!reset && !this.live && !this.turning && !moving && (!animate || now - this.last < (this.units.light ? 95 : 30) || now - this.last > 300))
       return false
     if (!reset && moving && now - this.last < 5) return false
     if (animate && fire)
@@ -334,7 +344,7 @@ export class Interior {
     this.turn(t, poses, animate ? Math.min(100, now - this.last) : Infinity)
     this.last = now
     this.walkers.clear()
-    poses.forEach((p, i) => p.run || p.gait ? this.walkers.set(i, { x: p.x, y: p.y, z: p.z }) : 0)
+    poses.forEach((p, i) => p.walking ? this.walkers.set(i, { x: p.x, y: p.y, z: p.z }) : 0)
     this.actors.forEach((place, i) =>
       place(poses[i], animate ? now * 0.003 : 0, t.selected),
     )
