@@ -56,15 +56,9 @@ vec3 lamplight;`)
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=lamplight*1.5;')
 }
 const plans = new WeakMap<T.Material, T.Matrix4>()
-export const planOf = (mat: T.Material) => plans.get(mat)
 export function armour(mat: T.MeshStandardMaterial, hull: T.Matrix4) {
   plans.set(mat, hull)
   mat.onBeforeCompile = (shader) => plated(shader, hull)
   mat.customProgramCacheKey = () => 'plated'
   return mat
-}
-// A copy of a material forgets all this, so copies are made here.
-export function recoat(mat: T.MeshStandardMaterial) {
-  const copy = mat.clone(), plan = plans.get(mat)
-  return plan ? armour(copy, plan) : copy
 }

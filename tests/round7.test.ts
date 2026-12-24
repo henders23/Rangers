@@ -1,13 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { heightAt } from '../src/battlefield.ts'
-import { missions, newGame, refitCost, tiers, upgrade } from '../src/campaign.ts'
-import { decide, options } from '../src/story.ts'
-import { callers, friends } from '../src/conduct.ts'
+import { newGame } from '../src/campaign.ts'
 import { parseOptions, bindings } from '../src/preferences.ts'
-import { daySeed, endTurn, expand, result, storyDeck, storySite, strike } from '../src/tactics.ts'
-
-const mission = (id: string) => missions.find((m) => m.id === id)!
+import { endTurn, result, strike } from '../src/tactics.ts'
 
 test('the bodyguard waits upstairs until a Ranger climbs', () => {
   const g = newGame()
@@ -22,39 +18,6 @@ test('the bodyguard waits upstairs until a Ranger climbs', () => {
   }
 })
 
-test('the last refit is only for sale once you are somebody', () => {
-  const g = newGame()
-  g.credits = 9000
-  g.frontier.stock[0] = 3
-  g.level.guns = 2
-  assert.equal(tiers(g), 2)
-  upgrade(g, 'guns')
-  assert.equal(g.level.guns, 2)
-  g.completed.push('vault')
-  const cost = refitCost(g, 'guns')
-  upgrade(g, 'guns')
-  assert.equal(g.level.guns, 3)
-  assert.equal(g.credits, 9000 - cost)
-})
-
-test('the new story decks each have a floor plan of their own', () => {
-  const plans = ['relay', 'ledger', 'errand', 'heir', 'witness', 'voices'].map((id) => {
-    const t = storyDeck(id, false, newGame().roster)
-    t.landSeed = daySeed(id, 4) & ~1
-    expand(t, storySite(id, 0))
-    return [...t.walls].sort((a, b) => a - b).join()
-  })
-  assert.equal(new Set(plans).size, plans.length)
-})
-
-test('whoever answers the call turns up under their own name', () => {
-  const g = newGame()
-  assert.deepEqual(callers(g), [])
-  g.conduct.deeds = { echo: 'pull', auction: 'refund', rescue: 'home' }
-  assert.equal(callers(g).length, friends(g).length)
-  assert.equal(callers(g)[0].ship, 'Lot Nine')
-})
-
 test('settings saved before the squad hotkeys keep their own keys', () => {
   const { grenade, break: cut, suppress, melee, guard, ...old } = { ...bindings, fleet: 'KeyG' }
   const keys = parseOptions(JSON.stringify({ keys: old })).keys
@@ -63,17 +26,3 @@ test('settings saved before the squad hotkeys keep their own keys', () => {
   assert.equal(keys.guard, 'KeyR')
 })
 
-test('only a captain on the retainer can renew it, and the old job comes with it', () => {
-  const g = newGame()
-  g.completed = missions.filter((m) => m.story < 13).map((m) => m.id)
-  g.ending = 'x'
-  g.alliance = 1
-  g.conduct.deeds.tender = 'wire'
-  assert.ok(!options(g).some(([id]) => id === 'renew'))
-  g.conduct.deeds.tender = 'retain'
-  const before = g.credits
-  assert.ok(decide(g, 'renew'))
-  assert.equal(g.credits, before + 2400)
-  g.completed.push('muster', 'signal', 'dawn')
-  assert.ok(options(g).some(([id]) => id === 'shift'))
-})

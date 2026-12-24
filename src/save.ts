@@ -3,34 +3,22 @@ import { newRival, validRival } from './rival.ts'
 import { raidKeys, rebuild } from './operations.ts'
 import { upgradeTale, validTale } from './tale.ts'
 import { newQuarters, validQuarters } from './quarters.ts'
-import { newSurvey, validSurvey } from './survey.ts'
+import { validSurvey } from './survey.ts'
 import { validPlans } from './council.ts'
 import { newContacts, validContacts } from './contacts.ts'
-import { newCommand, upgradeCommand, validCommand, validOrders } from './command.ts'
+import { validCommand, validOrders } from './command.ts'
 import { newConduct, validConduct } from './conduct.ts'
-import { newWar, validWar } from './war.ts'
-import { newFrontier, validFrontier } from './frontier.ts'
-import { migrateRoster, newRoster, validRoster } from './roster.ts'
-import { finales } from './story.ts'
-import { byName, classes, commission, limit, type Escort } from './fleet.ts'
-import { type Campaign, newGame, ports, validLosses } from './campaign.ts'
+import { newWar } from './war.ts'
+import { newFrontier } from './frontier.ts'
+import { migrateRoster, validRoster } from './roster.ts'
+import { classes, limit, type Escort } from './fleet.ts'
+import { type Campaign, ports, validLosses } from './campaign.ts'
 
-// Decode outside the UI so migration can be exercised with old station checkpoints.
-export function readCheckpoint(raw: string | null): Campaign {
-  return decodeCheckpoint(raw) ?? newGame()
-}
 export function decodeCheckpoint(raw: string | null): Campaign | undefined {
   try {
     const saved = JSON.parse(raw || 'null')
     if (
-      (saved?.version === 1 ||
-        saved?.version === 2 ||
-        saved?.version === 3 ||
-        saved?.version === 4 ||
-        saved?.version === 5 ||
-        saved?.version === 6 ||
-        saved?.version === 7 ||
-        saved?.version === 8) &&
+      saved?.version === 8 && saved.tale &&
       saved.level &&
       [
         saved.day,
@@ -65,21 +53,13 @@ export function decodeCheckpoint(raw: string | null): Campaign | undefined {
         if (!validConduct(saved.conduct)) return
       }
       saved.hard = saved.hard === true
-      if (saved.tale !== undefined) upgradeTale(saved.tale)
-      if (saved.tale !== undefined && !validTale(saved.tale)) return
+      upgradeTale(saved.tale)
+      if (!validTale(saved.tale)) return
       saved.quarters ??= newQuarters()
       if (!validQuarters(saved.quarters)) return
       saved.strikes ??= { sabotage: 0, hunt: 0, hostage: 0 }
       if (!raidKeys.every((raid) => Number.isSafeInteger(saved.strikes[raid]) && saved.strikes[raid] >= 0 && saved.strikes[raid] <= saved.day + rebuild)) return
-      if (saved.version < 8) saved.survey = newSurvey()
-      else {
-        if (saved.survey) {
-          saved.survey.extra ??= 0
-          // The clock starts now on anything already half swept.
-          saved.survey.swept ??= saved.survey.sites?.map?.((row: number[]) => (Array.isArray(row) && row.some((v) => v !== -1) ? saved.day : 0))
-        }
-        if (!validSurvey(saved.survey)) return
-      }
+      if (!validSurvey(saved.survey)) return
       saved.contacts ??= newContacts(saved.day)
       if (!validContacts(saved.contacts)) return
       saved.orders ??= []
@@ -90,31 +70,7 @@ export function decodeCheckpoint(raw: string | null): Campaign | undefined {
       if (!validLosses(saved.losses)) return
       saved.plans ??= {}
       if (!validPlans(saved.plans)) return
-      if (saved.version < 7) saved.command = newCommand()
-      else {
-        upgradeCommand(saved.command)
-        if (!validCommand(saved.command)) return
-      }
-      if (saved.version < 6) saved.war = newWar(saved.day)
-      // The previous release recorded captures newest first and paid the bonus immediately.
-      if (saved.version === 1) {
-        const g: Campaign = {
-          ...saved,
-          version: 8,
-          alliance: -1,
-          finale: '',
-          frontier: newFrontier(saved.day),
-          roster: newRoster(),
-          fleet: [],
-          patrols: 0,
-        }
-        for (const entry of [...g.log].reverse()) {
-          const match = /^Day [0-9]+  \/  (.+) captured\. \+250 CR salvage\.$/.exec(entry)
-          const model = match && byName(match[1])
-          if (model) commission(g, model, 0.75)
-        }
-        return g
-      }
+      if (!validCommand(saved.command)) return
       if (
         Number.isSafeInteger(saved.patrols) &&
         saved.patrols >= 0 &&
@@ -134,38 +90,13 @@ export function decodeCheckpoint(raw: string | null): Campaign | undefined {
         ) &&
         saved.fleet.filter((s: Escort) => s.active).length <= limit
       ) {
-        if (saved.version === 2)
-          return {
-            ...saved,
-            version: 8,
-            alliance: -1,
-            finale: '',
-            frontier: newFrontier(saved.day),
-            roster: newRoster(),
-          }
         migrateRoster(saved.roster)
         if (validRoster(saved.roster)) {
-          if (saved.version === 3)
-            return { ...saved, version: 8, alliance: -1, finale: '', frontier: newFrontier(saved.day) }
-          // The old campaign's war doesn't run in the new one, so its dates never move on.
+          // No war runs in this story, so its dates never move on.
           // Left alone they'd run out on day four, and take the save with them.
-          if (saved.tale) {
-            saved.frontier = newFrontier(saved.day)
-            saved.war = newWar(saved.day)
-          }
-          if (
-            validFrontier(saved.frontier, saved.day) &&
-            validWar(saved.war, saved.day, saved.frontier.standing)
-          ) {
-            if (saved.version === 4) return { ...saved, version: 8, alliance: -1, finale: '' }
-            if (
-              [-1, 0, 1, 2].includes(saved.alliance) &&
-              finales.includes(saved.finale) &&
-              (!saved.finale || (saved.alliance >= 0 && saved.completed.includes('dawn'))) &&
-              (!saved.completed.includes('dawn') || saved.alliance >= 0)
-            )
-              return { ...saved, version: 8 }
-          }
+          saved.frontier = newFrontier(saved.day)
+          saved.war = newWar(saved.day)
+          return saved
         }
       }
     }

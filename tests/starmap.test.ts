@@ -6,6 +6,7 @@ import { takeCall } from '../src/briefs.ts'
 import { boards, chapters } from '../src/missions.ts'
 import { course, drawn, jobAt, missionAt, worlds } from '../src/starmap.ts'
 import { canGo, jobs, newTale, sideJob } from '../src/tale.ts'
+import { mission } from './fixtures.ts'
 
 const tools = { btn: (id: string, label: string) => `<button data-act="${id}">${label}</button>`, art: (n: string) => n, gear: '' }
 const map = (g: ReturnType<typeof newTale>, item = '') => aboard(g, { ...start(), tab: 'map', item }, 0, tools)

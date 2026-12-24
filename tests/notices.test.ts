@@ -1,11 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { reactions, recap, deckNotice, shipNotice, wordLimit } from '../src/notices.ts'
+import { reactions, recap, deckNotice, shipNotice } from '../src/notices.ts'
 import { drawnFace, view } from '../src/pages.ts'
 import { doing, talkers } from '../src/mess.ts'
 import { boarders, fight, land, newTale } from '../src/tale.ts'
 import { beats } from '../src/radio.ts'
 
+// As much as anybody reads in the middle of a fight.
+const wordLimit = 9
 const words = (line: string) => line.split(' ').length
 test('the first ship fight is taught by the Captain, in the order you need it', () => {
   const g = newTale()

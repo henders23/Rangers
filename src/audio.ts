@@ -232,27 +232,6 @@ export function hush() {
   narration = undefined
   if (context) ramp(duck, 1, 0.8)
 }
-export function narrate(line: number) {
-  hush()
-  if (!context || !settings.sound || !settings.volume) return
-  const ctx = context
-  const mine = token
-  load('story' + line).then((buffer) => {
-    if (!buffer || mine !== token) return
-    const source = ctx.createBufferSource()
-    source.buffer = buffer
-    source.connect(effectBus)
-    ramp(duck, 0.42, 0.4)
-    source.onended = () => {
-      if (mine === token) hush()
-    }
-    source.start(ctx.currentTime + 0.25)
-    narration = source
-  })
-}
-export function preloadStory() {
-  if (context) for (let i = 1; i <= 5; i++) load('story' + i)
-}
 if (typeof document !== 'undefined')
   document.addEventListener('visibilitychange', () => {
     if (!context) return

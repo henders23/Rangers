@@ -1,74 +1,39 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { newGame } from '../src/campaign.ts'
-import { readCheckpoint } from '../src/save.ts'
+import { newGame, type Campaign } from '../src/campaign.ts'
+import { decodeCheckpoint } from '../src/save.ts'
+import { newTale } from '../src/tale.ts'
+import { reload } from './fixtures.ts'
 
-export const legacy = {
-  version: 1,
-  day: 5,
-  port: 1,
-  credits: 1720,
-  hull: 83,
-  level: { armor: 0, guns: 1, shield: 1 },
-  completed: ['echo', 'prize'],
-  ending: '',
-  log: ['Day 5  /  Take It Intact completed. +900 CR.', 'Day 5  /  Warden captured. +250 CR salvage.'],
-}
-
-test('checkpoints preserve the original campaign and survive a round trip', () => {
-  const g = readCheckpoint(JSON.stringify(legacy))
-  for (const [k, v] of Object.entries(legacy))
-    if (k !== 'version') assert.deepEqual(g[k as keyof typeof g], v)
-  assert.deepEqual(readCheckpoint(JSON.stringify(g)), g)
+test('a new campaign survives a round trip', () => {
+  const g = newTale(3)
+  g.credits = 777
+  assert.deepEqual(reload(g), g)
 })
-
-test('empty and malformed saves load a fresh campaign', () => {
-  for (const raw of [null, '{', 'null', JSON.stringify({ ...legacy, port: 99 })])
-    assert.deepEqual(readCheckpoint(raw), newGame())
+test('empty, malformed and pre-Coyotes saves are turned away', () => {
+  const g = newTale(3)
+  for (const raw of [null, '{', 'null', '[]', JSON.stringify({ ...g, port: 99 })]) assert.equal(decodeCheckpoint(raw), undefined)
+  for (let version = 1; version < 9; version++) assert.equal(decodeCheckpoint(JSON.stringify({ ...newGame(), version })), undefined)
 })
-test('old captures are restored once, including repeated classes, without paying again', () => {
-  const raw = JSON.stringify({
-    ...legacy,
-    log: [
-      'Day 7  /  Warden captured. +250 CR salvage.',
-      'Day 6  /  Veyri Lance captured. +250 CR salvage.',
-      ...legacy.log,
-    ],
-  })
-  const g = readCheckpoint(raw)
-  assert.equal(g.version, 8)
-  assert.equal(g.credits, legacy.credits)
-  assert.deepEqual(
-    g.fleet.map((s) => [s.id, s.model, s.active, s.hp]),
-    [
-      [1, 'machine', true, 64],
-      [2, 'alien', true, 53],
-      [3, 'machine', false, 64],
-    ],
-  )
-  assert.deepEqual(readCheckpoint(JSON.stringify(g)), g)
-})
-
-test('v2 saves keep the fleet and story, adding a fresh starting squad', () => {
-  const { roster, ...prior } = readCheckpoint(JSON.stringify(legacy))
-  prior.patrols = 4
-  prior.fleet[0].hp = 20
-  const migrated = readCheckpoint(JSON.stringify({ ...prior, version: 2 }))
-  assert.deepEqual(migrated, { ...prior, roster: newGame().roster })
-})
-test('a malformed roster cannot deploy duplicate, missing or unequipped Rangers', () => {
-  const g = newGame()
-  g.credits = 123
-  for (const slots of [
-    [0, 0, 2],
-    [0, 2, 5],
-    [0, 1, 77],
-    [1, 2],
-  ]) {
+test('a malformed roster cannot deploy duplicate, missing or unequipped people', () => {
+  for (const slots of [[0, 0, 2], [0, 2, 5], [0, 1, 77], [1, 2]]) {
+    const g = newGame()
     g.roster.slots = slots
-    assert.deepEqual(readCheckpoint(JSON.stringify(g)), newGame())
+    assert.equal(reload(g), undefined, slots.join())
   }
-  g.roster.slots = [0, 1, 2]
+  const g = newGame()
   g.roster.members[0].gear = 3
-  assert.deepEqual(readCheckpoint(JSON.stringify(g)), newGame())
+  assert.equal(reload(g), undefined)
+})
+test('a damaged ship’s company, chart or wing is refused', () => {
+  const g = newGame()
+  const { command, survey } = g
+  const bad: object[] = [
+    ...[{ crew: 121 }, { morale: -1 }, { heads: [-1, 1, -1, -1, -1] }, { service: [-1] }, { fitted: [1, 0, 0] }, { owned: [[0], [0, 0], [0]] }, { casualties: 0.5 }]
+      .map((patch) => ({ command: { ...command, ...patch } })),
+    { survey: { ...survey, tech: [false, false, true, false] } },
+    { fleet: [{ model: 'raider', id: 2, hp: 5, active: true, sorties: 0 }] },
+    { losses: { echo: 9 } },
+  ]
+  for (const patch of bad) assert.equal(reload({ ...g, ...patch } as Campaign), undefined, JSON.stringify(patch))
 })

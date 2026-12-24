@@ -1,14 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { missions, newGame } from '../src/campaign.ts'
+import { newGame } from '../src/campaign.ts'
 import { callOut, engage, step } from '../src/battle.ts'
 import { calls, conn } from '../src/conn.ts'
-import { appoint, officers, postMedics } from '../src/command.ts'
-import { bounty, favourite, rivalReport, stops, validRival } from '../src/rival.ts'
+import { officers, postMedics } from '../src/command.ts'
+import { stops } from '../src/rival.ts'
 import { like, signatures } from '../src/signature.ts'
 import { profiles } from '../src/roster.ts'
-import { act, canAce, canThrow, chance, distance, endTurn, expand, living, spotted, storyDeck, storySite, strike, updateSight, type Tactical } from '../src/tactics.ts'
+import { act, canAce, canThrow, chance, distance, endTurn, expand, living, spotted, strike, updateSight, type Tactical } from '../src/tactics.ts'
 import { fieldCells } from '../src/battlefield.ts'
+import { appoint, mission, storyDeck, storySite } from './fixtures.ts'
 
 function deck(id: number, xp = 120, stop = 'sanctuary', met = 1) {
   const g = newGame()
@@ -17,7 +18,7 @@ function deck(id: number, xp = 120, stop = 'sanctuary', met = 1) {
   Object.assign(m, { hired: true, xp, rank: 2 })
   g.roster.slots = [id, ...[0, 1, 2].filter((x) => x !== id)].slice(0, 3)
   const t = stop === 'toll' ? strike(g, 'toll') : storyDeck(stop, true, g.roster)
-  if (!t.field) expand(t, storySite(stop, 0))
+  if (!t.field) expand(t, storySite(stop))
   postMedics(g, t, stop)
   t.selected = 0
   return { g, t }
@@ -82,25 +83,13 @@ test('Psalm takes the shot, and Sira was never there', () => {
 
 test('Crane leaves when it stops being worth it, unless you pin her', () => {
   for (const pinned of [false, true]) {
-    const { g, t } = deck(0, 120, 'toll')
+    const { t } = deck(0, 120, 'toll')
     const u = t.units.find((v) => v.name === 'Crane')!
     assert.ok(u?.inbound)
     Object.assign(u, { inbound: false, hp: 2, alert: true, suppressed: pinned })
     endTurn(t, () => 0.99)
     assert.equal(u.gone, !pinned)
     assert.equal(u.yielded, pinned)
-    t.habits.grenade = 3
-    const { credits } = g
-    assert.equal(rivalReport(g, t, true).length, 1)
-    assert.equal(rivalReport(g, t, true).length, 0)
-    assert.equal(g.rival.fate, pinned ? 'cell' : '')
-    assert.equal(g.credits - credits, pinned ? bounty : 0)
-    assert.equal(g.rival.file.grenade, 6)
-    assert.ok(validRival(g.rival))
-    const next = storyDeck('sanctuary', true, g.roster)
-    expand(next, 'outpost')
-    postMedics(g, next, 'sanctuary')
-    assert.equal(next.wise, pinned ? undefined : favourite(g.rival))
   }
 })
 
@@ -109,7 +98,7 @@ test('she turns up wherever she says she will', () => {
     const g = newGame()
     g.rival.level = level
     const t = id === 'toll' ? strike(g, 'toll') : storyDeck(id, true, g.roster)
-    if (!t.field) expand(t, t.post ? 'post' : storySite(id, 0))
+    if (!t.field) expand(t, t.post ? 'post' : storySite(id))
     postMedics(g, t, id)
     assert.equal(t.units.filter((u) => u.name === 'Crane').length, 1, id)
   }
@@ -119,10 +108,9 @@ test('whoever has the conn gets one order', () => {
   assert.equal(calls.length, officers.length)
   for (let id = 0; id < officers.length; id++) {
     const g = newGame()
-    g.credits = 9999
     appoint(g, id)
     assert.equal(conn(g), id)
-    const b = engage(g, missions.find((m) => m.id === 'gate')!)
+    const b = engage(g, mission('gate'))
     b.pod = false
     callOut(b)
     assert.equal(b.call.left, 1, 'not before the shooting starts')
@@ -146,15 +134,13 @@ test('whoever has the conn gets one order', () => {
 })
 
 test('the first time, she always gets away, and she says so', () => {
-  const { g, t } = deck(0, 120, 'toll', 0)
+  const { t } = deck(0, 120, 'toll', 0)
   const u = t.units.find((v) => v.name === 'Crane')!
   assert.match(t.stop, /Don’t get up/)
   assert.match(deck(0, 120, 'toll', 1).t.stop, /You again/)
   Object.assign(u, { inbound: false, hp: 2, alert: true, suppressed: true })
   endTurn(t, () => 0.99)
   assert.ok(u.gone && !u.yielded)
-  rivalReport(g, t, true)
-  assert.equal(g.rival.met, 1)
 })
 test('nobody kneels in the doorway', () => {
   const { t } = deck(0, 120, 'toll')
@@ -185,14 +171,4 @@ test('a kill box and an overwatch add up, and a grenade gives Sira away', () => 
   const at = fieldCells.find((p) => distance(p, s.units[0].pos, s.field) === 3 && canThrow(s, p))!
   act(s, 'grenade', at)
   assert.equal(s.units[0].unseen, false)
-})
-test('she only cares what you have done lately', () => {
-  const g = newGame()
-  g.rival.met = 1
-  g.rival.file = { grenade: 0, watch: 8, melee: 0, long: 0 }
-  const t = storyDeck('sanctuary', true, g.roster)
-  t.habits.grenade = 4
-  const [line] = rivalReport(g, t, true)
-  assert.match(line, /stopped waiting/)
-  assert.equal(favourite(g.rival), 'grenade')
 })
