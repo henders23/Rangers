@@ -288,6 +288,7 @@ import { adrift, glide, sway } from './tactics.ts'
 import * as view from './view.ts'
 import * as audio from './audio.ts'
 import { story as opening, type Scene as Scenery } from './cinema.ts'
+import { newestHand, speechPage } from './pages.ts'
 import { sequence } from './playback.ts'
 import { rigId } from './opposition.ts'
 import type { Cue } from './tactics.ts'
@@ -1638,7 +1639,7 @@ const art = (name: string) => {
   const path = '/comic/' + name + '.webp'
   return typeof RANGERS_ART === 'undefined' ? path : RANGERS_ART[path]
 }
-const printed = () => stage === 'title' || stage === 'reckoning' || (stage === 'intro' && reel === opening)
+const printed = () => stage === 'title' || stage === 'reckoning' || (stage === 'intro' && onPaper())
 // The logo makes its entrance once, not after every dialog.
 let titled = false
 setTimeout(() => (titled = true), 3500)
@@ -1719,6 +1720,11 @@ function comicPage() {
 }
 function openingScreen() {
   if (reel === opening) return comicPage()
+  if (reel === handReel) {
+    const last = chapter === reel.length - 1
+    return speechPage(newestHand.map((p) => ({ ...p, art: art(p.art) })), chapter,
+      (last ? '' : btn('skipOpening', 'Skip [Esc]')) + btn('nextScene', last ? 'Take command' : 'Next'))
+  }
   const part = reel[chapter]
   const last = chapter === reel.length - 1
   if (reel !== opening && last)
@@ -1728,6 +1734,22 @@ function openingScreen() {
     <div class="narration" aria-live="polite"><small class="gold">${part.heading}</small><p>${part.text}</p></div>
     <div class="chapters">${reel.map((_, i) => `<i class="${i < chapter ? 'seen' : i === chapter ? 'now' : ''}"></i>`).join('')}</div>
     <div class="openingTools">${btn('nextScene', (last ? 'Take command' : 'Next') + ' ' + icon(ChevronRight), 'secondary')}${btn('skipOpening', 'Skip [Esc] ' + icon(SkipForward), 'secondary')}</div></div>`
+}
+// The page before Mission 1, with long enough on each panel to read what's said.
+const handReel = newestHand.map((p) => ({
+  scene: 'vanguard' as Scenery,
+  seconds: 2.5 + p.speech.reduce((n, s) => n + s.text.length, 0) / 12,
+  heading: 'Kestrel 9',
+  text: p.speech.map((s) => s.text).join(' '),
+}))
+const onPaper = () => reel === opening || reel === handReel
+// A new game starts on the page. Nothing is saved over until it's been read or skipped.
+function meetTheCrew() {
+  reel = handReel
+  stage = 'intro'
+  panel = ''
+  chapter = 0
+  showChapter()
 }
 // The opening and the endings are shot on the same set.
 let reel: { scene: Scenery; seconds: number; heading: string; text: string }[] = opening
@@ -1774,6 +1796,10 @@ function endOpening() {
   audio.hush()
   chapter = 0
   chapterTime = 0
+  if (reel === handReel) {
+    reel = opening
+    return begin()
+  }
   if (reel !== opening) {
     reel = opening
     stage = ''
@@ -3478,14 +3504,16 @@ function command(id: string) {
       return
     }
     switch (cmd) {
-      case 'coyotes':
-        return begin(savedTale())
+      case 'coyotes': {
+        const saved = savedTale()
+        return saved ? begin(saved) : meetTheCrew()
+      }
       case 'coyotesNew':
         panel = 'afresh'
         render()
         return
       case 'coyotesAgain':
-        return begin()
+        return meetTheCrew()
       case 'continue':
         stage = ''
         panel = ''
@@ -4107,7 +4135,7 @@ function frame(now: number) {
       const curtain = ui.querySelector<HTMLElement>('.curtain')
       if (curtain) curtain.style.opacity = String(Math.max(1 - chapterTime / 0.8, (chapterTime - length + 0.6) / 0.6, 0))
       // The printed page waits for you to take command.
-      if (chapterTime >= length && (reel !== opening || chapter < reel.length - 1)) advanceOpening()
+      if (chapterTime >= length && (!onPaper() || chapter < reel.length - 1)) advanceOpening()
     } else if (card) view.direct(chapterTime, 1 - Math.exp(-chapterTime / 14), card.scene === 'vanguard' ? 0.05 : card.scene === 'signal' ? 0.1 : 0.17)
     if (!printed()) view.draw(now, true)
     requestAnimationFrame(frame)

@@ -230,6 +230,51 @@
   color: var(--ink);
 }
 
+/* Pages with speech. The tail sits behind its own balloon. */
+.spoken .lines,
+.spoken .utter {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.spoken .lines svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: #fbf7ea;
+}
+.spoken .speech {
+  position: absolute;
+  margin: 0;
+  max-width: none;
+  padding: calc(var(--u) * 11) calc(var(--u) * 14) calc(var(--u) * 12);
+  background: #fbf7ea;
+  border-radius: calc(var(--u) * 30);
+  color: var(--ink);
+  text-align: center;
+  text-wrap: balance;
+  font: italic 700 max(9px, calc(var(--u) * 20.5)) / 1.2 var(--hand);
+  text-transform: uppercase;
+}
+.spoken .speech.wire {
+  border-radius: 0;
+  background: #f7c04a;
+}
+.spoken .speech.label {
+  padding: calc(var(--u) * 5) calc(var(--u) * 12) calc(var(--u) * 6);
+  border-radius: 0;
+  background: var(--rust);
+  font: 400 calc(var(--u) * 24) / 1.2 var(--head);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.spoken .openingTools {
+  bottom: 3.6%;
+  right: auto;
+  left: 42.6%;
+}
+
 /* Hard calls */
 .call .art {
   left: 1.75%;
@@ -448,6 +493,8 @@
   .outcome { animation-delay: 0.36s; }
   .strip .now { animation: printed 0.35s both; }
   .strip .now .cap.two { animation: printed 0.3s var(--beat, 4s) both; }
+  .spoken .lines.now { animation: none; }
+  .spoken .now .utter { animation: printed 0.25s var(--beat, 0s) both; }
 }
 @keyframes slam {
   from {
