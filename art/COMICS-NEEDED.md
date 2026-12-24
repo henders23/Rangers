@@ -49,7 +49,7 @@ Send `art/comic-cast.jpg` with every request. It has a labelled face for everybo
 | The Assessor * | Tall green robot like a filing cabinet, one white lamp for a face. `assessor.webp` |
 | The caretaker | **Never shown.** It's a voice. Show what it does: black glass growing through machines, every screen lit at once |
 
-Kestrel 9 herself is `art/ships/kestrel-9-exterior.webp`, and `public/comic/cover.webp` shows her with her name on.
+Kestrel 9 herself is `art/ships/kestrel-9-exterior.webp`.
 
 ## Opening: The Three Combatants (Priority)
 

@@ -473,7 +473,7 @@ body:not(.contrast)
 
 /* Cover masthead and running title */
 #ui .cover h1 {
-  font-size: calc(var(--u) * 108);
+  font-size: calc(var(--u) * 122);
   line-height: 0.98;
   top: calc(var(--u) * 42);
   left: calc(var(--u) * 59);
