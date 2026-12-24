@@ -125,3 +125,24 @@ test('old key settings move out of the way of the camera, and your own choices s
   const mine = { ...defaults(), keys: { ...bindings, watch: 'KeyW' } }
   assert.equal(parseOptions(JSON.stringify(mine)).keys.watch, 'KeyW')
 })
+
+test('turning the deck by hand keeps the middle in the middle, and the wheel keeps what it’s over', () => {
+  const rig = new TacticalCamera()
+  rig.gliding = true
+  rig.slack = 0.55
+  rig.step = 3
+  rig.frame('Tactical', { x: 0.5, y: 0, z: 0.4 })
+  const rest = () => { for (let i = 0; i < 250; i++) rig.glide('Tactical', 16) }
+  const off = (x: number, y: number) => { const p = rig.project(0.5, 0.35, 0.4); return Math.hypot(p.x - x, p.y - y) }
+  rest()
+  for (let i = 0; i < 40; i++) {
+    rig.spin('Tactical', 0.05)
+    assert.ok(off(50, 50) < 1, 'it swings away')
+  }
+  const p = rig.project(0.5, 0.35, 0.4)
+  rig.zoomAt(4.5, p.x / 100, p.y / 100)
+  rig.frame('Tactical')
+  rest()
+  assert.ok(off(p.x, p.y) < 0.5, 'the wheel misses')
+  assert.ok(rig.zoom > 2.5 && rig.zoom < 3)
+})

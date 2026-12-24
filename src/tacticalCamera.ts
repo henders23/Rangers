@@ -6,7 +6,7 @@ import { drift, type Drift } from './soldierMotion.ts'
 export const views = ['Tactical', 'Isometric', 'Overhead'] as const
 export type Place = { x: number; y: number; z: number }
 export type View = (typeof views)[number]
-export const magnifications = [1, 1.25, 1.5, 2, 2.5, 3]
+export const magnifications = [1, 1.25, 1.5, 2, 2.5, 3, 4]
 
 // The board and its HUD share a 3:2 viewport. Fit the projected volume,
 // including the raised scenery, before applying the player's zoom and pan.
@@ -29,7 +29,9 @@ export class TacticalCamera {
   // How far past the edge of the deck a closer picture may go, so whoever's in the corner can be in the middle.
   slack = 0
   get zoom() {
-    return magnifications[this.step]
+    // The wheel can stop anywhere between two of them.
+    const low = Math.floor(this.step), a = magnifications[low], b = magnifications[low + 1] ?? a
+    return a * (b / a) ** (this.step - low)
   }
   reset() {
     this.step = 0
@@ -45,6 +47,23 @@ export class TacticalCamera {
       this.shown.x += 2 * dx
       this.shown.y -= 2 * dy
     }
+  }
+  // The bit of deck in the middle of the picture, once it's got where it's going.
+  private middle(mode: View): Place {
+    this.place(mode, this.rotation, this.zoom, this.offset)
+    const a = new T.Vector3(0, 0, -1).unproject(this.camera), b = new T.Vector3(0, 0, 1).unproject(this.camera)
+    const p = a.lerp(b, (a.y - 0.35) / (a.y - b.y))
+    return { x: p.x, y: 0, z: p.z }
+  }
+  // Turn the deck by hand, round whatever's in the middle. `by` is in quarter turns.
+  spin(mode: View, by: number) {
+    const at = this.middle(mode), was = this.offset.clone(), s = this.shown
+    this.rotation += by
+    s.turn += by
+    this.place(mode, this.rotation, this.zoom, this.offset, at)
+    s.x += this.offset.x - was.x
+    s.y += this.offset.y - was.y
+    this.place(mode, s.turn, s.zoom, new T.Vector2(s.x, s.y))
   }
   // Zoom, keeping whatever's under a point of the board where it is. The point runs from 0 to 1.
   zoomAt(step: number, x: number, y: number) {
