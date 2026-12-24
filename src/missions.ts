@@ -34,7 +34,7 @@ export type Chapter = {
 export const chapters: Record<number, Chapter> = {
   1: {
     title: 'The Dead-Zone Contract', gist: '', first: 'tale-ambush', second: 'tale-hull',
-    council: 'Dead convoy. A thousand for its black box. Scavengers got there first.',
+    council: 'Scavengers got there first. There’s two of them. How do we do this?',
     picture: 'scene-convoy', plans: ['cold', 'drum', 'plain'],
     gap: { name: 'The wreck', title: 'The flagship', picture: 'scene-witness', go: 'Take the squad across', text: 'The black box is in the front half, up the stairs. In, box, out. Don’t lick anything.', tip: 'Gravity goes every second round. Everybody moves <b>2 further</b> and loses <b>15 aim</b>.' },
   },

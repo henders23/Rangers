@@ -8,11 +8,13 @@ import {
   focus,
   gunOrder,
   installBattery,
+  mendingOurs,
   outcome,
   priority,
   projectBattery,
   step,
 } from '../src/battle.ts'
+import { stations } from '../src/duel/combat.ts'
 import { mark } from '../src/duel/hull.ts'
 import { decodeCheckpoint } from '../src/save.ts'
 
@@ -143,4 +145,15 @@ test('Kestrel 9 scars survive station checkpoints and older saves get clean plat
   mark(g.plates, 0, 'Bridge', 2)
   assert.deepEqual(decodeCheckpoint(JSON.stringify(g))?.plates, g.plates)
   assert.deepEqual(decodeCheckpoint(JSON.stringify({ ...g, plates: undefined }))?.plates, [])
+})
+
+test('the system that says “Send crew” is the one that needs it, and clicking it mends it', () => {
+  const { b } = encounter()
+  b.deck.teams = [1, 2]
+  Object.assign(b.deck.damage[0], { kind: 'Fire', remaining: 8 })
+  assert.deepEqual(stations.map((k) => mendingOurs(b, k)), ['Send crew', '', '', ''])
+  priority(b, stations.indexOf('Weapons'))
+  assert.equal(mendingOurs(b, 'Weapons'), 'Fixing 0%')
+  b.deck.damage[0].remaining = 2
+  assert.equal(mendingOurs(b, 'Weapons'), 'Fixing 75%')
 })
