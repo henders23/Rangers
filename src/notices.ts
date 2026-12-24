@@ -16,6 +16,7 @@ export function shipNotice(b: Battle, id: string, said: Set<string>): Notice | u
   return first([
     [learning && heavy && !b.dodging, ['heavy', Brack, 'Big one coming. Hit Dodge.']],
     [!learning && heavy && !b.dodging, ['heavy', Ax4, 'Heavy salvo. I recommend being elsewhere.']],
+    [!!b.flee && !b.elapsed, ['hold', Sira, 'Can’t kill it. Keep us alive till the pulsar.']],
     [learning && !b.elapsed, ['flak', Brack, 'Flak first. Get her shields down.']],
     [learning && b.elapsed > 0 && !enemy.shield && enemy.hp > 0, ['rail', Brack, 'Shields down. Now the railgun.']],
     [b.news?.kind === 'won', ['won' + b.news?.foe, Sira, b.news?.who + ' got theirs. They’re free.']],

@@ -100,17 +100,7 @@ canvas.cinema {
   margin-top: 12px;
   border-top: 1px solid var(--edge);
 }
-@media (max-width: 720px) {
-  .openingTools {
-    right: 24px;
-  }
-  .chapters i {
-    width: 18px;
-  }
-  .narration {
-    bottom: 15vh;
-  }
-}
+
 .verdicts {
   display: grid;
   gap: 9px;

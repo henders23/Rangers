@@ -292,6 +292,25 @@
   object-position: 50% 0;
 }
 .chat .silent img { filter: brightness(0.55); }
+/* Nobody's drawn this one yet: a figure against the fire, facing in. */
+.chat .left img.shade,
+.chat .right img.shade {
+  inset: calc(var(--u) * -796) auto auto calc(var(--u) * -1633);
+  width: calc(var(--u) * 3186);
+  max-width: none;
+  height: auto;
+}
+.chat .left img.shade {
+  transform: scaleX(-1);
+  transform-origin: calc(var(--u) * 2018) 0;
+}
+/* Or a voice on the radio. */
+.chat .wave {
+  position: absolute;
+  inset: 46% 10% 22%;
+  background: center / 100% 100% no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 100' preserveAspectRatio='none'%3E%3Cpath d='M0 50h40l8-14 9 30 10-52 10 74 11-84 9 92 11-70 9 44 10-34 9 22 10-46 10 68 11-88 10 78 9-46 9 32 10-24 8 18h77' fill='none' stroke='%23f0b23a' stroke-width='4' vector-effect='non-scaling-stroke' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
 .chat .tag {
   position: absolute;
   left: calc(var(--u) * 14);

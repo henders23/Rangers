@@ -113,7 +113,6 @@ import './comic.css'
 import './charts.css'
 import './council.css'
 import './sea.css'
-import './mobile.css'
 import './print.css'
 import './grit.css'
 import './aboard.css'
@@ -326,9 +325,7 @@ let chapter = 0,
   chapterTime = 0,
   replay = false
 const prefs = preferences()
-const handheld = matchMedia('(hover: none) and (pointer: coarse)').matches
-const taps: Partial<Record<Action, string>> = { pause: 'Tap the gold button', torpedo: 'Torpedo', evade: 'Dodge the salvo' }
-const keyName = (k: Action) => (handheld && taps[k]) || keyLabel(prefs.keys[k])
+const keyName = (k: Action) => keyLabel(prefs.keys[k])
 let incoming: Campaign | undefined, binding: Action | undefined
 const trial = Object.keys(wingmates).find((id) => id === new URLSearchParams(location.search).get('fight')) ?? ''
 let g = restore()
@@ -515,7 +512,6 @@ function icon(data: IconNode) {
 }
 function btn(action: string, label: string, cls = '', disabled = false, title = '', style = '') {
   // No keyboard, no shortcut hints.
-  if (handheld) label = label.replace(/ ?\[[^\]<]{1,22}\]/g, '')
   return `<button class="${cls}" ${style ? 'style="' + style + '"' : ''} data-act="${action}" ${disabled ? 'disabled' : ''} ${title ? 'title="' + title + '" aria-label="' + title + '"' : ''}>${label}</button>`
 }
 function escapeText(value: string) {
@@ -1530,32 +1526,34 @@ function settings() {
  ${toggle('audio', 'Sound', prefs.sound ? 'On' : 'Off')}
  </div>
  <div class="prefs">${toggle('cinema', 'Action camera', prefs.cinema ? 'On' : 'Off')}
- ${toggle('warn', 'Pause on heavy salvos', prefs.warn ? 'On' : rookie() ? 'Off, after three fights' : 'Off')}</div>
+ ${toggle('warn', 'Pause on heavy salvos', prefs.warn ? 'On' : !g.tale && rookie() ? 'Off, after three fights' : 'Off')}</div>
  <label class="mix">Effects and voice <input data-mix="volume" type="range" min="0" max="100" step="5" value="${prefs.volume}"><output>${prefs.volume}%</output></label>
  <label class="mix">Music <input data-mix="music" type="range" min="0" max="100" step="5" value="${prefs.music}"><output>${prefs.music}%</output></label>
  ${btn('controls', 'Controls & shortcuts ' + icon(ChevronRight), 'secondary full')}
  ${g.tale ? '' : btn('log', icon(ScrollText) + ' Captain’s log', 'secondary full')}
- <p>${saving ? 'The campaign saves at stations. Reloading in combat restores your last checkpoint.' : 'Storage unavailable. Export a backup before closing this tab.'}</p>
- <div class="prefs">${btn('export', 'Export save', 'primary full')}${g.tale ? '' : btn('import', 'Import save', 'secondary full')}</div>
+ <p>${saving ? g.tale ? 'It saves itself between fights.' : 'The campaign saves at stations. Reloading in combat restores your last checkpoint.' : g.tale ? 'This browser won’t save. Keep the tab open.' : 'Storage unavailable. Export a backup before closing this tab.'}</p>
+ ${g.tale ? '' : `<div class="prefs">${btn('export', 'Export save', 'primary full')}${btn('import', 'Import save', 'secondary full')}</div>`}
  ${stage ? '' : '<div class="prefs">' + btn('titleScreen', 'Title screen', 'secondary full') + (g.tale ? '' : btn('confirm', 'New campaign', 'secondary full')) + '</div>'}`
   )
 }
 function controls() {
   return (
-    title('Controls', 'Command menu') +
-    '<p>Click an action, then press a letter, number or Space. Assigning a key already in use swaps the two keys. Escape cancels.</p>' +
+    title('Controls', g.tale ? 'Kestrel 9' : 'Command menu') +
+    (g.tale ? '<p>Click one, then press the key you want.</p>' : '<p>Click an action, then press a letter, number or Space. Assigning a key already in use swaps the two keys. Escape cancels.</p>') +
     '<div class="prefs">' +
     actions
+      // Fleets, boarding and officers are the old campaign's.
+      .filter((k) => !g.tale || !['fleet', 'boarding', 'call'].includes(k))
       .map((k) =>
         btn(
           'bind:' + k,
-          labels[k] + ' <kbd>' + (binding === k ? 'Press key' : keyName(k)) + '</kbd>',
+          (g.tale ? labels[k].replace('Ranger', 'Coyote') : labels[k]) + ' <kbd>' + (binding === k ? 'Press key' : keyName(k)) + '</kbd>',
           'shortcut ' + (binding === k ? 'selected' : ''),
         ),
       )
       .join('') +
     '</div>' +
-    '<p>Escape closes panels or pauses combat. Walls and closed doors block fire. At half health or less Rangers need a day to recover, or two if downed.</p>' +
+    (g.tale ? '' : '<p>Escape closes panels or pauses combat. Walls and closed doors block fire. At half health or less Rangers need a day to recover, or two if downed.</p>') +
     btn('defaults', 'Reset shortcuts', 'secondary full') +
     btn('settings', 'Back', 'primary full')
   )
@@ -1770,7 +1768,7 @@ function comicBeat(b: Beat) {
   const tools = (last ? '' : btn('skipOpening', 'Skip [Esc]')) + btn('nextScene', last ? comic!.last : 'Next')
   if ('panels' in b) return speechPage(b.panels.map((p) => ({ ...p, art: art(p.art) })), b.shown, tools)
   if ('caption' in b) return captionPage(b.caption, b.picture ? art(b.picture) : '', tools)
-  const person = (id: Who) => typeof id === 'string' ? { name: id } : ({ name: profiles[id].name, role: id ? profiles[id].role : 'Captain', art: art('who' + id) })
+  const person = (id: Who) => typeof id === 'string' ? { name: id, shade: id === 'Commander Vance' ? art('scene-errand') : undefined } : ({ name: profiles[id].name, role: id ? profiles[id].role : 'Captain', art: art('who' + id) })
   return talkPage([person(b.cast[0]), person(b.cast[1])], b.lines.map(([who, text]) => ({ side: who === b.cast[0] ? 0 : 1, text })), tools)
 }
 const onPaper = () => reel === opening || !!comic
@@ -2655,9 +2653,11 @@ const modeHints = {
   suppress: 'Pick an enemy. They can’t move, and they lose 35 aim.',
 }
 function cameraControls() {
+  // The new campaign keeps the action camera's switch in Settings.
+  const lean = g.tale && !tutor
   return (
-    '<div class="cameraBar"><div>' +
-    btn(
+    '<div class="cameraBar">' +
+    (lean ? '' : '<div>' + btn(
       'cinema',
       icon(Film) + '<span>Action cam</span>',
       prefs.cinema && view.animated() ? 'current' : '',
@@ -2668,35 +2668,26 @@ function cameraControls() {
           : 'Enable action camera'
         : 'Action camera unavailable with reduced motion',
     ) +
-    '</div><div class="viewModes">' +
-    (g.tale && !tutor ? '' : views.map((v, i) => btn('view:' + i, v, prefs.view === v ? 'current' : '')).join('')) +
-    '</div><div>' +
+    '</div><div class="viewModes">' + views.map((v, i) => btn('view:' + i, v, prefs.view === v ? 'current' : '')).join('') + '</div>') +
+    '<div>' +
     btn('rotate:-1', icon(RotateCcw), '', false, 'Rotate left') +
     btn('rotate:1', icon(RotateCw), '', false, 'Rotate right') +
     '</div><div>' +
     btn('zoom:-1', icon(Minus), '', !camera.step, 'Zoom out') +
-    (g.tale && !tutor ? '' : btn('resetView', Math.round(camera.zoom * 100) + '%', 'scale', false, 'Reset rotation and zoom')) +
+    (lean ? '' : btn('resetView', Math.round(camera.zoom * 100) + '%', 'scale', false, 'Reset rotation and zoom')) +
     btn('zoom:1', icon(Plus), '', camera.step === magnifications.length - 1, 'Zoom in') +
     '</div></div>'
   )
 }
 function renderTactics(t: Tactical) {
-  let fresh = false
   if (lastDeck !== t) {
     lastDeck = t
     aimAt('')
     camera.field = t.field
     camera.reset()
-    fresh = true
     audio.preloadVoices(t.units.filter((u) => !u.hostile).map((u) => u.id))
   }
-  // Phones get a taller window and start close to the squad.
-  const small = innerWidth <= 720
-  camera.aspect = small ? innerWidth / Math.min(innerWidth, innerHeight * 0.46) : 1.5
-  if (fresh && small && t.field) {
-    camera.step = 3
-    camera.frame(prefs.view, active(t).pos)
-  } else camera.frame(prefs.view)
+  camera.frame(prefs.view)
   const lean = !!g.tale && !tutor
   const landing = t.terrain >= 0
   const operation = landing
@@ -2780,17 +2771,17 @@ function renderTactics(t: Tactical) {
         ${affected.map((v) => `<div class="impact ${v.hostile ? '' : 'risk'}">${v.name}<b>−${preview.damage.get(v.pos)} HP${preview.damage.get(v.pos)! >= v.hp ? ' · DOWN' : ''}</b></div>`).join('')}
         ${btn(aimMode + ':' + blastTarget, warning ? 'Confirm friendly fire' : aimMode === 'grenade' ? 'Throw grenade' : 'Detonate tank', 'full primary' + (warning ? ' danger' : ''))}` : ''}
       ${btn('cancelAim', 'Cancel [Esc]', 'full secondary')}</div>`
-    : `${best ? btn('shoot:' + t.units.indexOf(best[1]), icon(Crosshair) + ' Shoot ' + best[1].name + ' · ' + best[0] + '%', 'primary full', false, shotDamage(t, u, best[1]) + ' damage · 1 AP · Or click any red target') : btn('shoot:-1', icon(Crosshair) + (u.ap ? ' No shot from here' : ' No AP left'), 'secondary full', true)}${u.ace ? btn(sig.aim ? 'aim:ace' : 'ace', icon(Star) + sig.name + (u.ace > 1 ? ' ×2' : '') + ' [' + keyName('ace') + ']', 'secondary full ace', !canAce(t), sig.detail.replaceAll('Ranger', 'Coyote') + (sig.free ? ' · Free' : ' · 1 AP') + (canAce(t) ? '' : !u.ap && !sig.free ? ' · No AP left' : ' · Nothing here to use it on yet') + ' · Once a job' + (u.ace > 1 ? ', and once more' : '')) : ''}${g.tale && !tutor ? '' : `<div class="combatTools">
+    : `${best ? btn('shoot:' + t.units.indexOf(best[1]), icon(Crosshair) + ' Shoot ' + best[1].name + ' · ' + best[0] + '%', 'primary full', false, shotDamage(t, u, best[1]) + ' damage · 1 AP · Or click any red target') : g.tale && !tutor ? '' : btn('shoot:-1', icon(Crosshair) + (u.ap ? ' No shot from here' : ' No AP left'), 'secondary full', true)}${u.ace ? btn(sig.aim ? 'aim:ace' : 'ace', icon(Star) + sig.name + (u.ace > 1 ? ' ×2' : '') + ' [' + keyName('ace') + ']', 'secondary full ace', !canAce(t), sig.detail.replaceAll('Ranger', 'Coyote') + (sig.free ? ' · Free' : ' · 1 AP') + (canAce(t) ? '' : !u.ap && !sig.free ? ' · No AP left' : ' · Nothing here to use it on yet') + ' · Once a job' + (u.ace > 1 ? ', and once more' : '')) : ''}${g.tale && !tutor ? '' : `<div class="combatTools">
       ${btn('aim:grenade', icon(Flame) + (u.grenade ? 'Grenade' + (u.spare ? ' × ' + (u.spare + 1) : '') + ' [' + keyName('grenade') + ']' : 'Spent'), 'secondary full', !u.grenade || !u.ap, (u.role === 'Sapper' ? 'Two' : 'One') + ' per mission · ' + fragPower(t) + ' damage in a 3 × 3 area · 1 AP')}
       ${btn('aim:break', icon(Crosshair) + 'Break [' + keyName('break') + ']', 'secondary full', !t.cover.some((p) => canBreak(t, p)), 'Destroy cover or detonate a fuel tank · 1 AP')}
       ${btn('aim:suppress', icon(Zap) + 'Suppress [' + keyName('suppress') + ']', 'secondary full', !t.units.some((v) => canSuppress(t, v)), 'Pin an enemy and reduce aim for one turn' + (pinPower(u) ? ' · ' + pinPower(u) + ' damage' : '') + ' · 1 AP')}
       ${btn('aim:melee', icon(Swords) + 'Melee · ' + meleePower(u) + ' [' + keyName('melee') + ']', 'secondary full', !t.units.some((v) => canStrike(t, v)), 'Guaranteed damage to an adjacent enemy · 1 AP')}
     </div>`}`
   // The new campaign keeps to what you can press right now. Shoot, Grenade, Overwatch and Brace stay put.
-  const order = (id: string, label: string, key: string, disabled: boolean, note: string) => btn(id, label, 'secondary full', disabled, note + ' · 1 action' + (handheld || !key ? '' : ' · ' + key))
+  const order = (id: string, label: string, key: string, disabled: boolean, note: string) => btn(id, label, 'secondary full', disabled, note + ' · 1 action' + (!key ? '' : ' · ' + key))
   const orders = () => [
     order('aim:grenade', icon(Flame) + 'Grenade' + (u.spare ? ' ×' + (u.spare + 1) : ''), keyName('grenade'), !u.grenade || !u.ap, fragPower(t) + ' damage in a 3 × 3 area'),
-    btn('watch', icon(Eye) + 'Overwatch', 'secondary full', !u.ap || !living(t, true).length, 'Shoot whatever moves, up to ' + reactionShots(u) + ' times · Uses every action' + (handheld ? '' : ' · ' + keyName('watch'))),
+    btn('watch', icon(Eye) + 'Overwatch', 'secondary full', !u.ap || !living(t, true).length, 'Shoot whatever moves, up to ' + reactionShots(u) + ' times · Uses every action' + ' · ' + keyName('watch')),
     order('guard', icon(Shield) + 'Brace', keyName('guard'), !u.ap || u.guard, guardBonus(u) + '% harder to hit until your next turn'),
     t.units.some((v) => canStrike(t, v)) ? order('aim:melee', icon(Swords) + 'Melee', keyName('melee'), false, meleePower(u) + ' damage, and it can’t miss') : '',
     t.units.some((v) => canSuppress(t, v)) ? order('aim:suppress', icon(Zap) + 'Suppress', keyName('suppress'), false, 'Pins one enemy and ruins their aim for a turn') : '',

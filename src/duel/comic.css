@@ -175,5 +175,4 @@ footer button:disabled{color:#aebac0;background:#303d45;box-shadow:0 0 0 1px #64
 :host(.grit) #battle.jolt #hulls{animation:jolt .16s linear}
 @keyframes jolt{30%{transform:translate(-6px,3px)}70%{transform:translate(4px,-2px)}}
 @media (prefers-reduced-motion:reduce){:host(.grit) #orders .heavy,:host(.grit) #battle.jolt #hulls{animation:none}}
-@media (pointer:coarse){:host(.grit) footer button{position:relative}:host(.grit) footer button:after{content:'';position:absolute;inset:-9px -4px}}
 :host(.grit) #orders .hold{padding:0 14px;color:#f0b23a;font:italic 700 21px 'Barlow Condensed',sans-serif}

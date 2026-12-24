@@ -15,7 +15,7 @@ export class TacticalCamera {
   field?: Battlefield
   rotation = 0
   step = 0
-  // Width over height. Phones use a squarer window.
+  // Width over height.
   aspect = 1.5
   private overhead = false
   private offset = new T.Vector2()
