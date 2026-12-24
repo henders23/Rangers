@@ -237,7 +237,7 @@ export const aftermath: Record<string, Told> = {
   synths: { title: 'Two out of three', picture: 'chart', text: 'Wray and the Krell are filling up side by side. Nobody’s been shot yet.',
     lines: [[assessor, 'WE HAVE BEEN LEFT UNTIL LAST. WE HAVE MADE A NOTE.'], [Juno, 'It’s quite a long note.']] },
   humans: { title: 'Two out of three', picture: 'chart', text: 'The Synths and the Krell are filling up side by side. Nobody’s been shot yet.',
-    lines: [[wray, 'We’ll come when we can, Captain. I’ve told them to bring sandwiches.'], [Vohn, 'She is late to everything. She was late to Redline-9.']] },
+    lines: [[wray, 'We’ll come when we can, Captain. I’ve told them to bring sandwiches.'], [Vohn, 'She is late to everything. Except Redline-9.']] },
   krell: { title: 'Two out of three', picture: 'chart', text: 'The Synths and Wray are filling up side by side. Nobody’s been shot yet.',
     lines: [[Vohn, 'You left my people until last. I would have done the same. I am still angry.'], [Brack, 'You’re allowed to be.']] },
 }

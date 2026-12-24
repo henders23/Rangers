@@ -268,7 +268,7 @@
   border-radius: calc(var(--u) * 36);
   font-size: max(12px, calc(var(--u) * 28));
 }
-.spoken.whole :is(.wire, .note) { border-radius: 0; }
+.spoken.whole :is(.wire, .note, .label) { border-radius: 0; }
 
 /* Two people talking, for a scene that hasn't been drawn */
 .chat .frame {
