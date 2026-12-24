@@ -3,7 +3,7 @@
 Run `npm test` and `npm run build`, then play these by hand at 1280 × 720 and at a larger window.
 
 1. Start a new campaign and play to the first choice. Reload in the mess and carry on.
-2. Open `/?act=2`, `/?act=3` and `/?act=4`, and look at the map, jobs, lockers and workshop.
+2. Open `/?act=2`, `/?act=3` and `/?act=4`, and look at the map, a few planets and the lockers.
 3. Finish both drills from **Training**.
 4. Play one squad fight and one ship fight with reduced motion, and one of each with the lighter graphics setting.
 5. Run `npm run standalone` and open the file with the network off.

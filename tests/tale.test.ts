@@ -12,6 +12,7 @@ import { beats } from '../src/radio.ts'
 import { assign, available, boarders, broke, canGo, canSail, comeHome, decide, fight, jobs, land, mood, newTale, party, pickTeam, read, sail, signOn, swap, taleKey, unread } from '../src/tale.ts'
 import { profiles } from '../src/roster.ts'
 import { talkers } from '../src/mess.ts'
+import { drawn, jobAt, worlds } from '../src/starmap.ts'
 import { dice, duel, sortie, walk } from './coyotes.ts'
 
 const won = (b: Battle) => ({ battle: { ...b, enemies: b.enemies.map((e) => ({ ...e, hp: 0 })) } })
@@ -208,7 +209,8 @@ test('every page aboard has something to press, and no holes in it', () => {
     h.tale!.heard = ['supper']
     check(h)
     for (const talk of [1, 2, 3]) for (const said of [-1, 0, 1]) check(h, { ...start(), talk, said })
-    for (const tab of ['jobs', 'workshop'] as const) check(h, { ...start(), tab })
+    check(h, { ...start(), tab: 'workshop' })
+    for (const item of ['', ...Object.keys(worlds)]) check(h, { ...start(), tab: 'planet', item })
     for (const who of boarders(h.tale!)) for (const item of ['', 'gun', 'keep', '0', '1', '4']) check(h, { ...start(), tab: 'lockers', item }, who)
     for (const j of jobs(h)) for (const win of [true, false]) {
       h.tale!.news = { job: j.id, won: win, pay: 1, wages: 1, prisoners: 1, hull: 1, hurt: [0, 1] }
@@ -466,7 +468,9 @@ test('every page of Missions 2 to 12 has something to press, and short things to
     t.heard.push(mission + '.supper-0')
     check(g)
     for (const talk of talkers) for (const said of [-1, 0, 1]) check(g, { ...start(), talk, said })
-    check(g, { ...start(), tab: 'jobs' })
+    for (const id of drawn(t)) check(Object.assign(g, { tale: { ...t, at: id } }), { ...start(), tab: 'planet' })
+    g.tale = t
+    for (const id of Object.keys(worlds)) check(g, { ...start(), tab: 'planet', item: id })
     t.keepsakes = [0, 1, 2, 3, 6, 10, 12, 13, 14]
     for (const who of boarders(t)) check(g, { ...start(), tab: 'lockers', item: 'keep' }, who)
     for (const [job, win] of [...jobs(g).flatMap((j) => [[j.id, true], [j.id, false]]), [c.first, false], [c.second, false], ['tale-chase', true], ...(decisions[mission] ? Object.keys(decisions[mission].options).map((id) => [id, true]) : [])] as [string, boolean][]) {
@@ -482,7 +486,7 @@ test('four of them only fight for you if you did their job', () => {
   for (const [mission, id, who] of [[2, 'tale-ring', 7], [3, 'tale-hush', 5], [4, 'tale-chapel', 8], [5, 'tale-loader', 11]] as const) {
     const g = later(mission), t = g.tale!
     assert.ok(!boarders(t).includes(who) && !g.roster.members[who].hired)
-    assert.match(aboard(g, { ...start(), tab: 'jobs' }, 0, tools), new RegExp(profiles[who].name + '</b> joins your squad'))
+    assert.match(aboard(g, { ...start(), tab: 'planet', item: jobAt[id] }, 0, tools), new RegExp('Joins you</dt><dd>' + profiles[who].name))
     comeHome(g, id, false, { tactical: land(g, id) })
     assert.ok(!boarders(t).includes(who), 'nobody joins a job that went badly')
     delete t.news
@@ -566,7 +570,7 @@ test('what each ally asked for turns up later', () => {
   // A quarter of a side job, and never a quarter of the story.
   const paid = (pact: 'shared' | 'lent') => { const g = later(7, 'stayed', { pact }); comeHome(g, 'tale-shift', true, { tactical: land(g, 'tale-shift') }); return g.tale!.news!.pay }
   assert.deepEqual([paid('lent'), paid('shared')], [800, 600])
-  assert.match(aboard(later(7), { ...start(), tab: 'jobs' }, 0, tools), /600 CR/)
+  assert.match(aboard(later(7), { ...start(), tab: 'planet', item: 'forge' }, 0, tools), /600 CR/)
   const wing = (id: string, mission: number, past: Past) => fight(later(mission, 'stayed', past), id).wing
   const share = (pact: 'shared' | 'lent') => wing('tale-grid', 8, { pact }).find((a) => a.name === 'Fair Share')!
   assert.ok(share('lent').hull > share('shared').hull)
@@ -607,7 +611,7 @@ test('you pick who goes on a squad job, and only from people who can', () => {
   const team = party(g, job)
   assert.equal(team.length, 4)
   const page = (at: Muster, who = 1, item = '') => aboard(g, { ...start(), muster: at, item }, who, tools)
-  const at = (team: number[], id = job): Muster => ({ job: id, team, from: 'jobs' })
+  const at = (team: number[], id = job): Muster => ({ job: id, team, from: 'planet' })
   assert.match(page(at(team)), /data-act="t-go:tale-stock"/)
   for (const item of ['gear', 'weapon', 'gear-3', 'weapon-2']) assert.doesNotMatch(page(at(team), 1, item), /undefined|NaN|\[object/)
 

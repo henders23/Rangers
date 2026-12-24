@@ -268,7 +268,7 @@ export const talks: Record<number, Gap> = {
         lines: [[Yale, 'I was only supposed to be gone for a minute.'], [Moth, 'I was only supposed to shoot him! It’s how we all met.'], [Yale, 'My sergeant opened the other door. They’ve still got him.']],
         replies: [
           { say: 'Why did you let us go?', back: [[Yale, 'He said run, and you all ran the slow one’s speed. I liked that.']] },
-          { say: 'Then we’ll go and get him.', back: [[Yale, 'I’ve put it on the wall. Is that how it works?'], [Moth, 'That’s how it works.']] },
+          { say: 'Then we’ll go and get him.', back: [[Yale, 'I’ve put it on the map. Is that how it works?'], [Moth, 'That’s how it works.']] },
         ],
       }),
       [Hask]: ({ truth }) => ({

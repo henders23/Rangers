@@ -7,6 +7,8 @@ import { strike, type Tactical } from './tactics.ts'
 import type { StoryPlan } from './operations.ts'
 import { ramming, stand } from './missions1012.ts'
 import { boards, chapters, comics, councils, decisions, friends, last, moreJobs, pulsar, shipNames, storyDecks, storyFights } from './missions.ts'
+import { missionAt, worlds } from './starmap.ts'
+import { tank, toll } from './voyage.ts'
 import { join } from './wing.ts'
 
 // The new campaign: Captain Brack and the Coyotes. It borrows the old campaign's
@@ -54,6 +56,13 @@ export type Tale = {
   runs: number
   // The fourth hand on a boarding party.
   fourth: number
+  // Which planet you're at, and what's in the tank.
+  at: string
+  fuel: number
+  // How many bad lanes you've been down.
+  met: number
+  // The rest of the way there, while somebody's stopped you on the first lane of it.
+  trip?: string[]
   // What happened on the last trip, until it's been read.
   news?: News
 }
@@ -87,7 +96,7 @@ export function newTale(seed = 1): Campaign {
   g.credits = 200
   g.log = ['Day 1  /  A convoy adrift in the Shattered Reach. Somebody wants its black box, and won’t say who they are.']
   g.roster.members.forEach((m, i) => (m.hired = shipped.includes(i)))
-  g.tale = { mission: 1, step: 'table', plan: '', box: '', choice: '', truth: '', ledger: '', pact: '', wray: '', late: '', pods: '', heart: '', lost: [], done: [], heard: [], keepsakes: [], runs: 0, fourth: Teller }
+  g.tale = { mission: 1, step: 'table', plan: '', box: '', choice: '', truth: '', ledger: '', pact: '', wray: '', late: '', pods: '', heart: '', lost: [], done: [], heard: [], keepsakes: [], runs: 0, fourth: Teller, at: missionAt[1], fuel: tank, met: 0 }
   return g
 }
 const strings = (v: unknown) => Array.isArray(v) && v.every((x) => typeof x === 'string')
@@ -107,6 +116,10 @@ export function upgradeTale(t: Tale) {
   t.pods ??= ''
   t.heart ??= ''
   t.lost ??= []
+  // Or one from before you could go where you liked.
+  t.at ??= missionAt[t.mission]
+  t.fuel ??= tank
+  t.met ??= 0
 }
 export function validTale(t: Tale) {
   const settled = (m: number, choice: string) => (t.mission > m || (t.mission === m && (t.step === 'home' || (!!chapters[m].early && t.step === 'breach')))) === (choice !== '')
@@ -120,6 +133,8 @@ export function validTale(t: Tale) {
     Array.isArray(t.lost) && t.lost.every((i) => i !== Brack && !!profiles[i]) && (!t.lost.length || t.heart === 'line') &&
     Array.isArray(t.keepsakes) && t.keepsakes.every((i) => !!profiles[i]) &&
     (t.fourth === -1 || boarders(t).includes(t.fourth)) &&
+    Object.hasOwn(worlds, t.at) && count(t.fuel) && t.fuel <= tank && count(t.met) &&
+    (t.trip === undefined || (Array.isArray(t.trip) && t.trip.length > 1 && t.trip[0] === t.at && t.trip.every((id) => Object.hasOwn(worlds, id)))) &&
     (t.news === undefined || (typeof t.news.job === 'string' && typeof t.news.won === 'boolean' &&
       [t.news.pay, t.news.wages, t.news.prisoners, t.news.hull].every(count) &&
       Array.isArray(t.news.hurt) && t.news.hurt.every((i) => !!profiles[i])))
@@ -210,8 +225,11 @@ const side: Record<string, Job> = {
   },
   ...moreJobs,
 }
+// Whoever's sitting on a lane. It isn't a job, and nobody's asked you to.
+export const ambush = 'tale-lane'
+const raiders: Mission = { ...base, id: ambush, title: 'Raiders on the lane', location: 'Somebody else’s lane', reward: 150, enemies: ['raider', 'raider'], briefing: '', report: '' }
 export const broke = 300
-export const jobById = (id: string): Mission => story[id] ?? side[id]
+export const jobById = (id: string): Mission => story[id] ?? side[id] ?? raiders
 export const sideJob = (id: string): Job | undefined => side[id]
 export function jobs(g: Campaign): Job[] {
   const t = g.tale!
@@ -227,15 +245,16 @@ export function nextFight(t: Tale) {
   return t.step === 'table' ? c.first : t.step === 'breach' ? c.second : ''
 }
 export const canGo = (g: Campaign, id: string) => !g.tale!.news &&
-  (nextFight(g.tale!) === id ? g.tale!.step !== 'table' || chapters[g.tale!.mission].plans.includes(g.tale!.plan) : jobs(g).some((j) => j.id === id))
+  (id === ambush ? !!g.tale!.trip : nextFight(g.tale!) === id ? g.tale!.step !== 'table' || chapters[g.tale!.mission].plans.includes(g.tale!.plan) : jobs(g).some((j) => j.id === id))
 // What’s playing aboard: tense while there’s something to decide, easy once the job’s done.
 export const mood = (t: Tale) => t.step !== 'home' ? 'reckoning' : t.mission === last ? 'title' : 'bridge'
 // Leave for the next story mission. Whatever's still on the wall stays behind.
-export const canSail = (t: Tale) => t.step === 'home' && !t.news && t.mission < last
+export const canSail = (t: Tale) => t.step === 'home' && !t.news && !t.trip && t.mission < last
 export function sail(g: Campaign) {
   const t = g.tale!
   if (!canSail(t)) return
   t.mission++
+  t.at = missionAt[t.mission]
   t.step = 'table'
   t.plan = ''
   g.log.unshift('Day ' + g.day + '  /  ' + chapters[t.mission].title + '. Under way.')
@@ -285,16 +304,18 @@ const names: Record<string, string[]> = {
   'tale-ambush': ['Gleaner', 'Ratcatcher'],
   'tale-toll': ['Lucky Penny', 'Small Change'],
   'tale-notice': ['Final Notice', 'Kind Regards'],
+  [ambush]: ['Small Print', 'Late Fee'],
   ...shipNames,
 }
 // Some of them have been built up since you last looked.
 const heavies: Record<string, [hull: number, shields: number]> = {
-  'tale-blockade': [0.8, 2], 'tale-fine': [0.8, 2], 'tale-convoy': [0.72, 2], 'tale-repo': [0.82, 2], 'tale-lure': [0.85, 2], 'tale-black': [1.5, 3], 'tale-bread': [0.7, 2],
+  [ambush]: [0.7, 1], 'tale-blockade': [0.8, 2], 'tale-fine': [0.8, 2], 'tale-convoy': [0.72, 2], 'tale-repo': [0.82, 2], 'tale-lure': [0.85, 2], 'tale-black': [1.5, 3], 'tale-bread': [0.7, 2],
   'tale-siege': [0.8, 2], 'tale-pilgrims': [0.85, 2], 'tale-grid': [0.78, 2], 'tale-lamps': [0.76, 3], 'tale-escort': [0.8, 2], 'tale-strays': [0.8, 3],
   'tale-rear': [0.8, 3], 'tale-cattle': [0.8, 3], 'tale-shell': [0.7, 3],
 }
 export function fight(g: Campaign, id: string): Battle {
-  const b = engage(g, jobById(id))
+  // One of them to begin with. They bring a friend once they've heard of you.
+  const b = engage(g, id === ambush && g.tale!.mission < 4 ? { ...raiders, enemies: ['raider'] } : jobById(id))
   b.enemies.forEach((e, i) => (e.name = names[id][i]))
   // No officers on the bridge, and nobody aboard those ships worth a boarding party.
   b.call.id = -1
@@ -312,7 +333,7 @@ export function fight(g: Campaign, id: string): Battle {
     }
   }
   // Everybody you meet from here on is a bit better at this.
-  const tough = 1 + 0.15 * (g.tale!.mission - 1)
+  const tough = 1 + 0.15 * (Math.min(g.tale!.mission, id === ambush ? 6 : last) - 1)
   if (g.tale!.mission > 1) for (const e of b.enemies) {
     e.hp = e.max = Math.round(e.max * tough)
     e.load = e.timer *= 1 - 0.08 * Math.min(3, g.tale!.mission - 1)
@@ -507,6 +528,13 @@ function pay(g: Campaign, sum: number) {
 export function comeHome(g: Campaign, id: string, won: boolean, from: { battle?: Battle; tactical?: Tactical }) {
   const t = g.tale!, m = jobById(id), onStory = !!story[id]
   if (from.battle) g.hull = Math.min(maxHull(g), Math.max(won ? 1 : 40, hullLeft(from.battle)))
+  // Nobody gets better, or a day older, for being stopped on the way.
+  if (id === ambush) {
+    const pay = won ? m.reward : 0
+    if (won) g.credits += pay
+    else g.credits -= Math.min(toll, g.credits)
+    return (t.news = { job: id, won, pay, wages: 0, prisoners: 0, hull: g.hull, hurt: [] })
+  }
   let prisoners = 0
   const hurt: number[] = []
   if (from.tactical) {
@@ -599,9 +627,9 @@ function settle(g: Campaign, id: string) {
 // The workshop. Munoz has no freighters to wait for and only one price list.
 export const top = 2
 export const refit = (g: Campaign, key: Upgrade) => upgrades[key][2] * (g.level[key] + 1)
-export function fitShip(g: Campaign, key: Upgrade) {
-  if (!Object.hasOwn(upgrades, key) || g.level[key] >= top || refit(g, key) > g.credits) return false
-  g.credits -= refit(g, key)
+export function fitShip(g: Campaign, key: Upgrade, price = refit(g, key)) {
+  if (!Object.hasOwn(upgrades, key) || g.level[key] >= top || price > g.credits) return false
+  g.credits -= price
   g.level[key]++
   if (key === 'armor') g.hull += 30
   return true

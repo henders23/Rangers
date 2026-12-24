@@ -34,7 +34,7 @@ These open the local or live game partway through. They play as a trial and leav
 
 ## How it plays
 
-- **The mess** is home. People talk, and the doors lead to the map, jobs, lockers and workshop. Side jobs you don't take are gone when the story moves on.
+- **The mess** is home. People talk, and the doors lead to the map, the planet you are at and the lockers. **The map** is where you fly: it costs fuel, some lanes have raiders, and missions, guns, armour, ship parts and repairs are at particular planets. Side jobs you don't take are gone when the story moves on.
 - **Ship battles** pause whenever you like. Pick an enemy system, fire or lock each gun, and send repair crews round your own ship. In bigger fights you first decide who takes on whom.
 - **Squad fights** take turns. Everybody has two actions. Cover, flanking and height decide the hit chance.
 - **Training** on the title screen teaches both kinds of fight.
@@ -59,7 +59,8 @@ To see one in the practice duel, open `/dead-zone.html?ship=krell-ironclad`. Out
 | `src/tale.ts` | The campaign: missions in order, choices, side jobs, money and who's aboard |
 | `src/missions*.ts`, `src/briefs.ts` | The writing for each mission, job and briefing |
 | `src/pages.ts`, `src/act2.ts` to `src/act4.ts` | The comics |
-| `src/aboard.ts`, `src/mess.ts`, `src/starmap.ts` | The screens between missions |
+| `src/aboard.ts`, `src/mess.ts`, `src/starmap.ts`, `src/helm.ts` | The screens between missions |
+| `src/voyage.ts` | Flying: fuel, lanes, raiders, what each planet sells |
 | `src/deploy.ts`, `src/wing.ts` | Fights with several ships |
 | `src/battle.ts`, `src/duel/` | Ship combat rules, and the console and pictures for it |
 | `src/tactics.ts`, `src/battlefield.ts` | Squad combat rules and floor plans |

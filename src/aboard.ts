@@ -1,23 +1,24 @@
-import { maxHull, upgrades, type Campaign, type Upgrade } from './campaign.ts'
+import { maxHull, type Campaign } from './campaign.ts'
 import { ransom } from './conduct.ts'
 import { doing, folk, lockers, quip, scene, topic, waiting, type Line } from './mess.ts'
-import { portrait, showing, view } from './pages.ts'
+import { drawnFace, portrait, showing, view } from './pages.ts'
 import { briefPage, briefs, picturesOf, ringing } from './briefs.ts'
 import { equipment, kit, profiles, ranks, recovery, stats } from './roster.ts'
 import { weapons } from './soldierMotion.ts'
 import { aftermath, chapters, decisions, last, setbacks, type Told } from './missions.ts'
-import { available, boarders, boons, effects, jobs, offer, owner, party, payFor, plans, refit, sideJob, top } from './tale.ts'
+import { ambush, available, boarders, boons, jobs, offer, owner, party, plans, sideJob } from './tale.ts'
 import { tricks } from './missions456.ts'
 import { tricks as third } from './missions789.ts'
 import { tricks as fourth } from './missions1012.ts'
 import { choices, injuries, talentInfo } from './training.ts'
 import { signatures } from './signature.ts'
-import { starmap } from './starmap.ts'
+import { drawn, gauge, planet, starmap, worlds } from './starmap.ts'
+import { canRun, goal, port, priceOf, stock, toll, workAt, type Flight } from './voyage.ts'
 
 // The new campaign's screens. Each one is a comic page, and the same nav runs across the top.
-export type Tab = '' | 'map' | 'jobs' | 'lockers' | 'workshop'
-// Where you are, who you've sat down with, what you said to them, and what you're looking at in a locker.
-export type Place = { tab: Tab; talk: number; said: number; item: string; fitted?: Upgrade | 'hull'; call?: boolean; muster?: Muster }
+export type Tab = '' | 'map' | 'planet' | 'lockers' | 'workshop'
+// Where you are, who you've sat down with, what you said to them, and what you're looking at: something in a locker, or a planet.
+export type Place = { tab: Tab; talk: number; said: number; item: string; mended?: boolean; call?: boolean; muster?: Muster; flight?: Flight }
 // The job you're about to go on, who's coming, and the page you came from.
 export type Muster = { job: string; team: number[]; from: Tab }
 type Tools = {
@@ -43,12 +44,12 @@ const lent = (g: Campaign) => showing([...g.tale!.lost, ...(boarders(g.tale!).in
 export function coming(g: Campaign) {
   const t = g.tale!, c = chapters[t.mission]
   const faces = t.step === 'table' ? c.plans.flatMap((id) => [view(plans[id].who, plans[id].line), view(...plans[id].minds)]) : waiting(t).flatMap((id) => [...facing(scene(id, t)?.lines ?? [], lent(g)), view(Number(id), doing[Number(id)] ?? '')])
-  return [...new Set([...(ringing(t) ? picturesOf(briefs[t.mission]) : []), c.picture, c.gap.picture, c.hard?.picture, 'mess', ...faces])].filter((name): name is string => !!name)
+  return [...new Set([...(ringing(t) ? picturesOf(briefs[t.mission]) : []), c.picture, c.gap.picture, c.hard?.picture, 'mess', 'bothsides', 'starmap', 'kestrel-above', worlds[t.at].art, ...faces])].filter((name): name is string => !!name)
 }
 export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear }: Tools) {
   const t = g.tale!
   const image = (name: string, cls = '') => `<img class="${cls}" src="${art(name)}" alt="">`
-  const mug = (id: number) => image(portrait(id), 'mug m' + id)
+  const mug = (id: number | string) => image((typeof id === 'number' ? portrait(id) : drawnFace(id)) ?? '', typeof id === 'number' ? 'mug m' + id : 'mug')
   const cap = (text: string, cls = '') => `<p class="note ${cls}">${text}</p>`
   const says = (text: string) => `<p class="says">${text}</p>`
   const head = (text: string) => `<h1 class="head">${text}</h1>`
@@ -65,13 +66,15 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
     const news: Record<Tab, boolean> = {
       '': t.step === 'home' && waiting(t).length > 0,
       map: false,
-      jobs: jobs(g).some((j) => j.id !== 'tale-haul'),
+      planet: t.step === 'home' && (goal(t) === t.at || workAt(g, t.at).length > 0),
       lockers: boarders(t).some((i) => unpicked(g, i)),
-      workshop: g.hull < maxHull(g),
+      workshop: false,
     }
-    const tabs: [Tab, string][] = [['', home], ['map', 'Map'], ['jobs', 'Jobs'], ['lockers', 'Lockers'], ['workshop', 'Workshop']]
-    return `<nav class="runners" aria-label="Aboard"><strong>Kestrel 9</strong>${tabs.filter(([tab]) => tab !== 'jobs' || t.step === 'home')
-      .map(([tab, label]) => btn('t-tab:' + tab, label + (news[tab] && at.tab !== tab ? '<i title="Something new"></i>' : ''), at.tab === tab ? 'on' : '')).join('')}
+    const tabs: [Tab, string][] = [['', home], ['map', 'Map'], ['planet', worlds[t.at].name], ['lockers', 'Lockers']]
+    const on = (tab: Tab) => at.tab === tab && (tab !== 'planet' || !at.item || at.item === t.at)
+    return `<nav class="runners" aria-label="Aboard"><strong>Kestrel 9</strong>${tabs.filter(([tab]) => tab !== 'planet' || t.step === 'home')
+      .map(([tab, label]) => btn('t-tab:' + tab, label + (news[tab] && !on(tab) ? '<i title="Something new"></i>' : ''), on(tab) ? 'on' : '')).join('')}
+      <span class="dials"><span>Fuel ${gauge(t.fuel)}</span><span class="${g.hull < maxHull(g) / 3 ? 'low' : ''}">Hull <b>${g.hull}</b></span></span>
       <span class="purse"><b>${cr(g.credits)}</b></span>${btn('settings', gear + '<span class="unseen">Settings</span>', 'cog')}</nav>`
   }
   const page = (cls: string, body: string, bar = true) => `<main class="aboard ${cls}">${bar ? nav() : ''}${body}</main>`
@@ -118,8 +121,11 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
       ...(n.won && n.pay ? [`Paid <b>${cr(n.pay)}</b>, less ${cr(n.wages)} wages`] : []),
     ].map((x) => `<span>${x}</span>`).join('')
     const told = (title: string, picture: string, text: string, lines: Line[]) =>
-      page('after n' + lines.length, shot(image(picture), head(title) + (text ? cap(text, 'low') : ''), 'big') + lines.map((l) => frame(l)).join('') + foot(sums, btn('t-news', n.won && (t.step === 'breach' || t.mission === last) ? 'Go on' : n.won || job ? 'Back to the mess' : 'Have another go', 'go')), false)
+      page('after n' + lines.length, shot(image(picture), head(title) + (text ? cap(text, 'low') : ''), 'big') + lines.map((l) => frame(l)).join('') + foot(sums, btn('t-news', n.job === ambush ? 'Fly on' : n.won && (t.step === 'breach' || t.mission === last) ? 'Go on' : n.won || job ? 'Back to the mess' : 'Have another go', 'go')), false)
     const written: Told | undefined = (n.won ? aftermath : setbacks)[n.job + (n.won && t.lost.length ? '.lost' : '')]
+    if (n.job === ambush) return n.won
+      ? told('The lane’s clear', 'bothsides', '', [[Sira, 'They had a hundred and fifty credits in a tin. It says “toll” on it.']])
+      : told('They took their toll', 'bothsides', '', [[Teller, 'Nobody’s dead. They’ve had their money, and they waved as they went.']])
     if (written) return told(written.title, written.picture, written.text, written.lines)
     if (n.job === 'offer') return sold
       ? told('Paid in full', 'after-sold', 'A shuttle with no markings came for it. The man who signed had very clean gloves.',
@@ -140,22 +146,17 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
     // Between talks, the page is whoever's sat there next.
     const sat = next && next !== 'supper' ? Number(next) : -1, seat = view(sat, doing[sat] ?? '', lent(g))
     if (!chat) return page('decided', shot(image(sat < 0 || !seat ? 'mess' : seat, sat < 0 || !seat ? '' : seat.startsWith('who') ? 'sat close' : 'sat'), head('The mess') + cap(doing[sat] ?? 'Everybody’s said what they’ve got to say. There’s still washing up.', 'low'), 'big') +
-      foot('', next ? btn('t-talk:' + next, 'Sit with ' + profiles[Number(next)].name, 'go') : btn('t-tab:jobs', 'See the jobs', 'go')))
+      foot('', next ? btn('t-talk:' + next, 'Sit with ' + profiles[Number(next)].name, 'go') : btn('t-tab:map', 'See the map', 'go')))
     const reply = chat.replies[at.said]
     if (reply) return page('scene', strip([[Brack, reply.say], ...reply.back]) + foot('', btn('t-heard:' + topic(who, t) + '-' + at.said, 'Leave it there', 'go')))
     return page('scene', strip(chat.lines) + foot('', chat.replies.map((r, n) => btn('t-say:' + n, '“' + r.say + '”', 'reply')).join('')))
   }
 
-  // The wall: a line for each job, and the rest of it if you ask.
-  const row = (who: string, title: string, line: string, kind: string, pay: string, inside: string, picture: string, cls = '') =>
-    `<details class="task ${cls}" name="job"><summary>${image(picture, 'slice')}${who}<span><b>${title}</b><em>${line}</em></span><small>${kind}</small><strong>${pay}</strong><i class="fold"></i></summary><div class="opened">${inside}</div></details>`
-  function wall() {
-    const list = jobs(g), next = chapters[t.mission + 1]
-    const ahead = row(mug(Juno), next.title, next.gist, 'Story', '', `<div>${list.length ? '<p class="speech">“The other jobs won’t wait, Captain. They go when we do.”</p>' : ''}${btn('t-sail', 'Set a course', 'go')}</div>`, next.picture, 'story')
-    return page('wall', `<h1 class="unseen">Jobs</h1><div class="list">${list.map((j) =>
-      row(mug(j.who), j.title, j.gist ?? gist[j.id], j.enemies.length ? 'Ship fight' : 'Squad job', cr(payFor(t, j)), `${image(j.art)}<div><p class="speech">“${j.ask}”</p>${trick[j.id] ? `<p>${trick[j.id]}</p>` : ''}${j.joins === undefined ? '' : `<p>Do this and <b>${profiles[j.joins].name}</b> joins your squad.</p>`}${btn('t-go:' + j.id, 'Take the job', 'go')}</div>`, j.art)).join('') ||
-      '<p class="none">Nothing on the wall. Somebody’s pinned up a drawing of the kettle.</p>'}
-      ${ahead}</div>`)
+  // Somebody on the lane, and three ways of dealing with them.
+  function trouble() {
+    const way = (how: string, label: string, text: string, off = false) => `<article class="sheeted choice"><p>${text}</p>${btn('t-meet:' + how, label, 'go', off)}</article>`
+    return page('offer', shot(image('bothsides'), head('Raiders on the lane'), 'big') + frame([Sira, t.mission < 4 ? 'There’s one of them, Captain. He says it’s a toll.' : 'Two of them, Captain. They say it’s a toll.']) +
+      `<div class="ideas n3">${way('fight', 'Fight them', 'A ship fight. Keep what they’ve got.')}${way('pay', 'Pay · ' + cr(toll), 'They wave you through.', g.credits < toll)}${way('run', 'Run for it', canRun(t) ? 'One more fuel, and 15 off the hull.' : 'There’s no fuel to run on.', !canRun(t))}</div>`, false)
   }
 
   // What somebody can do, in what they've got on or in something else.
@@ -164,13 +165,15 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
     const boon = t.keepsakes.includes(id) ? boons[id] ?? {} : {}
     return { Health: d.hp + (boon.health ?? 0), Move: d.speed + 1 + (boon.move ?? 0), Range: d.range + (boon.range ?? 0), Damage: d.power, Aim: d.accuracy + (boon.aim ?? 0) }
   }
+  // What the planet you're at has for sale.
+  const onSale = stock(t)
   const thing = (n: number) => image('item-' + n)
   // What an item would change, and the button that changes it.
   function trying(id: number, n: number) {
     const m = g.roster.members[id], suit = equipment.gear.includes(n), has = m.owned.includes(n), now = sheet(id), then = suit ? sheet(id, n) : sheet(id, m.gear, n)
     const changes = (Object.keys(now) as (keyof typeof now)[]).filter((x) => now[x] !== then[x]).map((x) => `<span class="${then[x] > now[x] ? 'good' : 'bad'}">${x} ${now[x]} <i>→</i> ${then[x]}</span>`).join('')
     const slot = suit ? 'gear' : 'weapon', on = m[slot] === n
-    const act = on ? n ? btn(slot + ':0', 'Take it off', 'plain') : '' : btn(slot + ':' + n, has ? 'Fit it' : 'Buy for ' + cr(kit[n].cost), 'go', !has && kit[n].cost > g.credits)
+    const act = on ? n ? btn(slot + ':0', 'Take it off', 'plain') : '' : btn(slot + ':' + n, has ? 'Fit it' : 'Buy for ' + cr(priceOf(t, n)), 'go', !has && priceOf(t, n) > g.credits)
     return { changes: changes && `<p class="changes">${changes}</p>`, act }
   }
 
@@ -189,8 +192,8 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
       btn('t-swap:' + i, `${mug(i)}<span><b>${profiles[i].name}</b><small>${can.includes(i) ? profiles[i].role : 'In the sickbay'}</small></span>`, '', stays(id) || !can.includes(i))).join('')}</div>`
     const shelf = () => {
       const m = g.roster.members[id], kind = slot as 'gear' | 'weapon', looking = n === '' ? m[kind] : Number(n), { changes, act } = trying(id, looking)
-      const items = equipment[kind].filter((x) => x || kind === 'gear')
-      return `<div class="cells">${items.map((x) => `<button type="button" data-act="t-item:${kind}-${x}" class="cell${m[kind] === x ? ' worn' : ''}${looking === x ? ' on' : ''}" aria-pressed="${looking === x}" aria-label="${kit[x].name}" title="${kit[x].name}">${thing(x)}${m[kind] === x ? '<span class="tag">Fitted</span>' : m.owned.includes(x) ? '' : `<span class="tag price">${cr(kit[x].cost)}</span>`}</button>`).join('')}</div>
+      const items = equipment[kind].filter((x) => (x || kind === 'gear') && (m.owned.includes(x) || onSale.includes(x)))
+      return `<div class="cells">${items.map((x) => `<button type="button" data-act="t-item:${kind}-${x}" class="cell${m[kind] === x ? ' worn' : ''}${looking === x ? ' on' : ''}" aria-pressed="${looking === x}" aria-label="${kit[x].name}" title="${kit[x].name}">${thing(x)}${m[kind] === x ? '<span class="tag">Fitted</span>' : m.owned.includes(x) ? '' : `<span class="tag price">${cr(priceOf(t, x))}</span>`}</button>`).join('')}</div>
         <div class="trying" aria-live="polite">${looking || kind === 'gear' ? `<h2>${kit[looking].name}</h2>${changes || `<p>${looking ? plain(kit[looking].description) : 'It’s what everybody came in with'}</p>`}${act}` : `<h2>${called(id)}</h2><p class="speech">“${lockers[id].greeting}”</p>`}</div>${btn('t-pick:' + id, 'Done', 'plain')}`
     }
     return page('muster', `<header class="opener"><h1>Who’s going?</h1><p>${(sideJob(job) ?? chapter).title}</p><span class="purse"><b>${cr(g.credits)}</b></span></header>
@@ -205,13 +208,12 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
     const cell = (key: string, picture: string, label: string, cls = '', tag = '') =>
       `<button type="button" data-act="t-item:${key}" class="cell ${cls}${at.item === key ? ' on' : ''}" aria-pressed="${at.item === key}" aria-label="${label}" title="${label}">${picture}${tag}</button>`
     const slot = (name: string, inside: string) => `<div class="slot">${inside}<small>${name}</small></div>`
-    const stock = kit.map((_, n) => n)
-    const owned = stock.filter((n) => m.owned.includes(n)), sale = stock.filter((n) => !m.owned.includes(n))
+    const owned = kit.map((_, n) => n).filter((n) => m.owned.includes(n)), sale = onSale.filter((n) => !m.owned.includes(n))
     const worn = (n: number) => m.gear === n || (n > 0 && m.weapon === n)
     const shelf = (list: number[]) => list.map((n) => cell(String(n), thing(n), kit[n].name, worn(n) ? 'worn' : '',
-      worn(n) ? '<span class="tag">Fitted</span>' : m.owned.includes(n) ? '<span class="tag yours">Yours</span>' : `<span class="tag price">${cr(kit[n].cost)}</span>`)).join('')
+      worn(n) ? '<span class="tag">Fitted</span>' : m.owned.includes(n) ? '<span class="tag yours">Yours</span>' : `<span class="tag price">${cr(priceOf(t, n))}</span>`)).join('')
 
-    const n = /^\d$/.test(at.item) && kit[Number(at.item)] ? Number(at.item) : -1
+    const n = /^\d$/.test(at.item) && (m.owned.includes(Number(at.item)) || onSale.includes(Number(at.item))) ? Number(at.item) : -1
     const facts = (picture: string, kind: string, title: string, text: string, rest = '') =>
       `<div class="sheeted facts">${picture ? `<span class="cell large">${picture}</span>` : ''}<div><small>${kind}</small><h2>${title}</h2>${text ? `<p>${text}</p>` : ''}${rest}</div></div>`
     function detail() {
@@ -238,18 +240,16 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
       `<section class="doll">${shot(image(portrait(id), 'm' + id), head(called(id)))}
         <div class="slots">${slot('Weapon', cell('gun', gun, weapons[id].name))}${slot('Attachment', m.weapon ? cell(String(m.weapon), thing(m.weapon), kit[m.weapon].name) : '<span class="cell empty"></span>')}${slot('Suit', cell(String(m.gear), thing(m.gear), kit[m.gear].name))}${slot('Personal', cell('keep', keep, l.keep[0], earned ? '' : 'dim'))}</div>
         <div class="sheeted fitness"><dl>${Object.entries(sheet(id)).map(([k, v]) => `<div><dt>${k}</dt><dd>${k === 'Aim' ? aim(v) : v}</dd></div>`).join('')}</dl>${m.injury ? `<p class="bad">${injuries[m.injury].join('. ')} until the next job’s done.</p>` : ''}${swaps}</div></section>
-      <section class="stash"><h2>In the locker, and for sale</h2><div class="cells">${shelf([...owned, ...sale])}</div>
+      <section class="stash"><h2>${sale.length ? 'In the locker, and for sale here' : 'In the locker'}</h2><div class="cells">${shelf([...owned, ...sale])}</div>
         <div aria-live="polite">${detail()}</div>
         <h2>Skills${m.path.length ? btn('retrain', 'Unlearn them', 'plain') : ''}</h2><div class="skills">${tiers}${ace}</div></section>`)
   }
+  // Half way through a mission there's no port to go to, so Munoz does what she can.
   function workshop() {
     const need = maxHull(g) - g.hull, can = Math.min(need, Math.floor(g.credits / 3))
-    return page('workshop', `<section class="shot window">${head('Workshop')}${says((at.fitted ? fittedLine[at.fitted] : need > 40 ? 'She’s got holes in her, Captain. I’ve put a mattress in one. It isn’t a good mattress.' : need ? 'Mind the floor. Some of it’s new. Some of it isn’t floor.' : 'Nothing’s falling off. I don’t like it. It’s never nothing.') + '<em>Sara Munoz, from the pipe</em>')}</section>
+    return page('workshop', `<section class="shot window">${head('Workshop')}${says((at.mended ? 'That’s the holes shut. I want the mattress back.' : need > 40 ? 'She’s got holes in her, Captain. I’ve put a mattress in one. It isn’t a good mattress.' : need ? 'Mind the floor. Some of it’s new. Some of it isn’t floor.' : 'Nothing’s falling off. I don’t like it. It’s never nothing.') + '<em>Sara Munoz, from the pipe</em>')}</section>
       <div class="drawers"><section class="sheeted hull"><div><small>Hull</small><h2>${g.hull} of ${maxHull(g)}</h2><div class="gauge"><i style="width:${(100 * g.hull) / maxHull(g)}%"></i></div><p>It’s 3 CR a point, and she stops when the money does.</p></div>${btn('t-fix', need ? can ? 'Patch ' + can + ' · ' + cr(can * 3) : 'Can’t afford a plate' : 'Nothing to patch', 'go', !can)}</section>
-      ${(Object.keys(upgrades) as Upgrade[]).map((k) => {
-        const max = g.level[k] >= top, price = refit(g, k)
-        return `<section class="sheeted"><div><small>Now ${effects[k](g)}</small><h2>${parts[k][0]}</h2><p>${parts[k][1]}</p><span class="studs" role="img" aria-label="${g.level[k]} of ${top} fitted">${Array.from({ length: top }, (_, i) => `<i class="${i < g.level[k] ? 'on' : ''}"></i>`).join('')}</span></div>${btn('t-fit:' + k, max ? 'That’s all she’ll take' : cr(price), 'go', max || price > g.credits)}</section>`
-      }).join('')}</div>`)
+        ${btn('t-tab:', 'Back', 'plain')}</div>`)
   }
   // Everybody who was in it, and the way back to the start.
   function end() {
@@ -262,25 +262,20 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
   if (t.mission === last && t.step === 'home') return end()
   if (ringing(t) || (at.call && briefs[t.mission])) return briefPage(briefs[t.mission], chapter.title, art, btn('t-brief', at.call ? 'Back to the table' : 'Take the job'))
   if (at.muster) return roster(at.muster)
-  if (at.tab === 'map') return page('starmap', starmap(g, at.item, { btn, image, mug, price: cr, gist: (j) => j.gist ?? gist[j.id], trick: (id) => [trick[id] ?? '', sideJob(id)?.joins === undefined ? '' : `<b>${profiles[sideJob(id)!.joins!].name}</b> joins your squad.`].join(' ').trim(), home }))
+  const chart = { btn, image, mug, price: cr, trick: (id: string) => trick[id] ?? '', home }
+  if (at.flight) return page('starmap flying', starmap(g, at.flight, chart))
+  if (t.trip) return trouble()
+  if (at.tab === 'map') return page('starmap', starmap(g, undefined, chart))
+  if (at.tab === 'planet') {
+    const id = drawn(t).includes(at.item) ? at.item : t.at
+    return page('planetside' + (port(t, id) ? '' : ' quiet'), planet(g, id, chart))
+  }
   if (at.tab === 'lockers') return locker()
   if (at.tab === 'workshop') return workshop()
   if (t.step === 'table') return table()
   if (t.step === 'breach') return breach()
   if (t.step === 'offer') return chapter.hard ? hard() : box()
-  return at.tab === 'jobs' ? wall() : mess()
-}
-const parts: Record<Upgrade, [string, string]> = {
-  armor: ['More plate', '+30 hull. It’s off three different navies and a hotel.'],
-  guns: ['Faster loaders', 'Guns load 15% faster. Munoz says don’t ask what was in the way before.'],
-  shield: ['Another shield coil', '+1 shield. It runs off the kettle’s circuit. You can’t have both.'],
-}
-// What Munoz says when you've just paid for something.
-const fittedLine: Record<Upgrade | 'hull', string> = {
-  hull: 'That’s the holes shut. I want the mattress back.',
-  armor: 'Thicker now. One plate still says “Pool this way”.',
-  guns: 'She loads quicker. Nobody stand behind her.',
-  shield: 'Coil’s in. No more tea, Captain.',
+  return mess()
 }
 // What each of them is for, said once, at the first council.
 const post: Record<number, string> = { 0: 'you', 4: 'scout', 6: 'sapper' }
@@ -295,13 +290,6 @@ const trick: Record<string, string> = {
 }
 const later: Record<string, string> = {
   'tale-ward': 'They are still admitting. They will wait.',
-}
-const gist: Record<string, string> = {
-  'tale-scrap': 'Cut a stolen freighter loose from Moth’s old crew.',
-  'tale-toll': 'Clear two raiders off the lane into Halfway.',
-  'tale-notice': 'Two ships have come for the box. There’s a bounty on both.',
-  'tale-ward': 'Fetch a book from a hospital that’s still open.',
-  'tale-haul': 'Get a power cell out of an old hulk.',
 }
 const thanks: Record<string, string> = {
   'tale-scrap': 'They used to make me go first through every door. I waved at them. Was that all right?',

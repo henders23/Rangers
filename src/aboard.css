@@ -326,6 +326,45 @@
   font: 400 max(16px, calc(var(--u) * 20)) var(--head);
 }
 
+.dials {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 16);
+  margin-left: auto;
+  color: var(--bone);
+  font: 700 max(14px, calc(var(--u) * 16)) var(--label);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.dials > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.aboard .dials b {
+  color: var(--yellow);
+  font: 400 max(16px, calc(var(--u) * 20)) var(--head);
+}
+.aboard .dials .low b {
+  color: #ff7a4d;
+}
+.dials + .purse {
+  margin-left: calc(var(--u) * 6);
+}
+.cells12 {
+  display: inline-flex;
+  gap: 2px;
+}
+.cells12 i {
+  width: calc(var(--u) * 7);
+  height: calc(var(--u) * 16);
+  border: 1.5px solid var(--bone);
+}
+.cells12 .on {
+  background: var(--yellow);
+  border-color: var(--yellow);
+}
+
 /* A strip: a few frames in a row, and whatever there is to press along the bottom. */
 .spread {
   display: grid;
@@ -491,133 +530,6 @@
 .cast figcaption {
   font: 400 max(15px, calc(var(--u) * 18)) / 1.5 var(--head);
   text-transform: uppercase;
-}
-
-/* Jobs: a line each, and more if you ask */
-.aboard.wall {
-  grid-template: auto 1fr / 1fr;
-}
-.list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap);
-  overflow: auto;
-}
-.none {
-  color: var(--bone);
-}
-.task {
-  flex: 0 0 auto;
-  background: var(--bone);
-}
-/* A slice of the job's picture, cut on the slant, with whoever's asking in front of it. */
-.aboard .slice {
-  flex: none;
-  align-self: stretch;
-  width: calc(var(--u) * 270);
-  height: calc(var(--u) * 110);
-  margin: calc(var(--u) * -10) calc(var(--u) * -86) calc(var(--u) * -10) calc(var(--u) * -16);
-  object-fit: cover;
-  object-position: 50% 40%;
-  clip-path: polygon(0 0, 100% 0, calc(100% - var(--u) * 34) 100%, 0 100%);
-}
-.task[open] .slice {
-  display: none;
-}
-.aboard .task .mug {
-  position: relative;
-  width: calc(var(--u) * 72);
-  height: calc(var(--u) * 72);
-  border-width: 3px;
-}
-.task summary,
-.task .next {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 16);
-  min-height: calc(var(--u) * 110);
-  padding: calc(var(--u) * 10) calc(var(--u) * 16);
-  cursor: pointer;
-  list-style: none;
-}
-.task summary::-webkit-details-marker {
-  display: none;
-}
-.task summary:hover,
-.task[open] > summary {
-  background: var(--yellow);
-}
-.task summary:focus-visible {
-  outline: 3px solid var(--hot);
-  outline-offset: -3px;
-}
-.task :is(summary, .next) > span {
-  flex: 1;
-}
-.task :is(summary, .next) b {
-  display: block;
-  font: 400 calc(var(--u) * 24) / 1.15 var(--head);
-  text-transform: uppercase;
-}
-.aboard .task :is(summary, .next) em {
-  color: inherit;
-  font: inherit;
-  font-size: max(15px, calc(var(--u) * 18));
-}
-.aboard .task summary > strong {
-  min-width: calc(var(--u) * 90);
-  color: var(--blood);
-  font-size: calc(var(--u) * 24);
-  text-align: right;
-}
-.fold {
-  flex: none;
-  width: 12px;
-  height: 12px;
-  margin: 0 6px 6px;
-  border: solid var(--ink);
-  border-width: 0 3px 3px 0;
-  transform: rotate(45deg);
-}
-.task[open] .fold {
-  margin: 8px 6px 0;
-  transform: rotate(225deg);
-}
-.opened {
-  display: flex;
-  gap: calc(var(--u) * 20);
-  padding: calc(var(--u) * 16);
-}
-.opened > img {
-  flex: none;
-  width: calc(var(--u) * 400);
-  height: calc(var(--u) * 230);
-  object-fit: cover;
-  border: 3px solid var(--ink);
-}
-.opened > div {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: calc(var(--u) * 10);
-  max-width: calc(var(--u) * 720);
-}
-.opened .go {
-  margin-top: auto;
-}
-.aboard .opened p > b {
-  font: 400 1em / 1 var(--head);
-}
-.task.story {
-  background: var(--steel);
-  color: var(--bone);
-}
-.task.story > summary:hover,
-.task.story[open] > summary {
-  background: #3a352e;
-}
-.story .fold {
-  border-color: var(--bone);
 }
 
 /* Lockers: what they're wearing on the left, what there is on the right */
@@ -957,9 +869,6 @@ body:has(.aboard.workshop) canvas.bridge {
   background: var(--ink);
 }
 
-.task .next {
-  cursor: default;
-}
 .aboard .opener .mug {
   align-self: center;
 }
@@ -969,19 +878,19 @@ body:has(.aboard.workshop) canvas.bridge {
 
 /* A new page goes down a frame at a time, then the words. Pressing something on it doesn't start it again. */
 @media (prefers-reduced-motion: no-preference) {
-  body:not(.still) .aboard.turned :is(.shot, .idea, .task, .drawers > .sheeted, .doll, .stash, .chart) {
+  body:not(.still) .aboard.turned :is(.shot, .idea, .counters > .sheeted, .drawers > .sheeted, .doll, .stash) {
     animation: laid 0.26s calc(var(--n, 0) * 70ms) cubic-bezier(0.2, 0.8, 0.3, 1) both;
   }
   body:not(.still) .aboard.turned .words {
     animation: said 0.2s calc(160ms + var(--n, 0) * 130ms) both;
   }
-  .turned :is(.shot, .idea, .task, .sheeted):nth-child(2) {
+  .turned :is(.shot, .idea, .sheeted):nth-child(2) {
     --n: 1;
   }
-  .turned :is(.shot, .idea, .task, .sheeted):nth-child(3) {
+  .turned :is(.shot, .idea, .sheeted):nth-child(3) {
     --n: 2;
   }
-  .turned :is(.shot, .idea, .task, .sheeted):nth-child(n + 4) {
+  .turned :is(.shot, .idea, .sheeted):nth-child(n + 4) {
     --n: 3;
   }
 }

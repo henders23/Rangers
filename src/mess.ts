@@ -57,7 +57,7 @@ const scenes: Record<string, (sold: boolean) => Scene> = {
     ],
     replies: [
       { say: 'What’s in the book?', back: [[Grist, 'Everyone. I believe that I missed one. It has been a long time to believe that.']] },
-      { say: 'Do you want to go and get it?', back: [[Grist, 'It would not pay well, Captain. I have put it on the wall in small letters.']] },
+      { say: 'Do you want to go and get it?', back: [[Grist, 'It would not pay well, Captain. I have put it on the map in small letters.']] },
     ],
   }),
 }
