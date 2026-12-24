@@ -89,6 +89,7 @@ export const faces: Record<string, string> = {
   'Commander Vance': 'face-vance', 'Munoz, on the radio': 'face-munoz', 'Grist, on the radio': 'who3', Munoz: 'face-munoz', Sarro: 'face-sarro', Dovi: 'face-dovi',
   'Corporal Yale': 'face-yale', Tally: 'face-tally', 'War-Chief Vohn': 'face-vohn',
   'Major Pell': 'face-pell', 'Captain Rusk': 'face-rusk', 'Admiral Wray': 'face-wray',
+  'Brother Clement': 'face-clement', 'The Assessor': 'face-assessor',
 }
 // The last three in `profiles` signed on in Act 2.
 const late = ['face-yale', 'face-tally', 'face-vohn']

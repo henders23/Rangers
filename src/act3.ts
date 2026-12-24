@@ -1,29 +1,28 @@
-import type { Beat } from './pages.ts'
+import { cuts, drawn, pane, say, scene, wire, type Beat } from './pages.ts'
 
 // The comics for Missions 7 to 9. missions.ts says when each one plays.
-// None of these are drawn yet, so they're two people talking, or a line over a picture.
+// Only the start of Mission 7 is drawn. The rest is two people talking, or a line over a picture.
 // Swap a beat for a drawn page when there's one to swap it for. The words can stay as they are.
 const Brack = 0, Hask = 1, Teller = 2, Grist = 3, Sira = 4, AX4 = 5, Dutch = 6, Juno = 9, Moth = 10, Yale = 12, Tally = 13, Vohn = 14
 export const clement = 'Brother Clement', assessor = 'The Assessor', wray = 'Admiral Wray', pell = 'Major Pell', rusk = 'Captain Rusk', caretaker = 'The caretaker'
 
 // Mission 7, on the way in.
 export const forge: Beat[] = [
-  { picture: 'scene-heir', caption: ['The Star-Forge.', 'It builds half the Synth navy.', 'This week it’s mostly on fire.'] },
-  { cast: [Vohn, AX4], lines: [
-    [Vohn, 'My scouts followed a black ship here. It went in broken.'],
-    [AX4, 'And it came out mended?'],
-    [Vohn, 'It came out. My scouts did not.'],
-  ] },
-  { cast: [clement, Brack], lines: [
-    [clement, 'Turn back! The Clean Hands will scrub this place out of the sky!'],
-    [Brack, 'We only want a word with it.'],
-    [clement, 'Then you’ll be scrubbed too!'],
-  ] },
-  { cast: [assessor, Brack], lines: [
-    [assessor, 'HUMAN VESSEL. LEAVE, OR YOU WILL BE MELTED DOWN.'],
-    [Brack, 'We’re not with them.'],
-    [assessor, 'THAT IS WHAT THEY WOULD SAY.'],
-  ] },
+  { picture: 'forgewindow', caption: ['The Star-Forge.', 'It builds half the Synth navy.', 'This week it’s mostly on fire.'] },
+  scene('scouts', 'Vohn and AX-4 face each other on the bridge. Between them, through a porthole, a broken black ship drifts towards the forge.',
+    say(330, 35, 430, 'My scouts followed a black ship here. It went in broken.', [325, 340]),
+    say(1000, 110, 380, 'And it came out mended?', [1300, 455]),
+    say(575, 195, 370, 'It came out. My scouts did not.', [345, 360])),
+  ...drawn([
+    pane('clement', 'Brother Clement, scrubbed pink and smiling, holds up a scrubbing brush. His followers mop the deck behind him.', cuts.pair[0],
+      say(50, 40, 700, 'Turn back! The Clean Hands will scrub this place out of the sky!', [424, 162]),
+      wire(530, 185, 245, 'We only want a word with it.'),
+      say(535, 325, 240, 'Then you’ll be scrubbed too!', [452, 365])),
+    pane('assessor', 'The Assessor, a robot built like a filing cabinet with one lamp for a face, stands in front of its clerks.', cuts.pair[1],
+      say(825, 40, 310, 'HUMAN VESSEL. LEAVE, OR YOU WILL BE MELTED DOWN.', [1165, 185]),
+      wire(1290, 50, 270, 'We’re not with them.'),
+      say(1285, 160, 275, 'THAT IS WHAT THEY WOULD SAY.', [1225, 195])),
+  ]),
   { cast: [Sira, Brack], lines: [
     [Sira, 'So they’re both going to shoot at us.'],
     [Brack, 'Makes a change from taking turns.'],
