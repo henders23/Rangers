@@ -21,9 +21,16 @@ These are victories per 100 simulations. The boosted four-gun opening is strong.
 
 The new desktop build was tested at 1280 × 720 in Chromium with software WebGL. The single-file campaign ran with additional network requests blocked. Checks covered the title and bridge, campaign navigation, the ship drill through the boarding window, the squad drill handoff, the first mission through its victory report and switching contacts with different locks in Hold the Line.
 
+### Ship audio
+
+1. In a fresh duel, lock flak and railgun on the reactor. The flak should disperse the shield. The next railgun should punch through and tear plate. Pause in mid-flight and wait. The impact should wait for contact after resuming.
+2. Listen for the first missile hitting Kestrel 9. The deck should thump near the centre and fragments should scatter across the ship. Ion jams and shield hits should stay distinct from breaches.
+3. At `/?fight=tale-water`, deploy the ships and switch to Free Delivery with the right arrow. Its own impacts should sound more distant. A strike on Kestrel 9 still carries through the deck. Switch back with the left arrow.
+4. At the kill, listen for the fatal round before the chain of explosions. The main blast should coincide with the hull separating. Try mute, unmute and a second duel.
+
 ### The Dead Zone frame pacing
 
-The test starts a fresh duel, boosts Kestrel 9 weapons, targets the Harrower reactor and locks all four guns. It measures the intervals between browser animation frames through the result panel, including hull breakup. The two runs below used the same 1280 × 720 Chromium setup with a 60 Hz frame clock, two CPU cores and SwiftShader. The previous build was `ea62468`. Results vary by machine and run.
+The test starts a fresh duel, boosts Kestrel 9 weapons, targets the Harrower reactor and locks all four guns. It measures the intervals between browser animation frames through the result panel, including hull breakup. These historical measurements predate the change to half-speed battles. The two runs below used the same 1280 × 720 Chromium setup with a 60 Hz frame clock, two CPU cores and SwiftShader. The previous build was `ea62468`. Results vary by machine and run.
 
 | Measurement | Previous | Cached scenery and recorded effects |
 | --- | ---: | ---: |

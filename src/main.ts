@@ -528,19 +528,14 @@ function deckSounds(t: Tactical) {
   }
 }
 function fleetSounds(b: Battle) {
-  if (b.breaks.length) audio.play('wreck', { gain: 0.75, pan: 0.4, delay: 0.38, rate: 1.15 })
+  if (b.breaks.length) audio.play('hull-buckle', { gain: 0.46, pan: 0.4, delay: 0.24, rate: 0.76 })
+  // These off-screen events arrive at contact. Wing relief rounds already
+  // have their own launch and impact in the gunnery console.
   for (const shot of b.shots) {
-    const pan = shot.from.startsWith('e') ? 0.45 : -0.45
-    if (shot.kind === 'torpedo') {
-      audio.play('railgun', { rate: 0.6, pan })
-      audio.play('blast', { gain: 0.9, pan: -pan, delay: 1, rate: 0.7 })
-    } else {
-      // Big guns, a pause, and then you hear what they did.
-      audio.play('battery', { gain: shot.from === 'p' ? 0.9 : 0.6, pan, rate: shot.heavy ? 0.6 : shot.from === 'p' ? 0.8 : 0.9 })
-      if (shot.heavy) audio.play('railgun', { gain: 0.5, pan, rate: 0.45, delay: 0.15 })
-      if (shot.kind !== 'miss' && !shot.shielded) audio.play('blast', { gain: shot.heavy ? 0.95 : 0.4, pan: -pan, delay: shot.heavy ? 0.6 : 0.46, rate: shot.heavy ? 0.55 : 0.75 })
-    }
-    if (shot.shielded) audio.play('shield', { gain: 0.6, pan: -pan, delay: 0.42 })
+    if (shot.from.startsWith('w') || shot.kind === 'miss') continue
+    const pan = shot.from.startsWith('e') ? -0.5 : 0.5
+    const hit = shot.shielded ? 'hull-barrier' : shot.kind === 'torpedo' ? 'hull-torpedo' : shot.heavy ? 'hull-slug' : 'hull-salvo'
+    audio.play(hit, { gain: shot.heavy ? 0.42 : 0.28, pan, rate: 0.86 })
   }
 }
 const iconCache = new Map<IconNode, string>()
