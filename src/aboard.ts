@@ -5,8 +5,9 @@ import { portrait, view } from './pages.ts'
 import { equipment, kit, profiles, ranks, recovery, stats } from './roster.ts'
 import { weapons } from './soldierMotion.ts'
 import { aftermath, chapters, decisions, setbacks, teaser, type Told } from './missions.ts'
-import { boarders, boons, canSail, effects, jobs, offer, party, plans, refit, sideJob, top, type Job } from './tale.ts'
+import { boarders, boons, canSail, effects, jobs, offer, party, payFor, plans, refit, sideJob, top, type Job } from './tale.ts'
 import { tricks } from './missions456.ts'
+import { tricks as third } from './missions789.ts'
 import { choices, injuries, talentInfo } from './training.ts'
 import { signatures } from './signature.ts'
 import { starmap } from './starmap.ts'
@@ -93,7 +94,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
   function hard() {
     const { title, picture, text, plea } = chapter.hard!, { options } = decisions[t.mission]
     return page('offer', shot(image(picture), head(title) + cap(text, 'low'), 'big') + frame(plea) +
-      `<div class="ideas">${Object.keys(options).map((id) => `<article class="sheeted choice"><p>${options[id].terms.join('. ')}.</p>${btn('t-box:' + id, options[id].label, 'go')}</article>`).join('')}</div>`, false)
+      `<div class="ideas n${Object.keys(options).length}">${Object.keys(options).map((id) => `<article class="sheeted choice"><p>${options[id].terms.join('. ')}.</p>${btn('t-box:' + id, options[id].label, 'go')}</article>`).join('')}</div>`, false)
   }
   function box() {
     return page('offer', shot(image('scene-ledger'), head('Unread, please') + cap('The broker’s on the line. “I’ll take it unread, Captain. That’s rather the point of it.”', 'low'), 'big') + frame([Juno, 'I can have it open in ten minutes. I’m only saying.']) +
@@ -148,7 +149,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
       ? row(mug(Juno), next.title, next.gist, 'Story', '', `<div>${list.length ? '<p class="speech">“The other jobs won’t wait, Captain. They go when we do.”</p>' : ''}${btn('t-sail', 'Set a course', 'go')}</div>`, 'story')
       : `<div class="task story"><div class="next">${mug(Juno)}<span><b>${teaser.title}</b><em>“${teaser.gist}”</em></span><small>Next issue</small></div></div>`
     return page('wall', `<h1 class="unseen">Jobs</h1><div class="list">${list.map((j) =>
-      row(mug(j.who), j.title, j.gist ?? gist[j.id], j.enemies.length ? 'Ship fight' : 'Squad job', cr(j.reward), `${image(j.art)}<div><p class="speech">“${j.ask}”</p>${trick[j.id] ? `<p>${trick[j.id]}</p>` : ''}${j.joins === undefined ? '' : `<p>Do this and <b>${profiles[j.joins].name}</b> joins your squad.</p>`}${btn('t-go:' + j.id, 'Take the job', 'go')}</div>`)).join('') ||
+      row(mug(j.who), j.title, j.gist ?? gist[j.id], j.enemies.length ? 'Ship fight' : 'Squad job', cr(payFor(t, j)), `${image(j.art)}<div><p class="speech">“${j.ask}”</p>${trick[j.id] ? `<p>${trick[j.id]}</p>` : ''}${j.joins === undefined ? '' : `<p>Do this and <b>${profiles[j.joins].name}</b> joins your squad.</p>`}${btn('t-go:' + j.id, 'Take the job', 'go')}</div>`)).join('') ||
       '<p class="none">Nothing on the wall. Somebody’s pinned up a drawing of the kettle.</p>'}
       ${ahead}</div>`)
   }
@@ -242,6 +243,7 @@ const post: Record<number, string> = { 0: 'you', 4: 'scout', 6: 'sapper' }
 // Only for a job with a trick to it.
 const trick: Record<string, string> = {
   ...tricks,
+  ...third,
   'tale-scrap': 'Cut both gold clamps. Then last two rounds.',
   'tale-hush': 'Two relays, one on each deck. Then last two rounds.',
   'tale-vow': 'Orrun’s upstairs. His shuttle leaves after round eight.',

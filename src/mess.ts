@@ -187,7 +187,7 @@ export const lockers: Record<number, Locker> = {
       3: 'I was told that marines don’t jump. I think I was told that by somebody slow.', 4: 'There’s a form for this. There isn’t a form for this, is there?',
       5: 'Nice. Now I can miss from further away.', 6: 'I’m a wall. I’m good at being a wall.',
     },
-    keep: ['Two shoulder badges', 'She unpicked them herself. She hasn’t thrown them out.', ''],
+    keep: ['Two shoulder badges', 'She unpicked them herself. She hasn’t thrown them out.', 'They’re back on, upside down. Her mum does very small stitches. <b>+2 health and +5 aim.</b>'],
   },
   [Tally]: {
     past: 'Kept the books for both sides of a war. Reported it as a mistake.',
@@ -197,7 +197,7 @@ export const lockers: Record<number, Locker> = {
       3: 'I have been seated for nine years. This will be interesting.', 4: 'It takes ten from the aim and adds one to the harm. I have written both down.',
       5: 'One more tile. I shall make a note of the tile.', 6: 'I do not fit it so much as live in it.',
     },
-    keep: ['The ledger', 'It’s the original. Everybody else has a copy.', ''],
+    keep: ['The ledger', 'It’s the original. Everybody else has a copy.', 'There’s a carbon copy tucked in the back. “Reason for leaving: Friday.” <b>+1 move and +10 aim.</b>'],
   },
   [Vohn]: {
     past: 'Commanded a Krell fleet until there wasn’t one.',
@@ -207,7 +207,7 @@ export const lockers: Record<number, Locker> = {
       3: 'Faster. Good. I dislike the walk.', 4: 'It hurts to fire. Then it is working.',
       5: 'Why would I want to be further away?', 6: 'I have been hit by a ship. This is unnecessary. I will wear it.',
     },
-    keep: ['A fleet seal', 'It’s broken in half. The other half’s at Anchor-Point.', ''],
+    keep: ['A fleet seal', 'It’s broken in half. The other half’s at Anchor-Point.', 'Both halves, on one bit of string. They don’t fit. <b>+3 health and +5 aim.</b>'],
   },
 }
 // They've all got an opinion about what you buy them.

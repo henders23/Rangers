@@ -1,6 +1,6 @@
 import type { Campaign } from './campaign.ts'
 import { chapters, teaser } from './missions.ts'
-import { canSail, jobs, type Job, type Tale } from './tale.ts'
+import { canSail, jobs, payFor, type Job, type Tale } from './tale.ts'
 
 // The chart. The systems, the lanes between them, and what there is to do at each one.
 // It's a way to find the work, not a place to wander about: the ship only moves for a job.
@@ -42,7 +42,7 @@ export const routes: [string, string][] = [
 // Somewhere the story hasn't got to yet isn't drawn.
 export const drawn = (t: Tale) => Object.keys(worlds).filter((id) => (worlds[id].from ?? 0) <= Math.max(t.mission, ahead(t)))
 // Where each story mission happens, and each side job. A new one needs a line here.
-export const missionAt: Record<number, string> = { 1: 'reach', 2: 'redline', 3: 'ridge', 4: 'halfway', 5: 'lane', 6: 'anchor' }
+export const missionAt: Record<number, string> = { 1: 'reach', 2: 'redline', 3: 'ridge', 4: 'halfway', 5: 'lane', 6: 'anchor', 7: 'forge', 8: 'ring', 9: 'drift' }
 export const jobAt: Record<string, string> = {
   'tale-scrap': 'reach', 'tale-ward': 'reach', 'tale-toll': 'halfway', 'tale-notice': 'halfway', 'tale-haul': 'halfway',
   'tale-letters': 'redline', 'tale-safe': 'redline', 'tale-claim': 'redline', 'tale-vow': 'palisade', 'tale-ring': 'palisade',
@@ -50,6 +50,9 @@ export const jobAt: Record<string, string> = {
   'tale-brig': 'virilon', 'tale-fine': 'halfway', 'tale-forty': 'reach', 'tale-chapel': 'halfway',
   'tale-stock': 'lane', 'tale-repo': 'lane', 'tale-first': 'virilon', 'tale-loader': 'lane',
   'tale-ash': 'halfway', 'tale-bread': 'halfway', 'tale-call': 'ridge',
+  'tale-shift': 'forge', 'tale-pilgrims': 'forge', 'tale-form': 'lane',
+  'tale-lift': 'ring', 'tale-lamps': 'ring', 'tale-mum': 'ring',
+  'tale-fuel': 'reach', 'tale-strays': 'drift', 'tale-seal': 'anchor',
 }
 // The next piece of the story, or the one you're in the middle of.
 export const ahead = (t: Tale) => t.step === 'home' ? (canSail(t) ? t.mission + 1 : 0) : t.mission
@@ -105,7 +108,7 @@ export function starmap(g: Campaign, picked: string, { btn, image, mug, price, g
   const story = at !== goal ? '' : entry(chapters[next].title, chapters[next].gist || 'You’re in the middle of this one.',
     t.step === 'home' ? (work.length ? '<p class="speech">“The other jobs won’t wait, Captain.”</p>' : '') + btn('t-sail', 'Set a course', 'go') : btn('t-tab:', home, 'go'), 'story')
   const rest = work.filter((j) => jobAt[j.id] === at).map((j) =>
-    entry(j.title, trick(j.id) ? gist(j) + ' ' + trick(j.id) : gist(j), btn('t-go:' + j.id, 'Go · ' + price(j.reward), 'go'))).join('')
+    entry(j.title, trick(j.id) ? gist(j) + ' ' + trick(j.id) : gist(j), btn('t-go:' + j.id, 'Go · ' + price(payFor(t, j)), 'go'))).join('')
   const later = t.step === 'home' && !next ? `<p class="note">Next issue: ${teaser.title}</p>` : ''
   return `<h1 class="unseen">Map</h1><section class="chart">${image('starmap', 'space')}
     <div class="lanes"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${chart}
