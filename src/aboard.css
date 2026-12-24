@@ -131,6 +131,25 @@
   height: 100%;
   object-fit: cover;
 }
+.aboard .shot > .sat {
+  object-position: 50% 8%;
+}
+/* A portrait fills the frame, so it's the eyes that have to be in the middle. */
+.aboard .shot > .sat.close {
+  object-position: 50% 38%;
+}
+.aboard .shot > .sat[src*='face-'] {
+  object-position: 50% 18%;
+}
+/* A balloon needs headroom, so the picture starts lower and fades up into it. */
+.shot:has(> .words) > img {
+  inset: calc(var(--u) * 64) 0 0;
+  height: calc(100% - var(--u) * 64);
+  mask-image: linear-gradient(transparent, #000 calc(var(--u) * 70));
+}
+.shot:has(> .words) {
+  background: #0c0b0d;
+}
 .aboard :is(.m0, .m1, .m2, .m3, .m4, .m5) {
   object-position: 50% 25%;
 }

@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { recap, deckNotice, shipNotice, wordLimit } from '../src/notices.ts'
+import { drawnFace, view } from '../src/pages.ts'
+import { doing, talkers } from '../src/mess.ts'
 import { fight, land, newTale } from '../src/tale.ts'
 import { beats } from '../src/radio.ts'
 
@@ -69,4 +71,17 @@ test('the line under a deck fight only says what somebody lost', () => {
   assert.equal(recap('Reinforcement · Sentinel · Reinforcement · Hunter · Riveter missed  ·  The spin’s back. Everybody lands on something.'), 'Riveter missed')
   assert.equal(recap('Hunter missed · Marksman → Moth −2 · Sentinel missed · Riveter → Dutch −1'), 'Marksman → Moth −2 · Riveter → Dutch −1')
   assert.equal(recap('High ground grants +12 aim. Use the cyan stairs to reach the upper deck.'), '')
+})
+test('a caller you’ve met has a face, and a voice through a door doesn’t', () => {
+  assert.equal(drawnFace('Dovi, Free Delivery'), 'face-dovi')
+  assert.equal(drawnFace('Major Pell'), 'face-pell')
+  assert.equal(drawnFace('A small voice, upstairs'), undefined)
+})
+test('nobody has the same picture twice on one page', () => {
+  const line = 'How many eggs?', first = view(4, line)!
+  assert.notEqual(view(4, line, [first]), first)
+  assert.equal(view(5, line, [view(5, line)!]), view(5, line), 'with only one picture, it’s that one')
+})
+test('everybody you can sit with is up to something', () => {
+  for (const id of talkers) if (id) assert.ok(doing[id], 'nothing for ' + id)
 })
