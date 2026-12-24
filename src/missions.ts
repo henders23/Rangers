@@ -3,6 +3,7 @@ import type { Line, Scene } from './mess.ts'
 import type { StoryPlan } from './operations.ts'
 import type { Beat } from './pages.ts'
 import type { Job, Plan } from './tale.ts'
+import type { Friend } from './wing.ts'
 
 // Everything that's written for Missions 2 and 3: the comics, the councils, the
 // fights, the pages after them, and the jobs and conversations in the gaps.
@@ -144,9 +145,15 @@ export const storyFights: Record<string, Mission> = {
 export const shipNames: Record<string, string[]> = {
   'tale-field': ['Carrion Right', 'Seconds'],
   'tale-chase': ['No name on it'],
-  'tale-safe': ['Due Process', 'Fair Warning'],
+  'tale-safe': ['Due Process', 'Fair Warning', 'Small Print'],
   'tale-claim': ['Old Grievance', 'New Grievance'],
-  'tale-water': ['Last Reminder', 'Arrears'],
+  'tale-water': ['Last Reminder', 'Arrears', 'Interest'],
+}
+// Who turns up on your side, if you've made any friends out there.
+export const friends: Record<string, Friend[]> = {
+  'tale-toll': [{ name: 'Free Delivery', look: 'synth-hauler', hull: 28, pace: 0.95 }],
+  'tale-safe': [{ name: 'Salt Debt', look: 'krell-ironclad', hull: 28, pace: 1 }],
+  'tale-water': [{ name: 'Free Delivery', look: 'synth-hauler', hull: 32, pace: 1.05 }],
 }
 export const storyDecks: Record<string, StoryPlan> = {
   'tale-prow': 'prow', 'tale-post': 'post', 'tale-letters': 'letters', 'tale-vow': 'vow', 'tale-hush': 'hush', 'tale-kit': 'kit',
@@ -166,7 +173,7 @@ export const moreJobs: Record<string, Job> = {
     thanks: 'One of them’s for you, Captain. It’s a library fine.',
   },
   'tale-safe': {
-    ...base, id: 'tale-safe', title: 'Safe Conduct', location: 'The Redline picket', reward: 650, enemies: ['raider', 'raider'], looks: ['directorate-picket', 'directorate-picket'],
+    ...base, id: 'tale-safe', title: 'Safe Conduct', location: 'The Redline picket', reward: 650, enemies: ['raider', 'raider', 'raider'], looks: ['directorate-picket', 'directorate-picket', 'directorate-picket'],
     who: Hask, kind: 'Because you stayed', art: 'scene-prisoners',
     gist: 'Get Sarro home, past two Directorate pickets.',
     ask: 'Sarro would like to go home. Two Directorate ships would prefer otherwise.',
@@ -205,7 +212,7 @@ export const moreJobs: Record<string, Job> = {
     thanks: 'There were thirty-one other names in it. All of those ships are gone.',
   },
   'tale-water': {
-    ...base, id: 'tale-water', title: 'The Water Run', location: 'The Halfway lane', reward: 750, enemies: ['machine', 'raider'], looks: ['synth-harrower', 'synth-salvager'],
+    ...base, id: 'tale-water', title: 'The Water Run', location: 'The Halfway lane', reward: 750, enemies: ['machine', 'raider', 'raider'], looks: ['synth-harrower', 'synth-salvager', 'synth-salvager'],
     who: Sira, kind: 'Paid work', art: 'scene-seal',
     gist: 'Get Halfway’s water back off two Synth bailiffs.',
     ask: 'Two Synths have impounded Halfway’s water. My cousin’s port, Captain. All of it.',

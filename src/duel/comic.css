@@ -145,7 +145,6 @@ footer button:disabled{color:#aebac0;background:#303d45;box-shadow:0 0 0 1px #64
 
 /* The Coyotes' version. The same controls on older, rustier plate. */
 :host(.grit){--bone:#ebdfc4;--amber:#f0b23a;--metal:#6b6252}
-:host(.grit) :is(.ours,.theirs b){font-family:'Saira Stencil One',Impact,sans-serif;font-weight:400;font-style:normal;letter-spacing:1px}
 :host(.grit) .theirs{background:#c9481f;color:#f7ead0}
 :host(.grit) .steel{background:linear-gradient(#b8ab91,#5d5342 4%,#a99a7e 5%,#423b30 9%,#2b2721 63%,#6f6451 96%,#1f1b16)}
 :host(.grit) .dash{background:repeating-linear-gradient(-45deg,#f0b23a 0 10px,#16130e 10px 20px) 0 0/100% 5px no-repeat,radial-gradient(ellipse at 0 100%,#8a3d1a80,transparent 40%),radial-gradient(ellipse at 100% 0,#7a351977,transparent 35%),linear-gradient(#1b1814,#38322a,#1d1a15)}
@@ -156,15 +155,25 @@ footer button:disabled{color:#aebac0;background:#303d45;box-shadow:0 0 0 1px #64
 :host(.grit) #orders button:not(.active):not(:hover){background:#26221c;border-color:#94886f}
 :host{overflow:hidden}
 :host(.grit) .theirs{display:none}
-:host(.grit) #lock{justify-content:center;color:#f0b23a;font:400 19px 'Saira Stencil One',Impact,sans-serif}
+:host(.grit) #lock{justify-content:center;color:#f0b23a;font:italic 700 21px 'Barlow Condensed',sans-serif}
 :host(.grit) #orders{gap:9px}
 :host(.grit) #orders .contact{position:relative;padding-bottom:6px;min-width:112px}
-:host(.grit) #orders .contact i{position:absolute;inset:auto 0 0;height:5px;background:linear-gradient(90deg,#e2442c var(--hp),#0008 0)}
-:host(.grit) #orders .contact.active i{background:linear-gradient(90deg,#a52b0d var(--hp),#0004 0)}
+:host(.grit) #orders .contact em{margin-left:7px;opacity:.75}
+/* Hers from the left, theirs from the right. */
+:host(.grit) #orders .contact i{position:absolute;inset:auto 0 0;height:5px;background:linear-gradient(90deg,#91b86b,#91b86b) 0 0/calc(var(--us)/2) 100% no-repeat,linear-gradient(#e2442c,#e2442c) 100% 0/calc(var(--them)/2) 100% no-repeat,#0b0a09}
+/* Swinging the view round to another pair of ships. */
+.campaign :is(#hulls,#scars,#vents,#tracer){transition:transform .23s ease-out,opacity .23s}
+.campaign :is(#pins,#lines,.tag){transition:opacity .15s}
+.campaign.swinging :is(#hulls,#scars,#vents,#tracer){transform:perspective(1400px) rotateY(68deg) scale(.86);opacity:.15}
+.campaign.swinging :is(#pins,#lines,.tag){opacity:0}
+.campaign.swinging #load{display:none}
+.watching .pin{pointer-events:none}
+.watching .weapon footer{visibility:hidden}
+.watching #console{filter:saturate(.35) brightness(.8)}
 :host(.grit) #orders button.heavy.alert:not(:disabled):not(.active){min-width:300px;background:#d6381a;border-color:#ffd9a0;color:#fff;font-size:20px;animation:alarm .5s ease-in-out infinite alternate}
 :host(.grit) #orders .heavy:disabled{background:#7c2413;opacity:1}
 :host(.grit) #battle.jolt #hulls{animation:jolt .16s linear}
 @keyframes jolt{30%{transform:translate(-6px,3px)}70%{transform:translate(4px,-2px)}}
 @media (prefers-reduced-motion:reduce){:host(.grit) #orders .heavy,:host(.grit) #battle.jolt #hulls{animation:none}}
 @media (pointer:coarse){:host(.grit) footer button{position:relative}:host(.grit) footer button:after{content:'';position:absolute;inset:-9px -4px}}
-:host(.grit) #orders .hold{padding:0 14px;color:#f0b23a;font:400 20px 'Saira Stencil One',Impact,sans-serif}
+:host(.grit) #orders .hold{padding:0 14px;color:#f0b23a;font:italic 700 21px 'Barlow Condensed',sans-serif}

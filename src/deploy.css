@@ -1,0 +1,152 @@
+/* Who fights who. One unit is a pixel on a 1280 by 760 page, whatever the window. */
+#ui .deploy {
+  --u: min(100vw / 1280, 100vh / 760);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: auto 1fr auto / 1fr 0.55fr 1fr;
+  gap: calc(var(--u) * 14) 0;
+  padding: calc(var(--u) * 22) calc(var(--u) * 34);
+  pointer-events: auto;
+  color: #ebdfc4;
+  background:
+    radial-gradient(#080a1360 1px, transparent 1.4px) 0 0 / 3px 3px,
+    linear-gradient(100deg, #16304a 0 calc(50% - 6px), #ebdfc4 0 calc(50% - 2px), #0d0d12 0 calc(50% + 2px), #ebdfc4 0 calc(50% + 6px), #4a1a18 0);
+  font: 600 calc(var(--u) * 18) / 1.1 'Barlow Condensed', sans-serif;
+  text-transform: uppercase;
+}
+#ui .deploy h1 {
+  grid-column: 1 / -1;
+  justify-self: center;
+  margin: 0;
+  padding: calc(var(--u) * 5) calc(var(--u) * 24) calc(var(--u) * 7);
+  color: #0d0d12;
+  background: #ebdfc4;
+  border: 3px solid #0d0d12;
+  font: italic 700 calc(var(--u) * 40) / 1 'Barlow Condensed', sans-serif;
+  letter-spacing: 0;
+  text-shadow: none;
+  transform: rotate(-0.8deg);
+}
+#ui .deploy .rank {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: calc(var(--u) * 12);
+  min-height: 0;
+}
+.deploy > svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.deploy path {
+  fill: none;
+  stroke: #ebdfc4;
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+.deploy path.picked {
+  stroke: #ffbd55;
+  stroke-width: 6;
+}
+#ui .deploy .ship {
+  width: 100%;
+  position: relative;
+  flex: 0 1 calc(var(--u) * 250);
+  min-height: 0;
+  padding: 0;
+  color: inherit;
+  background: #0d0d1259;
+  border: 3px solid #0d0d12;
+  outline: 2px solid #ebdfc455;
+  text-align: left;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+#ui .deploy .ship:is(:hover, :focus-visible) {
+  background: #0d0d1200;
+  outline-color: #ebdfc4;
+}
+#ui .deploy .ship.picked {
+  outline: 4px solid #ffbd55;
+}
+.deploy .ship span {
+  position: absolute;
+  inset: 2% 0;
+  display: block;
+}
+.deploy .ship canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.deploy .ship b {
+  position: absolute;
+  left: calc(var(--u) * 8);
+  top: calc(var(--u) * 7);
+  padding: calc(var(--u) * 3) calc(var(--u) * 10) calc(var(--u) * 5);
+  color: #0d0d12;
+  background: #ebdfc4;
+  font: italic 700 calc(var(--u) * 24) / 1 'Barlow Condensed', sans-serif;
+}
+.deploy .theirs .ship b {
+  color: #f7ead0;
+  background: #c9481f;
+}
+.deploy .ship small {
+  position: absolute;
+  right: calc(var(--u) * 8);
+  bottom: calc(var(--u) * 16);
+  padding: calc(var(--u) * 3) calc(var(--u) * 8);
+  color: #ffde9d;
+  background: #0d0d12d9;
+  font: 600 calc(var(--u) * 18) / 1.1 'Barlow Condensed', sans-serif;
+}
+.deploy .bar {
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(var(--u) * 7);
+  background: linear-gradient(90deg, #91b86b var(--n), #0d0d12 0);
+}
+.deploy .theirs .bar {
+  background: linear-gradient(90deg, #e2442c var(--n), #0d0d12 0);
+}
+.deploy footer {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 14);
+  padding: calc(var(--u) * 8) calc(var(--u) * 12);
+  background: #0d0d12;
+  outline: 3px solid #ebdfc4;
+}
+.deploy footer .portrait {
+  flex: none;
+  width: calc(var(--u) * 58);
+  height: calc(var(--u) * 58);
+}
+#ui .deploy footer p {
+  flex: 1;
+  margin: 0;
+  color: #f6e9ca;
+  font: italic 700 calc(var(--u) * 21) / 1.2 'Comic Neue', cursive;
+  text-transform: none;
+}
+#ui .deploy footer button {
+  padding: calc(var(--u) * 10) calc(var(--u) * 24);
+  border: 2px solid #ebdfc4;
+  color: #ebdfc4;
+  background: #2b2824;
+  font: italic 700 calc(var(--u) * 24) / 1 'Barlow Condensed', sans-serif;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+#ui .deploy footer .go {
+  color: #0d0d12;
+  background: #ffbd55;
+  order: 2;
+}
+#ui .deploy footer button:hover {
+  filter: brightness(1.15);
+}

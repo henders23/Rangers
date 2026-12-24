@@ -1,3 +1,4 @@
+import { begin } from '../src/wing.ts'
 import { aim, canDodge, evade, focus, gunOrder, locking, outcome, step, type Battle } from '../src/battle.ts'
 import { fieldCells, passable } from '../src/battlefield.ts'
 import { act, active, adrift, canOpen, canSecure, canStrike, chance, covered, distance, doorClosed, endTurn, living, moves, result, spotted, type Tactical } from '../src/tactics.ts'
@@ -59,6 +60,7 @@ export function sortie(t: Tactical, random: () => number, rounds = 40) {
 
 // Guns locked on whatever hurts most, crews on whatever's broken.
 export function duel(b: Battle, random: () => number) {
+  begin(b)
   for (let i = 0; i < 1200 && !outcome(b); i++) {
     if (!b.enemies[b.index].hp) focus(b, b.enemies.findIndex((e) => e.hp))
     const heavy = b.enemies[b.index].big
@@ -68,6 +70,7 @@ export function duel(b: Battle, random: () => number) {
     b.paused = false
     step(b, 0.25, random)
     b.battery!.events.length = b.shots.length = 0
+    for (const a of b.wing) a.events.length = 0
   }
   return outcome(b)
 }

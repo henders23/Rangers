@@ -79,18 +79,16 @@ const halo = texture(c => {
   c.fillStyle = grad
   c.fillRect(0,0,256,256)
 })
-// White paint over the coloured panels. Use cut-out lettering so a tile's
-// selection, light and shadow still show through the worn stencil.
+// White paint over the coloured panels, worn thin enough that a tile's
+// selection, light and shadow still show through.
 const stencil = texture(c => {
   c.fillStyle = '#fff'
   c.textAlign = 'center'
-  c.font = 'bold 111px sans-serif'
+  c.font = 'italic 900 111px sans-serif'
   c.fillText('07', 128, 161)
   c.fillRect(35, 48, 186, 6)
   c.fillRect(35, 185, 186, 6)
   for (let i = 0; i < 13; i++) c.fillRect(35 + 15 * i, 204, 7, 12)
-  c.clearRect(89, 68, 5, 105)
-  c.clearRect(158, 68, 5, 105)
   c.globalCompositeOperation = 'destination-out'
   weather(c, 20000)
 })

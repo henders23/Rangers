@@ -8,6 +8,7 @@ import { support } from './frontier.ts'
 import { allyHull, classes, deployed, callSign } from './fleet.ts'
 import { rooms, engineering, maintain, strike } from './engineering.ts'
 import { coverTime, patienceTime, plights, ramDamage } from './sidejobs.ts'
+import { relieve, runWing, type Ally } from './wing.ts'
 import { maxHull, maxShield, worn, type Campaign, type Mission, type Ship } from './campaign.ts'
 
 // Campaign ship state, including escort orders, boarding and the cockpit battery.
@@ -181,6 +182,14 @@ export function engage(g: Campaign, m: Mission) {
     ghost: 0,
     rush: 0,
     clean: false,
+    // Everybody fights one ship at a time. The rules for that are in wing.ts.
+    paired: false,
+    deploying: false,
+    queue: [] as number[],
+    wing: [] as Ally[],
+    // Which of your ships is in the picture. The wing by number, or -1 for Kestrel 9.
+    watch: -1,
+    news: undefined as { kind: 'won' | 'lost'; who: string; foe: string } | undefined,
     widow: g.conduct.locker.widow ? 6 : 0,
     // How many missions past the middle of the story. They bring better guns.
     act: m.side === undefined ? Math.max(0, m.story - 5) : 0,
@@ -281,7 +290,7 @@ export function aim(b: Battle, at: number, weapon = -1) {
   for (const [i, w] of b.weapons.entries()) if (weapon < 0 || i === weapon) w.room = at
 }
 export function focus(b: Battle, index: number) {
-  if (!b.enemies[index]?.hp || index === b.index || b.boarding) return
+  if (!b.enemies[index]?.hp || index === b.index || b.boarding || b.paired) return
   b.index = index
   b.offered = false
   settle(b)
@@ -332,7 +341,8 @@ export function callIn(b: Battle, i: number) {
 function advanceTarget(b: Battle) {
   // One down, one to go. The loaders have had time to find a spare.
   if (b.enemies.length > 1 && b.enemies.some((e) => e.hp > 0 && !e.captured)) b.ammo++
-  b.index = Math.max(
+  if (b.paired) relieve(b)
+  else b.index = Math.max(
     0,
     b.enemies.findIndex((e) => e.hp > 0),
   )
@@ -421,7 +431,7 @@ function hit(b: Battle, damage: number, from: string, at: number, torpedo = fals
 }
 // What she hits for. Ships that came with somebody hit lighter.
 export const strength = (b: Battle, e: Vessel, big = e.big) => {
-  const small = b.enemies.indexOf(e)>0 || e.rooms.length < 4
+  const small = (b.enemies.indexOf(e)>0 && !b.paired) || e.rooms.length < 4
   if (!big) return !small && (b.battery || b.act >= 3) ? 2 : 1
   return (small ? 4 : e.model === 'machine' ? 6 : 5) + Math.min(2, Math.ceil(b.act / 3))
 }
@@ -537,7 +547,7 @@ function load(b: Battle, i: number, random: () => number) {
   e.big = e.volleys >= e.next && locking(b) < 0
   // The last one left has nothing to save her guns for.
   const cornered = b.act > 0 && b.enemies.length > 1 && b.enemies.filter((x) => x.hp > 0).length === 1
-  e.load = e.timer = ((e.big ? heavyTime : volleyTime * (e.model === 'raider' ? 0.8 : 1)) + (i && !e.big ? 2.5 : 0)) * slow * (cornered ? 0.8 : 1)
+  e.load = e.timer = (b.paired ? 0.88 : 1) * ((e.big ? heavyTime : volleyTime * (e.model === 'raider' ? 0.8 : 1)) + (i && !e.big && !b.paired ? 2.5 : 0)) * slow * (cornered ? 0.8 : 1)
   const turn = b.turn++
   const alone = b.plight?.state === 'covering'
   const friends = b.allies.flatMap((hp, n) => (hp > 0 ? ['a' + n] : []))
@@ -640,7 +650,7 @@ export const shieldRate = (b: Battle) =>
 
 // Advance in short substeps so weapon clocks survive slow rendering.
 export function step(b: Battle, seconds: number, random = Math.random) {
-  if (b.paused || b.boarding || b.intrusion !== 'clear') return
+  if (b.paused || b.deploying || b.boarding || b.intrusion !== 'clear') return
   while (seconds > 0 && !b.paused && !outcome(b)) {
     const dt = Math.min(0.05, seconds)
     seconds -= dt
@@ -676,6 +686,7 @@ export function step(b: Battle, seconds: number, random = Math.random) {
       })
     }
     if (b.paused || outcome(b)) break
+    if (b.paired) runWing(b, dt)
     escortVolley(b, dt)
     if (b.paused || outcome(b)) break
     if (b.shield >= b.cap) b.regen = 0
@@ -696,7 +707,7 @@ export function step(b: Battle, seconds: number, random = Math.random) {
       b.event = p.state === 'saved' ? 'They’re clear. You can move again.' : 'Their channel’s gone quiet.'
     }
     b.enemies.forEach((e, i) => {
-      if (e.hp <= 0 || b.hp <= 0) return
+      if (e.hp <= 0 || b.hp <= 0 || (b.paired && i !== b.index)) return
       // A wreck on fire finishes itself, unless you’re trying to keep it.
       // So does one with her engine room alight, until they put it out.
       const heat = (e.stage > 1 ? 1 / 9 : 0) + (find(e, 'Engines')?.out ? 1 / 3 : 0)
@@ -776,7 +787,7 @@ export function projectBattery(b: Battle) {
   return d
 }
 export function gunOrder(b: Battle, slot:number, lock:boolean) {
-  if(!b.battery || !arsenal[slot] || b.boarding || b.intrusion!=='clear' || outcome(b)) return
+  if(!b.battery || !arsenal[slot] || b.deploying || b.boarding || b.intrusion!=='clear' || outcome(b)) return
   const {hosts}=b.battery, d=projectBattery(b)
   if(lock){
     toggleLock(d,slot)
@@ -833,10 +844,10 @@ function cycleBattery(b:Battle,dt:number){
       const selected=b.index, holding=b.disable, offered=b.offered
       if (selected!==index) b.disable=false
       b.index=index
-      const power=slot===2?b.kit.torpedo+b.widow:slot===0?(b.kit.main.damage+3)*(b.clean?3:1):arsenal[slot].hull
+      const power=shot.friend!==undefined?arsenal[slot].hull:slot===2?b.kit.torpedo+b.widow:slot===0?(b.kit.main.damage+3)*(b.clean?3:1):arsenal[slot].hull
       if(slot===2) b.widow=0
       if(slot===0) b.clean=false
-      hit(b,power,'p',at,slot===2,slot,selected===index)
+      hit(b,power,shot.friend===undefined?'p':'w'+shot.friend,at,slot===2,slot,selected===index)
       if(selected!==index && b.enemies[selected].hp) {
         b.index=selected
         b.disable=holding

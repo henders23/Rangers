@@ -4,7 +4,8 @@ import { ransom } from './conduct.ts'
 import { eligible, profiles, recovery, settleSquad } from './roster.ts'
 import { strike, type Tactical } from './tactics.ts'
 import type { StoryPlan } from './operations.ts'
-import { boards, chapters, choices, comics, councils, last, moreJobs, pulsar, shipNames, storyDecks, storyFights } from './missions.ts'
+import { boards, chapters, choices, comics, councils, friends, last, moreJobs, pulsar, shipNames, storyDecks, storyFights } from './missions.ts'
+import { join } from './wing.ts'
 
 // The new campaign: Captain Brack and the Coyotes. It borrows the old campaign's
 // ship, squad and money, and nothing of its story. It keeps its own save.
@@ -246,6 +247,7 @@ export function fight(g: Campaign, id: string): Battle {
   // Nothing you've got goes through it. Stay alive until the star does the work.
   if (id === 'tale-chase') b.flee = pulsar
   installBattery(b)
+  if (b.enemies.length > 1 || friends[id]) join(b, friends[id] ?? [], id === 'tale-ambush')
   if (id === 'tale-field' && plan === 'greet') b.cooldown = b.kit.reload * 1.5
   return b
 }

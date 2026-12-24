@@ -32,7 +32,8 @@ function ship(hull: number) {
 export type Ship = ReturnType<typeof ship>
 export const online = (s: Ship, k: System) => s.parts[k].hp > 0 && s.parts[k].jam <= 0
 export const effective = (s: Ship, k: System) => online(s, k) ? s.parts[k].hp / 3 : 0
-export type Shot = { contact?: number; enemy: boolean; slot: number; target: System; left: number; miss: boolean }
+// `friend` is set when it came from a ship on your side that isn't in the picture.
+export type Shot = { friend?: number; contact?: number; enemy: boolean; slot: number; target: System; left: number; miss: boolean }
 export type Event = { type: 'shot' | 'impact'; shot: Shot; text: string; breach?: boolean; disabled?: boolean }
 export function newDuel() {
   return {
@@ -42,6 +43,8 @@ export function newDuel() {
     locks: arsenal.map((): System | null => null),
     target: 'Weapons' as System, priority: null as System | null,
     enemyCharge: 0.12, salvo: 0, shots: [] as Shot[], fired: 0,
+    // How fast each side gets its shots off.
+    pace: [1, 1],
   }
 }
 export type Duel = ReturnType<typeof newDuel>
@@ -147,11 +150,11 @@ export function advance(d: Duel, elapsed: number): Event[] {
     restore(d, d.us, dt)
     restore(d, d.them, dt)
     for (let i = 0; i < arsenal.length; i++) {
-      d.charges[i] = Math.min(1, d.charges[i] + dt * rate(d.us) * (boost(d, 'Weapons') ? 1.4 : 1) / arsenal[i].seconds)
+      d.charges[i] = Math.min(1, d.charges[i] + dt * d.pace[0] * rate(d.us) * (boost(d, 'Weapons') ? 1.4 : 1) / arsenal[i].seconds)
       const target = d.locks[i]
       if (target && ready(d, i)) events.push(launch(d, i, target))
     }
-    d.enemyCharge += dt * rate(d.them) / 3.15
+    d.enemyCharge += dt * d.pace[1] * rate(d.them) / 3.15
     if (d.enemyCharge >= 1) {
       const miss = (!online(d.them, 'Bridge') && d.salvo % 2 === 0) || (boost(d, 'Bridge') && d.salvo % 3 === 0)
       const shot = { ...incoming(d), enemy: true, left: flightTime, miss }

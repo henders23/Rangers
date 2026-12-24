@@ -2,6 +2,8 @@ import { mountBridge } from './duel/bridge.ts'
 import { installBattery, gunOrder, projectBattery, priority, stations as stationNames } from './battle.ts'
 import { tell } from './script.ts'
 import { interrupt, listen, newAirwaves } from './radio.ts'
+import { deployScreen, fillShips } from './deploy.ts'
+import { afloat, begin as openFire, foeOf, kestrel, send as sendShip, waiting } from './wing.ts'
 import { deckNotice, shipNotice } from './notices.ts'
 import { known, signatures as showpieces } from './signature.ts'
 import { advice as filed, asks, briefed, expected, quits, rivalReport, role as adjuster } from './rival.ts'
@@ -113,7 +115,6 @@ import './council.css'
 import './sea.css'
 import './mobile.css'
 import './print.css'
-import '@fontsource/saira-stencil-one/latin.css'
 import './grit.css'
 import './aboard.css'
 import {
@@ -2331,10 +2332,17 @@ const numbered = (b: Battle, i: number) =>
 // The new campaign's strip: who's out there, and the one thing you have to do in time.
 function crewOrders(b: Battle) {
   const threat = b.enemies[locking(b)], coming = threat?.to === 'p'
-  const ships = b.enemies.length < 2 ? '' : b.enemies.map((ship, i) =>
-    btn('focus:' + i, `${ship.name}<i style="--hp:${(100 * ship.hp) / ship.max}%"></i>`, 'contact' + (b.index === i ? ' active' : ''), !ship.hp, ship.hp ? 'Aim at ' + ship.name : ship.name + ' is gone')).join('')
+  const next = waiting(b).map((i) => b.enemies[i].name)
+  // One for each fight that's going on. Pressing it swings the view round.
+  const ships = !b.wing.length ? '' : [kestrel, ...b.wing.keys()].map((n) => {
+    const a = b.wing[n], foe = b.enemies[foeOf(b, n)]
+    const mine = a ? a.name : 'Kestrel 9', left = a ? a.d.us.hull / a.d.us.max : b.hp / b.full
+    const sunk = a && !afloat(a), helping = a && a.foe < 0
+    return btn('swing:' + n, `${mine}<em>${sunk ? 'Out' : helping ? 'With you' : 'v ' + foe.name}</em><i style="--us:${100 * left}%;--them:${helping || sunk ? 0 : (100 * foe.hp) / foe.max}%"></i>`,
+      'contact' + (b.watch === n ? ' active' : ''), !!(sunk || helping), sunk || helping ? '' : 'Watch ' + mine)
+  }).join('')
   const label = b.dodging ? 'Dodging' : coming ? (canDodge(b) ? 'Dodge' : 'Can’t dodge') + ' · ' + seconds(threat.timer) : b.thrust ? 'Dodge in ' + seconds(b.thrust) : 'Dodge'
-  return ships + '<small></small>' +
+  return ships + '<small>' + (next.length ? 'Next: ' + escapeText(next.join(', ')) : '') + '</small>' +
     (b.flee ? '<span class="hold">Hold on · ' + seconds(b.flee - b.elapsed) + '</span>' : '') +
     btn('evade', label, coming && canDodge(b) ? 'alert heavy' : '', !canDodge(b), 'Get out of the way of a heavy salvo') +
     btn('retreat', 'Withdraw')
@@ -2441,7 +2449,14 @@ function fleetOrders(b: Battle) {
     '</section></div>'
   )
 }
+// Whose orders you're giving on the deployment screen.
+let ordering = kestrel
 function renderBattle(b: Battle) {
+  if (b.deploying) {
+    ui.innerHTML = deployScreen(b, ordering, portrait(0), withdrawBox())
+    fillShips(ui, prefs.light)
+    return
+  }
   if (fighting !== b || !consoleView) {
     consoleView?.destroy()
     fighting = b
@@ -2496,6 +2511,7 @@ let airwaves = newAirwaves(), onRound = 0
 let tuned: object | undefined
 let heard = 0
 function onAir() {
+  if (battle?.deploying) return
   const now = performance.now() / 1000, gap = now - heard
   heard = now
   const at = battle && !tactical ? { battle } : tactical ? { tactical } : undefined
@@ -2539,6 +2555,7 @@ function onAir() {
 const tooSlow = 'Too late'
 function showRadio() {
   ui.querySelector('.radio')?.remove()
+  if (battle?.deploying) return
   const line = airwaves.line, fight = ui.querySelector('.fight')
   if (!line || !fight || (battle && outcome(battle)) || tuned !== (battle ?? tactical) || (battle && tactical)) return
   const [, who, text] = line
@@ -3450,6 +3467,19 @@ function command(id: string) {
     return
   }
   if (battle && !tactical) {
+    if (cmd === 'd-ship') ordering = i
+    if (cmd === 'd-foe') sendShip(battle, ordering, i)
+    if (cmd === 'd-go') {
+      openFire(battle)
+      ordering = kestrel
+      audio.play('alert', { gain: 0.5 })
+    }
+    if (cmd === 'swing') battle.watch = i
+    // Your hands are on Kestrel 9's guns. Reaching for them brings you back to her.
+    if (['room', 'fireGun', 'lockGun', 'hitRoom'].includes(cmd) && battle.watch !== kestrel) {
+      battle.watch = kestrel
+      return render()
+    }
     if (cmd === 'damage' && !musterCrews(battle.deck)) feedback('Nothing’s broken yet.')
     if(cmd==='room') priority(battle,i)
     if(cmd==='fireGun'||cmd==='lockGun') gunOrder(battle,i,cmd==='lockGun')
@@ -4166,6 +4196,15 @@ addEventListener('keydown', (e) => {
   if (!e.repeat && !withdrawing) {
     if (battle && !tactical && pleading(battle) && /^Digit[123]$/.test(e.code)) return command(['cover', 'ram', 'carryOn'][Number(e.code[5]) - 1])
     if (!battle && !tactical && e.code === prefs.keys.fleet) command(panel === 'fleet' ? '' : 'fleet')
+    if (battle?.deploying) {
+      if (e.code === 'Enter' && !(e.target as Element).closest?.('button')) command('d-go')
+      return
+    }
+    if (battle && !tactical && battle.wing.length && ['ArrowLeft', 'ArrowRight'].includes(e.code)) {
+      const b = battle, ships = [kestrel, ...b.wing.keys()].filter((n) => n === kestrel || (afloat(b.wing[n]) && b.wing[n].foe >= 0))
+      const at = ships.indexOf(b.watch) + (e.code === 'ArrowRight' ? 1 : -1)
+      return command('swing:' + ships[(at + ships.length) % ships.length])
+    }
     if (battle && !tactical) {
       if (e.code === prefs.keys.damage) command('damage')
       if (e.code === prefs.keys.boarding) command('boarding')
@@ -4203,7 +4242,7 @@ addEventListener('keydown', (e) => {
       if (tactical.units[i]?.hp && !tactical.units[i].hostile && tactical.units[i].ap) command('select:' + i)
     }
   }
-  if (e.code === prefs.keys.pause && battle && !tactical) {
+  if (e.code === prefs.keys.pause && battle && !battle.deploying && !tactical) {
     e.preventDefault()
     if (!e.repeat) togglePause()
   }

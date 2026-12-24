@@ -5,6 +5,7 @@ import * as mixer from '../audio.ts'
 import { tracer as drawShot } from './ordnance.ts'
 import { mark, type Scar } from './hull.ts'
 import { block, type Battle } from '../battle.ts'
+import { afloat, kestrel } from '../wing.ts'
 import { backdrop } from './backdrop.ts'
 import { damageLayer } from './damage.ts'
 import { explosions } from './explosions.ts'
@@ -62,6 +63,8 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
     page.draw([duel.us.shields, duel.them.shields], lost, game.classList.contains('shattered'))
   }
   const tracer = (el('tracer') as HTMLCanvasElement).getContext('2d')!
+  // Which of your ships you're looking at. Kestrel 9, unless you've swung round to see how a friend's doing.
+  let watching = kestrel
   let duel = b?.battery?.d ?? newDuel(),
     help = false,
     loaded = false,
@@ -141,6 +144,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
       const node = button('pin' + key)
       node.setAttribute('aria-label', (side ? 'Target enemy ' : 'Assign reserve and repairs to ') + k)
       node.onclick = () => {
+        if (watching !== kestrel) return
         if (control) return control.command((side ? 'hitRoom:' : 'room:') + stations.indexOf(k))
         if (side) duel.target = k
         else duel.priority = duel.priority === k ? null : k
@@ -223,6 +227,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
   function hintFor(side: number, k: System) {
     const s = side ? duel.them : duel.us
     const p = s.parts[k]
+    if (b && watching !== kestrel) return hint(k + ' · ' + p.hp + '/3', detail[k])
     if (b) {
       const i = stations.indexOf(k)
       const enemy = b.enemies[current]
@@ -267,6 +272,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
             '.'),
     )
   }
+  const ours = () => (watching === kestrel ? 'Kestrel 9' : b!.wing[watching].name)
   let shown = ''
   let messageUntil = 0
   function paint() {
@@ -274,10 +280,12 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
     compose()
     game.classList.toggle('running', !d.paused && !d.result && !help)
     bar('ourHull', d.us.hull, d.us.max, 12, d.us.hull < 7 ? 'bad' : d.us.hull < 14 ? 'warn' : '')
-    bar('ourShield', d.us.shields, b?.cap ?? 4, b?.cap ?? 4)
+    // A friend's duel has nothing to do with the state of Kestrel 9.
+    const own = watching === kestrel ? b : undefined
+    bar('ourShield', d.us.shields, own?.cap ?? 4, own?.cap ?? 4)
     bar('enemyHull', d.them.hull, d.them.max, 12)
-    bar('enemyShield', d.them.shields, b?.enemies[current]?.cap ?? 4, 12)
-    const enemy = b?.enemies[current]
+    bar('enemyShield', d.them.shields, own?.enemies[current]?.cap ?? 4, 12)
+    const enemy = own?.enemies[current]
     const next = enemy ? { target: stations[enemy.room], slot: enemy.big ? 2 : 0 } : incoming(d)
     const attack = online(d.them, 'Weapons')
     set(
@@ -298,7 +306,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
     const watts = power(d)
     // The workshop counts the hull in points, so the new campaign does too.
     set(el('hullValue'), d.us.hull * points + '/' + d.us.max * points)
-    set(el('shieldValue'), d.us.shields + '/' + (b?.cap ?? 4))
+    set(el('shieldValue'), d.us.shields + '/' + (own?.cap ?? 4))
     set(el('watts'), watts + '/16')
     set(el('meter'), cells(16, watts, 'power'))
     el('meter').dataset.tip = hint(
@@ -309,7 +317,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
           ? 'Reserve routed to ' + d.priority + '.'
           : 'Select a friendly system to route 4 reserve power and prioritise repairs.',
     )
-    set(el('lock'), grit ? 'Kestrel 9' : icon('aim') + 'Target <strong>Enemy ' + d.target + '</strong>')
+    set(el('lock'), grit ? ours() : icon('aim') + 'Target <strong>Enemy ' + d.target + '</strong>')
     set(el('message'), shown)
     if (control && b) {
       sound = control.sound()
@@ -330,7 +338,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
           p = s.parts[k]
         const focus = side ? d.target === k : d.priority === k
         const down = !online(s, k)
-        const danger = !side && (!enemy || enemy.to === 'p') && attack && d.enemyCharge > 0.64 && next.target === k
+        const danger = !side && watching === kestrel && (!enemy || enemy.to === 'p') && attack && d.enemyCharge > 0.64 && next.target === k
         const nextClass =
           'pin' +
           (node.classList.contains('coached') ? ' coached' : '') +
@@ -390,7 +398,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
       manual.dataset.tip = hint('Fire · ' + (i + 1), w.tip + '<br>Single shot at enemy ' + d.target.toLowerCase() + '.')
       auto.disabled = empty || !loaded || !!d.result
       auto.setAttribute('aria-pressed', String(!!lock))
-      const host = b?.battery?.hosts[i]
+      const host = own?.battery?.hosts[i]
       set(
         auto.querySelector('span')!,
         lock ? (host !== undefined && host !== current ? host + 1 + ' · ' : '') + lock : 'Lock fire',
@@ -441,7 +449,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
       hit = e.type === 'impact'
     if (control) control.play(e)
     else mixer.ordnance(e)
-    if (!shot.enemy && shot.contact !== undefined && shot.contact !== current) {
+    if (watching === kestrel && !shot.enemy && shot.contact !== undefined && shot.contact !== current) {
       if (e.breach && enemyScars) mark(enemyScars[shot.contact], 1, shot.target, shot.slot)
       return
     }
@@ -465,7 +473,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
       '<b style="color:' +
       (shot.enemy ? '#ff9587' : '#acdfff') +
       '">' +
-      (shot.enemy ? 'Kestrel 9' : (control?.name(current) ?? foe)) +
+      (shot.enemy ? ours() : (control?.name(current) ?? foe)) +
       ' / ' +
       (e.breach ? e.text.replace(/−(\d+)$/, (_, n) => '−' + Number(n) * points) : e.text) +
       '</b>'
@@ -486,7 +494,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
     for (const shot of duel.result ? [] : duel.shots) {
       if (shot.contact !== undefined && !shot.enemy && shot.contact !== current) continue
       const other = shot.enemy && shot.contact !== undefined && shot.contact !== current
-      const [x, y] = other ? [1290, 60 + shot.contact! * 90] : point(shot.enemy ? 1 : 0, 'Weapons')
+      const [x, y] = shot.friend !== undefined ? [-10, 520 + shot.friend * 70] : other ? [1290, 60 + shot.contact! * 90] : point(shot.enemy ? 1 : 0, 'Weapons')
       const penetrates = shot.slot === 2 || (shot.slot !== 3 && !(shot.enemy ? duel.us : duel.them).shields)
       const [a, b] = penetrates ? damage!.aim(shot.enemy ? 0 : 1, shot.target) : point(shot.enemy ? 0 : 1, shot.target)
       const f = 1 - shot.left / flightTime
@@ -688,12 +696,16 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
   }
   function contact(index: number) {
     current = index
+    const friend = watching === kestrel ? undefined : b!.wing[watching]
+    duel = friend?.d ?? b?.battery?.d ?? duel
+    const facing = duel
     loaded = false
+    game.classList.toggle('watching', !!friend)
     el('load').hidden = false
     const enemy = b?.enemies[index]
-    profile(enemy?.look ?? enemy?.model ?? look, control?.light)
+    profile(enemy?.look ?? enemy?.model ?? look, control?.light, friend?.look)
       .then(({ canvas, mask, anchors }) => {
-        if (disposed || current !== index) return
+        if (disposed || current !== index || duel !== facing) return
         const hulls = el('hulls') as HTMLCanvasElement
         page.contact(canvas)
         for (const anchor of anchors) place(...anchor)
@@ -704,7 +716,8 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
           const label = document.createElement('b')
           label.textContent = name
           root.querySelector('.theirs')!.append(label)
-          hulls.setAttribute('aria-label', 'Kestrel 9 and ' + name + ' in fixed isometric profile')
+          root.querySelector('.ours')!.textContent = ours()
+          hulls.setAttribute('aria-label', ours() + ' and ' + name + ' in fixed isometric profile')
         }
         if (look && !control) {
           root.querySelector('h2')!.textContent = foe
@@ -718,20 +731,41 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
           context('scars'),
           context('vents'),
           point,
-          control ? [control.plates, enemyScars![index]] : undefined,
+          control ? [friend?.scars ?? control.plates, enemyScars![index]] : undefined,
           !!(enemy ? enemy.look : look),
         )
         redrawPins()
+        game.classList.remove('swinging')
         loaded = true
         el('load').hidden = true
         dirty = true
         paint()
         damage.animate(duel)
+        // Have the other pictures ready, so the view swings round without a wait.
+        for (const a of b?.wing ?? []) if (a.foe >= 0 && afloat(a)) {
+          const e = b!.enemies[a.foe]
+          profile(e.look ?? e.model, control?.light, a.look).catch(() => {})
+        }
       })
       .catch((err) => {
         console.error(err)
         el('load').textContent = '3D unavailable · Enable WebGL 2 and reload'
       })
+  }
+  // Swing the view round to another of your ships, and whoever she's fighting.
+  function swing(ship: number) {
+    watching = b!.watch = ship
+    hits = []
+    shown = ''
+    tracer.clearRect(0, 0, 1280, 720)
+    ;(el('vents') as HTMLCanvasElement).getContext('2d')!.clearRect(0, 0, 1280, 720)
+    if (!control!.still) game.classList.add('swinging')
+    const go = () => { if (!disposed) contact(ship === kestrel ? b!.index : b!.wing[ship].foe) }
+    if (control!.still) go()
+    else {
+      loaded = false
+      setTimeout(go, 230)
+    }
   }
   contact(b?.index ?? 0)
   paint()
@@ -758,14 +792,26 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
     update(now: number) {
       if (!b || !control || !loaded || help) return
       const events = b.battery!.events.splice(0)
-      for (const e of events) event(e)
+      if (watching === kestrel) for (const e of events) event(e)
+      // You can still hear it, and the marks will be there when you look back.
+      else for (const e of events) {
+        if (e.shot.enemy && e.type === 'impact') control.play(e)
+        if (e.breach) mark(e.shot.enemy ? control.plates : enemyScars![e.shot.contact!], e.shot.enemy ? 0 : 1, e.shot.target, e.shot.slot)
+      }
+      for (const [n, a] of b.wing.entries()) {
+        const theirs = a.events.splice(0)
+        if (n === watching && a.d === duel) for (const e of theirs) event(e)
+        else for (const e of theirs) if (e.breach && a.foe >= 0) mark(e.shot.enemy ? a.scars : enemyScars![a.foe], e.shot.enemy ? 0 : 1, e.shot.target, e.shot.slot)
+      }
       // Got away. She's still out there, so nothing blows up.
       if (!closing && b.flee && b.hp > 0 && b.elapsed >= b.flee) {
         closing = true
         control.complete()
         return
       }
-      const lost = b.hp <= 0 ? 0 : !b.enemies[current].hp && !b.enemies[current].captured ? 1 : -1
+      const over = watching === kestrel ? '' : duel.result
+      const lost = watching !== kestrel ? (over ? Number(over === 'Victory') : -1)
+        : b.hp <= 0 ? 0 : !b.enemies[current].hp && !b.enemies[current].captured ? 1 : -1
       if (!closing && lost >= 0) {
         closing = true
         if (control) game.inert = true
@@ -780,7 +826,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
         last = now
         effects()
         if (finishTime >= 3.45) {
-          if (!b.hp || !b.enemies.some((e) => e.hp)) {
+          if (watching === kestrel && (!b.hp || !b.enemies.some((e) => e.hp))) {
             control.complete()
             return
           }
@@ -788,10 +834,18 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
           closing = false
           game.inert = false
           finishTime = 0
-          b.paused = true
+          if (watching === kestrel) b.paused = true
+          else swing(kestrel)
+          return
         } else return
       }
-      if (b.index !== current) {
+      // The whole thing's been settled somewhere you weren't looking.
+      if (watching !== kestrel && (!b.hp || !b.enemies.some((e) => e.hp) || b.wing[watching].foe < 0 || !afloat(b.wing[watching]))) b.watch = kestrel
+      if (b.watch !== watching) {
+        swing(b.watch)
+        return
+      }
+      if (watching === kestrel && b.index !== current) {
         hits = []
         shown = ''
         tracer.clearRect(0, 0, 1280, 720)
