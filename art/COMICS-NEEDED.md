@@ -4,7 +4,8 @@ A brief for whoever draws next, person or agent. Written 24 December 2026, again
 
 | Part of the game | State |
 | --- | --- |
-| Opening, Missions 1 to 8, Mission 9 (all except 2 panels of `drift`) | Drawn |
+| Opening (`three` faction intro) | **3 pictures needed** (replace single `three.webp` with one panel per combatant) |
+| Opening (rest), Missions 1 to 8, Mission 9 (all except 2 panels of `drift`) | Drawn |
 | Rest of Mission 9 | **2 pictures needed**, listed below |
 | Missions 10 to 12 | **22 pictures needed**, listed under [Act 4](#act-4-missions-10-to-12) |
 | Older pictures on briefing and result screens | [Replace when there's time](#later-the-older-pictures) |
@@ -49,6 +50,16 @@ Send `art/comic-cast.jpg` with every request. It has a labelled face for everybo
 | The caretaker | **Never shown.** It's a voice. Show what it does: black glass growing through machines, every screen lit at once |
 
 Kestrel 9 herself is `art/ships/kestrel-9-exterior.webp`, and `public/comic/cover.webp` shows her with her name on.
+
+## Opening: The Three Combatants (Priority)
+
+Replaces the single `three.webp` beat in `src/pages.ts` (`thirtyTwo`) so Human (Directorate), Synth, and Krell each have their own dedicated panel in cut `triptych` (or three whole pages).
+
+| File | Shape | Picture |
+| --- | --- | --- |
+| `directorate` | 2:3 | **Priority.** A mud-spattered human Directorate trooper in battered helmet and armoured greatcoat advancing through a ruined shell-torn dock beneath searchlights and angular grey cruisers hanging in a smoky sky |
+| `synths` | 2:3 | **Priority.** Rigid ranks of boxy green-and-white Synth combat constructs marching in lockstep under cold white floodlights, led by an Assessor-style officer with a blazing lamp face, angular industrial warships overhead |
+| `krell` | 2:3 | **Priority.** A fierce scaled Krell warrior in rusted iron-and-bone war-plate raising a heavy rifle beneath tattered clan banners and a spiked Krell ironclad looming through violet storm clouds |
 
 ## Act 3: Mission 9 (remaining)
 
