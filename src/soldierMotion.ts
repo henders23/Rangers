@@ -12,6 +12,9 @@ export const weapons = [
   { name: 'Signals carbine', length: 0.119, recoil: 0.04, climb: 0.09, recover: 0.17, color: 0xffd080 },
   { name: 'Salvaged cannon', length: 0.218, recoil: 0.07, climb: 0.13, recover: 0.33, color: 0x9fffe0 },
   { name: 'Deck cannon', length: 0.218, recoil: 0.06, climb: 0.07, recover: 0.36, color: 0xffa040 },
+  { name: 'Marine carbine', length: 0.165, recoil: 0.056, climb: 0.12, recover: 0.22, color: 0xffd080 },
+  { name: 'Clerk’s sidearm', length: 0.119, recoil: 0.031, climb: 0.06, recover: 0.18, color: 0x9fdcff },
+  { name: 'Fleet pistol and blade', length: 0.139, recoil: 0.043, climb: 0.1, recover: 0.25, color: 0xff9a9a },
 ]
 
 export function smooth(x: number) {

@@ -5,7 +5,7 @@ import { callOut, engage, step } from '../src/battle.ts'
 import { calls, conn } from '../src/conn.ts'
 import { appoint, officers, postMedics } from '../src/command.ts'
 import { bounty, favourite, rivalReport, stops, validRival } from '../src/rival.ts'
-import { signatures } from '../src/signature.ts'
+import { like, signatures } from '../src/signature.ts'
 import { profiles } from '../src/roster.ts'
 import { act, canAce, canThrow, chance, distance, endTurn, expand, living, spotted, storyDeck, storySite, strike, updateSight, type Tactical } from '../src/tactics.ts'
 import { fieldCells } from '../src/battlefield.ts'
@@ -53,7 +53,7 @@ test('everybody has one thing nobody else does, and it runs out', () => {
       5: () => living(t, false).every((w) => w.watch > 0), 6: () => u.loaded === 4, 7: () => distance(u.pos, e.pos, t.field) === 1 && e.hp < e.max,
       8: () => u.ward, 9: () => t.units.filter((v) => v.hostile).every((v) => v.accuracy < 20), 10: () => e.yielded || e.hp <= 0, 11: () => living(t, false).every((w) => w.spare > 0),
     }
-    assert.ok(checks[id](), u.name)
+    assert.ok(checks[like(id)](), u.name)
   }
   assert.equal(deck(0, 60).t.units[0].ace, 1, 'the stripes do it, not the record')
   assert.equal(deck(0, 300).t.units[0].ace, 2)

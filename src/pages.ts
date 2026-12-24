@@ -90,6 +90,8 @@ export const faces: Record<string, string> = {
   'Corporal Yale': 'face-yale', Tally: 'face-tally', 'War-Chief Vohn': 'face-vohn',
   'Major Pell': 'face-pell', 'Captain Rusk': 'face-rusk', 'Admiral Wray': 'face-wray',
 }
+// The last three in `profiles` signed on in Act 2.
+const late = ['face-yale', 'face-tally', 'face-vohn']
 // More than one picture of whoever talks most, with the crew busy behind them.
 export const views: Record<number, string[]> = {
   0: ['brack1', 'brack2', 'brack3', 'brack4'], 1: ['who1', 'hask1'], 2: ['who2', 'teller1'], 3: ['who3', 'grist1'],
@@ -97,7 +99,7 @@ export const views: Record<number, string[]> = {
 }
 // The line picks the picture, so it's always the same one for that line.
 export const view = (who: Who, line: string) => (typeof who === 'number' && views[who] ? views[who][line.length % views[who].length] : portrait(who))
-export const portrait = (who: Who) => (typeof who === 'number' ? 'who' + who : faces[who])
+export const portrait = (who: Who) => (typeof who === 'number' ? late[who - 12] ?? 'who' + who : faces[who])
 
 // One click's worth of a comic. Either people talking, or a caption over a
 // picture, or a drawn page inked up to one of its panels.

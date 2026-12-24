@@ -25,10 +25,30 @@ declare const RANGERS_ART: Record<string,string> | undefined
 type Anchor = [number,System,number,number]
 const cache = new Map<string, ReturnType<typeof renderProfile>>()
 let renderer: T.WebGLRenderer | undefined
-export function profile(enemy='alien', light=false) {
-  const key=enemy+light
-  if(!cache.has(key)) cache.set(key,renderProfile(enemy,light).catch(err=>{cache.delete(key);throw err}))
+// Both ships in one picture. The near one is Kestrel 9 unless a friend's drawn there instead.
+export function profile(enemy='alien', light=false, friend?: Look) {
+  const key=[enemy,light,friend].join()
+  if(!cache.has(key)) cache.set(key,renderProfile(enemy,light,friend).catch(err=>{cache.delete(key);throw err}))
   return cache.get(key)!
+}
+// One ship on her own, for choosing who fights who.
+export async function portrait(ship: string, light: boolean, near: boolean) {
+  const { canvas } = near ? await profile('alien', light, isLook(ship) ? ship : undefined) : await profile(ship, light)
+  const side = near ? 0 : 1
+  const [x, y] = centers[side], k = canvas.width/1280, w = 640, h = 420
+  const plate = document.createElement('canvas')
+  plate.width=w;plate.height=h
+  const c = plate.getContext('2d')!
+  // The other ship's bow pokes into the corner. Cut along the same diagonal the fight's drawn on.
+  c.beginPath()
+  const cut = (py: number) => 301 + py - (x - w/2)
+  c.moveTo(cut(y-h/2), 0)
+  c.lineTo(cut(y+h/2), h)
+  c.lineTo(side ? w*3 : -w*2, h)
+  c.lineTo(side ? w*3 : -w*2, 0)
+  c.clip()
+  c.drawImage(canvas, (x-w/2)*k, (y-h/2)*k, w*k, h*k, 0, 0, w, h)
+  return plate
 }
 async function loadPicture(id: Look) {
   const path = picturePath(id)
@@ -38,10 +58,10 @@ async function loadPicture(id: Look) {
   return image
 }
 // A drawn ship goes on beside the modelled one, mirrored so both point the same way.
-function place(id: Look, image: HTMLImageElement, canvas: HTMLCanvasElement): Anchor[] {
+function place(id: Look, image: HTMLImageElement, canvas: HTMLCanvasElement, side = 1): Anchor[] {
   const { width, at } = pictures[id]
   const height = width * image.naturalHeight / image.naturalWidth
-  const [x, y] = centers[1]
+  const [x, y] = centers[side]
   const c = canvas.getContext('2d')!
   c.save()
   c.scale(canvas.width/1280, canvas.height/720)
@@ -51,11 +71,12 @@ function place(id: Look, image: HTMLImageElement, canvas: HTMLCanvasElement): An
   c.drawImage(image, -width/2, -height/2, width, height)
   c.restore()
   return (Object.keys(at) as System[]).map((k): Anchor =>
-    [1, k, x + width*(0.5 - at[k][0]/100), y + height*(at[k][1]/100 - 0.5)])
+    [side, k, x + width*(0.5 - at[k][0]/100), y + height*(at[k][1]/100 - 0.5)])
 }
-async function renderProfile(enemy:string, light:boolean) {
+async function renderProfile(enemy:string, light:boolean, friend?: Look) {
   const look = isLook(enemy) ? enemy : undefined
   const picture = look && await loadPicture(look)
+  const companion = friend && await loadPicture(friend)
   const anchors:Anchor[]=[]
   const canvas = document.createElement('canvas')
   canvas.width=1920;canvas.height=1080
@@ -85,7 +106,7 @@ async function renderProfile(enemy:string, light:boolean) {
     return loader.parseAsync(bytes.buffer, '')
   }
   const flame = plume()
-  const hulls = await Promise.all((look ? ['vanguard'] : ['vanguard',enemy]).map(async (id,i) => {
+  const hulls = await Promise.all(([[0,friend ? '' : 'vanguard'],[1,look ? '' : enemy]] as [number,string][]).filter(([,id])=>id).map(async ([i,id]) => {
     const { scene: hull } = await loadHull(id)
     const pivot = new T.Group()
     pivot.position.set(centers[i][0],720-centers[i][1],0)
@@ -134,7 +155,7 @@ async function renderProfile(enemy:string, light:boolean) {
         glow(side*0.122,0.003,-0.286,0.058,0x35cfff,0.64)
       }
     }
-    return pivot
+    return {i,pivot}
   }))
   // Thin ink edges picked from neighbouring shaded pixels keep the hull
   // plating legible against the coloured shield even at laptop resolution.
@@ -166,14 +187,15 @@ async function renderProfile(enemy:string, light:boolean) {
     gpu.setRenderTarget(null)
     gpu.render(print,cam)
     canvas.getContext('2d')!.drawImage(gpu.domElement,0,0)
-    hulls.forEach((h,i)=>{
+    hulls.forEach(({i,pivot})=>{
       for (const k of Object.keys(pins[i]) as System[]) {
-        const p = new T.Vector3(...pins[i][k]).applyMatrix4(h.matrixWorld)
+        const p = new T.Vector3(...pins[i][k]).applyMatrix4(pivot.matrixWorld)
         anchors.push([i,k,p.x,720-p.y])
       }
     })
   }
   draw()
+  if (friend && companion) anchors.push(...place(friend, companion, canvas, 0))
   if (look && picture) anchors.push(...place(look, picture, canvas))
   // Snapshot the hull alpha while the WebGL drawing buffer is still valid.
   const mask = document.createElement('canvas')

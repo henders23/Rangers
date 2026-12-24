@@ -17,6 +17,10 @@ type Plan = {
   rows: string[]
   // What the squad's told to do, where it isn't what the rules would say.
   goal?: string
+  // What there is to do twice, where it isn't a relay: the button, the count, and what happens then.
+  twice?: { press: string; goal: string; then: string; help: string }
+  // The button, on a job with something other than a hostage or a parcel at the gold marker.
+  press?: string
   // What there is to carry out, on the jobs that fetch something.
   fetch?: string
   // What the squad calls the drones, where they were built for something else.
@@ -152,6 +156,7 @@ export const setPieces = {
   scrap: {
     mode: 'sabotage', title: 'Scrap Rights', name: 'Breaker’s Dock', site: 'hangar', force: 'human',
     reward: 0, upper: 10, stairs: [3, 8], briefing: '', report: '', tier: 0.6,
+    twice: { press: 'Cut clamp', goal: 'Cut clamp', then: 'She floats off in', help: 'Cut both gold clamps, each from its own level. Cyan stairs lead up.' },
     rows: [
       '.....#......C...',
       '.1.C.#.a..C...!.',
@@ -209,7 +214,7 @@ export const setPieces = {
   prow: {
     mode: 'hostage', title: 'Aftermath at Redline-9', name: 'Frigate, forward half', site: 'wreck', force: 'veyri',
     reward: 0, upper: 10, stairs: [3, 9], briefing: '', report: '',
-    goal: 'Find the beacon', fetch: 'the beacon', crew: { Blade: 'Boarder', Cantor: 'Foreman', Seeker: 'Lookout' }, tier: 0.7,
+    goal: 'Find the beacon', press: 'Open the door', fetch: 'the beacon', crew: { Blade: 'Boarder', Cantor: 'Foreman', Seeker: 'Lookout' }, tier: 0.7,
     rows: [
       '.....#...C....e.',
       '.1.C.#.a..#.C...',
@@ -319,6 +324,163 @@ export const setPieces = {
       '.C.#..C.C....C..',
       '.3.D....c..#..d.',
       '...#..C.M~~#...f',
+    ],
+  },
+  // Mission 4. Berth nine, with the ship still tied to it.
+  docks: {
+    mode: 'sabotage', title: 'The Neutral Port Shakedown', name: 'Halfway, berth nine', site: 'hangar', force: 'human',
+    reward: 0, upper: 10, stairs: [2, 8], briefing: '', report: '',
+    crew: { Marauder: 'Marine', Captain: 'Lieutenant', Gunner: 'Marine gunner' }, tier: 1.6,
+    twice: { press: 'Cut clamp', goal: 'Cut clamp', then: 'You cast off in', help: 'Cut both gold clamps, each from its own level. Cyan stairs lead up.' },
+    rows: [
+      '....C.....#....e',
+      '.1..C..C..#..!..',
+      '.......a....C...',
+      '..C..##...#.....',
+      '.2...##...##D##.',
+      '.......C......b.',
+      'E..C......#.C...',
+      '.4....CM..#.....',
+      '..C..~~~......C.',
+      '....C.....#.....',
+      '.3.....*..#C.d..',
+      '...C..c...#....f',
+    ],
+  },
+  brig: {
+    mode: 'hostage', title: 'Lost Property', name: 'Brig tender', site: 'station', force: 'human',
+    reward: 0, upper: 11, stairs: [3, 9], briefing: '', report: '',
+    goal: 'Find Sergeant Cobb', press: 'Open the door', fetch: 'Sergeant Cobb', crew: { Marauder: 'Warder', Captain: 'Head warder', Gunner: 'Warder’s mate' }, tier: 1.4,
+    rows: [
+      '...#...#...#...e',
+      '.1.#.C.#.C.#.C..',
+      '...D...D...#....',
+      '.C.#...#.....bC.',
+      '...##D##.a.#....',
+      '.2.........##D##',
+      'E..C...C...#..*.',
+      '.4.........##D##',
+      '...##D##...#....',
+      '.C.#...#C.....d.',
+      '.3.D.c.D...#.C..',
+      '...#.C.#...#...f',
+    ],
+  },
+  forty: {
+    mode: 'hostage', title: 'Forty Credits', name: 'Pike’s place', site: 'wreck', force: 'human',
+    reward: 0, upper: 10, stairs: [2, 8], briefing: '', report: '',
+    goal: 'Find Pike’s cash box', press: 'Pay up', fetch: 'the receipt', crew: { Captain: 'Pike', Gunner: 'Pike’s cousin' }, tier: 1.4,
+    rows: [
+      '.....C....#....e',
+      '.1.C...C..#..C..',
+      '.....#........b.',
+      '..C..#.a..#.....',
+      '.2...#C...##D##.',
+      '........C.....C.',
+      'E..C..C...#...*.',
+      '.4........#.....',
+      '...C.#.C......C.',
+      '.....#....##D##.',
+      '.3.C.#.c..#...d.',
+      '......C...#.C..f',
+    ],
+  },
+  // Mission 5. The gravity goes here as well. The clerk hasn't noticed.
+  carrier: {
+    mode: 'hostage', title: 'Baiting the Bear', name: 'Carriage Paid', site: 'station', force: 'machine',
+    reward: 0, upper: 10, stairs: [3, 9], briefing: '', report: '',
+    goal: 'Find the ledger', press: 'Take a number', fetch: 'the clerk', crew: { Titan: 'Stock lifter', Conductor: 'Foreman', Marksman: 'Scanner', Sentinel: 'Packer' }, tier: 1.6, drift: true,
+    rows: [
+      '....C.....#....e',
+      '.1..CC..C.#.CC..',
+      '....C........b..',
+      '..C...a.........',
+      '.2..CC..C.##D##.',
+      '....C.........C.',
+      'E.C...C.C.#...*.',
+      '.4..C.....#.....',
+      '....CC..M.##D##.',
+      '..C...~~......d.',
+      '.3..C..c..#.CC..',
+      '....C.C...#....f',
+    ],
+  },
+  stock: {
+    mode: 'sabotage', title: 'Stock Check', name: 'Collective depot', site: 'station', force: 'machine',
+    reward: 0, upper: 11, stairs: [2, 9], briefing: '', report: '', tier: 1.9,
+    crew: { Titan: 'Stock lifter', Conductor: 'Foreman', Marksman: 'Scanner', Sentinel: 'Packer' },
+    twice: { press: 'Light it', goal: 'Burn stack', then: 'It all goes up in', help: 'Burn both gold stacks, each from its own level. Cyan stairs lead up.' },
+    rows: [
+      '...CC.....X#...e',
+      '.1.....CC..#.C..',
+      '...CC........!..',
+      '.C.....CC..#....',
+      '...CC.a....##D##',
+      '.2.....CC..#....',
+      'E..CC........C..',
+      '.4.....CC..#..b.',
+      '...CC.*....##D##',
+      '.C....M.C.......',
+      '.3.CC.~~c..#.Cd.',
+      '...X..~....#...f',
+    ],
+  },
+  first: {
+    mode: 'hostage', title: 'Number One', name: 'Yard canteen', site: 'outpost', force: 'security',
+    reward: 0, upper: 11, stairs: [2, 8], briefing: '', report: '',
+    goal: 'Find the mine', press: 'Pick it up', fetch: 'the mine', crew: { Hunter: 'Yard dog', Marksman: 'Watchman', Sentinel: 'Gate unit' }, tier: 1.8,
+    rows: [
+      '...C.......#...e',
+      '.1...X..C..#.C..',
+      '..C..........C..',
+      '......a.C..#....',
+      '.2.###D##..##D##',
+      '...#....#.....C.',
+      'E..D..C.D..#..*.',
+      '.4.#....#..#....',
+      '...##D##......C.',
+      '.C....C....##D##',
+      '.3..X.c....#..b.',
+      '...C.....C.#d..f',
+    ],
+  },
+  // Mission 6, and nowhere to go home to.
+  ash: {
+    mode: 'hostage', title: 'Level Four', name: 'Halfway, level four', site: 'wreck', force: 'human',
+    reward: 0, upper: 10, stairs: [3, 8], briefing: '', report: '',
+    goal: 'Find who’s knocking', press: 'Open the door', fetch: 'the six', crew: { Marauder: 'Picker', Captain: 'Head picker', Gunner: 'Picker’s mate' }, tier: 0.7,
+    rows: [
+      '..C..#....#...Ce',
+      '.1...D..C.#.....',
+      '...C.#....#C..b.',
+      '.....#C.........',
+      '.2C..##D####D##.',
+      '........C.#...C.',
+      'E..C...a..#...*.',
+      '.4....C...#.....',
+      '..C..#.M......C.',
+      '.....#.~~~##D##.',
+      '.3.C.D..c.#...d.',
+      '..C..#C...#.C..f',
+    ],
+  },
+  call: {
+    mode: 'hostage', title: 'Say Again', name: 'Listening Post 19', site: 'outpost', force: 'veyri',
+    reward: 0, upper: 10, stairs: [2, 9], briefing: '', report: '',
+    goal: 'Find who’s calling', press: 'Open the door', fetch: 'the operator', crew: { Blade: 'Husk', Cantor: 'Husk, humming', Seeker: 'Husk with a rifle' }, tier: 2.2,
+    rows: [
+      '...C.#....#....e',
+      '.1...D..C.#.C...',
+      '..C..#........b.',
+      '.....#..a.#.....',
+      '.2.C.##D####D##.',
+      '..........#...C.',
+      'E...C..C..#...*.',
+      '.4........#.....',
+      '..C..##D####D##.',
+      '.....#.C......d.',
+      '.3.C.D..c.#..C..',
+      '.....#C...#....f',
     ],
   },
 } satisfies Record<string, Plan & { mode: Raid }>

@@ -1,7 +1,7 @@
 // The thing each of them does that nobody else can. They get it with their sergeant's stripes,
 // once a job, and twice a job when they've been out here long enough to be famous for it.
 export const known = 260
-export type Signature = { name: string; detail: string; line: string; aim?: 'foe'; free?: boolean }
+export type Signature = { name: string; detail: string; line: string; aim?: 'foe'; free?: boolean; like?: number }
 export const signatures: Signature[] = [
   { name: 'First through the door', detail: 'Brack gets 2 more AP this turn', line: 'Brack doesn’t wait for the count.', free: true },
   { name: 'The long goodbye', detail: 'One shot at anyone Hask can see. It can’t miss and it does double damage', line: 'Hask breathes out.', aim: 'foe' },
@@ -15,5 +15,10 @@ export const signatures: Signature[] = [
   { name: 'Wrong channel', detail: 'Their next wave comes 2 rounds late, and every enemy loses 8 aim for good', line: 'Juno does a very good impression of their captain.' },
   { name: 'Put it down', detail: 'Pinned enemies at 75% health or less surrender, unless they’re in charge or you’ve executed somebody. Machines take 3 damage', line: 'Moth talks to them. Nobody else had tried it.' },
   { name: 'More boxes', detail: 'A grenade and 2 HP for every Ranger', line: 'THIS UNIT BROUGHT EXTRA BOXES.', free: true },
+  // The last three do what somebody else does, in their own way. `like` says who.
+  { name: 'Move along', detail: 'Until next turn, Yale takes every shot meant for a Ranger within 3 tiles, at half damage', line: 'Yale says there’s nothing to see here.', like: 8 },
+  { name: 'Misfiled', detail: 'Their next wave comes 2 rounds late, and every enemy loses 8 aim for good', line: 'Tally sends their orders to accounts.', like: 9 },
+  { name: 'The short way', detail: 'Vohn runs up to 2 tiles further than usual to an enemy and strikes. A kill costs no AP', line: 'Vohn doesn’t go round.', aim: 'foe', like: 7 },
 ]
+export const like = (id: number) => signatures[id]?.like ?? id
 export const uses = (rank: number, xp: number) => (rank < 2 ? 0 : xp >= known ? 2 : 1)

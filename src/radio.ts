@@ -1,4 +1,5 @@
 import type { Battle } from './battle.ts'
+import { beats as later } from './missions456.ts'
 import type { Tactical } from './tactics.ts'
 
 // What gets said while it's happening. Each line waits for its moment, and is said once a try.
@@ -10,6 +11,7 @@ export type Beat = [when: string, who: number | string, line: string]
 const V = 0, K = 1, R = 2, X = 3
 const mum = 'A woman, singing', harrow = 'The Harrow'
 export const beats: Record<string, Beat[]> = {
+  ...later,
   'tale-ambush': [
     ['t5', 'Scavenger, Gleaner', 'THIS WRECK IS CLAIMED. YOU ARE ALSO A WRECK. YOU ARE ALSO CLAIMED.'],
     ['t20', 5, 'They have stopped taking orders. I did that. I did not do it like this.'],
