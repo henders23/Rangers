@@ -275,6 +275,19 @@
   left: 42.6%;
 }
 
+/* One picture across the page */
+.spoken.whole .speech {
+  padding: calc(var(--u) * 14) calc(var(--u) * 24) calc(var(--u) * 16);
+  border-radius: calc(var(--u) * 36);
+  font-size: max(12px, calc(var(--u) * 28));
+}
+.spoken.whole .speech.wire { border-radius: 0; }
+.spoken.whole .openingTools {
+  left: auto;
+  right: calc(var(--u) * 38);
+  bottom: calc(var(--u) * 40);
+}
+
 /* Two people talking, for a scene that hasn't been drawn */
 .chat .frame {
   top: calc(var(--u) * 23);
