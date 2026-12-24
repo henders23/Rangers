@@ -1,0 +1,212 @@
+/* The chart: one painted sky, eight worlds on it, and the one you've picked up close on the right. */
+.aboard.starmap {
+  grid-template: auto 1fr / 1fr;
+}
+.chart {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr calc(var(--u) * 400);
+  overflow: hidden;
+  border: 3px solid var(--bone);
+  background: #050507;
+}
+.chart > .space {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.lanes {
+  position: relative;
+}
+.lanes > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.lanes line {
+  stroke: #f6e9ca66;
+  stroke-width: 2px;
+  stroke-dasharray: 3 8;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.lanes .lit {
+  stroke: var(--yellow);
+  stroke-width: 4px;
+  stroke-dasharray: 9 9;
+}
+.aboard .planet {
+  position: absolute;
+  width: calc(var(--u) * var(--w));
+  height: calc(var(--u) * var(--w));
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: none;
+  transform: translate(-50%, -50%);
+}
+.planet > img {
+  position: absolute;
+  /* The picture leaves room round the world for its rings. */
+  inset: -33%;
+  width: 166%;
+  height: 166%;
+  max-width: none;
+  pointer-events: none;
+  transition: transform 0.2s;
+}
+.planet:is(:hover, .on) > img {
+  transform: scale(1.08);
+}
+.ruined img:not(.mug) {
+  filter: grayscale(0.85) brightness(0.6);
+}
+.aboard .planet > b {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 88%;
+  padding: 2px 9px 3px;
+  transform: translateX(-50%);
+  background: var(--ink);
+  border: 2px solid var(--ink);
+  color: var(--bone);
+  font: 400 max(14px, calc(var(--u) * 16)) / 1.2 var(--head);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.aboard .planet:is(:hover, .on) > b {
+  background: var(--yellow);
+  color: var(--ink);
+}
+.calls {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  top: -4%;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.aboard .calls .mug {
+  width: calc(var(--u) * 36);
+  height: calc(var(--u) * 36);
+  border-color: var(--bone);
+}
+.aboard .calls i {
+  padding: 2px 8px 3px;
+  background: var(--hot);
+  border: 2px solid var(--ink);
+  color: var(--ink);
+  font: 400 max(14px, calc(var(--u) * 16)) / 1.2 var(--head);
+  text-transform: uppercase;
+}
+.kestrel {
+  position: absolute;
+  z-index: 3;
+  width: calc(var(--u) * 48);
+  height: calc(var(--u) * 48);
+  /* Parked just off the planet, on its lit side. */
+  transform: translate(-50%, -50%) translate(calc(var(--u) * var(--w) * -0.48), calc(var(--u) * var(--w) * -0.42)) rotate(35deg);
+  pointer-events: none;
+}
+.kestrel svg {
+  width: 100%;
+  height: 100%;
+}
+.kestrel path {
+  fill: var(--yellow);
+  stroke: var(--ink);
+  stroke-width: 2.5px;
+}
+
+/* Up close */
+.orbit {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: calc(var(--u) * 14);
+}
+.closeup {
+  position: absolute;
+  right: calc(var(--u) * -190);
+  top: calc(var(--u) * -150);
+  width: calc(var(--u) * 740);
+  height: calc(var(--u) * 740);
+  pointer-events: none;
+}
+.closeup img {
+  width: 100%;
+  height: 100%;
+}
+.aboard .orbit > .head {
+  position: relative;
+  align-self: flex-end;
+  z-index: 2;
+}
+.hail {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 14);
+  margin-top: auto;
+}
+.aboard .hail .mug {
+  width: calc(var(--u) * 72);
+  height: calc(var(--u) * 72);
+  border: 3px solid var(--bone);
+}
+.hail > .says::before,
+.hail > .says::after {
+  left: -20px;
+  top: 50%;
+  width: 22px;
+  height: 20px;
+  clip-path: polygon(100% 0, 100% 100%, 0 60%);
+}
+.hail > .says::after {
+  left: -13px;
+  top: calc(50% + 3px);
+  width: 17px;
+  height: 14px;
+}
+.errands {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 8);
+  margin-top: calc(var(--u) * 12);
+}
+.errand {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: calc(var(--u) * 4) calc(var(--u) * 12);
+  align-items: center;
+  border: 2px solid var(--ink);
+}
+.aboard .errand > h2 {
+  grid-column: 1 / -1;
+  font-size: calc(var(--u) * 21);
+}
+.aboard .errand > p {
+  font-size: max(14px, calc(var(--u) * 16));
+}
+.aboard .errand > .speech {
+  grid-column: 1;
+}
+.errand > .go {
+  grid-column: 2;
+  grid-row: 2 / span 2;
+}
+.errand.story {
+  background: var(--steel);
+  color: var(--bone);
+  border-color: var(--hot);
+}
