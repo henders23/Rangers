@@ -113,7 +113,8 @@ export const bargain: Beat[] = [
   ] },
   { cast: [Vohn, wray], lines: [
     [Vohn, 'It was your fault. Six thousand of mine died there.'],
-    [wray, 'So did four thousand of mine, War-Chief. I know whose fault it was.'],
+    [wray, 'They were leaving. I gave the order to fire.'],
+    [Vohn, 'So we turned round. Four thousand of yours.'],
   ] },
   { cast: [Juno, Brack], lines: [
     [Juno, 'There’s a second page. Two people signed the order about Post Forty.'],
