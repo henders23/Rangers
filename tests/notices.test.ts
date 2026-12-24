@@ -30,6 +30,18 @@ test('the first ship fight is taught by the Captain, in the order you need it', 
   b.event = 'Gleaner’s guns are working again.'
   assert.match(say()!, /Break it again/)
 })
+test('Munoz says which system to click when the guns are burning and nobody’s on it', () => {
+  const g = newTale()
+  g.tale!.plan = 'plain'
+  const b = fight(g, 'tale-ambush')
+  b.elapsed = 5
+  Object.assign(b.deck.damage[0], { kind: 'Fire', remaining: 8 })
+  assert.doesNotMatch(shipNotice(b, 'tale-ambush', new Set())?.[2] ?? '', /on fire/)
+  b.deck.teams = [1, 2]
+  const line = shipNotice(b, 'tale-ambush', new Set())![2]
+  assert.match(line, /Click Weapons/)
+  assert.ok(words(line) <= wordLimit)
+})
 test('on the deck the crew say what the panels used to, and only if they’re standing', () => {
   const g = newTale()
   g.tale!.step = 'breach'

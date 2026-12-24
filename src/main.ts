@@ -119,6 +119,7 @@ import './grit.css'
 import './deck.css'
 import './aboard.css'
 import './starmap.css'
+import './briefs.css'
 import {
   createElement,
   Orbit,
@@ -287,7 +288,8 @@ import {
 } from './survey.ts'
 import { aboard, coming, start as ashore, type Tab } from './aboard.ts'
 import { voyage } from './starmap.ts'
-import { assign, canGo, comeHome, decks, decide as settleBox, fight, fitShip, jobById, land, newTale, party, plans as councilPlans, read as readComic, sail, signOn, taleKey, unread } from './tale.ts'
+import { ringing, takeCall } from './briefs.ts'
+import { assign, canGo, comeHome, decide as settleBox, decks, fight, fitShip, jobById, land, newTale, party, plans as councilPlans, read as readComic, sail, signOn, taleKey, unread } from './tale.ts'
 import { talkers } from './mess.ts'
 import { adrift, glide, sway } from './tactics.ts'
 import * as view from './view.ts'
@@ -386,6 +388,11 @@ function orderAboard(id: string) {
     }
   }
   if (cmd === 't-tab') place = { ...ashore(), tab: arg as Tab }
+  if (cmd === 't-call') place.call = true
+  if (cmd === 't-brief') {
+    takeCall(t)
+    place.call = false
+  }
   if (cmd === 't-plan' && t.step === 'table' && (!arg || Object.hasOwn(councilPlans, arg))) t.plan = arg
   if (cmd === 't-box') {
     settleBox(g, arg)
@@ -2179,7 +2186,7 @@ function redraw() {
   }
   if (g.tale) {
     // A comic that's due plays before the page it opens.
-    const due = !panel && unread(g.tale)
+    const due = !panel && !ringing(g.tale) && unread(g.tale)
     if (due) {
       const t = g.tale, { beats } = comics[due]
       playComic(typeof beats === 'function' ? beats(t) : beats, () => {
@@ -2197,7 +2204,7 @@ function redraw() {
     warm(coming(g))
     ui.innerHTML = aboard(g, place, selectedRanger, { btn, art: (name) => name.startsWith('/') ? name : art(name), gear: icon(Settings) }) +
       (panel ? `<div class="scrim over"><section class="panel">${modal()}</section></div>` : '')
-    ui.querySelector('.aboard')!.scrollTop = top
+    ui.querySelector('.aboard')?.scrollTo(0, top)
     return
   }
   if (panel === 'explore' || panel === 'research') {
