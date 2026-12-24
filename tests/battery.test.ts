@@ -138,7 +138,7 @@ test('An enemy heavy hit disables a system and its repair restores the battery',
   assert.equal(projectBattery(b).us.parts.Weapons.hp, 3)
 })
 
-test('Mantis scars survive station checkpoints and older saves get clean plates', () => {
+test('Kestrel 9 scars survive station checkpoints and older saves get clean plates', () => {
   const g = newGame()
   mark(g.plates, 0, 'Bridge', 2)
   assert.deepEqual(decodeCheckpoint(JSON.stringify(g))?.plates, g.plates)

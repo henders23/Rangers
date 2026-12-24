@@ -189,7 +189,7 @@ const cache = new Map<string, Promise<T.Group>>()
 const objects = new Map<string, T.Group>()
 let mode = '',
   dirty = true
-// The Mantis's good side.
+// Kestrel 9's good side.
 const yaw = 2.18, pitch = 0.345
 const spriteCanvas = document.createElement('canvas')
 spriteCanvas.width = spriteCanvas.height = 128

@@ -160,7 +160,7 @@ export const plights: Record<string, Plight> = {
     saved: 'Small Mercy had blankets ready for all twelve. She’d brought thirteen, in case.',
     lost: 'Small Mercy was hit. The twelve had to be met by somebody else.',
     rammed: 'Small Mercy followed your heading to the end. There were nineteen aboard, and you’ve still got the blankets.',
-    quiet: 'Mantis, we can see your lights. Are you coming, or shall we',
+    quiet: 'Kestrel 9, we can see your lights. Are you coming, or shall we',
   },
 }
 // How long they'll keep asking, how long it takes to see them clear, and what a boat does to a hull.

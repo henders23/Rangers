@@ -23,7 +23,7 @@ The new desktop build was tested at 1280 × 720 in Chromium with software WebGL.
 
 ### The Dead Zone frame pacing
 
-The test starts a fresh duel, boosts Mantis weapons, targets the Harrower reactor and locks all four guns. It measures the intervals between browser animation frames through the result panel, including hull breakup. The two runs below used the same 1280 × 720 Chromium setup with a 60 Hz frame clock, two CPU cores and SwiftShader. The previous build was `ea62468`. Results vary by machine and run.
+The test starts a fresh duel, boosts Kestrel 9 weapons, targets the Harrower reactor and locks all four guns. It measures the intervals between browser animation frames through the result panel, including hull breakup. The two runs below used the same 1280 × 720 Chromium setup with a 60 Hz frame clock, two CPU cores and SwiftShader. The previous build was `ea62468`. Results vary by machine and run.
 
 | Measurement | Previous | Cached scenery and recorded effects |
 | --- | ---: | ---: |
@@ -34,7 +34,7 @@ The test starts a fresh duel, boosts Mantis weapons, targets the Harrower reacto
 | 95th percentile frame time for the full duel | 200.1 ms | 33.3 ms |
 | Frames over 34 ms for the full duel | 245 | 24 |
 
-For a repeat check, run `npm run duel` followed by `python scripts/check-duel.py` with Python Playwright and Chromium installed. This optional check supplies the saved HTML to a fresh browser, blocks further requests and verifies that the duel plays recorded audio without oscillator tones. It reports timing separately for firing and destruction. Also check mute, resume and restart by hand. A new duel should restore full shields and clear the debris while keeping Mantis scars.
+For a repeat check, run `npm run duel` followed by `python scripts/check-duel.py` with Python Playwright and Chromium installed. This optional check supplies the saved HTML to a fresh browser, blocks further requests and verifies that the duel plays recorded audio without oscillator tones. It reports timing separately for firing and destruction. Also check mute, resume and restart by hand. A new duel should restore full shields and clear the debris while keeping Kestrel 9 scars.
 
 ### Earlier build checks
 

@@ -293,7 +293,7 @@ export function resolve(
     lines.push(...fallout(g, m.id), ...overheads(g, m.reward + share))
     if (model && captured) {
       const ship = commission(g, model, fraction)
-      record(g, callSign(ship) + (ship.active ? ' assigned to Mantis.' : ' held in reserve.'))
+      record(g, callSign(ship) + (ship.active ? ' assigned to Kestrel 9.' : ' held in reserve.'))
       g.credits += prizeBonus
       record(g, captured + ' captured. +' + prizeBonus + ' CR salvage.')
     }
