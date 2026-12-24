@@ -20,6 +20,8 @@ import {
   detail,
   fire,
   flightTime,
+  onClock,
+  pace,
   incoming,
   gunPower,
   power,
@@ -175,7 +177,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
     a[2].setAttribute('d', 'M-6 -14H-14V-6 M6 -14H14V-6 M14 6V14H6 M-6 14H-14V6')
   }
   const loadout = arsenal.map((w, i) => {
-    if (!b) return w
+    if (!b) return { ...w, seconds: Math.round(10 * onClock(w.seconds)) / 10 }
     const speed = (b.speed * b.power[0]) / 2
     const seconds = i === 0 ? b.kit.main.time * 0.75 : i === 2 ? b.kit.reload : w.seconds
     const tip =
@@ -184,7 +186,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
         : i === 2
           ? 'Bypasses shields. ' + b.kit.torpedo + ' hull and 2 system damage. Ammunition is limited.'
           : w.tip
-    return { ...w, tip, seconds: Math.round((10 * seconds) / speed) / 10 }
+    return { ...w, tip, seconds: Math.round((10 * onClock(seconds)) / speed) / 10 }
   })
   const weapons = loadout.map((w, i) => {
     const node = document.createElement('article')
@@ -238,7 +240,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
           top + ' · ' + r.hp + '/' + r.max,
           [
             enemy.braced
-              ? 'Armoured for ' + Math.ceil(enemy.braced) + 's. Target another system.'
+              ? 'Armoured for ' + Math.ceil(onClock(enemy.braced)) + 's. Target another system.'
               : 'Knock out weapons to cancel a heavy salvo.',
             'Disable the generator to collapse the field and stop regeneration.',
             'A breached reactor burns through the hull and slows enemy fire.',
@@ -351,7 +353,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
         set(
           node.querySelector('small')!,
           p.jam > 0
-            ? 'Ion ' + Math.ceil(p.jam) + 's'
+            ? 'Ion ' + Math.ceil(onClock(p.jam)) + 's'
             : danger
               ? 'Incoming'
               : !side && own?.deck.damage[i].kind && !own.deck.teams.includes(i)
@@ -679,7 +681,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
       effects()
       if (finishTime >= 3.45) showPanel(false)
     } else if (!duel.paused && !duel.result && !help) {
-      const events = advance(duel, Math.min(0.25, (now - last) / 1000))
+      const events = advance(duel, Math.min(0.25, (now - last) / 1000) * pace)
       for (const e of events) event(e)
       if (duel.result) {
         destruction(duel.result === 'Victory' ? 1 : 0)

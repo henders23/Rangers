@@ -298,7 +298,7 @@ export const lessons: Record<Drill, Lesson[]> = {
     },
     {
       title: 'Straight through',
-      text: 'They’ve got the shield back up. Fire a missile. It goes straight through. Count your rounds, though. Ion blasts also get through and jam a system for five seconds.',
+      text: 'They’ve got the shield back up. Fire a missile. It goes straight through. Count your rounds, though. Ion blasts also get through and jam a system for eight seconds.',
       spot: ['.weapon:nth-child(3) .fire'],
       allow: ['fireGun:2'],
       begin: ({ battle: b }) => {

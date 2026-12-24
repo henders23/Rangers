@@ -102,7 +102,7 @@ export const plans: Record<string, Plan> = {
   cold: {
     who: Sira, title: 'Drift in cold',
     line: 'Engines off, lights off. They’ll take us for another wreck. People do.',
-    gain: 'Enemy guns start 5 seconds late', cost: 'Your shields start 1 down',
+    gain: 'Enemy guns start 8 seconds late', cost: 'Your shields start 1 down',
     minds: [Dutch, 'And when they notice? We’re a wreck with no shields up.'],
     after: 'Kestrel 9 goes dark and drifts in between the dead ships. Something bumps along the hull. Nobody says what.',
   },
