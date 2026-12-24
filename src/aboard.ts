@@ -1,7 +1,7 @@
 import { maxHull, upgrades, type Campaign, type Upgrade } from './campaign.ts'
 import { ransom } from './conduct.ts'
 import { folk, lockers, quip, scene, topic, waiting, type Line } from './mess.ts'
-import { portrait } from './pages.ts'
+import { view } from './pages.ts'
 import { equipment, kit, profiles, ranks, recovery, stats } from './roster.ts'
 import { weapons } from './soldierMotion.ts'
 import { aftermath, chapters, choices as ninety, last, setbacks, type Told } from './missions.ts'
@@ -33,7 +33,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
   const head = (text: string) => `<h1 class="head">${text}</h1>`
   const shot = (picture: string, inside: string, cls = '') => `<section class="shot ${cls}">${picture}${inside}</section>`
   // One frame: a face, a balloon and a name.
-  const frame = ([who, line]: Line, tag = typeof who === 'number' ? called(who) : who) => shot(portrait(who) ? image(portrait(who), typeof who === 'number' ? 'm' + who : '') : '', `<div class="words">${says(line)}</div><span class="tagged">${tag}</span>`)
+  const frame = ([who, line]: Line, tag = typeof who === 'number' ? called(who) : who) => shot(view(who, line) ? image(view(who, line), view(who, line) === 'who' + who ? 'm' + who : '') : '', `<div class="words">${says(line)}</div><span class="tagged">${tag}</span>`)
   const strip = (lines: Line[]) => `<div class="spread n${lines.length}">${lines.map((l) => frame(l)).join('')}</div>`
   // Whatever there is to press runs along the bottom of the page.
   const foot = (text: string, buttons: string) => `<div class="answers">${text ? `<p>${text}</p>` : ''}${buttons}</div>`
