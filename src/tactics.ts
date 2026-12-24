@@ -2,7 +2,7 @@ import { sideJobs } from './sidejobs.ts'
 import { like, signatures } from './signature.ts'
 import { quits, role as adjuster, type Habit } from './rival.ts'
 import { deckPlan, setPieces, shockDamage, strikeTeam, raidWave, waveRound, type Raid, type StoryPlan } from './operations.ts'
-import { equipEnemy, staff, missionForce, shipForce, type Body, type Force, type Faction } from './opposition.ts'
+import { equipEnemy, staff, shipForce, type Body, type Force, type Faction } from './opposition.ts'
 import { fieldCells, fieldWidth, heightAt, installField, passable, type Battlefield, type Site } from './battlefield.ts'
 import { blastPlan } from './blast.ts'
 import type { Talent } from './training.ts'
@@ -217,14 +217,6 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
 // How much an execution costs everyone else on the deck.
 export const horror = 10
 export const earshot = 9
-export function extraction(kits: boolean, roster: Roster) {
-  const t = deploy(true, kits, roster)
-  t.extraction = true
-  t.objective = 22
-  t.limit = 9
-  t.log = 'Find the engineer at the gold marker. Return to the green airlock.'
-  return t
-}
 export type Tactical = ReturnType<typeof deploy>
 // Bridge consoles are walkable. A Ranger can operate one from the tile or an adjacent tile.
 const layouts = {
@@ -1401,61 +1393,8 @@ export function endTurn(t: Tactical, random = Math.random) {
   )
 }
 
-// Authored layouts keep the same interaction rules as patrol and boarding decks.
-// Where each story job happens, and a layout that changes with the day.
-export function storySite(id: string, rescues: number): Site {
-  if (id.startsWith('lifeline-')) return (['hangar', 'lab', 'station', 'wreck'] as const)[rescues % 4]
-  return id === 'witness' ? 'wreck' : id === 'sanctuary' || id === 'levy' ? 'outpost' : ['rescue', 'voices'].includes(id) ? 'lab' : id === 'errand' ? 'marigold' : id === 'ledger' ? 'counting' : id === 'heir' ? 'foundry' : 'station'
-}
 export const daySeed = (id: string, day: number) => {
   let h = 2166136261 ^ day
   for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619)
   return (h ^ (h >>> 13)) >>> 0
-}
-export function storyDeck(id: string, kits: boolean, roster: Roster) {
-  const rescue = id === 'witness' || id === 'ledger' || id === 'levy' || id.startsWith('lifeline-')
-  const t = rescue ? extraction(kits, roster) : deploy(id === 'rescue', kits, roster)
-  t.force = missionForce(id, roster.rescues)
-  t.tier = tiers[id]
-  if (Object.hasOwn(sideJobs, id)) t.chore = id
-  if (['sanctuary', 'errand', 'signal'].includes(id)) t.limit = id === 'signal' ? 11 : 10
-  const maps: Record<string, number[]> = {
-    voices: [2, 5, 12, 17, 21, 26, 30, 35, 38, 44],
-    witness: [3, 10, 14, 17, 19, 27, 30, 36, 42],
-    sanctuary: [4, 9, 13, 18, 21, 28, 33, 37, 43],
-    errand: [3, 10, 14, 17, 19, 27, 30, 36, 42],
-    ledger: [2, 9, 12, 17, 20, 27, 31, 35, 43],
-    levy: [3, 10, 14, 17, 19, 27, 30, 36, 42],
-    signal: [1, 4, 11, 14, 17, 12, 26, 29, 34, 38, 45],
-  }
-  if (maps[id]) {
-    t.cover = maps[id]
-    t.walls = [t.cover[2], t.cover[5], t.cover[7]]
-    if (id === 'witness' || id === 'ledger' || id === 'levy') t.objective = 37
-    if (id === 'levy') {
-      t.casualty = 'the signaller'
-      t.log = 'Find the signaller at the gold marker. Get back to the shuttle, on the green one.'
-    }
-    if (id === 'ledger') {
-      t.look = 'archive'
-      t.casualty = 'Adair'
-      t.log = 'Find Adair at the gold marker. Get back to the green airlock.'
-    }
-    if (id === 'errand') {
-      t.look = 'lodgings'
-      t.objective = 37
-      t.green = 'Docker'
-    }
-    if (id === 'signal') {
-      t.post = true
-      t.green = 'Operator'
-      t.objective = t.recorder = 0
-    }
-    if (id === 'signal' || id === 'sanctuary') {
-      t.stiff = true
-      t.units.push(unit('Drone 4', 15, 9, true))
-      t.units.slice(3).forEach((u) => (u.hp = u.max = 10))
-    }
-  }
-  return t
 }

@@ -1,7 +1,5 @@
-import { refuses, sway } from './conduct.ts'
-import { choices, helmets, injuries, paints, trainingDefaults, surgeryCost, treatmentCost, validTraining, visors } from './training.ts'
-import { advance } from './frontier.ts'
-import type { Campaign, Mission } from './campaign.ts'
+import { choices, injuries, trainingDefaults, validTraining } from './training.ts'
+import type { Campaign } from './campaign.ts'
 import type { Tactical } from './tactics.ts'
 import { uses } from './signature.ts'
 import { duties, type Duty } from './quarters.ts'
@@ -130,42 +128,6 @@ export const profiles = [
   },
 ]
 export const firstTwelve = 12
-// Who they were before, in as few words as they would use.
-export const pasts = [
-  'Turned a distress call down once, on orders. Hasn’t since.',
-  'Knelt at Palisade, and ran. Shoots for the people who were behind the wall.',
-  'Buried a brother in this job. Still does the crossword he left.',
-  'Stencilled IX-7. A medic’s mind, bolted into a siege frame when they ran short of gunners. It still counts the wounded.',
-  'Smuggled medicine through four blockades. Charged for three.',
-  'Somebody took its orders out and left the rest running.',
-  'Thirty years clearing Patrol mines. She laid most of them.',
-  'Champion of a regiment that has asked him never to say so.',
-  'A chaplain unit. The faith was discontinued. The chaplain wasn’t.',
-  'Broke the customs story from inside the Patrol. It cost her the uniform.',
-  'Raider. You took him alive, and he’s still working out why.',
-  'Cargo loader, serial 87. Nobody told it what happened to the other 86.',
-  'Dock marine. Told to guard a door, and guarded a different one.',
-  'Kept the books for both sides of a war. Reported it as a mistake.',
-  'Commanded a Krell fleet until there wasn’t one.',
-]
-// Six more people who might carry a gun for you, once you’ve given them a reason.
-type Rumour = { met: (g: Campaign) => boolean; rumour: string; sign: string }
-const done = (id: string) => (g: Campaign) => g.completed.includes(id)
-export const leads: Record<number, Rumour> = {
-  6: { met: done('line'), rumour: 'There’s a bomb disposal officer drinking on her own at Palisade. Hold the line there, and she might look up.',
-    sign: 'I’ve got all my fingers. In this trade that’s the whole CV.' },
-  7: { met: done('rescue'), rumour: 'There’s a Veyri swordsman at the survey yard who put his blade down in the middle of a job and walked. Finish the survey rescue, and he might want to know who you are.',
-    sign: 'I am told your doctor disapproves of killing. Good. Somebody should.' },
-  8: { met: done('relay'), rumour: 'A chaplain has been riding the freighters since its church closed. It asks about Relay Seven.',
-    sign: 'I have no god to recommend. I can stand in front of you.' },
-  9: { met: done('gate'), rumour: 'An officer’s been leaking customs manifests to the ports. She’ll need somewhere to go once the gate’s open.',
-    sign: 'They took my rank and left me the radio. That was careless.' },
-  10: { met: (g) => g.conduct.prisoners >= 3 || done('voices')(g), rumour: 'There’s a kid in the brig who keeps offering to help. Take three prisoners alive, or wait until the brig’s full.',
-    sign: 'You could’ve shot me. I’ve thought about it a lot. You could’ve, though.' },
-  11: { met: done('prize'), rumour: 'The Warden’s hold has a loader in it that never stopped working. Take the ship and ask it to.',
-    sign: 'LOAD. CARRY. HOLD. WHICH ONE IS THIS.' },
-}
-export const met = (g: Campaign, id: number) => id < firstTwelve && (!leads[id] || g.roster.members[id].hired || leads[id].met(g))
 // IDs 0–3 also occur in the original single-slot checkpoints.
 export const kit = [
   { name: 'Service suit', description: 'Standard protection', cost: 0 },
@@ -184,9 +146,6 @@ export const ranks = [
   { name: 'Lieutenant', xp: 180 },
   { name: 'Second', xp: 300 },
 ]
-// A small ship has room for so many officers. Somebody always misses out.
-export const posts = [99, 99, 99, 2, 1]
-export const pay = [0, 0, 60, 150, 300]
 
 export function newRoster() {
   return {
@@ -214,47 +173,6 @@ export const rank = (m: Member) => m.rank
 export const eligible = (m: Member) => ranks.findLastIndex((r) => m.xp >= r.xp)
 // What each of them is like in charge. The Second’s way of doing it covers the whole team.
 export type Lead = '' | 'front' | 'care' | 'plan' | 'stores'
-export const leadership: Record<Exclude<Lead, ''>, { name: string; detail: string }> = {
-  front: { name: 'Leads from the front', detail: 'Everyone else gets 5 aim while they’re standing' },
-  care: { name: 'Looks after people', detail: 'Everyone else starts with 2 more HP' },
-  plan: { name: 'Thinks ahead', detail: 'Enemy reinforcements arrive a round late' },
-  stores: { name: 'Packs for everyone', detail: 'Everyone else carries a second grenade' },
-}
-export const vacancies = (r: Roster, level: number) => posts[level] - r.members.filter((m) => m.rank === level).length
-export const duePromotion = (g: Campaign, id: number) => {
-  const m = g.roster.members[id]
-  return m.hired && eligible(m) > m.rank && vacancies(g.roster, m.rank + 1) > 0
-}
-// Anyone with a longer record who watches the post go to somebody else.
-export function overlooked(g: Campaign, id: number) {
-  const { members } = g.roster, level = members[id].rank + 1
-  if (level < 3) return []
-  const out = members.flatMap((m, i) => (i !== id && m.hired && m.rank < level && eligible(m) >= level ? [i] : []))
-  // Once the last post goes, the next in line feels it too. There's only ever one of those.
-  const next = vacancies(g.roster, level) === 1 ? out.toSorted((a, b) => members[b].xp - members[a].xp)[0] : -1
-  return out.filter((i) => i === next || members[i].xp > members[id].xp)
-}
-export function promote(g: Campaign, id: number) {
-  const m = g.roster.members[id]
-  if (!m || !duePromotion(g, id) || g.credits < pay[m.rank + 1]) return
-  const passed = overlooked(g, id)
-  m.rank++
-  g.credits -= pay[m.rank]
-  if (m.rank >= 3) sway(g.conduct, id, 1)
-  for (const i of passed) sway(g.conduct, i, -1)
-  g.log.unshift('Day ' + g.day + '  /  ' + profiles[id].name + (m.rank === 4 ? ' is second in command.' : ' made ' + ranks[m.rank].name.toLowerCase() + '.') +
-    (passed.length ? ' ' + passed.map((i) => profiles[i].name).join(' and ') + ' heard about it from somebody else.' : ''))
-  return passed
-}
-// Taking them back is quick. It isn’t forgotten.
-export function relieve(g: Campaign, id: number) {
-  const m = g.roster.members[id]
-  if (!m?.hired || m.rank < 3) return
-  m.rank = 2
-  m.path = m.path.slice(0, 2)
-  sway(g.conduct, id, -2)
-  g.log.unshift('Day ' + g.day + '  /  ' + profiles[id].name + ' was relieved of command.')
-}
 const ribbons: [name: string, why: string, won: (m: Member) => boolean][] = [
   ['Deck Ribbon', 'Five sorties', (m) => m.missions >= 5],
   ['Long Watch', 'Fifteen sorties', (m) => m.missions >= 15],
@@ -305,50 +223,6 @@ export function retrain(g: Campaign, id: number) {
   const m = g.roster.members[id]
   if (m?.hired) m.path = []
 }
-export function customize(g: Campaign, id: number, part: 'paint' | 'visor' | 'helmet', value: number) {
-  const m = g.roster.members[id]
-  const options = { paint: paints, visor: visors, helmet: helmets }[part]
-  if (m?.hired && Number.isInteger(value) && options?.[value]) m[part] = value
-}
-export function treat(g: Campaign, id: number) {
-  const m = g.roster.members[id]
-  if (!m?.hired || !m.injury || g.credits < treatmentCost) return
-  g.credits -= treatmentCost
-  m.injury = 0
-}
-// New joints, at a price the Patrol won't cover.
-export function rebuild(g: Campaign, id: number) {
-  const m = g.roster.members[id]
-  if (!m?.hired || !m.scars || g.credits < surgeryCost) return
-  g.credits -= surgeryCost
-  m.scars--
-  m.returns = Math.max(g.day, m.returns) + 3
-  g.log.unshift('Day ' + g.day + '  /  ' + profiles[id].name + ' went under the knife. Back on day ' + m.returns + '.')
-}
-export function hire(g: Campaign, id: number) {
-  const m = g.roster.members[id]
-  if (!m || m.hired || g.credits < profiles[id].cost || refuses(g.conduct, id) || !met(g, id)) return
-  g.credits -= profiles[id].cost
-  m.hired = true
-  // They've been shot at before, just not by your lot. Late hires aren't recruits.
-  const crew = g.roster.members.filter((o) => o.hired && o !== m).map((o) => o.xp).sort((a, b) => a - b)
-  m.xp = Math.max(m.xp, Math.round(crew[crew.length >> 1] * 0.6))
-  g.log.unshift('Day ' + g.day + '  /  ' + profiles[id].name + ' signed on for combat pay.')
-}
-export function assignRanger(g: Campaign, id: number, slot: number) {
-  const { slots, members } = g.roster
-  if (
-    !Number.isInteger(slot) ||
-    slot < 0 ||
-    slot >= 3 ||
-    !members[id]?.hired ||
-    recovery(g, id) ||
-    slots.includes(id)
-  )
-    return
-  // Their berth below decks is still theirs when they get back.
-  slots[slot] = id
-}
 export function equip(g: Campaign, id: number, item: number,
   slot: keyof typeof equipment = item && equipment.weapon.includes(item) ? 'weapon' : 'gear') {
   const m = g.roster.members[id]
@@ -359,14 +233,6 @@ export function equip(g: Campaign, id: number, item: number,
     m.owned.push(item)
   }
   m[slot] = item
-}
-// Days until everybody's out of the infirmary.
-export const bedrest = (g: Campaign) => Math.max(0, ...g.roster.members.map((m) => m.returns - g.day))
-export function rest(g: Campaign, days = 1) {
-  const n = Math.min(days, bedrest(g))
-  if (n < 1) return
-  advance(g, n)
-  g.log.unshift('Day ' + g.day + '  /  Squad rested in port' + (n > 1 ? ' for ' + n + ' days.' : '.'))
 }
 
 // Called once at the end of a ground action, before the campaign advances its day.
@@ -411,21 +277,6 @@ export function settleSquad(g: Campaign, t: Tactical, success: boolean) {
     if (days || promoted) g.log.unshift('Day ' + (g.day + 1) + '  /  ' + line)
   }
   return lines
-}
-export function lifeline(g: Campaign): Mission {
-  return {
-    id: 'lifeline-' + g.roster.rescues,
-    port: g.port,
-    story: 0,
-    title: 'Lifeline',
-    location: 'Dry Dock Nine',
-    enemies: [],
-    reward: 350,
-    briefing:
-      'Bad air, bad hull, and an engineer stuck on the wrong side of it. Page one, by the book. Reach the gold marker and spend 1 AP to pick them up. Bring the carrier to the green airlock on the left and extract. If the carrier goes down, another Ranger can take over.',
-    report:
-      'The engineer’s aboard, swearing, which the medic says is a good sign. There’s another call waiting in Squad command. There’s always another call.',
-  }
 }
 export function migrateRoster(r: Roster) {
   if (!Array.isArray(r?.members)) return

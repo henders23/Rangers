@@ -52,8 +52,6 @@ export const helmets = ['Standard', 'Recon', 'Vanguard']
 export const injuries = [
   ['Fit for duty', ''], ['Joint strain', '−1 tile per move'], ['Impact trauma', '−10 aim'],
 ]
-export const treatmentCost = 100
-export const surgeryCost = 900
 export function trainingDefaults() {
   return { weapon: 0, path: [] as Talent[], paint: 0, visor: 0, helmet: 0, injury: 0, wounds: 0, scars: 0 }
 }
