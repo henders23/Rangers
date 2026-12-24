@@ -1,12 +1,11 @@
 import { pictures, type Look } from './duel/pictures.ts'
 import { arsenal, newDuel, boost, launch, ready as charged, toggleLock, flightTime, stations, type System, type Event as GunEvent } from './duel/combat.ts'
-import { send } from './engineering.ts'
 import { callReady, calls, callsLeft, conn } from './conn.ts'
 import { bonuses, hasBoarders, boardingCost, type DefenseResult } from './command.ts'
 import { forces } from './war.ts'
 import { support } from './frontier.ts'
 import { allyHull, classes, deployed, callSign } from './fleet.ts'
-import { rooms, engineering, maintain, strike } from './engineering.ts'
+import { rooms, engineering, fixTime, maintain, send, strike } from './engineering.ts'
 import { coverTime, patienceTime, plights, ramDamage } from './sidejobs.ts'
 import { relieve, runWing, type Ally } from './wing.ts'
 import { maxHull, maxShield, worn, type Campaign, type Mission, type Ship } from './campaign.ts'
@@ -800,6 +799,12 @@ export function gunOrder(b: Battle, slot:number, lock:boolean) {
     b.paused=false
     dispatch(b,slot,b.index,d.target)
   }
+}
+// What our own crews are doing about a broken system. The deck counts its rooms in `stations` order.
+export function mendingOurs(b: Battle, k: System) {
+  const i = stations.indexOf(k), d = b.deck.damage[i]
+  if (!d.kind) return ''
+  return b.deck.teams.includes(i) ? 'Fixing ' + Math.floor(100 * (1 - d.remaining / fixTime[d.kind])) + '%' : 'Send crew'
 }
 export function priority(b: Battle, i:number){
   if (!b.battery || !stations[i]) return

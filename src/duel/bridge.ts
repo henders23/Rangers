@@ -4,7 +4,7 @@ import markup from './bridge.html?raw'
 import * as mixer from '../audio.ts'
 import { tracer as drawShot } from './ordnance.ts'
 import { mark, type Scar } from './hull.ts'
-import { block, type Battle } from '../battle.ts'
+import { block, mendingOurs, type Battle } from '../battle.ts'
 import { afloat, kestrel } from '../wing.ts'
 import { backdrop } from './backdrop.ts'
 import { damageLayer } from './damage.ts'
@@ -350,14 +350,14 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
         if (node.className !== nextClass) node.className = nextClass
         if (node.getAttribute('aria-pressed') !== String(focus)) node.setAttribute('aria-pressed', String(focus))
         set(node.querySelector('.hp')!, cells(3, p.hp))
+        const mend = !side && own ? mendingOurs(own, k) : ''
         set(
           node.querySelector('small')!,
-          p.jam > 0
+          mend ? mend
+          : p.jam > 0
             ? 'Ion ' + Math.ceil(onClock(p.jam)) + 's'
             : danger
               ? 'Incoming'
-              : !side && own?.deck.damage[i].kind && !own.deck.teams.includes(i)
-                ? 'Send crew'
               : !p.hp
                 ? 'Offline'
                 : !side && focus
@@ -388,7 +388,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
         empty
           ? 'Empty'
           : !online(d.us, 'Weapons')
-            ? 'Offline'
+            ? own && mendingOurs(own, 'Weapons').startsWith('Fixing') ? 'Fixing' : 'Offline'
             : (live ? 'Ready' : pct + '%') + (i === 2 ? ' ×' + d.ammo : ''),
       )
       const supply = node.querySelector<HTMLElement>('.supply')!
