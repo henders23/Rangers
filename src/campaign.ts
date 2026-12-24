@@ -1,3 +1,4 @@
+import type { Look } from './duel/pictures.ts'
 import { newRival } from './rival.ts'
 import { closeJob, contactJob, newContacts } from './contacts.ts'
 import { afterPlan, type Plans } from './council.ts'
@@ -34,6 +35,8 @@ export type Mission = {
   story: number
   reward: number
   enemies: Ship[]
+  // A drawn ship to show for each enemy, by the same index. How she fights still comes from `enemies`.
+  looks?: (Look | undefined)[]
   site?: number
   raid?: Raid
   // A set piece with a deck of its own.

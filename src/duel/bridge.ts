@@ -10,6 +10,7 @@ import { damageLayer } from './damage.ts'
 import { explosions } from './explosions.ts'
 import { profile } from './models.ts'
 import { drawing } from './art.ts'
+import { pictures, type Look } from './pictures.ts'
 import {
   advance,
   arsenal,
@@ -45,10 +46,11 @@ type CampaignBridge = {
   info: () => string
   complete: () => void
 }
-export function mountBridge(host: HTMLElement, control?: CampaignBridge) {
+export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: Look) {
   const root = host.attachShadow({ mode: 'open' })
   root.innerHTML = '<style>' + styles + '</style>' + markup
   const b = control?.b
+  const foe = look ? pictures[look].name : 'Harrower'
   const el = (id: string) => root.getElementById(id)!
   const button = (id: string) => el(id) as HTMLButtonElement
   const game = el('battle')
@@ -456,7 +458,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge) {
       '<b style="color:' +
       (shot.enemy ? '#ff9587' : '#acdfff') +
       '">' +
-      (shot.enemy ? 'Kestrel 9' : (control?.name(current) ?? 'Harrower')) +
+      (shot.enemy ? 'Kestrel 9' : (control?.name(current) ?? foe)) +
       ' / ' +
       e.text +
       '</b>'
@@ -540,7 +542,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge) {
     const result = duel.result
     const report =
       result === 'Victory'
-        ? 'Harrower destroyed. Kestrel 9 holds the Dead Zone.'
+        ? foe + ' destroyed. Kestrel 9 holds the Dead Zone.'
         : 'Kestrel 9 lost. The Synth Collective controls the sector.'
     overlays.innerHTML =
       '<section role="dialog" aria-modal="true" class="modal"><h1>' +
@@ -682,7 +684,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge) {
     loaded = false
     el('load').hidden = false
     const enemy = b?.enemies[index]
-    profile(enemy?.model, control?.light)
+    profile(enemy?.look ?? enemy?.model ?? look, control?.light)
       .then(({ canvas, mask, anchors }) => {
         if (disposed || current !== index) return
         const hulls = el('hulls') as HTMLCanvasElement
@@ -697,6 +699,11 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge) {
           root.querySelector('.theirs')!.append(label)
           hulls.setAttribute('aria-label', 'Kestrel 9 and ' + name + ' in fixed isometric profile')
         }
+        if (look && !control) {
+          root.querySelector('h2')!.textContent = foe
+          root.querySelector('.theirs')!.textContent = foe
+          hulls.setAttribute('aria-label', 'Kestrel 9 and ' + foe + ' in fixed isometric profile')
+        }
         const context = (id: string) => (el(id) as HTMLCanvasElement).getContext('2d')!
         blasts = explosions(game, mask, el('scars') as HTMLCanvasElement, control?.still)
         damage = damageLayer(
@@ -705,6 +712,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge) {
           context('vents'),
           point,
           control ? [control.plates, enemyScars![index]] : undefined,
+          !!(enemy ? enemy.look : look),
         )
         redrawPins()
         loaded = true

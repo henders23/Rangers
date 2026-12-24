@@ -42,7 +42,7 @@ for (const image of ['orbit', 'orbit1', 'orbit2', 'orbit3', 'orbit4', 'orbit5', 
   styles = styles.replace(uses, 'var(--art-' + image + ')') + ':root{--art-' + image + ':url(' + data('image/webp', await readFile('public' + path)) + ')}'
 }
 // Pictures hung inside a 3D scene, and the comic pages.
-const art = { '/dock.webp': data('image/webp', await readFile('public/dock.webp')), ...(await embed('/comic/', '.webp', 'image/webp')) }
+const art = { '/dock.webp': data('image/webp', await readFile('public/dock.webp')), ...(await embed('/comic/', '.webp', 'image/webp')), ...(await embed('/ships/art/', '.webp', 'image/webp')) }
 const icon = data('image/svg+xml', await readFile('public/ranger.svg'))
 const js = app.code.replaceAll('/ranger.svg', icon).replace(/<\/script/gi, '<\\/script')
 const notices = await readFile('public/THIRD-PARTY.txt', 'utf8')
