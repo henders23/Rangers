@@ -240,7 +240,7 @@ Your own rank rises with the ship's record, from captain to rear admiral. Each s
 
 | Department | First candidate | Second candidate |
 | --- | --- | --- |
-| Engineering | Mara Holt speeds up compartment repairs | Brass-6 increases shield capacity |
+| Engineering | Sara Munoz speeds up compartment repairs | Brass-6 increases shield capacity |
 | Medical | Elias Reed prevents crew losses | Saeli raises Ranger health on every deck |
 | Weapons | Petra Shaw makes the guns charge faster | Korr increases torpedo damage |
 | Science | Prism takes one shield off each enemy at the start | Jun Park makes your ship harder to hit |

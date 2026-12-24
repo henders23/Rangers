@@ -89,7 +89,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
   function news() {
     const n = t.news!, job = sideJob(n.job), sold = t.box === 'sold'
     const sums = `<section class="sheeted sums"><h2>What it cost</h2>
-      <p><b>The ship.</b> Hull ${n.hull} of ${maxHull(g)}. ${n.job === 'offer' && sold ? 'There’s Synth plate over the worst of it. It doesn’t match. Nothing does.' : n.hull < maxHull(g) ? 'Holt’s got a list. It’s on the back of another list.' : 'Not a scratch. Holt’s gone to look for one.'}</p>
+      <p><b>The ship.</b> Hull ${n.hull} of ${maxHull(g)}. ${n.job === 'offer' && sold ? 'There’s Synth plate over the worst of it. It doesn’t match. Nothing does.' : n.hull < maxHull(g) ? 'Munoz’s got a list. It’s on the back of another list.' : 'Not a scratch. Munoz’s gone to look for one.'}</p>
       ${n.hurt.map((i) => `<p><b>${profiles[i].name}</b> took a bad one. ${i ? 'Back after one job.' : 'Says he’s fine. He’s not fine, but he’s coming.'}</p>`).join('')}
       ${n.prisoners ? `<p><b>Prisoners.</b> ${n.prisoners}, handed in at Halfway for ${cr(n.prisoners * ransom)}.</p>` : ''}
       <p><b>Paid.</b> ${n.won ? `${cr(n.pay)}, less ${cr(n.wages)} in wages.` : 'Nothing.'}</p>
@@ -99,7 +99,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
     if (n.job === 'offer') return sold
       ? told('Paid in full', 'scene-seal', 'A shuttle with no markings came for it. The man who signed had very clean gloves.', [
           { who: Juno, says: 'They paid us not to look. So I looked at the paperwork, Captain. There isn’t any.' },
-          { art: 'scene-auction', note: 'Holt had the plate on before the shuttle was out of sight. She didn’t ask where it came from, and she told you that she hadn’t asked.' },
+          { art: 'scene-auction', note: 'Munoz had the plate on before the shuttle was out of sight. She didn’t ask where it came from, and she told you that she hadn’t asked.' },
           { who: Brack, says: 'It’s a box. We’ve all got rent.' },
         ])
       : told('Forty seconds', 'scene-relay', 'The first thirty-eight are a man reading out cargo weights. Then he says, “That’s odd. It’s gone quiet.”', [
@@ -110,7 +110,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
     if (!job) return n.job === 'tale-hull'
       ? told('That went badly', 'scene-witness', 'You got back over the gap with everybody you went with, which is the only thing that went right. The box is still in there.',
           [{ who: Teller, says: 'They’ll walk. Give me an hour. Then you can go and be stupid again.' }])
-      : told('That went badly', 'scene-gate', 'You broke off and hid behind a dead freighter while Holt put the fires out. They haven’t left. Neither has the convoy.',
+      : told('That went badly', 'scene-gate', 'You broke off and hid behind a dead freighter while Munoz put the fires out. They haven’t left. Neither has the convoy.',
           [{ who: Teller, says: 'Nobody’s dead. I checked twice, because it seemed unlikely.' }])
     return told(n.won ? job.title : 'Not today', job.art, n.won ? job.report : 'You came home without it. The job’s still on the wall if you want it.',
       [{ who: job.who, says: n.won ? thanks[job.id] : 'It’ll keep. Probably.' }])
@@ -198,7 +198,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
   }
   function workshop() {
     const need = maxHull(g) - g.hull, can = Math.min(need, Math.floor(g.credits / 3))
-    return page('workshop', `<section class="shot window">${head('Workshop')}${says((need > 40 ? 'She’s got holes in her, Captain. I’ve put a mattress in one. It isn’t a good mattress.' : need ? 'Mind the floor. Some of it’s new. Some of it isn’t floor.' : 'Nothing’s falling off. I don’t like it. It’s never nothing.') + '<em>Mara Holt, from the pipe</em>')}</section>
+    return page('workshop', `<section class="shot window">${head('Workshop')}${says((need > 40 ? 'She’s got holes in her, Captain. I’ve put a mattress in one. It isn’t a good mattress.' : need ? 'Mind the floor. Some of it’s new. Some of it isn’t floor.' : 'Nothing’s falling off. I don’t like it. It’s never nothing.') + '<em>Sara Munoz, from the pipe</em>')}</section>
       <div class="drawers"><section class="sheeted hull"><div><small>Hull</small><h2>${g.hull} of ${maxHull(g)}</h2><div class="gauge"><i style="width:${(100 * g.hull) / maxHull(g)}%"></i></div><p>It’s 3 CR a point, and she stops when the money does.</p></div>${btn('t-fix', need ? can ? 'Patch ' + can + ' · ' + cr(can * 3) : 'Can’t afford a plate' : 'Nothing to patch', 'go', !can)}</section>
       ${(Object.keys(upgrades) as Upgrade[]).map((k) => {
         const max = g.level[k] >= top, price = refit(g, k)
@@ -215,7 +215,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
 }
 const parts: Record<Upgrade, [string, string]> = {
   armor: ['More plate', '+30 hull. It’s off three different navies and a hotel.'],
-  guns: ['Faster loaders', 'Guns load 15% faster. Holt says don’t ask what was in the way before.'],
+  guns: ['Faster loaders', 'Guns load 15% faster. Munoz says don’t ask what was in the way before.'],
   shield: ['Another shield coil', '+1 shield. It runs off the kettle’s circuit. You can’t have both.'],
 }
 const thanks: Record<string, string> = {
