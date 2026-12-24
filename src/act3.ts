@@ -69,7 +69,7 @@ export const price: Beat[] = [
 
 // Mission 8, on the way in.
 export const ringcity: Beat[] = [
-  { picture: 'scene-rangers', caption: ['Castigon Ring.', 'Two million people, forty guns and one very good hotel.'] },
+  { picture: 'world-ring', caption: ['Castigon Ring.', 'Two million people, forty guns and one very good hotel.'] },
   { cast: [Moth, Dutch], lines: [
     [Moth, 'Castigon? Isn’t that where our door’s from?'],
     [Dutch, 'Nobody mention the door, love.'],
@@ -124,7 +124,7 @@ export const bargain: Beat[] = [
 
 // Mission 9, on the way in.
 export const drift = (pact: 'shared' | 'lent'): Beat[] => [
-  { picture: 'scene-toll', caption: ['The Citadel-Drift.', 'The oldest Krell fortress there is.', 'Somebody’s playing a drum in it.'] },
+  { picture: 'world-drift', caption: ['The Citadel-Drift.', 'The oldest Krell fortress there is.', 'Somebody’s playing a drum in it.'] },
   pact === 'lent'
     ? { cast: [Grist, Teller], lines: [
       [Grist, 'I am back. They asked me for the number.'],

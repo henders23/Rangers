@@ -28,15 +28,17 @@ const Brack = 0, Teller = 2, Juno = 9
 const called = (id: number) => (id ? profiles[id].name : 'Captain Brack')
 
 // One picture each, and never the same one twice on a page.
-function facing(lines: Line[]) {
+function facing(lines: Line[], away: string[] = []) {
   const used: string[] = []
-  for (const [who, line] of lines) used.push(view(who, line, used) ?? '')
+  for (const [who, line] of lines) used.push(view(who, line, [...away, ...used]) ?? '')
   return used
 }
+// Grist’s in the background of these, and can’t be while it’s on loan.
+const lent = (g: Campaign) => (boarders(g.tale!).includes(3) ? [] : ['brack4', 'teller1'])
 // The pictures the next page wants, so they're in before you turn it.
 export function coming(g: Campaign) {
   const t = g.tale!, c = chapters[t.mission]
-  const faces = t.step === 'table' ? c.plans.flatMap((id) => [view(plans[id].who, plans[id].line), view(...plans[id].minds)]) : waiting(t).flatMap((id) => [...facing(scene(id, t)?.lines ?? []), view(Number(id), doing[Number(id)] ?? '')])
+  const faces = t.step === 'table' ? c.plans.flatMap((id) => [view(plans[id].who, plans[id].line), view(...plans[id].minds)]) : waiting(t).flatMap((id) => [...facing(scene(id, t)?.lines ?? [], lent(g)), view(Number(id), doing[Number(id)] ?? '')])
   return [...new Set([c.picture, c.gap.picture, c.hard?.picture, 'mess', ...faces])].filter((name): name is string => !!name)
 }
 export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear }: Tools) {
@@ -48,8 +50,8 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
   const head = (text: string) => `<h1 class="head">${text}</h1>`
   const shot = (picture: string, inside: string, cls = '') => `<section class="shot ${cls}">${picture}${inside}</section>`
   // One frame: a face, a balloon and a name.
-  const frame = ([who, line]: Line, tag = typeof who === 'number' ? called(who) : who, face = view(who, line)) => shot(face ? image(face, face === 'who' + who ? 'm' + who : '') : '', `<div class="words">${says(line)}</div><span class="tagged">${tag}</span>`)
-  const strip = (lines: Line[]) => `<div class="spread n${lines.length}">${facing(lines).map((face, i) => frame(lines[i], undefined, face)).join('')}</div>`
+  const frame = ([who, line]: Line, tag = typeof who === 'number' ? called(who) : who, face = view(who, line, lent(g))) => shot(face ? image(face, face === 'who' + who ? 'm' + who : '') : '', `<div class="words">${says(line)}</div><span class="tagged">${tag}</span>`)
+  const strip = (lines: Line[]) => `<div class="spread n${lines.length}">${facing(lines, lent(g)).map((face, i) => frame(lines[i], undefined, face)).join('')}</div>`
   // Whatever there is to press runs along the bottom of the page.
   const foot = (text: string, buttons: string) => `<div class="answers">${text ? `<p>${text}</p>` : ''}${buttons}</div>`
 
@@ -132,7 +134,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
     const next = waiting(t)[0], who = next === 'supper' ? next : at.talk < 0 ? '' : String(at.talk)
     const chat = scene(who, t)
     // Between talks, the page is whoever's sat there next.
-    const sat = next && next !== 'supper' ? Number(next) : -1, seat = view(sat, doing[sat] ?? '')
+    const sat = next && next !== 'supper' ? Number(next) : -1, seat = view(sat, doing[sat] ?? '', lent(g))
     if (!chat) return page('decided', shot(image(sat < 0 || !seat ? 'mess' : seat, sat < 0 || !seat ? '' : seat.startsWith('who') ? 'sat close' : 'sat'), head('The mess') + cap(doing[sat] ?? 'Everybody’s said what they’ve got to say. There’s still washing up.', 'low'), 'big') +
       foot('', next ? btn('t-talk:' + next, 'Sit with ' + profiles[Number(next)].name, 'go') : btn('t-tab:jobs', 'See the jobs', 'go')))
     const reply = chat.replies[at.said]

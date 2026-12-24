@@ -14,21 +14,21 @@ export const chapters: Record<number, Chapter> = {
   7: {
     title: 'The Dying Star-Forge', gist: 'Vohn knows where the black ships go to be mended.', first: 'tale-siege', second: 'tale-forge',
     council: 'One lot’s inside, one lot’s outside, and we need to knock on the door.',
-    picture: 'scene-muster', plans: ['aloud', 'thread', 'sheet'],
-    gap: { name: 'The forge', title: 'The furnace deck', picture: 'scene-heir', go: 'Take the squad down', text: 'There’s black glass in the reactor controls. Break it before the whole place goes up.' },
-    hard: { name: 'The price', title: 'There is a form', picture: 'scene-auction', text: 'The Synths will fight for you. They want something for it.', plea: [Grist, 'I could be lent, Captain. I have been lent before. It is how I got the gun.'] },
+    picture: 'forgewindow', plans: ['aloud', 'thread', 'sheet'],
+    gap: { name: 'The forge', title: 'The furnace deck', picture: 'assessor', go: 'Take the squad down', text: 'There’s black glass in the reactor controls. Break it before the whole place goes up.' },
+    hard: { name: 'The price', title: 'There is a form', picture: 'assessor', text: 'The Synths will fight for you. They want something for it.', plea: [Grist, 'I could be lent, Captain. I have been lent before. It is how I got the gun.'] },
   },
   8: {
     title: 'The Crumbling Ring-City', gist: 'Admiral Wray will talk. Her own city’s about to shoot her.', first: 'tale-city', second: 'tale-grid',
     council: 'Pell’s got the grid key, and Wray’s eight minutes out. How do we get in?',
-    picture: 'scene-rangers', plans: ['uniform', 'lift', 'stairs'],
+    picture: 'world-ring', plans: ['uniform', 'lift', 'stairs'],
     gap: { name: 'The guns', title: 'Two still awake', picture: 'scene-gate', go: 'Get in the way', text: 'Wray’s fleet is nearly here. Two of the city’s guns haven’t heard that it’s over.', ship: true },
     hard: { name: 'The bargain', title: 'Page two', picture: 'order', text: 'Wray wants her name cleared. Juno’s got the page with her name on it.', plea: [Vohn, 'Six thousand of mine. Choose your words with care, Captain.'] },
   },
   9: {
     title: 'Into the Citadel-Drift', gist: 'The Krell have started attacking everybody. Even each other.', first: 'tale-escort', second: 'tale-hall',
     council: 'We’ve got a small ship full of diplomats, and a minefield. Suggestions?',
-    picture: 'scene-toll', plans: ['song', 'wake', 'close'],
+    picture: 'world-drift', plans: ['song', 'wake', 'close'],
     gap: { name: 'The War-Hall', title: 'The drum', picture: 'scene-voices', go: 'Take the squad in', text: 'Whoever’s on that drum is driving them all mad. The drummer’s upstairs.', tip: 'Nobody has to beat the whole hall. <b>Stop the drummer.</b>' },
     hard: { name: 'The weak link', title: 'Fuel for two', picture: 'chart', text: 'You can get two of them ready in time. The third one will turn up late.', plea: [Sira, 'I’ve done it four ways. It never comes out at three.'] },
   },
@@ -105,7 +105,8 @@ export const friends: Record<string, Friend[]> = {
   'tale-pilgrims': [delivery, counted, uncounted],
   'tale-grid': [delivery, counted, uncounted],
   'tale-lamps': [delivery, counted, uncounted],
-  'tale-escort': [{ name: 'Best Manners', look: 'directorate-picket', hull: 24, pace: 0.9 }, counted, uncounted, { ...slate, owed: 'cleared' }],
+  // The cutter's last, so she stays with you unless there's nobody else.
+  'tale-escort': [counted, uncounted, { ...slate, owed: 'cleared' }, { name: 'Best Manners', look: 'directorate-picket', hull: 24, pace: 0.9 }],
   'tale-strays': [{ ...synths, owed: 'fuel-synths' }, { ...slate, owed: 'fuel-humans' }, { name: 'Grave Debt', look: 'krell-dread-fortress', hull: 44, pace: 1, owed: 'fuel-krell' }],
 }
 export const storyDecks: Record<string, StoryPlan> = {
@@ -116,7 +117,7 @@ export const storyDecks: Record<string, StoryPlan> = {
 export const moreJobs: Record<string, Job> = {
   // After Mission 7.
   'tale-shift': {
-    ...base, id: 'tale-shift', title: 'Night Shift', location: 'The Star-Forge', reward: 800, who: AX4, kind: 'Paid work', art: 'scene-heir',
+    ...base, id: 'tale-shift', title: 'Night Shift', location: 'The Star-Forge', reward: 800, who: AX4, kind: 'Paid work', art: 'forgewindow',
     gist: 'The forge’s night shift is still building black ships.',
     ask: 'The night shift has not been told that it is over. They are very keen. I respect that.',
     minds: [Moth, 'Can’t we just tell them?'], gain: '',
@@ -124,7 +125,7 @@ export const moreJobs: Record<string, Job> = {
   },
   'tale-pilgrims': {
     ...base, id: 'tale-pilgrims', title: 'Clean Hands', location: 'Off the Star-Forge', reward: 1000, enemies: ['raider', 'raider', 'raider'], looks: ['directorate-cruiser', 'directorate-picket', 'directorate-picket'],
-    who: Sira, kind: 'Paid work', art: 'scene-gate',
+    who: Sira, kind: 'Paid work', art: 'clement',
     gist: 'Brother Clement’s lot have come back with soap.',
     ask: 'The Clean Hands are back. They’ve got three ships, and they’re singing. I hate the singing.',
     minds: [Teller, 'I like a hymn.'], gain: '',
@@ -172,7 +173,7 @@ export const moreJobs: Record<string, Job> = {
   },
   'tale-strays': {
     ...base, id: 'tale-strays', title: 'Strays', location: 'The Citadel-Drift', reward: 1150, enemies: ['alien', 'alien', 'alien'], looks: ['krell-blood-fang', 'krell-ironclad', 'krell-blood-fang'],
-    who: Hask, kind: 'Paid work', art: 'scene-toll',
+    who: Hask, kind: 'Paid work', art: 'world-drift',
     gist: 'Three Krell ships can still hear the drum.',
     ask: 'The drum has stopped. Three ships are still marching to it. Somebody should stop them kindly.',
     minds: [Vohn, 'Or quickly.'], gain: '',
@@ -225,9 +226,9 @@ export const decisions: Record<number, Decision> = {
 
 const lentGrist = 'Grist, on the radio'
 export const aftermath: Record<string, Told> = {
-  shared: { title: 'A quarter', picture: 'scene-auction', text: 'You signed in nine places. The Synths have never had a partner before.',
+  shared: { title: 'A quarter', picture: 'assessor', text: 'You signed in nine places. The Synths have never had a partner before.',
     lines: [[Tally, 'They have asked if it is a quarter before wages, or after. I am so proud.'], [Grist, 'You could have lent me. Thank you for not lending me.']] },
-  lent: { title: 'On loan', picture: 'scene-heir', text: 'Grist packed the ward book and a clean cloth. It didn’t take long.',
+  lent: { title: 'On loan', picture: 'assessor', text: 'Grist packed the ward book and a clean cloth. It didn’t take long.',
     lines: [[Grist, 'I have left you a list of who limps. Please look after them.'], [Teller, 'If they put so much as a scratch on it, I’m going over there.']] },
   cleared: { title: 'Not her fault', picture: 'scene-relay', text: 'You read it out on every channel. Nobody aboard has said much since.',
     lines: [[wray, 'Thank you, Captain. It wasn’t true, was it? No. Thank you anyway.'], [Vohn, 'You lied well. I will remember that you can.']] },
@@ -242,10 +243,10 @@ export const aftermath: Record<string, Told> = {
 }
 export const setbacks: Record<string, Told> = {
   'tale-siege': { title: 'That went badly', picture: 'scene-gate', text: 'Both sides cheered when you left. It’s the first thing they’ve agreed on.', lines: [[Sira, 'Give me an hour. I’ll find a better gap.']] },
-  'tale-forge': { title: 'That went badly', picture: 'scene-heir', text: 'Everybody’s out, and lightly cooked. The glass is still in there.', lines: [[Teller, 'Burns on all of you. Drink that. Now drink the other one.']] },
-  'tale-city': { title: 'That went badly', picture: 'scene-rangers', text: 'You’re back at the bottom of the stairs. Wray’s going round again.', lines: [[Yale, 'I know another way up. It’s worse.']] },
+  'tale-forge': { title: 'That went badly', picture: 'forgewindow', text: 'Everybody’s out, and lightly cooked. The glass is still in there.', lines: [[Teller, 'Burns on all of you. Drink that. Now drink the other one.']] },
+  'tale-city': { title: 'That went badly', picture: 'world-ring', text: 'You’re back at the bottom of the stairs. Wray’s going round again.', lines: [[Yale, 'I know another way up. It’s worse.']] },
   'tale-grid': { title: 'That went badly', picture: 'scene-seal', text: 'You’re behind the hotel, on fire. The guns are looking for you.', lines: [['Munoz, on the radio', 'I need ten minutes and another door.']] },
-  'tale-escort': { title: 'That went badly', picture: 'scene-toll', text: 'You pulled the cutter out backwards. The diplomats have been sick.', lines: [[rusk, 'I’d like it noted that I’m still volunteering.']] },
+  'tale-escort': { title: 'That went badly', picture: 'world-drift', text: 'You pulled the cutter out backwards. The diplomats have been sick.', lines: [[rusk, 'I’d like it noted that I’m still volunteering.']] },
   'tale-hall': { title: 'That went badly', picture: 'scene-voices', text: 'Everybody got out. The drum hasn’t missed a beat.', lines: [[Hask, 'Cotton wool, Captain. In both ears. Then we go again.']] },
 }
 

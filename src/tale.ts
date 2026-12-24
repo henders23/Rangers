@@ -409,7 +409,7 @@ export const boons: Record<number, { health?: number; move?: number; range?: num
 
 const share = 0.2
 // The Synths take their quarter first.
-export const payFor = (t: Pick<Tale, 'pact'>, m: Mission) => (side[m.id] && t.pact === 'shared' ? Math.round(m.reward * 0.75) : m.reward)
+export const payFor = (t: Pick<Tale, 'pact'>, m: Mission) => (side[m.id] && t.pact === 'shared' ? Math.round(m.reward * 0.075) * 10 : m.reward)
 export const wages = (pay: number) => Math.min(150, Math.round(pay * share))
 function pay(g: Campaign, sum: number) {
   const cut = wages(sum)

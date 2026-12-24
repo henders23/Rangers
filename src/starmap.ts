@@ -94,7 +94,7 @@ export function starmap(g: Campaign, picked: string, { btn, image, mug, price, g
     const [x1, y1] = edge(a, b), [x2, y2] = edge(b, a)
     return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"${lit(a, b) ? ' class="lit"' : ''}/>`
   }).join('')
-  const lost = (id: string) => id === 'halfway' && t.mission >= 6 && t.step === 'home'
+  const lost = (id: string) => id === 'halfway' && (t.mission > 6 || (t.mission === 6 && t.step === 'home'))
   const chart = known.map((id) => {
     const w = worlds[id]
     const asking = work.filter((j) => jobAt[j.id] === id)
