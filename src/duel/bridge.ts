@@ -43,7 +43,7 @@ type CampaignBridge = {
   light: boolean
   still: boolean
   sound: () => boolean
-  play: (event: Event) => void
+  play: typeof mixer.ordnance
   name: (index: number) => string
   orders: () => string
   info: () => string
@@ -441,7 +441,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
       text: 'Destroyed',
       disabled: true,
       shot: { enemy: side === 0, slot: 2, target: 'Reactor', left: 0, miss: false },
-    })
+    }, watching === kestrel ? 'kestrel' : 'wing')
   }
   type Hit = { x: number; y: number; born: number; color: string }
   let hits: Hit[] = []
@@ -451,10 +451,12 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
   function event(e: Event) {
     const { shot } = e,
       hit = e.type === 'impact'
-    if (control) control.play(e)
+    const contact = shot.contact
+    const elsewhere = watching === kestrel && !shot.enemy && contact !== undefined && contact !== current
+    if (control) control.play(e, watching !== kestrel ? 'wing' : elsewhere && hit ? 'distant' : 'kestrel')
     else mixer.ordnance(e)
-    if (watching === kestrel && !shot.enemy && shot.contact !== undefined && shot.contact !== current) {
-      if (e.breach && enemyScars) mark(enemyScars[shot.contact], 1, shot.target, shot.slot)
+    if (elsewhere) {
+      if (e.breach && enemyScars) mark(enemyScars[contact], 1, shot.target, shot.slot)
       return
     }
     const side = shot.enemy ? 0 : 1
@@ -771,6 +773,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
       setTimeout(go, 230)
     }
   }
+  mixer.prime(mixer.shipEffects)
   contact(b?.index ?? 0)
   paint()
   if (!control) requestAnimationFrame(frame)

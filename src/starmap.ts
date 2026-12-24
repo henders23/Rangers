@@ -1,5 +1,5 @@
 import type { Campaign } from './campaign.ts'
-import { chapters, teaser } from './missions.ts'
+import { chapters } from './missions.ts'
 import { canSail, jobs, payFor, type Job, type Tale } from './tale.ts'
 
 // The chart. The systems, the lanes between them, and what there is to do at each one.
@@ -42,7 +42,7 @@ export const routes: [string, string][] = [
 // Somewhere the story hasn't got to yet isn't drawn.
 export const drawn = (t: Tale) => Object.keys(worlds).filter((id) => (worlds[id].from ?? 0) <= Math.max(t.mission, ahead(t)))
 // Where each story mission happens, and each side job. A new one needs a line here.
-export const missionAt: Record<number, string> = { 1: 'reach', 2: 'redline', 3: 'ridge', 4: 'halfway', 5: 'lane', 6: 'anchor', 7: 'forge', 8: 'ring', 9: 'drift' }
+export const missionAt: Record<number, string> = { 1: 'reach', 2: 'redline', 3: 'ridge', 4: 'halfway', 5: 'lane', 6: 'anchor', 7: 'forge', 8: 'ring', 9: 'drift', 10: 'heart', 11: 'heart', 12: 'heart' }
 export const jobAt: Record<string, string> = {
   'tale-scrap': 'reach', 'tale-ward': 'reach', 'tale-toll': 'halfway', 'tale-notice': 'halfway', 'tale-haul': 'halfway',
   'tale-letters': 'redline', 'tale-safe': 'redline', 'tale-claim': 'redline', 'tale-vow': 'palisade', 'tale-ring': 'palisade',
@@ -53,6 +53,7 @@ export const jobAt: Record<string, string> = {
   'tale-shift': 'forge', 'tale-pilgrims': 'forge', 'tale-form': 'lane',
   'tale-lift': 'ring', 'tale-lamps': 'ring', 'tale-mum': 'ring',
   'tale-fuel': 'reach', 'tale-strays': 'drift', 'tale-seal': 'anchor',
+  'tale-nose': 'virilon', 'tale-cattle': 'anchor', 'tale-beer': 'ring',
 }
 // The next piece of the story, or the one you're in the middle of.
 export const ahead = (t: Tale) => t.step === 'home' ? (canSail(t) ? t.mission + 1 : 0) : t.mission
@@ -109,12 +110,11 @@ export function starmap(g: Campaign, picked: string, { btn, image, mug, price, g
     t.step === 'home' ? (work.length ? '<p class="speech">“The other jobs won’t wait, Captain.”</p>' : '') + btn('t-sail', 'Set a course', 'go') : btn('t-tab:', home, 'go'), 'story')
   const rest = work.filter((j) => jobAt[j.id] === at).map((j) =>
     entry(j.title, trick(j.id) ? gist(j) + ' ' + trick(j.id) : gist(j), btn('t-go:' + j.id, 'Go · ' + price(payFor(t, j)), 'go'))).join('')
-  const later = t.step === 'home' && !next ? `<p class="note">Next issue: ${teaser.title}</p>` : ''
   return `<h1 class="unseen">Map</h1><section class="chart">${image('starmap', 'space')}
     <div class="lanes"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${chart}
       <span class="kestrel" role="img" aria-label="Kestrel 9 is at ${worlds[here].name}" data-way="${way.join(' ')}" style="${place(here)};--w:${worlds[here].size}"><svg viewBox="-12 -12 24 24"><path d="M0-11 9 9 0 4-9 9Z"/></svg></span></div>
     <aside class="orbit" aria-live="polite"><div class="closeup${lost(at) ? ' ruined' : ''}">${image('world-' + at)}</div><h2 class="head">${name}</h2>
-      <div class="hail">${mug(who)}<p class="says">${line}</p></div><div class="errands">${story}${rest}${later}</div></aside></section>`
+      <div class="hail">${mug(who)}<p class="says">${line}</p></div><div class="errands">${story}${rest}</div></aside></section>`
 }
 
 // Fly the marker to where the work is, then get on with it.
