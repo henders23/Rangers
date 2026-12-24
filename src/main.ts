@@ -1557,7 +1557,7 @@ function settings() {
   const toggle = (id: string, label: string, value: string) =>
     btn(id, label + ' · ' + value, 'secondary full')
   return (
-    title('Settings', g.tale ? 'Kestrel 9' : 'Ranger systems') +
+    title('Settings', 'Kestrel 9') +
     `<div class="prefs">
  ${toggle('light', 'Graphics', prefs.light ? 'Laptop' : 'High')}
  ${toggle('still', 'Motion', prefs.still ? 'Reduced' : 'System')}
@@ -1577,7 +1577,7 @@ function settings() {
 }
 function controls() {
   return (
-    title('Controls', g.tale ? 'Kestrel 9' : 'Command menu') +
+    title('Controls', 'Kestrel 9') +
     (g.tale ? '<p>Click one, then press the key you want.</p>' : '<p>Click an action, then press a letter, number or Space. Assigning a key already in use swaps the two keys. Escape cancels.</p>') +
     '<div class="prefs">' +
     actions

@@ -433,15 +433,35 @@
   color: var(--bone);
 }
 .task {
-  flex: none;
+  flex: 0 0 auto;
   background: var(--bone);
+}
+/* A slice of the job's picture, cut on the slant, with whoever's asking in front of it. */
+.aboard .slice {
+  flex: none;
+  align-self: stretch;
+  width: calc(var(--u) * 270);
+  height: calc(var(--u) * 110);
+  margin: calc(var(--u) * -10) calc(var(--u) * -86) calc(var(--u) * -10) calc(var(--u) * -16);
+  object-fit: cover;
+  object-position: 50% 40%;
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--u) * 34) 100%, 0 100%);
+}
+.task[open] .slice {
+  display: none;
+}
+.aboard .task .mug {
+  position: relative;
+  width: calc(var(--u) * 72);
+  height: calc(var(--u) * 72);
+  border-width: 3px;
 }
 .task summary,
 .task .next {
   display: flex;
   align-items: center;
   gap: calc(var(--u) * 16);
-  min-height: calc(var(--u) * 92);
+  min-height: calc(var(--u) * 110);
   padding: calc(var(--u) * 10) calc(var(--u) * 16);
   cursor: pointer;
   list-style: none;
@@ -792,9 +812,23 @@
   height: calc(var(--u) * 60);
   background: var(--ink);
 }
+/* She comes over the pipe, so it's a radio box and not a balloon. */
 .window > .says {
   left: 14px;
-  bottom: 40px;
+  bottom: 14px;
+  max-width: calc(var(--u) * 480);
+  background: var(--yellow);
+  border-radius: 0;
+  box-shadow: 3px 3px 0 var(--ink);
+  text-align: left;
+}
+.window > .says::before,
+.window > .says::after {
+  display: none;
+}
+/* All of her in the window, bow to stern. */
+body:has(.aboard.workshop) canvas.bridge {
+  transform: translate(-21.5%, -1%) scale(0.84);
 }
 .workshop .drawers {
   margin: calc(var(--gap) * -1) calc(var(--u) * -16) calc(var(--u) * -16) 0;

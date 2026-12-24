@@ -76,7 +76,9 @@
   inset: 2% 0;
   display: block;
 }
+/* Whatever glows past the edge of the plate fades out before it gets there. */
 .deploy .ship canvas {
+  mask-image: linear-gradient(90deg, transparent, #000 9% 91%, transparent);
   width: 100%;
   height: 100%;
   object-fit: contain;
