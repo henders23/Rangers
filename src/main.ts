@@ -1766,7 +1766,7 @@ function comicBeat(b: Beat) {
   const tools = (last ? '' : btn('skipOpening', 'Skip [Esc]')) + btn('nextScene', last ? comic!.last : 'Next')
   if ('panels' in b) return speechPage(b.panels.map((p) => ({ ...p, art: art(p.art) })), b.shown, tools)
   if ('caption' in b) return captionPage(b.caption, b.picture ? art(b.picture) : '', tools)
-  const person = (id: Who) => typeof id === 'string' ? { name: id, shade: id === 'Commander Vance' ? art('scene-errand') : undefined } : ({ name: profiles[id].name, role: id ? profiles[id].role : 'Captain', art: art('who' + id) })
+  const person = (id: Who) => typeof id === 'string' ? { name: id, art: faces[id] && art(faces[id]) } : ({ name: profiles[id].name, role: id ? profiles[id].role : 'Captain', art: art('who' + id) })
   return talkPage([person(b.cast[0]), person(b.cast[1])], b.lines.map(([who, text]) => ({ side: who === b.cast[0] ? 0 : 1, text })), tools)
 }
 const onPaper = () => reel === opening || !!comic

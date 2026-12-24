@@ -305,19 +305,7 @@
   object-position: 50% 0;
 }
 .chat .silent img { filter: brightness(0.55); }
-/* Nobody's drawn this one yet: a figure against the fire, facing in. */
-.chat .left img.shade,
-.chat .right img.shade {
-  inset: calc(var(--u) * -796) auto auto calc(var(--u) * -1633);
-  width: calc(var(--u) * 3186);
-  max-width: none;
-  height: auto;
-}
-.chat .left img.shade {
-  transform: scaleX(-1);
-  transform-origin: calc(var(--u) * 2018) 0;
-}
-/* Or a voice on the radio. */
+/* A voice on the radio. */
 .chat .wave {
   position: absolute;
   inset: 46% 10% 22%;

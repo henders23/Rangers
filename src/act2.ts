@@ -7,10 +7,15 @@ const Vohn = 'War-Chief Vohn', Yale = 'Corporal Yale', Tally = 'Tally', Pell = '
 const Wray = 'Admiral Wray', Rusk = 'Captain Rusk', Dovi = 'Dovi', Herald = 'The caretaker'
 
 // Mission 4, on the way in.
+const cake = 'Dovi holds out a burnt cake. Moth is already eating it. Sira covers her eyes.'
 export const halfway: Beat[] = [
   { picture: 'halfway', caption: ['Halfway.', 'Nobody’s flag and everybody’s prices.', 'It’s the nearest thing we’ve got to a home.'] },
-  { cast: [Dovi, Sira], lines: [[Dovi, 'For the crew! I baked it myself!'], [Sira, 'Don’t eat the cake.']] },
-  { cast: [Moth, Sira], lines: [[Moth, 'It’s all right.'], [Sira, 'It’s really not.']] },
+  scene('bake', cake,
+    say(480, 45, 560, 'For the crew! I baked it myself!', [425, 365]),
+    say(1130, 60, 420, 'Don’t eat the cake.', [1340, 215])),
+  scene('bake', cake,
+    say(490, 45, 340, 'It’s all right.', [850, 200]),
+    say(1130, 60, 420, 'It’s really not.', [1340, 215])),
   scene('climb', 'Grist stands very still on the dock while five children climb on it.',
     say(330, 45, 460, 'They asked if they could climb me. I have said yes.', [905, 165]),
     say(250, 210, 340, 'I am learning their names.')),
@@ -81,7 +86,9 @@ export const cost: Beat[] = [
   { picture: 'halfway-gone', caption: [] },
   { cast: [Herald, Brack], lines: [[Herald, 'There. I did ask you to stop.']] },
   { picture: 'cake', caption: [] },
-  { cast: [Moth, Sira], lines: [[Sira, 'It’s terrible.'], [Moth, 'Yeah.']] },
+  scene('slice', 'Sira and Moth sit in the mess and eat the last of the cake.',
+    say(680, 60, 330, 'It’s terrible.', [610, 320]),
+    say(810, 215, 190, 'Yeah.', [1050, 365])),
   scene('names', 'Grist paints five small names on the inside of a locker door.',
     say(620, 50, 400, 'I had only learned five names.', [1060, 175]),
     say(520, 195, 430, 'I thought there would be time to learn the rest.')),
@@ -89,5 +96,7 @@ export const cost: Beat[] = [
     say(300, 45, 460, 'I have fought humans for twenty years.', [905, 330]),
     say(300, 185, 460, 'Today I watched one ram a black ship to save mine.'),
     say(340, 325, 350, 'Who do I speak to?')),
-  { cast: [Brack, Vohn], lines: [[Vohn, 'Tell me who we are killing.'], [Brack, 'Sit down first. There’s cake.']] },
+  scene('chair', 'Brack pushes a chair out for the War-Chief with his boot.',
+    say(620, 45, 460, 'Tell me who we are killing.', [1185, 195]),
+    say(70, 175, 400, 'Sit down first. There’s cake.', [265, 350])),
 ]
