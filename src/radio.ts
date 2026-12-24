@@ -10,6 +10,41 @@ export type Beat = [when: string, who: number | string, line: string]
 const V = 0, K = 1, R = 2, X = 3
 const mum = 'A woman, singing', harrow = 'The Harrow'
 export const beats: Record<string, Beat[]> = {
+  'tale-ambush': [
+    ['t5', 'Scavenger, Gleaner', 'THIS WRECK IS CLAIMED. YOU ARE ALSO A WRECK. YOU ARE ALSO CLAIMED.'],
+    ['t20', 5, 'They have stopped taking orders. I did that. I did not do it like this.'],
+    ['half', 0, 'She’s coming apart. Keep on her engines.'],
+    ['one', 9, 'One left. It’s still trying to weigh us.'],
+  ],
+  'tale-hull': [
+    ['r1', 0, 'Two halves and one bad floor. Watch your feet.'],
+    ['r2', 10, 'Captain? I’m on the ceiling.'],
+    ['r3', 3, 'There are crew in this corridor. They were not shot.'],
+    ['got', 2, 'This door was locked from the inside. Whatever did it was outside the hull. There’s no burn on any of them. There’s nothing.'],
+    ['got+1', 0, 'We’ve got the box. Look at your boots and walk.'],
+    ['last', 1, 'One drone left. It is trying to weld the wall back on. I am almost sorry.'],
+  ],
+  'tale-scrap': [
+    ['r1', 'Somebody on the dock', 'Is that Moth? Moth! You owe me forty credits!'],
+    ['r2', 10, 'I do owe him forty credits.'],
+    ['last', 0, 'Last one. Somebody ask him if he wants his forty credits.'],
+  ],
+  'tale-toll': [
+    ['t5', 'Lucky Penny', 'It’s a hundred to come through. Two hundred if you’re ugly. That’s three hundred, that is.'],
+    ['one', 4, 'My cousin’s listening in. He says could you do it louder.'],
+  ],
+  'tale-notice': [
+    ['t5', 'Final Notice', 'Good evening, Captain Brack. We do apologise for the hour. It’s about a box.'],
+    ['half', 'Final Notice', 'I’m afraid I’ll have to put that in writing.'],
+    ['one', 9, 'The other one’s asking if we’d consider instalments.'],
+  ],
+  'tale-ward': [
+    ['r1', 'Ward Nine', 'WELCOME TO WARD NINE. PLEASE TAKE A SEAT. YOU WILL BE SEEN SHORTLY.'],
+    ['r2', 3, 'They believe we are patients. They are not wrong for very long.'],
+    ['got', 3, 'This is my writing. I had forgotten that I had writing.'],
+    ['last', 'Ward Nine', 'VISITING HOURS ARE NOW OVER.'],
+  ],
+  'tale-haul': [['r1', 0, 'One cell. In and out. Kettle’s on.']],
   echo: [
     ['t5', 'Dace Morrow', 'Kestrel 9, is it? Lovely. I’d like it noted that I was only playing a tape.'],
     ['t24', K, 'Listen underneath it. Under the captains. There is a woman singing about a ferry, and she has got the words wrong.'],

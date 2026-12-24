@@ -1,0 +1,64 @@
+/* The Coyotes' own fights. Gunmetal, bone, rust and hazard paint, on kit that's been mended before. */
+body.coyotes {
+  --steel: #33322e;
+  --caption: #f0b23a;
+  --flame: #c9481f;
+  --paper: #ebdfc4;
+  --stencil: 'Saira Stencil One', Impact, sans-serif;
+  --rust: radial-gradient(ellipse at 0 0, #8a3d1a73, transparent 34%), radial-gradient(ellipse at 100% 100%, #7a351966, transparent 30%);
+  --plate: var(--rust), linear-gradient(160deg, #393833f7, #1b1a18fa 70%);
+  --hazard: repeating-linear-gradient(-45deg, #f0b23a 0 9px, #16140f 9px 18px);
+}
+body.coyotes #ui .fight .combatHead {
+  background: linear-gradient(90deg, #211f1bfa, #2d2924d9);
+  border-bottom: 0;
+}
+body.coyotes #ui .fight .combatHead:after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -5px;
+  height: 5px;
+  background: var(--hazard);
+}
+body.coyotes #ui .fight :is(.combatHead h2, .combatHead h3, .actionBottom h3) {
+  font-family: var(--stencil);
+  font-weight: 400;
+  letter-spacing: 1px;
+  text-shadow: 2px 2px #100d0a;
+}
+body.coyotes:not(.contrast) #ui .fight :is(.orders, .radio, .waveReadout, .ticker, .aimPanel, .cameraBar > div) {
+  background: var(--screen), var(--plate);
+  border-color: #7d7565;
+}
+body.coyotes:not(.contrast) #ui .fight .orders {
+  border-width: 3px;
+  box-shadow:
+    inset 0 0 0 2px #12100d,
+    4px 5px 0 #0b0a08;
+}
+/* Rivets */
+body.coyotes:not(.contrast) #ui .fight .orders:before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 4px 4px, #a89c84 0 2px, #0d0b09 2.5px 3.5px, transparent 4px) 0 0 / calc(100% - 9px) calc(100% - 9px);
+}
+body.coyotes:not(.contrast) #ui .fight :is(.orders, .combatHead) button:not(.primary, .active, .danger) {
+  background-color: #2e2c28;
+  border-color: #7d7565;
+}
+body.coyotes #ui .waveReadout.spin {
+  color: var(--caption);
+}
+body.coyotes:not(.contrast) #ui .fight .waveReadout.spin.gone,
+body.coyotes #ui .waveReadout.spin.gone {
+  color: #14110c;
+  background: linear-gradient(#f0b23af2, #f0b23af2) padding-box, var(--hazard) border-box;
+  border: 5px solid transparent;
+  font-weight: 700;
+}
+body.coyotes #ui .waveReadout.spin.gone svg {
+  color: #14110c;
+}

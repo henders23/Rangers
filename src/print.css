@@ -494,13 +494,6 @@ body:not(.contrast)
   color: var(--caption);
   font-size: 1.17em;
 }
-#ui .cover .strapline {
-  top: calc(var(--u) * 288);
-  transform: rotate(-2deg);
-}
-#ui .cover.saved .strapline {
-  display: none;
-}
 #ui > header {
   background: var(--screen), linear-gradient(#222731, #10141d);
   border-bottom: 4px solid var(--ink);

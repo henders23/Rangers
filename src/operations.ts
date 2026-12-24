@@ -1,5 +1,5 @@
 import type { Campaign, Mission } from './campaign.ts'
-import type { Faction } from './opposition.ts'
+import type { Force } from './opposition.ts'
 import type { Site } from './battlefield.ts'
 
 // The upper gallery starts at the specified column. Each approach spans two
@@ -11,10 +11,19 @@ type Plan = {
   report: string
   reward: number
   site: Site
-  force: Faction
+  force: Force
   upper: number
   stairs: number[]
   rows: string[]
+  // What there is to carry out, on the jobs that fetch something.
+  fetch?: string
+  // What the squad calls the drones, where they were built for something else.
+  crew?: Record<string, string>
+  // How hard it is, from 0 for a first job, and whether a second team turns up.
+  tier?: number
+  alone?: boolean
+  // The deck's spin comes and goes.
+  drift?: boolean
 }
 export const raids = {
   sabotage: {
@@ -117,6 +126,83 @@ export const setPieces = {
       '...C.......#...f',
     ],
   },
+  // The new campaign. A flagship with her back broken: the bow half sits a deck
+  // higher than the stern, and torn cable hangs in the gap.
+  breach: {
+    mode: 'hostage', title: 'The Dead-Zone Contract', name: 'Flagship, broken amidships', site: 'wreck', force: 'security',
+    reward: 0, upper: 9, stairs: [2, 9], briefing: '', report: '',
+    fetch: 'the black box', crew: { Hunter: 'Cutter', Marksman: 'Riveter', Sentinel: 'Welder' }, tier: 0.8, drift: true,
+    rows: [
+      '....#....#....e.',
+      '.1.C#..C..C..b..',
+      '....D......X....',
+      '..C.#.C..#....*.',
+      '....##...#..C...',
+      '.2.....a.#......',
+      'E..C..M..##D##..',
+      '.4...~~~..C.....',
+      '....##....#.....',
+      '..C.D......D..d.',
+      '.3..#.c..C#..C..',
+      '....#.X...#...f.',
+    ],
+  },
+  scrap: {
+    mode: 'sabotage', title: 'Scrap Rights', name: 'Breaker’s Dock', site: 'hangar', force: 'human',
+    reward: 0, upper: 10, stairs: [3, 8], briefing: '', report: '', tier: 0.6,
+    rows: [
+      '.....#......C...',
+      '.1.C.#.a..C...!.',
+      '.....D.....#....',
+      '..C........#..b.',
+      '.2...#.X..##D##.',
+      'E...C#....C...Ce',
+      '.4...#.M........',
+      '..C..D~~~..C..d.',
+      '.....#..........',
+      '.3.C.#C.*.##D##.',
+      '.....#..c.C....f',
+      '...C.#.......C..',
+    ],
+  },
+  ward: {
+    mode: 'hostage', title: 'Ward Nine', name: 'Ward Nine', site: 'lab', force: 'security',
+    reward: 0, upper: 10, stairs: [2, 9], briefing: '', report: '',
+    fetch: 'the ward book', crew: { Hunter: 'Orderly', Marksman: 'Anaesthetist', Sentinel: 'Porter' }, tier: 0.8,
+    rows: [
+      '...#..C.#.......',
+      '.1.D....D..C.C..',
+      '...#..........b.',
+      '.C.#.C..#.......',
+      '...##D###..C.C..',
+      '.2........##D##.',
+      'E..C.a.C..C...*.',
+      '.4........##D##.',
+      '...##D###....C..',
+      '.C.#..........d.',
+      '.3.D.c..D..C...f',
+      '...#..CM#~~....e',
+    ],
+  },
+  haul: {
+    mode: 'hostage', title: 'Odds and Ends', name: 'Derelict hauler', site: 'wreck', force: 'security',
+    reward: 0, upper: 11, stairs: [5], briefing: '', report: '',
+    fetch: 'the power cell', tier: 0.4, alone: true,
+    rows: [
+      '....#.....#.....',
+      '.1..#..C..#..C..',
+      '..C.D.....#...b.',
+      '....#.X...#.....',
+      '.2..###D###..C..',
+      'E...C.........*.',
+      '.4....a.M.#.....',
+      '....###D###..C..',
+      '..C.#..~~.#.....',
+      '.3..D.c...#..d..',
+      '....#..C..#.C..f',
+      '....#.....#....e',
+    ],
+  },
 } satisfies Record<string, Plan & { mode: Raid }>
 export type StoryPlan = keyof typeof setPieces
 export const deckPlan = (t: { raid?: Raid; plan?: StoryPlan }): Plan | undefined => (t.plan ? setPieces[t.plan] : t.raid && raids[t.raid])
@@ -145,6 +231,8 @@ export function contracts(g: Campaign): Mission[] {
 
 export function strikeTeam(g: Campaign) {
   const slots = g.roster.slots.slice()
+  // The Coyotes pick all four themselves.
+  if (g.tale) return g.tale.fourth < 0 ? slots : [...slots, g.tale.fourth]
   // Take the most senior spare hand, and leave anyone on a watch at it if you can.
   const { members } = g.roster
   const reserve = members.map((_, i) => i).filter((i) => members[i].hired && members[i].returns <= g.day && !slots.includes(i))

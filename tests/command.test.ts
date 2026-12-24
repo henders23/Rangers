@@ -34,7 +34,7 @@ test('officers charge once, replace only their counterpart, and only active head
   resolve(g, lifeline(g), true, 100)
   // Merit earns it, and the captain signs it.
   assert.equal(c.rank[0], 0)
-  assert.ok(g.log.some((x) => x.includes('Mara Holt is due for Lieutenant')))
+  assert.ok(g.log.some((x) => x.includes('Sara Munoz is due for Lieutenant')))
   assert.ok(signOfficer(g, 0))
   assert.equal(signOfficer(g, 0), undefined)
   assert.equal(bonuses(c).repairs, 1.75)

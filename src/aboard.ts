@@ -1,0 +1,210 @@
+import { maxHull, upgrades, type Campaign, type Upgrade } from './campaign.ts'
+import { ransom } from './conduct.ts'
+import { folk, lockers, quip, scene, waiting, type Line } from './mess.ts'
+import { equipment, kit, profiles, ranks, recovery, stats } from './roster.ts'
+import { weapons } from './soldierMotion.ts'
+import { boarders, effects, jobs, offer, party, plans, refit, sideJob, top, type Job } from './tale.ts'
+import { choices, injuries, talentInfo } from './training.ts'
+import { signatures } from './signature.ts'
+
+// The new campaign's screens. Each one is a comic page, and the same nav runs across the top.
+export type Tab = '' | 'jobs' | 'lockers' | 'workshop'
+// Where you are, who you've sat down with, what you said to them, and what you're looking at in a locker.
+export type Place = { tab: Tab; talk: number; said: number; item: string }
+type Tools = {
+  btn: (action: string, label: string, cls?: string, disabled?: boolean) => string
+  art: (name: string) => string
+  gear: string
+}
+export const start = (): Place => ({ tab: '', talk: -1, said: -1, item: '' })
+const plain = (text: string) => text.replace('maximum HP', 'health').replaceAll('HP', 'health')
+const cr = (n: number) => n.toLocaleString('en-GB') + ' CR'
+const Brack = 0, Teller = 2, Grist = 3, Juno = 9
+const called = (id: number) => (id ? profiles[id].name : 'Captain Brack')
+
+export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear }: Tools) {
+  const t = g.tale!
+  const image = (name: string, cls = '') => `<img class="${cls}" src="${art(name)}" alt="">`
+  const mug = (id: number) => image('who' + id, 'mug m' + id)
+  const cap = (text: string, cls = '') => `<p class="note ${cls}">${text}</p>`
+  const says = (text: string) => `<p class="says">${text}</p>`
+  const head = (text: string) => `<h1 class="head">${text}</h1>`
+  const shot = (picture: string, inside: string, cls = '') => `<section class="shot ${cls}">${picture}${inside}</section>`
+  // One frame: a face, a balloon and a name.
+  const frame = ([who, line]: Line) => shot(image('who' + who, 'm' + who), `<div class="words">${says(line)}</div><span class="tagged">${called(who)}</span>`)
+  const strip = (lines: Line[]) => `<div class="spread n${lines.length}">${lines.map(frame).join('')}</div>`
+  // Whatever there is to press runs along the bottom of the page.
+  const foot = (text: string, buttons: string) => `<div class="answers">${text ? `<p>${text}</p>` : ''}${buttons}</div>`
+
+  const home = { table: 'The table', breach: 'The wreck', offer: 'The box', home: 'The mess' }[t.step]
+  const nav = () => {
+    const news: Record<Tab, boolean> = {
+      '': t.step === 'home' && waiting(t).length > 0,
+      jobs: jobs(g).some((j) => j.id !== 'tale-haul'),
+      lockers: boarders.some((i) => unpicked(g, i)),
+      workshop: g.hull < maxHull(g),
+    }
+    const tabs: [Tab, string][] = [['', home], ['jobs', 'Jobs'], ['lockers', 'Lockers'], ['workshop', 'Workshop']]
+    return `<nav class="runners" aria-label="Aboard"><strong>Kestrel 9</strong>${tabs.filter(([tab]) => tab !== 'jobs' || t.step === 'home')
+      .map(([tab, label]) => btn('t-tab:' + tab, label + (news[tab] && at.tab !== tab ? '<i title="Something new"></i>' : ''), at.tab === tab ? 'on' : '')).join('')}
+      <span class="purse">Day ${g.day} <b>${cr(g.credits)}</b></span>${btn('settings', gear + '<span class="unseen">Settings</span>', 'cog')}</nav>`
+  }
+  const page = (cls: string, body: string, bar = true) => `<main class="aboard ${cls}">${bar ? nav() : ''}${body}</main>`
+
+  // The council. Two of them have an idea, and the Captain has his own.
+  function table() {
+    if (t.plan) {
+      const p = plans[t.plan]
+      return page('decided', shot(image('scene-convoy'), head(p.title) + cap(p.after, 'low'), 'big') +
+        foot('', btn('t-plan:', 'Back to the table', 'plain') + btn('t-go:tale-ambush', 'Take her in', 'go')))
+    }
+    return page('moot', `<header class="opener"><h1>Ship’s council</h1><p>A dead convoy, a thousand credits for the flagship’s black box, and two Synth scavengers who got there first.</p></header>` +
+      `<div class="spread n3">${['cold', 'drum', 'plain'].map((id) => {
+        const p = plans[id], own = id === 'plain'
+        return `<article class="idea">${frame([p.who, p.line])}<div class="sheeted"><p><b class="good">${own ? 'No help' : p.gain}.</b> <b class="bad">${own ? 'No bill' : p.cost}.</b></p>${btn('t-plan:' + id, p.title, own ? 'plain' : 'go')}</div></article>`
+      }).join('')}</div>`)
+  }
+  function breach() {
+    return page('decided', shot(image('scene-witness'), head('The flagship') + cap('The black box is in the front half, up the stairs. In, box, out. Don’t lick anything.', 'low'), 'big') +
+      foot('Gravity goes every second round. Everybody moves <b>2 further</b> and loses <b>15 aim</b>.', btn('t-tab:lockers', 'Lockers', 'plain') + btn('t-go:tale-hull', 'Take the squad across', 'go')))
+  }
+  function box() {
+    return page('offer', shot(image('scene-ledger'), head('Unread, please') + cap('The broker’s on the line. “I’ll take it unread, Captain. That’s rather the point of it.”', 'low'), 'big') + frame([Juno, 'I can have it open in ten minutes. I’m only saying.']) +
+      `<div class="ideas">${(['sold', 'opened'] as const).map((id) => `<article class="sheeted choice"><p>${offer[id].terms.join('. ')}.</p>${btn('t-box:' + id, offer[id].label, 'go')}</article>`).join('')}</div>`, false)
+  }
+
+  // What happened: one picture, a word or two about it, and the sums along the bottom.
+  function news() {
+    const n = t.news!, job = sideJob(n.job), sold = t.box === 'sold'
+    const sums = [
+      `Hull <b>${n.hull} of ${maxHull(g)}</b>`,
+      ...n.hurt.map((i) => `<b>${profiles[i].name}</b> ${i ? 'is out for one job' : 'took a bad one'}`),
+      ...(n.prisoners ? [`Prisoners <b>${cr(n.prisoners * ransom)}</b>`] : []),
+      ...(n.won ? [`Paid <b>${cr(n.pay)}</b>, less ${cr(n.wages)} wages`] : []),
+    ].map((x) => `<span>${x}</span>`).join('')
+    const told = (title: string, picture: string, text: string, lines: Line[]) =>
+      page('after n' + lines.length, shot(image(picture), head(title) + cap(text, 'low'), 'big') + lines.map(frame).join('') + foot(sums, btn('t-news', n.won || job ? 'Back to the mess' : 'Have another go', 'go')), false)
+    if (n.job === 'offer') return sold
+      ? told('Paid in full', 'scene-seal', 'A shuttle with no markings came for it. The man who signed had very clean gloves.',
+          [[Juno, 'They paid us not to look. So I looked at the paperwork, Captain. There isn’t any.'], [Brack, 'It’s a box. We’ve all got rent.']])
+      : told('Forty seconds', 'scene-relay', 'The first thirty-eight are a man reading out cargo weights. Then he says, “That’s odd. It’s gone quiet.”',
+          [[Juno, 'There’s a position on it. It’s empty space. The broker’s rung back to say somebody will be round.'], [Brack, 'So that’s us not getting paid.']])
+    if (!job) return n.job === 'tale-hull'
+      ? told('That went badly', 'scene-witness', 'Everybody came back over the gap. The box is still in there.', [[Teller, 'They’ll walk. Give me an hour. Then you can go and be stupid again.']])
+      : told('That went badly', 'scene-gate', 'You hid behind a dead freighter while Munoz put the fires out. They haven’t left.', [[Teller, 'Nobody’s dead. I checked twice, because it seemed unlikely.']])
+    return told(n.won ? job.title : 'Not today', job.art, n.won ? job.report : 'You came home without it. The job’s still on the wall if you want it.',
+      [[job.who, n.won ? thanks[job.id] : 'It’ll keep. Probably.']])
+  }
+
+  // The mess: a few of them talking, then Brack. Only ever one conversation at a time.
+  function mess() {
+    const next = waiting(t)[0], who = next === 'supper' ? next : at.talk < 0 ? '' : String(at.talk)
+    const chat = scene(who, t.box)
+    if (!chat) return page('decided', shot(image('mess'), head('The mess') + cap(next ? 'It’s quiet. That’s usually somebody’s fault.' : 'Everybody’s said what they’ve got to say. There’s still washing up.', 'low'), 'big') +
+      foot('', next ? btn('t-talk:' + next, 'Sit with ' + profiles[Number(next)].name, 'go') : btn('t-tab:jobs', 'See the jobs', 'go')))
+    const reply = chat.replies[at.said]
+    if (reply) return page('scene', strip([[Brack, reply.say], ...reply.back]) + foot('', btn('t-heard:' + who + '-' + at.said, 'Leave it there', 'go')))
+    return page('scene', strip(chat.lines) + foot('', chat.replies.map((r, n) => btn('t-say:' + n, '“' + r.say + '”', 'reply')).join('')))
+  }
+
+  // The wall: a line for each job, and the rest of it if you ask.
+  const row = (who: string, title: string, line: string, kind: string, pay: string, inside: string, cls = '') =>
+    `<details class="task ${cls}" name="job"><summary>${who}<span><b>${title}</b><em>${line}</em></span><small>${kind}</small><strong>${pay}</strong><i class="fold"></i></summary><div class="opened">${inside}</div></details>`
+  function wall() {
+    const list = jobs(g)
+    return page('wall', `<h1 class="unseen">Jobs</h1><div class="list">${list.map((j) =>
+      row(mug(j.who), j.title, gist[j.id], j.enemies.length ? 'Ship fight' : 'Squad job', cr(j.reward), `${image(j.art)}<div><p class="speech">“${j.ask}”</p><p>${j.briefing}</p><p><b>${j.kind}.</b> ${j.gain}</p>${btn('t-go:' + j.id, 'Take the job', 'go')}</div>`)).join('') ||
+      '<p class="none">Nothing on the wall. Somebody’s pinned up a drawing of the kettle.</p>'}
+      ${row('', 'Aftermath at Redline-9', 'Somebody’s calling on an old Directorate code.', 'Story · 2 of 12', '', '<div><p>It’ll keep until you’re ready. The other jobs won’t. They go when you do.</p><p><b>The sample stops here.</b> Mission 2 isn’t built yet.</p></div>', 'story')}</div>`)
+  }
+
+  // A locker: what they're wearing, what they own, and what's for sale.
+  function locker() {
+    const id = boarders.includes(picked) ? picked : Brack
+    const m = g.roster.members[id], p = profiles[id], going = party(g), l = lockers[id], earned = t.keepsakes.includes(id)
+    const sheet = (gear = m.gear, weapon = m.weapon) => {
+      const members = g.roster.members.map((x, i) => (i === id ? { ...x, gear, weapon } : x)), d = stats({ ...g.roster, members }, id, false)
+      return { Health: d.hp + (id === Grist && earned ? 3 : 0), Move: d.speed + 1, Range: d.range, Damage: d.power, Aim: d.accuracy }
+    }
+    const thing = (n: number) => image('item-' + n), gun = image('item-gun' + id), keep = image('item-keep' + id)
+    const cell = (key: string, picture: string, label: string, cls = '', tag = '') =>
+      `<button type="button" data-act="t-item:${key}" class="cell ${cls}${at.item === key ? ' on' : ''}" aria-pressed="${at.item === key}" aria-label="${label}" title="${label}">${picture}${tag}</button>`
+    const slot = (name: string, inside: string) => `<div class="slot">${inside}<small>${name}</small></div>`
+    const stock = kit.map((_, n) => n)
+    const owned = stock.filter((n) => m.owned.includes(n)), sale = stock.filter((n) => !m.owned.includes(n))
+    const worn = (n: number) => m.gear === n || (n > 0 && m.weapon === n)
+    const shelf = (list: number[], size: number) => list.map((n) => cell(String(n), thing(n), kit[n].name, worn(n) ? 'worn' : '',
+      worn(n) ? '<span class="tag">Fitted</span>' : m.owned.includes(n) ? '' : `<span class="tag price">${cr(kit[n].cost)}</span>`)).join('') + '<span class="cell empty"></span>'.repeat(Math.max(0, size - list.length))
+
+    const n = /^\d$/.test(at.item) && kit[Number(at.item)] ? Number(at.item) : -1
+    const facts = (picture: string, kind: string, title: string, text: string, rest = '') =>
+      `<div class="sheeted facts"><span class="cell large">${picture}</span><div><small>${kind}</small><h2>${title}</h2>${text ? `<p>${text}</p>` : ''}${rest}</div></div>`
+    function detail() {
+      if (at.item === 'gun') return facts(gun, 'Weapon · their own', weapons[id].name, p.skill)
+      if (at.item === 'keep') return facts(keep, earned ? 'Personal · earned' : 'Personal · not for sale', l.keep[0], earned ? l.keep[2] : l.keep[1])
+      if (n < 0) return facts(image('who' + id, 'm' + id), folk[p.origin] + ' · ' + p.role, called(id), l.past, `<p class="speech">“${l.greeting}”</p>`)
+      const k = kit[n], suit = equipment.gear.includes(n), has = m.owned.includes(n), now = sheet(), then = suit ? sheet(n) : sheet(m.gear, n)
+      const changes = (Object.keys(now) as (keyof typeof now)[]).filter((x) => now[x] !== then[x]).map((x) => `<span class="${then[x] > now[x] ? 'good' : 'bad'}">${x} ${now[x]} <i>→</i> ${then[x]}</span>`).join('')
+      const act = worn(n)
+        ? n ? btn((suit ? 'gear' : 'weapon') + ':0', 'Take it off', 'plain') : ''
+        : btn((suit ? 'gear' : 'weapon') + ':' + n, has ? 'Fit it' : 'Buy for ' + cr(k.cost), 'go', !has && k.cost > g.credits)
+      return facts(thing(n), suit ? 'Suit' : 'Attachment', k.name, changes ? '' : n ? plain(k.description) : 'It’s what everybody came in with',
+        (changes ? `<p class="changes">${changes}</p>` : '') + `<p class="speech">“${n ? quip(id, n) : l.greeting}”</p>${act}`)
+    }
+
+    const skill = (title: string, effect: string, foot: string, act = '') => act
+      ? btn(act, `<b>${title}</b><span>${plain(effect)}</span><small>${foot}</small>`, 'skill pick') : `<div class="skill"><b>${title}</b><span>${plain(effect)}</span><small>${foot}</small></div>`
+    const tiers = m.path.map((key) => { const [title, effect] = talentInfo(id, key); return skill(title, effect, 'Learned') }).join('') +
+      (m.path.length > 2 ? '' : unpicked(g, id)
+        ? choices(m.path, m.path.length).map((key, i) => { const [title, effect] = talentInfo(id, key); return skill(title, effect, 'Learn this one', 'train:' + i) }).join('')
+        : `<div class="skill locked"><b>Next skill</b><span>${m.xp} of ${ranks[m.path.length + 1].xp} experience</span></div>`)
+    const ace = m.rank > 1 ? skill(signatures[id].name, signatures[id].detail.replaceAll('Ranger', 'Coyote'), 'Once a job') : ''
+    const place = id === Brack ? 'Always goes across' : recovery(g, id) ? 'In the sickbay. Back after one job' : going.includes(id) ? 'Going across' : ''
+    const swaps = place ? `<p>${place}.</p>` : `<p>Staying aboard. Send across instead of</p><div class="swaps">${[...g.roster.slots, t.fourth].filter((i) => i > 0).map((i) => btn('t-team:' + i, profiles[i].name, 'plain')).join('')}</div>`
+    const aim = (v: number) => (v < 0 ? '−' : '+') + Math.abs(v)
+
+    return page('lockers', `<div class="people">${boarders.map((i) => btn('t-pick:' + i, `${mug(i)}<b>${profiles[i].name}</b>${unpicked(g, i) ? '<i title="Can learn something"></i>' : ''}`, i === id ? 'on' : '')).join('')}</div>` +
+      `<section class="doll">${shot(image('who' + id, 'm' + id), head(called(id)))}
+        <div class="slots">${slot('Weapon', cell('gun', gun, weapons[id].name))}${slot('Attachment', m.weapon ? cell(String(m.weapon), thing(m.weapon), kit[m.weapon].name) : '<span class="cell empty"></span>')}${slot('Suit', cell(String(m.gear), thing(m.gear), kit[m.gear].name))}${slot('Personal', cell('keep', keep, l.keep[0], earned ? '' : 'dim'))}</div>
+        <div class="sheeted fitness"><dl>${Object.entries(sheet()).map(([k, v]) => `<div><dt>${k}</dt><dd>${k === 'Aim' ? aim(v) : v}</dd></div>`).join('')}</dl>${m.injury ? `<p class="bad">${injuries[m.injury].join('. ')} until the next job’s done.</p>` : ''}${swaps}</div></section>
+      <section class="stash"><h2>In the locker</h2><div class="cells">${shelf(owned, 7)}</div><h2>For sale</h2><div class="cells">${shelf(sale, 7)}</div>
+        <div aria-live="polite">${detail()}</div>
+        <h2>Skills${m.path.length ? btn('retrain', 'Unlearn them', 'plain') : ''}</h2><div class="skills">${tiers}${ace}</div></section>`)
+  }
+  function workshop() {
+    const need = maxHull(g) - g.hull, can = Math.min(need, Math.floor(g.credits / 3))
+    return page('workshop', `<section class="shot window">${head('Workshop')}${says((need > 40 ? 'She’s got holes in her, Captain. I’ve put a mattress in one. It isn’t a good mattress.' : need ? 'Mind the floor. Some of it’s new. Some of it isn’t floor.' : 'Nothing’s falling off. I don’t like it. It’s never nothing.') + '<em>Sara Munoz, from the pipe</em>')}</section>
+      <div class="drawers"><section class="sheeted hull"><div><small>Hull</small><h2>${g.hull} of ${maxHull(g)}</h2><div class="gauge"><i style="width:${(100 * g.hull) / maxHull(g)}%"></i></div><p>It’s 3 CR a point, and she stops when the money does.</p></div>${btn('t-fix', need ? can ? 'Patch ' + can + ' · ' + cr(can * 3) : 'Can’t afford a plate' : 'Nothing to patch', 'go', !can)}</section>
+      ${(Object.keys(upgrades) as Upgrade[]).map((k) => {
+        const max = g.level[k] >= top, price = refit(g, k)
+        return `<section class="sheeted"><div><small>Now ${effects[k](g)}</small><h2>${parts[k][0]}</h2><p>${parts[k][1]}</p><span class="studs" role="img" aria-label="${g.level[k]} of ${top} fitted">${Array.from({ length: top }, (_, i) => `<i class="${i < g.level[k] ? 'on' : ''}"></i>`).join('')}</span></div>${btn('t-fit:' + k, max ? 'That’s all she’ll take' : cr(price), 'go', max || price > g.credits)}</section>`
+      }).join('')}</div>`)
+  }
+  if (t.news) return news()
+  if (at.tab === 'lockers') return locker()
+  if (at.tab === 'workshop') return workshop()
+  if (t.step === 'table') return table()
+  if (t.step === 'breach') return breach()
+  if (t.step === 'offer') return box()
+  return at.tab === 'jobs' ? wall() : mess()
+}
+const parts: Record<Upgrade, [string, string]> = {
+  armor: ['More plate', '+30 hull. It’s off three different navies and a hotel.'],
+  guns: ['Faster loaders', 'Guns load 15% faster. Munoz says don’t ask what was in the way before.'],
+  shield: ['Another shield coil', '+1 shield. It runs off the kettle’s circuit. You can’t have both.'],
+}
+const gist: Record<string, string> = {
+  'tale-scrap': 'Cut a stolen freighter loose from Moth’s old crew.',
+  'tale-toll': 'Clear two raiders off the lane into Halfway.',
+  'tale-notice': 'Two ships have come for the box. There’s a bounty on both.',
+  'tale-ward': 'Fetch a book from a hospital that’s still open.',
+  'tale-haul': 'Get a power cell out of an old hulk.',
+}
+const thanks: Record<string, string> = {
+  'tale-scrap': 'They used to make me go first through every door. I waved at them. Was that all right?',
+  'tale-toll': 'My cousin says you’re family now. I’d keep that quiet, or he’ll want a loan.',
+  'tale-notice': 'That’s two. I’ve told Halfway to keep the poster up, in case the broker’s got a third.',
+  'tale-ward': 'Number four hundred and seven was a private with a broken wrist. She was discharged. I had only forgotten to write it down.',
+  'tale-haul': 'It fizzes if you shake it. I’ve stopped shaking it.',
+}
+const unpicked = (g: Campaign, id: number) => Math.min(3, g.roster.members[id].rank) > g.roster.members[id].path.length

@@ -1,0 +1,73 @@
+import { aim, canDodge, evade, focus, gunOrder, locking, outcome, step, type Battle } from '../src/battle.ts'
+import { fieldCells, passable } from '../src/battlefield.ts'
+import { act, active, adrift, canOpen, canSecure, canStrike, chance, covered, distance, doorClosed, endTurn, living, moves, result, spotted, type Tactical } from '../src/tactics.ts'
+
+export function dice(seed: number) {
+  let state = seed + 1
+  return () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 2 ** 32
+}
+// How far every tile is from a goal, for somebody who's prepared to open doors.
+export function walk(t: Tactical, goal: number) {
+  const far = new Map([[goal, 0]])
+  for (const [p, d] of far)
+    for (const q of [p - 1, p + 1, p - 16, p + 16])
+      if (fieldCells.includes(q) && distance(p, q, t.field) === 1 && passable(t.field, p, q) && !far.has(q) &&
+        (!t.cover.includes(q) || doorClosed(t, q))) far.set(q, d + 1)
+  return far
+}
+// A squad that knows its job and isn't clever about it: shoot what's there, stay near cover, get on.
+export function sortie(t: Tactical, random: () => number, rounds = 40) {
+  while (!result(t) && t.round < rounds) {
+    for (let guard = 0; guard < 40 && !result(t); guard++) {
+      const free = t.units.filter((u) => !u.hostile && u.hp && u.ap)
+      // Whoever's carrying goes first, and everybody else gets out of the way.
+      t.selected = t.units.indexOf(free.find((u) => u.id === t.carrier) ?? free[0])
+      if (t.selected < 0) break
+      const u = active(t), foes = living(t, true).filter((v) => !v.inbound && spotted(t, v.pos))
+      if (canSecure(t)) {
+        act(t, 'secure', 0, random)
+        continue
+      }
+      const target = foes.map((v) => [chance(t, u, v), v] as const).sort((a, b) => b[0] - a[0] || a[1].hp - b[1].hp)[0]
+      const close = foes.find((v) => canStrike(t, v))
+      const before = u.ap
+      if (close) act(t, 'melee', t.units.indexOf(close), random)
+      else if (target && target[0] >= (adrift(t) ? 40 : 50)) act(t, 'shoot', t.units.indexOf(target[1]), random)
+      else if (u.role === 'Medic' && t.meds && t.medkit && t.units.some((x) => !x.hostile && x.hp && x.hp <= x.max - 5)) act(t, 'heal', 0, random)
+      else {
+        const goal = t.extraction && t.carrier >= 0 ? t.exit : t.objective
+        const far = walk(t, goal), here = far.get(u.pos) ?? 99
+        // Leave the carrier a clear run at the airlock.
+        const door = t.field!.doors.find((p) => doorClosed(t, p) && canOpen(t, p) && (far.get(p) ?? 99) < here)
+        const to = moves(t, u).filter((p) => (far.get(p) ?? 99) < here && (goal !== t.exit || t.carrier === u.id || far.get(p)! > 1))
+          .sort((a, b) => far.get(a)! - Number(covered(t, a)) * 1.5 - (far.get(b)! - Number(covered(t, b)) * 1.5))[0]
+        const holding = t.extraction && t.carrier >= 0 && u.id !== t.carrier
+        const carrier = t.units.find((x) => x.id === t.carrier && !x.hostile)
+        const spots = moves(t, u)
+        if (holding && carrier && distance(u.pos, carrier.pos, t.field) <= 3 && spots.length) act(t, 'move', spots[Math.floor(random() * spots.length)], random)
+        else if (to !== undefined) act(t, 'move', to, random)
+        else if (door !== undefined) act(t, 'open', door, random)
+        else if (target?.[0]) act(t, 'shoot', t.units.indexOf(target[1]), random)
+      }
+      if (u.ap === before) act(t, living(t, true).length ? 'watch' : 'guard', 0, random)
+      if (u.ap === before) u.ap = 0
+    }
+    if (!result(t)) endTurn(t, random)
+  }
+  return result(t)
+}
+
+// Guns locked on whatever hurts most, crews on whatever's broken.
+export function duel(b: Battle, random: () => number) {
+  for (let i = 0; i < 1200 && !outcome(b); i++) {
+    if (!b.enemies[b.index].hp) focus(b, b.enemies.findIndex((e) => e.hp))
+    const heavy = b.enemies[b.index].big
+    aim(b, heavy ? 0 : 2)
+    for (let gun = 0; gun < 4; gun++) gunOrder(b, gun, false)
+    if (canDodge(b) && b.enemies[locking(b)].timer < 3) evade(b)
+    b.paused = false
+    step(b, 0.25, random)
+    b.battery!.events.length = b.shots.length = 0
+  }
+  return outcome(b)
+}

@@ -1,0 +1,130 @@
+import type { Box, Tale } from './tale.ts'
+
+// What gets said aboard, between jobs. A few of them at a time, and nobody's keeping score.
+export type Line = [who: number, says: string]
+type Reply = { say: string; back: Line[] }
+type Scene = { lines: Line[]; replies: Reply[] }
+const Brack = 0, Hask = 1, Teller = 2, Grist = 3, Dutch = 6, Juno = 9, Moth = 10
+
+const scenes: Record<string, (sold: boolean) => Scene> = {
+  // The first supper after the convoy. It always plays first.
+  supper: (sold) => ({
+    lines: [
+      [Moth, 'Which chair’s mine? And what was in the box?'],
+      sold ? [Juno, 'No idea. We sold it.'] : [Juno, 'A man reading out cargo weights. Then nobody reading out cargo weights.'],
+      [Grist, 'I have put out forty-four extra cups. I know. I will put them away in a minute.'],
+    ],
+    replies: [
+      { say: 'Sit down, Moth. That one’s yours now.', back: [[Moth, 'It wobbles.'], [Dutch, 'They all wobble, love.']] },
+      { say: 'Don’t get comfortable. We’re in port in two days.', back: [[Moth, 'What if I’ve already got comfortable?'], [Dutch, 'Then it’s your turn to wash up.']] },
+    ],
+  }),
+  [Hask]: (sold) => ({
+    lines: [
+      [Hask, 'The breaks in that hull go inwards, Captain. I have seen ships shot, and I have seen ships rammed.'],
+      [Dutch, 'It wasn’t a mine either. I’d have been proud of it.'],
+      [Hask, sold ? 'You did not ask the broker what was in the box.' : 'I know that place on the recording. On our charts it was a hole. Somebody had drawn the edges very carefully.'],
+    ],
+    replies: [
+      { say: 'Could the Krell do that?', back: [[Hask, 'If we could, the war would be nineteen years shorter.']] },
+      { say: 'Keep it to yourself for now.', back: [[Hask, 'I kept Palisade to myself for nine years. I am very good at it. I do not recommend it.']] },
+    ],
+  }),
+  [Teller]: (sold) => ({
+    lines: [
+      [Teller, 'Forty-four of them. No burns, no blast, no holes. I’ve written “unknown” forty-four times.'],
+      [Juno, 'Who are the forms for?'],
+      [Teller, sold ? 'Nobody. Whoever bought that box knows what goes in the gap, and they paid us so that we wouldn’t.' : 'Nobody. We don’t send them anywhere. I just think somebody should’ve filled one in.'],
+    ],
+    replies: [
+      { say: 'Give me half.', back: [[Teller, 'There’s only one R in “torn”, Captain.']] },
+      { say: 'Get some sleep.', back: [[Teller, 'You first. I can see your hands from here.']] },
+    ],
+  }),
+  [Grist]: () => ({
+    lines: [
+      [Grist, 'I got the beds ready before we boarded. There was one for each of them.'],
+      [Moth, 'We’ve only got three beds.'],
+      [Grist, 'I was being hopeful. I was a medic on Ward Nine, before the gun. We had two hundred beds, and I kept the book.'],
+    ],
+    replies: [
+      { say: 'What’s in the book?', back: [[Grist, 'Everyone. I believe that I missed one. It has been a long time to believe that.']] },
+      { say: 'Do you want to go and get it?', back: [[Grist, 'It would not pay well, Captain. I have put it on the wall in small letters.']] },
+    ],
+  }),
+}
+export const scene = (id: string, box: Box): Scene | undefined => scenes[id]?.(box === 'sold')
+// Who still has something to say, in the order they'll say it. What's remembered is
+// which thing Brack said back: 'supper-0', '1-1'. Grist's is about a job, so it goes when the job's done.
+export const waiting = (t: Tale) => ['supper', Hask, Teller, Grist].map(String).filter((id) =>
+  !t.heard.some((h) => h.split('-')[0] === id) && !(id === String(Grist) && t.done.includes('tale-ward')))
+export const talkers = [Hask, Teller, Grist]
+
+// The last three are the thing in the bottom of the locker: its name, and what's said about it before and after it's earned.
+type Locker = { past: string; greeting: string; quips: Record<number, string>; keep: [string, string, string] }
+export const lockers: Record<number, Locker> = {
+  [Brack]: {
+    past: 'Was second in command until three months ago, when the last captain took the first shuttle off. Turned a distress call down once, on orders. Hasn’t since.',
+    greeting: 'My own locker. I know what’s in it. It’s mostly socks.',
+    quips: {
+      1: 'Plate for the Captain. That’ll look good to the ones without any.', 2: 'It beeps when I’m wrong. We’ve already got Teller for that.',
+      3: 'My knees are going to write to somebody about this.', 4: 'Kicks like a mule. Sorry, Mule.',
+      5: 'I like to be near enough to hear them swear.', 6: 'How do I sit down?',
+    },
+    keep: ['A distress flimsy', 'It’s folded very small. He’ll tell you it’s a receipt.', ''],
+  },
+  [Hask]: {
+    past: 'Knelt at Palisade, and ran. Shoots for whoever’s behind the wall.',
+    greeting: 'You may look. Please put things back where they were.',
+    quips: {
+      1: 'It is heavy. So was the last one, and I was glad of it.', 2: 'It has told me where to aim. I have told it to be quiet.',
+      3: 'Boots? You think that I plan to run again? Fine. Buy the boots.', 4: 'This is a loud way to say what I was already saying.',
+      5: 'Good. Now they can be further away from everybody.', 6: 'Nobody will see me in this. They will see the wall I am standing in.',
+    },
+    keep: ['Something in a flag', 'It’s long, it’s heavy, and it’s none of your business yet.', ''],
+  },
+  [Teller]: {
+    past: 'Buried a brother in this job. Wears his coat. The hole was in it when she got it.',
+    greeting: 'If you’re after painkillers, they’re counted.',
+    quips: {
+      1: 'The coat goes over the top. That’s not a discussion.', 2: 'I’ve spent years learning where not to put holes. This does it backwards.',
+      3: 'So I can get to you quicker. You could just get shot nearer.', 4: 'I’m only going to have to sew them up again.',
+      5: 'It won’t fit in the bag. Everything has to fit in the bag.', 6: 'I can’t feel my hands in this. I need my hands.',
+    },
+    keep: ['Her brother’s kit', 'It’s a field kit with a name on it, and the name isn’t hers. She’s never opened it.', ''],
+  },
+  [Grist]: {
+    past: 'A medic’s mind, bolted into a siege frame when they ran short of gunners. Still counts the wounded.',
+    greeting: 'Hello, Captain. Are you hurt? You can just visit. That is allowed.',
+    quips: {
+      1: 'Thank you. I have painted a small cross on it.', 2: 'It counts targets. I have asked if it can count patients.',
+      3: 'They make these in my size. Somebody had to think about that.', 4: 'This will make more work for me. Both of my jobs.',
+      5: 'I will be able to help from further off. I would rather be close.', 6: 'I am already a wall. Now I am a wall in a coat.',
+    },
+    keep: ['The ward book', 'It isn’t here. It’s on Ward Nine, with everybody Grist ever patched up. Money won’t fetch it.',
+      'It’s got four hundred and seven names in it now. Grist carries it inside the chest plate. <b>+3 health, and one more field dressing for the party.</b>'],
+  },
+  [Dutch]: {
+    past: 'Thirty years clearing mines. She laid most of them.',
+    greeting: 'Don’t lean on that. Or that.',
+    quips: {
+      1: 'I’ve got all my fingers. In this trade that’s the whole CV.', 2: 'I don’t aim, love. I leave things where people are going to be.',
+      3: 'Handy. The trick was always to be somewhere else.', 4: 'Now that’s more like it. Does it do it on purpose?',
+      5: 'Further away! Somebody’s been listening to me.', 6: 'I’ve seen what these look like afterwards. They hold their shape lovely.',
+    },
+    keep: ['A tin of pins', 'There’s one for every mine she’s cleared. It rattles when she laughs.', ''],
+  },
+  [Moth]: {
+    past: 'Raider. You took him alive, and he’s still working out why. Number thirty-two.',
+    greeting: 'Is this one mine? It’s got a door and everything.',
+    quips: {
+      1: 'What, new? Nobody’s been shot in it or anything?', 2: 'It says I’ve been holding it wrong. For about four years.',
+      3: 'Watch this! No, wait. Watch this!', 4: 'I think it’s broken my shoulder. Can I keep it?',
+      5: 'It doesn’t go through doors. I’ve told everyone it’s the doors.', 6: 'I can’t get out of it. Is somebody coming to get me out of it?',
+    },
+    keep: ['Nothing yet', 'He’s had a locker for two days. He’s put a hat in it.', ''],
+  },
+}
+// They've all got an opinion about what you buy them.
+export const quip = (who: number, item: number) => lockers[who].quips[item]
+export const folk = { Human: 'Human', Veyri: 'Krell', Synthetic: 'Synth' } as Record<string, string>

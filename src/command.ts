@@ -20,7 +20,7 @@ export const deeds = [
 ]
 export const officers = [
   {
-    name: 'Mara Holt',
+    name: 'Sara Munoz',
     species: 'Human',
     cost: 280,
     line: 'You can sleep when the last seal holds.',
