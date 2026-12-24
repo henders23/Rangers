@@ -65,7 +65,8 @@ export const comics: Record<string, { mission: number; step: string; button: str
       ...drawn([
         focus('82% 50%', pane('debris', 'Half a frigate drifts in a field of wreckage. One red light blinks on it.', cuts.bigLeft[0],
           note(38, 41, 180, 'Redline-9.'),
-          note(38, 91, 260, 'Four days after.'))),
+          note(38, 91, 260, 'Four days after.'),
+          note(38, 141, 330, 'Directorate against Krell. Ten thousand dead.'))),
         pane('graves', 'Sira turns round at the controls. Hask leans beside her. Dead ships fill the window.', cuts.bigLeft[1],
           say(1347, 37, 215, 'I can’t tell who won.', [1368, 189]),
           say(1157, 353, 330, 'I can. Nobody came back for them.', [1196, 177])),
@@ -80,6 +81,7 @@ export const comics: Record<string, { mission: number; step: string; button: str
     mission: 2, step: 'offer', button: 'Ninety seconds',
     beats: [
       scene('vance', 'Vance lies pinned in his captain’s chair, holding a slate. Brack kneels beside him.',
+        { at: [60, 800], width: 300, text: 'Commander Vance', kind: 'label' },
         say(60, 45, 620, 'Brack? What are you doing here on my boat? Did they send you?', [530, 335]),
         say(1150, 60, 400, 'No one sent me.', [1050, 330])),
       ...drawn([
@@ -131,6 +133,7 @@ export const comics: Record<string, { mission: number; step: string; button: str
     beats: [
       scene('glass', 'Teller and Grist look at something made from three soldiers and black glass.',
         say(60, 60, 440, 'That’s three people.', [330, 340]),
+        say(60, 700, 480, 'It’s this black glass. It’s grown right through them.'),
         say(700, 45, 560, 'It is one now. I do not know how to count it.', [1200, 250])),
       focus('50% 20%', scene('tape', 'The crew lean in round the mess table to hear an old tape recorder.',
         wire(50, 643, 640, 'Whenever one side starts to win, something stops it. Every time.'),

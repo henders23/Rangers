@@ -27,7 +27,7 @@ export const chapters: Record<number, Chapter> = {
   },
   6: {
     title: 'Crossfire at Anchor-Point', gist: 'Call both navies to one rock, and see who else turns up.', first: 'tale-lure', second: 'tale-black',
-    council: 'We ring the bell, and both fleets come running. Then we see who’s watching.',
+    council: 'They’ve both come running. Now we see who’s watching.',
     picture: 'anchor', plans: ['rock', 'pins', 'bell'],
     gap: { name: 'The third side', title: 'They’re here', picture: 'arrival', go: 'Turn her round', text: 'Both navies have stopped shooting at you. They’ve got something else to shoot at.', ship: true, tip: 'The fleets have cracked their armour. <b>These ones can be hurt.</b>' },
   },
@@ -67,7 +67,7 @@ export const councils: Record<string, Plan> = {
     gain: 'Both ships start with no shields', cost: '15 hull off yours', minds: ['Munoz, on the pipe', 'She’s been saving them WHERE?'], after: '',
   },
   bell: {
-    who: Brack, title: 'Ring it and wait', line: 'Ring the bell, stand still, look harmless. We’ve had the practice.',
+    who: Brack, title: 'Look harmless', line: 'We stand still, and we look harmless. We’ve had the practice.',
     gain: '', cost: '', minds: [AX4, 'We have never once looked harmless.'], after: '',
   },
 }
@@ -243,7 +243,7 @@ export const setbacks: Record<string, Told> = {
   'tale-blockade': { title: 'That went badly', picture: 'scene-line', text: 'You’re back in berth nine, on fire. They’ve sent you a bill.', lines: [[AX4, 'It is itemised.']] },
   'tale-convoy': { title: 'That went badly', picture: 'scene-convoy', text: 'You got away. The convoy stopped to fill in the forms.', lines: [[Juno, 'They’ll be hours. We can have another go.']] },
   'tale-carrier': { title: 'That went badly', picture: 'scene-prize', text: 'Everybody got back across. The ledger’s still being kept.', lines: [[Grist, 'Somebody in there said “next, please”. It was not one of the guards.']] },
-  'tale-lure': { title: 'That went badly', picture: 'anchor', text: 'Both fleets think the other one did it. The bell’s still there.', lines: [[Dutch, 'We could ring it again. I’ve got all day.']] },
+  'tale-lure': { title: 'That went badly', picture: 'anchor', text: 'Both fleets think the other one did it. Neither of them’s gone home.', lines: [[Dutch, 'We could have another go. I’ve got all day.']] },
   'tale-black': { title: 'That went badly', picture: 'arrival', text: 'You fell back behind the wrecks. They’re still coming.', lines: [[Brack, 'They bleed. I saw it. Again.']] },
 }
 
@@ -352,7 +352,7 @@ export const talks: Record<number, Gap> = {
     },
   },
   6: {
-    order: ['supper', Sira, Vohn, Hask], done: {},
+    order: ['supper', Sira, Vohn, Juno, Hask], done: {},
     scenes: {
       supper: () => ({
         lines: [[Moth, 'I keep thinking we’re due back in port.'], [Teller, 'We’re not, Moth.'], [Grist, 'I do not have a book that is big enough.']],
@@ -373,6 +373,14 @@ export const talks: Record<number, Gap> = {
         replies: [
           { say: 'We had a spare duck.', back: [[Vohn, 'Hm. I will stay until I understand that.']] },
           { say: 'I need somebody who’s fought them.', back: [[Vohn, 'I have not fought them. I have been hit by them. Next time I will fight them.']] },
+        ],
+      }),
+      // What it's all for, and what it'll take. Whichever way he says it.
+      [Juno]: () => ({
+        lines: [[Juno, 'It called us a field. It isn’t looking after the war. It’s growing it.'], [Moth, 'Growing it for what?'], [Juno, 'Harvest. All three sides, once we’re worn out enough.']],
+        replies: [
+          { say: 'Then we stop it.', back: [[Vohn, 'One navy cannot. Nor can two.'], [Juno, 'All three, then. Starting with the Synths.']] },
+          { say: 'We need all three navies.', back: [[Vohn, 'Nobody has ever had two in one room.'], [Juno, 'We could start with the Synths. They like a form.']] },
         ],
       }),
       [Hask]: () => ({

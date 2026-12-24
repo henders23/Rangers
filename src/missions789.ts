@@ -12,7 +12,7 @@ const Brack = 0, Hask = 1, Teller = 2, Grist = 3, Sira = 4, AX4 = 5, Dutch = 6, 
 
 export const chapters: Record<number, Chapter> = {
   7: {
-    title: 'The Dying Star-Forge', gist: 'Vohn knows where the black ships go to be mended.', first: 'tale-siege', second: 'tale-forge',
+    title: 'The Dying Star-Forge', gist: 'We need all three navies. The Synths’ forge is first.', first: 'tale-siege', second: 'tale-forge',
     council: 'One lot’s inside, one lot’s outside, and we need to knock on the door.',
     picture: 'forgewindow', plans: ['aloud', 'thread', 'sheet'],
     gap: { name: 'The forge', title: 'The furnace deck', picture: 'assessor', go: 'Take the squad down', text: 'There’s black glass in the reactor controls. Break it before the whole place goes up.' },
@@ -26,7 +26,7 @@ export const chapters: Record<number, Chapter> = {
     hard: { name: 'The bargain', title: 'Page two', picture: 'order', text: 'Wray wants her name cleared. Juno’s got the page with her name on it.', plea: [Vohn, 'Six thousand of mine. Choose your words with care, Captain.'] },
   },
   9: {
-    title: 'Into the Citadel-Drift', gist: 'The Krell have started attacking everybody. Even each other.', first: 'tale-escort', second: 'tale-hall',
+    title: 'Into the Citadel-Drift', gist: 'We still need the Krell. They’ve started attacking everybody.', first: 'tale-escort', second: 'tale-hall',
     council: 'We’ve got a small ship full of diplomats, and a minefield. Suggestions?',
     picture: 'world-drift', plans: ['song', 'wake', 'close'],
     gap: { name: 'The War-Hall', title: 'The drum', picture: 'scene-voices', go: 'Take the squad in', text: 'Whoever’s on that drum is driving them all mad. The drummer’s upstairs.', tip: 'Nobody has to beat the whole hall. <b>Stop the drummer.</b>' },
@@ -237,7 +237,7 @@ export const aftermath: Record<string, Told> = {
   synths: { title: 'Two out of three', picture: 'chart', text: 'Wray and the Krell are filling up side by side. Nobody’s been shot yet.',
     lines: [[assessor, 'WE HAVE BEEN LEFT UNTIL LAST. WE HAVE MADE A NOTE.'], [Juno, 'It’s quite a long note.']] },
   humans: { title: 'Two out of three', picture: 'chart', text: 'The Synths and the Krell are filling up side by side. Nobody’s been shot yet.',
-    lines: [[wray, 'We’ll come when we can, Captain. I’ve told them to bring sandwiches.'], [Vohn, 'She is late to everything. She was late to Redline-9.']] },
+    lines: [[wray, 'We’ll come when we can, Captain. I’ve told them to bring sandwiches.'], [Vohn, 'She is late to everything. Except Redline-9.']] },
   krell: { title: 'Two out of three', picture: 'chart', text: 'The Synths and Wray are filling up side by side. Nobody’s been shot yet.',
     lines: [[Vohn, 'You left my people until last. I would have done the same. I am still angry.'], [Brack, 'You’re allowed to be.']] },
 }

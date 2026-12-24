@@ -85,7 +85,8 @@ export const convoy = (told: 'truth' | 'buried'): Beat[] => [
 export const ledger: Beat[] = [
   scene('ledger', 'Tally, a small robot clerk with an account book, floats between two long rows of crates.',
     say(400, 45, 520, 'Those are for the Directorate. Those are for the Krell.', [1000, 185]),
-    say(330, 175, 480, 'The same number to each. Every month. For nine years.')),
+    say(330, 175, 480, 'The same number to each. Every month. For nine years.'),
+    say(560, 640, 480, 'It goes into the guns. Both sides’ guns.')),
   ...drawn([
     pane('tally', 'AX-4 crouches down to talk to Tally, between towers of crates.', cuts.bigRight[0],
       say(255, 35, 230, 'I reported it as a mistake.', [381, 206]),
@@ -139,7 +140,8 @@ export const cost: Beat[] = [
   ...drawn([
     pane('listening', 'Brack grips the radio with both hands. The crew stand frozen behind him.', cuts.pair[0],
       wire(44, 43, 330, 'You made them look up. That was unkind.'),
-      wire(410, 43, 350, 'I’d like you to see what it costs.')),
+      wire(410, 43, 350, 'You don’t ask a field if it’s ready, Captain.'),
+      wire(200, 780, 420, 'I’d like you to see what it costs.')),
     pane('beacon', 'Sira has jumped up from the controls. Juno has a hand over her mouth.', cuts.pair[1],
       say(834, 43, 470, 'That’s Halfway’s beacon. Why’s he showing us Halfway?', [1220, 151])),
   ]),
