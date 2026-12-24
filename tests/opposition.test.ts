@@ -6,16 +6,13 @@ import { newGame } from '../src/campaign.ts'
 import { Interior } from '../src/interior.ts'
 import { factions, shipForce, type Faction } from '../src/opposition.ts'
 import { newRoster, settleSquad } from '../src/roster.ts'
-import { awayTeam, system } from '../src/survey.ts'
-import {
-  act, boardShip, chance, defendVanguard, endTurn, expand, linked,
-  shotDamage, simulation, storyDeck, updateSight,
-} from '../src/tactics.ts'
+import { act, boardShip, chance, defendVanguard, endTurn, expand, linked, shotDamage, simulation, updateSight } from '../src/tactics.ts'
+import { storyDeck } from './fixtures.ts'
 
 const practice = (f: Faction) => simulation(f, false, newRoster())
 const miss = () => 0.999
 
-test('ship, story, defence and survey encounters field their own squads', () => {
+test('ship, deck and defence encounters field their own squads', () => {
   for (const ship of ['raider', 'alien', 'machine'] as const) {
     for (const powered of [false, true]) {
       const t = boardShip(ship, false, false, powered)
@@ -26,9 +23,6 @@ test('ship, story, defence and survey encounters field their own squads', () => 
     }
   }
   const g = newGame()
-  const sys = system(g.survey, g.port)
-  assert.equal(awayTeam(g, 1).force, shipForce(sys.wreck))
-  assert.equal(awayTeam(g, 0).force, factions[sys.culture])
   assert.equal(defendVanguard(false, g.roster).force, 'human')
   for (const [id, force] of Object.entries({
     rescue: 'security', witness: 'human', sanctuary: 'veyri', signal: 'machine', voices: 'machine', relay: 'machine',
@@ -161,18 +155,6 @@ test('animated forces fit the deck budget and repair plays through to the last a
       assert.ok(film.sample(t, time, 16 / 9))
       assert.ok(deck.closeup(t, film.track, time, clip.cue.actor).toArray().every(Number.isFinite))
     }
-  }
-})
-
-test('Lifeline keeps the first rescue familiar, then rotates opponents without changing its objective', () => {
-  const roster = newRoster()
-  for (const force of ['security', 'human', 'veyri', 'machine', 'human']) {
-    const t = storyDeck('lifeline-' + roster.rescues, false, roster)
-    expand(t, 'station')
-    assert.equal(t.force, force)
-    assert.ok(t.extraction && t.objective >= 0)
-    assert.equal(linked(t, t.units[3]), force !== 'security')
-    roster.rescues++
   }
 })
 

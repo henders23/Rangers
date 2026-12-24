@@ -8,9 +8,9 @@ import { Interior } from '../src/interior.ts'
 import { pose, sequence } from '../src/playback.ts'
 import { newRoster } from '../src/roster.ts'
 import {
-  act, canStrike, canSuppress, canThrow, chance, deploy, distance, endTurn, expand,
-  extraction, flanked, meleePower, result, spotted, updateSight,
+  act, canStrike, canSuppress, canThrow, chance, deploy, distance, endTurn, expand, flanked, meleePower, result, spotted, updateSight,
 } from '../src/tactics.ts'
+import { extraction } from './fixtures.ts'
 
 function fieldGame(site: Site = 'hangar') {
   const t = deploy(false, false)

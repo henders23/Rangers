@@ -1,18 +1,18 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three'
-import { newGame, resolve } from '../src/campaign.ts'
+import { newGame } from '../src/campaign.ts'
 import { heightAt, fieldCells, passable, uphill } from '../src/battlefield.ts'
 import { Interior } from '../src/interior.ts'
-import { contracts, raidKeys, raids, setPieces, strikeTeam, type Raid, type StoryPlan } from '../src/operations.ts'
+import { raidKeys, raids, setPieces, strikeTeam, type Raid, type StoryPlan } from '../src/operations.ts'
 import { bindings, parseOptions } from '../src/preferences.ts'
-import { hire, settleSquad } from '../src/roster.ts'
-import { decodeCheckpoint } from '../src/save.ts'
+import { settleSquad } from '../src/roster.ts'
 import { TacticalCamera, views } from '../src/tacticalCamera.ts'
 import { pose, sequence, tileX, tileZ } from '../src/playback.ts'
 import {
   act, canStrike, distance, endTurn, living, moves, result, strike, updateSight,
 } from '../src/tactics.ts'
+import { hire } from './fixtures.ts'
 
 const hit = () => 0, miss = () => 0.999
 
@@ -219,25 +219,6 @@ test('A Life in Glass requires returning to the airlock with the navigator', () 
   assert.equal(t.units[1].id, t.carrier)
 })
 
-test('station contracts pay once per launch and preserve story and saves', () => {
-  const g = newGame()
-  for (const key of raidKeys) {
-    const m = contracts(g).find(job => job.raid === key)!
-    const before = g.credits
-    resolve(g, { ...m, reward: 100000 }, true, g.hull)
-    resolve(g, m, true, g.hull)
-    assert.equal(g.credits, before + m.reward)
-    assert.deepEqual(g.completed, [])
-    assert.deepEqual(decodeCheckpoint(JSON.stringify(g)), g)
-  }
-  assert.equal(g.day, 4)
-  // Done is done, until somebody rebuilds.
-  assert.deepEqual(contracts(g), [])
-  g.day = 30
-  assert.equal(contracts(g).length, 3)
-  assert.notEqual(contracts(g)[0].briefing, contracts(newGame())[0].briefing)
-})
-
 test('a squad that will not move is ranged by a mortar, and can move, pin or kill its way out', () => {
   const arrange = () => {
     const t = deploy('hunt')
@@ -319,4 +300,17 @@ test('the hunt has a clock, and a rescue stops counting once somebody is carried
   t.round = t.limit
   assert.equal(result(t), 'won')
   assert.equal(strike(g, 'sabotage').limit, 0)
+})
+
+test('the toll house and the yacht play by strike rules on their own decks', () => {
+  const g = newGame()
+  for (const [id, mode] of [['toll', 'sabotage'], ['ninth', 'hunt']] as const) {
+    const t = strike(g, id)
+    assert.equal(t.raid, mode)
+    assert.equal(t.plan, id)
+    assert.equal(t.units.filter((u) => u.hostile).length, 9)
+    assert.equal(new Set(t.units.map((u) => u.pos)).size, t.units.length)
+    assert.ok(t.units.every((u) => u.pos >= 0))
+  }
+  assert.ok(strike(g, 'ninth').units.some((u) => u.leader))
 })

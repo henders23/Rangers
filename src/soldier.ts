@@ -12,29 +12,29 @@ import { paints, visors } from './training.ts'
 // miniatures.ts. The block figures stand in until a model has loaded, and in
 // tests that run without a browser. scripts/assets/soldiers.py prepares the files.
 type Pose = ReturnType<typeof pose>
-type Kit = { body: string; weapon: string; height: number; paint?: number[]; helmet?: number[]; aged?: boolean; wear?: number }
+type Kit = { body: string; weapon: string; height: number; paint?: number[]; aged?: boolean; wear?: number }
 // Paint keys are [hue, tolerance, minimum saturation]. A negative hue marks
 // light, unsaturated panels. Heads are never repainted.
 // Aged kit has its dirt painted on already, and only gets a dusting more.
 // Helmet fit is [scale, height above the head joint, depth].
 export const suits = [0xe27a28, 0x4b4474, 0x5d6142, 0xd9d0b8, 0x9366b9, 0x485164, 0x9c3a26, 0xd8d2c4, 0x2c3c58, 0x6b7350, 0x4f8a86, 0xc8702a, 0x6f7a44, 0xd9d0b8, 0x7c2f2a]
 export const squad: Kit[] = [
-  { body: 'brack', weapon: 'rifle', height: 1, paint: [0.045, 0.045, 0.5], helmet: [0.185, 0.045, 0.022], aged: true },
-  { body: 'hask', weapon: 'sniper', height: 1.05, paint: [0.74, 0.08, 0.18], helmet: [0.185, 0.045, 0.022], aged: true },
-  { body: 'teller', weapon: 'pulse', height: 0.95, paint: [0.19, 0.09, 0.2], helmet: [0.185, 0.045, 0.022], aged: true },
+  { body: 'brack', weapon: 'rifle', height: 1, paint: [0.045, 0.045, 0.5], aged: true },
+  { body: 'hask', weapon: 'sniper', height: 1.05, paint: [0.74, 0.08, 0.18], aged: true },
+  { body: 'teller', weapon: 'pulse', height: 0.95, paint: [0.19, 0.09, 0.2], aged: true },
   { body: 'grist', weapon: 'cannon', height: 1.24, paint: [-1, 0.4, 0.5], aged: true },
-  { body: 'sira', weapon: 'rifle', height: 0.99, paint: [0.76, 0.09, 0.3], helmet: [0.185, 0.045, 0.022] },
-  { body: 'ax4', weapon: 'railgun', height: 1.06, paint: [0.125, 0.05, 0.5], helmet: [0.195, 0.045, 0.022] },
-  { body: 'dutch', weapon: 'rifle', height: 0.97, paint: [0.02, 0.05, 0.5], helmet: [0.185, 0.045, 0.022] },
-  { body: 'ossa', weapon: 'pulse', height: 1.03, paint: [-1, 0.45, 0.36], helmet: [0.185, 0.045, 0.022] },
-  { body: 'psalm', weapon: 'railgun', height: 1.08, paint: [0.6, 0.12, 0.25], helmet: [0.195, 0.045, 0.022] },
-  { body: 'juno', weapon: 'rifle', height: 0.97, paint: [-1, 0.45, 0.44], helmet: [0.185, 0.045, 0.022] },
-  { body: 'moth', weapon: 'cannon', height: 1.05, paint: [0.48, 0.09, 0.2], helmet: [0.185, 0.045, 0.022] },
+  { body: 'sira', weapon: 'rifle', height: 0.99, paint: [0.76, 0.09, 0.3] },
+  { body: 'ax4', weapon: 'railgun', height: 1.06, paint: [0.125, 0.05, 0.5] },
+  { body: 'dutch', weapon: 'rifle', height: 0.97, paint: [0.02, 0.05, 0.5] },
+  { body: 'ossa', weapon: 'pulse', height: 1.03, paint: [-1, 0.45, 0.36] },
+  { body: 'psalm', weapon: 'railgun', height: 1.08, paint: [0.6, 0.12, 0.25] },
+  { body: 'juno', weapon: 'rifle', height: 0.97, paint: [-1, 0.45, 0.44] },
+  { body: 'moth', weapon: 'cannon', height: 1.05, paint: [0.48, 0.09, 0.2] },
   { body: 'mule', weapon: 'cannon', height: 1.13, paint: [0.07, 0.05, 0.5] },
   // Yale, Tally and Vohn, in somebody else's frame and their own colours.
-  { body: 'juno', weapon: 'rifle', height: 1, paint: [-1, 0.45, 0.44], helmet: [0.185, 0.045, 0.022], wear: 0x6f7a44 },
-  { body: 'ax4', weapon: 'pulse', height: 0.8, paint: [0.125, 0.05, 0.5], helmet: [0.195, 0.045, 0.022], wear: 0xd9d0b8 },
-  { body: 'ossa', weapon: 'pulse', height: 1.12, paint: [-1, 0.45, 0.36], helmet: [0.185, 0.045, 0.022], wear: 0x7c2f2a },
+  { body: 'juno', weapon: 'rifle', height: 1, paint: [-1, 0.45, 0.44], wear: 0x6f7a44 },
+  { body: 'ax4', weapon: 'pulse', height: 0.8, paint: [0.125, 0.05, 0.5], wear: 0xd9d0b8 },
+  { body: 'ossa', weapon: 'pulse', height: 1.12, paint: [-1, 0.45, 0.36], wear: 0x7c2f2a },
 ]
 // Conscripts and dockers don’t get raider red. They get whatever was in the locker.
 const work = (u: Unit) => (!u.hostile || u.body !== 'human' ? 0 : u.name.startsWith('Docker') ? 0x8a7448 : u.role === 'Operator' ? 0x5c7a86 : u.role === 'Adjuster' ? 0xb8b2a2 : 0)
@@ -69,7 +69,6 @@ function files(u: Unit) {
   const kit = kitOf(u)
   const list = [kit.body]
   if (kit.weapon && kit.weapon !== 'blade') list.push(kit.weapon)
-  if (!u.hostile && u.helmet) list.push('helmet' + u.helmet)
   return list
 }
 function load(path: string) {
@@ -276,23 +275,6 @@ function biped(u: Unit, kit: Kit, folder: string) {
     stock = -box.min.z
   }
   weapon.add(muzzle)
-  if (!u.hostile && u.helmet && kit.helmet) {
-    const shell = clone(models.get(folder + 'helmet' + u.helmet)!.root)
-    shell.traverse((o) => {
-      if (o instanceof T.Mesh)
-        o.material = tinted(o.material as T.Material, squad[0].paint, paints[u.paint][1] || suits[u.id],
-          visors[u.visor][1], 9e9, 1)
-    })
-    const cap = new T.Group()
-    cap.add(shell)
-    const [scale, y, z] = kit.helmet
-    cap.scale.setScalar(scale)
-    const mount = new T.Group()
-    mount.quaternion.copy(turn.Head).invert()
-    cap.position.set(0, y, z)
-    mount.add(cap)
-    bones.Head.add(mount)
-  }
 
   const spin: Record<string, T.Quaternion> = {}, spot: Record<string, T.Vector3> = {}
   for (const name in bones) {

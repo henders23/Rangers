@@ -4,6 +4,7 @@ import test from 'node:test'
 import { briefs, picturesOf, ringing, takeCall } from '../src/briefs.ts'
 import { chapters } from '../src/missions.ts'
 import { newTale, unread, validTale } from '../src/tale.ts'
+import { mission } from './fixtures.ts'
 
 test('every mission starts with somebody asking for something, in a line', () => {
   assert.deepEqual(Object.keys(briefs), Object.keys(chapters))

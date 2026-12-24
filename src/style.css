@@ -58,11 +58,6 @@ canvas.bridge {
 canvas.bridge:active {
   cursor: grabbing;
 }
-canvas.battle {
-  inset: 9% 0 auto;
-  width: 100%;
-  height: 62%;
-}
 .board {
   position: absolute;
   inset: calc(50% + 8px) auto auto 36%;
@@ -142,13 +137,8 @@ em {
 }
 small,
 .overline,
-.resources,
 .rotate,
-.log,
-.reward,
 .line,
-.entry,
-.message,
 .ticker {
   font: 500 12px var(--mono);
   letter-spacing: 1.4px;
@@ -158,8 +148,7 @@ small,
 .overline {
   color: var(--dim);
 }
-.gold,
-.orange {
+.gold {
   color: var(--gold);
   --bar: var(--gold);
 }
@@ -167,31 +156,19 @@ small,
   color: var(--mint);
   --bar: var(--mint);
 }
-.blue {
-  color: var(--blue);
-  --bar: var(--blue);
-}
 .red {
   color: #ff7166;
   --bar: #ff7166;
 }
 header,
-.brand,
 nav,
-.resources,
-.tools,
-.resources span,
 .overline,
-.hud,
-.stat,
 .panelHead,
-.item,
 .actions,
 .line,
 .combatHead,
 .power,
-.meter,
-.message {
+.meter {
   display: flex;
   align-items: center;
 }
@@ -202,14 +179,6 @@ header {
   padding: 0 3.3vw;
   gap: 2.1vw;
 }
-.brand {
-  font: 700 29px var(--display);
-  letter-spacing: 4.4px;
-  gap: 13px;
-}
-.brand img {
-  width: 47px;
-}
 nav {
   height: 100%;
   gap: 1.1vw;
@@ -217,9 +186,7 @@ nav {
 }
 nav button,
 .secondary,
-.primary,
-.dock,
-.stat {
+.primary {
   font-weight: 600;
 }
 nav button {
@@ -244,39 +211,6 @@ nav button.on:after {
   background: var(--gold);
   box-shadow: 0 -4px 19px #ffab3144;
 }
-.resources {
-  margin-left: auto;
-  gap: 2vw;
-  font-size: 13px;
-  letter-spacing: 0.7px;
-  white-space: nowrap;
-}
-.resources span {
-  gap: 10px;
-}
-.resources span:first-child {
-  color: #bdccd9;
-}
-.tools {
-  gap: 1.35vw;
-  border-left: 1px solid var(--edge);
-  padding-left: 2vw;
-  height: 31px;
-  color: #c9d6e5;
-}
-.tools button {
-  padding: 6px;
-}
-.tools svg {
-  width: 21px;
-  height: 21px;
-}
-.identity {
-  position: absolute;
-  left: var(--pad);
-  top: calc(var(--head) + 6.2vh);
-  text-shadow: 0 2px 15px #030b18;
-}
 .overline {
   gap: 11px;
   letter-spacing: 2px;
@@ -296,72 +230,10 @@ h1 {
   margin: 9px 0 12px;
   letter-spacing: 1px;
 }
-.dock {
-  gap: 12px;
-  font-size: 17px;
-  letter-spacing: 0.3px;
-  color: #d6e2ec;
-}
-.dock svg {
-  width: 16px;
-  color: var(--dim);
-  margin-left: -7px;
-}
-.dot {
-  height: 8px;
-  width: 8px;
-  border-radius: 50%;
-  background: var(--mint);
-  box-shadow: 0 0 10px #59fdd1a8;
-}
-.slash {
-  color: #6d849a;
-}
-.hud {
-  position: absolute;
-  bottom: 5.7vh;
-  left: var(--pad);
-  right: var(--pad);
-  justify-content: space-between;
-  align-items: end;
-}
-.status {
-  width: clamp(330px, 27vw, 465px);
-  text-shadow: 0 2px 6px #000;
-}
-.status .overline {
-  color: #d5e1ed;
-  gap: 15px;
-  margin-bottom: 19px;
-}
 .overline i {
   height: 1px;
   flex: 1;
   background: #92bbdd5c;
-}
-.log {
-  font-size: 11px;
-  color: var(--dim);
-  gap: 7px;
-}
-.log svg {
-  width: 16px;
-}
-.stat {
-  display: grid;
-  grid-template-columns: 21px 64px 1fr 84px;
-  gap: 10px;
-  color: #e6edf6;
-  font-size: 16px;
-  margin-top: 15px;
-}
-.stat svg {
-  color: var(--bar);
-}
-.stat strong {
-  font: 500 14px var(--mono);
-  text-align: right;
-  white-space: nowrap;
 }
 .bar {
   display: block;
@@ -373,14 +245,6 @@ h1 {
   display: block;
   height: 100%;
   background: var(--bar, #68e2c4);
-}
-.bar.segments {
-  height: 9px;
-  mask: repeating-linear-gradient(
-    to right,
-    #000 0 calc(8.3333% - 3px),
-    transparent calc(8.3333% - 3px) 8.3333%
-  );
 }
 .rotate {
   position: absolute;
@@ -397,7 +261,6 @@ h1 {
 .rotate svg:last-child {
   margin-left: 6px;
 }
-.mission,
 .panel,
 .orders {
   background: linear-gradient(120deg, #102131ed, #070f1aef);
@@ -405,13 +268,6 @@ h1 {
   backdrop-filter: blur(12px);
   box-shadow: 0 14px 50px #0003;
 }
-.mission {
-  position: relative;
-  width: clamp(340px, 27.8vw, 460px);
-  padding: 24px 26px 25px;
-  border-radius: 4px;
-}
-.mission:before,
 .panel:before {
   content: '';
   background: var(--gold);
@@ -420,17 +276,6 @@ h1 {
   position: absolute;
   left: -1px;
   top: -1px;
-}
-.mission h2 {
-  font-size: 34px;
-  margin: 12px 0 7px;
-  letter-spacing: 0.3px;
-}
-.mission p {
-  font-size: 16px;
-}
-.mission .overline {
-  font-size: 11px;
 }
 .primary,
 .secondary {
@@ -460,24 +305,13 @@ h1 {
   border: 1px solid #63819e88;
   color: #d1deec;
 }
-.secondary:hover:not(:disabled),
-.contract:hover:not(:disabled) {
+.secondary:hover:not(:disabled) {
   border-color: var(--gold);
   background-color: #222931;
 }
 .full {
   width: 100%;
   margin-top: 14px;
-}
-.mission .full {
-  margin-top: 21px;
-  justify-content: start;
-  min-height: 49px;
-}
-.mission .full svg:last-child:not(:first-child) {
-  margin-left: auto;
-  width: 22px;
-  height: 22px;
 }
 .scrim {
   position: absolute;
@@ -520,70 +354,17 @@ h1 {
   font-size: 17px;
   margin: 18px 0;
 }
-.contract,
-.item,
-.entry,
-.line,
-.info {
+.line {
   padding: 18px 0;
   border-top: 1px solid var(--edge);
   gap: 17px;
-}
-.contract {
-  display: flex;
-  text-align: left;
-  width: 100%;
-  justify-content: start;
-}
-.contract:hover .badge {
-  color: var(--gold);
-}
-.badge {
-  width: 46px;
-  height: 46px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--edge);
-  background: #0c1826;
-  color: var(--blue);
-  flex: none;
-}
-.badge svg {
-  width: 23px;
-  height: 23px;
 }
 h3 {
   font-size: 27px;
   margin: 4px 0;
 }
-.sub {
-  font-size: 15px;
-  color: #b2c2d1;
-}
-.reward,
-.item > :last-child {
-  margin-left: auto;
-  white-space: nowrap;
-}
-.reward {
-  color: #ffd298;
-  letter-spacing: 0.4px;
-}
 .line {
   padding-bottom: 0;
-}
-.info {
-  display: grid;
-  gap: 12px;
-}
-.info div {
-  display: flex;
-  justify-content: space-between;
-  color: #b7cce0;
-}
-.info strong:not(.gold),
-.entry {
-  color: #e2ebf3;
 }
 .actions {
   gap: 14px;
@@ -591,12 +372,6 @@ h3 {
 }
 .actions > :last-child {
   flex: 1;
-}
-.entry {
-  font-size: 14px;
-  line-height: 1.55;
-  letter-spacing: 0.1px;
-  text-transform: none;
 }
 #feedback {
   position: absolute;
@@ -633,14 +408,6 @@ h3 {
   min-height: 37px;
   font-size: 16px;
 }
-.readouts {
-  display: flex;
-  justify-content: space-between;
-  padding: 2.8vh var(--pad);
-}
-.readouts > div {
-  width: clamp(270px, 24vw, 380px);
-}
 .meter {
   display: grid;
   grid-template-columns: 56px 1fr 31px;
@@ -648,50 +415,8 @@ h3 {
   margin: 6px 0;
   font: 14px var(--mono);
 }
-.enemy {
-  display: flex;
-  gap: 7px;
-  flex-direction: column;
-}
-.contact {
-  padding: 10px 14px;
-  background: #160f18de;
-  border: 1px solid #d57a7444;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 5px;
-  font: 13px var(--mono);
-  text-align: left;
-  color: #f89689;
-}
-.contact strong {
-  font:
-    600 17px Barlow,
-    sans-serif;
-  color: white;
-}
-.contact .bar {
-  grid-column: span 2;
-}
 .locked {
   border-color: #ff7a68;
-}
-.console {
-  position: absolute;
-  bottom: 0;
-  width: 100%;
-  background: linear-gradient(#081321e8, #060e18);
-  border-top: 1px solid var(--edge);
-}
-.message {
-  justify-content: center;
-  color: #ffcf90;
-  text-transform: none;
-  font-size: 14px;
-  letter-spacing: 0.5px;
-  gap: 12px;
-  height: 43px;
-  border-bottom: 1px solid var(--edge);
 }
 .controls {
   display: grid;
@@ -708,7 +433,6 @@ h3 {
   color: #e8c795;
 }
 .power,
-.system,
 .orders button:not(.full) {
   height: 37px;
   gap: 12px;
@@ -731,13 +455,11 @@ h3 {
   height: 11px;
   mask: repeating-linear-gradient(to right, #000 0 calc(25% - 4px), transparent calc(25% - 4px) 25%);
 }
-.system,
 .orders button:not(.full) {
   border: 1px solid transparent;
   padding: 0 12px;
   justify-content: start;
 }
-.system b,
 .orders b {
   margin-left: auto;
   font: 14px var(--mono);
@@ -849,14 +571,6 @@ h3 {
     padding: 0 2.5vw;
     gap: 1.5vw;
   }
-  .brand {
-    font-size: 24px;
-    letter-spacing: 3px;
-    gap: 8px;
-  }
-  .brand img {
-    width: 40px;
-  }
   nav {
     gap: 0.6vw;
     margin-left: 1vw;
@@ -865,23 +579,8 @@ h3 {
     font-size: 15px;
     gap: 6px;
   }
-  .resources {
-    gap: 1.4vw;
-    font-size: 12px;
-  }
-  .tools {
-    gap: 0.8vw;
-    padding-left: 1vw;
-  }
   .controls {
     gap: 4vw;
-  }
-  .status {
-    width: 315px;
-  }
-  .stat {
-    grid-template-columns: 19px 56px 1fr 78px;
-    gap: 8px;
   }
   .orders {
     width: 26vw;
@@ -892,36 +591,15 @@ h3 {
   :root {
     --head: 62px;
   }
-  .identity {
-    top: calc(var(--head) + 4vh);
-  }
   h1 {
     font-size: 52px;
     margin: 6px 0 9px;
-  }
-  .hud {
-    bottom: 4vh;
-  }
-  .mission {
-    padding: 17px 20px;
-  }
-  .mission h2 {
-    font-size: 30px;
-    margin: 8px 0 5px;
-  }
-  .mission .full {
-    margin-top: 14px;
-    min-height: 43px;
   }
   .panel {
     padding: 22px 28px;
   }
   .panelHead {
     margin-bottom: 17px;
-  }
-  .item,
-  .contract {
-    padding: 13px 0;
   }
   .orders {
     padding: 16px;
@@ -937,22 +615,12 @@ h3 {
   .controls {
     padding: 10px 0 14px;
   }
-  .message,
-  .power,
-  .system {
+  .power {
     height: 34px;
-  }
-  .readouts {
-    padding-top: 11px;
-  }
-  canvas.battle {
-    height: 58%;
-    top: 10%;
   }
 }
 @media (max-width: 1000px) {
-  nav button svg,
-  .resources span:first-child {
+  nav button svg {
     display: none;
   }
   .rotate {
@@ -1021,23 +689,15 @@ h3 {
 }
 
 /* Command stations */
-.teamList,
 .alert {
   display: flex;
   align-items: center;
   gap: 10px;
 }
-.alarm,
 .alert {
   color: #ffa18e;
   background: #341d24;
   border: 1px solid #ff847377;
-}
-.alerts {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
 }
 .alert {
   padding: 5px 10px;
@@ -1053,44 +713,9 @@ h3 {
 .damage {
   width: min(740px, 91vw);
 }
-.damage p,
-.panel .hint {
+.damage p {
   font-size: 15px;
   margin: 12px 0 17px;
-}
-.panel .hint {
-  background: #152636;
-  padding: 10px 14px;
-  border-left: 2px solid var(--blue);
-}
-.teamList button {
-  flex: 1;
-  min-height: 44px;
-  border: 1px solid var(--edge);
-  padding: 8px 15px;
-  font-weight: 600;
-}
-.teamList small {
-  margin-left: auto;
-}
-.schematic {
-  position: relative;
-  isolation: isolate;
-  margin: 15px 0;
-  background:
-    linear-gradient(#38536d33 1px, transparent 1px), linear-gradient(90deg, #38536d33 1px, transparent 1px),
-    #060f19;
-  background-size: 24px 24px;
-  border: 1px solid var(--edge);
-}
-.schematic > svg {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  z-index: -1;
-  fill: #112637;
-  stroke: #38718e;
-  stroke-width: 1.4;
 }
 .tile.terminal {
   box-shadow:
@@ -1113,9 +738,6 @@ h3 {
   overflow-y: auto;
 }
 @media (max-height: 740px) {
-  .teamList button {
-    min-height: 36px;
-  }
   .damage p {
     margin: 8px 0;
   }
@@ -1123,7 +745,6 @@ h3 {
 
 /* Fleet command shares the bridge canvas with a separate inspection camera. */
 :root {
-  --roster: clamp(336px, 30vw, 480px);
 }
 nav {
   gap: 0.6vw;
@@ -1131,192 +752,6 @@ nav {
 }
 nav button {
   padding: 0 0.78vw;
-}
-body:has(canvas.inspect) #sky:after {
-  background: linear-gradient(to top, #030b14 0%, #071526df 19%, transparent 57%, #05112099 96%), #04121c44;
-}
-.hangar {
-  position: absolute;
-  inset: var(--head) 0 0;
-  display: grid;
-  grid-template-columns: var(--roster) auto;
-}
-.hangar aside {
-  pointer-events: auto;
-  background: linear-gradient(145deg, #0c1a2afa, #040e19ea);
-  border-right: 1px solid var(--edge);
-  padding: clamp(22px, 3.4vh, 44px) clamp(22px, 2.1vw, 38px);
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-.hangar h2 {
-  font-size: clamp(34px, 3vw, 60px);
-  text-transform: uppercase;
-  margin: 10px 0 0;
-}
-.hangar p {
-  font-size: 15px;
-}
-.wingCount,
-.patrolLink small,
-.turnHint,
-.shipRow,
-.manage,
-.inspectTitle,
-.shipStats {
-  display: flex;
-  align-items: center;
-}
-.wingCount,
-.inspectTitle,
-.shipStats {
-  justify-content: space-between;
-}
-.wingCount {
-  border-block: 1px solid var(--edge);
-  padding: 17px 0;
-  margin: 24px 0 16px;
-}
-.wingCount strong {
-  font: 15px var(--mono);
-  color: var(--mint);
-}
-.shipList {
-  overflow: auto;
-  scrollbar-width: thin;
-  scrollbar-color: #49647a transparent;
-}
-.shipRow {
-  gap: 14px;
-  width: 100%;
-  padding: 15px 12px;
-  border: 1px solid var(--edge);
-  margin-bottom: 10px;
-  background-color: #081727;
-  text-align: left;
-}
-.shipRow.selected {
-  background: #ffb65214;
-}
-.shipRow .badge {
-  width: 37px;
-  height: 37px;
-}
-.shipRow .badge svg {
-  width: 18px;
-  height: 18px;
-}
-.shipLine {
-  flex: 1;
-  display: grid;
-  gap: 5px;
-}
-.shipLine strong {
-  font: 600 21px var(--display);
-}
-.shipLine small,
-.patrolLink small {
-  font-size: 11px;
-}
-.shipHP {
-  font: 12px var(--mono);
-  color: var(--text);
-  min-width: 52px;
-  text-align: right;
-}
-.shipHP .bar {
-  height: 4px;
-  margin-top: 9px;
-}
-.unclaimed {
-  padding: 2vh 0;
-}
-.unclaimed .badge {
-  color: var(--gold);
-  margin-bottom: 16px;
-}
-.unclaimed p {
-  margin: 10px 0;
-}
-.patrolLink {
-  margin-top: auto;
-  padding: 22px 0 0;
-  border-top: 1px solid var(--edge);
-}
-.patrolLink small {
-  gap: 9px;
-  color: var(--blue);
-}
-.patrolLink button {
-  justify-content: space-between;
-}
-canvas.inspect {
-  inset: calc(var(--head) + 6vh) 0 auto auto;
-  width: calc(100% - var(--roster));
-  height: 55vh;
-  cursor: grab;
-}
-canvas.inspect:active {
-  cursor: grabbing;
-}
-.inspectHUD {
-  padding: 4vh var(--pad);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-.inspectTitle {
-  align-items: start;
-}
-.inspectTitle h2 {
-  font-size: clamp(40px, 4vw, 76px);
-  letter-spacing: 1px;
-}
-.inspectTitle small,
-.inspectTitle h2 {
-  text-shadow: 0 2px 8px #010915;
-}
-.turnHint {
-  justify-content: center;
-  font: 11px var(--mono);
-  letter-spacing: 1.3px;
-  text-transform: uppercase;
-  color: #b0c3d7;
-  gap: 8px;
-  margin-bottom: 2vh;
-}
-.shipStats {
-  padding: 2.3vh 0;
-  border-block: 1px solid var(--edge);
-  background: #07111b9e;
-}
-.shipStats > div {
-  padding-left: 2vw;
-  border-left: 1px solid var(--edge);
-  flex: 1;
-}
-.shipStats > div:first-child {
-  border: 0;
-}
-.shipStats h3 {
-  font-size: clamp(22px, 2.1vw, 37px);
-  margin: 7px 0 0;
-}
-.shipStats em {
-  font: 13px var(--mono);
-}
-.manage {
-  gap: 16px;
-  margin-top: 2.5vh;
-}
-.manage button {
-  flex: 1;
-}
-.inspectBottom p {
-  margin-top: 12px;
-  text-align: center;
-  color: #aec4d9;
 }
 @media (max-width: 1250px) {
   header {
@@ -1330,133 +765,16 @@ canvas.inspect:active {
     padding: 0 0.65vw;
     gap: 6px;
   }
-  .shipRow {
-    gap: 8px;
-    padding-inline: 8px;
-  }
-}
-@media (max-height: 775px) {
-  .inspectHUD {
-    padding-block: 3vh;
-  }
-  canvas.inspect {
-    height: 50vh;
-  }
-  .hangar aside {
-    padding-block: 20px;
-  }
-  .wingCount {
-    padding: 12px 0;
-    margin: 18px 0 12px;
-  }
-  .shipRow {
-    padding-block: 10px;
-  }
-  .unclaimed {
-    padding-top: 0;
-  }
-  .turnHint {
-    margin-bottom: 1.5vh;
-  }
-  .shipStats {
-    padding-block: 1.7vh;
-  }
-  .manage {
-    margin-top: 1.7vh;
-  }
-}
-.debrief {
-  padding: 12px 16px;
-  background: #06111c;
-  color: var(--dim);
-  margin-top: 16px;
-  border-left: 2px solid var(--blue);
-  font: 13px/1.8 var(--mono);
-}
-@media (max-height: 680px) {
-  .readouts .contact {
-    padding-block: 6px;
-  }
 }
 
 /* Personnel station */
-body:has(.barracks) canvas {
-  visibility: hidden;
-}
-.barracks {
-  position: absolute;
-  inset: var(--head) 0 0;
-  background: linear-gradient(100deg, #050e1ad9, #03101caa);
-  pointer-events: auto;
-  overflow: auto;
-  display: grid;
-  place-items: center;
-  padding: 3vh 4vw;
-}
-.rosterFrame {
-  width: min(100%, 1460px);
-}
-.rosterTitle,
-.rosterTitle > div:last-child,
-.rankRow,
-.person,
-.gear,
-.attributes,
-.swap {
+.gear {
   display: flex;
   align-items: center;
   gap: 12px;
 }
-.rosterTitle,
-.rankRow,
-.gear,
-.attributes {
+.gear {
   justify-content: space-between;
-}
-.rosterTitle {
-  margin-bottom: 2.6vh;
-}
-.rosterTitle small {
-  display: flex;
-  gap: 12px;
-}
-.rosterTitle h2,
-.profile h2 {
-  font-size: clamp(37px, 3.6vw, 62px);
-  margin-top: 7px;
-  text-transform: uppercase;
-}
-.rosterTitle .primary,
-.rosterTitle .secondary {
-  min-height: 40px;
-  font-size: 16px;
-}
-.crewLayout {
-  display: grid;
-  gap: 1.45vw;
-  grid-template-columns: 26% 1fr 32%;
-}
-.crewLayout > aside,
-.loadout,
-.dossier {
-  background: #091524f2;
-  border: 1px solid var(--edge);
-  padding: clamp(16px, 1.5vw, 26px);
-  min-width: 0;
-}
-.crewLayout > aside,
-.loadout {
-  display: flex;
-  flex-direction: column;
-  gap: clamp(6px, 1vh, 13px);
-}
-.crewLayout > aside > small,
-.loadout > small {
-  margin: 6px 0;
-  display: block;
-}
-.person + small {
-  margin-top: 16px !important;
 }
 .portrait {
   display: block;
@@ -1468,81 +786,16 @@ body:has(.barracks) canvas {
 .portrait.late {
   background-image: url(/recruits.webp);
 }
-.person {
-  flex: 1;
-  text-align: left;
-  border: 1px solid var(--edge);
-  justify-content: start;
-  padding: 5px 10px 5px 5px;
-  background: #101e2e;
-}
-.person .portrait {
-  height: clamp(44px, 6.7vh, 72px);
-}
-.person span strong,
-.gear strong,
-.rankRow strong {
+.gear strong {
   font: 600 23px var(--display);
 }
-.person small,
 .gear small {
   letter-spacing: 1px;
   font-size: 11px;
 }
-.person span small,
 .gear em {
   display: block;
   margin-top: 3px;
-}
-.person > small {
-  margin-left: auto;
-}
-.crewLayout .dossier {
-  padding: 0;
-  position: relative;
-  overflow: clip;
-  isolation: isolate;
-  display: flex;
-  flex-direction: column;
-  justify-content: end;
-}
-.dossier > .portrait {
-  position: absolute;
-  inset: 0 auto auto 50%;
-  transform: translateX(-50%);
-  width: 100%;
-  z-index: -1;
-}
-.profile {
-  padding: 24% 7% 6%;
-  background: linear-gradient(transparent, #081320ed 47%, #081320 85%);
-}
-.profile p {
-  margin-top: 10px;
-  min-height: 45px;
-}
-.attributes {
-  background: #081320;
-  padding: 5% 7%;
-  border-top: 1px solid var(--edge);
-}
-.attributes strong {
-  font: 600 26px var(--display);
-  display: block;
-  margin-top: 4px;
-}
-.attributes small {
-  font-size: 11px;
-}
-.loadout p {
-  font-size: 14px;
-}
-.loadout .bar {
-  flex: none;
-}
-.loadout > small {
-  margin-top: 10px;
-  color: var(--gold);
 }
 .gear {
   flex: 1;
@@ -1558,25 +811,6 @@ body:has(.barracks) canvas {
 }
 .gear.selected small {
   color: var(--gold);
-}
-.assignment {
-  border-top: 1px solid var(--edge);
-  padding-top: 12px;
-  margin-top: 5px;
-  min-height: 68px;
-}
-.assignment .full {
-  margin: 0;
-}
-.swap {
-  gap: 5px;
-  margin-top: 6px;
-}
-.swap button {
-  flex: 1;
-  padding: 0 6px;
-  min-height: 32px;
-  font-size: 16px;
 }
 .orders .portrait {
   height: 32px;
@@ -1616,34 +850,11 @@ body:has(.barracks) canvas {
   width: 27px;
 }
 @media (max-height: 760px), (max-width: 1170px) {
-  .barracks {
-    padding: 2.5vh 3vw;
-  }
-  .rosterTitle {
-    margin-bottom: 2vh;
-  }
-  .crewLayout > aside,
-  .loadout {
-    padding: 14px;
-    gap: 6px;
-  }
-  .person {
-    gap: 7px;
-  }
-  .person .portrait {
-    height: 43px;
-  }
   .gear {
     padding: 6px 9px;
   }
   .gear em {
     font-size: 13px;
-  }
-  .loadout p {
-    line-height: 1.3;
-  }
-  .assignment {
-    min-height: 61px;
   }
   .tactical .orders {
     padding: 12px;
@@ -1651,212 +862,6 @@ body:has(.barracks) canvas {
   .tactical .orders button.full {
     min-height: 34px;
     margin-top: 7px;
-  }
-}
-
-/* Interstellar navigation */
-body:has(.atlas) canvas {
-  visibility: hidden;
-}
-.atlas {
-  position: absolute;
-  inset: var(--head) 0 0;
-  display: grid;
-  place-items: center;
-  background: #020914bd;
-  pointer-events: auto;
-  overflow: auto;
-  padding: 3vh 4vw;
-}
-.mapFrame {
-  width: min(100%, 1540px);
-}
-.atlasGrid {
-  display: grid;
-  grid-template-columns: 1fr clamp(330px, 28vw, 425px);
-  gap: 1.4vw;
-}
-.starChart,
-.stationPane {
-  border: 1px solid var(--edge);
-}
-.starChart {
-  position: relative;
-  isolation: isolate;
-  background:
-    radial-gradient(ellipse at 74% 41%, #57336c48, transparent 47%),
-    radial-gradient(ellipse at 22% 60%, #05608845, transparent 50%), #020d1a9c;
-  min-height: clamp(454px, 65vh, 810px);
-}
-.starChart:before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    linear-gradient(
-      90deg,
-      transparent 33.2%,
-      var(--edge) 33.3%,
-      transparent 33.4%,
-      transparent 66.5%,
-      var(--edge) 66.6%,
-      transparent 66.7%
-    ),
-    radial-gradient(#b2e7ff99 0.75px, transparent 1px) 0 0/97px 89px,
-    radial-gradient(#ffffff75 0.55px, transparent 1px) 0 0/39px 61px,
-    radial-gradient(#91bbfa88 0.65px, transparent 1px) 0 0/53px 37px;
-}
-.starChart > svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.starChart polyline {
-  vector-effect: non-scaling-stroke;
-  stroke: #93d4ed66;
-  stroke-dasharray: 5 6;
-  stroke-width: 1.25;
-  fill: none;
-}
-.starChart .course {
-  stroke: var(--gold);
-  stroke-dasharray: none;
-  stroke-width: 2;
-}
-.zoneNames {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  text-align: center;
-  padding-top: 17px;
-}
-.zoneNames small {
-  font-size: 13px;
-  letter-spacing: 3px;
-}
-.world {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  width: clamp(45px, 5.5vh, 67px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  outline: 1px solid #90bfe56b;
-  outline-offset: 6px;
-}
-.world i {
-  border-radius: 50%;
-  width: 100%;
-  height: 100%;
-  background:
-    radial-gradient(ellipse at 76% 83%, #021021 14%, #051128de 35%, transparent 72%),
-    repeating-linear-gradient(-20deg, transparent 0 3px, #24406940 4px 7px),
-    radial-gradient(circle at 30% 20%, #fff, var(--tint) 34%, #0e273e);
-  box-shadow:
-    inset 2px 1px 6px #d7fbffad,
-    0 0 24px color-mix(in srgb, var(--tint) 50%, transparent);
-}
-.world:before {
-  content: '';
-  position: absolute;
-  inset: -14px;
-  border: 1px dashed #8ecae040;
-  border-radius: 50%;
-}
-.world.plotted,
-.world:hover,
-.world:focus-visible {
-  outline: 2px solid var(--gold);
-  color: var(--gold);
-}
-.world.hostile:before {
-  border: 2px dashed #ff7868;
-}
-.world span {
-  position: absolute;
-  top: calc(100% + 12px);
-  font: 600 clamp(18px, 1.55vw, 27px) var(--display);
-  white-space: nowrap;
-  text-shadow: 0 2px 4px #000;
-  background: #04101dbd;
-  padding: 1px 6px;
-}
-.world small {
-  display: block;
-  color: var(--mint);
-  letter-spacing: 0.7px;
-  font-size: 11px;
-  margin-top: 3px;
-}
-.world.hostile small,
-.distress {
-  color: #ff9f88;
-}
-.mapKey {
-  position: absolute;
-  bottom: 17px;
-  left: 18px;
-  max-width: calc(100% - 241px);
-}
-.mapKey small {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  color: var(--gold);
-  font-size: 11px;
-}
-.stationPane {
-  background: #081423ef;
-  display: flex;
-  flex-direction: column;
-  padding: clamp(18px, 1.8vw, 30px);
-  gap: 12px;
-}
-.stationPane h2 {
-  font-size: 36px;
-}
-.stationPane p {
-  font-size: 16px;
-  line-height: 1.23;
-}
-.dockStats {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.dockStats {
-  border-block: 1px solid var(--edge);
-  padding-block: 13px;
-}
-.stationPane .full {
-  margin: 0;
-}
-.trade {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-}
-.trade button {
-  padding: 0 4px;
-  font-size: 15px;
-  min-height: 33px;
-}
-@media (max-height: 800px) {
-  .atlas {
-    padding: 2vh 3vw;
-  }
-  .atlas .rosterTitle {
-    margin-bottom: 1.5vh;
-  }
-  .stationPane {
-    gap: 9px;
-    padding: 16px;
-  }
-  .stationPane h2 {
-    font-size: 31px;
-  }
-  .stationPane .full {
-    min-height: 40px;
   }
 }
 
@@ -1908,8 +913,6 @@ body.contrast {
   --blue: #85dfff;
 }
 .contrast .panel,
-.contrast .status,
-.contrast .mission,
 .contrast .orders,
 .contrast .ticker {
   background: #020813;
@@ -1917,12 +920,10 @@ body.contrast {
 }
 .contrast p,
 .contrast small,
-.contrast .sub,
 .contrast .captureHint {
   color: white;
 }
-.contrast .red,
-.contrast .distress {
+.contrast .red {
   color: #ffae9e;
 }
 .contrast .tile:enabled {
@@ -1953,26 +954,6 @@ body.contrast {
     display: none;
   }
 }
-.batteryRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: -5px 0 5px;
-}
-.batteryRow small {
-  margin: 0;
-}
-.arc {
-  font: 600 15px var(--display);
-  gap: 6px;
-  color: var(--blue);
-  border: 1px solid var(--edge);
-  padding: 3px 8px;
-}
-.arc svg {
-  width: 15px;
-  height: 15px;
-}
 .panel p.warning {
   color: var(--gold);
   font-size: 15px;
@@ -1982,11 +963,8 @@ body.contrast {
   .panel:has(.warning) {
     padding-block: 16px;
   }
-  .panel:has(.warning) :is(p, .line, .info, .actions, .full) {
+  .panel:has(.warning) :is(p, .line, .actions, .full) {
     margin-block: 7px;
-  }
-  .panel:has(.warning) .info {
-    gap: 6px;
   }
   .panel:has(.warning) .prefs {
     margin-top: 0;
@@ -1997,27 +975,10 @@ body.contrast {
 }
 
 /* Each station has a separate orbital panorama. */
-#sky[data-port='1'] {
-  background-image: url(/orbit1.webp);
-}
-#sky[data-port='2'] {
-  background-image: url(/orbit2.webp);
-}
-#sky[data-port='3'] {
-  background-image: url(/orbit3.webp);
-}
-#sky[data-port='4'] {
-  background-image: url(/orbit4.webp);
-}
-#sky[data-port='5'] {
-  background-image: url(/orbit5.webp);
-}
 .aftermath .fight {
   pointer-events: none;
 }
-.aftermath .fight .console,
 .aftermath .fight .orders,
-.aftermath .fight .readouts,
 .aftermath .combatHead button {
   visibility: hidden;
 }
@@ -2031,201 +992,6 @@ body.contrast {
   right: 4vw;
   font: 12px var(--mono);
   color: var(--dim);
-}
-
-/* Orbital control, fleet markers and diplomatic channels */
-.clashLink {
-  display: flex;
-  color: var(--gold);
-  margin-top: 13px;
-  background: #17191ecc;
-  padding: 7px 12px;
-  border-left: 2px solid;
-  font: 500 12px var(--mono);
-}
-.world span em {
-  display: block;
-  text-transform: uppercase;
-  font: 500 10px var(--mono);
-  letter-spacing: 1.8px;
-}
-.world:before {
-  border-color: color-mix(in srgb, var(--flag) 55%, transparent);
-}
-.world.contested:before {
-  border: 2px dashed var(--gold);
-  box-shadow: 0 0 24px #ff9c163f;
-}
-.markers {
-  position: absolute;
-  left: calc(100% + 9px);
-  top: -25%;
-  display: grid;
-  gap: 2px;
-}
-.markers b {
-  display: flex;
-  padding: 2px;
-  background: #031223;
-  border: 1px solid var(--edge);
-  border-radius: 50%;
-}
-.markers svg {
-  width: 21px;
-  height: 21px;
-}
-.stationPane {
-  gap: 10px;
-}
-.stationPane .situation {
-  padding: 12px;
-  background: #e79c290c;
-  border: 1px solid #ffaa474a;
-}
-.situation small {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  letter-spacing: 0.8px;
-}
-.situation p {
-  margin: 7px 0;
-}
-.stationPane .situation button {
-  margin-top: 5px;
-  font-size: 16px;
-  padding: 0 12px;
-  min-height: 35px;
-}
-.situation button svg:last-child {
-  margin-left: auto;
-}
-.mapActions {
-  position: absolute;
-  right: 12px;
-  bottom: 9px;
-  display: grid;
-  grid-template-columns: 1.25fr 1fr;
-  gap: 8px;
-  margin-top: auto;
-}
-.mapActions button {
-  font-size: 14px;
-  min-height: 36px;
-  padding: 0 6px;
-}
-.atlas .rosterTitle .gold {
-  color: var(--gold);
-}
-.delegations,
-.treatyNotes {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1.4vw;
-}
-.delegations section {
-  text-align: center;
-  border: 1px solid var(--edge);
-  border-top: 2px solid var(--flag);
-  background:
-    radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--flag) 17%, transparent), transparent 60%),
-    #071523ec;
-  padding: clamp(16px, 1.7vw, 35px);
-  display: flex;
-  flex-direction: column;
-}
-.insignia svg {
-  height: clamp(56px, 9vh, 124px);
-  width: auto;
-  filter: drop-shadow(0 0 20px color-mix(in srgb, var(--flag) 45%, transparent));
-}
-.delegations h2 {
-  font-size: clamp(30px, 2.8vw, 52px);
-  margin: 10px 0;
-}
-.delegations small,
-.locate svg:first-child {
-  color: var(--flag);
-}
-.territory {
-  flex: 1;
-  margin: 1.7vh 0;
-  color: #c2d1de;
-  line-height: 1.4;
-}
-.locate {
-  text-align: left;
-  padding: 14px 4px;
-  border-block: 1px solid var(--edge);
-  line-height: 1.4;
-  font-size: 15px;
-  color: var(--dim);
-}
-.locate strong {
-  color: var(--text);
-}
-.locate span {
-  flex: 1;
-}
-.treatyNotes {
-  margin-top: 2vh;
-  grid-template-columns: repeat(2, 1fr);
-}
-.treatyNotes p {
-  background: #071523db;
-  padding: 14px 20px;
-  border-left: 1px solid var(--edge);
-}
-.treatyNotes strong {
-  color: var(--gold);
-}
-.formation .contact {
-  padding: 5px 10px;
-  gap: 3px;
-}
-@media (max-height: 800px), (max-width: 1170px) {
-  .delegations section {
-    padding: 15px;
-  }
-  .delegations .full {
-    min-height: 37px;
-    margin-top: 9px;
-    font-size: 16px;
-  }
-  .treatyNotes p {
-    font-size: 15px;
-    padding: 9px 14px;
-  }
-  .atlas .rosterTitle .secondary {
-    padding: 0 11px;
-    font-size: 15px;
-    gap: 6px;
-  }
-  .stationPane {
-    gap: 7px;
-  }
-  .stationPane .situation {
-    padding: 8px;
-  }
-  .dockStats {
-    padding-block: 8px;
-  }
-  .world small {
-    font-size: 10px;
-    letter-spacing: 0;
-  }
-}
-@media (max-height: 800px) {
-  .stationPane:has(.situation) p {
-    font-size: 15px;
-  }
-  .stationPane:has(.situation) {
-    gap: 6px;
-    padding: 13px;
-  }
-  .stationPane:has(.situation) .full {
-    min-height: 34px;
-  }
 }
 
 /* Kestrel 9 complement and armament */
@@ -2244,87 +1010,6 @@ body.contrast {
   nav button svg {
     display: none;
   }
-}
-.operations {
-  padding: 2vh 3.1vw;
-  background: linear-gradient(100deg, #050e1aeb, #03101cd4);
-}
-.operations .rosterTitle {
-  margin-bottom: 1.8vh;
-}
-.departments,
-.shipSlots {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 1.2vw;
-}
-.shipSlots {
-  grid-template-columns: repeat(3, 1fr);
-}
-.department {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  border: 1px solid var(--edge);
-  background: #0a1827f5;
-}
-.deptTitle,
-.shipCompany,
-.candidate,
-.fitting div {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.deptTitle {
-  color: var(--gold);
-  padding: 12px 16px;
-  font: 600 21px var(--display);
-}
-.deptTitle small {
-  margin-left: auto;
-  letter-spacing: 0.6px;
-  font-size: 11px;
-}
-.officerPic:before,
-.candidate span,
-.transmission span:not(.portrait) {
-  background-image: url(/officers.webp);
-  background-position: var(--px) var(--py);
-  background-size: 500% auto;
-}
-.officerPic {
-  position: relative;
-  aspect-ratio: 1;
-  width: 100%;
-  max-height: clamp(165px, 27vh, 340px);
-  overflow: hidden;
-}
-.officerPic:before {
-  content: '';
-  position: absolute;
-  width: 100%;
-  aspect-ratio: 1;
-  top: 21%;
-  transform: translateY(-21%);
-}
-.officerPic > div {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(transparent 48%, #03112238 60%, #0a1827 99%);
-  padding: 0 16px 4px;
-  display: flex;
-  justify-content: flex-end;
-  flex-direction: column;
-  text-shadow: 0 2px 6px #030c19;
-}
-.officerPic small {
-  color: #d0e3f1;
-}
-.officerPic h2,
-.slotSummary h2 {
-  margin-top: 5px;
-  font-size: clamp(30px, 2.55vw, 44px);
 }
 .skill {
   display: flex;
@@ -2349,108 +1034,6 @@ body.contrast {
   font-size: 16px;
   letter-spacing: 0.85px;
 }
-.assignedOfficer:disabled {
-  opacity: 1;
-  border-color: #68e2c455;
-  background: #68e2c410;
-  color: var(--mint);
-}
-.candidate {
-  margin-top: 13px;
-  padding-top: 12px;
-  width: 100%;
-  justify-content: flex-start;
-  border-top: 1px solid var(--edge);
-  text-align: left;
-  font-weight: 600;
-}
-.candidate span {
-  width: 43px;
-  aspect-ratio: 1;
-  border-radius: 4px;
-  flex: none;
-}
-.candidate svg {
-  margin-left: auto;
-}
-.candidate small {
-  display: block;
-  font-size: 10px;
-  letter-spacing: 1px;
-  margin-bottom: 3px;
-}
-.shipCompany {
-  margin-top: 1.8vh;
-  background: #091726ed;
-  border: 1px solid var(--edge);
-  padding: 15px 20px;
-  gap: 1.1vw;
-}
-.shipCompany > div {
-  flex: 1;
-}
-.shipCompany small {
-  font-size: 11px;
-  letter-spacing: 1px;
-}
-.shipCompany h3 {
-  font-size: 28px;
-  margin-top: 4px;
-}
-.shipCompany h3 em {
-  font-size: 20px;
-}
-.shipCompany .secondary {
-  font-size: 16px;
-  min-height: 40px;
-  padding-inline: 13px;
-}
-.companyHelp {
-  font-size: 15px;
-  color: #bdd0e0;
-  line-height: 1.38;
-  margin-top: 1.5vh;
-}
-.slotSummary {
-  padding: 2.5vh 20px;
-  background:
-    linear-gradient(110deg, #22466888, #1c35503b),
-    repeating-linear-gradient(120deg, transparent 0 12px, #86b7db08 12px 14px);
-}
-.slotSummary h2 {
-  margin-bottom: 8px;
-}
-.fitting {
-  display: block;
-  text-align: left;
-  padding: 2vh 20px;
-  flex: 1;
-  border-top: 1px solid var(--edge);
-}
-.fitting strong {
-  font-size: 20px;
-}
-.fitting div {
-  justify-content: space-between;
-}
-.fitting small {
-  color: var(--gold);
-}
-.fitting p {
-  margin-top: 6px;
-  line-height: 1.25;
-}
-.fitting:hover:not(:disabled) {
-  background: #1c3244;
-}
-.fitting.equipped {
-  box-shadow: inset 3px 0 var(--mint);
-  background: #68e2c410;
-  opacity: 1;
-}
-.fitting.equipped small {
-  color: var(--mint);
-}
 .intrusion {
   border-top: 2px solid #ff7166;
 }
@@ -2458,17 +1041,6 @@ body.contrast {
   margin-top: 12px;
 }
 @media (max-height: 800px), (max-width: 1150px) {
-  .operations .rosterTitle h2 {
-    font-size: 36px;
-  }
-  .departments {
-    gap: 1vw;
-  }
-  .deptTitle {
-    font-size: 19px;
-    padding: 8px 12px;
-    gap: 7px;
-  }
   .skill {
     padding: 5px 12px 10px;
   }
@@ -2480,99 +1052,9 @@ body.contrast {
     margin-top: 9px;
     min-height: 34px;
   }
-  .candidate {
-    margin-top: 9px;
-    padding-top: 8px;
-  }
-  .candidate span {
-    width: 37px;
-  }
-  .shipCompany {
-    padding: 10px 13px;
-  }
-  .shipCompany h3 {
-    font-size: 24px;
-  }
-  .companyHelp {
-    font-size: 14px;
-  }
-  .fitting {
-    padding: 1.75vh 14px;
-  }
-  .fitting strong {
-    font-size: 18px;
-  }
-}
-
-.transmission {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 12px;
-  margin-top: 15px;
-  background: #071422;
-  border-left: 2px solid var(--gold);
-}
-.transmission span {
-  width: 64px;
-  aspect-ratio: 1;
-  flex: none;
-}
-.transmission p {
-  font-size: 15px;
-  line-height: 1.3;
-  margin: 4px 0 0;
 }
 
 /* Keep launch and squad controls in view alongside longer officer briefings. */
-.panel:has(.missionBrief) {
-  width: min(940px, 96%);
-}
-.missionBrief {
-  display: grid;
-  grid-template-columns: 1.08fr 1fr;
-  gap: 32px;
-  border-top: 1px solid var(--edge);
-}
-.missionBrief .line,
-.missionBrief .info {
-  border: 0;
-}
-.missionBrief .info {
-  padding-bottom: 5px;
-  gap: 9px;
-}
-.missionBrief .info div {
-  gap: 12px;
-}
-.missionBrief .info strong {
-  text-align: right;
-}
-.missionBrief .transmission p {
-  margin: 4px 0 0;
-  line-height: 1.3;
-  font-size: 15px;
-}
-.missionBrief .full {
-  margin-top: 6px;
-}
-.missionBrief .hint {
-  margin-bottom: 6px;
-}
-.panel:has(.missionBrief) > .actions {
-  padding-top: 15px;
-  border-top: 1px solid var(--edge);
-}
-@media (max-height: 780px) {
-  .missionBrief p {
-    font-size: 16px;
-    line-height: 1.32;
-    margin-block: 12px;
-  }
-  .missionBrief .full {
-    min-height: 39px;
-  }
-}
 
 .tile.actor {
   transform: translate(-50%, -82%);
@@ -2667,144 +1149,6 @@ body.contrast {
   nav button svg {
     display: none;
   }
-}
-body:has(canvas.survey) #sky:after {
-  background: linear-gradient(90deg, #02081588, #020b16f5);
-}
-.exploration {
-  position: absolute;
-  inset: var(--head) 0 0;
-  --aside: clamp(340px, 29vw, 520px);
-}
-.chartTitle,
-.chartFooter {
-  position: absolute;
-  left: 3.4vw;
-  top: 4vh;
-}
-.chartTitle h2,
-.surveyPanel h2 {
-  font-size: clamp(32px, 3vw, 54px);
-  margin: 5px 0 12px;
-}
-.chartFooter {
-  display: flex;
-  gap: 25px;
-  align-items: center;
-  top: auto;
-  bottom: 4vh;
-}
-.systemScene {
-  position: absolute;
-  inset: 8% calc(var(--aside) + 5vw) 10% 0;
-}
-.systemScene > svg {
-  width: 100%;
-  height: 100%;
-  fill: none;
-  stroke: #b1c8fa33;
-  stroke-width: 0.12;
-}
-.signal {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  width: min(calc(var(--diameter) * 0.63vw), calc(var(--diameter) * 1.47vh));
-  aspect-ratio: 1;
-  border: 1px solid transparent;
-  border-radius: 50%;
-}
-.signal > span {
-  position: absolute;
-  top: calc(100% + 5px);
-  font: 600 20px var(--display);
-  text-shadow: 0 2px 4px #02101a;
-  white-space: nowrap;
-}
-.signal small {
-  display: block;
-  font-size: 11px;
-  margin-top: 3px;
-  letter-spacing: 1px;
-}
-.signal.done small,
-.surveyPanel .mint,
-.project.done small {
-  color: var(--mint);
-}
-.signal.selected,
-.signal:hover {
-  border-color: var(--gold);
-  color: var(--gold);
-  box-shadow:
-    0 0 12px #ffb35038,
-    inset 0 0 10px #ffb35024;
-}
-.surveyPanel {
-  position: absolute;
-  right: 3vw;
-  width: var(--aside);
-  top: 4vh;
-  bottom: 4vh;
-  background: #07131fee;
-  border: 1px solid var(--edge);
-  padding: clamp(18px, 2vw, 35px);
-  overflow: auto;
-  pointer-events: auto;
-  border-radius: 8px;
-}
-.labLink {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 3vh;
-  padding-bottom: 2vh;
-  border-bottom: 1px solid var(--edge);
-}
-.labLink small {
-  color: var(--blue);
-}
-.labLink .secondary {
-  min-height: 36px;
-  font-size: 16px;
-}
-.surveyPanel p {
-  margin: 1.8vh 0;
-  line-height: 1.45;
-}
-.surveyPanel .full {
-  font-size: 16px;
-  min-height: 40px;
-  margin-top: 12px;
-  padding: 6px;
-}
-.surveyPanel h3 {
-  color: #c1daeb;
-  font-size: 22px;
-}
-.envoy {
-  width: 100%;
-  height: min(18vh, 13vw);
-  background: url(/envoys.webp) center/300% auto;
-  border-radius: 4px;
-  margin-top: 12px;
-}
-.project {
-  width: 100%;
-  justify-content: space-between;
-  border-top: 1px solid var(--edge);
-  padding: 1.8vh 0;
-  text-align: left;
-}
-.project p {
-  margin: 5px 0 0;
-  font-size: 15px;
-}
-.project small {
-  white-space: nowrap;
-  color: var(--gold);
-}
-.project:disabled {
-  opacity: 0.74;
 }
 
 canvas.deck.filming {
@@ -3141,36 +1485,6 @@ canvas.deck.filming {
   align-items: center;
   gap: 8px;
 }
-.rangerRows {
-  display: grid;
-  gap: 4px;
-  margin: 12px 0;
-}
-.rangerRows > div {
-  display: grid;
-  grid-template-columns: 38px 1fr 72px 72px minmax(120px, 1.3fr);
-  align-items: center;
-  gap: 10px;
-  padding: 4px 10px 4px 4px;
-  background: #0a1622b8;
-  border-left: 3px solid #5fb59c;
-}
-.rangerRows > .hurt {
-  border-left-color: #e2573b;
-}
-.rangerRows .portrait {
-  width: 38px;
-  height: 38px;
-}
-.rangerRows span,
-.rangerRows em {
-  color: var(--dim);
-  font-size: 14px;
-  font-style: normal;
-}
-.rangerRows .hurt em {
-  color: #ff9a80;
-}
 
 /* The order panel grows upward, so End turn never moves under the pointer. */
 .tactical .orders {
@@ -3296,9 +1610,6 @@ canvas.deck.filming {
   margin-top: 7px;
   color: var(--gold);
 }
-.hot {
-  filter: hue-rotate(-28deg) saturate(1.6);
-}
 /* A floor tile is cut to shape, which eats an outline, so it glows instead.
    A figure only gets the edge, so nobody is washed out. */
 .tile.coached:not(.actor) {
@@ -3376,36 +1687,6 @@ canvas.deck.filming {
   }
 }
 
-.info strong.red {
-  color: #ff7f74;
-}
-.info strong.mint {
-  color: var(--mint);
-}
-
-.fund {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  margin-top: 12px;
-  padding: 10px 14px;
-  border-left: 2px solid var(--gold);
-  background: #ffb34a10;
-}
-.fund p {
-  margin: 0;
-  font-size: 15px;
-  color: #c3d2de;
-}
-.fund p strong {
-  color: var(--gold);
-  margin-right: 8px;
-}
-.fund button {
-  flex: none;
-}
-
 /* The way forward never hides below the fold. */
 .panel > .actions:last-child {
   position: sticky;
@@ -3415,38 +1696,4 @@ canvas.deck.filming {
   background: linear-gradient(#0b1725ee, #0b1725 40%);
   border-top: 1px solid var(--edge);
   z-index: 2;
-}
-.contact em {
-  display: block;
-  font-style: normal;
-  color: var(--gold);
-}
-/* What's out there worth keeping. */
-.prey {
-  display: grid;
-  gap: 8px;
-  padding: 16px 0;
-}
-.prey > small {
-  color: var(--dim);
-}
-.prey button {
-  justify-content: space-between;
-  min-height: 52px;
-  padding: 7px 14px;
-  text-align: left;
-}
-.prey strong,
-.prey button small {
-  display: block;
-}
-.prey strong {
-  font: 600 18px/1.1 var(--display);
-}
-.prey button small {
-  margin-top: 3px;
-  color: var(--dim);
-  font: 400 13px Barlow, sans-serif;
-  letter-spacing: 0;
-  text-transform: none;
 }

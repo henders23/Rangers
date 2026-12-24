@@ -163,14 +163,6 @@
 .strip .page {
   background: var(--bone);
 }
-.f1 { left: 1.75%; top: 3.12%; width: 58.13%; height: 47.78%; }
-.f2 { left: 60.88%; top: 3.12%; width: 37.37%; height: 47.78%; }
-.f3 { left: 1.75%; top: 52.67%; width: 29.38%; height: 44.22%; }
-.f4 { left: 32.13%; top: 52.67%; width: 27%; height: 44.22%; }
-.f5 { left: 60.13%; top: 52.67%; width: 38.12%; height: 44.22%; }
-.f1 img { object-position: 50% 45%; }
-.f3 img { object-position: 50% 62%; }
-.f4 img { object-position: 50% 100%; }
 /* Pencilled in, waiting for the inker. */
 .frame.blank {
   background: none;
@@ -188,12 +180,6 @@
   right: calc(var(--u) * 14);
   bottom: calc(var(--u) * 13);
   max-width: 76%;
-}
-.f4 .cap.one {
-  max-width: 93%;
-}
-.f5 .cap.two {
-  bottom: calc(var(--u) * 82) !important;
 }
 .strip .openingTools {
   right: 2.9%;
@@ -411,222 +397,13 @@
   bottom: calc(var(--u) * 40);
 }
 
-/* Hard calls */
-.call .art {
-  left: 1.75%;
-  top: 3.12%;
-  width: 62.75%;
-  height: 68.4%;
-}
-.call .who {
-  left: 65.5%;
-  top: 3.12%;
-  width: 32.75%;
-  height: 68.4%;
-}
-.call .who img {
-  object-position: 50% 100%;
-}
-.call h2 {
-  position: absolute;
-  left: calc(var(--u) * 16);
-  top: calc(var(--u) * 14);
-  max-width: 46%;
-  margin: 0;
-  padding: calc(var(--u) * 8) calc(var(--u) * 16) calc(var(--u) * 10);
-  background: #f7c04a;
-  border: calc(var(--u) * 3) solid var(--ink);
-  color: var(--ink);
-  font: 400 calc(var(--u) * 40) / 1.12 var(--head);
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
-}
-.call .art .one {
-  right: calc(var(--u) * 16);
-  top: calc(var(--u) * 14);
-  max-width: 45%;
-}
-.call .art .two {
-  right: calc(var(--u) * 16);
-  bottom: calc(var(--u) * 14);
-  max-width: 62%;
-}
-.balloon {
-  position: absolute;
-  left: calc(var(--u) * 16);
-  right: calc(var(--u) * 16);
-  top: calc(var(--u) * 14);
-  min-height: calc(var(--u) * 118);
-  display: grid;
-  place-items: center;
-  margin: 0;
-  padding: calc(var(--u) * 16) calc(var(--u) * 34) calc(var(--u) * 18);
-  background: #fff;
-  border: calc(var(--u) * 4) solid var(--ink);
-  border-radius: calc(var(--u) * 64);
-  color: var(--ink);
-  text-align: center;
-  text-wrap: balance;
-  font: italic 700 max(12px, calc(var(--u) * 22.5)) / 1.22 var(--hand);
-  text-transform: uppercase;
-}
-/* The tail is two triangles: ink, then paper over the join. */
-.balloon::before,
-.balloon::after {
-  top: calc(100% - var(--u) * 5);
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: calc(100% - var(--u) * 2);
-  width: calc(var(--u) * 46);
-  height: calc(var(--u) * 46);
-  background: var(--ink);
-  clip-path: polygon(0 0, 100% 0, 34% 100%);
-}
-.balloon::after {
-  left: calc(50% + var(--u) * 6);
-  width: calc(var(--u) * 33);
-  height: calc(var(--u) * 37);
-  background: #fff;
-  clip-path: polygon(0 0, 100% 0, 36% 100%);
-}
-.call .name {
-  left: calc(var(--u) * 14);
-  bottom: calc(var(--u) * 14);
-  font-size: max(12px, calc(var(--u) * 18));
-}
-.call .verdicts {
-  position: absolute;
-  left: 1.75%;
-  right: 1.75%;
-  top: 73.3%;
-  height: 23.6%;
-  display: flex;
-  gap: 1%;
-}
-.call .verdicts button,
-.outcome {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-content: start;
-  align-items: start;
-  gap: 0 calc(var(--u) * 14);
-  flex: 1 1 0;
-  min-width: 0;
-  padding: calc(var(--u) * 15) calc(var(--u) * 20) calc(var(--u) * 12);
-  background: var(--bone);
-  border: calc(var(--u) * 4) solid var(--ink);
-  color: var(--ink);
-  text-align: left;
-}
-.call .verdicts button:hover,
-.call .verdicts button:focus-visible {
-  background: #fff;
-  border-color: var(--rust);
-}
-.call .verdicts kbd {
-  padding: 0;
-  background: none;
-  border: 0;
-  color: #b23f10;
-  font: 400 calc(var(--u) * 35) / 1.14 var(--head);
-}
-.call .verdicts strong {
-  color: var(--ink);
-  font: 400 calc(var(--u) * 35) / 1.14 var(--head);
-  letter-spacing: 0.01em;
-}
-.call .verdicts em {
-  margin-top: calc(var(--u) * 7);
-  font: italic 700 max(12px, calc(var(--u) * 21)) / 1.24 var(--hand);
-  letter-spacing: 0;
-  text-transform: none;
-  color: #2b231e;
-}
-.call .verdicts small {
-  padding: calc(var(--u) * 5) calc(var(--u) * 9);
-  background: var(--ink);
-  color: #f7c04a;
-  font: 400 max(11px, calc(var(--u) * 18)) / 1.25 var(--head);
-  letter-spacing: 0.03em;
-}
-.outcome {
-  position: absolute;
-  left: 1.75%;
-  right: 1.75%;
-  top: 73.3%;
-  height: 23.6%;
-  grid-template-columns: 1fr auto;
-  align-content: space-between;
-  align-items: center;
-}
-.outcome .marks,
-.outcome .feelings {
-  margin: 0;
-  gap: calc(var(--u) * 8) calc(var(--u) * 24);
-  font: 400 calc(var(--u) * 25) / 1.15 var(--head);
-  letter-spacing: 0.02em;
-}
-.outcome .gold {
-  color: #7a4d00;
-}
-.outcome .mint {
-  color: #1c5c40;
-}
-.outcome .red {
-  color: #a3260c;
-}
-.outcome strong {
-  font: inherit;
-  color: var(--ink);
-}
-.outcome .feelings > div {
-  gap: calc(var(--u) * 11);
-}
-.outcome .feelings small {
-  margin-top: 0;
-  font: italic 700 max(12px, calc(var(--u) * 18)) / 1.2 var(--hand);
-}
-.outcome .portrait {
-  width: calc(var(--u) * 74);
-  height: calc(var(--u) * 74);
-  border: calc(var(--u) * 3) solid var(--ink);
-}
-.outcome .standingNow {
-  margin: 0;
-  font: italic 700 max(12px, calc(var(--u) * 18)) / 1.25 var(--hand);
-  color: #4b3d34;
-}
-.outcome > button {
-  grid-column: 2;
-  justify-self: end;
-  padding: calc(var(--u) * 12) calc(var(--u) * 26);
-  background: var(--ink);
-  border: 0;
-  color: #fff;
-  font-size: calc(var(--u) * 30);
-}
-.outcome button:hover {
-  background: var(--rust);
-  color: var(--ink);
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .cover:not(.seen) h1 {
     animation: slam 0.42s 0.15s cubic-bezier(0.2, 0.9, 0.3, 1) both;
   }
   .cover:not(.seen) .cap,
   .cover:not(.seen) nav,
-  .cover:not(.seen) footer,
-  .call .frame,
-  .call .verdicts,
-  .outcome {
-    animation: printed 0.3s 0.5s both;
-  }
-  .call .frame { animation-delay: 0s; }
-  .call .who { animation-delay: 0.18s; }
-  .call .verdicts,
-  .outcome { animation-delay: 0.36s; }
+  .cover:not(.seen) footer { animation: printed 0.3s 0.5s both; }
   .strip .now { animation: printed 0.35s both; }
   .strip .now .cap.two { animation: printed 0.3s var(--beat, 4s) both; }
   .spoken .lines.now { animation: none; }

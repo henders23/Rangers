@@ -1,4 +1,4 @@
-import type { Campaign, Mission } from './campaign.ts'
+import type { Campaign } from './campaign.ts'
 import type { Force } from './opposition.ts'
 import type { Site } from './battlefield.ts'
 
@@ -960,21 +960,6 @@ export const waveRound = 3
 export const shockDamage = 3
 // A strike that has been done stays done for a while. Then somebody rebuilds.
 export const rebuild = 9
-export const quiet = (g: Campaign) => raidKeys.filter((raid) => g.strikes[raid] > g.day)
-const again: Record<Raid, [string, string]> = {
-  sabotage: ['They’ve rebuilt the line. New relays, same gold paint, and this time somebody’s told them about you. Cut the floor relay, climb the cyan stairs, cut the gallery relay, and live through what happens next.', 'It’s scrap again. The station has started a sweepstake on how long it lasts.'],
-  hunt: ['There’s another Captain in the Corsair’s chair. It’s the same chair, and it’s the same photograph with a different face. Find the gold star. Page nine.', 'The chair’s empty. You take the chair.'],
-  hostage: ['They’ve taken somebody else. It’s the same wing and the same question. Climb the stairs, free the hostage for 1 AP and walk them out through the green airlock.', 'They’re aboard. They asked if you do this a lot, and nobody answered.'],
-}
-export function contracts(g: Campaign): Mission[] {
-  return raidKeys.filter((raid) => g.strikes[raid] <= g.day).map((raid) => {
-    const p = g.strikes[raid] ? { ...raids[raid], briefing: again[raid][0], report: again[raid][1] } : raids[raid]
-    return {
-      id: ['raid', raid, g.port, g.day].join('-'), raid, port: g.port, story: 0, enemies: [],
-      title: p.title, location: p.name, reward: p.reward, briefing: p.briefing, report: p.report,
-    }
-  })
-}
 
 export function strikeTeam(g: Campaign) {
   const slots = g.roster.slots.slice()

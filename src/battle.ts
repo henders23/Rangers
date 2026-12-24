@@ -13,7 +13,6 @@ import { maxHull, maxShield, worn, type Campaign, type Mission, type Ship } from
 // Campaign ship state, including escort orders, boarding and the cockpit battery.
 export const orders = ['Attack', 'Screen', 'Hold'] as const
 export type Order = (typeof orders)[number]
-export const grid = ['Guns', 'Shields', 'Engines']
 // One block of hull in a fight is this much on the repair bill.
 export const block = 5
 export type RoomName = 'Guns' | 'Shields' | 'Engines' | 'Bridge'
@@ -80,14 +79,6 @@ export const enemyNames = {
   raider: 'Corsair',
   escort: 'Escort',
   vanguard: 'Kestrel 9',
-}
-// What to know about each of them. One line, and it's true.
-export const traits: Record<Ship, string> = {
-  machine: 'Thick hull. Mends fast.',
-  alien: 'Her heavy goes straight through shields.',
-  raider: 'Quick guns. Hard to hit.',
-  escort: 'Patrol frigate.',
-  vanguard: '',
 }
 // Whoever the Patrol could spare. They answer to these, not to a number.
 export const escortName = (b: Battle, i: number) => b.callers?.[i] ?? patrolNames[i % patrolNames.length]
@@ -268,11 +259,6 @@ export function repel(b: Battle, action: 'deploy' | DefenseResult) {
       ? 'Hangar secure. Boarders repelled.'
       : (action === 'sealed' ? 'Bulkheads sealed.' : 'Hangar sabotaged. The charges took a room with them.') + ' −' + hull + ' hull, up to ' + cost.lost + ' crew.'
 }
-export function power(b: Battle, i: number, d: number) {
-  if (b.power[i] + d < 0 || b.power[i] + d > 4 || (d > 0 && b.power.reduce((a, c) => a + c) + d > b.supply))
-    return
-  b.power[i] += d
-}
 export function outcome(b: Battle) {
   if (b.hp <= 0) return 'lost'
   if (b.flee) return b.elapsed >= b.flee ? 'won' : ''
@@ -339,7 +325,7 @@ export function callIn(b: Battle, i: number) {
     b.event = who + ' put a crew aboard. +' + (b.hp - before) + ' hull' + (broken >= 0 ? ', and ' + rooms[broken].name + ' is working again.' : '.')
   } else hit(b, 5, 'a' + i, -1, true)
 }
-function advanceTarget(b: Battle) {
+export function advanceTarget(b: Battle) {
   // One down, one to go. The loaders have had time to find a spare.
   if (b.enemies.length > 1 && b.enemies.some((e) => e.hp > 0 && !e.captured)) b.ammo++
   if (b.paired) relieve(b)
@@ -358,26 +344,9 @@ export function embark(b: Battle) {
   b.shots.length = 0
   return true
 }
-export function disembark(b: Battle, taken: boolean) {
-  if (!b.boarding) return
-  b.boarding = false
-  b.paused = true
-  const e = b.enemies[b.index]
-  if (taken) {
-    b.captured = e.name
-    b.capturedFraction = e.hp / e.max
-    e.captured = true
-    e.hp = 0
-    advanceTarget(b)
-    b.event = e.name + ' captured. Squad recovered.'
-  } else {
-    b.hp = Math.max(1, b.hp - 3)
-    b.event = 'Squad thrown off. They followed the shuttle home with their guns. −3 hull.'
-  }
-}
 const the = (r: Room) => ({ Guns: 'guns', Shields: 'shields', Engines: 'engines', Bridge: 'bridge' })[r.name]
 // Shields first, one point each. What gets past comes off the hull and breaks the room.
-function hit(b: Battle, damage: number, from: string, at: number, torpedo = false, slot = -1, offerBoarding = true) {
+export function hit(b: Battle, damage: number, from: string, at: number, torpedo = false, slot = -1, offerBoarding = true) {
   const e = b.enemies[b.index]
   if (!e || e.hp <= 0) return
   const stopped = torpedo ? 0 : Math.min(slot>=0 ? arsenal[slot].shield : damage, e.shield)
@@ -516,16 +485,6 @@ export function callOut(b: Battle) {
   b.event = calls[id].line + ' ' + calls[id].name + '.'
   offer(b)
 }
-export const canFire = (b: Battle) => answering(b) && b.ammo > 0 && b.cooldown <= 0 && !outcome(b)
-// Torpedoes don't miss, and shields don't stop them.
-export function fire(b: Battle, at = b.weapons[0].room) {
-  if (!canFire(b)) return
-  b.ammo--
-  b.cooldown = b.kit.reload
-  const extra = b.widow
-  b.widow = 0
-  hit(b, b.kit.torpedo + extra, 'p', b.enemies[b.index].rooms[at] ? at : 0, true)
-}
 export function order(b: Battle, i: number, cmd: Order) {
   const ship = b.flight[i]
   if (!ship?.hp || b.boarding || outcome(b) || !orders.includes(cmd)) return
@@ -627,8 +586,6 @@ export const mending = (e: Vessel) => e.rooms.find((r) => r.out) ?? e.rooms.find
 export const mendRate = (e: Vessel) => (e.model === 'machine' ? 1.35 : 1) * (find(e, 'Bridge')?.out ? 0.5 : 1)
 export const braceTime = 12
 const quick = (e: Vessel, r: Room) => (r.name === 'Guns' ? 1 + 0.3 * Math.max(0, e.silenced - 1) : 1)
-// Seconds until that room's working again.
-export const backIn = (e: Vessel, r: Room) => ((r.max - r.hp) * mendTime - r.mend) / (mendRate(e) * quick(e, r))
 function repairs(b: Battle, i: number, dt: number, random: () => number) {
   const e = b.enemies[i], r = mending(e)
   if (!r || (b.disable && (b.offered || (b.battery && r.out)) && i === b.index)) return
