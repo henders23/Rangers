@@ -12,8 +12,8 @@ const scenes: Record<string, (sold: boolean) => Scene> = {
   // The first supper after the convoy. It always plays first.
   supper: (sold) => ({
     lines: [
-      [Moth, 'Which chair’s mine? And what was in the box?'],
-      sold ? [Juno, 'No idea. We sold it.'] : [Juno, 'A man reading out cargo weights. Then nobody reading out cargo weights.'],
+      [Moth, 'Which chair’s mine? Prisoners didn’t get one.'],
+      sold ? [Juno, 'That one. And don’t ask what was in the box. We sold it.'] : [Juno, 'That one. The box is a man reading out cargo weights. Then it’s nobody.'],
       [Grist, 'I have put out forty-four extra cups. I know. I will put them away in a minute.'],
     ],
     replies: [
@@ -29,7 +29,7 @@ const scenes: Record<string, (sold: boolean) => Scene> = {
     ],
     replies: [
       { say: 'Could the Krell do that?', back: [[Hask, 'If we could, the war would be nineteen years shorter.']] },
-      { say: 'Keep it to yourself for now.', back: [[Hask, 'I kept Palisade to myself for nine years. I am very good at it. I do not recommend it.']] },
+      { say: 'Keep it to yourself for now.', back: [[Hask, 'I ran from Palisade and told nobody. I do not recommend it.']] },
     ],
   }),
   [Teller]: (sold) => ({
@@ -71,14 +71,14 @@ export const talkers = [Hask, Teller, Grist, Sira, Dutch, Juno, Moth]
 type Locker = { past: string; greeting: string; quips: Record<number, string>; keep: [string, string, string] }
 export const lockers: Record<number, Locker> = {
   [Brack]: {
-    past: 'Was second in command until three months ago, when the last captain took the first shuttle off. Turned a distress call down once, on orders. Hasn’t since.',
+    past: 'Second in command, until the captain took the first shuttle off. Turned a distress call down once. Hasn’t since.',
     greeting: 'My own locker. I know what’s in it. It’s mostly socks.',
     quips: {
       1: 'Plate for the Captain. That’ll look good to the ones without any.', 2: 'It beeps when I’m wrong. We’ve already got Teller for that.',
       3: 'My knees are going to write to somebody about this.', 4: 'Kicks like a mule. Sorry, Mule.',
       5: 'I like to be near enough to hear them swear.', 6: 'How do I sit down?',
     },
-    keep: ['A distress flimsy', 'It’s folded very small. He’ll tell you it’s a receipt.', ''],
+    keep: ['A distress flimsy', 'Folded very small. It’s a receipt. Leave it.', ''],
   },
   [Hask]: {
     past: 'Knelt at Palisade, and ran. Shoots for whoever’s behind the wall.',

@@ -154,3 +154,17 @@ footer button:disabled{color:#aebac0;background:#303d45;box-shadow:0 0 0 1px #64
 :host(.grit) nav button{background:#1e1b16e8;border-color:#7d7260}
 :host(.grit) #orders{background:radial-gradient(ellipse at 0 100%,#8a3d1a66,transparent 40%),linear-gradient(#38322a,#1b1814);box-shadow:inset 0 0 0 2px #7d7260}
 :host(.grit) #orders button:not(.active):not(:hover){background:#26221c;border-color:#94886f}
+:host{overflow:hidden}
+:host(.grit) .theirs{display:none}
+:host(.grit) #lock{justify-content:center;color:#f0b23a;font:400 19px 'Saira Stencil One',Impact,sans-serif}
+:host(.grit) #orders{gap:9px}
+:host(.grit) #orders .contact{position:relative;padding-bottom:6px;min-width:112px}
+:host(.grit) #orders .contact i{position:absolute;inset:auto 0 0;height:5px;background:linear-gradient(90deg,#e2442c var(--hp),#0008 0)}
+:host(.grit) #orders .contact.active i{background:linear-gradient(90deg,#a52b0d var(--hp),#0004 0)}
+:host(.grit) #orders button.heavy.alert:not(:disabled):not(.active){min-width:300px;background:#d6381a;border-color:#ffd9a0;color:#fff;font-size:20px;animation:alarm .5s ease-in-out infinite alternate}
+:host(.grit) #orders .heavy:disabled{background:#7c2413;opacity:1}
+:host(.grit) #battle.jolt #hulls{animation:jolt .16s linear}
+@keyframes jolt{30%{transform:translate(-6px,3px)}70%{transform:translate(4px,-2px)}}
+@media (prefers-reduced-motion:reduce){:host(.grit) #orders .heavy,:host(.grit) #battle.jolt #hulls{animation:none}}
+@media (pointer:coarse){:host(.grit) footer button{position:relative}:host(.grit) footer button:after{content:'';position:absolute;inset:-9px -4px}}
+:host(.grit) #orders .hold{padding:0 14px;color:#f0b23a;font:400 20px 'Saira Stencil One',Impact,sans-serif}

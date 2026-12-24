@@ -230,7 +230,7 @@ export class ActionCamera {
         other = b
       }
       if (u >= 0.48)
-        outcome = cue.attack === 'suppress' ? 'Pinned' : cue.execution ? 'Executed' : cue.down ? (actor.hostile ? 'Ranger down' : 'Enemy down') : cue.hit ? 'Hit' : 'Miss'
+        outcome = cue.attack === 'suppress' ? 'Pinned' : cue.execution ? 'Executed' : cue.down ? (actor.hostile ? 'Man down' : 'Enemy down') : cue.hit ? 'Hit' : 'Miss'
     } else return
     // Recoil, impacts and explosions reach the operator.
     let shock = 0

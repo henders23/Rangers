@@ -1,0 +1,42 @@
+import type { Battle } from './battle.ts'
+import { adrift, living, spotted, type Tactical } from './tactics.ts'
+import type { Beat } from './radio.ts'
+
+// What the crew tell you about the fight you're in: how to start, what's coming, what just went wrong.
+// Each one is said once a fight, and never over the top of the story.
+export const wordLimit = 9
+const Brack = 0, Hask = 1, Teller = 2, Sira = 4, Ax4 = 5, Juno = 9
+type Notice = Beat
+const first = (options: [boolean, Notice][], said: Set<string>) => options.find(([now, [id]]) => now && !said.has(id))?.[1]
+
+export function shipNotice(b: Battle, id: string, said: Set<string>): Notice | undefined {
+  const learning = id === 'tale-ambush'
+  const heavy = b.enemies.some((e) => e.hp > 0 && e.big && e.to === 'p' && !e.captured)
+  const enemy = b.enemies[b.index]
+  return first([
+    [learning && heavy && !b.dodging, ['heavy', Brack, 'Big one coming. Hit Dodge.']],
+    [!learning && heavy && !b.dodging, ['heavy', Ax4, 'Heavy salvo. I recommend being elsewhere.']],
+    [learning && !b.elapsed, ['flak', Brack, 'Flak first. Get her shields down.']],
+    [learning && b.elapsed > 0 && !enemy.shield && enemy.hp > 0, ['rail', Brack, 'Shields down. Now the railgun.']],
+    [b.event.startsWith('Heavy salvo went wide'), ['wide', Sira, 'Missed. You’re welcome.']],
+    [!b.flee && b.event.endsWith('working again.'), ['mended', Juno, 'They’ve fixed it. Break it again.']],
+  ], said)
+}
+
+export function deckNotice(t: Tactical, id: string, said: Set<string>, sighted: boolean): Notice | undefined {
+  const up = (who: number) => t.units.some((u) => !u.hostile && u.id === who && u.hp > 0)
+  // If they're not here to say it, the Captain does.
+  const by = (key: string, who: number, line: string, own: string): Notice => up(who) ? [key, who, line] : [key, Brack, own]
+  const foes = living(t, true), inbound = t.units.some((u) => u.inbound)
+  const mine = t.units.filter((u) => !u.hostile)
+  const word = first([
+    [mine.some((u) => !u.hp), by('fallen', Teller, 'One down. Cover me.', 'We’ve got one down. Cover them.')],
+    [id === 'tale-hull' && t.round > 0 && sighted, ['sighted', Brack, 'There. Take the shot.']],
+    [!!t.drift && !adrift(t), ['spin', Brack, 'Gravity goes next. Pick your spot.']],
+    [t.wave > 0 && t.round >= t.wave && !inbound && foes.some((u) => spotted(t, u.pos)), by('wave', Hask, 'More of them. Naturally.', 'More of them. Of course there are.')],
+    [mine.some((u) => t.log.includes(u.name + ' shocked')), by('shock', Teller, 'Stop standing on the cables.', 'Stay off the cables.')],
+    [t.round > 1 && !foes.length && !inbound, ['clear', Brack, 'That’s all of them. Get moving.']],
+  ], said)
+  // Nobody gives advice from the floor.
+  return word && up(word[1] as number) ? word : undefined
+}

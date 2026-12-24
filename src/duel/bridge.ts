@@ -4,7 +4,7 @@ import markup from './bridge.html?raw'
 import * as mixer from '../audio.ts'
 import { tracer as drawShot } from './ordnance.ts'
 import { mark, type Scar } from './hull.ts'
-import type { Battle } from '../battle.ts'
+import { block, type Battle } from '../battle.ts'
 import { backdrop } from './backdrop.ts'
 import { damageLayer } from './damage.ts'
 import { explosions } from './explosions.ts'
@@ -50,6 +50,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
   const root = host.attachShadow({ mode: 'open' })
   root.innerHTML = '<style>' + styles + '</style>' + markup
   const b = control?.b
+  const grit = host.classList.contains('grit'), points = grit ? block : 1
   const foe = look ? pictures[look].name : 'Harrower'
   const el = (id: string) => root.getElementById(id)!
   const button = (id: string) => el(id) as HTMLButtonElement
@@ -96,7 +97,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
   }
   let scale = 1
   function fit() {
-    scale = Math.min(innerWidth / 1280, innerHeight / (control ? 770 : 720))
+    scale = Math.min((host.clientWidth || innerWidth) / 1280, (host.clientHeight || innerHeight) / (control ? 770 : 720))
     if (loaded) compose()
     game.style.transform = 'translate(-50%,-50%) scale(' + scale + ')'
   }
@@ -295,7 +296,8 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
       'Enemy targeting your ' + next.target.toLowerCase() + '. The weapon fires at 100%.',
     )
     const watts = power(d)
-    set(el('hullValue'), d.us.hull + '/' + d.us.max)
+    // The workshop counts the hull in points, so the new campaign does too.
+    set(el('hullValue'), d.us.hull * points + '/' + d.us.max * points)
     set(el('shieldValue'), d.us.shields + '/' + (b?.cap ?? 4))
     set(el('watts'), watts + '/16')
     set(el('meter'), cells(16, watts, 'power'))
@@ -307,7 +309,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
           ? 'Reserve routed to ' + d.priority + '.'
           : 'Select a friendly system to route 4 reserve power and prioritise repairs.',
     )
-    set(el('lock'), icon('aim') + 'Target <strong>Enemy ' + d.target + '</strong>')
+    set(el('lock'), grit ? 'Kestrel 9' : icon('aim') + 'Target <strong>Enemy ' + d.target + '</strong>')
     set(el('message'), shown)
     if (control && b) {
       sound = control.sound()
@@ -449,6 +451,11 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
       damage!.impact(side, shot.target, shot.slot)
       redrawPins()
     }
+    if (grit && shot.enemy && e.breach && !control?.still) {
+      game.classList.remove('jolt')
+      void game.offsetWidth
+      game.classList.add('jolt')
+    }
     if (e.disabled) blasts?.disable(x, y, duel.time, shot.slot === 3)
     if (hit && !shot.miss && !e.disabled) {
       hits.push({ x, y, born: duel.time, color: arsenal[shot.slot].color })
@@ -460,7 +467,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
       '">' +
       (shot.enemy ? 'Kestrel 9' : (control?.name(current) ?? foe)) +
       ' / ' +
-      e.text +
+      (e.breach ? e.text.replace(/−(\d+)$/, (_, n) => '−' + Number(n) * points) : e.text) +
       '</b>'
     messageUntil = duel.time + 1.9
   }
@@ -592,7 +599,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
   }
   function showTip(b: HTMLElement) {
     const tip = el('tip')
-    if (!b.dataset.tip || help || duel.result) return
+    if (!b.dataset.tip || help || duel.result || matchMedia('(hover: none)').matches) return
     tip.innerHTML = b.dataset.tip
     tip.hidden = false
     const r = b.getBoundingClientRect(),
