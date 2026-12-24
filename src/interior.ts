@@ -7,9 +7,9 @@ import { Surround, placeOf } from './surround.ts'
 import * as T from 'three'
 import { Parts, figure, joint } from './miniatures.ts'
 import { fill, muster, outline } from './soldier.ts'
-import { tileX, tileZ, sequence, pose } from './playback.ts'
+import { join, tileX, tileZ, sequence, pose } from './playback.ts'
 import { Stains } from './actionCamera.ts'
-import { adrift, active, cells, moves, type Tactical } from './tactics.ts'
+import { adrift, active, cells, distance, living, moves, spotted, type Tactical } from './tactics.ts'
 import type { Ship } from './campaign.ts'
 
 export type DeckStyle = Ship | 'rescue'
@@ -198,6 +198,9 @@ export class Interior {
   private scene: Tactical | undefined
   private skinned = false
   private last = -Infinity
+  // Which way each of them is really facing. They turn to look, they don't flick round.
+  private facing = new Map<number, number>()
+  private turning = false
   private live = false
   private style: DeckStyle = 'vanguard'
   get flash() {
@@ -221,6 +224,26 @@ export class Interior {
     // With the gravity gone nobody's boots are on the floor, and nor is anybody else.
     if (adrift(t)) all.forEach((p, i) => (p.y += 0.17 + Math.sin(time * 0.0014 + i * 2.1) * 0.05))
     return all
+  }
+  private turn(t: Tactical, all: ReturnType<typeof pose>[], gap: number) {
+    this.turning = false
+    all.forEach((p, i) => {
+      const u = t.units[i], was = this.facing.get(i)
+      if (!p.alive || p.fall) return
+      let want = p.angle
+      if (!p.busy) {
+        const near = living(t, !u.hostile).filter((v) => !v.yielded && (u.hostile || spotted(t, v.pos)))
+          .sort((a, b) => distance(u.pos, a.pos, t.field) - distance(u.pos, b.pos, t.field))[0]
+        want = near ? Math.atan2(tileX(near.pos, t.field) - p.x, tileZ(near.pos, t.field) - p.z) : was ?? p.angle
+      }
+      if (was !== undefined && gap < Infinity) {
+        const off = Math.atan2(Math.sin(want - was), Math.cos(want - was))
+        if (Math.abs(off) > 0.01) this.turning = true
+        want = was + off * (1 - Math.exp(-gap / (p.busy ? 55 : 130)))
+      }
+      this.facing.set(i, want)
+      p.angle = want
+    })
   }
   film(t: Tactical, light: boolean, sightlines?: Set<number>) {
     this.surround.visible = false
@@ -250,6 +273,7 @@ export class Interior {
     if (this.scene !== t || this.skinned !== skinned || this.units.light !== light) {
       if (this.scene !== t) {
         this.lying.clear()
+        this.facing.clear()
         this.scars.clear()
       }
       this.scene = t
@@ -260,8 +284,10 @@ export class Interior {
       this.track = sequence([])
     }
     if (t.cues.length) {
-      this.track = sequence(t.cues.splice(0))
-      this.start = performance.now()
+      const now = performance.now(), { track, wait } = join(this.track, t.cues.splice(0), animate ? now - this.start : Infinity)
+      // With nothing left over, the clock starts again.
+      if (!(now - this.start < this.track.duration)) this.start = now
+      this.track = track
     }
     if (!this.blast.parent) this.floor.group.add(this.surround, this.stains, this.blast, this.arcs)
     if (!parent.children.includes(this.floor.group)) parent.add(this.floor.group, this.units.group)
@@ -269,6 +295,12 @@ export class Interior {
     else if (t.terrain >= 0) landscape(this.floor, t, light)
     else buildDeck(this.floor, t, style, light, backWall)
     this.paint(performance.now(), animate, true)
+  }
+  // Where everybody on their feet and moving has got to.
+  readonly walkers = new Map<number, { x: number; y: number; z: number }>()
+  // How long until something ordered now would start.
+  waiting(cues: Tactical['cues']) {
+    return join(this.track, cues, performance.now() - this.start).wait
   }
   get remaining() {
     return Math.max(0, this.start + this.track.duration - performance.now())
@@ -282,9 +314,9 @@ export class Interior {
     const t = this.scene!
     const time = animate ? now - this.start : this.track.duration
     const moving = animate && time < this.track.duration
-    if (!reset && !this.live && !moving && (!animate || now - this.last < (this.units.light ? 95 : 40) || now - this.last > 300))
+    if (!reset && !this.live && !this.turning && !moving && (!animate || now - this.last < (this.units.light ? 95 : 40) || now - this.last > 300))
       return false
-    if (!reset && moving && now - this.last < 16) return false
+    if (!reset && moving && now - this.last < 5) return false
     if (animate && fire)
       for (const { cue, start, length } of this.track.clips) {
         const release = start + length * 0.29
@@ -298,8 +330,11 @@ export class Interior {
     this.arcs.paint(t, animate ? now : 0)
     this.blast.paint(t, this.track, time)
     this.live = moving
-    this.last = now
     const poses = this.poses(t, this.track, time)
+    this.turn(t, poses, animate ? Math.min(100, now - this.last) : Infinity)
+    this.last = now
+    this.walkers.clear()
+    poses.forEach((p, i) => p.run || p.gait ? this.walkers.set(i, { x: p.x, y: p.y, z: p.z }) : 0)
     this.actors.forEach((place, i) =>
       place(poses[i], animate ? now * 0.003 : 0, t.selected),
     )

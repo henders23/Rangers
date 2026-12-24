@@ -683,6 +683,8 @@ export function deck(t: Tactical, style: DeckStyle, aboard = false) {
   interior.mount(stage, t, style, lightMode, animated(), deckCamera.camera.position.z > 0.1, aboard)
   resize()
 }
+export const deckWait = (t: Tactical) => animated() ? interior.waiting(t.cues) : 0
+export const walkers = () => interior.walkers
 export function deckTime() {
   return animated() ? interior.remaining : 0
 }

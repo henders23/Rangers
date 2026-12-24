@@ -6,11 +6,11 @@ export const bindings = {
   boarding: 'KeyB',
   damage: 'KeyD',
   evade: 'KeyV',
-  watch: 'KeyW',
-  end: 'KeyE',
+  watch: 'KeyY',
+  end: 'Backspace',
   grenade: 'KeyG',
   break: 'KeyC',
-  suppress: 'KeyS',
+  suppress: 'KeyP',
   melee: 'KeyM',
   guard: 'KeyR',
   ace: 'KeyX',
@@ -59,10 +59,12 @@ export function defaults() {
     // Guided drills finished or waved away.
     ship: false,
     squad: false,
+    // Which set of standard keys these settings were saved with.
+    layout: 2,
   }
 }
 export type Options = ReturnType<typeof defaults>
-const validCode = (key: string) => /^(Key[A-Z]|Digit[0-9]|Space)$/.test(key)
+const validCode = (key: string) => /^(Key[A-Z]|Digit[0-9]|Space|Backspace)$/.test(key)
 export const keyLabel = (code: string) => code.replace(/^(Key|Digit)/, '')
 export function rebind(p: Options, action: Action, code: string) {
   if (!validCode(code) || !actions.includes(action)) return false
@@ -93,6 +95,10 @@ export function parseOptions(raw: string | null) {
     if (data.keys && typeof data.keys === 'object' && !data.keys.fourth)
       data.keys.fourth = Array.from({ length: 10 }, (_, i) => 'Digit' + ((4 + i) % 10))
         .find(code => !Object.values(data.keys).includes(code))
+    // W, A, S, D, Q and E move the camera now. Anybody who never changed these three gets the new ones.
+    if (data.layout !== 2 && data.keys && typeof data.keys === 'object')
+      for (const [k, was] of [['watch', 'KeyW'], ['end', 'KeyE'], ['suppress', 'KeyS']] as const)
+        if (data.keys[k] === was && !Object.values(data.keys).includes(bindings[k])) data.keys[k] = bindings[k]
     // Actions added since keep their own key unless the player’s already using it.
     for (const k of ['grenade', 'break', 'suppress', 'melee', 'guard', 'ace', 'call'] as const)
       if (data.keys && typeof data.keys === 'object' && !data.keys[k])

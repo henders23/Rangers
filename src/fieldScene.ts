@@ -3,7 +3,7 @@ import { fieldCells, fieldHeight, fieldWidth, heightAt, uphill, type Battlefield
 import { noise } from './particles.ts'
 import { joint, type Parts } from './miniatures.ts'
 import { tileX, tileZ } from './playback.ts'
-import { active, moves, spotted, type Tactical, splash } from './tactics.ts'
+import { active, moves, dashes, spotted, type Tactical, splash } from './tactics.ts'
 
 // Deck, cladding and running lights. Keep navigation colours consistent across sites.
 const palette = {
@@ -424,7 +424,7 @@ function roomsOf(t: Tactical) {
   return rooms
 }
 // With a grenade in hand, where you could walk to is noise.
-export const intent = { aiming: false }
+export const intent = { aiming: false, dashing: false }
 export function buildField(b: Parts, t: Tactical, light: boolean, filming = false, sightlines?: Set<number>, owner?: string) {
   const field = t.field!
   const site = field.site
@@ -432,7 +432,9 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
   const look = dressing(t)
   const [floor, panel, lamp] = sets[look] ?? (outside ? biomes[t.terrain] || palette.outpost : owners[owner ?? ''] ?? palette[site])
   const u = active(t)
-  const reach = new Set(!filming && u.ap && !intent.aiming ? moves(t, u) : [])
+  const near = new Set(!filming && u.ap && !intent.aiming ? moves(t, u) : [])
+  // Blue is one action, yellow is both.
+  const reach = new Set([...near, ...(near.size && intent.dashing ? dashes(t, u) : [])])
   const danger = new Set(t.mortar >= 0 ? splash(t, t.mortar) : [])
   b.reset()
   const add = b.add.bind(b)
@@ -476,13 +478,20 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
     const selected = !filming && u.pos === p
     const moving = reach.has(p)
     const shelled = !filming && danger.has(p)
-    const edge = shelled ? 0xff3b24 : wild ? blend(floor, 0x000000, seen ? 0.45 : 0.75) : selected ? 0xffba4c : moving ? 0x60ddff : y ? (filming ? 0x2c3338 : 0x8a939a) : seen ? 0x162231 : 0x090f1b
+    const edge = shelled ? 0xff3b24 : wild ? blend(floor, 0x000000, seen ? 0.45 : 0.75) : selected ? 0xffba4c : moving ? (near.has(p) ? 0x60ddff : 0xffd84a) : y ? (filming ? 0x2c3338 : 0x8a939a) : seen ? 0x162231 : 0x090f1b
     const face = shelled ? (selected ? 0xc0401c : 0x7d1610) : wild
-      ? blend(blend(floor, 0x000000, seen ? 0 : 0.58), selected ? 0xd07a24 : 0x1d86b4, selected ? 0.7 : moving ? 0.68 : 0)
-      : selected ? 0xb06b2c : moving ? 0x1c6590 : seen ? floor : 0x1a2535
+      ? blend(blend(floor, 0x000000, seen ? 0 : 0.58), selected ? 0xd07a24 : near.has(p) ? 0x1d86b4 : 0xb8921c, selected ? 0.7 : moving ? 0.68 : 0)
+      : selected ? 0xb06b2c : moving ? (near.has(p) ? 0x1c6590 : 0x7d6418) : seen ? floor : 0x1a2535
     const clad = seen ? panel : outside ? blend(panel, 0x000000, 0.55) : blend(panel, 0x141c26, 0.72)
     const tall = filming && !sightlines?.has(p)
     const glow = seen ? lamp : 0x455769
+    // A line round the edge of each, so you can see at a glance where it stops.
+    if (moving || (selected && near.size)) for (const [x, z] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      const col = p % fieldWidth + x, row = Math.floor(p / fieldWidth) + z, next = row * fieldWidth + col
+      const inside = col >= 0 && row >= 0 && col < fieldWidth && row < fieldHeight && (next === u.pos || near.has(next) || (!near.has(p) && !selected && reach.has(next)))
+      if (inside || field.steps.includes(p)) continue
+      add(base, 'light', x * 0.47, 0.02, z * 0.47, x ? 0.055 : 1, 0.03, z ? 0.055 : 1, near.has(p) || selected ? 0x7fe6ff : 0xffdf4d)
+    }
     if (field.steps.includes(p)) {
       if (moving) add(base, 'light', 0, 0.047, 0, 0.63, 0.022, 0.105, 0xffde83).rotation.z = 0.448
       add(base, 'block', 0, -y / 2 - 0.175, 0, 0.995, y - 0.13, 0.985, dark)

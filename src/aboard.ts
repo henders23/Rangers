@@ -6,7 +6,7 @@ import { briefPage, briefs, picturesOf, ringing } from './briefs.ts'
 import { equipment, kit, profiles, ranks, recovery, stats } from './roster.ts'
 import { weapons } from './soldierMotion.ts'
 import { aftermath, chapters, decisions, setbacks, teaser, type Told } from './missions.ts'
-import { boarders, boons, canSail, effects, jobs, offer, party, payFor, plans, refit, sideJob, top, type Job } from './tale.ts'
+import { available, boarders, boons, canSail, effects, jobs, offer, owner, party, payFor, plans, refit, sideJob, top, type Job } from './tale.ts'
 import { tricks } from './missions456.ts'
 import { tricks as third } from './missions789.ts'
 import { choices, injuries, talentInfo } from './training.ts'
@@ -16,7 +16,9 @@ import { starmap } from './starmap.ts'
 // The new campaign's screens. Each one is a comic page, and the same nav runs across the top.
 export type Tab = '' | 'map' | 'jobs' | 'lockers' | 'workshop'
 // Where you are, who you've sat down with, what you said to them, and what you're looking at in a locker.
-export type Place = { tab: Tab; talk: number; said: number; item: string; fitted?: Upgrade | 'hull'; call?: boolean }
+export type Place = { tab: Tab; talk: number; said: number; item: string; fitted?: Upgrade | 'hull'; call?: boolean; muster?: Muster }
+// The job you're about to go on, who's coming, and the page you came from.
+export type Muster = { job: string; team: number[]; from: Tab }
 type Tools = {
   btn: (action: string, label: string, cls?: string, disabled?: boolean) => string
   art: (name: string) => string
@@ -157,16 +159,50 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
       ${ahead}</div>`)
   }
 
+  // What somebody can do, in what they've got on or in something else.
+  function sheet(id: number, gear = g.roster.members[id].gear, weapon = g.roster.members[id].weapon) {
+    const members = g.roster.members.map((x, i) => (i === id ? { ...x, gear, weapon } : x)), d = stats({ ...g.roster, members }, id, false)
+    const boon = t.keepsakes.includes(id) ? boons[id] ?? {} : {}
+    return { Health: d.hp + (boon.health ?? 0), Move: d.speed + 1 + (boon.move ?? 0), Range: d.range + (boon.range ?? 0), Damage: d.power, Aim: d.accuracy + (boon.aim ?? 0) }
+  }
+  const thing = (n: number) => image('item-' + n)
+  // What an item would change, and the button that changes it.
+  function trying(id: number, n: number) {
+    const m = g.roster.members[id], suit = equipment.gear.includes(n), has = m.owned.includes(n), now = sheet(id), then = suit ? sheet(id, n) : sheet(id, m.gear, n)
+    const changes = (Object.keys(now) as (keyof typeof now)[]).filter((x) => now[x] !== then[x]).map((x) => `<span class="${then[x] > now[x] ? 'good' : 'bad'}">${x} ${now[x]} <i>→</i> ${then[x]}</span>`).join('')
+    const slot = suit ? 'gear' : 'weapon', on = m[slot] === n
+    const act = on ? n ? btn(slot + ':0', 'Take it off', 'plain') : '' : btn(slot + ':' + n, has ? 'Fit it' : 'Buy for ' + cr(kit[n].cost), 'go', !has && kit[n].cost > g.credits)
+    return { changes: changes && `<p class="changes">${changes}</p>`, act }
+  }
+
+  // Last thing before a squad job: four of them at the airlock, and whoever else could come.
+  function roster({ job, team, from }: Muster) {
+    const id = team.includes(picked) ? picked : team[1], [slot, n = ''] = at.item.split('-')
+    const stays = (i: number) => i === Brack || i === owner(job)
+    const box = (i: number, kind: 'gear' | 'weapon') => {
+      const worn = g.roster.members[i][kind], what = kind === 'gear' ? 'Suit' : 'Attachment'
+      return `<button type="button" data-act="t-kit:${i}-${kind}" class="cell${i === id && slot === kind ? ' on' : ''}" aria-label="${called(i)}, ${what}: ${worn || kind === 'gear' ? kit[worn].name : 'none'}" title="${worn || kind === 'gear' ? kit[worn].name : what}">${worn || kind === 'gear' ? thing(worn) : '<b>+</b>'}</button>`
+    }
+    const cards = team.map((i) => `<article class="goer${i === id ? ' on' : ''}">${btn('t-pick:' + i, `<span class="unseen">${called(i)}</span>`, 'who')}${image(portrait(i), 'm' + i)}
+      <div class="kits">${box(i, 'weapon')}${box(i, 'gear')}</div><span class="tagged">${called(i)}<small>${profiles[i].role}</small></span></article>`).join('')
+    const bench = boarders(t).filter((i) => !team.includes(i)), can = available(g, job)
+    const spare = () => `<h2>${stays(id) ? id === Brack ? 'The Captain always goes' : `It’s ${called(id)}’s job` : 'Swap ' + called(id) + ' for'}</h2><div class="bench">${bench.map((i) =>
+      btn('t-swap:' + i, `${mug(i)}<span><b>${profiles[i].name}</b><small>${can.includes(i) ? profiles[i].role : 'In the sickbay'}</small></span>`, '', stays(id) || !can.includes(i))).join('')}</div>`
+    const shelf = () => {
+      const m = g.roster.members[id], kind = slot as 'gear' | 'weapon', looking = n === '' ? m[kind] : Number(n), { changes, act } = trying(id, looking)
+      const items = equipment[kind].filter((x) => x || kind === 'gear')
+      return `<div class="cells">${items.map((x) => `<button type="button" data-act="t-item:${kind}-${x}" class="cell${m[kind] === x ? ' worn' : ''}${looking === x ? ' on' : ''}" aria-pressed="${looking === x}" aria-label="${kit[x].name}" title="${kit[x].name}">${thing(x)}${m[kind] === x ? '<span class="tag">Fitted</span>' : m.owned.includes(x) ? '' : `<span class="tag price">${cr(kit[x].cost)}</span>`}</button>`).join('')}</div>
+        <div class="trying" aria-live="polite">${looking || kind === 'gear' ? `<h2>${kit[looking].name}</h2>${changes || `<p>${looking ? plain(kit[looking].description) : 'It’s what everybody came in with'}</p>`}${act}` : `<h2>${called(id)}</h2><p class="speech">“${lockers[id].greeting}”</p>`}</div>${btn('t-pick:' + id, 'Done', 'plain')}`
+    }
+    return page('muster', `<header class="opener"><h1>Who’s going?</h1><p>${(sideJob(job) ?? chapter).title}</p><span class="purse"><b>${cr(g.credits)}</b></span></header>
+      <div class="goers">${cards}</div><section class="drawer">${slot ? shelf() : spare()}</section>${foot('', btn('t-tab:' + from, 'Back', 'plain') + btn('t-go:' + job, 'Go', 'go'))}`, false)
+  }
+
   // A locker: what they're wearing, what they own, and what's for sale.
   function locker() {
     const id = boarders(t).includes(picked) ? picked : Brack
     const m = g.roster.members[id], p = profiles[id], going = party(g), l = lockers[id], earned = t.keepsakes.includes(id)
-    const boon = earned ? boons[id] ?? {} : {}
-    const sheet = (gear = m.gear, weapon = m.weapon) => {
-      const members = g.roster.members.map((x, i) => (i === id ? { ...x, gear, weapon } : x)), d = stats({ ...g.roster, members }, id, false)
-      return { Health: d.hp + (boon.health ?? 0), Move: d.speed + 1 + (boon.move ?? 0), Range: d.range + (boon.range ?? 0), Damage: d.power, Aim: d.accuracy + (boon.aim ?? 0) }
-    }
-    const thing = (n: number) => image('item-' + n), gun = image('item-gun' + id), keep = image('item-keep' + id)
+    const gun = image('item-gun' + id), keep = image('item-keep' + id)
     const cell = (key: string, picture: string, label: string, cls = '', tag = '') =>
       `<button type="button" data-act="t-item:${key}" class="cell ${cls}${at.item === key ? ' on' : ''}" aria-pressed="${at.item === key}" aria-label="${label}" title="${label}">${picture}${tag}</button>`
     const slot = (name: string, inside: string) => `<div class="slot">${inside}<small>${name}</small></div>`
@@ -183,13 +219,9 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
       if (at.item === 'gun') return facts(gun, 'Weapon · their own', weapons[id].name, p.skill)
       if (at.item === 'keep') return facts(keep, earned ? 'Personal · earned' : 'Personal · not for sale', l.keep[0], earned ? l.keep[2] : l.keep[1])
       if (n < 0) return facts('', folk[p.origin] + ' · ' + p.role, called(id), l.past, `<p class="speech">“${l.greeting}”</p>`)
-      const k = kit[n], suit = equipment.gear.includes(n), has = m.owned.includes(n), now = sheet(), then = suit ? sheet(n) : sheet(m.gear, n)
-      const changes = (Object.keys(now) as (keyof typeof now)[]).filter((x) => now[x] !== then[x]).map((x) => `<span class="${then[x] > now[x] ? 'good' : 'bad'}">${x} ${now[x]} <i>→</i> ${then[x]}</span>`).join('')
-      const act = worn(n)
-        ? n ? btn((suit ? 'gear' : 'weapon') + ':0', 'Take it off', 'plain') : ''
-        : btn((suit ? 'gear' : 'weapon') + ':' + n, has ? 'Fit it' : 'Buy for ' + cr(k.cost), 'go', !has && k.cost > g.credits)
+      const k = kit[n], suit = equipment.gear.includes(n), { changes, act } = trying(id, n)
       return facts(thing(n), suit ? 'Suit' : 'Attachment', k.name, changes ? '' : n ? plain(k.description) : 'It’s what everybody came in with',
-        (changes ? `<p class="changes">${changes}</p>` : '') + `<p class="speech">“${n ? quip(id, n) : l.greeting}”</p>${act}`)
+        changes + `<p class="speech">“${n ? quip(id, n) : l.greeting}”</p>${act}`)
     }
 
     const skill = (title: string, effect: string, foot: string, act = '') => act
@@ -206,7 +238,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
     return page('lockers', `<div class="people">${boarders(t).map((i) => btn('t-pick:' + i, `${mug(i)}<b>${profiles[i].name}</b>${unpicked(g, i) ? '<i title="Can learn something"></i>' : ''}`, i === id ? 'on' : '')).join('')}</div>` +
       `<section class="doll">${shot(image(portrait(id), 'm' + id), head(called(id)))}
         <div class="slots">${slot('Weapon', cell('gun', gun, weapons[id].name))}${slot('Attachment', m.weapon ? cell(String(m.weapon), thing(m.weapon), kit[m.weapon].name) : '<span class="cell empty"></span>')}${slot('Suit', cell(String(m.gear), thing(m.gear), kit[m.gear].name))}${slot('Personal', cell('keep', keep, l.keep[0], earned ? '' : 'dim'))}</div>
-        <div class="sheeted fitness"><dl>${Object.entries(sheet()).map(([k, v]) => `<div><dt>${k}</dt><dd>${k === 'Aim' ? aim(v) : v}</dd></div>`).join('')}</dl>${m.injury ? `<p class="bad">${injuries[m.injury].join('. ')} until the next job’s done.</p>` : ''}${swaps}</div></section>
+        <div class="sheeted fitness"><dl>${Object.entries(sheet(id)).map(([k, v]) => `<div><dt>${k}</dt><dd>${k === 'Aim' ? aim(v) : v}</dd></div>`).join('')}</dl>${m.injury ? `<p class="bad">${injuries[m.injury].join('. ')} until the next job’s done.</p>` : ''}${swaps}</div></section>
       <section class="stash"><h2>In the locker</h2><div class="cells">${shelf(owned, 7)}</div><h2>For sale</h2><div class="cells">${shelf(sale, 7)}</div>
         <div aria-live="polite">${detail()}</div>
         <h2>Skills${m.path.length ? btn('retrain', 'Unlearn them', 'plain') : ''}</h2><div class="skills">${tiers}${ace}</div></section>`)
@@ -222,6 +254,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
   }
   if (t.news) return news()
   if (ringing(t) || (at.call && briefs[t.mission])) return briefPage(briefs[t.mission], chapter.title, art, btn('t-brief', at.call ? 'Back to the table' : 'Take the job'))
+  if (at.muster) return roster(at.muster)
   if (at.tab === 'map') return page('starmap', starmap(g, at.item, { btn, image, mug, price: cr, gist: (j) => j.gist ?? gist[j.id], trick: (id) => [trick[id] ?? '', sideJob(id)?.joins === undefined ? '' : `<b>${profiles[sideJob(id)!.joins!].name}</b> joins your squad.`].join(' ').trim(), home }))
   if (at.tab === 'lockers') return locker()
   if (at.tab === 'workshop') return workshop()

@@ -313,11 +313,11 @@ export function canSecure(t: Tactical) {
 export const active = (t: Tactical) => t.units[t.selected]
 export const living = (t: Tactical, hostile: boolean) => t.units.filter((u) => u.hp && u.hostile === hostile && !u.yielded)
 // Record shortest paths so reaction fire can interrupt a move on any traversed tile.
-function paths(t: Tactical, u: Unit) {
+function paths(t: Tactical, u: Unit, actions = 1) {
   const blocked = new Set([...t.cover, ...t.units.filter((x) => x.hp && !x.yielded).map((x) => x.pos)])
   const routes = new Map<number, number[]>([[u.pos, []]])
   for (const [at, route] of routes) {
-    if (route.length >= u.speed + (adrift(t) ? glide : 0)) continue
+    if (route.length >= reach(t, u) * actions) continue
     for (const p of neighbors(t, at)) {
       if (!passable(t.field, at, p) || (!u.hostile && !spotted(t, p))) continue
       if (!blocked.has(p) && !routes.has(p)) routes.set(p, [...route, p])
@@ -329,6 +329,16 @@ function paths(t: Tactical, u: Unit) {
 }
 export function moves(t: Tactical, u: Unit) {
   return [...paths(t, u).keys()].slice(1)
+}
+// As far as one action goes.
+export const reach = (t: Tactical, u: Unit) => u.speed + (adrift(t) ? glide : 0)
+// Everywhere a dash gets you: too far for one action, near enough for two.
+export function dashes(t: Tactical, u: Unit) {
+  return u.ap < 2 ? [] : [...paths(t, u, 2)].filter(([, route]) => route.length > reach(t, u)).map(([p]) => p)
+}
+export const routeTo = (t: Tactical, u: Unit, p: number) => {
+  const route = paths(t, u, u.ap > 1 ? 2 : 1).get(p)
+  return route?.length ? [u.pos, ...route] : undefined
 }
 
 // Intersect the shot with each high bulkhead. A line grazing a corner stays open.
@@ -698,20 +708,32 @@ export function shotDamage(t: Tactical, u: Unit, v: Unit) {
   return Math.max(1, power)
 }
 
+// Everything that helps or spoils a shot, before it's rounded off.
+export function factors(t: Tactical, u: Unit, v: Unit): [string, number][] {
+  const d = distance(u.pos, v.pos, t.field)
+  const flank = flanked(t, u.pos, v.pos)
+  const command = t.force === 'human' && linked(t, u) ? 15 :
+    t.force === 'veyri' && d > 3 && linked(t, v) ? -20 : 0
+  return [
+    ['Aim', (u.hostile ? (t.drill ? 89 : 100) - t.dismay : 105) + u.accuracy],
+    ['Range', -d * 5],
+    ['In cover', u.role !== 'Scout' && d > 1 && covered(t, v.pos) && !flank ? -35 : 0],
+    ['High ground', heightAt(t.field, u.pos) > heightAt(t.field, v.pos) ? 12 : 0],
+    ['Braced', v.guard ? -guardBonus(v) : 0],
+    ['Pinned', u.suppressed ? -35 : 0],
+    ['Shaken', u.shaken ? -15 : 0],
+    ['No gravity', adrift(t) && d > 1 ? -sway : 0],
+    [u.hostile ? 'Under orders' : 'Leader near', command],
+    ['Squad', backing(t, u)],
+    ['Shielded', -shelter(t, v)],
+    ['Long shot', t.wise === 'long' && !u.hostile && d > 6 ? -15 : 0],
+  ]
+}
 export function chance(t: Tactical, u: Unit, v: Unit) {
   const d = distance(u.pos, v.pos, t.field)
   if ((u.range === 1 && !passable(t.field, u.pos, v.pos)) || d > u.range || !visible(t, u.pos, v.pos)) return 0
-  const bonus = heightAt(t.field, u.pos) > heightAt(t.field, v.pos) ? 12 : 0
-  const command = t.force === 'human' && linked(t, u) ? 15 :
-    t.force === 'veyri' && d > 3 && linked(t, v) ? -20 : 0
-  const base = command - (u.shaken ? 15 : 0) + (u.hostile ? (t.drill ? 89 : 100) - t.dismay : 105) + u.accuracy + backing(t, u) - shelter(t, v) - d * 5 + bonus - (u.suppressed ? 35 : 0)
-  const protectedSide = covered(t, v.pos) && !flanked(t, u.pos, v.pos)
-  const loose = adrift(t) && d > 1 ? sway : 0
-  return Math.min(
-    // Point blank is the only certainty.
-    d > 1 ? 95 : 100,
-    Math.max(15, base - loose - (t.wise === 'long' && !u.hostile && d > 6 ? 15 : 0) - (u.role !== 'Scout' && d > 1 && protectedSide ? 35 : 0) - (v.guard ? guardBonus(v) : 0)),
-  )
+  // Point blank is the only certainty.
+  return Math.min(d > 1 ? 95 : 100, Math.max(15, factors(t, u, v).reduce((sum, [, n]) => sum + n, 0)))
 }
 function injure(t: Tactical, u: Unit, v: Unit, damage: number) {
   v.hp = Math.max(0, v.hp - soak(v, damage))
@@ -953,8 +975,10 @@ export function act(
     u.ap = 1
     t.log = u.name + ' on overwatch. Will fire on enemy movement.'
   } else if (cmd === 'move') {
-    const route = paths(t, u).get(v)
-    if (!route?.length) return
+    const route = routeTo(t, u, v)?.slice(1)
+    if (!route) return
+    // Running further than one action goes takes the second one too.
+    if (route.length > reach(t, u)) u.ap--
     for (const to of route) {
       t.cues.push({ kind: 'step', actor: t.selected, from: u.pos, to })
       u.pos = to

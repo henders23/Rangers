@@ -19,25 +19,64 @@ export class TacticalCamera {
   aspect = 1.5
   private overhead = false
   private offset = new T.Vector2()
+  // Where the picture is now. It glides to wherever it's been told to go.
+  private shown = { turn: 0, zoom: 1, x: 0, y: 0 }
+  // On, frame() only says where to go, and glide() takes it there.
+  gliding = false
+  // How far past the edge of the deck a closer picture may go, so whoever's in the corner can be in the middle.
+  slack = 0
   get zoom() {
     return magnifications[this.step]
   }
   reset() {
     this.step = 0
+    // The short way round.
+    this.shown.turn -= 4 * Math.round(this.shown.turn / 4)
     this.rotation = 0
     this.offset.set(0, 0)
   }
-  pan(dx: number, dy: number) {
+  // `held` is a hand on the picture: it goes exactly where the hand does.
+  pan(dx: number, dy: number, held = false) {
     this.offset.add(new T.Vector2(2 * dx, -2 * dy))
+    if (held) {
+      this.shown.x += 2 * dx
+      this.shown.y -= 2 * dy
+    }
+  }
+  // Zoom, keeping whatever's under a point of the board where it is. The point runs from 0 to 1.
+  zoomAt(step: number, x: number, y: number) {
+    const was = this.zoom
+    this.step = Math.max(0, Math.min(magnifications.length - 1, step))
+    const at = new T.Vector2(2 * x - 1, 1 - 2 * y)
+    this.offset.sub(at).multiplyScalar(this.zoom / was).add(at)
+  }
+  // Take the picture a little further. Says whether it moved.
+  glide(mode: View, gap: number) {
+    const s = this.shown, k = 1 - Math.exp(-gap / 110)
+    const far = Math.max(Math.abs(this.rotation - s.turn), Math.abs(Math.log(this.zoom / s.zoom)), Math.abs(this.offset.x - s.x), Math.abs(this.offset.y - s.y))
+    if (!far) return false
+    const near = far < 0.0008 ? 1 : k
+    s.turn += (this.rotation - s.turn) * near
+    s.zoom = near === 1 ? this.zoom : s.zoom * (this.zoom / s.zoom) ** near
+    s.x += (this.offset.x - s.x) * near
+    s.y += (this.offset.y - s.y) * near
+    this.place(mode, s.turn, s.zoom, new T.Vector2(s.x, s.y))
+    return true
   }
   frame(mode: View, focus?: number) {
+    this.place(mode, this.rotation, this.zoom, this.offset, focus)
+    const s = this.shown
+    if (!this.gliding) Object.assign(s, { turn: this.rotation, zoom: this.zoom, x: this.offset.x, y: this.offset.y })
+    else this.place(mode, s.turn, s.zoom, new T.Vector2(s.x, s.y))
+  }
+  private place(mode: View, turn: number, zoom: number, offset: T.Vector2, focus?: number) {
     const [angle, elevation] =
       mode === 'Tactical'
         ? [-29, 42]
         : mode === 'Isometric'
           ? [-45, (Math.asin(1 / Math.sqrt(3)) * 180) / Math.PI]
           : [0, 79]
-    const yaw = T.MathUtils.degToRad(angle + this.rotation * 90)
+    const yaw = T.MathUtils.degToRad(angle + turn * 90)
     const cam = mode === 'Tactical' ? this.perspective : this.ortho
     this.camera = cam
     this.perspective.aspect = this.aspect
@@ -60,17 +99,18 @@ export class TacticalCamera {
         }
     const center = bounds.getCenter(new T.Vector2())
     const size = bounds.getSize(new T.Vector2())
-    const scale = (1.97 * this.zoom) / Math.max(size.x, size.y)
+    const scale = (1.97 * zoom) / Math.max(size.x, size.y)
     if (focus !== undefined) {
       const p = new T.Vector3(tileX(focus, this.field), 0.35 + heightAt(this.field, focus), tileZ(focus, this.field)).project(cam)
-      this.offset.set(center.x - p.x, center.y - p.y).multiplyScalar(scale)
+      offset.set(center.x - p.x, center.y - p.y).multiplyScalar(scale)
     }
     const limit = size
       .multiplyScalar(scale / 2)
       .subScalar(1)
       .max(new T.Vector2())
-    this.offset.clamp(limit.clone().negate(), limit)
-    const shift = this.offset.clone().sub(center.multiplyScalar(scale))
+      .addScalar(this.slack * Math.min(1, (zoom - 1) * 4))
+    offset.clamp(limit.clone().negate(), limit)
+    const shift = offset.clone().sub(center.multiplyScalar(scale))
     cam.projectionMatrix.premultiply(
       new T.Matrix4().set(scale, 0, 0, shift.x, 0, scale, 0, shift.y, 0, 0, 1, 0, 0, 0, 0, 1),
     )
@@ -80,10 +120,9 @@ export class TacticalCamera {
     const v = new T.Vector3(x, y, z).project(this.camera)
     return { x: 50 * (1 + v.x), y: 50 * (1 - v.y) }
   }
-  tileStyle(p: number, unit: boolean) {
-    const x = tileX(p, this.field),
-      z = tileZ(p, this.field),
-      y = heightAt(this.field, p)
+  // `at` is where a unit has got to, if it's on its way to the tile.
+  tileStyle(p: number, unit: boolean, at?: { x: number; y: number; z: number }) {
+    const { x, y, z } = at ?? { x: tileX(p, this.field), y: heightAt(this.field, p), z: tileZ(p, this.field) }
     if (unit) {
       const foot = this.project(x, y, z),
         head = this.project(x, y + 1, z)

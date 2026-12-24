@@ -5,13 +5,15 @@ import { col, row, spotted, covered, type Cue, type Tactical } from './tactics.t
 
 // The longest anybody waits for one order or one enemy turn, in milliseconds.
 export const longest = 9000
+// How long one tile takes on foot, seen from above.
+export const stepTime = 215
 
 // The simulator remains authoritative. Play its ordered steps and hits without
 // running combat again, including reaction fire partway through a route.
 export function sequence(cues: Cue[], cinematic = false, teamSize = 3) {
   let duration = 0
   const clips = cues.map((cue) => {
-    let length = cue.kind === 'step' ? 145 : cue.kind === 'heal' ? 450 : 285
+    let length = cue.kind === 'step' ? stepTime : cue.kind === 'heal' ? 450 : 285
     if (cinematic) {
       if (cue.kind === 'step') length = cue.actor >= teamSize ? 180 : cues.length === 1 ? 620 : 355
       if (cue.kind === 'fire') length = cue.down ? 2500 : cue.reaction ? 1800 : cue.actor >= teamSize ? 1550 : 2100
@@ -37,6 +39,17 @@ export function sequence(cues: Cue[], cinematic = false, teamSize = 3) {
   return { duration, clips, cinematic }
 }
 export type Sequence = ReturnType<typeof sequence>
+// Orders given while somebody's still walking. A different pair of boots can set off at once.
+// Anything else waits for what's already happening to finish.
+export function join(old: Sequence, cues: Cue[], now: number) {
+  const next = sequence(cues), busy = old.clips.filter((c) => c.start + c.length > now)
+  if (!busy.length) return { track: next, wait: 0 }
+  const walkers = new Set(busy.map((c) => c.cue.kind === 'step' ? c.cue.actor : -1))
+  const alongside = !walkers.has(-1) && cues.every((c) => c.kind === 'step' && !walkers.has(c.actor))
+  const from = alongside ? now : old.duration
+  const clips = [...old.clips, ...next.clips.map((c) => ({ ...c, start: c.start + from }))]
+  return { track: { duration: Math.max(old.duration, from + next.duration), clips, cinematic: false }, wait: from - now }
+}
 export const tileX = (p: number, field?: Battlefield) => col(p, field) - (field ? (fieldWidth - 1) / 2 : 3.5)
 export const tileZ = (p: number, field?: Battlefield) => row(p, field) - (field ? (fieldHeight - 1) / 2 : 2.5)
 // In the shooter's local frame +X is the weapon side. Lean away from a
@@ -53,6 +66,69 @@ export function peekSide(t: Tactical, p: number, angle: number) {
     if (Math.abs(lateral) > 0.5) side -= Math.sign(lateral)
   }
   return Math.sign(side) || (front ? 0.48 : 0)
+}
+
+// The line somebody walks through a list of tiles. It cuts across open floor instead of following the
+// squares, and rounds off every corner, but it never touches a tile they couldn't have stood on.
+export function trail(t: Tactical, tiles: number[], walker = -1) {
+  const field = t.field, high = (p: number) => heightAt(field, p)
+  const width = field ? fieldWidth : 8, depth = field ? fieldHeight : 6
+  const shut = new Set([...t.cover, ...t.units.filter((u, i) => i !== walker && u.hp && !tiles.includes(u.pos)).map((u) => u.pos)])
+  const clear = (a: number, b: number) => {
+    const ax = tileX(a, field), az = tileZ(a, field), dx = tileX(b, field) - ax, dz = tileZ(b, field) - az
+    const span = Math.hypot(dx, dz), n = Math.ceil(span * 8)
+    for (let i = 0; i <= n; i++) for (const side of [-0.3, 0, 0.3]) {
+      const x = Math.round(ax + dx * i / n - dz / span * side - tileX(0, field)), z = Math.round(az + dz * i / n + dx / span * side - tileZ(0, field))
+      const p = z * width + x
+      if (x < 0 || z < 0 || x >= width || z >= depth || shut.has(p) || high(p) !== high(a) || field?.steps.includes(p)) return false
+    }
+    return true
+  }
+  const marks = [tiles[0]]
+  for (let i = 0; i < tiles.length - 1;) {
+    let j = tiles.length - 1
+    while (j > i + 1 && !clear(tiles[i], tiles[j])) j--
+    marks.push(tiles[i = j])
+  }
+  const at = marks.map((p) => ({ x: tileX(p, field), y: high(p), z: tileZ(p, field) }))
+  type Spot = (typeof at)[number]
+  const mix = (a: Spot, b: Spot, k: number) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k })
+  const spots = [at[0]]
+  for (let i = 1; i < at.length - 1; i++) {
+    const back = Math.hypot(at[i].x - at[i - 1].x, at[i].z - at[i - 1].z), on = Math.hypot(at[i + 1].x - at[i].x, at[i + 1].z - at[i].z)
+    const a = mix(at[i], at[i - 1], Math.min(0.46, back / 2) / back), b = mix(at[i], at[i + 1], Math.min(0.46, on / 2) / on)
+    for (let k = 0; k <= 8; k++) spots.push(mix(mix(a, at[i], k / 8), mix(at[i], b, k / 8), k / 8))
+  }
+  if (at.length > 1) spots.push(at.at(-1)!)
+  const along = [0]
+  for (let i = 1; i < spots.length; i++) along.push(along[i - 1] + Math.hypot(spots[i].x - spots[i - 1].x, spots[i].z - spots[i - 1].z))
+  const length = along.at(-1)!
+  return {
+    spots, length,
+    point(far: number) {
+      const i = Math.min(spots.length - 1, Math.max(1, along.findIndex((d) => d >= far)))
+      return far <= 0 ? spots[0] : far >= length ? spots.at(-1)! : mix(spots[i - 1], spots[i], (far - along[i - 1]) / (along[i] - along[i - 1] || 1))
+    },
+  }
+}
+type Walk = { actor: number; start: number; end: number; tiles: number[]; line: ReturnType<typeof trail> }
+const walks = new WeakMap<Sequence, Walk[]>()
+// Steps that follow straight on from one another are one walk.
+function walksOf(t: Tactical, track: Sequence) {
+  let all = walks.get(track)
+  if (!all) {
+    const runs: Omit<Walk, 'line'>[] = []
+    for (const { cue, start, length } of track.clips) {
+      if (cue.kind !== 'step') continue
+      const run = runs.at(-1)
+      if (run?.actor === cue.actor && run.tiles.at(-1) === cue.from && Math.abs(run.end - start) < 0.01) {
+        run.tiles.push(cue.to)
+        run.end = start + length
+      } else runs.push({ actor: cue.actor, start, end: start + length, tiles: [cue.from, cue.to] })
+    }
+    walks.set(track, all = runs.map((run) => ({ ...run, line: trail(t, run.tiles, run.actor) })))
+  }
+  return all
 }
 
 export function pose(t: Tactical, index: number, track: Sequence, time: number) {
@@ -73,42 +149,40 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
   let lean = 0, recoilSide = 0, flinch = 0
   const stance = (p: number) => rigId(unit) < 0 ? 0 : unit.yielded || unit.guard ? 1 : covered(t, p) ? 0.86 : unit.watch ? 0.36 : 0
   let crouch = stance(unit.pos)
-  let located = false,
-    fall = unit.hp ? 0 : 1
-  for (const [i, { cue, start, length }] of track.clips.entries()) {
-    const u = (time - start) / length
-    if (cue.kind === 'step' && cue.actor === index) {
-      const dx = col(cue.to, field) - col(cue.from, field),
-        dz = row(cue.to, field) - row(cue.from, field)
-      if (u < 1 && !located) {
-        x = tileX(cue.from, field) + dx * Math.max(0, u)
-        z = tileZ(cue.from, field) + dz * Math.max(0, u)
-        const base = heightAt(field, cue.from)
-        y = base + (heightAt(field, cue.to) - base) * smooth(u)
-        if (unit.body !== 'drone') {
-          const before = track.clips[i - 1]?.cue
-          const after = track.clips[i + 1]?.cue
-          const enter = before?.kind === 'step' && before.actor === index ? 1 : smooth(u / 0.25)
-          const exit = after?.kind === 'step' && after.actor === index ? 1 : smooth((1 - u) / 0.25)
-          stride = Math.max(0, u)
-          run = enter * exit
-          crouch = stance(cue.from) * (1 - enter) + stance(cue.to) * (1 - exit)
-        }
-        located = true
-      }
-      if (u >= 0 && u < 1) {
-        angle = Math.atan2(dx, dz)
-        // Lead the turn at a corner while the feet stay on the legal route.
-        const next = track.clips[i + 1]?.cue
-        if (track.cinematic && next?.kind === 'step' && next.actor === index && u > 0.66) {
-          const blend = (u - 0.66) / 0.34
-          const heading = Math.atan2(col(next.to, field) - col(next.from, field), row(next.to, field) - row(next.from, field))
-          angle +=
-            Math.atan2(Math.sin(heading - angle), Math.cos(heading - angle)) * blend * blend * (3 - 2 * blend)
-        }
-        gait = Math.sin(2 * Math.PI * u)
-      }
+  let fall = unit.hp ? 0 : 1, walking = false
+  // Wherever they are on the first walk they haven't finished.
+  const mine = walksOf(t, track).filter((w) => w.actor === index)
+  const walk = mine.find((w) => time < w.end) ?? mine.at(-1)
+  if (walk) {
+    const { line, tiles } = walk, n = tiles.length - 1
+    const now = Math.max(0, Math.min(1, (time - walk.start) / (walk.end - walk.start)))
+    // Get going, keep one speed, slow down.
+    const ramp = Math.min(0.4, 0.55 / n), pace = 1 / (1 - ramp)
+    const speeding = (k: number) => k < ramp ? pace * k * k / (2 * ramp) : pace * (k - ramp / 2)
+    const share = now > 0.5 ? 1 - speeding(1 - now) : speeding(now)
+    const far = share * line.length
+    if (time < walk.end) ({ x, y, z } = line.point(far))
+    if (now > 0) {
+      // Look a little way ahead, so a corner turns the shoulders before the feet.
+      const a = line.point(Math.min(far, line.length - 0.05) - 0.12), b = line.point(Math.max(far + 0.38, 0.4))
+      angle = Math.atan2(b.x - a.x, b.z - a.z)
     }
+    walking = now > 0 && now < 1
+    if (walking) {
+      const enter = smooth(now / ramp), exit = smooth((1 - now) / ramp)
+      gait = Math.sin(2 * Math.PI * far / 2.5)
+      if (unit.body !== 'drone') {
+        stride = far
+        run = enter * exit
+        crouch = stance(tiles[0]) * (1 - enter) + stance(tiles[n]) * (1 - exit)
+      }
+    } else if (time <= walk.start) crouch = stance(tiles[0])
+  }
+  let busy = walking
+  for (const { cue, start, length } of track.clips) {
+    const u = (time - start) / length
+    // Doing something, or having it done to them. The rest of the time they can look where they like.
+    if (u >= 0 && u < 1 && cue.kind !== 'step' && (cue.actor === index || ('target' in cue && cue.target === index) || ('victims' in cue && cue.victims.includes(index)))) busy = true
     if (cue.kind === 'blast') {
       const impact = cue.grenade ? 0.51 : 0.12
       const elapsed = (u - impact) / (1 - impact)
@@ -174,5 +248,5 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
   if (unit.hostile && !spotted(t, unit.pos)) alive = false
   if (unit.arrived === t.round && time < track.duration && track.clips.some(c => c.cue.actor >= 0 && t.units[c.cue.actor].hostile))
     alive = false
-  return { x, y, z, angle, pitch, lean, reloadTime, wind, swing, recoilSide, flinch, lunge, gait, kick, hit, healing, alive, fall, style, stride, run, crouch, fireTime, shot }
+  return { x, y, z, angle, pitch, lean, reloadTime, wind, swing, recoilSide, flinch, lunge, gait, kick, hit, healing, alive, fall, busy, style, stride, run, crouch, fireTime, shot }
 }

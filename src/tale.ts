@@ -234,12 +234,26 @@ const fit = (g: Campaign, id: number) => id === Brack || !recovery(g, id)
 export function party(g: Campaign, job = '') {
   const want = [...g.roster.slots, g.tale!.fourth].filter((i) => i >= 0)
   // Whoever's job it is comes along, whatever state they're in.
-  const own = side[job]?.personal ? side[job].who : -1
+  const own = owner(job)
   if (own >= 0 && !want.includes(own)) want[want.length - 1] = own
   const must = (i: number) => fit(g, i) || i === own
   const going = want.filter(must)
   for (const i of boarders(g.tale!)) if (going.length < want.length && !going.includes(i) && fit(g, i)) going.push(i)
   return going
+}
+// Whose job it is, if it's somebody's. They won't be left behind.
+export const owner = (job: string) => (side[job]?.personal ? side[job].who : -1)
+// Who could go on this one.
+export const available = (g: Campaign, job: string) => boarders(g.tale!).filter((i) => fit(g, i) || i === owner(job))
+// Swap two people on the way out of the door. The Captain and whoever's job it is can't be swapped.
+export function swap(g: Campaign, job: string, team: number[], out: number, id: number) {
+  if (out === Brack || out === owner(job) || !team.includes(out) || team.includes(id) || !available(g, job).includes(id)) return team
+  return team.map((i) => (i === out ? id : i))
+}
+// Whoever you picked last time is who you're offered next time.
+export function pickTeam(g: Campaign, team: number[]) {
+  g.roster.slots = team.slice(0, 3)
+  g.tale!.fourth = team[3] ?? -1
 }
 // Put somebody in the party in place of somebody else.
 export function assign(g: Campaign, id: number, out: number) {
@@ -338,8 +352,7 @@ export function fight(g: Campaign, id: string): Battle {
   return b
 }
 export const decks: Record<string, StoryPlan> = { 'tale-hull': 'breach', 'tale-scrap': 'scrap', 'tale-ward': 'ward', 'tale-haul': 'haul', ...storyDecks }
-export function land(g: Campaign, id: string): Tactical {
-  const going = party(g, id)
+export function land(g: Campaign, id: string, going = party(g, id)): Tactical {
   const crew = { ...g, roster: { ...g.roster, slots: going.slice(0, 3) }, tale: { ...g.tale!, fourth: going[3] ?? -1 } }
   const t = strike(crew, decks[id])
   for (const u of t.units) {
