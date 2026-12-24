@@ -87,6 +87,13 @@ export const beats: Record<string, Beat[]> = {
     ['r4', 'Captain Orrun', 'I gave an order. You are the one who pulled the trigger.'],
     ['r5', 1, 'Yes. I know which one I am.'],
   ],
+  'tale-ring': [
+    ['r1', 0, 'Champion’s upstairs. Nobody bow.'],
+    ['r2', 'The champion', 'Ossa sends humans? He was never any good!'],
+    ['r3', 'Ossa, on the radio', 'His left foot. Watch his left foot.'],
+    ['r5', 'The champion', 'I beat him! I beat him in eleven seconds!'],
+    ['r6', 'Ossa, on the radio', 'I was at breakfast.'],
+  ],
   'tale-post': [
     ['r1', 0, 'Lights are on. Kettle’s warm. Shout if you see anybody.'],
     ['r2', 10, 'Captain? I’ve seen somebody. I think it’s two people.'],

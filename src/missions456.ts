@@ -7,7 +7,7 @@ import type { Friend } from './wing.ts'
 
 // Act 2, Missions 4 to 6: everything that's written for it except the comics, which are in act2.ts.
 // The port that hides them, the ledger that proves it, and what it costs to be right.
-const Brack = 0, Hask = 1, Teller = 2, Grist = 3, Sira = 4, AX4 = 5, Dutch = 6, Juno = 9, Moth = 10
+const Brack = 0, Hask = 1, Teller = 2, Grist = 3, Sira = 4, AX4 = 5, Dutch = 6, Psalm = 8, Juno = 9, Moth = 10, Mule = 11
 export const Yale = 12, Tally = 13, Vohn = 14
 
 export const chapters: Record<number, Chapter> = {
@@ -107,7 +107,7 @@ export const friends: Record<string, Friend[]> = {
 }
 export const storyDecks: Record<string, StoryPlan> = {
   'tale-docks': 'docks', 'tale-carrier': 'carrier', 'tale-brig': 'brig', 'tale-forty': 'forty',
-  'tale-stock': 'stock', 'tale-first': 'first', 'tale-ash': 'ash', 'tale-call': 'call',
+  'tale-chapel': 'chapel', 'tale-loader': 'loader', 'tale-stock': 'stock', 'tale-first': 'first', 'tale-ash': 'ash', 'tale-call': 'call',
 }
 
 export const moreJobs: Record<string, Job> = {
@@ -135,7 +135,21 @@ export const moreJobs: Record<string, Job> = {
     report: 'Pike counted it twice. Then he gave Moth a receipt.',
     thanks: 'I’ve never had a receipt before. I’m going to keep it in my hat.',
   },
+  'tale-chapel': {
+    ...base, id: 'tale-chapel', title: 'Last Service', location: 'A chapel ship, adrift', reward: 350, who: Psalm, joins: Psalm, kind: 'Psalm asks', art: 'scene-sanctuary',
+    gist: 'Psalm’s old church is still telling people to give up.',
+    ask: 'My church was discontinued. Nobody has told the church. I would like it to be quiet.',
+    minds: [Moth, 'Are we allowed to shoot in there?'], gain: '',
+    thanks: 'I have no god to recommend, Captain. But I can stand in front of you.',
+  },
   // After Mission 5.
+  'tale-loader': {
+    ...base, id: 'tale-loader', title: 'Serial 87', location: 'A freighter, adrift', reward: 350, who: Tally, joins: Mule, kind: 'Paid work', art: 'scene-prize',
+    gist: 'There’s one loader left on Tally’s books.',
+    ask: 'I have eighty-seven loaders on my books. Eighty-six are crossed out. I would like to meet the other one.',
+    minds: [Moth, 'Is it friendly?'], gain: '',
+    thanks: 'It asked where the boxes go. I said that it could choose. It is still thinking.',
+  },
   'tale-stock': {
     ...base, id: 'tale-stock', title: 'Stock Check', location: 'Collective depot', reward: 700, who: Tally, kind: 'Paid work', art: 'scene-ledger',
     gist: 'Burn two stacks of black crates before they’re posted.',
@@ -185,11 +199,13 @@ export const moreJobs: Record<string, Job> = {
   },
 }
 export const boards: Record<number, () => string[]> = {
-  4: () => ['tale-brig', 'tale-fine', 'tale-forty'],
-  5: () => ['tale-stock', 'tale-repo', 'tale-first'],
+  4: () => ['tale-brig', 'tale-fine', 'tale-forty', 'tale-chapel'],
+  5: () => ['tale-stock', 'tale-repo', 'tale-first', 'tale-loader'],
   6: () => ['tale-ash', 'tale-bread', 'tale-call'],
 }
 export const tricks: Record<string, string> = {
+  'tale-chapel': 'Two speakers, one on each deck. Then last two rounds.',
+  'tale-ring': 'The champion’s upstairs. The bout ends after round eight.',
   'tale-stock': 'Two stacks, one on each deck. Then last two rounds.',
 }
 
@@ -233,7 +249,7 @@ export const setbacks: Record<string, Told> = {
 
 export const talks: Record<number, Gap> = {
   4: {
-    order: ['supper', Yale, Hask, Moth], done: { [Yale]: 'tale-brig', [Moth]: 'tale-forty' },
+    order: ['supper', Yale, Hask, Psalm, Moth], done: { [Psalm]: 'tale-chapel', [Yale]: 'tale-brig', [Moth]: 'tale-forty' },
     scenes: {
       supper: ({ truth }) => truth === 'truth' ? {
         lines: [[Moth, 'Who threw the table?'], [Dutch, 'Me, love. I’ve fixed it. Mostly.'], [Grist, 'There are thirty-two chairs out. I counted. Everybody came.']],
@@ -265,6 +281,13 @@ export const talks: Record<number, Gap> = {
         ] : [
           { say: 'He pulled me out of a fire.', back: [[Hask, 'Yes. And now he has put you in one.']] },
           { say: 'I’ll tell them when it’s done.', back: [[Hask, 'I said that about Palisade. I said it for six years.']] },
+        ],
+      }),
+      [Psalm]: () => ({
+        lines: [[Psalm, 'I read the names last night. All of them. It took until morning.'], [Teller, 'Even the ones who shot at us?'], [Psalm, 'They did not have anybody else to do it.']],
+        replies: [
+          { say: 'Read mine, if it comes to it.', back: [[Psalm, 'I would sooner stand in the way.']] },
+          { say: 'Who asked you to?', back: [[Psalm, 'My church did, once. It is still talking. I have put it on the wall.']] },
         ],
       }),
       [Moth]: () => ({
@@ -420,6 +443,18 @@ export const beats: Record<string, Beat[]> = {
     ['r4', 10, 'It’s all there! It’s in an envelope!'],
     ['got', 0, 'That’s his cash box. Put the forty in it, and we’re off.'],
     ['last', 'Pike', 'Hang on. He’s actually put it in.'],
+  ],
+  'tale-chapel': [
+    ['r1', 0, 'Two speakers. Turn them off. Hats off, Moth.'],
+    ['r2', 'The chapel', 'GIVE UP. IT IS EASIER. PLEASE REMAIN SEATED.'],
+    ['r3', 'Psalm, on the radio', 'It used to say something else. I wrote some of it.'],
+    ['last', 0, 'One left. Show him the door. Quietly.'],
+  ],
+  'tale-loader': [
+    ['r1', 0, 'Something’s stacking boxes in there. Go and find it.'],
+    ['r3', 'A loud voice, upstairs', 'BOX. NEXT BOX. NEXT BOX.'],
+    ['got', 'Mule', 'YOU ARE NOT A BOX.'],
+    ['last', 0, 'One left. It’s got my crate. Mind out.'],
   ],
   'tale-stock': [
     ['r1', 0, 'Two stacks. Burn them and don’t breathe in.'],
