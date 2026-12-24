@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import test from 'node:test'
 import { aboard, start } from '../src/aboard.ts'
+import { takeCall } from '../src/briefs.ts'
 import { boards, chapters } from '../src/missions.ts'
 import { course, drawn, jobAt, missionAt, worlds } from '../src/starmap.ts'
 import { canGo, jobs, newTale, sideJob } from '../src/tale.ts'
@@ -33,6 +34,7 @@ test('new places turn up when the story gets to them', () => {
 })
 test('the map offers the work there is, and nowhere else to go', () => {
   const g = newTale(5)
+  takeCall(g.tale!)
   assert.match(map(g), /data-act="t-tab:"/, 'in the middle of a mission it only points you back to it')
   assert.doesNotMatch(map(g), /t-sail|t-go/)
   Object.assign(g.tale!, { step: 'home', box: 'sold' })
