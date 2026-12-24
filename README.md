@@ -4,17 +4,11 @@ Command Kestrel 9 across the Meridian frontier. Track a missing convoy, take an 
 
 [Campaign design and roadmap](docs/CAMPAIGN.md)
 
-![The start screen: Brack leads Hask, Grist and Teller out of a burning wreck](docs/title.jpg)
-
-![Kestrel 9 at Haven Station](docs/bridge.jpg)
-
 ## Ship combat · The Dead Zone
 
 Every campaign ship battle uses the fixed-profile console. For a standalone practice fight against the Harrower, open **/dead-zone.html** on the local Vite server or the web build. Run `npm run duel` to make **portable/Kestrel-9-Dead-Zone.html**. This separate desktop WebGL 2 encounter includes both 3D models, artwork, fonts and the weapon and impact recordings. The demo and campaign share the same weapon sounds. Impacts play when a shot lands, so you can pause mid-flight without hearing the hit early. It starts paused and leaves campaign checkpoints untouched.
 
 **Listen for the breach.** Shields scatter a hit with a bright crackle. A railgun round punches through plate, flak lands in a cluster and a missile blasts metal loose inside the target. If a system goes down, the impact is followed by a longer groan of buckling steel. Only hits aboard Kestrel 9 carry the low deck thump, even when you are watching an allied duel. To try this in the campaign, use `/?fight=tale-water` on the local server and switch duels with the arrow keys.
-
-![Kestrel 9 and Harrower in the Dead Zone](docs/dead-zone.jpg)
 
 The ships stay in a fixed isometric view. Destroy the Harrower before it destroys Kestrel 9.
 
@@ -119,13 +113,9 @@ New captains can learn both kinds of fighting before anything counts. Choose **T
 
 Brack explains each step, the control you need is lit, and the drill moves on when you've done it. Drills run on a separate campaign, so your save is untouched. You can leave at any point.
 
-![Brack teaching the squad combat drill](docs/tutorial-squad.jpg)
-
 ### Enemy forces and the combat simulator
 
 Open **Squad → Simulator**, choose a force and select a unit. Drag the model to rotate it. **Start drill** sends your active squad into a three-on-three hangar battle with its current loadout. Winning, losing or withdrawing returns you to the simulator. The drill costs no campaign time, leaves no wounds and awards no XP or credits.
-
-![The simulator shows a Titan's armour and the machines supporting it](docs/simulator.jpg)
 
 Look for a **gold star** on the commander. A commander supports other visible enemies within five steps and a clear line of sight. The orders panel shows the number of linked troops. Suppress the commander to interrupt support for one turn, or eliminate it to break the links permanently. Hover over an enemy to see its ability and the damage a successful shot would deal.
 
@@ -154,8 +144,6 @@ These missions also have a time limit of their own, and most are shorter on hard
 ### Strike contracts
 
 Open **Squad → Strikes** or the **Mission board** at any station. These repeatable contracts deploy the three active Rangers plus the first hired reserve who is fit for duty. Put a fourth Ranger on combat pay to bring them. A strike you've completed stays quiet for nine days, then somebody rebuilds. The briefing names the team. Press **4** to select the extra Ranger. The same XP, injury and recovery rules apply to everyone who deploys.
-
-![Four Rangers in the induction foundry, with the upper gallery and two stairways visible](docs/foundry.jpg)
 
 | Contract | Objective | Reward |
 | --- | --- | --- |
@@ -187,12 +175,11 @@ Survey seeds vary the orientation of the outpost and archive and the positions o
 
 ## Squad camera
 
-Launch a battle from **Squad → Lifeline** or scan a landing site in **Explore**. Use the controls across the top of the battlefield to compare views without spending actions. The screenshots show The Red Corsair from all three.
+Launch a battle from **Squad → Lifeline** or scan a landing site in **Explore**. Use the controls across the top of the battlefield to compare views without spending actions.
 
-| [Tactical](docs/tactical.jpg) | [Isometric](docs/isometric.jpg) | [Overhead](docs/overhead.jpg) |
-| --- | --- | --- |
-| ![Angled perspective](docs/tactical.jpg) | ![Isometric deck](docs/isometric.jpg) | ![Overhead deck](docs/overhead.jpg) |
-| The default perspective brings nearby Rangers forward and shows the height of cover. | Equal scale on all three axes makes it easy to compare paths. | A near-vertical view reveals tiles hidden behind units or tall cover. |
+- **Tactical** is the default perspective. It brings nearby Rangers forward and shows the height of cover.
+- **Isometric** keeps equal scale on all three axes, which makes it easy to compare paths.
+- **Overhead** is a near-vertical view that reveals tiles hidden behind units or tall cover.
 
 Rotate in quarter turns with the curved arrows. Scroll over the battlefield or click **− / +** to zoom from 100% to 300%. Zoom follows the selected Ranger. Right-drag to pan while zoomed. Click the percentage to restore the starting orientation and zoom. The browser remembers the view across missions and reloads.
 
@@ -202,19 +189,13 @@ The filmstrip button beside **Tactical** toggles the action camera. It starts on
 
 The camera follows a moving unit through turns, frames a shot over the shooter's shoulder and cuts to the target for a takedown. Overwatch interrupts movement at the tile where it triggered. **Space**, **Escape** or **Skip** returns immediately to your planning view, including the same rotation, zoom and pan. Skipping the enemy phase shows the results of all its actions. Playback never spends extra AP or rerolls hits.
 
-![Brack firing on a moving sentry during overwatch](docs/action-camera.jpg)
-
 ### Ranger armour and movement
-
-![Teller, Hask, Brack and Grist as they appear in the game](docs/ranger-poses.png)
 
 The models share a joint rig. Each suit has segmented armour, knee guards, shoulder markings and a vented power pack. Fitting plating, a smart sight or jump boots changes the visible equipment at the next deployment.
 
 Open **Squad** and select a Ranger to inspect their gear in motion. Choose **Peek**, **Reload**, **Strike** or **Hit**. Drag the slider to pause at any point, drag the model to rotate it, and double-click to reset the angle. With reduced motion enabled, each button shows a still pose. The slider still works.
 
 In battle, Rangers rise from cover and lean away from an adjacent obstacle as they fire. They duck under suppression and recoil on impact. A close-combat takedown follows the strike through contact as the target falls. The same movements play from the tactical camera when close-ups are disabled.
-
-![Brack fitting a new magazine behind cover during a hangar drill](docs/ranger-reload.jpg)
 
 Rangers and humanoid opponents automatically change magazines after every third volley if the fight continues. Misses, suppression and overwatch count. Melee strikes don’t. Reloads cost **0 AP** and require no input.
 
@@ -239,8 +220,6 @@ Each of the six stations has a local system with four signals. New campaigns gen
 
 Scanned expeditions also appear on the local mission board. Each success grants credits and two data, once per site. An interrupted expedition can be retried. Spend data in **Explore → Research** on shields, Ranger accuracy, torpedo reload speed or post-mission hull repairs. The surveys are optional and leave story progression intact.
 
-![A first contact in the system survey](docs/envoy.jpg)
-
 ## Command Kestrel 9
 
 Open **Command** from the bridge. Kestrel 9 has five posts: engineering, medical, weapons, science and first officer. Each has two candidates. Select the second at the bottom of a post to compare them. Recruiting assigns the officer immediately. You can hire both and switch for free.
@@ -248,8 +227,6 @@ Open **Command** from the bridge. Kestrel 9 has five posts: engineering, medical
 Officers earn **merit** for doing their own job well. The engineer earns it for bringing the ship home in one piece, the doctor for a job with nobody lost, weapons for kills, science for surveys, and the first officer for captured ships and strangers met. At 3, 9 and 20 merit an officer is ready for lieutenant, lieutenant commander and commander, but it doesn't happen until you sign for it. Each grade improves their specialty. A commander with 32 merit is offered a ship of their own. Let them go and they come back for the last battle. Ask them to stay and they might not forgive it.
 
 Your own rank rises with the ship's record, from captain to rear admiral. Each step takes 5% off station prices.
-
-![Kestrel 9’s engineering, medical, weapons and science officers, from an earlier build](docs/officers.jpg)
 
 | Department | First candidate | Second candidate |
 | --- | --- | --- |
@@ -282,8 +259,6 @@ Now and then the scope picks up something that shouldn't be there. It stays near
 
 Start **Command → Red Watch** at any station and press **Space**. Three seconds into the fight, a pod lands in the hangar and pauses ship combat. Raider patrols and station liberations can also bring boarders.
 
-![Earlier hangar defence against breacher drones](docs/hangar.jpg)
-
 - **Deploy Rangers** to defeat three human raiders in four rounds. Success adds four morale. Failing or abandoning the deck costs 20 hull and up to eight crew.
 - **Seal bulkheads** to contain the attack immediately for ten hull and up to four crew. An injured squad can still use this option.
 - **Resume** the same fight with Space. If the Rangers are fit, the outbound shuttle remains available for a capture. Finishing Red Watch pays 550 CR. Losing Kestrel 9 still ends the mission in defeat.
@@ -298,11 +273,7 @@ Older checkpoints keep their campaign, fleet and diplomacy. They start with a fu
 
 Close-ups and story scenes use bloom, a tone curve, grain and a dark vignette. Lightweight visuals skip that pass. Ship combat uses a fixed orthographic view of the 3D models, with separate layers for shield flashes, impact craters, smoke and fire. Railgun streaks, flak bursts, missile trails and ion arcs each have their own sound. A destroyed hull breaks apart in a chain of explosions.
 
-![Kestrel 9 and the Corsair trading fire in The Silent Convoy](docs/combat.jpg)
-
 Choose **Squad → Lifeline** to see the rescue deck. Rangers follow the actual route between crates, pivot to fire and brace under fire. An overwatch shot can interrupt a hovering drone while it moves. A gold ring marks the selected Ranger. A green pulse indicates healing.
-
-![A squad on open desert outside a frontier outpost](docs/landing.jpg)
 
 ## Desktop settings
 
@@ -316,10 +287,6 @@ Run `npm run balance` for a reproducible comparison of combat tactics. See [rele
 
 The campaign is fifteen story missions in five acts. It opens on a single comic page that is inked a frame at a time as it's read out. Each act opens on a title card that remembers what you did, and every hard call is a comic page of its own.
 
-![The opening, as one comic page](docs/opening.jpg)
-
-![A hard call: three choices, and what Teller thinks](docs/decision.jpg)
-
 The mission board keeps optional contracts available between story operations and after the ending. People talk over the radio while you fight, and a lot of the story happens there. After the auction, look for Brack in the crew quarters: a conversation there opens *Six Minutes*, an optional squad mission.
 
 1. **Four Thousand** follows a distress call to the Meridian Gate, where a convoy is waiting in the dark. Your gate policy grants access to a different lead and improves standing with the Patrol or Choir.
@@ -329,8 +296,6 @@ The mission board keeps optional contracts available between story operations an
 5. **Twelve** calls in every favour. Friends you made earlier bring ships to Haven, and people you wronged don't. Your partner reinforces the final battle at Far Beacon. Then somebody has to sit down in the first chair.
 
 **The story so far**, on the bridge and in the log, lays out all five acts with what you chose, how each one ended and who owes you.
-
-![The story so far, part way through Act IV](docs/story.jpg)
 
 Older campaigns continue from where they stopped. A save that had already reached the last act of the old, shorter story skips straight to the new last act. Decisions save at the station. If you reload while deciding, the choice reopens without paying the mission reward twice.
 
@@ -350,8 +315,6 @@ Everyone can give each port a key or hand the lanes to an ally. A captain known 
 
 Select **Fleet clash · Sable Reach** on the bridge, then **Jump**. Your first trip takes two days. Before day five, you can back the Veyri defenders, help the Human Patrol take the orbit or negotiate a truce. Older saves get four days from their current day to respond.
 
-![The first fleet clash at Sable Reach](docs/clash.jpg)
-
 ### Who controls the orbit?
 
 Three independent forces travel the lanes. Kestrel Wing serves the Human Patrol, Glass Tide flies for the Veyri Accord and Chorus Nine serves the Machine Choir. The insignia beside a world shows a fleet's current location. The name above the station shows who controls its orbit. Open **Sector map → Diplomacy** to locate a fleet and see its next destination.
@@ -360,17 +323,11 @@ Three independent forces travel the lanes. Kestrel Wing serves the Human Patrol,
 - **Negotiate** on site at +1 standing or higher with both factions. The defender keeps the orbit, both factions grant +1 standing and no new clash starts for two days. To try it from a fresh campaign, send aid to the Patrol before jumping, then aid the Accord on arrival. Each shipment costs 200 CR and you can send one per day.
 - **Move on** or use **Wait 1 day**. The attacking force holds position. If the defender's fleet is present on the deadline, it saves the orbit. Otherwise the attacker takes control. The chart shows the projected winner. Haven and Vela remain protected.
 
-![Nine ships at Sable Reach with a Veyri pact and two captured escorts](docs/formation.jpg)
-
 At +2 standing, sign a defense pact with one faction. Your partner also sends an extra frigate on Frontier Patrol, defense and liberation missions in its territory. Signing a new pact replaces the previous one. Fighting against your partner or dropping below zero standing ends the pact. These agreements leave your Act III story alliance intact.
-
-![Faction relations and fleet movements](docs/diplomacy.jpg)
 
 ### Docks and supplies
 
 Open **Sector map**. Colour shows who holds each region, and the borders move as orbits change hands. Ships on the chart are where the fleets really are, and tags mark story missions, clashes, distress calls, the trader and the patrol. Select a planet to see its jobs and preview the shortest route, then press **Jump**. A hop takes one day. Missions and rest each take a day too. An SOS marks an attack. Launch the local defense contract before the stated day or raiders take the docks. Liberation is harder and pays more. Emergency repairs, travel and mission access remain open everywhere.
-
-![The sector chart from Choir Spire](docs/chart.jpg)
 
 A civilian freighter moves daily and replenishes one unit of station supply. Meet it in port to sell charts or fund a full delivery, once every six days. Every capital ship upgrade uses one supply. Local missions raise standing with the station faction. The faction controlling the orbit sets refit prices. At +2 with that faction, upgrades cost 20% less. Negative standing costs 20% extra. A raider blockade still closes the shipyard even when your ally holds the orbit. A patrol moves every two days and sends a frigate to local contracts outside Meridian. Fleet clashes have their own reinforcements.
 
@@ -395,13 +352,9 @@ Open **Squad** at a station or select the team in a mission briefing. Three Rang
 
 Everyone has opinions. New hands start judging your decisions when they sign.
 
-![Squad management and specialist equipment](docs/squad.jpg)
-
 ### Quarters
 
 **Quarters** is what happens between missions. After a job somebody may knock, and the bridge says who. There are 19 of these scenes. Each asks for an answer that moves trust, credits, morale or reputation. Put one off for three jobs and they stop asking, which costs trust too. Some answers come back later, in briefings and at the end of the war.
-
-![Quarters, with Dutch at the door and the duty board beside her](docs/quarters.jpg)
 
 Reserves on combat pay can be given a duty while the squad is away. It pays out as days pass.
 
@@ -429,8 +382,6 @@ Choose **Style** to change the suit colour, visor and helmet for free. The model
 
 ### Training and recovery
 
-![Hask after a first promotion with Deadeye selected](docs/training.jpg)
-
 A successful deployment earns 20 XP, plus 5 per kill and 4 per heal or objective action. XP makes a Ranger eligible. You sign the promotion in **Squad**. Story jobs have a fixed difficulty, so experience always helps there. On contracts and expeditions the enemy keeps pace with XP, signed or not. Recruits who sign late arrive with some experience. Each one grants 1 HP, four points of aim and one skill choice, and a lieutenant also gains one ranged damage. A gold **▲** marks someone who is due and a **+** marks unspent training. Pick a Corporal skill to set the branch. Each later rank offers two choices in that branch. **Reset choices** lets you train again without losing XP or credits.
 
 There are two lieutenant posts, at 150 CR each, and one second in command at 300 CR and 300 XP. What the second does for the team depends on who it is: 5 aim, 2 HP or a second grenade for everyone else, or enemy reinforcements a round late. Promoting somebody over a Ranger with a longer record costs you that Ranger's trust, and so does giving the last post away from the next in line. An officer who walks out leaves the post open. A lieutenant or second can be relieved of command, which frees the post and is not forgiven quickly. Long service, kills and wounds earn ribbons that show on the Ranger's file.
@@ -453,8 +404,6 @@ Earlier checkpoints keep their XP and equipment. An equipped smart sight moves t
 
 The opening engagement tests a single target. Later missions introduce enemy escorts, boarding pods and distress calls. Use **Training → Ship combat** to try the controls without changing the campaign.
 
-![Two independent locks in Hold the Line](docs/contacts.jpg)
-
 - **Heavy salvos.** Ordinary shots wear you down. A heavy one takes four to eight blocks at once, and the order strip warns you while it loads. **Dodge** makes the next one miss, then needs time to recharge. **Settings → Pause on heavy salvos** stops the clock each time. You can give orders while paused.
 - **Distress calls.** In three of the late battles a ship in trouble calls you, and the battle pauses. Cover them and every shot comes at you for 12 seconds while you can't dodge. Use them, and they ram your target and die. Or carry on, and win before their time runs out.
 - **Coming apart.** At two thirds hull a ship loses its armour. A shuttle can now cut its way in. At one third its back breaks. It starts burning unless you are taking it alive.
@@ -471,8 +420,6 @@ Start **Take It Intact** at Haven Station. This optional contract is available o
 ## Fleet command
 
 Open **Fleet** or press **F** at a station. Select a captured ship and drag to inspect its 3D model. The first two available escorts deploy automatically. Move one into reserve to make room for another ship. Friendly patrol frigates use separate slots.
-
-![Fleet command showing captured ships and their hull condition](docs/fleet.jpg)
 
 | Order | Behavior |
 | --- | --- |
