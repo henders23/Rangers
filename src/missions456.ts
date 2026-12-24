@@ -379,8 +379,8 @@ export const talks: Record<number, Gap> = {
       [Juno]: () => ({
         lines: [[Juno, 'It called us a field. It isn’t looking after the war. It’s growing it.'], [Moth, 'Growing it for what?'], [Juno, 'Harvest. All three sides, once we’re worn out enough.']],
         replies: [
-          { say: 'Then we stop it.', back: [[Vohn, 'One navy cannot. Nor can two.'], [Juno, 'All three, then. Starting with the Synths.']] },
-          { say: 'We need all three navies.', back: [[Vohn, 'Nobody has ever had two in one room.'], [Juno, 'We could start with the Synths. They like a form.']] },
+          { say: 'Then we stop it.', back: [[Vohn, 'One navy cannot. Nor can two.'], [Juno, 'That’s all of them, then. Who’s going to ask?']] },
+          { say: 'We need all three navies.', back: [[Vohn, 'Nobody has ever had two in one room.'], [Juno, 'Then I’ll find a bigger room.']] },
         ],
       }),
       [Hask]: () => ({
