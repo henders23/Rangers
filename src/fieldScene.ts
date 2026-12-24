@@ -31,21 +31,6 @@ const sets: Record<string, readonly [number, number, number]> = {
   customs: [0x4b4f50, 0x86703a, 0xffc93c],
   liner: [0x33231c, 0xb9a888, 0xffd9a0],
 }
-// The colour each place is printed in. Whoever's aboard matters more than what the room is for.
-const inks: Record<string, readonly [number, number, number]> = {
-  hangar: [0.78, 1, 1.06],
-  lab: [0.8, 1.1, 0.9],
-  wreck: [1.2, 0.92, 0.7],
-  station: [1.12, 1.02, 0.76],
-  post: [0.82, 0.92, 1.18],
-  counting: [0.9, 1.08, 0.84],
-  marigold: [1.16, 0.94, 0.76],
-  foundry: [0.98, 0.86, 1.2],
-  veyri: [0.96, 0.86, 1.16],
-  machine: [0.76, 1.06, 1],
-}
-export const inkOf = (t: Tactical) =>
-  t.field && t.field.site !== 'outpost' ? inks[t.field.site === 'hangar' || t.field.site === 'station' ? (t.force in inks ? t.force : t.field.site) : t.field.site] : [1, 1, 1] as const
 export const dressing = (t: Tactical) => t.look || (t.plan === 'toll' ? 'customs' : t.plan === 'ninth' ? 'liner' : '')
 const dark = 0x101112
 const blend = (a: number, b: number, k: number) =>

@@ -16,6 +16,7 @@ import { ActionCamera } from './actionCamera.ts'
 import { officers, boardingCost, postMedics } from './command.ts'
 import { sideJobs, plights, ramDamage } from './sidejobs.ts'
 import { rescue, aim, allyHull, armed, canDodge, evade, find, locking, favour, favourKinds, callIn, canCall, repel, callOut, step, order, focus, embark, canBoard, outcome, orders, escortName, type Battle } from './battle.ts'
+import { smooth } from './soldierMotion.ts'
 import { blastPlan, fragPower } from './blast.ts'
 import { intent } from './fieldScene.ts'
 import { plans, heightAt, fieldWidth } from './battlefield.ts'
@@ -74,6 +75,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Eye,
+  EyeOff,
   HeartPulse,
   Package,
   DoorOpen,
@@ -94,6 +96,7 @@ import {
   choreCost,
   nearAid,
   visible,
+  blockedBy,
   living,
   grid as tacticalCells,
   expand,
@@ -943,6 +946,7 @@ function renderBattle(b: Battle) {
 // The signature move that’s about to be on camera, if it’s one of those.
 let flourish = ''
 let film: ReturnType<typeof startFilm> | undefined
+let rehearsed: Tactical | undefined
 // What's coming over the radio, and which fight it belongs to.
 let airwaves = newAirwaves(), onRound = 0
 let tuned: object | undefined
@@ -1032,17 +1036,19 @@ function endFilm() {
 function playFilm(now: number) {
   if (!film) return
   const f = film
-  // Hold on the instant a killing shot lands.
+  // Slow down as a killing shot lands, and pick up again after it.
   const clip = f.action.track.clips.find((c) => f.elapsed < c.start + c.length)
   const beat = clip ? (f.elapsed - clip.start) / clip.length : 0
-  const fatal = clip && (clip.cue.kind === 'fire' ? clip.cue.down && beat > 0.46 && beat < 0.56 : clip.cue.kind === 'blast' && clip.cue.grenade && beat > 0.51 && beat < 0.6)
+  const fatal = !clip ? 0 : clip.cue.kind === 'fire' && clip.cue.down ? 0.46 : clip.cue.kind === 'blast' && clip.cue.grenade ? 0.51 : 0
+  const hold = fatal && smooth((beat - fatal + 0.03) / 0.04) * (1 - smooth((beat - fatal - 0.06) / 0.08))
   // Never open on a stand-in. Wait for the real soldiers, but not for ever.
   if (!f.elapsed && !view.soldiersReady(f.t) && now - (f.asked ||= now) < 6000) {
     view.drawAction(f.t, f.action, 0)
     return
   }
-  if (f.last) f.elapsed += Math.max(0, Math.min(100, now - f.last)) * (fatal ? 0.3 : 1)
+  if (f.last) f.elapsed += Math.max(0, Math.min(100, now - f.last)) * (1 - 0.7 * hold)
   f.last = now
+  view.keepUp(now)
   const shot = view.animated() ? view.drawAction(f.t, f.action, f.elapsed) : undefined
   if (!shot) {
     endFilm()
@@ -1400,7 +1406,7 @@ function renderTactics(t: Tactical) {
         v?.yielded
           ? `<span class="yielded">${v.bound ? 'Prisoner' : 'Hands up'}</span>`
           : v
-          ? `<span style="--hp:${100 * v.hp / v.max}%">${hazard ? icon(Zap) : ''}${v.hostile ? (v.suppressed ? icon(Zap) : v.leader ? '<i class="gold">★</i>' : '') + '<em>' + (v.role === adjuster ? 'Crane' : t.green === 'Docker' ? 'Docker' : t.crew?.[v.role] ?? v.role) + '</em>' : ''}${v === spotter ? icon(Crosshair) : ''}${v.watch ? icon(Eye) : ''}${v.id >= 0 && t.carrier === v.id ? icon(cargo) : ''}${v.hp} ${flank ? icon(ArrowUpRight) : covered(t, p) || v.guard ? icon(Shield) : ''}${special ? icon(Crosshair) : v.hostile && u.ap ? '<b>' + (shot ? shot + '%' : !visible(t, u.pos, v.pos) ? 'No line' : 'Too far') + '</b>' : ''}</span>`
+          ? `<span style="--hp:${100 * v.hp / v.max}%">${hazard ? icon(Zap) : ''}${v.hostile ? (v.suppressed ? icon(Zap) : v.leader ? '<i class="gold">★</i>' : '') + '<em>' + (v.role === adjuster ? 'Crane' : t.green === 'Docker' ? 'Docker' : t.crew?.[v.role] ?? v.role) + '</em>' : ''}${v === spotter ? icon(Crosshair) : ''}${v.watch ? icon(Eye) : ''}${v.id >= 0 && t.carrier === v.id ? icon(cargo) : ''}${v.hp} ${flank ? icon(ArrowUpRight) : covered(t, p) || v.guard ? icon(Shield) : ''}${special ? icon(Crosshair) : v.hostile && u.ap ? '<b>' + (lean ? '' : shot ? shot + '%' : !visible(t, u.pos, v.pos) ? 'No line' : 'Too far') + '</b>' : ''}</span>`
           : generator || hazard ? icon(Zap)
           : entry ? icon(Swords)
           : tank ? icon(Flame)
@@ -1528,6 +1534,7 @@ function renderTactics(t: Tactical) {
 ui.addEventListener('pointerover', (e) => {
   const t = tactical, ticker = ui.querySelector<HTMLElement>('.tactical .ticker')
   if (!t || !ticker || film) return
+  glanced = foeAt(e.target)
   if (aimMode) {
     eyed = targeted((e.target as HTMLElement).closest<HTMLElement>('.tile')?.dataset.act)
     return drawTrail()
@@ -1554,28 +1561,65 @@ ui.addEventListener('pointerover', (e) => {
 let pointed = -1
 // Whoever the mouse is on, if there's a shot at them.
 let eyed = -1
+// Whichever enemy the mouse is on, shot or no shot.
+let glanced = -1
+const foeAt = (target: EventTarget | null) => {
+  const tile = (target as HTMLElement).closest<HTMLElement>('.tile.foe')
+  return tile ? Number(tile.dataset.act?.split(':')[1]) : -1
+}
+const inLine = (t: Tactical, u: Unit, from: number, v: Unit) => distance(from, v.pos, t.field) <= u.range && visible(t, from, v.pos)
+// Every enemy's tag says whether there's a line to them, from here or from wherever the mouse is.
+function readOut(t: Tactical, board: Element, from: number) {
+  const u = active(t), far = from !== u.pos && !moves(t, u).includes(from)
+  board.querySelectorAll<HTMLElement>('.tile.foe').forEach((tile) => {
+    const v = t.units[Number(tile.dataset.act?.split(':')[1])], b = tile.querySelector('b')
+    if (!v || !b) return
+    const odds = chance(t, { ...u, pos: from }, v)
+    tile.classList.toggle('clear', !!odds)
+    tile.classList.toggle('blind', !odds)
+    const say = odds ? (far ? icon(Eye) : odds + '%') : visible(t, from, v.pos) ? 'Too far' : icon(EyeOff)
+    if (b.innerHTML !== say) b.innerHTML = say
+  })
+}
 const targeted = (act = '') => /^(shoot|ace|melee|suppress):\d/.test(act) ? Number(act.split(':')[1]) : -1
 function drawTrail() {
   const t = tactical, board = ui.querySelector('.lean .board')
-  board?.querySelectorAll('.trail, .side, .shotCard').forEach((el) => el.remove())
+  board?.querySelectorAll('.trail, .side, .shotCard, .stop').forEach((el) => el.remove())
   if (!t || !board || !t.field || film) return
+  const walking = !aimMode && pointed >= 0
+  readOut(t, board, walking ? pointed : active(t).pos)
   const u = active(t), dot = (x: number, y: number, z: number) => camera.project(x, y, z)
   const line = (points: { x: number; y: number }[], cls: string) =>
     `<polyline class="${cls}" points="${points.map((p) => p.x.toFixed(2) + ',' + p.y.toFixed(2)).join(' ')}"/>`
+  const chest = (p: number) => dot(tileX(p, t.field), heightAt(t.field, p) + 1.1, tileZ(p, t.field))
   let lines = '', shields = ''
   const foe = eyed >= 0 && u.ap && t.units[eyed]?.hp && targets(t, sighted(aimMode) ? aimMode : 'shoot').includes(eyed) ? t.units[eyed] : undefined
   const v = foe ?? (sighted(aimMode) ? t.units[aimTarget] : undefined)
-  if (v) lines = line([u, v].map(({ pos }) => dot(tileX(pos, t.field), heightAt(t.field, pos) + 1.1, tileZ(pos, t.field))), 'aim')
-  else if (!aimMode && pointed >= 0) {
+  if (v) lines = line([u.pos, v.pos].map(chest), 'aim')
+  else if (walking) {
     const route = routeTo(t, u, pointed)
     if (!route) return
     const spots = trail(t, route, t.selected).spots
     lines = line(spots.map((s) => dot(s.x, s.y + 0.05, s.z)), route.length - 1 > reach(t, u) ? 'far' : 'near')
+    // Everybody they'd have a line to once they got there.
+    for (const e of living(t, true)) if (spotted(t, e.pos) && inLine(t, u, pointed, e)) lines += line([pointed, e.pos].map(chest), 'sight')
     const x = tileX(pointed, t.field), y = heightAt(t.field, pointed), z = tileZ(pointed, t.field)
     for (const q of [pointed - 1, pointed + 1, pointed - fieldWidth, pointed + fieldWidth]) {
       if (!t.cover.includes(q) || distance(pointed, q, t.field) !== 1) continue
       const at = dot((x + tileX(q, t.field)) / 2, y + 0.45, (z + tileZ(q, t.field)) / 2)
       shields += `<i class="side" style="left:${at.x}%;top:${at.y}%">${icon(Shield)}</i>`
+    }
+  }
+  // No shot at whoever the mouse is on: show what's in the way.
+  const lost = !v && !walking && t.units[glanced]
+  if (lost && lost.hp && !lost.yielded && spotted(t, lost.pos) && !inLine(t, u, u.pos, lost)) {
+    let wall = blockedBy(t, u.pos, lost.pos)
+    // The nearest one, if there are several.
+    for (let w = wall; w >= 0; w = blockedBy(t, u.pos, w)) wall = w
+    lines = line([u.pos, wall < 0 ? lost.pos : wall].map(chest), 'lost')
+    if (wall >= 0) {
+      const at = chest(wall)
+      shields = `<i class="stop" style="left:${at.x}%;top:${at.y}%">${icon(X)}</i>`
     }
   }
   if (foe) {
@@ -2305,6 +2349,11 @@ function frame(now: number) {
     }
     consoleView.update(now)
     if (consoleView?.busy) ui.querySelector('.encounter .radio')?.remove()
+  }
+  if (tactical && rehearsed !== tactical && prefs.cinema && view.animated() && view.soldiersReady(tactical) && !view.deckTime()) {
+    rehearsed = tactical
+    view.rehearse(tactical)
+    render()
   }
   if (tactical) glideDeck(Math.min(50, now - last))
   onAir()

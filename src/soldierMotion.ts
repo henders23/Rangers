@@ -86,8 +86,8 @@ export function strikeCycle(t: number) {
 
 // The initial impact is sharp. The slower follow-through transfers the
 // weight onto bent knees before the torso rolls onto the deck.
-export function impactCycle(t: number) {
-  return smooth(t / 0.12) * (1 - smooth((t - 0.34) / 0.56))
+export function impactCycle(t: number, sharp = 0.12) {
+  return smooth(t / sharp) * (1 - smooth((t - 0.34) / 0.56))
 }
 
 export function collapse(fall: number) {
