@@ -98,8 +98,18 @@ export const views: Record<number, string[]> = {
   4: ['who4', 'sira1'], 6: ['who6', 'dutch1'], 9: ['who9', 'juno1'], 10: ['who10', 'moth1', 'moth2', 'who10'],
 }
 // The line picks the picture, so it's always the same one for that line.
-export const view = (who: Who, line: string) => (typeof who === 'number' && views[who] ? views[who][line.length % views[who].length] : portrait(who))
+// `used` is what's already on the page, so nobody pulls the same face twice.
+export function view(who: Who, line: string, used: string[] = []) {
+  const all = typeof who === 'number' ? views[who] : undefined
+  if (!all) return portrait(who)
+  const from = line.length % all.length, turned = [...all.slice(from), ...all.slice(0, from)]
+  return turned.find((name) => !used.includes(name)) ?? turned[0]
+}
 export const portrait = (who: Who) => (typeof who === 'number' ? late[who - 12] ?? 'who' + who : faces[who])
+
+// Whoever's calling, however they're announced: 'Dovi, Free Delivery', or 'Sarro' on a bad line.
+// A voice through a door stays a voice.
+export const drawnFace = (who: string) => faces[who] ?? faces[who.split(', ')[0]]
 
 // One click's worth of a comic. Either people talking, or a caption over a
 // picture, or a drawn page inked up to one of its panels.

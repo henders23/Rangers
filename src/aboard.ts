@@ -1,6 +1,6 @@
 import { maxHull, upgrades, type Campaign, type Upgrade } from './campaign.ts'
 import { ransom } from './conduct.ts'
-import { folk, lockers, quip, scene, topic, waiting, type Line } from './mess.ts'
+import { doing, folk, lockers, quip, scene, topic, waiting, type Line } from './mess.ts'
 import { portrait, view } from './pages.ts'
 import { equipment, kit, profiles, ranks, recovery, stats } from './roster.ts'
 import { weapons } from './soldierMotion.ts'
@@ -25,6 +25,18 @@ const cr = (n: number) => n.toLocaleString('en-GB') + ' CR'
 const Brack = 0, Teller = 2, Juno = 9
 const called = (id: number) => (id ? profiles[id].name : 'Captain Brack')
 
+// One picture each, and never the same one twice on a page.
+function facing(lines: Line[]) {
+  const used: string[] = []
+  for (const [who, line] of lines) used.push(view(who, line, used) ?? '')
+  return used
+}
+// The pictures the next page wants, so they're in before you turn it.
+export function coming(g: Campaign) {
+  const t = g.tale!, c = chapters[t.mission]
+  const faces = t.step === 'table' ? c.plans.flatMap((id) => [view(plans[id].who, plans[id].line), view(...plans[id].minds)]) : waiting(t).flatMap((id) => [...facing(scene(id, t)?.lines ?? []), view(Number(id), doing[Number(id)] ?? '')])
+  return [...new Set([c.picture, c.gap.picture, c.hard?.picture, 'mess', ...faces])].filter((name): name is string => !!name)
+}
 export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear }: Tools) {
   const t = g.tale!
   const image = (name: string, cls = '') => `<img class="${cls}" src="${art(name)}" alt="">`
@@ -34,8 +46,8 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
   const head = (text: string) => `<h1 class="head">${text}</h1>`
   const shot = (picture: string, inside: string, cls = '') => `<section class="shot ${cls}">${picture}${inside}</section>`
   // One frame: a face, a balloon and a name.
-  const frame = ([who, line]: Line, tag = typeof who === 'number' ? called(who) : who) => shot(view(who, line) ? image(view(who, line), view(who, line) === 'who' + who ? 'm' + who : '') : '', `<div class="words">${says(line)}</div><span class="tagged">${tag}</span>`)
-  const strip = (lines: Line[]) => `<div class="spread n${lines.length}">${lines.map((l) => frame(l)).join('')}</div>`
+  const frame = ([who, line]: Line, tag = typeof who === 'number' ? called(who) : who, face = view(who, line)) => shot(face ? image(face, face === 'who' + who ? 'm' + who : '') : '', `<div class="words">${says(line)}</div><span class="tagged">${tag}</span>`)
+  const strip = (lines: Line[]) => `<div class="spread n${lines.length}">${facing(lines).map((face, i) => frame(lines[i], undefined, face)).join('')}</div>`
   // Whatever there is to press runs along the bottom of the page.
   const foot = (text: string, buttons: string) => `<div class="answers">${text ? `<p>${text}</p>` : ''}${buttons}</div>`
 
@@ -115,7 +127,9 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
   function mess() {
     const next = waiting(t)[0], who = next === 'supper' ? next : at.talk < 0 ? '' : String(at.talk)
     const chat = scene(who, t)
-    if (!chat) return page('decided', shot(image('mess'), head('The mess') + cap(next ? 'It’s quiet. That’s usually somebody’s fault.' : 'Everybody’s said what they’ve got to say. There’s still washing up.', 'low'), 'big') +
+    // Between talks, the page is whoever's sat there next.
+    const sat = next && next !== 'supper' ? Number(next) : -1
+    if (!chat) return page('decided', shot(image(sat < 0 ? 'mess' : view(sat, doing[sat]) ?? 'mess', sat < 0 ? '' : 'sat'), head('The mess') + cap(doing[sat] ?? 'Everybody’s said what they’ve got to say. There’s still washing up.', 'low'), 'big') +
       foot('', next ? btn('t-talk:' + next, 'Sit with ' + profiles[Number(next)].name, 'go') : btn('t-tab:jobs', 'See the jobs', 'go')))
     const reply = chat.replies[at.said]
     if (reply) return page('scene', strip([[Brack, reply.say], ...reply.back]) + foot('', btn('t-heard:' + topic(who, t) + '-' + at.said, 'Leave it there', 'go')))

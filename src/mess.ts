@@ -8,6 +8,12 @@ type Reply = { say: string; back: Line[] }
 export type Scene = { lines: Line[]; replies: Reply[] }
 const Brack = 0, Hask = 1, Teller = 2, Grist = 3, Sira = 4, Dutch = 6, Juno = 9, Moth = 10, Yale = 12, Tally = 13, Vohn = 14
 
+// What they're up to when you go and sit with them.
+export const doing: Record<number, string> = {
+  1: 'Hask’s cleaning a rifle that was clean already.', 2: 'Teller’s counting the bandages again.', 3: 'Grist’s washing up. It’s very careful with the cups.',
+  4: 'Sira’s gone quiet. It’s not like her.', 5: 'AX-4’s reading the fire safety notice.', 6: 'Dutch has got something in bits on the table.', 9: 'Juno’s only got one ear on the radio.',
+  10: 'Moth’s in his usual chair. It wobbles.', 12: 'Yale’s sitting up very straight.', 13: 'Tally’s counting the spoons.', 14: 'Vohn’s taking up most of a bench.',
+}
 const scenes: Record<string, (sold: boolean) => Scene> = {
   // The first supper after the convoy. It always plays first.
   supper: (sold) => ({

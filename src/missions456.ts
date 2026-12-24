@@ -356,7 +356,7 @@ export const talks: Record<number, Gap> = {
         lines: [[Vohn, 'You are Hask. Of Palisade.'], [Hask, 'Yes.'], [Vohn, 'I signed your death warrant. It was a Tuesday.']],
         replies: [
           { say: 'Is this going to be a problem?', back: [[Vohn, 'I have no navy, no court and no pen. No.']] },
-          { say: 'He’s one of mine now.', back: [[Hask, 'I have been his for years, War-Chief. The food is worse.']] },
+          { say: 'Hask’s one of mine now.', back: [[Hask, 'I have been his for years, War-Chief. The food is worse.']] },
         ],
       }),
     },

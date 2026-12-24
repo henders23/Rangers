@@ -282,7 +282,7 @@ import {
   rewards,
   tradePrices,
 } from './survey.ts'
-import { aboard, start as ashore, type Tab } from './aboard.ts'
+import { aboard, coming, start as ashore, type Tab } from './aboard.ts'
 import { assign, canGo, comeHome, decide as settleBox, fight, fitShip, jobById, land, newTale, party, plans as councilPlans, read as readComic, sail, taleKey, unread } from './tale.ts'
 import { talkers } from './mess.ts'
 import { adrift, glide, sway } from './tactics.ts'
@@ -290,7 +290,7 @@ import * as view from './view.ts'
 import * as audio from './audio.ts'
 import { story as opening, type Scene as Scenery } from './cinema.ts'
 import { boards, chapters as acts, comics, friends as wingmates } from './missions.ts'
-import { faces, portrait as likeness, captionPage, speechPage, talkPage, thirtyTwo, wordsOf, type Beat, type Who } from './pages.ts'
+import { drawnFace, faces, portrait as likeness, captionPage, speechPage, talkPage, thirtyTwo, wordsOf, type Beat, type Who } from './pages.ts'
 import { sequence } from './playback.ts'
 import { rigId } from './opposition.ts'
 import type { Cue } from './tactics.ts'
@@ -1665,6 +1665,14 @@ const art = (name: string) => {
   const path = '/comic/' + name + '.webp'
   return typeof RANGERS_ART === 'undefined' ? path : RANGERS_ART[path]
 }
+// Fetch pictures before the page that needs them, so nothing opens on an empty frame.
+const warmed = new Set<string>()
+function warm(names: string[]) {
+  for (const name of names) if (!warmed.has(name)) {
+    warmed.add(name)
+    new Image().src = art(name)
+  }
+}
 const printed = () => stage === 'title' || stage === 'reckoning' || (stage === 'intro' && onPaper())
 // The logo makes its entrance once, not after every dialog.
 let titled = false
@@ -1761,6 +1769,8 @@ function openingScreen() {
 let comic: { beats: Beat[]; done: () => void; last: string } | undefined
 function playComic(beats: Beat[], done: () => void, last = 'Carry on') {
   comic = { beats, done, last }
+  warm(beats.flatMap((b) => 'panels' in b ? b.panels.map((p) => p.art) : 'caption' in b && b.picture ? [b.picture] : []))
+  if (g.tale) warm(coming(g))
   // Long enough on each beat to read what's said.
   reel = beats.map((b) => {
     const text = wordsOf(b).join(' ')
@@ -2167,6 +2177,7 @@ function redraw() {
     const leaf = [g.tale.step, !!g.tale.news, place.tab, place.talk, place.tab === 'lockers' && selectedRanger].join()
     const top = leaf === lastLeaf ? ui.querySelector('.aboard')?.scrollTop ?? 0 : 0
     lastLeaf = leaf
+    warm(coming(g))
     ui.innerHTML = aboard(g, place, selectedRanger, { btn, art: (name) => name.startsWith('/') ? name : art(name), gear: icon(Settings) }) +
       (panel ? `<div class="scrim over"><section class="panel">${modal()}</section></div>` : '')
     ui.querySelector('.aboard')!.scrollTop = top
@@ -2566,7 +2577,7 @@ function showRadio() {
   const line = airwaves.line, fight = ui.querySelector('.fight')
   if (!line || !fight || (battle && outcome(battle)) || tuned !== (battle ?? tactical) || (battle && tactical)) return
   const [, who, text] = line
-  const face = typeof who === 'number' ? portrait(who) : who.endsWith('Tolliver') ? '<span class="portrait tolliver"></span>' : '<span class="set">' + icon(Radio) + '</span>'
+  const face = typeof who === 'number' ? portrait(who) : who.endsWith('Tolliver') ? '<span class="portrait tolliver"></span>' : drawnFace(who) ? `<span class="portrait drawn" style="background-image:url(${art(drawnFace(who)!)})"></span>` : '<span class="set">' + icon(Radio) + '</span>'
   fight.insertAdjacentHTML('beforeend', `<aside class="radio" role="status">${face}<div><small class="gold">${typeof who === 'number' ? profiles[who].name : who}</small><p>${who === tooSlow ? text : '“' + text.replace(/[“”]/g, '') + '”'}</p></div></aside>`)
 }
 // The last few things that happened on this deck. Hover the ticker to read them.
@@ -2952,15 +2963,15 @@ function renderTactics(t: Tactical) {
           'select:' + i,
           portrait(v.id) +
             '<strong>' +
-            v.name + (v.shaken ? ' −15 aim' : '') +
+            v.name + (v.shaken && !lean ? ' −15 aim' : '') +
             '</strong> ' +
             (lean ? `<i class="life" style="--hp:${(100 * v.hp) / v.max}%"></i><span>${v.hp}</span>` : v.hp + ' / ' + v.max + ' HP') +
             ' <b>' +
             (lean ? (v.hp ? (v.watch ? icon(Eye) : '') + '<i class="pip"></i>'.repeat(v.ap) : 'Out') : v.hp ? (v.unseen ? 'HIDDEN ' : v.ward ? 'WARD ' : '') + (v.watch ? icon(Eye) : '') + (v.ap || !v.watch ? v.ap + ' AP' : '') : 'OUT') +
             '</b>',
-          v === u ? 'selected' : '',
+          (v === u ? 'selected' : '') + (v.shaken ? ' shaken' : ''),
           !v.ap || !v.hp,
-          lean ? `${v.name}, ${v.hp} of ${v.max} health, ${v.ap} action${v.ap === 1 ? '' : 's'} left` : '',
+          lean ? `${v.name}, ${v.hp} of ${v.max} health, ${v.ap} action${v.ap === 1 ? '' : 's'} left${v.shaken ? '. Shaken: 15 less aim' : ''}` : '',
         ),
       )
       .join('')}

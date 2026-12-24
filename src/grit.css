@@ -96,6 +96,10 @@ body.coyotes #ui .fight .radio :is(.portrait, .set) {
   border: 2px solid #0d0d12;
   outline: 0;
 }
+body.coyotes #ui .fight .radio .drawn {
+  background-size: 135%;
+  background-position: 50% 12%;
+}
 body.coyotes #ui .fight .radio .set {
   color: #0d0d12;
   background: #d9d2c1;
@@ -133,6 +137,12 @@ body.coyotes #ui .encounter .radio {
 .lean .roster strong {
   flex: none;
   width: 62px;
+}
+/* Shaken: the hand isn't steady. */
+.lean .roster .shaken strong {
+  color: #ff8a5c;
+  text-decoration: underline wavy;
+  text-underline-offset: 3px;
 }
 .lean .roster > button > span:not(.portrait) {
   width: 20px;
