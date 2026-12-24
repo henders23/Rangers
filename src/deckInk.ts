@@ -6,7 +6,7 @@ const vertex = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(pos
 const fragment = /* glsl */ `
 uniform sampler2D tColor, tDepth, tPeople;
 uniform vec2 px, cut;
-uniform float near, far, dots, exposure, close, parallel, side, aspect;
+uniform float photo, near, far, dots, exposure, close, parallel, side, aspect;
 uniform vec3 tint;
 varying vec2 vUv;
 const vec3 ink = vec3(.035, .03, .045), paper = vec3(.94, .89, .77);
@@ -20,11 +20,24 @@ float person(vec2 o) {
 vec3 tone(vec3 c) { c = max(c * exposure, 0.); return pow(clamp(c / (1. + .35 * c), 0., 1.), vec3(1. / 2.2)); }
 vec3 at(vec2 o) { return tone(texture2D(tColor, vUv + o * px).rgb); }
 float luma(vec3 c) { return dot(c, vec3(.3, .59, .11)); }
+// The old look: the same close-up as a photograph, warm where the light lands and cold in the shadows.
+vec3 developed(vec3 c) {
+  const mat3 A = mat3(.59719, .076, .0284, .35458, .90834, .13383, .04823, .01566, .83777);
+  const mat3 B = mat3(1.60475, -.10208, -.00327, -.53108, 1.10813, -.07276, -.07367, -.00605, 1.07602);
+  c = A * (c * exposure / .6);
+  c = clamp(B * ((c * (c + .0245786) - .000090537) / (c * (.983729 * c + .432951) + .238081)), 0., 1.);
+  float grey = dot(c, vec3(.299, .587, .114));
+  c = mix(vec3(grey), c, .92);
+  c = mix(c, c * c * (3. - 2. * c), .3) + vec3(0., .0035, .0075) * (1. - smoothstep(0., .35, grey));
+  c *= mix(vec3(1.), vec3(1.05, 1., .94), smoothstep(.25, .8, grey));
+  return mix(c * 12.92, 1.055 * pow(max(c, vec3(0.)), vec3(1. / 2.4)) - .055, step(.0031308, c));
+}
 void main() {
   // How far this pixel is from the slanted gutter between two panels, in screen heights.
   float gap = side * ((vUv.x - cut.x) * aspect - (vUv.y - .5) * cut.y);
   if (gap < -.011) discard;
   if (gap < .011) { gl_FragColor = vec4(gap > .0075 || gap < -.0075 ? ink : paper, 1.); return; }
+  if (photo > .5) { gl_FragColor = vec4(developed(texture2D(tColor, vUv).rgb), 1.); return; }
 
   float d = depth(vec2(0.)), w = .85;
   float bend = max(abs(depth(vec2(w, 0.)) + depth(vec2(-w, 0.)) - 2. * d), abs(depth(vec2(0., w)) + depth(vec2(0., -w)) - 2. * d)) / d;
@@ -74,7 +87,7 @@ export class DeckInk {
     uniforms: {
       tColor: { value: null }, tDepth: { value: null }, tPeople: { value: this.people.depthTexture },
       px: { value: new T.Vector2() }, cut: { value: new T.Vector2() }, near: { value: 1 }, far: { value: 1 }, dots: { value: 1 },
-      exposure: { value: 1 }, close: { value: 0 }, parallel: { value: 0 }, side: { value: 1 }, aspect: { value: 1 }, tint: { value: new T.Color() },
+      exposure: { value: 1 }, close: { value: 0 }, parallel: { value: 0 }, side: { value: 1 }, aspect: { value: 1 }, tint: { value: new T.Color() }, photo: { value: 0 },
     },
   })
   constructor(private renderer: T.WebGLRenderer, samples: number) {
@@ -86,7 +99,7 @@ export class DeckInk {
     this.page.add(sheet)
   }
   // `lens` draws the scene. `source` is the camera it was cut from, for its near and far planes.
-  render(scene: T.Scene, lens: T.Camera, source: T.PerspectiveCamera | T.OrthographicCamera, scenery: T.Object3D[], tint: T.Color, close = false, panel?: Panel) {
+  render(scene: T.Scene, lens: T.Camera, source: T.PerspectiveCamera | T.OrthographicCamera, scenery: T.Object3D[], tint: T.Color, close = false, panel?: Panel, photo = false) {
     const { renderer: r, view, people } = this, u = this.print.uniforms
     const { width, height } = r.domElement, scale = r.getPixelRatio()
     const tone = r.toneMapping, shadows = r.shadowMap.autoUpdate, clears = r.autoClear
@@ -104,7 +117,8 @@ export class DeckInk {
     u.far.value = source.far
     u.parallel.value = Number(source instanceof T.OrthographicCamera)
     u.close.value = Number(close)
-    u.exposure.value = close ? 3.2 : 1.7
+    u.photo.value = Number(photo)
+    u.exposure.value = photo ? r.toneMappingExposure : close ? 3.2 : 1.7
     u.dots.value = scale
     u.px.value.set(scale / width, scale / height)
     u.aspect.value = width / height
@@ -118,12 +132,14 @@ export class DeckInk {
     r.setRenderTarget(view)
     r.render(scene, lens)
     // The same again with only the people in it, to know where their outline goes.
-    const shown = scenery.map((o) => o.visible)
-    for (const o of scenery) o.visible = false
-    r.shadowMap.autoUpdate = false
-    r.setRenderTarget(people)
-    r.render(scene, lens)
-    scenery.forEach((o, i) => (o.visible = shown[i]))
+    if (!photo) {
+      const shown = scenery.map((o) => o.visible)
+      for (const o of scenery) o.visible = false
+      r.shadowMap.autoUpdate = false
+      r.setRenderTarget(people)
+      r.render(scene, lens)
+      scenery.forEach((o, i) => (o.visible = shown[i]))
+    }
     r.shadowMap.autoUpdate = shadows
     r.setRenderTarget(null)
     // The second picture goes on the same page as the first.

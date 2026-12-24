@@ -342,7 +342,9 @@ export const routeTo = (t: Tactical, u: Unit, p: number) => {
 }
 
 // Intersect the shot with each high bulkhead. A line grazing a corner stays open.
-export function visible(t: Tactical, from: number, to: number) {
+export const visible = (t: Tactical, from: number, to: number) => blockedBy(t, from, to) < 0
+// Whatever's in the way, or -1 if nothing is.
+export function blockedBy(t: Tactical, from: number, to: number) {
   const dx = col(to, t.field) - col(from, t.field),
     dy = row(to, t.field) - row(from, t.field)
   for (const wall of t.walls) {
@@ -350,9 +352,9 @@ export function visible(t: Tactical, from: number, to: number) {
     const x = col(wall, t.field) - col(from, t.field),
       y = row(wall, t.field) - row(from, t.field)
     if (Math.abs(x * 2 - dx) > Math.abs(dx) || Math.abs(y * 2 - dy) > Math.abs(dy)) continue
-    if (2 * Math.abs(x * dy - y * dx) < Math.abs(dx) + Math.abs(dy)) return false
+    if (2 * Math.abs(x * dy - y * dx) < Math.abs(dx) + Math.abs(dy)) return wall
   }
-  return true
+  return -1
 }
 export function updateSight(t: Tactical) {
   const field = t.field

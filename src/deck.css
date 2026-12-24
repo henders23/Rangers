@@ -486,6 +486,7 @@ body.coyotes #ui .actionBottom.two strong {
 
 /* Looking down the sights. */
 .lean .trail {
+  filter: drop-shadow(0 0 2px var(--ink)) drop-shadow(0 0 1px var(--ink));
   position: absolute;
   inset: 0;
   z-index: 150;
@@ -500,7 +501,6 @@ body.coyotes #ui .actionBottom.two strong {
   stroke-linecap: round;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
-  filter: drop-shadow(0 0 2px var(--ink)) drop-shadow(0 0 1px var(--ink));
 }
 .lean .trail .far {
   stroke: #ffdf4d;
@@ -709,4 +709,60 @@ body.coyotes #ui .lean .crewbar .moves .ace {
 }
 @keyframes roll {
   from { opacity: 0.25; }
+}
+/* Red tags are people the soldier has a line to. Grey ones, with the eye crossed out, they can't see. */
+body.coyotes #ui .lean .tile.foe.clear span {
+  color: #fff;
+  background: #c8321c;
+  border-color: var(--cream);
+}
+body.coyotes #ui .lean .tile.foe.blind span {
+  color: #a9a596;
+  background: #26262bd9;
+  border: 1px dashed #8d897c;
+}
+body.coyotes #ui .lean .tile.foe span {
+  font-size: 13px;
+}
+body.coyotes #ui .lean .tile.foe span em {
+  color: inherit;
+}
+body.coyotes #ui .lean .tile.foe.clear b {
+  color: #ffe08a;
+  font-size: 17px;
+}
+body.coyotes #ui .lean .tile.foe.blind b {
+  color: inherit;
+}
+body.coyotes #ui .lean .tile.foe b svg {
+  width: 17px;
+  height: 17px;
+  vertical-align: middle;
+}
+.lean .trail .sight {
+  stroke: #ff6a45;
+  stroke-width: 3px;
+}
+.lean .trail .lost {
+  stroke: #e4dfcd;
+  stroke-width: 4px;
+  stroke-dasharray: 3 9;
+}
+.lean .stop {
+  position: absolute;
+  z-index: 420;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  color: var(--cream);
+  background: #26262b;
+  border: 2px solid var(--cream);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.lean .stop svg {
+  width: 22px;
+  height: 22px;
 }
