@@ -138,8 +138,8 @@ import { adrift, glide, sway } from './tactics.ts'
 import * as view from './view.ts'
 import * as audio from './audio.ts'
 import { boards, chapters as acts, comics, friends as wingmates, last as newest } from './missions.ts'
-import { drawnFace, faces, portrait as likeness, captionPage, speechPage, talkPage, thirtyTwo, wordsOf, type Beat, type Who } from './pages.ts'
-import { sequence, stepTime, tileX, tileZ, trail } from './playback.ts'
+import { drawnFace, faces, framing, portrait as likeness, captionPage, speechPage, talkPage, thirtyTwo, wordsOf, type Beat, type Who } from './pages.ts'
+import { sequence, tileX, tileZ, trail } from './playback.ts'
 import { rigId } from './opposition.ts'
 import type { Cue } from './tactics.ts'
 
@@ -1271,6 +1271,11 @@ function renderTactics(t: Tactical) {
       ${btn('fire', icon(Crosshair) + (aimMode === 'shoot' ? 'Fire' : aimMode === 'ace' ? sig.name : aimMode), 'primary', false, 'Enter')}
       <div class="pick">${btn('nextTarget:-1', icon(ChevronLeft), '', targets(t, aimMode).length < 2, 'Previous target')}${btn('nextTarget:1', icon(ChevronRight), '', targets(t, aimMode).length < 2, 'Next target · Tab')}${btn('cancelAim', 'Back', '', false, 'Esc')}</div></div>`
   }
+  const finishing = `${canFinish(t) && (mission.id !== 'tale-hull' || carrying) ? btn('finish', 'Deck clear · Finish the job ' + icon(ArrowRight), 'primary full', false, 'Nobody left to fight. Skip the walk back') : ''}
+    ${t.objective >= 0 && (!lean || canSecure(t)) ? btn('secure', icon(t.extraction ? (carrying ? DoorOpen : cargo) : Cpu) + buttonText + (lean ? '' : ' · 1 AP'), 'full ' + (canSecure(t) ? 'primary' : 'secondary'), !canSecure(t)) : ''}`
+  // Fire always gets the most room. With a job to do beside it, their own move goes down with the other orders.
+  const busy = lean && canSecure(t) && living(t, true).length > 0
+  const signature = u.ace ? btn(sig.aim ? 'aim:ace' : 'ace', icon(Star) + sig.name + (u.ace > 1 ? ' ×2' : '') + (lean ? '' : ' [' + keyName('ace') + ']'), 'secondary full ace', !canAce(t), sig.detail.replaceAll('Ranger', 'Coyote') + (sig.free ? ' · Free' : ' · 1 AP') + (canAce(t) ? '' : !u.ap && !sig.free ? ' · No AP left' : ' · Nothing here to use it on yet') + ' · Once a job' + (u.ace > 1 ? ', and once more' : '')) : ''
   const tools = marked ? sights() : aimMode
     ? `<div class="aimPanel"><small>${aimMode === 'break' ? 'Destroy cover' : aimMode === 'ace' ? sig.name : aimMode}${g.tale && !tutor ? '' : ' · 1 AP'}</small>
       <p>${targeting}</p>
@@ -1278,7 +1283,7 @@ function renderTactics(t: Tactical) {
         ${affected.map((v) => `<div class="impact ${v.hostile ? '' : 'risk'}">${v.name}<b>−${preview.damage.get(v.pos)} HP${preview.damage.get(v.pos)! >= v.hp ? ' · DOWN' : ''}</b></div>`).join('')}
         ${btn(aimMode + ':' + blastTarget, warning ? 'Confirm friendly fire' : aimMode === 'grenade' ? 'Throw grenade' : 'Detonate tank', 'full primary' + (warning ? ' danger' : ''))}` : ''}
       ${btn('cancelAim', 'Cancel [Esc]', 'full secondary')}</div>`
-    : `${lean ? '<div class="lead">' : ''}${lean ? living(t, true).length ? btn('aim:shoot', icon(Crosshair) + (best ? 'Fire' : u.ap ? 'No shot from here' : 'No actions left'), 'primary full', !best, 'F') : '' : best ? btn('shoot:' + t.units.indexOf(best[1]), icon(Crosshair) + ' Shoot ' + best[1].name + ' · ' + best[0] + '%', 'primary full', false, shotDamage(t, u, best[1]) + ' damage' + (crossfired(t, u, best[1]) ? ' · Crossfire' : '') + (best[1].marked ? ' · Marked' : '') + ' · 1 AP · Or click any red target') : g.tale && !tutor ? '' : btn('shoot:-1', icon(Crosshair) + (u.ap ? ' No shot from here' : ' No AP left'), 'secondary full', true)}${u.ace ? btn(sig.aim ? 'aim:ace' : 'ace', icon(Star) + sig.name + (u.ace > 1 ? ' ×2' : '') + (lean ? '' : ' [' + keyName('ace') + ']'), 'secondary full ace', !canAce(t), sig.detail.replaceAll('Ranger', 'Coyote') + (sig.free ? ' · Free' : ' · 1 AP') + (canAce(t) ? '' : !u.ap && !sig.free ? ' · No AP left' : ' · Nothing here to use it on yet') + ' · Once a job' + (u.ace > 1 ? ', and once more' : '')) : ''}${lean ? '</div>' : ''}${g.tale && !tutor ? '' : `<div class="combatTools">
+    : `${lean ? '<div class="lead">' : ''}${lean ? living(t, true).length ? btn('aim:shoot', icon(Crosshair) + (best ? 'Fire' : u.ap ? 'No shot from here' : 'No actions left'), 'primary full', !best, 'F') : '' : best ? btn('shoot:' + t.units.indexOf(best[1]), icon(Crosshair) + ' Shoot ' + best[1].name + ' · ' + best[0] + '%', 'primary full', false, shotDamage(t, u, best[1]) + ' damage' + (crossfired(t, u, best[1]) ? ' · Crossfire' : '') + (best[1].marked ? ' · Marked' : '') + ' · 1 AP · Or click any red target') : g.tale && !tutor ? '' : btn('shoot:-1', icon(Crosshair) + (u.ap ? ' No shot from here' : ' No AP left'), 'secondary full', true)}${busy ? '' : signature}${lean ? (busy ? finishing : '') + '</div>' : ''}${g.tale && !tutor ? '' : `<div class="combatTools">
       ${btn('aim:grenade', icon(Flame) + (u.grenade ? 'Grenade' + (u.spare ? ' × ' + (u.spare + 1) : '') + ' [' + keyName('grenade') + ']' : 'Spent'), 'secondary full', !u.grenade || !u.ap, (u.role === 'Sapper' ? 'Two' : 'One') + ' per mission · ' + fragPower(t) + ' damage in a 3 × 3 area · 1 AP')}
       ${btn('aim:break', icon(Crosshair) + 'Break [' + keyName('break') + ']', 'secondary full', !t.cover.some((p) => canBreak(t, p)), 'Destroy cover or detonate a fuel tank · 1 AP')}
       ${btn('aim:suppress', icon(Zap) + 'Suppress [' + keyName('suppress') + ']', 'secondary full', !t.units.some((v) => canSuppress(t, v)), 'Pin an enemy and reduce aim for one turn' + (pinPower(u) ? ' · ' + pinPower(u) + ' damage' : '') + ' · 1 AP')}
@@ -1297,6 +1302,7 @@ function renderTactics(t: Tactical) {
     t.units.some((v) => canSuppress(t, v)) ? order('aim:suppress', icon(Zap) + 'Suppress', keyName('suppress'), false, 'Pins one enemy and ruins their aim for a turn') : '',
     t.cover.some((p) => canBreak(t, p)) ? order('aim:break', icon(Crosshair) + 'Break', keyName('break'), false, 'Smash cover or set off a fuel tank') : '',
     wounded(),
+    busy ? signature : '',
   ].filter(Boolean)
   const left = living(t, false).reduce((sum, v) => sum + v.ap, 0)
   const kneeling = t.units.filter((v) => v.yielded && !v.bound && v.hp && spotted(t, v.pos))
@@ -1376,7 +1382,7 @@ function renderTactics(t: Tactical) {
                 ? 'Move' + (high ? ' to high ground' : '') + (covered(t, p) ? ' into cover' : '') +
                   (opensFlank ? ' · Flanking shot from here' : '')
                 : ''
-      const action = v?.yielded ? 'take:' + t.units.indexOf(v) : v ? (lean && v.hostile ? 'target:' : special ? aimMode + ':' : v.hostile ? 'shoot:' : 'select:') + t.units.indexOf(v) : 'move:' + p
+      const action = v?.yielded ? 'take:' + t.units.indexOf(v) : v ? (special ? aimMode + ':' : v.hostile ? 'shoot:' : 'select:') + t.units.indexOf(v) : 'move:' + p
       return btn(
         action,
         v?.yielded
@@ -1429,11 +1435,9 @@ function renderTactics(t: Tactical) {
     })
     .join('')
   const offer = aid ? `<div class="aid${canAid(t) ? '' : ' far'}"><p>${canAid(t) ? aid.plea : 'This takes ' + choreCost + ' AP. ' + (t.side!.by <= t.round || t.round === t.limit ? 'It’s the last round, so it’s too late unless somebody else gets here.' : u.name + ' can do it next turn from here.')}</p>${(['good', 'bad'] as const).map((k) => btn(k === 'good' ? 'aid' : 'exploit', aid[k].label + '<small>' + [aid[k].detail, terms(aid[k])].filter(Boolean).join(' · ') + '</small>', 'secondary' + (k === 'bad' ? ' danger' : ''), !canAid(t))).join('')}</div>` : ''
-  const finishing = `${canFinish(t) && (mission.id !== 'tale-hull' || carrying) ? btn('finish', 'Deck clear · Finish the job ' + icon(ArrowRight), 'primary full', false, 'Nobody left to fight. Skip the walk back') : ''}
-    ${t.objective >= 0 && (!lean || canSecure(t)) ? btn('secure', icon(t.extraction ? (carrying ? DoorOpen : cargo) : Cpu) + buttonText + (lean ? '' : ' · 1 AP'), 'full ' + (canSecure(t) ? 'primary' : 'secondary'), !canSecure(t)) : ''}`
   // The new campaign's fights: the deck fills the screen, with the crew and their orders along the bottom.
   const mates = lean ? t.units.filter((v) => !v.hostile).map((v, i) => btn('select:' + i,
-    `<img src="${art(likeness(v.id) ?? 'who' + v.id)}" alt=""><strong>${v.name}</strong><b>${v.hp ? (v.watch ? icon(Eye) : '') + '<i class="pip"></i>'.repeat(v.ap) : 'Out'}</b>` +
+    `<span class="mug"><img src="${art(likeness(v.id) ?? 'who' + v.id)}" style="${framing(v.id)}" alt=""></span><strong>${v.name}</strong><b>${v.hp ? (v.watch ? icon(Eye) : '') + '<i class="pip"></i>'.repeat(v.ap) : 'Out'}</b>` +
     `<i class="life" style="--of:${v.max}">${'<i></i>'.repeat(v.hp)}</i>`,
     'mate' + (v === u ? ' selected' : '') + (v.shaken ? ' shaken' : '') + (v.hp ? v.hp <= v.max / 3 ? ' low' : '' : ' out'),
     !v.ap || !v.hp,
@@ -1442,7 +1446,7 @@ function renderTactics(t: Tactical) {
   const heads = lean && u.ap && (!aimMode || marked) ? targets(t, aimMode || 'shoot').map((i) => btn('target:' + i, (t.units[i].leader ? '★ ' : '') + (aimMode === 'melee' || aimMode === 'suppress' ? t.units[i].name : chance(t, u, t.units[i]) + '%'), t.units[i] === marked ? 'current' : '', false, t.units[i].name)).join('') : ''
   const secure = canSecure(t) || (canFinish(t) && (mission.id !== 'tale-hull' || carrying))
   const bar = !lean ? '' : `<div class="crewbar${aimMode ? ' targeting' : ''}">${heads ? `<div class="heads">${heads}</div>` : ''}<div class="mates">${mates}</div>
-    <div class="deeds">${aid && !aimMode ? offer : aimMode ? '' : surrendered}${tools}${secure ? `<div class="wrapUp">${finishing}</div>` : ''}${aimMode ? '' : `<div class="moves">${orders().join('')}</div>`}</div>
+    <div class="deeds">${aid && !aimMode ? offer : aimMode ? '' : surrendered}${tools}${secure && !living(t, true).length ? `<div class="wrapUp">${finishing}</div>` : ''}${aimMode ? '' : `<div class="moves">${orders().join('')}</div>`}</div>
     ${btn('end', 'End turn' + (left ? '<small>' + left + (left > 1 ? ' actions' : ' action') + ' left</small>' : ''), left ? 'secondary' : 'primary')}</div>`
   const panel = lean ? '' : `<div class="orders${aimMode ? ' targeting' : ''}"><div class="facts"><small>${t.raid ? deckPlan(t)!.name : battle && !t.defending ? battle.enemies[battle.index].name + ' bridge' : t.look ? mission.location : t.field ? plans[t.field.site].name : 'Squad'} / ${missionGoal}</small>
     <p class="captureHint">${help.startsWith('Click') ? '' : lesson}${help}</p>
@@ -1511,9 +1515,14 @@ function renderTactics(t: Tactical) {
 // Point at a tile and the bottom line says what standing there gets you.
 ui.addEventListener('pointerover', (e) => {
   const t = tactical, ticker = ui.querySelector<HTMLElement>('.tactical .ticker')
-  if (!t || !ticker || film || aimMode) return
+  if (!t || !ticker || film) return
+  if (aimMode) {
+    eyed = targeted((e.target as HTMLElement).closest<HTMLElement>('.tile')?.dataset.act)
+    return drawTrail()
+  }
   const act = (e.target as HTMLElement).closest<HTMLElement>('.tile')?.dataset.act
   pointed = act?.startsWith('move:') ? Number(act.slice(5)) : -1
+  eyed = targeted(act)
   drawTrail()
   const old = ticker.querySelector('.scout')
   if (!act?.startsWith('move:')) return old?.remove()
@@ -1531,15 +1540,19 @@ ui.addEventListener('pointerover', (e) => {
 })
 // The way they'd go, and which sides of the tile at the end of it are covered.
 let pointed = -1
+// Whoever the mouse is on, if there's a shot at them.
+let eyed = -1
+const targeted = (act = '') => /^(shoot|ace|melee|suppress):\d/.test(act) ? Number(act.split(':')[1]) : -1
 function drawTrail() {
   const t = tactical, board = ui.querySelector('.lean .board')
-  board?.querySelectorAll('.trail, .side').forEach((el) => el.remove())
+  board?.querySelectorAll('.trail, .side, .shotCard').forEach((el) => el.remove())
   if (!t || !board || !t.field || film) return
   const u = active(t), dot = (x: number, y: number, z: number) => camera.project(x, y, z)
   const line = (points: { x: number; y: number }[], cls: string) =>
     `<polyline class="${cls}" points="${points.map((p) => p.x.toFixed(2) + ',' + p.y.toFixed(2)).join(' ')}"/>`
   let lines = '', shields = ''
-  const v = sighted(aimMode) ? t.units[aimTarget] : undefined
+  const foe = eyed >= 0 && u.ap && t.units[eyed]?.hp && targets(t, sighted(aimMode) ? aimMode : 'shoot').includes(eyed) ? t.units[eyed] : undefined
+  const v = foe ?? (sighted(aimMode) ? t.units[aimTarget] : undefined)
   if (v) lines = line([u, v].map(({ pos }) => dot(tileX(pos, t.field), heightAt(t.field, pos) + 1.1, tileZ(pos, t.field))), 'aim')
   else if (!aimMode && pointed >= 0) {
     const route = routeTo(t, u, pointed)
@@ -1553,13 +1566,21 @@ function drawTrail() {
       shields += `<i class="side" style="left:${at.x}%;top:${at.y}%">${icon(Shield)}</i>`
     }
   }
+  if (foe) {
+    const { x, y } = dot(tileX(foe.pos, t.field), heightAt(t.field, foe.pos) + 2.3, tileZ(foe.pos, t.field))
+    const sure = aimMode === 'melee' || aimMode === 'suppress', harm = aimMode === 'melee' ? meleePower(u) : aimMode === 'suppress' ? pinPower(u) : shotDamage(t, u, foe)
+    shields = `<div class="shotCard${y < 24 ? ' under' : ''}" style="left:${Math.max(9, Math.min(91, x))}%;top:${y < 24 ? camera.project(tileX(foe.pos, t.field), heightAt(t.field, foe.pos), tileZ(foe.pos, t.field)).y : y}%"><b>${sure ? 'Sure' : chance(t, u, foe) + '%'}</b><span>${aimMode === 'suppress' ? 'Pins them' : harm + ' damage'}<small>${harm >= foe.hp ? 'Would kill' : 'They’ve got ' + foe.hp}</small></span></div>`
+  }
   if (lines) board.insertAdjacentHTML('beforeend', `<svg class="trail" viewBox="0 0 100 100" preserveAspectRatio="none">${lines}</svg>${shields}`)
 }
 // Everything on the board that's stuck to the deck, moved to wherever the deck has got to.
 let tagged = new Set<number>()
-function restick(t: Tactical, all: boolean) {
+// Bare tiles nobody can pick have nothing to show, so they wait until the picture's still.
+function restick(t: Tactical, moving: boolean, still = false) {
   const tiles = ui.querySelectorAll<HTMLElement>('.board > .tile'), walkers = view.walkers()
-  if (all) tiles.forEach((tile, p) => (tile.style.cssText = camera.tileStyle(p, tile.classList.contains('actor'))))
+  if (moving || still) tiles.forEach((tile, p) => {
+    if (still || !(tile as HTMLButtonElement).disabled || tile.className.trim() !== 'tile') tile.style.cssText = camera.tileStyle(p, tile.classList.contains('actor'))
+  })
   const now = new Set<number>()
   for (const i of new Set([...tagged, ...walkers.keys()])) {
     const { pos } = t.units[i] ?? {}, at = walkers.get(i), tile = tiles[pos]
@@ -1576,9 +1597,21 @@ addEventListener('keyup', (e) => held.delete(e.code))
 const squadKeys = ['watch', 'end', 'grenade', 'break', 'suppress', 'melee', 'guard', 'ace', 'first', 'second', 'third', 'fourth'] as const
 const looking = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight']
 let swinging = false
+// Whoever's walking with the camera on them. When they get there it goes to whoever's next.
+let following = -1
 function glideDeck(gap: number) {
   const t = tactical
   if (!t || !ui.querySelector('.board')) return
+  // It's their picture the moment they take hold of it.
+  if (held.size || aimMode) following = -1
+  if (following >= 0) {
+    const at = view.walkers().get(following)
+    if (at && !film) camera.frame(prefs.view, at)
+    else if (film || !view.deckTime()) {
+      following = -1
+      camera.frame(prefs.view, active(t).pos)
+    }
+  }
   if (held.size) {
     const go = (...codes: string[]) => Number(codes.some((c) => held.has(c)))
     const by = gap / 1300
@@ -1586,7 +1619,7 @@ function glideDeck(gap: number) {
     camera.frame(prefs.view)
   }
   const moved = camera.glide(prefs.view, gap)
-  if (moved || view.walkers().size || tagged.size) restick(t, moved)
+  if (moved || swinging || view.walkers().size || tagged.size) restick(t, moved, swinging && !moved)
   if (moved) {
     drawTrail()
     view.resize()
@@ -1833,8 +1866,9 @@ function command(id: string) {
         prefs.view = views[i]
         persist(prefs)
       }
-      if (cmd === 'rotate') camera.rotation += i
-      if (cmd === 'zoom') camera.step = Math.max(0, Math.min(magnifications.length - 1, camera.step + i))
+      // On to the next square-on view, from wherever the mouse left it.
+      if (cmd === 'rotate') camera.rotation = i > 0 ? Math.floor(camera.rotation + 1.01) : Math.ceil(camera.rotation - 1.01)
+      if (cmd === 'zoom') camera.step = Math.max(0, Math.min(magnifications.length - 1, i > 0 ? Math.floor(camera.step + 1.01) : Math.ceil(camera.step - 1.01)))
       if (cmd === 'resetView') camera.reset()
       camera.frame(prefs.view, active(tactical).pos)
       render()
@@ -1859,6 +1893,8 @@ function command(id: string) {
       return
     }
     if (cmd === 'end' && onceStill('end')) return
+    // One click on somebody you can hit is a shot, once everybody's boots have stopped.
+    if (g.tale && !tutor && ['shoot', 'ace', 'melee', 'suppress'].includes(cmd) && tactical.units[i]?.hostile && onceStill(id)) return
     if (cmd === 'mark') {
       if ((aimMode === 'grenade' && canThrow(tactical, i)) ||
           (aimMode === 'break' && tactical.field?.tanks.includes(i) && canBreak(tactical, i))) {
@@ -1899,13 +1935,10 @@ function command(id: string) {
     }
     // Stay with whoever's walking until they get there, then go to whoever's next.
     const next = previous !== tactical.selected
-    if (camera.step && (cmd === 'select' || cmd === 'move' || next))
-      camera.frame(prefs.view, tactical.units[cmd === 'move' ? previous : tactical.selected].pos)
-    if (camera.step && cmd === 'move' && next) {
-      const t = tactical, chosen = t.selected
-      window.setTimeout(() => {
-        if (tactical === t && t.selected === chosen && !aimMode && !film) camera.frame(prefs.view, active(t).pos)
-      }, view.deckWait(t) + tactical.cues.length * stepTime + 120)
+    if (camera.step && cmd === 'move' && view.animated()) following = previous
+    else if (camera.step && (cmd === 'select' || next)) {
+      following = -1
+      camera.frame(prefs.view, active(tactical).pos)
     }
     // The camera's for shots and blasts. You can see people walk from where you are.
     const filmed = prefs.cinema && view.animated() && tactical.cues.some((c) => c.kind === 'fire' || c.kind === 'blast')
@@ -2005,18 +2038,23 @@ function command(id: string) {
   save()
   render()
 }
-let wheelAt = 0
 ui.addEventListener(
   'wheel',
   (e) => {
     if (!tactical || withdrawing || e.ctrlKey || !(e.target as Element).closest('.board')) return
     e.preventDefault()
-    if (e.deltaY && performance.now() - wheelAt > 130) {
-      wheelAt = performance.now()
+    if (e.deltaY) {
       const box = ui.querySelector('.board')!.getBoundingClientRect()
-      camera.zoomAt(camera.step + (e.deltaY > 0 ? -1 : 1), (e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height)
+      following = -1
+      // A notch of a wheel is about 100. A trackpad sends a lot of little ones.
+      const by = Math.max(-1, Math.min(1, -e.deltaY * (e.deltaMode ? 33 : 1) / 130))
+      camera.zoomAt(camera.step + by, (e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height)
       camera.frame(prefs.view)
-      render()
+      if (!view.animated()) render()
+      for (const [act, end] of [['zoom:-1', 0], ['zoom:1', magnifications.length - 1]] as const) {
+        const button = ui.querySelector<HTMLButtonElement>(`[data-act="${act}"]`)
+        if (button) button.disabled = camera.step === end
+      }
     }
   },
   { passive: false },
@@ -2031,25 +2069,30 @@ let dragged = false
 ui.addEventListener('pointerdown', (e) => {
   dragged = false
   const board = (e.target as Element).closest<HTMLElement>('.board')
-  const touch = e.pointerType === 'touch'
-  if (!board || !camera.step || (e.button !== 2 && !touch)) return
-  // A finger has to travel before a tap becomes a drag.
-  let travel = touch ? 0 : 99
-  if (!touch) board.setPointerCapture(e.pointerId)
+  // The left button turns the deck and the right one slides it. A finger slides it too.
+  const touch = e.pointerType === 'touch', turning = !touch && e.button === 0
+  if (!board || (!turning && (!camera.step || (e.button !== 2 && !touch)))) return
+  // It has to travel before a click becomes a drag.
+  let travel = touch || turning ? 0 : 99
+  if (!touch && !turning) board.setPointerCapture(e.pointerId)
   let x = e.clientX,
     y = e.clientY
   board.onpointermove = (event) => {
-    if (touch && travel < 9) {
+    if (turning && !(event.buttons & 1)) return
+    if (travel < 9) {
       travel = Math.hypot(event.clientX - x, event.clientY - y)
       if (travel < 9) return
       board.setPointerCapture(event.pointerId)
       dragged = true
     }
     if (!board.hasPointerCapture(event.pointerId)) return
-    camera.pan((event.clientX - x) / board.clientWidth, (event.clientY - y) / board.clientHeight, true)
+    following = -1
+    if (turning) camera.spin(prefs.view, (2 * (x - event.clientX)) / board.clientWidth)
+    else camera.pan((event.clientX - x) / board.clientWidth, (event.clientY - y) / board.clientHeight, true)
     x = event.clientX
     y = event.clientY
-    camera.frame(prefs.view)
+    if (!turning) camera.frame(prefs.view)
+    drawTrail()
     if (tactical) restick(tactical, true)
     spreadLabels()
     view.resize()

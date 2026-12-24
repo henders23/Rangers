@@ -496,10 +496,17 @@ function biped(u: Unit, kit: Kit, folder: string) {
         // Shorter arms take the handguard further back.
         if (s > 0 && !reload.hold) {
           const span = (rest(armName, elbow).length() + rest(elbow, hand).length()) * 0.985
-          for (let i = 0; i < 12 && wrist.distanceTo(spot[armName]) > span; i++) {
-            local.z -= fore.z * 0.07
-            target.copy(local).applyQuaternion(barrel).add(grip)
+          const far = (back: number) => {
+            target.set(local.x, local.y, local.z - fore.z * back).applyQuaternion(barrel).add(grip)
             wrist = place()
+            return wrist.distanceTo(spot[armName]) > span
+          }
+          if (far(0)) {
+            let near = 0.07
+            while (near < 0.84 && far(near)) near += 0.07
+            // Exactly as far as it has to go, or the hand ticks along the gun as they move.
+            for (let i = 0, step = 0.035; i < 6; i++, step /= 2) near += far(near - step) ? 0 : -step
+            far(near)
           }
         }
       }
