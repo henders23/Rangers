@@ -278,6 +278,8 @@ export function fight(g: Campaign, id: string): Battle {
     e.bite = 1
   }
   const { plan, ledger, choice } = g.tale!, side = friends[id]?.filter((f) => !f.owed || f.owed === choice)
+  // The more of a fleet you've got behind you, the harder their biggest one comes at you.
+  if (id === 'tale-black' && choice === 'stayed' && ledger === 'leaked' && g.level.shield) b.enemies[0].bite = 2
   // Half their captains have read it, and their hearts aren't in it.
   if (ledger === 'leaked' && jobById(id).story && g.tale!.mission === 6) for (const e of b.enemies) e.hp = Math.round(e.hp * 0.8)
   if (plan === 'limp' && id === 'tale-convoy') b.enemies[0].hp = Math.round(b.enemies[0].hp * 0.75)

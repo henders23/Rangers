@@ -489,3 +489,9 @@ test('four of them only fight for you if you did their job', () => {
     assert.ok(!boarders(skipped.tale!).includes(who) && !jobs(skipped).some((j) => j.id === id))
   }
 })
+
+test('the last fight of Act 2 hits harder when you’ve got everybody behind you', () => {
+  const lead = (choice: 'stayed' | 'left', past: Past) => fight(later(6, choice, past), 'tale-black').enemies[0].bite
+  assert.equal(lead('stayed', {}), 2)
+  assert.equal(lead('left', { ledger: 'sold' }), 1)
+})
