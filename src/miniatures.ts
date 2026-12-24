@@ -588,7 +588,7 @@ function parcel() {
   const load = new T.Group()
   const piece = (w: number, h: number, d: number, color: number) => {
     const mesh = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshStandardMaterial({ color, roughness: 0.7, metalness: 0.2 }))
-    mesh.position.set(0, 0, -0.16)
+    mesh.position.set(0, -0.14, -0.05)
     load.add(mesh)
   }
   piece(0.44, 0.3, 0.2, 0xd4622a)

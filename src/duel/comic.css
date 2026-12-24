@@ -142,3 +142,15 @@ footer button:disabled{color:#aebac0;background:#303d45;box-shadow:0 0 0 1px #64
 #warning{transform-origin:left;transition:transform 85ms linear}
 #battle:not(.running) :is(.charge i,#warning){transition:none}
 #hulls,#vents,#tracer,#console,.telemetry{will-change:transform}
+
+/* The Coyotes' version. The same controls on older, rustier plate. */
+:host(.grit){--bone:#ebdfc4;--amber:#f0b23a;--metal:#6b6252}
+:host(.grit) :is(.ours,.theirs b){font-family:'Saira Stencil One',Impact,sans-serif;font-weight:400;font-style:normal;letter-spacing:1px}
+:host(.grit) .theirs{background:#c9481f;color:#f7ead0}
+:host(.grit) .steel{background:linear-gradient(#b8ab91,#5d5342 4%,#a99a7e 5%,#423b30 9%,#2b2721 63%,#6f6451 96%,#1f1b16)}
+:host(.grit) .dash{background:repeating-linear-gradient(-45deg,#f0b23a 0 10px,#16130e 10px 20px) 0 0/100% 5px no-repeat,radial-gradient(ellipse at 0 100%,#8a3d1a80,transparent 40%),radial-gradient(ellipse at 100% 0,#7a351977,transparent 35%),linear-gradient(#1b1814,#38322a,#1d1a15)}
+:host(.grit) :is(.weapon:not(.loaded),.gauges){border-color:#7d7260;background:radial-gradient(ellipse at 100% 100%,#8a3d1a66,transparent 45%),linear-gradient(145deg,#39342c,#1b1814 69%,#2a261f)}
+:host(.grit) .telemetry:not(.hostile){background:linear-gradient(120deg,#3a342bea,#1a1713e8 74%)}
+:host(.grit) nav button{background:#1e1b16e8;border-color:#7d7260}
+:host(.grit) #orders{background:radial-gradient(ellipse at 0 100%,#8a3d1a66,transparent 40%),linear-gradient(#38322a,#1b1814);box-shadow:inset 0 0 0 2px #7d7260}
+:host(.grit) #orders button:not(.active):not(:hover){background:#26221c;border-color:#94886f}

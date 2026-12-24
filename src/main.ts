@@ -1647,17 +1647,16 @@ function titleScreen() {
   const strip = `<div class="actStrip" aria-hidden="true">${chapters.map((_, i) => '<span>' + [1, 2, 3].map((k) => '<i class="' + (i * 3 + k <= reached ? 'done' : i * 3 + k === reached + 1 ? 'now' : '') + '"></i>').join('') + '</span>').join('')}</div>`
   return `<div class="sheet cover${underway ? ' saved' : ''}${titled ? ' seen' : ''}">
     <img src="${art('cover')}" alt="Brack leads Hask, Grist and Teller out of a burning wreck">
-    <h1><span>The Coyotes</span> <b>of Kestrel <i>9</i></b></h1><p class="cap strapline">The Meridian campaign</p>
+    <h1><span>The Coyotes</span> <b>of Kestrel <i>9</i></b></h1>
     <nav aria-label="Main menu">
-    ${btn('coyotes', '<span>' + (tale ? 'Back to the Coyotes' : 'The Coyotes: Mission 1') + '<small>' + (tale ? 'The Dead-Zone Contract · Day ' + tale.day : 'The new story. A playable sample.') + '</small></span>', 'lead')}
-    ${tale ? btn('coyotesNew', 'Start Mission 1 again') : ''}
-    ${underway ? btn('continue', `<span>The Meridian campaign<small>${next ? 'Act ' + numerals[act - 1] + ' · ' + next.title : g.finale ? 'Campaign complete' : 'A decision is waiting'}</small><small>Day ${day()} · ${ports[g.port]} · ${names[reputationName(g.conduct)][0]}</small>${strip}</span>`) : ''}
-    ${btn('confirm', '<span>New Meridian campaign' + (underway ? '' : '<small>Five acts. Fifteen missions. Take command of Kestrel 9.</small>') + '</span>')}
-    ${btn('training', '<span>Training' + (underway || (prefs.ship && prefs.squad) ? '' : '<small>Learn to fight, on foot and in the ship</small>') + '</span>')}
+    ${btn('coyotes', '<span>' + (tale ? 'Continue' : 'Mission 1') + '<small>The Dead-Zone Contract' + (tale ? ' · Day ' + tale.day : '') + '</small></span>', 'lead')}
+    ${tale ? btn('coyotesNew', 'Start again') : ''}
+    ${underway ? btn('continue', `<span>The old campaign<small>${next ? 'Act ' + numerals[act - 1] + ' · ' + next.title : g.finale ? 'Campaign complete' : 'A decision is waiting'}</small><small>Day ${day()} · ${ports[g.port]} · ${names[reputationName(g.conduct)][0]}</small>${strip}</span>`) : ''}
+    ${btn('confirm', '<span>' + (underway ? 'Start the old campaign again' : 'The old campaign') + '</span>')}
+    ${btn('training', '<span>Training' + (tale || underway || (prefs.ship && prefs.squad) ? '' : '<small>Learn to fight, on foot and in the ship</small>') + '</span>')}
     ${underway ? btn('opening', 'Read the opening') : ''}
     ${btn('settings', 'Settings')}
     </nav>
-    <p class="cap bringHome">Page one: bring them home.</p><p class="cap rust takers">Page nine: whoever took them.</p>
     <footer>${btn('audio', icon(prefs.sound ? Volume2 : VolumeX) + (prefs.sound ? 'Sound on' : 'Sound off'))}</footer>
   </div>`
 }
@@ -1857,7 +1856,7 @@ function modal() {
     case 'afresh':
       return (
         title('Start Mission 1 again?', 'The Coyotes') +
-        '<p class="warning">This replaces your saved Mission 1. The Meridian campaign isn’t touched.</p>' +
+        '<p class="warning">This replaces your saved Mission 1. The old campaign isn’t touched.</p>' +
         btn('coyotesAgain', 'Start again ' + icon(ArrowRight), 'primary full') +
         btn('', 'Cancel', 'secondary full')
       )
@@ -2365,7 +2364,7 @@ function renderBattle(b: Battle) {
     fighting = b
     squadron = false
     installBattery(b)
-    ui.innerHTML = '<div class="fight encounter"><div id="gunnery"></div><div class="interruptions"></div></div>'
+    ui.innerHTML = '<div class="fight encounter"><div id="gunnery"' + (g.tale && !tutor ? ' class="grit"' : '') + '></div><div class="interruptions"></div></div>'
     consoleView = mountBridge(ui.querySelector<HTMLElement>('#gunnery')!, {
       b,
       plates: tutor ? [] : g.plates,
