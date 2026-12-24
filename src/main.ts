@@ -3952,10 +3952,12 @@ ui.addEventListener('pointerdown', (e) => {
     view.resize()
   }
 })
+// Clicks on the artwork reach the canvas, not the interface, and still have to
+// start the title song. Capturing runs this before any button plays its sound.
+addEventListener('click', () => audio.unlock(), true)
 ui.addEventListener('click', (e) => {
   const el = e.target as HTMLElement
   const button = el.closest<HTMLButtonElement>('[data-act]')
-  audio.unlock()
   if (dragged) {
     dragged = false
     return

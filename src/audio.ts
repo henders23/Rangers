@@ -52,11 +52,12 @@ function ramp(node: GainNode, value: number, seconds: number) {
   node.gain.linearRampToValueAtTime(value, now + seconds)
 }
 
+const musicLevel = () => (settings.sound ? (settings.music / 100) ** 1.5 * 0.9 : 0)
 export function configure(next: typeof settings) {
   settings = { sound: next.sound, volume: next.volume, music: next.music }
   if (!context) return
   ramp(effectBus, settings.sound ? (settings.volume / 100) ** 1.5 * 1.5 : 0, 0.05)
-  ramp(musicBus, settings.sound ? (settings.music / 100) ** 1.5 * 0.9 : 0, 0.15)
+  ramp(musicBus, musicLevel(), 0.15)
   score()
 }
 
@@ -73,7 +74,9 @@ export function unlock(preload: readonly Effect[] = effects) {
     effectBus = context.createGain()
     musicBus = context.createGain()
     duck = context.createGain()
-    effectBus.gain.value = musicBus.gain.value = 0
+    effectBus.gain.value = 0
+    // Nothing is playing yet, so there's no need to ease the first beat in.
+    musicBus.gain.value = musicLevel()
     effectBus.connect(limiter)
     musicBus.connect(duck).connect(limiter)
     configure(settings)
@@ -142,6 +145,9 @@ export function preloadVoices(rangers: number[]) {
 }
 
 const overlap = 4
+// The title song is cut to open on its first big hit and to close on a ringing
+// chord, so it starts at full level and plays to the end before it repeats.
+const uncut: Track[] = ['title']
 function begin(track: Track, fade: number) {
   const ctx = context!
   const element = new Audio(url('music-' + track))
@@ -150,15 +156,21 @@ function begin(track: Track, fade: number) {
   gain.gain.value = 0
   ctx.createMediaElementSource(element).connect(gain).connect(musicBus)
   const voice = { element, gain, track }
-  // Recordings end on a fade. Bring in the next pass underneath it.
-  element.ontimeupdate = () => {
-    if (playing === voice && element.duration - element.currentTime < overlap) begin(track, overlap / 2)
+  const whole = uncut.includes(track)
+  // Other recordings end on a fade. Bring in the next pass underneath it.
+  if (!whole)
+    element.ontimeupdate = () => {
+      if (playing === voice && element.duration - element.currentTime < overlap) begin(track, overlap / 2)
+    }
+  element.onended = () => {
+    if (playing === voice) begin(track, 0)
+    release(voice)
   }
-  element.onended = () => release(voice)
   element.play().catch(() => {
     if (playing === voice) playing = undefined
   })
-  ramp(gain, 1, fade)
+  if (whole) gain.gain.value = 1
+  else ramp(gain, 1, fade)
   playing = voice
 }
 function release(voice: Voice) {
