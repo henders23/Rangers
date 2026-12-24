@@ -328,6 +328,7 @@ const prefs = preferences()
 const keyName = (k: Action) => keyLabel(prefs.keys[k])
 let incoming: Campaign | undefined, binding: Action | undefined
 const trial = Object.keys(wingmates).find((id) => id === new URLSearchParams(location.search).get('fight')) ?? ''
+const skip = new URLSearchParams(location.search).get('act') === '2'
 let g = restore()
 // The old campaign waits here while the new one's being played.
 let shelved: Campaign | undefined
@@ -426,7 +427,7 @@ function feedback(msg: string) {
 }
 function save() {
   // Nothing that happens in a drill is written down.
-  if (tutor || trial) return
+  if (tutor || trial || skip) return
   // Browsing the title menu must not create or replace a campaign.
   if (stage === 'title' && !underway) return
   try {
@@ -4349,6 +4350,16 @@ if (trial) {
   stage = ''
   mission = jobById(trial)
   battle = fight(g, trial)
+} else if (skip) {
+  // ?act=2 starts at Mission 4 with an ordinary crew, and leaves your saves alone too.
+  g = newTale(Math.floor(Math.random() * 4294967296))
+  Object.assign(g.tale!, { mission: 4, box: 'sold', choice: 'stayed' })
+  Object.assign(g.level, { armor: 1, guns: 1, shield: 1 })
+  g.hull = maxHull(g)
+  g.credits = 900
+  g.day = 14
+  for (const m of g.roster.members) if (m.hired) Object.assign(m, { xp: 70, rank: eligible({ ...m, xp: 70 }) })
+  stage = ''
 }
 render()
 requestAnimationFrame(frame)
