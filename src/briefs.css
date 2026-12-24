@@ -3,7 +3,7 @@
   position: absolute;
   inset: 0 0 auto;
   aspect-ratio: 1500 / 821;
-  background: radial-gradient(circle at 48% 30%, #2f5d7a, #142b3d 55%);
+  background: radial-gradient(circle at 26% 27%, #3f7ea3, transparent 26%), radial-gradient(circle at 50% 30%, #2c5f80, #0d1f2e 62%);
 }
 .strip.brief .wall > .bridge {
   position: absolute;
@@ -13,9 +13,9 @@
 }
 .strip.brief .wall > .planet {
   position: absolute;
-  left: 16%;
-  top: 8%;
-  width: 19%;
+  left: 14.5%;
+  top: 7%;
+  width: 24%;
   height: auto;
   aspect-ratio: 1;
   object-fit: contain;
@@ -35,8 +35,9 @@
   width: 27%;
   height: 58.6%;
   overflow: hidden;
-  border: solid #10202c;
-  border-width: 0 calc(var(--u) * 4);
+  border: solid #7fc4ea;
+  border-width: 0 calc(var(--u) * 3);
+  box-shadow: 0 0 calc(var(--u) * 60) #6fc0ee66;
 }
 .strip.brief .caller img {
   position: absolute;
@@ -61,7 +62,7 @@
 .brief .wall > i {
   position: absolute;
   inset: 0;
-  background: repeating-linear-gradient(#9fd4ff2e 0 1px, transparent 1px calc(var(--u) * 9)), #2a6d9e38;
+  background: repeating-linear-gradient(#9fd4ff2e 0 1px, transparent 1px calc(var(--u) * 9)), radial-gradient(ellipse at 50% 28%, #2a6d9e1f, #06121c80 78%);
 }
 .brief .docket {
   position: absolute;

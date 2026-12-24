@@ -179,10 +179,21 @@ export const thirtyTwo: Beat[] = [
 ]
 
 export const u = (n: number) => `calc(var(--u) * ${n})`
+// A tail as a letterer would ink it: narrow where it leaves the balloon, bent a little, and stopping short of the mouth.
+export function flick([a, b, tip]: [Point, Point, Point]) {
+  const mid: Point = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], dx = tip[0] - mid[0], dy = tip[1] - mid[1], long = Math.hypot(dx, dy)
+  const reach = long > 260 ? 0.86 : 1, end: Point = [mid[0] + dx * reach, mid[1] + dy * reach]
+  // Whichever side the mouth is, it bends the same way as the head it's pointing at.
+  const bend = Math.min(16, long * 0.07) * (dx < 0 ? -1 : 1), wide = Math.min(1, 34 / Math.hypot(a[0] - b[0], a[1] - b[1]))
+  const foot = ([x, y]: Point): Point => [mid[0] + (x - mid[0]) * wide, mid[1] + (y - mid[1]) * wide]
+  const knee = ([x, y]: Point): Point => [(x + end[0]) / 2 - (dy / long) * bend, (y + end[1]) / 2 + (dx / long) * bend]
+  const [p, q] = [foot(a), foot(b)], at = (...points: Point[]) => points.map((n) => n.map((v) => v.toFixed(1)).join()).join(' ')
+  return `M${at(p)}Q${at(knee(p), end)}Q${at(knee(q), q)}Z`
+}
 // The panels up to this one are inked. The rest are still pencil.
 // Lines arrive in the order they are said.
 export const utter = (s: Speech, n: number) => `<div class="utter" style="--beat:${(0.35 + n * 1.1).toFixed(2)}s">
-        ${s.tail ? `<svg viewBox="0 0 1600 900" aria-hidden="true"><polygon points="${s.tail.map((p) => p.join()).join(' ')}"/></svg>` : ''}
+        ${s.tail ? `<svg viewBox="0 0 1600 900" aria-hidden="true"><path d="${flick(s.tail)}"/></svg>` : ''}
         <p class="speech ${s.kind ?? ''}" style="left:${u(s.at[0])};top:${u(s.at[1])};width:${u(s.width)}">${s.text}</p></div>`
 export function speechPage(panels: Panel[], chapter: number, tools: string) {
   return `<div class="sheet strip spoken${panels.length === 1 ? ' whole' : ''}"><div class="page">${panels.map(({ art, alt, box: [x, y, w, h], speech, focus }, i) => {

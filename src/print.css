@@ -644,3 +644,81 @@ body:not(.contrast)
 #ui .encounter:has(#gunnery[inert]) .radio {
   display: none;
 }
+
+/* The comic pages and the screens aboard bring their own dots, printed under the lettering. */
+#ui:has(> :is(.sheet, .aboard)):after {
+  background: none;
+}
+
+/* A panel over a page is cut from the same stock as the page: ink, bone and one yellow. */
+#ui .scrim.over {
+  background: #0d0d12cc;
+}
+body:not(.contrast) #ui .scrim.over > .panel {
+  background: #0d0d12;
+  border: 3px solid #f6e9ca;
+  box-shadow: 0 0 0 3px #0d0d12, 9px 9px 0 3px var(--flame);
+}
+#ui .scrim.over > .panel:before {
+  display: none;
+}
+#ui .scrim.over .panelHead h2 {
+  color: var(--caption);
+  font-size: 44px;
+}
+#ui .scrim.over .panel :is(.primary, .secondary, .close, .shortcut):not(.selected) {
+  background: #2f2b26;
+  border: 2px solid #0d0d12;
+  color: var(--paper);
+  box-shadow: none;
+  font: 400 17px/1.2 var(--letter);
+  letter-spacing: 0.02em;
+}
+#ui .scrim.over .panel .primary {
+  background: var(--flame);
+  color: #0d0d12;
+}
+#ui .scrim.over .panel :is(.primary, .secondary, .close, .shortcut):hover:not(:disabled) {
+  background: var(--caption) !important;
+  color: #0d0d12 !important;
+}
+#ui .scrim.over .shortcut:hover kbd {
+  color: inherit;
+}
+#ui .scrim.over .mix {
+  font: italic 700 17px/1.2 var(--speech);
+}
+#ui .scrim.over .mix output {
+  font: 400 16px var(--letter);
+}
+#ui .scrim.over .mix input {
+  appearance: none;
+  height: 12px;
+  background: #2f2b26;
+  border: 2px solid var(--paper);
+}
+#ui .scrim.over .mix input::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 28px;
+  background: var(--caption);
+  border: 3px solid #0d0d12;
+  outline: 2px solid var(--paper);
+}
+#ui .scrim.over .mix input::-moz-range-thumb {
+  width: 14px;
+  height: 26px;
+  border: 3px solid #0d0d12;
+  border-radius: 0;
+  background: var(--caption);
+}
+#ui .scrim.over > .panel {
+  zoom: clamp(1, calc(100vh / 900px), 1.6);
+  max-height: calc((100dvh - 90px) / clamp(1, calc(100vh / 900px), 1.6));
+}
+#ui .scrim.over .prefs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#ui .scrim.over .prefs button {
+  white-space: normal;
+}

@@ -1584,7 +1584,7 @@ function settings() {
   const toggle = (id: string, label: string, value: string) =>
     btn(id, label + ' · ' + value, 'secondary full')
   return (
-    title('Settings', g.tale ? 'Kestrel 9' : 'Ranger systems') +
+    title('Settings', 'Kestrel 9') +
     `<div class="prefs">
  ${toggle('light', 'Graphics', prefs.light ? 'Laptop' : 'High')}
  ${toggle('still', 'Motion', prefs.still ? 'Reduced' : 'System')}
@@ -1604,7 +1604,7 @@ function settings() {
 }
 function controls() {
   return (
-    title('Controls', g.tale ? 'Kestrel 9' : 'Command menu') +
+    title('Controls', 'Kestrel 9') +
     (g.tale ? '<p>Click one, then press the key you want.</p>' : '<p>Click an action, then press a letter, number or Space. Assigning a key already in use swaps the two keys. Escape cancels.</p>') +
     '<div class="prefs">' +
     actions
@@ -2226,11 +2226,13 @@ function redraw() {
     // Pressing something on a page keeps your place on it. A new page starts at the top.
     const leaf = [g.tale.step, !!g.tale.news, place.tab, place.talk, place.muster?.job, place.tab === 'lockers' && selectedRanger].join()
     const top = leaf === lastLeaf ? ui.querySelector('.aboard')?.scrollTop ?? 0 : 0
+    const turned = leaf !== lastLeaf
     lastLeaf = leaf
     warm(coming(g))
     ui.innerHTML = aboard(g, place, selectedRanger, { btn, art: (name) => name.startsWith('/') ? name : art(name), gear: icon(Settings) }) +
       (panel ? `<div class="scrim over"><section class="panel">${modal()}</section></div>` : '')
     ui.querySelector('.aboard')?.scrollTo(0, top)
+    if (turned) ui.querySelector('.aboard')?.classList.add('turned')
     return
   }
   if (panel === 'explore' || panel === 'research') {
