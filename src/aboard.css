@@ -520,9 +520,27 @@
 .aboard .people b {
   font: 400 max(15px, calc(var(--u) * 18)) / 1.2 var(--head);
   text-transform: uppercase;
+  white-space: nowrap;
 }
 .people i {
   margin: 0 8px 0 auto;
+}
+/* With everybody aboard, each of them gets a bit less of the row. */
+.people:has(button:nth-child(10)) {
+  gap: calc(var(--u) * 4);
+}
+.aboard .people:has(button:nth-child(10)) button {
+  gap: 5px;
+}
+.aboard .people:has(button:nth-child(10)) .mug {
+  width: calc(var(--u) * 28);
+  height: calc(var(--u) * 28);
+}
+.aboard .people:has(button:nth-child(10)) b {
+  font-size: max(13px, calc(var(--u) * 14));
+}
+.people:has(button:nth-child(10)) i {
+  margin-right: 3px;
 }
 .aboard .people button:is(.on, :hover) {
   background: var(--yellow);

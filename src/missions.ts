@@ -11,7 +11,7 @@ import * as later from './missions456.ts'
 // fights, the pages after them, and the jobs and conversations in the gaps.
 // Missions 4 to 6 are in missions456.ts, and join the lists here.
 // What it all does is in tale.ts. How it's laid out is in aboard.ts.
-const Brack = 0, Hask = 1, Teller = 2, Grist = 3, Sira = 4, AX4 = 5, Dutch = 6, Juno = 9, Moth = 10
+const Brack = 0, Hask = 1, Teller = 2, Grist = 3, Sira = 4, AX4 = 5, Dutch = 6, Ossa = 7, Juno = 9, Moth = 10
 
 // Each mission runs the same way: a council, a fight, another fight, then home.
 // Some of them stop for a decision on the way.
@@ -47,7 +47,7 @@ export const chapters: Record<number, Chapter> = {
     title: 'Quiet on the Ridge', gist: 'There’s one place on Vance’s slate. Post Forty.', first: 'tale-post', second: 'tale-chase',
     council: 'Listening Post 40 is under the ice. The lights are on, and nobody’s answering.',
     picture: 'scene-signal', plans: ['bag', 'knock', 'look'],
-    gap: { name: 'The dark', title: 'Something out there', picture: 'scene-scout', go: 'Run for it', text: 'It’s sitting between you and the way home.', ship: true, tip: 'Nothing you’ve got will hurt it. Stay alive for <b>80 seconds</b>.' },
+    gap: { name: 'The dark', title: 'Something out there', picture: 'scene-scout', go: 'Run for it', text: 'It’s sitting between you and the way home.', ship: true, tip: 'Nothing you’ve got will hurt it. Stay alive for <b>two and a half minutes</b>.' },
   },
   ...later.chapters,
 }
@@ -152,7 +152,7 @@ export const councils: Record<string, Plan> = {
   greet: {
     who: Hask, title: 'Say hello first',
     line: 'They are Krell. I will greet them in the old form. They have to answer it.',
-    gain: 'Enemy guns start 5 seconds late', cost: 'Your missiles load late',
+    gain: 'Enemy guns start 10 seconds late', cost: 'Your missiles load late',
     minds: [Dutch, 'And if they weren’t brought up properly?'],
     after: 'The old form takes four minutes. Both ships say all of it.',
   },
@@ -218,7 +218,7 @@ export const friends: Record<string, Friend[]> = {
 }
 export const storyDecks: Record<string, StoryPlan> = {
   ...later.storyDecks,
-  'tale-prow': 'prow', 'tale-post': 'post', 'tale-letters': 'letters', 'tale-vow': 'vow', 'tale-hush': 'hush', 'tale-kit': 'kit',
+  'tale-prow': 'prow', 'tale-post': 'post', 'tale-letters': 'letters', 'tale-vow': 'vow', 'tale-ring': 'ring', 'tale-hush': 'hush', 'tale-kit': 'kit',
 }
 // How long you have to stay alive in front of something you can't hurt.
 export const pulsar = 80
@@ -264,15 +264,22 @@ export const moreJobs: Record<string, Job> = {
     report: 'It’s done. Nobody said much on the way back.',
     thanks: 'He did not remember me. I have decided that I do not mind.',
   },
+  'tale-ring': {
+    ...base, id: 'tale-ring', title: 'Second Place', location: 'A regimental ring', reward: 250, who: Ossa, joins: Ossa, kind: 'Ossa asks', art: 'scene-bounty',
+    gist: 'Ossa’s old regiment has a new champion. Beat him.',
+    ask: 'He is telling people that he beat me. I am not allowed in the ring. You are.',
+    minds: [Dutch, 'Did he beat you, love?'], gain: '',
+    thanks: 'He now says that he did not beat me. May I have a locker?',
+  },
   // After Mission 3.
   'tale-hush': {
-    ...base, id: 'tale-hush', title: 'Say It Again', location: 'Synth relay mast', reward: 600, who: AX4, kind: 'Paid work', art: 'scene-relay',
+    ...base, id: 'tale-hush', title: 'Say It Again', location: 'Synth relay mast', reward: 600, who: AX4, joins: AX4, kind: 'Paid work', art: 'scene-relay',
     gist: 'Turn off a Synth mast that keeps saying your name.',
     ask: 'A Synth mast is transmitting our name. Nobody ordered it to. I would like it off.',
     briefing: 'Two relays, one on each deck. Then stay alive for two rounds.',
     minds: [Moth, 'What’s it saying about us?'], gain: 'Money. The Synths want it off as well.',
     report: 'It said “Kestrel 9” once more after the power went.',
-    thanks: 'There were thirty-one other names in it. All of those ships are gone.',
+    thanks: 'There were thirty-one other names in it. I would like to come with you now.',
   },
   'tale-water': {
     ...base, id: 'tale-water', title: 'The Water Run', location: 'The Halfway lane', reward: 750, enemies: ['machine', 'raider', 'raider'], looks: ['synth-harrower', 'synth-salvager', 'synth-salvager'],
@@ -296,7 +303,7 @@ export const moreJobs: Record<string, Job> = {
 }
 // What's on the wall in each gap. One for the squad, one for the ship, and one that's somebody's own.
 export const boards: Record<number, (choice: string) => string[]> = {
-  2: (choice) => ['tale-letters', choice === 'stayed' ? 'tale-safe' : 'tale-claim', 'tale-vow'],
+  2: (choice) => ['tale-letters', choice === 'stayed' ? 'tale-safe' : 'tale-claim', 'tale-vow', 'tale-ring'],
   3: () => ['tale-hush', 'tale-water', 'tale-kit'],
   ...later.boards,
 }
@@ -337,7 +344,7 @@ export type Gap = { order: (string | number)[]; done: Record<number, string>; sc
 export const talks: Record<number, Gap> = {
   ...later.talks,
   2: {
-    order: ['supper', Juno, Dutch, Hask], done: { [Hask]: 'tale-vow' },
+    order: ['supper', Juno, Ossa, Dutch, Hask], done: { [Hask]: 'tale-vow', [Ossa]: 'tale-ring' },
     scenes: {
       supper: ({ choice }) => choice === 'stayed' ? {
         lines: [[Moth, 'There’s nine more for supper. We’ve run out of chairs.'], [Dutch, 'Sit on the floor, love. It’s good for you.'], [Hask, 'Sarro has asked who is in charge of the salt.']],
@@ -359,6 +366,13 @@ export const talks: Record<number, Gap> = {
           { say: 'Keep working on the rest.', back: [[Juno, 'I’ll need somewhere quiet. Have we got somewhere quiet?'], [AX4, 'No.']] },
         ],
       }),
+      [Ossa]: () => ({
+        lines: [[Moth, 'Is it true you were a champion?'], [Ossa, 'I have been asked never to say so.'], [Moth, 'So that’s a yes.']],
+        replies: [
+          { say: 'Why did you stop?', back: [[Ossa, 'I won eleven. They asked me to lose the twelfth.']] },
+          { say: 'I could use somebody with a sword.', back: [[Ossa, 'I have some business to finish first. It is on the wall.']] },
+        ],
+      }),
       [Dutch]: () => ({
         lines: [[Dutch, 'So who was he, this Vance?'], [Moth, 'Did he really drag you out of a fire?']],
         replies: [
@@ -376,7 +390,7 @@ export const talks: Record<number, Gap> = {
     },
   },
   3: {
-    order: ['supper', Sira, Moth, Teller], done: { [Teller]: 'tale-kit' },
+    order: ['supper', Sira, AX4, Moth, Teller], done: { [Teller]: 'tale-kit', [AX4]: 'tale-hush' },
     scenes: {
       supper: () => ({
         lines: [[Moth, 'So who’s the caretaker?'], [Juno, 'Somebody who’s kept a war going for twenty years.'], [Grist, 'It was very polite.']],
@@ -390,6 +404,13 @@ export const talks: Record<number, Gap> = {
         replies: [
           { say: 'Could you find it again?', back: [[Sira, 'Find it? I’ve been trying not to.']] },
           { say: 'You got us out.', back: [[Sira, 'The star got us out. I just stood behind it.']] },
+        ],
+      }),
+      [AX4]: () => ({
+        lines: [[AX4, 'I have guarded your door since I came aboard. Nobody asked me to.'], [Teller, 'We did wonder.'], [AX4, 'I have not had an order for six years. I find that I miss doors.']],
+        replies: [
+          { say: 'I won’t give you orders.', back: [[AX4, 'Good. I would like to be asked.']] },
+          { say: 'Come and guard one with us.', back: [[AX4, 'There is a mast that says our name. Ask me again when it is off.']] },
         ],
       }),
       [Moth]: () => ({

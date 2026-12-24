@@ -35,10 +35,10 @@ export const routes: [string, string][] = [
 export const missionAt: Record<number, string> = { 1: 'reach', 2: 'redline', 3: 'ridge', 4: 'halfway', 5: 'lane', 6: 'anchor' }
 export const jobAt: Record<string, string> = {
   'tale-scrap': 'reach', 'tale-ward': 'reach', 'tale-toll': 'halfway', 'tale-notice': 'halfway', 'tale-haul': 'halfway',
-  'tale-letters': 'redline', 'tale-safe': 'redline', 'tale-claim': 'redline', 'tale-vow': 'palisade',
+  'tale-letters': 'redline', 'tale-safe': 'redline', 'tale-claim': 'redline', 'tale-vow': 'palisade', 'tale-ring': 'palisade',
   'tale-hush': 'lane', 'tale-water': 'halfway', 'tale-kit': 'ridge',
-  'tale-brig': 'virilon', 'tale-fine': 'halfway', 'tale-forty': 'reach',
-  'tale-stock': 'lane', 'tale-repo': 'lane', 'tale-first': 'virilon',
+  'tale-brig': 'virilon', 'tale-fine': 'halfway', 'tale-forty': 'reach', 'tale-chapel': 'halfway',
+  'tale-stock': 'lane', 'tale-repo': 'lane', 'tale-first': 'virilon', 'tale-loader': 'lane',
   'tale-ash': 'halfway', 'tale-bread': 'halfway', 'tale-call': 'ridge',
 }
 // The next piece of the story, or the one you're in the middle of.

@@ -46,9 +46,11 @@ export const taleKey = 'kestrel9-v1'
 const shipped = [0, 1, 2, 3, 6, 10]
 const Brack = 0, Hask = 1, Teller = 2, Grist = 3, Sira = 4, Dutch = 6, Juno = 9, Moth = 10, Yale = 12, Tally = 13, Vohn = 14
 // Yale walks out of Halfway with you. Tally comes off the carrier. Vohn comes aboard after Anchor-Point.
-export function boarders({ mission, step }: Pick<Tale, 'mission' | 'step'>) {
+// Four more will fight for you if you do their job. Leave it on the wall and they stay at their posts.
+export function boarders({ mission, step, done }: Pick<Tale, 'mission' | 'step' | 'done'>) {
   const past = (m: number, steps: Step[]) => mission > m || (mission === m && steps.includes(step))
-  return [...shipped, ...(past(4, ['breach', 'offer', 'home']) ? [Yale] : []), ...(past(5, ['offer', 'home']) ? [Tally] : []), ...(past(6, ['home']) ? [Vohn] : [])]
+  return [...shipped, ...(past(4, ['breach', 'offer', 'home']) ? [Yale] : []), ...(past(5, ['offer', 'home']) ? [Tally] : []), ...(past(6, ['home']) ? [Vohn] : []),
+    ...Object.values(side).flatMap((j) => (j.joins !== undefined && done.includes(j.id) ? [j.joins] : []))]
 }
 // Anybody new gets a locker. They've all done this before, just not for you.
 export function signOn(g: Campaign) {
@@ -102,7 +104,7 @@ export const plans: Record<string, Plan> = {
   cold: {
     who: Sira, title: 'Drift in cold',
     line: 'Engines off, lights off. They’ll take us for another wreck. People do.',
-    gain: 'Enemy guns start 5 seconds late', cost: 'Your shields start 1 down',
+    gain: 'Enemy guns start 10 seconds late', cost: 'Your shields start 1 down',
     minds: [Dutch, 'And when they notice? We’re a wreck with no shields up.'],
     after: 'Kestrel 9 goes dark and drifts in between the dead ships. Something bumps along the hull. Nobody says what.',
   },
@@ -135,6 +137,8 @@ export type Job = Mission & {
   // The line on the wall, and what's said when it's done.
   gist?: string
   thanks?: string
+  // Who comes across with you from then on.
+  joins?: number
 }
 const story: Record<string, Mission> = {
   'tale-ambush': { ...base, id: 'tale-ambush', story: 1, title: 'The Dead-Zone Contract', location: 'The Shattered Reach', enemies: ['machine', 'machine'], reward: 0, briefing: '', report: '' },
@@ -274,6 +278,8 @@ export function fight(g: Campaign, id: string): Battle {
     e.bite = 1
   }
   const { plan, ledger, choice } = g.tale!, side = friends[id]?.filter((f) => !f.owed || f.owed === choice)
+  // The more of a fleet you've got behind you, the harder their biggest one comes at you.
+  if (id === 'tale-black' && choice === 'stayed' && ledger === 'leaked' && g.level.shield) b.enemies[0].bite = 2
   // Half their captains have read it, and their hearts aren't in it.
   if (ledger === 'leaked' && jobById(id).story && g.tale!.mission === 6) for (const e of b.enemies) e.hp = Math.round(e.hp * 0.8)
   if (plan === 'limp' && id === 'tale-convoy') b.enemies[0].hp = Math.round(b.enemies[0].hp * 0.75)

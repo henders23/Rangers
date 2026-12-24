@@ -17,6 +17,8 @@ type Plan = {
   rows: string[]
   // What the squad's told to do, where it isn't what the rules would say.
   goal?: string
+  // What happens when the rounds run out, on a hunt that isn't for somebody with a shuttle.
+  leaves?: string
   // What there is to do twice, where it isn't a relay: the button, the count, and what happens then.
   twice?: { press: string; goal: string; then: string; help: string }
   // The button, on a job with something other than a hostage or a parcel at the gold marker.
@@ -288,6 +290,25 @@ export const setPieces = {
       '...C..C...#....f',
     ],
   },
+  ring: {
+    mode: 'hunt', title: 'Second Place', name: 'Regimental ring', site: 'hangar', force: 'veyri',
+    reward: 0, upper: 10, stairs: [2, 9], briefing: '', report: '',
+    goal: 'Beat the champion', leaves: 'The bout ends', crew: { Blade: 'Second', Cantor: 'The champion', Seeker: 'Referee' }, tier: 0.9,
+    rows: [
+      '..C.......#....e',
+      '.1..C..C..#.C...',
+      '......a.........',
+      '..C.......#..C..',
+      '.2..C##C..#.....',
+      '.....##.....C...',
+      'E.C.......#...b.',
+      '.4..C..C..#.C...',
+      '......X...#.....',
+      '..C.........C.d.',
+      '.3..C..c..#.....',
+      '..C.......#....f',
+    ],
+  },
   // After Mission 3.
   hush: {
     mode: 'sabotage', title: 'Say It Again', name: 'Relay mast', site: 'station', force: 'machine',
@@ -385,6 +406,26 @@ export const setPieces = {
       '......C...#.C..f',
     ],
   },
+  chapel: {
+    mode: 'sabotage', title: 'Last Service', name: 'Chapel ship', site: 'station', force: 'security',
+    reward: 0, upper: 10, stairs: [2, 9], briefing: '', report: '', tier: 1.9,
+    crew: { Hunter: 'Usher', Marksman: 'Candle', Sentinel: 'Verger' },
+    twice: { press: 'Turn it off', goal: 'Turn off speaker', then: 'The service ends in', help: 'Turn off both gold speakers, each from its own level. Cyan stairs lead up.' },
+    rows: [
+      '...C.C.C..#....e',
+      '.1........#.C...',
+      '...C.C.C.....!..',
+      '......a.........',
+      '.2.C.C.C..##D##.',
+      '..........#...b.',
+      'E..C.C.CM.#.C...',
+      '.4.....~~.#.....',
+      '...C.C.C..##D##.',
+      '.......*....C.d.',
+      '.3.C.C.c........',
+      '...X......#....f',
+    ],
+  },
   // Mission 5. The gravity goes here as well. The clerk hasn't noticed.
   carrier: {
     mode: 'hostage', title: 'Baiting the Bear', name: 'Carriage Paid', site: 'station', force: 'machine',
@@ -423,6 +464,25 @@ export const setPieces = {
       '.C....M.C.......',
       '.3.CC.~~c..#.Cd.',
       '...X..~....#...f',
+    ],
+  },
+  loader: {
+    mode: 'hostage', title: 'Serial 87', name: 'Freighter, hold six', site: 'wreck', force: 'machine',
+    reward: 0, upper: 11, stairs: [2, 8], briefing: '', report: '',
+    goal: 'Find the loader', press: 'Say hello', fetch: 'the loader', crew: { Titan: 'Hold crane', Conductor: 'Foreman', Marksman: 'Scanner', Sentinel: 'Packer' }, tier: 1.6,
+    rows: [
+      '..CC..CC...#...e',
+      '.1.........#.C..',
+      '..CC..CC........',
+      '......a....#..b.',
+      '.2CC..CC...##D##',
+      '...........#....',
+      'E..C.CC..C.#..*.',
+      '.4.........#....',
+      '..CC..CC......C.',
+      '...........##D##',
+      '.3CC..Cc...#..d.',
+      '...........#...f',
     ],
   },
   first: {
