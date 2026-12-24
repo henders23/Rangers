@@ -9,7 +9,7 @@ import { chapters, comics, decisions, pulsar } from '../src/missions.ts'
 import { stand } from '../src/missions1012.ts'
 import { outcome } from '../src/battle.ts'
 import { beats } from '../src/radio.ts'
-import { assign, available, boarders, broke, canGo, canSail, comeHome, decide, fight, jobs, land, newTale, party, pickTeam, read, sail, signOn, swap, taleKey, unread } from '../src/tale.ts'
+import { assign, available, boarders, broke, canGo, canSail, comeHome, decide, fight, jobs, land, mood, newTale, party, pickTeam, read, sail, signOn, swap, taleKey, unread } from '../src/tale.ts'
 import { profiles } from '../src/roster.ts'
 import { talkers } from '../src/mess.ts'
 import { dice, duel, sortie, walk } from './coyotes.ts'
@@ -63,6 +63,14 @@ test('Mission 1 runs from the table to the mess, one checkpoint at a time', () =
   assert.equal(g.tale!.step, 'home')
   decide(g, 'sold')
   assert.equal(g.tale!.box, 'opened', 'you can’t sell it twice')
+})
+
+test('the music tightens for a decision and eases once the job’s done', () => {
+  const t = structuredClone(newTale().tale!)
+  assert.equal(mood(t), 'reckoning')
+  assert.equal(mood({ ...t, step: 'offer' }), 'reckoning')
+  assert.equal(mood({ ...t, step: 'home' }), 'bridge')
+  assert.equal(mood({ ...t, step: 'home', mission: Object.keys(chapters).length }), 'title')
 })
 
 test('selling the box pays, and opening it makes an enemy', () => {
