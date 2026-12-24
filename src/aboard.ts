@@ -1,9 +1,10 @@
 import { maxHull, upgrades, type Campaign, type Upgrade } from './campaign.ts'
 import { ransom } from './conduct.ts'
-import { folk, lockers, quip, scene, waiting, type Line } from './mess.ts'
+import { folk, lockers, quip, scene, topic, waiting, type Line } from './mess.ts'
 import { equipment, kit, profiles, ranks, recovery, stats } from './roster.ts'
 import { weapons } from './soldierMotion.ts'
-import { boarders, effects, jobs, offer, party, plans, refit, sideJob, top, type Job } from './tale.ts'
+import { aftermath, chapters, choices as ninety, last, setbacks, type Told } from './missions.ts'
+import { boarders, boons, canSail, effects, jobs, offer, party, plans, refit, sideJob, top, type Job } from './tale.ts'
 import { choices, injuries, talentInfo } from './training.ts'
 import { signatures } from './signature.ts'
 
@@ -19,7 +20,7 @@ type Tools = {
 export const start = (): Place => ({ tab: '', talk: -1, said: -1, item: '' })
 const plain = (text: string) => text.replace('maximum HP', 'health').replaceAll('HP', 'health')
 const cr = (n: number) => n.toLocaleString('en-GB') + ' CR'
-const Brack = 0, Teller = 2, Grist = 3, Juno = 9
+const Brack = 0, Teller = 2, Juno = 9
 const called = (id: number) => (id ? profiles[id].name : 'Captain Brack')
 
 export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear }: Tools) {
@@ -31,12 +32,13 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
   const head = (text: string) => `<h1 class="head">${text}</h1>`
   const shot = (picture: string, inside: string, cls = '') => `<section class="shot ${cls}">${picture}${inside}</section>`
   // One frame: a face, a balloon and a name.
-  const frame = ([who, line]: Line, tag = called(who)) => shot(image('who' + who, 'm' + who), `<div class="words">${says(line)}</div><span class="tagged">${tag}</span>`)
+  const frame = ([who, line]: Line, tag = typeof who === 'number' ? called(who) : who) => shot(typeof who === 'number' ? image('who' + who, 'm' + who) : '', `<div class="words">${says(line)}</div><span class="tagged">${tag}</span>`)
   const strip = (lines: Line[]) => `<div class="spread n${lines.length}">${lines.map((l) => frame(l)).join('')}</div>`
   // Whatever there is to press runs along the bottom of the page.
   const foot = (text: string, buttons: string) => `<div class="answers">${text ? `<p>${text}</p>` : ''}${buttons}</div>`
 
-  const home = { table: 'The table', breach: 'The wreck', offer: 'The box', home: 'The mess' }[t.step]
+  const chapter = chapters[t.mission]
+  const home = { table: 'The table', breach: chapter.gap.name, offer: chapter.hard?.name ?? 'The box', home: 'The mess' }[t.step]
   const nav = () => {
     const news: Record<Tab, boolean> = {
       '': t.step === 'home' && waiting(t).length > 0,
@@ -55,18 +57,27 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
   function table() {
     if (t.plan) {
       const p = plans[t.plan]
-      return page('after n1', shot(image('scene-convoy'), head(p.title), 'big') + frame(p.minds) +
-        foot('', btn('t-plan:', 'Back to the table', 'plain') + btn('t-go:tale-ambush', 'Take her in', 'go')))
+      return page('after n1', shot(image(chapter.picture), head(p.title), 'big') + frame(p.minds) +
+        foot('', btn('t-plan:', 'Back to the table', 'plain') + btn('t-go:' + chapter.first, 'Take her in', 'go')))
     }
-    return page('moot', `<header class="opener"><h1>Ship’s council</h1>${mug(Brack)}<p>“Dead convoy. A thousand for its black box. Scavengers got there first.”</p></header>` +
-      `<div class="spread n3">${['cold', 'drum', 'plain'].map((id) => {
-        const p = plans[id], own = id === 'plain'
-        return `<article class="idea">${frame([p.who, p.line], called(p.who) + ', ' + post[p.who])}<div class="sheeted"><p><b class="good">${own ? 'No help' : p.gain}.</b> <b class="bad">${own ? 'No bill' : p.cost}.</b></p>${btn('t-plan:' + id, p.title, own ? 'plain' : 'go')}</div></article>`
+    return page('moot', `<header class="opener"><h1>Ship’s council</h1>${mug(Brack)}<p>“${chapter.council}”</p></header>` +
+      `<div class="spread n3">${chapter.plans.map((id) => {
+        const p = plans[id], own = p.who === Brack
+        // The first council's also where you find out who they are.
+        return `<article class="idea">${frame([p.who, p.line], called(p.who) + (t.mission === 1 ? ', ' + post[p.who] : ''))}<div class="sheeted"><p><b class="good">${own ? 'No help' : p.gain}.</b> <b class="bad">${own ? 'No bill' : p.cost}.</b></p>${btn('t-plan:' + id, p.title, own ? 'plain' : 'go')}</div></article>`
       }).join('')}</div>`)
   }
   function breach() {
-    return page('decided', shot(image('scene-witness'), head('The flagship') + cap('The black box is in the front half, up the stairs. In, box, out. Don’t lick anything.', 'low'), 'big') +
-      foot('Gravity goes every second round. Everybody moves <b>2 further</b> and loses <b>15 aim</b>.', btn('t-tab:lockers', 'Lockers', 'plain') + btn('t-go:tale-hull', 'Take the squad across', 'go')))
+    const { title, picture, text, go } = chapter.gap, afloat = t.mission === 3
+    return page('decided', shot(image(picture), head(title) + cap(text, 'low'), 'big') +
+      foot(t.mission === 1 ? 'Gravity goes every second round. Everybody moves <b>2 further</b> and loses <b>15 aim</b>.' : afloat ? 'Nothing you’ve got will hurt it. Stay alive for <b>80 seconds</b>.' : '',
+        btn(afloat ? 't-tab:workshop' : 't-tab:lockers', afloat ? 'Workshop' : 'Lockers', 'plain') + btn('t-go:' + chapter.second, go, 'go')))
+  }
+  // Ninety seconds.
+  function hurry() {
+    const { title, picture, text, plea } = chapter.hard!
+    return page('offer', shot(image(picture), head(title) + cap(text, 'low'), 'big') + frame(plea) +
+      `<div class="ideas">${(['stayed', 'left'] as const).map((id) => `<article class="sheeted choice"><p>${ninety[id].terms.join('. ')}.</p>${btn('t-box:' + id, ninety[id].label, 'go')}</article>`).join('')}</div>`, false)
   }
   function box() {
     return page('offer', shot(image('scene-ledger'), head('Unread, please') + cap('The broker’s on the line. “I’ll take it unread, Captain. That’s rather the point of it.”', 'low'), 'big') + frame([Juno, 'I can have it open in ten minutes. I’m only saying.']) +
@@ -84,6 +95,8 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
     ].map((x) => `<span>${x}</span>`).join('')
     const told = (title: string, picture: string, text: string, lines: Line[]) =>
       page('after n' + lines.length, shot(image(picture), head(title) + (text ? cap(text, 'low') : ''), 'big') + lines.map((l) => frame(l)).join('') + foot(sums, btn('t-news', n.won || job ? 'Back to the mess' : 'Have another go', 'go')), false)
+    const written: Told | undefined = (n.won ? aftermath : setbacks)[n.job]
+    if (written) return told(written.title, written.picture, written.text, written.lines)
     if (n.job === 'offer') return sold
       ? told('Paid in full', 'scene-seal', 'A shuttle with no markings came for it. The man who signed had very clean gloves.',
           [[Juno, 'They paid us not to look. So I looked at the paperwork, Captain. There isn’t any.'], [Brack, 'It’s a box. We’ve all got rent.']])
@@ -93,38 +106,42 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
       ? told('That went badly', 'scene-witness', 'Everybody came back over the gap. The box is still in there.', [[Teller, 'They’ll walk. Give me an hour. Then you can go and be stupid again.']])
       : told('That went badly', 'scene-gate', 'You hid behind a dead freighter while Munoz put the fires out. They haven’t left.', [[Teller, 'Nobody’s dead. I checked twice, because it seemed unlikely.']])
     return told(n.won ? job.title : 'Not today', job.art, n.won && job.personal ? job.report : '',
-      [[job.who, n.won ? thanks[job.id] : later[job.id] ?? 'It’ll keep. Probably.']])
+      [[job.who, n.won ? job.thanks ?? thanks[job.id] : later[job.id] ?? 'It’ll keep. Probably.']])
   }
 
   // The mess: a few of them talking, then Brack. Only ever one conversation at a time.
   function mess() {
     const next = waiting(t)[0], who = next === 'supper' ? next : at.talk < 0 ? '' : String(at.talk)
-    const chat = scene(who, t.box)
+    const chat = scene(who, t)
     if (!chat) return page('decided', shot(image('mess'), head('The mess') + cap(next ? 'It’s quiet. That’s usually somebody’s fault.' : 'Everybody’s said what they’ve got to say. There’s still washing up.', 'low'), 'big') +
       foot('', next ? btn('t-talk:' + next, 'Sit with ' + profiles[Number(next)].name, 'go') : btn('t-tab:jobs', 'See the jobs', 'go')))
     const reply = chat.replies[at.said]
-    if (reply) return page('scene', strip([[Brack, reply.say], ...reply.back]) + foot('', btn('t-heard:' + who + '-' + at.said, 'Leave it there', 'go')))
+    if (reply) return page('scene', strip([[Brack, reply.say], ...reply.back]) + foot('', btn('t-heard:' + topic(who, t) + '-' + at.said, 'Leave it there', 'go')))
     return page('scene', strip(chat.lines) + foot('', chat.replies.map((r, n) => btn('t-say:' + n, '“' + r.say + '”', 'reply')).join('')))
   }
 
   // The wall: a line for each job, and the rest of it if you ask.
-  const row = (who: string, title: string, line: string, kind: string, pay: string, inside: string) =>
-    `<details class="task" name="job"><summary>${who}<span><b>${title}</b><em>${line}</em></span><small>${kind}</small><strong>${pay}</strong><i class="fold"></i></summary><div class="opened">${inside}</div></details>`
+  const row = (who: string, title: string, line: string, kind: string, pay: string, inside: string, cls = '') =>
+    `<details class="task ${cls}" name="job"><summary>${who}<span><b>${title}</b><em>${line}</em></span><small>${kind}</small><strong>${pay}</strong><i class="fold"></i></summary><div class="opened">${inside}</div></details>`
   function wall() {
-    const list = jobs(g)
+    const list = jobs(g), next = chapters[t.mission + 1]
+    const ahead = canSail(t)
+      ? row(mug(Juno), next.title, next.gist, 'Story', '', `<div>${list.length ? '<p class="speech">“The other jobs won’t wait, Captain. They go when we do.”</p>' : ''}${btn('t-sail', 'Set a course', 'go')}</div>`, 'story')
+      : `<div class="task story"><div class="next">${mug(Juno)}<span><b>The Neutral Port Shakedown</b><em>“Somebody at Halfway might be able to open Vance’s slate.”</em></span><small>Next issue</small></div></div>`
     return page('wall', `<h1 class="unseen">Jobs</h1><div class="list">${list.map((j) =>
-      row(mug(j.who), j.title, gist[j.id], j.enemies.length ? 'Ship fight' : 'Squad job', cr(j.reward), `${image(j.art)}<div><p class="speech">“${j.ask}”</p>${trick[j.id] ? `<p>${trick[j.id]}</p>` : ''}${btn('t-go:' + j.id, 'Take the job', 'go')}</div>`)).join('') ||
+      row(mug(j.who), j.title, j.gist ?? gist[j.id], j.enemies.length ? 'Ship fight' : 'Squad job', cr(j.reward), `${image(j.art)}<div><p class="speech">“${j.ask}”</p>${trick[j.id] ? `<p>${trick[j.id]}</p>` : ''}${btn('t-go:' + j.id, 'Take the job', 'go')}</div>`)).join('') ||
       '<p class="none">Nothing on the wall. Somebody’s pinned up a drawing of the kettle.</p>'}
-      <div class="task story"><div class="next">${mug(Juno)}<span><b>Aftermath at Redline-9</b><em>“Somebody’s calling. On a code nobody’s meant to have.”</em></span><small>Next issue</small></div></div></div>`)
+      ${ahead}</div>`)
   }
 
   // A locker: what they're wearing, what they own, and what's for sale.
   function locker() {
     const id = boarders.includes(picked) ? picked : Brack
     const m = g.roster.members[id], p = profiles[id], going = party(g), l = lockers[id], earned = t.keepsakes.includes(id)
+    const boon = earned ? boons[id] ?? {} : {}
     const sheet = (gear = m.gear, weapon = m.weapon) => {
       const members = g.roster.members.map((x, i) => (i === id ? { ...x, gear, weapon } : x)), d = stats({ ...g.roster, members }, id, false)
-      return { Health: d.hp + (id === Grist && earned ? 3 : 0), Move: d.speed + 1, Range: d.range, Damage: d.power, Aim: d.accuracy }
+      return { Health: d.hp + (boon.health ?? 0), Move: d.speed + 1 + (boon.move ?? 0), Range: d.range + (boon.range ?? 0), Damage: d.power, Aim: d.accuracy + (boon.aim ?? 0) }
     }
     const thing = (n: number) => image('item-' + n), gun = image('item-gun' + id), keep = image('item-keep' + id)
     const cell = (key: string, picture: string, label: string, cls = '', tag = '') =>
@@ -185,7 +202,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
   if (at.tab === 'workshop') return workshop()
   if (t.step === 'table') return table()
   if (t.step === 'breach') return breach()
-  if (t.step === 'offer') return box()
+  if (t.step === 'offer') return chapter.hard ? hurry() : box()
   return at.tab === 'jobs' ? wall() : mess()
 }
 const parts: Record<Upgrade, [string, string]> = {
@@ -198,6 +215,8 @@ const post: Record<number, string> = { 0: 'you', 4: 'scout', 6: 'sapper' }
 // Only for a job with a trick to it.
 const trick: Record<string, string> = {
   'tale-scrap': 'Cut both gold clamps. Then last two rounds.',
+  'tale-hush': 'Two relays, one on each deck. Then last two rounds.',
+  'tale-vow': 'Orrun’s upstairs. His shuttle leaves after round eight.',
 }
 const later: Record<string, string> = {
   'tale-ward': 'They are still admitting. They will wait.',

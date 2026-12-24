@@ -15,6 +15,8 @@ type Plan = {
   upper: number
   stairs: number[]
   rows: string[]
+  // What the squad's told to do, where it isn't what the rules would say.
+  goal?: string
   // What there is to carry out, on the jobs that fetch something.
   fetch?: string
   // What the squad calls the drones, where they were built for something else.
@@ -201,6 +203,122 @@ export const setPieces = {
       '.3..D.c...#..d..',
       '....#..C..#.C..f',
       '....#.....#....e',
+    ],
+  },
+  // Mission 2. The front half of a frigate, with Krell going through its pockets.
+  prow: {
+    mode: 'hostage', title: 'Aftermath at Redline-9', name: 'Frigate, forward half', site: 'wreck', force: 'veyri',
+    reward: 0, upper: 10, stairs: [3, 9], briefing: '', report: '',
+    goal: 'Find the beacon', fetch: 'the beacon', crew: { Blade: 'Boarder', Cantor: 'Foreman', Seeker: 'Lookout' }, tier: 0.7,
+    rows: [
+      '.....#...C....e.',
+      '.1.C.#.a..#.C...',
+      '.....D....#...b.',
+      '..C..#C.....C...',
+      '.....#....##D##.',
+      '.2...##D##....C.',
+      'E..C....C.....*.',
+      '.4..X...M.C.....',
+      '.....#.~~~##D##.',
+      '.3.C.D........d.',
+      '.....#..c.C.C...',
+      '..C..#....#....f',
+    ],
+  },
+  // Mission 3. Nobody left Post Forty. They're still in it.
+  post: {
+    mode: 'hostage', title: 'Quiet on the Ridge', name: 'Listening Post 40', site: 'outpost', force: 'veyri',
+    reward: 0, upper: 10, stairs: [2, 8], briefing: '', report: '',
+    fetch: 'the tape', crew: { Blade: 'Husk', Cantor: 'Husk, humming', Seeker: 'Husk with a rifle' }, tier: 0.8,
+    rows: [
+      '....#.C...#....e',
+      '.1..D.....#..C..',
+      '..C.#..a....b...',
+      '....#...C...C...',
+      '.2..###D####D##.',
+      '..C........C....',
+      'E.....C...C...*.',
+      '.4.C......#..C..',
+      '....##D#....##D#',
+      '..C.#.....C.....',
+      '.3..D..c..#.d.C.',
+      '....#C....#....f',
+    ],
+  },
+  letters: {
+    mode: 'hostage', title: 'Dead Letters', name: 'Mail ship, sorting deck', site: 'station', force: 'human',
+    reward: 0, upper: 11, stairs: [5], briefing: '', report: '',
+    fetch: 'the mail sack', crew: { Marauder: 'Picker', Captain: 'Head picker', Gunner: 'Picker’s mate' }, tier: 0.6,
+    rows: [
+      '....#......#...e',
+      '.1..#.CC.CC#.C..',
+      '..C.D......#...b',
+      '....#.CCaCC#....',
+      '.2..#......#.C..',
+      'E...D.C.........',
+      '.4..#........C*.',
+      '....#.CC.CC#....',
+      '..C.#......#.C..',
+      '.3..D.CCcCC#...d',
+      '....#......#.C..',
+      '..C.#..X...#...f',
+    ],
+  },
+  vow: {
+    mode: 'hunt', title: 'The Order at Palisade', name: 'Orrun’s yard', site: 'hangar', force: 'veyri',
+    reward: 0, upper: 10, stairs: [3, 8], briefing: '', report: '',
+    crew: { Blade: 'Yard guard', Cantor: 'Captain Orrun', Seeker: 'Yard lookout' }, tier: 0.7,
+    rows: [
+      '...C......#....e',
+      '.1....C...#.C...',
+      '....a.....#...C.',
+      '..C...C.........',
+      '.2...##.........',
+      '.....##.C.#.C...',
+      'E..C......#...b.',
+      '.4...X....#.C...',
+      '..C...C.......d.',
+      '....C.....#..C..',
+      '.3.....c..#.....',
+      '...C..C...#....f',
+    ],
+  },
+  // After Mission 3.
+  hush: {
+    mode: 'sabotage', title: 'Say It Again', name: 'Relay mast', site: 'station', force: 'machine',
+    reward: 0, upper: 10, stairs: [2, 9], briefing: '', report: '', tier: 0.4,
+    rows: [
+      '.....#....#.....',
+      '.1.C.#.C..#..C!.',
+      '.....D......b...',
+      '..C..#..a.#.....',
+      '.2...#....##D##.',
+      '.....##D##.....e',
+      'E..C........C...',
+      '.4.....CM.#.....',
+      '..C..#.~~~##D##.',
+      '.....#C......d..',
+      '.3.C.D...*#.C...',
+      '.....#.c..#....f',
+    ],
+  },
+  kit: {
+    mode: 'hostage', title: 'His Last Patient', name: 'Aid post', site: 'lab', force: 'security',
+    reward: 0, upper: 11, stairs: [2, 8], briefing: '', report: '',
+    fetch: 'the cold box', crew: { Hunter: 'Stretcher', Marksman: 'Lamp', Sentinel: 'Steriliser' }, tier: 0.9,
+    rows: [
+      '...#.......#...e',
+      '.1.D..C.C..#.C..',
+      '...#...a......b.',
+      '.C.#..C.C..#....',
+      '...####D####D##.',
+      '.2............C.',
+      'E..C.C...C.#..*.',
+      '.4.........#....',
+      '...####D#...##D#',
+      '.C.#..C.C....C..',
+      '.3.D....c..#..d.',
+      '...#..C.M~~#...f',
     ],
   },
 } satisfies Record<string, Plan & { mode: Raid }>

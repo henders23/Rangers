@@ -205,6 +205,8 @@ export function engage(g: Campaign, m: Mission) {
     // Taking her alive. The guns go for her rooms and leave the hull alone.
     disable: !!m.capture,
     captureOnly: !!m.capture,
+    // Seconds to stay alive in front of a ship that nothing you've got will hurt. Zero in any other fight.
+    flee: 0,
     deployed: false,
     captured: '',
     boarding: false,
@@ -263,6 +265,7 @@ export function power(b: Battle, i: number, d: number) {
 }
 export function outcome(b: Battle) {
   if (b.hp <= 0) return 'lost'
+  if (b.flee) return b.elapsed >= b.flee ? 'won' : ''
   if (b.enemies.some((e) => e.hp > 0)) return ''
   return b.captureOnly && !b.captured ? 'lost' : 'won'
 }
@@ -370,17 +373,17 @@ function hit(b: Battle, damage: number, from: string, at: number, torpedo = fals
   e.shield -= stopped
   const through = slot>=0 && stopped ? 0 : damage - stopped
   // Taking her alive means pulling the shot. She can't die of it.
-  const hull = Math.min(e.hp - (b.disable ? 1 : 0), b.disable ? Math.min(1, through) : through)
+  const hull = b.flee ? 0 : Math.min(e.hp - (b.disable ? 1 : 0), b.disable ? Math.min(1, through) : through)
   b.shots.push({ from, to: 'e' + b.index, shielded: stopped > 0 && !through, kind: torpedo ? 'torpedo' : 'beam', room: at, hull: through && hull, stopped })
   if (!through) {
     b.event = e.name + '’s shields stopped it.'
     return
   }
   e.hp -= hull
-  let msg = e.name + ' hit. −' + hull + ' hull.'
+  let msg = b.flee ? 'It bounced off.' : e.name + ' hit. −' + hull + ' hull.'
   const r = e.rooms[at]
   if (r?.name === 'Guns' && e.braced > 0) msg += ' Her gun room’s braced. Pick another.'
-  else if (r) {
+  else if (r && !b.flee) {
     r.hp = Math.max(0, r.hp - (slot>=0 ? arsenal[slot].damage : through))
     r.mend = 0
     if (!r.hp && !r.out) {
@@ -697,7 +700,7 @@ export function step(b: Battle, seconds: number, random = Math.random) {
       // A wreck on fire finishes itself, unless you’re trying to keep it.
       // So does one with her engine room alight, until they put it out.
       const heat = (e.stage > 1 ? 1 / 9 : 0) + (find(e, 'Engines')?.out ? 1 / 3 : 0)
-      if (heat && !(b.disable && i === b.index) && (e.burn += dt * heat) >= 1 - 1e-9) {
+      if (heat && !b.flee && !(b.disable && i === b.index) && (e.burn += dt * heat) >= 1 - 1e-9) {
         e.burn = 0
         if (!--e.hp) {
           b.event = e.name + ' burned out.'
@@ -821,7 +824,8 @@ function cycleBattery(b:Battle,dt:number){
     const before=e.hp, wasOut=r.out, wasJammed=offline(r)
     if(shot.miss) b.event='Missed'
     else if(slot===3){
-      r.jam=5
+      // She shakes it off faster than anything you've met.
+      r.jam=b.flee?4:5
       e.shield=at===1?0:Math.max(0,e.shield-2)
       if(at===0) {if (e.big && e.to==='p') b.dodging=false;e.big=false;e.incoming=false}
       b.event=shot.target+' jammed'

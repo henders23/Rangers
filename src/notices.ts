@@ -19,7 +19,7 @@ export function shipNotice(b: Battle, id: string, said: Set<string>): Notice | u
     [learning && !b.elapsed, ['flak', Brack, 'Flak first. Get her shields down.']],
     [learning && b.elapsed > 0 && !enemy.shield && enemy.hp > 0, ['rail', Brack, 'Shields down. Now the railgun.']],
     [b.event.startsWith('Heavy salvo went wide'), ['wide', Sira, 'Missed. You’re welcome.']],
-    [b.event.endsWith('working again.'), ['mended', Juno, 'They’ve fixed it. Break it again.']],
+    [!b.flee && b.event.endsWith('working again.'), ['mended', Juno, 'They’ve fixed it. Break it again.']],
   ], said)
 }
 

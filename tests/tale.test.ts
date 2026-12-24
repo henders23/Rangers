@@ -5,7 +5,10 @@ import type { Battle } from '../src/battle.ts'
 import type { Campaign } from '../src/campaign.ts'
 import { decodeCheckpoint } from '../src/save.ts'
 import { adrift, glide, moves, result, sway } from '../src/tactics.ts'
-import { assign, boarders, broke, canGo, comeHome, decide, fight, jobs, land, newTale, party, taleKey } from '../src/tale.ts'
+import { chapters, comics, pulsar } from '../src/missions.ts'
+import { outcome } from '../src/battle.ts'
+import { beats } from '../src/radio.ts'
+import { assign, boarders, broke, canGo, canSail, comeHome, decide, fight, jobs, land, newTale, party, read, sail, taleKey, unread } from '../src/tale.ts'
 import { dice, duel, sortie, walk } from './coyotes.ts'
 
 const won = (b: Battle) => ({ battle: { ...b, enemies: b.enemies.map((e) => ({ ...e, hp: 0 })) } })
@@ -17,6 +20,12 @@ function home(box: 'sold' | 'opened') {
   comeHome(g, 'tale-hull', true, { tactical: land(g, 'tale-hull') })
   decide(g, box)
   delete g.tale!.news
+  return g
+}
+// The gap after Mission 2 or 3, without having to fly there.
+function later(mission: 2 | 3, choice: 'stayed' | 'left' = 'stayed') {
+  const g = home('sold')
+  Object.assign(g.tale!, { mission, choice, heard: Object.keys(comics) })
   return g
 }
 const reload = (g: Campaign) => decodeCheckpoint(JSON.stringify(g))
@@ -186,5 +195,162 @@ test('every page aboard has something to press, and no holes in it', () => {
       h.tale!.news = { job: j.id, won: win, pay: 1, wages: 1, prisoners: 1, hull: 1, hurt: [0, 1] }
       check(h)
     }
+  }
+})
+
+test('Missions 2 and 3 run from one mess to the next, and keep every checkpoint', () => {
+  const g = home('opened'), t = g.tale!
+  const step = (at: string) => {
+    assert.equal(t.step, at)
+    assert.deepEqual(reload(g)?.tale, JSON.parse(JSON.stringify(t)), 'the save holds at ' + t.mission + ' ' + at)
+  }
+  assert.ok(canSail(t))
+  assert.ok(canGo(g, 'tale-ward'))
+  sail(g)
+  assert.equal(canGo(g, 'tale-ward'), false, 'what you didn’t take is gone')
+  step('table')
+  assert.equal(unread(t), 'redline')
+  read(t, 'redline')
+  assert.equal(unread(t), undefined, 'a comic is read once')
+  assert.equal(canGo(g, 'tale-field'), false)
+  t.plan = 'plain'
+  assert.equal(canGo(g, 'tale-field'), false, 'nor with last time’s plan')
+  t.plan = 'move'
+  assert.ok(canGo(g, 'tale-field'))
+  comeHome(g, 'tale-field', true, won(fight(g, 'tale-field')))
+  step('breach')
+  comeHome(g, 'tale-prow', false, { tactical: land(g, 'tale-prow') })
+  step('breach')
+  delete t.news
+  comeHome(g, 'tale-prow', true, { tactical: land(g, 'tale-prow') })
+  step('offer')
+  assert.equal(unread(t), 'vance')
+  decide(g, 'sold')
+  step('offer')
+  decide(g, 'stayed')
+  step('home')
+  assert.equal(t.box, 'opened', 'the first choice still stands')
+  delete t.news
+  sail(g)
+  step('table')
+  assert.equal(unread(t), 'forty')
+  t.plan = 'look'
+  comeHome(g, 'tale-post', true, { tactical: land(g, 'tale-post') })
+  step('breach')
+  assert.equal(unread(t), 'tape')
+  const before = g.credits
+  comeHome(g, 'tale-chase', true, { battle: fight(g, 'tale-chase') })
+  step('home')
+  assert.equal(t.news!.pay, 700)
+  assert.equal(g.credits, before + 560)
+  delete t.news
+  assert.equal(canSail(t), false, 'Mission 4 isn’t there yet')
+})
+
+test('a long campaign still loads', () => {
+  const g = home('sold')
+  for (let day = 1; day <= 200; day++) assert.ok(reload({ ...g, day }), 'day ' + day)
+})
+
+test('a save from before Mission 2 picks up where it was', () => {
+  const g = home('sold'), { mission, choice, ...old } = g.tale!
+  assert.equal(mission, 1)
+  assert.equal(choice, '')
+  assert.deepEqual(reload({ ...g, tale: old } as Campaign)?.tale, g.tale)
+  for (const bad of [{ mission: 9 }, { mission: 2 }, { mission: 2, choice: 'neither' }, { choice: 'left' }])
+    assert.equal(reload({ ...g, tale: { ...g.tale!, ...bad } } as Campaign), undefined, JSON.stringify(bad))
+})
+
+test('going back for them costs hull, and leaving them costs a job with Sarro', () => {
+  const at = () => Object.assign(later(2), {}), stay = at(), go = at()
+  for (const [g, choice] of [[stay, 'stayed'], [go, 'left']] as const) {
+    Object.assign(g.tale!, { step: 'offer', choice: '' })
+    decide(g, choice)
+    delete g.tale!.news
+  }
+  assert.equal(go.hull - stay.hull, 50)
+  assert.ok(go.credits > stay.credits)
+  assert.deepEqual(jobs(stay).map((j) => j.id), ['tale-letters', 'tale-safe', 'tale-vow'])
+  assert.deepEqual(jobs(go).map((j) => j.id), ['tale-letters', 'tale-claim', 'tale-vow'])
+  assert.deepEqual(jobs(later(3)).map((j) => j.id), ['tale-hush', 'tale-water', 'tale-kit'])
+})
+
+test('each plan changes the field and the post', () => {
+  const ship = (plan: string) => { const g = later(2); g.tale!.plan = plan; return fight(g, 'tale-field') }
+  const move = ship('move'), greet = ship('greet'), mines = ship('mines')
+  assert.equal(greet.enemies[0].timer, move.enemies[0].timer + 5)
+  assert.ok(greet.cooldown > move.cooldown)
+  assert.ok(mines.enemies.every((e) => !e.shield))
+  assert.equal(mines.hp, move.hp - 3)
+  const squad = (plan: string) => { const g = later(3); g.tale!.plan = plan; return land(g, 'tale-post') }
+  const look = squad('look'), bag = squad('bag'), knock = squad('knock')
+  assert.equal(bag.meds, look.meds + 2)
+  assert.equal(bag.units[0].speed, look.units[0].speed - 1)
+  const foe = (t: typeof look) => t.units.find((u) => u.hostile)!
+  assert.equal(foe(knock).hp, foe(look).hp - 3)
+  assert.equal(knock.wave, look.wave - 1)
+})
+
+test('nothing hurts the black ship, and lasting long enough wins', () => {
+  const b = fight(later(3), 'tale-chase'), { hp } = b.enemies[0]
+  duel(b, dice(3))
+  assert.equal(b.enemies[0].hp, hp)
+  const c = fight(later(3), 'tale-chase')
+  c.elapsed = pulsar - 0.1
+  assert.equal(outcome(c), '')
+  c.elapsed = pulsar
+  assert.equal(outcome(c), 'won')
+  c.hp = 0
+  assert.equal(outcome(c), 'lost')
+})
+
+test('Hask’s and Teller’s own jobs earn something money can’t buy', () => {
+  for (const [mission, id, who] of [[2, 'tale-vow', 1], [3, 'tale-kit', 2]] as const) {
+    const g = later(mission), before = land(g, 'tale-scrap').units.find((u) => u.id === who && !u.hostile)!
+    assert.ok(party(g, id).includes(who))
+    comeHome(g, id, true, { tactical: land(g, id) })
+    assert.deepEqual(g.tale!.keepsakes, [who])
+    const after = land(g, 'tale-scrap').units.find((u) => u.id === who && !u.hostile)!
+    assert.ok(after.range > before.range || after.speed > before.speed)
+  }
+})
+
+test('every fight in Missions 2 and 3 can be won by somebody ordinary', () => {
+  for (const [mission, ids] of [[2, ['tale-prow', 'tale-letters', 'tale-vow']], [3, ['tale-post', 'tale-hush', 'tale-kit']]] as const) for (const id of ids) {
+    let wins = 0
+    for (let seed = 1; seed <= 4; seed++) wins += Number(sortie(land(later(mission), id), dice(seed)) === 'won')
+    assert.ok(wins >= 3, id + ': ' + wins + ' of 4')
+  }
+  for (const [mission, ids] of [[2, ['tale-field', 'tale-safe', 'tale-claim']], [3, ['tale-water', 'tale-chase']]] as const) for (const id of ids) {
+    let wins = 0
+    for (let seed = 1; seed <= 12; seed++) wins += Number(duel(fight(later(mission), id), dice(seed)) === 'won')
+    assert.ok(wins >= 6, id + ': ' + wins + ' of 12')
+  }
+})
+
+test('every page of Missions 2 and 3 has something to press, and short things to say', () => {
+  const check = (g: Campaign, at = start(), who = 0) => {
+    const html = aboard(g, at, who, tools)
+    assert.match(html, /data-act="[^"]+"(?! disabled)/)
+    assert.doesNotMatch(html, /undefined|NaN|\[object/)
+    for (const [, said] of html.matchAll(/class="says">([^<]*)</g)) assert.ok(said.length <= 85, said)
+  }
+  for (const mission of [2, 3] as const) for (const choice of ['stayed', 'left'] as const) {
+    const g = later(mission, choice), t = g.tale!, c = chapters[mission]
+    for (const id of [c.first, c.second]) assert.ok(beats[id]?.length, id)
+    check(g)
+    for (const said of [0, 1]) check(g, { ...start(), said })
+    t.heard.push(mission + '.supper-0')
+    check(g)
+    for (const talk of [1, 2, 4, 6, 9, 10]) for (const said of [-1, 0, 1]) check(g, { ...start(), talk, said })
+    check(g, { ...start(), tab: 'jobs' })
+    t.keepsakes = [1, 2, 3]
+    for (const who of [1, 2, 3]) check(g, { ...start(), tab: 'lockers', item: 'keep' }, who)
+    for (const [job, win] of [...jobs(g).flatMap((j) => [[j.id, true], [j.id, false]]), [c.first, false], [c.second, false], ['tale-chase', true], [choice, true]] as [string, boolean][]) {
+      t.news = { job, won: win, pay: 1, wages: 1, prisoners: 0, hull: 1, hurt: [1] }
+      check(g)
+    }
+    delete t.news
+    for (const step of ['table', 'breach', ...(c.hard ? ['offer'] : [])] as const) for (const plan of ['', ...c.plans]) check(Object.assign(g, { tale: { ...t, step, plan } }))
   }
 })

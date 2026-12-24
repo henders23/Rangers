@@ -1,7 +1,7 @@
 import { readScars } from './duel/hull.ts'
 import { newRival, validRival } from './rival.ts'
 import { raidKeys, rebuild } from './operations.ts'
-import { validTale } from './tale.ts'
+import { upgradeTale, validTale } from './tale.ts'
 import { newQuarters, validQuarters } from './quarters.ts'
 import { newSurvey, validSurvey } from './survey.ts'
 import { validPlans } from './council.ts'
@@ -65,6 +65,7 @@ export function decodeCheckpoint(raw: string | null): Campaign | undefined {
         if (!validConduct(saved.conduct)) return
       }
       saved.hard = saved.hard === true
+      if (saved.tale !== undefined) upgradeTale(saved.tale)
       if (saved.tale !== undefined && !validTale(saved.tale)) return
       saved.quarters ??= newQuarters()
       if (!validQuarters(saved.quarters)) return
@@ -146,6 +147,12 @@ export function decodeCheckpoint(raw: string | null): Campaign | undefined {
         if (validRoster(saved.roster)) {
           if (saved.version === 3)
             return { ...saved, version: 8, alliance: -1, finale: '', frontier: newFrontier(saved.day) }
+          // The old campaign's war doesn't run in the new one, so its dates never move on.
+          // Left alone they'd run out on day four, and take the save with them.
+          if (saved.tale) {
+            saved.frontier = newFrontier(saved.day)
+            saved.war = newWar(saved.day)
+          }
           if (
             validFrontier(saved.frontier, saved.day) &&
             validWar(saved.war, saved.day, saved.frontier.standing)

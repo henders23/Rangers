@@ -283,12 +283,13 @@ import {
   tradePrices,
 } from './survey.ts'
 import { aboard, start as ashore, type Tab } from './aboard.ts'
-import { assign, canGo, comeHome, decide as settleBox, fight, fitShip, jobById, land, newTale, party, plans as councilPlans, taleKey } from './tale.ts'
+import { assign, canGo, comeHome, decide as settleBox, fight, fitShip, jobById, land, newTale, party, plans as councilPlans, read as readComic, sail, taleKey, unread } from './tale.ts'
 import { talkers } from './mess.ts'
 import { adrift, glide, sway } from './tactics.ts'
 import * as view from './view.ts'
 import * as audio from './audio.ts'
 import { story as opening, type Scene as Scenery } from './cinema.ts'
+import { chapters as acts, comics } from './missions.ts'
 import { captionPage, speechPage, talkPage, thirtyTwo, wordsOf, type Beat, type Who } from './pages.ts'
 import { sequence } from './playback.ts'
 import { rigId } from './opposition.ts'
@@ -361,9 +362,14 @@ function orderAboard(id: string) {
   if (!cmd.startsWith('t-')) return false
   if (cmd === 't-tab') place = { ...ashore(), tab: arg as Tab }
   if (cmd === 't-plan' && t.step === 'table' && (!arg || Object.hasOwn(councilPlans, arg))) t.plan = arg
-  if (cmd === 't-box' && (arg === 'sold' || arg === 'opened')) {
+  if (cmd === 't-box') {
     settleBox(g, arg)
     audio.play('door', { gain: 0.4, rate: 0.5 })
+  }
+  if (cmd === 't-sail') {
+    sail(g)
+    place = ashore()
+    audio.play('door', { gain: 0.6, rate: 0.7 })
   }
   if (cmd === 't-news') {
     delete t.news
@@ -1666,7 +1672,7 @@ function titleScreen() {
     <img src="${art('cover')}" alt="Brack leads Hask, Grist and Teller out of a burning wreck">
     <h1><span>The Coyotes</span> <b>of Kestrel <i>9</i></b></h1>
     <nav aria-label="Main menu">
-    ${btn('coyotes', '<span>' + (tale ? 'Continue' : 'Mission 1') + '<small>The Dead-Zone Contract' + (tale ? ' · Day ' + tale.day : '') + '</small></span>', 'lead')}
+    ${btn('coyotes', '<span>' + (tale ? 'Continue' : 'Mission 1') + '<small>' + acts[tale?.tale?.mission ?? 1].title + (tale ? ' · Day ' + tale.day : '') + '</small></span>', 'lead')}
     ${tale ? btn('coyotesNew', 'Start again') : ''}
     ${underway ? btn('continue', `<span>The old campaign<small>${next ? 'Act ' + numerals[act - 1] + ' · ' + next.title : g.finale ? 'Campaign complete' : 'A decision is waiting'}</small><small>Day ${day()} · ${ports[g.port]} · ${names[reputationName(g.conduct)][0]}</small>${strip}</span>`) : ''}
     ${btn('confirm', '<span>' + (underway ? 'Start the old campaign again' : 'The old campaign') + '</span>')}
@@ -2137,6 +2143,17 @@ function redraw() {
     return
   }
   if (g.tale) {
+    // A comic that's due plays before the page it opens.
+    const due = !panel && unread(g.tale)
+    if (due) {
+      const t = g.tale
+      playComic(comics[due].beats, () => {
+        readComic(t, due)
+        save()
+        render()
+      }, comics[due].button)
+      return
+    }
     view.bridge()
     // Pressing something on a page keeps your place on it. A new page starts at the top.
     const leaf = [g.tale.step, !!g.tale.news, place.tab, place.talk, place.tab === 'lockers' && selectedRanger].join()
@@ -2318,6 +2335,7 @@ function crewOrders(b: Battle) {
     btn('focus:' + i, `${ship.name}<i style="--hp:${(100 * ship.hp) / ship.max}%"></i>`, 'contact' + (b.index === i ? ' active' : ''), !ship.hp, ship.hp ? 'Aim at ' + ship.name : ship.name + ' is gone')).join('')
   const label = b.dodging ? 'Dodging' : coming ? (canDodge(b) ? 'Dodge' : 'Can’t dodge') + ' · ' + seconds(threat.timer) : b.thrust ? 'Dodge in ' + seconds(b.thrust) : 'Dodge'
   return ships + '<small></small>' +
+    (b.flee ? '<span class="hold">Hold on · ' + seconds(b.flee - b.elapsed) + '</span>' : '') +
     btn('evade', label, coming && canDodge(b) ? 'alert heavy' : '', !canDodge(b), 'Get out of the way of a heavy salvo') +
     btn('retreat', 'Withdraw')
 }
@@ -2354,6 +2372,7 @@ function ordersStrip(b: Battle) {
       : b.plight?.state === 'covering'
         ? '<span>Cover ' + seconds(b.plight.clock) + '</span>'
         : '') +
+    (b.flee ? '<span>Pulsar in ' + seconds(b.flee - b.elapsed) + '</span>' : '') +
     btn(
       'evade',
       b.dodging ? 'Dodging' : b.thrust ? 'Dodge ' + seconds(b.thrust) : 'Dodge',
@@ -2672,10 +2691,9 @@ function renderTactics(t: Tactical) {
   const carrying = t.carrier >= 0
   const fetch = deckPlan(t)?.fetch
   const cargo = fetch ? Package : HeartPulse
-  const raidGoal = lean && t.fuse ? 'Stay alive'
-    : t.plan === 'ninth' ? 'Reach Tolliver' : t.raid === 'sabotage' ? (t.plan === 'scrap' ? 'Cut clamp ' : 'Disable relay ') + (t.recorder >= 0 ? '1' : '2') + '/2'
+  const raidGoal = lean && t.fuse ? 'Stay alive' : deckPlan(t)?.goal ?? (t.plan === 'ninth' ? 'Reach Tolliver' : t.raid === 'sabotage' ? (t.plan === 'scrap' ? 'Cut clamp ' : 'Disable relay ') + (t.recorder >= 0 ? '1' : '2') + '/2'
     : t.raid === 'hunt' ? 'Kill the Captain'
-    : t.raid === 'hostage' ? (fetch ? (carrying ? 'Back to the airlock' : 'Get ' + fetch) : carrying ? 'Extract hostage' : 'Free hostage') : ''
+    : t.raid === 'hostage' ? (fetch ? (carrying ? 'Back to the airlock' : 'Get ' + fetch) : carrying ? 'Extract hostage' : 'Free hostage') : '')
   const casualty = t.casualty.replace('the ', '')
   const missionGoal =
     raidGoal || operation || (t.drill && t.objective >= 0 ? 'Use the console' : '') ||
@@ -2723,7 +2741,7 @@ function renderTactics(t: Tactical) {
   const waiting = !living(t, true).length && incoming && t.objective < 0
     ? '<b class="gold">Quiet. ' + incoming + ' more are on the way.</b> Get into cover, set overwatch and end the turn. ' : ''
   const lesson = waiting || (t.round === 1 ? 'Click blue tiles to move and red targets to shoot. ' : '')
-  const buttonText = t.raid ? (t.extraction ? (carrying ? 'Extract' : fetch ? 'Take ' + fetch : 'Free hostage') : t.plan === 'scrap' ? 'Cut clamp' : 'Disable relay') : operation || (t.extraction ? (carrying ? 'Extract' : 'Pick up') : t.drill ? 'Use console' : 'Seize bridge')
+  const buttonText = t.raid ? (t.extraction ? (carrying ? 'Extract' : fetch ? 'Take ' + fetch : 'Free hostage') : t.plan === 'scrap' ? 'Cut clamp' : t.plan === 'prow' ? 'Open the door' : 'Disable relay') : operation || (t.extraction ? (carrying ? 'Extract' : 'Pick up') : t.drill ? 'Use console' : 'Seize bridge')
   const aid = t.side && !aimMode && nearAid(t) ? sideJobs[t.side.id] : undefined
   const u = active(t),
     options = u.ap ? moves(t, u) : []
