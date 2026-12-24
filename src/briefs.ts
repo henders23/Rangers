@@ -1,5 +1,5 @@
 import type { Tale } from './tale.ts'
-import { drawnFace, say, u, utter, type Speech } from './pages.ts'
+import { drawnFace, label, say, u, utter, type Speech } from './pages.ts'
 
 // Who's asking, before anybody argues about how. The call comes up on the big
 // screen on the bridge: a face, one line, what Brack says, and the job.
@@ -13,6 +13,8 @@ export type Brief = {
   world: string
   job: string
   where: string
+  // Names for the two on the bridge who aren't in the opening.
+  tags?: Speech[]
   pays: string
 }
 // Skarn's their broker: an old Krell who knows who's hiring. After Mission 6 it's the navies who ring.
@@ -21,6 +23,7 @@ export const briefs: Record<number, Brief> = {
   1: {
     who: 'Skarn, who finds the work', hail: 'Hey Skarn, what you got for us today?', asks: 'A broker I’ve never met wants a black box out of the Shattered Reach.',
     world: 'reach', job: 'Search the dead convoy', where: 'The Shattered Reach', pays: '1,000 CR',
+    tags: [label(826, 738, 104, 'Juno'), label(1450, 738, 116, 'Dutch')],
   },
   2: {
     who: 'Skarn', hail: 'Hey Skarn. Anything that pays?', asks: 'No. But there’s a beacon going off at Redline-9, on one of your old codes.',
@@ -84,7 +87,7 @@ export function briefPage(b: Brief, title: string, art: (name: string) => string
       <img class="planet" src="${world}" alt=""><b class="place">${b.where}</b>
       <div class="caller"><img src="${face}" alt="${b.who}, on the big screen"><b>${b.who}</b></div><i></i>
       <img class="bridge" src="${bridge}" alt="Sira, Brack, Juno and Dutch on the bridge, looking up at the screen"></div></section>
-    <div class="lines now" aria-live="polite">${lines.map(utter).join('')}</div>
+    <div class="lines now" aria-live="polite">${[...b.tags ?? [], ...lines].map(utter).join('')}</div>
     <section class="docket"><h1>${title}</h1><dl><div><dt>Job</dt><dd>${b.job}</dd></div><div><dt>Pays</dt><dd>${b.pays}</dd></div></dl><div class="openingTools">${tools}</div></section>
   </div></main>`
 }

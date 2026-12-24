@@ -138,7 +138,7 @@ import { adrift, glide, sway } from './tactics.ts'
 import * as view from './view.ts'
 import * as audio from './audio.ts'
 import { boards, chapters as acts, comics, friends as wingmates, last as newest } from './missions.ts'
-import { drawnFace, faces, framing, portrait as likeness, captionPage, speechPage, talkPage, thirtyTwo, wordsOf, type Beat, type Who } from './pages.ts'
+import { casting, drawnFace, framing, portrait as likeness, captionPage, speechPage, talkPage, thirtyTwo, wordsOf, type Beat, type Who } from './pages.ts'
 import { sequence, tileX, tileZ, trail } from './playback.ts'
 import { rigId } from './opposition.ts'
 import type { Cue } from './tactics.ts'
@@ -515,10 +515,11 @@ function titleScreen() {
 }
 const openingScreen = () => comic ? comicBeat(comic.beats[chapter]) : ''
 // A comic told a beat at a time. `done` runs when it's been read or skipped.
-let comic: { beats: Beat[]; done: () => void; last: string } | undefined
+let comic: { beats: Beat[]; faces: (string | undefined)[][]; done: () => void; last: string } | undefined
 function playComic(beats: Beat[], done: () => void, last = 'Carry on') {
-  comic = { beats, done, last }
-  warm(beats.flatMap((b) => 'panels' in b ? b.panels.map((p) => p.art) : 'caption' in b && b.picture ? [b.picture] : []))
+  const cast = casting(beats, g.tale?.lost)
+  comic = { beats, faces: cast, done, last }
+  warm(beats.flatMap((b, i) => 'panels' in b ? b.panels.map((p) => p.art) : 'caption' in b ? b.picture ? [b.picture] : [] : cast[i].filter((name) => name !== undefined)))
   if (g.tale) warm(coming(g))
   // Long enough on each beat to read what's said.
   reel = beats.map((b) => {
@@ -535,8 +536,11 @@ function comicBeat(b: Beat) {
   const tools = (last ? '' : btn('skipOpening', 'Skip [Esc]')) + btn('nextScene', last ? comic!.last : 'Next')
   if ('panels' in b) return speechPage(b.panels.map((p) => ({ ...p, art: art(p.art) })), b.shown, tools)
   if ('caption' in b) return captionPage(b.caption, b.picture ? art(b.picture) : '', tools)
-  const person = (id: Who) => typeof id === 'string' ? { name: id, art: faces[id] && art(faces[id]) } : ({ name: profiles[id].name, role: id ? profiles[id].role : 'Captain', art: art(likeness(id)!) })
-  return talkPage([person(b.cast[0]), person(b.cast[1])], b.lines.map(([who, text]) => ({ side: who === b.cast[0] ? 0 : 1, text })), tools)
+  const person = (side: 0 | 1) => {
+    const id: Who = b.cast[side], face = comic!.faces[chapter][side], picture = face && art(face)
+    return typeof id === 'string' ? { name: id, art: picture } : { name: profiles[id].name, role: id ? profiles[id].role : 'Captain', art: picture }
+  }
+  return talkPage([person(0), person(1)], b.lines.map(([who, text]) => ({ side: who === b.cast[0] ? 0 : 1, text })), tools)
 }
 // A new game starts on the comic. Nothing is saved over until it's been read or skipped.
 const meetTheCrew = () => playComic(thirtyTwo, begin, 'Take command')

@@ -2,11 +2,11 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import test from 'node:test'
 import { profiles } from '../src/roster.ts'
-import { comics } from '../src/missions.ts'
+import { comics, moreJobs } from '../src/missions.ts'
 import * as act2 from '../src/act2.ts'
 import * as act3 from '../src/act3.ts'
 import * as act4 from '../src/act4.ts'
-import { faces, framing, portrait, thirtyTwo, views, wordsOf, type Beat } from '../src/pages.ts'
+import { casting, faces, framing, portrait, thirtyTwo, views, wordsOf, type Beat } from '../src/pages.ts'
 
 // Act 2, with both versions of the pages that change with what you chose.
 const second: Beat[] = [act2.halfway, act2.lockdown, act2.signed, act2.convoy('truth'), act2.convoy('buried'), act2.ledger, act2.anchor('leaked'), act2.anchor('sold'), act2.arrival, act2.cost, act3.drift('shared'), act3.drift('lent'),
@@ -33,4 +33,20 @@ test('every beat of every comic is short, has its art and is spoken by somebody 
     }
   }
   Object.values(faces).forEach(drawn)
+})
+
+test('an undrawn comic changes its pictures, and never shows somebody who’s died or is already on the page', () => {
+  const [pages, whole] = [act4.ending({ heart: 'line', lost: [6, 10], pods: 'covered' }), act4.voices].map((beats, i) => casting(beats, i ? [] : [6, 10]).filter((p) => p.length))
+  for (const page of pages) for (const name of page) assert.ok(!['brack1', 'brack2', 'dutch1', 'juno1'].includes(name ?? ''), name)
+  assert.equal(new Set(whole.map((p) => p[1])).size, 3, 'three pages with Brack, three pictures')
+  for (const page of casting([{ cast: [9, 0], lines: [[9, 'Dutch.']] }, { cast: [4, 0], lines: [[4, 'Oh.']] }])) assert.ok(!page.includes('brack3') || !page.includes('juno1'))
+  assert.notEqual(casting([{ cast: [4, 0], lines: [[4, 'Oh.']] }])[0][0], 'sira1', 'Brack’s in that one')
+})
+test('jobs count their ships right', () => {
+  const said: Record<string, RegExp> = { 'tale-safe': /three/i, 'tale-water': /three/i }
+  for (const [id, n] of Object.entries(said)) {
+    const job = moreJobs[id]
+    assert.equal(job.enemies.length, 3)
+    for (const line of [job.gist!, job.ask, job.briefing]) assert.match(line, n)
+  }
 })

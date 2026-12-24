@@ -166,8 +166,8 @@ export const moreJobs: Record<string, Job> = {
   // After Mission 9.
   'tale-fuel': {
     ...base, id: 'tale-fuel', title: 'Kind Regards', location: 'The broker’s depot', reward: 1000, who: Juno, kind: 'Paid work', art: 'after-sold',
-    gist: 'The broker’s been fuelling the Caretaker’s black ships.',
-    ask: 'Traced the dead-zone broker’s tankers. Guess who’s been topping up the black hulls.',
+    gist: 'Drain the fuel out of the broker’s depot.',
+    ask: 'Remember the broker who wanted that black box? He’s been fuelling the black ships.',
     minds: [Hask, 'Let me take point on the breach.'], gain: '',
     thanks: 'Left his tanks venting into vacuum. Doubt he’ll be sending another invoice.',
   },
@@ -261,7 +261,7 @@ export const talks: Record<number, Gap> = {
           { say: 'It volunteered, Moth.', back: [[Teller, 'Grist always volunteers. That’s why the captain’s supposed to say no.']] },
         ],
       } : {
-        lines: [[Moth, 'Synths are skimming a quarter off every job now?'], [Tally, 'Twenty-five percent off side contracts. Story bounties stay intact.'], [Moth, 'Cheap price if they actually shoot straight.']],
+        lines: [[Moth, 'Synths are skimming a quarter off every job now?'], [Tally, 'Twenty-five percent off side jobs. The big ones stay intact.'], [Moth, 'Cheap price if they actually shoot straight.']],
         replies: [
           { say: 'Cheaper than trading away a crewmate.', back: [[Grist, 'My transfer value was zero credits, Captain.'], [Teller, 'Not to us, tin-head.']] },
           { say: 'We’ll make it back in salvage.', back: [[Dutch, 'Always do. Long as the hull holds together.']] },
@@ -316,31 +316,34 @@ export const talks: Record<number, Gap> = {
       supper: ({ pact, ledger }) => ({
         lines: [
           ledger === 'sold'
-            ? [Juno, 'Wray actually thanked me for selling her that ledger quiet back in Act Two.']
+            ? [Juno, 'Wray actually thanked me for selling her that ledger on the quiet.']
             : [Juno, 'Wray’s still spitting nails over us broadcasting that ledger to the whole sector.'],
           [Moth, 'Long as her cruisers show up, she can spit all week.'],
           pact === 'lent' ? [lentGrist, 'Signal’s breaking up—keep the mess comm open till I dock.'] : [Grist, 'The hotel manager on Castigon also billed us for one stolen door.'],
         ],
         replies: [
-          { say: 'Tell the hotel to take it up with the Caretaker.', back: [[Dutch, 'Already sent ’em a photo of the rivets.']] },
+          { say: 'Tell the hotel to take it up with the caretaker.', back: [[Dutch, 'Already sent ’em a photo of the rivets.']] },
           { say: 'Pell’s locked up, Wray’s signed on. Get some rest.', back: [[Juno, 'Pell was still smiling when the MPs dragged him in. Gives me the creeps.']] },
         ],
       }),
       [Yale]: () => ({
-        lines: [[Yale, 'Major Pell ran my basic training. Never raised his voice once.'], [Juno, 'That’s how the Caretaker hooks officers—one neat little favour at a time.'], [Yale, 'How do you spot it before you’re turning keys on your own people?']],
+        lines: [[Yale, 'Major Pell ran my basic training. Never raised his voice once.'], [Juno, 'That’s how the caretaker hooks officers—one neat little favour at a time.'], [Yale, 'How do you spot it before you’re turning keys on your own people?']],
         replies: [
           { say: 'You already did, Yale. You walked off your post at Halfway.', back: [[Yale, 'Guess so. Pell would’ve waited for a signed memo.']] },
           { say: 'You’ve got a crew who’ll call you out. Now go get your mum.', back: [[Yale, 'Pinned Level Nine to the board. Ready when you are.']] },
         ],
       }),
-      [Hask]: ({ wray }) => wray === 'cleared' ? {
-        lines: [[Hask, 'You told six thousand Krell families Redline-9 was bad luck.'], [Hask, 'They pulled that same whitewash after Palisade. Doesn’t heal a thing.']],
+      // Two names to tell, or not: Vance’s to the crew, and Wray’s to everybody.
+      [Hask]: ({ wray, truth }) => wray === 'cleared' ? {
+        lines: [[Hask, 'You told six thousand Krell families Redline-9 was bad luck.'],
+          [Teller, truth === 'buried' ? 'That’s twice, Captain. Vance’s name, and now hers.' : 'You told us straight about Vance, Captain. They were owed the same.'], [Hask, 'They pulled that same whitewash after Palisade. Doesn’t heal a thing.']],
         replies: [
           { say: 'We needed her cruisers on the Citadel run, Hask.', back: [[Hask, 'Command always needs the guns. Funny how the dead never get a vote.']] },
           { say: 'When this war’s over, Page Two goes public.', back: [[Hask, 'Hold onto it, then. I’ll remind you.']] },
         ],
       } : {
-        lines: [[Hask, 'Wray signed it. Vance signed it. You killed the comm at Post Forty.'], [Hask, 'And I held the trigger at Palisade. Whole sector’s knee-deep in it.']],
+        lines: [[Hask, 'Wray signed it. Vance signed it. You killed the comm at Post Forty.'],
+          [Teller, truth === 'buried' ? 'We had to find out about Vance on our own. Not this time.' : 'At least you told us, Captain. Both times.'], [Hask, 'And I held the trigger at Palisade. Whole sector’s knee-deep in it.']],
         replies: [
           { say: 'Only way out is finishing what we started.', back: [[Hask, 'Good. Rather die breaking the machine than hiding from it.']] },
           { say: 'At least Wray didn’t get to bury Redline-9 too.', back: [[Hask, 'Small mercy. Vohn noticed. That counts for something.']] },
