@@ -394,6 +394,13 @@ body:has(.fight:not(.tactical) .radio) #feedback {
   letter-spacing: 0;
 }
 
+/* The way out of a long panel never hides below the fold. */
+.panel > [data-act='']:last-child {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  box-shadow: 0 14px 0 14px #0b1725;
+}
 /* Never sideways. The sticky row is what used to poke out. */
 .panel {
   overflow-x: hidden;

@@ -245,7 +245,7 @@ body:not(.contrast)
   outline: 2px solid var(--ink);
   background-color: #c87435;
 }
-#ui :is( .told, .panel, .orders, .gear, .coach) :is(small) {
+#ui :is( .told, .panel, .orders, .gear, .coach) :is(small, .muted) {
   letter-spacing: 0.4px;
 }
 #ui .panel .overline svg {

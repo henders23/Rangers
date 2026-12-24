@@ -403,7 +403,7 @@
   }
   .cover:not(.seen) .cap,
   .cover:not(.seen) nav,
-  .cover:not(.seen) footer,
+  .cover:not(.seen) footer { animation: printed 0.3s 0.5s both; }
   .strip .now { animation: printed 0.35s both; }
   .strip .now .cap.two { animation: printed 0.3s var(--beat, 4s) both; }
   .spoken .lines.now { animation: none; }
