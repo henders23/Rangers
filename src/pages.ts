@@ -97,11 +97,11 @@ export const thirtyTwo: Beat[] = [
   { picture: 'wrecks', caption: ['Nobody’s winning.', 'But somebody always has to pick up the pieces...'] },
   scene('cell', 'Moth sits handcuffed on a bunk. Brack leans in the doorway with a mug.',
     say(610, 60, 400, 'And that’s the war. Any questions?', [1160, 165]),
-    say(70, 90, 330, 'Are you going to shoot me?', [345, 250]),
+    say(70, 150, 330, 'Are you going to shoot me?', [345, 250]),
     say(620, 255, 370, 'That’s not about the war.', [1155, 215])),
   scene('tour', tour,
     say(1130, 45, 430, 'This is Kestrel 9. Six years ago they sent her to be scrapped.', [1085, 210]),
-    say(130, 60, 300, 'What happened?', [475, 235]),
+    say(130, 130, 300, 'What happened?', [475, 235]),
     say(1190, 265, 350, 'We err... missed the turning.', [1095, 240])),
   scene('tour', tour,
     say(130, 60, 320, 'This bit’s Krell.', [475, 235]),
@@ -142,11 +142,11 @@ export function speechPage(panels: Panel[], chapter: number, tools: string) {
     <div class="openingTools">${tools}</div></div></div>`
 }
 // Two portraits and what they say. Stands in wherever a scene hasn't been drawn.
-// Somebody with no portrait stands against the light, or comes over the radio.
-type Person = { name: string; role?: string; art?: string; shade?: string }
+// Somebody with no portrait comes over the radio.
+type Person = { name: string; role?: string; art?: string }
 export function talkPage(cast: [Person, Person], lines: { side: 0 | 1; text: string }[], tools: string) {
   return `<div class="sheet strip chat"><div class="page" aria-live="polite">${cast.map((p, i) =>
-    `<section class="frame ${i ? 'right' : 'left'}${lines.some((l) => l.side === i) ? '' : ' silent'}">${p.art ? `<img src="${p.art}" alt="">` : p.shade ? `<img class="shade" src="${p.shade}" alt="">` : '<span class="wave" aria-hidden="true"></span>'}<p class="tag">${p.name}${p.role ? `<small>${p.role}</small>` : ''}</p></section>`).join('')}
+    `<section class="frame ${i ? 'right' : 'left'}${lines.some((l) => l.side === i) ? '' : ' silent'}">${p.art ? `<img src="${p.art}" alt="">` : '<span class="wave" aria-hidden="true"></span>'}<p class="tag">${p.name}${p.role ? `<small>${p.role}</small>` : ''}</p></section>`).join('')}
     <div class="exchange">${lines.map((l, n) => `<p class="bubble ${l.side ? 'right' : 'left'}" style="--beat:${(0.2 + n * 1.1).toFixed(2)}s">${l.text}</p>`).join('')}</div>
     <div class="openingTools">${tools}</div></div></div>`
 }

@@ -1,7 +1,7 @@
 import type { Mission } from './campaign.ts'
 import type { Line, Scene } from './mess.ts'
 import type { StoryPlan } from './operations.ts'
-import type { Beat } from './pages.ts'
+import { say, scene, wire, type Beat } from './pages.ts'
 import type { Job, Plan, Tale } from './tale.ts'
 import type { Friend } from './wing.ts'
 import * as act2 from './act2.ts'
@@ -55,11 +55,14 @@ export const last = 6
 // What's written on the wall after the last of them.
 export const teaser = { title: 'The Dying Star-Forge', gist: 'Vohn knows where the black ships go to be mended.' }
 
+const chair = 'Vance lies pinned in his captain’s chair, holding a slate. Brack kneels beside him.'
+const door = 'Grist and Teller at a sealed door on a burning ship. There’s a hand on the glass.'
+const call = 'Brack stands by an old radio with its call light still blinking. Hask watches him.'
 export const comics: Record<string, { mission: number; step: string; button: string; beats: Beat[] | ((t: Tale) => Beat[]) }> = {
   redline: {
     mission: 2, step: 'table', button: 'Call the council',
     beats: [
-      { picture: 'scene-convoy', caption: ['Redline-9.', 'Four days after.'] },
+      { picture: 'debris', caption: ['Redline-9.', 'Four days after.'] },
       { cast: [Sira, Hask], lines: [[Sira, 'I can’t tell who won.'], [Hask, 'I can. Nobody came back for them.']] },
       { cast: [Juno, Brack], lines: [[Juno, 'There’s a beacon under all this. It’s an old Directorate code.'], [Juno, 'Brack, have you ever seen this one?'], [Juno, 'Brack?']] },
     ],
@@ -67,31 +70,54 @@ export const comics: Record<string, { mission: number; step: string; button: str
   vance: {
     mission: 2, step: 'offer', button: 'Ninety seconds',
     beats: [
-      { cast: ['Commander Vance', Brack], lines: [['Commander Vance', 'Brack? What are you doing here on my boat? Did they send you?'], [Brack, 'No one sent me.']] },
-      { cast: ['Commander Vance', Brack], lines: [['Commander Vance', 'Kestrel 9… I swear I signed the order to scrap her six years ago.']] },
-      { cast: ['Commander Vance', Brack], lines: [['Commander Vance', 'You remember me dragging your ass out of that fire on Virilon Beta?'], ['Commander Vance', 'It’s too late for me now, Brack, but there’s something I need you to do…']] },
-      { cast: ['Commander Vance', Brack], lines: [['Commander Vance', 'This war… it isn’t a stalemate and it isn’t an accident.'], ['Commander Vance', 'There’s another player behind everything. It’s all here…']] },
-      { cast: ['Commander Vance', Brack], lines: [['Commander Vance', 'Find out who or what this is, and end this war. Promise me…'], [Brack, 'I will.'], ['Commander Vance', 'You always were a good lad, even then.']] },
-      { cast: ['Munoz, on the radio', Grist], lines: [['Munoz, on the radio', 'That reactor’s got ninety seconds!'], [Grist, 'There are nine people behind this door, including Krell.']] },
-      { cast: [Teller, Brack], lines: [[Teller, 'Brack! What do we do!']] },
+      scene('vance', chair,
+        say(60, 45, 620, 'Brack? What are you doing here on my boat? Did they send you?', [530, 335]),
+        say(1150, 60, 400, 'No one sent me.', [1050, 330])),
+      scene('vance', chair,
+        say(60, 45, 620, 'Kestrel 9… I swear I signed the order to scrap her six years ago.', [530, 335])),
+      scene('vance', chair,
+        say(60, 45, 660, 'You remember me dragging your ass out of that fire on Virilon Beta?', [530, 335]),
+        say(780, 45, 700, 'It’s too late for me now, Brack, but there’s something I need you to do…')),
+      scene('vance', chair,
+        say(60, 45, 660, 'This war… it isn’t a stalemate and it isn’t an accident.', [530, 335]),
+        say(780, 45, 700, 'There’s another player behind everything. It’s all here…')),
+      scene('vance', chair,
+        say(60, 45, 620, 'Find out who or what this is, and end this war. Promise me…', [530, 335]),
+        say(1200, 60, 260, 'I will.', [1050, 330]),
+        say(60, 215, 400, 'You always were a good lad, even then.')),
+      scene('redline', door,
+        wire(50, 45, 440, 'That reactor’s got ninety seconds!'),
+        say(620, 45, 520, 'There are nine people behind this door, including Krell.', [600, 270])),
+      scene('redline', door,
+        say(1030, 60, 480, 'Brack! What do we do!', [1270, 320])),
     ],
   },
   forty: {
     mission: 3, step: 'table', button: 'Call the council',
     beats: [
-      { picture: 'scene-relay', caption: ['Three outposts. One Directorate, one Krell, one Synth.', 'Nobody’s home at any of them.'] },
-      { cast: [Moth, Hask], lines: [[Moth, 'They’d just poured the tea.']] },
-      { picture: 'scene-signal', caption: ['Listening Post 40.'] },
-      { cast: [Hask, Brack], lines: [[Hask, 'You know this place.'], [Brack, 'I was on a picket ship, eleven years back. They called us for help.'], [Brack, 'We were told to leave it.']] },
-      { cast: [Hask, Brack], lines: [[Hask, 'Told by whom?'], [Brack, 'There wasn’t a name on it.']] },
+      { picture: 'outposts', caption: ['Three outposts. One Directorate, one Krell, one Synth.', 'Nobody’s home at any of them.'] },
+      scene('canteen', 'Moth holds a frozen teacup in a canteen laid for dinner. Hask watches the dark.',
+        say(420, 60, 480, 'They’d just poured the tea.', [400, 290])),
+      { picture: 'post40', caption: ['Listening Post 40.'] },
+      scene('radio', call,
+        say(50, 45, 400, 'You know this place.', [340, 255]),
+        say(560, 45, 700, 'I was on a picket ship, eleven years back. They called us for help.', [985, 215]),
+        say(530, 200, 370, 'We were told to leave it.')),
+      scene('radio', call,
+        say(50, 45, 400, 'Told by whom?', [340, 255]),
+        say(700, 60, 520, 'There wasn’t a name on it.', [1000, 215])),
     ],
   },
   tape: {
     mission: 3, step: 'breach', button: 'Back to the ship',
     beats: [
-      { cast: [Teller, Grist], lines: [[Teller, 'That’s three people.'], [Grist, 'It is one now. I do not know how to count it.']] },
+      scene('glass', 'Teller and Grist look at something made from three soldiers and black glass.',
+        say(60, 60, 440, 'That’s three people.', [330, 340]),
+        say(700, 45, 560, 'It is one now. I do not know how to count it.', [1200, 250])),
       { cast: ['A voice on the tape', Juno], lines: [['A voice on the tape', 'Whenever one side starts to win, something stops it. Every time.'], ['A voice on the tape', 'We’ve checked. Is anybody getting this?']] },
-      { cast: [Sira, Brack], lines: [[Sira, 'There’s something out there. I can’t see it.'], [Sira, 'I can see what it’s in front of.']] },
+      scene('nostars', 'Sira and Brack look out at a long black shape with no stars in it.',
+        say(140, 75, 500, 'There’s something out there. I can’t see it.', [455, 400]),
+        say(640, 400, 400, 'I can see what it’s in front of.', [560, 515])),
     ],
   },
   // Act 2. The panels and the words are in act2.ts.
