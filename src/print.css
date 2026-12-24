@@ -644,3 +644,8 @@ body:not(.contrast)
 #ui .encounter:has(#gunnery[inert]) .radio {
   display: none;
 }
+
+/* The comic pages and the screens aboard bring their own dots, printed under the lettering. */
+#ui:has(> :is(.sheet, .aboard)):after {
+  background: none;
+}
