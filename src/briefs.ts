@@ -54,6 +54,18 @@ export const briefs: Record<number, Brief> = {
     who: 'Captain Rusk', asks: 'The Krell at the Citadel-Drift are shooting at everybody. I’d like an escort.', back: 'I expect you would.',
     world: 'drift', job: 'Get the Krell on our side', where: 'The Citadel-Drift', pays: 'Nothing',
   },
+  10: {
+    who: 'Skarn', hail: 'Hey Skarn, what you got for us today?', asks: 'Me. I’m off Anchor-Point in a cattle boat, and there’s a moon chasing us.',
+    world: 'heart', job: 'Get the refugees clear', where: 'Anchor-Point', pays: 'A goat',
+  },
+  11: {
+    who: 'Captain Rusk', asks: 'Everybody’s looking at the Harvester, and nobody wants to go first.', back: 'Tell them to keep up.',
+    world: 'heart', job: 'Break it open', where: 'The Harvester', pays: 'Nothing',
+  },
+  12: {
+    who: 'Munoz', asks: 'The voice comes from the middle of the Harvester. It’s about a mile.', back: 'Keep the kettle on.',
+    world: 'heart', job: 'Put it out', where: 'The Harvester', pays: 'Nothing',
+  },
 }
 const mark = (t: Tale) => 'brief.' + t.mission
 // The call comes before the comic, and the comic before the council.
