@@ -24,6 +24,12 @@ export function shipNotice(b: Battle, id: string, said: Set<string>): Notice | u
   ], said)
 }
 
+// The fight in a line or two. What the crew say out loud, and what you can see for yourself, stays out of it.
+export function recap(log: string) {
+  const all = log.split(/\s*·\s*/).filter((s) => /\s/.test(s) && !/^(Advance to|High ground|Momentum|Still moving|The spin’s|Mortar ranging)/.test(s))
+  return (all.length > 2 ? all.filter((s) => /−\d|surrender/.test(s)) : all).slice(-2).join(' · ')
+}
+
 export function deckNotice(t: Tactical, id: string, said: Set<string>, sighted: boolean): Notice | undefined {
   const up = (who: number) => t.units.some((u) => !u.hostile && u.id === who && u.hp > 0)
   // If they're not here to say it, the Captain does.

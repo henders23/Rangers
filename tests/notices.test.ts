@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { deckNotice, shipNotice, wordLimit } from '../src/notices.ts'
+import { recap, deckNotice, shipNotice, wordLimit } from '../src/notices.ts'
 import { fight, land, newTale } from '../src/tale.ts'
 import { beats } from '../src/radio.ts'
 
@@ -63,4 +63,10 @@ test('a story line on the deck always has somebody there to say it', () => {
       if (['r2', 'got'].includes(when)) assert.ok(who.includes(0) || who.some((w) => typeof w === 'string'), id + ' ' + when)
     }
   }
+})
+test('the line under a deck fight only says what somebody lost', () => {
+  assert.equal(recap('Brack → Sentinel −3 · Momentum +1 AP'), 'Brack → Sentinel −3')
+  assert.equal(recap('Reinforcement · Sentinel · Reinforcement · Hunter · Riveter missed  ·  The spin’s back. Everybody lands on something.'), 'Riveter missed')
+  assert.equal(recap('Hunter missed · Marksman → Moth −2 · Sentinel missed · Riveter → Dutch −1'), 'Marksman → Moth −2 · Riveter → Dutch −1')
+  assert.equal(recap('High ground grants +12 aim. Use the cyan stairs to reach the upper deck.'), '')
 })

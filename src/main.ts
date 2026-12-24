@@ -2,7 +2,7 @@ import { mountBridge } from './duel/bridge.ts'
 import { installBattery, gunOrder, projectBattery, priority, stations as stationNames } from './battle.ts'
 import { tell } from './script.ts'
 import { interrupt, listen, newAirwaves } from './radio.ts'
-import { deckNotice, shipNotice } from './notices.ts'
+import { deckNotice, recap, shipNotice } from './notices.ts'
 import { known, signatures as showpieces } from './signature.ts'
 import { advice as filed, asks, briefed, expected, quits, rivalReport, role as adjuster } from './rival.ts'
 import { callReady, calls, conn } from './conn.ts'
@@ -387,9 +387,15 @@ function orderAboard(id: string) {
   if (cmd === 't-fix') {
     const before = g.hull
     repair(g)
-    if (g.hull > before) audio.play('armor', { gain: 0.4, rate: 0.8 })
+    if (g.hull > before) {
+      if (g.hull === maxHull(g)) place.fitted = 'hull'
+      audio.play('armor', { gain: 0.4, rate: 0.8 })
+    }
   }
-  if (cmd === 't-fit' && fitShip(g, arg as Upgrade)) audio.play('heal', { gain: 0.35 })
+  if (cmd === 't-fit' && fitShip(g, arg as Upgrade)) {
+    place.fitted = arg as Upgrade
+    audio.play('heal', { gain: 0.35 })
+  }
   if (cmd === 't-go' && canGo(g, arg)) {
     audio.play('door', { gain: 0.6, rate: 0.7 })
     mission = jobById(arg)
@@ -2761,14 +2767,16 @@ function renderTactics(t: Tactical) {
     </div>`}`
   // The new campaign keeps to what you can press right now. Shoot, Grenade, Overwatch and Brace stay put.
   const order = (id: string, label: string, key: string, disabled: boolean, note: string) => btn(id, label, 'secondary full', disabled, note + ' · 1 action' + (!key ? '' : ' · ' + key))
-  const orders = () => [
+  const wounded = () => u.role === 'Medic' && t.meds && t.units.some((x) => x.hp && !x.hostile && x.hp < x.max) ? order('heal', icon(HeartPulse) + 'Patch up ×' + t.meds, '', !u.ap || !t.medkit, 'Patches up whoever’s worst hurt') : ''
+  // With nobody left to fight, there's nothing to do but leave.
+  const orders = () => !living(t, true).length ? [wounded()].filter(Boolean) : [
     order('aim:grenade', icon(Flame) + 'Grenade' + (u.spare ? ' ×' + (u.spare + 1) : ''), keyName('grenade'), !u.grenade || !u.ap, fragPower(t) + ' damage in a 3 × 3 area'),
     btn('watch', icon(Eye) + 'Overwatch', 'secondary full', !u.ap || !living(t, true).length, 'Shoot whatever moves, up to ' + reactionShots(u) + ' times · Uses every action' + ' · ' + keyName('watch')),
     order('guard', icon(Shield) + 'Brace', keyName('guard'), !u.ap || u.guard, guardBonus(u) + '% harder to hit until your next turn'),
     t.units.some((v) => canStrike(t, v)) ? order('aim:melee', icon(Swords) + 'Melee', keyName('melee'), false, meleePower(u) + ' damage, and it can’t miss') : '',
     t.units.some((v) => canSuppress(t, v)) ? order('aim:suppress', icon(Zap) + 'Suppress', keyName('suppress'), false, 'Pins one enemy and ruins their aim for a turn') : '',
     t.cover.some((p) => canBreak(t, p)) ? order('aim:break', icon(Crosshair) + 'Break', keyName('break'), false, 'Smash cover or set off a fuel tank') : '',
-    u.role === 'Medic' && t.meds && t.units.some((x) => x.hp && !x.hostile && x.hp < x.max) ? order('heal', icon(HeartPulse) + 'Patch up ×' + t.meds, '', !u.ap || !t.medkit, 'Patches up whoever’s worst hurt') : '',
+    wounded(),
   ].filter(Boolean)
   const left = living(t, false).reduce((sum, v) => sum + v.ap, 0)
   const kneeling = t.units.filter((v) => v.yielded && !v.bound && v.hp && spotted(t, v.pos))
@@ -2902,7 +2910,7 @@ function renderTactics(t: Tactical) {
     <div class="clocks">
     ${t.drift ? '<div class="waveReadout spin' + (adrift(t) ? ' gone' : '') + '">' + icon(Orbit) + (adrift(t) ? 'No gravity · +' + glide + ' move, −' + sway + ' aim' : lean ? 'Next round: no gravity' : 'Gravity’s on · It goes next round') + '</div>' : ''}
     ${lean ? (incoming && t.wave ? '<div class="waveReadout">' + icon(Swords) + incoming + ' more · ' + (t.round < t.wave ? 'Round ' + t.wave : 'Any moment') + '</div>' : '') : t.wave ? '<div class="waveReadout">' + icon(Swords) + (incoming ? incoming + ' inbound · ' + (t.extraction && !t.raid ? 'Once you reach ' + (mission.id === 'ledger' ? 'Adair' : 'them') : t.round < t.wave ? 'Round ' + t.wave : 'Entry blocked') : living(t, true).length ? 'Reinforcements are here' : 'Nobody else is coming') + (!t.raid ? '' : t.field?.live.length ? '<span>' + icon(Zap) + ' −' + shockDamage + ' HP</span>' : '<span class="mint">Power cut</span>') + '</div>' : ''}
-    ${ranged(t) ? '<div class="waveReadout mortar">' + icon(AlertTriangle) + 'Mortar lands when you end the turn · −' + mortarPower(t) + ' HP. ' + (spotter ? spotter.name + ' is aiming it. Pin them or move' : 'Spotter unseen. Move') + '</div>' : ''}
+    ${ranged(t) ? '<div class="waveReadout mortar">' + icon(AlertTriangle) + (lean ? 'Mortar next turn. ' + (spotter ? 'Pin ' + spotter.name + ' or move' : 'Move') : 'Mortar lands when you end the turn · −' + mortarPower(t) + ' HP. ' + (spotter ? spotter.name + ' is aiming it. Pin them or move' : 'Spotter unseen. Move')) + '</div>' : ''}
     ${t.limit && !result(t) ? '<div class="waveReadout' + (t.limit - t.round < 3 ? ' mortar' : '') + '">' + icon(AlertTriangle) + (t.plan === 'ninth' ? 'Tolliver’s launch leaves' : t.raid === 'hunt' ? 'Captain’s shuttle leaves' : t.chore === 'ledger' && carrying ? 'The building locks' : sealed[t.chore] ? sealed[t.chore][0] : t.extraction ? 'Last lift' : 'Crew seals the bridge') + (t.round === t.limit ? ' · End of this round' : ' · End of round ' + t.limit) + '</div>' : ''}
     ${t.side ? `<div class="waveReadout side ${t.side.state}" title="${sideJobs[t.side.id].plea}">${icon(Users)}${sideJobs[t.side.id].name}${t.side.state === 'open' ? (t.side.by <= t.round ? ' · End of this round' : ' · End of round ' + t.side.by) + ' · ' + choreCost + ' AP' : t.side.state === 'lost' ? ' · Too late' : ' · Settled'}</div>` : ''}
     ${rivalLine(t)}
@@ -2946,7 +2954,7 @@ function renderTactics(t: Tactical) {
     ${u.role === 'Medic' ? btn('heal', 'Patch up · ' + t.meds, 'secondary full', !u.ap || !t.medkit || !t.meds || !t.units.some((x) => x.hp && !x.hostile && x.hp < x.max), 'Patch up whoever’s worst hurt. ' + t.meds + ' left') : ''}
     </div>`}
     </div>
-    ${lean ? btn('end', 'End turn' + (left ? '<small>' + left + (left > 1 ? ' actions' : ' action') + ' left</small>' : ''), (left ? 'secondary' : 'primary') + ' full') : btn('end', 'End turn [' + keyName('end') + '] ' + icon(ArrowRight), 'primary full')}</div><div class="ticker">${lean ? (warning ? 'That’ll hit your own people.' : prefs.cinema && view.animated() ? '' : t.log) : `${history.length > 1 ? '<ol>' + history.slice(0, -1).map((line) => '<li>' + line + '</li>').join('') + '</ol>' : ''}${warning ? 'Friendly fire · Review the damage before confirming.' : targeting || t.log}`}</div></div>${withdrawBox()}`
+    ${lean ? btn('end', 'End turn' + (left ? '<small>' + left + (left > 1 ? ' actions' : ' action') + ' left</small>' : ''), (left ? 'secondary' : 'primary') + ' full') : btn('end', 'End turn [' + keyName('end') + '] ' + icon(ArrowRight), 'primary full')}</div><div class="ticker">${lean ? (warning ? 'That’ll hit your own people.' : prefs.cinema && view.animated() ? '' : recap(t.log)) : `${history.length > 1 ? '<ol>' + history.slice(0, -1).map((line) => '<li>' + line + '</li>').join('') + '</ol>' : ''}${warning ? 'Friendly fire · Review the damage before confirming.' : targeting || t.log}`}</div></div>${withdrawBox()}`
   intent.aiming = !!aimMode
   view.deck(
     t,
