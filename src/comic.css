@@ -102,9 +102,6 @@
   align-items: flex-start;
   gap: calc(var(--u) * 10);
 }
-.cover.saved nav {
-  top: calc(var(--u) * 326);
-}
 .cover nav button {
   white-space: normal;
   justify-content: flex-start;
@@ -146,21 +143,6 @@
 }
 .cover nav .lead svg {
   display: none;
-}
-.cover .actStrip {
-  gap: calc(var(--u) * 9);
-  margin-top: calc(var(--u) * 12);
-}
-.cover .actStrip i {
-  width: calc(var(--u) * 17);
-  height: calc(var(--u) * 6);
-  background: #14100e33;
-}
-.cover .actStrip .done {
-  background: var(--rust);
-}
-.cover .actStrip .now {
-  background: var(--ink);
 }
 .cover footer {
   position: absolute;

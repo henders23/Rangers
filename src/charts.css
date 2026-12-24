@@ -645,8 +645,7 @@ body:has(canvas.survey) #sky:after {
 }
 .still .course,
 .still .globe > i,
-.still .signal:after,
-.still .actStrip i {
+.still .signal:after {
   animation: none !important;
 }
 .globe em {
