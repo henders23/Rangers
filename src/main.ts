@@ -329,7 +329,10 @@ const prefs = preferences()
 const keyName = (k: Action) => keyLabel(prefs.keys[k])
 let incoming: Campaign | undefined, binding: Action | undefined
 const trial = Object.keys(wingmates).find((id) => id === new URLSearchParams(location.search).get('fight')) ?? ''
-const skip = new URLSearchParams(location.search).get('act') === '2'
+const wanted = new URLSearchParams(location.search)
+// ?after=2 to ?after=6 go to the mess after that mission.
+const gap = Number(wanted.get('after')), after = gap >= 2 && gap <= 6 ? gap : 0
+const skip = wanted.get('act') === '2' || !!after
 let g = restore()
 // The old campaign waits here while the new one's being played.
 let shelved: Campaign | undefined
@@ -4365,7 +4368,8 @@ if (trial) {
 } else if (skip) {
   // ?act=2 starts at Mission 4 with an ordinary crew, and leaves your saves alone too.
   g = newTale(Math.floor(Math.random() * 4294967296))
-  Object.assign(g.tale!, { mission: 4, box: 'sold', choice: 'stayed' })
+  Object.assign(g.tale!, { mission: after || 4, box: 'sold', choice: 'stayed' }, after && { step: 'home', truth: after > 3 ? 'truth' : '', ledger: after > 4 ? 'leaked' : '', heard: Object.keys(comics) })
+  signOn(g)
   Object.assign(g.level, { armor: 1, guns: 1, shield: 1 })
   g.hull = maxHull(g)
   g.credits = 900

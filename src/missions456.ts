@@ -445,7 +445,7 @@ export const beats: Record<string, Beat[]> = {
     ['last', 'Pike', 'Hang on. He’s actually put it in.'],
   ],
   'tale-chapel': [
-    ['r1', 0, 'Two speakers. Turn them off. Hats off, Moth.'],
+    ['r1', 0, 'Two speakers. Turn them off. Hats off, everybody.'],
     ['r2', 'The chapel', 'GIVE UP. IT IS EASIER. PLEASE REMAIN SEATED.'],
     ['r3', 'Psalm, on the radio', 'It used to say something else. I wrote some of it.'],
     ['last', 0, 'One left. Show him the door. Quietly.'],
