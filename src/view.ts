@@ -1,6 +1,5 @@
 import { heightAt } from './battlefield.ts'
-import { DeckInk, inset, white, type Panel } from './deckInk.ts'
-import { inkOf } from './fieldScene.ts'
+import { Closeup, inset, type Panel } from './closeup.ts'
 import { weapons } from './soldierMotion.ts'
 import { Gunfire, ActionCamera } from './actionCamera.ts'
 import { TacticalCamera } from './tacticalCamera.ts'
@@ -13,7 +12,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { type Ship } from './campaign.ts'
 import type { Tactical } from './tactics.ts'
-import { fill, muster, onModels, outline } from './soldier.ts'
+import { muster, onModels } from './soldier.ts'
 import { focus, stain } from './surfaces.ts'
 import { Interior, type DeckStyle } from './interior.ts'
 import { tileX, tileZ } from './playback.ts'
@@ -292,11 +291,8 @@ function streak(a: T.Vector3, b: T.Vector3, color: number) {
 
 const interior = new Interior()
 const gunfire = new Gunfire()
-let press: DeckInk | undefined
-const printer = () => (press ??= new DeckInk(renderer, lightMode ? 0 : 4))
-const tint = new T.Color()
-// Squad fights come inked, like the comics, or as they first looked: ?look=original.
-const inked = new URLSearchParams(location.search).get('look') !== 'original'
+let press: Closeup | undefined
+const printer = () => (press ??= new Closeup(renderer, lightMode ? 0 : 4))
 // A squad fight has to move smoothly before anything else. If this machine can't keep up, the shadows
 // get a little softer, and then the picture does, until it can.
 let ease = 1, frames = 0, late = 0, spent = 0, atFirst = 0, lastDeck = 0
@@ -349,7 +345,6 @@ export function beginAction(t: Tactical, sightlines?: Set<number>) {
   stage.add(gunfire, weather)
   weather.set(t.terrain >= 0 || t.field?.site === 'outpost', t.terrain)
   interior.film(t, lightMode, sightlines)
-  if (!inked) fill.value = 0.1
   grade('film', t.terrain >= 0 || t.field?.site === 'outpost', t.terrain)
   resize()
 }
@@ -363,10 +358,9 @@ export function drawAction(t: Tactical, action: ActionCamera, time: number) {
   weather.paint(action.camera.position, time / 1000)
   focus.a.value.copy(sample.subject)
   focus.b.value.copy(sample.other)
-  focus.dim.value = inked ? 0.3 : 0.85
+  focus.dim.value = 0.85
   focus.heat.value = Math.min(1, flashLamp.intensity / 4)
-  const scenery = [...interior.scenery, gunfire, weather]
-  // Light whoever the lens is on from the far side and above, then print them.
+  // Light whoever the lens is on from the far side and above.
   const shoot = (lens: T.PerspectiveCamera, subject: T.Vector3, panel?: Panel) => {
     rim.position.copy(subject).addScaledVector(lens.getWorldDirection(new T.Vector3()).setY(0).normalize(), 1.45).setY(Math.max(subject.y, 0.5) + 1.7)
     rim.intensity = 22
@@ -380,7 +374,7 @@ export function drawAction(t: Tactical, action: ActionCamera, time: number) {
     }
     const share = panel?.side === 1 ? 0.5 : 1 - 0.5 * sample.split
     const cut = !panel ? lens : inset(deckLens, lens, panel.side === 1 ? 2 * panel.x - 0.5 : share - 1, 0, share, 1)
-    printer().render(scene, cut, lens, scenery, white, true, panel, !inked)
+    printer().render(scene, cut, panel)
   }
   if (!sample.split) shoot(action.camera, sample.subject)
   else {
@@ -415,9 +409,7 @@ export function deck(t: Tactical, style: DeckStyle, aboard = false) {
   const wild = t.terrain >= 0 || t.field?.site === 'outpost'
   for (const l of deckLights.children) if (l.name) (l as T.PointLight).intensity = wild ? 0 : 23
   stain.value.set(...(wild ? soils[t.terrain] ?? soils[0] : aboardShip))
-  tint.setRGB(...inkOf(t))
   interior.mount(stage, t, style, lightMode, animated(), deckCamera.camera.position.z > 0.1, aboard)
-  if (!inked) [fill.value, outline.value] = [0.4, 0.7]
   resize()
 }
 export const deckWait = (t: Tactical) => animated() ? interior.waiting(t.cues) : 0
@@ -468,7 +460,6 @@ export function draw(now: number) {
   if (!dirty) return
   if (mode === 'deck') keepUp(now)
   dirty = false
-  if (mode === 'deck' && inked) printer().render(scene, widened(), deckCamera.camera, interior.scenery, tint)
-  else if (mode === 'bridge') ink.render(renderer, scene, perspective)
+  if (mode === 'bridge') ink.render(renderer, scene, perspective)
   else renderer.render(scene, mode === 'deck' ? widened() : perspective)
 }

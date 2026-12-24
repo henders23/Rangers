@@ -207,10 +207,6 @@ export class Interior {
   get flash() {
     return this.blast.visible ? this.blast.flash : undefined
   }
-  // Everything that isn't a person, for whoever's drawing the outlines.
-  get scenery() {
-    return [this.floor.group, ...this.units.decals]
-  }
   // Bodies keep the direction in which they fell.
   private poses(t: Tactical, track: ReturnType<typeof sequence>, time: number) {
     const all = t.units.map((u, i) => {
@@ -257,7 +253,7 @@ export class Interior {
   }
   film(t: Tactical, light: boolean, sightlines?: Set<number>) {
     this.surround.visible = false
-    fill.value = 0.35
+    fill.value = 0.1
     outline.value = 0
     this.track = sequence([])
     if (t.field) buildField(this.floor, t, light, true, sightlines, this.owner)
@@ -277,8 +273,8 @@ export class Interior {
     this.surround.visible = !!t.field
     this.owner = aboard && style !== 'vanguard' ? style : undefined
     if (t.field) this.surround.set(placeOf(t, style, aboard), t.terrain, light)
-    fill.value = 0.55
-    outline.value = 0
+    fill.value = 0.4
+    outline.value = 0.7
     const skinned = muster(t.units, light, t.extraction)
     if (this.scene !== t || this.skinned !== skinned || this.units.light !== light) {
       if (this.scene !== t) {
