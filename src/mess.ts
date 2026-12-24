@@ -6,12 +6,12 @@ import type { Tale } from './tale.ts'
 export type Line = [who: number | string, says: string]
 type Reply = { say: string; back: Line[] }
 export type Scene = { lines: Line[]; replies: Reply[] }
-const Brack = 0, Hask = 1, Teller = 2, Grist = 3, Sira = 4, Dutch = 6, Juno = 9, Moth = 10, Yale = 12, Tally = 13, Vohn = 14
+const Brack = 0, Hask = 1, Teller = 2, Grist = 3, Sira = 4, AX4 = 5, Dutch = 6, Ossa = 7, Psalm = 8, Juno = 9, Moth = 10, Mule = 11, Yale = 12, Tally = 13, Vohn = 14
 
 // What they're up to when you go and sit with them.
 export const doing: Record<number, string> = {
   1: 'Hask’s cleaning a rifle that was clean already.', 2: 'Teller’s counting the bandages again.', 3: 'Grist’s washing up. It’s very careful with the cups.',
-  4: 'Sira’s gone quiet. It’s not like her.', 5: 'AX-4’s reading the fire safety notice.', 6: 'Dutch has got something in bits on the table.', 9: 'Juno’s only got one ear on the radio.',
+  4: 'Sira’s gone quiet. It’s not like her.', 5: 'AX-4’s reading the fire safety notice.', 6: 'Dutch has got something in bits on the table.', 7: 'Ossa’s eating with a very long knife.', 8: 'Psalm’s ringing the bell that doesn’t ring.', 9: 'Juno’s only got one ear on the radio.',
   10: 'Moth’s in his usual chair. It wobbles.', 12: 'Yale’s sitting up very straight.', 13: 'Tally’s counting the spoons.', 14: 'Vohn’s taking up most of a bench.',
 }
 const scenes: Record<string, (sold: boolean) => Scene> = {
@@ -71,7 +71,7 @@ export function waiting(t: Tale) {
   const { order, done }: { order: (string | number)[]; done: Record<string, string> } = talks[t.mission] ?? { order: ['supper', Hask, Teller, Grist], done: { [Grist]: 'tale-ward' } }
   return order.map(String).filter((id) => !t.heard.some((h) => h.split('-')[0] === topic(id, t)) && !t.done.includes(done[id]))
 }
-export const talkers = [Hask, Teller, Grist, Sira, Dutch, Juno, Moth, Yale, Tally, Vohn]
+export const talkers = [Hask, Teller, Grist, Sira, AX4, Dutch, Ossa, Psalm, Juno, Moth, Yale, Tally, Vohn]
 
 // The last three are the thing in the bottom of the locker: its name, and what's said about it before and after it's earned.
 type Locker = { past: string; greeting: string; quips: Record<number, string>; keep: [string, string, string] }
@@ -81,7 +81,7 @@ export const lockers: Record<number, Locker> = {
     greeting: 'My own locker. I know what’s in it. It’s mostly socks.',
     quips: {
       1: 'Plate for the Captain. That’ll look good to the ones without any.', 2: 'It beeps when I’m wrong. We’ve already got Teller for that.',
-      3: 'My knees are going to write to somebody about this.', 4: 'Kicks like a mule. Sorry, Mule.',
+      3: 'My knees are going to write to somebody about this.', 4: 'I’ve been hit by doors that were gentler.',
       5: 'I like to be near enough to hear them swear.', 6: 'How do I sit down?',
     },
     keep: ['A distress flimsy', 'Folded very small. It’s a receipt. Leave it.', 'There are two in there now. The second one says “thank you”. <b>+2 health and +1 move.</b>'],
@@ -138,6 +138,46 @@ export const lockers: Record<number, Locker> = {
       5: 'It doesn’t go through doors. I’ve told everyone it’s the doors.', 6: 'I can’t get out of it. Is somebody coming to get me out of it?',
     },
     keep: ['Nothing yet', 'He’s had a locker for two days. He’s put a hat in it.', 'It’s a receipt for forty credits. He keeps it in the hat. <b>+2 health and +5 aim.</b>'],
+  },
+  [AX4]: {
+    past: 'Somebody took its orders out and left the rest running. It guards doors, because it likes doors.',
+    greeting: 'It is locked. I locked it. You may come in.',
+    quips: {
+      1: 'I will be harder to move. I was already hard to move.', 2: 'It agrees with me. That is all that I ask of it.',
+      3: 'Sentries do not jump. I will try it once.', 4: 'Louder. They will know which door is mine.',
+      5: 'Now I can guard the far end as well.', 6: 'I have become a door. Thank you.',
+    },
+    keep: ['A blank order form', 'It’s in a frame. AX-4 says that it’s the best one it has had.', ''],
+  },
+  [Ossa]: {
+    past: 'Champion of a regiment that has asked him never to say so.',
+    greeting: 'You may look at the sword. The sword will look at you.',
+    quips: {
+      1: 'I have won eleven duels without this. I will wear it for the twelfth.', 2: 'I know where he is. He is at the end of the sword.',
+      3: 'Good. They always try to leave.', 4: 'I shall use the gun once, to be polite.',
+      5: 'You have bought me a reason to stand further away. I am hurt.', 6: 'I cannot bow in it.',
+    },
+    keep: ['A broken fin', 'It’s his. He snapped it off himself. It’s how you leave a Krell regiment.', ''],
+  },
+  [Psalm]: {
+    past: 'A chaplain unit. The faith was discontinued. The chaplain wasn’t.',
+    greeting: 'Come in, Captain. You do not have to say anything.',
+    quips: {
+      1: 'Then I can stand there for longer.', 2: 'I would prefer to miss. But I would prefer you to live.',
+      3: 'I will arrive before it does. That is the idea.', 4: 'It is unkind. I will apologise to each of them.',
+      5: 'I can now be sorry from further away.', 6: 'There is room behind me for two.',
+    },
+    keep: ['A bell with no clapper', 'Psalm rings it before supper. Everybody comes anyway.', ''],
+  },
+  [Mule]: {
+    past: 'Cargo loader, serial 87. Nobody told it what happened to the other 86.',
+    greeting: 'THIS UNIT HAS A DOOR. THIS UNIT HAS PUT A BOX BEHIND IT.',
+    quips: {
+      1: 'THIS IS A BOX FOR THIS UNIT.', 2: 'THIS UNIT CAN NOW SEE THE BOXES THAT SHOOT.',
+      3: 'BOOTS. BOTH OF THEM.', 4: 'IT IS HEAVY. GOOD.',
+      5: 'THIS UNIT CAN DELIVER FURTHER.', 6: 'THIS UNIT IS NOW ALSO A WALL. TWO JOBS.',
+    },
+    keep: ['A box marked 87', 'It won’t say what’s in it. It’s carried it a very long way.', ''],
   },
   [Yale]: {
     past: 'Dock marine. Told to guard a door, and guarded a different one.',

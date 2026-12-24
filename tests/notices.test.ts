@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { recap, deckNotice, shipNotice, wordLimit } from '../src/notices.ts'
 import { drawnFace, view } from '../src/pages.ts'
+import { doing, talkers } from '../src/mess.ts'
 import { fight, land, newTale } from '../src/tale.ts'
 import { beats } from '../src/radio.ts'
 
@@ -80,4 +81,7 @@ test('nobody has the same picture twice on one page', () => {
   const line = 'How many eggs?', first = view(4, line)!
   assert.notEqual(view(4, line, [first]), first)
   assert.equal(view(5, line, [view(5, line)!]), view(5, line), 'with only one picture, it’s that one')
+})
+test('everybody you can sit with is up to something', () => {
+  for (const id of talkers) if (id) assert.ok(doing[id], 'nothing for ' + id)
 })

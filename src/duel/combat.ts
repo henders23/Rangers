@@ -1,5 +1,10 @@
 // Standalone encounter. Simulation time stops during tactical pause and never
 // depends on the camera, browser timers or campaign state.
+// How much of the fight goes by in a second of yours. Everything in here is worked
+// out in the fight's own time, so this slows the lot without changing who wins.
+export const pace = 0.5
+// What that comes to on the player's watch. Anything they read goes through here.
+export const onClock = (time: number) => time / pace
 export const systems = ['Bridge', 'Weapons', 'Reactor', 'Shields'] as const
 export type System = typeof systems[number]
 // Campaign engineering and targeting index. The label rails use their own visual order.
@@ -20,7 +25,7 @@ export const arsenal = [
   { name: 'Railgun', seconds: 6, hull: 5, shield: 2, damage: 1, tip: '5 hull or 2 shield cells. Best against an exposed hull.', color: '#ffdf8c' },
   { name: 'Flak cannon', seconds: 4.5, hull: 2, shield: 4, damage: 1, tip: 'Strips up to 4 shield cells or deals 2 hull damage.', color: '#ffa23a' },
   { name: 'Missile', seconds: 10, hull: 3, shield: 0, damage: 2, tip: 'Bypasses shields. 3 hull and 2 system damage. Four rounds.', color: '#ff7153' },
-  { name: 'Ion blast', seconds: 8, hull: 0, shield: 2, damage: 2, tip: 'Disables the target for 5 seconds through shields. Drains 2 cells.', color: '#7de9ff' },
+  { name: 'Ion blast', seconds: 8, hull: 0, shield: 2, damage: 2, tip: 'Disables the target for 10 seconds through shields. Drains 2 cells.', color: '#7de9ff' },
 ]
 const part = () => ({ hp: 3, jam: 0, repair: 0 })
 function ship(hull: number) {
