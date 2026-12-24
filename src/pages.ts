@@ -8,9 +8,9 @@ export type Speech = {
   text: string
   // Two points hidden behind the balloon, then the tip of the tail.
   tail?: [Point, Point, Point]
-  kind?: 'wire' | 'label'
+  kind?: 'wire' | 'label' | 'note'
 }
-export type Panel = { art: string; alt: string; box: [x: number, y: number, w: number, h: number]; speech: Speech[] }
+export type Panel = { art: string; alt: string; box: [x: number, y: number, w: number, h: number]; speech: Speech[]; focus?: string }
 
 // Moth, a raider taken alive, asks who is in charge.
 export const newestHand: Panel[] = [
@@ -49,14 +49,61 @@ export const newestHand: Panel[] = [
     box: [663, 460, 917, 417],
     speech: [
       { at: [683, 480], width: 320, text: 'Brack! We’ve got a job.', kind: 'wire' },
-      { at: [1222, 780], width: 346, text: 'That makes thirty-two of us. Somebody find him a hat.', tail: [[1275, 800], [1312, 800], [1208, 692]] },
+      { at: [800, 780], width: 370, text: 'That makes thirty-two of us. Somebody find him a hat.', tail: [[1090, 800], [1130, 815], [1200, 692]] },
     ],
   },
 ]
 
+// One picture across the whole page, with people speaking in it.
+export const scene = (art: string, alt: string, ...speech: Speech[]): Beat => ({ panels: [{ art, alt, box: [20, 23, 1560, 854], speech }], shown: 0 })
+// A line in one of those pictures. `mouth` is where the tail points.
+export function say(x: number, y: number, width: number, text: string, mouth?: Point): Speech {
+  if (!mouth) return { at: [x, y], width, text }
+  const cx = x + width / 2, cy = y + 45, dx = mouth[0] - cx, dy = mouth[1] - cy, long = Math.hypot(dx, dy)
+  const nx = (-dy / long) * 34, ny = (dx / long) * 34
+  return { at: [x, y], width, text, tail: [[cx + nx, cy + ny], [cx - nx, cy - ny], mouth] }
+}
+export const wire = (x: number, y: number, width: number, text: string): Speech => ({ at: [x, y], width, text, kind: 'wire' })
+
+// What the page says itself, in a box.
+export const note = (x: number, y: number, width: number, text: string): Speech => ({ at: [x, y], width, text, kind: 'note' })
+export const pane = (art: string, alt: string, box: Panel['box'], ...speech: Speech[]): Panel => ({ art, alt, box, speech })
+// Which part of the picture to keep when the panel's a different shape.
+export function focus<T extends Panel | Beat>(at: string, it: T): T {
+  for (const p of 'panels' in it ? it.panels : 'art' in it ? [it as Panel] : []) p.focus = at
+  return it
+}
+// Ways to cut up a page. Each is its panels in the order they're read.
+export const cuts = {
+  zigzag: [[20, 23, 917, 417], [957, 23, 623, 417], [20, 460, 623, 417], [663, 460, 917, 417]],
+  zagzig: [[20, 23, 623, 417], [663, 23, 917, 417], [20, 460, 917, 417], [957, 460, 623, 417]],
+  bigLeft: [[20, 23, 917, 854], [957, 23, 623, 417], [957, 460, 623, 417]],
+  bigRight: [[20, 23, 623, 417], [20, 460, 623, 417], [663, 23, 917, 854]],
+  wideTop: [[20, 23, 1560, 470], [20, 513, 770, 364], [810, 513, 770, 364]],
+  wideFoot: [[20, 23, 770, 364], [810, 23, 770, 364], [20, 407, 1560, 470]],
+  pair: [[20, 23, 770, 854], [810, 23, 770, 854]],
+} satisfies Record<string, Panel['box'][]>
+
+// People who aren't in the squad but do have a portrait.
+export const faces: Record<string, string> = {
+  'Commander Vance': 'face-vance', 'Munoz, on the radio': 'face-munoz', Munoz: 'face-munoz', Sarro: 'face-sarro', Dovi: 'face-dovi',
+  'Corporal Yale': 'face-yale', Tally: 'face-tally', 'War-Chief Vohn': 'face-vohn',
+  'Major Pell': 'face-pell', 'Captain Rusk': 'face-rusk', 'Admiral Wray': 'face-wray',
+}
+// The last three in `profiles` signed on in Act 2.
+const late = ['face-yale', 'face-tally', 'face-vohn']
+// More than one picture of whoever talks most, with the crew busy behind them.
+export const views: Record<number, string[]> = {
+  0: ['brack1', 'brack2', 'brack3', 'brack4'], 1: ['who1', 'hask1'], 2: ['who2', 'teller1'], 3: ['who3', 'grist1'],
+  4: ['who4', 'sira1'], 6: ['who6', 'dutch1'], 9: ['who9', 'juno1'], 10: ['who10', 'moth1', 'moth2', 'who10'],
+}
+// The line picks the picture, so it's always the same one for that line.
+export const view = (who: Who, line: string) => (typeof who === 'number' && views[who] ? views[who][line.length % views[who].length] : portrait(who))
+export const portrait = (who: Who) => (typeof who === 'number' ? late[who - 12] ?? 'who' + who : faces[who])
+
 // One click's worth of a comic. Either people talking, or a caption over a
 // picture, or a drawn page inked up to one of its panels.
-// A number is a place in `profiles`. A name is somebody with no portrait yet.
+// A number is a place in `profiles`. A name is anybody else. `faces` has their portraits.
 export type Who = number | string
 export type Line = [who: Who, text: string]
 export type Beat =
@@ -68,33 +115,57 @@ export const drawn = (panels: Panel[]): Beat[] => panels.map((_, shown) => ({ pa
 export const wordsOf = (b: Beat) =>
   'cast' in b ? b.lines.map((l) => l[1]) : 'caption' in b ? b.caption : b.panels[b.shown].speech.map((s) => s.text)
 
-const Brack = 0, Hask = 1, Teller = 2, Grist = 3, Sira = 4, AX4 = 5, Moth = 10
 // The opening: the war, the ship, the crew, then the job.
+const tour = 'Brack walks Moth, in handcuffs, down a corridor made from bits of Krell, Synth and human ships.'
 export const thirtyTwo: Beat[] = [
-  { picture: 'war1', caption: ['We were told the war would be over in 3 months.', 'That was 20 years ago.'] },
-  { picture: 'war1', caption: ['The Directorate fights tyranny.', 'The Synths fight for order.', 'The Krell fight for their way of life.'] },
-  { picture: 'war1', caption: ['Nobody’s winning.', 'But somebody always has to pick up the pieces...'] },
-  { cast: [Brack, Moth], lines: [[Brack, 'And that’s the war. Any questions?'], [Moth, 'Are you going to shoot me?'], [Brack, 'That’s not about the war.']] },
-  { cast: [Brack, Moth], lines: [[Brack, 'This is Kestrel 9. Six years ago they sent her to be scrapped.'], [Moth, 'What happened?'], [Brack, 'We err... missed the turning.']] },
-  { cast: [Brack, Moth], lines: [[Moth, 'This bit’s Krell.'], [Brack, 'That bit’s Synth. The door’s from a hotel in Castigon Prime.']] },
-  { cast: [Brack, Moth], lines: [[Brack, 'We’re deserters, mostly. The navies call us Coyotes.'], [Brack, 'We liked it. We painted it on the door.']] },
-  { cast: [Hask, Moth], lines: [[Moth, 'That’s the one who shot me!'], [Hask, 'In the arm. You are welcome.']] },
-  { cast: [Teller, Moth], lines: [[Teller, 'Hask puts the holes in, and I sew them up. It’s a system that works.'], [Teller, 'Now hold still......']] },
-  { cast: [Grist, Moth], lines: [[Grist, 'I still count the wounded. You are number eleven.'], [Moth, 'Eleven this year?'], [Grist, 'It has been a quiet week.']] },
-  { cast: [AX4, Sira], lines: [[AX4, 'You have five kings.'], [Sira, 'It’s a big galaxy.']] },
+  { picture: 'recruits', caption: ['We were told the war would be over in 3 months.', 'That was 20 years ago.'] },
+  { picture: 'three', caption: ['The Directorate fights tyranny.', 'The Synths fight for order.', 'The Krell fight for their way of life.'] },
+  { picture: 'wrecks', caption: ['Nobody’s winning.', 'But somebody always has to pick up the pieces...'] },
+  scene('cell', 'Moth sits handcuffed on a bunk. Brack leans in the doorway with a mug.',
+    say(610, 60, 400, 'And that’s the war. Any questions?', [1160, 165]),
+    say(70, 150, 330, 'Are you going to shoot me?', [345, 250]),
+    say(620, 255, 370, 'That’s not about the war.', [1155, 215])),
+  scene('tour', tour,
+    say(1130, 45, 430, 'This is Kestrel 9. Six years ago they sent her to be scrapped.', [1085, 210]),
+    say(130, 130, 300, 'What happened?', [475, 235]),
+    say(1190, 265, 350, 'We err... missed the turning.', [1095, 240])),
+  ...drawn([
+    pane('ribs', 'Moth, in handcuffs, ducks under a rib in a corridor that used to be a Krell ship. Brack strolls ahead with a mug.', cuts.bigRight[0],
+      say(170, 35, 250, 'This bit’s Krell.', [500, 106])),
+    pane('hoteldoor', 'Brack points his thumb at a polished wooden door riveted into the steel.', cuts.bigRight[1],
+      say(34, 474, 330, 'That bit’s Synth. The door’s from a hotel in Castigon Prime.', [137, 585])),
+    pane('door', 'Brack and Moth look up at a coyote’s head, badly painted on a hangar door.', cuts.bigRight[2],
+      say(683, 43, 420, 'We’re deserters, mostly. The navies call us Coyotes.', [1015, 415]),
+      say(683, 153, 300, 'We liked it. We painted it on the door.')),
+  ]),
+  ...drawn([
+    pane('hask', 'Moth points at Hask, who is cleaning a very long rifle.', cuts.zagzig[0],
+      say(150, 37, 230, 'That’s the one who shot me!', [109, 106]),
+      say(250, 173, 200, 'In the arm. You are welcome.', [472, 127])),
+    focus('50% 0%', pane('stitch', 'Teller sews up Moth’s arm.', cuts.zagzig[1],
+      say(953, 35, 275, 'Hask puts the holes in, and I sew them up. It’s a system that works.', [924, 126]),
+      say(693, 368, 260, 'Now hold still......', [892, 239]))),
+    pane('count', 'Grist holds a tiny notebook. Moth looks up at it.', cuts.zagzig[2],
+      say(510, 474, 330, 'I still count the wounded. You are number eleven.', [441, 524]),
+      say(700, 580, 200, 'Eleven this year?', [744, 616]),
+      say(580, 778, 215, 'It has been a quiet week.', [437, 627])),
+    pane('cards', 'AX-4 and Sira play cards. Sira has her boots up.', cuts.zagzig[3],
+      say(1127, 474, 230, 'You have five kings.', [1097, 568]),
+      say(1347, 530, 190, 'It’s a big galaxy.', [1476, 593])),
+  ]),
   ...drawn(newestHand),
 ]
 
 const u = (n: number) => `calc(var(--u) * ${n})`
 // The panels up to this one are inked. The rest are still pencil.
 export function speechPage(panels: Panel[], chapter: number, tools: string) {
-  return `<div class="sheet strip spoken"><div class="page">${panels.map(({ art, alt, box: [x, y, w, h], speech }, i) => {
+  return `<div class="sheet strip spoken${panels.length === 1 ? ' whole' : ''}"><div class="page">${panels.map(({ art, alt, box: [x, y, w, h], speech, focus }, i) => {
     const place = `left:${u(x)};top:${u(y)};width:${u(w)};height:${u(h)}`
     if (i > chapter) return `<section class="frame blank" style="${place}"></section>`
     const now = i === chapter
     // Lines arrive in the order they are said.
     const beat = (n: number) => `--beat:${(0.35 + n * 1.1).toFixed(2)}s`
-    return `<section class="frame${now ? ' now' : ''}" style="${place}"><img src="${art}" alt="${alt}"></section>
+    return `<section class="frame${now ? ' now' : ''}" style="${place}"><img src="${art}" alt="${alt}"${focus ? ` style="object-position:${focus}"` : ''}></section>
       <div class="lines${now ? ' now" aria-live="polite' : ''}">${speech.map((s, n) => `<div class="utter" style="${beat(n)}">
         ${s.tail ? `<svg viewBox="0 0 1600 900" aria-hidden="true"><polygon points="${s.tail.map((p) => p.join()).join(' ')}"/></svg>` : ''}
         <p class="speech ${s.kind ?? ''}" style="left:${u(s.at[0])};top:${u(s.at[1])};width:${u(s.width)}">${s.text}</p></div>`).join('')}</div>`
@@ -102,11 +173,11 @@ export function speechPage(panels: Panel[], chapter: number, tools: string) {
     <div class="openingTools">${tools}</div></div></div>`
 }
 // Two portraits and what they say. Stands in wherever a scene hasn't been drawn.
-// Somebody with no portrait stands against the light, or comes over the radio.
-type Person = { name: string; role?: string; art?: string; shade?: string }
+// Somebody with no portrait comes over the radio.
+type Person = { name: string; role?: string; art?: string }
 export function talkPage(cast: [Person, Person], lines: { side: 0 | 1; text: string }[], tools: string) {
   return `<div class="sheet strip chat"><div class="page" aria-live="polite">${cast.map((p, i) =>
-    `<section class="frame ${i ? 'right' : 'left'}${lines.some((l) => l.side === i) ? '' : ' silent'}">${p.art ? `<img src="${p.art}" alt="">` : p.shade ? `<img class="shade" src="${p.shade}" alt="">` : '<span class="wave" aria-hidden="true"></span>'}<p class="tag">${p.name}${p.role ? `<small>${p.role}</small>` : ''}</p></section>`).join('')}
+    `<section class="frame ${i ? 'right' : 'left'}${lines.some((l) => l.side === i) ? '' : ' silent'}">${p.art ? `<img src="${p.art}" alt="">` : '<span class="wave" aria-hidden="true"></span>'}<p class="tag">${p.name}${p.role ? `<small>${p.role}</small>` : ''}</p></section>`).join('')}
     <div class="exchange">${lines.map((l, n) => `<p class="bubble ${l.side ? 'right' : 'left'}" style="--beat:${(0.2 + n * 1.1).toFixed(2)}s">${l.text}</p>`).join('')}</div>
     <div class="openingTools">${tools}</div></div></div>`
 }

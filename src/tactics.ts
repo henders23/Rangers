@@ -1,5 +1,5 @@
 import { sideJobs } from './sidejobs.ts'
-import { signatures } from './signature.ts'
+import { like, signatures } from './signature.ts'
 import { quits, role as adjuster, type Habit } from './rival.ts'
 import { deckPlan, setPieces, shockDamage, strikeTeam, raidWave, waveRound, type Raid, type StoryPlan } from './operations.ts'
 import { equipEnemy, staff, missionForce, shipForce, type Body, type Force, type Faction } from './opposition.ts'
@@ -542,14 +542,14 @@ export const meleePower = (u: Unit) => u.hostile ? u.power : u.role === 'Assault
 export function canAce(t: Tactical, v?: Unit) {
   const u = active(t)
   if (!u?.hp || u.hostile || !u.ap || !u.ace || !t.field || result(t)) return false
-  const foes = living(t, true).filter((e) => spotted(t, e.pos))
+  const foes = living(t, true).filter((e) => spotted(t, e.pos)), who = like(u.id)
   if (signatures[u.id]?.aim) return (v ? [v] : foes).some((e) => e.hostile && !!e.hp && !e.yielded && spotted(t, e.pos) &&
-    (u.id === 1 ? distance(u.pos, e.pos, t.field) <= 14 && visible(t, u.pos, e.pos) : !!charge(t, u, e)))
+    (who === 1 ? distance(u.pos, e.pos, t.field) <= 14 && visible(t, u.pos, e.pos) : !!charge(t, u, e)))
   if (v) return false
-  if (u.id === 2) return t.units.some((w) => fallen(t, u, w)) || (t.units.every((w) => w.hostile || w.hp) && living(t, false).some((w) => w.hp < w.max))
-  if (u.id === 3) return foes.some((e) => !e.suppressed && visible(t, u.pos, e.pos))
-  if (u.id === 5) return living(t, true).length > 0
-  if (u.id === 10) return foes.some((e) => talked(t, e))
+  if (who === 2) return t.units.some((w) => fallen(t, u, w)) || (t.units.every((w) => w.hostile || w.hp) && living(t, false).some((w) => w.hp < w.max))
+  if (who === 3) return foes.some((e) => !e.suppressed && visible(t, u.pos, e.pos))
+  if (who === 5) return living(t, true).length > 0
+  if (who === 10) return foes.some((e) => talked(t, e))
   return true
 }
 // Hands up, and out of the doorway. Somebody has to get past.
@@ -571,12 +571,12 @@ function charge(t: Tactical, u: Unit, e: Unit) {
   return [...routes].filter(([p]) => beside(p)).sort((a, b) => a[1].length - b[1].length)[0]?.[1]
 }
 function showOff(t: Tactical, u: Unit, v: Unit | undefined, random: () => number) {
-  const sig = signatures[u.id], foes = living(t, true).filter((e) => spotted(t, e.pos)), squad = living(t, false)
+  const sig = signatures[u.id], foes = living(t, true).filter((e) => spotted(t, e.pos)), squad = living(t, false), who = like(u.id)
   u.ace--
   let done = ''
-  if (u.id === 0) u.ap += 2
-  if (u.id === 1) done = shoot(t, u, v!, random, false, 'sure')
-  if (u.id === 2) {
+  if (who === 0) u.ap += 2
+  if (who === 1) done = shoot(t, u, v!, random, false, 'sure')
+  if (who === 2) {
     const down = t.units.find((w) => fallen(t, u, w))
     if (down) {
       down.hp = 5
@@ -586,25 +586,25 @@ function showOff(t: Tactical, u: Unit, v: Unit | undefined, random: () => number
     t.cues.push({ kind: 'heal', actor: t.selected, target: t.units.indexOf(down ?? squad.toSorted((a, b) => a.hp / a.max - b.hp / b.max)[0]) })
     u.support++
   }
-  if (u.id === 3) {
+  if (who === 3) {
     const hit = foes.filter((e) => visible(t, u.pos, e.pos))
     for (const e of hit) if (!e.suppressed) shoot(t, u, e, random, false, 'suppress')
     done = hit.length + ' pinned'
   }
-  if (u.id === 4) {
+  if (who === 4) {
     u.unseen = true
     u.ap++
   }
-  if (u.id === 5) for (const w of squad) {
+  if (who === 5) for (const w of squad) {
     w.watch++
     w.boxed++
   }
-  if (u.id === 6) {
+  if (who === 6) {
     if (u.grenade) u.spare++
     else u.grenade = true
     u.loaded += 4
   }
-  if (u.id === 7) {
+  if (who === 7) {
     for (const to of charge(t, u, v!)!) {
       t.cues.push({ kind: 'step', actor: t.selected, from: u.pos, to })
       u.pos = to
@@ -612,15 +612,15 @@ function showOff(t: Tactical, u: Unit, v: Unit | undefined, random: () => number
     done = shoot(t, u, v!, random, false, 'melee')
     if (!v!.hp) u.ap++
   }
-  if (u.id === 8) u.ward = true
-  if (u.id === 9) {
+  if (who === 8) u.ward = true
+  if (who === 9) {
     if (t.units.some((e) => e.inbound)) {
       if (t.extraction && !t.raid) t.grace += 2
       else if (t.wave) t.wave += 2
     }
     for (const e of t.units) if (e.hostile) e.accuracy -= 8
   }
-  if (u.id === 10) {
+  if (who === 10) {
     for (const e of foes.filter((e) => talked(t, e))) {
       if (flesh(e)) {
         surrender(t, e)
@@ -629,7 +629,7 @@ function showOff(t: Tactical, u: Unit, v: Unit | undefined, random: () => number
       done += (done ? ', ' : '') + e.name
     }
   }
-  if (u.id === 11) {
+  if (who === 11) {
     for (const w of squad) {
       w.hp = Math.min(w.max, w.hp + 2)
       if (w.grenade) w.spare++

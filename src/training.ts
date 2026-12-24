@@ -14,6 +14,9 @@ const specialties = [
   ['Fire net', 'Fire support gives 18 aim'],
   ['Walking fire', '+2 suppression damage'],
   ['Armour plate', 'Shrugs off 1 more damage'],
+  ['Broad shoulders', 'Shelter costs 20 aim'],
+  ['Fire net', 'Fire support gives 18 aim'],
+  ['First blood', '+2 melee damage'],
 ]
 export const talents = {
   specialist: ['Specialist', 'Improve class skill'],

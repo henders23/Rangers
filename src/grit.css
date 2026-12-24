@@ -4,7 +4,7 @@ body.coyotes {
   --caption: #f0b23a;
   --flame: #c9481f;
   --paper: #ebdfc4;
-  --stencil: 'Saira Stencil One', Impact, sans-serif;
+  --slant: 'Barlow Condensed', Impact, sans-serif;
   --rust: radial-gradient(ellipse at 0 0, #8a3d1a73, transparent 34%), radial-gradient(ellipse at 100% 100%, #7a351966, transparent 30%);
   --plate: var(--rust), linear-gradient(160deg, #393833f7, #1b1a18fa 70%);
   --hazard: repeating-linear-gradient(-45deg, #f0b23a 0 9px, #16140f 9px 18px);
@@ -21,9 +21,9 @@ body.coyotes #ui .fight .combatHead:after {
   background: var(--hazard);
 }
 body.coyotes #ui .fight :is(.combatHead h2, .combatHead h3, .actionBottom h3) {
-  font-family: var(--stencil);
-  font-weight: 400;
-  letter-spacing: 1px;
+  font-family: var(--slant);
+  font-weight: 700;
+  font-style: italic;
   text-shadow: 2px 2px #100d0a;
 }
 body.coyotes:not(.contrast) #ui .fight :is(.orders, .waveReadout, .ticker, .aimPanel, .cameraBar > div) {
@@ -114,7 +114,7 @@ body.coyotes #ui .encounter .radio {
 #ui .lean .goal {
   margin: 0;
   color: var(--caption);
-  font: 400 21px / 1.15 var(--stencil);
+  font: italic 700 23px / 1.1 var(--slant);
   text-transform: uppercase;
 }
 .tactical.lean .orders .facts {

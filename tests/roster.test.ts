@@ -177,7 +177,7 @@ test('only deployed Rangers earn XP once per action, with permanent rank bonuses
   assert.match(lines[1].text, /Due for promotion to Corporal/)
   assert.deepEqual(settleSquad(g, t, true), [])
   assert.deepEqual(
-    m.map((x) => x.xp),
+    m.slice(0, 12).map((x) => x.xp),
     [40, 180, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   )
   assert.equal(m[0].kills, 1)

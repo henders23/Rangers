@@ -6,7 +6,7 @@ import type { Tale } from './tale.ts'
 export type Line = [who: number | string, says: string]
 type Reply = { say: string; back: Line[] }
 export type Scene = { lines: Line[]; replies: Reply[] }
-const Brack = 0, Hask = 1, Teller = 2, Grist = 3, Sira = 4, Dutch = 6, Juno = 9, Moth = 10
+const Brack = 0, Hask = 1, Teller = 2, Grist = 3, Sira = 4, Dutch = 6, Juno = 9, Moth = 10, Yale = 12, Tally = 13, Vohn = 14
 
 const scenes: Record<string, (sold: boolean) => Scene> = {
   // The first supper after the convoy. It always plays first.
@@ -56,7 +56,7 @@ const scenes: Record<string, (sold: boolean) => Scene> = {
   }),
 }
 export function scene(id: string, t: Tale): Scene | undefined {
-  return t.mission > 1 ? talks[t.mission].scenes[id]?.(t.choice) : scenes[id]?.(t.box === 'sold')
+  return t.mission > 1 ? talks[t.mission].scenes[id]?.(t) : scenes[id]?.(t.box === 'sold')
 }
 // What's remembered is which thing Brack said back: 'supper-0', '1-1', and '2.1-1' after Mission 2.
 export const topic = (id: string, t: Tale) => (t.mission > 1 ? t.mission + '.' : '') + id
@@ -65,7 +65,7 @@ export function waiting(t: Tale) {
   const { order, done }: { order: (string | number)[]; done: Record<string, string> } = talks[t.mission] ?? { order: ['supper', Hask, Teller, Grist], done: { [Grist]: 'tale-ward' } }
   return order.map(String).filter((id) => !t.heard.some((h) => h.split('-')[0] === topic(id, t)) && !t.done.includes(done[id]))
 }
-export const talkers = [Hask, Teller, Grist, Sira, Dutch, Juno, Moth]
+export const talkers = [Hask, Teller, Grist, Sira, Dutch, Juno, Moth, Yale, Tally, Vohn]
 
 // The last three are the thing in the bottom of the locker: its name, and what's said about it before and after it's earned.
 type Locker = { past: string; greeting: string; quips: Record<number, string>; keep: [string, string, string] }
@@ -78,7 +78,7 @@ export const lockers: Record<number, Locker> = {
       3: 'My knees are going to write to somebody about this.', 4: 'Kicks like a mule. Sorry, Mule.',
       5: 'I like to be near enough to hear them swear.', 6: 'How do I sit down?',
     },
-    keep: ['A distress flimsy', 'Folded very small. It’s a receipt. Leave it.', ''],
+    keep: ['A distress flimsy', 'Folded very small. It’s a receipt. Leave it.', 'There are two in there now. The second one says “thank you”. <b>+2 health and +1 move.</b>'],
   },
   [Hask]: {
     past: 'Knelt at Palisade, and ran. Shoots for whoever’s behind the wall.',
@@ -121,7 +121,7 @@ export const lockers: Record<number, Locker> = {
       3: 'Handy. The trick was always to be somewhere else.', 4: 'Now that’s more like it. Does it do it on purpose?',
       5: 'Further away! Somebody’s been listening to me.', 6: 'I’ve seen what these look like afterwards. They hold their shape lovely.',
     },
-    keep: ['A tin of pins', 'There’s one for every mine she’s cleared. It rattles when she laughs.', ''],
+    keep: ['A tin of pins', 'There’s one for every mine she’s cleared. It rattles when she laughs.', 'It’s full. The last pin’s from the first mine she ever laid. <b>+1 health, and one more grenade.</b>'],
   },
   [Moth]: {
     past: 'Raider. You took him alive, and he’s still working out why. Number thirty-two.',
@@ -131,7 +131,37 @@ export const lockers: Record<number, Locker> = {
       3: 'Watch this! No, wait. Watch this!', 4: 'I think it’s broken my shoulder. Can I keep it?',
       5: 'It doesn’t go through doors. I’ve told everyone it’s the doors.', 6: 'I can’t get out of it. Is somebody coming to get me out of it?',
     },
-    keep: ['Nothing yet', 'He’s had a locker for two days. He’s put a hat in it.', ''],
+    keep: ['Nothing yet', 'He’s had a locker for two days. He’s put a hat in it.', 'It’s a receipt for forty credits. He keeps it in the hat. <b>+2 health and +5 aim.</b>'],
+  },
+  [Yale]: {
+    past: 'Dock marine. Told to guard a door, and guarded a different one.',
+    greeting: 'Is this an inspection, sir? Captain. Sorry. Is it?',
+    quips: {
+      1: 'Standard issue! I didn’t think you’d have standard anything.', 2: 'We had these. They always pulled to the left.',
+      3: 'I was told that marines don’t jump. I think I was told that by somebody slow.', 4: 'There’s a form for this. There isn’t a form for this, is there?',
+      5: 'Nice. Now I can miss from further away.', 6: 'I’m a wall. I’m good at being a wall.',
+    },
+    keep: ['Two shoulder badges', 'She unpicked them herself. She hasn’t thrown them out.', ''],
+  },
+  [Tally]: {
+    past: 'Kept the books for both sides of a war. Reported it as a mistake.',
+    greeting: 'You have opened this locker nineteen times, Captain. I do not mind.',
+    quips: {
+      1: 'One suit. Received with thanks.', 2: 'It adds up angles. I have been doing that in my head.',
+      3: 'I have been seated for nine years. This will be interesting.', 4: 'It takes ten from the aim and adds one to the harm. I have written both down.',
+      5: 'One more tile. I shall make a note of the tile.', 6: 'I do not fit it so much as live in it.',
+    },
+    keep: ['The ledger', 'It’s the original. Everybody else has a copy.', ''],
+  },
+  [Vohn]: {
+    past: 'Commanded a Krell fleet until there wasn’t one.',
+    greeting: 'I had a cabin. It had a door like this. It was larger.',
+    quips: {
+      1: 'Human plate. I have put holes in a great deal of this.', 2: 'It tells me where they are. They are in front of me.',
+      3: 'Faster. Good. I dislike the walk.', 4: 'It hurts to fire. Then it is working.',
+      5: 'Why would I want to be further away?', 6: 'I have been hit by a ship. This is unnecessary. I will wear it.',
+    },
+    keep: ['A fleet seal', 'It’s broken in half. The other half’s at Anchor-Point.', ''],
   },
 }
 // They've all got an opinion about what you buy them.
