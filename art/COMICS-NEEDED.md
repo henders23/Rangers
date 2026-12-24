@@ -53,13 +53,13 @@ Kestrel 9 herself is `art/ships/kestrel-9-exterior.webp`, and `public/comic/cove
 
 ## Opening: The Three Combatants (Priority)
 
-Replaces the single `three.webp` beat in `src/pages.ts` (`thirtyTwo`) so Human (Directorate), Synth, and Krell each have their own dedicated panel in cut `triptych` (or three whole pages).
+Replaces the single `three.webp` beat in `src/pages.ts` (`thirtyTwo`) with **three separate full-screen `16:9` caption pages** — one wide establishing splash each for Human (Directorate), Synth, and Krell. Leave the top-left dark and quiet for captions on each page.
 
 | File | Shape | Picture |
 | --- | --- | --- |
-| `directorate` | 2:3 | **Priority.** A mud-spattered human Directorate trooper in battered helmet and armoured greatcoat advancing through a ruined shell-torn dock beneath searchlights and angular grey cruisers hanging in a smoky sky |
-| `synths` | 2:3 | **Priority.** Rigid ranks of boxy green-and-white Synth combat constructs marching in lockstep under cold white floodlights, led by an Assessor-style officer with a blazing lamp face, angular industrial warships overhead |
-| `krell` | 2:3 | **Priority.** A fierce scaled Krell warrior in rusted iron-and-bone war-plate raising a heavy rifle beneath tattered clan banners and a spiked Krell ironclad looming through violet storm clouds |
+| `directorate` | 16:9 | **Priority.** Wide 2000 AD war scene: mud-spattered human Directorate troopers in battered helmets and armoured greatcoats advancing through a shell-torn ruined dock beneath sweeping searchlights, with angular grey Directorate cruisers hanging low in a smoky sky |
+| `synths` | 16:9 | **Priority.** Wide 2000 AD war scene: rigid ranks of boxy green-and-white Synth combat constructs marching in geometric lockstep across a ruined industrial plaza under cold white floodlights, led by an Assessor-style officer with a blazing lamp face and boxy Collective warships overhead |
+| `krell` | 16:9 | **Priority.** Wide 2000 AD war scene: fierce scaled Krell warriors in rusted iron-and-bone war-plate charging beneath tattered clan banners and violet storm clouds, with a massive spiked Krell ironclad brooding low in the sky behind them |
 
 ## Act 3: Mission 9 (remaining)
 

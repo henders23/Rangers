@@ -82,7 +82,6 @@ export const cuts = {
   wideTop: [[20, 23, 1560, 470], [20, 513, 770, 364], [810, 513, 770, 364]],
   wideFoot: [[20, 23, 770, 364], [810, 23, 770, 364], [20, 407, 1560, 470]],
   pair: [[20, 23, 770, 854], [810, 23, 770, 854]],
-  triptych: [[20, 23, 507, 854], [547, 23, 506, 854], [1073, 23, 507, 854]],
 } satisfies Record<string, Panel['box'][]>
 
 // People who aren't in the squad but do have a portrait.
