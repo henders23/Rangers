@@ -290,7 +290,7 @@ import { adrift, glide, sway } from './tactics.ts'
 import * as view from './view.ts'
 import * as audio from './audio.ts'
 import { story as opening, type Scene as Scenery } from './cinema.ts'
-import { chapters as acts, comics } from './missions.ts'
+import { boards, chapters as acts, comics, friends as wingmates } from './missions.ts'
 import { captionPage, speechPage, talkPage, thirtyTwo, wordsOf, type Beat, type Who } from './pages.ts'
 import { sequence } from './playback.ts'
 import { rigId } from './opposition.ts'
@@ -330,6 +330,7 @@ const handheld = matchMedia('(hover: none) and (pointer: coarse)').matches
 const taps: Partial<Record<Action, string>> = { pause: 'Tap the gold button', torpedo: 'Torpedo', evade: 'Dodge the salvo' }
 const keyName = (k: Action) => (handheld && taps[k]) || keyLabel(prefs.keys[k])
 let incoming: Campaign | undefined, binding: Action | undefined
+const trial = Object.keys(wingmates).find((id) => id === new URLSearchParams(location.search).get('fight')) ?? ''
 let g = restore()
 // The old campaign waits here while the new one's being played.
 let shelved: Campaign | undefined
@@ -428,7 +429,7 @@ function feedback(msg: string) {
 }
 function save() {
   // Nothing that happens in a drill is written down.
-  if (tutor) return
+  if (tutor || trial) return
   // Browsing the title menu must not create or replace a campaign.
   if (stage === 'title' && !underway) return
   try {
@@ -3051,6 +3052,7 @@ function finish(win: boolean, hold = 0) {
     render()
     return
   }
+  if (trial) return location.assign(location.pathname)
   if (g.tale) {
     comeHome(g, mission.id, win, { battle, tactical })
     withdrawing = false
@@ -4347,5 +4349,14 @@ view.onSoldiers(() => {
   else if (!film && transition === undefined && (tactical || panel === 'crew' || panel === 'simulator')) render()
 })
 applyOptions()
+// ?fight=tale-water goes straight to that ship fight, and leaves your saves alone.
+if (trial) {
+  g = newTale()
+  const gap = Object.keys(boards).find((n) => boards[Number(n)]('stayed').includes(trial))
+  Object.assign(g.tale!, { mission: Number(gap ?? 1), step: 'home', choice: 'stayed' })
+  stage = ''
+  mission = jobById(trial)
+  battle = fight(g, trial)
+}
 render()
 requestAnimationFrame(frame)
