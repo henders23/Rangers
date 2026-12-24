@@ -6,26 +6,26 @@ import { col, row, spotted, covered, type Cue, type Tactical } from './tactics.t
 // The longest anybody waits for one order or one enemy turn, in milliseconds.
 export const longest = 9000
 // How long one tile takes on foot, seen from above.
-export const stepTime = 215
+export const stepTime = 230
 // What it takes to get going, and to pull up again, on top of that.
-const gather = 130
+const gather = 170
 
 // The simulator remains authoritative. Play its ordered steps and hits without
 // running combat again, including reaction fire partway through a route.
 export function sequence(cues: Cue[], cinematic = false, teamSize = 3) {
   let duration = 0
   const clips = cues.map((cue, i) => {
-    let length = cue.kind === 'step' ? stepTime : cue.kind === 'heal' ? 450 : 285
-    if (cue.kind === 'step') for (const by of [cues[i - 1], cues[i + 1]]) if (by?.kind !== 'step' || by.actor !== cue.actor) length += gather
+    let length = cue.kind === 'step' ? stepTime : cue.kind === 'heal' ? 520 : 460
     if (cinematic) {
       if (cue.kind === 'step') length = cue.actor >= teamSize ? 180 : cues.length === 1 ? 620 : 355
       if (cue.kind === 'fire') length = cue.down ? 2500 : cue.reaction ? 1800 : cue.actor >= teamSize ? 1550 : 2100
     }
+    if (cue.kind === 'step') for (const by of [cues[i - 1], cues[i + 1]]) if (by?.kind !== 'step' || by.actor !== cue.actor) length += gather
     if (cue.kind === 'reload') length = cinematic ? 1070 : 510
-    if (cue.kind === 'fire' && cue.down && !cinematic) length = 485
+    if (cue.kind === 'fire' && cue.down && !cinematic) length = 660
     if (cue.kind === 'fire' && cue.attack === 'melee' && cinematic) length = cue.down ? 1650 : 1070
     if (cue.kind === 'blast') length = (cue.grenade ? 940 : 520) * (cinematic ? 1.48 : 1)
-    if (cue.kind === 'fire' && cue.attack === 'melee' && !cinematic) length = 430
+    if (cue.kind === 'fire' && cue.attack === 'melee' && !cinematic) length = 580
     const start = duration
     duration += length
     return { cue, start, length }
@@ -160,7 +160,7 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
     const { line, tiles } = walk, n = tiles.length - 1
     const now = Math.max(0, Math.min(1, (time - walk.start) / (walk.end - walk.start)))
     // Get going, keep one speed, slow down. Nothing about it starts or stops suddenly.
-    const ramp = Math.min(0.42, 330 / (walk.end - walk.start)), pace = 1 / (1 - ramp)
+    const ramp = Math.min(0.44, 420 / (walk.end - walk.start)), pace = 1 / (1 - ramp)
     const speeding = (k: number) => k < ramp ? pace * ramp * ((k / ramp) ** 3 - (k / ramp) ** 4 / 2) : pace * (k - ramp / 2)
     const share = now > 0.5 ? 1 - speeding(1 - now) : speeding(now)
     const far = share * line.length
@@ -241,7 +241,7 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
           const side = Math.sin(incoming - angle)
           recoilSide = Math.abs(side) < 0.08 ? (index % 2 ? 1 : -1) : -Math.sign(side)
           angle = incoming
-          if (cue.hit) hit = impactCycle((u - 0.46) / 0.54)
+          if (cue.hit) hit = impactCycle((u - 0.46) / 0.54, track.cinematic ? 0.15 : 0.3)
           else if (cue.attack === 'suppress') flinch = smooth(u / 0.24) * (1 - smooth((u - 0.75) / 0.25))
         }
       }

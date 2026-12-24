@@ -55,7 +55,7 @@ import { sideJobs, plights, ramDamage } from './sidejobs.ts'
 import { asking, purchase, sells, sour, stock, wares, welcome as trades, type Ware } from './market.ts'
 import { rescue, aim, allyHull, enemyNames, armed, canDodge, evade, find, hullLeft, locking, favour, favourKinds, callIn, canCall, repel, callOut, step, order, focus, engage, embark, disembark, canBoard, outcome, orders, escortName, type Battle } from './battle.ts'
 import { inspectRanger, inspectUnit } from './inspection.ts'
-import { weapons } from './soldierMotion.ts'
+import { smooth, weapons } from './soldierMotion.ts'
 import { choices, helmets, injuries, paints, surgeryCost, talentInfo, treatmentCost, visors } from './training.ts'
 import { blastPlan, fragPower } from './blast.ts'
 import { intent } from './fieldScene.ts'
@@ -2586,6 +2586,7 @@ function renderBattle(b: Battle) {
 // The signature move that’s about to be on camera, if it’s one of those.
 let flourish = ''
 let film: ReturnType<typeof startFilm> | undefined
+let rehearsed: Tactical | undefined
 // What's coming over the radio, and which fight it belongs to.
 let airwaves = newAirwaves(), onRound = 0
 let tuned: object | undefined
@@ -2675,17 +2676,19 @@ function endFilm() {
 function playFilm(now: number) {
   if (!film) return
   const f = film
-  // Hold on the instant a killing shot lands.
+  // Slow down as a killing shot lands, and pick up again after it.
   const clip = f.action.track.clips.find((c) => f.elapsed < c.start + c.length)
   const beat = clip ? (f.elapsed - clip.start) / clip.length : 0
-  const fatal = clip && (clip.cue.kind === 'fire' ? clip.cue.down && beat > 0.46 && beat < 0.56 : clip.cue.kind === 'blast' && clip.cue.grenade && beat > 0.51 && beat < 0.6)
+  const fatal = !clip ? 0 : clip.cue.kind === 'fire' && clip.cue.down ? 0.46 : clip.cue.kind === 'blast' && clip.cue.grenade ? 0.51 : 0
+  const hold = fatal && smooth((beat - fatal + 0.03) / 0.04) * (1 - smooth((beat - fatal - 0.06) / 0.08))
   // Never open on a stand-in. Wait for the real soldiers, but not for ever.
   if (!f.elapsed && !view.soldiersReady(f.t) && now - (f.asked ||= now) < 6000) {
     view.drawAction(f.t, f.action, 0)
     return
   }
-  if (f.last) f.elapsed += Math.max(0, Math.min(100, now - f.last)) * (fatal ? 0.3 : 1)
+  if (f.last) f.elapsed += Math.max(0, Math.min(100, now - f.last)) * (1 - 0.7 * hold)
   f.last = now
+  view.keepUp(now)
   const shot = view.animated() ? view.drawAction(f.t, f.action, f.elapsed) : undefined
   if (!shot) {
     endFilm()
@@ -4637,6 +4640,11 @@ function frame(now: number) {
     }
     consoleView.update(now)
     if (consoleView?.busy) ui.querySelector('.encounter .radio')?.remove()
+  }
+  if (tactical && rehearsed !== tactical && prefs.cinema && view.animated() && view.soldiersReady(tactical) && !view.deckTime()) {
+    rehearsed = tactical
+    view.rehearse(tactical)
+    render()
   }
   if (tactical) glideDeck(Math.min(50, now - last))
   onAir()

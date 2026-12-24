@@ -2,7 +2,7 @@ import { heightAt } from './battlefield.ts'
 import { DeckInk, inset, white, type Panel } from './deckInk.ts'
 import { inkOf } from './fieldScene.ts'
 import { weapons } from './soldierMotion.ts'
-import { Gunfire, type ActionCamera } from './actionCamera.ts'
+import { Gunfire, ActionCamera } from './actionCamera.ts'
 import { TacticalCamera } from './tacticalCamera.ts'
 import { Orrery } from './planets.ts'
 import { Atlas } from './atlas.ts'
@@ -316,6 +316,7 @@ function clear(next: string) {
     scene.background = null
     playingScene = ''
   }
+  if (ease < 1) renderer.setPixelRatio(sharpness() * (next === 'deck' ? ease : 1))
   mode = next
   grade(next === 'deck' ? 'board' : next === 'cinema' ? 'set' : next === 'battle' ? 'battle' : 'space')
   objects.clear()
@@ -338,7 +339,8 @@ export function configure(light: boolean, reduce: boolean) {
   still = reduce
   if (light !== lightMode) {
     lightMode = light
-    renderer.setPixelRatio(Math.min(devicePixelRatio, light ? 1 : 1.6))
+    ease = 1
+    renderer.setPixelRatio(sharpness())
     if (mode === 'cinema') playingScene = ''
     else {
       mode = ''
@@ -565,6 +567,50 @@ let film: FilmStock | undefined
 let press: DeckInk | undefined
 const printer = () => (press ??= new DeckInk(renderer, lightMode ? 0 : 4))
 const tint = new T.Color()
+// A squad fight has to move smoothly before anything else. If this machine can't keep up, the shadows
+// get a little softer, and then the picture does, until it can.
+let ease = 1, frames = 0, late = 0, spent = 0, atFirst = 0, lastDeck = 0
+const sharpness = () => Math.min(devicePixelRatio, lightMode ? 1 : 1.6)
+function soften(by: number, shadows: number) {
+  ease = by
+  if (keyLight.shadow.mapSize.x !== shadows) {
+    keyLight.shadow.mapSize.set(shadows, shadows)
+    keyLight.shadow.map?.dispose()
+    keyLight.shadow.map = null
+  }
+  renderer.setPixelRatio(sharpness() * ease)
+  resize()
+}
+export function keepUp(now: number) {
+  const gap = now - lastDeck
+  lastDeck = now
+  // A pause isn't a slow frame, and nor is the odd one that turns up late.
+  if (gap > 250 || atFirst < 0) return
+  late += Number(gap > 21)
+  spent += gap
+  if (++frames < 45) return
+  if (late > 15) {
+    atFirst ||= spent
+    if (keyLight.shadow.mapSize.x > 1024) soften(1, 1024)
+    else if (ease > 0.74) soften(Math.max(0.74, ease * 0.86), 1024)
+    else if (spent > atFirst * 0.9) {
+      // None of it helped, so it's not the picture that's slow. Have it sharp.
+      soften(1, 2048)
+      atFirst = -1
+    }
+  }
+  frames = late = spent = 0
+}
+// Run one shot through behind the scenes, so the machine isn't still getting its paint ready when the first real one lands.
+export function rehearse(t: Tactical) {
+  const target = t.units.findIndex((u) => u.hostile)
+  if (target < 0) return
+  const { selected: actor } = t
+  const action = new ActionCamera(t, [{ kind: 'fire', from: t.units[actor].pos, to: t.units[target].pos, actor, target, hit: true, down: false } as Tactical['cues'][number]])
+  beginAction(t, action.sightlines(t))
+  for (const u of [0, 0.3, 0.48]) drawAction(t, action, action.track.duration * u)
+  endAction()
+}
 // The slant of the gutter between two pictures, across for each unit up.
 const slant = 0.2
 export function beginAction(t: Tactical, sightlines?: Set<number>) {
@@ -890,6 +936,7 @@ export function draw(now: number, animate: boolean) {
     return
   }
   if (mode === 'deck') {
+    keepUp(now)
     printer().render(scene, widened(), deckCamera.camera, interior.scenery, tint)
     dirty = false
     return

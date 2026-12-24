@@ -695,3 +695,18 @@ body.coyotes #ui .lean .crewbar .moves .ace {
   position: absolute;
   inset: -80% -50% 0;
 }
+/* In and out of the close-ups without a jolt. */
+@media (prefers-reduced-motion: no-preference) {
+  canvas.deck {
+    animation: settle 0.3s ease-out;
+  }
+  canvas.deck.filming {
+    animation: roll 0.22s ease-out;
+  }
+}
+@keyframes settle {
+  from { opacity: 0.25; }
+}
+@keyframes roll {
+  from { opacity: 0.25; }
+}

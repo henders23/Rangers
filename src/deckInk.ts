@@ -113,6 +113,8 @@ export class DeckInk {
     u.tint.value.copy(tint)
     r.toneMapping = T.NoToneMapping
     r.autoClear = true
+    // Nobody's moved since the first picture on this page, so neither have their shadows.
+    r.shadowMap.autoUpdate = shadows && panel?.side !== 1
     r.setRenderTarget(view)
     r.render(scene, lens)
     // The same again with only the people in it, to know where their outline goes.

@@ -239,7 +239,7 @@ export class Interior {
       }
       if (!was || gap === Infinity) return void (p.angle = want, this.facing.set(i, { at: want, speed: 0, crouch: { at: p.crouch, speed: 0 }, stride: p.stride, tread: 0 }))
       const off = Math.atan2(Math.sin(want - was.at), Math.cos(want - was.at)), acting = p.busy && !p.walking
-      p.angle = drift(was, was.at + off, acting ? 55 : p.walking ? 125 : 210, gap)
+      p.angle = drift(was, was.at + off, acting ? 80 : p.walking ? 125 : 210, gap)
       // Whoever's shooting gets up and down with the shot. Everybody else takes a moment over it.
       if (acting) was.crouch = { at: p.crouch, speed: 0 }
       else p.crouch = drift(was.crouch, p.crouch, 130, gap)
@@ -324,8 +324,11 @@ export class Interior {
     const t = this.scene!
     const time = animate ? now - this.start : this.track.duration
     const moving = animate && time < this.track.duration
-    if (!reset && !this.live && !this.turning && !moving && (!animate || now - this.last < (this.units.light ? 95 : 30) || now - this.last > 300))
+    if (!reset && !this.live && !this.turning && !moving && (!animate || now - this.last < (this.units.light ? 95 : 12) || now - this.last > 300)) {
+      // Miss one after a long pause, then carry on breathing.
+      if (now - this.last > 300) this.last = now
       return false
+    }
     if (!reset && moving && now - this.last < 5) return false
     if (animate && fire)
       for (const { cue, start, length } of this.track.clips) {
