@@ -46,7 +46,8 @@ body.coyotes #ui .lean .place h3 {
   position: absolute;
   z-index: 4;
   right: 18px;
-  bottom: calc(var(--strip) + 12px);
+  bottom: calc(var(--strip) / var(--swell) + 12px);
+  zoom: var(--swell);
   display: flex;
   gap: 8px;
   align-items: stretch;

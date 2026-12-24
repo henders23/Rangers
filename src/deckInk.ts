@@ -1,7 +1,7 @@
 import * as T from 'three'
 
 // Prints the deck, and anything filmed on it, the way the comic pages look: ink outlines, a few flat
-// tones, hatching in the shadows and a dot screen. People get a heavier line than the furniture.
+// tones, hatching in the shadows and a dot screen. People get one fine line all the way round.
 const vertex = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }'
 const fragment = /* glsl */ `
 uniform sampler2D tColor, tDepth, tPeople;
@@ -26,12 +26,11 @@ void main() {
   if (gap < -.011) discard;
   if (gap < .011) { gl_FragColor = vec4(gap > .0075 || gap < -.0075 ? ink : paper, 1.); return; }
 
-  float d = depth(vec2(0.)), w = 1.15;
+  float d = depth(vec2(0.)), w = .85;
   float bend = max(abs(depth(vec2(w, 0.)) + depth(vec2(-w, 0.)) - 2. * d), abs(depth(vec2(0., w)) + depth(vec2(0., -w)) - 2. * d)) / d;
   float line = close > .5 ? smoothstep(.006, .02, bend) : smoothstep(.0022, .006, bend);
-  float me = person(vec2(0.)), ring = 0., inner = 0., reach = close > .5 ? 3.2 : 2.;
+  float me = person(vec2(0.)), ring = 0., reach = close > .5 ? 1.2 : 1.;
   for (int i = 0; i < 12; i++) { float a = 6.2832 * float(i) / 12.; ring = max(ring, person(vec2(cos(a), sin(a)) * reach)); }
-  if (me > .5) for (int i = 0; i < 6; i++) { float a = 6.2832 * float(i) / 6.; inner = max(inner, 1. - person(vec2(cos(a), sin(a)) * 1.2)); }
 
   vec3 c = (at(vec2(0.)) * 2. + at(vec2(.8, 0.)) + at(vec2(-.8, 0.)) + at(vec2(0., .8)) + at(vec2(0., -.8))) / 6.;
   if (me > .5) { if (close < .5) c = pow(c, vec3(.72)) * 1.12; }
@@ -55,8 +54,8 @@ void main() {
   float r = .36 * (1. - smoothstep(.28, .62, l));
   float dotted = 1. - smoothstep(r - .09, r + .09, length(fract(mat2(.866, .5, -.5, .866) * q / (4.2 * dots)) - .5));
   col = mix(col, ink, dotted * .42 * step(.13, l) * (me > .5 ? .5 : 1.));
-  col = mix(col, ink, max(line, crease * .85));
-  col = mix(col, ink, max((1. - me) * ring, inner * .9));
+  col = mix(col, ink, max(line * (me > .5 ? .6 : 1.), crease * (me > .5 ? .6 : .85)));
+  col = mix(col, ink, (1. - me) * ring);
   gl_FragColor = vec4(col, 1.);
 }`
 
@@ -116,7 +115,7 @@ export class DeckInk {
     r.autoClear = true
     r.setRenderTarget(view)
     r.render(scene, lens)
-    // The same again with only the people in it, to know where to put the heavy line.
+    // The same again with only the people in it, to know where their outline goes.
     const shown = scenery.map((o) => o.visible)
     for (const o of scenery) o.visible = false
     r.shadowMap.autoUpdate = false

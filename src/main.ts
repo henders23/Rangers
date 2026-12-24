@@ -287,7 +287,7 @@ import {
 } from './survey.ts'
 import { aboard, coming, start as ashore, type Tab } from './aboard.ts'
 import { voyage } from './starmap.ts'
-import { assign, canGo, comeHome, decide as settleBox, fight, fitShip, jobById, land, newTale, party, plans as councilPlans, read as readComic, sail, signOn, taleKey, unread } from './tale.ts'
+import { assign, canGo, comeHome, decks, decide as settleBox, fight, fitShip, jobById, land, newTale, party, plans as councilPlans, read as readComic, sail, signOn, taleKey, unread } from './tale.ts'
 import { talkers } from './mess.ts'
 import { adrift, glide, sway } from './tactics.ts'
 import * as view from './view.ts'
@@ -331,7 +331,7 @@ let chapter = 0,
 const prefs = preferences()
 const keyName = (k: Action) => keyLabel(prefs.keys[k])
 let incoming: Campaign | undefined, binding: Action | undefined
-const trial = Object.keys(wingmates).find((id) => id === new URLSearchParams(location.search).get('fight')) ?? ''
+const trial = [...Object.keys(wingmates), ...Object.keys(decks)].find((id) => id === new URLSearchParams(location.search).get('fight')) ?? ''
 const wanted = new URLSearchParams(location.search)
 // ?after=2 to ?after=9 go to the mess after that mission.
 const gap = Number(wanted.get('after')), after = gap >= 2 && gap <= newest ? gap : 0
@@ -4405,14 +4405,18 @@ applyOptions()
 function decided(mission: number) {
   return Object.fromEntries(Object.entries({ choice: [2, 'stayed'], truth: [4, 'truth'], ledger: [5, 'leaked'], pact: [7, 'shared'], wray: [8, 'cleared'], late: [9, 'humans'] }).map(([k, [m, was]]) => [k, mission >= Number(m) ? was : '']))
 }
-// ?fight=tale-water goes straight to that ship fight, and leaves your saves alone.
+// ?fight=tale-water goes straight to that ship fight, ?fight=tale-docks to that squad one, and leaves your saves alone.
 if (trial) {
   g = newTale()
   const gap = Object.keys(boards).find((n) => boards[Number(n)]('stayed').includes(trial)) ?? Object.keys(acts).find((n) => [acts[Number(n)].first, acts[Number(n)].second].includes(trial))
   Object.assign(g.tale!, { mission: Number(gap ?? 1), step: 'home', ...decided(Number(gap ?? 1)) })
   stage = ''
   mission = jobById(trial)
-  battle = fight(g, trial)
+  if (trial in decks) {
+    signOn(g)
+    for (const m of g.roster.members) if (m.hired) Object.assign(m, { xp: 40 * g.tale!.mission, rank: eligible({ ...m, xp: 40 * g.tale!.mission }) })
+    tactical = land(g, trial)
+  } else battle = fight(g, trial)
 } else if (skip) {
   // ?act=2 starts at Mission 4, and ?act=3 at Mission 7, with an ordinary crew, and leaves your saves alone too.
   g = newTale(Math.floor(Math.random() * 4294967296))
