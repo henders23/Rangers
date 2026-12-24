@@ -23,7 +23,7 @@ export const chapters: Record<number, Chapter> = {
     council: 'Black glass, on its way to the front. I want to know who ordered it.',
     picture: 'scene-convoy', plans: ['limp', 'codes', 'stop'],
     gap: { name: 'The carrier', title: 'Carriage Paid', picture: 'scene-prize', go: 'Take the squad across', text: 'She’s dead in the water. The ledger’s upstairs, and it’s still being kept.', tip: 'Gravity goes every second round. Everybody moves <b>2 further</b> and loses <b>15 aim</b>.' },
-    hard: { name: 'The ledger', title: 'Both sides', picture: 'scene-seal', text: 'Every crate, every date, both navies. Admiral Wray would like to buy it.', plea: [Tally, 'I would prefer it to be read. That is what a ledger is for.'] },
+    hard: { name: 'The ledger', title: 'Both sides', picture: 'ledger', text: 'Every crate, every date, both navies. Admiral Wray would like to buy it.', plea: [Tally, 'I would prefer it to be read. That is what a ledger is for.'] },
   },
   6: {
     title: 'Crossfire at Anchor-Point', gist: 'Call both navies to one rock, and see who else turns up.', first: 'tale-lure', second: 'tale-black',
@@ -161,7 +161,7 @@ export const moreJobs: Record<string, Job> = {
   },
   // After Mission 6. There's no port to come home to any more.
   'tale-ash': {
-    ...base, id: 'tale-ash', title: 'Level Four', location: 'What’s left of Halfway', reward: 450, who: Teller, kind: 'Paid work', art: 'scene-rescue',
+    ...base, id: 'tale-ash', title: 'Level Four', location: 'What’s left of Halfway', reward: 450, who: Teller, kind: 'Paid work', art: 'halfway-gone',
     gist: 'Somebody’s knocking inside the wreck of Halfway.',
     ask: 'There’s knocking on level four. I don’t care who’s paying. We’re going.',
     minds: [Grist, 'I have counted the knocks. There is more than one of them.'], gain: '',
@@ -211,7 +211,7 @@ export const decisions: Record<number, Decision> = {
 }
 
 export const aftermath: Record<string, Told> = {
-  truth: { title: 'All of it', picture: 'scene-voices', text: 'It took an hour, and most of the furniture. Nobody left.',
+  truth: { title: 'All of it', picture: 'quarrel', text: 'It took an hour, and most of the furniture. Nobody left.',
     lines: [[Hask, 'They have shouted at him, and at you, and at me. Now they are sweeping up.'], [Brack, 'He signed it. I owe him anyway. Turns out you can do both.']] },
   buried: { title: 'Still locked', picture: 'scene-seal', text: 'You told them there’s a bounty. They were very pleased.',
     lines: [[Juno, 'I said it was still locked. I’ve got a very honest face, apparently.'], [Brack, 'When it’s done, I’ll tell them. When it’s done.']] },
@@ -219,16 +219,16 @@ export const aftermath: Record<string, Told> = {
     lines: [[Tally, 'Nine million people have now heard me read. I did the voices.'], [Juno, 'It got me sacked the first time. I’d forgotten how nice it is.']] },
   sold: { title: 'Paid in full', picture: 'scene-ledger', text: 'Wray read the first page, and sat down. Then she paid.',
     lines: [[Tally, 'She has asked for a receipt. I respect that.'], [Hask, 'One admiral knows. There are forty admirals.']] },
-  'tale-black': { title: 'Three down', picture: 'scene-scout', text: 'They burn like anything else. The two fleets are pulling each other out of the wreckage.',
+  'tale-black': { title: 'Three down', picture: 'quiet', text: 'They burn like anything else. The two fleets are pulling each other out of the wreckage.',
     lines: [[Sira, 'We won! Did you see that? We actually won!'], [Juno, 'Captain, there’s a call coming in. It’s him.']] },
 }
 export const setbacks: Record<string, Told> = {
-  'tale-docks': { title: 'That went badly', picture: 'scene-gate', text: 'You’re all in Dovi’s flour store. They haven’t looked there yet.', lines: [[Sira, 'He says you can stay as long as you like. He says please don’t.']] },
+  'tale-docks': { title: 'That went badly', picture: 'lockdown', text: 'You’re all in Dovi’s flour store. They haven’t looked there yet.', lines: [[Sira, 'He says you can stay as long as you like. He says please don’t.']] },
   'tale-blockade': { title: 'That went badly', picture: 'scene-line', text: 'You’re back in berth nine, on fire. They’ve sent you a bill.', lines: [[AX4, 'It is itemised.']] },
   'tale-convoy': { title: 'That went badly', picture: 'scene-convoy', text: 'You got away. The convoy stopped to fill in the forms.', lines: [[Juno, 'They’ll be hours. We can have another go.']] },
   'tale-carrier': { title: 'That went badly', picture: 'scene-prize', text: 'Everybody got back across. The ledger’s still being kept.', lines: [[Grist, 'Somebody in there said “next, please”. It was not one of the guards.']] },
-  'tale-lure': { title: 'That went badly', picture: 'scene-muster', text: 'Both fleets think the other one did it. The bell’s still there.', lines: [[Dutch, 'We could ring it again. I’ve got all day.']] },
-  'tale-black': { title: 'That went badly', picture: 'scene-scout', text: 'You fell back behind the wrecks. They’re still coming.', lines: [[Brack, 'They bleed. I saw it. Again.']] },
+  'tale-lure': { title: 'That went badly', picture: 'anchor', text: 'Both fleets think the other one did it. The bell’s still there.', lines: [[Dutch, 'We could ring it again. I’ve got all day.']] },
+  'tale-black': { title: 'That went badly', picture: 'arrival', text: 'You fell back behind the wrecks. They’re still coming.', lines: [[Brack, 'They bleed. I saw it. Again.']] },
 }
 
 export const talks: Record<number, Gap> = {
