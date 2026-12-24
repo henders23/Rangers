@@ -3,11 +3,15 @@ import { existsSync } from 'node:fs'
 import test from 'node:test'
 import { profiles } from '../src/roster.ts'
 import { comics } from '../src/missions.ts'
-import { thirtyTwo, wordsOf } from '../src/pages.ts'
+import * as act2 from '../src/act2.ts'
+import { faces, thirtyTwo, wordsOf, type Beat } from '../src/pages.ts'
+
+// Act 2, with both versions of the pages that change with what you chose.
+const second: Beat[] = [act2.halfway, act2.lockdown, act2.signed, act2.convoy('truth'), act2.convoy('buried'), act2.ledger, act2.anchor('leaked'), act2.anchor('sold'), act2.arrival, act2.cost].flat()
 
 test('every beat of every comic is short, has its art and is spoken by somebody on screen', () => {
   const drawn = (name: string) => assert.ok(existsSync(new URL('../public/comic/' + name + '.webp', import.meta.url)), name)
-  for (const beat of [...thirtyTwo, ...Object.values(comics).flatMap((c) => c.beats)]) {
+  for (const beat of [...thirtyTwo, ...Object.values(comics).flatMap((c) => c.beats), ...second]) {
     const words = wordsOf(beat)
     assert.ok(words.length <= 3 && words.every((w) => w.length <= 80), words.join(' / '))
     if ('panels' in beat) beat.panels.forEach((p) => drawn(p.art))
@@ -17,4 +21,5 @@ test('every beat of every comic is short, has its art and is spoken by somebody 
       for (const [who] of beat.lines) assert.ok(beat.cast.includes(who))
     }
   }
+  Object.values(faces).forEach(drawn)
 })
