@@ -107,7 +107,7 @@ export const bargain: Beat[] = [
     say(465, 165, 465, 'Clear my name on Redline-9. Put it on the open band.', [525, 375])),
   scene('facing', 'War-Chief Vohn leans across the bare ballroom table facing Admiral Wray, Krell warriors behind him and Directorate officers behind her, with Captain Brack watching between them.',
     say(52, 36, 505, 'You ordered the volley! Six thousand of my blood burned there!', [535, 255]),
-    say(960, 36, 500, 'Your frigates broke formation. I fired to hold the lane.', [1135, 275]),
+    say(960, 36, 500, 'They were leaving. I gave the order to fire anyway.', [1135, 275]),
     say(52, 182, 415, 'So we turned back and bled four thousand of yours.', [495, 310])),
   scene('secondpage', 'Juno leans in close to show Captain Brack a glowing slate in the dim ballroom while Admiral Wray stands alone at the sandbagged window behind them.',
     say(52, 38, 520, 'Hold on—there’s a second signature on the Post Forty bury order.', [765, 395]),
