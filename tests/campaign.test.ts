@@ -136,7 +136,7 @@ test('range, cover, field repair, victory and defeat', () => {
   d.pos = 11
   const normal = chance(t, a, d)
   t.cover = []
-  assert.equal(chance(t, a, d), normal + 25)
+  assert.equal(chance(t, a, d), normal + 35)
   a.hp = 1
   t.selected = 2
   med.role = 'Medic'

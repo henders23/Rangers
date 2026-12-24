@@ -188,8 +188,8 @@ export function speechPage(panels: Panel[], chapter: number, tools: string) {
 type Person = { name: string; role?: string; art?: string }
 export function talkPage(cast: [Person, Person], lines: { side: 0 | 1; text: string }[], tools: string) {
   return `<div class="sheet strip chat"><div class="page" aria-live="polite">${cast.map((p, i) =>
-    `<section class="frame ${i ? 'right' : 'left'}${lines.some((l) => l.side === i) ? '' : ' silent'}">${p.art ? `<img src="${p.art}" alt="">` : '<span class="wave" aria-hidden="true"></span>'}<p class="tag">${p.name}${p.role ? `<small>${p.role}</small>` : ''}</p></section>`).join('')}
-    <div class="exchange">${lines.map((l, n) => `<p class="bubble ${l.side ? 'right' : 'left'}" style="--beat:${(0.2 + n * 1.1).toFixed(2)}s">${l.text}</p>`).join('')}</div>
+    `<section class="frame ${i ? 'right' : 'left'}${p.art ? '' : ' void'}${lines.some((l) => l.side === i) ? '' : ' silent'}">${p.art ? `<img src="${p.art}" alt="">` : '<span class="wave" aria-hidden="true"></span>'}<p class="tag">${p.name}${p.role ? `<small>${p.role}</small>` : ''}</p></section>`).join('')}
+    <div class="exchange">${lines.map((l, n) => `<p class="bubble ${l.side ? 'right' : 'left'}${cast[l.side].art ? '' : ' void'}" style="--beat:${(0.2 + n * 1.1).toFixed(2)}s">${l.text}</p>`).join('')}</div>
     <div class="openingTools">${tools}</div></div></div>`
 }
 export function captionPage(caption: string[], picture: string, tools: string) {

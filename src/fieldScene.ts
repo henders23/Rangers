@@ -1,9 +1,9 @@
 import { deckPlan } from './operations.ts'
-import { fieldCells, fieldHeight, fieldWidth, heightAt, type Battlefield } from './battlefield.ts'
+import { fieldCells, fieldHeight, fieldWidth, heightAt, uphill, type Battlefield } from './battlefield.ts'
 import { noise } from './particles.ts'
 import { joint, type Parts } from './miniatures.ts'
 import { tileX, tileZ } from './playback.ts'
-import { active, moves, spotted, type Tactical, splash } from './tactics.ts'
+import { active, moves, dashes, spotted, type Tactical, splash } from './tactics.ts'
 
 // Deck, cladding and running lights. Keep navigation colours consistent across sites.
 const palette = {
@@ -31,6 +31,21 @@ const sets: Record<string, readonly [number, number, number]> = {
   customs: [0x4b4f50, 0x86703a, 0xffc93c],
   liner: [0x33231c, 0xb9a888, 0xffd9a0],
 }
+// The colour each place is printed in. Whoever's aboard matters more than what the room is for.
+const inks: Record<string, readonly [number, number, number]> = {
+  hangar: [0.78, 1, 1.06],
+  lab: [0.8, 1.1, 0.9],
+  wreck: [1.2, 0.92, 0.7],
+  station: [1.12, 1.02, 0.76],
+  post: [0.82, 0.92, 1.18],
+  counting: [0.9, 1.08, 0.84],
+  marigold: [1.16, 0.94, 0.76],
+  foundry: [0.98, 0.86, 1.2],
+  veyri: [0.96, 0.86, 1.16],
+  machine: [0.76, 1.06, 1],
+}
+export const inkOf = (t: Tactical) =>
+  t.field && t.field.site !== 'outpost' ? inks[t.field.site === 'hangar' || t.field.site === 'station' ? (t.force in inks ? t.force : t.field.site) : t.field.site] : [1, 1, 1] as const
 export const dressing = (t: Tactical) => t.look || (t.plan === 'toll' ? 'customs' : t.plan === 'ninth' ? 'liner' : '')
 const dark = 0x101112
 const blend = (a: number, b: number, k: number) =>
@@ -39,7 +54,7 @@ const steel = 0x45484a
 
 // Mechanical edge modules sit below the walkable deck, so rotating the
 // camera cannot put a foreground wall between a soldier and the player.
-function perimeter(b: Parts, lamp: number, light: boolean, gallery: number, filming: boolean) {
+function perimeter(b: Parts, lamp: number, light: boolean, field: Battlefield, filming: boolean) {
   const add = b.add.bind(b)
   add(b.root, 'armor', 0, -0.36, 0, fieldWidth, 0.43, fieldHeight, 0x141e2e)
   for (let side = 0; side < 4; side++) {
@@ -49,8 +64,8 @@ function perimeter(b: Parts, lamp: number, light: boolean, gallery: number, film
     for (let i = 0; i < count; i++) {
       const x = i + 0.5 - count / 2
       const module = joint(edge, x, 0, (side % 2 ? fieldWidth : fieldHeight) / 2)
-      const col = [i, fieldWidth - 1, fieldWidth - 1 - i, 0][side]
-      const h = gallery && col >= gallery ? 0.96 : 0
+      const col = [i, fieldWidth - 1, fieldWidth - 1 - i, 0][side], row = [fieldHeight - 1, fieldHeight - 1 - i, 0, i][side]
+      const h = field.loft.has(row * fieldWidth + col) ? 0.96 : 0
       add(module, 'block', 0, h / 2 - 0.29, 0.08, 0.985, h + 0.52, 0.21, dark)
       add(module, 'armor', 0, h - 0.057, 0.08, 0.956, 0.114, 0.186, steel)
       if (i % 3 === 0) {
@@ -409,7 +424,7 @@ function roomsOf(t: Tactical) {
   return rooms
 }
 // With a grenade in hand, where you could walk to is noise.
-export const intent = { aiming: false }
+export const intent = { aiming: false, dashing: false }
 export function buildField(b: Parts, t: Tactical, light: boolean, filming = false, sightlines?: Set<number>, owner?: string) {
   const field = t.field!
   const site = field.site
@@ -417,7 +432,9 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
   const look = dressing(t)
   const [floor, panel, lamp] = sets[look] ?? (outside ? biomes[t.terrain] || palette.outpost : owners[owner ?? ''] ?? palette[site])
   const u = active(t)
-  const reach = new Set(!filming && u.ap && !intent.aiming ? moves(t, u) : [])
+  const near = new Set(!filming && u.ap && !intent.aiming ? moves(t, u) : [])
+  // Blue is one action, yellow is both.
+  const reach = new Set([...near, ...(near.size && intent.dashing ? dashes(t, u) : [])])
   const danger = new Set(t.mortar >= 0 ? splash(t, t.mortar) : [])
   b.reset()
   const add = b.add.bind(b)
@@ -426,10 +443,10 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
   const cells = t.raid === 'hostage' && !deckPlan(t)?.fetch
   if (!wild) add(b.root, 'block', 0, -0.17, 0, fieldWidth + 0.15, 0.18, fieldHeight + 0.15, dark)
   if (!outside) {
-    perimeter(b, lamp, light, field.gallery, filming)
+    perimeter(b, lamp, light, field, filming)
     if (site === 'hangar' || site === 'station') {
-      const start = field.gallery ? field.gallery + 0.95 : 13.47
-      add(b.root, 'stencil', start - fieldWidth / 2, field.gallery ? 0.97 : 0.013, -4.79,
+      const start = field.loft.size ? 10.95 : 13.47
+      add(b.root, 'stencil', start - fieldWidth / 2, field.loft.has(Math.floor(start)) ? 0.97 : 0.013, -4.79,
         1.84, 1, 1.84, 0xaac9db)
     }
   }
@@ -461,16 +478,24 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
     const selected = !filming && u.pos === p
     const moving = reach.has(p)
     const shelled = !filming && danger.has(p)
-    const edge = shelled ? 0xff3b24 : wild ? blend(floor, 0x000000, seen ? 0.45 : 0.75) : selected ? 0xffba4c : moving ? 0x60ddff : y ? (filming ? 0x2c3338 : 0x8a939a) : seen ? 0x162231 : 0x090f1b
+    const edge = shelled ? 0xff3b24 : wild ? blend(floor, 0x000000, seen ? 0.45 : 0.75) : selected ? 0xffba4c : moving ? (near.has(p) ? 0x60ddff : 0xffd84a) : y ? (filming ? 0x2c3338 : 0x8a939a) : seen ? 0x162231 : 0x090f1b
     const face = shelled ? (selected ? 0xc0401c : 0x7d1610) : wild
-      ? blend(blend(floor, 0x000000, seen ? 0 : 0.58), selected ? 0xd07a24 : 0x1d86b4, selected ? 0.7 : moving ? 0.68 : 0)
-      : selected ? 0xb06b2c : moving ? 0x1c6590 : seen ? floor : 0x1a2535
+      ? blend(blend(floor, 0x000000, seen ? 0 : 0.58), selected ? 0xd07a24 : near.has(p) ? 0x1d86b4 : 0xb8921c, selected ? 0.7 : moving ? 0.68 : 0)
+      : selected ? 0xb06b2c : moving ? (near.has(p) ? 0x1c6590 : 0x7d6418) : seen ? floor : 0x1a2535
     const clad = seen ? panel : outside ? blend(panel, 0x000000, 0.55) : blend(panel, 0x141c26, 0.72)
     const tall = filming && !sightlines?.has(p)
     const glow = seen ? lamp : 0x455769
+    // A line round the edge of each, so you can see at a glance where it stops.
+    if (moving || (selected && near.size)) for (const [x, z] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      const col = p % fieldWidth + x, row = Math.floor(p / fieldWidth) + z, next = row * fieldWidth + col
+      const inside = col >= 0 && row >= 0 && col < fieldWidth && row < fieldHeight && (next === u.pos || near.has(next) || (!near.has(p) && !selected && reach.has(next)))
+      if (inside || field.steps.includes(p)) continue
+      add(base, 'light', x * 0.47, 0.02, z * 0.47, x ? 0.055 : 1, 0.03, z ? 0.055 : 1, near.has(p) || selected ? 0x7fe6ff : 0xffdf4d)
+    }
     if (field.steps.includes(p)) {
       if (moving) add(base, 'light', 0, 0.047, 0, 0.63, 0.022, 0.105, 0xffde83).rotation.z = 0.448
       add(base, 'block', 0, -y / 2 - 0.175, 0, 0.995, y - 0.13, 0.985, dark)
+      if (uphill(field, p) < 0) base.rotation.y = Math.PI
       stairway(b, base, filming)
       continue
     }
@@ -484,14 +509,19 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
       add(base, 'block', 0, 0.0015, 0.5, 1, 0.003, 0.018, line)
     }
     if (!outside) plate.rotation.y = Math.PI / 2 * ((p * 7 + Math.floor(p / 16)) % 4)
-    if (field.gallery && p % fieldWidth === field.gallery && !field.steps.includes(p - 1)) {
-      add(base, 'block', -0.5, -0.49, 0, 0.037, 0.93, 0.985, dark)
-      add(base, 'plating', -0.53, -0.46, 0, 0.04, 0.66, 0.87, steel)
-      add(base, 'light', -0.551, -0.15, 0, 0.018, 0.03, 0.71, glow)
-      for (const side of [-1, 1])
-        add(base, 'block', -0.55, -0.49, side * 0.417, 0.124, 0.94, 0.088, clad)
+    // The upper deck shows its frame wherever it stops short of the wall.
+    if (field.loft.has(p)) for (const [x, z] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      const col = p % fieldWidth + x, row = Math.floor(p / fieldWidth) + z, next = row * fieldWidth + col
+      if (col < 0 || row < 0 || col >= fieldWidth || row >= fieldHeight || field.loft.has(next) || field.steps.includes(next)) continue
+      const side = joint(base)
+      side.rotation.y = Math.atan2(z, -x)
+      add(side, 'block', -0.5, -0.49, 0, 0.037, 0.93, 0.985, dark)
+      add(side, 'plating', -0.53, -0.46, 0, 0.04, 0.66, 0.87, steel)
+      add(side, 'light', -0.551, -0.15, 0, 0.018, 0.03, 0.71, glow)
+      for (const end of [-1, 1])
+        add(side, 'block', -0.55, -0.49, end * 0.417, 0.124, 0.94, 0.088, clad)
       for (let n = -2; n <= 2; n++)
-        add(base, 'block', -0.372, 0.007, n * 0.19, 0.129, 0.011, 0.085, seen ? 0xf0ae51 : 0x936747).rotation.y = 0.56
+        add(side, 'block', -0.372, 0.007, n * 0.19, 0.129, 0.011, 0.085, seen ? 0xf0ae51 : 0x936747).rotation.y = 0.56
     }
     if (t.cover.includes(p))
       add(base, 'contact', 0, 0.017, 0, 1.83, 1, 1.75, 0x000000)
@@ -646,7 +676,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
     }
     if (selected || moving)
       add(base, 'pool', 0, 0.018, 0, 1.18, 1, 1.18, selected ? 0xff8c20 : 0x0887b3)
-    if (site === 'hangar' && !field.gallery && (p % fieldWidth === 4 || p % fieldWidth === 10)) {
+    if (site === 'hangar' && !field.loft.size && (p % fieldWidth === 4 || p % fieldWidth === 10)) {
       add(base, 'block', 0.325, 0.006, 0, 0.069, 0.012, 0.9, filming ? 0x6e4c1c : seen ? 0xffc16b : 0x62492c)
       add(base, 'block', 0.225, 0.006, -0.215, 0.032, 0.012, 0.47, filming ? 0x6a6e6c : seen ? 0xd4e3e3 : steel)
     }

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three'
 import { newGame, resolve } from '../src/campaign.ts'
-import { heightAt, fieldCells, passable } from '../src/battlefield.ts'
+import { heightAt, fieldCells, passable, uphill } from '../src/battlefield.ts'
 import { Interior } from '../src/interior.ts'
 import { contracts, raidKeys, raids, setPieces, strikeTeam, type Raid, type StoryPlan } from '../src/operations.ts'
 import { bindings, parseOptions } from '../src/preferences.ts'
@@ -25,12 +25,13 @@ function deploy(raid: Raid | StoryPlan) {
 test('every strike map connects both decks through stairs, including both entry points', () => {
   const plans = { ...raids, ...setPieces }
   const camera = new TacticalCamera()
-  for (const raid of [...raidKeys, 'toll', 'ninth', 'breach', 'scrap', 'ward', 'haul', 'prow', 'post', 'letters', 'vow', 'hush', 'kit', 'docks', 'brig', 'forty', 'carrier', 'stock', 'first', 'ash', 'call'] as const) {
-    const t = deploy(raid), f = t.field!
+  for (const raid of [...raidKeys, ...Object.keys(setPieces) as (keyof typeof setPieces)[]]) {
+    const t = deploy(raid), f = t.field!, plan: { stairs?: number[]; levels?: string[] } = plans[raid]
     assert.equal(plans[raid].rows.length, 12)
     assert.ok(plans[raid].rows.every(row => row.length === 16))
-    assert.equal(new Set(t.units.map(u => u.pos)).size, raid === 'toll' || raid === 'ninth' ? 13 : raid === 'haul' ? 8 : 10)
-    assert.equal(f.steps.length, plans[raid].stairs.length * 2)
+    assert.equal(new Set(t.units.map(u => u.pos)).size, raid === 'toll' || raid === 'ninth' ? 13 : 'alone' in plans[raid] ? 8 : 10)
+    assert.equal(f.steps.length, plan.levels ? plan.levels.join('').split('-').length - 1 : plan.stairs!.length * 2)
+    assert.ok(f.steps.every((p) => uphill(f, p)), raid + ' has stairs to nowhere')
     const seen = new Set([t.exit])
     for (const p of seen)
       for (const q of [p - 1, p + 1, p - 16, p + 16]) {
@@ -162,10 +163,30 @@ test('Blackout Protocol requires both relays and a climb', () => {
     [1,'shoot',6], [1,'shoot',6], 'end', [1,'melee',4], [1,'melee',4], 'end',
     [1,'melee',4], [1,'move',55], 'end', [1,'shoot',5], [1,'shoot',5], 'end',
     [1,'shoot',8], [1,'shoot',8], 'end', [1,'shoot',8], [1,'shoot',8], 'end',
-    [1,'shoot',8], [1,'move',42], 'end', [1,'move',45], [1,'secure',0], 'end', 'end',
+    [1,'shoot',9], [1,'shoot',9], 'end', [1,'move',42], 'end', [1,'move',45], [1,'secure',0],
   ])
-  assert.equal(t.fuse, t.round)
   assert.equal(t.units[1].support, 2)
+})
+
+test('with anybody left alive, the second relay still has to be held for two rounds', () => {
+  const t = deploy('sabotage')
+  for (const u of t.units) if (u.hostile) u.hp = Number(u.inbound = false)
+  t.selected = 1
+  t.units[1].pos = 85
+  act(t, 'secure', 0, hit)
+  const last = t.units[9]
+  Object.assign(last, { hp: 1, pos: 159 })
+  t.units[1].pos = t.objective
+  t.units[1].ap = 2
+  act(t, 'secure', 0, hit)
+  assert.equal(t.units[1].support, 2)
+  assert.equal(t.fuse, t.round + 2)
+  assert.equal(result(t), '')
+  endTurn(t, miss)
+  assert.equal(result(t), '')
+  endTurn(t, miss)
+  assert.equal(t.fuse, t.round)
+  assert.equal(result(t), 'won')
 })
 
 test('Red Corsair can end before the wave with surviving guards', () => {

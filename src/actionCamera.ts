@@ -3,13 +3,76 @@ import { smooth, weapons } from './soldierMotion.ts'
 import * as T from 'three'
 import { dark, flesh, fluids, Mask, noise, Particles, type Flesh } from './particles.ts'
 import { pose, sequence, tileX, tileZ } from './playback.ts'
-import type { Tactical, Cue } from './tactics.ts'
+import type { Tactical, Cue, Unit } from './tactics.ts'
 
 type Shot = Extract<Cue, { kind: 'fire' }>
 const point = (field: Battlefield | undefined, p: number, y = 0.51) =>
   new T.Vector3(tileX(p, field), heightAt(field, p) + y, tileZ(p, field))
+// The nearest tile on the deck to a lens hanging over its edge.
+const tileAt = (at: T.Vector3) =>
+  T.MathUtils.clamp(Math.floor(at.z + fieldHeight / 2), 0, fieldHeight - 1) * fieldWidth + T.MathUtils.clamp(Math.floor(at.x + fieldWidth / 2), 0, fieldWidth - 1)
 const right = (axis: T.Vector3) => new T.Vector3(axis.z, 0, -axis.x)
+// How much room each kind of body needs in the frame.
+const size = (u: Unit) => (u.body === 'walker' ? 1.45 : u.body === 'drone' ? 0.85 : 1)
 const clamp = (n: number) => T.MathUtils.clamp(n, 0, 1)
+
+// Everything on this deck that a lens can't see through. `spare` is whoever it's looking at.
+function obstacles(t: Tactical, spare: T.Vector3[]) {
+  const boxes = t.cover.map((p) => {
+    const height = t.walls.includes(p) ? (t.terrain >= 0 ? 1.18 : 0.76) : p === t.field?.generator ? 0.78 : 0.55
+    return new T.Box3().setFromCenterAndSize(point(t.field, p, height / 2), new T.Vector3(0.94, height, 0.94))
+  })
+  // The raised deck is as solid from the side as anything standing on it.
+  for (const p of t.field?.raised ?? [])
+    boxes.push(new T.Box3().setFromCenterAndSize(point(t.field, p, -0.18), new T.Vector3(1, 0.32, 1)))
+  for (const p of t.field?.loft ?? [])
+    boxes.push(new T.Box3().setFromCenterAndSize(point(t.field, p, -0.5), new T.Vector3(1, 0.94, 1)))
+  // Nobody else should stand between the lens and the action.
+  for (const u of t.units) {
+    const at = point(t.field, u.pos, 0.55)
+    if (!u.hp || spare.some((s) => Math.hypot(s.x - at.x, s.z - at.z) < 0.6)) continue
+    const wide = u.body === 'walker' ? 1.15 : 0.8
+    boxes.push(new T.Box3().setFromCenterAndSize(at, new T.Vector3(wide, 1.3, wide)))
+  }
+  const ray = new T.Ray(), hit = new T.Vector3()
+  const hidden = (from: T.Vector3, to: T.Vector3) => {
+    ray.origin.copy(from)
+    ray.direction.copy(to).sub(from).normalize()
+    const span = to.distanceTo(from)
+    return boxes.some((box) => !box.containsPoint(to) && ray.intersectBox(box, hit) && hit.distanceTo(from) < span)
+  }
+  // Too close to something, or out through the wall of the ship.
+  const cramped = (lens: T.Vector3) => {
+    const out = t.field ? Math.max(Math.abs(lens.x) - fieldWidth / 2, Math.abs(lens.z) - fieldHeight / 2) : 0
+    return (boxes.some((box) => box.distanceToPoint(lens) < 0.3) ? 3 : 0) +
+      // Over a gallery, the parapet is as tall as the lens is high.
+      (t.field && (out > 3.1 || (out > -0.1 && t.field.loft.has(tileAt(lens)))) ? 4 : 0)
+  }
+  return { hidden, cramped }
+}
+
+// A shot is two pictures: the face behind the gun, and whoever it's pointed at. Both lenses stay on the
+// same side of the line between them, so the two of them look at each other across the gutter.
+function portraits(t: Tactical, a: T.Vector3, b: T.Vector3, forward: T.Vector3, sizes: [number, number]) {
+  const { hidden, cramped } = obstacles(t, [a, b])
+  const side = right(forward).negate()
+  const pick = (at: T.Vector3, way: number, hand: number, size: number, [ahead, across, up]: number[]) => {
+    let best = new T.Vector3(), least = Infinity, taste = 0
+    for (const [k, swing, lift] of [[1, 1, 0], [0.75, 1.35, 0], [1.1, 0.6, 0.1], [0.4, 1.7, 0.05], [1, 1, 0.4], [0.8, 1.1, 0.8], [0.5, 0.8, 1.3]]) {
+      const offset = forward.clone().multiplyScalar(way * ahead * k * size).addScaledVector(side, hand * across * swing * size).setY(up * size + lift)
+      const lens = at.clone().add(offset)
+      let cost = 0.12 * taste++ + cramped(lens)
+      for (const [y, worth] of [[0.26, 4], [0, 3], [-0.25, 0.8]]) if (hidden(lens, at.clone().setY(at.y + y))) cost += worth
+      if (cost < least) [best, least] = [offset, cost]
+    }
+    return { best, least }
+  }
+  const takes = [1, -1].map((hand) => {
+    const from = pick(a, 1, hand, sizes[0], [0.98, 0.6, 0]), to = pick(b, -1, hand, sizes[1], [1.2, 0.72, 0.14])
+    return { from: from.best, to: to.best, cost: from.least + to.least + (hand < 0 ? 2.5 : 0) }
+  })
+  return takes[0].cost <= takes[1].cost ? takes[0] : takes[1]
+}
 
 // Try a handful of angles and keep the clearest. Settle it once per take:
 // changing shoulders mid-stride would flip the direction of travel.
@@ -22,27 +85,7 @@ function clearOffset(
   rise: number,
   far?: T.Vector3,
 ) {
-  const boxes = t.cover.map((p) => {
-    const height = t.walls.includes(p) ? (t.terrain >= 0 ? 1.18 : 0.76) : p === t.field?.generator ? 0.78 : 0.55
-    return new T.Box3().setFromCenterAndSize(point(t.field, p, height / 2), new T.Vector3(0.94, height, 0.94))
-  })
-  // The raised deck is as solid from the side as anything standing on it.
-  for (const p of t.field?.raised ?? [])
-    boxes.push(new T.Box3().setFromCenterAndSize(point(t.field, p, -0.18), new T.Vector3(1, 0.32, 1)))
-  // Nobody else should stand between the lens and the action.
-  for (const u of t.units) {
-    const at = point(t.field, u.pos, 0.55)
-    if (!u.hp || [...subjects, ...(far ? [far] : [])].some((s) => Math.hypot(s.x - at.x, s.z - at.z) < 0.6)) continue
-    const wide = u.body === 'walker' ? 1.15 : 0.8
-    boxes.push(new T.Box3().setFromCenterAndSize(at, new T.Vector3(wide, 1.3, wide)))
-  }
-  const ray = new T.Ray(), hit = new T.Vector3()
-  const hidden = (from: T.Vector3, to: T.Vector3) => {
-    ray.origin.copy(from)
-    ray.direction.copy(to).sub(from).normalize()
-    const span = to.distanceTo(from)
-    return boxes.some((box) => !box.containsPoint(to) && ray.intersectBox(box, hit) && hit.distanceTo(from) < span)
-  }
+  const { hidden, cramped } = obstacles(t, [...subjects, ...(far ? [far] : [])])
   const side = right(forward)
   let best = new T.Vector3(0.7, 2.6, 0.8), least = Infinity
   // In order of preference: the chosen angle, then wider, then higher.
@@ -60,12 +103,7 @@ function clearOffset(
           if (hidden(lens, mark)) cost += worth / subjects.length
         }
         if (far && hidden(lens, far.clone().setY(far.y + 0.2))) cost += 2.5 / subjects.length
-        if (boxes.some((box) => box.distanceToPoint(lens) < 0.3)) cost += 3
-        // Over a gallery, the parapet is as tall as the lens is high.
-        if (t.field) {
-          const out = Math.max(Math.abs(lens.x) - fieldWidth / 2, Math.abs(lens.z) - fieldHeight / 2)
-          if (out > 3.1 || (out > -0.1 && t.field.gallery && lens.x > t.field.gallery - fieldWidth / 2)) cost += 4
-        }
+        cost += cramped(lens)
       }
       if (cost < least) [best, least] = [offset, cost]
     }
@@ -74,10 +112,12 @@ function clearOffset(
 
 export class ActionCamera {
   readonly camera = new T.PerspectiveCamera(40, 16 / 9, 0.035, 70)
+  // The second picture on the page, when there is one.
+  readonly reverse = new T.PerspectiveCamera(40, 16 / 9, 0.035, 70)
   readonly track
   private offsets = new Map<number, T.Vector3>()
   private impactOffsets = new Map<number, T.Vector3>()
-  private blind = new Set<number>()
+  private pairs = new Map<number, ReturnType<typeof portraits>>()
   constructor(t: Tactical, cues: Cue[]) {
     this.track = sequence(cues, true, t.units.filter(u => !u.hostile).length)
     const clips = this.track.clips
@@ -105,17 +145,16 @@ export class ActionCamera {
         const source = point(t.field, cue.from),
           dest = point(t.field, cue.to)
         const direction = dest.clone().sub(source).setY(0).normalize()
+        if (cue.attack !== 'melee') {
+          this.pairs.set(i, portraits(t, source, dest, direction, [size(t.units[cue.actor]), size(t.units[cue.target])]))
+          continue
+        }
         const near = source.distanceTo(dest) < 1.7
-        const { offset, blind } = clearOffset(t, [source], direction, near ? -0.65 : -1.43, near ? 1.9 : 1.1, 0.63, dest)
+        const { offset } = clearOffset(t, [source], direction, near ? -0.65 : -1.43, near ? 1.9 : 1.1, 0.63, dest)
         this.offsets.set(i, offset)
-        if (blind && cue.hit && !cue.down && !cue.attack) this.blind.add(i)
-        if (cue.down || this.struck(t, cue, i)) this.impactOffsets.set(i, clearOffset(t, [dest, point(t.field, cue.to, 0.14), point(t.field, cue.to, 0.14).addScaledVector(direction, 0.5)], direction, -0.96, 1.65, 0.61).offset)
+        if (cue.down) this.impactOffsets.set(i, clearOffset(t, [dest, point(t.field, cue.to, 0.14), point(t.field, cue.to, 0.14).addScaledVector(direction, 0.5)], direction, -0.96, 1.65, 0.61).offset)
       }
     }
-  }
-  // One of yours takes a round and stays up, or cover hides whoever did: go and look.
-  private struck(t: Tactical, cue: Cue, i: number) {
-    return this.blind.has(i) || cue.kind === 'fire' && cue.hit && !cue.down && !cue.attack && t.units[cue.actor].hostile && !t.units[cue.target].hostile
   }
   // Bulkhead tiles the lens has to see across during this take.
   sightlines(t: Tactical) {
@@ -125,12 +164,13 @@ export class ActionCamera {
       const ends = [cue.actor, 'target' in cue ? cue.target : -1].filter((i) => i >= 0)
       for (const u of [0.02, 0.3, 0.45, 0.48, 0.75, 0.98]) {
         const time = start + length * u
-        if (!this.sample(t, time, 16 / 9)) continue
-        const from = this.camera.position.clone()
+        const shot = this.sample(t, time, 16 / 9)
+        if (!shot) continue
         const marks = ends.map((i) => pose(t, i, this.track, time)).map((p) => [p.x, p.z])
         if (cue.kind === 'blast') for (const x of [-1.6, 0, 1.6]) for (const z of [-1.6, 0, 1.6])
           marks.push([tileX(cue.to, t.field) + x, tileZ(cue.to, t.field) + z])
-        for (const [x, z] of marks) {
+        for (const [n, [x, z]] of marks.entries()) {
+          const from = (shot.split && n ? this.reverse : this.camera).position
           const dx = x - from.x, dz = z - from.z, span = dx * dx + dz * dz || 1
           for (const [p, wx, wz] of walls) {
             const k = clamp(((wx - from.x) * dx + (wz - from.z) * dz) / span)
@@ -162,7 +202,7 @@ export class ActionCamera {
             ? 'Incoming fire'
             : weapons[actor.id].name
         : 'Advance'
-    let outcome = ''
+    let outcome = '', split = 0
     if (cue.kind === 'blast') {
       beat = cue.grenade ? 'Frag grenade' : 'Fuel tank'
       const a = point(t.field, cue.from)
@@ -201,24 +241,44 @@ export class ActionCamera {
       if (cue.attack === 'suppress') beat = 'Suppressive fire'
       const a = point(t.field, cue.from, actor.body === 'drone' ? 0.44 : 0.57)
       const b = point(t.field, cue.to, t.units[cue.target].body === 'drone' ? 0.44 : 0.56)
-      const struck = this.struck(t, cue, i) && u >= 0.46 && u < 0.86
-      if ((cue.down || struck) && u >= 0.46) {
+      const pair = this.pairs.get(i)
+      if (pair) {
+        // The face behind the gun, then a second picture beside it for what it did.
+        split = smooth((u - 0.32) / 0.07)
+        const lens = this.reverse, drop = cue.down ? smooth((u - 0.47) / 0.34) : 0
+        const mine = size(actor), theirs = size(t.units[cue.target])
+        // Half a page is a tall picture.
+        camera.aspect = aspect * (1 - 0.5 * split)
+        lens.aspect = aspect * 0.5
+        lens.fov = camera.fov
+        lens.rotation.set(0, 0, 0)
+        a.y += 0.2 * mine
+        b.y += 0.12 * theirs
+        camera.position.copy(a).add(pair.from).addScaledVector(pair.from, 0.1 - 0.16 * u)
+        camera.lookAt(a)
+        lens.position.copy(b).add(pair.to).addScaledVector(pair.to, 0.12 - 0.14 * u)
+        b.y -= 0.34 * drop
+        lens.position.y -= 0.12 * drop
+        lens.lookAt(b)
+        subject = a
+        other = b
+      } else if (cue.down && u >= 0.46) {
         const progress = (u - 0.46) / 0.54
         const impact = this.impactOffsets.get(i)!
         const drop = smooth(progress)
-        const follow = cue.attack === 'melee' ? 0.18 : 0.06
+        const follow = 0.18
         // Arc around the impact, keeping the pair in frame through a strike.
         const boom = impact.clone().applyAxisAngle(new T.Vector3(0, 1, 0), 0.22 * drop)
         b.lerp(a, follow)
         // Some of them don't fit in the frame.
         const big = t.units[cue.target].body === 'walker' ? 1 : 0, tiny = t.units[cue.target].body === 'drone' ? 1 : 0
         b.y += 0.12 * big
-        b.y -= (0.26 + (cue.down ? 0.13 : 0.12) * (cue.down || big ? 1 : 0)) * drop
-        camera.position.copy(b).addScaledVector(boom, 1.06 + 0.24 * big - 0.2 * tiny - (cue.attack === 'melee' ? 0.05 : cue.down && !big ? 0.36 : 0.16) * drop)
+        b.y -= 0.39 * drop
+        camera.position.copy(b).addScaledVector(boom, 1.06 + 0.24 * big - 0.2 * tiny - 0.05 * drop)
         camera.lookAt(b)
         subject = b
         other = b.clone().lerp(a, 0.25)
-        if (cue.attack === 'melee') beat = 'Finishing strike'
+        beat = 'Finishing strike'
       } else {
         camera.position.copy(a).addScaledVector(offset, 1.08 - 0.14 * u)
         // Bisect the sight lines in angle space so the distant target stays
@@ -234,7 +294,7 @@ export class ActionCamera {
     } else return
     // Recoil, impacts and explosions reach the operator.
     let shock = 0
-    const jolt = (at: number, force: number, decay: number) => {
+    const jolt = (at: number, force: number, decay: number, camera = this.camera) => {
       const age = u - at
       if (age < 0 || age > decay) return
       const k = force * (1 - age / decay) ** 2, s = time * 0.071
@@ -245,12 +305,16 @@ export class ActionCamera {
     }
     if (cue.kind === 'fire') {
       if (cue.attack !== 'melee') jolt(0.29, 0.016, 0.13)
-      if (cue.hit) jolt(0.46, cue.down ? 0.045 : 0.026, 0.2)
+      if (cue.hit) jolt(0.46, cue.down ? 0.045 : 0.026, 0.2, split ? this.reverse : camera)
     }
     if (cue.kind === 'blast') jolt(cue.grenade ? 0.51 : 0.12, 0.16, 0.42)
-    camera.updateProjectionMatrix()
-    camera.updateMatrixWorld()
+    for (const lens of [camera, this.reverse]) {
+      lens.updateProjectionMatrix()
+      lens.updateMatrixWorld()
+    }
     return {
+      // How far the second picture has come across the page, from 0 to 1.
+      split,
       index: i,
       subject,
       other: other ?? subject,

@@ -1,0 +1,634 @@
+/* The squad's fights, laid out like the ship battles: the deck fills the screen, and the crew and what
+   they can do sit along the bottom. --strip and --swell come from renderTactics. */
+body.coyotes #ui .lean {
+  --ink: #0d0d12;
+  --cream: #f6e9ca;
+}
+body.coyotes:has(.lean) #sky:after {
+  background: #0d0d12;
+}
+.lean .board {
+  inset: 0 0 var(--strip);
+  width: auto;
+  height: auto;
+  transform: none;
+}
+
+/* Where you are, and how to look around. */
+.lean .place {
+  position: absolute;
+  z-index: 3;
+  left: 18px;
+  top: 16px;
+  zoom: var(--swell);
+  padding: 5px 20px 7px 13px;
+  color: var(--ink);
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  transform: rotate(-0.7deg);
+  pointer-events: none;
+}
+body.coyotes #ui .lean .place small {
+  display: block;
+  color: inherit;
+  font: 600 15px / 1.1 'Barlow Condensed', sans-serif;
+  letter-spacing: 0.2px;
+}
+body.coyotes #ui .lean .place h3 {
+  margin: 0;
+  color: inherit;
+  font: italic 700 27px / 1.05 var(--slant);
+  text-transform: uppercase;
+  text-shadow: none;
+}
+.lean .deckTools {
+  position: absolute;
+  z-index: 4;
+  right: 18px;
+  bottom: calc(var(--strip) / var(--swell) + 12px);
+  zoom: var(--swell);
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.lean .deckTools .cameraBar {
+  position: static;
+  display: flex;
+  gap: 8px;
+  height: auto;
+  transform: none;
+}
+.lean .deckTools .cameraBar > div {
+  position: static;
+  display: flex;
+  height: auto;
+  background: none !important;
+  border: 0;
+}
+body.coyotes #ui .lean .deckTools button {
+  min-width: 36px;
+  height: 36px;
+  color: var(--cream);
+  background: #1e1b16e8;
+  border: 2px solid #7d7260;
+  box-shadow: none;
+}
+body.coyotes #ui .lean .deckTools > button {
+  padding: 0 12px;
+  font: italic 700 17px var(--slant);
+}
+
+/* The one thing to do, and what's running out. */
+.lean .clocks {
+  zoom: var(--swell);
+  left: auto;
+  right: 18px;
+  top: 16px;
+  bottom: auto;
+  align-items: flex-end;
+  gap: 7px;
+}
+body.coyotes #ui .lean .clocks .goal {
+  margin: 0;
+  padding: 5px 15px 7px;
+  color: var(--ink);
+  background: #ffca56;
+  border: 3px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  text-shadow: none;
+  font: italic 700 24px / 1.1 var(--slant);
+  text-transform: uppercase;
+}
+body.coyotes:not(.contrast) #ui .fight.lean .waveReadout,
+body.coyotes #ui .fight.lean .waveReadout {
+  padding: 3px 11px 4px;
+  color: var(--cream);
+  background: #1e1b16f2;
+  border: 2px solid var(--ink);
+  font: 600 16px / 1.25 'Barlow Condensed', sans-serif;
+}
+body.coyotes:not(.contrast) #ui .fight.lean .waveReadout.mortar,
+body.coyotes:not(.contrast) #ui .fight.lean .waveReadout.gone {
+  color: #fff;
+  background: #c8401f;
+}
+body.coyotes #ui .lean .waveReadout.gone svg {
+  color: inherit;
+}
+
+/* The strip. */
+.lean .crewbar {
+  position: absolute;
+  z-index: 3;
+  inset: auto 0 0;
+  height: 152px;
+  zoom: var(--swell);
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr) 128px;
+  gap: 14px;
+  padding: 12px 16px 13px;
+  background: radial-gradient(#0000 0 1px, #0003 1.2px) 0 0 / 4px 4px, linear-gradient(#3a352c, #221f1a);
+  border-top: 6px solid var(--cream);
+  box-shadow: 0 -3px 0 var(--ink), inset 0 3px 0 var(--ink);
+}
+.lean .mates {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 9px;
+}
+body.coyotes #ui .lean .mate {
+  position: relative;
+  display: block;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #16140f;
+  border: 3px solid var(--ink);
+  outline: 2px solid #7d7260;
+  box-shadow: none;
+  text-align: left;
+}
+.lean .mate img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 18%;
+}
+.lean .mate:disabled img {
+  filter: saturate(0.35) brightness(0.62);
+}
+.lean .mate.out img {
+  filter: grayscale(1) brightness(0.4);
+}
+body.coyotes #ui .lean .mate strong {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: 100%;
+  padding: 0 9px 2px 6px;
+  color: var(--ink);
+  background: var(--cream);
+  font: italic 700 19px / 1.15 var(--slant);
+  text-transform: uppercase;
+}
+.lean .mate b {
+  position: absolute;
+  right: 6px;
+  bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #ffca56;
+  font: italic 700 18px / 1 var(--slant);
+  text-shadow: 0 0 3px var(--ink), 0 0 3px var(--ink);
+}
+.lean .mate b svg {
+  width: 17px;
+  height: 17px;
+}
+.lean .pip {
+  width: 12px;
+  height: 12px;
+  background: #ffca56;
+  border: 2px solid var(--ink);
+  transform: rotate(45deg);
+}
+.lean .mate .life {
+  position: absolute;
+  inset: auto 0 0;
+  height: 17px;
+  display: grid;
+  grid-template-columns: repeat(var(--of), minmax(0, 1fr));
+  gap: 2px;
+  padding: 4px 7px;
+  background: var(--ink);
+}
+.lean .mate .life i {
+  background: #9fc36b;
+  transform: skew(-18deg);
+}
+.lean .mate.low .life i {
+  background: #ff6a45;
+}
+body.coyotes #ui .lean .mate.selected {
+  outline: 4px solid #ffca56;
+}
+body.coyotes #ui .lean .mate.selected strong {
+  background: #ffca56;
+}
+/* The hand isn't steady. */
+.lean .mate.shaken strong {
+  text-decoration: underline wavy #c8401f;
+  text-underline-offset: 3px;
+}
+
+.lean .deeds {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.lean .deeds > button,
+.lean .wrapUp {
+  flex: 1.25 1 0;
+}
+.lean .moves {
+  flex: 1 1 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.lean .wrapUp {
+  display: flex;
+  gap: 7px;
+}
+body.coyotes #ui .lean .crewbar :is(.deeds, .aimPanel) button,
+body.coyotes #ui .lean .crewbar > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: auto;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  margin: 0;
+  padding: 2px 9px;
+  color: var(--ink);
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  border-radius: 0;
+  box-shadow: none;
+  font: italic 700 19px / 1.05 var(--slant);
+  letter-spacing: 0;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+body.coyotes #ui .lean .crewbar .moves button {
+  flex: 1 1 30%;
+}
+body.coyotes #ui .lean .crewbar .moves:has(button:nth-child(4):last-child) button {
+  flex-basis: 45%;
+}
+.lean .wrapUp button {
+  flex: 1;
+}
+body.coyotes #ui .lean .crewbar .deeds > .primary,
+body.coyotes #ui .lean .crewbar .wrapUp .primary {
+  font-size: 24px;
+  background: #f26437;
+}
+body.coyotes #ui .lean .crewbar .wrapUp .primary {
+  background: #ffca56;
+}
+body.coyotes #ui .lean .crewbar button:disabled:not(.mate) {
+  color: #a39a86;
+  background: #37332b;
+}
+body.coyotes #ui .lean .crewbar button:not(:disabled, .mate):hover {
+  background: #fff !important;
+  color: var(--ink) !important;
+}
+body.coyotes #ui .lean .crewbar .danger:not(:disabled) {
+  color: #fff;
+  background: #a92c18;
+}
+body.coyotes #ui .lean .crewbar > button {
+  flex-direction: column;
+  gap: 4px;
+  font-size: 25px;
+  white-space: normal;
+}
+body.coyotes #ui .lean .crewbar > .primary {
+  background: #ffca56;
+}
+body.coyotes #ui .lean .crewbar > button small {
+  margin: 0;
+  color: inherit;
+  font: 600 15px / 1 'Barlow Condensed', sans-serif;
+  text-transform: none;
+}
+
+/* Choosing where it goes. */
+.lean .crewbar .aimPanel {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: space-between;
+  gap: 4px 10px;
+  padding: 0;
+  color: var(--cream);
+  background: none !important;
+  border: 0;
+}
+body.coyotes #ui .lean .aimPanel small {
+  color: #ffca56;
+  font: italic 700 22px / 1 var(--slant);
+  text-transform: uppercase;
+}
+body.coyotes #ui .lean .aimPanel :is(p, strong, .impact) {
+  grid-column: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: none;
+  font: 600 17px / 1.15 'Barlow Condensed', sans-serif;
+}
+body.coyotes #ui .lean .aimPanel .impact b {
+  margin-left: 8px;
+  color: #ffca56;
+}
+body.coyotes #ui .lean .aimPanel .impact.risk b {
+  color: #ff7a58;
+}
+body.coyotes #ui .lean .crewbar .aimPanel button {
+  grid-column: 2;
+  min-width: 170px;
+  height: 42px;
+}
+
+/* Somebody asking for something, or giving up. These stand on the strip. */
+.lean .deeds > :is(.aid, .surrender, .handsUp) {
+  position: absolute;
+  bottom: calc(100% + 16px);
+  width: min(520px, 42%);
+  box-sizing: border-box;
+  margin: 0;
+  padding: 9px 12px 11px;
+  color: var(--cream);
+  background: #221f1af7;
+  border: 3px solid var(--ink);
+  outline: 2px solid var(--cream);
+  font: 600 16px / 1.2 'Barlow Condensed', sans-serif;
+}
+.lean .deeds > .handsUp {
+  width: auto;
+}
+body.coyotes #ui .lean .surrender > div,
+.lean .aid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.lean .surrender em {
+  display: none;
+}
+.lean .aid p {
+  flex: 1 0 100%;
+  margin: 0;
+}
+body.coyotes #ui .lean .surrender strong {
+  margin-right: auto;
+  font: italic 700 20px var(--slant);
+}
+body.coyotes #ui .lean .crewbar .aid button {
+  flex: 1;
+  flex-direction: column;
+  padding: 6px 9px;
+  white-space: normal;
+}
+body.coyotes #ui .lean .aid button small {
+  color: inherit;
+  font: 500 14px / 1.15 'Barlow Condensed', sans-serif;
+  text-transform: none;
+}
+
+/* What just happened, and what standing over there would get you. */
+body.coyotes:not(.contrast) #ui .fight.lean .ticker,
+body.coyotes #ui .fight.lean .ticker {
+  position: absolute;
+  z-index: 3;
+  zoom: var(--swell);
+  inset: auto auto calc(152px + 12px) 18px;
+  width: auto;
+  max-width: 560px;
+  height: auto;
+  min-height: 0;
+  padding: 3px 12px 5px;
+  color: var(--cream);
+  background: #1e1b16f2;
+  border: 2px solid var(--ink);
+  font: 600 17px / 1.25 'Barlow Condensed', sans-serif;
+}
+body.coyotes #ui .fight.lean .ticker:empty {
+  display: none;
+}
+body.coyotes #ui .fight.lean .ticker .scout {
+  position: static;
+  color: inherit;
+  background: none;
+}
+
+/* Whoever's talking, under the place plate and clear of the deck. */
+body.coyotes #ui .tactical.lean > .radio {
+  left: 18px;
+  right: auto;
+  top: 92px;
+  bottom: auto;
+  zoom: var(--swell);
+  max-width: 300px;
+}
+body.coyotes #ui .tactical.lean .tile.actor span {
+  zoom: min(var(--swell), 1.35);
+}
+
+/* A shot is two pictures on one page. */
+body.coyotes #ui .actionBottom {
+  inset: 0;
+  padding: 0;
+}
+body.coyotes #ui .actionBottom h3 {
+  position: absolute;
+  left: 26px;
+  bottom: 26px;
+  margin: 0;
+  font: italic 700 clamp(24px, 3.8vh, 44px) / 1.1 var(--slant);
+}
+body.coyotes #ui .actionBottom h3.mark {
+  display: none;
+}
+body.coyotes #ui .actionBottom.open h3.mark {
+  display: block;
+  left: 50%;
+  color: var(--ink, #0d0d12);
+  background: #f6e9ca;
+}
+body.coyotes #ui .actionBottom h3:empty {
+  display: none !important;
+}
+body.coyotes #ui .actionBottom.two strong {
+  left: 57%;
+  bottom: auto;
+  top: 7%;
+  font-size: clamp(64px, 16vh, 170px);
+}
+
+/* Looking down the sights. */
+.lean .trail {
+  position: absolute;
+  inset: 0;
+  z-index: 150;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.lean .trail polyline {
+  fill: none;
+  stroke: #8feaff;
+  stroke-width: 5px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 2px var(--ink)) drop-shadow(0 0 1px var(--ink));
+}
+.lean .trail .far {
+  stroke: #ffdf4d;
+}
+.lean .trail .aim {
+  stroke: #ff6a45;
+  stroke-width: 3px;
+  stroke-dasharray: 3 9;
+}
+.lean .side {
+  position: absolute;
+  z-index: 420;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  background: #8feaff;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.lean .side svg {
+  width: 19px;
+  height: 19px;
+}
+body.coyotes #ui .lean .tile.run {
+  color: #ffe27a;
+}
+body.coyotes #ui .lean .tile.marked span {
+  color: #fff;
+  background: #c8401f;
+  outline: 2px solid var(--cream);
+}
+.lean .heads {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 14px);
+  display: flex;
+  gap: 6px;
+  transform: translateX(-50%);
+}
+body.coyotes #ui .lean .crewbar .heads button {
+  height: 34px;
+  padding: 0 12px;
+  color: #fff;
+  background: #a92c18;
+  border: 3px solid var(--ink);
+  outline: 2px solid #0000;
+  font: italic 700 20px/1 var(--slant);
+  width: auto;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  box-shadow: none;
+}
+body.coyotes #ui .lean .crewbar .heads .current {
+  background: #f26437;
+  outline-color: var(--cream);
+}
+.lean .crewbar:has(.heads) .deeds > :is(.aid, .surrender, .handsUp) {
+  bottom: calc(100% + 62px);
+}
+.lean .sights {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px;
+  grid-template-rows: 1.5fr 1fr;
+  gap: 7px 12px;
+  color: var(--cream);
+}
+.lean .odds {
+  grid-row: 1 / 3;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  column-gap: 13px;
+  align-items: center;
+}
+body.coyotes #ui .lean .odds b {
+  grid-row: 1 / 3;
+  color: #ffca56;
+  font: italic 700 58px/0.9 var(--slant);
+}
+body.coyotes #ui .lean .odds strong {
+  overflow: hidden;
+  color: inherit;
+  font: italic 700 25px/1.05 var(--slant);
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.lean .odds span {
+  font: 600 17px/1.1 'Barlow Condensed', sans-serif;
+}
+.lean .odds em {
+  grid-column: 1 / 3;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  font: 600 17px/1.1 'Barlow Condensed', sans-serif;
+}
+.lean .odds i {
+  color: #ff9a7c;
+  font-style: normal;
+}
+.lean .odds i.good {
+  color: #a9d67a;
+}
+body.coyotes #ui .lean .crewbar .sights > .primary {
+  font-size: 28px;
+  background: #f26437;
+}
+.lean .pick {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.5fr;
+  gap: 5px;
+}
+body.coyotes #ui .lean .tile.special:not(.marked) span {
+  background: #1e1b16;
+  outline: 0;
+}
+/* Whatever's special about them goes beside the trigger, not on top of it. */
+.lean .deeds .lead {
+  flex: 1.25 1 0;
+  display: flex;
+  gap: 7px;
+  min-height: 0;
+}
+.lean .deeds .lead:empty {
+  display: none;
+}
+.lean .deeds .lead > button {
+  flex: 1;
+}
+body.coyotes #ui .lean .crewbar .lead .primary {
+  font-size: 24px;
+  background: #f26437;
+}

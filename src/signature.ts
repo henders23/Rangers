@@ -15,10 +15,10 @@ export const signatures: Signature[] = [
   { name: 'Wrong channel', detail: 'Their next wave comes 2 rounds late, and every enemy loses 8 aim for good', line: 'Juno does a very good impression of their captain.' },
   { name: 'Put it down', detail: 'Pinned enemies at 75% health or less surrender, unless they’re in charge or you’ve executed somebody. Machines take 3 damage', line: 'Moth talks to them. Nobody else had tried it.' },
   { name: 'More boxes', detail: 'A grenade and 2 HP for every Ranger', line: 'THIS UNIT BROUGHT EXTRA BOXES.', free: true },
-  // The last three do what somebody else does, in their own way. `like` says who.
-  { name: 'Move along', detail: 'Until next turn, Yale takes every shot meant for a Ranger within 3 tiles, at half damage', line: 'Yale says there’s nothing to see here.', like: 8 },
-  { name: 'Misfiled', detail: 'Their next wave comes 2 rounds late, and every enemy loses 8 aim for good', line: 'Tally sends their orders to accounts.', like: 9 },
-  { name: 'The short way', detail: 'Vohn runs up to 2 tiles further than usual to an enemy and strikes. A kill costs no AP', line: 'Vohn doesn’t go round.', aim: 'foe', like: 7 },
+  // Act 2 recruits: each gets their own move instead of borrowing somebody else's.
+  { name: 'Hold the door', detail: 'Braces Yale and every Ranger within 3 tiles, and draws fire for them. Refunds 1 AP if Yale is in cover or by a door', line: 'Yale plants her boots in the frame.' },
+  { name: 'Audit trail', detail: 'Marks every visible enemy (+2 damage on the next hit), reveals the deck and delays their next wave by 2 rounds', line: 'Tally flags the discrepancies in red.' },
+  { name: 'War-Chief’s roar', detail: 'Every Ranger deals +2 damage this turn, and visible enemies within 5 tiles are shaken (−15 aim)', line: 'Vohn bellows the old Krell battle-cry.' },
 ]
 export const like = (id: number) => signatures[id]?.like ?? id
 export const uses = (rank: number, xp: number) => (rank < 2 ? 0 : xp >= known ? 2 : 1)
