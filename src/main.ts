@@ -133,9 +133,11 @@ import { classes, callSign } from './fleet.ts'
 import { profiles, train, retrain, ready, equip } from './roster.ts'
 import { views, magnifications } from './tacticalCamera.ts'
 import { aboard, coming, start as ashore, type Tab } from './aboard.ts'
-import { voyage } from './starmap.ts'
+import { findShip, flying, helm } from './helm.ts'
+import { missionAt, worlds } from './starmap.ts'
+import { carryOn, depart, fitPart, goal, isHere, mend, refuel, slip, stock, tow, wear, type Flight } from './voyage.ts'
 import { ringing, takeCall } from './briefs.ts'
-import { assign, canGo, comeHome, decide as settleBox, decks, fight, fitShip, jobById, land, mood, newTale, party, pickTeam, plans as councilPlans, read as readComic, sail, signOn, swap, taleKey, unread } from './tale.ts'
+import { ambush, assign, canGo, comeHome, decide as settleBox, decks, fight, jobById, land, mood, newTale, party, pickTeam, plans as councilPlans, read as readComic, sail, sideJob, signOn, swap, taleKey, unread } from './tale.ts'
 import { talkers } from './mess.ts'
 import { adrift, glide, sway } from './tactics.ts'
 import * as view from './view.ts'
@@ -190,25 +192,56 @@ function begin(saved?: Campaign) {
 }
 // The orders that work aboard, besides the ones on the pages.
 const shared = ['', 'settings', 'controls', 'light', 'contrast', 'cinema', 'warn', 'still', 'audio', 'bind', 'defaults', 'titleScreen', 'gear', 'weapon', 'train', 'retrain']
-let arrived = false
+// The rules have already moved her. This is only the flying, and then whatever's at the other end of it.
+function takeOff(flight: Flight | undefined) {
+  if (!flight) return
+  const saved = g, tale = g.tale!
+  audio.play('door', { gain: 0.5, rate: 0.6 })
+  place = { ...ashore(), tab: 'map', flight }
+  save()
+  render()
+  const land = () => {
+    if (g !== saved || place.flight !== flight) return
+    place = { ...ashore(), tab: tale.trip ? 'map' : 'planet' }
+    if (tale.trip) audio.play('defeat', { gain: 0.35, rate: 1.4 })
+    if (!stage) render()
+  }
+  if (prefs.still || matchMedia('(prefers-reduced-motion: reduce)').matches) land()
+  else flying(ui, flight, land)
+}
 function orderAboard(id: string) {
-  const [cmd, arg = ''] = id.split(':'), i = Number(arg), t = g.tale!
+  let [cmd, arg = ''] = id.split(':')
+  const i = Number(arg), t = g.tale!
   if (!cmd.startsWith('t-')) return false
-  // From the map, you see her get there first.
-  if (place.tab === 'map' && !arrived && (cmd === 't-sail' || (cmd === 't-go' && canGo(g, arg)))) {
-    const ship = ui.querySelector<HTMLElement>('.kestrel')
-    if (ship && !prefs.still && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const saved = g
-      voyage(ship, () => {
-        // Unless somebody's gone back to the title screen in the meantime.
-        if (g !== saved || stage || battle || tactical || place.tab !== 'map') return
-        arrived = true
-        orderAboard(id)
-        arrived = false
-      })
+  if (place.flight) return true
+  if (cmd === 't-find') {
+    findShip(ui)
+    return true
+  }
+  if (cmd === 't-fly') {
+    const [to, n] = arg.split('-')
+    takeOff(depart(g, to, Number(n)))
+    return true
+  }
+  if (cmd === 't-meet') {
+    if (arg !== 'fight') {
+      if (slip(g, arg)) takeOff(carryOn(g))
       return true
     }
+    arg = ambush
+    cmd = 't-go'
   }
+  if (cmd === 't-news' && t.trip) {
+    delete t.news
+    takeOff(carryOn(g))
+    return true
+  }
+  // Work has to be picked up where it is.
+  if ((cmd === 't-sail' && goal(t) !== t.at) || (cmd === 't-go' && sideJob(arg) && !isHere(t, arg))) return true
+  if (cmd === 't-world' && Object.hasOwn(worlds, arg)) place = { ...ashore(), tab: 'planet', item: arg }
+  if (cmd === 't-ware' && stock(t).includes(i)) place = { ...ashore(), tab: 'lockers', item: arg }
+  if (cmd === 't-fuel' && refuel(g, i)) audio.play('heal', { gain: 0.3, rate: 0.7 })
+  if (cmd === 't-tow' && tow(g)) place = { ...ashore(), tab: 'planet' }
   if (cmd === 't-tab') place = { ...ashore(), tab: arg as Tab }
   if (cmd === 't-call') place.call = true
   if (cmd === 't-brief') {
@@ -244,14 +277,13 @@ function orderAboard(id: string) {
   if (cmd === 't-team') assign(g, selectedRanger, i)
   if (cmd === 't-fix') {
     const before = g.hull
-    repair(g)
+    mend(g)
     if (g.hull > before) {
-      if (g.hull === maxHull(g)) place.fitted = 'hull'
+      place.mended = g.hull === maxHull(g)
       audio.play('armor', { gain: 0.4, rate: 0.8 })
     }
   }
-  if (cmd === 't-fit' && fitShip(g, arg as Upgrade)) {
-    place.fitted = arg as Upgrade
+  if (cmd === 't-fit' && fitPart(g, arg as Upgrade)) {
     audio.play('heal', { gain: 0.35 })
   }
   if (cmd === 't-swap' && place.muster) {
@@ -653,7 +685,7 @@ function redraw() {
     }
     view.bridge()
     // Pressing something on a page keeps your place on it. A new page starts at the top.
-    const leaf = [g.tale.step, !!g.tale.news, place.tab, place.talk, place.muster?.job, place.tab === 'lockers' && selectedRanger].join()
+    const leaf = [g.tale.step, !!g.tale.news, place.tab, place.talk, place.muster?.job, !!g.tale.trip, place.tab === 'planet' && place.item, place.tab === 'lockers' && selectedRanger].join()
     const top = leaf === lastLeaf ? ui.querySelector('.aboard')?.scrollTop ?? 0 : 0
     const turned = leaf !== lastLeaf
     lastLeaf = leaf
@@ -662,6 +694,7 @@ function redraw() {
       (panel ? `<div class="scrim over"><section class="panel">${modal()}</section></div>` : '')
     ui.querySelector('.aboard')?.scrollTo(0, top)
     if (turned) ui.querySelector('.aboard')?.classList.add('turned')
+    helm(ui)
     return
   }
 }
@@ -2071,7 +2104,8 @@ function command(id: string) {
     case 'weapon':
     {
       const had = JSON.stringify(g.roster.members[selectedRanger])
-      equip(g, selectedRanger, i, cmd)
+      if (g.tale) wear(g, selectedRanger, i, cmd)
+      else equip(g, selectedRanger, i, cmd)
       if (g.tale && JSON.stringify(g.roster.members[selectedRanger]) !== had) audio.play('reload', { gain: 0.5 })
     }
       break
@@ -2405,6 +2439,7 @@ if (trial) {
   g = newTale(Math.floor(Math.random() * 4294967296))
   const at = after || issue * 3 - 2
   Object.assign(g.tale!, { mission: at, box: 'sold', ...decided(after || at - 1) }, after && { step: 'home', heard: Object.keys(comics) })
+  g.tale!.at = missionAt[at]
   signOn(g)
   Object.assign(g.level, at > 6 ? { armor: 2, guns: 2, shield: 1 } : { armor: 1, guns: 1, shield: 1 })
   g.hull = maxHull(g)

@@ -224,12 +224,12 @@ export function retrain(g: Campaign, id: number) {
   if (m?.hired) m.path = []
 }
 export function equip(g: Campaign, id: number, item: number,
-  slot: keyof typeof equipment = item && equipment.weapon.includes(item) ? 'weapon' : 'gear') {
+  slot: keyof typeof equipment = item && equipment.weapon.includes(item) ? 'weapon' : 'gear', price = kit[item]?.cost) {
   const m = g.roster.members[id]
   if (!m?.hired || !equipment[slot]?.includes(item)) return
   if (!m.owned.includes(item)) {
-    if (kit[item].cost > g.credits) return
-    g.credits -= kit[item].cost
+    if (price > g.credits) return
+    g.credits -= price
     m.owned.push(item)
   }
   m[slot] = item

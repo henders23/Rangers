@@ -422,7 +422,7 @@ export const talks: Record<number, Gap> = {
         lines: [[Moth, 'Is it true you were a champion?'], [Ossa, 'I have been asked never to say so.'], [Moth, 'So that’s a yes.']],
         replies: [
           { say: 'Why did you stop?', back: [[Ossa, 'I won eleven. They asked me to lose the twelfth.']] },
-          { say: 'I could use somebody with a sword.', back: [[Ossa, 'I have some business to finish first. It is on the wall.']] },
+          { say: 'I could use somebody with a sword.', back: [[Ossa, 'I have some business to finish first. It is on the map.']] },
         ],
       }),
       [Dutch]: () => ({
@@ -435,7 +435,7 @@ export const talks: Record<number, Gap> = {
       [Hask]: () => ({
         lines: [[Hask, 'An officer called Orrun gave the order at Palisade.'], [Teller, 'And you were the one who fired.'], [Hask, 'Yes. I have found out where he is.']],
         replies: [
-          { say: 'What do you want to do?', back: [[Hask, 'I have put it on the wall. You may take it down.']] },
+          { say: 'What do you want to do?', back: [[Hask, 'I have put it on the map. You may rub it out.']] },
           { say: 'Let it lie, Hask.', back: [[Hask, 'It has not been lying, Captain. It follows me about.']] },
         ],
       }),
@@ -478,7 +478,7 @@ export const talks: Record<number, Gap> = {
         lines: [[Teller, 'My brother had an aid post out past the ridge.'], [Moth, 'Is that his coat?'], [Teller, 'It is. I’ve got his kit as well. I’ve never opened it.']],
         replies: [
           { say: 'Why not?', back: [[Teller, 'Because then it’d be mine.']] },
-          { say: 'Do you want to go out there?', back: [[Teller, 'It’s been on the wall since we got in, Captain.']] },
+          { say: 'Do you want to go out there?', back: [[Teller, 'It’s been on the map since we got in, Captain.']] },
         ],
       }),
     },
