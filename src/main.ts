@@ -2,7 +2,7 @@ import { mountBridge } from './duel/bridge.ts'
 import { onClock, pace } from './duel/combat.ts'
 import { installBattery, gunOrder, projectBattery, priority, stations as stationNames } from './battle.ts'
 import { tell } from './script.ts'
-import { interrupt, listen, newAirwaves } from './radio.ts'
+import { beats, interrupt, listen, newAirwaves } from './radio.ts'
 import { deployScreen, fillShips } from './deploy.ts'
 import { afloat, begin as openFire, foeOf, kestrel, send as sendShip, waiting } from './wing.ts'
 import { deckNotice, recap, shipNotice } from './notices.ts'
@@ -334,9 +334,9 @@ const keyName = (k: Action) => keyLabel(prefs.keys[k])
 let incoming: Campaign | undefined, binding: Action | undefined
 const trial = Object.keys(wingmates).find((id) => id === new URLSearchParams(location.search).get('fight')) ?? ''
 const wanted = new URLSearchParams(location.search)
-// ?after=2 to ?after=9 go to the mess after that mission.
+// ?after=2 to ?after=12 go to the mess after that mission.
 const gap = Number(wanted.get('after')), after = gap >= 2 && gap <= newest ? gap : 0
-const issue = Number(wanted.get('act')), skip = issue === 2 || issue === 3 || !!after
+const issue = Number(wanted.get('act')), skip = (issue >= 2 && issue <= 4) || !!after
 let g = restore()
 // The old campaign waits here while the new one's being played.
 let shelved: Campaign | undefined
@@ -406,6 +406,7 @@ function orderAboard(id: string) {
     delete t.news
     place = ashore()
   }
+  if (cmd === 't-again') t.heard = t.heard.filter((id) => id !== 'end')
   if (cmd === 't-talk' && talkers.includes(i)) place = { ...ashore(), talk: i }
   if (cmd === 't-item') place.item = arg
   if (cmd === 't-say') place.said = i
@@ -2588,7 +2589,9 @@ function onAir() {
     // The opening line of the job goes first.
     if (word && (!tactical || airwaves.said.size)) interrupt(airwaves, word)
   }
-  if (!listen(airwaves, mission.id, at, now, here)) return
+  // Who turns up late depends on who you left until last.
+  const script = mission.id + '.' + g.tale?.late
+  if (!listen(airwaves, Object.hasOwn(beats, script) ? script : mission.id, at, now, here)) return
   onRound = tactical?.round ?? 0
   if (airwaves.line) audio.play('radio', { gain: 0.5 })
   showRadio()
@@ -4387,7 +4390,7 @@ view.onSoldiers(() => {
 applyOptions()
 // What a stranger would have chosen by then.
 function decided(mission: number) {
-  return Object.fromEntries(Object.entries({ choice: [2, 'stayed'], truth: [4, 'truth'], ledger: [5, 'leaked'], pact: [7, 'shared'], wray: [8, 'cleared'], late: [9, 'humans'] }).map(([k, [m, was]]) => [k, mission >= Number(m) ? was : '']))
+  return Object.fromEntries(Object.entries({ choice: [2, 'stayed'], truth: [4, 'truth'], ledger: [5, 'leaked'], pact: [7, 'shared'], wray: [8, 'cleared'], late: [9, 'humans'], pods: [11, 'covered'], heart: [12, 'ship'] }).map(([k, [m, was]]) => [k, mission >= Number(m) ? was : '']))
 }
 // ?fight=tale-water goes straight to that ship fight, and leaves your saves alone.
 if (trial) {
@@ -4398,9 +4401,9 @@ if (trial) {
   mission = jobById(trial)
   battle = fight(g, trial)
 } else if (skip) {
-  // ?act=2 starts at Mission 4, and ?act=3 at Mission 7, with an ordinary crew, and leaves your saves alone too.
+  // ?act=2 starts at Mission 4, ?act=3 at Mission 7 and ?act=4 at Mission 10, with an ordinary crew, and leaves your saves alone too.
   g = newTale(Math.floor(Math.random() * 4294967296))
-  const at = after || (issue === 3 ? 7 : 4)
+  const at = after || issue * 3 - 2
   Object.assign(g.tale!, { mission: at, box: 'sold', ...decided(after || at - 1) }, after && { step: 'home', heard: Object.keys(comics) })
   signOn(g)
   Object.assign(g.level, at > 6 ? { armor: 2, guns: 2, shield: 1 } : { armor: 1, guns: 1, shield: 1 })

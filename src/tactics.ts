@@ -170,6 +170,8 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
     spotter: -1,
     // Blackout Protocol: the round the overloaded line finally goes.
     fuse: 0,
+    // Nothing to do but last. Whatever goes down on the other side gets up again.
+    holding: false,
     // The last round this can still be done in. Zero when nobody's counting.
     limit: 0,
     // Which story deck this is, and the other job that's going on there.
@@ -296,7 +298,7 @@ export function result(t: Tactical) {
   if (!living(t, false).length || expired(t)) return 'lost'
   if (t.raid === 'hunt') return t.units.some((u) => u.leader && u.hp) ? '' : 'won'
   if (t.defending && t.round > defenseRounds && living(t, true).length) return 'lost'
-  if (t.fuse) return t.round >= t.fuse || !living(t, true).length ? 'won' : ''
+  if (t.fuse) return t.round >= t.fuse || (!t.holding && !living(t, true).length) ? 'won' : ''
   if (t.objective >= 0) return t.secured ? 'won' : ''
   if (t.units.some((u) => u.inbound)) return ''
   return living(t, true).length ? '' : 'won'
@@ -825,6 +827,8 @@ function shoot(
 // Hurt soldiers who have lost touch with their leader throw down their weapons.
 // Suppressing a leader breaks that link as surely as killing them.
 function waver(t: Tactical) {
+  // There's nobody left in there to give up.
+  if (t.holding) return
   const names: string[] = []
   for (const u of living(t, true)) {
     if ((u.body !== 'human' && u.body !== 'veyri') || u.leader || u.role === adjuster || u.loose || !spotted(t, u.pos)) continue
@@ -1198,6 +1202,16 @@ export function endTurn(t: Tactical, random = Math.random) {
         v.hp = v.max
         events.unshift(v.role === adjuster ? 'A woman in a grey coat, with a folder' : 'Reinforcement · ' + v.role)
       }
+    }
+    if (t.holding) {
+      const down = t.units.filter((v) => v.hostile && !v.hp && !v.inbound && !t.units.some((u) => u !== v && u.hp && u.pos === v.pos))
+      for (const v of down.slice(0, 3)) {
+        v.hp = v.max
+        v.alert = true
+        v.arrived = t.round + 1
+        events.unshift(v.name + ' gets up again')
+      }
+      updateSight(t)
     }
     if (t.raid && !events.length) events.push('Advance to the objective. Use the cyan stairs to change levels.')
   }
