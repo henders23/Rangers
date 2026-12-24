@@ -388,6 +388,13 @@
   grid-template-columns: 1fr 1fr;
   gap: var(--gap);
 }
+.ideas.n3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+.ideas.n3 .choice {
+  flex-direction: column;
+  align-items: stretch;
+}
 .choice {
   display: flex;
   align-items: center;

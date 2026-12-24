@@ -4,10 +4,11 @@ import test from 'node:test'
 import { profiles } from '../src/roster.ts'
 import { comics } from '../src/missions.ts'
 import * as act2 from '../src/act2.ts'
-import { faces, thirtyTwo, views, wordsOf, type Beat } from '../src/pages.ts'
+import * as act3 from '../src/act3.ts'
+import { faces, portrait, thirtyTwo, views, wordsOf, type Beat } from '../src/pages.ts'
 
 // Act 2, with both versions of the pages that change with what you chose.
-const second: Beat[] = [act2.halfway, act2.lockdown, act2.signed, act2.convoy('truth'), act2.convoy('buried'), act2.ledger, act2.anchor('leaked'), act2.anchor('sold'), act2.arrival, act2.cost].flat()
+const second: Beat[] = [act2.halfway, act2.lockdown, act2.signed, act2.convoy('truth'), act2.convoy('buried'), act2.ledger, act2.anchor('leaked'), act2.anchor('sold'), act2.arrival, act2.cost, act3.drift('shared'), act3.drift('lent')].flat()
 
 test('every beat of every comic is short, has its art and is spoken by somebody on screen', () => {
   const drawn = (name: string) => assert.ok(existsSync(new URL('../public/comic/' + name + '.webp', import.meta.url)), name)
@@ -18,7 +19,7 @@ test('every beat of every comic is short, has its art and is spoken by somebody 
     if ('panels' in beat) beat.panels.forEach((p) => drawn(p.art))
     else if ('caption' in beat) beat.picture && drawn(beat.picture)
     else {
-      for (const who of beat.cast) if (typeof who === 'number') { assert.ok(profiles[who]); drawn('who' + who) }
+      for (const who of beat.cast) if (typeof who === 'number') { assert.ok(profiles[who]); drawn(portrait(who)!) }
       for (const [who] of beat.lines) assert.ok(beat.cast.includes(who))
     }
   }

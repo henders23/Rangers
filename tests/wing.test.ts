@@ -110,7 +110,7 @@ test('Locked guns stay locked when the ship in front of them goes down', () => {
 test('Friends have a fair chance, and every fight can be won and lost', () => {
   for (const [id, crew] of Object.entries(friends)) {
     const b = battle(id), n = crew.length
-    for (let i = 0; i < n; i++) if (b.enemies[i + 1]) assert.ok(odds(b.wing[i], b.enemies[i + 1]) > 0, id)
+    for (let i = 0; i < n; i++) if (b.wing[i] && b.enemies[i + 1]) assert.ok(odds(b.wing[i], b.enemies[i + 1]) > 0, id)
     assert.ok(crew.every((f) => f.name.length <= 13), 'names fit on the tag')
     if (Object.values(storyFights).some((f) => f.id === id) || missionOf(id) > 3) continue
     let wins = 0

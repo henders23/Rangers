@@ -292,7 +292,7 @@ import { adrift, glide, sway } from './tactics.ts'
 import * as view from './view.ts'
 import * as audio from './audio.ts'
 import { story as opening, type Scene as Scenery } from './cinema.ts'
-import { boards, chapters as acts, comics, friends as wingmates } from './missions.ts'
+import { boards, chapters as acts, comics, friends as wingmates, last as newest } from './missions.ts'
 import { drawnFace, faces, portrait as likeness, captionPage, speechPage, talkPage, thirtyTwo, wordsOf, type Beat, type Who } from './pages.ts'
 import { sequence } from './playback.ts'
 import { rigId } from './opposition.ts'
@@ -332,9 +332,9 @@ const keyName = (k: Action) => keyLabel(prefs.keys[k])
 let incoming: Campaign | undefined, binding: Action | undefined
 const trial = Object.keys(wingmates).find((id) => id === new URLSearchParams(location.search).get('fight')) ?? ''
 const wanted = new URLSearchParams(location.search)
-// ?after=2 to ?after=6 go to the mess after that mission.
-const gap = Number(wanted.get('after')), after = gap >= 2 && gap <= 6 ? gap : 0
-const skip = wanted.get('act') === '2' || !!after
+// ?after=2 to ?after=9 go to the mess after that mission.
+const gap = Number(wanted.get('after')), after = gap >= 2 && gap <= newest ? gap : 0
+const issue = Number(wanted.get('act')), skip = issue === 2 || issue === 3 || !!after
 let g = restore()
 // The old campaign waits here while the new one's being played.
 let shelved: Campaign | undefined
@@ -1802,7 +1802,7 @@ function comicBeat(b: Beat) {
   const tools = (last ? '' : btn('skipOpening', 'Skip [Esc]')) + btn('nextScene', last ? comic!.last : 'Next')
   if ('panels' in b) return speechPage(b.panels.map((p) => ({ ...p, art: art(p.art) })), b.shown, tools)
   if ('caption' in b) return captionPage(b.caption, b.picture ? art(b.picture) : '', tools)
-  const person = (id: Who) => typeof id === 'string' ? { name: id, art: faces[id] && art(faces[id]) } : ({ name: profiles[id].name, role: id ? profiles[id].role : 'Captain', art: art('who' + id) })
+  const person = (id: Who) => typeof id === 'string' ? { name: id, art: faces[id] && art(faces[id]) } : ({ name: profiles[id].name, role: id ? profiles[id].role : 'Captain', art: art(likeness(id)!) })
   return talkPage([person(b.cast[0]), person(b.cast[1])], b.lines.map(([who, text]) => ({ side: who === b.cast[0] ? 0 : 1, text })), tools)
 }
 const onPaper = () => reel === opening || !!comic
@@ -4378,24 +4378,29 @@ view.onSoldiers(() => {
   else if (!film && transition === undefined && (tactical || panel === 'crew' || panel === 'simulator')) render()
 })
 applyOptions()
+// What a stranger would have chosen by then.
+function decided(mission: number) {
+  return Object.fromEntries(Object.entries({ choice: [2, 'stayed'], truth: [4, 'truth'], ledger: [5, 'leaked'], pact: [7, 'shared'], wray: [8, 'cleared'], late: [9, 'humans'] }).map(([k, [m, was]]) => [k, mission >= Number(m) ? was : '']))
+}
 // ?fight=tale-water goes straight to that ship fight, and leaves your saves alone.
 if (trial) {
   g = newTale()
-  const gap = Object.keys(boards).find((n) => boards[Number(n)]('stayed').includes(trial))
-  Object.assign(g.tale!, { mission: Number(gap ?? 1), step: 'home', choice: 'stayed' })
+  const gap = Object.keys(boards).find((n) => boards[Number(n)]('stayed').includes(trial)) ?? Object.keys(acts).find((n) => [acts[Number(n)].first, acts[Number(n)].second].includes(trial))
+  Object.assign(g.tale!, { mission: Number(gap ?? 1), step: 'home', ...decided(Number(gap ?? 1)) })
   stage = ''
   mission = jobById(trial)
   battle = fight(g, trial)
 } else if (skip) {
-  // ?act=2 starts at Mission 4 with an ordinary crew, and leaves your saves alone too.
+  // ?act=2 starts at Mission 4, and ?act=3 at Mission 7, with an ordinary crew, and leaves your saves alone too.
   g = newTale(Math.floor(Math.random() * 4294967296))
-  Object.assign(g.tale!, { mission: after || 4, box: 'sold', choice: 'stayed' }, after && { step: 'home', truth: after > 3 ? 'truth' : '', ledger: after > 4 ? 'leaked' : '', heard: Object.keys(comics) })
+  const at = after || (issue === 3 ? 7 : 4)
+  Object.assign(g.tale!, { mission: at, box: 'sold', ...decided(after || at - 1) }, after && { step: 'home', heard: Object.keys(comics) })
   signOn(g)
-  Object.assign(g.level, { armor: 1, guns: 1, shield: 1 })
+  Object.assign(g.level, at > 6 ? { armor: 2, guns: 2, shield: 1 } : { armor: 1, guns: 1, shield: 1 })
   g.hull = maxHull(g)
   g.credits = 900
   g.day = 14
-  for (const m of g.roster.members) if (m.hired) Object.assign(m, { xp: 70, rank: eligible({ ...m, xp: 70 }) })
+  for (const m of g.roster.members) if (m.hired) Object.assign(m, { xp: at > 6 ? 130 : 70, rank: eligible({ ...m, xp: at > 6 ? 130 : 70 }) })
   stage = ''
 }
 render()

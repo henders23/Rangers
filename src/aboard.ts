@@ -5,8 +5,9 @@ import { portrait, view } from './pages.ts'
 import { equipment, kit, profiles, ranks, recovery, stats } from './roster.ts'
 import { weapons } from './soldierMotion.ts'
 import { aftermath, chapters, decisions, setbacks, teaser, type Told } from './missions.ts'
-import { boarders, boons, canSail, effects, jobs, offer, party, plans, refit, sideJob, top, type Job } from './tale.ts'
+import { boarders, boons, canSail, effects, jobs, offer, party, payFor, plans, refit, sideJob, top, type Job } from './tale.ts'
 import { tricks } from './missions456.ts'
+import { tricks as third } from './missions789.ts'
 import { choices, injuries, talentInfo } from './training.ts'
 import { signatures } from './signature.ts'
 import { starmap } from './starmap.ts'
@@ -27,15 +28,17 @@ const Brack = 0, Teller = 2, Juno = 9
 const called = (id: number) => (id ? profiles[id].name : 'Captain Brack')
 
 // One picture each, and never the same one twice on a page.
-function facing(lines: Line[]) {
+function facing(lines: Line[], away: string[] = []) {
   const used: string[] = []
-  for (const [who, line] of lines) used.push(view(who, line, used) ?? '')
+  for (const [who, line] of lines) used.push(view(who, line, [...away, ...used]) ?? '')
   return used
 }
+// Grist’s in the background of these, and can’t be while it’s on loan.
+const lent = (g: Campaign) => (boarders(g.tale!).includes(3) ? [] : ['brack4', 'teller1'])
 // The pictures the next page wants, so they're in before you turn it.
 export function coming(g: Campaign) {
   const t = g.tale!, c = chapters[t.mission]
-  const faces = t.step === 'table' ? c.plans.flatMap((id) => [view(plans[id].who, plans[id].line), view(...plans[id].minds)]) : waiting(t).flatMap((id) => [...facing(scene(id, t)?.lines ?? []), view(Number(id), doing[Number(id)] ?? '')])
+  const faces = t.step === 'table' ? c.plans.flatMap((id) => [view(plans[id].who, plans[id].line), view(...plans[id].minds)]) : waiting(t).flatMap((id) => [...facing(scene(id, t)?.lines ?? [], lent(g)), view(Number(id), doing[Number(id)] ?? '')])
   return [...new Set([c.picture, c.gap.picture, c.hard?.picture, 'mess', ...faces])].filter((name): name is string => !!name)
 }
 export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear }: Tools) {
@@ -47,8 +50,8 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
   const head = (text: string) => `<h1 class="head">${text}</h1>`
   const shot = (picture: string, inside: string, cls = '') => `<section class="shot ${cls}">${picture}${inside}</section>`
   // One frame: a face, a balloon and a name.
-  const frame = ([who, line]: Line, tag = typeof who === 'number' ? called(who) : who, face = view(who, line)) => shot(face ? image(face, face === 'who' + who ? 'm' + who : '') : '', `<div class="words">${says(line)}</div><span class="tagged">${tag}</span>`)
-  const strip = (lines: Line[]) => `<div class="spread n${lines.length}">${facing(lines).map((face, i) => frame(lines[i], undefined, face)).join('')}</div>`
+  const frame = ([who, line]: Line, tag = typeof who === 'number' ? called(who) : who, face = view(who, line, lent(g))) => shot(face ? image(face, face === 'who' + who ? 'm' + who : '') : '', `<div class="words">${says(line)}</div><span class="tagged">${tag}</span>`)
+  const strip = (lines: Line[]) => `<div class="spread n${lines.length}">${facing(lines, lent(g)).map((face, i) => frame(lines[i], undefined, face)).join('')}</div>`
   // Whatever there is to press runs along the bottom of the page.
   const foot = (text: string, buttons: string) => `<div class="answers">${text ? `<p>${text}</p>` : ''}${buttons}</div>`
 
@@ -93,7 +96,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
   function hard() {
     const { title, picture, text, plea } = chapter.hard!, { options } = decisions[t.mission]
     return page('offer', shot(image(picture), head(title) + cap(text, 'low'), 'big') + frame(plea) +
-      `<div class="ideas">${Object.keys(options).map((id) => `<article class="sheeted choice"><p>${options[id].terms.join('. ')}.</p>${btn('t-box:' + id, options[id].label, 'go')}</article>`).join('')}</div>`, false)
+      `<div class="ideas n${Object.keys(options).length}">${Object.keys(options).map((id) => `<article class="sheeted choice"><p>${options[id].terms.join('. ')}.</p>${btn('t-box:' + id, options[id].label, 'go')}</article>`).join('')}</div>`, false)
   }
   function box() {
     return page('offer', shot(image('scene-ledger'), head('Unread, please') + cap('The broker’s on the line. “I’ll take it unread, Captain. That’s rather the point of it.”', 'low'), 'big') + frame([Juno, 'I can have it open in ten minutes. I’m only saying.']) +
@@ -131,7 +134,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
     const next = waiting(t)[0], who = next === 'supper' ? next : at.talk < 0 ? '' : String(at.talk)
     const chat = scene(who, t)
     // Between talks, the page is whoever's sat there next.
-    const sat = next && next !== 'supper' ? Number(next) : -1, seat = view(sat, doing[sat] ?? '')
+    const sat = next && next !== 'supper' ? Number(next) : -1, seat = view(sat, doing[sat] ?? '', lent(g))
     if (!chat) return page('decided', shot(image(sat < 0 || !seat ? 'mess' : seat, sat < 0 || !seat ? '' : seat.startsWith('who') ? 'sat close' : 'sat'), head('The mess') + cap(doing[sat] ?? 'Everybody’s said what they’ve got to say. There’s still washing up.', 'low'), 'big') +
       foot('', next ? btn('t-talk:' + next, 'Sit with ' + profiles[Number(next)].name, 'go') : btn('t-tab:jobs', 'See the jobs', 'go')))
     const reply = chat.replies[at.said]
@@ -148,7 +151,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
       ? row(mug(Juno), next.title, next.gist, 'Story', '', `<div>${list.length ? '<p class="speech">“The other jobs won’t wait, Captain. They go when we do.”</p>' : ''}${btn('t-sail', 'Set a course', 'go')}</div>`, 'story')
       : `<div class="task story"><div class="next">${mug(Juno)}<span><b>${teaser.title}</b><em>“${teaser.gist}”</em></span><small>Next issue</small></div></div>`
     return page('wall', `<h1 class="unseen">Jobs</h1><div class="list">${list.map((j) =>
-      row(mug(j.who), j.title, j.gist ?? gist[j.id], j.enemies.length ? 'Ship fight' : 'Squad job', cr(j.reward), `${image(j.art)}<div><p class="speech">“${j.ask}”</p>${trick[j.id] ? `<p>${trick[j.id]}</p>` : ''}${j.joins === undefined ? '' : `<p>Do this and <b>${profiles[j.joins].name}</b> joins your squad.</p>`}${btn('t-go:' + j.id, 'Take the job', 'go')}</div>`)).join('') ||
+      row(mug(j.who), j.title, j.gist ?? gist[j.id], j.enemies.length ? 'Ship fight' : 'Squad job', cr(payFor(t, j)), `${image(j.art)}<div><p class="speech">“${j.ask}”</p>${trick[j.id] ? `<p>${trick[j.id]}</p>` : ''}${j.joins === undefined ? '' : `<p>Do this and <b>${profiles[j.joins].name}</b> joins your squad.</p>`}${btn('t-go:' + j.id, 'Take the job', 'go')}</div>`)).join('') ||
       '<p class="none">Nothing on the wall. Somebody’s pinned up a drawing of the kettle.</p>'}
       ${ahead}</div>`)
   }
@@ -242,6 +245,7 @@ const post: Record<number, string> = { 0: 'you', 4: 'scout', 6: 'sapper' }
 // Only for a job with a trick to it.
 const trick: Record<string, string> = {
   ...tricks,
+  ...third,
   'tale-scrap': 'Cut both gold clamps. Then last two rounds.',
   'tale-hush': 'Two relays, one on each deck. Then last two rounds.',
   'tale-vow': 'Orrun’s upstairs. His shuttle leaves after round eight.',
