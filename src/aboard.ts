@@ -9,9 +9,10 @@ import { boarders, boons, canSail, effects, jobs, offer, party, plans, refit, si
 import { tricks } from './missions456.ts'
 import { choices, injuries, talentInfo } from './training.ts'
 import { signatures } from './signature.ts'
+import { starmap } from './starmap.ts'
 
 // The new campaign's screens. Each one is a comic page, and the same nav runs across the top.
-export type Tab = '' | 'jobs' | 'lockers' | 'workshop'
+export type Tab = '' | 'map' | 'jobs' | 'lockers' | 'workshop'
 // Where you are, who you've sat down with, what you said to them, and what you're looking at in a locker.
 export type Place = { tab: Tab; talk: number; said: number; item: string; fitted?: Upgrade | 'hull' }
 type Tools = {
@@ -44,11 +45,12 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
   const nav = () => {
     const news: Record<Tab, boolean> = {
       '': t.step === 'home' && waiting(t).length > 0,
+      map: false,
       jobs: jobs(g).some((j) => j.id !== 'tale-haul'),
       lockers: boarders(t).some((i) => unpicked(g, i)),
       workshop: g.hull < maxHull(g),
     }
-    const tabs: [Tab, string][] = [['', home], ['jobs', 'Jobs'], ['lockers', 'Lockers'], ['workshop', 'Workshop']]
+    const tabs: [Tab, string][] = [['', home], ['map', 'Map'], ['jobs', 'Jobs'], ['lockers', 'Lockers'], ['workshop', 'Workshop']]
     return `<nav class="runners" aria-label="Aboard"><strong>Kestrel 9</strong>${tabs.filter(([tab]) => tab !== 'jobs' || t.step === 'home')
       .map(([tab, label]) => btn('t-tab:' + tab, label + (news[tab] && at.tab !== tab ? '<i title="Something new"></i>' : ''), at.tab === tab ? 'on' : '')).join('')}
       <span class="purse"><b>${cr(g.credits)}</b></span>${btn('settings', gear + '<span class="unseen">Settings</span>', 'cog')}</nav>`
@@ -200,6 +202,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
       }).join('')}</div>`)
   }
   if (t.news) return news()
+  if (at.tab === 'map') return page('starmap', starmap(g, at.item, { btn, image, mug, price: cr, gist: (j) => j.gist ?? gist[j.id], trick: (id) => trick[id] ?? '', home }))
   if (at.tab === 'lockers') return locker()
   if (at.tab === 'workshop') return workshop()
   if (t.step === 'table') return table()

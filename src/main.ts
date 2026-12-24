@@ -116,6 +116,7 @@ import './sea.css'
 import './print.css'
 import './grit.css'
 import './aboard.css'
+import './starmap.css'
 import {
   createElement,
   Orbit,
@@ -283,6 +284,7 @@ import {
   tradePrices,
 } from './survey.ts'
 import { aboard, start as ashore, type Tab } from './aboard.ts'
+import { voyage } from './starmap.ts'
 import { assign, canGo, comeHome, decide as settleBox, fight, fitShip, jobById, land, newTale, party, plans as councilPlans, read as readComic, sail, taleKey, unread } from './tale.ts'
 import { talkers } from './mess.ts'
 import { adrift, glide, sway } from './tactics.ts'
@@ -357,9 +359,25 @@ function begin(saved?: Campaign) {
 }
 // Orders given aboard, in the new campaign. Anything else on this list belongs to the old one.
 const shared = ['', 'settings', 'controls', 'light', 'contrast', 'cinema', 'warn', 'still', 'audio', 'bind', 'defaults', 'export', 'titleScreen', 'gear', 'weapon', 'train', 'retrain']
+let arrived = false
 function orderAboard(id: string) {
   const [cmd, arg = ''] = id.split(':'), i = Number(arg), t = g.tale!
   if (!cmd.startsWith('t-')) return false
+  // From the map, you see her get there first.
+  if (place.tab === 'map' && !arrived && (cmd === 't-sail' || (cmd === 't-go' && canGo(g, arg)))) {
+    const ship = ui.querySelector<HTMLElement>('.kestrel')
+    if (ship && !prefs.still && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const saved = g
+      voyage(ship, () => {
+        // Unless somebody's gone back to the title screen in the meantime.
+        if (g !== saved || stage || battle || tactical || place.tab !== 'map') return
+        arrived = true
+        orderAboard(id)
+        arrived = false
+      })
+      return true
+    }
+  }
   if (cmd === 't-tab') place = { ...ashore(), tab: arg as Tab }
   if (cmd === 't-plan' && t.step === 'table' && (!arg || Object.hasOwn(councilPlans, arg))) t.plan = arg
   if (cmd === 't-box') {
