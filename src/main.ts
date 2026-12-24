@@ -132,7 +132,7 @@ import { views, magnifications } from './tacticalCamera.ts'
 import { aboard, coming, start as ashore, type Tab } from './aboard.ts'
 import { voyage } from './starmap.ts'
 import { ringing, takeCall } from './briefs.ts'
-import { assign, canGo, comeHome, decide as settleBox, decks, fight, fitShip, jobById, land, newTale, party, pickTeam, plans as councilPlans, read as readComic, sail, signOn, swap, taleKey, unread } from './tale.ts'
+import { assign, canGo, comeHome, decide as settleBox, decks, fight, fitShip, jobById, land, mood, newTale, party, pickTeam, plans as councilPlans, read as readComic, sail, signOn, swap, taleKey, unread } from './tale.ts'
 import { talkers } from './mess.ts'
 import { adrift, glide, sway } from './tactics.ts'
 import * as view from './view.ts'
@@ -595,6 +595,14 @@ function render() {
   if (at && document.activeElement === document.body)
     ui.querySelector<HTMLElement>(`[data-act="${CSS.escape(at)}"]`)?.focus({ preventScroll: true })
 }
+// The crew’s own song belongs to the title, the opening and the ending. Comics in
+// between keep whatever the ship was playing, so the story doesn’t stop for them.
+function tune(): audio.Track {
+  if (stage && !(comic && comic.done !== begin && g.tale)) return 'title'
+  if (tactical) return 'squad'
+  if (battle) return 'ship'
+  return g.tale ? mood(g.tale) : 'bridge'
+}
 function redraw() {
   if (film) return
   document.body.classList.toggle('coyotes', !!g.tale && !stage)
@@ -604,7 +612,7 @@ function redraw() {
     fighting=undefined
     squadron=false
   }
-  audio.music(stage ? 'title' : tactical ? 'squad' : battle ? 'ship' : 'bridge')
+  audio.music(tune())
   if (stage) {
     ui.innerHTML =
       stage === 'intro'
