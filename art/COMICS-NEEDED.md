@@ -42,6 +42,8 @@ Send `art/comic-cast.jpg` with every request. It has a labelled face for everybo
 | Vohn | Krell war-chief. Big, grey-green, scaled, in bone and rusted red armour |
 | Admiral Wray | Dark-skinned woman in her sixties, short white hair, navy greatcoat over armour |
 | Major Pell | Slim, very neat man, black high-collared uniform, black gloves |
+| Munoz | Chief engineer. Brown-skinned woman, curly grey-streaked hair, goggles up, overalls, often at a pipe. `face-munoz.webp` |
+| Skarn | Very old brown Krell broker in a fur collar, tired eyes, by lamplight. `face-skarn.webp` |
 | Captain Rusk | Heavy, tired man, sandy hair, glasses pushed up, dark naval coat |
 | Brother Clement * | Thin, bald, scrubbed pink, wide smile, white robes, yellow rubber gloves. `clement.webp` |
 | The Assessor * | Tall green robot like a filing cabinet, one white lamp for a face. `assessor.webp` |
@@ -153,21 +155,82 @@ Pages: `drumstops` as a caption picture, then the other two as whole pages.
 
 ## Act 4: Missions 10 to 12
 
-Being written now. When a page goes into the game as a talking page, add it here in the same form:
+The words are in `src/act4.ts`. Nothing here is drawn. The end matters most: it's the last thing anybody sees.
 
-```
-### `name of the set`. What happens, in one line
+### `dampening`. The Harvester turns up, and Brack leaves the radio on
 
-What the picture has to get right, if anything: who can't be there, what depends on a choice.
-
-Pages: which cut, or whole page.
+Eleven years ago Brack was told to switch off a call for help. This time he doesn't. That's the picture to get right.
 
 | File | Shape | Picture |
 | --- | --- | --- |
-| `name` | 3:2 | Who is in it, what they're doing, where, and what light it's in |
-```
+| `harvester` | 16:9 | A black moon, cracked with dull red light, hanging over two hundred tiny drifting boats with their lights out. Leave the top left dark for the captions |
+| `leaveiton` | 3:2 | **Priority.** Juno's hand on the volume dial of a radio covered in blinking call lights. Brack's gauntlet is over hers, stopping it. The same angle as `picket`, the other way round |
+| `kettle` | 3:2 | Brack at the bridge window with a mug, the Harvester filling the glass |
 
-Add anybody new to [Who's who](#whos-who), and mark the pages that matter most as **Priority**.
+### `relay`. An old mast on a moonlet
+
+| File | Shape | Picture |
+| --- | --- | --- |
+| `ducks` | 3:2 | Wray on her bridge, a whole fleet dead in space behind her |
+| `moonlet` | 16:9 | A crumbling dish on a bare rock, the shuttle landing beside it |
+
+### `quiet`. The night before
+
+| File | Shape | Picture |
+| --- | --- | --- |
+| `waiting` | 16:9 | Three navies side by side at Anchor-Point, nobody shooting. Kestrel 9 small in front |
+| `stairs` | 3:2 | Wray and Vohn next to each other at a window, not looking at each other |
+| `rota` | 3:2 | The Assessor holds up a long printed rota. Brack doesn't look at it |
+| `badge` | 3:2 | **Priority.** Vance's bent Directorate badge in Juno's palm, held out to Brack |
+
+### `muster`. The charge
+
+One of three people says that they'll be late: the Assessor, Wray or Vohn. It depends on Mission 9, so that page needs three versions, or stays as it is.
+
+| File | Shape | Picture |
+| --- | --- | --- |
+| `queue` | 16:9 | Human, Synth and Krell ships in one long line behind Kestrel 9, facing the Harvester |
+| `speech` | 3:2 | Brack at the microphone, looking as if he'd rather not |
+| `cheering` | 3:2 | Sira and Juno, with cheering faces of all three peoples on the screens behind |
+
+### `pods`. Rusk's ship comes apart
+
+| File | Shape | Picture |
+| --- | --- | --- |
+| `wayin` | 3:2 | The last pylon bursting, and a jagged door in the Harvester starting to close |
+| `rusk2` | 3:2 | **Priority.** Rusk strapped in a lifepod with nine others, burning wreckage through the porthole. Also replaces `scene-echo` |
+
+### `aground`. Parked
+
+| File | Shape | Picture |
+| --- | --- | --- |
+| `rammed` | 16:9 | **Priority.** Kestrel 9 stuck nose first in the side of the Harvester, a third of her outside |
+
+### `inside`. The walk in
+
+| File | Shape | Picture |
+| --- | --- | --- |
+| `corridor` | 16:9 | Four small figures with torches in a corridor of black glass that bends the wrong way |
+
+### `voices`. The middle
+
+| File | Shape | Picture |
+| --- | --- | --- |
+| `middle` | 16:9 | **Priority.** A huge dark hall of black glass columns, a faint face or a call light in each one. Brack alone in front. Replaces `scene-voices` here |
+| `cable` | 3:2 | Munoz with a thick cable over her shoulder, looking back at the way out |
+
+### `ending`. The end
+
+It changes with who's left. Kestrel 9 is burnt in one version and saved in the other. In the second one, up to three of the squad may have died, so don't put any fighter but Brack in a picture that both versions use. Sira, Juno, Munoz, Wray and Skarn are always alive. Rusk is only alive if you went back for the pods.
+
+| File | Shape | Picture |
+| --- | --- | --- |
+| `secondsun` | 16:9 | **Priority.** The Harvester goes up like a sun behind three fleets. No Kestrel 9 |
+| `list` | 3:2 | Juno reads from a sheet of paper. Brack listens with his eyes shut |
+| `shelost` | 3:2 | Ship burnt: Moth and Munoz at a shuttle window, firelight on their faces |
+| `sheout` | 3:2 | Ship saved: Kestrel 9 backing out of the fire with no nose |
+| `farewell` | 16:9 | **Priority.** Brack's open glove, and Vance's badge floating away from it into the dark. Leave the top left dark for the captions |
+| `drinks` | 3:2 | **Priority.** Brack in a chair with a drink, Skarn on a screen in front of him, for the last line of the story |
 
 ## Later: the older pictures
 
