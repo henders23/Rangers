@@ -187,7 +187,7 @@ export function newGame(seed = 1) {
     log: ['Day 1  /  Driftwatch under attack. Raiders take the port on day 4 unless somebody answers.', 'Ranger charter signed at Haven Station. Page one: bring them home. Page nine: whoever took them.'],
   }
 }
-export type Campaign = ReturnType<typeof newGame>
+export type Campaign = ReturnType<typeof newGame> & { tale?: import('./tale.ts').Tale }
 export const maxHull = (g: Campaign) => 100 + g.level.armor * 30
 export const maxShield = (g: Campaign) =>
   2 + g.level.shield + Number(g.survey.tech[0])
