@@ -304,7 +304,7 @@ export const moreJobs: Record<string, Job> = {
     briefing: 'Captain Orrun’s upstairs. His shuttle leaves after round eight.',
     minds: [Teller, 'Are we going there to talk?'], gain: 'Hask’s story, and what’s in the flag.',
     report: 'It’s done. Nobody said much on the way back.',
-    thanks: 'He did not remember me. I have decided that I do not mind.',
+    thanks: 'Didn’t even recognise my face. Good—saves me the trouble.',
   },
   'tale-ring': {
     ...base, id: 'tale-ring', title: 'Second Place', location: 'A regimental ring', reward: 250, who: Ossa, joins: Ossa, kind: 'Ossa asks', art: 'scene-bounty',
@@ -459,10 +459,10 @@ export const talks: Record<number, Gap> = {
         ],
       }),
       [AX4]: () => ({
-        lines: [[AX4, 'I have guarded your door since I came aboard. Nobody asked me to.'], [Teller, 'We did wonder.'], [AX4, 'I have not had an order for six years. I find that I miss doors.']],
+        lines: [[AX4, 'I’ve been standing watch outside your hatch since boarding. Nobody ordered me to.'], [Teller, 'We noticed. Thought your nav-loop was stuck.'], [AX4, 'Six years without a posting. Turns out a sentry still wants a doorway.']],
         replies: [
-          { say: 'I won’t give you orders.', back: [[AX4, 'Good. I would like to be asked.']] },
-          { say: 'Come and guard one with us.', back: [[AX4, 'There is a mast that says our name. Ask me again when it is off.']] },
+          { say: 'I won’t issue orders—you’re free to walk.', back: [[AX4, 'Acknowledged. Ask me instead.']] },
+          { say: 'Come hold a real breach with the squad.', back: [[AX4, 'Shut down that relay mast saying our name first. Then ask again.']] },
         ],
       }),
       [Moth]: () => ({

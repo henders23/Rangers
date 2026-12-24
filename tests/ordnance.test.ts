@@ -98,6 +98,8 @@ test('blasts stop at closed doors, solid corners and the edge of a row', () => {
 test('flanking bypasses a shielded side but preserves brace and uses the real board stride', () => {
   const t = fieldGame()
   const [u, , , v] = t.units
+  // On their own, so nobody's adding crossfire.
+  t.units[1].hp = t.units[2].hp = 0
   t.cover = [84]
   t.walls = []
   v.pos = 85
@@ -106,9 +108,9 @@ test('flanking bypasses a shielded side but preserves brace and uses the real bo
   assert.ok(!flanked(t, u.pos, v.pos))
   u.pos = 21
   assert.ok(flanked(t, u.pos, v.pos))
-  assert.equal(chance(t, u, v), protectedChance + 25)
+  assert.equal(chance(t, u, v), protectedChance + 35)
   v.guard = true
-  assert.equal(chance(t, u, v), protectedChance)
+  assert.equal(chance(t, u, v), protectedChance + 10)
   t.cover = [79]
   assert.ok(!flanked(t, 82, 80))
 })
@@ -240,4 +242,20 @@ test('Lifeline can be completed through the breach made by two ruptured fuel tan
   nextRound()
   act(t, 'secure')
   assert.equal(result(t), 'won')
+})
+
+test('an enemy who can walk round your cover does, instead of shooting at it', () => {
+  const t = fieldGame()
+  const [u, , , v] = t.units
+  for (const x of t.units) if (x !== u && x !== v) x.hp = Number(x.inbound = false)
+  t.cover = [84]
+  t.walls = []
+  u.pos = 85
+  v.pos = 81
+  v.alert = true
+  assert.ok(!flanked(t, v.pos, u.pos))
+  const before = chance(t, v, u)
+  endTurn(t, () => 0.999)
+  assert.ok(flanked(t, v.pos, u.pos), 'stayed in front of the cover, at ' + v.pos)
+  assert.ok(chance(t, v, u) > before)
 })

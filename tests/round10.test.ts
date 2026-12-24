@@ -52,6 +52,7 @@ test('everybody has one thing nobody else does, and it runs out', () => {
       0: () => u.ap === 4, 1: () => e.hp < e.max, 2: () => t.units[1].hp === 5, 3: () => e.suppressed, 4: () => u.unseen && u.ap === 3,
       5: () => living(t, false).every((w) => w.watch > 0), 6: () => u.loaded === 4, 7: () => distance(u.pos, e.pos, t.field) === 1 && e.hp < e.max,
       8: () => u.ward, 9: () => t.units.filter((v) => v.hostile).every((v) => v.accuracy < 20), 10: () => e.yielded || e.hp <= 0, 11: () => living(t, false).every((w) => w.spare > 0),
+      12: () => u.ward && u.guard, 13: () => e.marked, 14: () => t.rally,
     }
     assert.ok(checks[like(id)](), u.name)
   }

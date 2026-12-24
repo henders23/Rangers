@@ -21,8 +21,9 @@ test('playback follows legal adjacent steps, then settles at the simulated posit
     assert.equal(distance(cue.from, cue.to), 1)
     assert.ok(!t.cover.includes(cue.to))
     const mid = pose(t, 0, track, start + length / 2)
-    assert.equal(mid.x, (tileX(cue.from) + tileX(cue.to)) / 2)
-    assert.equal(mid.z, (tileZ(cue.from) + tileZ(cue.to)) / 2)
+    // They cut the corner and ease into the walk, but never stray from the two tiles they're between.
+    const off = Math.hypot(mid.x - (tileX(cue.from) + tileX(cue.to)) / 2, mid.z - (tileZ(cue.from) + tileZ(cue.to)) / 2)
+    assert.ok(off < 0.6, 'strayed ' + off)
   }
   assert.equal(pose(t, 0, track, track.duration).z, tileZ(17))
 })

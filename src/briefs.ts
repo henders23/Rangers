@@ -43,16 +43,16 @@ export const briefs: Record<number, Brief> = {
     world: 'anchor', job: 'See who turns up to watch', where: 'Anchor-Point', pays: '900 CR',
   },
   7: {
-    who: 'Captain Rusk', asks: 'Stopping them takes all three navies. Start with the Synths, at the Star-Forge.', back: 'They’ll want it in writing.',
-    world: 'forge', job: 'Get the Synths on our side', where: 'The Star-Forge', pays: 'Nothing',
+    who: 'Captain Rusk', asks: 'Skarn went dark with Halfway. Need all three fleets—start at the Star-Forge.', back: 'Synths’ll want that in triplicate.',
+    world: 'forge', job: 'Get the Synths on side', where: 'The Star-Forge', pays: 'Nothing',
   },
   8: {
-    who: 'Admiral Wray', asks: 'I’ll talk, Captain. Castigon Ring. Come quietly.', back: 'We’ve never managed it before.',
-    world: 'ring', job: 'Get Wray on our side', where: 'Castigon Ring', pays: 'Nothing',
+    who: 'Admiral Wray', asks: 'I’ll hear you out at Castigon Ring, Captain. Keep your guns cold.', back: 'No promises on cold.',
+    world: 'ring', job: 'Bring Wray to the table', where: 'Castigon Ring', pays: 'Nothing',
   },
   9: {
-    who: 'Captain Rusk', asks: 'The Krell at the Citadel-Drift are shooting at everybody. I’d like an escort.', back: 'I expect you would.',
-    world: 'drift', job: 'Get the Krell on our side', where: 'The Citadel-Drift', pays: 'Nothing',
+    who: 'Captain Rusk', asks: 'Krell clans at the Citadel-Drift are firing on sight. Need an escort in.', back: 'Glad it’s you in the cutter.',
+    world: 'drift', job: 'Bring the Krell in', where: 'The Citadel-Drift', pays: 'Nothing',
   },
   10: {
     who: 'Skarn', hail: 'Hey Skarn, what you got for us today?', asks: 'Me. I’m off Anchor-Point in a cattle boat, and there’s a moon chasing us.',

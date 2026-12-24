@@ -226,19 +226,15 @@
   height: 100%;
   fill: #fbf7ea;
 }
-/* One ink line round the balloon and its tail together. */
-.spoken .utter,
-.chat .bubble {
-  --line: calc(var(--u) * 1.6);
-  filter: drop-shadow(var(--line) 0 0 var(--ink)) drop-shadow(calc(var(--line) * -1) 0 0 var(--ink)) drop-shadow(0 var(--line) 0 var(--ink)) drop-shadow(0 calc(var(--line) * -1) 0 var(--ink));
-}
 .spoken .speech {
   position: absolute;
   margin: 0;
   max-width: none;
   padding: calc(var(--u) * 11) calc(var(--u) * 14) calc(var(--u) * 12);
   background: #fbf7ea;
-  border-radius: calc(var(--u) * 30);
+  border: calc(var(--u) * 3) solid var(--ink);
+  border-radius: calc(var(--u) * 28);
+  box-shadow: calc(var(--u) * 4) calc(var(--u) * 4) 0 #14100e88;
   color: var(--ink);
   text-align: center;
   text-wrap: balance;
@@ -248,17 +244,25 @@
 .spoken .speech.wire {
   border-radius: 0;
   background: #f7c04a;
+  border: calc(var(--u) * 3.5) solid var(--ink);
+  box-shadow:
+    inset 0 0 0 calc(var(--u) * 3) #f7c04a,
+    inset 0 0 0 calc(var(--u) * 5) var(--ink),
+    calc(var(--u) * 5) calc(var(--u) * 5) 0 var(--ink);
 }
 .spoken .speech.note {
   border-radius: 0;
   background: var(--bone);
-  box-shadow: inset 0 0 0 calc(var(--u) * 2.5) var(--ink);
+  border: calc(var(--u) * 3) solid var(--ink);
+  box-shadow: calc(var(--u) * 4) calc(var(--u) * 4) 0 var(--ink);
   text-align: left;
 }
 .spoken .speech.label {
   padding: calc(var(--u) * 5) calc(var(--u) * 12) calc(var(--u) * 6);
   border-radius: 0;
   background: var(--rust);
+  border: calc(var(--u) * 3) solid var(--ink);
+  box-shadow: calc(var(--u) * 4) calc(var(--u) * 4) 0 var(--ink);
   font: 400 calc(var(--u) * 24) / 1.2 var(--head);
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -268,10 +272,17 @@
   bottom: calc(var(--u) * 40);
 }
 
+/* A balloon with a tail gets one ink line and one shadow round the pair of them, so there's no seam where they join. */
+.spoken .utter:has(> svg),
+.chat .bubble:not(.void) {
+  --line: calc(var(--u) * 2.2);
+  filter: drop-shadow(var(--line) 0 0 var(--ink)) drop-shadow(calc(var(--line) * -1) 0 0 var(--ink)) drop-shadow(0 var(--line) 0 var(--ink)) drop-shadow(0 calc(var(--line) * -1) 0 var(--ink)) drop-shadow(calc(var(--u) * 3) calc(var(--u) * 3) 0 #14100e88);
+}
+
 /* One picture across the page */
 .spoken.whole .speech {
   padding: calc(var(--u) * 14) calc(var(--u) * 24) calc(var(--u) * 16);
-  border-radius: calc(var(--u) * 36);
+  border-radius: calc(var(--u) * 34);
   font-size: max(12px, calc(var(--u) * 28));
 }
 .spoken.whole :is(.wire, .note, .label) { border-radius: 0; }
@@ -281,6 +292,9 @@
   top: calc(var(--u) * 23);
   height: calc(var(--u) * 854);
   width: calc(var(--u) * 770);
+  background:
+    radial-gradient(#06080b99 1px, transparent 1.2px) 0 0 / calc(var(--u) * 6) calc(var(--u) * 6),
+    linear-gradient(180deg, #1d1a17 0%, #100e0d 65%);
 }
 .chat .frame.left { left: calc(var(--u) * 20); }
 .chat .frame.right { left: calc(var(--u) * 810); }
@@ -292,7 +306,7 @@
   height: 74%;
   object-position: 50% 0;
 }
-.chat .silent img { filter: brightness(0.55); }
+.chat .silent img { filter: brightness(0.55) contrast(1.1); }
 /* A voice on the radio. */
 .chat .wave {
   position: absolute;
@@ -307,6 +321,8 @@
   margin: 0;
   padding: calc(var(--u) * 6) calc(var(--u) * 14) calc(var(--u) * 7);
   background: var(--rust);
+  border: calc(var(--u) * 3) solid var(--ink);
+  box-shadow: calc(var(--u) * 4) calc(var(--u) * 4) 0 var(--ink);
   color: var(--ink);
   font: 400 max(12px, calc(var(--u) * 28)) / 1.15 var(--head);
   letter-spacing: 0.03em;
@@ -334,7 +350,9 @@
   margin: 0;
   padding: calc(var(--u) * 15) calc(var(--u) * 26) calc(var(--u) * 17);
   background: #fbf7ea;
-  border-radius: calc(var(--u) * 36);
+  border: calc(var(--u) * 3.5) solid var(--ink);
+  border-radius: calc(var(--u) * 34);
+  box-shadow: calc(var(--u) * 5) calc(var(--u) * 5) 0 var(--ink);
   color: var(--ink);
   text-align: center;
   text-wrap: balance;
@@ -354,6 +372,26 @@
   clip-path: polygon(0 0, 100% 0, 70% 100%);
 }
 .chat .bubble.right::after { left: 38%; transform: scaleX(-1); }
+.spoken .utter:has(> svg) > .speech:not(.wire, .note, .label),
+.chat .bubble:not(.void) {
+  border-color: transparent;
+  box-shadow: none;
+}
+.chat .frame.void {
+  background:
+    repeating-linear-gradient(135deg, #0b090c 0 8px, #161219 8px 10px),
+    #060508;
+}
+.chat .bubble.void {
+  background: #0d0a0f;
+  color: var(--bone);
+  border-color: #f0b23a;
+  border-radius: 0;
+  box-shadow: calc(var(--u) * 5) calc(var(--u) * 5) 0 #f0b23a66;
+}
+.chat .bubble.void::after {
+  background: #0d0a0f;
+}
 .chat .telling {
   position: absolute;
   left: calc(var(--u) * 60);

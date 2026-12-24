@@ -73,6 +73,10 @@ export class Parts {
     this.models.push(model)
     this.group.add(model)
   }
+  // What's painted on the floor rather than standing on it.
+  get decals() {
+    return (['contact', 'hoop', 'pool'] as const).flatMap((form) => this.batches.get(form)?.mesh ?? [])
+  }
   reset() {
     this.root.clear()
     for (const model of this.models.splice(0)) {
@@ -582,7 +586,8 @@ function walker(b: Parts, root: Joint) {
     return muzzle
   }
 }
-export const boardScale = bodyScale * 1.95
+const larger = 2.3
+export const boardScale = bodyScale * larger
 // Whatever they came for, strapped across somebody's back.
 function parcel() {
   const load = new T.Group()
@@ -621,6 +626,8 @@ export function figure(b: Parts, u: Unit, index: number, grounded = false, laden
     base.position.x += Math.sin(p.angle) * p.lunge * 0.5
     base.position.z += Math.cos(p.angle) * p.lunge * 0.5
     const filming = selected === -1
+    // Longer legs, longer strides.
+    if (!filming) p.stride /= larger
     pit?.scale.setScalar(filming ? 0 : 2)
     if (filming || grounded) stand.scale.setScalar(0)
     else stand.scale.set(0.7, 0.014, 0.611)
