@@ -71,7 +71,7 @@ To see one in the practice duel, open `/dead-zone.html?ship=krell-ironclad`. Out
 | `src/campaign.ts`, `src/roster.ts`, `src/command.ts` | The state underneath: ship, squad and upgrades |
 | `src/save.ts`, `src/preferences.ts` | Saves and settings |
 | `src/audio.ts` | Sound and music |
-| `art/` | References for new comics, and [what still needs drawing](art/COMICS-NEEDED.md) |
+| `art/` | References for new comics, and [the brief for what still needs drawing](art/BRIEF.md) |
 
 The old navy campaign was removed in December 2026. Its last version is commit `c59055d`.
 
