@@ -1,9 +1,11 @@
+import { repairNote, standBy } from './shipMemory.ts'
+import { threat } from './manoeuvres.ts'
 import { sceneAlt } from './sceneArt.ts'
 import type { Campaign } from './campaign.ts'
 import { maxHull } from './campaign.ts'
 import { portrait } from './pages.ts'
 import { profiles } from './roster.ts'
-import { boarders } from './tale.ts'
+import { boarders, jobById } from './tale.ts'
 import { parts, rigs, type Frame } from './watch.ts'
 import { boats, doors, redline, transmission, upgrades } from './crossings.ts'
 import { offWatch, promises, conversation } from './offwatch.ts'
@@ -88,6 +90,8 @@ export function fieldOrders(t: Tactical) {
     .filter((v) => !v.hostile)
     .map((v) => v.name)
     .join(', ')
+  const cover = standBy(t)
+  const trick = threat(t)
   const guns = d.barrage && d.reserve > 0 && d.round !== t.round && living(t, true).some((e) => !e.inbound && spotted(t, e.pos))
   return (
     (burn
@@ -110,7 +114,12 @@ export function fieldOrders(t: Tactical) {
     callText(t) +
     (standText(t) ? `<div class="waveReadout">${standText(t)}</div>` : '') +
     (kitText(t) ? (kitThreat(t) && !kitThreat(t)!.stopped ? alert(kitText(t)!) : `<div class="waveReadout">${kitText(t)}</div>`) : '') +
+    (d.estranged.some(id => living(t,false).some(u => u.id === id)) ? '<div class="waveReadout">Broken word · −5 aim near Brack until one helps the other</div>' : '') +
+    (cover ? '<div class="waveReadout">' + cover.text + '</div>' : '') +
+    (d.intervened ? '<div class="waveReadout">' + profiles[d.intervened.from].name + ' took the hit for ' + profiles[d.intervened.to].name + ' · −3 HP</div>' : '') +
+    (trick ? (trick.stopped ? '<div class="waveReadout">' + trick.text + '</div>' : alert(trick.text)) : '') +
     (t.pair ? (pairThreat(t)!.stopped ? `<div class="waveReadout">${pairText(t)}</div>` : alert(pairText(t)!)) : '') +
+    (d.veteran && living(t,true).some(u => u.leader && spotted(t,u.pos)) ? alert('Old Iron · veteran Cantor' + (d.mode === 'Captain' ? ' · drop him to slow the hooks' : ' · +3 HP')) : '') +
     (d.drum ? alert(t.round % 2 ? 'Drum next round' : 'Drum · brace or lose 2 HP') : '') +
     (a?.hp && !a.suppressed && !a.yielded && v?.hp && v.pos === d.volley && !v.guard
       ? alert(v.name + ' targeted · move, brace or pin ' + a.name)
@@ -173,6 +182,11 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
     )
   }
   const cross = argument(g), back = reunion(g)
+  const patch = m.patches?.find(p => screen === 'plate-' + p.mission)
+  if (patch) return scene('Plate ' + patch.mission, 'face-munoz',
+    (jobById(patch.job)?.title ?? 'Contact') + ' · Lost ' + patch.hull + ' hull.<br><br>' +
+    'Munoz · “' + repairNote(patch) + '”',
+    button('sb:quarters', 'Back to the mess'))
   const below = /^quarters(?:-([0-9]+))?$/.exec(screen)
   // The same doors as the ship plan, along the bottom.
   if (below)

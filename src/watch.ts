@@ -1,3 +1,4 @@
+import { grudge, validHistory, type Patch, type Pledge } from './shipMemory.ts'
 import { validMoonlet, type Moonlet } from './wagons.ts'
 import { validBerth, type Berth } from './berth.ts'
 import { isOut, validFinale, type Finale, type Stand } from './finale.ts'
@@ -47,13 +48,23 @@ export const manifest = (seed: number, mode: Mode) => ({
   sorties: Array<number>(15).fill(0),
 })
 // Who was carried out of the last room, and who kept their word in it. Only there once it's happened.
-export type Manifest = ReturnType<typeof manifest> & { finale?: Finale; berth?: Berth; moonlet?: Moonlet }
+export type Manifest = ReturnType<typeof manifest> & {
+  inheritance?: 'ship' | 'line'
+  patches?: Patch[]
+  pledge?: Pledge
+  rescuer?: Pledge
+  reconciled?: number[]
+  finale?: Finale
+  berth?: Berth
+  moonlet?: Moonlet
+}
 export function validManifest(m: Manifest) {
   const int = (x: number) => Number.isSafeInteger(x) && x >= 0
   const list = (a: number[], limit: number) => Array.isArray(a) && a.every((x) => int(x) && x < limit)
   return (
     !!m &&
     modes.includes(m.mode) &&
+    (m.inheritance === undefined || m.inheritance === 'ship' || m.inheritance === 'line') &&
     [m.seed, m.clashes, m.visits, m.rescues, m.rescued, m.assistance, m.casualties].every(int) &&
     list(m.goods, 6) &&
     m.goods.includes(m.rig) &&
@@ -78,6 +89,7 @@ export function validManifest(m: Manifest) {
     validMoonlet(m.moonlet) &&
     Array.isArray(m.bonds) &&
     m.bonds.every((x) => typeof x === 'string' && /^\d+:\d+$/.test(x) && list(x.split(':').map(Number), 15)) &&
+    validHistory(m) && (m.reconciled === undefined || list(m.reconciled, 15)) &&
     (m.promises === undefined ||
       (!!m.promises &&
         typeof m.promises === 'object' &&
@@ -284,7 +296,10 @@ export function detail(m: Manifest, id: string, mission: number) {
     mode: m.mode,
     id,
     mission,
-    bonds: [...m.bonds],
+    pledge: m.pledge && { ...m.pledge },
+    intervened: undefined as Pledge | undefined,
+    estranged: profiles.flatMap((_, i) => grudge(m, i) ? [i] : []),
+    bonds: m.bonds.filter(key => !key.startsWith('0:') || !grudge(m, Number(key.slice(2)))),
     promises: { ...m.promises },
     stand: undefined as Stand | undefined,
     quarrel: undefined as Quarrel | undefined,
@@ -296,6 +311,7 @@ export function detail(m: Manifest, id: string, mission: number) {
     beacon: m.rig === 5,
     boots: m.rig === 4,
     heatUntil: 3,
+    veteran: false,
     drum: id === 'tale-hall',
     barrage: id === 'tale-heart' || id === 'tale-stand',
     support: helped(m),
@@ -339,6 +355,19 @@ export function record(g: Campaign, id: string, title: string, won: boolean, b?:
     if (t.detail.barrage) {
       g.hull = Math.max(1, g.hull - t.detail.spent * 5)
       notes.push('Kestrel fired ' + t.detail.spent + ' support volleys.')
+    }
+    const rescue = t.detail.intervened
+    if (rescue) {
+      m.rescuer = rescue
+      delete m.pledge
+      ink(g, 'pulled-out', profiles[rescue.from].name + ' covered ' + profiles[rescue.to].name,
+        'Three stitches for one of them. A pulse for the other. “I’ll have that back when you’re done with it.”')
+    }
+    for (const i of t.detail.estranged) {
+      if (t.detail.helped.includes(bondKey(0,i)) || (rescue?.from === 0 && rescue.to === i)) {
+        ;(m.reconciled ??= []).push(i)
+        ink(g, 'stitch', profiles[i].name + ' & Brack', '“Last time you said you’d come back.”  “I know.”  “This time you did.” Trust restored.')
+      }
     }
     const action = t.detail.saved
     if (action) {

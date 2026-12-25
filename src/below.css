@@ -272,3 +272,21 @@
     margin-top: 6px;
   }
 }
+
+#ui .shipbook .patches {
+  position: absolute;
+  display: flex;
+  gap: 3px;
+  flex-wrap: wrap;
+  z-index: 3;
+  inset: 3% 19% auto 3%;
+}
+#ui .shipbook .patches button {
+  background: #4e4237;
+  border: 2px dashed #ecba7c;
+  color: #fff2c7;
+  padding: 3px 7px;
+  font-size: 16px;
+  transform: rotate(-4deg);
+}
+#ui .shipbook .patches button:hover { background: #9a391c }

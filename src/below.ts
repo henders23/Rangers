@@ -3,7 +3,8 @@ import { maxHull } from './campaign.ts'
 import { doing, lockers, waiting, type Line } from './mess.ts'
 import { portrait } from './pages.ts'
 import { profiles, recovery } from './roster.ts'
-import { boarders } from './tale.ts'
+import { grudge, partners } from './shipMemory.ts'
+import { boarders, jobById } from './tale.ts'
 import { offWatch } from './offwatch.ts'
 import { reunion } from './quarrel.ts'
 
@@ -158,15 +159,22 @@ export function quarters(g: Campaign, picked: number, art: Paint) {
   const hole = (room: 'mess' | 'bunks') => hurt.level > 2 || (hurt.level && hurt.room === room)
     ? `<svg class="hole" viewBox="0 0 120 116" aria-hidden="true">${wound[Math.min(2, hurt.level)]}</svg>` : ''
   const table = within('mess')
+  const plates = (m.patches ?? []).map(p => {
+    const job = jobById(p.job)?.title ?? 'Unknown contact'
+    return `<button type="button" data-act="sb:plate-${p.mission}" title="${job} · ${p.hull} hull lost" aria-label="Inspect repair from mission ${p.mission}">${p.mission}</button>`
+  }).join('')
   const cut = `<div class="cutaway${hurt.level > 2 ? ' red' : ''}">
     <section class="bunkroom" aria-label="Bunks">${all.map(berth).join('')}${all.length > 14 ? '' : hole('bunks')}</section>
-    <section class="messroom n${table.length}" aria-label="The mess" style="background-image:url('${art('mess')}')">${hole('mess')}<div class="sitters">${table.map((i) => `<button type="button" class="sitter${on(i)}" data-act="${act(i)}" aria-label="${label(i, 'in the mess')}">${face(i)}<b>${name(i)}${mark(i)}</b></button>`).join('')}</div></section></div>`
+    <section class="messroom n${table.length}" aria-label="The mess" style="background-image:url('${art('mess')}')">${hole('mess')}${plates ? '<div class="patches">' + plates + '</div>' : ''}<div class="sitters">${table.map((i) => `<button type="button" class="sitter${on(i)}" data-act="${act(i)}" aria-label="${label(i, 'in the mess')}">${face(i)}<b>${name(i)}${mark(i)}</b></button>`).join('')}</div></section></div>`
 
   const b = (act: string, text: string, cls = '') => `<button type="button" class="${cls}" data-act="${act}">${text}</button>`
   const chat = (i: number) => word(g, i).map(([who, line]) => `<p class="${who === Brack ? 'mine' : ''}"><b>${who === Brack ? 'You' : name(Number(who))}</b> ${line}</p>`).join('')
   const beside = (i: number) => {
     const friends = m.bonds.flatMap((k) => { const pair = k.split(':').map(Number); return pair.includes(i) ? pair.filter((n) => n !== i) : [] })
-    return friends.length ? `<small>Trusts ${friends.map((n) => (n ? name(n) : 'you')).join(', ')}</small>` : ''
+    const saved = m.rescuer
+    const memory = saved && [saved.from, saved.to].includes(i) ? '<small>' + profiles[saved.from].name + ' took a hit for ' + profiles[saved.to].name + '.</small> ' : ''
+    if (grudge(m,i)) return '<small>Brack broke his word. −5 aim within 3 tiles of him until one helps the other.</small>'
+    return memory + (friends.length ? `<small>Trusts ${friends.map((n) => (n ? name(n) : 'you')).join(', ')}</small>` : '')
   }
   const shelf = (i: number) => { const k = keepsake(g, i); return `<div class="onshelf"><span>${k.picture ? `<img src="${art(k.picture)}" alt="">` : drawn[i]}</span><p><b>${k.name}</b> ${k.text}</p></div>` }
   const news: Partial<Record<Room, string>> = {
@@ -175,9 +183,13 @@ export function quarters(g: Campaign, picked: number, art: Paint) {
   const known = Object.hasOwn(at, picked)
   const card = known
     ? `<h3>${picked ? name(picked) : 'Your bunk'}</h3>${picked ? news[at[picked]] ? `<p>${news[at[picked]]}</p>` : says(picked) ? `<p>${doing[picked] ?? ''}</p>` : chat(picked) : ''}${beside(picked)}`
-    : `<h3>Below decks</h3><p>${queue[0] === 'supper' ? 'Supper’s on. They’re waiting for you.' : queue.length ? 'Somebody’s got something to say.' : 'Nobody wants anything. You could just sit down.'}</p><p>${hurt.text}</p>`
+    : `<h3>Below decks</h3>${m.pledge ? '<p>' + profiles[m.pledge.from].name + ' is watching out for ' + profiles[m.pledge.to].name + '. Deploy both together.</p>' : ''}${plates ? '<p>Numbered plates mark old hits. Tap one for the story.</p>' : ''}${m.bonds.length ? '<p>Choose a bunk to have a friend cover someone.</p>' : ''}<p>${queue[0] === 'supper' ? 'Supper’s on. They’re waiting for you.' : queue.length ? 'Somebody’s got something to say.' : 'Nobody wants anything. You could just sit down.'}</p><p>${hurt.text}</p>`
   const pair = offWatch(g), back = reunion(g), next = t.step === 'home' ? b('t-tab:map', 'To the map', 'onward') : b('sb:close', 'Back to the job', 'onward')
   const acts = [
+    ...(known ? partners(g, picked).map(other => {
+      const active = m.pledge?.from === picked && m.pledge.to === other
+      return b('pledge:' + other, active ? 'Stand down · ' + name(other) : 'Cover ' + name(other) + '<small>Within 2 tiles in sight · spend 3 HP to save them once. Replaces any previous order.</small>')
+    }) : []),
     known && says(picked) ? b('t-talk:' + picked, 'Sit with ' + name(picked)) : '',
     known && at[picked] === 'taken' ? b('sb:6', 'The brig') : '',
     known && at[picked] === 'sickbay' ? b('sb:2', 'The sickbay') : '',

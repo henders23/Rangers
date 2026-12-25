@@ -33,7 +33,14 @@ export function openQuarrel(g: Campaign) {
 const open = (g: Campaign) => g.tale?.watch?.quarrels?.find((q) => !q.end)
 export function closeQuarrel(g: Campaign, end: Exclude<End, ''>) {
   const q = open(g)
-  if (q) q.end = end
+  if (q) {
+    q.end = end
+    const watch = g.tale!.watch!
+    if (end === 'left' && q.word === 'go') {
+      watch.reconciled = watch.reconciled?.filter(id => id !== q.who) ?? []
+      ink(g, 'quarrel', 'A broken word', profiles[q.who].name + ' no longer trusts Brack. −5 aim within three tiles of him until one helps the other.')
+    }
+  }
 }
 // They'll have it out in the mess, between fights, while there's still something to be done about it.
 export function argument(g: Campaign) {

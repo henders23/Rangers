@@ -1,3 +1,5 @@
+import { intervene } from './shipMemory.ts'
+import { planMove, threat, shards, shardPower, type Manoeuvre } from './manoeuvres.ts'
 import { brake, dread, rake, roll, type Wagons } from './wagons.ts'
 import { crowds, patrol, startle, stopThem, usher, walkOn, type Crossing } from './berth.ts'
 import { dim, findable, footsteps, hush, mend, noise, quiet, startLights, unlit, type Lights } from './lights.ts'
@@ -205,6 +207,7 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
     // A machine marking somebody, and the one that's going to shoot at the mark.
     pair: undefined as Pair | undefined,
     pairedAt: 0,
+    manoeuvre: undefined as Manoeuvre | undefined,
     // Crane, when she's come to look at the damage herself.
     crane: undefined as Visit | undefined,
     // Part of the deck that's cracked, going or gone.
@@ -826,6 +829,7 @@ export function factors(t: Tactical, u: Unit, v: Unit): [string, number][] {
     ['High ground', heightAt(t.field, u.pos) > heightAt(t.field, v.pos) ? 12 : 0],
     ['Braced', v.guard ? -guardBonus(v) : 0],
     ['Pinned', u.suppressed ? -35 : 0],
+    ['Broken word', !u.hostile && t.detail?.estranged.includes(u.id) && living(t,false).some(a => !a.id && distance(a.pos,u.pos,t.field) <= 3) ? -5 : 0],
     ['Shaken', u.shaken ? -15 : 0],
     ['No gravity', adrift(t) && d > 1 && (u.hostile||!t.detail?.boots) ? -sway : 0],
     ['Trust', !u.hostile&&t.detail?.bonds.length&&living(t,false).some(a=>t.detail!.bonds.includes(bondKey(u.id,a.id))&&distance(a.pos,u.pos,t.field)<=3)?10:0],
@@ -853,6 +857,7 @@ function injure(t: Tactical, u: Unit, v: Unit, damage: number) {
     v.devoted = false
     v.hp = 1
   }
+  if (!v.hp) intervene(t, v)
   if (v.hp) return
   if (u.hostile !== v.hostile && !v.yielded) {
     u.kills++
@@ -861,13 +866,17 @@ function injure(t: Tactical, u: Unit, v: Unit, damage: number) {
   // Black-glass Husks shatter on death, slicing unbraced neighbours.
   if (v.husk && t.field) {
     v.husk = false
-    const cut: string[] = []
-    for (const w of t.units) {
-      if (!w.hp || w === v || distance(w.pos, v.pos, t.field) !== 1 || heightAt(t.field, w.pos) !== heightAt(t.field, v.pos) || w.guard) continue
-      injure(t, v, w, 1)
-      cut.push(w.name)
+    const victims: number[] = []
+    const cue = t.cues.length
+    for (const w of shards(t, v)) {
+      if (!w.hp) continue
+      injure(t, v, w, shardPower(w))
+      if (!w.hostile || spotted(t, w.pos)) victims.push(t.units.indexOf(w))
     }
-    if (cut.length) t.log += ' · Glass shards cut ' + cut.join(', ')
+    if (victims.length && spotted(t, v.pos)) {
+      t.cues.splice(cue, 0, { kind: 'blast', actor: t.units.indexOf(v), from: v.pos, to: v.pos, grenade: false,
+        label: 'Black glass', victims, down: victims.filter(i => !t.units[i].hp) })
+    }
   }
   if (v.yielded && !u.hostile) {
     // It works once. After that they know what kneeling gets them.
@@ -895,6 +904,7 @@ function detonate(t: Tactical, center: number, grenade: boolean) {
   }
   const hits = new Map<string, number>()
   for (const wave of waves) {
+    const waveIndex = t.cues.length
     const victims: number[] = []
     const down: number[] = []
     t.units.forEach((v, i) => {
@@ -906,7 +916,7 @@ function detonate(t: Tactical, center: number, grenade: boolean) {
       victims.push(i)
       if (!v.hp) down.push(i)
     })
-    t.cues.push({
+    t.cues.splice(waveIndex, 0, {
       kind: 'blast', actor: t.selected, from: u.pos, to: wave.center,
       grenade: grenade && wave === waves[0], victims, down,
     })
@@ -937,6 +947,7 @@ function shoot(
   const cover = -(factors(t, u, meant).find(([k]) => k === 'In cover')?.[1] ?? 0)
   const breach = attack === 'melee' && !u.hostile ? (meant.suppressed ? 2 : 0) + (t.rally ? 2 : 0) + (meant.marked ? 2 : 0) : 0
   const raw = attack === 'melee' ? meleePower(u) + breach : pin || shotDamage(t, u, meant) * (attack === 'sure' ? 2 : 1)
+  const shotIndex = t.cues.length
   const before = v.hp
   const dmg = guard || (v.ward && u.hostile) ? Math.ceil(raw / 2) : raw
   const struck = landing(hit, attack !== 'melee' && ((v === meant && !pin && plated(t, u, v)) || soak(v, raw) < raw), roll, odds, cover)
@@ -958,7 +969,7 @@ function shoot(
   if (attack === 'suppress') v.suppressed = true
   // Everybody on a steel deck hears gunfire.
   if (t.field) for (const e of living(t, true)) if (distance(e.pos, u.pos, t.field) <= earshot) e.alert = true
-  t.cues.push({
+  t.cues.splice(shotIndex, 0, {
     kind: 'fire',
     attack: attack === 'sure' ? undefined : attack,
     reaction,
@@ -1016,7 +1027,7 @@ export function canExecute(t: Tactical, v: Unit) {
 
 // With nobody left to fight and nobody on the way, skip the walk.
 export const canFinish = (t: Tactical) =>
-  !!t.field && !result(t) && t.objective >= 0 && !living(t, true).length && !t.units.some((u) => u.inbound)
+  !!t.field && !result(t) && !(t.extraction && t.recorder >= 0) && t.objective >= 0 && !living(t, true).length && !t.units.some((u) => u.inbound)
 export function finish(t: Tactical) {
   if (!canFinish(t)) return
   if (t.side?.state === 'open') t.side.state = 'good'
@@ -1170,7 +1181,8 @@ export function act(
           ally.ap++
         }
         t.log = 'First node shattered! Squad braced, +1 AP each. Three burns at full power.'
-      } else t.log = t.post ? 'Jammer offline. The duty log is on the second console.' : t.raid ? 'Floor relay offline. Climb the stairs to the second relay.' : 'Access restored. Recover the recorder at the new gold marker.'
+      } else if (t.plan === 'docks') t.log = 'One clamp off. Cut the second at the new gold marker.'
+      else t.log = t.extraction ? 'Feed cut. Recover the black box upstairs.' : t.post ? 'Jammer offline. The duty log is on the second console.' : t.raid ? 'Floor relay offline. Climb the stairs to the second relay.' : 'Access restored. Recover the recorder at the new gold marker.'
     } else if (t.extraction && t.carrier < 0) {
       t.carrier = u.id
       // Lifting Adair trips something. The building starts locking its doors.
@@ -1565,6 +1577,22 @@ export function endTurn(t: Tactical, random = Math.random) {
       events.push('The drum struck. Unbraced crew lose 2 HP.')
     }
   }
+  const trick = threat(t)
+  t.manoeuvre = undefined
+  if (trick && !result(t)) {
+    const { actor, target, to, kind } = trick
+    if (trick.stopped) events.push(trick.text)
+    else if (kind === 'hook') {
+      t.cues.push({ kind: 'step', actor: t.units.indexOf(target), from: target.pos, to })
+      target.pos = to
+      target.watch = 0
+      events.push(actor.name + ' dragged ' + target.name + ' out of position')
+    } else {
+      events.push('Fighting retreat · ' + shoot(t, actor, target, random))
+      if (actor.hp && !result(t)) march(t, actor, [to], random, events)
+    }
+    updateSight(t)
+  }
   const fired = fireOnMark(t, events)
   if (!result(t)) useKit(t, events)
   if (!result(t)) vent(t, events)
@@ -1579,7 +1607,7 @@ export function endTurn(t: Tactical, random = Math.random) {
   if (t.field && !t.drill && t.round >= (living(t, true).some((e) => spotted(t, e.pos)) ? 6 : 4)) for (const e of living(t, true)) e.alert = true
   for (const e of living(t, true)) {
     if (result(t)) break
-    if (e === fired) continue
+    if (e === fired || e === trick?.actor) continue
     // A sentry in an unobserved room holds its post until the squad makes contact.
     if (!spotted(t, e.pos) && !e.alert) continue
     if (counting(t, e) && e.hp === e.max) continue
@@ -1733,9 +1761,12 @@ export function endTurn(t: Tactical, random = Math.random) {
   stock(t)
   if (d) {
     d.attacker = d.mark = -1
+    // The veteran can order a second hook in the usual recovery round.
+    if (d.veteran && d.mode === 'Captain' && t.round % 2 && living(t,true).some(u => u.leader && spotted(t,u.pos)) && !result(t)) planMove(t)
     // Machines have their own way of doing this.
     if (t.force !== 'machine' && d.mode !== 'Story' && d.mission >= 2 && (t.round % 2 === 0 || d.mode === 'Coyote')) {
-      const foe = living(t, true).find((e) => !e.inbound && spotted(t, e.pos) && !e.yielded)
+      if (!result(t)) planMove(t)
+      const foe = !t.manoeuvre && living(t, true).find((e) => !e.inbound && spotted(t, e.pos) && !e.yielded)
       const target = living(t, false).find((a) => foe && visible(t, foe.pos, a.pos))
       if (foe && target) {
         d.attacker = t.units.indexOf(foe)

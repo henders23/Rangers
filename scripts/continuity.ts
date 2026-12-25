@@ -1,3 +1,4 @@
+import { secondWatch } from '../src/secondWatch.ts'
 import { commitPromise, offWatch } from '../src/offwatch.ts'
 import { chapters } from '../src/missions.ts'
 import { newTale, nextFight, land, fight, comeHome, sail, decks, decide, fitShip } from '../src/tale.ts'
@@ -15,7 +16,13 @@ import assert from 'node:assert/strict'
 // Campaign continuity stress test. Bypass travel, carry real fight outcomes and roster across all acts.
 const options = ['', 'sold', 'stayed', '', 'truth', 'leaked', '', 'shared', 'cleared', 'humans', '', 'covered', 'line']
 for (let seed = 1; seed <= Number(process.argv[2] || 4); seed++) {
-  const g = newTale(seed, 'Captain'),
+  const original = newTale(seed, 'Captain')
+  const plus = process.argv.includes('--second')
+  if (plus) {
+    Object.assign(original.tale!, { mission: 12, step: 'home', heart: seed % 2 ? 'line' : 'ship' })
+    options[12] = seed % 2 ? 'ship' : 'line'
+  }
+  const g = plus ? secondWatch(original)! : original,
     t = g.tale!,
     random = dice(seed)
   let retries = 0

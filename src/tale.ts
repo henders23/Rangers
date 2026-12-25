@@ -229,7 +229,7 @@ const side: Record<string, Job> = {
   'tale-haul': {
     ...base, id: 'tale-haul', title: 'Odds and Ends', location: 'A hulk past the lane', reward: 150, who: Dutch, kind: 'When you’re broke', art: 'scene-heir',
     ask: 'There’s a hulk out past the lane with a good power cell in it. It’s not much. We’re not much.',
-    briefing: 'Find the power cell at the gold marker and carry it back to the green airlock. The hulk’s old drones are still doing their rounds.',
+    briefing: 'Find the power cell at the gold marker and carry it back to the green airlock. The cargo grates will buckle. Shore them up or come back along the upper deck.',
     minds: [Hask, 'We have become the people we used to shoot at.'], gain: 'A little money. This one’s always here when you’re short.',
     report: 'One power cell, slightly foxed. Munoz says it’ll run the kettle.',
   },
@@ -465,7 +465,7 @@ export function land(g: Campaign, id: string, going = party(g, id)): Tactical {
     foes.forEach((u, i) => {
       u.body = (['human', 'veyri', 'drone'] as const)[i % 3]
       u.husk = true
-      u.intel = 'Black-glass Husk. Shatters on death, dealing 1 shard damage to unbraced adjacent units.'
+      u.intel = 'Black-glass Husk. Shatters on death, 3 damage to adjacent Husks, 1 to everyone else. Brace to block the chain.'
     })
   }
   // Living opponents without a nearby officer will drop their weapons if hurt badly enough.
@@ -535,6 +535,31 @@ export function land(g: Campaign, id: string, going = party(g, id)): Tactical {
     t.detail = detail(watch, id, g.tale!.mission)
     t.detail.quarrel = carried(g, t.units.filter((u) => !u.hostile).map((u) => u.id))
     t.detail.reserve = Math.min(t.holding ? (t.detail.support ? 3 : 2) : 4, Math.floor((g.hull - 1) / 5))
+    if (watch.inheritance) {
+      if (watch.inheritance === 'ship') t.meds++
+      else if (story[id]) t.units[0].ap++
+      if (id === 'tale-docks') {
+        const first = t.objective
+        t.objective = t.recorder
+        t.recorder = first
+        t.log = 'Second watch · The far clamp is locked. Cut the port clamp first. Send someone else towards the flour store.'
+      }
+      if (id === 'tale-hall') {
+        const veteran = foes.find(e => e.leader)
+        if (veteran) {
+          veteran.name = 'Old Iron'
+          veteran.intel = 'Veteran Cantor. Can hook a Ranger on consecutive turns. Pin him or brace.'
+          veteran.hp = veteran.max += 3
+          t.detail.veteran = true
+          t.log = 'Old Iron knows the drill. While he stands, the Krell can drag somebody every round.'
+        }
+      }
+      if (id === 'tale-hull') {
+        t.recorder = t.objective
+        t.objective = (t.landSeed % 2 ? 11 - 8 : 8) * 16 + 8
+        t.log = 'Second watch · Cut the feed at the gold console downstairs, then retrieve the black box upstairs.'
+      }
+    }
     prepare(g, t, id)
     if (watch.upgrades.includes(1) || watch.boats.includes(0)) t.meds++
     const tries = g.losses[id] ?? 0
@@ -594,7 +619,17 @@ function pay(g: Campaign, sum: number) {
 // back at the last one with the ship patched and everybody on their feet.
 export function comeHome(g: Campaign, id: string, won: boolean, from: { battle?: Battle; tactical?: Tactical }) {
   const t = g.tale!, m = jobById(id), onStory = !!story[id]
-  if (from.battle) g.hull = Math.min(maxHull(g), Math.max(won ? 1 : 40, hullLeft(from.battle)))
+  if (from.battle) {
+    const before = g.hull
+    g.hull = Math.min(maxHull(g), Math.max(won ? 1 : 40, hullLeft(from.battle)))
+    if (t.watch && before - g.hull >= 15) {
+      const scars = t.watch.patches ??= []
+      const old = scars.find(p => p.mission === t.mission)
+      const patch = { mission: t.mission, hull: before - g.hull, job: id }
+      if (!old) scars.push(patch)
+      else if (old.hull < patch.hull) Object.assign(old, patch)
+    }
+  }
   // Nobody gets better, or a day older, for being stopped on the way.
   if (id === ambush) {
     if (t.watch)

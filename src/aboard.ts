@@ -281,7 +281,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
     const all = boarders(t)
     return page('fin', shot(image('the-end'), head('The end') + cap(`Thirty-five went in. ${t.lost.length ? ['', 'Thirty-four', 'Thirty-three', 'Thirty-two'][t.lost.length] : 'Thirty-five'} came out.`, 'low'), 'big') +
       `<div class="cast">${[...all, Sira, Juno].map((i) => `<figure class="${t.lost.includes(i) ? 'gone' : ''}">${mug(i)}<figcaption>${profiles[i].name}</figcaption></figure>`).join('')}</div>` +
-      foot('', btn('sb:book','Your comic','go') + btn('t-again', 'Read the ending again', 'plain') + btn('titleScreen', 'Back to the start', 'go')), false)
+      foot(t.watch?.inheritance ? 'Second watch' : 'New Game Plus unlocked on the title screen', btn('sb:book','Your comic','go') + btn('t-again', 'Read the ending again', 'plain') + btn('titleScreen', 'Back to the start', 'go')), false)
   }
   if (t.news) return news()
   if (t.mission === last && t.step === 'home') return end()

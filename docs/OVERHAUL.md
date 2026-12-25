@@ -116,7 +116,7 @@ Status, item 2, the crossing on the moonlet. Rules are in `src/wagons.ts`, and a
 - The free squad looks ahead and the running one doesn't, so some of that gap is planning rather than wagons.
 - Uncertainty: nobody has played it by hand. Red stripes, yellow and blue movement tiles and rings are a lot of marks on one screen.
 
-Status of item 4: the machine pair is in. Rules are in `src/spotting.ts`. A Sentinel marks a Ranger and a Marksman or Titan fires on the mark at the end of the turn. Pin or kill either one, or break either line, to stop it. Moving within sight does not. Bracing halves the damage. Both machines must be visible to the squad when the mark is made, and they rest a round between marks except on Coyote. On machine decks this replaces the generic targeted shot. Story has neither. Pirate feints, alien displacement and the glass chain reaction are still to do.
+Status of item 4: the machine pair is in. Rules are in `src/spotting.ts`. A Sentinel marks a Ranger and a Marksman or Titan fires on the mark at the end of the turn. Pin or kill either one, or break either line, to stop it. Moving within sight does not. Bracing halves the damage. Both machines must be visible to the squad when the mark is made, and they rest a round between marks except on Coyote. On machine decks this replaces the generic targeted shot. Story has neither. See the second watch update below for raider retreats, Krell hooks and glass chains.
 
 Status of item 3: every shot now records what it landed on (body, armour, cover or nothing) and the damage dealt, once, as the rules resolve it. Rules are in `src/impact.ts`. The words, sparks, sound, tracer and camera all read that record. "Hit cover" appears only when the shot would have hit without the cover. The action camera has three settings: Key moments (the new default, for kills, grenades and signature moves), Every shot and Off. Simulated fights are identical to the previous build. The sound mix has not been checked by ear. With reduced motion, results appear in the text line only.
 
@@ -244,13 +244,13 @@ The most convincing work connects decisions across missions. Saving workers chan
 | 1. Artwork | Rows 1–13 and 93 are wired in. Split [the next batch](../art/BRIEF.md) by row number, starting with 14. Use separate branches and keep the original filenames for redraws. Check rescue counts, Crane’s fate and an ending with losses using tests/artwork.test.ts. |
 | 2. Set pieces | All six encounters exist. Try playing the moonlet and Ring-City without opening tooltips. Check whether a new player can predict the danger and spot the alternative route. |
 | 3. Combat | The landing cue and camera choices are strong. This pass replaces the overhead beam with muzzle, tracer and impact effects, corrects actual HP feedback and applies Loader armour once. Check readability at low frame rates and listen to the mix. |
-| 4. Factions | Retained the Sentinel and gun pair, including both interruptible sight lines. The other factions still need equally distinct choices. Try a pirate feint next, with a visible retreat path that can be cut off. |
+| 4. Factions | Retained the Sentinel and gun pair, including both interruptible sight lines. The new attacks are described below. Check whether players spot the marked destination before their first encounter. |
 | 5. Bonds | A rescue can pay off at the reunion, in battle and in the ending. Skipping the argument used to invent a conversation later. This pass fixes that path and adds individual appeals for nine more crew. |
 | 6. Ship | The room roster now knows who is absent. Test whether first-time players discover the cutaway and return to their job without help. The bunks still need a dedicated illustration. |
 | 7. Adjuster | Earlier encounters affect the offer and chase. Check whether players can identify which tactic caused her equipment change before the next shot. |
 | 8. Dilemmas | Two distress calls and delayed payoffs meet the initial brief. Play a run that deliberately refuses both and check that the costs felt fair. |
 | 9. Finale | The rescue and promise payoffs work. The fully supported win rates above suggest a risk of a foregone conclusion. Watch human decisions before weakening earned advantages. |
-| 10. New Game Plus | Still open. Prototype separate checkpoints and recovery from interrupted writes before building extra scenarios. |
+| 10. New Game Plus | Second watch is playable from the title screen after either ending. Keep the original and second saves independent. |
 
 ### Artwork register for this pass
 
@@ -263,3 +263,20 @@ The most convincing work connects decisions across missions. Saving workers chan
 Rechecked the log with staged saves at 1280 × 720 and 1920 × 1080. The original fixed height cut off the ramp and the lower gantry. The log now uses a 16 by 9 frame. Old rescue and retreat entries select the new art at display time without rewriting saves.
 
 On the Captain continuity route, all 40 seeds reached home after Mission 12 with 100 retries in total and a worst case of six. The script bypasses travel and follows scripted decisions. These checks establish progression on that route. They leave first-time comprehension, sound and enjoyment for human testing.
+
+## Second watch and crew consequences
+
+Based on e6c8c91. Continue development on `coyotes/living-campaign`. Coordinate edits to the shared turn loop, ship screens and checkpoint handlers.
+
+- **Combat.** On Captain and Coyote, human raiders can fire and retreat into overwatch. Krell can pull a Ranger one tile and cancel their overwatch. Both replace an ordinary targeted attack. The line and stripes show the planned move. Pin the attacker, brace, step away or block the destination. A broken move costs the enemy its action. See `src/manoeuvres.ts`.
+- **Decks.** The power cell on Odds and Ends and the seal on The Other Half trigger collapses. There is a longer way around each. Shooting a brittle Husk can now shatter a group. Check the projected shard damage on a lethal target and brace nearby allies. Test visibility on a crowded deck.
+- **Crew.** In Ship plan → Mess and bunks, select a bonded Ranger and choose Cover. One order can be active. Deploy both and stay within two tiles with line of sight. The protector needs at least 4 HP and spends 3 to leave their friend on 1 HP. The order expires when used. A broken rescue promise suspends trust with Brack and costs the disappointed friend 5 aim within three tiles of him until one helps the other.
+- **Ship.** Inspect numbered plates above the mess table for Munoz’s notes. The largest hull loss of at least 15 points per mission survives repairs. The most recent protection appears at both bunks, and the log records each intervention. The dedicated bunk illustration remains open.
+- **Replay.** Finish either route and choose New Game Plus. The second watch has a new seed, Sergeant Brack, Dutch, Moth and Teller, and the first surviving bond among available starting personnel. Losing Kestrel grants a dressing on each landing. Saving her grants Brack an extra starting action on story decks. Cut the power feed before taking the black box. Halfway reverses the clamps. Old Iron commands the War-Hall. This reuses the twelve-mission story.
+- **Storage.** The first save stays at `kestrel9-v1`. The second uses `kestrel9-v1-second` and keeps the last valid state in `kestrel9-v1-second-previous`. Each has its own interrupted-sortie flag. See `src/secondWatch.ts` and `tests/living.test.ts`.
+
+### Evaluation
+
+The initial cargo collapse stranded all four ordinary squad simulations. Moving the break to the upper grates restored a route. The new tests check every remaining tile in both deck orientations. Browser checks used staged saves for cancellation, starting and reloading the second watch, returning to the original ending, inspecting a plate and saving a cover order.
+
+All 40 Captain runs of `node scripts/continuity.ts 40` reached home, averaging 2.08 retries with a maximum of 5 on seed 24. All 20 runs of `node scripts/continuity.ts 20 --second` reached home, averaging 2.25 retries with a maximum of 7 on seed 19. The latter alternates inherited endings and takes the opposite route at the end. Both scripts bypass travel. Ask human players to try seed 19 and report whether the second clamp or the veteran is the point they would change. These runs test completion, not enjoyment.

@@ -1,3 +1,5 @@
+import { finished, readSlot, secondKey, secondWatch, slot, writeSlot } from './secondWatch.ts'
+import { chain, threat } from './manoeuvres.ts'
 import { sceneAlt } from './sceneArt.ts'
 import { furnace } from './tactics.ts'
 import { call, calling, letter, price, readLetter } from './distress.ts'
@@ -142,7 +144,7 @@ import {
   type Unit,
   type Tactical,
 } from './tactics.ts'
-import { decodeCheckpoint } from './save.ts'
+import { pledge } from './shipMemory.ts'
 import { eligible } from './roster.ts'
 import { mortarPower, ranged, pinPower, splash } from './tactics.ts'
 import { plightStakes, terms, ransom } from './conduct.ts'
@@ -196,9 +198,9 @@ function specialPage() {
 }
 let place = ashore()
 let lastLeaf = ''
-function savedTale() {
+function savedTale(key = taleKey) {
   try {
-    const saved = decodeCheckpoint(localStorage.getItem(taleKey))
+    const saved = readSlot(localStorage, key)
     return saved?.tale ? saved : undefined
   } catch {
     /* Storage may be unavailable in private mode. */
@@ -220,7 +222,7 @@ function begin(saved?: Campaign) {
   selectedRanger = 0
   let cut = false
   try {
-    cut = !!localStorage.getItem(taleKey + '-out')
+    cut = !!localStorage.getItem(slot(g) + '-out')
   } catch {}
   save()
   render()
@@ -389,10 +391,10 @@ function save() {
   // Browsing the title menu must not create or replace a campaign.
   if (stage === 'title') return
   try {
-    localStorage.setItem(taleKey, JSON.stringify(g))
+    writeSlot(localStorage, g)
     // The save is from before you launched. This is how the next session knows.
-    if (battle || (tactical && !tactical.drill && !tactical.settled)) localStorage.setItem(taleKey + '-out', mission.title)
-    else localStorage.removeItem(taleKey + '-out')
+    if (battle || (tactical && !tactical.drill && !tactical.settled)) localStorage.setItem(slot(g) + '-out', mission.title)
+    else localStorage.removeItem(slot(g) + '-out')
   } catch {
     saving = false
     feedback('Storage unavailable. Progress lasts for this session.')
@@ -584,12 +586,13 @@ function warm(names: string[]) {
 let titled = false
 setTimeout(() => (titled = true), 3500)
 function titleScreen() {
-  const tale = savedTale()
+  const tale = savedTale(), second = savedTale(secondKey)
   return `<div class="sheet cover${tale ? ' saved' : ''}${titled ? ' seen' : ''}">
     <img src="${art('cover')}" alt="Brack leads Hask, Grist and Teller out of a burning wreck">
     <h1><span>The Coyotes</span> <b>of Kestrel <i>9</i></b></h1>
     <nav aria-label="Main menu">
     ${tale ? btn('coyotes', '<span>Continue<small>' + acts[tale.tale?.mission ?? 1].title + ' · Day ' + tale.day + '</small></span>', 'lead') : ''}
+    ${second ? btn('resumeSecond', 'Second watch · Continue · Day ' + second.day) : finished(tale) ? btn('second', 'New Game Plus') : ''}
     ${tale ? btn('coyotesNew', 'Start new campaign') : btn('coyotes', '<span>Start new<br>campaign</span>', 'lead')}
     ${btn('training', '<span>Training' + (tale || (prefs.ship && prefs.squad) ? '' : '<small>Learn to fight, on foot and in the ship</small>') + '</span>')}
     ${btn('settings', 'Settings')}
@@ -666,10 +669,19 @@ function modal() {
       )
     case 'mode':
       return title('Choose your watch','New campaign')+modes.map((label,i)=>btn('watchMode:'+i,'<span>'+label+'<small>'+['Forgiving fights. No adaptive armour or captivity.','Adaptive enemies, rescue missions and a 50 CR defeat cost.','Tighter timing, stronger enemies and a 120 CR defeat cost.'][i]+'</small></span>',i===1?'primary full told':'secondary full told')).join('')+btn('','Cancel','secondary full')
+    case 'second': {
+      const previous = savedTale()
+      if (!previous || !finished(previous)) return btn('', 'Cancel')
+      return title('Second watch', 'New Game Plus') +
+        '<p>Brack starts as Sergeant with Dutch, Moth and Teller. Cut the power feed before taking the black box. The first surviving bond among the starting crew carries over. Money, equipment and injuries reset. Halfway’s clamps release in reverse order. A veteran Cantor commands the War-Hall.</p><p>' +
+        (previous.tale!.heart === 'ship' ? 'The evacuation taught Munoz to pack an extra dressing for every boarding.' : 'Brack gets an extra opening action on story decks.') +
+        '</p><p>Same difficulty. Separate save. Your first ending and flight log stay here.</p>' +
+        btn('beginSecond', 'Take the second watch', 'primary full') + btn('', 'Cancel', 'secondary full')
+    }
     case 'afresh':
       return (
         title('Start new campaign?', 'The Coyotes') +
-        '<p class="warning">This replaces your saved campaign.</p>' +
+        (savedTale(secondKey) ? '<p class="warning">This replaces the original campaign. Your second watch is safe.</p>' : '<p class="warning">This replaces your saved campaign.</p>') +
         btn('coyotesAgain', 'Start new campaign ' + icon(ArrowRight), 'primary full') +
         btn('', 'Cancel', 'secondary full')
       )
@@ -1334,7 +1346,8 @@ function renderTactics(t: Tactical) {
   const fetch = mission.id === 'breakout' ? t.casualty : deckPlan(t)?.fetch,
     twice = deckPlan(t)?.twice
   const cargo = fetch ? Package : HeartPulse
-  const raidGoal = lean && t.fuse ? 'Stay alive' : (carrying||mission.id==='breakout' ? undefined : deckPlan(t)?.goal) ?? (t.plan === 'ninth' ? 'Reach Tolliver' : t.raid === 'sabotage' ? (twice?.goal ?? 'Disable relay') + ' ' + (t.recorder >= 0 ? '1' : '2') + '/2'
+  const lock = t.extraction && t.recorder >= 0 && t.detail?.id === 'tale-hull'
+  const raidGoal = lock ? 'Cut power downstairs' : lean && t.fuse ? 'Stay alive' : (carrying||mission.id==='breakout' ? undefined : deckPlan(t)?.goal) ?? (t.plan === 'ninth' ? 'Reach Tolliver' : t.raid === 'sabotage' ? (twice?.goal ?? 'Disable relay') + ' ' + (t.recorder >= 0 ? '1' : '2') + '/2'
     : t.raid === 'hunt' ? 'Kill the Captain'
     : t.raid === 'hostage' ? (fetch ? (carrying ? 'Back to the airlock' : 'Get ' + fetch) : carrying ? 'Extract hostage' : 'Free hostage') : '')
   const casualty = t.casualty.replace('the ', '')
@@ -1356,7 +1369,7 @@ function renderTactics(t: Tactical) {
   if (t.log && history.at(-1) !== t.log) history.push(t.log)
   if (history.length > 9) history.shift()
   const incoming = t.units.filter(v => v.inbound).length
-  const raidHelp = t.fuse ? (twice?.then ?? 'The line blows in') + ' ' + (t.fuse - t.round) + (t.fuse - t.round > 1 ? ' rounds' : ' round') + '. Stay alive.'
+  const raidHelp = lock ? 'Use the gold console downstairs before collecting the black box upstairs.' : t.fuse ? (twice?.then ?? 'The line blows in') + ' ' + (t.fuse - t.round) + (t.fuse - t.round > 1 ? ' rounds' : ' round') + '. Stay alive.'
     : t.plan === 'ninth' ? 'The ★ man upstairs is Tolliver’s bodyguard. Go through him before the launch leaves.'
     : chasing(t) ? 'Crane’s running for her launch, on the red striped tile upstairs. Hurt her badly, then pin her or stand in her way, and she’ll give up.'
     : deckPlan(t)?.leaves ? deckPlan(t)!.goal + ' on the upper deck. Look for the ★.'
@@ -1386,7 +1399,7 @@ function renderTactics(t: Tactical) {
   const waiting = !living(t, true).length && incoming && t.objective < 0
     ? '<b class="gold">Quiet. ' + incoming + ' more are on the way.</b> Get into cover, set overwatch and end the turn. ' : ''
   const lesson = waiting || (t.round === 1 ? 'Click blue tiles to move and red targets to shoot. ' : '')
-  const buttonText = t.raid ? (t.extraction ? (carrying ? 'Extract' : deckPlan(t)?.press ?? (fetch ? 'Take ' + fetch : 'Free hostage')) : twice?.press ?? deckPlan(t)?.press ?? 'Disable relay') : operation || (t.extraction ? (carrying ? 'Extract' : 'Pick up') : t.drill ? 'Use console' : 'Seize bridge')
+  const buttonText = lock ? 'Cut power' : t.raid ? (t.extraction ? (carrying ? 'Extract' : deckPlan(t)?.press ?? (fetch ? 'Take ' + fetch : 'Free hostage')) : twice?.press ?? deckPlan(t)?.press ?? 'Disable relay') : operation || (t.extraction ? (carrying ? 'Extract' : 'Pick up') : t.drill ? 'Use console' : 'Seize bridge')
   const aid = t.side && !aimMode && nearAid(t) ? callFor(t.side.id) : undefined
   const u = active(t),
     options = u.ap ? moves(t, u) : [], runs = lean ? dashes(t, u) : []
@@ -1464,6 +1477,7 @@ function renderTactics(t: Tactical) {
   const fall = collapse(t)
   const kit = kitThreat(t), claim = new Set(kit && !kit.stopped ? kit.cells : [])
   const pair = pairThreat(t), duo = pair && !pair.stopped ? pair : undefined
+  const trick = threat(t)
   const shelled = new Set(ranged(t) ? splash(t, t.mortar) : [])
   const eye = ranged(t) ? t.units[t.spotter] : undefined
   const spotter = eye?.hp && !eye.yielded && spotted(t, eye.pos) ? eye : undefined
@@ -1542,6 +1556,7 @@ function renderTactics(t: Tactical) {
           ? `<span class="yielded">${v.bound ? 'Prisoner' : 'Hands up'}</span>`
           : v
           ? `<span style="--hp:${100 * v.hp / v.max}%">${hazard ? icon(Zap) : ''}${v.hostile ? (v.suppressed ? icon(Zap) : v.leader ? '<i class="gold">★</i>' : '') + '<em>' + (v.role === adjuster ? 'Crane' + (t.crane?.kit ? ' · ' + (t.crane.smoke >= t.round ? 'In smoke' : kitNames[t.crane.kit]) : '') : t.green === 'Docker' ? 'Docker' : t.crew?.[v.role] ?? v.role) + '</em>' : ''}${v === spotter || v === duo?.mark ? icon(Crosshair) : ''}${v.watch ? icon(Eye) : ''}${v.id >= 0 && t.carrier === v.id ? icon(cargo) : ''}${v.hp} ${flank ? icon(ArrowUpRight) : covered(t, p) || v.guard ? icon(Shield) : ''}${special ? icon(Crosshair) : v.hostile && u.ap ? '<b>' + (lean ? '' : shot ? shot + '%' : !visible(t, u.pos, v.pos) ? 'No line' : 'Too far') + '</b>' : ''}</span>`
+          : trick && !trick.stopped && trick.to === p ? icon(Crosshair)
           : generator || hazard ? icon(Zap)
           : entry ? icon(Swords)
           : tank ? icon(Flame)
@@ -1577,7 +1592,7 @@ function renderTactics(t: Tactical) {
           (special ? ' special' : '') +
           (v && v === marked ? ' marked' : '') +
           (runs.includes(p) ? ' run' : '') +
-          (burn?.hot.has(p) || fall?.cells.includes(p) || claim.has(p) ? ' venting' : '') +
+          (burn?.hot.has(p) || fall?.cells.includes(p) || claim.has(p) || (trick && !trick.stopped && trick.to === p) ? ' venting' : '') +
           (p === t.crane?.launch ? ' launch' : '') +
           (shelled.has(p) ? ' shelled' : '') +
           (v && (v === spotter || v === duo?.eye || v === duo?.gun) ? ' spotter' : '') +
@@ -1587,7 +1602,7 @@ function renderTactics(t: Tactical) {
           (opensFlank ? ' opportunity' : '') +
           (v === u ? ' chosen' : ''),
         aimMode ? !special : v?.yielded ? !canTake(t, v) : (v ? (v.hostile ? !shot : !v.ap) : !options.includes(p) && !runs.includes(p)),
-        [label, burn?.hot.has(p) && 'Furnace · brace or leave by turn end', fall?.cells.includes(p) && 'Falls ' + (fall.now ? 'when the turn ends' : 'at the end of next round') + ' · −' + (v?.guard ? 0 : fall.damage) + ' HP and thrown clear', p === t.crane?.launch && 'Crane’s launch · If she gets here she’s gone', claim.has(p) && !!kit && (kit.kit === 'coat' ? 'Next to Crane’s coat' : 'Crane’s grenade') + ' · −' + (v?.guard ? Math.ceil(kit.damage / 2) : kit.damage) + ' HP at turn end', t.field?.gone.includes(p) && 'Open to space · No way across', v === spotter && !!v && 'Aiming the mortar', !!duo && v === duo.eye && 'Marking ' + duo.mark.name + ' · Pin it, kill it or get out of its sight', !!duo && v === duo.gun && 'Firing on the mark at turn end', !!duo && v === duo.mark && 'Marked · −' + duo.damage + ' HP at turn end', shelled.has(p) && 'Mortar · −' + (v?.guard ? Math.ceil(mortarPower(t) / 2) : mortarPower(t)) + ' HP when the turn ends', hazard && 'Live conduit · −' + shockDamage + ' HP at round end', stairs && 'Stairs',
+        [label, trick?.to === p && trick.text, v?.husk && 'Shatters · 3 to adjacent Husks, 1 to others · brace to block', burn?.hot.has(p) && 'Furnace · brace or leave by turn end', fall?.cells.includes(p) && 'Falls ' + (fall.now ? 'when the turn ends' : 'at the end of next round') + ' · −' + (v?.guard ? 0 : fall.damage) + ' HP and thrown clear', p === t.crane?.launch && 'Crane’s launch · If she gets here she’s gone', claim.has(p) && !!kit && (kit.kit === 'coat' ? 'Next to Crane’s coat' : 'Crane’s grenade') + ' · −' + (v?.guard ? Math.ceil(kit.damage / 2) : kit.damage) + ' HP at turn end', t.field?.gone.includes(p) && 'Open to space · No way across', v === spotter && !!v && 'Aiming the mortar', !!duo && v === duo.eye && 'Marking ' + duo.mark.name + ' · Pin it, kill it or get out of its sight', !!duo && v === duo.gun && 'Firing on the mark at turn end', !!duo && v === duo.mark && 'Marked · −' + duo.damage + ' HP at turn end', shelled.has(p) && 'Mortar · −' + (v?.guard ? Math.ceil(mortarPower(t) / 2) : mortarPower(t)) + ' HP when the turn ends', hazard && 'Live conduit · −' + shockDamage + ' HP at round end', stairs && 'Stairs',
           generator && 'Generator · Use Break cover to cut power', entry && 'Reinforcement entry'].filter(Boolean).join(' · '),
         camera.tileStyle(p, !!v),
       )
@@ -1737,6 +1752,11 @@ function drawTrail() {
   let lines = '', shields = ''
   // Who's marking, who's firing, and at whom. Always on show, because it's this turn's problem.
   const duo = pairThreat(t)
+  const trick = threat(t)
+  if (trick && !trick.stopped) {
+    const points = trick.kind === 'hook' ? [trick.from, trick.mark, trick.to] : [trick.mark, trick.from, trick.to]
+    board.insertAdjacentHTML('beforeend', `<svg class="trail duo" viewBox="0 0 100 100" preserveAspectRatio="none">${line(points.map(chest), 'gun')}</svg>`)
+  }
   if (duo && !duo.stopped)
     board.insertAdjacentHTML('beforeend', `<svg class="trail duo" viewBox="0 0 100 100" preserveAspectRatio="none">${line([duo.eye.pos, duo.mark.pos].map(chest), 'eye')}${line([duo.gun.pos, duo.mark.pos].map(chest), 'gun')}</svg>`)
   const foe = eyed >= 0 && u.ap && t.units[eyed]?.hp && targets(t, sighted(aimMode) ? aimMode : 'shoot').includes(eyed) ? t.units[eyed] : undefined
@@ -1771,7 +1791,13 @@ function drawTrail() {
   if (foe) {
     const { x, y } = dot(tileX(foe.pos, t.field), heightAt(t.field, foe.pos) + 2.3, tileZ(foe.pos, t.field))
     const sure = aimMode === 'melee' || aimMode === 'suppress', harm = aimMode === 'melee' ? meleePower(u) : aimMode === 'suppress' ? pinPower(u) : shotDamage(t, u, foe)
-    shields = `<div class="shotCard${y < 24 ? ' under' : ''}" style="left:${Math.max(9, Math.min(91, x))}%;top:${y < 24 ? camera.project(tileX(foe.pos, t.field), heightAt(t.field, foe.pos), tileZ(foe.pos, t.field)).y : y}%"><b>${sure ? 'Sure' : chance(t, u, foe) + '%'}</b><span>${aimMode === 'suppress' ? 'Pins them' : harm + ' damage'}<small>${harm >= foe.hp ? 'Would kill' : 'They’ve got ' + foe.hp}</small></span></div>`
+    shields = `<div class="shotCard${y < 24 ? ' under' : ''}" style="left:${Math.max(9, Math.min(91, x))}%;top:${y < 24 ? camera.project(tileX(foe.pos, t.field), heightAt(t.field, foe.pos), tileZ(foe.pos, t.field)).y : y}%"><b>${sure ? 'Sure' : chance(t, u, foe) + '%'}</b><span>${aimMode === 'suppress' ? 'Pins them' : harm + ' damage'}<small>${harm >= foe.hp ? foe.husk ? 'Shatters on kill' : 'Would kill' : 'They’ve got ' + foe.hp}</small></span></div>`
+    if (foe.husk && harm >= foe.hp) {
+      for (const [hit, shards] of chain(t, foe)) {
+        const at = chest(hit.pos)
+        shields += `<i class="stop glassHit" style="left:${at.x}%;top:${at.y}%">−${Math.min(hit.hp, shards)}</i>`
+      }
+    }
   }
   if (lines) board.insertAdjacentHTML('beforeend', `<svg class="trail" viewBox="0 0 100 100" preserveAspectRatio="none">${lines}</svg>${shields}`)
 }
@@ -2180,6 +2206,20 @@ function command(id: string) {
   }
   if (stage) {
     switch (cmd) {
+      case 'resumeSecond': {
+        const second = savedTale(secondKey)
+        if (second) begin(second)
+        return
+      }
+      case 'beginSecond': {
+        const previous = savedTale()
+        if (panel !== 'second' || !previous || savedTale(secondKey)) return
+        const second = secondWatch(previous)
+        if (!second) return
+        try { writeSlot(localStorage, second) }
+        catch { feedback('Could not save the second watch. Your original campaign is safe.'); return }
+        return begin(second)
+      }
       case 'coyotes': {
         const saved = savedTale()
         if (saved) return begin(saved)
@@ -2228,6 +2268,8 @@ function command(id: string) {
         }
         screen = arg === 'close' ? '' : arg
       }
+      if (cmd === 'pledge' && /^quarters-\d+$/.test(screen) && pledge(g, Number(screen.slice(9)), i))
+        feedback(m.pledge ? 'Cover arranged · deploy both friends together' : 'Standing down')
       if((cmd==='pass'||cmd==='lift')&&screen==='bond'&&commitPromise(g,i,cmd)){
         screen=''
         feedback(cmd==='lift'?'Promise made · Go back':'Promise made · Two taps')

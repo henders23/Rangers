@@ -426,3 +426,7 @@
 .still .sheet * {
   animation: none !important;
 }
+
+.cover nav:has([data-act="second"], [data-act="resumeSecond"]) {
+  top: calc(var(--u) * 326);
+}

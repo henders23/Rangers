@@ -211,6 +211,7 @@ export const setPieces = {
   haul: {
     mode: 'hostage', title: 'Odds and Ends', name: 'Derelict hauler', site: 'wreck', force: 'security',
     reward: 0, upper: 11, stairs: [5], briefing: '', report: '',
+    weak: { name: 'Cargo grates', cause: 'lifting the cell', by: 5, tiles: [[12,5],[13,5]] },
     fetch: 'the power cell', tier: 0.4, alone: true,
     rows: [
       '....#.....#.....',
@@ -851,6 +852,7 @@ export const setPieces = {
   seal: {
     mode: 'hostage', title: 'The Other Half', name: 'The Grave Oath', site: 'wreck', force: 'veyri',
     reward: 0, upper: 10, stairs: [2, 8], briefing: '', report: '',
+    weak: { name: 'Glass ribs', cause: 'taking the seal', by: 6, tiles: [[4,7],[5,7],[6,7],[7,7]] },
     goal: 'Find the seal', press: 'Take the seal', fetch: 'the seal', crew: { Blade: 'Husk', Cantor: 'Husk, humming', Seeker: 'Husk with a rifle' }, tier: 2.4, drift: true,
     rows: [
       '..C..#....#....e',

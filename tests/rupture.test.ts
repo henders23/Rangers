@@ -158,6 +158,6 @@ function pull2(t: Tactical) {
   assert.equal(t.rupture!.state, 'gone')
 }
 
-test('no other deck has one', () => {
-  for (const id of Object.keys(decks)) assert.equal(!!land(newTale(1, 'Captain'), id).rupture, id === 'tale-city', id)
+test('only the three marked decks have a collapse', () => {
+  for (const id of Object.keys(decks)) assert.equal(!!land(newTale(1, 'Captain'), id).rupture, ['tale-city','tale-seal','tale-haul'].includes(id), id)
 })
