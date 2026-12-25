@@ -1,4 +1,5 @@
 import { furnace } from './tactics.ts'
+import { pairStopped, pairThreat } from './spotting.ts'
 import { collapse } from './rupture.ts'
 import { offWatch,commitPromise } from './offwatch.ts'
 import { captain, parts, modes, manifest, record, type Mode } from './watch.ts'
@@ -1441,6 +1442,7 @@ function renderTactics(t: Tactical) {
     : 'Dark tiles hide contacts. Amber doors cost 1 AP. White-edged decks are raised and give +12 aim downhill. ↗ marks a flanking shot.'
   const burn = furnace(t)
   const fall = collapse(t)
+  const pair = pairThreat(t), duo = pair && !pair.stopped ? pair : undefined
   const shelled = new Set(ranged(t) ? splash(t, t.mortar) : [])
   const eye = ranged(t) ? t.units[t.spotter] : undefined
   const spotter = eye?.hp && !eye.yielded && spotted(t, eye.pos) ? eye : undefined
@@ -1509,7 +1511,7 @@ function renderTactics(t: Tactical) {
         v?.yielded
           ? `<span class="yielded">${v.bound ? 'Prisoner' : 'Hands up'}</span>`
           : v
-          ? `<span style="--hp:${100 * v.hp / v.max}%">${hazard ? icon(Zap) : ''}${v.hostile ? (v.suppressed ? icon(Zap) : v.leader ? '<i class="gold">★</i>' : '') + '<em>' + (v.role === adjuster ? 'Crane' : t.green === 'Docker' ? 'Docker' : t.crew?.[v.role] ?? v.role) + '</em>' : ''}${v === spotter ? icon(Crosshair) : ''}${v.watch ? icon(Eye) : ''}${v.id >= 0 && t.carrier === v.id ? icon(cargo) : ''}${v.hp} ${flank ? icon(ArrowUpRight) : covered(t, p) || v.guard ? icon(Shield) : ''}${special ? icon(Crosshair) : v.hostile && u.ap ? '<b>' + (lean ? '' : shot ? shot + '%' : !visible(t, u.pos, v.pos) ? 'No line' : 'Too far') + '</b>' : ''}</span>`
+          ? `<span style="--hp:${100 * v.hp / v.max}%">${hazard ? icon(Zap) : ''}${v.hostile ? (v.suppressed ? icon(Zap) : v.leader ? '<i class="gold">★</i>' : '') + '<em>' + (v.role === adjuster ? 'Crane' : t.green === 'Docker' ? 'Docker' : t.crew?.[v.role] ?? v.role) + '</em>' : ''}${v === spotter || v === duo?.mark ? icon(Crosshair) : ''}${v.watch ? icon(Eye) : ''}${v.id >= 0 && t.carrier === v.id ? icon(cargo) : ''}${v.hp} ${flank ? icon(ArrowUpRight) : covered(t, p) || v.guard ? icon(Shield) : ''}${special ? icon(Crosshair) : v.hostile && u.ap ? '<b>' + (lean ? '' : shot ? shot + '%' : !visible(t, u.pos, v.pos) ? 'No line' : 'Too far') + '</b>' : ''}</span>`
           : generator || hazard ? icon(Zap)
           : entry ? icon(Swords)
           : tank ? icon(Flame)
@@ -1544,13 +1546,14 @@ function renderTactics(t: Tactical) {
           (runs.includes(p) ? ' run' : '') +
           (burn?.hot.has(p) || fall?.cells.includes(p) ? ' venting' : '') +
           (shelled.has(p) ? ' shelled' : '') +
-          (v && v === spotter ? ' spotter' : '') +
+          (v && (v === spotter || v === duo?.eye || v === duo?.gun) ? ' spotter' : '') +
+          (v && v === duo?.mark ? ' painted' : '') +
           (v?.suppressed ? ' pinned' : '') +
           (flank ? ' flanked' : '') +
           (opensFlank ? ' opportunity' : '') +
           (v === u ? ' chosen' : ''),
         aimMode ? !special : v?.yielded ? !canTake(t, v) : (v ? (v.hostile ? !shot : !v.ap) : !options.includes(p) && !runs.includes(p)),
-        [label, burn?.hot.has(p) && 'Furnace · brace or leave by turn end', fall?.cells.includes(p) && 'Falls ' + (fall.now ? 'when the turn ends' : 'at the end of next round') + ' · −' + (v?.guard ? 0 : fall.damage) + ' HP and thrown clear', t.field?.gone.includes(p) && 'Open to space · No way across', v === spotter && !!v && 'Aiming the mortar', shelled.has(p) && 'Mortar · −' + (v?.guard ? Math.ceil(mortarPower(t) / 2) : mortarPower(t)) + ' HP when the turn ends', hazard && 'Live conduit · −' + shockDamage + ' HP at round end', stairs && 'Stairs',
+        [label, burn?.hot.has(p) && 'Furnace · brace or leave by turn end', fall?.cells.includes(p) && 'Falls ' + (fall.now ? 'when the turn ends' : 'at the end of next round') + ' · −' + (v?.guard ? 0 : fall.damage) + ' HP and thrown clear', t.field?.gone.includes(p) && 'Open to space · No way across', v === spotter && !!v && 'Aiming the mortar', !!duo && v === duo.eye && 'Marking ' + duo.mark.name + ' · Pin it, kill it or get out of its sight', !!duo && v === duo.gun && 'Firing on the mark at turn end', !!duo && v === duo.mark && 'Marked · −' + duo.damage + ' HP at turn end', shelled.has(p) && 'Mortar · −' + (v?.guard ? Math.ceil(mortarPower(t) / 2) : mortarPower(t)) + ' HP when the turn ends', hazard && 'Live conduit · −' + shockDamage + ' HP at round end', stairs && 'Stairs',
           generator && 'Generator · Use Break cover to cut power', entry && 'Reinforcement entry'].filter(Boolean).join(' · '),
         camera.tileStyle(p, !!v),
       )
@@ -1657,7 +1660,8 @@ ui.addEventListener('pointerover', (e) => {
   const watching = foes.filter((v) => visible(t, v.pos, p) && distance(v.pos, p, t.field) <= v.range).length
   const line = document.createElement('div')
   line.className = 'scout'
-  line.textContent = 'From there: ' + [covered(t, p) ? 'in cover' : 'in the open', far ? 'takes both actions' : best?.[0] ? best[0] + '% on ' + best[1] : 'no shot', watching ? watching + ' of them can shoot you' : 'nobody you can see can shoot you'].join(' · ')
+  line.textContent = 'From there: ' + [covered(t, p) ? 'in cover' : 'in the open', far ? 'takes both actions' : best?.[0] ? best[0] + '% on ' + best[1] : 'no shot', watching ? watching + ' of them can shoot you' : 'nobody you can see can shoot you',
+    t.pair && t.units[t.pair.mark] === u && !pairStopped(t) ? pairStopped(t, p) ? 'off the mark' : 'still marked' : ''].filter(Boolean).join(' · ')
   old?.remove()
   ticker.append(line)
 })
@@ -1688,7 +1692,7 @@ function readOut(t: Tactical, board: Element, from: number) {
 const targeted = (act = '') => /^(shoot|ace|melee|suppress):\d/.test(act) ? Number(act.split(':')[1]) : -1
 function drawTrail() {
   const t = tactical, board = ui.querySelector('.lean .board')
-  board?.querySelectorAll('.trail, .side, .shotCard, .stop').forEach((el) => el.remove())
+  board?.querySelectorAll('.duo, .trail, .side, .shotCard, .stop').forEach((el) => el.remove())
   if (!t || !board || !t.field || film) return
   const walking = !aimMode && pointed >= 0
   readOut(t, board, walking ? pointed : active(t).pos)
@@ -1697,6 +1701,10 @@ function drawTrail() {
     `<polyline class="${cls}" points="${points.map((p) => p.x.toFixed(2) + ',' + p.y.toFixed(2)).join(' ')}"/>`
   const chest = (p: number) => dot(tileX(p, t.field), heightAt(t.field, p) + 1.1, tileZ(p, t.field))
   let lines = '', shields = ''
+  // Who's marking, who's firing, and at whom. Always on show, because it's this turn's problem.
+  const duo = pairThreat(t)
+  if (duo && !duo.stopped)
+    board.insertAdjacentHTML('beforeend', `<svg class="trail duo" viewBox="0 0 100 100" preserveAspectRatio="none">${line([duo.eye.pos, duo.mark.pos].map(chest), 'eye')}${line([duo.gun.pos, duo.mark.pos].map(chest), 'gun')}</svg>`)
   const foe = eyed >= 0 && u.ap && t.units[eyed]?.hp && targets(t, sighted(aimMode) ? aimMode : 'shoot').includes(eyed) ? t.units[eyed] : undefined
   const v = foe ?? (sighted(aimMode) ? t.units[aimTarget] : undefined)
   if (v) lines = line([u.pos, v.pos].map(chest), 'aim')

@@ -54,3 +54,11 @@ For a repeat check, run `npm run duel` followed by `python scripts/check-duel.py
 3. On one run, use Shore up from beside the stripes and walk back over them. On another, leave them and come back by the east stairs.
 4. End the last turn with one Ranger braced on the stripes and one unbraced. Both should land on solid deck and only the unbraced one should be hurt. Repeat with the key carrier.
 5. On a third run, wait downstairs. The stairs should start to go after round 5.
+
+## The machine spotter
+
+1. Open `/?fight=tale-carrier` or `/?fight=tale-forge` and get two or three machines in sight. A dotted purple line runs from the spotter to the marked Ranger and a red one from the gun.
+2. Point at a tile with the marked Ranger selected. The bottom line should say whether it gets them off the mark.
+3. On separate turns, suppress the spotter, kill the gun and step behind a bulkhead. The panel should say what broke the mark before the turn ends, and no shot should follow.
+4. Ignore one. The damage should match the panel, halved if the Ranger braced.
+5. Ask a first-time player how to stop it after they have seen it once.

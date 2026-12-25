@@ -1,5 +1,6 @@
 import type { Battle } from './battle.ts'
 import { adrift, living, spotted, type Tactical } from './tactics.ts'
+import { pairThreat } from './spotting.ts'
 import { failing } from './rupture.ts'
 import type { Beat } from './radio.ts'
 
@@ -62,6 +63,7 @@ export function deckNotice(t: Tactical, id: string, said: Set<string>, sighted: 
     ...down.map((u): [boolean, Notice] => [!!witness, ['fallen' + u.id, witness?.id ?? Brack, witness ? reactions[witness.id].fallen : '']]),
     [id === 'tale-hull' && t.round > 0 && sighted, ['sighted', Brack, 'There. Take the shot.']],
     [!!t.drift && !adrift(t), ['spin', Brack, 'Gravity goes next. Pick your spot.']],
+    [!!pairThreat(t) && !pairThreat(t)!.stopped, by('marked', Hask, 'The small one is marking for the big gun. Blind it.', 'The small one’s marking for the big gun. Pin it, or get out of its sight.')],
     [!!failing(t), by('failing', Yale, 'West stairs won’t last. Somebody shore them up, or come round by the east.', 'West stairs are going. Shore them up, or come round by the east.')],
     [t.wave > 0 && t.round >= t.wave && !inbound && foes.some((u) => spotted(t, u.pos)), by('wave', Hask, 'More of them. Naturally.', 'More of them. Of course there are.')],
     [mine.some((u) => t.log.includes(u.name + ' shocked')), by('shock', Teller, 'Stop standing on the cables.', 'Stay off the cables.')],

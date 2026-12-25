@@ -1,8 +1,9 @@
 import { begin } from '../src/wing.ts'
 import { aim, canDodge, evade, focus, gunOrder, locking, outcome, step, type Battle } from '../src/battle.ts'
+import { pairThreat } from '../src/spotting.ts'
 import { canShore } from '../src/rupture.ts'
 import { fieldCells, passable } from '../src/battlefield.ts'
-import { act, pairOrder, promiseOrders, active, adrift, canOpen, canSecure, canStrike, chance, covered, distance, doorClosed, endTurn, living, moves, result, spotted, type Tactical } from '../src/tactics.ts'
+import { act, canSuppress, pairOrder, promiseOrders, active, adrift, canOpen, canSecure, canStrike, chance, covered, distance, doorClosed, endTurn, living, moves, result, spotted, type Tactical } from '../src/tactics.ts'
 
 export function dice(seed: number) {
   let state = seed + 1
@@ -35,6 +36,11 @@ export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork 
       const before = u.ap
       if (teamwork && canShore(t)) {
         act(t, 'hold', 0, random)
+        continue
+      }
+      const duo = teamwork ? pairThreat(t) : undefined
+      if (duo && !duo.stopped && canSuppress(t, duo.eye)) {
+        act(t, 'suppress', t.units.indexOf(duo.eye), random)
         continue
       }
       const promise = teamwork && promiseOrders(t).find(p => p.kind === 'lift' || (!p.partner.ap && foes.some(v => chance(t, p.partner, v) >= 45)))

@@ -41,6 +41,8 @@ Match the ink, paper grain, heavy shadow, palette and faces in public/comic. Use
 
 Status: the west stairs in Mission 8 are the first one. Rules are in `src/rupture.ts`, and a plan opts in with `weak` in `src/operations.ts`. Pulling the grid key, or the end of round 5, starts the collapse. It falls at the end of the following round. The squad can shore it up for 1 AP from beside the stripes, run for it, or take the east stairs, which are eight tiles longer from the key. Enemies don't avoid the failing tiles, so they can be lured onto them. Simulated win rates match the previous build on all three difficulties. Whether a first-time player notices the choice in time still needs a human playtest.
 
+Status of item 4: the machine pair is in. Rules are in `src/spotting.ts`. A Sentinel marks a Ranger and a Marksman or Titan fires on the mark at the end of the turn. Pin or kill either one, or break either line, to stop it. Moving within sight does not. Bracing halves the damage. Both machines must be visible to the squad when the mark is made, and they rest a round between marks except on Coyote. On machine decks this replaces the generic targeted shot. Story has neither. Pirate feints, alien displacement and the glass chain reaction are still to do.
+
 ## Pass three · The people
 
 **5. Let friendships change under pressure.** Build on the existing help records and promises. If a partner is captured, let the other argue for a rescue. A rescue and a decision to sail on each deserve a distinct line later. Never spend a promise on the player’s behalf. Check loaned, injured, missing, released and dead crew, including the epilogue. Keep one promise use per squad fight.

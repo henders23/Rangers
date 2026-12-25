@@ -7,6 +7,7 @@ import { equipEnemy, staff, shipForce, type Body, type Force, type Faction } fro
 import { fieldCells, fieldWidth, heightAt, installField, passable, type Battlefield, type Site } from './battlefield.ts'
 import { blastPlan } from './blast.ts'
 import { shore, collapse, startRupture, tear, type Rupture } from './rupture.ts'
+import { pairThreat, pairUp, type Pair } from './spotting.ts'
 import type { Talent } from './training.ts'
 import type { Campaign, Ship } from './campaign.ts'
 import { newRoster, profiles, stats, type Lead, type Roster } from './roster.ts'
@@ -189,6 +190,9 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
     // What Crane says at the door, and whether this is the time she always gets away.
     stop: '',
     elusive: false,
+    // A machine marking somebody, and the one that's going to shoot at the mark.
+    pair: undefined as Pair | undefined,
+    pairedAt: 0,
     // Part of the deck that's cracked, going or gone.
     rupture: undefined as Rupture | undefined,
     side: undefined as { id: string; pos: number; by: number; state: 'open' | 'good' | 'bad' | 'lost' } | undefined,
@@ -1237,6 +1241,21 @@ function giveWay(t: Tactical, events: string[]) {
   events.push([fall.name + ' fell away', ...hits].join(', '))
 }
 
+// The gun fires on the mark, and that's its turn. Returns whoever fired.
+function fireOnMark(t: Tactical, events: string[]) {
+  const p = pairThreat(t)
+  t.pair = undefined
+  if (!p) return
+  if (p.stopped) {
+    events.push(p.stopped + '. No shot')
+    return
+  }
+  injure(t, p.gun, p.mark, p.damage)
+  t.cues.push({ kind: 'fire', actor: t.units.indexOf(p.gun), from: p.gun.pos, to: p.mark.pos, target: t.units.indexOf(p.mark), hit: true, down: !p.mark.hp })
+  events.push(p.gun.name + ' fired on the mark · ' + p.mark.name + ' −' + p.damage)
+  return p.gun
+}
+
 function bombard(t: Tactical, events: string[]) {
   if (t.mortar < 0) return
   const at = t.mortar, by = t.units[t.spotter]
@@ -1370,6 +1389,7 @@ export function endTurn(t: Tactical, random = Math.random) {
       events.push('The drum struck. Unbraced crew lose 2 HP.')
     }
   }
+  const fired = fireOnMark(t, events)
   if (!result(t)) vent(t, events)
   if (!result(t)) giveWay(t, events)
   if (!result(t)) bombard(t, events)
@@ -1377,6 +1397,7 @@ export function endTurn(t: Tactical, random = Math.random) {
   if (t.field && !t.drill && t.round >= (living(t, true).some((e) => spotted(t, e.pos)) ? 6 : 4)) for (const e of living(t, true)) e.alert = true
   for (const e of living(t, true)) {
     if (result(t)) break
+    if (e === fired) continue
     // A sentry in an unobserved room holds its post until the squad makes contact.
     if (!spotted(t, e.pos) && !e.alert) continue
     if (e.role === adjuster && quits(e)) {
@@ -1515,7 +1536,8 @@ export function endTurn(t: Tactical, random = Math.random) {
   t.round++
   if (d) {
     d.attacker = d.mark = -1
-    if (d.mode !== 'Story' && d.mission >= 2 && (t.round % 2 === 0 || d.mode === 'Coyote')) {
+    // Machines have their own way of doing this.
+    if (t.force !== 'machine' && d.mode !== 'Story' && d.mission >= 2 && (t.round % 2 === 0 || d.mode === 'Coyote')) {
       const foe = living(t, true).find((e) => !e.inbound && spotted(t, e.pos) && !e.yielded)
       const target = living(t, false).find((a) => foe && visible(t, foe.pos, a.pos))
       if (foe && target) {
@@ -1525,6 +1547,7 @@ export function endTurn(t: Tactical, random = Math.random) {
       }
     }
   }
+  pairUp(t)
   if (t.drift && !result(t)) t.log += adrift(t) ? '  ·  The spin’s gone. Nobody weighs anything this round.' : '  ·  The spin’s back. Everybody lands on something.'
   t.medkit = true
   for (const u of living(t, false)) {
