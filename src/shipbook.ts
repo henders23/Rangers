@@ -1,0 +1,241 @@
+import type { Campaign } from './campaign.ts'
+import { maxHull } from './campaign.ts'
+import { portrait } from './pages.ts'
+import { profiles } from './roster.ts'
+import { boarders } from './tale.ts'
+import { parts, rigs, type Frame } from './watch.ts'
+import { boats, doors, redline, transmission, upgrades } from './crossings.ts'
+import { deckOrder, pairOrder, living, spotted, type Tactical } from './tactics.ts'
+import { threatText, effect } from './watch.ts'
+import type { Battle } from './battle.ts'
+
+type Art = (id: string) => string
+const safe = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
+const button = (id: string, text: string, off = false, tip = '') =>
+  `<button data-act="${id}" ${off ? 'disabled' : ''} title="${safe(tip)}">${text}</button>`
+export function extraOrders(b: Battle) {
+  const w = b.watchPlan
+  if (!w) return ''
+  const warn = w.target >= 0 && !w.blocked
+  const hint =
+    w.silent && !warn
+      ? 'Charging paused · ' + Math.ceil(w.silent * 2) + 's'
+      : w.mode === 'Story'
+        ? 'Story · no adaptive armour'
+        : threatText(b)
+  return `<div class="watchline"><b class="${warn ? 'flare' : ''}">${hint}</b>${button('cap:switch', warn ? 'Intercept ' + parts[w.target] : 'Lock all · ' + b.battery!.d.target, false, warn ? 'Aim all weapons at the threatened system to prevent this effect — ' + effect(b) : 'Aim and lock every gun on the selected system. Split fire when armour forms.')}<span>Orders ×${w.charges}</span>${button('cap:boost', w.boost ? 'Boosted' : 'Overload', !w.charges || !!w.boost || b.hp <= 2, 'Double recharge for 12 seconds. Costs 10 hull.')}${button('cap:patch', w.silent ? 'Guns held' : 'Patch', !w.charges || b.hp >= b.full, 'Recover up to 25 hull. Guns stop charging for 6 seconds.')}${button('cap:veil', w.veil ? 'Veiled' : 'Veil', !w.charges || w.veil || w.mode === 'Story', 'Evade the next special attack.')}</div>`
+}
+export function fieldOrders(t: Tactical) {
+  const d = t.detail
+  if (!d) return ''
+  const a = t.units[d.attacker],
+    v = t.units[d.mark],
+    p = pairOrder(t),
+    deck = deckOrder(t)
+  const alert = (s: string) => `<div class="waveReadout mortar">${s}</div>`
+  const guns = d.barrage && d.reserve > 0 && d.round !== t.round && living(t, true).some((e) => !e.inbound && spotted(t, e.pos))
+  return (
+    (d.drum ? alert(t.round % 2 ? 'Drum next round' : 'Drum · brace or lose 2 HP') : '') +
+    (a?.hp && !a.suppressed && !a.yielded && v?.hp && v.pos === d.volley && !v.guard
+      ? alert(v.name + ' targeted · move, brace or pin ' + a.name)
+      : '') +
+    `<div class="fieldorders">${guns ? button('salvo', 'Kestrel ×' + d.reserve + ' · −5 hull', false, t.holding ? 'Pin visible Husks and prevent revival this turn. No AP cost.' : 'Once per round. Hit all visible enemies for ' + (d.support ? 3 : 2) + '. No AP cost.') : ''}${p ? button('pair', p.name + (p.free ? ' · free' : ' · 1 AP'), false, p.tip) : ''}${deck ? button('deck', deck.name + ' · 1 AP', false, deck.tip) : ''}${d.beacon ? button('relay', 'Rally · free', false, 'Grant everyone one action. Once per battle.') : ''}</div>`
+  )
+}
+const rooms = [
+  ['Bridge', 'bridge'],
+  ['Engineering', 'controls'],
+  ['Sickbay', 'stitch'],
+  ['Cargo', 'scene-prize'],
+  ['Bunks', 'mess'],
+  ['Signals', 'scene-signal'],
+  ['Brig', 'cell'],
+  ['Logbook', 'deskbrack'],
+]
+export function shipbook(g: Campaign, screen: string, art: Art) {
+  const t = g.tale!,
+    m = t.watch!
+  const name = (i: number) => profiles[i].name
+  const shell = (title: string, html: string, back = 'close') =>
+    `<section class="shipbook"><header><h2>${title}</h2><span>${m.mode} &nbsp; / &nbsp; Hull ${g.hull} &nbsp; / &nbsp; Fuel ${t.fuel} &nbsp; / &nbsp; ${g.credits} CR</span>${back ? button('sb:' + back, back === 'close' ? 'Back' : 'Ship plan') : ''}</header>${html}</section>`
+  const scene = (title: string, pic: string, text: string, controls: string) =>
+    shell(title, `<div class="sbscene"><img src="${art(pic)}" alt=""><article><p>${text}</p>${controls}</article></div>`, '')
+  if (screen === 'signal') {
+    const c = transmission(g)
+    return scene(
+      c.title,
+      c.picture,
+      c.story + '<br><br><b>' + c.condition + '</b> · ' + c.reward,
+      button('answer:1', c.action, !c.ready) + button('answer:0', 'Keep flying'),
+    )
+  }
+  if (screen === 'rescue')
+    return scene(
+      'Redline-9 · ' + m.rescued + ' / 9 aboard',
+      'scene-rescue',
+      '<b>' +
+        (90 - 30 * m.rescuedBy.length) +
+        ' seconds left</b> · 30 seconds per docking. The blast moves down the list, then back to sickbay. Exposed rooms cost 10 extra hull. The radio room breaks off after two dockings. Rescue six for fire support later.',
+      doors
+        .map(([room, n, , line], i) => {
+          const { gone, exposed, cost, closed } = redline(g, i)
+          const state = gone
+            ? 'Signal lost'
+            : closed
+              ? 'Evacuated'
+              : n + ' people / −' + cost + ' hull' + (exposed ? ' · Exposed' : '')
+          return button('rescue:' + i, room + ' · ' + state + '<small>' + line + '</small>', closed)
+        })
+        .join('') +
+        (m.rescued
+          ? button('rescue:3', 'Seal the hatch · leave with ' + m.rescued + ' · 600 CR')
+          : button('sb:close', 'Reconsider')),
+    )
+  if (screen === 'boats')
+    return scene(
+      'The last launches · ' + m.boats.length + ' / 2',
+      'halfway-gone',
+      'Halfway is gone. Three launches are still broadcasting. We have two clamps. Who gets a tow?',
+      boats
+        .map(([label, benefit], i) => button('boat:' + i, label + '<small>' + benefit + '</small>', m.boats.includes(i)))
+        .join(''),
+    )
+  if (screen === 'book') {
+    const ending = t.mission === 12 && t.step === 'home'
+    const frames: Frame[] = [
+      {
+        act: 1,
+        picture: 'cover',
+        title: 'The Coyotes of Kestrel 9',
+        text: 'Flight ' + m.seed + ' / ' + m.mode + ' difficulty / Captain Brack',
+      },
+      ...m.pages,
+    ]
+    if (ending) {
+      frames.push({
+        act: 12,
+        picture: 'starsout',
+        title: t.heart === 'ship' ? 'One ship short' : 'Backwards and on fire',
+        text:
+          35 -
+          t.lost.length +
+          ' came home. ' +
+          (t.lost.length ? 'Juno read the names. ' + t.lost.map(name).join(', ') : 'For once, Juno had no names to read.'),
+      })
+      for (const i of boarders(t).filter((i) => m.sorties[i] || t.lost.includes(i))) {
+        const partner = m.bonds.flatMap((key) => {
+          const pair = key.split(':').map(Number)
+          return pair.includes(i) ? pair.filter((n) => n !== i) : []
+        })
+        frames.push({
+          act: 12,
+          picture: portrait(i)!,
+          title: name(i) + ' · ' + m.sorties[i] + ' sorties',
+          text: t.lost.includes(i)
+            ? 'A place left set at the table.'
+            : partner.length
+              ? 'Still watching out for ' + partner.map(name).join(' and ') + '.'
+              : t.keepsakes.includes(i)
+                ? 'Kept the one thing money couldn’t buy.'
+                : 'Signed on for the next small job.',
+        })
+      }
+    }
+    return shell(
+      'Flight ' + m.seed + ' · ' + frames.length + ' panels',
+      `<div class="sbtools">${button('sb:print', 'Print / Save PDF')}${button('sb:export', 'Download illustrated HTML')}</div><div class="sbpages">${frames.map((f, i) => `<figure><img src="${art(f.picture)}" alt=""><b>${i + 1} / ${safe(f.title)}</b><figcaption>${safe(f.text)}</figcaption></figure>`).join('')}</div>`,
+      'plan',
+    )
+  }
+  const room = Number(screen),
+    crew = boarders(t).filter((i) => !t.lost.includes(i))
+  const target = parts[m.rival.indexOf(Math.max(...m.rival))]
+  const improvements = upgrades.map(([label, tip], i) =>
+    button(
+      'build:' + i,
+      label + (m.upgrades.includes(i) ? ' · fitted' : ' · 250 CR') + '<small>' + tip + '</small>',
+      m.upgrades.includes(i) || g.credits < 250,
+    ),
+  )
+  const pics = rooms.map(([, pic]) => pic)
+  const voices = [
+    `<p>${g.hull < maxHull(g) / 2 ? '“If you lean on that wall, lean inwards.”' : '“Helm ready, Captain. Except for the chair.”'}</p><p>${m.mode === 'Story' ? 'No adaptive armour or special barrages.' : 'Spread your shots. Repeated hits raise temporary armour. Intercept a special attack by hitting the named system before time runs out.'}</p>${improvements[0]}`,
+    `<p>One experimental fitting. Swap owned gear freely.</p>` +
+      rigs
+        .map(([label, tip], i) =>
+          button(
+            'rig:' + i,
+            label + ' · ' + (i === m.rig ? 'fitted' : m.goods.includes(i) ? 'fit' : '350 CR') + '<small>' + tip + '</small>',
+            i === m.rig || (!m.goods.includes(i) && g.credits < 350),
+          ),
+        )
+        .join(''),
+    `<p>${
+      crew
+        .filter((i) => g.roster.members[i].returns > g.day)
+        .map(name)
+        .join(', ') || 'No patients. Teller has put the kettle on.'
+    }</p><p>${m.casualties} times somebody hit the deck. ${m.rescues} recovered from captivity.</p>${improvements[1]}`,
+    `<p>Redline survivors aboard · ${m.rescued}<br>Launches · ${m.boats.map((i) => boats[i][0]).join(', ') || 'None'}<br>Signals logged · ${m.seen.length}</p>${improvements[2]}${improvements[3]}`,
+    crew
+      .map(
+        (i) =>
+          `<div class="sbbunk"><img src="${art(portrait(i)!)}" alt=""><span><b>${name(i)}</b> · ${m.sorties[i]} sorties<br>${
+            i === m.prisoner
+              ? 'Missing'
+              : m.bonds
+                  .flatMap((k) => {
+                    const pair = k.split(':').map(Number)
+                    return pair.includes(i) ? pair.filter((n) => n !== i).map(name) : []
+                  })
+                  .join(', ') || 'No bonds yet'
+          }</span></div>`,
+      )
+      .join('') + '<p>Heal a crewmate to earn trust. Within three tiles both gain 10 aim on later jobs.</p>',
+    `<p>The Adjuster · ${m.clashes} reports</p><p>${m.truce ? '“Your file is closed. Try to keep it that way.”' : m.clashes ? '“We have plated your favourite compartment, Captain. ' + target + '. I do read the paperwork.”' : '“Don’t get up. I’m only here for the figures.”'}</p><p>From mission three she reinforces the system you hit most. Change your habits or buy a truce.</p>${button('deal', 'Settle after four reports · 450 CR', m.clashes < 4 || m.truce || g.credits < 450)}`,
+    m.prisoner < 0
+      ? '<p>Empty. Somebody’s been growing tomatoes.</p>'
+      : `<p>${name(m.prisoner)} is being held on a brig tender. Extract them or pay for their release. If you move on, they’ll have to steal a shuttle and settle a 250 CR bill.</p>${button('breakout', 'Board the tender')}${button('ransom', 'Buy release · 200 CR', g.credits < 200)}`,
+  ]
+  if (room === 5) pics[5] = 'invoices'
+  const plan = `<div class="sbmap" style="background-image:linear-gradient(#0c0c0c22,#120c09aa),url('${art('kestrel-above')}')">${rooms.map(([label], i) => button('sb:' + (i === 7 ? 'book' : i), '<small>0' + (i + 1) + '</small>' + label + (i === 6 && m.prisoner >= 0 ? ' !' : ''), room === i)).join('')}</div>`
+  return shell(
+    'Kestrel 9 · Ship plan',
+    `<div class="sbgrid">${plan}<article><img class="sbstill" src="${art(pics[room] || 'mess')}" alt=""><h3>${rooms[room]?.[0] || 'On watch'}</h3>${voices[room] ?? `<p>${m.pages.length ? safe(m.pages.at(-1)!.text) : 'Choose a compartment. The logbook keeps an illustrated record of your voyage.'}</p><p>Fitted · ${rigs[m.rig][0]}</p>${button('sb:book', 'Open the logbook')}`}</article></div>`,
+  )
+}
+
+// A self-contained, script-free keepsake, including the artwork used in this particular run.
+export async function exportBook(root: HTMLElement) {
+  const pages = root.querySelector('.sbpages')!.cloneNode(true) as HTMLElement
+  const cache = new Map<string, Promise<string>>()
+  for (const image of pages.querySelectorAll('img')) {
+    const src = image.src
+    if (src.startsWith('data:')) continue
+    if (!cache.has(src))
+      cache.set(
+        src,
+        fetch(src)
+          .then((r) => {
+            if (!r.ok) throw Error(src)
+            return r.blob()
+          })
+          .then(
+            (blob) =>
+              new Promise<string>((resolve, reject) => {
+                const reader = new FileReader()
+                reader.onload = () => resolve(String(reader.result))
+                reader.onerror = reject
+                reader.readAsDataURL(blob)
+              }),
+          ),
+      )
+    image.src = await cache.get(src)!
+  }
+  const page = `<!doctype html><meta charset="UTF-8"><title>The Coyotes of Kestrel 9</title><style>body{background:#191511;color:#ffe3ac;font:20px Georgia;margin:3%}.sbpages{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:20px}figure{margin:0;background:#fff3da;color:#151211;break-inside:avoid}img{width:100%;height:300px;object-fit:cover;object-position:50% 30%}b,figcaption{display:block;padding:10px 18px}b{font:900 24px Impact,sans-serif;text-transform:uppercase}</style>${pages.outerHTML}`
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([page], { type: 'text/html' }))
+  a.download = 'Kestrel-9-flight-log.html'
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000)
+}

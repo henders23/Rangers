@@ -1,7 +1,7 @@
 import { begin } from '../src/wing.ts'
 import { aim, canDodge, evade, focus, gunOrder, locking, outcome, step, type Battle } from '../src/battle.ts'
 import { fieldCells, passable } from '../src/battlefield.ts'
-import { act, active, adrift, canOpen, canSecure, canStrike, chance, covered, distance, doorClosed, endTurn, living, moves, result, spotted, type Tactical } from '../src/tactics.ts'
+import { act, pairOrder, active, adrift, canOpen, canSecure, canStrike, chance, covered, distance, doorClosed, endTurn, living, moves, result, spotted, type Tactical } from '../src/tactics.ts'
 
 export function dice(seed: number) {
   let state = seed + 1
@@ -17,7 +17,7 @@ export function walk(t: Tactical, goal: number) {
   return far
 }
 // A squad that knows its job and isn't clever about it: shoot what's there, stay near cover, get on.
-export function sortie(t: Tactical, random: () => number, rounds = 40) {
+export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork = false) {
   while (!result(t) && t.round < rounds) {
     for (let guard = 0; guard < 40 && !result(t); guard++) {
       const free = t.units.filter((u) => !u.hostile && u.hp && u.ap)
@@ -32,7 +32,15 @@ export function sortie(t: Tactical, random: () => number, rounds = 40) {
       const target = foes.map((v) => [chance(t, u, v), v] as const).sort((a, b) => b[0] - a[0] || a[1].hp - b[1].hp)[0]
       const close = foes.find((v) => canStrike(t, v))
       const before = u.ap
-      if (close) act(t, 'melee', t.units.indexOf(close), random)
+      const combo = teamwork && pairOrder(t)
+      if (combo && (combo.name !== 'Lifeline' || living(t, false).some((x) => x.hp <= x.max - 4))) {
+        act(t, 'pair', 0, random)
+        if (combo.free) continue
+      } else if (teamwork && t.detail?.drum && t.round === 2) act(t, 'deck', 0, random)
+      else if (teamwork && t.detail?.barrage && foes.length && t.detail.reserve && t.detail.round !== t.round) {
+        act(t, 'salvo', 0, random)
+        continue
+      } else if (close) act(t, 'melee', t.units.indexOf(close), random)
       else if (target && target[0] >= (adrift(t) ? 30 : 40)) act(t, 'shoot', t.units.indexOf(target[1]), random)
       else if (u.role === 'Medic' && t.meds && t.medkit && t.units.some((x) => !x.hostile && x.hp && x.hp <= x.max - 5)) act(t, 'heal', 0, random)
       else {

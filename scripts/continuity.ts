@@ -1,0 +1,82 @@
+import { chapters } from '../src/missions.ts'
+import { newTale, nextFight, land, fight, comeHome, sail, decks, decide, fitShip } from '../src/tale.ts'
+import { captain, armoured, parts } from '../src/watch.ts'
+import { rescue, escort } from '../src/crossings.ts'
+import { decodeCheckpoint } from '../src/save.ts'
+import { mend } from '../src/voyage.ts'
+import { dice, sortie } from '../tests/coyotes.ts'
+import { begin } from '../src/wing.ts'
+import { aim, canDodge, evade, locking, outcome, step } from '../src/battle.ts'
+import assert from 'node:assert/strict'
+// Campaign continuity stress test. Bypass travel, carry real fight outcomes and roster across all acts.
+const options = ['', 'sold', 'stayed', '', 'truth', 'leaked', '', 'shared', 'cleared', 'humans', '', 'covered', 'line']
+for (let seed = 1; seed <= Number(process.argv[2] || 4); seed++) {
+  const g = newTale(seed, 'Captain'),
+    t = g.tale!,
+    random = dice(seed)
+  let retries = 0
+  for (let n = 0; n < 105; n++) {
+    assert.ok(decodeCheckpoint(JSON.stringify(g)), 'save at ' + seed + ' / ' + t.mission + ' / ' + t.step)
+    delete t.news
+    if (t.step === 'home') {
+      if (t.mission === 12) break
+      if (t.mission === 6) {
+        escort(g, 1)
+        escort(g, 2)
+      }
+      mend(g)
+      for (const key of ['shield', 'guns', 'armor', 'guns'] as const) if (g.credits > 650) fitShip(g, key)
+      sail(g)
+    }
+    if (t.step === 'offer') {
+      if (t.mission === 2) {
+        for (const i of [2, 1, 0, 3]) rescue(g, i)
+      } else decide(g, options[t.mission])
+      continue
+    }
+    t.plan = chapters[t.mission].plans[0]
+    const id = nextFight(t)
+    mend(g)
+    if (id in decks) {
+      const tactical = land(g, id)
+      const won = sortie(tactical, random, 40, true) === 'won'
+      if (!won) retries++
+      comeHome(g, id, won, { tactical })
+    } else {
+      const b = fight(g, id),
+        w = b.watchPlan!
+      begin(b)
+      captain(b, 'switch')
+      for (let j = 0; j < 1200 && !outcome(b); j++) {
+        const i = parts.indexOf(b.battery!.d.target)
+        if (w.target >= 0 && !w.blocked) captain(b, 'switch')
+        else if (armoured(w, i)) {
+          aim(b, i === 0 ? 2 : 0)
+          captain(b, 'switch')
+        }
+        if (canDodge(b) && b.enemies[locking(b)].timer < 3) evade(b)
+        if (b.hp < 8 && !w.silent) captain(b, 'patch')
+        b.paused = false
+        step(b, 0.25, random)
+      }
+      if (outcome(b) !== 'won') retries++
+      comeHome(g, id, outcome(b) === 'won', { battle: b })
+    }
+  }
+  assert.ok(t.mission === 12 && t.step === 'home', 'Stalled on seed ' + seed + ' at mission ' + t.mission + ' ' + t.step)
+  console.log(
+    seed,
+    t.mission,
+    t.step,
+    'retries',
+    retries,
+    'hull',
+    g.hull,
+    'credits',
+    g.credits,
+    'captured',
+    t.watch!.prisoner,
+    'lost',
+    t.lost,
+  )
+}

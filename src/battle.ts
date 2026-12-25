@@ -1,3 +1,4 @@
+import { armoured, bridgeTick, intercept, type Watch } from './watch.ts'
 import { pictures, type Look } from './duel/pictures.ts'
 import { arsenal, newDuel, boost, launch, ready as charged, toggleLock, flightTime, stations, type System, type Event as GunEvent } from './duel/combat.ts'
 import { callReady, calls, callsLeft, conn } from './conn.ts'
@@ -137,6 +138,7 @@ export function engage(g: Campaign, m: Mission) {
   const cap = maxShield(g)
   const hp = Math.max(1, Math.ceil(g.hull / block))
   return {
+    watchPlan:undefined as Watch | undefined,
     kit,
     battery: undefined as ReturnType<typeof batteryState> | undefined,
     pod: hasBoarders(m),
@@ -614,6 +616,8 @@ export function step(b: Battle, seconds: number, random = Math.random) {
     const dt = Math.min(0.05, seconds)
     seconds -= dt
     b.elapsed += dt
+    if (b.watchPlan) bridgeTick(b, dt)
+    if (!b.hp) break
     if (!b.battery && !b.deck.damage[3].kind) b.cooldown = Math.max(0, b.cooldown - dt)
     b.burn = Math.max(0, b.burn - dt)
     b.thrust = Math.max(0, b.thrust - dt * refill(b))
@@ -780,9 +784,15 @@ function cycleBattery(b:Battle,dt:number){
   const {d,events,hosts}=b.battery!
   projectBattery(b)
   const reactor=d.us.parts.Reactor.hp
-  const rate=chargeRate(b,b.weapons[0])*b.weapons[0].time*(boost(d,'Weapons')?1.4:1)*(0.45+reactor*0.55/3)
+  const wPlan = b.watchPlan
+  const rate =
+    (wPlan?.silent ? 0 : wPlan?.boost ? 2 : 1) *
+    chargeRate(b, b.weapons[0]) *
+    b.weapons[0].time *
+    (boost(d, 'Weapons') ? 1.4 : 1) *
+    (0.45 + (reactor * 0.55) / 3)
   for (const [slot,w] of arsenal.entries()){
-    const cooldown=slot===0?b.weapons[0].time*0.75:w.seconds
+    const cooldown = slot === 0 ? b.weapons[0].time * (wPlan?.rig === 1 ? 0.975 : 0.75) : w.seconds
     if(slot===2){
       if (!b.deck.damage[3].kind) b.cooldown=Math.max(0,b.cooldown-dt*rate)
       d.charges[slot]=1-b.cooldown/b.kit.reload
@@ -799,6 +809,16 @@ function cycleBattery(b:Battle,dt:number){
     if(!e.hp) continue
     const at=stations.indexOf(shot.target),r=e.rooms[at],slot=shot.slot
     const before=e.hp, wasOut=r.out, wasJammed=offline(r)
+    const open = !shot.miss && intercept(b, at, index)
+    const deflect = wPlan && !open && !shot.miss && armoured(wPlan, at)
+    if (wPlan && !shot.miss) {
+      for (let j = 0; j < 4; j++) wPlan.heat[j] = j === at ? Math.min(6, wPlan.heat[j] + 1) : Math.max(0, wPlan.heat[j] - 1)
+    }
+    if (deflect) {
+      b.event = 'Armour deflected ' + shot.target
+      events.push({ type: 'impact', shot, breach: false, disabled: false, text: b.event })
+      continue
+    }
     if(shot.miss) b.event='Missed'
     else if(slot===3){
       // She shakes it off faster than anything you've met.
@@ -813,7 +833,15 @@ function cycleBattery(b:Battle,dt:number){
       const power=shot.friend!==undefined?arsenal[slot].hull:slot===2?b.kit.torpedo+b.widow:slot===0?(b.kit.main.damage+3)*(b.clean?3:1):arsenal[slot].hull
       if(slot===2) b.widow=0
       if(slot===0) b.clean=false
-      hit(b,power,shot.friend===undefined?'p':'w'+shot.friend,at,slot===2,slot,selected===index)
+      hit(
+        b,
+        power * (open ? (slot === 0 && wPlan?.rig === 1 ? 4 : 2) : 1),
+        shot.friend === undefined ? 'p' : 'w' + shot.friend,
+        at,
+        slot === 2,
+        slot,
+        selected === index,
+      )
       if(selected!==index && b.enemies[selected].hp) {
         b.index=selected
         b.disable=holding

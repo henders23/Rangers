@@ -6,7 +6,7 @@ import { briefPage, briefs, picturesOf, ringing } from './briefs.ts'
 import { equipment, kit, profiles, ranks, recovery, stats } from './roster.ts'
 import { weapons } from './soldierMotion.ts'
 import { aftermath, chapters, decisions, last, setbacks, type Told } from './missions.ts'
-import { ambush, available, boarders, boons, jobs, offer, owner, party, plans, sideJob } from './tale.ts'
+import { ambush, available, boarders, boons, decks, jobs, offer, owner, party, plans, sideJob } from './tale.ts'
 import { tricks } from './missions456.ts'
 import { tricks as third } from './missions789.ts'
 import { tricks as fourth } from './missions1012.ts'
@@ -43,7 +43,13 @@ const lent = (g: Campaign) => showing([...g.tale!.lost, ...(boarders(g.tale!).in
 // The pictures the next page wants, so they're in before you turn it.
 export function coming(g: Campaign) {
   const t = g.tale!, c = chapters[t.mission]
-  const faces = t.step === 'table' ? c.plans.flatMap((id) => [view(plans[id].who, plans[id].line), view(...plans[id].minds)]) : waiting(t).flatMap((id) => [...facing(scene(id, t)?.lines ?? [], lent(g)), view(Number(id), doing[Number(id)] ?? '')])
+  const faces =
+    t.step === 'table'
+      ? c.plans.flatMap((id) => [view(plans[id].who, plans[id].line), view(...plans[id].minds)])
+      : waiting(t).flatMap((id) => [
+          ...facing(scene(id, t)?.lines ?? [], lent(g)),
+          id === 'supper' ? undefined : view(Number(id), doing[Number(id)] ?? ''),
+        ])
   return [...new Set([...(ringing(t) ? picturesOf(briefs[t.mission]) : []), c.picture, c.gap.picture, c.hard?.picture, 'mess', 'bothsides', 'starmap', 'kestrel-above', worlds[t.at].art, ...faces])].filter((name): name is string => !!name)
 }
 export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear }: Tools) {
@@ -72,7 +78,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
     }
     const tabs: [Tab, string][] = [['', home], ['map', 'Map'], ['planet', worlds[t.at].name], ['lockers', 'Lockers']]
     const on = (tab: Tab) => at.tab === tab && (tab !== 'planet' || !at.item || at.item === t.at)
-    return `<nav class="runners" aria-label="Aboard"><strong>Kestrel 9</strong>${tabs.filter(([tab]) => tab !== 'planet' || t.step === 'home')
+    return `<nav class="runners" aria-label="Aboard">${btn('sb:plan',t.watch&&t.watch.prisoner>=0?'Ship !':'Ship plan','ship-tab')}${tabs.filter(([tab]) => tab !== 'planet' || t.step === 'home')
       .map(([tab, label]) => btn('t-tab:' + tab, label + (news[tab] && !on(tab) ? '<i title="Something new"></i>' : ''), on(tab) ? 'on' : '')).join('')}
       <span class="dials"><span>Fuel ${gauge(t.fuel)}</span><span class="${g.hull < maxHull(g) / 3 ? 'low' : ''}">Hull <b>${g.hull}</b></span></span>
       <span class="purse"><b>${cr(g.credits)}</b></span>${btn('settings', gear + '<span class="unseen">Settings</span>', 'cog')}</nav>`
@@ -103,7 +109,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
   function hard() {
     const { title, picture, text, plea } = chapter.hard!, { options } = decisions[t.mission]
     return page('offer', shot(image(picture), head(title) + cap(text, 'low'), 'big') + frame(plea) +
-      `<div class="ideas n${Object.keys(options).length}">${Object.keys(options).map((id) => `<article class="sheeted choice"><p>${options[id].terms.join('. ')}.</p>${btn('t-box:' + id, options[id].label, 'go')}</article>`).join('')}</div>`, false)
+      `<div class="ideas n${Object.keys(options).length}">${Object.keys(options).map((id) => `<article class="sheeted choice"><p>${id==='stayed'?'Pick a docking order. Up to 80 hull. 600 CR':options[id].terms.join('. ')}.</p>${btn('t-box:' + id, options[id].label, 'go')}</article>`).join('')}</div>`, false)
   }
   function box() {
     return page('offer', shot(image('scene-ledger'), head('Unread, please') + cap('The broker’s on the line. “I’ll take it unread, Captain. That’s rather the point of it.”', 'low'), 'big') + frame([Juno, 'I can have it open in ten minutes. I’m only saying.']) +
@@ -115,8 +121,10 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
     const n = t.news!, job = sideJob(n.job), sold = t.box === 'sold'
     const sums = [
       `Hull <b>${n.hull} of ${maxHull(g)}</b>`,
-      ...n.hurt.map((i) => `<b>${profiles[i].name}</b> ${!i ? 'took a bad one' : t.lost.includes(i) ? 'didn’t come home' : t.mission === last ? 'will mend' : 'is out for one job'}`),
+      ...n.hurt.map((i) => `<b>${profiles[i].name}</b> ${!i ? 'took a bad one' : t.watch?.prisoner===i?'was captured':t.lost.includes(i) ? 'didn’t come home' : t.mission === last ? 'will mend' : 'is out for one job'}`),
       ...(n.won && job?.joins !== undefined ? [`<b>${profiles[job.joins].name}</b> joins the squad`] : []),
+      ...(!n.won&&t.watch&&t.watch.mode!=='Story'&&n.job!==ambush?['Tow · up to '+(t.watch.mode==='Coyote'?120:50)+' CR']:[]),
+      ...(!n.won&&t.watch?.mode!=='Coyote'&&(g.losses[n.job]??0)>=2&&n.job in decks?['Recon · extra health and aim on retry']:[]),
       ...(n.prisoners ? [`Prisoners <b>${cr(n.prisoners * ransom)}</b>`] : []),
       ...(n.won && n.pay ? [`Paid <b>${cr(n.pay)}</b>, less ${cr(n.wages)} wages`] : []),
     ].map((x) => `<span>${x}</span>`).join('')
@@ -126,6 +134,15 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
     if (n.job === ambush) return n.won
       ? told('The lane’s clear', 'bothsides', '', [[Sira, 'They had a hundred and fifty credits in a tin. It says “toll” on it.']])
       : told('They took their toll', 'bothsides', '', [[Teller, 'Nobody’s dead. They’ve had their money, and they waved as they went.']])
+    if (n.job === 'stayed' && t.watch?.rescued && t.watch.rescued < 9)
+      return told('The count', 'scene-errand', t.watch.rescued + ' made it. ' + (9 - t.watch.rescued) + ' didn’t.', [
+        [Teller, 'I counted twice.'],
+        [Brack, 'I know.'],
+      ])
+    if (!n.won && t.watch && t.watch.prisoner >= 0 && n.hurt.includes(t.watch.prisoner))
+      return told('One short', 'cell', profiles[t.watch.prisoner].name + ' taken. Open Ship plan → Brig for a rescue or ransom.', [
+        [Juno, 'They left the transponder on. I can find them.'],
+      ])
     if (written) return told(written.title, written.picture, written.text, written.lines)
     if (n.job === 'offer') return sold
       ? told('Paid in full', 'after-sold', 'A shuttle with no markings came for it. The man who signed had very clean gloves.',
@@ -189,7 +206,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
       <div class="kits">${box(i, 'weapon')}${box(i, 'gear')}</div><span class="tagged">${called(i)}<small>${profiles[i].role}</small></span></article>`).join('')
     const bench = boarders(t).filter((i) => !team.includes(i)), can = available(g, job)
     const spare = () => `<h2>${stays(id) ? id === Brack ? 'The Captain always goes' : `It’s ${called(id)}’s job` : 'Swap ' + called(id) + ' for'}</h2><div class="bench">${bench.map((i) =>
-      btn('t-swap:' + i, `${mug(i)}<span><b>${profiles[i].name}</b><small>${can.includes(i) ? profiles[i].role : 'In the sickbay'}</small></span>`, '', stays(id) || !can.includes(i))).join('')}</div>`
+      btn('t-swap:' + i, `${mug(i)}<span><b>${profiles[i].name}</b><small>${can.includes(i) ? profiles[i].role : i===t.watch?.prisoner?'Captured':'In the sickbay'}</small></span>`, '', stays(id) || !can.includes(i))).join('')}</div>`
     const shelf = () => {
       const m = g.roster.members[id], kind = slot as 'gear' | 'weapon', looking = n === '' ? m[kind] : Number(n), { changes, act } = trying(id, looking)
       const items = equipment[kind].filter((x) => (x || kind === 'gear') && (m.owned.includes(x) || onSale.includes(x)))
@@ -256,7 +273,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
     const all = boarders(t)
     return page('fin', shot(image('cover'), head('The end') + cap(`Thirty-five went in. ${t.lost.length ? ['', 'Thirty-four', 'Thirty-three', 'Thirty-two'][t.lost.length] : 'Thirty-five'} came out.`, 'low'), 'big') +
       `<div class="cast">${[...all, Sira, Juno].map((i) => `<figure class="${t.lost.includes(i) ? 'gone' : ''}">${mug(i)}<figcaption>${profiles[i].name}</figcaption></figure>`).join('')}</div>` +
-      foot('', btn('t-again', 'Read the ending again', 'plain') + btn('titleScreen', 'Back to the start', 'go')), false)
+      foot('', btn('sb:book','Your comic','go') + btn('t-again', 'Read the ending again', 'plain') + btn('titleScreen', 'Back to the start', 'go')), false)
   }
   if (t.news) return news()
   if (t.mission === last && t.step === 'home') return end()

@@ -1,3 +1,7 @@
+import { captain, parts, modes, manifest, record, type Mode } from './watch.ts'
+import { arrive, answer, rescue as evacuate, escort, outfit, release } from './crossings.ts'
+import { shipbook, exportBook, fieldOrders, extraOrders } from './shipbook.ts'
+import './shipbook.css'
 import { mountBridge } from './duel/bridge.ts'
 import { onClock, pace } from './duel/combat.ts'
 import { installBattery, gunOrder, projectBattery, priority, stations as stationNames } from './battle.ts'
@@ -164,6 +168,17 @@ const gap = Number(wanted.get('after')), after = gap >= 2 && gap <= newest ? gap
 const issue = Number(wanted.get('act')), skip = (issue >= 2 && issue <= 4) || !!after
 // Until somebody starts or carries on, this is a stand-in with no story. Drills borrow it.
 let g: Campaign = fresh()
+let screen = '',
+  difficulty: Mode = 'Captain'
+function specialPage() {
+  const t = g.tale,
+    m = t?.watch
+  if (!t || !m || place.flight || t.news || t.trip) return ''
+  if (m.pending >= 0) return 'signal'
+  if (t.step === 'offer' && t.mission === 2 && m.rescued) return 'rescue'
+  if (t.step === 'home' && t.mission === 6 && m.boats.length < 2) return 'boats'
+  return screen
+}
 let place = ashore()
 let lastLeaf = ''
 function savedTale() {
@@ -175,7 +190,13 @@ function savedTale() {
   }
 }
 function begin(saved?: Campaign) {
-  g = saved ?? newTale(Math.floor(Math.random() * 4294967296))
+  g = saved ?? newTale(Math.floor(Math.random() * 4294967296), difficulty)
+  screen = ''
+  if (!g.tale!.watch) {
+    const m = manifest(g.survey.seed, 'Story')
+    if (g.tale!.choice === 'stayed') m.rescued = 9
+    g.tale!.watch = m
+  }
   // A save from before somebody could sign on may have already done what they asked.
   signOn(g)
   place = ashore()
@@ -196,6 +217,7 @@ const shared = ['', 'settings', 'controls', 'light', 'contrast', 'cinema', 'warn
 function takeOff(flight: Flight | undefined) {
   if (!flight) return
   const saved = g, tale = g.tale!
+  if (!tale.trip) arrive(g)
   audio.play('door', { gain: 0.5, rate: 0.6 })
   place = { ...ashore(), tab: 'map', flight }
   save()
@@ -214,6 +236,11 @@ function orderAboard(id: string) {
   const i = Number(arg), t = g.tale!
   if (!cmd.startsWith('t-')) return false
   if (place.flight) return true
+  if (cmd === 't-box' && arg === 'stayed' && t.mission === 2) {
+    screen = 'rescue'
+    render()
+    return true
+  }
   if (cmd === 't-find') {
     findShip(ui)
     return true
@@ -615,6 +642,8 @@ function modal() {
         btn('tutor:squad', '<span>Squad combat' + (prefs.squad ? ' <b class="mint">Done</b>' : '') + '<small>Cover, flanking, suppression, grenades, healing, overwatch and prisoners. About four minutes.</small></span>' + icon(ArrowRight), 'secondary full told') +
         btn('', 'Close', 'secondary full')
       )
+    case 'mode':
+      return title('Choose your watch','New campaign')+modes.map((label,i)=>btn('watchMode:'+i,'<span>'+label+'<small>'+['Forgiving fights. No adaptive armour or captivity.','Adaptive enemies, rescue missions and a 50 CR defeat cost.','Tighter timing, stronger enemies and a 120 CR defeat cost.'][i]+'</small></span>',i===1?'primary full told':'secondary full told')).join('')+btn('','Cancel','secondary full')
     case 'afresh':
       return (
         title('Start new campaign?', 'The Coyotes') +
@@ -672,6 +701,12 @@ function redraw() {
     return
   }
   if (g.tale) {
+    const page = specialPage()
+    if (page) {
+      view.bridge()
+      ui.innerHTML = shipbook(g, page, art)
+      return
+    }
     // A comic that's due plays before the page it opens.
     const due = !panel && !ringing(g.tale) && unread(g.tale)
     if (due) {
@@ -815,7 +850,7 @@ function crewOrders(b: Battle) {
       'contact' + (b.watch === n ? ' active' : ''), !!(sunk || helping), sunk || helping ? '' : 'Watch ' + mine)
   }).join('')
   const label = b.dodging ? 'Dodging' : coming ? (canDodge(b) ? 'Dodge' : 'Can’t dodge') + ' · ' + seconds(threat.timer) : b.thrust ? 'Dodge in ' + seconds(b.thrust) : 'Dodge'
-  return ships + '<small>' + (next.length ? 'Next: ' + escapeText(next.join(', ')) : '') + '</small>' +
+  return extraOrders(b)+ships + '<small>' + (next.length ? 'Next: ' + escapeText(next.join(', ')) : '') + '</small>' +
     (b.flee ? '<span class="hold">Hold on · ' + seconds(b.flee - b.elapsed) + '</span>' : '') +
     btn('evade', label, coming && canDodge(b) ? 'alert heavy' : '', !canDodge(b), 'Get out of the way of a heavy salvo') +
     btn('retreat', 'Withdraw')
@@ -952,7 +987,9 @@ function renderBattle(b: Battle) {
       info: () => g.tale && !tutor
         ? '<h1>Brack says</h1><p>“Flak for shields. Railgun for hull. Missiles don’t care about shields. Ion shuts things off.”</p>' +
           '<p>“Pick a red part of her ship, then <strong>Fire</strong>, or <strong>Lock fire</strong> to keep at it.”</p>' +
-          '<p>“Pick a part of ours, and Munoz fixes that first.”</p>'
+          '<p>“Pick a part of ours, and Munoz fixes that first.”</p>' +
+            '<p>Lock all redirects every gun. When armour forms, click a different red part and Lock all again. Intercept redirects fire to the weak spot. A hit stops their attack.</p>' +
+            '<p>Overload costs 10 hull for double recharge. Patch repairs up to 25 hull but pauses charging. Veil cancels the next special attack.</p>'
         : '<h1>' +
         escapeText(mission.title) +
         '</h1><p><strong>Target</strong> a red system, then Fire once or Lock Fire to repeat. Each gun remembers the ship and system. Click a lock again to release it.</p>' +
@@ -1001,8 +1038,34 @@ function onAir() {
   if (busy) return
   // A line from two rounds back is old news.
   if (tactical && airwaves.line && tactical.round > onRound + 1) airwaves.until = 0
+  const watch = battle?.watchPlan
+  if (watch && watch.target >= 0 && !watch.blocked && watch.mission <= 2)
+    interrupt(airwaves, ['intercept', 0, 'Hit Intercept to swing all four guns round. We need a hit before the clock runs out.'])
+  if (watch?.rival && battle!.elapsed > 3 && !airwaves.said.has('adjuster')) {
+    const target = parts[watch.armour]
+    const line =
+      watch.mission < 5
+        ? 'We fitted extra plate over ' + target + '. Thought you’d want to know.'
+        : watch.mission < 9
+          ? 'Your file needs another drawer. Still favouring ' + target + '?'
+          : 'I kept your first report, Captain. Look how far you’ve come. Mind the plate on ' + target + '.'
+    interrupt(airwaves, ['adjuster', 'The Adjuster', line])
+  }
   if (battle?.plight?.state === 'lost') interrupt(airwaves, ['plight', 'Open channel', plights[mission.id].quiet])
   if (tactical) {
+    const d = tactical.detail
+    if (d) {
+      if (d.id === 'tale-hull' && tactical.round === 2)
+        interrupt(airwaves, ['teams', 0, 'Keep Hask close to Grist. They can pin a room together.'])
+      const pair = d.bonds.find((key) => key.split(':').every((i) => tactical!.units.some((u) => !u.hostile && u.id === Number(i) && u.hp)))
+      if (pair && tactical.round === 2) {
+        const [a, b] = pair.split(':').map(Number)
+        interrupt(airwaves, ['bond', a, profiles[b].name + ', stay close. My turn to bring you home.'])
+      }
+      if (d.barrage && d.support && tactical.round === 1)
+        interrupt(airwaves, ['gunner', 'Kestrel 9', 'We remember the tow, Captain. Give us a target.'])
+      if (d.drum && tactical.round === 2) interrupt(airwaves, ['drum', 0, 'Brace before it hits. Or cut those speakers.'])
+    }
     if (tactical.stop && tactical.units.some((u) => u.role === adjuster && !u.inbound && u.hp)) interrupt(airwaves, ['crane', 'The woman in the grey coat', tactical.stop])
     if (tactical.side?.state === 'lost') interrupt(airwaves, ['lost', tooSlow, sideJobs[tactical.side.id].lost])
   }
@@ -1244,9 +1307,10 @@ function renderTactics(t: Tactical) {
         : t.post ? 'Take the duty log' : 'Recover recorder'
       : t.green ? 'Serve the notice' : ''
   const carrying = t.carrier >= 0
-  const fetch = deckPlan(t)?.fetch, twice = deckPlan(t)?.twice
+  const fetch = mission.id === 'breakout' ? t.casualty : deckPlan(t)?.fetch,
+    twice = deckPlan(t)?.twice
   const cargo = fetch ? Package : HeartPulse
-  const raidGoal = lean && t.fuse ? 'Stay alive' : (carrying ? undefined : deckPlan(t)?.goal) ?? (t.plan === 'ninth' ? 'Reach Tolliver' : t.raid === 'sabotage' ? (twice?.goal ?? 'Disable relay') + ' ' + (t.recorder >= 0 ? '1' : '2') + '/2'
+  const raidGoal = lean && t.fuse ? 'Stay alive' : (carrying||mission.id==='breakout' ? undefined : deckPlan(t)?.goal) ?? (t.plan === 'ninth' ? 'Reach Tolliver' : t.raid === 'sabotage' ? (twice?.goal ?? 'Disable relay') + ' ' + (t.recorder >= 0 ? '1' : '2') + '/2'
     : t.raid === 'hunt' ? 'Kill the Captain'
     : t.raid === 'hostage' ? (fetch ? (carrying ? 'Back to the airlock' : 'Get ' + fetch) : carrying ? 'Extract hostage' : 'Free hostage') : '')
   const casualty = t.casualty.replace('the ', '')
@@ -1543,7 +1607,7 @@ function renderTactics(t: Tactical) {
     ${ranged(t) ? '<div class="waveReadout mortar">' + icon(AlertTriangle) + (lean ? 'Mortar next turn. ' + (spotter ? 'Pin ' + spotter.name + ' or move' : 'Move') : 'Mortar lands when you end the turn · −' + mortarPower(t) + ' HP. ' + (spotter ? spotter.name + ' is aiming it. Pin them or move' : 'Spotter unseen. Move')) + '</div>' : ''}
     ${t.limit && !result(t) ? '<div class="waveReadout' + (t.limit - t.round < 3 ? ' mortar' : '') + '">' + icon(AlertTriangle) + (t.plan === 'ninth' ? 'Tolliver’s launch leaves' : deckPlan(t)?.leaves ?? (t.raid === 'hunt' ? 'Captain’s shuttle leaves' : t.extraction ? 'Last lift' : 'Crew seals the bridge')) + (t.round === t.limit ? ' · End of this round' : ' · End of round ' + t.limit) + '</div>' : ''}
     ${t.side ? `<div class="waveReadout side ${t.side.state}" title="${sideJobs[t.side.id].plea}">${icon(Users)}${sideJobs[t.side.id].name}${t.side.state === 'open' ? (t.side.by <= t.round ? ' · End of this round' : ' · End of round ' + t.side.by) + ' · ' + choreCost + ' AP' : t.side.state === 'lost' ? ' · Too late' : ' · Settled'}</div>` : ''}
-    ${rivalLine(t)}
+    ${rivalLine(t)}${fieldOrders(t)}
     ${t.rush && t.round < 5 ? '<div class="waveReadout' + (t.round > 2 ? ' mortar' : '') + '">' + icon(HeartPulse) + 'Red ampoules · ' + (t.round < 3 ? '3 AP until round 3' : t.round === 3 ? '1 AP next round' : 'Wearing off · 1 AP') + '</div>' : ''}
     ${t.fuse ? '<div class="waveReadout mortar">' + icon(Zap) + raidHelp + '</div>' : ''}
     </div>
@@ -1754,7 +1818,11 @@ function finish(win: boolean, hold = 0) {
     return
   }
   if (trial) return location.assign(location.pathname)
-  comeHome(g, mission.id, win, { battle, tactical })
+  if (mission.id === 'breakout') {
+    record(g, mission.id, mission.title, win, undefined, tactical)
+    if (win) release(g)
+    screen = 'book'
+  } else comeHome(g, mission.id, win, { battle, tactical })
   withdrawing = false
   battle = undefined
   tactical = undefined
@@ -1878,6 +1946,12 @@ function command(id: string) {
     return
   }
   if (battle && !tactical) {
+    if (cmd === 'cap' && !tutor) {
+      battle.watch = kestrel
+      captain(battle, arg)
+      render()
+      return
+    }
     if (cmd === 'd-ship') ordering = i
     if (cmd === 'd-foe') sendShip(battle, ordering, i)
     if (cmd === 'd-go') {
@@ -2000,6 +2074,7 @@ function command(id: string) {
     if (cmd === 'finish') wrap(tactical)
     if (cmd === 'end') endTurn(tactical, tutor ? evenOdds : undefined)
     if (
+      cmd === 'salvo'||cmd === 'pair' || cmd==='deck'||cmd==='relay'||
       cmd === 'take' ||
       cmd === 'execute' ||
       cmd === 'open' ||
@@ -2058,14 +2133,20 @@ function command(id: string) {
     switch (cmd) {
       case 'coyotes': {
         const saved = savedTale()
-        return saved ? begin(saved) : meetTheCrew()
+        if (saved) return begin(saved)
+        panel = 'mode'
+        render()
+        return
       }
       case 'coyotesNew':
         panel = 'afresh'
         render()
         return
       case 'coyotesAgain':
-        return meetTheCrew()
+        panel='mode';render();return
+      case 'watchMode':
+        if(!modes[i])return
+        difficulty=modes[i];panel='';return meetTheCrew()
       case 'nextScene':
         if (stage === 'intro') advanceOpening()
         return
@@ -2076,6 +2157,37 @@ function command(id: string) {
     if (stage === 'intro') return
   }
   if (g.tale && !stage && !battle && !tactical) {
+    if (g.tale.watch && (cmd === 'sb' || specialPage())) {
+      const m = g.tale.watch
+      if (cmd === 'sb') {
+        if (arg === 'print') {
+          window.print()
+          return
+        }
+        if (arg === 'export') {
+          exportBook(ui).catch(() => feedback('Could not load the artwork. Try Print instead.'))
+          return
+        }
+        screen = arg === 'close' ? '' : arg
+      }
+      if (cmd === 'answer') answer(g, !!i)
+      if (cmd === 'rescue') {
+        evacuate(g, i)
+        if (g.tale.step === 'home') screen = ''
+      }
+      if (cmd === 'boat') escort(g, i)
+      if (cmd === 'breakout' && m.prisoner >= 0) {
+        screen = ''
+        mission = { ...jobById('tale-brig'), id: 'breakout', title: 'Bring ' + profiles[m.prisoner].name + ' home' }
+        tactical = land(g, 'tale-brig', party(g))
+        tactical.casualty = profiles[m.prisoner].name
+        withdrawing = false
+      }
+      if (['rig', 'build', 'deal', 'ransom'].includes(cmd)) outfit(g, cmd, i)
+      save()
+      render()
+      return
+    }
     if (orderAboard(id) || !shared.includes(cmd)) return
   }
   binding = undefined
@@ -2217,6 +2329,10 @@ ui.addEventListener('input', (e) => {
 addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.altKey || e.metaKey) return
   audio.unlock()
+  if (!stage && !battle && !tactical && specialPage()) {
+    if (e.key === 'Escape') command('sb:close')
+    return
+  }
   if (stage && !binding) {
     if (stage === 'intro') {
       const pressing = (e.target as Element).closest?.('button') && (e.code === 'Enter' || e.code === 'Space')
@@ -2424,7 +2540,7 @@ function decided(mission: number) {
 }
 // ?fight=tale-water goes straight to that ship fight, ?fight=tale-docks to that squad one, and leaves your saves alone.
 if (trial) {
-  g = newTale()
+  g = newTale(1, 'Captain')
   const gap = Object.keys(boards).find((n) => boards[Number(n)]('stayed').includes(trial)) ?? Object.keys(acts).find((n) => [acts[Number(n)].first, acts[Number(n)].second].includes(trial))
   Object.assign(g.tale!, { mission: Number(gap ?? 1), step: 'home', ...decided(Number(gap ?? 1)) })
   stage = ''
@@ -2436,7 +2552,7 @@ if (trial) {
   } else battle = fight(g, trial)
 } else if (skip) {
   // ?act=2 starts at Mission 4, ?act=3 at Mission 7 and ?act=4 at Mission 10, with an ordinary crew, and leaves your saves alone too.
-  g = newTale(Math.floor(Math.random() * 4294967296))
+  g = newTale(Math.floor(Math.random() * 4294967296), 'Captain')
   const at = after || issue * 3 - 2
   Object.assign(g.tale!, { mission: at, box: 'sold', ...decided(after || at - 1) }, after && { step: 'home', heard: Object.keys(comics) })
   g.tale!.at = missionAt[at]

@@ -1,3 +1,4 @@
+import { remember, bondKey, type Detail } from './watch.ts'
 import { sideJobs } from './sidejobs.ts'
 import { like, signatures } from './signature.ts'
 import { quits, role as adjuster, type Habit } from './rival.ts'
@@ -147,6 +148,7 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
     stiff: false,
     // The listening post has two consoles and a human crew.
     post: false,
+    detail:undefined as Detail | undefined,
     recorder: -1,
     landSeed: 0,
     // How good they are, on the jobs that know. Everywhere else they keep up with you.
@@ -331,7 +333,7 @@ export function moves(t: Tactical, u: Unit) {
   return [...paths(t, u).keys()].slice(1)
 }
 // As far as one action goes.
-export const reach = (t: Tactical, u: Unit) => u.speed + (adrift(t) ? glide : 0)
+export const reach = (t: Tactical, u: Unit) => u.speed + (adrift(t) ? glide + Number(!u.hostile && !!t.detail?.boots) : 0)
 // Everywhere a dash gets you: too far for one action, near enough for two.
 export function dashes(t: Tactical, u: Unit) {
   return u.ap < 2 ? [] : [...paths(t, u, 2)].filter(([, route]) => route.length > reach(t, u)).map(([p]) => p)
@@ -594,6 +596,7 @@ function showOff(t: Tactical, u: Unit, v: Unit | undefined, random: () => number
   if (who === 2) {
     const down = t.units.find((w) => fallen(t, u, w))
     if (down) {
+      remember(t, u, down)
       down.hp = 5
       down.ap = 0
       done = down.name + ' is up. 5 HP'
@@ -747,6 +750,7 @@ export function shotDamage(t: Tactical, u: Unit, v: Unit) {
   if (!u.hostile && t.rally) power += 2
   if (!u.hostile && v.marked) power += 2
   if (u.role === 'Seeker' && !covered(t, v.pos)) power++
+  if(!u.hostile && v.hostile && t.detail && t.detail.mode!=='Story' && t.detail.mission>1 && !flank && !v.suppressed && !v.marked && !crossfired(t,u,v) && d>1) power-=t.detail.mode==='Coyote'?2:1
   if (v.role === 'Titan' && d > 1 && !flank && !v.suppressed) power -= 2
   return Math.max(1, power)
 }
@@ -765,7 +769,8 @@ export function factors(t: Tactical, u: Unit, v: Unit): [string, number][] {
     ['Braced', v.guard ? -guardBonus(v) : 0],
     ['Pinned', u.suppressed ? -35 : 0],
     ['Shaken', u.shaken ? -15 : 0],
-    ['No gravity', adrift(t) && d > 1 ? -sway : 0],
+    ['No gravity', adrift(t) && d > 1 && (u.hostile||!t.detail?.boots) ? -sway : 0],
+    ['Trust', !u.hostile&&t.detail?.bonds.length&&living(t,false).some(a=>t.detail!.bonds.includes(bondKey(u.id,a.id))&&distance(a.pos,u.pos,t.field)<=3)?10:0],
     [u.hostile ? 'Under orders' : 'Leader near', command],
     ['Crossfire', crossfired(t, u, v) ? 10 : 0],
     ['Squad', backing(t, u)],
@@ -949,14 +954,41 @@ export function finish(t: Tactical) {
 
 export function act(
   t: Tactical,
-  cmd: 'ace' | 'aid' | 'exploit' | 'take' | 'execute' | 'grenade' | 'suppress' | 'melee' | 'open' | 'break' | 'move' | 'shoot' | 'guard' | 'heal' | 'secure' | 'watch',
+  cmd: 'salvo' | 'pair' | 'relay' | 'deck' | 'ace' | 'aid' | 'exploit' | 'take' | 'execute' | 'grenade' | 'suppress' | 'melee' | 'open' | 'break' | 'move' | 'shoot' | 'guard' | 'heal' | 'secure' | 'watch',
   v = 0,
   random = Math.random,
 ) {
   const u = active(t)
   if (result(t) || !u?.hp || !u.ap) return
   const killsBefore = u.kills
-  if ((cmd === 'aid' || cmd === 'exploit') && canAid(t)) {
+  if(cmd==='salvo'&&t.detail?.barrage&&t.detail.reserve>0&&t.detail.round!==t.round){
+    const d=t.detail
+    const foes=living(t,true).filter(e=>!e.inbound&&spotted(t,e.pos))
+    if(!foes.length)return
+    d.reserve--;d.spent++;d.round=t.round
+    for(const e of foes)if(e.hp){
+      if(t.holding)e.suppressed=true
+      else injure(t,u,e,d.support?3:2)
+    }
+    u.ap++
+    t.log='Kestrel opened fire. Five off the hull.'
+  } else if(cmd==='pair'&&pairOrder(t)){
+    const pair=pairOrder(t)!
+    t.detail!.used.push(pair.key)
+    pair.fire()
+    if(pair.free)u.ap++
+    t.log=pair.name+' · '+pair.tip
+  } else if(cmd==='relay'&&t.detail?.beacon){
+    t.detail.beacon=false
+    for(const a of living(t,false))a.ap++
+    u.ap++
+    t.log='Relay beacon · +1 AP apiece.'
+  } else if(cmd==='deck'&&t.detail&&!t.detail.used.includes('deck')&&deckOrder(t)){
+    const action=deckOrder(t)!
+    action.fire()
+    t.detail.used.push('deck')
+    t.log=action.tip
+  } else if ((cmd === 'aid' || cmd === 'exploit') && canAid(t)) {
     settleHere(t, cmd === 'exploit')
   } else if (cmd === 'ace' && canAce(t, signatures[u.id]?.aim ? t.units[v] : undefined) && (!signatures[u.id].aim || t.units[v])) {
     showOff(t, u, signatures[u.id].aim ? t.units[v] : undefined, random)
@@ -1058,6 +1090,7 @@ export function act(
     const weak = pool.sort((a, b) => a.hp / a.max - b.hp / b.max)[0]
     if (!weak) return
     const mend = reach ? (specialist(u) ? 8 : 5) : 3
+    remember(t, u, weak)
     weak.hp = Math.min(weak.max, weak.hp + mend)
     t.cues.push({ kind: 'heal', actor: t.selected, target: t.units.indexOf(weak) })
     t.medkit = false
@@ -1237,7 +1270,20 @@ export function endTurn(t: Tactical, random = Math.random) {
       events.push('Conductor repaired ' + damaged.name + ' +' + restored)
     }
   }
-  bombard(t, events)
+  const d = t.detail
+  if (d) {
+    const shot = t.units[d.attacker],
+      mark = t.units[d.mark]
+    if (shot?.hp && !shot.suppressed && !shot.yielded && mark?.hp && mark.pos === d.volley && !mark.guard) {
+      injure(t, shot, mark, d.mode === 'Coyote' ? 6 : 4)
+      events.push(mark.name + ' caught in the crosshairs')
+    }
+    if (d.drum && t.round % 2 === 0) {
+      for (const a of living(t, false)) if (!a.guard) a.hp = Math.max(1, a.hp - 2)
+      events.push('The drum struck. Unbraced crew lose 2 HP.')
+    }
+  }
+  if (!result(t)) bombard(t, events)
   // Nobody guards a corridor for ever with a war going on next door.
   if (t.field && !t.drill && t.round >= (living(t, true).some((e) => spotted(t, e.pos)) ? 6 : 4)) for (const e of living(t, true)) e.alert = true
   for (const e of living(t, true)) {
@@ -1335,7 +1381,7 @@ export function endTurn(t: Tactical, random = Math.random) {
         events.unshift(v.role === adjuster ? 'A woman in a grey coat, with a folder' : 'Reinforcement · ' + v.role)
       }
     }
-    if (t.holding) {
+    if (t.holding && d?.round!==t.round) {
       const down = t.units.filter((v) => v.hostile && !v.hp && !v.inbound && !t.units.some((u) => u !== v && u.hp && u.pos === v.pos))
       for (const v of down.slice(0, 3)) {
         v.hp = v.max
@@ -1377,6 +1423,18 @@ export function endTurn(t: Tactical, random = Math.random) {
     t.log += '  ·  ' + sideJobs[t.side.id].lost
   }
   t.round++
+  if (d) {
+    d.attacker = d.mark = -1
+    if (d.mode !== 'Story' && d.mission >= 2 && (t.round % 2 === 0 || d.mode === 'Coyote')) {
+      const foe = living(t, true).find((e) => !e.inbound && spotted(t, e.pos) && !e.yielded)
+      const target = living(t, false).find((a) => foe && visible(t, foe.pos, a.pos))
+      if (foe && target) {
+        d.attacker = t.units.indexOf(foe)
+        d.mark = t.units.indexOf(target)
+        d.volley = target.pos
+      }
+    }
+  }
   if (t.drift && !result(t)) t.log += adrift(t) ? '  ·  The spin’s gone. Nobody weighs anything this round.' : '  ·  The spin’s back. Everybody lands on something.'
   t.medkit = true
   for (const u of living(t, false)) {
@@ -1399,4 +1457,112 @@ export const daySeed = (id: string, day: number) => {
   let h = 2166136261 ^ day
   for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619)
   return (h ^ (h >>> 13)) >>> 0
+}
+// Once per pairing. The partners contribute their skills, the selected Ranger pays the AP.
+export function pairOrder(t: Tactical): { key: string; name: string; tip: string; fire: () => void; free?: boolean } | undefined {
+  const u = active(t),
+    d = t.detail
+  if (!d || !u?.hp || !u.ap || u.hostile) return
+  const foes = living(t, true).filter((e) => !e.inbound && spotted(t, e.pos) && visible(t, u.pos, e.pos))
+  for (const a of living(t, false)) {
+    const key = bondKey(a.id, u.id)
+    if (a === u || d.used.includes(key) || distance(u.pos, a.pos, t.field) > 4) continue
+    if (key === '1:3' && foes.length)
+      return {
+        key,
+        free: true,
+        name: 'Crosscut',
+        tip: 'Pin visible foes and hit the weakest for 5',
+        fire: () => {
+          foes.forEach((e) => (e.suppressed = true))
+          injure(t, u, foes.sort((x, y) => x.hp - y.hp)[0], 5)
+        },
+      }
+    if (key === '0:2' && living(t, false).some((v) => v.hp < v.max))
+      return {
+        key,
+        name: 'Lifeline',
+        tip: 'Heal the most injured by 6 and brace them',
+        fire: () => {
+          const v = living(t, false).sort((x, y) => y.max - y.hp - (x.max - x.hp))[0]
+          remember(t, v === a ? u : a, v)
+          v.hp = Math.min(v.max, v.hp + 6)
+          v.guard = true
+        },
+      }
+    if (key === '6:10' && foes.length)
+      return {
+        key,
+        name: 'Breach',
+        tip: 'Pin and mark visible foes',
+        fire: () =>
+          foes.forEach((e) => {
+            e.suppressed = e.marked = true
+          }),
+      }
+    if (key === '3:12')
+      return {
+        key,
+        name: 'Shield wall',
+        tip: 'Squad braces and gains overwatch',
+        fire: () =>
+          living(t, false).forEach((v) => {
+            v.guard = true
+            v.watch++
+          }),
+      }
+    if (key === '1:13' && foes.length)
+      return { key, name: 'Fault line', tip: 'Hit visible enemies for 3', fire: () => foes.forEach((e) => injure(t, u, e, 3)) }
+    if (d.bonds.includes(key))
+      return {
+        key,
+        name: 'Watch my back',
+        tip: 'Both brace and gain one AP',
+        fire: () => {
+          u.guard = a.guard = true
+          u.ap++
+          a.ap++
+        },
+      }
+  }
+}
+export function deckOrder(t: Tactical) {
+  const d = t.detail,
+    u = active(t)
+  if (!d || !u?.hp || !u.ap || d.used.includes('deck')) return
+  const contact = living(t, true).some((e) => spotted(t, e.pos))
+  if (d.drum)
+    return {
+      name: 'Cut speakers',
+      tip: 'Silence the drum and pin its guards for one turn',
+      fire: () => {
+        d.drum = false
+        for (const e of living(t, true)) if (!e.leader) e.suppressed = true
+      },
+    }
+  if (d.barrage && (contact || t.wave))
+    return {
+      name: 'Jam relay',
+      tip: 'Pin every visible Husk and delay the wave',
+      fire: () => {
+        for (const e of living(t, true)) if (spotted(t, e.pos)) e.suppressed = true
+        if (t.wave) t.wave += d.support ? 3 : 1
+      },
+    }
+  if (t.drift)
+    return {
+      name: 'Lock spin',
+      tip: 'Restore gravity for the rest of the fight',
+      fire: () => {
+        t.drift = false
+      },
+    }
+  if (t.force === 'machine' && contact)
+    return {
+      name: 'Trip breaker',
+      tip: 'Mark every visible machine for +2 damage',
+      fire: () => {
+        for (const e of living(t, true)) if (spotted(t, e.pos)) e.marked = true
+      },
+    }
 }

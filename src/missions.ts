@@ -398,8 +398,8 @@ export const talks: Record<number, Gap> = {
   2: {
     order: ['supper', Juno, Ossa, Dutch, Hask], done: { [Hask]: 'tale-vow', [Ossa]: 'tale-ring' },
     scenes: {
-      supper: ({ choice }) => choice === 'stayed' ? {
-        lines: [[Moth, 'There’s nine more for supper. We’ve run out of chairs.'], [Dutch, 'Sit on the floor, love. It’s good for you.'], [Hask, 'Sarro has asked who is in charge of the salt.']],
+      supper: ({ choice, watch }) => choice === 'stayed' ? {
+        lines: [[Moth, watch?.rescued&&watch.rescued<9?'There are '+watch.rescued+' more for supper.':'There’s nine more for supper. We’ve run out of chairs.'], [Dutch, 'Sit on the floor, love. It’s good for you.'], [Hask, 'Sarro has asked who is in charge of the salt.']],
         replies: [
           { say: 'They can have my chair.', back: [[Moth, 'It’s got tape on it.']] },
           { say: 'They’re off at Halfway.', back: [[Teller, 'Some of them can’t walk yet, Captain.']] },

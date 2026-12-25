@@ -29,3 +29,12 @@ The test starts a fresh duel, boosts Kestrel 9 weapons, targets the Harrower rea
 | Frames over 34 ms for the full duel | 245 | 24 |
 
 For a repeat check, run `npm run duel` followed by `python scripts/check-duel.py` with Python Playwright and Chromium installed. This optional check supplies the saved HTML to a fresh browser, blocks further requests and verifies that the duel plays recorded audio without oscillator tones. It reports timing separately for firing and destruction. Also check mute, resume and restart by hand. A new duel should restore full shields and clear the debris while keeping Kestrel 9 scars.
+
+## Campaign regression routes
+
+1. Start a Captain game. Lock a battery, verify that it starts the fight, then pause. Change the lock and confirm that a deliberate pause holds. Watch for the special attack warning and retarget before the countdown expires.
+2. Open `/?fight=tale-hull`. Use Lock spin and check the AP count. Look for Crosscut with Hask and Grist close to one another and a hostile visible. Confirm that selecting a different Ranger refreshes the actions.
+3. At Redline, save after a docking, reload and finish with a partial crew. Verify the hull charge, reported headcount and supper conversation. On another run leave the radio room until last.
+4. Open `/?after=6`. Tow two launches. Visit Ship plan, fit a prototype, then switch back to stock. Check the logbook, download the HTML and open it offline. Print to A4 and check for cropped frames.
+5. On Captain, lose a boarding party with a non-captain down. Check the Brig. Try rescue, ransom and a second failed story attempt on separate runs. A captured Ranger cannot deploy. Check that the second loss opens the cell.
+6. Open `/?fight=tale-hall` and compare bracing with cutting the speakers. On `/?fight=tale-stand`, order support and compare a round with and without revival. Verify the support budget and hull charge in a campaign save.

@@ -80,3 +80,29 @@ Soldiers and weapons were generated with Tripo, then cleaned, reposed and reduce
 The ship models in `public/ships/` were supplied by the project, with lighter copies in `public/ships/light/`. Fonts are served locally through Fontsource. UI icons are from Lucide.
 
 See [release checks](docs/PLAYTEST.md) before a release.
+
+## Captain’s guide
+
+Choose **Captain** for the full campaign, **Story** for the original forgiving combat rules or **Coyote** for a harder run with smaller recovery margins. Existing saves continue on Story. Trial links use Captain and never write to a campaign save.
+
+- **On the bridge** choose an enemy compartment and use Lock all to start firing. The individual locks still work. In Captain and Coyote, concentrated hits build temporary armour. Move fire to another room to relieve pressure. Intercept redirects the battery towards the indicated compartment. Land a hit before the countdown expires to cancel the attack and exploit the opening. After mission two the Adjuster studies your recent hits. Check Signals to see what she knows.
+- **Emergency orders** share a limited pool. Overload spends 10 hull for faster charging. Patch restores up to 25 hull while pausing recharge. Veil catches a special attack. Hover over an order for its cost.
+- **On foot** use flanks, marks, pins or crossfire against hardened targets. Move the marked Ranger, brace or pin the shooter before ending the turn. Check the buttons beside the objective for room controls and paired actions. Bring Hask and Grist within four tiles of each other with an enemy in sight. Heal a different Ranger to establish trust on subsequent jobs.
+- **Ship plan** opens eight compartments. Engineering fits one prototype at a time. Bunks shows relationships. The Brig offers a rescue if a Ranger was taken. The logbook can be printed to PDF or saved as a self-contained illustrated web page.
+- **Redline** gives you three docking windows. Watch the blast and the radio room. At Halfway you have two clamps for three launches. Those choices affect later support. Inside the Harvester, each support order costs five ship hull. In the last stand it pins visible Husks and stops them getting up that round.
+
+### Repeating the design checks
+
+Run these from the repository root with Node 24 after installing dependencies.
+
+```sh
+npm test
+npm run build
+node scripts/balance.ts 20 Captain
+node scripts/balance.ts 20 Captain --rival
+node scripts/continuity.ts 20
+```
+
+The balance script runs 20 seeded attempts per encounter for each policy. Ship columns show wins for fixed Weapons, fixed Reactor and a responsive captain who changes targets, dodges and patches. The optional rival flag models a pre-existing preference for Weapons from mission three. Squad columns show wins and cumulative downed crew for basic orders and then for a squad using paired moves, speaker controls and fire support. These are isolated encounters with representative equipment and a chosen diplomatic history.
+
+The continuity script carries combat damage, pay, upgrades, captivity, injuries and enemy memory across the story, checks save decoding at each checkpoint and fails if progression stalls. It bypasses map travel and shop location restrictions. It uses one decision path and does not measure human difficulty or test the browser.

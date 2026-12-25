@@ -1,0 +1,405 @@
+import type { Battle } from './battle.ts'
+import type { Tactical, Unit } from './tactics.ts'
+import type { Campaign } from './campaign.ts'
+import { profiles } from './roster.ts'
+
+export const modes = ['Story', 'Captain', 'Coyote'] as const
+export type Mode = (typeof modes)[number]
+export type Frame = { act: number; picture: string; title: string; text: string }
+export const manifest = (seed: number, mode: Mode) => ({
+  mode,
+  seed: seed >>> 0,
+  pages: [] as Frame[],
+  bonds: [] as string[],
+  seen: [] as number[],
+  goods: [0],
+  rig: 0,
+  upgrades: [] as number[],
+  rescued: 0,
+  boats: [] as number[],
+  prisoner: -1,
+  rescues: 0,
+  visits: 0,
+  pending: -1,
+  rival: [0, 0, 0, 0],
+  clashes: 0,
+  truce: false,
+  favour: false,
+  assistance: 0,
+  casualties: 0,
+  rescuedBy: [] as number[],
+  sorties: Array<number>(15).fill(0),
+})
+export type Manifest = ReturnType<typeof manifest>
+export function validManifest(m: Manifest) {
+  const int = (x: number) => Number.isSafeInteger(x) && x >= 0
+  const list = (a: number[], limit: number) => Array.isArray(a) && a.every((x) => int(x) && x < limit)
+  return (
+    !!m &&
+    modes.includes(m.mode) &&
+    [m.seed, m.clashes, m.visits, m.rescues, m.rescued, m.assistance, m.casualties].every(int) &&
+    list(m.goods, 6) &&
+    m.goods.includes(m.rig) &&
+    list(m.upgrades, 4) &&
+    list(m.boats, 3) &&
+    list(m.seen, 64) &&
+    list(m.rival, 1e9) &&
+    m.rival.length === 4 &&
+    list(m.sorties, 1e9) &&
+    m.sorties.length === 15 &&
+    m.rescued <= 9 &&
+    list(m.rescuedBy, 3) &&
+    [m.favour, m.truce].every((v) => typeof v === 'boolean') &&
+    (m.prisoner === -1 || list([m.prisoner], 15)) &&
+    (m.pending === -1 || list([m.pending], 64)) &&
+    Array.isArray(m.bonds) &&
+    m.bonds.every((x) => typeof x === 'string' && /^\d+:\d+$/.test(x) && list(x.split(':').map(Number), 15)) &&
+    Array.isArray(m.pages) &&
+    m.pages.every(
+      (p) =>
+        p &&
+        int(p.act) &&
+        typeof p.picture === 'string' &&
+        /^[\w-]+$/.test(p.picture) &&
+        typeof p.text === 'string' &&
+        typeof p.title === 'string',
+    )
+  )
+}
+export function ink(g: Campaign, picture: string, title: string, text: string) {
+  const t = g.tale!,
+    m = t.watch
+  if (!m) return
+  if (m.pages.length >= 120) m.pages.splice(1, 1)
+  m.pages.push({ act: t.mission, picture, title, text })
+}
+export const parts = ['Weapons', 'Shields', 'Reactor', 'Bridge']
+export const rigs = [
+  ['Stock battery', 'Standard charge and two emergency orders.'],
+  ['Needle rail', 'Double rail damage against the exposed system. Rail charges 30% slower.'],
+  ['Ghost drive', 'Slip the first special attack. Start one shield down.'],
+  ['Salvage drones', 'Patch two hull blocks on every successful interrupt. One order per fight.'],
+  ['Gravity boots', 'Squad ignores drift aim penalties. One extra tile of movement in zero gravity.'],
+  ['Relay beacon', 'One free squad rally per mission. Everyone standing gains 1 AP.'],
+]
+export function dispatchWatch(m: Manifest, mission: number, id: string) {
+  const counter = m.rival.indexOf(Math.max(...m.rival))
+  const rival = m.mode !== 'Story' && !m.truce && mission >= 3 && m.clashes > 0 && id !== 'tale-ram'
+  return {
+    mode: m.mode,
+    mission,
+    id,
+    rival,
+    armour: rival ? counter : -1,
+    counts: [0, 0, 0, 0],
+    heat: [0, 0, 0, 0],
+    rig: m.rig,
+    charges: m.rig === 3 ? 1 : 2,
+    pulse: 0,
+    remaining: mission === 1 ? 17 : 13,
+    blocked: false,
+    target: -1,
+    contact: -1,
+    cool: 0,
+    boost: 0,
+    silent: 0,
+    veil: m.rig === 2,
+    saves: 0,
+    report: '',
+    signal: 0,
+    help: m.favour || m.assistance > 0,
+    usedHelp: false,
+  }
+}
+export type Watch = ReturnType<typeof dispatchWatch>
+const patterns = [
+  ['Boarding hooks', 'lose a missile and 3 hull'],
+  ['Repair swarm', 'enemy restores 7 hull'],
+  ['Spinal lance', 'lose 5 hull through shields'],
+  ['Blackout', 'guns offline for 5 seconds'],
+]
+export function pattern(b: Battle) {
+  const w = b.watchPlan!,
+    e = b.enemies[b.index]
+  const type = e.model === 'machine' ? 1 : e.model === 'alien' ? 3 : e.model === 'raider' ? 0 : 2
+  return (type + w.pulse) % 4
+}
+export function threatText(b: Battle) {
+  const w = b.watchPlan!
+  if (w.signal > 0 && !(w.target >= 0 && !w.blocked)) return w.report
+  if (w.target >= 0)
+    return w.blocked
+      ? 'Interrupted · double damage on ' + parts[w.target]
+      : patterns[pattern(b)][0] + ' · hit ' + parts[w.target] + ' · ' + Math.ceil(w.remaining * 2) + 's'
+  const hot = parts.filter((_, i) => armoured(w, i))
+  return hot.length
+    ? 'Armoured · ' + hot.join(', ') + ' · switch aim or wait ' + Math.ceil(w.cool * 2) + 's'
+    : w.rival
+      ? 'Adjuster · reinforced ' + parts[w.armour]
+      : 'Split fire to avoid armour'
+}
+export const armoured = (w: Watch, i: number) =>
+  w.mode !== 'Story' && w.heat[i] >= (w.armour === i ? (w.mode === 'Coyote' ? 2 : 3) : w.mode === 'Coyote' ? 3 : 4)
+function report(w: Watch, text: string) {
+  w.report = text
+  w.signal = 2
+}
+export function intercept(b: Battle, at: number, index: number) {
+  const w = b.watchPlan
+  if (!w) return false
+  w.counts[at]++
+  if (w.target !== at || index !== w.contact) return false
+  if (!w.blocked) {
+    w.blocked = true
+    w.saves++
+    if (w.rig === 3) b.hp = Math.min(b.full, b.hp + 2)
+    report(w, 'Interrupted · strike ' + parts[at] + ' again')
+  }
+  return true
+}
+export function bridgeTick(b: Battle, dt: number) {
+  const w = b.watchPlan!
+  w.cool -= dt
+  if (w.cool <= 0) {
+    w.heat.fill(0)
+    w.cool = w.mission === 1 ? 9 : 13
+  }
+  w.boost = Math.max(0, w.boost - dt)
+  w.silent = Math.max(0, w.silent - dt)
+  w.signal = Math.max(0, w.signal - dt)
+  if (w.help && b.hp <= b.full / 3) {
+    w.help = false
+    w.usedHelp = true
+    b.hp = Math.min(b.full, b.hp + 5)
+    report(w, 'A friendly tug patched 5 hull')
+  }
+  if (w.mode === 'Story') return
+  if (w.contact !== b.index) {
+    w.contact = b.index
+    w.heat.fill(0)
+    w.target = -1
+    w.blocked = false
+    w.remaining = Math.max(w.remaining, 10)
+  }
+  w.remaining -= dt
+  if (w.target < 0 && w.remaining <= 6) {
+    w.target = (w.pulse * 3 + w.mission + b.index + 1) % 4
+    w.signal = 0
+  }
+  if (w.remaining > 0) return
+  if (!w.blocked) {
+    const e = b.enemies[b.index],
+      k = pattern(b)
+    if (w.veil) {
+      w.veil = false
+      report(w, 'Ghost drive · evaded')
+    } else {
+      const harm = w.mode === 'Coyote' ? 7 : 5
+      if (k === 0) {
+        b.ammo = Math.max(0, b.ammo - 1)
+        b.hp = Math.max(0, b.hp - Math.max(1, harm - 2))
+      }
+      if (k === 1) e.hp = Math.min(e.max, e.hp + 7)
+      if (k === 2) b.hp = Math.max(0, b.hp - harm)
+      if (k === 3) w.silent = 5
+      report(w, patterns[k][0] + ' · ' + effect(b))
+    }
+  }
+  w.remaining = w.mode === 'Coyote' ? 10 : 14
+  w.target = -1
+  w.blocked = false
+  w.pulse++
+}
+export function effect(b: Battle) {
+  const k = pattern(b),
+    mode = b.watchPlan!.mode
+  return mode === 'Captain'
+    ? patterns[k][1]
+    : mode === 'Story'
+      ? ['lose a missile and 1 hull', 'enemy repairs 2', 'lose 1 hull', 'guns offline for 2s'][k]
+      : ['lose a missile and 5 hull', 'enemy repairs 7', 'lose 7 hull', 'guns offline for 5s'][k]
+}
+export function captain(b: Battle, order: string) {
+  const w = b.watchPlan,
+    d = b.battery?.d
+  if (!w || !d || b.deploying || b.hp <= 0) return
+  if (order === 'switch') {
+    if (!d.started) {
+      d.started = true
+      d.paused = b.paused = false
+    }
+    const at = w.target >= 0 && !w.blocked ? w.target : parts.indexOf(d.target)
+    d.target = parts[at] as typeof d.target
+    d.locks.forEach((_, i) => {
+      d.locks[i] = i === 2 && !b.ammo ? null : d.target
+      b.battery!.hosts[i] = b.index
+    })
+    return
+  }
+  if (!w.charges) return
+  if (order === 'boost' && b.hp > 2 && !w.boost) {
+    b.hp -= 2
+    w.boost = 6
+    w.silent = 0
+  } else if (order === 'patch' && b.hp < b.full) {
+    b.hp = Math.min(b.full, b.hp + 5)
+    w.silent = 3
+  } else if (order === 'veil' && !w.veil) w.veil = true
+  else return
+  w.charges--
+}
+
+export const bondKey = (a: number, b: number) => [Math.min(a, b), Math.max(a, b)].join(':')
+export function detail(m: Manifest, id: string, mission: number) {
+  return {
+    mode: m.mode,
+    id,
+    mission,
+    bonds: [...m.bonds],
+    helped: [] as string[],
+    used: [] as string[],
+    mark: -1,
+    attacker: -1,
+    beacon: m.rig === 5,
+    boots: m.rig === 4,
+    drum: id === 'tale-hall',
+    barrage: id === 'tale-heart' || id === 'tale-stand',
+    support: m.rescued >= 6 || m.boats.includes(2),
+    volley: 0,
+    spent: 0,
+    round: 0,
+    reserve: 0,
+  }
+}
+export type Detail = ReturnType<typeof detail>
+export function remember(t: Tactical, u: Unit, v: Unit) {
+  const d = t.detail
+  if (!d || u === v || u.hostile || v.hostile) return
+  const key = bondKey(u.id, v.id)
+  if (!d.helped.includes(key)) d.helped.push(key)
+}
+export function record(g: Campaign, id: string, title: string, won: boolean, b?: Battle, t?: Tactical) {
+  const tale = g.tale!,
+    m = tale.watch!
+  const notes: string[] = []
+  if (b?.watchPlan) {
+    const w = b.watchPlan
+    m.rival = m.rival.map((n, i) => Math.floor(n / 2) + w.counts[i])
+    m.clashes++
+    if (w.usedHelp) {
+      if (m.assistance) m.assistance = 0
+      else m.favour = false
+      notes.push('A tug came back for us. Munoz says we owe them a mattress.')
+    }
+    if (w.rival) notes.push('The Adjuster plated ' + parts[w.armour] + '. We interrupted ' + w.saves + ' attacks.')
+    notes.push('Hull remaining, ' + g.hull + '.')
+  }
+  if (t?.detail) {
+    const team = t.units.filter((u) => !u.hostile),
+      down = team.filter((u) => !u.hp && u.id)
+    for (const u of team) m.sorties[u.id]++
+    m.casualties += down.length
+    if (t.detail.barrage) {
+      g.hull = Math.max(1, g.hull - t.detail.spent * 5)
+      notes.push('Kestrel fired ' + t.detail.spent + ' support volleys.')
+    }
+    for (const key of t.detail.helped) {
+      if (!m.bonds.includes(key)) {
+        m.bonds.push(key)
+        const [a, b] = key.split(':').map(Number)
+        const lines = [
+          '“You could have left me.”   “I did consider it.”',
+          '“How much do I owe you?”   “Next time you see me fall, come running.”',
+          '“You used your last dressing.”   “I was saving it for somebody ugly.”',
+          '“You came back.”   “You still have my lighter.”',
+        ]
+        ink(
+          g,
+          'stitch',
+          profiles[a].name + ' & ' + profiles[b].name,
+          lines[(a + b) % lines.length] + ' They cover each other from now on.',
+        )
+      }
+    }
+    for (const key of t.detail.bonds) {
+      const [a, b] = key.split(':').map(Number)
+      const fallen = down.find((u) => u.id === a || u.id === b)
+      const other = fallen && team.find((u) => u.hp && u.id === (fallen.id === a ? b : a))
+      if (fallen && other) {
+        const gone = id === 'tale-stand' && won
+        ink(
+          g,
+          gone ? 'graves' : 'bleeding',
+          other.name + ' & ' + fallen.name,
+          gone ? '“I know the ship is clear. I’m waiting for somebody.”' : '“They’re still breathing. Somebody give me a hand.”',
+        )
+        break
+      }
+    }
+    if (t.detail.used.some((key) => key.includes(':'))) {
+      const names = t.detail.used
+        .filter((key) => key.includes(':'))
+        .map((key) =>
+          key
+            .split(':')
+            .map((i) => profiles[Number(i)].name)
+            .join(' and '),
+        )
+      notes.push('Working in pairs — ' + names.join(', ') + '.')
+    }
+    const best = team.toSorted((a, b) => b.kills - a.kills)[0]
+    if (best?.kills) notes.push(best.name + ' took down ' + best.kills + '.')
+    if (down.length) notes.push('Down at the bell — ' + down.map((u) => u.name).join(', ') + '.')
+    if (
+      !won &&
+      down.length &&
+      m.mode !== 'Story' &&
+      m.prisoner < 0 &&
+      tale.mission < 11 &&
+      id !== 'tale-haul' &&
+      !(g.losses[id] ?? 0)
+    ) {
+      m.prisoner = down[0].id
+      notes.push(down[0].name + ' taken. Check the brig on the ship plan.')
+    }
+  }
+  if (!won && m.mode !== 'Story') {
+    const cost = Math.min(g.credits, m.mode === 'Captain' ? 50 : 120)
+    g.credits -= cost
+    notes.push('Tow and salvage cost ' + cost + ' CR.')
+  }
+  if (!won && m.mode !== 'Coyote') m.assistance = 1
+  const image: Record<string, string> = {
+    'tale-ambush': 'scene-convoy',
+    'tale-hull': 'scene-witness',
+    'tale-field': 'scene-frigate',
+    'tale-prow': 'slate',
+    'tale-post': 'underice',
+    'tale-chase': 'scene-scout',
+    'tale-docks': 'halfway',
+    'tale-blockade': 'world-halfway',
+    'tale-convoy': 'scene-prize',
+    'tale-carrier': 'scene-ledger',
+    'tale-lure': 'anchor',
+    'tale-black': 'halfway-gone',
+    'tale-siege': 'forgewindow',
+    'tale-forge': 'controls',
+    'tale-city': 'world-ring',
+    'tale-grid': 'twoguns',
+    'tale-escort': 'warchief',
+    'tale-hall': 'drumstops',
+    'tale-rear': 'world-heart',
+    'tale-relay': 'scene-relay',
+    'tale-shell': 'scene-echo',
+    'tale-ram': 'debris',
+    'tale-heart': 'glass',
+    'tale-stand': 'scene-voices',
+    breakout: 'cell',
+  }
+  ink(
+    g,
+    won ? (image[id] ?? (b ? 'bothsides' : 'scene-rangers')) : 'bleeding',
+    title + (won ? '' : ' · Pulled out'),
+    notes.join(' ') || 'Everybody made it back.',
+  )
+}
