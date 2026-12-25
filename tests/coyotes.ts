@@ -4,7 +4,7 @@ import { pairThreat } from '../src/spotting.ts'
 import { chasing, kitThreat } from '../src/crane.ts'
 import { canShore } from '../src/rupture.ts'
 import { fieldCells, passable } from '../src/battlefield.ts'
-import { act, canSuppress, pairOrder, promiseOrders, active, adrift, canOpen, canSecure, canStrike, chance, covered, distance, doorClosed, endTurn, living, moves, result, spotted, type Tactical } from '../src/tactics.ts'
+import { act, canSuppress, pairOrder, promiseOrders, active, adrift, canAid, helper, canOpen, canSecure, canStrike, chance, covered, distance, doorClosed, endTurn, living, moves, result, spotted, type Tactical } from '../src/tactics.ts'
 
 export function dice(seed: number) {
   let state = seed + 1
@@ -20,7 +20,7 @@ export function walk(t: Tactical, goal: number) {
   return far
 }
 // A squad that knows its job and isn't clever about it: shoot what's there, stay near cover, get on.
-export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork = false) {
+export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork = false, kind = false) {
   while (!result(t) && t.round < rounds) {
     for (let guard = 0; guard < 40 && !result(t); guard++) {
       const free = t.units.filter((u) => !u.hostile && u.hp && u.ap)
@@ -36,6 +36,25 @@ export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork 
       const first = (v: (typeof foes)[number], odds: number) => Number(teamwork && chasing(t) && v.role === 'Adjuster' && odds >= 40)
       const target = foes.map((v) => [chance(t, u, v), v] as const).sort((a, b) => first(b[1], b[0]) - first(a[1], a[0]) || b[0] - a[0] || a[1].hp - b[1].hp)[0]
       const close = foes.find((v) => canStrike(t, v))
+      // One of them goes to the call, if there's still time.
+      const runner = kind ? helper(t) : undefined
+      if (runner && canAid(t)) {
+        act(t, 'aid', 0, random)
+        continue
+      }
+      if (runner?.u === u && runner.round <= t.side!.by) {
+        const far = walk(t, t.side!.pos), here = far.get(u.pos) ?? 99
+        if (here <= 1) {
+          u.ap = 0
+          continue
+        }
+        const door = t.field!.doors.find((p) => doorClosed(t, p) && canOpen(t, p) && (far.get(p) ?? 99) < here)
+        const to = moves(t, u).filter((p) => (far.get(p) ?? 99) < here).sort((a, b) => far.get(a)! - far.get(b)!)[0]
+        if (to !== undefined || door !== undefined) {
+          act(t, to !== undefined ? 'move' : 'open', to ?? door, random)
+          continue
+        }
+      }
       const before = u.ap
       if (teamwork && canShore(t)) {
         act(t, 'hold', 0, random)

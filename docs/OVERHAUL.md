@@ -76,6 +76,21 @@ Status, item 7, second part: the offer and the chase. Rules are in `src/crane.ts
 
 **8. Ask for a sacrifice in the field.** Start with a reactor distress call. Telegraph the deadline, route and cost of splitting the squad. Allow rescue, deliberate refusal and expiry. Record the result once and bring a survivor or a message back at the next relevant port. Reuse the side-job interface. Test completion of the primary mission on the last available turn, retreat, retry and reload. Optional rescues must never lock progression.
 
+Status, item 8: the first call is in, on the furnace deck in Mission 7. Rules are in `src/distress.ts` and the words are in `calls` in `src/sidejobs.ts`.
+
+- Problem: the new campaign had no side jobs on its decks, so nothing pulled the squad apart.
+- Change: three stokers are shut in the coolant room, in the opposite pit from the first node. They have air until the end of round 4, or 5 on Story. The page before the job mentions them. On the deck, the panel gives the deadline and the earliest round anybody could have the door open, if nobody's in the way. Opening it takes a Ranger's whole turn.
+- The other answer: tell them you're not coming. It's free, but only while there are two rounds of air left, because they need that long to try the duct. One of the three makes it. Say nothing and none do. Winning before the air runs out also gets them out. If the air runs out on the turn you win, it's too late.
+- The result is saved once as `hail` in the watch manifest, whether the job was won or lost. Pulling out while they're still waiting settles nothing, so they'll be there on the retry. Older saves load without it.
+- It comes back at the next port with fuel. The three you rescued fill the tank and mend up to 60 hull. Otherwise there's a message or a tape, and no reward.
+- Fixed on the way: every side job said it cost 2 AP and only took 1. It now takes 2, in the older campaign as well.
+- Repeat check: `tests/distress.test.ts`. By hand, see `docs/PLAYTEST.md`.
+- Simulated furnace decks, 60 each. On Captain, a squad that uses teamwork wins 59 if it goes and 60 if it doesn't, with 12 Rangers down against 8. A basic one wins 57 against 60, with 117 down against 50.
+- On Coyote going helps: 57 wins against 60 with teamwork, but 18 down against 51, and 49 wins against 19 for the basic squad. The likely reason is that going gets the squad moving, and those fights end two or three rounds sooner. So the rescue isn't a reliable sacrifice there yet.
+- All forty continuity campaigns finish, with 96 retries as before: 11 rescued, 14 warned, 15 lost.
+- Uncertain: the simulated squad heads for the door from the first turn and always has it open in round 3. Whether round 4 is fair for somebody reading the deck for the first time needs a person.
+- Left to do: a second call on another deck, and artwork for the stokers. The scenes at port use existing pictures.
+
 ## Pass four · The legend
 
 **9. Make the finale belong to this crew.** First map the existing choices and endings. Use rescued allies to open a route and a past rival decision to change the cost of holding it. Let a surviving pair spend their promise at a decisive moment under player control. Provide a viable unsupported route. Give each outcome a short illustrated coda drawn from the log. Integrate items 5, 7 and 8 only when their outcomes are stable. Test runs with every ally absent and every ally present.

@@ -1,5 +1,6 @@
 import { remember, bondKey, type Detail } from './watch.ts'
-import { sideJobs } from './sidejobs.ts'
+import { callFor, sideJobs } from './sidejobs.ts'
+import { calling, refuse, soonest } from './distress.ts'
 import { like, signatures } from './signature.ts'
 import { quits, role as adjuster, type Habit } from './rival.ts'
 import { deckPlan, setPieces, shockDamage, strikeTeam, raidWave, waveRound, type Raid, type StoryPlan } from './operations.ts'
@@ -424,9 +425,11 @@ export function nearAid(t: Tactical) {
   return !!s && s.state === 'open' && !!u?.hp && !!u.ap && !result(t) && distance(u.pos, s.pos, t.field) <= 1 && heightAt(t.field, u.pos) === heightAt(t.field, s.pos)
 }
 function settleHere(t: Tactical, bad: boolean) {
-  const s = t.side!, way = sideJobs[s.id][bad ? 'bad' : 'good'], foes = living(t, true)
+  const s = t.side!, way = callFor(s.id)[bad ? 'bad' : 'good'], foes = living(t, true)
   s.state = bad ? 'bad' : 'good'
   active(t).support++
+  // Every order costs one. This one costs what it says.
+  active(t).ap -= choreCost - 1
   t.log = way.log
   if (way.trick === 'blast') for (const v of foes) injure(t, active(t), v, 4)
   if (way.trick === 'flinch') for (const v of t.units) if (v.hostile) v.accuracy -= 15
@@ -986,7 +989,7 @@ export function finish(t: Tactical) {
 
 export function act(
   t: Tactical,
-  cmd: 'hold' | 'promise' | 'salvo' | 'pair' | 'relay' | 'deck' | 'ace' | 'aid' | 'exploit' | 'take' | 'execute' | 'grenade' | 'suppress' | 'melee' | 'open' | 'break' | 'move' | 'shoot' | 'guard' | 'heal' | 'secure' | 'watch',
+  cmd: 'refuse' | 'hold' | 'promise' | 'salvo' | 'pair' | 'relay' | 'deck' | 'ace' | 'aid' | 'exploit' | 'take' | 'execute' | 'grenade' | 'suppress' | 'melee' | 'open' | 'break' | 'move' | 'shoot' | 'guard' | 'heal' | 'secure' | 'watch',
   v = 0,
   random = Math.random,
 ) {
@@ -1042,7 +1045,11 @@ export function act(
     if (!shore(t)) return
     u.support++
     t.log = u.name + ' shored up the ' + t.rupture!.name.toLowerCase() + '. They’ll hold.'
-  } else if ((cmd === 'aid' || cmd === 'exploit') && canAid(t)) {
+  } else if (cmd === 'refuse') {
+    if (!refuse(t)) return
+    // It's a word on the radio.
+    u.ap++
+  } else if ((cmd === 'aid' || (cmd === 'exploit' && !calling(t))) && canAid(t)) {
     settleHere(t, cmd === 'exploit')
   } else if (cmd === 'ace' && canAce(t, signatures[u.id]?.aim ? t.units[v] : undefined) && (!signatures[u.id].aim || t.units[v])) {
     showOff(t, u, signatures[u.id].aim ? t.units[v] : undefined, random)
@@ -1333,6 +1340,23 @@ function bombard(t: Tactical, events: string[]) {
 }
 // Measure melee routes around the riser instead of chasing a Ranger
 // straight into the side of an elevated platform.
+// Who could get to a call for help first, and in which round, if nobody's in the way.
+export function helper(t: Tactical) {
+  const s = calling(t)
+  if (!s) return
+  const cost = approach(t, s.pos, true)
+  return living(t, false)
+    .filter((u) => cost.has(u.pos))
+    .map((u) => {
+      let doors = 0
+      for (let p = u.pos; cost.get(p); ) {
+        p = neighbors(t, p).find((q) => cost.get(q) === cost.get(p)! - 1 && passable(t.field, p, q))!
+        doors += Number(doorClosed(t, p))
+      }
+      return { u, round: soonest(t, u, cost.get(u.pos)!, reach(t, u), doors) }
+    })
+    .sort((a, b) => a.round - b.round)[0]
+}
 export function approach(t: Tactical, goal: number, doors = false) {
   const cost = new Map([[goal, 0]])
   for (const [p, d] of cost) {
@@ -1611,7 +1635,7 @@ export function endTurn(t: Tactical, random = Math.random) {
   for (const e of t.units) e.suppressed = false
   if (t.side?.state === 'open' && t.round >= t.side.by) {
     t.side.state = 'lost'
-    t.log += '  ·  ' + sideJobs[t.side.id].lost
+    t.log += '  ·  ' + callFor(t.side.id).lost
   }
   if (t.rupture && t.round >= t.rupture.by && !result(t) && startRupture(t)) t.log += '  ·  ' + t.rupture.name + ' are giving way.'
   t.round++

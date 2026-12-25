@@ -3,6 +3,7 @@ import { chapters } from '../src/missions.ts'
 import { newTale, nextFight, land, fight, comeHome, sail, decks, decide, fitShip } from '../src/tale.ts'
 import { captain, armoured, parts } from '../src/watch.ts'
 import { answerCrane, courier, parley } from '../src/crane.ts'
+import { letter, readLetter, refuse } from '../src/distress.ts'
 import { rescue, escort } from '../src/crossings.ts'
 import { decodeCheckpoint } from '../src/save.ts'
 import { mend } from '../src/voyage.ts'
@@ -25,6 +26,11 @@ for (let seed = 1; seed <= Number(process.argv[2] || 4); seed++) {
       for (let scene = offWatch(g); scene; scene = offWatch(g)) {
         assert.ok(commitPromise(g, t.watch!.bonds.indexOf(scene.key), seed % 2 ? 'lift' : 'pass'))
       }
+      // Any port will do, and there's always one on the way.
+      const at = t.at
+      t.at = 'marrow'
+      if (letter(g)) assert.ok(readLetter(g))
+      t.at = at
       if (t.mission === 6) {
         escort(g, 1)
         escort(g, 2)
@@ -53,7 +59,8 @@ for (let seed = 1; seed <= Number(process.argv[2] || 4); seed++) {
     mend(g)
     if (id in decks) {
       const tactical = land(g, id)
-      const won = sortie(tactical, random, 40, true) === 'won'
+      if (seed % 3 === 1) refuse(tactical)
+      const won = sortie(tactical, random, 40, true, seed % 3 === 0) === 'won'
       if (!won) retries++
       comeHome(g, id, won, { tactical })
     } else {
@@ -94,5 +101,8 @@ for (let seed = 1; seed <= Number(process.argv[2] || 4); seed++) {
     t.lost,
     'crane',
     g.rival.fate || (t.watch!.truce ? 'paid' : t.watch!.parley || 'at large'),
+    'call',
+    t.watch!.hail?.how,
+    t.watch!.hail?.told,
   )
 }

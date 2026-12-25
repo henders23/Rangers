@@ -1,4 +1,5 @@
 import { furnace } from './tactics.ts'
+import { calling, letter, readLetter } from './distress.ts'
 import { answerCrane, chasing, counting, courier, kitNames, kitThreat, parley, pursuing, staying } from './crane.ts'
 import { argument, giveWord, heardOut, reunion } from './quarrel.ts'
 import { cameraMode, decisive, nextCamera } from './impact.ts'
@@ -25,7 +26,7 @@ import { daySeed, linked, shotDamage } from './tactics.ts'
 import { drillMission, endings, evenOdds, keepAlive, lessons, permitted, shipDrill, squadDrill, steadyHand, type Drill } from './tutorial.ts'
 import { ActionCamera } from './actionCamera.ts'
 import { officers, boardingCost, postMedics } from './command.ts'
-import { sideJobs, plights, ramDamage } from './sidejobs.ts'
+import { callFor, plights, ramDamage } from './sidejobs.ts'
 import { rescue, aim, allyHull, armed, canDodge, evade, find, locking, favour, favourKinds, callIn, canCall, repel, callOut, step, order, focus, embark, canBoard, outcome, orders, escortName, type Battle } from './battle.ts'
 import { smooth } from './soldierMotion.ts'
 import { blastPlan, fragPower } from './blast.ts'
@@ -182,6 +183,7 @@ function specialPage() {
     m = t?.watch
   if (!t || !m || place.flight || t.news || t.trip) return ''
   if (m.pending >= 0) return 'signal'
+  if (letter(g)) return 'letter'
   if (t.step === 'offer' && t.mission === 2 && m.rescued) return 'rescue'
   if (t.step === 'home' && t.mission === 6 && m.boats.length < 2) return 'boats'
   return screen
@@ -1080,7 +1082,8 @@ function onAir() {
       if (d.drum && tactical.round === 2) interrupt(airwaves, ['drum', 0, 'Brace before it hits. Or cut those speakers.'])
     }
     if (tactical.stop && tactical.units.some((u) => u.role === adjuster && !u.inbound && u.hp)) interrupt(airwaves, ['crane', g.rival.met ? 'Crane' : 'The woman in the grey coat', tactical.stop])
-    if (tactical.side?.state === 'lost') interrupt(airwaves, ['lost', tooSlow, sideJobs[tactical.side.id].lost])
+    if (calling(tactical)) interrupt(airwaves, ['hail', 'Coolant room', callFor(tactical.side!.id).plea])
+    if (tactical.side?.state === 'lost') interrupt(airwaves, ['lost', tooSlow, callFor(tactical.side.id).lost])
   }
   const here = (id: number) => g.tale ? !tactical || tactical.units.some((u) => !u.hostile && u.id === id && u.hp > 0) : g.roster.members[id].hired
   // The crew only mention something if nobody else is talking.
@@ -1377,7 +1380,7 @@ function renderTactics(t: Tactical) {
     ? '<b class="gold">Quiet. ' + incoming + ' more are on the way.</b> Get into cover, set overwatch and end the turn. ' : ''
   const lesson = waiting || (t.round === 1 ? 'Click blue tiles to move and red targets to shoot. ' : '')
   const buttonText = t.raid ? (t.extraction ? (carrying ? 'Extract' : deckPlan(t)?.press ?? (fetch ? 'Take ' + fetch : 'Free hostage')) : twice?.press ?? deckPlan(t)?.press ?? 'Disable relay') : operation || (t.extraction ? (carrying ? 'Extract' : 'Pick up') : t.drill ? 'Use console' : 'Seize bridge')
-  const aid = t.side && !aimMode && nearAid(t) ? sideJobs[t.side.id] : undefined
+  const aid = t.side && !aimMode && nearAid(t) ? callFor(t.side.id) : undefined
   const u = active(t),
     options = u.ap ? moves(t, u) : [], runs = lean ? dashes(t, u) : []
   const preview = blastTarget >= 0 ? blastPlan(t, blastTarget, aimMode === 'grenade') : undefined
@@ -1499,7 +1502,7 @@ function renderTactics(t: Tactical) {
         !v && p === t.objective
           ? missionGoal
           : !v && helping(p)
-          ? sideJobs[t.side!.id].name + ' · ' + sideJobs[t.side!.id].plea + ' Stand on it or beside it'
+          ? callFor(t.side!.id).name + ' · ' + callFor(t.side!.id).plea + ' Stand on it or beside it'
           : v
             ? v.yielded ? v.name + (v.bound ? ' · Prisoner' : ' · Surrendered' + (canTake(t, v) ? ' · Take prisoner · 1 AP' : ' · Move alongside to take prisoner'))
             : `${v.name} · ${v.hp} HP${shot ? ' · ' + shot + '%' : ''}${flank ? ' · Flanked' : ''}${v.suppressed ? ' · Pinned' : ''}${v.hostile ? ' · ' + v.intel + (linked(t, v) ? ' · Linked' : '') + (shot ? ' · ' + shotDamage(t, u, v) + ' damage' : '') : v.shaken ? ' · Shaken −15 aim' : ''}`
@@ -1571,7 +1574,7 @@ function renderTactics(t: Tactical) {
       )
     })
     .join('')
-  const offer = aid ? `<div class="aid${canAid(t) ? '' : ' far'}"><p>${canAid(t) ? aid.plea : 'This takes ' + choreCost + ' AP. ' + (t.side!.by <= t.round || t.round === t.limit ? 'It’s the last round, so it’s too late unless somebody else gets here.' : u.name + ' can do it next turn from here.')}</p>${(['good', 'bad'] as const).map((k) => btn(k === 'good' ? 'aid' : 'exploit', aid[k].label + '<small>' + [aid[k].detail, terms(aid[k])].filter(Boolean).join(' · ') + '</small>', 'secondary' + (k === 'bad' ? ' danger' : ''), !canAid(t))).join('')}</div>` : ''
+  const offer = aid ? `<div class="aid${canAid(t) ? '' : ' far'}"><p>${canAid(t) ? aid.plea : 'This takes ' + choreCost + ' AP. ' + (t.side!.by <= t.round || t.round === t.limit ? 'It’s the last round, so it’s too late unless somebody else gets here.' : u.name + ' can do it next turn from here.')}</p>${(['good', 'bad'] as const).filter((k) => k === 'good' || !calling(t)).map((k) => btn(k === 'good' ? 'aid' : 'exploit', aid[k].label + '<small>' + [aid[k].detail, terms(aid[k])].filter(Boolean).join(' · ') + '</small>', 'secondary' + (k === 'bad' ? ' danger' : ''), !canAid(t))).join('')}</div>` : ''
   // The new campaign's fights: the deck fills the screen, with the crew and their orders along the bottom.
   const mates = lean ? t.units.filter((v) => !v.hostile).map((v, i) => btn('select:' + i,
     `<span class="mug"><img src="${art(likeness(v.id) ?? 'who' + v.id)}" style="${framing(v.id)}" alt=""></span><strong>${v.name}</strong><b>${v.hp ? (v.watch ? icon(Eye) : '') + '<i class="pip"></i>'.repeat(v.ap) : 'Out'}</b>` +
@@ -1628,7 +1631,7 @@ function renderTactics(t: Tactical) {
     ${lean ? (incoming && t.wave ? '<div class="waveReadout">' + icon(Swords) + incoming + ' more · ' + (t.round < t.wave ? 'Round ' + t.wave : 'Any moment') + '</div>' : '') : t.wave ? '<div class="waveReadout">' + icon(Swords) + (incoming ? incoming + ' inbound · ' + (t.extraction && !t.raid ? 'Once you reach ' + (mission.id === 'ledger' ? 'Adair' : 'them') : t.round < t.wave ? 'Round ' + t.wave : 'Entry blocked') : living(t, true).length ? 'Reinforcements are here' : 'Nobody else is coming') + (!t.raid ? '' : t.field?.live.length ? '<span>' + icon(Zap) + ' −' + shockDamage + ' HP</span>' : '<span class="mint">Power cut</span>') + '</div>' : ''}
     ${ranged(t) ? '<div class="waveReadout mortar">' + icon(AlertTriangle) + (lean ? 'Mortar next turn. ' + (spotter ? 'Pin ' + spotter.name + ' or move' : 'Move') : 'Mortar lands when you end the turn · −' + mortarPower(t) + ' HP. ' + (spotter ? spotter.name + ' is aiming it. Pin them or move' : 'Spotter unseen. Move')) + '</div>' : ''}
     ${t.limit && !result(t) ? '<div class="waveReadout' + (t.limit - t.round < 3 ? ' mortar' : '') + '">' + icon(AlertTriangle) + (t.plan === 'ninth' ? 'Tolliver’s launch leaves' : deckPlan(t)?.leaves ?? (t.raid === 'hunt' ? 'Captain’s shuttle leaves' : t.extraction ? 'Last lift' : 'Crew seals the bridge')) + (t.round === t.limit ? ' · End of this round' : ' · End of round ' + t.limit) + '</div>' : ''}
-    ${t.side ? `<div class="waveReadout side ${t.side.state}" title="${sideJobs[t.side.id].plea}">${icon(Users)}${sideJobs[t.side.id].name}${t.side.state === 'open' ? (t.side.by <= t.round ? ' · End of this round' : ' · End of round ' + t.side.by) + ' · ' + choreCost + ' AP' : t.side.state === 'lost' ? ' · Too late' : ' · Settled'}</div>` : ''}
+    ${t.side && !(lean && calling(t)) ? `<div class="waveReadout side ${t.side.state}" title="${callFor(t.side.id).plea}">${icon(Users)}${callFor(t.side.id).name}${t.side.state === 'open' ? (t.side.by <= t.round ? ' · End of this round' : ' · End of round ' + t.side.by) + ' · ' + choreCost + ' AP' : t.side.state === 'lost' ? ' · Too late' : ' · Settled'}</div>` : ''}
     ${rivalLine(t)}${fieldOrders(t)}
     ${t.rush && t.round < 5 ? '<div class="waveReadout' + (t.round > 2 ? ' mortar' : '') + '">' + icon(HeartPulse) + 'Red ampoules · ' + (t.round < 3 ? '3 AP until round 3' : t.round === 3 ? '1 AP next round' : 'Wearing off · 1 AP') + '</div>' : ''}
     ${t.fuse ? '<div class="waveReadout mortar">' + icon(Zap) + raidHelp + '</div>' : ''}
@@ -2101,7 +2104,7 @@ function command(id: string) {
     if (cmd === 'finish') wrap(tactical)
     if (cmd === 'end') endTurn(tactical, tutor ? evenOdds : undefined)
     if (
-      cmd === 'hold' || cmd === 'promise' || cmd === 'salvo'||cmd === 'pair' || cmd==='deck'||cmd==='relay'||
+      cmd === 'refuse' || cmd === 'hold' || cmd === 'promise' || cmd === 'salvo'||cmd === 'pair' || cmd==='deck'||cmd==='relay'||
       cmd === 'take' ||
       cmd === 'execute' ||
       cmd === 'open' ||
@@ -2212,6 +2215,7 @@ function command(id: string) {
         }
       }
       if (cmd === 'answer') answer(g, !!i)
+      if (cmd === 'letter') readLetter(g)
       if (cmd === 'rescue') {
         evacuate(g, i)
         if (g.tale.step === 'home') screen = ''

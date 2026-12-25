@@ -8,7 +8,9 @@ import { boats, doors, redline, transmission, upgrades } from './crossings.ts'
 import { offWatch, promises, conversation } from './offwatch.ts'
 import { chasing, coda, dossier, kitText, kitThreat, parley, pitch, price, pursuing, refuses, runLeft, runText } from './crane.ts'
 import { afterwards, argument, epitaph, plea, reunion } from './quarrel.ts'
-import { chance, furnace, deckOrder, pairOrder, promiseOrders, living, spotted, type Tactical } from './tactics.ts'
+import { callFor } from './sidejobs.ts'
+import { calling, canRefuse, letter } from './distress.ts'
+import { chance, furnace, helper, deckOrder, pairOrder, promiseOrders, living, spotted, type Tactical } from './tactics.ts'
 import { pairText, pairThreat } from './spotting.ts'
 import { shoreTip, canShore, failing, ruptureText } from './rupture.ts'
 import { threatText, effect } from './watch.ts'
@@ -29,6 +31,19 @@ export function extraOrders(b: Battle) {
         ? 'Story · no adaptive armour'
         : threatText(b)
   return `<div class="watchline"><b class="${warn ? 'flare' : ''}">${hint}</b>${button('cap:switch', warn ? 'Intercept ' + parts[w.target] : 'Lock all · ' + b.battery!.d.target, false, warn ? 'Aim all weapons at the threatened system to prevent this effect — ' + effect(b) : 'Aim and lock every gun on the selected system. Split fire when armour forms.')}<span>Orders ×${w.charges}</span>${button('cap:boost', w.boost ? 'Boosted' : 'Overload', !w.charges || !!w.boost || b.hp <= 2, 'Double recharge for 12 seconds. Costs 10 hull.')}${button('cap:patch', w.silent ? 'Guns held' : 'Patch', !w.charges || b.hp >= b.full, 'Recover up to 25 hull. Guns stop charging for 6 seconds.')}${button('cap:veil', w.veil ? 'Veiled' : 'Veil', !w.charges || w.veil || w.mode === 'Story', 'Evade the next special attack.')}</div>`
+}
+// How long they've got, who could get there, and the other thing you can say to them.
+function callText(t: Tactical) {
+  const s = calling(t)
+  if (!s) return ''
+  const call = callFor(s.id), who = helper(t)
+  const reach = who && who.round <= s.by ? who.u.name + ' could have it open in round ' + who.round : 'Nobody can get there in time'
+  return `<div class="waveReadout${s.by - t.round < 2 || !who || who.round >= s.by ? ' mortar' : ''}" title="${safe(call.plea)}">${call.name} · Air until the end of round ${s.by}<br>${reach}</div>`
+}
+function refusal(t: Tactical) {
+  if (!canRefuse(t)) return ''
+  const s = t.side!, call = callFor(s.id)
+  return button('refuse', call.bad.label + ' · free', false, call.bad.detail + '. After round ' + (s.by - call.duct!) + ' there won’t be time.')
 }
 export function fieldOrders(t: Tactical) {
   const d = t.detail
@@ -84,13 +99,14 @@ export function fieldOrders(t: Tactical) {
         : '') +
     (t.rupture ? (failing(t) ? alert(ruptureText(t)!) : `<div class="waveReadout">${ruptureText(t)}</div>`) : '') +
     (chasing(t) && runText(t) ? (runLeft(t) < 3 && !t.units.some((u) => u.role === 'Adjuster' && u.suppressed) ? alert(runText(t)!) : `<div class="waveReadout">${runText(t)}</div>`) : '') +
+    callText(t) +
     (kitText(t) ? (kitThreat(t) && !kitThreat(t)!.stopped ? alert(kitText(t)!) : `<div class="waveReadout">${kitText(t)}</div>`) : '') +
     (t.pair ? (pairThreat(t)!.stopped ? `<div class="waveReadout">${pairText(t)}</div>` : alert(pairText(t)!)) : '') +
     (d.drum ? alert(t.round % 2 ? 'Drum next round' : 'Drum · brace or lose 2 HP') : '') +
     (a?.hp && !a.suppressed && !a.yielded && v?.hp && v.pos === d.volley && !v.guard
       ? alert(v.name + ' targeted · move, brace or pin ' + a.name)
       : '') +
-    `<div class="fieldorders">${guns ? button('salvo', 'Kestrel ×' + d.reserve + ' · −5 hull', false, t.holding ? 'Pin visible Husks and prevent revival this turn. No AP cost.' : 'Once per round. Hit all visible enemies for ' + (d.support ? 3 : 2) + '. No AP cost.') : ''}${canShore(t) ? button('hold', 'Shore up ' + t.rupture!.name.toLowerCase() + ' · 1 AP', false, shoreTip) : ''}${vows}${actions}${deck ? button('deck', deck.name + ' · 1 AP', false, deck.tip) : ''}${d.beacon ? button('relay', 'Rally · free', false, 'Grant everyone one action. Once per battle.') : ''}</div>`
+    `<div class="fieldorders">${refusal(t)}${guns ? button('salvo', 'Kestrel ×' + d.reserve + ' · −5 hull', false, t.holding ? 'Pin visible Husks and prevent revival this turn. No AP cost.' : 'Once per round. Hit all visible enemies for ' + (d.support ? 3 : 2) + '. No AP cost.') : ''}${canShore(t) ? button('hold', 'Shore up ' + t.rupture!.name.toLowerCase() + ' · 1 AP', false, shoreTip) : ''}${vows}${actions}${deck ? button('deck', deck.name + ' · 1 AP', false, deck.tip) : ''}${d.beacon ? button('relay', 'Rally · free', false, 'Grant everyone one action. Once per battle.') : ''}</div>`
   )
 }
 const rooms = [
@@ -144,6 +160,8 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
       button('terms:pay', 'Pay her · ' + price(g) + ' CR<small>She closes the file, stops plating ships and burns her notes on the squad.</small>', g.credits < price(g)) +
       button('terms:chase', 'Go after her<small>One attempt, aboard her courier. 300 CR and her notes if you catch her. She won’t take your money afterwards.</small>') +
       button('sb:close', 'Let her wait'))
+  const post = letter(g)
+  if (screen === 'letter' && post) return scene(post.title, post.picture, post.text.join('<br><br>'), button('letter', post.button))
   if (screen === 'signal') {
     const c = transmission(g)
     return scene(

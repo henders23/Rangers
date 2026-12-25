@@ -13,7 +13,12 @@ type Way = Effect & {
   after: string
   trick?: Trick
 }
-export type SideJob = { name: string; plea: string; by: number; good: Way; bad: Way; lost: string; missed: string }
+export type SideJob = {
+  name: string; plea: string; by: number; good: Way; bad: Way; lost: string; missed: string
+  // A call for help on a story deck: where the room is, what the page before says, and how many
+  // rounds they need to try the duct if you tell them no.
+  at?: number; tip?: string; duct?: number
+}
 export const sideJobs: Record<string, SideJob> = {
   sanctuary: {
     name: 'The live charge',
@@ -118,6 +123,28 @@ export const sideJobs: Record<string, SideJob> = {
     missed: 'The messages home are gone. The twelve have asked if anybody ever wrote back.',
   },
 }
+
+// Calls for help on the new campaign's decks. The rules for them are in distress.ts.
+const calls: Record<string, SideJob> = {
+  forge: {
+    name: 'The coolant room', at: 9, duct: 2, by: 4,
+    tip: 'Three stokers are shut in the coolant room, and they’re short of air. It’s the opposite way from the first node.',
+    plea: 'There’s three of us in the coolant room. The door’s stuck from this side, and the air’s going.',
+    good: {
+      label: 'Open the door', detail: 'Ends this Ranger’s turn. All three get out',
+      log: 'Three stokers come out coughing and go down the service lift. One of them has brought her kettle.',
+      after: 'We got the coolant room open. Three stokers, all breathing. One said she’d find us.',
+    },
+    bad: {
+      label: 'Tell them you’re not coming', detail: 'They’ll try the duct. It’s narrow',
+      log: '“Right,” she says. “Thanks for saying.” You can hear them pulling the grating off.',
+      after: 'We told the coolant room nobody was coming, while they still had air to try the duct.',
+    },
+    lost: 'The coolant room’s stopped answering.',
+    missed: 'Three stokers ran out of air in the coolant room. We’d heard them ask.',
+  },
+}
+export const callFor = (id: string): SideJob => sideJobs[id] ?? calls[id]
 
 // Somebody else is out there in the big ship fights too, and they're not built for it.
 export type Plight = { who: string; at: number; plea: string; cover: string; ram: string; saved: string; lost: string; rammed: string; quiet: string }

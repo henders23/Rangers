@@ -562,6 +562,10 @@ body.coyotes #ui .lean .crewbar .heads .current {
   background: #f26437;
   outline-color: var(--cream);
 }
+.lean .crewbar .deeds > .aid {
+  /* Clear of the camera buttons. */
+  bottom: calc(100% + clamp(66px, 9.5vh, 100px));
+}
 .lean .crewbar:has(.heads) .deeds > :is(.aid, .surrender, .handsUp) {
   bottom: calc(100% + 62px);
 }

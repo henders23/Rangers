@@ -1,3 +1,4 @@
+import { hail, settleHail } from './distress.ts'
 import { manifest, validManifest, dispatchWatch, detail, record, ink, type Mode, type Manifest } from './watch.ts'
 import { engage, hullLeft, installBattery, type Battle } from './battle.ts'
 import { maxHull, maxShield, newGame, upgrades, type Campaign, type Mission, type Upgrade } from './campaign.ts'
@@ -556,6 +557,7 @@ export function land(g: Campaign, id: string, going = party(g, id)): Tactical {
       }
     }
     board(g, t, id)
+    hail(g, t, id)
   }
   return t
 }
@@ -618,6 +620,7 @@ export function comeHome(g: Campaign, id: string, won: boolean, from: { battle?:
     }
   }
   if (from.tactical) fileReport(g, from.tactical, won)
+  if (from.tactical) settleHail(g, from.tactical, id, won)
   if (t.watch) record(g, id, m.title, won, from.battle, from.tactical)
   g.day++
   for (const [i, u] of g.roster.members.entries()) {

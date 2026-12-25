@@ -94,3 +94,11 @@ For a repeat check, run `npm run duel` followed by `python scripts/check-duel.py
 3. From an earlier save, pay her. Check the credits, and that no later ship has her plating.
 4. From an earlier save, go after her. The launch tile is marked at the far end of the upper deck, and the count should drop by one each turn she isn’t stopped.
 5. Try it three ways: pin her when she’s hurt, stand in her way when she’s hurt, and let her go. Check that the page afterwards fits what happened and that there’s no second attempt.
+
+### The coolant room
+
+1. Reach the furnace deck in Mission 7. The page before should mention three stokers, and the radio should repeat it in round 1.
+2. Without help, work out where the room is, how long they've got and who could get there. If any of that took hunting for, note it.
+3. Open the door. It should end that Ranger's turn. Dock anywhere that sells fuel and Dorrie should be there once.
+4. From an earlier save, tell them you're not coming, then dock. The button should be gone from round 3 on Captain.
+5. From an earlier save, say nothing. From another, withdraw before the end of round 4 and go back in: they should still be calling.
