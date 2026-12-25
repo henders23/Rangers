@@ -190,7 +190,7 @@ export function rescue(g: Campaign, i: number) {
     const hull = g.hull
     decide(g, 'stayed')
     g.hull = t.news!.hull = hull
-    ink(g, 'scene-rescue', 'Ninety seconds', m.rescued + ' of nine made it through the airlock.')
+    ink(g, m.rescued === 9 ? 'nine-out' : 'scene-rescue', 'Ninety seconds', m.rescued + ' of nine made it through the airlock.')
     return
   }
   if (!doors[i] || redline(g, i).closed) return

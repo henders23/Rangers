@@ -241,7 +241,7 @@ The most convincing work connects decisions across missions. Saving workers chan
 
 | Item | Finding and next check |
 | --- | --- |
-| 1. Artwork | The reference sheets and shot list give the right direction. This pass adds the three style tests listed in [the art brief](../art/BRIEF.md). Review in the flight log before commissioning the next batch. Last-page losses now use the empty mess as an interim image. |
+| 1. Artwork | Rows 1–13 and 93 are wired in. Split [the next batch](../art/BRIEF.md) by row number, starting with 14. Use separate branches and keep the original filenames for redraws. Check rescue counts, Crane’s fate and an ending with losses using tests/artwork.test.ts. |
 | 2. Set pieces | All six encounters exist. Try playing the moonlet and Ring-City without opening tooltips. Check whether a new player can predict the danger and spot the alternative route. |
 | 3. Combat | The landing cue and camera choices are strong. This pass replaces the overhead beam with muzzle, tracer and impact effects, corrects actual HP feedback and applies Loader armour once. Check readability at low frame rates and listen to the mix. |
 | 4. Factions | Retained the Sentinel and gun pair, including both interruptible sight lines. The other factions still need equally distinct choices. Try a pirate feint next, with a visible retreat path that can be cut off. |

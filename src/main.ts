@@ -1,3 +1,4 @@
+import { sceneAlt } from './sceneArt.ts'
 import { furnace } from './tactics.ts'
 import { call, calling, letter, price, readLetter } from './distress.ts'
 import { answerCrane, chasing, counting, courier, kitNames, kitThreat, parley, pursuing, staying } from './crane.ts'
@@ -618,7 +619,7 @@ function comicBeat(b: Beat) {
   const last = chapter === reel.length - 1
   const tools = (last ? '' : btn('skipOpening', 'Skip [Esc]')) + btn('nextScene', last ? comic!.last : 'Next')
   if ('panels' in b) return speechPage(b.panels.map((p) => ({ ...p, art: art(p.art) })), b.shown, tools)
-  if ('caption' in b) return captionPage(b.caption, b.picture ? art(b.picture) : '', tools)
+  if ('caption' in b) return captionPage(b.caption, b.picture ? art(b.picture) : '', tools, sceneAlt(b.picture ?? ''))
   const person = (side: 0 | 1) => {
     const id: Who = b.cast[side], face = comic!.faces[chapter][side], picture = face && art(face)
     return typeof id === 'string' ? { name: id, art: picture } : { name: profiles[id].name, role: id ? profiles[id].role : 'Captain', art: picture }

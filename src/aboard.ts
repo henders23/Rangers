@@ -1,3 +1,4 @@
+import { sceneAlt } from './sceneArt.ts'
 import { promised } from './finale.ts'
 import { hailTip } from './distress.ts'
 import { maxHull, type Campaign } from './campaign.ts'
@@ -57,7 +58,7 @@ export function coming(g: Campaign) {
 }
 export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear }: Tools) {
   const t = g.tale!
-  const image = (name: string, cls = '') => `<img class="${cls}" src="${art(name)}" alt="">`
+  const image = (name: string, cls = '') => `<img class="${cls}" src="${art(name)}" alt="${sceneAlt(name)}">`
   const mug = (id: number | string) => image((typeof id === 'number' ? portrait(id) : drawnFace(id)) ?? '', typeof id === 'number' ? 'mug m' + id : 'mug')
   const cap = (text: string, cls = '') => `<p class="note ${cls}">${text}</p>`
   const says = (text: string) => `<p class="says">${text}</p>`
@@ -132,13 +133,13 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
       ...(n.won && n.pay ? [`Paid <b>${cr(n.pay)}</b>, less ${cr(n.wages)} wages`] : []),
     ].map((x) => `<span>${x}</span>`).join('')
     const told = (title: string, picture: string, text: string, lines: Line[]) =>
-      page('after n' + lines.length, shot(image(picture), head(title) + (text ? cap(text, 'low') : ''), 'big') + lines.map((l) => frame(l)).join('') + foot(sums, btn('t-news', n.job === ambush ? 'Fly on' : n.won && (t.step === 'breach' || t.mission === last) ? 'Go on' : n.won || job ? 'Back to the mess' : 'Have another go', 'go')), false)
+      page('after n' + lines.length + (lines.length === 2 && sceneAlt(picture) ? ' panoramic' : ''), shot(image(picture), head(title) + (text ? cap(text, 'low') : ''), 'big') + lines.map((l) => frame(l)).join('') + foot(sums, btn('t-news', n.job === ambush ? 'Fly on' : n.won && (t.step === 'breach' || t.mission === last) ? 'Go on' : n.won || job ? 'Back to the mess' : 'Have another go', 'go')), false)
     const written: Told | undefined = (n.won ? aftermath : setbacks)[n.job + (n.won && t.lost.length ? '.lost' : '')]
     if (n.job === ambush) return n.won
       ? told('The lane’s clear', 'bothsides', '', [[Sira, 'They had a hundred and fifty credits in a tin. It says “toll” on it.']])
       : told('They took their toll', 'bothsides', '', [[Teller, 'Nobody’s dead. They’ve had their money, and they waved as they went.']])
     if (n.job === 'stayed' && t.watch?.rescued && t.watch.rescued < 9)
-      return told('The count', 'scene-errand', t.watch.rescued + ' made it. ' + (9 - t.watch.rescued) + ' didn’t.', [
+      return told('The count', 'scene-rescue', t.watch.rescued + ' made it. ' + (9 - t.watch.rescued) + ' didn’t.', [
         [Teller, 'I counted twice.'],
         [Brack, 'I know.'],
       ])
@@ -278,7 +279,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
   // Everybody who was in it, and the way back to the start.
   function end() {
     const all = boarders(t)
-    return page('fin', shot(image(t.lost.length ? 'mess' : 'cover'), head('The end') + cap(`Thirty-five went in. ${t.lost.length ? ['', 'Thirty-four', 'Thirty-three', 'Thirty-two'][t.lost.length] : 'Thirty-five'} came out.`, 'low'), 'big') +
+    return page('fin', shot(image('the-end'), head('The end') + cap(`Thirty-five went in. ${t.lost.length ? ['', 'Thirty-four', 'Thirty-three', 'Thirty-two'][t.lost.length] : 'Thirty-five'} came out.`, 'low'), 'big') +
       `<div class="cast">${[...all, Sira, Juno].map((i) => `<figure class="${t.lost.includes(i) ? 'gone' : ''}">${mug(i)}<figcaption>${profiles[i].name}</figcaption></figure>`).join('')}</div>` +
       foot('', btn('sb:book','Your comic','go') + btn('t-again', 'Read the ending again', 'plain') + btn('titleScreen', 'Back to the start', 'go')), false)
   }

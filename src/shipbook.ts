@@ -1,3 +1,4 @@
+import { sceneAlt } from './sceneArt.ts'
 import type { Campaign } from './campaign.ts'
 import { maxHull } from './campaign.ts'
 import { portrait } from './pages.ts'
@@ -132,13 +133,14 @@ function logPanel(frame: Frame, art: Art) {
   let picture = frame.picture
   if (picture === 'bleeding' && frame.title.endsWith(' · Pulled out')) picture = 'pulled-out'
   if (picture === 'scene-errand' && frame.act === 4 && /^(All twelve|[48] of the twelve)$/.test(frame.title)) picture = 'berth-run'
-  const description: Record<string, string> = {
-    'pulled-out': 'A Ranger is hauled up a shuttle ramp under fire.',
-    'berth-run': 'Dovi reaches out as the baker leaps from the dock.',
-    forgewindow: 'A crane drops molten metal past a cracked window as workers scramble clear.',
-  }
-  const alt = description[picture]
-  return `<img${alt ? ' class="fullframe"' : ''} src="${art(picture)}" alt="${alt || ''}">`
+  if (picture === 'cell' && frame.title === 'One for the brig') picture = 'crane-cuffed'
+  if (picture === 'invoices' && frame.title === 'Crane got away') picture = 'crane-away'
+  if (picture === 'cell' && / (escaped|got out)$/.test(frame.title)) picture = 'broken-out'
+  if (picture === 'scene-rescue' && frame.title === 'Ninety seconds' && frame.text.startsWith('9 of nine')) picture = 'nine-out'
+  if (picture === 'debris' && frame.act === 11 && frame.title === 'Breaking the Outer Shell') picture = 'rammed'
+  if (picture === 'scene-voices' && frame.act === 12 && frame.title === 'The Heart of the Silence') picture = 'last-stand'
+  const alt = sceneAlt(picture)
+  return `<img${picture === 'face-crane' ? ' class="fullframe portrait"' : alt ? ' class="fullframe"' : ''} src="${art(picture)}" alt="${alt || ''}">`
 }
 
 export function shipbook(g: Campaign, screen: string, art: Art) {
@@ -147,8 +149,9 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
   const name = (i: number) => profiles[i].name
   const shell = (title: string, html: string, back = 'close') =>
     `<section class="shipbook"><header><h2>${title}</h2><span>${m.mode} &nbsp; / &nbsp; Hull ${g.hull} &nbsp; / &nbsp; Fuel ${t.fuel} &nbsp; / &nbsp; ${g.credits} CR</span>${back ? button('sb:' + back, back === 'close' ? 'Back' : 'Ship plan') : ''}</header>${html}</section>`
+  const cranePicture = g.rival.fate === 'cell' ? 'crane-cuffed' : g.rival.fate ? 'receipts' : 'face-crane'
   const scene = (title: string, pic: string, text: string, controls: string) =>
-    shell(title, `<div class="sbscene"><img src="${art(pic)}" alt=""><article><p>${text}</p>${controls}</article></div>`, '')
+    shell(title, `<div class="sbscene"><img data-art="${pic}" src="${art(pic)}" alt="${sceneAlt(pic)}"><article><p>${text}</p>${controls}</article></div>`, '')
   const talk = offWatch(g)
   const remembered = /^memory-([0-9]+)$/.exec(screen)
   const past = remembered && m.bonds[Number(remembered[1])]
@@ -184,7 +187,7 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
   if (screen === 'reunion' && back)
     return shell('After lights out', strip([back.who, back.gone, back.who], afterwards(back), `<div class="nightmemory">${button('heard', 'Leave them to it')}</div>`))
   if (screen === 'parley' && parley(g))
-    return scene('Somebody at the airlock', 'receipts', pitch(g).join('<br><br>') + '<br><br>You can leave her waiting until you sail.',
+    return scene('Somebody at the airlock', 'face-crane', pitch(g).join('<br><br>') + '<br><br>You can leave her waiting until you sail.',
       button('terms:pay', 'Pay her · ' + price(g) + ' CR<small>She closes the file, stops plating ships and burns her notes on the squad.</small>', g.credits < price(g)) +
       button('terms:chase', 'Go after her<small>One attempt, aboard her courier. 300 CR and her notes if you catch her. She won’t take your money afterwards.</small>') +
       button('sb:close', 'Let her wait'))
@@ -244,7 +247,7 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
     if (ending) {
       frames.push({
         act: 12,
-        picture: 'starsout',
+        picture: 'secondsun',
         title: t.heart === 'ship' ? 'One ship short' : 'Backwards and on fire',
         text:
           35 -
@@ -253,7 +256,7 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
           (t.lost.length ? 'Juno read the names. ' + t.lost.map(name).join(', ') : 'For once, Juno had no names to read.'),
       })
       const crane = coda(g)
-      if (crane) frames.push({ act: 12, picture: 'invoices', title: 'The Adjuster', text: crane })
+      if (crane) frames.push({ act: 12, picture: cranePicture, title: 'The Adjuster', text: crane })
       frames.push(...codas(g))
       for (const i of boarders(t).filter((i) => m.sorties[i] || t.lost.includes(i))) {
         const partner = m.bonds.flatMap((key) => {
@@ -365,11 +368,11 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
       ? '<p>Empty. Somebody’s been growing tomatoes.</p>'
       : `<p>${name(m.prisoner)} is being held on a brig tender. Extract them or pay for their release. If you move on, they’ll have to steal a shuttle and settle a 250 CR bill.</p>${cross ? button('sb:quarrel', name(cross.who) + ' wants a word') : ''}${button('breakout', 'Board the tender')}${button('ransom', 'Buy release · 200 CR', g.credits < 200)}`,
   ]
-  if (room === 5) pics[5] = 'invoices'
+  if (room === 5) pics[5] = cranePicture
   const plan = `<div class="sbmap" style="background-image:linear-gradient(#0c0c0c22,#120c09aa),url('${art('kestrel-above')}')">${rooms.map(([label], i) => button('sb:' + (i === 7 ? 'book' : i === 4 ? 'quarters' : i), '<small>0' + (i + 1) + '</small>' + label + (i === 6 && m.prisoner >= 0 ? ' !' : ''), room === i && i !== 4)).join('')}</div>`
   return shell(
     'Kestrel 9 · Ship plan',
-    `<div class="sbgrid">${plan}<article>${parley(g) && screen === 'plan' ? button('sb:parley', 'Crane’s at the airlock') : ''}${cross && screen === 'plan' ? button('sb:quarrel', name(cross.who) + ' wants a word') : ''}${back && screen === 'plan' ? button('sb:reunion', 'After lights out · ' + name(back.who) + ' & ' + name(back.gone)) : ''}${talk && screen === 'plan' ? button('sb:bond', 'After lights out · ' + name(talk.a) + ' & ' + name(talk.b)) : ''}${rooms[room] ? `<img class="sbstill" src="${art(pics[room])}" alt="">` : `<button class="toquarters" data-act="sb:quarters"><img class="sbstill" src="${art('mess')}" alt=""><span>Go below</span></button>`}<h3>${room === 4 ? 'Who trusts who' : rooms[room]?.[0] || 'On watch'}</h3>${voices[room] ?? `<p>${m.pages.length ? safe(m.pages.at(-1)!.text) : 'Choose a compartment. The logbook keeps an illustrated record of your voyage.'}</p><p>Fitted · ${rigs[m.rig][0]}</p>${button('sb:book', 'Open the logbook')}`}</article></div>`,
+    `<div class="sbgrid">${plan}<article>${parley(g) && screen === 'plan' ? button('sb:parley', 'Crane’s at the airlock') : ''}${cross && screen === 'plan' ? button('sb:quarrel', name(cross.who) + ' wants a word') : ''}${back && screen === 'plan' ? button('sb:reunion', 'After lights out · ' + name(back.who) + ' & ' + name(back.gone)) : ''}${talk && screen === 'plan' ? button('sb:bond', 'After lights out · ' + name(talk.a) + ' & ' + name(talk.b)) : ''}${rooms[room] ? `<img class="sbstill" data-art="${pics[room]}" src="${art(pics[room])}" alt="${sceneAlt(pics[room])}">` : `<button class="toquarters" data-act="sb:quarters"><img class="sbstill" src="${art('mess')}" alt=""><span>Go below</span></button>`}<h3>${room === 4 ? 'Who trusts who' : rooms[room]?.[0] || 'On watch'}</h3>${voices[room] ?? `<p>${m.pages.length ? safe(m.pages.at(-1)!.text) : 'Choose a compartment. The logbook keeps an illustrated record of your voyage.'}</p><p>Fitted · ${rigs[m.rig][0]}</p>${button('sb:book', 'Open the logbook')}`}</article></div>`,
   )
 }
 

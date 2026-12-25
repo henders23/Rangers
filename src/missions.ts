@@ -358,7 +358,7 @@ export const aftermath: Record<string, Told> = {
   ...later.aftermath,
   ...third.aftermath,
   ...fourth.aftermath,
-  stayed: { title: 'Nine', picture: 'scene-errand', text: 'All nine of them got out. Kestrel 9’s missing some plating.',
+  stayed: { title: 'Nine', picture: 'nine-out', text: 'All nine of them got out. Kestrel 9’s missing some plating.',
     lines: [[Teller, 'Nine. I’ve counted them twice. It’s a good number.'], [Hask, 'One of them is Krell. Sarro bet Vance ten credits that you would not stay.']] },
   left: { title: 'Clear', picture: 'scene-line', text: 'You were away with ten seconds to spare.',
     lines: [[Grist, 'I have written nine in the book. I do not have their names.'], [Brack, 'We got what he died for.']] },

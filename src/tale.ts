@@ -272,7 +272,7 @@ export function sail(g: Campaign) {
   lapse(g)
   if (t.watch && t.watch.prisoner >= 0) {
     const id = t.watch.prisoner
-    ink(g, 'cell', profiles[id].name + ' got out', '“You took your time.” They came back in a borrowed shuttle with a bill for 250 CR.')
+    ink(g, 'broken-out', profiles[id].name + ' got out', '“You took your time.” They came back in a borrowed shuttle with a bill for 250 CR.')
     g.credits = Math.max(0, g.credits - 250)
     t.watch.prisoner = -1
     closeQuarrel(g, 'left')
@@ -665,7 +665,7 @@ export function comeHome(g: Campaign, id: string, won: boolean, from: { battle?:
       m.prisoner = -1
       closeQuarrel(g, 'slipped')
       g.roster.members[who].returns = 0
-      ink(g, 'cell', profiles[who].name + ' escaped', '“You made quite a racket on the second pass. Nobody was watching the door.”')
+      ink(g, 'broken-out', profiles[who].name + ' escaped', '“You made quite a racket on the second pass. Nobody was watching the door.”')
     }
     // Nobody has to try that twice. There's always the other way.
     if (id === 'tale-stand') Object.assign(t, { step: 'offer', heart: '' })

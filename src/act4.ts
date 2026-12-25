@@ -106,7 +106,7 @@ export const pods: Beat[] = [
   ] },
 ]
 export const aground: Beat[] = [
-  { picture: 'alone', caption: ['Kestrel 9 is stuck in the side of the Harvester.', 'About a third of her is still outside.'] },
+  { picture: 'rammed', caption: ['Kestrel 9 is stuck in the side of the Harvester.', 'About a third of her is still outside.'] },
   { cast: [munoz, Brack], lines: [
     [munoz, 'Well, she’s in. She’s not coming out.'],
     [Brack, 'Does anything still work?'],
@@ -160,7 +160,7 @@ export const ending = (t: Pick<Tale, 'heart' | 'lost' | 'pods'> & Partial<Pick<T
   const back = thanks(t.watch?.finale)
   const gone = t.lost.map((i): Line => [Juno, profiles[i].name + '.'])
   return [
-    { picture: 'starsout', caption: ['The Harvester goes up like a second sun.', 'Every radio in the galaxy goes quiet.', 'Then, one at a time, people start to answer.'] },
+    { picture: 'secondsun', caption: ['The Harvester goes up like a second sun.', 'Every radio in the galaxy goes quiet.', 'Then, one at a time, people start to answer.'] },
     ...(gone.length ? [
       { cast: [Juno, Brack], lines: [[Juno, 'I’ve got the list, Captain.'], [Brack, 'Read it out.']] },
       { cast: [Juno, Brack], lines: gone },
@@ -186,7 +186,7 @@ export const ending = (t: Pick<Tale, 'heart' | 'lost' | 'pods'> & Partial<Pick<T
       [Brack, 'Did you volunteer?'],
       [rusk, 'I was at lunch.'],
     ] }] satisfies Beat[] : []),
-    { picture: 'slack', caption: ['Brack let Vance’s badge go, where the Harvester used to be.', '“That’s it done, sir.”'] },
+    { picture: 'farewell', caption: ['Brack let Vance’s badge go, where the Harvester used to be.', '“That’s it done, sir.”'] },
     t.heart === 'line'
       ? { cast: [skarn, Brack], lines: [
         [Brack, 'Hey Skarn, what you got for us today?'],

@@ -24,7 +24,7 @@ export const chapters: Record<number, Chapter> = {
     picture: 'world-heart', plans: ['spear', 'sums', 'charge'],
     early: true,
     hard: { name: 'The pods', title: 'Sixty people', picture: 'scene-echo', text: 'Rusk’s crew are in their pods, and the pods are being shot at.', plea: [Teller, 'You know what I’m going to say, Captain.'] },
-    gap: { name: 'The door', title: 'Ram it', picture: 'hand4', go: 'Full ahead', text: 'The way in is closing. Sira says that Kestrel 9 will fit. Once.', ship: true, tip: 'Nothing you’ve got will hurt it. <b>Stay alive until you hit the door.</b>' },
+    gap: { name: 'The door', title: 'Ram it', picture: 'ram', go: 'Full ahead', text: 'The way in is closing. Sira says that Kestrel 9 will fit. Once.', ship: true, tip: 'Nothing you’ve got will hurt it. <b>Stay alive until you hit the door.</b>' },
   },
   12: {
     title: 'The Heart of the Silence', gist: 'It’s a mile to the middle. We’re walking.', first: 'tale-heart', second: 'tale-stand',
@@ -32,7 +32,7 @@ export const chapters: Record<number, Chapter> = {
     picture: 'glass', plans: ['blank', 'bang', 'walkin'],
     early: true,
     hard: { name: 'The reactor', title: 'The ship, or the room', picture: 'scene-rescue', text: 'Burn the ship, and everybody goes home. Or hold this room, and keep her.', plea: [munoz, 'Six years I’ve kept her going. It’s up to you, Captain.'] },
-    gap: { name: 'The room', title: 'Hold the room', picture: 'scene-voices', go: 'Hold it', text: 'Munoz needs six rounds. Nothing stays down in here.', tip: '<b>Anybody who’s down at the end doesn’t come home.</b>' },
+    gap: { name: 'The room', title: 'Hold the room', picture: 'last-stand', go: 'Hold it', text: 'Munoz needs six rounds. Nothing stays down in here.', tip: '<b>Anybody who’s down at the end doesn’t come home.</b>' },
   },
 }
 
@@ -168,7 +168,7 @@ export const aftermath: Record<string, Told> = {
     lines: [[rusk, 'I’d like to volunteer for something quieter next time.'], [Dutch, 'That was a good door.']] },
   pushed: { title: 'The door', picture: 'nostars', text: 'You went straight past. The radio was busy, and then it wasn’t.',
     lines: [[Teller, 'Sixty. I’ll need their names.'], [Brack, 'I’ll help you with them.']] },
-  'tale-ram': { title: 'Parked', picture: 'debris', text: 'You’ve lost the front of the ship. The rest of it’s inside.',
+  'tale-ram': { title: 'Parked', picture: 'rammed', text: 'You’ve lost the front of the ship. The rest of it’s inside.',
     lines: [[Sira, 'I’ve never hit a moon on purpose before.'], [Grist, 'Everybody is bruised. I have just written “everybody”.']] },
   ship: { title: 'Everybody out', picture: 'cover', text: 'Four shuttles, and nobody left behind. Munoz was the last one off.',
     lines: [[munoz, 'I left the kettle on. It seemed right.'], [Brack, 'She was a good ship. She was never on time.']] },

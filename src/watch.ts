@@ -442,9 +442,9 @@ export function record(g: Campaign, id: string, title: string, won: boolean, b?:
     'tale-rear': 'world-heart',
     'tale-relay': 'scene-relay',
     'tale-shell': 'scene-echo',
-    'tale-ram': 'debris',
+    'tale-ram': 'rammed',
     'tale-heart': 'glass',
-    'tale-stand': 'scene-voices',
+    'tale-stand': 'last-stand',
     breakout: 'cell',
     'tale-courier': 'scene-bounty',
   }

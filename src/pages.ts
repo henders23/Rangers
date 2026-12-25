@@ -88,6 +88,7 @@ export const cuts = {
 
 // People who aren't in the squad but do have a portrait.
 export const faces: Record<string, string> = {
+  Crane: 'face-crane',
   'Commander Vance': 'face-vance', 'Munoz, on the radio': 'face-munoz', 'Grist, on the radio': 'who3', 'Sira, on the radio': 'who4', 'Juno, on the radio': 'who9', Munoz: 'face-munoz', Sarro: 'face-sarro', Dovi: 'face-dovi', Skarn: 'face-skarn',
   'Corporal Yale': 'face-yale', Tally: 'face-tally', 'War-Chief Vohn': 'face-vohn',
   'Major Pell': 'face-pell', 'Captain Rusk': 'face-rusk', 'Admiral Wray': 'face-wray',
@@ -239,8 +240,8 @@ export function talkPage(cast: [Person, Person], lines: { side: 0 | 1; text: str
     <div class="exchange">${lines.map((l, n) => `<p class="bubble ${l.side ? 'right' : 'left'}${cast[l.side].art ? '' : ' void'}" style="--beat:${(0.2 + n * 1.1).toFixed(2)}s">${l.text}</p>`).join('')}</div>
     <div class="openingTools">${tools}</div></div></div>`
 }
-export function captionPage(caption: string[], picture: string, tools: string) {
-  return `<div class="sheet strip chat"><div class="page" aria-live="polite"><section class="frame whole">${picture ? `<img src="${picture}" alt="">` : ''}</section>
+export function captionPage(caption: string[], picture: string, tools: string, alt = '') {
+  return `<div class="sheet strip chat"><div class="page" aria-live="polite"><section class="frame whole">${picture ? `<img src="${picture}" alt="${alt}">` : ''}</section>
     <div class="telling">${caption.map((c, n) => `<p class="cap${n && n === caption.length - 1 ? ' rust' : ''}" style="--beat:${(0.2 + n * 1.6).toFixed(2)}s">${c}</p>`).join('')}</div>
     <div class="openingTools">${tools}</div></div></div>`
 }

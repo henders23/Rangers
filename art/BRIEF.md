@@ -4,7 +4,7 @@ For whoever draws next, person or agent. It has everything needed to draw a pict
 
 It replaces `art/COMICS-NEEDED.md` and `docs/ART.md`. File names from the older list are kept wherever a picture was already on it.
 
-**In a hurry?** Read [the look](#the-look), pick a row from [the first batch](#first-batch), copy [the request](#a-request-to-copy), attach the references named in the row, and check the result against [the checklist](#before-you-hand-it-over).
+**In a hurry?** Read [the look](#the-look), pick a row from [the second batch](#second-batch-the-pictures-seen-most), copy [the request](#a-request-to-copy), attach the references named in the row, and check the result against [the checklist](#before-you-hand-it-over).
 
 ## The story in a minute
 
@@ -85,13 +85,13 @@ These are on the cast sheet only:
 | **Brother Clement** | Bald, scrubbed pink, wide smile, white robes, yellow gloves |
 | **The Assessor** | Tall green robot like a filing cabinet, one white lamp for a face |
 
-### People who have never been drawn
+### Additional cast references
 
-Whoever draws the first picture sets the look. **Get it approved before drawing their other pictures.**
+For characters without a reference, whoever draws the first picture sets the look. **Get it approved before drawing their other pictures.**
 
 | Who | What the story says | Suggestion |
 | --- | --- | --- |
-| **Crane**, the Adjuster | A woman in a grey coat, buttoned up, sometimes wired to explode. Carries a folder and a pen. Hunts the crew for a debt and is never rattled | Fifties, small and neat, steel-rimmed glasses, grey hair cut to the jaw |
+| [**Crane**, the Adjuster](../public/comic/face-crane.webp) | A woman in a grey coat, buttoned up, sometimes wired to explode. Carries a folder and a pen. Hunts the crew for a debt and is never rattled | Fifties, small and neat, steel-rimmed glasses, grey hair cut to the jaw |
 | **Dorrie Tamm, Wick and Fen** | Forge stokers: a woman and two old men. Wick is the thin one | Soot, leather aprons, white rings where their goggles were |
 | **The nine recruits** | The oldest is about nineteen. From the Krell war-hall | Krell in armour too big for them |
 | **Husks** | Soldiers with black glass grown through them, sometimes three in one body | See `glass` on the places sheet |
@@ -133,22 +133,7 @@ In the ending, show no fighter except Brack in a picture everybody sees. Sira, J
 
 ## First batch
 
-Twelve pictures: the biggest moments, and the places where the game shows the wrong picture. **Start with 1, 3 and 13** as a style test and get them approved before going further.
-
-| # | File | Shape | Send | Where | Draw this | The reader feels |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 | `pulled-out` | Full | title, kestrel | Every lost mission, in the log. Shows Juno at a terminal now | Two gloved hands haul a limp, helmeted Ranger over the lip of a shuttle that’s already climbing. A boot drags. Shots spark off the ramp. No faces | That was close |
-| 2 | `nine-out` | Full | title, places | Mission 2, if you stayed | The sealed door is open a foot. Burnt survivors spill through it over each other, a Krell pulling a human by the collar. Fire fills the gap behind the last one. Nine people | Relief. Count them |
-| 3 | `berth-run` | Full | cast (Dovi), kestrel | Mission 4, getting Dovi’s people out | The ship’s already moving. Dovi leans out of the hatch, arm at full stretch, as a floury baker jumps the gap. More run behind | Jump! |
-| 4 | `crane-cuffed` | Full | `face-crane` | Crane is arrested. Shows Moth in handcuffs now | Crane, coat torn, holds both wrists out with a pen in her teeth. Her folder has burst and the pages are still in the air | Got her. She isn’t bothered |
-| 5 | `crane-away` | Full | `face-crane` | Crane escapes | Her launch tears free with the docking clamp still attached. She’s in the rear window, writing something down | Furious |
-| 6 | `broken-out` | Full | title, places | A captured crew member escapes. Shows Moth in handcuffs now | A cell door hits the floor. In the light behind it, one figure with a chair leg and a stolen guard’s hat. Face in shadow, so it can be anybody | A cheer |
-| 7 | `ram` | Full | kestrel, fleets | Mission 11, ramming the Harvester | Straight at us: Kestrel 9’s nose going into a closing black door, plates peeling back, sparks streaming down her sides | Hold on to something |
-| 8 | `rammed` | Full | kestrel, fleets | Mission 11, stuck. Shows Brack on the mess floor now | Kestrel 9 jammed nose first in the Harvester’s side, a third of her still outside. Plates still tumbling away, and one engine still trying | Oh no. We’re in |
-| 9 | `last-stand` | Full | title, cast (Munoz) | Mission 12, holding the room | No gravity. Black glass comes out of the walls. Munoz drags a cable hand over hand through the middle. Visored Rangers fire past her on both sides | Hurry up |
-| 10 | `secondsun` | Full | fleets | The ending. Shows Sira watching stars go out now | The Harvester splits open like a second sun. Ships from three navies are thrown towards us, one shielding another. No Kestrel 9. Top left dark | It’s over |
-| 11 | `farewell` | Full | brack | The ending. Shows Vance’s dying hand now | *Still.* Very close. Brack’s open glove. The badge has just left it and is turning, with the fire reflected in it. Top left dark | A lump in the throat |
-| 12 | `the-end` | Full | places (mess) | The last page. Shows Hask, Grist and Teller alive even if they died | Brack’s back in the mess doorway, one hand up to catch a hat thrown from out of frame. Mugs on the table, chairs pulled out, nobody else in sight | Home |
+Rows 1–13 and 93 are in the game. See [the artwork](../public/comic) and [the descriptions](../src/sceneArt.ts). Use [Crane’s portrait](../public/comic/face-crane.webp) for all further scenes with her. The cast sheet predates her portrait.
 
 ## Second batch: the pictures seen most
 
@@ -156,7 +141,6 @@ These replace the flat older pictures and a few static ones that appear again an
 
 | # | File | Send | Where | Draw this |
 | --- | --- | --- | --- | --- |
-| 13 | `forgewindow` | cast, places | Mission 7, several times. Backs of heads at a window now | The window cracks. A crane full of molten metal falls past it, and workers run along the gantry below |
 | 14 | `dead-convoy` New | fleets | Mission 1 (was `scene-convoy`) | The shuttle ducks under a hauler that’s broken in half. Containers and frozen cargo tumble at us |
 | 15 | `flagship` New | fleets | Mission 1, the wreck (was `scene-witness`) | Two halves of a flagship swing slowly together, with a tiny shuttle in the gap |
 | 16 | `minefield` New | kestrel | Mission 2 (was `scene-convoy`) | A mine fills the front of the frame, one red light just turned on. Kestrel 9 is braking behind it |
@@ -262,7 +246,6 @@ Missions 9 to 12 are mostly two portraits talking. The words are in `src/act3.ts
 
 | # | File | Shape | Send | Scene | Draw this |
 | --- | --- | --- | --- | --- | --- |
-| 93 | `face-crane` | Portrait | cast | Crane’s portrait. **Draw before 4 and 5** | Grey coat, folder, pen already moving. She looks at us as if she’s pricing the ship |
 | 94 | `crane-offer` | Full | `face-crane`, brack | She comes aboard alone | She’s sat in Brack’s taped-up chair. He’s holding a bundle of cash just out of reach |
 | 95 | `face-tamm` | Portrait | cast | The stokers’ portrait | Dorrie Tamm in front, Wick and Fen squeezed in behind her |
 | 96 | `coolant-door` | Full | `face-tamm` | You reached the stokers | A sooty arm through a steaming hatch, gripping a Ranger’s glove. Two more faces behind it |

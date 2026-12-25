@@ -165,12 +165,12 @@ export function fileReport(g: Campaign, t: Tactical, won: boolean) {
   } else if (e.yielded && won) {
     g.rival.fate = 'cell'
     if (chasing(t)) burn(g)
-    ink(g, 'cell', 'One for the brig', (chasing(t) ? 'We got to the folder before the bailiffs did. ' : '') + '“I’ll need a receipt,” Crane said, and held her wrists out. There’ll be no more plate over anything.')
+    ink(g, 'crane-cuffed', 'One for the brig', (chasing(t) ? 'We got to the folder before the bailiffs did. ' : '') + '“I’ll need a receipt,” Crane said, and held her wrists out. There’ll be no more plate over anything.')
   } else {
     g.rival.level = Math.min(3, g.rival.level + 1)
     m.crane = t.crane.hurt ?? { how: 'untouched', who: 0 }
     const name = profiles[m.crane.who].name
-    ink(g, 'invoices', 'Crane got away', {
+    ink(g, 'crane-away', 'Crane got away', {
       untouched: 'She walked round the whole deck and nobody stopped her. She wrote that down too.',
       shot: name + ' hit her on the way out. She stopped to write down who.',
       grenade: name + '’s grenade caught her. She went back for the pin.',
@@ -244,9 +244,9 @@ export const refuses = (g: Campaign) => !!g.rival.fate || ['chase', 'over'].incl
 // What there is to say about the chase, back in the mess.
 export function chaseNews(g: Campaign): { title: string; picture: string; text: string; lines: [who: number, text: string][] } {
   const { fate } = g.rival
-  if (fate === 'cell') return { title: 'Final demand', picture: 'cell', text: 'Crane asked who was in charge of the cuffs. Then she asked whether they were insured.', lines: [[9, 'I’ve got her notes, Captain. You’re on page one. You’re on most of them.'], [0, 'Burn it.']] }
+  if (fate === 'cell') return { title: 'Final demand', picture: 'crane-cuffed', text: 'Crane asked who was in charge of the cuffs. Then she asked whether they were insured.', lines: [[9, 'I’ve got her notes, Captain. You’re on page one. You’re on most of them.'], [0, 'Burn it.']] }
   if (fate) return { title: 'Final demand', picture: 'receipts', text: 'Nobody said much on the way back. Somebody had picked up her pen.', lines: [[2, 'There wasn’t anything I could do.'], [0, 'I know.']] }
-  return { title: 'She got away', picture: 'scene-bounty', text: 'The launch went out of the far side with its lights off. She’d left the kettle on.', lines: [[9, 'She’s changed frequency. We won’t get that close again.'], [0, 'No. She’ll see to that.']] }
+  return { title: 'She got away', picture: 'crane-away', text: 'The launch went out of the far side with its lights off. She’d left the kettle on.', lines: [[9, 'She’s changed frequency. We won’t get that close again.'], [0, 'No. She’ll see to that.']] }
 }
 
 export function coda(g: Campaign) {
