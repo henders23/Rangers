@@ -6,7 +6,7 @@ import { boarders } from './tale.ts'
 import { parts, rigs, type Frame } from './watch.ts'
 import { boats, doors, redline, transmission, upgrades } from './crossings.ts'
 import { offWatch, promises, conversation } from './offwatch.ts'
-import { coda, dossier, kitText, kitThreat } from './crane.ts'
+import { chasing, coda, dossier, kitText, kitThreat, parley, pitch, price, pursuing, refuses, runLeft, runText } from './crane.ts'
 import { afterwards, argument, epitaph, plea, reunion } from './quarrel.ts'
 import { chance, furnace, deckOrder, pairOrder, promiseOrders, living, spotted, type Tactical } from './tactics.ts'
 import { pairText, pairThreat } from './spotting.ts'
@@ -83,6 +83,7 @@ export function fieldOrders(t: Tactical) {
         ? alert('Cooling · first node restarts the furnace')
         : '') +
     (t.rupture ? (failing(t) ? alert(ruptureText(t)!) : `<div class="waveReadout">${ruptureText(t)}</div>`) : '') +
+    (chasing(t) && runText(t) ? (runLeft(t) < 3 && !t.units.some((u) => u.role === 'Adjuster' && u.suppressed) ? alert(runText(t)!) : `<div class="waveReadout">${runText(t)}</div>`) : '') +
     (kitText(t) ? (kitThreat(t) && !kitThreat(t)!.stopped ? alert(kitText(t)!) : `<div class="waveReadout">${kitText(t)}</div>`) : '') +
     (t.pair ? (pairThreat(t)!.stopped ? `<div class="waveReadout">${pairText(t)}</div>` : alert(pairText(t)!)) : '') +
     (d.drum ? alert(t.round % 2 ? 'Drum next round' : 'Drum · brace or lose 2 HP') : '') +
@@ -138,6 +139,11 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
       `<div class="nightchoice"><p>Neither answer commits you. ${name(cross.who)} will remember what you said, and what you did. ${name(cross.gone)} can be fetched from the Brig until you sail for the next mission.</p>${button('word:go', '“I’ll get them.”')}${button('word:stay', '“Not this week.”')}</div>`))
   if (screen === 'reunion' && back)
     return shell('After lights out', strip([back.who, back.gone, back.who], afterwards(back), `<div class="nightmemory">${button('heard', 'Leave them to it')}</div>`))
+  if (screen === 'parley' && parley(g))
+    return scene('Somebody at the airlock', 'receipts', pitch(g).join('<br><br>') + '<br><br>You can leave her waiting until you sail.',
+      button('terms:pay', 'Pay her · ' + price(g) + ' CR<small>She closes the file, stops plating ships and burns her notes on the squad.</small>', g.credits < price(g)) +
+      button('terms:chase', 'Go after her<small>One attempt, aboard her courier. 300 CR and her notes if you catch her. She won’t take your money afterwards.</small>') +
+      button('sb:close', 'Let her wait'))
   if (screen === 'signal') {
     const c = transmission(g)
     return scene(
@@ -304,7 +310,7 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
         )
         .join('') +
       '<p>Heal a crewmate to earn trust. Within three tiles both gain 10 aim on later jobs.</p>',
-    `<p>The Adjuster · ${m.clashes} reports</p><p>${dossier(g) ?? (m.clashes ? '“We have plated your favourite compartment, Captain. ' + target + '. I do read the paperwork.”' : '“We insure most of what you’ve been shooting at.”')}</p>${g.rival.fate ? '' : '<p>From mission three she reinforces the system you hit most. Change your habits or buy a truce.</p>'}${button('deal', 'Settle after four reports · 450 CR', !!g.rival.fate || m.clashes < 4 || m.truce || g.credits < 450)}`,
+    `<p>The Adjuster · ${m.clashes} reports</p><p>${dossier(g) ?? (m.clashes ? '“We have plated your favourite compartment, Captain. ' + target + '. I do read the paperwork.”' : '“We insure most of what you’ve been shooting at.”')}</p>${parley(g) ? button('sb:parley', 'Talk to Crane') : pursuing(g) ? button('terms:chase', 'Go after her') : ''}${g.rival.fate ? '' : '<p>From mission three she reinforces the system you hit most. Change your habits or buy a truce.</p>'}${button('deal', 'Settle after four reports · 450 CR', refuses(g) || m.clashes < 4 || m.truce || g.credits < 450)}`,
     m.prisoner < 0
       ? '<p>Empty. Somebody’s been growing tomatoes.</p>'
       : `<p>${name(m.prisoner)} is being held on a brig tender. Extract them or pay for their release. If you move on, they’ll have to steal a shuttle and settle a 250 CR bill.</p>${cross ? button('sb:quarrel', name(cross.who) + ' wants a word') : ''}${button('breakout', 'Board the tender')}${button('ransom', 'Buy release · 200 CR', g.credits < 200)}`,
@@ -313,7 +319,7 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
   const plan = `<div class="sbmap" style="background-image:linear-gradient(#0c0c0c22,#120c09aa),url('${art('kestrel-above')}')">${rooms.map(([label], i) => button('sb:' + (i === 7 ? 'book' : i), '<small>0' + (i + 1) + '</small>' + label + (i === 6 && m.prisoner >= 0 ? ' !' : ''), room === i)).join('')}</div>`
   return shell(
     'Kestrel 9 · Ship plan',
-    `<div class="sbgrid">${plan}<article>${cross && screen === 'plan' ? button('sb:quarrel', name(cross.who) + ' wants a word') : ''}${back && screen === 'plan' ? button('sb:reunion', 'After lights out · ' + name(back.who) + ' & ' + name(back.gone)) : ''}${talk && screen === 'plan' ? button('sb:bond', 'After lights out · ' + name(talk.a) + ' & ' + name(talk.b)) : ''}<img class="sbstill" src="${art(pics[room] || 'mess')}" alt=""><h3>${rooms[room]?.[0] || 'On watch'}</h3>${voices[room] ?? `<p>${m.pages.length ? safe(m.pages.at(-1)!.text) : 'Choose a compartment. The logbook keeps an illustrated record of your voyage.'}</p><p>Fitted · ${rigs[m.rig][0]}</p>${button('sb:book', 'Open the logbook')}`}</article></div>`,
+    `<div class="sbgrid">${plan}<article>${parley(g) && screen === 'plan' ? button('sb:parley', 'Crane’s at the airlock') : ''}${cross && screen === 'plan' ? button('sb:quarrel', name(cross.who) + ' wants a word') : ''}${back && screen === 'plan' ? button('sb:reunion', 'After lights out · ' + name(back.who) + ' & ' + name(back.gone)) : ''}${talk && screen === 'plan' ? button('sb:bond', 'After lights out · ' + name(talk.a) + ' & ' + name(talk.b)) : ''}<img class="sbstill" src="${art(pics[room] || 'mess')}" alt=""><h3>${rooms[room]?.[0] || 'On watch'}</h3>${voices[room] ?? `<p>${m.pages.length ? safe(m.pages.at(-1)!.text) : 'Choose a compartment. The logbook keeps an illustrated record of your voyage.'}</p><p>Fitted · ${rigs[m.rig][0]}</p>${button('sb:book', 'Open the logbook')}`}</article></div>`,
   )
 }
 

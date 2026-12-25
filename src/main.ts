@@ -1,5 +1,5 @@
 import { furnace } from './tactics.ts'
-import { counting, kitNames, kitThreat, staying } from './crane.ts'
+import { answerCrane, chasing, counting, courier, kitNames, kitThreat, parley, pursuing, staying } from './crane.ts'
 import { argument, giveWord, heardOut, reunion } from './quarrel.ts'
 import { cameraMode, decisive, nextCamera } from './impact.ts'
 import { pairStopped, pairThreat } from './spotting.ts'
@@ -296,6 +296,7 @@ function orderAboard(id: string) {
     delete t.news
     place = ashore()
     if (argument(g)) screen = 'quarrel'
+    else if (parley(g)) screen = 'parley'
   }
   if (cmd === 't-again') t.heard = t.heard.filter((id) => id !== 'end')
   if (cmd === 't-talk' && talkers.includes(i)) place = { ...ashore(), talk: i }
@@ -473,7 +474,7 @@ function title(text: string, tag: string) {
 const orderLeft = (b: Battle) => (b.clean ? 'next volley' : b.doors || b.ghost || b.rush ? seconds(b.doors || b.ghost || b.rush) : '')
 function rivalLine(t: Tactical) {
   const e = t.units.find((v) => v.role === adjuster && v.hp && !v.yielded)
-  if (e && spotted(t, e.pos)) return '<div class="waveReadout crane">' + icon(Users) + (counting(t, e) ? e.hp < e.max ? 'Crane leaves next turn' : 'Crane’s only counting · She won’t shoot. Hurt her and she’ll leave' : quits(e) ? t.elusive ? 'Crane leaves next turn' : e.suppressed ? 'Crane · Pinned. End the turn and she gives up' : staying(t) ? 'Crane’s hurt. Pin her before the smoke clears' : 'Crane leaves next turn. Pin her' : 'Crane · Leaves at ' + Math.floor(e.max * 0.4) + ' HP' + (t.elusive ? '' : '. Pin her')) + '</div>'
+  if (e && spotted(t, e.pos) && !chasing(t)) return '<div class="waveReadout crane">' + icon(Users) + (counting(t, e) ? e.hp < e.max ? 'Crane leaves next turn' : 'Crane’s only counting · She won’t shoot. Hurt her and she’ll leave' : quits(e) ? t.elusive ? 'Crane leaves next turn' : e.suppressed ? 'Crane · Pinned. End the turn and she gives up' : staying(t) ? 'Crane’s hurt. Pin her before the smoke clears' : 'Crane leaves next turn. Pin her' : 'Crane · Leaves at ' + Math.floor(e.max * 0.4) + ' HP' + (t.elusive ? '' : '. Pin her')) + '</div>'
   return t.wise ? '<div class="waveReadout crane" title="' + filed[t.wise].done + '">' + icon(Users) + (g.tale ? 'Caretaker adapted · ' : '') + { grenade: 'They get down · Grenades −2', watch: 'They know your angles · Overwatch −20', melee: 'They hit back · Melee costs you 2 HP', long: 'They keep moving · −15 aim past 6 tiles' }[t.wise] + '</div>' : ''
 }
 
@@ -1347,6 +1348,7 @@ function renderTactics(t: Tactical) {
   const incoming = t.units.filter(v => v.inbound).length
   const raidHelp = t.fuse ? (twice?.then ?? 'The line blows in') + ' ' + (t.fuse - t.round) + (t.fuse - t.round > 1 ? ' rounds' : ' round') + '. Stay alive.'
     : t.plan === 'ninth' ? 'The ★ man upstairs is Tolliver’s bodyguard. Go through him before the launch leaves.'
+    : chasing(t) ? 'Crane’s running for her launch, on the red striped tile upstairs. Hurt her badly, then pin her or stand in her way, and she’ll give up.'
     : deckPlan(t)?.leaves ? deckPlan(t)!.goal + ' on the upper deck. Look for the ★.'
     : t.raid === 'hunt' ? 'Eliminate the ★ Captain on the upper deck.'
     : twice ? twice.help
@@ -1554,6 +1556,7 @@ function renderTactics(t: Tactical) {
           (v && v === marked ? ' marked' : '') +
           (runs.includes(p) ? ' run' : '') +
           (burn?.hot.has(p) || fall?.cells.includes(p) || claim.has(p) ? ' venting' : '') +
+          (p === t.crane?.launch ? ' launch' : '') +
           (shelled.has(p) ? ' shelled' : '') +
           (v && (v === spotter || v === duo?.eye || v === duo?.gun) ? ' spotter' : '') +
           (v && v === duo?.mark ? ' painted' : '') +
@@ -1562,7 +1565,7 @@ function renderTactics(t: Tactical) {
           (opensFlank ? ' opportunity' : '') +
           (v === u ? ' chosen' : ''),
         aimMode ? !special : v?.yielded ? !canTake(t, v) : (v ? (v.hostile ? !shot : !v.ap) : !options.includes(p) && !runs.includes(p)),
-        [label, burn?.hot.has(p) && 'Furnace · brace or leave by turn end', fall?.cells.includes(p) && 'Falls ' + (fall.now ? 'when the turn ends' : 'at the end of next round') + ' · −' + (v?.guard ? 0 : fall.damage) + ' HP and thrown clear', claim.has(p) && !!kit && (kit.kit === 'coat' ? 'Next to Crane’s coat' : 'Crane’s grenade') + ' · −' + (v?.guard ? Math.ceil(kit.damage / 2) : kit.damage) + ' HP at turn end', t.field?.gone.includes(p) && 'Open to space · No way across', v === spotter && !!v && 'Aiming the mortar', !!duo && v === duo.eye && 'Marking ' + duo.mark.name + ' · Pin it, kill it or get out of its sight', !!duo && v === duo.gun && 'Firing on the mark at turn end', !!duo && v === duo.mark && 'Marked · −' + duo.damage + ' HP at turn end', shelled.has(p) && 'Mortar · −' + (v?.guard ? Math.ceil(mortarPower(t) / 2) : mortarPower(t)) + ' HP when the turn ends', hazard && 'Live conduit · −' + shockDamage + ' HP at round end', stairs && 'Stairs',
+        [label, burn?.hot.has(p) && 'Furnace · brace or leave by turn end', fall?.cells.includes(p) && 'Falls ' + (fall.now ? 'when the turn ends' : 'at the end of next round') + ' · −' + (v?.guard ? 0 : fall.damage) + ' HP and thrown clear', p === t.crane?.launch && 'Crane’s launch · If she gets here she’s gone', claim.has(p) && !!kit && (kit.kit === 'coat' ? 'Next to Crane’s coat' : 'Crane’s grenade') + ' · −' + (v?.guard ? Math.ceil(kit.damage / 2) : kit.damage) + ' HP at turn end', t.field?.gone.includes(p) && 'Open to space · No way across', v === spotter && !!v && 'Aiming the mortar', !!duo && v === duo.eye && 'Marking ' + duo.mark.name + ' · Pin it, kill it or get out of its sight', !!duo && v === duo.gun && 'Firing on the mark at turn end', !!duo && v === duo.mark && 'Marked · −' + duo.damage + ' HP at turn end', shelled.has(p) && 'Mortar · −' + (v?.guard ? Math.ceil(mortarPower(t) / 2) : mortarPower(t)) + ' HP when the turn ends', hazard && 'Live conduit · −' + shockDamage + ' HP at round end', stairs && 'Stairs',
           generator && 'Generator · Use Break cover to cut power', entry && 'Reinforcement entry'].filter(Boolean).join(' · '),
         camera.tileStyle(p, !!v),
       )
@@ -2200,6 +2203,14 @@ function command(id: string) {
       }
       if (cmd === 'word' && screen === 'quarrel' && giveWord(g, arg)) screen = arg === 'go' ? '6' : ''
       if (cmd === 'heard' && screen === 'reunion' && heardOut(g)) screen = ''
+      if (cmd === 'terms' && (answerCrane(g, arg) || (arg === 'chase' && pursuing(g)))) {
+        screen = ''
+        if (arg === 'chase') {
+          const team = party(g, courier)
+          place = { ...ashore(), muster: { job: courier, team, from: '' } }
+          selectedRanger = team[1]
+        }
+      }
       if (cmd === 'answer') answer(g, !!i)
       if (cmd === 'rescue') {
         evacuate(g, i)

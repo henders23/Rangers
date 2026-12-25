@@ -1,7 +1,7 @@
 import { begin } from '../src/wing.ts'
 import { aim, canDodge, evade, focus, gunOrder, locking, outcome, step, type Battle } from '../src/battle.ts'
 import { pairThreat } from '../src/spotting.ts'
-import { kitThreat } from '../src/crane.ts'
+import { chasing, kitThreat } from '../src/crane.ts'
 import { canShore } from '../src/rupture.ts'
 import { fieldCells, passable } from '../src/battlefield.ts'
 import { act, canSuppress, pairOrder, promiseOrders, active, adrift, canOpen, canSecure, canStrike, chance, covered, distance, doorClosed, endTurn, living, moves, result, spotted, type Tactical } from '../src/tactics.ts'
@@ -32,7 +32,9 @@ export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork 
         act(t, 'secure', 0, random)
         continue
       }
-      const target = foes.map((v) => [chance(t, u, v), v] as const).sort((a, b) => b[0] - a[0] || a[1].hp - b[1].hp)[0]
+      // In a chase, whoever's running comes first.
+      const first = (v: (typeof foes)[number], odds: number) => Number(teamwork && chasing(t) && v.role === 'Adjuster' && odds >= 40)
+      const target = foes.map((v) => [chance(t, u, v), v] as const).sort((a, b) => first(b[1], b[0]) - first(a[1], a[0]) || b[0] - a[0] || a[1].hp - b[1].hp)[0]
       const close = foes.find((v) => canStrike(t, v))
       const before = u.ap
       if (teamwork && canShore(t)) {
@@ -45,7 +47,7 @@ export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork 
         continue
       }
       const crane = t.units.find((v) => v.role === 'Adjuster')
-      if (teamwork && crane && kitThreat(t) && !kitThreat(t)!.stopped && canSuppress(t, crane)) {
+      if (teamwork && crane && !crane.suppressed && ((kitThreat(t) && !kitThreat(t)!.stopped) || chasing(t)) && canSuppress(t, crane)) {
         act(t, 'suppress', t.units.indexOf(crane), random)
         continue
       }
@@ -66,7 +68,7 @@ export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork 
       else if (target && target[0] >= (adrift(t) ? 30 : 40)) act(t, 'shoot', t.units.indexOf(target[1]), random)
       else if (u.role === 'Medic' && t.meds && t.medkit && t.units.some((x) => !x.hostile && x.hp && x.hp <= x.max - 5)) act(t, 'heal', 0, random)
       else {
-        const goal = t.raid === 'hunt' ? t.units.find((x) => x.leader)!.pos : t.extraction && t.carrier >= 0 ? t.exit : t.objective
+        const goal = t.raid === 'hunt' ? t.units.find((x) => (chasing(t) ? x.role === 'Adjuster' : x.leader))!.pos : t.extraction && t.carrier >= 0 ? t.exit : t.objective
         const far = walk(t, goal), here = far.get(u.pos) ?? 99
         // Leave the carrier a clear run at the airlock.
         const door = t.field!.doors.find((p) => doorClosed(t, p) && canOpen(t, p) && (far.get(p) ?? 99) < here)

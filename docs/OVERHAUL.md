@@ -63,7 +63,16 @@ Status, item 7: first part built, in `src/crane.ts`.
 - Repeat check: `tests/crane.test.ts`. By hand, see `docs/PLAYTEST.md`.
 - Simulated difficulty, 60 fights each, fresh squad, basic / teamwork wins. Captain: 60 / 60 with and without her on both decks. Coyote at Halfway: 37 / 47 without her, 39 / 50 with her. Coyote at the Ring-City: 47 / 47 without her, 42–45 / 43 with her. Hurt Coyote squads lose more at the Ring-City: 35 / 34 falls to 26–28 / 27. Forty continuity campaigns all finish, with 96 retries against 85 before.
 - Uncertain: the coat colours are subtle under the red enemy outline, so the tag does most of the work. Smoke has no effect drawn on the deck. The simulated teamwork squad always pins her, so nobody has yet judged by hand whether pinning is too reliable an answer.
-- Left to do: a pursuit, or a truce offered in person. The only truce is still the 450 CR one aboard ship.
+
+Status, item 7, second part: the offer and the chase. Rules are in `src/crane.ts`, the deck is `courier` in `src/operations.ts`.
+
+- Problem: once she'd got away twice, nothing more happened with her.
+- Change: home from Mission 8 (up to Mission 10, for older saves), if she's met you and is still free, she comes to the airlock. Her line uses the last remembered event. Pay 400 CR (200 on Story) and she stops plating ships and burns her notes on the squad. Turn her down and you get one boarding of her courier, `tale-courier`, which is never on the wall. You can leave her waiting until you sail. The answer is saved as `parley` in the watch manifest, and older saves load without it.
+- The chase: she runs four tiles a turn for the marked launch, and the panel counts the turns. Pinned, she stays put. At 40% health she gives up if she's pinned or can't get past you. Reaching the launch, or withdrawing, ends it for good, and she won't take money after that. Catching her pays 300 CR and wipes her notes. She can be killed, and the scenes afterwards change to suit.
+- Repeat check: `tests/chase.test.ts`. By hand, see `docs/PLAYTEST.md`.
+- Simulated chases, 60 each: a squad that pins her wins 52–54 on every difficulty, usually on round 5. One that never pins or blocks her wins none. All forty continuity campaigns finish, still with 96 retries: 18 paid, 14 caught, 4 killed, 4 escaped.
+- Uncertain: the simulated squad never blocks her on purpose, so cutting her off is only covered by a unit test. Difficulty mostly changes how much the bailiffs hurt, not how often she's caught. There's no drawing of Crane, so the offer uses the receipts picture.
+- Left to do: a portrait of Crane for the offer and her radio lines.
 
 **8. Ask for a sacrifice in the field.** Start with a reactor distress call. Telegraph the deadline, route and cost of splitting the squad. Allow rescue, deliberate refusal and expiry. Record the result once and bring a survivor or a message back at the next relevant port. Reuse the side-job interface. Test completion of the primary mission on the last available turn, retreat, retry and reload. Optional rescues must never lock progression.
 

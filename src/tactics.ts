@@ -7,7 +7,7 @@ import { equipEnemy, staff, shipForce, type Body, type Force, type Faction } fro
 import { fieldCells, fieldWidth, heightAt, installField, passable, type Battlefield, type Site } from './battlefield.ts'
 import { blastPlan } from './blast.ts'
 import { shore, collapse, startRupture, tear, type Rupture } from './rupture.ts'
-import { counting, kitThreat, readyKit, staying, smokeAim, smoked, type Visit } from './crane.ts'
+import { chaseResult, chasing, counting, kitThreat, readyKit, staying, smokeAim, smoked, type Visit } from './crane.ts'
 import { landing, type Struck } from './impact.ts'
 import { pairThreat, pairUp, type Pair } from './spotting.ts'
 import type { Talent } from './training.ts'
@@ -316,6 +316,7 @@ export const sway = 15
 export const expired = (t: Tactical) => t.limit > 0 && t.round > t.limit
 export function result(t: Tactical) {
   if (!living(t, false).length || expired(t)) return 'lost'
+  if (chasing(t)) return chaseResult(t)
   if (t.raid === 'hunt') return t.units.some((u) => u.leader && u.hp) ? '' : 'won'
   if (t.defending && t.round > defenseRounds && living(t, true).length) return 'lost'
   if (t.fuse) return t.round >= t.fuse || (!t.holding && !living(t, true).length) ? 'won' : ''
@@ -1332,7 +1333,7 @@ function bombard(t: Tactical, events: string[]) {
 }
 // Measure melee routes around the riser instead of chasing a Ranger
 // straight into the side of an elevated platform.
-function approach(t: Tactical, goal: number, doors = false) {
+export function approach(t: Tactical, goal: number, doors = false) {
   const cost = new Map([[goal, 0]])
   for (const [p, d] of cost) {
     for (const q of neighbors(t, p)) {
@@ -1356,6 +1357,28 @@ function march(t: Tactical, e: Unit, route: number[], random: () => number, even
     }
     if (!e.hp) return
   }
+}
+// Crane, going for her launch. She opens doors, and she can't get past somebody standing in one.
+function bolt(t: Tactical, e: Unit, random: () => number, events: string[]) {
+  const goal = t.crane!.launch!, cost = approach(t, goal, true)
+  const door = neighbors(t, e.pos).find((p) => doorClosed(t, p) && passable(t.field, e.pos, p) && cost.get(p)! < cost.get(e.pos)!)
+  if (door !== undefined) {
+    t.cover = t.cover.filter((p) => p !== door)
+    t.walls = t.walls.filter((p) => p !== door)
+  }
+  const routes = paths(t, e), dest = [...routes.keys()].sort((a, b) => (cost.get(a) ?? 99) - (cost.get(b) ?? 99))[0]
+  // Hurt, and with nowhere to go but through you.
+  if (dest === e.pos && quits(e)) {
+    surrender(t, e)
+    events.push('Crane’s cut off. She puts her hands up')
+    return
+  }
+  march(t, e, routes.get(dest)!, random, events)
+  updateSight(t)
+  if (e.pos !== goal) return
+  e.gone = true
+  e.hp = 0
+  events.push('Crane’s launch is away, and she’s on it')
 }
 const holding = 'They’ve seen your firing line. They’re waiting for the mortar'
 // Out of contact, an alerted enemy closes on the nearest Ranger and opens doors to do it.
@@ -1463,6 +1486,11 @@ export function endTurn(t: Tactical, random = Math.random) {
         e.hp = 0
         events.push('Crane has seen enough. She’s gone, and so are her notes')
       }
+      continue
+    }
+    if (e.role === adjuster && chasing(t)) {
+      if (e.suppressed) events.push('Crane’s pinned down')
+      else bolt(t, e, random, events)
       continue
     }
     const priority = (u: Unit) => distance(u.pos, e.pos, t.field) +

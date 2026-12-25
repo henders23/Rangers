@@ -2,6 +2,7 @@ import { commitPromise, offWatch } from '../src/offwatch.ts'
 import { chapters } from '../src/missions.ts'
 import { newTale, nextFight, land, fight, comeHome, sail, decks, decide, fitShip } from '../src/tale.ts'
 import { captain, armoured, parts } from '../src/watch.ts'
+import { answerCrane, courier, parley } from '../src/crane.ts'
 import { rescue, escort } from '../src/crossings.ts'
 import { decodeCheckpoint } from '../src/save.ts'
 import { mend } from '../src/voyage.ts'
@@ -27,6 +28,15 @@ for (let seed = 1; seed <= Number(process.argv[2] || 4); seed++) {
       if (t.mission === 6) {
         escort(g, 1)
         escort(g, 2)
+      }
+      // Half of them pay her if they can. The rest go after her.
+      if (parley(g) && !(seed % 2 && answerCrane(g, 'pay'))) {
+        answerCrane(g, 'chase')
+        mend(g)
+        const tactical = land(g, courier)
+        comeHome(g, courier, sortie(tactical, random, 40, true) === 'won', { tactical })
+        delete t.news
+        assert.ok(decodeCheckpoint(JSON.stringify(g)), 'save after the chase at ' + seed)
       }
       mend(g)
       for (const key of ['shield', 'guns', 'armor', 'guns'] as const) if (g.credits > 650) fitShip(g, key)
@@ -82,5 +92,7 @@ for (let seed = 1; seed <= Number(process.argv[2] || 4); seed++) {
     t.watch!.prisoner,
     'lost',
     t.lost,
+    'crane',
+    g.rival.fate || (t.watch!.truce ? 'paid' : t.watch!.parley || 'at large'),
   )
 }

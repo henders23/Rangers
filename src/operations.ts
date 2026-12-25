@@ -955,6 +955,26 @@ export const setPieces = {
       '....C......#.d.f',
     ],
   },
+  // Crane's courier. Two stairs up to the boat deck, and * is where her launch is.
+  courier: {
+    mode: 'hunt', title: 'Final Demand', name: 'Crane’s courier', site: 'hangar', force: 'human',
+    reward: 0, upper: 9, stairs: [3, 8], briefing: '', report: '',
+    goal: 'Catch Crane', crew: { Marauder: 'Bailiff', Gunner: 'Bailiff gunner' }, tier: 3.4,
+    rows: [
+      '..C....#.b..C..e',
+      '.1...C.#...C....',
+      '....C..#......C.',
+      '.2.........c....',
+      '..C...C#.C..##..',
+      'E....a.#....#...',
+      '.4...C.#...C#.C.',
+      '..C......C......',
+      '.........d......',
+      '.3..C..#...C..C.',
+      '.......#.C......',
+      '..C....#...Cf..*',
+    ],
+  },
 } satisfies Record<string, Plan & { mode: Raid }>
 export type StoryPlan = keyof typeof setPieces
 export const deckPlan = (t: { raid?: Raid; plan?: StoryPlan }): Plan | undefined => (t.plan ? setPieces[t.plan] : t.raid && raids[t.raid])

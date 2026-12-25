@@ -297,6 +297,10 @@
   align-self: center;
   margin: 0;
 }
+.wide .tile.launch {
+  background: repeating-linear-gradient(45deg, #e84636cc 0 5px, #3a0c08cc 5px 11px) !important;
+  box-shadow: inset 0 0 0 3px #ff5a48 !important;
+}
 .wide .tile.venting {
   background-image: repeating-linear-gradient(135deg, #ff892388 0 4px, #52220244 4px 10px);
   box-shadow: inset 0 0 0 2px #ff902c;

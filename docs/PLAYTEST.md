@@ -86,3 +86,11 @@ For a repeat check, run `npm run duel` followed by `python scripts/check-duel.py
 4. In The Crumbling Ring-City, check that her line names the same person and event and that her tag names her kit. The red panel should give you a full turn’s notice.
 5. Try each answer: suppress her, step off the striped tiles, or break her line to the middle one. Hurting her shouldn’t cancel it.
 6. Get her to 40% health, then suppress her and end the turn. She should surrender. After that she shouldn’t plate another hull, and the truce should be closed.
+
+### Crane’s offer and the chase
+
+1. Let Crane get away at the Ring-City and finish Mission 8. After the report she should be at the airlock, and her first line should name what last hurt her.
+2. Choose “Let her wait”. Ship plan should still offer the talk. Sail without answering and she shouldn’t come back.
+3. From an earlier save, pay her. Check the credits, and that no later ship has her plating.
+4. From an earlier save, go after her. The launch tile is marked at the far end of the upper deck, and the count should drop by one each turn she isn’t stopped.
+5. Try it three ways: pin her when she’s hurt, stand in her way when she’s hurt, and let her go. Check that the page afterwards fits what happened and that there’s no second attempt.

@@ -6,6 +6,7 @@ import { briefPage, briefs, picturesOf, ringing } from './briefs.ts'
 import { equipment, kit, profiles, ranks, recovery, stats } from './roster.ts'
 import { weapons } from './soldierMotion.ts'
 import { aftermath, chapters, decisions, last, setbacks, type Told } from './missions.ts'
+import { chaseNews, courier } from './crane.ts'
 import { ambush, available, boarders, boons, decks, jobs, offer, owner, party, plans, sideJob } from './tale.ts'
 import { tricks } from './missions456.ts'
 import { tricks as third } from './missions789.ts'
@@ -143,6 +144,10 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
       return told('One short', 'cell', profiles[t.watch.prisoner].name + ' taken. Open Ship plan → Brig for a rescue or ransom.', [
         [Juno, 'They left the transponder on. I can find them.'],
       ])
+    if (n.job === courier) {
+      const { title, picture, text, lines } = chaseNews(g)
+      return told(title, picture, text, lines)
+    }
     if (written) return told(written.title, written.picture, written.text, written.lines)
     if (n.job === 'offer') return sold
       ? told('Paid in full', 'after-sold', 'A shuttle with no markings came for it. The man who signed had very clean gloves.',

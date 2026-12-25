@@ -2,7 +2,7 @@ import { manifest, validManifest, dispatchWatch, detail, record, ink, type Mode,
 import { engage, hullLeft, installBattery, type Battle } from './battle.ts'
 import { maxHull, maxShield, newGame, upgrades, type Campaign, type Mission, type Upgrade } from './campaign.ts'
 import { ransom } from './conduct.ts'
-import { board, fileReport } from './crane.ts'
+import { board, courier, fileReport, lapse, pursuing } from './crane.ts'
 import { carried, closeQuarrel } from './quarrel.ts'
 import { favourite, habits } from './rival.ts'
 import { eligible, profiles, recovery, settleSquad } from './roster.ts'
@@ -228,6 +228,12 @@ const side: Record<string, Job> = {
     report: 'One power cell, slightly foxed. Munoz says it’ll run the kettle.',
   },
   ...moreJobs,
+  // It's never on the wall. You have to have turned her down.
+  [courier]: {
+    ...base, id: courier, title: 'Final Demand', location: 'Crane’s courier', reward: 300, who: Brack, kind: 'Personal', art: 'scene-bounty',
+    ask: '', briefing: 'Crane’s running for her launch. Hurt her, then pin her.', minds: [Hask, 'We gave her a head start. I would like that noted.'], gain: 'No more plating, and her notes.',
+    report: 'Crane asked who was in charge of the cuffs. Then she asked whether they were insured.',
+  },
 }
 // Whoever's sitting on a lane. It isn't a job, and nobody's asked you to.
 export const ambush = 'tale-lane'
@@ -249,7 +255,7 @@ export function nextFight(t: Tale) {
   return t.step === 'table' ? c.first : t.step === 'breach' ? c.second : ''
 }
 export const canGo = (g: Campaign, id: string) => !g.tale!.news &&
-  (id === ambush ? !!g.tale!.trip : nextFight(g.tale!) === id ? g.tale!.step !== 'table' || chapters[g.tale!.mission].plans.includes(g.tale!.plan) : jobs(g).some((j) => j.id === id))
+  (id === courier ? pursuing(g) : id === ambush ? !!g.tale!.trip : nextFight(g.tale!) === id ? g.tale!.step !== 'table' || chapters[g.tale!.mission].plans.includes(g.tale!.plan) : jobs(g).some((j) => j.id === id))
 // What’s playing aboard: tense while there’s something to decide, easy once the job’s done.
 export const mood = (t: Tale) => t.step !== 'home' ? 'reckoning' : t.mission === last ? 'title' : 'bridge'
 // Leave for the next story mission. Whatever's still on the wall stays behind.
@@ -257,6 +263,7 @@ export const canSail = (t: Tale) => t.step === 'home' && !t.news && !t.trip && t
 export function sail(g: Campaign) {
   const t = g.tale!
   if (!canSail(t)) return
+  lapse(g)
   if (t.watch && t.watch.prisoner >= 0) {
     const id = t.watch.prisoner
     ink(g, 'cell', profiles[id].name + ' got out', '“You took your time.” They came back in a borrowed shuttle with a bill for 250 CR.')
@@ -429,7 +436,7 @@ export function fight(g: Campaign, id: string): Battle {
   if ((id === 'tale-field' && plan === 'greet') || (id === 'tale-convoy' && plan === 'codes') || (id === 'tale-lure' && plan === 'rock') || (id === 'tale-siege' && plan === 'aloud') || (id === 'tale-rear' && plan === 'crumbs') || (id === 'tale-shell' && plan === 'sums')) b.cooldown = b.kit.reload * 1.5
   return b
 }
-export const decks: Record<string, StoryPlan> = { 'tale-hull': 'breach', 'tale-scrap': 'scrap', 'tale-ward': 'ward', 'tale-haul': 'haul', ...storyDecks }
+export const decks: Record<string, StoryPlan> = { 'tale-hull': 'breach', 'tale-scrap': 'scrap', 'tale-ward': 'ward', 'tale-haul': 'haul', ...storyDecks, [courier]: 'courier' }
 export function land(g: Campaign, id: string, going = party(g, id)): Tactical {
   const crew = { ...g, roster: { ...g.roster, slots: going.slice(0, 3) }, tale: { ...g.tale!, fourth: going[3] ?? -1 } }
   const t = strike(crew, decks[id])

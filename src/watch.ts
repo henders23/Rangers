@@ -1,5 +1,5 @@
 import type { PromiseKind } from './offwatch.ts'
-import { validMemory, type Memory } from './crane.ts'
+import { validMemory, validParley, type Memory, type Parley } from './crane.ts'
 import { openQuarrel, reminded, validQuarrels, type Quarrel } from './quarrel.ts'
 import type { Battle } from './battle.ts'
 import type { Tactical, Unit } from './tactics.ts'
@@ -31,6 +31,8 @@ export const manifest = (seed: number, mode: Mode) => ({
   clashes: 0,
   // What Crane last wrote down in person.
   crane: null as Memory | null | undefined,
+  // What you said when she came to the airlock.
+  parley: '' as Parley | undefined,
   truce: false,
   favour: false,
   assistance: 0,
@@ -62,6 +64,7 @@ export function validManifest(m: Manifest) {
     (m.pending === -1 || list([m.pending], 64)) &&
     validQuarrels(m.quarrels) &&
     validMemory(m.crane) &&
+    validParley(m.parley) &&
     Array.isArray(m.bonds) &&
     m.bonds.every((x) => typeof x === 'string' && /^\d+:\d+$/.test(x) && list(x.split(':').map(Number), 15)) &&
     (m.promises === undefined ||
@@ -429,6 +432,7 @@ export function record(g: Campaign, id: string, title: string, won: boolean, b?:
     'tale-heart': 'glass',
     'tale-stand': 'scene-voices',
     breakout: 'cell',
+    'tale-courier': 'scene-bounty',
   }
   ink(
     g,

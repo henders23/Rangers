@@ -1,8 +1,9 @@
 import type { Campaign } from './campaign.ts'
 import { fieldCells, fieldWidth } from './battlefield.ts'
+import { setPieces } from './operations.ts'
 import { profiles } from './roster.ts'
-import { role } from './rival.ts'
-import { distance, living, spotted, summon, visible, type Tactical, type Unit } from './tactics.ts'
+import { habits, quits, role } from './rival.ts'
+import { approach, distance, living, spotted, summon, visible, type Tactical, type Unit } from './tactics.ts'
 import { ink } from './watch.ts'
 
 // Crane comes to look at the damage in person, twice. The first time she takes notes and nobody can catch her.
@@ -20,7 +21,14 @@ export type Visit = {
   // The last round the smoke's still up.
   smoke: number
   hurt?: Memory
+  // Where she's running to, when it's her ship and you're the one who's come aboard.
+  launch?: number
 }
+// How it was left between you, once she'd come to the airlock and asked.
+// She's been paid, you've said you're coming after her, that's over with, or you sailed without answering.
+export type Parley = '' | 'paid' | 'chase' | 'over' | 'lapsed'
+export const validParley = (p: Parley | undefined) => p === undefined || ['', 'paid', 'chase', 'over', 'lapsed'].includes(p)
+export const courier = 'tale-courier'
 export const visits = ['tale-docks', 'tale-city']
 const kits: Record<How, Kit> = { untouched: 'smoke', shot: 'smoke', grenade: 'grenade', melee: 'coat' }
 export const kitNames: Record<Kit, string> = { smoke: 'Smoke', grenade: 'Grenade', coat: 'Wired coat' }
@@ -42,7 +50,47 @@ function opening(memory?: Memory | null) {
     melee: '“' + name + ' got very close last time. I’ve had the coat wired.”',
   }[memory.how]
 }
+// What everybody who carries her kit is told about it.
+function pack(t: Tactical, e: Unit, memory?: Memory | null) {
+  const kit = memory ? kits[memory.how] : undefined
+  t.crane = { kit, who: memory?.who ?? -1, state: 'waiting', cells: [], smoke: 0 }
+  if (!kit) return
+  e.coat = coats[kit]
+  e.intel += ' ' + { smoke: 'Carrying smoke. Get within 3 tiles to see through it.', grenade: 'Carrying a grenade.', coat: 'The coat’s wired. Don’t end a turn next to her once it’s live.' }[kit]
+}
+// Her own ship. She's in the officer's place to begin with, and she's leaving.
+function pursue(g: Campaign, t: Tactical) {
+  const e = t.units.find((u) => u.leader), memory = g.tale!.watch!.crane
+  if (!e) return
+  const hp = 14 + 4 * g.rival.level
+  Object.assign(e, { name: 'Crane', role, leader: false, hp, max: hp, speed: 4, alert: true, intel: 'She’s running for her launch. Pin her and she stays where she is. Hurt her badly, then pin her or cut her off, and she’ll give up.' })
+  t.elusive = false
+  // Her own run is the clock.
+  t.limit = 0
+  t.stop = '“You’re boarding me? I’ll have to find a form for that.”'
+  pack(t, e, memory)
+  t.crane!.launch = setPieces.courier.rows.join('').indexOf('*')
+}
+export const chasing = (t: Tactical) => t.crane?.launch !== undefined
+export function chaseResult(t: Tactical) {
+  const e = t.units.find((u) => u.role === role)
+  return !e || e.gone ? 'lost' : !e.hp || e.yielded ? 'won' : ''
+}
+// How many turns she's got left to run, if nobody stops her.
+export function runLeft(t: Tactical) {
+  const e = her(t)
+  if (!e || !chasing(t)) return 0
+  return Math.max(1, Math.ceil((approach(t, t.crane!.launch!, true).get(e.pos) ?? 99) / e.speed))
+}
+export function runText(t: Tactical) {
+  const e = her(t)
+  if (!e || !chasing(t)) return
+  const left = runLeft(t)
+  if (e.suppressed) return quits(e) ? 'Crane’s pinned and hurt · End the turn and she gives up. Another shot could kill her' : 'Crane’s pinned · She can’t run this turn. Get her to ' + Math.floor(e.max * 0.4) + ' HP and she’ll give up'
+  return (left === 1 ? 'Crane reaches her launch at turn end' : 'Crane reaches her launch in ' + left + ' turns') + (quits(e) ? ' · Pin her or cut her off and she’ll give up' : ' · Pin her, or stand in her way')
+}
 export function board(g: Campaign, t: Tactical, id: string) {
+  if (id === courier) return pursue(g, t)
   if (!coming(g, id)) return
   const memory = g.tale!.watch!.crane
   t.elusive = !memory
@@ -53,12 +101,7 @@ export function board(g: Campaign, t: Tactical, id: string) {
   const e = t.units.find((u) => u.role === role)
   if (!e) return
   if (!memory) e.intel += ' She won’t shoot. Hurt her and she’ll leave.'
-  const kit = memory ? kits[memory.how] : undefined
-  t.crane = { kit, who: memory?.who ?? -1, state: 'waiting', cells: [], smoke: 0 }
-  if (kit) {
-    e.coat = coats[kit]
-    e.intel += ' ' + { smoke: 'Carrying smoke. Get within 3 tiles to see through it.', grenade: 'Carrying a grenade.', coat: 'The coat’s wired. Don’t end a turn next to her once it’s live.' }[kit]
-  }
+  pack(t, e, memory)
 }
 const her = (t: Tactical) => t.units.find((u) => u.role === role && u.hp && !u.inbound && !u.yielded)
 
@@ -77,7 +120,8 @@ export function kitThreat(t: Tactical) {
   return { kit: v.kit, cells, damage: mode === 'Story' ? 1 : mode === 'Coyote' ? 4 : 3, stopped: kitStopped(t) }
 }
 // With smoke to hide in she'll stay past the point where it starts to hurt.
-export const staying = (t: Tactical) => t.crane?.kit === 'smoke' && (t.crane.state === 'ready' || t.crane.smoke > t.round)
+// On her own ship she isn't going anywhere except the launch.
+export const staying = (t: Tactical) => chasing(t) || t.crane?.kit === 'smoke' && (t.crane.state === 'ready' || t.crane.smoke > t.round)
 // The first time she's only counting. She never fires, and she won't stay to be fired at.
 export const counting = (t: Tactical, e: Unit) => !!t.crane && t.elusive && e.role === role
 export const smokeAim = (t: Tactical) => (t.detail?.mode === 'Story' ? 20 : 40)
@@ -112,6 +156,7 @@ export function kitText(t: Tactical) {
 // After the job: caught, killed, or away with something new to write down.
 export function fileReport(g: Campaign, t: Tactical, won: boolean) {
   const e = t.units.find((u) => u.role === role), m = g.tale?.watch
+  if (m && t.crane && chasing(t)) m.parley = 'over'
   if (!m || !t.crane || !e || e.inbound || g.rival.fate) return
   g.rival.met++
   if (!e.gone && !e.hp) {
@@ -119,7 +164,8 @@ export function fileReport(g: Campaign, t: Tactical, won: boolean) {
     ink(g, 'invoices', 'File closed', 'Crane didn’t get up. Somebody picked the folder up and put it straight down again.')
   } else if (e.yielded && won) {
     g.rival.fate = 'cell'
-    ink(g, 'cell', 'One for the brig', '“I’ll need a receipt,” Crane said, and held her wrists out. There’ll be no more plate over anything.')
+    if (chasing(t)) burn(g)
+    ink(g, 'cell', 'One for the brig', (chasing(t) ? 'We got to the folder before the bailiffs did. ' : '') + '“I’ll need a receipt,” Crane said, and held her wrists out. There’ll be no more plate over anything.')
   } else {
     g.rival.level = Math.min(3, g.rival.level + 1)
     m.crane = t.crane.hurt ?? { how: 'untouched', who: 0 }
@@ -137,10 +183,72 @@ export function dossier(g: Campaign) {
   const m = g.tale!.watch!, { fate } = g.rival
   if (fate === 'cell') return 'Crane’s in a cell. She’s asked for a better pen. Nobody’s plating anything.'
   if (fate) return 'There haven’t been any more reports. Her last invoice is still in the tray.'
+  if (parley(g)) return 'Crane’s in our airlock with her coat buttoned. She’s come by herself, and she’d like a word.'
+  if (m.parley === 'chase') return 'Crane’s courier is still in range. It won’t be once we sail.'
+  if (m.parley === 'over') return 'Crane got to her launch. The reports still come, and she’s stopped signing them.'
   if (m.truce) return '“Your file is closed. Try to keep it that way.”'
   if (m.crane && g.tale!.mission <= 8 && g.rival.met < 2 && coming(g, 'tale-city')) return 'Crane’s booked passage to the Ring-City. She’ll have ' +
     { smoke: 'smoke with her', grenade: 'a grenade with her', coat: 'her coat wired' }[kits[m.crane.how]] + '. Hurt her, then pin her before she leaves, and she won’t get away twice.'
 }
+// Nobody's read up on the squad until somebody writes it all down again.
+const burn = (g: Campaign) => { for (const k of habits) g.rival.file[k] = 0 }
+
+// She's had two looks at you and she's still at large. So she comes and asks.
+const quiet = (g: Campaign) => {
+  const t = g.tale
+  return !!t?.watch && t.step === 'home' && !t.news && !t.trip
+}
+export const parley = (g: Campaign) =>
+  quiet(g) && g.tale!.mission >= 8 && g.tale!.mission <= 10 && g.rival.met > 0 && !settled(g) && !g.tale!.watch!.parley
+export const pursuing = (g: Campaign) => quiet(g) && !settled(g) && g.tale!.watch!.parley === 'chase'
+export const price = (g: Campaign) => (g.tale!.watch!.mode === 'Story' ? 200 : 400)
+export function pitch(g: Campaign) {
+  const memory = g.tale!.watch!.crane ?? { how: 'untouched', who: 0 }, name = profiles[memory.who].name
+  return [
+    'Crane’s in the airlock by herself, with her coat buttoned and no folder. ' + {
+      untouched: '“Nobody’s laid a finger on me. It’s been very hard to write up.”',
+      shot: '“' + name + ' shot me. I’m not here about that. I’ve put it under wear and tear.”',
+      grenade: '“' + name + '’s grenade took my hat. I’m not here about the hat.”',
+      melee: '“' + name + ' has a good arm. I’m told the feeling comes back.”',
+    }[memory.how],
+    '“The Concession wants you closed. So do I. They mean the ship, and I only mean the file. ' + price(g) + ' credits, and I never saw you.”',
+  ]
+}
+export function answerCrane(g: Campaign, reply: string) {
+  if (!parley(g)) return false
+  const m = g.tale!.watch!
+  if (reply === 'pay') {
+    if (g.credits < price(g)) return false
+    g.credits -= price(g)
+    m.truce = true
+    m.parley = 'paid'
+    burn(g)
+    ink(g, 'receipts', 'Paid in full', 'She counted it twice, burned her notes in our galley sink and asked for a receipt. Brack wrote her one.')
+    return true
+  }
+  if (reply !== 'chase') return false
+  m.parley = 'chase'
+  ink(g, 'scene-bounty', 'No sale', '“Then I’d better get on,” Crane said. Brack gave her a head start. It seemed only fair.')
+  return true
+}
+// You sailed, and she'd been waiting.
+export function lapse(g: Campaign) {
+  const m = g.tale?.watch
+  if (!m || (!parley(g) && !pursuing(g))) return
+  ink(g, 'receipts', 'No answer', m.parley === 'chase' ? 'Her courier was gone by the time we looked. She’d left the docking fee.' : 'Crane waited an hour in the airlock. She left a card with nothing written on it.')
+  m.parley = 'lapsed'
+}
+// She doesn't take money from anybody who's come after her with guns.
+export const refuses = (g: Campaign) => !!g.rival.fate || ['chase', 'over'].includes(g.tale!.watch!.parley ?? '')
+
+// What there is to say about the chase, back in the mess.
+export function chaseNews(g: Campaign): { title: string; picture: string; text: string; lines: [who: number, text: string][] } {
+  const { fate } = g.rival
+  if (fate === 'cell') return { title: 'Final demand', picture: 'cell', text: 'Crane asked who was in charge of the cuffs. Then she asked whether they were insured.', lines: [[9, 'I’ve got her notes, Captain. You’re on page one. You’re on most of them.'], [0, 'Burn it.']] }
+  if (fate) return { title: 'Final demand', picture: 'receipts', text: 'Nobody said much on the way back. Somebody had picked up her pen.', lines: [[2, 'There wasn’t anything I could do.'], [0, 'I know.']] }
+  return { title: 'She got away', picture: 'scene-bounty', text: 'The launch went out of the far side with its lights off. She’d left the kettle on.', lines: [[9, 'She’s changed frequency. We won’t get that close again.'], [0, 'No. She’ll see to that.']] }
+}
+
 export function coda(g: Campaign) {
   const { fate, met } = g.rival, m = g.tale?.watch
   if (!m) return
