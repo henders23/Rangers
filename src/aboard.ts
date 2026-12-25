@@ -104,7 +104,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
   function breach() {
     const { title, picture, text, go, tip = '', ship } = chapter.gap
     return page('decided', shot(image(picture), head(title) + cap(text, 'low'), 'big') +
-      foot(hailTip(g, chapter.second) ?? tip,
+      foot([tip, hailTip(g, chapter.second)].filter(Boolean).join(' '),
         btn(ship ? 't-tab:workshop' : 't-tab:lockers', ship ? 'Workshop' : 'Lockers', 'plain') + btn('t-go:' + chapter.second, go, 'go')))
   }
   // The other times there's something to decide.

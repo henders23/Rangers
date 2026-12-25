@@ -3,10 +3,11 @@ import { chapters } from '../src/missions.ts'
 import { newTale, nextFight, land, fight, comeHome, sail, decks, decide, fitShip } from '../src/tale.ts'
 import { captain, armoured, parts } from '../src/watch.ts'
 import { answerCrane, courier, parley } from '../src/crane.ts'
-import { letter, readLetter, refuse } from '../src/distress.ts'
+import { letter, readLetter, canRefuse } from '../src/distress.ts'
 import { rescue, escort } from '../src/crossings.ts'
 import { decodeCheckpoint } from '../src/save.ts'
 import { mend } from '../src/voyage.ts'
+import { act } from '../src/tactics.ts'
 import { dice, sortie } from '../tests/coyotes.ts'
 import { begin } from '../src/wing.ts'
 import { aim, canDodge, evade, locking, outcome, step } from '../src/battle.ts'
@@ -29,7 +30,7 @@ for (let seed = 1; seed <= Number(process.argv[2] || 4); seed++) {
       // Any port will do, and there's always one on the way.
       const at = t.at
       t.at = 'marrow'
-      if (letter(g)) assert.ok(readLetter(g))
+      while (letter(g)) assert.ok(readLetter(g))
       t.at = at
       if (t.mission === 6) {
         escort(g, 1)
@@ -59,7 +60,7 @@ for (let seed = 1; seed <= Number(process.argv[2] || 4); seed++) {
     mend(g)
     if (id in decks) {
       const tactical = land(g, id)
-      if (seed % 3 === 1) refuse(tactical)
+      if (seed % 3 === 1) canRefuse(tactical) && act(tactical, 'refuse')
       const won = sortie(tactical, random, 40, true, seed % 3 === 0) === 'won'
       if (!won) retries++
       comeHome(g, id, won, { tactical })
@@ -102,7 +103,7 @@ for (let seed = 1; seed <= Number(process.argv[2] || 4); seed++) {
     'crane',
     g.rival.fate || (t.watch!.truce ? 'paid' : t.watch!.parley || 'at large'),
     'call',
-    t.watch!.hail?.how,
-    t.watch!.hail?.told,
+    ...['forge', 'hall'].map((id) => t.watch!.hails?.[id]?.how),
+    Object.values(t.watch!.hails!).every((h) => h.told),
   )
 }

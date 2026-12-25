@@ -1,14 +1,19 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { comeHome, land, newTale, sail } from '../src/tale.ts'
-import { act, approach, canAid, canOpen, doorClosed, moves, endTurn, helper, living, result, updateSight, type Tactical } from '../src/tactics.ts'
+import { act, approach, canAid, canOpen, distance, doorClosed, moves, endTurn, helper, living, result, updateSight, type Tactical } from '../src/tactics.ts'
 import { calling, canRefuse, hailTip, letter, readLetter } from '../src/distress.ts'
-import { callFor } from '../src/sidejobs.ts'
 import { decodeCheckpoint } from '../src/save.ts'
 import { fieldOrders, shipbook } from '../src/shipbook.ts'
 import { heightAt } from '../src/battlefield.ts'
 
 const id = 'tale-forge'
+function drum(mode: 'Story' | 'Captain' | 'Coyote' = 'Captain') {
+  const g = newTale(5, mode)
+  Object.assign(g.tale!, { mission: 9, step: 'breach', at: 'drift', box: 'sold', choice: 'stayed', truth: 'truth', ledger: 'leaked', pact: 'shared', wray: 'cleared' })
+  return g
+}
+const hall = 'tale-hall'
 function forge(mode: 'Story' | 'Captain' | 'Coyote' = 'Captain') {
   const g = newTale(5, mode)
   Object.assign(g.tale!, { mission: 7, step: 'breach', at: 'forge', box: 'sold', choice: 'stayed', truth: 'truth', ledger: 'leaked' })
@@ -131,7 +136,7 @@ test('winning in time lets them out, and winning as the air goes doesn’t', () 
     quietly(t)
     assert.equal(result(t), 'won')
     comeHome(g, id, true, { tactical: t })
-    assert.equal(g.tale!.watch!.hail!.how, how)
+    assert.deepEqual(g.tale!.watch!.hails!.forge.how, how)
     assert.equal(g.tale!.step, 'offer', 'the story goes on either way')
   }
 })
@@ -139,18 +144,18 @@ test('winning in time lets them out, and winning as the air goes doesn’t', () 
 test('pulling out leaves the call open, and an answer stands whatever happens next', () => {
   const g = forge(), t = land(g, id)
   comeHome(g, id, false, { tactical: t })
-  assert.equal(g.tale!.watch!.hail, null)
+  assert.deepEqual(g.tale!.watch!.hails, {})
   const again = land(decodeCheckpoint(JSON.stringify(g))!, id)
   assert.ok(calling(again))
   open(again)
   comeHome(g, id, false, { tactical: again })
-  assert.equal(g.tale!.watch!.hail!.how, 'safe')
+  assert.deepEqual(g.tale!.watch!.hails!.forge.how, 'safe')
   const back = decodeCheckpoint(JSON.stringify(g))!, pages = back.tale!.watch!.pages.length
   const third = land(back, id)
   assert.equal(third.side, undefined)
   assert.equal(hailTip(back, id), undefined)
   comeHome(back, id, true, { tactical: third })
-  assert.equal(back.tale!.watch!.hail!.how, 'safe')
+  assert.equal(back.tale!.watch!.hails!.forge.how, 'safe')
   assert.equal(back.tale!.watch!.pages.slice(pages).filter((p) => /coolant/i.test(p.title)).length, 0)
 })
 
@@ -172,7 +177,7 @@ test('it comes back once, at a port, and only the ones you got out can pay', () 
     assert.ok(readLetter(saved))
     assert.deepEqual([saved.tale!.fuel, saved.hull], how === 'safe' ? [12, 90] : [3, 30])
     assert.ok(!letter(saved) && !readLetter(saved))
-    assert.equal(decodeCheckpoint(JSON.stringify(saved))!.tale!.watch!.hail!.told, true)
+    assert.equal(decodeCheckpoint(JSON.stringify(saved))!.tale!.watch!.hails!.forge.told, true)
     // Sailing on without it doesn't hurt anything either.
     sail(g)
     assert.equal(tale.mission, 8)
@@ -181,14 +186,109 @@ test('it comes back once, at a port, and only the ones you got out can pay', () 
 
 test('old saves load, bad ones don’t, and none of it needs a living helper', () => {
   const g = forge()
-  delete (g.tale!.watch as { hail?: unknown }).hail
+  delete (g.tale!.watch as { hails?: unknown }).hails
   assert.ok(decodeCheckpoint(JSON.stringify(g)))
   assert.ok(calling(land(g, id)))
-  Object.assign(g.tale!.watch!, { hail: { how: 'fine', told: false } })
+  Object.assign(g.tale!.watch!, { hails: { forge: { how: 'fine', told: false } } })
   assert.equal(decodeCheckpoint(JSON.stringify(g)), undefined)
   const t = land(forge(), id)
   for (const u of living(t, false)) u.hp = 0
   assert.equal(helper(t), undefined)
   assert.match(fieldOrders(t), /Nobody can get there in time/)
-  assert.ok(callFor('forge').tip)
+  })
+
+test('on Coyote the coolant room door is wired, and it says so first', () => {
+  for (const mode of ['Story', 'Captain', 'Coyote'] as const) {
+    const t = land(forge(mode), id), before = t.units.length, wiredUp = mode === 'Coyote'
+    assert.equal(/Sets off an alarm/.test(fieldOrders(t)), wiredUp)
+    t.round = 2
+    open(t)
+    assert.equal(t.units.length, before + Number(wiredUp))
+    if (!wiredUp) continue
+    const late = t.units.at(-1)!
+    assert.ok(late.inbound && !late.hp && late.hostile)
+    assert.match(late.name, /on call/)
+    assert.ok(late.max < t.units.find((u) => u.role === 'Titan')!.max)
+    for (const u of t.units) if (u.hostile && u !== late) Object.assign(u, { inbound: false, hp: 0, gone: true })
+    t.detail!.heatUntil = 0
+    quietly(t)
+    assert.ok(!late.inbound && late.hp > 0, 'next round, like it said')
+  }
+  // Telling them no doesn't touch the door, and nor does the armoury.
+  const no = land(forge('Coyote'), id), n = no.units.length
+  act(no, 'refuse')
+  assert.equal(no.units.length, n)
+  assert.doesNotMatch(fieldOrders(land(drum('Coyote'), hall)), /alarm/)
+})
+
+test('the armoury can be reached in time, and it’s not on the way', () => {
+  for (const mode of ['Story', 'Captain', 'Coyote'] as const) {
+    const t = land(drum(mode), hall), s = calling(t)!
+    assert.equal(s.by, mode === 'Story' ? 4 : 3)
+    assert.ok(!t.cover.includes(s.pos) && !t.units.some((u) => u.hp && u.pos === s.pos))
+    assert.ok(helper(t)!.round < s.by)
+    assert.match(fieldOrders(t), /Door holds until the end of round/)
+    const drummer = t.units.find((u) => u.leader)!, far = approach(t, drummer.pos, true)
+    assert.ok(far.get(s.pos)! >= Math.min(...living(t, false).map((u) => far.get(u.pos)!)), 'going there gets you no nearer')
+  }
+})
+
+test('getting the recruits out or telling them to run pins the two guards nearest them', () => {
+  for (const how of ['aid', 'refuse'] as const) {
+    const t = land(drum(), hall), s = t.side!
+    const near = living(t, true).filter((u) => !u.leader).sort((a, b) => distance(a.pos, s.pos, t.field) - distance(b.pos, s.pos, t.field)).slice(0, 2)
+    if (how === 'aid') open(t)
+    else act(t, 'refuse')
+    assert.deepEqual(t.units.filter((u) => u.suppressed), t.units.filter((u) => near.includes(u)))
+    assert.ok(!t.units.find((u) => u.leader)!.suppressed, 'the drummer keeps drumming')
+    assert.equal(t.units.filter((u) => !u.hostile && !u.ap).length, how === 'aid' ? 1 : 0)
+  }
+})
+
+test('stopping the drum before the door goes saves them, and it never holds up the story', () => {
+  for (const [round, how] of [[3, 'safe'], [4, 'lost']] as const) {
+    const g = drum(), t = land(g, hall)
+    clear(t)
+    const drummer = t.units.find((u) => u.leader)!
+    Object.assign(drummer, { hp: 9, gone: false, alert: false })
+    while (t.round < round) quietly(t)
+    drummer.hp = 0
+    assert.equal(result(t), 'won')
+    comeHome(g, hall, true, { tactical: t })
+    assert.equal(g.tale!.watch!.hails!.hall.how, how)
+    assert.equal(g.tale!.step, 'offer')
+  }
+})
+
+test('two of them wait their turn, and the recruits bring plate', () => {
+  for (const [armor, level, credits] of [[1, 2, 0], [3, 3, 400]]) {
+    const g = drum(), t = g.tale!
+    t.step = 'home'
+    t.at = 'marrow'
+    t.late = 'humans'
+    g.level.armor = armor
+    g.credits = 0
+    t.watch!.hails = { forge: { how: 'lost', told: false }, hall: { how: 'safe', told: false } }
+    assert.match(letter(g)!.title, /tape/)
+    readLetter(g)
+    assert.equal(g.level.armor, armor)
+    assert.match(letter(g)!.title, /recruits/)
+    readLetter(g)
+    assert.deepEqual([g.level.armor, g.credits], [level, credits])
+    assert.equal(letter(g), undefined)
+  }
+})
+
+test('a save from when there was only one call keeps its answer', () => {
+  const g = forge(), m = g.tale!.watch! as { hail?: unknown; hails?: unknown }
+  delete m.hails
+  m.hail = { how: 'warned', told: true }
+  const back = decodeCheckpoint(JSON.stringify(g))!
+  assert.deepEqual(back.tale!.watch!.hails, { forge: { how: 'warned', told: true } })
+  assert.ok(!('hail' in back.tale!.watch!))
+  assert.equal(land(back, id).side, undefined)
+  m.hail = null
+  assert.ok(calling(land(decodeCheckpoint(JSON.stringify(g))!, id)))
+  Object.assign(m, { hails: { toString: { how: 'safe', told: true } } })
+  assert.equal(decodeCheckpoint(JSON.stringify(g)), undefined)
 })

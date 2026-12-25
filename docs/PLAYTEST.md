@@ -102,3 +102,12 @@ For a repeat check, run `npm run duel` followed by `python scripts/check-duel.py
 3. Open the door. It should end that Ranger's turn. Dock anywhere that sells fuel and Dorrie should be there once.
 4. From an earlier save, tell them you're not coming, then dock. The button should be gone from round 3 on Captain.
 5. From an earlier save, say nothing. From another, withdraw before the end of round 4 and go back in: they should still be calling.
+
+### The armoury
+
+1. Reach the War-Hall in Mission 9. The page before should mention nine recruits, and the radio should repeat it.
+2. Get them out. Both nearby guards should be pinned that turn. See whether you can still stop the drummer in time.
+3. From an earlier save, tell them to run. Note whether it felt like using them.
+4. From an earlier save, go straight for the drummer and try to finish before the door goes.
+5. Dock after each one. If the coolant room hasn't been answered at a port yet, that scene should come first.
+6. On Coyote, open the coolant room in Mission 7. The panel should warn about the alarm before you commit.

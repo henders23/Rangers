@@ -20,7 +20,7 @@ export function walk(t: Tactical, goal: number) {
   return far
 }
 // A squad that knows its job and isn't clever about it: shoot what's there, stay near cover, get on.
-export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork = false, kind = false) {
+export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork = false, kind: boolean | 'walk' = false) {
   while (!result(t) && t.round < rounds) {
     for (let guard = 0; guard < 40 && !result(t); guard++) {
       const free = t.units.filter((u) => !u.hostile && u.hp && u.ap)
@@ -38,6 +38,11 @@ export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork 
       const close = foes.find((v) => canStrike(t, v))
       // One of them goes to the call, if there's still time.
       const runner = kind ? helper(t) : undefined
+      // Or goes as far as the door and gets on with the job, to see what opening it costs.
+      if (runner && kind === 'walk' && canAid(t)) {
+        t.side = undefined
+        continue
+      }
       if (runner && canAid(t)) {
         act(t, 'aid', 0, random)
         continue

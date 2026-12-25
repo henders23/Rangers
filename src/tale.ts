@@ -1,4 +1,4 @@
-import { hail, settleHail } from './distress.ts'
+import { hail, settleHail, upgradeHails } from './distress.ts'
 import { manifest, validManifest, dispatchWatch, detail, record, ink, type Mode, type Manifest } from './watch.ts'
 import { engage, hullLeft, installBattery, type Battle } from './battle.ts'
 import { maxHull, maxShield, newGame, upgrades, type Campaign, type Mission, type Upgrade } from './campaign.ts'
@@ -125,6 +125,7 @@ export function upgradeTale(t: Tale) {
   t.at ??= missionAt[t.mission]
   t.fuel ??= tank
   t.met ??= 0
+  if (t.watch) upgradeHails(t.watch)
 }
 export function validTale(t: Tale) {
   const settled = (m: number, choice: string) => (t.mission > m || (t.mission === m && (t.step === 'home' || (!!chapters[m].early && t.step === 'breach')))) === (choice !== '')

@@ -86,10 +86,21 @@ Status, item 8: the first call is in, on the furnace deck in Mission 7. Rules ar
 - Fixed on the way: every side job said it cost 2 AP and only took 1. It now takes 2, in the older campaign as well.
 - Repeat check: `tests/distress.test.ts`. By hand, see `docs/PLAYTEST.md`.
 - Simulated furnace decks, 60 each. On Captain, a squad that uses teamwork wins 59 if it goes and 60 if it doesn't, with 12 Rangers down against 8. A basic one wins 57 against 60, with 117 down against 50.
-- On Coyote going helps: 57 wins against 60 with teamwork, but 18 down against 51, and 49 wins against 19 for the basic squad. The likely reason is that going gets the squad moving, and those fights end two or three rounds sooner. So the rescue isn't a reliable sacrifice there yet.
 - All forty continuity campaigns finish, with 96 retries as before: 11 rescued, 14 warned, 15 lost.
 - Uncertain: the simulated squad heads for the door from the first turn and always has it open in round 3. Whether round 4 is fair for somebody reading the deck for the first time needs a person.
-- Left to do: a second call on another deck, and artwork for the stokers. The scenes at port use existing pictures.
+
+Status, item 8, second part: a fix for Coyote, and a call from the War-Hall in Mission 9.
+
+- Problem: on Coyote, simulated squads did better by going to the coolant room. A squad that walked there and left the door shut did just as well, so the gain came from the route. Opening the door cost almost nothing.
+- Change: on Coyote that door is wired. The panel and the button both say so. Opening it brings one more furnace hand the next round, at half health and hitting for 2 less.
+- Coyote furnace deck, 60 each: with teamwork, going wins 55 against 60, with 120 Rangers down against 51. A basic squad still does better by going, 31 wins against 19, because its usual route is so poor. Walking there without opening the door wins it 50.
+- The second call: nine recruits have shut themselves in the armoury, away from the drum. The door holds until the end of round 3, or 4 on Story. Get them out for a Ranger's whole turn, or tell them to run for it, which is free. Either way the two guards nearest the armoury are pinned that turn. Running costs most of the nine. Stopping the drummer before the door goes saves them too.
+- At the next port, the nine bring a level of armour, or 400 CR if there's no room for more. Three of them come if they ran. Otherwise there's a recording.
+- Results are now saved per call as `hails`. A save with the older single `hail` is converted when it loads.
+- War-Hall, 60 each, going against saying nothing. Captain: 59 wins against 60 with teamwork, 42 against 57 for a basic squad. Coyote: 42 against 59 with teamwork. The basic squad loses nearly all of those either way. Story: 60 and 59 against 60.
+- Uncertain: telling them to run helps a weak squad a lot, 34 wins against 2 on Coyote. That's the temptation, but it may be too good. That figure is from round 2 with a basic squad.
+- Fixed on the way: once a call was settled, a stray “Settled” label printed over the goal at the top right.
+- Left to do: artwork for the stokers and the recruits. The scenes at port use existing pictures.
 
 ## Pass four · The legend
 

@@ -1,6 +1,6 @@
 import { remember, bondKey, type Detail } from './watch.ts'
 import { callFor, sideJobs } from './sidejobs.ts'
-import { calling, refuse, soonest } from './distress.ts'
+import { calling, canRefuse, soonest, wired } from './distress.ts'
 import { like, signatures } from './signature.ts'
 import { quits, role as adjuster, type Habit } from './rival.ts'
 import { deckPlan, setPieces, shockDamage, strikeTeam, raidWave, waveRound, type Raid, type StoryPlan } from './operations.ts'
@@ -431,6 +431,10 @@ function settleHere(t: Tactical, bad: boolean) {
   // Every order costs one. This one costs what it says.
   active(t).ap -= choreCost - 1
   t.log = way.log
+  if (!bad && wired(t)) alarm(t)
+  // Everybody by that door has just seen something easier to chase.
+  if (way.trick === 'draw')
+    for (const v of foes.filter((v) => !v.leader).sort((a, b) => distance(a.pos, s.pos, t.field) - distance(b.pos, s.pos, t.field)).slice(0, 2)) v.suppressed = true
   if (way.trick === 'blast') for (const v of foes) injure(t, active(t), v, 4)
   if (way.trick === 'flinch') for (const v of t.units) if (v.hostile) v.accuracy -= 15
   // Someone's father, on every speaker on the ship.
@@ -447,6 +451,20 @@ function settleHere(t: Tactical, bad: boolean) {
     for (const v of foes) v.suppressed = true
   }
   if (way.trick === 'wait' && t.limit) t.limit++
+}
+// One more of them, in by whichever door the last lot used.
+function alarm(t: Tactical) {
+  // Not another gun for the machines to pair up. Just somebody big, in the way.
+  const like = t.units.findLast((u) => u.hostile && u.role === 'Titan')
+  const door = t.units.findLast((u) => u.hostile && (u.inbound || u.arrived))?.pos ?? like?.pos
+  if (!like || door === undefined) return
+  t.units.push({ ...structuredClone(like), pos: door, hp: 0, inbound: true, late: 0, yielded: false, bound: false, suppressed: false, gone: false, arrived: 0, name: like.role })
+  const made = t.units.at(-1)!
+  // It was asleep a minute ago.
+  made.max = Math.ceil(made.max / 2)
+  made.power -= 2
+  made.name = (t.crew?.[like.role] ?? like.role) + ' on call'
+  t.log += '  ·  An alarm goes. Somebody’s coming to see.'
 }
 // Story jobs have their own idea of how hard they are, so getting better at this means something.
 const tiers: Record<string, number> = { relay: 0.3, voices: 1, levy: 2.4, witness: 1.6, sanctuary: 2, toll: 2.4, errand: 2.6, ledger: 2.8, ninth: 3, signal: 3 }
@@ -1046,9 +1064,11 @@ export function act(
     u.support++
     t.log = u.name + ' shored up the ' + t.rupture!.name.toLowerCase() + '. They’ll hold.'
   } else if (cmd === 'refuse') {
-    if (!refuse(t)) return
-    // It's a word on the radio.
-    u.ap++
+    if (!canRefuse(t)) return
+    // It's a word on the radio, so it doesn't cost what being there would.
+    settleHere(t, true)
+    u.ap += choreCost
+    u.support--
   } else if ((cmd === 'aid' || (cmd === 'exploit' && !calling(t))) && canAid(t)) {
     settleHere(t, cmd === 'exploit')
   } else if (cmd === 'ace' && canAce(t, signatures[u.id]?.aim ? t.units[v] : undefined) && (!signatures[u.id].aim || t.units[v])) {

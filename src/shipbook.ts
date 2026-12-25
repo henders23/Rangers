@@ -8,8 +8,7 @@ import { boats, doors, redline, transmission, upgrades } from './crossings.ts'
 import { offWatch, promises, conversation } from './offwatch.ts'
 import { chasing, coda, dossier, kitText, kitThreat, parley, pitch, price, pursuing, refuses, runLeft, runText } from './crane.ts'
 import { afterwards, argument, epitaph, plea, reunion } from './quarrel.ts'
-import { callFor } from './sidejobs.ts'
-import { calling, canRefuse, letter } from './distress.ts'
+import { call, calling, canRefuse, letter, price as cost } from './distress.ts'
 import { chance, furnace, helper, deckOrder, pairOrder, promiseOrders, living, spotted, type Tactical } from './tactics.ts'
 import { pairText, pairThreat } from './spotting.ts'
 import { shoreTip, canShore, failing, ruptureText } from './rupture.ts'
@@ -36,14 +35,14 @@ export function extraOrders(b: Battle) {
 function callText(t: Tactical) {
   const s = calling(t)
   if (!s) return ''
-  const call = callFor(s.id), who = helper(t)
+  const c = call(t)!, who = helper(t)
   const reach = who && who.round <= s.by ? who.u.name + ' could have it open in round ' + who.round : 'Nobody can get there in time'
-  return `<div class="waveReadout${s.by - t.round < 2 || !who || who.round >= s.by ? ' mortar' : ''}" title="${safe(call.plea)}">${call.name} · Air until the end of round ${s.by}<br>${reach}</div>`
+  return `<div class="waveReadout${s.by - t.round < 2 || !who || who.round >= s.by ? ' mortar' : ''}" title="${safe(c.plea)}">${c.name} · ${c.clock} the end of round ${s.by}<br>${reach}${cost(t)}</div>`
 }
 function refusal(t: Tactical) {
   if (!canRefuse(t)) return ''
-  const s = t.side!, call = callFor(s.id)
-  return button('refuse', call.bad.label + ' · free', false, call.bad.detail + '. After round ' + (s.by - call.duct!) + ' there won’t be time.')
+  const s = t.side!, c = call(t)!
+  return button('refuse', c.bad.label + ' · free', false, c.bad.detail + '. After round ' + (s.by - c.notice) + ' there won’t be time.')
 }
 export function fieldOrders(t: Tactical) {
   const d = t.detail
