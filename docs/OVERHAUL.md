@@ -14,7 +14,7 @@ Each numbered item below can be taken independently unless a dependency is liste
 
 | Pass | Item | Starting point | First deliverable |
 | --- | --- | --- | --- |
-| Graphic novel | 1. Illustrated scenes | src/offwatch.ts, src/shipbook.ts, public/comic | Hask and Teller after lights out. Initial implementation underway. |
+| Graphic novel | 1. Illustrated scenes | src/offwatch.ts, src/shipbook.ts, public/comic | Hask and Teller after lights out. Four seconds is playable. Pick the next pair from playtest evidence. |
 | Battlefield | 2. Set pieces | src/operations.ts, src/battlefield.ts | One collapsing route with a safe alternative |
 | Battlefield | 3. Combat feedback | src/tactics.ts cues, src/main.ts playback | One weapon family with readable impact and a quick mode |
 | Battlefield | 4. Faction behaviour | src/opposition.ts, enemy turns | One interruptible enemy pair tactic |
@@ -64,3 +64,11 @@ Match the ink, paper grain, heavy shadow, palette and faces in public/comic. Use
 - **Integrator** — Run npm test and npm run build. For artwork run npm run standalone and check offline. For combat run node scripts/balance.ts 20 Captain --rival and node scripts/continuity.ts 40. Record worst seeds and retries as well as wins. Continuity bypasses travel and follows a fixed route. It cannot measure enjoyment.
 
 For each pass record the observed problem, change, repeat check and remaining uncertainty in the handoff. Use [the playtest checklist](PLAYTEST.md). Revisit a design if its benefits disappear with weaker crews or on a small laptop. Prioritise observed blockers over new systems. Seek first-time human feedback before treating replay value or emotional impact as proven.
+
+### Illustrated scene register
+
+| Scene and unlock | Art in public/comic | Speaker and framing | Replay |
+| --- | --- | --- | --- |
+| Four seconds, after Hask and Teller earn bond 1:2 and return to the ship | four-seconds-0.webp through four-seconds-2.webp | Hask in a sickbay two-shot, Teller with dressing, Hask reacting | Bunks after either promise. The first frame enters the flight log. |
+
+Register the next three-panel scene in the strips table in src/offwatch.ts with a title, filename stem and three alt descriptions. Keep the speaker order A, B, A. Unillustrated pairs use the existing portrait layout. The replay reads a saved choice and cannot replace it.

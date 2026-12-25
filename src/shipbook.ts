@@ -5,7 +5,7 @@ import { profiles } from './roster.ts'
 import { boarders } from './tale.ts'
 import { parts, rigs, type Frame } from './watch.ts'
 import { boats, doors, redline, transmission, upgrades } from './crossings.ts'
-import { offWatch, promises } from './offwatch.ts'
+import { offWatch, promises, conversation } from './offwatch.ts'
 import { chance, furnace, deckOrder, pairOrder, promiseOrders, living, spotted, type Tactical } from './tactics.ts'
 import { threatText, effect } from './watch.ts'
 import type { Battle } from './battle.ts'
@@ -104,17 +104,23 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
   const scene = (title: string, pic: string, text: string, controls: string) =>
     shell(title, `<div class="sbscene"><img src="${art(pic)}" alt=""><article><p>${text}</p>${controls}</article></div>`, '')
   const talk = offWatch(g)
-  if (screen === 'bond' && talk) {
-    const { key, a, b, lines } = talk
+  const remembered = /^memory-([0-9]+)$/.exec(screen)
+  const past = remembered && m.bonds[Number(remembered[1])]
+  const chosen = past ? m.promises?.[past] : undefined
+  const reading = chosen && past ? conversation(past) : screen === 'bond' ? talk : undefined
+  if (reading) {
+    const { key, a, b, lines, strip } = reading
     const panel = (i: number, n: number) =>
-      `<div class="nightpanel"><img src="${art(portrait(i)!)}" alt=""><b>${name(i)}</b><p>${lines[n]}</p></div>`
+      `<div class="nightpanel"><img src="${art(strip ? strip.art + '-' + n : portrait(i)!)}" alt="${safe(strip?.alt[n] ?? '')}"><b>${name(i)}</b><p>${lines[n]}</p></div>`
     const reply = (kind: 'lift' | 'pass') =>
       button(kind + ':' + m.bonds.indexOf(key), promises[kind].reply + '<small>' + promises[kind].effect + '</small>')
+    const controls = chosen
+      ? `<div class="nightmemory"><b>${promises[chosen].reply}</b> ${promises[chosen].after} ${button('sb:4', 'Return to bunks')}</div>`
+      : `<div class="nightchoice"><p>Choose a promise for their future jobs. The squad can call in one promise per fight.</p>${reply('lift')}${reply('pass')}</div>`
     return shell(
-      'After lights out',
-      `<div class="nightshift"><div class="nightstrip">${panel(a, 0)}${panel(b, 1)}${panel(a, 2)}</div>
-      <div class="nightchoice"><p>Choose a promise for their future jobs. The squad can call in one promise per fight.</p>${reply('lift')}${reply('pass')}</div></div>`,
-      'close',
+      (chosen ? 'Memory' : 'After lights out') + (strip ? ' · ' + strip.title : ''),
+      `<div class="nightshift"><div class="nightstrip${strip ? ' illustrated' : ''}">${panel(a, 0)}${panel(b, 1)}${panel(a, 2)}</div>${controls}</div>`,
+      chosen ? 'plan' : 'close',
     )
   }
   if (screen === 'signal') {
@@ -242,6 +248,20 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
     }</p><p>${m.casualties} times somebody hit the deck. ${m.rescues} recovered from captivity.</p>${improvements[1]}`,
     `<p>Redline survivors aboard · ${m.rescued}<br>Launches · ${m.boats.map((i) => boats[i][0]).join(', ') || 'None'}<br>Signals logged · ${m.seen.length}</p>${improvements[2]}${improvements[3]}`,
     (talk ? button('sb:bond', 'After lights out · ' + name(talk.a) + ' & ' + name(talk.b)) : '') +
+      m.bonds
+        .map((key, index) =>
+          m.promises?.[key]
+            ? button(
+                'sb:memory-' + index,
+                'Replay · ' +
+                  key
+                    .split(':')
+                    .map((n) => name(Number(n)))
+                    .join(' & '),
+              )
+            : '',
+        )
+        .join('') +
       crew
         .map(
           (i) =>

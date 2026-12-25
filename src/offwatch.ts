@@ -24,7 +24,23 @@ export function offWatch(g: Campaign) {
   if (!m || t.step !== 'home' || t.mission === 12 || t.news || t.trip) return
   const present = boarders(t).filter((i) => i !== m.prisoner)
   const key = m.bonds.find((k) => !m.promises?.[k] && k.split(':').every((i) => present.includes(Number(i))))
-  if (!key) return
+  if (key) return conversation(key)
+}
+
+// Each strip has three unlettered panels. Other bonds retain the portrait layout.
+const strips: Record<string, { title: string; art: string; alt: [string, string, string] }> = {
+  '1:2': {
+    title: 'Four seconds',
+    art: 'four-seconds',
+    alt: [
+      'Under a sickbay lamp, Teller wraps a dressing around Hask’s arm.',
+      'Teller glances up, a roll of gauze in his hand.',
+      'Hask looks down at the fresh bandage with the slightest smile.',
+    ],
+  },
+}
+
+export function conversation(key: string) {
   const [a, b] = key.split(':').map(Number)
   const lines: Record<string, string[]> = {
     '0:1': ['You waited for me at the hatch.', 'I was counting heads.', 'You counted mine twice.'],
@@ -51,7 +67,7 @@ export function offWatch(g: Campaign) {
     ['I thought you’d left.', 'I went to fetch a stretcher.', 'It was a door.'],
     ['You were singing on the way out.', 'You said to keep talking.', 'I did. Very specifically.'],
   ]
-  return { key, a, b, lines: lines[key] ?? other[(a + b) % other.length] }
+  return { key, a, b, strip: strips[key], lines: lines[key] ?? other[(a + b) % other.length] }
 }
 export function commitPromise(g: Campaign, index: number, kind: string) {
   const scene = offWatch(g),
@@ -59,6 +75,11 @@ export function commitPromise(g: Campaign, index: number, kind: string) {
   if (!scene || m.bonds[index] !== scene.key || (kind !== 'lift' && kind !== 'pass')) return false
   m.promises ??= {}
   m.promises[scene.key] = kind
-  ink(g, 'cards', profiles[scene.a].name + ' & ' + profiles[scene.b].name, promises[kind].reply + ' ' + promises[kind].after)
+  ink(
+    g,
+    scene.strip ? scene.strip.art + '-0' : 'cards',
+    profiles[scene.a].name + ' & ' + profiles[scene.b].name,
+    promises[kind].reply + ' ' + promises[kind].after,
+  )
   return true
 }

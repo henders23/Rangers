@@ -255,7 +255,7 @@
   object-position: 50% 26%;
   z-index: -1;
 }
-.nightpanel:last-child img {
+.nightstrip:not(.illustrated) .nightpanel:last-child img {
   transform: scale(-1.28, 1.28);
   transform-origin: center 30%;
 }
@@ -303,4 +303,31 @@
 }
 .wide .tile.venting.actor > span {
   outline: 2px dashed #ffad49;
+}
+.nightstrip.illustrated {
+  grid-template-columns: repeat(3, 1fr);
+}
+.illustrated .nightpanel p {
+  bottom: 3%;
+  padding: 10px;
+}
+.illustrated .nightpanel p::before {
+  content: '';
+  position: absolute;
+  top: -15px;
+  left: 36%;
+  width: 16px;
+  height: 22px;
+  background: #fff6e4;
+  border-left: 3px solid #120c09;
+  transform: skew(28deg) rotate(-8deg);
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
+}
+.nightmemory {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+}
+.nightmemory button {
+  margin-left: auto;
 }

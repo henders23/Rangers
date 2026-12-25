@@ -1,9 +1,10 @@
+import { existsSync } from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { newTale, comeHome, decide, fight, land } from '../src/tale.ts'
 import { act, endTurn, furnace, promiseOrders } from '../src/tactics.ts'
 import { offWatch, commitPromise } from '../src/offwatch.ts'
-import { fieldOrders } from '../src/shipbook.ts'
+import { fieldOrders, shipbook } from '../src/shipbook.ts'
 import { decodeCheckpoint } from '../src/save.ts'
 
 test('a dressing earns a conversation, even on a pre-promises save', () => {
@@ -118,4 +119,30 @@ test('fourth landing gives a head start on Captain and preserves Coyote difficul
     assert.equal(after.units[0].ap - before.units[0].ap, mode === 'Captain' ? 1 : 0)
     assert.equal(after.grace - before.grace, mode === 'Captain' ? 2 : 0)
   }
+})
+
+test('Four seconds uses three separate panels and replay preserves the order and log', () => {
+  const g = newTale(278, 'Captain'),
+    t = g.tale!,
+    m = t.watch!
+  t.step = 'home'
+  m.bonds = ['1:2', '0:3']
+  const show = (page: string) => shipbook(g, page, (key) => key)
+  const current = show('bond')
+  for (const i of [0, 1, 2]) {
+    const key = 'four-seconds-' + i
+    assert.ok(current.includes('src="' + key + '"'))
+    assert.ok(existsSync('public/comic/' + key + '.webp'))
+  }
+  assert.doesNotMatch(show('4'), /sb:memory-0/)
+  assert.ok(commitPromise(g, 0, 'lift'))
+  assert.equal(m.pages.at(-1)?.picture, 'four-seconds-0')
+  const snapshot = JSON.stringify(g)
+  assert.match(show('4'), /sb:memory-0/)
+  const replay = show('memory-0')
+  assert.match(replay, /Four seconds/)
+  assert.match(replay, /stitched a handle/)
+  assert.doesNotMatch(replay, /data-act="(pass|lift):/)
+  assert.doesNotMatch(show('bond'), /four-seconds/)
+  assert.equal(JSON.stringify(g), snapshot)
 })
