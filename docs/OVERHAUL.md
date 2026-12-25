@@ -41,7 +41,7 @@ Match the ink, paper grain, heavy shadow, palette and faces in public/comic. Use
 
 Status: the west stairs in Mission 8 are the first one. Rules are in `src/rupture.ts`, and a plan opts in with `weak` in `src/operations.ts`. Pulling the grid key, or the end of round 5, starts the collapse. It falls at the end of the following round. The squad can shore it up for 1 AP from beside the stripes, run for it, or take the east stairs, which are eight tiles longer from the key. Enemies don't avoid the failing tiles, so they can be lured onto them. Simulated win rates match the previous build on all three difficulties. Whether a first-time player notices the choice in time still needs a human playtest.
 
-Status, item 2, signature encounters: four of six.
+Status, item 2, signature encounters: five of six.
 
 | Encounter | Where | The decision |
 |---|---|---|
@@ -50,7 +50,7 @@ Status, item 2, signature encounters: four of six.
 | Collapsing stairs | Mission 8 | Shore them up, run for it or go round |
 | Failing lights | Mission 3 | Run, creep or save the fuse |
 | Crossing behind moving cover | Planned for the moonlet in Mission 10 | To do |
-| Evacuation | Planned for the berth at Halfway in Mission 4 | To do |
+| Evacuation | Mission 4 | How many people to wait for before you cut the ship loose |
 
 Status, item 2, failing lights at Listening Post 40. Rules are in `src/lights.ts`, and a plan opts in with `wiring` in `src/operations.ts`.
 
@@ -71,6 +71,27 @@ Status, item 2, failing lights at Listening Post 40. Rules are in `src/lights.ts
 
 - Standard balance check on Captain: this fight went from 15 to 18 wins of 20 for a basic squad, and 16 to 17 with team orders. No other fight changed.
 - Uncertainty: nobody has played it by hand. Creeping may be too good on Coyote, since taking an extra round or two costs little. A tile you can't pick in the dark means somebody's standing on it. This deck also has the archive job, which may be too much for a third mission.
+
+Status, item 2, the evacuation at Halfway. Rules are in `src/berth.ts`, and a plan opts in with `people` in `src/operations.ts`.
+
+- Problem: berth nine was two switches and a wait. Nothing made you think about when to leave.
+- Change: twelve people are hiding in Dovi's flour store, in the far corner. Any Ranger can call four of them across for 1 AP. They walk to the ship by themselves, three tiles a turn, on tiles that are marked before you end the turn. The ship still goes two rounds after the second clamp, whoever's aboard.
+- Marines: nobody shoots at them. They won't walk within four tiles of a marine you can see unless you've pinned him. If a marine gets that close they're stopped. You have one whole turn to pin or drop him before those four are taken.
+- Ways to help: open a door for them, pin whoever's in the way, or break the generator. Its cables block the short way, so that saves eight tiles.
+- Pressure: from round 10 a patrol turns up each round that anybody's still walking, three at most.
+- Leaving them alone: the fight is exactly as it was.
+- Later: after Halfway is destroyed there's a scene at the next port. Everybody you got out has had a whip-round, at 50 CR each. If you left all twelve, Juno has found their names. The logbook has a page that night and another at the end.
+- Changed while testing: clearing the deck used to save people who'd never been called. They walked five tiles a turn, so they were all aboard long before the second clamp mattered.
+- Simulated with team orders, 40 fights each:
+
+| | Story | Captain | Coyote |
+|---|---|---|---|
+| Won, leaving them alone | 37 | 36 | 8 |
+| Won, going for them | 35 | 28 | 15 |
+| Of those, all twelve out | 33 | 25 | 14 |
+
+- The Coyote figure is higher because the simulated squad pins marines it would otherwise ignore. It doesn't mean that helping makes the fight easier. Coyote is hard here either way, as it was before.
+- Uncertainty: nobody has played it by hand. The people are simple figures and jump from tile to tile. A squad that wins with anybody out usually gets all twelve, so there may not be enough in between.
 
 Status of item 4: the machine pair is in. Rules are in `src/spotting.ts`. A Sentinel marks a Ranger and a Marksman or Titan fires on the mark at the end of the turn. Pin or kill either one, or break either line, to stop it. Moving within sight does not. Bracing halves the damage. Both machines must be visible to the squad when the mark is made, and they rest a round between marks except on Coyote. On machine decks this replaces the generic targeted shot. Story has neither. Pirate feints, alien displacement and the glass chain reaction are still to do.
 

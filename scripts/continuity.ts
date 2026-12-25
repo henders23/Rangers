@@ -107,6 +107,8 @@ for (let seed = 1; seed <= Number(process.argv[2] || 4); seed++) {
     Object.values(t.watch!.hails!).every((h) => h.told),
     'out',
     t.watch!.finale?.out.length ?? 0,
+    'berth',
+    t.watch!.berth?.out,
     'kept',
     !!t.watch!.finale?.kept,
   )

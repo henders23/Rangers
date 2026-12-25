@@ -139,3 +139,13 @@ For a repeat check, run `npm run duel` followed by `python scripts/check-duel.py
 4. From an earlier save, leave somebody by the fuse box first. Note whether it was worth being a gun short.
 5. Shoot from the dark once. You should understand why they can shoot back.
 6. Check the dark tiles are still readable on a small laptop with the brightness down.
+
+### Dovi's twelve
+
+1. In Mission 4, before calling anybody, say what the panel's asking and what it'll cost you.
+2. Call four across with the doors shut. See whether you work out what they're waiting for.
+3. Let a marine stop them. You should know what to do about it, and have time to.
+4. Cut the second clamp with people still walking. Note whether you meant to.
+5. Try it with the generator broken.
+6. From an earlier save, ignore them. The fight should feel the same as it used to.
+7. Finish Mission 6 and dock anywhere. Their scene should come once, and match what you did.

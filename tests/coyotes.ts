@@ -1,3 +1,4 @@
+import { canUsher, crowds, stopped, wayOut } from '../src/berth.ts'
 import { handovers } from '../src/finale.ts'
 import { begin } from '../src/wing.ts'
 import { aim, canDodge, evade, focus, gunOrder, locking, outcome, step, type Battle } from '../src/battle.ts'
@@ -29,7 +30,20 @@ export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork 
       t.selected = t.units.indexOf(free.find((u) => u.id === t.carrier) ?? free[0])
       if (t.selected < 0) break
       const u = active(t), foes = living(t, true).filter((v) => !v.inbound && spotted(t, v.pos))
-      if (canSecure(t)) {
+      // Get them moving once there's a way through, and don't leave while they're walking.
+      if (kind === true && canUsher(t) && wayOut(t, t.crossing!.door)) {
+        act(t, 'usher', 0, random)
+        continue
+      }
+      const leaving = kind === true && t.crossing && t.recorder < 0 && t.round < 18 && crowds(t).some((g) => (wayOut(t, g.pos)?.length ?? 99) > 10)
+      if (kind === true && stopped(t)) {
+        const gun = foes.filter((v) => !v.suppressed && canSuppress(t, v) && crowds(t).some((g) => distance(v.pos, g.pos, t.field) <= 4))[0]
+        if (gun) {
+          act(t, 'suppress', t.units.indexOf(gun), random)
+          continue
+        }
+      }
+      if (canSecure(t) && !leaving) {
         act(t, 'secure', 0, random)
         continue
       }

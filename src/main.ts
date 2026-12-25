@@ -12,6 +12,7 @@ import { shipbook, exportBook, fieldOrders, extraOrders } from './shipbook.ts'
 import './shipbook.css'
 import './below.css'
 import { voices } from './finale.ts'
+import { crowds } from './berth.ts'
 import { fuseBox, quiet } from './lights.ts'
 import { mountBridge } from './duel/bridge.ts'
 import { onClock, pace } from './duel/combat.ts'
@@ -1466,7 +1467,7 @@ function renderTactics(t: Tactical) {
   const eye = ranged(t) ? t.units[t.spotter] : undefined
   const spotter = eye?.hp && !eye.yielded && spotted(t, eye.pos) ? eye : undefined
   const helping = (p: number) => t.side?.state === 'open' && t.side.pos === p
-  const fuse = fuseBox(t)
+  const fuse = fuseBox(t), people = new Map(crowds(t).map((g) => [g.pos, g]))
   const gridHTML = tacticalCells(t)
     .map((p) => {
       if (doorClosed(t, p)) {
@@ -1509,6 +1510,8 @@ function renderTactics(t: Tactical) {
           ? missionGoal
           : !v && p === fuse
           ? 'Fuse box · When the lights start to go, stand on it or beside it to save what’s left'
+          : !v && people.has(p)
+          ? 'Four people from the flour store · ' + (people.get(p)!.state === 'held' ? 'Stopped. Pin or drop the marine this turn' : 'On their way to the ship')
           : !v && helping(p)
           ? callFor(t.side!.id).name + ' · ' + callFor(t.side!.id).plea + ' Stand on it or beside it'
           : v
@@ -1545,6 +1548,7 @@ function renderTactics(t: Tactical) {
                 : icon(Flag)
               : helping(p) ? icon(Users)
               : p === fuse ? icon(Zap)
+              : people.has(p) ? icon(Users)
               : opensFlank ? icon(ArrowUpRight)
               : !aimMode && (options.includes(p) || runs.includes(p))
                 ? covered(t, p)
@@ -2113,7 +2117,7 @@ function command(id: string) {
     if (cmd === 'finish') wrap(tactical)
     if (cmd === 'end') endTurn(tactical, tutor ? evenOdds : undefined)
     if (
-      cmd === 'refuse' || cmd === 'carry' || cmd === 'mend' || cmd === 'hold' || cmd === 'promise' || cmd === 'salvo'||cmd === 'pair' || cmd==='deck'||cmd==='relay'||
+      cmd === 'refuse' || cmd === 'carry' || cmd === 'mend' || cmd === 'usher' || cmd === 'hold' || cmd === 'promise' || cmd === 'salvo'||cmd === 'pair' || cmd==='deck'||cmd==='relay'||
       cmd === 'take' ||
       cmd === 'execute' ||
       cmd === 'open' ||

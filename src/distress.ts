@@ -4,6 +4,7 @@ import { calls, type Call } from './sidejobs.ts'
 import type { Tactical, Unit } from './tactics.ts'
 import { port, tank } from './voyage.ts'
 import { ink } from './watch.ts'
+import { berthLetter, readBerth } from './berth.ts'
 
 // Somebody calls for help in the middle of a job. You can go, you can tell them you're not coming,
 // or you can say nothing. Each of those is remembered once and comes back at the next port.
@@ -129,11 +130,13 @@ const letters: Record<string, Record<Fate, Letter>> = {
 const waiting = (g: Campaign) => Object.entries(g.tale?.watch?.hails ?? {}).find(([, h]) => !h.told)
 export function letter(g: Campaign) {
   const t = g.tale, next = waiting(g)
-  return t && next && t.step === 'home' && !t.news && !t.trip && port(t) ? letters[next[0]][next[1].how] : undefined
+  if (!t || t.step !== 'home' || t.news || t.trip || !port(t)) return
+  return berthLetter(g) ?? (next && letters[next[0]][next[1].how])
 }
 export function readLetter(g: Campaign) {
   const l = letter(g), t = g.tale
   if (!l || !t) return false
+  if (readBerth(g)) return true
   const [name, h] = waiting(g)!
   h.told = true
   if (h.how === 'safe' && name === 'forge') {

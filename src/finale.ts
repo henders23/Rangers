@@ -2,6 +2,7 @@ import type { Campaign } from './campaign.ts'
 import type { Line } from './pages.ts'
 import type { Tactical, Unit } from './tactics.ts'
 import { profiles } from './roster.ts'
+import { berthCoda } from './berth.ts'
 import { helped, ink, type Frame } from './watch.ts'
 import type { PromiseKind } from './offwatch.ts'
 
@@ -120,7 +121,7 @@ export function codas(g: Campaign): Frame[] {
   if (!m) return []
   const page = (picture: string, title: string, text: string): Frame => ({ act: 12, picture, title, text })
   const { forge, hall } = m.hails ?? {}
-  const out: Frame[] = []
+  const out: Frame[] = berthCoda(g)
   if (t.choice === 'stayed') out.push(page('scene-rescue', 'Redline-9', m.rescued && m.rescued < 9 ? m.rescued + ' of them meet up every year. They book a table for nine.' : 'All nine of them meet up every year. They still argue about the bill.'))
   if (t.choice === 'left') out.push(page('redline', 'Redline-9', 'There’s a stone at Halfway with nine names on it. Brack pays for the flowers.'))
   if (forge) out.push(forge.how === 'safe' ? page('scene-errand', 'Tamm, Wick and Fen', 'They’ve got a yard of their own now. The coolant room door’s been taken off.')

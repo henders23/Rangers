@@ -1,3 +1,4 @@
+import { settleBerth } from './berth.ts'
 import { settleLights } from './lights.ts'
 import { isOut, prepare, settleFinale } from './finale.ts'
 import { hail, settleHail, upgradeHails } from './distress.ts'
@@ -628,6 +629,7 @@ export function comeHome(g: Campaign, id: string, won: boolean, from: { battle?:
   if (t.watch) record(g, id, m.title, won, from.battle, from.tactical)
   settleFinale(g, from.tactical, id, won)
   settleLights(g, from.tactical, won)
+  settleBerth(g, from.tactical, won)
   g.day++
   for (const [i, u] of g.roster.members.entries()) {
     u.rank = Math.min(3, eligible(u))

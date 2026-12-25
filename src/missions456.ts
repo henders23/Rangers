@@ -397,6 +397,7 @@ export const talks: Record<number, Gap> = {
 const caretaker = 'The caretaker'
 export const beats: Record<string, Beat[]> = {
   'tale-docks': [
+    ['r1', 'Dovi, from a window', 'Sira! There’s twelve people in my flour store! They’ve got tickets!'],
     ['r1', 'Major Pell', 'Put the slate down, Captain, and you may all have a cup of tea.'],
     ['r2', 0, 'Two clamps. Get them off and we’re gone.'],
     ['r3', 'Dovi, from a window', 'Not the bakery! Shoot round the bakery!'],

@@ -2,6 +2,7 @@ import type { Campaign } from './campaign.ts'
 import type { Force } from './opposition.ts'
 import type { Site } from './battlefield.ts'
 import type { Weak } from './rupture.ts'
+import type { People } from './berth.ts'
 import type { Wiring } from './lights.ts'
 
 // The upper gallery starts at the specified column, and each approach spans two
@@ -41,6 +42,8 @@ type Plan = {
   weak?: Weak
   // Lights that won't, either.
   wiring?: Wiring
+  // People who want to be on the ship when it goes.
+  people?: People
 }
 export const raids = {
   sabotage: {
@@ -377,6 +380,8 @@ export const setPieces = {
     mode: 'sabotage', title: 'The Neutral Port Shakedown', name: 'Halfway, berth nine', site: 'hangar', force: 'human',
     reward: 0, briefing: '', report: '',
     crew: { Marauder: 'Marine', Captain: 'Lieutenant', Gunner: 'Marine gunner' }, tier: 2.8,
+    // The flour store's in the far corner, upstairs. The short way to the ship is over the generator's cables.
+    people: { name: 'Dovi’s twelve', at: [15, 11], groups: 3, patrol: 9, doors: [[0, 0], [15, 0]] },
     twice: { press: 'Cut clamp', goal: 'Cut clamp', then: 'You cast off in', help: 'Cut both gold clamps, each from its own level. Cyan stairs lead up.' },
     levels: [
       '^^^^........^^^^',
