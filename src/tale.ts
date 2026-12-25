@@ -2,6 +2,7 @@ import { manifest, validManifest, dispatchWatch, detail, record, ink, type Mode,
 import { engage, hullLeft, installBattery, type Battle } from './battle.ts'
 import { maxHull, maxShield, newGame, upgrades, type Campaign, type Mission, type Upgrade } from './campaign.ts'
 import { ransom } from './conduct.ts'
+import { board, fileReport } from './crane.ts'
 import { carried, closeQuarrel } from './quarrel.ts'
 import { favourite, habits } from './rival.ts'
 import { eligible, profiles, recovery, settleSquad } from './roster.ts'
@@ -418,7 +419,7 @@ export function fight(g: Campaign, id: string): Battle {
   }
   const watch = g.tale!.watch
   if (watch) {
-    b.watchPlan = dispatchWatch(watch, g.tale!.mission, id)
+    b.watchPlan = dispatchWatch(watch, g.tale!.mission, id, !!g.rival.fate)
     if (watch.rig === 2) b.shield = Math.max(0, b.shield - 1)
     if (watch.upgrades.includes(0)) b.ammo++
     if (watch.boats.includes(1)) b.watchPlan.charges++
@@ -547,6 +548,7 @@ export function land(g: Campaign, id: string, going = party(g, id)): Tactical {
         if (g.tale!.mission > 2) e.accuracy += extra * 4
       }
     }
+    board(g, t, id)
   }
   return t
 }
@@ -608,6 +610,7 @@ export function comeHome(g: Campaign, id: string, won: boolean, from: { battle?:
       g.credits += prisoners * ransom
     }
   }
+  if (from.tactical) fileReport(g, from.tactical, won)
   if (t.watch) record(g, id, m.title, won, from.battle, from.tactical)
   g.day++
   for (const [i, u] of g.roster.members.entries()) {

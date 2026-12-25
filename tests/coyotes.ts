@@ -1,6 +1,7 @@
 import { begin } from '../src/wing.ts'
 import { aim, canDodge, evade, focus, gunOrder, locking, outcome, step, type Battle } from '../src/battle.ts'
 import { pairThreat } from '../src/spotting.ts'
+import { kitThreat } from '../src/crane.ts'
 import { canShore } from '../src/rupture.ts'
 import { fieldCells, passable } from '../src/battlefield.ts'
 import { act, canSuppress, pairOrder, promiseOrders, active, adrift, canOpen, canSecure, canStrike, chance, covered, distance, doorClosed, endTurn, living, moves, result, spotted, type Tactical } from '../src/tactics.ts'
@@ -41,6 +42,11 @@ export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork 
       const duo = teamwork ? pairThreat(t) : undefined
       if (duo && !duo.stopped && canSuppress(t, duo.eye)) {
         act(t, 'suppress', t.units.indexOf(duo.eye), random)
+        continue
+      }
+      const crane = t.units.find((v) => v.role === 'Adjuster')
+      if (teamwork && crane && kitThreat(t) && !kitThreat(t)!.stopped && canSuppress(t, crane)) {
+        act(t, 'suppress', t.units.indexOf(crane), random)
         continue
       }
       const promise = teamwork && promiseOrders(t).find(p => p.kind === 'lift' || (!p.partner.ap && foes.some(v => chance(t, p.partner, v) >= 45)))

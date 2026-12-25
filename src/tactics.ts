@@ -7,6 +7,7 @@ import { equipEnemy, staff, shipForce, type Body, type Force, type Faction } fro
 import { fieldCells, fieldWidth, heightAt, installField, passable, type Battlefield, type Site } from './battlefield.ts'
 import { blastPlan } from './blast.ts'
 import { shore, collapse, startRupture, tear, type Rupture } from './rupture.ts'
+import { counting, kitThreat, readyKit, staying, smokeAim, smoked, type Visit } from './crane.ts'
 import { landing, type Struck } from './impact.ts'
 import { pairThreat, pairUp, type Pair } from './spotting.ts'
 import type { Talent } from './training.ts'
@@ -70,6 +71,8 @@ function unit(name: string, pos: number, hp: number, hostile = false) {
     watch: 0,
     volleys: 0,
     kills: 0,
+    // What colour somebody's wearing, when it means something.
+    coat: 0,
     // Whether they've put down whoever was in charge, or three of anybody.
     trophy: false,
     support: 0,
@@ -197,6 +200,8 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
     // A machine marking somebody, and the one that's going to shoot at the mark.
     pair: undefined as Pair | undefined,
     pairedAt: 0,
+    // Crane, when she's come to look at the damage herself.
+    crane: undefined as Visit | undefined,
     // Part of the deck that's cracked, going or gone.
     rupture: undefined as Rupture | undefined,
     side: undefined as { id: string; pos: number; by: number; state: 'open' | 'good' | 'bad' | 'lost' } | undefined,
@@ -792,6 +797,7 @@ export function factors(t: Tactical, u: Unit, v: Unit): [string, number][] {
     ['Crossfire', crossfired(t, u, v) ? 10 : 0],
     ['Squad', backing(t, u)],
     ['Shielded', -shelter(t, v)],
+    ['Smoke', smoked(t, u, v) ? -smokeAim(t) : 0],
     ['Long shot', t.wise === 'long' && !u.hostile && d > 6 ? -15 : 0],
   ]
 }
@@ -858,6 +864,7 @@ function detonate(t: Tactical, center: number, grenade: boolean) {
     t.units.forEach((v, i) => {
       if (!v.hp || !wave.cells.includes(v.pos)) return
       injure(t, u, v, wave.power)
+      if (v.role === adjuster && t.crane && !u.hostile) t.crane.hurt = { how: grenade ? 'grenade' : 'shot', who: u.id }
       if (v.hostile && !spotted(t, v.pos)) return
       hits.set(v.name, (hits.get(v.name) ?? 0) + soak(v, wave.power))
       victims.push(i)
@@ -901,6 +908,7 @@ function shoot(
     if (!u.hostile && meant.marked) meant.marked = false
     if (v.role === 'Loader') v.soaked++
     injure(t, u, v, dmg)
+    if (v.role === adjuster && t.crane && !u.hostile && dmg) t.crane.hurt = { how: attack === 'melee' ? 'melee' : 'shot', who: u.id }
     // A duelist finishes the stroke with the blade up.
     if (attack === 'melee' && u.role === 'Duelist' && !v.hp) u.guard = true
     if (u.hostile && u.role === 'Gunner') v.shaken = true
@@ -1270,6 +1278,35 @@ function fireOnMark(t: Tactical, events: string[]) {
   return p.gun
 }
 
+// Crane uses whatever she's brought, exactly as announced, and only the once.
+function useKit(t: Tactical, events: string[]) {
+  const k = kitThreat(t), i = t.units.findIndex((u) => u.role === adjuster)
+  if (!k) return
+  t.crane!.state = 'done'
+  if (k.stopped) {
+    events.push(k.stopped)
+    return
+  }
+  if (k.kit === 'smoke') {
+    t.crane!.smoke = t.round + 2
+    events.push('Crane’s smoke goes up')
+    return
+  }
+  const victims: number[] = [], down: number[] = [], hurt: string[] = []
+  t.units.forEach((v, n) => {
+    if (!v.hp || n === i || !k.cells.includes(v.pos) || (k.kit === 'coat' && v.hostile)) return
+    const harm = v.guard ? Math.ceil(k.damage / 2) : k.damage
+    injure(t, t.units[i], v, harm)
+    victims.push(n)
+    if (!v.hp) down.push(n)
+    hurt.push(v.name + ' −' + harm)
+  })
+  const label = k.kit === 'coat' ? 'Wired coat' : 'Returned grenade'
+  if (k.kit === 'grenade' || victims.length)
+    t.cues.push({ kind: 'blast', actor: i, from: t.units[i].pos, to: k.kit === 'coat' ? t.units[i].pos : k.cells[0], grenade: false, label, victims, down })
+  events.push(label + ' · ' + (hurt.join(' · ') || 'Nobody there'))
+}
+
 function bombard(t: Tactical, events: string[]) {
   if (t.mortar < 0) return
   const at = t.mortar, by = t.units[t.spotter]
@@ -1404,6 +1441,7 @@ export function endTurn(t: Tactical, random = Math.random) {
     }
   }
   const fired = fireOnMark(t, events)
+  if (!result(t)) useKit(t, events)
   if (!result(t)) vent(t, events)
   if (!result(t)) giveWay(t, events)
   if (!result(t)) bombard(t, events)
@@ -1414,7 +1452,8 @@ export function endTurn(t: Tactical, random = Math.random) {
     if (e === fired) continue
     // A sentry in an unobserved room holds its post until the squad makes contact.
     if (!spotted(t, e.pos) && !e.alert) continue
-    if (e.role === adjuster && quits(e)) {
+    if (counting(t, e) && e.hp === e.max) continue
+    if (e.role === adjuster && (quits(e) || counting(t, e)) && (!staying(t) || (e.suppressed && !t.elusive))) {
       if (e.suppressed && !t.elusive) {
         surrender(t, e)
         e.loose = 0
@@ -1562,6 +1601,7 @@ export function endTurn(t: Tactical, random = Math.random) {
     }
   }
   pairUp(t)
+  readyKit(t)
   if (t.drift && !result(t)) t.log += adrift(t) ? '  ·  The spin’s gone. Nobody weighs anything this round.' : '  ·  The spin’s back. Everybody lands on something.'
   t.medkit = true
   for (const u of living(t, false)) {

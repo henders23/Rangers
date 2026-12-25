@@ -6,6 +6,7 @@ import { boarders } from './tale.ts'
 import { parts, rigs, type Frame } from './watch.ts'
 import { boats, doors, redline, transmission, upgrades } from './crossings.ts'
 import { offWatch, promises, conversation } from './offwatch.ts'
+import { coda, dossier, kitText, kitThreat } from './crane.ts'
 import { afterwards, argument, epitaph, plea, reunion } from './quarrel.ts'
 import { chance, furnace, deckOrder, pairOrder, promiseOrders, living, spotted, type Tactical } from './tactics.ts'
 import { pairText, pairThreat } from './spotting.ts'
@@ -82,6 +83,7 @@ export function fieldOrders(t: Tactical) {
         ? alert('Cooling · first node restarts the furnace')
         : '') +
     (t.rupture ? (failing(t) ? alert(ruptureText(t)!) : `<div class="waveReadout">${ruptureText(t)}</div>`) : '') +
+    (kitText(t) ? (kitThreat(t) && !kitThreat(t)!.stopped ? alert(kitText(t)!) : `<div class="waveReadout">${kitText(t)}</div>`) : '') +
     (t.pair ? (pairThreat(t)!.stopped ? `<div class="waveReadout">${pairText(t)}</div>` : alert(pairText(t)!)) : '') +
     (d.drum ? alert(t.round % 2 ? 'Drum next round' : 'Drum · brace or lose 2 HP') : '') +
     (a?.hp && !a.suppressed && !a.yielded && v?.hp && v.pos === d.volley && !v.guard
@@ -198,6 +200,8 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
           ' came home. ' +
           (t.lost.length ? 'Juno read the names. ' + t.lost.map(name).join(', ') : 'For once, Juno had no names to read.'),
       })
+      const crane = coda(g)
+      if (crane) frames.push({ act: 12, picture: 'invoices', title: 'The Adjuster', text: crane })
       for (const i of boarders(t).filter((i) => m.sorties[i] || t.lost.includes(i))) {
         const partner = m.bonds.flatMap((key) => {
           const pair = key.split(':').map(Number)
@@ -300,7 +304,7 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
         )
         .join('') +
       '<p>Heal a crewmate to earn trust. Within three tiles both gain 10 aim on later jobs.</p>',
-    `<p>The Adjuster · ${m.clashes} reports</p><p>${m.truce ? '“Your file is closed. Try to keep it that way.”' : m.clashes ? '“We have plated your favourite compartment, Captain. ' + target + '. I do read the paperwork.”' : '“Don’t get up. I’m only here for the figures.”'}</p><p>From mission three she reinforces the system you hit most. Change your habits or buy a truce.</p>${button('deal', 'Settle after four reports · 450 CR', m.clashes < 4 || m.truce || g.credits < 450)}`,
+    `<p>The Adjuster · ${m.clashes} reports</p><p>${dossier(g) ?? (m.clashes ? '“We have plated your favourite compartment, Captain. ' + target + '. I do read the paperwork.”' : '“We insure most of what you’ve been shooting at.”')}</p>${g.rival.fate ? '' : '<p>From mission three she reinforces the system you hit most. Change your habits or buy a truce.</p>'}${button('deal', 'Settle after four reports · 450 CR', !!g.rival.fate || m.clashes < 4 || m.truce || g.credits < 450)}`,
     m.prisoner < 0
       ? '<p>Empty. Somebody’s been growing tomatoes.</p>'
       : `<p>${name(m.prisoner)} is being held on a brig tender. Extract them or pay for their release. If you move on, they’ll have to steal a shuttle and settle a 250 CR bill.</p>${cross ? button('sb:quarrel', name(cross.who) + ' wants a word') : ''}${button('breakout', 'Board the tender')}${button('ransom', 'Buy release · 200 CR', g.credits < 200)}`,

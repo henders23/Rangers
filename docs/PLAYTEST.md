@@ -77,3 +77,12 @@ For a repeat check, run `npm run duel` followed by `python scripts/check-duel.py
 2. Try each answer, then both keep and break it on separate runs. Reload in between.
 3. Once both are home, open Bunks. The conversation should fit what you said and what you did.
 4. Take both on a later squad job. One line should refer back to it, once.
+
+## Item 7: Crane in person
+
+1. Play The Neutral Port Shakedown. Crane arrives with the second team. The panel says she’s only counting. Leave her alone and she shouldn’t fire once.
+2. Play it again from an earlier save and hurt her with a shot, a grenade or a blade. She leaves at the end of that turn, and the log says who did it.
+3. Look at the Adjuster’s page aboard. It should name what she’s bringing to the Ring-City.
+4. In The Crumbling Ring-City, check that her line names the same person and event and that her tag names her kit. The red panel should give you a full turn’s notice.
+5. Try each answer: suppress her, step off the striped tiles, or break her line to the middle one. Hurting her shouldn’t cancel it.
+6. Get her to 40% health, then suppress her and end the turn. She should surrender. After that she shouldn’t plate another hull, and the truce should be closed.

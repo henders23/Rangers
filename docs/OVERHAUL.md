@@ -55,7 +55,15 @@ Status of item 5: when somebody is captured, a crewmate who shares a bond with t
 
 **7. Give the Adjuster a memory.** Preserve her existing tactics tracking. After an escape, carry one specific event into the next encounter through a line, a visible equipment change and a countermeasure announced before it fires. Later offer a costly truce or pursuit consistent with her fate. Check that a resolved rival cannot reappear as an enemy or speak from the dead.
 
-Note for item 7: Crane does not board in this campaign. `summon` is only called from `src/conduct.ts`, which the campaign never uses. Here the Adjuster is extra plate in ship fights (`dispatchWatch` in `src/watch.ts`). Decide whether she appears in person before building this.
+Status, item 7: first part built, in `src/crane.ts`.
+
+- Problem: Crane never boarded in this campaign, so there was no escape to remember. Nothing recorded how a meeting with her ended.
+- Change: she comes aboard at Halfway (`tale-docks`) and the Ring-City (`tale-city`), once each and never on a retry. On the first visit she only counts: she never fires, can't be caught, and leaves as soon as she's hurt. The last thing that hurt her, and who did it, is saved as `crane` in the watch manifest. On the second visit that sets her opening line, her kit, her tag and her coat colour. Shot or untouched brings smoke (−40 aim past three tiles both ways, −20 on Story). A grenade brings one back, on fixed tiles. Melee brings a wired coat. Each is announced for a full turn once she's in sight and used once. Pinning her stops any of them. So does breaking her line to the grenade's centre tile. Hurting her doesn't.
+- Fate: caught, killed or settled by the truce, she no longer boards, plates a hull, sells a truce or speaks. The ship's Adjuster page and the ending follow her fate.
+- Repeat check: `tests/crane.test.ts`. By hand, see `docs/PLAYTEST.md`.
+- Simulated difficulty, 60 fights each, fresh squad, basic / teamwork wins. Captain: 60 / 60 with and without her on both decks. Coyote at Halfway: 37 / 47 without her, 39 / 50 with her. Coyote at the Ring-City: 47 / 47 without her, 42–45 / 43 with her. Hurt Coyote squads lose more at the Ring-City: 35 / 34 falls to 26–28 / 27. Forty continuity campaigns all finish, with 96 retries against 85 before.
+- Uncertain: the coat colours are subtle under the red enemy outline, so the tag does most of the work. Smoke has no effect drawn on the deck. The simulated teamwork squad always pins her, so nobody has yet judged by hand whether pinning is too reliable an answer.
+- Left to do: a pursuit, or a truce offered in person. The only truce is still the 450 CR one aboard ship.
 
 **8. Ask for a sacrifice in the field.** Start with a reactor distress call. Telegraph the deadline, route and cost of splitting the squad. Allow rescue, deliberate refusal and expiry. Record the result once and bring a survivor or a message back at the next relevant port. Reuse the side-job interface. Test completion of the primary mission on the last available turn, retreat, retry and reload. Optional rescues must never lock progression.
 

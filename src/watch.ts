@@ -1,4 +1,5 @@
 import type { PromiseKind } from './offwatch.ts'
+import { validMemory, type Memory } from './crane.ts'
 import { openQuarrel, reminded, validQuarrels, type Quarrel } from './quarrel.ts'
 import type { Battle } from './battle.ts'
 import type { Tactical, Unit } from './tactics.ts'
@@ -28,6 +29,8 @@ export const manifest = (seed: number, mode: Mode) => ({
   pending: -1,
   rival: [0, 0, 0, 0],
   clashes: 0,
+  // What Crane last wrote down in person.
+  crane: null as Memory | null | undefined,
   truce: false,
   favour: false,
   assistance: 0,
@@ -58,6 +61,7 @@ export function validManifest(m: Manifest) {
     (m.prisoner === -1 || list([m.prisoner], 15)) &&
     (m.pending === -1 || list([m.pending], 64)) &&
     validQuarrels(m.quarrels) &&
+    validMemory(m.crane) &&
     Array.isArray(m.bonds) &&
     m.bonds.every((x) => typeof x === 'string' && /^\d+:\d+$/.test(x) && list(x.split(':').map(Number), 15)) &&
     (m.promises === undefined ||
@@ -93,9 +97,9 @@ export const rigs = [
   ['Gravity boots', 'Squad ignores drift aim penalties. One extra tile of movement in zero gravity.'],
   ['Relay beacon', 'One free squad rally per mission. Everyone standing gains 1 AP.'],
 ]
-export function dispatchWatch(m: Manifest, mission: number, id: string) {
+export function dispatchWatch(m: Manifest, mission: number, id: string, resolved = false) {
   const counter = m.rival.indexOf(Math.max(...m.rival))
-  const rival = m.mode !== 'Story' && !m.truce && mission >= 3 && m.clashes > 0 && id !== 'tale-ram'
+  const rival = m.mode !== 'Story' && !m.truce && !resolved && mission >= 3 && m.clashes > 0 && id !== 'tale-ram'
   return {
     mode: m.mode,
     mission,

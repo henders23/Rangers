@@ -141,7 +141,7 @@ export function outfit(g: Campaign, cmd: string, i: number) {
     m.upgrades.push(i)
     ink(g, 'kestrel-above', upgrades[i][0], upgrades[i][1])
   }
-  if (cmd === 'deal' && m.clashes >= 4 && !m.truce && g.credits >= 450) {
+  if (cmd === 'deal' && !g.rival.fate && m.clashes >= 4 && !m.truce && g.credits >= 450) {
     m.truce = true
     g.credits -= 450
     ink(g, 'invoices', 'Account settled', 'The Adjuster stamped the file CLOSED. Then she asked if we were hiring.')
