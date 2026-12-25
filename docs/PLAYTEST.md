@@ -38,3 +38,11 @@ For a repeat check, run `npm run duel` followed by `python scripts/check-duel.py
 4. Open `/?after=6`. Tow two launches. Visit Ship plan, fit a prototype, then switch back to stock. Check the logbook, download the HTML and open it offline. Print to A4 and check for cropped frames.
 5. On Captain, lose a boarding party with a non-captain down. Check the Brig. Try rescue, ransom and a second failed story attempt on separate runs. A captured Ranger cannot deploy. Check that the second loss opens the cell.
 6. Open `/?fight=tale-hall` and compare bracing with cutting the speakers. On `/?fight=tale-stand`, order support and compare a round with and without revival. Verify the support budget and hull charge in a campaign save.
+
+## After lights out and the Star-Forge
+
+1. Dress another Ranger’s wound. After supper, postpone the conversation, then reopen it through Bunks. Pick a promise and reload. Check that another pair can still choose independently.
+2. Deploy the pair together. Two taps should let an exhausted partner act again. Go back should use a dressing and return a fallen partner at 3 HP, braced. A blocked tile or an empty kit should prevent the rescue. Only one promise can be called per fight. Look for the outcome in the ship’s log.
+3. Open `/?fight=tale-forge`. Compare the striped bank and the forecast. Divert once, check the new bank and confirm the cost is one action. Brace a Ranger on a stripe and compare with an unbraced unit. Cover in the bank should burn away.
+4. Wait three rounds before smashing the first node. The furnace should cool, then restart for three hotter burns when the node breaks. Everyone gets Brace and one action at the break. The second node shuts it down immediately.
+5. Run `node scripts/continuity.ts 40` to exercise both promises across campaign saves, injuries and retries. This bypasses travel and uses a fixed decision route.

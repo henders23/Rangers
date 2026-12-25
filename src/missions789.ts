@@ -15,7 +15,7 @@ export const chapters: Record<number, Chapter> = {
     title: 'The Dying Star-Forge', gist: 'Vohn knows where the black ships go to be mended.', first: 'tale-siege', second: 'tale-forge',
     council: 'One lot’s inside, one lot’s outside, and we need to knock on the door.',
     picture: 'forgewindow', plans: ['aloud', 'thread', 'sheet'],
-    gap: { name: 'The forge', title: 'The furnace deck', picture: 'controls', go: 'Take the squad down', text: 'There’s black glass in the reactor controls. Break it before the whole place goes up.' },
+    gap: { name: 'The forge', title: 'The furnace deck', picture: 'controls', go: 'Take the squad down', text: 'Two glass nodes. The first sends the furnace into overdrive. The second shuts it down. Divert the heat onto their crew if you can.' },
     hard: { name: 'The price', title: 'There is a form', picture: 'theform', text: 'The Synths will fight for you. They want something for it.', plea: [Grist, 'I could be lent, Captain. I have been lent before. It is how I got the gun.'] },
   },
   8: {
@@ -430,7 +430,7 @@ export const beats: Record<string, Beat[]> = {
     ['r1', Brack, 'Two black-glass nodes. One on the floor, one up on the gantry. Smash both.'],
     ['r2', assessor, 'DO NOT DAMAGE THE CORE CASING. STRIKE ONLY THE FOREIGN GROWTH.'],
     ['r3', caretaker, 'Leave the forge to cool, Captain. You’re only prolonging a noisy war.'],
-    ['r4', Grist, 'Deck plates are ninety degrees. Keep moving—don’t kneel on the grate.'],
+    ['r4', Grist, 'Keep a hand on the diverter. We can give them a hot floor for a change.'],
     ['last', Brack, 'One hostile left. Watch the heat vents.'],
   ],
   'tale-city': [

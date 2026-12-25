@@ -1,3 +1,4 @@
+import type { PromiseKind } from './offwatch.ts'
 import type { Battle } from './battle.ts'
 import type { Tactical, Unit } from './tactics.ts'
 import type { Campaign } from './campaign.ts'
@@ -11,6 +12,7 @@ export const manifest = (seed: number, mode: Mode) => ({
   seed: seed >>> 0,
   pages: [] as Frame[],
   bonds: [] as string[],
+  promises: {} as Record<string, PromiseKind> | undefined,
   seen: [] as number[],
   goods: [0],
   rig: 0,
@@ -54,6 +56,11 @@ export function validManifest(m: Manifest) {
     (m.pending === -1 || list([m.pending], 64)) &&
     Array.isArray(m.bonds) &&
     m.bonds.every((x) => typeof x === 'string' && /^\d+:\d+$/.test(x) && list(x.split(':').map(Number), 15)) &&
+    (m.promises === undefined ||
+      (!!m.promises &&
+        typeof m.promises === 'object' &&
+        !Array.isArray(m.promises) &&
+        Object.entries(m.promises).every(([key, kind]) => m.bonds.includes(key) && (kind === 'pass' || kind === 'lift')))) &&
     Array.isArray(m.pages) &&
     m.pages.every(
       (p) =>
@@ -256,12 +263,15 @@ export function detail(m: Manifest, id: string, mission: number) {
     id,
     mission,
     bonds: [...m.bonds],
+    promises: { ...m.promises },
+    saved: undefined as { from: number; to: number; kind: PromiseKind } | undefined,
     helped: [] as string[],
     used: [] as string[],
     mark: -1,
     attacker: -1,
     beacon: m.rig === 5,
     boots: m.rig === 4,
+    heatUntil: 3,
     drum: id === 'tale-hall',
     barrage: id === 'tale-heart' || id === 'tale-stand',
     support: m.rescued >= 6 || m.boats.includes(2),
@@ -302,6 +312,19 @@ export function record(g: Campaign, id: string, title: string, won: boolean, b?:
     if (t.detail.barrage) {
       g.hull = Math.max(1, g.hull - t.detail.spent * 5)
       notes.push('Kestrel fired ' + t.detail.spent + ' support volleys.')
+    }
+    const action = t.detail.saved
+    if (action) {
+      const a = profiles[action.from].name,
+        b = profiles[action.to].name
+      ink(
+        g,
+        action.kind === 'lift' ? 'stitch' : 'scene-rangers',
+        a + ' & ' + b,
+        action.kind === 'lift'
+          ? a + ' went back for ' + b + '. The handle held.'
+          : a + ' tapped the radio twice. ' + b + ' took the opening.',
+      )
     }
     for (const key of t.detail.helped) {
       if (!m.bonds.includes(key)) {

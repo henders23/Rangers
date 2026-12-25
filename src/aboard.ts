@@ -124,7 +124,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
       ...n.hurt.map((i) => `<b>${profiles[i].name}</b> ${!i ? 'took a bad one' : t.watch?.prisoner===i?'was captured':t.lost.includes(i) ? 'didn’t come home' : t.mission === last ? 'will mend' : 'is out for one job'}`),
       ...(n.won && job?.joins !== undefined ? [`<b>${profiles[job.joins].name}</b> joins the squad`] : []),
       ...(!n.won&&t.watch&&t.watch.mode!=='Story'&&n.job!==ambush?['Tow · up to '+(t.watch.mode==='Coyote'?120:50)+' CR']:[]),
-      ...(!n.won&&t.watch?.mode!=='Coyote'&&(g.losses[n.job]??0)>=2&&n.job in decks?['Recon · extra health and aim on retry']:[]),
+      ...(!n.won&&t.watch?.mode!=='Coyote'&&(g.losses[n.job]??0)>=2&&n.job in decks?[g.losses[n.job]>=3?'Recon · extra health and aim, +1 opening AP, lighter incoming fire and later reinforcements':'Recon · extra health and aim on retry']:[]),
       ...(n.prisoners ? [`Prisoners <b>${cr(n.prisoners * ransom)}</b>`] : []),
       ...(n.won && n.pay ? [`Paid <b>${cr(n.pay)}</b>, less ${cr(n.wages)} wages`] : []),
     ].map((x) => `<span>${x}</span>`).join('')

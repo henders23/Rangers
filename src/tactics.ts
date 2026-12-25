@@ -954,14 +954,31 @@ export function finish(t: Tactical) {
 
 export function act(
   t: Tactical,
-  cmd: 'salvo' | 'pair' | 'relay' | 'deck' | 'ace' | 'aid' | 'exploit' | 'take' | 'execute' | 'grenade' | 'suppress' | 'melee' | 'open' | 'break' | 'move' | 'shoot' | 'guard' | 'heal' | 'secure' | 'watch',
+  cmd: 'promise' | 'salvo' | 'pair' | 'relay' | 'deck' | 'ace' | 'aid' | 'exploit' | 'take' | 'execute' | 'grenade' | 'suppress' | 'melee' | 'open' | 'break' | 'move' | 'shoot' | 'guard' | 'heal' | 'secure' | 'watch',
   v = 0,
   random = Math.random,
 ) {
   const u = active(t)
   if (result(t) || !u?.hp || !u.ap) return
   const killsBefore = u.kills
-  if(cmd==='salvo'&&t.detail?.barrage&&t.detail.reserve>0&&t.detail.round!==t.round){
+  if(cmd==='promise'&&t.detail){
+    const move=promiseOrders(t).find(p=>p.partner.id===v)
+    if(!move)return
+    const {partner,kind}=move
+    t.detail.saved={from:u.id,to:v,kind}
+    if(kind==='lift'){
+      t.meds--
+      partner.hp=Math.min(3,partner.max)
+      partner.ap=0
+      partner.guard=true
+      t.cues.push({kind:'heal',actor:t.selected,target:t.units.indexOf(partner)})
+      t.log=u.name+' got '+partner.name+' up and braced.'
+    }else{
+      partner.ap+=2
+      t.log=u.name+' gave '+partner.name+' two more actions.'
+    }
+    u.support++
+  }else if(cmd==='salvo'&&t.detail?.barrage&&t.detail.reserve>0&&t.detail.round!==t.round){
     const d=t.detail
     const foes=living(t,true).filter(e=>!e.inbound&&spotted(t,e.pos))
     if(!foes.length)return
@@ -972,8 +989,9 @@ export function act(
     }
     u.ap++
     t.log='Kestrel opened fire. Five off the hull.'
-  } else if(cmd==='pair'&&pairOrder(t)){
-    const pair=pairOrder(t)!
+  } else if(cmd==='pair'){
+    const pair=pairOrder(t,v>0?v-1:undefined)
+    if(!pair)return
     t.detail!.used.push(pair.key)
     pair.fire()
     if(pair.free)u.ap++
@@ -1036,7 +1054,14 @@ export function act(
     if (t.recorder >= 0) {
       t.objective = t.recorder
       t.recorder = -1
-      t.log = t.post ? 'Jammer offline. The duty log is on the second console.' : t.raid ? 'Floor relay offline. Climb the stairs to the second relay.' : 'Access restored. Recover the recorder at the new gold marker.'
+      if (t.detail?.id === 'tale-forge') {
+        t.detail.heatUntil = t.round + 2
+        for (const ally of living(t, false)) {
+          ally.guard = true
+          ally.ap++
+        }
+        t.log = 'First node shattered! Squad braced, +1 AP each. Three burns at full power.'
+      } else t.log = t.post ? 'Jammer offline. The duty log is on the second console.' : t.raid ? 'Floor relay offline. Climb the stairs to the second relay.' : 'Access restored. Recover the recorder at the new gold marker.'
     } else if (t.extraction && t.carrier < 0) {
       t.carrier = u.id
       // Lifting Adair trips something. The building starts locking its doors.
@@ -1048,7 +1073,7 @@ export function act(
       t.fuse = t.round + 2
       t.limit = 0
       for (const e of living(t, true)) e.alert = true
-      t.log = 'Both relays down. The line’s going critical, and everything on this floor knows who did it. Hold for two rounds.'
+      t.log = t.detail?.id === 'tale-forge' ? 'Both nodes shattered. Furnace cold. Hold for two rounds.' : 'Both relays down. The line’s going critical, and everything on this floor knows who did it. Hold for two rounds.'
     } else {
       t.secured = true
       t.log =
@@ -1150,6 +1175,39 @@ function range(t: Tactical) {
   mark.still = 0
   t.log += '  ·  Mortar ranging on ' + mark.name + '. Move, or pin whoever’s aiming it.'
 }
+// Advancing one bank skips the current burn. Forecast, tiles and damage share this clock.
+export function furnace(t: Tactical, ahead = 0) {
+  const d = t.detail, field = t.field
+  if (!field || d?.id !== 'tale-forge' || t.fuse || t.round > d.heatUntil) return
+  const banks = ['Centre', 'Right', 'Left']
+  const index = (t.round - 1 + Number(d.used.includes('deck')) + ahead) % banks.length
+  const start = [6, 11, 2][index]
+  const hot = new Set(fieldCells.filter(p => {
+    const x = col(p, field)
+    return x >= start && x < start + 3 && !t.walls.includes(p) && !field.doors.includes(p)
+  }))
+  const exposed = t.units.filter(u => u.hp && !u.inbound && !u.guard && !u.yielded && hot.has(u.pos))
+  return { bank: banks[index], hot, exposed, damage: d.mode === 'Story' ? 1 : t.recorder < 0 ? 4 : 2 }
+}
+
+function vent(t: Tactical, events: string[]) {
+  const burn = furnace(t), field = t.field
+  if (!burn || !field) return
+  const hits = []
+  for (const v of burn.exposed) {
+    if (!v.hp) continue
+    const before = v.hp
+    injure(t, v, v, burn.damage)
+    if (!v.hostile || spotted(t, v.pos)) hits.push(v.name + ' −' + (before - v.hp))
+  }
+  const lost = t.cover.filter(p => burn.hot.has(p) && !field.tanks.includes(p) && p !== field.generator)
+  field.broken.push(...lost)
+  t.cover = t.cover.filter(p => !lost.includes(p))
+  updateSight(t)
+  if (lost.length) hits.push(lost.length + ' cover burnt away')
+  if (hits.length) events.push(burn.bank + ' furnace · ' + hits.join(', '))
+}
+
 function bombard(t: Tactical, events: string[]) {
   if (t.mortar < 0) return
   const at = t.mortar, by = t.units[t.spotter]
@@ -1283,6 +1341,7 @@ export function endTurn(t: Tactical, random = Math.random) {
       events.push('The drum struck. Unbraced crew lose 2 HP.')
     }
   }
+  if (!result(t)) vent(t, events)
   if (!result(t)) bombard(t, events)
   // Nobody guards a corridor for ever with a war going on next door.
   if (t.field && !t.drill && t.round >= (living(t, true).some((e) => spotted(t, e.pos)) ? 6 : 4)) for (const e of living(t, true)) e.alert = true
@@ -1459,14 +1518,14 @@ export const daySeed = (id: string, day: number) => {
   return (h ^ (h >>> 13)) >>> 0
 }
 // Once per pairing. The partners contribute their skills, the selected Ranger pays the AP.
-export function pairOrder(t: Tactical): { key: string; name: string; tip: string; fire: () => void; free?: boolean } | undefined {
+export function pairOrder(t: Tactical, partner?:number): { key: string; name: string; tip: string; fire: () => void; free?: boolean } | undefined {
   const u = active(t),
     d = t.detail
   if (!d || !u?.hp || !u.ap || u.hostile) return
   const foes = living(t, true).filter((e) => !e.inbound && spotted(t, e.pos) && visible(t, u.pos, e.pos))
   for (const a of living(t, false)) {
     const key = bondKey(a.id, u.id)
-    if (a === u || d.used.includes(key) || distance(u.pos, a.pos, t.field) > 4) continue
+    if ((partner!==undefined&&a.id!==partner)||a === u || d.used.includes(key) || distance(u.pos, a.pos, t.field) > 4) continue
     if (key === '1:3' && foes.length)
       return {
         key,
@@ -1531,6 +1590,17 @@ export function deckOrder(t: Tactical) {
     u = active(t)
   if (!d || !u?.hp || !u.ap || d.used.includes('deck')) return
   const contact = living(t, true).some((e) => spotted(t, e.pos))
+  const next = furnace(t, 1)
+  if (next) {
+    const crew = next.exposed.filter(v => !v.hostile).map(v => v.name)
+    const foes = next.exposed.filter(v => v.hostile && spotted(t, v.pos))
+    return {
+      name: 'Divert → ' + next.bank + ' · ' + foes.length + ' foes' + (crew.length ? ' · Risk ' + crew.join(', ') : ''),
+      tip: 'Skip this bank once. ' + next.bank + ' burns at turn end. Move or brace to avoid the heat.',
+      fire: () => {}, // act records the deck use, advancing the furnace clock.
+    }
+  }
+  if (d.id === 'tale-forge') return
   if (d.drum)
     return {
       name: 'Cut speakers',
@@ -1565,4 +1635,17 @@ export function deckOrder(t: Tactical) {
         for (const e of living(t, true)) if (spotted(t, e.pos)) e.marked = true
       },
     }
+}
+
+// One promise per sortie, shared across the squad. A revive cannot stack two people on one tile.
+export function promiseOrders(t:Tactical){
+  const d=t.detail,u=active(t)
+  if(!d||d.saved||!u?.hp||!u.ap||u.hostile||result(t))return []
+  return t.units.flatMap<{partner:Unit;kind:'lift'|'pass'}>(partner=>{
+    if(partner.hostile||partner===u||!visible(t,u.pos,partner.pos))return []
+    const kind=d.promises[bondKey(u.id,partner.id)]
+    if(kind==='lift'&&t.meds>0&&fallen(t,u,partner))return [{partner,kind}]
+    if(kind==='pass'&&partner.hp&&distance(u.pos,partner.pos,t.field)<=4)return [{partner,kind}]
+    return []
+  })
 }

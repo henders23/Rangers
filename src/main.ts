@@ -1,3 +1,5 @@
+import { furnace } from './tactics.ts'
+import { offWatch,commitPromise } from './offwatch.ts'
 import { captain, parts, modes, manifest, record, type Mode } from './watch.ts'
 import { arrive, answer, rescue as evacuate, escort, outfit, release } from './crossings.ts'
 import { shipbook, exportBook, fieldOrders, extraOrders } from './shipbook.ts'
@@ -295,6 +297,7 @@ function orderAboard(id: string) {
   if (cmd === 't-say') place.said = i
   if (cmd === 't-heard') {
     if (!t.heard.includes(arg)) t.heard.push(arg)
+    if(arg.includes('supper')&&offWatch(g))screen='bond'
     place = ashore()
   }
   if (cmd === 't-pick') {
@@ -1435,6 +1438,7 @@ function renderTactics(t: Tactical) {
       '</b><br>' + (commander.suppressed ? 'Command link disabled this turn.' : commander.intel + ' Suppress to disrupt.')
     : t.raid ? (t.field?.live.length ? 'Break the generator to cut power. Conduits shock at round end.' : 'Power offline. The conduits are safe.')
     : 'Dark tiles hide contacts. Amber doors cost 1 AP. White-edged decks are raised and give +12 aim downhill. ↗ marks a flanking shot.'
+  const burn = furnace(t)
   const shelled = new Set(ranged(t) ? splash(t, t.mortar) : [])
   const eye = ranged(t) ? t.units[t.spotter] : undefined
   const spotter = eye?.hp && !eye.yielded && spotted(t, eye.pos) ? eye : undefined
@@ -1536,6 +1540,7 @@ function renderTactics(t: Tactical) {
           (special ? ' special' : '') +
           (v && v === marked ? ' marked' : '') +
           (runs.includes(p) ? ' run' : '') +
+          (burn?.hot.has(p) ? ' venting' : '') +
           (shelled.has(p) ? ' shelled' : '') +
           (v && v === spotter ? ' spotter' : '') +
           (v?.suppressed ? ' pinned' : '') +
@@ -1543,7 +1548,7 @@ function renderTactics(t: Tactical) {
           (opensFlank ? ' opportunity' : '') +
           (v === u ? ' chosen' : ''),
         aimMode ? !special : v?.yielded ? !canTake(t, v) : (v ? (v.hostile ? !shot : !v.ap) : !options.includes(p) && !runs.includes(p)),
-        [label, v === spotter && !!v && 'Aiming the mortar', shelled.has(p) && 'Mortar · −' + (v?.guard ? Math.ceil(mortarPower(t) / 2) : mortarPower(t)) + ' HP when the turn ends', hazard && 'Live conduit · −' + shockDamage + ' HP at round end', stairs && 'Stairs',
+        [label, burn?.hot.has(p) && 'Furnace · brace or leave by turn end', v === spotter && !!v && 'Aiming the mortar', shelled.has(p) && 'Mortar · −' + (v?.guard ? Math.ceil(mortarPower(t) / 2) : mortarPower(t)) + ' HP when the turn ends', hazard && 'Live conduit · −' + shockDamage + ' HP at round end', stairs && 'Stairs',
           generator && 'Generator · Use Break cover to cut power', entry && 'Reinforcement entry'].filter(Boolean).join(' · '),
         camera.tileStyle(p, !!v),
       )
@@ -2074,7 +2079,7 @@ function command(id: string) {
     if (cmd === 'finish') wrap(tactical)
     if (cmd === 'end') endTurn(tactical, tutor ? evenOdds : undefined)
     if (
-      cmd === 'salvo'||cmd === 'pair' || cmd==='deck'||cmd==='relay'||
+      cmd === 'promise' || cmd === 'salvo'||cmd === 'pair' || cmd==='deck'||cmd==='relay'||
       cmd === 'take' ||
       cmd === 'execute' ||
       cmd === 'open' ||
@@ -2169,6 +2174,10 @@ function command(id: string) {
           return
         }
         screen = arg === 'close' ? '' : arg
+      }
+      if((cmd==='pass'||cmd==='lift')&&screen==='bond'&&commitPromise(g,i,cmd)){
+        screen=''
+        feedback(cmd==='lift'?'Promise made · Go back':'Promise made · Two taps')
       }
       if (cmd === 'answer') answer(g, !!i)
       if (cmd === 'rescue') {

@@ -1,3 +1,4 @@
+import { commitPromise, offWatch } from '../src/offwatch.ts'
 import { chapters } from '../src/missions.ts'
 import { newTale, nextFight, land, fight, comeHome, sail, decks, decide, fitShip } from '../src/tale.ts'
 import { captain, armoured, parts } from '../src/watch.ts'
@@ -20,6 +21,9 @@ for (let seed = 1; seed <= Number(process.argv[2] || 4); seed++) {
     delete t.news
     if (t.step === 'home') {
       if (t.mission === 12) break
+      for (let scene = offWatch(g); scene; scene = offWatch(g)) {
+        assert.ok(commitPromise(g, t.watch!.bonds.indexOf(scene.key), seed % 2 ? 'lift' : 'pass'))
+      }
       if (t.mission === 6) {
         escort(g, 1)
         escort(g, 2)

@@ -528,6 +528,14 @@ export function land(g: Campaign, id: string, going = party(g, id)): Tactical {
           u.accuracy += 5 * tries
         }
       t.wise = undefined
+      // On the fourth landing the crew know the breach route and bring heavier plates.
+      if (tries >= 3) {
+        for (const u of t.units) {
+          if (u.hostile) u.power = Math.max(1, u.power - 1)
+          else u.ap++
+        }
+        t.grace += 2
+      }
     }
     if (watch.mode !== 'Story') {
       const extra = watch.mode === 'Coyote' ? 2 : 1

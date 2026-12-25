@@ -5,7 +5,8 @@ import { profiles } from './roster.ts'
 import { boarders } from './tale.ts'
 import { parts, rigs, type Frame } from './watch.ts'
 import { boats, doors, redline, transmission, upgrades } from './crossings.ts'
-import { deckOrder, pairOrder, living, spotted, type Tactical } from './tactics.ts'
+import { offWatch, promises } from './offwatch.ts'
+import { chance, furnace, deckOrder, pairOrder, promiseOrders, living, spotted, type Tactical } from './tactics.ts'
 import { threatText, effect } from './watch.ts'
 import type { Battle } from './battle.ts'
 
@@ -30,16 +31,58 @@ export function fieldOrders(t: Tactical) {
   if (!d) return ''
   const a = t.units[d.attacker],
     v = t.units[d.mark],
-    p = pairOrder(t),
     deck = deckOrder(t)
+  const actions = living(t, false)
+    .map((ally) => {
+      const p = pairOrder(t, ally.id)
+      if (!p) return ''
+      return button('pair:' + (ally.id + 1), p.name + ' + ' + ally.name + (p.free ? ' · free' : ' · 1 AP'), false, p.tip)
+    })
+    .join('')
+  const bestShot = (partner: Tactical['units'][number]) => {
+    const best = Math.max(
+      0,
+      ...living(t, true)
+        .filter((v) => !v.inbound && spotted(t, v.pos))
+        .map((v) => chance(t, partner, v)),
+    )
+    return best ? ' · ' + best + '% shot' : ' · no shot'
+  }
+  const vows = promiseOrders(t)
+    .map(({ partner, kind }) =>
+      button(
+        'promise:' + partner.id,
+        (kind === 'lift' ? 'Lift ' : 'Give 2 AP to ') + partner.name + (kind === 'pass' ? bestShot(partner) : '') + ' · 1 AP',
+        false,
+        promises[kind].effect + ' Once per squad per job.',
+      ),
+    )
+    .join('')
   const alert = (s: string) => `<div class="waveReadout mortar">${s}</div>`
+  const burn = furnace(t)
+  const danger = burn?.exposed
+    .filter((v) => !v.hostile)
+    .map((v) => v.name)
+    .join(', ')
   const guns = d.barrage && d.reserve > 0 && d.round !== t.round && living(t, true).some((e) => !e.inbound && spotted(t, e.pos))
   return (
+    (burn
+      ? alert(
+          burn.bank +
+            ' burns at turn end · −' +
+            burn.damage +
+            ' HP on stripes · move or brace' +
+            (danger ? ' · ' + danger : '') +
+            (t.round === d.heatUntil ? ' · Cooling next' : ' · Next ' + furnace(t, 1)!.bank),
+        )
+      : d.id === 'tale-forge' && t.recorder >= 0
+        ? alert('Cooling · first node restarts the furnace')
+        : '') +
     (d.drum ? alert(t.round % 2 ? 'Drum next round' : 'Drum · brace or lose 2 HP') : '') +
     (a?.hp && !a.suppressed && !a.yielded && v?.hp && v.pos === d.volley && !v.guard
       ? alert(v.name + ' targeted · move, brace or pin ' + a.name)
       : '') +
-    `<div class="fieldorders">${guns ? button('salvo', 'Kestrel ×' + d.reserve + ' · −5 hull', false, t.holding ? 'Pin visible Husks and prevent revival this turn. No AP cost.' : 'Once per round. Hit all visible enemies for ' + (d.support ? 3 : 2) + '. No AP cost.') : ''}${p ? button('pair', p.name + (p.free ? ' · free' : ' · 1 AP'), false, p.tip) : ''}${deck ? button('deck', deck.name + ' · 1 AP', false, deck.tip) : ''}${d.beacon ? button('relay', 'Rally · free', false, 'Grant everyone one action. Once per battle.') : ''}</div>`
+    `<div class="fieldorders">${guns ? button('salvo', 'Kestrel ×' + d.reserve + ' · −5 hull', false, t.holding ? 'Pin visible Husks and prevent revival this turn. No AP cost.' : 'Once per round. Hit all visible enemies for ' + (d.support ? 3 : 2) + '. No AP cost.') : ''}${vows}${actions}${deck ? button('deck', deck.name + ' · 1 AP', false, deck.tip) : ''}${d.beacon ? button('relay', 'Rally · free', false, 'Grant everyone one action. Once per battle.') : ''}</div>`
   )
 }
 const rooms = [
@@ -60,6 +103,20 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
     `<section class="shipbook"><header><h2>${title}</h2><span>${m.mode} &nbsp; / &nbsp; Hull ${g.hull} &nbsp; / &nbsp; Fuel ${t.fuel} &nbsp; / &nbsp; ${g.credits} CR</span>${back ? button('sb:' + back, back === 'close' ? 'Back' : 'Ship plan') : ''}</header>${html}</section>`
   const scene = (title: string, pic: string, text: string, controls: string) =>
     shell(title, `<div class="sbscene"><img src="${art(pic)}" alt=""><article><p>${text}</p>${controls}</article></div>`, '')
+  const talk = offWatch(g)
+  if (screen === 'bond' && talk) {
+    const { key, a, b, lines } = talk
+    const panel = (i: number, n: number) =>
+      `<div class="nightpanel"><img src="${art(portrait(i)!)}" alt=""><b>${name(i)}</b><p>${lines[n]}</p></div>`
+    const reply = (kind: 'lift' | 'pass') =>
+      button(kind + ':' + m.bonds.indexOf(key), promises[kind].reply + '<small>' + promises[kind].effect + '</small>')
+    return shell(
+      'After lights out',
+      `<div class="nightshift"><div class="nightstrip">${panel(a, 0)}${panel(b, 1)}${panel(a, 2)}</div>
+      <div class="nightchoice"><p>Choose a promise for their future jobs. The squad can call in one promise per fight.</p>${reply('lift')}${reply('pass')}</div></div>`,
+      'close',
+    )
+  }
   if (screen === 'signal') {
     const c = transmission(g)
     return scene(
@@ -133,11 +190,18 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
           title: name(i) + ' · ' + m.sorties[i] + ' sorties',
           text: t.lost.includes(i)
             ? 'A place left set at the table.'
-            : partner.length
-              ? 'Still watching out for ' + partner.map(name).join(' and ') + '.'
-              : t.keepsakes.includes(i)
-                ? 'Kept the one thing money couldn’t buy.'
-                : 'Signed on for the next small job.',
+            : partner.some((n) => t.lost.includes(n))
+              ? 'Still sets a place for ' +
+                partner
+                  .filter((n) => t.lost.includes(n))
+                  .map(name)
+                  .join(' and ') +
+                '.'
+              : partner.length
+                ? 'Still watching out for ' + partner.map(name).join(' and ') + '.'
+                : t.keepsakes.includes(i)
+                  ? 'Kept the one thing money couldn’t buy.'
+                  : 'Signed on for the next small job.',
         })
       }
     }
@@ -177,21 +241,29 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
         .join(', ') || 'No patients. Teller has put the kettle on.'
     }</p><p>${m.casualties} times somebody hit the deck. ${m.rescues} recovered from captivity.</p>${improvements[1]}`,
     `<p>Redline survivors aboard · ${m.rescued}<br>Launches · ${m.boats.map((i) => boats[i][0]).join(', ') || 'None'}<br>Signals logged · ${m.seen.length}</p>${improvements[2]}${improvements[3]}`,
-    crew
-      .map(
-        (i) =>
-          `<div class="sbbunk"><img src="${art(portrait(i)!)}" alt=""><span><b>${name(i)}</b> · ${m.sorties[i]} sorties<br>${
-            i === m.prisoner
-              ? 'Missing'
-              : m.bonds
-                  .flatMap((k) => {
-                    const pair = k.split(':').map(Number)
-                    return pair.includes(i) ? pair.filter((n) => n !== i).map(name) : []
-                  })
-                  .join(', ') || 'No bonds yet'
-          }</span></div>`,
-      )
-      .join('') + '<p>Heal a crewmate to earn trust. Within three tiles both gain 10 aim on later jobs.</p>',
+    (talk ? button('sb:bond', 'After lights out · ' + name(talk.a) + ' & ' + name(talk.b)) : '') +
+      crew
+        .map(
+          (i) =>
+            `<div class="sbbunk"><img src="${art(portrait(i)!)}" alt=""><span><b>${name(i)}</b> · ${m.sorties[i]} sorties<br>${
+              i === m.prisoner
+                ? 'Missing'
+                : m.bonds
+                    .flatMap((k) => {
+                      const pair = k.split(':').map(Number)
+                      return pair.includes(i)
+                        ? pair
+                            .filter((n) => n !== i)
+                            .map(
+                              (n) => name(n) + (m.promises?.[k] ? (m.promises[k] === 'lift' ? ' · Go back' : ' · Two taps') : ''),
+                            )
+                        : []
+                    })
+                    .join(', ') || 'No bonds yet'
+            }</span></div>`,
+        )
+        .join('') +
+      '<p>Heal a crewmate to earn trust. Within three tiles both gain 10 aim on later jobs.</p>',
     `<p>The Adjuster · ${m.clashes} reports</p><p>${m.truce ? '“Your file is closed. Try to keep it that way.”' : m.clashes ? '“We have plated your favourite compartment, Captain. ' + target + '. I do read the paperwork.”' : '“Don’t get up. I’m only here for the figures.”'}</p><p>From mission three she reinforces the system you hit most. Change your habits or buy a truce.</p>${button('deal', 'Settle after four reports · 450 CR', m.clashes < 4 || m.truce || g.credits < 450)}`,
     m.prisoner < 0
       ? '<p>Empty. Somebody’s been growing tomatoes.</p>'
@@ -201,7 +273,7 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
   const plan = `<div class="sbmap" style="background-image:linear-gradient(#0c0c0c22,#120c09aa),url('${art('kestrel-above')}')">${rooms.map(([label], i) => button('sb:' + (i === 7 ? 'book' : i), '<small>0' + (i + 1) + '</small>' + label + (i === 6 && m.prisoner >= 0 ? ' !' : ''), room === i)).join('')}</div>`
   return shell(
     'Kestrel 9 · Ship plan',
-    `<div class="sbgrid">${plan}<article><img class="sbstill" src="${art(pics[room] || 'mess')}" alt=""><h3>${rooms[room]?.[0] || 'On watch'}</h3>${voices[room] ?? `<p>${m.pages.length ? safe(m.pages.at(-1)!.text) : 'Choose a compartment. The logbook keeps an illustrated record of your voyage.'}</p><p>Fitted · ${rigs[m.rig][0]}</p>${button('sb:book', 'Open the logbook')}`}</article></div>`,
+    `<div class="sbgrid">${plan}<article>${talk && screen === 'plan' ? button('sb:bond', 'After lights out · ' + name(talk.a) + ' & ' + name(talk.b)) : ''}<img class="sbstill" src="${art(pics[room] || 'mess')}" alt=""><h3>${rooms[room]?.[0] || 'On watch'}</h3>${voices[room] ?? `<p>${m.pages.length ? safe(m.pages.at(-1)!.text) : 'Choose a compartment. The logbook keeps an illustrated record of your voyage.'}</p><p>Fitted · ${rigs[m.rig][0]}</p>${button('sb:book', 'Open the logbook')}`}</article></div>`,
   )
 }
 
