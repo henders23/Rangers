@@ -9,8 +9,9 @@ import { offWatch, promises, conversation } from './offwatch.ts'
 import { chasing, coda, dossier, kitText, kitThreat, parley, pitch, price, pursuing, refuses, runLeft, runText } from './crane.ts'
 import { afterwards, argument, epitaph, plea, reunion } from './quarrel.ts'
 import { call, calling, canRefuse, letter, price as cost } from './distress.ts'
-import { chance, furnace, helper, deckOrder, pairOrder, promiseOrders, living, spotted, type Tactical } from './tactics.ts'
+import { active, distance, chance, furnace, helper, deckOrder, pairOrder, promiseOrders, living, spotted, type Tactical } from './tactics.ts'
 import { pairText, pairThreat } from './spotting.ts'
+import { carried, codas, handovers, kept, lastWord, standText } from './finale.ts'
 import { quarters, whereabouts } from './below.ts'
 import { shoreTip, canShore, failing, ruptureText } from './rupture.ts'
 import { threatText, effect } from './watch.ts'
@@ -73,7 +74,7 @@ export function fieldOrders(t: Tactical) {
         'promise:' + partner.id,
         (kind === 'lift' ? 'Lift ' : 'Give 2 AP to ') + partner.name + (kind === 'pass' ? bestShot(partner) : '') + ' · 1 AP',
         false,
-        promises[kind].effect + ' Once per squad per job.',
+        lastWord(t) ? (kind === 'lift' ? 'Cross the room and get them up at 3 HP. Both of you brace. No dressing needed.' : 'Two more actions, from anywhere in the room.') + ' Once.' : promises[kind].effect + ' Once per squad per job.',
       ),
     )
     .join('')
@@ -100,13 +101,14 @@ export function fieldOrders(t: Tactical) {
     (t.rupture ? (failing(t) ? alert(ruptureText(t)!) : `<div class="waveReadout">${ruptureText(t)}</div>`) : '') +
     (chasing(t) && runText(t) ? (runLeft(t) < 3 && !t.units.some((u) => u.role === 'Adjuster' && u.suppressed) ? alert(runText(t)!) : `<div class="waveReadout">${runText(t)}</div>`) : '') +
     callText(t) +
+    (standText(t) ? `<div class="waveReadout">${standText(t)}</div>` : '') +
     (kitText(t) ? (kitThreat(t) && !kitThreat(t)!.stopped ? alert(kitText(t)!) : `<div class="waveReadout">${kitText(t)}</div>`) : '') +
     (t.pair ? (pairThreat(t)!.stopped ? `<div class="waveReadout">${pairText(t)}</div>` : alert(pairText(t)!)) : '') +
     (d.drum ? alert(t.round % 2 ? 'Drum next round' : 'Drum · brace or lose 2 HP') : '') +
     (a?.hp && !a.suppressed && !a.yielded && v?.hp && v.pos === d.volley && !v.guard
       ? alert(v.name + ' targeted · move, brace or pin ' + a.name)
       : '') +
-    `<div class="fieldorders">${refusal(t)}${guns ? button('salvo', 'Kestrel ×' + d.reserve + ' · −5 hull', false, t.holding ? 'Pin visible Husks and prevent revival this turn. No AP cost.' : 'Once per round. Hit all visible enemies for ' + (d.support ? 3 : 2) + '. No AP cost.') : ''}${canShore(t) ? button('hold', 'Shore up ' + t.rupture!.name.toLowerCase() + ' · 1 AP', false, shoreTip) : ''}${vows}${actions}${deck ? button('deck', deck.name + ' · 1 AP', false, deck.tip) : ''}${d.beacon ? button('relay', 'Rally · free', false, 'Grant everyone one action. Once per battle.') : ''}</div>`
+    `<div class="fieldorders">${refusal(t)}${handovers(t, active(t), (a, b) => distance(a, b, t.field)).map(({ who, by }) => button('carry:' + who.id, 'Send ' + who.name + ' out · 1 AP', false, (by === 'forge' ? 'The stokers' : 'The recruits') + ' carry them. They’re out of the fight, and they come home.')).join('')}${guns ? button('salvo', 'Kestrel ×' + d.reserve + ' · −5 hull', false, t.holding ? 'Pin visible Husks and prevent revival this turn. No AP cost.' : 'Once per round. Hit all visible enemies for ' + (d.support ? 3 : 2) + '. No AP cost.') : ''}${canShore(t) ? button('hold', 'Shore up ' + t.rupture!.name.toLowerCase() + ' · 1 AP', false, shoreTip) : ''}${vows}${actions}${deck ? button('deck', deck.name + ' · 1 AP', false, deck.tip) : ''}${d.beacon ? button('relay', 'Rally · free', false, 'Grant everyone one action. Once per battle.') : ''}</div>`
   )
 }
 const rooms = [
@@ -232,6 +234,7 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
       })
       const crane = coda(g)
       if (crane) frames.push({ act: 12, picture: 'invoices', title: 'The Adjuster', text: crane })
+      frames.push(...codas(g))
       for (const i of boarders(t).filter((i) => m.sorties[i] || t.lost.includes(i))) {
         const partner = m.bonds.flatMap((key) => {
           const pair = key.split(':').map(Number)
@@ -243,6 +246,8 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
           title: name(i) + ' · ' + m.sorties[i] + ' sorties',
           text: t.lost.includes(i)
             ? 'A place left set at the table.'
+            : (carried(g, i) ?? kept(g, i))
+              ? (carried(g, i) ?? kept(g, i))!
             : !partner.some((n) => t.lost.includes(n)) && epitaph(g, i)
               ? epitaph(g, i)!
             : partner.some((n) => t.lost.includes(n))

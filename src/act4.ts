@@ -1,3 +1,4 @@
+import type { Finale } from './finale.ts'
 import type { Beat, Line } from './pages.ts'
 import { profiles } from './roster.ts'
 import type { Tale } from './tale.ts'
@@ -145,8 +146,18 @@ export const voices: Beat[] = [
   ] },
 ]
 
+const Mule = 11
+// A page in the last comic for the first of them to be carried out.
+function thanks(f: Finale | undefined): Line[] {
+  const o = f?.out[0]
+  if (!o) return []
+  return o.who === Mule
+    ? [[Mule, 'QUERY. WHO CARRIED THIS UNIT.'], [Brack, o.by === 'forge' ? 'Three stokers. They’d like a sit down.' : 'Nine recruits. They’d like a sit down.'], [Mule, 'THIS UNIT HAS NOT BEEN CARRIED BEFORE.']]
+    : [[o.who, 'I don’t remember walking out of there.'], [Brack, o.by === 'forge' ? 'You didn’t. Three stokers had you by the coat.' : 'You didn’t. Nine recruits had you, a bit each.'], [o.who, 'What do we owe them?']]
+}
 // The end. Who's in it depends on who's left.
-export const ending = (t: Pick<Tale, 'heart' | 'lost' | 'pods'>): Beat[] => {
+export const ending = (t: Pick<Tale, 'heart' | 'lost' | 'pods'> & Partial<Pick<Tale, 'watch'>>): Beat[] => {
+  const back = thanks(t.watch?.finale)
   const gone = t.lost.map((i): Line => [Juno, profiles[i].name + '.'])
   return [
     { picture: 'starsout', caption: ['The Harvester goes up like a second sun.', 'Every radio in the galaxy goes quiet.', 'Then, one at a time, people start to answer.'] },
@@ -154,6 +165,7 @@ export const ending = (t: Pick<Tale, 'heart' | 'lost' | 'pods'>): Beat[] => {
       { cast: [Juno, Brack], lines: [[Juno, 'I’ve got the list, Captain.'], [Brack, 'Read it out.']] },
       { cast: [Juno, Brack], lines: gone },
     ] satisfies Beat[] : []),
+    ...(back.length ? [{ cast: [back[0][0], Brack], lines: back }] satisfies Beat[] : []),
     t.heart === 'line'
       ? { cast: [munoz, Sira], lines: [
         [munoz, 'She’s out! Backwards, and on fire, but she’s out!'],

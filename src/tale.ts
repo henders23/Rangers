@@ -1,3 +1,4 @@
+import { isOut, prepare, settleFinale } from './finale.ts'
 import { hail, settleHail, upgradeHails } from './distress.ts'
 import { manifest, validManifest, dispatchWatch, detail, record, ink, type Mode, type Manifest } from './watch.ts'
 import { engage, hullLeft, installBattery, type Battle } from './battle.ts'
@@ -531,6 +532,7 @@ export function land(g: Campaign, id: string, going = party(g, id)): Tactical {
     t.detail = detail(watch, id, g.tale!.mission)
     t.detail.quarrel = carried(g, t.units.filter((u) => !u.hostile).map((u) => u.id))
     t.detail.reserve = Math.min(t.holding ? (t.detail.support ? 3 : 2) : 4, Math.floor((g.hull - 1) / 5))
+    prepare(g, t, id)
     if (watch.upgrades.includes(1) || watch.boats.includes(0)) t.meds++
     const tries = g.losses[id] ?? 0
     // A failed raid reveals the sentries' positions. Cap the benefit and never pay for losing.
@@ -623,6 +625,7 @@ export function comeHome(g: Campaign, id: string, won: boolean, from: { battle?:
   if (from.tactical) fileReport(g, from.tactical, won)
   if (from.tactical) settleHail(g, from.tactical, id, won)
   if (t.watch) record(g, id, m.title, won, from.battle, from.tactical)
+  settleFinale(g, from.tactical, id, won)
   g.day++
   for (const [i, u] of g.roster.members.entries()) {
     u.rank = Math.min(3, eligible(u))
@@ -646,7 +649,7 @@ export function comeHome(g: Campaign, id: string, won: boolean, from: { battle?:
     if (side[id]?.personal) t.keepsakes.push(side[id].who)
     signOn(g)
     // The door shut behind whoever was still standing.
-    if (id === 'tale-stand') t.lost = from.tactical?.units.filter((u) => !u.hostile && !u.hp && u.id !== Brack).map((u) => u.id) ?? []
+    if (id === 'tale-stand') t.lost = from.tactical?.units.filter((u) => !u.hostile && !u.hp && u.id !== Brack && !isOut(from.tactical, u.id)).map((u) => u.id) ?? []
   } else {
     g.losses[id] = Math.min(3, (g.losses[id] ?? 0) + 1)
     if (onStory) g.hull = news.hull = Math.max(g.hull, t.watch?.mode === 'Coyote' ? 45 : 70)

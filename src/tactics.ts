@@ -1,3 +1,4 @@
+import { handOver, handovers, lastWord, stock } from './finale.ts'
 import { remember, bondKey, type Detail } from './watch.ts'
 import { callFor, sideJobs } from './sidejobs.ts'
 import { calling, canRefuse, soonest, wired } from './distress.ts'
@@ -619,7 +620,7 @@ function surrender(t: Tactical, e: Unit) {
 }
 const flesh = (e: Unit) => e.body === 'human' || e.body === 'veyri'
 const talked = (t: Tactical, e: Unit) => e.suppressed && (flesh(e) ? !t.executed && e.hp <= e.max * 0.75 && !e.leader && !(t.elusive && e.role === adjuster) : true)
-const fallen = (t: Tactical, u: Unit, w: Unit) => !w.hostile && !w.hp && distance(u.pos, w.pos, t.field) <= 2 && !t.units.some((x) => x.hp && x.pos === w.pos)
+const fallen = (t: Tactical, u: Unit, w: Unit) => !w.hostile && !w.hp && !w.gone && distance(u.pos, w.pos, t.field) <= 2 && !t.units.some((x) => x.hp && x.pos === w.pos)
 // The last tile Ossa stands on, and how she's getting there.
 function charge(t: Tactical, u: Unit, e: Unit) {
   const beside = (p: number) => distance(p, e.pos, t.field) === 1 && passable(t.field, p, e.pos)
@@ -1007,7 +1008,7 @@ export function finish(t: Tactical) {
 
 export function act(
   t: Tactical,
-  cmd: 'refuse' | 'hold' | 'promise' | 'salvo' | 'pair' | 'relay' | 'deck' | 'ace' | 'aid' | 'exploit' | 'take' | 'execute' | 'grenade' | 'suppress' | 'melee' | 'open' | 'break' | 'move' | 'shoot' | 'guard' | 'heal' | 'secure' | 'watch',
+  cmd: 'carry' | 'refuse' | 'hold' | 'promise' | 'salvo' | 'pair' | 'relay' | 'deck' | 'ace' | 'aid' | 'exploit' | 'take' | 'execute' | 'grenade' | 'suppress' | 'melee' | 'open' | 'break' | 'move' | 'shoot' | 'guard' | 'heal' | 'secure' | 'watch',
   v = 0,
   random = Math.random,
 ) {
@@ -1017,10 +1018,19 @@ export function act(
   if(cmd==='promise'&&t.detail){
     const move=promiseOrders(t).find(p=>p.partner.id===v)
     if(!move)return
-    const {partner,kind}=move
-    t.detail.saved={from:u.id,to:v,kind}
+    const {partner,kind,beside}=move
+    const last=lastWord(t)
+    if(last)t.detail.stand!.kept={from:u.id,to:v,kind}
+    else t.detail.saved={from:u.id,to:v,kind}
     if(kind==='lift'){
-      t.meds--
+      if(!last)t.meds--
+      if(beside!==undefined&&beside!==u.pos){
+        for(const to of paths(t,u,6).get(beside)??[]){
+          t.cues.push({kind:'step',actor:t.selected,from:u.pos,to})
+          u.pos=to
+        }
+      }
+      if(last)u.guard=true
       partner.hp=Math.min(3,partner.max)
       partner.ap=0
       partner.guard=true
@@ -1030,6 +1040,11 @@ export function act(
       partner.ap+=2
       t.log=u.name+' gave '+partner.name+' two more actions.'
     }
+    u.support++
+  }else if(cmd==='carry'){
+    const hand=handovers(t,u,(a,b)=>distance(a,b,t.field)).find(h=>h.who.id===v)
+    if(!hand)return
+    handOver(t,hand.who,hand.by)
     u.support++
   }else if(cmd==='salvo'&&t.detail?.barrage&&t.detail.reserve>0&&t.detail.round!==t.round){
     const d=t.detail
@@ -1659,6 +1674,7 @@ export function endTurn(t: Tactical, random = Math.random) {
   }
   if (t.rupture && t.round >= t.rupture.by && !result(t) && startRupture(t)) t.log += '  ·  ' + t.rupture.name + ' are giving way.'
   t.round++
+  stock(t)
   if (d) {
     d.attacker = d.mark = -1
     // Machines have their own way of doing this.
@@ -1820,10 +1836,20 @@ export function deckOrder(t: Tactical) {
 // One promise per sortie, shared across the squad. A revive cannot stack two people on one tile.
 export function promiseOrders(t:Tactical){
   const d=t.detail,u=active(t)
-  if(!d||d.saved||!u?.hp||!u.ap||u.hostile||result(t))return []
-  return t.units.flatMap<{partner:Unit;kind:'lift'|'pass'}>(partner=>{
-    if(partner.hostile||partner===u||!visible(t,u.pos,partner.pos))return []
+  const last=lastWord(t)
+  if(!d||((d.saved||d.stand?.kept)&&!last)||!u?.hp||!u.ap||u.hostile||result(t))return []
+  return t.units.flatMap<{partner:Unit;kind:'lift'|'pass';beside?:number}>(partner=>{
+    if(partner.hostile||partner===u||partner.gone||(!last&&!visible(t,u.pos,partner.pos)))return []
     const kind=d.promises[bondKey(u.id,partner.id)]
+    if(last){
+      if(kind==='pass'&&partner.hp)return [{partner,kind}]
+      // The rescuer ends up next to them, so there has to be somewhere to stand.
+      if(kind!=='lift'||partner.hp||t.units.some(x=>x.hp&&x.pos===partner.pos))return []
+      const ways=paths(t,u,6)
+      const beside=distance(u.pos,partner.pos,t.field)<=2?u.pos:[1,-1,fieldWidth,-fieldWidth].map(n=>partner.pos+n)
+        .filter(p=>ways.has(p)&&distance(p,partner.pos,t.field)===1).sort((a,b)=>ways.get(a)!.length-ways.get(b)!.length)[0]
+      return beside===undefined?[]:[{partner,kind:'lift' as const,beside}]
+    }
     if(kind==='lift'&&t.meds>0&&fallen(t,u,partner))return [{partner,kind}]
     if(kind==='pass'&&partner.hp&&distance(u.pos,partner.pos,t.field)<=4)return [{partner,kind}]
     return []

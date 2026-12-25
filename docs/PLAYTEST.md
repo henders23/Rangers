@@ -120,3 +120,13 @@ For a repeat check, run `npm run duel` followed by `python scripts/check-duel.py
 4. Come back with the hull under 60, then have it mended. The hole should go.
 5. Lose somebody to the brig. Their bunk should be empty, with their things still on the shelf.
 6. From there, find the next mission without help.
+
+### The last room
+
+1. Reach the choice in Mission 12. It should list whoever is coming before you pick, and list nothing if nobody is.
+2. Hold the room with nobody behind you. It should be hard and still feel possible.
+3. With the stokers or recruits safe, let somebody fall and send them out. Note whether you'd rather have got them up again.
+4. With a promise made, wait for round 5 with one of the pair down. See whether you spot the order without being told.
+5. Compare a run where you paid Crane with one where you never settled it.
+6. Win with everybody behind you. Note whether it felt earned or too easy.
+7. After each ending, read the logbook to the last page. Anything there you didn't do is a bug.

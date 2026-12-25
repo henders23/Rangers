@@ -11,6 +11,7 @@ import { arrive, answer, rescue as evacuate, escort, outfit, release } from './c
 import { shipbook, exportBook, fieldOrders, extraOrders } from './shipbook.ts'
 import './shipbook.css'
 import './below.css'
+import { voices } from './finale.ts'
 import { mountBridge } from './duel/bridge.ts'
 import { onClock, pace } from './duel/combat.ts'
 import { installBattery, gunOrder, projectBattery, priority, stations as stationNames } from './battle.ts'
@@ -1081,6 +1082,7 @@ function onAir() {
       }
       if (d.barrage && d.support && tactical.round === 1)
         interrupt(airwaves, ['gunner', 'Kestrel 9', 'We remember the tow, Captain. Give us a target.'])
+      for (const [key, who, line] of voices(tactical)) interrupt(airwaves, [key, who, line])
       if (d.drum && tactical.round === 2) interrupt(airwaves, ['drum', 0, 'Brace before it hits. Or cut those speakers.'])
     }
     if (tactical.stop && tactical.units.some((u) => u.role === adjuster && !u.inbound && u.hp)) interrupt(airwaves, ['crane', g.rival.met ? 'Crane' : 'The woman in the grey coat', tactical.stop])
@@ -2106,7 +2108,7 @@ function command(id: string) {
     if (cmd === 'finish') wrap(tactical)
     if (cmd === 'end') endTurn(tactical, tutor ? evenOdds : undefined)
     if (
-      cmd === 'refuse' || cmd === 'hold' || cmd === 'promise' || cmd === 'salvo'||cmd === 'pair' || cmd==='deck'||cmd==='relay'||
+      cmd === 'refuse' || cmd === 'carry' || cmd === 'hold' || cmd === 'promise' || cmd === 'salvo'||cmd === 'pair' || cmd==='deck'||cmd==='relay'||
       cmd === 'take' ||
       cmd === 'execute' ||
       cmd === 'open' ||

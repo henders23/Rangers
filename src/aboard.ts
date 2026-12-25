@@ -1,3 +1,4 @@
+import { promised } from './finale.ts'
 import { hailTip } from './distress.ts'
 import { maxHull, type Campaign } from './campaign.ts'
 import { ransom } from './conduct.ts'
@@ -111,7 +112,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
   function hard() {
     const { title, picture, text, plea } = chapter.hard!, { options } = decisions[t.mission]
     return page('offer', shot(image(picture), head(title) + cap(text, 'low'), 'big') + frame(plea) +
-      `<div class="ideas n${Object.keys(options).length}">${Object.keys(options).map((id) => `<article class="sheeted choice"><p>${id==='stayed'?'Pick a docking order. Up to 80 hull. 600 CR':options[id].terms.join('. ')}.</p>${btn('t-box:' + id, options[id].label, 'go')}</article>`).join('')}</div>`, false)
+      `<div class="ideas n${Object.keys(options).length}">${Object.keys(options).map((id) => `<article class="sheeted choice"><p>${id==='stayed'?'Pick a docking order. Up to 80 hull. 600 CR':[...options[id].terms, ...(id === 'line' ? promised(g) : [])].join('. ')}.</p>${btn('t-box:' + id, options[id].label, 'go')}</article>`).join('')}</div>`, false)
   }
   function box() {
     return page('offer', shot(image('scene-ledger'), head('Unread, please') + cap('The broker’s on the line. “I’ll take it unread, Captain. That’s rather the point of it.”', 'low'), 'big') + frame([Juno, 'I can have it open in ten minutes. I’m only saying.']) +

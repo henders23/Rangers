@@ -105,5 +105,9 @@ for (let seed = 1; seed <= Number(process.argv[2] || 4); seed++) {
     'call',
     ...['forge', 'hall'].map((id) => t.watch!.hails?.[id]?.how),
     Object.values(t.watch!.hails!).every((h) => h.told),
+    'out',
+    t.watch!.finale?.out.length ?? 0,
+    'kept',
+    !!t.watch!.finale?.kept,
   )
 }

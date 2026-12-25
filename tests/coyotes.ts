@@ -1,3 +1,4 @@
+import { handovers } from '../src/finale.ts'
 import { begin } from '../src/wing.ts'
 import { aim, canDodge, evade, focus, gunOrder, locking, outcome, step, type Battle } from '../src/battle.ts'
 import { pairThreat } from '../src/spotting.ts'
@@ -78,6 +79,11 @@ export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork 
       const promise = teamwork && promiseOrders(t).find(p => p.kind === 'lift' || (!p.partner.ap && foes.some(v => chance(t, p.partner, v) >= 45)))
       if (promise) {
         act(t, 'promise', promise.partner.id, random)
+        continue
+      }
+      const hand = teamwork && handovers(t, u, (a, b) => distance(a, b, t.field))[0]
+      if (hand) {
+        act(t, 'carry', hand.who.id, random)
         continue
       }
       const combo = teamwork && pairOrder(t)

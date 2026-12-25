@@ -1,3 +1,4 @@
+import { isOut, validFinale, type Finale, type Stand } from './finale.ts'
 import type { PromiseKind } from './offwatch.ts'
 import { validHails, type Hails } from './distress.ts'
 import { validMemory, validParley, type Memory, type Parley } from './crane.ts'
@@ -43,7 +44,8 @@ export const manifest = (seed: number, mode: Mode) => ({
   rescuedBy: [] as number[],
   sorties: Array<number>(15).fill(0),
 })
-export type Manifest = ReturnType<typeof manifest>
+// Who was carried out of the last room, and who kept their word in it. Only there once it's happened.
+export type Manifest = ReturnType<typeof manifest> & { finale?: Finale }
 export function validManifest(m: Manifest) {
   const int = (x: number) => Number.isSafeInteger(x) && x >= 0
   const list = (a: number[], limit: number) => Array.isArray(a) && a.every((x) => int(x) && x < limit)
@@ -69,6 +71,7 @@ export function validManifest(m: Manifest) {
     validMemory(m.crane) &&
     validParley(m.parley) &&
     validHails(m.hails) &&
+    validFinale(m.finale) &&
     Array.isArray(m.bonds) &&
     m.bonds.every((x) => typeof x === 'string' && /^\d+:\d+$/.test(x) && list(x.split(':').map(Number), 15)) &&
     (m.promises === undefined ||
@@ -279,6 +282,7 @@ export function detail(m: Manifest, id: string, mission: number) {
     mission,
     bonds: [...m.bonds],
     promises: { ...m.promises },
+    stand: undefined as Stand | undefined,
     quarrel: undefined as Quarrel | undefined,
     saved: undefined as { from: number; to: number; kind: PromiseKind } | undefined,
     helped: [] as string[],
@@ -290,13 +294,15 @@ export function detail(m: Manifest, id: string, mission: number) {
     heatUntil: 3,
     drum: id === 'tale-hall',
     barrage: id === 'tale-heart' || id === 'tale-stand',
-    support: m.rescued >= 6 || m.boats.includes(2),
+    support: helped(m),
     volley: 0,
     spent: 0,
     round: 0,
     reserve: 0,
   }
 }
+// Enough people off Redline-9, or the signal boat, and there's a third gun.
+export const helped = (m: Manifest) => m.rescued >= 6 || m.boats.includes(2)
 export type Detail = ReturnType<typeof detail>
 export function remember(t: Tactical, u: Unit, v: Unit) {
   const d = t.detail
@@ -363,7 +369,7 @@ export function record(g: Campaign, id: string, title: string, won: boolean, b?:
     }
     for (const key of t.detail.bonds) {
       const [a, b] = key.split(':').map(Number)
-      const fallen = down.find((u) => u.id === a || u.id === b)
+      const fallen = down.find((u) => (u.id === a || u.id === b) && !isOut(t, u.id))
       const other = fallen && team.find((u) => u.hp && u.id === (fallen.id === a ? b : a))
       if (fallen && other) {
         const gone = id === 'tale-stand' && won

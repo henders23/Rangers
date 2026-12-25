@@ -118,6 +118,28 @@ Status, item 8, second part: a fix for Coyote, and a call from the War-Hall in M
 
 **9. Make the finale belong to this crew.** First map the existing choices and endings. Use rescued allies to open a route and a past rival decision to change the cost of holding it. Let a surviving pair spend their promise at a decisive moment under player control. Provide a viable unsupported route. Give each outcome a short illustrated coda drawn from the log. Integrate items 5, 7 and 8 only when their outcomes are stable. Test runs with every ally absent and every ally present.
 
+Status, item 9: first part built, in `src/finale.ts`.
+
+- What was already there: Mission 12 asks one question. Burning the ship sends everybody home without it. Holding the room is a six-round fight that keeps it, and anybody down at the end is lost, except Brack. Earlier choices already changed the medkits (the pods), the number of volleys (Redline-9 or the signal boat) and the logbook's page about Crane.
+- Problem: the people you'd rescued and the pairs you'd built made no difference in the last room.
+- Back way out: the stokers and the recruits, if you got them out, can each carry one fallen Ranger to safety. It takes one action from somebody within two tiles. That Ranger leaves the fight and isn't lost. Brack can't be carried.
+- Crane: paid, there's one more volley in the last round. In a cell, the guards aim 10 worse. Met but never settled, the third volley is gone if you'd earned one. Dead, or never met, nothing changes.
+- The last promise: in rounds 5 and 6 one pair can keep their promise from anywhere in the room, even if the squad has already used one. Going back crosses the room, needs no medkit and braces both of them.
+- Nobody behind you: the fight is exactly as it was. The choice page lists whoever is coming before you commit.
+- Codas: the logbook ends with a page each for Redline-9, the stokers and the recruits, whichever ending you took. Anybody carried out, or in the last promise, gets their own line. The last comic has a new page if somebody was carried.
+- Two versions were thrown out. An extra volley from Crane at the start made things worse, because fallen guards then got up together. Taking away one of the ship's own two volleys cost Coyote about half its wins.
+- Simulated stands, 60 each, using team orders. Wins, then wins with nobody lost:
+
+| Behind you | Story | Captain | Coyote |
+|---|---|---|---|
+| Nobody | 60, 24 | 60, 1 | 56, 3 |
+| Stokers and recruits | 60, 31 | 60, 24 | 52, 8 |
+| Crane paid | 60, 39 | 60, 22 | 60, 10 |
+| Crane in a cell | 60, 29 | 60, 2 | 60, 4 |
+| Both crews, Crane paid, third volley, promises | 60, 57 | 60, 60 | 60, 58 |
+
+- Uncertainty: nobody has played it by hand. The simulated squad fires volleys as soon as it can and hands people over at once, which on Coyote can leave too few to hold the room. With everything behind you it may be too easy. Crane in a cell may be too small to notice. The codas reuse existing art.
+
 **10. Earn a second campaign.** After a completed ending, offer a separate save with an alternate opening squad, one remixed objective and a veteran commander. Explain what carries over before confirmation. Preserve the original ending and log. Keep permanent death optional and defer it until replacement crew and story fallbacks are proven. Test cancellation, interrupted writes, old saves, returning to the original run and completing both routes. Depends on the finale and save review.
 
 ## Review after each playable change
