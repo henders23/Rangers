@@ -8,7 +8,9 @@ import * as T from 'three'
 import { Parts, figure, joint } from './miniatures.ts'
 import { fill, muster, outline } from './soldier.ts'
 import { join, tileX, tileZ, sequence, pose } from './playback.ts'
-import { Stains } from './actionCamera.ts'
+import { rigId } from './opposition.ts'
+import { flesh } from './particles.ts'
+import { Gunfire, Stains } from './actionCamera.ts'
 import { adrift, active, cells, distance, living, moves, spotted, type Tactical } from './tactics.ts'
 import type { Ship } from './campaign.ts'
 import { drift, smooth, type Drift } from './soldierMotion.ts'
@@ -183,9 +185,9 @@ function buildDeck(
   b.update(true)
 }
 
-type Shot = Extract<Tactical['cues'][number], { kind: 'fire' }>
 export class Interior {
   private floor = new Parts(2600)
+  private shots = new Gunfire()
   private blast = new BlastFX()
   private surround = new Surround()
   private arcs = new ArcFX()
@@ -206,7 +208,7 @@ export class Interior {
   private live = false
   private style: DeckStyle = 'vanguard'
   get flash() {
-    return this.blast.visible ? this.blast.flash : undefined
+    return this.blast.visible ? this.blast.flash : this.shots.visible ? this.shots.flash : undefined
   }
   // Bodies keep the direction in which they fell.
   private poses(t: Tactical, track: ReturnType<typeof sequence>, time: number) {
@@ -253,6 +255,7 @@ export class Interior {
     })
   }
   film(t: Tactical, light: boolean, sightlines?: Set<number>) {
+    this.shots.visible = false
     this.surround.visible = false
     fill.value = 0.1
     outline.value = 0
@@ -296,7 +299,7 @@ export class Interior {
       if (!(now - this.start < this.track.duration)) this.start = now
       this.track = track
     }
-    if (!this.blast.parent) this.floor.group.add(this.surround, this.stains, this.blast, this.arcs)
+    if (!this.blast.parent) this.floor.group.add(this.surround, this.stains, this.blast, this.arcs, this.shots)
     if (!parent.children.includes(this.floor.group)) parent.add(this.floor.group, this.units.group)
     if (t.field) buildField(this.floor, t, light, false, undefined, this.owner)
     else if (t.terrain >= 0) landscape(this.floor, t, light)
@@ -312,13 +315,7 @@ export class Interior {
   get remaining() {
     return Math.max(0, this.start + this.track.duration - performance.now())
   }
-  paint(
-    now: number,
-    animate: boolean,
-    reset = false,
-    fire?: (muzzle: T.Vector3, cue: Shot, id: number) => void,
-    land?: (cue: Shot) => void,
-  ) {
+  paint(now: number, animate: boolean, reset = false, land?: (cue: Extract<Tactical['cues'][number], { kind: 'fire' }>) => void) {
     const t = this.scene!
     const time = animate ? now - this.start : this.track.duration
     const moving = animate && time < this.track.duration
@@ -328,18 +325,15 @@ export class Interior {
       return false
     }
     if (!reset && moving && now - this.last < 5) return false
-    if (animate && fire)
-      for (const { cue, start, length } of this.track.clips) {
-        const release = start + length * 0.29
-        const when = this.start + release
-        if (cue.kind === 'fire' && cue.attack !== 'melee' && this.last < when && now >= when) {
-          // Sample the actual barrel at release even if a frame missed the flash.
-          const muzzle = this.actors[cue.actor](pose(t, cue.actor, this.track, release), now * 0.003, t.selected)
-          fire(muzzle.getWorldPosition(new T.Vector3()), cue, t.units[cue.actor].id)
-        }
+    if (animate && land) {
+      for (const {cue, start, length} of this.track.clips) {
         const contact = this.start + start + length * 0.47
-        if (land && cue.kind === 'fire' && this.last < contact && now >= contact) land(cue)
+        if (cue.kind === 'fire' && this.last < contact && now >= contact) land(cue)
       }
+    }
+    // Use the same resolved cue as the close-up, at the unchanged tactical tempo.
+    this.shots.visible = false
+    const clip = moving && this.track.clips.find(c => c.cue.kind === 'fire' && time >= c.start && time < c.start + c.length)
     this.arcs.paint(t, animate ? now : 0)
     this.blast.paint(t, this.track, time)
     this.live = moving
@@ -348,9 +342,14 @@ export class Interior {
     this.last = now
     this.walkers.clear()
     poses.forEach((p, i) => p.walking ? this.walkers.set(i, { x: p.x, y: p.y, z: p.z }) : 0)
-    this.actors.forEach((place, i) =>
-      place(poses[i], animate ? now * 0.003 : 0, t.selected),
-    )
+    this.actors.forEach((place, i) => {
+      const barrel = place(poses[i], animate ? now * 0.003 : 0, t.selected)
+      if (!clip || clip.cue.kind !== 'fire' || clip.cue.actor !== i) return
+      const shooter = t.units[i], target = t.units[clip.cue.target]
+      const muzzle = barrel.getWorldPosition(new T.Vector3())
+      this.shots.visible = true
+      this.shots.paint(clip.cue, (time - clip.start) / clip.length, shooter.hostile, muzzle, rigId(shooter), t.field, flesh(target.body))
+    })
     this.units.update(reset)
     return true
   }

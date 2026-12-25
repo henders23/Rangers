@@ -154,7 +154,7 @@
 .sbpages img {
   object-fit: cover;
   object-position: 50% 32%;
-  height: 36vh;
+  aspect-ratio: 16 / 9;
   width: 100%;
 }
 .sbpages b {
@@ -214,7 +214,7 @@
     print-color-adjust: exact;
   }
   .sbpages img {
-    height: 85mm;
+    height: auto;
   }
 }
 #ui .shipbook button small {

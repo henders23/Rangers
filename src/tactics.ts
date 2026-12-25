@@ -937,15 +937,16 @@ function shoot(
   const cover = -(factors(t, u, meant).find(([k]) => k === 'In cover')?.[1] ?? 0)
   const breach = attack === 'melee' && !u.hostile ? (meant.suppressed ? 2 : 0) + (t.rally ? 2 : 0) + (meant.marked ? 2 : 0) : 0
   const raw = attack === 'melee' ? meleePower(u) + breach : pin || shotDamage(t, u, meant) * (attack === 'sure' ? 2 : 1)
-  const dmg = soak(v, guard || (v.ward && u.hostile) ? Math.ceil(raw / 2) : raw)
+  const before = v.hp
+  const dmg = guard || (v.ward && u.hostile) ? Math.ceil(raw / 2) : raw
   const struck = landing(hit, attack !== 'melee' && ((v === meant && !pin && plated(t, u, v)) || soak(v, raw) < raw), roll, odds, cover)
   if (!u.hostile && attack !== 'suppress') u.unseen = false
   if (attack !== 'melee') noise(t, u)
   if (!u.hostile && !attack && distance(u.pos, v.pos, t.field) > 6) t.habits.long++
   if (hit) {
     if (!u.hostile && meant.marked) meant.marked = false
-    if (v.role === 'Loader') v.soaked++
     injure(t, u, v, dmg)
+    if (v.role === 'Loader') v.soaked++
     if (v.role === adjuster && t.crane && !u.hostile && dmg) t.crane.hurt = { how: attack === 'melee' ? 'melee' : 'shot', who: u.id }
     // A duelist finishes the stroke with the blade up.
     if (attack === 'melee' && u.role === 'Duelist' && !v.hp) u.guard = true
@@ -953,6 +954,7 @@ function shoot(
     // Somebody told them about you, and somebody else sold them a knife.
     if (attack === 'melee' && !u.hostile && t.wise === 'melee' && v.hostile && v.body !== 'drone') u.hp = Math.max(1, u.hp - 2)
   }
+  const dealt = before - v.hp
   if (attack === 'suppress') v.suppressed = true
   // Everybody on a steel deck hears gunfire.
   if (t.field) for (const e of living(t, true)) if (distance(e.pos, u.pos, t.field) <= earshot) e.alert = true
@@ -967,7 +969,7 @@ function shoot(
     hit,
     down: !v.hp,
     struck,
-    dealt: hit ? dmg : 0,
+    dealt,
   })
   // A magazine change is a presentation event. The next order, damage
   // rolls and AP costs are independent of animation and camera settings.
@@ -976,9 +978,11 @@ function shoot(
     if (u.volleys % 3 === 0 && !result(t) && living(t, !u.hostile).length)
       t.cues.push({ kind: 'reload', actor: t.units.indexOf(u), from: u.pos, to: v.pos })
   }
-  if (attack === 'suppress') return v.name + (v.hp ? ' pinned for one turn · −35 aim' : ' cut down') + (pin ? ' · −' + pin + ' HP' : '')
-  if (attack === 'melee') return u.name + ' struck ' + v.name + ' −' + dmg
-  return (guard ? guard.name + ' stepped in · ' : '') + (hit ? u.name + ' → ' + v.name + ' −' + dmg : u.name + ' missed')
+  if (attack === 'suppress') return v.name + (v.hp ? ' pinned for one turn · −35 aim' : ' cut down') + (pin ? ' · −' + dealt + ' HP' : '')
+  if (hit && !dealt) return v.name + ' held on · ' + v.hp + ' HP'
+  if (attack === 'melee') return u.name + ' struck ' + v.name + ' −' + dealt
+  if (struck === 'cover') return u.name + ' hit cover · ' + v.name + ' unharmed'
+  return (guard ? guard.name + ' stepped in · ' : '') + (hit ? u.name + ' → ' + v.name + ' −' + dealt : u.name + ' missed')
 }
 // Hurt soldiers who have lost touch with their leader throw down their weapons.
 // Suppressing a leader breaks that link as surely as killing them.
@@ -1348,9 +1352,11 @@ function fireOnMark(t: Tactical, events: string[]) {
     events.push(p.stopped + '. No shot')
     return
   }
+  const before = p.mark.hp, plated = soak(p.mark, p.damage) < p.damage
   injure(t, p.gun, p.mark, p.damage)
-  t.cues.push({ kind: 'fire', actor: t.units.indexOf(p.gun), from: p.gun.pos, to: p.mark.pos, target: t.units.indexOf(p.mark), hit: true, down: !p.mark.hp, struck: 'body', dealt: p.damage })
-  events.push(p.gun.name + ' fired on the mark · ' + p.mark.name + ' −' + p.damage)
+  const dealt = before - p.mark.hp
+  t.cues.push({ kind: 'fire', actor: t.units.indexOf(p.gun), from: p.gun.pos, to: p.mark.pos, target: t.units.indexOf(p.mark), hit: true, down: !p.mark.hp, struck: plated ? 'plate' : 'body', dealt })
+  events.push(p.gun.name + ' fired on the mark · ' + p.mark.name + ' −' + dealt)
   return p.gun
 }
 

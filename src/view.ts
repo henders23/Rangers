@@ -1,6 +1,6 @@
 import { heightAt } from './battlefield.ts'
 import { Closeup, inset, type Panel } from './closeup.ts'
-import { weapons } from './soldierMotion.ts'
+import { rigId } from './opposition.ts'
 import { Gunfire, ActionCamera } from './actionCamera.ts'
 import { TacticalCamera } from './tacticalCamera.ts'
 import { luminous } from './effects.ts'
@@ -263,33 +263,6 @@ export function bridge() {
   vessel('vanguard', 0.055, 0.035, yaw)
   resize()
 }
-// Project shot endpoints to the screen. A beam can fade without redrawing the fleet.
-function streak(a: T.Vector3, b: T.Vector3, color: number) {
-  const camera = mode === 'deck' ? widened() : perspective
-  camera.updateMatrixWorld()
-  const bounds = canvas.getBoundingClientRect()
-  const screen = (v: T.Vector3) => {
-    const p = v.project(camera)
-    return new T.Vector2(
-      bounds.x + ((p.x + 1) * bounds.width) / 2,
-      bounds.y + ((1 - p.y) * bounds.height) / 2,
-    )
-  }
-  const start = screen(a),
-    delta = screen(b).sub(start)
-  const line = document.createElement('div')
-  line.className = 'beam'
-  Object.assign(line.style, {
-    color: '#' + color.toString(16).padStart(6, '0'),
-    left: start.x + 'px',
-    top: start.y + 'px',
-    width: delta.length() + 'px',
-    transform: 'rotate(' + delta.angle() + 'rad)',
-  })
-  canvas.after(line)
-  setTimeout(() => line.remove(), 500)
-}
-
 // The same words the action camera uses, over whoever it happened to.
 function landed(cue: Extract<Tactical['cues'][number], { kind: 'fire' }>) {
   const field = deckCamera.field, bounds = canvas.getBoundingClientRect()
@@ -367,7 +340,7 @@ export function drawAction(t: Tactical, action: ActionCamera, time: number) {
   if (!sample) return
   const muzzle = interior.closeup(t, action.track, time, sample.cue.actor)
   gunfire.visible = sample.cue.kind === 'fire'
-  if (sample.cue.kind === 'fire') gunfire.paint(sample.cue, sample.u, sample.enemy, muzzle, t.units[sample.cue.actor].id, t.field, flesh(t.units[sample.cue.target].body))
+  if (sample.cue.kind === 'fire') gunfire.paint(sample.cue, sample.u, sample.enemy, muzzle, rigId(t.units[sample.cue.actor]), t.field, flesh(t.units[sample.cue.target].body))
   lampAt(sample.cue.kind === 'fire' ? gunfire.flash : interior.flash)
   weather.paint(action.camera.position, time / 1000)
   focus.a.value.copy(sample.subject)
@@ -463,15 +436,7 @@ addEventListener('resize', resize)
 const motion = matchMedia('(prefers-reduced-motion: no-preference)')
 export function draw(now: number) {
   if (mode === 'deck') {
-    dirty =
-      interior.paint(now, animated(), false, (muzzle, { to, hit, struck }, id) => {
-        const field = deckCamera.field
-        const target = new T.Vector3(tileX(to, field), heightAt(field, to) + (hit || struck === 'cover' ? 0.47 : 0.95), tileZ(to, field))
-        // Stops at the cover, lands on them, or carries on past.
-        const way = target.clone().sub(muzzle).setY(0).normalize()
-        if (!hit) target.addScaledVector(way, struck === 'cover' ? -0.55 : 1.1)
-        streak(muzzle, target, weapons[id]?.color ?? 0xff7955)
-      }, landed) || dirty
+    dirty = interior.paint(now, animated(), false, landed) || dirty
     lampAt(interior.flash)
   }
   if (!dirty) return

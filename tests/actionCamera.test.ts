@@ -112,3 +112,18 @@ test('3D fire effects originate at the weapon and the same actors can return to 
   assert.equal(stage.children.length, 2)
   assert.equal(interior.remaining, 0)
 })
+test('quick camera renders contact once and clears it on return to still play', () => {
+  const t = deploy(false, false)
+  const stage = new T.Group(), interior = new Interior()
+  interior.mount(stage, t, 'vanguard', false, true)
+  const hp = t.units[5].hp
+  t.cues.push({ kind: 'fire', actor: 2, target: 5, from: 40, to: 46, hit: true, down: false })
+  interior.mount(stage, t, 'vanguard', false, true)
+  const start = performance.now() + interior.remaining - 460
+  interior.paint(start + 220, true, true)
+  assert.ok(interior.flash?.power)
+  interior.paint(start + 221, false, true)
+  assert.equal(interior.flash, undefined)
+  assert.equal(t.units[5].hp, hp)
+  assert.equal(t.cues.length, 0)
+})

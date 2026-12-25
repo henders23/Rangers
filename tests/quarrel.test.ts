@@ -123,3 +123,15 @@ test('every member of the crew can argue for every other without a gap in the li
     assert.doesNotMatch([...plea(q), ...afterwards(q)].join(' '), /[{}]|undefined/)
   }
 })
+
+test('quiet rescue never invents an argument with Brack', () => {
+  const g = taken()
+  g.credits = 500
+  outfit(g, 'ransom', 0)
+  winFirst(g)
+  const q = reunion(g)!
+  assert.equal(q.word, '')
+  assert.match(afterwards(q).join(' '), /before I got to say it/)
+  assert.doesNotMatch(epitaph(g, 1)!, /argument/)
+  assert.match(epitaph(g, 2)!, /speech/)
+})

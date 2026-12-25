@@ -26,6 +26,7 @@ test('a miss says whether cover stopped it, and only when it really did', () => 
   t.cover = [12]
   const odds = chance(t, t.units[0], t.units[3]) / 100
   act(t, 'shoot', 3, () => odds + 0.01)
+  assert.match(t.log, /hit cover/)
   assert.deepEqual([last(t).hit, last(t).struck, verdict(last(t))], [false, 'cover', 'Hit cover'])
   act(t, 'shoot', 3, () => 0.999)
   assert.equal(verdict(last(t)), 'Miss')
@@ -78,4 +79,28 @@ test('the camera has three settings, and somebody who turned it off keeps it off
   }
   assert.deepEqual(seen, ['Key moments', 'Off', 'Every shot', 'Key moments'])
   assert.equal(cameraMode(parseOptions('{"cinema":false}')), 'Off')
+})
+
+test('a shot reports only HP removed and respects a last chance', () => {
+  for (const devoted of [true, false]) {
+    const t = lane(), foe = t.units[3]
+    foe.hp = 1
+    foe.devoted = devoted
+    act(t, 'shoot', 3, () => 0)
+    assert.equal(last(t).dealt, devoted ? 0 : 1)
+    assert.equal(last(t).down, !devoted)
+    if (devoted) assert.equal(verdict(last(t)), 'Held on')
+  }
+})
+
+test('Loader plating absorbs damage once on each of the first two hits', () => {
+  const t = lane()
+  t.units[3].role = 'Loader'
+  const hits = []
+  for (let n = 0; n < 3; n++) {
+    act(t, 'shoot', 3, () => 0)
+    hits.push(last(t).dealt!)
+  }
+  assert.equal(hits[0], hits[1])
+  assert.equal(hits[1], hits[2] - 1)
 })

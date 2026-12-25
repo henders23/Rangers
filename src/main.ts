@@ -1188,7 +1188,6 @@ function playFilm(now: number) {
   const sfx = g.tale && shot.outcome
     ? (cue.kind === 'blast' ? (cue.grenade ? 'KRAK!' : 'THOOM!')
       : cue.kind === 'fire' && cue.attack === 'melee' && cue.down ? 'SLAM!'
-      : cue.kind === 'fire' && cue.attack === 'suppress' ? 'BRRRT!'
       : shot.outcome)
     : shot.outcome
   hud.querySelector('strong')!.textContent = sfx

@@ -64,6 +64,15 @@ export function heardOut(g: Campaign) {
 const pleas: Record<number, [string, string]> = {
   1: ['You have a list of repairs. {gone} is not on it.', 'I ran from Palisade. I know what it sounds like when you call it a plan.'],
   2: ['I’ve got {gone}’s bed made up. I’d like to need it.', 'I’m not asking as the medic.'],
+  5: ['I am still guarding two bunks. One is empty.', 'I have received no order to stop guarding {gone}.'],
+  6: ['I’ve taken the hinges off the brig door.', 'Practice, love. Now take me to the one with {gone} behind it.'],
+  7: ['I owe {gone} a rematch.', 'Then I shall have to be quick.'],
+  8: ['I can stand in the doorway while you get {gone}.', 'It’s what I’m for.'],
+  10: ['When you caught me, you gave me a bunk.', 'I’ve seen the bunks they give you over there.'],
+  11: ['Tell me the weight of a cell door.', 'Then tell me the weight of {gone}. I can carry both.'],
+  12: ['I kept the queue moving. I waved {gone} through.', 'You can put me at the front this time.'],
+  13: ['There’s a tap on their carrier wave. Three short, two long.', 'It’s the way {gone} knocks on my door.'],
+  14: ['I’ve given {gone} my knife.', 'I should prefer to ask for it back in person.'],
   3: ['Crew aboard, one short. I have counted again. It is still one short.', 'I do not like this number.'],
 }
 export function plea(q: Quarrel) {
@@ -74,6 +83,8 @@ export function plea(q: Quarrel) {
 // Who speaks: the friend, whoever came back, the friend.
 export function afterwards({ who, gone, word, end }: Quarrel) {
   const friend = profiles[who].name
+  if (!word && end === 'fetched') return ['I’d worked out what to say to get you back.', 'Did it work?', 'You were back before I got to say it.']
+  if (!word && end === 'slipped') return ['Did you really get out on your own?', 'I had a chair.', 'We’ll put it on the payroll.']
   if (end === 'fetched') return word === 'stay'
     ? ['The Captain said no, you know.', 'The Captain came through the door.', 'Yes. I’ve been trying to stay angry.']
     : ['You took your time in there.', 'I heard you’d been shouting at the Captain.', 'I raised a point.']
@@ -88,7 +99,8 @@ export const reminder = (t: Tactical) => {
   const up = (id: number) => t.units.some((u) => !u.hostile && u.id === id && u.hp > 0)
   if (!q || q.told === 2 || !up(q.who) || !up(q.gone)) return
   const name = profiles[q.gone].name
-  return { q, line: q.end === 'fetched' ? name + ', stay where I can see you. I’m not having that conversation twice.'
+  return { q, line: q.end === 'fetched' && !q.word ? name + ', keep close. I’ve only just got you back.'
+    : q.end === 'fetched' ? name + ', stay where I can see you. I’m not having that conversation twice.'
     : q.end === 'slipped' ? name + ', if they take you again, leave the door open this time.'
     : name + ' stays next to me. I’m not leaving it up to the Captain.' }
 }
@@ -108,6 +120,7 @@ export function epitaph(g: Campaign, i: number) {
   const q = g.tale?.watch?.quarrels?.findLast((q) => q.end && (q.who === i || q.gone === i))
   if (!q || g.tale!.lost.includes(q.who) || g.tale!.lost.includes(q.gone)) return
   const other = profiles[q.who === i ? q.gone : q.who].name
+  if (q.end === 'fetched' && !q.word) return q.who !== i ? 'Still trying to get ' + other + ' to read that speech.' : 'Still has the speech about ' + other + ' coming home folded in a pocket.'
   if (q.end === 'fetched') return q.who === i ? 'Argued for ' + other + ' once. Never lets them forget it.' : 'Still owes ' + other + ' for one argument.'
   if (q.end === 'slipped') return 'Tells the one about the cell door. ' + other + ' tells it better.'
   return q.who === i ? 'Still sits by the window when we leave port. Counts ' + other + ' in.' : 'Has a shuttle key on a string. ' + other + ' had it cut.'

@@ -234,3 +234,32 @@ For each pass record the observed problem, change, repeat check and remaining un
 | Four seconds, after Hask and Teller earn bond 1:2 and return to the ship | four-seconds-0.webp through four-seconds-2.webp | Hask in a sickbay two-shot, Teller with dressing, Hask reacting | Bunks after either promise. The first frame enters the flight log. |
 
 Register the next three-panel scene in the strips table in src/offwatch.ts with a title, filename stem and three alt descriptions. Keep the speaker order A, B, A. Unillustrated pairs use the existing portrait layout. The replay reads a saved choice and cannot replace it.
+
+## Review of the fourteen commits through b5d3189
+
+The most convincing work connects decisions across missions. Saving workers changes who can carry an injured Ranger out of the last room. Keep that link visible before the player commits to holding the room. The largest gaps are faction variety, illustrations for the different outcomes and a separate second campaign.
+
+| Item | Finding and next check |
+| --- | --- |
+| 1. Artwork | The reference sheets and shot list give the right direction. This pass adds the three style tests listed in [the art brief](../art/BRIEF.md). Review in the flight log before commissioning the next batch. Last-page losses now use the empty mess as an interim image. |
+| 2. Set pieces | All six encounters exist. Try playing the moonlet and Ring-City without opening tooltips. Check whether a new player can predict the danger and spot the alternative route. |
+| 3. Combat | The landing cue and camera choices are strong. This pass replaces the overhead beam with muzzle, tracer and impact effects, corrects actual HP feedback and applies Loader armour once. Check readability at low frame rates and listen to the mix. |
+| 4. Factions | Retained the Sentinel and gun pair, including both interruptible sight lines. The other factions still need equally distinct choices. Try a pirate feint next, with a visible retreat path that can be cut off. |
+| 5. Bonds | A rescue can pay off at the reunion, in battle and in the ending. Skipping the argument used to invent a conversation later. This pass fixes that path and adds individual appeals for nine more crew. |
+| 6. Ship | The room roster now knows who is absent. Test whether first-time players discover the cutaway and return to their job without help. The bunks still need a dedicated illustration. |
+| 7. Adjuster | Earlier encounters affect the offer and chase. Check whether players can identify which tactic caused her equipment change before the next shot. |
+| 8. Dilemmas | Two distress calls and delayed payoffs meet the initial brief. Play a run that deliberately refuses both and check that the costs felt fair. |
+| 9. Finale | The rescue and promise payoffs work. The fully supported win rates above suggest a risk of a foregone conclusion. Watch human decisions before weakening earned advantages. |
+| 10. New Game Plus | Still open. Prototype separate checkpoints and recovery from interrupted writes before building extra scenarios. |
+
+### Artwork register for this pass
+
+| File under public/comic | Trigger | What to look for |
+| --- | --- | --- |
+| pulled-out.webp | A lost job in the log | A gloved hand hauls a Ranger over the ramp |
+| berth-run.webp | Four, eight or twelve evacuated at Halfway | The small gap between Dovi’s hand and the baker’s |
+| forgewindow.webp | The Star-Forge briefing and siege log | Workers below the falling crane |
+
+Rechecked the log with staged saves at 1280 × 720 and 1920 × 1080. The original fixed height cut off the ramp and the lower gantry. The log now uses a 16 by 9 frame. Old rescue and retreat entries select the new art at display time without rewriting saves.
+
+On the Captain continuity route, all 40 seeds reached home after Mission 12 with 100 retries in total and a worst case of six. The script bypasses travel and follows scripted decisions. These checks establish progression on that route. They leave first-time comprehension, sound and enjoyment for human testing.

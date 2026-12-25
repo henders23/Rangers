@@ -450,7 +450,7 @@ export function record(g: Campaign, id: string, title: string, won: boolean, b?:
   }
   ink(
     g,
-    won ? (image[id] ?? (b ? 'bothsides' : 'scene-rangers')) : 'bleeding',
+    won ? (image[id] ?? (b ? 'bothsides' : 'scene-rangers')) : 'pulled-out',
     title + (won ? '' : ' · Pulled out'),
     notes.join(' ') || 'Everybody made it back.',
   )

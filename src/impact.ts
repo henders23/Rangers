@@ -13,6 +13,7 @@ export function verdict(cue: Shot) {
   if (cue.attack === 'suppress') return cue.down ? 'Down' : 'Pinned' + (cue.dealt ? ' · −' + cue.dealt : '')
   if (cue.down) return 'Down'
   if (!cue.hit) return cue.struck === 'cover' ? 'Hit cover' : 'Miss'
+  if (cue.dealt === 0) return 'Held on'
   return (cue.struck === 'plate' ? 'Armour' : 'Hit') + (cue.dealt ? ' · −' + cue.dealt : '')
 }
 

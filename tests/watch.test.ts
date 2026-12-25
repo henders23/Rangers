@@ -221,3 +221,15 @@ test('another defeat opens the cell, and the squad has usable reconnaissance on 
   assert.equal(m.prisoner, -1)
   assert.ok(living(land(g, id), false)[0].hp > hp)
 })
+
+test('legacy illustrations are replaced only for the matching events', () => {
+  const g = ship()
+  g.tale!.mission = 4
+  ink(g, 'bleeding', 'Ambush · Pulled out', 'Retreat')
+  ink(g, 'scene-errand', '8 of the twelve', 'Rescue')
+  ink(g, 'scene-errand', 'Unrelated', 'Later')
+  const saved = JSON.stringify(g)
+  const book = shipbook(g, 'book', (id) => id)
+  for (const name of ['pulled-out', 'berth-run', 'scene-errand']) assert.ok(book.includes('src="' + name + '"'))
+  assert.equal(JSON.stringify(g), saved)
+})

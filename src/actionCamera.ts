@@ -1,3 +1,4 @@
+import { rigId } from './opposition.ts'
 import { fieldHeight, fieldWidth, heightAt, type Battlefield } from './battlefield.ts'
 import { smooth, weapons } from './soldierMotion.ts'
 import * as T from 'three'
@@ -305,7 +306,10 @@ export class ActionCamera {
       camera.fov -= k * 30
     }
     if (cue.kind === 'fire') {
-      if (cue.attack !== 'melee') jolt(0.29, 0.016, 0.13)
+      if (cue.attack !== 'melee') {
+        const recoil = weapons[rigId(actor)]?.recoil ?? 0.06
+        jolt(0.29, 0.008 + recoil * 0.15, 0.13)
+      }
       if (cue.hit) jolt(0.46, cue.down ? 0.045 : 0.026, 0.2, split ? this.reverse : camera)
     }
     if (cue.kind === 'blast') jolt(cue.grenade ? 0.51 : 0.12, 0.16, 0.42)

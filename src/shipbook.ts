@@ -127,6 +127,20 @@ const rooms = [
   ['Brig', 'cell'],
   ['Logbook', 'deskbrack'],
 ]
+// Match old entries narrowly. Several unrelated scenes used the same placeholder.
+function logPanel(frame: Frame, art: Art) {
+  let picture = frame.picture
+  if (picture === 'bleeding' && frame.title.endsWith(' · Pulled out')) picture = 'pulled-out'
+  if (picture === 'scene-errand' && frame.act === 4 && /^(All twelve|[48] of the twelve)$/.test(frame.title)) picture = 'berth-run'
+  const description: Record<string, string> = {
+    'pulled-out': 'A Ranger is hauled up a shuttle ramp under fire.',
+    'berth-run': 'Dovi reaches out as the baker leaps from the dock.',
+    forgewindow: 'A crane drops molten metal past a cracked window as workers scramble clear.',
+  }
+  const alt = description[picture]
+  return `<img${alt ? ' class="fullframe"' : ''} src="${art(picture)}" alt="${alt || ''}">`
+}
+
 export function shipbook(g: Campaign, screen: string, art: Art) {
   const t = g.tale!,
     m = t.watch!
@@ -273,7 +287,7 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
     }
     return shell(
       'Flight ' + m.seed + ' · ' + frames.length + ' panels',
-      `<div class="sbtools">${button('sb:print', 'Print / Save PDF')}${button('sb:export', 'Download illustrated HTML')}</div><div class="sbpages">${frames.map((f, i) => `<figure><img src="${art(f.picture)}" alt=""><b>${i + 1} / ${safe(f.title)}</b><figcaption>${safe(f.text)}</figcaption></figure>`).join('')}</div>`,
+      `<div class="sbtools">${button('sb:print', 'Print / Save PDF')}${button('sb:export', 'Download illustrated HTML')}</div><div class="sbpages">${frames.map((f, i) => `<figure>${logPanel(f, art)}<b>${i + 1} / ${safe(f.title)}</b><figcaption>${safe(f.text)}</figcaption></figure>`).join('')}</div>`,
       'plan',
     )
   }
@@ -386,7 +400,7 @@ export async function exportBook(root: HTMLElement) {
       )
     image.src = await cache.get(src)!
   }
-  const page = `<!doctype html><meta charset="UTF-8"><title>The Coyotes of Kestrel 9</title><style>body{background:#191511;color:#ffe3ac;font:20px Georgia;margin:3%}.sbpages{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:20px}figure{margin:0;background:#fff3da;color:#151211;break-inside:avoid}img{width:100%;height:300px;object-fit:cover;object-position:50% 30%}b,figcaption{display:block;padding:10px 18px}b{font:900 24px Impact,sans-serif;text-transform:uppercase}</style>${pages.outerHTML}`
+  const page = `<!doctype html><meta charset="UTF-8"><title>The Coyotes of Kestrel 9</title><style>body{background:#191511;color:#ffe3ac;font:20px Georgia;margin:3%}.sbpages{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:20px}figure{margin:0;background:#fff3da;color:#151211;break-inside:avoid}img{width:100%;height:300px;object-fit:cover;object-position:50% 30%}img.fullframe{height:auto}b,figcaption{display:block;padding:10px 18px}b{font:900 24px Impact,sans-serif;text-transform:uppercase}</style>${pages.outerHTML}`
   const a = document.createElement('a')
   a.href = URL.createObjectURL(new Blob([page], { type: 'text/html' }))
   a.download = 'Kestrel-9-flight-log.html'

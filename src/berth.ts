@@ -151,7 +151,7 @@ export function settleBerth(g: Campaign, t: Tactical | undefined, won: boolean) 
   if (!won || !t?.crossing || !m || m.berth) return
   const out = saved(t)
   m.berth = { out, told: false }
-  if (out) ink(g, 'scene-errand', out === 12 ? 'All twelve' : out + ' of the twelve', out === 12 ? 'Twelve people came out of a flour store and across the dock. The mess is white. So’s Moth.' : 'You got ' + out + ' of them out of the flour store. They kept looking back at the dock until you couldn’t see it.')
+  if (out) ink(g, 'berth-run', out === 12 ? 'All twelve' : out + ' of the twelve', out === 12 ? 'Twelve people came out of a flour store and across the dock. The mess is white. So’s Moth.' : 'You got ' + out + ' of them out of the flour store. They kept looking back at the dock until you couldn’t see it.')
   else ink(g, 'halfway', 'Twelve tickets', 'There were twelve people in Dovi’s flour store. You cast off without them.')
 }
 
