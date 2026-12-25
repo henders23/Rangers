@@ -11,6 +11,7 @@ import { afterwards, argument, epitaph, plea, reunion } from './quarrel.ts'
 import { call, calling, canRefuse, letter, price as cost } from './distress.ts'
 import { chance, furnace, helper, deckOrder, pairOrder, promiseOrders, living, spotted, type Tactical } from './tactics.ts'
 import { pairText, pairThreat } from './spotting.ts'
+import { quarters, whereabouts } from './below.ts'
 import { shoreTip, canShore, failing, ruptureText } from './rupture.ts'
 import { threatText, effect } from './watch.ts'
 import type { Battle } from './battle.ts'
@@ -113,7 +114,7 @@ const rooms = [
   ['Engineering', 'controls'],
   ['Sickbay', 'stitch'],
   ['Cargo', 'scene-prize'],
-  ['Bunks', 'mess'],
+  ['Mess and bunks', 'mess'],
   ['Signals', 'scene-signal'],
   ['Brig', 'cell'],
   ['Logbook', 'deskbrack'],
@@ -147,6 +148,12 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
     )
   }
   const cross = argument(g), back = reunion(g)
+  const below = /^quarters(?:-([0-9]+))?$/.exec(screen)
+  // The same doors as the ship plan, along the bottom.
+  if (below)
+    return shell('Mess and bunks', quarters(g, below[1] ? Number(below[1]) : -1, art) +
+      `<div class="doors">${rooms.map(([label], i) => button('sb:' + (i === 7 ? 'book' : i === 4 ? 'quarters' : i), label + (i === 6 && m.prisoner >= 0 ? ' !' : ''), i === 4 && !below[1])).join('')}</div>`, 'plan')
+      .replace('class="shipbook"', 'class="shipbook home"')
   const strip = (cast: number[], lines: string[], controls: string) =>
     `<div class="nightshift"><div class="nightstrip">${cast.map((i, n) => `<div class="nightpanel"><img src="${art(portrait(i)!)}" alt=""><b>${name(i)}</b><p>${lines[n]}</p></div>`).join('')}</div>${controls}</div>`
   if (screen === 'quarrel' && cross)
@@ -261,6 +268,7 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
   }
   const room = Number(screen),
     crew = boarders(t).filter((i) => !t.lost.includes(i))
+  const at = whereabouts(g)
   const target = parts[m.rival.indexOf(Math.max(...m.rival))]
   const improvements = upgrades.map(([label, tip], i) =>
     button(
@@ -284,7 +292,7 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
         .join(''),
     `<p>${
       crew
-        .filter((i) => g.roster.members[i].returns > g.day)
+        .filter((i) => at[i] === 'sickbay')
         .map(name)
         .join(', ') || 'No patients. Teller has put the kettle on.'
     }</p><p>${m.casualties} times somebody hit the deck. ${m.rescues} recovered from captivity.</p>${improvements[1]}`,
@@ -333,10 +341,10 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
       : `<p>${name(m.prisoner)} is being held on a brig tender. Extract them or pay for their release. If you move on, they’ll have to steal a shuttle and settle a 250 CR bill.</p>${cross ? button('sb:quarrel', name(cross.who) + ' wants a word') : ''}${button('breakout', 'Board the tender')}${button('ransom', 'Buy release · 200 CR', g.credits < 200)}`,
   ]
   if (room === 5) pics[5] = 'invoices'
-  const plan = `<div class="sbmap" style="background-image:linear-gradient(#0c0c0c22,#120c09aa),url('${art('kestrel-above')}')">${rooms.map(([label], i) => button('sb:' + (i === 7 ? 'book' : i), '<small>0' + (i + 1) + '</small>' + label + (i === 6 && m.prisoner >= 0 ? ' !' : ''), room === i)).join('')}</div>`
+  const plan = `<div class="sbmap" style="background-image:linear-gradient(#0c0c0c22,#120c09aa),url('${art('kestrel-above')}')">${rooms.map(([label], i) => button('sb:' + (i === 7 ? 'book' : i === 4 ? 'quarters' : i), '<small>0' + (i + 1) + '</small>' + label + (i === 6 && m.prisoner >= 0 ? ' !' : ''), room === i && i !== 4)).join('')}</div>`
   return shell(
     'Kestrel 9 · Ship plan',
-    `<div class="sbgrid">${plan}<article>${parley(g) && screen === 'plan' ? button('sb:parley', 'Crane’s at the airlock') : ''}${cross && screen === 'plan' ? button('sb:quarrel', name(cross.who) + ' wants a word') : ''}${back && screen === 'plan' ? button('sb:reunion', 'After lights out · ' + name(back.who) + ' & ' + name(back.gone)) : ''}${talk && screen === 'plan' ? button('sb:bond', 'After lights out · ' + name(talk.a) + ' & ' + name(talk.b)) : ''}<img class="sbstill" src="${art(pics[room] || 'mess')}" alt=""><h3>${rooms[room]?.[0] || 'On watch'}</h3>${voices[room] ?? `<p>${m.pages.length ? safe(m.pages.at(-1)!.text) : 'Choose a compartment. The logbook keeps an illustrated record of your voyage.'}</p><p>Fitted · ${rigs[m.rig][0]}</p>${button('sb:book', 'Open the logbook')}`}</article></div>`,
+    `<div class="sbgrid">${plan}<article>${parley(g) && screen === 'plan' ? button('sb:parley', 'Crane’s at the airlock') : ''}${cross && screen === 'plan' ? button('sb:quarrel', name(cross.who) + ' wants a word') : ''}${back && screen === 'plan' ? button('sb:reunion', 'After lights out · ' + name(back.who) + ' & ' + name(back.gone)) : ''}${talk && screen === 'plan' ? button('sb:bond', 'After lights out · ' + name(talk.a) + ' & ' + name(talk.b)) : ''}${rooms[room] ? `<img class="sbstill" src="${art(pics[room])}" alt="">` : `<button class="toquarters" data-act="sb:quarters"><img class="sbstill" src="${art('mess')}" alt=""><span>Go below</span></button>`}<h3>${room === 4 ? 'Who trusts who' : rooms[room]?.[0] || 'On watch'}</h3>${voices[room] ?? `<p>${m.pages.length ? safe(m.pages.at(-1)!.text) : 'Choose a compartment. The logbook keeps an illustrated record of your voyage.'}</p><p>Fitted · ${rigs[m.rig][0]}</p>${button('sb:book', 'Open the logbook')}`}</article></div>`,
   )
 }
 

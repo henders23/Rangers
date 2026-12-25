@@ -53,6 +53,18 @@ Status of item 5: when somebody is captured, a crewmate who shares a bond with t
 
 **6. Make Kestrel a home.** Begin with the mess and adjoining bunks on an illustrated cutaway. Show who is present, a keepsake and one sign of recent hull damage. Clicking a person should open an existing conversation or a short optional exchange. Keep the direct room buttons and an obvious way back to the next mission. Verify the same person cannot occupy two rooms at once.
 
+Status, item 6, first part: the mess and the bunks.
+
+- Problem: the ship plan was eight buttons beside a still picture. The mess showed one person at a time, and nothing told you where anybody else was.
+- Change: “Mess and bunks” on the ship plan opens the side of the ship. Everybody aboard has a bunk with their keepsake on the shelf. About five of them sit at the table, and the group changes with each mission.
+- Click somebody with something to say and you get their existing conversation, then come back here. Anybody else has a three-line exchange, two each, which take turns by mission. Neither gives anything or saves anything new.
+- The hull shows in the same picture: nothing at 90% or more, a scorch below that, a hole with a mattress in it below 60%, and two holes and a red light below 35%. It goes when the hull’s mended.
+- One function in `src/below.ts`, `whereabouts`, puts each person in one place. The cutaway and the sickbay page both use it. Tests go through every mission and step with somebody captured and somebody hurt.
+- Fixed on the way: somebody being held on a brig tender could still be sat with in the mess, or turn up in somebody else’s conversation. Those now wait until they’re back. Supper doesn’t wait, because the story’s in it, so a captured person can still have a line there.
+- The eight room buttons are along the bottom. “Back to the job” or “To the map” is always on the page. The old bunks page is still there as “Who trusts who”.
+- Uncertain: whether people find it, since it’s one click further in than the mess page. The bunks have no artwork of their own. Sira’s cards and Juno’s tape are drawn in code.
+- Left to do: the other compartments.
+
 **7. Give the Adjuster a memory.** Preserve her existing tactics tracking. After an escape, carry one specific event into the next encounter through a line, a visible equipment change and a countermeasure announced before it fires. Later offer a costly truce or pursuit consistent with her fate. Check that a resolved rival cannot reappear as an enemy or speak from the dead.
 
 Status, item 7: first part built, in `src/crane.ts`.

@@ -111,3 +111,12 @@ For a repeat check, run `npm run duel` followed by `python scripts/check-duel.py
 4. From an earlier save, go straight for the drummer and try to finish before the door goes.
 5. Dock after each one. If the coolant room hasn't been answered at a port yet, that scene should come first.
 6. On Coyote, open the coolant room in Mission 7. The panel should warn about the alarm before you commit.
+
+### Below decks
+
+1. Open Ship plan, then Mess and bunks. See whether you can tell at a glance who’s where.
+2. Click somebody with a red mark. You should get their conversation, then come back to the same picture.
+3. Click somebody without one, and somebody in a bunk. Note whether the exchange is worth the click.
+4. Come back with the hull under 60, then have it mended. The hole should go.
+5. Lose somebody to the brig. Their bunk should be empty, with their things still on the shelf.
+6. From there, find the next mission without help.

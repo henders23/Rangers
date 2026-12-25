@@ -10,6 +10,7 @@ import { captain, parts, modes, manifest, record, type Mode } from './watch.ts'
 import { arrive, answer, rescue as evacuate, escort, outfit, release } from './crossings.ts'
 import { shipbook, exportBook, fieldOrders, extraOrders } from './shipbook.ts'
 import './shipbook.css'
+import './below.css'
 import { mountBridge } from './duel/bridge.ts'
 import { onClock, pace } from './duel/combat.ts'
 import { installBattery, gunOrder, projectBattery, priority, stations as stationNames } from './battle.ts'
@@ -306,6 +307,7 @@ function orderAboard(id: string) {
   if (cmd === 't-say') place.said = i
   if (cmd === 't-heard') {
     if (!t.heard.includes(arg)) t.heard.push(arg)
+    if (place.below) screen = 'quarters'
     if (arg.includes('supper')) screen = reunion(g) ? 'reunion' : offWatch(g) ? 'bond' : screen
     place = ashore()
   }
@@ -2187,6 +2189,15 @@ function command(id: string) {
     if (stage === 'intro') return
   }
   if (g.tale && !stage && !battle && !tactical) {
+    // From the mess and bunks you can sit down with somebody, or get back to the job.
+    if (screen.startsWith('quarters') && specialPage() === screen && (cmd === 't-talk' || cmd === 't-tab')) {
+      screen = ''
+      orderAboard(id)
+      if (cmd === 't-talk') place.below = true
+      save()
+      render()
+      return
+    }
     if (g.tale.watch && (cmd === 'sb' || specialPage())) {
       const m = g.tale.watch
       if (cmd === 'sb') {

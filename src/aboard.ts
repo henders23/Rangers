@@ -20,7 +20,7 @@ import { canRun, goal, port, priceOf, stock, toll, workAt, type Flight } from '.
 // The new campaign's screens. Each one is a comic page, and the same nav runs across the top.
 export type Tab = '' | 'map' | 'planet' | 'lockers' | 'workshop'
 // Where you are, who you've sat down with, what you said to them, and what you're looking at: something in a locker, or a planet.
-export type Place = { tab: Tab; talk: number; said: number; item: string; mended?: boolean; call?: boolean; muster?: Muster; flight?: Flight }
+export type Place = { tab: Tab; talk: number; said: number; item: string; mended?: boolean; below?: boolean; call?: boolean; muster?: Muster; flight?: Flight }
 // The job you're about to go on, who's coming, and the page you came from.
 export type Muster = { job: string; team: number[]; from: Tab }
 type Tools = {
