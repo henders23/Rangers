@@ -4,6 +4,8 @@ A comic-book tactics game for laptop and desktop browsers with WebGL 2. Captain 
 
 Play it at https://rangers-indol.vercel.app. Every merge to `main` goes live there.
 
+See the [overhaul design and work plan](docs/OVERHAUL.md) for the four development passes and acceptance checks.
+
 ## Run locally
 
 Use Node.js 22.18+ or 24 and npm.

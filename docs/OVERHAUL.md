@@ -1,0 +1,66 @@
+# Rangers · A crew worth coming home for
+
+Design brief for The Coyotes of Kestrel 9. Work from `coyotes/living-campaign` in [PR 31](https://github.com/henders23/Rangers/pull/31). Merging to main deploys the game. Keep development on the overhaul branch or branches based on it.
+
+## What should a player remember?
+
+“I sent Teller back for Hask. Six jobs later Hask got him out.” Build encounters that let a player tell a story like that in their own words. Give them a clear risk, a choice they understand, a visible consequence and a later moment when somebody remembers. Keep the crew’s dry humour and let silence do some work.
+
+The starting build at 9589a0c already has twelve missions, ship and squad combat, a recurring Adjuster, ship rooms, a log, rescue decisions, crew promises and a divertible furnace. Extend these systems. Preserve the short route back into play, the three difficulties and existing checkpoints. A new player should be able to finish without discovering every optional scene.
+
+## How to divide the work
+
+Each numbered item below can be taken independently unless a dependency is listed. Claim an item in the PR or in your task brief before editing. Include your base commit, exact files, tests and remaining risks in the handoff. Keep changes to shared files such as main.ts, tactics.ts, tale.ts and watch.ts small. Put new rules in focused modules and give the integrator the call site. Coordinate changes to the same handler or save field. Fetch the latest branch before integrating. Never force-push over someone else’s changes.
+
+| Pass | Item | Starting point | First deliverable |
+| --- | --- | --- | --- |
+| Graphic novel | 1. Illustrated scenes | src/offwatch.ts, src/shipbook.ts, public/comic | Hask and Teller after lights out. Initial implementation underway. |
+| Battlefield | 2. Set pieces | src/operations.ts, src/battlefield.ts | One collapsing route with a safe alternative |
+| Battlefield | 3. Combat feedback | src/tactics.ts cues, src/main.ts playback | One weapon family with readable impact and a quick mode |
+| Battlefield | 4. Faction behaviour | src/opposition.ts, enemy turns | One interruptible enemy pair tactic |
+| People | 5. Relationships | src/offwatch.ts, src/watch.ts | One disagreement with two later callbacks |
+| People | 6. Kestrel exploration | src/shipbook.ts, src/shipbook.css | One inhabited ship section with a changing detail |
+| People | 7. The Adjuster | src/rival.ts, src/tale.ts | A remembered escape with a counter the player can see |
+| People | 8. Field dilemmas | src/sidejobs.ts, src/crossings.ts | A distress call with a delayed payoff |
+| Legend | 9. Finale | src/missions1012.ts, src/shipbook.ts | A finale that pays off two earlier choices |
+| Legend | 10. New Game Plus | src/save.ts, src/tale.ts | A separate, optional second run with a remixed objective |
+
+## Pass one · The graphic novel
+
+**1. Draw the moments portraits cannot show.** Start with the earned conversation between Hask and Teller (bond 1:2). Show where they are, what the medic is doing and the fraction of a smile that gives away a joke. Keep the three lines and both orders playable. Then illustrate the most frequently earned pairs, the first rescue, the Adjuster’s return and a full-page final reveal. Give consequential variants a visible changed detail such as an empty chair. Maintain a shot list with scene key, prerequisites, art filenames, speaker, alt text and fallback.
+
+Match the ink, paper grain, heavy shadow, palette and faces in public/comic. Use the crew portraits and existing scene art as references. Keep all lettering in the UI. Allow room for labels and speech at both laptop and desktop aspect ratios. Supply WebP artwork, load on demand, check the portable build and retain portraits for undrawn scenes. Avoid compulsory reveal timers. Back must postpone a conversation without making a choice. Verify that absent or captured crew cannot appear and an earned choice survives reload.
+
+## Pass two · The battlefield
+
+**2. Give each battle a different decision.** Aim for six signature encounters across the campaign. Count the existing furnace and spinning deck after testing them. Prototype a hull breach that cuts a corridor, an exterior crossing behind moving cover, a civilian evacuation and a retreat through failing lights. Start with the breach. Show the threatened tiles one full turn ahead. Let players spend an action to seal a door or take a longer route. Check that neither route strands the squad, the objective or a carried survivor. Use the same state for forecast and resolution. Test waiting, all spawn layouts and wounded teams.
+
+**3. Make hits legible.** Start with rifle fire. Tie muzzle flash, recoil, tracer, impact, sound and the target’s reaction to one resolved cue. Distinguish armour, flesh, cover, misses and kills. Reserve camera cuts for rare reversals. Keep the board stable in reduced motion and preserve fast play. Check that skipping, muting or replaying a cue cannot apply damage twice and that rapid fire leaves the next actor selectable.
+
+**4. Make factions teachable.** Try a machine spotter marking a Ranger for another unit. Show the target and firing line. Allow suppression, breaking sight or killing the spotter to interrupt it. Then try pirate feints, alien displacement and a visible black-glass chain reaction. Keep turns bounded and respect fog of war. Compare fixed seeds before and after. A player should be able to explain how to stop each attack after seeing it once.
+
+## Pass three · The people
+
+**5. Let friendships change under pressure.** Build on the existing help records and promises. If a partner is captured, let the other argue for a rescue. A rescue and a decision to sail on each deserve a distinct line later. Never spend a promise on the player’s behalf. Check loaned, injured, missing, released and dead crew, including the epilogue. Keep one promise use per squad fight.
+
+**6. Make Kestrel a home.** Begin with the mess and adjoining bunks on an illustrated cutaway. Show who is present, a keepsake and one sign of recent hull damage. Clicking a person should open an existing conversation or a short optional exchange. Keep the direct room buttons and an obvious way back to the next mission. Verify the same person cannot occupy two rooms at once.
+
+**7. Give the Adjuster a memory.** Preserve her existing tactics tracking. After an escape, carry one specific event into the next encounter through a line, a visible equipment change and a countermeasure announced before it fires. Later offer a costly truce or pursuit consistent with her fate. Check that a resolved rival cannot reappear as an enemy or speak from the dead.
+
+**8. Ask for a sacrifice in the field.** Start with a reactor distress call. Telegraph the deadline, route and cost of splitting the squad. Allow rescue, deliberate refusal and expiry. Record the result once and bring a survivor or a message back at the next relevant port. Reuse the side-job interface. Test completion of the primary mission on the last available turn, retreat, retry and reload. Optional rescues must never lock progression.
+
+## Pass four · The legend
+
+**9. Make the finale belong to this crew.** First map the existing choices and endings. Use rescued allies to open a route and a past rival decision to change the cost of holding it. Let a surviving pair spend their promise at a decisive moment under player control. Provide a viable unsupported route. Give each outcome a short illustrated coda drawn from the log. Integrate items 5, 7 and 8 only when their outcomes are stable. Test runs with every ally absent and every ally present.
+
+**10. Earn a second campaign.** After a completed ending, offer a separate save with an alternate opening squad, one remixed objective and a veteran commander. Explain what carries over before confirmation. Preserve the original ending and log. Keep permanent death optional and defer it until replacement crew and story fallbacks are proven. Test cancellation, interrupted writes, old saves, returning to the original run and completing both routes. Depends on the finale and save review.
+
+## Review after each playable change
+
+- **First-time player** — Can I see my goal, the immediate risk, the cost of acting and a way back? Test with tooltips closed.
+- **Tactics player** — Can I exploit waiting, repeat a reward, or win by using the same order every turn? Try an injured party with poor gear.
+- **Narrative designer** — Can I trace this scene to a decision? Does everyone present belong here? Remove dialogue that repeats the interface.
+- **Art director** — Inspect actual frames at 1280 × 720 and 1920 × 1080. Check faces, speech, contrast, camera stability and reduced motion.
+- **Integrator** — Run npm test and npm run build. For artwork run npm run standalone and check offline. For combat run node scripts/balance.ts 20 Captain --rival and node scripts/continuity.ts 40. Record worst seeds and retries as well as wins. Continuity bypasses travel and follows a fixed route. It cannot measure enjoyment.
+
+For each pass record the observed problem, change, repeat check and remaining uncertainty in the handoff. Use [the playtest checklist](PLAYTEST.md). Revisit a design if its benefits disappear with weaker crews or on a small laptop. Prioritise observed blockers over new systems. Seek first-time human feedback before treating replay value or emotional impact as proven.
