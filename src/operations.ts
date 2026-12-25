@@ -1,6 +1,7 @@
 import type { Campaign } from './campaign.ts'
 import type { Force } from './opposition.ts'
 import type { Site } from './battlefield.ts'
+import type { Weak } from './rupture.ts'
 
 // The upper gallery starts at the specified column, and each approach spans two
 // stair tiles to its west. A deck of any other shape draws its own levels: ^ is
@@ -35,6 +36,8 @@ type Plan = {
   alone?: boolean
   // The deck's spin comes and goes.
   drift?: boolean
+  // A stretch of it that won't last the fight.
+  weak?: Weak
 }
 export const raids = {
   sabotage: {
@@ -709,6 +712,8 @@ export const setPieces = {
     mode: 'hostage', title: 'The Crumbling Ring-City', name: 'Castigon grid control', site: 'station', force: 'human',
     reward: 0, briefing: '', report: '',
     goal: 'Find the grid key', press: 'Pull the key', fetch: 'the grid key', crew: { Marauder: 'Marine', Captain: 'Major Pell', Gunner: 'Marine gunner' }, tier: 3.6,
+    // The short way back to the airlock. The east stairs are eight tiles further and always hold.
+    weak: { name: 'West stairs', cause: 'pulling the key', by: 5, tiles: [[2, 6], [3, 6], [2, 7], [3, 7], [4, 7]] },
     levels: [
       '................',
       '................',
@@ -724,7 +729,7 @@ export const setPieces = {
       '^^^^^^^^^^^^^^^^',
     ],
     rows: [
-      '.....E..........',
+      '..E.............',
       '.1..2.C..3.C.4..',
       '...C.......C....',
       'e....CC..C.....f',

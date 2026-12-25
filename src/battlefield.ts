@@ -1,5 +1,6 @@
 import { deckPlan } from './operations.ts'
 import { equipEnemy } from './opposition.ts'
+import { crack } from './rupture.ts'
 import type { Tactical } from './tactics.ts'
 
 export const fieldWidth = 16
@@ -177,6 +178,8 @@ export type Battlefield = {
   steps: number[]
   live: number[]
   generator: number
+  // Deck that isn't there any more. You can see across it, and that's all.
+  gone: number[]
 }
 
 // Which way is up from the top stair: 1 to the right, -1 to the left, 0 from the bottom one.
@@ -193,6 +196,7 @@ export function heightAt(field: Battlefield | undefined, p: number): number {
 
 // Vertical risers can only be crossed along the run of the stairs.
 export function passable(field: Battlefield | undefined, a: number, b: number) {
+  if (field?.gone.length && (field.gone.includes(a) || field.gone.includes(b))) return false
   if (!field?.loft.size) return true
   if (field.steps.includes(a) || field.steps.includes(b)) return Math.abs(a - b) === 1
   return heightAt(field, a) === heightAt(field, b)
@@ -219,7 +223,8 @@ export function installField(t: Tactical, site: Site, breach = false) {
   const steps = fieldCells.filter((p) => level[p] === '-')
   const generator = map.indexOf('M')
   t.field = { site, doors, raised: find('+'), broken: [], tanks: find('X'), sight: new Set<number>(),
-    loft: new Set(fieldCells.filter((p) => level[p] === '^')), steps, generator, live: find('~') }
+    loft: new Set(fieldCells.filter((p) => level[p] === '^')), steps, generator, live: find('~'), gone: [] }
+  if (plan?.weak) t.rupture = crack(plan.weak, t.landSeed % 2 > 0)
   t.walls = [...find('#'), ...doors]
   // Survey seeds also vary the cover at four optional positions.
   const extra = find('?').filter((_, i) => t.landSeed & (2 << i))

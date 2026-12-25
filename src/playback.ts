@@ -76,7 +76,7 @@ export function peekSide(t: Tactical, p: number, angle: number) {
 export function trail(t: Tactical, tiles: number[], walker = -1) {
   const field = t.field, high = (p: number) => heightAt(field, p)
   const width = field ? fieldWidth : 8, depth = field ? fieldHeight : 6
-  const shut = new Set([...t.cover, ...t.units.filter((u, i) => i !== walker && u.hp && !tiles.includes(u.pos)).map((u) => u.pos)])
+  const shut = new Set([...t.cover, ...(field?.gone ?? []), ...t.units.filter((u, i) => i !== walker && u.hp && !tiles.includes(u.pos)).map((u) => u.pos)])
   const clear = (a: number, b: number) => {
     const ax = tileX(a, field), az = tileZ(a, field), dx = tileX(b, field) - ax, dz = tileZ(b, field) - az
     const span = Math.hypot(dx, dz), n = Math.ceil(span * 8)

@@ -1,4 +1,5 @@
 import { furnace } from './tactics.ts'
+import { collapse } from './rupture.ts'
 import { offWatch,commitPromise } from './offwatch.ts'
 import { captain, parts, modes, manifest, record, type Mode } from './watch.ts'
 import { arrive, answer, rescue as evacuate, escort, outfit, release } from './crossings.ts'
@@ -1439,6 +1440,7 @@ function renderTactics(t: Tactical) {
     : t.raid ? (t.field?.live.length ? 'Break the generator to cut power. Conduits shock at round end.' : 'Power offline. The conduits are safe.')
     : 'Dark tiles hide contacts. Amber doors cost 1 AP. White-edged decks are raised and give +12 aim downhill. ↗ marks a flanking shot.'
   const burn = furnace(t)
+  const fall = collapse(t)
   const shelled = new Set(ranged(t) ? splash(t, t.mortar) : [])
   const eye = ranged(t) ? t.units[t.spotter] : undefined
   const spotter = eye?.hp && !eye.yielded && spotted(t, eye.pos) ? eye : undefined
@@ -1540,7 +1542,7 @@ function renderTactics(t: Tactical) {
           (special ? ' special' : '') +
           (v && v === marked ? ' marked' : '') +
           (runs.includes(p) ? ' run' : '') +
-          (burn?.hot.has(p) ? ' venting' : '') +
+          (burn?.hot.has(p) || fall?.cells.includes(p) ? ' venting' : '') +
           (shelled.has(p) ? ' shelled' : '') +
           (v && v === spotter ? ' spotter' : '') +
           (v?.suppressed ? ' pinned' : '') +
@@ -1548,7 +1550,7 @@ function renderTactics(t: Tactical) {
           (opensFlank ? ' opportunity' : '') +
           (v === u ? ' chosen' : ''),
         aimMode ? !special : v?.yielded ? !canTake(t, v) : (v ? (v.hostile ? !shot : !v.ap) : !options.includes(p) && !runs.includes(p)),
-        [label, burn?.hot.has(p) && 'Furnace · brace or leave by turn end', v === spotter && !!v && 'Aiming the mortar', shelled.has(p) && 'Mortar · −' + (v?.guard ? Math.ceil(mortarPower(t) / 2) : mortarPower(t)) + ' HP when the turn ends', hazard && 'Live conduit · −' + shockDamage + ' HP at round end', stairs && 'Stairs',
+        [label, burn?.hot.has(p) && 'Furnace · brace or leave by turn end', fall?.cells.includes(p) && 'Falls ' + (fall.now ? 'when the turn ends' : 'at the end of next round') + ' · −' + (v?.guard ? 0 : fall.damage) + ' HP and thrown clear', t.field?.gone.includes(p) && 'Open to space · No way across', v === spotter && !!v && 'Aiming the mortar', shelled.has(p) && 'Mortar · −' + (v?.guard ? Math.ceil(mortarPower(t) / 2) : mortarPower(t)) + ' HP when the turn ends', hazard && 'Live conduit · −' + shockDamage + ' HP at round end', stairs && 'Stairs',
           generator && 'Generator · Use Break cover to cut power', entry && 'Reinforcement entry'].filter(Boolean).join(' · '),
         camera.tileStyle(p, !!v),
       )
@@ -2079,7 +2081,7 @@ function command(id: string) {
     if (cmd === 'finish') wrap(tactical)
     if (cmd === 'end') endTurn(tactical, tutor ? evenOdds : undefined)
     if (
-      cmd === 'promise' || cmd === 'salvo'||cmd === 'pair' || cmd==='deck'||cmd==='relay'||
+      cmd === 'hold' || cmd === 'promise' || cmd === 'salvo'||cmd === 'pair' || cmd==='deck'||cmd==='relay'||
       cmd === 'take' ||
       cmd === 'execute' ||
       cmd === 'open' ||

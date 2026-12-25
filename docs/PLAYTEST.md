@@ -46,3 +46,11 @@ For a repeat check, run `npm run duel` followed by `python scripts/check-duel.py
 3. Open `/?fight=tale-forge`. Compare the striped bank and the forecast. Divert once, check the new bank and confirm the cost is one action. Brace a Ranger on a stripe and compare with an unbraced unit. Cover in the bank should burn away.
 4. Wait three rounds before smashing the first node. The furnace should cool, then restart for three hotter burns when the node breaks. Everyone gets Brace and one action at the break. The second node shuts it down immediately.
 5. Run `node scripts/continuity.ts 40` to exercise both promises across campaign saves, injuries and retries. This bypasses travel and uses a fixed decision route.
+
+## The west stairs
+
+1. Open `/?fight=tale-city`. The panel should say the west stairs are cracked before anybody moves.
+2. Pull the key with the squad upstairs. The striped tiles should be marked for the rest of that turn and the whole of the next.
+3. On one run, use Shore up from beside the stripes and walk back over them. On another, leave them and come back by the east stairs.
+4. End the last turn with one Ranger braced on the stripes and one unbraced. Both should land on solid deck and only the unbraced one should be hurt. Repeat with the key carrier.
+5. On a third run, wait downstairs. The stairs should start to go after round 5.

@@ -1,5 +1,6 @@
 import { deckPlan } from './operations.ts'
 import { fieldCells, fieldHeight, fieldWidth, heightAt, uphill, type Battlefield } from './battlefield.ts'
+import { failing } from './rupture.ts'
 import { noise } from './particles.ts'
 import { joint, type Parts } from './miniatures.ts'
 import { tileX, tileZ } from './playback.ts'
@@ -421,6 +422,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
   // Blue is one action, yellow is both.
   const reach = new Set([...near, ...(near.size && intent.dashing ? dashes(t, u) : [])])
   const danger = new Set(t.mortar >= 0 ? splash(t, t.mortar) : [])
+  const falling = failing(t)?.cells ?? []
   b.reset()
   const add = b.add.bind(b)
   // On a planet the squad stands on the planet: one stretch of ground, no plates.
@@ -462,7 +464,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
     const seen = filming || spotted(t, p)
     const selected = !filming && u.pos === p
     const moving = reach.has(p)
-    const shelled = !filming && danger.has(p)
+    const shelled = !filming && (danger.has(p) || falling.includes(p))
     const edge = shelled ? 0xff3b24 : wild ? blend(floor, 0x000000, seen ? 0.45 : 0.75) : selected ? 0xffba4c : moving ? (near.has(p) ? 0x60ddff : 0xffd84a) : y ? (filming ? 0x2c3338 : 0x8a939a) : seen ? 0x162231 : 0x090f1b
     const face = shelled ? (selected ? 0xc0401c : 0x7d1610) : wild
       ? blend(blend(floor, 0x000000, seen ? 0 : 0.58), selected ? 0xd07a24 : near.has(p) ? 0x1d86b4 : 0xb8921c, selected ? 0.7 : moving ? 0.68 : 0)
@@ -476,6 +478,24 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
       const inside = col >= 0 && row >= 0 && col < fieldWidth && row < fieldHeight && (next === u.pos || near.has(next) || (!near.has(p) && !selected && reach.has(next)))
       if (inside || field.steps.includes(p)) continue
       add(base, 'light', x * 0.47, 0.02, z * 0.47, x ? 0.055 : 1, 0.03, z ? 0.055 : 1, near.has(p) || selected ? 0x7fe6ff : 0xffdf4d)
+    }
+    if (field.gone.includes(p)) {
+      // Nothing there. Torn plate round the rim, and a long way down.
+      base.position.y = 0
+      add(base, 'block', 0, -0.06, 0, 1, 0.02, 1, 0x03060c)
+      for (let j = 0; j < 4; j++)
+        add(base, 'light', noise(p * 3 + j) * 0.8 - 0.4, -0.045, noise(p * 7 + j * 5) * 0.8 - 0.4, 0.022, 0.006, 0.022, 0xbfd4ff)
+      for (const [x, z] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+        const col = p % fieldWidth + x, row = Math.floor(p / fieldWidth) + z
+        if (col < 0 || row < 0 || col >= fieldWidth || row >= fieldHeight || field.gone.includes(row * fieldWidth + col)) continue
+        for (let j = -2; j <= 2; j++) {
+          const far = 0.47 - 0.13 * noise(p * 5 + j * 3 + x)
+          const scrap = add(base, 'plating', x ? x * far : j * 0.2, 0.012, z ? z * far : j * 0.2, x ? 0.22 : 0.17, 0.035, z ? 0.22 : 0.17, steel)
+          scrap.rotation.set(z * 0.5, noise(p + j) - 0.5, -x * 0.5)
+        }
+        add(base, 'light', x * 0.48, 0.018, z * 0.48, x ? 0.03 : 0.96, 0.02, z ? 0.03 : 0.96, 0xff5a24)
+      }
+      continue
     }
     if (field.steps.includes(p)) {
       if (moving) add(base, 'light', 0, 0.047, 0, 0.63, 0.022, 0.105, 0xffde83).rotation.z = 0.448

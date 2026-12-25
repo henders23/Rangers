@@ -1,5 +1,6 @@
 import { begin } from '../src/wing.ts'
 import { aim, canDodge, evade, focus, gunOrder, locking, outcome, step, type Battle } from '../src/battle.ts'
+import { canShore } from '../src/rupture.ts'
 import { fieldCells, passable } from '../src/battlefield.ts'
 import { act, pairOrder, promiseOrders, active, adrift, canOpen, canSecure, canStrike, chance, covered, distance, doorClosed, endTurn, living, moves, result, spotted, type Tactical } from '../src/tactics.ts'
 
@@ -32,6 +33,10 @@ export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork 
       const target = foes.map((v) => [chance(t, u, v), v] as const).sort((a, b) => b[0] - a[0] || a[1].hp - b[1].hp)[0]
       const close = foes.find((v) => canStrike(t, v))
       const before = u.ap
+      if (teamwork && canShore(t)) {
+        act(t, 'hold', 0, random)
+        continue
+      }
       const promise = teamwork && promiseOrders(t).find(p => p.kind === 'lift' || (!p.partner.ap && foes.some(v => chance(t, p.partner, v) >= 45)))
       if (promise) {
         act(t, 'promise', promise.partner.id, random)

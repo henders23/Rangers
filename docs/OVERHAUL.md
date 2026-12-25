@@ -39,6 +39,8 @@ Match the ink, paper grain, heavy shadow, palette and faces in public/comic. Use
 
 **4. Make factions teachable.** Try a machine spotter marking a Ranger for another unit. Show the target and firing line. Allow suppression, breaking sight or killing the spotter to interrupt it. Then try pirate feints, alien displacement and a visible black-glass chain reaction. Keep turns bounded and respect fog of war. Compare fixed seeds before and after. A player should be able to explain how to stop each attack after seeing it once.
 
+Status: the west stairs in Mission 8 are the first one. Rules are in `src/rupture.ts`, and a plan opts in with `weak` in `src/operations.ts`. Pulling the grid key, or the end of round 5, starts the collapse. It falls at the end of the following round. The squad can shore it up for 1 AP from beside the stripes, run for it, or take the east stairs, which are eight tiles longer from the key. Enemies don't avoid the failing tiles, so they can be lured onto them. Simulated win rates match the previous build on all three difficulties. Whether a first-time player notices the choice in time still needs a human playtest.
+
 ## Pass three · The people
 
 **5. Let friendships change under pressure.** Build on the existing help records and promises. If a partner is captured, let the other argue for a rescue. A rescue and a decision to sail on each deserve a distinct line later. Never spend a promise on the player’s behalf. Check loaned, injured, missing, released and dead crew, including the epilogue. Keep one promise use per squad fight.

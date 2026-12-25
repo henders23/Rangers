@@ -204,7 +204,7 @@ export class ActionCamera {
         : 'Advance'
     let outcome = '', split = 0
     if (cue.kind === 'blast') {
-      beat = cue.grenade ? 'Frag grenade' : 'Fuel tank'
+      beat = cue.label ? 'Collapse' : cue.grenade ? 'Frag grenade' : 'Fuel tank'
       const a = point(t.field, cue.from)
       const b = point(t.field, cue.to)
       const center = cue.grenade ? a.clone().lerp(b, 0.52 + clamp(u * 1.8) * 0.48) : b
@@ -321,7 +321,7 @@ export class ActionCamera {
       cue,
       jolt: shock,
       beat,
-      actor: actor.name,
+      actor: cue.kind === 'blast' && cue.label ? cue.label : actor.name,
       enemy: actor.hostile,
       target: cue.kind === 'fire' || cue.kind === 'heal' ? t.units[cue.target].name : '',
       outcome,

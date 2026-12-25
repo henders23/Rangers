@@ -6,6 +6,7 @@ import { deckPlan, setPieces, shockDamage, strikeTeam, raidWave, waveRound, type
 import { equipEnemy, staff, shipForce, type Body, type Force, type Faction } from './opposition.ts'
 import { fieldCells, fieldWidth, heightAt, installField, passable, type Battlefield, type Site } from './battlefield.ts'
 import { blastPlan } from './blast.ts'
+import { shore, collapse, startRupture, tear, type Rupture } from './rupture.ts'
 import type { Talent } from './training.ts'
 import type { Campaign, Ship } from './campaign.ts'
 import { newRoster, profiles, stats, type Lead, type Roster } from './roster.ts'
@@ -107,6 +108,8 @@ export type Cue =
       from: number
       to: number
       grenade: boolean
+      // What the camera calls it, when it isn't a grenade or a tank.
+      label?: string
       victims: number[]
       down: number[]
     }
@@ -186,6 +189,8 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
     // What Crane says at the door, and whether this is the time she always gets away.
     stop: '',
     elusive: false,
+    // Part of the deck that's cracked, going or gone.
+    rupture: undefined as Rupture | undefined,
     side: undefined as { id: string; pos: number; by: number; state: 'open' | 'good' | 'bad' | 'lost' } | undefined,
     // Something out of a box from Mrs Thrale.
     rush: false,
@@ -954,7 +959,7 @@ export function finish(t: Tactical) {
 
 export function act(
   t: Tactical,
-  cmd: 'promise' | 'salvo' | 'pair' | 'relay' | 'deck' | 'ace' | 'aid' | 'exploit' | 'take' | 'execute' | 'grenade' | 'suppress' | 'melee' | 'open' | 'break' | 'move' | 'shoot' | 'guard' | 'heal' | 'secure' | 'watch',
+  cmd: 'hold' | 'promise' | 'salvo' | 'pair' | 'relay' | 'deck' | 'ace' | 'aid' | 'exploit' | 'take' | 'execute' | 'grenade' | 'suppress' | 'melee' | 'open' | 'break' | 'move' | 'shoot' | 'guard' | 'heal' | 'secure' | 'watch',
   v = 0,
   random = Math.random,
 ) {
@@ -1006,6 +1011,10 @@ export function act(
     action.fire()
     t.detail.used.push('deck')
     t.log=action.tip
+  } else if (cmd === 'hold') {
+    if (!shore(t)) return
+    u.support++
+    t.log = u.name + ' shored up the ' + t.rupture!.name.toLowerCase() + '. They’ll hold.'
   } else if ((cmd === 'aid' || cmd === 'exploit') && canAid(t)) {
     settleHere(t, cmd === 'exploit')
   } else if (cmd === 'ace' && canAce(t, signatures[u.id]?.aim ? t.units[v] : undefined) && (!signatures[u.id].aim || t.units[v])) {
@@ -1068,6 +1077,7 @@ export function act(
       t.limit = t.chore === 'ledger' ? Math.max(t.limit, t.round + t.lockdown) : 0
       t.objective = t.exit
       t.log = u.name + (t.raid && !deckPlan(t)?.fetch ? ' has the hostage.' : ' has ' + t.casualty + '.') + ' Return to the green airlock.'
+      if (startRupture(t)) t.log += ' · ' + t.rupture!.name + ' are giving way.'
     } else if (t.raid === 'sabotage') {
       // Cutting the line is the easy half.
       t.fuse = t.round + 2
@@ -1208,6 +1218,25 @@ function vent(t: Tactical, events: string[]) {
   if (hits.length) events.push(burn.bank + ' furnace · ' + hits.join(', '))
 }
 
+// Off first, then hurt, so nothing anybody drops ends up where it can't be reached.
+function giveWay(t: Tactical, events: string[]) {
+  const fall = collapse(t)
+  if (!fall?.now) return
+  const seen = fall.on.filter((v) => !v.hostile || spotted(t, v.pos))
+  const moved = tear(t), hits: string[] = []
+  for (const v of fall.hurt) {
+    const before = v.hp
+    injure(t, v, v, fall.damage)
+    if (seen.includes(v)) hits.push(v.name + ' −' + (before - v.hp))
+  }
+  const at = fall.cells[Math.floor(fall.cells.length / 2)], ids = seen.filter((v) => fall.hurt.includes(v)).map((v) => t.units.indexOf(v))
+  t.cues.push({ kind: 'blast', actor: Math.max(0, t.selected), from: at, to: at, grenade: false, label: fall.name, victims: ids, down: ids.filter((i) => !t.units[i].hp) })
+  for (const { unit: v, from } of moved)
+    if (v.hp && seen.includes(v)) t.cues.push({ kind: 'step', actor: t.units.indexOf(v), from, to: v.pos })
+  updateSight(t)
+  events.push([fall.name + ' fell away', ...hits].join(', '))
+}
+
 function bombard(t: Tactical, events: string[]) {
   if (t.mortar < 0) return
   const at = t.mortar, by = t.units[t.spotter]
@@ -1342,6 +1371,7 @@ export function endTurn(t: Tactical, random = Math.random) {
     }
   }
   if (!result(t)) vent(t, events)
+  if (!result(t)) giveWay(t, events)
   if (!result(t)) bombard(t, events)
   // Nobody guards a corridor for ever with a war going on next door.
   if (t.field && !t.drill && t.round >= (living(t, true).some((e) => spotted(t, e.pos)) ? 6 : 4)) for (const e of living(t, true)) e.alert = true
@@ -1481,6 +1511,7 @@ export function endTurn(t: Tactical, random = Math.random) {
     t.side.state = 'lost'
     t.log += '  ·  ' + sideJobs[t.side.id].lost
   }
+  if (t.rupture && t.round >= t.rupture.by && !result(t) && startRupture(t)) t.log += '  ·  ' + t.rupture.name + ' are giving way.'
   t.round++
   if (d) {
     d.attacker = d.mark = -1
