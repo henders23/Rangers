@@ -41,6 +41,37 @@ Match the ink, paper grain, heavy shadow, palette and faces in public/comic. Use
 
 Status: the west stairs in Mission 8 are the first one. Rules are in `src/rupture.ts`, and a plan opts in with `weak` in `src/operations.ts`. Pulling the grid key, or the end of round 5, starts the collapse. It falls at the end of the following round. The squad can shore it up for 1 AP from beside the stripes, run for it, or take the east stairs, which are eight tiles longer from the key. Enemies don't avoid the failing tiles, so they can be lured onto them. Simulated win rates match the previous build on all three difficulties. Whether a first-time player notices the choice in time still needs a human playtest.
 
+Status, item 2, signature encounters: four of six.
+
+| Encounter | Where | The decision |
+|---|---|---|
+| Furnace | Mission 7 | When to break the glass, and where to stand when it burns |
+| Spinning deck | Missions 6 and 12 | Whether to move or shoot while nobody weighs anything |
+| Collapsing stairs | Mission 8 | Shore them up, run for it or go round |
+| Failing lights | Mission 3 | Run, creep or save the fuse |
+| Crossing behind moving cover | Planned for the moonlet in Mission 10 | To do |
+| Evacuation | Planned for the berth at Halfway in Mission 4 | To do |
+
+Status, item 2, failing lights at Listening Post 40. Rules are in `src/lights.ts`, and a plan opts in with `wiring` in `src/operations.ts`.
+
+- Problem: once you had the tape, the walk back was the walk in, the other way round.
+- Change: lifting the tape, or the end of round 8, starts the lights failing. The far end goes at the end of that round, then the middle, then the ladder end. The panel names the next stretch and its tiles dim before it goes.
+- The rule: nobody can see somebody in the dark from more than four tiles away unless they've made a noise. Shooting, throwing something or moving twice in a turn is a noise. A knife isn't. It's the same for both sides. If the Husks can't find anybody they go to where the last noise was.
+- The fuse box: marked from the start, in the far corner of the middle room, six tiles off the way home. Once the lights start going, 1 AP there saves whatever's still lit. Leaving somebody by it before the tape is lifted is the quick way.
+- Later: the logbook has a page for walking out in the dark, or for leaving a light on.
+- Changed while testing: the box started in the south room, where nobody could reach it in time. The lights first started by themselves before the tape could be reached. The dark first hid people from three tiles, which helped a squad that ignored it too much on Coyote. The archive job could land on the fuse box, and now can't.
+- Simulated, 50 fights each. Wins, then Rangers down across all 50:
+
+| Way out | Story | Captain | Coyote |
+|---|---|---|---|
+| No lights rule | 39, 80 | 42, 97 | 19, 162 |
+| Run | 45, 45 | 44, 85 | 26, 148 |
+| Creep | 42, 22 | 45, 62 | 40, 112 |
+| Fuse | 48, 41 | 41, 74 | 28, 127 |
+
+- Standard balance check on Captain: this fight went from 15 to 18 wins of 20 for a basic squad, and 16 to 17 with team orders. No other fight changed.
+- Uncertainty: nobody has played it by hand. Creeping may be too good on Coyote, since taking an extra round or two costs little. A tile you can't pick in the dark means somebody's standing on it. This deck also has the archive job, which may be too much for a third mission.
+
 Status of item 4: the machine pair is in. Rules are in `src/spotting.ts`. A Sentinel marks a Ranger and a Marksman or Titan fires on the mark at the end of the turn. Pin or kill either one, or break either line, to stop it. Moving within sight does not. Bracing halves the damage. Both machines must be visible to the squad when the mark is made, and they rest a round between marks except on Coyote. On machine decks this replaces the generic targeted shot. Story has neither. Pirate feints, alien displacement and the glass chain reaction are still to do.
 
 Status of item 3: every shot now records what it landed on (body, armour, cover or nothing) and the damage dealt, once, as the rules resolve it. Rules are in `src/impact.ts`. The words, sparks, sound, tracer and camera all read that record. "Hit cover" appears only when the shot would have hit without the cover. The action camera has three settings: Key moments (the new default, for kills, grenades and signature moves), Every shot and Off. Simulated fights are identical to the previous build. The sound mix has not been checked by ear. With reduced motion, results appear in the text line only.

@@ -1,6 +1,7 @@
 import { deckPlan } from './operations.ts'
 import { equipEnemy } from './opposition.ts'
 import { crack } from './rupture.ts'
+import { wire } from './lights.ts'
 import type { Tactical } from './tactics.ts'
 
 export const fieldWidth = 16
@@ -225,6 +226,7 @@ export function installField(t: Tactical, site: Site, breach = false) {
   t.field = { site, doors, raised: find('+'), broken: [], tanks: find('X'), sight: new Set<number>(),
     loft: new Set(fieldCells.filter((p) => level[p] === '^')), steps, generator, live: find('~'), gone: [] }
   if (plan?.weak) t.rupture = crack(plan.weak, t.landSeed % 2 > 0)
+  if (plan?.wiring) t.lights = wire(plan.wiring, t.landSeed % 2 > 0)
   t.walls = [...find('#'), ...doors]
   // Survey seeds also vary the cover at four optional positions.
   const extra = find('?').filter((_, i) => t.landSeed & (2 << i))

@@ -2,6 +2,7 @@ import type { Campaign } from './campaign.ts'
 import type { Force } from './opposition.ts'
 import type { Site } from './battlefield.ts'
 import type { Weak } from './rupture.ts'
+import type { Wiring } from './lights.ts'
 
 // The upper gallery starts at the specified column, and each approach spans two
 // stair tiles to its west. A deck of any other shape draws its own levels: ^ is
@@ -38,6 +39,8 @@ type Plan = {
   drift?: boolean
   // A stretch of it that won't last the fight.
   weak?: Weak
+  // Lights that won't, either.
+  wiring?: Wiring
 }
 export const raids = {
   sabotage: {
@@ -242,6 +245,8 @@ export const setPieces = {
   post: {
     mode: 'hostage', title: 'Quiet on the Ridge', name: 'Listening Post 40', site: 'outpost', force: 'veyri',
     reward: 0, briefing: '', report: '',
+    // The fuse box is in the far corner of the middle room, six tiles off the way home.
+    wiring: { cause: 'taking the tape', by: 8, box: [8, 0], parts: [{ name: 'The far end', from: 11, to: 15 }, { name: 'The middle', from: 5, to: 10 }, { name: 'The ladder end', from: 0, to: 4 }] },
     fetch: 'the tape', crew: { Blade: 'Husk', Cantor: 'Husk, humming', Seeker: 'Husk with a rifle' }, tier: 0.8,
     levels: [
       '.........^^^^^^^',

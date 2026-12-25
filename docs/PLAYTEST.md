@@ -130,3 +130,12 @@ For a repeat check, run `npm run duel` followed by `python scripts/check-duel.py
 5. Compare a run where you paid Crane with one where you never settled it.
 6. Win with everybody behind you. Note whether it felt earned or too easy.
 7. After each ending, read the logbook to the last page. Anything there you didn't do is a bug.
+
+### Failing lights
+
+1. In Mission 3, before the tape, say what you think will happen when you lift it and what the blue marker is for.
+2. Lift it and run. Note when you first realise that they can see you.
+3. From an earlier save, creep: one move each, no shots. See whether it's tense or just slow.
+4. From an earlier save, leave somebody by the fuse box first. Note whether it was worth being a gun short.
+5. Shoot from the dark once. You should understand why they can shoot back.
+6. Check the dark tiles are still readable on a small laptop with the brightness down.

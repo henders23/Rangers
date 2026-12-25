@@ -1,6 +1,7 @@
 import { deckPlan } from './operations.ts'
 import { fieldCells, fieldHeight, fieldWidth, heightAt, uphill, type Battlefield } from './battlefield.ts'
 import { failing } from './rupture.ts'
+import { fuseBox, nextOut } from './lights.ts'
 import { noise } from './particles.ts'
 import { joint, type Parts } from './miniatures.ts'
 import { tileX, tileZ } from './playback.ts'
@@ -423,6 +424,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
   const reach = new Set([...near, ...(near.size && intent.dashing ? dashes(t, u) : [])])
   const danger = new Set(t.mortar >= 0 ? splash(t, t.mortar) : [])
   const falling = failing(t)?.cells ?? []
+  const black = t.lights?.dark, flicker = new Set(nextOut(t)?.cells), fuse = fuseBox(t)
   b.reset()
   const add = b.add.bind(b)
   // On a planet the squad stands on the planet: one stretch of ground, no plates.
@@ -465,10 +467,12 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
     const selected = !filming && u.pos === p
     const moving = reach.has(p)
     const shelled = !filming && (danger.has(p) || falling.includes(p))
-    const edge = shelled ? 0xff3b24 : wild ? blend(floor, 0x000000, seen ? 0.45 : 0.75) : selected ? 0xffba4c : moving ? (near.has(p) ? 0x60ddff : 0xffd84a) : y ? (filming ? 0x2c3338 : 0x8a939a) : seen ? 0x162231 : 0x090f1b
+    // Unlit, or about to be.
+    const ground = filming ? floor : black?.has(p) ? blend(floor, 0x000000, 0.8) : flicker.has(p) ? blend(floor, 0x000000, 0.4) : floor
+    const edge = shelled ? 0xff3b24 : wild ? blend(ground, 0x000000, seen ? 0.45 : 0.75) : selected ? 0xffba4c : moving ? (near.has(p) ? 0x60ddff : 0xffd84a) : y ? (filming ? 0x2c3338 : 0x8a939a) : seen ? 0x162231 : 0x090f1b
     const face = shelled ? (selected ? 0xc0401c : 0x7d1610) : wild
-      ? blend(blend(floor, 0x000000, seen ? 0 : 0.58), selected ? 0xd07a24 : near.has(p) ? 0x1d86b4 : 0xb8921c, selected ? 0.7 : moving ? 0.68 : 0)
-      : selected ? 0xb06b2c : moving ? (near.has(p) ? 0x1c6590 : 0x7d6418) : seen ? floor : 0x1a2535
+      ? blend(blend(ground, 0x000000, seen ? 0 : 0.58), selected ? 0xd07a24 : near.has(p) ? 0x1d86b4 : 0xb8921c, selected ? 0.7 : moving ? 0.68 : 0)
+      : selected ? 0xb06b2c : moving ? (near.has(p) ? 0x1c6590 : 0x7d6418) : seen ? ground : 0x1a2535
     const clad = seen ? panel : outside ? blend(panel, 0x000000, 0.55) : blend(panel, 0x141c26, 0.72)
     const tall = filming && !sightlines?.has(p)
     const glow = seen ? lamp : 0x455769
@@ -712,6 +716,11 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
       add(base, 'hoop', 0, 0.023, 0, 0.92, 1, 0.92, 0xc79bff)
       add(base, 'armor', 0, 0.12, 0, 0.34, 0.24, 0.26, 0x3a2f4d)
       add(base, 'light', 0, 0.25, 0, 0.24, 0.03, 0.16, 0xc79bff)
+    } else if (p === fuse) {
+      add(base, 'pool', 0, 0.026, 0, 2, 1, 2, 0x4ec3ff)
+      add(base, 'hoop', 0, 0.023, 0, 0.92, 1, 0.92, 0x9fe0ff)
+      add(base, 'armor', 0, 0.24, 0, 0.36, 0.48, 0.2, 0x26343d)
+      add(base, 'light', 0, 0.36, 0.11, 0.2, 0.1, 0.02, 0x9fe0ff)
     } else if (p === t.objective) {
       add(base, 'pool', 0, 0.026, 0, 2.12, 1, 2.12, 0xffae22)
       add(base, 'hoop', 0, 0.023, 0, 0.92, 1, 0.92, 0xffc74b)

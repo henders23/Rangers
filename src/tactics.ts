@@ -1,3 +1,4 @@
+import { dim, findable, footsteps, hush, mend, noise, quiet, startLights, unlit, type Lights } from './lights.ts'
 import { handOver, handovers, lastWord, stock } from './finale.ts'
 import { remember, bondKey, type Detail } from './watch.ts'
 import { callFor, sideJobs } from './sidejobs.ts'
@@ -206,6 +207,8 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
     crane: undefined as Visit | undefined,
     // Part of the deck that's cracked, going or gone.
     rupture: undefined as Rupture | undefined,
+    // Lights that are going out, and who's been heard since.
+    lights: undefined as Lights | undefined,
     side: undefined as { id: string; pos: number; by: number; state: 'open' | 'good' | 'bad' | 'lost' } | undefined,
     // Something out of a box from Mrs Thrale.
     rush: false,
@@ -365,7 +368,8 @@ export const routeTo = (t: Tactical, u: Unit, p: number) => {
 }
 
 // Intersect the shot with each high bulkhead. A line grazing a corner stays open.
-export const visible = (t: Tactical, from: number, to: number) => blockedBy(t, from, to) < 0
+// Somebody keeping quiet in the dark can't be seen from far off either.
+export const visible = (t: Tactical, from: number, to: number) => blockedBy(t, from, to) < 0 && !unlit(t, from, to)
 // Whatever's in the way, or -1 if nothing is.
 export function blockedBy(t: Tactical, from: number, to: number) {
   const dx = col(to, t.field) - col(from, t.field),
@@ -383,9 +387,11 @@ export function updateSight(t: Tactical) {
   const field = t.field
   if (!field) return
   field.sight.clear()
+  // You know the way in the dark. You don't know who's standing in it.
+  const lurking = new Set(t.lights?.dark.size ? t.units.filter((e) => e.hostile && e.hp && !e.inbound).map((e) => e.pos) : [])
   for (const u of living(t, false))
     for (const p of fieldCells)
-      if (distance(u.pos, p, field) <= Math.max(9, u.range) && visible(t, u.pos, p)) field.sight.add(p)
+      if (distance(u.pos, p, field) <= Math.max(9, u.range) && (lurking.has(p) ? visible(t, u.pos, p) : blockedBy(t, u.pos, p) < 0)) field.sight.add(p)
   for (const e of t.units) if (e.hostile && e.hp && e.marked) field.sight.add(e.pos)
   for (const e of t.units) if (e.hostile && e.hp && field.sight.has(e.pos)) e.alert = true
 }
@@ -407,7 +413,7 @@ function placeSide(t: Tactical) {
   if (!goals.length) goals.push(approach(t, t.units.find((u) => u.leader)?.pos ?? t.exit, true))
   const taken = new Set(t.units.map((u) => u.pos))
   const detour = (p: number) => Math.min(...goals.map((m) => m.get(p) ?? 0))
-  const spots = fieldCells.filter((p) => home.has(p) && home.get(p)! >= 8 && home.get(p)! <= 12 && detour(p) >= 4 && p !== t.exit &&
+  const spots = fieldCells.filter((p) => home.has(p) && home.get(p)! >= 8 && home.get(p)! <= 12 && detour(p) >= 4 && p !== t.exit && p !== t.lights?.box &&
     // Not on the other side of a wall you started next to.
     t.units.every((u) => u.hostile || distance(u.pos, p, t.field) > 4) &&
     !t.cover.includes(p) && !taken.has(p) && !t.field!.live.includes(p) && !t.field!.steps.includes(p))
@@ -926,6 +932,7 @@ function shoot(
   const dmg = soak(v, guard || (v.ward && u.hostile) ? Math.ceil(raw / 2) : raw)
   const struck = landing(hit, attack !== 'melee' && ((v === meant && !pin && plated(t, u, v)) || soak(v, raw) < raw), roll, odds, cover)
   if (!u.hostile && attack !== 'suppress') u.unseen = false
+  if (attack !== 'melee') noise(t, u)
   if (!u.hostile && !attack && distance(u.pos, v.pos, t.field) > 6) t.habits.long++
   if (hit) {
     if (!u.hostile && meant.marked) meant.marked = false
@@ -1008,7 +1015,7 @@ export function finish(t: Tactical) {
 
 export function act(
   t: Tactical,
-  cmd: 'carry' | 'refuse' | 'hold' | 'promise' | 'salvo' | 'pair' | 'relay' | 'deck' | 'ace' | 'aid' | 'exploit' | 'take' | 'execute' | 'grenade' | 'suppress' | 'melee' | 'open' | 'break' | 'move' | 'shoot' | 'guard' | 'heal' | 'secure' | 'watch',
+  cmd: 'mend' | 'carry' | 'refuse' | 'hold' | 'promise' | 'salvo' | 'pair' | 'relay' | 'deck' | 'ace' | 'aid' | 'exploit' | 'take' | 'execute' | 'grenade' | 'suppress' | 'melee' | 'open' | 'break' | 'move' | 'shoot' | 'guard' | 'heal' | 'secure' | 'watch',
   v = 0,
   random = Math.random,
 ) {
@@ -1078,6 +1085,10 @@ export function act(
     if (!shore(t)) return
     u.support++
     t.log = u.name + ' shored up the ' + t.rupture!.name.toLowerCase() + '. They’ll hold.'
+  } else if (cmd === 'mend') {
+    if (!mend(t)) return
+    u.support++
+    t.log = u.name + ' mended the fuse. What’s lit stays lit.'
   } else if (cmd === 'refuse') {
     if (!canRefuse(t)) return
     // It's a word on the radio, so it doesn't cost what being there would.
@@ -1147,6 +1158,7 @@ export function act(
       t.objective = t.exit
       t.log = u.name + (t.raid && !deckPlan(t)?.fetch ? ' has the hostage.' : ' has ' + t.casualty + '.') + ' Return to the green airlock.'
       if (startRupture(t)) t.log += ' · ' + t.rupture!.name + ' are giving way.'
+      if (startLights(t)) t.log += ' · The lights are going.'
     } else if (t.raid === 'sabotage') {
       // Cutting the line is the easy half.
       t.fuse = t.round + 2
@@ -1173,11 +1185,13 @@ export function act(
     const route = routeTo(t, u, v)?.slice(1)
     if (!route) return
     // Running further than one action goes takes the second one too.
-    if (route.length > reach(t, u)) u.ap--
+    const far = route.length > reach(t, u)
+    if (far) u.ap--
     for (const to of route) {
       t.cues.push({ kind: 'step', actor: t.selected, from: u.pos, to })
       u.pos = to
     }
+    footsteps(t, u, far)
     t.log = covered(t, v) ? u.name + ' in cover.' : u.name + ' moved.'
   } else if (
     cmd === 'shoot' &&
@@ -1203,7 +1217,10 @@ export function act(
     t.log = (reach ? 'Field repair on ' : 'Field dressing on ') + weak.name + ' (+' + mend + ' HP).'
   } else return
   // Nobody misses that.
-  if (cmd === 'grenade' || cmd === 'break' || cmd === 'execute') u.unseen = false
+  if (cmd === 'grenade' || cmd === 'break' || cmd === 'execute') {
+    u.unseen = false
+    noise(t, u)
+  }
   updateSight(t)
   u.ap--
   waver(t)
@@ -1236,7 +1253,7 @@ export const ranged = (t: Tactical) => {
   return !!by?.hp && !by.yielded && !by.suppressed
 }
 function range(t: Tactical) {
-  const squad = living(t, false).filter((u) => !u.unseen)
+  const squad = living(t, false).filter((u) => !u.unseen && !quiet(t, u))
   for (const u of squad) {
     // Stepping one tile back and forth stays inside the bracket; relocate at least 2 tiles.
     u.still = u.stood >= 0 && distance(u.stood, u.pos, t.field) <= 1 ? u.still + 1 : 0
@@ -1442,10 +1459,12 @@ function bolt(t: Tactical, e: Unit, random: () => number, events: string[]) {
 const holding = 'They’ve seen your firing line. They’re waiting for the mortar'
 // Out of contact, an alerted enemy closes on the nearest Ranger and opens doors to do it.
 function stalk(t: Tactical, e: Unit, random: () => number, events: string[]) {
-  const squad = living(t, false).filter((u) => !u.unseen)
-  if (!squad.length) return
+  const squad = living(t, false).filter((u) => !u.unseen && findable(t, e.pos, u))
   const prey = squad.sort((a, b) => distance(a.pos, e.pos, t.field) - distance(b.pos, e.pos, t.field))[0]
-  const cost = approach(t, prey.pos, true)
+  // Nobody to go after, so they go and look where the last noise was.
+  const goal = prey ? prey.pos : t.lights?.dark.size && living(t, false).some((u) => !u.unseen) ? t.lights.heard : -1
+  if (goal < 0) return
+  const cost = approach(t, goal, true)
   const door = neighbors(t, e.pos).find((p) => doorClosed(t, p) && passable(t.field, e.pos, p) && (cost.get(p) ?? 99) < (cost.get(e.pos) ?? 99))
   if (door !== undefined) {
     t.cover = t.cover.filter((p) => p !== door)
@@ -1497,6 +1516,7 @@ function stance(t: Tactical, e: Unit, routes: Map<number, number[]>, nearest: Un
 export function endTurn(t: Tactical, random = Math.random) {
   if (result(t)) return
   const events: string[] = []
+  hush(t, true)
   t.rally = false
   for (const ranger of living(t, false)) ranger.shaken = false
   if (t.force === 'machine') {
@@ -1673,6 +1693,10 @@ export function endTurn(t: Tactical, random = Math.random) {
     t.log += '  ·  ' + callFor(t.side.id).lost
   }
   if (t.rupture && t.round >= t.rupture.by && !result(t) && startRupture(t)) t.log += '  ·  ' + t.rupture.name + ' are giving way.'
+  const gone = dim(t)
+  if (gone) t.log += '  ·  ' + gone
+  hush(t, false)
+  if (t.lights) updateSight(t)
   t.round++
   stock(t)
   if (d) {

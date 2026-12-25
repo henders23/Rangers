@@ -12,6 +12,7 @@ import { shipbook, exportBook, fieldOrders, extraOrders } from './shipbook.ts'
 import './shipbook.css'
 import './below.css'
 import { voices } from './finale.ts'
+import { fuseBox, quiet } from './lights.ts'
 import { mountBridge } from './duel/bridge.ts'
 import { onClock, pace } from './duel/combat.ts'
 import { installBattery, gunOrder, projectBattery, priority, stations as stationNames } from './battle.ts'
@@ -1465,6 +1466,7 @@ function renderTactics(t: Tactical) {
   const eye = ranged(t) ? t.units[t.spotter] : undefined
   const spotter = eye?.hp && !eye.yielded && spotted(t, eye.pos) ? eye : undefined
   const helping = (p: number) => t.side?.state === 'open' && t.side.pos === p
+  const fuse = fuseBox(t)
   const gridHTML = tacticalCells(t)
     .map((p) => {
       if (doorClosed(t, p)) {
@@ -1505,6 +1507,8 @@ function renderTactics(t: Tactical) {
       const label =
         !v && p === t.objective
           ? missionGoal
+          : !v && p === fuse
+          ? 'Fuse box · When the lights start to go, stand on it or beside it to save what’s left'
           : !v && helping(p)
           ? callFor(t.side!.id).name + ' · ' + callFor(t.side!.id).plea + ' Stand on it or beside it'
           : v
@@ -1540,6 +1544,7 @@ function renderTactics(t: Tactical) {
                 ? icon(cargo)
                 : icon(Flag)
               : helping(p) ? icon(Users)
+              : p === fuse ? icon(Zap)
               : opensFlank ? icon(ArrowUpRight)
               : !aimMode && (options.includes(p) || runs.includes(p))
                 ? covered(t, p)
@@ -1611,7 +1616,7 @@ function renderTactics(t: Tactical) {
             '</strong> ' +
             v.hp + ' / ' + v.max + ' HP' +
             ' <b>' +
-            (v.hp ? (v.unseen ? 'HIDDEN ' : v.ward ? 'WARD ' : '') + (v.watch ? icon(Eye) : '') + (v.ap || !v.watch ? v.ap + ' AP' : '') : 'OUT') +
+            (v.hp ? (v.unseen ? 'HIDDEN ' : quiet(t, v) ? 'QUIET ' : v.ward ? 'WARD ' : '') + (v.watch ? icon(Eye) : '') + (v.ap || !v.watch ? v.ap + ' AP' : '') : 'OUT') +
             '</b>',
           (v === u ? 'selected' : '') + (v.shaken ? ' shaken' : ''),
           !v.ap || !v.hp,
@@ -2108,7 +2113,7 @@ function command(id: string) {
     if (cmd === 'finish') wrap(tactical)
     if (cmd === 'end') endTurn(tactical, tutor ? evenOdds : undefined)
     if (
-      cmd === 'refuse' || cmd === 'carry' || cmd === 'hold' || cmd === 'promise' || cmd === 'salvo'||cmd === 'pair' || cmd==='deck'||cmd==='relay'||
+      cmd === 'refuse' || cmd === 'carry' || cmd === 'mend' || cmd === 'hold' || cmd === 'promise' || cmd === 'salvo'||cmd === 'pair' || cmd==='deck'||cmd==='relay'||
       cmd === 'take' ||
       cmd === 'execute' ||
       cmd === 'open' ||

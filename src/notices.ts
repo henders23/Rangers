@@ -3,9 +3,11 @@ import { adrift, living, spotted, type Tactical } from './tactics.ts'
 import { pairThreat } from './spotting.ts'
 import { reminder } from './quarrel.ts'
 import { failing } from './rupture.ts'
+import { nextOut } from './lights.ts'
 import type { Beat } from './radio.ts'
 
 export const munoz = 'Munoz, on the radio'
+const Dutch = 6
 const Brack = 0, Hask = 1, Teller = 2, Sira = 4, Ax4 = 5, Juno = 9, Yale = 12
 type Notice = Beat
 // What each of them says when they're badly hit, when they put the big one down, and when it's one of the others.
@@ -66,6 +68,7 @@ export function deckNotice(t: Tactical, id: string, said: Set<string>, sighted: 
     [id === 'tale-hull' && t.round > 0 && sighted, ['sighted', Brack, 'There. Take the shot.']],
     [!!t.drift && !adrift(t), ['spin', Brack, 'Gravity goes next. Pick your spot.']],
     [!!pairThreat(t) && !pairThreat(t)!.stopped, by('marked', Hask, 'The small one is marking for the big gun. Blind it.', 'The small one’s marking for the big gun. Pin it, or get out of its sight.')],
+    [!!nextOut(t), by('lights', Dutch, 'There go the lights. Don’t run, and don’t shoot at anything.', 'Lights are going. Go quiet, or find the fuse box.')],
     [!!failing(t), by('failing', Yale, 'West stairs won’t last. Somebody shore them up, or come round by the east.', 'West stairs are going. Shore them up, or come round by the east.')],
     [t.wave > 0 && t.round >= t.wave && !inbound && foes.some((u) => spotted(t, u.pos)), by('wave', Hask, 'More of them. Naturally.', 'More of them. Of course there are.')],
     [mine.some((u) => t.log.includes(u.name + ' shocked')), by('shock', Teller, 'Stop standing on the cables.', 'Stay off the cables.')],
