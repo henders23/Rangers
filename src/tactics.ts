@@ -7,6 +7,7 @@ import { equipEnemy, staff, shipForce, type Body, type Force, type Faction } fro
 import { fieldCells, fieldWidth, heightAt, installField, passable, type Battlefield, type Site } from './battlefield.ts'
 import { blastPlan } from './blast.ts'
 import { shore, collapse, startRupture, tear, type Rupture } from './rupture.ts'
+import { landing, type Struck } from './impact.ts'
 import { pairThreat, pairUp, type Pair } from './spotting.ts'
 import type { Talent } from './training.ts'
 import type { Campaign, Ship } from './campaign.ts'
@@ -127,6 +128,9 @@ export type Cue =
       target: number
       hit: boolean
       down: boolean
+      // What it landed on, and what it took off them.
+      struck?: Struck
+      dealt?: number
     }
   | { kind: 'heal'; actor: number; target: number }
 export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoster()) {
@@ -748,6 +752,10 @@ export function linked(t: Tactical, u: Unit) {
     distance(u.pos, v.pos, t.field) <= 5 && visible(t, v.pos, u.pos))
 }
 
+// Walker armour, unless you've got round it, up against it or their head's down.
+export const plated = (t: Tactical, u: Unit, v: Unit) =>
+  v.role === 'Titan' && distance(u.pos, v.pos, t.field) > 1 && !flanked(t, u.pos, v.pos) && !v.suppressed
+
 export function shotDamage(t: Tactical, u: Unit, v: Unit) {
   const d = distance(u.pos, v.pos, t.field)
   const flank = flanked(t, u.pos, v.pos)
@@ -760,7 +768,7 @@ export function shotDamage(t: Tactical, u: Unit, v: Unit) {
   if (!u.hostile && v.marked) power += 2
   if (u.role === 'Seeker' && !covered(t, v.pos)) power++
   if(!u.hostile && v.hostile && t.detail && t.detail.mode!=='Story' && t.detail.mission>1 && !flank && !v.suppressed && !v.marked && !crossfired(t,u,v) && d>1) power-=t.detail.mode==='Coyote'?2:1
-  if (v.role === 'Titan' && d > 1 && !flank && !v.suppressed) power -= 2
+  if (plated(t, u, v)) power -= 2
   return Math.max(1, power)
 }
 
@@ -879,10 +887,14 @@ function shoot(
   const meant = v
   if (guard) v = guard
   const pin = attack === 'suppress' ? pinPower(u) : 0
-  const hit = attack === 'melee' || attack === 'sure' || !!pin || (attack !== 'suppress' && random() * 100 < odds)
+  const certain = attack === 'melee' || attack === 'sure' || !!pin
+  const roll = certain || attack === 'suppress' ? 0 : random() * 100
+  const hit = certain || (attack !== 'suppress' && roll < odds)
+  const cover = -(factors(t, u, meant).find(([k]) => k === 'In cover')?.[1] ?? 0)
   const breach = attack === 'melee' && !u.hostile ? (meant.suppressed ? 2 : 0) + (t.rally ? 2 : 0) + (meant.marked ? 2 : 0) : 0
   const raw = attack === 'melee' ? meleePower(u) + breach : pin || shotDamage(t, u, meant) * (attack === 'sure' ? 2 : 1)
   const dmg = soak(v, guard || (v.ward && u.hostile) ? Math.ceil(raw / 2) : raw)
+  const struck = landing(hit, attack !== 'melee' && ((v === meant && !pin && plated(t, u, v)) || soak(v, raw) < raw), roll, odds, cover)
   if (!u.hostile && attack !== 'suppress') u.unseen = false
   if (!u.hostile && !attack && distance(u.pos, v.pos, t.field) > 6) t.habits.long++
   if (hit) {
@@ -908,6 +920,8 @@ function shoot(
     target: t.units.indexOf(v),
     hit,
     down: !v.hp,
+    struck,
+    dealt: hit ? dmg : 0,
   })
   // A magazine change is a presentation event. The next order, damage
   // rolls and AP costs are independent of animation and camera settings.
@@ -1251,7 +1265,7 @@ function fireOnMark(t: Tactical, events: string[]) {
     return
   }
   injure(t, p.gun, p.mark, p.damage)
-  t.cues.push({ kind: 'fire', actor: t.units.indexOf(p.gun), from: p.gun.pos, to: p.mark.pos, target: t.units.indexOf(p.mark), hit: true, down: !p.mark.hp })
+  t.cues.push({ kind: 'fire', actor: t.units.indexOf(p.gun), from: p.gun.pos, to: p.mark.pos, target: t.units.indexOf(p.mark), hit: true, down: !p.mark.hp, struck: 'body', dealt: p.damage })
   events.push(p.gun.name + ' fired on the mark · ' + p.mark.name + ' −' + p.damage)
   return p.gun
 }

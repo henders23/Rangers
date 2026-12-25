@@ -17,6 +17,7 @@ import { focus, stain } from './surfaces.ts'
 import { Interior, type DeckStyle } from './interior.ts'
 import { tileX, tileZ } from './playback.ts'
 import { armour } from './hull.ts'
+import { verdict } from './impact.ts'
 
 const canvas = document.querySelector('canvas')!
 function createRenderer() {
@@ -242,7 +243,7 @@ function clear(next: string) {
   stage.clear()
   if (next === 'deck' && !lightMode) stage.add(deckLights)
   dirty = true
-  document.querySelectorAll('.beam').forEach((el) => el.remove())
+  document.querySelectorAll('.beam, .struck').forEach((el) => el.remove())
   canvas.className = mode
 }
 export function configure(light: boolean, reduce: boolean) {
@@ -287,6 +288,19 @@ function streak(a: T.Vector3, b: T.Vector3, color: number) {
   })
   canvas.after(line)
   setTimeout(() => line.remove(), 500)
+}
+
+// The same words the action camera uses, over whoever it happened to.
+function landed(cue: Extract<Tactical['cues'][number], { kind: 'fire' }>) {
+  const field = deckCamera.field, bounds = canvas.getBoundingClientRect()
+  const p = new T.Vector3(tileX(cue.to, field), heightAt(field, cue.to) + 0.9, tileZ(cue.to, field)).project(widened())
+  const tag = document.createElement('div')
+  tag.className = 'struck ' + (cue.down ? 'down' : cue.attack === 'suppress' ? 'pinned' : cue.struck ?? (cue.hit ? 'body' : 'wide'))
+  tag.textContent = verdict(cue)
+  tag.style.left = bounds.x + ((p.x + 1) * bounds.width) / 2 + 'px'
+  tag.style.top = bounds.y + ((1 - p.y) * bounds.height) / 2 + 'px'
+  document.body.append(tag)
+  setTimeout(() => tag.remove(), 900)
 }
 
 const interior = new Interior()
@@ -340,7 +354,7 @@ export function rehearse(t: Tactical) {
 // The slant of the gutter between two pictures, across for each unit up.
 const slant = 0.2
 export function beginAction(t: Tactical, sightlines?: Set<number>) {
-  document.querySelectorAll('.beam').forEach((el) => el.remove())
+  document.querySelectorAll('.beam, .struck').forEach((el) => el.remove())
   canvas.classList.add('filming')
   stage.add(gunfire, weather)
   weather.set(t.terrain >= 0 || t.field?.site === 'outpost', t.terrain)
@@ -450,11 +464,14 @@ const motion = matchMedia('(prefers-reduced-motion: no-preference)')
 export function draw(now: number) {
   if (mode === 'deck') {
     dirty =
-      interior.paint(now, animated(), false, (muzzle, to, hit, id) => {
+      interior.paint(now, animated(), false, (muzzle, { to, hit, struck }, id) => {
         const field = deckCamera.field
-        const target = new T.Vector3(tileX(to, field), heightAt(field, to) + (hit ? 0.47 : 0.95), tileZ(to, field))
+        const target = new T.Vector3(tileX(to, field), heightAt(field, to) + (hit || struck === 'cover' ? 0.47 : 0.95), tileZ(to, field))
+        // Stops at the cover, lands on them, or carries on past.
+        const way = target.clone().sub(muzzle).setY(0).normalize()
+        if (!hit) target.addScaledVector(way, struck === 'cover' ? -0.55 : 1.1)
         streak(muzzle, target, weapons[id]?.color ?? 0xff7955)
-      }) || dirty
+      }, landed) || dirty
     lampAt(interior.flash)
   }
   if (!dirty) return

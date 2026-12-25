@@ -2,6 +2,7 @@ import { manifest, validManifest, dispatchWatch, detail, record, ink, type Mode,
 import { engage, hullLeft, installBattery, type Battle } from './battle.ts'
 import { maxHull, maxShield, newGame, upgrades, type Campaign, type Mission, type Upgrade } from './campaign.ts'
 import { ransom } from './conduct.ts'
+import { carried, closeQuarrel } from './quarrel.ts'
 import { favourite, habits } from './rival.ts'
 import { eligible, profiles, recovery, settleSquad } from './roster.ts'
 import { strike, type Tactical } from './tactics.ts'
@@ -260,6 +261,7 @@ export function sail(g: Campaign) {
     ink(g, 'cell', profiles[id].name + ' got out', '“You took your time.” They came back in a borrowed shuttle with a bill for 250 CR.')
     g.credits = Math.max(0, g.credits - 250)
     t.watch.prisoner = -1
+    closeQuarrel(g, 'left')
   }
   t.mission++
   t.at = missionAt[t.mission]
@@ -517,6 +519,7 @@ export function land(g: Campaign, id: string, going = party(g, id)): Tactical {
   const watch = g.tale!.watch
   if (watch) {
     t.detail = detail(watch, id, g.tale!.mission)
+    t.detail.quarrel = carried(g, t.units.filter((u) => !u.hostile).map((u) => u.id))
     t.detail.reserve = Math.min(t.holding ? (t.detail.support ? 3 : 2) : 4, Math.floor((g.hull - 1) / 5))
     if (watch.upgrades.includes(1) || watch.boats.includes(0)) t.meds++
     const tries = g.losses[id] ?? 0
@@ -637,6 +640,7 @@ export function comeHome(g: Campaign, id: string, won: boolean, from: { battle?:
       const m = t.watch,
         who = m.prisoner
       m.prisoner = -1
+      closeQuarrel(g, 'slipped')
       g.roster.members[who].returns = 0
       ink(g, 'cell', profiles[who].name + ' escaped', '“You made quite a racket on the second pass. Nobody was watching the door.”')
     }

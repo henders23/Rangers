@@ -651,6 +651,42 @@ h3 {
     font-size: 11px;
   }
 }
+.struck {
+  position: fixed;
+  z-index: 6;
+  padding: 2px 8px;
+  transform: translate(-50%, -100%);
+  background: #14110fe6;
+  border: 2px solid currentcolor;
+  color: #ffdf4d;
+  font: 700 clamp(15px, 1.2vw, 26px) var(--display);
+  white-space: nowrap;
+  pointer-events: none;
+  animation: struck 0.9s ease-out both;
+}
+.struck.plate {
+  color: #9fc4d8;
+}
+.struck.cover,
+.struck.wide {
+  color: #e4dfcd;
+}
+.struck.down {
+  color: #ff6a45;
+}
+@keyframes struck {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  12%,
+  75% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -170%);
+  }
+}
 .beam {
   position: absolute;
   height: 2px;

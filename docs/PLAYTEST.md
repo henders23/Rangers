@@ -62,3 +62,18 @@ For a repeat check, run `npm run duel` followed by `python scripts/check-duel.py
 3. On separate turns, suppress the spotter, kill the gun and step behind a bulkhead. The panel should say what broke the mark before the turn ends, and no shot should follow.
 4. Ignore one. The damage should match the panel, halved if the Ranger braced.
 5. Ask a first-time player how to stop it after they have seen it once.
+
+## Reading a hit
+
+1. Open `/?fight=tale-hull` with the action camera on Key moments. An ordinary shot should stay on the board, with a label over the target. A kill or a grenade should cut to the camera.
+2. Shoot at somebody in cover until you miss. "Hit cover" should stop at the crate and "Miss" should carry on past.
+3. Shoot a walker from the front, then pin it and shoot again. The label should change from Armour to Hit.
+4. Listen to all four with headphones. They should be easy to tell apart.
+5. Fire twice quickly, then pick another Ranger. Nothing should be lost or happen twice. Repeat with Every shot, Off and reduced motion.
+
+## A word, Captain
+
+1. On Captain, patch up a crewmate so the two have a bond, then lose a squad fight with one of them down. The other should ask for a word when you're back aboard.
+2. Try each answer, then both keep and break it on separate runs. Reload in between.
+3. Once both are home, open Bunks. The conversation should fit what you said and what you did.
+4. Take both on a later squad job. One line should refer back to it, once.

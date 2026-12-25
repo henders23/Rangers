@@ -1,6 +1,7 @@
 import type { Battle } from './battle.ts'
 import { adrift, living, spotted, type Tactical } from './tactics.ts'
 import { pairThreat } from './spotting.ts'
+import { reminder } from './quarrel.ts'
 import { failing } from './rupture.ts'
 import type { Beat } from './radio.ts'
 
@@ -59,6 +60,7 @@ export function deckNotice(t: Tactical, id: string, said: Set<string>, sighted: 
   const able = mine.filter((u) => u.hp && reactions[u.id])
   // Teller sees to the first of them. After that it's whoever's still up.
   const witness = down.length === 1 ? able.find((u) => u.id === Teller) ?? able[0] : able.at(-1)
+  const old = reminder(t)
   const word = first([
     ...down.map((u): [boolean, Notice] => [!!witness, ['fallen' + u.id, witness?.id ?? Brack, witness ? reactions[witness.id].fallen : '']]),
     [id === 'tale-hull' && t.round > 0 && sighted, ['sighted', Brack, 'There. Take the shot.']],
@@ -69,6 +71,7 @@ export function deckNotice(t: Tactical, id: string, said: Set<string>, sighted: 
     [mine.some((u) => t.log.includes(u.name + ' shocked')), by('shock', Teller, 'Stop standing on the cables.', 'Stay off the cables.')],
     ...able.map((u): [boolean, Notice] => [u.trophy, ['proud' + u.id, u.id, reactions[u.id].proud]]),
     ...able.map((u): [boolean, Notice] => [u.wounds > 0 && u.hp <= u.max / 2, ['hurt' + u.id, u.id, reactions[u.id].hurt]]),
+    [t.round > 1 && !!old, ['reminder', old?.q.who ?? Brack, old?.line ?? '']],
     [t.round > 1 && !foes.length && !inbound, ['clear', Brack, 'That’s all of them. Get moving.']],
   ], said)
   // Nobody gives advice from the floor.

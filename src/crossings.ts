@@ -1,3 +1,4 @@
+import { closeQuarrel } from './quarrel.ts'
 import { maxHull, type Campaign } from './campaign.ts'
 import { ink, rigs } from './watch.ts'
 import { profiles } from './roster.ts'
@@ -156,6 +157,7 @@ export function release(g: Campaign) {
   if (id < 0) return
   ink(g, portrait(id)!, profiles[id].name + ' came home', 'Nobody asked what happened inside. Somebody had kept a plate warm.')
   g.roster.members[id].returns = 0
+  closeQuarrel(g, 'fetched')
   m.prisoner = -1
   m.rescues++
 }

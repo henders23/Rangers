@@ -183,6 +183,7 @@ function buildDeck(
   b.update(true)
 }
 
+type Shot = Extract<Tactical['cues'][number], { kind: 'fire' }>
 export class Interior {
   private floor = new Parts(2600)
   private blast = new BlastFX()
@@ -315,7 +316,8 @@ export class Interior {
     now: number,
     animate: boolean,
     reset = false,
-    fire?: (muzzle: T.Vector3, to: number, hit: boolean, id: number) => void,
+    fire?: (muzzle: T.Vector3, cue: Shot, id: number) => void,
+    land?: (cue: Shot) => void,
   ) {
     const t = this.scene!
     const time = animate ? now - this.start : this.track.duration
@@ -333,8 +335,10 @@ export class Interior {
         if (cue.kind === 'fire' && cue.attack !== 'melee' && this.last < when && now >= when) {
           // Sample the actual barrel at release even if a frame missed the flash.
           const muzzle = this.actors[cue.actor](pose(t, cue.actor, this.track, release), now * 0.003, t.selected)
-          fire(muzzle.getWorldPosition(new T.Vector3()), cue.to, cue.hit, t.units[cue.actor].id)
+          fire(muzzle.getWorldPosition(new T.Vector3()), cue, t.units[cue.actor].id)
         }
+        const contact = this.start + start + length * 0.47
+        if (land && cue.kind === 'fire' && this.last < contact && now >= contact) land(cue)
       }
     this.arcs.paint(t, animate ? now : 0)
     this.blast.paint(t, this.track, time)

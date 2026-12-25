@@ -43,13 +43,19 @@ Status: the west stairs in Mission 8 are the first one. Rules are in `src/ruptur
 
 Status of item 4: the machine pair is in. Rules are in `src/spotting.ts`. A Sentinel marks a Ranger and a Marksman or Titan fires on the mark at the end of the turn. Pin or kill either one, or break either line, to stop it. Moving within sight does not. Bracing halves the damage. Both machines must be visible to the squad when the mark is made, and they rest a round between marks except on Coyote. On machine decks this replaces the generic targeted shot. Story has neither. Pirate feints, alien displacement and the glass chain reaction are still to do.
 
+Status of item 3: every shot now records what it landed on (body, armour, cover or nothing) and the damage dealt, once, as the rules resolve it. Rules are in `src/impact.ts`. The words, sparks, sound, tracer and camera all read that record. "Hit cover" appears only when the shot would have hit without the cover. The action camera has three settings: Key moments (the new default, for kills, grenades and signature moves), Every shot and Off. Simulated fights are identical to the previous build. The sound mix has not been checked by ear. With reduced motion, results appear in the text line only.
+
 ## Pass three · The people
 
 **5. Let friendships change under pressure.** Build on the existing help records and promises. If a partner is captured, let the other argue for a rescue. A rescue and a decision to sail on each deserve a distinct line later. Never spend a promise on the player’s behalf. Check loaned, injured, missing, released and dead crew, including the epilogue. Keep one promise use per squad fight.
 
+Status of item 5: when somebody is captured, a crewmate who shares a bond with them argues for a rescue. Rules and lines are in `src/quarrel.ts`. The save records what Brack says and what then happens: fetched, left behind or escaped. It comes back as a conversation after lights out, one line in a later squad fight with both of them on the deck, and their logbook entry at the end. It costs nothing and never uses a promise. Brack is never the one arguing, so a prisoner whose only bond is with Brack gets no scene. Only Hask, Teller and Grist have their own opening lines. The rest share one.
+
 **6. Make Kestrel a home.** Begin with the mess and adjoining bunks on an illustrated cutaway. Show who is present, a keepsake and one sign of recent hull damage. Clicking a person should open an existing conversation or a short optional exchange. Keep the direct room buttons and an obvious way back to the next mission. Verify the same person cannot occupy two rooms at once.
 
 **7. Give the Adjuster a memory.** Preserve her existing tactics tracking. After an escape, carry one specific event into the next encounter through a line, a visible equipment change and a countermeasure announced before it fires. Later offer a costly truce or pursuit consistent with her fate. Check that a resolved rival cannot reappear as an enemy or speak from the dead.
+
+Note for item 7: Crane does not board in this campaign. `summon` is only called from `src/conduct.ts`, which the campaign never uses. Here the Adjuster is extra plate in ship fights (`dispatchWatch` in `src/watch.ts`). Decide whether she appears in person before building this.
 
 **8. Ask for a sacrifice in the field.** Start with a reactor distress call. Telegraph the deadline, route and cost of splitting the squad. Allow rescue, deliberate refusal and expiry. Record the result once and bring a survivor or a message back at the next relevant port. Reuse the side-job interface. Test completion of the primary mission on the last available turn, retreat, retry and reload. Optional rescues must never lock progression.
 

@@ -3,6 +3,7 @@ import { smooth, weapons } from './soldierMotion.ts'
 import * as T from 'three'
 import { dark, flesh, fluids, Mask, noise, Particles, type Flesh } from './particles.ts'
 import { pose, sequence, tileX, tileZ } from './playback.ts'
+import { verdict } from './impact.ts'
 import type { Tactical, Cue, Unit } from './tactics.ts'
 
 type Shot = Extract<Cue, { kind: 'fire' }>
@@ -290,7 +291,7 @@ export class ActionCamera {
         other = b
       }
       if (u >= 0.48)
-        outcome = cue.attack === 'suppress' ? 'Pinned' : cue.execution ? 'Executed' : cue.down ? (actor.hostile ? 'Man down' : 'Enemy down') : cue.hit ? 'Hit' : 'Miss'
+        outcome = cue.execution ? 'Executed' : cue.down ? (actor.hostile ? 'Man down' : 'Enemy down') : verdict(cue)
     } else return
     // Recoil, impacts and explosions reach the operator.
     let shock = 0
@@ -345,7 +346,11 @@ export class Gunfire extends T.Group {
     const melee = cue.attack === 'melee'
     const aim = point(field, cue.to, cue.hit ? (cue.execution ? 0.5 : enemy ? 0.57 : 0.5) : 0.95)
     const direction = aim.clone().sub(source).setY(0).normalize()
-    if (!cue.hit) aim.addScaledVector(direction, 1.1)
+    // Into whatever they're behind, or past them altogether.
+    const stopped = !cue.hit && cue.struck === 'cover'
+    if (stopped) aim.addScaledVector(direction, -0.55).y -= 0.5
+    else if (!cue.hit) aim.addScaledVector(direction, 1.1)
+    if (cue.struck === 'plate') struck = 'machine'
     const color = enemy ? 0xff5a28 : (weapons[id]?.color ?? 0x56deff)
     if (cue.attack === 'suppress') u = (u * 3) % 1
     puffs.begin()
@@ -445,8 +450,8 @@ export class Gunfire extends T.Group {
               size: 0.18 + age * 1.3, color: 0x17171a, alpha: 0.5 * clamp(1 - age / 0.52) * clamp(age * 30), mask: Mask.smoke, turn: i + age })
         }
       } else if (!melee && age < 0.4) {
-        spray(12, 0xffc070, 2.2, 0.018, 1, 60, -0.7, 0.24)
-        for (let i = 0; i < 5; i++)
+        spray(stopped ? 22 : 12, 0xffc070, 2.2, 0.018, 1, 60, -0.7, 0.24)
+        for (let i = 0; i < (stopped ? 11 : 5); i++)
           puffs.push({ at: aim.clone().addScaledVector(direction, -age * 0.4 * noise(i)).setY(aim.y + age * 0.3 * noise(i + 3)), size: 0.14 + age * 0.9,
             color: 0x77716a, alpha: 0.3 * clamp(1 - age / 0.4), mask: Mask.smoke, turn: i })
       }

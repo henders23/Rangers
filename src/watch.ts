@@ -1,4 +1,5 @@
 import type { PromiseKind } from './offwatch.ts'
+import { openQuarrel, reminded, validQuarrels, type Quarrel } from './quarrel.ts'
 import type { Battle } from './battle.ts'
 import type { Tactical, Unit } from './tactics.ts'
 import type { Campaign } from './campaign.ts'
@@ -13,6 +14,8 @@ export const manifest = (seed: number, mode: Mode) => ({
   pages: [] as Frame[],
   bonds: [] as string[],
   promises: {} as Record<string, PromiseKind> | undefined,
+  // Older flights don't have any.
+  quarrels: [] as Quarrel[] | undefined,
   seen: [] as number[],
   goods: [0],
   rig: 0,
@@ -54,6 +57,7 @@ export function validManifest(m: Manifest) {
     [m.favour, m.truce].every((v) => typeof v === 'boolean') &&
     (m.prisoner === -1 || list([m.prisoner], 15)) &&
     (m.pending === -1 || list([m.pending], 64)) &&
+    validQuarrels(m.quarrels) &&
     Array.isArray(m.bonds) &&
     m.bonds.every((x) => typeof x === 'string' && /^\d+:\d+$/.test(x) && list(x.split(':').map(Number), 15)) &&
     (m.promises === undefined ||
@@ -264,6 +268,7 @@ export function detail(m: Manifest, id: string, mission: number) {
     mission,
     bonds: [...m.bonds],
     promises: { ...m.promises },
+    quarrel: undefined as Quarrel | undefined,
     saved: undefined as { from: number; to: number; kind: PromiseKind } | undefined,
     helped: [] as string[],
     used: [] as string[],
@@ -309,6 +314,7 @@ export function record(g: Campaign, id: string, title: string, won: boolean, b?:
       down = team.filter((u) => !u.hp && u.id)
     for (const u of team) m.sorties[u.id]++
     m.casualties += down.length
+    reminded(g, t)
     if (t.detail.barrage) {
       g.hull = Math.max(1, g.hull - t.detail.spent * 5)
       notes.push('Kestrel fired ' + t.detail.spent + ' support volleys.')
@@ -383,6 +389,7 @@ export function record(g: Campaign, id: string, title: string, won: boolean, b?:
       !(g.losses[id] ?? 0)
     ) {
       m.prisoner = down[0].id
+      openQuarrel(g)
       notes.push(down[0].name + ' taken. Check the brig on the ship plan.')
     }
   }

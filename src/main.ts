@@ -1,4 +1,6 @@
 import { furnace } from './tactics.ts'
+import { argument, giveWord, heardOut, reunion } from './quarrel.ts'
+import { cameraMode, decisive, nextCamera } from './impact.ts'
 import { pairStopped, pairThreat } from './spotting.ts'
 import { collapse } from './rupture.ts'
 import { offWatch,commitPromise } from './offwatch.ts'
@@ -292,6 +294,7 @@ function orderAboard(id: string) {
   if (cmd === 't-news') {
     delete t.news
     place = ashore()
+    if (argument(g)) screen = 'quarrel'
   }
   if (cmd === 't-again') t.heard = t.heard.filter((id) => id !== 'end')
   if (cmd === 't-talk' && talkers.includes(i)) place = { ...ashore(), talk: i }
@@ -299,7 +302,7 @@ function orderAboard(id: string) {
   if (cmd === 't-say') place.said = i
   if (cmd === 't-heard') {
     if (!t.heard.includes(arg)) t.heard.push(arg)
-    if(arg.includes('supper')&&offWatch(g))screen='bond'
+    if (arg.includes('supper')) screen = reunion(g) ? 'reunion' : offWatch(g) ? 'bond' : screen
     place = ashore()
   }
   if (cmd === 't-pick') {
@@ -408,10 +411,13 @@ function chatter(t: Tactical, cue: Extract<Cue, { kind: 'fire' }>, delay: number
 function impact(t: Tactical, cue: Extract<Cue, { kind: 'fire' }>, delay = 0) {
   chatter(t, cue, delay)
   if (!cue.hit) {
-    if (cue.attack !== 'suppress') audio.play('ricochet', { gain: 0.5, delay })
+    // A thud into a crate, or a whine off into the distance.
+    if (cue.struck === 'cover') audio.play('armor', { gain: 0.45, rate: 0.6, delay })
+    else if (cue.attack !== 'suppress') audio.play('ricochet', { gain: 0.5, delay })
     return
   }
-  audio.play('armor', { gain: 0.8, delay })
+  audio.play('armor', { gain: 0.8, delay, rate: cue.struck === 'plate' ? 1.25 : 0.9 })
+  if (cue.struck === 'plate') audio.play('ricochet', { gain: 0.35, delay })
   if (!cue.down) return
   // Only a ship gets to die like a ship.
   if (rigId(t.units[cue.target]) < 0) audio.play('wreck', { gain: 0.5, rate: 1.7, delay: delay + 0.16 })
@@ -519,7 +525,7 @@ function settings() {
  ${toggle('contrast', 'Contrast', prefs.contrast ? 'High' : 'Normal')}
  ${toggle('audio', 'Sound', prefs.sound ? 'On' : 'Off')}
  </div>
- <div class="prefs">${toggle('cinema', 'Action camera', prefs.cinema ? 'On' : 'Off')}
+ <div class="prefs">${toggle('cinema', 'Action camera', cameraMode(prefs))}
  ${toggle('warn', 'Pause on heavy salvos', prefs.warn ? 'On' : 'Off')}</div>
  <label class="mix">Effects and voice <input data-mix="volume" type="range" min="0" max="100" step="5" value="${prefs.volume}"><output>${prefs.volume}%</output></label>
  <label class="mix">Music <input data-mix="music" type="range" min="0" max="100" step="5" value="${prefs.music}"><output>${prefs.music}%</output></label>
@@ -1087,7 +1093,10 @@ function onAir() {
       ? deckNotice(tactical, mission.id, airwaves.said, !!u?.ap && living(tactical, true).some((v) => spotted(tactical!, v.pos) && chance(tactical!, u, v) > 0))
       : battle && shipNotice(battle, mission.id, airwaves.said)
     // The opening line of the job goes first.
-    if (word && (!tactical || airwaves.said.size)) interrupt(airwaves, word)
+    if (word && (!tactical || airwaves.said.size)) {
+      interrupt(airwaves, word)
+      if (word[0] === 'reminder' && tactical?.detail?.quarrel) tactical.detail.quarrel.told = 2
+    }
   }
   // Who turns up late depends on who you left until last.
   const script = mission.id + '.' + g.tale?.late
@@ -1263,9 +1272,7 @@ function cameraControls() {
       prefs.cinema && view.animated() ? 'current' : '',
       !view.animated(),
       view.animated()
-        ? prefs.cinema
-          ? 'Disable action camera'
-          : 'Enable action camera'
+        ? 'Action camera · ' + cameraMode(prefs)
         : 'Action camera unavailable with reduced motion',
     ) +
     '</div><div class="viewModes">' + views.map((v, i) => btn('view:' + i, v, prefs.view === v ? 'current' : '')).join('') + '</div>') +
@@ -1621,7 +1628,7 @@ function renderTactics(t: Tactical) {
     ${t.rush && t.round < 5 ? '<div class="waveReadout' + (t.round > 2 ? ' mortar' : '') + '">' + icon(HeartPulse) + 'Red ampoules · ' + (t.round < 3 ? '3 AP until round 3' : t.round === 3 ? '1 AP next round' : 'Wearing off · 1 AP') + '</div>' : ''}
     ${t.fuse ? '<div class="waveReadout mortar">' + icon(Zap) + raidHelp + '</div>' : ''}
     </div>
-    ${lean ? bar : panel}<div class="ticker">${lean ? (warning ? 'That’ll hit your own people.' : prefs.cinema && view.animated() ? '' : recap(t.log)) : `${history.length > 1 ? '<ol>' + history.slice(0, -1).map((line) => '<li>' + line + '</li>').join('') + '</ol>' : ''}${warning ? 'Friendly fire · Review the damage before confirming.' : targeting || t.log}`}</div></div>${withdrawBox()}`
+    ${lean ? bar : panel}<div class="ticker">${lean ? (warning ? 'That’ll hit your own people.' : prefs.cinema && !prefs.brief && view.animated() ? '' : recap(t.log)) : `${history.length > 1 ? '<ol>' + history.slice(0, -1).map((line) => '<li>' + line + '</li>').join('') + '</ol>' : ''}${warning ? 'Friendly fire · Review the damage before confirming.' : targeting || t.log}`}</div></div>${withdrawBox()}`
   intent.aiming = !!aimMode
   intent.dashing = lean
   view.deck(
@@ -2034,7 +2041,7 @@ function command(id: string) {
   }
   if (tactical) {
     if (cmd === 'cinema') {
-      prefs.cinema = !prefs.cinema
+      nextCamera(prefs)
       persist(prefs)
       render()
       return
@@ -2120,7 +2127,7 @@ function command(id: string) {
       camera.frame(prefs.view, active(tactical).pos)
     }
     // The camera's for shots and blasts. You can see people walk from where you are.
-    const filmed = prefs.cinema && view.animated() && tactical.cues.some((c) => c.kind === 'fire' || c.kind === 'blast')
+    const filmed = prefs.cinema && view.animated() && (prefs.brief ? !!flourish || decisive(tactical.cues) : tactical.cues.some((c) => c.kind === 'fire' || c.kind === 'blast'))
     if ((cmd === 'open' || cmd === 'secure') && filmed) audio.play('door', { gain: 0.8 })
     // The end of a turn, and what the floor's about to do.
     const lurch = cmd !== 'end' || result(tactical) ? undefined
@@ -2189,6 +2196,8 @@ function command(id: string) {
         screen=''
         feedback(cmd==='lift'?'Promise made · Go back':'Promise made · Two taps')
       }
+      if (cmd === 'word' && screen === 'quarrel' && giveWord(g, arg)) screen = arg === 'go' ? '6' : ''
+      if (cmd === 'heard' && screen === 'reunion' && heardOut(g)) screen = ''
       if (cmd === 'answer') answer(g, !!i)
       if (cmd === 'rescue') {
         evacuate(g, i)
@@ -2223,7 +2232,8 @@ function command(id: string) {
     case 'cinema':
     case 'warn':
     case 'still':
-      prefs[cmd] = !prefs[cmd]
+      if (cmd === 'cinema') nextCamera(prefs)
+      else prefs[cmd] = !prefs[cmd]
       applyOptions()
       break
     case 'audio':
