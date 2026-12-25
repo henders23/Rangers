@@ -13,6 +13,7 @@ import './shipbook.css'
 import './below.css'
 import { voices } from './finale.ts'
 import { crowds } from './berth.ts'
+import { inLee, nextStop, raked, rakeDamage, rolling } from './wagons.ts'
 import { fuseBox, quiet } from './lights.ts'
 import { mountBridge } from './duel/bridge.ts'
 import { onClock, pace } from './duel/combat.ts'
@@ -1467,6 +1468,7 @@ function renderTactics(t: Tactical) {
   const eye = ranged(t) ? t.units[t.spotter] : undefined
   const spotter = eye?.hp && !eye.yielded && spotted(t, eye.pos) ? eye : undefined
   const helping = (p: number) => t.side?.state === 'open' && t.side.pos === p
+  const ice = rolling(t), due = nextStop(t)
   const fuse = fuseBox(t), people = new Map(crowds(t).map((g) => [g.pos, g]))
   const gridHTML = tacticalCells(t)
     .map((p) => {
@@ -1517,6 +1519,8 @@ function renderTactics(t: Tactical) {
           : v
             ? v.yielded ? v.name + (v.bound ? ' · Prisoner' : ' · Surrendered' + (canTake(t, v) ? ' · Take prisoner · 1 AP' : ' · Move alongside to take prisoner'))
             : `${v.name} · ${v.hp} HP${shot ? ' · ' + shot + '%' : ''}${flank ? ' · Flanked' : ''}${v.suppressed ? ' · Pinned' : ''}${v.hostile ? ' · ' + v.intel + (linked(t, v) ? ' · Linked' : '') + (shot ? ' · ' + shotDamage(t, u, v) + ' damage' : '') : v.shaken ? ' · Shaken −15 aim' : ''}`
+            : ice.includes(p)
+              ? 'Ice wagon · Two tiles behind it are safe. ' + (due === ice || t.wagons!.brake >= 0 ? 'It’s staying put' : 'It moves after the ship’s fired')
             : t.cover.includes(p)
               ? t.walls.includes(p)
                 ? landing
@@ -1528,7 +1532,8 @@ function renderTactics(t: Tactical) {
               : runs.includes(p) ? 'Run' + (covered(t, p) ? ' into cover' : '') + ' · Both actions'
               : options.includes(p)
                 ? 'Move' + (high ? ' to high ground' : '') + (covered(t, p) ? ' into cover' : '') +
-                  (opensFlank ? ' · Flanking shot from here' : '')
+                  (opensFlank ? ' · Flanking shot from here' : '') +
+                  (raked(t, p) ? ' · In the open, −' + rakeDamage(t) + ' at turn end' : inLee(t, p) ? ' · Behind the wagon' : '')
                 : ''
       const action = v?.yielded ? 'take:' + t.units.indexOf(v) : v ? (special ? aimMode + ':' : v.hostile ? 'shoot:' : 'select:') + t.units.indexOf(v) : 'move:' + p
       return btn(
@@ -1550,6 +1555,7 @@ function renderTactics(t: Tactical) {
               : p === fuse ? icon(Zap)
               : people.has(p) ? icon(Users)
               : opensFlank ? icon(ArrowUpRight)
+              : !aimMode && options.includes(p) && raked(t, p) ? '−' + rakeDamage(t)
               : !aimMode && (options.includes(p) || runs.includes(p))
                 ? covered(t, p)
                   ? icon(Shield)
@@ -2117,7 +2123,7 @@ function command(id: string) {
     if (cmd === 'finish') wrap(tactical)
     if (cmd === 'end') endTurn(tactical, tutor ? evenOdds : undefined)
     if (
-      cmd === 'refuse' || cmd === 'carry' || cmd === 'mend' || cmd === 'usher' || cmd === 'hold' || cmd === 'promise' || cmd === 'salvo'||cmd === 'pair' || cmd==='deck'||cmd==='relay'||
+      cmd === 'refuse' || cmd === 'carry' || cmd === 'mend' || cmd === 'brake' || cmd === 'usher' || cmd === 'hold' || cmd === 'promise' || cmd === 'salvo'||cmd === 'pair' || cmd==='deck'||cmd==='relay'||
       cmd === 'take' ||
       cmd === 'execute' ||
       cmd === 'open' ||

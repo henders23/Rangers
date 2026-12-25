@@ -14,6 +14,7 @@ import { pairText, pairThreat } from './spotting.ts'
 import { carried, codas, handovers, kept, lastWord, standText } from './finale.ts'
 import { quarters, whereabouts } from './below.ts'
 import { canUsher, peopleText, stopped, usherTip } from './berth.ts'
+import { brakeTip, canBrake, caught, wagonsText } from './wagons.ts'
 import { canMend, lightsText, mendTip, nextOut } from './lights.ts'
 import { shoreTip, canShore, failing, ruptureText } from './rupture.ts'
 import { threatText, effect } from './watch.ts'
@@ -102,6 +103,7 @@ export function fieldOrders(t: Tactical) {
         : '') +
     (t.rupture ? (failing(t) ? alert(ruptureText(t)!) : `<div class="waveReadout">${ruptureText(t)}</div>`) : '') +
     (t.crossing ? (stopped(t) ? alert(peopleText(t)!) : `<div class="waveReadout">${peopleText(t)}</div>`) : '') +
+    (t.wagons ? (caught(t).length ? alert(wagonsText(t)!) : `<div class="waveReadout">${wagonsText(t)}</div>`) : '') +
     (t.lights ? (nextOut(t) ? alert(lightsText(t)!) : `<div class="waveReadout">${lightsText(t)}</div>`) : '') +
     (chasing(t) && runText(t) ? (runLeft(t) < 3 && !t.units.some((u) => u.role === 'Adjuster' && u.suppressed) ? alert(runText(t)!) : `<div class="waveReadout">${runText(t)}</div>`) : '') +
     callText(t) +
@@ -112,7 +114,7 @@ export function fieldOrders(t: Tactical) {
     (a?.hp && !a.suppressed && !a.yielded && v?.hp && v.pos === d.volley && !v.guard
       ? alert(v.name + ' targeted · move, brace or pin ' + a.name)
       : '') +
-    `<div class="fieldorders">${refusal(t)}${handovers(t, active(t), (a, b) => distance(a, b, t.field)).map(({ who, by }) => button('carry:' + who.id, 'Send ' + who.name + ' out · 1 AP', false, (by === 'forge' ? 'The stokers' : 'The recruits') + ' carry them. They’re out of the fight, and they come home.')).join('')}${guns ? button('salvo', 'Kestrel ×' + d.reserve + ' · −5 hull', false, t.holding ? 'Pin visible Husks and prevent revival this turn. No AP cost.' : 'Once per round. Hit all visible enemies for ' + (d.support ? 3 : 2) + '. No AP cost.') : ''}${canUsher(t) ? button('usher', 'Call four across · 1 AP', false, usherTip) : ''}${canMend(t) ? button('mend', 'Mend the fuse · 1 AP', false, mendTip) : ''}${canShore(t) ? button('hold', 'Shore up ' + t.rupture!.name.toLowerCase() + ' · 1 AP', false, shoreTip) : ''}${vows}${actions}${deck ? button('deck', deck.name + ' · 1 AP', false, deck.tip) : ''}${d.beacon ? button('relay', 'Rally · free', false, 'Grant everyone one action. Once per battle.') : ''}</div>`
+    `<div class="fieldorders">${refusal(t)}${handovers(t, active(t), (a, b) => distance(a, b, t.field)).map(({ who, by }) => button('carry:' + who.id, 'Send ' + who.name + ' out · 1 AP', false, (by === 'forge' ? 'The stokers' : 'The recruits') + ' carry them. They’re out of the fight, and they come home.')).join('')}${guns ? button('salvo', 'Kestrel ×' + d.reserve + ' · −5 hull', false, t.holding ? 'Pin visible Husks and prevent revival this turn. No AP cost.' : 'Once per round. Hit all visible enemies for ' + (d.support ? 3 : 2) + '. No AP cost.') : ''}${canBrake(t) ? button('brake', 'Hold the wagons · 1 AP', false, brakeTip) : ''}${canUsher(t) ? button('usher', 'Call four across · 1 AP', false, usherTip) : ''}${canMend(t) ? button('mend', 'Mend the fuse · 1 AP', false, mendTip) : ''}${canShore(t) ? button('hold', 'Shore up ' + t.rupture!.name.toLowerCase() + ' · 1 AP', false, shoreTip) : ''}${vows}${actions}${deck ? button('deck', deck.name + ' · 1 AP', false, deck.tip) : ''}${d.beacon ? button('relay', 'Rally · free', false, 'Grant everyone one action. Once per battle.') : ''}</div>`
   )
 }
 const rooms = [

@@ -1,3 +1,4 @@
+import { validMoonlet, type Moonlet } from './wagons.ts'
 import { validBerth, type Berth } from './berth.ts'
 import { isOut, validFinale, type Finale, type Stand } from './finale.ts'
 import type { PromiseKind } from './offwatch.ts'
@@ -46,7 +47,7 @@ export const manifest = (seed: number, mode: Mode) => ({
   sorties: Array<number>(15).fill(0),
 })
 // Who was carried out of the last room, and who kept their word in it. Only there once it's happened.
-export type Manifest = ReturnType<typeof manifest> & { finale?: Finale; berth?: Berth }
+export type Manifest = ReturnType<typeof manifest> & { finale?: Finale; berth?: Berth; moonlet?: Moonlet }
 export function validManifest(m: Manifest) {
   const int = (x: number) => Number.isSafeInteger(x) && x >= 0
   const list = (a: number[], limit: number) => Array.isArray(a) && a.every((x) => int(x) && x < limit)
@@ -74,6 +75,7 @@ export function validManifest(m: Manifest) {
     validHails(m.hails) &&
     validFinale(m.finale) &&
     validBerth(m.berth) &&
+    validMoonlet(m.moonlet) &&
     Array.isArray(m.bonds) &&
     m.bonds.every((x) => typeof x === 'string' && /^\d+:\d+$/.test(x) && list(x.split(':').map(Number), 15)) &&
     (m.promises === undefined ||

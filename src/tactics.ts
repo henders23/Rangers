@@ -1,3 +1,4 @@
+import { brake, dread, rake, roll, type Wagons } from './wagons.ts'
 import { crowds, patrol, startle, stopThem, usher, walkOn, type Crossing } from './berth.ts'
 import { dim, findable, footsteps, hush, mend, noise, quiet, startLights, unlit, type Lights } from './lights.ts'
 import { handOver, handovers, lastWord, stock } from './finale.ts'
@@ -212,6 +213,8 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
     lights: undefined as Lights | undefined,
     // People on their way to the ship.
     crossing: undefined as Crossing | undefined,
+    // Something to walk behind.
+    wagons: undefined as Wagons | undefined,
     side: undefined as { id: string; pos: number; by: number; state: 'open' | 'good' | 'bad' | 'lost' } | undefined,
     // Something out of a box from Mrs Thrale.
     rush: false,
@@ -1020,7 +1023,7 @@ export function finish(t: Tactical) {
 
 export function act(
   t: Tactical,
-  cmd: 'usher' | 'mend' | 'carry' | 'refuse' | 'hold' | 'promise' | 'salvo' | 'pair' | 'relay' | 'deck' | 'ace' | 'aid' | 'exploit' | 'take' | 'execute' | 'grenade' | 'suppress' | 'melee' | 'open' | 'break' | 'move' | 'shoot' | 'guard' | 'heal' | 'secure' | 'watch',
+  cmd: 'brake' | 'usher' | 'mend' | 'carry' | 'refuse' | 'hold' | 'promise' | 'salvo' | 'pair' | 'relay' | 'deck' | 'ace' | 'aid' | 'exploit' | 'take' | 'execute' | 'grenade' | 'suppress' | 'melee' | 'open' | 'break' | 'move' | 'shoot' | 'guard' | 'heal' | 'secure' | 'watch',
   v = 0,
   random = Math.random,
 ) {
@@ -1090,6 +1093,10 @@ export function act(
     if (!shore(t)) return
     u.support++
     t.log = u.name + ' shored up the ' + t.rupture!.name.toLowerCase() + '. They’ll hold.'
+  } else if (cmd === 'brake') {
+    if (!brake(t)) return
+    u.support++
+    t.log = u.name + ' has put the brake on. The wagons will wait.'
   } else if (cmd === 'usher') {
     if (!usher(t)) return
     u.support++
@@ -1483,7 +1490,7 @@ function stalk(t: Tactical, e: Unit, random: () => number, events: string[]) {
   }
   const routes = paths(t, e)
   const dest = [...routes.keys()].sort((a, b) =>
-    (cost.get(a) ?? 99) + (t.field!.live.includes(a) ? 6 : 0) - (cost.get(b) ?? 99) - (t.field!.live.includes(b) ? 6 : 0))[0]
+    (cost.get(a) ?? 99) + (t.field!.live.includes(a) ? 6 : 0) + dread(t, a) - (cost.get(b) ?? 99) - (t.field!.live.includes(b) ? 6 : 0) - dread(t, b))[0]
   // Nobody walks round a corner into guns that have been pointing at it since last turn.
   const route = routes.get(dest)!
   const line = squad.filter((u) => u.watch && u.stood === u.pos)
@@ -1517,7 +1524,7 @@ function stance(t: Tactical, e: Unit, routes: Map<number, number[]>, nearest: Un
     const shot = Math.max(...squad.map((u) => worth(t, there, u)))
     const risk = squad.reduce((sum, u) => sum + chance(t, u, there) / 100, 0)
     const crowd = living(t, true).filter((v) => v !== e && distance(v.pos, p, t.field) === 1).length
-    return shot * 1.6 - risk * nerve - crowd * 0.4 - (shot ? 0.05 : 0.3) * (cost.get(p) ?? 30) - (t.field!.live.includes(p) ? 6 : 0)
+    return shot * 1.6 - risk * nerve - crowd * 0.4 - (shot ? 0.05 : 0.3) * (cost.get(p) ?? 30) - (t.field!.live.includes(p) ? 6 : 0) - dread(t, p)
   }
   return [...routes.keys()].map((p) => [score(p), p] as const).sort((a, b) => b[0] - a[0])[0][1]
 }
@@ -1555,6 +1562,11 @@ export function endTurn(t: Tactical, random = Math.random) {
   const fired = fireOnMark(t, events)
   if (!result(t)) useKit(t, events)
   if (!result(t)) vent(t, events)
+  if (!result(t)) {
+    const shot = rake(t, (i, damage) => injure(t, t.units[i], t.units[i], damage), (p) => spotted(t, p))
+    if (shot) events.push(shot)
+    if (t.wagons) updateSight(t)
+  }
   if (!result(t)) giveWay(t, events)
   if (!result(t)) bombard(t, events)
   // Nobody guards a corridor for ever with a war going on next door.
@@ -1627,7 +1639,7 @@ export function endTurn(t: Tactical, random = Math.random) {
       const post = t.plan === 'ninth' && e.leader && !living(t, false).some((u) => heightAt(t.field, u.pos) > 0.9)
       // The bodyguard stays with the man he’s paid to stand in front of, until you’re on the stairs.
       const choices = [...routes.keys()].filter((p) => !post || col(p, t.field) >= 12)
-      const risk = (p: number) => score(p) + (t.field?.live.includes(p) ? 6 : 0)
+      const risk = (p: number) => score(p) + (t.field?.live.includes(p) ? 6 : 0) + dread(t, p)
       // If they’ve been run out of there, anywhere will do.
       const dest = (choices.length ? choices : [...routes.keys()]).sort((a, b) => risk(a) - risk(b))[0]
       march(t, e, routes.get(dest)!, random, events)
@@ -1705,10 +1717,12 @@ export function endTurn(t: Tactical, random = Math.random) {
     t.log += '  ·  ' + callFor(t.side.id).lost
   }
   if (t.rupture && t.round >= t.rupture.by && !result(t) && startRupture(t)) t.log += '  ·  ' + t.rupture.name + ' are giving way.'
+  const stuck = roll(t)
+  if (stuck) t.log += '  ·  ' + stuck
   const gone = dim(t)
   if (gone) t.log += '  ·  ' + gone
   hush(t, false)
-  if (t.lights) updateSight(t)
+  if (t.lights || t.wagons) updateSight(t)
   t.round++
   stock(t)
   if (d) {

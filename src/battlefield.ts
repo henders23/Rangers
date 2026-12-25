@@ -2,6 +2,7 @@ import { deckPlan } from './operations.ts'
 import { equipEnemy } from './opposition.ts'
 import { crack } from './rupture.ts'
 import { gather } from './berth.ts'
+import { couple } from './wagons.ts'
 import { wire } from './lights.ts'
 import type { Tactical } from './tactics.ts'
 
@@ -234,6 +235,10 @@ export function installField(t: Tactical, site: Site, breach = false) {
   const extra = find('?').filter((_, i) => t.landSeed & (2 << i))
   t.cover = [...t.walls, ...find('C'), ...find('M'), ...t.field.tanks, ...extra]
   t.exit = map.indexOf('E')
+  if (plan?.rails) {
+    t.wagons = couple(plan.rails, t.landSeed % 2 > 0)
+    t.cover.push(...t.wagons.cells)
+  }
   if (t.objective >= 0) t.objective = map.indexOf('*')
   if (t.recorder >= 0) t.recorder = map.indexOf('!')
   let enemy = 0

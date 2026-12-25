@@ -41,7 +41,7 @@ Match the ink, paper grain, heavy shadow, palette and faces in public/comic. Use
 
 Status: the west stairs in Mission 8 are the first one. Rules are in `src/rupture.ts`, and a plan opts in with `weak` in `src/operations.ts`. Pulling the grid key, or the end of round 5, starts the collapse. It falls at the end of the following round. The squad can shore it up for 1 AP from beside the stripes, run for it, or take the east stairs, which are eight tiles longer from the key. Enemies don't avoid the failing tiles, so they can be lured onto them. Simulated win rates match the previous build on all three difficulties. Whether a first-time player notices the choice in time still needs a human playtest.
 
-Status, item 2, signature encounters: five of six.
+Status, item 2, signature encounters: all six are in. None of them has had a human playtest.
 
 | Encounter | Where | The decision |
 |---|---|---|
@@ -49,7 +49,7 @@ Status, item 2, signature encounters: five of six.
 | Spinning deck | Missions 6 and 12 | Whether to move or shoot while nobody weighs anything |
 | Collapsing stairs | Mission 8 | Shore them up, run for it or go round |
 | Failing lights | Mission 3 | Run, creep or save the fuse |
-| Crossing behind moving cover | Planned for the moonlet in Mission 10 | To do |
+| Crossing behind moving cover | Mission 10 | Keep pace with the wagons, hold them for somebody or run for it |
 | Evacuation | Mission 4 | How many people to wait for before you cut the ship loose |
 
 Status, item 2, failing lights at Listening Post 40. Rules are in `src/lights.ts`, and a plan opts in with `wiring` in `src/operations.ts`.
@@ -92,6 +92,29 @@ Status, item 2, the evacuation at Halfway. Rules are in `src/berth.ts`, and a pl
 
 - The Coyote figure is higher because the simulated squad pins marines it would otherwise ignore. It doesn't mean that helping makes the fight easier. Coyote is hard here either way, as it was before.
 - Uncertainty: nobody has played it by hand. The people are simple figures and jump from tile to tile. A squad that wins with anybody out usually gets all twelve, so there may not be enough in between.
+
+Status, item 2, the crossing on the moonlet. Rules are in `src/wagons.ts`, and a plan opts in with `rails` in `src/operations.ts`.
+
+- Problem: the old relay was a short run to one dial and a short run back to the other. An equipped squad won every time.
+- Change: a black ship hangs over the open ground between the landing side and the stairs. It fires at the end of every turn, before the Husks act, and hits everybody in the open for 3 HP, or 1 on Story. Red stripes mark every tile it will hit.
+- Cover: two ice wagons go up and down a track, two tiles a round. The two tiles behind each are safe, and so is the one tile behind a rock. The wagons move after the shot, and rings on the rails show where they'll stop.
+- The choice: walk with the wagons to the south stairs, or run to the north stairs, which is quicker and open. For 1 AP anybody beside or behind the wagons can hold them for a turn. The track goes past the second dial, so holding them there covers whoever's on it.
+- Same rule for both sides: the ship hits Husks too, and they try not to stop in the open. Wagons don't run anybody over, so somebody standing on the rails stops them. They can be broken.
+- Bracing takes 2 off the damage.
+- Later: a logbook page that night and one at the end, for holding the wagons, getting across clean or being hit.
+- Map changes: the generator and its cables moved off the south route, and six rocks were moved or taken out so both routes are really open.
+- Changed while testing: Story damage started at 2, and an ordinary squad could lose. The first simulations used an untrained squad, which made the fight look much harder than it is by Mission 10.
+- Simulated with a trained, equipped squad, 24 fights each. "Free to choose" tries running, cover, following the wagons and holding them each turn, and picks what goes best:
+
+| | Story | Captain | Coyote |
+|---|---|---|---|
+| Won, only running | 24 | 24 | 23 |
+| Won, free to choose | 24 | 24 | 24 |
+| Rangers down per fight, only running | 1.00 | 1.04 | 1.04 |
+| Rangers down per fight, free to choose | 0.00 | 0.13 | 0.21 |
+
+- The free squad looks ahead and the running one doesn't, so some of that gap is planning rather than wagons.
+- Uncertainty: nobody has played it by hand. Red stripes, yellow and blue movement tiles and rings are a lot of marks on one screen.
 
 Status of item 4: the machine pair is in. Rules are in `src/spotting.ts`. A Sentinel marks a Ranger and a Marksman or Titan fires on the mark at the end of the turn. Pin or kill either one, or break either line, to stop it. Moving within sight does not. Bracing halves the damage. Both machines must be visible to the squad when the mark is made, and they rest a round between marks except on Coyote. On machine decks this replaces the generic targeted shot. Story has neither. Pirate feints, alien displacement and the glass chain reaction are still to do.
 

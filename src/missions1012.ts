@@ -16,7 +16,7 @@ export const chapters: Record<number, Chapter> = {
     title: 'The Dampening Field', gist: 'It’s here, Captain. It’s bigger than I drew it.', first: 'tale-rear', second: 'tale-relay',
     council: 'Two hundred boats in front of us, and three black ships behind. How do we slow them down?',
     picture: 'world-heart', plans: ['crumbs', 'forecast', 'park'],
-    gap: { name: 'The moonlet', title: 'The old relay', picture: 'scene-relay', go: 'Take the squad down', text: 'Two dials, one on each deck. Turn both of them up, and everybody can jump.' },
+    gap: { name: 'The moonlet', title: 'The old relay', picture: 'scene-relay', go: 'Take the squad down', text: 'Two dials, one on each deck. Turn both of them up, and everybody can jump. There’s a black ship over it, and not much to hide behind.' },
   },
   11: {
     title: 'Breaking the Outer Shell', gist: 'Three navies are waiting for somebody to go first.', first: 'tale-shell', second: 'tale-ram',
@@ -279,6 +279,7 @@ export const beats: Record<string, Beat[]> = {
   ],
   'tale-relay': [
     ['r1', Brack, 'Two dials. All the way up. Then we run.'],
+    ['r1', juno, 'That ship’s not shooting at the ice wagons. I’d walk behind those.'],
     ['r2', caretaker, 'That old thing? I kept meaning to take it down.'],
     ['r3', juno, 'I’ve got two hundred boats asking if it’s now yet.'],
     ['last', Brack, 'One left. Keep clear of the dish.'],

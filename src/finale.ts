@@ -3,6 +3,7 @@ import type { Line } from './pages.ts'
 import type { Tactical, Unit } from './tactics.ts'
 import { profiles } from './roster.ts'
 import { berthCoda } from './berth.ts'
+import { wagonsCoda } from './wagons.ts'
 import { helped, ink, type Frame } from './watch.ts'
 import type { PromiseKind } from './offwatch.ts'
 
@@ -126,6 +127,7 @@ export function codas(g: Campaign): Frame[] {
   if (t.choice === 'left') out.push(page('redline', 'Redline-9', 'There’s a stone at Halfway with nine names on it. Brack pays for the flowers.'))
   if (forge) out.push(forge.how === 'safe' ? page('scene-errand', 'Tamm, Wick and Fen', 'They’ve got a yard of their own now. The coolant room door’s been taken off.')
     : forge.how === 'warned' ? page('mug', 'Wick', 'Wick runs a yard called Dorrie’s. He tells people she’s out.') : page('listening', 'Forty minutes of tape', 'Juno won’t have it in with the others. It’s got a shelf to itself.'))
+  out.push(...wagonsCoda(g))
   if (hall) out.push(hall.how === 'safe' ? page('drumstops', 'Nine recruits', 'The youngest took up the drums. She’s dreadful.')
     : hall.how === 'warned' ? page('drumstops', 'Three recruits', 'They went to see all six families. It took them a year.') : page('listening', 'The recording', 'Hask knows which of them was late. Hask hums it that way.'))
   return out

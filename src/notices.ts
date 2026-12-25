@@ -4,6 +4,7 @@ import { pairThreat } from './spotting.ts'
 import { reminder } from './quarrel.ts'
 import { failing } from './rupture.ts'
 import { stopped } from './berth.ts'
+import { caught } from './wagons.ts'
 import { nextOut } from './lights.ts'
 import type { Beat } from './radio.ts'
 
@@ -70,6 +71,7 @@ export function deckNotice(t: Tactical, id: string, said: Set<string>, sighted: 
     [!!t.drift && !adrift(t), ['spin', Brack, 'Gravity goes next. Pick your spot.']],
     [!!pairThreat(t) && !pairThreat(t)!.stopped, by('marked', Hask, 'The small one is marking for the big gun. Blind it.', 'The small one’s marking for the big gun. Pin it, or get out of its sight.')],
     [stopped(t), by('stopped', Teller, 'They’ve stopped some of ours. Get that gun off them.', 'They’ve stopped some of them. Pin that marine.')],
+    [caught(t).length > 0 && t.round > 1, by('raked', Hask, 'Do not stop out here. Get behind the ice.', 'Don’t stop out here. Get behind the ice.')],
     [!!nextOut(t), by('lights', Dutch, 'There go the lights. Don’t run, and don’t shoot at anything.', 'Lights are going. Go quiet, or find the fuse box.')],
     [!!failing(t), by('failing', Yale, 'West stairs won’t last. Somebody shore them up, or come round by the east.', 'West stairs are going. Shore them up, or come round by the east.')],
     [t.wave > 0 && t.round >= t.wave && !inbound && foes.some((u) => spotted(t, u.pos)), by('wave', Hask, 'More of them. Naturally.', 'More of them. Of course there are.')],

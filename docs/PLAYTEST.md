@@ -149,3 +149,13 @@ For a repeat check, run `npm run duel` followed by `python scripts/check-duel.py
 5. Try it with the generator broken.
 6. From an earlier save, ignore them. The fight should feel the same as it used to.
 7. Finish Mission 6 and dock anywhere. Their scene should come once, and match what you did.
+
+### The ice wagons
+
+1. In Mission 10, on the moonlet, say what the red stripes and the rings mean before you move.
+2. Cross behind the wagons. Note whether you ever lost track of which side was safe.
+3. Run for the north stairs instead. It should feel quicker, and it should hurt.
+4. Leave somebody behind on purpose, then hold the wagons for them.
+5. Turn the second dial with a wagon over it, and again without.
+6. Stand on the rails and see whether you can tell why the wagons stopped.
+7. Read the logbook afterwards. It should match how you crossed.

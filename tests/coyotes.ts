@@ -1,3 +1,4 @@
+import { canBrake, inLee, raked } from '../src/wagons.ts'
 import { canUsher, crowds, stopped, wayOut } from '../src/berth.ts'
 import { handovers } from '../src/finale.ts'
 import { begin } from '../src/wing.ts'
@@ -22,7 +23,7 @@ export function walk(t: Tactical, goal: number) {
   return far
 }
 // A squad that knows its job and isn't clever about it: shoot what's there, stay near cover, get on.
-export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork = false, kind: boolean | 'walk' = false) {
+export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork = false, kind: boolean | 'walk' = false, careful = false) {
   while (!result(t) && t.round < rounds) {
     for (let guard = 0; guard < 40 && !result(t); guard++) {
       const free = t.units.filter((u) => !u.hostile && u.hp && u.ap)
@@ -40,6 +41,20 @@ export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork 
         const gun = foes.filter((v) => !v.suppressed && canSuppress(t, v) && crowds(t).some((g) => distance(v.pos, g.pos, t.field) <= 4))[0]
         if (gun) {
           act(t, 'suppress', t.units.indexOf(gun), random)
+          continue
+        }
+      }
+      // Last thing before the ship fires: get behind something, unless it's worth being hit for.
+      const bad = (p: number) => (careful && raked(t, p) ? (u.hp <= 4 ? 40 : 4) : 0)
+      if (careful && t.wagons && u.ap === 1 && !canSecure(t)) {
+        const far = walk(t, t.objective), cost = (p: number) => (far.get(p) ?? 99) + bad(p)
+        const best = moves(t, u).sort((a, b) => cost(a) - cost(b))[0]
+        if (raked(t, u.pos) && best !== undefined && cost(best) < cost(u.pos)) {
+          act(t, 'move', best, random)
+          continue
+        }
+        if (canBrake(t) && t.recorder < 0 && t.units.some((x) => x !== u && !x.hostile && x.hp && x.pos === t.objective && inLee(t, x.pos))) {
+          act(t, 'brake', 0, random)
           continue
         }
       }
@@ -117,7 +132,7 @@ export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork 
         // Leave the carrier a clear run at the airlock.
         const door = t.field!.doors.find((p) => doorClosed(t, p) && canOpen(t, p) && (far.get(p) ?? 99) < here)
         const to = moves(t, u).filter((p) => (far.get(p) ?? 99) < here && (goal !== t.exit || t.carrier === u.id || far.get(p)! > 1))
-          .sort((a, b) => far.get(a)! - Number(covered(t, a)) * 1.5 - (far.get(b)! - Number(covered(t, b)) * 1.5))[0]
+          .sort((a, b) => far.get(a)! - Number(covered(t, a)) * 1.5 + (u.ap === 1 ? bad(a) : 0) - (far.get(b)! - Number(covered(t, b)) * 1.5 + (u.ap === 1 ? bad(b) : 0)))[0]
         const holding = t.extraction && t.carrier >= 0 && u.id !== t.carrier
         const carrier = t.units.find((x) => x.id === t.carrier && !x.hostile)
         const spots = moves(t, u)

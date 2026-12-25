@@ -1,3 +1,4 @@
+import type { Rails } from './wagons.ts'
 import type { Campaign } from './campaign.ts'
 import type { Force } from './opposition.ts'
 import type { Site } from './battlefield.ts'
@@ -44,6 +45,8 @@ type Plan = {
   wiring?: Wiring
   // People who want to be on the ship when it goes.
   people?: People
+  // Open ground, a gun over it and something to walk behind.
+  rails?: Rails
 }
 export const raids = {
   sabotage: {
@@ -869,18 +872,20 @@ export const setPieces = {
     mode: 'sabotage', title: 'The Dampening Field', name: 'The old relay', site: 'outpost', force: 'veyri',
     reward: 0, upper: 10, stairs: [3, 8], briefing: '', report: '', tier: 3.3,
     crew: { Blade: 'Husk', Cantor: 'Husk, humming', Seeker: 'Husk with a rifle' },
+    // The rails go most of the way to the south stairs, and past the second dial. The north stairs are quicker.
+    rails: { row: 7, from: 2, to: 7, wagons: 2, step: 2, open: [2, 7] },
     twice: { press: 'Turn it up', goal: 'Turn up dial', then: 'It shouts in', help: 'Turn up both gold dials, each from its own level. Cyan stairs lead up.' },
     rows: [
       '...C......#....e',
-      '.1....CC..#.C...',
-      '..C..........!..',
+      '.1......C.#.C...',
+      '..C..M~~.....!..',
       '......a.........',
-      '.2.C..C.C.##D##.',
+      '.2.C....C.##D##.',
       '..........#...b.',
-      'E..C.M....#.C...',
-      '.4...~~.C.#.....',
-      '..C.............',
-      '....C.*...##D##.',
+      'E.........#.C...',
+      '.4......C.#.....',
+      '................',
+      '......*...##D##.',
       '.3.....c..#...d.',
       '..C..X....#.C..f',
     ],
