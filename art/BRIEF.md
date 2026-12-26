@@ -319,7 +319,7 @@ For future interiors use `mess` (first watch), `mess-home` (photos, two mugs, te
 
 ## The first Coyotes
 
-The six-year flashback runs from the existing `fire` panel through `rollcall`, `breakers`, `enemy-alive`, `first-spark` and `first-crew`. Use `rollcall` for Vance and Brack at Virilon Beta. The lettering is split above and below the action. Keep the central band clear for faces and hands.
+The six-year flashback runs from the existing `fire` panel through `rollcall`, `enemy-alive`, `first-spark`, `breakers` and `first-crew`. Use `rollcall` for Vance and Brack at Virilon Beta. The lettering is split above and below the action. Keep the central band clear for faces and hands.
 
 ### Worth another go
 

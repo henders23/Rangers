@@ -365,6 +365,14 @@ The shell fight, for a player who adapts: 29 of 40 with "Straight at it", 30 wit
 - **What it costs.** The extra ground is only drawn in close-ups. The Laptop lights are ones it was already working out.
 - **Not known.** How it looks on a real laptop screen.
 
+### A shorter opening
+
+- **Problem.** The opening comic ran to 24 pages, one click each, before you were in charge of anything. It also said an earlier captain had left three months ago, which made nonsense of Brack taking the ship.
+- **Change.** It's ten pages. The war and the three sides are the first two. Six tell how the Coyotes started, in the order above in “The first Coyotes”. One has Brack introducing the rest of the crew to Moth, and the last has the captain's chair and the job. The tour of the ship and the separate crew pages have gone. A comic page can now put all its panels up at once with `together` in `src/pages.ts`, and the lines still arrive in order.
+- **What we checked.** Every page at 1280×720 and 1920×1080. No line runs off the page, sits on a button or covers another line. A test holds the opening to ten pages and the origin to its order.
+- **Not used now.** `tour`, `ribs`, `door`, `hask` and `count` have no page. They're still in `public/comic`.
+- **Not known.** Whether somebody new to the game follows it. That needs a person who hasn't seen it.
+
 ### Late missions with more bite
 
 - **Problem.** On Captain, our simulated squads won missions 8, 9 and 12 every time and almost never lost anybody. The War-Hall was the worst. One 1 AP order turned the drum off for good and pinned every guard on the deck, including ones nobody had seen.
@@ -410,7 +418,7 @@ The shell fight, for a player who adapts: 29 of 40 with "Straight at it", 30 wit
 
 ### East Dock · opening and homecomings
 
-The opening follows one disputed dock across the Directorate, Synth and Krell pages. Keep the faction motives and the order of the battle together when editing the captions. The mess and ship plan lead to the same optional story in `src/eastDock.ts`. Juno, Grist and Sira remember the evacuation. How Brack sends the names determines the reply and the flight log entry. Normally one scene appears per homecoming. Late saves can catch up before Mission 12. Keep the `dock.` keys in `heard` stable. Both routes and save continuity are covered in `tests/eastDock.test.ts`.
+The opening follows one disputed dock across the Directorate, Synth and Krell panels, all on one page. Keep the faction motives and the order of the battle together when editing the captions. The mess and ship plan lead to the same optional story in `src/eastDock.ts`. Juno, Grist and Sira remember the evacuation. How Brack sends the names determines the reply and the flight log entry. Normally one scene appears per homecoming. Late saves can catch up before Mission 12. Keep the `dock.` keys in `heard` stable. Both routes and save continuity are covered in `tests/eastDock.test.ts`.
 
 ### Kestrel 9 · House rules
 
@@ -420,7 +428,7 @@ Hask and Teller play three optional scenes on homecomings. The ruling changes th
 
 ### The first Coyotes
 
-Six years ago, Brack and Commander Vance were the only survivors of their unit at Virilon Beta. Vance pulled Brack out of the fire and listed him as killed in action. Brack took the condemned Kestrel 9, pulled Hask out of a Krell trench and repaired Grist. Their first act together was going back for wounded people. Leave the later revelations about Vance’s orders for the campaign. The opening and the replay in Brack’s bunk share `firstCoyotes` in `src/pages.ts`.
+Six years ago, four hundred went in at Virilon Beta. Brack and Commander Vance were the only survivors. Vance pulled Brack out of the fire, then listed him as killed in action so he couldn’t be sent back. On his way out Brack found Hask dying in a trench, then a broken Synth medic. He repaired Grist, and Grist saved Hask. Only then did the three of them go looking for a ship. Kestrel 9 was condemned and in the scrapyard, and they drove her out. Vance didn’t give her to them. He had signed the order to scrap her and doesn’t learn otherwise until Mission 2. There was never an earlier captain. Leave the later revelations about Vance’s orders for the campaign. The opening and the replay in Brack’s bunk share `firstCoyotes` in `src/pages.ts`.
 
 ### Ship interiors and Patrol Six
 

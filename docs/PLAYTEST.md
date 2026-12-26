@@ -87,6 +87,15 @@ For a repeat check, run `npm run duel` followed by `python scripts/check-duel.py
 5. Try each answer: suppress her, step off the striped tiles, or break her line to the middle one. Hurting her shouldn’t cancel it.
 6. Get her to 40% health, then suppress her and end the turn. She should surrender. After that she shouldn’t plate another hull, and the truce should be closed.
 
+### The opening
+
+Give this to somebody who hasn't played.
+
+1. Start a new campaign and read to “Take command” without skipping. Time it.
+2. Ask who's fighting, and why. Then ask what Vance did for Brack, and what he didn't give him.
+3. Ask how Hask and Grist met, and where the ship came from.
+4. Ask who Moth is. Note any page they had to go back over.
+
 ### Crane’s offer and the chase
 
 1. Let Crane get away at the Ring-City and finish Mission 8. After the report she should be at the airlock, and her first line should name what last hurt her.

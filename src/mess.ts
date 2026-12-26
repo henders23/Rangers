@@ -84,7 +84,7 @@ export const talkers = [Hask, Teller, Grist, Sira, AX4, Dutch, Ossa, Psalm, Juno
 type Locker = { past: string; greeting: string; quips: Record<number, string>; keep: [string, string, string] }
 export const lockers: Record<number, Locker> = {
   [Brack]: {
-    past: 'Second in command, until the captain took the first shuttle off. Turned a distress call down once. Hasn’t since.',
+    past: 'Killed in action at Virilon Beta, on paper. Turned a distress call down once. Hasn’t since.',
     greeting: 'My own locker. I know what’s in it. It’s mostly socks.',
     quips: {
       1: 'Plate for the Captain. That’ll look good to the ones without any.', 2: 'It beeps when I’m wrong. We’ve already got Teller for that.',

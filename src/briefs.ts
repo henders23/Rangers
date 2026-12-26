@@ -13,7 +13,7 @@ export type Brief = {
   world: string
   job: string
   where: string
-  // Names for the two on the bridge who aren't in the opening.
+  // Names for anybody on the bridge you've only just met, or not at all.
   tags?: Speech[]
   pays: string
 }
