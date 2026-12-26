@@ -1,3 +1,4 @@
+import { handCard, hands, handsOf, waiting } from './hands.ts'
 import { shelfPage } from './shelf.ts'
 import { chapters, decisions, decisionArt } from './missions.ts'
 import { activeStories, benefit, chosenPath, phase, storyFor, stories } from './crewStories.ts'
@@ -11,7 +12,7 @@ import { threat } from './manoeuvres.ts'
 import { sceneAlt } from './sceneArt.ts'
 import type { Campaign } from './campaign.ts'
 import { maxHull } from './campaign.ts'
-import { portrait } from './pages.ts'
+import { drawnFace, portrait } from './pages.ts'
 import { profiles } from './roster.ts'
 import { boarders, jobById } from './tale.ts'
 import { parts, rigs, type Frame } from './watch.ts'
@@ -234,6 +235,9 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
     'Munoz · “' + repairNote(patch) + '”',
     button('sb:quarters', 'Back to the mess'))
   if (screen === 'shelf') return shell('The shelf and the table', shelfPage(g, (id) => jobById(id)?.title ?? 'Unknown contact') + `<div class="doors">${button('sb:quarters', 'Back to the mess')}</div>`, 'plan')
+  if (screen === 'hands') return shell('Who runs the ship', `<div class="report bridgecrew"><p>They get better at it by fighting the ship. Three things each to learn, and one of two every time.</p>
+    <section class="hands bridge">${handsOf(g).map((_, i) => handCard(g, i, { btn: (id, text, cls = '') => `<button class="${cls}" data-act="${id}">${text}</button>`, face: (who) => `<img class="mug" src="${art((typeof who === 'number' ? portrait(who) : drawnFace(who))!)}" alt="">` })).join('')}</section>
+    <div class="doors">${handsOf(g).map((h, i) => h.picks.length ? button('t-unhand:' + i, 'Let ' + hands[i].who + ' choose again') : '').join('')}</div></div>`, 'plan')
   const below = /^quarters(?:-([0-9]+))?$/.exec(screen)
   // The same doors as the ship plan, along the bottom.
   if (below)
@@ -471,7 +475,7 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
   const plan = `<div class="sbmap" style="background-image:linear-gradient(#0c0c0c22,#120c09aa),url('${art('kestrel-above')}')">${rooms.map(([label], i) => button('sb:' + door(i), '<small>' + String(i + 1).padStart(2,'0') + '</small>' + label + (i === 6 && m.prisoner >= 0 || i === wake?.room ? ' !' : ''), room === i && i !== 4)).join('')}</div>`
   return shell(
     'Kestrel 9 · Ship plan',
-    `<div class="sbgrid">${plan}<article>${available.length && screen === 'plan' ? button('sb:story-' + available[0].job, 'Crew stories · ' + name(available[0].who) + '<small>' + statuses[phase(g, available[0])!] + ' · ' + available[0].title + '</small>') : ''}${wake && screen === 'plan' ? button('sb:' + wake.room, rooms[wake.room][0] + ' · ' + wake.title) : ''}${dock && screen === 'plan' ? button('sb:eastDock', 'East Dock · ' + dock.title) : ''}${parley(g) && screen === 'plan' ? button('sb:parley', 'Crane’s at the airlock') : ''}${cross && screen === 'plan' ? button('sb:quarrel', name(cross.who) + ' wants a word') : ''}${back && screen === 'plan' ? button('sb:reunion', 'After lights out · ' + name(back.who) + ' & ' + name(back.gone)) : ''}${talk && screen === 'plan' ? button('sb:bond', 'After lights out · ' + name(talk.a) + ' & ' + name(talk.b)) : ''}${rooms[room] ? `<img class="sbstill" data-art="${messArt(g)}" src="${art(messArt(g))}" alt="${sceneAlt(messArt(g))}">` : `<button class="toquarters" data-act="sb:quarters"><img class="sbstill" src="${art(messArt(g))}" alt=""><span>${game ? 'Go below · ' + game.title : 'Go below'}</span></button>`}<h3>${room === 4 ? 'Who trusts who' : rooms[room]?.[0] || 'On watch'}</h3>${voices[room] ?? `<p>${m.pages.length ? safe(m.pages.at(-1)!.text) : 'Choose a compartment. The logbook keeps an illustrated record of your voyage.'}</p><p>Fitted · ${rigs[m.rig][0]}</p>${button('sb:book', 'Open the logbook')}`}</article></div>`,
+    `<div class="sbgrid">${plan}<article>${screen === 'plan' ? button('sb:hands', 'Who runs the ship · Sira, Juno and Munoz' + (handsOf(g).some(waiting) ? '<small>Somebody’s got something to learn</small>' : '')) : ''}${available.length && screen === 'plan' ? button('sb:story-' + available[0].job, 'Crew stories · ' + name(available[0].who) + '<small>' + statuses[phase(g, available[0])!] + ' · ' + available[0].title + '</small>') : ''}${wake && screen === 'plan' ? button('sb:' + wake.room, rooms[wake.room][0] + ' · ' + wake.title) : ''}${dock && screen === 'plan' ? button('sb:eastDock', 'East Dock · ' + dock.title) : ''}${parley(g) && screen === 'plan' ? button('sb:parley', 'Crane’s at the airlock') : ''}${cross && screen === 'plan' ? button('sb:quarrel', name(cross.who) + ' wants a word') : ''}${back && screen === 'plan' ? button('sb:reunion', 'After lights out · ' + name(back.who) + ' & ' + name(back.gone)) : ''}${talk && screen === 'plan' ? button('sb:bond', 'After lights out · ' + name(talk.a) + ' & ' + name(talk.b)) : ''}${rooms[room] ? `<img class="sbstill" data-art="${messArt(g)}" src="${art(messArt(g))}" alt="${sceneAlt(messArt(g))}">` : `<button class="toquarters" data-act="sb:quarters"><img class="sbstill" src="${art(messArt(g))}" alt=""><span>${game ? 'Go below · ' + game.title : 'Go below'}</span></button>`}<h3>${room === 4 ? 'Who trusts who' : rooms[room]?.[0] || 'On watch'}</h3>${voices[room] ?? `<p>${m.pages.length ? safe(m.pages.at(-1)!.text) : 'Choose a compartment. The logbook keeps an illustrated record of your voyage.'}</p><p>Fitted · ${rigs[m.rig][0]}</p>${button('sb:book', 'Open the logbook')}`}</article></div>`,
   )
 }
 

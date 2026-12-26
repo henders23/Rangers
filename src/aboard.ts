@@ -1,3 +1,4 @@
+import { handsOf, waiting as ready } from './hands.ts'
 import { pairing, stories, phase } from './crewStories.ts'
 import { messArt } from './houseRules.ts'
 import { dockStory } from './eastDock.ts'
@@ -90,7 +91,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
     }
     const tabs: [Tab, string][] = [['', home], ['map', 'Map'], ['planet', worlds[t.at].name], ['lockers', 'Lockers']]
     const on = (tab: Tab) => at.tab === tab && (tab !== 'planet' || !at.item || at.item === t.at)
-    return `<nav class="runners" aria-label="Aboard">${btn('sb:plan',t.watch&&t.watch.prisoner>=0?'Ship !':'Ship plan' + (unreadStory ? '<i title="Crew story"></i>' : ''),'ship-tab')}${tabs.filter(([tab]) => tab !== 'planet' || t.step === 'home')
+    return `<nav class="runners" aria-label="Aboard">${btn('sb:plan',t.watch&&t.watch.prisoner>=0?'Ship !':'Ship plan' + (unreadStory ? '<i title="Crew story"></i>' : handsOf(g).some(ready) ? '<i title="Somebody can learn something"></i>' : ''),'ship-tab')}${tabs.filter(([tab]) => tab !== 'planet' || t.step === 'home')
       .map(([tab, label]) => btn('t-tab:' + tab, label + (news[tab] && !on(tab) ? '<i title="Something new"></i>' : ''), on(tab) ? 'on' : '')).join('')}
       <span class="dials"><span>Fuel ${gauge(t.fuel)}</span><span class="${g.hull < maxHull(g) / 3 ? 'low' : ''}">Hull <b>${g.hull}</b></span></span>
       <span class="purse"><b>${cr(g.credits)}</b></span>${btn('settings', gear + '<span class="unseen">Settings</span>', 'cog')}</nav>`

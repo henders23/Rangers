@@ -8,6 +8,7 @@ import type { PromiseKind } from './offwatch.ts'
 import { validHails, type Hails } from './distress.ts'
 import { validMemory, validParley, type Memory, type Parley } from './crane.ts'
 import { openQuarrel, reminded, validQuarrels, type Quarrel } from './quarrel.ts'
+import { greenHands, validHands, type Hand } from './hands.ts'
 import type { Battle } from './battle.ts'
 import type { Tactical, Unit } from './tactics.ts'
 import type { Campaign } from './campaign.ts'
@@ -36,6 +37,7 @@ export const manifest = (seed: number, mode: Mode) => ({
   pending: -1,
   rival: [0, 0, 0, 0],
   clashes: 0,
+    hands: greenHands(),
   // What Crane last wrote down in person.
   crane: null as Memory | null | undefined,
   // What you said when she came to the airlock.
@@ -60,6 +62,7 @@ export type Manifest = ReturnType<typeof manifest> & {
   finale?: Finale
   berth?: Berth
   moonlet?: Moonlet
+  hands?: Hand[]
 }
 export function validManifest(m: Manifest) {
   const int = (x: number) => Number.isSafeInteger(x) && x >= 0
@@ -90,6 +93,7 @@ export function validManifest(m: Manifest) {
     validFinale(m.finale) &&
     validBerth(m.berth) &&
     validMoonlet(m.moonlet) &&
+    validHands(m.hands) &&
     Array.isArray(m.bonds) &&
     m.bonds.every((x) => typeof x === 'string' && /^\d+:\d+$/.test(x) && list(x.split(':').map(Number), 15)) &&
     validHistory(m) && validMarks(m) && (m.reconciled === undefined || list(m.reconciled, 15)) &&
@@ -188,6 +192,7 @@ export function intercept(b: Battle, at: number, index: number) {
   if (!w.blocked) {
     w.blocked = true
     w.saves++
+    b.deeds[1]++
     if (w.rig === 3) b.hp = Math.min(b.full, b.hp + 2)
     report(w, 'Interrupted · strike ' + parts[at] + ' again')
   }

@@ -1,3 +1,4 @@
+import { knackNames } from './hands.ts'
 import { arsenal, onClock } from './duel/combat.ts'
 import { block, pierces, strength, volleyTime, heavyTime, type Battle, type Vessel } from './battle.ts'
 import { faction, habits, moves } from './factions.ts'
@@ -31,7 +32,7 @@ export function guns(b: Battle, i: number): Gun[] {
   const tricks = b.watchPlan && b.watchPlan.mode !== 'Story' && !b.flee ? moves[faction(e)] : [], harm = b.watchPlan?.mode === 'Coyote' ? 7 : 5
   return [
     { name: main, does: strength(b, e, false) * block + ' damage, about every ' + secs(volleyTime * (e.model === 'raider' ? 0.8 : 1)) + ' seconds' },
-    { name: 'Heavy salvo', does: strength(b, e, true) * block + ' damage' + (pierces(b, e) ? ', straight through shields' : '') + '. Takes ' + secs(heavyTime) + ' seconds to load. Dodge it' },
+    { name: 'Heavy salvo', does: strength(b, e, true) * block + ' damage' + (pierces(b, e) ? ', straight through shields' : '') + '. Takes ' + secs(heavyTime + (b.knacks.includes('slow') ? 2 : 0)) + ' seconds to load. Dodge it' },
     ...tricks.map((m) => { const does = m.text(harm); return { name: m.name, does: does[0].toUpperCase() + does.slice(1) } }),
   ]
 }
@@ -46,7 +47,7 @@ export function foesPage(b: Battle, title: string, place: string, btn: (action: 
   const mine = b.wing.map((a) => a.name)
   const orders = goal(b, onClock), how = advice(b), g = b.aim?.kind === 'guard' ? b.aim : undefined
   return `<main class="aboard foes"><header class="opener"><h1>What’s out there</h1><p>${safe(title)}${place ? ' · ' + safe(place) : ''}</p></header>
-    <section class="sheeted sums"><span class="aim">${safe(orders)}</span><span>Kestrel 9 · hull <b>${b.hp * block} of ${b.full * block}</b> · shields <b>${b.shield}</b></span>${mine.length ? `<span>With you <b>${mine.map(safe).join(', ')}</b></span>` : ''}${g ? `<span>${safe(g.name)} · hull <b>${g.hp * block}</b></span>` : ''}${how ? `<p>${safe(how)}</p>` : ''}</section>
+    <section class="sheeted sums"><span class="aim">${safe(orders)}</span><span>Kestrel 9 · hull <b>${b.hp * block} of ${b.full * block}</b> · shields <b>${b.shield}</b></span>${mine.length ? `<span>With you <b>${mine.map(safe).join(', ')}</b></span>` : ''}${b.knacks.length ? `<span>Your crew know <b>${knackNames(b.knacks).join(', ')}</b></span>` : ''}${g ? `<span>${safe(g.name)} · hull <b>${g.hp * block}</b></span>` : ''}${how ? `<p>${safe(how)}</p>` : ''}</section>
     <section class="cards n${b.enemies.length}">${b.enemies.map((e, i) => card(b, e, i)).join('')}</section>
     <div class="answers">${btn('retreat', 'Withdraw', 'plain')}${btn('b-ready', b.deploying ? 'Who fights who' : 'To the guns', 'go')}</div></main>`
 }

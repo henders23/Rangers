@@ -9,6 +9,7 @@ import { hail, settleHail, upgradeHails } from './distress.ts'
 import { manifest, validManifest, dispatchWatch, detail, record, ink, type Mode, type Manifest } from './watch.ts'
 import { engage, hullLeft, installBattery, type Battle } from './battle.ts'
 import { maxHull, maxShield, newGame, upgrades, type Campaign, type Mission, type Upgrade } from './campaign.ts'
+import { drill, knacksOf } from './hands.ts'
 import { ransom } from './conduct.ts'
 import { board, courier, fileReport, lapse, pursuing } from './crane.ts'
 import { carried, closeQuarrel } from './quarrel.ts'
@@ -386,6 +387,14 @@ export function fight(g: Campaign, id: string): Battle {
     e.shield = e.cap = Math.max(e.cap, coils)
     e.bite = 1
   }
+  // Your crew get better at this, so the people you meet on Captain and Coyote do too.
+  const keen = g.tale!.watch?.mode === 'Coyote' ? 0.09 : g.tale!.watch?.mode === 'Captain' ? 0.04 : 0
+  const more = 1 + keen * Math.min(8, Math.max(0, g.tale!.mission - 2))
+  for (const e of b.enemies) {
+    const hurt = e.max - e.hp
+    e.max = Math.round(e.max * more)
+    e.hp = Math.max(1, e.max - hurt)
+  }
   const { plan, ledger, choice, pact, wray, late } = g.tale!
   // On Coyote the pylons hit harder than anything before them, and hardest if you've found an easier way in.
   if (id === 'tale-shell' && g.tale!.watch?.mode === 'Coyote') for (const e of b.enemies) e.bite = stirs(g, plan) ? 3 : 2
@@ -455,6 +464,8 @@ export function fight(g: Campaign, id: string): Battle {
     if (watch.rig === 2) b.shield = Math.max(0, b.shield - 1)
     if (watch.upgrades.includes(0)) b.ammo++
     if (watch.boats.includes(1)) b.watchPlan.charges++
+    b.knacks = knacksOf(g)
+    if (b.knacks.includes('order')) b.watchPlan.charges++
   }
   setAim(b, id)
   installBattery(b)
@@ -680,7 +691,7 @@ export function comeHome(g: Campaign, id: string, won: boolean, from: { battle?:
     }
   }
   // Nobody gets better, or a day older, for being stopped on the way.
-  if (from.battle) t.report = shipReport(g, m.title, won, from.battle)
+  if (from.battle) t.report = shipReport(g, m.title, won, from.battle, drill(g, won, from.battle))
   if (id === ambush) {
     if (t.watch)
       ink(

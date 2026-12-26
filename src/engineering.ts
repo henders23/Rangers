@@ -46,7 +46,8 @@ export function strike(deck: Engineering, room: number, fire: boolean) {
   d.remaining = fixTime[d.kind]
   return rooms[room].name + (d.kind === 'Fire' ? ' on fire.' : ' damaged.')
 }
-export function maintain(deck: Engineering, dt: number, rate = 1) {
+// `slow` is how much of its usual bite a fire has. `mended` hears about every room that's put right.
+export function maintain(deck: Engineering, dt: number, rate = 1, slow = 1, mended?: () => void) {
   let burnTime = 0
   deck.damage.forEach((d, i) => {
     if (!d.kind) return
@@ -57,10 +58,11 @@ export function maintain(deck: Engineering, dt: number, rate = 1) {
     if (d.remaining < 1e-8) {
       d.kind = ''
       d.remaining = 0
+      mended?.()
     }
   })
   // Each fire costs a block of hull every six seconds, including while they're fighting it.
-  deck.burn = burnTime ? deck.burn + burnTime / 6 : 0
+  deck.burn = burnTime ? deck.burn + (slow * burnTime) / 6 : 0
   const loss = Math.floor(deck.burn + 1e-8)
   deck.burn = Math.max(0, deck.burn - loss)
   return loss

@@ -255,3 +255,11 @@ Give this to somebody who hasn't played.
 3. `/?fight=tale-hall`: take the drummer alive. Did you know you had to cuff them?
 4. Open `tale-ring`, `tale-lift`, `tale-ash`, `tale-stock` and `tale-stand` the same way. Did each feel like a different place? Could you always tell where the stairs and the drops were?
 5. On Coyote, play the hall, the carrier and the shift. Say if any felt unfair rather than hard.
+
+## Who runs the ship
+
+1. Win the first ship fight. Was it clear who’d learned something, and what each choice does?
+2. Leave one unpicked. Could you find it again from the ship plan?
+3. `/?fight=tale-siege` starts with the first of every two learned. In the fight, did you notice any of them working?
+4. Take “Lined up” for Sira. Did dodging, then firing the railgun, feel worth doing?
+5. On Coyote, try the blockade and the convoy with your own choices. Say if any choice was obvious, or never did anything.

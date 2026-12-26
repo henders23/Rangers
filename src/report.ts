@@ -3,6 +3,7 @@ import type { Battle } from './battle.ts'
 import { maxHull, type Campaign } from './campaign.ts'
 import { onClock, stations } from './duel/combat.ts'
 import { deckPlan } from './operations.ts'
+import { handCard, hands, handsOf, waiting } from './hands.ts'
 import { profiles, recovery, unset, type settleSquad } from './roster.ts'
 import type { Tactical } from './tactics.ts'
 import { stages } from './outline.ts'
@@ -25,6 +26,8 @@ export type Report = {
   foes: Foe[]
   friends: { name: string; hull: number }[]
   ship?: { from: number; to: number; max: number; parts: string[] }
+  // The three who stay aboard. Not there on reports from before they were counted.
+  bridge?: { gain: number; deeds: number }[]
 }
 export function squadReport(g: Campaign, title: string, won: boolean, t: Tactical, lines: ReturnType<typeof settleSquad>): Report {
   const steps = stages(t)
@@ -35,9 +38,9 @@ export function squadReport(g: Campaign, title: string, won: boolean, t: Tactica
     foes: t.units.filter((u) => u.hostile && !u.inbound).map((u) => ({ name: u.name, look: '', end: !u.hp ? 'down' : u.bound ? 'taken' : 'left', hull: 0 })),
   }
 }
-export function shipReport(g: Campaign, title: string, won: boolean, b: Battle): Report {
+export function shipReport(g: Campaign, title: string, won: boolean, b: Battle, bridge: Report['bridge']): Report {
   return {
-    kind: 'ship', title, won, time: Math.round(onClock(b.elapsed)), pay: 0, wages: 0, crew: [], goal: goal(b, onClock),
+    kind: 'ship', title, won, bridge, time: Math.round(onClock(b.elapsed)), pay: 0, wages: 0, crew: [], goal: goal(b, onClock),
     foes: b.enemies.map((e) => ({ name: e.name, look: e.look ?? e.model, end: e.captured ? 'taken' : e.hp <= 0 ? 'down' : won && b.aim && b.aim.kind !== 'through' ? 'ran' : 'left', hull: Math.max(0, Math.round((100 * e.hp) / e.max)) })),
     friends: b.wing.map((a) => ({ name: a.name, hull: Math.max(0, Math.round((100 * a.d.us.hull) / a.d.us.max)) }))
       .concat(b.aim?.kind === 'guard' ? [{ name: b.aim.name, hull: Math.round((100 * b.aim.hp) / b.aim.max) }] : []),
@@ -55,10 +58,11 @@ export const validReport = (r: Report | undefined) => r === undefined || (!!r &&
   Array.isArray(r.crew) && r.crew.every((c) => !!profiles[c.id] && [c.gain, c.kills, c.support, c.hp, c.max].every(count) && [0, 1, 2].includes(c.wound) && typeof c.out === 'boolean') &&
   Array.isArray(r.foes) && r.foes.every((f) => typeof f.name === 'string' && typeof f.look === 'string' && ['down', 'left', 'taken', 'ran'].includes(f.end) && count(f.hull)) &&
   Array.isArray(r.friends) && r.friends.every((f) => typeof f.name === 'string' && count(f.hull)) &&
+  (r.bridge === undefined || (Array.isArray(r.bridge) && r.bridge.length <= hands.length && r.bridge.every((h) => [h?.gain, h?.deeds].every(count)))) &&
   (r.kind === 'squad') === (r.ship === undefined) &&
   (!r.ship || ([r.ship.from, r.ship.to, r.ship.max].every(count) && Array.isArray(r.ship.parts) && r.ship.parts.length === 4 && r.ship.parts.every((p) => ['', 'Fire', 'Breach'].includes(p)))))
 
-type Tools = { btn: (action: string, label: string, cls?: string, disabled?: boolean) => string; face: (id: number) => string }
+type Tools = { btn: (action: string, label: string, cls?: string, disabled?: boolean) => string; face: (id: number | string) => string }
 const safe = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
 const plain = (s: string) => s.replace('maximum HP', 'health').replaceAll('HP', 'health').replace('AP', 'actions')
 // How far along they are towards the next thing they can learn.
@@ -88,7 +92,8 @@ export function reportPage(g: Campaign, r: Report, tools: Tools) {
   const cr = (n: number) => n.toLocaleString('en-GB') + ' CR'
   const money = r.pay ? `<span>Paid <b>${cr(r.pay)}</b>${r.wages ? ', less ' + cr(r.wages) + ' wages' : ''}</span>` : ''
   const waits = r.crew.some((c) => { const m = g.roster.members[c.id]; return !g.tale!.lost.includes(c.id) && (learnt(m.rank, m.xp) > m.path.length || unset(m)) })
-  const foot = `<div class="answers">${waits ? '<p>Anything you don’t pick now is waiting in the lockers.</p>' : ''}${btn('t-report', 'Carry on', 'go')}</div>`
+  const aboard = r.bridge && handsOf(g).some(waiting)
+  const foot = `<div class="answers">${waits ? '<p>Anything you don’t pick now is waiting in the lockers.</p>' : aboard ? '<p>Anything you don’t pick now is waiting on the ship plan.</p>' : ''}${btn('t-report', 'Carry on', 'go')}</div>`
   if (r.kind === 'squad') return head + `<section class="sheeted sums"><span class="aim ${r.won ? 'good' : 'bad'}"><b>${r.won ? '✓' : '✗'}</b>${safe(r.goal)}</span><span>Rounds <b>${r.time}</b></span><span>Enemies down <b>${names(end('down'))}</b></span>${end('taken').length ? `<span>Prisoners <b>${end('taken').length}</b></span>` : ''}${money}</section>
     <section class="hands n${r.crew.length}">${r.crew.map((c) => hand(g, c, r, tools)).join('')}</section>` + foot
   const s = r.ship!, lost = s.from - s.to
@@ -98,5 +103,5 @@ export function reportPage(g: Campaign, r: Report, tools: Tools) {
       <ul class="parts">${s.parts.map((p, i) => `<li class="${p ? 'bad' : 'good'}"><b>${stations[i]}</b>${p === 'Fire' ? 'Was on fire' : p === 'Breach' ? 'Holed' : 'Working'}</li>`).join('')}</ul>
       <p>${s.parts.some(Boolean) ? 'Munoz has it all working again. The hull she’ll want paying for.' : lost > 0 ? 'Everything works. The hull wants patching in the workshop.' : 'Munoz has looked twice. She doesn’t believe it either.'}</p></section>
     <section class="sheeted theirs"><h2>${r.friends.length ? 'Everybody else' : 'Them'}</h2><ul class="fleet">${r.foes.map((f) => `<li class="${f.end}"><span data-ship="${f.look}"></span><b>${safe(f.name)}</b><small>${f.end === 'down' ? 'Destroyed' : f.end === 'taken' ? 'Captured' : f.end === 'ran' ? 'Ran for it · ' + f.hull + '% hull left' : f.hull + '% hull left'}</small></li>`).join('')}
-      ${r.friends.map((f) => `<li class="friend${f.hull ? '' : ' down'}"><b>${safe(f.name)}</b><small>Yours · ${f.hull ? f.hull + '% hull left' : 'Knocked out'}</small></li>`).join('')}</ul></section>` + foot
+      ${r.friends.map((f) => `<li class="friend${f.hull ? '' : ' down'}"><b>${safe(f.name)}</b><small>Yours · ${f.hull ? f.hull + '% hull left' : 'Knocked out'}</small></li>`).join('')}</ul></section>` + (r.bridge?.length ? `<section class="hands bridge">${r.bridge.map((after, i) => handCard(g, i, tools, after)).join('')}</section>` : '') + foot
 }

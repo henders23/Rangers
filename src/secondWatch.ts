@@ -1,6 +1,7 @@
 import type { Campaign } from './campaign.ts'
 import { decodeCheckpoint } from './save.ts'
 import { newTale, taleKey } from './tale.ts'
+import { handsOf, marks } from './hands.ts'
 import { ink } from './watch.ts'
 
 export const secondKey = taleKey + '-second'
@@ -20,6 +21,8 @@ export function secondWatch(previous: Campaign) {
   const brack = g.roster.members[0]
   brack.xp = 100
   brack.rank = 2
+  // So do the three who kept her flying. They get to choose again.
+  for (const h of handsOf(g)) h.xp = marks[0]
   // Only a bond between people available at the start can return.
   const bond = watch?.bonds.find(k => k.split(':').map(Number).every(i => g.roster.members[i]?.hired && !old.lost.includes(i)))
   if (bond) m.bonds.push(bond)

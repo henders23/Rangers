@@ -540,3 +540,26 @@ Enemies tried to flank somebody in about 1 fight in 5. In fights against people,
 **Check.** `tests/decks.test.ts`: on every map, either way up, everybody has a square and can get to everything. The simulated squad’s wins in 576 fights went from 415 to 446 on Captain and from 294 to 287 on Coyote.
 
 **Uncertain.** The totals match but single maps moved. On Coyote the simulated squad, which doesn’t plan, wins 0 in 16 on nine maps: stock, forge, form and beer, as before, and now hall (1 before), lift (1), seal (2), carrier (2) and shift (5). Three of those are story missions, so a person needs to say if they’re fair. The courier and the old relay still run left to right. The frame rate on the new maps hasn’t been measured on a real graphics card.
+
+## Who runs the ship
+
+**Problem.** Soldiers learn from every job. Ship fights taught nobody anything, though Sira, Juno and Munoz fly every one.
+
+**Change.**
+
+- **Experience.** Winning a ship fight is worth 18 to each of them and losing 10, plus up to 10 for their own work: heavy salvos dodged, systems jammed and special attacks stopped, systems fixed (`src/hands.ts`).
+- **Choices.** Three each, one of two every time, at 20, 90 and 180 experience: after the first win, then around Missions 4 and 8 on the story alone. 18 in all. Sira’s are about dodging, Juno’s about jamming and heavy salvos, Munoz’s about damage. All of them work in Story mode.
+- **Where.** Three cards on the results page. Anything not picked waits on one panel, “Who runs the ship”, on the ship plan, where they can also choose again for nothing. What they know is listed before each fight.
+- **Harder ships.** To make up for it, enemy hulls grow from Mission 3 on: 4 in 100 a mission on Captain and 9 on Coyote, for eight missions. Story mode is left alone.
+- **Saves.** Old flights get 24 experience for every ship fight they’ve had. On the second watch each starts with one choice to make.
+
+**Check.** `tests/hands.test.ts` covers every one of the 18. A simulated captain who dodges, jams and patches, over the 21 ship fights 12 times each (252):
+
+| | Before | Now, no choices | Now, all first choices | All second choices | A mix |
+| --- | --- | --- | --- | --- | --- |
+| Captain | 237 | 202 | 240 | 248 | 236 |
+| Coyote | 201 | 168 | 229 | 218 | 219 |
+
+Each was also tried alone on six hard fights. “Got a spare” was far too strong, and “Only a graze” and “Shut the doors” too weak, so all three were changed.
+
+**Uncertain.** Not picking anything now makes the late ship fights harder than they were. The simulated captain always dodges in time, so it can’t say which choices suit a person. On Coyote it wins the blockade only 5 times in 12, up from 2. The bread run got harder: 8 in 12, from 12.

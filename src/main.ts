@@ -169,6 +169,7 @@ import { mortarPower, ranged, pinPower, splash } from './tactics.ts'
 import { plightStakes, terms, ransom } from './conduct.ts'
 import { canExecute, canFinish, canHeal, canTake, crossfired, finish as wrap } from './tactics.ts'
 import { classes, callSign } from './fleet.ts'
+import { handsOf, offered, teach, unteach } from './hands.ts'
 import { profiles, train, retrain, ready, equip, settle } from './roster.ts'
 import { wayOf } from './ways.ts'
 import { facing, views, magnifications } from './tacticalCamera.ts'
@@ -301,6 +302,10 @@ function orderAboard(id: string) {
     const [who, option] = arg.split('-').map(Number)
     train(g, who, option)
     audio.play('reload', { gain: 0.35 })
+  }
+  if (cmd === 't-hand') {
+    const [who, option] = arg.split('-').map(Number)
+    if (teach(g, who, option)) audio.play('reload', { gain: 0.35 })
   }
   if (cmd === 't-way') {
     const [who, way] = arg.split('-').map(Number)
@@ -2593,6 +2598,11 @@ function command(id: string) {
           selectedRanger = team[1]
         }
       }
+      if (cmd === 't-hand' && screen === 'hands') {
+        const [who, option] = arg.split('-').map(Number)
+        if (teach(g, who, option)) audio.play('reload', { gain: 0.35 })
+      }
+      if (cmd === 't-unhand' && screen === 'hands') unteach(g, i)
       if (cmd === 'answer') answer(g, !!i)
       if (cmd === 'letter') readLetter(g)
       if (cmd === 'rescue') {
@@ -3036,7 +3046,14 @@ if (trial) {
     signOn(g)
     for (const m of g.roster.members) if (m.hired) Object.assign(m, { xp: 40 * g.tale!.mission, rank: eligible({ ...m, xp: 40 * g.tale!.mission }) })
     tactical = land(g, trial)
-  } else sizing = battle = fight(g, trial)
+  } else {
+    // As if you'd always taken the first of each two.
+    for (const [i, h] of handsOf(g).entries()) {
+      h.xp = 25 * (g.tale!.mission - 1)
+      while (offered(i, h)) teach(g, i, 0)
+    }
+    sizing = battle = fight(g, trial)
+  }
 } else if (skip) {
   // ?act=2 starts at Mission 4, ?act=3 at Mission 7 and ?act=4 at Mission 10, with an ordinary crew, and leaves your saves alone too.
   g = newTale(Math.floor(Math.random() * 4294967296), 'Captain')
@@ -3048,6 +3065,7 @@ if (trial) {
   g.hull = maxHull(g)
   g.credits = 900
   g.day = 14
+  for (const h of handsOf(g)) h.xp = 25 * (at - 1)
   for (const m of g.roster.members) if (m.hired) Object.assign(m, { xp: at > 6 ? 130 : 70, rank: eligible({ ...m, xp: at > 6 ? 130 : 70 }) })
   stage = ''
 }
