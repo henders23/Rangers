@@ -367,6 +367,16 @@ export function drawAction(t: Tactical, action: ActionCamera, time: number) {
     rim.intensity = 22
     bounce.position.copy(lens.position).y += 0.9
     bounce.intensity = 5.5
+    if (lightMode) {
+      // No lamps on Laptop graphics, so two of the lights it already has stand in for them: one beside the lens, one behind.
+      const flash = panel?.side === 1 ? 0 : Math.min(1, flashLamp.intensity / 4)
+      coolLight.position.copy(bounce.position).sub(subject).normalize()
+      if (flash) coolLight.position.lerp(flashLamp.position.clone().sub(subject).normalize(), 0.5 * flash)
+      coolLight.color.setHex(0xffe4c8).lerp(flashLamp.color, 0.6 * flash)
+      coolLight.intensity = 2.6 + 2.6 * flash
+      backLight.position.copy(rim.position).sub(subject)
+      backLight.intensity = 2.6
+    }
     // Somebody's gone down out of the light. The lamp follows them to the floor.
     if (sample.cue.kind === 'fire' && sample.cue.down && sample.u > 0.5 && panel?.side !== -1) {
       const settle = Math.min(1, (sample.u - 0.5) / 0.22)

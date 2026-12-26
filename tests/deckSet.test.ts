@@ -30,7 +30,9 @@ test('every deck in the story is furnished from pieces that exist', () => {
     dress(set, t, { filming, light: false, look }, true)
     for (const r of rows) assert.ok(made.has(r.name), `${id} wants ${r.name}`)
     const f = t.field!, walls = t.walls.filter((p) => !f.doors.includes(p)).length
-    const floors = rows.filter((r) => r.name.startsWith('floor.'))
+    const every = rows.filter((r) => r.name.startsWith('floor.')), floors = every.filter((r) => Math.abs(r.x) < fieldWidth / 2 && Math.abs(r.z) < fieldHeight / 2)
+    // Outdoors, a close-up carries the ground on past the edge. Nothing else does.
+    assert.equal(every.length > floors.length, filming && f.site === 'outpost', id)
     assert.equal(floors.length, fieldCells.length - f.steps.length - walls - f.gone.length, id + ' has a floor')
     assert.equal(rows.filter((r) => r.name === 'stairs').length, f.steps.length, id)
     assert.equal(rows.filter((r) => r.name.startsWith('door.')).length, f.doors.length, id)

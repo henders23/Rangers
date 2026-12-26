@@ -357,6 +357,14 @@ The shell fight, for a player who adapts: 29 of 40 with "Straight at it", 30 wit
 - **Found on the way.** The first moonlet drew far too many triangles, mostly small stones. A test now checks every place for anything tall beside the board, and for land that climbs over its edge.
 - **Not known.** The real frame rate, as ever.
 
+### The join in the close-ups, and faces on Laptop
+
+- **Problem.** In an outdoor close-up you could see the edge of the board, worst on the moonlet, where the land was much bluer. On Laptop graphics, faces were nearly black, and firing a gun lit nothing. Laptop leaves out every lamp to save work, and one of those lamps lights the face.
+- **Change.** The board's own ground carries on four tiles past the edge in a close-up. The land beyond uses the same falloff into the dark, and its colour has been matched on both settings. On Laptop, two lights that were already there now stand in for the lamps: one beside the lens, which also takes the muzzle flash, and one behind.
+- **What we checked.** Before and after shots of all four outdoor places on both settings, and an indoor deck on Laptop.
+- **What it costs.** The extra ground is only drawn in close-ups. The Laptop lights are ones it was already working out.
+- **Not known.** How it looks on a real laptop screen.
+
 ### Soldiers that cost less
 
 - **Problem.** Counting High properly showed where the work goes. Each main character is 30,000 triangles, drawn once for the picture and again for the shadow. On the board they're about a hundred pixels tall.

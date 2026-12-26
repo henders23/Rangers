@@ -242,7 +242,15 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
       set.put('rim', x, 0, z, Math.atan2(dx, dz), style.wall, style.trim)
     }
   }
-  if (filming && outside) landmarks(set, land, fieldWidth, fieldHeight, light, -0.03, false)
+  if (filming && outside) {
+    landmarks(set, land, fieldWidth, fieldHeight, light, -0.03, false)
+    // The same ground carries on past the board, so there's no line where it stops.
+    const more = 4
+    for (let i = -more; i < fieldWidth + more; i++) for (let j = -more; j < fieldHeight + more; j++) {
+      const off = Math.max(-i, i - fieldWidth + 1, -j, j - fieldHeight + 1), n = noise(i * 7 + j * 131 + 900)
+      if (off > 0) set.put('floor.earth', i + 0.5 - fieldWidth / 2, -0.005 * off, j + 0.5 - fieldHeight / 2, Math.floor(n * 4) * Math.PI / 2, blendRock(land.ground, n), land.rock)
+    }
+  }
   if (filming && !outside) hall(set, style, field.site === 'wreck', light, lamps)
   // Somebody left a light on in every room.
   const size = new Map<number, number[]>()

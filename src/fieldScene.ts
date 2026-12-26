@@ -447,7 +447,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
     }
   }
   if (filming) {
-    if (outside) country(b, blend(countryOf(t).ground, 0x000000, 0.25), countryOf(t).stone, light)
+    if (outside) country(b, light ? blend(blend(countryOf(t).ground, 0xa07848, 0.25), 0x000000, 0.56) : blend(countryOf(t).ground, 0x000000, 0.45), countryOf(t).stone, light)
     if (outside) for (const [side, along, out, high] of countryOf(t).masts) {
       const [x, z] = spot(side, along, out, fieldWidth, fieldHeight)
       add(b.root, 'block', x, high / 2, z, 0.045, high, 0.045, dark)
