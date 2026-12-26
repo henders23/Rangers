@@ -37,7 +37,7 @@ export const manifest = (seed: number, mode: Mode) => ({
   pending: -1,
   rival: [0, 0, 0, 0],
   clashes: 0,
-    hands: greenHands(),
+  hands: greenHands(),
   // What Crane last wrote down in person.
   crane: null as Memory | null | undefined,
   // What you said when she came to the airlock.
