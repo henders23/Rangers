@@ -274,6 +274,12 @@ export function bridge() {
   vessel('vanguard', 0.055, 0.035, yaw)
   resize()
 }
+// Where a tile is from where you're sitting: which ear, and how far off.
+export function earshot(p: number) {
+  const field = deckCamera.field
+  const at = new T.Vector3(tileX(p, field), heightAt(field, p) + 0.9, tileZ(p, field)).project(widened())
+  return { pan: Math.max(-0.75, Math.min(0.75, at.x * 0.6)), far: Math.max(0, Math.min(0.6, (Math.hypot(at.x, at.y) - 0.5) * 0.4)) }
+}
 // The same words the action camera uses, over whoever it happened to.
 function landed(cue: Extract<Tactical['cues'][number], { kind: 'fire' }>) {
   const field = deckCamera.field, bounds = canvas.getBoundingClientRect()

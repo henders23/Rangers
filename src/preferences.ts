@@ -60,6 +60,7 @@ export function defaults() {
     sound: true,
     volume: 70,
     music: 55,
+    ambience: 60,
     // Guided drills finished or waved away.
     ship: false,
     squad: false,
@@ -92,6 +93,7 @@ export function parseOptions(raw: string | null) {
       p.music = data.music
       if (typeof data.sound === 'boolean') p.sound = data.sound
     }
+    if (level(data.ambience)) p.ambience = data.ambience
     if (Number.isInteger(data.volume) && data.volume >= 0 && data.volume <= 100) p.volume = data.volume
     if (data.keys && typeof data.keys === 'object' && !data.keys.evade)
       data.keys.evade = ['KeyV', 'KeyX', 'KeyC', 'KeyZ', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'KeyQ', 'KeyR', 'KeyY']

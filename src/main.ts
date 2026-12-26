@@ -175,6 +175,7 @@ import { talkers } from './mess.ts'
 import { adrift, glide, sway } from './tactics.ts'
 import * as view from './view.ts'
 import * as audio from './audio.ts'
+import { alone, comicBed, deckBed, shipDanger, squadDanger, type BedName } from './soundscape.ts'
 import { boards, chapters as acts, comics, friends as wingmates, last as newest } from './missions.ts'
 import { casting, drawnFace, framing, portrait as likeness, captionPage, speechPage, illustratedPage, talkPage, thirtyTwo, firstCoyotes, wordsOf, type Beat, type Who } from './pages.ts'
 import { sequence, tileX, tileZ, trail } from './playback.ts'
@@ -449,36 +450,58 @@ function chatter(t: Tactical, cue: Extract<Cue, { kind: 'fire' }>, delay: number
     if (witness) audio.bark(witness.id, 'down', delay + 0.4)
   } else audio.bark(v.id, 'hurt', delay + 0.25)
 }
-function impact(t: Tactical, cue: Extract<Cue, { kind: 'fire' }>, delay = 0) {
+type Ear = { pan: number; far: number }
+const near: Ear = { pan: 0, far: 0 }
+// Where it happened, from here. Around a corner counts as further off.
+function ear(t: Tactical, p: number): Ear {
+  const at = view.earshot(p)
+  return spotted(t, p) || t.units.some((u) => !u.hostile && u.hp && u.pos === p) ? at : { pan: at.pan, far: at.far + 0.35 }
+}
+function impact(t: Tactical, cue: Extract<Cue, { kind: 'fire' }>, delay = 0, at = near) {
   chatter(t, cue, delay)
   if (!cue.hit) {
     // A thud into a crate, or a whine off into the distance.
-    if (cue.struck === 'cover') audio.play('armor', { gain: 0.45, rate: 0.6, delay })
-    else if (cue.attack !== 'suppress') audio.play('ricochet', { gain: 0.5, delay })
+    if (cue.struck === 'cover') {
+      audio.play('armor', { gain: 0.4, rate: 0.6, delay, ...at })
+      audio.play('splinter', { gain: 0.5, delay, ...at })
+    } else if (cue.attack !== 'suppress') audio.play('ricochet', { gain: 0.5, delay, pan: at.pan * 1.6, far: at.far })
     return
   }
-  audio.play('armor', { gain: 0.8, delay, rate: cue.struck === 'plate' ? 1.25 : 0.9 })
-  if (cue.struck === 'plate') audio.play('ricochet', { gain: 0.35, delay })
+  audio.play('armor', { gain: 0.8, delay, rate: cue.struck === 'plate' ? 1.25 : 0.9, ...at })
+  if (cue.struck === 'plate') audio.play('ricochet', { gain: 0.35, delay, ...at })
   if (!cue.down) return
   // Only a ship gets to die like a ship.
-  if (rigId(t.units[cue.target]) < 0) audio.play('wreck', { gain: 0.5, rate: 1.7, delay: delay + 0.16 })
-  else audio.play('collapse', { gain: 0.8, delay: delay + 0.16 })
+  if (rigId(t.units[cue.target]) < 0) audio.play('wreck', { gain: 0.5, rate: 1.7, delay: delay + 0.16, ...at })
+  else audio.play('collapse', { gain: 0.8, delay: delay + 0.16, ...at })
 }
 const weaponPitch = (t: Tactical, cue: Extract<Cue, { kind: 'fire' }>) => (cue.attack === 'melee' ? 1 : audio.pitch[rigId(t.units[cue.actor])] ?? 1)
+// Boots, or whatever it's got instead, on whatever's underneath.
+function footfall(t: Tactical, who: number) {
+  const { body } = t.units[who], soft = t.terrain >= 0 || t.field?.site === 'outpost'
+  if (body === 'walker') return { gain: 0.8, rate: 0.5 }
+  if (body === 'drone') return { gain: 0.4, rate: 1.35 }
+  return soft ? { gain: 0.45, rate: 0.72 } : { gain: 0.55, rate: 1 }
+}
+// Brass, for the ones that throw any.
+function brass(t: Tactical, cue: Extract<Cue, { kind: 'fire' }>, delay: number, at = near) {
+  if (cue.attack !== 'melee' && ['rifle', 'sniper', 'rotary'].includes(weaponSound(t, cue)) && t.terrain < 0) audio.play('casing', { gain: 0.4, delay: delay + 0.32, vary: 0.1, ...at })
+}
 function deckSounds(t: Tactical) {
   const wait = view.deckWait(t)
   for (const { cue, start, length } of sequence([...t.cues]).clips) {
     const at = (u: number) => (wait + start + length * u) / 1000
-    if (cue.kind === 'step') audio.play('step', { gain: 0.55, delay: at(0.3), vary: 0.12 })
+    if (cue.kind === 'step') audio.play('step', { ...footfall(t, cue.actor), delay: at(0.3), vary: 0.12, ...ear(t, cue.to) })
     if (cue.kind === 'heal') audio.play('heal', { delay: at(0) })
     if (cue.kind === 'reload') {
-      audio.play('reload', { gain: 0.8, delay: at(0.1) })
+      audio.play('reload', { gain: 0.8, delay: at(0.1), ...ear(t, cue.from) })
       audio.bark(t.units[cue.actor].id, 'reload', at(0.1))
     }
-    if (cue.kind === 'blast') audio.play('blast', { delay: at(cue.grenade ? 0.51 : 0.12) })
+    if (cue.kind === 'blast') audio.play('blast', { delay: at(cue.grenade ? 0.51 : 0.12), ...ear(t, cue.to) })
     if (cue.kind === 'fire') {
-      audio.play(weaponSound(t, cue), { rate: weaponPitch(t, cue), delay: at(cue.attack === 'melee' ? 0.4 : marks.release) })
-      impact(t, cue, at(marks.contact))
+      const from = ear(t, cue.from), fired = at(cue.attack === 'melee' ? 0.4 : marks.release)
+      audio.play(weaponSound(t, cue), { rate: weaponPitch(t, cue), delay: fired, ...from })
+      brass(t, cue, fired, from)
+      impact(t, cue, at(marks.contact), ear(t, cue.to))
     }
   }
 }
@@ -570,6 +593,7 @@ function settings() {
  <div class="prefs">${toggle('cinema', 'Action camera', cameraMode(prefs))}
  ${toggle('warn', 'Pause on heavy salvos', prefs.warn ? 'On' : 'Off')}</div>
  <label class="mix">Effects and voice <input data-mix="volume" type="range" min="0" max="100" step="5" value="${prefs.volume}"><output>${prefs.volume}%</output></label>
+ <label class="mix">Background <input data-mix="ambience" type="range" min="0" max="100" step="5" value="${prefs.ambience}"><output>${prefs.ambience}%</output></label>
  <label class="mix">Music <input data-mix="music" type="range" min="0" max="100" step="5" value="${prefs.music}"><output>${prefs.music}%</output></label>
  ${btn('controls', 'Controls & shortcuts ' + icon(ChevronRight), 'secondary full')}
  ${btn('test', 'Test mode · ' + (prefs.test ? 'On' : 'Off') + '<small>Shows the frame rate and keeps notes on this computer</small>', 'secondary full')}
@@ -734,10 +758,14 @@ function render() {
   if (at && document.activeElement === document.body)
     ui.querySelector<HTMLElement>(`[data-act="${CSS.escape(at)}"]`)?.focus({ preventScroll: true })
 }
-// The crew’s own song belongs to the title, the opening and the ending. Comics in
-// between keep whatever the ship was playing, so the story doesn’t stop for them.
+// The crew’s own song belongs to the title and the ending. The opening's about a war, so it gets the tense one.
+// Comics in between keep whatever the ship was playing, so the story doesn’t stop for them.
 function tune(): audio.Track {
-  if (stage && !(comic && comic.done !== begin && g.tale)) return 'title'
+  if (comic && (comic.done === begin || !g.tale)) return 'reckoning'
+  if (stage && !comic) return 'title'
+  // Nobody's fired yet.
+  if (!tactical && battle && (sizing === battle || battle.deploying)) return 'reckoning'
+  if (!tactical && !battle && !comic && place.muster) return 'reckoning'
   if (tactical) return 'squad'
   if (battle) return 'ship'
   return g.tale ? mood(g.tale) : 'bridge'
@@ -1266,8 +1294,8 @@ function playFilm(now: number) {
     sound()
   }
   if (cue.kind === 'step') {
-    once('left', 0.1, () => audio.play('step', { gain: 0.7, vary: 0.12 }))
-    once('right', 0.6, () => audio.play('step', { gain: 0.6, vary: 0.12 }))
+    once('left', 0.1, () => audio.play('step', { ...footfall(f.t, cue.actor), vary: 0.12 }))
+    once('right', 0.6, () => audio.play('step', { ...footfall(f.t, cue.actor), vary: 0.12 }))
   }
   if (cue.kind === 'blast') once('blast', cue.grenade ? 0.51 : 0.12, () => audio.play('blast'))
   if (cue.kind === 'reload') once('reload', 0.18, () => {
@@ -1981,7 +2009,10 @@ function finish(win: boolean, hold = 0) {
   place = ashore()
   save()
   // Not until the last shot's landed.
-  const sting = () => audio.play(win ? 'victory' : 'defeat', { vary: 0, delay: 0.25 })
+  const sting = () => {
+    audio.quiet(win ? 1.6 : 2.4, 0.15)
+    audio.play(win ? 'victory' : 'defeat', { vary: 0, delay: 0.25 })
+  }
   if (film) afterFilm = sting
   else sting()
   if (hold > 0) {
@@ -2558,14 +2589,17 @@ ui.addEventListener('click', (e) => {
     return
   }
   if (button && !button.disabled) {
-    audio.play('click', { gain: 0.5 })
-    command(button.dataset.act!)
+    const act = button.dataset.act!
+    if (stage === 'intro') audio.play('page', { gain: 0.6 })
+    else if (tactical && /^(select|target|nextTarget|aim|cancelAim)/.test(act)) audio.play('pick', { gain: 0.5 })
+    else audio.play('click', { gain: 0.5 })
+    command(act)
   } else if (el.classList.contains('scrim')) command(withdrawing ? 'resume' : '')
 })
 ui.addEventListener('input', (e) => {
   const el = e.target
   if (el instanceof HTMLInputElement && el.matches('.mix input[type=range]')) {
-    const bus = el.dataset.mix === 'music' ? 'music' : 'volume'
+    const bus = el.dataset.mix === 'music' || el.dataset.mix === 'ambience' ? el.dataset.mix : 'volume'
     prefs[bus] = el.valueAsNumber
     el.parentElement!.querySelector('output')!.textContent = prefs[bus] + '%'
     persist(prefs)
@@ -2712,6 +2746,24 @@ document.addEventListener('visibilitychange', () => {
   }
 })
 let last = performance.now()
+// What you'd hear if everybody shut up for a minute.
+function surroundings(): BedName | '' {
+  if (comic) {
+    const beat = comic.beats[chapter]
+    return comicBed('caption' in beat ? beat.picture : '')
+  }
+  if (stage) return ''
+  if (tactical) return deckBed(tactical)
+  if (battle) return sizing === battle || battle.deploying ? 'cabin' : 'helm'
+  if (place.tab === 'workshop') return 'workshop'
+  return place.tab === 'planet' && !g.tale?.trip ? 'station' : 'cabin'
+}
+function hearAll() {
+  audio.ambience(surroundings(), prefs.light)
+  if (stage || film) return audio.tension(0.5)
+  if (tactical) return audio.tension(squadDanger(tactical), alone(tactical))
+  audio.tension(battle && sizing !== battle && !battle.deploying ? shipDanger(battle) : 0.5)
+}
 // What test mode writes down about where you are.
 function whereNow() {
   const t = tactical, b = battle, fight = tutor || t?.drill || t?.defending ? undefined : t ?? b
@@ -2731,6 +2783,7 @@ function noteEnd(win: boolean) {
 }
 function frame(now: number) {
   watchFrame(now, whereNow)
+  hearAll()
   if (film) {
     playFilm(now)
     last = now

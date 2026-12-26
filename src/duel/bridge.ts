@@ -644,7 +644,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
   button('sound').onclick = () => {
     if (control) return control.command('toggleBridgeSound')
     sound = !sound
-    mixer.configure({ sound, volume: 70, music: 0 })
+    mixer.configure({ sound, volume: 70, music: 0, ambience: 0 })
     click()
     paint()
   }
