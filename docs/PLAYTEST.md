@@ -228,3 +228,14 @@ Give this to somebody who hasn't played.
 5. `/?fight=tale-pilgrims`: beat the leader. Did you leave the others alone?
 6. Fight Krell, Synths and the Directorate. Say what each does differently without looking it up.
 7. When you’ve finished, open Settings and choose **Save test report**. Send that file back. It has the fights, the pauses, the frame rate, your screen size and your graphics card.
+
+## Sound, damage and nerves
+
+1. Start a new campaign with the sound on. The music should change as the comic opens. Say whether it fits.
+2. Listen on the bridge, in a wreck and on the moonlet. Say if any background is annoying, or too quiet to notice.
+3. `/?fight=tale-scrap`: shoot at somebody behind a crate until it goes. Did you see it coming?
+4. Move somebody, then press Z. Then move somebody round a corner and try again. Was it clear why the second one can’t be undone?
+5. Point at a tile in the open, then one in cover. Did the number change where you went?
+6. Kill the ★ first in one fight and last in another. Did it feel different?
+7. Let somebody go down. Was the pause too long?
+8. After a side job, open the mess and look at the shelf.

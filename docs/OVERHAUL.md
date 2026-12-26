@@ -482,3 +482,20 @@ Eight personal jobs now lead to choices on the ship plan. Start with Grist after
 The later comics use live dialogue alongside drawings. Left arrow goes back and pauses, P switches automatic turns on or off, and Right arrow advances. The final page waits for the player. Test the alternative fuel queues, both decisions at the pods, casualties and both reactor outcomes. The asset and ending checks are in `tests/artwork.test.ts`, with crew choices in `tests/crewStories.test.ts`.
 
 When testing the drawings, include the logbook, off-watch memories and the six illustrated distress signals. Check the inspection markers on the eight restored interiors. The visual brief records which batches are complete.
+
+## Sound, damage, undo, nerves, big moments and the shelf
+
+**Problem.** The game was silent between shots, and the title song ran on into the opening comic. Rooms looked the same after a firefight as before it. A misplaced click cost a turn. Enemies never reacted to losing somebody. A crewmate going down passed like any other shot. The ship kept her dents but nothing people had brought home.
+
+**Change.**
+
+- **Sound.** The opening comic starts on the tense briefing track. Every place has its own background sound (`src/soundscape.ts`). Music builds with danger. Sounds pan, fade with distance and dull behind walls. Settings has a Background volume. No recordings were bought: the new sounds are made in code (`src/foley.ts`).
+- **Damage.** Gunfire wears out crates and rocks. A round the cover stops costs it 2, any other round through it costs 1, and heavy guns do 1 more. A miss with nothing in the way carries on up to 5 tiles and hits what’s there. Crates last 3, rocks 5, and 3 more on jobs where you hold one spot. Walls, doors, tanks, generators and objectives never wear. Lamps and screens beside a wreck go out. Splinters and brass stay on the floor.
+- **Take back.** Z, or the button, undoes a move if it showed you nothing new and disturbed nobody (`src/undo.ts`). Pointing at a tile shows the best shot anybody in sight would have at you there. An orange shield means that cover is on its last legs.
+- **Nerves.** Point at an enemy to see who they’re after. Losing the leader shakes everybody within 7 tiles for a turn (15 less aim). So does watching a mate die within 4 tiles if they’re already hurt. Somebody hurt and shaken runs for it, once. They shout about it, by faction (`src/shouts.ts`).
+- **Big moments.** The first crewmate down, somebody stepping in front of a shot, the last kill of a long fight and a win by a whisker each stop everything for about two seconds (`src/moments.ts`). Each happens at most once a fight. A click or key cuts it short.
+- **The shelf.** Each side job leaves something in the mess, and the fights people still talk about are scratched into the table (`src/shelf.ts`). Old saves get the shelf straight away. The table starts from now.
+
+**Check.** `tests/soundscape.test.ts`, `tests/moments.test.ts`, `tests/shelf.test.ts`. The simulated squad breaks a bit over one piece of cover a fight. Its wins over 576 fights went from 398 to 405 on Captain and from 272 to 302 on Coyote (measured before hold jobs got sturdier cover). Wearing cover first cost Her Old Nose 15 wins in 100, which is why cover lasts longer on hold jobs. It’s back to 83, from 82.
+
+**Uncertain.** Nobody has listened to the mix on real speakers. Coyote is a little easier. Enemies rarely run: about once in fifteen fights. The action camera still has to finish, or be skipped, before the next order. There’s no new flanking behaviour.
