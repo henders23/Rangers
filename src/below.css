@@ -237,7 +237,7 @@
 #ui .shipbook .doors {
   display: flex;
   gap: 7px;
-  margin-top: 12px;
+  margin-top: 5px;
 }
 #ui .shipbook .doors button {
   flex: 1;

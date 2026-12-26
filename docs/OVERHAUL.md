@@ -321,7 +321,31 @@ All 40 Captain runs of `node scripts/continuity.ts 40` reached home, averaging 2
 
 - **On the easier settings.** Story and Captain win 86% or more on all five, whichever way the squad plays.
 - **Found on the way.** A few tiles can swing the moonlet from 3% to 100%, so layouts were searched for, not drawn by eye. "Think of nothing" costs everybody a tile of movement, which hurts more on a longer deck. The first big heart won 26% of Coyote runs with it, down from 46%. The final one wins 96%.
-- **Not known.** These decks came out easier on Coyote than they were. That may be right for the end of the game, or it may be flat. Only somebody playing it can say.
+- **Since then.** These decks came out easier on Coyote than they were, so the last two missions have been tightened. See below.
+
+### The last two missions, on Coyote
+
+- **Problem.** The bigger decks made the end of the game easier on Coyote than the old small ones. In Mission 11, a player who changed target and dodged won every shell fight, whichever plan they'd picked.
+- **Change.** Only on Coyote. In the heart, there's one round less, and the second team comes a round sooner. In the last room, the second team comes a round sooner and everybody hits for one more. The plan page shows the new rounds, and now says when company's coming in the last room too. In the shell fight, the pylons hit one harder, or two harder with "All at one pylon" or "Wait for the gap", because both of those already make it easier. The council says so on those two cards.
+- **What we measured.** On Coyote, 50 runs a deck setting and 40 a ship setting:
+
+| Fight | Alone, before | Alone, now | Together, before | Together, now |
+| --- | --- | --- | --- | --- |
+| Heart, walk in | 68% | 32% | 94% | 80% |
+| Heart, think of nothing | not run alone | 0% | 96% | 86% |
+| Heart, with a bang | not run | 42% | not run | 80% |
+| Last room | 70% | 14% | 90% | 80% |
+
+The shell fight, for a player who adapts: 29 of 40 with "Straight at it", 30 with "All at one pylon", 25 with "Wait for the gap". A player who fires at one thing throughout wins none. The other Mission 11 fight, the ram, was already won only 24 times in 40, so it's unchanged. Story and Captain keep their old numbers.
+- **Tried and dropped.** More health and better aim made no useful difference in the last room, because their aim's already at its limit. Extra late arrivals sank "with a bang" and changed nothing elsewhere.
+- **Not known.** "Think of nothing" wins nothing for a squad that doesn't work together. That may be fair on Coyote, or it may feel like a trap.
+
+### Voices in the Harvester, and the ship's rooms
+
+- **Voices.** The heart and the last room now have black glass pillars with faces pressed against the inside, as in the comic. They replace some of the crystals and the odd human server rack. The piece is `prop.voice` in `scripts/assets/kit.py`. A frame takes 38 or 39 draw calls. On High that's 637,000 triangles in the heart and 474,000 in the last room. On Laptop it's about 355,000 in each.
+- **Rooms.** On a big screen the buttons under each room stretched into tall blocks, because they picked up the top bar's height. They're ordinary buttons again, and the text grows with the screen. Buttons no longer touch the paragraph above.
+- **Pins.** Three pins pointed at the wrong thing: the pipework at a robot arm, the gunnery at a chair, the salvage at a bed. Four captions described things that weren't in the picture. All seven are fixed in `src/compartments.ts`.
+- **Not fixed.** `breakers` and `fire` need repainting, and the eight room plates are too small. They're listed under "Worth another go" in `art/BRIEF.md`.
 
 ### Fewer triangles
 

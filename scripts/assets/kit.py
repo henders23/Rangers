@@ -810,6 +810,28 @@ def _(p):
         p.tube(math.cos(a) * r + top.x, tall * 0.42 + top.y, math.sin(a) * r + top.z, 0.055, 0.085, 'crystal', sides=5, r2=0.004, turn=lean, shade=1.2)
 
 
+# Black glass, and somebody in it. One each way, so there's always a face turned towards you.
+@piece('prop.voice', P)
+def _(p):
+    p.ball(0, 0.03, 0, 0.84, 0.2, 0.84, 'flesh', 0.3, 8, 2, shade=0.55)
+    p.tube(0, 0.48, 0, 0.29, 0.84, 'crystal', sides=8, r2=0.23, shade=0.07)
+    p.tube(0, 0.97, 0, 0.23, 0.16, 'crystal', sides=8, r2=0.05, shade=0.2)
+    for i in range(4):
+        a, y = i * pi / 2, 0.6 - 0.07 * (i % 2)
+        def at(x, up, out):
+            return (math.cos(a) * x + math.sin(a) * out, y + up, -math.sin(a) * x + math.cos(a) * out)
+        # Pressed up against the glass from inside: brow, nose, two hollows and a mouth that's stuck open.
+        p.ball(*at(0, 0, 0.222), 0.23, 0.46, 0.15, 'crystal', detail=2, turn=(0, a, 0), shade=0.4)
+        p.ball(*at(0, 0.085, 0.272), 0.2, 0.05, 0.07, 'crystal', detail=1, turn=(0, a, 0), shade=0.7)
+        p.ball(*at(0, 0.0, 0.29), 0.04, 0.15, 0.06, 'crystal', detail=1, turn=(0, a, 0), shade=0.7)
+        for x in (-0.052, 0.052):
+            p.ball(*at(x, 0.035, 0.277), 0.068, 0.075, 0.05, 'crystal', detail=1, turn=(0, a, 0), shade=0.015)
+        p.ball(*at(0, -0.13, 0.267), 0.075, 0.15 if i % 2 else 0.1, 0.06, 'crystal', detail=1, turn=(0, a, 0), shade=0.015)
+    for i in range(5):
+        a = i * 1.257 + 0.6
+        p.tube(math.cos(a) * 0.33, 0.13, math.sin(a) * 0.33, 0.05, 0.26, 'crystal', sides=5, r2=0.004, turn=(math.sin(a) * 0.35, a, -math.cos(a) * 0.35), shade=0.7)
+
+
 @piece('prop.rock', P)
 def _(p):
     for x, z, w, h, s in ((-0.16, 0.05, 0.66, 0.86, 1), (0.24, -0.1, 0.5, 0.6, 2), (0.14, 0.26, 0.42, 0.42, 3), (-0.3, -0.24, 0.34, 0.36, 4)):

@@ -360,7 +360,7 @@
   display: grid;
   grid-template-columns: 65fr 35fr;
   gap: 1.3vw;
-  height: calc(94vh - 72px);
+  height: calc(94vh - 80px);
   min-height: 450px;
 }
 #ui .deckleft {
@@ -370,7 +370,7 @@
   min-width: 0;
 }
 #ui .deckart {
-  width: min(100%, max(480px, calc((94vh - 230px) * 1.77778)));
+  width: min(100%, max(480px, calc((94vh - 244px) * 1.77778)));
   align-self: center;
   position: relative;
   aspect-ratio: 16/9;
@@ -411,7 +411,15 @@
 #ui .deckline b, #ui .deckvoice b { text-transform: uppercase; }
 #ui .deckline b { color: #8e3012; }
 #ui .deckline p, #ui .deckvoice p { margin: 3px 0; }
-#ui .deckleft nav { display: flex; justify-content: space-between; margin-top: auto; gap: 5px; }
+#ui .deckleft nav { display: flex; justify-content: space-between; height: auto; margin: auto 0 0; gap: 5px; }
+/* The top bar's buttons fill the bar. These shouldn't. */
+#ui .shipbook .deckleft nav button { height: auto; }
+/* Read as easily on a big screen as on a small one, and keep the buttons off the words above them. */
+#ui .shipbook .deckroom :is(article p, .deckvoice b, summary, button) { font-size: clamp(16px, 1.15vw, 25px); }
+#ui .shipbook .deckroom button small { font-size: .82em; }
+#ui .shipbook article p + button, #ui .shipbook .quietview p + button { margin-top: 14px; }
+#ui .shipbook .sbscene article :is(p, button) { font-size: clamp(18px, 1.25vw, 27px); }
+#ui .shipbook .deckart button { font-size: clamp(16px, 1.3vw, 24px); }
 #ui .deckvoice {
   display: flex;
   gap: 12px;

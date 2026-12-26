@@ -48,7 +48,7 @@ export function dangers(t: Tactical): string[] {
   const plan = deckPlan(t), late = t.units.filter((u) => u.inbound).length
   return [
     t.holding ? 'Whoever goes down gets up again. Last until round ' + t.fuse + '.' : '',
-    late && t.wave && !t.holding ? late + ' more turn up in round ' + t.wave + '.' : '',
+    late && t.wave ? late + ' more turn up in round ' + t.wave + '.' : '',
     t.limit ? (plan?.leaves ?? 'It’s over') + ' after round ' + t.limit + '.' : '',
     furnace(t) ? 'The furnace burns the stripes every round. They move.' : '',
     t.detail?.drum ? 'The drum hurts anybody who isn’t braced, every other round.' : '',

@@ -347,6 +347,8 @@ const heavies: Record<string, [hull: number, shields: number]> = {
   'tale-siege': [0.8, 2], 'tale-pilgrims': [0.85, 2], 'tale-grid': [0.78, 2], 'tale-lamps': [0.76, 3], 'tale-escort': [0.8, 2], 'tale-strays': [0.8, 3],
   'tale-rear': [0.8, 3], 'tale-cattle': [0.8, 3], 'tale-shell': [0.7, 3],
 }
+// Plans that make the pylons easier make them angrier too, on Coyote. The council says so before you pick.
+export const stirs = (g: Campaign, plan = '') => g.tale?.watch?.mode === 'Coyote' && (plan === 'spear' || plan === 'sums')
 export function fight(g: Campaign, id: string): Battle {
   // One of them to begin with. They bring a friend once they've heard of you.
   const b = engage(g, id === ambush && g.tale!.mission < 4 ? { ...raiders, enemies: ['raider'] } : jobById(id))
@@ -379,6 +381,8 @@ export function fight(g: Campaign, id: string): Battle {
     e.bite = 1
   }
   const { plan, ledger, choice, pact, wray, late } = g.tale!
+  // On Coyote the pylons hit harder than anything before them, and hardest if you've found an easier way in.
+  if (id === 'tale-shell' && g.tale!.watch?.mode === 'Coyote') for (const e of b.enemies) e.bite = stirs(g, plan) ? 3 : 2
   const owing = [choice, pact, wray, ...['synths', 'humans', 'krell'].filter((who) => late && who !== late).map((who) => 'fuel-' + who)]
   const side = friends[id]?.filter((f) => !f.owed || owing.includes(f.owed))
   // The more of a fleet you've got behind you, the harder their biggest one comes at you.
@@ -452,6 +456,11 @@ export function fight(g: Campaign, id: string): Battle {
   return b
 }
 export const decks: Record<string, StoryPlan> = { 'tale-hull': 'breach', 'tale-scrap': 'scrap', 'tale-ward': 'ward', 'tale-haul': 'haul', ...storyDecks, [courier]: 'courier' }
+// The end of the story doesn't ease off on Coyote. The plan page counts the shorter clock and the earlier second team.
+const edges: Record<string, { sooner?: number; early: number; power?: number }> = {
+  'tale-heart': { sooner: 1, early: 1 },
+  'tale-stand': { early: 1, power: 1 },
+}
 export function land(g: Campaign, id: string, going = party(g, id), way = 0): Tactical {
   const crew = { ...g, roster: { ...g.roster, slots: going.slice(0, 3) }, tale: { ...g.tale!, fourth: going[3] ?? -1, more: going.slice(4) } }
   const t = strike(crew, decks[id], way)
@@ -595,6 +604,12 @@ export function land(g: Campaign, id: string, going = party(g, id), way = 0): Ta
         if (e.hp && g.tale!.mission > 1) e.hp = e.max += extra
         if (g.tale!.mission > 2) e.accuracy += extra * 4
       }
+    }
+    const edge = watch.mode === 'Coyote' && edges[id]
+    if (edge) {
+      t.limit -= edge.sooner ?? 0
+      t.wave -= edge.early
+      for (const e of foes) e.power += edge.power ?? 0
     }
     board(g, t, id)
     hail(g, t, id)

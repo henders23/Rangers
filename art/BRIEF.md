@@ -321,6 +321,12 @@ For future interiors use `mess` (first watch), `mess-home` (photos, two mugs, te
 
 The six-year flashback runs from the existing `fire` panel through `rollcall`, `breakers`, `enemy-alive`, `first-spark` and `first-crew`. Use `rollcall` for Vance and Brack at Virilon Beta. The lettering is split above and below the action. Keep the central band clear for faces and hands.
 
+### Worth another go
+
+- `breakers`. Kestrel 9 is flying backwards. The big nozzles lead and there's fire at the other end. She should be nose first, engines behind, as she is in `wrecks`.
+- `fire`. Vance has dark hair and Brack has no armour, but it comes straight before `rollcall`, where Vance is grey and Brack's in orange. It's the same night, so match `rollcall`.
+- The eight `room-*` plates are 828 × 462. Everything else is 1600 × 900, and they look soft on a big screen. The compositions are right. They only need to be bigger.
+
 ## Interior plates
 
 The eight `room-*.webp` plates are empty interiors. Crew portraits and dialogue are live. Each picture has three inspection points in `src/compartments.ts`. Match the existing camera and prop placement when repainting, or adjust those percentages and verify each marker at 16:9. Keep the names and numbers out of the paintings. The ship plan and export use the same artwork.

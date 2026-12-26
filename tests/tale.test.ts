@@ -7,6 +7,7 @@ import { decodeCheckpoint } from '../src/save.ts'
 import { act, adrift, canHeal, chance, crossfired, endTurn, glide, moves, result, shotDamage, sway, updateSight } from '../src/tactics.ts'
 import { chapters, comics, decisions, pulsar } from '../src/missions.ts'
 import { stand } from '../src/missions1012.ts'
+import { dangers } from '../src/outline.ts'
 import { outcome } from '../src/battle.ts'
 import { beats } from '../src/radio.ts'
 import { assign, available, boarders, broke, canGo, canSail, comeHome, decide, fight, jobs, land, mood, newTale, party, pickTeam, read, sail, signOn, swap, taleKey, unread } from '../src/tale.ts'
@@ -804,4 +805,33 @@ test('organic surrenders, universal adjacent dressings, Husk shatter, synergies,
   deck.habits.grenade = 4
   comeHome(g2, 'tale-docks', true, { tactical: deck })
   assert.equal(land(g2, 'tale-docks').wise, 'grenade')
+})
+
+test('on Coyote the last missions close in: less time, company sooner, harder hits', () => {
+  const at = (mode: 'Captain' | 'Coyote', mission: number) => {
+    const g = newTale(3, mode)
+    Object.assign(g.tale!, { mission, choice: 'stayed', truth: 'truth', ledger: 'leaked', pact: 'shared', wray: 'cleared', late: 'humans' })
+    return g
+  }
+  const [heart, hard] = (['Captain', 'Coyote'] as const).map((m) => land(at(m, 12), 'tale-heart'))
+  assert.deepEqual([hard.limit, hard.wave], [heart.limit - 1, heart.wave - 1])
+  assert.ok(dangers(hard).some((s) => s.includes('round ' + hard.wave)) && dangers(hard).some((s) => s.includes('after round ' + hard.limit)), 'and the plan says so')
+  const [stood, harder] = (['Captain', 'Coyote'] as const).map((m) => land(at(m, 12), 'tale-stand'))
+  assert.equal(harder.wave, stood.wave - 1)
+  const hits = (t: typeof stood) => t.units.filter((u) => u.hostile).map((u) => u.power)
+  assert.deepEqual(hits(harder), hits(stood).map((p) => p + 1))
+  const bites = (mode: 'Captain' | 'Coyote', plan: string) => {
+    const g = at(mode, 11)
+    g.tale!.plan = plan
+    return fight(g, 'tale-shell').enemies.map((e) => e.bite)
+  }
+  assert.deepEqual(['charge', 'spear', 'sums'].map((plan) => bites('Captain', plan)[0]), [1, 1, 1])
+  assert.deepEqual(['charge', 'spear', 'sums'].map((plan) => bites('Coyote', plan)[0]), [2, 3, 3])
+  // And the council says which plans do it.
+  const council = (mode: 'Captain' | 'Coyote') => {
+    const g = at(mode, 11)
+    Object.assign(g.tale!, { step: 'table', plan: '', heard: ['brief.11'] })
+    return aboard(g, start(), 0, { art: (n) => n, gear: '', btn: (_, label) => label }).split('The pylons hit harder too').length - 1
+  }
+  assert.deepEqual([council('Captain'), council('Coyote')], [0, 2])
 })

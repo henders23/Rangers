@@ -83,8 +83,8 @@ const fitted: Partial<Record<StoryPlan, Partial<Style>>> = {
   seal: { floor: 0x6e7484, wall: 0x7c7698, trim: 0x8c5a34, lamp: 0x9a9cff, walls: ['wall.vent', 'wall.panel', 'wall.sheet', 'wall.lamp'], props: ['prop.stack', 'prop.plinth', 'prop.scrap', 'prop.bedding'] },
   prow: { floor: 0x7e7a78, wall: 0x9c5444, trim: 0x54606a, lamp: 0xff8c50, props: ['prop.engine', 'prop.crate', 'prop.scrap', 'prop.barrier'] },
   // Nobody human laid these floors.
-  heart: { floor: 0x544c68, wall: 0x5c5078, trim: 0x6a3a8c, lamp: 0xc05cff, tiles: ['floor.scale'], odd: ['floor.scale', 'floor.cable'], walls: ['wall.ribs'], caps: ['cap.flesh'], props: ['prop.crystal', 'prop.scrap', 'prop.crystal', 'prop.pod'] },
-  stand: { floor: 0x4c4456, wall: 0x6c4a68, trim: 0x8c3048, lamp: 0xff4c74, tiles: ['floor.scale'], odd: ['floor.scale'], walls: ['wall.ribs'], caps: ['cap.flesh'], props: ['prop.crystal', 'prop.crystal', 'prop.server'] },
+  heart: { floor: 0x544c68, wall: 0x5c5078, trim: 0x6a3a8c, lamp: 0xc05cff, tiles: ['floor.scale'], odd: ['floor.scale', 'floor.cable'], walls: ['wall.ribs'], caps: ['cap.flesh'], props: ['prop.voice', 'prop.crystal', 'prop.voice', 'prop.scrap', 'prop.crystal'] },
+  stand: { floor: 0x4c4456, wall: 0x6c4a68, trim: 0x8c3048, lamp: 0xff4c74, tiles: ['floor.scale'], odd: ['floor.scale'], walls: ['wall.ribs'], caps: ['cap.flesh'], props: ['prop.voice', 'prop.crystal', 'prop.voice'] },
   // Rooms with a desk in them.
   form: { floor: 0x9c9682, wall: 0xb8ab84, trim: 0x64704c, lamp: 0xf0eaa0, walls: ['wall.locker', 'wall.panel', 'wall.screen', 'wall.lamp'], props: ['prop.drawers', 'prop.drawers', 'prop.bench', 'prop.console'] },
   mum: { floor: 0xa08468, wall: 0xa2b094, trim: 0xb06a40, lamp: 0xffc27a, tiles: ['floor.plank', 'floor.tile'], walls: ['wall.panel', 'wall.lamp', 'wall.locker'], props: ['prop.sofa', 'prop.bedding', 'prop.drawers', 'prop.sacks'] },
@@ -213,7 +213,7 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
         set.put(name, x, y, z, name === 'prop.scrap' ? n * 6.28 : Math.floor(noise(p * 3 + 1) * 4) * Math.PI / 2 + (noise(p + 60) - 0.5) * 0.14, style.wall, style.trim)
         if (name === 'prop.console') shine(p, 0x9fdcf0, 0.8, 2.2)
         if (name === 'prop.pod') shine(p, 0x6dffb0, 0.9, 2.4)
-        if (name === 'prop.crystal') shine(p, 0x9a7aff, 1.2, 2.8)
+        if (name === 'prop.crystal' || name === 'prop.voice') shine(p, 0x9a7aff, 1.2, 2.8)
         if (name === 'prop.bedding') shine(p, 0xffb35c, 0.7, 2)
       }
     } else if (field.broken.includes(p)) set.put('prop.debris', x, y, z, n * 6.28)

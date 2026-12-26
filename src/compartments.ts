@@ -83,18 +83,18 @@ export function fittings(g: Campaign, room: number): Detail[] {
     ]
     case 1: return [
       ['Drive', rigs[m.rig][0] + ' · ' + rigs[m.rig][1]],
-      ['Pipework', g.hull < maxHull(g) * .6 ? 'Steam whistles through the joints. Someone’s chalked the safe way across the floor.' : 'Green is coolant. Blue is drinking water. The fitting in between is a recent and unpopular experiment.'],
+      ['Pipework', g.hull < maxHull(g) * .6 ? 'Steam whistles through the joints. Someone’s chalked the safe way across the floor.' : 'Someone’s chalked a C on the coolant and a W on the drinking water. The fitting in between is a recent and unpopular experiment.'],
       ['Workbench', m.patches?.length ? 'A rubbing of every repair plate. Munoz can put them in order with her eyes shut.' : 'Three toolkits. None of the navies agree about the size of a bolt.'],
     ]
     case 2: return [
-      ['Lamp', m.upgrades.includes(1) ? 'The field clinic fits under the lamp. One more dressing goes out with every squad.' : 'Teller keeps the lamp on a short chain. Hask has walked into it twice.'],
+      ['Lamp', m.upgrades.includes(1) ? 'The field clinic fits under the lamp. One more dressing goes out with every squad.' : 'Teller keeps the lamp pulled down low. Hask has walked into it twice.'],
       ['Bed ends', patients(g).length ? 'Names in chalk. The minute someone walks out, they get to rub their own name off.' : 'Clean sheets on every bunk. For once we’re ahead.'],
-      ['Kettle', 'The medical one has a white stripe. It’s the only difference. Allegedly.'],
+      ['Kettle', 'This one’s medical. The one in the mess isn’t. That’s the only difference. Allegedly.'],
     ]
     case 3: return [
       ['Launch', m.boats.length ? 'The launch crews have painted their own parking spaces on the deck.' : 'A launch with a better evacuation record than the ship it belongs to.'],
       ['Luggage', m.rescued ? 'Redline · ' + m.rescued + ' aboard. Every bag has a name tied on with surgical thread.' : 'The cases belong to the crew. Most of them came aboard with somebody else’s initials.'],
-      ['Salvage', m.upgrades.includes(3) ? 'The press earns 50 credits on a successful side job. Somebody’s flattened the captain’s chair.' : 'Bent plates, a hotel door and the front half of a grandfather clock.'],
+      ['Salvage', m.upgrades.includes(3) ? 'The press earns 50 credits on a successful side job. Somebody’s flattened the captain’s chair.' : 'In the crates · bent plates, a hotel door and the front half of a grandfather clock.'],
     ]
     case 5: return [
       ['Tape', t.heard.includes('wake.voice') ? 'Ellis has had six years to think of a better opening line.' : t.heard.includes('dock.reply') ? 'Juno’s kept a copy of the East Dock list. The spool is still warm.' : 'An old company frequency. I turn it down before I cough.'],
@@ -107,7 +107,7 @@ export function fittings(g: Campaign, room: number): Detail[] {
       ['Bunk', m.prisoner >= 0 ? profiles[m.prisoner].name + ' is still out there. We’re keeping a blanket warm.' : 'A folded blanket. There’s a spoon stitched into the hem.'],
     ]
     case 8: return [
-      ['Uniform', 'The rank tabs came off with a bread knife. On the inside the stitching still spells out my name.'],
+      ['Uniform', 'The name tape came off with a bread knife. On the inside the stitching still spells it out.'],
       ['Orders', t.truth ? 'Vance’s signature on two orders. One saved me. I still can’t bring myself to put them in the same drawer.' : 'Killed in action. Virilon Beta. The paper’s gone soft at the folds.'],
       ['Tin mug', finish ? (t.heard.includes('wake.voice') ? 'A paper poppy, pressed flat under the mug. From the funeral I missed.' : 'Seven tiny scratches round the rim. One for every flash of Patrol Six’s lamps.') : 'It’s the only thing on this ship I signed for under my own name.'],
     ]
@@ -122,8 +122,8 @@ export function fittings(g: Campaign, room: number): Detail[] {
 
 // Percentage coordinates on the eight interior plates, in reading order.
 export const points: Record<number, number[][]> = {
-  0: [[16,81],[42,23],[76,52]], 1: [[34,39],[85,25],[77,81]],
-  2: [[40,17],[76,40],[92,62]], 3: [[29,49],[18,83],[83,76]],
+  0: [[16,81],[42,23],[52,52]], 1: [[34,39],[12,12],[77,81]],
+  2: [[40,17],[76,40],[92,62]], 3: [[29,49],[18,83],[70,54]],
   5: [[16,36],[57,46],[40,76]], 6: [[24,51],[49,24],[80,60]],
   8: [[45,38],[80,72],[56,66]], 9: [[27,79],[63,36],[87,64]],
 }

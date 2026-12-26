@@ -414,7 +414,7 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
     const call = wake?.room === room ? `<div class="deckcall"><h3>${wake.title}</h3><p>${wake.text}</p>${wake.replies.map(([key,line]) => button('aboard:' + key,line)).join('')}</div>` : ''
     const activities = room === 8 ? button('origins', 'The first Coyotes · Read the comic') + button('sb:quarters-0', 'Your locker') + button('sb:book','Flight log') :
       room === 9 ? (back ? button('sb:reunion', 'After lights out · ' + name(back.who)) : '') + (talk ? button('sb:bond', name(talk.a) + ' & ' + name(talk.b)) : '') :
-      room === 6 && !t.heard.includes('cutting') ? button('aboard:plant', 'Take a cutting for the mess') : ''
+      room === 6 && !t.heard.includes('cutting') ? button('aboard:plant', messArt(g) === 'mess-home' ? 'Take another cutting for the mess' : 'Take a cutting for the mess') : ''
     const neighbour = (step: number) => (rooms.length + room + step) % rooms.length
     const walk = (step: number) => button('sb:' + door(neighbour(step)), (step < 0 ? '‹ ' : '') + rooms[neighbour(step)][0] + (step > 0 ? ' ›' : ''))
     return shell(label, `<div class="deckroom"><div class="deckleft">

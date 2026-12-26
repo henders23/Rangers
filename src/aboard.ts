@@ -14,7 +14,7 @@ import { equipment, kit, profiles, ranks, recovery, stats } from './roster.ts'
 import { weapons } from './soldierMotion.ts'
 import { aftermath, chapters, decisions, last, setbacks, type Told } from './missions.ts'
 import { chaseNews, courier } from './crane.ts'
-import { ambush, available, boarders, boons, decks, jobs, offer, owner, party, plans, sideJob } from './tale.ts'
+import { ambush, available, boarders, boons, decks, jobs, offer, owner, party, plans, sideJob, stirs } from './tale.ts'
 import { tricks } from './missions456.ts'
 import { tricks as third } from './missions789.ts'
 import { tricks as fourth } from './missions1012.ts'
@@ -104,7 +104,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
       `<div class="spread n3">${chapter.plans.map((id) => {
         const p = plans[id], own = p.who === Brack
         // The first council's also where you find out who they are.
-        return `<article class="idea">${frame([p.who, p.line], called(p.who) + (t.mission === 1 ? ', ' + post[p.who] : ''))}<div class="sheeted"><p><b class="good">${own ? 'No help' : p.gain}.</b> <b class="bad">${own ? 'No bill' : p.cost}.</b></p>${btn('t-plan:' + id, p.title, own ? 'plain' : 'go')}</div></article>`
+        return `<article class="idea">${frame([p.who, p.line], called(p.who) + (t.mission === 1 ? ', ' + post[p.who] : ''))}<div class="sheeted"><p><b class="good">${own ? 'No help' : p.gain}.</b> <b class="bad">${own ? 'No bill' : p.cost + (stirs(g, id) ? '. The pylons hit harder too' : '')}.</b></p>${btn('t-plan:' + id, p.title, own ? 'plain' : 'go')}</div></article>`
       }).join('')}</div>`)
   }
   function breach() {

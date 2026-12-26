@@ -187,3 +187,10 @@ For a repeat check, run `npm run duel` followed by `python scripts/check-duel.py
 3. On the moonlet, cross behind the wagons. Say how many there are, and which tiles they'll cover next.
 4. In the heart, play once with "Think of nothing" and once with "Walk in". Say whether they felt like different jobs.
 5. On Coyote, note any late deck you won without being worried.
+
+### The end, on Coyote
+
+1. Play the shell fight, the heart and the last room on Coyote. After each, say how close it was before you look at the numbers.
+2. Before the heart, read the plan page. Say which round company turns up, then check.
+3. If you lose, say whether you knew why.
+4. In the heart and the last room, look for the pillars with faces in. Say whether they're unsettling, funny or in the way.
