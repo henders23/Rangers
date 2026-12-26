@@ -1,0 +1,33 @@
+// Pack the set from kit.py for the web: one file a sheet, with its three pictures inside.
+// Needs @gltf-transform/{core,extensions,functions}, meshoptimizer and sharp.
+// node scripts/assets/packkit.mjs <blender output> public/kit
+import { NodeIO } from '@gltf-transform/core'
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
+import { dedup, meshopt, prune, textureCompress, weld } from '@gltf-transform/functions'
+import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer'
+import sharp from 'sharp'
+import { mkdirSync, readFileSync } from 'node:fs'
+
+const [from, to] = process.argv.slice(2)
+await MeshoptEncoder.ready
+const io = new NodeIO()
+  .registerExtensions(ALL_EXTENSIONS)
+  .registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder })
+await Promise.all(['', 'light/'].flatMap((folder) => ['set', 'props'].map(async (sheet) => {
+  mkdirSync(to + '/' + folder, { recursive: true })
+  const doc = await io.read(`${from}/${sheet}.glb`)
+  const picture = (kind) => doc.createTexture(kind).setMimeType('image/png').setImage(readFileSync(`${from}/${sheet}.${kind}.png`))
+  const [mat] = doc.getRoot().listMaterials()
+  // Roughness and metal are where glTF looks for them. How much paint is left rides along in the red.
+  mat.setBaseColorTexture(picture('color')).setMetallicRoughnessTexture(picture('data')).setMetallicFactor(1).setRoughnessFactor(1)
+  if (!folder) mat.setNormalTexture(picture('normal'))
+  const size = (n) => ({ encoder: sharp, targetFormat: 'webp', resize: [n, n] })
+  await doc.transform(
+    dedup(), weld(), prune({ keepAttributes: true }),
+    textureCompress({ ...size(folder ? 1024 : 2048), slots: /baseColor/, quality: 86 }),
+    textureCompress({ ...size(folder ? 512 : 1024), slots: /metallicRoughness/, quality: 82 }),
+    textureCompress({ ...size(1024), slots: /normal/, quality: 82 }),
+    meshopt({ encoder: MeshoptEncoder, level: 'medium' }),
+  )
+  await io.write(`${to}/${folder}${sheet}.glb`, doc)
+})))

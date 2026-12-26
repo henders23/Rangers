@@ -19,6 +19,8 @@ const recordings = await embed('/audio/', '.mp3', 'audio/mpeg')
 const soldiers = {
   ...(await embed('/soldiers/', '.glb', 'model/gltf-binary')),
   ...(await embed('/soldiers/light/', '.glb', 'model/gltf-binary')),
+  ...(await embed('/kit/', '.glb', 'model/gltf-binary')),
+  ...(await embed('/kit/light/', '.glb', 'model/gltf-binary')),
 }
 const result = await build({
   configFile: false,

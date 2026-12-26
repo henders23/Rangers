@@ -7,6 +7,7 @@ import { fuseBox, nextOut } from './lights.ts'
 import { noise } from './particles.ts'
 import { joint, type Parts } from './miniatures.ts'
 import { tileX, tileZ } from './playback.ts'
+import type { Zone } from './reach.ts'
 import { active, moves, dashes, spotted, type Tactical, splash } from './tactics.ts'
 
 // Deck, cladding and running lights. Keep navigation colours consistent across sites.
@@ -105,12 +106,12 @@ function stairway(b: Parts, base: ReturnType<typeof joint>, filming: boolean) {
 
 // Beyond the playable tiles: apron, ribbed walls, conduit, lamps and trusses.
 // Only filmed, so it never hides the board from the planning camera.
-function hall(b: Parts, lamp: number, light: boolean, wreck: boolean) {
+function hall(b: Parts, lamp: number, light: boolean, wreck: boolean, kitted: boolean) {
   const add = b.add.bind(b)
   const reach = 3.4, tall = 4.4
   const w = fieldWidth + reach * 2, d = fieldHeight + reach * 2
   add(b.root, 'block', 0, -0.62, 0, w, 0.1, d, 0x1a1c1e)
-  for (let side = 0; side < 4; side++) {
+  if (!kitted) for (let side = 0; side < 4; side++) {
     const wall = joint(b.root)
     wall.rotation.y = side * Math.PI / 2
     const span = side % 2 ? d : w, depth = (side % 2 ? w : d) / 2
@@ -414,7 +415,7 @@ function roomsOf(t: Tactical) {
 }
 // With a grenade in hand, where you could walk to is noise.
 export const intent = { aiming: false, dashing: false }
-export function buildField(b: Parts, t: Tactical, light: boolean, filming = false, sightlines?: Set<number>, owner?: string) {
+export function buildField(b: Parts, t: Tactical, light: boolean, filming = false, sightlines?: Set<number>, owner?: string, kitted = false) {
   const field = t.field!
   const site = field.site
   const outside = site === 'outpost'
@@ -434,9 +435,9 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
   // On a planet the squad stands on the planet: one stretch of ground, no plates.
   const wild = outside
   const cells = t.raid === 'hostage' && !deckPlan(t)?.fetch
-  if (!wild) add(b.root, 'block', 0, -0.17, 0, fieldWidth + 0.15, 0.18, fieldHeight + 0.15, dark)
+  if (!wild && !kitted) add(b.root, 'block', 0, -0.17, 0, fieldWidth + 0.15, 0.18, fieldHeight + 0.15, dark)
   if (!outside) {
-    perimeter(b, lamp, light, field, filming)
+    if (!kitted) perimeter(b, lamp, light, field, filming)
     if (site === 'hangar' || site === 'station') {
       const start = field.loft.size ? 10.95 : 13.47
       add(b.root, 'stencil', start - fieldWidth / 2, field.loft.has(Math.floor(start)) ? 0.97 : 0.013, -4.79,
@@ -446,12 +447,12 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
   if (filming) {
     if (outside) country(b, floor, panel, light)
     else {
-      hall(b, lamp, light, site === 'wreck')
+      hall(b, lamp, light, site === 'wreck', kitted)
       if (!light) landmark(b, cells ? 'cells' : site, lamp)
     }
   }
   // Somebody left a light on in each of them, and no two the same.
-  if (!filming && !light && !outside)
+  if (!filming && !light && !outside && !kitted)
     roomsOf(t).forEach((room, i) => {
       const spots = room.length > 34 ? [0, 1] : [0]
       const wide = [...room].sort((a, z) => (a % fieldWidth) - (z % fieldWidth))
@@ -481,7 +482,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
     const tall = filming && !sightlines?.has(p)
     const glow = seen ? lamp : 0x455769
     // A line round the edge of each, so you can see at a glance where it stops.
-    if (moving || (selected && near.size)) for (const [x, z] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+    if (!kitted && (moving || (selected && near.size))) for (const [x, z] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
       const col = p % fieldWidth + x, row = Math.floor(p / fieldWidth) + z, next = row * fieldWidth + col
       const inside = col >= 0 && row >= 0 && col < fieldWidth && row < fieldHeight && (next === u.pos || near.has(next) || (!near.has(p) && !selected && reach.has(next)))
       if (inside || field.steps.includes(p)) continue
@@ -506,12 +507,17 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
       continue
     }
     if (field.steps.includes(p)) {
+      if (kitted) {
+        if (!outside) add(base, 'block', 0, -y / 2 - 0.175, 0, 0.995, y - 0.13, 0.84, dark)
+        continue
+      }
       if (moving) add(base, 'light', 0, 0.047, 0, 0.63, 0.022, 0.105, 0xffde83).rotation.z = 0.448
       add(base, 'block', 0, -y / 2 - 0.175, 0, 0.995, y - 0.13, 0.985, dark)
       if (uphill(field, p) < 0) base.rotation.y = Math.PI
       stairway(b, base, filming)
       continue
     }
+    if (!kitted) {
     add(base, 'block', 0, -(y + 0.12) / 2, 0, 0.99, y + 0.08, 0.99, edge)
     const plate = add(base, outside ? 'earth' : 'plating', 0, -0.035, 0, 0.963, 0.07, 0.963, face)
     if (outside) plate.scale.set(1.02, 0.072, 1.02)
@@ -536,14 +542,15 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
       for (let n = -2; n <= 2; n++)
         add(side, 'block', -0.372, 0.007, n * 0.19, 0.129, 0.011, 0.085, seen ? 0xf0ae51 : 0x936747).rotation.y = 0.56
     }
-    if (t.cover.includes(p))
+    }
+    if (!kitted && t.cover.includes(p))
       add(base, 'contact', 0, 0.017, 0, 1.83, 1, 1.75, 0x000000)
     if (rails.has(p)) {
-      for (let k = -1; k <= 1; k++) add(base, 'block', k * 0.33, 0.008, 0, 0.1, 0.016, 0.72, 0x3a2c22)
-      for (const s of [-1, 1]) add(base, 'block', 0, 0.03, s * 0.24, 1, 0.035, 0.05, seen ? 0x9aa4aa : 0x4a5258)
+      if (!kitted) for (let k = -1; k <= 1; k++) add(base, 'block', k * 0.33, 0.008, 0, 0.1, 0.016, 0.72, 0x3a2c22)
+      if (!kitted) for (const s of [-1, 1]) add(base, 'block', 0, 0.03, s * 0.24, 1, 0.035, 0.05, seen ? 0x9aa4aa : 0x4a5258)
       if (soon.has(p) && !ice.has(p)) add(base, 'hoop', 0, 0.05, 0, 0.7, 1, 0.7, 0x9fdcf0)
     }
-    if (!filming && !t.cover.includes(p) && t.wagons?.open.has(p)) {
+    if (!kitted && !filming && !t.cover.includes(p) && t.wagons?.open.has(p)) {
       // Red where it lands, blue-white where it doesn't.
       if (raked(t, p)) {
         for (const k of [-1, 1]) add(base, 'light', k * 0.2, 0.012, 0, 0.05, 0.012, 0.62, 0xc8371c).rotation.y = 0.6
@@ -567,6 +574,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
       add(base, 'hoop', 0, 0.024, 0, 0.84, 1, 0.84, 0xff3554)
       add(base, 'pool', 0, 0.026, 0, 1.63, 1, 1.63, 0xdd1942)
     }
+    if (kitted && (field.doors.includes(p) || t.walls.includes(p) || t.cover.includes(p))) continue
     if (field.doors.includes(p)) {
       // Rotate shutters to follow the wall they interrupt.
       if (t.walls.includes(p + fieldWidth) || t.walls.includes(p - fieldWidth)) base.rotation.y = Math.PI / 2
@@ -681,6 +689,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
       }
       continue
     }
+    if (!kitted) {
     if (field.broken.includes(p)) {
       // Charred scraps of whatever stood here, thrown about and mostly small.
       for (let j = 0; j < 9; j++) {
@@ -733,6 +742,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
     } else if (y || selected || moving)
       for (const s of [-1, 1])
         add(base, 'light', s * 0.433, 0.013, 0, 0.027, 0.018, 0.68, y && !moving && !selected ? (seen ? 0xf4f1e4 : 0x5d6468) : edge)
+    }
     if (t.extraction && p === t.exit) {
       add(base, 'pool', 0, 0.018, 0, 1.87, 1, 1.87, 0x17ff88)
       add(base, 'hoop', 0, 0.024, 0, 0.91, 1, 0.91, 0x54efba)
@@ -763,14 +773,16 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
     } else if (p === fuse) {
       add(base, 'pool', 0, 0.026, 0, 2, 1, 2, 0x4ec3ff)
       add(base, 'hoop', 0, 0.023, 0, 0.92, 1, 0.92, 0x9fe0ff)
-      add(base, 'armor', 0, 0.24, 0, 0.36, 0.48, 0.2, 0x26343d)
-      add(base, 'light', 0, 0.36, 0.11, 0.2, 0.1, 0.02, 0x9fe0ff)
+      if (!kitted) {
+        add(base, 'armor', 0, 0.24, 0, 0.36, 0.48, 0.2, 0x26343d)
+        add(base, 'light', 0, 0.36, 0.11, 0.2, 0.1, 0.02, 0x9fe0ff)
+      }
     } else if (p === t.objective) {
       add(base, 'pool', 0, 0.026, 0, 2.12, 1, 2.12, 0xffae22)
       add(base, 'hoop', 0, 0.023, 0, 0.92, 1, 0.92, 0xffc74b)
       if (t.extraction && deckPlan(t)?.fetch) {
         // Something worth coming for, and small enough to run with.
-        if (t.carrier < 0) {
+        if (t.carrier < 0 && !kitted) {
           add(base, 'armor', 0, 0.21, 0, 0.62, 0.36, 0.42, 0xd4622a)
           add(base, 'plating', 0, 0.4, 0, 0.5, 0.03, 0.32, 0xe4dac7)
           for (const s of [-1, 1]) add(base, 'block', s * 0.2, 0.21, 0, 0.07, 0.38, 0.45, dark)
@@ -785,11 +797,30 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
           add(base, 'armor', s * 0.196, 0.318, 0.067, 0.105, 0.237, 0.145, 0xc48123).rotation.x = -0.56
         }
       } else if (outside) add(base, 'rock', 0.27, 0.17, 0, 0.21, 0.57, 0.27, 0xffbf37).rotation.z = -0.31
-      else {
+      else if (!kitted) {
         add(base, 'armor', 0, 0.19, -0.32, 0.54, 0.38, 0.19, steel)
         add(base, 'light', 0, 0.39, -0.3, 0.45, 0.04, 0.18, 0xffc74b).rotation.x = 0.4
       }
     }
   }
   b.update(true)
+}
+
+// The lines on the deck: where you can get to, where not to be standing, and whose turn it is.
+export function zones(t: Tactical): Zone[] {
+  const u = active(t), field = t.field!
+  const near = new Set(u.ap && !intent.aiming ? moves(t, u) : [])
+  const far = near.size && intent.dashing ? dashes(t, u) : []
+  const list: Zone[] = []
+  // Red where the ship's gun lands, and a cold clean line round where it doesn't.
+  if (t.wagons) {
+    const open = [...t.wagons.open].filter((p) => !t.cover.includes(p))
+    list.push({ cells: new Set(open.filter((p) => raked(t, p))), color: 0xff4a2a, kind: 'swept' }, { cells: new Set(open.filter((p) => !raked(t, p))), color: 0xc8f0ff, kind: 'shelter' })
+  }
+  list.push({ cells: new Set([u.pos]), color: 0xffa63a, kind: 'spot' })
+  if (near.size) list.unshift({ cells: new Set([...near, u.pos]), color: 0x4fd0ff, kind: 'area' })
+  if (far.length) list.unshift({ cells: new Set([...near, u.pos, ...far]), color: 0xffc233, kind: 'area' })
+  const hot = new Set([...(t.mortar >= 0 ? splash(t, t.mortar) : []), ...(failing(t)?.cells ?? [])].filter((p) => !field.gone.includes(p)))
+  if (hot.size) list.push({ cells: hot, color: 0xff3a1e, kind: 'danger' })
+  return list
 }

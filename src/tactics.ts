@@ -65,6 +65,8 @@ function unit(name: string, pos: number, hp: number, hostile = false) {
     loose: 0,
     // Waves arriving after the first one count down from here.
     late: 0,
+    // Fetched by an alarm, so not waiting for anybody else.
+    called: undefined as true | undefined,
     // A Ranger who has had enough of your orders will not shoot a captive.
     scruple: false,
     rank: 0,
@@ -489,6 +491,7 @@ function alarm(t: Tactical) {
   made.max = Math.ceil(made.max / 2)
   made.power -= 2
   made.name = (t.crew?.[like.role] ?? like.role) + ' on call'
+  made.called = true
   t.log += '  ·  An alarm goes. Somebody’s coming to see.'
 }
 // Story jobs have their own idea of how hard they are, so getting better at this means something.
@@ -502,7 +505,7 @@ function reinforce(t: Tactical) {
   // What they've lived through, not what's on their sleeve. Signing a promotion never costs you.
   // Out in the open there's nowhere to put that many people.
   const level = t.tier ?? Math.min(t.terrain >= 0 ? 1.9 : 3, squad.reduce((sum, u) => sum + u.seasoned, 0) / squad.length)
-  if (t.raid) t.wave = raidWave(t.raid)
+  if (t.raid) t.wave = deckPlan(t)?.wave ?? raidWave(t.raid)
   if (!t.raid || t.plan) {
     const walk = approach(t, t.exit, true)
     const taken = () => new Set(t.units.map((u) => u.pos))
@@ -1709,8 +1712,9 @@ export function endTurn(t: Tactical, random = Math.random) {
     // On a rescue the second team arrives for the walk back.
     const due = t.extraction && !t.raid ? t.carrier >= 0 : t.wave > 0 && t.round + 1 >= t.wave
     if (due && t.grace) t.grace--
-    else if (due && !result(t)) {
-      for (const v of t.units.filter((u) => u.inbound)) {
+    // Anybody an alarm fetched comes straight away, whatever the rest of them are doing.
+    else if (!result(t)) {
+      for (const v of t.units.filter((u) => u.inbound && (due || u.called))) {
         if (v.late-- > 0) continue
         // An occupied entry holds the wave until the next round.
         if (t.units.some((u) => u.hp && u.pos === v.pos)) continue

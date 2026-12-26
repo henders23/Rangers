@@ -1,7 +1,11 @@
 import { deckPlan } from './operations.ts'
 import { ArcFX } from './arcFX.ts'
 import { BlastFX } from './blastFX.ts'
-import { buildField } from './fieldScene.ts'
+import { ageSight, siteUniforms } from './deckLight.ts'
+import { dress, styleOf } from './deckSet.ts'
+import { buildField, dressing, zones } from './fieldScene.ts'
+import { Dressing, kitReady, loadKit } from './kit.ts'
+import { Reach } from './reach.ts'
 import { landscape } from './landscape.ts'
 import { Surround, placeOf } from './surround.ts'
 import * as T from 'three'
@@ -189,6 +193,9 @@ export class Interior {
   private floor = new Parts(2600)
   private shots = new Gunfire()
   private blast = new BlastFX()
+  private set = new Dressing()
+  private filmed = new Dressing()
+  private reach = new Reach()
   private surround = new Surround()
   private arcs = new ArcFX()
   private stains = new Stains()
@@ -254,13 +261,26 @@ export class Interior {
       }
     })
   }
+  // The kit if it's arrived, and the plain boxes until it does.
+  private furnish(t: Tactical, light: boolean, atOnce: boolean, sightlines?: Set<number>, filming = !!sightlines) {
+    const kitted = kitReady(light)
+    if (!kitted) loadKit(light)
+    this.set.visible = kitted && !filming
+    this.filmed.visible = kitted && filming
+    this.reach.visible = kitted && !filming
+    siteUniforms.siteOn.value = siteUniforms.siteFog.value = 0
+    buildField(this.floor, t, light, filming, sightlines, this.owner, kitted)
+    if (!kitted) return
+    dress(filming ? this.filmed : this.set, t, { filming, light, owner: this.owner, look: dressing(t), sightlines }, atOnce)
+    if (!filming) this.reach.set(t.field!, zones(t))
+  }
   film(t: Tactical, light: boolean, sightlines?: Set<number>) {
     this.shots.visible = false
     this.surround.visible = false
     fill.value = 0.1
     outline.value = 0
     this.track = sequence([])
-    if (t.field) buildField(this.floor, t, light, true, sightlines, this.owner)
+    if (t.field) this.furnish(t, light, true, sightlines, true)
     else if (t.terrain >= 0) landscape(this.floor, t, light, true)
     else buildDeck(this.floor, t, this.style, light, false, true)
   }
@@ -276,9 +296,11 @@ export class Interior {
     this.style = style
     this.surround.visible = !!t.field
     this.owner = aboard && style !== 'vanguard' ? style : undefined
-    if (t.field) this.surround.set(placeOf(t, style, aboard), t.terrain, light)
-    fill.value = 0.4
-    outline.value = 0.7
+    if (t.field) this.surround.set(placeOf(t, style, aboard), t.terrain, light, styleOf(t, dressing(t), this.owner))
+    // The full finish is darker than the plain one, so they need a bit more to stand out of it.
+    fill.value = light ? 0.34 : 0.56
+    outline.value = 0.3
+    const fresh = this.scene !== t
     const skinned = muster(t.units, light, t.extraction)
     if (this.scene !== t || this.skinned !== skinned || this.units.light !== light) {
       if (this.scene !== t) {
@@ -299,9 +321,9 @@ export class Interior {
       if (!(now - this.start < this.track.duration)) this.start = now
       this.track = track
     }
-    if (!this.blast.parent) this.floor.group.add(this.surround, this.stains, this.blast, this.arcs, this.shots)
+    if (!this.blast.parent) this.floor.group.add(this.set, this.filmed, this.reach, this.surround, this.stains, this.blast, this.arcs, this.shots)
     if (!parent.children.includes(this.floor.group)) parent.add(this.floor.group, this.units.group)
-    if (t.field) buildField(this.floor, t, light, false, undefined, this.owner)
+    if (t.field) this.furnish(t, light, fresh)
     else if (t.terrain >= 0) landscape(this.floor, t, light)
     else buildDeck(this.floor, t, style, light, backWall)
     this.paint(performance.now(), animate, true)
@@ -319,7 +341,8 @@ export class Interior {
     const t = this.scene!
     const time = animate ? now - this.start : this.track.duration
     const moving = animate && time < this.track.duration
-    if (!reset && !this.live && !this.turning && !moving && (!animate || now - this.last < (this.units.light ? 95 : 12) || now - this.last > 300)) {
+    const fading = this.reach.visible && ageSight(animate ? Math.min(100, now - this.last) : 1e4)
+    if (!reset && !fading && !this.live && !this.turning && !moving && (!animate || now - this.last < (this.units.light ? 95 : 12) || now - this.last > 300)) {
       // Miss one after a long pause, then carry on breathing.
       if (now - this.last > 300) this.last = now
       return false
@@ -335,6 +358,7 @@ export class Interior {
     this.shots.visible = false
     const clip = moving && this.track.clips.find(c => c.cue.kind === 'fire' && time >= c.start && time < c.start + c.length)
     this.arcs.paint(t, animate ? now : 0)
+    this.reach.tick(animate ? now : 0)
     this.blast.paint(t, this.track, time)
     this.live = moving
     const poses = this.poses(t, this.track, time)

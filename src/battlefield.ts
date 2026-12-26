@@ -7,9 +7,19 @@ import { couple } from './wagons.ts'
 import { wire } from './lights.ts'
 import type { Tactical } from './tactics.ts'
 
-export const fieldWidth = 16
-export const fieldHeight = 12
-export const fieldCells = Array.from({ length: fieldWidth * fieldHeight }, (_, i) => i)
+// Most decks are this big. Whichever one's being fought over sets its own size, and everything that
+// counts tiles counts with these.
+export let fieldWidth = 16
+export let fieldHeight = 12
+export let fieldCells = Array.from({ length: fieldWidth * fieldHeight }, (_, i) => i)
+export function sizeField(across = 16, deep = 12) {
+  if (across === fieldWidth && deep === fieldHeight) return
+  fieldWidth = across
+  fieldHeight = deep
+  fieldCells = Array.from({ length: across * deep }, (_, i) => i)
+}
+// Put the tape measure back on a deck that's been away: out of a save, or behind a plan of another one.
+export const fitField = (t: { field?: Battlefield }) => t.field && sizeField(t.field.across, t.field.deep)
 
 // # bulkhead, D door, C breakable cover, X volatile tank, + raised deck. Digits and letters
 // mark insertion points. L pairs a commander with the vanguard.
@@ -173,6 +183,9 @@ export type Site = keyof typeof plans
 export type Battlefield = {
   site: Site
   doors: number[]
+  // Only on a deck that isn't the usual size.
+  across?: number
+  deep?: number
   raised: number[]
   broken: number[]
   tanks: number[]
@@ -215,6 +228,7 @@ export function installField(t: Tactical, site: Site, breach = false) {
   if (t.field) return
   const plan = deckPlan(t)
   const rows = [...(plan || plans[site]).rows]
+  sizeField(rows[0].length, rows.length)
   const levels = plan ? [...(plan.levels ?? galleries(plan))] : []
   if (t.landSeed % 2) {
     rows.reverse()
@@ -227,7 +241,8 @@ export function installField(t: Tactical, site: Site, breach = false) {
   const steps = fieldCells.filter((p) => level[p] === '-')
   const generator = map.indexOf('M')
   t.field = { site, doors, raised: find('+'), broken: [], tanks: find('X'), sight: new Set<number>(),
-    loft: new Set(fieldCells.filter((p) => level[p] === '^')), steps, generator, live: find('~'), gone: [] }
+    loft: new Set(fieldCells.filter((p) => level[p] === '^')), steps, generator, live: find('~'), gone: [],
+    ...(fieldWidth === 16 && fieldHeight === 12 ? {} : { across: fieldWidth, deep: fieldHeight }) }
   if (plan?.weak) t.rupture = crack(plan.weak, t.landSeed % 2 > 0)
   if (plan?.people) t.crossing = gather(plan.people, t.landSeed % 2 > 0)
   if (plan?.wiring) t.lights = wire(plan.wiring, t.landSeed % 2 > 0)

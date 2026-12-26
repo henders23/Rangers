@@ -1,3 +1,4 @@
+import { siteFragment, siteLight, siteUniforms, siteVertex } from './deckLight.ts'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
@@ -127,10 +128,11 @@ function tinted(source: T.Material, key: number[] | undefined, paint: number, gl
   }
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms)
-    shader.vertexShader = shader.vertexShader
+    Object.assign(shader.uniforms, siteUniforms)
+    shader.vertexShader = siteVertex(shader.vertexShader)
       .replace('#include <common>', '#include <common>\nvarying float vRest;\nvarying vec3 vBody;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position.y;\nvBody = position;')
-    shader.fragmentShader = shader.fragmentShader
+    shader.fragmentShader = siteLight(siteFragment(shader.fragmentShader))
       .replace('#include <common>', `#include <common>
 varying float vRest;
 varying vec3 vBody;
@@ -182,7 +184,9 @@ diffuseColor.rgb=max(mix(vec3(dot(diffuseColor.rgb,vec3(.33))),diffuseColor.rgb,
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(max(roughnessFactor,.54+.14*bright)+(soot+mud)*.2+(drips-.5)*.12*bright,0.,1.);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor*=.4*(1.-soot);')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-totalEmissiveRadiance+=diffuseColor.rgb*(gleam*1.7+fill);
+// On the board there's a lamp over your shoulder, for them and nobody else, so a face has a lit side.
+float turned=max(dot(normalize(vNormal),vec3(-.38,.55,.74)),0.);
+totalEmissiveRadiance+=diffuseColor.rgb*(gleam*1.7+fill*(1.15+3.2*turned*step(.2,outline))*(1.-.7*smoothstep(.12,.7,dot(diffuseColor.rgb,vec3(.33)))));
 totalEmissiveRadiance+=side*outline*pow(1.-clamp(dot(normalize(vViewPosition),normalize(vNormal)),0.,1.),mix(3.6,2.8,step(.3,outline)));`)
   }
   mat.customProgramCacheKey = () => 'soldier'

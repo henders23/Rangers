@@ -789,3 +789,16 @@ body.coyotes #ui .lean .tile.foe b svg {
   color: white;
   font-weight: bold;
 }
+/* What it costs to stand in the open is for the tile you're pointing at. The deck's already red. */
+.lean .tile.swept:not(:hover, :focus-visible) {
+  font-size: 0;
+}
+/* Some of them have long names for it. */
+body.coyotes #ui .lean .crewbar .lead .ace {
+  font-size: 18px;
+  line-height: 1;
+  white-space: normal;
+}
+.lean .crewbar .lead .ace svg {
+  display: none;
+}

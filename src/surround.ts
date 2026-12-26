@@ -2,6 +2,8 @@ import * as T from 'three'
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { fieldHeight, fieldWidth } from './battlefield.ts'
 import type { DeckStyle } from './interior.ts'
+import { dressAround, type Style } from './deckSet.ts'
+import { Dressing, kitReady } from './kit.ts'
 import { noise } from './particles.ts'
 import { ground } from './miniatures.ts'
 import { surfaces, weathered } from './surfaces.ts'
@@ -131,7 +133,7 @@ function dusk(g: T.BufferGeometry, level: number, cold: boolean) {
   const at = g.attributes.position, c = g.attributes.color
   for (let i = 0; i < at.count; i++) {
     const d = Math.max(Math.abs(at.getX(i)) - fieldWidth / 2, Math.abs(at.getZ(i)) - fieldHeight / 2, 0)
-    const k = level * (cold ? 0.16 + 0.84 * Math.exp(-d / 3.2) : 0.3 + 0.7 * Math.exp(-d / 4))
+    const k = level * (cold ? 0.16 + 0.84 * Math.exp(-d / 3.2) : 0.36 + 0.64 * Math.exp(-d / 5))
     // Greyer, too, and blue with distance.
     const grey = (c.getX(i) + c.getY(i) + c.getZ(i)) / 3, g = cold ? 0.6 : 0.3
     c.setXYZ(i, (c.getX(i) * (1 - g) + grey * g) * k * (cold ? 0.6 : 0.74), (c.getY(i) * (1 - g) + grey * g) * k * (cold ? 0.8 : 0.86), (c.getZ(i) * (1 - g) + grey * g) * k * (cold ? 1.08 : 1.02))
@@ -190,11 +192,15 @@ function furnish(place: Place, i: number, j: number, x: number, z: number, k: nu
 }
 export class Surround extends T.Group {
   private key = ''
+  readonly shell = new T.Group()
+  private rooms = new Dressing()
+  private style?: Style
   private paint: T.MeshLambertMaterial
   private stone: T.MeshLambertMaterial
   private glow = new T.MeshBasicMaterial({ vertexColors: true })
   constructor() {
     super()
+    this.add(this.shell, this.rooms)
     // Dead matt. Any sheen at all and the key light bleaches every deck to the
     // same beige, however dark it's painted.
     this.paint = weathered(new T.MeshLambertMaterial({ map: (surfaces.shell as T.MeshStandardMaterial).map }), 0.9)
@@ -205,11 +211,16 @@ export class Surround extends T.Group {
       m.side = T.DoubleSide
     }
   }
-  set(place: Place, terrain: number, light: boolean) {
-    const key = [place, terrain, light].join()
+  set(place: Place, terrain: number, light: boolean, style?: Style) {
+    this.style = kitReady(light) ? style : undefined
+    const key = [place, terrain, light, this.style?.wall, fieldWidth, fieldHeight].join()
     if (key === this.key) return
     this.key = key
-    for (const mesh of this.children.splice(0)) (mesh as T.Mesh).geometry.dispose()
+    for (const mesh of [...this.shell.children]) {
+      mesh.removeFromParent()
+      ;(mesh as T.Mesh).geometry.dispose()
+    }
+    this.rooms.visible = false
     const solid: T.BufferGeometry[] = [], lit: T.BufferGeometry[] = [], rock: T.BufferGeometry[] = []
     if (place === 'outpost') this.land(rock, terrain, light)
     else if (place === 'post') this.asteroid(solid, lit, rock, light)
@@ -217,17 +228,18 @@ export class Surround extends T.Group {
     for (const [parts, material] of [[solid, this.paint], [lit, this.glow], [rock, this.stone]] as const) {
       if (!parts.length) continue
       const whole = mergeGeometries(parts)
-      if (material !== this.glow) dusk(whole, place === 'outpost' ? 0.6 : 0.68, place !== 'outpost')
+      if (material !== this.glow) dusk(whole, place === 'outpost' ? 1.7 : 1.5, place !== 'outpost')
       const mesh = new T.Mesh(whole, material)
       mesh.receiveShadow = material !== this.glow
       mesh.frustumCulled = false
-      this.add(mesh)
+      this.shell.add(mesh)
       for (const g of parts) g.dispose()
     }
   }
   private hull(place: Exclude<Place, 'post' | 'outpost'>, solid: T.BufferGeometry[], lit: T.BufferGeometry[], light: boolean) {
     const [skin, deck, edge, lamp] = skins[place]
-    const half = outlines[place]
+    // A bigger deck is a piece of a bigger ship.
+    const half = outlines[place].map(([x, z]): Point => [x * fieldWidth / 16, z * fieldHeight / 12])
     // Clockwise from above, so offsets push outwards.
     let loop: Point[] = [...half.map(([x, z]): Point => [x, -z]), ...half.map(([x, z]): Point => [x, z]).reverse()]
     if (place === 'wreck')
@@ -291,6 +303,10 @@ export class Surround extends T.Group {
     const [skin, deck, edge, lamp] = skins[place]
     const free = (x: number, z: number, r: number) => clearOfBoard(x, z, 0.35 + r) &&
       [[-r, -r], [r, -r], [r, r], [-r, r]].every(([a, b]) => within(inner, x + a, z + b))
+    if (this.style) {
+      this.rooms.visible = true
+      return dressAround(this.rooms, this.style, place, light, free)
+    }
     for (let i = -28; i <= 28; i++) for (let j = -22; j <= 22; j++) {
       const x = i + 0.5, z = j + 0.5, k = noise(i * 57 + j * 13 + 900)
       if (!free(x, z, 0.44)) continue

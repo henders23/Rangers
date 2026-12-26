@@ -41,7 +41,7 @@ import { rescue, aim, allyHull, armed, canDodge, evade, find, locking, favour, f
 import { smooth } from './soldierMotion.ts'
 import { blastPlan, fragPower } from './blast.ts'
 import { intent } from './fieldScene.ts'
-import { plans, heightAt, fieldWidth } from './battlefield.ts'
+import { plans, heightAt, fieldWidth, fitField } from './battlefield.ts'
 import { defendVanguard, defenseRounds, distance } from './tactics.ts'
 import {
   labels,
@@ -700,6 +700,7 @@ function modal() {
 }
 
 function render() {
+  if (tactical) fitField(tactical)
   // Redrawing the screen shouldn't lose your place on it.
   const at = (document.activeElement as HTMLElement | null)?.dataset?.act
   redraw()
@@ -1618,6 +1619,7 @@ function renderTactics(t: Tactical) {
           (burn?.hot.has(p) || fall?.cells.includes(p) || claim.has(p) || (trick && !trick.stopped && trick.to === p) ? ' venting' : '') +
           (p === t.crane?.launch ? ' launch' : '') +
           (shelled.has(p) ? ' shelled' : '') +
+          (!v && raked(t, p) ? ' swept' : '') +
           (v && (v === spotter || v === duo?.eye || v === duo?.gun) ? ' spotter' : '') +
           (v && v === duo?.mark ? ' painted' : '') +
           (v?.suppressed ? ' pinned' : '') +

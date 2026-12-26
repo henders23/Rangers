@@ -1,4 +1,4 @@
-import { fieldWidth } from './battlefield.ts'
+import { fieldHeight, fieldWidth } from './battlefield.ts'
 import { deckPlan, type StoryPlan } from './operations.ts'
 import { crack, type Weak } from './rupture.ts'
 import { deploy, distance, expand, living, result, type Tactical, type Unit } from './tactics.ts'
@@ -92,5 +92,5 @@ export function liftText(t: Tactical) {
 // Where somebody starts, on a way in that isn't the usual one.
 export const startOf = (way: { starts?: [number, number][] } | undefined, i: number, flipped: boolean) => {
   const at = way?.starts?.[i]
-  return at && (flipped ? 11 - at[1] : at[1]) * fieldWidth + at[0]
+  return at && (flipped ? fieldHeight - 1 - at[1] : at[1]) * fieldWidth + at[0]
 }

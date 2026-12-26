@@ -1,10 +1,12 @@
 import * as T from 'three'
+import type { Bloom } from './finish.ts'
 
 // Develops a close-up like film: warm where the light lands, cold in the shadows. It can be the whole
 // page, or one of two pictures with a slanted gutter between them.
 const vertex = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }'
 const fragment = /* glsl */ `
-uniform sampler2D tColor;
+uniform sampler2D tColor, near, far;
+uniform float bleeds;
 uniform vec2 cut;
 uniform float exposure, side, aspect;
 varying vec2 vUv;
@@ -24,7 +26,7 @@ void main() {
   // How far this pixel is from the gutter, in screen heights.
   float gap = side * ((vUv.x - cut.x) * aspect - (vUv.y - .5) * cut.y);
   if (gap < -.011) discard;
-  gl_FragColor = vec4(gap < -.0075 ? ink : gap < .0075 ? paper : gap < .011 ? ink : developed(texture2D(tColor, vUv).rgb), 1.);
+  gl_FragColor = vec4(gap < -.0075 ? ink : gap < .0075 ? paper : gap < .011 ? ink : developed(texture2D(tColor, vUv).rgb + (bleeds > 0. ? texture2D(near, vUv).rgb * .3 + texture2D(far, vUv).rgb * .42 : vec3(0.))), 1.);
 }`
 
 // One picture out of a page of two. The gutter crosses the middle of the page at `x` and leans by
@@ -37,14 +39,20 @@ export class Closeup {
   private flat = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)
   private print = new T.ShaderMaterial({
     vertexShader: vertex, fragmentShader: fragment, depthTest: false, depthWrite: false, toneMapped: false,
-    uniforms: { tColor: { value: null }, cut: { value: new T.Vector2() }, exposure: { value: 1 }, side: { value: 1 }, aspect: { value: 1 } },
+    uniforms: { tColor: { value: null }, cut: { value: new T.Vector2() }, exposure: { value: 1 }, side: { value: 1 }, aspect: { value: 1 }, near: { value: null as T.Texture | null }, far: { value: null as T.Texture | null }, bleeds: { value: 0 } },
   })
-  constructor(private renderer: T.WebGLRenderer, samples: number) {
+  constructor(private renderer: T.WebGLRenderer, samples: number, private bloom?: Bloom) {
     this.view = new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType, samples })
     this.print.uniforms.tColor.value = this.view.texture
     const sheet = new T.Mesh(new T.PlaneGeometry(2, 2), this.print)
     sheet.frustumCulled = false
     this.page.add(sheet)
+  }
+  // Fewer looks at each edge, for a machine that's falling behind.
+  edges(samples: number) {
+    if (this.view.samples === samples) return
+    this.view.dispose()
+    this.view.samples = samples
   }
   render(scene: T.Scene, lens: T.Camera, panel?: Panel) {
     const { renderer: r, view } = this, u = this.print.uniforms
@@ -69,6 +77,12 @@ export class Closeup {
     r.setRenderTarget(view)
     r.render(scene, lens)
     r.shadowMap.autoUpdate = shadows
+    if (this.bloom) {
+      this.bloom.make(view.texture, width, height, 1.1)
+      u.near.value = this.bloom.near.value
+      u.far.value = this.bloom.far.value
+      u.bleeds.value = 1
+    }
     r.setRenderTarget(null)
     // The second picture goes on the same page as the first.
     r.autoClear = panel?.side !== 1

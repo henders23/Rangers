@@ -152,7 +152,7 @@ For a repeat check, run `npm run duel` followed by `python scripts/check-duel.py
 
 ### The ice wagons
 
-1. In Mission 10, on the moonlet, say what the red stripes and the rings mean before you move.
+1. In Mission 10, on the moonlet, say what the red ground and the white outlines mean before you move.
 2. Cross behind the wagons. Note whether you ever lost track of which side was safe.
 3. Run for the north stairs instead. It should feel quicker, and it should hurt.
 4. Leave somebody behind on purpose, then hold the wagons for them.
@@ -170,3 +170,12 @@ For a repeat check, run `npm run duel` followed by `python scripts/check-duel.py
 6. Leave somebody hurt at the end of the first deck. Note whether you played the second one differently.
 7. Lose on the slip. Note how you feel about doing the furnace again.
 8. Say whether the extra tile of movement was noticeable. Then say whether you'd want it everywhere.
+
+### The rebuilt decks
+
+1. Play one squad job on High and one on Laptop, on the slowest machine you have. Note the machine, and any moment it stuttered.
+2. Turn the camera all the way round on three different decks. Note anything that floats, flickers or hides somebody.
+3. Pick out all four Rangers and every enemy you can see, without the labels.
+4. Say which tiles you can walk on, and which you could hide behind, before you point at any.
+5. On the furnace deck, note whether the walk across felt like a journey or a wait.
+6. Name the place you're in from the picture alone. A warship, a station and a moonlet shouldn't look alike.

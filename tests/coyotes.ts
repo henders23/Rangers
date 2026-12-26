@@ -7,7 +7,7 @@ import { aim, canDodge, evade, focus, gunOrder, locking, outcome, step, type Bat
 import { pairThreat } from '../src/spotting.ts'
 import { chasing, kitThreat } from '../src/crane.ts'
 import { canShore } from '../src/rupture.ts'
-import { fieldCells, passable } from '../src/battlefield.ts'
+import { fieldCells, fieldWidth, passable } from '../src/battlefield.ts'
 import { act, canSuppress, pairOrder, promiseOrders, active, adrift, canAid, helper, canOpen, canSecure, canStrike, chance, covered, distance, doorClosed, endTurn, living, moves, result, spotted, type Tactical } from '../src/tactics.ts'
 
 export function dice(seed: number) {
@@ -18,7 +18,7 @@ export function dice(seed: number) {
 export function walk(t: Tactical, goal: number) {
   const far = new Map([[goal, 0]])
   for (const [p, d] of far)
-    for (const q of [p - 1, p + 1, p - 16, p + 16])
+    for (const q of [p - 1, p + 1, p - fieldWidth, p + fieldWidth])
       if (fieldCells.includes(q) && distance(p, q, t.field) === 1 && passable(t.field, p, q) && !far.has(q) &&
         (!t.cover.includes(q) || doorClosed(t, q))) far.set(q, d + 1)
   return far

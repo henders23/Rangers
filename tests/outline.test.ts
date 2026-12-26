@@ -68,7 +68,7 @@ test('somebody in the sickbay leaves a smaller squad, not a broken one', () => {
 })
 test('the crane shaft puts three on the far gallery, clear of anybody standing there', () => {
   const t = land(forge(), id, undefined, 1), us = living(t, false)
-  assert.equal(us.filter((u) => u.pos % 16 >= 11).length, 3)
+  assert.equal(us.filter((u) => u.pos % 20 >= 14).length, 3)
   const taken = t.units.map((u) => u.pos)
   assert.equal(new Set(taken).size, taken.length)
   assert.ok(us.every((u) => !t.cover.includes(u.pos)))

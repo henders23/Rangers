@@ -26,9 +26,9 @@ test('surroundings frame the board on all sides without covering a tile or a sol
   for (const light of [false, true])
     for (const place of places) {
       s.set(place, place === 'outpost' ? 1 : -1, light)
-      assert.ok(s.children.length, place)
+      assert.ok(s.shell.children.length, place)
       const reach = new T.Box3()
-      for (const mesh of s.children as T.Mesh[]) {
+      for (const mesh of s.shell.children as T.Mesh[]) {
         const at = mesh.geometry.attributes.position
         for (let i = 0; i < at.count; i++) {
           const x = at.getX(i), y = at.getY(i), z = at.getZ(i)
