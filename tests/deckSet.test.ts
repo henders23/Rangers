@@ -95,6 +95,16 @@ test('no two decks in the story are furnished alike', () => {
   }
 })
 
+test('decks differ along the tops of their walls as well', () => {
+  const tops = new Map<string, number>()
+  for (const [, t] of every) if (t.field!.site !== 'outpost') {
+    const key = styleOf(t, dressing(t)).caps.join()
+    tops.set(key, (tops.get(key) ?? 0) + 1)
+  }
+  assert.ok(tops.size >= 12, String(tops.size))
+  assert.ok(Math.max(...tops.values()) <= 6, JSON.stringify([...tops]))
+})
+
 test('no two places without a roof look alike, and nothing out there gets in the way', () => {
   const wild = every.filter(([, t]) => t.field!.site === 'outpost')
   assert.ok(wild.length >= 4)

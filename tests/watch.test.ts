@@ -4,12 +4,12 @@ import { readFileSync } from 'node:fs'
 import { fight, newTale, land, comeHome, party, decide, sail } from '../src/tale.ts'
 import { begin } from '../src/wing.ts'
 import { step } from '../src/battle.ts'
-import { act, living, factors, pairOrder } from '../src/tactics.ts'
+import { act, beat, drumming, living, factors, pairOrder } from '../src/tactics.ts'
 import { answer, arrive, escort, outfit, rescue, transmission } from '../src/crossings.ts'
 import { captain, intercept, armoured, bridgeTick, ink, validManifest } from '../src/watch.ts'
 import { shipbook, fieldOrders } from '../src/shipbook.ts'
 import { decodeCheckpoint } from '../src/save.ts'
-const ship = () => newTale(32, 'Captain')
+const ship = (mode: 'Story' | 'Captain' = 'Captain') => newTale(32, mode)
 const reload = (g: ReturnType<typeof ship>) => decodeCheckpoint(JSON.stringify(g))
 test('new campaign and older saves decode, bogus equipment fails closed', () => {
   const g = ship()
@@ -158,8 +158,17 @@ test('all 64 signal variants have art and resolve once, flight seed never repeat
 test('drum can be silenced and firing support draws on the hull only once a round', () => {
   const g = ship(),
     s = land(g, 'tale-hall')
+  assert.equal(beat(s), 2)
   act(s, 'deck')
-  assert.equal(s.detail!.drum, false)
+  // One beat missed, then it's back. On Story it stays off.
+  assert.deepEqual([drumming(s), beat(s)], [true, 4])
+  s.round = 3
+  assert.equal(beat(s), 4)
+  s.units.find((u) => u.leader)!.hp = 0
+  assert.equal(drumming(s), false)
+  const easy = ship('Story'), q = land(easy, 'tale-hall')
+  act(q, 'deck')
+  assert.equal(drumming(q), false)
   const t = land(g, 'tale-stand')
   const enemy = living(t, true).find((u) => !u.inbound)!
   t.field!.sight.add(enemy.pos)

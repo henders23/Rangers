@@ -16,7 +16,7 @@ import { offWatch, promises, conversation } from './offwatch.ts'
 import { chasing, coda, dossier, kitText, kitThreat, parley, pitch, price, pursuing, refuses, runLeft, runText } from './crane.ts'
 import { afterwards, argument, epitaph, plea, reunion } from './quarrel.ts'
 import { call, calling, canRefuse, letter, price as cost } from './distress.ts'
-import { active, distance, chance, furnace, helper, deckOrder, pairOrder, promiseOrders, living, spotted, type Tactical } from './tactics.ts'
+import { active, beat, distance, drumming, chance, furnace, helper, deckOrder, pairOrder, promiseOrders, living, spotted, type Tactical } from './tactics.ts'
 import { pairText, pairThreat } from './spotting.ts'
 import { carried, codas, handovers, kept, lastWord, standText } from './finale.ts'
 import { quarters } from './below.ts'
@@ -126,7 +126,7 @@ export function fieldOrders(t: Tactical) {
     (trick ? (trick.stopped ? '<div class="waveReadout">' + trick.text + '</div>' : alert(trick.text)) : '') +
     (t.pair ? (pairThreat(t)!.stopped ? `<div class="waveReadout">${pairText(t)}</div>` : alert(pairText(t)!)) : '') +
     (d.veteran && living(t,true).some(u => u.leader && spotted(t,u.pos)) ? alert('Old Iron · veteran Cantor' + (d.mode === 'Captain' ? ' · drop him to slow the hooks' : ' · +3 HP')) : '') +
-    (d.drum ? alert(t.round % 2 ? 'Drum next round' : 'Drum · brace or lose 2 HP') : '') +
+    (drumming(t) ? alert(beat(t) === t.round ? 'Drum · brace or lose 2 HP' : beat(t) === t.round + 1 ? 'Drum next round' : 'Speakers out · Drum back round ' + beat(t)) : '') +
     (a?.hp && !a.suppressed && !a.yielded && v?.hp && v.pos === d.volley && !v.guard
       ? alert(v.name + ' targeted · move, brace or pin ' + a.name)
       : '') +
@@ -158,7 +158,7 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
     `<section class="shipbook"><header><h2>${title}</h2><span>${m.mode} &nbsp; / &nbsp; Hull ${g.hull} &nbsp; / &nbsp; Fuel ${t.fuel} &nbsp; / &nbsp; ${g.credits} CR</span>${back ? button('sb:' + back, back === 'close' ? 'Back' : 'Ship plan') : ''}</header>${html}</section>`
   const cranePicture = g.rival.fate === 'cell' ? 'crane-cuffed' : g.rival.fate ? 'receipts' : 'face-crane'
   const scene = (title: string, pic: string, text: string, controls: string) =>
-    shell(title, `<div class="sbscene"><img data-art="${pic}" src="${art(pic)}" alt="${sceneAlt(pic)}"><article><p>${text}</p>${controls}</article></div>`, '')
+    shell(title, `<div class="sbscene"><img data-art="${pic}" src="${art(pic)}" alt="${sceneAlt(pic)}"><article><p>${text}</p><div class="picks">${controls}</div></article></div>`, '')
   const quiet = /^quiet-([0-2])$/.exec(screen)
   if (quiet) {
     const pic = messArt(g), items = details(g), selected = Number(quiet[1])
@@ -174,7 +174,7 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
   if (screen === 'eastDock' && dock) {
     const response = dock.next ? button('dock:' + dock.id, dock.next)
       : button('dock:open', 'Broadcast the names to all three fleets') + button('dock:private', 'Tell the families in private')
-    return shell('East Dock · ' + dock.title, `<div class="sbscene dockstory"><img src="${art(dock.art)}" alt="${sceneAlt(dock.art)}"><article><img class="witness" src="${art(portrait(dock.who)!)}" alt=""><h3>${name(dock.who)}</h3><p>${dock.text}</p>${response}</article></div>`)
+    return shell('East Dock · ' + dock.title, `<div class="sbscene dockstory"><img src="${art(dock.art)}" alt="${sceneAlt(dock.art)}"><article><div class="witness"><img src="${art(portrait(dock.who)!)}" alt=""><p><b>${name(dock.who)}</b>${dock.text}</p></div><div class="picks">${response}</div></article></div>`)
   }
   const talk = offWatch(g)
   const remembered = /^memory-([0-9]+)$/.exec(screen)

@@ -18,6 +18,7 @@
   padding: 0 0 12px;
 }
 #ui .shipbook header span {
+  font-size: clamp(19px, 1.35vw, 27px);
   margin-left: auto;
 }
 #ui .shipbook :is(h2, h3) {
@@ -68,11 +69,13 @@
   transform: translateY(-1px);
 }
 #ui .sbgrid,
+/* One big picture with the words on it, like the rest of the comic. What you can do about it goes along the bottom. */
 #ui .sbscene {
-  display: grid;
-  grid-template-columns: 56% 1fr;
-  gap: 16px;
+  position: relative;
   height: calc(94vh - 68px);
+  border: 3px solid #f5ead0;
+  outline: 3px solid #0d0907;
+  overflow: hidden;
 }
 #ui .shipbook article {
   background: #27201a;
@@ -119,6 +122,9 @@
   border: 3px solid #090807;
 }
 #ui .sbscene > img {
+  position: absolute;
+  inset: 0;
+  border: 0;
   height: 100%;
   min-height: 0;
 }
@@ -128,8 +134,62 @@
   object-position: 50% 22%;
 }
 #ui .sbscene article {
-  align-content: center;
-  font-size: 23px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  height: 100%;
+  padding: 18px;
+  background: linear-gradient(transparent 55%, #0d0907b0);
+  border: 0;
+}
+#ui .sbscene article > p {
+  max-width: min(62ch, 58%);
+  max-height: 100%;
+  min-height: 0;
+  overflow: auto;
+  margin: 0;
+  padding: 10px 16px;
+  color: #17120d;
+  background: #f5ead0;
+  border: 2px solid #0d0907;
+  box-shadow: 4px 4px #0d0907;
+  font: 700 21px/1.25 'Comic Neue', cursive;
+}
+/* Keep the words off people's faces. */
+#ui .sbscene > img[data-art="face-crane"] + article > p {
+  align-self: flex-end;
+  max-width: 34%;
+}
+#ui .sbscene > img:is([data-art="mess-game"], [data-art="plate-weld"]) + article > p {
+  margin-top: auto;
+}
+#ui .sbscene .picks {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+#ui .shipbook .sbscene .picks button {
+  margin: 0;
+  color: #17120d;
+  background: #f5ead0;
+  border: 2px solid #0d0907;
+  box-shadow: 4px 4px #f97a38;
+}
+#ui .shipbook .sbscene .picks button small {
+  font-size: clamp(16px, 1.15vw, 22px);
+}
+#ui .shipbook .sbscene .picks button:is(:hover, :focus-visible):not(:disabled) {
+  background: #ffcf72;
+}
+#ui .shipbook .sbscene .picks button:disabled {
+  color: #17120d;
+  background: #b9ad95;
+  box-shadow: none;
 }
 .sbbunk {
   display: flex;
@@ -345,14 +405,32 @@
   object-position: 70% center;
 }
 #ui .dockstory .witness {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 62%;
+}
+#ui .dockstory .witness p {
+  margin: 0;
+  padding: 10px 16px;
+  color: #17120d;
+  background: #f5ead0;
+  border: 2px solid #0d0907;
+  box-shadow: 4px 4px #0d0907;
+  font: 700 21px/1.25 'Comic Neue', cursive;
+}
+#ui .dockstory .witness b {
+  display: block;
+  color: #a03a18;
+  text-transform: uppercase;
+}
+#ui .dockstory .witness img {
+  flex: none;
   width: clamp(76px, 15vh, 155px);
   aspect-ratio: 1;
   object-fit: cover;
   object-position: center 28%;
   border: 3px solid #090807;
-}
-#ui .dockstory article h3 {
-  margin: 6px 0;
 }
 
 /* The inspection pins belong to the artwork, independent of viewport size. */
@@ -418,7 +496,7 @@
 #ui .shipbook .deckroom :is(article p, .deckvoice b, summary, button) { font-size: clamp(16px, 1.15vw, 25px); }
 #ui .shipbook .deckroom button small { font-size: .82em; }
 #ui .shipbook article p + button, #ui .shipbook .quietview p + button { margin-top: 14px; }
-#ui .shipbook .sbscene article :is(p, button) { font-size: clamp(18px, 1.25vw, 27px); }
+#ui .shipbook .sbscene article :is(p, button) { font-size: clamp(18px, 1.35vw, 27px); }
 #ui .shipbook .deckart button { font-size: clamp(16px, 1.3vw, 24px); }
 #ui .deckvoice {
   display: flex;

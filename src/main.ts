@@ -1112,7 +1112,7 @@ function onAir() {
       if (d.barrage && d.support && tactical.round === 1)
         interrupt(airwaves, ['gunner', 'Kestrel 9', 'We remember the tow, Captain. Give us a target.'])
       for (const [key, who, line] of voices(tactical)) interrupt(airwaves, [key, who, line])
-      if (d.drum && tactical.round === 2) interrupt(airwaves, ['drum', 0, 'Brace before it hits. Or cut those speakers.'])
+      if (d.drum && tactical.round === 2) interrupt(airwaves, ['drum', 0, 'Brace before it hits. Or cut those speakers and buy us a beat.'])
     }
     if (tactical.stop && tactical.units.some((u) => u.role === adjuster && !u.inbound && u.hp)) interrupt(airwaves, ['crane', g.rival.met ? 'Crane' : 'The woman in the grey coat', tactical.stop])
     if (calling(tactical)) interrupt(airwaves, ['hail', call(tactical)!.from, call(tactical)!.plea])

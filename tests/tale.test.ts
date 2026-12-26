@@ -10,7 +10,7 @@ import { stand } from '../src/missions1012.ts'
 import { dangers } from '../src/outline.ts'
 import { outcome } from '../src/battle.ts'
 import { beats } from '../src/radio.ts'
-import { assign, available, boarders, broke, canGo, canSail, comeHome, decide, fight, jobs, land, mood, newTale, party, pickTeam, read, sail, signOn, swap, taleKey, unread } from '../src/tale.ts'
+import { assign, available, boarders, broke, canGo, canSail, comeHome, decide, edges, fight, jobs, land, mood, newTale, party, pickTeam, read, sail, signOn, swap, taleKey, unread } from '../src/tale.ts'
 import { profiles } from '../src/roster.ts'
 import { talkers } from '../src/mess.ts'
 import { drawn, jobAt, worlds } from '../src/starmap.ts'
@@ -807,15 +807,26 @@ test('organic surrenders, universal adjacent dressings, Husk shatter, synergies,
   assert.equal(land(g2, 'tale-docks').wise, 'grenade')
 })
 
-test('on Coyote the last missions close in: less time, company sooner, harder hits', () => {
+test('the late missions close in: company sooner on Captain, and less time and harder hits on Coyote', () => {
   const at = (mode: 'Captain' | 'Coyote', mission: number) => {
     const g = newTale(3, mode)
     Object.assign(g.tale!, { mission, choice: 'stayed', truth: 'truth', ledger: 'leaked', pact: 'shared', wray: 'cleared', late: 'humans' })
     return g
   }
   const [heart, hard] = (['Captain', 'Coyote'] as const).map((m) => land(at(m, 12), 'tale-heart'))
-  assert.deepEqual([hard.limit, hard.wave], [heart.limit - 1, heart.wave - 1])
+  assert.deepEqual([hard.limit, hard.wave], [heart.limit - 1, heart.wave])
   assert.ok(dangers(hard).some((s) => s.includes('round ' + hard.wave)) && dangers(hard).some((s) => s.includes('after round ' + hard.limit)), 'and the plan says so')
+  // From the Ring-City on, Captain gets some of it too. Story doesn't.
+  for (const [mission, id] of [[8, 'tale-city'], [9, 'tale-hall'], [12, 'tale-heart']] as const) {
+    assert.ok(edges[id].Captain && edges[id].Coyote, id)
+    assert.ok(!edges[id].Story, id)
+    const kept = edges[id], plain = (edges[id] = {}) && land(at('Captain', mission), id)
+    edges[id] = kept
+    const t = land(at('Captain', mission), id), sum = (x: typeof t) => x.units.filter((u) => u.hostile).reduce((n, u) => n + u.power + u.accuracy + u.max, 0)
+    assert.ok(t.wave < plain.wave || sum(t) > sum(plain), id)
+    assert.ok(!t.wave || t.wave >= 2, id)
+    if (t.wave) assert.ok(dangers(t).some((s) => s.includes('round ' + t.wave)), id)
+  }
   const [stood, harder] = (['Captain', 'Coyote'] as const).map((m) => land(at(m, 12), 'tale-stand'))
   assert.equal(harder.wave, stood.wave - 1)
   const hits = (t: typeof stood) => t.units.filter((u) => u.hostile).map((u) => u.power)

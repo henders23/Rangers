@@ -183,10 +183,11 @@ For a repeat check, run `npm run duel` followed by `python scripts/check-duel.py
 ### The bigger late decks
 
 1. In the city, leave the west stairs alone and carry the key the long way round. Say whether it was tense or only long.
-2. In the War-Hall, go for the armoury with one Ranger. Note whether you could tell it was reachable before you set off.
-3. On the moonlet, cross behind the wagons. Say how many there are, and which tiles they'll cover next.
-4. In the heart, play once with "Think of nothing" and once with "Walk in". Say whether they felt like different jobs.
-5. On Coyote, note any late deck you won without being worried.
+2. In the War-Hall on Captain, cut the speakers. The drum should miss one beat and then come back, and the panel should say which round. Guards you can’t see shouldn’t be pinned.
+3. In the War-Hall, go for the armoury with one Ranger. Note whether you could tell it was reachable before you set off.
+4. On the moonlet, cross behind the wagons. Say how many there are, and which tiles they'll cover next.
+5. In the heart, play once with "Think of nothing" and once with "Walk in". Say whether they felt like different jobs.
+6. On Coyote, note any late deck you won without being worried.
 
 ### The end, on Coyote
 

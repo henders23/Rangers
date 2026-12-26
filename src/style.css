@@ -1563,6 +1563,7 @@ canvas.deck.filming {
 .told small {
   display: block;
   margin-top: 5px;
+  font-size: clamp(16px, 1.25vw, 22px);
   font-weight: 400;
   text-transform: none;
   letter-spacing: 0;

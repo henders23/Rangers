@@ -446,13 +446,14 @@ def cap(p):
     p.box(0, 0.985, 0, 1, 0.03, 1, 'black', 0)
 
 
+# Paint wears off anything with less than 0.03 under it, so keep the painted parts thicker than that.
 @piece('cap.plain')
 def _(p):
     cap(p)
-    p.box(0, 1.004, 0, 1, 0.03, 0.66, 'clad', 0.012, shade=0.62)
-    p.box(-0.24, 1.02, 0, 0.4, 0.025, 0.5, 'clad', 0.012, shade=0.8)
-    p.box(0.24, 1.02, 0, 0.4, 0.025, 0.5, 'clad', 0.012, shade=0.72)
-    p.bolts([(x, 1.034, z) for x in (-0.4, -0.08, 0.08, 0.4) for z in (-0.2, 0.2)], 0.013)
+    p.box(0, 1.0, 0, 1, 0.07, 0.66, 'clad', 0.012, shade=0.62)
+    p.box(-0.24, 1.04, 0, 0.4, 0.062, 0.5, 'clad', 0.012, shade=0.8)
+    p.box(0.24, 1.04, 0, 0.4, 0.062, 0.5, 'clad', 0.012, shade=0.72)
+    p.bolts([(x, 1.071, z) for x in (-0.4, -0.08, 0.08, 0.4) for z in (-0.2, 0.2)], 0.013)
 
 
 @piece('cap.pipes')
@@ -473,6 +474,48 @@ def _(p):
     p.box(-0.24, 1.078, 0, 0.32, 0.012, 0.36, 'black', 0.003)
     for i in range(6):
         p.box(-0.24, 1.083, (i - 2.5) * 0.058, 0.3, 0.014, 0.026, 'steel', 0.004)
+
+
+@piece('cap.boards')
+def _(p):
+    cap(p)
+    for i, cut in enumerate((-0.18, 0.26, 0.02)):
+        for a, b in ((-0.5, cut), (cut, 0.5)):
+            p.box((a + b) / 2, 1.01, (i - 1) * 0.215, b - a - 0.012, 0.07, 0.2, 'clad', 0.008, shade=0.6 + 0.11 * ((i * 2 + (a < -0.4)) % 4))
+    for s in (-1, 1):
+        p.box(0, 1.03, s * 0.37, 1, 0.08, 0.075, 'trim', 0.012, shade=0.8)
+
+
+@piece('cap.grate')
+def _(p):
+    cap(p)
+    p.pipe([(-0.5, 1.0, -0.12), (0.5, 1.0, -0.12)], 0.045, 'copper', 8)
+    p.pipe([(-0.5, 1.0, 0.13), (0.5, 1.0, 0.13)], 0.035, 'dark', 8)
+    for s in (-1, 1):
+        p.box(0, 1.025, s * 0.335, 1, 0.07, 0.08, 'trim', 0.012)
+    for i in range(8):
+        p.box((i - 3.5) * 0.125, 1.044, 0, 0.026, 0.022, 0.6, 'steel', 0)
+
+
+@piece('cap.tray')
+def _(p):
+    cap(p)
+    p.box(0, 1.0, 0, 1, 0.02, 0.62, 'dark', 0)
+    for s in (-1, 1):
+        p.box(0, 1.03, s * 0.32, 1, 0.085, 0.085, 'clad', 0.01)
+    for i, m in enumerate(('rubber', 'red', 'rubber', 'copper', 'teal', 'rubber')):
+        z = (i - 2.5) * 0.09
+        p.pipe([(-0.5, 1.03, z), (0.5, 1.03, z)], 0.036, m, 7)
+    p.box(0.25, 1.068, 0, 0.09, 0.04, 0.6, 'trim', 0.006)
+
+
+@piece('cap.band')
+def _(p):
+    cap(p)
+    p.box(0, 1.0, 0, 1, 0.07, 0.7, 'clad', 0.014, shade=0.72)
+    p.box(0, 1.02, 0, 1, 0.045, 0.36, 'dark', 0)
+    for i in range(4):
+        p.box((i - 1.5) * 0.25, 1.05, 0, 0.11, 0.055, 0.3, 'trim', 0, turn=(0, 0.6, 0))
 
 
 @piece('cap.flesh')

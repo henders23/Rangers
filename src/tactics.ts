@@ -1589,7 +1589,7 @@ export function endTurn(t: Tactical, random = Math.random) {
       injure(t, shot, mark, d.mode === 'Coyote' ? 6 : 4)
       events.push(mark.name + ' caught in the crosshairs')
     }
-    if (d.drum && t.round % 2 === 0) {
+    if (drumming(t) && t.round === beat(t)) {
       for (const a of living(t, false)) if (!a.guard) a.hp = Math.max(1, a.hp - 2)
       events.push('The drum struck. Unbraced crew lose 2 HP.')
     }
@@ -1888,6 +1888,12 @@ export function pairOrder(t: Tactical, partner?:number): { key: string; name: st
       }
   }
 }
+export const drumming = (t: Tactical) => !!t.detail?.drum && living(t, true).some((u) => u.leader && !u.yielded)
+// The next round the drum lands on. It's every other one, unless the speakers have just been cut.
+export function beat(t: Tactical) {
+  const next = t.round + (t.round % 2)
+  return next <= (t.detail?.quiet ?? 0) ? next + 2 : next
+}
 export function deckOrder(t: Tactical) {
   const d = t.detail,
     u = active(t)
@@ -1904,13 +1910,14 @@ export function deckOrder(t: Tactical) {
     }
   }
   if (d.id === 'tale-forge') return
-  if (d.drum)
+  if (drumming(t))
     return {
       name: 'Cut speakers',
-      tip: 'Silence the drum and pin its guards for one turn',
+      tip: d.mode === 'Story' ? 'Silence the drum and pin its guards for one turn' : 'Silence one beat, and pin every guard you can see for one turn. Then the drummer carries on by hand.',
       fire: () => {
-        d.drum = false
-        for (const e of living(t, true)) if (!e.leader) e.suppressed = true
+        if (d.mode === 'Story') d.drum = false
+        else d.quiet = beat(t)
+        for (const e of living(t, true)) if (!e.leader && (d.mode === 'Story' || spotted(t, e.pos))) e.suppressed = true
       },
     }
   if (d.barrage && (contact || t.wave))

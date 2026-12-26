@@ -456,10 +456,13 @@ export function fight(g: Campaign, id: string): Battle {
   return b
 }
 export const decks: Record<string, StoryPlan> = { 'tale-hull': 'breach', 'tale-scrap': 'scrap', 'tale-ward': 'ward', 'tale-haul': 'haul', ...storyDecks, [courier]: 'courier' }
-// The end of the story doesn't ease off on Coyote. The plan page counts the shorter clock and the earlier second team.
-const edges: Record<string, { sooner?: number; early: number; power?: number }> = {
-  'tale-heart': { sooner: 1, early: 1 },
-  'tale-stand': { early: 1, power: 1 },
+// The end of the story doesn't ease off. The plan page counts the shorter clock and the earlier second team.
+type Edge = { sooner?: number; early?: number; power?: number; health?: number; aim?: number; boss?: number }
+export const edges: Record<string, Partial<Record<Mode, Edge>>> = {
+  'tale-city': { Captain: { early: 2, aim: 4 }, Coyote: { early: 2, aim: 4 } },
+  'tale-hall': { Captain: { power: 1, boss: 2 }, Coyote: { power: 1, boss: 1 } },
+  'tale-heart': { Captain: { early: 1 }, Coyote: { sooner: 1, early: 1 } },
+  'tale-stand': { Coyote: { early: 1, power: 1 } },
 }
 export function land(g: Campaign, id: string, going = party(g, id), way = 0): Tactical {
   const crew = { ...g, roster: { ...g.roster, slots: going.slice(0, 3) }, tale: { ...g.tale!, fourth: going[3] ?? -1, more: going.slice(4) } }
@@ -605,11 +608,18 @@ export function land(g: Campaign, id: string, going = party(g, id), way = 0): Ta
         if (g.tale!.mission > 2) e.accuracy += extra * 4
       }
     }
-    const edge = watch.mode === 'Coyote' && edges[id]
+    const edge = edges[id]?.[watch.mode]
     if (edge) {
       t.limit -= edge.sooner ?? 0
-      t.wave -= edge.early
-      for (const e of foes) e.power += edge.power ?? 0
+      // A wave of nought means nobody's coming. The plans can bring it forward too, so stop short of that.
+      if (t.wave) t.wave = Math.max(2, t.wave - (edge.early ?? 0))
+      for (const e of foes) {
+        e.power += edge.power ?? 0
+        e.accuracy += edge.aim ?? 0
+        if (e.hp) e.hp += edge.health ?? 0
+        e.max += edge.health ?? 0
+        if (e.leader && edge.boss) e.hp = e.max += edge.boss
+      }
     }
     board(g, t, id)
     hail(g, t, id)

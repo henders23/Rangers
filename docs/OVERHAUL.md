@@ -365,6 +365,34 @@ The shell fight, for a player who adapts: 29 of 40 with "Straight at it", 30 wit
 - **What it costs.** The extra ground is only drawn in close-ups. The Laptop lights are ones it was already working out.
 - **Not known.** How it looks on a real laptop screen.
 
+### Late missions with more bite
+
+- **Problem.** On Captain, our simulated squads won missions 8, 9 and 12 every time and almost never lost anybody. The War-Hall was the worst. One 1 AP order turned the drum off for good and pinned every guard on the deck, including ones nobody had seen.
+- **Change.** Cutting the speakers now buys one missed beat, and pins only the guards you can see. The panel says which round the drum is back. The War-Hall's guards hit 1 harder and the drummer has 2 more health (1 on Coyote). In the Ring-City the second team comes up to two rounds sooner, never before round 2, and aims a little better. In the heart it comes a round sooner. The plan page gives the new rounds. The numbers are in `edges` in `src/tale.ts`. Story keeps its old rules and numbers.
+- **What we measured.** Forty simulated squads each, on Captain. “Hurt” is the share of the squad's health lost. The second figure is for squads using teamwork orders.
+
+| | Wins | Down per game before | Down per game now | Hurt before | Hurt now |
+|---|---|---|---|---|---|
+| Ring-City | 40 / 40 | 0.1 / 0.1 | 0.7 / 0.4 | 23% / 18% | 31% / 24% |
+| War-Hall | 40 / 40 | 0.0 / 0.0 | 1.0 / 0.0 | 41% / 5% | 53% / 29% |
+| Heart | 37 / 40 | 0.2 / 0.0 | 0.8 / 0.3 | 32% / 21% | 47% / 30% |
+
+- **On Coyote.** Ring-City squads still win every time, but lose 1.6 people instead of about 1. In the War-Hall, squads that ignore teamwork win 18 in 40, down from 23. Squads that use it win 39. The heart hasn't changed.
+- **Not known.** Whether it's more fun. The Ring-City is still the gentlest of the three.
+
+### Wall tops that differ
+
+- **Problem.** Every indoor deck shared the same three wall tops. The commonest one was bare grey metal whatever colour the deck was painted. The bake wears paint off anything thin, and those plates were thin enough to lose all of it.
+- **Change.** Four new tops in `scripts/assets/kit.py`: floorboards, grating, cable trays and painted chevrons. The painted parts are thicker, so they keep their colour. Each deck picks its own mix in `src/deckSet.ts`. New pieces need at least 0.03 of thickness under any paint.
+- **What it costs.** Nothing extra per tile. The new tops are 106 to 279 triangles each, and the heaviest old one is 346. The War-Hall now draws 561,000 triangles a frame on High and 300,000 on Laptop. The file is 29 KB bigger.
+- **What we checked.** Before and after shots of the Ring-City, War-Hall, breaker's dock and furnace deck.
+
+### Story screens as comic pages
+
+- **Problem.** The Last Launches put a picture beside a dark panel of buttons, like a web form. Six other screens shared the layout. The difficulty descriptions were under 12px at 1280×720.
+- **Change.** The picture fills the page, the words sit on it in a caption box, and the choices run along the bottom. Where the box would cover a face, it moves. This covers the launches, Redline-9, distress signals, Crane at the airlock, the draughts games, the repair plates and East Dock. The difficulty descriptions are now 16px or more.
+- **What we checked.** Those screens at 1280×720 and 1920×1080. Nothing overflowed. Letters use the same layout but weren't checked with a real letter open.
+
 ### Soldiers that cost less
 
 - **Problem.** Counting High properly showed where the work goes. Each main character is 30,000 triangles, drawn once for the picture and again for the shadow. On the board they're about a hundred pixels tall.

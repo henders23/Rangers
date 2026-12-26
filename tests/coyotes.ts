@@ -120,7 +120,7 @@ export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork 
       if (combo && (combo.name !== 'Lifeline' || living(t, false).some((x) => x.hp <= x.max - 4))) {
         act(t, 'pair', 0, random)
         if (combo.free) continue
-      } else if (teamwork && t.detail?.drum && t.round === 2) act(t, 'deck', 0, random)
+      } else if (teamwork && t.detail?.drum && t.round === 2 && !t.detail.used.includes('deck')) act(t, 'deck', 0, random)
       else if (teamwork && t.detail?.barrage && foes.length && t.detail.reserve && t.detail.round !== t.round) {
         act(t, 'salvo', 0, random)
         continue
