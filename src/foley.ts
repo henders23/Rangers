@@ -36,6 +36,11 @@ export const makes = {
     const low = dull(noise, 0.2), cracks = Array.from({ length: 9 }, (_, i) => ({ at: i * 0.012 + Math.abs(noise()) ** 2 * 0.3, gain: 0.4 + Math.abs(noise()) * 0.6, tau: 0.004 + Math.abs(noise()) * 0.014 }))
     return (t) => cracks.reduce((s, c) => s + low() * c.gain * 2 * fall(t - c.at, c.tau), 0) + ring(t, 88) * fall(t, 0.05) * 0.7
   } },
+  // A near miss has a fast Doppler sweep but no metal strike.
+  passBy: { seconds: 0.22, level: 0.55, wave: (noise) => {
+    const air = dull(noise, 0.32)
+    return t => (air() + 0.25 * ring(t, 1570 - 2900 * t)) * Math.exp(-Math.abs(t - 0.053) / 0.024) * Math.min(1, t * 180)
+  } },
   // Brass on a deck plate.
   casing: { seconds: 0.4, level: 0.25, wave: () => (t) => [0, 0.11, 0.18, 0.22].reduce((s, at, i) => s + (ring(t - at, 5200) + 0.6 * ring(t - at, 7430)) * fall(t - at, 0.016) * 0.7 ** i, 0) },
 } satisfies Record<string, Make>

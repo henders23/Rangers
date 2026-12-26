@@ -39,14 +39,15 @@ export function shipCues({ shot, type, disabled, breach, text }: Event, view: Pe
   } else if (type === 'shot') {
     const launch = ['railgun', 'hull-broadside', 'hull-ignition', 'hull-arc'] as const
     const rate = [0.79, 1.06, 1, 1.13][slot]
-    const level = [0.65, 0.78, 0.95, 0.48][slot]
-    add(launch[slot], level * (enemy ? 0.8 : 1), rate * (enemy ? 0.9 : 1))
+    // The ignition recording has 120 ms of lead-in. Leave its attack just after launch.
+    const level = [0.72, 0.86, 0.76, 0.38][slot]
+    add(launch[slot], level * (enemy ? 0.8 : 1), rate * (enemy ? 0.9 : 1), 0, pan, slot === 2 ? 0.105 : 0)
   } else if (shot.miss) {
     add('ricochet', 0.31, 0.67)
   } else if (slot === 3) {
     // Ion fire can knock a room offline through shields without piercing it.
     add('hull-barrier', 0.45, 1.17)
-    if (disabled) add('hull-arc', 0.57, 0.76, 0.065)
+    if (disabled) add('hull-arc', 0.43, 0.76, 0.065)
   } else if (!breach) {
     add('hull-barrier', 0.55, slot === 1 ? 1.04 : 0.82)
   } else {
@@ -56,7 +57,7 @@ export function shipCues({ shot, type, disabled, breach, text }: Event, view: Pe
       add('hull-slug', 1.02, 0.93)
       add('hull-shred', 0.31, 0.84, 0.055, pan, aboard ? 0.53 : 0.06)
     } else if (slot === 1) {
-      add('hull-salvo', disabled ? 0.76 : 0.90, 0.93)
+      add('hull-salvo', disabled ? 0.65 : 0.76, 0.93)
       add('hull-spall', 0.85, 0.88, 0.19, pan * 1.45)
     } else {
       add('hull-torpedo', 0.94, 0.96)
@@ -64,7 +65,7 @@ export function shipCues({ shot, type, disabled, breach, text }: Event, view: Pe
       add('hull-shred', 0.28, 0.62, 0.25, pan, 0.72)
     }
     if (aboard) {
-      add('hull-inside', slot === 2 ? 0.52 : 0.68, 0.96, 0.014, -0.06)
+      add('hull-inside', slot === 2 ? 0.43 : 0.56, 0.96, 0.014, -0.06)
       if (slot !== 1) add('hull-spall', 0.84, 1.05, 0.16, 0.16)
     }
     if (disabled) {

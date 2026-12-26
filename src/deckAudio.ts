@@ -1,0 +1,52 @@
+// Both camera modes use the same resolved trigger and contact. Never roll combat again for sound.
+import { pitch, shots, reports, strikes, type Effect } from './audio.ts'
+import type { Foley } from './foley.ts'
+import { rigId } from './opposition.ts'
+import type { Cue, Unit } from './tactics.ts'
+
+type Fire = Extract<Cue, { kind: 'fire' }>
+type Layer = { name: Effect | Foley; gain: number; rate: number; delay: number }
+const layer = (name: Layer['name'], gain: number, rate = 1, delay = 0): Layer => ({ name, gain, rate, delay })
+
+export const voiceId = (u: Unit) => u.hostile ? -1 : rigId(u)
+
+export function muzzle(u: Unit, shot: Fire, indoors: boolean, take: number): Layer[] {
+  if (shot.attack === 'melee') return [layer('blade', 0.85)]
+  const id = rigId(u)
+  const name = u.body === 'walker' ? 'railgun' : u.body === 'drone' ? 'pulse' : shots[id]
+  const rate = pitch[id] ?? 1
+  const burst = shot.attack === 'suppress'
+  const cues = [layer(name, name === 'rifle' ? 0.64 : 0.86, rate)]
+  if (name === 'rifle' || name === 'rotary' || name === 'sniper') {
+    const speed = rate * (name === 'sniper' ? 0.76 : name === 'rotary' ? 0.91 : 1)
+    cues.push(layer(reports[take % 3], name === 'rotary' ? 0.5 : 0.67, speed))
+    if (burst) {
+      cues.push(layer(reports[(take + 1) % 3], 0.51, speed, 0.082))
+      cues.push(layer(reports[(take + 2) % 3], 0.42, speed, 0.166))
+    }
+    if (indoors) cues.push(layer('casing', 0.38, rate, burst ? 0.46 : 0.32))
+  }
+  return cues
+}
+
+export function contact(target: Unit, shot: Fire, take: number, indoors = false): Layer[] {
+  if (!shot.hit) {
+    if (shot.struck === 'cover' || shot.gone) {
+      const debris = [layer('armor', 0.32, 0.64), layer('splinter', shot.gone ? 0.95 : 0.52, shot.gone ? 0.7 : 1)]
+      if (shot.gone) debris.push(layer(indoors && shot.to % 3 === 0 ? 'glass' : 'collapse', 0.48, 1.2, 0.08))
+      return debris
+    }
+    return shot.attack === 'melee' ? [] : [layer('passBy', shot.attack === 'suppress' ? 0.75 : 0.55)]
+  }
+  const machine = target.body === 'walker' || target.body === 'drone'
+  const hit: Layer[] = []
+  if (shot.struck === 'plate') {
+    hit.push(layer('armor', 0.76, 1.2), layer('ricochet', 0.32, 1.08, 0.025))
+  } else if (machine) {
+    hit.push(layer('armor', 0.72, 0.8), layer('hull-spall', 0.34, 1.5, 0.04))
+  } else {
+    hit.push(layer(strikes[take % 3], shot.down ? 1 : 0.88, shot.attack === 'melee' ? 0.82 : 1))
+  }
+  if (shot.down) hit.push(machine ? layer('wreck', 0.46, 1.7, 0.16) : layer('collapse', 0.72, 1, 0.16))
+  return hit
+}

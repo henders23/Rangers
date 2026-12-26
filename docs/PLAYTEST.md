@@ -255,3 +255,10 @@ Give this to somebody who hasn't played.
 3. `/?fight=tale-hall`: take the drummer alive. Did you know you had to cuff them?
 4. Open `tale-ring`, `tale-lift`, `tale-ash`, `tale-stock` and `tale-stand` the same way. Did each feel like a different place? Could you always tell where the stairs and the drops were?
 5. On Coyote, play the hall, the carrier and the shift. Say if any felt unfair rather than hard.
+
+## Mission sound
+
+- Start `?fight=tale-water`. Move from the briefing to combat. Listen for the engines under the score, then compare a shield strike with a hit inside the Kestrel. A nearby breach should briefly push the score and engines back. Try a distant wing engagement too.
+- In `?fight=tale-docks`, fire a rifle and use suppression. Compare a body hit, a hit on armour, breaking cover and a clean miss. Repeat with the camera set to Off and Every shot. Check the direction of shots and where the brass lands. Enemy reloads should never speak in a crew voice.
+- On `?fight=tale-heart`, listen through a full 16-second loop for a join in the glass sounds. Compare with the loss of gravity. Check a crew call remains intelligible in vacuum.
+- Set effects and music to zero. Background sound should continue, including distant incidents. Reverse the sliders to isolate effects. Switch sound off during an explosion to check the reverb stops. Switch Laptop mode on and back off in the same room to check the reflections return.
