@@ -1,3 +1,4 @@
+import { hearDock } from './eastDock.ts'
 import { finished, readSlot, secondKey, secondWatch, slot, writeSlot } from './secondWatch.ts'
 import { chain, threat } from './manoeuvres.ts'
 import { sceneAlt } from './sceneArt.ts'
@@ -2303,6 +2304,10 @@ function command(id: string) {
           return
         }
         screen = arg === 'close' ? '' : arg
+      }
+      if (cmd === 'dock' && screen === 'eastDock' && hearDock(g, arg)) {
+        screen = ''
+        feedback('East Dock · Added to your flight log')
       }
       if (cmd === 'pledge' && /^quarters-\d+$/.test(screen) && pledge(g, Number(screen.slice(9)), i))
         feedback(m.pledge ? 'Cover arranged · deploy both friends together' : 'Standing down')

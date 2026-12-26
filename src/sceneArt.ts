@@ -1,5 +1,10 @@
 // Shared across the story, the ship, the flight log and its offline export.
 const descriptions: Record<string, string> = {
+  recruits: 'Laughing recruits board a transport. One looks back as two hands slip apart.',
+  directorate: 'Under the searchlights of grey cruisers, a human officer hauls a trooper over the dock wall through heavy fire.',
+  synths: 'A lamp-faced Synth officer directs ranks of battered machines through a collapsing wall.',
+  krell: 'A bandaged Krell warrior leads a charge beneath torn banners and violet lightning.',
+  wrecks: 'Broken warships drift together in the dark.',
   'pulled-out': 'A Ranger is hauled up a shuttle ramp under fire.',
   'berth-run': 'Dovi reaches out as the baker leaps from the dock.',
   forgewindow: 'A crane drops molten metal past a cracked window as workers scramble clear.',

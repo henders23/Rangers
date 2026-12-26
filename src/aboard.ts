@@ -1,3 +1,4 @@
+import { dockStory } from './eastDock.ts'
 import { outlinePage } from './outline.ts'
 import { deckPlan } from './operations.ts'
 import { sceneAlt } from './sceneArt.ts'
@@ -172,8 +173,9 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
     const chat = scene(who, t)
     // Between talks, the page is whoever's sat there next.
     const sat = next && next !== 'supper' ? Number(next) : -1, seat = view(sat, doing[sat] ?? '', lent(g))
+    const dock = dockStory(g)
     if (!chat) return page('decided', shot(image(sat < 0 || !seat ? 'mess' : seat, sat < 0 || !seat ? '' : seat.startsWith('who') ? 'sat close' : 'sat'), head('The mess') + cap(doing[sat] ?? 'Everybody’s said what they’ve got to say. There’s still washing up.', 'low'), 'big') +
-      foot('', next ? btn('t-talk:' + next, 'Sit with ' + profiles[Number(next)].name, 'go') : btn('t-tab:map', 'See the map', 'go')))
+      foot('', (dock ? btn('sb:eastDock', 'East Dock · ' + dock.title, 'plain') : '') + (next ? btn('t-talk:' + next, 'Sit with ' + profiles[Number(next)].name, 'go') : btn('t-tab:map', 'See the map', 'go'))))
     const reply = chat.replies[at.said]
     if (reply) return page('scene', strip([[Brack, reply.say], ...reply.back]) + foot('', btn('t-heard:' + topic(who, t) + '-' + at.said, 'Leave it there', 'go')))
     return page('scene', strip(chat.lines) + foot('', chat.replies.map((r, n) => btn('t-say:' + n, '“' + r.say + '”', 'reply')).join('')))

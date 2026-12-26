@@ -1,3 +1,4 @@
+import { dockStory } from './eastDock.ts'
 import { repairNote, standBy } from './shipMemory.ts'
 import { threat } from './manoeuvres.ts'
 import { sceneAlt } from './sceneArt.ts'
@@ -165,6 +166,12 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
   const cranePicture = g.rival.fate === 'cell' ? 'crane-cuffed' : g.rival.fate ? 'receipts' : 'face-crane'
   const scene = (title: string, pic: string, text: string, controls: string) =>
     shell(title, `<div class="sbscene"><img data-art="${pic}" src="${art(pic)}" alt="${sceneAlt(pic)}"><article><p>${text}</p>${controls}</article></div>`, '')
+  const dock = dockStory(g)
+  if (screen === 'eastDock' && dock) {
+    const response = dock.next ? button('dock:' + dock.id, dock.next)
+      : button('dock:open', 'Broadcast the names to all three fleets') + button('dock:private', 'Tell the families in private')
+    return shell('East Dock · ' + dock.title, `<div class="sbscene dockstory"><img src="${art(dock.art)}" alt="${sceneAlt(dock.art)}"><article><img class="witness" src="${art(portrait(dock.who)!)}" alt=""><h3>${name(dock.who)}</h3><p>${dock.text}</p>${response}</article></div>`)
+  }
   const talk = offWatch(g)
   const remembered = /^memory-([0-9]+)$/.exec(screen)
   const past = remembered && m.bonds[Number(remembered[1])]
@@ -390,7 +397,7 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
   const plan = `<div class="sbmap" style="background-image:linear-gradient(#0c0c0c22,#120c09aa),url('${art('kestrel-above')}')">${rooms.map(([label], i) => button('sb:' + (i === 7 ? 'book' : i === 4 ? 'quarters' : i), '<small>0' + (i + 1) + '</small>' + label + (i === 6 && m.prisoner >= 0 ? ' !' : ''), room === i && i !== 4)).join('')}</div>`
   return shell(
     'Kestrel 9 · Ship plan',
-    `<div class="sbgrid">${plan}<article>${parley(g) && screen === 'plan' ? button('sb:parley', 'Crane’s at the airlock') : ''}${cross && screen === 'plan' ? button('sb:quarrel', name(cross.who) + ' wants a word') : ''}${back && screen === 'plan' ? button('sb:reunion', 'After lights out · ' + name(back.who) + ' & ' + name(back.gone)) : ''}${talk && screen === 'plan' ? button('sb:bond', 'After lights out · ' + name(talk.a) + ' & ' + name(talk.b)) : ''}${rooms[room] ? `<img class="sbstill" data-art="${pics[room]}" src="${art(pics[room])}" alt="${sceneAlt(pics[room])}">` : `<button class="toquarters" data-act="sb:quarters"><img class="sbstill" src="${art('mess')}" alt=""><span>Go below</span></button>`}<h3>${room === 4 ? 'Who trusts who' : rooms[room]?.[0] || 'On watch'}</h3>${voices[room] ?? `<p>${m.pages.length ? safe(m.pages.at(-1)!.text) : 'Choose a compartment. The logbook keeps an illustrated record of your voyage.'}</p><p>Fitted · ${rigs[m.rig][0]}</p>${button('sb:book', 'Open the logbook')}`}</article></div>`,
+    `<div class="sbgrid">${plan}<article>${dock && screen === 'plan' ? button('sb:eastDock', 'East Dock · ' + dock.title) : ''}${parley(g) && screen === 'plan' ? button('sb:parley', 'Crane’s at the airlock') : ''}${cross && screen === 'plan' ? button('sb:quarrel', name(cross.who) + ' wants a word') : ''}${back && screen === 'plan' ? button('sb:reunion', 'After lights out · ' + name(back.who) + ' & ' + name(back.gone)) : ''}${talk && screen === 'plan' ? button('sb:bond', 'After lights out · ' + name(talk.a) + ' & ' + name(talk.b)) : ''}${rooms[room] ? `<img class="sbstill" data-art="${pics[room]}" src="${art(pics[room])}" alt="${sceneAlt(pics[room])}">` : `<button class="toquarters" data-act="sb:quarters"><img class="sbstill" src="${art('mess')}" alt=""><span>Go below</span></button>`}<h3>${room === 4 ? 'Who trusts who' : rooms[room]?.[0] || 'On watch'}</h3>${voices[room] ?? `<p>${m.pages.length ? safe(m.pages.at(-1)!.text) : 'Choose a compartment. The logbook keeps an illustrated record of your voyage.'}</p><p>Fitted · ${rigs[m.rig][0]}</p>${button('sb:book', 'Open the logbook')}`}</article></div>`,
   )
 }
 

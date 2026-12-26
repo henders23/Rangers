@@ -329,3 +329,7 @@ All 40 Captain runs of `node scripts/continuity.ts 40` reached home, averaging 2
 - **Change.** `scripts/assets/packkit.mjs` now thins pieces as it packs them. The ribs keep 42% everywhere. Laptop graphics also keeps only 60% of the walls, props and far rooms. Floors and stairs stay whole, because thinned floors looked like cushions.
 - **What we measured.** Triangles a frame. Last room on High: 603,000 to 487,000. On Laptop, the last room went from 535,000 to 363,000 and the furnace deck from 398,000 to 328,000. Laptop graphics draws nothing at all while nothing moves.
 - **Not known.** The real frame rate, still. Nobody has run it on a laptop yet.
+
+### East Dock · opening and homecomings
+
+The opening follows one disputed dock across the Directorate, Synth and Krell pages. Keep the faction motives and the order of the battle together when editing the captions. The mess and ship plan lead to the same optional story in `src/eastDock.ts`. Juno, Grist and Sira remember the evacuation. How Brack sends the names determines the reply and the flight log entry. Normally one scene appears per homecoming. Late saves can catch up before Mission 12. Keep the `dock.` keys in `heard` stable. Both routes and save continuity are covered in `tests/eastDock.test.ts`.

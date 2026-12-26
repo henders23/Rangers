@@ -156,14 +156,10 @@ These replace the flat older pictures and a few static ones that appear again an
 
 ## Third batch: story panels that need more life
 
-Redraws, in the order the player meets them.
+Opening pages 36–39 are complete. Use `directorate`, `synths` and `krell` as wartime references. The same images appear in the East Dock accounts in the mess. Remaining redraws follow story order.
 
 | # | File | Shape | Send | Now | Draw this instead | Mouths |
 | --- | --- | --- | --- | --- | --- | --- |
-| 36 | `recruits` | Full | title | A queue up a ramp | The same queue from the front. Teenagers laughing, and one looking back at a hand he’s just let go of. Top left dark | none |
-| 37 | `directorate` New | Full | fleets | `three` shows three soldiers in a row. It becomes 37 to 39 | Mud-spattered human troopers go over a wrecked dock wall under searchlights, an officer dragging one of them up. Grey cruisers hang low above. Top left dark | none |
-| 38 | `synths` New | Full | fleets, cast (Assessor) | | Green and white combat robots walk in perfect step through a wall that hasn’t finished falling. A lamp-faced officer points. Top left dark | none |
-| 39 | `krell` New | Full | fleets, vohn | | Krell in iron and bone plate charge straight at us under torn banners and violet lightning, mouths open. Top left dark | none |
 | 40 | `hand4` | Wide | kestrel | A ship on a blank sky | Kestrel 9 heels over hard and loses a panel doing it | somewhere near 57, 57 on the ship |
 | 41 | `graves` | Panel | sira, hask | Two people at the controls | Sira wrenches the ship aside as a dead cruiser fills the window. A frozen glove passes the glass | Sira 66, 40. Hask 38, 37 |
 | 42 | `radio` | Panel | brack, hask | Two people by a radio | The call light is huge in front. Brack’s hand has stopped an inch from the switch | Hask 14, 30 |

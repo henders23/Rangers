@@ -340,3 +340,17 @@
 .nightmemory button {
   margin-left: auto;
 }
+
+#ui .dockstory > img {
+  object-position: 70% center;
+}
+#ui .dockstory .witness {
+  width: clamp(76px, 15vh, 155px);
+  aspect-ratio: 1;
+  object-fit: cover;
+  object-position: center 28%;
+  border: 3px solid #090807;
+}
+#ui .dockstory article h3 {
+  margin: 6px 0;
+}

@@ -161,9 +161,11 @@ export const wordsOf = (b: Beat) =>
 // The opening: the war, the ship, the crew, then the job.
 const tour = 'Brack walks Moth, in handcuffs, down a corridor made from bits of Krell, Synth and human ships.'
 export const thirtyTwo: Beat[] = [
-  { picture: 'recruits', caption: ['We were told the war would be over in 3 months.', 'That was 20 years ago.'] },
-  { picture: 'three', caption: ['The Directorate fights tyranny.', 'The Synths fight for order.', 'The Krell fight for their way of life.'] },
-  { picture: 'wrecks', caption: ['Nobody’s winning.', 'But somebody always has to pick up the pieces...'] },
+  { picture: 'recruits', caption: ['They told us the war would be over in three months.', 'That was twenty years ago.'] },
+  { picture: 'directorate', caption: ['The human Directorate fights tyranny.', 'We lost six hundred taking East Dock from the Krell.', 'The Synths took it off us by tea.'] },
+  { picture: 'synths', caption: ['The Synths fight for order.', 'They rebuilt East Dock in six days.', 'We shelled it on the seventh.'] },
+  { picture: 'krell', caption: ['The Krell fight for their way of life.', 'Their parents died defending that wall.', 'Now their children die taking it back.'] },
+  { picture: 'wrecks', caption: ['Twenty years of killing each other. All three sides spent.', 'Nobody’s winning.', 'Somebody still has to pick up the pieces.'] },
   scene('cell', 'Moth sits handcuffed on a bunk. Brack leans in the doorway with a mug.',
     say(610, 60, 400, 'And that’s the war. Any questions?', [1160, 165]),
     say(70, 150, 330, 'Are you going to shoot me?', [345, 250]),
