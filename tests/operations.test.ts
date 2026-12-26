@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three'
 import { newGame } from '../src/campaign.ts'
-import { heightAt, fieldCells, passable, uphill } from '../src/battlefield.ts'
+import { heightAt, fieldCells, fieldHeight, fieldWidth, passable, uphill } from '../src/battlefield.ts'
 import { Interior } from '../src/interior.ts'
 import { raidKeys, raids, setPieces, strikeTeam, type Raid, type StoryPlan } from '../src/operations.ts'
 import { bindings, parseOptions } from '../src/preferences.ts'
@@ -26,19 +26,19 @@ test('every strike map connects both decks through stairs, including both entry 
   const plans = { ...raids, ...setPieces }
   const camera = new TacticalCamera()
   for (const raid of [...raidKeys, ...Object.keys(setPieces) as (keyof typeof setPieces)[]]) {
-    const t = deploy(raid), f = t.field!, plan: { stairs?: number[]; levels?: string[] } = plans[raid]
-    assert.equal(plans[raid].rows.length, 12)
-    assert.ok(plans[raid].rows.every(row => row.length === 16))
+    const t = deploy(raid), f = t.field!, plan: { stairs?: number[]; levels?: string[]; flights?: unknown[] } = plans[raid]
+    assert.equal(plans[raid].rows.length, fieldHeight)
+    assert.ok(plans[raid].rows.every(row => row.length === fieldWidth))
     assert.equal(new Set(t.units.map(u => u.pos)).size, raid === 'toll' || raid === 'ninth' ? 13 : 'alone' in plans[raid] ? 8 : 10)
-    assert.equal(f.steps.length, plan.levels ? plan.levels.join('').split('-').length - 1 : plan.stairs!.length * 2)
+    assert.equal(f.steps.length, plan.levels ? plan.levels.join('').split('-').length - 1 : (plan.stairs ?? plan.flights ?? []).length * 2)
     assert.ok(f.steps.every((p) => uphill(f, p)), raid + ' has stairs to nowhere')
     const seen = new Set([t.exit])
     for (const p of seen)
-      for (const q of [p - 1, p + 1, p - 16, p + 16]) {
+      for (const q of [p - 1, p + 1, p - fieldWidth, p + fieldWidth]) {
         if (!fieldCells.includes(q) || distance(p, q, f) !== 1 || !passable(f, p, q)) continue
         if (!t.cover.includes(q) || f.doors.includes(q)) seen.add(q)
       }
-    assert.ok(t.units.every(u => seen.has(u.pos)))
+    assert.ok(t.units.every(u => seen.has(u.pos)), raid)
     assert.ok([t.recorder, t.objective].every(p => p < 0 || seen.has(p)))
     for (const p of f.steps) assert.ok(seen.has(p))
     camera.field = f

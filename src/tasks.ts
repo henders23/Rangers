@@ -1,0 +1,153 @@
+import { summonLike, type Tactical, type Unit, active, distance, living, surrender } from './tactics.ts'
+import { heightAt } from './battlefield.ts'
+import { crowds, gather as shelter } from './berth.ts'
+
+// The squad jobs that aren't fetching something or throwing two switches. Each deck names its own, and the
+// plan, the panel during the fight and the rules all read the same record.
+//   clear   everybody on the deck, and whoever turns up after them
+//   take    one of them, alive: hurt them until they kneel, then cuff them
+//   gather  several things, in any order, and no walk back
+//   smash   several things that can be shot from where you are
+//   hold    keep one spot clear while somebody works on it
+//   walk    open a door, then see everybody behind it to the ship
+export type TaskKind = 'clear' | 'take' | 'gather' | 'smash' | 'hold' | 'walk'
+export type TaskPlan = {
+  kind: TaskKind
+  goal: string
+  // How it's done, said once, on the plan and at the top of the fight.
+  help: string
+  // The button, and what one of them's called on the deck.
+  press?: string
+  thing?: string
+  // Rounds of work, and who's doing it.
+  rounds?: number
+  who?: string
+  // How many more come after the second team.
+  late?: number
+  // Who's behind the door, how many set off together and how many times that happens.
+  people?: { name: string; each: number; groups: number }
+}
+export type Task = TaskPlan & { spots: number[]; total: number; left: number; got: number }
+
+export const mark = (t: Tactical) => t.units.find((u) => u.hostile && u.leader)
+export function setTask(t: Tactical, plan: TaskPlan, map: string, wide: number) {
+  const { kind } = plan, spots = kind === 'gather' || kind === 'smash' ? [...map].flatMap((c, p) => (c === 'S' ? [p] : [])) : []
+  t.task = { ...plan, spots, total: spots.length, left: plan.rounds ?? 0, got: 0 }
+  t.extraction = false
+  t.recorder = -1
+  t.objective = kind === 'gather' ? spots[0] : kind === 'hold' || kind === 'walk' ? map.indexOf('*') : -1
+  if (kind === 'smash') t.cover.push(...spots)
+  if (plan.people) {
+    const y = Math.floor(t.objective / wide)
+    t.crossing = { ...shelter({ name: plan.people.name, at: [t.objective % wide, y], groups: plan.people.groups, patrol: 99, doors: [] }), each: plan.people.each }
+  }
+}
+// The second team brings friends.
+export function followers(t: Tactical) {
+  for (let n = 0; n < (t.task?.late ?? 0); n++) summonLike(t, n, 1 + Math.floor(n / 2) * 2)
+}
+
+const beside = (t: Tactical, p: number) => distance(active(t).pos, p, t.field) <= 1 && heightAt(t.field, active(t).pos) === heightAt(t.field, p)
+export function canTask(t: Tactical) {
+  const k = t.task!, u = active(t)
+  if (!u?.hp || !u.ap) return false
+  if (k.kind === 'gather') return k.spots.some((p) => beside(t, p))
+  return k.kind === 'walk' && !k.got && beside(t, t.objective)
+}
+export function doTask(t: Tactical) {
+  const k = t.task!, u = active(t)
+  u.support++
+  if (k.kind === 'gather') {
+    const p = k.spots.filter((x) => beside(t, x)).sort((a, b) => distance(u.pos, a, t.field) - distance(u.pos, b, t.field))[0]
+    k.spots = k.spots.filter((x) => x !== p)
+    k.got ||= t.round
+    t.objective = k.spots[0] ?? -1
+    t.log = u.name + ' has ' + k.thing + '. ' + (k.spots.length ? k.spots.length + ' to go.' : 'That’s the lot.')
+  } else {
+    k.got = t.round
+    t.objective = -1
+    for (const g of t.crossing!.groups) g.state = 'walking'
+    for (const e of living(t, true)) e.alert = true
+    t.log = 'The door’s open. ' + t.crossing!.name + ' are coming out. Keep the way clear.'
+  }
+}
+// Whatever's been knocked down since anybody last looked.
+export function tally(t: Tactical, by?: Unit) {
+  const k = t.task
+  if (k?.kind !== 'smash') return
+  const left = k.spots.filter((p) => t.cover.includes(p))
+  if (left.length === k.spots.length) return
+  if (by && !by.hostile) by.support += k.spots.length - left.length
+  k.spots = left
+  k.got ||= t.round
+  t.log += ' ' + (left.length ? left.length + ' to go.' : 'That’s the lot.')
+}
+// They're wanted alive. Hurt badly enough, they kneel, and nothing you do after that will kill them.
+export const wanted = (t: Tactical, v: Unit) => t.task?.kind === 'take' && v === mark(t)
+export const kneels = 0.34
+export function spare(t: Tactical, v: Unit) {
+  if (!wanted(t, v)) return
+  v.hp = Math.max(1, v.hp)
+  if (v.yielded || v.hp > v.max * kneels) return
+  surrender(t, v)
+  v.loose = 0
+  t.task!.got ||= t.round
+}
+
+export const near = 2
+export const crew = 4
+// Somebody has to be standing by, and none of them can be close enough to stop it.
+export const blockers = (t: Tactical) => living(t, true).filter((e) => distance(e.pos, t.objective, t.field) <= near)
+export const working = (t: Tactical) => !blockers(t).length && living(t, false).some((u) => distance(u.pos, t.objective, t.field) <= crew)
+export function work(t: Tactical) {
+  const k = t.task
+  if (k?.kind !== 'hold' || !k.left) return ''
+  if (!working(t)) return blockers(t).length ? k.who + ' can’t work with them there' : k.who + ' won’t work alone'
+  k.left--
+  if (k.left <= 1) k.got ||= t.round
+  return k.left ? k.who + ' needs ' + k.left + ' more ' + (k.left > 1 ? 'rounds' : 'round') : k.who + '’s done it'
+}
+
+export function taskResult(t: Tactical): '' | 'won' | 'lost' {
+  const k = t.task!, quiet = !living(t, true).length && !t.units.some((u) => u.inbound)
+  if (k.kind === 'clear') return quiet ? 'won' : ''
+  if (k.kind === 'take') return mark(t)?.bound ? 'won' : mark(t)?.hp ? '' : 'lost'
+  if (k.kind === 'hold') return k.left <= 0 || quiet ? 'won' : ''
+  if (k.kind === 'walk') return k.got && (quiet || !crowds(t).length) ? 'won' : ''
+  return k.spots.length ? '' : 'won'
+}
+// Nobody left to stop you, so nobody has to watch you do it.
+export function wrapUp(t: Tactical) {
+  const k = t.task!
+  k.spots = []
+  k.got ||= t.round
+  if (k.kind === 'walk') for (const g of t.crossing!.groups) g.state = 'aboard'
+}
+
+const upper = (s: string) => s[0].toUpperCase() + s.slice(1)
+export const boldTitle: Record<TaskKind | 'fetch' | 'switch' | 'kill' | 'chase', string> = {
+  clear: 'Clear the deck', take: 'Take them alive', gather: 'Collect', smash: 'Destroy', hold: 'Hold the spot', walk: 'Bring them out',
+  fetch: 'Fetch', switch: 'Two switches', kill: 'Kill one target', chase: 'Catch her',
+}
+// What it says at the top of the fight, with the count where there is one.
+export function taskGoal(t: Tactical) {
+  const k = t.task!, v = mark(t)
+  if (k.kind === 'gather' || k.kind === 'smash') return k.goal + ' · ' + (k.total - k.spots.length) + '/' + k.total
+  if (k.kind === 'hold') return k.goal + ' · ' + k.left + (k.left === 1 ? ' round' : ' rounds')
+  if (k.kind === 'walk' && k.got) return 'See them to the ship'
+  if (k.kind === 'take' && v?.yielded) return 'Cuff ' + v.name
+  if (k.kind === 'clear') return k.goal + ' · ' + (living(t, true).length + t.units.filter((u) => u.inbound).length) + ' left'
+  return k.goal
+}
+export function taskHelp(t: Tactical) {
+  const k = t.task!
+  if (k.kind === 'hold') return blockers(t).length ? 'Work’s stopped. ' + upper(blockers(t)[0].name) + ' is too close.' : working(t) ? k.help : 'Work’s stopped. Keep somebody within ' + crew + ' tiles of the gold marker.'
+  return k.help
+}
+export function taskSteps(t: Tactical, over: boolean): [string, boolean][] {
+  const k = t.task!
+  const count = k.kind === 'gather' || k.kind === 'smash' ? ' ' + Math.min(k.total, k.total - k.spots.length + (over ? 0 : 1)) + '/' + k.total : ''
+  if (k.kind === 'take') return [[k.goal, !!mark(t)?.yielded || over], ['Cuff them', over]]
+  if (k.kind === 'walk') return [[k.goal, !!k.got || over], ['See them to the ship', over]]
+  return [[k.goal + count, over]]
+}

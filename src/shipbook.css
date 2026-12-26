@@ -1,0 +1,561 @@
+#ui .shipbook {
+  pointer-events: auto;
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  background: radial-gradient(ellipse at 28% 18%, #42271c, #14110f 70%);
+  color: #fff4d9;
+  padding: 2vh 2vw;
+  font:
+    500 19px/1.32 'Barlow Condensed',
+    sans-serif;
+}
+#ui .shipbook header,
+.sbtools {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 0 0 12px;
+}
+#ui .shipbook header span {
+  font-size: clamp(19px, 1.35vw, 27px);
+  margin-left: auto;
+}
+#ui .shipbook :is(h2, h3) {
+  font:
+    italic 400 clamp(25px, 3vw, 48px)/1.3 Anton,
+    sans-serif;
+  text-transform: uppercase;
+  color: #ffc457;
+  margin: 0 0 5px;
+  text-shadow: 3px 3px #7c210e;
+}
+#ui .shipbook h3 {
+  font-size: 30px;
+}
+#ui .shipbook button,
+#ui .fieldorders button {
+  display: block;
+  pointer-events: auto;
+  text-align: left;
+  cursor: pointer;
+  padding: 9px 16px;
+  font:
+    700 19px/1.1 'Barlow Condensed',
+    sans-serif;
+  color: #20170e;
+  background: #ffcf72;
+  border: 2px solid #130d09;
+  box-shadow: 3px 3px #090807;
+  text-transform: uppercase;
+  border-radius: 0;
+}
+#ui .shipbook button small {
+  display: block;
+  text-transform: none;
+  font-size: 16px;
+  font-weight: 500;
+  padding: 3px 0;
+}
+#ui .shipbook button:disabled {
+  background: #675641;
+  color: white;
+  opacity: 0.88;
+  cursor: default;
+}
+#ui .shipbook button:is(:hover, :focus-visible):enabled,
+#ui .fieldorders button:hover {
+  background: #fff3db;
+  transform: translateY(-1px);
+}
+#ui .sbgrid,
+/* One big picture with the words on it, like the rest of the comic. What you can do about it goes along the bottom. */
+#ui .sbscene {
+  position: relative;
+  height: calc(94vh - 68px);
+  border: 3px solid #f5ead0;
+  outline: 3px solid #0d0907;
+  overflow: hidden;
+}
+#ui .shipbook article {
+  background: #27201a;
+  padding: 16px;
+  overflow: auto;
+  border: 3px solid #0d0907;
+}
+#ui .shipbook article button {
+  margin-bottom: 8px;
+  width: 100%;
+}
+#ui .sbmap {
+  background-size: cover;
+  background-position: center;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: repeat(5, 1fr);
+  align-items: center;
+  padding: 4%;
+  border: 4px solid #100b07;
+  gap: 12px;
+}
+#ui .sbmap button {
+  width: fit-content;
+  min-width: 135px;
+  transform: rotate(-2deg);
+  background: #fff2d9;
+}
+#ui .sbmap button:nth-child(even) {
+  justify-self: end;
+  transform: rotate(2deg);
+}
+#ui .sbmap button:disabled {
+  background: #faad32;
+  color: #160d07;
+}
+#ui .sbstill,
+#ui .sbscene > img,
+.sbbunk img {
+  width: 100%;
+  height: 23vh;
+  object-fit: cover;
+  object-position: 50% 32%;
+  border: 3px solid #090807;
+}
+#ui .sbscene > img {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  height: 100%;
+  min-height: 0;
+}
+#ui .sbscene > img[data-art="face-crane"],
+#ui .sbstill[data-art="face-crane"],
+.sbpages img.portrait {
+  object-position: 50% 22%;
+}
+#ui .sbscene article {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  height: 100%;
+  padding: 18px;
+  background: linear-gradient(transparent 55%, #0d0907b0);
+  border: 0;
+}
+#ui .sbscene article > p {
+  max-width: min(62ch, 58%);
+  max-height: 100%;
+  min-height: 0;
+  overflow: auto;
+  margin: 0;
+  padding: 10px 16px;
+  color: #17120d;
+  background: #f5ead0;
+  border: 2px solid #0d0907;
+  box-shadow: 4px 4px #0d0907;
+  font: 700 21px/1.25 'Comic Neue', cursive;
+}
+/* Keep the words off people's faces. */
+#ui .sbscene > img[data-art="face-crane"] + article > p {
+  align-self: flex-end;
+  max-width: 34%;
+}
+#ui .sbscene > img:is([data-art="mess-game"], [data-art="plate-weld"]) + article > p {
+  margin-top: auto;
+}
+#ui .sbscene .picks {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+#ui .shipbook .sbscene .picks button {
+  margin: 0;
+  color: #17120d;
+  background: #f5ead0;
+  border: 2px solid #0d0907;
+  box-shadow: 4px 4px #f97a38;
+}
+#ui .shipbook .sbscene .picks button small {
+  font-size: clamp(16px, 1.15vw, 22px);
+}
+#ui .shipbook .sbscene .picks button:is(:hover, :focus-visible):not(:disabled) {
+  background: #ffcf72;
+}
+#ui .shipbook .sbscene .picks button:disabled {
+  color: #17120d;
+  background: #b9ad95;
+  box-shadow: none;
+}
+.sbbunk {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 8px 0;
+}
+.sbbunk img {
+  width: 72px;
+  height: 72px;
+}
+.sbpages {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+.sbpages figure {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  background: #f9ebcf;
+  color: #17110b;
+  border: 4px solid #0b0806;
+  margin: 0;
+  break-inside: avoid;
+}
+.sbpages img {
+  object-fit: cover;
+  object-position: 50% 32%;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+}
+.sbpages b {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  max-width: 90%;
+  background: #ffd16e;
+  border: 2px solid #18110b;
+  padding: 4px 10px;
+  text-transform: uppercase;
+  font:
+    italic 700 22px 'Barlow Condensed',
+    sans-serif;
+}
+.sbpages figcaption {
+  padding: 12px;
+  font:
+    700 19px 'Comic Neue',
+    sans-serif;
+}
+#ui .fieldorders {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  max-width: 330px;
+  justify-content: end;
+}
+#ui .fieldorders button {
+  padding: 5px 10px;
+  font-size: 16px;
+}
+#ui .aboard .ship-tab {
+  color: #ffc457;
+}
+@media print {
+  body:has(.sbpages),
+  body:has(.sbpages) #ui,
+  body:has(.sbpages) #ui .shipbook {
+    position: static !important;
+    overflow: visible !important;
+    width: auto !important;
+    height: auto !important;
+    padding: 0 !important;
+    background: white !important;
+  }
+  body:has(.sbpages) > :not(#ui),
+  #ui .shipbook header,
+  .sbtools {
+    display: none !important;
+  }
+  .sbpages {
+    display: block;
+  }
+  .sbpages figure {
+    margin-bottom: 5mm;
+    print-color-adjust: exact;
+  }
+  .sbpages img {
+    height: auto;
+  }
+}
+#ui .shipbook button small {
+  color: inherit;
+  opacity: 1;
+  letter-spacing: normal;
+}
+#ui .shipbook button:disabled small {
+  color: #fff5da;
+}
+#ui .sbmap button:disabled small {
+  color: #180f07;
+}
+.nightshift {
+  display: grid;
+  grid-template-rows: minmax(300px, 1fr) auto;
+  gap: 14px;
+  height: calc(95vh - 74px);
+}
+.nightstrip {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr 1fr;
+  gap: 9px;
+  background: #0d0a08;
+  border: 6px solid #0d0a08;
+}
+.nightpanel {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.nightpanel img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 26%;
+  z-index: -1;
+}
+.nightstrip:not(.illustrated) .nightpanel:last-child img {
+  transform: scale(-1.28, 1.28);
+  transform-origin: center 30%;
+}
+.nightpanel b {
+  display: inline-block;
+  padding: 5px 18px;
+  background: #ffcf72;
+  color: #1f130b;
+  text-transform: uppercase;
+  font:
+    24px Anton,
+    sans-serif;
+  transform: rotate(-2deg);
+  margin: 12px;
+}
+.nightpanel p {
+  position: absolute;
+  bottom: 4%;
+  left: 5%;
+  right: 5%;
+  margin: 0;
+  background: #fff6e4;
+  color: #15100d;
+  border-radius: 40px;
+  border: 3px solid #120c09;
+  padding: 13px;
+  text-align: center;
+  font:
+    italic 700 clamp(18px, 1.6vw, 26px)/1.13 'Comic Neue',
+    sans-serif;
+}
+.nightchoice {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr 1.6fr;
+  gap: 16px;
+  align-items: stretch;
+}
+.nightchoice p {
+  align-self: center;
+  margin: 0;
+}
+.wide .tile.launch {
+  background: repeating-linear-gradient(45deg, #e84636cc 0 5px, #3a0c08cc 5px 11px) !important;
+  box-shadow: inset 0 0 0 3px #ff5a48 !important;
+}
+.wide .tile.venting {
+  background-image: repeating-linear-gradient(135deg, #ff892388 0 4px, #52220244 4px 10px);
+  box-shadow: inset 0 0 0 2px #ff902c;
+}
+.wide .tile.venting.actor > span {
+  outline: 2px dashed #ffad49;
+}
+.nightstrip.illustrated {
+  grid-template-columns: repeat(3, 1fr);
+}
+.illustrated .nightpanel p {
+  bottom: 3%;
+  padding: 10px;
+}
+.illustrated .nightpanel p::before {
+  content: '';
+  position: absolute;
+  top: -15px;
+  left: 36%;
+  width: 16px;
+  height: 22px;
+  background: #fff6e4;
+  border-left: 3px solid #120c09;
+  transform: skew(28deg) rotate(-8deg);
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
+}
+.nightmemory {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+}
+.nightmemory button {
+  margin-left: auto;
+}
+
+#ui .dockstory > img {
+  object-position: 70% center;
+}
+#ui .dockstory .witness {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 62%;
+}
+#ui .dockstory .witness p {
+  margin: 0;
+  padding: 10px 16px;
+  color: #17120d;
+  background: #f5ead0;
+  border: 2px solid #0d0907;
+  box-shadow: 4px 4px #0d0907;
+  font: 700 21px/1.25 'Comic Neue', cursive;
+}
+#ui .dockstory .witness b {
+  display: block;
+  color: #a03a18;
+  text-transform: uppercase;
+}
+#ui .dockstory .witness img {
+  flex: none;
+  width: clamp(76px, 15vh, 155px);
+  aspect-ratio: 1;
+  object-fit: cover;
+  object-position: center 28%;
+  border: 3px solid #090807;
+}
+
+/* The inspection pins belong to the artwork, independent of viewport size. */
+#ui .deckroom {
+  display: grid;
+  grid-template-columns: 65fr 35fr;
+  gap: 1.3vw;
+  height: calc(94vh - 80px);
+  min-height: 450px;
+}
+#ui .deckleft {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+#ui .deckart {
+  width: min(100%, max(480px, calc((94vh - 244px) * 1.77778)));
+  align-self: center;
+  position: relative;
+  aspect-ratio: 16/9;
+  outline: 2px solid #d6ae78;
+  box-shadow: 0 0 0 5px #080707;
+}
+#ui .deckart img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+#ui .shipbook .deckart button {
+  position: absolute;
+  translate: -50% -50%;
+  border-radius: 50%;
+  width: clamp(34px, 3.4vw, 50px);
+  aspect-ratio: 1;
+  padding: 0;
+  text-align: center;
+  background: #120e0ae6;
+  color: #ffe6ae;
+  border: 2px solid;
+  box-shadow: 0 0 0 3px #100b09a6;
+}
+#ui .shipbook .deckart button:is([aria-pressed=true],:hover,:focus-visible) {
+  background: #ffbf53;
+  color: #17100b;
+  outline: 2px solid #fff2dc;
+}
+#ui .deckline {
+  background: #fff0d2;
+  color: #1b1310;
+  padding: 10px 14px;
+  border: 3px solid #0b0807;
+  transform: rotate(-.35deg);
+  font: italic 700 clamp(17px,1.55vw,26px)/1.16 'Comic Neue', cursive;
+}
+#ui .deckline b, #ui .deckvoice b { text-transform: uppercase; }
+#ui .deckline b { color: #8e3012; }
+#ui .deckline p, #ui .deckvoice p { margin: 3px 0; }
+#ui .deckleft nav { display: flex; justify-content: space-between; height: auto; margin: auto 0 0; gap: 5px; }
+/* The top bar's buttons fill the bar. These shouldn't. */
+#ui .shipbook .deckleft nav button { height: auto; }
+/* Read as easily on a big screen as on a small one, and keep the buttons off the words above them. */
+#ui .shipbook .deckroom :is(article p, .deckvoice b, summary, button) { font-size: clamp(16px, 1.15vw, 25px); }
+#ui .shipbook .deckroom button small { font-size: .82em; }
+#ui .shipbook article p + button, #ui .shipbook .quietview p + button { margin-top: 14px; }
+#ui .shipbook .sbscene article :is(p, button) { font-size: clamp(18px, 1.35vw, 27px); }
+#ui .shipbook .deckart button { font-size: clamp(16px, 1.3vw, 24px); }
+#ui .deckvoice {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding-bottom: 14px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid #987352;
+}
+#ui .deckvoice b { color: #ffcb73; }
+#ui .deckvoice img { width: 28%; aspect-ratio: 4/5; object-fit: cover; object-position: 50% 20%; border: 2px solid #0d0907; }
+#ui .shipbook .deckcall { border-left: 4px solid #f97a38; padding-left: 12px; margin: 0 0 16px; }
+#ui .shipbook .deckcall p { margin: 8px 0; }
+#ui .shipbook .doors { flex-wrap: wrap; }
+@media (max-width: 1000px) {
+  #ui .deckroom { grid-template-columns: 60fr 40fr; }
+  #ui .shipbook .deckleft nav button { padding: 6px; font-size: 16px; }
+}
+@media (max-width: 690px) {
+  #ui .deckroom { display: flex; flex-direction: column; height: auto; gap: 16px; }
+  #ui .deckroom article { overflow: visible; }
+}
+#ui .deckline p { color: inherit; line-height: inherit; }
+#ui .deckchat { margin-bottom: 16px; }
+#ui .deckchat summary { cursor: pointer; color: #ffd78f; font-weight: 700; }
+#ui .deckchat summary:hover { color: white; }
+#ui .deckchat p { margin-top: 6px; }
+
+#ui .crewstrip {
+  display: grid;
+  grid-template-columns: 58fr 42fr;
+  gap: 1.5vw;
+  height: calc(94vh - 72px);
+  min-height: 430px;
+}
+#ui .crewstrip section { overflow: auto; }
+#ui .crewstrip section img {
+  width: 100%;
+  border: 3px solid #110b07;
+  aspect-ratio: 16/9;
+  object-fit: cover;
+}
+#ui .crewstrip nav {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(140px,1fr));
+  gap: 7px;
+  padding-bottom: 6px;
+}
+#ui .crewstrip nav button:disabled { background: #f48749; color: #160e08; opacity: 1; }
+#ui .crewstrip article { align-content: safe center; }
+#ui .crewstrip p {
+  font-size: clamp(20px,1.8vw,30px);
+  color: #fff4df;
+  margin: 8px 0 18px;
+  line-height: 1.28;
+}
+#ui .crewstrip .decision { color: #ffc15c; font-style: italic; }
+#ui .crewstrip article button { padding: 13px; }
+@media(max-width: 720px) {
+  #ui .crewstrip { display: flex; flex-direction: column; height: auto; }
+  #ui .crewstrip :is(article,section) { overflow: visible; }
+}

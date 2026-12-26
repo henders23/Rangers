@@ -51,11 +51,16 @@ export function defaults() {
     contrast: false,
     still: false,
     cinema: true,
+    // Only cut to the camera when somebody goes down or something blows up.
+    brief: true,
     // Stop the clock when a heavy salvo starts charging.
     warn: false,
+    // Counts frames and writes down how the fights went, on this computer.
+    test: false,
     sound: true,
     volume: 70,
     music: 55,
+    ambience: 60,
     // Guided drills finished or waved away.
     ship: false,
     squad: false,
@@ -79,7 +84,7 @@ export function parseOptions(raw: string | null) {
     const data = JSON.parse(raw || 'null')
     if (!data) return p
     if (views.includes(data.view)) p.view = data.view
-    for (const key of ['light', 'contrast', 'still', 'cinema', 'warn', 'ship', 'squad'] as const)
+    for (const key of ['light', 'contrast', 'still', 'cinema', 'brief', 'warn', 'test', 'ship', 'squad'] as const)
       if (typeof data[key] === 'boolean') p[key] = data[key]
     const level = (n: unknown) => Number.isInteger(n) && Number(n) >= 0 && Number(n) <= 100
     // Settings saved before the soundtrack existed only covered synthesized
@@ -88,6 +93,7 @@ export function parseOptions(raw: string | null) {
       p.music = data.music
       if (typeof data.sound === 'boolean') p.sound = data.sound
     }
+    if (level(data.ambience)) p.ambience = data.ambience
     if (Number.isInteger(data.volume) && data.volume >= 0 && data.volume <= 100) p.volume = data.volume
     if (data.keys && typeof data.keys === 'object' && !data.keys.evade)
       data.keys.evade = ['KeyV', 'KeyX', 'KeyC', 'KeyZ', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'KeyQ', 'KeyR', 'KeyY']

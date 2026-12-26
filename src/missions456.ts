@@ -21,8 +21,8 @@ export const chapters: Record<number, Chapter> = {
   5: {
     title: 'Baiting the Bear', gist: 'There’s a Synth convoy that isn’t in anybody’s books.', first: 'tale-convoy', second: 'tale-carrier',
     council: 'Black glass, on its way to the front. I want to know who ordered it.',
-    picture: 'scene-convoy', plans: ['limp', 'codes', 'stop'],
-    gap: { name: 'The carrier', title: 'Carriage Paid', picture: 'scene-prize', go: 'Take the squad across', text: 'She’s dead in the water. The ledger’s upstairs, and it’s still being kept.', tip: 'Gravity goes every second round. Everybody moves <b>2 further</b> and loses <b>15 aim</b>.' },
+    picture: 'synth-convoy', plans: ['limp', 'codes', 'stop'],
+    gap: { name: 'The carrier', title: 'Carriage Paid', picture: 'scene-prize', go: 'Take the squad across', text: 'She’s dead in the water. The ledger’s in three volumes, and it’s still being kept.', tip: 'Gravity goes every second round. Everybody moves <b>2 further</b> and loses <b>15 aim</b>.' },
     hard: { name: 'The ledger', title: 'Both sides', picture: 'ledger', text: 'Every crate, every date, both navies. Admiral Wray would like to buy it.', plea: [Tally, 'I would prefer it to be read. That is what a ledger is for.'] },
   },
   6: {
@@ -152,7 +152,7 @@ export const moreJobs: Record<string, Job> = {
   },
   'tale-stock': {
     ...base, id: 'tale-stock', title: 'Stock Check', location: 'Collective depot', reward: 700, who: Tally, kind: 'Paid work', art: 'scene-ledger',
-    gist: 'Burn two stacks of black crates before they’re posted.',
+    gist: 'Destroy four stacks of black crates before they’re posted.',
     ask: 'There is a depot. It holds two hundred crates. I would like the number to be none.',
     minds: [Dutch, 'I like this one. Can we keep it?'], gain: '',
     thanks: 'Two hundred, less two hundred. I have checked it three times. For pleasure.',
@@ -204,9 +204,9 @@ export const boards: Record<number, () => string[]> = {
   6: () => ['tale-ash', 'tale-bread', 'tale-call'],
 }
 export const tricks: Record<string, string> = {
-  'tale-chapel': 'Two speakers, one on each deck. Then last two rounds.',
-  'tale-ring': 'The champion’s upstairs. The bout ends after round eight.',
-  'tale-stock': 'Two stacks, one on each deck. Then last two rounds.',
+  'tale-chapel': 'Four speakers. Shoot them from wherever you can see them.',
+  'tale-ring': 'Beat him, don’t kill him. The bout ends after round eight.',
+  'tale-stock': 'Four stacks. Shoot them from wherever you can see them.',
 }
 
 export const decisions: Record<number, Decision> = {
@@ -229,11 +229,11 @@ export const decisions: Record<number, Decision> = {
 export const aftermath: Record<string, Told> = {
   truth: { title: 'All of it', picture: 'quarrel', text: 'It took an hour, and most of the furniture. Nobody left.',
     lines: [[Hask, 'They have shouted at him, and at you, and at me. Now they are sweeping up.'], [Brack, 'He signed it. I owe him anyway. Turns out you can do both.']] },
-  buried: { title: 'Still locked', picture: 'scene-seal', text: 'You told them there’s a bounty. They were very pleased.',
+  buried: { title: 'Still locked', picture: 'locked-slate', text: 'You told them there’s a bounty. They were very pleased.',
     lines: [[Juno, 'I said it was still locked. I’ve got a very honest face, apparently.'], [Brack, 'When it’s done, I’ll tell them. When it’s done.']] },
-  leaked: { title: 'Every channel', picture: 'scene-relay', text: 'Both navies are calling it a forgery. Both of them have gone very quiet.',
+  leaked: { title: 'Every channel', picture: 'every-channel', text: 'Both navies are calling it a forgery. Both of them have gone very quiet.',
     lines: [[Tally, 'Nine million people have now heard me read. I did the voices.'], [Juno, 'It got me sacked the first time. I’d forgotten how nice it is.']] },
-  sold: { title: 'Paid in full', picture: 'scene-ledger', text: 'Wray read the first page, and sat down. Then she paid.',
+  sold: { title: 'Paid in full', picture: 'wray-reads', text: 'Wray read the first page, and sat down. Then she paid.',
     lines: [[Tally, 'She has asked for a receipt. I respect that.'], [Hask, 'One admiral knows. There are forty admirals.']] },
   'tale-black': { title: 'Three down', picture: 'quiet', text: 'They burn like anything else. The two fleets are pulling each other out of the wreckage.',
     lines: [[Sira, 'We won! Did you see that? We actually won!'], [Juno, 'Captain, there’s a call coming in. It’s him.']] },
@@ -241,7 +241,7 @@ export const aftermath: Record<string, Told> = {
 export const setbacks: Record<string, Told> = {
   'tale-docks': { title: 'That went badly', picture: 'lockdown', text: 'You’re all in Dovi’s flour store. They haven’t looked there yet.', lines: [[Sira, 'He says you can stay as long as you like. He says please don’t.']] },
   'tale-blockade': { title: 'That went badly', picture: 'scene-line', text: 'You’re back in berth nine, on fire. They’ve sent you a bill.', lines: [[AX4, 'It is itemised.']] },
-  'tale-convoy': { title: 'That went badly', picture: 'scene-convoy', text: 'You got away. The convoy stopped to fill in the forms.', lines: [[Juno, 'They’ll be hours. We can have another go.']] },
+  'tale-convoy': { title: 'That went badly', picture: 'synth-convoy', text: 'You got away. The convoy stopped to fill in the forms.', lines: [[Juno, 'They’ll be hours. We can have another go.']] },
   'tale-carrier': { title: 'That went badly', picture: 'scene-prize', text: 'Everybody got back across. The ledger’s still being kept.', lines: [[Grist, 'Somebody in there said “next, please”. It was not one of the guards.']] },
   'tale-lure': { title: 'That went badly', picture: 'anchor', text: 'Both fleets think the other one did it. Neither of them’s gone home.', lines: [[Dutch, 'We could have another go. I’ve got all day.']] },
   'tale-black': { title: 'That went badly', picture: 'arrival', text: 'You fell back behind the wrecks. They’re still coming.', lines: [[Brack, 'They bleed. I saw it. Again.']] },
@@ -397,6 +397,7 @@ export const talks: Record<number, Gap> = {
 const caretaker = 'The caretaker'
 export const beats: Record<string, Beat[]> = {
   'tale-docks': [
+    ['r1', 'Dovi, from a window', 'Sira! There’s twelve people in my flour store! They’ve got tickets!'],
     ['r1', 'Major Pell', 'Put the slate down, Captain, and you may all have a cup of tea.'],
     ['r2', 0, 'Two clamps. Get them off and we’re gone.'],
     ['r3', 'Dovi, from a window', 'Not the bakery! Shoot round the bakery!'],
@@ -407,15 +408,15 @@ export const beats: Record<string, Beat[]> = {
     ['t5', 'Captain Rusk, Plain Dealing', 'Kestrel 9, heave to. Please. I’d rather not do this.'],
     ['t15', 'Dovi, Free Delivery', 'I’ve got guns on this thing? Since when have I had guns on this thing?'],
     ['half', 'Captain Rusk, Plain Dealing', 'All right. That’s enough for the report.'],
-    ['one', 4, 'One more, and that’s the lane!'],
+    ['near', 4, 'That’s the lane! I can see the lane!'],
   ],
   'tale-convoy': [
     ['t5', 'Audit', 'STOP. YOU ARE NOT ON THE SCHEDULE.'],
     ['t18', 5, 'They have asked for my name. I have given them yours, Captain.'],
-    ['one', 'Enclosed', 'PLEASE SIGN HERE TO CONFIRM YOUR DESTRUCTION.'],
+    ['near', 'Carriage Paid', 'PLEASE DO NOT OPEN THE CONTAINER. PLEASE DO NOT OPEN THE CAPTAIN.'],
   ],
   'tale-carrier': [
-    ['r1', 0, 'Ledger’s upstairs. Mind your feet. Then mind your head.'],
+    ['r1', 0, 'Three volumes, one of them upstairs. Mind your feet. Then mind your head.'],
     ['r2', 'A small voice, upstairs', 'Please take a number. I am nearly finished with this page.'],
     ['r4', 3, 'It is still writing. It has not noticed that we are here.'],
     ['got', 'Tally', 'Are you here about the ledger? Nobody has ever been here about the ledger.'],
@@ -449,23 +450,23 @@ export const beats: Record<string, Beat[]> = {
     ['r1', 10, 'Pike? It’s Moth! I’ve got your money! Stop shooting!'],
     ['r2', 'Pike', 'It’s a trick! Nobody ever pays me!'],
     ['r4', 10, 'It’s all there! It’s in an envelope!'],
-    ['got', 0, 'That’s his cash box. Put the forty in it, and we’re off.'],
-    ['last', 'Pike', 'Hang on. He’s actually put it in.'],
+    ['got', 0, 'He’s sat down. Cuff him, Moth, and give the man his money.'],
+    ['last', 'Pike', 'Hang on. That’s forty. That’s actually forty.'],
   ],
   'tale-chapel': [
-    ['r1', 0, 'Two speakers. Turn them off. Hats off, everybody.'],
+    ['r1', 0, 'Four speakers. Shoot them. Hats off, everybody.'],
     ['r2', 'The chapel', 'GIVE UP. IT IS EASIER. PLEASE REMAIN SEATED.'],
     ['r3', 'Psalm, on the radio', 'It used to say something else. I wrote some of it.'],
     ['last', 0, 'One left. Show him the door. Quietly.'],
   ],
   'tale-loader': [
-    ['r1', 0, 'Something’s stacking boxes in there. Go and find it.'],
+    ['r1', 0, 'Something’s stacking boxes in there. Clear the rest of them out first.'],
     ['r3', 'A loud voice, below', 'BOX. NEXT BOX. NEXT BOX.'],
-    ['got', 'Mule', 'YOU ARE NOT A BOX.'],
+    ['r5', 'Mule', 'YOU ARE NOT A BOX.'],
     ['last', 0, 'One left. It’s got my crate. Mind out.'],
   ],
   'tale-stock': [
-    ['r1', 0, 'Two stacks. Burn them and don’t breathe in.'],
+    ['r1', 0, 'Four stacks. Break them and don’t breathe in.'],
     ['r3', 'The depot', 'STOCK LEVELS ARE LOWER THAN EXPECTED.'],
     ['last', 0, 'One left. Then we shut up shop.'],
   ],
@@ -492,13 +493,14 @@ export const beats: Record<string, Beat[]> = {
   'tale-bread': [
     ['t5', 'Finders', 'We heard there was bread.'],
     ['t15', 4, 'It’s for the children, you great ugly tin!'],
+    ['ward', 'A bread boat', 'That one went straight through the flour!'],
     ['one', 0, 'One left. Ask him if he’s still hungry.'],
   ],
   'tale-call': [
     ['r1', 'A woman, on the radio', 'Any ship. This is Post Nineteen. Any ship at all.'],
     ['r2', 0, 'Post Nineteen, this is Kestrel 9. We’re on your stairs.'],
     ['r3', 'A woman, on the radio', 'Say again? Nobody’s ever. Say again?'],
-    ['got', 0, 'Got you. Hold on to my belt.'],
+    ['got', 0, 'Nearly through. Mind your eyes, love.'],
     ['last', 0, 'One more of those things. Then we go home.'],
   ],
 }

@@ -142,12 +142,12 @@ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*stain,smoothstep(.5,.8,ru
       .replace('#include <opaque_fragment>', `if(dim>0.){
   vec3 span=focusB-focusA;
   float near=distance(vSite,focusA+span*clamp(dot(vSite-focusA,span)/max(dot(span,span),1e-4),0.,1.));
-  float away=smoothstep(.35,3.,near)*dim;
+  float away=smoothstep(.5,4.5,near)*dim;
   // Quieter paint than whoever's stood in front of it, and nothing white burns out.
   float lit=dot(outgoingLight,vec3(.3,.59,.11));
   // A muzzle flash or a hit gets its colour back.
-  outgoingLight=mix(vec3(lit),outgoingLight,mix(.66,1.12,heat))*mix(.76/(1.+lit*1.3),.92/(1.+lit*.5),heat);
-  outgoingLight*=mix(vec3(1.),vec3(.16,.21,.29),away);
+  outgoingLight=mix(vec3(lit),outgoingLight,mix(.8,1.12,heat))*mix(.9/(1.+lit*.8),.96/(1.+lit*.4),heat);
+  outgoingLight*=mix(vec3(1.),vec3(.2,.25,.33),away);
 }
 #include <opaque_fragment>`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+(grime-.3)*.4+(fine-.5)*.25,.25,1.);')

@@ -1,6 +1,8 @@
 import './deploy.css'
 import type { Battle } from './battle.ts'
 import { portrait } from './duel/models.ts'
+import { goal, mustTake, wanted } from './aims.ts'
+import { onClock } from './duel/combat.ts'
 import { foeOf, holder, kestrel, odds, waiting } from './wing.ts'
 
 // Before the shooting starts: your ships down one side, theirs down the other, and the Captain says who's got who.
@@ -17,7 +19,7 @@ export function deployScreen(b: Battle, picked: number, face: string, extra = ''
   const row = (i: number, n: number) => ((i + 0.5) / n) * 100
   const bar = (part: number) => `<i class="bar" style="--n:${Math.max(6, Math.min(100, part * 100))}%"></i>`
   const biggest = Math.max(...b.enemies.map((e) => e.max))
-  return `<div class="fight deploy"><h1>${b.wing.length ? 'Who fights who?' : 'Who’s first?'}</h1>
+  return `<div class="fight deploy"><h1>${b.wing.length ? 'Who fights who?' : 'Who’s first?'}${b.aim ? `<small>${safe(goal(b, onClock))}</small>` : ''}</h1>
     <div class="rank ours">${ours.map((s) => {
       const a = b.wing[s]
       return `<button data-act="d-ship:${s}" class="ship${picked === s ? ' picked' : ''}" aria-pressed="${picked === s}">
@@ -31,7 +33,7 @@ export function deployScreen(b: Battle, picked: number, face: string, extra = ''
     <div class="rank theirs">${b.enemies.map((e, i) =>
       `<button data-act="d-foe:${i}" class="ship${holder(b, i) === picked && !queue.includes(i) ? ' picked' : ''}">
         <span data-ship="${e.look ?? e.model}"></span><b>${safe(e.name)}</b>${bar(e.hp / biggest)}
-        ${queue.includes(i) ? '<small>Waiting</small>' : ''}</button>`).join('')}</div>
+        ${mustTake(b) === i ? '<small class="want">Take her. Nobody else is careful enough</small>' : wanted(b, i) ? '<small class="want">The one we want</small>' : queue.includes(i) ? `<small>${b.aim ? b.aim.kind === 'guard' ? 'Free to shoot at them' : 'Free to shoot at you' : 'Waiting'}</small>` : ''}</button>`).join('')}</div>
     <footer>${face}<p>“${safe(orders(b))}”</p><button data-act="d-go" class="go">Engage</button><button data-act="retreat" class="back">Withdraw</button></footer>
     ${extra}</div>`
 }

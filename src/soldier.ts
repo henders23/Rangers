@@ -1,3 +1,4 @@
+import { siteFragment, siteLight, siteUniforms, siteVertex } from './deckLight.ts'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
@@ -37,7 +38,7 @@ export const squad: Kit[] = [
   { body: 'ossa', weapon: 'pulse', height: 1.12, paint: [-1, 0.45, 0.36], wear: 0x7c2f2a },
 ]
 // Conscripts and dockers don’t get raider red. They get whatever was in the locker.
-const work = (u: Unit) => (!u.hostile || u.body !== 'human' ? 0 : u.name.startsWith('Docker') ? 0x8a7448 : u.role === 'Operator' ? 0x5c7a86 : u.role === 'Adjuster' ? 0xb8b2a2 : 0)
+const work = (u: Unit) => (!u.hostile || u.body !== 'human' ? 0 : u.name.startsWith('Docker') ? 0x8a7448 : u.role === 'Operator' ? 0x5c7a86 : u.role === 'Adjuster' ? u.coat || 0xb8b2a2 : 0)
 function kitOf(u: Unit): Kit {
   if (u.body === 'drone') return { body: 'drone', weapon: '', height: 1 }
   if (u.body === 'walker') return { body: 'titan', weapon: 'cannon', height: 1.22 }
@@ -110,6 +111,28 @@ export function muster(units: Unit[], light: boolean, rescue = false) {
   return false
 }
 
+// Each model carries three triangle lists: all of it, one for the board and one for its shadow (scripts/assets/thin.mjs).
+// A close-up gets everything. On the board a soldier's about a hundred pixels tall, and a third will do.
+export const closeUp = 330
+export function listFor(lists: number[], tall: number, shadow = false): [number, number] {
+  const n = shadow ? 2 : tall < closeUp ? 1 : 0
+  return [lists.slice(0, n).reduce((a, b) => a + b, 0), lists[n]]
+}
+const here = new T.Vector3()
+function thin(o: T.Mesh) {
+  const lists = o.userData.lists as number[] | undefined
+  if (lists?.length !== 3) return
+  // How many pixels a metre takes up where this one's standing.
+  let tall = 0
+  o.onBeforeRender = (renderer, _, camera) => {
+    const p = camera.projectionMatrix.elements, away = -here.setFromMatrixPosition(o.matrixWorld).applyMatrix4(camera.matrixWorldInverse).z
+    tall = (renderer.domElement.height / 2) * p[5] / (p[15] ? 1 : Math.max(0.1, away))
+    o.geometry.setDrawRange(...listFor(lists, tall))
+  }
+  // In a close-up the shadow falls across the face, so it needs the better list.
+  o.onBeforeShadow = () => o.geometry.setDrawRange(...listFor(lists, 0, tall < closeUp))
+}
+
 function tinted(source: T.Material, key: number[] | undefined, paint: number, glass: number, top: number, metal: number, hostile = false, dirt = 1) {
   const mat = source.clone() as T.MeshStandardMaterial
   mat.envMapIntensity = metal
@@ -127,10 +150,11 @@ function tinted(source: T.Material, key: number[] | undefined, paint: number, gl
   }
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms)
-    shader.vertexShader = shader.vertexShader
+    Object.assign(shader.uniforms, siteUniforms)
+    shader.vertexShader = siteVertex(shader.vertexShader)
       .replace('#include <common>', '#include <common>\nvarying float vRest;\nvarying vec3 vBody;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position.y;\nvBody = position;')
-    shader.fragmentShader = shader.fragmentShader
+    shader.fragmentShader = siteLight(siteFragment(shader.fragmentShader))
       .replace('#include <common>', `#include <common>
 varying float vRest;
 varying vec3 vBody;
@@ -182,7 +206,9 @@ diffuseColor.rgb=max(mix(vec3(dot(diffuseColor.rgb,vec3(.33))),diffuseColor.rgb,
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(max(roughnessFactor,.54+.14*bright)+(soot+mud)*.2+(drips-.5)*.12*bright,0.,1.);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor*=.4*(1.-soot);')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-totalEmissiveRadiance+=diffuseColor.rgb*(gleam*1.7+fill);
+// On the board there's a lamp over your shoulder, for them and nobody else, so a face has a lit side.
+float turned=max(dot(normalize(vNormal),vec3(-.38,.55,.74)),0.);
+totalEmissiveRadiance+=diffuseColor.rgb*(gleam*1.7+fill*(1.15+3.2*turned*step(.2,outline))*(1.-.7*smoothstep(.12,.7,dot(diffuseColor.rgb,vec3(.33)))));
 totalEmissiveRadiance+=side*outline*pow(1.-clamp(dot(normalize(vViewPosition),normalize(vNormal)),0.,1.),mix(3.6,2.8,step(.3,outline)));`)
   }
   mat.customProgramCacheKey = () => 'soldier'
@@ -244,6 +270,7 @@ function biped(u: Unit, kit: Kit, folder: string) {
   root.traverse((o) => {
     if (o instanceof T.Bone) bones[o.name] = o
     if (o instanceof T.Mesh) {
+      thin(o)
       const box = o.geometry.boundingBox ?? (o.geometry.computeBoundingBox(), o.geometry.boundingBox!)
       const line = box.min.y + (box.max.y - box.min.y) * 0.845
       o.material = tinted(o.material as T.Material, kit.paint, u.hostile ? work(u) : paints[u.paint][1] || (kit.wear ?? 0), 0, line, 1, u.hostile, kit.aged ? 0 : 1)
@@ -266,7 +293,9 @@ function biped(u: Unit, kit: Kit, folder: string) {
     const gun = models.get(folder + kit.weapon)!
     const body = clone(gun.root)
     body.traverse((o) => {
-      if (o instanceof T.Mesh) o.material = tinted(o.material as T.Material, undefined, 0, 0, 1, 1, u.hostile)
+      if (!(o instanceof T.Mesh)) return
+      thin(o)
+      o.material = tinted(o.material as T.Material, undefined, 0, 0, 1, 1, u.hostile)
     })
     weapon.add(body)
     fore.fromArray(gun.extras.fore)
@@ -531,6 +560,7 @@ function drone(u: Unit, kit: Kit, folder: string) {
   // Bare polished metal goes solid white under the film lights. These things are scuffed.
   body.traverse((o) => {
     if (!(o instanceof T.Mesh)) return
+    thin(o)
     const mat = (o.material as T.MeshStandardMaterial).clone()
     mat.onBeforeCompile = (shader) => {
       shader.fragmentShader = shader.fragmentShader
@@ -576,6 +606,7 @@ export function casualty(light: boolean) {
   root.traverse((o) => {
     if (o instanceof T.Bone) bones[o.name] = o
     if (o instanceof T.Mesh) {
+      thin(o)
       // A station worker's suit: the same cut, faded to canvas.
       const mat = tinted(o.material as T.Material, undefined, 0, 0, 9e9, 0.6)
       const compile = mat.onBeforeCompile

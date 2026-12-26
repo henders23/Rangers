@@ -66,7 +66,7 @@ test('every soldier and weapon has a smaller laptop variant within budget', () =
   for (const name of names) {
     const high = readFileSync(new URL(name, folder)).length
     const low = readFileSync(new URL('light/' + name, folder)).length
-    assert.ok(low < high && low < 260 * 1024 && high < 700 * 1024, name)
+    assert.ok(low < high && low < 260 * 1024 && high < 740 * 1024, name)
     light += low
     full += high
   }

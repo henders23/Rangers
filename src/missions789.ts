@@ -15,7 +15,7 @@ export const chapters: Record<number, Chapter> = {
     title: 'The Dying Star-Forge', gist: 'Vohn knows where the black ships go to be mended.', first: 'tale-siege', second: 'tale-forge',
     council: 'One lot’s inside, one lot’s outside, and we need to knock on the door.',
     picture: 'forgewindow', plans: ['aloud', 'thread', 'sheet'],
-    gap: { name: 'The forge', title: 'The furnace deck', picture: 'controls', go: 'Take the squad down', text: 'There’s black glass in the reactor controls. Break it before the whole place goes up.' },
+    gap: { name: 'The forge', title: 'The furnace deck', picture: 'controls', go: 'Take the squad down', text: 'Two glass nodes. The first sends the furnace into overdrive. The second shuts it down. Divert the heat onto their crew if you can.' },
     hard: { name: 'The price', title: 'There is a form', picture: 'theform', text: 'The Synths will fight for you. They want something for it.', plea: [Grist, 'I could be lent, Captain. I have been lent before. It is how I got the gun.'] },
   },
   8: {
@@ -29,7 +29,7 @@ export const chapters: Record<number, Chapter> = {
     title: 'Into the Citadel-Drift', gist: 'The Krell have started attacking everybody. Even each other.', first: 'tale-escort', second: 'tale-hall',
     council: 'We’ve got a small ship full of diplomats, and a minefield. Suggestions?',
     picture: 'world-drift', plans: ['song', 'wake', 'close'],
-    gap: { name: 'The War-Hall', title: 'The drum', picture: 'scene-voices', go: 'Take the squad in', text: 'Whoever’s on that drum is driving them all mad. The drummer’s upstairs.', tip: 'Nobody has to beat the whole hall. <b>Stop the drummer.</b>' },
+    gap: { name: 'The War-Hall', title: 'The drum', picture: 'war-drum', go: 'Take the squad in', text: 'Whoever’s on that drum is driving them all mad. The drummer’s upstairs.', tip: 'Nobody has to beat the whole hall. <b>Stop the drummer.</b>' },
     hard: { name: 'The weak link', title: 'Fuel for two', picture: 'chart', text: 'You can get two of them ready in time. The third one will turn up late.', plea: [Sira, 'I’ve done it four ways. It never comes out at three.'] },
   },
 }
@@ -150,7 +150,7 @@ export const moreJobs: Record<string, Job> = {
   'tale-lamps': {
     ...base, id: 'tale-lamps', title: 'Lights Out', location: 'Off Castigon Ring', reward: 1050, enemies: ['machine', 'machine', 'raider'], looks: ['defence-satellite', 'defence-satellite', 'directorate-picket'],
     who: Dutch, kind: 'Paid work', art: 'scene-seal',
-    gist: 'Two rogue defence guns are shelling civilian shuttles.',
+    gist: 'Keep two rogue defence guns off the mail shuttles.',
     ask: 'Two outer turrets ignored the stand-down and just blew a mail cutter to scrap.',
     minds: [Juno, 'Half the fleet’s casualty lists were on that boat.'], gain: '',
     thanks: 'Both batteries dark. Saved the rest of the traffic lane.',
@@ -174,7 +174,7 @@ export const moreJobs: Record<string, Job> = {
   'tale-strays': {
     ...base, id: 'tale-strays', title: 'Strays', location: 'The Citadel-Drift', reward: 1150, enemies: ['alien', 'alien', 'alien'], looks: ['krell-blood-fang', 'krell-ironclad', 'krell-blood-fang'],
     who: Hask, kind: 'Paid work', art: 'world-drift',
-    gist: 'Three Krell raiders are still locked in blood-drum frenzy.',
+    gist: 'Stop a Krell ship that’s still lost in the drum. Don’t sink her.',
     ask: 'The drum stopped, but three crews haven’t snapped out of it. Bring them down clean if we can.',
     minds: [Vohn, 'Or break their drives before they butcher a transport.'], gain: '',
     thanks: 'Pulled most of their bridge crews out alive. None remembered the last three days.',
@@ -194,7 +194,7 @@ export const boards: Record<number, () => string[]> = {
   9: () => ['tale-fuel', 'tale-strays', 'tale-seal'],
 }
 export const tricks: Record<string, string> = {
-  'tale-shift': 'Two switches, one on each deck. Then last two rounds.',
+  'tale-shift': 'Stop all of them. More come on shift as you go.',
   'tale-fuel': 'Two valves, one on each deck. Then last two rounds.',
   'tale-seal': 'Gravity goes every second round.',
 }
@@ -230,7 +230,7 @@ export const aftermath: Record<string, Told> = {
     lines: [[Tally, 'They want to know if that quarter comes off gross or net. Typical.'], [Grist, 'You kept me on the roster, Captain. Thank you.']] },
   lent: { title: 'On loan', picture: 'borrow', text: 'Grist packed the ward book and an oil rag. Left without looking back.',
     lines: [[Grist, 'Left Teller my notes on everybody’s bad joints. Don’t skip stretches.'], [Teller, 'If those tin clerks scratch its paint, I’m boarding their flagship myself.']] },
-  cleared: { title: 'Not her fault', picture: 'scene-relay', text: 'You put the lie out on every band. Pell’s in Castigon’s brig; nobody aboard’s talking.',
+  cleared: { title: 'Not her fault', picture: 'name-cleared', text: 'You put the lie out on every band. Pell’s in Castigon’s brig; nobody aboard’s talking.',
     lines: [[wray, 'Clean broadcast, Captain. We both know it’s filth, but it buys us cruisers.'], [Vohn, 'You lie smooth as an admiral. I’ll remember that.']] },
   forced: { title: 'Page two', picture: 'order', text: 'Wray read her old signature in silence, locked Pell up, and signed the fleet orders.',
     lines: [[wray, 'I was thirty-one. Told myself Command knew what it was burying.'], [Brack, 'Same lie I told myself at Post Forty.']] },
@@ -247,7 +247,7 @@ export const setbacks: Record<string, Told> = {
   'tale-city': { title: 'That went badly', picture: 'ringwindow', text: 'Pushed back to the lower stairwell while Wray’s fleet circles out of range.', lines: [[Yale, 'There’s a service duct up the back. Tight, dark, and probably mined.']] },
   'tale-grid': { title: 'That went badly', picture: 'scene-seal', text: 'Hiding behind the ring’s lower gantry with smoke pouring off portside.', lines: [['Munoz, on the radio', 'Ten minutes to weld the manifold—don’t poke your nose out yet.']] },
   'tale-escort': { title: 'That went badly', picture: 'world-drift', text: 'Dragged the diplomatic cutter clear backwards. Hull’s scored to the ribs.', lines: [[rusk, 'Tell me when we’re going back in so I can strap down properly.']] },
-  'tale-hall': { title: 'That went badly', picture: 'scene-voices', text: 'Pulled out through the breach with ears ringing. That drum hasn’t slowed down.', lines: [[Hask, 'Stuff wax in your comm-buds next run. Go again.']] },
+  'tale-hall': { title: 'That went badly', picture: 'war-drum', text: 'Pulled out through the breach with ears ringing. That drum hasn’t slowed down.', lines: [[Hask, 'Stuff wax in your comm-buds next run. Go again.']] },
 }
 
 export const talks: Record<number, Gap> = {
@@ -424,13 +424,13 @@ export const beats: Record<string, Beat[]> = {
     ['t5', clement, 'Purge the iron-heretics! Burn the forge clean!'],
     ['t14', 'Forge Gun Two', 'UNIDENTIFIED HULL IN FIRING ARC. REMAIN STATIONARY FOR RECYCLING.'],
     ['t24', 'Captain Rusk, Plain Dealing', 'Off the books, Captain—I’m covering your port flank. Don’t put me in the log.'],
-    ['one', Sira, 'One gun left. Punch through and dock!'],
+    ['near', Sira, 'There’s the door! Straight in, and don’t stop to talk!'],
   ],
   'tale-forge': [
     ['r1', Brack, 'Two black-glass nodes. One on the floor, one up on the gantry. Smash both.'],
     ['r2', assessor, 'DO NOT DAMAGE THE CORE CASING. STRIKE ONLY THE FOREIGN GROWTH.'],
     ['r3', caretaker, 'Leave the forge to cool, Captain. You’re only prolonging a noisy war.'],
-    ['r4', Grist, 'Deck plates are ninety degrees. Keep moving—don’t kneel on the grate.'],
+    ['r4', Grist, 'Keep a hand on the diverter. We can give them a hot floor for a change.'],
     ['last', Brack, 'One hostile left. Watch the heat vents.'],
   ],
   'tale-city': [
@@ -443,30 +443,31 @@ export const beats: Record<string, Beat[]> = {
   'tale-grid': [
     ['t5', 'City Gun Nine', 'DEFENCE GRID OVERRIDE ACTIVE. LOCKING TARGETS.'],
     ['t14', 'Fair Share', 'COLLECTIVE ESCORT ENGAGING. PLEASE CONFIRM FIRE SUPPORT IS ADEQUATE.'],
-    ['t26', wray, 'Two minutes till my vanguard drops in, Captain—kill those batteries!'],
-    ['one', Sira, 'Last turret! I’ve got Wray’s transponders on scope!'],
+    ['t22', wray, 'One minute till my vanguard drops in, Captain—kill those batteries!'],
+    ['near', Sira, 'Last turret! I’ve got Wray’s transponders on scope!'],
   ],
   'tale-escort': [
     ['t5', rusk, 'Peace envoy broadcasting on all bands—and they’re still arming torpedoes!'],
     ['t14', Vohn, 'Old Grudge! Stand down—this is Vohn! Damn it, they can’t hear a word.'],
     ['t26', rusk, 'Hull’s rattling like a tin can back here! Keep them off my tail!'],
+    ['ward', rusk, 'There’s a hole in the dining room, Captain! It’s got stars in it!'],
     ['one', Brack, 'Last raider. Screen the cutter!'],
   ],
   'tale-hall': [
-    ['r1', Brack, 'Push through the hall and kill whatever’s beating that drum!'],
+    ['r1', Brack, 'Push through the hall! Get that drummer on the floor, and get them out alive!'],
     ['r2', Hask, 'Drum’s hammering my skull. Eyes on your sights—keep moving.'],
     ['r3', caretaker, 'Look how easily they march, Captain. All I ever gave them was a beat.'],
     ['r5', Vohn, 'That’s my mother’s war-drum! Rip that black thing off it!'],
   ],
   'tale-shift': [
-    ['r1', Brack, 'Two assembly breakers—floor and gantry. Kill both before another black hull rolls out.'],
+    ['r1', Brack, 'Nobody clocks back on. Drop every one of them, and the next lot.'],
     ['r2', 'The night shift', 'SHIFT CHANGE UNSCHEDULED. INTRUDERS WILL BE WELDED INTO FRAME.'],
     ['last', Brack, 'Last drone up. Drop it and pull out.'],
   ],
   'tale-pilgrims': [
     ['t5', clement, 'Fire cleanses rust! Incendiary rails—lock on the sinners!'],
     ['t15', 'Fair Share', 'ZEALOT BURNERS SCORING OUR PLATING. REQUESTING IMMEDIATE SUPPRESSION.'],
-    ['one', clement, 'You cannot sink righteousness, Captain—only delay the scouring!'],
+    ['near', clement, 'You cannot sink righteousness, Captain—only delay the scouring!'],
   ],
   'tale-form': [
     ['r1', Tally, 'Discharge terminal’s upstairs. Watch the archive sentries—they don’t warn twice.'],
@@ -478,18 +479,19 @@ export const beats: Record<string, Beat[]> = {
     ['r1', Brack, 'Stalled car’s on the upper landing. Clear the security bots off the doors.'],
     ['r2', 'The lift', 'SHAFT SEALED UNDER MARTIAL DIRECTIVE. DO NOT FORCE DOORS.'],
     ['r3', Teller, 'Someone’s in labour in there—move faster, people!'],
-    ['got', Brack, 'Doors open! Escort them back to the airlock, steady pace!'],
+    ['got', Brack, 'Doors open! Keep between them and the bots, all the way back!'],
     ['last', Brack, 'Last bot. Drop it and hold the corridor.'],
   ],
   'tale-lamps': [
     ['t5', 'City Gun Four', 'UNAUTHORISED CIVILIAN TRAFFIC DETECTED. OPENING FIRE.'],
     ['t16', Dutch, 'Rogue turret’s still running Pell’s targeting tape. Blow its power core.'],
+    ['ward', 'A mail shuttle', 'We’re a post van! Stop shooting at a post van!'],
     ['one', Juno, 'Last battery. Drop it before another transport jumps in!'],
   ],
   'tale-mum': [
     ['r1', Yale, 'Level Nine, blue bulkhead door. Pell’s marines are camped right outside it.'],
     ['r2', 'A voice, through a door', 'You lot shooting in my hallway again? Keep off the landing!'],
-    ['got', Yale, 'Mum, it’s me—grab your coat, we’re getting you clear of the block.'],
+    ['r3', Yale, 'Mum, it’s me. Keep that door shut till it goes quiet.'],
     ['last', Brack, 'One holdout left. Clear the hall!'],
   ],
   'tale-fuel': [
@@ -501,7 +503,7 @@ export const beats: Record<string, Beat[]> = {
   'tale-strays': [
     ['t5', Hask, 'Hask calling all Krell hulls. The drum is dead—stand down your guns!'],
     ['t16', 'Deaf Ear', 'NO STAND-DOWN! KILL THE IRON-TRAITORS!'],
-    ['one', Hask, 'Last ship’s slowing down—hit her drives, leave the bridge intact.'],
+    ['near', Hask, 'She’s slowing down—hit her drives, leave the bridge intact.'],
   ],
   'tale-seal': [
     ['r1', Vohn, 'My quarters are upstairs. Don’t stare at their faces—they aren’t my crew anymore.'],

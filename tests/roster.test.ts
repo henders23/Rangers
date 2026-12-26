@@ -138,14 +138,14 @@ test('only deployed Rangers earn XP once per action, with permanent rank bonuses
   t.units[0].hp -= 3
   t.selected = 2
   act(t, 'heal')
-  m[1].xp = 160
+  m[1].xp = 130
   const lines = settleSquad(g, t, true)
   assert.match(lines[0].text, /\+25 XP/)
   assert.match(lines[1].text, /Due for promotion to Corporal/)
   assert.deepEqual(settleSquad(g, t, true), [])
   assert.deepEqual(
     m.slice(0, 12).map((x) => x.xp),
-    [40, 180, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [40, 150, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   )
   assert.equal(m[0].kills, 1)
   assert.equal(m[3].missions, 0)

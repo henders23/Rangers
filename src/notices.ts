@@ -1,9 +1,18 @@
+import { liftHere } from './onward.ts'
 import type { Battle } from './battle.ts'
 import { adrift, living, spotted, type Tactical } from './tactics.ts'
+import { pairThreat } from './spotting.ts'
+import { threat } from './manoeuvres.ts'
+import { reminder } from './quarrel.ts'
+import { failing } from './rupture.ts'
+import { stopped } from './berth.ts'
+import { caught } from './wagons.ts'
+import { nextOut } from './lights.ts'
 import type { Beat } from './radio.ts'
 
 export const munoz = 'Munoz, on the radio'
-const Brack = 0, Hask = 1, Teller = 2, Sira = 4, Ax4 = 5, Juno = 9
+const Dutch = 6
+const Brack = 0, Hask = 1, Teller = 2, Sira = 4, Ax4 = 5, Juno = 9, Yale = 12
 type Notice = Beat
 // What each of them says when they're badly hit, when they put the big one down, and when it's one of the others.
 export const reactions: Record<number, { hurt: string; proud: string; fallen: string }> = {
@@ -31,6 +40,9 @@ export function shipNotice(b: Battle, id: string, said: Set<string>): Notice | u
     [learning && heavy && !b.dodging, ['heavy', Brack, 'Big one coming. Hit Dodge.']],
     [!learning && heavy && !b.dodging, ['heavy', Ax4, 'Heavy salvo. I recommend being elsewhere.']],
     [!!b.flee && !b.elapsed, ['hold', Sira, id === 'tale-ram' ? 'Can’t kill it. Just keep us in one piece.' : 'Can’t kill it. Keep us alive till the pulsar.']],
+    [b.aim?.kind === 'guard' && !b.aim.cover && b.enemies.some((e) => e.hp > 0 && e.big && e.to === 'w'), ['cover', Sira, 'Big one’s going at them. Hit Cover, or stop it.']],
+    [b.aim?.kind === 'take' && !b.elapsed, ['gentle', Brack, 'Weapons, shields, reactor. Stop all three, and mind the paint.']],
+    [b.aim?.kind === 'through' && !b.elapsed, ['through', Sira, 'I only need a gap. Hit their reactors.']],
     [learning && !b.elapsed, ['flak', Brack, 'Flak first. Get her shields down.']],
     [learning && b.elapsed > 0 && !enemy.shield && enemy.hp > 0, ['rail', Brack, 'Shields down. Now the railgun.']],
     [b.deck.damage[0].kind === 'Fire' && !b.deck.teams.includes(0), ['guns', munoz, 'Guns are on fire. Click Weapons on our ship.']],
@@ -53,18 +65,28 @@ export function deckNotice(t: Tactical, id: string, said: Set<string>, sighted: 
   // If they're not here to say it, the Captain does.
   const by = (key: string, who: number, line: string, own: string): Notice => up(who) ? [key, who, line] : [key, Brack, own]
   const foes = living(t, true), inbound = t.units.some((u) => u.inbound)
-  const mine = t.units.filter((u) => !u.hostile), down = mine.filter((u) => !u.hp)
+  const mine = t.units.filter((u) => !u.hostile), down = mine.filter((u) => !u.hp && !u.gone)
   const able = mine.filter((u) => u.hp && reactions[u.id])
   // Teller sees to the first of them. After that it's whoever's still up.
   const witness = down.length === 1 ? able.find((u) => u.id === Teller) ?? able[0] : able.at(-1)
+  const old = reminder(t)
   const word = first([
     ...down.map((u): [boolean, Notice] => [!!witness, ['fallen' + u.id, witness?.id ?? Brack, witness ? reactions[witness.id].fallen : '']]),
     [id === 'tale-hull' && t.round > 0 && sighted, ['sighted', Brack, 'There. Take the shot.']],
     [!!t.drift && !adrift(t), ['spin', Brack, 'Gravity goes next. Pick your spot.']],
+    [!!pairThreat(t) && !pairThreat(t)!.stopped, by('marked', Hask, 'The small one is marking for the big gun. Blind it.', 'The small one’s marking for the big gun. Pin it, or get out of its sight.')],
+    [threat(t)?.kind === 'pincer' && !threat(t)!.stopped, by('pincer', Hask, 'One keeps your head down, the other goes round. We should not let them.', 'One’s keeping our heads down while the other goes round. Stop either one.')],
+    [stopped(t), by('stopped', Teller, 'They’ve stopped some of ours. Get that gun off them.', 'They’ve stopped some of them. Pin that marine.')],
+    [caught(t).length > 0 && t.round > 1, by('raked', Hask, 'Do not stop out here. Get behind the ice.', 'Don’t stop out here. Get behind the ice.')],
+    [!!nextOut(t), by('lights', Dutch, 'There go the lights. Don’t run, and don’t shoot at anything.', 'Lights are going. Go quiet, or find the fuse box.')],
+    [!!t.slip, by('slip', Dutch, 'Floor’s going, loves. Keep walking.', 'Floor’s going. Everybody up the stairs.')],
+    [liftHere(t), ['lift', Brack, 'That’s the lift. Hurt first, and nobody argues.']],
+    [!!failing(t) && !t.slip, by('failing', Yale, 'West stairs won’t last. Somebody shore them up, or come round by the east.', 'West stairs are going. Shore them up, or come round by the east.')],
     [t.wave > 0 && t.round >= t.wave && !inbound && foes.some((u) => spotted(t, u.pos)), by('wave', Hask, 'More of them. Naturally.', 'More of them. Of course there are.')],
     [mine.some((u) => t.log.includes(u.name + ' shocked')), by('shock', Teller, 'Stop standing on the cables.', 'Stay off the cables.')],
     ...able.map((u): [boolean, Notice] => [u.trophy, ['proud' + u.id, u.id, reactions[u.id].proud]]),
     ...able.map((u): [boolean, Notice] => [u.wounds > 0 && u.hp <= u.max / 2, ['hurt' + u.id, u.id, reactions[u.id].hurt]]),
+    [t.round > 1 && !!old, ['reminder', old?.q.who ?? Brack, old?.line ?? '']],
     [t.round > 1 && !foes.length && !inbound, ['clear', Brack, 'That’s all of them. Get moving.']],
   ], said)
   // Nobody gives advice from the floor.

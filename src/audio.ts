@@ -1,5 +1,7 @@
 import { hullEffects, shipCues, type Perspective } from './duel/sound.ts'
 import type { Event as ShotEvent } from './duel/combat.ts'
+import { hiss, isFoley, room, samples, type Foley } from './foley.ts'
+import { beds, scoring, type Bed, type BedName } from './soundscape.ts'
 export { shipEffects } from './duel/sound.ts'
 
 // One mixer for effects, narration and music. Browsers keep audio locked until
@@ -26,8 +28,10 @@ const url = (name: string) => {
 
 type Voice = { element: HTMLAudioElement; gain: GainNode; track: Track }
 let context: AudioContext | undefined
-let effectBus: GainNode, musicBus: GainNode, duck: GainNode
-let settings = { sound: true, volume: 60, music: 50 }
+// Effects go straight out, and by way of the room. Music goes through a filter that opens up when there's trouble.
+let effectBus: GainNode, musicBus: GainNode, duck: GainNode, still: GainNode, bedBus: GainNode
+let mood: BiquadFilterNode, swell: GainNode, echo: GainNode, walls: ConvolverNode, shell: BiquadFilterNode
+let settings = { sound: true, volume: 60, music: 50, ambience: 60 }
 let wanted: Track | '' = ''
 let playing: Voice | undefined
 let narration: AudioBufferSourceNode | undefined
@@ -45,6 +49,11 @@ export function prime(preload: readonly Effect[]) {
 
 function load(name: string, ctx: BaseAudioContext = context!) {
   let pending = buffers.get(name)
+  if (!pending && isFoley(name)) {
+    const made = samples(name, 44100), buffer = ctx.createBuffer(1, made.length, 44100)
+    buffer.copyToChannel(made, 0)
+    buffers.set(name, (pending = Promise.resolve(buffer)))
+  }
   if (!pending) {
     pending = fetch(url(name))
       .then((r) => r.arrayBuffer())
@@ -66,12 +75,14 @@ function ramp(node: GainNode, value: number, seconds: number) {
   node.gain.linearRampToValueAtTime(value, now + seconds)
 }
 
+const bedLevel = () => (settings.sound ? (settings.ambience / 100) ** 1.5 * 0.55 : 0)
 const musicLevel = () => (settings.sound ? (settings.music / 100) ** 1.5 * 0.9 : 0)
 export function configure(next: typeof settings) {
-  settings = { sound: next.sound, volume: next.volume, music: next.music }
+  settings = { sound: next.sound, volume: next.volume, music: next.music, ambience: next.ambience }
   if (!context) return
   ramp(effectBus, settings.sound ? (settings.volume / 100) ** 1.5 * 1.5 : 0, 0.05)
   ramp(musicBus, musicLevel(), 0.15)
+  ramp(bedBus, bedLevel(), 0.15)
   score()
 }
 
@@ -91,15 +102,34 @@ export function unlock(preload: readonly Effect[] = effects) {
     effectBus.gain.value = 0
     // Nothing is playing yet, so there's no need to ease the first beat in.
     musicBus.gain.value = musicLevel()
-    effectBus.connect(limiter)
-    musicBus.connect(duck).connect(limiter)
+    still = context.createGain()
+    bedBus = context.createGain()
+    bedBus.gain.value = 0
+    mood = context.createBiquadFilter()
+    mood.frequency.value = 20000
+    mood.Q.value = 0.3
+    swell = context.createGain()
+    // Everything out there passes through here. It's wide open, unless you're in a helmet.
+    shell = context.createBiquadFilter()
+    shell.frequency.value = 20000
+    shell.Q.value = 0.3
+    echo = context.createGain()
+    echo.gain.value = 0
+    walls = context.createConvolver()
+    walls.normalize = false
+    effectBus.connect(shell).connect(limiter)
+    shell.connect(echo).connect(walls).connect(limiter)
+    musicBus.connect(mood).connect(swell).connect(duck).connect(still).connect(limiter)
+    bedBus.connect(still)
     configure(settings)
+    surround()
     for (const name of preload) load(name)
   }
   if (context.state === 'suspended') context.resume().then(score, () => {})
 }
 
-export function play(name: Effect, { gain = 1, rate = 1, pan = 0, delay = 0, vary = 0.06, offset = 0 } = {}) {
+// `far` is 0 in your ear and 1 at the other end of the building, or the other side of a wall.
+export function play(name: Effect | Foley, { gain = 1, rate = 1, pan = 0, delay = 0, vary = 0.06, offset = 0, far = 0 } = {}) {
   if (!context || !settings.sound || !settings.volume || document.hidden) return
   // Merge duplicate debris in a salvo while preserving simultaneous
   // strikes on opposite sides of the battle.
@@ -118,7 +148,14 @@ export function play(name: Effect, { gain = 1, rate = 1, pan = 0, delay = 0, var
     source.playbackRate.value = rate * (1 + (Math.random() - 0.5) * vary * 2)
     volume.gain.value = gain
     place.pan.value = Math.max(-0.8, Math.min(0.8, pan))
-    source.connect(volume).connect(place).connect(effectBus)
+    if (far > 0.05) {
+      const air = ctx.createBiquadFilter()
+      air.frequency.value = 16000 * 0.05 ** Math.min(1, far)
+      air.Q.value = 0.3
+      volume.gain.value = gain * (1 - 0.6 * Math.min(1, far))
+      source.connect(air).connect(volume)
+    } else source.connect(volume)
+    volume.connect(place).connect(effectBus)
     source.start(Math.max(due, ctx.currentTime), offset)
   })
 }
@@ -175,7 +212,9 @@ const overlap = 4
 // The title song is cut to open on its first big hit and to close on a ringing
 // chord, so it starts at full level and plays to the end before it repeats.
 const uncut: Track[] = ['title']
-function begin(track: Track, fade: number) {
+// Where each one had got to. Coming back to the bridge shouldn't always mean the same eight bars.
+const places = new Map<Track, { at: number; left: number }>()
+function begin(track: Track, fade: number, back = false) {
   const ctx = context!
   const element = new Audio(url('music-' + track))
   element.preload = 'auto'
@@ -193,6 +232,8 @@ function begin(track: Track, fade: number) {
     if (playing === voice) begin(track, 0)
     release(voice)
   }
+  const was = places.get(track)
+  if (back && !whole && was && performance.now() - was.left < 600000) element.currentTime = was.at
   element.play().catch(() => {
     if (playing === voice) playing = undefined
   })
@@ -201,6 +242,8 @@ function begin(track: Track, fade: number) {
   playing = voice
 }
 function release(voice: Voice) {
+  if (voice.element.duration - voice.element.currentTime > 20) places.set(voice.track, { at: voice.element.currentTime, left: performance.now() })
+  else places.delete(voice.track)
   voice.element.pause()
   voice.element.ontimeupdate = null
   voice.element.removeAttribute('src')
@@ -213,10 +256,12 @@ function score() {
   if (playing) {
     const old = playing
     playing = undefined
-    ramp(old.gain, 0, 1.6)
-    setTimeout(() => release(old), 1700)
+    // The title song's a big one. Get it out of the way of whatever's next.
+    const out = old.track === 'title' ? 0.9 : 1.6
+    ramp(old.gain, 0, out)
+    setTimeout(() => release(old), out * 1000 + 100)
   }
-  if (next) begin(next, 2.2)
+  if (next) begin(next, next === 'reckoning' ? 1 : 2.2, true)
 }
 export function music(track: Track | '') {
   if (wanted === track) return
@@ -250,4 +295,126 @@ export function ordnance(event: ShotEvent, view: Perspective = 'kestrel') {
   if (strike) lastStrike = now
   const gain = overlap ? 0.46 : 0.8
   for (const cue of shipCues(event, view)) play(cue.name, { ...cue, gain: cue.gain * gain })
+}
+
+// The place you're in. One bed at a time, faded into the next.
+type Playing = { name: BedName; gain: GainNode; stop: () => void }
+let scene: BedName | '' = '', bed: Playing | undefined, nextNoise = 0, light = false
+const noises = new Map<string, AudioBuffer>()
+export function layBed(ctx: BaseAudioContext, { layers }: Bed, out: AudioNode) {
+  const running: AudioScheduledSourceNode[] = []
+  for (const l of layers) {
+    const level = ctx.createGain(), side = ctx.createStereoPanner()
+    level.gain.value = l.gain
+    side.pan.value = l.side ?? 0
+    if (l.from === 'note' || l.from === 'buzz') {
+      const note = ctx.createOscillator()
+      note.type = l.from === 'note' ? 'sine' : 'triangle'
+      note.frequency.value = l.at
+      note.connect(level)
+      running.push(note)
+    } else {
+      const key = l.from + ctx.sampleRate
+      let buffer = noises.get(key)
+      if (!buffer) {
+        const made = hiss(l.from, ctx.sampleRate)
+        buffer = ctx.createBuffer(1, made.length, ctx.sampleRate)
+        buffer.copyToChannel(made, 0)
+        noises.set(key, buffer)
+      }
+      const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter()
+      source.buffer = buffer
+      source.loop = true
+      // Two layers of the same hiss shouldn't line up.
+      source.playbackRate.value = 0.94 + 0.02 * (running.length % 7)
+      filter.type = l.shape ?? 'lowpass'
+      filter.frequency.value = l.at
+      filter.Q.value = l.q ?? 0.4
+      // A narrow filter lets less through.
+      if (l.shape === 'bandpass') level.gain.value *= Math.sqrt(1 + (l.q ?? 0.4)) * 2.2
+      source.connect(filter).connect(level)
+      running.push(source)
+    }
+    if (l.sway) {
+      const slow = ctx.createOscillator(), by = ctx.createGain()
+      slow.frequency.value = l.sway
+      by.gain.value = level.gain.value * (l.depth ?? 0.5) * 0.7
+      level.gain.value *= 1 - 0.3 * (l.depth ?? 0.5)
+      slow.connect(by).connect(level.gain)
+      running.push(slow)
+    }
+    level.connect(side).connect(out)
+  }
+  for (const r of running) r.start()
+  return () => running.forEach((r) => r.stop())
+}
+function surround() {
+  if (!context || (bed?.name ?? '') === scene) return
+  if (bed) {
+    const old = bed
+    ramp(old.gain, 0, 1.4)
+    setTimeout(() => {
+      old.stop()
+      old.gain.disconnect()
+    }, 1500)
+    bed = undefined
+  }
+  const at: Bed | undefined = scene ? beds[scene] : undefined
+  shell.frequency.setTargetAtTime(at?.muffled ? 420 : 20000, context.currentTime, 0.2)
+  // The room costs a little work on every bang, so Laptop graphics goes without.
+  ramp(echo, light ? 0 : at?.echo ?? 0, 0.4)
+  if (!at || !scene) return
+  if (!light && at.echo) {
+    const made = room(context.sampleRate, at.tail), buffer = context.createBuffer(1, made.length, context.sampleRate)
+    buffer.copyToChannel(made, 0)
+    walls.buffer = buffer
+  }
+  const gain = context.createGain()
+  gain.gain.value = 0
+  gain.connect(bedBus)
+  bed = { name: scene, gain, stop: layBed(context, at, gain) }
+  ramp(gain, 1, 2)
+  nextNoise = performance.now() + at.gap[0] * 1000
+}
+export function ambience(name: BedName | '', laptop = false) {
+  if (scene === name && light === laptop) return
+  scene = name
+  if (light !== laptop) {
+    light = laptop
+    if (context && bed) ramp(echo, light ? 0 : (beds[bed.name] as Bed).echo, 0.4)
+  }
+  surround()
+}
+
+// How worried to be. Called every frame, and does nothing on most of them.
+let worry = -1, lastOne = false, thump = 0
+export function tension(danger: number, last = false) {
+  const now = performance.now()
+  if (!context || context.state !== 'running') return
+  const to = scoring(danger, last)
+  if (Math.abs(danger - worry) > 0.02 || last !== lastOne) {
+    worry = danger
+    lastOne = last
+    mood.frequency.setTargetAtTime(Math.min(20000, to.open), context.currentTime, last ? 0.3 : 0.9)
+    swell.gain.setTargetAtTime(to.level, context.currentTime, last ? 0.3 : 0.9)
+  }
+  if (to.pulse > 0.05 && now > thump) {
+    thump = now + 1000 / to.beat
+    play('heart', { gain: 0.5 * to.pulse, vary: 0 })
+  }
+  if (bed && now > nextNoise && settings.ambience && !document.hidden) {
+    const at: Bed = beds[bed.name], one = at.incidents[Math.floor(Math.random() * at.incidents.length)]
+    nextNoise = now + (at.gap[0] + Math.random() * (at.gap[1] - at.gap[0])) * 1000
+    play(one.name, { gain: one.gain * (settings.ambience / 60) ** 1.5, rate: one.rate, pan: Math.random() * 1.6 - 0.8, far: 0.7, vary: 0.15 })
+  }
+}
+// Something's just happened. Everything else stops for it, then comes back when it dares.
+export function quiet(seconds = 1.2, depth = 0.08) {
+  if (!context) return
+  const now = context.currentTime, g = still.gain
+  g.cancelScheduledValues(now)
+  g.setValueAtTime(g.value, now)
+  g.linearRampToValueAtTime(depth, now + 0.07)
+  g.setValueAtTime(depth, now + 0.07 + seconds)
+  g.linearRampToValueAtTime(1, now + 1.6 + seconds)
 }

@@ -94,7 +94,7 @@ test('When yours is finished first, you take over from a friend', () => {
   assert.equal(b.wing[0].foe, -1)
 })
 test('Locked guns stay locked when the ship in front of them goes down', () => {
-  const b = battle('tale-water')
+  const b = battle('tale-repo')
   begin(b)
   aim(b, 2)
   for (const gun of [0, 1]) gunOrder(b, gun, true)

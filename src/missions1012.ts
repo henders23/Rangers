@@ -15,24 +15,24 @@ export const chapters: Record<number, Chapter> = {
   10: {
     title: 'The Dampening Field', gist: 'It’s here, Captain. It’s bigger than I drew it.', first: 'tale-rear', second: 'tale-relay',
     council: 'Two hundred boats in front of us, and three black ships behind. How do we slow them down?',
-    picture: 'world-heart', plans: ['crumbs', 'forecast', 'park'],
-    gap: { name: 'The moonlet', title: 'The old relay', picture: 'scene-relay', go: 'Take the squad down', text: 'Two dials, one on each deck. Turn both of them up, and everybody can jump.' },
+    picture: 'harvester', plans: ['crumbs', 'forecast', 'park'],
+    gap: { name: 'The moonlet', title: 'The old relay', picture: 'scene-relay', go: 'Take the squad down', text: 'Two dials, one on each deck. Turn both of them up, and everybody can jump. There’s a black ship over it, and not much to hide behind.' },
   },
   11: {
     title: 'Breaking the Outer Shell', gist: 'Three navies are waiting for somebody to go first.', first: 'tale-shell', second: 'tale-ram',
     council: 'Four pylons keep it shut. Break all four and there’s a way in. Who’s got something?',
-    picture: 'world-heart', plans: ['spear', 'sums', 'charge'],
+    picture: 'queue', plans: ['spear', 'sums', 'charge'],
     early: true,
-    hard: { name: 'The pods', title: 'Sixty people', picture: 'scene-echo', text: 'Rusk’s crew are in their pods, and the pods are being shot at.', plea: [Teller, 'You know what I’m going to say, Captain.'] },
-    gap: { name: 'The door', title: 'Ram it', picture: 'hand4', go: 'Full ahead', text: 'The way in is closing. Sira says that Kestrel 9 will fit. Once.', ship: true, tip: 'Nothing you’ve got will hurt it. <b>Stay alive until you hit the door.</b>' },
+    hard: { name: 'The pods', title: 'Sixty people', picture: 'rusk2', text: 'Rusk’s crew are in their pods, and the pods are being shot at.', plea: [Teller, 'You know what I’m going to say, Captain.'] },
+    gap: { name: 'The door', title: 'Ram it', picture: 'ram', go: 'Full ahead', text: 'The way in is closing. Sira says that Kestrel 9 will fit. Once.', ship: true, tip: 'Nothing you’ve got will hurt it. <b>Stay alive until you hit the door.</b>' },
   },
   12: {
     title: 'The Heart of the Silence', gist: 'It’s a mile to the middle. We’re walking.', first: 'tale-heart', second: 'tale-stand',
     council: 'The middle’s a mile in, and the walls won’t stay put. How do we get there?',
-    picture: 'glass', plans: ['blank', 'bang', 'walkin'],
+    picture: 'corridor', plans: ['blank', 'bang', 'walkin'],
     early: true,
-    hard: { name: 'The reactor', title: 'The ship, or the room', picture: 'scene-rescue', text: 'Burn the ship, and everybody goes home. Or hold this room, and keep her.', plea: [munoz, 'Six years I’ve kept her going. It’s up to you, Captain.'] },
-    gap: { name: 'The room', title: 'Hold the room', picture: 'scene-voices', go: 'Hold it', text: 'Munoz needs six rounds. Nothing stays down in here.', tip: '<b>Anybody who’s down at the end doesn’t come home.</b>' },
+    hard: { name: 'The reactor', title: 'The ship, or the room', picture: 'middle', text: 'Burn the ship, and everybody goes home. Or hold this room, and keep her.', plea: [munoz, 'Six years I’ve kept her going. It’s up to you, Captain.'] },
+    gap: { name: 'The room', title: 'Hold the room', picture: 'last-stand', go: 'Hold it', text: 'Munoz needs six rounds. Nothing stays down in here.', tip: '<b>Anybody who’s down at the end doesn’t come home.</b>' },
   },
 }
 
@@ -122,7 +122,7 @@ export const moreJobs: Record<string, Job> = {
   'tale-cattle': {
     ...base, id: 'tale-cattle', title: 'Cattle Class', location: 'Off Anchor-Point', reward: 1250, enemies: ['alien', 'alien', 'alien'], looks: ['architect-reaper', 'architect-scout', 'architect-scout'],
     who: Sira, kind: 'Paid work', art: 'arrival',
-    gist: 'Black ships are hunting the slow boats.',
+    gist: 'Kill the black ship that’s hunting the slow boats.',
     ask: 'Some of the boats couldn’t keep up. Skarn’s is one. He’s sharing it with cows.',
     minds: [Hask, 'He will be complaining to the cows.'], gain: '',
     thanks: 'They’re all in. Skarn says thank you. So does a goat.',
@@ -141,7 +141,7 @@ export const boards: Record<number, () => string[]> = {
   12: () => [],
 }
 export const tricks: Record<string, string> = {
-  'tale-nose': 'Cut two clamps, one on each deck. Then last two rounds.',
+  'tale-nose': 'Dutch needs seven rounds with nobody near her.',
 }
 
 export const decisions: Record<number, Decision> = {
@@ -162,13 +162,13 @@ export const decisions: Record<number, Decision> = {
 }
 
 export const aftermath: Record<string, Told> = {
-  'tale-relay': { title: 'Now', picture: 'scene-relay', text: 'It worked for about a minute. That was enough for everybody.',
+  'tale-relay': { title: 'Now', picture: 'now', text: 'It worked for about a minute. That was enough for everybody.',
     lines: [[Juno, 'Two hundred boats and three navies. I shouted “now”, and they all went.'], [Dutch, 'We’ve been paid. It’s a goat.']] },
-  covered: { title: 'All sixty', picture: 'faces', text: 'Sira parked in front of them. The hotel door stopped the last one.',
+  covered: { title: 'All sixty', picture: 'pods-covered', text: 'Sira parked in front of them. The hotel door stopped the last one.',
     lines: [[rusk, 'I’d like to volunteer for something quieter next time.'], [Dutch, 'That was a good door.']] },
-  pushed: { title: 'The door', picture: 'nostars', text: 'You went straight past. The radio was busy, and then it wasn’t.',
+  pushed: { title: 'The door', picture: 'pods-gone', text: 'You went straight past. The radio was busy, and then it wasn’t.',
     lines: [[Teller, 'Sixty. I’ll need their names.'], [Brack, 'I’ll help you with them.']] },
-  'tale-ram': { title: 'Parked', picture: 'debris', text: 'You’ve lost the front of the ship. The rest of it’s inside.',
+  'tale-ram': { title: 'Parked', picture: 'rammed', text: 'You’ve lost the front of the ship. The rest of it’s inside.',
     lines: [[Sira, 'I’ve never hit a moon on purpose before.'], [Grist, 'Everybody is bruised. I have just written “everybody”.']] },
   ship: { title: 'Everybody out', picture: 'cover', text: 'Four shuttles, and nobody left behind. Munoz was the last one off.',
     lines: [[munoz, 'I left the kettle on. It seemed right.'], [Brack, 'She was a good ship. She was never on time.']] },
@@ -182,7 +182,7 @@ export const setbacks: Record<string, Told> = {
   'tale-relay': { title: 'That went badly', picture: 'scene-signal', text: 'Everybody’s back in the shuttle. The dials are still on “low”.', lines: [[Juno, 'I can hold the line open for another go.']] },
   'tale-shell': { title: 'That went badly', picture: 'anchor', text: 'The whole queue’s backed up. Nobody’s gone home.', lines: [[rusk, 'After you, Captain. No, really.']] },
   'tale-ram': { title: 'That went badly', picture: 'debris', text: 'You bounced. Sira’s bringing her round for another go.', lines: [[munoz, 'Next time, a bit to the left.']] },
-  'tale-heart': { title: 'That went badly', picture: 'glass', text: 'You ran back the way you came. It wasn’t the way you came.', lines: [[Teller, 'Sit down, all of you. Ten minutes. Then we go again.']] },
+  'tale-heart': { title: 'That went badly', picture: 'corridor', text: 'You ran back the way you came. It wasn’t the way you came.', lines: [[Teller, 'Sit down, all of you. Ten minutes. Then we go again.']] },
   'tale-stand': { title: 'That went badly', picture: 'scene-rescue', text: 'They got you all out by the ankles. The cable didn’t reach.', lines: [[munoz, 'I can try it again. Or there’s the other way.']] },
 }
 
@@ -275,10 +275,12 @@ export const beats: Record<string, Beat[]> = {
     ['t5', 'Skarn, Cattle Class', 'Captain! It’s right behind us! The cows can feel it!'],
     ['t14', caretaker, 'Do let them go, Captain. They won’t get far.'],
     ['t24', rusk, 'I’ve told the haulers to go round me. I’ve never felt so useful.'],
-    ['one', Sira, 'One left. The last boat’s nearly clear.'],
+    ['ward', 'Skarn, Cattle Class', 'They’ve hit the hay, Captain! The hay’s on fire!'],
+    ['near', Sira, 'The last boat’s nearly clear.'],
   ],
   'tale-relay': [
     ['r1', Brack, 'Two dials. All the way up. Then we run.'],
+    ['r1', juno, 'That ship’s not shooting at the ice wagons. I’d walk behind those.'],
     ['r2', caretaker, 'That old thing? I kept meaning to take it down.'],
     ['r3', juno, 'I’ve got two hundred boats asking if it’s now yet.'],
     ['last', Brack, 'One left. Keep clear of the dish.'],
@@ -306,14 +308,14 @@ export const beats: Record<string, Beat[]> = {
     ['r6', Brack, 'Last one. Everybody stay up.'],
   ],
   'tale-nose': [
-    ['r1', Brack, 'Two clamps, one on each deck. Then she’s ours again.'],
+    ['r1', Brack, 'Dutch cuts, we stand round her. Seven rounds, and she’s ours again.'],
     ['r2', 'The foreman', 'Oi! That’s booked in! That’s been booked in for six years!'],
     ['last', Dutch, 'One left. Tell him we’ve lost the paperwork.'],
   ],
   'tale-cattle': [
     ['t5', 'Skarn, Cattle Class', 'It’s Skarn. If I die in here, tell nobody about the cows.'],
     ['t15', Hask, 'We can hear the cows, Skarn.'],
-    ['one', Sira, 'One left. Mind the goat.'],
+    ['near', Sira, 'She’s going! Mind the goat.'],
   ],
   'tale-beer': [
     ['r1', Moth, 'Bar’s upstairs. Be polite. They’re very proud.'],

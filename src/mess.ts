@@ -66,10 +66,17 @@ export function scene(id: string, t: Tale): Scene | undefined {
 }
 // What's remembered is which thing Brack said back: 'supper-0', '1-1', and '2.1-1' after Mission 2.
 export const topic = (id: string, t: Tale) => (t.mission > 1 ? t.mission + '.' : '') + id
+// Nobody can be in here and in somebody's brig. Anything they'd have a line in waits till they're back.
+// Supper doesn't, because the story's in it.
+function held(id: string, t: Tale) {
+  const who = t.watch?.prisoner ?? -1, chat = who < 0 ? undefined : scene(id, t)
+  return who >= 0 && (id === String(who) || !!chat && [...chat.lines, ...chat.replies.flatMap((r) => r.back)].some(([i]) => i === who))
+}
 // Who still has something to say, in the order they'll say it. If it's about a job, it goes when the job's done.
 export function waiting(t: Tale) {
   const { order, done }: { order: (string | number)[]; done: Record<string, string> } = talks[t.mission] ?? { order: ['supper', Hask, Teller, Grist], done: { [Grist]: 'tale-ward' } }
-  return order.map(String).filter((id) => !t.heard.some((h) => h.split('-')[0] === topic(id, t)) && !t.done.includes(done[id]))
+  return order.map(String).filter((id) => !t.heard.some((h) => h.split('-')[0] === topic(id, t)) && !t.done.includes(done[id]) &&
+    (id === 'supper' || !held(id, t)))
 }
 export const talkers = [Hask, Teller, Grist, Sira, AX4, Dutch, Ossa, Psalm, Juno, Moth, Yale, Tally, Vohn]
 
@@ -77,7 +84,7 @@ export const talkers = [Hask, Teller, Grist, Sira, AX4, Dutch, Ossa, Psalm, Juno
 type Locker = { past: string; greeting: string; quips: Record<number, string>; keep: [string, string, string] }
 export const lockers: Record<number, Locker> = {
   [Brack]: {
-    past: 'Second in command, until the captain took the first shuttle off. Turned a distress call down once. Hasn’t since.',
+    past: 'Killed in action at Virilon Beta, on paper. Turned a distress call down once. Hasn’t since.',
     greeting: 'My own locker. I know what’s in it. It’s mostly socks.',
     quips: {
       1: 'Plate for the Captain. That’ll look good to the ones without any.', 2: 'It beeps when I’m wrong. We’ve already got Teller for that.',

@@ -1,8 +1,10 @@
+import { rigId } from './opposition.ts'
 import { fieldHeight, fieldWidth, heightAt, type Battlefield } from './battlefield.ts'
 import { smooth, weapons } from './soldierMotion.ts'
 import * as T from 'three'
 import { dark, flesh, fluids, Mask, noise, Particles, type Flesh } from './particles.ts'
 import { pose, sequence, tileX, tileZ } from './playback.ts'
+import { verdict } from './impact.ts'
 import type { Tactical, Cue, Unit } from './tactics.ts'
 
 type Shot = Extract<Cue, { kind: 'fire' }>
@@ -204,7 +206,7 @@ export class ActionCamera {
         : 'Advance'
     let outcome = '', split = 0
     if (cue.kind === 'blast') {
-      beat = cue.grenade ? 'Frag grenade' : 'Fuel tank'
+      beat = cue.label ? (actor?.role === 'Adjuster' ? 'Crane' : 'Collapse') : cue.grenade ? 'Frag grenade' : 'Fuel tank'
       const a = point(t.field, cue.from)
       const b = point(t.field, cue.to)
       const center = cue.grenade ? a.clone().lerp(b, 0.52 + clamp(u * 1.8) * 0.48) : b
@@ -290,7 +292,7 @@ export class ActionCamera {
         other = b
       }
       if (u >= 0.48)
-        outcome = cue.attack === 'suppress' ? 'Pinned' : cue.execution ? 'Executed' : cue.down ? (actor.hostile ? 'Man down' : 'Enemy down') : cue.hit ? 'Hit' : 'Miss'
+        outcome = cue.execution ? 'Executed' : cue.down ? (actor.hostile ? 'Man down' : 'Enemy down') : verdict(cue)
     } else return
     // Recoil, impacts and explosions reach the operator.
     let shock = 0
@@ -304,7 +306,10 @@ export class ActionCamera {
       camera.fov -= k * 30
     }
     if (cue.kind === 'fire') {
-      if (cue.attack !== 'melee') jolt(0.29, 0.016, 0.13)
+      if (cue.attack !== 'melee') {
+        const recoil = weapons[rigId(actor)]?.recoil ?? 0.06
+        jolt(0.29, 0.008 + recoil * 0.15, 0.13)
+      }
       if (cue.hit) jolt(0.46, cue.down ? 0.045 : 0.026, 0.2, split ? this.reverse : camera)
     }
     if (cue.kind === 'blast') jolt(cue.grenade ? 0.51 : 0.12, 0.16, 0.42)
@@ -321,7 +326,7 @@ export class ActionCamera {
       cue,
       jolt: shock,
       beat,
-      actor: actor.name,
+      actor: cue.kind === 'blast' && cue.label ? cue.label : actor.name,
       enemy: actor.hostile,
       target: cue.kind === 'fire' || cue.kind === 'heal' ? t.units[cue.target].name : '',
       outcome,
@@ -345,7 +350,11 @@ export class Gunfire extends T.Group {
     const melee = cue.attack === 'melee'
     const aim = point(field, cue.to, cue.hit ? (cue.execution ? 0.5 : enemy ? 0.57 : 0.5) : 0.95)
     const direction = aim.clone().sub(source).setY(0).normalize()
-    if (!cue.hit) aim.addScaledVector(direction, 1.1)
+    // Into whatever they're behind, or past them altogether.
+    const stopped = !cue.hit && cue.struck === 'cover'
+    if (stopped) aim.addScaledVector(direction, -0.55).y -= 0.5
+    else if (!cue.hit) aim.addScaledVector(direction, 1.1)
+    if (cue.struck === 'plate') struck = 'machine'
     const color = enemy ? 0xff5a28 : (weapons[id]?.color ?? 0x56deff)
     if (cue.attack === 'suppress') u = (u * 3) % 1
     puffs.begin()
@@ -391,7 +400,8 @@ export class Gunfire extends T.Group {
     const age = u - 0.46
     if (age >= 0) {
       const time = age * 1.35
-      const spray = (count: number, tint: number, speed: number, width: number, add: number, salt: number, forward: number, life: number) => {
+      const target = aim
+      const spray = (count: number, tint: number, speed: number, width: number, add: number, salt: number, forward: number, life: number, aim = target) => {
         for (let i = 0; i < count; i++) {
           const a = noise(seed + salt + i) * 6.283, k = speed * (0.35 + noise(seed + salt + i * 3))
           const flight = new T.Vector3(Math.cos(a) * k, 0.4 + k * 0.9 * noise(salt + i * 7), Math.sin(a) * k).addScaledVector(direction, forward * k)
@@ -445,10 +455,18 @@ export class Gunfire extends T.Group {
               size: 0.18 + age * 1.3, color: 0x17171a, alpha: 0.5 * clamp(1 - age / 0.52) * clamp(age * 30), mask: Mask.smoke, turn: i + age })
         }
       } else if (!melee && age < 0.4) {
-        spray(12, 0xffc070, 2.2, 0.018, 1, 60, -0.7, 0.24)
-        for (let i = 0; i < 5; i++)
+        spray(stopped ? 22 : 12, 0xffc070, 2.2, 0.018, 1, 60, -0.7, 0.24)
+        for (let i = 0; i < (stopped ? 11 : 5); i++)
           puffs.push({ at: aim.clone().addScaledVector(direction, -age * 0.4 * noise(i)).setY(aim.y + age * 0.3 * noise(i + 3)), size: 0.14 + age * 0.9,
             color: 0x77716a, alpha: 0.3 * clamp(1 - age / 0.4), mask: Mask.smoke, turn: i })
+      }
+      // Most of a crate, going everywhere.
+      if (cue.gone && age < 0.45) {
+        const crate = point(field, cue.behind!, 0.6)
+        spray(30, 0x5a4a36, 2.4, 0.05, 0, 300, 0.7, 0.42, crate)
+        for (let i = 0; i < 12; i++)
+          puffs.push({ at: crate.clone().add(new T.Vector3((noise(i) - 0.5) * 0.7, age * 0.5 * noise(i + 3) - 0.2, (noise(i + 8) - 0.5) * 0.7)), size: 0.2 + age * 2.2,
+            color: 0x77716a, alpha: 0.4 * clamp(1 - age / 0.45), mask: Mask.smoke, turn: i })
       }
     }
     puffs.end()
@@ -458,14 +476,23 @@ export class Gunfire extends T.Group {
 // What a fight leaves on the floor. Rebuilt from the deck state and the poses.
 export class Stains extends Particles {
   constructor() {
-    super(120, true)
+    super(200, true)
   }
-  paint(t: Tactical, poses: ReturnType<typeof pose>[], scars: Iterable<number> = []) {
+  paint(t: Tactical, poses: ReturnType<typeof pose>[], scars: Iterable<number> = [], brass: Iterable<[number, number]> = []) {
     this.begin()
     for (const p of scars)
       this.push({ at: point(t.field, p, 0.024), size: 2.7, color: 0x040302, alpha: 0.85, mask: Mask.scorch, turn: p * 1.7, flat: true })
     for (const p of t.field?.broken ?? [])
       this.push({ at: point(t.field, p, 0.026), size: 1.7, color: 0x050403, alpha: 0.72, mask: Mask.smoke, turn: p, flat: true })
+    // Splinters round the foot of anything that's taken a few.
+    for (const [p, n] of Object.entries(t.worn)) if (t.cover.includes(+p))
+      for (let i = 0; i < 1 + n; i++)
+        this.push({ at: point(t.field, +p, 0.022 + i * 0.001).add(new T.Vector3((noise(+p + i * 3) - 0.5) * 1.25, 0, (noise(+p * 3 + i) - 0.5) * 1.25)), size: 0.5, color: 0x0d0a07, alpha: 0.6, mask: Mask.splat, turn: +p + i * 2, flat: true })
+    // And brass, wherever anybody's stood and fired.
+    for (const [p, n] of brass) for (let i = 0; i < Math.min(6, n * 2); i++) {
+      const turn = noise(p * 5 + i) * 6.28, away = 0.3 + 0.25 * noise(p + i * 7)
+      this.push({ at: point(t.field, p, 0.03).add(new T.Vector3(Math.cos(turn) * away, 0, Math.sin(turn) * away)), size: 0.075, color: 0xd9a24a, alpha: 0.9, bright: 1.2, mask: Mask.glow, turn, flat: true })
+    }
     poses.forEach((p, i) => {
       if (!p.alive || p.fall <= 0.12) return
       const kind = flesh(t.units[i].body)

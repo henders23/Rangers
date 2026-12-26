@@ -1,0 +1,14 @@
+#testMeter {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  z-index: 60;
+  padding: 2px 8px 3px;
+  color: #ebdfc4;
+  background: #0d0d12d9;
+  font: 600 14px/1.1 'Barlow Condensed', sans-serif;
+  pointer-events: none;
+}
+#testMeter b { color: #91b86b; }
+#testMeter .fair { color: #f0b23a; }
+#testMeter .bad { color: #ff7a54; }

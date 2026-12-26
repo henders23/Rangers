@@ -1,7 +1,16 @@
+import { mustTake } from '../src/aims.ts'
+import { goesOn, onward } from '../src/onward.ts'
+import { canBrake, inLee, raked } from '../src/wagons.ts'
+import { canUsher, crowds, stopped, wayOut } from '../src/berth.ts'
+import { handovers } from '../src/finale.ts'
 import { begin } from '../src/wing.ts'
 import { aim, canDodge, evade, focus, gunOrder, locking, outcome, step, type Battle } from '../src/battle.ts'
-import { fieldCells, passable } from '../src/battlefield.ts'
-import { act, active, adrift, canOpen, canSecure, canStrike, chance, covered, distance, doorClosed, endTurn, living, moves, result, spotted, type Tactical } from '../src/tactics.ts'
+import { pairThreat } from '../src/spotting.ts'
+import { chasing, kitThreat } from '../src/crane.ts'
+import { blockers, mark, wanted } from '../src/tasks.ts'
+import { canShore } from '../src/rupture.ts'
+import { fieldCells, fieldWidth, passable } from '../src/battlefield.ts'
+import { act, canSuppress, pairOrder, promiseOrders, active, adrift, canAid, helper, canOpen, canBreak, canTake, canSecure, canStrike, chance, covered, distance, doorClosed, endTurn, living, moves, result, spotted, type Tactical } from '../src/tactics.ts'
 
 export function dice(seed: number) {
   let state = seed + 1
@@ -11,13 +20,25 @@ export function dice(seed: number) {
 export function walk(t: Tactical, goal: number) {
   const far = new Map([[goal, 0]])
   for (const [p, d] of far)
-    for (const q of [p - 1, p + 1, p - 16, p + 16])
+    for (const q of [p - 1, p + 1, p - fieldWidth, p + fieldWidth])
       if (fieldCells.includes(q) && distance(p, q, t.field) === 1 && passable(t.field, p, q) && !far.has(q) &&
         (!t.cover.includes(q) || doorClosed(t, q))) far.set(q, d + 1)
   return far
 }
+// Where a job that isn't a parcel or a switch wants somebody to be.
+function taskWay(t: Tactical) {
+  const k = t.task!, u = active(t), near = (list: number[]) => list.sort((a, b) => distance(u.pos, a, t.field) - distance(u.pos, b, t.field))[0]
+  const foe = near(living(t, true).filter((v) => !v.inbound).map((v) => v.pos))
+  if (k.kind === 'take') return mark(t)!.pos
+  if (k.spots.length) return near(k.spots.slice())
+  if (k.kind === 'hold') return distance(u.pos, t.objective, t.field) > 3 ? t.objective : blockers(t)[0]?.pos ?? u.pos
+  if (k.kind === 'walk' && !k.got) return t.objective
+  // Between the people and whoever's nearest to them, or whoever's left.
+  if (k.kind === 'walk') return near(living(t, true).filter((v) => !v.inbound && crowds(t).some((g) => distance(g.pos, v.pos, t.field) < 7)).map((v) => v.pos)) ?? foe ?? t.exit
+  return foe ?? near(t.units.filter((v) => v.inbound).map((v) => v.pos)) ?? t.exit
+}
 // A squad that knows its job and isn't clever about it: shoot what's there, stay near cover, get on.
-export function sortie(t: Tactical, random: () => number, rounds = 40) {
+export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork = false, kind: boolean | 'walk' = false, careful = false, stay = false) {
   while (!result(t) && t.round < rounds) {
     for (let guard = 0; guard < 40 && !result(t); guard++) {
       const free = t.units.filter((u) => !u.hostile && u.hp && u.ap)
@@ -25,23 +46,119 @@ export function sortie(t: Tactical, random: () => number, rounds = 40) {
       t.selected = t.units.indexOf(free.find((u) => u.id === t.carrier) ?? free[0])
       if (t.selected < 0) break
       const u = active(t), foes = living(t, true).filter((v) => !v.inbound && spotted(t, v.pos))
-      if (canSecure(t)) {
+      // Get them moving once there's a way through, and don't leave while they're walking.
+      if (kind === true && canUsher(t) && wayOut(t, t.crossing!.door)) {
+        act(t, 'usher', 0, random)
+        continue
+      }
+      const leaving = kind === true && t.crossing && t.recorder < 0 && t.round < 18 && crowds(t).some((g) => (wayOut(t, g.pos)?.length ?? 99) > 10)
+      if (kind === true && stopped(t)) {
+        const gun = foes.filter((v) => !v.suppressed && canSuppress(t, v) && crowds(t).some((g) => distance(v.pos, g.pos, t.field) <= 4))[0]
+        if (gun) {
+          act(t, 'suppress', t.units.indexOf(gun), random)
+          continue
+        }
+      }
+      // Last thing before the ship fires: get behind something, unless it's worth being hit for.
+      const bad = (p: number) => (careful && raked(t, p) ? (u.hp <= 4 ? 40 : 4) : 0)
+      if (careful && t.wagons && u.ap === 1 && !canSecure(t)) {
+        const far = walk(t, t.objective), cost = (p: number) => (far.get(p) ?? 99) + bad(p)
+        const best = moves(t, u).sort((a, b) => cost(a) - cost(b))[0]
+        if (raked(t, u.pos) && best !== undefined && cost(best) < cost(u.pos)) {
+          act(t, 'move', best, random)
+          continue
+        }
+        if (canBrake(t) && t.recorder < 0 && t.units.some((x) => x !== u && !x.hostile && x.hp && x.pos === t.objective && inLee(t, x.pos))) {
+          act(t, 'brake', 0, random)
+          continue
+        }
+      }
+      if (canSecure(t) && !leaving) {
         act(t, 'secure', 0, random)
         continue
       }
-      const target = foes.map((v) => [chance(t, u, v), v] as const).sort((a, b) => b[0] - a[0] || a[1].hp - b[1].hp)[0]
+      // In a chase, whoever's running comes first.
+      const first = (v: (typeof foes)[number], odds: number) => Number(teamwork && chasing(t) && v.role === 'Adjuster' && odds >= 40)
+      const target = foes.map((v) => [chance(t, u, v), v] as const).sort((a, b) => first(b[1], b[0]) - first(a[1], a[0]) || b[0] - a[0] || a[1].hp - b[1].hp)[0]
       const close = foes.find((v) => canStrike(t, v))
+      // Cuffs on whoever you came for, and a round into whatever you came to break.
+      const caught = t.task && t.units.findIndex((v) => wanted(t, v) && canTake(t, v))
+      if (caught !== undefined && caught >= 0) {
+        act(t, 'take', caught, random)
+        continue
+      }
+      const wreck = t.task?.kind === 'smash' ? t.task.spots.find((p) => canBreak(t, p)) : undefined
+      if (wreck !== undefined && !(target && target[0] >= 75)) {
+        act(t, 'break', wreck, random)
+        continue
+      }
+      // One of them goes to the call, if there's still time.
+      const runner = kind ? helper(t) : undefined
+      // Or goes as far as the door and gets on with the job, to see what opening it costs.
+      if (runner && kind === 'walk' && canAid(t)) {
+        t.side = undefined
+        continue
+      }
+      if (runner && canAid(t)) {
+        act(t, 'aid', 0, random)
+        continue
+      }
+      if (runner?.u === u && runner.round <= t.side!.by) {
+        const far = walk(t, t.side!.pos), here = far.get(u.pos) ?? 99
+        if (here <= 1) {
+          u.ap = 0
+          continue
+        }
+        const door = t.field!.doors.find((p) => doorClosed(t, p) && canOpen(t, p) && (far.get(p) ?? 99) < here)
+        const to = moves(t, u).filter((p) => (far.get(p) ?? 99) < here).sort((a, b) => far.get(a)! - far.get(b)!)[0]
+        if (to !== undefined || door !== undefined) {
+          act(t, to !== undefined ? 'move' : 'open', to ?? door, random)
+          continue
+        }
+      }
       const before = u.ap
-      if (close) act(t, 'melee', t.units.indexOf(close), random)
+      if (teamwork && canShore(t)) {
+        act(t, 'hold', 0, random)
+        continue
+      }
+      const duo = teamwork ? pairThreat(t) : undefined
+      if (duo && !duo.stopped && canSuppress(t, duo.eye)) {
+        act(t, 'suppress', t.units.indexOf(duo.eye), random)
+        continue
+      }
+      const crane = t.units.find((v) => v.role === 'Adjuster')
+      if (teamwork && crane && !crane.suppressed && ((kitThreat(t) && !kitThreat(t)!.stopped) || chasing(t)) && canSuppress(t, crane)) {
+        act(t, 'suppress', t.units.indexOf(crane), random)
+        continue
+      }
+      const promise = teamwork && promiseOrders(t).find(p => p.kind === 'lift' || (!p.partner.ap && foes.some(v => chance(t, p.partner, v) >= 45)))
+      if (promise) {
+        act(t, 'promise', promise.partner.id, random)
+        continue
+      }
+      const hand = teamwork && handovers(t, u, (a, b) => distance(a, b, t.field))[0]
+      if (hand) {
+        act(t, 'carry', hand.who.id, random)
+        continue
+      }
+      const combo = teamwork && pairOrder(t)
+      if (combo && (combo.name !== 'Lifeline' || living(t, false).some((x) => x.hp <= x.max - 4))) {
+        act(t, 'pair', 0, random)
+        if (combo.free) continue
+      } else if (teamwork && t.detail?.drum && t.round === 2 && !t.detail.used.includes('deck')) act(t, 'deck', 0, random)
+      else if (teamwork && t.detail?.barrage && foes.length && t.detail.reserve && t.detail.round !== t.round) {
+        act(t, 'salvo', 0, random)
+        continue
+      } else if (close) act(t, 'melee', t.units.indexOf(close), random)
       else if (target && target[0] >= (adrift(t) ? 30 : 40)) act(t, 'shoot', t.units.indexOf(target[1]), random)
       else if (u.role === 'Medic' && t.meds && t.medkit && t.units.some((x) => !x.hostile && x.hp && x.hp <= x.max - 5)) act(t, 'heal', 0, random)
       else {
-        const goal = t.raid === 'hunt' ? t.units.find((x) => x.leader)!.pos : t.extraction && t.carrier >= 0 ? t.exit : t.objective
+        const goal = t.task ? taskWay(t) : t.raid === 'hunt' ? t.units.find((x) => (chasing(t) ? x.role === 'Adjuster' : x.leader))!.pos : t.extraction && t.carrier >= 0 ? t.exit : t.objective
         const far = walk(t, goal), here = far.get(u.pos) ?? 99
         // Leave the carrier a clear run at the airlock.
         const door = t.field!.doors.find((p) => doorClosed(t, p) && canOpen(t, p) && (far.get(p) ?? 99) < here)
-        const to = moves(t, u).filter((p) => (far.get(p) ?? 99) < here && (goal !== t.exit || t.carrier === u.id || far.get(p)! > 1))
-          .sort((a, b) => far.get(a)! - Number(covered(t, a)) * 1.5 - (far.get(b)! - Number(covered(t, b)) * 1.5))[0]
+        const to = moves(t, u).filter((p) => (far.get(p) ?? 99) < here && (goal !== t.exit || t.slip || t.carrier === u.id || far.get(p)! > 1))
+          .sort((a, b) => far.get(a)! - Number(covered(t, a)) * 1.5 + (u.ap === 1 ? bad(a) : 0) - (far.get(b)! - Number(covered(t, b)) * 1.5 + (u.ap === 1 ? bad(b) : 0)))[0]
         const holding = t.extraction && t.carrier >= 0 && u.id !== t.carrier
         const carrier = t.units.find((x) => x.id === t.carrier && !x.hostile)
         const spots = moves(t, u)
@@ -55,6 +172,8 @@ export function sortie(t: Tactical, random: () => number, rounds = 40) {
     }
     if (!result(t)) endTurn(t, random)
   }
+  // On to the next deck, if there is one.
+  if (goesOn(t) && !stay) return sortie(Object.assign(t, onward(t)), random, rounds, teamwork, kind, careful)
   return result(t)
 }
 
@@ -64,7 +183,9 @@ export function duel(b: Battle, random: () => number) {
   for (let i = 0; i < 1200 && !outcome(b); i++) {
     if (!b.enemies[b.index].hp) focus(b, b.enemies.findIndex((e) => e.hp))
     const heavy = b.enemies[b.index].big
-    aim(b, heavy ? 0 : 2)
+    // Taking her alive wants all three stopped.
+    const left = mustTake(b) === b.index ? [0, 1, 2].find((i) => !b.enemies[b.index].rooms[i].out) ?? 0 : 2
+    aim(b, heavy ? 0 : left)
     for (let gun = 0; gun < 4; gun++) gunOrder(b, gun, false)
     if (canDodge(b) && b.enemies[locking(b)].timer < 3) evade(b)
     b.paused = false

@@ -24,7 +24,10 @@ test('every beat of every comic is short, has its art and is spoken by somebody 
   for (const names of Object.values(views)) names.forEach(drawn)
   for (const beat of [...thirtyTwo, ...Object.values(comics).flatMap((c) => typeof c.beats === 'function' ? [] : c.beats), ...second]) {
     const words = wordsOf(beat)
-    assert.ok(words.length <= 4 && words.every((w) => w.length <= 80), words.join(' / '))
+    // A page that goes up all at once can say more, but no one panel can.
+    const most = 'panels' in beat && beat.all ? Math.max(...beat.panels.map((p) => p.speech.length)) : words.length
+    assert.ok(most <= ('panels' in beat && beat.all ? 5 : 4) && words.every((w) => w.length <= 80), words.join(' / '))
+    if ('illustration' in beat && beat.illustration) drawn(beat.illustration)
     if ('panels' in beat) beat.panels.forEach((p) => drawn(p.art))
     else if ('caption' in beat) beat.picture && drawn(beat.picture)
     else {
@@ -49,4 +52,24 @@ test('jobs count their ships right', () => {
     assert.equal(job.enemies.length, 3)
     for (const line of [job.gist!, job.ask, job.briefing]) assert.match(line, n)
   }
+})
+
+test('the first Coyotes can be read in the opening or from Brack’s bunk', async () => {
+  const { firstCoyotes } = await import('../src/pages.ts')
+  const { newTale } = await import('../src/tale.ts')
+  const { quarters } = await import('../src/below.ts')
+  const { sceneAlt } = await import('../src/sceneArt.ts')
+  const at = thirtyTwo.indexOf(firstCoyotes[0])
+  assert.equal(at, 2)
+  assert.ok(thirtyTwo.length <= 10, 'ten pages before you’re in charge, and no more')
+  assert.deepEqual(thirtyTwo.slice(at, at + firstCoyotes.length), firstCoyotes)
+  for (const beat of firstCoyotes) {
+    assert.ok('caption' in beat && beat.picture && sceneAlt(beat.picture))
+    assert.ok(beat.lowLines && beat.lowLines < beat.caption.length)
+  }
+  // Two survivors, the fire, the lie, Hask, Grist to save Hask, and only then a ship nobody gave them.
+  assert.match(firstCoyotes.flatMap(wordsOf).join(' '), /Virilon Beta.*Two of us lived.*Commander Vance.*on fire.*Killed in action.*dying in a trench.*Hask.*broken Synth medic.*Grist.*Hask lived.*Nobody was going to give us one.*scrapyard.*Condemned.*Coyotes/)
+  const g = newTale()
+  assert.match(quarters(g, 0, String), /data-act="origins"/)
+  assert.doesNotMatch(quarters(g, 1, String), /data-act="origins"/)
 })

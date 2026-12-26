@@ -2,6 +2,7 @@ import type { Battle, Vessel } from './battle.ts'
 import { advance, flightTime, newDuel, stations, type Duel, type Event, type System } from './duel/combat.ts'
 import type { Scar } from './duel/hull.ts'
 import type { Look } from './duel/pictures.ts'
+import { mustTake, wanted } from './aims.ts'
 
 // Fights with more than two ships in them. Everybody fights one ship at a time:
 // Kestrel 9 has the full gunnery console, and each friend runs a duel of her own
@@ -55,7 +56,8 @@ export function join(b: Battle, friends: Friend[], gentle = false) {
     return { ...f, foe: kestrel, d, events: [], scars: [], relief: reliefTime }
   })
   // Sensible enough to press the button straight away: you take the first, they take the rest.
-  b.wing.forEach((a, n) => { if (b.enemies[n + 1]) a.foe = n + 1 })
+  const rest = b.queue.filter((i) => i !== b.index)
+  b.wing.forEach((a, n) => { a.foe = rest[n] ?? kestrel })
 }
 export const foeOf = (b: Battle, ship: number) => ship === kestrel ? b.index : b.wing[ship]?.foe ?? kestrel
 export const holder = (b: Battle, foe: number) =>
@@ -68,7 +70,7 @@ export const waiting = (b: Battle) =>
 export function send(b: Battle, ship: number, foe: number) {
   if (!b.deploying || !b.enemies[foe] || (ship !== kestrel && !b.wing[ship])) return
   const mine = foeOf(b, ship)
-  if (mine === foe) return
+  if (mine === foe || (ship === kestrel ? b.index : foe) === mustTake(b)) return
   const other = b.wing.findIndex((a) => a.foe === foe)
   if (other >= 0) b.wing[other].foe = mine
   // Kestrel 9 always has somebody in front of her.
@@ -108,7 +110,7 @@ function ready(e: Vessel) {
 }
 // Kestrel 9's opponent has gone. The next one's whoever is waiting, or else whoever a friend is busy with.
 export function relieve(b: Battle) {
-  const next = waiting(b)[0]
+  const queue = waiting(b), next = queue.find((i) => wanted(b, i)) ?? queue[0]
   if (next !== undefined) return take(b, next)
   const friend = b.wing.find((a) => a.foe >= 0 && afloat(a) && b.enemies[a.foe].hp > 0)
   if (!friend) return

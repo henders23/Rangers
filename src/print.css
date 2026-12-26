@@ -29,6 +29,10 @@
     inset 0 0 0 9px var(--ink);
   background: radial-gradient(#120a0b21 0.7px, transparent 1px) 0 0/3px 3px;
 }
+/* The deck is a picture, and it's sharper without the dots. */
+#ui:has(.board):after {
+  background: none;
+}
 #ui:has(.encounter):after {
   display: none;
 }

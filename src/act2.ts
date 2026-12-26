@@ -1,3 +1,4 @@
+import { sceneAlt } from './sceneArt.ts'
 import { cuts, drawn, focus, note, pane, say, scene, wire, type Beat } from './pages.ts'
 
 // The comics for Missions 4 to 6. missions.ts says when each one plays.
@@ -24,12 +25,12 @@ export const lockdown: Beat[] = [
       say(834, 47, 440, 'Brack, get everybody back to the ship.', [977, 227]),
       say(1210, 143, 340, 'Don’t run. Actually, run.')),
   ]),
-  scene('lockdown', 'Dock doors slam down behind Major Pell and a rank of Directorate soldiers.',
-    say(430, 60, 520, 'This port is closed, by order of the Directorate!', [1020, 235])),
+  scene('lockdown', sceneAlt('lockdown'),
+    say(430, 60, 520, 'This port is closed, by order of the Directorate!', [1380, 255])),
   ...drawn([
-    pane('standoff', 'A wet dock at night. Major Pell and a rank of soldiers face Brack and his crew.', cuts.zigzag[0],
-      say(235, 37, 350, 'Captain Brack. I’d like Commander Vance’s slate, please.', [212, 133]),
-      say(650, 63, 200, 'Never met him.', [643, 133])),
+    pane('standoff', sceneAlt('standoff'), cuts.zigzag[0],
+      say(322, 37, 275, 'Captain Brack. I’d like Commander Vance’s slate, please.', [205, 161]),
+      say(650, 283, 200, 'Never met him.', [605, 126])),
     pane('pell', 'Pell smiles and pulls his glove straight.', cuts.zigzag[1],
       say(1202, 37, 190, 'He spoke of you very warmly.', [1180, 173])),
     pane('yale', 'Yale stands in front of a steel door with a rifle. Everybody has stopped dead.', cuts.zigzag[2],
@@ -45,10 +46,10 @@ export const signed: Beat[] = [
     say(150, 45, 420, 'Your lot did Redline-9!', [490, 225]),
     say(1120, 60, 280, 'Your lot did!', [1095, 220])),
   ...drawn([
-    pane('finger', 'AX-4 holds up one finger between two halves of an angry crew.', cuts.bigRight[0],
-      say(160, 35, 340, 'The file supports both of you.', [331, 106])),
-    pane('reading', 'Juno reads from the slate. The crew stand round her.', cuts.bigRight[1],
-      say(220, 472, 215, 'Vance knew about the black ships.', [312, 601]),
+    pane('finger', sceneAlt('finger'), cuts.bigRight[0],
+      say(315, 46, 300, 'The file supports both of you.', [224, 128])),
+    pane('reading', sceneAlt('reading'), cuts.bigRight[1],
+      say(40, 487, 230, 'Vance knew about the black ships.', [414, 645]),
       say(130, 800, 430, 'Somebody reported them eleven years ago, and he buried it.')),
     pane('order', 'An old signal order with a signature at the bottom.', cuts.bigRight[2],
       note(683, 43, 520, 'All vessels will disregard Post Forty.'),
@@ -67,14 +68,14 @@ export const signed: Beat[] = [
 
 // Mission 5, on the way in.
 export const convoy = (told: 'truth' | 'buried'): Beat[] => [
-  focus('50% 15%', scene('chart', 'AX-4 points at a line of ships on the chart table. Juno, Psalm and Sira look on.',
-    say(60, 53, 470, 'A Synth convoy is carrying black glass to the front line.', [417, 203]),
+  focus('50% 15%', scene('chart', sceneAlt('chart'),
+    say(55, 322, 425, 'A Synth convoy is carrying black glass to the front line.', [615, 205]),
     say(70, 713, 440, 'It is not in their books. I know their books.'))),
   told === 'truth'
-    ? focus('50% 10%', scene('kit', 'Moth straps on his armour and looks up at Brack, who is loading a rifle.',
-      say(60, 63, 520, 'Is that what Vance was hiding?', [285, 347]),
-      say(750, 83, 230, 'Some of it.', [1166, 254]),
-      say(80, 713, 470, 'Right. Let’s go and get it, then.', [355, 659])))
+    ? focus('50% 10%', scene('kit', sceneAlt('kit'),
+      say(298, 46, 505, 'Is that what Vance was hiding?', [112, 136]),
+      say(1260, 456, 230, 'Some of it.', [1265, 301]),
+      say(80, 713, 470, 'Right. Let’s go and get it, then.', [122, 183])))
     : scene('cleaning', 'Moth and Brack clean rifles. Moth is smiling. Brack isn’t.',
       say(980, 53, 520, 'So what’s the bounty on this one?', [1361, 169]),
       say(580, 113, 150, 'Big.', [542, 210]),
@@ -142,11 +143,11 @@ export const cost: Beat[] = [
       wire(44, 43, 330, 'You made them look up. That was unkind.'),
       wire(410, 43, 350, 'You don’t ask a field if it’s ready, Captain.'),
       wire(200, 780, 420, 'I’d like you to see what it costs.')),
-    pane('beacon', 'Sira has jumped up from the controls. Juno has a hand over her mouth.', cuts.pair[1],
-      say(834, 43, 470, 'That’s Halfway’s beacon. Why’s he showing us Halfway?', [1220, 151])),
+    pane('beacon', sceneAlt('beacon'), cuts.pair[1],
+      say(1100, 730, 452, 'That’s Halfway’s beacon. Why’s he showing us Halfway?', [1165, 378])),
   ]),
   { picture: 'halfway-gone', caption: [] },
-  focus('50% 30%', scene('faces', 'The crew at the window, lit by a fire a long way off.',
+  focus('50% 30%', scene('faces', sceneAlt('faces'),
     wire(60, 63, 420, 'There. I did ask you to stop.'))),
   { picture: 'cake', caption: [] },
   scene('slice', 'Sira and Moth sit in the mess and eat the last of the cake.',

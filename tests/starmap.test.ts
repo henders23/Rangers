@@ -103,6 +103,9 @@ test('running needs fuel, and fighting pays, and losing never strands you', () =
     assert.ok(canGo(f, ambush))
     comeHome(f, ambush, won, { battle: fight(f, ambush) })
     assert.equal(f.credits, won ? 1150 : 1000 - toll)
+    assert.match(aboard(f, start(), 0, tools), won ? /Fight won/ : /Fight lost/)
+    assert.ok(reload(f)?.tale!.report)
+    delete f.tale!.report
     assert.match(aboard(f, start(), 0, tools), /Fly on/)
     assert.ok(reload(f)?.tale)
     delete f.tale!.news

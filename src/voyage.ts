@@ -1,5 +1,6 @@
 import { maxHull, upgrades, type Campaign, type Upgrade } from './campaign.ts'
 import { equip, equipment, kit } from './roster.ts'
+import { courier } from './crane.ts'
 import { fitShip, jobs, refit, sideJob, type Tale } from './tale.ts'
 import { ahead, drawn, jobAt, missionAt, routes, worlds } from './starmap.ts'
 
@@ -103,7 +104,7 @@ export const nearestFuel = (t: Tale, from = t.at) => near(t, from, drawn(t).filt
 export const goal = (t: Tale) => missionAt[ahead(t)]
 export const workAt = (g: Campaign, id: string) => jobs(g).filter((j) => jobPlace(g.tale!, j.id) === id)
 // The odd job for when you're broke turns up wherever you are, so nobody's ever stuck.
-export const jobPlace = (t: Tale, id: string) => (id === 'tale-haul' ? t.at : jobAt[id])
+export const jobPlace = (t: Tale, id: string) => (id === 'tale-haul' || id === courier ? t.at : jobAt[id])
 export const nearestWork = (g: Campaign, from: string) => near(g.tale!, from, [...new Set([goal(g.tale!), ...jobs(g).map((j) => jobPlace(g.tale!, j.id))])].filter((id) => id && id !== from))
 export const isHere = (t: Tale, id: string) => !!sideJob(id) && jobPlace(t, id) === t.at
 

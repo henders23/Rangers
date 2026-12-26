@@ -1,4 +1,4 @@
-import { choices, injuries, trainingDefaults, validTraining } from './training.ts'
+import { choices, injuries, trainingDefaults, validTraining, learnt, wayAt } from './training.ts'
 import type { Campaign } from './campaign.ts'
 import type { Tactical } from './tactics.ts'
 import { uses } from './signature.ts'
@@ -141,9 +141,9 @@ export const kit = [
 export const equipment = { gear: [0, 1, 3, 6], weapon: [0, 2, 4, 5] }
 export const ranks = [
   { name: 'Rookie', xp: 0 },
-  { name: 'Corporal', xp: 40 },
-  { name: 'Sergeant', xp: 100 },
-  { name: 'Lieutenant', xp: 180 },
+  { name: 'Corporal', xp: 30 },
+  { name: 'Sergeant', xp: 75 },
+  { name: 'Lieutenant', xp: 140 },
   { name: 'Second', xp: 300 },
 ]
 
@@ -203,25 +203,32 @@ export function stats(r: Roster, id: number, kits: boolean) {
     visor: m.visor,
     helmet: m.helmet,
     path: m.path.slice(),
+    way: m.way,
     hp: p.hp + (kits ? 2 : 0) + (m.gear === 1 ? 3 : m.gear === 6 ? 5 : 0) + level +
       2 * Number(m.path.includes('survivor')) - m.scars,
     speed: 3 + Number(p.role === 'Scout' || p.role === 'Duelist') - Number(p.role === 'Loader') + Number(m.gear === 3) - Number(m.gear === 6) +
       trained('Scout') + Number(m.path.includes('mobility')) - Number(m.injury === 1),
     accuracy: (p.role === 'Marksman' ? 15 : 0) + (m.weapon === 2 ? 8 : m.weapon === 4 ? -10 : 0) +
       level * 4 + trained('Marksman') * 10 + 12 * Number(m.path.includes('targeting')) - 10 * Number(m.injury === 2),
-    power: 4 + Number(p.role === 'Gunner') + Number(level === 3) + Number(m.weapon === 4) + trained('Gunner'),
+    power: 4 + Number(p.role === 'Gunner') + Number(level === 3) + Number(m.path.includes('sharp')) + Number(m.weapon === 4) + trained('Gunner'),
     range: (p.role === 'Marksman' ? 9 : p.role === 'Duelist' ? 5 : 6) + Number(m.weapon === 5),
   }
 }
 export function train(g: Campaign, id: number, option: number) {
   const m = g.roster.members[id]
-  if (!m?.hired || m.path.length >= Math.min(3, rank(m)) || ![0, 1].includes(option)) return
+  if (!m?.hired || m.path.length >= learnt(m.rank, m.xp) || ![0, 1].includes(option)) return
   const skill = choices(m.path, m.path.length)[option]
   if (skill) m.path.push(skill)
 }
 export function retrain(g: Campaign, id: number) {
   const m = g.roster.members[id]
-  if (m?.hired) m.path = []
+  if (m?.hired) Object.assign(m, { path: [], way: 0 })
+}
+// How they like to work. It doesn't wait for a stripe.
+export const unset = (m: Member) => !m.way && m.xp >= wayAt
+export function settle(g: Campaign, id: number, way: number) {
+  const m = g.roster.members[id]
+  if (m?.hired && unset(m) && [1, 2].includes(way)) m.way = way
 }
 export function equip(g: Campaign, id: number, item: number,
   slot: keyof typeof equipment = item && equipment.weapon.includes(item) ? 'weapon' : 'gear', price = kit[item]?.cost) {
@@ -241,11 +248,12 @@ export const swap = 150
 export function settleSquad(g: Campaign, t: Tactical, success: boolean) {
   if (t.drill || t.settled) return []
   t.settled = true
-  const lines: { id: number; text: string; kills: number; hurt: string; rank: string; xp: number; medal: string }[] = []
+  const lines: { id: number; text: string; kills: number; hurt: string; rank: string; xp: number; medal: string; wound: number }[] = []
   for (const u of t.units.filter((unit) => !unit.hostile)) {
     const m = g.roster.members[u.id]
     const before = eligible(m), decorated = medals(m).length
-    const earned = success ? 20 + u.kills * 5 + u.support * 4 : 0
+    // You learn something from losing, but only if you were doing something at the time.
+    const earned = success ? 20 + u.kills * 5 + u.support * 4 : Math.min(10, Math.max(0, u.kills - 1) * 5)
     m.missions++
     m.kills += u.kills
     m.xp += earned
@@ -273,7 +281,7 @@ export function settleSquad(g: Campaign, t: Tactical, success: boolean) {
       (promoted ? ' · Due for promotion to ' + ranks[m.rank + 1].name : '') +
       (days ? ' · ' + injuries[days][0] + ' · Leave ' + (traded ? 5 : days) + 'd' + (traded ? ' · Traded back −' + swap + ' CR' : '') : '')
     if (traded && g.hard) g.log.unshift('Day ' + (g.day + 1) + '  /  ' + u.name + ' came back with a permanent injury.')
-    lines.push({ id: u.id, text: line, kills: u.kills, hurt: days ? injuries[days][0] + ' · ' + (traded ? '5 days' : days === 1 ? '1 day' : days + ' days') + ' off' + (traded ? ' · Traded back for ' + swap + ' CR' : '') : '', rank: promoted ? ranks[m.rank + 1].name : '', xp: earned, medal })
+    lines.push({ id: u.id, text: line, kills: u.kills, hurt: days ? injuries[days][0] + ' · ' + (traded ? '5 days' : days === 1 ? '1 day' : days + ' days') + ' off' + (traded ? ' · Traded back for ' + swap + ' CR' : '') : '', rank: promoted ? ranks[m.rank + 1].name : '', xp: earned, medal, wound: days })
     if (days || promoted) g.log.unshift('Day ' + (g.day + 1) + '  /  ' + line)
   }
   return lines
@@ -295,6 +303,8 @@ export function migrateRoster(r: Roster) {
 function migrateTraining(r: Roster) {
   // Permanent injuries came later than the rest of the medical record.
   if (r.members.every((m) => m && Object.hasOwn(m, 'wounds') && !Object.hasOwn(m, 'scars'))) for (const m of r.members) m.scars = 0
+  // And how they like to work came later still.
+  if (r.members.every((m) => m && Object.hasOwn(m, 'wounds') && !Object.hasOwn(m, 'way'))) for (const m of r.members) m.way = 0
   const keys = Object.keys(trainingDefaults())
   // Older checkpoints have none of the new fields. Reject partial records.
   if (r.members.some((m) => !m || keys.some((key) => Object.hasOwn(m, key)))) return
@@ -324,7 +334,7 @@ export function validRoster(r: Roster) {
         m.rank <= eligible(m) && (m.duty === '' || Object.hasOwn(duties, m.duty)) &&
         Array.isArray(m.owned) &&
         m.owned.includes(0) &&
-        validTraining(m, Math.min(3, rank(m))) &&
+        validTraining(m, learnt(m.rank, m.xp)) &&
         equipment.gear.includes(m.gear) && equipment.weapon.includes(m.weapon) &&
         m.owned.includes(m.gear) && m.owned.includes(m.weapon) &&
         m.owned.every((k) => nat(k) && !!kit[k]),

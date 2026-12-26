@@ -1,3 +1,4 @@
+import { sceneAlt } from './sceneArt.ts'
 import type { Mission } from './campaign.ts'
 import type { Line, Scene } from './mess.ts'
 import type { StoryPlan } from './operations.ts'
@@ -40,14 +41,14 @@ export const chapters: Record<number, Chapter> = {
   1: {
     title: 'The Dead-Zone Contract', gist: '', first: 'tale-ambush', second: 'tale-hull',
     council: 'Scavengers got there first. There’s two of them. How do we do this?',
-    picture: 'scene-convoy', plans: ['cold', 'drum', 'plain'],
-    gap: { name: 'The wreck', title: 'The flagship', picture: 'scene-witness', go: 'Take the squad across', text: 'The black box is in the front half, up the stairs. In, box, out. Don’t lick anything.', tip: 'Gravity goes every second round. Everybody moves <b>2 further</b> and loses <b>15 aim</b>.' },
+    picture: 'dead-convoy', plans: ['cold', 'drum', 'plain'],
+    gap: { name: 'The wreck', title: 'The flagship', picture: 'flagship', go: 'Take the squad across', text: 'The black box is in the front half, over the gap and up the stairs. In, box, out. Don’t lick anything.', tip: 'Gravity goes every second round. Everybody moves <b>2 further</b> and loses <b>15 aim</b>.' },
   },
   2: {
     title: 'Aftermath at Redline-9', gist: 'Somebody’s calling on an old Directorate code.', first: 'tale-field', second: 'tale-prow',
     council: 'The beacon’s in half a frigate. There are two Krell ships picking over it.',
-    picture: 'scene-convoy', plans: ['greet', 'mines', 'move'],
-    gap: { name: 'The frigate', title: 'Half a frigate', picture: 'scene-frigate', go: 'Take the squad across', text: 'The beacon’s upstairs. The Krell are already inside.' },
+    picture: 'minefield', plans: ['greet', 'mines', 'move'],
+    gap: { name: 'The frigate', title: 'Half a frigate', picture: 'scene-frigate', go: 'Take the squad across', text: 'The beacon’s behind a bolted door, up in the bow. The Krell are already inside.' },
     hard: { name: 'Ninety seconds', title: 'Ninety seconds', picture: 'scene-rescue', text: 'You’ve got the slate. There’s a door, and nine people behind it.', plea: [Teller, 'I can hear them knocking, Captain.'] },
   },
   3: {
@@ -71,9 +72,9 @@ export const comics: Record<string, { mission: number; step: string; button: str
           note(38, 41, 180, 'Redline-9.'),
           note(38, 91, 260, 'Four days after.'),
           note(38, 141, 330, 'Directorate against Krell. Ten thousand dead.'))),
-        pane('graves', 'Sira turns round at the controls. Hask leans beside her. Dead ships fill the window.', cuts.bigLeft[1],
-          say(1347, 37, 215, 'I can’t tell who won.', [1368, 189]),
-          say(1157, 353, 330, 'I can. Nobody came back for them.', [1196, 177])),
+        pane('graves', sceneAlt('graves'), cuts.bigLeft[1],
+          say(1347, 37, 215, 'I can’t tell who won.', [1250, 245]),
+          say(1157, 353, 330, 'I can. Nobody came back for them.', [1134, 171])),
         pane('deskbrack', 'Juno looks round from her radio. Brack stands frozen in the doorway behind her.', cuts.bigLeft[2],
           say(971, 474, 350, 'There’s a beacon under all this. It’s an old Directorate code.', [1205, 580]),
           say(971, 750, 270, 'Brack, have you ever seen this one?'),
@@ -86,13 +87,13 @@ export const comics: Record<string, { mission: number; step: string; button: str
     beats: [
       scene('vance', 'Vance lies pinned in his captain’s chair, holding a slate. Brack kneels beside him.',
         { at: [60, 800], width: 300, text: 'Commander Vance', kind: 'label' },
-        say(60, 45, 620, 'Brack? What are you doing here on my boat? Did they send you?', [530, 335]),
-        say(1150, 60, 400, 'No one sent me.', [1050, 330])),
+        say(60, 45, 620, 'Brack? Who the hell sent you back?', [530, 335]),
+        say(1150, 60, 400, 'Nobody, sir. I came anyway.', [1050, 330])),
       ...drawn([
         pane('scrap', 'Vance’s face, close, with a crooked smile.', cuts.zagzig[0],
           say(425, 37, 206, 'Kestrel 9… I swear I signed the order to scrap her six years ago.', [444, 289])),
-        focus('50% 30%', pane('fire', 'Years ago. A younger Vance drags an unconscious soldier out of a burning corridor.', cuts.zagzig[1],
-          note(677, 37, 390, 'You remember me dragging your ass out of that fire on Virilon Beta?'))),
+        focus('50% 30%', pane('fire', 'Years ago. A grey-haired Vance drags a wounded soldier out of a burning corridor.', cuts.zagzig[1],
+          note(677, 37, 390, 'I got you out of that fire. I thought I’d got you out of the war.'))),
         focus('50% 20%', pane('watchers', 'Brack kneels by the chair on the ruined bridge. Teller and Grist wait in the doorway.', cuts.zagzig[2],
           say(350, 474, 420, 'It’s too late for me now, Brack, but there’s something I need you to do…', [304, 726]))),
         pane('handover', 'Vance holds a glowing slate out to Brack.', cuts.zagzig[3],
@@ -121,8 +122,8 @@ export const comics: Record<string, { mission: number; step: string; button: str
         say(420, 60, 480, 'They’d just poured the tea.', [400, 290])),
       { picture: 'post40', caption: ['Listening Post 40.'] },
       ...drawn([
-        pane('radio', 'Brack stands by an old radio with its call light still blinking. Hask watches him.', cuts.bigRight[0],
-          say(34, 37, 250, 'You know this place.', [109, 148])),
+        pane('radio', sceneAlt('radio'), cuts.bigRight[0],
+          say(360, 48, 245, 'You know this place.', [211, 205])),
         pane('picket', 'Eleven years ago. A gloved hand switches off the radio. Young Brack looks up at the officer.', cuts.bigRight[1],
           note(34, 750, 440, 'I was on a picket ship, eleven years back. They called us for help.'),
           note(270, 826, 350, 'We were told to leave it.')),
@@ -135,11 +136,11 @@ export const comics: Record<string, { mission: number; step: string; button: str
   tape: {
     mission: 3, step: 'breach', button: 'Back to the ship',
     beats: [
-      scene('glass', 'Teller and Grist look at something made from three soldiers and black glass.',
-        say(60, 60, 440, 'That’s three people.', [330, 340]),
+      scene('glass', sceneAlt('glass'),
+        say(60, 60, 440, 'That’s three people.', [225, 482]),
         say(60, 700, 480, 'It’s this black glass. It’s grown right through them.'),
-        say(700, 45, 560, 'It is one now. I do not know how to count it.', [1200, 250])),
-      focus('50% 20%', scene('tape', 'The crew lean in round the mess table to hear an old tape recorder.',
+        say(700, 45, 560, 'It is one now. I do not know how to count it.', [1520, 350])),
+      focus('50% 20%', scene('tape', sceneAlt('tape'),
         wire(50, 643, 640, 'Whenever one side starts to win, something stops it. Every time.'),
         wire(50, 753, 520, 'We’ve checked. Is anybody getting this?'))),
       scene('nostars', 'Sira and Brack look out at a long black shape with no stars in it.',
@@ -272,7 +273,7 @@ export const moreJobs: Record<string, Job> = {
     ...base, id: 'tale-letters', title: 'Dead Letters', location: 'Mail ship, adrift', reward: 450, who: Juno, kind: 'Paid work', art: 'scene-ledger',
     gist: 'Fetch eleven years of post off a dead mail ship.',
     ask: 'There’s a mail ship adrift. Eleven years of post. Halfway pays by the sack.',
-    briefing: 'Carry the sack back to the green airlock.',
+    briefing: 'Three sacks. Pick them up in any order.',
     minds: [Hask, 'Nobody has written to me there. I am only saying so now.'], gain: 'Money.',
     report: 'Halfway’s post office has one window. It’s never had a queue before.',
     thanks: 'One of them’s for you, Captain. It’s a library fine.',
@@ -290,7 +291,7 @@ export const moreJobs: Record<string, Job> = {
   'tale-claim': {
     ...base, id: 'tale-claim', title: 'Finders, Keepers', location: 'Off Redline-9', reward: 500, enemies: ['alien', 'raider'], looks: ['krell-blood-fang', undefined],
     who: Dutch, kind: 'Paid work', art: 'scene-prize',
-    gist: 'Two pickers want your salvage from the frigate.',
+    gist: 'A Krell picker wants your salvage. He’s brought a friend.',
     ask: 'Two pickers say that salvage was theirs. They’ve come to collect it.',
     briefing: 'Two pickers. One Krell, one not particular.',
     minds: [Teller, 'They’re not the ones we left there, Dutch.'], gain: 'Money.',
@@ -309,6 +310,7 @@ export const moreJobs: Record<string, Job> = {
   'tale-ring': {
     ...base, id: 'tale-ring', title: 'Second Place', location: 'A regimental ring', reward: 250, who: Ossa, joins: Ossa, kind: 'Ossa asks', art: 'scene-bounty',
     gist: 'Ossa’s old regiment has a new champion. Beat him.',
+    briefing: 'Hurt him until he kneels, then cuff him. The bout ends after round eight.',
     ask: 'He is telling people that he beat me. I am not allowed in the ring. You are.',
     minds: [Dutch, 'Did he beat you, love?'], gain: '',
     thanks: 'He now says that he did not beat me. May I have a locker?',
@@ -358,7 +360,7 @@ export const aftermath: Record<string, Told> = {
   ...later.aftermath,
   ...third.aftermath,
   ...fourth.aftermath,
-  stayed: { title: 'Nine', picture: 'scene-errand', text: 'All nine of them got out. Kestrel 9’s missing some plating.',
+  stayed: { title: 'Nine', picture: 'nine-out', text: 'All nine of them got out. Kestrel 9’s missing some plating.',
     lines: [[Teller, 'Nine. I’ve counted them twice. It’s a good number.'], [Hask, 'One of them is Krell. Sarro bet Vance ten credits that you would not stay.']] },
   left: { title: 'Clear', picture: 'scene-line', text: 'You were away with ten seconds to spare.',
     lines: [[Grist, 'I have written nine in the book. I do not have their names.'], [Brack, 'We got what he died for.']] },
@@ -369,7 +371,7 @@ export const setbacks: Record<string, Told> = {
   ...later.setbacks,
   ...third.setbacks,
   ...fourth.setbacks,
-  'tale-field': { title: 'That went badly', picture: 'scene-convoy', text: 'Munoz put the fires out behind a dead cruiser. They’re still there.', lines: [[Sira, 'I’ve found all the mines, anyway.']] },
+  'tale-field': { title: 'That went badly', picture: 'minefield', text: 'Munoz put the fires out behind a dead cruiser. They’re still there.', lines: [[Sira, 'I’ve found all the mines, anyway.']] },
   'tale-prow': { title: 'That went badly', picture: 'scene-frigate', text: 'Everybody got back. The beacon’s still going.', lines: [[Brack, 'Somebody’s still pressing that button. We’re going back.']] },
   'tale-post': { title: 'That went badly', picture: 'scene-signal', text: 'Everybody’s up the ladder. Nothing followed you.', lines: [[Teller, 'They don’t bleed. I looked. I wish I hadn’t.']] },
   'tale-chase': { title: 'That went badly', picture: 'scene-scout', text: 'Sira hid you in the pulsar’s shadow. It’s still out there.', lines: [[Sira, 'It isn’t looking for us. It’s waiting for us.']] },
@@ -389,6 +391,13 @@ export const decisions: Record<number, Decision> = {
   ...fourth.decisions,
 }
 
+// Only these choices have an unambiguous illustration. Rescue totals vary,
+// so Redline keeps its separate check against the number who got out.
+const illustratedDecisions = new Set(['buried', 'leaked', 'sold', 'cleared', 'covered', 'pushed'])
+export function decisionArt(id: string) {
+  if (illustratedDecisions.has(id)) return aftermath[id].picture
+}
+
 // What gets said in the mess in each gap, in the order they'll say it.
 export type Gap = { order: (string | number)[]; done: Record<number, string>; scenes: Record<string, (t: Tale) => Scene> }
 export const talks: Record<number, Gap> = {
@@ -398,8 +407,8 @@ export const talks: Record<number, Gap> = {
   2: {
     order: ['supper', Juno, Ossa, Dutch, Hask], done: { [Hask]: 'tale-vow', [Ossa]: 'tale-ring' },
     scenes: {
-      supper: ({ choice }) => choice === 'stayed' ? {
-        lines: [[Moth, 'There’s nine more for supper. We’ve run out of chairs.'], [Dutch, 'Sit on the floor, love. It’s good for you.'], [Hask, 'Sarro has asked who is in charge of the salt.']],
+      supper: ({ choice, watch }) => choice === 'stayed' ? {
+        lines: [[Moth, watch?.rescued&&watch.rescued<9?'There are '+watch.rescued+' more for supper.':'There’s nine more for supper. We’ve run out of chairs.'], [Dutch, 'Sit on the floor, love. It’s good for you.'], [Hask, 'Sarro has asked who is in charge of the salt.']],
         replies: [
           { say: 'They can have my chair.', back: [[Moth, 'It’s got tape on it.']] },
           { say: 'They’re off at Halfway.', back: [[Teller, 'Some of them can’t walk yet, Captain.']] },

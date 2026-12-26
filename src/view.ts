@@ -1,10 +1,13 @@
-import { heightAt } from './battlefield.ts'
+import { fieldHeight, fieldWidth, fitField, heightAt } from './battlefield.ts'
+import { Bloom, Finish } from './finish.ts'
+import { onKit } from './kit.ts'
 import { Closeup, inset, type Panel } from './closeup.ts'
-import { weapons } from './soldierMotion.ts'
+import { rigId } from './opposition.ts'
 import { Gunfire, ActionCamera } from './actionCamera.ts'
 import { TacticalCamera } from './tacticalCamera.ts'
 import { luminous } from './effects.ts'
-import { haze, Weather } from './weather.ts'
+import { countryOf, type Country } from './country.ts'
+import { Weather } from './weather.ts'
 import { flesh, type Flash } from './particles.ts'
 import * as T from 'three'
 import { BridgeInk } from './bridgeInk.ts'
@@ -17,6 +20,7 @@ import { focus, stain } from './surfaces.ts'
 import { Interior, type DeckStyle } from './interior.ts'
 import { tileX, tileZ } from './playback.ts'
 import { armour } from './hull.ts'
+import { verdict } from './impact.ts'
 
 const canvas = document.querySelector('canvas')!
 function createRenderer() {
@@ -34,6 +38,11 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6))
 const scene = new T.Scene()
 const perspective = new T.PerspectiveCamera(34, 1, 0.01, 100)
 export const deckCamera = new TacticalCamera()
+// What's doing the drawing, for the test report.
+export function graphics() {
+  const gl = renderer.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info')
+  return String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER))
+}
 
 const weather = new Weather()
 const stage = new T.Group()
@@ -75,7 +84,8 @@ const rim = new T.PointLight(0x9fd4ff, 0, 7, 1.5)
 deckLights.add(rim)
 deckLights.add(bounce)
 function lampAt(flash?: Flash) {
-  flashLamp.intensity = flash?.power ?? 0
+  // On film the lens is close enough for it to bleach somebody's face.
+  flashLamp.intensity = (flash?.power ?? 0) * (focus.dim.value ? 0.4 : 1)
   if (flash?.power) {
     flashLamp.position.copy(flash.at)
     flashLamp.color.setHex(flash.color)
@@ -101,35 +111,37 @@ function workshop() {
 }
 let reflections: T.Texture | undefined
 // Combat is lit like film stock. Space scenes keep their original exposure.
-function grade(next: 'space' | 'board' | 'film', outdoors = false, terrain = -1) {
+function grade(next: 'space' | 'board' | 'film', land?: Country) {
   const deck = next !== 'space' && !lightMode
   renderer.toneMapping = deck ? T.ACESFilmicToneMapping : T.NoToneMapping
   renderer.toneMappingExposure = next === 'film' ? 1.75 : 1.4
   if (!lightMode) reflections ??= workshop()
   scene.environment = lightMode ? null : reflections!
-  scene.environmentIntensity = next === 'film' ? 0.62 : next === 'space' ? 0.7 : 0.55
+  scene.environmentIntensity = next === 'film' ? 0.62 : next === 'space' ? 0.7 : 0.42
   const film = next === 'film'
-  sky.intensity = deck ? (film ? 2.1 : 1) : 1.85
+  sky.intensity = deck ? (film ? 1.5 : 0.62) : 1.85
   sky.color.setHex(deck ? 0xd5dde2 : 0xe1efff)
   sky.groundColor.setHex(deck ? 0x3a332c : 0x475e85)
-  keyLight.intensity = deck ? (film ? 3.5 : 4.6) : 4.3
+  keyLight.intensity = deck ? (film ? 3.2 : 3.1) : 4.3
   keyLight.color.setHex(film ? 0xffd9ab : next === 'board' ? 0xfff0dc : 0xffe7bf)
-  coolLight.intensity = deck ? (film ? 1.7 : 1.9) : 2.4
-  coolLight.color.setHex(film ? 0x7fb4d8 : 0x81b9ff)
+  coolLight.intensity = deck ? (film ? 1.5 : 1.7) : 2.4
+  coolLight.color.setHex(film ? 0x7fb4d8 : next === 'board' ? 0xb4cbe6 : 0x81b9ff)
+  // From beside the lens on the board, so nobody's all silhouette.
+  coolLight.position.set(...((next === 'board' ? [-5, 4, 6] : [-4, 1, 2]) as [number, number, number]))
   deckLights.children.forEach((l, i) => {
     if (i > 1 || !(l instanceof T.PointLight)) return
     l.color.setHex(film ? [0x7f97a0, 0xd07a3c][i] : [0x51caff, 0xff8331][i])
-    l.intensity = film ? [12, 17][i] : 23
+    l.intensity = film ? [12, 17][i] : 6
     // Hang them above the bulkheads for close-ups.
     l.position.y = film ? 3.5 : 2.3
     l.distance = film ? 12 : 9
   })
-  backLight.intensity = deck ? (film ? 2.4 : 1.5) : next === 'space' ? 6.5 : 2
+  backLight.intensity = deck ? (film ? 2.4 : 1) : next === 'space' ? 6.5 : 2
   // In space the sun's behind the ship, low and to the right.
   backLight.color.setHex(next === 'space' ? 0xffa866 : 0xa4dcff)
   backLight.position.set(...((next === 'space' ? [3.2, 1.5, -2.6] : [0, 0, -3]) as [number, number, number]))
-  scene.fog = film ? new T.Fog(outdoors ? haze(terrain) : 0x18242c, outdoors ? 9 : 7, outdoors ? 46 : 40) : null
-  scene.background = film ? new T.Color(outdoors ? haze(terrain) : 0x18242c) : null
+  scene.fog = film ? new T.Fog(land ? land.sky[0] : 0x18242c, land ? 9 : 7, land ? 46 : 40) : null
+  scene.background = film ? new T.Color(land ? land.sky[0] : 0x18242c) : null
 }
 
 // The optional single-file build supplies a table of embedded GLBs.
@@ -242,7 +254,7 @@ function clear(next: string) {
   stage.clear()
   if (next === 'deck' && !lightMode) stage.add(deckLights)
   dirty = true
-  document.querySelectorAll('.beam').forEach((el) => el.remove())
+  document.querySelectorAll('.beam, .struck').forEach((el) => el.remove())
   canvas.className = mode
 }
 export function configure(light: boolean, reduce: boolean) {
@@ -262,43 +274,42 @@ export function bridge() {
   vessel('vanguard', 0.055, 0.035, yaw)
   resize()
 }
-// Project shot endpoints to the screen. A beam can fade without redrawing the fleet.
-function streak(a: T.Vector3, b: T.Vector3, color: number) {
-  const camera = mode === 'deck' ? widened() : perspective
-  camera.updateMatrixWorld()
-  const bounds = canvas.getBoundingClientRect()
-  const screen = (v: T.Vector3) => {
-    const p = v.project(camera)
-    return new T.Vector2(
-      bounds.x + ((p.x + 1) * bounds.width) / 2,
-      bounds.y + ((1 - p.y) * bounds.height) / 2,
-    )
-  }
-  const start = screen(a),
-    delta = screen(b).sub(start)
-  const line = document.createElement('div')
-  line.className = 'beam'
-  Object.assign(line.style, {
-    color: '#' + color.toString(16).padStart(6, '0'),
-    left: start.x + 'px',
-    top: start.y + 'px',
-    width: delta.length() + 'px',
-    transform: 'rotate(' + delta.angle() + 'rad)',
-  })
-  canvas.after(line)
-  setTimeout(() => line.remove(), 500)
+// Where a tile is from where you're sitting: which ear, and how far off.
+export function earshot(p: number) {
+  const field = deckCamera.field
+  const at = new T.Vector3(tileX(p, field), heightAt(field, p) + 0.9, tileZ(p, field)).project(widened())
+  return { pan: Math.max(-0.75, Math.min(0.75, at.x * 0.6)), far: Math.max(0, Math.min(0.6, (Math.hypot(at.x, at.y) - 0.5) * 0.4)) }
+}
+// The same words the action camera uses, over whoever it happened to.
+function landed(cue: Extract<Tactical['cues'][number], { kind: 'fire' }>) {
+  const field = deckCamera.field, bounds = canvas.getBoundingClientRect()
+  const p = new T.Vector3(tileX(cue.to, field), heightAt(field, cue.to) + 0.9, tileZ(cue.to, field)).project(widened())
+  const tag = document.createElement('div')
+  tag.className = 'struck ' + (cue.down ? 'down' : cue.attack === 'suppress' ? 'pinned' : cue.struck ?? (cue.hit ? 'body' : 'wide'))
+  tag.textContent = verdict(cue)
+  tag.style.left = bounds.x + ((p.x + 1) * bounds.width) / 2 + 'px'
+  tag.style.top = bounds.y + ((1 - p.y) * bounds.height) / 2 + 'px'
+  document.body.append(tag)
+  setTimeout(() => tag.remove(), 900)
 }
 
 const interior = new Interior()
 const gunfire = new Gunfire()
 let press: Closeup | undefined
-const printer = () => (press ??= new Closeup(renderer, lightMode ? 0 : 4))
+const printer = () => (press ??= new Closeup(renderer, lightMode ? 0 : samples, lightMode ? undefined : glowing()))
 // A squad fight has to move smoothly before anything else. If this machine can't keep up, the shadows
 // get a little softer, and then the picture does, until it can.
-let ease = 1, frames = 0, late = 0, spent = 0, atFirst = 0, lastDeck = 0
+// Everything on the board goes through the same finish. Reduced graphics goes straight to the screen.
+let bloom: Bloom | undefined, finish: Finish | undefined
+const glowing = () => (bloom ??= new Bloom(renderer))
+const finisher = () => (finish ??= new Finish(renderer, glowing(), samples))
+let samples = 4, ease = 1, frames = 0, late = 0, spent = 0, atFirst = 0, lastDeck = 0
 const sharpness = () => Math.min(devicePixelRatio, lightMode ? 1 : 1.6)
 function soften(by: number, shadows: number) {
   ease = by
+  samples = shadows > 1024 ? 4 : 2
+  finish?.edges(samples)
+  if (!lightMode) press?.edges(samples)
   if (keyLight.shadow.mapSize.x !== shadows) {
     keyLight.shadow.mapSize.set(shadows, shadows)
     keyLight.shadow.map?.dispose()
@@ -333,19 +344,20 @@ export function rehearse(t: Tactical) {
   if (target < 0) return
   const { selected: actor } = t
   const action = new ActionCamera(t, [{ kind: 'fire', from: t.units[actor].pos, to: t.units[target].pos, actor, target, hit: true, down: false } as Tactical['cues'][number]])
-  beginAction(t, action.sightlines(t))
+  beginAction(t, action.sightlines(t), action.track)
   for (const u of [0, 0.3, 0.48]) drawAction(t, action, action.track.duration * u)
   endAction()
 }
 // The slant of the gutter between two pictures, across for each unit up.
 const slant = 0.2
-export function beginAction(t: Tactical, sightlines?: Set<number>) {
-  document.querySelectorAll('.beam').forEach((el) => el.remove())
+export function beginAction(t: Tactical, sightlines?: Set<number>, track?: ActionCamera['track']) {
+  document.querySelectorAll('.beam, .struck').forEach((el) => el.remove())
   canvas.classList.add('filming')
   stage.add(gunfire, weather)
-  weather.set(t.terrain >= 0 || t.field?.site === 'outpost', t.terrain)
-  interior.film(t, lightMode, sightlines)
-  grade('film', t.terrain >= 0 || t.field?.site === 'outpost', t.terrain)
+  const land = t.terrain >= 0 || t.field?.site === 'outpost' ? countryOf(t) : undefined
+  weather.set(!!land, countryOf(t))
+  interior.film(t, lightMode, sightlines, track)
+  grade('film', land)
   resize()
 }
 export function drawAction(t: Tactical, action: ActionCamera, time: number) {
@@ -353,7 +365,7 @@ export function drawAction(t: Tactical, action: ActionCamera, time: number) {
   if (!sample) return
   const muzzle = interior.closeup(t, action.track, time, sample.cue.actor)
   gunfire.visible = sample.cue.kind === 'fire'
-  if (sample.cue.kind === 'fire') gunfire.paint(sample.cue, sample.u, sample.enemy, muzzle, t.units[sample.cue.actor].id, t.field, flesh(t.units[sample.cue.target].body))
+  if (sample.cue.kind === 'fire') gunfire.paint(sample.cue, sample.u, sample.enemy, muzzle, rigId(t.units[sample.cue.actor]), t.field, flesh(t.units[sample.cue.target].body))
   lampAt(sample.cue.kind === 'fire' ? gunfire.flash : interior.flash)
   weather.paint(action.camera.position, time / 1000)
   focus.a.value.copy(sample.subject)
@@ -366,6 +378,16 @@ export function drawAction(t: Tactical, action: ActionCamera, time: number) {
     rim.intensity = 22
     bounce.position.copy(lens.position).y += 0.9
     bounce.intensity = 5.5
+    if (lightMode) {
+      // No lamps on Laptop graphics, so two of the lights it already has stand in for them: one beside the lens, one behind.
+      const flash = panel?.side === 1 ? 0 : Math.min(1, flashLamp.intensity / 4)
+      coolLight.position.copy(bounce.position).sub(subject).normalize()
+      if (flash) coolLight.position.lerp(flashLamp.position.clone().sub(subject).normalize(), 0.5 * flash)
+      coolLight.color.setHex(0xffe4c8).lerp(flashLamp.color, 0.6 * flash)
+      coolLight.intensity = 2.6 + 2.6 * flash
+      backLight.position.copy(rim.position).sub(subject)
+      backLight.intensity = 2.6
+    }
     // Somebody's gone down out of the light. The lamp follows them to the floor.
     if (sample.cue.kind === 'fire' && sample.cue.down && sample.u > 0.5 && panel?.side !== -1) {
       const settle = Math.min(1, (sample.u - 0.5) / 0.22)
@@ -396,19 +418,25 @@ export function endAction() {
 // Models arrive after the first frame of a scene. Rebuild it around them.
 let refresh = () => {}
 export const onSoldiers = (fn: () => void) => (refresh = fn)
-onModels(() => {
+for (const arrive of [onModels, onKit]) arrive(() => {
   dirty = true
   refresh()
 })
 export const animated = () => !still && motion.matches
 const aboardShip: [number, number, number] = [1.05, 0.92, 0.8]
-const soils: [number, number, number][] = [[1.12, 0.86, 0.66], [0.82, 1, 1.16], [0.84, 1.02, 0.62]]
 export const soldiersReady = (t: Tactical) => muster(t.units, lightMode, t.extraction)
 export function deck(t: Tactical, style: DeckStyle, aboard = false) {
   if (mode !== 'deck') clear('deck')
+  fitField(t)
   const wild = t.terrain >= 0 || t.field?.site === 'outpost'
-  for (const l of deckLights.children) if (l.name) (l as T.PointLight).intensity = wild ? 0 : 23
-  stain.value.set(...(wild ? soils[t.terrain] ?? soils[0] : aboardShip))
+  // Shadows reach as far as the deck does, and no further.
+  const box = t.field ? 0.55 * Math.hypot(fieldWidth, fieldHeight) : 8, lens = keyLight.shadow.camera
+  if (lens.right !== box) {
+    Object.assign(lens, { left: -box, right: box, top: box, bottom: -box })
+    lens.updateProjectionMatrix()
+  }
+  for (const l of deckLights.children) if (l.name) (l as T.PointLight).intensity = wild ? 0 : 6
+  stain.value.set(...(wild ? countryOf(t).stain : aboardShip))
   interior.mount(stage, t, style, lightMode, animated(), deckCamera.camera.position.z > 0.1, aboard)
   resize()
 }
@@ -449,17 +477,13 @@ addEventListener('resize', resize)
 const motion = matchMedia('(prefers-reduced-motion: no-preference)')
 export function draw(now: number) {
   if (mode === 'deck') {
-    dirty =
-      interior.paint(now, animated(), false, (muzzle, to, hit, id) => {
-        const field = deckCamera.field
-        const target = new T.Vector3(tileX(to, field), heightAt(field, to) + (hit ? 0.47 : 0.95), tileZ(to, field))
-        streak(muzzle, target, weapons[id]?.color ?? 0xff7955)
-      }) || dirty
+    dirty = interior.paint(now, animated(), false, landed) || dirty
     lampAt(interior.flash)
   }
   if (!dirty) return
   if (mode === 'deck') keepUp(now)
   dirty = false
   if (mode === 'bridge') ink.render(renderer, scene, perspective)
+  else if (mode === 'deck' && !lightMode) finisher().render(scene, widened())
   else renderer.render(scene, mode === 'deck' ? widened() : perspective)
 }

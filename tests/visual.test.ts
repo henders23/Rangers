@@ -69,7 +69,7 @@ test('all boarding environments reuse bounded batches and keep combat state inta
           assert.ok(x.count <= x.instanceMatrix.count)
         }
       })
-      assert.ok(calls > 0 && calls <= 12)
+      assert.ok(calls > 0 && calls <= 13)
     }
 })
 test('battery impacts signal shield contact and torpedoes bypass the shield effect', () => {

@@ -176,3 +176,11 @@ footer button:disabled{color:#aebac0;background:#303d45;box-shadow:0 0 0 1px #64
 @keyframes jolt{30%{transform:translate(-6px,3px)}70%{transform:translate(4px,-2px)}}
 @media (prefers-reduced-motion:reduce){:host(.grit) #orders .heavy,:host(.grit) #battle.jolt #hulls{animation:none}}
 :host(.grit) #orders .hold{padding:0 14px;color:#f0b23a;font:italic 700 21px 'Barlow Condensed',sans-serif}
+:host(.grit) #orders .aim{position:relative;padding-bottom:7px;white-space:nowrap}
+:host(.grit) #orders .aim::after{content:'';position:absolute;inset:auto 14px 0;height:5px;background:linear-gradient(#91b86b,#91b86b) 0 0/var(--part) 100% no-repeat,#0b0a09}
+:host(.grit) #orders .aim.bad{color:#ff7a54}
+:host(.grit) #orders .aim.bad::after{background:linear-gradient(#e2442c,#e2442c) 0 0/var(--part) 100% no-repeat,#0b0a09}
+#orders .watchline{position:absolute;bottom:100%;left:0;right:0;display:flex;align-items:center;gap:8px;background:#130f0bea;color:#f7deb3;padding:4px 8px;font:700 16px 'Barlow Condensed',sans-serif;pointer-events:auto}
+#orders .watchline b{flex:1}
+#orders .watchline .flare{color:#ffbe54}
+#orders .watchline .flare+button{background:#ffbc4b!important;color:#160d09!important}
