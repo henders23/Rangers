@@ -38,6 +38,11 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6))
 const scene = new T.Scene()
 const perspective = new T.PerspectiveCamera(34, 1, 0.01, 100)
 export const deckCamera = new TacticalCamera()
+// What's doing the drawing, for the test report.
+export function graphics() {
+  const gl = renderer.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info')
+  return String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER))
+}
 
 const weather = new Weather()
 const stage = new T.Group()

@@ -1,6 +1,7 @@
+import { goal } from './aims.ts'
 import type { Battle } from './battle.ts'
 import { maxHull, type Campaign } from './campaign.ts'
-import { stations } from './duel/combat.ts'
+import { onClock, stations } from './duel/combat.ts'
 import { deckPlan } from './operations.ts'
 import { profiles, recovery, type settleSquad } from './roster.ts'
 import type { Tactical } from './tactics.ts'
@@ -10,7 +11,7 @@ import { choices, grades, learnt, steps, talentInfo } from './training.ts'
 // How it went, in numbers, before anybody says anything about it. Written down when the fight ends and
 // kept in the save, so closing the window doesn't lose it.
 type Hand = { id: number; gain: number; kills: number; support: number; wound: number; out: boolean; hp: number; max: number }
-type Foe = { name: string; look: string; end: 'down' | 'left' | 'taken'; hull: number }
+type Foe = { name: string; look: string; end: 'down' | 'left' | 'taken' | 'ran'; hull: number }
 export type Report = {
   kind: 'squad' | 'ship'
   title: string
@@ -35,9 +36,10 @@ export function squadReport(g: Campaign, title: string, won: boolean, t: Tactica
 }
 export function shipReport(g: Campaign, title: string, won: boolean, b: Battle): Report {
   return {
-    kind: 'ship', title, won, time: Math.round(b.elapsed), pay: 0, wages: 0, crew: [], goal: b.flee ? 'Stay alive' : b.captureOnly ? 'Take her alive' : 'Beat them',
-    foes: b.enemies.map((e) => ({ name: e.name, look: e.look ?? e.model, end: e.captured ? 'taken' : e.hp > 0 ? 'left' : 'down', hull: Math.max(0, Math.round((100 * e.hp) / e.max)) })),
-    friends: b.wing.map((a) => ({ name: a.name, hull: Math.max(0, Math.round((100 * a.d.us.hull) / a.d.us.max)) })),
+    kind: 'ship', title, won, time: Math.round(onClock(b.elapsed)), pay: 0, wages: 0, crew: [], goal: goal(b, onClock),
+    foes: b.enemies.map((e) => ({ name: e.name, look: e.look ?? e.model, end: e.captured ? 'taken' : e.hp <= 0 ? 'down' : won && b.aim && b.aim.kind !== 'through' ? 'ran' : 'left', hull: Math.max(0, Math.round((100 * e.hp) / e.max)) })),
+    friends: b.wing.map((a) => ({ name: a.name, hull: Math.max(0, Math.round((100 * a.d.us.hull) / a.d.us.max)) }))
+      .concat(b.aim?.kind === 'guard' ? [{ name: b.aim.name, hull: Math.round((100 * b.aim.hp) / b.aim.max) }] : []),
     ship: { from: b.began.hull, to: g.hull, max: maxHull(g), parts: b.deck.damage.map((d) => d.kind) },
   }
 }
@@ -50,7 +52,7 @@ const count = (n: unknown) => Number.isSafeInteger(n) && (n as number) >= 0
 export const validReport = (r: Report | undefined) => r === undefined || (!!r && ['squad', 'ship'].includes(r.kind) && typeof r.title === 'string' && typeof r.won === 'boolean' && typeof r.goal === 'string' &&
   [r.time, r.pay, r.wages].every(count) &&
   Array.isArray(r.crew) && r.crew.every((c) => !!profiles[c.id] && [c.gain, c.kills, c.support, c.hp, c.max].every(count) && [0, 1, 2].includes(c.wound) && typeof c.out === 'boolean') &&
-  Array.isArray(r.foes) && r.foes.every((f) => typeof f.name === 'string' && typeof f.look === 'string' && ['down', 'left', 'taken'].includes(f.end) && count(f.hull)) &&
+  Array.isArray(r.foes) && r.foes.every((f) => typeof f.name === 'string' && typeof f.look === 'string' && ['down', 'left', 'taken', 'ran'].includes(f.end) && count(f.hull)) &&
   Array.isArray(r.friends) && r.friends.every((f) => typeof f.name === 'string' && count(f.hull)) &&
   (r.kind === 'squad') === (r.ship === undefined) &&
   (!r.ship || ([r.ship.from, r.ship.to, r.ship.max].every(count) && Array.isArray(r.ship.parts) && r.ship.parts.length === 4 && r.ship.parts.every((p) => ['', 'Fire', 'Breach'].includes(p)))))
@@ -93,6 +95,6 @@ export function reportPage(g: Campaign, r: Report, tools: Tools) {
       <div class="hull"><b>Hull ${s.to} of ${s.max}</b><small class="${lost > 0 ? 'bad' : 'good'}">${lost > 0 ? '−' + lost + ' this fight' : 'Not a scratch'}</small><i class="${s.to < s.max / 3 ? 'low' : ''}" style="--now:${(s.to / s.max).toFixed(3)};--was:${(Math.min(s.max, s.from) / s.max).toFixed(3)}"></i></div>
       <ul class="parts">${s.parts.map((p, i) => `<li class="${p ? 'bad' : 'good'}"><b>${stations[i]}</b>${p === 'Fire' ? 'Was on fire' : p === 'Breach' ? 'Holed' : 'Working'}</li>`).join('')}</ul>
       <p>${s.parts.some(Boolean) ? 'Munoz has it all working again. The hull she’ll want paying for.' : lost > 0 ? 'Everything works. The hull wants patching in the workshop.' : 'Munoz has looked twice. She doesn’t believe it either.'}</p></section>
-    <section class="sheeted theirs"><h2>${r.friends.length ? 'Everybody else' : 'Them'}</h2><ul class="fleet">${r.foes.map((f) => `<li class="${f.end}"><span data-ship="${f.look}"></span><b>${safe(f.name)}</b><small>${f.end === 'down' ? 'Destroyed' : f.end === 'taken' ? 'Captured' : f.hull + '% hull left'}</small></li>`).join('')}
+    <section class="sheeted theirs"><h2>${r.friends.length ? 'Everybody else' : 'Them'}</h2><ul class="fleet">${r.foes.map((f) => `<li class="${f.end}"><span data-ship="${f.look}"></span><b>${safe(f.name)}</b><small>${f.end === 'down' ? 'Destroyed' : f.end === 'taken' ? 'Captured' : f.end === 'ran' ? 'Ran for it · ' + f.hull + '% hull left' : f.hull + '% hull left'}</small></li>`).join('')}
       ${r.friends.map((f) => `<li class="friend${f.hull ? '' : ' down'}"><b>${safe(f.name)}</b><small>Yours · ${f.hull ? f.hull + '% hull left' : 'Knocked out'}</small></li>`).join('')}</ul></section>` + foot
 }

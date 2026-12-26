@@ -154,3 +154,18 @@
 #ui .deploy footer button:hover {
   filter: brightness(1.15);
 }
+
+/* What you're here to do, under the question of who does it. */
+#ui .deploy h1 small {
+  display: block;
+  margin-top: calc(var(--u) * 5);
+  font: 700 calc(var(--u) * 19) / 1 'Barlow Condensed', sans-serif;
+  text-align: center;
+  text-transform: none;
+  color: #0d0d12;
+  letter-spacing: 0;
+}
+.deploy .ship small.want {
+  color: #0d0d12;
+  background: #ffbd55;
+}

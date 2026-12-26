@@ -1,3 +1,4 @@
+import { faction, moves } from './factions.ts'
 import { grudge, validHistory, type Patch, type Pledge } from './shipMemory.ts'
 import { validMoonlet, type Moonlet } from './wagons.ts'
 import { validBerth, type Berth } from './berth.ts'
@@ -153,25 +154,17 @@ export function dispatchWatch(m: Manifest, mission: number, id: string, resolved
   }
 }
 export type Watch = ReturnType<typeof dispatchWatch>
-export const patterns = [
-  ['Boarding hooks', 'lose a missile and 3 hull'],
-  ['Repair swarm', 'enemy restores 7 hull'],
-  ['Spinal lance', 'lose 5 hull through shields'],
-  ['Blackout', 'guns offline for 5 seconds'],
-]
-export function pattern(b: Battle) {
-  const w = b.watchPlan!,
-    e = b.enemies[b.index]
-  const type = e.model === 'machine' ? 1 : e.model === 'alien' ? 3 : e.model === 'raider' ? 0 : 2
-  return (type + w.pulse) % 4
-}
+// The worst any of them can do to you in one go.
+const harmOf = (mode: Mode) => (mode === 'Coyote' ? 7 : 5)
+// What this ship's going to try next. Every side has two of these, and takes them in turn.
+export const pattern = (b: Battle) => moves[faction(b.enemies[b.index])][b.watchPlan!.pulse % 2]
 export function threatText(b: Battle) {
   const w = b.watchPlan!
   if (w.signal > 0 && !(w.target >= 0 && !w.blocked)) return w.report
   if (w.target >= 0)
     return w.blocked
       ? 'Interrupted · double damage on ' + parts[w.target]
-      : patterns[pattern(b)][0] + ' · hit ' + parts[w.target] + ' · ' + Math.ceil(w.remaining * 2) + 's'
+      : pattern(b).name + ' · hit ' + parts[w.target] + ' · ' + Math.ceil(w.remaining * 2) + 's'
   const hot = parts.filter((_, i) => armoured(w, i))
   return hot.length
     ? 'Armoured · ' + hot.join(', ') + ' · switch aim or wait ' + Math.ceil(w.cool * 2) + 's'
@@ -229,21 +222,13 @@ export function bridgeTick(b: Battle, dt: number) {
   }
   if (w.remaining > 0) return
   if (!w.blocked) {
-    const e = b.enemies[b.index],
-      k = pattern(b)
+    const k = pattern(b)
     if (w.veil) {
       w.veil = false
       report(w, 'Ghost drive · evaded')
     } else {
-      const harm = w.mode === 'Coyote' ? 7 : 5
-      if (k === 0) {
-        b.ammo = Math.max(0, b.ammo - 1)
-        b.hp = Math.max(0, b.hp - Math.max(1, harm - 2))
-      }
-      if (k === 1) e.hp = Math.min(e.max, e.hp + 7)
-      if (k === 2) b.hp = Math.max(0, b.hp - harm)
-      if (k === 3) w.silent = 5
-      report(w, patterns[k][0] + ' · ' + effect(b))
+      k.run(b, b.enemies[b.index], harmOf(w.mode))
+      report(w, k.name + ' · ' + effect(b))
     }
   }
   w.remaining = w.mode === 'Coyote' ? 10 : 14
@@ -251,15 +236,7 @@ export function bridgeTick(b: Battle, dt: number) {
   w.blocked = false
   w.pulse++
 }
-export function effect(b: Battle) {
-  const k = pattern(b),
-    mode = b.watchPlan!.mode
-  return mode === 'Captain'
-    ? patterns[k][1]
-    : mode === 'Story'
-      ? ['lose a missile and 1 hull', 'enemy repairs 2', 'lose 1 hull', 'guns offline for 2s'][k]
-      : ['lose a missile and 5 hull', 'enemy repairs 7', 'lose 7 hull', 'guns offline for 5s'][k]
-}
+export const effect = (b: Battle) => pattern(b).text(harmOf(b.watchPlan!.mode))
 export function captain(b: Battle, order: string) {
   const w = b.watchPlan,
     d = b.battery?.d

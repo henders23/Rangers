@@ -408,12 +408,12 @@ export const beats: Record<string, Beat[]> = {
     ['t5', 'Captain Rusk, Plain Dealing', 'Kestrel 9, heave to. Please. I’d rather not do this.'],
     ['t15', 'Dovi, Free Delivery', 'I’ve got guns on this thing? Since when have I had guns on this thing?'],
     ['half', 'Captain Rusk, Plain Dealing', 'All right. That’s enough for the report.'],
-    ['one', 4, 'One more, and that’s the lane!'],
+    ['near', 4, 'That’s the lane! I can see the lane!'],
   ],
   'tale-convoy': [
     ['t5', 'Audit', 'STOP. YOU ARE NOT ON THE SCHEDULE.'],
     ['t18', 5, 'They have asked for my name. I have given them yours, Captain.'],
-    ['one', 'Enclosed', 'PLEASE SIGN HERE TO CONFIRM YOUR DESTRUCTION.'],
+    ['near', 'Carriage Paid', 'PLEASE DO NOT OPEN THE CONTAINER. PLEASE DO NOT OPEN THE CAPTAIN.'],
   ],
   'tale-carrier': [
     ['r1', 0, 'Ledger’s upstairs. Mind your feet. Then mind your head.'],
@@ -493,6 +493,7 @@ export const beats: Record<string, Beat[]> = {
   'tale-bread': [
     ['t5', 'Finders', 'We heard there was bread.'],
     ['t15', 4, 'It’s for the children, you great ugly tin!'],
+    ['ward', 'A bread boat', 'That one went straight through the flour!'],
     ['one', 0, 'One left. Ask him if he’s still hungry.'],
   ],
   'tale-call': [

@@ -25,6 +25,8 @@ import { inLee, nextStop, raked, rakeDamage, rolling } from './wagons.ts'
 import { fuseBox, quiet } from './lights.ts'
 import { mountBridge } from './duel/bridge.ts'
 import { onClock, pace } from './duel/combat.ts'
+import { canCover, cover as coverThem, ending, status } from './aims.ts'
+import { clearTest, fightOver, saveReport, setTest, testSummary, watchFrame } from './testMode.ts'
 import { installBattery, gunOrder, projectBattery, priority, stations as stationNames } from './battle.ts'
 import { beats, interrupt, listen, newAirwaves } from './radio.ts'
 import { taskGoal, taskHelp } from './tasks.ts'
@@ -238,7 +240,7 @@ function begin(saved?: Campaign) {
   if (cut) feedback('The game closed with a job half done, so it never happened.')
 }
 // The orders that work aboard, besides the ones on the pages.
-const shared = ['', 'settings', 'controls', 'light', 'contrast', 'cinema', 'warn', 'still', 'audio', 'bind', 'defaults', 'titleScreen', 'gear', 'weapon', 'train', 'retrain']
+const shared = ['', 'settings', 'controls', 'light', 'contrast', 'cinema', 'warn', 'test', 'testSave', 'testClear', 'still', 'audio', 'bind', 'defaults', 'titleScreen', 'gear', 'weapon', 'train', 'retrain']
 // The rules have already moved her. This is only the flying, and then whatever's at the other end of it.
 function takeOff(flight: Flight | undefined) {
   if (!flight) return
@@ -547,6 +549,7 @@ function applyOptions() {
   document.body.classList.toggle('still', prefs.still)
   view.configure(prefs.light, prefs.still)
   audio.configure(prefs)
+  setTest(prefs.test)
   persist(prefs)
 }
 function settings() {
@@ -565,6 +568,8 @@ function settings() {
  <label class="mix">Effects and voice <input data-mix="volume" type="range" min="0" max="100" step="5" value="${prefs.volume}"><output>${prefs.volume}%</output></label>
  <label class="mix">Music <input data-mix="music" type="range" min="0" max="100" step="5" value="${prefs.music}"><output>${prefs.music}%</output></label>
  ${btn('controls', 'Controls & shortcuts ' + icon(ChevronRight), 'secondary full')}
+ ${btn('test', 'Test mode · ' + (prefs.test ? 'On' : 'Off') + '<small>Shows the frame rate and keeps notes on this computer</small>', 'secondary full')}
+ ${prefs.test ? '<div class="prefs">' + btn('testSave', 'Save test report', 'secondary full') + btn('testClear', 'Start the notes again', 'secondary full') + '</div><p>' + testSummary() + '</p>' : ''}
  <p>${saving ? 'It saves itself between fights.' : 'This browser won’t save. Keep the tab open.'}</p>
  ${stage ? '' : '<div class="prefs">' + btn('titleScreen', 'Title screen', 'secondary full') + '</div>'}`
   )
@@ -895,6 +900,13 @@ const seconds = (n: number) => Math.max(1, Math.ceil(onClock(n))) + 's'
 const numbered = (b: Battle, i: number) =>
   b.enemies[i].name + (b.enemies.some((x, n) => n !== i && x.name === b.enemies[i].name) ? ' ' + (i + 1) : '')
 
+// What this one's for, and how it's going.
+function aimStrip(b: Battle) {
+  const s = status(b, onClock), a = b.aim
+  if (!s) return ''
+  return `<span class="hold aim${s.bad ? ' bad' : ''}" style="--part:${Math.round(100 * s.part)}%">${escapeText(s.text)}</span>` + (a?.kind !== 'guard' ? '' :
+    btn('b-cover', a.cover ? 'Covering · ' + seconds(a.cover) : a.wait ? 'Cover in ' + seconds(a.wait) : 'Cover', b.enemies.some((e) => e.big && e.to === 'w') && canCover(b) ? 'alert' : '', !canCover(b), 'Get in front of them. Everything meant for them hits you'))
+}
 // The new campaign's strip: who's out there, and the one thing you have to do in time.
 function crewOrders(b: Battle) {
   const threat = b.enemies[locking(b)], coming = threat?.to === 'p'
@@ -908,7 +920,8 @@ function crewOrders(b: Battle) {
       'contact' + (b.watch === n ? ' active' : ''), !!(sunk || helping), sunk || helping ? '' : 'Watch ' + mine)
   }).join('')
   const label = b.dodging ? 'Dodging' : coming ? (canDodge(b) ? 'Dodge' : 'Can’t dodge') + ' · ' + seconds(threat.timer) : b.thrust ? 'Dodge in ' + seconds(b.thrust) : 'Dodge'
-  return extraOrders(b)+ships + '<small>' + (next.length ? 'Next: ' + escapeText(next.join(', ')) : '') + '</small>' +
+  const aim = aimStrip(b)
+  return extraOrders(b, aim) + (b.watchPlan ? '' : aim) + ships + '<small>' + (next.length ? 'Next: ' + escapeText(next.join(', ')) : '') + '</small>' +
     (b.flee ? '<span class="hold">Hold on · ' + seconds(b.flee - b.elapsed) + '</span>' : '') +
     btn('evade', label, coming && canDodge(b) ? 'alert heavy' : '', !canDodge(b), 'Get out of the way of a heavy salvo') +
     btn('retreat', 'Withdraw')
@@ -1946,6 +1959,7 @@ function finish(win: boolean, hold = 0) {
     if (!film) render()
     return
   }
+  noteEnd(win)
   if (trial) return location.assign(location.pathname)
   if (mission.id === 'breakout') {
     record(g, mission.id, mission.title, win, undefined, tactical)
@@ -2093,6 +2107,7 @@ function command(id: string) {
       audio.play('alert', { gain: 0.5 })
     }
     if (cmd === 'swing') battle.watch = i
+    if (cmd === 'b-cover') coverThem(battle)
     // Your hands are on Kestrel 9's guns. Reaching for them brings you back to her.
     if (['room', 'fireGun', 'lockGun', 'hitRoom'].includes(cmd) && battle.watch !== kestrel) {
       battle.watch = kestrel
@@ -2396,10 +2411,17 @@ function command(id: string) {
     case 'contrast':
     case 'cinema':
     case 'warn':
+    case 'test':
     case 'still':
       if (cmd === 'cinema') nextCamera(prefs)
       else prefs[cmd] = !prefs[cmd]
       applyOptions()
+      break
+    case 'testSave':
+      saveReport(['Graphics: ' + (prefs.light ? 'Laptop' : 'High'), 'Drawn by: ' + view.graphics()])
+      break
+    case 'testClear':
+      clearTest()
       break
     case 'audio':
       prefs.sound = !prefs.sound
@@ -2657,7 +2679,25 @@ document.addEventListener('visibilitychange', () => {
   }
 })
 let last = performance.now()
+// What test mode writes down about where you are.
+function whereNow() {
+  const t = tactical, b = battle, fight = tutor || t?.drill || t?.defending ? undefined : t ?? b
+  const where = stage === 'title' ? 'the title screen' : stage ? 'the opening' : panel ? 'the ' + panel + ' panel'
+    : t ? mission.title + ', round ' + t.round : b ? mission.title + (sizing === b ? ', what’s out there' : b.deploying ? ', who fights who' : '')
+      : comic ? 'a comic' : g.tale ? `the ${place.tab} page, mission ${g.tale.mission}` : 'the bridge'
+  return {
+    drawing: film ? 'Action camera' : t ? 'On foot' : b ? sizing === b || b.deploying ? 'Pages' : 'Ship fights' : 'Pages', where, fight,
+    about: fight && { id: mission.id, title: mission.title, kind: t ? 'squad' as const : 'ship' as const, mission: g.tale?.mission ?? 0, mode: g.tale?.watch?.mode ?? '' },
+    rounds: t?.round ?? 0, hull: b ? (100 * b.hp) / b.full : 0,
+  }
+}
+function noteEnd(win: boolean) {
+  const b = tactical ? undefined : battle, t = tactical, over = b ? outcome(b) : t ? result(t) : ''
+  const down = t?.units.filter((u) => !u.hostile && !u.hp).map((u) => u.name) ?? []
+  fightOver(win ? 'won' : over ? 'lost' : 'left', b ? (b.hp <= 0 ? 'Kestrel 9 was beaten' : over === 'lost' ? ending(b) : '') : down.length ? down.join(', ') + ' down' : over === 'lost' ? 'Ran out of time' : '')
+}
 function frame(now: number) {
+  watchFrame(now, whereNow)
   if (film) {
     playFilm(now)
     last = now
@@ -2731,6 +2771,8 @@ view.onSoldiers(() => {
   // Swap the stand-ins for finished models, except while a film is rolling.
   if (!stage && !film && transition === undefined && tactical) render()
 })
+// ?test turns test mode on, and it stays on until somebody turns it off in Settings.
+if (wanted.has('test')) prefs.test = true
 applyOptions()
 // What a stranger would have chosen by then.
 function decided(mission: number) {

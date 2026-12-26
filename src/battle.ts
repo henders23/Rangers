@@ -1,3 +1,5 @@
+import { harm, tick, verdict, type Aim } from './aims.ts'
+import { faction, stubborn, temper, upkeep } from './factions.ts'
 import { armoured, bridgeTick, intercept, type Watch } from './watch.ts'
 import { pictures, type Look } from './duel/pictures.ts'
 import { arsenal, newDuel, boost, launch, ready as charged, toggleLock, flightTime, stations, type System, type Event as GunEvent } from './duel/combat.ts'
@@ -8,7 +10,7 @@ import { support } from './frontier.ts'
 import { allyHull, classes, deployed, callSign } from './fleet.ts'
 import { rooms, engineering, fixTime, maintain, send, strike } from './engineering.ts'
 import { coverTime, patienceTime, plights, ramDamage } from './sidejobs.ts'
-import { relieve, runWing, type Ally } from './wing.ts'
+import { relieve, runWing, waiting, type Ally } from './wing.ts'
 import { maxHull, maxShield, worn, type Campaign, type Mission, type Ship } from './campaign.ts'
 
 // Campaign ship state, including escort orders, boarding and the cockpit battery.
@@ -210,6 +212,8 @@ export function engage(g: Campaign, m: Mission) {
     captureOnly: !!m.capture,
     // Seconds to stay alive in front of a ship that nothing you've got will hurt. Zero in any other fight.
     flee: 0,
+    // What this one's for, if it isn't just beating everybody. See aims.ts.
+    aim: undefined as Aim | undefined,
     deployed: false,
     captured: '',
     boarding: false,
@@ -264,6 +268,7 @@ export function repel(b: Battle, action: 'deploy' | DefenseResult) {
 export function outcome(b: Battle) {
   if (b.hp <= 0) return 'lost'
   if (b.flee) return b.elapsed >= b.flee ? 'won' : ''
+  if (b.aim) return verdict(b)
   if (b.enemies.some((e) => e.hp > 0)) return ''
   return b.captureOnly && !b.captured ? 'lost' : 'won'
 }
@@ -408,10 +413,12 @@ export const strength = (b: Battle, e: Vessel, big = e.big) => {
   if (!big) return (!small && (b.battery || b.act >= 3) ? 2 : 1) + extra
   return (small ? 4 : e.model === 'machine' ? 6 : 5) + Math.min(2, Math.ceil(b.act / 3)) + extra
 }
+// The black ships' big one doesn't care about shields. Nor did the Krell's, in the old war.
+export const pierces = (b: Battle, e: Vessel) => e.model === 'alien' && (!b.watchPlan || faction(e) === 'glass')
 // What it'll cost you if you do nothing about it, right now.
 export function forecast(b: Battle, e: Vessel) {
   const force = b.doors ? Math.floor(strength(b, e) / 2) : strength(b, e)
-  const stopped = e.big && e.model === 'alien' ? 0 : Math.min(force, b.shield)
+  const stopped = e.big && pierces(b, e) ? 0 : Math.min(force, b.shield)
   return { force, stopped, hull: force - stopped }
 }
 export const locking = (b: Battle) => b.enemies.findIndex((e) => e.big && armed(e))
@@ -510,7 +517,7 @@ function load(b: Battle, i: number, random: () => number) {
   e.big = e.volleys >= e.next && locking(b) < 0
   // The last one left has nothing to save her guns for.
   const cornered = b.act > 0 && b.enemies.length > 1 && b.enemies.filter((x) => x.hp > 0).length === 1
-  e.load = e.timer = (b.paired ? 0.88 : 1) * ((e.big ? heavyTime : volleyTime * (e.model === 'raider' ? 0.8 : 1)) + (i && !e.big && !b.paired ? 2.5 : 0)) * slow * (cornered ? 0.8 : 1)
+  e.load = e.timer = (b.paired ? 0.88 : 1) * ((e.big ? heavyTime : volleyTime * (e.model === 'raider' ? 0.8 : 1)) + (i && !e.big && !b.paired ? 2.5 : 0)) * slow * (cornered ? 0.8 : 1) * (b.watchPlan ? temper(e) : 1)
   const turn = b.turn++
   const alone = b.plight?.state === 'covering'
   const friends = b.allies.flatMap((hp, n) => (hp > 0 ? ['a' + n] : []))
@@ -527,7 +534,11 @@ function load(b: Battle, i: number, random: () => number) {
         : !e.big && others.length && turn % 2 === 0
           ? others[(turn / 2) % others.length]
           : 'p'
+  // They didn't come for you.
+  if (b.aim?.kind === 'guard' && (!e.big || random() < 0.5)) e.to = 'w'
+  const old = e.room, broken = b.deck.damage[old]?.kind === 'Fire'
   e.room = [0, 1, 2, 3][Math.min(3, Math.floor(random() * 4))]
+  if (b.watchPlan && stubborn(e) && !broken) e.room = old
   if (e.big) {
     b.event = e.name + ' is loading a heavy salvo.'
     if (b.lesson || b.warn) {
@@ -541,6 +552,10 @@ function land(b: Battle, i: number, random: () => number) {
   e.volleys = big ? 0 : e.volleys + 1
   if (big) e.next = b.erratic && random() < 0.5 ? 1 : 2
   const force = strength(b, e)
+  if (e.to === 'w' && b.aim?.kind === 'guard') {
+    if (b.aim.cover <= 0) return harm(b, force, e.name)
+    e.to = 'p'
+  }
   if (e.to[0] === 'a') {
     const n = Number(e.to.slice(1))
     if (!b.allies[n]) return
@@ -585,13 +600,15 @@ function land(b: Battle, i: number, random: () => number) {
 }
 // Her crew fix one thing at a time, and guns come first.
 export const mending = (e: Vessel) => e.rooms.find((r) => r.out) ?? e.rooms.find((r) => r.hp < r.max)
-export const mendRate = (e: Vessel) => (e.model === 'machine' ? 1.35 : 1) * (find(e, 'Bridge')?.out ? 0.5 : 1)
+export const mendRate = (e: Vessel) => (e.model === 'machine' ? 1.35 : 1) * upkeep(e) * (find(e, 'Bridge')?.out ? 0.5 : 1)
 export const braceTime = 12
+// With you pulling every punch, they've time to be thorough.
+const takeRate = 0.8
 const quick = (e: Vessel, r: Room) => (r.name === 'Guns' ? 1 + 0.3 * Math.max(0, e.silenced - 1) : 1)
 function repairs(b: Battle, i: number, dt: number, random: () => number) {
   const e = b.enemies[i], r = mending(e)
-  if (!r || (b.disable && (b.offered || (b.battery && r.out)) && i === b.index)) return
-  r.mend += dt * mendRate(e) * quick(e, r)
+  if (!r || (b.disable && b.aim?.kind !== 'take' && (b.offered || (b.battery && r.out)) && i === b.index)) return
+  r.mend += dt * mendRate(e) * quick(e, r) * (b.aim?.kind === 'take' ? takeRate : 1)
   if (r.mend < mendTime) return
   r.mend = 0
   if (++r.hp < r.max || !r.out) return
@@ -650,6 +667,10 @@ export function step(b: Battle, seconds: number, random = Math.random) {
     }
     if (b.paused || outcome(b)) break
     if (b.paired) runWing(b, dt)
+    if (b.aim) {
+      tick(b, dt, waiting(b))
+      if (outcome(b)) break
+    }
     escortVolley(b, dt)
     if (b.paused || outcome(b)) break
     if (b.shield >= b.cap) b.regen = 0

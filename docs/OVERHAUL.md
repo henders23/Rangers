@@ -454,3 +454,23 @@ At a homecoming, Signals receives Ellis’s call. Answer by radio or lamp. On th
 **Check.** Simulated wins at 20 experience a mission, on Captain, old then new: stock 54/73%, shift 96/97%, lift 79/80%, loader 96/87%, call 100/97%, chapel 100/100%. Story fights give the same balance figures as before. Tests in `tests/tasks.test.ts`.
 
 **Uncertain.** The simulated squad isn’t a person: whether a hold is tense or dull needs playing. On Coyote the loader (67%) and chapel (80%) are the ones to watch. The fifth upgrade comes late and most people may not reach it.
+
+## Ship fights with different goals, and test mode
+
+**Problem.** Every ship fight was the same job: beat everything. The factions flew the same way with different paint. Nobody has recorded where a player loses, waits or drops frames.
+
+**Change.**
+
+- Thirteen fights now have their own goal (`src/aims.ts`, one table by fight id). The goal is on the first page, on “Who fights who?” and beside the orders during the fight.
+  - Get through: the port blockade, Safe Conduct, the siege. Progress is quicker when the ships in the way are gone or their reactors are out, and slower while your own reactor’s broken.
+  - Take her: the convoy and the strays. Weapons, shields and reactor have to be out at once. Your guns can’t sink her, and your friends can’t be sent at her.
+  - Look after them: the bread boats, the lamp boats, the peace cutter and the rear of the column. Enemies shoot at them. **Cover** puts the Kestrel in the way for 16 seconds.
+  - Beat the leader: the claim, the water run, the pilgrims, the cattle run and the city guns (against a clock). The rest leave.
+- Ships with nobody to fight now shoot at you, or at whoever you’re guarding, in the fights with goals.
+- Each faction has two special moves and a habit of its own (`src/factions.ts`). The Krell load faster when hurt. Synths mend faster. The Directorate keeps hitting the same system. Only black glass shoots through shields now.
+- The seconds on “What’s out there” were half the true figure, because the fight runs at half speed. They now match, and so does the time on the results page.
+- Test mode: Settings, or add `?test` to the address. It shows the frame rate and keeps notes on this computer: each fight, how it ended and how long it took, pauses over 75 seconds, slow frames and errors. **Save test report** makes a text file. Nothing is sent anywhere. See `src/diary.ts` and `src/testMode.ts`.
+
+**Check.** `tests/aims.test.ts`. Two simulated players, neither of them a person. The careful one wins every fight with a goal on both difficulties, bar the odd one. The clumsy one, which never dodges well, wins the claim and the water run 7 times in 12 on Captain, down from 11 and 10, and hardly ever takes the convoy or the strays on Coyote. The balance script’s player doesn’t know about goals: it wins the convoy 10 times in 20 (14 before) and the shell 14 (17 before), and the rest as often or more. The earlier review said several of these fights were much harder than they are. That was wrong: its simulated player never sent a repair crew.
+
+**Uncertain.** Whether the goals change how it feels, or only what it says at the top. Whether people find **Cover**. Whether taking a ship alive is satisfying or fiddly. The frame rate on a real laptop.

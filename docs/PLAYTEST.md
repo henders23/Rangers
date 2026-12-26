@@ -218,3 +218,13 @@ Give this to somebody who hasn't played.
 2. `/?fight=tale-forty`, `tale-letters`, `tale-chapel`, `tale-nose`, `tale-lift`, `tale-shift`: one of each new kind of job.
 3. In a real campaign, take a side job from the wall. Check the briefing tells you enough to pick a squad.
 4. Finish it. Pick an upgrade on the results page, and check anybody marked “Misses the next job” isn’t offered for it.
+
+## Ship goals and test mode
+
+1. Add `?test` to the address, or turn on Test mode in Settings. The frame rate shows in the bottom left corner. Leave it on for everything below.
+2. `/?fight=tale-blockade`: get through. Did you work out that hitting their reactors helps?
+3. `/?fight=tale-convoy`: take her. Were three systems at once a fair ask?
+4. `/?fight=tale-escort`: look after the peace cutter. Did you use Cover, and did it feel worth it?
+5. `/?fight=tale-pilgrims`: beat the leader. Did you leave the others alone?
+6. Fight Krell, Synths and the Directorate. Say what each does differently without looking it up.
+7. When you’ve finished, open Settings and choose **Save test report**. Send that file back. It has the fights, the pauses, the frame rate, your screen size and your graphics card.

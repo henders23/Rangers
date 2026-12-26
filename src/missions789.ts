@@ -150,7 +150,7 @@ export const moreJobs: Record<string, Job> = {
   'tale-lamps': {
     ...base, id: 'tale-lamps', title: 'Lights Out', location: 'Off Castigon Ring', reward: 1050, enemies: ['machine', 'machine', 'raider'], looks: ['defence-satellite', 'defence-satellite', 'directorate-picket'],
     who: Dutch, kind: 'Paid work', art: 'scene-seal',
-    gist: 'Two rogue defence guns are shelling civilian shuttles.',
+    gist: 'Keep two rogue defence guns off the mail shuttles.',
     ask: 'Two outer turrets ignored the stand-down and just blew a mail cutter to scrap.',
     minds: [Juno, 'Half the fleet’s casualty lists were on that boat.'], gain: '',
     thanks: 'Both batteries dark. Saved the rest of the traffic lane.',
@@ -174,7 +174,7 @@ export const moreJobs: Record<string, Job> = {
   'tale-strays': {
     ...base, id: 'tale-strays', title: 'Strays', location: 'The Citadel-Drift', reward: 1150, enemies: ['alien', 'alien', 'alien'], looks: ['krell-blood-fang', 'krell-ironclad', 'krell-blood-fang'],
     who: Hask, kind: 'Paid work', art: 'world-drift',
-    gist: 'Three Krell raiders are still locked in blood-drum frenzy.',
+    gist: 'Stop a Krell ship that’s still lost in the drum. Don’t sink her.',
     ask: 'The drum stopped, but three crews haven’t snapped out of it. Bring them down clean if we can.',
     minds: [Vohn, 'Or break their drives before they butcher a transport.'], gain: '',
     thanks: 'Pulled most of their bridge crews out alive. None remembered the last three days.',
@@ -424,7 +424,7 @@ export const beats: Record<string, Beat[]> = {
     ['t5', clement, 'Purge the iron-heretics! Burn the forge clean!'],
     ['t14', 'Forge Gun Two', 'UNIDENTIFIED HULL IN FIRING ARC. REMAIN STATIONARY FOR RECYCLING.'],
     ['t24', 'Captain Rusk, Plain Dealing', 'Off the books, Captain—I’m covering your port flank. Don’t put me in the log.'],
-    ['one', Sira, 'One gun left. Punch through and dock!'],
+    ['near', Sira, 'There’s the door! Straight in, and don’t stop to talk!'],
   ],
   'tale-forge': [
     ['r1', Brack, 'Two black-glass nodes. One on the floor, one up on the gantry. Smash both.'],
@@ -443,13 +443,14 @@ export const beats: Record<string, Beat[]> = {
   'tale-grid': [
     ['t5', 'City Gun Nine', 'DEFENCE GRID OVERRIDE ACTIVE. LOCKING TARGETS.'],
     ['t14', 'Fair Share', 'COLLECTIVE ESCORT ENGAGING. PLEASE CONFIRM FIRE SUPPORT IS ADEQUATE.'],
-    ['t26', wray, 'Two minutes till my vanguard drops in, Captain—kill those batteries!'],
-    ['one', Sira, 'Last turret! I’ve got Wray’s transponders on scope!'],
+    ['t22', wray, 'One minute till my vanguard drops in, Captain—kill those batteries!'],
+    ['near', Sira, 'Last turret! I’ve got Wray’s transponders on scope!'],
   ],
   'tale-escort': [
     ['t5', rusk, 'Peace envoy broadcasting on all bands—and they’re still arming torpedoes!'],
     ['t14', Vohn, 'Old Grudge! Stand down—this is Vohn! Damn it, they can’t hear a word.'],
     ['t26', rusk, 'Hull’s rattling like a tin can back here! Keep them off my tail!'],
+    ['ward', rusk, 'There’s a hole in the dining room, Captain! It’s got stars in it!'],
     ['one', Brack, 'Last raider. Screen the cutter!'],
   ],
   'tale-hall': [
@@ -466,7 +467,7 @@ export const beats: Record<string, Beat[]> = {
   'tale-pilgrims': [
     ['t5', clement, 'Fire cleanses rust! Incendiary rails—lock on the sinners!'],
     ['t15', 'Fair Share', 'ZEALOT BURNERS SCORING OUR PLATING. REQUESTING IMMEDIATE SUPPRESSION.'],
-    ['one', clement, 'You cannot sink righteousness, Captain—only delay the scouring!'],
+    ['near', clement, 'You cannot sink righteousness, Captain—only delay the scouring!'],
   ],
   'tale-form': [
     ['r1', Tally, 'Discharge terminal’s upstairs. Watch the archive sentries—they don’t warn twice.'],
@@ -484,6 +485,7 @@ export const beats: Record<string, Beat[]> = {
   'tale-lamps': [
     ['t5', 'City Gun Four', 'UNAUTHORISED CIVILIAN TRAFFIC DETECTED. OPENING FIRE.'],
     ['t16', Dutch, 'Rogue turret’s still running Pell’s targeting tape. Blow its power core.'],
+    ['ward', 'A mail shuttle', 'We’re a post van! Stop shooting at a post van!'],
     ['one', Juno, 'Last battery. Drop it before another transport jumps in!'],
   ],
   'tale-mum': [
@@ -501,7 +503,7 @@ export const beats: Record<string, Beat[]> = {
   'tale-strays': [
     ['t5', Hask, 'Hask calling all Krell hulls. The drum is dead—stand down your guns!'],
     ['t16', 'Deaf Ear', 'NO STAND-DOWN! KILL THE IRON-TRAITORS!'],
-    ['one', Hask, 'Last ship’s slowing down—hit her drives, leave the bridge intact.'],
+    ['near', Hask, 'She’s slowing down—hit her drives, leave the bridge intact.'],
   ],
   'tale-seal': [
     ['r1', Vohn, 'My quarters are upstairs. Don’t stare at their faces—they aren’t my crew anymore.'],

@@ -1,4 +1,5 @@
 import type { Battle } from './battle.ts'
+import { along } from './aims.ts'
 import { beats as later } from './missions456.ts'
 import { beats as third } from './missions789.ts'
 import { beats as fourth } from './missions1012.ts'
@@ -9,6 +10,7 @@ import type { Tactical } from './tactics.ts'
 //   last  one enemy left on the deck       down   one of yours goes down
 //   t12   twelve seconds into a battle     half   the first ship you met is under half
 //   one   one ship left to fight           hurt   your own hull's under 40%
+//   near  the job's nearly done            ward   whoever you're looking after is under half
 export type Beat = [when: string, who: number | string, line: string]
 export const beats: Record<string, Beat[]> = {
   ...later,
@@ -77,11 +79,11 @@ export const beats: Record<string, Beat[]> = {
   'tale-safe': [
     ['t5', 'Due Process', 'Kestrel 9, you’re carrying a Krell. Hand it over and we’ll say no more.'],
     ['t18', 'Sarro', 'I can hear them. I would like to say that I am not an “it”.'],
-    ['one', 0, 'One left. Tell them the Krell’s got a name.'],
+    ['near', 0, 'Nearly there. Tell them the Krell’s got a name.'],
   ],
   'tale-claim': [
     ['t5', 'Old Grievance', 'That was our salvage! We saw it first, and we shouted!'],
-    ['one', 6, 'That one didn’t even shout. He’s just here with his friend.'],
+    ['near', 6, 'The other one hasn’t even shouted. He’s just here with his friend.'],
   ],
   'tale-vow': [
     ['r1', 1, 'He used to stand at the back. He will be at the back.'],
@@ -126,7 +128,7 @@ export const beats: Record<string, Beat[]> = {
   'tale-water': [
     ['t5', 'Last Reminder', 'THIS WATER IS OVERDUE. PLEASE RETURN IT TO THE COLLECTIVE.'],
     ['t18', 4, 'They drank it, you tin bucket! It’s water!'],
-    ['one', 'Arrears', 'YOUR ACCOUNT HAS BEEN PASSED TO A COLLEAGUE.'],
+    ['near', 'Last Reminder', 'YOUR ACCOUNT HAS BEEN PASSED TO A COLLEAGUE.'],
   ],
   'tale-kit': [
     ['r1', 2, 'He’d have put it upstairs. He always put things upstairs.'],
@@ -150,6 +152,8 @@ export function moment(when: string, at: { battle?: Battle; tactical?: Tactical;
   if (when[0] === 't') return b.elapsed >= Number(when.slice(1))
   if (when === 'half') return b.enemies[0].hp > 0 && b.enemies[0].hp < b.enemies[0].max / 2
   if (when === 'hurt') return b.hp < b.full * 0.4
+  if (when === 'near') return along(b) >= 0.65
+  if (when === 'ward') return b.aim?.kind === 'guard' && b.aim.hp * 2 <= b.aim.max
   return when === 'one' && b.enemies.length > 1 && b.enemies.filter((e) => e.hp > 0 && !e.captured).length === 1
 }
 // Long enough to read it twice.

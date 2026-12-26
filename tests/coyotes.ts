@@ -1,3 +1,4 @@
+import { mustTake } from '../src/aims.ts'
 import { goesOn, onward } from '../src/onward.ts'
 import { canBrake, inLee, raked } from '../src/wagons.ts'
 import { canUsher, crowds, stopped, wayOut } from '../src/berth.ts'
@@ -182,7 +183,9 @@ export function duel(b: Battle, random: () => number) {
   for (let i = 0; i < 1200 && !outcome(b); i++) {
     if (!b.enemies[b.index].hp) focus(b, b.enemies.findIndex((e) => e.hp))
     const heavy = b.enemies[b.index].big
-    aim(b, heavy ? 0 : 2)
+    // Taking her alive wants all three stopped.
+    const left = mustTake(b) === b.index ? [0, 1, 2].find((i) => !b.enemies[b.index].rooms[i].out) ?? 0 : 2
+    aim(b, heavy ? 0 : left)
     for (let gun = 0; gun < 4; gun++) gunOrder(b, gun, false)
     if (canDodge(b) && b.enemies[locking(b)].timer < 3) evade(b)
     b.paused = false

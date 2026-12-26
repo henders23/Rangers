@@ -4,7 +4,8 @@ import markup from './bridge.html?raw'
 import * as mixer from '../audio.ts'
 import { tracer as drawShot } from './ordnance.ts'
 import { mark, type Scar } from './hull.ts'
-import { block, mendingOurs, type Battle } from '../battle.ts'
+import { ending } from '../aims.ts'
+import { block, mendingOurs, outcome, type Battle } from '../battle.ts'
 import { afloat, kestrel } from '../wing.ts'
 import { backdrop } from './backdrop.ts'
 import { damageLayer } from './damage.ts'
@@ -294,7 +295,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
       el('threat'),
       attack
         ? (enemy?.big ? 'Heavy · ' : 'Lock on ') +
-            (enemy && enemy.to !== 'p' ? 'Ally' : next.target) +
+            (enemy && enemy.to === 'w' ? 'Them' : enemy && enemy.to !== 'p' ? 'Ally' : next.target) +
             ' · ' +
             Math.floor(d.enemyCharge * 100) +
             '%'
@@ -810,10 +811,15 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
         if (n === watching && a.d === duel) for (const e of theirs) event(e)
         else for (const e of theirs) if (e.breach && a.foe >= 0) mark(e.shot.enemy ? a.scars : enemyScars![a.foe], e.shot.enemy ? 0 : 1, e.shot.target, e.shot.slot)
       }
-      // Got away. She's still out there, so nothing blows up.
-      if (!closing && b.flee && b.hp > 0 && b.elapsed >= b.flee) {
+      // Settled, and she's still out there, so nothing blows up.
+      if (!closing && outcome(b) && b.hp > 0 && b.enemies[b.index].hp > 0 && (watching !== kestrel || b.enemies[current].hp > 0)) {
         closing = true
-        control.complete()
+        const last = ending(b)
+        shown = last
+        paint()
+        game.inert = true
+        if (last) setTimeout(() => { if (!disposed) control.complete() }, 1700)
+        else control.complete()
         return
       }
       const over = watching === kestrel ? '' : duel.result
@@ -833,7 +839,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
         last = now
         effects()
         if (finishTime >= 3.45) {
-          if (watching === kestrel && (!b.hp || !b.enemies.some((e) => e.hp))) {
+          if (watching === kestrel && outcome(b)) {
             control.complete()
             return
           }

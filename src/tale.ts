@@ -1,4 +1,5 @@
 import { settleWagons } from './wagons.ts'
+import { setAim } from './aims.ts'
 import { settleBerth } from './berth.ts'
 import { settleLights } from './lights.ts'
 import { isOut, prepare, settleFinale } from './finale.ts'
@@ -453,6 +454,7 @@ export function fight(g: Campaign, id: string): Battle {
     if (watch.upgrades.includes(0)) b.ammo++
     if (watch.boats.includes(1)) b.watchPlan.charges++
   }
+  setAim(b, id)
   installBattery(b)
   if (b.enemies.length > 1 || side?.length) join(b, side ?? [], id === 'tale-ambush')
   if ((id === 'tale-field' && plan === 'greet') || (id === 'tale-convoy' && plan === 'codes') || (id === 'tale-lure' && plan === 'rock') || (id === 'tale-siege' && plan === 'aloud') || (id === 'tale-rear' && plan === 'crumbs') || (id === 'tale-shell' && plan === 'sums')) b.cooldown = b.kit.reload * 1.5

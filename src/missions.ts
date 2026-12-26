@@ -290,7 +290,7 @@ export const moreJobs: Record<string, Job> = {
   'tale-claim': {
     ...base, id: 'tale-claim', title: 'Finders, Keepers', location: 'Off Redline-9', reward: 500, enemies: ['alien', 'raider'], looks: ['krell-blood-fang', undefined],
     who: Dutch, kind: 'Paid work', art: 'scene-prize',
-    gist: 'Two pickers want your salvage from the frigate.',
+    gist: 'A Krell picker wants your salvage. He’s brought a friend.',
     ask: 'Two pickers say that salvage was theirs. They’ve come to collect it.',
     briefing: 'Two pickers. One Krell, one not particular.',
     minds: [Teller, 'They’re not the ones we left there, Dutch.'], gain: 'Money.',

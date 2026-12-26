@@ -32,7 +32,7 @@ type Art = (id: string) => string
 const safe = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 const button = (id: string, text: string, off = false, tip = '') =>
   `<button data-act="${id}" ${off ? 'disabled' : ''} title="${safe(tip)}">${text}</button>`
-export function extraOrders(b: Battle) {
+export function extraOrders(b: Battle, aim = '') {
   const w = b.watchPlan
   if (!w) return ''
   const warn = w.target >= 0 && !w.blocked
@@ -42,7 +42,7 @@ export function extraOrders(b: Battle) {
       : w.mode === 'Story'
         ? 'Story · no adaptive armour'
         : threatText(b)
-  return `<div class="watchline"><b class="${warn ? 'flare' : ''}">${hint}</b>${button('cap:switch', warn ? 'Intercept ' + parts[w.target] : 'Lock all · ' + b.battery!.d.target, false, warn ? 'Aim all weapons at the threatened system to prevent this effect — ' + effect(b) : 'Aim and lock every gun on the selected system. Split fire when armour forms.')}<span>Orders ×${w.charges}</span>${button('cap:boost', w.boost ? 'Boosted' : 'Overload', !w.charges || !!w.boost || b.hp <= 2, 'Double recharge for 12 seconds. Costs 10 hull.')}${button('cap:patch', w.silent ? 'Guns held' : 'Patch', !w.charges || b.hp >= b.full, 'Recover up to 25 hull. Guns stop charging for 6 seconds.')}${button('cap:veil', w.veil ? 'Veiled' : 'Veil', !w.charges || w.veil || w.mode === 'Story', 'Evade the next special attack.')}</div>`
+  return `<div class="watchline"><b class="${warn ? 'flare' : ''}">${hint}</b>${aim}${button('cap:switch', warn ? 'Intercept ' + parts[w.target] : 'Lock all · ' + b.battery!.d.target, false, warn ? 'Aim all weapons at the threatened system to prevent this effect — ' + effect(b) : 'Aim and lock every gun on the selected system. Split fire when armour forms.')}<span>Orders ×${w.charges}</span>${button('cap:boost', w.boost ? 'Boosted' : 'Overload', !w.charges || !!w.boost || b.hp <= 2, 'Double recharge for 12 seconds. Costs 10 hull.')}${button('cap:patch', w.silent ? 'Guns held' : 'Patch', !w.charges || b.hp >= b.full, 'Recover up to 25 hull. Guns stop charging for 6 seconds.')}${button('cap:veil', w.veil ? 'Veiled' : 'Veil', !w.charges || w.veil || w.mode === 'Story', 'Evade the next special attack.')}</div>`
 }
 // How long they've got, who could get there, and the other thing you can say to them.
 function callText(t: Tactical) {

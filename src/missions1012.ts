@@ -122,7 +122,7 @@ export const moreJobs: Record<string, Job> = {
   'tale-cattle': {
     ...base, id: 'tale-cattle', title: 'Cattle Class', location: 'Off Anchor-Point', reward: 1250, enemies: ['alien', 'alien', 'alien'], looks: ['architect-reaper', 'architect-scout', 'architect-scout'],
     who: Sira, kind: 'Paid work', art: 'arrival',
-    gist: 'Black ships are hunting the slow boats.',
+    gist: 'Kill the black ship that’s hunting the slow boats.',
     ask: 'Some of the boats couldn’t keep up. Skarn’s is one. He’s sharing it with cows.',
     minds: [Hask, 'He will be complaining to the cows.'], gain: '',
     thanks: 'They’re all in. Skarn says thank you. So does a goat.',
@@ -275,7 +275,8 @@ export const beats: Record<string, Beat[]> = {
     ['t5', 'Skarn, Cattle Class', 'Captain! It’s right behind us! The cows can feel it!'],
     ['t14', caretaker, 'Do let them go, Captain. They won’t get far.'],
     ['t24', rusk, 'I’ve told the haulers to go round me. I’ve never felt so useful.'],
-    ['one', Sira, 'One left. The last boat’s nearly clear.'],
+    ['ward', 'Skarn, Cattle Class', 'They’ve hit the hay, Captain! The hay’s on fire!'],
+    ['near', Sira, 'The last boat’s nearly clear.'],
   ],
   'tale-relay': [
     ['r1', Brack, 'Two dials. All the way up. Then we run.'],
@@ -314,7 +315,7 @@ export const beats: Record<string, Beat[]> = {
   'tale-cattle': [
     ['t5', 'Skarn, Cattle Class', 'It’s Skarn. If I die in here, tell nobody about the cows.'],
     ['t15', Hask, 'We can hear the cows, Skarn.'],
-    ['one', Sira, 'One left. Mind the goat.'],
+    ['near', Sira, 'She’s going! Mind the goat.'],
   ],
   'tale-beer': [
     ['r1', Moth, 'Bar’s upstairs. Be polite. They’re very proud.'],

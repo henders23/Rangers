@@ -264,6 +264,9 @@
   background: #14121a;
 }
 .report .fleet .friend b,
+.report .fleet .friend :is(b, small) {
+  grid-area: 1 / 1;
+}
 .report .fleet .friend small {
   grid-column: 2;
 }
@@ -309,4 +312,30 @@ body.coyotes #ui .fight.lean .waveReadout.task {
   from {
     transform: scaleX(var(--from));
   }
+}
+
+/* The ship it's all about. */
+.aboard.foes .foe.wanted {
+  outline: 4px solid var(--yellow);
+  outline-offset: -1px;
+}
+.foes .foe .habit {
+  margin-top: auto;
+  padding-top: 6px;
+  border-top: 2px solid #0d0d1240;
+  font-style: italic;
+}
+.foes .sums > p {
+  flex-basis: 100%;
+}
+.foe small .want { color: var(--blood); }
+.foe li { padding: 4px 0; }
+.report .fleet .friend {
+  grid-template-columns: 1fr auto;
+}
+.report .fleet .friend :is(b, small) {
+  grid-area: 1 / 1;
+}
+.report .fleet .friend small {
+  grid-column: 2;
 }
