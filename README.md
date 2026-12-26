@@ -77,7 +77,7 @@ The old navy campaign was removed in December 2026. Its last version is commit `
 
 ## Credits
 
-Soldiers and weapons were generated with Tripo, then cleaned, reposed and reduced in Blender by the scripts in `scripts/assets/`. The score was made with Suno. Voices and effects use ElevenLabs recordings, and OpenAI Sound provided the hull, breach, thud and ambient bed recordings. See `public/THIRD-PARTY.txt`, and check each service's licence before any commercial release.
+Soldiers and weapons were generated with Tripo, then cleaned, reposed and reduced in Blender by the scripts in `scripts/assets/`. The score was made with Suno. Voices and effects use ElevenLabs recordings, and OpenAI Sound provided the hull, breach and thud recordings. See `public/THIRD-PARTY.txt`, and check each service's licence before any commercial release.
 
 The ship models in `public/ships/` were supplied by the project, with lighter copies in `public/ships/light/`. Fonts are served locally through Fontsource. UI icons are from Lucide.
 
