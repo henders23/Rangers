@@ -168,7 +168,7 @@ import { adrift, glide, sway } from './tactics.ts'
 import * as view from './view.ts'
 import * as audio from './audio.ts'
 import { boards, chapters as acts, comics, friends as wingmates, last as newest } from './missions.ts'
-import { casting, drawnFace, framing, portrait as likeness, captionPage, speechPage, talkPage, thirtyTwo, wordsOf, type Beat, type Who } from './pages.ts'
+import { casting, drawnFace, framing, portrait as likeness, captionPage, speechPage, talkPage, thirtyTwo, firstCoyotes, wordsOf, type Beat, type Who } from './pages.ts'
 import { sequence, tileX, tileZ, trail } from './playback.ts'
 import { rigId } from './opposition.ts'
 import type { Cue } from './tactics.ts'
@@ -633,7 +633,7 @@ function comicBeat(b: Beat) {
   const last = chapter === reel.length - 1
   const tools = (last ? '' : btn('skipOpening', 'Skip [Esc]')) + btn('nextScene', last ? comic!.last : 'Next')
   if ('panels' in b) return speechPage(b.panels.map((p) => ({ ...p, art: art(p.art) })), b.shown, tools)
-  if ('caption' in b) return captionPage(b.caption, b.picture ? art(b.picture) : '', tools, sceneAlt(b.picture ?? ''))
+  if ('caption' in b) return captionPage(b.caption, b.picture ? art(b.picture) : '', tools, sceneAlt(b.picture ?? ''), b.lowLines)
   const person = (side: 0 | 1) => {
     const id: Who = b.cast[side], face = comic!.faces[chapter][side], picture = face && art(face)
     return typeof id === 'string' ? { name: id, art: picture } : { name: profiles[id].name, role: id ? profiles[id].role : 'Captain', art: picture }
@@ -2305,6 +2305,9 @@ function command(id: string) {
           return
         }
         screen = arg === 'close' ? '' : arg
+      }
+      if (cmd === 'origins' && specialPage() === 'quarters-0') {
+        return playComic(firstCoyotes, () => { screen = 'quarters-0'; render() }, 'Back to your bunk')
       }
       if (cmd === 'draughts' && screen === 'draughts' && playDraughts(g, arg)) {
         screen = 'quarters'

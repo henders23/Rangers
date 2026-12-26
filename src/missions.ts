@@ -86,13 +86,13 @@ export const comics: Record<string, { mission: number; step: string; button: str
     beats: [
       scene('vance', 'Vance lies pinned in his captain’s chair, holding a slate. Brack kneels beside him.',
         { at: [60, 800], width: 300, text: 'Commander Vance', kind: 'label' },
-        say(60, 45, 620, 'Brack? What are you doing here on my boat? Did they send you?', [530, 335]),
-        say(1150, 60, 400, 'No one sent me.', [1050, 330])),
+        say(60, 45, 620, 'Brack? Who the hell sent you back?', [530, 335]),
+        say(1150, 60, 400, 'Nobody, sir. I came anyway.', [1050, 330])),
       ...drawn([
         pane('scrap', 'Vance’s face, close, with a crooked smile.', cuts.zagzig[0],
           say(425, 37, 206, 'Kestrel 9… I swear I signed the order to scrap her six years ago.', [444, 289])),
         focus('50% 30%', pane('fire', 'Years ago. A younger Vance drags an unconscious soldier out of a burning corridor.', cuts.zagzig[1],
-          note(677, 37, 390, 'You remember me dragging your ass out of that fire on Virilon Beta?'))),
+          note(677, 37, 390, 'I got you out of that fire. I thought I’d got you out of the war.'))),
         focus('50% 20%', pane('watchers', 'Brack kneels by the chair on the ruined bridge. Teller and Grist wait in the doorway.', cuts.zagzig[2],
           say(350, 474, 420, 'It’s too late for me now, Brack, but there’s something I need you to do…', [304, 726]))),
         pane('handover', 'Vance holds a glowing slate out to Brack.', cuts.zagzig[3],

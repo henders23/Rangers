@@ -339,3 +339,7 @@ The opening follows one disputed dock across the Directorate, Synth and Krell pa
 Ship plan → Mess and bunks → Look around opens three inspectable details per room state. Below 60% hull the mess shows emergency damage. Once repaired, the lived-in room appears from mission four, the first crew bond or the first draughts ruling. Engineering links to the latest recorded repair. The numbered plates still hold the full history.
 
 Hask and Teller play three optional scenes on homecomings. The ruling changes the rematch, bunk contents and board description. The last scene recognises their existing rescue or friendship. Both players have to be present and fit. Keep the `draughts.` keys in `heard` stable. The scenes have no combat reward or mission gate. See `src/houseRules.ts` and `tests/houseRules.test.ts`.
+
+### The first Coyotes
+
+Six years ago, Brack and Commander Vance were the only survivors of their unit at Virilon Beta. Vance pulled Brack out of the fire and listed him as killed in action. Brack took the condemned Kestrel 9, pulled Hask out of a Krell trench and repaired Grist. Their first act together was going back for wounded people. Leave the later revelations about Vance’s orders for the campaign. The opening and the replay in Brack’s bunk share `firstCoyotes` in `src/pages.ts`.

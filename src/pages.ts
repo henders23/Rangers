@@ -152,11 +152,47 @@ export type Line = [who: Who, text: string]
 export type Beat =
   // Who's on the left and who's on the right. At most three short lines.
   | { cast: [left: Who, right: Who]; lines: Line[] }
-  | { caption: string[]; picture?: string }
+  | { caption: string[]; picture?: string; lowLines?: number }
   | { panels: Panel[]; shown: number }
 export const drawn = (panels: Panel[]): Beat[] => panels.map((_, shown) => ({ panels, shown }))
 export const wordsOf = (b: Beat) =>
   'cast' in b ? b.lines.map((l) => l[1]) : 'caption' in b ? b.caption : b.panels[b.shown].speech.map((s) => s.text)
+
+// Brack tells Moth. The copy in his bunk plays without starting a campaign.
+export const firstCoyotes: Beat[] = [
+  { picture: 'fire', lowLines: 1, caption: [
+    'Virilon Beta. Six years ago.',
+    'We took the battery. Gave it back.',
+    'At dawn we got orders to take it again.',
+  ] },
+  { picture: 'rollcall', lowLines: 2, caption: [
+    'Only two of us got out.',
+    'My CO, Commander Vance, and me.',
+    'He put me down as killed in action.',
+    '“There you are, Brack. They can’t send you back now.”',
+  ] },
+  { picture: 'breakers', lowLines: 1, caption: [
+    'Vance had signed Kestrel 9 over to the breakers.',
+    'I took her.',
+    'The dead get very few orders.',
+  ] },
+  { picture: 'enemy-alive', lowLines: 1, caption: [
+    'First distress call came from a Krell trench.',
+    'Hask wanted to know whose side I was on.',
+    '“Yours, if you’ll let go of that rifle.”',
+  ] },
+  { picture: 'first-spark', lowLines: 2, caption: [
+    'Hask found a wrecked Synth medic.',
+    'I got Grist working again.',
+    '“How many wounded did you leave?”',
+    'We went back.',
+  ] },
+  { picture: 'first-crew', lowLines: 1, caption: [
+    'A human, a Krell and a Synth. One deserter from each side.',
+    'We hauled freight, ran blockades and answered whoever called.',
+    'The navies called us Coyotes.',
+  ] },
+]
 
 // The opening: the war, the ship, the crew, then the job.
 const tour = 'Brack walks Moth, in handcuffs, down a corridor made from bits of Krell, Synth and human ships.'
@@ -166,21 +202,22 @@ export const thirtyTwo: Beat[] = [
   { picture: 'synths', caption: ['The Synths fight for order.', 'They rebuilt East Dock in six days.', 'We shelled it on the seventh.'] },
   { picture: 'krell', caption: ['The Krell fight for their way of life.', 'Their parents died defending that wall.', 'Now their children die taking it back.'] },
   { picture: 'wrecks', caption: ['Twenty years of killing each other. All three sides spent.', 'Nobody’s winning.', 'Somebody still has to pick up the pieces.'] },
+  ...firstCoyotes,
   scene('cell', 'Moth sits handcuffed on a bunk. Brack leans in the doorway with a mug.',
-    say(610, 60, 400, 'And that’s the war. Any questions?', [1160, 165]),
+    say(610, 60, 400, 'And that’s how we started. Any questions?', [1160, 165]),
     say(70, 150, 330, 'Are you going to shoot me?', [345, 250]),
-    say(620, 255, 370, 'That’s not about the war.', [1155, 215])),
+    say(620, 255, 370, 'You’ve missed the point.', [1155, 215])),
   scene('tour', tour,
-    say(1130, 45, 430, 'This is Kestrel 9. Six years ago they sent her to be scrapped.', [1085, 210]),
+    say(1130, 45, 430, 'Officially, this ship’s still on her way to the breakers.', [1085, 210]),
     say(130, 130, 300, 'What happened?', [475, 235]),
-    say(1190, 265, 350, 'We err... missed the turning.', [1095, 240])),
+    say(1190, 265, 350, 'We missed the turning.', [1095, 240])),
   ...drawn([
     pane('ribs', 'Moth, in handcuffs, ducks under a rib in a corridor that used to be a Krell ship. Brack strolls ahead with a mug.', cuts.bigRight[0],
       say(170, 35, 250, 'This bit’s Krell.', [500, 106])),
     pane('hoteldoor', 'Brack points his thumb at a polished wooden door riveted into the steel.', cuts.bigRight[1],
       say(34, 474, 330, 'That bit’s Synth. The door’s from a hotel in Castigon Prime.', [137, 585])),
     pane('door', 'Brack and Moth look up at a coyote’s head, badly painted on a hangar door.', cuts.bigRight[2],
-      say(683, 43, 420, 'We’re deserters, mostly. The navies call us Coyotes.', [1015, 415]),
+      say(683, 43, 420, '“Coyotes” was meant to be an insult.', [1015, 415]),
       say(683, 153, 300, 'We liked it. We painted it on the door.')),
   ]),
   ...drawn([
@@ -242,8 +279,8 @@ export function talkPage(cast: [Person, Person], lines: { side: 0 | 1; text: str
     <div class="exchange">${lines.map((l, n) => `<p class="bubble ${l.side ? 'right' : 'left'}${cast[l.side].art ? '' : ' void'}" style="--beat:${(0.2 + n * 1.1).toFixed(2)}s">${l.text}</p>`).join('')}</div>
     <div class="openingTools">${tools}</div></div></div>`
 }
-export function captionPage(caption: string[], picture: string, tools: string, alt = '') {
+export function captionPage(caption: string[], picture: string, tools: string, alt = '', lowLines = 0) {
   return `<div class="sheet strip chat"><div class="page" aria-live="polite"><section class="frame whole">${picture ? `<img src="${picture}" alt="${alt}">` : ''}</section>
-    <div class="telling">${caption.map((c, n) => `<p class="cap${n && n === caption.length - 1 ? ' rust' : ''}" style="--beat:${(0.2 + n * 1.6).toFixed(2)}s">${c}</p>`).join('')}</div>
+    <div class="telling${lowLines ? ' split' : ''}">${caption.map((c, n) => `<p class="cap${n === caption.length - lowLines ? ' lower' : ''}${n && n === caption.length - 1 ? ' rust' : ''}" style="--beat:${(0.2 + n * 1.6).toFixed(2)}s">${c}</p>`).join('')}</div>
     <div class="openingTools">${tools}</div></div></div>`
 }

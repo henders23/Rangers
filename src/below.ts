@@ -204,6 +204,7 @@ export function quarters(g: Campaign, picked: number, art: Paint) {
   const pair = offWatch(g), back = reunion(g), next = t.step === 'home' ? b('t-tab:map', 'To the map', 'onward') : b('sb:close', 'Back to the job', 'onward')
   const game = draughts(g)
   const acts = [
+    picked === Brack ? b('origins', 'The first Coyotes · Read the comic') : '',
     game && (!known || picked === Hask || picked === Teller) ? b('sb:draughts', 'Hask & Teller · ' + game.title) : '',
     ...(known ? partners(g, picked).map(other => {
       const active = m.pledge?.from === picked && m.pledge.to === other

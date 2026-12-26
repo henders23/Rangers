@@ -50,3 +50,21 @@ test('jobs count their ships right', () => {
     for (const line of [job.gist!, job.ask, job.briefing]) assert.match(line, n)
   }
 })
+
+test('the first Coyotes can be read in the opening or from Brack’s bunk', async () => {
+  const { firstCoyotes } = await import('../src/pages.ts')
+  const { newTale } = await import('../src/tale.ts')
+  const { quarters } = await import('../src/below.ts')
+  const { sceneAlt } = await import('../src/sceneArt.ts')
+  const at = thirtyTwo.indexOf(firstCoyotes[0])
+  assert.equal(at, 5)
+  assert.deepEqual(thirtyTwo.slice(at, at + firstCoyotes.length), firstCoyotes)
+  for (const beat of firstCoyotes) {
+    assert.ok('caption' in beat && beat.picture && sceneAlt(beat.picture))
+    assert.ok(beat.lowLines && beat.lowLines < beat.caption.length)
+  }
+  assert.match(firstCoyotes.flatMap(wordsOf).join(' '), /Virilon Beta.*Commander Vance.*killed in action.*Kestrel 9.*Hask.*Grist.*Coyotes/)
+  const g = newTale()
+  assert.match(quarters(g, 0, String), /data-act="origins"/)
+  assert.doesNotMatch(quarters(g, 1, String), /data-act="origins"/)
+})

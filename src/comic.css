@@ -430,3 +430,15 @@
 .cover nav:has([data-act="second"], [data-act="resumeSecond"]) {
   top: calc(var(--u) * 326);
 }
+
+/* Leave the faces clear and hold the last line for the foot of the page. */
+.chat .telling.split {
+  bottom: calc(var(--u) * 52);
+  pointer-events: none;
+}
+.chat .telling.split .cap.lower {
+  margin-top: auto;
+}
+.chat .telling.split .cap:last-child {
+  max-width: 72%;
+}

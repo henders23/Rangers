@@ -316,3 +316,7 @@ Work from `coyotes/living-campaign`, on your own branch. **Never merge to `main`
 ## Kestrel 9 continuity
 
 For future interiors use `mess` (first watch), `mess-home` (photos, two mugs, tea-tin plant and draughts), and `mess-hit` (emergency lamp, mattress and loose blue mug) as matching camera references. The Look around captions refer to these objects. `mess-game` shows Hask and Teller at the board. `plate-weld` shows Munoz patching the hull. Keep all four free of lettering.
+
+## The first Coyotes
+
+The six-year flashback runs from the existing `fire` panel through `rollcall`, `breakers`, `enemy-alive`, `first-spark` and `first-crew`. Use `rollcall` for Vance and Brack at Virilon Beta. The lettering is split above and below the action. Keep the central band clear for faces and hands.
