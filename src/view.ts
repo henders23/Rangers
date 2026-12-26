@@ -6,7 +6,8 @@ import { rigId } from './opposition.ts'
 import { Gunfire, ActionCamera } from './actionCamera.ts'
 import { TacticalCamera } from './tacticalCamera.ts'
 import { luminous } from './effects.ts'
-import { haze, Weather } from './weather.ts'
+import { countryOf, type Country } from './country.ts'
+import { Weather } from './weather.ts'
 import { flesh, type Flash } from './particles.ts'
 import * as T from 'three'
 import { BridgeInk } from './bridgeInk.ts'
@@ -105,7 +106,7 @@ function workshop() {
 }
 let reflections: T.Texture | undefined
 // Combat is lit like film stock. Space scenes keep their original exposure.
-function grade(next: 'space' | 'board' | 'film', outdoors = false, terrain = -1) {
+function grade(next: 'space' | 'board' | 'film', land?: Country) {
   const deck = next !== 'space' && !lightMode
   renderer.toneMapping = deck ? T.ACESFilmicToneMapping : T.NoToneMapping
   renderer.toneMappingExposure = next === 'film' ? 1.75 : 1.4
@@ -134,8 +135,8 @@ function grade(next: 'space' | 'board' | 'film', outdoors = false, terrain = -1)
   // In space the sun's behind the ship, low and to the right.
   backLight.color.setHex(next === 'space' ? 0xffa866 : 0xa4dcff)
   backLight.position.set(...((next === 'space' ? [3.2, 1.5, -2.6] : [0, 0, -3]) as [number, number, number]))
-  scene.fog = film ? new T.Fog(outdoors ? haze(terrain) : 0x18242c, outdoors ? 9 : 7, outdoors ? 46 : 40) : null
-  scene.background = film ? new T.Color(outdoors ? haze(terrain) : 0x18242c) : null
+  scene.fog = film ? new T.Fog(land ? land.sky[0] : 0x18242c, land ? 9 : 7, land ? 46 : 40) : null
+  scene.background = film ? new T.Color(land ? land.sky[0] : 0x18242c) : null
 }
 
 // The optional single-file build supplies a table of embedded GLBs.
@@ -342,9 +343,10 @@ export function beginAction(t: Tactical, sightlines?: Set<number>) {
   document.querySelectorAll('.beam, .struck').forEach((el) => el.remove())
   canvas.classList.add('filming')
   stage.add(gunfire, weather)
-  weather.set(t.terrain >= 0 || t.field?.site === 'outpost', t.terrain)
+  const land = t.terrain >= 0 || t.field?.site === 'outpost' ? countryOf(t) : undefined
+  weather.set(!!land, countryOf(t))
   interior.film(t, lightMode, sightlines)
-  grade('film', t.terrain >= 0 || t.field?.site === 'outpost', t.terrain)
+  grade('film', land)
   resize()
 }
 export function drawAction(t: Tactical, action: ActionCamera, time: number) {
@@ -401,7 +403,6 @@ for (const arrive of [onModels, onKit]) arrive(() => {
 })
 export const animated = () => !still && motion.matches
 const aboardShip: [number, number, number] = [1.05, 0.92, 0.8]
-const soils: [number, number, number][] = [[1.12, 0.86, 0.66], [0.82, 1, 1.16], [0.84, 1.02, 0.62]]
 export const soldiersReady = (t: Tactical) => muster(t.units, lightMode, t.extraction)
 export function deck(t: Tactical, style: DeckStyle, aboard = false) {
   if (mode !== 'deck') clear('deck')
@@ -414,7 +415,7 @@ export function deck(t: Tactical, style: DeckStyle, aboard = false) {
     lens.updateProjectionMatrix()
   }
   for (const l of deckLights.children) if (l.name) (l as T.PointLight).intensity = wild ? 0 : 6
-  stain.value.set(...(wild ? soils[t.terrain] ?? soils[0] : aboardShip))
+  stain.value.set(...(wild ? countryOf(t).stain : aboardShip))
   interior.mount(stage, t, style, lightMode, animated(), deckCamera.camera.position.z > 0.1, aboard)
   resize()
 }

@@ -36,7 +36,7 @@ stuff = {
     'red': (0xa62f1d, 0.5, 0.05, 0, 0), 'olive': (0x6c7347, 0.65, 0.05, 0, 0), 'tan': (0xa98757, 0.75, 0, 0, 0),
     'teal': (0x3f7672, 0.55, 0.05, 0, 0), 'cream': (0xdccfae, 0.7, 0, 0, 0), 'wood': (0x7c5232, 0.7, 0, 0, 0),
     'cloth': (0x8a5a42, 0.95, 0, 0, 0), 'cloth2': (0x5c6f6a, 0.95, 0, 0, 0), 'cloth3': (0x8c7d58, 0.95, 0, 0, 0),
-    'rock': (0xa39a8e, 0.95, 0, 1, 0), 'ice': (0xa9d2e2, 0.22, 0, 0, 0), 'leaf': (0x4d7a3c, 0.8, 0, 0, 0), 'leaf2': (0x33562f, 0.8, 0, 0, 0),
+    'rock': (0xa39a8e, 0.95, 0, 1, 0), 'ice': (0xa9d2e2, 0.22, 0, 0, 0), 'leaf': (0x86ad58, 0.95, 0, 0, 0), 'leaf2': (0x5f8f4e, 0.95, 0, 0, 0),
     'flesh': (0x7a5a90, 0.5, 0, 1, 0), 'crystal': (0x8c74e0, 0.25, 0.1, 0, 0.25), 'paper': (0xd9ceb0, 0.9, 0, 0, 0),
     'lamp': (0xffffff, 0.4, 0, 2, 1), 'amber': (0xffb03a, 0.4, 0, 0, 1), 'cyan': (0x7fe6ff, 0.4, 0, 0, 1), 'green': (0x6dffb0, 0.4, 0, 0, 1),
     'hot': (0xff5a1c, 0.4, 0, 0, 1), 'violet': (0xb18cff, 0.4, 0, 0, 1),
@@ -957,14 +957,21 @@ def _(p):
 
 @piece('prop.fern', P)
 def _(p):
+    # Broad blades, each one strip folded over at the top. Thin ones bake black and look like spiders.
     rnd = random.Random(2)
     for i in range(16):
-        a, l = i * 2.4, rnd.uniform(0.28, 0.6)
-        lean = rnd.uniform(0.4, 1.1)
-        for k in range(3):
-            t = lean * (0.6 + 0.4 * k)
-            r = l * (0.18 + 0.28 * k)
-            p.ball(math.cos(a) * r, l * (0.32 + 0.26 * k) * math.cos(t * 0.6), math.sin(a) * r, 0.022, l * 0.42, 0.12 - 0.03 * k, ('leaf', 'leaf2')[i % 2], detail=1, turn=(math.sin(a) * t, -a, -math.cos(a) * t), shade=rnd.uniform(0.7, 1.2))
+        l, lean, w = rnd.uniform(0.5, 0.85), 0.1 + 0.045 * i, rnd.uniform(0.05, 0.075)
+        b, rows, x, y = bmesh.new(), [], 0.03 + 0.007 * i, -0.02
+        for k, wide in enumerate((0.5, 1, 0.85, 0)):
+            t = lean * (1 + 0.8 * k)
+            rows.append([b.verts.new((x + math.cos(t) * u, y - math.sin(t) * u, v * w * wide)) for u, v in ((0, -1), (-0.016 * wide, 0), (0, 1), (0.016 * wide, 0))] if wide else [b.verts.new((x, y, 0))])
+            x, y = x + math.sin(t) * l * 0.36, y + math.cos(t) * l * 0.36
+        for a, c in zip(rows, rows[1:]):
+            for n in range(4):
+                m = (n + 1) % 4
+                b.faces.new((a[n], a[m], c[m], c[n]) if len(c) > 1 else (a[n], a[m], c[0]))
+        bmesh.ops.recalc_face_normals(b, faces=b.faces)
+        p.add(b, ('leaf', 'leaf2')[i % 2], (0, 0, 0), (0, i * 2.4, 0), rnd.uniform(0.8, 1.25))
 
 
 # ---- Bigger things, for beyond the edge of the deck. ----

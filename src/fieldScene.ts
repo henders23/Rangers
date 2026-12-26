@@ -1,3 +1,4 @@
+import { countryOf, ferny, spot } from './country.ts'
 import { deckPlan } from './operations.ts'
 import { fieldCells, fieldHeight, fieldWidth, heightAt, uphill, type Battlefield } from './battlefield.ts'
 import { failing } from './rupture.ts'
@@ -249,13 +250,14 @@ function landmark(b: Parts, site: string, lamp: number) {
 }
 // Open country out to a hazy ridge line.
 function country(b: Parts, soil: number, rock: number, light: boolean) {
+  // Level with the board, near enough, so nobody's stood on a tray.
   const add = b.add.bind(b)
-  add(b.root, 'earth', 0, -0.36, 0, 90, 0.1, 90, soil)
+  add(b.root, 'earth', 0, -0.09, 0, 90, 0.1, 90, soil)
   const count = light ? 40 : 130
   for (let i = 0; i < count; i++) {
     const a = noise(i + 7) * 6.283, far = 9.5 + 32 * noise(i + 31) ** 1.6
     const s = 0.25 + (far - 9) * 0.13 * noise(i + 57) + (i % 11 ? 0 : 1.2)
-    const stone = add(b.root, 'rock', Math.cos(a) * far, s * 0.1 - 0.3, Math.sin(a) * far, s * 1.5, s * (0.6 + noise(i)), s * 1.3, rock)
+    const stone = add(b.root, 'rock', Math.cos(a) * far, s * 0.1 - 0.05, Math.sin(a) * far, s * 1.5, s * (0.6 + noise(i)), s * 1.3, rock)
     stone.rotation.set(noise(i) * 3, a * 3, 0)
   }
   for (let i = 0; i < 34; i++) {
@@ -445,7 +447,14 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
     }
   }
   if (filming) {
-    if (outside) country(b, floor, panel, light)
+    if (outside) country(b, blend(countryOf(t).ground, 0x000000, 0.25), countryOf(t).stone, light)
+    if (outside) for (const [side, along, out, high] of countryOf(t).masts) {
+      const [x, z] = spot(side, along, out, fieldWidth, fieldHeight)
+      add(b.root, 'block', x, high / 2, z, 0.045, high, 0.045, dark)
+      // Aerials, hung any old how. A straight crossbar looks like a grave.
+      for (const [up, wide, over] of [[0.93, 0.34, 0.12], [0.84, 0.7, 0.2], [0.75, 0.46, -0.13]]) add(b.root, 'block', x + over, high * up, z, wide, 0.022, 0.022, dark)
+      add(b.root, 'light', x, high + 0.04, z, 0.08, 0.08, 0.08, 0xff4a3a)
+    }
     else {
       hall(b, lamp, light, site === 'wreck', kitted)
       if (!light) landmark(b, cells ? 'cells' : site, lamp)
@@ -621,7 +630,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
         for (const s of [-1, 1])
           add(base, 'light', 0, 0.27, s * 0.272, 0.06, 0.21, 0.025, seen ? 0xffc951 : 0x85503a)
       } else if (outside) {
-        if (t.terrain === 2 && !light) growth(b, base, p, filming ? 9 : 5)
+        if (ferny(countryOf(t)) && !light) growth(b, base, p, filming ? 9 : 5)
         for (let j = -1; j <= 1; j++)
           add(base, 'rock', j * 0.27, 0.17, j * -0.13, 0.47, j ? 0.46 : 0.7, 0.56, clad).rotation.z = j
       } else if (cells) {
@@ -698,7 +707,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
         const scrap = add(base, wild ? 'rock' : j % 4 ? 'plating' : 'armor', Math.cos(a) * r, s * 0.25, Math.sin(a) * r, s * 1.7, s * 0.5, s, soot)
         scrap.rotation.set(noise(j + p) * 0.6 - 0.3, a * 2, noise(j * 3 + p) * 0.6 - 0.3)
       }
-    } else if (!light && t.terrain === 2 && seen && p % 2 === 0) growth(b, base, p, filming ? 6 : 3, 0.55)
+    } else if (!light && ferny(countryOf(t)) && seen && p % 2 === 0) growth(b, base, p, filming ? 6 : 3, 0.55)
     else if (!light && outside && seen && p % 3 === 0) {
       for (let j = -1; j <= 1; j++)
         add(base, 'rock', 0.32 + j * 0.06, 0.054, 0.34, 0.06, 0.19, 0.08, panel).rotation.z = -j * 0.53

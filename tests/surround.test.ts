@@ -3,6 +3,7 @@ import test from 'node:test'
 import * as T from 'three'
 import { fieldHeight, fieldWidth } from '../src/battlefield.ts'
 import { newGame } from '../src/campaign.ts'
+import { countries } from '../src/country.ts'
 import { Surround, placeOf } from '../src/surround.ts'
 import { defendVanguard, expand, strike } from '../src/tactics.ts'
 import { storyDeck } from './fixtures.ts'
@@ -24,8 +25,8 @@ test('every mission deck knows what it is a piece of', () => {
 test('surroundings frame the board on all sides without covering a tile or a soldier', () => {
   const s = new Surround()
   for (const light of [false, true])
-    for (const place of places) {
-      s.set(place, place === 'outpost' ? 1 : -1, light)
+    for (const [place, land] of places.flatMap((place) => (place === 'outpost' ? countries : [countries[0]]).map((land) => [place, land] as const))) {
+      s.set(place, land, light)
       assert.ok(s.shell.children.length, place)
       const reach = new T.Box3()
       for (const mesh of s.shell.children as T.Mesh[]) {

@@ -342,10 +342,20 @@ The shell fight, for a player who adapts: 29 of 40 with "Straight at it", 30 wit
 
 ### Voices in the Harvester, and the ship's rooms
 
-- **Voices.** The heart and the last room now have black glass pillars with faces pressed against the inside, as in the comic. They replace some of the crystals and the odd human server rack. The piece is `prop.voice` in `scripts/assets/kit.py`. A frame takes 38 or 39 draw calls. On High that's 637,000 triangles in the heart and 474,000 in the last room. On Laptop it's about 355,000 in each.
+- **Voices.** The heart and the last room now have black glass pillars with faces pressed against the inside, as in the comic. They replace some of the crystals and the odd human server rack. The piece is `prop.voice` in `scripts/assets/kit.py`. On High, a frame takes 78 draw calls and 955,000 triangles in the heart, and 76 and 948,000 in the last room. On Laptop it's about 355,000 triangles in each.
 - **Rooms.** On a big screen the buttons under each room stretched into tall blocks, because they picked up the top bar's height. They're ordinary buttons again, and the text grows with the screen. Buttons no longer touch the paragraph above.
 - **Pins.** Three pins pointed at the wrong thing: the pipework at a robot arm, the gunnery at a chair, the salvage at a bed. Four captions described things that weren't in the picture. All seven are fixed in `src/compartments.ts`.
 - **Not fixed.** `breakers` and `fire` need repainting, and the eight room plates are too small. They're listed under "Worth another go" in `art/BRIEF.md`.
+
+### Places without a roof
+
+- **Problem.** All four outdoor story decks were the same brown ground under the same brown sky, including a moonlet where they mine ice. Past the edge of the board there was only a blurry sheet, brighter than the parts of the board you couldn't see. In a close-up you couldn't tell one place from another, and the board looked like a tray.
+- **Change.** `src/country.ts` is one table of places. The board, the land, the sky and the close-ups all read it. Post Forty is a windy ridge full of aerials. The moonlet has craters, parked ice wagons and stars, because there's no air. The yard canteen is flat and rutted, with containers down one side. Post Nineteen is overgrown. The land falls away into the dark, like the rooms round an indoor deck.
+- **How it stays cheap.** The landmarks are pieces the board already uses. The land has about as many corners as before, gathered in near the board. The stones keep half their triangles, and the fern is a new model with 320.
+- **What we measured.** A frame, before and after, in draw calls and triangles. Moonlet on High: 62 and 795,000, now 78 and 805,000. Moonlet on Laptop: 32 and 231,000, now 41 and 243,000. Post Nineteen on High: 43 and 623,000, now 73 and 640,000. On Laptop: 21 and 182,000, now 37 and 184,000.
+- **A mistake in the counting.** The counter for High divided by every tick of the browser, but High doesn't draw on every tick. Its figures came out a third to a half too low. The ones in this section and the heart and last room figures under “Voices” are measured again. Older High figures further up, and the last room's under “Fewer triangles”, are too low, though the savings they show are real. The Laptop counter was always right.
+- **Found on the way.** The first moonlet drew far too many triangles, mostly small stones. A test now checks every place for anything tall beside the board, and for land that climbs over its edge.
+- **Not known.** The real frame rate, as ever.
 
 ### Fewer triangles
 

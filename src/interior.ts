@@ -1,3 +1,4 @@
+import { countryOf } from './country.ts'
 import { deckPlan } from './operations.ts'
 import { ArcFX } from './arcFX.ts'
 import { BlastFX } from './blastFX.ts'
@@ -296,7 +297,7 @@ export class Interior {
     this.style = style
     this.surround.visible = !!t.field
     this.owner = aboard && style !== 'vanguard' ? style : undefined
-    if (t.field) this.surround.set(placeOf(t, style, aboard), t.terrain, light, styleOf(t, dressing(t), this.owner))
+    if (t.field) this.surround.set(placeOf(t, style, aboard), countryOf(t), light, styleOf(t, dressing(t), this.owner))
     // The full finish is darker than the plain one, so they need a bit more to stand out of it.
     fill.value = light ? 0.34 : 0.56
     outline.value = 0.3

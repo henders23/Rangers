@@ -11,9 +11,9 @@ import { mkdirSync, readFileSync } from 'node:fs'
 const [from, to] = process.argv.slice(2)
 await MeshoptEncoder.ready
 await MeshoptSimplifier.ready
-// How much of each piece to keep. The ribs are drawn a hundred at a time, and Laptop graphics sees everything small.
+// How much of each piece to keep. The ribs and the stones are drawn a hundred at a time, and Laptop graphics sees everything small.
 // Floors and stairs keep every corner: thinned out, the light rolls over them as if they were cushions.
-const keep = (name, light) => (name === 'wall.ribs' ? 0.42 : 1) * (light && /^(prop|far|wall)/.test(name) ? 0.6 : 1)
+const keep = (name, light) => (name === 'wall.ribs' ? 0.42 : /^prop.(rock|boulder)$/.test(name) ? 0.5 : 1) * (light && /^(prop|far|wall)/.test(name) ? 0.6 : 1)
 const io = new NodeIO()
   .registerExtensions(ALL_EXTENSIONS)
   .registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder })

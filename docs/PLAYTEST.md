@@ -194,3 +194,10 @@ For a repeat check, run `npm run duel` followed by `python scripts/check-duel.py
 2. Before the heart, read the plan page. Say which round company turns up, then check.
 3. If you lose, say whether you knew why.
 4. In the heart and the last room, look for the pillars with faces in. Say whether they're unsettling, funny or in the way.
+
+### Places without a roof
+
+1. Play Post Forty, the moonlet, the yard canteen and Post Nineteen. Cover the title and say where you are.
+2. Turn the camera right round on each. Note anything outside the board that gets in the way of it.
+3. Say whether you ever tried to walk somewhere that was only scenery.
+4. On the moonlet, watch somebody fire. The sky should be black, with stars.

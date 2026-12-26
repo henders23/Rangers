@@ -1,4 +1,5 @@
 import { fieldCells, fieldHeight, fieldWidth, heightAt, uphill } from './battlefield.ts'
+import { countryOf, ferny, landmarks, type Country } from './country.ts'
 import { bakeGlow, setSight, siteUniforms, type Lamp } from './deckLight.ts'
 import { lampColor, type Dressing } from './kit.ts'
 import { fuseBox, nextOut } from './lights.ts'
@@ -26,11 +27,6 @@ const styles: Record<string, Style> = {
   machine: { floor: 0x5f646c, wall: 0x6a717c, trim: 0x4c4670, lamp: 0xb08cff, tiles: ['floor.long', 'floor.grate', 'floor.plate'], odd: ['floor.cable', 'floor.vent'], walls: ['wall.pipes', 'wall.vent', 'wall.lamp', 'wall.screen'], caps: ['cap.duct', 'cap.pipes'], props: ['prop.server', 'prop.engine', 'prop.valve', 'prop.server'] },
   alien: { floor: 0x9d86c4, wall: 0xa48cc8, trim: 0x4c8a86, lamp: 0x4ff0d2, tiles: ['floor.scale'], odd: ['floor.scale'], walls: ['wall.ribs'], caps: ['cap.flesh'], props: ['prop.crystal', 'prop.pod', 'prop.crystal'] },
 }
-const country = [
-  { ground: 0xb08a68, rock: 0xc09a78, lamp: 0xffc476 },
-  { ground: 0xa8c0cc, rock: 0xb4cad4, lamp: 0xb4eaf0 },
-  { ground: 0x6f8060, rock: 0x8a9680, lamp: 0xb7d68a },
-]
 // Rooms next door, with the lights off. They tell you the deck carries on without you.
 export function dressAround(set: Dressing, style: Style, place: string, light: boolean, free: (x: number, z: number, r: number) => boolean) {
   if (!set.begin([place, style.wall, light, fieldWidth, fieldHeight].join(), light)) return
@@ -52,6 +48,12 @@ export function dressAround(set: Dressing, style: Style, place: string, light: b
       for (let a = -2; a <= 2; a++) for (let b = -1; b <= 1; b++) taken.add(i + a + ',' + (j + b))
     } else if (noise(i * 43 + j * 29) > 0.8) set.put(style.props[Math.floor(noise(i * 7 + j * 3) * style.props.length)], x, y, z, quarter, style.wall, style.trim, { glow: 0.5 })
   }
+  set.end()
+}
+// Out of doors: whatever they left out there, and a lot of stone.
+export function dressLand(set: Dressing, land: Country, light: boolean) {
+  if (!set.begin([land.name, light, fieldWidth, fieldHeight].join(), light)) return
+  landmarks(set, land, fieldWidth, fieldHeight, light)
   set.end()
 }
 // How tall the walls are left on the planning board, and how tall they really are.
@@ -109,12 +111,13 @@ export function styleOf(t: Tactical, look: string, owner?: string): Style {
 
 export function dress(set: Dressing, t: Tactical, { filming, light, owner, look, sightlines }: Shoot, atOnce: boolean) {
   const field = t.field!, outside = field.site === 'outpost'
-  const land = country[t.terrain] ?? country[0]
+  const land = countryOf(t), ferns = ferny(land)
   const style = styleOf(t, look, owner)
   const black = t.lights?.dark, flicker = new Set(nextOut(t)?.cells)
   const ice = t.wagons ? rolling(t) : [], rails = new Set(t.wagons?.track), fuse = fuseBox(t)
   const wall = new Set(t.walls), door = new Set(field.doors), cover = new Set(t.cover), gone = new Set(field.gone)
   siteUniforms.siteOn.value = 1
+  siteUniforms.siteWild.value = outside ? 1 : 0
   siteUniforms.siteFog.value = filming ? 0 : 1
   lampColor.value.setHex(outside ? land.lamp : style.lamp)
   const solid = (x: number, z: number) => x >= 0 && z >= 0 && x < fieldWidth && z < fieldHeight && wall.has(z * fieldWidth + x) && !door.has(z * fieldWidth + x)
@@ -206,7 +209,7 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
         shine(p, 0xff6a24, 1.3, 2.6)
       } else if (outside) {
         set.put('prop.rock', x, y, z, n * 6.28, land.rock, land.rock, { w: 1.02, h: 1.05, d: 1.02 })
-        if (t.terrain === 2) set.put('prop.fern', x + 0.2, y, z + 0.24, n * 9)
+        if (ferns) set.put('prop.fern', x + 0.2, y, z + 0.24, n * 9)
       } else {
         // The same sort of thing stands together.
         const name = pick(style.props, noise(Math.floor(col / 3) * 5 + Math.floor(row / 3) * 41 + (n > 0.7 ? 7 : 0)))
@@ -217,8 +220,8 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
         if (name === 'prop.bedding') shine(p, 0xffb35c, 0.7, 2)
       }
     } else if (field.broken.includes(p)) set.put('prop.debris', x, y, z, n * 6.28)
-    else if (outside && !light && noise(p * 13 + 1) > (t.terrain === 2 ? 0.5 : 0.8) && p !== t.objective && p !== t.exit)
-      set.put(t.terrain === 2 ? 'prop.fern' : 'prop.rock', x + 0.3 * (noise(p) - 0.5), y, z + 0.34, n * 6, land.rock, land.rock, t.terrain === 2 ? { w: 0.6, h: 0.55, d: 0.6 } : { w: 0.22, h: 0.13, d: 0.2 })
+    else if (outside && !light && noise(p * 13 + 1) > (ferns ? 0.5 : 0.8) && p !== t.objective && p !== t.exit)
+      set.put(ferns ? 'prop.fern' : 'prop.rock', x + 0.3 * (noise(p) - 0.5), y, z + 0.34, n * 6, land.rock, land.rock, ferns ? { w: 0.6, h: 0.55, d: 0.6 } : { w: 0.22, h: 0.13, d: 0.2 })
     if (field.live.includes(p)) shine(p, 0xff6a1a, 1.6, 2.4)
     if (p === t.objective) {
       shine(p, 0xffb63a, 1.5, 3)
@@ -239,6 +242,7 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
       set.put('rim', x, 0, z, Math.atan2(dx, dz), style.wall, style.trim)
     }
   }
+  if (filming && outside) landmarks(set, land, fieldWidth, fieldHeight, light, -0.03, false)
   if (filming && !outside) hall(set, style, field.site === 'wreck', light, lamps)
   // Somebody left a light on in every room.
   const size = new Map<number, number[]>()

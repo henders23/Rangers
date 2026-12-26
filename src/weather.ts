@@ -1,13 +1,8 @@
 import * as T from 'three'
+import type { Country } from './country.ts'
 import { noise } from './particles.ts'
 
 // Air. Dust in the lamps indoors, and a sky with weather in it outdoors.
-const skies = [
-  [0x6f665c, 0x2a2622, 0xd8a468],
-  [0x7d8b94, 0x28323c, 0xcfe0ea],
-  [0x5d6658, 0x1f2822, 0xb9c98a],
-]
-export const haze = (terrain: number) => (skies[terrain] ?? skies[0])[0]
 const count = 420
 
 export class Weather extends T.Group {
@@ -16,10 +11,10 @@ export class Weather extends T.Group {
     new T.ShaderMaterial({
       side: T.BackSide,
       depthWrite: false,
-      uniforms: { low: { value: new T.Color() }, high: { value: new T.Color() }, glow: { value: new T.Color() }, time: { value: 0 } },
+      uniforms: { low: { value: new T.Color() }, high: { value: new T.Color() }, glow: { value: new T.Color() }, time: { value: 0 }, air: { value: 1 } },
       vertexShader: 'varying vec3 way; void main(){ way=position/60.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
       fragmentShader: `
-varying vec3 way; uniform vec3 low, high, glow; uniform float time;
+varying vec3 way; uniform vec3 low, high, glow; uniform float time, air;
 float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 float soft(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }
@@ -30,9 +25,12 @@ void main(){
   // Banks of blown dust, flattened towards the horizon.
   vec2 q=d.xz/(up+.16)*1.5+time*.02;
   float cloud=soft(q)*.5+soft(q*2.3+7.)*.3+soft(q*5.1)*.2;
-  c=mix(c,low*1.25,smoothstep(.45,.8,cloud)*smoothstep(.02,.2,up)*.7);
+  c=mix(c,low*1.25,smoothstep(.45,.8,cloud)*smoothstep(.02,.2,up)*.7*air);
+  // Nothing between you and the stars.
+  if(air<.3){ vec2 s=d.xz/(up+.35)*70.; vec2 at=fract(s)-.5; float h=hash(floor(s));
+    c+=vec3(.8,.88,1.)*step(.965,h)*smoothstep(.2,.02,length(at))*(h-.96)*28.*smoothstep(.03,.2,up); }
   float sun=max(dot(d,normalize(vec3(-.55,.16,-.82))),0.);
-  c+=glow*(pow(sun,7.)*.4+pow(sun,900.)*3.);
+  c+=glow*(pow(sun,7.)*.4*air+pow(sun,900.)*3.);
   gl_FragColor=vec4(c,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -41,6 +39,7 @@ void main(){
   )
   private motes: T.Points<T.BufferGeometry, T.PointsMaterial>
   private outdoors = false
+  private wind = 1
   constructor() {
     super()
     const shape = new T.BufferGeometry()
@@ -54,14 +53,16 @@ void main(){
     this.sky.renderOrder = -10
     this.add(this.sky, this.motes)
   }
-  set(outdoors: boolean, terrain: number) {
-    const [low, high, glow] = skies[terrain] ?? skies[0]
+  set(outdoors: boolean, land: Country) {
+    const [low, high, glow] = land.sky
+    this.wind = land.wind
     this.outdoors = this.sky.visible = outdoors
     this.sky.material.uniforms.low.value.setHex(low)
     this.sky.material.uniforms.high.value.setHex(high)
     this.sky.material.uniforms.glow.value.setHex(glow)
+    this.sky.material.uniforms.air.value = Math.min(1, land.wind)
     this.motes.material.color.setHex(outdoors ? glow : 0xc8b89a)
-    this.motes.material.opacity = outdoors ? 0.5 : 0.26
+    this.motes.material.opacity = outdoors ? 0.2 + 0.3 * Math.min(1, land.wind) : 0.26
     this.motes.material.size = outdoors ? 0.026 : 0.012
   }
   // Specks wrap around the lens, so a few hundred fill any deck.
@@ -69,7 +70,7 @@ void main(){
     this.sky.position.copy(eye)
     this.sky.material.uniforms.time.value = seconds
     const at = this.motes.geometry.attributes.position
-    const wind = this.outdoors ? 1.7 : 0.05
+    const wind = this.outdoors ? 1.7 * this.wind : 0.05
     const wrap = (v: number, span: number) => ((v % span) + span) % span - span / 2
     for (let i = 0; i < count; i++) {
       const slow = 0.5 + noise(i + 9)

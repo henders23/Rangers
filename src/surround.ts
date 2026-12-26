@@ -2,7 +2,8 @@ import * as T from 'three'
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { fieldHeight, fieldWidth } from './battlefield.ts'
 import type { DeckStyle } from './interior.ts'
-import { dressAround, type Style } from './deckSet.ts'
+import { lie, spot, type Country } from './country.ts'
+import { dressAround, dressLand, type Style } from './deckSet.ts'
 import { Dressing, kitReady } from './kit.ts'
 import { noise } from './particles.ts'
 import { ground } from './miniatures.ts'
@@ -58,7 +59,6 @@ const skins: Record<Place, [skin: number, deck: number, cut: number, lamp: numbe
   post: [0x4d4a46, 0x35332f, 0x77716a, 0x9fd0b8],
   outpost: [0x6d5646, 0x5a4638, 0x84705c, 0xffc476],
 }
-const soils = [[0x6d5646, 0x84705c], [0x5d7180, 0x7f98a6], [0x3f4d3a, 0x59604f]]
 const cut = 0.62
 const inside = -0.2
 const keel = -2.7
@@ -211,9 +211,9 @@ export class Surround extends T.Group {
       m.side = T.DoubleSide
     }
   }
-  set(place: Place, terrain: number, light: boolean, style?: Style) {
+  set(place: Place, country: Country, light: boolean, style?: Style) {
     this.style = kitReady(light) ? style : undefined
-    const key = [place, terrain, light, this.style?.wall, fieldWidth, fieldHeight].join()
+    const key = [place, country.name, light, this.style?.wall, fieldWidth, fieldHeight].join()
     if (key === this.key) return
     this.key = key
     for (const mesh of [...this.shell.children]) {
@@ -222,7 +222,7 @@ export class Surround extends T.Group {
     }
     this.rooms.visible = false
     const solid: T.BufferGeometry[] = [], lit: T.BufferGeometry[] = [], rock: T.BufferGeometry[] = []
-    if (place === 'outpost') this.land(rock, terrain, light)
+    if (place === 'outpost') this.land(solid, lit, rock, country, light)
     else if (place === 'post') this.asteroid(solid, lit, rock, light)
     else this.hull(place, solid, lit, light)
     for (const [parts, material] of [[solid, this.paint], [lit, this.glow], [rock, this.stone]] as const) {
@@ -383,29 +383,40 @@ export class Surround extends T.Group {
     for (const s of [-1, 1]) solid.push(box(-10.6, -0.2, s * 1.5, 3.6, 0.36, 0.14, edge))
     lit.push(box(-10.6, -0.34, 0, 3, 0.03, 0.1, lamp))
   }
-  private land(rock: T.BufferGeometry[], terrain: number, light: boolean) {
-    const [soil, stone] = soils[terrain] ?? soils[0]
+  private land(solid: T.BufferGeometry[], lit: T.BufferGeometry[], rock: T.BufferGeometry[], country: Country, light: boolean) {
+    const { soil, stone } = country
     // Lamplight runs out before the ground does.
-    const fade = (x: number, _: number, z: number) => {
-      const d = Math.max(Math.abs(x) - fieldWidth / 2, Math.abs(z) - fieldHeight / 2, 0)
-      return 0.05 + 0.75 * Math.exp(-d * d / 90)
-    }
-    const sheet = new T.PlaneGeometry(120, 120, 120, 120).rotateX(-Math.PI / 2)
+    const away = (x: number, z: number) => Math.max(Math.abs(x) - fieldWidth / 2, Math.abs(z) - fieldHeight / 2, 0)
+    const fade = (x: number, _: number, z: number) => 0.05 + 0.6 * Math.exp(-(away(x, z) ** 2) / 60)
+    // Same number of corners as a plain sheet, but gathered in where anybody's looking.
+    const n = light ? 90 : 130, reach = 60
+    const sheet = new T.PlaneGeometry(2, 2, n, n).rotateX(-Math.PI / 2)
     const at = sheet.attributes.position
+    const spread = (v: number) => reach * (0.32 * v + 0.68 * v * Math.abs(v) ** 2.2)
+    // One row of corners sits exactly on the edge of the board, so the ground never climbs over it or gapes.
+    const hem = (v: number, half: number) => Math.abs(Math.abs(v) - half) < 0.36 ? Math.sign(v) * (half + 0.005) : v
     for (let i = 0; i < at.count; i++) {
-      const x = at.getX(i), z = at.getZ(i)
-      const d = Math.max(Math.abs(x) - fieldWidth / 2 - 0.8, Math.abs(z) - fieldHeight / 2 - 0.8, 0)
-      const roll = Math.sin(x * 0.31 + 1) * Math.cos(z * 0.27) + 0.5 * Math.sin(x * 0.7 - z * 0.5)
+      const x = hem(spread(at.getX(i)), fieldWidth / 2), z = hem(spread(at.getZ(i)), fieldHeight / 2), d = Math.max(0, away(x, z) - 0.6)
       // Level with the squad's boots where the board stops, tucked under it inside.
-      const under = Math.abs(x) < fieldWidth / 2 - 0.1 && Math.abs(z) < fieldHeight / 2 - 0.1
-      at.setY(i, (under ? -0.16 : -0.015) + Math.min(1, d / 5) * (roll * 0.42 + 0.12 * Math.sin(x * 1.9 + z) * Math.sin(z * 1.6)) - Math.min(0.5, d * 0.03))
+      const under = Math.abs(x) < fieldWidth / 2 && Math.abs(z) < fieldHeight / 2
+      at.setXYZ(i, x, (under ? -0.3 : -0.015) + lie(country, x, z, d)[0] - Math.min(0.5, d * 0.03), z)
     }
-    rock.push(smooth(sheet, soil, fade))
-    for (let i = 0; i < (light ? 60 : 260); i++) {
-      const a = noise(i + 1) * 6.283, far = 9 + 22 * noise(i + 33) ** 1.3, s = 0.12 + 1.5 * noise(i + 66) ** 4 * Math.min(1, (far - 8) / 8)
+    rock.push(smooth(sheet, soil, (x, y, z) => fade(x, y, z) * lie(country, x, z, away(x, z))[1]))
+    // With the kit in, the near stones and everything they left behind come off the same sheet as the board.
+    if (this.style) {
+      this.rooms.visible = true
+      dressLand(this.rooms, country, light)
+    }
+    for (let i = 0; i < (light ? 40 : 160); i++) {
+      const a = noise(i + 1) * 6.283, far = (this.style ? 14 : 9) + 20 * noise(i + 33) ** 1.3, s = 0.12 + 1.5 * noise(i + 66) ** 4 * Math.min(1, (far - 8) / 8)
       const x = Math.cos(a) * far * 1.15, z = Math.sin(a) * far * 0.95
-      if (!clearOfBoard(x, z, 0.4 + s)) continue
-      rock.push(lump(x, -0.25 + s * 0.15, z, s, i, i % 4 ? stone : soil, fade))
+      if (!clearOfBoard(x, z, (this.style ? 5 : s > 0.5 ? 3 : 0.4) + s * 1.4)) continue
+      rock.push(lump(x, lie(country, x, z, away(x, z))[0] - 0.25 + s * 0.15, z, s, i, i % 4 ? stone : soil, fade))
+    }
+    for (const [side, along, out, high] of country.masts) {
+      const [x, z] = spot(side, along, out, fieldWidth, fieldHeight), h = high * 0.62
+      solid.push(tube(x, h / 2, z, 0.05, h, stone, 'y', 0.03), box(x + 0.16, h * 0.84, z, 0.62, 0.03, 0.03, stone), box(x - 0.1, h * 0.72, z, 0.4, 0.03, 0.03, stone), box(x, h * 0.6, z, 0.03, 0.03, 0.46, stone))
+      lit.push(tube(x, h + 0.04, z, 0.07, 0.08, 0xff4a3a, 'y'))
     }
   }
 }

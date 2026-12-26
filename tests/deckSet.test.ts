@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fieldCells, fieldHeight, fieldWidth, fitField } from '../src/battlefield.ts'
+import { countries, countryOf, landmarks, lie, spot } from '../src/country.ts'
 import { dress, dressAround, styleOf } from '../src/deckSet.ts'
 import { zones, dressing } from '../src/fieldScene.ts'
 import type { Dressing } from '../src/kit.ts'
@@ -89,5 +90,22 @@ test('no two decks in the story are furnished alike', () => {
     const { floor, wall, lamp, props } = styleOf(t, dressing(t)), key = [floor, wall, lamp, props].join()
     assert.equal(seen.get(key), undefined, `${id} looks like ${seen.get(key)}`)
     seen.set(key, id)
+  }
+})
+
+test('no two places without a roof look alike, and nothing out there gets in the way', () => {
+  const wild = every.filter(([, t]) => t.field!.site === 'outpost')
+  assert.ok(wild.length >= 4)
+  assert.equal(new Set(wild.map(([, t]) => countryOf(t).name)).size, wild.length)
+  for (const land of countries) for (const [wide, deep] of [[16, 12], [20, 14]]) {
+    const { rows, set } = stand()
+    landmarks(set, land, wide, deep, false)
+    const clear = (x: number, z: number) => Math.max(Math.abs(x) - wide / 2, Math.abs(z) - deep / 2)
+    assert.ok(rows.every((r) => made.has(r.name) && clear(r.x, r.z) > 0.35), land.name)
+    // The big pieces keep right back from the edge.
+    assert.ok(rows.filter((r) => r.name.startsWith('far')).every((r) => clear(r.x, r.z) >= 3), land.name)
+    for (const [side, along, out] of land.masts) assert.ok(clear(...spot(side, along, out, wide, deep)) > 2)
+    // The land meets the board flat.
+    for (let x = -wide; x < wide; x += 0.7) assert.ok(Math.abs(lie(land, x, deep / 2, 0)[0]) < 1e-9)
   }
 })
