@@ -7,7 +7,7 @@ import { newTale } from '../src/tale.ts'
 import { aboard, start } from '../src/aboard.ts'
 import { shipbook } from '../src/shipbook.ts'
 import { rescue } from '../src/crossings.ts'
-import { aground, ending } from '../src/act4.ts'
+import { aground, dampening, ending, inside, pods, voices } from '../src/act4.ts'
 import { chaseNews } from '../src/crane.ts'
 import { chapters, decisions, setbacks } from '../src/missions.ts'
 import { sceneAlt } from '../src/sceneArt.ts'
@@ -131,5 +131,18 @@ test('old logbook decisions show their own consequences and leave unrelated page
     frame.title = 'Another entry'
     assert.ok(!shipbook(g, 'book', art).includes('src="' + picture + '"'), id)
     pages.pop()
+  }
+})
+
+test('the final approach and boarding conversations all have described illustrations', () => {
+  const pictures = new Set<string>()
+  for (const beat of [...dampening, ...pods, ...inside, ...voices]) {
+    if (!('cast' in beat)) continue
+    assert.ok(beat.illustration, beat.cast.join(', '))
+    assert.ok(storyArt[beat.illustration], beat.illustration)
+    pictures.add(beat.illustration)
+  }
+  for (const id of ['still-running', 'closing-gap', 'mind-the-step', 'always-a-point', 'radio-on']) {
+    assert.ok(pictures.has(id), id)
   }
 })

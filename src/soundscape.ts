@@ -159,6 +159,7 @@ export function deckBed(t: Tactical): BedName {
 }
 // The old pictures have their own weather. Everything else happens with the ship going on round it.
 const pictures: Record<string, BedName> = {
+  'still-running': 'helm', 'closing-gap': 'helm', 'mind-the-step': 'hive', 'always-a-point': 'hive', 'radio-on': 'hive',
   harvester: 'hive', corridor: 'hive', middle: 'hive', 'every-call': 'hive', cable: 'hive',
   forgewindow: 'foundry', bleeding: 'foundry', invoices: 'foundry', controls: 'foundry',
   drumdoor: 'hall', hears: 'hall', 'war-drum': 'hall',

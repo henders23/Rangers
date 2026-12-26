@@ -392,6 +392,21 @@
   position: static;
   font-size: max(13px, calc(var(--u) * 34));
 }
+/* The three accounts of East Dock share a masthead and leave the centre clear. */
+.chat .telling.faction .cap:first-child {
+  font: 400 calc(var(--u) * 76)/1.30 var(--head);
+  letter-spacing: .015em;
+  transform: rotate(-1.5deg);
+  background: var(--rust);
+  box-shadow: calc(6 * var(--u)) calc(6 * var(--u)) var(--ink);
+}
+.chat .telling.faction .cap:not(:first-child) {
+  max-width: 59%;
+  font-size: calc(var(--u) * 33);
+}
+.chat .telling.faction .cap.lower {
+  background: var(--bone);
+}
 .chat .openingTools {
   right: calc(var(--u) * 38);
   bottom: calc(var(--u) * 40);

@@ -676,7 +676,7 @@ function comicBeat(b: Beat) {
     (last ? '' : btn('pauseScene', reading ? 'Auto' : 'Pause')) +
     (last ? '' : btn('skipOpening', 'Skip [Esc]')) + btn('nextScene', last ? comic!.last : 'Next')
   if ('panels' in b) return speechPage(b.panels.map((p) => ({ ...p, art: art(p.art) })), b.shown, tools, b.all)
-  if ('caption' in b) return captionPage(b.caption, b.picture ? art(b.picture) : '', tools, sceneAlt(b.picture ?? ''), b.lowLines)
+  if ('caption' in b) return captionPage(b.caption, b.picture ? art(b.picture) : '', tools, sceneAlt(b.picture ?? ''), b.lowLines, b.faction)
   if (b.illustration) return illustratedPage(b.illustration, art(b.illustration), b.lines, tools)
   const person = (side: 0 | 1) => {
     const id: Who = b.cast[side], face = comic!.faces[chapter][side], picture = face && art(face)

@@ -11,7 +11,7 @@ export const munoz = 'Munoz, on the radio', skarn = 'Skarn'
 // Mission 10, on the way in. Eleven years ago he turned the radio off.
 export const dampening: Beat[] = [
   { picture: 'harvester', caption: ['The Harvester.', 'It’s the size of a moon.', 'Every engine for a light year has just stopped.'] },
-  { cast: [Sira, munoz], lines: [
+  { illustration: 'still-running', cast: [Sira, munoz], lines: [
     [Sira, 'Everybody’s engines have stopped. Why haven’t ours?'],
     [munoz, 'It only stops proper ones.'],
     [Sira, 'I’m choosing to be proud of that.'],
@@ -99,7 +99,7 @@ export const pods: Beat[] = [
     [Brack, 'Get to your pods, Rusk.'],
     [rusk, 'We’re in them. All sixty of us. Something’s shooting at us.'],
   ] },
-  { cast: [caretaker, Sira], lines: [
+  { illustration: 'closing-gap', cast: [caretaker, Sira], lines: [
     [caretaker, 'Go back for them, and you’ll miss the door. That’s how it always goes.'],
     [Sira, 'Captain? I need to know now.'],
   ] },
@@ -116,12 +116,12 @@ export const aground: Beat[] = [
 // Mission 12, on the way in.
 export const inside: Beat[] = [
   { picture: 'corridor', caption: ['It’s warm in here.', 'The corridors move when you’re not looking.'] },
-  { cast: [caretaker, Brack], lines: [
+  { illustration: 'mind-the-step', cast: [caretaker, Brack], lines: [
     [caretaker, 'I’ve left the lights on for you. Do mind the step.'],
     [Brack, 'We’re going to stop you.'],
     [caretaker, 'And then what? They’ll be at it again by Friday.'],
   ] },
-  { cast: [Hask, Teller], lines: [
+  { illustration: 'always-a-point', cast: [Hask, Teller], lines: [
     [Hask, 'It has a point.'],
     [Teller, 'It’s always got a point. That’s how it gets in.'],
   ] },
@@ -134,7 +134,7 @@ export const voices: Beat[] = [
     [Brack, 'Is Post Forty in there?'],
     [Juno, 'Yes.'],
   ] },
-  { cast: [caretaker, Brack], lines: [
+  { illustration: 'radio-on', cast: [caretaker, Brack], lines: [
     [caretaker, 'I never made anybody ignore them. You turned the radio off, Captain.'],
     [Brack, 'I know. It’s on now.'],
   ] },

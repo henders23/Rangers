@@ -155,7 +155,7 @@ export type Line = [who: Who, text: string]
 export type Beat =
   // Who's on the left and who's on the right. At most three short lines.
   | { cast: [left: Who, right: Who]; lines: Line[]; illustration?: string }
-  | { caption: string[]; picture?: string; lowLines?: number }
+  | { caption: string[]; picture?: string; lowLines?: number; faction?: boolean }
   // `all` puts the whole page up at once, for one click instead of one a panel.
   | { panels: Panel[]; shown: number; all?: boolean }
 export const drawn = (panels: Panel[]): Beat[] => panels.map((_, shown) => ({ panels, shown }))
@@ -206,26 +206,25 @@ const meet = (n: number, who: string, name: string, line: string, y = 735) => {
   const x = 20 + n * 316
   return focus('50% 0%', pane(who, name + '.', [x, 473, 296, 404], label(x + 12, y, 24 + name.length * 15, name), note(x + 12, y + 44, 266, line)))
 }
-// The opening: the war, how the ship came to be, the crew, then the job. Ten pages. Keep it that short.
+// The opening: the war, how the ship came to be, the crew, then the job. Each side gets one turn at East Dock.
 export const thirtyTwo: Beat[] = [
   { picture: 'recruits', caption: ['They told us the war would be over in three months.', 'That was twenty years ago.'] },
-  together([
-    focus('92% 50%', pane('directorate', sceneAlt('directorate'), [20, 23, 506, 600],
-      label(36, 39, 218, 'The Directorate'),
-      note(36, 446, 440, 'Humans. Fighting tyranny.'),
-      note(36, 516, 440, 'We lost six hundred taking East Dock from the Krell.'))),
-    focus('100% 50%', pane('synths', sceneAlt('synths'), [547, 23, 506, 600],
-      label(563, 39, 156, 'The Synths'),
-      note(563, 446, 440, 'Machines. Fighting for order.'),
-      note(563, 516, 440, 'They had it off us by tea. We shelled it for a week.'))),
-    focus('96% 50%', pane('krell', sceneAlt('krell'), [1074, 23, 506, 600],
-      label(1090, 39, 140, 'The Krell'),
-      note(1090, 424, 440, 'Clans. Fighting for their way of life.'),
-      note(1090, 516, 440, 'Their parents died for that dock. Now their children are.'))),
-    focus('50% 45%', pane('wrecks', sceneAlt('wrecks'), [20, 643, 1560, 234],
-      note(40, 663, 560, 'Twenty years. All three sides spent. Nobody’s winning.'),
-      note(40, 790, 520, 'Somebody still has to pick up the pieces.'))),
-  ]),
+  { picture: 'directorate', faction: true, lowLines: 1, caption: [
+    'The Directorate',
+    'Humans. We fight to end tyranny.',
+    'Six hundred of us died taking East Dock from the Krell.',
+  ] },
+  { picture: 'synths', faction: true, lowLines: 1, caption: [
+    'The Synths',
+    'Machines. They fight for order.',
+    'East Dock was theirs by tea. We shelled it for a week.',
+  ] },
+  { picture: 'krell', faction: true, lowLines: 2, caption: [
+    'The Krell',
+    'Clans. They fight to keep their way of life.',
+    'Their parents died for East Dock. Now their children are taking it back.',
+    'Twenty years. All three sides spent. Nobody’s winning.',
+  ] },
   ...firstCoyotes,
   together([
     focus('50% 12%', pane('cell', 'Moth sits handcuffed on a bunk. Brack leans in the doorway with a mug.', [20, 23, 1560, 430],
@@ -281,9 +280,9 @@ export function talkPage(cast: [Person, Person], lines: { side: 0 | 1; text: str
     <div class="exchange">${lines.map((l, n) => `<p class="bubble ${l.side ? 'right' : 'left'}${cast[l.side].art ? '' : ' void'}" style="--beat:${(0.2 + n * 1.1).toFixed(2)}s">${l.text}</p>`).join('')}</div>
     <div class="openingTools">${tools}</div></div></div>`
 }
-export function captionPage(caption: string[], picture: string, tools: string, alt = '', lowLines = 0) {
+export function captionPage(caption: string[], picture: string, tools: string, alt = '', lowLines = 0, faction = false) {
   return `<div class="sheet strip chat"><div class="page" aria-live="polite"><section class="frame whole">${picture ? `<img src="${picture}" alt="${alt}">` : ''}</section>
-    <div class="telling${lowLines ? ' split' : ''}">${caption.map((c, n) => `<p class="cap${n === caption.length - lowLines ? ' lower' : ''}${n && n === caption.length - 1 ? ' rust' : ''}" style="--beat:${(0.2 + n * 1.6).toFixed(2)}s">${c}</p>`).join('')}</div>
+    <div class="telling${faction ? ' faction' : ''}${lowLines ? ' split' : ''}">${caption.map((c, n) => `<p class="cap${n === caption.length - lowLines ? ' lower' : ''}${n && n === caption.length - 1 ? ' rust' : ''}" style="--beat:${(0.2 + n * (faction ? 1.1 : 1.6)).toFixed(2)}s">${c}</p>`).join('')}</div>
     <div class="openingTools">${tools}</div></div></div>`
 }
 

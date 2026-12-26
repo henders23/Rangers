@@ -27,7 +27,7 @@ const out = process.env.OUT || require('os').tmpdir()
         const b = beats[i]
         document.querySelector('#ui').innerHTML =
           'panels' in b ? P.speechPage(b.panels.map((p) => ({ ...p, art: art(p.art) })), b.shown, tools, b.all)
-          : 'caption' in b ? P.captionPage(b.caption, art(b.picture) || '', tools, '', b.lowLines)
+          : 'caption' in b ? P.captionPage(b.caption, art(b.picture) || '', tools, '', b.lowLines, b.faction)
           : b.illustration ? P.illustratedPage(b.illustration, art(b.illustration), b.lines, tools)
           : P.talkPage(b.cast.map((who) => ({ name: typeof who === 'number' ? profiles[who].name : who, art: art(P.portrait(who)) })), b.lines.map(([who, text]) => ({ side: who === b.cast[0] ? 0 : 1, text })), tools)
       }
