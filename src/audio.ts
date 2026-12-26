@@ -6,7 +6,10 @@ export { shipEffects } from './duel/sound.ts'
 
 // One mixer for effects, narration and music. Browsers keep audio locked until
 // the first click or key press, so requests made earlier start at that moment.
+export const reports = ['breach-0', 'breach-1', 'breach-2'] as const
+export const strikes = ['thud-0', 'thud-1', 'thud-2'] as const
 export const effects = [
+  ...reports, ...strikes,
   ...hullEffects,
   'alert', 'armor', 'battery', 'blade', 'blast', 'click', 'collapse', 'defeat', 'door', 'heal', 'pulse', 'radio',
   'railgun', 'reload', 'ricochet', 'rifle', 'rotary', 'shield', 'sniper', 'step', 'victory', 'wreck',
@@ -30,6 +33,7 @@ type Voice = { element: HTMLAudioElement; gain: GainNode; track: Track }
 let context: AudioContext | undefined
 // Effects go straight out, and by way of the room. Music goes through a filter that opens up when there's trouble.
 let effectBus: GainNode, musicBus: GainNode, duck: GainNode, still: GainNode, bedBus: GainNode
+let radioBus: GainNode, focusBus: GainNode, returnBus: GainNode
 let mood: BiquadFilterNode, swell: GainNode, echo: GainNode, walls: ConvolverNode, shell: BiquadFilterNode
 let settings = { sound: true, volume: 60, music: 50, ambience: 60 }
 let wanted: Track | '' = ''
@@ -80,7 +84,11 @@ const musicLevel = () => (settings.sound ? (settings.music / 100) ** 1.5 * 0.9 :
 export function configure(next: typeof settings) {
   settings = { sound: next.sound, volume: next.volume, music: next.music, ambience: next.ambience }
   if (!context) return
-  ramp(effectBus, settings.sound ? (settings.volume / 100) ** 1.5 * 1.5 : 0, 0.05)
+  const level = settings.sound ? (settings.volume / 100) ** 1.5 * 1.5 : 0
+  ramp(effectBus, level, 0.05)
+  ramp(radioBus, level, 0.05)
+  // A convolver keeps ringing after its input goes silent. Mute its output too.
+  ramp(returnBus, level ? 1 : 0, 0.045)
   ramp(musicBus, musicLevel(), 0.15)
   ramp(bedBus, bedLevel(), 0.15)
   score()
@@ -96,6 +104,11 @@ export function unlock(preload: readonly Effect[] = effects) {
     limiter.threshold.value = -9
     limiter.ratio.value = 8
     limiter.connect(context.destination)
+    radioBus = context.createGain()
+    radioBus.gain.value = 0
+    radioBus.connect(limiter)
+    focusBus = context.createGain()
+    focusBus.connect(limiter)
     effectBus = context.createGain()
     musicBus = context.createGain()
     duck = context.createGain()
@@ -118,8 +131,9 @@ export function unlock(preload: readonly Effect[] = effects) {
     walls = context.createConvolver()
     walls.normalize = false
     effectBus.connect(shell).connect(limiter)
-    shell.connect(echo).connect(walls).connect(limiter)
-    musicBus.connect(mood).connect(swell).connect(duck).connect(still).connect(limiter)
+    returnBus = context.createGain()
+    shell.connect(echo).connect(walls).connect(returnBus).connect(limiter)
+    musicBus.connect(mood).connect(swell).connect(duck).connect(still).connect(focusBus)
     bedBus.connect(still)
     configure(settings)
     surround()
@@ -129,11 +143,11 @@ export function unlock(preload: readonly Effect[] = effects) {
 }
 
 // `far` is 0 in your ear and 1 at the other end of the building, or the other side of a wall.
-export function play(name: Effect | Foley, { gain = 1, rate = 1, pan = 0, delay = 0, vary = 0.06, offset = 0, far = 0 } = {}) {
-  if (!context || !settings.sound || !settings.volume || document.hidden) return
+export function play(name: Effect | Foley, { gain = 1, rate = 1, pan = 0, delay = 0, vary = 0.06, offset = 0, far = 0, background = false } = {}) {
+  if (!context || !settings.sound || !(background ? settings.ambience : settings.volume) || document.hidden) return
   // Merge duplicate debris in a salvo while preserving simultaneous
   // strikes on opposite sides of the battle.
-  const key = name.startsWith('hull-') ? name + Math.sign(pan) : name
+  const key = (background ? 'bed-' : '') + name + Math.sign(pan)
   const now = performance.now() + delay * 1000
   if (Math.abs(now - (recent.get(key) ?? -Infinity)) < 45) return
   recent.set(key, now)
@@ -155,8 +169,19 @@ export function play(name: Effect | Foley, { gain = 1, rate = 1, pan = 0, delay 
       volume.gain.value = gain * (1 - 0.6 * Math.min(1, far))
       source.connect(air).connect(volume)
     } else source.connect(volume)
-    volume.connect(place).connect(effectBus)
-    source.start(Math.max(due, ctx.currentTime), offset)
+    const start = Math.max(due, ctx.currentTime)
+    if (name === 'passBy') {
+      place.pan.setValueAtTime(pan < 0 ? 0.55 : -0.55, start)
+      place.pan.linearRampToValueAtTime(pan < 0 ? -0.8 : 0.8, start + 0.115)
+    }
+    volume.connect(place).connect(background ? bedBus : effectBus)
+    if (!background && (name === 'blast' || name === 'hull-inside')) {
+      // A close shock briefly masks the score and engines, never the radio.
+      const g = focusBus.gain
+      g.setTargetAtTime(0.58, start, 0.018)
+      g.setTargetAtTime(1, start + 0.16, 0.24)
+    }
+    source.start(start, offset)
   })
 }
 
@@ -166,7 +191,7 @@ const urgent: Bark[] = ['down', 'take', 'execute']
 let quietUntil = 0
 let alternate = false
 export function bark(ranger: number, kind: Bark, delay = 0) {
-  if (ranger < 0 || !context) return
+  if (ranger < 0 || ranger >= shots.length || !context || !settings.sound || !settings.volume) return
   const now = performance.now()
   if (!urgent.includes(kind) && (now < quietUntil || Math.random() < 0.35)) return
   quietUntil = now + delay * 1000 + 4500
@@ -188,7 +213,7 @@ function speak(name: string, delay: number) {
     const gain = ctx.createGain()
     gain.gain.value = 1.15
     source.buffer = buffer
-    source.connect(gain).connect(effectBus)
+    source.connect(gain).connect(radioBus)
     // The music steps back for a voice, unless the narrator's already made it.
     if (!narration) {
       speaking++
@@ -226,7 +251,10 @@ function begin(track: Track, fade: number, back = false) {
   // Other recordings end on a fade. Bring in the next pass underneath it.
   if (!whole)
     element.ontimeupdate = () => {
-      if (playing === voice && element.duration - element.currentTime < overlap) begin(track, overlap / 2)
+      if (playing === voice && element.duration - element.currentTime < overlap) {
+        ramp(gain, 0, element.duration - element.currentTime)
+        begin(track, overlap / 2)
+      }
     }
   element.onended = () => {
     if (playing === voice) begin(track, 0)
@@ -290,7 +318,7 @@ let lastStrike = -Infinity
 export function ordnance(event: ShotEvent, view: Perspective = 'kestrel') {
   if (!context || !settings.sound || !settings.volume || document.hidden) return
   const now = context.currentTime
-  const strike = event.type === 'impact' && event.breach && !event.shot.miss
+  const strike = event.type === 'impact' && event.text !== 'Destroyed' && event.breach && !event.shot.miss
   const overlap = strike && now - lastStrike < 0.14
   if (strike) lastStrike = now
   const gain = overlap ? 0.46 : 0.8
@@ -348,6 +376,15 @@ export function layBed(ctx: BaseAudioContext, { layers }: Bed, out: AudioNode) {
   for (const r of running) r.start()
   return () => running.forEach((r) => r.stop())
 }
+function reflections(at?: Bed) {
+  if (!context) return
+  if (!light && at?.echo) {
+    const made = room(context.sampleRate, at.tail), buffer = context.createBuffer(1, made.length, context.sampleRate)
+    buffer.copyToChannel(made, 0)
+    walls.buffer = buffer
+  }
+  ramp(echo, light ? 0 : at?.echo ?? 0, 0.4)
+}
 function surround() {
   if (!context || (bed?.name ?? '') === scene) return
   if (bed) {
@@ -362,17 +399,31 @@ function surround() {
   const at: Bed | undefined = scene ? beds[scene] : undefined
   shell.frequency.setTargetAtTime(at?.muffled ? 420 : 20000, context.currentTime, 0.2)
   // The room costs a little work on every bang, so Laptop graphics goes without.
-  ramp(echo, light ? 0 : at?.echo ?? 0, 0.4)
+  reflections(at)
   if (!at || !scene) return
-  if (!light && at.echo) {
-    const made = room(context.sampleRate, at.tail), buffer = context.createBuffer(1, made.length, context.sampleRate)
-    buffer.copyToChannel(made, 0)
-    walls.buffer = buffer
-  }
-  const gain = context.createGain()
+  const ctx = context
+  const gain = ctx.createGain()
   gain.gain.value = 0
   gain.connect(bedBus)
-  bed = { name: scene, gain, stop: layBed(context, at, gain) }
+  const stop = layBed(ctx, at, gain)
+  let loop: AudioBufferSourceNode | undefined
+  const current: Playing = { name: scene, gain, stop: () => { stop(); loop?.stop() } }
+  bed = current
+  // Keep the procedural bed running while the recording loads, or if it fails.
+  if (at.recording) {
+    const { file, level } = at.recording
+    load(file).then(buffer => {
+      if (!buffer || bed !== current) return
+      loop = ctx.createBufferSource()
+      loop.buffer = buffer
+      loop.loop = true
+      const mix = ctx.createGain()
+      mix.gain.value = 0
+      loop.connect(mix).connect(gain)
+      loop.start()
+      ramp(mix, level, 1.2)
+    })
+  }
   ramp(gain, 1, 2)
   nextNoise = performance.now() + at.gap[0] * 1000
 }
@@ -381,7 +432,7 @@ export function ambience(name: BedName | '', laptop = false) {
   scene = name
   if (light !== laptop) {
     light = laptop
-    if (context && bed) ramp(echo, light ? 0 : (beds[bed.name] as Bed).echo, 0.4)
+    if (bed && bed.name === scene) reflections(beds[bed.name])
   }
   surround()
 }
@@ -405,7 +456,7 @@ export function tension(danger: number, last = false) {
   if (bed && now > nextNoise && settings.ambience && !document.hidden) {
     const at: Bed = beds[bed.name], one = at.incidents[Math.floor(Math.random() * at.incidents.length)]
     nextNoise = now + (at.gap[0] + Math.random() * (at.gap[1] - at.gap[0])) * 1000
-    play(one.name, { gain: one.gain * (settings.ambience / 60) ** 1.5, rate: one.rate, pan: Math.random() * 1.6 - 0.8, far: 0.7, vary: 0.15 })
+    play(one.name, { background: true, gain: one.gain * 3.4, rate: one.rate, pan: Math.random() * 1.6 - 0.8, far: 0.7, vary: 0.15 })
   }
 }
 // Something's just happened. Everything else stops for it, then comes back when it dares.

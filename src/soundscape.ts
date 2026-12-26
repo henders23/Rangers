@@ -10,6 +10,7 @@ export type Layer = { from: 'dark' | 'light' | 'note' | 'buzz'; at: number; q?: 
 // Something in the distance, every so often. The recordings are the ones the fights use, slowed right down.
 export type Incident = { name: 'hull-buckle' | 'hull-ignition' | 'hull-spall' | 'hull-arc' | 'armor' | 'door' | 'blast' | 'rifle' | 'rotary' | 'sniper' | 'radio' | 'pulse' | 'collapse' | 'step' | 'shield' | 'heal' | 'ricochet'; gain: number; rate: number }
 export type Bed = {
+  recording?: { file: 'bed-engines' | 'bed-harvester'; level: number }
   layers: Layer[]
   incidents: Incident[]
   // Seconds between them, at least and at most.
@@ -42,6 +43,7 @@ export const beds = {
   },
   // Her guns are out and the engines are working for a living.
   helm: {
+    recording: { file: 'bed-engines', level: 0.86 },
     layers: [
       { from: 'dark', at: 120, gain: 0.6, sway: 0.13, depth: 0.2 }, { from: 'buzz', at: 41, gain: 0.05 }, { from: 'note', at: 61.5, gain: 0.12 },
       { from: 'light', at: 520, q: 0.7, shape: 'bandpass', gain: 0.247, sway: 0.17, depth: 0.4 },
@@ -73,6 +75,7 @@ export const beds = {
   },
   // Three notes that were never going to get on.
   hive: {
+    recording: { file: 'bed-harvester', level: 0.85 },
     layers: [
       { from: 'note', at: 58, gain: 0.15 }, { from: 'note', at: 61.4, gain: 0.128, sway: 0.11, depth: 0.5 }, { from: 'note', at: 87.6, gain: 0.038, sway: 0.07, depth: 0.9 },
       { from: 'light', at: 640, q: 7, shape: 'bandpass', gain: 0.421, sway: 0.13, depth: 0.85, side: 0.4 }, { from: 'dark', at: 130, gain: 0.225 },
@@ -155,7 +158,15 @@ export function deckBed(t: Tactical): BedName {
   return inside[t.field?.site ?? ''] ?? 'station'
 }
 // The old pictures have their own weather. Everything else happens with the ship going on round it.
-const pictures: Record<string, BedName> = { recruits: 'war', fire: 'war', rollcall: 'wind', 'enemy-alive': 'war', 'first-spark': 'wind', breakers: 'wreck' }
+const pictures: Record<string, BedName> = {
+  'still-running': 'helm', 'closing-gap': 'helm', 'mind-the-step': 'hive', 'always-a-point': 'hive', 'radio-on': 'hive',
+  harvester: 'hive', corridor: 'hive', middle: 'hive', 'every-call': 'hive', cable: 'hive',
+  forgewindow: 'foundry', bleeding: 'foundry', invoices: 'foundry', controls: 'foundry',
+  drumdoor: 'hall', hears: 'hall', 'war-drum': 'hall',
+  anchor: 'helm', queue: 'helm', wayin: 'helm', rammed: 'wreck', aground: 'wreck',
+  moonlet: 'ice', 'wagon-run': 'ice', directorate: 'war', synths: 'war', krell: 'war',
+  recruits: 'war', fire: 'war', rollcall: 'wind', 'enemy-alive': 'war', 'first-spark': 'wind', breakers: 'wreck',
+}
 export const comicBed = (picture = ''): BedName => pictures[picture] ?? 'cabin'
 
 const squash = (n: number) => Math.max(0, Math.min(1, n))

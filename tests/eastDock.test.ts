@@ -7,17 +7,20 @@ import { sceneAlt } from '../src/sceneArt.ts'
 import { newTale } from '../src/tale.ts'
 
 test('the war opens on three distinct causes and the cost of twenty years', () => {
-  const [first, sides] = thirtyTwo
+  const [first, ...rest] = thirtyTwo
+  const sides = rest.slice(0, 3)
   assert.ok('caption' in first && first.picture === 'recruits')
-  assert.ok('panels' in sides && sides.all, 'all three sides on one page')
-  assert.deepEqual(sides.panels.map((p) => p.art), ['directorate', 'synths', 'krell', 'wrecks'])
+  assert.deepEqual(sides.map(b => 'caption' in b && b.picture), ['directorate', 'synths', 'krell'])
   for (const [i, [name, cause]] of ([[/Directorate/, /Humans.*tyranny/], [/Synths/, /Machines.*order/], [/Krell/, /Clans.*way of life/]] as const).entries()) {
-    const said = sides.panels[i].speech.map((s) => s.text)
+    const side = sides[i]
+    assert.ok('caption' in side && side.faction && side.picture)
+    const said = wordsOf(side)
+    assert.match(said[2], /East Dock/)
     assert.match(said[0], name)
     assert.match(said[1], cause)
-    assert.ok(sceneAlt(sides.panels[i].art))
+    assert.ok(sceneAlt(side.picture))
   }
-  assert.match(sides.panels[3].speech[0].text, /Twenty years.*spent/)
+  assert.match(wordsOf(sides[2]).join(' '), /Twenty years.*spent/)
 })
 
 function home() {

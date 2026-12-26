@@ -199,3 +199,15 @@ Vance’s grey hair and Brack’s orange armour now match across the rescue and 
 ## Interior plates
 
 The eight `room-*.webp` plates are 1600 × 900 empty interiors. Crew portraits and dialogue are live. Each picture has three inspection points in `src/compartments.ts`. Match the existing camera and prop placement when repainting, or adjust those percentages and verify each marker at 16:9. Keep the names and numbers out of the paintings. The ship plan and export use the same artwork.
+
+## East Dock and the final approach
+
+The opening gives `directorate`, `synths` and `krell` a full page each, in that order. Keep East Dock in all three accounts. Leave the top left clear for the name and motive, the lower left for the cost and the lower right for navigation.
+
+Five individual paintings complete the Mission 10–12 conversations in [act4.ts](../src/act4.ts). Sira checks the engines in `still-running` and looks back at the closing gap in `closing-gap`. Brack crosses the broken floor in `mind-the-step`. Teller holds Hask back in `always-a-point`. The switch and red light in `radio-on` answer the opening decision. Keep the dialogue live and allow for the sides of these 1500 × 1000 paintings to be cropped.
+
+The replacement paintings use the original keys so old log entries still work.
+
+- Keep Rusk in his naval coat in `rusk2` and Crane free to leave in `crane-offer`. In `pellcuffed` and `ladder`, Brack is on the right. Check balloon tails in [act3.ts](../src/act3.ts) after any change.
+- Preserve the kettle, receiver, badge and toast in `aground`, `leaveiton`, `badge` and `drinks`.
+- Use individual 1600 × 900 frames for `harvester`, `waiting`, `queue`, `now`, `corridor` and `middle`. Keep the three allied fleets visually distinct from the Harvester’s ships.

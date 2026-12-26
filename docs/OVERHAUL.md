@@ -368,8 +368,8 @@ The shell fight, for a player who adapts: 29 of 40 with "Straight at it", 30 wit
 ### A shorter opening
 
 - **Problem.** The opening comic ran to 24 pages, one click each, before you were in charge of anything. It also said an earlier captain had left three months ago, which made nonsense of Brack taking the ship.
-- **Change.** It's ten pages. The war and the three sides are the first two. Six tell how the Coyotes started, in the order above in “The first Coyotes”. One has Brack introducing the rest of the crew to Moth, and the last has the captain's chair and the job. The tour of the ship and the separate crew pages have gone. A comic page can now put all its panels up at once with `together` in `src/pages.ts`, and the lines still arrive in order.
-- **What we checked.** Every page at 1280×720 and 1920×1080. No line runs off the page, sits on a button or covers another line. A test holds the opening to ten pages and the origin to its order.
+- **Change.** The first four pages introduce the war and each side in turn. Six tell how the Coyotes started, in the order above in “The first Coyotes”. One has Brack introducing the rest of the crew to Moth, and the last has the captain's chair and the job. The tour of the ship and the separate crew pages have gone. A comic page can now put all its panels up at once with `together` in `src/pages.ts`, and the lines still arrive in order.
+- **What we checked.** Every page at 1280×720 and 1920×1080. No line runs off the page, sits on a button or covers another line. A test holds the opening to twelve pages and the origin to its order.
 - **Not used now.** `tour`, `ribs`, `door`, `hask` and `count` have no page. They're still in `public/comic`.
 - **Not known.** Whether somebody new to the game follows it. That needs a person who hasn't seen it.
 
@@ -418,7 +418,7 @@ The shell fight, for a player who adapts: 29 of 40 with "Straight at it", 30 wit
 
 ### East Dock · opening and homecomings
 
-The opening follows one disputed dock across the Directorate, Synth and Krell panels, all on one page. Keep the faction motives and the order of the battle together when editing the captions. The mess and ship plan lead to the same optional story in `src/eastDock.ts`. Juno, Grist and Sira remember the evacuation. How Brack sends the names determines the reply and the flight log entry. Normally one scene appears per homecoming. Late saves can catch up before Mission 12. Keep the `dock.` keys in `heard` stable. Both routes and save continuity are covered in `tests/eastDock.test.ts`.
+The opening follows one disputed dock across the Directorate, Synth and Krell panels, each on its own full-screen page. Keep the faction motives and the order of the battle together when editing the captions. The mess and ship plan lead to the same optional story in `src/eastDock.ts`. Juno, Grist and Sira remember the evacuation. How Brack sends the names determines the reply and the flight log entry. Normally one scene appears per homecoming. Late saves can catch up before Mission 12. Keep the `dock.` keys in `heard` stable. Both routes and save continuity are covered in `tests/eastDock.test.ts`.
 
 ### Kestrel 9 · House rules
 

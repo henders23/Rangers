@@ -59,9 +59,9 @@ export const price: Beat[] = [
       say(412, 792, 218, 'Yes. It is a long book.'),
       say(30, 770, 330, 'WE HAVE NEVER COUNTED. WE WOULD LIKE TO BORROW IT.')),
     pane('ladder', sceneAlt('ladder'), cuts.bigRight[2],
-      say(690, 360, 340, 'They want to borrow Grist?', [853, 244]),
-      say(1170, 345, 380, 'That, or a quarter of what we earn.', [1365, 226]),
-      say(683, 780, 395, 'Grist isn’t a ladder, Captain.', [870, 250])),
+      say(682, 393, 273, 'They want to borrow Grist?', [935, 321]),
+      say(1170, 452, 380, 'That, or a quarter of what we earn.', [1344, 271]),
+      say(873, 666, 395, 'Grist isn’t a ladder, Captain.', [972, 333])),
   ]),
 ]
 
@@ -91,9 +91,9 @@ export const ringcity: Beat[] = [
 export const gridkey: Beat[] = [
   ...drawn([
     pane('pellcuffed', sceneAlt('pellcuffed'), cuts.pair[0],
-      say(36, 36, 350, 'Never once threatened me, you know. Just asked me to keep order.', [136, 369]),
-      say(420, 36, 355, 'You aimed orbital guns at your own fleet, Pell.', [452, 388]),
-      say(36, 678, 355, 'Mutineers and deserters, Captain. Someone had to sweep up.', [146, 392])),
+      say(36, 36, 350, 'Never once threatened me, you know. Just asked me to keep order.', [211, 329]),
+      say(420, 36, 355, 'You aimed orbital guns at your own fleet, Pell.', [464, 327]),
+      say(36, 678, 355, 'Mutineers and deserters, Captain. Someone had to sweep up.', [213, 333])),
     pane('twoguns', 'From inside Kestrel 9’s cockpit past Sira and Brack, two colossal Castigon Ring orbital guns swivel round with red targeting lamps aimed straight at the windscreen.', cuts.pair[1],
       say(828, 38, 370, 'Two gun platforms ignored the shutoff. They’re tracking us now.', [1005, 385]),
       say(1225, 38, 340, 'Good. Draw their fire off Wray’s hull.', [1395, 395])),

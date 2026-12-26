@@ -263,3 +263,10 @@ Give this to somebody who hasn't played.
 3. `/?fight=tale-siege` starts with the first of every two learned. In the fight, did you notice any of them working?
 4. Take “Lined up” for Sira. Did dodging, then firing the railgun, feel worth doing?
 5. On Coyote, try the blockade and the convoy with your own choices. Say if any choice was obvious, or never did anything.
+
+## Mission sound
+
+- Start `?fight=tale-water`. Move from the briefing to combat. Listen for the engines under the score, then compare a shield strike with a hit inside the Kestrel. A nearby breach should briefly push the score and engines back. Try a distant wing engagement too.
+- In `?fight=tale-docks`, fire a rifle and use suppression. Compare a body hit, a hit on armour, breaking cover and a clean miss. Repeat with the camera set to Off and Every shot. Check the direction of shots and where the brass lands. Enemy reloads should never speak in a crew voice.
+- On `?fight=tale-heart`, listen through a full 16-second loop for a join in the glass sounds. Compare with the loss of gravity. Check a crew call remains intelligible in vacuum.
+- Set effects and music to zero. Background sound should continue, including distant incidents. Reverse the sliders to isolate effects. Switch sound off during an explosion to check the reverb stops. Switch Laptop mode on and back off in the same room to check the reflections return.

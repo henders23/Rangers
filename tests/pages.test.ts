@@ -60,8 +60,8 @@ test('the first Coyotes can be read in the opening or from Brack’s bunk', asyn
   const { quarters } = await import('../src/below.ts')
   const { sceneAlt } = await import('../src/sceneArt.ts')
   const at = thirtyTwo.indexOf(firstCoyotes[0])
-  assert.equal(at, 2)
-  assert.ok(thirtyTwo.length <= 10, 'ten pages before you’re in charge, and no more')
+  assert.equal(at, 4)
+  assert.ok(thirtyTwo.length <= 12, 'keep the opening to twelve pages including the three faction pages')
   assert.deepEqual(thirtyTwo.slice(at, at + firstCoyotes.length), firstCoyotes)
   for (const beat of firstCoyotes) {
     assert.ok('caption' in beat && beat.picture && sceneAlt(beat.picture))

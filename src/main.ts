@@ -1,3 +1,4 @@
+import { contact, muzzle, voiceId } from './deckAudio.ts'
 import { answerStory, storyFor, phase } from './crewStories.ts'
 import { jobAt as crewLocation } from './starmap.ts'
 import { aboardAction, roomOf } from './compartments.ts'
@@ -449,11 +450,6 @@ function save() {
 // Follow a combat cue with the sounds of its weapon, impact and casualties.
 // The progress marks match the animation in playback.ts.
 const marks = { release: 0.29, contact: 0.47 }
-function weaponSound(t: Tactical, cue: Extract<Cue, { kind: 'fire' }>) {
-  const u = t.units[cue.actor]
-  if (cue.attack === 'melee') return 'blade' as const
-  return u.body === 'walker' ? ('railgun' as const) : u.body === 'drone' ? ('pulse' as const) : audio.shots[rigId(u)]
-}
 // Who speaks after a shot: the shooter over a kill, the target over a wound,
 // and whoever is still standing over a fallen Ranger.
 function chatter(t: Tactical, cue: Extract<Cue, { kind: 'fire' }>, delay: number) {
@@ -464,35 +460,28 @@ function chatter(t: Tactical, cue: Extract<Cue, { kind: 'fire' }>, delay: number
     else if (cue.down) audio.bark(rigId(u), 'kill', delay + 0.5)
   } else if (cue.down) {
     const witness = t.units.find((x) => !x.hostile && x.hp && x !== v)
-    if (witness) audio.bark(witness.id, 'down', delay + 0.4)
-  } else audio.bark(v.id, 'hurt', delay + 0.25)
+    if (witness) audio.bark(voiceId(witness), 'down', delay + 0.4)
+  } else audio.bark(voiceId(v), 'hurt', delay + 0.25)
 }
 type Ear = { pan: number; far: number }
-const near: Ear = { pan: 0, far: 0 }
 // Where it happened, from here. Around a corner counts as further off.
 function ear(t: Tactical, p: number): Ear {
   const at = view.earshot(p)
   return spotted(t, p) || t.units.some((u) => !u.hostile && u.hp && u.pos === p) ? at : { pan: at.pan, far: at.far + 0.35 }
 }
-function impact(t: Tactical, cue: Extract<Cue, { kind: 'fire' }>, delay = 0, at = near) {
-  chatter(t, cue, delay)
-  if (!cue.hit) {
-    // A thud into a crate, or a whine off into the distance.
-    if (cue.struck === 'cover' || cue.gone) {
-      audio.play('armor', { gain: 0.4, rate: 0.6, delay, ...at })
-      audio.play('splinter', { gain: cue.gone ? 1 : 0.5, rate: cue.gone ? 0.7 : 1, delay, ...at })
-      if (cue.gone) audio.play(t.terrain < 0 && cue.to % 3 === 0 ? 'glass' : 'collapse', { gain: 0.5, delay: delay + 0.08, ...at })
-    } else if (cue.attack !== 'suppress') audio.play('ricochet', { gain: 0.5, delay, pan: at.pan * 1.6, far: at.far })
-    return
-  }
-  audio.play('armor', { gain: 0.8, delay, rate: cue.struck === 'plate' ? 1.25 : 0.9, ...at })
-  if (cue.struck === 'plate') audio.play('ricochet', { gain: 0.35, delay, ...at })
-  if (!cue.down) return
-  // Only a ship gets to die like a ship.
-  if (rigId(t.units[cue.target]) < 0) audio.play('wreck', { gain: 0.5, rate: 1.7, delay: delay + 0.16, ...at })
-  else audio.play('collapse', { gain: 0.8, delay: delay + 0.16, ...at })
+let firedCount = 0, hitCount = 0
+type FireCue = Extract<Cue, { kind: 'fire' }>
+function discharge(t: Tactical, cue: FireCue, delay = 0) {
+  const from = ear(t, cue.from)
+  for (const layer of muzzle(t.units[cue.actor], cue, t.terrain < 0, firedCount++))
+    audio.play(layer.name, { ...layer, ...from, delay: delay + layer.delay })
 }
-const weaponPitch = (t: Tactical, cue: Extract<Cue, { kind: 'fire' }>) => (cue.attack === 'melee' ? 1 : audio.pitch[rigId(t.units[cue.actor])] ?? 1)
+function impact(t: Tactical, cue: FireCue, delay = 0) {
+  chatter(t, cue, delay)
+  const at = ear(t, cue.struck === 'cover' ? cue.behind ?? cue.to : cue.to)
+  for (const layer of contact(t.units[cue.target], cue, hitCount++, t.terrain < 0))
+    audio.play(layer.name, { ...layer, ...at, delay: delay + layer.delay })
+}
 // Boots, or whatever it's got instead, on whatever's underneath.
 function footfall(t: Tactical, who: number) {
   const { body } = t.units[who], soft = t.terrain >= 0 || t.field?.site === 'outpost'
@@ -500,26 +489,20 @@ function footfall(t: Tactical, who: number) {
   if (body === 'drone') return { gain: 0.4, rate: 1.35 }
   return soft ? { gain: 0.45, rate: 0.72 } : { gain: 0.55, rate: 1 }
 }
-// Brass, for the ones that throw any.
-function brass(t: Tactical, cue: Extract<Cue, { kind: 'fire' }>, delay: number, at = near) {
-  if (cue.attack !== 'melee' && ['rifle', 'sniper', 'rotary'].includes(weaponSound(t, cue)) && t.terrain < 0) audio.play('casing', { gain: 0.4, delay: delay + 0.32, vary: 0.1, ...at })
-}
 function deckSounds(t: Tactical) {
   const wait = view.deckWait(t)
   for (const { cue, start, length } of sequence([...t.cues]).clips) {
     const at = (u: number) => (wait + start + length * u) / 1000
     if (cue.kind === 'step') audio.play('step', { ...footfall(t, cue.actor), delay: at(0.3), vary: 0.12, ...ear(t, cue.to) })
-    if (cue.kind === 'heal') audio.play('heal', { delay: at(0) })
+    if (cue.kind === 'heal') audio.play('heal', { delay: at(0), ...ear(t, t.units[cue.target].pos) })
     if (cue.kind === 'reload') {
       audio.play('reload', { gain: 0.8, delay: at(0.1), ...ear(t, cue.from) })
-      audio.bark(t.units[cue.actor].id, 'reload', at(0.1))
+      audio.bark(voiceId(t.units[cue.actor]), 'reload', at(0.1))
     }
     if (cue.kind === 'blast') audio.play('blast', { delay: at(cue.grenade ? 0.51 : 0.12), ...ear(t, cue.to) })
     if (cue.kind === 'fire') {
-      const from = ear(t, cue.from), fired = at(cue.attack === 'melee' ? 0.4 : marks.release)
-      audio.play(weaponSound(t, cue), { rate: weaponPitch(t, cue), delay: fired, ...from })
-      brass(t, cue, fired, from)
-      impact(t, cue, at(marks.contact), ear(t, cue.to))
+      discharge(t, cue, at(cue.attack === 'melee' ? 0.4 : marks.release))
+      impact(t, cue, at(marks.contact))
     }
   }
 }
@@ -698,7 +681,7 @@ function comicBeat(b: Beat) {
     (last ? '' : btn('pauseScene', reading ? 'Auto' : 'Pause')) +
     (last ? '' : btn('skipOpening', 'Skip [Esc]')) + btn('nextScene', last ? comic!.last : 'Next')
   if ('panels' in b) return speechPage(b.panels.map((p) => ({ ...p, art: art(p.art) })), b.shown, tools, b.all)
-  if ('caption' in b) return captionPage(b.caption, b.picture ? art(b.picture) : '', tools, sceneAlt(b.picture ?? ''), b.lowLines)
+  if ('caption' in b) return captionPage(b.caption, b.picture ? art(b.picture) : '', tools, sceneAlt(b.picture ?? ''), b.lowLines, b.faction)
   if (b.illustration) return illustratedPage(b.illustration, art(b.illustration), b.lines, tools)
   const person = (side: 0 | 1) => {
     const id: Who = b.cast[side], face = comic!.faces[chapter][side], picture = face && art(face)
@@ -1371,17 +1354,17 @@ function playFilm(now: number) {
     sound()
   }
   if (cue.kind === 'step') {
-    once('left', 0.1, () => audio.play('step', { ...footfall(f.t, cue.actor), vary: 0.12 }))
-    once('right', 0.6, () => audio.play('step', { ...footfall(f.t, cue.actor), vary: 0.12 }))
+    once('left', 0.1, () => audio.play('step', { ...footfall(f.t, cue.actor), ...ear(f.t, cue.to), vary: 0.12 }))
+    once('right', 0.6, () => audio.play('step', { ...footfall(f.t, cue.actor), ...ear(f.t, cue.to), vary: 0.12 }))
   }
-  if (cue.kind === 'blast') once('blast', cue.grenade ? 0.51 : 0.12, () => audio.play('blast'))
+  if (cue.kind === 'blast') once('blast', cue.grenade ? 0.51 : 0.12, () => audio.play('blast', ear(f.t, cue.to)))
   if (cue.kind === 'reload') once('reload', 0.18, () => {
     audio.play('reload')
-    audio.bark(f.t.units[cue.actor].id, 'reload')
+    audio.bark(voiceId(f.t.units[cue.actor]), 'reload')
   })
-  if (cue.kind === 'heal') once('heal', 0.05, () => audio.play('heal'))
+  if (cue.kind === 'heal') once('heal', 0.05, () => audio.play('heal', ear(f.t, f.t.units[cue.target].pos)))
   if (cue.kind === 'fire') {
-    once('fire', cue.attack === 'melee' ? 0.4 : marks.release, () => audio.play(weaponSound(f.t, cue), { rate: weaponPitch(f.t, cue) }))
+    once('fire', cue.attack === 'melee' ? 0.4 : marks.release, () => discharge(f.t, cue))
     once('hit', marks.contact, () => impact(f.t, cue))
   }
   // Hold it on the picture where it happened.
@@ -2419,8 +2402,8 @@ function command(id: string) {
       cmd === 'exploit' ||
       cmd === 'secure'
     ) {
-      const taken = tactical.taken, speaker = active(tactical).id
-      flourish = cmd === 'ace' ? showpieces[speaker].name : ''
+      const taken = tactical.taken, speaker = active(tactical)
+      flourish = cmd === 'ace' ? showpieces[speaker.id].name : ''
       if (stepsOf !== tactical) {
         stepsOf = tactical
         steps = []
@@ -2431,7 +2414,7 @@ function command(id: string) {
       if (was && harmless(tactical, was, seen)) steps.push(was)
       else steps = []
       tactical.field?.sight.forEach((p) => seen.add(p))
-      if (tactical.taken > taken) audio.bark(speaker, 'take', 0.2)
+      if (tactical.taken > taken) audio.bark(voiceId(speaker), 'take', 0.2)
     }
     // Stay with whoever's walking until they get there, then go to whoever's next.
     const next = previous !== tactical.selected
@@ -2921,7 +2904,7 @@ let last = performance.now()
 function surroundings(): BedName | '' {
   if (comic) {
     const beat = comic.beats[chapter]
-    return comicBed('caption' in beat ? beat.picture : '')
+    return comicBed('caption' in beat ? beat.picture : 'panels' in beat ? beat.panels[beat.shown].art : beat.illustration)
   }
   if (stage) return ''
   if (tactical) return deckBed(tactical)
@@ -2931,7 +2914,8 @@ function surroundings(): BedName | '' {
 }
 function hearAll() {
   audio.ambience(surroundings(), prefs.light)
-  if (stage || film) return audio.tension(0.5)
+  if (stage) return audio.tension(0.5)
+  if (film) return audio.tension(squadDanger(film.t), alone(film.t))
   if (tactical) return audio.tension(squadDanger(tactical), alone(tactical))
   audio.tension(battle && sizing !== battle && !battle.deploying ? shipDanger(battle) : 0.5)
 }
