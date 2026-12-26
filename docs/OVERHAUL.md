@@ -322,3 +322,10 @@ All 40 Captain runs of `node scripts/continuity.ts 40` reached home, averaging 2
 - **On the easier settings.** Story and Captain win 86% or more on all five, whichever way the squad plays.
 - **Found on the way.** A few tiles can swing the moonlet from 3% to 100%, so layouts were searched for, not drawn by eye. "Think of nothing" costs everybody a tile of movement, which hurts more on a longer deck. The first big heart won 26% of Coyote runs with it, down from 46%. The final one wins 96%.
 - **Not known.** These decks came out easier on Coyote than they were. That may be right for the end of the game, or it may be flat. Only somebody playing it can say.
+
+### Fewer triangles
+
+- **Problem.** The last room drew more than any other deck. The Harvester's ribbed wall had three times the triangles of an ordinary one, and that room has about a hundred of them.
+- **Change.** `scripts/assets/packkit.mjs` now thins pieces as it packs them. The ribs keep 42% everywhere. Laptop graphics also keeps only 60% of the walls, props and far rooms. Floors and stairs stay whole, because thinned floors looked like cushions.
+- **What we measured.** Triangles a frame. Last room on High: 603,000 to 487,000. On Laptop, the last room went from 535,000 to 363,000 and the furnace deck from 398,000 to 328,000. Laptop graphics draws nothing at all while nothing moves.
+- **Not known.** The real frame rate, still. Nobody has run it on a laptop yet.
