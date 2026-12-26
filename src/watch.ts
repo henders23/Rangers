@@ -1,4 +1,5 @@
 import { faction, moves } from './factions.ts'
+import { validMarks, type Mark } from './shelf.ts'
 import { grudge, validHistory, type Patch, type Pledge } from './shipMemory.ts'
 import { validMoonlet, type Moonlet } from './wagons.ts'
 import { validBerth, type Berth } from './berth.ts'
@@ -52,6 +53,7 @@ export const manifest = (seed: number, mode: Mode) => ({
 export type Manifest = ReturnType<typeof manifest> & {
   inheritance?: 'ship' | 'line'
   patches?: Patch[]
+  marks?: Mark[]
   pledge?: Pledge
   rescuer?: Pledge
   reconciled?: number[]
@@ -90,7 +92,7 @@ export function validManifest(m: Manifest) {
     validMoonlet(m.moonlet) &&
     Array.isArray(m.bonds) &&
     m.bonds.every((x) => typeof x === 'string' && /^\d+:\d+$/.test(x) && list(x.split(':').map(Number), 15)) &&
-    validHistory(m) && (m.reconciled === undefined || list(m.reconciled, 15)) &&
+    validHistory(m) && validMarks(m) && (m.reconciled === undefined || list(m.reconciled, 15)) &&
     (m.promises === undefined ||
       (!!m.promises &&
         typeof m.promises === 'object' &&

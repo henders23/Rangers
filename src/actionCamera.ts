@@ -400,7 +400,8 @@ export class Gunfire extends T.Group {
     const age = u - 0.46
     if (age >= 0) {
       const time = age * 1.35
-      const spray = (count: number, tint: number, speed: number, width: number, add: number, salt: number, forward: number, life: number) => {
+      const target = aim
+      const spray = (count: number, tint: number, speed: number, width: number, add: number, salt: number, forward: number, life: number, aim = target) => {
         for (let i = 0; i < count; i++) {
           const a = noise(seed + salt + i) * 6.283, k = speed * (0.35 + noise(seed + salt + i * 3))
           const flight = new T.Vector3(Math.cos(a) * k, 0.4 + k * 0.9 * noise(salt + i * 7), Math.sin(a) * k).addScaledVector(direction, forward * k)
@@ -459,6 +460,14 @@ export class Gunfire extends T.Group {
           puffs.push({ at: aim.clone().addScaledVector(direction, -age * 0.4 * noise(i)).setY(aim.y + age * 0.3 * noise(i + 3)), size: 0.14 + age * 0.9,
             color: 0x77716a, alpha: 0.3 * clamp(1 - age / 0.4), mask: Mask.smoke, turn: i })
       }
+      // Most of a crate, going everywhere.
+      if (cue.gone && age < 0.45) {
+        const crate = point(field, cue.behind!, 0.6)
+        spray(30, 0x5a4a36, 2.4, 0.05, 0, 300, 0.7, 0.42, crate)
+        for (let i = 0; i < 12; i++)
+          puffs.push({ at: crate.clone().add(new T.Vector3((noise(i) - 0.5) * 0.7, age * 0.5 * noise(i + 3) - 0.2, (noise(i + 8) - 0.5) * 0.7)), size: 0.2 + age * 2.2,
+            color: 0x77716a, alpha: 0.4 * clamp(1 - age / 0.45), mask: Mask.smoke, turn: i })
+      }
     }
     puffs.end()
   }
@@ -467,14 +476,23 @@ export class Gunfire extends T.Group {
 // What a fight leaves on the floor. Rebuilt from the deck state and the poses.
 export class Stains extends Particles {
   constructor() {
-    super(120, true)
+    super(200, true)
   }
-  paint(t: Tactical, poses: ReturnType<typeof pose>[], scars: Iterable<number> = []) {
+  paint(t: Tactical, poses: ReturnType<typeof pose>[], scars: Iterable<number> = [], brass: Iterable<[number, number]> = []) {
     this.begin()
     for (const p of scars)
       this.push({ at: point(t.field, p, 0.024), size: 2.7, color: 0x040302, alpha: 0.85, mask: Mask.scorch, turn: p * 1.7, flat: true })
     for (const p of t.field?.broken ?? [])
       this.push({ at: point(t.field, p, 0.026), size: 1.7, color: 0x050403, alpha: 0.72, mask: Mask.smoke, turn: p, flat: true })
+    // Splinters round the foot of anything that's taken a few.
+    for (const [p, n] of Object.entries(t.worn)) if (t.cover.includes(+p))
+      for (let i = 0; i < 1 + n; i++)
+        this.push({ at: point(t.field, +p, 0.022 + i * 0.001).add(new T.Vector3((noise(+p + i * 3) - 0.5) * 1.25, 0, (noise(+p * 3 + i) - 0.5) * 1.25)), size: 0.5, color: 0x0d0a07, alpha: 0.6, mask: Mask.splat, turn: +p + i * 2, flat: true })
+    // And brass, wherever anybody's stood and fired.
+    for (const [p, n] of brass) for (let i = 0; i < Math.min(6, n * 2); i++) {
+      const turn = noise(p * 5 + i) * 6.28, away = 0.3 + 0.25 * noise(p + i * 7)
+      this.push({ at: point(t.field, p, 0.03).add(new T.Vector3(Math.cos(turn) * away, 0, Math.sin(turn) * away)), size: 0.075, color: 0xd9a24a, alpha: 0.9, bright: 1.2, mask: Mask.glow, turn, flat: true })
+    }
     poses.forEach((p, i) => {
       if (!p.alive || p.fall <= 0.12) return
       const kind = flesh(t.units[i].body)

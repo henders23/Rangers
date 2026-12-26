@@ -130,6 +130,8 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
   if (!set.begin(key, light)) return style
   const lamps: Lamp[] = []
   const shine = (p: number, color: number, power: number, reach?: number, dx = 0, dz = 0) => lamps.push({ x: tileX(p, field) + dx, z: tileZ(p, field) + dz, color, power, reach })
+  // Lamps and screens go when whatever's next to them does.
+  const wrecked = new Set(field.broken.flatMap((b) => [-1, 0, 1].flatMap((dz) => [-1, 0, 1].map((dx) => b + dz * fieldWidth + dx))))
   // One floor to a room, and something different underfoot every so often.
   const room = rooms(wall, door)
   for (const p of fieldCells) {
@@ -158,9 +160,10 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
         // Bays run in pairs, so a wall reads as a wall and not a row of samples.
         const bay = noise(Math.floor((dx ? row : col) / 2) * 7 + (dx ? col : row) * 31 + dx + 2 * dz)
         const name = pick(style.walls, bay), turn = Math.atan2(dx, dz)
-        set.put(name, x + dx * 0.45, 0, z + dz * 0.45, turn, style.wall, style.trim, { h: high })
-        if (name === 'wall.lamp') shine(p, style.lamp, 2.6, 4.4, dx * 0.62, dz * 0.62)
-        if (name === 'wall.screen') shine(p, 0x7fe6ff, 1.1, 2.8, dx * 0.62, dz * 0.62)
+        const out = wrecked.has(p)
+        set.put(name, x + dx * 0.45, 0, z + dz * 0.45, turn, style.wall, style.trim, { h: high, ...(out && { glow: 0.03 }) })
+        if (name === 'wall.lamp' && !out) shine(p, style.lamp, 2.6, 4.4, dx * 0.62, dz * 0.62)
+        if (name === 'wall.screen' && !out) shine(p, 0x7fe6ff, 1.1, 2.8, dx * 0.62, dz * 0.62)
         if (tall) {
           const lit = noise(p * 3 + dx) > 0.55
           set.put(lit ? 'upper.lamp' : 'upper.pipes', x + dx * 0.45, 1, z + dz * 0.45, turn, style.wall, style.trim)

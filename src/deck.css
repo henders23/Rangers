@@ -802,3 +802,135 @@ body.coyotes #ui .lean .crewbar .lead .ace {
 .lean .crewbar .lead .ace svg {
   display: none;
 }
+
+/* What it'd cost you to stand there. */
+.lean .shotCard.risk {
+  border-color: #ff6a45;
+}
+.lean .shotCard.risk b {
+  color: #ff8a66;
+}
+.lean .shotCard.risk b,
+.lean .shotCard.risk span {
+  font-size: 22px;
+}
+.lean .shotCard.risk small,
+.lean .shotCard.mind span {
+  font-size: 15px;
+}
+/* Who they've got their eye on. */
+.lean .shotCard.mind {
+  padding: 1px 9px 2px;
+  border-width: 2px;
+  outline-width: 2px;
+  transform: translate(-50%, 0);
+}
+.lean .shotCard .after {
+  color: #ffab8f;
+}
+.lean .trail .theirs {
+  stroke: #ff6a45;
+  stroke-dasharray: 2 7;
+  opacity: 0.8;
+}
+.lean .side.thin {
+  background: #ffb15c;
+}
+body.coyotes #ui .lean .tile.foe.shaken span em {
+  font-style: italic;
+  text-decoration: underline wavy 1.5px;
+  text-underline-offset: 3px;
+}
+/* Something shouted on the other side of the room. */
+.lean .yell {
+  position: absolute;
+  z-index: 720;
+  max-width: 260px;
+  padding: 5px 12px 6px;
+  color: var(--ink);
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  font: italic 700 19px/1.1 var(--slant);
+  text-align: center;
+  transform: translate(-50%, -100%);
+  zoom: var(--swell);
+  pointer-events: none;
+  quotes: none;
+  animation: yell 0.18s ease-out;
+}
+.lean .yell::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -11px;
+  border: solid transparent;
+  border-width: 11px 7px 0;
+  border-top-color: var(--ink);
+  transform: translateX(-50%);
+}
+@keyframes yell {
+  from {
+    transform: translate(-50%, -100%) scale(0.6);
+  }
+}
+/* The beat where everything stops. */
+.moment {
+  position: fixed;
+  z-index: 900;
+  left: 0;
+  right: 0;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 34px;
+  height: 250px;
+  color: #f3ead2;
+  background: #14110f;
+  border: solid #f3ead2;
+  border-width: 6px 0;
+  transform: translateY(-50%) skewY(-2deg);
+  animation: moment 0.16s ease-out;
+}
+.moment.fallen {
+  background: #6d1712;
+}
+.moment .mug {
+  position: relative;
+  flex: none;
+  width: 190px;
+  height: 230px;
+  overflow: hidden;
+  border: solid #f3ead2;
+  border-width: 0 6px;
+}
+.moment .mug img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.moment strong {
+  font: italic 700 30px/1 var(--slant, var(--display));
+  color: #ffca56;
+  text-transform: uppercase;
+}
+.moment p {
+  max-width: 700px;
+  margin: 10px 0 0;
+  color: #f3ead2;
+  text-wrap: balance;
+  font: italic 700 40px/1.1 var(--slant, var(--display));
+}
+@keyframes moment {
+  from {
+    opacity: 0;
+    transform: translateY(-50%) skewY(-2deg) scaleY(0.1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .moment,
+  .lean .yell {
+    animation: none;
+  }
+}

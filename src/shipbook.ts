@@ -1,3 +1,4 @@
+import { shelfPage } from './shelf.ts'
 import { chapters, decisions, decisionArt } from './missions.ts'
 import { activeStories, benefit, chosenPath, phase, storyFor, stories } from './crewStories.ts'
 import { jobAt, worlds } from './starmap.ts'
@@ -232,6 +233,7 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
     (jobById(patch.job)?.title ?? 'Contact') + ' · Lost ' + patch.hull + ' hull.<br><br>' +
     'Munoz · “' + repairNote(patch) + '”',
     button('sb:quarters', 'Back to the mess'))
+  if (screen === 'shelf') return shell('The shelf and the table', shelfPage(g, (id) => jobById(id)?.title ?? 'Unknown contact') + `<div class="doors">${button('sb:quarters', 'Back to the mess')}</div>`, 'plan')
   const below = /^quarters(?:-([0-9]+))?$/.exec(screen)
   // The same doors as the ship plan, along the bottom.
   if (below)

@@ -344,19 +344,19 @@ export function rehearse(t: Tactical) {
   if (target < 0) return
   const { selected: actor } = t
   const action = new ActionCamera(t, [{ kind: 'fire', from: t.units[actor].pos, to: t.units[target].pos, actor, target, hit: true, down: false } as Tactical['cues'][number]])
-  beginAction(t, action.sightlines(t))
+  beginAction(t, action.sightlines(t), action.track)
   for (const u of [0, 0.3, 0.48]) drawAction(t, action, action.track.duration * u)
   endAction()
 }
 // The slant of the gutter between two pictures, across for each unit up.
 const slant = 0.2
-export function beginAction(t: Tactical, sightlines?: Set<number>) {
+export function beginAction(t: Tactical, sightlines?: Set<number>, track?: ActionCamera['track']) {
   document.querySelectorAll('.beam, .struck').forEach((el) => el.remove())
   canvas.classList.add('filming')
   stage.add(gunfire, weather)
   const land = t.terrain >= 0 || t.field?.site === 'outpost' ? countryOf(t) : undefined
   weather.set(!!land, countryOf(t))
-  interior.film(t, lightMode, sightlines)
+  interior.film(t, lightMode, sightlines, track)
   grade('film', land)
   resize()
 }

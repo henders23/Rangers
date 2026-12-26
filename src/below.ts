@@ -1,3 +1,4 @@
+import { shelf as mantel } from './shelf.ts'
 import { activeStories, chosenPath, stories } from './crewStories.ts'
 import { draughts, messArt, ruleOf } from './houseRules.ts'
 import type { Campaign } from './campaign.ts'
@@ -183,7 +184,7 @@ export function quarters(g: Campaign, picked: number, art: Paint) {
   }).join('')
   const cut = `<div class="cutaway${hurt.level > 2 ? ' red' : ''}">
     <section class="bunkroom" aria-label="Bunks">${all.map(berth).join('')}${all.length > 14 ? '' : hole('bunks')}</section>
-    <section class="messroom n${table.length}" aria-label="The mess" style="background-image:url('${art(messArt(g))}')"><button class="quiet" data-act="sb:quiet-0">Look around</button>${hole('mess')}${plates ? '<div class="patches">' + plates + '</div>' : ''}<div class="sitters">${table.map((i) => `<button type="button" class="sitter${on(i)}" data-act="${act(i)}" aria-label="${label(i, 'in the mess')}">${face(i)}<b>${name(i)}${mark(i)}</b></button>`).join('')}</div></section></div>`
+    <section class="messroom n${table.length}" aria-label="The mess" style="background-image:url('${art(messArt(g))}')"><button class="quiet" data-act="sb:quiet-0">Look around</button>${hole('mess')}${mantel(g)}${plates ? '<div class="patches">' + plates + '</div>' : ''}<div class="sitters">${table.map((i) => `<button type="button" class="sitter${on(i)}" data-act="${act(i)}" aria-label="${label(i, 'in the mess')}">${face(i)}<b>${name(i)}${mark(i)}</b></button>`).join('')}</div></section></div>`
 
   const b = (act: string, text: string, cls = '') => `<button type="button" class="${cls}" data-act="${act}">${text}</button>`
   const chat = (i: number) => word(g, i).map(([who, line]) => `<p class="${who === Brack ? 'mine' : ''}"><b>${who === Brack ? 'You' : name(Number(who))}</b> ${line}</p>`).join('')

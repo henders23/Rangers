@@ -1,3 +1,4 @@
+import { scratch } from './shelf.ts'
 import { sharedVictory } from './crewStories.ts'
 import { settleWagons } from './wagons.ts'
 import { setAim } from './aims.ts'
@@ -706,6 +707,7 @@ export function comeHome(g: Campaign, id: string, won: boolean, from: { battle?:
   if (from.tactical) fileReport(g, from.tactical, won)
   if (from.tactical) settleHail(g, from.tactical, id, won)
   if (t.watch) record(g, id, m.title, won, from.battle, from.tactical)
+  scratch(g, id, won, from.tactical, from.battle)
   settleFinale(g, from.tactical, id, won)
   settleLights(g, from.tactical, won)
   settleBerth(g, from.tactical, won)

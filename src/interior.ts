@@ -203,6 +203,9 @@ export class Interior {
   private lying = new Map<number, number>()
   private owner?: string
   private scars = new Set<number>()
+  // How many rounds have gone off from each tile, for the brass, and which clips have been counted.
+  private brass = new Map<number, number>()
+  private spent = new WeakSet<object>()
   private units = new Parts(1800)
   private actors: ReturnType<typeof figure>[] = []
   private track = sequence([])
@@ -228,7 +231,12 @@ export class Interior {
     })
     for (const { cue, start, length } of track.clips)
       if (cue.kind === 'blast' && time > start + length * (cue.grenade ? 0.53 : 0.14)) this.scars.add(cue.to)
-    this.stains.paint(t, all, this.scars)
+    if (t.terrain < 0) for (const { cue, start, length } of track.clips)
+      if (cue.kind === 'fire' && cue.attack !== 'melee' && time > start + length * 0.35 && t.units[cue.actor].body !== 'drone' && !this.spent.has(cue)) {
+        this.spent.add(cue)
+        this.brass.set(cue.from, (this.brass.get(cue.from) ?? 0) + 1)
+      }
+    this.stains.paint(this.shown(t), all, this.scars, this.brass)
     // With the gravity gone nobody's boots are on the floor, and nor is anybody else.
     if (adrift(t)) all.forEach((p, i) => (p.y += 0.17 + Math.sin(time * 0.0014 + i * 2.1) * 0.05))
     return all
@@ -263,7 +271,24 @@ export class Interior {
     })
   }
   // The kit if it's arrived, and the plain boxes until it does.
-  private furnish(t: Tactical, light: boolean, atOnce: boolean, sightlines?: Set<number>, filming = !!sightlines) {
+  // Cover that's been shot to bits by a round that hasn't landed yet. It stands until it does.
+  private doomed = new Set<number>()
+  private shown(t: Tactical): Tactical {
+    if (!this.doomed.size || !t.field) return t
+    return { ...t, cover: [...t.cover, ...this.doomed], field: { ...t.field, broken: t.field.broken.filter((p) => !this.doomed.has(p)) } }
+  }
+  private condemn() {
+    this.doomed = new Set(this.track.clips.flatMap(({ cue }) => cue.kind === 'fire' && cue.gone ? cue.behind! : []))
+  }
+  // True if something's just come down.
+  private topple(time: number) {
+    if (!this.doomed.size) return false
+    const was = this.doomed.size
+    for (const { cue, start, length } of this.track.clips) if (cue.kind === 'fire' && cue.gone && time >= start + length * 0.47) this.doomed.delete(cue.behind!)
+    return this.doomed.size < was
+  }
+  private furnish(now: Tactical, light: boolean, atOnce: boolean, sightlines?: Set<number>, filming = !!sightlines) {
+    const t = this.shown(now)
     const kitted = kitReady(light)
     if (!kitted) loadKit(light)
     this.set.visible = kitted && !filming
@@ -275,17 +300,21 @@ export class Interior {
     dress(filming ? this.filmed : this.set, t, { filming, light, owner: this.owner, look: dressing(t), sightlines }, atOnce)
     if (!filming) this.reach.set(t.field!, zones(t))
   }
-  film(t: Tactical, light: boolean, sightlines?: Set<number>) {
+  private lens: Set<number> | undefined
+  film(t: Tactical, light: boolean, sightlines?: Set<number>, track = sequence([])) {
+    this.lens = sightlines
     this.shots.visible = false
     this.surround.visible = false
     fill.value = 0.1
     outline.value = 0
-    this.track = sequence([])
+    this.track = track
+    this.condemn()
     if (t.field) this.furnish(t, light, true, sightlines, true)
     else if (t.terrain >= 0) landscape(this.floor, t, light, true)
     else buildDeck(this.floor, t, this.style, light, false, true)
   }
   closeup(t: Tactical, track: ReturnType<typeof sequence>, time: number, actor: number) {
+    if (t.field && this.topple(time)) this.furnish(t, this.units.light, true, this.lens, true)
     this.arcs.paint(t, time)
     this.blast.paint(t, track, time)
     const poses = this.poses(t, track, time)
@@ -308,6 +337,7 @@ export class Interior {
         this.lying.clear()
         this.facing.clear()
         this.scars.clear()
+        this.brass.clear()
       }
       this.scene = t
       this.skinned = skinned
@@ -321,7 +351,10 @@ export class Interior {
       // With nothing left over, the clock starts again.
       if (!(now - this.start < this.track.duration)) this.start = now
       this.track = track
+      if (animate) this.condemn()
     }
+    if (!animate) this.doomed.clear()
+    else this.topple(performance.now() - this.start)
     if (!this.blast.parent) this.floor.group.add(this.set, this.filmed, this.reach, this.surround, this.stains, this.blast, this.arcs, this.shots)
     if (!parent.children.includes(this.floor.group)) parent.add(this.floor.group, this.units.group)
     if (t.field) this.furnish(t, light, fresh)
@@ -342,6 +375,7 @@ export class Interior {
     const t = this.scene!
     const time = animate ? now - this.start : this.track.duration
     const moving = animate && time < this.track.duration
+    if (t.field && this.topple(animate ? time : Infinity)) this.furnish(t, this.units.light, false)
     const fading = this.reach.visible && ageSight(animate ? Math.min(100, now - this.last) : 1e4)
     if (!reset && !fading && !this.live && !this.turning && !moving && (!animate || now - this.last < (this.units.light ? 95 : 12) || now - this.last > 300)) {
       // Miss one after a long pause, then carry on breathing.
