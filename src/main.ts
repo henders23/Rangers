@@ -1,3 +1,4 @@
+import { playDraughts } from './houseRules.ts'
 import { hearDock } from './eastDock.ts'
 import { finished, readSlot, secondKey, secondWatch, slot, writeSlot } from './secondWatch.ts'
 import { chain, threat } from './manoeuvres.ts'
@@ -2304,6 +2305,10 @@ function command(id: string) {
           return
         }
         screen = arg === 'close' ? '' : arg
+      }
+      if (cmd === 'draughts' && screen === 'draughts' && playDraughts(g, arg)) {
+        screen = 'quarters'
+        feedback('Hask & Teller · Added to your flight log')
       }
       if (cmd === 'dock' && screen === 'eastDock' && hearDock(g, arg)) {
         screen = ''

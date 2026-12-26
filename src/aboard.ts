@@ -1,3 +1,4 @@
+import { messArt } from './houseRules.ts'
 import { dockStory } from './eastDock.ts'
 import { outlinePage } from './outline.ts'
 import { deckPlan } from './operations.ts'
@@ -57,7 +58,7 @@ export function coming(g: Campaign) {
           ...facing(scene(id, t)?.lines ?? [], lent(g)),
           id === 'supper' ? undefined : view(Number(id), doing[Number(id)] ?? ''),
         ])
-  return [...new Set([...(ringing(t) ? picturesOf(briefs[t.mission]) : []), c.picture, c.gap.picture, c.hard?.picture, 'mess', 'bothsides', 'starmap', 'kestrel-above', worlds[t.at].art, ...faces])].filter((name): name is string => !!name)
+  return [...new Set([...(ringing(t) ? picturesOf(briefs[t.mission]) : []), c.picture, c.gap.picture, c.hard?.picture, messArt(g), 'bothsides', 'starmap', 'kestrel-above', worlds[t.at].art, ...faces])].filter((name): name is string => !!name)
 }
 export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear }: Tools) {
   const t = g.tale!
@@ -174,7 +175,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
     // Between talks, the page is whoever's sat there next.
     const sat = next && next !== 'supper' ? Number(next) : -1, seat = view(sat, doing[sat] ?? '', lent(g))
     const dock = dockStory(g)
-    if (!chat) return page('decided', shot(image(sat < 0 || !seat ? 'mess' : seat, sat < 0 || !seat ? '' : seat.startsWith('who') ? 'sat close' : 'sat'), head('The mess') + cap(doing[sat] ?? 'Everybody’s said what they’ve got to say. There’s still washing up.', 'low'), 'big') +
+    if (!chat) return page('decided', shot(image(sat < 0 || !seat ? messArt(g) : seat, sat < 0 || !seat ? '' : seat.startsWith('who') ? 'sat close' : 'sat'), head('The mess') + cap(doing[sat] ?? 'Everybody’s said what they’ve got to say. There’s still washing up.', 'low'), 'big') +
       foot('', (dock ? btn('sb:eastDock', 'East Dock · ' + dock.title, 'plain') : '') + (next ? btn('t-talk:' + next, 'Sit with ' + profiles[Number(next)].name, 'go') : btn('t-tab:map', 'See the map', 'go'))))
     const reply = chat.replies[at.said]
     if (reply) return page('scene', strip([[Brack, reply.say], ...reply.back]) + foot('', btn('t-heard:' + topic(who, t) + '-' + at.said, 'Leave it there', 'go')))

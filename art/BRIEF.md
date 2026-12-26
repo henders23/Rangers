@@ -312,3 +312,7 @@ Work from `coyotes/living-campaign`, on your own branch. **Never merge to `main`
 6. Delete its row here in the same change.
 
 `python3 art/tools/refs.py` rebuilds the reference sheets if a portrait or the title picture changes. It needs Pillow and the Liberation fonts.
+
+## Kestrel 9 continuity
+
+For future interiors use `mess` (first watch), `mess-home` (photos, two mugs, tea-tin plant and draughts), and `mess-hit` (emergency lamp, mattress and loose blue mug) as matching camera references. The Look around captions refer to these objects. `mess-game` shows Hask and Teller at the board. `plate-weld` shows Munoz patching the hull. Keep all four free of lettering.

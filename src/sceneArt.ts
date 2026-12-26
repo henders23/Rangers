@@ -1,5 +1,9 @@
 // Shared across the story, the ship, the flight log and its offline export.
 const descriptions: Record<string, string> = {
+  "mess-home": "Crew photographs hang above a battered mess table set with mugs and a game board.",
+  "mess-hit": "Under the red emergency lamp, the mess table is strewn with debris.",
+  "mess-game": "Hask and Teller dispute a move across a homemade draughts board.",
+  "plate-weld": "Munoz welds a patch onto the torn inner hull.",
   recruits: 'Laughing recruits board a transport. One looks back as two hands slip apart.',
   directorate: 'Under the searchlights of grey cruisers, a human officer hauls a trooper over the dock wall through heavy fire.',
   synths: 'A lamp-faced Synth officer directs ranks of battered machines through a collapsing wall.',

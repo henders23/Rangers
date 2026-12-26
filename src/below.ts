@@ -1,3 +1,4 @@
+import { draughts, messArt, ruleOf } from './houseRules.ts'
 import type { Campaign } from './campaign.ts'
 import { maxHull } from './campaign.ts'
 import { doing, lockers, waiting, type Line } from './mess.ts'
@@ -113,6 +114,10 @@ export function word(g: Campaign, id: number): Line[] {
   // Somebody who trusts them has been taken.
   const missing = m && m.prisoner >= 0 && m.bonds.some((k) => k.split(':').map(Number).sort().join() === [id, m.prisoner].sort().join())
   if (missing && id !== Mule) return [[id, profiles[m.prisoner].name + '’s cup is still out.'], [Brack, 'Leave it there.'], [id, 'Nobody was going to move it.']]
+  if (t.heard.includes('draughts.done') && t.mission % 2) {
+    if (id === Hask) return [[Hask, 'I have taught the board to survive a direct hit.'], [Brack, 'And the pieces?'], [Hask, 'Two are missing. I suspect the medic.']]
+    if (id === Teller) return [[Teller, 'Two of the pieces are in my pocket.'], [Brack, 'Why?'], [Teller, 'So there’s a reason to come and see me.']]
+  }
   return small[id]?.[t.mission % 2] ?? []
 }
 
@@ -122,9 +127,21 @@ const keeps: Record<number, [string, string]> = {
 }
 // What's on somebody's shelf. The bold part of the locker text is for the locker.
 export function keepsake(g: Campaign, id: number) {
+  const t = g.tale!
+  if (id === Juno && t.heard.includes('dock.reply')) return {
+    name: 'A reel of tape', picture: '',
+    text: t.heard.includes('dock.private') ? 'A photograph of a kitchen door is tucked into the case. Juno can point to every screw.' : 'She’s spliced three navies into a single roll. On the box, in pencil, “People still looking”.',
+  }
+  let extra = ''
+  if ((id === Hask || id === Teller) && ruleOf(g)) {
+    const fixed = t.heard.includes('draughts.done')
+    const note = id === Hask ? (fixed ? 'A spare peg for Teller’s board.' : 'A washer from the mess table. Teller’s been looking for that.')
+      : (fixed ? 'A paper pattern for a travel board. Two bunks wide.' : ruleOf(g) === 'tea' ? 'A sketch of a kettle with a much shorter fuse.' : 'A tracing of Hask’s hand. Evidence, apparently.')
+    extra = ' ' + note
+  }
   if (keeps[id]) return { name: keeps[id][0], text: keeps[id][1], picture: '' }
   const [name, before, after] = lockers[id].keep
-  return { name, text: (g.tale!.keepsakes.includes(id) && after ? after : before).replace(/ <b>.*<\/b>/, ''), picture: 'item-keep' + id }
+  return { name, text: (t.keepsakes.includes(id) && after ? after : before).replace(/ <b>.*<\/b>/, '') + extra, picture: 'item-keep' + id }
 }
 
 const esc = (s: string) => s.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
@@ -165,7 +182,7 @@ export function quarters(g: Campaign, picked: number, art: Paint) {
   }).join('')
   const cut = `<div class="cutaway${hurt.level > 2 ? ' red' : ''}">
     <section class="bunkroom" aria-label="Bunks">${all.map(berth).join('')}${all.length > 14 ? '' : hole('bunks')}</section>
-    <section class="messroom n${table.length}" aria-label="The mess" style="background-image:url('${art('mess')}')">${hole('mess')}${plates ? '<div class="patches">' + plates + '</div>' : ''}<div class="sitters">${table.map((i) => `<button type="button" class="sitter${on(i)}" data-act="${act(i)}" aria-label="${label(i, 'in the mess')}">${face(i)}<b>${name(i)}${mark(i)}</b></button>`).join('')}</div></section></div>`
+    <section class="messroom n${table.length}" aria-label="The mess" style="background-image:url('${art(messArt(g))}')"><button class="quiet" data-act="sb:quiet-0">Look around</button>${hole('mess')}${plates ? '<div class="patches">' + plates + '</div>' : ''}<div class="sitters">${table.map((i) => `<button type="button" class="sitter${on(i)}" data-act="${act(i)}" aria-label="${label(i, 'in the mess')}">${face(i)}<b>${name(i)}${mark(i)}</b></button>`).join('')}</div></section></div>`
 
   const b = (act: string, text: string, cls = '') => `<button type="button" class="${cls}" data-act="${act}">${text}</button>`
   const chat = (i: number) => word(g, i).map(([who, line]) => `<p class="${who === Brack ? 'mine' : ''}"><b>${who === Brack ? 'You' : name(Number(who))}</b> ${line}</p>`).join('')
@@ -185,7 +202,9 @@ export function quarters(g: Campaign, picked: number, art: Paint) {
     ? `<h3>${picked ? name(picked) : 'Your bunk'}</h3>${picked ? news[at[picked]] ? `<p>${news[at[picked]]}</p>` : says(picked) ? `<p>${doing[picked] ?? ''}</p>` : chat(picked) : ''}${beside(picked)}`
     : `<h3>Below decks</h3>${m.pledge ? '<p>' + profiles[m.pledge.from].name + ' is watching out for ' + profiles[m.pledge.to].name + '. Deploy both together.</p>' : ''}${plates ? '<p>Numbered plates mark old hits. Tap one for the story.</p>' : ''}${m.bonds.length ? '<p>Choose a bunk to have a friend cover someone.</p>' : ''}<p>${queue[0] === 'supper' ? 'Supper’s on. They’re waiting for you.' : queue.length ? 'Somebody’s got something to say.' : 'Nobody wants anything. You could just sit down.'}</p><p>${hurt.text}</p>`
   const pair = offWatch(g), back = reunion(g), next = t.step === 'home' ? b('t-tab:map', 'To the map', 'onward') : b('sb:close', 'Back to the job', 'onward')
+  const game = draughts(g)
   const acts = [
+    game && (!known || picked === Hask || picked === Teller) ? b('sb:draughts', 'Hask & Teller · ' + game.title) : '',
     ...(known ? partners(g, picked).map(other => {
       const active = m.pledge?.from === picked && m.pledge.to === other
       return b('pledge:' + other, active ? 'Stand down · ' + name(other) : 'Cover ' + name(other) + '<small>Within 2 tiles in sight · spend 3 HP to save them once. Replaces any previous order.</small>')

@@ -333,3 +333,9 @@ All 40 Captain runs of `node scripts/continuity.ts 40` reached home, averaging 2
 ### East Dock · opening and homecomings
 
 The opening follows one disputed dock across the Directorate, Synth and Krell pages. Keep the faction motives and the order of the battle together when editing the captions. The mess and ship plan lead to the same optional story in `src/eastDock.ts`. Juno, Grist and Sira remember the evacuation. How Brack sends the names determines the reply and the flight log entry. Normally one scene appears per homecoming. Late saves can catch up before Mission 12. Keep the `dock.` keys in `heard` stable. Both routes and save continuity are covered in `tests/eastDock.test.ts`.
+
+### Kestrel 9 · House rules
+
+Ship plan → Mess and bunks → Look around opens three inspectable details per room state. Below 60% hull the mess shows emergency damage. Once repaired, the lived-in room appears from mission four, the first crew bond or the first draughts ruling. Engineering links to the latest recorded repair. The numbered plates still hold the full history.
+
+Hask and Teller play three optional scenes on homecomings. The ruling changes the rematch, bunk contents and board description. The last scene recognises their existing rescue or friendship. Both players have to be present and fit. Keep the `draughts.` keys in `heard` stable. The scenes have no combat reward or mission gate. See `src/houseRules.ts` and `tests/houseRules.test.ts`.
