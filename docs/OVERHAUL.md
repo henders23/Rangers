@@ -499,3 +499,27 @@ When testing the drawings, include the logbook, off-watch memories and the six i
 **Check.** `tests/soundscape.test.ts`, `tests/moments.test.ts`, `tests/shelf.test.ts`. The simulated squad breaks a bit over one piece of cover a fight. Its wins over 576 fights went from 398 to 405 on Captain and from 272 to 302 on Coyote (measured before hold jobs got sturdier cover). Wearing cover first cost Her Old Nose 15 wins in 100, which is why cover lasts longer on hold jobs. It’s back to 83, from 82.
 
 **Uncertain.** Nobody has listened to the mix on real speakers. Coyote is a little easier. Enemies rarely run: about once in fifteen fights. The action camera still has to finish, or be skipped, before the next order. There’s no new flanking behaviour.
+
+## Quicker orders, enemies that work together, and how each soldier works
+
+**Problem.** The action camera had to finish or be skipped before the next order. Enemies each fought their own fight, and hardly ever ran. Upgrades were nearly all better numbers, and the last two came so late that somebody playing only the story never saw the fifth.
+
+**Change.**
+
+- **Orders under the camera.** The squad’s strip stays up while the camera’s on one of yours. Any order, by mouse or key, cuts the picture and happens at once. It isn’t there on the enemy’s turn, for the last shot, or while somebody’s about to speak.
+- **Flanking.** On Captain and Coyote, two enemies can work together (`src/manoeuvres.ts`): one keeps somebody’s head down while the other goes round their cover. You see it a turn early, with the way round drawn on the deck. Pin or drop either one, move, or block or watch the way round. If it works, whoever it was loses overwatch and has 15 less aim next turn. At least a round apart.
+- **Nerves.** Being next to somebody who’s killed shakes you, hurt or not. Shaken people run if they’re hurt, on their own, or half their side’s gone. A leader within 7 tiles can steady one of them a turn, and gives up their own shot for it. Pin the leader and nobody’s steadied.
+- **How they work.** At 50 experience, around Mission 2, everybody gets one choice of two that’s theirs alone (`src/ways.ts`, 30 in all). “Unlearn them” in the lockers gives it back. Old saves open and can choose straight away.
+- **Sooner.** The five upgrades come at 30, 75, 140, 200 and 260 experience (they were 40, 100, 180, 280 and 400). The first three bring a rank with them, in the original campaign too.
+- **Coyote.** Enemies from Mission 3 have 12 more aim, up from 8.
+
+**Check.** `tests/ways.test.ts`. The simulated squad’s wins in 576 fights:
+
+| | Two rounds ago | Before this | Now, no choices | Now, a mix of choices |
+| --- | --- | --- | --- | --- |
+| Captain | 398 | 412 | 415 (before the last changes to Brack) | 407 |
+| Coyote | 272 | 302 | 294 | 281 |
+
+Enemies tried to flank somebody in about 1 fight in 5. In fights against people, somebody ran or had to be steadied about once every two fights.
+
+**Uncertain.** The simulated squad doesn’t use the choices on purpose, so it can’t say which are best. Taking everybody’s first choice it did worse than with none, mostly because it sends Brack through doors alone; that needs a person. “Come on, then” was too strong with a free brace every round, so now you have to ask for it. Security drones and machines don’t flank.

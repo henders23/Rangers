@@ -239,3 +239,11 @@ Give this to somebody who hasn't played.
 6. Kill the ★ first in one fight and last in another. Did it feel different?
 7. Let somebody go down. Was the pause too long?
 8. After a side job, open the mess and look at the shelf.
+
+## Orders, flanking and how they work
+
+1. Fire at somebody. While the camera’s on it, press the next order. Did it do what you meant?
+2. On Captain, fight people from Mission 2 on until the red banner says somebody’s going round the side. Was it clear what to do about it?
+3. Hurt a few of them, then kill one beside another. Say if you saw anybody run, and whether the leader stopped them.
+4. At 50 experience, choose how each of your four works. Were any of the choices obvious?
+5. Play two jobs with them. Say which ones changed how you played, and which you forgot you had.
