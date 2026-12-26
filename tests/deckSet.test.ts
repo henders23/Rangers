@@ -82,3 +82,12 @@ test('a deck brings its own size with it', () => {
   fitField(small)
   assert.equal(fieldCells.length, 192)
 })
+
+test('no two decks in the story are furnished alike', () => {
+  const seen = new Map<string, string>()
+  for (const [id, t] of every) if (t.field!.site !== 'outpost') {
+    const { floor, wall, lamp, props } = styleOf(t, dressing(t)), key = [floor, wall, lamp, props].join()
+    assert.equal(seen.get(key), undefined, `${id} looks like ${seen.get(key)}`)
+    seen.set(key, id)
+  }
+})
