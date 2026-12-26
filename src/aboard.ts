@@ -1,3 +1,5 @@
+import { outlinePage } from './outline.ts'
+import { deckPlan } from './operations.ts'
 import { sceneAlt } from './sceneArt.ts'
 import { promised } from './finale.ts'
 import { hailTip } from './distress.ts'
@@ -24,7 +26,7 @@ export type Tab = '' | 'map' | 'planet' | 'lockers' | 'workshop'
 // Where you are, who you've sat down with, what you said to them, and what you're looking at: something in a locker, or a planet.
 export type Place = { tab: Tab; talk: number; said: number; item: string; mended?: boolean; below?: boolean; call?: boolean; muster?: Muster; flight?: Flight }
 // The job you're about to go on, who's coming, and the page you came from.
-export type Muster = { job: string; team: number[]; from: Tab }
+export type Muster = { job: string; team: number[]; from: Tab; plan?: boolean; way?: number }
 type Tools = {
   btn: (action: string, label: string, cls?: string, disabled?: boolean) => string
   art: (name: string) => string
@@ -202,8 +204,14 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
     return { changes: changes && `<p class="changes">${changes}</p>`, act }
   }
 
-  // Last thing before a squad job: four of them at the airlock, and whoever else could come.
-  function roster({ job, team, from }: Muster) {
+  // Before that, what they're walking into.
+  function outline({ job, team, from, way = 0 }: Muster) {
+    return page('outline', outlinePage(g, job, team, way, (sideJob(job) ?? chapter).title, { btn }) +
+      foot('', btn('t-tab:' + from, 'Back', 'plain') + btn('t-squad', 'Pick the squad', 'go')), false)
+  }
+  // Last thing before a squad job: everybody who's going at the airlock, and whoever else could come.
+  function roster({ job, team, from, way = 0 }: Muster) {
+    const split = deckPlan({ plan: decks[job] })?.ways?.[way].starts ? team.slice(3).map((i) => profiles[i].name) : []
     const id = team.includes(picked) ? picked : team[1], [slot, n = ''] = at.item.split('-')
     const stays = (i: number) => i === Brack || i === owner(job)
     const box = (i: number, kind: 'gear' | 'weapon') => {
@@ -222,7 +230,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
         <div class="trying" aria-live="polite">${looking || kind === 'gear' ? `<h2>${kit[looking].name}</h2>${changes || `<p>${looking ? plain(kit[looking].description) : 'It’s what everybody came in with'}</p>`}${act}` : `<h2>${called(id)}</h2><p class="speech">“${lockers[id].greeting}”</p>`}</div>${btn('t-pick:' + id, 'Done', 'plain')}`
     }
     return page('muster', `<header class="opener"><h1>Who’s going?</h1><p>${(sideJob(job) ?? chapter).title}</p><span class="purse"><b>${cr(g.credits)}</b></span></header>
-      <div class="goers">${cards}</div><section class="drawer">${slot ? shelf() : spare()}</section>${foot('', btn('t-tab:' + from, 'Back', 'plain') + btn('t-go:' + job, 'Go', 'go'))}`, false)
+      <div class="goers">${cards}</div><section class="drawer">${slot ? shelf() : spare()}</section>${foot(split.length ? split.join(', ').replace(/, ([^,]*)$/, ' and $1') + ' go down the shaft.' : '', btn('t-outline', 'The plan', 'plain') + btn('t-go:' + job, 'Go', 'go'))}`, false)
   }
 
   // A locker: what they're wearing, what they own, and what's for sale.
@@ -286,7 +294,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
   if (t.news) return news()
   if (t.mission === last && t.step === 'home') return end()
   if (ringing(t) || (at.call && briefs[t.mission])) return briefPage(briefs[t.mission], chapter.title, art, btn('t-brief', at.call ? 'Back to the table' : 'Take the job'))
-  if (at.muster) return roster(at.muster)
+  if (at.muster) return at.muster.plan ? outline(at.muster) : roster(at.muster)
   const chart = { btn, image, mug, price: cr, trick: (id: string) => trick[id] ?? '', home }
   if (at.flight) return page('starmap flying', starmap(g, at.flight, chart))
   if (t.trip) return trouble()

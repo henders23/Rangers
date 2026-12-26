@@ -19,6 +19,7 @@ import { quarters, whereabouts } from './below.ts'
 import { canUsher, peopleText, stopped, usherTip } from './berth.ts'
 import { brakeTip, canBrake, caught, wagonsText } from './wagons.ts'
 import { canMend, lightsText, mendTip, nextOut } from './lights.ts'
+import { liftText } from './onward.ts'
 import { shoreTip, canShore, failing, ruptureText } from './rupture.ts'
 import { threatText, effect } from './watch.ts'
 import type { Battle } from './battle.ts'
@@ -106,6 +107,7 @@ export function fieldOrders(t: Tactical) {
       : d.id === 'tale-forge' && t.recorder >= 0
         ? alert('Cooling · first node restarts the furnace')
         : '') +
+    (t.slip ? `<div class="waveReadout">${liftText(t)}</div>` : '') +
     (t.rupture ? (failing(t) ? alert(ruptureText(t)!) : `<div class="waveReadout">${ruptureText(t)}</div>`) : '') +
     (t.crossing ? (stopped(t) ? alert(peopleText(t)!) : `<div class="waveReadout">${peopleText(t)}</div>`) : '') +
     (t.wagons ? (caught(t).length ? alert(wagonsText(t)!) : `<div class="waveReadout">${wagonsText(t)}</div>`) : '') +

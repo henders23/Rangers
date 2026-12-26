@@ -1,5 +1,6 @@
 import { deckPlan } from './operations.ts'
 import { equipEnemy } from './opposition.ts'
+import { startOf } from './onward.ts'
 import { crack } from './rupture.ts'
 import { gather } from './berth.ts'
 import { couple } from './wagons.ts'
@@ -245,10 +246,10 @@ export function installField(t: Tactical, site: Site, breach = false) {
   t.units.forEach((unit, i) => {
     // The same rooms, but not the same people standing in them.
     const turn = t.raid || t.post || t.drill ? 0 : (t.landSeed >>> 5) % 4
-    const symbol = unit.hostile ? (enemy < 4 ? 'abcd'[(enemy + turn) % 4] : 'abcdef'[enemy]) : '1234'[i]
-    unit.pos = breach && !unit.hostile ? (2 + 2 * i) * fieldWidth : map.indexOf(symbol)
+    const symbol = unit.hostile ? (enemy < 4 ? 'abcd'[(enemy + turn) % 4] : 'abcdef'[enemy]) : '123456'[i]
+    unit.pos = breach && !unit.hostile ? (2 + 2 * i) * fieldWidth : (unit.hostile ? undefined : startOf(plan?.ways?.[t.way], i, t.landSeed % 2 > 0)) ?? map.indexOf(symbol)
     if (!unit.hostile) {
-      unit.speed++
+      unit.speed += 1 + (plan?.stride ?? 0)
       return
     }
     const slot = enemy++

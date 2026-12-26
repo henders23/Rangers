@@ -1,3 +1,4 @@
+import { liftHere } from './onward.ts'
 import type { Battle } from './battle.ts'
 import { adrift, living, spotted, type Tactical } from './tactics.ts'
 import { pairThreat } from './spotting.ts'
@@ -60,7 +61,7 @@ export function deckNotice(t: Tactical, id: string, said: Set<string>, sighted: 
   // If they're not here to say it, the Captain does.
   const by = (key: string, who: number, line: string, own: string): Notice => up(who) ? [key, who, line] : [key, Brack, own]
   const foes = living(t, true), inbound = t.units.some((u) => u.inbound)
-  const mine = t.units.filter((u) => !u.hostile), down = mine.filter((u) => !u.hp)
+  const mine = t.units.filter((u) => !u.hostile), down = mine.filter((u) => !u.hp && !u.gone)
   const able = mine.filter((u) => u.hp && reactions[u.id])
   // Teller sees to the first of them. After that it's whoever's still up.
   const witness = down.length === 1 ? able.find((u) => u.id === Teller) ?? able[0] : able.at(-1)
@@ -73,7 +74,9 @@ export function deckNotice(t: Tactical, id: string, said: Set<string>, sighted: 
     [stopped(t), by('stopped', Teller, 'They’ve stopped some of ours. Get that gun off them.', 'They’ve stopped some of them. Pin that marine.')],
     [caught(t).length > 0 && t.round > 1, by('raked', Hask, 'Do not stop out here. Get behind the ice.', 'Don’t stop out here. Get behind the ice.')],
     [!!nextOut(t), by('lights', Dutch, 'There go the lights. Don’t run, and don’t shoot at anything.', 'Lights are going. Go quiet, or find the fuse box.')],
-    [!!failing(t), by('failing', Yale, 'West stairs won’t last. Somebody shore them up, or come round by the east.', 'West stairs are going. Shore them up, or come round by the east.')],
+    [!!t.slip, by('slip', Dutch, 'Floor’s going, loves. Keep walking.', 'Floor’s going. Everybody up the stairs.')],
+    [liftHere(t), ['lift', Brack, 'That’s the lift. Hurt first, and nobody argues.']],
+    [!!failing(t) && !t.slip, by('failing', Yale, 'West stairs won’t last. Somebody shore them up, or come round by the east.', 'West stairs are going. Shore them up, or come round by the east.')],
     [t.wave > 0 && t.round >= t.wave && !inbound && foes.some((u) => spotted(t, u.pos)), by('wave', Hask, 'More of them. Naturally.', 'More of them. Of course there are.')],
     [mine.some((u) => t.log.includes(u.name + ' shocked')), by('shock', Teller, 'Stop standing on the cables.', 'Stay off the cables.')],
     ...able.map((u): [boolean, Notice] => [u.trophy, ['proud' + u.id, u.id, reactions[u.id].proud]]),

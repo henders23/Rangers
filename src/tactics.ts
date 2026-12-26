@@ -13,7 +13,8 @@ import { deckPlan, setPieces, shockDamage, strikeTeam, raidWave, waveRound, type
 import { equipEnemy, staff, shipForce, type Body, type Force, type Faction } from './opposition.ts'
 import { fieldCells, fieldWidth, heightAt, installField, passable, type Battlefield, type Site } from './battlefield.ts'
 import { blastPlan } from './blast.ts'
-import { shore, collapse, startRupture, tear, type Rupture } from './rupture.ts'
+import { boardLift, canBoard, nextFall, shutLift, type Slip } from './onward.ts'
+import { goingText, shore, collapse, startRupture, tear, type Rupture } from './rupture.ts'
 import { chaseResult, chasing, counting, kitThreat, readyKit, staying, smokeAim, smoked, type Visit } from './crane.ts'
 import { landing, type Struck } from './impact.ts'
 import { pairThreat, pairUp, type Pair } from './spotting.ts'
@@ -212,6 +213,10 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
     crane: undefined as Visit | undefined,
     // Part of the deck that's cracked, going or gone.
     rupture: undefined as Rupture | undefined,
+    // A deck that's going from one end, and the lift at the other.
+    slip: undefined as Slip | undefined,
+    // Which way in they took.
+    way: 0,
     // Lights that are going out, and who's been heard since.
     lights: undefined as Lights | undefined,
     // People on their way to the ship.
@@ -299,7 +304,7 @@ export function defendVanguard(kits: boolean, roster: Roster) {
   t.log = 'Boarding pod breached the hangar. Three breachers, and a fourth still in the pod. Kill all of them before they arm their charges.'
   return t
 }
-export function strike(g: Campaign, job: Raid | StoryPlan) {
+export function strike(g: Campaign, job: Raid | StoryPlan, way = 0) {
   const own = Object.hasOwn(setPieces, job) ? (job as StoryPlan) : undefined
   const plan = deckPlan(own ? { plan: own } : { raid: job as Raid })!
   const raid = own ? setPieces[own].mode : (job as Raid)
@@ -309,6 +314,7 @@ export function strike(g: Campaign, job: Raid | StoryPlan) {
   if (own) t.tier = plan.tier ?? tiers[own]
   if (plan.fetch) t.casualty = plan.fetch
   t.drift = !!plan.drift
+  t.way = way
   t.crew = plan.crew
   if (own) t.chore = own
   if (own === 'toll') t.limit = 10
@@ -329,6 +335,7 @@ export const glide = 2
 export const sway = 15
 export const expired = (t: Tactical) => t.limit > 0 && t.round > t.limit
 export function result(t: Tactical) {
+  if (t.slip) return t.slip.done || !living(t, false).length ? (t.slip.aboard.length ? 'won' : 'lost') : ''
   if (!living(t, false).length || expired(t)) return 'lost'
   if (chasing(t)) return chaseResult(t)
   if (t.raid === 'hunt') return t.units.some((u) => u.leader && u.hp) ? '' : 'won'
@@ -342,6 +349,7 @@ export function canSecure(t: Tactical) {
   const u = active(t)
   if (t.terrain >= 0 && living(t, true).length) return false
   if (t.objective < 0 || t.fuse || result(t) || !u.hp || !u.ap) return false
+  if (t.slip) return canBoard(t, u)
   if (t.extraction && t.carrier >= 0) return t.carrier === u.id && u.pos === t.exit
   return distance(u.pos, t.objective, t.field) <= 1 && (!t.raid || heightAt(t.field, u.pos) === heightAt(t.field, t.objective))
 }
@@ -1032,6 +1040,8 @@ export function finish(t: Tactical) {
   if (!canFinish(t)) return
   if (t.side?.state === 'open') t.side.state = 'good'
   t.recorder = -1
+  if (t.slip) for (const u of living(t, false)) boardLift(t, u)
+  shutLift(t)
   t.secured = true
   t.log = 'Deck secure. The squad finishes the job.'
 }
@@ -1171,7 +1181,10 @@ export function act(
     } else t.log = cmd === 'open' ? u.name + ' opened the door.' : u.name + ' destroyed cover.'
   } else if (cmd === 'secure' && canSecure(t)) {
     u.support++
-    if (t.recorder >= 0) {
+    if (t.slip) {
+      boardLift(t, u)
+      u.ap = 1
+    } else if (t.recorder >= 0) {
       t.objective = t.recorder
       t.recorder = -1
       if (t.detail?.id === 'tale-forge') {
@@ -1189,7 +1202,7 @@ export function act(
       t.limit = t.chore === 'ledger' ? Math.max(t.limit, t.round + t.lockdown) : 0
       t.objective = t.exit
       t.log = u.name + (t.raid && !deckPlan(t)?.fetch ? ' has the hostage.' : ' has ' + t.casualty + '.') + ' Return to the green airlock.'
-      if (startRupture(t)) t.log += ' · ' + t.rupture!.name + ' are giving way.'
+      if (startRupture(t)) t.log += ' · ' + t.rupture!.name + goingText(t)
       if (startLights(t)) t.log += ' · The lights are going.'
     } else if (t.raid === 'sabotage') {
       // Cutting the line is the easy half.
@@ -1265,6 +1278,7 @@ export function act(
     t.log += ' · Still moving'
   }
   if (!u.hp) u.ap = 0
+  shutLift(t)
   if (!u.ap) {
     const next = t.units.findIndex((x) => !x.hostile && x.hp && x.ap)
     if (next >= 0) t.selected = next
@@ -1750,7 +1764,8 @@ export function endTurn(t: Tactical, random = Math.random) {
     t.side.state = 'lost'
     t.log += '  ·  ' + callFor(t.side.id).lost
   }
-  if (t.rupture && t.round >= t.rupture.by && !result(t) && startRupture(t)) t.log += '  ·  ' + t.rupture.name + ' are giving way.'
+  nextFall(t)
+  if (t.rupture && t.round >= t.rupture.by && !result(t) && startRupture(t)) t.log += '  ·  ' + t.rupture.name + goingText(t)
   const stuck = roll(t)
   if (stuck) t.log += '  ·  ' + stuck
   const gone = dim(t)
@@ -1793,6 +1808,7 @@ export function endTurn(t: Tactical, random = Math.random) {
     0,
     t.units.findIndex((u) => u.hp && !u.hostile),
   )
+  shutLift(t)
 }
 
 export const daySeed = (id: string, day: number) => {

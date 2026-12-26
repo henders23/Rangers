@@ -15,6 +15,8 @@ import { shipbook, exportBook, fieldOrders, extraOrders } from './shipbook.ts'
 import './shipbook.css'
 import './below.css'
 import { voices } from './finale.ts'
+import { goesOn, onward } from './onward.ts'
+import { passage, tracker } from './outline.ts'
 import { crowds } from './berth.ts'
 import { inLee, nextStop, raked, rakeDamage, rolling } from './wagons.ts'
 import { fuseBox, quiet } from './lights.ts'
@@ -70,6 +72,7 @@ import './deck.css'
 import './aboard.css'
 import './starmap.css'
 import './briefs.css'
+import './outline.css'
 import {
   createElement,
   Orbit,
@@ -347,10 +350,16 @@ function orderAboard(id: string) {
     selectedRanger = Number(who)
     place.item = item
   }
-  // A squad job stops at the airlock first, to see who's coming.
+  // The plan first, then who's coming.
+  if (place.muster) {
+    if (cmd === 't-squad') place.muster.plan = false
+    if (cmd === 't-outline') place.muster.plan = true
+    if (cmd === 't-way') place.muster.way = i
+  }
+  // A squad job stops at the airlock first.
   if (cmd === 't-go' && canGo(g, arg) && decks[arg] && place.muster?.job !== arg) {
     const team = party(g, arg)
-    place = { ...ashore(), muster: { job: arg, team, from: place.tab === 'lockers' || place.tab === 'workshop' ? '' : place.tab } }
+    place = { ...ashore(), muster: { job: arg, team, plan: true, from: place.tab === 'lockers' || place.tab === 'workshop' ? '' : place.tab } }
     selectedRanger = team[1]
   } else if (cmd === 't-go' && canGo(g, arg)) {
     const muster = place.muster
@@ -366,7 +375,7 @@ function orderAboard(id: string) {
     } else {
       // Somebody who's only covering for the sickbay goes back to it afterwards.
       if (muster && muster.team.join() !== party(g, arg).join()) pickTeam(g, muster.team)
-      tactical = land(g, arg, muster?.team)
+      tactical = land(g, arg, muster?.team, muster?.way)
     }
   }
   save()
@@ -754,7 +763,7 @@ function redraw() {
     }
     view.bridge()
     // Pressing something on a page keeps your place on it. A new page starts at the top.
-    const leaf = [g.tale.step, !!g.tale.news, place.tab, place.talk, place.muster?.job, !!g.tale.trip, place.tab === 'planet' && place.item, place.tab === 'lockers' && selectedRanger].join()
+    const leaf = [g.tale.step, !!g.tale.news, place.tab, place.talk, place.muster?.job, place.muster?.plan, !!g.tale.trip, place.tab === 'planet' && place.item, place.tab === 'lockers' && selectedRanger].join()
     const top = leaf === lastLeaf ? ui.querySelector('.aboard')?.scrollTop ?? 0 : 0
     const turned = leaf !== lastLeaf
     lastLeaf = leaf
@@ -1124,8 +1133,8 @@ function onAir() {
     }
   }
   // Who turns up late depends on who you left until last.
-  const script = mission.id + '.' + g.tale?.late
-  if (!listen(airwaves, Object.hasOwn(beats, script) ? script : mission.id, at, now, here)) return
+  const script = mission.id + '.' + (tactical?.slip ? 'slip' : g.tale?.late)
+  if (!listen(airwaves, Object.hasOwn(beats, script) || tactical?.slip ? script : mission.id, at, now, here)) return
   onRound = tactical?.round ?? 0
   if (airwaves.line) audio.play('radio', { gain: 0.5 })
   showRadio()
@@ -1313,6 +1322,17 @@ function cameraControls() {
 // How tall the strip along the bottom of the deck is. It grows with the window, and so does what's in it.
 const swell = () => Math.max(1, Math.min(innerWidth / 1280, innerHeight / 720))
 const crewbar = () => Math.round(152 * swell())
+// Anything the player does cuts the tour short.
+function lookBack(t: Tactical) {
+  const stop = new AbortController()
+  const go = () => {
+    stop.abort()
+    clearTimeout(timer)
+    if (tactical === t && !film) camera.frame(prefs.view, active(t).pos)
+  }
+  const timer = window.setTimeout(go, 2100)
+  for (const kind of ['pointerdown', 'wheel', 'keydown']) addEventListener(kind, go, { capture: true, signal: stop.signal })
+}
 function renderTactics(t: Tactical) {
   if (lastDeck !== t) {
     lastDeck = t
@@ -1332,7 +1352,10 @@ function renderTactics(t: Tactical) {
   // Start on the whole deck, then come in to the squad.
   if (opening && lean && t.field) {
     camera.step = 1
-    camera.frame(prefs.view, active(t).pos)
+    // What you've come for first, unless it's a person. Then back to where you're standing.
+    const look = view.animated() && t.objective >= 0 && t.raid !== 'hunt' && !t.holding
+    camera.frame(prefs.view, look ? t.objective : active(t).pos)
+    if (look) lookBack(t)
   }
   const landing = t.terrain >= 0
   const operation = landing
@@ -1369,7 +1392,7 @@ function renderTactics(t: Tactical) {
   if (t.log && history.at(-1) !== t.log) history.push(t.log)
   if (history.length > 9) history.shift()
   const incoming = t.units.filter(v => v.inbound).length
-  const raidHelp = lock ? 'Use the gold console downstairs before collecting the black box upstairs.' : t.fuse ? (twice?.then ?? 'The line blows in') + ' ' + (t.fuse - t.round) + (t.fuse - t.round > 1 ? ' rounds' : ' round') + '. Stay alive.'
+  const raidHelp = goesOn(t) ? '' : t.slip ? 'Get everybody on or beside the gold marker upstairs.' : lock ? 'Use the gold console downstairs before collecting the black box upstairs.' : t.fuse ? (twice?.then ?? 'The line blows in') + ' ' + (t.fuse - t.round) + (t.fuse - t.round > 1 ? ' rounds' : ' round') + '. Stay alive.'
     : t.plan === 'ninth' ? 'The ★ man upstairs is Tolliver’s bodyguard. Go through him before the launch leaves.'
     : chasing(t) ? 'Crane’s running for her launch, on the red striped tile upstairs. Hurt her badly, then pin her or stand in her way, and she’ll give up.'
     : deckPlan(t)?.leaves ? deckPlan(t)!.goal + ' on the upper deck. Look for the ★.'
@@ -1424,8 +1447,8 @@ function renderTactics(t: Tactical) {
       ${btn('fire', icon(Crosshair) + (aimMode === 'shoot' ? 'Fire' : aimMode === 'ace' ? sig.name : aimMode), 'primary', false, 'Enter')}
       <div class="pick">${btn('nextTarget:-1', icon(ChevronLeft), '', targets(t, aimMode).length < 2, 'Previous target')}${btn('nextTarget:1', icon(ChevronRight), '', targets(t, aimMode).length < 2, 'Next target · Tab')}${btn('cancelAim', 'Back', '', false, 'Esc')}</div></div>`
   }
-  const finishing = `${canFinish(t) && (mission.id !== 'tale-hull' || carrying) ? btn('finish', 'Deck clear · Finish the job ' + icon(ArrowRight), 'primary full', false, 'Nobody left to fight. Skip the walk back') : ''}
-    ${t.objective >= 0 && (!lean || canSecure(t)) ? btn('secure', icon(t.extraction ? (carrying ? DoorOpen : cargo) : Cpu) + buttonText + (lean ? '' : ' · 1 AP'), 'full ' + (canSecure(t) ? 'primary' : 'secondary'), !canSecure(t)) : ''}`
+  const finishing = `${canFinish(t) && (mission.id !== 'tale-hull' || carrying) ? btn('finish', (t.slip ? 'Everybody in the lift ' : 'Deck clear · Finish the job ') + icon(ArrowRight), 'primary full', false, 'Nobody left to fight. Skip the walk back') : ''}
+    ${t.objective >= 0 && !(t.slip && canFinish(t)) && (!lean || canSecure(t)) ? btn('secure', icon(t.extraction ? (carrying ? DoorOpen : cargo) : Cpu) + buttonText + (lean ? '' : ' · 1 AP'), 'full ' + (canSecure(t) ? 'primary' : 'secondary'), !canSecure(t)) : ''}`
   // Fire always gets the most room. With a job to do beside it, their own move goes down with the other orders.
   const busy = lean && canSecure(t) && living(t, true).length > 0
   const signature = u.ace ? btn(sig.aim ? 'aim:ace' : 'ace', icon(Star) + sig.name + (u.ace > 1 ? ' ×2' : '') + (lean ? '' : ' [' + keyName('ace') + ']'), 'secondary full ace', !canAce(t), sig.detail.replaceAll('Ranger', 'Coyote') + (sig.free ? ' · Free' : ' · 1 AP') + (canAce(t) ? '' : !u.ap && !sig.free ? ' · No AP left' : ' · Nothing here to use it on yet') + ' · Once a job' + (u.ace > 1 ? ', and once more' : '')) : ''
@@ -1611,7 +1634,7 @@ function renderTactics(t: Tactical) {
   const offer = aid ? `<div class="aid${canAid(t) ? '' : ' far'}"><p>${canAid(t) ? aid.plea : 'This takes ' + choreCost + ' AP. ' + (t.side!.by <= t.round || t.round === t.limit ? 'It’s the last round, so it’s too late unless somebody else gets here.' : u.name + ' can do it next turn from here.')}</p>${(['good', 'bad'] as const).filter((k) => k === 'good' || !calling(t)).map((k) => btn(k === 'good' ? 'aid' : 'exploit', aid[k].label + '<small>' + [aid[k].detail + price(t), terms(aid[k])].filter(Boolean).join(' · ') + '</small>', 'secondary' + (k === 'bad' ? ' danger' : ''), !canAid(t))).join('')}</div>` : ''
   // The new campaign's fights: the deck fills the screen, with the crew and their orders along the bottom.
   const mates = lean ? t.units.filter((v) => !v.hostile).map((v, i) => btn('select:' + i,
-    `<span class="mug"><img src="${art(likeness(v.id) ?? 'who' + v.id)}" style="${framing(v.id)}" alt=""></span><strong>${v.name}</strong><b>${v.hp ? (v.watch ? icon(Eye) : '') + '<i class="pip"></i>'.repeat(v.ap) : 'Out'}</b>` +
+    `<span class="mug"><img src="${art(likeness(v.id) ?? 'who' + v.id)}" style="${framing(v.id)}" alt=""></span><strong>${v.name}</strong><b>${v.hp ? (v.watch ? icon(Eye) : '') + '<i class="pip"></i>'.repeat(v.ap) : t.slip?.aboard.some((a) => t.units[a.who] === v) ? 'Aboard' : 'Out'}</b>` +
     `<i class="life" style="--of:${v.max}">${'<i></i>'.repeat(v.hp)}</i>`,
     'mate' + (v === u ? ' selected' : '') + (v.shaken ? ' shaken' : '') + (v.hp ? v.hp <= v.max / 3 ? ' low' : '' : ' out'),
     !v.ap || !v.hp,
@@ -1658,7 +1681,7 @@ function renderTactics(t: Tactical) {
     </div>
     </div>
     ${btn('end', 'End turn [' + keyName('end') + '] ' + icon(ArrowRight), 'primary full')}</div>`
-  ui.innerHTML = `<div class="fight tactical${t.raid ? ' strike' : ''}${lean ? ' lean' : ''}" style="--swell:${swell().toFixed(3)};--strip:${crewbar()}px">${lean ? `<div class="place"><small>${mission.location} · Round ${t.round}</small><h3>${mission.title}</h3></div><div class="deckTools">${cameraControls()}${btn('retreat', 'Withdraw', 'secondary')}</div>` : combatHead((t.drill ? 'Simulation' : t.plan ? mission.location : t.raid ? 'Strike' : operation ? mission.location : t.defending ? 'Kestrel 9 / Hangar' : battle ? battle.enemies[battle.index].name + '  /  Bridge' : mission.location || 'Boarding') + '  /  Round ' + t.round + (t.defending ? ' of ' + defenseRounds : ''), cameraControls())}
+  ui.innerHTML = `<div class="fight tactical${t.raid ? ' strike' : ''}${lean ? ' lean' : ''}" style="--swell:${swell().toFixed(3)};--strip:${crewbar()}px">${lean ? `<div class="place"><small>${t.slip ? deckPlan(t)!.name : mission.location} · Round ${t.round}</small><h3>${mission.title}</h3>${tracker(t)}</div><div class="deckTools">${cameraControls()}${btn('retreat', 'Withdraw', 'secondary')}</div>` : combatHead((t.drill ? 'Simulation' : t.plan ? mission.location : t.raid ? 'Strike' : operation ? mission.location : t.defending ? 'Kestrel 9 / Hangar' : battle ? battle.enemies[battle.index].name + '  /  Bridge' : mission.location || 'Boarding') + '  /  Round ' + t.round + (t.defending ? ' of ' + defenseRounds : ''), cameraControls())}
     <div class="board${t.field ? ' wide' : ''}">${gridHTML}</div>${camera.step && !lean ? '<small class="panHint">Right-drag to pan · Wheel to zoom</small>' : ''}
     <div class="clocks">${lean ? `<h4 class="goal">${missionGoal}</h4>` : ''}
     ${t.drift ? '<div class="waveReadout spin' + (adrift(t) ? ' gone' : '') + '">' + icon(Orbit) + (adrift(t) ? 'No gravity · +' + glide + ' move, −' + sway + ' aim' : lean ? 'Next round: no gravity' : 'Gravity’s on · It goes next round') + '</div>' : ''}
@@ -1670,7 +1693,7 @@ function renderTactics(t: Tactical) {
     ${t.rush && t.round < 5 ? '<div class="waveReadout' + (t.round > 2 ? ' mortar' : '') + '">' + icon(HeartPulse) + 'Red ampoules · ' + (t.round < 3 ? '3 AP until round 3' : t.round === 3 ? '1 AP next round' : 'Wearing off · 1 AP') + '</div>' : ''}
     ${t.fuse ? '<div class="waveReadout mortar">' + icon(Zap) + raidHelp + '</div>' : ''}
     </div>
-    ${lean ? bar : panel}<div class="ticker">${lean ? (warning ? 'That’ll hit your own people.' : prefs.cinema && !prefs.brief && view.animated() ? '' : recap(t.log)) : `${history.length > 1 ? '<ol>' + history.slice(0, -1).map((line) => '<li>' + line + '</li>').join('') + '</ol>' : ''}${warning ? 'Friendly fire · Review the damage before confirming.' : targeting || t.log}`}</div></div>${withdrawBox()}`
+    ${lean ? bar : panel}<div class="ticker">${lean ? (warning ? 'That’ll hit your own people.' : prefs.cinema && !prefs.brief && view.animated() ? '' : recap(t.log)) : `${history.length > 1 ? '<ol>' + history.slice(0, -1).map((line) => '<li>' + line + '</li>').join('') + '</ol>' : ''}${warning ? 'Friendly fire · Review the damage before confirming.' : targeting || t.log}`}</div></div>${withdrawing ? withdrawBox() : lean && goesOn(t) ? passage(t, btn) : ''}`
   intent.aiming = !!aimMode
   intent.dashing = lean
   view.deck(
@@ -1890,6 +1913,11 @@ function finish(win: boolean, hold = 0) {
     // The last objective closes the lesson. Walking out just closes it.
     if (win) nextLesson()
     else endDrill()
+    return
+  }
+  // Not home yet. There's another deck.
+  if (win && tactical && goesOn(tactical)) {
+    if (!film) render()
     return
   }
   if (trial) return location.assign(location.pathname)
@@ -2146,6 +2174,12 @@ function command(id: string) {
     aimAt('')
     const previous = tactical.selected
     if (cmd === 'select' && tactical.units[i]?.ap && tactical.units[i].hp && !tactical.units[i].hostile) tactical.selected = i
+    if (cmd === 'onward') {
+      tactical = onward(tactical)
+      audio.play('collapse', { gain: 0.6 })
+      render()
+      return
+    }
     if (cmd === 'finish') wrap(tactical)
     if (cmd === 'end') endTurn(tactical, tutor ? evenOdds : undefined)
     if (

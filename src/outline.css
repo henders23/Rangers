@@ -1,0 +1,168 @@
+/* The plan before a squad job: the deck on the left, what to do about it on the right. */
+.aboard.outline {
+  grid-template: auto 1fr auto / 1.55fr 1fr;
+}
+.aboard.outline .opener {
+  grid-column: 1 / -1;
+}
+.outline .drawing {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 8);
+  min-height: 0;
+  padding: calc(var(--u) * 14);
+}
+.deckmap {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+.deckmap rect {
+  stroke: #0d0d1233;
+  stroke-width: 0.03;
+}
+.deckmap .down { fill: #b9ad95; }
+.deckmap .up { fill: #efe6cf; }
+.deckmap .stairs { fill: #57b9c9; }
+.deckmap .live { fill: #ef8a1c; }
+.deckmap .wall { fill: #1b1a17; stroke: #1b1a17; }
+.deckmap .door { fill: #c98a1a; }
+.deckmap .crate { fill: #6d6450; stroke: none; }
+.deckmap rect.hazard { fill: url(#hazard); stroke: none; }
+.deckmap #hazard rect { fill: #c8401f; stroke: none; }
+.deckmap .us { fill: #1f6fb8; stroke: #fff; stroke-width: 0.09; }
+.deckmap .pin circle { stroke: #0d0d12; stroke-width: 0.1; }
+.deckmap .pin text {
+  font: 700 0.8px / 1 'Barlow Condensed', sans-serif;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: #0d0d12;
+}
+.deckmap .goal circle { fill: #ffc93c; }
+.deckmap .exit circle { fill: #58c98a; }
+.deckmap .plea circle { fill: #c9a2ff; }
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px calc(var(--u) * 16);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: max(13px, calc(var(--u) * 15));
+}
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.legend i {
+  width: 14px;
+  height: 14px;
+  border: 1px solid #0d0d12;
+}
+.legend .us { background: #1f6fb8; border-radius: 50%; }
+.legend .goal { background: #ffc93c; border-radius: 50%; }
+.legend .exit { background: #58c98a; border-radius: 50%; }
+.legend .plea { background: #c9a2ff; border-radius: 50%; }
+.legend .up { background: #efe6cf; }
+.legend .door { background: #c98a1a; }
+.legend .hazard { background: repeating-linear-gradient(45deg, #c8401f 0 3px, #b9ad95 3px 6px); }
+.outline .jobsheet {
+  min-height: 0;
+  overflow: auto;
+  padding: calc(var(--u) * 16) calc(var(--u) * 20);
+  font-size: max(15px, calc(var(--u) * 17));
+  line-height: 1.25;
+}
+.outline .jobsheet h2 {
+  margin: calc(var(--u) * 14) 0 calc(var(--u) * 6);
+}
+.outline .jobsheet h2:first-child {
+  margin-top: 0;
+}
+.outline .route {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: stop;
+}
+.outline .route li {
+  position: relative;
+  padding: 3px 0 9px calc(var(--u) * 40);
+  font-weight: 600;
+  counter-increment: stop;
+}
+.outline .route li::before {
+  content: counter(stop);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--u) * 27);
+  background: var(--ink);
+  color: var(--yellow);
+  text-align: center;
+}
+.outline .route li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: calc(var(--u) * 12);
+  top: calc(var(--u) * 24);
+  bottom: 0;
+  width: 3px;
+  background: var(--ink);
+}
+.outline .warnings {
+  margin: 0;
+  padding-left: 1.1em;
+}
+.outline .warnings li + li {
+  margin-top: 5px;
+}
+.outline .entries {
+  display: grid;
+  gap: 8px;
+}
+.aboard.outline .entries button {
+  display: block;
+  padding: 7px 12px;
+  text-align: left;
+}
+.outline .entries :is(b, small) {
+  display: block;
+}
+.outline .entries small {
+  font: 600 max(13px, calc(var(--u) * 15)) / 1.2 'Barlow Condensed', sans-serif;
+  text-transform: none;
+}
+
+/* Where you've got to, under the name of the job. */
+.lean .place .stages {
+  display: flex;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  font: 600 15px / 1.2 'Barlow Condensed', sans-serif;
+}
+.lean .place .stages li {
+  color: #6b6353;
+}
+.lean .place .stages li + li::before {
+  content: '›';
+  margin: 0 6px;
+  color: #6b6353;
+  font-weight: 400;
+}
+.lean .place .stages .now {
+  color: #a32c10;
+  font-weight: 700;
+}
+.lean .place .stages .done {
+  text-decoration: line-through;
+}
+.lean .place .stages .done + li::before {
+  display: inline-block;
+}
+/* The card's a line taller with these on it, so whoever's talking starts lower. */
+body.coyotes #ui .tactical.lean:has(.stages) > .radio {
+  top: 116px;
+}

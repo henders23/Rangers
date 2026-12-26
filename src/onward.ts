@@ -1,0 +1,96 @@
+import { fieldWidth } from './battlefield.ts'
+import { deckPlan, type StoryPlan } from './operations.ts'
+import { crack, type Weak } from './rupture.ts'
+import { deploy, distance, expand, living, result, type Tactical, type Unit } from './tactics.ts'
+
+// Some jobs carry on to a second deck. Whoever's hurt stays hurt, and whatever's been used has been used.
+// On the slip the floor goes a stretch at a time, and the way out is a lift that isn't there yet.
+export type Slip = {
+  // The first round anybody can get in.
+  opens: number
+  // Who's in it, and how they were when they got there.
+  aboard: { who: number; hp: number }[]
+  // The stretches still to go after this one.
+  queue: Weak[]
+  done: boolean
+}
+
+export const breather = 3
+export const nextDeck = (t: Tactical) => deckPlan(t)?.next as StoryPlan | undefined
+export const goesOn = (t: Tactical) => !!nextDeck(t) && result(t) === 'won'
+
+// The same squad on the next deck. The old one is left as it was, for the last of the picture.
+export function onward(from: Tactical): Tactical {
+  const id = nextDeck(from)
+  if (!id || !goesOn(from)) return from
+  const plan = deckPlan({ plan: id })!, was = deckPlan(from)!, blank = deploy(false, true), round = from.round + 1
+  const squad = from.units.filter((u) => !u.hostile).map((u): Unit => ({
+    ...u, ap: 2, watch: 0, guard: u.role === 'Shield', suppressed: false, shaken: false, still: 0, stood: -1, unseen: false, ward: false, boxed: 0, soaked: 0,
+    // The deck gives everybody their stride back when they land on it.
+    speed: u.speed - 1 - (was.stride ?? 0),
+    // Time for one bandage each. Whoever's down is on somebody's back.
+    hp: u.hp && Math.min(u.max, u.hp + breather),
+    gone: u.gone || !u.hp,
+  }))
+  // Somebody turned up in time, or nobody was left to stop them walking out.
+  const side = from.side && { ...from.side, state: from.side.state === 'open' ? 'good' as const : from.side.state }
+  const enemy = blank.units.find((u) => u.hostile)!
+  const t: Tactical = {
+    ...from, units: [...squad, ...[7, 6, 6, 7, 6, 6].map((hp) => ({ ...enemy, hp, max: hp }))],
+    plan: id, raid: (plan as { mode?: Tactical['raid'] }).mode, tier: plan.tier, crew: plan.crew, force: plan.force, side, chore: '', way: 0,
+    field: undefined, objective: 0, recorder: -1, fuse: 0, limit: 0, secured: false, holding: false, extraction: false, carrier: -1,
+    walls: [], cover: [], mortar: -1, spotter: -1, pair: undefined, manoeuvre: undefined, rupture: undefined, lights: undefined, crossing: undefined, wagons: undefined,
+    medkit: true, round, cues: [], selected: Math.max(0, squad.findIndex((u) => u.hp)),
+    detail: from.detail && { ...from.detail, heatUntil: 0, mark: -1, attacker: -1 },
+    slip: plan.falls && { opens: round + (plan.lift ?? 0), aboard: [], queue: plan.falls.slice(), done: false },
+  }
+  expand(t, plan.site)
+  t.exit = t.objective
+  t.wave += round - 1
+  // Coyote's already harder by the time you get here: you're carrying the first deck.
+  const extra = Number((t.detail?.mode ?? 'Story') !== 'Story')
+  for (const e of living(t, true)) {
+    e.hp = e.max += extra
+    e.accuracy += extra * 4
+  }
+  nextFall(t, round)
+  t.log = plan.briefing
+  return t
+}
+
+// Once one stretch has gone, or somebody's held it, the next one along starts. Holding one buys a round.
+export function nextFall(t: Tactical, by = t.round + (t.rupture?.state === 'held' ? 2 : 1)) {
+  const s = t.slip
+  if (!s || (t.rupture && !['gone', 'held'].includes(t.rupture.state))) return
+  const weak = s.queue.shift()
+  if (weak) t.rupture = crack({ ...weak, by })
+}
+
+export const liftHere = (t: Tactical) => !!t.slip && t.round >= t.slip.opens
+export const canBoard = (t: Tactical, u: Unit) => liftHere(t) && !!u.hp && !u.hostile && distance(u.pos, t.objective, t.field) <= 1
+export function boardLift(t: Tactical, u: Unit) {
+  const s = t.slip!
+  s.aboard.push({ who: t.units.indexOf(u), hp: u.hp })
+  u.hp = 0
+  u.gone = true
+  u.watch = 0
+  const left = living(t, false).length
+  t.log = u.name + (left ? ' is in the lift. ' + left + ' to go.' : ' is in the lift. That’s everybody. Up.')
+}
+// Doors shut once nobody's left to wait for. Everybody in there gets their legs back.
+export function shutLift(t: Tactical) {
+  const s = t.slip
+  if (!s || s.done || !s.aboard.length || living(t, false).length) return
+  for (const { who, hp } of s.aboard) Object.assign(t.units[who], { hp, gone: false })
+  s.done = t.secured = true
+}
+export function liftText(t: Tactical) {
+  if (!t.slip) return ''
+  const wait = t.slip.opens - t.round, on = t.slip.aboard.length
+  return wait > 0 ? 'Lift’s here in ' + (wait > 1 ? wait + ' rounds' : 'one round') : 'Lift’s here · 1 AP to get in' + (on ? ' · ' + on + ' aboard' : '')
+}
+// Where somebody starts, on a way in that isn't the usual one.
+export const startOf = (way: { starts?: [number, number][] } | undefined, i: number, flipped: boolean) => {
+  const at = way?.starts?.[i]
+  return at && (flipped ? 11 - at[1] : at[1]) * fieldWidth + at[0]
+}

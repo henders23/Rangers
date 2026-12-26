@@ -47,7 +47,21 @@ type Plan = {
   people?: People
   // Open ground, a gun over it and something to walk behind.
   rails?: Rails
+  // How many go, where it isn't four, and how much further each of them gets.
+  squad?: number
+  stride?: number
+  // The ways in, and where everybody starts if it isn't on the numbers.
+  ways?: { name: string; tip: string; starts?: [number, number][] }[]
+  // The deck after this one.
+  next?: string
+  // On a deck that's going a stretch at a time: the stretches, and how many rounds until the lift comes.
+  falls?: Weak[]
+  lift?: number
+  // What's said between this deck and the next.
+  after?: { title: string; text: string; go: string }
 }
+// Whole columns of a deck, wall and all.
+const columns = (from: number, to: number) => Array.from({ length: 12 * (to - from + 1) }, (_, i): [number, number] => [from + (i % (to - from + 1)), Math.floor(i / (to - from + 1))])
 export const raids = {
   sabotage: {
     title: 'Blackout Protocol', name: 'Induction foundry', site: 'station', force: 'machine',
@@ -652,6 +666,12 @@ export const setPieces = {
     mode: 'sabotage', title: 'The Dying Star-Forge', name: 'The furnace deck', site: 'station', force: 'machine',
     reward: 0, briefing: '', report: '', tier: 2.8,
     crew: { Titan: 'Furnace hand', Conductor: 'Foreman', Marksman: 'Gauge', Sentinel: 'Riveter' },
+    squad: 6, stride: 1, next: 'slip',
+    ways: [
+      { name: 'All together', tip: 'Six through the west door.' },
+      { name: 'Down the crane shaft', tip: 'Three by the door, three to the east gallery.', starts: [[1, 1], [1, 3], [1, 9], [12, 8], [12, 10], [12, 11]] },
+    ],
+    after: { title: 'The furnace is out', text: 'It was holding the floor up. The way in’s gone, and the lift’s at the far end of the slip.', go: 'Get out' },
     twice: { press: 'Break the glass', goal: 'Break the glass', then: 'It all lets go in', help: 'Break both gold lumps of glass, each from its own level. Cyan stairs lead up.' },
     levels: [
       '^^^^^......^^^^^',
@@ -673,13 +693,39 @@ export const setPieces = {
       '..C.#.C..C.#..!.',
       '.2..#...a..#.C..',
       '.C..##....##....',
-      '......C..C....b.',
+      '.5....C..C....b.',
       'E...C......C....',
       '.4..##.M..##.C..',
-      '..C.#.~~~..#....',
+      '.6C.#.~~~..#....',
       '.3..#..C.C.#..d.',
       '..C.D......D.C..',
       '....#..*c..#...f',
+    ],
+  },
+  // Under the furnace deck, once it's gone out. Everything west of the stairs is on its way down.
+  slip: {
+    mode: 'sabotage', title: 'The Dying Star-Forge', name: 'The launch slip', site: 'station', force: 'machine',
+    reward: 0, upper: 10, stairs: [2, 9], report: '', tier: 2.8, stride: 1, goal: 'Get to the lift', press: 'Get in the lift',
+    briefing: 'The slip’s coming down behind you. Up the stairs and hold the lift.',
+    crew: { Titan: 'Furnace hand', Conductor: 'Foreman', Marksman: 'Gauge', Sentinel: 'Riveter' },
+    falls: [
+      { name: 'West slip', cause: '', tiles: columns(0, 3), by: 0 },
+      { name: 'Middle slip', cause: '', tiles: columns(4, 7), by: 0 },
+    ],
+    lift: 3,
+    rows: [
+      '..C..#..##....C.',
+      '.1......##C..Ce.',
+      '...C.C......#...',
+      '.3..#...##C.#.b.',
+      '..C...a.##..D...',
+      '.5...C..##.C#..*',
+      'E.C..X..##..#...',
+      '.6......##c.D...',
+      '..C.#.d.##..#.C.',
+      '.4...C......#...',
+      '.2.C....##C..Cf.',
+      '.....#..##....C.',
     ],
   },
   shift: {
@@ -1005,8 +1051,8 @@ export const rebuild = 9
 
 export function strikeTeam(g: Campaign) {
   const slots = g.roster.slots.slice()
-  // The Coyotes pick all four themselves.
-  if (g.tale) return g.tale.fourth < 0 ? slots : [...slots, g.tale.fourth]
+  // The Coyotes pick everybody themselves.
+  if (g.tale) return [...slots, g.tale.fourth, ...(g.tale.more ?? [])].filter((i) => i >= 0)
   // Take the most senior spare hand, and leave anyone on a watch at it if you can.
   const { members } = g.roster
   const reserve = members.map((_, i) => i).filter((i) => members[i].hired && members[i].returns <= g.day && !slots.includes(i))

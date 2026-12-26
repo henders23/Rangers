@@ -159,3 +159,14 @@ For a repeat check, run `npm run duel` followed by `python scripts/check-duel.py
 5. Turn the second dial with a wagon over it, and again without.
 6. Stand on the rails and see whether you can tell why the wagons stopped.
 7. Read the logbook afterwards. It should match how you crossed.
+
+### The plan and the Star-Forge
+
+1. Open any squad job. Say what you're going to do from the plan page alone, then see if you were right.
+2. Watch the opening shot once, then click through it once. Note whether it helped or got in the way.
+3. In Mission 7, take six by the door. Note the round when you first stop caring about somebody's turn.
+4. From an earlier save, send three down the shaft. See whether you chose who went.
+5. On the slip, say which part of the floor goes next and when the lift comes, without opening a tooltip.
+6. Leave somebody hurt at the end of the first deck. Note whether you played the second one differently.
+7. Lose on the slip. Note how you feel about doing the furnace again.
+8. Say whether the extra tile of movement was noticeable. Then say whether you'd want it everywhere.

@@ -12,7 +12,7 @@ import { carried, closeQuarrel } from './quarrel.ts'
 import { favourite, habits } from './rival.ts'
 import { eligible, profiles, recovery, settleSquad } from './roster.ts'
 import { strike, type Tactical } from './tactics.ts'
-import type { StoryPlan } from './operations.ts'
+import { deckPlan, type StoryPlan } from './operations.ts'
 import { ramming, stand } from './missions1012.ts'
 import { boards, chapters, comics, councils, decisions, friends, last, moreJobs, pulsar, shipNames, storyDecks, storyFights } from './missions.ts'
 import { missionAt, worlds } from './starmap.ts'
@@ -65,6 +65,8 @@ export type Tale = {
   runs: number
   // The fourth hand on a boarding party.
   fourth: number
+  // And the fifth and sixth, on the jobs that take six.
+  more?: number[]
   // Which planet you're at, and what's in the tank.
   at: string
   fuel: number
@@ -143,6 +145,7 @@ export function validTale(t: Tale) {
     Array.isArray(t.lost) && t.lost.every((i) => i !== Brack && !!profiles[i]) && (!t.lost.length || t.heart === 'line') &&
     Array.isArray(t.keepsakes) && t.keepsakes.every((i) => !!profiles[i]) &&
     (t.fourth === -1 || boarders(t).includes(t.fourth)) &&
+    (t.more === undefined || (Array.isArray(t.more) && t.more.length <= 2 && t.more.every((i) => boarders(t).includes(i)))) &&
     Object.hasOwn(worlds, t.at) && count(t.fuel) && t.fuel <= tank && count(t.met) &&
     (t.trip === undefined || (Array.isArray(t.trip) && t.trip.length > 1 && t.trip[0] === t.at && t.trip.every((id) => Object.hasOwn(worlds, id)))) &&
     (t.news === undefined || (typeof t.news.job === 'string' && typeof t.news.won === 'boolean' &&
@@ -288,11 +291,16 @@ export const unread = (t: Tale) => t.news ? undefined
   : Object.keys(comics).find((id) => comics[id].mission === t.mission && comics[id].step === t.step && !t.heard.includes(id))
 export const read = (t: Tale, id: string) => void (t.heard.includes(id) || t.heard.push(id))
 
-// Four go across. The Captain always does, whatever state he's in. Anyone in
+// How many a job takes. Four, unless its deck says otherwise.
+export const squadSize = (job: string) => deckPlan({ plan: decks[job] })?.squad ?? 4
+// Four go across, mostly. The Captain always does, whatever state he's in. Anyone in
 // the sickbay is covered by somebody who isn't.
 const fit = (g: Campaign, id: number) => id === Brack || (id !== g.tale?.watch?.prisoner && !recovery(g, id))
 export function party(g: Campaign, job = '') {
-  const want = [...g.roster.slots, g.tale!.fourth].filter((i) => i >= 0)
+  const size = squadSize(job), usual = [...g.roster.slots, g.tale!.fourth].filter((i) => i >= 0)
+  const want = size > 4 ? [...new Set([...usual, ...(g.tale!.more ?? [])])].slice(0, size) : usual
+  // A big job takes whoever else is about.
+  if (size > 4) for (const i of boarders(g.tale!)) if (want.length < size && !want.includes(i) && fit(g, i)) want.push(i)
   // Whoever's job it is comes along, whatever state they're in.
   const own = owner(job)
   if (own >= 0 && own !== g.tale!.watch?.prisoner && !want.includes(own)) want[want.length - 1] = own
@@ -315,6 +323,7 @@ export function swap(g: Campaign, job: string, team: number[], out: number, id: 
 export function pickTeam(g: Campaign, team: number[]) {
   g.roster.slots = team.slice(0, 3)
   g.tale!.fourth = team[3] ?? -1
+  if (team.length > 4) g.tale!.more = team.slice(4)
 }
 // Put somebody in the party in place of somebody else.
 export function assign(g: Campaign, id: number, out: number) {
@@ -443,9 +452,9 @@ export function fight(g: Campaign, id: string): Battle {
   return b
 }
 export const decks: Record<string, StoryPlan> = { 'tale-hull': 'breach', 'tale-scrap': 'scrap', 'tale-ward': 'ward', 'tale-haul': 'haul', ...storyDecks, [courier]: 'courier' }
-export function land(g: Campaign, id: string, going = party(g, id)): Tactical {
-  const crew = { ...g, roster: { ...g.roster, slots: going.slice(0, 3) }, tale: { ...g.tale!, fourth: going[3] ?? -1 } }
-  const t = strike(crew, decks[id])
+export function land(g: Campaign, id: string, going = party(g, id), way = 0): Tactical {
+  const crew = { ...g, roster: { ...g.roster, slots: going.slice(0, 3) }, tale: { ...g.tale!, fourth: going[3] ?? -1, more: going.slice(4) } }
+  const t = strike(crew, decks[id], way)
   for (const u of t.units) {
     const boon = !u.hostile && g.tale!.keepsakes.includes(u.id) && boons[u.id]
     if (!boon) continue
@@ -743,6 +752,7 @@ function settle(g: Campaign, id: string) {
   if (id === 'stayed' || id === 'covered') g.hull = Math.max(10, g.hull - 50)
   // Somebody has to take Grist's place.
   if (id === 'lent') {
+    if (t.more) t.more = t.more.filter((i) => i !== Grist)
     const spare = boarders(t).find((i) => ![...g.roster.slots, t.fourth].includes(i)) ?? -1, at = g.roster.slots.indexOf(Grist)
     if (at > 0) g.roster.slots[at] = spare
     else if (t.fourth === Grist) t.fourth = spare

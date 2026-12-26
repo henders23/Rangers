@@ -95,12 +95,15 @@ export function tear(t: Tactical) {
   field.tanks = field.tanks.filter((p) => !r.cells.includes(p))
   field.live = field.live.filter((p) => !r.cells.includes(p))
   t.cover = t.cover.filter((p) => !r.cells.includes(p))
+  t.walls = t.walls.filter((p) => !r.cells.includes(p))
+  field.doors = field.doors.filter((p) => !r.cells.includes(p))
   field.gone.push(...r.cells)
   r.state = 'gone'
   return moved
 }
 
 // One line for the panel, whatever state it's in.
+export const goingText = (t: Tactical) => (t.rupture?.name.endsWith('s') ? ' are' : ' is') + ' giving way.'
 export function ruptureText(t: Tactical) {
   const r = t.rupture
   if (!r) return
@@ -110,7 +113,8 @@ export function ruptureText(t: Tactical) {
     return r.name + ' fall ' + (threat.now ? 'at turn end' : 'end of next round') + ' · −' + threat.damage + ' HP on stripes · shore them up, brace or go round' +
       (crew.length ? ' · ' + crew.join(', ') : '')
   }
+  if (r.state === 'cracked' && t.slip) return r.name + ' cracking · goes next'
   if (r.state === 'cracked') return r.name + ' cracked · ' + r.cause + ' or round ' + (r.by + 1) + ' starts the collapse'
-  return r.state === 'gone' ? r.name + ' gone · go round' : r.name + ' shored up'
+  return r.state === 'gone' ? r.name + (t.slip ? ' gone' : ' gone · go round') : r.name + ' shored up'
 }
 export const shoreTip = 'From on or beside the striped tiles. They hold for the rest of the fight.'

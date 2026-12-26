@@ -1,3 +1,4 @@
+import { goesOn, onward } from '../src/onward.ts'
 import { canBrake, inLee, raked } from '../src/wagons.ts'
 import { canUsher, crowds, stopped, wayOut } from '../src/berth.ts'
 import { handovers } from '../src/finale.ts'
@@ -23,7 +24,7 @@ export function walk(t: Tactical, goal: number) {
   return far
 }
 // A squad that knows its job and isn't clever about it: shoot what's there, stay near cover, get on.
-export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork = false, kind: boolean | 'walk' = false, careful = false) {
+export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork = false, kind: boolean | 'walk' = false, careful = false, stay = false) {
   while (!result(t) && t.round < rounds) {
     for (let guard = 0; guard < 40 && !result(t); guard++) {
       const free = t.units.filter((u) => !u.hostile && u.hp && u.ap)
@@ -131,7 +132,7 @@ export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork 
         const far = walk(t, goal), here = far.get(u.pos) ?? 99
         // Leave the carrier a clear run at the airlock.
         const door = t.field!.doors.find((p) => doorClosed(t, p) && canOpen(t, p) && (far.get(p) ?? 99) < here)
-        const to = moves(t, u).filter((p) => (far.get(p) ?? 99) < here && (goal !== t.exit || t.carrier === u.id || far.get(p)! > 1))
+        const to = moves(t, u).filter((p) => (far.get(p) ?? 99) < here && (goal !== t.exit || t.slip || t.carrier === u.id || far.get(p)! > 1))
           .sort((a, b) => far.get(a)! - Number(covered(t, a)) * 1.5 + (u.ap === 1 ? bad(a) : 0) - (far.get(b)! - Number(covered(t, b)) * 1.5 + (u.ap === 1 ? bad(b) : 0)))[0]
         const holding = t.extraction && t.carrier >= 0 && u.id !== t.carrier
         const carrier = t.units.find((x) => x.id === t.carrier && !x.hostile)
@@ -146,6 +147,8 @@ export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork 
     }
     if (!result(t)) endTurn(t, random)
   }
+  // On to the next deck, if there is one.
+  if (goesOn(t) && !stay) return sortie(Object.assign(t, onward(t)), random, rounds, teamwork, kind, careful)
   return result(t)
 }
 
