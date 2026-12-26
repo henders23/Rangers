@@ -320,3 +320,7 @@ For future interiors use `mess` (first watch), `mess-home` (photos, two mugs, te
 ## The first Coyotes
 
 The six-year flashback runs from the existing `fire` panel through `rollcall`, `breakers`, `enemy-alive`, `first-spark` and `first-crew`. Use `rollcall` for Vance and Brack at Virilon Beta. The lettering is split above and below the action. Keep the central band clear for faces and hands.
+
+## Interior plates
+
+The eight `room-*.webp` plates are empty interiors. Crew portraits and dialogue are live. Each picture has three inspection points in `src/compartments.ts`. Match the existing camera and prop placement when repainting, or adjust those percentages and verify each marker at 16:9. Keep the names and numbers out of the paintings. The ship plan and export use the same artwork.

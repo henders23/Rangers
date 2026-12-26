@@ -343,3 +343,9 @@ Hask and Teller play three optional scenes on homecomings. The ruling changes th
 ### The first Coyotes
 
 Six years ago, Brack and Commander Vance were the only survivors of their unit at Virilon Beta. Vance pulled Brack out of the fire and listed him as killed in action. Brack took the condemned Kestrel 9, pulled Hask out of a Krell trench and repaired Grist. Their first act together was going back for wounded people. Leave the later revelations about Vance’s orders for the campaign. The opening and the replay in Brack’s bunk share `firstCoyotes` in `src/pages.ts`.
+
+### Ship interiors and Patrol Six
+
+The plan and doors use the same ten destinations. Eight rooms have three numbered details each, plus the existing mess and flight log. For new writing, see `src/compartments.ts`. Crew availability uses the bunk roster. The bridge uses the map’s actual courses, fuel and patrols. Sickbay visits are recorded once per patient and return day. The brig cutting appears in the lived-in mess. All of this is optional.
+
+At a homecoming, Signals receives Ellis’s call. Answer by radio or lamp. On the next homecoming check Observation, then inspect the mug in the captain’s cabin. Mission 11 allows both parts before the finale. The `wake.`, `visited.` and `cutting` entries in `heard` survive reload. No clock advances or credit charges for exploring. Test with `tests/compartments.test.ts` and the shipbook regression tests.

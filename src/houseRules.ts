@@ -6,7 +6,7 @@ import { profiles, recovery } from './roster.ts'
 export function messArt(g: Campaign) {
   const t = g.tale!
   if (g.hull < maxHull(g) * 0.6) return 'mess-hit'
-  return t.mission >= 4 || t.watch?.bonds.length || t.heard.some(s => s.startsWith('draughts.')) ? 'mess-home' : 'mess'
+  return t.heard.includes('cutting') || t.mission >= 4 || t.watch?.bonds.length || t.heard.some(s => s.startsWith('draughts.')) ? 'mess-home' : 'mess'
 }
 
 const rules = {
@@ -80,8 +80,8 @@ export function details(g: Campaign) {
       ? 'Between two holiday snaps there’s a photograph of a kitchen door. Juno keeps the original in a tape box.'
       : 'Juno’s pegged up the faces that go with the names. There’s a second length of string ready.') :
       'We had to take two pictures. One of us had to hold the camera. Nobody wanted to leave anybody out.'],
-    ['The mugs', missing !== undefined ? 'The one at the end is for ' + profiles[missing].name + '. It still gets washed up with the others.' :
-      'The red one’s for tea. The blue one’s for cleaning paintbrushes. I’ve asked them to write it down.'],
+    ['The mugs', (t.heard.includes('cutting') ? 'The tomato cutting lives between the mugs. ' : '') + (missing !== undefined ? 'The one at the end is for ' + profiles[missing].name + '. It still gets washed up with the others.' :
+      'The red one’s for tea. The blue one’s for cleaning paintbrushes. I’ve asked them to write it down.')],
     ['The board', t.heard.includes('draughts.done') ? 'The board is bolted down now. They left the last game exactly one move from a draw.' :
       ruleOf(g) === 'tea' ? 'The kettle’s on a long lead now. Teller can switch it off without taking his eyes off the board.' :
       ruleOf(g) === 'touch' ? 'Hask has asked whether a sleeve counts as touching. I’ve referred it to the Admiralty.' :

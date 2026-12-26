@@ -1,3 +1,4 @@
+import { aboardAction, roomOf } from './compartments.ts'
 import { playDraughts } from './houseRules.ts'
 import { hearDock } from './eastDock.ts'
 import { finished, readSlot, secondKey, secondWatch, slot, writeSlot } from './secondWatch.ts'
@@ -2306,8 +2307,11 @@ function command(id: string) {
         }
         screen = arg === 'close' ? '' : arg
       }
-      if (cmd === 'origins' && specialPage() === 'quarters-0') {
-        return playComic(firstCoyotes, () => { screen = 'quarters-0'; render() }, 'Back to your bunk')
+      if (cmd === 'aboard' && screen === specialPage() && aboardAction(g, screen, arg))
+        feedback('Added to the flight log')
+      if (cmd === 'origins' && (specialPage() === 'quarters-0' || roomOf(specialPage()) === 8)) {
+        const previous = screen
+        return playComic(firstCoyotes, () => { screen = previous; render() }, previous === 'quarters-0' ? 'Back to your bunk' : 'Back to your cabin')
       }
       if (cmd === 'draughts' && screen === 'draughts' && playDraughts(g, arg)) {
         screen = 'quarters'

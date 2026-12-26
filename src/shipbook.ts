@@ -1,3 +1,5 @@
+import { rooms, door, roomOf, fittings, points, funeral, conversationAt, onDuty, patients, visited, bedside } from './compartments.ts'
+import { recovery } from './roster.ts'
 import { details, draughts, messArt } from './houseRules.ts'
 import { dockStory } from './eastDock.ts'
 import { repairNote, standBy } from './shipMemory.ts'
@@ -17,7 +19,7 @@ import { call, calling, canRefuse, letter, price as cost } from './distress.ts'
 import { active, distance, chance, furnace, helper, deckOrder, pairOrder, promiseOrders, living, spotted, type Tactical } from './tactics.ts'
 import { pairText, pairThreat } from './spotting.ts'
 import { carried, codas, handovers, kept, lastWord, standText } from './finale.ts'
-import { quarters, whereabouts } from './below.ts'
+import { quarters } from './below.ts'
 import { canUsher, peopleText, stopped, usherTip } from './berth.ts'
 import { brakeTip, canBrake, caught, wagonsText } from './wagons.ts'
 import { canMend, lightsText, mendTip, nextOut } from './lights.ts'
@@ -131,16 +133,6 @@ export function fieldOrders(t: Tactical) {
     `<div class="fieldorders">${refusal(t)}${handovers(t, active(t), (a, b) => distance(a, b, t.field)).map(({ who, by }) => button('carry:' + who.id, 'Send ' + who.name + ' out · 1 AP', false, (by === 'forge' ? 'The stokers' : 'The recruits') + ' carry them. They’re out of the fight, and they come home.')).join('')}${guns ? button('salvo', 'Kestrel ×' + d.reserve + ' · −5 hull', false, t.holding ? 'Pin visible Husks and prevent revival this turn. No AP cost.' : 'Once per round. Hit all visible enemies for ' + (d.support ? 3 : 2) + '. No AP cost.') : ''}${canBrake(t) ? button('brake', 'Hold the wagons · 1 AP', false, brakeTip) : ''}${canUsher(t) ? button('usher', 'Call four across · 1 AP', false, usherTip) : ''}${canMend(t) ? button('mend', 'Mend the fuse · 1 AP', false, mendTip) : ''}${canShore(t) ? button('hold', 'Shore up ' + t.rupture!.name.toLowerCase() + ' · 1 AP', false, shoreTip) : ''}${vows}${actions}${deck ? button('deck', deck.name + ' · 1 AP', false, deck.tip) : ''}${d.beacon ? button('relay', 'Rally · free', false, 'Grant everyone one action. Once per battle.') : ''}</div>`
   )
 }
-const rooms = [
-  ['Bridge', 'bridge'],
-  ['Engineering', 'controls'],
-  ['Sickbay', 'stitch'],
-  ['Cargo', 'scene-prize'],
-  ['Mess and bunks', 'mess'],
-  ['Signals', 'scene-signal'],
-  ['Brig', 'cell'],
-  ['Logbook', 'deskbrack'],
-]
 // Match old entries narrowly. Several unrelated scenes used the same placeholder.
 function logPanel(frame: Frame, art: Art) {
   let picture = frame.picture
@@ -214,7 +206,7 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
   // The same doors as the ship plan, along the bottom.
   if (below)
     return shell('Mess and bunks', quarters(g, below[1] ? Number(below[1]) : -1, art) +
-      `<div class="doors">${rooms.map(([label], i) => button('sb:' + (i === 7 ? 'book' : i === 4 ? 'quarters' : i), label + (i === 6 && m.prisoner >= 0 ? ' !' : ''), i === 4 && !below[1])).join('')}</div>`, 'plan')
+      `<div class="doors">${rooms.map(([label], i) => button('sb:' + door(i), label + (i === 6 && m.prisoner >= 0 ? ' !' : ''), i === 4 && !below[1])).join('')}</div>`, 'plan')
       .replace('class="shipbook"', 'class="shipbook home"')
   const strip = (cast: number[], lines: string[], controls: string) =>
     `<div class="nightshift"><div class="nightstrip">${cast.map((i, n) => `<div class="nightpanel"><img src="${art(portrait(i)!)}" alt=""><b>${name(i)}</b><p>${lines[n]}</p></div>`).join('')}</div>${controls}</div>`
@@ -331,9 +323,8 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
       'plan',
     )
   }
-  const room = Number(screen),
+  const room = screen === '4' ? 4 : roomOf(screen),
     crew = boarders(t).filter((i) => !t.lost.includes(i))
-  const at = whereabouts(g)
   const target = parts[m.rival.indexOf(Math.max(...m.rival))]
   const improvements = upgrades.map(([label, tip], i) =>
     button(
@@ -342,12 +333,9 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
       m.upgrades.includes(i) || g.credits < 250,
     ),
   )
-  const pics = rooms.map(([, pic]) => pic)
-  pics[4] = messArt(g)
   const lastPatch = m.patches?.at(-1)
-  if (lastPatch || g.hull < maxHull(g) * 0.9) pics[1] = 'plate-weld'
   const voices = [
-    `<p>${g.hull < maxHull(g) / 2 ? '“If you lean on that wall, lean inwards.”' : '“Helm ready, Captain. Except for the chair.”'}</p><p>${m.mode === 'Story' ? 'No adaptive armour or special barrages.' : 'Spread your shots. Repeated hits raise temporary armour. Intercept a special attack by hitting the named system before time runs out.'}</p>${improvements[0]}`,
+    `<p>${m.mode === 'Story' ? 'No adaptive armour or special barrages.' : 'Spread your shots. Repeated hits raise temporary armour. Intercept a special attack by hitting the named system before time runs out.'}</p>${improvements[0]}`,
     (lastPatch ? button('sb:plate-' + lastPatch.mission, 'Inspect plate ' + lastPatch.mission + ' · ' + lastPatch.hull + ' hull lost') : '') +
     `<p>One experimental fitting. Swap owned gear freely.</p>` +
       rigs
@@ -360,10 +348,9 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
         )
         .join(''),
     `<p>${
-      crew
-        .filter((i) => at[i] === 'sickbay')
+      patients(g)
         .map(name)
-        .join(', ') || 'No patients. Teller has put the kettle on.'
+        .join(', ') || 'No patients.'
     }</p><p>${m.casualties} times somebody hit the deck. ${m.rescues} recovered from captivity.</p>${improvements[1]}`,
     `<p>Redline survivors aboard · ${m.rescued}<br>Launches · ${m.boats.map((i) => boats[i][0]).join(', ') || 'None'}<br>Signals logged · ${m.seen.length}</p>${improvements[2]}${improvements[3]}`,
     (back ? button('sb:reunion', 'After lights out · ' + name(back.who) + ' & ' + name(back.gone)) : '') +
@@ -406,14 +393,42 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
       '<p>Heal a crewmate to earn trust. Within three tiles both gain 10 aim on later jobs.</p>',
     `<p>The Adjuster · ${m.clashes} reports</p><p>${dossier(g) ?? (m.clashes ? '“We have plated your favourite compartment, Captain. ' + target + '. I do read the paperwork.”' : '“We insure most of what you’ve been shooting at.”')}</p>${parley(g) ? button('sb:parley', 'Talk to Crane') : pursuing(g) ? button('terms:chase', 'Go after her') : ''}${g.rival.fate ? '' : '<p>From mission three she reinforces the system you hit most. Change your habits or buy a truce.</p>'}${button('deal', 'Settle after four reports · 450 CR', refuses(g) || m.clashes < 4 || m.truce || g.credits < 450)}`,
     m.prisoner < 0
-      ? '<p>Empty. Somebody’s been growing tomatoes.</p>'
+      ? g.rival.fate === 'cell' ? '<p>Crane is in custody.</p>' : '<p>Empty. Somebody’s been growing tomatoes.</p>'
       : `<p>${name(m.prisoner)} is being held on a brig tender. Extract them or pay for their release. If you move on, they’ll have to steal a shuttle and settle a 250 CR bill.</p>${cross ? button('sb:quarrel', name(cross.who) + ' wants a word') : ''}${button('breakout', 'Board the tender')}${button('ransom', 'Buy release · 200 CR', g.credits < 200)}`,
   ]
-  if (room === 5) pics[5] = cranePicture
-  const plan = `<div class="sbmap" style="background-image:linear-gradient(#0c0c0c22,#120c09aa),url('${art('kestrel-above')}')">${rooms.map(([label], i) => button('sb:' + (i === 7 ? 'book' : i === 4 ? 'quarters' : i), '<small>0' + (i + 1) + '</small>' + label + (i === 6 && m.prisoner >= 0 ? ' !' : ''), room === i && i !== 4)).join('')}</div>`
+  const wake = funeral(g)
+  if (room >= 0 && room !== 4) {
+    const [label, pic] = rooms[room], details = fittings(g, room), who = onDuty(g, room)
+    const chat = who && conversationAt(g, room, who.id)
+    const selected = Number(screen.split('-')[1] ?? 0)
+    const detail = details[selected]
+    const spots = details.map(([title], i) => {
+      const [x, y] = points[room][i]
+      return `<button style="left:${x}%;top:${y}%" data-act="sb:${room}-${i}" aria-label="${title}" aria-pressed="${selected === i}">${i + 1}</button>`
+    }).join('')
+    const visit = room !== 2 ? '' : patients(g).map(id => {
+      const days = recovery(g, id)
+      return visited(g, id) ? `<p><b>${name(id)} · Day ${g.day + days}</b><br>${bedside(g, id)}</p>` :
+        button('aboard:visit-' + id, 'Sit with ' + name(id) + '<small>Back on day ' + (g.day + days) + '</small>')
+    }).join('')
+    const call = wake?.room === room ? `<div class="deckcall"><h3>${wake.title}</h3><p>${wake.text}</p>${wake.replies.map(([key,line]) => button('aboard:' + key,line)).join('')}</div>` : ''
+    const activities = room === 8 ? button('origins', 'The first Coyotes · Read the comic') + button('sb:quarters-0', 'Your locker') + button('sb:book','Flight log') :
+      room === 9 ? (back ? button('sb:reunion', 'After lights out · ' + name(back.who)) : '') + (talk ? button('sb:bond', name(talk.a) + ' & ' + name(talk.b)) : '') :
+      room === 6 && !t.heard.includes('cutting') ? button('aboard:plant', 'Take a cutting for the mess') : ''
+    const neighbour = (step: number) => (rooms.length + room + step) % rooms.length
+    const walk = (step: number) => button('sb:' + door(neighbour(step)), (step < 0 ? '‹ ' : '') + rooms[neighbour(step)][0] + (step > 0 ? ' ›' : ''))
+    return shell(label, `<div class="deckroom"><div class="deckleft">
+      <div class="deckart"><img src="${art(pic)}" alt="${sceneAlt(pic)}">${spots}</div>
+      <div class="deckline" aria-live="polite"><b>${selected + 1} · ${detail[0]}</b><p>${safe(detail[1])}</p></div>
+      <nav>${walk(-1)}${button('sb:close','Return to duty')}${walk(1)}</nav></div>
+      <article>${call}${who ? `<div class="deckvoice"><img src="${art(portrait(who.id)!)}" alt=""><div><b>${who.name}</b><p>“${who.line}”</p></div></div>` : ''}
+      ${chat ? `<details class="deckchat"><summary>${safe(chat[0])}</summary><p>“${safe(chat[1])}”</p></details>` : ''}
+      ${visit}${activities}${voices[room] ?? ''}</article></div>`, 'plan')
+  }
+  const plan = `<div class="sbmap" style="background-image:linear-gradient(#0c0c0c22,#120c09aa),url('${art('kestrel-above')}')">${rooms.map(([label], i) => button('sb:' + door(i), '<small>' + String(i + 1).padStart(2,'0') + '</small>' + label + (i === 6 && m.prisoner >= 0 || i === wake?.room ? ' !' : ''), room === i && i !== 4)).join('')}</div>`
   return shell(
     'Kestrel 9 · Ship plan',
-    `<div class="sbgrid">${plan}<article>${dock && screen === 'plan' ? button('sb:eastDock', 'East Dock · ' + dock.title) : ''}${parley(g) && screen === 'plan' ? button('sb:parley', 'Crane’s at the airlock') : ''}${cross && screen === 'plan' ? button('sb:quarrel', name(cross.who) + ' wants a word') : ''}${back && screen === 'plan' ? button('sb:reunion', 'After lights out · ' + name(back.who) + ' & ' + name(back.gone)) : ''}${talk && screen === 'plan' ? button('sb:bond', 'After lights out · ' + name(talk.a) + ' & ' + name(talk.b)) : ''}${rooms[room] ? `<img class="sbstill" data-art="${pics[room]}" src="${art(pics[room])}" alt="${sceneAlt(pics[room])}">` : `<button class="toquarters" data-act="sb:quarters"><img class="sbstill" src="${art(pics[4])}" alt=""><span>${game ? 'Go below · ' + game.title : 'Go below'}</span></button>`}<h3>${room === 4 ? 'Who trusts who' : rooms[room]?.[0] || 'On watch'}</h3>${voices[room] ?? `<p>${m.pages.length ? safe(m.pages.at(-1)!.text) : 'Choose a compartment. The logbook keeps an illustrated record of your voyage.'}</p><p>Fitted · ${rigs[m.rig][0]}</p>${button('sb:book', 'Open the logbook')}`}</article></div>`,
+    `<div class="sbgrid">${plan}<article>${wake && screen === 'plan' ? button('sb:' + wake.room, rooms[wake.room][0] + ' · ' + wake.title) : ''}${dock && screen === 'plan' ? button('sb:eastDock', 'East Dock · ' + dock.title) : ''}${parley(g) && screen === 'plan' ? button('sb:parley', 'Crane’s at the airlock') : ''}${cross && screen === 'plan' ? button('sb:quarrel', name(cross.who) + ' wants a word') : ''}${back && screen === 'plan' ? button('sb:reunion', 'After lights out · ' + name(back.who) + ' & ' + name(back.gone)) : ''}${talk && screen === 'plan' ? button('sb:bond', 'After lights out · ' + name(talk.a) + ' & ' + name(talk.b)) : ''}${rooms[room] ? `<img class="sbstill" data-art="${messArt(g)}" src="${art(messArt(g))}" alt="${sceneAlt(messArt(g))}">` : `<button class="toquarters" data-act="sb:quarters"><img class="sbstill" src="${art(messArt(g))}" alt=""><span>${game ? 'Go below · ' + game.title : 'Go below'}</span></button>`}<h3>${room === 4 ? 'Who trusts who' : rooms[room]?.[0] || 'On watch'}</h3>${voices[room] ?? `<p>${m.pages.length ? safe(m.pages.at(-1)!.text) : 'Choose a compartment. The logbook keeps an illustrated record of your voyage.'}</p><p>Fitted · ${rigs[m.rig][0]}</p>${button('sb:book', 'Open the logbook')}`}</article></div>`,
   )
 }
 
