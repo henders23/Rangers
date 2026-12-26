@@ -2,9 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { statSync } from 'node:fs'
 import { alone, beds, comicBed, deckBed, scoring, shipDanger, squadDanger, type Bed } from '../src/soundscape.ts'
-import { hiss, isFoley, makes, room, samples, type Foley } from '../src/foley.ts'
+import { isFoley, makes, room, samples, type Foley } from '../src/foley.ts'
 import { decks, fight, land, newTale, signOn } from '../src/tale.ts'
-import { firstCoyotes, thirtyTwo } from '../src/pages.ts'
+import { firstCoyotes } from '../src/pages.ts'
 import { defaults, parseOptions } from '../src/preferences.ts'
 
 const game = () => {
@@ -23,15 +23,12 @@ test('everywhere you can fight sounds like somewhere', () => {
   }
   assert.ok(heard.size >= 7, [...heard].join())
   for (const b of Object.values(beds) as Bed[]) {
-    assert.ok(b.layers.length && b.gap[0] > 0 && b.gap[1] > b.gap[0] && b.tail > 0)
+    assert.ok(b.gap[0] > 0 && b.gap[1] > b.gap[0] && b.tail > 0)
     for (const one of b.incidents) assert.ok(statSync(new URL('../public/audio/' + one.name + '.mp3', import.meta.url)).size)
   }
 })
 
-test('the opening starts in the war and ends aboard', () => {
-  const sounds = thirtyTwo.map((b) => comicBed('caption' in b ? b.picture : ''))
-  assert.equal(sounds[0], 'war')
-  assert.equal(sounds.at(-1), 'cabin')
+test('the first Coyotes’ comic moves between places', () => {
   assert.ok(new Set(firstCoyotes.map((b) => comicBed('caption' in b ? b.picture : ''))).size >= 3)
 })
 
@@ -58,11 +55,6 @@ test('the made up sounds are safe to play', () => {
     assert.ok(isFoley(name) && s.every((x) => Number.isFinite(x) && Math.abs(x) <= 1), name)
     assert.ok(Math.abs(s.at(-1)!) < 0.02, name + ' stops without a click')
     assert.deepEqual(s, samples(name, 22050))
-  }
-  for (const kind of ['dark', 'light'] as const) {
-    const h = hiss(kind, 22050, 2), step = h.reduce((m, x, i) => (i ? Math.max(m, Math.abs(x - h[i - 1])) : 0), 0)
-    // It joins up with itself.
-    assert.ok(Math.abs(h[0] - h.at(-1)!) <= step, kind)
   }
   assert.ok(room(22050, 1).every(Number.isFinite))
 })

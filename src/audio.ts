@@ -1,6 +1,6 @@
 import { hullEffects, shipCues, type Perspective } from './duel/sound.ts'
 import type { Event as ShotEvent } from './duel/combat.ts'
-import { hiss, isFoley, room, samples, type Foley } from './foley.ts'
+import { isFoley, room, samples, type Foley } from './foley.ts'
 import { beds, scoring, type Bed, type BedName } from './soundscape.ts'
 export { shipEffects } from './duel/sound.ts'
 
@@ -325,57 +325,8 @@ export function ordnance(event: ShotEvent, view: Perspective = 'kestrel') {
   for (const cue of shipCues(event, view)) play(cue.name, { ...cue, gain: cue.gain * gain })
 }
 
-// The place you're in. One bed at a time, faded into the next.
-type Playing = { name: BedName; gain: GainNode; stop: () => void }
-let scene: BedName | '' = '', bed: Playing | undefined, nextNoise = 0, light = false
-const noises = new Map<string, AudioBuffer>()
-export function layBed(ctx: BaseAudioContext, { layers }: Bed, out: AudioNode) {
-  const running: AudioScheduledSourceNode[] = []
-  for (const l of layers) {
-    const level = ctx.createGain(), side = ctx.createStereoPanner()
-    level.gain.value = l.gain
-    side.pan.value = l.side ?? 0
-    if (l.from === 'note' || l.from === 'buzz') {
-      const note = ctx.createOscillator()
-      note.type = l.from === 'note' ? 'sine' : 'triangle'
-      note.frequency.value = l.at
-      note.connect(level)
-      running.push(note)
-    } else {
-      const key = l.from + ctx.sampleRate
-      let buffer = noises.get(key)
-      if (!buffer) {
-        const made = hiss(l.from, ctx.sampleRate)
-        buffer = ctx.createBuffer(1, made.length, ctx.sampleRate)
-        buffer.copyToChannel(made, 0)
-        noises.set(key, buffer)
-      }
-      const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter()
-      source.buffer = buffer
-      source.loop = true
-      // Two layers of the same hiss shouldn't line up.
-      source.playbackRate.value = 0.94 + 0.02 * (running.length % 7)
-      filter.type = l.shape ?? 'lowpass'
-      filter.frequency.value = l.at
-      filter.Q.value = l.q ?? 0.4
-      // A narrow filter lets less through.
-      if (l.shape === 'bandpass') level.gain.value *= Math.sqrt(1 + (l.q ?? 0.4)) * 2.2
-      source.connect(filter).connect(level)
-      running.push(source)
-    }
-    if (l.sway) {
-      const slow = ctx.createOscillator(), by = ctx.createGain()
-      slow.frequency.value = l.sway
-      by.gain.value = level.gain.value * (l.depth ?? 0.5) * 0.7
-      level.gain.value *= 1 - 0.3 * (l.depth ?? 0.5)
-      slow.connect(by).connect(level.gain)
-      running.push(slow)
-    }
-    level.connect(side).connect(out)
-  }
-  for (const r of running) r.start()
-  return () => running.forEach((r) => r.stop())
-}
+// The place you're in: the odd sound in the distance, and the echo. Nothing plays continuously.
+let scene: BedName | '' = '', heard: BedName | '' = '', nextNoise = 0, light = false
 function reflections(at?: Bed) {
   if (!context) return
   if (!light && at?.echo) {
@@ -386,53 +337,20 @@ function reflections(at?: Bed) {
   ramp(echo, light ? 0 : at?.echo ?? 0, 0.4)
 }
 function surround() {
-  if (!context || (bed?.name ?? '') === scene) return
-  if (bed) {
-    const old = bed
-    ramp(old.gain, 0, 1.4)
-    setTimeout(() => {
-      old.stop()
-      old.gain.disconnect()
-    }, 1500)
-    bed = undefined
-  }
+  if (!context || heard === scene) return
+  heard = scene
   const at: Bed | undefined = scene ? beds[scene] : undefined
   shell.frequency.setTargetAtTime(at?.muffled ? 420 : 20000, context.currentTime, 0.2)
   // The room costs a little work on every bang, so Laptop graphics goes without.
   reflections(at)
-  if (!at || !scene) return
-  const ctx = context
-  const gain = ctx.createGain()
-  gain.gain.value = 0
-  gain.connect(bedBus)
-  const stop = layBed(ctx, at, gain)
-  let loop: AudioBufferSourceNode | undefined
-  const current: Playing = { name: scene, gain, stop: () => { stop(); loop?.stop() } }
-  bed = current
-  // Keep the procedural bed running while the recording loads, or if it fails.
-  if (at.recording) {
-    const { file, level } = at.recording
-    load(file).then(buffer => {
-      if (!buffer || bed !== current) return
-      loop = ctx.createBufferSource()
-      loop.buffer = buffer
-      loop.loop = true
-      const mix = ctx.createGain()
-      mix.gain.value = 0
-      loop.connect(mix).connect(gain)
-      loop.start()
-      ramp(mix, level, 1.2)
-    })
-  }
-  ramp(gain, 1, 2)
-  nextNoise = performance.now() + at.gap[0] * 1000
+  if (at) nextNoise = performance.now() + at.gap[0] * 1000
 }
 export function ambience(name: BedName | '', laptop = false) {
   if (scene === name && light === laptop) return
   scene = name
   if (light !== laptop) {
     light = laptop
-    if (bed && bed.name === scene) reflections(beds[bed.name])
+    if (heard && heard === scene) reflections(beds[heard])
   }
   surround()
 }
@@ -453,8 +371,8 @@ export function tension(danger: number, last = false) {
     thump = now + 1000 / to.beat
     play('heart', { gain: 0.5 * to.pulse, vary: 0 })
   }
-  if (bed && now > nextNoise && settings.ambience && !document.hidden) {
-    const at: Bed = beds[bed.name], one = at.incidents[Math.floor(Math.random() * at.incidents.length)]
+  if (heard && now > nextNoise && settings.ambience && !document.hidden) {
+    const at: Bed = beds[heard], one = at.incidents[Math.floor(Math.random() * at.incidents.length)]
     nextNoise = now + (at.gap[0] + Math.random() * (at.gap[1] - at.gap[0])) * 1000
     play(one.name, { background: true, gain: one.gain * 3.4, rate: one.rate, pan: Math.random() * 1.6 - 0.8, far: 0.7, vary: 0.15 })
   }

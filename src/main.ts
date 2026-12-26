@@ -2949,9 +2949,8 @@ ui.addEventListener('click', (e) => {
   }
   if (button && !button.disabled) {
     const act = button.dataset.act!
-    if (stage === 'intro') audio.play('page', { gain: 0.6 })
-    else if (tactical && /^(select|target|nextTarget|aim|cancelAim)/.test(act)) audio.play('pick', { gain: 0.5 })
-    else audio.play('click', { gain: 0.5 })
+    // Turning a comic page is silent.
+    if (stage !== 'intro') audio.play(tactical && /^(select|target|nextTarget|aim|cancelAim)/.test(act) ? 'pick' : 'click', { gain: 0.5 })
     command(act)
   } else if (el.classList.contains('scrim')) command(withdrawing ? 'resume' : '')
 })
@@ -3119,7 +3118,8 @@ document.addEventListener('visibilitychange', () => {
 let last = performance.now()
 // What you'd hear if everybody shut up for a minute.
 function surroundings(): BedName | '' {
-  if (stage === 'prologue') return 'wind'
+  // The film and the opening comic have the music to themselves.
+  if (stage === 'prologue' || comic?.beats === thirtyTwo) return ''
   if (comic) {
     const beat = comic.beats[chapter]
     return comicBed('caption' in beat ? beat.picture : 'panels' in beat ? beat.panels[beat.shown].art : beat.illustration)

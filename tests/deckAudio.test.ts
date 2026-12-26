@@ -4,7 +4,7 @@ import { statSync } from 'node:fs'
 import { contact, muzzle, voiceId } from '../src/deckAudio.ts'
 import { reports, strikes } from '../src/audio.ts'
 import type { Cue, Unit } from '../src/tactics.ts'
-import { beds, comicBed } from '../src/soundscape.ts'
+import { comicBed } from '../src/soundscape.ts'
 
 const shooter = { id: 0, body: 'human', hostile: false } as Unit
 const shot: Extract<Cue, { kind: 'fire' }> = { kind: 'fire', actor: 0, target: 1, from: 5, to: 8, hit: true, down: false }
@@ -38,7 +38,7 @@ test('recruits only reference installed voice banks and opponents never get crew
 })
 
 test('recordings for both decks and all close impacts ship with the game', () => {
-  for (const name of [...reports, ...strikes, beds.helm.recording.file, beds.hive.recording.file])
+  for (const name of [...reports, ...strikes])
     assert.ok(statSync('public/audio/' + name + '.mp3').size > 2000)
   assert.equal(comicBed('every-call'), 'hive')
   assert.equal(comicBed('wayin'), 'helm')

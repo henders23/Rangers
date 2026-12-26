@@ -9,11 +9,6 @@ function dull(noise: () => number, amount: number) {
   return () => (was += (noise() - was) * amount)
 }
 export const makes = {
-  // A page going over.
-  page: { seconds: 0.42, level: 0.5, wave: (noise) => {
-    const low = dull(noise, 0.28)
-    return (t) => (noise() - low()) * (0.25 * fall(t, 0.03) + Math.sin(Math.PI * Math.min(1, t / 0.36)) ** 2 * (0.6 + 0.4 * ring(t, 23)) + 0.9 * fall(t - 0.33, 0.018))
-  } },
   // Picking somebody. Two small clicks, like a safety catch.
   pick: { seconds: 0.09, level: 0.4, wave: (noise) => (t) => (noise() * 0.5 + ring(t, 1900)) * fall(t, 0.004) + (noise() * 0.5 + ring(t, 1250)) * fall(t - 0.034, 0.007) },
   undo: { seconds: 0.16, level: 0.35, wave: (noise) => (t) => (ring(t, 900) + noise() * 0.2) * fall(t, 0.012) + (ring(t, 600) + noise() * 0.2) * fall(t - 0.07, 0.018) },
@@ -63,22 +58,6 @@ export function samples(name: Foley, rate: number) {
     peak = Math.max(peak, Math.abs(out[i]))
   }
   for (let i = 0; i < out.length; i++) out[i] *= make.level / (peak || 1)
-  return out
-}
-// Long hiss that joins up with itself. Dark is the rumble under everything, light is air.
-export function hiss(kind: 'dark' | 'light', rate: number, seconds = 5) {
-  const over = Math.floor(rate * 0.5), n = Math.floor(rate * seconds), raw = new Float32Array(n + over)
-  let seed = kind === 'dark' ? 4242 : 777, was = 0, sum = 0
-  for (let i = 0; i < raw.length; i++) {
-    seed = (seed * 1103515245 + 12345) & 0x7fffffff
-    const white = seed / 0x3fffffff - 1
-    raw[i] = kind === 'light' ? white : (was = 0.985 * was + 0.12 * white)
-  }
-  const out = raw.slice(0, n)
-  for (let i = 0; i < over; i++) out[i] = raw[i] * Math.sqrt(i / over) + raw[n + i] * Math.sqrt(1 - i / over)
-  for (const x of out) sum += x * x
-  const level = 0.25 / Math.sqrt(sum / n)
-  for (let i = 0; i < n; i++) out[i] *= level
   return out
 }
 // What a room does with a bang.
