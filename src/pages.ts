@@ -1,3 +1,4 @@
+import { profiles } from './roster.ts'
 import { sceneAlt } from './sceneArt.ts'
 
 // Comic pages with speech. The art carries no lettering, so a line can change
@@ -47,7 +48,7 @@ export const newestHand: Panel[] = [
   },
   {
     art: 'hand4',
-    alt: 'Kestrel 9 turns towards a dead convoy.',
+    alt: sceneAlt('hand4'),
     box: [663, 460, 917, 417],
     speech: [
       { at: [683, 480], width: 320, text: 'Brack! We’ve got a job.', kind: 'wire' },
@@ -153,7 +154,7 @@ export type Who = number | string
 export type Line = [who: Who, text: string]
 export type Beat =
   // Who's on the left and who's on the right. At most three short lines.
-  | { cast: [left: Who, right: Who]; lines: Line[] }
+  | { cast: [left: Who, right: Who]; lines: Line[]; illustration?: string }
   | { caption: string[]; picture?: string; lowLines?: number }
   // `all` puts the whole page up at once, for one click instead of one a panel.
   | { panels: Panel[]; shown: number; all?: boolean }
@@ -283,5 +284,17 @@ export function talkPage(cast: [Person, Person], lines: { side: 0 | 1; text: str
 export function captionPage(caption: string[], picture: string, tools: string, alt = '', lowLines = 0) {
   return `<div class="sheet strip chat"><div class="page" aria-live="polite"><section class="frame whole">${picture ? `<img src="${picture}" alt="${alt}">` : ''}</section>
     <div class="telling${lowLines ? ' split' : ''}">${caption.map((c, n) => `<p class="cap${n === caption.length - lowLines ? ' lower' : ''}${n && n === caption.length - 1 ? ' rust' : ''}" style="--beat:${(0.2 + n * 1.6).toFixed(2)}s">${c}</p>`).join('')}</div>
+    <div class="openingTools">${tools}</div></div></div>`
+}
+
+// Keep the lettering beside the drawing so that different endings can share a panel.
+export function illustratedPage(id: string, picture: string, lines: Line[], tools: string) {
+  const dialogue = lines.map(([who, text]) => {
+    const name = typeof who === 'number' ? profiles[who].name : who
+    return `<p class="${typeof who === 'string' ? 'transmission' : ''}"><b>${name}</b>${text}</p>`
+  }).join('')
+  return `<div class="sheet strip illustrated"><div class="page" aria-live="polite">
+    <section class="frame"><img src="${picture}" alt="${sceneAlt(id)}"></section>
+    <div class="dialogue">${dialogue}</div>
     <div class="openingTools">${tools}</div></div></div>`
 }

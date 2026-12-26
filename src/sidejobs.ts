@@ -127,7 +127,7 @@ export const sideJobs: Record<string, SideJob> = {
 // Calls for help on the new campaign's decks. The rules for them are in distress.ts.
 export const calls: Record<string, Call> = {
   forge: {
-    name: 'The coolant room', from: 'Coolant room', at: 30, notice: 2, by: 4, clock: 'Air until', alarm: true, picture: 'forgewindow',
+    name: 'The coolant room', from: 'Coolant room', at: 30, notice: 2, by: 4, clock: 'Air until', alarm: true, picture: 'face-tamm',
     tip: 'Three stokers are shut in the coolant room, and they’re short of air. It’s the opposite way from the first node.',
     plea: 'There’s three of us in the coolant room. The door’s stuck from this side, and the air’s going.',
     good: {

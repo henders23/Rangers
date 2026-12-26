@@ -70,7 +70,7 @@ const letters: Record<string, Record<Fate, Letter>> = {
   forge: {
     safe: {
       title: 'Dorrie Tamm',
-      picture: 'scene-errand',
+      picture: 'coolant-door',
       text: [
         'There’s a woman on the dock with two old men and a fuel hose. “You opened the door,” she says. “I’m Dorrie. That’s Wick, that’s Fen. We do engines.”',
         'They’ve already started. Munoz has been told to sit down.',
@@ -79,7 +79,7 @@ const letters: Record<string, Record<Fate, Letter>> = {
     },
     warned: {
       title: 'A message from Wick',
-      picture: 'mug',
+      picture: 'wick-duct',
       text: [
         '“You said no and you said it quick, so we tried the duct. I’m the thin one. Dorrie pushed me up and told me to keep going.”',
         '“She wasn’t angry. She said at least somebody had told us. I thought you’d want to know which of us it was.”',
@@ -88,7 +88,7 @@ const letters: Record<string, Record<Fate, Letter>> = {
     },
     lost: {
       title: 'Forty minutes of tape',
-      picture: 'listening',
+      picture: 'face-tamm',
       text: [
         'The harbour office has a tape from the forge’s coolant room. It’s addressed to whoever was on the radio that day.',
         'It’s mostly Dorrie Tamm telling the other two that you’re probably on your way.',
@@ -99,7 +99,7 @@ const letters: Record<string, Record<Fate, Letter>> = {
   hall: {
     safe: {
       title: 'Nine recruits',
-      picture: 'drumstops',
+      picture: 'nine-recruits',
       text: [
         'There’s a crate of Krell hull plate on the dock, and nine recruits sitting on it. The oldest is about nineteen.',
         '“It’s ours,” she says. “We took it with us. We’d like it to be on a ship that stops.”',
@@ -108,7 +108,7 @@ const letters: Record<string, Record<Fate, Letter>> = {
     },
     warned: {
       title: 'Three recruits',
-      picture: 'scene-errand',
+      picture: 'three-recruits',
       text: [
         'Three of the nine from the armoury are waiting at the dock. They want to know what it was for.',
         'You tell them it worked. They write that down, to take to six families.',

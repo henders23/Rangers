@@ -16,7 +16,7 @@ import { eligible, profiles, recovery, settleSquad } from './roster.ts'
 import { strike, type Tactical } from './tactics.ts'
 import { deckPlan, type StoryPlan } from './operations.ts'
 import { ramming, stand } from './missions1012.ts'
-import { boards, chapters, comics, councils, decisions, friends, last, moreJobs, pulsar, shipNames, storyDecks, storyFights } from './missions.ts'
+import { boards, chapters, comics, councils, decisionArt, decisions, friends, last, moreJobs, pulsar, shipNames, storyDecks, storyFights } from './missions.ts'
 import { missionAt, worlds } from './starmap.ts'
 import { tank, toll } from './voyage.ts'
 import { join } from './wing.ts'
@@ -784,7 +784,7 @@ function settle(g: Campaign, id: string) {
   const t = g.tale!, { field, options } = decisions[t.mission], { pay: sum, log } = options[id]
   // Holding the room is a fight of its own. Burning the ship isn't.
   Object.assign(t, { [field]: id, step: chapters[t.mission].early && id !== 'ship' ? 'breach' : 'home' })
-  ink(g, chapters[t.mission].hard?.picture ?? 'mess', chapters[t.mission].title, log)
+  ink(g, decisionArt(id) ?? chapters[t.mission].hard?.picture ?? 'mess', chapters[t.mission].title, log)
   const cut = sum > 0 ? pay(g, sum) : 0
   if (sum < 0) g.credits = Math.max(0, g.credits + sum)
   if (id === 'stayed' || id === 'covered') g.hull = Math.max(10, g.hull - 50)

@@ -1,3 +1,4 @@
+import { sceneAlt } from './sceneArt.ts'
 import type { Mission } from './campaign.ts'
 import type { Line, Scene } from './mess.ts'
 import type { StoryPlan } from './operations.ts'
@@ -71,9 +72,9 @@ export const comics: Record<string, { mission: number; step: string; button: str
           note(38, 41, 180, 'Redline-9.'),
           note(38, 91, 260, 'Four days after.'),
           note(38, 141, 330, 'Directorate against Krell. Ten thousand dead.'))),
-        pane('graves', 'Sira turns round at the controls. Hask leans beside her. Dead ships fill the window.', cuts.bigLeft[1],
-          say(1347, 37, 215, 'I can’t tell who won.', [1368, 189]),
-          say(1157, 353, 330, 'I can. Nobody came back for them.', [1196, 177])),
+        pane('graves', sceneAlt('graves'), cuts.bigLeft[1],
+          say(1347, 37, 215, 'I can’t tell who won.', [1250, 245]),
+          say(1157, 353, 330, 'I can. Nobody came back for them.', [1134, 171])),
         pane('deskbrack', 'Juno looks round from her radio. Brack stands frozen in the doorway behind her.', cuts.bigLeft[2],
           say(971, 474, 350, 'There’s a beacon under all this. It’s an old Directorate code.', [1205, 580]),
           say(971, 750, 270, 'Brack, have you ever seen this one?'),
@@ -91,7 +92,7 @@ export const comics: Record<string, { mission: number; step: string; button: str
       ...drawn([
         pane('scrap', 'Vance’s face, close, with a crooked smile.', cuts.zagzig[0],
           say(425, 37, 206, 'Kestrel 9… I swear I signed the order to scrap her six years ago.', [444, 289])),
-        focus('50% 30%', pane('fire', 'Years ago. A younger Vance drags an unconscious soldier out of a burning corridor.', cuts.zagzig[1],
+        focus('50% 30%', pane('fire', 'Years ago. A grey-haired Vance drags a wounded soldier out of a burning corridor.', cuts.zagzig[1],
           note(677, 37, 390, 'I got you out of that fire. I thought I’d got you out of the war.'))),
         focus('50% 20%', pane('watchers', 'Brack kneels by the chair on the ruined bridge. Teller and Grist wait in the doorway.', cuts.zagzig[2],
           say(350, 474, 420, 'It’s too late for me now, Brack, but there’s something I need you to do…', [304, 726]))),
@@ -121,8 +122,8 @@ export const comics: Record<string, { mission: number; step: string; button: str
         say(420, 60, 480, 'They’d just poured the tea.', [400, 290])),
       { picture: 'post40', caption: ['Listening Post 40.'] },
       ...drawn([
-        pane('radio', 'Brack stands by an old radio with its call light still blinking. Hask watches him.', cuts.bigRight[0],
-          say(34, 37, 250, 'You know this place.', [109, 148])),
+        pane('radio', sceneAlt('radio'), cuts.bigRight[0],
+          say(360, 48, 245, 'You know this place.', [211, 205])),
         pane('picket', 'Eleven years ago. A gloved hand switches off the radio. Young Brack looks up at the officer.', cuts.bigRight[1],
           note(34, 750, 440, 'I was on a picket ship, eleven years back. They called us for help.'),
           note(270, 826, 350, 'We were told to leave it.')),
@@ -135,11 +136,11 @@ export const comics: Record<string, { mission: number; step: string; button: str
   tape: {
     mission: 3, step: 'breach', button: 'Back to the ship',
     beats: [
-      scene('glass', 'Teller and Grist look at something made from three soldiers and black glass.',
-        say(60, 60, 440, 'That’s three people.', [330, 340]),
+      scene('glass', sceneAlt('glass'),
+        say(60, 60, 440, 'That’s three people.', [225, 482]),
         say(60, 700, 480, 'It’s this black glass. It’s grown right through them.'),
-        say(700, 45, 560, 'It is one now. I do not know how to count it.', [1200, 250])),
-      focus('50% 20%', scene('tape', 'The crew lean in round the mess table to hear an old tape recorder.',
+        say(700, 45, 560, 'It is one now. I do not know how to count it.', [1520, 350])),
+      focus('50% 20%', scene('tape', sceneAlt('tape'),
         wire(50, 643, 640, 'Whenever one side starts to win, something stops it. Every time.'),
         wire(50, 753, 520, 'We’ve checked. Is anybody getting this?'))),
       scene('nostars', 'Sira and Brack look out at a long black shape with no stars in it.',
@@ -388,6 +389,13 @@ export const decisions: Record<number, Decision> = {
   ...later.decisions,
   ...third.decisions,
   ...fourth.decisions,
+}
+
+// Only these choices have an unambiguous illustration. Rescue totals vary,
+// so Redline keeps its separate check against the number who got out.
+const illustratedDecisions = new Set(['buried', 'leaked', 'sold', 'cleared', 'covered', 'pushed'])
+export function decisionArt(id: string) {
+  if (illustratedDecisions.has(id)) return aftermath[id].picture
 }
 
 // What gets said in the mess in each gap, in the order they'll say it.

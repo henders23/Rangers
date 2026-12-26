@@ -1,5 +1,8 @@
+import { storyArt } from './storyArt.ts'
+
 // Shared across the story, the ship, the flight log and its offline export.
 const descriptions: Record<string, string> = {
+  ...storyArt,
   "mess-home": "Crew photographs hang above a battered mess table set with mugs and a game board.",
   "mess-hit": "Under the red emergency lamp, the mess table is strewn with debris.",
   "mess-game": "Hask and Teller dispute a move across a homemade draughts board.",

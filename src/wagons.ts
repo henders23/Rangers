@@ -133,9 +133,9 @@ export function settleWagons(g: Campaign, t: Tactical | undefined, won: boolean)
   if (!won || !w || !m || m.moonlet) return
   const how = w.waited >= 0 ? 'held' : w.hits ? 'hit' : 'clean'
   m.moonlet = { how, who: how === 'held' ? w.waited : -1 }
-  if (how === 'held') ink(g, 'post40', 'Room for one more', profiles[w.waited].name + ' put the brake on so somebody could catch up. The ice wagons waited, and then they went on up and down. Nobody’s ever told them to stop.')
-  else if (how === 'clean') ink(g, 'post40', 'Walking pace', 'Nobody got hit on the moonlet. Nobody’s ever been so pleased to see ice.')
-  else ink(g, 'post40', 'Out in the open', 'The ice wagons got across the moonlet without a scratch. You didn’t.')
+  if (how === 'held') ink(g, 'wagon-run', 'Room for one more', profiles[w.waited].name + ' put the brake on so somebody could catch up. The ice wagons waited, and then they went on up and down. Nobody’s ever told them to stop.')
+  else if (how === 'clean') ink(g, 'wagon-run', 'Walking pace', 'Nobody got hit on the moonlet. Nobody’s ever been so pleased to see ice.')
+  else ink(g, 'wagon-run', 'Out in the open', 'The ice wagons got across the moonlet without a scratch. You didn’t.')
 }
 export function wagonsCoda(g: Campaign): Frame[] {
   const m = g.tale!.watch?.moonlet
@@ -143,5 +143,5 @@ export function wagonsCoda(g: Campaign): Frame[] {
   const text = m.how === 'held' ? 'There’s a bell on the moonlet now. Ring it, and the wagons wait. It’s got ' + profiles[m.who].name + '’s name on it.'
     : m.how === 'clean' ? 'The ice wagons still go up and down. People ride across on them now. It’s two credits.'
     : 'There’s a sign on the moonlet now. It says “Wait for the wagon”.'
-  return [{ act: 12, picture: 'post40', title: 'The ice wagons', text }]
+  return [{ act: 12, picture: 'wagon-run', title: 'The ice wagons', text }]
 }

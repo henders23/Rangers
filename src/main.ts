@@ -176,7 +176,7 @@ import { adrift, glide, sway } from './tactics.ts'
 import * as view from './view.ts'
 import * as audio from './audio.ts'
 import { boards, chapters as acts, comics, friends as wingmates, last as newest } from './missions.ts'
-import { casting, drawnFace, framing, portrait as likeness, captionPage, speechPage, talkPage, thirtyTwo, firstCoyotes, wordsOf, type Beat, type Who } from './pages.ts'
+import { casting, drawnFace, framing, portrait as likeness, captionPage, speechPage, illustratedPage, talkPage, thirtyTwo, firstCoyotes, wordsOf, type Beat, type Who } from './pages.ts'
 import { sequence, tileX, tileZ, trail } from './playback.ts'
 import { rigId } from './opposition.ts'
 import type { Cue } from './tactics.ts'
@@ -636,8 +636,9 @@ const openingScreen = () => comic ? comicBeat(comic.beats[chapter]) : ''
 let comic: { beats: Beat[]; faces: (string | undefined)[][]; done: () => void; last: string } | undefined
 function playComic(beats: Beat[], done: () => void, last = 'Carry on') {
   const cast = casting(beats, g.tale?.lost)
+  reading = false
   comic = { beats, faces: cast, done, last }
-  warm(beats.flatMap((b, i) => 'panels' in b ? b.panels.map((p) => p.art) : 'caption' in b ? b.picture ? [b.picture] : [] : cast[i].filter((name) => name !== undefined)))
+  warm(beats.flatMap((b, i) => 'panels' in b ? b.panels.map((p) => p.art) : 'caption' in b ? b.picture ? [b.picture] : [] : b.illustration ? [b.illustration] : cast[i].filter((name) => name !== undefined)))
   if (g.tale) warm(coming(g))
   // Long enough on each beat to read what's said.
   reel = beats.map((b) => {
@@ -651,9 +652,12 @@ function playComic(beats: Beat[], done: () => void, last = 'Carry on') {
 }
 function comicBeat(b: Beat) {
   const last = chapter === reel.length - 1
-  const tools = (last ? '' : btn('skipOpening', 'Skip [Esc]')) + btn('nextScene', last ? comic!.last : 'Next')
+  const tools = `<span class="folio">${chapter + 1} / ${reel.length}</span>` + (chapter ? btn('previousScene', 'Back') : '') +
+    (last ? '' : btn('pauseScene', reading ? 'Auto' : 'Pause')) +
+    (last ? '' : btn('skipOpening', 'Skip [Esc]')) + btn('nextScene', last ? comic!.last : 'Next')
   if ('panels' in b) return speechPage(b.panels.map((p) => ({ ...p, art: art(p.art) })), b.shown, tools, b.all)
   if ('caption' in b) return captionPage(b.caption, b.picture ? art(b.picture) : '', tools, sceneAlt(b.picture ?? ''), b.lowLines)
+  if (b.illustration) return illustratedPage(b.illustration, art(b.illustration), b.lines, tools)
   const person = (side: 0 | 1) => {
     const id: Who = b.cast[side], face = comic!.faces[chapter][side], picture = face && art(face)
     return typeof id === 'string' ? { name: id, art: picture } : { name: profiles[id].name, role: id ? profiles[id].role : 'Captain', art: picture }
@@ -663,6 +667,7 @@ function comicBeat(b: Beat) {
 // A new game starts on the comic. Nothing is saved over until it's been read or skipped.
 const meetTheCrew = () => playComic(thirtyTwo, begin, 'Take command')
 // How long each beat stays up.
+let reading = false
 let reel: { seconds: number }[] = []
 function showChapter() {
   chapterTime = 0
@@ -2319,6 +2324,20 @@ function command(id: string) {
       case 'watchMode':
         if(!modes[i])return
         difficulty=modes[i];panel='';return meetTheCrew()
+      case 'previousScene':
+        if (stage === 'intro' && chapter > 0) {
+          reading = true
+          chapter--
+          showChapter()
+        }
+        return
+      case 'pauseScene':
+        if (stage === 'intro') {
+          reading = !reading
+          const toggle = ui.querySelector('[data-act="pauseScene"]')
+          if (toggle) toggle.textContent = reading ? 'Auto' : 'Pause'
+        }
+        return
       case 'nextScene':
         if (stage === 'intro') advanceOpening()
         return
@@ -2565,6 +2584,8 @@ addEventListener('keydown', (e) => {
     if (stage === 'intro') {
       const pressing = (e.target as Element).closest?.('button') && (e.code === 'Enter' || e.code === 'Space')
       if (e.code === 'Escape') command('skipOpening')
+      else if (!e.repeat && e.code === 'ArrowLeft') command('previousScene')
+      else if (!e.repeat && e.code === 'KeyP') command('pauseScene')
       else if (!e.repeat && !pressing && ['Space', 'Enter', 'ArrowRight'].includes(e.code)) {
         e.preventDefault()
         command('nextScene')
@@ -2717,7 +2738,7 @@ function frame(now: number) {
     return
   }
   if (stage) {
-    chapterTime += Math.min(100, now - last) / 1000
+    if (!reading) chapterTime += Math.min(100, now - last) / 1000
     last = now
     const length = reel[chapter]?.seconds ?? 1
     if (stage === 'intro') {

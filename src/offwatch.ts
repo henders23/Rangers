@@ -1,3 +1,4 @@
+import { sceneAlt } from './sceneArt.ts'
 import type { Campaign } from './campaign.ts'
 import { boarders } from './tale.ts'
 import { profiles } from './roster.ts'
@@ -27,8 +28,21 @@ export function offWatch(g: Campaign) {
   if (key) return conversation(key)
 }
 
+function strip(title: string, art: string) {
+  const alt: [string, string, string] = [sceneAlt(art + '-0'), sceneAlt(art + '-1'), sceneAlt(art + '-2')]
+  return { title, art, alt }
+}
+
 // Each strip has three unlettered panels. Other bonds retain the portrait layout.
 const strips: Record<string, { title: string; art: string; alt: [string, string, string] }> = {
+  '0:1': strip('Counted twice', 'counted-twice'),
+  '0:2': strip('Make the tea', 'make-the-tea'),
+  '0:3': strip('To the second', 'to-the-second'),
+  '1:3': strip('Left shoulder', 'left-shoulder'),
+  '2:3': strip('Down for two', 'down-for-two'),
+  '2:6': strip('Still warm', 'still-warm'),
+  '2:10': strip('Last clean shirt', 'last-clean-shirt'),
+  '6:10': strip('Door was clear', 'door-was-clear'),
   '1:2': {
     title: 'Four seconds',
     art: 'four-seconds',

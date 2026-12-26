@@ -4,7 +4,7 @@ For whoever draws next, person or agent. It has everything needed to draw a pict
 
 It replaces `art/COMICS-NEEDED.md` and `docs/ART.md`. File names from the older list are kept wherever a picture was already on it.
 
-**In a hurry?** Read [the look](#the-look), pick a row from [the second batch](#second-batch-the-pictures-seen-most), copy [the request](#a-request-to-copy), attach the references named in the row, and check the result against [the checklist](#before-you-hand-it-over).
+**Current status.** The numbered illustration list is complete on the living campaign branch. For new work, read [the look](#the-look), check the cast and [the handover list](#before-you-hand-it-over), then use the [sample request](#a-request-to-copy).
 
 ## The story in a minute
 
@@ -131,142 +131,15 @@ Some of the crew can be captured or die, and the game can’t remove somebody fr
 
 In the ending, show no fighter except Brack in a picture everybody sees. Sira, Juno, Munoz, Wray and Skarn are always alive. Rusk is alive only if the player went back for him.
 
-## First batch
+## Completed campaign artwork
 
-Rows 1–23 and 93 are in the game. See [the artwork](../public/comic) and [the descriptions](../src/sceneArt.ts). Use [Crane’s portrait](../public/comic/face-crane.webp) for all further scenes with her. The cast sheet predates her portrait.
+The [comic directory](../public/comic) contains the first batch (1–23 and 93) and the follow-up sets (24–35, 40–92 and 94–114). The numbers 36–39 had no entries. The later sets contain 104 files, including three versions of the refuelling scene and eight conversations with three panels apiece.
 
-## Second batch: the pictures seen most
-
-These replace the flat older pictures and a few static ones that appear again and again. All Full. **New** means a new file name, because one old picture was standing in for several places.
-
-| # | File | Send | Where | Draw this |
-| --- | --- | --- | --- | --- |
-| 24 | `locked-slate` New | brack | Mission 4, if Brack hides the truth (was `scene-seal`) | Brack shoves the glowing slate into a locker as Moth’s shadow comes round the door |
-| 25 | `synth-convoy` New | fleets | Mission 5 (was `scene-convoy`) | Kestrel 9 drops out of the dark right into a wall of Synth haulers, all their red slots lighting |
-| 26 | `scene-prize` | fleets | Mission 5, the carrier | Boarders cross to a dead ship on a line that’s just snapped. One hand is still on it |
-| 27 | `every-channel` New | cast (Juno) | Mission 5, if the ledger gets out (was `scene-relay`) | A bar full of soldiers from both navies stares up at the same screens. A glass has just been dropped |
-| 28 | `wray-reads` New | cast (Wray) | Mission 5, if Wray buys it (was `scene-ledger`) | Wray drops into her chair, one page crushed in her hand, tea going over |
-| 29 | `anchor` | fleets, kestrel | Missions 6, 10 and 11 | One small ship between two fleets as both sides open fire |
-| 30 | `scene-gate` | fleets (Castigon gun) | Mission 8, two guns awake | Two city guns swing round to face us, barrels lighting up, small ships scattering |
-| 31 | `name-cleared` New | cast (Wray, Pell) | Mission 8 (was `scene-relay`) | Pell’s own face on every screen in the street behind him as he’s marched off |
-| 32 | `war-drum` New | places (war-hall) | Mission 9 (was `scene-voices`) | The hall seen past a giant drumstick coming down. Krell stagger with their hands over their ears |
-| 33 | `scene-relay` | places | Mission 10, the moonlet | A dish shears off its mount in a storm of sparks, with a figure running underneath |
-| 34 | `scene-bounty` | title | Side jobs, Crane, raiders | Raiders swing in on cables, one grinning, seen through a hatch that’s closing too slowly |
-| 35 | `middle` New | brack, places | Mission 12, the middle (was `scene-voices`) | A huge dark hall of black glass columns with a face calling out in each. Brack alone, leaning into the noise like wind |
-
-## Third batch: story panels that need more life
-
-Opening pages 36–39 are complete. Use `directorate`, `synths` and `krell` as wartime references. The same images appear in the East Dock accounts in the mess. Remaining redraws follow story order.
-
-| # | File | Shape | Send | Now | Draw this instead | Mouths |
-| --- | --- | --- | --- | --- | --- | --- |
-| 40 | `hand4` | Wide | kestrel | A ship on a blank sky | Kestrel 9 heels over hard and loses a panel doing it | somewhere near 57, 57 on the ship |
-| 41 | `graves` | Panel | sira, hask | Two people at the controls | Sira wrenches the ship aside as a dead cruiser fills the window. A frozen glove passes the glass | Sira 66, 40. Hask 38, 37 |
-| 42 | `radio` | Panel | brack, hask | Two people by a radio | The call light is huge in front. Brack’s hand has stopped an inch from the switch | Hask 14, 30 |
-| 43 | `glass` | Full | teller, grist, places | Three figures at a distance | It has turned round. Three faces in one body: one screaming, one asleep, one sorry | Teller 20, 37. Grist 76, 27 |
-| 44 | `tape` | Full | cast | Everybody round a table | A tight ring of faces from below, as if from the tape machine. Moth’s backing out | none. Text sits bottom left |
-| 45 | `lockdown` | Full | cast (Pell) | Soldiers in a line | The dock door’s two feet from the floor and somebody’s sliding under it. Pell doesn’t look round | Pell 64, 25 |
-| 46 | `standoff` | Wide | brack, cast (Pell) | Two lines of people | Low, from behind Brack’s hand, an inch from his gun. Rain. Pell small and smiling beyond it | Pell 21, 26. Brack 68, 26 |
-| 47 | `finger` | Panel | ax4 | AX-4 holding up a finger | AX-4 has caught a thrown chair in one hand and holds up one finger on the other | AX-4 50, 20 |
-| 48 | `reading` | Panel | juno | People round a slate | Juno’s face, lit by the slate, as she reaches the line. Behind her a mug is on its way to the floor | Juno 47, 34 |
-| 49 | `chart` | Full | ax4, sira, juno | Four people at a table | AX-4’s fist comes down on the chart and the mugs jump. Sira’s already pointing somewhere else | AX-4 25, 21 |
-| 50 | `kit` | Full | brack, moth | Moth and Brack getting ready | Brack yanks a strap tight and Moth’s feet leave the floor | Moth 17, 38. Brack 73, 27 |
-| 51 | `beacon` | Tall | sira, juno | Sira at the controls | Sira’s over the seat back, lunging for the throttle. Juno grabs for something to hold | Sira 53, 15 |
-| 52 | `faces` | Full | cast | The crew at a window | Hask, Sira, Moth, Teller and Grist, very close, cut across by the window frame. The far fire is in every eye. Moth’s hand flat on the glass | none |
-| 53 | `bleeding` | Panel | juno, cast (Assessor) | Two people at a terminal | The terminal bites back. Black glass spikes through the keys and Juno snatches her hand away | Juno 31, 34. Assessor 69, 61 |
-| 54 | `invoices` | Panel | cast (Tally, Assessor) | Two robots talking | The paper gets away. It’s wrapped round the Assessor and Tally’s hanging off the end | Tally 30, 49. Assessor 63, 21 |
-| 55 | `ladder` | Square | teller, brack, grist | Two people face to face | Teller’s finger is in Brack’s chest and Brack has stepped back. Grist holds the book like a shield | Teller 27, 27. Brack 73, 26 |
-| 56 | `pellcuffed` | Tall | brack, yale, cast (Pell) | Three people in a room | Brack slams a brass key on the table. Pell’s papers fly up, and for once his smile slips | Pell 23, 41. Brack 70, 28 |
-| 57 | `drumdoor` | Tall | vohn, brack | Two people at a door | The door buckles on the beat, violet light through the crack. Vohn’s shoulder is against it, boots sliding | Vohn 29, 55. Brack 69, 57 |
-| 58 | `hears` | Tall | hask, teller | Hask holding their head | Hask’s rifle is coming up on its own. Teller’s hand is flat on the barrel, eyes on Hask’s | Hask 31, 27. Teller 72, 31 |
-| 59 | `allradios` | Full | brack, cast | Five people standing | Every screen bursts at once. Everybody flinches except Brack | Brack 49, 38 |
-| 60 | `moving` | Full | juno, sira | Two people at a map | The black stain runs off the map and over the edge of the table. Sira snatches her hands back | Juno 29, 28. Sira 72, 24 |
-
-## New story pages
-
-Missions 9 to 12 are mostly two portraits talking. The words are in `src/act3.ts` (`drift`) and `src/act4.ts`.
-
-### Missions 9 to 12
-
-| # | File | Shape | Send | Scene | Draw this |
-| --- | --- | --- | --- | --- | --- |
-| 61 | `lunch` | Panel | brack, cast (Rusk) | `drift` | Rusk, napkin still in his collar and kitbag thrown at him, is walked aboard by two huge Krell. Brack watches |
-| 62 | `ownships` | Panel | vohn, hask, fleets | `drift` | Vohn’s fists hit the bridge window. Krell ironclads slide past, dark, near enough to touch. Hask’s head is tilted, listening |
-| 63 | `harvester` | Full | fleets | `dampening` | The black moon. Two hundred little boats go dark in a wave towards us, with one rusty engine still lit. Top left dark |
-| 64 | `leaveiton` | Panel | juno, brack | `dampening` | Juno’s hand on the volume. Brack’s closes over it. Every call light is blinking. The same angle as `picket`, the other way round. **Important** |
-| 65 | `one-old-ship` | Panel | brack, fleets | `dampening` | Brack at the window, mug raised to it, the Harvester filling the glass |
-| 66 | `ducks` | Panel | cast (Wray), fleets | `relay` | Wray hammers a dead console with her fist. Behind her a whole fleet drifts into itself |
-| 67 | `moonlet` | Full | kestrel | `relay` | The shuttle comes down hard beside a crumbling dish, skidding, one claw digging in |
-| 68 | `wagon-run` | Full | title | Mission 10, the ice wagons | Helmeted Rangers sprint beside a moving ice wagon under fire, one being dragged up by the arm |
-| 69 | `now` | Full | fleets | Mission 10, everybody jumps | Hundreds of ships leap at once in streaks of light as the moonlet comes apart beneath them |
-| 70 | `waiting` | Full | fleets, kestrel | `quietNight` | *Still.* Three navies side by side, nobody shooting. Kestrel 9 small in front. Every window lit |
-| 71 | `stairs` | Panel | vohn, cast (Wray) | `quietNight` | *Still.* Wray and Vohn at a window, not looking at each other. Both hold the same bottle |
-| 72 | `rota` | Panel | brack, cast (Assessor) | `quietNight` | The Assessor unrolls a very long rota straight across Brack’s dinner |
-| 73 | `badge` | Panel | juno, brack | `quietNight` | *Still.* Vance’s bent badge in Juno’s palm. Brack’s hand has stopped halfway. **Important** |
-| 74 | `queue` | Full | fleets, kestrel | `muster` | Human, Krell and Synth ships jammed nose to tail behind Kestrel 9, gunners waving each other through |
-| 75 | `late-synths`, `late-humans`, `late-krell` | Panel, three | cast, fleets | `muster`, whoever was put last | The same bay three times: fuel spraying, hoses everywhere, and the Assessor, Wray or Vohn hauling on one themselves |
-| 76 | `speech` | Panel | brack | `muster` | Brack at the microphone, holding it as if it might go off |
-| 77 | `cheering` | Panel | sira, juno | `muster` | Every screen full of roaring faces from all three sides. Juno holds her headset away from her ear, laughing |
-| 78 | `wayin` | Panel | fleets | `pods` | The last pylon bursts, and a jagged door in the Harvester starts to close. Debris goes through it |
-| 79 | `rusk2` | Panel | cast (Rusk) | `pods` | Inside a lifepod, packed with nine others. Rusk’s on the radio, quite calm. A shot has just starred the window. **Important** |
-| 80 | `pods-covered` | Full | kestrel | You went back | Kestrel 9 swings broadside in front of the pods. The last shot hits a wooden hotel door |
-| 81 | `pods-gone` | Full | places (bridge) | You didn’t | *Still.* The pods from the rear window, getting smaller. One radio light has just gone out |
-| 82 | `aground` | Panel | kestrel, cast (Munoz) | `aground` | From inside: the ship’s crushed nose has come through the wall. Munoz drops out of a split in the hull with a kettle |
-| 83 | `corridor` | Full | places | `inside` | A black glass corridor folds shut behind four small figures with torches. Ahead, neat little lamps, like a hotel |
-| 84 | `every-call` | Panel | juno, places | `voices` | Hundreds of faint callers reach out of the glass towards Juno. The nearest is still holding a radio |
-| 85 | `cable` | Panel | cast (Munoz) | `voices` | Munoz with a thick cable over her shoulder, already walking, looking back once |
-
-### The ending
-
-| # | File | Shape | Send | When | Draw this |
-| --- | --- | --- | --- | --- | --- |
-| 86 | `list` | Panel | juno, brack | Somebody died | *Still.* Juno reads from a sheet of paper. Brack listens with his eyes shut. Behind them, empty hooks where helmets go |
-| 87 | `carried-out` | Panel | title | Somebody was saved | Strangers run a stretcher through falling black glass. A coat covers the face, and one hand is gripping it |
-| 88 | `sheout` | Panel | kestrel | Ship saved | Kestrel 9 comes out of the fireball backwards, with no nose, on one engine |
-| 89 | `shelost` | Panel | moth, cast (Munoz) | Ship burnt | Moth and Munoz at a shuttle window, firelight on their faces. Reflected in it, the coyote on the hangar door goes into the light |
-| 90 | `they-just-stopped` | Panel | title, vohn | Always | A trench. A Krell and a human have put their guns down in the same second, and look embarrassed |
-| 91 | `peace-talks` | Panel | cast (Rusk) | Rusk lived | Rusk under a treaty table, hunting for his sandwich, while two sides shout over the top of it |
-| 92 | `drinks` | Panel | brack, cast (Skarn) | Always, last line | Brack back in a chair, boots up, drink raised to Skarn on a screen that’s mostly cracked. He’s nearly smiling. **Important** |
-
-### People and consequences
-
-| # | File | Shape | Send | Scene | Draw this |
-| --- | --- | --- | --- | --- | --- |
-| 94 | `crane-offer` | Full | `face-crane`, brack | She comes aboard alone | She’s sat in Brack’s taped-up chair. He’s holding a bundle of cash just out of reach |
-| 95 | `face-tamm` | Portrait | cast | The stokers’ portrait | Dorrie Tamm in front, Wick and Fen squeezed in behind her |
-| 96 | `coolant-door` | Full | `face-tamm` | You reached the stokers | A sooty arm through a steaming hatch, gripping a Ranger’s glove. Two more faces behind it |
-| 97 | `wick-duct` | Full | `face-tamm` | Only Wick got out | From inside the duct: Wick looks back down at the two hands that have just pushed him |
-| 98 | `nine-recruits` | Full | vohn | You reached the armoury | Nine young Krell burst through the guards behind a slab of hull plate, hands clamped over each other’s ears |
-| 99 | `three-recruits` | Full | vohn | Three got out | *Still.* Three on a crate with room for nine |
-| 100 | `berth-shut` | Full | places | Nobody made it to berth nine | *Still.* The hatch from inside, closed. A floury handprint on the glass |
-
-## Conversations between friends
-
-Three Panel-shaped pictures each, saved as `name-0`, `name-1` and `name-2`. Follow the finished set, `four-seconds-0` to `-2` in `public/comic`. The first shows **the thing they’re talking about, at full speed**. Then cut to the two of them joking about it. The third is a close-up on the last line. The lines are in `src/offwatch.ts`.
-
-| # | File | Pair | First picture | Last picture |
-| --- | --- | --- | --- | --- |
-| 101 | `counted-twice` | Brack, Hask | A hatch slams on Brack’s boot, jammed there. Hask is running for it | Brack looks away, caught out |
-| 102 | `make-the-tea` | Brack, Teller | Teller’s hands, quite steady, deep in somebody’s armour under fire | Two mugs. Teller’s hands shake round one |
-| 103 | `to-the-second` | Brack, Grist | Brack runs back through smoke towards one red eye | Grist’s huge finger under a tiny line in the notebook |
-| 104 | `left-shoulder` | Hask, Grist | Grist’s gun roars an inch over Hask’s shoulder | Hask cups the wrong ear |
-| 105 | `down-for-two` | Teller, Grist | Teller sprints, a half-wrapped bandage streaming out behind | Grist writes it down very seriously |
-| 106 | `still-warm` | Teller, Dutch | Dutch strides into sickbay with a smoking grenade. The patient’s already off the bed | Dutch, delighted. Teller isn’t |
-| 107 | `last-clean-shirt` | Teller, Moth | Teller rips a shirt with teeth. Moth’s looking at the hole in himself | Moth in a sling made of sleeves |
-| 108 | `door-was-clear` | Dutch, Moth | The door, and most of the wall, goes past Moth’s head | Both nodding at a doorway with no wall round it |
-
-## Calls for help
-
-Full. Strangers only, except where it says. All of these use an old picture that shows something else.
-
-| # | File | Call | Draw this |
-| --- | --- | --- | --- |
-| 109 | `call-ferry` | The last ferry | A circle wiped in a fogged window, and an eye at it |
-| 110 | `call-theatre` | House lights | An actor dies magnificently to four hundred empty seats |
-| 111 | `call-bakery` | Fresh bread | Loaves stream out through a hull breach. A baker’s caught one in each hand |
-| 112 | `call-tug` | Change of name | A scraper takes the fresh paint off a tug’s side. There are six older layers under it. No letters |
-| 113 | `call-incubators` | Unscheduled stop | A nurse curls round three small lights in a freezing cabin |
-| 114 | `call-wedding` | Half a wedding | A bride in a space helmet hammers on our airlock with a bouquet |
+- Use [Crane](../public/comic/face-crane.webp) and [the stokers](../public/comic/face-tamm.webp) as references. Dorrie is in front, Wick on the left and Fen on the right.
+- [Shared descriptions](../src/sceneArt.ts) include [campaign drawings](../src/storyArt.ts). Update descriptions when changing an image.
+- Keep the names, lines and cast of each illustrated exchange in the act file. The illustration sits beside live dialogue so choices can change the words. The caretaker speaks off screen. Only show Rusk at the peace talks if the pods were covered.
+- Crew memories use three images numbered from zero. Match the keys and speaking order in [offwatch.ts](../src/offwatch.ts). Keep the original portrait fallback for other pairs.
+- Many panels were cut from larger illustration sheets and resized for the game. For future close-ups, draw a single full-resolution plate. Review tiny props, faces and the lettering at playing size.
 
 ## Leave these alone
 
@@ -306,7 +179,7 @@ Work from `coyotes/living-campaign`, on your own branch. **Never merge to `main`
 
 1. Save it in `public/comic/`.
 2. A redraw appears by itself. Update its alt text where it’s used, and move any speech tail that misses.
-3. A new file needs wiring. Search `src` for the scene or the old picture named in the row. For a comic page, swap the `cast` beat for a drawn one, as `forge` does in `src/act3.ts`. Somebody out of the picture speaks with `wire(...)`. If you only draw, hand over the files and alt text, and leave this step to somebody else.
+3. A new file needs wiring. Search `src` for the scene or the old picture named in the row. For a comic page, use `illustration` on a cast beat for dialogue beside a drawing, or draw a page with balloons as in `forge` in `src/act3.ts`. Somebody out of the picture speaks with `wire(...)`. If you only draw, hand over the files and alt text, and leave this step to somebody else.
 4. Look at it at 1280×720 and 1920×1080, with the words on. `node art/tools/pages.cjs act3 forge` photographs a set of pages. Balloons stay off faces.
 5. Run `npx tsc --noEmit`, `npm test`, `npm run build` and `npm run standalone`.
 6. Delete its row here in the same change.
@@ -321,12 +194,8 @@ For future interiors use `mess` (first watch), `mess-home` (photos, two mugs, te
 
 The six-year flashback runs from the existing `fire` panel through `rollcall`, `enemy-alive`, `first-spark`, `breakers` and `first-crew`. Use `rollcall` for Vance and Brack at Virilon Beta. The lettering is split above and below the action. Keep the central band clear for faces and hands.
 
-### Worth another go
-
-- `breakers`. Kestrel 9 is flying backwards. The big nozzles lead and there's fire at the other end. She should be nose first, engines behind, as she is in `wrecks`.
-- `fire`. Vance has dark hair and Brack has no armour, but it comes straight before `rollcall`, where Vance is grey and Brack's in orange. It's the same night, so match `rollcall`.
-- The eight `room-*` plates are 828 × 462. Everything else is 1600 × 900, and they look soft on a big screen. The compositions are right. They only need to be bigger.
+Vance’s grey hair and Brack’s orange armour now match across the rescue and casualty roll. The Kestrel leaves the yard nose first, exhaust trailing left.
 
 ## Interior plates
 
-The eight `room-*.webp` plates are empty interiors. Crew portraits and dialogue are live. Each picture has three inspection points in `src/compartments.ts`. Match the existing camera and prop placement when repainting, or adjust those percentages and verify each marker at 16:9. Keep the names and numbers out of the paintings. The ship plan and export use the same artwork.
+The eight `room-*.webp` plates are 1600 × 900 empty interiors. Crew portraits and dialogue are live. Each picture has three inspection points in `src/compartments.ts`. Match the existing camera and prop placement when repainting, or adjust those percentages and verify each marker at 16:9. Keep the names and numbers out of the paintings. The ship plan and export use the same artwork.

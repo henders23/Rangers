@@ -168,7 +168,7 @@ export function berthLetter(g: Campaign) {
   if (b.out) return { title: 'Berth nine', picture: 'scene-errand', text: [
     'There are ' + b.out + ' of them on the dock. They heard about Halfway on somebody’s radio.',
     'They’ve got a whip-round for you, and a list of who was still in the flour store. They ask you to take both.'], button: 'Take both<small>' + b.out * 50 + ' CR</small>' }
-  return { title: 'Berth nine', picture: 'juno', text: [
+  return { title: 'Berth nine', picture: 'berth-shut', text: [
     'Juno’s found the passenger list for berth nine. There are twelve names on it.',
     'She’s put them with the rest of Halfway. “They were in the flour store,” she says. “I thought you’d want to know I’d looked.”'], button: 'Leave it with her' }
 }
@@ -183,5 +183,5 @@ export function readBerth(g: Campaign) {
 export function berthCoda(g: Campaign): Frame[] {
   const b = g.tale!.watch?.berth
   if (!b) return []
-  return [{ act: 12, picture: b.out ? 'bake' : 'halfway-gone', title: 'Berth nine', text: b.out === 12 ? 'They opened a bakery, all twelve of them. The cake’s terrible. It’s Dovi’s recipe.' : b.out ? b.out + ' of them opened a bakery. There are twelve aprons on the hooks.' : 'Twelve people had tickets. Sira’s still got the stubs.' }]
+  return [{ act: 12, picture: b.out ? 'bake' : 'berth-shut', title: 'Berth nine', text: b.out === 12 ? 'They opened a bakery, all twelve of them. The cake’s terrible. It’s Dovi’s recipe.' : b.out ? b.out + ' of them opened a bakery. There are twelve aprons on the hooks.' : 'Twelve people had tickets. Sira’s still got the stubs.' }]
 }

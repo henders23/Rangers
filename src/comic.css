@@ -442,3 +442,61 @@
 .chat .telling.split .cap:last-child {
   max-width: 72%;
 }
+
+.illustrated .frame {
+  inset: 2.5% 32% 2.5% 1.3%;
+}
+.illustrated .dialogue {
+  position: absolute;
+  inset: 2.5% 1.3% 14% 69%;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  gap: calc(22 * var(--u));
+  overflow: auto;
+  padding: 0 calc(8 * var(--u));
+}
+.illustrated .dialogue p {
+  margin: 0;
+  padding: calc(18 * var(--u));
+  border: calc(4 * var(--u)) solid var(--ink);
+  background: #fffbef;
+  color: var(--ink);
+  font: bold calc(32 * var(--u))/1.1 var(--hand);
+}
+.illustrated .dialogue b {
+  display: block;
+  margin-bottom: calc(6 * var(--u));
+  font: 400 calc(24 * var(--u))/1.2 var(--head);
+  text-transform: uppercase;
+  color: #92370e;
+}
+.illustrated .dialogue .transmission {
+  background: var(--ink);
+  color: var(--bone);
+}
+.illustrated .transmission b { color: #ff9654 }
+.strip .openingTools:has([data-act="pauseScene"]) button {
+  font-size: calc(22 * var(--u));
+  padding: calc(8 * var(--u)) calc(12 * var(--u));
+}
+
+/* Reserve the bottom rail for controls on fully lettered pages. */
+.spoken:has([data-act="nextScene"]) {
+  --u: min(100vw / 1600, 100vh / 974);
+}
+.spoken:has([data-act="nextScene"]) .page {
+  top: calc(50% - 37 * var(--u));
+}
+.spoken:has([data-act="nextScene"]) .openingTools {
+  right: 0;
+  bottom: calc(-65 * var(--u));
+  align-items: center;
+}
+.strip .folio {
+  font: 400 calc(22 * var(--u))/1 var(--head);
+  color: var(--bone);
+  background: var(--ink);
+  padding: calc(9 * var(--u));
+}
+.illustrated .openingTools { right: 1.8%; bottom: 4% }

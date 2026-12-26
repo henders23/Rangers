@@ -1,3 +1,4 @@
+import { chapters, decisions, decisionArt } from './missions.ts'
 import { activeStories, benefit, chosenPath, phase, storyFor, stories } from './crewStories.ts'
 import { jobAt, worlds } from './starmap.ts'
 import { rooms, door, roomOf, fittings, points, funeral, conversationAt, onDuty, patients, visited, bedside } from './compartments.ts'
@@ -138,6 +139,13 @@ export function fieldOrders(t: Tactical) {
 // Match old entries narrowly. Several unrelated scenes used the same placeholder.
 function logPanel(frame: Frame, art: Art) {
   let picture = frame.picture
+  const decision = decisions[frame.act]
+  if (decision && chapters[frame.act]?.title === frame.title) {
+    const id = Object.keys(decision.options).find(k => decision.options[k].log === frame.text)
+    if (id) picture = decisionArt(id) ?? picture
+  }
+  if (picture === 'post40' && ['Room for one more', 'Walking pace', 'Out in the open', 'The ice wagons'].includes(frame.title)) picture = 'wagon-run'
+  if (picture === 'juno' && frame.title === 'Berth nine') picture = 'berth-shut'
   if (picture === 'bleeding' && frame.title.endsWith(' · Pulled out')) picture = 'pulled-out'
   if (picture === 'scene-convoy' && frame.act === 1 && frame.title === 'The Dead-Zone Contract') picture = 'dead-convoy'
   if (picture === 'scene-witness' && frame.act === 1 && frame.title === 'The Dead-Zone Contract') picture = 'flagship'
@@ -149,7 +157,7 @@ function logPanel(frame: Frame, art: Art) {
   if (picture === 'debris' && frame.act === 11 && frame.title === 'Breaking the Outer Shell') picture = 'rammed'
   if (picture === 'scene-voices' && frame.act === 12 && frame.title === 'The Heart of the Silence') picture = 'last-stand'
   const alt = sceneAlt(picture)
-  return `<img${picture === 'face-crane' ? ' class="fullframe portrait"' : alt ? ' class="fullframe"' : ''} src="${art(picture)}" alt="${alt || ''}">`
+  return `<img${(picture === 'face-crane' || picture === 'face-tamm') ? ' class="fullframe portrait"' : alt ? ' class="fullframe"' : ''} src="${art(picture)}" alt="${alt || ''}">`
 }
 
 export function shipbook(g: Campaign, screen: string, art: Art) {
@@ -238,7 +246,7 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
   if (screen === 'reunion' && back)
     return shell('After lights out', strip([back.who, back.gone, back.who], afterwards(back), `<div class="nightmemory">${button('heard', 'Leave them to it')}</div>`))
   if (screen === 'parley' && parley(g))
-    return scene('Somebody at the airlock', 'face-crane', pitch(g).join('<br><br>') + '<br><br>You can leave her waiting until you sail.',
+    return scene('Somebody at the airlock', 'crane-offer', pitch(g).join('<br><br>') + '<br><br>You can leave her waiting until you sail.',
       button('terms:pay', 'Pay her · ' + price(g) + ' CR<small>She closes the file, stops plating ships and burns her notes on the squad.</small>', g.credits < price(g)) +
       button('terms:chase', 'Go after her<small>One attempt, aboard her courier. 300 CR and her notes if you catch her. She won’t take your money afterwards.</small>') +
       button('sb:close', 'Let her wait'))

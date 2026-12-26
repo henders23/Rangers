@@ -474,3 +474,11 @@ At a homecoming, Signals receives Ellis’s call. Answer by radio or lamp. On th
 **Check.** `tests/aims.test.ts`. Two simulated players, neither of them a person. The careful one wins every fight with a goal on both difficulties, bar the odd one. The clumsy one, which never dodges well, wins the claim and the water run 7 times in 12 on Captain, down from 11 and 10, and hardly ever takes the convoy or the strays on Coyote. The balance script’s player doesn’t know about goals: it wins the convoy 10 times in 20 (14 before) and the shell 14 (17 before), and the rest as often or more. The earlier review said several of these fights were much harder than they are. That was wrong: its simulated player never sent a repair crew.
 
 **Uncertain.** Whether the goals change how it feels, or only what it says at the top. Whether people find **Cover**. Whether taking a ship alive is satisfying or fiddly. The frame rate on a real laptop.
+
+## Crew stories and illustrated campaign
+
+Eight personal jobs now lead to choices on the ship plan. Start with Grist after Mission 1, follow the invitation to Ward Nine, read the report and choose what to do with the ledger. Check back after the next story mission. The crew member’s reply and keepsake follow the choice. A pair that comes home standing together can earn a bond. Sira’s choice pays off in space. Existing saves use the same job and conversation records.
+
+The later comics use live dialogue alongside drawings. Left arrow goes back and pauses, P switches automatic turns on or off, and Right arrow advances. The final page waits for the player. Test the alternative fuel queues, both decisions at the pods, casualties and both reactor outcomes. The asset and ending checks are in `tests/artwork.test.ts`, with crew choices in `tests/crewStories.test.ts`.
+
+When testing the drawings, include the logbook, off-watch memories and the six illustrated distress signals. Check the inspection markers on the eight restored interiors. The visual brief records which batches are complete.

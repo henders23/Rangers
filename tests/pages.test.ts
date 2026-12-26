@@ -27,6 +27,7 @@ test('every beat of every comic is short, has its art and is spoken by somebody 
     // A page that goes up all at once can say more, but no one panel can.
     const most = 'panels' in beat && beat.all ? Math.max(...beat.panels.map((p) => p.speech.length)) : words.length
     assert.ok(most <= ('panels' in beat && beat.all ? 5 : 4) && words.every((w) => w.length <= 80), words.join(' / '))
+    if ('illustration' in beat && beat.illustration) drawn(beat.illustration)
     if ('panels' in beat) beat.panels.forEach((p) => drawn(p.art))
     else if ('caption' in beat) beat.picture && drawn(beat.picture)
     else {

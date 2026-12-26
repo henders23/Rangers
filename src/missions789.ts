@@ -29,7 +29,7 @@ export const chapters: Record<number, Chapter> = {
     title: 'Into the Citadel-Drift', gist: 'The Krell have started attacking everybody. Even each other.', first: 'tale-escort', second: 'tale-hall',
     council: 'We’ve got a small ship full of diplomats, and a minefield. Suggestions?',
     picture: 'world-drift', plans: ['song', 'wake', 'close'],
-    gap: { name: 'The War-Hall', title: 'The drum', picture: 'scene-voices', go: 'Take the squad in', text: 'Whoever’s on that drum is driving them all mad. The drummer’s upstairs.', tip: 'Nobody has to beat the whole hall. <b>Stop the drummer.</b>' },
+    gap: { name: 'The War-Hall', title: 'The drum', picture: 'war-drum', go: 'Take the squad in', text: 'Whoever’s on that drum is driving them all mad. The drummer’s upstairs.', tip: 'Nobody has to beat the whole hall. <b>Stop the drummer.</b>' },
     hard: { name: 'The weak link', title: 'Fuel for two', picture: 'chart', text: 'You can get two of them ready in time. The third one will turn up late.', plea: [Sira, 'I’ve done it four ways. It never comes out at three.'] },
   },
 }
@@ -230,7 +230,7 @@ export const aftermath: Record<string, Told> = {
     lines: [[Tally, 'They want to know if that quarter comes off gross or net. Typical.'], [Grist, 'You kept me on the roster, Captain. Thank you.']] },
   lent: { title: 'On loan', picture: 'borrow', text: 'Grist packed the ward book and an oil rag. Left without looking back.',
     lines: [[Grist, 'Left Teller my notes on everybody’s bad joints. Don’t skip stretches.'], [Teller, 'If those tin clerks scratch its paint, I’m boarding their flagship myself.']] },
-  cleared: { title: 'Not her fault', picture: 'scene-relay', text: 'You put the lie out on every band. Pell’s in Castigon’s brig; nobody aboard’s talking.',
+  cleared: { title: 'Not her fault', picture: 'name-cleared', text: 'You put the lie out on every band. Pell’s in Castigon’s brig; nobody aboard’s talking.',
     lines: [[wray, 'Clean broadcast, Captain. We both know it’s filth, but it buys us cruisers.'], [Vohn, 'You lie smooth as an admiral. I’ll remember that.']] },
   forced: { title: 'Page two', picture: 'order', text: 'Wray read her old signature in silence, locked Pell up, and signed the fleet orders.',
     lines: [[wray, 'I was thirty-one. Told myself Command knew what it was burying.'], [Brack, 'Same lie I told myself at Post Forty.']] },
@@ -247,7 +247,7 @@ export const setbacks: Record<string, Told> = {
   'tale-city': { title: 'That went badly', picture: 'ringwindow', text: 'Pushed back to the lower stairwell while Wray’s fleet circles out of range.', lines: [[Yale, 'There’s a service duct up the back. Tight, dark, and probably mined.']] },
   'tale-grid': { title: 'That went badly', picture: 'scene-seal', text: 'Hiding behind the ring’s lower gantry with smoke pouring off portside.', lines: [['Munoz, on the radio', 'Ten minutes to weld the manifold—don’t poke your nose out yet.']] },
   'tale-escort': { title: 'That went badly', picture: 'world-drift', text: 'Dragged the diplomatic cutter clear backwards. Hull’s scored to the ribs.', lines: [[rusk, 'Tell me when we’re going back in so I can strap down properly.']] },
-  'tale-hall': { title: 'That went badly', picture: 'scene-voices', text: 'Pulled out through the breach with ears ringing. That drum hasn’t slowed down.', lines: [[Hask, 'Stuff wax in your comm-buds next run. Go again.']] },
+  'tale-hall': { title: 'That went badly', picture: 'war-drum', text: 'Pulled out through the breach with ears ringing. That drum hasn’t slowed down.', lines: [[Hask, 'Stuff wax in your comm-buds next run. Go again.']] },
 }
 
 export const talks: Record<number, Gap> = {

@@ -13,14 +13,14 @@ const calls = [
     'The only thing transmitting from the wreck is a distress beacon wired to a kettle. Someone has just turned it off.',
     'wrecks',
   ],
-  ['Half a wedding', 'A wedding party is stranded on a customs barge. The other half is already on honeymoon.', 'scene-errand'],
+  ['Half a wedding', 'A wedding party is stranded on a customs barge. The other half is already on honeymoon.', 'call-wedding'],
   ['The night shift', 'A mining tug asks for a tow. The pilot puts his daughter on the radio to negotiate.', 'scene-toll'],
   [
     'Return address',
     'A mail ship has a parcel for someone who died at Redline. The sender wants it back unopened.',
     'scene-ledger',
   ],
-  ['Unscheduled stop', 'A hospital shuttle is burning its last fuel keeping three incubators warm.', 'scene-rescue'],
+  ['Unscheduled stop', 'A hospital shuttle is burning its last fuel keeping three incubators warm.', 'call-incubators'],
   ['A minor fault', 'A Synth tender reports that its captain has become two captains. Both are requesting asylum.', 'scene-prize'],
   [
     'Warrant expired',
@@ -30,10 +30,10 @@ const calls = [
   [
     'House lights',
     'There’s a theatre in the hold. They’ve been playing to an empty room since the drive went out.',
-    'scene-muster',
+    'call-theatre',
   ],
-  ['The last ferry', 'There are fingerprints on the inside of the windows. Somebody has wiped a circle clear.', 'scene-voices'],
-  ['Fresh bread', 'A bakery freighter needs a pressure seal. Grist has already told them yes.', 'scene-heir'],
+  ['The last ferry', 'There are fingerprints on the inside of the windows. Somebody has wiped a circle clear.', 'call-ferry'],
+  ['Fresh bread', 'A bakery freighter needs a pressure seal. Grist has already told them yes.', 'call-bakery'],
   ['Three knocks', 'A survey pod taps out a distress call against the hull. Something inside knows naval code.', 'scene-scout'],
   [
     'Right of way',
@@ -46,7 +46,7 @@ const calls = [
     'scene-frigate',
   ],
   ['The collectors', 'Two salvagers have chained their ships together over a disputed find. Neither has the key.', 'scene-convoy'],
-  ['Change of name', 'The tug is painted with our registration. Underneath it are six others.', 'scene-auction'],
+  ['Change of name', 'The tug is painted with our registration. Underneath it are six others.', 'call-tug'],
   [
     'A good listener',
     'A radio operator has kept a dead station on the air for three years. Tonight she wants to leave.',

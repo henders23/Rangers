@@ -21,7 +21,7 @@ export const chapters: Record<number, Chapter> = {
   5: {
     title: 'Baiting the Bear', gist: 'There’s a Synth convoy that isn’t in anybody’s books.', first: 'tale-convoy', second: 'tale-carrier',
     council: 'Black glass, on its way to the front. I want to know who ordered it.',
-    picture: 'scene-convoy', plans: ['limp', 'codes', 'stop'],
+    picture: 'synth-convoy', plans: ['limp', 'codes', 'stop'],
     gap: { name: 'The carrier', title: 'Carriage Paid', picture: 'scene-prize', go: 'Take the squad across', text: 'She’s dead in the water. The ledger’s upstairs, and it’s still being kept.', tip: 'Gravity goes every second round. Everybody moves <b>2 further</b> and loses <b>15 aim</b>.' },
     hard: { name: 'The ledger', title: 'Both sides', picture: 'ledger', text: 'Every crate, every date, both navies. Admiral Wray would like to buy it.', plea: [Tally, 'I would prefer it to be read. That is what a ledger is for.'] },
   },
@@ -229,11 +229,11 @@ export const decisions: Record<number, Decision> = {
 export const aftermath: Record<string, Told> = {
   truth: { title: 'All of it', picture: 'quarrel', text: 'It took an hour, and most of the furniture. Nobody left.',
     lines: [[Hask, 'They have shouted at him, and at you, and at me. Now they are sweeping up.'], [Brack, 'He signed it. I owe him anyway. Turns out you can do both.']] },
-  buried: { title: 'Still locked', picture: 'scene-seal', text: 'You told them there’s a bounty. They were very pleased.',
+  buried: { title: 'Still locked', picture: 'locked-slate', text: 'You told them there’s a bounty. They were very pleased.',
     lines: [[Juno, 'I said it was still locked. I’ve got a very honest face, apparently.'], [Brack, 'When it’s done, I’ll tell them. When it’s done.']] },
-  leaked: { title: 'Every channel', picture: 'scene-relay', text: 'Both navies are calling it a forgery. Both of them have gone very quiet.',
+  leaked: { title: 'Every channel', picture: 'every-channel', text: 'Both navies are calling it a forgery. Both of them have gone very quiet.',
     lines: [[Tally, 'Nine million people have now heard me read. I did the voices.'], [Juno, 'It got me sacked the first time. I’d forgotten how nice it is.']] },
-  sold: { title: 'Paid in full', picture: 'scene-ledger', text: 'Wray read the first page, and sat down. Then she paid.',
+  sold: { title: 'Paid in full', picture: 'wray-reads', text: 'Wray read the first page, and sat down. Then she paid.',
     lines: [[Tally, 'She has asked for a receipt. I respect that.'], [Hask, 'One admiral knows. There are forty admirals.']] },
   'tale-black': { title: 'Three down', picture: 'quiet', text: 'They burn like anything else. The two fleets are pulling each other out of the wreckage.',
     lines: [[Sira, 'We won! Did you see that? We actually won!'], [Juno, 'Captain, there’s a call coming in. It’s him.']] },
@@ -241,7 +241,7 @@ export const aftermath: Record<string, Told> = {
 export const setbacks: Record<string, Told> = {
   'tale-docks': { title: 'That went badly', picture: 'lockdown', text: 'You’re all in Dovi’s flour store. They haven’t looked there yet.', lines: [[Sira, 'He says you can stay as long as you like. He says please don’t.']] },
   'tale-blockade': { title: 'That went badly', picture: 'scene-line', text: 'You’re back in berth nine, on fire. They’ve sent you a bill.', lines: [[AX4, 'It is itemised.']] },
-  'tale-convoy': { title: 'That went badly', picture: 'scene-convoy', text: 'You got away. The convoy stopped to fill in the forms.', lines: [[Juno, 'They’ll be hours. We can have another go.']] },
+  'tale-convoy': { title: 'That went badly', picture: 'synth-convoy', text: 'You got away. The convoy stopped to fill in the forms.', lines: [[Juno, 'They’ll be hours. We can have another go.']] },
   'tale-carrier': { title: 'That went badly', picture: 'scene-prize', text: 'Everybody got back across. The ledger’s still being kept.', lines: [[Grist, 'Somebody in there said “next, please”. It was not one of the guards.']] },
   'tale-lure': { title: 'That went badly', picture: 'anchor', text: 'Both fleets think the other one did it. Neither of them’s gone home.', lines: [[Dutch, 'We could have another go. I’ve got all day.']] },
   'tale-black': { title: 'That went badly', picture: 'arrival', text: 'You fell back behind the wrecks. They’re still coming.', lines: [[Brack, 'They bleed. I saw it. Again.']] },
