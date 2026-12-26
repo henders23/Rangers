@@ -289,3 +289,9 @@ Give this to somebody who hasn't played.
 
 1. `/?fight=tale-heart` on Coyote. Was it clear what had happened when the caretaker moved?
 2. `/?fight=tale-stand` on Coyote. Hard, or hopeless?
+
+## Lane by lane
+
+1. Fly somewhere three or more lanes away, and press “Put in” on the way. Did you keep the right fuel?
+2. `/?after=5&stop=race`, then fly two or more lanes. Try the others too: `tanker`, `welders`, `pilot`, `picket`, `freighter`, `mine`, `refund`, `shadow`, `counting`, `convoy`.
+3. Play three missions as normal. Were there too many stops, or too few? Did any feel like a chore?

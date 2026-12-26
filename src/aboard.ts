@@ -24,6 +24,7 @@ import { tricks as fourth } from './missions1012.ts'
 import { choices, injuries, learnt, steps, talentInfo, wayAt } from './training.ts'
 import { wayOf, ways } from './ways.ts'
 import { signatures } from './signature.ts'
+import { short, stops, terms } from './stops.ts'
 import { drawn, gauge, planet, starmap, worlds } from './starmap.ts'
 import { canRun, goal, port, priceOf, stock, toll, workAt, type Flight } from './voyage.ts'
 
@@ -195,6 +196,18 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
       `<div class="ideas n3">${way('fight', 'Fight them', 'A ship fight. Keep what they’ve got.')}${way('pay', 'Pay · ' + cr(toll), 'They wave you through.', g.credits < toll)}${way('run', 'Run for it', canRun(t) ? 'One more fuel, and 15 off the hull.' : 'There’s no fuel to run on.', !canRun(t))}</div>`, false)
   }
 
+  // Somebody on the way who isn't raiders.
+  function stopped() {
+    const s = stops[t.stop!], here = worlds[t.at].name, left = t.trip!.length - 1, going = worlds[t.trip!.at(-1)!].name
+    const way = (act: string, label: string, text: string, off = false, cls = 'go') => `<article class="sheeted choice"><p>${text}</p>${btn(act, label, cls, off)}</article>`
+    const ways = [
+      ...s.deals.map((d, n) => way('t-stop:' + n, d.label, terms(d) + '.', short(g, d))),
+      ...(s.held ? [] : [way('t-stop:on', 'Fly on', `${left} more ${left > 1 ? 'lanes' : 'lane'} to ${going}.`)]),
+      way('t-stop:in', 'Put in here', `Stay at ${here}. Keep the rest of the fuel.`, false, 'plain'),
+    ]
+    return page('offer stopped', shot(image(s.picture), head(s.title), 'big') + `<section class="note tale"><p>${s.text.replaceAll('@', here)}</p><div class="dials"><span>Fuel ${gauge(t.fuel)}</span><span>Hull <b>${g.hull}</b></span><span>${cr(g.credits)}</span></div></section><div class="ideas n${ways.length}">${ways.join('')}</div>`, false)
+  }
+
   // What somebody can do, in what they've got on or in something else.
   function sheet(id: number, gear = g.roster.members[id].gear, weapon = g.roster.members[id].weapon) {
     const members = g.roster.members.map((x, i) => (i === id ? { ...x, gear, weapon } : x)), d = stats({ ...g.roster, members }, id, false)
@@ -311,6 +324,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
   if (at.muster) return at.muster.plan ? outline(at.muster) : roster(at.muster)
   const chart = { btn, image, mug, price: cr, trick: (id: string) => trick[id] ?? '', home }
   if (at.flight) return page('starmap flying', starmap(g, at.flight, chart))
+  if (t.stop) return stopped()
   if (t.trip) return trouble()
   if (at.tab === 'map') return page('starmap', starmap(g, undefined, chart))
   if (at.tab === 'planet') {

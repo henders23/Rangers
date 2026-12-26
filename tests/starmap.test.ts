@@ -4,10 +4,10 @@ import test from 'node:test'
 import { aboard, start } from '../src/aboard.ts'
 import { takeCall } from '../src/briefs.ts'
 import { boards, chapters } from '../src/missions.ts'
-import { maxHull } from '../src/campaign.ts'
+import { maxHull, type Campaign } from '../src/campaign.ts'
 import { decodeCheckpoint } from '../src/save.ts'
 import { drawn, jobAt, missionAt, routes, worlds } from '../src/starmap.ts'
-import { adrift, canRun, carryOn, cost, course, courses, depart, fitPart, free, goal, isHere, jobPlace, mend, nearestFuel, port, priceOf, refuel, risky, slip, stock, tank, toll, tow, wear } from '../src/voyage.ts'
+import { adrift, canRun, arriveNow, carryOn as goOn, cost, course, courses, depart as setOff, fitPart, free, goal, isHere, jobPlace, mend, nearestFuel, port, priceOf, refuel, risky, slip, stock, tank, toll, tow, wear } from '../src/voyage.ts'
 import { ambush, canGo, comeHome, fight, jobs, newTale, sail, sideJob } from '../src/tale.ts'
 import { duel, dice } from './coyotes.ts'
 
@@ -62,6 +62,10 @@ test('the map flags the work, and each planet’s page has the details', () => {
   }
   for (const id of drawn(g.tale!)) assert.match(map(g, id), /Lives here/)
 })
+
+// Fly the whole of it, the way the page does.
+const depart = (g: Campaign, to: string, n = 0) => { const f = setOff(g, to, n); if (f) arriveNow(g, f); return f }
+const carryOn = (g: Campaign) => { const f = goOn(g); if (f) arriveNow(g, f); return f }
 test('a trip costs a fuel a lane, and you can’t go further than the tank', () => {
   const g = home(4), t = g.tale!
   assert.deepEqual(depart(g, 'virilon')!.way, ['halfway', 'virilon'])

@@ -59,9 +59,10 @@ const variants = [
   ['Impounded', 'Pay 90 CR', 'They know a shortcut. Gain up to 4 fuel.'],
   ['Medical emergency', 'Spend 2 fuel', 'Their engineer patches up to 15 hull and sends a spare rig.'],
 ]
-export function arrive(g: Campaign) {
+// Somebody who's been stopped on the way doesn't get rung up as well. The call comes next time.
+export function arrive(g: Campaign, quiet = false) {
   const m = g.tale!.watch
-  if (!m || m.pending >= 0) return
+  if (!m || m.pending >= 0 || (quiet && m.visits % 2 === 0)) return
   m.visits++
   if (m.visits % 2 === 0 && m.upgrades.includes(2)) g.tale!.fuel = Math.min(12, g.tale!.fuel + 1)
   if (m.visits % 2 === 0 || m.seen.length >= 16) return

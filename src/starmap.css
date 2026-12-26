@@ -485,3 +485,98 @@
 .place.deep.held {
   cursor: grabbing;
 }
+
+/* The trip, along the bottom while she's flying it. */
+.passage {
+  --u: min(100vw / 1280, 100vh / 760);
+  --ink: #0d0d12;
+  --bone: #f6e9ca;
+  --yellow: #ffca56;
+  --head: Anton, Impact, sans-serif;
+  position: absolute;
+  z-index: 20;
+  left: 50%;
+  bottom: calc(var(--u) * 34);
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 22);
+  max-width: 94%;
+  padding: calc(var(--u) * 10) calc(var(--u) * 14) calc(var(--u) * 10) calc(var(--u) * 20);
+  background: #101014e6;
+  border: 2px solid var(--bone);
+  color: var(--bone);
+}
+.passage ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 4) calc(var(--u) * 26);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 400 max(14px, calc(var(--u) * 17)) / 1.2 var(--head);
+  text-transform: uppercase;
+}
+.passage li {
+  position: relative;
+  color: #a9a69c;
+}
+.passage li + li::before {
+  content: '';
+  position: absolute;
+  right: calc(100% + var(--u) * 6);
+  top: 50%;
+  width: calc(var(--u) * 14);
+  border-top: 2px solid currentColor;
+}
+.passage .been {
+  color: var(--bone);
+}
+.passage .next {
+  color: var(--yellow);
+}
+.passage button {
+  flex: none;
+  min-height: 38px;
+  padding: calc(var(--u) * 7) calc(var(--u) * 16);
+  background: var(--yellow);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  font: 400 max(15px, calc(var(--u) * 18)) / 1.15 var(--head);
+  text-transform: uppercase;
+}
+.passage button:hover:not(:disabled) {
+  background: #fff;
+}
+.passage button:disabled {
+  background: none;
+  color: var(--yellow);
+}
+.passage button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+.passage [hidden] {
+  display: none;
+}
+
+.aboard.stopped > .note {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: calc(var(--u) * 16);
+  padding: calc(var(--u) * 20);
+}
+.aboard.stopped > .note > p {
+  font-size: max(15px, calc(var(--u) * 21));
+  line-height: 1.4;
+}
+.aboard.stopped .dials {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 8) calc(var(--u) * 20);
+  padding: calc(var(--u) * 10) calc(var(--u) * 14);
+  background: var(--ink);
+  color: var(--bone);
+  font: 400 max(14px, calc(var(--u) * 17)) / 1.2 var(--head);
+}

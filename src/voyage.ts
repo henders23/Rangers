@@ -2,6 +2,7 @@ import { maxHull, upgrades, type Campaign, type Upgrade } from './campaign.ts'
 import { equip, equipment, kit } from './roster.ts'
 import { courier } from './crane.ts'
 import { fitShip, jobs, refit, sideJob, type Tale } from './tale.ts'
+import { due } from './stops.ts'
 import { ahead, drawn, jobAt, missionAt, routes, worlds } from './starmap.ts'
 
 // Getting about. A lane costs one fuel. Some lanes have raiders on them, and there's often a longer way round.
@@ -110,41 +111,110 @@ export const isHere = (t: Tale, id: string) => !!sideJob(id) && jobPlace(t, id) 
 
 // You can go where you like between missions, until you're inside the Harvester.
 export const free = (t: Tale) => t.step === 'home' && !t.news && !t.trip && t.mission < 11
-// Where she flew, for the map to draw. It starts or stops half way along a lane if somebody's on it.
-export type Flight = { way: string[]; from: number; to: number }
-function press(g: Campaign, way: string[], from: number): Flight {
-  const t = g.tale!, flown = [way[0]]
-  delete t.trip
+// Where she's flying, for the map to draw. The whole trip's worked out when she leaves, and paid for a lane at
+// a time. It starts or stops half way along a lane if somebody's on it.
+export type Flight = {
+  way: string[]
+  from: number
+  to: number
+  // Where she was going after that, if somebody's about to stop her.
+  rest: string[]
+  // Which of the stops it is, when it isn't raiders.
+  stop?: string
+  // She's already been stopped once, so nobody else rings when she gets there.
+  quiet?: boolean
+  // How many lanes have been paid for.
+  paid: number
+}
+function plan(g: Campaign, way: string[], from: number, stop?: { id: string; at: number }): Flight {
+  const t = g.tale!
+  let met = t.met
   for (let i = 0; i < way.length - 1; i++) {
-    const [a, b] = [way[i], way[i + 1]]
-    flown.push(b)
-    if (i || !from) {
+    // There's somebody on the first bad lane you try, and on every other one after that.
+    if ((i || !from) && risky(t, way[i], way[i + 1]) && met++ % 2 === 0) return { way: way.slice(0, i + 2), from, to: 0.5, rest: way.slice(i + 2), paid: 0 }
+  }
+  // Raiders are enough for one trip.
+  if (stop) return { way: way.slice(0, stop.at + 1), from, to: 1, rest: way.slice(stop.at + 1), stop: stop.id, paid: 0 }
+  return { way, from, to: 1, rest: [], paid: 0 }
+}
+// Pay for everything up to this lane. It's paid for as she starts down it, so closing the game doesn't get
+// you out of anything.
+export function pay(g: Campaign, f: Flight, lane: number) {
+  const t = g.tale!
+  while (f.paid <= lane && f.paid < f.way.length - 1) {
+    const i = f.paid++, [a, b] = [f.way[i], f.way[i + 1]], ends = i === f.way.length - 2
+    if (i || !f.from) {
       t.fuel--
-      // There's somebody on the first bad lane you try, and on every other one after that.
-      if (risky(t, a, b) && t.met++ % 2 === 0) {
-        t.trip = way.slice(i)
-        return { way: flown, from, to: 0.5 }
-      }
+      if (risky(t, a, b)) t.met++
+    }
+    if (ends && f.to < 1) {
+      t.trip = [a, b, ...f.rest]
+      return
     }
     t.at = b
+    if (ends && f.stop) {
+      t.trip = [b, ...f.rest]
+      t.stop = f.stop
+      t.stopped = [...(t.stopped ?? []), f.stop]
+    }
   }
-  return { way: flown, from, to: 1 }
+}
+export const arriveNow = (g: Campaign, f: Flight) => pay(g, f, f.way.length)
+// The next world she comes to, and whether that's somewhere she wasn't going to stop.
+export const nextUp = (f: Flight, lane: number) => f.way[Math.min(lane + 1, f.way.length - 1)]
+export const passing = (f: Flight, lane: number) => lane < f.way.length - 2 || f.rest.length > 0
+// Change your mind. She'll stop at the next world and keep the rest of the fuel, unless there's somebody in between.
+export function putIn(g: Campaign, f: Flight, lane: number) {
+  const t = g.tale!
+  if (!passing(f, lane)) return false
+  pay(g, f, lane)
+  if (lane < f.way.length - 2) {
+    f.way = f.way.slice(0, lane + 2)
+    f.to = 1
+  } else if (f.to < 1) t.trip = f.way.slice(-2)
+  else {
+    // She was going to be stopped there anyway. It keeps.
+    delete t.trip
+    t.stopped = t.stopped?.filter((id) => id !== t.stop)
+    delete t.stop
+  }
+  f.rest = []
+  delete f.stop
+  return true
 }
 export function depart(g: Campaign, to: string, n = 0): Flight | undefined {
   const t = g.tale!, c = Object.hasOwn(worlds, to) && to !== t.at ? courses(t, to)[n] : undefined
   if (!free(t) || !c || cost(c) > t.fuel) return
-  return press(g, c.way, 0)
+  const f = plan(g, c.way, 0, due(g, cost(c)))
+  // A trip with raiders on it doesn't count, so whoever was going to stop you is still going to.
+  if (cost(c) > 1 && f.to === 1) t.hauls = (t.hauls ?? 0) + 1
+  pay(g, f, 0)
+  return f
 }
 // The rest of the way, once whoever stopped you has been dealt with.
 export function carryOn(g: Campaign): Flight | undefined {
+  const t = g.tale!, way = t.trip
+  if (!way || t.news) return
+  const f = plan(g, way, t.stop ? 0 : 0.5)
+  if (t.stop) f.quiet = true
+  delete t.trip
+  delete t.stop
+  pay(g, f, 0)
+  return f
+}
+// Or stay where they stopped you.
+export function stayPut(g: Campaign) {
   const t = g.tale!
-  if (t.trip && !t.news) return press(g, t.trip, 0.5)
+  if (!t.stop) return false
+  delete t.trip
+  delete t.stop
+  return true
 }
 // Running burns one more fuel, so there has to be one over once you've got there.
-export const canRun = (t: Tale) => !!t.trip && t.fuel > t.trip.length - 2
+export const canRun = (t: Tale) => !!t.trip && !t.stop && t.fuel > t.trip.length - 2
 export function slip(g: Campaign, how: string) {
   const t = g.tale!
-  if (!t.trip || t.news) return false
+  if (!t.trip || t.stop || t.news) return false
   if (how === 'pay' && g.credits >= toll) g.credits -= toll
   else if (how === 'run' && canRun(t)) {
     t.fuel--

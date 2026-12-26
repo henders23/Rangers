@@ -1,3 +1,4 @@
+import { validStop } from './stops.ts'
 import { scratch } from './shelf.ts'
 import { sharedVictory } from './crewStories.ts'
 import { settleWagons } from './wagons.ts'
@@ -79,6 +80,11 @@ export type Tale = {
   met: number
   // The rest of the way there, while somebody's stopped you on the first lane of it.
   trip?: string[]
+  // Which stop it was, if it wasn't raiders. Then the way starts from here.
+  stop?: string
+  // The ones that have happened, and how many long trips there have been.
+  stopped?: string[]
+  hauls?: number
   // What happened on the last trip, until it's been read. The numbers come first.
   news?: News
   report?: Report
@@ -154,7 +160,7 @@ export function validTale(t: Tale) {
     (t.more === undefined || (Array.isArray(t.more) && t.more.length <= 2 && t.more.every((i) => boarders(t).includes(i)))) &&
     Object.hasOwn(worlds, t.at) && count(t.fuel) && t.fuel <= tank && count(t.met) &&
     (t.trip === undefined || (Array.isArray(t.trip) && t.trip.length > 1 && t.trip[0] === t.at && t.trip.every((id) => Object.hasOwn(worlds, id)))) &&
-    validReport(t.report) &&
+    validStop(t) && validReport(t.report) &&
     (t.news === undefined || (typeof t.news.job === 'string' && typeof t.news.won === 'boolean' &&
       [t.news.pay, t.news.wages, t.news.prisoners, t.news.hull].every(count) &&
       Array.isArray(t.news.hurt) && t.news.hurt.every((i) => !!profiles[i])))
@@ -271,7 +277,7 @@ export function nextFight(t: Tale) {
   return t.step === 'table' ? c.first : t.step === 'breach' ? c.second : ''
 }
 export const canGo = (g: Campaign, id: string) => !g.tale!.news &&
-  (id === courier ? pursuing(g) : id === ambush ? !!g.tale!.trip : nextFight(g.tale!) === id ? g.tale!.step !== 'table' || chapters[g.tale!.mission].plans.includes(g.tale!.plan) : jobs(g).some((j) => j.id === id))
+  (id === courier ? pursuing(g) : id === ambush ? !!g.tale!.trip && !g.tale!.stop : nextFight(g.tale!) === id ? g.tale!.step !== 'table' || chapters[g.tale!.mission].plans.includes(g.tale!.plan) : jobs(g).some((j) => j.id === id))
 // What’s playing aboard: tense while there’s something to decide, easy once the job’s done.
 export const mood = (t: Tale) => t.step !== 'home' ? 'reckoning' : t.mission === last ? 'title' : 'bridge'
 // Leave for the next story mission. Whatever's still on the wall stays behind.

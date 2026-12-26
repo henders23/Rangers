@@ -176,8 +176,9 @@ import { wayOf } from './ways.ts'
 import { facing, views, magnifications } from './tacticalCamera.ts'
 import { aboard, coming, start as ashore, type Tab } from './aboard.ts'
 import { findShip, flying, helm } from './helm.ts'
-import { missionAt, worlds } from './starmap.ts'
-import { carryOn, depart, fitPart, goal, isHere, mend, refuel, slip, stock, tow, wear, type Flight } from './voyage.ts'
+import { gauge, missionAt, worlds } from './starmap.ts'
+import { arriveNow, carryOn, depart, fitPart, goal, isHere, mend, pay, putIn, refuel, slip, stayPut, stock, tow, wear, type Flight } from './voyage.ts'
+import { stops, strike } from './stops.ts'
 import { ringing, takeCall } from './briefs.ts'
 import { ambush, assign, canGo, comeHome, decide as settleBox, decks, fight, jobById, land, mood, newTale, party, pickTeam, plans as councilPlans, read as readComic, sail, sideJob, signOn, swap, taleKey, unread } from './tale.ts'
 import { talkers } from './mess.ts'
@@ -257,19 +258,35 @@ const shared = ['', 'settings', 'controls', 'light', 'contrast', 'cinema', 'warn
 function takeOff(flight: Flight | undefined) {
   if (!flight) return
   const saved = g, tale = g.tale!
-  if (!tale.trip) arrive(g)
   audio.play('door', { gain: 0.5, rate: 0.6 })
   place = { ...ashore(), tab: 'map', flight }
   save()
   render()
   const land = () => {
     if (g !== saved || place.flight !== flight) return
+    arriveNow(g, flight)
+    if (!tale.trip) arrive(g, flight.quiet)
+    save()
     place = { ...ashore(), tab: tale.trip ? 'map' : 'planet' }
-    if (tale.trip) audio.play('defeat', { gain: 0.35, rate: 1.4 })
+    if (tale.trip) audio.play(tale.stop ? 'door' : 'defeat', { gain: 0.35, rate: 1.4 })
     if (!stage) render()
   }
   if (prefs.still || matchMedia('(prefers-reduced-motion: reduce)').matches) land()
-  else flying(ui, flight, land)
+  else flying(ui, flight, land, {
+    pass: (lane) => {
+      if (g !== saved || place.flight !== flight) return
+      pay(g, flight, lane)
+      save()
+      const dial = ui.querySelector('.dials .cells12')
+      if (dial) dial.outerHTML = gauge(tale.fuel)
+    },
+    stop: (lane) => {
+      if (g !== saved || place.flight !== flight || !putIn(g, flight, lane)) return false
+      audio.play('door', { gain: 0.35, rate: 0.8 })
+      save()
+      return true
+    },
+  })
 }
 function orderAboard(id: string) {
   let [cmd, arg = ''] = id.split(':')
@@ -288,6 +305,19 @@ function orderAboard(id: string) {
   if (cmd === 't-fly') {
     const [to, n] = arg.split('-')
     takeOff(depart(g, to, Number(n)))
+    return true
+  }
+  if (cmd === 't-stop' && t.stop) {
+    if (arg === 'in') {
+      stayPut(g)
+      arrive(g, true)
+      place = { ...ashore(), tab: 'planet' }
+      save()
+      render()
+      return true
+    }
+    if (arg === 'on' ? stops[t.stop].held : !strike(g, Number(arg))) return true
+    takeOff(carryOn(g))
     return true
   }
   if (cmd === 't-meet') {

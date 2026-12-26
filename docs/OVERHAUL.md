@@ -625,3 +625,20 @@ The rules are in `src/skies.ts`, the drawing in `src/galaxy.ts`, and the camera 
 **Check.** `tests/fairness.test.ts`. On Coyote with an experienced crew, the walk is won 28 times in 40 and the stand 29 times in 40. Captain is still 24 in 24 for both, but the walk takes four or five rounds, not three.
 
 **Uncertain.** A crew who’ve never fought can’t win either on Coyote. That can’t happen in a real campaign, but somebody who’s lost most of their veterans will find it very hard.
+
+## Lane by lane
+
+**Problem.** A long trip was the same as a short one with more fuel. You picked a world, and everything between was scenery.
+
+**Change.** You can still go anywhere you’ve the fuel for, but the way there counts.
+
+- **A lane at a time.** Fuel goes a lane at a time, and the route runs along the bottom of the page as she flies it.
+- **Put in.** A button stops her at the next world, and you keep the fuel you haven’t used. It doesn’t get you past raiders who are already there.
+- **Stops.** One long trip in three has something in the middle of it: a tanker with too much fuel, a picket after your papers, a Krell captain who wants a race. There are eleven. Each happens once, and the buttons say what everything costs.
+- **Not too often.** Never on the first long trip, never twice running, and never on a trip with raiders. If somebody’s stopped you, nobody rings when you arrive.
+
+The rules are in `src/stops.ts` and `src/voyage.ts`. `/?stop=race` puts that one on the next long trip.
+
+**Check.** `tests/stops.test.ts` includes 750 trips on 30 campaigns, saved and reloaded on every lane. She never runs out of fuel half way. Tried in a browser on the galaxy and the flat chart, and with reduced motion.
+
+**Uncertain.** One in three is a guess. With reduced motion there’s no flight to watch, so there’s no button either, but you can still pick a nearer world or stay at a stop.
