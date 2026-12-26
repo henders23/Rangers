@@ -4,7 +4,7 @@ import { active, distance, living, result, type Tactical } from './tactics.ts'
 import { profiles } from './roster.ts'
 import { ink, type Frame } from './watch.ts'
 
-// Open ground with a gun over it, and two wagons that go up and down whether you're there or not.
+// Open ground with a gun over it, and wagons that go up and down whether you're there or not.
 // The panel, the marks on the ground, the shot and where everybody chooses to stand all read this one record.
 export type Rails = {
   // Row the rails run along, and first and last column, as the plan's drawn.

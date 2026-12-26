@@ -7,11 +7,12 @@ import { act, doorClosed, endTurn, moves, result, updateSight, type Tactical } f
 import { canBrake, couple, inLee, nextStop, raked, rakeDamage, rolling, wagonsText } from '../src/wagons.ts'
 import { codas } from '../src/finale.ts'
 import { setPieces } from '../src/operations.ts'
+import { fieldHeight, fieldWidth } from '../src/battlefield.ts'
 import { decodeCheckpoint } from '../src/save.ts'
 import { fieldOrders } from '../src/shipbook.ts'
 import { dice, sortie, walk } from './coyotes.ts'
 
-const id = 'tale-relay', at = (x: number, y: number) => y * 16 + x
+const id = 'tale-relay', at = (x: number, y: number) => y * fieldWidth + x
 function moonlet(mode: 'Story' | 'Captain' | 'Coyote' = 'Captain', seed = 3) {
   const g = newTale(seed, mode)
   const past = { choice: 'stayed', box: 'sold', truth: 'truth', ledger: 'leaked', pact: 'shared', wray: 'cleared', late: 'humans' }
@@ -21,7 +22,7 @@ function moonlet(mode: 'Story' | 'Captain' | 'Coyote' = 'Captain', seed = 3) {
 // Nobody else moves or fires. Rangers go where they're put.
 function calm(t: Tactical, ...spots: number[]) {
   t.wave = 0
-  for (const u of t.units) if (u.hostile) Object.assign(u, { range: 0, speed: 0, alert: false, pos: u.inbound ? u.pos : at(15, 4 + t.units.indexOf(u) % 4) })
+  for (const u of t.units) if (u.hostile) Object.assign(u, { range: 0, speed: 0, alert: false, pos: u.inbound ? u.pos : at(19, 4 + t.units.indexOf(u) % 4) })
   t.units.filter((u) => !u.hostile).forEach((u, i) => Object.assign(u, { hp: 90, max: 90, kit: undefined, pos: spots[i] ?? at(0, 1 + i) }))
   t.selected = 0
   updateSight(t)
@@ -31,7 +32,7 @@ const quiet = () => 0.99
 
 test('what’s marked is what gets hit, and nothing else', () => {
   const { t } = moonlet()
-  calm(t, at(2, 8), at(3, 9), at(3, 10), at(5, 8))
+  calm(t, at(2, 9), at(3, 10), at(3, 11), at(6, 9))
   const marked = squad(t).map((u) => raked(t, u.pos))
   assert.deepEqual(marked, [false, false, true, true])
   endTurn(t, quiet)
@@ -44,8 +45,8 @@ test('a rock covers one tile, a wagon covers two, and both ends of the ground ar
   const { t } = moonlet()
   calm(t)
   assert.ok(!raked(t, at(3, 5)) && raked(t, at(3, 6)), 'behind the rock at 3,4')
-  assert.ok(inLee(t, at(2, 8)) && inLee(t, at(2, 9)) && !inLee(t, at(2, 10)))
-  for (let y = 0; y < 12; y++) for (const x of [0, 1, 8, 9, 10, 15]) assert.ok(!raked(t, at(x, y)))
+  assert.ok(inLee(t, at(2, 9)) && inLee(t, at(2, 10)) && !inLee(t, at(2, 11)))
+  for (let y = 0; y < fieldHeight; y++) for (const x of [0, 1, 8, 9, 10, 19]) assert.ok(!raked(t, at(x, y)))
 })
 
 test('the wagons go up and down, and the panel’s next stop is where they stop', () => {
@@ -57,15 +58,15 @@ test('the wagons go up and down, and the panel’s next stop is where they stop'
     endTurn(t, quiet)
     assert.deepEqual(rolling(t), due)
     assert.ok(due.every((p) => t.cover.includes(p)))
-    assert.equal(t.cover.filter((p) => t.wagons!.track.includes(p)).length, 2, 'nothing left behind')
-    been.push(rolling(t)[0] % 16)
+    assert.equal(t.cover.filter((p) => t.wagons!.track.includes(p)).length, 3, 'nothing left behind')
+    been.push(rolling(t)[0] % fieldWidth)
   }
   assert.deepEqual(been, [4, 6, 4, 2, 4, 6, 4, 2, 4])
 })
 
 test('one action holds them for one turn, from behind or beside them', () => {
   const { t } = moonlet()
-  calm(t, at(0, 1), at(3, 9))
+  calm(t, at(0, 1), at(3, 10))
   assert.ok(!canBrake(t))
   t.selected = 1
   assert.ok(canBrake(t))
@@ -84,7 +85,7 @@ test('one action holds them for one turn, from behind or beside them', () => {
 test('they don’t run anybody over, whoever it is', () => {
   for (const down of [false, true]) {
     const { t } = moonlet()
-    calm(t, at(4, 7))
+    calm(t, at(5, 8))
     if (down) t.units[0].hp = 0
     const before = rolling(t)
     endTurn(t, quiet)
@@ -96,15 +97,15 @@ test('they don’t run anybody over, whoever it is', () => {
   }
 })
 
-test('break one and you’ve only got the other', () => {
+test('break one and you’ve only got the others', () => {
   const { t } = moonlet()
   calm(t)
-  t.cover = t.cover.filter((p) => p !== at(2, 7))
-  assert.deepEqual(rolling(t), [at(3, 7)])
-  assert.ok(raked(t, at(2, 8)))
+  t.cover = t.cover.filter((p) => p !== at(2, 8))
+  assert.deepEqual(rolling(t), [at(3, 8), at(4, 8)])
+  assert.ok(raked(t, at(2, 9)))
   endTurn(t, quiet)
-  assert.deepEqual(rolling(t), [at(5, 7)])
-  t.cover = t.cover.filter((p) => p !== at(5, 7))
+  assert.deepEqual(rolling(t), [at(5, 8), at(6, 8)])
+  t.cover = t.cover.filter((p) => p !== at(5, 8) && p !== at(6, 8))
   assert.match(wagonsText(t)!, /No wagons left/)
   assert.doesNotThrow(() => endTurn(t, quiet))
 })
@@ -131,15 +132,15 @@ test('neither way up strands anybody, wherever the wagons are', () => {
   for (let i = 0; i < 4; i++) {
     for (const goal of [t.recorder, t.objective]) {
       const far = walk(t, goal)
-      for (const y of [1, 4, 7, 10]) assert.ok(far.has(at(1, y)), 'from row ' + y)
-      assert.ok(far.has(at(8, 3)) && far.has(at(8, 8)), 'by either stairs')
+      for (const y of [1, 4, 8, 12]) assert.ok(far.has(at(1, y)), 'from row ' + y)
+      assert.ok(far.has(at(10, 4)) && far.has(at(10, 10)), 'by either stairs')
     }
     endTurn(t, quiet)
   }
   // And there's a wagon that goes past the second dial.
-  assert.ok(nextStop(t).length === 2)
+  assert.ok(nextStop(t).length === 3)
   const { rails } = setPieces.dials
-  assert.ok(couple(rails!).track.includes(at(6, 7)))
+  assert.ok(couple(rails!).track.includes(at(5, 8)))
 })
 
 test('waiting at the start is safe from the ship, and doesn’t finish anything', () => {
@@ -158,8 +159,8 @@ test('turned over, the gun’s on the other side', () => {
   const w = couple(setPieces.dials.rails!, true)
   t.cover = [...w.cells]
   t.wagons = w
-  assert.deepEqual(w.cells, [at(2, 4), at(3, 4)])
-  assert.ok(inLee(t, at(2, 3)) && inLee(t, at(2, 2)) && raked(t, at(2, 5)))
+  assert.deepEqual(w.cells, [at(2, 5), at(3, 5), at(4, 5)])
+  assert.ok(inLee(t, at(2, 4)) && inLee(t, at(2, 3)) && raked(t, at(2, 6)))
 })
 
 test('how you crossed gets remembered, that night and at the end', () => {

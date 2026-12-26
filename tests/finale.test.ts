@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { fieldWidth } from '../src/battlefield.ts'
 import { existsSync } from 'node:fs'
 import { ending } from '../src/act4.ts'
 import { distance, act, endTurn, promiseOrders, result, type Tactical } from '../src/tactics.ts'
@@ -59,7 +60,7 @@ test('the choice says who’s coming before you make it', () => {
 
 test('whoever you saved carries one each, and they come home', () => {
   const g = last({ crews: ['forge', 'hall'], promises: { '1:2': 'lift' } }), t = enter(g), pos = who(t, 0).pos
-  for (const i of [1, 2]) Object.assign(who(t, i), { hp: 0, pos: pos + (i === 1 ? 1 : 16) })
+  for (const i of [1, 2]) Object.assign(who(t, i), { hp: 0, pos: pos + (i === 1 ? 1 : fieldWidth) })
   t.selected = t.units.indexOf(who(t, 0))
   who(t, 0).ap = 3
   assert.match(fieldOrders(t), /data-act="carry:1"/)
@@ -120,8 +121,8 @@ test('in the last two rounds a promise reaches right across the room, even a sec
   const g = last({ promises: { '0:1': 'lift' } }), t = enter(g), [a, b] = [who(t, 0), who(t, 1)]
   for (const u of t.units) if (u.hostile) Object.assign(u, { hp: 0, inbound: false })
   drop(t, 0, 1)
-  a.pos = 1 + 1 * 16
-  b.pos = 9 * 16 + 6
+  a.pos = 1 + 1 * fieldWidth
+  b.pos = 9 * fieldWidth + 6
   t.meds = 0
   t.detail!.saved = { from: 1, to: 0, kind: 'lift' }
   t.round = stand - 2
@@ -152,7 +153,7 @@ test('two taps work from the far wall', () => {
   const t = enter(last({ promises: { '0:1': 'pass' } })), b = who(t, 1)
   t.round = stand
   t.selected = t.units.indexOf(who(t, 0))
-  b.pos = 9 * 16 + 6
+  b.pos = 9 * fieldWidth + 6
   b.ap = 0
   act(t, 'promise', 1)
   assert.equal(b.ap, 2)

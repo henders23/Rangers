@@ -300,7 +300,25 @@ All 40 Captain runs of `node scripts/continuity.ts 40` reached home, averaging 2
 - **Markings.** Where you can go is an outline with a faint tint. Ground under the ship's gun is one red area, and the shelter behind the wagons is outlined in white. The damage number shows on the tile you're pointing at. See `src/reach.ts`.
 - **Finish.** Lamps glow, and the colours lean towards the comic's, on the board and in the close-ups. See `src/finish.ts`. Laptop graphics leaves this out.
 - **Slow machines.** If frames run late, the game first drops to softer shadows and simpler edges, then to a slightly smaller picture.
-- **Bigger decks.** A deck can now be any size, set by its own plan. The furnace deck is the first, at 20 × 14 where the rest are 16 × 12. Everybody there moves two tiles further than usual, and the second team comes in round 5, not round 3, because it's a longer walk.
+- **Bigger decks.** A deck can now be any size, set by its own plan. The furnace deck was the first, at 20 × 14 where most are 16 × 12. Everybody there moves two tiles further than usual, and the second team comes in round 5, not round 3, because it's a longer walk.
 - **What we measured.** The Carriage Paid deck takes 55 draw calls and 359,000 triangles a frame. The old one took 29 and 352,000. The furnace deck takes 58 and 506,000. On the furnace deck and the slip, 50 runs each by the door and by the shaft: Story 100% and 100%, Captain 98% and 100%, Coyote 92% and 100%. All 60 continuity runs got home, averaging 2.4 retries before and after.
 - **Found on the way.** On the bigger furnace deck the first layout won 4% of Coyote runs by the door. The second team was arriving while the squad was still crossing. The wired coolant door also promised company "next round" and then waited for the second team. It keeps its word now.
-- **Not known.** The real frame rate. It has only run here without a graphics card. The simulated squad says nothing about whether a bigger deck is more fun. The other decks are still 16 × 12.
+- **Not known.** The real frame rate. It has only run here without a graphics card. The simulated squad says nothing about whether a bigger deck is more fun.
+
+### The late decks, bigger
+
+- **Change.** Five more decks are now 20 × 14: the city (Mission 8), the War-Hall (9), the moonlet (10), and the Harvester's heart and last room (12). Everybody moves one tile further than usual in the city, the hall and the heart, and two on the moonlet. The last room keeps ordinary movement, because nobody has to cross it.
+- **What moved with them.** The city's west stairs still fall, and the way round is now 35 steps where the short way was 21. The moonlet has three wagons on a longer rail, not two. The coolant room and the armoury are calls from new spots. A test checks that both can be reached whichever way up the deck is.
+- **What we measured.** 50 simulated runs per setting, for a squad that looks after itself and one that works together. Coyote, before (40 runs) and after:
+
+| Deck | Alone, before | Alone, after | Together, before | Together, after |
+| --- | --- | --- | --- | --- |
+| City | 100% | 100% | 100% | 100% |
+| War-Hall | 20% | 58% | 100% | 100% |
+| Moonlet | 93% | 100% | 93% | 100% |
+| Heart | 3% | 68% | 80% | 94% |
+| Last room | 55% | 70% | 63% | 90% |
+
+- **On the easier settings.** Story and Captain win 86% or more on all five, whichever way the squad plays.
+- **Found on the way.** A few tiles can swing the moonlet from 3% to 100%, so layouts were searched for, not drawn by eye. "Think of nothing" costs everybody a tile of movement, which hurts more on a longer deck. The first big heart won 26% of Coyote runs with it, down from 46%. The final one wins 96%.
+- **Not known.** These decks came out easier on Coyote than they were. That may be right for the end of the game, or it may be flat. Only somebody playing it can say.

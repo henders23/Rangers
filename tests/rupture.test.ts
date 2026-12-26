@@ -23,7 +23,7 @@ const quiet = (t: Tactical) => {
 function pull(t: Tactical) {
   quiet(t)
   const u = t.units[0]
-  u.pos = at(8, 10)
+  u.pos = at(8, 12)
   t.selected = 0
   act(t, 'secure')
   assert.equal(t.carrier, u.id)
@@ -60,8 +60,8 @@ test('waiting sets it off as well', () => {
 
 test('one action beside it holds it up for good, and only once it’s going', () => {
   const t = city()
-  const short = walk(t, t.exit).get(at(4, 8))
-  t.units[1].pos = at(4, 8)
+  const short = walk(t, t.exit).get(at(5, 9))
+  t.units[1].pos = at(5, 9)
   t.selected = 1
   assert.ok(!canShore(t), 'nothing to shore up yet')
   pull(t)
@@ -79,7 +79,7 @@ test('one action beside it holds it up for good, and only once it’s going', ()
     endTurn(t, () => 0.99)
   }
   assert.deepEqual(t.field!.gone, [])
-  assert.equal(walk(t, t.exit).get(at(4, 8)), short)
+  assert.equal(walk(t, t.exit).get(at(5, 9)), short)
 })
 
 test('whoever’s on it is thrown clear, and bracing yourself saves the bruises', () => {
@@ -89,10 +89,10 @@ test('whoever’s on it is thrown clear, and bracing yourself saves the bruises'
     endTurn(t, () => 0.99)
     quiet(t)
     const [, b, c] = t.units, foe = t.units.find((u) => u.hostile && u.hp)!
-    b.pos = at(4, 7)
-    c.pos = at(3, 7)
+    b.pos = at(5, 8)
+    c.pos = at(4, 8)
     c.guard = true
-    foe.pos = at(2, 6)
+    foe.pos = at(3, 7)
     const [hb, hc, hf] = [b.hp, c.hp, foe.hp]
     assert.deepEqual(collapse(t)!.on.map((u) => u.name).sort(), [b.name, c.name, foe.name].sort())
     endTurn(t, () => 0.99)
@@ -108,7 +108,7 @@ test('a carrier who goes down with the stairs leaves the key where it can be rea
   const u = pull(t)
   endTurn(t, () => 0.99)
   quiet(t)
-  u.pos = at(3, 7)
+  u.pos = at(4, 8)
   u.hp = 1
   u.devoted = false
   endTurn(t, () => 0.99)
@@ -123,7 +123,7 @@ test('a carrier who goes down with the stairs leaves the key where it can be rea
   endTurn(later, () => 0.99)
   quiet(later)
   later.carrier = -1
-  later.objective = at(2, 7)
+  later.objective = at(3, 8)
   endTurn(later, () => 0.99)
   assert.ok(walk(later, later.objective).has(later.exit))
 })
@@ -146,8 +146,8 @@ test('the way round is longer, always there, and leaves nobody cut off', () => {
     assert.ok(after.get(top)! >= before.get(top)! + 5)
     // You can see and shoot over the hole, but nobody can walk into it.
     for (const u of living(t, false)) assert.ok(moves(t, u).every((p) => !t.field!.gone.includes(p)))
-    const y = flipped ? 5 : 6
-    assert.ok(visible(t, at(1, y + (flipped ? 1 : -1)), at(4, y + (flipped ? 1 : -1))))
+    const y = flipped ? 6 : 7
+    assert.ok(visible(t, at(2, y + (flipped ? 1 : -1)), at(5, y + (flipped ? 1 : -1))))
   }
 })
 function pull2(t: Tactical) {

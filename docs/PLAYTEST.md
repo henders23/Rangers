@@ -179,3 +179,11 @@ For a repeat check, run `npm run duel` followed by `python scripts/check-duel.py
 4. Say which tiles you can walk on, and which you could hide behind, before you point at any.
 5. On the furnace deck, note whether the walk across felt like a journey or a wait.
 6. Name the place you're in from the picture alone. A warship, a station and a moonlet shouldn't look alike.
+
+### The bigger late decks
+
+1. In the city, leave the west stairs alone and carry the key the long way round. Say whether it was tense or only long.
+2. In the War-Hall, go for the armoury with one Ranger. Note whether you could tell it was reachable before you set off.
+3. On the moonlet, cross behind the wagons. Say how many there are, and which tiles they'll cover next.
+4. In the heart, play once with "Think of nothing" and once with "Walk in". Say whether they felt like different jobs.
+5. On Coyote, note any late deck you won without being worried.

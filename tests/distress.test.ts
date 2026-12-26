@@ -5,7 +5,8 @@ import { act, approach, canAid, canOpen, distance, doorClosed, moves, endTurn, h
 import { calling, canRefuse, hailTip, letter, readLetter } from '../src/distress.ts'
 import { decodeCheckpoint } from '../src/save.ts'
 import { fieldOrders, shipbook } from '../src/shipbook.ts'
-import { heightAt } from '../src/battlefield.ts'
+import { heightAt, installField } from '../src/battlefield.ts'
+import { walk } from './coyotes.ts'
 
 const id = 'tale-forge'
 function drum(mode: 'Story' | 'Captain' | 'Coyote' = 'Captain') {
@@ -291,4 +292,15 @@ test('a save from when there was only one call keeps its answer', () => {
   assert.ok(calling(land(decodeCheckpoint(JSON.stringify(g))!, id)))
   Object.assign(m, { hails: { toString: { how: 'safe', told: true } } })
   assert.equal(decodeCheckpoint(JSON.stringify(g)), undefined)
+})
+test('whoever’s calling is somewhere you can get to, whichever way up the deck is', () => {
+  for (const [g, job] of [[forge(), id], [drum(), hall]] as const) for (const flip of [0, 1]) {
+    const t = land(g, job), pos = t.side!.pos
+    t.field = undefined
+    t.landSeed = flip
+    installField(t, 'station')
+    assert.ok(!t.cover.includes(pos), job)
+    assert.ok(![t.objective, t.recorder, t.exit].includes(pos), job)
+    assert.ok(walk(t, t.exit).has(pos), job)
+  }
 })
