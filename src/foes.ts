@@ -1,3 +1,4 @@
+import { harmOf } from './watch.ts'
 import { knackNames } from './hands.ts'
 import { arsenal, onClock } from './duel/combat.ts'
 import { block, pierces, strength, volleyTime, heavyTime, type Battle, type Vessel } from './battle.ts'
@@ -29,7 +30,7 @@ export function guns(b: Battle, i: number): Gun[] {
   const e = b.enemies[i], secs = (n: number) => Math.round(onClock((b.paired ? 0.88 : 1) * n))
   const main = arsenal[i % 2 ? 1 : 0].name
   // Only the ship Kestrel 9's fighting has time for anything clever.
-  const tricks = b.watchPlan && b.watchPlan.mode !== 'Story' && !b.flee ? moves[faction(e)] : [], harm = b.watchPlan?.mode === 'Coyote' ? 7 : 5
+  const tricks = b.watchPlan && b.watchPlan.mode !== 'Story' && !b.flee ? moves[faction(e)] : [], harm = b.watchPlan ? harmOf(b.watchPlan) : 5
   return [
     { name: main, does: strength(b, e, false) * block + ' damage, about every ' + secs(volleyTime * (e.model === 'raider' ? 0.8 : 1)) + ' seconds' },
     { name: 'Heavy salvo', does: strength(b, e, true) * block + ' damage' + (pierces(b, e) ? ', straight through shields' : '') + '. Takes ' + secs(heavyTime + (b.knacks.includes('slow') ? 2 : 0)) + ' seconds to load. Dodge it' },

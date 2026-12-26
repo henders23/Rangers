@@ -161,7 +161,7 @@ export function dispatchWatch(m: Manifest, mission: number, id: string, resolved
 }
 export type Watch = ReturnType<typeof dispatchWatch>
 // The worst any of them can do to you in one go.
-const harmOf = (mode: Mode) => (mode === 'Coyote' ? 7 : 5)
+export const harmOf = (w: { mode: Mode; mission: number }) => (w.mode !== 'Coyote' ? 5 : w.mission < 6 ? 6 : 7)
 // What this ship's going to try next. Every side has two of these, and takes them in turn.
 export const pattern = (b: Battle) => moves[faction(b.enemies[b.index])][b.watchPlan!.pulse % 2]
 export function threatText(b: Battle) {
@@ -234,16 +234,17 @@ export function bridgeTick(b: Battle, dt: number) {
       w.veil = false
       report(w, 'Ghost drive · evaded')
     } else {
-      k.run(b, b.enemies[b.index], harmOf(w.mode))
+      k.run(b, b.enemies[b.index], harmOf(w))
       report(w, k.name + ' · ' + effect(b))
     }
   }
-  w.remaining = w.mode === 'Coyote' ? 10 : 14
+  // On Coyote there's less time between them, once your crew have learned enough to keep up.
+  w.remaining = w.mode !== 'Coyote' ? 14 : w.mission < 6 ? 13 : 10
   w.target = -1
   w.blocked = false
   w.pulse++
 }
-export const effect = (b: Battle) => pattern(b).text(harmOf(b.watchPlan!.mode))
+export const effect = (b: Battle) => pattern(b).text(harmOf(b.watchPlan!))
 export function captain(b: Battle, order: string) {
   const w = b.watchPlan,
     d = b.battery?.d

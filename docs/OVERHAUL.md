@@ -563,3 +563,30 @@ Enemies tried to flank somebody in about 1 fight in 5. In fights against people,
 Each was also tried alone on six hard fights. “Got a spare” was far too strong, and “Only a graze” and “Shut the doors” too weak, so all three were changed.
 
 **Uncertain.** Not picking anything now makes the late ship fights harder than they were. The simulated captain always dodges in time, so it can’t say which choices suit a person. On Coyote it wins the blockade only 5 times in 12, up from 2. The bread run got harder: 8 in 12, from 12.
+
+## The hardest Coyote fights
+
+**Problem.** Measurements said nine squad jobs couldn’t be won on Coyote, the hall, the carrier and the shift among them. The measurements were wrong. They sent a crew with no experience into every job, whatever mission it belonged to.
+
+**Change.**
+
+- **The test.** The simulated crew now has the experience and upgrades four people would have by that mission. In ship fights it goes for the engines when the job is to get past, and parks in front of whoever it’s guarding.
+- **The drummer.** The hall was lost when the clock ran out, even with the drummer already on their knees. Now the clock stops when the drumming does, on every difficulty.
+- **Early ship fights.** Missions 3 to 5 were harder than Missions 10 to 12. Enemy hulls now start growing after Mission 4, not Mission 2, by 5 in 100 a mission on Captain and 10 on Coyote. On Coyote, special attacks in Missions 1 to 5 come less often and take 30 hull, not 35.
+- **Two squad jobs.** On Coyote, the depot’s second team comes a round later and aims worse. The lift’s comes a round later and hits for 1 less.
+
+**Check.** `tests/fairness.test.ts`. On Coyote, 12 or 24 goes at each:
+
+| | Before | Now |
+| --- | --- | --- |
+| The fine | 5 in 12 | 8 in 12 |
+| The blockade | 5 in 12 | 10 in 12 |
+| The chase | 6 in 12 | 9 in 12 |
+| The convoy | 7 in 12 | 7 in 12 |
+| The hall | 10 in 12 | 24 in 24 |
+| The depot | 6 in 12 | 19 in 24 |
+| The lift | 6 in 12 | 15 in 24 |
+
+All 21 ship fights together went from 220 to 230 in 252 on Coyote, and from 238 to 244 on Captain.
+
+**Uncertain.** The squad totals in earlier sections came from the raw crew, so they’re only good for comparing with each other. With a proper crew the last squad missions look too easy on Coyote: the heart and the stand are won 12 times in 12.

@@ -92,6 +92,8 @@ export function spare(t: Tactical, v: Unit) {
   surrender(t, v)
   v.loose = 0
   t.task!.got ||= t.round
+  // That's the drumming stopped, so there's nothing left to be late for.
+  t.limit = 0
 }
 
 export const near = 2

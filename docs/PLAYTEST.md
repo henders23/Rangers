@@ -270,3 +270,9 @@ Give this to somebody who hasn't played.
 - In `?fight=tale-docks`, fire a rifle and use suppression. Compare a body hit, a hit on armour, breaking cover and a clean miss. Repeat with the camera set to Off and Every shot. Check the direction of shots and where the brass lands. Enemy reloads should never speak in a crew voice.
 - On `?fight=tale-heart`, listen through a full 16-second loop for a join in the glass sounds. Compare with the loss of gravity. Check a crew call remains intelligible in vacuum.
 - Set effects and music to zero. Background sound should continue, including distant incidents. Reverse the sliders to isolate effects. Switch sound off during an explosion to check the reverb stops. Switch Laptop mode on and back off in the same room to check the reflections return.
+
+## The hardest Coyote fights
+
+1. On Coyote, play the blockade in Mission 4 and the convoy in Mission 5. Hard, or unfair?
+2. In the War-Hall, get the drummer on their knees and then take your time. Did the clock go away?
+3. Play the last two squad missions on Coyote with the crew you’ve brought. Say if they were too easy.

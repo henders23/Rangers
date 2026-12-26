@@ -387,9 +387,9 @@ export function fight(g: Campaign, id: string): Battle {
     e.shield = e.cap = Math.max(e.cap, coils)
     e.bite = 1
   }
-  // Your crew get better at this, so the people you meet on Captain and Coyote do too.
-  const keen = g.tale!.watch?.mode === 'Coyote' ? 0.09 : g.tale!.watch?.mode === 'Captain' ? 0.04 : 0
-  const more = 1 + keen * Math.min(8, Math.max(0, g.tale!.mission - 2))
+  // Your crew get better at this, so the people you meet on Captain and Coyote do too. Not until they've had a chance to.
+  const keen = g.tale!.watch?.mode === 'Coyote' ? 0.1 : g.tale!.watch?.mode === 'Captain' ? 0.05 : 0
+  const more = 1 + keen * Math.max(0, g.tale!.mission - 4)
   for (const e of b.enemies) {
     const hurt = e.max - e.hp
     e.max = Math.round(e.max * more)
@@ -481,6 +481,9 @@ export const edges: Record<string, Partial<Record<Mode, Edge>>> = {
   'tale-hall': { Captain: { power: 1, boss: 2 }, Coyote: { power: 1, boss: 1 } },
   'tale-heart': { Captain: { early: 1, boss: 3 }, Coyote: { sooner: 1, early: 1, power: 1, boss: 5 } },
   'tale-stand': { Coyote: { early: 1, power: 1 } },
+  // Two that were harder than anything round them.
+  'tale-stock': { Coyote: { early: -1, aim: -6 } },
+  'tale-lift': { Coyote: { early: -1, power: -1 } },
 }
 // Half of them are the other way up from one campaign to the next. Not the first one, and not where somebody's
 // waiting behind a particular door.
