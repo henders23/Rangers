@@ -813,14 +813,14 @@ test('organic surrenders, universal adjacent dressings, Husk shatter, synergies,
   assert.equal(land(g2, 'tale-docks').wise, 'grenade')
 })
 
-test('the late missions close in: company sooner on Captain, and less time and harder hits on Coyote', () => {
+test('the late missions close in: company sooner on Captain, and harder hits on Coyote', () => {
   const at = (mode: 'Captain' | 'Coyote', mission: number) => {
     const g = newTale(3, mode)
     Object.assign(g.tale!, { mission, choice: 'stayed', truth: 'truth', ledger: 'leaked', pact: 'shared', wray: 'cleared', late: 'humans' })
     return g
   }
   const [heart, hard] = (['Captain', 'Coyote'] as const).map((m) => land(at(m, 12), 'tale-heart'))
-  assert.deepEqual([hard.limit, hard.wave], [heart.limit - 1, heart.wave])
+  assert.deepEqual([hard.limit, hard.wave], [heart.limit, heart.wave])
   assert.ok(dangers(hard).some((s) => s.includes('round ' + hard.wave)) && dangers(hard).some((s) => s.includes('after round ' + hard.limit)), 'and the plan says so')
   // From the Ring-City on, Captain gets some of it too. Story doesn't.
   for (const [mission, id] of [[8, 'tale-city'], [9, 'tale-hall'], [12, 'tale-heart']] as const) {
@@ -836,7 +836,7 @@ test('the late missions close in: company sooner on Captain, and less time and h
   const [stood, harder] = (['Captain', 'Coyote'] as const).map((m) => land(at(m, 12), 'tale-stand'))
   assert.equal(harder.wave, stood.wave - 1)
   const hits = (t: typeof stood) => t.units.filter((u) => u.hostile).map((u) => u.power)
-  assert.deepEqual(hits(harder), hits(stood).map((p) => p + 1))
+  assert.deepEqual(hits(harder), hits(stood).map((p) => p + 2))
   const bites = (mode: 'Captain' | 'Coyote', plan: string) => {
     const g = at(mode, 11)
     g.tale!.plan = plan

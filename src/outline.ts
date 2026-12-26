@@ -49,7 +49,8 @@ export const tracker = (t: Tactical) => {
 export function dangers(t: Tactical): string[] {
   const plan = deckPlan(t), late = t.units.filter((u) => u.inbound).length
   return [
-    t.holding ? 'Whoever goes down gets up again. Last until round ' + t.fuse + '.' : '',
+    t.holding ? (t.rise > 3 ? 'Whoever goes down gets up again, ' + (t.rise > 4 ? 'five' : 'four') + ' at a time. Last' : 'Whoever goes down gets up again. Last') + ' until round ' + t.fuse + '.' : '',
+    t.hosts ? 'It’s not only in one of them. Break the guard it’s in and it moves to another, ' + (t.hosts > 1 ? 'twice' : 'once') + '.' : '',
     late && t.wave ? late + ' more turn up, from round ' + t.wave + '.' : '',
     t.limit ? (plan?.leaves ?? 'It’s over') + ' after round ' + t.limit + '.' : '',
     furnace(t) ? 'The furnace burns the stripes every round. They move.' : '',

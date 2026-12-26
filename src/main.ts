@@ -830,7 +830,7 @@ function redraw() {
     ui.querySelector('.aboard')?.scrollTo(0, top)
     if (g.tale.report?.kind === 'ship') fillShips(ui, prefs.light)
     if (turned) ui.querySelector('.aboard')?.classList.add('turned')
-    helm(ui)
+    helm(ui, prefs.light)
     return
   }
 }

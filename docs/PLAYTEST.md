@@ -276,3 +276,16 @@ Give this to somebody who hasn't played.
 1. On Coyote, play the blockade in Mission 4 and the convoy in Mission 5. Hard, or unfair?
 2. In the War-Hall, get the drummer on their knees and then take your time. Did the clock go away?
 3. Play the last two squad missions on Coyote with the crew you’ve brought. Say if they were too easy.
+
+## The galaxy
+
+1. Open the map. Is it smooth? Try it on High and on Laptop, and say which computer you’re using.
+2. Drag, zoom, and right-drag to turn. Did you ever get lost, or lose Kestrel 9?
+3. Press a few worlds, then go back. Is the flight in too slow by the tenth time?
+4. Fly somewhere several lanes away. Then do it again and skip it.
+5. Look at it again at Mission 7, 10 and 12. Did you notice the stars going out?
+
+## The last two squad missions
+
+1. `/?fight=tale-heart` on Coyote. Was it clear what had happened when the caretaker moved?
+2. `/?fight=tale-stand` on Coyote. Hard, or hopeless?

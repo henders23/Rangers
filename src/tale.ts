@@ -475,12 +475,13 @@ export function fight(g: Campaign, id: string): Battle {
 }
 export const decks: Record<string, StoryPlan> = { 'tale-hull': 'breach', 'tale-scrap': 'scrap', 'tale-ward': 'ward', 'tale-haul': 'haul', ...storyDecks, [courier]: 'courier' }
 // The end of the story doesn't ease off. The plan page counts the shorter clock and the earlier second team.
-type Edge = { sooner?: number; early?: number; power?: number; health?: number; aim?: number; boss?: number }
+type Edge = { sooner?: number; early?: number; power?: number; health?: number; aim?: number; boss?: number; hosts?: number; rise?: number; guns?: number }
 export const edges: Record<string, Partial<Record<Mode, Edge>>> = {
   'tale-city': { Captain: { early: 2, aim: 4 }, Coyote: { early: 2, aim: 4 } },
   'tale-hall': { Captain: { power: 1, boss: 2 }, Coyote: { power: 1, boss: 1 } },
-  'tale-heart': { Captain: { early: 1, boss: 3 }, Coyote: { sooner: 1, early: 1, power: 1, boss: 5 } },
-  'tale-stand': { Coyote: { early: 1, power: 1 } },
+  // It’s in more than one of them, so there’s as long as anybody else gets to find them all.
+  'tale-heart': { Captain: { early: 1, boss: 3, hosts: 1 }, Coyote: { early: 1, power: 2, aim: 10, health: 1, boss: 5, hosts: 2, guns: 3 } },
+  'tale-stand': { Coyote: { early: 1, power: 2, aim: 10, rise: 2, guns: 1 } },
   // Two that were harder than anything round them.
   'tale-stock': { Coyote: { early: -1, aim: -6 } },
   'tale-lift': { Coyote: { early: -1, power: -1 } },
@@ -640,6 +641,10 @@ export function land(g: Campaign, id: string, going = party(g, id), way = 0): Ta
     const edge = edges[id]?.[watch.mode]
     if (edge) {
       t.limit -= edge.sooner ?? 0
+      t.hosts += edge.hosts ?? 0
+      t.rise += edge.rise ?? 0
+      // Less of what the ship fires gets in through that much hull.
+      if (t.detail) t.detail.reserve = Math.max(0, t.detail.reserve - (edge.guns ?? 0))
       // A wave of nought means nobody's coming. The plans can bring it forward too, so stop short of that.
       if (t.wave) t.wave = Math.max(2, t.wave - (edge.early ?? 0))
       for (const e of foes) {

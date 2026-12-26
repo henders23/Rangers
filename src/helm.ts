@@ -1,5 +1,6 @@
 import { berth, high, wide, worlds } from './starmap.ts'
 import type { Flight } from './voyage.ts'
+import { deep, deepFind, deepFlight } from './orbit.ts'
 
 // Moving the chart about: drag it, turn the wheel, or press the small one. It stays where you left it
 // between pages, and goes along with the ship when she's flying.
@@ -28,8 +29,8 @@ function put() {
   // Names, flags and the ship shrink less than the planets, so they can still be read.
   sky.style.setProperty('--t', String(zoom < 1 ? Math.min(1 / zoom, 2.1) : 1))
   frame.classList.toggle('whole', zoom < furthest() * 1.08)
-  const seen = frame.querySelector('.seen')!, box = { x: Math.max(0, x / k), y: Math.max(0, y / k), width: Math.min(wide, frame.clientWidth / k), height: Math.min(high, frame.clientHeight / k) }
-  for (const [name, n] of Object.entries(box)) seen.setAttribute(name, String(n))
+  const box = { x: Math.max(0, x / k), y: Math.max(0, y / k), width: Math.min(wide, frame.clientWidth / k), height: Math.min(high, frame.clientHeight / k) }
+  frame.querySelector('.seen')!.setAttribute('d', `M${box.x} ${box.y}h${box.width}v${box.height}h${-box.width}z`)
 }
 function towards(px: number, py: number, how: number) {
   const k = scale(), to = [inside(px * k - frame.clientWidth / 2, frame.clientWidth, wide * k), inside(py * k - frame.clientHeight / 2, frame.clientHeight, high * k)]
@@ -70,15 +71,21 @@ function zoomBy(by: number, mx: number, my: number) {
   go()
 }
 export function findShip(ui: HTMLElement) {
+  if (deepFind()) return
   const at = ui.querySelector<HTMLElement>('.sky')?.dataset.home
   if (at) glide(worlds[at].x, worlds[at].y)
 }
 
 // Called every time a page is drawn. Without a chart on it there's nothing to do.
-export function helm(ui: HTMLElement) {
-  const next = ui.querySelector<HTMLElement>('.sky')
+export function helm(ui: HTMLElement, laptop = false) {
   stop()
   held = undefined
+  // The real thing if the machine's up to it, or the flat chart if it isn't.
+  if (deep(ui, laptop, () => helm(ui, laptop))) {
+    sky = undefined
+    return
+  }
+  const next = ui.querySelector<HTMLElement>('.sky')
   sky = next ?? undefined
   if (!sky) return
   frame = sky.parentElement!
@@ -151,6 +158,7 @@ addEventListener('keydown', (e) => {
 
 // Fly her a lane at a time, with the chart keeping up. She's seen from above, so she just turns to face the way she's going.
 export function flying(ui: HTMLElement, { way, from, to }: Flight, done: () => void) {
+  if (deepFlight(ui, { way, from, to }, done)) return
   const ship = ui.querySelector<HTMLElement>('.kestrel')
   if (!ship || way.length < 2) return done()
   ui.querySelector<HTMLElement>('.aboard')!.inert = true

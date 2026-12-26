@@ -406,3 +406,82 @@
 .planetside > .answers > button:first-child + p {
   margin: 0;
 }
+
+/* The real galaxy. orbit.ts puts the names and buttons where the worlds are, and the flat chart's pictures stay out of it. */
+.deep-space {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.7s;
+}
+.deep.ready > .deep-space {
+  opacity: 1;
+}
+.deep.ready > :is(.space, img),
+.deep :is(.ways, .planet > img) {
+  visibility: hidden;
+}
+.deep .kestrel img {
+  display: none;
+}
+.deep.chart {
+  background: #02030a;
+}
+.deep > .sky {
+  width: 100% !important;
+  height: 100% !important;
+  transform: none;
+  isolation: isolate;
+}
+.deep :is(.planet, .warn, .kestrel) {
+  left: 0 !important;
+  top: 0 !important;
+}
+.deep .planet {
+  will-change: transform;
+}
+.deep .planet:is(.tale, .side)::before {
+  inset: calc(-9px * var(--t));
+  border-width: calc(3px * var(--t));
+  box-shadow: 0 0 calc(18px * var(--t)) var(--flag), inset 0 0 calc(14px * var(--t)) var(--flag);
+}
+.deep .planet:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 6px;
+}
+.deep .planet .tags,
+.deep .planet .flags {
+  transition: opacity 0.18s;
+}
+.deep .planet.lost:not(:focus-visible) {
+  opacity: 0;
+  pointer-events: none;
+}
+.deep .planet.hush .tags {
+  opacity: 0;
+}
+.deep .kestrel {
+  z-index: 500;
+  margin: 0;
+}
+.aboard .deep .kestrel b {
+  top: auto;
+  right: calc(6px * var(--t));
+  bottom: calc(16px * var(--t));
+  font-size: calc(16px * var(--t));
+}
+.deep.under-way :is(.small, .find, .warn, .flags),
+.deep.under-way .kestrel b {
+  display: none;
+}
+.deep.under-way .planet:is(.tale, .side)::before {
+  opacity: 0;
+}
+.place.deep {
+  cursor: grab;
+}
+.place.deep.held {
+  cursor: grabbing;
+}

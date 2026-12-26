@@ -590,3 +590,38 @@ Each was also tried alone on six hard fights. “Got a spare” was far too stro
 All 21 ship fights together went from 220 to 230 in 252 on Coyote, and from 238 to 244 on Captain.
 
 **Uncertain.** The squad totals in earlier sections came from the raw crew, so they’re only good for comparing with each other. With a proper crew the last squad missions look too easy on Coyote: the heart and the stand are won 12 times in 12.
+
+## The galaxy
+
+**Problem.** The map was a flat painted chart. It worked, but it was the dullest screen in the game, and you see it between every job.
+
+**Change.** It’s a real galaxy now.
+
+- **The galaxy.** Ninety thousand stars in a turning spiral, with gas, dust and a bright core. The first time you open the map you see all of it, then drop down to Kestrel 9.
+- **The worlds.** All 26 are real, turning and lit from one side, in the colours of the painted ones. Halfway has weather and city lights, and burns once it’s lost. The Shattered Reach is half missing. The Star-Forge has its shipyard round it, and the Citadel-Drift its dozen fortresses.
+- **Going somewhere.** Press a world and you fly to it before its page opens. Worlds without a painting of their own have the real thing on the page. Kestrel 9 flies her route with the camera behind her. Any key or press skips it.
+- **Traffic.** Freighters use the safe lanes and raiders patrol the red ones.
+- **The Harvester.** From Mission 7 the stars start going out near the edge, and the hole grows with each mission.
+- **What stayed.** The names, flags, warnings, fuel costs, small map and keyboard all work as they did. Right-drag turns the view.
+
+**Keeping it light.** The sky, gas and every world’s surface are painted once, a piece at a time, while you’re reading another page. Laptop graphics use fewer stars, one sheet of gas and smaller pictures. If frames are slow it draws fewer pixels. If that isn’t enough, or there’s no 3D, you get the flat chart back. Reduced motion shows still pictures.
+
+The rules are in `src/skies.ts`, the drawing in `src/galaxy.ts`, and the camera and labels in `src/orbit.ts`. `/?map=3d` stops it switching to the flat chart by itself.
+
+**Check.** `tests/skies.test.ts`: every world has a look, none of them touch, and no route goes through one. Tried in a browser with a mouse, a keyboard, reduced motion, Laptop graphics, no 3D and a very slow machine, and in the single-file game.
+
+**Uncertain.** There’s no graphics card here, so nobody’s measured how fast it runs on one.
+
+## The last two squad missions
+
+**Problem.** With an experienced crew, the walk to the heart and the last stand were won 30 times in 30 on Coyote. The walk was over in three rounds, because the job ended as soon as somebody shot the caretaker.
+
+**Change.**
+
+- **The caretaker.** Break the guard it’s in and it moves to the one furthest away. Once on Captain, twice on Coyote, never on Story. The plan page says so.
+- **The walk, on Coyote.** Glass guards hit harder and aim better, and only one volley from the ship gets through, not four. You get a round longer than before.
+- **The last stand, on Coyote.** Five guards get up at a time, not three. They hit harder and aim better, and you’ve one volley fewer.
+
+**Check.** `tests/fairness.test.ts`. On Coyote with an experienced crew, the walk is won 28 times in 40 and the stand 29 times in 40. Captain is still 24 in 24 for both, but the walk takes four or five rounds, not three.
+
+**Uncertain.** A crew who’ve never fought can’t win either on Coyote. That can’t happen in a real campaign, but somebody who’s lost most of their veterans will find it very hard.

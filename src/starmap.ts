@@ -100,7 +100,7 @@ export function starmap(g: Campaign, flight: Flight | undefined, { btn, image }:
   }).join('')
   const warnings = open.filter(([a, b]) => risky(t, a, b)).map(([a, b]) => {
     const p = edge(a, b), q = edge(b, a)
-    return `<span class="warn" title="Raiders on this lane" style="left:${(p[0] + q[0]) / 2}px;top:${(p[1] + q[1]) / 2}px"><b>!</b></span>`
+    return `<span class="warn" data-between="${a} ${b}" title="Raiders on this lane" style="left:${(p[0] + q[0]) / 2}px;top:${(p[1] + q[1]) / 2}px"><b>!</b></span>`
   }).join('')
   const planets = known.map((id) => {
     const w = worlds[id], sides = workAt(g, id), story = goal(t) === id, way = free(t) && id !== t.at ? courses(t, id)[0] : undefined
@@ -112,9 +112,9 @@ export function starmap(g: Campaign, flight: Flight | undefined, { btn, image }:
   const dots = known.map((id) => `<circle cx="${worlds[id].x}" cy="${worlds[id].y}" r="${goal(t) === id || workAt(g, id).length ? 66 : 34}" class="${goal(t) === id ? 'tale' : workAt(g, id).length ? 'side' : ''}"/>`).join('')
   const [x, y] = berth(here)
   return `<h1 class="unseen">Map</h1><section class="chart">${image('starmap', 'space')}
-    <div class="sky" data-home="${here}" style="width:${wide}px;height:${high}px"><svg class="ways" viewBox="0 0 ${wide} ${high}" aria-hidden="true">${lines}</svg>${warnings}${planets}
+    <div class="sky" data-home="${here}" data-mission="${Math.max(t.mission, ahead(t))}" style="width:${wide}px;height:${high}px"><svg class="ways" viewBox="0 0 ${wide} ${high}" aria-hidden="true">${lines}</svg>${warnings}${planets}
       <div class="kestrel" role="img" aria-label="Kestrel 9 is at ${worlds[here].name}" style="left:${x}px;top:${y}px">${image('kestrel-above')}<b>Kestrel 9</b></div></div>
-    <svg class="small" viewBox="0 0 ${wide} ${high}" role="img" aria-label="The whole map. Press to move there."><g>${open.map(([a, b]) => `<line x1="${worlds[a].x}" y1="${worlds[a].y}" x2="${worlds[b].x}" y2="${worlds[b].y}"/>`).join('')}</g>${dots}<path class="us" transform="translate(${worlds[here].x} ${worlds[here].y})" d="M0-150 120 120 0 60-120 120Z"/><rect class="seen" width="10" height="10"/></svg>
+    <svg class="small" viewBox="0 0 ${wide} ${high}" role="img" aria-label="The whole map. Press to move there."><g>${open.map(([a, b]) => `<line x1="${worlds[a].x}" y1="${worlds[a].y}" x2="${worlds[b].x}" y2="${worlds[b].y}"/>`).join('')}</g>${dots}<path class="us" transform="translate(${worlds[here].x} ${worlds[here].y})" d="M0-150 120 120 0 60-120 120Z"/><path class="seen"/></svg>
     ${btn('t-find', 'Find Kestrel 9', 'plain find')}</section>`
 }
 
@@ -137,7 +137,7 @@ export function planet(g: Campaign, id: string, { btn, image, mug, price, trick,
   const shops = t.step === 'home' || !here ? counters(g, id, here, { btn, image, price }) : ''
   const pump = p ? undefined : nearestFuel(t, id)
   const about = `<section class="sheeted about"><p>${gone ? 'It was the neutral port. Nine thousand people lived here. There’s nothing left to dock at.' : w.about}</p>${facts([['Lives here', gone ? 'Nobody' : w.folk], ['Sells', p ? p.sells + (p.sells.endsWith('uel') ? '' : ', and fuel') : 'Nothing'], ...(pump ? [['Nearest fuel', `${worlds[pump.way.at(-1)!].name}, ${lanes(cost(pump))} away`] as [string, string]] : [])])}</section>`
-  return `<section class="shot place${gone ? ' ruined' : ''}">${gone ? image('halfway-gone') : w.art ? image(w.art) : image('starmap') + image('world-' + id, 'globe')}<h1 class="head">${w.name}</h1>${here ? '<b class="tagged">Kestrel 9 is here</b>' : ''}</section>
+  return `<section class="shot place${gone ? ' ruined' : ''}"${gone || w.art ? '' : ` data-world="${id}"`}>${gone ? image('halfway-gone') : w.art ? image(w.art) : image('starmap') + image('world-' + id, 'globe')}<h1 class="head">${w.name}</h1>${here ? '<b class="tagged">Kestrel 9 is here</b>' : ''}</section>
     <div class="counters">${about}${story}${rest}${none}${shops}</div>
     <div class="answers">${btn('t-tab:map', 'Back', 'plain')}${passage(t, g, id, btn)}</div>`
 }

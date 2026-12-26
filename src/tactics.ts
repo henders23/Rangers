@@ -216,6 +216,9 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
     fuse: 0,
     // Nothing to do but last. Whatever goes down on the other side gets up again.
     holding: false,
+    // How many of them get up at once, and how many more bodies the caretaker's got to go to.
+    rise: 3,
+    hosts: 0,
     // The last round this can still be done in. Zero when nobody's counting.
     limit: 0,
     // Which story deck this is, and the other job that's going on there.
@@ -923,6 +926,20 @@ export function chance(t: Tactical, u: Unit, v: Unit) {
   // Point blank is the only certainty.
   return Math.min(d > 1 ? 95 : 100, Math.max(15, factors(t, u, v).reduce((sum, [, n]) => sum + n, 0)))
 }
+// The caretaker isn't any one of them. Break the one it's in and it goes to whichever's furthest off, if there's one left.
+function moveIn(t: Tactical, from: Unit) {
+  const guards = t.units.filter((e) => e !== from && e.hostile && e.husk && !e.leader && !e.yielded)
+  const next = guards.filter((e) => e.hp).sort((a, b) => distance(b.pos, from.pos, t.field) - distance(a.pos, from.pos, t.field) || a.pos - b.pos)[0] ?? guards.find((e) => e.inbound)
+  if (!next) return
+  t.hosts--
+  const name = next.name
+  Object.assign(next, { leader: true, alert: true, suppressed: false, name: from.name })
+  next.max += 4
+  if (next.hp) next.hp = Math.min(next.max, next.hp + 4)
+  next.intel = 'The caretaker’s in this one now. ' + (t.hosts ? 'It can move once more.' : 'It’s got nowhere else to go.')
+  Object.assign(from, { leader: false, name })
+  t.stop = 'That wasn’t all of it. It’s in another one'
+}
 function injure(t: Tactical, u: Unit, v: Unit, damage: number) {
   v.hp = Math.max(0, v.hp - soak(v, damage))
   v.wounds++
@@ -961,6 +978,7 @@ function injure(t: Tactical, u: Unit, v: Unit, damage: number) {
         label: 'Black glass', victims, down: victims.filter(i => !t.units[i].hp) })
     }
   }
+  if (v.hostile && v.leader && t.hosts > 0) moveIn(t, v)
   if (v.yielded && !u.hostile) {
     // It works once. After that they know what kneeling gets them.
     if (!t.executed++) t.dismay += horror
@@ -1861,7 +1879,7 @@ export function endTurn(t: Tactical, random = Math.random) {
     }
     if (t.holding && d?.round!==t.round) {
       const down = t.units.filter((v) => v.hostile && !v.hp && !v.inbound && !t.units.some((u) => u !== v && u.hp && u.pos === v.pos))
-      for (const v of down.slice(0, 3)) {
+      for (const v of down.slice(0, t.rise ?? 3)) {
         v.hp = v.max
         v.alert = true
         v.arrived = t.round + 1
