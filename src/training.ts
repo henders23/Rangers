@@ -29,12 +29,23 @@ export const talents = {
   targeting: ['Targeting', '+12 aim'],
   guardian: ['Guardian', '+1 overwatch shot'],
   repair: ['Regeneration', 'Recover 1 HP each round'],
+  grit: ['Too stubborn', 'Once a job, a killing hit leaves 1 HP'],
+  sharp: ['Dead shot', '+1 ranged damage'],
+  headstart: ['First through the door', '3 AP on the first round'],
+  plate: ['Thick skin', 'Two hits a round do 1 less damage'],
 }
 export type Talent = keyof typeof talents
+// Experience for each step up. The first three come with a rank, and the last two with the years.
+export const steps = [40, 100, 180, 280, 400]
+export const grades = ['Rookie', 'Corporal', 'Sergeant', 'Lieutenant', 'Veteran', 'Old hand']
+export const learnt = (rank: number, xp: number) => Math.min(3, rank) + (rank > 2 ? steps.slice(3).filter((n) => xp >= n).length : 0)
 export function choices(path: Talent[], tier: number): Talent[] {
   if (tier === 0) return ['specialist', 'survivor']
   if (!path[0]) return []
   if (tier === 1) return path[0] === 'specialist' ? ['crossfire', 'demolition'] : ['mobility', 'fortify']
+  // The last two are the same for everybody. By now they’ve all been shot at the same amount.
+  if (tier === 3) return path[2] ? ['grit', 'sharp'] : []
+  if (tier === 4) return path[3] ? ['headstart', 'plate'] : []
   if (tier === 2) return path[0] === 'specialist' ? ['momentum', 'targeting'] : ['guardian', 'repair']
   return []
 }

@@ -1,3 +1,4 @@
+import type { TaskPlan } from './tasks.ts'
 import type { Rails } from './wagons.ts'
 import type { Campaign } from './campaign.ts'
 import type { Force } from './opposition.ts'
@@ -22,6 +23,8 @@ type Plan = {
   stairs?: number[]
   levels?: string[]
   rows: string[]
+  // A job that isn't fetching something or throwing two switches.
+  task?: TaskPlan
   // What the squad's told to do, where it isn't what the rules would say.
   goal?: string
   // What happens when the rounds run out, on a hunt that isn't for somebody with a shuttle.
@@ -301,21 +304,22 @@ export const setPieces = {
     ],
   },
   letters: {
-    mode: 'hostage', title: 'Dead Letters', name: 'Mail ship, sorting deck', site: 'station', force: 'human',
+    mode: 'sabotage', title: 'Dead Letters', name: 'Mail ship, sorting deck', site: 'station', force: 'human',
     reward: 0, upper: 11, stairs: [5], briefing: '', report: '',
-    fetch: 'the mail sack', crew: { Marauder: 'Picker', Captain: 'Head picker', Gunner: 'Picker’s mate' }, tier: 0.4,
+    crew: { Marauder: 'Picker', Captain: 'Head picker', Gunner: 'Picker’s mate' }, tier: 0.4,
+    task: { kind: 'gather', goal: 'Collect the mail sacks', help: 'Three sacks, in any order. Stand on or beside each gold marker.', press: 'Take the sack', thing: 'a sack', late: 1 },
     rows: [
       '....#......#...e',
-      '.1..#.CC.CC#.C..',
+      '.1..#.CCSCC#.C..',
       '..C.D......#...b',
       '....#.CCaCC#....',
       '.2..#......#.C..',
       'E...D.C.........',
-      '.4..#........C*.',
+      '.4..#........CS.',
       '....#.CC.CC#....',
       '..C.#......#.C..',
       '.3..D.CCcCC#...d',
-      '....#......#.C..',
+      '....#...S..#.C..',
       '..C.#..X...#...f',
     ],
   },
@@ -342,6 +346,7 @@ export const setPieces = {
     mode: 'hunt', title: 'Second Place', name: 'Regimental ring', site: 'hangar', force: 'veyri',
     reward: 0, upper: 10, stairs: [2, 9], briefing: '', report: '',
     goal: 'Beat the champion', leaves: 'The bout ends', crew: { Blade: 'Second', Cantor: 'The champion', Seeker: 'Referee' }, tier: 0.9,
+    task: { kind: 'take', goal: 'Put the champion on the floor', help: 'He’s the ★ upstairs. Hurt him until he kneels, then cuff him. You’re here to beat him, not bury him.' },
     rows: [
       '..C.......#....e',
       '.1..C..C..#.C...',
@@ -466,9 +471,10 @@ export const setPieces = {
     ],
   },
   forty: {
-    mode: 'hostage', title: 'Forty Credits', name: 'Pike’s place', site: 'wreck', force: 'human',
+    mode: 'hunt', title: 'Forty Credits', name: 'Pike’s place', site: 'wreck', force: 'human',
     reward: 0, upper: 10, stairs: [2, 8], briefing: '', report: '',
-    goal: 'Find Pike’s cash box', press: 'Pay up', fetch: 'the receipt', crew: { Captain: 'Pike', Gunner: 'Pike’s cousin' }, tier: 1.4,
+    crew: { Captain: 'Pike', Gunner: 'Pike’s cousin' }, tier: 1.4,
+    task: { kind: 'take', goal: 'Get Pike to kneel', help: 'Pike’s the ★ upstairs, and he’s wanted alive. Hurt him until he kneels, then cuff him so Moth can pay him.' },
     rows: [
       '.....C....#....e',
       '.1.C...C..#..C..',
@@ -476,7 +482,7 @@ export const setPieces = {
       '..C..#.a..#.....',
       '.2...#C...##D##.',
       '........C.....C.',
-      'E..C..C...#...*.',
+      'E..C..C...#...L.',
       '.4........#.....',
       '...C.#.C......C.',
       '.....#....##D##.',
@@ -488,19 +494,19 @@ export const setPieces = {
     mode: 'sabotage', title: 'Last Service', name: 'Chapel ship', site: 'station', force: 'security',
     reward: 0, upper: 10, stairs: [2, 9], briefing: '', report: '', tier: 2.9,
     crew: { Hunter: 'Usher', Marksman: 'Candle', Sentinel: 'Verger' },
-    twice: { press: 'Turn it off', goal: 'Turn off speaker', then: 'The service ends in', help: 'Turn off both gold speakers, each from its own level. Cyan stairs lead up.' },
+    task: { kind: 'smash', goal: 'Destroy the speakers', help: 'Four speakers, ringed in gold. Shoot them from where you are with Break, or use a grenade.', thing: 'Speaker' },
     rows: [
-      '...C.C.C..#....e',
+      '...C.C.CS.#....e',
       '.1........#.C...',
-      '...C.C.C.....!..',
+      '...C.C.C.....S..',
       '......a.........',
       '.2.C.C.C..##D##.',
       '..........#...b.',
       'E..C.C.CM.#.C...',
       '.4.....~~.#.....',
-      '...C.C.C..##D##.',
-      '.......*....C.d.',
-      '.3.C.C.c........',
+      '...C.C.S..##D##.',
+      '............C.d.',
+      '.3.C.C.c.....S..',
       '...X......#....f',
     ],
   },
@@ -542,26 +548,26 @@ export const setPieces = {
     mode: 'sabotage', title: 'Stock Check', name: 'Collective depot', site: 'station', force: 'machine',
     reward: 0, upper: 11, stairs: [2, 9], briefing: '', report: '', tier: 2.8,
     crew: { Titan: 'Stock lifter', Conductor: 'Foreman', Marksman: 'Scanner', Sentinel: 'Packer' },
-    twice: { press: 'Light it', goal: 'Burn stack', then: 'It all goes up in', help: 'Burn both gold stacks, each from its own level. Cyan stairs lead up.' },
+    task: { kind: 'smash', goal: 'Destroy the stacks', help: 'Four stacks, ringed in gold. Shoot them from where you are with Break, or use a grenade.', thing: 'Stack of black crates' },
     rows: [
       '...CC.....X#...e',
       '.1.....CC..#.C..',
-      '...CC........!..',
+      '...CC........S..',
       '.C.....CC..#....',
       '...CC.a....##D##',
       '.2.....CC..#....',
-      'E..CC........C..',
-      '.4.....CC..#..b.',
-      '...CC.*....##D##',
+      'E..CC........S..',
+      '.4...S.CC..#..b.',
+      '...CC.S....##D##',
       '.C....M.C.......',
       '.3.CC.~~c..#.Cd.',
       '...X..~....#...f',
     ],
   },
   loader: {
-    mode: 'hostage', title: 'Serial 87', name: 'Freighter, hold six', site: 'wreck', force: 'machine',
+    mode: 'hunt', title: 'Serial 87', name: 'Freighter, hold six', site: 'wreck', force: 'machine',
     reward: 0, briefing: '', report: '',
-    goal: 'Find the loader', press: 'Say hello', fetch: 'the loader', crew: { Titan: 'Hold crane', Conductor: 'Foreman', Marksman: 'Scanner', Sentinel: 'Packer' }, tier: 1.8,
+    crew: { Titan: 'Hold crane', Conductor: 'Foreman', Marksman: 'Scanner', Sentinel: 'Packer' }, tier: 1.8,
     levels: [
       '^^^^^^^^^^^^^^^^',
       '^^^^^^^^^^^^^^^^',
@@ -576,6 +582,7 @@ export const setPieces = {
       '^^^^^^^^^^^^^^^^',
       '^^^^^^^^^^^^^^^^',
     ],
+    task: { kind: 'clear', goal: 'Clear the hold', help: 'Break everything the foreman’s got. The loader won’t come out until it’s quiet.' },
     rows: [
       '....C...C......e',
       '.1.....a..C..C..',
@@ -612,9 +619,9 @@ export const setPieces = {
   },
   // Mission 6, and nowhere to go home to.
   ash: {
-    mode: 'hostage', title: 'Level Four', name: 'Halfway, level four', site: 'wreck', force: 'human',
+    mode: 'sabotage', title: 'Level Four', name: 'Halfway, level four', site: 'wreck', force: 'human',
     reward: 0, briefing: '', report: '',
-    goal: 'Find who’s knocking', press: 'Open the door', fetch: 'the six', crew: { Marauder: 'Picker', Captain: 'Head picker', Gunner: 'Picker’s mate' }, tier: 2.4,
+    crew: { Marauder: 'Picker', Captain: 'Head picker', Gunner: 'Picker’s mate' }, tier: 2.4,
     levels: [
       '^^^^^...........',
       '^^^^^...........',
@@ -629,6 +636,7 @@ export const setPieces = {
       '^^^^^...........',
       '^^^^^...........',
     ],
+    task: { kind: 'walk', goal: 'Open the door', help: 'Open the door at the gold marker, then see all six of them back to the ship. They won’t walk past a picker you can see unless you’ve pinned them.', press: 'Open the door', late: 2, people: { name: 'The six', each: 2, groups: 3 } },
     rows: [
       '..C.#..C...#...e',
       '.1..#......D.C..',
@@ -645,9 +653,10 @@ export const setPieces = {
     ],
   },
   call: {
-    mode: 'hostage', title: 'Say Again', name: 'Listening Post 19', site: 'outpost', force: 'veyri',
+    mode: 'sabotage', title: 'Say Again', name: 'Listening Post 19', site: 'outpost', force: 'veyri',
     reward: 0, upper: 10, stairs: [2, 9], briefing: '', report: '',
-    goal: 'Find who’s calling', press: 'Open the door', fetch: 'the operator', crew: { Blade: 'Husk', Cantor: 'Husk, humming', Seeker: 'Husk with a rifle' }, tier: 2.9,
+    crew: { Blade: 'Husk', Cantor: 'Husk, humming', Seeker: 'Husk with a rifle' }, tier: 2.9,
+    task: { kind: 'hold', goal: 'Hold the door', help: 'She’s cutting her way out from the other side. Keep one of you within four tiles of the gold marker, and all of them more than two away.', who: 'The operator', rounds: 4, late: 1 },
     rows: [
       '...C.#....#....e',
       '.1...D..C.#.C...',
@@ -735,10 +744,10 @@ export const setPieces = {
     ],
   },
   shift: {
-    mode: 'sabotage', title: 'Night Shift', name: 'Forge, line four', site: 'station', force: 'machine',
+    mode: 'hunt', title: 'Night Shift', name: 'Forge, line four', site: 'station', force: 'machine',
     reward: 0, upper: 11, stairs: [2, 9], briefing: '', report: '', tier: 2.9,
     crew: { Titan: 'Furnace hand', Conductor: 'Shift leader', Marksman: 'Gauge', Sentinel: 'Riveter' },
-    twice: { press: 'Switch it off', goal: 'Switch off line', then: 'The line stops in', help: 'Switch off both gold panels, each from its own level. Cyan stairs lead up.' },
+    task: { kind: 'clear', goal: 'Stop the night shift', help: 'Nobody goes back to work. More of them are clocking on.' },
     rows: [
       '....C......#...e',
       '.1..C..CC..#.C..',
@@ -814,9 +823,10 @@ export const setPieces = {
     ],
   },
   lift: {
-    mode: 'hostage', title: 'Going Down', name: 'Castigon, lift six', site: 'station', force: 'security',
+    mode: 'sabotage', title: 'Going Down', name: 'Castigon, lift six', site: 'station', force: 'security',
     reward: 0, upper: 11, stairs: [2, 8], briefing: '', report: '',
-    goal: 'Find the lift', press: 'Force the doors', fetch: 'the nineteen', crew: { Hunter: 'Doorman', Marksman: 'Bellhop', Sentinel: 'Concierge' }, tier: 3.8,
+    crew: { Hunter: 'Doorman', Marksman: 'Bellhop', Sentinel: 'Concierge' }, tier: 3.8,
+    task: { kind: 'walk', goal: 'Force the lift doors', help: 'Force the doors at the gold marker, then see everybody back to the ship. They won’t walk past a machine you can see unless you’ve pinned it.', press: 'Force the doors', people: { name: 'The dockers', each: 5, groups: 4 } },
     rows: [
       '.....#..C..#...e',
       '.1.C.#.....#.C..',
@@ -833,9 +843,10 @@ export const setPieces = {
     ],
   },
   mum: {
-    mode: 'hostage', title: 'Level Nine', name: 'Castigon, level nine', site: 'lab', force: 'human',
+    mode: 'hunt', title: 'Level Nine', name: 'Castigon, level nine', site: 'lab', force: 'human',
     reward: 0, upper: 10, stairs: [2, 9], briefing: '', report: '',
-    goal: 'Find the blue door', press: 'Knock', fetch: 'Yale’s mum', crew: { Marauder: 'Marine', Captain: 'Lieutenant', Gunner: 'Marine gunner' }, tier: 2.9,
+    crew: { Marauder: 'Marine', Captain: 'Lieutenant', Gunner: 'Marine gunner' }, tier: 2.9,
+    task: { kind: 'clear', goal: 'Clear her landing', help: 'She’s not opening that door until every one of Pell’s marines is off the landing.', late: 1 },
     rows: [
       '...#...#..#....e',
       '.1.D.C.#..#.C...',
@@ -958,7 +969,7 @@ export const setPieces = {
     mode: 'sabotage', title: 'Her Old Nose', name: 'The breakers’ yard', site: 'hangar', force: 'human',
     reward: 0, upper: 11, stairs: [2, 8], briefing: '', report: '', tier: 3.3,
     crew: { Marauder: 'Breaker', Captain: 'The foreman', Gunner: 'Breaker with a rivet gun' },
-    twice: { press: 'Cut clamp', goal: 'Cut clamp', then: 'She comes loose in', help: 'Cut both gold clamps, each from its own level. Cyan stairs lead up.' },
+    task: { kind: 'hold', goal: 'Hold the clamp', help: 'Dutch is cutting. Keep one of you within four tiles of the gold marker, and all of them more than two away.', who: 'Dutch', rounds: 7, late: 3 },
     rows: [
       '....CC.....#...e',
       '.1..CC..C..#.C..',
@@ -975,20 +986,21 @@ export const setPieces = {
     ],
   },
   beer: {
-    mode: 'hostage', title: 'Last Orders', name: 'The hotel bar', site: 'lab', force: 'security',
+    mode: 'sabotage', title: 'Last Orders', name: 'The hotel bar', site: 'lab', force: 'security',
     reward: 0, upper: 10, stairs: [3, 8], briefing: '', report: '',
-    goal: 'Find the beer', press: 'Take the beer', fetch: 'the beer', crew: { Hunter: 'Waiter', Marksman: 'Barman', Sentinel: 'The head waiter' }, tier: 3.3,
+    crew: { Hunter: 'Waiter', Marksman: 'Barman', Sentinel: 'The head waiter' }, tier: 3.3,
+    task: { kind: 'gather', goal: 'Collect the beer', help: 'Three crates, in any order. Stand on or beside each gold marker.', press: 'Take the crate', thing: 'a crate', late: 1 },
     rows: [
       '..C...C...#....e',
-      '.1..C...C.#.CC..',
+      '.1..C...C.#.CCS.',
       '..C...C.......b.',
       '....C..a........',
       '.2C...C...##D##.',
       '....C...C.#.....',
-      'E.........#.C.*.',
+      'E.........#.C.S.',
       '.4C.C.M...#.....',
       '....~~~C......C.',
-      '..C.......##D##.',
+      '..C...S...##D##.',
       '.3..C.Cc..#...d.',
       '..C.....C.#.C..f',
     ],

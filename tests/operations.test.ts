@@ -38,7 +38,7 @@ test('every strike map connects both decks through stairs, including both entry 
         if (!fieldCells.includes(q) || distance(p, q, f) !== 1 || !passable(f, p, q)) continue
         if (!t.cover.includes(q) || f.doors.includes(q)) seen.add(q)
       }
-    assert.ok(t.units.every(u => seen.has(u.pos)))
+    assert.ok(t.units.every(u => seen.has(u.pos)), raid)
     assert.ok([t.recorder, t.objective].every(p => p < 0 || seen.has(p)))
     for (const p of f.steps) assert.ok(seen.has(p))
     camera.field = f

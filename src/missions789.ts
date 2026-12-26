@@ -194,7 +194,7 @@ export const boards: Record<number, () => string[]> = {
   9: () => ['tale-fuel', 'tale-strays', 'tale-seal'],
 }
 export const tricks: Record<string, string> = {
-  'tale-shift': 'Two switches, one on each deck. Then last two rounds.',
+  'tale-shift': 'Stop all of them. More come on shift as you go.',
   'tale-fuel': 'Two valves, one on each deck. Then last two rounds.',
   'tale-seal': 'Gravity goes every second round.',
 }
@@ -459,7 +459,7 @@ export const beats: Record<string, Beat[]> = {
     ['r5', Vohn, 'That’s my mother’s war-drum! Rip that black thing off it!'],
   ],
   'tale-shift': [
-    ['r1', Brack, 'Two assembly breakers—floor and gantry. Kill both before another black hull rolls out.'],
+    ['r1', Brack, 'Nobody clocks back on. Drop every one of them, and the next lot.'],
     ['r2', 'The night shift', 'SHIFT CHANGE UNSCHEDULED. INTRUDERS WILL BE WELDED INTO FRAME.'],
     ['last', Brack, 'Last drone up. Drop it and pull out.'],
   ],
@@ -478,7 +478,7 @@ export const beats: Record<string, Beat[]> = {
     ['r1', Brack, 'Stalled car’s on the upper landing. Clear the security bots off the doors.'],
     ['r2', 'The lift', 'SHAFT SEALED UNDER MARTIAL DIRECTIVE. DO NOT FORCE DOORS.'],
     ['r3', Teller, 'Someone’s in labour in there—move faster, people!'],
-    ['got', Brack, 'Doors open! Escort them back to the airlock, steady pace!'],
+    ['got', Brack, 'Doors open! Keep between them and the bots, all the way back!'],
     ['last', Brack, 'Last bot. Drop it and hold the corridor.'],
   ],
   'tale-lamps': [
@@ -489,7 +489,7 @@ export const beats: Record<string, Beat[]> = {
   'tale-mum': [
     ['r1', Yale, 'Level Nine, blue bulkhead door. Pell’s marines are camped right outside it.'],
     ['r2', 'A voice, through a door', 'You lot shooting in my hallway again? Keep off the landing!'],
-    ['got', Yale, 'Mum, it’s me—grab your coat, we’re getting you clear of the block.'],
+    ['r3', Yale, 'Mum, it’s me. Keep that door shut till it goes quiet.'],
     ['last', Brack, 'One holdout left. Clear the hall!'],
   ],
   'tale-fuel': [

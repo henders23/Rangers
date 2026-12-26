@@ -1,4 +1,5 @@
 import { intervene } from './shipMemory.ts'
+import { canTask, doTask, followers, spare, tally, taskResult, wanted, work, wrapUp, type Task } from './tasks.ts'
 import { planMove, threat, shards, shardPower, type Manoeuvre } from './manoeuvres.ts'
 import { brake, dread, rake, roll, type Wagons } from './wagons.ts'
 import { crowds, patrol, startle, stopThem, usher, walkOn, type Crossing } from './berth.ts'
@@ -228,6 +229,8 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
     side: undefined as { id: string; pos: number; by: number; state: 'open' | 'good' | 'bad' | 'lost' } | undefined,
     // Something out of a box from Mrs Thrale.
     rush: false,
+    // The job, where it isn't fetching or throwing switches.
+    task: undefined as Task | undefined,
     // Rounds to get out once you've lifted what you came for.
     lockdown: 7,
     burners: 0,
@@ -247,7 +250,8 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
       ...roster.slots.map((id, i) => {
         const data = stats(roster, id, kits)
         return { ...unit(profiles[id].name, [8, 24, 40][i], data.hp), ...data,
-          spare: Number(data.role === 'Sapper'), guard: data.role === 'Shield' }
+          spare: Number(data.role === 'Sapper'), guard: data.role === 'Shield',
+          devoted: data.path.includes('grit'), ap: data.path.includes('headstart') ? 3 : 2 }
       }),
       ...[7, 23, 46].map((p, i) => unit('Drone ' + (i + 1), p, rescue ? 7 : 8, true)),
     ],
@@ -322,7 +326,7 @@ export function strike(g: Campaign, job: Raid | StoryPlan, way = 0) {
   if (own === 'toll') t.limit = 10
   t.force = plan.force
   t.extraction = raid === 'hostage'
-  if (raid === 'hunt') t.limit = 8
+  if (raid === 'hunt' && (!plan.task || plan.leaves)) t.limit = 8
   if (raid !== 'hunt') t.objective = 0
   if (raid === 'sabotage') t.recorder = 0
   t.units.push(...[7, 6, 6].slice(0, plan.alone ? 1 : 3).map((hp) => unit('', 0, hp, true)))
@@ -340,6 +344,7 @@ export function result(t: Tactical) {
   if (t.slip) return t.slip.done || !living(t, false).length ? (t.slip.aboard.length ? 'won' : 'lost') : ''
   if (!living(t, false).length || expired(t)) return 'lost'
   if (chasing(t)) return chaseResult(t)
+  if (t.task) return taskResult(t)
   if (t.raid === 'hunt') return t.units.some((u) => u.leader && u.hp) ? '' : 'won'
   if (t.defending && t.round > defenseRounds && living(t, true).length) return 'lost'
   if (t.fuse) return t.round >= t.fuse || (!t.holding && !living(t, true).length) ? 'won' : ''
@@ -350,8 +355,9 @@ export function result(t: Tactical) {
 export function canSecure(t: Tactical) {
   const u = active(t)
   if (t.terrain >= 0 && living(t, true).length) return false
-  if (t.objective < 0 || t.fuse || result(t) || !u.hp || !u.ap) return false
+  if ((t.objective < 0 && !t.task) || t.fuse || result(t) || !u.hp || !u.ap) return false
   if (t.slip) return canBoard(t, u)
+  if (t.task) return canTask(t)
   if (t.extraction && t.carrier >= 0) return t.carrier === u.id && u.pos === t.exit
   return distance(u.pos, t.objective, t.field) <= 1 && (!t.raid || heightAt(t.field, u.pos) === heightAt(t.field, t.objective))
 }
@@ -479,6 +485,11 @@ function settleHere(t: Tactical, bad: boolean) {
   }
   if (way.trick === 'wait' && t.limit) t.limit++
 }
+// More of the same, by the doors the second team uses, a while after it.
+export function summonLike(t: Tactical, n: number, late: number) {
+  const doors = t.units.filter((u) => u.hostile && u.inbound), like = doors[n % doors.length]
+  if (like) t.units.push({ ...structuredClone(like), late })
+}
 // One more of them, in by whichever door the last lot used.
 function alarm(t: Tactical) {
   // Not another gun for the machines to pair up. Just somebody big, in the way.
@@ -552,6 +563,7 @@ function reinforce(t: Tactical) {
     t.wave = t.defending ? 2 : waveRound
     }
   }
+  followers(t)
   const names = new Set<string>()
   for (const u of t.units) {
     if (!u.hostile) continue
@@ -638,7 +650,7 @@ export function canAce(t: Tactical, v?: Unit) {
   return true
 }
 // Hands up, and out of the doorway. Somebody has to get past.
-function surrender(t: Tactical, e: Unit) {
+export function surrender(t: Tactical, e: Unit) {
   e.yielded = true
   if (!t.field || e.pos !== t.exit) return
   const aside = [...approach(t, t.exit, true)].filter(([p]) => p !== t.exit && p !== t.objective && !t.field!.live.includes(p) && !t.field!.steps.includes(p) && !t.cover.includes(p) && !t.units.some((v) => v.hp && v.pos === p))
@@ -753,7 +765,8 @@ function showOff(t: Tactical, u: Unit, v: Unit | undefined, random: () => number
 }
 export const pinPower = (u: Unit) => u.role === 'Suppressor' ? (specialist(u) ? 4 : 2) : 0
 export const soak = (v: Unit, damage: number) =>
-  v.role === 'Loader' && damage > 1 && v.soaked < 2 ? Math.max(1, damage - (specialist(v) ? 2 : 1)) : damage
+  (v.role === 'Loader' || v.path.includes('plate')) && damage > 1 && v.soaked < 2
+    ? Math.max(1, damage - (v.role === 'Loader' ? specialist(v) ? 2 : 1 : 0) - Number(v.path.includes('plate'))) : damage
 // She comes in with the second team, or by herself if there isn't one.
 export function summon(t: Tactical, level: number, line: string) {
   if (!t.field || t.drill || t.units.some((u) => u.role === adjuster)) return
@@ -862,6 +875,7 @@ function injure(t: Tactical, u: Unit, v: Unit, damage: number) {
   v.hp = Math.max(0, v.hp - soak(v, damage))
   v.wounds++
   // She always has a way out, unless you've pinned her down.
+  spare(t, v)
   if (v.role === adjuster && (!v.suppressed || t.elusive) && !v.yielded) v.hp = Math.max(1, v.hp)
   // Someone who would walk into fire for you does, once a mission, and gets up again.
   if (!v.hp && v.devoted) {
@@ -968,7 +982,7 @@ function shoot(
   if (hit) {
     if (!u.hostile && meant.marked) meant.marked = false
     injure(t, u, v, dmg)
-    if (v.role === 'Loader') v.soaked++
+    if (v.role === 'Loader' || v.path.includes('plate')) v.soaked++
     if (v.role === adjuster && t.crane && !u.hostile && dmg) t.crane.hurt = { how: attack === 'melee' ? 'melee' : 'shot', who: u.id }
     // A duelist finishes the stroke with the blade up.
     if (attack === 'melee' && u.role === 'Duelist' && !v.hp) u.guard = true
@@ -1033,16 +1047,17 @@ export function canTake(t: Tactical, v: Unit) {
 }
 export function canExecute(t: Tactical, v: Unit) {
   const u = active(t)
-  return !!u?.hp && !!u.ap && !u.scruple && v.yielded && !v.bound && !!v.hp && spotted(t, v.pos) && chance(t, u, v) > 0
+  return !!u?.hp && !!u.ap && !u.scruple && v.yielded && !v.bound && !!v.hp && !wanted(t, v) && spotted(t, v.pos) && chance(t, u, v) > 0
 }
 
 // With nobody left to fight and nobody on the way, skip the walk.
 export const canFinish = (t: Tactical) =>
-  !!t.field && !result(t) && !(t.extraction && t.recorder >= 0) && t.objective >= 0 && !living(t, true).length && !t.units.some((u) => u.inbound)
+  !!t.field && !result(t) && !(t.extraction && t.recorder >= 0) && (t.objective >= 0 || !!t.task) && !living(t, true).length && !t.units.some((u) => u.inbound)
 export function finish(t: Tactical) {
   if (!canFinish(t)) return
   if (t.side?.state === 'open') t.side.state = 'good'
   t.recorder = -1
+  if (t.task) wrapUp(t)
   if (t.slip) for (const u of living(t, false)) boardLift(t, u)
   shutLift(t)
   t.secured = true
@@ -1183,8 +1198,10 @@ export function act(
       t.log = 'Generator destroyed. The conduits are safe.'
     } else t.log = cmd === 'open' ? u.name + ' opened the door.' : u.name + ' destroyed cover.'
   } else if (cmd === 'secure' && canSecure(t)) {
-    u.support++
-    if (t.slip) {
+    if (t.task) doTask(t)
+    else u.support++
+    if (t.task) t.task.got ||= t.round
+    else if (t.slip) {
       boardLift(t, u)
       u.ap = 1
     } else if (t.recorder >= 0) {
@@ -1270,6 +1287,7 @@ export function act(
     noise(t, u)
   }
   updateSight(t)
+  tally(t, u)
   u.ap--
   waver(t)
   if (u.path.includes('momentum') && !u.refunded && u.kills > killsBefore && (cmd === 'shoot' || cmd === 'melee')) {
@@ -1758,7 +1776,8 @@ export function endTurn(t: Tactical, random = Math.random) {
     v.alert = true
     t.log += '  ·  Nobody was watching ' + v.name + '. The gun is back in their hands.'
   }
-  const word = [...stopThem(t), patrol(t)].filter(Boolean)
+  tally(t)
+  const word = [work(t), ...stopThem(t), patrol(t)].filter(Boolean)
   if (word.length && !result(t)) t.log += '  ·  ' + word.join('  ·  ')
   waver(t)
   // Repair drones don’t keep a mortar.

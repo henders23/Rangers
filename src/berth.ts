@@ -16,7 +16,7 @@ export type People = {
   doors: [number, number][]
 }
 export type Group = { pos: number; state: 'hiding' | 'walking' | 'held' | 'aboard' | 'taken'; shy: boolean }
-export type Crossing = { name: string; door: number; patrol: number; ways: number[]; sent: number; groups: Group[] }
+export type Crossing = { name: string; door: number; patrol: number; ways: number[]; sent: number; groups: Group[]; each?: number }
 export const each = 4
 // They've brought their luggage.
 const stride = 3
@@ -28,6 +28,7 @@ export function gather(p: People, flipped = false): Crossing {
   const at = ([x, y]: [number, number]) => (flipped ? fieldHeight - 1 - y : y) * fieldWidth + x, pos = at(p.at)
   return { name: p.name, door: pos, patrol: p.patrol, ways: p.doors.map(at), sent: 0, groups: Array.from({ length: p.groups }, () => ({ pos, state: 'hiding', shy: false })) }
 }
+const many = (t: Tactical) => ['Nobody', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'][t.crossing?.each ?? each]
 const onDeck = (g: Group) => g.state === 'walking' || g.state === 'held'
 export const crowds = (t: Tactical) => t.crossing?.groups.filter(onDeck) ?? []
 const armed = (e: Unit) => e.hostile && !!e.hp && !e.inbound && !e.yielded && !e.bound && !e.suppressed
@@ -70,7 +71,7 @@ export function nextStep(t: Tactical, g: Group, others = crowds(t)) {
 
 export const canUsher = (t: Tactical) => {
   const u = active(t)
-  return !!t.crossing?.groups.some((g) => g.state === 'hiding') && !!u?.hp && !u.hostile && !!u.ap && !result(t)
+  return !t.task && !!t.crossing?.groups.some((g) => g.state === 'hiding') && !!u?.hp && !u.hostile && !!u.ap && !result(t)
 }
 export function usher(t: Tactical) {
   if (!canUsher(t)) return false
@@ -91,7 +92,7 @@ export function walkOn(t: Tactical) {
     if (!way.length) continue
     g.pos = way.at(-1)!
     g.state = g.pos === t.exit ? 'aboard' : 'walking'
-    if (g.state === 'aboard') said.push('Four aboard')
+    if (g.state === 'aboard') said.push(many(t) + ' aboard')
   }
   return said
 }
@@ -101,11 +102,13 @@ export function stopThem(t: Tactical) {
   for (const g of crowds(t)) {
     if (!t.units.some((e) => covers(t, e, g.pos))) g.state = 'walking'
     else if (g.state === 'held') {
+      // On a job that's only about them, nobody's marched anywhere. They wait.
+      if (t.task) continue
       g.state = 'taken'
       said.push('Four of them have been marched off')
     } else {
       g.state = 'held'
-      said.push('Four of them have been stopped')
+      said.push(many(t) + ' of them have been stopped')
     }
   }
   return said
@@ -125,16 +128,16 @@ export function patrol(t: Tactical) {
 export function peopleText(t: Tactical) {
   const c = t.crossing
   if (!c) return
-  const n = (s: Group['state']) => c.groups.filter((g) => g.state === s).length * each
+  const n = (s: Group['state']) => c.groups.filter((g) => g.state === s).length * (c.each ?? each)
   const held = n('held'), walking = c.groups.filter((g) => g.state === 'walking')
   const shut = walking.some((g) => !wayOut(t, g.pos)), waiting = !shut && walking.some((g) => !nextStep(t, g).length)
-  const parts = [n('aboard') && n('aboard') + ' aboard', (walking.length || held) && walking.length * each + held + ' on the way', n('hiding') && n('hiding') + ' hiding', n('taken') && n('taken') + ' taken'].filter(Boolean)
+  const parts = [n('aboard') && n('aboard') + ' aboard', (walking.length || held) && walking.length * (c.each ?? each) + held + ' on the way', n('hiding') && n('hiding') + ' hiding', n('taken') && n('taken') + ' taken'].filter(Boolean)
   const less = shortcut(t)
   return c.name + ' · ' + parts.join(' · ') +
     (less > 2 ? '<br>Break the generator and it’s ' + less + ' tiles shorter' : '') +
-    (held ? '<br>Four stopped · pin or drop the marine by turn end, or they’re taken' : '') +
+    (held ? t.task ? '<br>' + many(t) + ' stopped · pin or drop whoever’s near them' : '<br>Four stopped · pin or drop the marine by turn end, or they’re taken' : '') +
     (shut ? '<br>They need a door opening' : waiting ? '<br>Waiting for a marine to be pinned, or somebody to move' : '') +
-    (crowds(t).length && c.sent < patrols ? '<br>' + (t.round >= c.patrol ? 'Patrols coming while anybody’s walking' : 'Patrols from round ' + (c.patrol + 1) + ' if anybody’s still walking') : '')
+    (!t.task && crowds(t).length && c.sent < patrols ? '<br>' + (t.round >= c.patrol ? 'Patrols coming while anybody’s walking' : 'Patrols from round ' + (c.patrol + 1) + ' if anybody’s still walking') : '')
 }
 export const stopped = (t: Tactical) => crowds(t).some((g) => g.state === 'held')
 export const usherTip = 'Four of them set off for the ship, ' + stride + ' tiles a turn. They won’t go within ' + reachOf + ' tiles of a marine you can see, unless you’ve pinned them. You leave two rounds after the second clamp, whoever’s aboard.'
@@ -148,7 +151,7 @@ export type Berth = { out: number; told: boolean }
 export const validBerth = (b: Berth | undefined) => b === undefined || (!!b && [0, 4, 8, 12].includes(b.out) && typeof b.told === 'boolean')
 export function settleBerth(g: Campaign, t: Tactical | undefined, won: boolean) {
   const m = g.tale!.watch
-  if (!won || !t?.crossing || !m || m.berth) return
+  if (!won || !t?.crossing || t.task || !m || m.berth) return
   const out = saved(t)
   m.berth = { out, told: false }
   if (out) ink(g, 'berth-run', out === 12 ? 'All twelve' : out + ' of the twelve', out === 12 ? 'Twelve people came out of a flour store and across the dock. The mess is white. So’s Moth.' : 'You got ' + out + ' of them out of the flour store. They kept looking back at the dock until you couldn’t see it.')

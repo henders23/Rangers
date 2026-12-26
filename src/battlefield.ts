@@ -1,3 +1,4 @@
+import { setTask } from './tasks.ts'
 import { deckPlan } from './operations.ts'
 import { equipEnemy } from './opposition.ts'
 import { startOf } from './onward.ts'
@@ -255,8 +256,9 @@ export function installField(t: Tactical, site: Site, breach = false) {
     t.wagons = couple(plan.rails, t.landSeed % 2 > 0)
     t.cover.push(...t.wagons.cells)
   }
-  if (t.objective >= 0) t.objective = map.indexOf('*')
-  if (t.recorder >= 0) t.recorder = map.indexOf('!')
+  if (plan?.task) setTask(t, plan.task, map, fieldWidth)
+  else if (t.objective >= 0) t.objective = map.indexOf('*')
+  if (!t.task && t.recorder >= 0) t.recorder = map.indexOf('!')
   let enemy = 0
   t.units.forEach((unit, i) => {
     // The same rooms, but not the same people standing in them.

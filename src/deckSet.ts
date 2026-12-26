@@ -126,7 +126,7 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
     const lit = black?.has(p) ? 0.3 : flicker.has(p) ? 0.72 : 1
     return filming ? 1 : spotted(t, p) ? lit : 0
   }, (p) => heightAt(field, p), atOnce || filming)
-  const key = [fieldWidth, fieldHeight, field.site, look, owner, t.terrain, t.raid, t.plan, filming, light, t.walls, t.cover, field.gone, field.broken, field.live, field.doors, field.tanks, field.generator, ice, t.objective, t.exit, fuse, t.carrier, [...(sightlines ?? [])]].join('|')
+  const key = [fieldWidth, fieldHeight, field.site, look, owner, t.terrain, t.raid, t.plan, filming, light, t.walls, t.cover, field.gone, field.broken, field.live, field.doors, field.tanks, field.generator, ice, t.objective, t.task?.spots.join(), t.exit, fuse, t.carrier, [...(sightlines ?? [])]].join('|')
   if (!set.begin(key, light)) return style
   const lamps: Lamp[] = []
   const shine = (p: number, color: number, power: number, reach?: number, dx = 0, dz = 0) => lamps.push({ x: tileX(p, field) + dx, z: tileZ(p, field) + dz, color, power, reach })
@@ -223,9 +223,11 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
     else if (outside && !light && noise(p * 13 + 1) > (ferns ? 0.5 : 0.8) && p !== t.objective && p !== t.exit)
       set.put(ferns ? 'prop.fern' : 'prop.rock', x + 0.3 * (noise(p) - 0.5), y, z + 0.34, n * 6, land.rock, land.rock, ferns ? { w: 0.6, h: 0.55, d: 0.6 } : { w: 0.22, h: 0.13, d: 0.2 })
     if (field.live.includes(p)) shine(p, 0xff6a1a, 1.6, 2.4)
-    if (p === t.objective) {
+    if (p === t.objective || t.task?.spots.includes(p)) {
       shine(p, 0xffb63a, 1.5, 3)
-      if (t.extraction && deckPlan(t)?.fetch) {
+      if (t.task?.kind === 'smash') {
+        // Already there, as cover.
+      } else if (t.task ? t.task.kind === 'gather' : t.extraction && deckPlan(t)?.fetch) {
         if (t.carrier < 0) set.put('prop.case', x, y, z, 0.3)
       } else if (!t.extraction && !outside) set.put('prop.terminal', x, y, z, quarter, style.wall, style.trim)
     }

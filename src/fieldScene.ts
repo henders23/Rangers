@@ -786,10 +786,13 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
         add(base, 'armor', 0, 0.24, 0, 0.36, 0.48, 0.2, 0x26343d)
         add(base, 'light', 0, 0.36, 0.11, 0.2, 0.1, 0.02, 0x9fe0ff)
       }
-    } else if (p === t.objective) {
+    } else if (p === t.objective || t.task?.spots.includes(p)) {
+      const loot = t.task ? t.task.kind === 'gather' : t.extraction && !!deckPlan(t)?.fetch
       add(base, 'pool', 0, 0.026, 0, 2.12, 1, 2.12, 0xffae22)
       add(base, 'hoop', 0, 0.023, 0, 0.92, 1, 0.92, 0xffc74b)
-      if (t.extraction && deckPlan(t)?.fetch) {
+      if (t.task?.kind === 'smash') {
+        // It’s drawn with the rest of the cover. This is only so you can find it.
+      } else if (loot) {
         // Something worth coming for, and small enough to run with.
         if (t.carrier < 0 && !kitted) {
           add(base, 'armor', 0, 0.21, 0, 0.62, 0.36, 0.42, 0xd4622a)
@@ -811,6 +814,14 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
         add(base, 'light', 0, 0.39, -0.3, 0.45, 0.04, 0.18, 0xffc74b).rotation.x = 0.4
       }
     }
+  }
+  // What you came to break is part of the furniture, so it gets a ring and something hanging over it.
+  if (t.task?.kind === 'smash') for (const p of t.task.spots) {
+    const base = joint(b.root, tileX(p, field), heightAt(field, p), tileZ(p, field))
+    add(base, 'pool', 0, 0.026, 0, 2.3, 1, 2.3, 0xffae22)
+    add(base, 'hoop', 0, 0.03, 0, 1.25, 1, 1.25, 0xffc74b)
+    const mark = add(base, 'light', 0, 1.42, 0, 0.2, 0.2, 0.2, 0xffc74b)
+    mark.rotation.set(Math.PI / 4, 0, Math.PI / 4)
   }
   b.update(true)
 }

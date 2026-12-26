@@ -141,7 +141,7 @@ export const boards: Record<number, () => string[]> = {
   12: () => [],
 }
 export const tricks: Record<string, string> = {
-  'tale-nose': 'Cut two clamps, one on each deck. Then last two rounds.',
+  'tale-nose': 'Dutch needs seven rounds with nobody near her.',
 }
 
 export const decisions: Record<number, Decision> = {
@@ -307,7 +307,7 @@ export const beats: Record<string, Beat[]> = {
     ['r6', Brack, 'Last one. Everybody stay up.'],
   ],
   'tale-nose': [
-    ['r1', Brack, 'Two clamps, one on each deck. Then she’s ours again.'],
+    ['r1', Brack, 'Dutch cuts, we stand round her. Seven rounds, and she’s ours again.'],
     ['r2', 'The foreman', 'Oi! That’s booked in! That’s been booked in for six years!'],
     ['last', Dutch, 'One left. Tell him we’ve lost the paperwork.'],
   ],

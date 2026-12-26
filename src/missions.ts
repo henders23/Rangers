@@ -272,7 +272,7 @@ export const moreJobs: Record<string, Job> = {
     ...base, id: 'tale-letters', title: 'Dead Letters', location: 'Mail ship, adrift', reward: 450, who: Juno, kind: 'Paid work', art: 'scene-ledger',
     gist: 'Fetch eleven years of post off a dead mail ship.',
     ask: 'There’s a mail ship adrift. Eleven years of post. Halfway pays by the sack.',
-    briefing: 'Carry the sack back to the green airlock.',
+    briefing: 'Three sacks. Pick them up in any order.',
     minds: [Hask, 'Nobody has written to me there. I am only saying so now.'], gain: 'Money.',
     report: 'Halfway’s post office has one window. It’s never had a queue before.',
     thanks: 'One of them’s for you, Captain. It’s a library fine.',
@@ -309,6 +309,7 @@ export const moreJobs: Record<string, Job> = {
   'tale-ring': {
     ...base, id: 'tale-ring', title: 'Second Place', location: 'A regimental ring', reward: 250, who: Ossa, joins: Ossa, kind: 'Ossa asks', art: 'scene-bounty',
     gist: 'Ossa’s old regiment has a new champion. Beat him.',
+    briefing: 'Hurt him until he kneels, then cuff him. The bout ends after round eight.',
     ask: 'He is telling people that he beat me. I am not allowed in the ring. You are.',
     minds: [Dutch, 'Did he beat you, love?'], gain: '',
     thanks: 'He now says that he did not beat me. May I have a locker?',

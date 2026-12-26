@@ -5,6 +5,7 @@ import { chasing } from './crane.ts'
 import { deckPlan, type StoryPlan } from './operations.ts'
 import { callFor } from './sidejobs.ts'
 import { furnace, living, result, type Tactical } from './tactics.ts'
+import { boldTitle, taskHelp, taskSteps } from './tasks.ts'
 import { decks, land } from './tale.ts'
 
 // The shape of a squad job: what there is to do, in order. The page before you go and the strip
@@ -15,6 +16,7 @@ type Step = [text: string, done: boolean]
 function steps(t: Tactical): Step[] {
   const plan = deckPlan(t), over = result(t) === 'won'
   if (t.slip) return [[t.slip.aboard.length || over ? 'Everybody in the lift' : plan?.goal ?? 'Get out', over]]
+  if (t.task) return taskSteps(t, over)
   if (chasing(t)) return [[plan?.goal ?? 'Catch Crane', over]]
   if (t.holding) return [['Hold the room', over]]
   if (t.raid === 'hunt') return [[plan?.goal ?? (t.plan === 'ninth' ? 'Reach Tolliver' : 'Kill the Captain'), over]]
@@ -48,7 +50,7 @@ export function dangers(t: Tactical): string[] {
   const plan = deckPlan(t), late = t.units.filter((u) => u.inbound).length
   return [
     t.holding ? 'Whoever goes down gets up again. Last until round ' + t.fuse + '.' : '',
-    late && t.wave ? late + ' more turn up in round ' + t.wave + '.' : '',
+    late && t.wave ? late + ' more turn up, from round ' + t.wave + '.' : '',
     t.limit ? (plan?.leaves ?? 'It’s over') + ' after round ' + t.limit + '.' : '',
     furnace(t) ? 'The furnace burns the stripes every round. They move.' : '',
     t.detail?.drum ? 'The drum hurts anybody who isn’t braced, every other round.' : '',
@@ -56,7 +58,7 @@ export function dangers(t: Tactical): string[] {
     t.rupture ? t.rupture.name + ' won’t hold for long.' : '',
     t.wagons ? 'Open ground, and a ship’s gun over it. Walk behind the ice wagons.' : '',
     t.lights ? 'The lights are failing. There’s a fuse box.' : '',
-    crowds(t).length ? 'Twelve people want to be on the ship when it goes.' : '',
+    t.crossing && !t.task ? 'Twelve people want to be on the ship when it goes.' : '',
     t.field?.live.length ? 'The floor’s live. Break the generator and it’s only floor.' : '',
     t.side ? callFor(t.side.id).name + '. You’ve got until round ' + t.side.by + '.' : '',
     plan?.next ? 'There’s a second deck. You won’t be coming back this way.' : '',
@@ -69,7 +71,8 @@ export function chart(t: Tactical) {
   const f = t.field!, weak = new Set([...(t.rupture?.cells ?? []), ...(furnace(t)?.hot ?? [])])
   const tile = (p: number, cls: string) => { const [x, y] = at(p); return `<rect class="${cls}" x="${x}" y="${y}" width="1" height="1"/>` }
   const pin = (p: number, cls: string, text: string) => { const [x, y] = at(p); return `<g class="pin ${cls}"><circle cx="${x + 0.5}" cy="${y + 0.5}" r="0.62"/><text x="${x + 0.5}" y="${y + 0.52}">${text}</text></g>` }
-  const goals = [t.objective, t.recorder].filter((p) => p >= 0 && !t.holding)
+  const goals = t.task?.spots.length ? t.task.spots : [t.objective, t.recorder].filter((p) => p >= 0 && !t.holding)
+  const target = t.task?.kind === 'take' ? t.units.find((u) => u.leader)?.pos ?? -1 : -1
   // Pins carry the number of the step they belong to. A lock comes before what it's locking.
   const first = t.extraction && t.recorder >= 0
   return `<svg class="deckmap" viewBox="-0.15 -0.15 ${fieldWidth + 0.3} ${fieldHeight + 0.3}" role="img" aria-label="Plan of the deck">
@@ -80,25 +83,42 @@ export function chart(t: Tactical) {
     ${fieldCells.filter((p) => t.walls.includes(p) && !f.doors.includes(p)).map((p) => tile(p, 'wall')).join('')}
     ${f.doors.map((p) => tile(p, 'door')).join('')}
     ${t.cover.filter((p) => !t.walls.includes(p)).map((p) => { const [x, y] = at(p); return `<rect class="crate" x="${x + 0.25}" y="${y + 0.25}" width="0.5" height="0.5"/>` }).join('')}
-    ${t.extraction ? pin(t.exit, 'exit', '⌂') : ''}
+    ${target >= 0 ? pin(target, 'goal', '★') : ''}
+    ${t.extraction || t.task?.kind === 'walk' ? pin(t.exit, 'exit', '⌂') : ''}
     ${t.side?.state === 'open' ? pin(t.side.pos, 'plea', '!') : ''}
-    ${goals.map((p, i) => pin(p, 'goal', String(first ? i + 1 : 1))).join('')}
+    ${goals.map((p, i) => pin(p, 'goal', t.task ? '★' : String(first ? i + 1 : 1))).join('')}
     ${living(t, false).map((u) => { const [x, y] = at(u.pos); return `<circle class="us" cx="${x + 0.5}" cy="${y + 0.5}" r="0.3"/>` }).join('')}
   </svg>`
+}
+// What sort of job it is, in two or three words.
+export function jobSort(t: Tactical) {
+  if (t.task) return boldTitle[t.task.kind]
+  return boldTitle[chasing(t) ? 'chase' : t.holding ? 'hold' : t.raid === 'hunt' ? 'kill' : t.extraction ? 'fetch' : 'switch']
+}
+// Who the squad's been told to expect. Whoever's in charge gets a star.
+export function opposition(t: Tactical) {
+  const list = new Map<string, number>()
+  for (const u of t.units) if (u.hostile && !u.inbound) {
+    const name = (u.leader ? '★ ' : '') + u.name.replace(/ (I+|IV|V|VI|VII)$/, '')
+    list.set(name, (list.get(name) ?? 0) + 1)
+  }
+  return [...list].map(([name, n]) => name + (n > 1 ? ' ×' + n : '')).join(', ')
 }
 // Landed on paper: a copy of the campaign, so looking at a plan never changes anything.
 export const scout = (g: Campaign, job: string, team: number[], way = 0) => land(structuredClone(g), job, team, way)
 
 type Tools = { btn: (action: string, label: string, cls?: string, disabled?: boolean) => string }
-export function outlinePage(g: Campaign, job: string, team: number[], way: number, title: string, { btn }: Tools) {
+export function outlinePage(g: Campaign, job: string, team: number[], way: number, title: string, { btn }: Tools, about?: { gist?: string; reward: number }) {
   const t = scout(g, job, team, way), plan = deckPlan({ plan: decks[job] })!, all = stages(t)
   const key: [string, string, boolean][] = [
-    ['us', 'You', true], ['goal', 'What you’re here for', t.objective >= 0 && !t.holding], ['exit', 'The way out', t.extraction], ['plea', 'Somebody calling', t.side?.state === 'open'],
+    ['us', 'You', true], ['goal', 'What you’re here for', (t.objective >= 0 || !!t.task?.spots.length || t.task?.kind === 'take') && !t.holding], ['exit', 'The way out', t.extraction || t.task?.kind === 'walk'], ['plea', 'Somebody calling', t.side?.state === 'open'],
     ['up', 'Upstairs', !!t.field!.loft.size], ['door', 'Door', !!t.field!.doors.length], ['hazard', 'Won’t be safe', !!(t.rupture || furnace(t))],
   ]
-  return `<header class="opener"><h1>The plan</h1><p>${title} · ${plan.name}</p></header>
+  return `<header class="opener"><h1>Mission briefing</h1><p>${title} · ${plan.name}</p></header>
     <section class="sheeted drawing">${chart(t)}<ul class="legend">${key.filter(([, , on]) => on).map(([cls, name]) => `<li><i class="${cls}"></i>${name}</li>`).join('')}</ul></section>
-    <section class="sheeted jobsheet"><h2>The job</h2><ol class="route">${all.map((s) => `<li>${s.text.replace(' 1/2', ', twice')}</li>`).join('')}</ol>
+    <section class="sheeted jobsheet"><p class="sort">${jobSort(t)}</p><p class="goal">${t.task?.goal ?? all.find((s) => s.state === 'now')!.text.replace(' 1/2', ', twice')}</p><p>${t.task ? taskHelp(t).replace(/^Work’s stopped.*$/, t.task.help) : about?.gist ?? ''}</p>${about?.reward ? `<p>Pays <b>${about.reward.toLocaleString('en-GB')} CR</b>.</p>` : ''}
+      ${all.length < 2 ? '' : `<h2>In order</h2><ol class="route">${all.map((s) => `<li>${s.text.replace(' 1/2', ', twice')}</li>`).join('')}</ol>`}
+      <h2>Who’s in there</h2><p>${opposition(t)}.</p>
       ${dangers(t).length ? `<h2>What we know</h2><ul class="warnings">${dangers(t).map((x) => `<li>${x}</li>`).join('')}</ul>` : ''}
       ${plan.ways ? `<h2>Way in</h2><div class="entries">${plan.ways.map((w, i) => btn('t-way:' + i, `<b>${w.name}</b><small>${w.tip}</small>`, i === way ? 'go on' : 'plain')).join('')}</div>` : ''}</section>`
 }

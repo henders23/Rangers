@@ -1,6 +1,7 @@
 import { messArt } from './houseRules.ts'
 import { dockStory } from './eastDock.ts'
 import { outlinePage } from './outline.ts'
+import { reportPage } from './report.ts'
 import { deckPlan } from './operations.ts'
 import { sceneAlt } from './sceneArt.ts'
 import { promised } from './finale.ts'
@@ -18,7 +19,7 @@ import { ambush, available, boarders, boons, decks, jobs, offer, owner, party, p
 import { tricks } from './missions456.ts'
 import { tricks as third } from './missions789.ts'
 import { tricks as fourth } from './missions1012.ts'
-import { choices, injuries, talentInfo } from './training.ts'
+import { choices, injuries, learnt, steps, talentInfo } from './training.ts'
 import { signatures } from './signature.ts'
 import { drawn, gauge, planet, starmap, worlds } from './starmap.ts'
 import { canRun, goal, port, priceOf, stock, toll, workAt, type Flight } from './voyage.ts'
@@ -209,7 +210,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
 
   // Before that, what they're walking into.
   function outline({ job, team, from, way = 0 }: Muster) {
-    return page('outline', outlinePage(g, job, team, way, (sideJob(job) ?? chapter).title, { btn }) +
+    return page('outline', outlinePage(g, job, team, way, (sideJob(job) ?? chapter).title, { btn }, sideJob(job)) +
       foot('', btn('t-tab:' + from, 'Back', 'plain') + btn('t-squad', 'Pick the squad', 'go')), false)
   }
   // Last thing before a squad job: everybody who's going at the airlock, and whoever else could come.
@@ -264,9 +265,9 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
     const skill = (title: string, effect: string, foot: string, act = '') => act
       ? btn(act, `<b>${title}</b><span>${plain(effect)}</span><small>${foot}</small>`, 'skill pick') : `<div class="skill"><b>${title}</b><span>${plain(effect)}</span><small>${foot}</small></div>`
     const tiers = m.path.map((key) => { const [title, effect] = talentInfo(id, key); return skill(title, effect, 'Learned') }).join('') +
-      (m.path.length > 2 ? '' : unpicked(g, id)
+      (m.path.length >= steps.length ? '' : unpicked(g, id)
         ? choices(m.path, m.path.length).map((key, i) => { const [title, effect] = talentInfo(id, key); return skill(title, effect, 'Learn this one', 'train:' + i) }).join('')
-        : `<div class="skill locked"><b>Next skill</b><span>${m.xp} of ${ranks[m.path.length + 1].xp} experience</span></div>`)
+        : `<div class="skill locked"><b>Next skill</b><span>${m.xp} of ${steps[m.path.length]} experience</span></div>`)
     const ace = m.rank > 1 ? skill(signatures[id].name, signatures[id].detail.replaceAll('Ranger', 'Coyote'), m.xp >= 260 ? 'Twice a job' : 'Once a job') : ''
     const place = id === Brack ? 'Always goes across' : recovery(g, id) ? 'In the sickbay. Back after one job' : going.includes(id) ? 'Going across' : ''
     const swaps = place ? `<p>${place}.</p>` : `<p>Staying aboard. Send across instead of</p><div class="swaps">${[...g.roster.slots, t.fourth].filter((i) => i > 0).map((i) => btn('t-team:' + i, profiles[i].name, 'plain')).join('')}</div>`
@@ -294,6 +295,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
       `<div class="cast">${[...all, Sira, Juno].map((i) => `<figure class="${t.lost.includes(i) ? 'gone' : ''}">${mug(i)}<figcaption>${profiles[i].name}</figcaption></figure>`).join('')}</div>` +
       foot(t.watch?.inheritance ? 'Second watch' : 'New Game Plus unlocked on the title screen', btn('sb:book','Your comic','go') + btn('t-again', 'Read the ending again', 'plain') + btn('titleScreen', 'Back to the start', 'go')), false)
   }
+  if (t.report) return page('report ' + t.report.kind, reportPage(g, t.report, { btn, face: mug }), false)
   if (t.news) return news()
   if (t.mission === last && t.step === 'home') return end()
   if (ringing(t) || (at.call && briefs[t.mission])) return briefPage(briefs[t.mission], chapter.title, art, btn('t-brief', at.call ? 'Back to the table' : 'Take the job'))
@@ -334,4 +336,4 @@ const thanks: Record<string, string> = {
   'tale-ward': 'Number four hundred and seven was a private with a broken wrist. She was discharged. I had only forgotten to write it down.',
   'tale-haul': 'It fizzes if you shake it. I’ve stopped shaking it.',
 }
-const unpicked = (g: Campaign, id: number) => Math.min(3, g.roster.members[id].rank) > g.roster.members[id].path.length
+const unpicked = (g: Campaign, id: number) => learnt(g.roster.members[id].rank, g.roster.members[id].xp) > g.roster.members[id].path.length

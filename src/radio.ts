@@ -165,7 +165,7 @@ export function interrupt(a: Airwaves, beat: Beat) {
 }
 // One at a time, in the order they're written. Two people never talk over each other.
 export function listen(a: Airwaves, id: string, at: { battle?: Battle; tactical?: Tactical }, now: number, aboard: (ranger: number) => boolean = () => true) {
-  if (at.tactical && at.tactical.carrier >= 0 && !a.got) a.got = at.tactical.round
+  if (at.tactical && (at.tactical.carrier >= 0 || at.tactical.task?.got) && !a.got) a.got = at.tactical.round
   if (now < a.until) return false
   const had = a.line
   a.line = undefined

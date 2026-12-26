@@ -24,7 +24,7 @@ function home(box: 'sold' | 'opened') {
   comeHome(g, 'tale-ambush', true, won(fight(g, 'tale-ambush')))
   comeHome(g, 'tale-hull', true, { tactical: land(g, 'tale-hull') })
   decide(g, box)
-  delete g.tale!.news
+  delete g.tale!.report, delete g.tale!.news
   return g
 }
 // The gap after Mission 2 or 3, without having to fly there.
@@ -57,7 +57,7 @@ test('Mission 1 runs from the table to the mess, one checkpoint at a time', () =
   assert.equal(g.tale!.step, 'breach', 'losing the wreck doesn’t cost you the ambush')
   assert.ok(g.hull >= 70)
   assert.ok(g.roster.members.every((m) => !m.returns), 'and everybody can go again')
-  delete g.tale!.news
+  delete g.tale!.report, delete g.tale!.news
   comeHome(g, 'tale-hull', true, { tactical: land(g, 'tale-hull') })
   assert.equal(g.tale!.step, 'offer')
   assert.deepEqual(jobs(g), [])
@@ -88,13 +88,13 @@ test('a side job is done once, and there’s always something for the broke', ()
   const g = home('sold'), before = g.credits
   comeHome(g, 'tale-toll', true, won(fight(g, 'tale-toll')))
   assert.equal(g.credits, before + 400, '500, less a fifth in wages')
-  delete g.tale!.news
+  delete g.tale!.report, delete g.tale!.news
   assert.ok(!jobs(g).some((j) => j.id === 'tale-toll'))
   assert.equal(canGo(g, 'tale-toll'), false)
   g.credits = broke - 1
   assert.ok(jobs(g).some((j) => j.id === 'tale-haul'))
   comeHome(g, 'tale-haul', true, { tactical: land(g, 'tale-haul') })
-  delete g.tale!.news
+  delete g.tale!.report, delete g.tale!.news
   g.credits = 0
   assert.ok(canGo(g, 'tale-haul'), 'the salvage run can be done again')
 })
@@ -243,7 +243,7 @@ test('Missions 2 and 3 run from one mess to the next, and keep every checkpoint'
   step('breach')
   comeHome(g, 'tale-prow', false, { tactical: land(g, 'tale-prow') })
   step('breach')
-  delete t.news
+  delete t.report, delete t.news
   comeHome(g, 'tale-prow', true, { tactical: land(g, 'tale-prow') })
   step('offer')
   assert.equal(unread(t), 'vance')
@@ -252,7 +252,7 @@ test('Missions 2 and 3 run from one mess to the next, and keep every checkpoint'
   decide(g, 'stayed')
   step('home')
   assert.equal(t.box, 'opened', 'the first choice still stands')
-  delete t.news
+  delete t.report, delete t.news
   sail(g)
   step('table')
   assert.equal(unread(t), 'forty')
@@ -265,7 +265,7 @@ test('Missions 2 and 3 run from one mess to the next, and keep every checkpoint'
   step('home')
   assert.equal(t.news!.pay, 700)
   assert.equal(g.credits, before + 560)
-  delete t.news
+  delete t.report, delete t.news
   assert.equal(canSail(t), true, 'Halfway next')
 })
 
@@ -288,7 +288,7 @@ test('going back for them costs hull, and leaving them costs a job with Sarro', 
   for (const [g, choice] of [[stay, 'stayed'], [go, 'left']] as const) {
     Object.assign(g.tale!, { step: 'offer', choice: '' })
     decide(g, choice)
-    delete g.tale!.news
+    delete g.tale!.report, delete g.tale!.news
   }
   assert.equal(go.hull - stay.hull, 50)
   assert.ok(go.credits > stay.credits)
@@ -383,7 +383,7 @@ test('Missions 4 to 6 run from Halfway to Anchor-Point, and three people sign on
   step('offer')
   decide(g, 'truth')
   step('home')
-  delete t.news
+  delete t.report, delete t.news
   sail(g)
   comic('convoy')
   t.plan = 'codes'
@@ -397,7 +397,7 @@ test('Missions 4 to 6 run from Halfway to Anchor-Point, and three people sign on
   step('home')
   assert.equal(g.level.guns, guns + 1)
   assert.ok(g.credits > before)
-  delete t.news
+  delete t.report, delete t.news
   sail(g)
   comic('anchor')
   t.plan = 'rock'
@@ -407,7 +407,7 @@ test('Missions 4 to 6 run from Halfway to Anchor-Point, and three people sign on
   fly('tale-black')
   step('home')
   assert.equal(unread(t), undefined, 'the good news first')
-  delete t.news
+  delete t.report, delete t.news
   comic('cost')
   assert.deepEqual(crew(), [12, 13, 14])
   assert.equal(canSail(t), true, 'the Star-Forge next')
@@ -478,7 +478,7 @@ test('every page of Missions 2 to 12 has something to press, and short things to
       t.news = { job, won: win, pay: 1, wages: 1, prisoners: 0, hull: 1, hurt: [1] }
       check(g)
     }
-    delete t.news
+    delete t.report, delete t.news
     for (const step of ['table', 'breach', ...(c.hard ? ['offer'] : [])] as const) for (const plan of ['', ...c.plans]) check(Object.assign(g, { tale: { ...t, step, plan } }))
   }
 })
@@ -490,11 +490,14 @@ test('four of them only fight for you if you did their job', () => {
     assert.match(aboard(g, { ...start(), tab: 'planet', item: jobAt[id] }, 0, tools), new RegExp('Joins you</dt><dd>' + profiles[who].name))
     comeHome(g, id, false, { tactical: land(g, id) })
     assert.ok(!boarders(t).includes(who), 'nobody joins a job that went badly')
-    delete t.news
+    delete t.report, delete t.news
+    delete t.report
     comeHome(g, id, true, { tactical: land(g, id) })
     assert.ok(boarders(t).includes(who) && g.roster.members[who].hired)
+    assert.match(aboard(g, start(), 0, tools), /Job done/)
+    delete t.report
     assert.match(aboard(g, start(), 0, tools), /joins the squad/)
-    delete t.news
+    delete t.report, delete t.news
     for (const item of ['', 'gun', 'keep', '1', '6']) assert.match(aboard(g, { ...start(), tab: 'lockers', item }, who, tools), new RegExp(profiles[who].name))
     assign(g, who, 1)
     assert.ok(land(g, 'tale-haul').units.some((u) => !u.hostile && u.id === who))
@@ -537,7 +540,7 @@ test('Missions 7 to 9 run from the Star-Forge to the Citadel-Drift, one pact at 
   step('home')
   // Grist's gone, and somebody else has picked up the bag.
   assert.ok(!boarders(t).includes(3) && !party(g).includes(3) && party(g).length === 4)
-  delete t.news
+  delete t.report, delete t.news
   sail(g)
   comic('ringcity')
   t.plan = 'uniform'
@@ -550,7 +553,7 @@ test('Missions 7 to 9 run from the Star-Forge to the Citadel-Drift, one pact at 
   const before = g.credits
   decide(g, 'forced')
   assert.ok(g.credits > before + 1000)
-  delete t.news
+  delete t.report, delete t.news
   sail(g)
   assert.ok(boarders(t).includes(3), 'and back for Mission 9')
   comic('drift')
@@ -562,7 +565,7 @@ test('Missions 7 to 9 run from the Star-Forge to the Citadel-Drift, one pact at 
   comic('weaklink')
   decide(g, 'krell')
   step('home')
-  delete t.news
+  delete t.report, delete t.news
   assert.equal(canSail(t), true, 'the Harvester next')
   assert.deepEqual(jobs(g).filter((j) => j.id !== 'tale-haul').map((j) => j.id), ['tale-fuel', 'tale-strays', 'tale-seal'])
 })
@@ -661,7 +664,7 @@ test('Missions 10 to 12 run to the end, and the room can cost you somebody', () 
   comic('relay')
   comeHome(g, 'tale-relay', true, { tactical: land(g, 'tale-relay') })
   step('home')
-  delete t.news
+  delete t.report, delete t.news
   comic('quiet')
   assert.deepEqual(jobs(g).filter((j) => j.id !== 'tale-haul').map((j) => j.id), ['tale-nose', 'tale-cattle', 'tale-beer'])
   sail(g)
@@ -674,11 +677,12 @@ test('Missions 10 to 12 run to the end, and the room can cost you somebody', () 
   decide(g, 'covered')
   step('breach')
   assert.equal(g.hull, maxHull(g) - 50)
+  delete t.report
   assert.match(aboard(g, start(), 0, tools), /Go on/)
-  delete t.news
+  delete t.report, delete t.news
   fly('tale-ram')
   step('home')
-  delete t.news
+  delete t.report, delete t.news
   comic('aground')
   g.credits = 0
   assert.deepEqual(jobs(g), [], 'there’s no work inside the Harvester')
@@ -697,15 +701,16 @@ test('Missions 10 to 12 run to the end, and the room can cost you somebody', () 
   assert.equal(t.news, undefined, 'straight into it')
   comeHome(g, 'tale-stand', false, { tactical: land(g, 'tale-stand') })
   step('offer')
-  delete t.news
+  delete t.report, delete t.news
   decide(g, 'line')
   const room = land(g, 'tale-stand')
   for (const u of room.units) if (!u.hostile && u.id < 2) u.hp = 0
   comeHome(g, 'tale-stand', true, { tactical: room })
   step('home')
   assert.deepEqual(t.lost, [1], 'Brack always walks out')
+  delete t.report
   assert.match(aboard(g, start(), 0, tools), /Hask<\/b> didn’t come home/)
-  delete t.news
+  delete t.report, delete t.news
   comic('end')
   assert.equal(canSail(t), false)
   assert.match(aboard(g, start(), 0, tools), /Thirty-four came out/)

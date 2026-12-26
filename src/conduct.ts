@@ -134,7 +134,7 @@ export function brace(g: Campaign, t: Tactical, mission = '') {
       if (t.rush) u.ap = 3
       const trust = g.conduct.trust[u.id] ?? 0
       u.accuracy += steadiness(trust) + (ear === 2 ? 5 : 0)
-      u.devoted = trust === limit
+      u.devoted ||= trust === limit
       // They still come. They take their time about it.
       if (trust === -limit) u.ap = 1
       u.scruple = trust === -limit && (u.id === V || u.id === X)

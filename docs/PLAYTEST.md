@@ -211,3 +211,10 @@ Give this to somebody who hasn't played.
 2. Turn the camera right round on each. Note anything outside the board that gets in the way of it.
 3. Say whether you ever tried to walk somewhere that was only scenery.
 4. On the moonlet, watch somebody fire. The sky should be black, with stars.
+
+## New jobs, screens and upgrades
+
+1. `/?fight=tale-water`: the first page shows three ships and their weapons. Go through to the fight.
+2. `/?fight=tale-forty`, `tale-letters`, `tale-chapel`, `tale-nose`, `tale-lift`, `tale-shift`: one of each new kind of job.
+3. In a real campaign, take a side job from the wall. Check the briefing tells you enough to pick a squad.
+4. Finish it. Pick an upgrade on the results page, and check anybody marked “Misses the next job” isn’t offered for it.

@@ -18,6 +18,7 @@ import { boards, chapters, comics, councils, decisions, friends, last, moreJobs,
 import { missionAt, worlds } from './starmap.ts'
 import { tank, toll } from './voyage.ts'
 import { join } from './wing.ts'
+import { paid, shipReport, squadReport, validReport, type Report } from './report.ts'
 
 // The new campaign: Captain Brack and the Coyotes. It borrows the old campaign's
 // ship, squad and money, and nothing of its story. It keeps its own save.
@@ -74,8 +75,9 @@ export type Tale = {
   met: number
   // The rest of the way there, while somebody's stopped you on the first lane of it.
   trip?: string[]
-  // What happened on the last trip, until it's been read.
+  // What happened on the last trip, until it's been read. The numbers come first.
   news?: News
+  report?: Report
 }
 export const taleKey = 'kestrel9-v1'
 // Who can carry a gun in this part of the story. Everybody else is aboard, and busy.
@@ -148,6 +150,7 @@ export function validTale(t: Tale) {
     (t.more === undefined || (Array.isArray(t.more) && t.more.length <= 2 && t.more.every((i) => boarders(t).includes(i)))) &&
     Object.hasOwn(worlds, t.at) && count(t.fuel) && t.fuel <= tank && count(t.met) &&
     (t.trip === undefined || (Array.isArray(t.trip) && t.trip.length > 1 && t.trip[0] === t.at && t.trip.every((id) => Object.hasOwn(worlds, id)))) &&
+    validReport(t.report) &&
     (t.news === undefined || (typeof t.news.job === 'string' && typeof t.news.won === 'boolean' &&
       [t.news.pay, t.news.wages, t.news.prisoners, t.news.hull].every(count) &&
       Array.isArray(t.news.hurt) && t.news.hurt.every((i) => !!profiles[i])))
@@ -665,6 +668,7 @@ export function comeHome(g: Campaign, id: string, won: boolean, from: { battle?:
     }
   }
   // Nobody gets better, or a day older, for being stopped on the way.
+  if (from.battle) t.report = shipReport(g, m.title, won, from.battle)
   if (id === ambush) {
     if (t.watch)
       ink(
@@ -687,7 +691,9 @@ export function comeHome(g: Campaign, id: string, won: boolean, from: { battle?:
     }
     // Nobody out here trades wounded for money, so that part of the old rules stays home.
     const purse = g.credits
-    for (const line of settleSquad(g, from.tactical, won)) if (line.hurt) hurt.push(line.id)
+    const lines = settleSquad(g, from.tactical, won)
+    for (const line of lines) if (line.hurt) hurt.push(line.id)
+    t.report = squadReport(g, m.title, won, from.tactical, lines)
     g.credits = purse
     if (won) {
       prisoners = from.tactical.taken
@@ -704,10 +710,12 @@ export function comeHome(g: Campaign, id: string, won: boolean, from: { battle?:
   g.day++
   for (const [i, u] of g.roster.members.entries()) {
     u.rank = Math.min(3, eligible(u))
-    // One job in the sickbay, then back to it.
-    u.returns = i === Brack || (!won && onStory) ? 0 : Math.min(u.returns, g.day + 1)
+    // One job in the sickbay if it’s serious. A strain goes back to work, and complains.
+    // Sitting one out cures anything.
+    if (!from.tactical?.units.some((v) => !v.hostile && v.id === i)) u.injury = 0
+    u.returns = i === Brack || (!won && onStory) || u.injury === 1 ? 0 : Math.min(u.returns, g.day + 1)
   }
-  const news: News = { job: id, won, pay: 0, wages: 0, prisoners, hull: g.hull, hurt }
+  const news: News = { job: id, won, pay: 0, wages: 0, prisoners, hull: g.hull, hurt: hurt.filter((i) => i === Brack || recovery(g, i)) }
   if (won) {
     delete g.losses[id]
     news.pay = payFor(t, m)
@@ -741,6 +749,7 @@ export function comeHome(g: Campaign, id: string, won: boolean, from: { battle?:
   }
   g.log.unshift('Day ' + g.day + '  /  ' + m.title + (onStory ? ', ' + m.location : '') + '. ' + (won ? 'Done.' : 'Not done.'))
   // Winning part of the story goes straight on to the next part.
+  if (t.report) paid(g, t.report, news)
   t.news = won && onStory && t.step !== 'home' ? undefined : news
   return news
 }

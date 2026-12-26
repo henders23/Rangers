@@ -152,7 +152,7 @@ export const moreJobs: Record<string, Job> = {
   },
   'tale-stock': {
     ...base, id: 'tale-stock', title: 'Stock Check', location: 'Collective depot', reward: 700, who: Tally, kind: 'Paid work', art: 'scene-ledger',
-    gist: 'Burn two stacks of black crates before they’re posted.',
+    gist: 'Destroy four stacks of black crates before they’re posted.',
     ask: 'There is a depot. It holds two hundred crates. I would like the number to be none.',
     minds: [Dutch, 'I like this one. Can we keep it?'], gain: '',
     thanks: 'Two hundred, less two hundred. I have checked it three times. For pleasure.',
@@ -204,9 +204,9 @@ export const boards: Record<number, () => string[]> = {
   6: () => ['tale-ash', 'tale-bread', 'tale-call'],
 }
 export const tricks: Record<string, string> = {
-  'tale-chapel': 'Two speakers, one on each deck. Then last two rounds.',
-  'tale-ring': 'The champion’s upstairs. The bout ends after round eight.',
-  'tale-stock': 'Two stacks, one on each deck. Then last two rounds.',
+  'tale-chapel': 'Four speakers. Shoot them from wherever you can see them.',
+  'tale-ring': 'Beat him, don’t kill him. The bout ends after round eight.',
+  'tale-stock': 'Four stacks. Shoot them from wherever you can see them.',
 }
 
 export const decisions: Record<number, Decision> = {
@@ -450,23 +450,23 @@ export const beats: Record<string, Beat[]> = {
     ['r1', 10, 'Pike? It’s Moth! I’ve got your money! Stop shooting!'],
     ['r2', 'Pike', 'It’s a trick! Nobody ever pays me!'],
     ['r4', 10, 'It’s all there! It’s in an envelope!'],
-    ['got', 0, 'That’s his cash box. Put the forty in it, and we’re off.'],
-    ['last', 'Pike', 'Hang on. He’s actually put it in.'],
+    ['got', 0, 'He’s sat down. Cuff him, Moth, and give the man his money.'],
+    ['last', 'Pike', 'Hang on. That’s forty. That’s actually forty.'],
   ],
   'tale-chapel': [
-    ['r1', 0, 'Two speakers. Turn them off. Hats off, everybody.'],
+    ['r1', 0, 'Four speakers. Shoot them. Hats off, everybody.'],
     ['r2', 'The chapel', 'GIVE UP. IT IS EASIER. PLEASE REMAIN SEATED.'],
     ['r3', 'Psalm, on the radio', 'It used to say something else. I wrote some of it.'],
     ['last', 0, 'One left. Show him the door. Quietly.'],
   ],
   'tale-loader': [
-    ['r1', 0, 'Something’s stacking boxes in there. Go and find it.'],
+    ['r1', 0, 'Something’s stacking boxes in there. Clear the rest of them out first.'],
     ['r3', 'A loud voice, below', 'BOX. NEXT BOX. NEXT BOX.'],
-    ['got', 'Mule', 'YOU ARE NOT A BOX.'],
+    ['r5', 'Mule', 'YOU ARE NOT A BOX.'],
     ['last', 0, 'One left. It’s got my crate. Mind out.'],
   ],
   'tale-stock': [
-    ['r1', 0, 'Two stacks. Burn them and don’t breathe in.'],
+    ['r1', 0, 'Four stacks. Break them and don’t breathe in.'],
     ['r3', 'The depot', 'STOCK LEVELS ARE LOWER THAN EXPECTED.'],
     ['last', 0, 'One left. Then we shut up shop.'],
   ],
@@ -499,7 +499,7 @@ export const beats: Record<string, Beat[]> = {
     ['r1', 'A woman, on the radio', 'Any ship. This is Post Nineteen. Any ship at all.'],
     ['r2', 0, 'Post Nineteen, this is Kestrel 9. We’re on your stairs.'],
     ['r3', 'A woman, on the radio', 'Say again? Nobody’s ever. Say again?'],
-    ['got', 0, 'Got you. Hold on to my belt.'],
+    ['got', 0, 'Nearly through. Mind your eyes, love.'],
     ['last', 0, 'One more of those things. Then we go home.'],
   ],
 }

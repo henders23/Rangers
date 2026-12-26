@@ -153,7 +153,7 @@ export function dispatchWatch(m: Manifest, mission: number, id: string, resolved
   }
 }
 export type Watch = ReturnType<typeof dispatchWatch>
-const patterns = [
+export const patterns = [
   ['Boarding hooks', 'lose a missile and 3 hull'],
   ['Repair swarm', 'enemy restores 7 hull'],
   ['Spinal lance', 'lose 5 hull through shields'],

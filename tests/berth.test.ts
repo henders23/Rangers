@@ -6,7 +6,7 @@ import { act, distance, doorClosed, endTurn, moves, result, updateSight, type Ta
 import { berthLetter, crowds, gather, nextStep, patrol, peopleText, saved, shortcut, startle, stopped, wayOut } from '../src/berth.ts'
 import { codas } from '../src/finale.ts'
 import { letter, readLetter } from '../src/distress.ts'
-import { setPieces } from '../src/operations.ts'
+import { deckPlan, setPieces } from '../src/operations.ts'
 import { decodeCheckpoint } from '../src/save.ts'
 import { fieldOrders } from '../src/shipbook.ts'
 
@@ -200,7 +200,8 @@ test('losing settles nothing, old saves open and bad ones don’t', () => {
 })
 
 test('only berth nine has them, and the store turns over with the deck', () => {
-  for (const d of Object.keys(decks)) assert.equal(!!land(newTale(1, 'Captain'), d).crossing, d === id, d)
+  // The two jobs that walk people out borrow the same rules.
+  for (const d of Object.keys(decks)) if (deckPlan({ plan: decks[d] } as Tactical)?.task?.kind !== 'walk') assert.equal(!!land(newTale(1, 'Captain'), d).crossing, d === id, d)
   const { people } = setPieces.docks
   assert.equal(gather(people, true).door, 15)
   assert.equal(gather(people).door, 11 * 16 + 15)

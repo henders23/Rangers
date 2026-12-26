@@ -435,3 +435,22 @@ Six years ago, four hundred went in at Virilon Beta. Brack and Commander Vance w
 The plan and doors use the same ten destinations. Eight rooms have three numbered details each, plus the existing mess and flight log. For new writing, see `src/compartments.ts`. Crew availability uses the bunk roster. The bridge uses the map’s actual courses, fuel and patrols. Sickbay visits are recorded once per patient and return day. The brig cutting appears in the lived-in mess. All of this is optional.
 
 At a homecoming, Signals receives Ellis’s call. Answer by radio or lamp. On the next homecoming check Observation, then inspect the mug in the captain’s cabin. Mission 11 allows both parts before the finale. The `wake.`, `visited.` and `cutting` entries in `heard` survive reload. No clock advances or credit charges for exploring. Test with `tests/compartments.test.ts` and the shipbook regression tests.
+
+## Varied squad jobs, mission screens and upgrades
+
+**Problem.** Most squad jobs were the same errand: press a switch or carry something back. Fights began without saying who you were up against and ended without saying what it had cost. Experience ran out of things to buy after the third skill.
+
+**Change.**
+
+- Thirteen side jobs now use one of six new kinds (`src/tasks.ts`). Collect: Dead Letters, Last Orders. Destroy: the chapel and stock jobs. Take alive: Pike, and the ring champion. Clear the deck: loader, night shift, Mum’s landing. Hold a spot: Dutch’s clamp, the operator’s door. Walk people out: the ash and lift jobs. The other decks keep fetch, switch, kill, hold and chase.
+- Somebody wanted alive kneels at a third of their health and can’t be killed. Then it’s cuffs.
+- The plan page is now a mission briefing: kind of job, objective, pay, who’s in there and what’s known.
+- Ship fights open on “What’s out there” (`src/foes.ts`): each enemy, what it is, hull, shields and weapons. The numbers come from the same rules the fight uses.
+- Every fight ends on a results page (`src/report.ts`). Squad: experience, kills and injuries for each person, and any upgrade they can pick. Ship: hull before and after, what was damaged, and what happened to everybody else. It’s kept in the save.
+- Two more upgrades, at 280 and 400 experience. Fourth: survive one killing hit a job, or +1 ranged damage. Fifth: three actions on the first round, or thicker skin.
+- A lost job pays a little experience to anybody with two or more kills, up to 10.
+- Injuries come in two sizes. Hurt: goes on the next job, one tile slower. Serious: misses it. Sitting one out, or a ship fight, cures either.
+
+**Check.** Simulated wins at 20 experience a mission, on Captain, old then new: stock 54/73%, shift 96/97%, lift 79/80%, loader 96/87%, call 100/97%, chapel 100/100%. Story fights give the same balance figures as before. Tests in `tests/tasks.test.ts`.
+
+**Uncertain.** The simulated squad isn’t a person: whether a hold is tense or dull needs playing. On Coyote the loader (67%) and chapel (80%) are the ones to watch. The fifth upgrade comes late and most people may not reach it.
