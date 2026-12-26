@@ -515,3 +515,229 @@
   padding: calc(9 * var(--u));
 }
 .illustrated .openingTools { right: 1.8%; bottom: 4% }
+
+/* Opening 3D engagement film */
+.prologueHud {
+  --u: min(100vw / 1600, 100vh / 900);
+  --ink: #14100e;
+  --bone: #eee2c8;
+  --rust: #e05c26;
+  --gold: #f0b23a;
+  --head: Anton, Impact, sans-serif;
+  --hand: 'Comic Neue', 'Comic Sans MS', cursive;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--ink);
+}
+.prologueCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 0;
+}
+.prologueHud::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: radial-gradient(ellipse at center, transparent 52%, #070504aa);
+}
+.prologueHud::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  opacity: 0.11;
+  mix-blend-mode: overlay;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.prologueBars::before,
+.prologueBars::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: clamp(26px, 4.6vh, 48px);
+  background: var(--ink);
+  z-index: 2;
+}
+.prologueBars::before {
+  top: 0;
+  border-bottom: calc(var(--u) * 3) solid #2f2722;
+}
+.prologueBars::after {
+  bottom: 0;
+  border-top: calc(var(--u) * 3) solid #2f2722;
+}
+.prologueTop {
+  position: absolute;
+  left: calc(var(--u) * 36);
+  top: calc(clamp(26px, 4.6vh, 48px) + var(--u) * 20);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--u) * 10);
+  z-index: 3;
+}
+.prologueNote {
+  margin: 0;
+  padding: calc(var(--u) * 9) calc(var(--u) * 16) calc(var(--u) * 10);
+  background: #f6ecd2;
+  color: var(--ink);
+  border: calc(var(--u) * 3) solid var(--ink);
+  box-shadow: calc(var(--u) * 5) calc(var(--u) * 5) 0 var(--ink);
+  font: italic 700 max(13px, calc(var(--u) * 22)) / 1.2 var(--hand);
+  text-transform: uppercase;
+}
+.prologueLabel {
+  margin: 0;
+  padding: calc(var(--u) * 6) calc(var(--u) * 16) calc(var(--u) * 7);
+  background: var(--rust);
+  color: var(--ink);
+  border: calc(var(--u) * 3) solid var(--ink);
+  box-shadow: calc(var(--u) * 5) calc(var(--u) * 5) 0 var(--ink);
+  font: 400 max(16px, calc(var(--u) * 28)) / 1.15 var(--head);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.prologueSfx {
+  position: absolute;
+  left: 50%;
+  top: calc(clamp(26px, 4.6vh, 48px) + var(--u) * 34);
+  margin: 0;
+  z-index: 4;
+  color: #fff3d6;
+  font: 400 clamp(52px, 11vh, 118px) / 1 var(--head);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  paint-order: stroke fill;
+  -webkit-text-stroke: calc(var(--u) * 10) var(--ink);
+  text-shadow: calc(var(--u) * 7) calc(var(--u) * 8) 0 var(--rust);
+  transform: translateX(-50%) rotate(-5deg);
+}
+.prologueSfx.miss {
+  text-shadow: calc(var(--u) * 7) calc(var(--u) * 8) 0 var(--gold);
+}
+.prologueTags {
+  position: absolute;
+  left: calc(var(--u) * 36);
+  right: calc(var(--u) * 36);
+  bottom: calc(clamp(26px, 4.6vh, 48px) + var(--u) * 110);
+  display: flex;
+  justify-content: space-between;
+  z-index: 3;
+}
+.prologueTag {
+  padding: calc(var(--u) * 5) calc(var(--u) * 16) calc(var(--u) * 6);
+  background: var(--gold);
+  color: var(--ink);
+  border: calc(var(--u) * 3) solid var(--ink);
+  box-shadow: calc(var(--u) * 4) calc(var(--u) * 4) 0 var(--ink);
+  font: 400 max(15px, calc(var(--u) * 26)) / 1.15 var(--head);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.prologueTag.right {
+  margin-left: auto;
+  background: var(--rust);
+  color: #fff7e8;
+}
+.prologueSub {
+  position: absolute;
+  left: calc(var(--u) * 36);
+  bottom: calc(clamp(26px, 4.6vh, 48px) + var(--u) * 22);
+  max-width: min(62vw, calc(var(--u) * 860));
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 12);
+  padding: calc(var(--u) * 11) calc(var(--u) * 18) calc(var(--u) * 12);
+  background: #fbf5e4f2;
+  color: var(--ink);
+  border: calc(var(--u) * 3) solid var(--ink);
+  box-shadow: calc(var(--u) * 5) calc(var(--u) * 5) 0 var(--ink);
+  font: italic 700 max(14px, calc(var(--u) * 23)) / 1.24 var(--hand);
+  text-transform: uppercase;
+  z-index: 3;
+}
+.prologueSpeaker {
+  flex: none;
+  padding: calc(var(--u) * 3) calc(var(--u) * 10) calc(var(--u) * 4);
+  background: var(--ink);
+  color: var(--gold);
+  font: 400 max(14px, calc(var(--u) * 22)) / 1.15 var(--head);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.prologueFade {
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  opacity: 0;
+  z-index: 5;
+}
+.prologueCard {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 6;
+  padding: calc(var(--u) * 14) calc(var(--u) * 28) calc(var(--u) * 16);
+  background: #f6ecd2;
+  color: var(--ink);
+  border: calc(var(--u) * 4) solid var(--ink);
+  box-shadow: calc(var(--u) * 7) calc(var(--u) * 7) 0 var(--rust);
+  font: 400 max(18px, calc(var(--u) * 34)) / 1.2 var(--head);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.prologueTools {
+  position: absolute;
+  right: calc(var(--u) * 32);
+  bottom: calc(clamp(26px, 4.6vh, 48px) + var(--u) * 20);
+  display: flex;
+  gap: calc(var(--u) * 10);
+  z-index: 7;
+  pointer-events: auto;
+}
+.prologueTools button {
+  height: auto;
+  min-height: 0;
+  border-radius: 0;
+  clip-path: none;
+  padding: calc(var(--u) * 8) calc(var(--u) * 16);
+  background: #14100ee8;
+  border: calc(var(--u) * 3) solid var(--bone);
+  color: var(--bone);
+  font: 400 max(14px, calc(var(--u) * 22)) / 1.15 var(--head);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.prologueTools button:hover {
+  background: var(--rust);
+  color: var(--ink);
+}
+.prologueProgress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: #2b241f;
+  z-index: 8;
+}
+.prologueProgress i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--rust);
+  transform-origin: left;
+  transform: scaleX(0);
+}
+.prologueHud [hidden] {
+  display: none !important;
+}

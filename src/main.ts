@@ -188,14 +188,15 @@ import * as audio from './audio.ts'
 import { alone, comicBed, deckBed, shipDanger, squadDanger, type BedName } from './soundscape.ts'
 import { boards, chapters as acts, comics, friends as wingmates, last as newest } from './missions.ts'
 import { casting, drawnFace, framing, portrait as likeness, captionPage, speechPage, illustratedPage, talkPage, thirtyTwo, firstCoyotes, wordsOf, type Beat, type Who } from './pages.ts'
+import { paintPrologueCanvas, prologueArt, prologueAudioCues, samplePrologue, type PrologueArtId, type PrologueSample } from './prologue.ts'
 import { sequence, tileX, tileZ, trail } from './playback.ts'
 import { rigId } from './opposition.ts'
 import type { Cue } from './tactics.ts'
 
 const ui = document.querySelector<HTMLElement>('#ui')!
 const fresh = () => newGame(Math.floor(Math.random() * 4294967296))
-// The game opens on the title. A comic plays before a new campaign.
-let stage: 'title' | 'intro' | '' = 'title'
+// The game opens on the title. An intro film and comic play before a new campaign.
+let stage: 'title' | 'prologue' | 'intro' | '' = 'title'
 let chapter = 0,
   chapterTime = 0
 const prefs = preferences()
@@ -206,6 +207,7 @@ const wanted = new URLSearchParams(location.search)
 // ?after=2 to ?after=12 go to the mess after that mission.
 const gap = Number(wanted.get('after')), after = gap >= 2 && gap <= newest ? gap : 0
 const issue = Number(wanted.get('act')), skip = (issue >= 2 && issue <= 4) || !!after
+const previewIntro = wanted.has('intro')
 // Until somebody starts or carries on, this is a stand-in with no story. Drills borrow it.
 let g: Campaign = fresh()
 let screen = '',
@@ -681,10 +683,159 @@ function titleScreen() {
     ${second ? btn('resumeSecond', 'Second watch · Continue · Day ' + second.day) : finished(tale) ? btn('second', 'New Game Plus') : ''}
     ${tale ? btn('coyotesNew', 'Start new campaign') : btn('coyotes', '<span>Start new<br>campaign</span>', 'lead')}
     ${btn('training', '<span>Training' + (tale || (prefs.ship && prefs.squad) ? '' : '<small>Learn to fight, on foot and in the ship</small>') + '</span>')}
+    ${btn('watchIntro', 'Watch intro')}
     ${btn('settings', 'Settings')}
     </nav>
     <footer>${btn('audio', icon(prefs.sound ? Volume2 : VolumeX) + (prefs.sound ? 'Sound on' : 'Sound off'))}</footer>
   </div>`
+}
+// The opening motion-comic film that leads directly into the comic sequence.
+let prologue: { done: () => void; elapsed: number; asked: number; paused: boolean; sounded: Set<string> } | undefined
+const prologueImages: Partial<Record<PrologueArtId, HTMLImageElement>> = {}
+function loadPrologueArt() {
+  for (const id of prologueArt) {
+    if (prologueImages[id]) continue
+    const img = new Image()
+    img.src = art(id)
+    prologueImages[id] = img
+  }
+}
+function prologueArtReady() {
+  return (['intro-1', 'intro-2'] as const).every((id) => {
+    const img = prologueImages[id]
+    return !!img && img.complete && img.naturalWidth > 0
+  })
+}
+function prologueScreen() {
+  return `<div class="prologueHud">
+    <canvas class="prologueCanvas" aria-label="Campaign intro sequence"></canvas>
+    <div class="prologueBars" aria-hidden="true"></div>
+    <div class="prologueTop">
+      <p class="cap prologueNote" hidden></p>
+      <p class="prologueLabel" hidden></p>
+    </div>
+    <p class="prologueSfx" hidden></p>
+    <div class="prologueTags">
+      <span class="prologueTag left" hidden></span>
+      <span class="prologueTag right" hidden></span>
+    </div>
+    <div class="prologueSub" aria-live="polite" hidden>
+      <b class="prologueSpeaker" hidden></b>
+      <span class="prologueLine"></span>
+    </div>
+    <div class="prologueCard" hidden></div>
+    <div class="prologueFade"></div>
+    <div class="openingTools prologueTools">
+      ${btn('restartPrologue', 'Replay')}
+      ${btn('pausePrologue', prologue?.paused ? 'Play' : 'Pause')}
+      ${btn('skipPrologue', 'Skip to comic [Esc]')}
+    </div>
+    <div class="prologueProgress"><i></i></div>
+  </div>`
+}
+function playPrologue(done: () => void) {
+  loadPrologueArt()
+  warm(['recruits', 'directorate', 'synths', 'krell', 'fire', 'rollcall'])
+  audio.preloadVoices([0, 1, 10])
+  prologue = { done, elapsed: 0, asked: 0, paused: false, sounded: new Set() }
+  stage = 'prologue'
+  panel = ''
+  render()
+}
+function endPrologue() {
+  if (!prologue) return
+  const { done } = prologue
+  prologue = undefined
+  stage = ''
+  done()
+}
+function updatePrologueHud(sample: PrologueSample) {
+  const root = ui.querySelector<HTMLElement>('.prologueHud')
+  if (!root) return
+  const note = root.querySelector<HTMLElement>('.prologueNote')!
+  const label = root.querySelector<HTMLElement>('.prologueLabel')!
+  const sfx = root.querySelector<HTMLElement>('.prologueSfx')!
+  const leftTag = root.querySelector<HTMLElement>('.prologueTag.left')!
+  const rightTag = root.querySelector<HTMLElement>('.prologueTag.right')!
+  const sub = root.querySelector<HTMLElement>('.prologueSub')!
+  const speaker = root.querySelector<HTMLElement>('.prologueSpeaker')!
+  const line = root.querySelector<HTMLElement>('.prologueLine')!
+  const card = root.querySelector<HTMLElement>('.prologueCard')!
+  const fade = root.querySelector<HTMLElement>('.prologueFade')!
+  const bar = root.querySelector<HTMLElement>('.prologueProgress i')!
+  const c = sample.caption
+
+  note.hidden = !c.note
+  if (c.note && note.textContent !== c.note) note.textContent = c.note
+  label.hidden = !c.label
+  if (c.label && label.textContent !== c.label) label.textContent = c.label
+
+  sfx.hidden = !c.sfx
+  if (c.sfx) {
+    if (sfx.textContent !== c.sfx) sfx.textContent = c.sfx
+    sfx.className = 'prologueSfx ' + (c.sfxTone ?? 'miss')
+  }
+
+  const split = sample.split > 0.72
+  leftTag.hidden = !split || !sample.leftTag
+  if (sample.leftTag && leftTag.textContent !== sample.leftTag) leftTag.textContent = sample.leftTag
+  rightTag.hidden = !split || !sample.rightTag
+  if (sample.rightTag && rightTag.textContent !== sample.rightTag) rightTag.textContent = sample.rightTag
+
+  sub.hidden = !c.line
+  if (c.line) {
+    speaker.hidden = !c.speaker
+    if (c.speaker && speaker.textContent !== c.speaker) speaker.textContent = c.speaker
+    if (line.textContent !== c.line) line.textContent = c.line
+  }
+
+  card.hidden = !c.card
+  if (c.card && card.textContent !== c.card) card.textContent = c.card
+
+  fade.style.opacity = sample.fade.toFixed(3)
+  bar.style.transform = `scaleX(${sample.progress.toFixed(4)})`
+}
+function paintPrologue(sample: PrologueSample, time: number) {
+  const canvas = ui.querySelector<HTMLCanvasElement>('.prologueCanvas')
+  if (!canvas) return
+  const dpr = Math.min(devicePixelRatio || 1, 2)
+  const w = Math.max(1, Math.floor(canvas.clientWidth * dpr))
+  const h = Math.max(1, Math.floor(canvas.clientHeight * dpr))
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w
+    canvas.height = h
+  }
+  const ctx = canvas.getContext('2d')
+  if (ctx) paintPrologueCanvas(ctx, w, h, sample, prologueImages, time, view.animated())
+}
+function playPrologueFrame(now: number, dt: number) {
+  if (!prologue) return
+  const p = prologue
+  // Wait briefly on frame 0 until the opening artwork has decoded so it never flashes blank.
+  if (!p.elapsed && !prologueArtReady() && now - (p.asked ||= now) < 2500) {
+    const first = samplePrologue(0, view.animated())
+    if (first) {
+      paintPrologue(first, 0)
+      updatePrologueHud(first)
+    }
+    return
+  }
+  if (!p.paused) p.elapsed += dt
+  const sample = samplePrologue(p.elapsed, view.animated())
+  if (!sample) {
+    endPrologue()
+    return
+  }
+  paintPrologue(sample, p.elapsed)
+  updatePrologueHud(sample)
+  if (!p.paused) {
+    for (const cue of prologueAudioCues) {
+      if (p.elapsed < cue.at || p.sounded.has(cue.id)) continue
+      p.sounded.add(cue.id)
+      if (cue.kind === 'bark' && cue.ranger !== undefined && cue.bark) audio.bark(cue.ranger, cue.bark)
+      else audio.play(cue.name, { gain: cue.gain ?? 0.8, rate: cue.rate ?? 1, pan: cue.pan ?? 0 })
+    }
+  }
 }
 const openingScreen = () => comic ? comicBeat(comic.beats[chapter]) : ''
 // A comic told a beat at a time. `done` runs when it's been read or skipped.
@@ -719,8 +870,10 @@ function comicBeat(b: Beat) {
   }
   return talkPage([person(0), person(1)], b.lines.map(([who, text]) => ({ side: who === b.cast[0] ? 0 : 1, text })), tools)
 }
-// A new game starts on the comic. Nothing is saved over until it's been read or skipped.
-const meetTheCrew = () => playComic(thirtyTwo, begin, 'Take command')
+// A new game opens with the crash-site engagement film, leading straight into the comic.
+// Nothing is saved over until both have been watched or skipped.
+const meetTheCrew = () => playPrologue(() => playComic(thirtyTwo, begin, 'Take command'))
+const watchOpening = () => playPrologue(() => playComic(thirtyTwo, () => { stage = 'title'; render() }, 'Back to title'))
 // How long each beat stays up.
 let reading = false
 let reel: { seconds: number }[] = []
@@ -792,6 +945,7 @@ function render() {
 // The crew’s own song belongs to the title and the ending. The opening's about a war, so it gets the tense one.
 // Comics in between keep whatever the ship was playing, so the story doesn’t stop for them.
 function tune(): audio.Track {
+  if (stage === 'prologue') return 'reckoning'
   if (comic && (comic.done === begin || !g.tale)) return 'reckoning'
   if (stage && !comic) return 'title'
   // Nobody's fired yet.
@@ -813,9 +967,11 @@ function redraw() {
   audio.music(tune())
   if (stage) {
     ui.innerHTML =
-      stage === 'intro'
-        ? openingScreen()
-        : titleScreen() + (panel ? `<div class="scrim over"><section class="panel">${modal()}</section></div>` : '')
+      stage === 'prologue'
+        ? prologueScreen()
+        : stage === 'intro'
+          ? openingScreen()
+          : titleScreen() + (panel ? `<div class="scrim over"><section class="panel">${modal()}</section></div>` : '')
     return
   }
   if (tactical) {
@@ -865,7 +1021,7 @@ function redraw() {
   }
 }
 // A guided drill borrows the whole game and gives it back afterwards.
-let tutor: { drill: Drill; step: number; over: boolean; note?: string; until?: number; g: Campaign; stage: 'title' | 'intro' | ''; panel: string; mission: Mission } | undefined
+let tutor: { drill: Drill; step: number; over: boolean; note?: string; until?: number; g: Campaign; stage: 'title' | 'prologue' | 'intro' | ''; panel: string; mission: Mission } | undefined
 const drillState = () => ({ battle, tactical, menu: false })
 function startDrill(drill: Drill) {
   tutor = { drill, step: 0, over: false, g: tutor?.g ?? g, stage: tutor ? tutor.stage : stage, panel: tutor?.panel ?? panel, mission: tutor?.mission ?? mission }
@@ -2527,6 +2683,28 @@ function command(id: string) {
       case 'watchMode':
         if(!modes[i])return
         difficulty=modes[i];panel='';return meetTheCrew()
+      case 'watchIntro':
+        panel = ''
+        return watchOpening()
+      case 'pausePrologue':
+        if (stage === 'prologue' && prologue) {
+          prologue.paused = !prologue.paused
+          const toggle = ui.querySelector('[data-act="pausePrologue"]')
+          if (toggle) toggle.textContent = prologue.paused ? 'Play' : 'Pause'
+        }
+        return
+      case 'restartPrologue':
+        if (stage === 'prologue' && prologue) {
+          prologue.elapsed = 0
+          prologue.paused = false
+          prologue.sounded.clear()
+          const toggle = ui.querySelector('[data-act="pausePrologue"]')
+          if (toggle) toggle.textContent = 'Pause'
+        }
+        return
+      case 'skipPrologue':
+        if (stage === 'prologue') endPrologue()
+        return
       case 'previousScene':
         if (stage === 'intro' && chapter > 0) {
           reading = true
@@ -2548,7 +2726,7 @@ function command(id: string) {
         if (stage === 'intro') endOpening()
         return
     }
-    if (stage === 'intro') return
+    if (stage === 'intro' || stage === 'prologue') return
   }
   if (g.tale && !stage && !battle && !tactical) {
     // From the mess and bunks you can sit down with somebody, or get back to the job.
@@ -2796,7 +2974,16 @@ addEventListener('keydown', (e) => {
     return
   }
   if (stage && !binding) {
-    if (stage === 'intro') {
+    if (stage === 'prologue') {
+      const pressing = (e.target as Element).closest?.('button') && (e.code === 'Enter' || e.code === 'Space')
+      if (e.code === 'Escape') command('skipPrologue')
+      else if (!e.repeat && e.code === 'KeyP') command('pausePrologue')
+      else if (!e.repeat && e.code === 'KeyR') command('restartPrologue')
+      else if (!e.repeat && !pressing && ['Space', 'Enter', 'ArrowRight'].includes(e.code)) {
+        e.preventDefault()
+        command('skipPrologue')
+      }
+    } else if (stage === 'intro') {
       const pressing = (e.target as Element).closest?.('button') && (e.code === 'Enter' || e.code === 'Space')
       if (e.code === 'Escape') command('skipOpening')
       else if (!e.repeat && e.code === 'ArrowLeft') command('previousScene')
@@ -2932,6 +3119,7 @@ document.addEventListener('visibilitychange', () => {
 let last = performance.now()
 // What you'd hear if everybody shut up for a minute.
 function surroundings(): BedName | '' {
+  if (stage === 'prologue') return 'wind'
   if (comic) {
     const beat = comic.beats[chapter]
     return comicBed('caption' in beat ? beat.picture : 'panels' in beat ? beat.panels[beat.shown].art : beat.illustration)
@@ -2944,6 +3132,7 @@ function surroundings(): BedName | '' {
 }
 function hearAll() {
   audio.ambience(surroundings(), prefs.light)
+  if (stage === 'prologue') return audio.tension(0.72)
   if (stage) return audio.tension(0.5)
   if (film) return audio.tension(squadDanger(film.t), alone(film.t))
   if (tactical) return audio.tension(squadDanger(tactical), alone(tactical))
@@ -2952,11 +3141,11 @@ function hearAll() {
 // What test mode writes down about where you are.
 function whereNow() {
   const t = tactical, b = battle, fight = tutor || t?.drill || t?.defending ? undefined : t ?? b
-  const where = stage === 'title' ? 'the title screen' : stage ? 'the opening' : panel ? 'the ' + panel + ' panel'
+  const where = stage === 'title' ? 'the title screen' : stage === 'prologue' ? 'the intro film' : stage ? 'the opening' : panel ? 'the ' + panel + ' panel'
     : t ? mission.title + ', round ' + t.round : b ? mission.title + (sizing === b ? ', what’s out there' : b.deploying ? ', who fights who' : '')
       : comic ? 'a comic' : g.tale ? `the ${place.tab} page, mission ${g.tale.mission}` : 'the bridge'
   return {
-    drawing: film ? 'Action camera' : t ? 'On foot' : b ? sizing === b || b.deploying ? 'Pages' : 'Ship fights' : 'Pages', where, fight,
+    drawing: stage === 'prologue' ? 'Intro film' : film ? 'Action camera' : t ? 'On foot' : b ? sizing === b || b.deploying ? 'Pages' : 'Ship fights' : 'Pages', where, fight,
     about: fight && { id: mission.id, title: mission.title, kind: t ? 'squad' as const : 'ship' as const, mission: g.tale?.mission ?? 0, mode: g.tale?.watch?.mode ?? '' },
     rounds: t?.round ?? 0, hull: b ? (100 * b.hp) / b.full : 0,
   }
@@ -2976,10 +3165,13 @@ function frame(now: number) {
     return
   }
   if (stage) {
-    if (!reading) chapterTime += Math.min(100, now - last) / 1000
+    const dt = Math.min(100, now - last)
     last = now
-    const length = reel[chapter]?.seconds ?? 1
-    if (stage === 'intro') {
+    if (stage === 'prologue') {
+      playPrologueFrame(now, dt)
+    } else if (stage === 'intro') {
+      if (!reading) chapterTime += dt / 1000
+      const length = reel[chapter]?.seconds ?? 1
       // The last page waits for you.
       if (chapterTime >= length && chapter < reel.length - 1) advanceOpening()
     }
@@ -3083,5 +3275,6 @@ if (trial) {
   for (const m of g.roster.members) if (m.hired) Object.assign(m, { xp: at > 6 ? 130 : 70, rank: eligible({ ...m, xp: at > 6 ? 130 : 70 }) })
   stage = ''
 }
-render()
+if (previewIntro && !trial && !skip) watchOpening()
+else render()
 requestAnimationFrame(frame)

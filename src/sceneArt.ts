@@ -58,6 +58,13 @@ const descriptions: Record<string, string> = {
   'scene-line': 'Kestrel 9 runs hard on blinding stern engines while enemy fire streaks past and a hull panel tears away in sparks.',
   'scene-signal': 'A gloved hand hauls a helmeted climber up a frozen ladder shaft while a black-glass figure watches from the dark below.',
   'scene-scout': 'An obsidian alien claw closes over a scratched cockpit windscreen lit only by dim amber instruments.',
+  'intro-1': 'Brack and Hask advance through scorched rubble toward a burning crashed raider ship.',
+  'intro-2': 'Moth crouches behind jagged smoking wreckage, gripping a battered rifle in the firelight.',
+  'intro-3': 'Moth lunges over torn hull plating and fires wildly into the smoke, brass casings flying.',
+  'intro-4': 'Brack ducks aside as Moth’s bright round rips wide past his shoulder and shatters a girder behind him.',
+  'intro-5': 'Hask sights calmly down a long sniper rifle on a rocky ridge as a cyan muzzle flash erupts.',
+  'intro-6': 'Hask’s sniper round clips Moth’s bare right upper arm in a burst of sparks and blood, knocking his rifle free.',
+  'intro-7': 'Teller kneels beside the burning wreck to bandage Moth’s wounded right arm while Brack watches with rifle lowered.',
 }
 
 export function sceneAlt(id: string) {
