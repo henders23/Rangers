@@ -141,6 +141,8 @@ const rooms = [
 function logPanel(frame: Frame, art: Art) {
   let picture = frame.picture
   if (picture === 'bleeding' && frame.title.endsWith(' · Pulled out')) picture = 'pulled-out'
+  if (picture === 'scene-convoy' && frame.act === 1 && frame.title === 'The Dead-Zone Contract') picture = 'dead-convoy'
+  if (picture === 'scene-witness' && frame.act === 1 && frame.title === 'The Dead-Zone Contract') picture = 'flagship'
   if (picture === 'scene-errand' && frame.act === 4 && /^(All twelve|[48] of the twelve)$/.test(frame.title)) picture = 'berth-run'
   if (picture === 'cell' && frame.title === 'One for the brig') picture = 'crane-cuffed'
   if (picture === 'invoices' && frame.title === 'Crane got away') picture = 'crane-away'

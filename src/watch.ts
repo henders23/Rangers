@@ -450,8 +450,8 @@ export function record(g: Campaign, id: string, title: string, won: boolean, b?:
   }
   if (!won && m.mode !== 'Coyote') m.assistance = 1
   const image: Record<string, string> = {
-    'tale-ambush': 'scene-convoy',
-    'tale-hull': 'scene-witness',
+    'tale-ambush': 'dead-convoy',
+    'tale-hull': 'flagship',
     'tale-field': 'scene-frigate',
     'tale-prow': 'slate',
     'tale-post': 'underice',

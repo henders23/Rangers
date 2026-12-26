@@ -7,6 +7,7 @@ import { shipbook } from '../src/shipbook.ts'
 import { rescue } from '../src/crossings.ts'
 import { aground, ending } from '../src/act4.ts'
 import { chaseNews } from '../src/crane.ts'
+import { chapters, setbacks } from '../src/missions.ts'
 import { sceneAlt } from '../src/sceneArt.ts'
 
 const art = (id: string) => id
@@ -18,6 +19,19 @@ test('first batch contains the illustrated pages and Crane portrait with descrip
     assert.equal(bytes.toString('ascii', 8, 12), 'WEBP', id)
     assert.ok(sceneAlt(id), id)
   }
+})
+
+test('second batch rows 14–23 contain valid WebPs, descriptions and Mission 1–2 wiring', () => {
+  for (const id of 'dead-convoy flagship minefield scene-frigate scene-rescue scene-errand scene-rangers scene-line scene-signal scene-scout'.split(' ')) {
+    const bytes = readFileSync(new URL('../public/comic/' + id + '.webp', import.meta.url))
+    assert.equal(bytes.toString('ascii', 8, 12), 'WEBP', id)
+    assert.ok(bytes.length < 400 * 1024, id)
+    assert.ok(sceneAlt(id), id)
+  }
+  assert.equal(chapters[1].picture, 'dead-convoy')
+  assert.equal(chapters[1].gap.picture, 'flagship')
+  assert.equal(chapters[2].picture, 'minefield')
+  assert.equal(setbacks['tale-field'].picture, 'minefield')
 })
 
 test('the full rescue panel requires all nine survivors in both the debrief and log', () => {
@@ -45,12 +59,14 @@ test('Crane can be arrested, escape or die without showing the wrong outcome', (
 test('older flight logs get the new illustrations without modifying saved frames', () => {
   const g = newTale()
   const pages = g.tale!.watch!.pages
-  pages.push({ act: 2, picture: 'scene-rescue', title: 'Ninety seconds', text: '9 of nine made it through the airlock.' },
+  pages.push({ act: 1, picture: 'scene-convoy', title: 'The Dead-Zone Contract', text: 'Scavengers cleared.' },
+    { act: 1, picture: 'scene-witness', title: 'The Dead-Zone Contract', text: 'Black box recovered.' },
+    { act: 2, picture: 'scene-rescue', title: 'Ninety seconds', text: '9 of nine made it through the airlock.' },
     { act: 8, picture: 'cell', title: 'One for the brig', text: '' },
     { act: 9, picture: 'cell', title: 'Hask escaped', text: '' })
   const before = JSON.stringify(pages)
   const html = shipbook(g, 'book', art)
-  for (const id of ['nine-out', 'crane-cuffed', 'broken-out']) assert.ok(html.includes('src="' + id + '"'))
+  for (const id of ['dead-convoy', 'flagship', 'nine-out', 'crane-cuffed', 'broken-out']) assert.ok(html.includes('src="' + id + '"'))
   assert.equal(JSON.stringify(pages), before)
 })
 

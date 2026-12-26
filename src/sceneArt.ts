@@ -14,6 +14,16 @@ const descriptions: Record<string, string> = {
   secondsun: 'The Harvester bursts open behind ships from the three navies.',
   farewell: 'Vance’s badge drifts clear of Brack’s glove.',
   'the-end': 'Brack reaches for a flying cap in the doorway of the mess.',
+  'dead-convoy': 'The shuttle ducks beneath a cargo hauler broken in half as frozen crates and containers tumble past.',
+  flagship: 'Two broken halves of a Directorate flagship swing slowly together with the tiny shuttle caught in the gap.',
+  minefield: 'A rusted spiked space mine wakes with a bright red eye as Kestrel 9 brakes hard behind it.',
+  'scene-frigate': 'The torn prow of Vance’s wrecked frigate looms overhead as the shuttle threads through floating debris.',
+  'scene-rescue': 'Sparks erupt round a jammed bulkhead lock while trapped crew press against the cracked porthole and hammer on the glass.',
+  'scene-errand': 'Three helmeted Rangers run bent double across a smoky hangar with a heavy crate, one glancing back under fire.',
+  'scene-rangers': 'A shuttle ramp drops into the dirt as heavy armoured boots hit the ground around helmeted Rangers charging out.',
+  'scene-line': 'Kestrel 9 runs hard on blinding stern engines while enemy fire streaks past and a hull panel tears away in sparks.',
+  'scene-signal': 'A gloved hand hauls a helmeted climber up a frozen ladder shaft while a black-glass figure watches from the dark below.',
+  'scene-scout': 'An obsidian alien claw closes over a scratched cockpit windscreen lit only by dim amber instruments.',
 }
 
 export function sceneAlt(id: string) {

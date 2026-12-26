@@ -133,7 +133,7 @@ In the ending, show no fighter except Brack in a picture everybody sees. Sira, J
 
 ## First batch
 
-Rows 1–13 and 93 are in the game. See [the artwork](../public/comic) and [the descriptions](../src/sceneArt.ts). Use [Crane’s portrait](../public/comic/face-crane.webp) for all further scenes with her. The cast sheet predates her portrait.
+Rows 1–23 and 93 are in the game. See [the artwork](../public/comic) and [the descriptions](../src/sceneArt.ts). Use [Crane’s portrait](../public/comic/face-crane.webp) for all further scenes with her. The cast sheet predates her portrait.
 
 ## Second batch: the pictures seen most
 
@@ -141,16 +141,6 @@ These replace the flat older pictures and a few static ones that appear again an
 
 | # | File | Send | Where | Draw this |
 | --- | --- | --- | --- | --- |
-| 14 | `dead-convoy` New | fleets | Mission 1 (was `scene-convoy`) | The shuttle ducks under a hauler that’s broken in half. Containers and frozen cargo tumble at us |
-| 15 | `flagship` New | fleets | Mission 1, the wreck (was `scene-witness`) | Two halves of a flagship swing slowly together, with a tiny shuttle in the gap |
-| 16 | `minefield` New | kestrel | Mission 2 (was `scene-convoy`) | A mine fills the front of the frame, one red light just turned on. Kestrel 9 is braking behind it |
-| 17 | `scene-frigate` | fleets (Vance’s frigate) | Mission 2, the wreck | The torn end of the frigate looms over a shuttle threading through the wreckage |
-| 18 | `scene-rescue` | places | Mission 2, ninety seconds, and later | Sparks round a jammed door. Faces crush up to its little window and a fist hammers on the glass |
-| 19 | `scene-errand` | title | Side jobs and results | Three helmeted Rangers run bent double through a hangar with a crate, one looking back at us |
-| 20 | `scene-rangers` | title | Results and the log | The ramp drops. We’re on the ground looking up as boots hit the dirt around us |
-| 21 | `scene-line` | kestrel | Missions 2 to 4, results | Kestrel 9 side-on, engines too bright, shots passing either side and a panel tearing away |
-| 22 | `scene-signal` | places (Post 40) | Mission 3, and later | A gloved hand at the top of a frozen ladder pulls the next person up. Something below is looking at them |
-| 23 | `scene-scout` | fleets (black ships) | Mission 3, the chase | A black claw closes over the cockpit window. The only light is the instruments |
 | 24 | `locked-slate` New | brack | Mission 4, if Brack hides the truth (was `scene-seal`) | Brack shoves the glowing slate into a locker as Moth’s shadow comes round the door |
 | 25 | `synth-convoy` New | fleets | Mission 5 (was `scene-convoy`) | Kestrel 9 drops out of the dark right into a wall of Synth haulers, all their red slots lighting |
 | 26 | `scene-prize` | fleets | Mission 5, the carrier | Boarders cross to a dead ship on a line that’s just snapped. One hand is still on it |
