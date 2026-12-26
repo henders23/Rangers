@@ -22,7 +22,7 @@ export const chapters: Record<number, Chapter> = {
     title: 'Baiting the Bear', gist: 'There’s a Synth convoy that isn’t in anybody’s books.', first: 'tale-convoy', second: 'tale-carrier',
     council: 'Black glass, on its way to the front. I want to know who ordered it.',
     picture: 'synth-convoy', plans: ['limp', 'codes', 'stop'],
-    gap: { name: 'The carrier', title: 'Carriage Paid', picture: 'scene-prize', go: 'Take the squad across', text: 'She’s dead in the water. The ledger’s upstairs, and it’s still being kept.', tip: 'Gravity goes every second round. Everybody moves <b>2 further</b> and loses <b>15 aim</b>.' },
+    gap: { name: 'The carrier', title: 'Carriage Paid', picture: 'scene-prize', go: 'Take the squad across', text: 'She’s dead in the water. The ledger’s in three volumes, and it’s still being kept.', tip: 'Gravity goes every second round. Everybody moves <b>2 further</b> and loses <b>15 aim</b>.' },
     hard: { name: 'The ledger', title: 'Both sides', picture: 'ledger', text: 'Every crate, every date, both navies. Admiral Wray would like to buy it.', plea: [Tally, 'I would prefer it to be read. That is what a ledger is for.'] },
   },
   6: {
@@ -416,7 +416,7 @@ export const beats: Record<string, Beat[]> = {
     ['near', 'Carriage Paid', 'PLEASE DO NOT OPEN THE CONTAINER. PLEASE DO NOT OPEN THE CAPTAIN.'],
   ],
   'tale-carrier': [
-    ['r1', 0, 'Ledger’s upstairs. Mind your feet. Then mind your head.'],
+    ['r1', 0, 'Three volumes, one of them upstairs. Mind your feet. Then mind your head.'],
     ['r2', 'A small voice, upstairs', 'Please take a number. I am nearly finished with this page.'],
     ['r4', 3, 'It is still writing. It has not noticed that we are here.'],
     ['got', 'Tally', 'Are you here about the ledger? Nobody has ever been here about the ledger.'],

@@ -77,7 +77,7 @@ export function chart(t: Tactical) {
   const first = t.extraction && t.recorder >= 0
   return `<svg class="deckmap" viewBox="-0.15 -0.15 ${fieldWidth + 0.3} ${fieldHeight + 0.3}" role="img" aria-label="Plan of the deck">
     <defs><pattern id="hazard" width="0.5" height="0.5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="0.22" height="0.5"/></pattern></defs>
-    ${fieldCells.map((p) => tile(p, f.steps.includes(p) ? 'stairs' : f.loft.has(p) ? 'up' : 'down')).join('')}
+    ${fieldCells.map((p) => tile(p, f.gone.includes(p) ? 'shaft' : f.steps.includes(p) ? 'stairs' : f.loft.has(p) ? 'up' : 'down')).join('')}
     ${fieldCells.filter((p) => weak.has(p)).map((p) => tile(p, 'hazard')).join('')}
     ${f.live.map((p) => tile(p, 'live')).join('')}
     ${fieldCells.filter((p) => t.walls.includes(p) && !f.doors.includes(p)).map((p) => tile(p, 'wall')).join('')}
@@ -112,7 +112,7 @@ export function outlinePage(g: Campaign, job: string, team: number[], way: numbe
   const t = scout(g, job, team, way), plan = deckPlan({ plan: decks[job] })!, all = stages(t)
   const key: [string, string, boolean][] = [
     ['us', 'You', true], ['goal', 'What you’re here for', (t.objective >= 0 || !!t.task?.spots.length || t.task?.kind === 'take') && !t.holding], ['exit', 'The way out', t.extraction || t.task?.kind === 'walk'], ['plea', 'Somebody calling', t.side?.state === 'open'],
-    ['up', 'Upstairs', !!t.field!.loft.size], ['door', 'Door', !!t.field!.doors.length], ['hazard', 'Won’t be safe', !!(t.rupture || furnace(t))],
+    ['up', 'Upstairs', !!t.field!.loft.size], ['stairs', 'Stairs', !!t.field!.steps.length], ['shaft', 'A long drop', !!t.field!.gone.length], ['door', 'Door', !!t.field!.doors.length], ['hazard', 'Won’t be safe', !!(t.rupture || furnace(t))],
   ]
   return `<header class="opener"><h1>Mission briefing</h1><p>${title} · ${plan.name}</p></header>
     <section class="sheeted drawing">${chart(t)}<ul class="legend">${key.filter(([, , on]) => on).map(([cls, name]) => `<li><i class="${cls}"></i>${name}</li>`).join('')}</ul></section>

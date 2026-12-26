@@ -253,7 +253,7 @@ test('stopping the drum before the door goes saves them, and it never holds up t
     const drummer = t.units.find((u) => u.leader)!
     Object.assign(drummer, { hp: 9, gone: false, alert: false })
     while (t.round < round) quietly(t)
-    drummer.hp = 0
+    drummer.yielded = drummer.bound = true
     assert.equal(result(t), 'won')
     comeHome(g, hall, true, { tactical: t })
     assert.equal(g.tale!.watch!.hails!.hall.how, how)

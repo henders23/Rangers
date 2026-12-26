@@ -454,7 +454,7 @@ export const beats: Record<string, Beat[]> = {
     ['one', Brack, 'Last raider. Screen the cutter!'],
   ],
   'tale-hall': [
-    ['r1', Brack, 'Push through the hall and kill whatever’s beating that drum!'],
+    ['r1', Brack, 'Push through the hall! Get that drummer on the floor, and get them out alive!'],
     ['r2', Hask, 'Drum’s hammering my skull. Eyes on your sights—keep moving.'],
     ['r3', caretaker, 'Look how easily they march, Captain. All I ever gave them was a beat.'],
     ['r5', Vohn, 'That’s my mother’s war-drum! Rip that black thing off it!'],

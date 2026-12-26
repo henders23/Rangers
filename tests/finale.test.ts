@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { fieldWidth } from '../src/battlefield.ts'
 import { existsSync } from 'node:fs'
 import { ending } from '../src/act4.ts'
-import { distance, act, endTurn, promiseOrders, result, type Tactical } from '../src/tactics.ts'
+import { distance, act, endTurn, promiseOrders, result, updateSight, type Tactical } from '../src/tactics.ts'
 import { codas, debt, handovers, lastPair, owing, promised, standText, voices } from '../src/finale.ts'
 import { stand } from '../src/missions1012.ts'
 import { decodeCheckpoint } from '../src/save.ts'
@@ -122,7 +122,8 @@ test('in the last two rounds a promise reaches right across the room, even a sec
   for (const u of t.units) if (u.hostile) Object.assign(u, { hp: 0, inbound: false })
   drop(t, 0, 1)
   a.pos = 1 + 1 * fieldWidth
-  b.pos = 9 * fieldWidth + 6
+  b.pos = 9 * fieldWidth + 5
+  updateSight(t)
   t.meds = 0
   t.detail!.saved = { from: 1, to: 0, kind: 'lift' }
   t.round = stand - 2

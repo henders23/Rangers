@@ -523,3 +523,20 @@ When testing the drawings, include the logbook, off-watch memories and the six i
 Enemies tried to flank somebody in about 1 fight in 5. In fights against people, somebody ran or had to be steadied about once every two fights.
 
 **Uncertain.** The simulated squad doesn’t use the choices on purpose, so it can’t say which are best. Taking everybody’s first choice it did worse than with none, mostly because it sends Brack through doors alone; that needs a person. “Come on, then” was too strong with a free brace every round, so now you have to ask for it. Security drones and machines don’t flank.
+
+## New jobs in the story, and maps that aren’t all the same map
+
+**Problem.** Nearly every map was the same one: in on the left, two flights of stairs, a gallery on the right. The engine only allowed stairs along the row, so nothing else could be drawn. The newer kinds of job only turned up as side work.
+
+**Change.**
+
+- **Story jobs.** Mission 2 is holding a door in the bow for three rounds while somebody inside gets it open. Mission 5 is collecting the ledger, in three volumes, from three corners of the mail ship. Mission 9 is taking the drummer alive. The other story missions keep the job they were built round.
+- **The engine.** Stairs run up and down the map as well as across it. A deck can have several upper floors, and shafts you can see and shoot across but not walk on (`src/battlefield.ts`, `lofts`, `flights` and a space in the drawing in `src/operations.ts`).
+- **Maps.** 25 redrawn, among them a lift shaft, a fighting pit with stands round it, a chapel with a nave, ravines, crossed catwalks, a long thin hauler all on one level, and a last stand on a dais with stairs on three sides.
+- **Other way up.** Maps without anything tied to a particular square are turned over in about half of all campaigns, so a second run isn’t the same.
+- **Camera.** It starts behind the squad, whichever side they come in from, and wastes less of the screen on the dark.
+- **Briefing.** The plan shows shafts, and has stairs and long drops in the key.
+
+**Check.** `tests/decks.test.ts`: on every map, either way up, everybody has a square and can get to everything. The simulated squad’s wins in 576 fights went from 415 to 446 on Captain and from 294 to 287 on Coyote.
+
+**Uncertain.** The totals match but single maps moved. On Coyote the simulated squad, which doesn’t plan, wins 0 in 16 on nine maps: stock, forge, form and beer, as before, and now hall (1 before), lift (1), seal (2), carrier (2) and shift (5). Three of those are story missions, so a person needs to say if they’re fair. The courier and the old relay still run left to right. The frame rate on the new maps hasn’t been measured on a real graphics card.

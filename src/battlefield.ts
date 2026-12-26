@@ -194,16 +194,27 @@ export type Battlefield = {
   // Everything on the upper deck, and the stair tiles that lead to it.
   loft: Set<number>
   steps: number[]
+  // The stairs that climb up or down the map instead of across it.
+  upright?: number[]
   live: number[]
   generator: number
   // Deck that isn't there any more. You can see across it, and that's all.
   gone: number[]
+  // The part of that which was never there: a shaft or a dock, and not a hole somebody made.
+  shaft?: number[]
 }
 
 // Which way is up from the top stair: 1 to the right, -1 to the left, 0 from the bottom one.
-const climb = (field: Battlefield, p: number) => field.loft.has(p + 1) ? 1 : field.loft.has(p - 1) ? -1 : 0
-export const uphill = (field: Battlefield, p: number) =>
-  climb(field, p) || (field.steps.includes(p + 1) ? climb(field, p + 1) : climb(field, p - 1))
+// On stairs that run up the map it's 1 down the screen and -1 up it.
+export const upright = (field: Battlefield, p: number) => !!field.upright?.includes(p)
+const stride = (field: Battlefield, p: number) => (upright(field, p) ? fieldWidth : 1)
+const climb = (field: Battlefield, p: number) => field.loft.has(p + stride(field, p)) ? 1 : field.loft.has(p - stride(field, p)) ? -1 : 0
+export const uphill = (field: Battlefield, p: number) => {
+  const by = stride(field, p)
+  return climb(field, p) || (field.steps.includes(p + by) ? climb(field, p + by) : climb(field, p - by))
+}
+// How far round to turn something that's drawn climbing to the right.
+export const climbTurn = (field: Battlefield, p: number) => (upright(field, p) ? (-Math.PI / 2) * uphill(field, p) : uphill(field, p) < 0 ? Math.PI : 0)
 
 export function heightAt(field: Battlefield | undefined, p: number): number {
   if (!field) return 0
@@ -212,11 +223,12 @@ export function heightAt(field: Battlefield | undefined, p: number): number {
   return field.raised.includes(p) ? 0.32 : 0
 }
 
-// Vertical risers can only be crossed along the run of the stairs.
+// Risers can only be crossed along the run of the stairs.
 export function passable(field: Battlefield | undefined, a: number, b: number) {
   if (field?.gone.length && (field.gone.includes(a) || field.gone.includes(b))) return false
   if (!field?.loft.size) return true
-  if (field.steps.includes(a) || field.steps.includes(b)) return Math.abs(a - b) === 1
+  for (const p of [a, b]) if (field.steps.includes(p) && Math.abs(a - b) !== stride(field, p)) return false
+  if (field.steps.includes(a) || field.steps.includes(b)) return true
   return heightAt(field, a) === heightAt(field, b)
 }
 
@@ -224,13 +236,20 @@ export function passable(field: Battlefield | undefined, a: number, b: number) {
 const galleries = ({ upper = 0, stairs = [] }: { upper?: number; stairs?: number[] }) =>
   Array.from({ length: fieldHeight }, (_, y) =>
     (stairs.includes(y) ? '--' : '..').padStart(upper, '.').padEnd(fieldWidth, '^'))
+// Any other shape: blocks of upstairs by their corners, and flights of two by their first tile.
+const storeys = ({ lofts = [], flights = [] }: { lofts?: [number, number, number, number][]; flights?: [number, number, 'down'?][] }) => {
+  const grid = Array.from({ length: fieldHeight }, () => Array<string>(fieldWidth).fill('.'))
+  for (const [x, y, right, bottom] of lofts) for (let j = y; j <= bottom; j++) grid[j].fill('^', x, right + 1)
+  for (const [x, y, down] of flights) for (const n of [0, 1]) grid[y + (down ? n : 0)][x + (down ? 0 : n)] = down ? '|' : '-'
+  return grid.map((row) => row.join(''))
+}
 
 export function installField(t: Tactical, site: Site, breach = false) {
   if (t.field) return
   const plan = deckPlan(t)
   const rows = [...(plan || plans[site]).rows]
   sizeField(rows[0].length, rows.length)
-  const levels = plan ? [...(plan.levels ?? galleries(plan))] : []
+  const levels = plan ? [...(plan.levels ?? (plan.upper ? galleries(plan) : storeys(plan)))] : []
   if (t.landSeed % 2) {
     rows.reverse()
     levels.reverse()
@@ -239,10 +258,11 @@ export function installField(t: Tactical, site: Site, breach = false) {
   const find = (symbol: string) => fieldCells.filter((p) => map[p] === symbol)
   const doors = find('D')
   const level = levels.join('')
-  const steps = fieldCells.filter((p) => level[p] === '-')
+  const steps = fieldCells.filter((p) => level[p] === '-' || level[p] === '|')
+  const shaft = find(' ')
   const generator = map.indexOf('M')
   t.field = { site, doors, raised: find('+'), broken: [], tanks: find('X'), sight: new Set<number>(),
-    loft: new Set(fieldCells.filter((p) => level[p] === '^')), steps, generator, live: find('~'), gone: [],
+    loft: new Set(fieldCells.filter((p) => level[p] === '^' && map[p] !== ' ')), steps, upright: steps.filter((p) => level[p] === '|'), generator, live: find('~'), gone: [...shaft], shaft,
     ...(fieldWidth === 16 && fieldHeight === 12 ? {} : { across: fieldWidth, deep: fieldHeight }) }
   if (plan?.weak) t.rupture = crack(plan.weak, t.landSeed % 2 > 0)
   if (plan?.people) t.crossing = gather(plan.people, t.landSeed % 2 > 0)

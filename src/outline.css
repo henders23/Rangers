@@ -24,6 +24,7 @@
 .deckmap .down { fill: #b9ad95; }
 .deckmap .up { fill: #efe6cf; }
 .deckmap .stairs { fill: #57b9c9; }
+.deckmap .shaft { fill: #35322c; stroke: #35322c; }
 .deckmap .live { fill: #ef8a1c; }
 .deckmap .wall { fill: #1b1a17; stroke: #1b1a17; }
 .deckmap .door { fill: #c98a1a; }
@@ -65,6 +66,8 @@
 .legend .exit { background: #58c98a; border-radius: 50%; }
 .legend .plea { background: #c9a2ff; border-radius: 50%; }
 .legend .up { background: #efe6cf; }
+.legend .stairs { background: #57b9c9; }
+.legend .shaft { background: #35322c; }
 .legend .door { background: #c98a1a; }
 .legend .hazard { background: repeating-linear-gradient(45deg, #c8401f 0 3px, #b9ad95 3px 6px); }
 .outline .jobsheet {

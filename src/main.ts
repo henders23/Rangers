@@ -171,7 +171,7 @@ import { canExecute, canFinish, canHeal, canTake, crossfired, finish as wrap } f
 import { classes, callSign } from './fleet.ts'
 import { profiles, train, retrain, ready, equip, settle } from './roster.ts'
 import { wayOf } from './ways.ts'
-import { views, magnifications } from './tacticalCamera.ts'
+import { facing, views, magnifications } from './tacticalCamera.ts'
 import { aboard, coming, start as ashore, type Tab } from './aboard.ts'
 import { findShip, flying, helm } from './helm.ts'
 import { missionAt, worlds } from './starmap.ts'
@@ -1490,6 +1490,7 @@ function renderTactics(t: Tactical) {
     lastDeck = t
     aimAt('')
     camera.field = t.field
+    camera.home = t.field && g.tale && !tutor ? facing(living(t, false).map((u) => u.pos), t.field) : 0
     camera.reset()
     camera.gliding = false
     audio.preloadVoices(t.units.filter((u) => !u.hostile).map(rigId))

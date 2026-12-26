@@ -23,6 +23,7 @@ function deck(force: 'human' | 'veyri') {
   t.field!.loft.clear()
   t.field!.steps = []
   t.field!.live = []
+  t.field!.gone = []
   const [a, b] = living(t,false)
   const enemies = t.units.filter(u => u.hostile)
   const e = enemies[0]

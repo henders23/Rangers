@@ -8,6 +8,20 @@ export type Place = { x: number; y: number; z: number }
 export type View = (typeof views)[number]
 export const magnifications = [1, 1.25, 1.5, 2, 2.5, 3, 4]
 
+// Which way round to start, so the squad's got its back to you and the deck in front of it.
+export function facing(squad: number[], field: Battlefield) {
+  const n = squad.length || 1
+  const x = -squad.reduce((s, p) => s + tileX(p, field), 0) / n / fieldWidth, z = -squad.reduce((s, p) => s + tileZ(p, field), 0) / n / fieldHeight
+  const size = Math.hypot(x, z)
+  // In the middle of it there's no back to have.
+  if (size < 0.14) return 0
+  const ahead = (turn: number) => {
+    const yaw = T.MathUtils.degToRad(-29 + turn * 90)
+    return (-x * Math.sin(yaw) - z * Math.cos(yaw)) / size
+  }
+  return ahead(0) > 0.3 ? 0 : [1, -1, 2].sort((a, b) => ahead(b) - ahead(a))[0]
+}
+
 // The board and its HUD share a 3:2 viewport. Fit the projected volume,
 // including the raised scenery, before applying the player's zoom and pan.
 export class TacticalCamera {
@@ -16,6 +30,8 @@ export class TacticalCamera {
   camera: T.PerspectiveCamera | T.OrthographicCamera = this.perspective
   field?: Battlefield
   rotation = 0
+  // The way round it starts, and goes back to.
+  home = 0
   step = 0
   // Width over height.
   aspect = 1.5
@@ -37,7 +53,7 @@ export class TacticalCamera {
     this.step = 0
     // The short way round.
     this.shown.turn -= 4 * Math.round(this.shown.turn / 4)
-    this.rotation = 0
+    this.rotation = this.home
     this.offset.set(0, 0)
   }
   // `held` is a hand on the picture: it goes exactly where the hand does.
@@ -146,7 +162,8 @@ export class TacticalCamera {
       .multiplyScalar(scale / 2)
       .subScalar(1)
       .max(new T.Vector2())
-      .addScalar(this.slack * Math.min(1, (zoom - 1) * 4))
+      // Less of it above and below, where there's only dark to look at.
+      .add(new T.Vector2(1, 0.6).multiplyScalar(this.slack * Math.min(1, (zoom - 1) * 4)))
     offset.clamp(limit.clone().negate(), limit)
     const shift = offset.clone().sub(center.multiplyScalar(scale))
     cam.projectionMatrix.premultiply(

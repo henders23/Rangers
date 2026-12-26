@@ -92,7 +92,7 @@ export const beats: Record<string, Beat[]> = {
     ['r5', 1, 'Yes. I know which one I am.'],
   ],
   'tale-ring': [
-    ['r1', 0, 'Champion’s upstairs. Nobody bow.'],
+    ['r1', 0, 'Champion’s down in the ring. Nobody bow.'],
     ['r2', 'The champion', 'Ossa sends humans? He was never any good!'],
     ['r3', 'Ossa, on the radio', 'His left foot. Watch his left foot.'],
     ['r5', 'The champion', 'I beat him! I beat him in eleven seconds!'],

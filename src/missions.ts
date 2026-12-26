@@ -42,13 +42,13 @@ export const chapters: Record<number, Chapter> = {
     title: 'The Dead-Zone Contract', gist: '', first: 'tale-ambush', second: 'tale-hull',
     council: 'Scavengers got there first. There’s two of them. How do we do this?',
     picture: 'dead-convoy', plans: ['cold', 'drum', 'plain'],
-    gap: { name: 'The wreck', title: 'The flagship', picture: 'flagship', go: 'Take the squad across', text: 'The black box is in the front half, up the stairs. In, box, out. Don’t lick anything.', tip: 'Gravity goes every second round. Everybody moves <b>2 further</b> and loses <b>15 aim</b>.' },
+    gap: { name: 'The wreck', title: 'The flagship', picture: 'flagship', go: 'Take the squad across', text: 'The black box is in the front half, over the gap and up the stairs. In, box, out. Don’t lick anything.', tip: 'Gravity goes every second round. Everybody moves <b>2 further</b> and loses <b>15 aim</b>.' },
   },
   2: {
     title: 'Aftermath at Redline-9', gist: 'Somebody’s calling on an old Directorate code.', first: 'tale-field', second: 'tale-prow',
     council: 'The beacon’s in half a frigate. There are two Krell ships picking over it.',
     picture: 'minefield', plans: ['greet', 'mines', 'move'],
-    gap: { name: 'The frigate', title: 'Half a frigate', picture: 'scene-frigate', go: 'Take the squad across', text: 'The beacon’s upstairs. The Krell are already inside.' },
+    gap: { name: 'The frigate', title: 'Half a frigate', picture: 'scene-frigate', go: 'Take the squad across', text: 'The beacon’s behind a bolted door, up in the bow. The Krell are already inside.' },
     hard: { name: 'Ninety seconds', title: 'Ninety seconds', picture: 'scene-rescue', text: 'You’ve got the slate. There’s a door, and nine people behind it.', plea: [Teller, 'I can hear them knocking, Captain.'] },
   },
   3: {

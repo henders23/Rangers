@@ -1,6 +1,6 @@
 import { countryOf, ferny, spot } from './country.ts'
 import { deckPlan } from './operations.ts'
-import { fieldCells, fieldHeight, fieldWidth, heightAt, uphill, type Battlefield } from './battlefield.ts'
+import { fieldCells, fieldHeight, fieldWidth, climbTurn, heightAt, type Battlefield } from './battlefield.ts'
 import { failing } from './rupture.ts'
 import { crowds, nextStep } from './berth.ts'
 import { nextStop, raked, rolling } from './wagons.ts'
@@ -442,7 +442,10 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
     if (!kitted) perimeter(b, lamp, light, field, filming)
     if (site === 'hangar' || site === 'station') {
       const start = field.loft.size ? 10.95 : 13.47
-      add(b.root, 'stencil', start - fieldWidth / 2, field.loft.has(Math.floor(start)) ? 0.97 : 0.013, -4.79,
+      // Only where there's a clear stretch of one height to paint it on.
+      const under = [0, 1].flatMap((row) => [-1, 0, 1].map((n) => row * fieldWidth + Math.floor(start) + n)), y = heightAt(field, under[4])
+      if (start + 1 < fieldWidth && under.every((p) => heightAt(field, p) === y && !field.gone.includes(p) && !field.steps.includes(p)))
+        add(b.root, 'stencil', start - fieldWidth / 2, y + 0.013, 1.21 - fieldHeight / 2,
         1.84, 1, 1.84, 0xaac9db)
     }
   }
@@ -498,14 +501,19 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
       add(base, 'light', x * 0.47, 0.02, z * 0.47, x ? 0.055 : 1, 0.03, z ? 0.055 : 1, near.has(p) || selected ? 0x7fe6ff : 0xffdf4d)
     }
     if (field.gone.includes(p)) {
-      // Nothing there. Torn plate round the rim, and a long way down.
+      // Nothing there, and a long way down. If it was built like that the edge is finished; if it's just gone, it's torn plate.
+      const built = field.shaft?.includes(p)
       base.position.y = 0
       add(base, 'block', 0, -0.06, 0, 1, 0.02, 1, 0x03060c)
-      for (let j = 0; j < 4; j++)
+      for (let j = 0; j < (built ? 1 : 4); j++)
         add(base, 'light', noise(p * 3 + j) * 0.8 - 0.4, -0.045, noise(p * 7 + j * 5) * 0.8 - 0.4, 0.022, 0.006, 0.022, 0xbfd4ff)
       for (const [x, z] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
         const col = p % fieldWidth + x, row = Math.floor(p / fieldWidth) + z
         if (col < 0 || row < 0 || col >= fieldWidth || row >= fieldHeight || field.gone.includes(row * fieldWidth + col)) continue
+        if (built) {
+          add(base, 'light', x * 0.49, 0.016, z * 0.49, x ? 0.035 : 0.98, 0.014, z ? 0.035 : 0.98, seen ? 0xc79a3a : 0x4a3d20)
+          continue
+        }
         for (let j = -2; j <= 2; j++) {
           const far = 0.47 - 0.13 * noise(p * 5 + j * 3 + x)
           const scrap = add(base, 'plating', x ? x * far : j * 0.2, 0.012, z ? z * far : j * 0.2, x ? 0.22 : 0.17, 0.035, z ? 0.22 : 0.17, steel)
@@ -516,13 +524,13 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
       continue
     }
     if (field.steps.includes(p)) {
+      base.rotation.y = climbTurn(field, p)
       if (kitted) {
         if (!outside) add(base, 'block', 0, -y / 2 - 0.175, 0, 0.995, y - 0.13, 0.84, dark)
         continue
       }
       if (moving) add(base, 'light', 0, 0.047, 0, 0.63, 0.022, 0.105, 0xffde83).rotation.z = 0.448
       add(base, 'block', 0, -y / 2 - 0.175, 0, 0.995, y - 0.13, 0.985, dark)
-      if (uphill(field, p) < 0) base.rotation.y = Math.PI
       stairway(b, base, filming)
       continue
     }

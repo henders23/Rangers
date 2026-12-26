@@ -92,7 +92,7 @@ test('holding only counts while somebody’s there and nobody’s on top of them
   assert.match(taskGoal(t), /\S/)
 })
 test('a job with no kind is left as it was', () => {
-  const t = on('tale-hall').t
+  const t = on('tale-city').t
   assert.equal(t.task, undefined)
   assert.equal(typeof setTask, 'function')
 })

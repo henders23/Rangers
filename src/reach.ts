@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { fieldHeight, fieldWidth, heightAt, uphill, type Battlefield } from './battlefield.ts'
+import { fieldHeight, fieldWidth, heightAt, uphill, upright, type Battlefield } from './battlefield.ts'
 
 // Where you can go, drawn on the deck like chalk under a lamp: a line round the edge of it and a little
 // light just inside. The deck itself stays the colour it is.
@@ -67,8 +67,9 @@ export class Reach extends T.InstancedMesh {
       for (const p of cells) {
         if (n >= this.instanceMatrix.count) break
         const x = p % fieldWidth, z = Math.floor(p / fieldWidth), step = field.steps.includes(p)
-        q.setFromEuler(e.set(0, 0, step ? 0.448 * Math.sign(uphill(field, p)) : 0))
-        m.compose(new T.Vector3(x - (fieldWidth - 1) / 2, heightAt(field, p) + (step ? 0.09 : 0.014), z - (fieldHeight - 1) / 2), q, one.set(step ? 1.1 : 1, 1, 1))
+        const rises = step && upright(field, p), tilt = step ? 0.448 * Math.sign(uphill(field, p)) : 0
+        q.setFromEuler(rises ? e.set(-tilt, 0, 0) : e.set(0, 0, tilt))
+        m.compose(new T.Vector3(x - (fieldWidth - 1) / 2, heightAt(field, p) + (step ? 0.09 : 0.014), z - (fieldHeight - 1) / 2), q, one.set(step && !rises ? 1.1 : 1, 1, rises ? 1.1 : 1))
         this.setMatrixAt(n, m)
         tone.setXYZW(n, c.r, c.g, c.b, kind === 'area' ? 0 : kind === 'danger' ? 1 : kind === 'spot' ? 2 : kind === 'swept' ? 3 : 4)
         // The picture runs up the tile as z runs down it.

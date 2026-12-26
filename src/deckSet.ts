@@ -1,4 +1,4 @@
-import { fieldCells, fieldHeight, fieldWidth, heightAt, uphill } from './battlefield.ts'
+import { climbTurn, fieldCells, fieldHeight, fieldWidth, heightAt } from './battlefield.ts'
 import { countryOf, ferny, landmarks, type Country } from './country.ts'
 import { bakeGlow, setSight, siteUniforms, type Lamp } from './deckLight.ts'
 import { lampColor, type Dressing } from './kit.ts'
@@ -138,11 +138,18 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
     const col = p % fieldWidth, row = Math.floor(p / fieldWidth), x = tileX(p, field), z = tileZ(p, field), y = heightAt(field, p)
     const n = noise(p * 7 + 3), quarter = Math.floor(n * 4) * Math.PI / 2
     const tall = filming && !sightlines?.has(p)
-    if (gone.has(p)) continue
+    if (gone.has(p)) {
+      // A shaft that was always there has the same lip as the outside of the deck.
+      if (field.shaft?.includes(p)) for (const [dx, dz] of sides) {
+        const nx = col + dx, nz = row + dz, q = nz * fieldWidth + nx
+        if (nx < 0 || nz < 0 || nx >= fieldWidth || nz >= fieldHeight || gone.has(q)) continue
+        set.put('rim', x + dx * 0.5, 0, z + dz * 0.5, Math.atan2(-dx, -dz), style.wall, style.trim)
+      }
+      continue
+    }
     const step = field.steps.includes(p)
     if (step) {
-      const up = uphill(field, p) < 0 ? Math.PI : 0
-      set.put('stairs', x, y, z, up, style.wall, style.trim)
+      set.put('stairs', x, y, z, climbTurn(field, p), style.wall, style.trim)
       continue
     }
     if (solid(col, row)) {
@@ -242,6 +249,7 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
     for (let i = 0; i < count; i++) {
       const x = dx ? dx * fieldWidth / 2 : i + 0.5 - count / 2, z = dz ? dz * fieldHeight / 2 : i + 0.5 - count / 2
       const p = Math.min(fieldHeight - 1, Math.max(0, Math.floor(z + fieldHeight / 2 - dz * 0.5))) * fieldWidth + Math.min(fieldWidth - 1, Math.max(0, Math.floor(x + fieldWidth / 2 - dx * 0.5)))
+      if (field.shaft?.includes(p)) continue
       const y = heightAt(field, p)
       if (y > 0) set.put('loft.edge', x - dx * 0.5, y, z - dz * 0.5, Math.atan2(dx, dz), style.wall, style.trim, { h: y / 0.96 })
       set.put('rim', x, 0, z, Math.atan2(dx, dz), style.wall, style.trim)

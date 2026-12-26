@@ -5,6 +5,7 @@ import type { Battle } from '../src/battle.ts'
 import { maxHull, type Campaign } from '../src/campaign.ts'
 import { decodeCheckpoint } from '../src/save.ts'
 import { act, adrift, canHeal, chance, crossfired, endTurn, glide, moves, result, shotDamage, sway, updateSight } from '../src/tactics.ts'
+import { fieldWidth, passable } from '../src/battlefield.ts'
 import { chapters, comics, decisions, pulsar } from '../src/missions.ts'
 import { stand } from '../src/missions1012.ts'
 import { dangers } from '../src/outline.ts'
@@ -796,7 +797,7 @@ test('organic surrenders, universal adjacent dressings, Husk shatter, synergies,
     const husk = h.units.find((x) => x.hostile && x.hp)!
     const ranger = h.units[0]
     husk.hp = 1
-    husk.pos = ranger.pos + 1
+    husk.pos = [1, -1, fieldWidth, -fieldWidth].map((n) => ranger.pos + n).find((p) => !h.cover.includes(p) && passable(h.field, p, ranger.pos) && !h.units.some((u) => u.pos === p))!
     ranger.guard = false
     const before = ranger.hp
     h.selected = 0

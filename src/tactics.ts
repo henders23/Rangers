@@ -326,11 +326,12 @@ export function defendVanguard(kits: boolean, roster: Roster) {
   t.log = 'Boarding pod breached the hangar. Three breachers, and a fourth still in the pod. Kill all of them before they arm their charges.'
   return t
 }
-export function strike(g: Campaign, job: Raid | StoryPlan, way = 0) {
+export function strike(g: Campaign, job: Raid | StoryPlan, way = 0, landSeed = 0) {
   const own = Object.hasOwn(setPieces, job) ? (job as StoryPlan) : undefined
   const plan = deckPlan(own ? { plan: own } : { raid: job as Raid })!
   const raid = own ? setPieces[own].mode : (job as Raid)
   const t = deploy(false, g.completed.includes('rescue'), { ...g.roster, slots: strikeTeam(g) })
+  t.landSeed = landSeed
   t.raid = raid
   t.plan = own
   if (own) t.tier = plan.tier ?? tiers[own]
@@ -347,7 +348,7 @@ export function strike(g: Campaign, job: Raid | StoryPlan, way = 0) {
   if (raid === 'sabotage') t.recorder = 0
   t.units.push(...[7, 6, 6].slice(0, plan.alone ? 1 : 3).map((hp) => unit('', 0, hp, true)))
   expand(t, plan.site)
-  t.log = (t.side ? sideJobs[t.side.id].plea + ' ' : '') + 'High ground grants +12 aim. Use the cyan stairs to reach the upper deck.'
+  t.log = (t.side ? sideJobs[t.side.id].plea + ' ' : '') + (t.field?.loft.size ? 'High ground grants +12 aim. Use the cyan stairs to reach the upper deck.' : 'It’s all on one level. Mind the doors.')
   return t
 }
 

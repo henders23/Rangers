@@ -88,6 +88,10 @@ test('Losing the boss shakes the rest, and the hurt ones run once', () => {
   for (let seed = 1; seed < 6; seed++) {
     const t = deck('tale-scrap', seed), boss = t.units.find((e) => e.leader)!
     const mate = t.units.find((e) => e.hostile && !e.leader && !e.inbound && e.range > 1)!
+    // On open floor, so it's only about the nerves.
+    t.cover = []
+    t.walls = []
+    mate.pos = 1
     boss.pos = mate.pos + 1
     boss.hp = 1
     boss.alert = mate.alert = true

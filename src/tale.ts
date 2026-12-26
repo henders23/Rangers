@@ -468,12 +468,20 @@ type Edge = { sooner?: number; early?: number; power?: number; health?: number; 
 export const edges: Record<string, Partial<Record<Mode, Edge>>> = {
   'tale-city': { Captain: { early: 2, aim: 4 }, Coyote: { early: 2, aim: 4 } },
   'tale-hall': { Captain: { power: 1, boss: 2 }, Coyote: { power: 1, boss: 1 } },
-  'tale-heart': { Captain: { early: 1 }, Coyote: { sooner: 1, early: 1 } },
+  'tale-heart': { Captain: { early: 1, boss: 3 }, Coyote: { sooner: 1, early: 1, power: 1, boss: 5 } },
   'tale-stand': { Coyote: { early: 1, power: 1 } },
+}
+// Half of them are the other way up from one campaign to the next. Not the first one, and not where somebody's
+// waiting behind a particular door.
+const settled = ['breach', 'hall', 'courier']
+function turned(g: Campaign, id: string) {
+  const plan = deckPlan({ plan: decks[id] })!
+  if (settled.includes(decks[id]) || plan.people || plan.wiring || plan.rails || plan.weak || plan.next) return 0
+  return ((g.tale!.watch?.seed ?? 0) + Object.keys(decks).indexOf(id) * 7) % 13 % 2
 }
 export function land(g: Campaign, id: string, going = party(g, id), way = 0): Tactical {
   const crew = { ...g, roster: { ...g.roster, slots: going.slice(0, 3) }, tale: { ...g.tale!, fourth: going[3] ?? -1, more: going.slice(4) } }
-  const t = strike(crew, decks[id], way)
+  const t = strike(crew, decks[id], way, turned(g, id))
   for (const u of t.units) {
     const boon = !u.hostile && g.tale!.keepsakes.includes(u.id) && boons[u.id]
     if (!boon) continue

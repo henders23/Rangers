@@ -26,11 +26,11 @@ test('every strike map connects both decks through stairs, including both entry 
   const plans = { ...raids, ...setPieces }
   const camera = new TacticalCamera()
   for (const raid of [...raidKeys, ...Object.keys(setPieces) as (keyof typeof setPieces)[]]) {
-    const t = deploy(raid), f = t.field!, plan: { stairs?: number[]; levels?: string[] } = plans[raid]
+    const t = deploy(raid), f = t.field!, plan: { stairs?: number[]; levels?: string[]; flights?: unknown[] } = plans[raid]
     assert.equal(plans[raid].rows.length, fieldHeight)
     assert.ok(plans[raid].rows.every(row => row.length === fieldWidth))
     assert.equal(new Set(t.units.map(u => u.pos)).size, raid === 'toll' || raid === 'ninth' ? 13 : 'alone' in plans[raid] ? 8 : 10)
-    assert.equal(f.steps.length, plan.levels ? plan.levels.join('').split('-').length - 1 : plan.stairs!.length * 2)
+    assert.equal(f.steps.length, plan.levels ? plan.levels.join('').split('-').length - 1 : (plan.stairs ?? plan.flights ?? []).length * 2)
     assert.ok(f.steps.every((p) => uphill(f, p)), raid + ' has stairs to nowhere')
     const seen = new Set([t.exit])
     for (const p of seen)
