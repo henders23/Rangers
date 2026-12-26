@@ -1,3 +1,4 @@
+import { activeStories, chosenPath, stories } from './crewStories.ts'
 import { draughts, messArt, ruleOf } from './houseRules.ts'
 import type { Campaign } from './campaign.ts'
 import { maxHull } from './campaign.ts'
@@ -193,7 +194,10 @@ export function quarters(g: Campaign, picked: number, art: Paint) {
     if (grudge(m,i)) return '<small>Brack broke his word. −5 aim within 3 tiles of him until one helps the other.</small>'
     return memory + (friends.length ? `<small>Trusts ${friends.map((n) => (n ? name(n) : 'you')).join(', ')}</small>` : '')
   }
-  const shelf = (i: number) => { const k = keepsake(g, i); return `<div class="onshelf"><span>${k.picture ? `<img src="${art(k.picture)}" alt="">` : drawn[i]}</span><p><b>${k.name}</b> ${k.text}</p></div>` }
+  const shelf = (i: number) => { const k = keepsake(g, i)
+    const story = stories.find(a => a.who === i && t.heard.includes('crew.' + a.job + '.read'))
+    if (story) k.text += ' ' + (chosenPath(g, story)?.item ?? '')
+    return `<div class="onshelf"><span>${k.picture ? `<img src="${art(k.picture)}" alt="">` : drawn[i]}</span><p><b>${k.name}</b> ${k.text}</p></div>` }
   const news: Partial<Record<Room, string>> = {
     taken: 'They’re on a brig tender. Nobody’s touched the bunk.', lent: 'On loan to the Synths. The bunk’s been made, very neatly.', lost: 'Nobody’s moved anything.',
   }
@@ -203,7 +207,9 @@ export function quarters(g: Campaign, picked: number, art: Paint) {
     : `<h3>Below decks</h3>${m.pledge ? '<p>' + profiles[m.pledge.from].name + ' is watching out for ' + profiles[m.pledge.to].name + '. Deploy both together.</p>' : ''}${plates ? '<p>Numbered plates mark old hits. Tap one for the story.</p>' : ''}${m.bonds.length ? '<p>Choose a bunk to have a friend cover someone.</p>' : ''}<p>${queue[0] === 'supper' ? 'Supper’s on. They’re waiting for you.' : queue.length ? 'Somebody’s got something to say.' : 'Nobody wants anything. You could just sit down.'}</p><p>${hurt.text}</p>`
   const pair = offWatch(g), back = reunion(g), next = t.step === 'home' ? b('t-tab:map', 'To the map', 'onward') : b('sb:close', 'Back to the job', 'onward')
   const game = draughts(g)
+  const invitation = known && activeStories(g).find(a => a.who === picked)
   const acts = [
+    invitation ? b('sb:story-' + invitation.job, invitation.title) : '',
     picked === Brack ? b('origins', 'The first Coyotes · Read the comic') : '',
     game && (!known || picked === Hask || picked === Teller) ? b('sb:draughts', 'Hask & Teller · ' + game.title) : '',
     ...(known ? partners(g, picked).map(other => {

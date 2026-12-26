@@ -1,3 +1,5 @@
+import { answerStory, storyFor, phase } from './crewStories.ts'
+import { jobAt as crewLocation } from './starmap.ts'
 import { aboardAction, roomOf } from './compartments.ts'
 import { playDraughts } from './houseRules.ts'
 import { hearDock } from './eastDock.ts'
@@ -318,10 +320,12 @@ function orderAboard(id: string) {
     audio.play('door', { gain: 0.6, rate: 0.7 })
   }
   if (cmd === 't-news') {
+    const story = arg === 'story' && t.news?.won ? storyFor('story-' + t.news.job) : undefined
     delete t.news
     place = ashore()
     if (argument(g)) screen = 'quarrel'
     else if (parley(g)) screen = 'parley'
+    else if (story && phase(g, story) === 'choice') screen = 'story-' + story.job
   }
   if (cmd === 't-again') t.heard = t.heard.filter((id) => id !== 'end')
   if (cmd === 't-talk' && talkers.includes(i)) place = { ...ashore(), talk: i }
@@ -2331,6 +2335,14 @@ function command(id: string) {
           return
         }
         screen = arg === 'close' ? '' : arg
+      }
+      if (cmd === 'story' && specialPage() === screen && answerStory(g, screen, arg)) {
+        feedback('Added to the flight log')
+      }
+      const arc = storyFor(screen)
+      if (cmd === 'storyMap' && arc && specialPage() === screen && phase(g, arc) === 'job') {
+        screen = ''
+        orderAboard('t-world:' + crewLocation[arc.job])
       }
       if (cmd === 'aboard' && screen === specialPage() && aboardAction(g, screen, arg))
         feedback('Added to the flight log')

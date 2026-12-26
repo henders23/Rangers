@@ -1,3 +1,4 @@
+import { sharedVictory } from './crewStories.ts'
 import { settleWagons } from './wagons.ts'
 import { settleBerth } from './berth.ts'
 import { settleLights } from './lights.ts'
@@ -717,6 +718,7 @@ export function comeHome(g: Campaign, id: string, won: boolean, from: { battle?:
   }
   const news: News = { job: id, won, pay: 0, wages: 0, prisoners, hull: g.hull, hurt: hurt.filter((i) => i === Brack || recovery(g, i)) }
   if (won) {
+    sharedVictory(g, from.tactical, !!from.battle)
     delete g.losses[id]
     news.pay = payFor(t, m)
     news.wages = pay(g, news.pay)
