@@ -1,6 +1,7 @@
 // Compress models from soldiers.py for the web.
 // Needs @gltf-transform/{core,extensions,functions}, meshoptimizer and sharp.
 // node scripts/assets/pack.mjs <blender output> public/soldiers
+// Then run thin.mjs on the result: the game expects the shorter triangle lists it adds.
 import { NodeIO } from '@gltf-transform/core'
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
 import { dedup, meshopt, prune, textureCompress, weld } from '@gltf-transform/functions'

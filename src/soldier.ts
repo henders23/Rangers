@@ -111,6 +111,28 @@ export function muster(units: Unit[], light: boolean, rescue = false) {
   return false
 }
 
+// Each model carries three triangle lists: all of it, one for the board and one for its shadow (scripts/assets/thin.mjs).
+// A close-up gets everything. On the board a soldier's about a hundred pixels tall, and a third will do.
+export const closeUp = 330
+export function listFor(lists: number[], tall: number, shadow = false): [number, number] {
+  const n = shadow ? 2 : tall < closeUp ? 1 : 0
+  return [lists.slice(0, n).reduce((a, b) => a + b, 0), lists[n]]
+}
+const here = new T.Vector3()
+function thin(o: T.Mesh) {
+  const lists = o.userData.lists as number[] | undefined
+  if (lists?.length !== 3) return
+  // How many pixels a metre takes up where this one's standing.
+  let tall = 0
+  o.onBeforeRender = (renderer, _, camera) => {
+    const p = camera.projectionMatrix.elements, away = -here.setFromMatrixPosition(o.matrixWorld).applyMatrix4(camera.matrixWorldInverse).z
+    tall = (renderer.domElement.height / 2) * p[5] / (p[15] ? 1 : Math.max(0.1, away))
+    o.geometry.setDrawRange(...listFor(lists, tall))
+  }
+  // In a close-up the shadow falls across the face, so it needs the better list.
+  o.onBeforeShadow = () => o.geometry.setDrawRange(...listFor(lists, 0, tall < closeUp))
+}
+
 function tinted(source: T.Material, key: number[] | undefined, paint: number, glass: number, top: number, metal: number, hostile = false, dirt = 1) {
   const mat = source.clone() as T.MeshStandardMaterial
   mat.envMapIntensity = metal
@@ -248,6 +270,7 @@ function biped(u: Unit, kit: Kit, folder: string) {
   root.traverse((o) => {
     if (o instanceof T.Bone) bones[o.name] = o
     if (o instanceof T.Mesh) {
+      thin(o)
       const box = o.geometry.boundingBox ?? (o.geometry.computeBoundingBox(), o.geometry.boundingBox!)
       const line = box.min.y + (box.max.y - box.min.y) * 0.845
       o.material = tinted(o.material as T.Material, kit.paint, u.hostile ? work(u) : paints[u.paint][1] || (kit.wear ?? 0), 0, line, 1, u.hostile, kit.aged ? 0 : 1)
@@ -270,7 +293,9 @@ function biped(u: Unit, kit: Kit, folder: string) {
     const gun = models.get(folder + kit.weapon)!
     const body = clone(gun.root)
     body.traverse((o) => {
-      if (o instanceof T.Mesh) o.material = tinted(o.material as T.Material, undefined, 0, 0, 1, 1, u.hostile)
+      if (!(o instanceof T.Mesh)) return
+      thin(o)
+      o.material = tinted(o.material as T.Material, undefined, 0, 0, 1, 1, u.hostile)
     })
     weapon.add(body)
     fore.fromArray(gun.extras.fore)
@@ -535,6 +560,7 @@ function drone(u: Unit, kit: Kit, folder: string) {
   // Bare polished metal goes solid white under the film lights. These things are scuffed.
   body.traverse((o) => {
     if (!(o instanceof T.Mesh)) return
+    thin(o)
     const mat = (o.material as T.MeshStandardMaterial).clone()
     mat.onBeforeCompile = (shader) => {
       shader.fragmentShader = shader.fragmentShader
@@ -580,6 +606,7 @@ export function casualty(light: boolean) {
   root.traverse((o) => {
     if (o instanceof T.Bone) bones[o.name] = o
     if (o instanceof T.Mesh) {
+      thin(o)
       // A station worker's suit: the same cut, faded to canvas.
       const mat = tinted(o.material as T.Material, undefined, 0, 0, 9e9, 0.6)
       const compile = mat.onBeforeCompile

@@ -357,6 +357,14 @@ The shell fight, for a player who adapts: 29 of 40 with "Straight at it", 30 wit
 - **Found on the way.** The first moonlet drew far too many triangles, mostly small stones. A test now checks every place for anything tall beside the board, and for land that climbs over its edge.
 - **Not known.** The real frame rate, as ever.
 
+### Soldiers that cost less
+
+- **Problem.** Counting High properly showed where the work goes. Each main character is 30,000 triangles, drawn once for the picture and again for the shadow. On the board they're about a hundred pixels tall.
+- **Change.** Each soldier and gun now carries two shorter triangle lists, one for the board and one for the shadow. They use the corners the model already has. The game picks a list by how big the figure is on the screen, so close-ups still get everything. `scripts/assets/thin.mjs` adds them, and has to be run after `pack.mjs`.
+- **What we measured.** Triangles a frame on High: the furnace deck went from 1,046,000 to 702,000, and the last room from 948,000 to 637,000. On Laptop the last room went from about 355,000 to 332,000. The files grew by about 1 MB in all. Grist's went over the 700 KB limit for one file, so that limit is now 740 KB. The limit for all of them together hasn't moved.
+- **What we checked.** The same shots with the old and new models, side by side at 1920×1080, zoomed in on the board and in a close-up. We couldn't see a difference.
+- **Not known.** The real frame rate.
+
 ### Fewer triangles
 
 - **Problem.** The last room drew more than any other deck. The Harvester's ribbed wall had three times the triangles of an ordinary one, and that room has about a hundred of them.
