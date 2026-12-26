@@ -1,3 +1,5 @@
+import { activeStories, benefit, chosenPath, phase, storyFor, stories } from './crewStories.ts'
+import { jobAt, worlds } from './starmap.ts'
 import { rooms, door, roomOf, fittings, points, funeral, conversationAt, onDuty, patients, visited, bedside } from './compartments.ts'
 import { recovery } from './roster.ts'
 import { details, draughts, messArt } from './houseRules.ts'
@@ -159,6 +161,26 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
   const cranePicture = g.rival.fate === 'cell' ? 'crane-cuffed' : g.rival.fate ? 'receipts' : 'face-crane'
   const scene = (title: string, pic: string, text: string, controls: string) =>
     shell(title, `<div class="sbscene"><img data-art="${pic}" src="${art(pic)}" alt="${sceneAlt(pic)}"><article><p>${text}</p><div class="picks">${controls}</div></article></div>`, '')
+  const available = activeStories(g)
+  const statuses = { job: 'Personal job', choice: 'Your call', reply: 'A word afterwards', wait: 'Next homecoming', kept: 'Remembered', away: 'Away' }
+  const arc = screen === 'stories' ? available[0] : storyFor(screen)
+  if (arc && available.includes(arc)) {
+    const state = phase(g, arc)!, path = chosenPath(g, arc), job = jobById(arc.job)
+    const title = name(arc.who) + ' · ' + arc.title
+    const tabs = available.map(a => button('sb:story-' + a.job, name(a.who) + '<small>' + statuses[phase(g,a)!] + '</small>', a === arc)).join('')
+    const options = state === 'job' ?
+      '<p>' + arc.ask + '</p><p>Available until you leave for the next story mission.</p>' +
+        button('storyMap', job.title + '<small>View ' + worlds[jobAt[arc.job]].name + ' on the chart</small>') :
+      state === 'away' ? '<p>Waiting for the crew to come back aboard.</p>' :
+      state === 'choice' ? '<p>' + arc.dilemma + '</p>' + arc.paths.map((option,i) =>
+        button('story:' + i, option.reply + '<small>' + benefit(g,arc,option) + '</small>')).join('') :
+      path ? '<p class="decision">' + path.reply + '</p>' +
+        (state === 'wait' ? '<p>Come back after the next mission to hear how it went.</p>' :
+          '<p>' + path.later + '</p>' + (state === 'reply' ? button('story:read', 'Put it in the log') : '<p>' + path.item + '</p>')) +
+        '<p>' + benefit(g,arc,path) + '</p>' : ''
+    return shell(title, `<div class="crewstrip"><section><img src="${art(arc.art)}" alt="${sceneAlt(arc.art)}"><nav aria-label="Crew stories">${tabs}</nav></section>
+      <article><h3>${statuses[state]}</h3>${options}${button('sb:close','Return to duty')}</article></div>`, 'plan')
+  }
   const quiet = /^quiet-([0-2])$/.exec(screen)
   if (quiet) {
     const pic = messArt(g), items = details(g), selected = Number(quiet[1])
@@ -287,6 +309,16 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
       const crane = coda(g)
       if (crane) frames.push({ act: 12, picture: cranePicture, title: 'The Adjuster', text: crane })
       frames.push(...codas(g))
+      for (const a of stories) {
+        const path = chosenPath(g, a)
+        if (!path) continue
+        const lost = [a.who, path.friend].filter(i => t.lost.includes(i))
+        const survivor = [a.who, path.friend].find(i => !t.lost.includes(i))
+        const remnant = !lost.length ? 'Among the things we brought home.' :
+          survivor === undefined ? 'Two empty bunks. We packed their things together.' :
+          name(survivor) + ' kept it for ' + name(lost[0]) + '.'
+        frames.push({ act: 12, picture: a.art, title: a.title, text: path.item + ' ' + remnant })
+      }
       for (const i of boarders(t).filter((i) => m.sorties[i] || t.lost.includes(i))) {
         const partner = m.bonds.flatMap((key) => {
           const pair = key.split(':').map(Number)
@@ -406,6 +438,7 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
       const [x, y] = points[room][i]
       return `<button style="left:${x}%;top:${y}%" data-act="sb:${room}-${i}" aria-label="${title}" aria-pressed="${selected === i}">${i + 1}</button>`
     }).join('')
+    const invitation = available.find(a => a.room === room && ['job','choice','reply'].includes(phase(g,a)!))
     const visit = room !== 2 ? '' : patients(g).map(id => {
       const days = recovery(g, id)
       return visited(g, id) ? `<p><b>${name(id)} · Day ${g.day + days}</b><br>${bedside(g, id)}</p>` :
@@ -421,14 +454,14 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
       <div class="deckart"><img src="${art(pic)}" alt="${sceneAlt(pic)}">${spots}</div>
       <div class="deckline" aria-live="polite"><b>${selected + 1} · ${detail[0]}</b><p>${safe(detail[1])}</p></div>
       <nav>${walk(-1)}${button('sb:close','Return to duty')}${walk(1)}</nav></div>
-      <article>${call}${who ? `<div class="deckvoice"><img src="${art(portrait(who.id)!)}" alt=""><div><b>${who.name}</b><p>“${who.line}”</p></div></div>` : ''}
+      <article>${invitation ? button('sb:story-' + invitation.job, name(invitation.who) + ' · ' + invitation.title) : ''}${call}${who ? `<div class="deckvoice"><img src="${art(portrait(who.id)!)}" alt=""><div><b>${who.name}</b><p>“${who.line}”</p></div></div>` : ''}
       ${chat ? `<details class="deckchat"><summary>${safe(chat[0])}</summary><p>“${safe(chat[1])}”</p></details>` : ''}
       ${visit}${activities}${voices[room] ?? ''}</article></div>`, 'plan')
   }
   const plan = `<div class="sbmap" style="background-image:linear-gradient(#0c0c0c22,#120c09aa),url('${art('kestrel-above')}')">${rooms.map(([label], i) => button('sb:' + door(i), '<small>' + String(i + 1).padStart(2,'0') + '</small>' + label + (i === 6 && m.prisoner >= 0 || i === wake?.room ? ' !' : ''), room === i && i !== 4)).join('')}</div>`
   return shell(
     'Kestrel 9 · Ship plan',
-    `<div class="sbgrid">${plan}<article>${wake && screen === 'plan' ? button('sb:' + wake.room, rooms[wake.room][0] + ' · ' + wake.title) : ''}${dock && screen === 'plan' ? button('sb:eastDock', 'East Dock · ' + dock.title) : ''}${parley(g) && screen === 'plan' ? button('sb:parley', 'Crane’s at the airlock') : ''}${cross && screen === 'plan' ? button('sb:quarrel', name(cross.who) + ' wants a word') : ''}${back && screen === 'plan' ? button('sb:reunion', 'After lights out · ' + name(back.who) + ' & ' + name(back.gone)) : ''}${talk && screen === 'plan' ? button('sb:bond', 'After lights out · ' + name(talk.a) + ' & ' + name(talk.b)) : ''}${rooms[room] ? `<img class="sbstill" data-art="${messArt(g)}" src="${art(messArt(g))}" alt="${sceneAlt(messArt(g))}">` : `<button class="toquarters" data-act="sb:quarters"><img class="sbstill" src="${art(messArt(g))}" alt=""><span>${game ? 'Go below · ' + game.title : 'Go below'}</span></button>`}<h3>${room === 4 ? 'Who trusts who' : rooms[room]?.[0] || 'On watch'}</h3>${voices[room] ?? `<p>${m.pages.length ? safe(m.pages.at(-1)!.text) : 'Choose a compartment. The logbook keeps an illustrated record of your voyage.'}</p><p>Fitted · ${rigs[m.rig][0]}</p>${button('sb:book', 'Open the logbook')}`}</article></div>`,
+    `<div class="sbgrid">${plan}<article>${available.length && screen === 'plan' ? button('sb:story-' + available[0].job, 'Crew stories · ' + name(available[0].who) + '<small>' + statuses[phase(g, available[0])!] + ' · ' + available[0].title + '</small>') : ''}${wake && screen === 'plan' ? button('sb:' + wake.room, rooms[wake.room][0] + ' · ' + wake.title) : ''}${dock && screen === 'plan' ? button('sb:eastDock', 'East Dock · ' + dock.title) : ''}${parley(g) && screen === 'plan' ? button('sb:parley', 'Crane’s at the airlock') : ''}${cross && screen === 'plan' ? button('sb:quarrel', name(cross.who) + ' wants a word') : ''}${back && screen === 'plan' ? button('sb:reunion', 'After lights out · ' + name(back.who) + ' & ' + name(back.gone)) : ''}${talk && screen === 'plan' ? button('sb:bond', 'After lights out · ' + name(talk.a) + ' & ' + name(talk.b)) : ''}${rooms[room] ? `<img class="sbstill" data-art="${messArt(g)}" src="${art(messArt(g))}" alt="${sceneAlt(messArt(g))}">` : `<button class="toquarters" data-act="sb:quarters"><img class="sbstill" src="${art(messArt(g))}" alt=""><span>${game ? 'Go below · ' + game.title : 'Go below'}</span></button>`}<h3>${room === 4 ? 'Who trusts who' : rooms[room]?.[0] || 'On watch'}</h3>${voices[room] ?? `<p>${m.pages.length ? safe(m.pages.at(-1)!.text) : 'Choose a compartment. The logbook keeps an illustrated record of your voyage.'}</p><p>Fitted · ${rigs[m.rig][0]}</p>${button('sb:book', 'Open the logbook')}`}</article></div>`,
   )
 }
 

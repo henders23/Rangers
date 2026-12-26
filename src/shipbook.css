@@ -524,3 +524,38 @@
 #ui .deckchat summary { cursor: pointer; color: #ffd78f; font-weight: 700; }
 #ui .deckchat summary:hover { color: white; }
 #ui .deckchat p { margin-top: 6px; }
+
+#ui .crewstrip {
+  display: grid;
+  grid-template-columns: 58fr 42fr;
+  gap: 1.5vw;
+  height: calc(94vh - 72px);
+  min-height: 430px;
+}
+#ui .crewstrip section { overflow: auto; }
+#ui .crewstrip section img {
+  width: 100%;
+  border: 3px solid #110b07;
+  aspect-ratio: 16/9;
+  object-fit: cover;
+}
+#ui .crewstrip nav {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(140px,1fr));
+  gap: 7px;
+  padding-bottom: 6px;
+}
+#ui .crewstrip nav button:disabled { background: #f48749; color: #160e08; opacity: 1; }
+#ui .crewstrip article { align-content: safe center; }
+#ui .crewstrip p {
+  font-size: clamp(20px,1.8vw,30px);
+  color: #fff4df;
+  margin: 8px 0 18px;
+  line-height: 1.28;
+}
+#ui .crewstrip .decision { color: #ffc15c; font-style: italic; }
+#ui .crewstrip article button { padding: 13px; }
+@media(max-width: 720px) {
+  #ui .crewstrip { display: flex; flex-direction: column; height: auto; }
+  #ui .crewstrip :is(article,section) { overflow: visible; }
+}
