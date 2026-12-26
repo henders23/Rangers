@@ -25,7 +25,7 @@ export const talents = {
   demolition: ['Demolitions', '+2 grenade damage'],
   mobility: ['Quick step', '+1 tile per move'],
   fortify: ['Entrench', 'Brace adds 15 evasion'],
-  momentum: ['Momentum', 'First direct kill refunds 1 AP'],
+  momentum: ['Momentum', 'The first kill each job gives the action back'],
   targeting: ['Targeting', '+12 aim'],
   guardian: ['Guardian', '+1 overwatch shot'],
   repair: ['Regeneration', 'Recover 1 HP each round'],
@@ -36,7 +36,9 @@ export const talents = {
 }
 export type Talent = keyof typeof talents
 // Experience for each step up. The first three come with a rank, and the last two with the years.
-export const steps = [40, 100, 180, 280, 400]
+export const steps = [30, 75, 140, 200, 260]
+// When they've been out enough to know how they like to work.
+export const wayAt = 50
 export const grades = ['Rookie', 'Corporal', 'Sergeant', 'Lieutenant', 'Veteran', 'Old hand']
 export const learnt = (rank: number, xp: number) => Math.min(3, rank) + (rank > 2 ? steps.slice(3).filter((n) => xp >= n).length : 0)
 export function choices(path: Talent[], tier: number): Talent[] {
@@ -64,12 +66,13 @@ export const injuries = [
   ['Fit for duty', ''], ['Joint strain', '−1 tile per move'], ['Impact trauma', '−10 aim'],
 ]
 export function trainingDefaults() {
-  return { weapon: 0, path: [] as Talent[], paint: 0, visor: 0, helmet: 0, injury: 0, wounds: 0, scars: 0 }
+  return { weapon: 0, path: [] as Talent[], paint: 0, visor: 0, helmet: 0, injury: 0, wounds: 0, scars: 0, way: 0 }
 }
 export function validTraining(m: Member, level: number) {
   const validIndex = (n: number, list: readonly unknown[]) => Number.isInteger(n) && n >= 0 && n < list.length
   return validIndex(m.paint, paints) && validIndex(m.visor, visors) && validIndex(m.helmet, helmets) &&
     validIndex(m.injury, injuries) && validIndex(m.scars, [0, 0, 0, 0]) && Number.isSafeInteger(m.wounds) && m.wounds >= 0 &&
+    validIndex(m.way, [0, 0, 0]) &&
     Array.isArray(m.path) && m.path.length <= level &&
     m.path.every((key, i) => choices(m.path, i).includes(key))
 }

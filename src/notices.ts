@@ -2,6 +2,7 @@ import { liftHere } from './onward.ts'
 import type { Battle } from './battle.ts'
 import { adrift, living, spotted, type Tactical } from './tactics.ts'
 import { pairThreat } from './spotting.ts'
+import { threat } from './manoeuvres.ts'
 import { reminder } from './quarrel.ts'
 import { failing } from './rupture.ts'
 import { stopped } from './berth.ts'
@@ -74,6 +75,7 @@ export function deckNotice(t: Tactical, id: string, said: Set<string>, sighted: 
     [id === 'tale-hull' && t.round > 0 && sighted, ['sighted', Brack, 'There. Take the shot.']],
     [!!t.drift && !adrift(t), ['spin', Brack, 'Gravity goes next. Pick your spot.']],
     [!!pairThreat(t) && !pairThreat(t)!.stopped, by('marked', Hask, 'The small one is marking for the big gun. Blind it.', 'The small one’s marking for the big gun. Pin it, or get out of its sight.')],
+    [threat(t)?.kind === 'pincer' && !threat(t)!.stopped, by('pincer', Hask, 'One keeps your head down, the other goes round. We should not let them.', 'One’s keeping our heads down while the other goes round. Stop either one.')],
     [stopped(t), by('stopped', Teller, 'They’ve stopped some of ours. Get that gun off them.', 'They’ve stopped some of them. Pin that marine.')],
     [caught(t).length > 0 && t.round > 1, by('raked', Hask, 'Do not stop out here. Get behind the ice.', 'Don’t stop out here. Get behind the ice.')],
     [!!nextOut(t), by('lights', Dutch, 'There go the lights. Don’t run, and don’t shoot at anything.', 'Lights are going. Go quiet, or find the fuse box.')],

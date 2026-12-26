@@ -143,7 +143,7 @@ test('the end of a ship fight says how the ship is', () => {
   assert.doesNotMatch(aboard(g, start(), 0, tools), /undefined|NaN/)
 })
 test('five upgrades: three with the rank, two with the years', () => {
-  assert.deepEqual([[0, 0], [1, 40], [3, 180], [3, 280], [3, 400], [2, 999]].map(([r, xp]) => learnt(r, xp)), [0, 1, 3, 4, 5, 2])
+  assert.deepEqual([[0, 0], [1, 30], [3, 140], [3, 200], [3, 260], [2, 999]].map(([r, xp]) => learnt(r, xp)), [0, 1, 3, 4, 5, 2])
   const { g } = on('tale-hall'), m = g.roster.members[0]
   Object.assign(m, { xp: 400, rank: 3, path: [] })
   const power = stats(g.roster, 0, false).power

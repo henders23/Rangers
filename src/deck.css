@@ -934,3 +934,20 @@ body.coyotes #ui .lean .tile.foe.shaken span em {
     animation: none;
   }
 }
+
+/* The way round. Dashed, because they haven't gone yet. */
+.lean .trail .round {
+  stroke: #ff7a4a;
+  stroke-width: 4;
+  stroke-dasharray: 9 6;
+}
+/* The camera's rolling, and the squad's still taking orders. */
+body.coyotes #ui .actionScreen.ordering .actionBottom {
+  bottom: var(--strip);
+}
+body.coyotes #ui .actionScreen.ordering .actionTop {
+  bottom: calc(var(--strip) + 18px);
+}
+.actionScreen.ordering .heads {
+  display: none;
+}

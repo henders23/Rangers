@@ -12,7 +12,7 @@ import { ransom } from './conduct.ts'
 import { doing, folk, lockers, quip, scene, topic, waiting, type Line } from './mess.ts'
 import { drawnFace, portrait, showing, view } from './pages.ts'
 import { briefPage, briefs, picturesOf, ringing } from './briefs.ts'
-import { equipment, kit, profiles, ranks, recovery, stats } from './roster.ts'
+import { equipment, kit, profiles, ranks, recovery, stats, unset } from './roster.ts'
 import { weapons } from './soldierMotion.ts'
 import { aftermath, chapters, decisions, last, setbacks, type Told } from './missions.ts'
 import { chaseNews, courier } from './crane.ts'
@@ -20,7 +20,8 @@ import { ambush, available, boarders, boons, decks, jobs, offer, owner, party, p
 import { tricks } from './missions456.ts'
 import { tricks as third } from './missions789.ts'
 import { tricks as fourth } from './missions1012.ts'
-import { choices, injuries, learnt, steps, talentInfo } from './training.ts'
+import { choices, injuries, learnt, steps, talentInfo, wayAt } from './training.ts'
+import { wayOf, ways } from './ways.ts'
 import { signatures } from './signature.ts'
 import { drawn, gauge, planet, starmap, worlds } from './starmap.ts'
 import { canRun, goal, port, priceOf, stock, toll, workAt, type Flight } from './voyage.ts'
@@ -268,12 +269,14 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
     }
 
     const skill = (title: string, effect: string, foot: string, act = '') => act
-      ? btn(act, `<b>${title}</b><span>${plain(effect)}</span><small>${foot}</small>`, 'skill pick') : `<div class="skill"><b>${title}</b><span>${plain(effect)}</span><small>${foot}</small></div>`
-    const tiers = m.path.map((key) => { const [title, effect] = talentInfo(id, key); return skill(title, effect, 'Learned') }).join('') +
-      (m.path.length >= steps.length ? '' : unpicked(g, id)
+      ? btn(act, `<b>${title}</b><span>${plain(effect)}</span><small>${foot}</small>`, 'skill pick') : `<div class="skill"><b>${title}</b><span>${plain(effect)}</span>${foot ? `<small>${foot}</small>` : ''}</div>`
+    const tiers = m.path.map((key) => { const [title, effect] = talentInfo(id, key); return skill(title, effect, '') }).join('') +
+      (m.path.length >= steps.length ? '' : learnt(m.rank, m.xp) > m.path.length
         ? choices(m.path, m.path.length).map((key, i) => { const [title, effect] = talentInfo(id, key); return skill(title, effect, 'Learn this one', 'train:' + i) }).join('')
         : `<div class="skill locked"><b>Next skill</b><span>${m.xp} of ${steps[m.path.length]} experience</span></div>`)
     const ace = m.rank > 1 ? skill(signatures[id].name, signatures[id].detail.replaceAll('Ranger', 'Coyote'), m.xp >= 260 ? 'Twice a job' : 'Once a job') : ''
+    const chosen = wayOf(id, m.way), own = chosen ? skill(...chosen, 'How ' + profiles[id].name + ' works') : unset(m) ? ways[id].map(([title, does], i) => skill(title, does, 'Work like this', 'way:' + (i + 1))).join('')
+      : `<div class="skill locked"><b>A way of working</b><span>${m.xp} of ${wayAt} experience</span></div>`
     const place = id === Brack ? 'Always goes across' : recovery(g, id) ? 'In the sickbay. Back after one job' : going.includes(id) ? 'Going across' : ''
     const swaps = place ? `<p>${place}.</p>` : `<p>Staying aboard. Send across instead of</p><div class="swaps">${[...g.roster.slots, t.fourth].filter((i) => i > 0).map((i) => btn('t-team:' + i, profiles[i].name, 'plain')).join('')}</div>`
     const aim = (v: number) => (v < 0 ? '−' : '+') + Math.abs(v)
@@ -284,7 +287,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
         <div class="sheeted fitness"><dl>${Object.entries(sheet(id)).map(([k, v]) => `<div><dt>${k}</dt><dd>${k === 'Aim' ? aim(v) : v}</dd></div>`).join('')}</dl>${m.injury ? `<p class="bad">${injuries[m.injury].join('. ')} until the next job’s done.</p>` : ''}${swaps}</div></section>
       <section class="stash"><h2>${sale.length ? 'In the locker, and for sale here' : 'In the locker'}</h2><div class="cells">${shelf([...owned, ...sale])}</div>
         <div aria-live="polite">${detail()}</div>
-        <h2>Skills${m.path.length ? btn('retrain', 'Unlearn them', 'plain') : ''}</h2><div class="skills">${tiers}${ace}</div></section>`)
+        <h2>Skills${m.path.length || m.way ? btn('retrain', 'Unlearn them', 'plain') : ''}</h2><div class="skills">${own}${tiers}${ace}</div></section>`)
   }
   // Half way through a mission there's no port to go to, so Munoz does what she can.
   function workshop() {
@@ -341,4 +344,4 @@ const thanks: Record<string, string> = {
   'tale-ward': 'Number four hundred and seven was a private with a broken wrist. She was discharged. I had only forgotten to write it down.',
   'tale-haul': 'It fizzes if you shake it. I’ve stopped shaking it.',
 }
-const unpicked = (g: Campaign, id: number) => learnt(g.roster.members[id].rank, g.roster.members[id].xp) > g.roster.members[id].path.length
+const unpicked = (g: Campaign, id: number) => learnt(g.roster.members[id].rank, g.roster.members[id].xp) > g.roster.members[id].path.length || unset(g.roster.members[id])

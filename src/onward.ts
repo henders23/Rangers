@@ -25,7 +25,7 @@ export function onward(from: Tactical): Tactical {
   if (!id || !goesOn(from)) return from
   const plan = deckPlan({ plan: id })!, was = deckPlan(from)!, blank = deploy(false, true), round = from.round + 1
   const squad = from.units.filter((u) => !u.hostile).map((u): Unit => ({
-    ...u, ap: 2, watch: 0, guard: u.role === 'Shield', suppressed: false, shaken: false, still: 0, stood: -1, unseen: false, ward: false, boxed: 0, soaked: 0,
+    ...u, ap: 2, watch: 0, guard: u.role === 'Shield', suppressed: false, shaken: false, still: 0, stood: -1, knack: false, struck: false, unseen: false, ward: false, boxed: 0, soaked: 0,
     // The deck gives everybody their stride back when they land on it.
     speed: u.speed - 1 - (was.stride ?? 0),
     // Time for one bandage each. Whoever's down is on somebody's back.

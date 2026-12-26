@@ -169,7 +169,8 @@ import { mortarPower, ranged, pinPower, splash } from './tactics.ts'
 import { plightStakes, terms, ransom } from './conduct.ts'
 import { canExecute, canFinish, canHeal, canTake, crossfired, finish as wrap } from './tactics.ts'
 import { classes, callSign } from './fleet.ts'
-import { profiles, train, retrain, ready, equip } from './roster.ts'
+import { profiles, train, retrain, ready, equip, settle } from './roster.ts'
+import { wayOf } from './ways.ts'
 import { views, magnifications } from './tacticalCamera.ts'
 import { aboard, coming, start as ashore, type Tab } from './aboard.ts'
 import { findShip, flying, helm } from './helm.ts'
@@ -249,7 +250,7 @@ function begin(saved?: Campaign) {
   if (cut) feedback('The game closed with a job half done, so it never happened.')
 }
 // The orders that work aboard, besides the ones on the pages.
-const shared = ['', 'settings', 'controls', 'light', 'contrast', 'cinema', 'warn', 'test', 'testSave', 'testClear', 'still', 'audio', 'bind', 'defaults', 'titleScreen', 'gear', 'weapon', 'train', 'retrain']
+const shared = ['', 'settings', 'controls', 'light', 'contrast', 'cinema', 'warn', 'test', 'testSave', 'testClear', 'still', 'audio', 'bind', 'defaults', 'titleScreen', 'gear', 'weapon', 'train', 'way', 'retrain']
 // The rules have already moved her. This is only the flying, and then whatever's at the other end of it.
 function takeOff(flight: Flight | undefined) {
   if (!flight) return
@@ -299,6 +300,11 @@ function orderAboard(id: string) {
   if (cmd === 't-learn') {
     const [who, option] = arg.split('-').map(Number)
     train(g, who, option)
+    audio.play('reload', { gain: 0.35 })
+  }
+  if (cmd === 't-way') {
+    const [who, way] = arg.split('-').map(Number)
+    settle(g, who, way)
     audio.play('reload', { gain: 0.35 })
   }
   if (cmd === 't-news' && t.trip) {
@@ -1139,6 +1145,8 @@ function renderBattle(b: Battle) {
 // The signature move that’s about to be on camera, if it’s one of those.
 let flourish = ''
 let film: ReturnType<typeof startFilm> | undefined
+// Set while the crew's strip is wanted without the deck behind it.
+let strip = false
 let rehearsed: Tactical | undefined
 // What's coming over the radio, and which fight it belongs to.
 let airwaves = newAirwaves(), onRound = 0
@@ -1232,15 +1240,21 @@ function showRadio() {
 // The last few things that happened on this deck. Hover the ticker to read them.
 const history: string[] = []
 let historian: Tactical | undefined
-function startFilm(t: Tactical) {
+// The strip stays up while the camera's on one of yours, so the next order needn't wait for the last one.
+function ordersUnder(t: Tactical) {
+  strip = true
+  try { return renderTactics(t) || '' }
+  finally { strip = false }
+}
+function startFilm(t: Tactical, orders = '') {
   const action = new ActionCamera(t, t.cues.splice(0))
-  ui.innerHTML = `<div class="actionScreen">
+  ui.innerHTML = `<div class="actionScreen${orders ? ' fight lean ordering' : ''}" style="--swell:${swell().toFixed(3)};--strip:${crewbar()}px">
     <div class="actionTop">${icon(Film)}<small>Action camera</small><i></i><span>${t.drill ? formations[t.force].name + ' drill' : mission.title}</span>
     ${btn('skip', 'Skip [Space] ' + icon(SkipForward), 'secondary')}</div>
-    <div class="actionBottom"><small></small><h3></h3><h3 class="mark"></h3><strong></strong><div class="actionProgress"></div></div></div>`
+    <div class="actionBottom"><small></small><h3></h3><h3 class="mark"></h3><strong></strong><div class="actionProgress"></div></div>${orders}</div>`
   view.beginAction(t, action.sightlines(t), action.track)
   const hud = ui.querySelector<HTMLElement>('.actionBottom')!
-  return { action, t, hud, move: flourish, asked: 0, elapsed: 0, last: 0, sounded: new Set<string>(), big: undefined as Moment | undefined, shown: 0 }
+  return { action, t, hud, orders: !!orders, move: flourish, asked: 0, elapsed: 0, last: 0, sounded: new Set<string>(), big: undefined as Moment | undefined, shown: 0 }
 }
 // Everything stops, somebody says something, and it starts again.
 const pause = 2300
@@ -1780,13 +1794,14 @@ function renderTactics(t: Tactical) {
     `<i class="life" style="--of:${v.max}">${'<i></i>'.repeat(v.hp)}</i>`,
     'mate' + (v === u ? ' selected' : '') + (v.shaken ? ' shaken' : '') + (v.hp ? v.hp <= v.max / 3 ? ' low' : '' : ' out'),
     !v.ap || !v.hp,
-    `${v.name}, ${v.hp} of ${v.max} health, ${v.ap} action${v.ap === 1 ? '' : 's'} left${v.shaken ? '. Shaken: 15 less aim' : ''}`)).join('') : ''
+    `${v.name}, ${v.hp} of ${v.max} health, ${v.ap} action${v.ap === 1 ? '' : 's'} left${v.shaken ? '. Shaken: 15 less aim' : ''}${wayOf(v.id, v.way) ? '. ' + wayOf(v.id, v.way)!.join(': ') : ''}`)).join('') : ''
   // One tag for everybody this soldier can hit, like a row of heads.
   const heads = lean && u.ap && (!aimMode || marked) ? targets(t, aimMode || 'shoot').map((i) => btn('target:' + i, (t.units[i].leader ? '★ ' : '') + (aimMode === 'melee' || aimMode === 'suppress' ? t.units[i].name : chance(t, u, t.units[i]) + '%'), t.units[i] === marked ? 'current' : '', false, t.units[i].name)).join('') : ''
   const secure = canSecure(t) || (canFinish(t) && (mission.id !== 'tale-hull' || carrying))
   const bar = !lean ? '' : `<div class="crewbar${aimMode ? ' targeting' : ''}">${heads ? `<div class="heads">${heads}</div>` : ''}<div class="mates">${mates}</div>
     <div class="deeds">${aid && !aimMode ? offer : aimMode ? '' : surrendered}${tools}${secure && !living(t, true).length ? `<div class="wrapUp">${finishing}</div>` : ''}${aimMode ? '' : `<div class="moves">${orders().join('')}</div>`}</div>
     ${btn('end', 'End turn' + (left ? '<small>' + left + (left > 1 ? ' actions' : ' action') + ' left</small>' : ''), left ? 'secondary' : 'primary')}</div>`
+  if (strip) return bar
   const panel = lean ? '' : `<div class="orders${aimMode ? ' targeting' : ''}"><div class="facts"><small>${t.raid ? deckPlan(t)!.name : battle && !t.defending ? battle.enemies[battle.index].name + ' bridge' : t.look ? mission.location : t.field ? plans[t.field.site].name : 'Squad'} / ${missionGoal}</small>
     <p class="captureHint">${help.startsWith('Click') ? '' : lesson}${help}</p>
     ${t.drill || result(t) ? '' : `<p class="headcount"><b>${contacts.length}</b> in sight${unseen ? ` · <b>${unseen}</b> somewhere else` : ' · nobody else on the deck'}</p>`}
@@ -1924,7 +1939,8 @@ function drawTrail() {
   const trick = threat(t)
   if (trick && !trick.stopped) {
     const points = trick.kind === 'hook' ? [trick.from, trick.mark, trick.to] : [trick.mark, trick.from, trick.to]
-    board.insertAdjacentHTML('beforeend', `<svg class="trail duo" viewBox="0 0 100 100" preserveAspectRatio="none">${line(points.map(chest), 'gun')}</svg>`)
+    const drawn = trick.pin ? line([trick.pin.pos, trick.mark].map(chest), 'gun') + line([trick.from, ...trick.route!].map((p) => dot(tileX(p, t.field), heightAt(t.field, p) + 0.15, tileZ(p, t.field))), 'round') : line(points.map(chest), 'gun')
+    board.insertAdjacentHTML('beforeend', `<svg class="trail duo" viewBox="0 0 100 100" preserveAspectRatio="none">${drawn}</svg>`)
   }
   if (duo && !duo.stopped)
     board.insertAdjacentHTML('beforeend', `<svg class="trail duo" viewBox="0 0 100 100" preserveAspectRatio="none">${line([duo.eye.pos, duo.mark.pos].map(chest), 'eye')}${line([duo.gun.pos, duo.mark.pos].map(chest), 'gun')}</svg>`)
@@ -2158,8 +2174,8 @@ function command(id: string) {
   if (id === 'launch' && performance.now() - landed < 450) return
   if (id === 'withdraw' && performance.now() < settling) return
   if (film) {
-    if (id === 'skip') endFilm()
-    return
+    if (id === 'skip' || film.orders) endFilm()
+    if (id === 'skip' || film || !g.tale || result(tactical!)) return
   }
   if (transition !== undefined) {
     showReport()
@@ -2431,7 +2447,8 @@ function command(id: string) {
     const lurch = cmd !== 'end' || result(tactical) ? undefined
       : () => tactical?.drift ? tactical && adrift(tactical) ? audio.play('shield', { rate: 0.45, gain: 0.6 }) : audio.play('armor', { rate: 0.55, gain: 0.8 }) : audio.play('door', { rate: 0.6, gain: 0.25 })
     if (filmed) {
-      film = startFilm(tactical)
+      // Not when it's their turn, or the end, or somebody's about to say something.
+      film = startFilm(tactical, lean && cmd !== 'end' && !big && !result(tactical) ? ordersUnder(tactical) : '')
       film.big = big
       afterFilm = () => {
         lurch?.()
@@ -2639,6 +2656,10 @@ function command(id: string) {
       train(g, selectedRanger, i)
       if (g.tale) audio.play('heal', { gain: 0.3 })
       break
+    case 'way':
+      settle(g, selectedRanger, i)
+      audio.play('heal', { gain: 0.3 })
+      break
     case 'retrain':
       retrain(g, selectedRanger)
       break
@@ -2763,6 +2784,8 @@ addEventListener('keydown', (e) => {
     } else if (e.code === 'Escape' && panel) command('')
     return
   }
+  // Any order at all, and the picture gets out of the way.
+  if (film?.orders && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && (['Tab', 'KeyF', 'KeyZ'].includes(e.code) || squadKeys.some((k) => prefs.keys[k] === e.code))) endFilm()
   if (film) {
     if (e.code === 'Space' || e.code === 'Escape') {
       e.preventDefault()

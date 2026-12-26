@@ -1,4 +1,4 @@
-import { choices, injuries, trainingDefaults, validTraining, learnt } from './training.ts'
+import { choices, injuries, trainingDefaults, validTraining, learnt, wayAt } from './training.ts'
 import type { Campaign } from './campaign.ts'
 import type { Tactical } from './tactics.ts'
 import { uses } from './signature.ts'
@@ -141,9 +141,9 @@ export const kit = [
 export const equipment = { gear: [0, 1, 3, 6], weapon: [0, 2, 4, 5] }
 export const ranks = [
   { name: 'Rookie', xp: 0 },
-  { name: 'Corporal', xp: 40 },
-  { name: 'Sergeant', xp: 100 },
-  { name: 'Lieutenant', xp: 180 },
+  { name: 'Corporal', xp: 30 },
+  { name: 'Sergeant', xp: 75 },
+  { name: 'Lieutenant', xp: 140 },
   { name: 'Second', xp: 300 },
 ]
 
@@ -203,6 +203,7 @@ export function stats(r: Roster, id: number, kits: boolean) {
     visor: m.visor,
     helmet: m.helmet,
     path: m.path.slice(),
+    way: m.way,
     hp: p.hp + (kits ? 2 : 0) + (m.gear === 1 ? 3 : m.gear === 6 ? 5 : 0) + level +
       2 * Number(m.path.includes('survivor')) - m.scars,
     speed: 3 + Number(p.role === 'Scout' || p.role === 'Duelist') - Number(p.role === 'Loader') + Number(m.gear === 3) - Number(m.gear === 6) +
@@ -221,7 +222,13 @@ export function train(g: Campaign, id: number, option: number) {
 }
 export function retrain(g: Campaign, id: number) {
   const m = g.roster.members[id]
-  if (m?.hired) m.path = []
+  if (m?.hired) Object.assign(m, { path: [], way: 0 })
+}
+// How they like to work. It doesn't wait for a stripe.
+export const unset = (m: Member) => !m.way && m.xp >= wayAt
+export function settle(g: Campaign, id: number, way: number) {
+  const m = g.roster.members[id]
+  if (m?.hired && unset(m) && [1, 2].includes(way)) m.way = way
 }
 export function equip(g: Campaign, id: number, item: number,
   slot: keyof typeof equipment = item && equipment.weapon.includes(item) ? 'weapon' : 'gear', price = kit[item]?.cost) {
@@ -296,6 +303,8 @@ export function migrateRoster(r: Roster) {
 function migrateTraining(r: Roster) {
   // Permanent injuries came later than the rest of the medical record.
   if (r.members.every((m) => m && Object.hasOwn(m, 'wounds') && !Object.hasOwn(m, 'scars'))) for (const m of r.members) m.scars = 0
+  // And how they like to work came later still.
+  if (r.members.every((m) => m && Object.hasOwn(m, 'wounds') && !Object.hasOwn(m, 'way'))) for (const m of r.members) m.way = 0
   const keys = Object.keys(trainingDefaults())
   // Older checkpoints have none of the new fields. Reject partial records.
   if (r.members.some((m) => !m || keys.some((key) => Object.hasOwn(m, key)))) return

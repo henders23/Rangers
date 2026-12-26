@@ -755,8 +755,7 @@
 }
 .skills {
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
+  grid-template-columns: repeat(4, 1fr);
   gap: calc(var(--u) * 8);
 }
 .aboard .skill {
@@ -1053,4 +1052,12 @@ body:has(.aboard.workshop) canvas.bridge {
 }
 .aboard .drawer .bad {
   color: #ff9270;
+}
+/* Eight or nine skills by the end of it, and they all want seeing at once. */
+.aboard .stash .facts {
+  min-height: 0;
+  align-self: start;
+}
+.aboard .skill {
+  padding: calc(var(--u) * 5) calc(var(--u) * 9);
 }

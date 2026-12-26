@@ -3,16 +3,16 @@ import type { Cue, Tactical, Unit } from './tactics.ts'
 
 // What the other side shout at each other while it's going on. Nobody in here changes anything:
 // it's all read off things that have already happened.
-type Kind = 'seen' | 'chief' | 'runs' | 'flank' | 'hurt' | 'loss' | 'cover' | 'pinned' | 'last'
+type Kind = 'seen' | 'chief' | 'runs' | 'steady' | 'flank' | 'hurt' | 'loss' | 'cover' | 'pinned' | 'last'
 type Side = 'krell' | 'glass' | 'machine' | 'human'
 const lines: Record<Side, Partial<Record<Kind, string[]>>> = {
   human: {
-    seen: ['Contact!', 'There! By the crates!', 'They’re in here!'], chief: ['The boss is down!', 'Who’s in charge? Who’s in charge?'], runs: ['Not for this money!', 'I’m off!', 'Sod this!'],
+    seen: ['Contact!', 'There! By the crates!', 'They’re in here!'], chief: ['The boss is down!', 'Who’s in charge? Who’s in charge?'], steady: ['Stand still! Stand still!', 'Nobody’s going anywhere!'], runs: ['Not for this money!', 'I’m off!', 'Sod this!'],
     flank: ['I’m round the side!', 'Got a clear one!'], hurt: ['I’m hit!', 'That’s my good arm!'], loss: ['They got him!', 'We’re losing people!'],
     cover: ['There goes my crate!', 'I was behind that!'], pinned: ['Can’t move!', 'Keep them off me!'], last: ['Lads? Lads?', 'Is it just me?'],
   },
   krell: {
-    seen: ['Little ones! There!', 'Good. They came.'], chief: ['The chief has fallen!', 'Who leads? Who leads?'], runs: ['I have a mother!', 'Live, then fight!'],
+    seen: ['Little ones! There!', 'Good. They came.'], chief: ['The chief has fallen!', 'Who leads? Who leads?'], steady: ['Your mother is watching!', 'Krell do not run!'], runs: ['I have a mother!', 'Live, then fight!'],
     flank: ['Their side is open!', 'Round! Round!'], hurt: ['Ha! Again!', 'It is a scratch!'], loss: ['Remember that name!', 'He died facing them!'],
     cover: ['The wall is gone!', 'I did not need it!'], pinned: ['Come and stand up!', 'Cowards’ work!'], last: ['Then it is me.', 'All of you, then!'],
   },
@@ -62,6 +62,12 @@ export class Overheard {
         want(i, 'runs', Math.max(0, cues.findIndex((c) => c.kind === 'step' && c.actor === i)), 8)
       }
     })
+    // Whoever's in charge is the one doing the shouting.
+    const still = t.units.findIndex((u, i) => u.steadied && !this.said.has('kept' + i))
+    if (still >= 0) {
+      this.said.set('kept' + still, 1)
+      want(t.units.findIndex((u) => u.leader && u.hp), 'steady', 0, 8)
+    }
     const best = wants.sort((a, b) => b.worth - a.worth)[0]
     this.count++
     // The big ones always get said. The rest wait their turn.

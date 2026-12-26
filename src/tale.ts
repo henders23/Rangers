@@ -612,7 +612,7 @@ export function land(g: Campaign, id: string, going = party(g, id), way = 0): Ta
       const extra = watch.mode === 'Coyote' ? 2 : 1
       for (const e of foes) {
         if (e.hp && g.tale!.mission > 1) e.hp = e.max += extra
-        if (g.tale!.mission > 2) e.accuracy += extra * 4
+        if (g.tale!.mission > 2) e.accuracy += watch.mode === 'Coyote' ? 12 : 4
       }
     }
     const edge = edges[id]?.[watch.mode]
