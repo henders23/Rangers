@@ -133,7 +133,7 @@ export function desk(g: Campaign, view: string, art: (key: string) => string, re
   const side = (j: (typeof available)[number]) =>
     note(
       j.title + (j.id === 'tale-haul' ? ' · Repeatable' : ' · Available until departure'),
-      `${name(j.who)} · ${worlds[jobPlace(t, j.id)].name} · ${j.enemies.length ? 'Ship' : 'Squad'} · ${payFor(t, j)} CR<br>“${j.ask}”`,
+      `${name(j.who)} · ${worlds[jobPlace(t, j.id)].name} · ${j.enemies.length ? 'Ship' : 'Squad'} · ${payFor(t, j)} CR${j.joins === undefined ? '' : ' · ' + name(j.joins) + ' joins the squad'}<br>“${j.ask}”`,
       button('t-track:' + j.id, t.tracked === j.id ? 'Tracked · Map' : 'Track on map') +
         button('t-world:' + jobPlace(t, j.id), 'View destination'),
     )
@@ -274,6 +274,7 @@ export function desk(g: Campaign, view: string, art: (key: string) => string, re
     const known = Object.entries(briefs).filter(([i]) => t.heard.includes('brief.' + i))
     const nav = [
       ['log', 'Our story'],
+      ['log-intel', 'Intelligence'],
       ['log-decisions', 'Decisions'],
       ['log-people', 'People & factions'],
       ['log-places', 'Places'],
@@ -281,6 +282,18 @@ export function desk(g: Campaign, view: string, art: (key: string) => string, re
       .map(([key, title]) => button('t-desk:' + key, title, view === key ? 'lead' : ''))
       .join('')
     const report = w && dossier(g)
+    if (view === 'log-intel') {
+      const leads = known.reverse().map(([id, source]) => {
+        const resolved = +id < t.mission || (+id === t.mission && home)
+        return note(source.where + ' · ' + source.who,
+          '“' + source.asks + '”<br><b>Why it mattered</b> · ' + source.why +
+          '<br><b>' + (resolved ? 'Completed' : 'Current lead') + '</b> · ' + source.job,
+          !resolved ? next : '')
+      })
+      return section('Intelligence', nav + '<h2>Confirmed decisions</h2>' +
+        (history.map(line => note('On record', line)).join('') || '<p>No decisions recorded yet.</p>') +
+        '<h2>Reports by source</h2>' + (leads.join('') || '<p>Incoming transmissions will appear here.</p>'))
+    }
     const entries =
       view === 'log'
         ? note('Our story', previous, button('sb:book', 'Read illustrated log', 'lead')) +

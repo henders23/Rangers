@@ -55,7 +55,7 @@ export const chapters: Record<number, Chapter> = {
     title: 'Quiet on the Ridge', gist: 'There’s one place on Vance’s slate. Post Forty.', first: 'tale-post', second: 'tale-chase',
     council: 'Listening Post 40 is under the ice. The lights are on, and nobody’s answering.',
     picture: 'scene-signal', plans: ['bag', 'knock', 'look'],
-    gap: { name: 'The dark', title: 'Something out there', picture: 'scene-scout', go: 'Run for it', text: 'It’s sitting between you and the way home.', ship: true, tip: 'Nothing you’ve got will hurt it. Stay alive for <b>two and a half minutes</b>.' },
+    gap: { name: 'The dark', title: 'Something out there', picture: 'scene-scout', go: 'Run for it', text: 'It’s sitting between you and the way home.', ship: true, tip: 'Nothing you’ve got will hurt it. Keep the ship alive until the <b>pulsar countdown</b> ends.' },
   },
   ...later.chapters,
   ...third.chapters,

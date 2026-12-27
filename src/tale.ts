@@ -38,7 +38,15 @@ export type Late = '' | 'synths' | 'humans' | 'krell'
 export type Pods = '' | 'covered' | 'pushed'
 export type Heart = '' | 'ship' | 'line'
 export type News = { job: string; won: boolean; pay: number; wages: number; prisoners: number; hull: number; hurt: number[] }
+export type Founding = {
+  stage: number
+  scrap: number
+  care: '' | 'patients' | 'cargo'
+  contract: '' | 'escort' | 'charges' | 'depot'
+  failed: boolean
+}
 export type Tale = {
+  founding?: Founding
   // The last engagement can add several log panels before the next call.
   lastChanges?: string[]
   tracked?: string
@@ -99,7 +107,8 @@ const shipped = [0, 1, 2, 3, 6, 10]
 const Brack = 0, Hask = 1, Teller = 2, Grist = 3, Sira = 4, Dutch = 6, Juno = 9, Moth = 10, Yale = 12, Tally = 13, Vohn = 14
 // Yale walks out of Halfway with you. Tally comes off the carrier. Vohn comes aboard after Anchor-Point.
 // Four more will fight for you if you do their job. Leave it on the wall and they stay at their posts.
-export function boarders({ mission, step, done, pact }: Pick<Tale, 'mission' | 'step' | 'done' | 'pact'>) {
+export function boarders({ mission, step, done, pact, founding }: Pick<Tale, 'mission' | 'step' | 'done' | 'pact' | 'founding'>) {
+  if (founding) return shipped.slice(0, founding.stage < 3 ? 2 : founding.stage === 3 ? 3 : founding.stage === 4 ? 4 : 6)
   const past = (m: number, steps: Step[]) => mission > m || (mission === m && steps.includes(step))
   // On loan to the Synths, until Mission 9.
   const away = pact === 'lent' && mission < 9
@@ -150,6 +159,11 @@ export function upgradeTale(t: Tale) {
   if (t.watch) upgradeHails(t.watch)
 }
 export function validTale(t: Tale) {
+  const f = t?.founding
+  if (f !== undefined && (!f || t.mission !== 1 || t.step !== 'table' ||
+    !count(f.stage) || f.stage > 5 || !count(f.scrap) || typeof f.failed !== 'boolean' ||
+    !['', 'patients', 'cargo'].includes(f.care) || (f.stage < 3 && f.care !== '') || (f.stage > 3 && !f.care) ||
+    !['', 'escort', 'charges', 'depot'].includes(f.contract) || (!!f.contract !== (f.stage === 5)))) return false
   const settled = (m: number, choice: string) => (t.mission > m || (t.mission === m && (t.step === 'home' || (!!chapters[m].early && t.step === 'breach')))) === (choice !== '')
   return !!t && typeof t === 'object' && (!t.watch || validManifest(t.watch)) &&
     Object.hasOwn(chapters, t.mission) && (t.step !== 'offer' || t.mission === 1 || !!decisions[t.mission]) &&

@@ -286,7 +286,7 @@ export function settleSquad(g: Campaign, t: Tactical, success: boolean) {
   }
   return lines
 }
-export function migrateRoster(r: Roster) {
+export function migrateRoster(r: Roster, founding = false) {
   if (!Array.isArray(r?.members)) return
   migrateTraining(r)
   if (r.members.some((m) => !m)) return
@@ -297,7 +297,7 @@ export function migrateRoster(r: Roster) {
     m.shift ??= 0
   }
   // The first four are the ship's own, and nobody pays them to stay.
-  if (r.members[3]) r.members[3].hired = true
+  if (!founding && r.members[3]) r.members[3].hired = true
   if ([6, firstTwelve].includes(r.members.length)) r.members.push(...newRoster().members.slice(r.members.length))
 }
 function migrateTraining(r: Roster) {
@@ -318,7 +318,7 @@ function migrateTraining(r: Roster) {
     }
   }
 }
-export function validRoster(r: Roster) {
+export function validRoster(r: Roster, founders?: number[]) {
   const nat = (v: number) => Number.isSafeInteger(v) && v >= 0
   return (
     r &&
@@ -329,7 +329,7 @@ export function validRoster(r: Roster) {
       (m, i) =>
         m &&
         typeof m.hired === 'boolean' &&
-        (i >= 4 || m.hired) &&
+        (founders ? m.hired === founders.includes(i) : i >= 4 || m.hired) &&
         [m.xp, m.returns, m.missions, m.kills, m.rank, m.shift].every(nat) &&
         m.rank <= eligible(m) && (m.duty === '' || Object.hasOwn(duties, m.duty)) &&
         Array.isArray(m.owned) &&
@@ -340,8 +340,8 @@ export function validRoster(r: Roster) {
         m.owned.every((k) => nat(k) && !!kit[k]),
     ) &&
     Array.isArray(r.slots) &&
-    r.slots.length === 3 &&
-    new Set(r.slots).size === 3 &&
+    r.slots.length === (founders ? Math.min(3, founders.length) : 3) &&
+    new Set(r.slots).size === r.slots.length &&
     r.slots.every((i) => nat(i) && r.members[i]?.hired)
   )
 }

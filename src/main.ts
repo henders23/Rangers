@@ -22,13 +22,13 @@ import './shipbook.css'
 import './below.css'
 import { voices } from './finale.ts'
 import { goesOn, onward } from './onward.ts'
-import { passage, tracker } from './outline.ts'
+import { passage, tracker, stages, dangers } from './outline.ts'
 import { crowds } from './berth.ts'
 import { inLee, nextStop, raked, rakeDamage, rolling } from './wagons.ts'
 import { fuseBox, quiet } from './lights.ts'
 import { mountBridge } from './duel/bridge.ts'
 import { onClock, pace } from './duel/combat.ts'
-import { canCover, cover as coverThem, ending, status } from './aims.ts'
+import { goal as battleGoal, canCover, cover as coverThem, ending, status } from './aims.ts'
 import { clearTest, fightOver, saveReport, setTest, testSummary, watchFrame } from './testMode.ts'
 import { installBattery, gunOrder, projectBattery, priority, stations as stationNames } from './battle.ts'
 import { beats, interrupt, listen, newAirwaves } from './radio.ts'
@@ -182,7 +182,8 @@ import { findShip, flying, helm } from './helm.ts'
 import { gauge, missionAt, worlds } from './starmap.ts'
 import { arriveNow, carryOn, depart, fitPart, goal, isHere, jobPlace, mend, pay, putIn, refuel, slip, stayPut, stock, tow, wear, type Flight } from './voyage.ts'
 import { stops, strike } from './stops.ts'
-import { hearOut, ringing, takeCall } from './briefs.ts'
+import { briefs, hearOut, ringing, takeCall } from './briefs.ts'
+import { newFounding, foundingPage, launch as launchFounding, settleFounding, dockOrder } from './founding.ts'
 import { expiring, jobs, ambush, assign, canGo, comeHome, decide as settleBox, decks, fight, jobById, land, mood, newTale, party, pickTeam, plans as councilPlans, read as readComic, sail, sideJob, signOn, swap, taleKey, unread } from './tale.ts'
 import { talkers } from './mess.ts'
 import { adrift, glide, sway } from './tactics.ts'
@@ -236,7 +237,7 @@ function savedTale(key = taleKey) {
   }
 }
 function begin(saved?: Campaign, resume = false) {
-  g = saved ?? newTale(Math.floor(Math.random() * 4294967296), difficulty)
+  g = saved ?? newFounding(Math.floor(Math.random() * 4294967296), difficulty)
   screen = ''
   if (!g.tale!.watch) {
     const m = manifest(g.survey.seed, 'Story')
@@ -706,7 +707,7 @@ function titleScreen() {
     <img src="${art('cover')}" alt="Brack leads Hask, Grist and Teller out of a burning wreck">
     <h1><span>The Coyotes</span> <b>of Kestrel <i>9</i></b></h1>
     <nav aria-label="Main menu">
-    ${tale ? btn('coyotes', '<span>Continue<small>' + acts[tale.tale?.mission ?? 1].title + ' · Day ' + tale.day + '</small></span>', 'lead') : ''}
+    ${tale ? btn('coyotes', '<span>Continue<small>' + (tale.tale?.founding ? 'The First Coyotes' : acts[tale.tale?.mission ?? 1].title) + ' · Day ' + tale.day + '</small></span>', 'lead') : ''}
     ${second ? btn('resumeSecond', 'Second watch · Continue · Day ' + second.day) : finished(tale) ? btn('second', 'New Game Plus') : ''}
     ${tale ? btn('coyotesNew', 'Start new campaign') : btn('coyotes', '<span>Start new<br>campaign</span>', 'lead')}
     ${btn('training', '<span>Training' + (tale || (prefs.ship && prefs.squad) ? '' : '<small>Learn to fight, on foot and in the ship</small>') + '</span>')}
@@ -899,7 +900,6 @@ function comicBeat(b: Beat) {
 }
 // A new game opens with the crash-site engagement film, leading straight into the comic.
 // Nothing is saved over until both have been watched or skipped.
-const meetTheCrew = () => playPrologue(() => playComic(thirtyTwo, begin, 'Take command'))
 const watchOpening = () => playPrologue(() => playComic(thirtyTwo, () => { stage = 'title'; render() }, 'Back to title'))
 // How long each beat stays up.
 let reading = false
@@ -1014,6 +1014,11 @@ function redraw() {
     return
   }
   if (g.tale) {
+    if (g.tale.founding) {
+      view.bridge()
+      ui.innerHTML = foundingPage(g, art) + (panel ? `<div class="scrim over"><section class="panel">${modal()}</section></div>` : '')
+      return
+    }
     const page = specialPage()
     if (page) {
       view.bridge()
@@ -1127,6 +1132,24 @@ function coach() {
   }
 }
 let withdrawing = false
+let readingOrders = false
+function missionContext() {
+  const t = g.tale!
+  const side = sideJob(mission.id)
+  const chapter = acts[t.mission]
+  const brief = briefs[t.mission]
+  const why = t.founding ? mission.briefing
+    : side ? profiles[side.who].name + ' · ' + side.ask
+    : mission.id === ambush ? 'Raiders have blocked our route. Clear the lane to resume the journey.'
+    : mission.id === 'breakout' ? 'One of our crew is being held here. Get them back to the ship.'
+    : [chapter.first, chapter.second].includes(mission.id) ? brief.who + ' · ' + brief.job + '. ' + brief.why
+    : mission.briefing || mission.location
+  const objective = tactical ? stages(tactical).filter(s => s.state !== 'done').map(s => s.text).join(' → ')
+    : battle ? battleGoal(battle, onClock) : ''
+  return '<h2>' + escapeText(mission.title) + '</h2><p>' + escapeText(why) +
+    '</p><p><strong>Orders · ' + escapeText(objective) + '</strong></p>' +
+    (tactical ? dangers(tactical).map(line => '<p>' + escapeText(line) + '</p>').join('') : '')
+}
 // You left. Nobody threw you out.
 function combatHead(label: string, controls = '') {
   return `<div class="combatHead"><div><small class="gold">${label}</small><h3>${tutor?.drill === 'squad' ? 'Squad combat drill' : tactical?.drill ? formations[tactical.force].name + ' drill' : mission.title}</h3></div>
@@ -1134,6 +1157,8 @@ function combatHead(label: string, controls = '') {
 }
 function withdrawBox() {
   if (!withdrawing) return ''
+  if (readingOrders) return '<div class="scrim"><section class="panel">' + missionContext() +
+    btn('resume', 'Back to squad', 'primary') + '</section></div>'
   const extract = battle?.boarding
   const note = g.tale && !tutor
     ? 'We go home without the money. We can always come back.'
@@ -1319,7 +1344,7 @@ function renderBattle(b: Battle) {
       orders: () => ordersStrip(b),
       play: audio.ordnance,
       info: () => g.tale && !tutor
-        ? '<h1>Brack says</h1><p>“Flak for shields. Railgun for hull. Missiles don’t care about shields. Ion shuts things off.”</p>' +
+        ? missionContext() + '<h1>Brack says</h1><p>“Flak for shields. Railgun for hull. Missiles don’t care about shields. Ion shuts things off.”</p>' +
           '<p>“Pick a red part of her ship, then <strong>Fire</strong>, or <strong>Lock fire</strong> to keep at it.”</p>' +
           '<p>“Pick a part of ours, and Munoz fixes that first.”</p>' +
             '<p>Lock all redirects every gun. When armour forms, click a different red part and Lock all again. Intercept redirects fire to the weak spot. A hit stops their attack.</p>' +
@@ -2044,7 +2069,7 @@ function renderTactics(t: Tactical) {
     </div>
     </div>
     ${btn('end', 'End turn [' + keyName('end') + '] ' + icon(ArrowRight), 'primary full')}</div>`
-  ui.innerHTML = `<div class="fight tactical${t.raid ? ' strike' : ''}${lean ? ' lean' : ''}" style="--swell:${swell().toFixed(3)};--strip:${crewbar()}px">${lean ? `<div class="place"><small>${t.slip ? deckPlan(t)!.name : mission.location} · Round ${t.round}</small><h3>${mission.title}</h3>${tracker(t)}</div><div class="deckTools">${cameraControls()}${btn('retreat', 'Withdraw', 'secondary')}</div>` : combatHead((t.drill ? 'Simulation' : t.plan ? mission.location : t.raid ? 'Strike' : operation ? mission.location : t.defending ? 'Kestrel 9 / Hangar' : battle ? battle.enemies[battle.index].name + '  /  Bridge' : mission.location || 'Boarding') + '  /  Round ' + t.round + (t.defending ? ' of ' + defenseRounds : ''), cameraControls())}
+  ui.innerHTML = `<div class="fight tactical${t.raid ? ' strike' : ''}${lean ? ' lean' : ''}" style="--swell:${swell().toFixed(3)};--strip:${crewbar()}px">${lean ? `<div class="place"><small>${t.slip ? deckPlan(t)!.name : mission.location} · Round ${t.round}</small><h3>${mission.title}</h3>${tracker(t)}</div><div class="deckTools">${cameraControls()}${btn('readOrders', 'Brief', 'secondary')}${btn('retreat', 'Withdraw', 'secondary')}</div>` : combatHead((t.drill ? 'Simulation' : t.plan ? mission.location : t.raid ? 'Strike' : operation ? mission.location : t.defending ? 'Kestrel 9 / Hangar' : battle ? battle.enemies[battle.index].name + '  /  Bridge' : mission.location || 'Boarding') + '  /  Round ' + t.round + (t.defending ? ' of ' + defenseRounds : ''), cameraControls())}
     <div class="board${t.field ? ' wide' : ''}">${gridHTML}</div>${camera.step && !lean ? '<small class="panHint">Right-drag to pan · Wheel to zoom</small>' : ''}
     <div class="clocks">${lean ? `<h4 class="goal">${missionGoal}</h4>` : ''}
     ${t.drift ? '<div class="waveReadout spin' + (adrift(t) ? ' gone' : '') + '">' + icon(Orbit) + (adrift(t) ? 'No gravity · +' + glide + ' move, −' + sway + ' aim' : lean ? 'Next round: no gravity' : 'Gravity’s on · It goes next round') + '</div>' : ''}
@@ -2312,7 +2337,9 @@ function finish(win: boolean, hold = 0) {
   noteEnd(win)
   const close = win && battle && !tactical && g.tale && view.animated() && scraped(battle.hp, battle.full)
   if (trial) return location.assign(location.pathname)
-  if (mission.id === 'breakout') {
+  if (g.tale?.founding && mission.id.startsWith('founding-')) {
+    settleFounding(g, Number(mission.id.slice(9)), win, tactical, battle)
+  } else if (mission.id === 'breakout') {
     record(g, mission.id, mission.title, win, undefined, tactical)
     if (win) release(g)
     screen = 'book'
@@ -2429,7 +2456,8 @@ function command(id: string) {
     render()
     return
   }
-  if (cmd === 'retreat') {
+  if (cmd === 'retreat' || (cmd === 'readOrders' && tactical && g.tale && !tutor)) {
+    readingOrders = cmd === 'readOrders'
     aimAt('')
     withdrawing = true
     if (battle) battle.paused = true
@@ -2441,6 +2469,7 @@ function command(id: string) {
       finish(false)
     }
     if (cmd === 'resume') {
+      readingOrders = false
       withdrawing = false
       render()
     }
@@ -2713,7 +2742,7 @@ function command(id: string) {
         panel='mode';render();return
       case 'watchMode':
         if(!modes[i])return
-        difficulty=modes[i];panel='';return meetTheCrew()
+        difficulty=modes[i];panel='';return begin()
       case 'watchIntro':
         panel = ''
         return watchOpening()
@@ -2760,6 +2789,23 @@ function command(id: string) {
     if (stage === 'intro' || stage === 'prologue') return
   }
   if (g.tale && !stage && !battle && !tactical) {
+    if (g.tale.founding && !shared.includes(cmd)) {
+      if (cmd === 'fit') dockOrder(g, arg)
+      else if (cmd === 'found') {
+        const job = launchFounding(g, i)
+        if (!job) return
+        mission = job.mission
+        withdrawing = false
+        panel = ''
+        if (job.battle) {
+          battle = sizing = job.battle
+          battle.warn = true
+        } else tactical = job.tactical
+      } else return
+      save()
+      render()
+      return
+    }
     // From the mess and bunks you can sit down with somebody, or get back to the job.
     if (screen.startsWith('quarters') && specialPage() === screen && (cmd === 't-talk' || cmd === 't-tab')) {
       screen = ''
@@ -3021,6 +3067,7 @@ addEventListener('keydown', (e) => {
     return
   }
   if (e.key === 'Escape' && !stage && !battle && !tactical && !panel && !comic && ui.querySelector('.dispatch')) {
+    if (g.tale?.founding) return command('settings')
     if (place.muster?.context) command('t-context')
     else command(place.desk?.startsWith('file-') ? 't-desk:crew' : place.desk === 'desk' ? 't-tab:' : 't-desk:desk')
     return

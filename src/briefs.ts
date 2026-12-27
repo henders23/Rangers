@@ -25,19 +25,19 @@ export type Brief = {
 export const briefs: Record<number, Brief> = {
   1: {
     who: 'Skarn, who finds the work', hail: 'Hey Skarn, what you got for us today?', asks: 'A broker I’ve never met wants a black box out of the Shattered Reach.',
-    world: 'reach', job: 'Search the dead convoy', where: 'The Shattered Reach', pays: '1,000 CR',
-    why: 'It’s a thousand credits, and nobody else is offering.',
+    world: 'reach', job: 'Recover the convoy’s black box', where: 'The Shattered Reach', pays: '1,000 CR',
+    why: 'The broker pays in full only if the box stays sealed.',
     tags: [label(826, 738, 104, 'Juno'), label(1450, 738, 116, 'Dutch')],
   },
   2: {
     who: 'Skarn', hail: 'Hey Skarn. Anything that pays?', asks: 'No. But there’s a beacon going off at Redline-9, on one of your old codes.',
     world: 'redline', job: 'Find who’s calling', where: 'Redline-9', pays: 'Nothing',
-    why: 'Nobody should still be alive out there to send it.',
+    why: 'Brack knows that code. His old crew might still be alive.',
   },
   3: {
     who: 'Commander Vance, recorded', asks: 'Start at Listening Post 40, on the Ridge. After that, you’ll believe me.', back: 'That’s all there is?',
     world: 'ridge', job: 'Find out what happened there', where: 'The Ridge', pays: 'Whatever’s left',
-    why: 'You promised Vance you’d find out who’s behind the war.',
+    why: 'Vance’s slate points here. Who fired the first shot?',
   },
   4: {
     who: 'Skarn', hail: 'Hey Skarn. We need somewhere quiet.', asks: 'Open that slate at Halfway. Nobody there listens. They only charge you.',
@@ -77,11 +77,11 @@ export const briefs: Record<number, Brief> = {
   11: {
     who: 'Captain Rusk', asks: 'Everybody’s looking at the Harvester, and nobody wants to go first.', back: 'Tell them to keep up.',
     world: 'heart', job: 'Break it open', where: 'The Harvester', pays: 'Nothing',
-    why: 'If nobody goes in first, nobody goes in.',
+    why: 'Our allies need a breach to get inside the Harvester.',
   },
   12: {
     who: 'Munoz', asks: 'The voice comes from the middle of the Harvester. It’s about a mile.', back: 'Keep the kettle on.',
-    world: 'heart', job: 'Put it out', where: 'The Harvester', pays: 'Nothing',
+    world: 'heart', job: 'Silence the voice at the core', where: 'The Harvester', pays: 'Nothing',
     why: 'It’s what’s kept the war going. This is where it stops.',
   },
 }
@@ -91,7 +91,7 @@ const mark = (t: Tale) => 'brief.' + asked(t)
 // The call comes while you're still parked after the last mission, so there's a reason to go before there's
 // anywhere to go. Whatever's left to read about the last one comes first. Mission 1, and a save that set off
 // before calls came early, get theirs when they arrive, ahead of the comic and the council.
-export const ringing = (t: Tale) => !t.news && !t.stop && !!briefs[asked(t)] && !t.heard.includes(mark(t)) &&
+export const ringing = (t: Tale) => !t.founding && !t.news && !t.stop && !!briefs[asked(t)] && !t.heard.includes(mark(t)) &&
   (t.step === 'table' || (t.step === 'home' && !unread(t)))
 export const takeCall = (t: Tale) => void (ringing(t) && t.heard.push(mark(t)))
 // Then the crew, before he can go anywhere: everybody who wants a side job done, all at once.
