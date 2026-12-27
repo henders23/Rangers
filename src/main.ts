@@ -81,6 +81,7 @@ import './print.css'
 import './grit.css'
 import './deck.css'
 import './aboard.css'
+import './desk.css'
 import './starmap.css'
 import './briefs.css'
 import './outline.css'
@@ -180,7 +181,7 @@ import { gauge, missionAt, worlds } from './starmap.ts'
 import { arriveNow, carryOn, depart, fitPart, goal, isHere, jobPlace, mend, pay, putIn, refuel, slip, stayPut, stock, tow, wear, type Flight } from './voyage.ts'
 import { stops, strike } from './stops.ts'
 import { hearOut, ringing, takeCall } from './briefs.ts'
-import { ambush, assign, canGo, comeHome, decide as settleBox, decks, fight, jobById, land, mood, newTale, party, pickTeam, plans as councilPlans, read as readComic, sail, sideJob, signOn, swap, taleKey, unread } from './tale.ts'
+import { expiring, jobs, ambush, assign, canGo, comeHome, decide as settleBox, decks, fight, jobById, land, mood, newTale, party, pickTeam, plans as councilPlans, read as readComic, sail, sideJob, signOn, swap, taleKey, unread } from './tale.ts'
 import { talkers } from './mess.ts'
 import { adrift, glide, sway } from './tactics.ts'
 import * as view from './view.ts'
@@ -232,7 +233,7 @@ function savedTale(key = taleKey) {
     /* Storage may be unavailable in private mode. */
   }
 }
-function begin(saved?: Campaign) {
+function begin(saved?: Campaign, resume = false) {
   g = saved ?? newTale(Math.floor(Math.random() * 4294967296), difficulty)
   screen = ''
   if (!g.tale!.watch) {
@@ -242,7 +243,7 @@ function begin(saved?: Campaign) {
   }
   // A save from before somebody could sign on may have already done what they asked.
   signOn(g)
-  place = ashore()
+  place = { ...ashore(), desk: resume ? 'recap' : undefined }
   stage = ''
   panel = ''
   selectedRanger = 0
@@ -295,6 +296,22 @@ function orderAboard(id: string) {
   const i = Number(arg), t = g.tale!
   if (!cmd.startsWith('t-')) return false
   if (place.flight) return true
+  if (cmd === 't-desk') place = { ...ashore(), desk: arg }
+  if (cmd === 't-lock') {
+    selectedRanger = i
+    place = { ...ashore(), tab: 'lockers' }
+  }
+  if (cmd === 't-track') {
+    if (jobs(g).some(j => j.id === arg)) t.tracked = arg
+    else delete t.tracked
+    place = { ...ashore(), tab: 'map', focusTrack: true }
+  }
+  if (cmd === 't-depart' && place.desk === 'leave') cmd = 't-sail'
+  else if (cmd === 't-sail' && goal(t) === t.at && (expiring(g).length || parley(g) || (t.watch?.prisoner ?? -1) >= 0)) {
+    place = { ...ashore(), desk: 'leave' }
+    render()
+    return true
+  }
   if (cmd === 't-box' && arg === 'stayed' && t.mission === 2) {
     screen = 'rescue'
     render()
@@ -383,7 +400,7 @@ function orderAboard(id: string) {
   if (cmd === 't-news') {
     const story = arg === 'story' && t.news?.won ? storyFor('story-' + t.news.job) : undefined
     delete t.news
-    place = ashore()
+    place = { ...ashore(), desk: t.step === 'home' ? 'debrief' : undefined }
     if (argument(g)) screen = 'quarrel'
     else if (parley(g)) screen = 'parley'
     else if (story && phase(g, story) === 'choice') screen = 'story-' + story.job
@@ -429,7 +446,8 @@ function orderAboard(id: string) {
   }
   // The plan first, then who's coming.
   if (place.muster) {
-    if (cmd === 't-squad') place.muster.plan = false
+    if (cmd === 't-context') place.muster.context = !place.muster.context
+    if (cmd === 't-squad') { place.muster.plan = false; place.muster.context = false }
     if (cmd === 't-outline') place.muster.plan = true
     if (cmd === 't-way') place.muster.way = i
   }
@@ -1012,7 +1030,7 @@ function redraw() {
     }
     view.bridge()
     // Pressing something on a page keeps your place on it. A new page starts at the top.
-    const leaf = [g.tale.step, !!g.tale.news, !!g.tale.report, place.tab, place.talk, place.asks, place.call, place.muster?.job, place.muster?.plan, !!g.tale.trip, place.tab === 'planet' && place.item, place.tab === 'lockers' && selectedRanger].join()
+    const leaf = [place.desk, g.tale.step, !!g.tale.news, !!g.tale.report, place.tab, place.talk, place.asks, place.call, place.muster?.job, place.muster?.plan, !!g.tale.trip, place.tab === 'planet' && place.item, place.tab === 'lockers' && selectedRanger].join()
     const top = leaf === lastLeaf ? ui.querySelector('.aboard')?.scrollTop ?? 0 : 0
     const turned = leaf !== lastLeaf
     lastLeaf = leaf
@@ -1023,6 +1041,10 @@ function redraw() {
     if (g.tale.report?.kind === 'ship') fillShips(ui, prefs.light)
     if (turned) ui.querySelector('.aboard')?.classList.add('turned')
     helm(ui, prefs.light)
+    if (place.focusTrack && ui.querySelector('.trackedJob')) {
+      findShip(ui, ui.querySelector<HTMLElement>('.trackedJob')?.dataset.act?.split(':')[1])
+      delete place.focusTrack
+    }
     return
   }
 }
@@ -2661,7 +2683,7 @@ function command(id: string) {
     switch (cmd) {
       case 'resumeSecond': {
         const second = savedTale(secondKey)
-        if (second) begin(second)
+        if (second) begin(second, true)
         return
       }
       case 'beginSecond': {
@@ -2675,7 +2697,7 @@ function command(id: string) {
       }
       case 'coyotes': {
         const saved = savedTale()
-        if (saved) return begin(saved)
+        if (saved) return begin(saved, true)
         panel = 'mode'
         render()
         return
@@ -2993,6 +3015,11 @@ addEventListener('keydown', (e) => {
   audio.unlock()
   if (!stage && !battle && !tactical && specialPage()) {
     if (e.key === 'Escape') command('sb:close')
+    return
+  }
+  if (e.key === 'Escape' && !stage && !battle && !tactical && !panel && !comic && ui.querySelector('.dispatch')) {
+    if (place.muster?.context) command('t-context')
+    else command(place.desk?.startsWith('file-') ? 't-desk:crew' : place.desk === 'desk' ? 't-tab:' : 't-desk:desk')
     return
   }
   if (stage && !binding) {

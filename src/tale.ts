@@ -39,6 +39,10 @@ export type Pods = '' | 'covered' | 'pushed'
 export type Heart = '' | 'ship' | 'line'
 export type News = { job: string; won: boolean; pay: number; wages: number; prisoners: number; hull: number; hurt: number[] }
 export type Tale = {
+  // The last engagement can add several log panels before the next call.
+  lastChanges?: string[]
+  tracked?: string
+  expired?: string[]
   watch?: Manifest
   // Which story mission you're on, or have just come back from.
   mission: number
@@ -153,6 +157,9 @@ export function validTale(t: Tale) {
     (t.plan === '' || Object.hasOwn(plans, t.plan)) &&
     ['', 'sold', 'opened'].includes(t.box) && settled(1, t.box) &&
     Object.entries(decisions).every(([m, { field, options }]) => (t[field] === '' || Object.hasOwn(options, t[field])) && settled(Number(m), t[field])) &&
+    (t.lastChanges === undefined || strings(t.lastChanges)) &&
+    (t.tracked === undefined || typeof t.tracked === 'string' && Object.hasOwn(side,t.tracked)) &&
+    (t.expired === undefined || strings(t.expired) && t.expired.every(id => Object.hasOwn(side,id))) &&
     strings(t.done) && strings(t.heard) && count(t.runs) &&
     Array.isArray(t.lost) && t.lost.every((i) => i !== Brack && !!profiles[i]) && (!t.lost.length || t.heart === 'line') &&
     Array.isArray(t.keepsakes) && t.keepsakes.every((i) => !!profiles[i]) &&
@@ -271,6 +278,12 @@ export function jobs(g: Campaign): Job[] {
   if (g.credits < broke && t.mission < 11) board.push('tale-haul')
   return board.map((id) => side[id]).filter((j) => !j.personal || j.who !== t.watch?.prisoner)
 }
+// Repeatable salvage follows the ship. Crane's courier only stays in range until departure.
+export function expiring(g: Campaign) {
+  const board = jobs(g).filter(j => j.id !== 'tale-haul')
+  if (pursuing(g)) board.push(side[courier])
+  return board
+}
 // The next fight in the story, if you're in the middle of one.
 export function nextFight(t: Tale) {
   const c = chapters[t.mission]
@@ -285,6 +298,9 @@ export const canSail = (t: Tale) => t.step === 'home' && !t.news && !t.trip && t
 export function sail(g: Campaign) {
   const t = g.tale!
   if (!canSail(t)) return
+  const closed = expiring(g).map(j => j.id)
+  if (closed.length) t.expired = [...new Set([...(t.expired ?? []), ...closed])]
+  delete t.tracked
   lapse(g)
   if (t.watch && t.watch.prisoner >= 0) {
     const id = t.watch.prisoner
@@ -693,6 +709,8 @@ function pay(g: Campaign, sum: number) {
 // back at the last one with the ship patched and everybody on their feet.
 export function comeHome(g: Campaign, id: string, won: boolean, from: { battle?: Battle; tactical?: Tactical }) {
   const t = g.tale!, m = jobById(id), onStory = !!story[id]
+  const earlier = new Set(t.watch?.pages)
+  delete t.lastChanges
   if (from.battle) {
     const before = g.hull
     g.hull = Math.min(maxHull(g), Math.max(won ? 1 : 40, hullLeft(from.battle)))
@@ -764,6 +782,7 @@ export function comeHome(g: Campaign, id: string, won: boolean, from: { battle?:
     else if (id === c.second) t.step = (c.hard && !c.early) || t.mission === 1 ? 'offer' : 'home'
     else if (id === 'tale-haul') t.runs++
     else t.done.push(id)
+    if (t.tracked === id) delete t.tracked
     if (side[id] && t.watch?.upgrades.includes(3)) {
       g.credits += 50
       news.pay += 50
@@ -788,6 +807,7 @@ export function comeHome(g: Campaign, id: string, won: boolean, from: { battle?:
   }
   g.log.unshift('Day ' + g.day + '  /  ' + m.title + (onStory ? ', ' + m.location : '') + '. ' + (won ? 'Done.' : 'Not done.'))
   // Winning part of the story goes straight on to the next part.
+  if (t.watch) t.lastChanges = t.watch.pages.filter(page => !earlier.has(page)).map(page => page.title + ' · ' + page.text)
   if (t.report) paid(g, t.report, news)
   t.news = won && onStory && t.step !== 'home' ? undefined : news
   return news

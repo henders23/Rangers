@@ -310,11 +310,11 @@ if (typeof addEventListener !== 'undefined') {
     if (trip && performance.now() - trip.began > 350) land()
   }, true)
 }
-export function deepFind() {
+export function deepFind(target?: string) {
   if (mode !== 'map' || !home) return false
   want.yaw = Math.round(want.yaw / (Math.PI * 2)) * Math.PI * 2
   want.tilt = 0
-  visit(home, 32)
+  visit(target ?? home, 32)
   return true
 }
 

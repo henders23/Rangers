@@ -1,3 +1,4 @@
+import { desk } from './desk.ts'
 import { handsOf, waiting as ready } from './hands.ts'
 import { pairing, stories, phase } from './crewStories.ts'
 import { messArt } from './houseRules.ts'
@@ -31,9 +32,9 @@ import { canRun, goal, jobPlace, port, priceOf, stock, toll, workAt, type Flight
 // The new campaign's screens. Each one is a comic page, and the same nav runs across the top.
 export type Tab = '' | 'map' | 'planet' | 'lockers' | 'workshop'
 // Where you are, who you've sat down with, what you said to them, and what you're looking at: something in a locker, or a planet.
-export type Place = { tab: Tab; talk: number; said: number; item: string; mended?: boolean; below?: boolean; call?: boolean; asks?: boolean; muster?: Muster; flight?: Flight }
+export type Place = { desk?: string; focusTrack?: boolean; tab: Tab; talk: number; said: number; item: string; mended?: boolean; below?: boolean; call?: boolean; asks?: boolean; muster?: Muster; flight?: Flight }
 // The job you're about to go on, who's coming, and the page you came from.
-export type Muster = { job: string; team: number[]; from: Tab; plan?: boolean; way?: number }
+export type Muster = { context?: boolean; job: string; team: number[]; from: Tab; plan?: boolean; way?: number }
 type Tools = {
   btn: (action: string, label: string, cls?: string, disabled?: boolean) => string
   art: (name: string) => string
@@ -91,9 +92,9 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
       workshop: false,
     }
     const tabs: [Tab, string][] = [['', home], ['map', 'Map'], ['planet', worlds[t.at].name], ['lockers', 'Lockers']]
-    const on = (tab: Tab) => at.tab === tab && (tab !== 'planet' || !at.item || at.item === t.at)
-    return `<nav class="runners" aria-label="Aboard">${btn('sb:plan',t.watch&&t.watch.prisoner>=0?'Ship !':'Ship plan' + (unreadStory ? '<i title="Crew story"></i>' : handsOf(g).some(ready) ? '<i title="Somebody can learn something"></i>' : ''),'ship-tab')}${tabs.filter(([tab]) => tab !== 'planet' || t.step === 'home')
-      .map(([tab, label]) => btn('t-tab:' + tab, label + (news[tab] && !on(tab) ? '<i title="Something new"></i>' : ''), on(tab) ? 'on' : '')).join('')}
+    const on = (tab: Tab) => !at.desk && at.tab === tab && (tab !== 'planet' || !at.item || at.item === t.at)
+    return `<nav class="runners" aria-label="Aboard">${[['desk','Desk'],['missions','Missions'],['crew','Crew'],['log','Logbook']].map(([id,label]) => btn('t-desk:' + id, label, at.desk?.split('-')[0] === id ? 'on' : '')).join('')}${btn('sb:plan',t.watch&&t.watch.prisoner>=0?'Ship !':'Ship plan' + (unreadStory ? '<span class="notice"> · Story</span>' : handsOf(g).some(ready) ? '<span class="notice"> · Train</span>' : ''),'ship-tab')}${tabs.filter(([tab]) => tab !== 'planet' || t.step === 'home')
+      .map(([tab, label]) => btn('t-tab:' + tab, label + (news[tab] && !on(tab) ? '<span class="notice"> · ' + (tab === 'lockers' ? 'Train' : tab === 'planet' ? 'Jobs' : 'Talk') + '</span>' : ''), on(tab) ? 'on' : '')).join('')}
       <span class="dials"><span>Fuel ${gauge(t.fuel)}</span><span class="${g.hull < maxHull(g) / 3 ? 'low' : ''}">Hull <b>${g.hull}</b></span></span>
       <span class="purse"><b>${cr(g.credits)}</b></span>${btn('settings', gear + '<span class="unseen">Settings</span>', 'cog')}</nav>`
   }
@@ -153,7 +154,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
       ...(n.won && n.pay ? [`Paid <b>${cr(n.pay)}</b>, less ${cr(n.wages)} wages`] : []),
     ].map((x) => `<span>${x}</span>`).join('')
     const told = (title: string, picture: string, text: string, lines: Line[]) =>
-      page('after n' + lines.length + (lines.length === 2 && sceneAlt(picture) ? ' panoramic' : ''), shot(image(picture), head(title) + (text ? cap(text, 'low') : ''), 'big') + lines.map((l) => frame(l)).join('') + foot(sums, (story ? btn('t-news:story', 'Crew story', 'plain') : '') + btn('t-news', n.job === ambush ? 'Fly on' : n.won && (t.step === 'breach' || t.mission === last) ? 'Go on' : n.won || job ? 'Back to the mess' : 'Have another go', 'go')), false)
+      page('after n' + lines.length + (lines.length === 2 && sceneAlt(picture) ? ' panoramic' : ''), shot(image(picture), head(title) + (text ? cap(text, 'low') : ''), 'big') + lines.map((l) => frame(l)).join('') + foot(sums, (story ? btn('t-news:story', 'Crew story', 'plain') : '') + btn('t-news', n.job === ambush ? 'Fly on' : n.won && (t.step === 'breach' || t.mission === last) ? 'Go on' : n.won || job ? 'Captain’s desk' : 'Have another go', 'go')), false)
     const written: Told | undefined = (n.won ? aftermath : setbacks)[n.job + (n.won && t.lost.length ? '.lost' : '')]
     if (n.job === ambush) return n.won
       ? told('The lane’s clear', 'bothsides', '', [[Sira, 'They had a hundred and fifty credits in a tin. It says “toll” on it.']])
@@ -237,8 +238,19 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
 
   // Before that, what they're walking into.
   function outline({ job, team, from, way = 0 }: Muster) {
+    if (at.muster?.context) {
+      const j = sideJob(job), b = briefs[t.mission]
+      const lead = j ? called(j.who) : b?.who
+      const aim = j ? j.ask || j.briefing : b?.why ?? chapter.gist
+      const situation = j ? j.gist || j.gain : t.step === 'breach' ? chapter.gap.text : chapter.council
+      const advice = team.includes(2) ? 'Teller · Keep the medic standing to restore 5 HP each round.' :
+        team.includes(1) ? 'Hask · Look for open sight lines.' : 'Brack · Close the distance before firing.'
+      const teamTip = team.map(i => `<article><h3>${called(i)} · ${profiles[i].role}</h3><p>${profiles[i].skill}</p></article>`).join('')
+      return page('station', `<section class="dispatch"><header><h1>${(j ?? chapter).title}</h1>${btn('t-context','Operation') + btn('t-squad','Pick the squad','lead')}</header>
+        <div class="sheets"><article><h3>${lead}</h3><p>${aim}</p><p>${situation}</p><p>${j ? job === courier ? 'You have one chance to catch Crane.' : job === 'tale-haul' ? 'Salvage work follows you while credits are low.' : 'This contract closes when you depart for the next story mission.' : 'A withdrawal leaves this objective unfinished. Regroup aboard and try again.'}</p><p><strong>${advice}</strong></p></article><h2>What your squad brings</h2>${teamTip}</div></section>`, false)
+    }
     return page('outline', outlinePage(g, job, team, way, (sideJob(job) ?? chapter).title, { btn }, sideJob(job)) +
-      foot('', btn('t-tab:' + from, 'Back', 'plain') + btn('t-squad', 'Pick the squad', 'go')), false)
+      foot('', btn('t-tab:' + from, 'Back', 'plain') + btn('t-context','Story & stakes','plain') + btn('t-squad', 'Pick the squad', 'go')), false)
   }
   // Last thing before a squad job: everybody who's going at the airlock, and whoever else could come.
   function roster({ job, team, from, way = 0 }: Muster) {
@@ -332,13 +344,14 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
   const job = briefs[asked(t)]
   if (job && (ringing(t) || at.call)) return briefPage(job, chapters[asked(t)].title, art, t.step === 'home'
     ? btn('t-brief', at.call ? 'Back' : 'Later', 'plain') + btn('t-brief:go', goal(t) === t.at ? 'Get ready' : 'Set a course', 'go')
-    : btn('t-brief', at.call ? 'Back to the table' : 'Take the job'))
+    : btn('t-brief', at.call ? 'Back' : 'Take the job'))
   if (asking(g) || (at.asks && wants(g).length)) return errands()
   if (at.muster) return at.muster.plan ? outline(at.muster) : roster(at.muster)
   const chart = { btn, image, mug, price: cr, trick: (id: string) => trick[id] ?? '', home }
   if (at.flight) return page('starmap flying', starmap(g, at.flight, chart))
   if (t.stop) return stopped()
   if (t.trip) return trouble()
+  if (at.desk) return page('station', desk(g, at.desk, art))
   if (at.tab === 'map') return page('starmap', starmap(g, undefined, chart))
   if (at.tab === 'planet') {
     const id = drawn(t).includes(at.item) ? at.item : t.at

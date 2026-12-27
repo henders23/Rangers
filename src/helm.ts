@@ -70,9 +70,9 @@ function zoomBy(by: number, mx: number, my: number) {
   }
   go()
 }
-export function findShip(ui: HTMLElement) {
-  if (deepFind()) return
-  const at = ui.querySelector<HTMLElement>('.sky')?.dataset.home
+export function findShip(ui: HTMLElement, target?: string) {
+  if (deepFind(target)) return
+  const at = target ?? ui.querySelector<HTMLElement>('.sky')?.dataset.home
   if (at) glide(worlds[at].x, worlds[at].y)
 }
 
