@@ -1,0 +1,31 @@
+import type { Beat } from './pages.ts'
+
+// Brack tells the story. Save Vance's part in it for the Redline-9 beacon.
+export const yardIntro: Beat[] = [
+  { picture: 'enemy-alive', lowLines: 2, caption: [
+    'Virilon Beta. My last day in the human army.',
+    'I found a wounded Krell in a trench. His rifle was steadier than he was.',
+    '“Whose side are you on?”',
+    '“Yours, if you’ll let go of that rifle.”',
+  ] },
+  { picture: 'first-spark', lowLines: 1, caption: [
+    'His name was Hask. I carried him to the aid station.',
+    'The only medic was a Synth with half its wiring out.',
+    'I got Grist working. Grist got Hask breathing.',
+  ] },
+  { picture: 'crew-hask', lowLines: 2, caption: [
+    'Grist stayed with the wounded. I gave Hask his rifle back.',
+    '“Your lines are east,” I told him. “I’m going west.”',
+    '“I know, Brack. Slow down.”',
+  ] },
+  { cast: [0, 1], lines: [
+    [0, 'Remember that trench? I’ve found us somewhere better to sleep.'],
+    [1, 'Brack. That’s a scrapyard.'],
+    [0, 'See the hull marked Kestrel 9? We own her. Until they cut her up at dawn.'],
+  ] },
+  { cast: ['Sira, on the radio', 'Munoz'], lines: [
+    ['Sira, on the radio', 'Need a pilot? I’ll fly her out for two bunks. One’s for my engineer.'],
+    ['Munoz', 'Munoz. You’ll need both power relays back online.'],
+    ['Sira, on the radio', 'And watch the yard drones. They still work.'],
+  ] },
+]

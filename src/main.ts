@@ -183,6 +183,7 @@ import { gauge, missionAt, worlds } from './starmap.ts'
 import { arriveNow, carryOn, depart, fitPart, goal, isHere, jobPlace, mend, pay, putIn, refuel, slip, stayPut, stock, tow, wear, type Flight } from './voyage.ts'
 import { stops, strike } from './stops.ts'
 import { briefs, hearOut, ringing, takeCall } from './briefs.ts'
+import { yardIntro } from './yardIntro.ts'
 import { newFounding, foundingPage, launch as launchFounding, settleFounding, dockOrder } from './founding.ts'
 import { expiring, jobs, ambush, assign, canGo, comeHome, decide as settleBox, decks, fight, jobById, land, mood, newTale, party, pickTeam, plans as councilPlans, read as readComic, sail, sideJob, signOn, swap, taleKey, unread } from './tale.ts'
 import { talkers } from './mess.ts'
@@ -712,6 +713,7 @@ function titleScreen() {
     ${tale ? btn('coyotesNew', 'Start new campaign') : btn('coyotes', '<span>Start new<br>campaign</span>', 'lead')}
     ${btn('training', '<span>Training' + (tale || (prefs.ship && prefs.squad) ? '' : '<small>Learn to fight, on foot and in the ship</small>') + '</span>')}
     ${btn('watchIntro', 'Watch intro')}
+    ${tale && !tale.tale?.founding ? btn('watchMoth', 'Moth’s capture') : ''}
     ${btn('settings', 'Settings')}
     </nav>
     <footer>${btn('audio', icon(prefs.sound ? Volume2 : VolumeX) + (prefs.sound ? 'Sound on' : 'Sound off'))}</footer>
@@ -898,8 +900,11 @@ function comicBeat(b: Beat) {
   }
   return talkPage([person(0), person(1)], b.lines.map(([who, text]) => ({ side: who === b.cast[0] ? 0 : 1, text })), tools)
 }
-// The legacy film and comic are currently replay-only.
-const watchOpening = () => playPrologue(() => playComic(thirtyTwo, () => { stage = 'title'; render() }, 'Back to title'))
+function backToTitle() {
+  stage = 'title'
+  render()
+}
+const watchOpening = () => playComic(yardIntro, backToTitle, 'Back to title')
 // How long each beat stays up.
 let reading = false
 let reel: { seconds: number }[] = []
@@ -2741,7 +2746,10 @@ function command(id: string) {
         panel='mode';render();return
       case 'watchMode':
         if(!modes[i])return
-        difficulty=modes[i];panel='';return begin()
+        difficulty = modes[i]
+        return playComic(yardIntro, begin, 'Review the job')
+      case 'watchMoth':
+        return playPrologue(() => playComic(thirtyTwo, backToTitle, 'Back to title'))
       case 'watchIntro':
         panel = ''
         return watchOpening()

@@ -36,7 +36,7 @@ type Job = {
 const jobs: Job[] = [
   {
     title: 'Somewhere to Sleep', location: 'Breaker’s yard', picture: 'breakers', deck: 'breakers',
-    why: 'Twenty years into the war, a human deserter and a Krell marksman are sleeping on the same dock. Captain Brack and Hask spent their last credits on the salvage rights to Kestrel 9. The yard starts cutting her up at dawn unless they can fly her out.',
+    why: 'Brack pulled Hask from an enemy trench on Virilon Beta. The Krell marksman has watched his back ever since. Now they’ve bought salvage rights to Kestrel 9. At dawn the yard cuts her up.',
     goal: 'Reconnect both gold relays. Sira can fly her out if Munoz gets power to the engines. Watch for security drones.',
     reward: 0, receipt: 'Kestrel 9 is flying. Sira takes the helm and Munoz signs on as engineer. +2 fuel.',
   },
