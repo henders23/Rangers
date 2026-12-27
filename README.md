@@ -4,7 +4,7 @@ A comic-book tactics game for laptop and desktop browsers with WebGL 2. Captain 
 
 Play it at https://rangers-indol.vercel.app. Every merge to `main` goes live there.
 
-See the [overhaul design and work plan](docs/OVERHAUL.md) for the four development passes and acceptance checks.
+On `campaign/first-coyotes`, start with the [agent work plan](docs/FIRST_COYOTES.md) and [new intro storyboard](docs/FIRST_COYOTES_INTRO.md). The [earlier overhaul](docs/OVERHAUL.md) documents the previous campaign work.
 
 ## Run locally
 

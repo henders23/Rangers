@@ -1,0 +1,88 @@
+# The First Coyotes · Branch development plan
+
+Use **`campaign/first-coyotes`** as the integration branch. This plan supersedes the branch and sequencing advice in [the earlier overhaul](OVERHAUL.md) for this work. [Read the intro script and shot list](FIRST_COYOTES_INTRO.md) before writing scenes.
+
+**Player goal** — Turn a claim ticket into a flying ship, choose who belongs aboard, then take on the twelve existing missions. By the first black-box job a player should be able to name a person they helped, a purchase they made and one part of the ship that still needs work.
+
+## What you inherit
+
+| Area | Present on this branch | Remaining work |
+| --- | --- | --- |
+| Start | Prototype commit `b6a252e` starts New Campaign on a job sheet with Brack, Hask, 100 CR, 60 hull and 2 fuel. Continue uses the existing save. | Produce the yard intro. Watch intro still plays the old crash film and comic. |
+| Opening jobs | `src/founding.ts` stages 0–4 launch squad or ship fights. Stage 5 is the handoff. `src/operations.ts` adds breakers, triage and powder. Spare Parts borrows the haul deck. | Play and tune every route. Give the derelict a distinct layout. The station fight disables shields but still uses the existing battery. |
+| Company | Teller and Grist unlock in sequence. Dutch and Moth enter the roster together after any final contract. Crew presence outside founding still relies on old assumptions. | Separate rescue, offer, acceptance and duty. Replace the jump to 32 occupied bunks with earned arrivals. |
+| Ship | Salvage buys the first tier of plating, rail acceleration and shields. Personal plating is available. The prototype cashes spare parts out at 50 CR each. | Persist salvage and builds through the main story. Make room functions, capacity and power real. |
+| Information | Compact council, portrait files, tactical Brief, ship help, mission journal and log intelligence are in place. The first three sources are a public listing, a beacon and Vance. Skarn first appears at the Mission 4 briefing. | Audit every route for spoilers, missing motives and contradictory outcomes. Add evidence links, consequences and a return recap. |
+| Verification | `tests/founding.test.ts` exercises checkpoint transitions and all three contracts by calling settlement directly. | Actual combat wins, balance, cutscene controls, older saves and screen fit need independent verification. |
+
+## How agents should work
+
+Start from the latest remote integration commit. Give each agent its own checkout or worktree and ticket. Replace `FC01` with the assigned ticket.
+
+```sh
+git fetch origin campaign/first-coyotes
+git switch -c work/FC01 origin/campaign/first-coyotes
+npm ci
+```
+
+Target pull requests at **`campaign/first-coyotes`**. Merging to main deploys the game. One integrator owns `src/main.ts`, `src/tale.ts`, `src/save.ts`, `src/founding.ts`, the shared test fixtures and the README. Other agents should deliver small modules, tests and the specific calls the integrator needs to wire. Agree on a shared-file edit before starting it. Keep each ticket independently reviewable.
+
+## Assignment board
+
+All tickets below are open. The order in the dependency column is the merge order. Agents can start independent mockups and tests early.
+
+| Ticket and owner | Depends on | Scope and files | Acceptance check |
+| --- | --- | --- | --- |
+| FC00 · Integrator | Now | Capture old and new save fixtures. Extract the job data from `founding.ts` behind stable IDs. Publish the state and event interfaces below. | Round-trip every checkpoint. Retain a complete list of pre-existing numeric IDs and payouts. |
+| FC01 · Intro writer and UI | Now | Build [Before dawn](FIRST_COYOTES_INTRO.md) in `src/yardIntro.ts` and `tests/yardIntro.test.ts`. Deliver playable placeholder beats and a victory insert. | Watch, skip, replay and reduced motion land in the specified state. First job makes sense with the film skipped. |
+| FC02 · Art and sound | FC01 shot IDs | Own new `public/comic/yard-*` assets, captions, cue manifest and a scoped stylesheet. Supply dark and lit views from the same angle. | No later crew visible. Labels fit at 1024 × 600 and 1280 × 720. No cues continue after skip. Offline build contains every asset. |
+| FC03 · Combat designer | Now | Own `src/operations.ts` opening maps and new `src/foundingCombat.ts`. Model a weak starter gun, disabled shields, relay defence, extraction and an escapable lane fight. | Win with the available team and stock equipment on each difficulty. Losing or withdrawing restores the checkpoint. No absent actor speaks or occupies a station. |
+| FC04 · Recruitment | FC00 | Own `src/recruitment.ts`, `src/below.ts` and roster helper changes. Implement the joining sequence, Juno’s intercepted signal, Moth’s brig decision and replacements for unavailable speakers. Coordinate with FC07 on dialogue. | A declined recruit stays absent in bunks, portraits, radio, squads and council. Every required action remains possible. Test a full berth and a wounded crew. |
+| FC05 · Ship and economy | FC00 | Own `src/refit.ts`, `src/campaign.ts` and `src/voyage.ts`. Persist salvage, model a repairable reactor, free essential repairs and optional competing upgrades. | A player can buy either crew protection or a ship improvement after job 2. Spending all credits never strands the ship. A build survives save, reload and Mission 1. |
+| FC06 · Ship presentation | FC04, FC05 | Own `src/shipbook.ts`, its CSS and room art variants. Show empty bunks, unpowered rooms and installed kit. Surface costs, effects and prerequisites before purchase. | Compare the same room before and after fitting it. A player can get from the ship summary to each actionable room and back without losing the current job. |
+| FC07 · Story and contacts | FC00, FC04 | Own `src/pages.ts`, `src/briefs.ts`, `src/missions*.ts` and crash-film reuse in `src/prologue.ts`. Audit origins, dialogue, artwork, recurring jokes and ending headcounts. | No Skarn before the fourth briefing. Hask’s referral and Skarn’s first favour precede familiar banter. The buyer remains unknown. Crew responses match actual attendance. |
+| FC08 · Mission information | Now for audit, FC00 for persistence | Own `src/desk.ts`, `src/desk.css`, `src/outline.ts` and a shared `src/missionContext.ts`. Deliver a 5 + 12 mission audit, then unify briefing, combat, return and evidence text. | The same source, current goal, costs, reward and recruit conditions appear on every surface. Evidence appears only once learned. Resume identifies the next action in one click. |
+| FC09 · QA and balance | Start now, repeat after integration | Own `tests/founding*.test.ts` and `docs/FIRST_COYOTES_PLAYTEST.md`. Run real encounters alongside automated fixtures. | Include a route matrix, actual elapsed times, unjustified difficulty spikes, screenshots and reproducible failures. Distinguish simulated settlement from played victories. |
+
+**First parallel batch** — FC00, FC01, FC03, FC08 audit and FC09 baseline. Next integrate the intro, actual starter combat and save/resume as one playable run through the first station. Then merge recruitment and economy before room art and conditional story. Integrate the full information pass after those rules settle.
+
+## Campaign contract for the integrator
+
+The following are proposed interfaces. Preserve current saved fields until an explicit migration exists.
+
+- Keep `Tale.mission` at 1 during the opening. Existing `Tale.founding` holds stage, scrap, care, contract and failed. A missing founding record means the regular campaign. Never infer a fresh start from day, credits or mission number. Preserve Second Watch’s slot and inheritance.
+- Stable job IDs in prototype order are `yard`, `lane`, `surgeon`, `parts`, `escort`, `charges`, `depot`. Stage 4 offers the last three as alternatives. Stage 3 must resolve the families/freight decision before launching. Stage 5 may only settle once.
+- Before removing the temporary founding record, copy lasting consequences into a versioned company record. Include accepted and declined crew, active duties, salvage, installed rooms, the rescue choice and the selected contract. Derive occupancy, ship capabilities and available speakers from that record. Existing campaigns retain their legacy crew and facilities.
+- Make launch read a checkpoint. Commit rewards, injuries, joins and departures exactly once on resolution. Queue presentation after committing the outcome. Replay, skip, reload and opening a personnel file are read-only. Persist a pending choice until answered.
+- Give the UI a single mission summary with source, known facts, open question, immediate objective, location, costs, payout conditions, available approaches and next action. Distinguish offered pay from net earnings after wages. Read timers from the actual combat clock. Keep unknown consequences hidden.
+- Product decisions still open for playtesting include the starter weapon mix, berth limits, lasting salvage prices and whether a declined Dutch or Moth can return. Default to a recoverable alternative. Document any changes to the prototype’s guarantees before merging.
+
+## Narrative and information checkpoints
+
+| Stop | What the player must understand | Proof in play |
+| --- | --- | --- |
+| Yard | The ship will be scrapped. Two relays let Sira and Munoz launch her. | Lit porthole, crew names and fuel change |
+| Lane | The station pays for passage through a blockade. Escape is a win. | Live progress, hull repair, fuel and 250 CR receipt |
+| Surgeon | Teller will leave with the last patient. Freight competes with space for families. | Show 150 CR versus Teller’s plating before choosing. Remember the choice at the next port. |
+| Parts | Grist saved Hask. A recovered cell can restore shields. | Show Grist’s role and working shield capacity in the next fight. |
+| Paid work | One contract is enough. Show the stakes of all three before launch. | Escort pays 350 CR, charges 250 CR plus a sight, depot 500 CR plus parts in the prototype. |
+| Missions 1–3 | Juno finds an unsigned sealed-box listing. A direct beacon uses Brack’s code. Vance’s recording points to the Ridge. | No early Skarn image or name in calls, summaries, replays, contacts, map or journal. |
+| Mission 4 | Hask refers Brack to Skarn for a discreet berth. The slate still needs opening. | Skarn identifies himself and suggests Halfway. Unlock his contact after the call. |
+| Missions 5–12 | Every request follows an observed consequence or a named source. | Audit council, pause, ship return and a cold reload for every mission. Verify all endings against surviving crew. |
+
+## Release checks and handoff
+
+Run the relevant narrow tests during development, then the whole suite on the integrated commit.
+
+```sh
+node --experimental-strip-types --test tests/founding.test.ts tests/briefs.test.ts tests/pages.test.ts tests/desk.test.ts
+npm test
+npm run build
+npm run standalone
+```
+
+Use [desktop release checks](PLAYTEST.md) plus a fresh Story run, a Captain run with all credits spent and a Coyote run with a withdrawal. Cover all three contracts across those runs. Reload before and after every recruitment, at the moral choice and at the handoff. Complete one original campaign save and resume Second Watch. Test title replay without a save and with both slots occupied. Verify offline assets and sound-off comprehension. Target 30–45 minutes through the opening and record actual times before adjusting it.
+
+**Copy this into each agent brief**
+
+> Take ticket FCxx from docs/FIRST_COYOTES.md. Read the intro brief and list your base SHA, dependencies and files before editing. Work on a child branch. Deliver your changes, integration calls, tests run, manual evidence and remaining risks. Include exact reproduction steps for any unresolved issue. Target campaign/first-coyotes and leave main untouched.
