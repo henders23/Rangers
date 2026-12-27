@@ -4,6 +4,7 @@ Soldier and weapon models (soldiers/): generated with Tripo, edited in Blender.
 Score (audio/music-*.mp3): generated with Suno.
 Some of the comic pictures (comic/): generated with Suno. Ships in them are drawn from the game’s own models.
 The victory cue in audio/victory.mp3, ship effects in audio/hull-*.mp3 and squad recordings in audio/breach-*.mp3 and audio/thud-*.mp3 were generated with OpenAI Sound and edited for this game.
+The pulse, heal, alert, boarding, reload, reload-*, step, step-* and hover effects in audio/ were also generated with OpenAI Sound and edited for this game.
 Narration and the original effect recordings were generated with ElevenLabs (elevenlabs.io).
 Each service's terms govern reuse of these files.
 

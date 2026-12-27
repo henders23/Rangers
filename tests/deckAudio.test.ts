@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { statSync } from 'node:fs'
-import { contact, muzzle, voiceId } from '../src/deckAudio.ts'
+import { contact, footfall, muzzle, reloadSound, voiceId } from '../src/deckAudio.ts'
 import { reports, strikes } from '../src/audio.ts'
 import type { Cue, Unit } from '../src/tactics.ts'
 import { comicBed } from '../src/soundscape.ts'
@@ -42,4 +42,23 @@ test('recordings for both decks and all close impacts ship with the game', () =>
     assert.ok(statSync('public/audio/' + name + '.mp3').size > 2000)
   assert.equal(comicBed('every-call'), 'hive')
   assert.equal(comicBed('wayin'), 'helm')
+})
+
+test('reloads follow the same weapon as the muzzle, including machines', () => {
+  for (const [id, expected] of ['reload', 'reload-sniper', 'reload-pulse', 'reload-rotary', 'reload', 'reload-railgun'].entries()) {
+    assert.equal(reloadSound({ ...shooter, id }), expected)
+  }
+  assert.equal(reloadSound({ ...shooter, body: 'walker' }), 'reload-railgun')
+  assert.equal(reloadSound({ ...shooter, body: 'drone' }), 'reload-pulse')
+})
+
+test('movement distinguishes deck, soil, armour and machines', () => {
+  const ranger = { ...shooter, path: [] } as Unit
+  for (const dirt of [false, true]) {
+    const boot = footfall(ranger, dirt)
+    assert.equal(boot.name, dirt ? 'step-dirt' : 'step')
+    assert.ok(footfall({ ...ranger, role: 'Loader' }, dirt).rate < boot.rate)
+    assert.equal(footfall({ ...ranger, body: 'walker' }, dirt).name, dirt ? 'step-heavy-dirt' : 'step-heavy')
+    assert.equal(footfall({ ...ranger, body: 'drone' }, dirt).name, 'hover')
+  }
 })

@@ -10,10 +10,26 @@ const layer = (name: Layer['name'], gain: number, rate = 1, delay = 0): Layer =>
 
 export const voiceId = (u: Unit) => u.hostile ? -1 : rigId(u)
 
+function weapon(u: Unit) {
+  return u.body === 'walker' ? 'railgun' : u.body === 'drone' ? 'pulse' : shots[rigId(u)] ?? 'rifle'
+}
+
+export function reloadSound(u: Unit): Effect {
+  const gun = weapon(u)
+  return gun === 'rifle' ? 'reload' : `reload-${gun}`
+}
+
+export function footfall(u: Unit, dirt: boolean): Layer {
+  if (u.body === 'drone') return layer('hover', 0.4)
+  if (u.body === 'walker') return layer(dirt ? 'step-heavy-dirt' : 'step-heavy', 0.8)
+  const heavy = u.role === 'Loader' || u.path.includes('plate')
+  return layer(dirt ? 'step-dirt' : 'step', heavy ? 0.65 : 0.5, heavy ? 0.84 : 1)
+}
+
 export function muzzle(u: Unit, shot: Fire, indoors: boolean, take: number): Layer[] {
   if (shot.attack === 'melee') return [layer('blade', 0.85)]
   const id = rigId(u)
-  const name = u.body === 'walker' ? 'railgun' : u.body === 'drone' ? 'pulse' : shots[id]
+  const name = weapon(u)
   const rate = pitch[id] ?? 1
   const burst = shot.attack === 'suppress'
   const cues = [layer(name, name === 'rifle' ? 0.64 : 0.86, rate)]
