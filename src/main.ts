@@ -706,7 +706,7 @@ setTimeout(() => (titled = true), 3500)
 function titleScreen() {
   const tale = savedTale(), second = savedTale(secondKey)
   return `<div class="sheet cover${tale ? ' saved' : ''}${titled ? ' seen' : ''}">
-    <img src="${art('yard-cover')}" alt="Brack and Hask stand beneath Kestrel 9 in the scrapyard">
+    <img src="${art('yard-cover')}" alt="Brack carries an assault carbine and Hask a scoped rifle as Kestrel 9 rises behind them">
     <h1><span>The Coyotes</span> <b>of Kestrel <i>9</i></b></h1>
     <nav aria-label="Main menu">
     ${tale ? btn('coyotes', '<span>Continue<small>' + (tale.tale?.founding ? 'The First Coyotes' : acts[tale.tale?.mission ?? 1].title) + ' · Day ' + tale.day + '</small></span>', 'lead') : ''}

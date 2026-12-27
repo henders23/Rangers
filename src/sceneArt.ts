@@ -3,7 +3,7 @@ import { storyArt } from './storyArt.ts'
 // Shared across the story, the ship, the flight log and its offline export.
 const descriptions: Record<string, string> = {
   ...storyArt,
-  'yard-cover': 'Brack and Hask stand beneath Kestrel 9 in the scrapyard.',
+  'yard-cover': 'Brack carries an assault carbine and Hask a scoped rifle as Kestrel 9 rises behind them.',
   'yard-rifle': 'Outside the field hospital, Brack offers Hask his rifle back across open hands.',
   'yard-west': 'Brack turns back as Hask follows him on a crutch, his rifle slung over his shoulder.',
   'yard-claim': 'Brack holds a salvage ticket. He and Hask look up at Kestrel 9, dark and clamped in the scrapyard.',
