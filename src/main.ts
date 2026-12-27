@@ -82,6 +82,8 @@ import './grit.css'
 import './deck.css'
 import './aboard.css'
 import './desk.css'
+import './portraits.css'
+import { installPortraits } from './portraits.ts'
 import './starmap.css'
 import './briefs.css'
 import './outline.css'
@@ -624,8 +626,8 @@ function boarderAlert(b: Battle) {
 
 let selectedRanger = 0
 function portrait(id: number) {
-  if (id > 11) return `<span class="portrait" style="background:url(${art(likeness(id)!)}) 50% 20% / cover"></span>`
-  return `<span class="portrait${id > 5 ? ' late' : ''}" style="background-position:${(id % 3) * 50}% ${Math.floor(id % 6 / 3) * 100}%"></span>`
+  if (id > 11) return `<span data-crew="${id}" class="portrait" style="background:url(${art(likeness(id)!)}) 50% 20% / cover"></span>`
+  return `<span data-crew="${id}" class="portrait${id > 5 ? ' late' : ''}" style="background-position:${(id % 3) * 50}% ${Math.floor(id % 6 / 3) * 100}%"></span>`
 }
 
 function applyOptions() {
@@ -686,6 +688,7 @@ const art = (name: string) => {
   const path = '/comic/' + name + '.webp'
   return typeof RANGERS_ART === 'undefined' ? path : RANGERS_ART[path]
 }
+const files = installPortraits(ui, () => g, art)
 // Fetch pictures before the page that needs them, so nothing opens on an empty frame.
 const warmed = new Set<string>()
 function warm(names: string[]) {
@@ -1436,7 +1439,7 @@ function showRadio() {
   const line = airwaves.line, fight = ui.querySelector('.fight')
   if (!line || !fight || (battle && outcome(battle)) || tuned !== (battle ?? tactical) || (battle && tactical)) return
   const [, who, text] = line
-  const face = typeof who === 'number' ? portrait(who) : drawnFace(who) ? `<span class="portrait drawn" style="background-image:url(${art(drawnFace(who)!)})"></span>` : '<span class="set">' + icon(Radio) + '</span>'
+  const face = typeof who === 'number' ? portrait(who) : drawnFace(who) ? `<span data-crew="${drawnFace(who)}" class="portrait drawn" style="background-image:url(${art(drawnFace(who)!)})"></span>` : '<span class="set">' + icon(Radio) + '</span>'
   fight.insertAdjacentHTML('beforeend', `<aside class="radio" role="status">${face}<div><small class="gold">${typeof who === 'number' ? profiles[who].name : who}</small><p>${who === tooSlow ? text : '“' + text.replace(/[“”]/g, '') + '”'}</p></div></aside>`)
 }
 // The last few things that happened on this deck. Hover the ticker to read them.
@@ -3206,6 +3209,12 @@ function noteEnd(win: boolean) {
   fightOver(win ? 'won' : over ? 'lost' : 'left', b ? (b.hp <= 0 ? 'Kestrel 9 was beaten' : over === 'lost' ? ending(b) : '') : down.length ? down.join(', ') + ' down' : over === 'lost' ? 'Ran out of time' : '')
 }
 function frame(now: number) {
+  if (files.open) {
+    last = now
+    if (film) film.last = now
+    requestAnimationFrame(frame)
+    return
+  }
   watchFrame(now, whereNow)
   hearAll()
   if (film) {

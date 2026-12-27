@@ -16,7 +16,7 @@ import { funeral } from './compartments.ts'
 import { offWatch } from './offwatch.ts'
 import { reunion, argument } from './quarrel.ts'
 import { parley, pursuing, dossier } from './crane.ts'
-import { handsOf, waiting as ready } from './hands.ts'
+import { hands, handsOf, learned, waiting as ready } from './hands.ts'
 
 const safe = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 const name = (id: number) => profiles[id].name
@@ -43,7 +43,7 @@ function decisionsMade(t: Tale) {
   }
   return lines
 }
-export function desk(g: Campaign, view: string, art: (key: string) => string) {
+export function desk(g: Campaign, view: string, art: (key: string) => string, reading = false) {
   const t = g.tale!,
     w = t.watch,
     home = t.step === 'home',
@@ -214,6 +214,11 @@ export function desk(g: Campaign, view: string, art: (key: string) => string) {
       m = g.roster.members[id],
       l = lockers[id],
       arc = arcs.find((a) => a.who === id)
+    const post = hands.findIndex(h => h.face === id)
+    const bridge = post < 0 || !w ? '' : note('Bridge service', [
+      hands[post].job + ' · ' + handsOf(g)[post].xp + ' XP',
+      ...learned(post, handsOf(g)[post]).map(([, title, detail]) => title + ' · ' + detail),
+    ].join('<br>'), reading ? '' : button('sb:hands', 'Bridge training'))
     const links =
       w?.bonds.flatMap((key) => {
         const pair = key.split(':').map(Number)
@@ -229,12 +234,12 @@ export function desk(g: Campaign, view: string, art: (key: string) => string) {
       name(id),
       `<div class="person">${face(id)}<div>${note(
         folk[p.origin] + ' · ' + p.role + ' · ' + status(id),
-        l?.past ?? p.skill,
-        (talk(id) ? button('t-talk:' + id, 'Talk', 'lead') : '') +
+        l?.past ?? (id === 4 ? 'Pilots Kestrel 9. When a heavy salvo is coming in, Sira is the one who has to get the ship out of its way.' : 'Runs signals aboard Kestrel 9. Juno listens for distress calls and jams enemy systems.'),
+        reading ? '' : (talk(id) ? button('t-talk:' + id, 'Talk', 'lead') : '') +
           button('sb:quarters-' + id, 'Visit bunk') +
           (boarders(t).includes(id) ? button('t-lock:' + id, 'Equipment & training') : ''),
       )}</div></div>` +
-        note(
+        bridge + note(
           'Combat',
           [
             p.skill,
@@ -246,12 +251,12 @@ export function desk(g: Campaign, view: string, art: (key: string) => string) {
           'Personal story',
           [...memories, arc?.ask, t.keepsakes.includes(id) && l?.keep[2]].filter(Boolean).join('<br>') ||
             'No outstanding requests.',
-          arc ? button('sb:story-' + arc.job, arc.title) : '',
+          arc && !reading ? button('sb:story-' + arc.job, arc.title) : '',
         ) +
         note(
           'Relationships',
           links.length ? 'Trusted partners · ' + links.join(', ') : 'No recorded bonds yet.',
-          button('sb:4', 'Who trusts who'),
+          reading ? '' : button('sb:4', 'Who trusts who'),
         ) +
         note(
           'Service record',
@@ -261,7 +266,7 @@ export function desk(g: Campaign, view: string, art: (key: string) => string) {
             .map(([title, why]) => '<br>★ ' + title + ' · ' + why)
             .join('')}`,
         ),
-      button('t-desk:crew', 'All crew'),
+      reading ? button('dismiss-file', 'Back') : button('t-desk:crew', 'All crew'),
     )
   }
   if (view === 'log' || view.startsWith('log-')) {

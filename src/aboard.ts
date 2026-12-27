@@ -107,12 +107,17 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
       return page('after n1', shot(image(chapter.picture), head(p.title), 'big') + frame(p.minds) +
         foot('', btn('t-plan:', 'Back to the table', 'plain') + btn('t-go:' + chapter.first, 'Take her in', 'go')))
     }
-    return page('moot', `<header class="opener"><h1>Ship’s council</h1>${mug(Brack)}<p>“${chapter.council}”</p>${briefs[t.mission] ? btn('t-call', 'The job again', 'plain') : ''}</header>` +
-      `<div class="spread n3">${chapter.plans.map((id) => {
+    return page('moot council', `<header class="opener"><h1>Ship’s council</h1><p>“${chapter.council}”</p>${briefs[t.mission] ? btn('t-call', 'The job again', 'plain') : ''}</header>` +
+      `<section class="proposals" aria-label="Choose an approach">${chapter.plans.map((id) => {
         const p = plans[id], own = p.who === Brack
-        // The first council's also where you find out who they are.
-        return `<article class="idea">${frame([p.who, p.line], called(p.who) + (t.mission === 1 ? ', ' + post[p.who] : ''))}<div class="sheeted"><p><b class="good">${own ? 'No help' : p.gain}.</b> <b class="bad">${own ? 'No bill' : p.cost + (stirs(g, id) ? '. The pylons hit harder too' : '')}.</b></p>${btn('t-plan:' + id, p.title, own ? 'plain' : 'go')}</div></article>`
-      }).join('')}</div>`)
+        const cost = own ? 'No bill' : p.cost + (stirs(g, id) ? '. The pylons hit harder too' : '')
+        return `<article class="proposal">
+          <div class="speaker">${mug(p.who)}<div><h2>${profiles[p.who].name}</h2><small>${own ? 'Captain' : profiles[p.who].role}</small></div></div>
+          <p class="proposalLine">“${p.line}”</p>
+          <div class="terms"><p><b>Gain</b>${own ? 'No help' : p.gain}</p><p><b>Cost</b>${cost}</p></div>
+          ${btn('t-plan:' + id, p.title, own ? 'plain' : 'go')}
+        </article>`
+      }).join('')}</section>`)
   }
   // The crew's own side jobs. Whoever wants one says so to his face, and the map only marks where.
   function errands() {
@@ -364,8 +369,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
   if (t.step === 'offer') return chapter.hard ? hard() : box()
   return mess()
 }
-// What each of them is for, said once, at the first council.
-const post: Record<number, string> = { 0: 'you', 4: 'scout', 6: 'sapper' }
+
 // Only for a job with a trick to it.
 const trick: Record<string, string> = {
   ...tricks,
