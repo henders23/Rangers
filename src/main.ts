@@ -361,6 +361,7 @@ function orderAboard(id: string) {
   if (cmd === 't-brief') {
     takeCall(t)
     place.call = false
+    if (arg === 'go') place = { ...ashore(), tab: 'planet', item: goal(t) }
   }
   if (cmd === 't-plan' && t.step === 'table' && (!arg || Object.hasOwn(councilPlans, arg))) t.plan = arg
   if (cmd === 't-box') {

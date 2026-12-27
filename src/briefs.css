@@ -79,6 +79,10 @@
   font: 400 calc(var(--u) * 40) / 1 var(--head);
   text-transform: uppercase;
 }
+.brief .docket p {
+  margin: calc(var(--u) * 6) 0 0;
+  font: 400 max(12px, calc(var(--u) * 21)) / 1.2 var(--hand);
+}
 .brief dl {
   display: flex;
   gap: calc(var(--u) * 40);
@@ -101,4 +105,9 @@
   background: #f26437;
   border-color: var(--ink);
   color: var(--ink);
+}
+.strip.brief .openingTools button.plain {
+  background: none;
+  border-color: #b8ac92;
+  color: var(--bone);
 }

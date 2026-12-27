@@ -12,7 +12,7 @@ import { maxHull, type Campaign } from './campaign.ts'
 import { ransom } from './conduct.ts'
 import { doing, folk, lockers, quip, scene, topic, waiting, type Line } from './mess.ts'
 import { drawnFace, portrait, showing, view } from './pages.ts'
-import { briefPage, briefs, picturesOf, ringing } from './briefs.ts'
+import { asked, briefPage, briefs, picturesOf, ringing } from './briefs.ts'
 import { equipment, kit, profiles, ranks, recovery, stats, unset } from './roster.ts'
 import { weapons } from './soldierMotion.ts'
 import { aftermath, chapters, decisions, last, setbacks, type Told } from './missions.ts'
@@ -63,7 +63,7 @@ export function coming(g: Campaign) {
           ...facing(scene(id, t)?.lines ?? [], lent(g)),
           id === 'supper' ? undefined : view(Number(id), doing[Number(id)] ?? ''),
         ])
-  return [...new Set([...(ringing(t) ? picturesOf(briefs[t.mission]) : []), c.picture, c.gap.picture, c.hard?.picture, messArt(g), 'bothsides', 'starmap', 'kestrel-above', worlds[t.at].art, ...faces])].filter((name): name is string => !!name)
+  return [...new Set([...(ringing(t) || t.step === 'home' && briefs[asked(t)] ? picturesOf(briefs[asked(t)]) : []), c.picture, c.gap.picture, c.hard?.picture, messArt(g), 'bothsides', 'starmap', 'kestrel-above', worlds[t.at].art, ...faces])].filter((name): name is string => !!name)
 }
 export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear }: Tools) {
   const t = g.tale!
@@ -181,9 +181,9 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
     const chat = scene(who, t)
     // Between talks, the page is whoever's sat there next.
     const sat = next && next !== 'supper' ? Number(next) : -1, seat = view(sat, doing[sat] ?? '', lent(g))
-    const dock = dockStory(g)
+    const dock = dockStory(g), job = briefs[asked(t)]
     if (!chat) return page('decided', shot(image(sat < 0 || !seat ? messArt(g) : seat, sat < 0 || !seat ? '' : seat.startsWith('who') ? 'sat close' : 'sat'), head('The mess') + cap(doing[sat] ?? 'Everybody’s said what they’ve got to say. There’s still washing up.', 'low'), 'big') +
-      foot('', (dock ? btn('sb:eastDock', 'East Dock · ' + dock.title, 'plain') : '') + (next ? btn('t-talk:' + next, 'Sit with ' + profiles[Number(next)].name, 'go') : btn('t-tab:map', 'See the map', 'go'))))
+      foot(job ? `${job.job}. ${job.where}.` : '', (dock ? btn('sb:eastDock', 'East Dock · ' + dock.title, 'plain') : '') + (job ? btn('t-call', 'The job again', 'plain') : '') + (next ? btn('t-talk:' + next, 'Sit with ' + profiles[Number(next)].name, 'go') : btn('t-tab:map', 'See the map', 'go'))))
     const reply = chat.replies[at.said]
     if (reply) return page('scene', strip([[Brack, reply.say], ...reply.back]) + foot('', btn('t-heard:' + topic(who, t) + '-' + at.said, 'Leave it there', 'go')))
     return page('scene', strip(chat.lines) + foot('', chat.replies.map((r, n) => btn('t-say:' + n, '“' + r.say + '”', 'reply')).join('')))
@@ -320,7 +320,10 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
   if (t.report) return page('report ' + t.report.kind, reportPage(g, t.report, { btn, face: mug }), false)
   if (t.news) return news()
   if (t.mission === last && t.step === 'home') return end()
-  if (ringing(t) || (at.call && briefs[t.mission])) return briefPage(briefs[t.mission], chapter.title, art, btn('t-brief', at.call ? 'Back to the table' : 'Take the job'))
+  const job = briefs[asked(t)]
+  if (job && (ringing(t) || at.call)) return briefPage(job, chapters[asked(t)].title, art, t.step === 'home'
+    ? btn('t-brief', at.call ? 'Back' : 'Later', 'plain') + btn('t-brief:go', goal(t) === t.at ? 'Get ready' : 'Set a course', 'go')
+    : btn('t-brief', at.call ? 'Back to the table' : 'Take the job'))
   if (at.muster) return at.muster.plan ? outline(at.muster) : roster(at.muster)
   const chart = { btn, image, mug, price: cr, trick: (id: string) => trick[id] ?? '', home }
   if (at.flight) return page('starmap flying', starmap(g, at.flight, chart))

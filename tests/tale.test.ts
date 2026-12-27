@@ -40,6 +40,8 @@ function later(mission: number, choice: 'stayed' | 'left' = 'stayed', { truth = 
     for (const m of g.roster.members.filter((m) => m.hired)) Object.assign(m, { xp: 110, rank: 2, owned: [0, 1], gear: 1 })
   }
   signOn(g)
+  // The call about the next one's been taken.
+  g.tale!.heard.push('brief.' + (mission + 1))
   return g
 }
 const reload = (g: Campaign) => decodeCheckpoint(JSON.stringify(g))

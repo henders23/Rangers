@@ -1,7 +1,7 @@
 import { maxHull, upgrades, type Campaign, type Upgrade } from './campaign.ts'
 import { chapters } from './missions.ts'
 import { kit, profiles } from './roster.ts'
-import { briefs } from './briefs.ts'
+import { briefs, caller } from './briefs.ts'
 import { canSail, effects, jobs, payFor, sideJob, top, type Tale } from './tale.ts'
 import { adrift, cost, courses, free, goal, lost, mendPrice, nearestFuel, nearestWork, partPrice, port, priceOf, risky, tank, towPrice, workAt, type Course, type Flight } from './voyage.ts'
 
@@ -125,8 +125,8 @@ export function planet(g: Campaign, id: string, { btn, image, mug, price, trick,
   // The job itself, told the same way whether it's the story or not.
   const errand = (kind: string, title: string, who: number | string, text: string, list: [string, string][], press: string, cls = '') =>
     `<section class="sheeted errand ${cls}"><i class="kind">${kind}</i>${mug(who)}<div><h2>${title}</h2><p>${text}</p>${facts(list)}</div>${press}</section>`
-  const story = goal(t) !== id ? '' : errand('Story mission', chapters[next].title, briefs[next]?.who.split(',')[0] ?? 0, chapters[next].gist || 'You’re in the middle of this one.',
-    briefs[next] ? [['Job', briefs[next].job], ['Pays', briefs[next].pays]] : [],
+  const story = goal(t) !== id ? '' : errand('Story mission', chapters[next].title, briefs[next] ? caller(briefs[next]) : 0, briefs[next] ? `“${briefs[next].asks}”</p><p>${briefs[next].why}` : chapters[next].gist || 'You’re in the middle of this one.',
+    briefs[next] ? [['Asked by', caller(briefs[next])], ['Job', briefs[next].job], ['Pays', briefs[next].pays]] : [],
     t.step !== 'home' ? btn('t-tab:', home, 'go') : here ? (jobs(g).some((j) => j.id !== 'tale-haul') ? '<p class="speech">“The other jobs won’t wait, Captain.”</p>' : '') + btn('t-sail', 'Start the mission', 'go') : '', 'tale')
   const rest = sides.map((j) => {
     const joins = sideJob(j.id)!.joins
