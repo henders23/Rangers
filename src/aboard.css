@@ -424,6 +424,10 @@
 .aboard.moot {
   grid-template: auto auto 1fr / 1fr;
 }
+/* No tabs along the top of this one. */
+.aboard.moot.wants {
+  grid-template-rows: auto 1fr;
+}
 .aboard.moot .opener p {
   padding: calc(var(--u) * 8) calc(var(--u) * 20);
   background: #fff;

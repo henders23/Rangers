@@ -24,8 +24,8 @@ const home = (mission = 4, at = missionAt[mission]) => {
   const g = newTale(5)
   Object.assign(g.tale!, { mission, step: 'home', box: 'sold', choice: mission > 1 ? 'stayed' : '', truth: mission > 3 ? 'truth' : '', ledger: mission > 4 ? 'leaked' : '', pact: mission > 6 ? 'lent' : '', wray: mission > 7 ? 'cleared' : '', late: mission > 8 ? 'humans' : '', pods: mission > 10 ? 'covered' : '', at, fourth: 2 })
   g.credits = 1000
-  // The call about the next one's been taken.
-  g.tale!.heard.push('brief.' + (mission + 1))
+  // The call about the next one's been taken, and everybody's asked for what they want.
+  g.tale!.heard.push('brief.' + (mission + 1), 'asks.' + mission)
   return g
 }
 const reload = (g: ReturnType<typeof home>) => decodeCheckpoint(JSON.stringify(g))

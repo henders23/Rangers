@@ -647,5 +647,6 @@ The rules are in `src/stops.ts` and `src/voyage.ts`. `/?stop=race` puts that one
 
 - **Change.** The call about the next mission now comes while the ship is still parked after the last one, once that mission's comics are read. It used to come after flying there and pressing Start. Every call says why it matters, in one line. It ends in Set a course, which opens the planet's page with the routes, or Later.
 - **Finding it again.** The mess says what the job is and where, and has The job again. The planet's page says who asked, what they said and why.
-- **Old saves.** One that's between missions gets its call when it loads. One that's already set off gets it on arrival, as before.
+- **Side missions.** Straight after the call, whoever wants a side job done says so on one page, “Before we go, Captain”. Each shows the job, the place, the pay and a way to its planet. The mess has Side missions, to see it again. Dutch's odd job for when you're broke isn't on it, because it turns up wherever you are.
+- **Old saves.** One that's between missions gets its call and the crew's page when it loads. One that's already set off gets it on arrival, as before.
 - **Check.** `tests/briefs.test.ts`. To see one, open the game with `?after=2`.

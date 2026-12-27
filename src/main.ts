@@ -177,9 +177,9 @@ import { facing, views, magnifications } from './tacticalCamera.ts'
 import { aboard, coming, start as ashore, type Tab } from './aboard.ts'
 import { findShip, flying, helm } from './helm.ts'
 import { gauge, missionAt, worlds } from './starmap.ts'
-import { arriveNow, carryOn, depart, fitPart, goal, isHere, mend, pay, putIn, refuel, slip, stayPut, stock, tow, wear, type Flight } from './voyage.ts'
+import { arriveNow, carryOn, depart, fitPart, goal, isHere, jobPlace, mend, pay, putIn, refuel, slip, stayPut, stock, tow, wear, type Flight } from './voyage.ts'
 import { stops, strike } from './stops.ts'
-import { ringing, takeCall } from './briefs.ts'
+import { hearOut, ringing, takeCall } from './briefs.ts'
 import { ambush, assign, canGo, comeHome, decide as settleBox, decks, fight, jobById, land, mood, newTale, party, pickTeam, plans as councilPlans, read as readComic, sail, sideJob, signOn, swap, taleKey, unread } from './tale.ts'
 import { talkers } from './mess.ts'
 import { adrift, glide, sway } from './tactics.ts'
@@ -358,6 +358,13 @@ function orderAboard(id: string) {
   if (cmd === 't-tow' && tow(g)) place = { ...ashore(), tab: 'planet' }
   if (cmd === 't-tab') place = { ...ashore(), tab: arg as Tab }
   if (cmd === 't-call') place.call = true
+  if (cmd === 't-wants') place.asks = true
+  if (cmd === 't-asks') {
+    hearOut(g)
+    // Leaving it for now carries on to wherever he was going.
+    if (sideJob(arg)) place = { ...ashore(), tab: 'planet', item: jobPlace(t, arg) }
+    else place.asks = false
+  }
   if (cmd === 't-brief') {
     takeCall(t)
     place.call = false
@@ -1007,7 +1014,7 @@ function redraw() {
     }
     view.bridge()
     // Pressing something on a page keeps your place on it. A new page starts at the top.
-    const leaf = [g.tale.step, !!g.tale.news, !!g.tale.report, place.tab, place.talk, place.muster?.job, place.muster?.plan, !!g.tale.trip, place.tab === 'planet' && place.item, place.tab === 'lockers' && selectedRanger].join()
+    const leaf = [g.tale.step, !!g.tale.news, !!g.tale.report, place.tab, place.talk, place.asks, place.call, place.muster?.job, place.muster?.plan, !!g.tale.trip, place.tab === 'planet' && place.item, place.tab === 'lockers' && selectedRanger].join()
     const top = leaf === lastLeaf ? ui.querySelector('.aboard')?.scrollTop ?? 0 : 0
     const turned = leaf !== lastLeaf
     lastLeaf = leaf

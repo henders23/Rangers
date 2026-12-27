@@ -12,12 +12,12 @@ import { maxHull, type Campaign } from './campaign.ts'
 import { ransom } from './conduct.ts'
 import { doing, folk, lockers, quip, scene, topic, waiting, type Line } from './mess.ts'
 import { drawnFace, portrait, showing, view } from './pages.ts'
-import { asked, briefPage, briefs, picturesOf, ringing } from './briefs.ts'
+import { asked, asking, briefPage, briefs, picturesOf, ringing, wants } from './briefs.ts'
 import { equipment, kit, profiles, ranks, recovery, stats, unset } from './roster.ts'
 import { weapons } from './soldierMotion.ts'
 import { aftermath, chapters, decisions, last, setbacks, type Told } from './missions.ts'
 import { chaseNews, courier } from './crane.ts'
-import { ambush, available, boarders, boons, decks, jobs, offer, owner, party, plans, sideJob, stirs } from './tale.ts'
+import { ambush, available, boarders, boons, decks, jobs, offer, owner, party, payFor, plans, sideJob, stirs } from './tale.ts'
 import { tricks } from './missions456.ts'
 import { tricks as third } from './missions789.ts'
 import { tricks as fourth } from './missions1012.ts'
@@ -26,12 +26,12 @@ import { wayOf, ways } from './ways.ts'
 import { signatures } from './signature.ts'
 import { short, stops, terms } from './stops.ts'
 import { drawn, gauge, planet, starmap, worlds } from './starmap.ts'
-import { canRun, goal, port, priceOf, stock, toll, workAt, type Flight } from './voyage.ts'
+import { canRun, goal, jobPlace, port, priceOf, stock, toll, workAt, type Flight } from './voyage.ts'
 
 // The new campaign's screens. Each one is a comic page, and the same nav runs across the top.
 export type Tab = '' | 'map' | 'planet' | 'lockers' | 'workshop'
 // Where you are, who you've sat down with, what you said to them, and what you're looking at: something in a locker, or a planet.
-export type Place = { tab: Tab; talk: number; said: number; item: string; mended?: boolean; below?: boolean; call?: boolean; muster?: Muster; flight?: Flight }
+export type Place = { tab: Tab; talk: number; said: number; item: string; mended?: boolean; below?: boolean; call?: boolean; asks?: boolean; muster?: Muster; flight?: Flight }
 // The job you're about to go on, who's coming, and the page you came from.
 export type Muster = { job: string; team: number[]; from: Tab; plan?: boolean; way?: number }
 type Tools = {
@@ -62,7 +62,7 @@ export function coming(g: Campaign) {
       : waiting(t).flatMap((id) => [
           ...facing(scene(id, t)?.lines ?? [], lent(g)),
           id === 'supper' ? undefined : view(Number(id), doing[Number(id)] ?? ''),
-        ])
+        ]).concat(facing(wants(g).map((j) => [j.who, j.ask]), lent(g)))
   return [...new Set([...(ringing(t) || t.step === 'home' && briefs[asked(t)] ? picturesOf(briefs[asked(t)]) : []), c.picture, c.gap.picture, c.hard?.picture, messArt(g), 'bothsides', 'starmap', 'kestrel-above', worlds[t.at].art, ...faces])].filter((name): name is string => !!name)
 }
 export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear }: Tools) {
@@ -112,6 +112,15 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
         // The first council's also where you find out who they are.
         return `<article class="idea">${frame([p.who, p.line], called(p.who) + (t.mission === 1 ? ', ' + post[p.who] : ''))}<div class="sheeted"><p><b class="good">${own ? 'No help' : p.gain}.</b> <b class="bad">${own ? 'No bill' : p.cost + (stirs(g, id) ? '. The pylons hit harder too' : '')}.</b></p>${btn('t-plan:' + id, p.title, own ? 'plain' : 'go')}</div></article>`
       }).join('')}</div>`)
+  }
+  // The crew's own side jobs. Whoever wants one says so to his face, and the map only marks where.
+  function errands() {
+    const all = wants(g), faces = facing(all.map((j) => [j.who, j.ask]), lent(g)), first = !at.asks
+    return page('moot wants', `<header class="opener"><h1>${first ? 'Before we go, Captain' : 'Side missions'}</h1>${mug(Brack)}<p>“${first ? all.length > 1 ? 'One at a time.' : 'Go on.' : 'Who wanted what?'}”</p>${btn('t-asks', first ? 'I’ll think about it' : 'Back', 'plain')}</header>` +
+      `<div class="spread n${all.length}">${all.map((j, i) => {
+        const where = jobPlace(t, j.id)
+        return `<article class="idea">${frame([j.who, j.ask], called(j.who), faces[i])}<div class="sheeted"><p><b>${j.title}.</b> ${j.enemies.length ? 'Ship fight' : 'Squad fight'}. ${worlds[where].name}. <b class="good">${cr(payFor(t, j))}.</b>${j.joins === undefined ? '' : ` ${called(j.joins)} joins you.`}</p>${btn('t-asks:' + j.id, where === t.at ? 'Have a look' : 'Show me where', 'go')}</div></article>`
+      }).join('')}</div>`, false)
   }
   function breach() {
     const { title, picture, text, go, tip = '', ship } = chapter.gap
@@ -183,7 +192,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
     const sat = next && next !== 'supper' ? Number(next) : -1, seat = view(sat, doing[sat] ?? '', lent(g))
     const dock = dockStory(g), job = briefs[asked(t)]
     if (!chat) return page('decided', shot(image(sat < 0 || !seat ? messArt(g) : seat, sat < 0 || !seat ? '' : seat.startsWith('who') ? 'sat close' : 'sat'), head('The mess') + cap(doing[sat] ?? 'Everybody’s said what they’ve got to say. There’s still washing up.', 'low'), 'big') +
-      foot(job ? `${job.job}. ${job.where}.` : '', (dock ? btn('sb:eastDock', 'East Dock · ' + dock.title, 'plain') : '') + (job ? btn('t-call', 'The job again', 'plain') : '') + (next ? btn('t-talk:' + next, 'Sit with ' + profiles[Number(next)].name, 'go') : btn('t-tab:map', 'See the map', 'go'))))
+      foot(job ? `${job.job}. ${job.where}.` : '', (dock ? btn('sb:eastDock', 'East Dock · ' + dock.title, 'plain') : '') + (job ? btn('t-call', 'The job again', 'plain') : '') + (wants(g).length ? btn('t-wants', 'Side missions', 'plain') : '') + (next ? btn('t-talk:' + next, 'Sit with ' + profiles[Number(next)].name, 'go') : btn('t-tab:map', 'See the map', 'go'))))
     const reply = chat.replies[at.said]
     if (reply) return page('scene', strip([[Brack, reply.say], ...reply.back]) + foot('', btn('t-heard:' + topic(who, t) + '-' + at.said, 'Leave it there', 'go')))
     return page('scene', strip(chat.lines) + foot('', chat.replies.map((r, n) => btn('t-say:' + n, '“' + r.say + '”', 'reply')).join('')))
@@ -324,6 +333,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
   if (job && (ringing(t) || at.call)) return briefPage(job, chapters[asked(t)].title, art, t.step === 'home'
     ? btn('t-brief', at.call ? 'Back' : 'Later', 'plain') + btn('t-brief:go', goal(t) === t.at ? 'Get ready' : 'Set a course', 'go')
     : btn('t-brief', at.call ? 'Back to the table' : 'Take the job'))
+  if (asking(g) || (at.asks && wants(g).length)) return errands()
   if (at.muster) return at.muster.plan ? outline(at.muster) : roster(at.muster)
   const chart = { btn, image, mug, price: cr, trick: (id: string) => trick[id] ?? '', home }
   if (at.flight) return page('starmap flying', starmap(g, at.flight, chart))
