@@ -97,12 +97,7 @@ t = time(1.1)
 save('heal', room(sum(np.sin(2 * np.pi * f * t) * np.clip((t - i * .085) * 30, 0, 1) * decay(np.maximum(0, t - i * .085), 4.5) for i, f in enumerate([523, 659, 784, 1047, 1319])), .9, .45), peak=.5, fade=.3)
 t = time(.8)
 save('door', room(mix((0, band(noise(t), 1700, 7500) * np.exp(-((t - .18) / .16) ** 2), .5), (.06, sweep(t, 75, 115, 3) * np.clip((.55 - t) * 9, 0, 1), .5), (.5, cut(speed(collapse, .8), .5), 1)), .5, .2), fade=.2)
-t = time(3.6)
-def brass(f, at):
-    s = np.maximum(0, t - at)
-    swell = np.clip(s * 7, 0, 1) * decay(s, .9)
-    return sum(np.sin(2 * np.pi * f * (1 + d) * h * s) * swell / h ** (1.9 - .7 * np.clip(s * 4, 0, 1) * decay(s, 1)) for h in range(1, 9) for d in (-.0018, .0021))
-save('victory', room(sum(brass(f, at) for f, at in [(146.8, 0), (220, 0), (293.7, .02), (370, .34), (440, .34), (587.3, .68)]) + 5 * sweep(t, 110, 42, 9) * decay(t, 3.5), 1.6, .4), fade=1)
+# victory.mp3 is a separate OpenAI Sound recording.
 
 # Seamless engine-room loop: cross-fade the end of the bed into its start.
 t = time(15)
