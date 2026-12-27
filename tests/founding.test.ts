@@ -36,7 +36,7 @@ test('two-person save survives a retry and has two reachable relays', () => {
   b.aim.gone = b.aim.far
   assert.equal(verdict(b),'won')
 })
-for (const index of [4,5,6]) test('contract ' + index + ' leads to Skarn exactly once with recruits and purchases intact', () => {
+for (const index of [4,5,6]) test('contract ' + index + ' leads to the public listing exactly once with recruits and purchases intact', () => {
   let g = newFounding(17,'Captain')
   for (const i of [0,1]) g = win(g,i)
   dockOrder(g,'armor')

@@ -54,7 +54,7 @@ test('the next mission is given to you before you can go and find it', () => {
     assert.ok(!ringing(t))
     hearOut(g)
     const page = aboard(g, { ...ashore(), tab: 'planet', item: goal(t) }, 0, tools)
-    assert.ok(page.includes(briefs[n + 1].why) && page.includes('Asked by'))
+    assert.ok(page.includes(briefs[n + 1].why) && page.includes(briefs[n + 1].signalArt ? 'Source' : 'Asked by') && page.includes(briefs[n + 1].who.split(',')[0]))
     assert.ok(aboard(g, { ...ashore(), call: true }, 0, tools).includes('t-brief:go'), 'you can hear it again')
     sail(g)
     assert.ok(t.mission === n + 1 && !ringing(t), 'nobody says it twice')
@@ -89,4 +89,14 @@ test('the crew ask for their side jobs before you can go and find them', () => {
     t.done.push(all[0].id)
     assert.ok(!aboard(g, { ...ashore(), asks: true }, 0, tools).includes('t-asks:' + all[0].id), 'not once it’s done')
   }
+})
+
+test('the listing, beacon and recording lead to a first introduction at Halfway', () => {
+  assert.deepEqual([1, 2, 3].map(n => briefs[n].who), ['Public contract board', 'Distress beacon', 'Commander Vance, recorded'])
+  for (const n of [1, 2, 3]) {
+    assert.doesNotMatch(JSON.stringify([briefs[n], picturesOf(briefs[n])]), /skarn/i)
+  }
+  assert.match(briefs[4].who, /^Skarn, Krell broker/)
+  assert.match(briefs[4].hail!, /Hask/)
+  assert.ok(picturesOf(briefs[4]).includes('face-skarn'))
 })

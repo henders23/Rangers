@@ -5,7 +5,8 @@ import { drawnFace, label, say, u, utter, type Speech } from './pages.ts'
 // Who's asking, before anybody argues about how. The call comes up on the big
 // screen on the bridge: a face, one line, what Brack says, and the job.
 export type Brief = {
-  // Whoever's on the screen. Their portrait's in `faces`, in pages.ts.
+  // A listing or beacon has an image instead of a personnel file.
+  signalArt?: string
   who: string
   asks: string
   // What Brack says to open with, or what Brack says back.
@@ -24,13 +25,13 @@ export type Brief = {
 // He isn't "the broker", who buys the black box and sells fuel to the wrong people.
 export const briefs: Record<number, Brief> = {
   1: {
-    who: 'Skarn, who finds the work', hail: 'Hey Skarn, what you got for us today?', asks: 'A broker I’ve never met wants a black box out of the Shattered Reach.',
+    who: 'Public contract board', signalArt: 'dead-convoy', asks: 'The Shattered Reach. Recover the convoy’s black box. Deliver unopened.', back: 'A thousand credits. Who posted it?',
     world: 'reach', job: 'Recover the convoy’s black box', where: 'The Shattered Reach', pays: '1,000 CR',
     why: 'The broker pays in full only if the box stays sealed.',
     tags: [label(826, 738, 104, 'Juno'), label(1450, 738, 116, 'Dutch')],
   },
   2: {
-    who: 'Skarn', hail: 'Hey Skarn. Anything that pays?', asks: 'No. But there’s a beacon going off at Redline-9, on one of your old codes.',
+    who: 'Distress beacon', signalArt: 'beacon', asks: 'Redline-9. Survivors aboard. Directorate rescue code follows. Repeat.', back: 'I know that code. We used it in my unit.',
     world: 'redline', job: 'Find who’s calling', where: 'Redline-9', pays: 'Nothing',
     why: 'Brack knows that code. His old crew might still be alive.',
   },
@@ -40,7 +41,7 @@ export const briefs: Record<number, Brief> = {
     why: 'Vance’s slate points here. Who fired the first shot?',
   },
   4: {
-    who: 'Skarn', hail: 'Hey Skarn. We need somewhere quiet.', asks: 'Open that slate at Halfway. Nobody there listens. They only charge you.',
+    who: 'Skarn, Krell broker', hail: 'Hask says you know a quiet port.', asks: 'Skarn here. Open the slate at Halfway. Privacy costs extra.',
     world: 'halfway', job: 'Get the slate open', where: 'Halfway', pays: 'Nothing',
     why: 'Everything Vance found is on that slate, and it’s still locked.',
   },
@@ -104,7 +105,7 @@ export function asking(g: Campaign) {
 }
 export const hearOut = (g: Campaign) => void (asking(g) && g.tale!.heard.push(wanted(g.tale!)))
 export const caller = (b: Brief) => b.who.split(',')[0]
-export const picturesOf = (b: Brief) => ['bridge', 'world-' + b.world, drawnFace(b.who)!]
+export const picturesOf = (b: Brief) => ['bridge', 'world-' + b.world, b.signalArt ?? drawnFace(b.who)!]
 
 // The page is 1600 by 900. The bridge has a hole in it where the screen is.
 export function briefPage(b: Brief, title: string, art: (name: string) => string, tools: string) {

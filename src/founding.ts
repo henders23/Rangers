@@ -171,7 +171,7 @@ export function dockOrder(g: Campaign, arg: string) {
   if (arg.startsWith('plate-')) equip(g, Number(arg.slice(6)), 1)
   if (arg === 'call' && f.stage === 5) {
     g.credits += 50 * f.scrap
-    g.log.unshift('Juno picked up Skarn’s call. Moth joined the boarding team. Sold spare parts for ' + 50 * f.scrap + ' CR.')
+    g.log.unshift('Juno found a salvage listing on the public board. Moth joined the boarding team. Sold spare parts for ' + 50 * f.scrap + ' CR.')
     delete t.founding
   }
 }
@@ -197,9 +197,9 @@ export function foundingPage(g: Campaign, art: (key: string) => string) {
   }).join('')
   const decision = n === 3 && !f.care ? `<article><h3>One hold left</h3><p>Teller has stabilised the patient. The families still on the dock can wait for the next shuttle, or we can leave our paying freight behind and take them now.</p>
     ${button('fit:patients','Take the families · Plating for Teller')}${button('fit:cargo','Carry freight · 150 CR')}</article>` : ''
-  const call = n === 5 ? `<article><h3>A call from Skarn</h3><p>Word of the job reaches the docks. Moth, a captured raider, takes Brack’s offer of a bunk and a place on the boarding team. Juno takes the radio and catches an offer from Skarn, a broker looking for a crew willing to search a dead convoy.</p>
+  const call = n === 5 ? `<article><h3>An unsigned contract</h3><p>Word of the job reaches the docks. Moth, a captured raider, takes Brack’s offer of a bunk and a place on the boarding team. Juno spots an unsigned offer on the public board. Someone wants a crew to search a dead convoy in the Shattered Reach.</p>
     <p>With the new hands, all 32 bunks are full. Finish fitting out now. The yard will buy your remaining salvage for 50 CR each.</p>
-    <button class="lead" data-act="fit:call">Sell spares for ${50*f.scrap} CR and answer Skarn →</button></article>` : ''
+    <button class="lead" data-act="fit:call">Sell spares for ${50*f.scrap} CR and read the listing →</button></article>` : ''
   const last = jobs.find(j => j.contract === f.contract && !!j.contract) ?? jobs[n - 1]
   return `<main class="aboard station"><div class="dispatch founders">
     <header><h1>The First Coyotes</h1><b>Day ${g.day} · ${g.credits} CR · ${f.scrap} salvage</b>${button('settings','Settings')}</header>

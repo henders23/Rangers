@@ -898,8 +898,7 @@ function comicBeat(b: Beat) {
   }
   return talkPage([person(0), person(1)], b.lines.map(([who, text]) => ({ side: who === b.cast[0] ? 0 : 1, text })), tools)
 }
-// A new game opens with the crash-site engagement film, leading straight into the comic.
-// Nothing is saved over until both have been watched or skipped.
+// The legacy film and comic are currently replay-only.
 const watchOpening = () => playPrologue(() => playComic(thirtyTwo, () => { stage = 'title'; render() }, 'Back to title'))
 // How long each beat stays up.
 let reading = false
