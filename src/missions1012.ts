@@ -31,7 +31,7 @@ export const chapters: Record<number, Chapter> = {
     council: 'The middle’s a mile in, and the walls won’t stay put. How do we get there?',
     picture: 'corridor', plans: ['blank', 'bang', 'walkin'],
     early: true,
-    hard: { name: 'The reactor', title: 'The ship, or the room', picture: 'middle', text: 'Burn the ship, and everybody goes home. Or hold this room, and keep her.', plea: [munoz, 'Six years I’ve kept her going. It’s up to you, Captain.'] },
+    hard: { name: 'The reactor', title: 'The ship, or the room', picture: 'middle', text: 'Burn the ship, and everybody goes home. Or hold this room, and keep her.', plea: [munoz, 'We rebuilt her from scrap. It’s up to you, Captain.'] },
     gap: { name: 'The room', title: 'Hold the room', picture: 'last-stand', go: 'Hold it', text: 'Munoz needs six rounds. Nothing stays down in here.', tip: '<b>Anybody who’s down at the end doesn’t come home.</b>' },
   },
 }
@@ -219,7 +219,7 @@ export const talks: Record<number, Gap> = {
         ],
       }),
       [Grist]: () => ({
-        lines: [[Grist, 'I have counted everybody aboard. Thirty-five.'], [Teller, 'And how many are hurt?'], [Grist, 'None. I counted twice. I would like to keep this page.']],
+        lines: [[Grist, 'I’ve checked the watch bill against the bunks.'], [Teller, 'And how many are hurt?'], [Grist, 'None. I counted twice. I would like to keep this page.']],
         replies: [
           { say: 'Keep it.', back: [[Grist, 'I have put the date on it. And a small sun.']] },
           { say: 'We might need another one.', back: [[Grist, 'I know. I have left it blank. I am being hopeful.']] },
@@ -309,7 +309,7 @@ export const beats: Record<string, Beat[]> = {
   ],
   'tale-nose': [
     ['r1', Brack, 'Dutch cuts, we stand round her. Seven rounds, and she’s ours again.'],
-    ['r2', 'The foreman', 'Oi! That’s booked in! That’s been booked in for six years!'],
+    ['r2', 'The foreman', 'Oi! That’s booked in! That hull was due for cutting at dawn!'],
     ['last', Dutch, 'One left. Tell him we’ve lost the paperwork.'],
   ],
   'tale-cattle': [

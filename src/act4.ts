@@ -163,7 +163,9 @@ export const ending = (t: Pick<Tale, 'heart' | 'lost' | 'pods'> & Partial<Pick<T
     { picture: 'secondsun', caption: ['The Harvester goes up like a second sun.', 'Every radio in the galaxy goes quiet.', 'Then, one at a time, people start to answer.'] },
     ...(gone.length ? [
       { illustration: 'list', cast: [Juno, Brack], lines: [[Juno, 'I’ve got the list, Captain.'], [Brack, 'Read it out.']] },
-      { illustration: 'list', cast: [Juno, Brack], lines: gone },
+      ...Array.from({ length: Math.ceil(gone.length / 3) }, (_, page): Beat => ({
+        illustration: 'list', cast: [Juno, Brack], lines: gone.slice(page * 3, page * 3 + 3),
+      })),
     ] satisfies Beat[] : []),
     ...(back.length ? [{ illustration: 'carried-out', cast: [back[0][0], Brack], lines: back }] satisfies Beat[] : []),
     t.heart === 'line'
@@ -173,7 +175,7 @@ export const ending = (t: Pick<Tale, 'heart' | 'lost' | 'pods'> & Partial<Pick<T
       ] }
       : { illustration: witness === Moth ? 'shelost' : 'secondsun', cast: [witness, munoz], lines: [
         [witness, 'So that’s it? She’s gone?'],
-        [munoz, 'They were meant to scrap her six years ago.'],
+        [munoz, 'Remember the cutting torches at dawn?'],
         [witness, 'So she was late.'],
       ] },
     { illustration: 'they-just-stopped', cast: [wray, Brack], lines: [

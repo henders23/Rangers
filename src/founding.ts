@@ -2,7 +2,7 @@ import { engage, hullLeft, installBattery, type Battle } from './battle.ts'
 import { maxHull, type Campaign, type Mission } from './campaign.ts'
 import { join } from './wing.ts'
 import { ink, dispatchWatch, type Mode } from './watch.ts'
-import { boarders, newTale, signOn, type Founding } from './tale.ts'
+import { boarders, complementOf, newTale, signOn, type Founding } from './tale.ts'
 import { strike, updateSight, type Tactical } from './tactics.ts'
 import { equip, kit, profiles, settleSquad } from './roster.ts'
 import { tank } from './voyage.ts'
@@ -36,7 +36,7 @@ type Job = {
 const jobs: Job[] = [
   {
     title: 'Somewhere to Sleep', location: 'Breaker’s yard', picture: 'yard-claim', deck: 'breakers',
-    why: 'Brack pulled Hask from an enemy trench on Virilon Beta. The Krell marksman has watched his back ever since. Now they’ve bought salvage rights to Kestrel 9. At dawn the yard cuts her up.',
+    why: 'Brack pulled Hask from an enemy trench on Virilon Beta. The Krell marksman has watched his back ever since. Six years of odd jobs later, they’ve bought salvage rights to Kestrel 9. At dawn the yard cuts her up.',
     goal: 'Reconnect both gold relays. Sira can fly her out if Munoz gets power to the engines. Watch for security drones.',
     reward: 0, receipt: 'Kestrel 9 is flying. Sira takes the helm and Munoz signs on as engineer. +2 fuel.',
   },
@@ -76,9 +76,16 @@ const jobs: Job[] = [
     goal: 'Defeat both ships. This is the most dangerous contract.',
     reward: 500, receipt: 'Dutch signs on with two spare parts from the depot. +500 CR.',
   },
+  {
+    title: 'One life sign', location: 'The Shattered Reach', picture: 'yard-juno',
+    why: 'Juno has isolated a distress pulse from a crashed raider. A raider patrol is jamming the channel. There’s one survivor and nobody else is turning back.',
+    goal: 'Run the blockade or knock out the patrol ship. Keep the engines online. Hask and Teller will go down with Brack.',
+    reward: 0, receipt: 'We broke the blockade and brought the survivor back to Kestrel 9.',
+  },
 ]
 export function options(f: Founding) {
-  if (f.stage === 3 && !f.care || f.stage === 5) return []
+  if (f.stage === 3 && !f.care || f.stage === 6) return []
+  if (f.stage === 5) return [7]
   return f.stage === 4 ? [4, 5, 6] : [f.stage]
 }
 export function launch(g: Campaign, index: number) {
@@ -109,6 +116,11 @@ export function launch(g: Campaign, index: number) {
     const foe = battle.enemies[0]
     foe.timer = foe.load *= 1.6
   }
+  if (index === 7) {
+    const mode = g.tale!.watch!.mode
+    battle.aim = { kind: 'through', far: mode === 'Story' ? 12 : mode === 'Captain' ? 16 : 20, gone: 0, to: 'the crash site' }
+    battle.enemies[0].timer *= mode === 'Story' ? 1.5 : 1
+  }
   if (index === 4) battle.aim = { kind: 'guard', name: 'The freighter', look: 'synth-hauler', hp: 18, max: 18, wait: 0, cover: 0 }
   installBattery(battle)
   if (index === 6) join(battle, [])
@@ -137,9 +149,9 @@ export function settleFounding(g: Campaign, index: number, won: boolean, tactica
     f.scrap++
     ink(g, 'yard-grist', 'A familiar voice', 'Grist saved Hask at Virilon Beta. Today Hask brought Grist back from a wreck.')
   }
+  if ((index === 7 || j.contract) && battle) g.hull = Math.max(60, hullLeft(battle))
   if (j.contract) {
     f.contract = j.contract
-    if (battle) g.hull = Math.max(60, hullLeft(battle))
     if (index === 5) equip(g, 1, 2, 'weapon', 0)
     if (index === 6) f.scrap += 2
   }
@@ -150,13 +162,12 @@ export function settleFounding(g: Campaign, index: number, won: boolean, tactica
   g.log.unshift('Day ' + g.day + '  /  ' + j.receipt)
   if (j.contract) {
     ink(g, 'crew-dutch', j.title, j.receipt)
-    // The original twelve missions take place six years after the scrapyard.
-    // Advance the calendar once at settlement. Film skips and replays are read-only.
-    g.day += 6 * 365
-    ink(g, 'yard-juno', 'Six years on', 'Seven hands grew to thirty-one on the freight runs. Juno heard a distress call in the Shattered Reach.')
+    ink(g, 'yard-juno', 'First watch', 'Juno fixed our radio and signed on. She found a distress call in the Reach.')
+  }
+  if (index === 7) {
     g.day += 2
-    ink(g, 'hand4', 'The last empty bunk', 'Hask disarmed a stranded raider. Teller patched him up. Moth took the bunk.')
-    g.log.unshift('Day ' + g.day + '  /  Six years on. We picked up Moth in the Shattered Reach.')
+    ink(g, 'hand4', 'The ninth bunk', 'Hask disarmed a stranded raider. Teller patched him up. Moth took the bunk.')
+    g.log.unshift('Day ' + g.day + '  /  Moth took the ninth bunk.')
   }
 }
 
@@ -186,7 +197,7 @@ export function dockOrder(g: Campaign, arg: string) {
     g.log.unshift('Munoz installed ' + name + '.')
   }
   if (arg.startsWith('plate-')) equip(g, Number(arg.slice(6)), 1)
-  if (arg === 'call' && f.stage === 5) {
+  if (arg === 'call' && f.stage === 6) {
     g.credits += 50 * f.scrap
     g.log.unshift('Juno found an unsigned contract on the public board. Sold spare parts for ' + 50 * f.scrap + ' CR.')
     delete t.founding
@@ -209,21 +220,21 @@ export function foundingPage(g: Campaign, art: (key: string) => string) {
   const choices = options(f).map(i => {
     const j = jobs[i]
     return `<article><h3>${j.title} · ${j.location}</h3><p>${j.why}</p><p><b>Orders</b> · ${j.goal}</p>
-      <p><b>Payoff</b> · ${['Ship, pilot, engineer and fuel', '250 CR, repairs, fuel and 2 salvage', 'Teller and sickbay', 'Grist, shields and 1 salvage', '350 CR and Dutch', '250 CR, Dutch and a smart sight for Hask', '500 CR, Dutch and 2 salvage'][i]}</p>
+      <p><b>Payoff</b> · ${['Ship, pilot, engineer and fuel', '250 CR, repairs, fuel and 2 salvage', 'Teller and sickbay', 'Grist, shields and 1 salvage', '350 CR and Dutch', '250 CR, Dutch and a smart sight for Hask', '500 CR, Dutch and 2 salvage', 'Reach the survivor · No bounty'][i]}</p>
       <button class="lead" data-act="found:${i}">${j.deck ? 'Deploy squad' : 'Take the helm'} →</button></article>`
   }).join('')
   const decision = n === 3 && !f.care ? `<article><h3>One hold left</h3><p>Teller has stabilised the patient. The families still on the dock can wait for the next shuttle, or we can leave our paying freight behind and take them now.</p>
     ${button('fit:patients','Take the families · Plating for Teller')}${button('fit:cargo','Carry freight · 150 CR')}</article>` : ''
-  const call = n === 5 ? `<article><h3>An unsigned contract</h3><p>Six years of freight runs brought us from seven hands to thirty-one. Moth, the raider Hask disarmed, took the last bunk. Now Juno has found an unsigned listing for a dead convoy in the Shattered Reach.</p>
+  const call = n === 6 ? `<article><h3>An unsigned contract</h3><p>Moth, the raider Hask disarmed, took the ninth bunk. Now Juno has found an unsigned listing for a dead convoy in the Shattered Reach.</p>
     <p>The buyer will pay 1,000 CR for a sealed black box. Finish fitting out first. The local dock buys spare salvage for 50 CR each.</p>
     <button class="lead" data-act="fit:call">Sell spares for ${50*f.scrap} CR and read the listing →</button></article>` : ''
-  const last = jobs.find(j => j.contract === f.contract && !!j.contract) ?? jobs[n - 1]
+  const last = n === 6 ? jobs[7] : jobs.find(j => j.contract === f.contract && !!j.contract) ?? jobs[n - 1]
   return `<main class="aboard station"><div class="dispatch founders">
     <header><h1>The First Coyotes</h1><b>Day ${g.day} · ${g.credits} CR · ${f.scrap} salvage</b>${button('settings','Settings')}</header>
     <div class="sheets"><div class="spreadDesk"><section>
-      <img class="yard" src="${art((n === 5 ? 'yard-juno' : n === 4 ? 'crew-dutch' : jobs[n]?.picture) ?? 'bridge')}" alt="">
-      <h2>${n === 5 ? 'Ready for the Reach' : 'Job ' + (n+1) + ' of 5' + (n === 4 ? ' · An honest living · Choose one' : '')}</h2>
-      ${last ? '<p><b>' + (n === 5 ? 'Six years ago' : 'Last job') + '</b> · ' + last.receipt + '</p>' : ''}
+      <img class="yard" src="${art((n === 6 ? 'hand4' : n === 4 ? 'world-reach' : n === 5 ? 'yard-juno' : jobs[n]?.picture) ?? 'bridge')}" alt="">
+      <h2>${n === 6 ? 'Ready for the Reach' : 'Job ' + (n+1) + ' of 6' + (n === 4 ? ' · An honest living · Choose one' : '')}</h2>
+      ${last ? '<p><b>' + (n === 6 ? 'Rescue' : 'Last job') + '</b> · ' + last.receipt + '</p>' : ''}
       ${n === 4 ? '<p>Dutch, a demolition specialist, has three leads. Pick one. She’ll sign on after the job.</p>' : ''}
       ${f.failed ? '<p><b>Job unfinished</b> · Your crew and supplies are safe. Try again.</p>' : ''}
       ${decision}${choices}${call}
@@ -232,8 +243,8 @@ export function foundingPage(g: Campaign, art: (key: string) => string) {
       <article><b>Hull ${g.hull}/${maxHull(g)} · Fuel ${t.fuel}/${tank}</b>
       <p>Shields ${n >= 4 ? 2 + g.level.shield : 'offline'} · Sickbay ${n >= 3 ? 'open' : 'empty'}</p>
       ${n ? '<p>Sira · Pilot &nbsp; / &nbsp; Munoz · Engineer</p>' : ''}
-      ${n === 5 ? '<p>Juno · Signals &nbsp; / &nbsp; 32 aboard</p>' : ''}</article>
-      <h2>Boarding team</h2><article class="foundersCrew">${crew}</article>
+      ${n >= 5 ? '<p>Juno · Signals</p>' : ''}</article>
+      <h2>Boarding team · ${complementOf(t)} crew total</h2><article class="foundersCrew">${crew}</article>
       ${buying ? '<h2>Workshop</h2><article>' + buildsList + '</article>' : ''}
     </aside></div></div></div></main>`
 }

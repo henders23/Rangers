@@ -90,6 +90,8 @@ export function decodeCheckpoint(raw: string | null): Campaign | undefined {
         ) &&
         saved.fleet.filter((s: Escort) => s.active).length <= limit
       ) {
+        // Earlier yard saves already awarded Moth at the end of the paid contract.
+        if (saved.tale.founding?.stage === 5 && saved.roster.members?.[10]?.hired) saved.tale.founding.stage = 6
         migrateRoster(saved.roster, !!saved.tale.founding)
         if (validRoster(saved.roster, saved.tale.founding && boarders(saved.tale))) {
           // No war runs in this story, so its dates never move on.

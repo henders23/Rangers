@@ -22,7 +22,7 @@ export const yardIntro: Beat[] = [
     '“I know, Brack. Slow down.”',
   ] },
   { illustration: 'yard-claim', cast: [0, 1], lines: [
-    [0, 'Remember that trench? I’ve found us somewhere better to sleep.'],
+    [0, 'Six years of sleeping in freight holds, Hask. I’ve bought us a ship.'],
     [1, 'Brack. That’s a scrapyard.'],
     [0, 'See the hull marked Kestrel 9? We own her. Until they cut her up at dawn.'],
   ] },
@@ -49,15 +49,15 @@ export const gristReturns: Beat[] = [
   ] },
 ]
 
-export const yearsAboard: Beat[] = [
+export const firstSignal: Beat[] = [
   { picture: 'first-crew', lowLines: 2, caption: [
-    'Dutch took the seventh bunk. We spent the next six years fitting more.',
-    'We ran freight through blockades. Some passengers stayed to work the next run.',
-    'The navies called us Coyotes. We painted it on the door.',
+    'Dutch took the seventh bunk. She brought us a radio with a loose wire.',
+    'Juno, the dock operator, fixed it. Then she heard what the patrol called us.',
+    '“Coyotes. I like it. Need a signals officer?”',
   ] },
   { picture: 'yard-juno', lowLines: 2, caption: [
-    'The Shattered Reach · Six years after Virilon Beta',
-    'Thirty-one aboard. Juno, our signals officer, was first to hear it.',
+    'The Shattered Reach · Juno’s first watch',
+    'Eight aboard. Juno found a faint pulse under the patrol chatter.',
     '“Raider down, Captain. One life sign.”',
   ] },
 ]

@@ -75,8 +75,12 @@ function held(id: string, t: Tale) {
 // Who still has something to say, in the order they'll say it. If it's about a job, it goes when the job's done.
 export function waiting(t: Tale) {
   const { order, done }: { order: (string | number)[]; done: Record<string, string> } = talks[t.mission] ?? { order: ['supper', Hask, Teller, Grist], done: { [Grist]: 'tale-ward' } }
-  return order.map(String).filter((id) => !t.heard.some((h) => h.split('-')[0] === topic(id, t)) && !t.done.includes(done[id]) &&
-    (id === 'supper' || !held(id, t)))
+  return order.map(String).filter(id => {
+    if (t.lost.includes(Number(id)) || t.heard.some(h => h.split('-')[0] === topic(id, t))) return false
+    const recruited = Number(id) === Ossa || Number(id) === Psalm
+    if (recruited ? !t.done.includes(done[id]) || t.heard.includes('shore.' + done[id]) : t.done.includes(done[id])) return false
+    return id === 'supper' || !held(id, t)
+  })
 }
 export const talkers = [Hask, Teller, Grist, Sira, AX4, Dutch, Ossa, Psalm, Juno, Moth, Yale, Tally, Vohn]
 
@@ -137,7 +141,7 @@ export const lockers: Record<number, Locker> = {
     keep: ['A tin of pins', 'There’s one for every mine she’s cleared. It rattles when she laughs.', 'It’s full. The last pin’s from the first mine she ever laid. <b>+1 health, and one more grenade.</b>'],
   },
   [Moth]: {
-    past: 'Raider. You took him alive, and he’s still working out why. Number thirty-two.',
+    past: 'Raider. You took him alive, and he’s still working out why. Took the ninth bunk.',
     greeting: 'Is this one mine? It’s got a door and everything.',
     quips: {
       1: 'Wait—actual fresh plate? Nobody’s bled in it yet?', 2: 'Optic says I’ve been pulling low-left for four years. Rude.',

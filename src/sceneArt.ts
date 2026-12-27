@@ -3,12 +3,13 @@ import { storyArt } from './storyArt.ts'
 // Shared across the story, the ship, the flight log and its offline export.
 const descriptions: Record<string, string> = {
   ...storyArt,
+  'yard-cover': 'Brack and Hask stand beneath Kestrel 9 in the scrapyard.',
   'yard-rifle': 'Outside the field hospital, Brack offers Hask his rifle back across open hands.',
   'yard-west': 'Brack turns back as Hask follows him on a crutch, his rifle slung over his shoulder.',
   'yard-claim': 'Brack holds a salvage ticket. He and Hask look up at Kestrel 9, dark and clamped in the scrapyard.',
   'yard-relays': 'Sira calls on the radio while Munoz points to two gold relays on the ship plan. Two drones hover outside.',
   'yard-grist': 'In the wreck, Hask clasps Grist’s arm over the recovered power cell.',
-  'yard-juno': 'Juno picks up a distress signal as the crew load freight behind her.',
+  'yard-juno': 'Juno picks up a distress signal at a patched receiver beside an empty passageway.',
   'yard-launch': 'Kestrel 9 lights up and lifts clear of the open clamps on three blazing engines.',
   "mess-home": "Crew photographs hang above a battered mess table set with mugs and a game board.",
   "mess-hit": "Under the red emergency lamp, the mess table is strewn with debris.",

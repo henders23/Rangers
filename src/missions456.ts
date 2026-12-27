@@ -16,7 +16,7 @@ export const chapters: Record<number, Chapter> = {
     council: 'The Directorate’s shut the port to get at that slate. We’re leaving. Ideas?',
     picture: 'halfway', plans: ['vents', 'lights', 'walk'],
     gap: { name: 'The way out', title: 'Berth nine', picture: 'scene-line', go: 'Cast off', text: 'You’re loose, and Corporal Yale’s come too. There are two pickets and a port gun in the way.' },
-    hard: { name: 'The slate', title: 'What Vance signed', picture: 'order', text: 'Thirty-one people are asking what’s on it.', plea: [Juno, 'I can tell them. Or I can say it’s still locked.'] },
+    hard: { name: 'The slate', title: 'What Vance signed', picture: 'order', text: 'Your crew are asking what’s on it.', plea: [Juno, 'I can tell them. Or I can say it’s still locked.'] },
   },
   5: {
     title: 'Baiting the Bear', gist: 'There’s a Synth convoy that isn’t in anybody’s books.', first: 'tale-convoy', second: 'tale-carrier',
@@ -213,7 +213,7 @@ export const decisions: Record<number, Decision> = {
   4: {
     field: 'truth',
     options: {
-      truth: { label: 'Tell them all of it', terms: ['Thirty-one people know', '200 CR of broken furniture', '+5 aim for everybody, for good'], pay: -200, log: 'Told the crew what Vance signed.' },
+      truth: { label: 'Tell them all of it', terms: ['The whole crew knows', '200 CR of broken furniture', '+5 aim for everybody, for good'], pay: -200, log: 'Told the crew what Vance signed.' },
       buried: { label: 'Say it’s a bounty', terms: ['700 CR up front from a backer', 'Nobody asks questions', 'Juno and Hask know. Nobody else'], pay: 700, log: 'Kept what Vance signed quiet.' },
     },
   },
@@ -252,7 +252,7 @@ export const talks: Record<number, Gap> = {
     order: ['supper', Yale, Hask, Psalm, Moth], done: { [Psalm]: 'tale-chapel', [Yale]: 'tale-brig', [Moth]: 'tale-forty' },
     scenes: {
       supper: ({ truth }) => truth === 'truth' ? {
-        lines: [[Moth, 'Who threw the table?'], [Dutch, 'Me, love. I’ve fixed it. Mostly.'], [Grist, 'There are thirty-two chairs out. I counted. Everybody came.']],
+        lines: [[Moth, 'Who threw the table?'], [Dutch, 'Me, love. I’ve fixed it. Mostly.'], [Grist, 'Every chair is full. I counted. Everybody came.']],
         replies: [
           { say: 'I should have told you sooner.', back: [[Teller, 'You told us the same night, Captain. Eat something.']] },
           { say: 'Anybody else want to throw anything?', back: [[Moth, 'I’ve got a bun.'], [Dutch, 'Don’t waste a bun.']] },
@@ -287,7 +287,7 @@ export const talks: Record<number, Gap> = {
         lines: [[Psalm, 'Read the casualty roll until shift change. Every name on the dock.'], [Teller, 'Even the marines who shot at us?'], [Psalm, 'Nobody else was going to read theirs.']],
         replies: [
           { say: 'Read mine too, if my luck runs out.', back: [[Psalm, 'Rather take the slug in front of you first.']] },
-          { say: 'Who taught you that litany?', back: [[Psalm, 'My old order. Their chapel hulk’s still broadcasting—pinned it to the board.']] },
+          { say: 'Who taught you that litany?', back: [[Psalm, 'My old order. You silenced their chapel hulk. I kept the words.']] },
         ],
       }),
       [Moth]: () => ({

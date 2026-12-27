@@ -52,7 +52,7 @@ export const newestHand: Panel[] = [
     box: [663, 460, 917, 417],
     speech: [
       { at: [683, 480], width: 320, text: 'Brack! A job on the public board.', kind: 'wire' },
-      { at: [800, 780], width: 370, text: 'He’s staying. That makes thirty-two. Find him a hat.', tail: [[1090, 800], [1130, 815], [1200, 692]] },
+      { at: [800, 780], width: 370, text: 'He’s staying. Nine of us now. Find him a hat.', tail: [[1090, 800], [1130, 815], [1200, 692]] },
     ],
   },
 ]
@@ -122,6 +122,7 @@ export function casting(beats: Beat[], lost: number[] = []) {
   const used: string[] = []
   return beats.map((b) => 'cast' in b ? b.cast.map((who) => {
     if (typeof who === 'string') return faces[who]
+    if (b.illustration?.startsWith('yard-')) return portrait(who)
     const others = showing([...b.cast.filter((id): id is number => typeof id === 'number' && id !== who), ...lost])
     const all = [...(views[who] ?? []), portrait(who)!].filter((name) => !others.includes(name)), line = b.lines.find(([id]) => id === who)?.[1] ?? ''
     // A new one, or else whichever was longest ago.
@@ -190,13 +191,13 @@ export const firstCoyotes: Beat[] = [
   ] },
   { picture: 'breakers', lowLines: 1, caption: [
     'Hask and I needed a ship. Nobody was going to give us one.',
-    'We bought Kestrel 9 in the scrapyard. Condemned. Due for cutting at dawn.',
+    'Six years of odd jobs. Then Kestrel 9 in a scrapyard. Condemned.',
     'We got both relays working. Sira and Munoz flew her out for two bunks.',
   ] },
   { picture: 'first-crew', lowLines: 2, caption: [
     'Teller came aboard at the station. We found Grist again on a wreck.',
-    'Dutch was seventh. Six years of blockade runs filled another 24 bunks.',
-    'The navies called us Coyotes. They meant it as an insult.',
+    'Dutch was seventh. Juno fixed our radio and stayed to run it.',
+    'A patrol called us Coyotes. They meant it as an insult.',
     'We painted it on the door.',
   ] },
 ]
@@ -236,13 +237,13 @@ export const mothAboard: Beat[] = [
       say(760, 300, 400, 'Hask’s already done that. Come and meet the others.', [1150, 170]))),
     meet(0, 'who2', 'Teller', 'Sewed your arm up. Say thank you.'),
     meet(1, 'who4', 'Sira', 'Finds the way in. Cheats at cards.'),
-    meet(2, 'who5', 'AX-4', 'Guards doors. Nobody asked.'),
+    meet(2, 'who1', 'Hask', 'Hit your arm. He was aiming for it.'),
     meet(3, 'who6', 'Dutch', 'Clears mines. She laid most of them.'),
     meet(4, 'who9', 'Juno', 'Hears everything.', 696),
   ]),
   together(newestHand),
 ]
-export const thirtyTwo: Beat[] = [...warHistory, ...firstCoyotes, ...mothAboard]
+export const originArchive: Beat[] = [...warHistory, ...firstCoyotes, ...mothAboard]
 
 export const u = (n: number) => `calc(var(--u) * ${n})`
 // A tail as a letterer would ink it: narrow where it leaves the balloon, bent a little, and stopping short of the mouth.

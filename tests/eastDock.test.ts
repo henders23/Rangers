@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { dockStory, hearDock } from '../src/eastDock.ts'
-import { thirtyTwo, wordsOf } from '../src/pages.ts'
+import { originArchive, wordsOf } from '../src/pages.ts'
 import { decodeCheckpoint } from '../src/save.ts'
 import { sceneAlt } from '../src/sceneArt.ts'
 import { newTale } from '../src/tale.ts'
 
 test('the war opens on three distinct causes and the cost of twenty years', () => {
-  const [first, ...rest] = thirtyTwo
+  const [first, ...rest] = originArchive
   const sides = rest.slice(0, 3)
   assert.ok('caption' in first && first.picture === 'recruits')
   assert.deepEqual(sides.map(b => 'caption' in b && b.picture), ['directorate', 'synths', 'krell'])

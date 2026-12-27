@@ -183,9 +183,9 @@ import { gauge, missionAt, worlds } from './starmap.ts'
 import { arriveNow, carryOn, depart, fitPart, goal, isHere, jobPlace, mend, pay, putIn, refuel, slip, stayPut, stock, tow, wear, type Flight } from './voyage.ts'
 import { stops, strike } from './stops.ts'
 import { briefs, hearOut, ringing, takeCall } from './briefs.ts'
-import { yardIntro, yardLaunch, gristReturns, yearsAboard } from './yardIntro.ts'
+import { yardIntro, yardLaunch, gristReturns, firstSignal } from './yardIntro.ts'
 import { newFounding, foundingPage, launch as launchFounding, settleFounding, dockOrder } from './founding.ts'
-import { expiring, jobs, ambush, assign, canGo, comeHome, decide as settleBox, decks, fight, jobById, land, mood, newTale, party, pickTeam, plans as councilPlans, read as readComic, sail, sideJob, signOn, swap, taleKey, unread } from './tale.ts'
+import { berthOffer, resolveBerth, company, expiring, jobs, ambush, assign, canGo, comeHome, decide as settleBox, decks, fight, jobById, land, mood, newTale, party, pickTeam, plans as councilPlans, read as readComic, sail, sideJob, signOn, swap, taleKey, unread } from './tale.ts'
 import { talkers } from './mess.ts'
 import { adrift, glide, sway } from './tactics.ts'
 import * as view from './view.ts'
@@ -402,6 +402,7 @@ function orderAboard(id: string) {
     audio.play('transit', { gain: 0.6, rate: 0.7 })
   }
   if (cmd === 't-news') {
+    if (berthOffer(t) !== undefined && !resolveBerth(g, arg)) return
     const story = arg === 'story' && t.news?.won ? storyFor('story-' + t.news.job) : undefined
     delete t.news
     place = { ...ashore(), desk: t.step === 'home' ? 'debrief' : undefined }
@@ -705,7 +706,7 @@ setTimeout(() => (titled = true), 3500)
 function titleScreen() {
   const tale = savedTale(), second = savedTale(secondKey)
   return `<div class="sheet cover${tale ? ' saved' : ''}${titled ? ' seen' : ''}">
-    <img src="${art('cover')}" alt="Brack leads Hask, Grist and Teller out of a burning wreck">
+    <img src="${art('yard-cover')}" alt="Brack and Hask stand beneath Kestrel 9 in the scrapyard">
     <h1><span>The Coyotes</span> <b>of Kestrel <i>9</i></b></h1>
     <nav aria-label="Main menu">
     ${tale ? btn('coyotes', '<span>Continue<small>' + (tale.tale?.founding ? 'The First Coyotes' : acts[tale.tale?.mission ?? 1].title) + ' · Day ' + tale.day + '</small></span>', 'lead') : ''}
@@ -943,7 +944,7 @@ function modal() {
         btn('', 'Close', 'secondary full')
       )
     case 'mode':
-      return title('Choose your watch','New campaign')+modes.map((label,i)=>btn('watchMode:'+i,'<span>'+label+'<small>'+['Forgiving fights. No adaptive armour or captivity.','Adaptive enemies, rescue missions and a 50 CR defeat cost.','Tighter timing, stronger enemies and a 120 CR defeat cost.'][i]+'</small></span>',i===1?'primary full told':'secondary full told')).join('')+btn('','Cancel','secondary full')
+      return title('Choose your watch','New campaign')+modes.map((label,i)=>btn('watchMode:'+i,'<span>'+label+'<small>'+['No captivity. Permanent losses only in the last stand.','Adaptive enemies. Defeat costs 50 CR. Optional hires risk death from mission 7.','Harder fights. Defeat costs 120 CR. Optional hires risk death immediately.'][i]+'</small></span>',i===1?'primary full told':'secondary full told')).join('')+btn('','Cancel','secondary full')
     case 'second': {
       const previous = savedTale()
       if (!previous || !finished(previous)) return btn('', 'Cancel')
@@ -1031,8 +1032,8 @@ function redraw() {
       if (!failed && job === 4 && !t.heard.includes('yard-grist'))
         return playComic(gristReturns, () => finishScene('yard-grist'), 'Choose a contract')
       if (job === 5 && !t.heard.includes('yard-juno'))
-        return playComic(yearsAboard, () => finishScene('yard-juno'), 'Answer the signal')
-      if (job === 5 && !t.heard.includes('yard-moth'))
+        return playComic(firstSignal, () => finishScene('yard-juno'), 'Review the rescue')
+      if (job === 6 && !t.heard.includes('yard-moth'))
         return playPrologue(() => playComic(mothAboard, () => finishScene('yard-moth'), 'Read the offer'))
       view.bridge()
       ui.innerHTML = foundingPage(g, art) + (panel ? `<div class="scrim over"><section class="panel">${modal()}</section></div>` : '')
@@ -1451,7 +1452,13 @@ function onAir() {
     if (calling(tactical)) interrupt(airwaves, ['hail', call(tactical)!.from, call(tactical)!.plea])
     if (tactical.side?.state === 'lost') interrupt(airwaves, ['lost', tooSlow, callFor(tactical.side.id).lost])
   }
-  const here = (id: number) => g.tale ? !tactical || tactical.units.some((u) => !u.hostile && u.id === id && u.hp > 0) : g.roster.members[id].hired
+  const here = (id: number) => {
+    const t = g.tale
+    if (!t) return g.roster.members[id].hired
+    if (tactical) return tactical.units.some(u => !u.hostile && u.id === id && u.hp > 0)
+    return company(t).includes(id) && !t.lost.includes(id) && id !== t.watch?.prisoner &&
+      !(id === 3 && t.pact === 'lent' && t.mission < 9)
+  }
   // The crew only mention something if nobody else is talking.
   // A heavy salvo is the exception. It won't wait for anybody to finish.
   const incoming = battle && !tactical && g.tale ? shipNotice(battle, mission.id, airwaves.said) : undefined

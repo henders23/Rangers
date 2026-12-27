@@ -2,7 +2,7 @@ import type { Campaign } from './campaign.ts'
 import { maxHull } from './campaign.ts'
 import { asked, briefs } from './briefs.ts'
 import { chapters, decisions } from './missions.ts'
-import { boarders, expiring, jobs, payFor, sideJob, type Tale } from './tale.ts'
+import { boarders, berthCost, complementOf, expiring, jobs, payFor, sideJob, type Tale } from './tale.ts'
 import { goal, jobPlace, lost, port } from './voyage.ts'
 import { drawn, worlds } from './starmap.ts'
 import { folk, lockers, waiting } from './mess.ts'
@@ -28,6 +28,7 @@ export function tracked(g: Campaign) {
 }
 export function crewReady(g: Campaign, id: number) {
   const m = g.roster.members[id]
+  if (g.tale?.lost.includes(id)) return false
   return learnt(m.rank, m.xp) > m.path.length || unset(m)
 }
 function decisionsMade(t: Tale) {
@@ -133,7 +134,7 @@ export function desk(g: Campaign, view: string, art: (key: string) => string, re
   const side = (j: (typeof available)[number]) =>
     note(
       j.title + (j.id === 'tale-haul' ? ' · Repeatable' : ' · Available until departure'),
-      `${name(j.who)} · ${worlds[jobPlace(t, j.id)].name} · ${j.enemies.length ? 'Ship' : 'Squad'} · ${payFor(t, j)} CR${j.joins === undefined ? '' : ' · ' + name(j.joins) + ' joins the squad'}<br>“${j.ask}”`,
+      `${name(j.who)} · ${worlds[jobPlace(t, j.id)].name} · ${j.enemies.length ? 'Ship' : 'Squad'} · ${payFor(t, j)} CR${j.joins === undefined ? '' : ' · ' + name(j.joins) + (j.joins === 5 ? ' joins the squad' : ' · Recruit for ' + berthCost + ' CR')}<br>“${j.ask}”`,
       button('t-track:' + j.id, t.tracked === j.id ? 'Tracked · Map' : 'Track on map') +
         button('t-world:' + jobPlace(t, j.id), 'View destination'),
     )
@@ -194,8 +195,9 @@ export function desk(g: Campaign, view: string, art: (key: string) => string, re
     ]
   if (view === 'crew')
     return section(
-      'Crew',
+      'Crew · ' + complementOf(t) + ' signed on',
       '<div class="faces">' +
+        button('sb:hands', '<img src="' + art('face-munoz') + '" alt=""><span><b>Sara Munoz</b>Engineer · Bridge<small>Ship training</small></span>') +
         ids
           .map((i) =>
             button(

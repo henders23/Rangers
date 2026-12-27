@@ -4,13 +4,21 @@ Use **`campaign/first-coyotes`** as the integration branch. This plan supersedes
 
 **Player goal** — Turn a claim ticket into a flying ship, choose who belongs aboard, then take on the twelve existing missions. By the first black-box job a player should be able to name a person they helped, a purchase they made and one part of the ship that still needs work.
 
+## Small crew rules
+
+- Six years separate Virilon Beta and buying the ship. Brack and Hask take odd jobs together in that interval. From the scrapyard onward, all growth happens in play. The rescue occupies a day and the run to port another two.
+- `company(t)` in `src/tale.ts` returns everyone with a tactical profile who joined, including the dead for memorials. `complementOf(t)` counts living members including Munoz, who has a bridge portrait. `boarders(t)` identifies eligible fighters. AX-4 takes airlock watch after the recorder job and only joins the squad after Say It Again.
+- Ossa, Psalm and Mule can sign on after Second Place, Last Service and Serial 87 respectively. The 100 CR pays for a bunk and equipment. Passage only keeps the credits and the volunteer leaves. The `shore.` marker keeps pending and declined offers out of the roster, while existing saves retain signed recruits.
+- Story allows losses in the last stand. Captain adds permanent losses for these three hires from mission 7 and Coyote from recruitment. On successful squad jobs, eligible fighters still down at victory die unless evacuated. Brack survives. Defeat uses normal retry and capture rules. Validate the fight report, the saved squad, the memorial, the ship and both endings.
+- Use solo portraits on personnel screens. Introduce prospective hires in their own transmissions. Keep them out of crew artwork, radio chatter, and conversations until they sign on.
+
 ## What you inherit
 
 | Area | Present on this branch | Remaining work |
 | --- | --- | --- |
-| Start | New Campaign opens on Brack and Hask meeting at Virilon Beta. Six comic beats lead to the yard with 100 CR, 60 hull and 2 fuel. Continue resumes the existing save. | The seven new illustrations and victory insert are integrated. Playtest timing. Keep Moth’s capture separate from the opening. |
-| Opening jobs | `src/founding.ts` stages 0–4 launch squad or ship fights. Stage 5 is the handoff. `src/operations.ts` adds breakers, triage and powder. Spare Parts borrows the haul deck. | Play and tune every route. Give the derelict a distinct layout. The station fight disables shields but still uses the existing battery. |
-| Company | Teller and Grist unlock in sequence. Any final contract signs Dutch as seventh. Six years of freight runs bring the count to 31. Juno hears the raider and Moth accepts bunk 32. | Both recruits are committed at settlement. If recruitment becomes optional, separate acceptance from duty and update the headcounts. |
+| Start | New Campaign opens on Brack and Hask meeting at Virilon Beta. Six comic beats lead to the yard with 100 CR, 60 hull and 2 fuel. Continue resumes the existing save. | The eight yard illustrations and victory insert are integrated. Playtest timing. Keep Moth’s capture separate from the opening. |
+| Opening jobs | `src/founding.ts` stages 0–5 launch squad or ship fights. Stage 6 hands over to the original campaign. `src/operations.ts` adds breakers, triage and powder. Spare Parts borrows the haul deck. | Play and tune every route. Give the derelict a distinct layout. The station fight disables shields but still uses the existing battery. |
+| Company | Two founders grow to nine named hands over six jobs. AX-4, Yale, Tally and Vohn take the core to 13. Optional hires bring it to 16 before deaths. | Playtest the cost of a berth and recovery after casualties. |
 | Ship | Salvage buys the first tier of plating, rail acceleration and shields. Personal plating is available. The prototype cashes spare parts out at 50 CR each. | Persist salvage and builds through the main story. Make room functions, capacity and power real. |
 | Information | Compact council, portrait files, tactical Brief, ship help, mission journal and log intelligence are in place. The first three sources are a public listing, a beacon and Vance. Skarn first appears at the Mission 4 briefing. | Audit every route for spoilers, missing motives and contradictory outcomes. Add evidence links, consequences and a return recap. |
 | Verification | `tests/founding.test.ts` exercises checkpoint transitions and all three contracts by calling settlement directly. | Actual combat wins, balance, cutscene controls, older saves and screen fit need independent verification. |
@@ -51,11 +59,11 @@ FC01 has a playable first cut. All tickets have remaining work. The order in the
 The following are proposed interfaces. Preserve current saved fields until an explicit migration exists.
 
 - Keep `Tale.mission` at 1 during the opening. Existing `Tale.founding` holds stage, scrap, care, contract and failed. A missing founding record means the regular campaign. Never infer a fresh start from day, credits or mission number. Preserve Second Watch’s slot and inheritance.
-- Stable job IDs in prototype order are `yard`, `lane`, `surgeon`, `parts`, `escort`, `charges`, `depot`. Stage 4 offers the last three as alternatives. Stage 3 must resolve the families/freight decision before launching. Stage 5 may only settle once.
+- Jobs use `founding-0` through `founding-7`. Stage 3 requires a decision on families or freight. Stage 4 offers jobs 4–6 as alternatives. Stage 5 launches only job 7. A legacy stage 5 save with Moth hired advances to stage 6 on load.
 - Before removing the temporary founding record, copy lasting consequences into a versioned company record. Include accepted and declined crew, active duties, salvage, installed rooms, the rescue choice and the selected contract. Derive occupancy, ship capabilities and available speakers from that record. Existing campaigns retain their legacy crew and facilities.
 - Make launch read a checkpoint. Commit rewards, injuries, joins and departures exactly once on resolution. Queue presentation after committing the outcome. Replay, skip, reload and opening a personnel file are read-only. Persist a pending choice until answered.
 - Give the UI a single mission summary with source, known facts, open question, immediate objective, location, costs, payout conditions, available approaches and next action. Distinguish offered pay from net earnings after wages. Read timers from the actual combat clock. Keep unknown consequences hidden.
-- Product decisions still open for playtesting include the starter weapon mix, berth limits, lasting salvage prices and whether a declined Dutch or Moth can return. Default to a recoverable alternative. Document any changes to the prototype’s guarantees before merging.
+- Product decisions still open for playtesting include the starter weapon mix, berth limits, lasting salvage prices and the price of fitting out a new bunk. Default to a recoverable alternative. Document any changes to the prototype’s guarantees before merging.
 
 ## Narrative and information checkpoints
 
@@ -67,7 +75,7 @@ The following are proposed interfaces. Preserve current saved fields until an ex
 | Surgeon | Teller will leave with the last patient. Freight competes with space for families. | Show 150 CR versus Teller’s plating before choosing. Remember the choice at the next port. |
 | Parts | Grist saved Hask. A recovered cell can restore shields. | Show Grist’s role and working shield capacity in the next fight. |
 | Paid work | One contract is enough. Show the stakes of all three before launch. | Escort pays 350 CR, charges 250 CR plus a sight, depot 500 CR plus parts in the prototype. |
-| After paid work | Dutch signs on. Six years pass. Juno hears the raider. Hask shoots Moth in the arm, Teller treats him and Brack offers him a bunk. | Reload after each scene and skip the film. Verify one calendar advance, 32 aboard and one contract payment. |
+| One life sign | Dutch signs on. Juno joins and hears a survivor. Break through to the wreck. Hask disarms Moth, Teller treats him and Brack offers a bunk. | Eight crew before the rescue, nine afterwards. Verify one payment across skip, retry and reload. |
 | Missions 1–3 | Juno finds an unsigned sealed-box listing. A direct beacon uses Brack’s code. Vance’s recording points to the Ridge. | No early Skarn image or name in calls, summaries, replays, contacts, map or journal. |
 | Mission 4 | Hask refers Brack to Skarn for a discreet berth. The slate still needs opening. | Skarn identifies himself and suggests Halfway. Unlock his contact after the call. |
 | Missions 5–12 | Every request follows an observed consequence or a named source. | Audit council, pause, ship return and a cold reload for every mission. Verify all endings against surviving crew. |

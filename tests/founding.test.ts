@@ -56,6 +56,11 @@ for (const index of [4,5,6]) test('contract ' + index + ' leads to the public li
   assert.equal(foundingPage(g,x=>x).match(/data-act="found:/g)?.length,3)
   g = win(g,index)
   assert.equal(launch(g,index),undefined)
+  assert.equal(boarders(g.tale!).includes(10),false)
+  assert.equal(launch(g,7)?.battle?.aim?.kind,'through')
+  dockOrder(g,'call')
+  assert.equal(g.tale!.founding?.stage,5)
+  g = win(g,7)
   const before = g.credits
   dockOrder(g,'call')
   g = reload(g)
@@ -90,11 +95,38 @@ test('the company grows only after the contract and the calendar advances once',
   settleFounding(g,4,false)
   assert.equal(g.day,before)
   g = win(g,4)
-  assert.equal(g.day,before + 1 + 6*365 + 2)
+  assert.equal(g.day,before + 1)
+  assert.ok(!Object.hasOwn(whereabouts(g),10))
+  g = win(g,7)
   assert.ok(Object.hasOwn(whereabouts(g),9))
   const history = g.tale!.watch!.pages.map(p=>p.picture)
   assert.deepEqual(history,['yard-launch','room-ward','yard-grist','crew-dutch','yard-juno','hand4'])
   settleFounding(g,4,true)
-  assert.equal(g.day,before + 1 + 6*365 + 2)
+  assert.equal(g.day,before + 4)
   assert.doesNotMatch(foundingPage(g,String),/Skarn|Vance/)
+})
+
+test('first watch scales with difficulty and the rescue awards exactly one ninth berth', () => {
+  for (const [mode, distance] of [['Story',12],['Captain',16],['Coyote',20]] as const) {
+    const g = newFounding(7,mode)
+    for (const index of [0,1,2,3,6]) {
+      if (index === 3) dockOrder(g,'patients')
+      settleFounding(g,index,true)
+    }
+    const order = foundingPage(g,String)
+    assert.match(order,/8 crew total/)
+    assert.doesNotMatch(order,/Moth|who10|AX-4|who5|Ossa|Psalm/)
+    const b = launch(g,7)!.battle!
+    assert.ok(b.aim?.kind==='through')
+    assert.equal(b.aim.far,distance)
+    settleFounding(g,7,false)
+    assert.equal(launch(reload(g),7)?.mission.title,'One life sign')
+    b.aim.gone = distance
+    assert.equal(verdict(b),'won')
+    settleFounding(g,7,true,undefined,b)
+    assert.match(foundingPage(g,String),/9 crew total/)
+    assert.ok(!launch(g,7))
+    dockOrder(g,'call')
+    assert.deepEqual(Object.keys(whereabouts(reload(g))).map(Number),[0,1,2,3,4,6,9,10])
+  }
 })

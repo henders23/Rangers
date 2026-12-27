@@ -18,7 +18,7 @@ import { equipment, kit, profiles, ranks, recovery, stats, unset } from './roste
 import { weapons } from './soldierMotion.ts'
 import { aftermath, chapters, decisions, last, setbacks, type Told } from './missions.ts'
 import { chaseNews, courier } from './crane.ts'
-import { ambush, available, boarders, boons, decks, jobs, offer, owner, party, payFor, plans, sideJob, stirs } from './tale.ts'
+import { ambush, atRisk, berthCost, berthOffer, company, complementOf, available, boarders, boons, decks, jobs, offer, owner, party, payFor, plans, sideJob, stirs } from './tale.ts'
 import { tricks } from './missions456.ts'
 import { tricks as third } from './missions789.ts'
 import { tricks as fourth } from './missions1012.ts'
@@ -53,7 +53,7 @@ function facing(lines: Line[], away: string[] = []) {
   return used
 }
 // Pictures with somebody in the background who isn’t aboard: Grist, on loan, or anybody who’s died.
-const lent = (g: Campaign) => showing([...g.tale!.lost, ...(boarders(g.tale!).includes(3) ? [] : [3])])
+const lent = (g: Campaign) => showing([...g.tale!.lost, ...(!company(g.tale!).includes(5) ? [5] : []), ...(boarders(g.tale!).includes(3) ? [] : [3])])
 // The pictures the next page wants, so they're in before you turn it.
 export function coming(g: Campaign) {
   const t = g.tale!, c = chapters[t.mission]
@@ -125,7 +125,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
     return page('moot wants', `<header class="opener"><h1>${first ? 'Before we go, Captain' : 'Side missions'}</h1>${mug(Brack)}<p>“${first ? all.length > 1 ? 'One at a time.' : 'Go on.' : 'Who wanted what?'}”</p>${btn('t-asks', first ? 'I’ll think about it' : 'Back', 'plain')}</header>` +
       `<div class="spread n${all.length}">${all.map((j, i) => {
         const where = jobPlace(t, j.id)
-        return `<article class="idea">${frame([j.who, j.ask], called(j.who), faces[i])}<div class="sheeted"><p><b>${j.title}.</b> ${j.enemies.length ? 'Ship fight' : 'Squad fight'}. ${worlds[where].name}. <b class="good">${cr(payFor(t, j))}.</b>${j.joins === undefined ? '' : ` ${called(j.joins)} joins you.`}</p>${btn('t-asks:' + j.id, where === t.at ? 'Have a look' : 'Show me where', 'go')}</div></article>`
+        return `<article class="idea">${frame([j.who, j.ask], called(j.who), faces[i])}<div class="sheeted"><p><b>${j.title}.</b> ${j.enemies.length ? 'Ship fight' : 'Squad fight'}. ${worlds[where].name}. <b class="good">${cr(payFor(t, j))}.</b>${j.joins === undefined ? '' : ` ${called(j.joins)}${j.joins === 5 ? ' joins the squad' : ' · Recruit for ' + berthCost + ' CR'}.`}</p>${btn('t-asks:' + j.id, where === t.at ? 'Have a look' : 'Show me where', 'go')}</div></article>`
       }).join('')}</div>`, false)
   }
   function breach() {
@@ -148,19 +148,23 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
   // What happened: one picture, a word or two about it, and the sums along the bottom.
   function news() {
     const n = t.news!, job = sideJob(n.job), sold = t.box === 'sold'
+    const candidate = berthOffer(t)
     const story = n.won && t.watch && stories.find(a => a.job === n.job)
     const sums = [
       `Hull <b>${n.hull} of ${maxHull(g)}</b>`,
       ...n.hurt.map((i) => `<b>${profiles[i].name}</b> ${!i ? 'took a bad one' : t.watch?.prisoner===i?'was captured':t.lost.includes(i) ? 'didn’t come home' : t.mission === last ? 'will mend' : 'is out for one job'}`),
-      ...(n.won && job?.joins !== undefined ? [`<b>${profiles[job.joins].name}</b> joins the squad`] : []),
+      ...(n.job === 'offer' ? ['<b>AX-4</b> · Rescued from the flagship. Takes airlock watch for a berth.'] : []),
+      ...(candidate !== undefined ? ['<b>' + called(candidate) + '</b> · ' + profiles[candidate].role] : n.won && job?.joins !== undefined ? [`<b>${profiles[job.joins].name}</b> joins the squad`] : []),
       ...(!n.won&&t.watch&&t.watch.mode!=='Story'&&n.job!==ambush?['Tow · up to '+(t.watch.mode==='Coyote'?120:50)+' CR']:[]),
       ...(!n.won&&t.watch?.mode!=='Coyote'&&(g.losses[n.job]??0)>=2&&n.job in decks?[g.losses[n.job]>=3?'Recon · extra health and aim, +1 opening AP, lighter incoming fire and later reinforcements':'Recon · extra health and aim on retry']:[]),
       ...(n.prisoners ? [`Prisoners <b>${cr(n.prisoners * ransom)}</b>`] : []),
       ...(n.won && n.pay ? [`Paid <b>${cr(n.pay)}</b>, less ${cr(n.wages)} wages`] : []),
     ].map((x) => `<span>${x}</span>`).join('')
     const told = (title: string, picture: string, text: string, lines: Line[]) =>
-      page('after n' + lines.length + (lines.length === 2 && sceneAlt(picture) ? ' panoramic' : ''), shot(image(picture), head(title) + (text ? cap(text, 'low') : ''), 'big') + lines.map((l) => frame(l)).join('') + foot(sums, (story ? btn('t-news:story', 'Crew story', 'plain') : '') + btn('t-news', n.job === ambush ? 'Fly on' : n.won && (t.step === 'breach' || t.mission === last) ? 'Go on' : n.won || job ? 'Captain’s desk' : 'Have another go', 'go')), false)
-    const written: Told | undefined = (n.won ? aftermath : setbacks)[n.job + (n.won && t.lost.length ? '.lost' : '')]
+      page('after n' + lines.length + (lines.length === 2 && sceneAlt(picture) ? ' panoramic' : ''), shot(image(picture), head(title) + (text ? cap(text, 'low') : ''), 'big') + lines.map((l) => frame(l)).join('') + foot(sums, candidate !== undefined
+        ? btn('t-news:pass', 'Passage only', 'plain') + btn('t-news:hire', 'Offer a bunk · ' + berthCost + ' CR', 'go', g.credits < berthCost)
+        : (story ? btn('t-news:story', 'Crew story', 'plain') : '') + btn('t-news', n.job === ambush ? 'Fly on' : n.won && (t.step === 'breach' || t.mission === last) ? 'Go on' : n.won || job ? 'Captain’s desk' : 'Have another go', 'go')), false)
+    const written: Told | undefined = (n.won ? aftermath : setbacks)[n.job + (n.won && n.job === 'tale-stand' && n.hurt.some(i => t.lost.includes(i)) ? '.lost' : '')]
     if (n.job === ambush) return n.won
       ? told('The lane’s clear', 'bothsides', '', [[Sira, 'They had a hundred and fifty credits in a tin. It says “toll” on it.']])
       : told('They took their toll', 'bothsides', '', [[Teller, 'Nobody’s dead. They’ve had their money, and they waved as they went.']])
@@ -268,6 +272,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
     }
     const pair = pairing(g, team)[0]
     const together = pair ? called(pair.a.who) + ' + ' + called(pair.path.friend) + ' · Both must survive a win to bond.' : ''
+    const danger = team.filter(i => atRisk(t, job, i)).map(called)
     const cards = team.map((i) => `<article class="goer${i === id ? ' on' : ''}">${btn('t-pick:' + i, `<span class="unseen">${called(i)}</span>`, 'who')}${image(portrait(i), 'm' + i)}
       <div class="kits">${box(i, 'weapon')}${box(i, 'gear')}</div><span class="tagged">${called(i)}<small>${profiles[i].role}</small></span></article>`).join('')
     const bench = boarders(t).filter((i) => !team.includes(i)), can = available(g, job)
@@ -279,7 +284,7 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
       return `<div class="cells">${items.map((x) => `<button type="button" data-act="t-item:${kind}-${x}" class="cell${m[kind] === x ? ' worn' : ''}${looking === x ? ' on' : ''}" aria-pressed="${looking === x}" aria-label="${kit[x].name}" title="${kit[x].name}">${thing(x)}${m[kind] === x ? '<span class="tag">Fitted</span>' : m.owned.includes(x) ? '' : `<span class="tag price">${cr(priceOf(t, x))}</span>`}</button>`).join('')}</div>
         <div class="trying" aria-live="polite">${looking || kind === 'gear' ? `<h2>${kit[looking].name}</h2>${changes || `<p>${looking ? plain(kit[looking].description) : 'It’s what everybody came in with'}</p>`}${act}` : `<h2>${called(id)}</h2><p class="speech">“${lockers[id].greeting}”</p>`}</div>${btn('t-pick:' + id, 'Done', 'plain')}`
     }
-    return page('muster', `<header class="opener"><h1>Who’s going?</h1><p>${(sideJob(job) ?? chapter).title}</p><span class="purse"><b>${cr(g.credits)}</b></span></header>
+    return page('muster', `<header class="opener"><h1>Who’s going?</h1><p>${danger.length ? 'Down at victory means death · ' + danger.join(', ') : (sideJob(job) ?? chapter).title}</p><span class="purse"><b>${cr(g.credits)}</b></span></header>
       <div class="goers">${cards}</div><section class="drawer">${slot ? shelf() : spare()}</section>${foot(split.length ? split.join(', ').replace(/, ([^,]*)$/, ' and $1') + ' go down the shaft.' : together, btn('t-outline', 'The plan', 'plain') + btn('t-go:' + job, 'Go', 'go'))}`, false)
   }
 
@@ -338,9 +343,9 @@ export function aboard(g: Campaign, at: Place, picked: number, { btn, art, gear 
   }
   // Everybody who was in it, and the way back to the start.
   function end() {
-    const all = boarders(t)
-    return page('fin', shot(image('the-end'), head('The end') + cap(`Thirty-five went in. ${t.lost.length ? ['', 'Thirty-four', 'Thirty-three', 'Thirty-two'][t.lost.length] : 'Thirty-five'} came out.`, 'low'), 'big') +
-      `<div class="cast">${[...all, Sira, Juno].map((i) => `<figure class="${t.lost.includes(i) ? 'gone' : ''}">${mug(i)}<figcaption>${profiles[i].name}</figcaption></figure>`).join('')}</div>` +
+    const all = company(t)
+    return page('fin', shot(image('the-end'), head('The end') + cap(`The Coyotes · ${complementOf(t)} came home. ${t.lost.length ? t.lost.length + ' lost in action.' : 'Every bunk accounted for.'}`, 'low'), 'big') +
+      `<div class="cast"><figure>${image('face-munoz')}<figcaption>Munoz</figcaption></figure>${all.map((i) => `<figure class="${t.lost.includes(i) ? 'gone' : ''}">${mug(i)}<figcaption>${profiles[i].name}</figcaption></figure>`).join('')}</div>` +
       foot(t.watch?.inheritance ? 'Second watch' : 'New Game Plus unlocked on the title screen', btn('sb:book','Your comic','go') + btn('t-again', 'Read the ending again', 'plain') + btn('titleScreen', 'Back to the start', 'go')), false)
   }
   if (t.report) return page('report ' + t.report.kind, reportPage(g, t.report, { btn, face: mug }), false)

@@ -7,7 +7,7 @@ import { doing, lockers, waiting, type Line } from './mess.ts'
 import { portrait } from './pages.ts'
 import { profiles, recovery } from './roster.ts'
 import { grudge, partners } from './shipMemory.ts'
-import { boarders, jobById } from './tale.ts'
+import { boarders, company, jobById } from './tale.ts'
 import { offWatch } from './offwatch.ts'
 import { reunion } from './quarrel.ts'
 
@@ -16,13 +16,10 @@ import { reunion } from './quarrel.ts'
 export type Room = 'mess' | 'bunks' | 'sickbay' | 'taken' | 'lent' | 'lost'
 const Brack = 0, Hask = 1, Teller = 2, Grist = 3, Sira = 4, AX4 = 5, Dutch = 6, Ossa = 7, Psalm = 8, Juno = 9, Moth = 10, Mule = 11, Yale = 12, Tally = 13, Vohn = 14
 const seats = 5
-// These five live aboard whether or not they've been handed a gun.
-const always = [Sira, AX4, Ossa, Psalm, Juno]
 
 export function whereabouts(g: Campaign): Record<number, Room> {
   const t = g.tale!
-  const hands = !t.founding || t.founding.stage === 5 ? always : t.founding.stage ? [Sira] : []
-  const all = [...new Set([...boarders(t), ...hands, ...(t.pact === 'lent' ? [Grist] : [])])].sort((a, b) => a - b)
+  const all = company(t)
   const gone = (i: number): Room | undefined =>
     t.lost.includes(i) ? 'lost' : i === t.watch?.prisoner ? 'taken' : i === Grist && !boarders(t).includes(Grist) ? 'lent' : undefined
   // Whoever's got something to say has got up to say it, even with a drip in.

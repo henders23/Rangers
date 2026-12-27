@@ -6,7 +6,7 @@ import { comics, moreJobs } from '../src/missions.ts'
 import * as act2 from '../src/act2.ts'
 import * as act3 from '../src/act3.ts'
 import * as act4 from '../src/act4.ts'
-import { casting, faces, framing, portrait, thirtyTwo, views, wordsOf, type Beat } from '../src/pages.ts'
+import { casting, faces, framing, portrait, originArchive, views, wordsOf, type Beat } from '../src/pages.ts'
 
 // Act 2, with both versions of the pages that change with what you chose.
 const second: Beat[] = [act2.halfway, act2.lockdown, act2.signed, act2.convoy('truth'), act2.convoy('buried'), act2.ledger, act2.anchor('leaked'), act2.anchor('sold'), act2.arrival, act2.cost, act3.drift('shared'), act3.drift('lent'),
@@ -22,7 +22,7 @@ test('everybody who can fight has a whole head in the crew’s strip', () => {
 test('every beat of every comic is short, has its art and is spoken by somebody on screen', () => {
   const drawn = (name: string) => assert.ok(existsSync(new URL('../public/comic/' + name + '.webp', import.meta.url)), name)
   for (const names of Object.values(views)) names.forEach(drawn)
-  for (const beat of [...thirtyTwo, ...Object.values(comics).flatMap((c) => typeof c.beats === 'function' ? [] : c.beats), ...second]) {
+  for (const beat of [...originArchive, ...Object.values(comics).flatMap((c) => typeof c.beats === 'function' ? [] : c.beats), ...second]) {
     const words = wordsOf(beat)
     // A page that goes up all at once can say more, but no one panel can.
     const most = 'panels' in beat && beat.all ? Math.max(...beat.panels.map((p) => p.speech.length)) : words.length
@@ -59,10 +59,10 @@ test('the first Coyotes can be read in the opening or from Brack’s bunk', asyn
   const { newTale } = await import('../src/tale.ts')
   const { quarters } = await import('../src/below.ts')
   const { sceneAlt } = await import('../src/sceneArt.ts')
-  const at = thirtyTwo.indexOf(firstCoyotes[0])
+  const at = originArchive.indexOf(firstCoyotes[0])
   assert.equal(at, 4)
-  assert.ok(thirtyTwo.length <= 12, 'keep the opening to twelve pages including the three faction pages')
-  assert.deepEqual(thirtyTwo.slice(at, at + firstCoyotes.length), firstCoyotes)
+  assert.ok(originArchive.length <= 12, 'keep the opening to twelve pages including the three faction pages')
+  assert.deepEqual(originArchive.slice(at, at + firstCoyotes.length), firstCoyotes)
   for (const beat of firstCoyotes) {
     assert.ok('caption' in beat && beat.picture && sceneAlt(beat.picture))
     assert.ok(beat.lowLines && beat.lowLines < beat.caption.length)

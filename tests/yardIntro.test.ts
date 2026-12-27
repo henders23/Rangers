@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import test from 'node:test'
 import { casting, wordsOf, mothAboard } from '../src/pages.ts'
-import { yardIntro, yardLaunch, gristReturns, yearsAboard } from '../src/yardIntro.ts'
+import { yardIntro, yardLaunch, gristReturns, firstSignal } from '../src/yardIntro.ts'
 import { sceneAlt } from '../src/sceneArt.ts'
 import { foundingPage, newFounding } from '../src/founding.ts'
 
@@ -34,11 +34,11 @@ test('the yard stays dark until victory and the offer shows the relay plan', () 
   assert.match(foundingPage(newFounding(1, 'Story'), String), /yard-claim/)
 })
 
-test('the reunion, six years of freight and Moth’s arrival lead into the unsigned job', () => {
-  const story = [...gristReturns, ...yearsAboard, ...mothAboard].flatMap(wordsOf).join(' ')
-  assert.match(story, /Hask knew the voice.*seventh bunk.*six years.*Thirty-one aboard.*Juno.*Raider down.*Moth.*thirty-two/)
+test('the reunion, Juno’s first watch and Moth’s arrival lead into the unsigned job', () => {
+  const story = [...gristReturns, ...firstSignal, ...mothAboard].flatMap(wordsOf).join(' ')
+  assert.match(story, /Hask knew the voice.*seventh bunk.*Juno.*Eight aboard.*Raider down.*Moth.*Nine of us/)
   assert.doesNotMatch(story,/Skarn|Vance/)
-  for (const beat of [...gristReturns, ...yearsAboard]) {
+  for (const beat of [...gristReturns, ...firstSignal]) {
     assert.ok('caption' in beat && beat.picture && sceneAlt(beat.picture))
     assert.ok(existsSync(new URL('../public/comic/' + beat.picture + '.webp', import.meta.url)))
     assert.ok(wordsOf(beat).every(line=>line.length <= 80))

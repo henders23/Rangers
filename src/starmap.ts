@@ -2,7 +2,7 @@ import { maxHull, upgrades, type Campaign, type Upgrade } from './campaign.ts'
 import { chapters } from './missions.ts'
 import { kit, profiles } from './roster.ts'
 import { briefs, caller } from './briefs.ts'
-import { canSail, effects, jobs, payFor, sideJob, top, type Tale } from './tale.ts'
+import { berthCost, canSail, effects, jobs, payFor, sideJob, top, type Tale } from './tale.ts'
 import { adrift, cost, courses, free, goal, jobPlace, lost, mendPrice, nearestFuel, nearestWork, partPrice, port, priceOf, risky, tank, towPrice, workAt, type Course, type Flight } from './voyage.ts'
 
 // The chart: the planets, the lanes between them, and what there is to do at each one.
@@ -132,7 +132,7 @@ export function planet(g: Campaign, id: string, { btn, image, mug, price, trick,
     t.step !== 'home' ? btn('t-tab:', home, 'go') : here ? (jobs(g).some((j) => j.id !== 'tale-haul') ? '<p class="speech">“The other jobs won’t wait, Captain.”</p>' : '') + btn('t-sail', 'Start the mission', 'go') : '', 'tale')
   const rest = sides.map((j) => {
     const joins = sideJob(j.id)!.joins
-    return errand('Side mission', j.title, j.who, `“${j.ask}”`, [['Job', [j.enemies.length ? 'Ship fight.' : 'Squad fight.', trick(j.id)].join(' ').trim()], ['Pays', price(payFor(t, j))], ...(joins === undefined ? [] : [['Joins you', called(joins)] as [string, string]])], here ? btn('t-go:' + j.id, 'Take the job', 'go') : '', 'side')
+    return errand('Side mission', j.title, j.who, `“${j.ask}”`, [['Job', [j.enemies.length ? 'Ship fight.' : 'Squad fight.', trick(j.id)].join(' ').trim()], ['Pays', price(payFor(t, j))], ...(joins === undefined ? [] : [[joins === 5 ? 'Joins you' : 'Can recruit', called(joins) + (joins === 5 ? '' : ' · ' + berthCost + ' CR')] as [string, string]])], here ? btn('t-go:' + j.id, 'Take the job', 'go') : '', 'side')
   }).join('')
   const nearest = !story && !rest && t.step === 'home' ? nearestWork(g, id) : undefined, where = nearest?.way.at(-1)
   const none = story || rest ? '' : `<section class="sheeted errand none"><div><h2>No missions here</h2><p>${where ? `The nearest one’s at ${named(where)}, ${lanes(cost(nearest!))} away.` : 'Not at the moment.'}</p></div>${where ? btn('t-world:' + where, 'Show me', 'plain') : ''}</section>`

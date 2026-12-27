@@ -14,7 +14,7 @@ import type { Campaign } from './campaign.ts'
 import { maxHull } from './campaign.ts'
 import { drawnFace, portrait } from './pages.ts'
 import { profiles } from './roster.ts'
-import { boarders, jobById } from './tale.ts'
+import { boarders, company, complementOf, jobById } from './tale.ts'
 import { parts, rigs, type Frame } from './watch.ts'
 import { boats, doors, redline, transmission, upgrades } from './crossings.ts'
 import { offWatch, promises, conversation } from './offwatch.ts'
@@ -303,7 +303,7 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
     const frames: Frame[] = [
       {
         act: 1,
-        picture: 'cover',
+        picture: 'yard-cover',
         title: 'The Coyotes of Kestrel 9',
         text: 'Flight ' + m.seed + ' / ' + m.mode + ' difficulty / Captain Brack',
       },
@@ -315,8 +315,7 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
         picture: 'secondsun',
         title: t.heart === 'ship' ? 'One ship short' : 'Backwards and on fire',
         text:
-          35 -
-          t.lost.length +
+          complementOf(t) +
           ' came home. ' +
           (t.lost.length ? 'Juno read the names. ' + t.lost.map(name).join(', ') : 'For once, Juno had no names to read.'),
       })
@@ -333,7 +332,7 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
           name(survivor) + ' kept it for ' + name(lost[0]) + '.'
         frames.push({ act: 12, picture: a.art, title: a.title, text: path.item + ' ' + remnant })
       }
-      for (const i of boarders(t).filter((i) => m.sorties[i] || t.lost.includes(i))) {
+      for (const i of company(t).filter((i) => m.sorties[i] || t.lost.includes(i))) {
         const partner = m.bonds.flatMap((key) => {
           const pair = key.split(':').map(Number)
           return pair.includes(i) ? pair.filter((n) => n !== i) : []

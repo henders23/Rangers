@@ -11,7 +11,7 @@ import { stand } from '../src/missions1012.ts'
 import { dangers } from '../src/outline.ts'
 import { outcome } from '../src/battle.ts'
 import { beats } from '../src/radio.ts'
-import { assign, available, boarders, broke, canGo, canSail, comeHome, decide, edges, fight, jobs, land, mood, newTale, party, pickTeam, read, sail, signOn, swap, taleKey, unread } from '../src/tale.ts'
+import { berthOffer, resolveBerth, assign, available, boarders, broke, canGo, canSail, comeHome, decide, edges, fight, jobs, land, mood, newTale, party, pickTeam, read, sail, signOn, swap, taleKey, unread } from '../src/tale.ts'
 import { profiles } from '../src/roster.ts'
 import { talkers } from '../src/mess.ts'
 import { drawn, jobAt, worlds } from '../src/starmap.ts'
@@ -490,16 +490,21 @@ test('four of them only fight for you if you did their job', () => {
   for (const [mission, id, who] of [[2, 'tale-ring', 7], [3, 'tale-hush', 5], [4, 'tale-chapel', 8], [5, 'tale-loader', 11]] as const) {
     const g = later(mission), t = g.tale!
     assert.ok(!boarders(t).includes(who) && !g.roster.members[who].hired)
-    assert.match(aboard(g, { ...start(), tab: 'planet', item: jobAt[id] }, 0, tools), new RegExp('Joins you</dt><dd>' + profiles[who].name))
+    assert.match(aboard(g, { ...start(), tab: 'planet', item: jobAt[id] }, 0, tools), new RegExp((who === 5 ? 'Joins you' : 'Can recruit') + '</dt><dd>' + profiles[who].name))
     comeHome(g, id, false, { tactical: land(g, id) })
     assert.ok(!boarders(t).includes(who), 'nobody joins a job that went badly')
     delete t.report, delete t.news
     delete t.report
     comeHome(g, id, true, { tactical: land(g, id) })
-    assert.ok(boarders(t).includes(who) && g.roster.members[who].hired)
     assert.match(aboard(g, start(), 0, tools), /Job done/)
     delete t.report
-    assert.match(aboard(g, start(), 0, tools), /joins the squad/)
+    if (who !== 5) {
+      assert.equal(berthOffer(t), who)
+      assert.ok(!boarders(t).includes(who))
+      assert.match(aboard(g, start(), 0, tools), /Offer a bunk/)
+      assert.ok(resolveBerth(g, 'hire'))
+    } else assert.match(aboard(g, start(), 0, tools), /joins the squad/)
+    assert.ok(boarders(t).includes(who) && g.roster.members[who].hired)
     delete t.report, delete t.news
     for (const item of ['', 'gun', 'keep', '1', '6']) assert.match(aboard(g, { ...start(), tab: 'lockers', item }, who, tools), new RegExp(profiles[who].name))
     assign(g, who, 1)
@@ -716,7 +721,7 @@ test('Missions 10 to 12 run to the end, and the room can cost you somebody', () 
   delete t.report, delete t.news
   comic('end')
   assert.equal(canSail(t), false)
-  assert.match(aboard(g, start(), 0, tools), /Thirty-four came out/)
+  assert.match(aboard(g, start(), 0, tools), /12 came home. 1 lost in action/)
   assert.equal(reload({ ...g, tale: { ...t, lost: [0] } } as Campaign), undefined)
 })
 
@@ -853,4 +858,53 @@ test('the late missions close in: company sooner on Captain, and harder hits on 
     return aboard(g, start(), 0, { art: (n) => n, gear: '', btn: (_, label) => label }).split('The pylons hit harder too').length - 1
   }
   assert.deepEqual([council('Captain'), council('Coyote')], [0, 2])
+})
+
+test('a bunk is a paid decision that survives saving on either side of the offer', () => {
+  for (const [mission, job, id] of [[2,'tale-ring',7],[4,'tale-chapel',8],[5,'tale-loader',11]] as const) {
+    const g = later(mission)
+    comeHome(g, job, true, { tactical: land(g,job) })
+    delete g.tale!.report
+    const before = g.credits
+    for (const choice of ['hire','pass']) {
+      const saved = reload(g)!
+      assert.equal(berthOffer(saved.tale!), id)
+      assert.ok(!boarders(saved.tale!).includes(id))
+      assert.ok(resolveBerth(saved,choice))
+      assert.ok(!resolveBerth(saved,choice))
+      delete saved.tale!.news
+      const after = reload(saved)!
+      signOn(after)
+      assert.equal(after.credits, before - (choice === 'hire' ? 100 : 0))
+      assert.equal(boarders(after.tale!).includes(id), choice === 'hire')
+      assert.equal(after.roster.members[id].hired, choice === 'hire')
+    }
+  }
+})
+
+test('fallen volunteers leave the field roster permanently, including across reload and a later win', () => {
+  for (const mode of ['Story','Captain','Coyote'] as const) for (const mission of [3,7]) {
+    const g = later(mission), t = g.tale!
+    t.watch!.mode = mode
+    t.done.push('tale-ring')
+    signOn(g)
+    assign(g,7,1)
+    const deck = land(g,'tale-haul')
+    deck.units.find(u=>u.id===7 && !u.hostile)!.hp = 0
+    comeHome(g,'tale-haul',true,{tactical:deck})
+    const fatal = mode === 'Coyote' || (mode === 'Captain' && mission >= 7)
+    assert.deepEqual(t.lost,fatal ? [7] : [])
+    assert.equal(boarders(t).includes(7),!fatal)
+    assert.equal(aboard(g,start(),0,tools).includes('Didn’t come home'),fatal)
+    const saved = reload(g)!
+    delete saved.tale!.report
+    delete saved.tale!.news
+    signOn(saved)
+    comeHome(saved,'tale-haul',true,{tactical:land(saved,'tale-haul')})
+    assert.equal(boarders(saved.tale!).includes(7),!fatal)
+    if (fatal) {
+      assert.ok(!party(saved).includes(7))
+      assert.ok(saved.tale!.watch!.pages.some(p=>p.title==='In memory of Ossa'))
+    }
+  }
 })

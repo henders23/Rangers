@@ -91,7 +91,7 @@ export const comics: Record<string, { mission: number; step: string; button: str
         say(1150, 60, 400, 'Nobody, sir. I came anyway.', [1050, 330])),
       ...drawn([
         pane('scrap', 'Vance’s face, close, with a crooked smile.', cuts.zagzig[0],
-          say(425, 37, 206, 'Kestrel 9… I swear I signed the order to scrap her six years ago.', [444, 289])),
+          say(425, 37, 206, 'Kestrel 9… I signed the order to scrap her myself.', [444, 289])),
         focus('50% 30%', pane('fire', 'Years ago. A grey-haired Vance drags a wounded soldier out of a burning corridor.', cuts.zagzig[1],
           note(677, 37, 390, 'I got you out of that fire. I thought I’d got you out of the war.'))),
         focus('50% 20%', pane('watchers', 'Brack kneels by the chair on the ruined bridge. Teller and Grist wait in the doorway.', cuts.zagzig[2],
@@ -309,7 +309,7 @@ export const moreJobs: Record<string, Job> = {
   },
   'tale-ring': {
     ...base, id: 'tale-ring', title: 'Second Place', location: 'A regimental ring', reward: 250, who: Ossa, joins: Ossa, kind: 'Ossa asks', art: 'scene-bounty',
-    gist: 'Ossa’s old regiment has a new champion. Beat him.',
+    gist: 'Ossa offers his sword if you defeat his regiment’s champion.',
     briefing: 'Hurt him until he kneels, then cuff him. The bout ends after round eight.',
     ask: 'He is telling people that he beat me. I am not allowed in the ring. You are.',
     minds: [Dutch, 'Did he beat you, love?'], gain: '',
@@ -323,7 +323,7 @@ export const moreJobs: Record<string, Job> = {
     briefing: 'Two relays, one on each deck. Then stay alive for two rounds.',
     minds: [Moth, 'What’s it saying about us?'], gain: 'Money. The Synths want it off as well.',
     report: 'It said “Kestrel 9” once more after the power went.',
-    thanks: 'There were thirty-one other names in it. I would like to come with you now.',
+    thanks: 'It knew every name on our watch bill. I’ll take a rifle next time.',
   },
   'tale-water': {
     ...base, id: 'tale-water', title: 'The Water Run', location: 'The Halfway lane', reward: 750, enemies: ['machine', 'raider', 'raider'], looks: ['synth-harrower', 'synth-salvager', 'synth-salvager'],
@@ -431,7 +431,7 @@ export const talks: Record<number, Gap> = {
         lines: [[Moth, 'Is it true you were a champion?'], [Ossa, 'I have been asked never to say so.'], [Moth, 'So that’s a yes.']],
         replies: [
           { say: 'Why did you stop?', back: [[Ossa, 'I won eleven. They asked me to lose the twelfth.']] },
-          { say: 'I could use somebody with a sword.', back: [[Ossa, 'I have some business to finish first. It is on the map.']] },
+          { say: 'I could use somebody with a sword.', back: [[Ossa, 'You won the bout. You have my sword.']] },
         ],
       }),
       [Dutch]: () => ({
@@ -458,7 +458,7 @@ export const talks: Record<number, Gap> = {
         lines: [[Moth, 'So who’s the caretaker?'], [Juno, 'Somebody who’s kept a war going for twenty years.'],
           [Teller, box === 'sold' ? 'It killed the forty-four. That’s what was in the box we sold.' : 'It’s the quiet at the end of that recording. It killed the forty-four.']],
         replies: [
-          { say: 'I promised Vance. We’re going to stop it.', back: [[Moth, 'There’s only thirty-two of us.'], [Dutch, 'And only one of them. That we’ve seen.']] },
+          { say: 'I promised Vance. We’re going to stop it.', back: [[Moth, 'We barely fill a lifeboat.'], [Dutch, 'And only one of them. That we’ve seen.']] },
           { say: 'We could just walk away from this.', back: [[Hask, 'I have tried that. It is further than it looks.']] },
         ],
       }),
