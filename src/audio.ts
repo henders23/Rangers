@@ -10,6 +10,8 @@ export const reports = ['breach-0', 'breach-1', 'breach-2'] as const
 export const strikes = ['thud-0', 'thud-1', 'thud-2'] as const
 export const effects = [
   ...reports, ...strikes,
+  'confirm', 'boarding', 'step-dirt', 'step-heavy', 'step-heavy-dirt', 'hover',
+  'reload-sniper', 'reload-pulse', 'reload-rotary', 'reload-railgun',
   ...hullEffects,
   'alert', 'armor', 'battery', 'blade', 'blast', 'click', 'collapse', 'defeat', 'door', 'heal', 'pulse', 'radio',
   'railgun', 'reload', 'ricochet', 'rifle', 'rotary', 'shield', 'sniper', 'step', 'victory', 'wreck',
@@ -18,7 +20,7 @@ export type Effect = (typeof effects)[number]
 export const tracks = ['title', 'bridge', 'squad', 'ship', 'reckoning'] as const
 export type Track = (typeof tracks)[number]
 // One entry for each of the crew, in the same order as the weapon table.
-export const shots: Effect[] = ['rifle', 'sniper', 'pulse', 'rotary', 'rifle', 'railgun', 'rifle', 'rifle', 'railgun', 'rifle', 'rotary', 'rotary']
+export const shots: ('rifle' | 'sniper' | 'pulse' | 'rotary' | 'railgun')[] = ['rifle', 'sniper', 'pulse', 'rotary', 'rifle', 'railgun', 'rifle', 'rifle', 'railgun', 'rifle', 'rotary', 'rotary']
 // Two people with the same gun shouldn't sound like one person.
 export const pitch = [1, 1, 1, 1, 1.12, 1, 0.85, 1.2, 0.85, 1.06, 0.8, 0.9]
 

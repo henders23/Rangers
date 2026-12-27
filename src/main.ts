@@ -1,4 +1,4 @@
-import { contact, muzzle, voiceId } from './deckAudio.ts'
+import { contact, footfall, reloadSound, muzzle, voiceId } from './deckAudio.ts'
 import { answerStory, storyFor, phase } from './crewStories.ts'
 import { jobAt as crewLocation } from './starmap.ts'
 import { aboardAction, roomOf } from './compartments.ts'
@@ -354,7 +354,7 @@ function orderAboard(id: string) {
   if ((cmd === 't-sail' && goal(t) !== t.at) || (cmd === 't-go' && sideJob(arg) && !isHere(t, arg))) return true
   if (cmd === 't-world' && Object.hasOwn(worlds, arg)) place = { ...ashore(), tab: 'planet', item: arg }
   if (cmd === 't-ware' && stock(t).includes(i)) place = { ...ashore(), tab: 'lockers', item: arg }
-  if (cmd === 't-fuel' && refuel(g, i)) audio.play('heal', { gain: 0.3, rate: 0.7 })
+  if (cmd === 't-fuel' && refuel(g, i)) audio.play('confirm', { gain: 0.3, rate: 0.7 })
   if (cmd === 't-tow' && tow(g)) place = { ...ashore(), tab: 'planet' }
   if (cmd === 't-tab') place = { ...ashore(), tab: arg as Tab }
   if (cmd === 't-call') place.call = true
@@ -412,7 +412,7 @@ function orderAboard(id: string) {
     }
   }
   if (cmd === 't-fit' && fitPart(g, arg as Upgrade)) {
-    audio.play('heal', { gain: 0.35 })
+    audio.play('confirm', { gain: 0.35 })
   }
   if (cmd === 't-swap' && place.muster) {
     const { job, team } = place.muster
@@ -523,20 +523,18 @@ function impact(t: Tactical, cue: FireCue, delay = 0) {
     audio.play(layer.name, { ...layer, ...at, delay: delay + layer.delay })
 }
 // Boots, or whatever it's got instead, on whatever's underneath.
-function footfall(t: Tactical, who: number) {
-  const { body } = t.units[who], soft = t.terrain >= 0 || t.field?.site === 'outpost'
-  if (body === 'walker') return { gain: 0.8, rate: 0.5 }
-  if (body === 'drone') return { gain: 0.4, rate: 1.35 }
-  return soft ? { gain: 0.45, rate: 0.72 } : { gain: 0.55, rate: 1 }
+function playStep(t: Tactical, cue: Extract<Cue, { kind: 'step' }>, delay = 0) {
+  const { name, gain, rate } = footfall(t.units[cue.actor], t.terrain >= 0 || t.field?.site === 'outpost')
+  audio.play(name, { gain, rate, delay, vary: 0.08, ...ear(t, cue.to) })
 }
 function deckSounds(t: Tactical) {
   const wait = view.deckWait(t)
   for (const { cue, start, length } of sequence([...t.cues]).clips) {
     const at = (u: number) => (wait + start + length * u) / 1000
-    if (cue.kind === 'step') audio.play('step', { ...footfall(t, cue.actor), delay: at(0.3), vary: 0.12, ...ear(t, cue.to) })
+    if (cue.kind === 'step') playStep(t, cue, at(0.3))
     if (cue.kind === 'heal') audio.play('heal', { delay: at(0), ...ear(t, t.units[cue.target].pos) })
     if (cue.kind === 'reload') {
-      audio.play('reload', { gain: 0.8, delay: at(0.1), ...ear(t, cue.from) })
+      audio.play(reloadSound(t.units[cue.actor]), { gain: 0.8, delay: at(0.1), ...ear(t, cue.from) })
       audio.bark(voiceId(t.units[cue.actor]), 'reload', at(0.1))
     }
     if (cue.kind === 'blast') audio.play('blast', { delay: at(cue.grenade ? 0.51 : 0.12), ...ear(t, cue.to) })
@@ -1548,12 +1546,12 @@ function playFilm(now: number) {
     sound()
   }
   if (cue.kind === 'step') {
-    once('left', 0.1, () => audio.play('step', { ...footfall(f.t, cue.actor), ...ear(f.t, cue.to), vary: 0.12 }))
-    once('right', 0.6, () => audio.play('step', { ...footfall(f.t, cue.actor), ...ear(f.t, cue.to), vary: 0.12 }))
+    once('left', 0.1, () => playStep(f.t, cue))
+    once('right', 0.6, () => playStep(f.t, cue))
   }
   if (cue.kind === 'blast') once('blast', cue.grenade ? 0.51 : 0.12, () => audio.play('blast', ear(f.t, cue.to)))
   if (cue.kind === 'reload') once('reload', 0.18, () => {
-    audio.play('reload')
+    audio.play(reloadSound(f.t.units[cue.actor]))
     audio.bark(voiceId(f.t.units[cue.actor]), 'reload')
   })
   if (cue.kind === 'heal') once('heal', 0.05, () => audio.play('heal', ear(f.t, f.t.units[cue.target].pos)))
@@ -2864,11 +2862,11 @@ function command(id: string) {
       break
     case 'train':
       train(g, selectedRanger, i)
-      if (g.tale) audio.play('heal', { gain: 0.3 })
+      if (g.tale) audio.play('confirm', { gain: 0.3 })
       break
     case 'way':
       settle(g, selectedRanger, i)
-      audio.play('heal', { gain: 0.3 })
+      audio.play('confirm', { gain: 0.3 })
       break
     case 'retrain':
       retrain(g, selectedRanger)
@@ -3196,14 +3194,14 @@ function frame(now: number) {
       step(b, Math.min(0.35, (now - last) / 1000) * pace, tutor ? evenOdds : Math.random)
     projectBattery(b)
     if (locking(b) >= 0 && locking(b) !== lock && b.enemies[locking(b)].to === 'p') audio.play('alert', { gain: 0.55 })
-    if (b.deck.damage.filter((d) => d.kind).length < broken) audio.play('heal', { gain: 0.35 })
+    if (b.deck.damage.filter((d) => d.kind).length < broken) audio.play('confirm', { gain: 0.35 })
     if (b.shots.length || b.breaks.length) {
       b.shots = b.shots.filter((s) => s.from !== 'p' && s.to !== 'p')
       fleetSounds(b)
       b.shots.length = b.breaks.length = 0
     }
     if (!wasPaused && b.paused && !outcome(b)) {
-      if (b.intrusion === 'alert') audio.play('alert')
+      if (b.intrusion === 'alert') audio.play('boarding', { vary: 0 })
       render()
     }
     consoleView.update(now)
