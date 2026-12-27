@@ -33,12 +33,13 @@ export const reactions: Record<number, { hurt: string; proud: string; fallen: st
 const first = (options: [boolean, Notice][], said: Set<string>) => options.find(([now, [id]]) => now && !said.has(id))?.[1]
 
 export function shipNotice(b: Battle, id: string, said: Set<string>): Notice | undefined {
-  const learning = id === 'tale-ambush'
+  const founding = id.startsWith('founding-')
+  const learning = id === 'tale-ambush' || id === 'founding-1'
   const heavy = b.enemies.some((e) => e.hp > 0 && e.big && e.to === 'p' && !e.captured)
   const enemy = b.enemies[b.index]
   return first([
     [learning && heavy && !b.dodging, ['heavy', Brack, 'Big one coming. Hit Dodge.']],
-    [!learning && heavy && !b.dodging, ['heavy', Ax4, 'Heavy salvo. I recommend being elsewhere.']],
+    [!learning && heavy && !b.dodging, ['heavy', founding ? Sira : Ax4, 'Heavy salvo. I recommend being elsewhere.']],
     [!!b.flee && !b.elapsed, ['hold', Sira, id === 'tale-ram' ? 'Can’t kill it. Just keep us in one piece.' : 'Can’t kill it. Keep us alive till the pulsar.']],
     [b.aim?.kind === 'guard' && !b.aim.cover && b.enemies.some((e) => e.hp > 0 && e.big && e.to === 'w'), ['cover', Sira, 'Big one’s going at them. Hit Cover, or stop it.']],
     [b.aim?.kind === 'take' && !b.elapsed, ['gentle', Brack, 'Weapons, shields, reactor. Stop all three, and mind the paint.']],
@@ -48,9 +49,9 @@ export function shipNotice(b: Battle, id: string, said: Set<string>): Notice | u
     [b.deck.damage[0].kind === 'Fire' && !b.deck.teams.includes(0), ['guns', munoz, 'Guns are on fire. Click Weapons on our ship.']],
     [b.deck.damage.some((d, i) => d.kind && !b.deck.teams.includes(i)), ['crew', munoz, 'Something’s broken. Click it, and I’ll send somebody.']],
     [b.news?.kind === 'won', ['won' + b.news?.foe, Sira, b.news?.who + ' got theirs. They’re free.']],
-    [b.news?.kind === 'lost', ['lost' + b.news?.who, Teller, b.news?.who + ' is out. Lifeboats away.']],
+    [b.news?.kind === 'lost', ['lost' + b.news?.who, id === 'founding-1' ? Brack : Teller, b.news?.who + ' is out. Lifeboats away.']],
     [b.event.startsWith('Heavy salvo went wide'), ['wide', Sira, 'Missed. You’re welcome.']],
-    [!b.flee && b.event.endsWith('working again.'), ['mended', Juno, 'They’ve fixed it. Break it again.']],
+    [!b.flee && b.event.endsWith('working again.'), ['mended', founding ? Sira : Juno, 'They’ve fixed it. Break it again.']],
   ], said)
 }
 

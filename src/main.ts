@@ -183,7 +183,7 @@ import { gauge, missionAt, worlds } from './starmap.ts'
 import { arriveNow, carryOn, depart, fitPart, goal, isHere, jobPlace, mend, pay, putIn, refuel, slip, stayPut, stock, tow, wear, type Flight } from './voyage.ts'
 import { stops, strike } from './stops.ts'
 import { briefs, hearOut, ringing, takeCall } from './briefs.ts'
-import { yardIntro, yardLaunch } from './yardIntro.ts'
+import { yardIntro, yardLaunch, gristReturns, yearsAboard } from './yardIntro.ts'
 import { newFounding, foundingPage, launch as launchFounding, settleFounding, dockOrder } from './founding.ts'
 import { expiring, jobs, ambush, assign, canGo, comeHome, decide as settleBox, decks, fight, jobById, land, mood, newTale, party, pickTeam, plans as councilPlans, read as readComic, sail, sideJob, signOn, swap, taleKey, unread } from './tale.ts'
 import { talkers } from './mess.ts'
@@ -192,7 +192,7 @@ import * as view from './view.ts'
 import * as audio from './audio.ts'
 import { alone, comicBed, deckBed, shipDanger, squadDanger, type BedName } from './soundscape.ts'
 import { boards, chapters as acts, comics, friends as wingmates, last as newest } from './missions.ts'
-import { casting, drawnFace, framing, portrait as likeness, captionPage, speechPage, illustratedPage, talkPage, thirtyTwo, firstCoyotes, wordsOf, type Beat, type Who } from './pages.ts'
+import { casting, drawnFace, framing, portrait as likeness, captionPage, speechPage, illustratedPage, talkPage, mothAboard, firstCoyotes, warHistory, wordsOf, type Beat, type Who } from './pages.ts'
 import { paintPrologueCanvas, prologueArt, prologueAudioCues, samplePrologue, type PrologueArtId, type PrologueSample } from './prologue.ts'
 import { sequence, tileX, tileZ, trail } from './playback.ts'
 import { rigId } from './opposition.ts'
@@ -765,7 +765,7 @@ function prologueScreen() {
 }
 function playPrologue(done: () => void) {
   loadPrologueArt()
-  warm(['recruits', 'directorate', 'synths', 'krell', 'fire', 'rollcall'])
+  warm(['cell', 'hand1', 'hand2', 'hand3', 'hand4'])
   audio.preloadVoices([0, 1, 10])
   prologue = { done, elapsed: 0, asked: 0, paused: false, sounded: new Set() }
   stage = 'prologue'
@@ -1020,13 +1020,20 @@ function redraw() {
   if (g.tale) {
     if (g.tale.founding) {
       const t = g.tale
-      if (g.tale.founding.stage === 1 && !g.tale.founding.failed && !t.heard.includes('yard-launch')) {
-        return playComic(yardLaunch, () => {
-          readComic(t, 'yard-launch')
-          save()
-          render()
-        }, 'Review Running on Fumes')
+      const { stage: job, failed } = g.tale.founding
+      const finishScene = (key: string) => {
+        readComic(t, key)
+        save()
+        render()
       }
+      if (!failed && job === 1 && !t.heard.includes('yard-launch'))
+        return playComic(yardLaunch, () => finishScene('yard-launch'), 'Review Running on Fumes')
+      if (!failed && job === 4 && !t.heard.includes('yard-grist'))
+        return playComic(gristReturns, () => finishScene('yard-grist'), 'Choose a contract')
+      if (job === 5 && !t.heard.includes('yard-juno'))
+        return playComic(yearsAboard, () => finishScene('yard-juno'), 'Answer the signal')
+      if (job === 5 && !t.heard.includes('yard-moth'))
+        return playPrologue(() => playComic(mothAboard, () => finishScene('yard-moth'), 'Read the offer'))
       view.bridge()
       ui.innerHTML = foundingPage(g, art) + (panel ? `<div class="scrim over"><section class="panel">${modal()}</section></div>` : '')
       return
@@ -2757,7 +2764,7 @@ function command(id: string) {
         difficulty = modes[i]
         return playComic(yardIntro, begin, 'Review the job')
       case 'watchMoth':
-        return playPrologue(() => playComic(thirtyTwo, backToTitle, 'Back to title'))
+        return playPrologue(() => playComic(mothAboard, backToTitle, 'Back to title'))
       case 'watchIntro':
         panel = ''
         return watchOpening()
@@ -2855,7 +2862,8 @@ function command(id: string) {
         feedback('Added to the flight log')
       if (cmd === 'origins' && (specialPage() === 'quarters-0' || roomOf(specialPage()) === 8)) {
         const previous = screen
-        return playComic(firstCoyotes, () => { screen = previous; render() }, previous === 'quarters-0' ? 'Back to your bunk' : 'Back to your cabin')
+        const past = g.tale.heard.includes('vance') || g.tale.mission > 2
+        return playComic([...warHistory, ...(past ? firstCoyotes : yardIntro)], () => { screen = previous; render() }, previous === 'quarters-0' ? 'Back to your bunk' : 'Back to your cabin')
       }
       if (cmd === 'draughts' && screen === 'draughts' && playDraughts(g, arg)) {
         screen = 'quarters'
@@ -3234,7 +3242,7 @@ let last = performance.now()
 // What you'd hear if everybody shut up for a minute.
 function surroundings(): BedName | '' {
   // The film and the opening comic have the music to themselves.
-  if (stage === 'prologue' || comic?.beats === thirtyTwo) return ''
+  if (stage === 'prologue' || comic?.beats === mothAboard) return ''
   if (comic) {
     const beat = comic.beats[chapter]
     return comicBed('caption' in beat ? beat.picture : 'panels' in beat ? beat.panels[beat.shown].art : beat.illustration)

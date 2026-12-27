@@ -21,7 +21,8 @@ const always = [Sira, AX4, Ossa, Psalm, Juno]
 
 export function whereabouts(g: Campaign): Record<number, Room> {
   const t = g.tale!
-  const all = [...new Set([...boarders(t), ...always, ...(t.pact === 'lent' ? [Grist] : [])])].sort((a, b) => a - b)
+  const hands = !t.founding || t.founding.stage === 5 ? always : t.founding.stage ? [Sira] : []
+  const all = [...new Set([...boarders(t), ...hands, ...(t.pact === 'lent' ? [Grist] : [])])].sort((a, b) => a - b)
   const gone = (i: number): Room | undefined =>
     t.lost.includes(i) ? 'lost' : i === t.watch?.prisoner ? 'taken' : i === Grist && !boarders(t).includes(Grist) ? 'lent' : undefined
   // Whoever's got something to say has got up to say it, even with a drip in.

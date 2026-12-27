@@ -39,3 +39,25 @@ export const yardLaunch: Beat[] = [
     '“Enjoy it, Captain. We’ve got fuel for one run.”',
   ] },
 ]
+
+// Hask gets to return the favour on the derelict.
+export const gristReturns: Beat[] = [
+  { picture: 'yard-grist', lowLines: 2, caption: [
+    'Grist had a new gunner’s frame. Hask knew the voice.',
+    '“I told you to keep the weight off that leg.”',
+    '“I did. Now give me the cell. You’re coming home.”',
+  ] },
+]
+
+export const yearsAboard: Beat[] = [
+  { picture: 'first-crew', lowLines: 2, caption: [
+    'Dutch took the seventh bunk. We spent the next six years fitting more.',
+    'We ran freight through blockades. Some passengers stayed to work the next run.',
+    'The navies called us Coyotes. We painted it on the door.',
+  ] },
+  { picture: 'yard-juno', lowLines: 2, caption: [
+    'The Shattered Reach · Six years after Virilon Beta',
+    'Thirty-one aboard. Juno, our signals officer, was first to hear it.',
+    '“Raider down, Captain. One life sign.”',
+  ] },
+]

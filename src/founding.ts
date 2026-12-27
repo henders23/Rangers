@@ -1,7 +1,7 @@
 import { engage, hullLeft, installBattery, type Battle } from './battle.ts'
 import { maxHull, type Campaign, type Mission } from './campaign.ts'
 import { join } from './wing.ts'
-import { dispatchWatch, type Mode } from './watch.ts'
+import { ink, dispatchWatch, type Mode } from './watch.ts'
 import { boarders, newTale, signOn, type Founding } from './tale.ts'
 import { strike, updateSight, type Tactical } from './tactics.ts'
 import { equip, kit, profiles, settleSquad } from './roster.ts'
@@ -41,9 +41,9 @@ const jobs: Job[] = [
     reward: 0, receipt: 'Kestrel 9 is flying. Sira takes the helm and Munoz signs on as engineer. +2 fuel.',
   },
   {
-    title: 'Running on Fumes', location: 'Refuelling lane', picture: 'kestrel-above',
+    title: 'Running on Fumes', location: 'Refuelling lane', picture: 'yard-launch',
     why: 'Sira has enough fuel for one run. A raider is holding the filling station to ransom. The dockmaster will pay us to break through.',
-    goal: 'Reach the station or destroy the raider. Our shields are down. Target its engines to get clear faster.',
+    goal: 'Reach the station or destroy the raider. Our shields are down. Target its reactor to get clear faster.',
     reward: 250, receipt: 'The station fills the tank and patches the hull. Munoz salvages two parts. The dockmaster pays 250 CR.',
   },
   {
@@ -54,7 +54,7 @@ const jobs: Job[] = [
   },
   {
     title: 'Spare Parts', location: 'Derelict hauler', picture: 'scene-frigate', deck: 'haul',
-    why: 'Our shield generator needs a power cell. A distress call from a wreck leads to Grist, the Synth medic that saved Hask. Grist has a cell and wants a berth as our gunner.',
+    why: 'Our shield generator needs a power cell. A distress call from a wreck leads to Grist, the Synth medic that saved Hask. The Synths rebuilt the medic as a gunner. Hask wants to bring Grist home with the cell.',
     goal: 'Recover the power cell at the gold marker and carry it back to the airlock. Avoid the live conduits.',
     reward: 0, receipt: 'Grist joins the squad. Munoz brings two shield cells online and recovers one spare part.',
   },
@@ -65,7 +65,7 @@ const jobs: Job[] = [
     reward: 350, receipt: 'The freighter docks safely. Dutch signs on. +350 CR.',
   },
   {
-    title: 'Loose Charges', location: 'Magazine', picture: 'scrap', deck: 'powder', contract: 'charges',
+    title: 'Loose Charges', location: 'Magazine', picture: 'crew-dutch', deck: 'powder', contract: 'charges',
     why: 'Dutch needs help getting stolen explosives back before the thieves can sell them. She offers to outfit Hask as part of the deal.',
     goal: 'Bring the explosives back to the airlock. Expect armed guards and reinforcements.',
     reward: 250, receipt: 'Dutch signs on and fits a smart sight to Hask’s rifle. +250 CR.',
@@ -132,7 +132,11 @@ export function settleFounding(g: Campaign, index: number, won: boolean, tactica
     g.hull = maxHull(g)
     f.scrap += 2
   }
-  if (index === 3) f.scrap++
+  if (index === 0) ink(g, 'yard-launch', 'Somewhere to Sleep', j.receipt)
+  if (index === 3) {
+    f.scrap++
+    ink(g, 'yard-grist', 'A familiar voice', 'Grist saved Hask at Virilon Beta. Today Hask brought Grist back from a wreck.')
+  }
   if (j.contract) {
     f.contract = j.contract
     if (battle) g.hull = Math.max(60, hullLeft(battle))
@@ -144,6 +148,16 @@ export function settleFounding(g: Campaign, index: number, won: boolean, tactica
   if (f.stage === 3) g.roster.slots.push(2)
   if (f.stage === 4) t.fourth = 3
   g.log.unshift('Day ' + g.day + '  /  ' + j.receipt)
+  if (j.contract) {
+    ink(g, 'crew-dutch', j.title, j.receipt)
+    // The original twelve missions take place six years after the scrapyard.
+    // Advance the calendar once at settlement. Film skips and replays are read-only.
+    g.day += 6 * 365
+    ink(g, 'yard-juno', 'Six years on', 'Seven hands grew to thirty-one on the freight runs. Juno heard a distress call in the Shattered Reach.')
+    g.day += 2
+    ink(g, 'hand4', 'The last empty bunk', 'Hask disarmed a stranded raider. Teller patched him up. Moth took the bunk.')
+    g.log.unshift('Day ' + g.day + '  /  Six years on. We picked up Moth in the Shattered Reach.')
+  }
 }
 
 const builds = [
@@ -157,6 +171,9 @@ export function dockOrder(g: Campaign, arg: string) {
     f.care = arg
     if (arg === 'patients') equip(g, 2, 1, 'gear', 0)
     else g.credits += 150
+    ink(g, 'room-ward', 'The Surgeon', arg === 'patients'
+      ? 'Teller opened sickbay. We took the families instead of the freight. The ward sent plating for her coat.'
+      : 'Teller opened sickbay. We took the freight for 150 CR. The families waited for the next shuttle.')
     g.log.unshift(arg === 'patients' ? 'We gave the evacuees our cargo space. Teller received plating from the ward.' : 'We carried the freight for 150 CR. The evacuees waited for a shuttle.')
   }
   if (f.stage < 2) return
@@ -171,7 +188,7 @@ export function dockOrder(g: Campaign, arg: string) {
   if (arg.startsWith('plate-')) equip(g, Number(arg.slice(6)), 1)
   if (arg === 'call' && f.stage === 5) {
     g.credits += 50 * f.scrap
-    g.log.unshift('Juno found a salvage listing on the public board. Moth joined the boarding team. Sold spare parts for ' + 50 * f.scrap + ' CR.')
+    g.log.unshift('Juno found an unsigned contract on the public board. Sold spare parts for ' + 50 * f.scrap + ' CR.')
     delete t.founding
   }
 }
@@ -197,23 +214,25 @@ export function foundingPage(g: Campaign, art: (key: string) => string) {
   }).join('')
   const decision = n === 3 && !f.care ? `<article><h3>One hold left</h3><p>Teller has stabilised the patient. The families still on the dock can wait for the next shuttle, or we can leave our paying freight behind and take them now.</p>
     ${button('fit:patients','Take the families · Plating for Teller')}${button('fit:cargo','Carry freight · 150 CR')}</article>` : ''
-  const call = n === 5 ? `<article><h3>An unsigned contract</h3><p>Word of the job reaches the docks. Moth, a captured raider, takes Brack’s offer of a bunk and a place on the boarding team. Juno spots an unsigned offer on the public board. Someone wants a crew to search a dead convoy in the Shattered Reach.</p>
-    <p>With the new hands, all 32 bunks are full. Finish fitting out now. The yard will buy your remaining salvage for 50 CR each.</p>
+  const call = n === 5 ? `<article><h3>An unsigned contract</h3><p>Six years of freight runs brought us from seven hands to thirty-one. Moth, the raider Hask disarmed, took the last bunk. Now Juno has found an unsigned listing for a dead convoy in the Shattered Reach.</p>
+    <p>The buyer will pay 1,000 CR for a sealed black box. Finish fitting out first. The local dock buys spare salvage for 50 CR each.</p>
     <button class="lead" data-act="fit:call">Sell spares for ${50*f.scrap} CR and read the listing →</button></article>` : ''
   const last = jobs.find(j => j.contract === f.contract && !!j.contract) ?? jobs[n - 1]
   return `<main class="aboard station"><div class="dispatch founders">
     <header><h1>The First Coyotes</h1><b>Day ${g.day} · ${g.credits} CR · ${f.scrap} salvage</b>${button('settings','Settings')}</header>
     <div class="sheets"><div class="spreadDesk"><section>
-      <img class="yard" src="${art((n === 5 ? 'bridge' : jobs[n]?.picture) ?? 'bridge')}" alt="">
+      <img class="yard" src="${art((n === 5 ? 'yard-juno' : n === 4 ? 'crew-dutch' : jobs[n]?.picture) ?? 'bridge')}" alt="">
       <h2>${n === 5 ? 'Ready for the Reach' : 'Job ' + (n+1) + ' of 5' + (n === 4 ? ' · An honest living · Choose one' : '')}</h2>
-      ${last ? '<p><b>Last job</b> · ' + last.receipt + '</p>' : ''}
+      ${last ? '<p><b>' + (n === 5 ? 'Six years ago' : 'Last job') + '</b> · ' + last.receipt + '</p>' : ''}
+      ${n === 4 ? '<p>Dutch, a demolition specialist, has three leads. Pick one. She’ll sign on after the job.</p>' : ''}
       ${f.failed ? '<p><b>Job unfinished</b> · Your crew and supplies are safe. Try again.</p>' : ''}
       ${decision}${choices}${call}
     </section><aside>
-      <h2>Kestrel 9 · ${n ? 'Under way' : 'Impounded'}</h2>
+      <h2>Kestrel 9 · ${n === 0 ? 'Clamped in the yard' : n === 2 || n === 3 ? 'At the station' : 'Under way'}</h2>
       <article><b>Hull ${g.hull}/${maxHull(g)} · Fuel ${t.fuel}/${tank}</b>
       <p>Shields ${n >= 4 ? 2 + g.level.shield : 'offline'} · Sickbay ${n >= 3 ? 'open' : 'empty'}</p>
-      ${n ? '<p>Sira · Pilot &nbsp; / &nbsp; Munoz · Engineer</p>' : ''}</article>
+      ${n ? '<p>Sira · Pilot &nbsp; / &nbsp; Munoz · Engineer</p>' : ''}
+      ${n === 5 ? '<p>Juno · Signals &nbsp; / &nbsp; 32 aboard</p>' : ''}</article>
       <h2>Boarding team</h2><article class="foundersCrew">${crew}</article>
       ${buying ? '<h2>Workshop</h2><article>' + buildsList + '</article>' : ''}
     </aside></div></div></div></main>`

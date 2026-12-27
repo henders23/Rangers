@@ -31,21 +31,21 @@ Allow roughly one minute before the job. Preserve manual advance, pause and skip
 | The Surgeon | Teller stays for a patient. Show who gets a berth and the freight payment at stake. | Other crew’s personal histories |
 | Spare Parts | Recognise Grist by its voice. Echo the aid-station spark and let Hask insist on bringing Grist home. Avoid replaying the whole rescue. | Vance’s fate and the source of the war |
 | Paid contract | Introduce Dutch through her work. Let her explain what each job pays and where it leaves the ship. | An automatic claim that 32 people now live aboard |
-| Return from the contract | Let Juno intercept a distress signal. Reuse the crash, Hask’s shot and Teller’s treatment from the old Moth film here. Give the prisoner a choice scene in the brig. | The original full-company roll call. Branch dialogue must reflect Moth’s actual status. |
+| Return from the contract | Dutch takes bunk seven. Six years of freight runs bring the crew to 31. Juno picks up the raider’s distress call. Hask shoots Moth, Teller treats him and Moth accepts Brack’s offer of bunk 32. | The original full-company roll call. Branch dialogue must reflect Moth’s actual status. |
 | The Dead-Zone Contract | Juno finds an unsigned listing on the public board offering 1,000 CR for a sealed recorder. The player has just learned what those credits buy. | Who caused the wreck |
 | Redline-9 | A distress beacon reaches the ship directly. Let Brack recognise the code. Reuse the Virilon Beta flashback about Vance saving him and recording him as dead. | Later answers on the slate |
 
 **Skarn first appears in the Mission 4 briefing, after the Ridge.** Mission 3 comes from Vance’s recording. On the return, Hask offers a contact who trades in quiet berths. Brack opens with “Hask says you know a quiet port.” Skarn replies “Skarn here. Open the slate at Halfway. Privacy costs extra.” Label him “Skarn, Krell broker”. His first favour earns trust. Keep him distinct from the unnamed black-box buyer. Until this call, withhold his name, face, file, and the suggestion that he arranged the listing.
 
-Keep the old origin accessible from Brack’s bunk as a memory consistent with the current run. Grist saved Hask before the yard and joins the ship later. Sira and Munoz are prospective partners until launch. Dutch uses she/her. A crew portrait or a voice on the radio does not imply the person has joined.
+Brack’s bunk pairs the faction history with the yard intro until the Redline-9 encounter. The longer account of Vance’s rescue becomes available afterwards. Grist saved Hask before the yard and joins the ship later. Sira and Munoz are prospective partners until launch. Dutch uses she/her. A crew portrait or a voice on the radio does not imply the person has joined.
 
 ## Production handoff
 
-- **Art integrated.** The five `public/comic/yard-*.webp` illustrations are in the web and standalone builds. Keep both gold markers, the drones and the salvage ticket visible when adjusting the dialogue layout.
+- **Art integrated.** The seven `public/comic/yard-*.webp` illustrations include the Grist reunion and Juno’s first signal. Both builds use the same files. Keep both gold markers, the drones and the salvage ticket visible when adjusting the dialogue layout.
 - **Sound.** Start with distant shelling and Hask’s breathing. Match the spark at the aid station to the cutting arc in the yard. Add two radio clicks and a failed relay. Reserve the engine ignition for victory. Duck ambience under speech. Stop pending cues on pause, skip, replay and return to title. No new score is needed for the first cut.
 - **Controls.** Keep Next, Back, Pause/Auto and Skip visible and keyboard accessible. Support reduced motion with still panels. End a skip on the same job sheet as normal completion. A double click must never launch combat or award anything twice.
 - **Save boundary.** New Campaign → confirmation if needed → difficulty → intro → first job. Commit the new save once at the first job. Closing during the film leaves the previous slot intact. Continue resumes the saved step. Watch intro and `/?intro` return to title without touching either slot. Give the old film a separate replay entry after Moth’s encounter.
-- **Implementation seam.** Maintain the six beats and the launch insert in `src/yardIntro.ts`. Reuse `Beat`, `playComic` and the existing caption helpers. Keep the crash film in `src/prologue.ts`. The integrator owns `watchMode`, `watchOpening`, `begin` and the replay wiring in `src/main.ts`. Test actual playback and skip callbacks, plus asset availability in standalone mode.
+- **Implementation seam.** Maintain the six opening beats, launch, Grist reunion and six-year transition in `src/yardIntro.ts`. Reuse `Beat`, `playComic` and the existing caption helpers. Keep the crash film in `src/prologue.ts`. The integrator owns `watchMode`, `watchOpening`, `begin` and the replay wiring in `src/main.ts`. Test actual playback and skip callbacks, plus asset availability in standalone mode.
 
 ## Sign-off
 

@@ -1,3 +1,5 @@
+import { whereabouts } from '../src/below.ts'
+import { shipNotice } from '../src/notices.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { newFounding, launch, settleFounding, dockOrder, foundingPage } from '../src/founding.ts'
@@ -69,4 +71,30 @@ test('older campaigns stay on their original route and still require full squads
   assert.equal(g.tale!.founding,undefined)
   g.roster.slots.pop()
   assert.equal(decodeCheckpoint(JSON.stringify(g)),undefined)
+})
+
+test('the company grows only after the contract and the calendar advances once', () => {
+  let g = newFounding(23, 'Story')
+  assert.deepEqual(Object.keys(whereabouts(g)), ['0','1'])
+  g = win(g,0)
+  assert.deepEqual(Object.keys(whereabouts(g)), ['0','1','4'])
+  const b = launch(g,1)!.battle!
+  b.elapsed = 1
+  b.event = 'Engines working again.'
+  assert.equal(shipNotice(b,'founding-1',new Set())?.[1],4)
+  g = win(win(g,1),2)
+  dockOrder(g,'patients')
+  g = win(g,3)
+  assert.ok(!Object.hasOwn(whereabouts(g),9))
+  const before = g.day
+  settleFounding(g,4,false)
+  assert.equal(g.day,before)
+  g = win(g,4)
+  assert.equal(g.day,before + 1 + 6*365 + 2)
+  assert.ok(Object.hasOwn(whereabouts(g),9))
+  const history = g.tale!.watch!.pages.map(p=>p.picture)
+  assert.deepEqual(history,['yard-launch','room-ward','yard-grist','crew-dutch','yard-juno','hand4'])
+  settleFounding(g,4,true)
+  assert.equal(g.day,before + 1 + 6*365 + 2)
+  assert.doesNotMatch(foundingPage(g,String),/Skarn|Vance/)
 })

@@ -94,7 +94,7 @@ export const lockers: Record<number, Locker> = {
     keep: ['A distress flimsy', 'Folded very small. It’s a receipt. Leave it.', 'There are two in there now. The second one says “thank you”. <b>+2 health and +1 move.</b>'],
   },
   [Hask]: {
-    past: 'Knelt at Palisade, and ran. Shoots for whoever’s behind the wall.',
+    past: 'Ran from Palisade. At Virilon Beta, Brack gave him his rifle back. Hask followed him west.',
     greeting: 'You may look. Please put things back where they were.',
     quips: {
       1: 'It is heavy. So was the last one, and I was glad of it.', 2: 'It has told me where to aim. I have told it to be quiet.',
@@ -116,7 +116,7 @@ export const lockers: Record<number, Locker> = {
       'It’s open now. There’s a list in the lid of everything he’d run out of. <b>+1 move, and one more field dressing for the party.</b>'],
   },
   [Grist]: {
-    past: 'A medic’s mind, bolted into a siege frame when they ran short of gunners. Still counts the wounded.',
+    past: 'Saved Hask at Virilon Beta. They put its medic’s mind in a siege frame. Hask brought it home.',
     greeting: 'Hello, Captain. Are you hurt? You can just visit. That is allowed.',
     quips: {
       1: 'Thank you. I have painted a small cross on it.', 2: 'It counts targets. I have asked if it can count patients.',

@@ -198,10 +198,10 @@ export const talks: Record<number, Gap> = {
         ],
       }),
       [Moth]: () => ({
-        lines: [[Moth, 'Captain? When this is over, am I still a prisoner?'], [Teller, 'You’ve been on the washing-up rota for months.'], [Moth, 'I know. But nobody ever actually said.']],
+        lines: [[Moth, 'Captain? When the fighting stops, do I lose my bunk?'], [Teller, 'You’re on the washing-up rota, same as me.'], [Moth, 'I know. I never asked how long the offer was good for.']],
         replies: [
-          { say: 'You can leave whenever you like.', back: [[Moth, 'Oh. Can I stay whenever I like?'], [Teller, 'That’s what the chair’s for.']] },
-          { say: 'Yes. For life.', back: [[Moth, 'Brilliant!']] },
+          { say: 'You’ve been free to leave since that first port.', back: [[Moth, 'Oh. Can I stay whenever I like?'], [Teller, 'That’s what the chair’s for.']] },
+          { say: 'That bunk’s yours for life.', back: [[Moth, 'Brilliant!']] },
         ],
       }),
       [Hask]: () => ({

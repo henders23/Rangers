@@ -27,13 +27,13 @@ export const briefs: Record<number, Brief> = {
   1: {
     who: 'Public contract board', signalArt: 'dead-convoy', asks: 'The Shattered Reach. Recover the convoy’s black box. Deliver unopened.', back: 'A thousand credits. Who posted it?',
     world: 'reach', job: 'Recover the convoy’s black box', where: 'The Shattered Reach', pays: '1,000 CR',
-    why: 'The broker pays in full only if the box stays sealed.',
+    why: 'Full pay means keeping the box sealed. The buyer’s anonymous.',
     tags: [label(826, 738, 104, 'Juno'), label(1450, 738, 116, 'Dutch')],
   },
   2: {
     who: 'Distress beacon', signalArt: 'beacon', asks: 'Redline-9. Survivors aboard. Directorate rescue code follows. Repeat.', back: 'I know that code. We used it in my unit.',
     world: 'redline', job: 'Find who’s calling', where: 'Redline-9', pays: 'Nothing',
-    why: 'Brack knows that code. His old crew might still be alive.',
+    why: 'That code belonged to the man who saved Brack at Virilon.',
   },
   3: {
     who: 'Commander Vance, recorded', asks: 'Start at Listening Post 40, on the Ridge. After that, you’ll believe me.', back: 'That’s all there is?',

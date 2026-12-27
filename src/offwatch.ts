@@ -48,7 +48,7 @@ const strips: Record<string, { title: string; art: string; alt: [string, string,
     art: 'four-seconds',
     alt: [
       'Under a sickbay lamp, Teller wraps a dressing around Hask’s arm.',
-      'Teller glances up, a roll of gauze in his hand.',
+      'Teller glances up, a roll of gauze in her hand.',
       'Hask looks down at the fresh bandage with the slightest smile.',
     ],
   },

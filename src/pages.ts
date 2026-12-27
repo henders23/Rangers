@@ -42,8 +42,8 @@ export const newestHand: Panel[] = [
     box: [20, 460, 623, 417],
     speech: [
       { at: [172, 470], width: 262, text: 'We’re in port in two days. You can get off there. Or there’s a bunk.', tail: [[390, 520], [390, 548], [426, 542]] },
-      { at: [212, 652], width: 146, text: 'What does it pay?', tail: [[226, 670], [226, 698], [176, 640]] },
-      { at: [500, 472], width: 136, text: 'It doesn’t.', tail: [[545, 510], [575, 510], [510, 566]] },
+      { at: [212, 652], width: 146, text: 'I’ll take it. What’s it pay?', tail: [[226, 670], [226, 698], [176, 640]] },
+      { at: [500, 472], width: 136, text: 'A share.', tail: [[545, 510], [575, 510], [510, 566]] },
     ],
   },
   {
@@ -51,8 +51,8 @@ export const newestHand: Panel[] = [
     alt: sceneAlt('hand4'),
     box: [663, 460, 917, 417],
     speech: [
-      { at: [683, 480], width: 320, text: 'Brack! We’ve got a job.', kind: 'wire' },
-      { at: [800, 780], width: 370, text: 'That makes thirty-two of us. Somebody find him a hat.', tail: [[1090, 800], [1130, 815], [1200, 692]] },
+      { at: [683, 480], width: 320, text: 'Brack! A job on the public board.', kind: 'wire' },
+      { at: [800, 780], width: 370, text: 'He’s staying. That makes thirty-two. Find him a hat.', tail: [[1090, 800], [1130, 815], [1200, 692]] },
     ],
   },
 ]
@@ -163,7 +163,7 @@ export const together = (panels: Panel[]): Beat => ({ panels, shown: panels.leng
 export const wordsOf = (b: Beat) =>
   'cast' in b ? b.lines.map((l) => l[1]) : 'caption' in b ? b.caption : (b.all ? b.panels : [b.panels[b.shown]]).flatMap((p) => p.speech.map((s) => s.text))
 
-// Brack tells Moth. The copy in his bunk plays without starting a campaign.
+// Brack’s full account, available from his bunk after the rescue at Redline-9.
 // Nobody gave them the ship. Vance had signed the order to scrap her, and finds out in Mission 2 that it didn't take.
 export const firstCoyotes: Beat[] = [
   { picture: 'fire', lowLines: 2, caption: [
@@ -186,16 +186,16 @@ export const firstCoyotes: Beat[] = [
     'Hask had about an hour left, and I’m no medic.',
     'I found a broken Synth medic in a wrecked aid station.',
     'I fixed what I could reach. “I am Grist. Put the wounded one down here.”',
-    'Hask lived. Grist stayed behind to tend the wounded.',
+    'Hask lived. Grist stayed with the wounded. I gave Hask his rifle back.',
   ] },
   { picture: 'breakers', lowLines: 1, caption: [
     'Hask and I needed a ship. Nobody was going to give us one.',
-    'Kestrel 9 was in the scrapyard. Condemned. They were cutting her up on Monday.',
-    'Sunday night, Sira and Munoz helped us fly her out.',
+    'We bought Kestrel 9 in the scrapyard. Condemned. Due for cutting at dawn.',
+    'We got both relays working. Sira and Munoz flew her out for two bunks.',
   ] },
   { picture: 'first-crew', lowLines: 2, caption: [
-    'We found Grist again on a wreck. Three deserters, one from each side.',
-    'We hauled freight, ran blockades and answered whoever called.',
+    'Teller came aboard at the station. We found Grist again on a wreck.',
+    'Dutch was seventh. Six years of blockade runs filled another 24 bunks.',
     'The navies called us Coyotes. They meant it as an insult.',
     'We painted it on the door.',
   ] },
@@ -206,8 +206,8 @@ const meet = (n: number, who: string, name: string, line: string, y = 735) => {
   const x = 20 + n * 316
   return focus('50% 0%', pane(who, name + '.', [x, 473, 296, 404], label(x + 12, y, 24 + name.length * 15, name), note(x + 12, y + 44, 266, line)))
 }
-// The opening: the war, how the ship came to be, the crew, then the job. Each side gets one turn at East Dock.
-export const thirtyTwo: Beat[] = [
+// The long version is available on replay. The live handoff starts in the brig.
+export const warHistory: Beat[] = [
   { picture: 'recruits', caption: ['They told us the war would be over in three months.', 'That was twenty years ago.'] },
   { picture: 'directorate', faction: true, lowLines: 1, caption: [
     'The Directorate',
@@ -225,11 +225,12 @@ export const thirtyTwo: Beat[] = [
     'Their parents died for East Dock. Now their children are taking it back.',
     'Twenty years. All three sides spent. Nobody’s winning.',
   ] },
-  ...firstCoyotes,
+]
+export const mothAboard: Beat[] = [
   together([
     focus('50% 12%', pane('cell', 'Moth sits handcuffed on a bunk. Brack leans in the doorway with a mug.', [20, 23, 1560, 430],
       note(40, 43, 330, 'Kestrel 9. The brig. Now.'),
-      say(700, 45, 340, 'And that’s how we started. Any questions?', [1150, 130]),
+      say(700, 45, 340, 'Teller says you’ll keep the arm. Any questions?', [1150, 130]),
       label(40, 398, 250, 'Moth, our prisoner'),
       say(480, 190, 300, 'Are you going to shoot me?', [345, 215]),
       say(760, 300, 400, 'Hask’s already done that. Come and meet the others.', [1150, 170]))),
@@ -241,6 +242,7 @@ export const thirtyTwo: Beat[] = [
   ]),
   together(newestHand),
 ]
+export const thirtyTwo: Beat[] = [...warHistory, ...firstCoyotes, ...mothAboard]
 
 export const u = (n: number) => `calc(var(--u) * ${n})`
 // A tail as a letterer would ink it: narrow where it leaves the balloon, bent a little, and stopping short of the mouth.
