@@ -712,7 +712,7 @@ function titleScreen() {
     ${tale ? btn('coyotes', '<span>Continue<small>' + (tale.tale?.founding ? 'The First Coyotes' : acts[tale.tale?.mission ?? 1].title) + ' · Day ' + tale.day + '</small></span>', 'lead') : ''}
     ${second ? btn('resumeSecond', 'Second watch · Continue · Day ' + second.day) : finished(tale) ? btn('second', 'New Game Plus') : ''}
     ${tale ? btn('coyotesNew', 'Start new campaign') : btn('coyotes', '<span>Start new<br>campaign</span>', 'lead')}
-    ${btn('training', '<span>Training' + (tale || (prefs.ship && prefs.squad) ? '' : '<small>Learn to fight, on foot and in the ship</small>') + '</span>')}
+    ${btn('training', '<span>Training' + (tale || (prefs.ship && prefs.squad) ? '' : '<small>Ship and squad combat</small>') + '</span>')}
     ${btn('watchIntro', 'Watch intro')}
     ${tale && !tale.tale?.founding ? btn('watchMoth', 'Moth’s capture') : ''}
     ${btn('settings', 'Settings')}
