@@ -95,7 +95,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
   const enemyScars = b?.enemies.map((): Scar[] => [])
   if (control) {
     game.classList.add('campaign')
-    game.insertAdjacentHTML('beforeend', '<div id="orders"></div>')
+    el('pause').insertAdjacentHTML('beforebegin', '<div id="orders"></div>')
     el('orders').onclick = (e) => {
       const node = (e.target as Element).closest<HTMLButtonElement>('[data-act]')
       if (node && !node.disabled && !closing) control.command(node.dataset.act!)
@@ -116,7 +116,8 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
       [342, 146],
       [503, 304],
       [125, 402],
-      [289, 490],
+      // High enough that what's written under it clears the bar above the guns.
+      [289, 460],
     ],
     [
       [882, 54],
@@ -416,7 +417,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
       )
     })
     set(el('pause'), icon(d.paused ? 'play' : 'pause') + (d.paused ? (d.started ? 'Resume' : 'Engage') : 'Pause'))
-    el('pause').dataset.tip = hint('Tactical pause · Space', 'Stop time to select targets, weapons and repair priorities.')
+    // No tip: it would sit on top of the shields, and what's wrong with them.
     set(el('sound'), icon(sound ? 'sound' : 'mute'))
     el('sound').dataset.tip = hint('Sound effects', sound ? 'Mute audio.' : 'Enable audio.')
     el('help').dataset.tip = hint(

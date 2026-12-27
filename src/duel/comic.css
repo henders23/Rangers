@@ -28,11 +28,12 @@ h2 i{font-style:normal;color:#a5aeae}
 #enemyShield i.on{background:linear-gradient(#bbfbff,#5cafe6)}
 #enemyShield i:nth-child(3n){margin-right:6px}
 nav{position:absolute;left:367px;top:26px;display:flex;gap:7px}
-nav button{display:flex;justify-content:center;align-items:center;gap:7px;padding:0 9px;height:34px;background:#111923e8;border:2px solid #728089;box-shadow:0 0 0 2px #06090c,inset 0 0 0 2px #030709;font-size:17px;font-weight:600;color:#dfe3df}
-nav svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linejoin:round}
-nav button:hover{border-color:#ffcd81}
+nav button,#pause{display:flex;justify-content:center;align-items:center;gap:7px;padding:0 9px;height:34px;background:#111923e8;border:2px solid #728089;box-shadow:0 0 0 2px #06090c,inset 0 0 0 2px #030709;font-size:17px;font-weight:600;color:#dfe3df}
+nav svg,#pause svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linejoin:round}
+nav button:hover,#pause:hover{border-color:#ffcd81}
 #help{width:34px;font-size:22px}
-#pause{color:#ffe0a4}
+/* Over the first gun, at the front of the order bar when there is one. */
+#pause{position:absolute;left:24px;bottom:178px;width:116px;color:#ffe0a4;font-size:19px}
 #lines path{fill:none;stroke:var(--pin);stroke-width:1.6;}
 #lines circle{fill:var(--pin);stroke:#080b0e;stroke-width:1.8}
 #lines .cross{stroke-width:2.3}
@@ -120,7 +121,7 @@ footer button:disabled{color:#aebac0;background:#303d45;box-shadow:0 0 0 1px #64
 @keyframes alarm{from{box-shadow:0 0 4px #ff5a42}to{box-shadow:0 0 22px #ff4a22}}
 .refit{border-top:1px solid #667782;margin-top:12px;padding-top:8px;font-size:17px;display:flex;align-items:center;justify-content:space-between;color:#c4d1db}
 .modal .refit button:first-of-type{font-size:17px;width:144px;background:#17222c;color:#f0dfc1;box-shadow:0 0 0 1px #9e8d7c}
-.ending #pins,.ending #lines,.ending .tag,.ending #tip,.ending .telemetry,.ending nav{visibility:hidden}
+.ending #pins,.ending #lines,.ending .tag,.ending #tip,.ending .telemetry,.ending nav,.ending #pause{visibility:hidden}
 .ending #guns,.ending .gauges{opacity:.66;pointer-events:none}
 .shattered[data-lost="1"] :is(#scars,#vents){clip-path:inset(0 50% 0 0)}
 .shattered[data-lost="0"] :is(#scars,#vents){clip-path:inset(0 0 0 50%)}
@@ -128,7 +129,7 @@ footer button:disabled{color:#aebac0;background:#303d45;box-shadow:0 0 0 1px #64
 #battle.campaign{height:770px}
 .campaign :is(#hulls,#scars,#vents,#lines,#tracer){height:720px}
 .campaign #message{bottom:224px}
-#orders{position:absolute;bottom:169px;left:12px;right:12px;display:flex;gap:6px;align-items:center;padding:6px 10px;height:50px;border-block:3px solid #030407;background:linear-gradient(#263541,#10181f);box-shadow:inset 0 0 0 2px #72818c}
+#orders{position:absolute;bottom:169px;left:12px;right:12px;display:flex;gap:6px;align-items:center;padding:6px 10px 6px 138px;height:50px;border-block:3px solid #030407;background:linear-gradient(#263541,#10181f);box-shadow:inset 0 0 0 2px #72818c}
 #orders button{background:#17232e;color:#f1e9d5;border:1px solid #9ca6a8;height:30px;box-shadow:0 0 0 2px #020507;letter-spacing:.3px;padding:0 10px;font-size:17px;font-weight:600;white-space:nowrap}
 #orders button:disabled{opacity:.54}
 #orders button.active,#orders button:hover:not(:disabled){background:#ffbd55;color:#0c1119}
@@ -150,7 +151,7 @@ footer button:disabled{color:#aebac0;background:#303d45;box-shadow:0 0 0 1px #64
 :host(.grit) .dash{background:repeating-linear-gradient(-45deg,#f0b23a 0 10px,#16130e 10px 20px) 0 0/100% 5px no-repeat,radial-gradient(ellipse at 0 100%,#8a3d1a80,transparent 40%),radial-gradient(ellipse at 100% 0,#7a351977,transparent 35%),linear-gradient(#1b1814,#38322a,#1d1a15)}
 :host(.grit) :is(.weapon:not(.loaded),.gauges){border-color:#7d7260;background:radial-gradient(ellipse at 100% 100%,#8a3d1a66,transparent 45%),linear-gradient(145deg,#39342c,#1b1814 69%,#2a261f)}
 :host(.grit) .telemetry:not(.hostile){background:linear-gradient(120deg,#3a342bea,#1a1713e8 74%)}
-:host(.grit) nav button{background:#1e1b16e8;border-color:#7d7260}
+:host(.grit) :is(nav button,#pause){background:#1e1b16e8;border-color:#7d7260}
 :host(.grit) #orders{background:radial-gradient(ellipse at 0 100%,#8a3d1a66,transparent 40%),linear-gradient(#38322a,#1b1814);box-shadow:inset 0 0 0 2px #7d7260}
 :host(.grit) #orders button:not(.active):not(:hover){background:#26221c;border-color:#94886f}
 :host{overflow:hidden}
