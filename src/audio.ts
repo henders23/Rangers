@@ -10,6 +10,9 @@ export const reports = ['breach-0', 'breach-1', 'breach-2'] as const
 export const strikes = ['thud-0', 'thud-1', 'thud-2'] as const
 export const effects = [
   ...reports, ...strikes,
+  'airlock', 'transit', 'pierce', 'ricochet-chip', 'ricochet-spark',
+  'blade-body', 'blade-metal', 'blade-machine', 'upgrade', 'training', 'repair',
+  'ui-hover', 'ui-cancel', 'ui-denied',
   'confirm', 'boarding', 'step-dirt', 'step-heavy', 'step-heavy-dirt', 'hover',
   'reload-sniper', 'reload-pulse', 'reload-rotary', 'reload-railgun',
   ...hullEffects,

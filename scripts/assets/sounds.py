@@ -63,28 +63,12 @@ save('rotary', cut(rotary, 1.9), fade=.5)
 save('railgun', cut(onset(load('railgun')), 2.1), fade=.6)
 save('collapse', cut(collapse, 1.4), fade=.4)
 save('wreck', cut(wreck, 6), fade=2.5)
-save('click', cut(onset(load('click')), .3), peak=.5)
-save('defeat', load('defeat'), fade=.6)
 
 # Synthesised
-t = time(.42)
-whoosh = band(noise(t), 500, 5200) * np.sin(np.pi * np.clip(t / .3, 0, 1)) ** 3
-save('blade', room(mix((0, whoosh, .55), (.17, cut(speed(collapse, 1.6), .6), 1), (.17, ring(time(.7), [1240, 2110, 3370], 9), .3)), .4, .2), fade=.2)
-t = time(.4)
-save('armor', mix((0, cut(speed(collapse, 1.9), .4), 1), (0, sweep(t, 190, 60, 20) * decay(t, 14), .8), (.004, ring(t, [1830, 2790, 4210], 20), .33)), fade=.1)
-t = time(.8)
-save('ricochet', room(mix((0, band(noise(t), 2500, 0) * decay(t, 60), .6), (.01, sweep(t, 3900, 1250, 3.2) * decay(t, 6) * (1 + .3 * np.sin(2 * np.pi * 37 * t)), .7)), .5, .3), peak=.7, fade=.2)
 t = time(1.6)
 save('blast', room(mix((0, cut(speed(wreck, 1.45), 2.2), 1), (0, sweep(t, 160, 32, 9) * decay(t, 3.2), .95), (0, band(noise(t), 60, 5200) * decay(t, 8), .8)), .9, .2), fade=.8)
 t = time(1.7)
 save('battery', room(mix((0, cut(speed(sniper, .55), 1.7), .8), (0, sweep(t, 420, 38, 8) * decay(t, 3.4), 1), (.02, band(noise(t), 700, 5400) * decay(t, 5) * (.6 + .4 * np.sin(2 * np.pi * 63 * t)), .22)), .9, .25), fade=.6)
-t = time(.95)
-save('shield', room(mix((0, ring(t, [212, 317, 633, 1268], 4) * (1 + .5 * np.sin(2 * np.pi * 21 * t)), .8), (0, band(noise(t), 900, 6000) * decay(t, 16), .5)), .6, .3), peak=.6, fade=.3)
-t = time(1.1)
-save('confirm', room(sum(np.sin(2 * np.pi * f * t) * np.clip((t - i * .085) * 30, 0, 1) * decay(np.maximum(0, t - i * .085), 4.5) for i, f in enumerate([523, 659, 784, 1047, 1319])), .9, .45), peak=.5, fade=.3)
-t = time(.8)
-save('door', room(mix((0, band(noise(t), 1700, 7500) * np.exp(-((t - .18) / .16) ** 2), .5), (.06, sweep(t, 75, 115, 3) * np.clip((.55 - t) * 9, 0, 1), .5), (.5, cut(speed(collapse, .8), .5), 1)), .5, .2), fade=.2)
-# Combat reloads, steps, hover, pulse, heal, alerts and victory are separate OpenAI Sound recordings.
 
 # Seamless engine-room loop: cross-fade the end of the bed into its start.
 t = time(15)

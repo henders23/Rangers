@@ -39,7 +39,7 @@ export const online = (s: Ship, k: System) => s.parts[k].hp > 0 && s.parts[k].ja
 export const effective = (s: Ship, k: System) => online(s, k) ? s.parts[k].hp / 3 : 0
 // `friend` is set when it came from a ship on your side that isn't in the picture.
 export type Shot = { friend?: number; contact?: number; enemy: boolean; slot: number; target: System; left: number; miss: boolean }
-export type Event = { type: 'shot' | 'impact'; shot: Shot; text: string; breach?: boolean; disabled?: boolean }
+export type Event = { type: 'shot' | 'impact'; shot: Shot; text: string; shield?: 'hit' | 'drop'; breach?: boolean; disabled?: boolean }
 export function newDuel() {
   return {
     us: ship(24), them: ship(32), time: 0, started: false, paused: true,
@@ -172,12 +172,12 @@ export function advance(d: Duel, elapsed: number): Event[] {
       shot.left -= dt
       if (shot.left <= 0) {
         const ship = shot.enemy ? d.us : d.them
-        const before = ship.hull
+        const before = ship.hull, cells = ship.shields
         const operating = online(ship,shot.target)
         const intact = ship.parts[shot.target].hp > 0
         const text = impact(d, shot)
         const disabled = (operating && !online(ship,shot.target)) || (intact && !ship.parts[shot.target].hp)
-        events.push({ type: 'impact', shot, text, breach: ship.hull < before, disabled })
+        events.push({ type: 'impact', shot, text, shield: ship.shields < cells ? ship.shields ? 'hit' : 'drop' : undefined, breach: ship.hull < before, disabled })
       }
       if (d.result) break
     }

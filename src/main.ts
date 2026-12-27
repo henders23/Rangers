@@ -260,7 +260,7 @@ const shared = ['', 'settings', 'controls', 'light', 'contrast', 'cinema', 'warn
 function takeOff(flight: Flight | undefined) {
   if (!flight) return
   const saved = g, tale = g.tale!
-  audio.play('door', { gain: 0.5, rate: 0.6 })
+  audio.play('transit', { gain: 0.5, rate: 0.6 })
   place = { ...ashore(), tab: 'map', flight }
   save()
   render()
@@ -270,7 +270,7 @@ function takeOff(flight: Flight | undefined) {
     if (!tale.trip) arrive(g, flight.quiet)
     save()
     place = { ...ashore(), tab: tale.trip ? 'map' : 'planet' }
-    if (tale.trip) audio.play(tale.stop ? 'door' : 'defeat', { gain: 0.35, rate: 1.4 })
+    if (tale.trip) audio.play(tale.stop ? 'airlock' : 'alert', { gain: 0.35, rate: 1.4 })
     if (!stage) render()
   }
   if (prefs.still || matchMedia('(prefers-reduced-motion: reduce)').matches) land()
@@ -284,7 +284,7 @@ function takeOff(flight: Flight | undefined) {
     },
     stop: (lane) => {
       if (g !== saved || place.flight !== flight || !putIn(g, flight, lane)) return false
-      audio.play('door', { gain: 0.35, rate: 0.8 })
+      audio.play('airlock', { gain: 0.35, rate: 0.8 })
       save()
       return true
     },
@@ -334,16 +334,16 @@ function orderAboard(id: string) {
   if (cmd === 't-learn') {
     const [who, option] = arg.split('-').map(Number)
     train(g, who, option)
-    audio.play('reload', { gain: 0.35 })
+    audio.play('training', { gain: 0.35 })
   }
   if (cmd === 't-hand') {
     const [who, option] = arg.split('-').map(Number)
-    if (teach(g, who, option)) audio.play('reload', { gain: 0.35 })
+    if (teach(g, who, option)) audio.play('training', { gain: 0.35 })
   }
   if (cmd === 't-way') {
     const [who, way] = arg.split('-').map(Number)
     settle(g, who, way)
-    audio.play('reload', { gain: 0.35 })
+    audio.play('training', { gain: 0.35 })
   }
   if (cmd === 't-news' && t.trip) {
     delete t.news
@@ -373,12 +373,12 @@ function orderAboard(id: string) {
   if (cmd === 't-plan' && t.step === 'table' && (!arg || Object.hasOwn(councilPlans, arg))) t.plan = arg
   if (cmd === 't-box') {
     settleBox(g, arg)
-    audio.play('door', { gain: 0.4, rate: 0.5 })
+    audio.play('airlock', { gain: 0.4, rate: 0.5 })
   }
   if (cmd === 't-sail') {
     sail(g)
     place = ashore()
-    audio.play('door', { gain: 0.6, rate: 0.7 })
+    audio.play('transit', { gain: 0.6, rate: 0.7 })
   }
   if (cmd === 't-news') {
     const story = arg === 'story' && t.news?.won ? storyFor('story-' + t.news.job) : undefined
@@ -408,11 +408,11 @@ function orderAboard(id: string) {
     mend(g)
     if (g.hull > before) {
       place.mended = g.hull === maxHull(g)
-      audio.play('armor', { gain: 0.4, rate: 0.8 })
+      audio.play('repair', { gain: 0.4, rate: 0.8 })
     }
   }
   if (cmd === 't-fit' && fitPart(g, arg as Upgrade)) {
-    audio.play('confirm', { gain: 0.35 })
+    audio.play('upgrade', { gain: 0.35 })
   }
   if (cmd === 't-swap' && place.muster) {
     const { job, team } = place.muster
@@ -440,7 +440,7 @@ function orderAboard(id: string) {
     selectedRanger = team[1]
   } else if (cmd === 't-go' && canGo(g, arg)) {
     const muster = place.muster
-    audio.play('door', { gain: 0.6, rate: 0.7 })
+    audio.play('airlock', { gain: 0.6, rate: 0.7 })
     mission = jobById(arg)
     withdrawing = false
     panel = ''
@@ -551,7 +551,7 @@ function fleetSounds(b: Battle) {
   for (const shot of b.shots) {
     if (shot.from.startsWith('w') || shot.kind === 'miss') continue
     const pan = shot.from.startsWith('e') ? -0.5 : 0.5
-    const hit = shot.shielded ? 'hull-barrier' : shot.kind === 'torpedo' ? 'hull-torpedo' : shot.heavy ? 'hull-slug' : 'hull-salvo'
+    const hit = shot.shielded ? 'shield-hit' : shot.kind === 'torpedo' ? 'hull-torpedo' : shot.heavy ? 'hull-slug' : 'hull-salvo'
     audio.play(hit, { gain: shot.heavy ? 0.42 : 0.28, pan, rate: 0.86 })
   }
 }
@@ -2797,7 +2797,7 @@ function command(id: string) {
       }
       if (cmd === 't-hand' && screen === 'hands') {
         const [who, option] = arg.split('-').map(Number)
-        if (teach(g, who, option)) audio.play('reload', { gain: 0.35 })
+        if (teach(g, who, option)) audio.play('training', { gain: 0.35 })
       }
       if (cmd === 't-unhand' && screen === 'hands') unteach(g, i)
       if (cmd === 'answer') answer(g, !!i)
@@ -2854,19 +2854,19 @@ function command(id: string) {
     case 'gear':
     case 'weapon':
     {
-      const had = JSON.stringify(g.roster.members[selectedRanger])
+      const credits = g.credits, had = JSON.stringify(g.roster.members[selectedRanger])
       if (g.tale) wear(g, selectedRanger, i, cmd)
       else equip(g, selectedRanger, i, cmd)
-      if (g.tale && JSON.stringify(g.roster.members[selectedRanger]) !== had) audio.play('reload', { gain: 0.5 })
+      if (JSON.stringify(g.roster.members[selectedRanger]) !== had) audio.play(g.credits < credits ? 'confirm' : 'upgrade', { gain: 0.5 })
     }
       break
     case 'train':
       train(g, selectedRanger, i)
-      if (g.tale) audio.play('confirm', { gain: 0.3 })
+      if (g.tale) audio.play('training', { gain: 0.3 })
       break
     case 'way':
       settle(g, selectedRanger, i)
-      audio.play('confirm', { gain: 0.3 })
+      audio.play('training', { gain: 0.3 })
       break
     case 'retrain':
       retrain(g, selectedRanger)
@@ -2946,6 +2946,19 @@ ui.addEventListener('pointerdown', (e) => {
 // Clicks on the artwork reach the canvas, not the interface, and still have to
 // start the title song. Capturing runs this before any button plays its sound.
 addEventListener('click', () => audio.unlock(), true)
+// Ignore movement between a button's children and rapid sweeps across menus.
+let nextHover = 0
+ui.addEventListener('pointerover', (e) => {
+  if (stage === 'intro' || e.pointerType !== 'mouse' || e.buttons || performance.now() < nextHover) return
+  const button = (e.target as Element).closest('button[data-act]:enabled')
+  if (!button || (e.relatedTarget instanceof Node && button.contains(e.relatedTarget))) return
+  nextHover = performance.now() + 130
+  audio.play('ui-hover', { gain: 0.18 })
+})
+ui.addEventListener('pointerdown', (e) => {
+  if (stage !== 'intro' && e.button === 0 && (e.target as Element).closest('button[data-act]:disabled'))
+    audio.play('ui-denied', { gain: 0.42 })
+}, true)
 ui.addEventListener('click', (e) => {
   const el = e.target as HTMLElement
   const button = el.closest<HTMLButtonElement>('[data-act]')
@@ -2956,7 +2969,11 @@ ui.addEventListener('click', (e) => {
   if (button && !button.disabled) {
     const act = button.dataset.act!
     // Turning a comic page is silent.
-    if (stage !== 'intro') audio.play(tactical && /^(select|target|nextTarget|aim|cancelAim)/.test(act) ? 'pick' : 'click', { gain: 0.5 })
+    if (stage !== 'intro') {
+      const cancel = /^(cancel|back|close|resume|undo)|-cancel/.test(act)
+      const pick = tactical && /^(select|target|nextTarget|aim)/.test(act)
+      audio.play(cancel ? 'ui-cancel' : pick ? 'pick' : 'click', { gain: 0.5 })
+    }
     command(act)
   } else if (el.classList.contains('scrim')) command(withdrawing ? 'resume' : '')
 })
@@ -3188,13 +3205,14 @@ function frame(now: number) {
     const b = battle
     const wasPaused = b.paused
     if (tutor) keepAlive(b)
-    const lock = locking(b),
+    const shields = b.shield, lock = locking(b),
       broken = b.deck.damage.filter((d) => d.kind).length
     if (!consoleView.busy && !squadron && !withdrawing && !outcome(b))
       step(b, Math.min(0.35, (now - last) / 1000) * pace, tutor ? evenOdds : Math.random)
     projectBattery(b)
+    if (!shields && b.shield) audio.play('shield', { gain: 0.42 })
     if (locking(b) >= 0 && locking(b) !== lock && b.enemies[locking(b)].to === 'p') audio.play('alert', { gain: 0.55 })
-    if (b.deck.damage.filter((d) => d.kind).length < broken) audio.play('confirm', { gain: 0.35 })
+    if (b.deck.damage.filter((d) => d.kind).length < broken) audio.play('repair', { gain: 0.35 })
     if (b.shots.length || b.breaks.length) {
       b.shots = b.shots.filter((s) => s.from !== 'p' && s.to !== 'p')
       fleetSounds(b)

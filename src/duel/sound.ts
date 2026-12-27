@@ -2,7 +2,7 @@ import type { Event } from './combat.ts'
 
 // Keep the demo's recording list and campaign preloads in step.
 export const hullEffects = [
-  'hull-slug', 'hull-salvo', 'hull-torpedo', 'hull-inside', 'hull-shred', 'hull-spall',
+  'shield-hit', 'shield-drop', 'hull-slug', 'hull-salvo', 'hull-torpedo', 'hull-inside', 'hull-shred', 'hull-spall',
   'hull-buckle', 'hull-arc', 'hull-barrier', 'hull-ignition', 'hull-broadside',
 ] as const
 export const shipEffects = ['click', 'railgun', 'ricochet', 'wreck', 'collapse', ...hullEffects] as const
@@ -18,7 +18,7 @@ type Cue = {
 
 // Delays here are offsets within a hit, in real seconds. The simulation delivers
 // contact separately, so changing speed or pausing never predicts a hit early.
-export function shipCues({ shot, type, disabled, breach, text }: Event, view: Perspective = 'kestrel') {
+export function shipCues({ shot, type, disabled, breach, shield, text }: Event, view: Perspective = 'kestrel') {
   const { enemy, slot } = shot
   const pan = (enemy === (type === 'impact') ? -1 : 1) * 0.37
   const aboard = enemy && view === 'kestrel'
@@ -44,6 +44,9 @@ export function shipCues({ shot, type, disabled, breach, text }: Event, view: Pe
     add(launch[slot], level * (enemy ? 0.8 : 1), rate * (enemy ? 0.9 : 1), 0, pan, slot === 2 ? 0.105 : 0)
   } else if (shot.miss) {
     add('ricochet', 0.31, 0.67)
+  } else if (shield && !breach) {
+    add('shield-hit', 0.62)
+    if (disabled) add('hull-arc', 0.43, 0.76, 0.065)
   } else if (slot === 3) {
     // Ion fire can knock a room offline through shields without piercing it.
     add('hull-barrier', 0.45, 1.17)
@@ -73,5 +76,7 @@ export function shipCues({ shot, type, disabled, breach, text }: Event, view: Pe
       if (slot !== 2) add('collapse', 0.52, 0.86, slot === 1 ? 0.52 : 0.31)
     }
   }
+  if (shield && breach) add('shield-hit', 0.38)
+  if (shield === 'drop') add('shield-drop', 0.72, 1, 0.08)
   return cues
 }

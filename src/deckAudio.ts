@@ -45,6 +45,8 @@ export function muzzle(u: Unit, shot: Fire, indoors: boolean, take: number): Lay
   return cues
 }
 
+const ricochets = ['ricochet', 'ricochet-chip', 'ricochet-spark'] as const
+
 export function contact(target: Unit, shot: Fire, take: number, indoors = false): Layer[] {
   if (!shot.hit) {
     if (shot.struck === 'cover' || shot.gone) {
@@ -56,12 +58,15 @@ export function contact(target: Unit, shot: Fire, take: number, indoors = false)
   }
   const machine = target.body === 'walker' || target.body === 'drone'
   const hit: Layer[] = []
-  if (shot.struck === 'plate') {
-    hit.push(layer('armor', 0.76, 1.2), layer('ricochet', 0.32, 1.08, 0.025))
+  if (shot.attack === 'melee') {
+    const plated = shot.struck === 'plate' || target.role === 'Loader' || target.path?.includes('plate')
+    hit.push(layer(machine ? 'blade-machine' : plated ? 'blade-metal' : 'blade-body', 0.9))
+  } else if (shot.struck === 'plate') {
+    hit.push(layer('armor', 0.76, 1.2), layer(ricochets[take % ricochets.length], 0.32, 1.08, 0.025))
   } else if (machine) {
-    hit.push(layer('armor', 0.72, 0.8), layer('hull-spall', 0.34, 1.5, 0.04))
+    hit.push(layer('pierce', 0.72, 0.92), layer('hull-spall', 0.34, 1.5, 0.04))
   } else {
-    hit.push(layer(strikes[take % 3], shot.down ? 1 : 0.88, shot.attack === 'melee' ? 0.82 : 1))
+    hit.push(layer(strikes[take % 3], shot.down ? 1 : 0.88))
   }
   if (shot.down) hit.push(machine ? layer('wreck', 0.46, 1.7, 0.16) : layer('collapse', 0.72, 1, 0.16))
   return hit

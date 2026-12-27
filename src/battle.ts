@@ -615,6 +615,7 @@ function land(b: Battle, i: number, random: () => number) {
     if (b.battery) {
       const shot={enemy:true,contact:i,slot:big?2:i%2?1:0,target:stations[e.room],left:0,miss}
       b.battery.events.push({type:'impact',shot,breach:!miss&&hull>0,
+        shield: !miss && stopped > 0 ? stopped === b.shield ? 'drop' : 'hit' : undefined,
         disabled:!miss && !graze && hull>0 && b.deck.damage[e.room].kind!=='Fire' && (hull>1 || !!b.deck.damage[e.room].kind),
         text:miss?'Evaded':hull?shot.target+' hit · −'+hull:'Shield −'+stopped})
     }
@@ -874,7 +875,7 @@ function cycleBattery(b:Battle,dt:number){
     const index=shot.contact!,e=b.enemies[index]
     if(!e.hp) continue
     const at=stations.indexOf(shot.target),r=e.rooms[at],slot=shot.slot
-    const before=e.hp, wasOut=r.out, wasJammed=offline(r)
+    const before=e.hp, cells=e.shield, wasOut=r.out, wasJammed=offline(r)
     const open = !shot.miss && intercept(b, at, index)
     const deflect = wPlan && !open && !shot.miss && armoured(wPlan, at)
     if (wPlan && !shot.miss) {
@@ -916,7 +917,7 @@ function cycleBattery(b:Battle,dt:number){
         b.offered=offered
       }
     }
-    events.push({type:'impact',shot,breach:e.hp<before,disabled:slot===3?!wasJammed:!wasOut&&r.out,
+    events.push({type:'impact',shot,shield:e.shield<cells?(e.shield?'hit':'drop'):undefined,breach:e.hp<before,disabled:slot===3?!wasJammed:!wasOut&&r.out,
       text:shot.miss?'Missed':slot===3?b.event:e.hp<before?shot.target+' hit · −'+(before-e.hp):'Shield hit'})
     if(b.paused||outcome(b)) break
   }

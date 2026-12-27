@@ -74,3 +74,14 @@ test('the killing round and the hull breakup have separate attacks', () => {
   assert.equal(finale.find(c => c.name === 'hull-torpedo')?.delay, 0.68)
   assert.ok(finale.some(c => c.name === 'hull-spall' && c.delay > 1))
 })
+
+test('only the last shield cell triggers collapse', () => {
+  const duel = newDuel()
+  for (const cells of [4, 2]) {
+    duel.charges[0] = 1
+    duel.them.shields = cells
+    fire(duel, 0)
+    const hit = advance(duel, flightTime + 0.01).find(e => e.type === 'impact')!
+    assert.deepEqual(shipCues(hit).map(c => c.name), cells === 4 ? ['shield-hit'] : ['shield-hit', 'shield-drop'])
+  }
+})

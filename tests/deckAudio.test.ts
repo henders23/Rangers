@@ -62,3 +62,12 @@ test('movement distinguishes deck, soil, armour and machines', () => {
     assert.equal(footfall({ ...ranger, body: 'drone' }, dirt).name, 'hover')
   }
 })
+
+test('blade strikes follow the target material and plate deflections vary', () => {
+  const blade = { ...shot, attack: 'melee' as const }
+  assert.equal(contact(shooter, blade, 0)[0].name, 'blade-body')
+  assert.equal(contact({ ...shooter, role: 'Loader' }, blade, 0)[0].name, 'blade-metal')
+  assert.equal(contact({ ...shooter, body: 'walker' }, blade, 0)[0].name, 'blade-machine')
+  const plated = { ...shot, struck: 'plate' as const }
+  assert.equal(new Set([0,1,2].map(i => contact(shooter, plated, i)[1].name)).size, 3)
+})
