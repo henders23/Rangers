@@ -13,19 +13,29 @@ export const yardIntro: Beat[] = [
     'The only medic was a Synth with half its wiring out.',
     'I got Grist working. Grist got Hask breathing.',
   ] },
-  { picture: 'crew-hask', lowLines: 2, caption: [
-    'Grist stayed with the wounded. I gave Hask his rifle back.',
+  { picture: 'yard-rifle', lowLines: 1, caption: [
+    'Grist stayed with the wounded.',
+    'I gave Hask his rifle back.',
+  ] },
+  { picture: 'yard-west', lowLines: 1, caption: [
     '“Your lines are east,” I told him. “I’m going west.”',
     '“I know, Brack. Slow down.”',
   ] },
-  { cast: [0, 1], lines: [
+  { illustration: 'yard-claim', cast: [0, 1], lines: [
     [0, 'Remember that trench? I’ve found us somewhere better to sleep.'],
     [1, 'Brack. That’s a scrapyard.'],
     [0, 'See the hull marked Kestrel 9? We own her. Until they cut her up at dawn.'],
   ] },
-  { cast: ['Sira, on the radio', 'Munoz'], lines: [
+  { illustration: 'yard-relays', cast: ['Sira, on the radio', 'Munoz'], lines: [
     ['Sira, on the radio', 'Need a pilot? I’ll fly her out for two bunks. One’s for my engineer.'],
     ['Munoz', 'Munoz. You’ll need both power relays back online.'],
     ['Sira, on the radio', 'And watch the yard drones. They still work.'],
+  ] },
+]
+
+export const yardLaunch: Beat[] = [
+  { picture: 'yard-launch', lowLines: 1, caption: [
+    'We got our bunks. Sira got us out.',
+    '“Enjoy it, Captain. We’ve got fuel for one run.”',
   ] },
 ]

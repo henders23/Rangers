@@ -292,7 +292,9 @@ export function illustratedPage(id: string, picture: string, lines: Line[], tool
     const name = typeof who === 'number' ? profiles[who].name : who
     return `<p class="${typeof who === 'string' ? 'transmission' : ''}"><b>${name}</b>${text}</p>`
   }).join('')
-  return `<div class="sheet strip illustrated"><div class="page" aria-live="polite">
+  const location = id === 'yard-claim' ? 'Breaker’s yard' : id === 'yard-relays' ? 'Yard control · Open channel' : ''
+  return `<div class="sheet strip illustrated${location ? ' yardScene' : ''}"><div class="page" aria-live="polite">
+    ${location ? '<span class="yardLocation">' + location + '</span>' : ''}
     <section class="frame"><img src="${picture}" alt="${sceneAlt(id)}"></section>
     <div class="dialogue">${dialogue}</div>
     <div class="openingTools">${tools}</div></div></div>`

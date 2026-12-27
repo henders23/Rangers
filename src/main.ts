@@ -183,7 +183,7 @@ import { gauge, missionAt, worlds } from './starmap.ts'
 import { arriveNow, carryOn, depart, fitPart, goal, isHere, jobPlace, mend, pay, putIn, refuel, slip, stayPut, stock, tow, wear, type Flight } from './voyage.ts'
 import { stops, strike } from './stops.ts'
 import { briefs, hearOut, ringing, takeCall } from './briefs.ts'
-import { yardIntro } from './yardIntro.ts'
+import { yardIntro, yardLaunch } from './yardIntro.ts'
 import { newFounding, foundingPage, launch as launchFounding, settleFounding, dockOrder } from './founding.ts'
 import { expiring, jobs, ambush, assign, canGo, comeHome, decide as settleBox, decks, fight, jobById, land, mood, newTale, party, pickTeam, plans as councilPlans, read as readComic, sail, sideJob, signOn, swap, taleKey, unread } from './tale.ts'
 import { talkers } from './mess.ts'
@@ -1019,6 +1019,14 @@ function redraw() {
   }
   if (g.tale) {
     if (g.tale.founding) {
+      const t = g.tale
+      if (g.tale.founding.stage === 1 && !g.tale.founding.failed && !t.heard.includes('yard-launch')) {
+        return playComic(yardLaunch, () => {
+          readComic(t, 'yard-launch')
+          save()
+          render()
+        }, 'Review Running on Fumes')
+      }
       view.bridge()
       ui.innerHTML = foundingPage(g, art) + (panel ? `<div class="scrim over"><section class="panel">${modal()}</section></div>` : '')
       return

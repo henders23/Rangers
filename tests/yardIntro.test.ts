@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import test from 'node:test'
 import { casting, wordsOf } from '../src/pages.ts'
-import { yardIntro } from '../src/yardIntro.ts'
+import { yardIntro, yardLaunch } from '../src/yardIntro.ts'
 import { sceneAlt } from '../src/sceneArt.ts'
 import { foundingPage, newFounding } from '../src/founding.ts'
 
@@ -16,10 +16,20 @@ test('Brack meets Hask, finds Grist and earns a partner before reaching the yard
 
 test('the opening has illustrated captions and portraits for both sides of each call', () => {
   const faces = casting(yardIntro)
-  for (const [i, beat] of yardIntro.entries()) {
-    if ('caption' in beat) assert.ok(beat.picture && sceneAlt(beat.picture))
+  for (const [i, beat] of [...yardIntro, ...yardLaunch].entries()) {
+    const image = 'caption' in beat ? beat.picture : 'cast' in beat ? beat.illustration : undefined
+    assert.ok(image && sceneAlt(image))
+    assert.ok(existsSync(new URL('../public/comic/' + image + '.webp', import.meta.url)))
     const art = 'caption' in beat ? [beat.picture] : faces[i]
     assert.equal(art.length, 'caption' in beat ? 1 : 2)
     for (const key of art) assert.ok(key && existsSync(new URL('../public/comic/' + key + '.webp', import.meta.url)), key)
   }
+})
+
+test('the yard stays dark until victory and the offer shows the relay plan', () => {
+  const images = (beats: typeof yardIntro) => beats.map(b => 'caption' in b ? b.picture : 'cast' in b ? b.illustration : undefined)
+  assert.deepEqual(images(yardIntro).slice(2), ['yard-rifle', 'yard-west', 'yard-claim', 'yard-relays'])
+  assert.deepEqual(images(yardLaunch), ['yard-launch'])
+  assert.doesNotMatch(images(yardIntro).join(), /yard-launch/)
+  assert.match(foundingPage(newFounding(1, 'Story'), String), /yard-claim/)
 })
