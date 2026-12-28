@@ -24,6 +24,7 @@ import { drawn, gauge, passage, starmap, worlds } from './starmap.ts'
 import { atRisk, available, berthCost, boarders, boons, company, decks, expiring, jobs, owner, payFor, plans, sideJob, stirs, top } from './tale.ts'
 import { choices, injuries, learnt, steps, talentInfo, wayAt } from './training.ts'
 import { goal, jobPlace, lost, mendPrice, partPrice, port, priceOf, stock, tank, workAt, type Flight } from './voyage.ts'
+import { hardware, refitDrawing, siege, breaker } from './refit.ts'
 import { rigs } from './watch.ts'
 import { wayOf, ways } from './ways.ts'
 
@@ -293,9 +294,9 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome) {
     const part: Part = at.part ?? (home && t.fuel < 5 && !need ? 'fuel' : 'hull')
     const added = (n: number) => (n ? n + ' fitted' : 'Nothing added'), level = (k: Upgrade) => Math.min(g.level[k], top), has = (i: number) => Number(!!m?.upgrades.includes(i))
     const spots: [Part, string, string][] = [
-      ['hull', 'Hull', `${g.hull} of ${maxHull(g)}`], ['guns', 'Guns', added(level('guns') + has(0))], ['shields', 'Shields', added(level('shield'))],
+      ['hull', 'Hull', `${g.hull} of ${maxHull(g)}`], ['guns', 'Guns', added(level('guns') + has(0) + Number(m?.rig === siege || m?.rig === breaker))], ['shields', 'Shields', added(level('shield'))],
       ['power', 'Power', rigs[m?.rig ?? 0][0]], ['fuel', 'Fuel', `${t.fuel} of ${tank}`], ['decks', 'Decks', added(has(1) + has(3))]]
-    const stage = stageHead() + `<div class="o-ship">${image('kestrel-side')}${spots.map(([id, name, note]) => press('t-part:' + id, `<b>${name}</b><span>${note}</span>`, `s-${id}${part === id ? ' on' : (id === 'hull' && need) || (id === 'fuel' && home && t.fuel < 5) ? ' bad' : ''}`, false, ` aria-pressed="${part === id}"`)).join('')}</div>`
+    const stage = stageHead() + `<div class="o-ship">${image('kestrel-side')}${refitDrawing(hardware(g))}${spots.map(([id, name, note]) => press('t-part:' + id, `<b>${name}</b><span>${note}</span>`, `s-${id}${part === id ? ' on' : (id === 'hull' && need) || (id === 'fuel' && home && t.fuel < 5) ? ' bad' : ''}`, false, ` aria-pressed="${part === id}"`)).join('')}</div>`
     const fitting = (k: Upgrade, name: string, does: string) => {
       const full = g.level[k] >= top, price = partPrice(g, k)
       return ware('', name, `${does}. ${full ? 'Both fitted' : level(k) ? 'One of two fitted' : 'Fits twice'}.`, press('t-fit:' + k, full ? 'Fitted' : cr(price), 'o-buy' + (full ? ' on' : ''), full || !parts || price > g.credits))
@@ -304,11 +305,16 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome) {
     const sellers = drawn(t).filter((id) => id !== t.at && port(t, id)?.parts).sort((a, b) => partPrice(g, 'armor', b) - partPrice(g, 'armor', a))
     const away = (name: string) => parts || !sellers.length ? '' : `<p class="o-hint">${name} is sold at ${sellers.map((id, i) => (i ? 'and cheaper at ' : '') + worlds[id].name).slice(0, 2).join(', ')}.</p>${home ? press('t-world:' + sellers.at(-1), 'Show me on the map', 'o-line') : ''}`
     const each = mendPrice(t), patch = each ? Math.min(need, Math.floor(g.credits / each)) : 0, pump = home ? port(t) : undefined, room = tank - t.fuel, fill = pump ? Math.min(room, Math.floor(g.credits / pump.fuel)) : 0
+    const rig = (i: number) => {
+      if (!m) return ''
+      const [name, does] = rigs[i], fitted = m.rig === i, owned = m.goods.includes(i)
+      return ware('', name, does, press('rig:' + i, fitted ? 'Fitted' : owned ? 'Fit' : cr(350), 'o-buy' + (fitted ? ' on' : ''), fitted || (!owned && g.credits < 350)))
+    }
     const body: Record<Part, () => string> = {
       hull: () => `<div class="o-meter"><i style="width:${(100 * g.hull) / maxHull(g)}%"></i></div>${!need ? '<p>Good as new.</p>' : each ? press('t-fix', patch ? `Patch ${patch} · ${cr(patch * each)}` : 'Can’t afford it', 'o-do', !patch) : '<p>Repairs need a port. Anywhere that sells fuel will do it.</p>'}${fitting('armor', 'Hull plating', '+30 hull')}${away('Hull plating')}`,
-      guns: () => fitting('guns', 'Rail accelerator', 'Guns charge 15% faster') + (m ? extra(0) : '') + away('The rail accelerator'),
+      guns: () => fitting('guns', 'Rail accelerator', 'Guns charge 15% faster') + (m ? extra(0) + '<p class="o-hint">These weapons use the Power slot. Swap owned rigs for free under Power.</p>' + rig(siege) + rig(breaker) : '') + away('The rail accelerator'),
       shields: () => fitting('shield', 'Shield matrix', '+1 shield') + away('The shield matrix'),
-      power: () => '<p class="o-hint">One fitted at a time. Swap any you own for free.</p>' + (m ? rigs.map(([name, does], i) => ware('', name, does, press('rig:' + i, m.rig === i ? 'Fitted' : m.goods.includes(i) || !i ? 'Fit' : cr(350), 'o-buy' + (m.rig === i ? ' on' : ''), m.rig === i || (!m.goods.includes(i) && g.credits < 350)))).join('') : ''),
+      power: () => '<p class="o-hint">One fitted at a time. Swap any you own for free.</p>' + rigs.map((_, i) => rig(i)).join(''),
       fuel: () => `<div class="o-dial">${gauge(t.fuel)}</div>${!room ? '<p>The tank’s full.</p>' : pump ? `<div class="o-pair">${press('t-fuel:' + fill, fill ? `${fill < room ? 'Buy ' + fill : 'Fill up'} · ${cr(fill * pump.fuel)}` : 'Can’t afford it', 'o-do', !fill)}${fill > 1 ? press('t-fuel:1', 'Just one', 'o-line') : ''}</div>` : '<p>No fuel for sale here.</p>'}${m ? extra(2) : ''}`,
       decks: () => (m ? extra(1) + extra(3) : '') + press('sb:plan', 'Walk round the ship', 'o-line'),
     }
@@ -357,7 +363,7 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome) {
   }
   function sortie(id: string) {
     const j = sideJob(id)!
-    return shell('launch', stageHead(false) + `<div class="o-ship">${image('kestrel-side')}</div>`, `<div class="o-body"><div class="o-title"><h2>${j.title}</h2>${shut}</div><p>${jobText(id)}</p><p class="o-hint">Ship fight · ${cr(payFor(t, j))}</p>${g.hull < maxHull(g) ? warn([`Hull ${g.hull} of ${maxHull(g)}.`]) : ''}${pending()}${setOff('t-go:' + id)}</div>`)
+    return shell('launch', stageHead(false) + `<div class="o-ship">${image('kestrel-side')}${refitDrawing(hardware(g))}</div>`, `<div class="o-body"><div class="o-title"><h2>${j.title}</h2>${shut}</div><p>${jobText(id)}</p><p class="o-hint">Ship fight · ${cr(payFor(t, j))}</p>${g.hull < maxHull(g) ? warn([`Hull ${g.hull} of ${maxHull(g)}.`]) : ''}${pending()}${setOff('t-go:' + id)}</div>`)
   }
   function muster({ job, team: going, way = 0, pick = -1 }: Muster) {
     const d = scout(g, job, going, way), plan = deckPlan({ plan: decks[job] })!, j = sideJob(job), fixed = (i: number) => i === Brack || i === owner(job)

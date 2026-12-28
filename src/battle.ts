@@ -1,6 +1,7 @@
 import { harm, tick, verdict, type Aim } from './aims.ts'
 import { faction, stubborn, temper, upkeep } from './factions.ts'
-import { armoured, bridgeTick, intercept, type Watch } from './watch.ts'
+import { hardware, breaker, siege } from './refit.ts'
+import { armoured, bridgeTick, intercept, rigs, type Watch } from './watch.ts'
 import { pictures, type Look } from './duel/pictures.ts'
 import { arsenal, newDuel, boost, launch, ready as charged, toggleLock, flightTime, stations, type System, type Event as GunEvent } from './duel/combat.ts'
 import { callReady, calls, callsLeft, conn } from './conn.ts'
@@ -140,6 +141,7 @@ export function engage(g: Campaign, m: Mission) {
   const cap = maxShield(g)
   const hp = Math.max(1, Math.ceil(g.hull / block))
   return {
+    fittings: hardware(g),
     firstFlight: m.id === 'founding-1',
     watchPlan:undefined as Watch | undefined,
     kit,
@@ -793,6 +795,10 @@ function batteryState() {
 export function installBattery(b: Battle) {
   if (b.battery) return b.battery
   const battery = b.battery = batteryState()
+  if (b.watchPlan?.rig === breaker) {
+    b.ammo = Math.max(1, b.ammo - 1)
+    b.kit.torpedo *= 2
+  }
   for (const e of b.enemies) {
     if (e.rooms.length===2) e.rooms=[e.rooms[0],room('Shields',2),e.rooms[1],room('Bridge',2)]
   }
@@ -853,9 +859,20 @@ function dispatch(b:Battle,slot:number,contact:number,target:System) {
   const {d,events}=b.battery!
   const shot=launch(d,slot,target)
   shot.shot.contact=contact
+  const rig = b.watchPlan?.rig
+  if ((slot === 0 && rig === siege) || (slot === 2 && rig === breaker)) {
+    shot.shot.heavy = true
+    shot.text = rigs[rig][0] + ' away'
+  }
   events.push(shot)
   if(slot===2){ b.ammo=d.ammo;b.cooldown=b.kit.reload }
 }
+export function railSeconds(b: Battle) {
+  const rig = b.watchPlan?.rig
+  return b.weapons[0].time * 0.75 * (rig === siege ? 1.8 : rig === 1 ? 1.3 : 1)
+}
+export const railPower = (b: Battle) => (b.kit.main.damage + 3) * (b.watchPlan?.rig === siege ? 2 : 1)
+
 function cycleBattery(b:Battle,dt:number){
   const {d,events,hosts}=b.battery!
   projectBattery(b)
@@ -869,7 +886,7 @@ function cycleBattery(b:Battle,dt:number){
     (0.45 + (reactor * 0.55) / 3)
   for (const [slot,w] of arsenal.entries()){
     if (b.firstFlight && slot !== 0) continue
-    const cooldown = slot === 0 ? b.weapons[0].time * (wPlan?.rig === 1 ? 0.975 : 0.75) : w.seconds
+    const cooldown = slot === 0 ? railSeconds(b) : w.seconds
     if(slot===2){
       if (!b.deck.damage[3].kind) b.cooldown=Math.max(0,b.cooldown-dt*rate)
       d.charges[slot]=1-b.cooldown/b.kit.reload
@@ -909,7 +926,7 @@ function cycleBattery(b:Battle,dt:number){
       const selected=b.index, holding=b.disable, offered=b.offered
       if (selected!==index) b.disable=false
       b.index=index
-      const power=shot.friend!==undefined?arsenal[slot].hull:slot===2?b.kit.torpedo+b.widow:slot===0?(b.kit.main.damage+3)*(b.clean?3:b.nose?2:1):arsenal[slot].hull
+      const power=shot.friend!==undefined?arsenal[slot].hull:slot===2?b.kit.torpedo+b.widow:slot===0?railPower(b)*(b.clean?3:b.nose?2:1):arsenal[slot].hull
       if(slot===2) b.widow=0
       if(slot===0) b.clean=b.nose=false
       hit(
