@@ -1,0 +1,133 @@
+/* The fight as it is in the game: two ships, one row of orders and one row of guns,
+   in the same ink and paper as the screens between fights. */
+:host{--bone:#f6e9ca;--ink:#0d0d12;--yellow:#ffca56;--hot:#f26437;--card:#fffaf0;overflow:hidden}
+#battle{color:var(--bone);background:var(--ink);font:600 16px/1.2 Barlow,sans-serif;text-transform:none;letter-spacing:0}
+#battle:after{box-shadow:inset 0 0 0 5px var(--bone)}
+button{text-transform:none;letter-spacing:0}
+/* Something for the controls to stand on. */
+#console{inset:auto 5px 5px;height:178px;padding:0;display:block;filter:none;background:linear-gradient(#0d0d1200,var(--ink) 34%)}
+:is(.steel,.dash,#lock,.weapon em){display:none}
+
+/* Kestrel 9 */
+.tag{padding:0;border:0;background:none;box-shadow:none;color:var(--bone);font:400 28px/1.1 Anton,sans-serif;letter-spacing:0;text-shadow:0 2px 3px #000}
+.ours{left:26px;top:20px;transform:none}
+.theirs{display:none}
+.gauges{position:absolute;left:26px;top:58px;width:238px;padding:0;border:0;background:none;box-shadow:none;text-shadow:0 1px 3px #000}
+.gauges>div{grid-template-columns:52px 1fr 62px;gap:8px;height:24px;font-size:16px}
+.gauges>div:has(#meter){display:none}
+.gauges b{font-weight:600}
+#ourHull{height:14px}
+#ourShield{gap:6px}
+#ourShield i{width:18px;height:20px}
+#ourShield i:before{width:14px;height:16px}
+
+/* Whoever she's fighting */
+.telemetry.hostile{top:20px;right:26px;width:238px;padding:0 0 9px;border:0;background:none;box-shadow:none;text-shadow:0 1px 3px #000}
+.hostile h2{margin:0 0 4px;padding:0;border:0;text-align:right;font:400 28px/1.1 Anton,sans-serif}
+.hostile>div:not(#warning){height:24px;font-size:16px}
+#enemyHull,#enemyShield{width:178px;height:14px}
+.hostile #threat{font-size:16px!important;color:#ff9c86;justify-content:flex-end}
+#warning{left:0;bottom:0;width:100%;height:5px;background:#3a1a16}
+nav{left:352px;top:20px;gap:8px}
+nav button{height:36px;padding:0 12px;border:2px solid var(--bone);background:var(--ink);box-shadow:none;color:var(--bone);font:400 16px/1 Anton,sans-serif}
+#help{width:auto;font-size:16px}
+nav button:hover{border-color:var(--yellow)}
+
+/* The parts of each ship */
+.pin{min-width:72px;padding:4px 8px 6px;font-size:16px;letter-spacing:0;border:2px solid #f6e9ca80;background:#0d0d12d9}
+.pin[data-side="1"]{border-color:#f26437b0;background:#24110de0}
+.pin.locked,.pin:hover{background:var(--yellow)!important;color:var(--ink)!important;border-color:var(--ink);outline:2px solid var(--yellow);box-shadow:none}
+.pin small{padding:2px 6px;background:var(--ink);font-size:14px}
+.watching .pin{pointer-events:none}
+
+/* What to do about it */
+#pause{left:20px;bottom:128px;width:122px;height:44px;border:3px solid var(--ink);outline:2px solid var(--yellow);background:var(--yellow);box-shadow:none;color:var(--ink);font:400 19px/1 Anton,sans-serif}
+#pause:hover{border-color:var(--ink);filter:brightness(1.08)}
+.running #pause{background:var(--ink);color:var(--yellow)}
+#orders{position:absolute;z-index:2;left:158px;right:20px;bottom:128px;height:44px;display:flex;align-items:center;gap:9px}
+#orders>button{flex:none;height:44px;padding:0 14px;border:2px solid var(--bone);background:var(--ink);color:var(--bone);font:400 16px/1.1 Anton,sans-serif;white-space:nowrap}
+#orders button:hover:not(:disabled),#orders button.active{background:var(--yellow);border-color:var(--yellow);color:var(--ink)}
+#orders button:disabled{opacity:.6}
+#orders>button.alert{background:var(--hot);border-color:var(--hot);color:var(--ink)}
+#orders>button.heavy.alert{min-width:190px;font-size:21px;animation:alarm .5s ease-in-out infinite alternate}
+#orders small{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px}
+#orders:has(.contact):has([data-act="evade"]) small{visibility:hidden}
+#orders:has(.contact):has([data-act="evade"]) .contact em{display:none}
+#orders .hold{font-size:17px;white-space:nowrap}
+#orders .aim{position:relative;padding-bottom:10px}
+#orders .aim::after{content:'';position:absolute;inset:auto 0 0;height:6px;background:linear-gradient(#91b86b,#91b86b) 0 0/var(--part) 100% no-repeat,#4a463d}
+#orders .aim.bad{color:#ff9c86}
+#orders .aim.bad::after{background:linear-gradient(var(--hot),var(--hot)) 0 0/var(--part) 100% no-repeat,#4a463d}
+/* Hers from the left, theirs from the right. */
+#orders .contact{position:relative;padding-bottom:7px}
+#orders .contact em{margin-left:6px;font:600 14px/1 Barlow,sans-serif}
+#orders .contact i{position:absolute;inset:auto 0 0;height:6px;background:linear-gradient(#91b86b,#91b86b) 0 0/calc(var(--us)/2) 100% no-repeat,linear-gradient(#e2442c,#e2442c) 100% 0/calc(var(--them)/2) 100% no-repeat,var(--ink)}
+/* Only there when there's something to say. */
+#orders .news{position:absolute;right:0;bottom:calc(100% + 8px);max-width:430px;padding:6px 12px;background:var(--bone);color:var(--ink);font-size:16px}
+#orders .news span{display:block;font-weight:500}
+#orders .news.flare{border-left:8px solid var(--hot)}
+#orders .special{position:absolute;z-index:3;right:0;bottom:calc(100% + 8px);display:grid;width:370px;border:3px solid var(--ink);outline:2px solid var(--bone);background:var(--bone)}
+#orders .special button{display:block;padding:9px 14px 10px;border:0;border-bottom:2px solid var(--ink);background:none;color:var(--ink);text-align:left;line-height:1.3}
+#orders .special button:last-child{border:0}
+#orders .special b{display:block;font:400 18px/1.2 Anton,sans-serif}
+#orders .special span{font-weight:500}
+#orders:has(.special) .news{display:none}
+
+/* The guns. One that's ready turns to paper. */
+#guns{position:absolute;inset:auto 15px 15px;gap:10px}
+.weapon{display:grid;grid-template:auto auto 1fr/82px 1fr;column-gap:10px;row-gap:6px;height:94px;padding:8px 10px;border:2px solid #f6e9ca73;border-radius:0;background:#1b1a1f;box-shadow:none}
+.weapon header{grid-area:1/2;height:auto;padding:0;border:0}
+.weapon header strong{font:400 18px/1.1 Anton,sans-serif}
+.weapon small{color:inherit;font-size:15px}
+.display{grid-area:1/1/3/2;display:block;height:34px;position:relative}
+.display>svg{width:82px;height:36px}
+.supply{display:none}
+.odd .supply{position:absolute;display:block;left:0;top:41px;width:82px}
+.odd .supply output{display:none}
+.odd .pips i{height:7px}
+.charge{grid-area:2/2;height:9px;border:0;background:#47433c;padding:0}
+.charge i,.loaded .charge i{background:#9be3ff}
+.loaded .charge i{background:#0d0d12}
+.weapon footer{grid-area:3/1/4/3;margin:0;gap:8px}
+.odd footer{padding-left:92px}
+footer button{height:32px;border:2px solid var(--ink);border-radius:0;box-shadow:none!important;background:#2f2c2a;color:var(--bone);font:400 16px/1 Anton,sans-serif}
+.auto{flex:1.25;width:auto;min-width:0;font-size:16px;white-space:nowrap}
+.fire{flex:1}
+footer .fire:disabled{background:#26242a;color:#a39c8b}
+.weapon.loaded{background:var(--bone);border-color:var(--bone);color:var(--ink)}
+.loaded small{color:inherit}
+.loaded .display>svg{filter:none}
+.loaded .fire:not(:disabled){background:var(--hot);color:var(--ink)}
+.loaded .auto{background:var(--card);color:var(--ink)}
+.weapon.locked .auto{background:var(--yellow);color:var(--ink)}
+.watching .weapon footer{visibility:hidden}
+.watching #guns{opacity:.55}
+
+/* Flight school sits where the other three guns will be. */
+.flightGuide{grid-column:span 3;display:flex;flex-direction:column;justify-content:center;line-height:1.25;gap:3px;height:94px;padding:6px 18px;border:0;border-left:8px solid var(--hot);border-radius:0;background:var(--bone);color:var(--ink);font-size:17px}
+.flightGuide strong{color:inherit;font:400 17px/1.2 Anton,sans-serif;letter-spacing:0;text-transform:none}
+.flightGuide b{color:inherit}
+.flightGuide small{color:inherit;font-size:15px}
+
+#message{left:390px;width:500px;bottom:184px}
+#message b{border:0;background:var(--ink);font-size:17px;letter-spacing:0}
+#load{background:var(--ink)}
+#tip{border:2px solid var(--ink);background:var(--bone);color:var(--ink);font:500 16px/1.3 Barlow,sans-serif}
+#tip strong{color:inherit;font:400 17px/1.2 Anton,sans-serif;letter-spacing:0;text-transform:none}
+.modal{width:640px;border:0;outline:0;padding:26px 30px;background:var(--bone);box-shadow:none;color:var(--ink);line-height:1.4;text-align:left}
+.modal h1{margin:0 0 12px;background:none;color:inherit;font:400 34px/1.15 Anton,sans-serif;transform:none}
+.modal p{margin:0 0 12px;color:inherit;font-size:17px;font-weight:500}
+.modal strong{color:inherit}
+.modal button,.modal button:first-of-type{width:auto;height:44px;margin:6px 10px 0 0;padding:0 18px;border:3px solid var(--ink);border-radius:0;background:var(--card);box-shadow:none;color:var(--ink);font:400 18px/1 Anton,sans-serif}
+.modal button:first-of-type{background:var(--hot)}
+
+.ending #orders{visibility:hidden}
+/* Swinging the view round to another pair of ships. */
+:is(#hulls,#scars,#vents,#tracer){transition:transform .23s ease-out,opacity .23s}
+:is(#pins,#lines,.tag){transition:opacity .15s}
+.swinging :is(#hulls,#scars,#vents,#tracer){transform:perspective(1400px) rotateY(68deg) scale(.86);opacity:.15}
+.swinging :is(#pins,#lines,.tag){opacity:0}
+.swinging #load{display:none}
+:host(.grit) .jolt #hulls{animation:jolt .16s linear}
+@keyframes jolt{30%{transform:translate(-6px,3px)}70%{transform:translate(4px,-2px)}}
+@media (prefers-reduced-motion:reduce){#orders>button.heavy.alert,:host(.grit) .jolt #hulls{animation:none}}

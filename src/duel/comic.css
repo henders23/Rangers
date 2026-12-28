@@ -32,7 +32,6 @@ nav button,#pause{display:flex;justify-content:center;align-items:center;gap:7px
 nav svg,#pause svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linejoin:round}
 nav button:hover,#pause:hover{border-color:#ffcd81}
 #help{width:34px;font-size:22px}
-/* Over the first gun, at the front of the order bar when there is one. */
 #pause{position:absolute;left:24px;bottom:178px;width:116px;color:#ffe0a4;font-size:19px}
 #lines path{fill:none;stroke:var(--pin);stroke-width:1.6;}
 #lines circle{fill:var(--pin);stroke:#080b0e;stroke-width:1.8}
@@ -126,66 +125,9 @@ footer button:disabled{color:#aebac0;background:#303d45;box-shadow:0 0 0 1px #64
 .shattered[data-lost="1"] :is(#scars,#vents){clip-path:inset(0 50% 0 0)}
 .shattered[data-lost="0"] :is(#scars,#vents){clip-path:inset(0 0 0 50%)}
 :host{position:absolute;inset:0;display:block;background:#080b10}
-#battle.campaign{height:770px}
-.campaign :is(#hulls,#scars,#vents,#lines,#tracer){height:720px}
-.campaign #message{bottom:224px}
-#orders{position:absolute;bottom:169px;left:12px;right:12px;display:flex;gap:6px;align-items:center;padding:6px 10px 6px 138px;height:50px;border-block:3px solid #030407;background:linear-gradient(#263541,#10181f);box-shadow:inset 0 0 0 2px #72818c}
-#orders button{background:#17232e;color:#f1e9d5;border:1px solid #9ca6a8;height:30px;box-shadow:0 0 0 2px #020507;letter-spacing:.3px;padding:0 10px;font-size:17px;font-weight:600;white-space:nowrap}
-#orders button:disabled{opacity:.54}
-#orders button.active,#orders button:hover:not(:disabled){background:#ffbd55;color:#0c1119}
-#orders button.alert{background:#aa3920;color:#fff}
-#orders small{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;padding-left:6px;color:#ffdb9d}
-.ending #orders{visibility:hidden}
-.campaign .theirs{max-width:280px;white-space:nowrap}
-.campaign .modal{width:610px}
 .coached{outline:3px solid #ffde6a!important;outline-offset:3px;box-shadow:0 0 20px #ff9a16!important}
 
 #warning{transform-origin:left;transition:transform 85ms linear}
 #battle:not(.running) :is(.charge i,#warning){transition:none}
 #hulls,#vents,#tracer,#console,.telemetry{will-change:transform}
 
-/* The Coyotes' version. The same controls on older, rustier plate. */
-:host(.grit){--bone:#ebdfc4;--amber:#f0b23a;--metal:#6b6252}
-:host(.grit) .theirs{background:#c9481f;color:#f7ead0}
-:host(.grit) .steel{background:linear-gradient(#b8ab91,#5d5342 4%,#a99a7e 5%,#423b30 9%,#2b2721 63%,#6f6451 96%,#1f1b16)}
-:host(.grit) .dash{background:repeating-linear-gradient(-45deg,#f0b23a 0 10px,#16130e 10px 20px) 0 0/100% 5px no-repeat,radial-gradient(ellipse at 0 100%,#8a3d1a80,transparent 40%),radial-gradient(ellipse at 100% 0,#7a351977,transparent 35%),linear-gradient(#1b1814,#38322a,#1d1a15)}
-:host(.grit) :is(.weapon:not(.loaded),.gauges){border-color:#7d7260;background:radial-gradient(ellipse at 100% 100%,#8a3d1a66,transparent 45%),linear-gradient(145deg,#39342c,#1b1814 69%,#2a261f)}
-:host(.grit) .telemetry:not(.hostile){background:linear-gradient(120deg,#3a342bea,#1a1713e8 74%)}
-:host(.grit) :is(nav button,#pause){background:#1e1b16e8;border-color:#7d7260}
-:host(.grit) #orders{background:radial-gradient(ellipse at 0 100%,#8a3d1a66,transparent 40%),linear-gradient(#38322a,#1b1814);box-shadow:inset 0 0 0 2px #7d7260}
-:host(.grit) #orders button:not(.active):not(:hover){background:#26221c;border-color:#94886f}
-:host{overflow:hidden}
-:host(.grit) .theirs{display:none}
-:host(.grit) #lock{justify-content:center;color:#f0b23a;font:italic 700 21px 'Barlow Condensed',sans-serif}
-:host(.grit) #orders{gap:9px}
-:host(.grit) #orders .contact{position:relative;padding-bottom:6px;min-width:112px}
-:host(.grit) #orders .contact em{margin-left:7px;opacity:.75}
-/* Hers from the left, theirs from the right. */
-:host(.grit) #orders .contact i{position:absolute;inset:auto 0 0;height:5px;background:linear-gradient(90deg,#91b86b,#91b86b) 0 0/calc(var(--us)/2) 100% no-repeat,linear-gradient(#e2442c,#e2442c) 100% 0/calc(var(--them)/2) 100% no-repeat,#0b0a09}
-/* Swinging the view round to another pair of ships. */
-.campaign :is(#hulls,#scars,#vents,#tracer){transition:transform .23s ease-out,opacity .23s}
-.campaign :is(#pins,#lines,.tag){transition:opacity .15s}
-.campaign.swinging :is(#hulls,#scars,#vents,#tracer){transform:perspective(1400px) rotateY(68deg) scale(.86);opacity:.15}
-.campaign.swinging :is(#pins,#lines,.tag){opacity:0}
-.campaign.swinging #load{display:none}
-.watching .pin{pointer-events:none}
-.watching .weapon footer{visibility:hidden}
-.watching #console{filter:saturate(.35) brightness(.8)}
-:host(.grit) #orders button.heavy.alert:not(:disabled):not(.active){min-width:300px;background:#d6381a;border-color:#ffd9a0;color:#fff;font-size:20px;animation:alarm .5s ease-in-out infinite alternate}
-:host(.grit) #orders .heavy:disabled{background:#7c2413;opacity:1}
-:host(.grit) #battle.jolt #hulls{animation:jolt .16s linear}
-@keyframes jolt{30%{transform:translate(-6px,3px)}70%{transform:translate(4px,-2px)}}
-@media (prefers-reduced-motion:reduce){:host(.grit) #orders .heavy,:host(.grit) #battle.jolt #hulls{animation:none}}
-:host(.grit) #orders .hold{padding:0 14px;color:#f0b23a;font:italic 700 21px 'Barlow Condensed',sans-serif}
-:host(.grit) #orders .aim{position:relative;padding-bottom:7px;white-space:nowrap}
-:host(.grit) #orders .aim::after{content:'';position:absolute;inset:auto 14px 0;height:5px;background:linear-gradient(#91b86b,#91b86b) 0 0/var(--part) 100% no-repeat,#0b0a09}
-:host(.grit) #orders .aim.bad{color:#ff7a54}
-:host(.grit) #orders .aim.bad::after{background:linear-gradient(#e2442c,#e2442c) 0 0/var(--part) 100% no-repeat,#0b0a09}
-#orders .watchline{position:absolute;bottom:100%;left:0;right:0;display:flex;align-items:center;gap:8px;background:#130f0bea;color:#f7deb3;padding:4px 8px;font:700 16px 'Barlow Condensed',sans-serif;pointer-events:auto}
-#orders .watchline b{flex:1}
-#orders .watchline .flare{color:#ffbe54}
-#orders .watchline .flare+button{background:#ffbc4b!important;color:#160d09!important}
-.flightGuide{grid-column:span 3;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:8px 20px;background:linear-gradient(115deg,#33291f,#171410);border:2px solid #82735e;border-left:5px solid var(--amber);border-radius:5px;line-height:1.15;text-transform:none;font-size:21px}
-.flightGuide strong{font-size:18px;color:var(--amber);text-transform:uppercase;letter-spacing:1px}
-.flightGuide b{color:#ffd790}
-.flightGuide small{font-size:18px;color:#d4c8b6}

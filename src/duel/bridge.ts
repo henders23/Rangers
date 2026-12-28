@@ -1,5 +1,6 @@
 import './fonts.css'
 import styles from './comic.css?inline'
+import fight from './fight.css?inline'
 import markup from './bridge.html?raw'
 import * as mixer from '../audio.ts'
 import { tracer as drawShot } from './ordnance.ts'
@@ -49,11 +50,12 @@ type CampaignBridge = {
   name: (index: number) => string
   orders: () => string
   info: () => string
+  leave: string
   complete: () => void
 }
 export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: Look) {
   const root = host.attachShadow({ mode: 'open' })
-  root.innerHTML = '<style>' + styles + '</style>' + markup
+  root.innerHTML = '<style>' + styles + (control ? fight : '') + '</style>' + markup
   const b = control?.b
   const grit = host.classList.contains('grit'), points = grit ? block : 1
   const foe = look ? pictures[look].name : 'Harrower'
@@ -96,6 +98,10 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
   const enemyScars = b?.enemies.map((): Scar[] => [])
   if (control) {
     game.classList.add('campaign')
+    // How she's doing goes next to her, and leaving goes in the menu.
+    game.append(root.querySelector('.gauges')!)
+    el('help').textContent = 'Menu'
+    el('help').setAttribute('aria-label', 'Menu')
     el('pause').insertAdjacentHTML('beforebegin', '<div id="orders"></div>')
     el('orders').onclick = (e) => {
       const node = (e.target as Element).closest<HTMLButtonElement>('[data-act]')
@@ -104,7 +110,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
   }
   let scale = 1
   function fit() {
-    scale = Math.min((host.clientWidth || innerWidth) / 1280, (host.clientHeight || innerHeight) / (control ? 770 : 720))
+    scale = Math.min((host.clientWidth || innerWidth) / 1280, (host.clientHeight || innerHeight) / 720)
     if (loaded) compose()
     game.style.transform = 'translate(-50%,-50%) scale(' + scale + ')'
   }
@@ -325,11 +331,9 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
     set(
       el('threat'),
       attack
-        ? (enemy?.big ? 'Heavy · ' : 'Lock on ') +
-            (enemy && enemy.to === 'w' ? 'Them' : enemy && enemy.to !== 'p' ? 'Ally' : next.target) +
-            ' · ' +
-            Math.floor(d.enemyCharge * 100) +
-            '%'
+        ? (enemy?.big ? 'Heavy salvo at ' : control ? 'Firing at ' : 'Lock on ') +
+            (enemy && enemy.to === 'w' ? (own?.aim?.kind === 'guard' ? own.aim.name.toLowerCase() : 'them') : enemy && enemy.to !== 'p' ? 'a friend' : (control && watching === kestrel ? 'our ' : '') + next.target) +
+            (control ? '' : ' · ' + Math.floor(d.enemyCharge * 100) + '%')
         : 'Enemy weapons offline',
     )
     el('warning').style.transform = 'scaleX(' + d.enemyCharge + ')'
@@ -426,6 +430,8 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
       const supply = node.querySelector<HTMLElement>('.supply')!
       set(supply.querySelector('output')!, icon('bolt') + 'Power')
       set(supply.querySelector('.pips')!, cells(4, gunPower(d)))
+      // Three's normal. It's only worth a look when it's more or less than that.
+      node.classList.toggle('odd', ![0, 3].includes(gunPower(d)))
       supply.dataset.tip = hint(
         'Gun power · ' + gunPower(d) + '/4',
         'Select Weapons to charge faster. The long bar shows charge.',
@@ -451,8 +457,8 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
     set(el('sound'), icon(sound ? 'sound' : 'mute'))
     el('sound').dataset.tip = hint('Sound effects', sound ? 'Mute audio.' : 'Enable audio.')
     el('help').dataset.tip = hint(
-      'How to play · ?',
-      control ? 'Open the combat guide.' : 'Open the combat guide or restart.',
+      control ? 'Menu · ?' : 'How to play · ?',
+      control ? 'How to fight, and how to leave.' : 'Open the combat guide or restart.',
     )
     button('help').disabled = button('pause').disabled = !!d.result
     if (d.result) {
@@ -587,7 +593,11 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
     el('tip').hidden = true
     if (control) {
       overlays.innerHTML =
-        '<section role="dialog" class="modal">' + control.info() + '<button id="close">Back to battle</button></section>'
+        '<section role="dialog" class="modal">' + control.info() + '<button id="close">Back to battle</button><button id="leave">' + (control.leave === 'tutorEnd' ? 'Exit drill' : 'Withdraw') + '</button></section>'
+      button('leave').onclick = () => {
+        closePanel()
+        control.command(control.leave)
+      }
       button('close').onclick = closePanel
       button('close').focus()
       return

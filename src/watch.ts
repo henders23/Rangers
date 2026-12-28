@@ -176,7 +176,7 @@ export function threatText(b: Battle) {
     ? 'Armoured · ' + hot.join(', ') + ' · switch aim or wait ' + Math.ceil(w.cool * 2) + 's'
     : w.rival
       ? 'Adjuster · reinforced ' + parts[w.armour]
-      : 'Split fire to avoid armour'
+      : ''
 }
 export const armoured = (w: Watch, i: number) =>
   w.mode !== 'Story' && w.heat[i] >= (w.armour === i ? (w.mode === 'Coyote' ? 2 : 3) : w.mode === 'Coyote' ? 3 : 4)

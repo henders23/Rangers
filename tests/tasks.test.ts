@@ -99,7 +99,7 @@ test('a job with no kind is left as it was', () => {
 })
 test('the card for each ship says what that ship does', () => {
   for (const id of ['tale-water', 'tale-safe', 'tale-black', 'tale-chase', 'tale-lure']) {
-    const { g } = on('tale-hall'), b = fight(g, id), page = foesPage(b, 'A fight', 'Somewhere', btn)
+    const { g } = on('tale-hall'), b = fight(g, id), page = foesPage(b, 'A fight', 'Somewhere', String)
     assert.doesNotMatch(page, /undefined|NaN|Nobody’s got a picture/)
     for (const [i, e] of b.enemies.entries()) {
       assert.ok(page.includes(e.name))

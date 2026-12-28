@@ -38,17 +38,20 @@ type Art = (id: string) => string
 const safe = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 const button = (id: string, text: string, off = false, tip = '') =>
   `<button data-act="${id}" ${off ? 'disabled' : ''} title="${safe(tip)}">${text}</button>`
-export function extraOrders(b: Battle, aim = '') {
+// The Captain's special orders. What each one does is written on it, and they stay folded until they're wanted.
+export function extraOrders(b: Battle, open: boolean) {
   const w = b.watchPlan
   if (!w) return ''
-  const warn = w.target >= 0 && !w.blocked
-  const hint =
-    w.silent && !warn
-      ? 'Charging paused · ' + Math.ceil(w.silent * 2) + 's'
-      : w.mode === 'Story'
-        ? 'Story · no adaptive armour'
-        : threatText(b)
-  return `<div class="watchline"><b class="${warn ? 'flare' : ''}">${hint}</b>${aim}${button('cap:switch', warn ? 'Intercept ' + parts[w.target] : 'Lock all · ' + b.battery!.d.target, false, warn ? 'Aim all weapons at the threatened system to prevent this effect — ' + effect(b) : 'Aim and lock every gun on the selected system. Split fire when armour forms.')}<span>Orders ×${w.charges}</span>${button('cap:boost', w.boost ? 'Boosted' : 'Overload', !w.charges || !!w.boost || b.hp <= 2, 'Double recharge for 12 seconds. Costs 10 hull.')}${button('cap:patch', w.silent ? 'Guns held' : 'Patch', !w.charges || b.hp >= b.full, 'Recover up to 25 hull. Guns stop charging for 6 seconds.')}${button('cap:veil', w.veil ? 'Veiled' : 'Veil', !w.charges || w.veil || w.mode === 'Story', 'Evade the next special attack.')}</div>`
+  const warn = w.target >= 0 && !w.blocked, target = b.battery!.d.target
+  const news = w.silent && !warn ? 'Guns back in ' + Math.ceil(w.silent * 2) + 's' : w.mode === 'Story' ? '' : threatText(b)
+  const order = (id: string, name: string, does: string, off: boolean) => button('cap:' + id, `<b>${name}</b><span>${does}</span>`, off)
+  return `${news ? `<div class="news${warn ? ' flare' : ''}">${news}${warn ? '<span>If it isn’t stopped: ' + effect(b) + '</span>' : ''}</div>` : ''}
+    <button data-act="cap:switch" class="${warn ? 'alert' : ''}">${warn ? 'All guns at ' + parts[w.target] : 'Lock all on ' + target}</button>
+    <button data-act="b-orders" class="more" aria-expanded="${open}" ${w.charges ? '' : 'disabled'}>${w.charges ? 'Special orders · ' + w.charges : 'No special orders left'}</button>${
+    open && w.charges ? `<div class="special">${
+      order('boost', w.boost ? 'Overloading' : 'Overload', 'Guns charge twice as fast for 12 seconds. Costs 10 hull.', !!w.boost || b.hp <= 2) +
+      order('patch', 'Patch', b.hp >= b.full ? 'The hull’s fine.' : 'Mends 25 hull. Guns stop charging for 6 seconds.', b.hp >= b.full) +
+      (w.mode === 'Story' ? '' : order('veil', w.veil ? 'Veiled' : 'Veil', 'Their next special attack misses.', w.veil))}</div>` : ''}`
 }
 // How long they've got, who could get there, and the other thing you can say to them.
 function callText(t: Tactical) {
