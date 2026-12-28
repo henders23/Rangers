@@ -38,7 +38,7 @@ export type Ship = ReturnType<typeof ship>
 export const online = (s: Ship, k: System) => s.parts[k].hp > 0 && s.parts[k].jam <= 0
 export const effective = (s: Ship, k: System) => online(s, k) ? s.parts[k].hp / 3 : 0
 // `friend` is set when it came from a ship on your side that isn't in the picture.
-export type Shot = { friend?: number; contact?: number; enemy: boolean; slot: number; target: System; left: number; miss: boolean }
+export type Shot = { heavy?: boolean; friend?: number; contact?: number; enemy: boolean; slot: number; target: System; left: number; miss: boolean }
 export type Event = { type: 'shot' | 'impact'; shot: Shot; text: string; shield?: 'hit' | 'drop'; breach?: boolean; disabled?: boolean }
 export function newDuel() {
   return {

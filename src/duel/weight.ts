@@ -29,7 +29,7 @@ export function inertia() {
       const side = hit ? 1 - source : source
       const force = hit ? (e.breach ? [12, 5, 17, 3][shot.slot] : 3) : [10, 4, 2, 2][shot.slot]
       const delay = !hit && shot.slot === 0 ? railDelay : 0
-      pulses.push({ side, start: onClock(time) + delay, force, lift: hit ? 0.32 : -0.19 })
+      pulses.push({ side, start: onClock(time) + delay, force: shot.heavy ? force * 1.45 : force, lift: hit ? 0.32 : -0.19 })
     },
     sample(time: number) {
       const shifts = atRest()

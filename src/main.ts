@@ -1386,7 +1386,7 @@ function renderBattle(b: Battle) {
           '<p>“Pick a red part of her ship, then <strong>Fire</strong>, or <strong>Lock fire</strong> to keep at it.”</p>' +
           '<p>“Pick a part of ours, and Munoz fixes that first.”</p>' +
             '<p>Lock all points every gun at the red part you’ve picked. If armour forms there, pick another and press it again. When they start a special attack, that button turns orange and points every gun at the weak spot. A hit stops the attack.</p>' +
-            '<p>When a heavy salvo’s coming, Dodge appears above the guns.</p>'
+            '<p>Dodge appears for heavy salvos. Pause and open Special orders to brace, vent fires or spend two shield cells on an instant main gun charge.</p>'
         : '<h1>' +
         escapeText(mission.title) +
         '</h1><p><strong>Target</strong> a red system, then Fire once or Lock Fire to repeat. Each gun remembers the ship and system. Click a lock again to release it.</p>' +
@@ -1480,7 +1480,7 @@ function onAir() {
   }
   // The crew only mention something if nobody else is talking.
   // A heavy salvo is the exception. It won't wait for anybody to finish.
-  const incoming = battle && !tactical && g.tale ? shipNotice(battle, mission.id, airwaves.said) : undefined
+  const incoming = battle && !tactical && g.tale ? shipNotice(battle, mission.id, airwaves.said, here) : undefined
   if (incoming?.[0] === 'heavy') {
     interrupt(airwaves, incoming)
     airwaves.until = 0
@@ -1488,7 +1488,7 @@ function onAir() {
     const u = tactical && active(tactical)
     const word = tactical
       ? deckNotice(tactical, mission.id, airwaves.said, !!u?.ap && living(tactical, true).some((v) => spotted(tactical!, v.pos) && chance(tactical!, u, v) > 0))
-      : battle && shipNotice(battle, mission.id, airwaves.said)
+      : incoming
     // The opening line of the job goes first.
     if (word && (!tactical || airwaves.said.size)) {
       interrupt(airwaves, word)

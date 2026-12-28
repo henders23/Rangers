@@ -124,10 +124,10 @@ Give this to somebody who hasn't played.
 ### Below decks
 
 1. Open Ship, then Decks, then Look round the ship. See whether you can find every room, and get back.
-2. Click somebody with a red mark. You should get their conversation, then come back to the same picture.
-3. Click somebody without one, and somebody in a bunk. Note whether the exchange is worth the click.
-4. Come back with the hull under 60, then have it mended. The hole should go.
-5. Lose somebody to the brig. Their bunk should be empty, with their things still on the shelf.
+2. Open somebody’s portrait, then Trusts. See whether you can tell who they get on with and what that does.
+3. Have one friend cover another, then send them both on a job. The team page should say so.
+4. Come back with the hull under 60 and look at the mess. Have it mended. The damage should go, and stay listed under Hull, Old damage.
+5. Lose somebody to the brig. You should see both ways of getting them back, and what each costs, in one click.
 6. From there, find the next mission without help.
 
 ### The last room

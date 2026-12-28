@@ -7,7 +7,7 @@ type Context = CanvasRenderingContext2D
 // hardpoint, even when a projectile is moving laterally during its flight.
 export function tracer(c: Context, shot: Shot, x: number, y: number, a: number, b: number, t: number, still = false) {
   if (t < 0) return
-  const color = arsenal[shot.slot].color
+  const color = shot.heavy ? '#ff9a36' : arsenal[shot.slot].color
   const distance = Math.hypot(a - x, b - y),
     u = travel(shot.slot, t)
   c.save()
@@ -33,7 +33,7 @@ export function tracer(c: Context, shot: Shot, x: number, y: number, a: number, 
   if (shot.slot === 0 && t < railCharge) {
     const charge = t / railCharge
     c.globalAlpha = charge
-    glow(c, 18 + charge * 44, ['#fff', '#76bcff99', '#1d6dff00'])
+    glow(c, 18 + charge * (shot.heavy ? 60 : 44), ['#fff', shot.heavy ? '#ff972399' : '#76bcff99', '#1d6dff00'])
     if (!still) for (let i = 0; i < 8; i++) {
       c.rotate(Math.PI / 4)
       ray(60 - charge * 42, 0, 8, 0, 1.5)
@@ -52,7 +52,7 @@ export function tracer(c: Context, shot: Shot, x: number, y: number, a: number, 
 
   if (shot.slot === 0) {
     const from = Math.max(0, pos - 240)
-    ray(from, 0, pos, 0, 8)
+    ray(from, 0, pos, 0, shot.heavy ? 14 : 8)
     if (!still) {
       c.save()
       c.globalAlpha = (1 - u) ** 2
@@ -90,12 +90,18 @@ export function tracer(c: Context, shot: Shot, x: number, y: number, a: number, 
     c.globalAlpha = 1
     c.translate(pos, at(u))
     c.rotate(Math.atan2(-226 * Math.cos(u * Math.PI), distance))
+    if (shot.heavy) c.scale(1.32, 1.65)
     if (u > 0.07) {
       ray(-26 - 52 * u, 0, 0, 0, 8)
       glow(c, 25, ['white', '#ffb048dd', '#ff460000'])
     }
     c.fillStyle = '#f8e6cb'
     c.fillRect(0, -4, 20, 8)
+    if (shot.heavy) {
+      c.fillStyle = '#392f28'
+      c.fillRect(4, -4, 3, 8)
+      c.fillRect(11, -4, 3, 8)
+    }
     c.fillStyle = '#ff4421'
     c.beginPath()
     c.moveTo(20, -4)

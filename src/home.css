@@ -766,7 +766,7 @@ button.o-card > i {
   position: absolute;
   inset: 0;
 }
-.o-ship > img {
+.o-ship > img, .o-ship > .refitSide {
   position: absolute;
   left: 3%;
   top: 50%;
@@ -977,3 +977,4 @@ button.o-card > i {
   font-weight: 600;
   list-style: none;
 }
+.o-ship > .refitSide { height: auto; pointer-events: none; }

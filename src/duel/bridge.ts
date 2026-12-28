@@ -7,7 +7,9 @@ import * as mixer from '../audio.ts'
 import { impact, tracer as drawShot } from './ordnance.ts'
 import { mark, type Scar } from './hull.ts'
 import { ending } from '../aims.ts'
-import { block, mendingOurs, outcome, type Battle } from '../battle.ts'
+import { siege, breaker } from '../refit.ts'
+import { rigs } from '../watch.ts'
+import { block, railPower, railSeconds, mendingOurs, outcome, type Battle } from '../battle.ts'
 import { afloat, kestrel } from '../wing.ts'
 import { backdrop } from './backdrop.ts'
 import { damageLayer } from './damage.ts'
@@ -206,20 +208,22 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
   const loadout = (b?.firstFlight ? arsenal.slice(0, 1) : arsenal).map((w, i) => {
     if (!b) return { ...w, seconds: Math.round(10 * onClock(w.seconds)) / 10 }
     const speed = (b.speed * b.power[0]) / 2
-    const seconds = i === 0 ? b.kit.main.time * 0.75 : i === 2 ? b.kit.reload : w.seconds
+    const seconds = i === 0 ? railSeconds(b) : i === 2 ? b.kit.reload : w.seconds
+    const rig = b.watchPlan?.rig
+    const name = (i === 0 && rig === siege) || (i === 2 && rig === breaker) ? rigs[rig][0] : w.name
     const tip =
       i === 0
-        ? b.kit.main.name + ' · ' + (b.kit.main.damage + 3) + ' hull or 2 shield cells.'
+        ? name + ' · ' + railPower(b) * points + ' hull or 2 shield cells.'
         : i === 2
-          ? 'Bypasses shields. ' + b.kit.torpedo + ' hull and 2 system damage. Ammunition is limited.'
+          ? 'Bypasses shields. ' + b.kit.torpedo * points + ' hull and 2 system damage. Ammunition is limited.'
           : w.tip
-    return { ...w, tip, seconds: Math.round((10 * onClock(seconds)) / speed) / 10 }
+    return { ...w, name, tip, seconds: Math.round((10 * onClock(seconds)) / speed) / 10 }
   })
   const weapons = loadout.map((w, i) => {
     const node = document.createElement('article')
     node.className = 'weapon'
     node.innerHTML = `<header><em>${i + 1}</em><strong>${w.name}</strong><small></small></header>
-    <div class="display">${drawing(i)}<div class="supply"><output></output><span class="pips"></span></div></div>
+    <div class="display">${drawing(i, b?.fittings.rig)}<div class="supply"><output></output><span class="pips"></span></div></div>
     <div class="charge"><i></i></div>
     <footer><button class="fire">Fire</button><button class="auto">${icon('lock')}<span>Lock fire</span></button></footer>`
     const manual = node.querySelector<HTMLButtonElement>('.fire')!
@@ -768,7 +772,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
     game.classList.toggle('watching', !!friend)
     el('load').hidden = false
     const enemy = b?.enemies[index]
-    profile(enemy?.look ?? enemy?.model ?? look, control?.light, friend?.look)
+    profile(enemy?.look ?? enemy?.model ?? look, control?.light, friend?.look, friend ? undefined : b?.fittings)
       .then(({ canvas, mask, anchors }) => {
         if (disposed || current !== index || duel !== facing) return
         const hulls = el('hulls') as HTMLCanvasElement

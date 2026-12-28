@@ -1,3 +1,4 @@
+import { block } from './battle.ts'
 import { chapters, decisions, decisionArt } from './missions.ts'
 import { activeStories, benefit, chosenPath, phase, storyFor, stories } from './crewStories.ts'
 import { jobAt, worlds } from './starmap.ts'
@@ -12,7 +13,7 @@ import type { Campaign } from './campaign.ts'
 import { portrait, type Line } from './pages.ts'
 import { profiles } from './roster.ts'
 import { company, complementOf, jobById } from './tale.ts'
-import { parts, rigs, type Frame } from './watch.ts'
+import { parts, readyOrder, rigs, type Frame } from './watch.ts'
 import { boats, doors, redline, transmission } from './crossings.ts'
 import { cr, dilemma, press, type Answer, type Dilemma } from './home.ts'
 import { offWatch, promises, conversation } from './offwatch.ts'
@@ -36,19 +37,31 @@ const safe = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').r
 const button = (id: string, text: string, off = false, tip = '') =>
   `<button data-act="${id}" ${off ? 'disabled' : ''} title="${safe(tip)}">${text}</button>`
 // The Captain's special orders. What each one does is written on it, and they stay folded until they're wanted.
+export function damageReport(b: Battle) {
+  const rooms = b.deck.damage.flatMap((d, i) => d.kind
+    ? [parts[i] + ' · ' + d.kind + (b.deck.teams.includes(i) ? ' (repairing)' : ' (unattended)')] : [])
+  return rooms.join(' / ') || 'All stations operational'
+}
 export function extraOrders(b: Battle, open: boolean) {
   const w = b.watchPlan
   if (!w) return ''
   const warn = w.target >= 0 && !w.blocked, target = b.battery!.d.target
-  const news = w.silent && !warn ? 'Guns back in ' + Math.ceil(w.silent * 2) + 's' : w.mode === 'Story' ? '' : threatText(b)
-  const order = (id: string, name: string, does: string, off: boolean) => button('cap:' + id, `<b>${name}</b><span>${does}</span>`, off)
+  const status = [
+    b.doors ? 'Braced · ' + Math.ceil(b.doors * 2) + 's' : '',
+    w.silent ? 'Charging in ' + Math.ceil(w.silent * 2) + 's' : '',
+  ].filter(Boolean).join(' / ')
+  const news = warn ? threatText(b) : status || (w.mode === 'Story' && !w.signal ? '' : threatText(b))
+  const order = (id: string, name: string, does: string) => button('cap:' + id, `<b>${name}</b><span>${does}</span>`, !readyOrder(b, id))
   return `${news ? `<div class="news${warn ? ' flare' : ''}">${news}${warn ? '<span>If it isn’t stopped: ' + effect(b) + '</span>' : ''}</div>` : ''}
     <button data-act="cap:switch" class="${warn ? 'alert' : ''}">${warn ? 'All guns at ' + parts[w.target] : 'Lock all on ' + target}</button>
-    <button data-act="b-orders" class="more" aria-expanded="${open}" ${w.charges ? '' : 'disabled'}>${w.charges ? 'Special orders · ' + w.charges : 'No special orders left'}</button>${
-    open && w.charges ? `<div class="special">${
-      order('boost', w.boost ? 'Overloading' : 'Overload', 'Guns charge twice as fast for 12 seconds. Costs 10 hull.', !!w.boost || b.hp <= 2) +
-      order('patch', 'Patch', b.hp >= b.full ? 'The hull’s fine.' : 'Mends 25 hull. Guns stop charging for 6 seconds.', b.hp >= b.full) +
-      (w.mode === 'Story' ? '' : order('veil', w.veil ? 'Veiled' : 'Veil', 'Their next special attack misses.', w.veil))}</div>` : ''}`
+    <button data-act="b-orders" class="more" aria-expanded="${open}">${w.charges ? 'Special orders · ' + w.charges : 'No special orders left · Report'}</button>${
+    open ? `<div class="special"><div class="condition">Kestrel 9 · ${b.hp * block} hull · ${damageReport(b)}</div>${
+      !w.charges ? '' : order('boost', w.boost ? 'Overloading' : 'Overload', 'Guns charge twice as fast for 12 seconds. Costs 10 hull.') +
+      order('patch', 'Patch', b.hp >= b.full ? 'The hull’s fine.' : 'Mends up to 25 hull. Charging pauses for 6 seconds.') +
+      order('brace', 'Brace for impact', 'Halve incoming gunfire for 12 seconds. Charging pauses for 6 seconds.') +
+      order('vent', 'Vent fires', 'Put out all fires. Crews still need to seal the breaches.') +
+      order('divert', 'Divert shields', 'Spend two shield cells to charge the main gun immediately.') +
+      (w.mode === 'Story' ? '' : order('veil', w.veil ? 'Veiled' : 'Veil', 'Their next special attack misses.'))}</div>` : ''}`
 }
 // How long they've got, who could get there, and the other thing you can say to them.
 function callText(t: Tactical) {
