@@ -4,7 +4,7 @@ import { ransom } from './conduct.ts'
 import { chaseNews, courier } from './crane.ts'
 import { phase, stories } from './crewStories.ts'
 import { promised } from './finale.ts'
-import { cr, one, press, type Place } from './home.ts'
+import { cr, dilemma, one, press, type Place } from './home.ts'
 import { messArt } from './houseRules.ts'
 import { doing, scene, waiting, type Line } from './mess.ts'
 import { aftermath, chapters, decisions, last, setbacks, type Told } from './missions.ts'
@@ -65,12 +65,18 @@ export function aboard(g: Campaign, at: Place, { btn, art }: Tools) {
   // The other times there's something to decide.
   function hard() {
     const { title, picture, text, plea } = chapter.hard!, { options } = decisions[t.mission]
-    return page('offer', shot(image(picture), head(title) + cap(text, 'low'), 'big') + frame(plea) +
-      `<div class="ideas n${Object.keys(options).length}">${Object.keys(options).map((id) => `<article class="sheeted choice"><p>${id==='stayed'?'Pick a docking order. Up to 80 hull. 600 CR':[...options[id].terms, ...(id === 'line' ? promised(g) : [])].join('. ')}.</p>${btn('t-box:' + id, options[id].label, 'go')}</article>`).join('')}</div>`)
+    return dilemma(g, art, { title, picture, text, plea, ask: 'What do we do?', answers: Object.entries(options).map(([id, { label, terms }]) => ({
+      act: 't-box:' + id, label,
+      // How many get out, and what it does to the hull, depends on what you do at the doors.
+      terms: id === 'stayed' ? ['Up to nine people live', 'Up to 80 off the hull', '600 CR', 'You choose who to reach first'] : [...terms, ...(id === 'line' ? promised(g) : [])],
+    })) })
   }
   function box() {
-    return page('offer', shot(image('scene-ledger'), head('Unread, please') + cap('The broker’s on the line. “I’ll take it unread, Captain. That’s rather the point of it.”', 'low'), 'big') + frame([Juno, 'I can have it open in ten minutes. I’m only saying.']) +
-      `<div class="ideas">${(['sold', 'opened'] as const).map((id) => `<article class="sheeted choice"><p>${offer[id].terms.join('. ')}.</p>${btn('t-box:' + id, offer[id].label, 'go')}</article>`).join('')}</div>`)
+    return dilemma(g, art, {
+      title: 'Unread, please', picture: 'scene-ledger', text: 'The broker’s on the line. “I’ll take it unread, Captain. That’s rather the point of it.”',
+      plea: [Juno, 'I can have it open in ten minutes. I’m only saying.'], ask: 'What do we do with the black box?',
+      answers: (['sold', 'opened'] as const).map((id) => ({ act: 't-box:' + id, label: offer[id].label, terms: offer[id].terms })),
+    })
   }
 
   // What happened: one picture, a word or two about it, and the sums along the bottom.

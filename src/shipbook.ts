@@ -17,6 +17,7 @@ import { profiles } from './roster.ts'
 import { boarders, company, complementOf, jobById } from './tale.ts'
 import { parts, rigs, type Frame } from './watch.ts'
 import { boats, doors, redline, transmission, upgrades } from './crossings.ts'
+import { dilemma, press } from './home.ts'
 import { offWatch, promises, conversation } from './offwatch.ts'
 import { chasing, coda, dossier, kitText, kitThreat, parley, pitch, price, pursuing, refuses, runLeft, runText } from './crane.ts'
 import { afterwards, argument, epitaph, plea, reunion } from './quarrel.ts'
@@ -267,37 +268,29 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
       button('answer:1', c.action, !c.ready) + button('answer:0', 'Keep flying'),
     )
   }
-  if (screen === 'rescue')
-    return scene(
-      'Redline-9 · ' + m.rescued + ' / 9 aboard',
-      'scene-rescue',
-      '<b>' +
-        (90 - 30 * m.rescuedBy.length) +
-        ' seconds left</b> · 30 seconds per docking. The blast moves down the list, then back to sickbay. Exposed rooms cost 10 extra hull. The radio room breaks off after two dockings. Rescue six for fire support later.',
-      doors
-        .map(([room, n, , line], i) => {
-          const { gone, exposed, cost, closed } = redline(g, i)
-          const state = gone
-            ? 'Signal lost'
-            : closed
-              ? 'Evacuated'
-              : n + ' people / −' + cost + ' hull' + (exposed ? ' · Exposed' : '')
-          return button('rescue:' + i, room + ' · ' + state + '<small>' + line + '</small>', closed)
-        })
-        .join('') +
-        (m.rescued
-          ? button('rescue:3', 'Seal the hatch · leave with ' + m.rescued + ' · 600 CR')
-          : button('sb:close', 'Reconsider')),
-    )
+  if (screen === 'rescue') {
+    const left = 90 - 30 * m.rescuedBy.length
+    return dilemma(g, art, {
+      title: 'Redline-9', picture: 'scene-rescue', text: left ? `<b>${left} seconds left.</b> Each docking takes 30.` : 'You’re out of time.',
+      ask: m.rescued ? m.rescued + ' of 9 aboard' : 'Who do we reach first?',
+      tips: ['The blasts move down this list after every docking, then back to the top. Save six or more and they’ll help in later fights.'],
+      answers: doors.map(([title, n], i) => {
+        const { gone, exposed, cost } = redline(g, i)
+        return {
+          title, note: n + ' people', act: 'rescue:' + i, label: 'Dock here',
+          terms: [`${cost} off the hull`, ...(exposed ? ['Blasts here now: 10 of that'] : []), ...(i === 2 && m.rescuedBy.length < 2 ? ['Breaks off after two dockings'] : [])],
+          done: gone ? 'It broke off. The signal’s gone.' : m.rescuedBy.includes(i) ? 'They’re aboard.' : '',
+        }
+      }),
+      end: m.rescued ? press('rescue:3', `Leave with ${m.rescued} · 600 CR`, 'o-dark') : press('sb:close', 'Go back', 'o-line'),
+    }, false)
+  }
   if (screen === 'boats')
-    return scene(
-      'The last launches · ' + m.boats.length + ' / 2',
-      'halfway-gone',
-      'Halfway is gone. Three launches are still broadcasting. We have two clamps. Who gets a tow?',
-      boats
-        .map(([label, benefit], i) => button('boat:' + i, label + '<small>' + benefit + '</small>', m.boats.includes(i)))
-        .join(''),
-    )
+    return dilemma(g, art, {
+      title: 'The last launches', picture: 'halfway-gone', text: 'Halfway is gone. Three launches are still calling for help, and we’ve only got two clamps.',
+      ask: m.boats.length ? 'Pick one more to tow' : 'Pick two to tow',
+      answers: boats.map(([title, benefit], i) => ({ title, act: 'boat:' + i, label: 'Tow this one', terms: [benefit.replace(/\.$/, '')], done: m.boats.includes(i) ? 'On the clamp.' : '' })),
+    }, false)
   if (screen === 'book') {
     const ending = t.mission === 12 && t.step === 'home'
     const frames: Frame[] = [

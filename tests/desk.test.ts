@@ -5,8 +5,10 @@ import { personnelFile } from '../src/desk.ts'
 import { aboard } from '../src/aboard.ts'
 import { start, type Place } from '../src/home.ts'
 import { briefs } from '../src/briefs.ts'
-import { chapters, comics } from '../src/missions.ts'
-import { newTale, sail, expiring, jobs, validTale, boarders } from '../src/tale.ts'
+import { chapters, comics, decisions } from '../src/missions.ts'
+import { offer, newTale, sail, expiring, jobs, validTale, boarders } from '../src/tale.ts'
+import { escort, rescue } from '../src/crossings.ts'
+import { shipbook } from '../src/shipbook.ts'
 import { decodeCheckpoint } from '../src/save.ts'
 import { goal } from '../src/voyage.ts'
 
@@ -109,4 +111,32 @@ test('picking a squad shows the deck and leaves the campaign alone', () => {
   assert.match(html, /Grist/)
   assert.match(html, /data-act="t-go:tale-ward"/)
   assert.equal(JSON.stringify(g), before)
+})
+test('every story choice shows what each answer costs before you give it', () => {
+  for (const mission of [1, ...Object.keys(decisions).map(Number)]) {
+    const g = newTale(), t = g.tale!
+    Object.assign(t, { mission, step: 'offer', heard: [...Object.keys(comics), 'brief.' + mission] })
+    const html = page(g), options = decisions[mission]?.options ?? offer
+    assert.equal(html.match(/data-act="t-box:/g)?.length, Object.keys(options).length)
+    assert.doesNotMatch(html, /undefined|NaN/)
+    for (const [id, o] of Object.entries(options)) {
+      assert.ok(html.includes(`data-act="t-box:${id}"`) && html.includes(o.label))
+      if (id !== 'stayed') for (const term of o.terms) assert.ok(html.includes(term), term)
+    }
+    for (const [, img] of html.matchAll(/src="([^"]+)"/g)) assert.ok(existsSync('public/comic/' + img + '.webp'), img)
+  }
+})
+test('Redline-9 and the launches show who’s left to reach, and close each one as you go', () => {
+  const g = newTale(), t = g.tale!
+  Object.assign(t, { mission: 2, step: 'offer' })
+  assert.match(shipbook(g, 'rescue', tools.art), /data-act="sb:close"/)
+  rescue(g, 0)
+  const after = shipbook(g, 'rescue', tools.art)
+  assert.match(after, /4 of 9 aboard/)
+  assert.match(after, /60 seconds left/)
+  assert.doesNotMatch(after, /data-act="(rescue:0|sb:close)"/)
+  assert.match(after, /data-act="rescue:3"/)
+  Object.assign(t, { mission: 6, step: 'home' })
+  escort(g, 1)
+  assert.deepEqual([...shipbook(g, 'boats', tools.art).matchAll(/data-act="([^"]+)"/g)].map((m) => m[1]), ['boat:0', 'boat:2'])
 })

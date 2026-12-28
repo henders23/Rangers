@@ -629,6 +629,49 @@ button.o-card > i {
   font-size: calc(var(--p) * 16);
 }
 
+/* A choice only the Captain can make */
+.o-answer {
+  display: grid;
+  gap: calc(var(--p) * 8);
+  padding: calc(var(--p) * 11) calc(var(--p) * 13) calc(var(--p) * 13);
+}
+.one .o-answer h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0;
+  font: 400 calc(var(--p) * 20) / 1.2 var(--head);
+  text-transform: none;
+}
+.o-answer h3 span {
+  font: 600 calc(var(--p) * 16) / 1.2 Barlow, sans-serif;
+}
+.o-answer ul {
+  display: grid;
+  gap: calc(var(--p) * 3);
+  margin: 0;
+  padding-left: 1.1em;
+  list-style: square;
+}
+/* Several of the same kind of thing: the button goes beside the words, so they can all be seen at once. */
+.o-answer.named:not(.done) {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+.o-answer.named h3 {
+  grid-column: 1 / -1;
+}
+.one .o-answer.named > button {
+  padding-inline: calc(var(--p) * 14);
+  text-align: center;
+}
+.one .o-answer.done {
+  background: none;
+}
+.dilemma .o-body {
+  gap: calc(var(--p) * 11);
+}
+
 /* Kestrel 9 */
 .o-ship {
   position: absolute;

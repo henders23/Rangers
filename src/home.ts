@@ -123,6 +123,17 @@ export function leaving(g: Campaign) {
 // What the three who never leave the ship are there for, and which of the crew they are.
 const duties = hands.map((h) => ({ Sira: 'Flies the ship and dodges heavy salvos.', Juno: 'Runs signals, and jams enemy ships in a fight.', Munoz: 'Fixes whatever breaks in a ship fight.' })[h.who] ?? h.job)
 const roles = Object.fromEntries(hands.map((h) => [h.face, h.job]))
+// Something only the Captain can settle. What each answer costs is all there before you give it.
+export type Answer = { act: string; label: string; terms: string[]; title?: string; note?: string; done?: string }
+export type Dilemma = { title: string; picture: string; text: string; plea?: Line; ask: string; tips?: string[]; answers: Answer[]; end?: string }
+export function dilemma(g: Campaign, art: Art, { title, picture, text, plea, ask, tips = [], answers, end = '' }: Dilemma, menu = true) {
+  const who = plea?.[0], mug = (typeof who === 'number' ? portrait(who) : who && drawnFace(who)) ?? ''
+  const stage = `<header class="o-top"><b>Kestrel 9 · Day ${g.day}</b></header><img class="o-full" src="${art(picture)}" alt="${sceneAlt(picture)}"><div class="o-shade"></div><div class="o-words"><h1>${title}</h1><p>${text}</p></div>${
+    plea ? `<div class="o-said"><div><img class="o-face" src="${art(mug)}" alt=""><p class="o-says"><b>${typeof who === 'number' ? called(who) : who}</b>${plea[1]}</p></div></div>` : ''}`
+  const cards = answers.map((a) => `<article class="o-card o-answer${a.title ? ' named' : ''}${a.done ? ' done' : ''}">${a.title ? `<h3>${a.title}${a.note ? `<span>${a.note}</span>` : ''}</h3>` : ''}${a.done ? '' : `<ul>${a.terms.map((x) => `<li>${x}</li>`).join('')}</ul>`}${a.done ? `<p>${a.done}</p>` : press(a.act, a.label, 'o-do')}</article>`).join('')
+  return shell('dilemma', stage, `<header class="o-purse"><b>${cr(g.credits)}</b><span>Hull ${g.hull} of ${maxHull(g)}</span>${menu ? press('settings', 'Menu', 'o-ghost') : ''}</header><div class="o-body"><h2>${ask}</h2>${tips.map((x) => `<p>${x}</p>`).join('')}${cards}${end}</div>`)
+}
+
 export type Outcome = { title: string; picture: string; text: string; lines: Line[]; sums: string; buttons: string; hire?: number }
 
 export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome) {
