@@ -96,6 +96,8 @@ const regenTime = 6
 const room = (name: RoomName, max: number): Room => ({ name, hp: max, max, out: false, jam: 0, mend: 0 })
 export const find = (e: Vessel, name: RoomName) => e.rooms.find((r) => r.name === name)
 const offline = (r?: Room) => !!r && (r.out || r.jam > 0)
+const salvoRate = (e: Vessel) => offline(find(e,'Engines')) ? 0.55 : 1
+export const impactTime = (e: Vessel) => Math.max(0, e.timer) / salvoRate(e)
 export const armed = (e: Vessel) => e.hp > 0 && !offline(find(e,'Guns'))
 function target(model: Ship, scale: number, small: boolean): Vessel {
   const hp = Math.max(4, Math.round((model === 'machine' ? 28 : 24) * scale))
@@ -766,7 +768,7 @@ export function step(b: Battle, seconds: number, random = Math.random) {
       }
       for(const r of e.rooms) r.jam=Math.max(0,r.jam-dt)
       if (!armed(e)) { e.incoming=false;return }
-      e.timer -= dt * (b.battery && offline(find(e,'Engines')) ? 0.55 : 1)
+      e.timer -= dt * (b.battery ? salvoRate(e) : 1)
       if(b.battery && !e.incoming && e.timer<=flightTime && e.to==='p'){
         e.incoming=true
         const shot={contact:i,enemy:true,slot:e.big?2:i%2?1:0,target:stations[e.room],left:flightTime,miss:b.dodging&&e.big}

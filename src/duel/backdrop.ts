@@ -1,3 +1,4 @@
+import { tilt, drift } from './battlefield.ts'
 import type { Shift } from './weight.ts'
 import { sky, shield } from './space.ts'
 
@@ -45,14 +46,16 @@ export function backdrop(output: HTMLCanvasElement) {
     panel.restore()
     previous = ''
   }
-  function draw(levels: number[], shifts: Shift[], scars: HTMLCanvasElement, lost = -1, shattered = false, dim = 0) {
+  function draw(levels: number[], shifts: Shift[], angles: number[], clock: number, scars: HTMLCanvasElement, lost = -1, shattered = false, dim = 0) {
     if (!profiles) return
     const next = Math.min(1.5, Math.max(1, devicePixelRatio * Math.min(innerWidth / 1280, innerHeight / 720)))
     if (next !== scale) size(next)
-    const key = levels.join(',') + '/' + lost + '/' + shattered + '/' + shifts.join() + '/' + dim
+    const frame = Math.floor(clock*8) / 8
+    const key = frame + '/' + angles.join() + '/' + levels.join(',') + '/' + lost + '/' + shattered + '/' + shifts.join() + '/' + dim
     if (previous === key) return
     previous = key
     ctx.drawImage(base, 0, 0, 1280, 720)
+    drift(ctx, frame)
     for (const side of [0, 1]) {
       if (!levels[side] || lost === side) continue
       ctx.save()
@@ -63,6 +66,7 @@ export function backdrop(output: HTMLCanvasElement) {
       ctx.lineTo(side * 1280, 0)
       ctx.clip()
       ctx.translate(...shifts[side])
+      tilt(ctx, side, angles[side])
       ctx.translate(side ? 907 : 340, side ? 245 : 316)
       ctx.rotate(Math.PI / 6)
       ctx.scale(side ? 0.934 : 0.979, side ? 0.942 : 1.05)
@@ -74,6 +78,7 @@ export function backdrop(output: HTMLCanvasElement) {
       if (shattered && lost === side) continue
       ctx.save()
       ctx.translate(...shifts[side])
+      tilt(ctx, side, angles[side])
       if (side === lost) ctx.globalAlpha = 1 - dim
       for (const sheet of [profiles, scars]) {
         const half = sheet.width / 2

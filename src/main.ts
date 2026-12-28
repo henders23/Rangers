@@ -29,7 +29,7 @@ import { mountBridge } from './duel/bridge.ts'
 import { onClock, pace } from './duel/combat.ts'
 import { goal as battleGoal, canCover, cover as coverThem, ending, status } from './aims.ts'
 import { clearTest, fightOver, saveReport, setTest, testSummary, watchFrame } from './testMode.ts'
-import { installBattery, gunOrder, projectBattery, priority, stations as stationNames } from './battle.ts'
+import { installBattery, gunOrder, projectBattery, priority, impactTime, stations as stationNames } from './battle.ts'
 import { beats, interrupt, listen, newAirwaves } from './radio.ts'
 import { taskGoal, taskHelp } from './tasks.ts'
 import './report.css'
@@ -1242,7 +1242,7 @@ function crewOrders(b: Battle) {
       'contact' + (b.watch === n ? ' active' : ''), !!(sunk || helping), sunk || helping ? '' : 'Watch ' + mine)
   }).join('')
   // Dodge is only there when there's something to dodge.
-  const label = b.dodging ? 'Dodging' : (canDodge(b) ? 'Dodge' : 'Can’t dodge') + ' · ' + seconds(threat?.timer ?? 0)
+  const label = b.dodging ? 'Dodging' : (canDodge(b) ? 'Dodge' : 'Can’t dodge') + ' · ' + seconds(threat ? impactTime(threat) : 0)
   return aimStrip(b) + ships + '<small>' + (next.length ? 'Next: ' + escapeText(next.join(', ')) : '') + '</small>' +
     (b.flee ? '<span class="hold">Hold on · ' + seconds(b.flee - b.elapsed) + '</span>' : '') +
     (coming || b.dodging ? btn('evade', label, coming && canDodge(b) ? 'alert heavy' : '', !canDodge(b), 'Get out of the way of a heavy salvo') : '') +
@@ -1262,12 +1262,12 @@ function ordersStrip(b: Battle) {
               i + 1 + ' ' + ship.name + ' ' + (ship.hp ? ship.hp + ' HP' : ship.captured ? 'Taken' : 'Lost'),
               b.index === i ? 'active' : ship.big ? 'alert' : '',
               !ship.hp,
-              ship.hp ? (ship.big ? 'Heavy in ' + seconds(ship.timer) : 'Select target') : '',
+              ship.hp ? (ship.big ? 'Heavy in ' + seconds(impactTime(ship)) : 'Select target') : '',
             ),
           )
           .join('')
   const threat = b.enemies[locking(b)]
-  const warning = threat?.to === 'p' ? 'Heavy · ' + stationNames[threat.room] + ' in ' + seconds(threat.timer) : ''
+  const warning = threat?.to === 'p' ? 'Heavy · ' + stationNames[threat.room] + ' in ' + seconds(impactTime(threat)) : ''
   const need = [armed(e) && 'weapons', (e.shield || !find(e, 'Shields')?.out) && 'shields', !e.stage && 'hull']
     .filter(Boolean)
     .join(', ')

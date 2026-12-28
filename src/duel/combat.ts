@@ -146,6 +146,7 @@ function restore(d: Duel, s: Ship, dt: number) {
 function rate(s: Ship) {
   return online(s, 'Weapons') ? (0.5 + 0.5 * effective(s, 'Weapons')) * (0.45 + 0.55 * effective(s, 'Reactor')) : 0
 }
+export const enemyRate = (d: Duel) => d.pace[1] * rate(d.them) / 3.15
 export function advance(d: Duel, elapsed: number): Event[] {
   const events: Event[] = []
   while (elapsed > 0 && !d.paused && !d.result) {
@@ -159,7 +160,7 @@ export function advance(d: Duel, elapsed: number): Event[] {
       const target = d.locks[i]
       if (target && ready(d, i)) events.push(launch(d, i, target))
     }
-    d.enemyCharge += dt * d.pace[1] * rate(d.them) / 3.15
+    d.enemyCharge += dt * enemyRate(d)
     if (d.enemyCharge >= 1) {
       const miss = (!online(d.them, 'Bridge') && d.salvo % 2 === 0) || (boost(d, 'Bridge') && d.salvo % 3 === 0)
       const shot = { ...incoming(d), enemy: true, left: flightTime, miss }

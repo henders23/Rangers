@@ -136,3 +136,22 @@ footer button:disabled{color:#aebac0;background:#303d45;box-shadow:0 0 0 1px #64
 #battle:not(.running) :is(.charge i,#warning){transition:none}
 #hulls,#vents,#tracer,#console,.telemetry{will-change:transform}
 
+
+/* Armour plates, individual shield banks and a separate weapons track. */
+#enemyHull i,#ourHull i{clip-path:polygon(0 0,100% 0,100% 76%,76% 100%,0 100%);border-top:2px solid #ffffff40}
+#enemyHull i:nth-child(5),#ourHull i:nth-child(5){margin-right:4px}
+#enemyShield i:nth-child(n){margin:0;border-radius:3px;border:1px solid #7aacc2}
+#enemyShield:empty:after{content:'Offline';font-size:14px;transform:skew(15deg)}
+#threat{font-variant-numeric:tabular-nums;white-space:nowrap}
+#salvo{overflow:hidden;text-overflow:ellipsis}
+#eta{margin-left:auto}
+#warning{transform:none;overflow:hidden;background:#461e1b;border:1px solid #ff856544;height:7px}
+#warning:before{transform-origin:left;transform:scaleX(var(--charge,0));background:repeating-linear-gradient(90deg,#ffa180 0 10px,#ff775500 10px 12px)}
+.heavy #threat{color:#fff6dc!important;background:#a92b20;padding:0 6px}
+.heavy #warning:before{background:#ffb44f}
+#alert{position:absolute;top:114px;left:26px;padding:5px 12px;font:bold 16px Barlow,sans-serif;letter-spacing:1px;text-transform:uppercase;color:white;background:#b6231c;border-left:5px solid #ffbb73;box-shadow:0 3px 9px #0009;pointer-events:none}
+#battle.critical:after{box-shadow:inset 0 0 0 5px #ff6555,inset 0 0 40px #ff250860}
+.ending #alert{display:none}
+#battle .pin.down small{color:#fff;background:#9f281f;border:1px solid #ff957d}
+.pin.down .hp{background:repeating-linear-gradient(-45deg,#ff8966 0 3px,#512429 3px 6px)}
+.pin.down .hp i{visibility:hidden}

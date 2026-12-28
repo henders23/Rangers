@@ -1,3 +1,4 @@
+import { tilt, exhaust, pods } from './battlefield.ts'
 import type { Shift } from './weight.ts'
 import { systems, type Duel, type System } from './combat.ts'
 import { mark, nextPlate, offset, readScars, scarKey, type Scar } from './hull.ts'
@@ -234,14 +235,19 @@ export function damageLayer(mask: HTMLCanvasElement, decals: Context, fx: Contex
   }
   stamp()
   let active=false
-  function animate(d:Duel, shifts:Shift[], still:boolean, finish=0) {
+  function animate(d:Duel, shifts:Shift[], angles:number[], sockets:Shift[][], ages:number[], still:boolean, finish=0) {
     if(active) fx.clearRect(0,0,1280,720)
     active=false
     for(const side of [0,1]) {
       fx.save()
       fx.translate(...shifts[side])
+      tilt(fx, side, angles[side])
       const ship = side ? d.them : d.us
       const time = still ? 0 : d.time + finish
+      if (!still && !finish) {
+        active = true
+        exhaust(fx, ship, side, sockets[side], time)
+      }
       // Damage control can put the guns back in service before a yard
       // replaces the plates. Vent only from real breaches, never from
       // abstract hull loss (for example the damaged starting ship).
@@ -282,7 +288,7 @@ export function damageLayer(mask: HTMLCanvasElement, decals: Context, fx: Contex
           vent(fx,time+(s.seed%101),3-p.hp,s.seed)
           fx.restore()
         }
-        if(p.jam){
+        if(p.jam || (!still && !p.hp && (time + side + systems.indexOf(k)*0.37)%1.8 < 0.22)){
           fx.save()
           const [x,y]=point(side,k)
           fx.translate(x,y)
@@ -298,6 +304,7 @@ export function damageLayer(mask: HTMLCanvasElement, decals: Context, fx: Contex
         }
       }
       fx.restore()
+      if (!still && !finish) pods(fx, side, ages[side])
     }
   }
   return {

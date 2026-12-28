@@ -1,3 +1,4 @@
+import { origins as centers, drives } from './battlefield.ts'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { breaker, siege, type Hardware } from '../refit.ts'
 import * as T from 'three'
@@ -6,7 +7,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import type { System } from './combat.ts'
 import { isLook, picturePath, pictures, type Look } from './pictures.ts'
 declare const DUEL_MODELS: Record<string, string> | undefined
-export const centers = [[340, 316], [907, 245]]
+export { centers }
 const pins: Record<System, [number,number,number]>[] = [
   { Bridge: [0,0.081,-0.115], Weapons: [-0.042,0.069,0.191], Reactor: [-0.14,0,-0.225], Shields: [-0.175,0.017,0.005] },
   { Bridge: [0,0.115,-0.1], Weapons: [0.012,0.018,0.276], Reactor: [0,0.076,-0.32], Shields: [-0.075,0.025,0.03] },
@@ -274,5 +275,8 @@ async function renderProfile(enemy:string, light:boolean, friend?: Look, fit?: H
       o.material.dispose()
     } else if(o instanceof T.Sprite) o.material.dispose()
   })
-  return {canvas,mask,anchors}
+  // The illustrated contacts are mirrored. Fixed installations have no drives.
+  const fixed = (id?: Look) => id === 'defence-satellite' || id === 'harvester-pylon' || id === 'harvester-core'
+  const sockets = [fixed(friend) ? [] : drives(image,0), fixed(look) ? [] : drives(image,1,!!picture)]
+  return {canvas,mask,anchors,sockets}
 }
