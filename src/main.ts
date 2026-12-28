@@ -2870,7 +2870,7 @@ function command(id: string) {
       if (cmd === 'origins' && (specialPage() === 'quarters-0' || roomOf(specialPage()) === 8)) {
         const previous = screen
         const past = g.tale.heard.includes('vance') || g.tale.mission > 2
-        return playComic([...warHistory, ...(past ? firstCoyotes : yardIntro)], () => { screen = previous; render() }, previous === 'quarters-0' ? 'Back to your bunk' : 'Back to your cabin')
+        return playComic(past ? [...warHistory, ...firstCoyotes] : yardIntro, () => { screen = previous; render() }, previous === 'quarters-0' ? 'Back to your bunk' : 'Back to your cabin')
       }
       if (cmd === 'draughts' && screen === 'draughts' && playDraughts(g, arg)) {
         screen = 'quarters'

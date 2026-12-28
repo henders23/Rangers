@@ -166,12 +166,12 @@ export const wordsOf = (b: Beat) =>
 
 // Brack’s full account, available from his bunk after the rescue at Redline-9.
 // Nobody gave them the ship. Vance had signed the order to scrap her, and finds out in Mission 2 that it didn't take.
-export const firstCoyotes: Beat[] = [
+export const virilon: Beat[] = [
   { picture: 'fire', lowLines: 2, caption: [
-    'Virilon Beta. Six years ago. Four hundred of us took a battery.',
-    'We lost it by dark. At dawn they sent us to take it again.',
-    'Two of us lived. My CO, Commander Vance, and me.',
-    'I was on fire. He came back in and got me.',
+    'Virilon Beta, six years ago.',
+    'Our company got cut to pieces assaulting a Krell starbase.',
+    'Then the Synths firebombed the base and everyone left standing.',
+    'Two of us lived. Commander Vance, and me. I was on fire. He dragged me out.',
   ] },
   { picture: 'rollcall', lowLines: 1, caption: [
     'Then he wrote me down with the dead.',
@@ -183,6 +183,10 @@ export const firstCoyotes: Beat[] = [
     'Hask wanted to know whose side I was on.',
     '“Yours, if you’ll let go of that rifle.”',
   ] },
+]
+
+export const firstCoyotes: Beat[] = [
+  ...virilon,
   { picture: 'first-spark', lowLines: 2, caption: [
     'Hask had about an hour left, and I’m no medic.',
     'I found a broken Synth medic in a wrecked aid station.',
@@ -207,24 +211,28 @@ const meet = (n: number, who: string, name: string, line: string, y = 735) => {
   const x = 20 + n * 316
   return focus('50% 0%', pane(who, name + '.', [x, 473, 296, 404], label(x + 12, y, 24 + name.length * 15, name), note(x + 12, y + 44, 266, line)))
 }
-// The long version is available on replay. The live handoff starts in the brig.
 export const warHistory: Beat[] = [
-  { picture: 'recruits', caption: ['They told us the war would be over in three months.', 'That was twenty years ago.'] },
+  { picture: 'recruits', lowLines: 2, caption: [
+    'The Triune War:',
+    'a grim conflict between man, robot and alien, for reasons few can remember.',
+    'They told us it would be over in six months.',
+    'That was twenty years ago.',
+  ] },
   { picture: 'directorate', faction: true, lowLines: 1, caption: [
     'The Directorate',
-    'Humans. We fight to end tyranny.',
-    'Six hundred of us died taking East Dock from the Krell.',
+    'Humans fight to end the tyranny of robot control,',
+    'and the belligerence of the war-like Krell.',
   ] },
   { picture: 'synths', faction: true, lowLines: 1, caption: [
     'The Synths',
-    'Machines. They fight for order.',
-    'East Dock was theirs by tea. We shelled it for a week.',
+    'Machines who fight for order —',
+    'countering the chaos and suffering inflicted by carbon-based life.',
   ] },
   { picture: 'krell', faction: true, lowLines: 2, caption: [
     'The Krell',
-    'Clans. They fight to keep their way of life.',
-    'Their parents died for East Dock. Now their children are taking it back.',
-    'Twenty years. All three sides spent. Nobody’s winning.',
+    'Proud warriors, fighting for the freedom to practise their way of life.',
+    'Their parents died for their homes. Now their children are taking them back.',
+    'Twenty years — all three sides are spent. Nobody’s winning.',
   ] },
 ]
 export const mothAboard: Beat[] = [

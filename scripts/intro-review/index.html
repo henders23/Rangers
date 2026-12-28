@@ -71,7 +71,7 @@ dialog button{margin-top:8px;float:right}
 </main>
 <script>
 const el=id=>document.getElementById(id), input=el('input'), dialog=document.querySelector('dialog')
-const titles=['The trench','The aid station','The rifle','Heading west','The scrapyard','The offer']
+const titles=['The Triune War','The Directorate','The Synths','The Krell','Virilon Beta','The roll call','The trench','The aid station','The rifle','Heading west','The scrapyard','The offer']
 let index=0, art=false, keys=[], panels={}, entries={}
 const pad=i=>String(i+1).padStart(2,'0')
 function lines(key){
@@ -98,7 +98,7 @@ function show(i){
  index=i
  const k=keys[i]
  history.replaceState(null,'','#'+k)
- el('number').textContent='Panel '+pad(i)+' / 06'
+ el('number').textContent='Panel '+pad(i)+' / '+keys.length
  el('title').textContent=titles[i]
  el('picture').src=art?'/comic/'+k+'.webp':'/review/'+k+'.jpg'
  el('picture').alt=titles[i]

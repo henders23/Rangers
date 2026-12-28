@@ -11,11 +11,11 @@ test('the war opens on three distinct causes and the cost of twenty years', () =
   const sides = rest.slice(0, 3)
   assert.ok('caption' in first && first.picture === 'recruits')
   assert.deepEqual(sides.map(b => 'caption' in b && b.picture), ['directorate', 'synths', 'krell'])
-  for (const [i, [name, cause]] of ([[/Directorate/, /Humans.*tyranny/], [/Synths/, /Machines.*order/], [/Krell/, /Clans.*way of life/]] as const).entries()) {
+  for (const [i, [name, cause]] of ([[/Directorate/, /Humans.*tyranny/], [/Synths/, /Machines.*order/], [/Krell/, /Proud warriors.*way of life/]] as const).entries()) {
     const side = sides[i]
     assert.ok('caption' in side && side.faction && side.picture)
     const said = wordsOf(side)
-    assert.match(said[2], /East Dock/)
+    assert.match(said[2], [/war-like Krell/, /carbon-based life/, /children are taking them back/][i])
     assert.match(said[0], name)
     assert.match(said[1], cause)
     assert.ok(sceneAlt(side.picture))

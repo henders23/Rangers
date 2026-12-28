@@ -1,13 +1,8 @@
-import type { Beat } from './pages.ts'
+import { virilon, warHistory, type Beat } from './pages.ts'
 
-// Brack tells the story. Save Vance's part in it for the Redline-9 beacon.
 export const yardIntro: Beat[] = [
-  { picture: 'enemy-alive', lowLines: 2, caption: [
-    'Virilon Beta. My last day in the human army.',
-    'I found a wounded Krell in a trench. His rifle was steadier than he was.',
-    '“Whose side are you on?”',
-    '“Yours, if you’ll let go of that rifle.”',
-  ] },
+  ...warHistory,
+  ...virilon,
   { picture: 'first-spark', lowLines: 1, caption: [
     'His name was Hask. I carried him to the aid station.',
     'The only medic was a Synth with half its wiring out.',

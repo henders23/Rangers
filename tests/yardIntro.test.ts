@@ -8,8 +8,8 @@ import { foundingPage, newFounding } from '../src/founding.ts'
 
 test('Brack meets Hask, finds Grist and earns a partner before reaching the yard', () => {
   const script = yardIntro.flatMap(wordsOf).join(' ')
-  assert.match(script, /Virilon Beta.*Krell.*trench.*Whose side.*Yours.*rifle.*Hask.*Grist.*rifle back.*Slow down.*scrapyard.*Kestrel 9.*relays/)
-  assert.doesNotMatch(script, /Skarn|Moth|Vance/)
+  assert.match(script, /Triune War.*six months.*twenty years ago.*Directorate.*Synths.*The Krell.*Virilon Beta.*Krell starbase.*Synths firebombed.*Commander Vance.*dragged me out.*Killed in action.*trench.*whose side.*Yours.*rifle.*Hask.*Grist.*rifle back.*Slow down.*scrapyard.*Kestrel 9.*relays/)
+  assert.doesNotMatch(script, /Skarn|Moth/)
   const page = foundingPage(newFounding(1, 'Story'), String)
   assert.match(page, /Brack pulled Hask.*trench.*Virilon Beta/)
 })
@@ -28,7 +28,7 @@ test('the opening has illustrated captions and portraits for both sides of each 
 
 test('the yard stays dark until victory and the offer shows the relay plan', () => {
   const images = (beats: typeof yardIntro) => beats.map(b => 'caption' in b ? b.picture : 'cast' in b ? b.illustration : undefined)
-  assert.deepEqual(images(yardIntro).slice(2), ['yard-rifle', 'yard-west', 'yard-claim', 'yard-relays'])
+  assert.deepEqual(images(yardIntro), ['recruits', 'directorate', 'synths', 'krell', 'fire', 'rollcall', 'enemy-alive', 'first-spark', 'yard-rifle', 'yard-west', 'yard-claim', 'yard-relays'])
   assert.deepEqual(images(yardLaunch), ['yard-launch'])
   assert.doesNotMatch(images(yardIntro).join(), /yard-launch/)
   assert.match(foundingPage(newFounding(1, 'Story'), String), /yard-claim/)

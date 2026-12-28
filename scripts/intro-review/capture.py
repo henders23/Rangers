@@ -12,7 +12,7 @@ with sync_playwright() as playwright:
     page.locator('[data-act=watchIntro]').evaluate('b=>b.click()')
     page.locator('[data-act=pauseScene]').evaluate('b=>b.click()')
     page.add_style_tag(content='.openingTools{visibility:hidden!important} *{animation-delay:-30s!important;animation-duration:0s!important}')
-    for i in range(6):
+    for i in range(len(page.request.get(page.url + 'review/notes').json()['panels'])):
         page.evaluate('async()=>{await document.fonts.ready;await document.querySelector(".page img").decode()}')
         image = page.locator('.page img').get_attribute('src').split('/')[-1].split('.')[0]
         print(i+1, image,flush=True)
