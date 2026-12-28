@@ -57,6 +57,8 @@ type Plan = {
   rails?: Rails
   // How many go, where it isn't four, and how much further each of them gets.
   squad?: number
+  // Whoever’s locked up at the gold marker, by number. They join in once somebody gets to them, and then it’s them that has to get out.
+  held?: number
   stride?: number
   // When the second team turns up, where it's a longer walk than usual.
   wave?: number
@@ -154,6 +156,25 @@ export const setPieces = {
       '....4...C....c..',
       '..C.......d.....',
       '................',
+    ],
+  },
+  dock: {
+    mode: 'hostage', title: 'Get Brack Back', name: 'Emberley Station, dock four', site: 'hangar', force: 'human',
+    reward: 0, briefing: '', report: '', tier: 0, held: 0, goal: 'Free Brack', press: 'Free Brack',
+    crew: { Marauder: 'Dock patrol', Captain: 'Patrol sergeant', Gunner: 'Patrol gunner' },
+    rows: [
+      '................',
+      '..C...C.....C..f',
+      '....3....#D###D#',
+      '...C..C..#......',
+      '.1.......D..C...',
+      'E..C..a..#....*.',
+      '.2....C..#..b...',
+      '...C.....#......',
+      '..4..C...#D###D#',
+      '..C.....C....d..',
+      '......C..c...C..',
+      'e...............',
     ],
   },
   triage: {

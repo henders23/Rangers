@@ -436,7 +436,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
   const add = b.add.bind(b)
   // On a planet the squad stands on the planet: one stretch of ground, no plates.
   const wild = outside
-  const cells = t.raid === 'hostage' && !deckPlan(t)?.fetch
+  const cells = t.raid === 'hostage' && !deckPlan(t)?.fetch && deckPlan(t)?.held === undefined
   if (!wild && !kitted) add(b.root, 'block', 0, -0.17, 0, fieldWidth + 0.15, 0.18, fieldHeight + 0.15, dark)
   if (!outside) {
     if (!kitted) perimeter(b, lamp, light, field, filming)

@@ -1,9 +1,12 @@
+import { act, canFinish, canSecure, living, result, updateSight } from '../src/tactics.ts'
+import { settleSquad } from '../src/roster.ts'
+import { dice, sortie } from './coyotes.ts'
 import { aim, gunOrder, outcome, step } from '../src/battle.ts'
 import { whereabouts } from '../src/below.ts'
 import { shipNotice } from '../src/notices.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { newFounding, launch, settleFounding, dockOrder, foundingPage } from '../src/founding.ts'
+import { newFounding, launch, options, settleFounding, dockOrder, foundingPage } from '../src/founding.ts'
 import { start } from '../src/home.ts'
 import { decodeCheckpoint } from '../src/save.ts'
 import { boarders, newTale, party, signOn } from '../src/tale.ts'
@@ -47,7 +50,7 @@ for (const index of [4,5,6]) test('contract ' + index + ' leads to the public li
   dockOrder(g,'armor')
   assert.equal(g.credits,200)
   assert.equal(g.hull,130)
-  g = win(g,2)
+  g = win(win(g,8),2)
   assert.deepEqual(boarders(g.tale!),[0,1,2])
   assert.equal(launch(g,3),undefined)
   dockOrder(g,index === 4 ? 'patients' : 'cargo')
@@ -90,7 +93,7 @@ test('the company grows only after the contract and the calendar advances once',
   b.elapsed = 1
   b.event = 'Engines working again.'
   assert.equal(shipNotice(b,'founding-1',new Set())?.[1],4)
-  g = win(win(g,1),2)
+  g = win(win(win(g,1),8),2)
   dockOrder(g,'patients')
   g = win(g,3)
   assert.ok(!Object.hasOwn(whereabouts(g),9))
@@ -103,7 +106,7 @@ test('the company grows only after the contract and the calendar advances once',
   g = win(g,7)
   assert.ok(Object.hasOwn(whereabouts(g),9))
   const history = g.tale!.watch!.pages.map(p=>p.picture)
-  assert.deepEqual(history,['yard-launch','room-ward','yard-grist','crew-dutch','yard-juno','hand4'])
+  assert.deepEqual(history,['yard-launch','yard-carried','room-ward','yard-grist','crew-dutch','yard-juno','hand4'])
   settleFounding(g,4,true)
   assert.equal(g.day,before + 4)
   assert.doesNotMatch(foundingPage(g,String),/Skarn|Vance/)
@@ -112,7 +115,7 @@ test('the company grows only after the contract and the calendar advances once',
 test('first watch scales with difficulty and the rescue awards exactly one ninth berth', () => {
   for (const [mode, distance] of [['Story',12],['Captain',16],['Coyote',20]] as const) {
     const g = newFounding(7,mode)
-    for (const index of [0,1,2,3,6]) {
+    for (const index of [0,1,8,2,3,6]) {
       if (index === 3) dockOrder(g,'patients')
       settleFounding(g,index,true)
     }
@@ -184,11 +187,78 @@ for (const mode of ['Story', 'Captain', 'Coyote'] as const) test('Running on Fum
   assert.equal(outcome(run), 'won')
   assert.ok(run.enemies[0].hp > 0)
 
-  const station = win(win(g, 1), 2)
+  const station = win(win(win(g, 1), 8), 2)
   dockOrder(station, 'patients')
   const next = launch(win(station, 3), 4)!.battle!
   assert.equal(next.cap, 2)
   assert.ok(next.watchPlan)
   gunOrder(next, 1, false)
   assert.equal(next.battery!.d.fired, 1)
+})
+
+test('Hask goes in alone, frees Brack halfway, and then it’s Brack who has to get out', () => {
+  const g = win(win(newFounding(5, 'Captain'), 0), 1)
+  assert.equal(launch(g, 2), undefined)
+  assert.match(foundingPage(g, String), /start with Hask alone.*found:8/s)
+  const t = launch(g, 8)!.tactical!
+  const [hask, brack] = t.units
+  assert.deepEqual([hask.id, brack.id, brack.held, brack.hp], [1, 0, true, 0])
+  assert.equal(living(t, false).length, 1)
+  assert.equal(result(t), '')
+  // Nobody left to fight isn't the end of it while he's still in there.
+  for (const u of t.units) if (u.hostile) u.hp = 0
+  assert.ok(!canFinish(t))
+  hask.pos = t.objective + 1
+  updateSight(t)
+  act(t, 'secure')
+  assert.equal(brack.hp, brack.max)
+  assert.equal(t.carrier, 0)
+  assert.equal(t.units.at(-1)!.called, true)
+  hask.pos = t.exit
+  assert.ok(!canSecure(t))
+  hask.pos = t.exit + 1
+  brack.pos = t.exit
+  t.selected = 1
+  act(t, 'secure')
+  assert.equal(result(t), 'won')
+  settleFounding(g, 8, true, t)
+  assert.equal(g.tale!.founding!.stage, 2)
+  assert.ok(reload(g).tale!.founding!.dock)
+  assert.equal(launch(g, 8), undefined)
+  assert.ok(launch(g, 2))
+})
+test('if Brack goes down on the way, Hask picks him up and carries him', () => {
+  const t = launch(win(win(newFounding(5, 'Captain'), 0), 1), 8)!.tactical!
+  const [hask, brack] = t.units
+  t.units.splice(2)
+  hask.pos = t.objective + 1
+  act(t, 'secure')
+  brack.hp = 0
+  t.carrier = -1
+  t.objective = brack.pos
+  t.selected = 0
+  act(t, 'secure')
+  assert.equal(t.carrier, 1)
+  assert.ok(brack.gone)
+  hask.ap = 2
+  hask.pos = t.exit
+  act(t, 'secure')
+  assert.equal(result(t), 'won')
+})
+test('losing before Brack is out doesn’t count as Brack being hurt', () => {
+  const g = win(win(newFounding(5, 'Captain'), 0), 1), t = launch(g, 8)!.tactical!
+  t.units[0].hp = 0
+  assert.equal(result(t), 'lost')
+  assert.deepEqual(settleSquad(g, t, false).map((l) => l.id), [1])
+})
+test('the dock is winnable by a squad that isn’t clever about it', () => {
+  let won = 0
+  for (let s = 0; s < 30; s++) won += Number(sortie(launch(win(win(newFounding(s, 'Captain'), 0), 1), 8)!.tactical!, dice(s)) === 'won')
+  assert.ok(won >= 24, String(won))
+})
+test('a save from before the dock job plays it next, and later saves skip it', () => {
+  const g = win(win(newFounding(3, 'Story'), 0), 1)
+  delete g.tale!.founding!.dock
+  assert.deepEqual(options(reload(g).tale!.founding!), [8])
+  assert.deepEqual(options({ stage: 3, scrap: 0, care: 'cargo', contract: '', failed: false }), [3])
 })

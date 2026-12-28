@@ -87,7 +87,7 @@ export function deckNotice(t: Tactical, id: string, said: Set<string>, sighted: 
   // If they're not here to say it, the Captain does.
   const by = (key: string, who: number, line: string, own: string): Notice => up(who) ? [key, who, line] : [key, Brack, own]
   const foes = living(t, true), inbound = t.units.some((u) => u.inbound)
-  const mine = t.units.filter((u) => !u.hostile), down = mine.filter((u) => !u.hp && !u.gone)
+  const mine = t.units.filter((u) => !u.hostile), down = mine.filter((u) => !u.hp && !u.gone && !u.held)
   const able = mine.filter((u) => u.hp && reactions[u.id])
   // Teller sees to the first of them. After that it's whoever's still up.
   const witness = down.length === 1 ? able.find((u) => u.id === Teller) ?? able[0] : able.at(-1)

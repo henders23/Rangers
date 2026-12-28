@@ -93,7 +93,7 @@ export function fittings(g: Campaign, room: number): Detail[] {
       ['Salvage', m.upgrades.includes(3) ? 'The press earns 50 credits on a successful side job. Somebody’s flattened the captain’s chair.' : 'In the crates · bent plates, a hotel door and the front half of a grandfather clock.'],
     ]
     case 5: return [
-      ['Tape', t.heard.includes('wake.voice') ? 'Ellis has had six years to think of a better opening line.' : t.heard.includes('dock.reply') ? 'Juno’s kept a copy of the East Dock list. The spool is still warm.' : 'An old company frequency. I turn it down before I cough.'],
+      ['Tape', t.heard.includes('wake.voice') ? 'Ellis wants his money back for the funeral flowers.' : t.heard.includes('dock.reply') ? 'Juno’s kept a copy of the East Dock list. The spool is still warm.' : 'An old company frequency. I turn it down before I cough.'],
       ['Receiver', m.seen.length + ' signals logged. Juno can tell a tug from a gunboat by the hum.'],
       ['Headset', 'The left ear’s stuffed with folded gauze. It keeps out the guns. The right one stays open.'],
     ]

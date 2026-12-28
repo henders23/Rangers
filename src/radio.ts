@@ -23,8 +23,12 @@ export const beats: Record<string, Beat[]> = {
   'founding-1': [
     ['t4', 4, 'Keep the engines clear. I can get us to the pumps.'],
   ],
+  'founding-8': [
+    ['r1', 1, 'Brack? If you can hear this, stay where you are.'],
+    ['got', 0, 'You missed your ship, Hask.'],
+  ],
   'founding-2': [
-    ['r1', 1, 'One patient. I can carry them if you clear the way back.'],
+    ['r1', 1, 'One patient. I’m getting used to carrying people.'],
     ['got', 0, 'We’ve got them. Back to the airlock.'],
   ],
   'founding-3': [

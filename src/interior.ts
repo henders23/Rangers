@@ -343,7 +343,7 @@ export class Interior {
       this.skinned = skinned
       this.units.light = light
       this.units.reset()
-      this.actors = t.units.map((u, i) => figure(this.units, u, i, !!t.field, t.extraction ? () => t.carrier === u.id : undefined, !!deckPlan(t)?.fetch))
+      this.actors = t.units.map((u, i) => figure(this.units, u, i, !!t.field, t.extraction && deckPlan(t)?.held !== u.id ? () => t.carrier === u.id : undefined, !!deckPlan(t)?.fetch))
       this.track = sequence([])
     }
     if (t.cues.length) {

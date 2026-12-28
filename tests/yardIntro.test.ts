@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import test from 'node:test'
-import { casting, wordsOf, mothAboard } from '../src/pages.ts'
-import { yardIntro, yardLaunch, gristReturns, firstSignal } from '../src/yardIntro.ts'
+import { casting, wordsOf, mothAboard, originArchive } from '../src/pages.ts'
+import { yardIntro, yardLaunch, emberley, carried, quietNight, gristReturns, firstSignal } from '../src/yardIntro.ts'
 import { sceneAlt } from '../src/sceneArt.ts'
 import { foundingPage, newFounding } from '../src/founding.ts'
 
@@ -36,6 +36,7 @@ test('the yard stays dark until victory and the call explains the relays', () =>
 
 test('the reunion, Juno’s first watch and Moth’s arrival lead into the unsigned job', () => {
   const story = [...gristReturns, ...firstSignal, ...mothAboard].flatMap(wordsOf).join(' ')
+  assert.match(story, /They needed gunners.*seventh bunk/)
   assert.match(story, /Hask knew the voice.*seventh bunk.*Juno.*Eight aboard.*Raider down.*Moth.*Nine of us/)
   assert.doesNotMatch(story,/Skarn|Vance/)
   for (const beat of [...gristReturns, ...firstSignal]) {
@@ -43,4 +44,17 @@ test('the reunion, Juno’s first watch and Moth’s arrival lead into the unsig
     assert.ok(existsSync(new URL('../public/comic/' + beat.picture + '.webp', import.meta.url)))
     assert.ok(wordsOf(beat).every(line=>line.length <= 80))
   }
+})
+
+test('Hask could go home, goes in for Brack instead, and the trench plays back the other way round', () => {
+  const beats = [...emberley, ...carried, ...quietNight], story = beats.flatMap(wordsOf).join(' ')
+  assert.match(story, /Emberley Station.*Krell ship.*home that night.*owe me.*my own name.*casualty list.*patrol.*Hask carried me.*Whose side are you on.*Yours.*rifle.*left without him.*Teller.*one patient.*Grist.*My turn/)
+  for (const beat of beats) {
+    assert.ok('caption' in beat && sceneAlt(beat.picture))
+    assert.ok(existsSync(new URL('../public/comic/' + beat.picture + '.webp', import.meta.url)))
+    assert.ok(wordsOf(beat).every((line) => line.length <= 80), wordsOf(beat).join(' / '))
+  }
+})
+test('Virilon Beta was days ago, not years', () => {
+  assert.doesNotMatch([...originArchive, ...yardIntro].flatMap(wordsOf).join(' '), /six years/i)
 })

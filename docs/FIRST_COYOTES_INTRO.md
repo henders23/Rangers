@@ -16,10 +16,10 @@ Allow roughly one minute before the job. Preserve manual advance, pause and skip
 | 2 · The aid station | Brack carries Hask to a ruined aid station. A spark jumps as Brack repairs a Synth medic. Use `first-spark`. | “I got Grist working. Grist got Hask breathing.” Grist stays to help other casualties. |
 | 3 · The rifle | `yard-rifle` shows the handoff outside the field hospital. | Grist stays to help. Brack trusts Hask with his weapon. |
 | 4 · The choice | `yard-west` gives Hask room to follow Brack on a crutch. | “Your lines are east,” I told him. “I’m going west.” Hask calls after him, “I know, Brack. Slow down.” Hold for a beat. |
-| 5 · Somewhere to sleep | `yard-claim` frames both men and the ticket against Kestrel 9 in her clamps. | After six years of odd jobs and sleeping in freight holds, Brack has bought a ship. Hask sees a scrapyard. Kestrel 9 is theirs if they can move her before dawn. |
+| 5 · Somewhere to sleep | `yard-claim` frames both men and the ticket against Kestrel 9 in her clamps. | The two of them walk west off the battlefield and find a scrapyard with one ship that might still fly. |
 | 6 · The offer | Sira and Munoz call in from `yard-relays`. Show the two gold relays on a plan and two drone lights. Save the ignition for victory. | Sira will fly the ship for two bunks. Munoz needs both relays. End on **Review the job**. |
 
-**First playable screen.** Headline *Somewhere to Sleep*. Keep this copy visible after a skip or reload. “Brack pulled Hask from an enemy trench on Virilon Beta. The Krell marksman has watched his back ever since. Six years of odd jobs later, they’ve bought salvage rights to Kestrel 9. At dawn the yard cuts her up.” Orders read “Reconnect both gold relays and hold until launch. Watch for two drones.” Payoff reads “Keep the ship. Sira and Munoz join. Gain 2 fuel.” One primary action, **Deploy Brack & Hask**. Dawn is story pressure. Do not show a running timer unless the combat rules actually enforce it. If clearing the deck allows the squad to finish automatically, explain that shortcut when it appears.
+**First playable screen.** Headline *Somewhere to Sleep*. Keep this copy visible after a skip or reload. “Brack pulled Hask from an enemy trench on Virilon Beta. They’ve found a way off the planet. They’re taking Kestrel 9 from the breakers before the cutting crews arrive at dawn.” Orders read “Reconnect both gold relays and hold until launch. Watch for two drones.” Payoff reads “Keep the ship. Sira and Munoz join. Gain 2 fuel.” One primary action, **Deploy Brack & Hask**. Dawn is story pressure. Do not show a running timer unless the combat rules actually enforce it. If clearing the deck allows the squad to finish automatically, explain that shortcut when it appears.
 
 **First victory.** The engine flames and cabin lights in `yard-launch` answer the dark hull in `yard-claim`. Sira gives the fuel warning. The player selects **Review Running on Fumes**. The saved `yard-launch` marker in `heard` prevents repeat playback after dismissal.
 
@@ -28,7 +28,9 @@ Allow roughly one minute before the job. Preserve manual advance, pause and skip
 | Moment | What to introduce | What to hold back |
 | --- | --- | --- |
 | First station | The price of keeping the ship flying. Show damaged hull, empty sickbay and one affordable purchase. | The full upgrade catalogue |
-| The Surgeon | Teller stays for a patient. Show who gets a berth and the freight payment at stake. | Other crew’s personal histories |
+| Emberley Station | `emberley`: the miners stare, a Krell ship could take Hask home, and Brack signs in under a dead man’s name. Then play Get Brack Back. `carried` answers the trench: “Whose side are you on?” “Yours. Let go of the rifle.” | Who else is aboard later |
+| The Surgeon | Teller treated Brack, so they owe her. Teller stays for a patient. Show who gets a berth and the freight payment at stake. | Other crew’s personal histories |
+| The night before | `quietNight`: Hask tells Teller about Grist, then hears the voice on the distress call. | Who rebuilt Grist and why |
 | Spare Parts | Recognise Grist by its voice. Echo the aid-station spark and let Hask insist on bringing Grist home. Avoid replaying the whole rescue. | Vance’s fate and the source of the war |
 | Paid contract | Introduce Dutch through her work. Let her explain what each job pays and where it leaves the ship. | Moth’s fate |
 | Return from the contract | Dutch takes bunk seven. The dock operator fixes her radio, hears the patrol nickname and takes the signals post. Juno is eighth. | The crash and Moth’s portrait |

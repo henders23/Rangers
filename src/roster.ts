@@ -249,7 +249,7 @@ export function settleSquad(g: Campaign, t: Tactical, success: boolean) {
   if (t.drill || t.settled) return []
   t.settled = true
   const lines: { id: number; text: string; kills: number; hurt: string; rank: string; xp: number; medal: string; wound: number }[] = []
-  for (const u of t.units.filter((unit) => !unit.hostile)) {
+  for (const u of t.units.filter((unit) => !unit.hostile && !unit.held)) {
     const m = g.roster.members[u.id]
     const before = eligible(m), decorated = medals(m).length
     // You learn something from losing, but only if you were doing something at the time.

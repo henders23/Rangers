@@ -92,7 +92,7 @@ export const comics: Record<string, { mission: number; step: string; button: str
       ...drawn([
         pane('scrap', 'Vance’s face, close, with a crooked smile.', cuts.zagzig[0],
           say(425, 37, 206, 'Kestrel 9… I signed the order to scrap her myself.', [444, 289])),
-        focus('50% 30%', pane('fire', 'Years ago. A grey-haired Vance drags a wounded soldier out of a burning corridor.', cuts.zagzig[1],
+        focus('50% 30%', pane('fire', 'Virilon Beta. A grey-haired Vance drags a wounded soldier out of a burning corridor.', cuts.zagzig[1],
           note(677, 37, 390, 'I got you out of that fire. I thought I’d got you out of the war.'))),
         focus('50% 20%', pane('watchers', 'Brack kneels by the chair on the ruined bridge. Teller and Grist wait in the doorway.', cuts.zagzig[2],
           say(350, 474, 420, 'It’s too late for me now, Brack, but there’s something I need you to do…', [304, 726]))),
