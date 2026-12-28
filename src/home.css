@@ -668,6 +668,54 @@ button.o-card > i {
 .one .o-answer.done {
   background: none;
 }
+/* Three pictures of the same conversation, side by side. */
+.o-strip {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: calc(var(--p) * 5);
+  background: var(--bone);
+}
+.o-strip > div {
+  position: relative;
+  overflow: hidden;
+  background: var(--ink);
+}
+.o-strip img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 26%;
+}
+.stripped .o-shade {
+  display: none;
+}
+.stripped .o-words {
+  top: calc(var(--p) * 56);
+  justify-content: flex-start;
+}
+.stripped :is(.o-words h1, .o-top b) {
+  align-self: flex-start;
+  padding: calc(var(--p) * 3) calc(var(--p) * 12);
+  background: var(--ink);
+}
+.one .o-strip p {
+  position: absolute;
+  z-index: 3;
+  left: calc(var(--p) * 12);
+  right: calc(var(--p) * 12);
+  bottom: calc(var(--p) * 28);
+  padding: calc(var(--p) * 8) calc(var(--p) * 12) calc(var(--p) * 10);
+  border: var(--edge);
+  background: var(--bone);
+  color: var(--ink);
+  font: italic 700 calc(var(--p) * 19) / 1.25 var(--hand);
+}
+.one .o-strip p b {
+  display: block;
+  font: 400 calc(var(--p) * 16) / 1.3 var(--head);
+}
 .dilemma .o-body {
   gap: calc(var(--p) * 11);
 }

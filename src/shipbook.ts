@@ -12,12 +12,12 @@ import { threat } from './manoeuvres.ts'
 import { sceneAlt } from './sceneArt.ts'
 import type { Campaign } from './campaign.ts'
 import { maxHull } from './campaign.ts'
-import { drawnFace, portrait } from './pages.ts'
+import { drawnFace, portrait, type Line } from './pages.ts'
 import { profiles } from './roster.ts'
 import { boarders, company, complementOf, jobById } from './tale.ts'
 import { parts, rigs, type Frame } from './watch.ts'
 import { boats, doors, redline, transmission, upgrades } from './crossings.ts'
-import { dilemma, press } from './home.ts'
+import { cr, dilemma, press, type Answer, type Dilemma } from './home.ts'
 import { offWatch, promises, conversation } from './offwatch.ts'
 import { chasing, coda, dossier, kitText, kitThreat, parley, pitch, price, pursuing, refuses, runLeft, runText } from './crane.ts'
 import { afterwards, argument, epitaph, plea, reunion } from './quarrel.ts'
@@ -173,27 +173,30 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
   const shell = (title: string, html: string, back = 'close') =>
     `<section class="shipbook"><header><h2>${title}</h2><span>${m.mode} &nbsp; / &nbsp; Hull ${g.hull} &nbsp; / &nbsp; Fuel ${t.fuel} &nbsp; / &nbsp; ${g.credits} CR</span>${back ? button('sb:' + back, back === 'close' ? 'Back' : 'Ship plan') : ''}</header>${html}</section>`
   const cranePicture = g.rival.fate === 'cell' ? 'crane-cuffed' : g.rival.fate ? 'receipts' : 'face-crane'
-  const scene = (title: string, pic: string, text: string, controls: string) =>
-    shell(title, `<div class="sbscene"><img data-art="${pic}" src="${art(pic)}" alt="${sceneAlt(pic)}"><article><p>${text}</p><div class="picks">${controls}</div></article></div>`, '')
+  // Pages of writing, one paragraph each. A button with small print under it becomes an answer with its terms.
+  const paras = (lines: string[]) => lines.join('</p><p>')
+  const answer = (act: string, label: string): Answer => {
+    const [words, small = ''] = label.replace('</small>', '').split('<small>')
+    return { act, label: words, terms: small.split(/(?<=\.) /).filter(Boolean).map((x) => x.replace(/\.$/, '')) }
+  }
+  const later = (label = 'Not now', to = 'close') => press('sb:' + to, label, 'o-line')
+  const unquoted = (line: string) => line.replace(/^“([^“”]*)”$/, '$1')
   const available = activeStories(g)
   const statuses = { job: 'Personal job', choice: 'Your call', reply: 'A word afterwards', wait: 'Next homecoming', kept: 'Remembered', away: 'Away' }
   const arc = screen === 'stories' ? available[0] : storyFor(screen)
   if (arc && available.includes(arc)) {
     const state = phase(g, arc)!, path = chosenPath(g, arc), job = jobById(arc.job)
-    const title = name(arc.who) + ' · ' + arc.title
-    const tabs = available.map(a => button('sb:story-' + a.job, name(a.who) + '<small>' + statuses[phase(g,a)!] + '</small>', a === arc)).join('')
-    const options = state === 'job' ?
-      '<p>' + arc.ask + '</p><p>Available until you leave for the next story mission.</p>' +
-        button('storyMap', job.title + '<small>View ' + worlds[jobAt[arc.job]].name + ' on the chart</small>') :
-      state === 'away' ? '<p>Waiting for the crew to come back aboard.</p>' :
-      state === 'choice' ? '<p>' + arc.dilemma + '</p>' + arc.paths.map((option,i) =>
-        button('story:' + i, option.reply + '<small>' + benefit(g,arc,option) + '</small>')).join('') :
-      path ? '<p class="decision">' + path.reply + '</p>' +
-        (state === 'wait' ? '<p>Come back after the next mission to hear how it went.</p>' :
-          '<p>' + path.later + '</p>' + (state === 'reply' ? button('story:read', 'Put it in the log') : '<p>' + path.item + '</p>')) +
-        '<p>' + benefit(g,arc,path) + '</p>' : ''
-    return shell(title, `<div class="crewstrip"><section><img src="${art(arc.art)}" alt="${sceneAlt(arc.art)}"><nav aria-label="Crew stories">${tabs}</nav></section>
-      <article><h3>${statuses[state]}</h3>${options}${button('sb:close','Return to duty')}</article></div>`, 'plan')
+    // Brack tells his own story. Everybody else's is told, except what they ask you for.
+    const told = (line: string): Partial<Dilemma> => arc.who ? { text: line } : { plea: [0, unquoted(line)] }
+    const page: Pick<Dilemma, 'ask' | 'answers'> & Partial<Dilemma> =
+      state === 'job' ? { plea: [arc.who, unquoted(arc.ask)], ask: 'A personal job', answers: [{ act: 'storyMap', label: 'Show me on the map', terms: [job.title + ', at ' + worlds[jobAt[arc.job]].name, 'Gone once you leave for the next story mission'] }] } :
+      state === 'choice' ? { ...told(arc.dilemma), ask: 'What do you tell ' + (arc.who ? name(arc.who) : 'the crew') + '?', answers: arc.paths.map((option, i) => ({ act: 'story:' + i, label: option.reply, terms: benefit(g, arc, option).split(' · ').map((x) => x[0].toUpperCase() + x.slice(1).replace(/\.$/, '')) })) } :
+      path ? { ...(state === 'wait' ? {} : told(path.later)), ask: statuses[state], tips: ['You said: “' + path.reply + '”', state === 'wait' ? 'Come back after the next mission to hear how it went.' : state === 'kept' ? path.item : '', benefit(g, arc, path)].filter(Boolean),
+        answers: state === 'reply' ? [{ act: 'story:read', label: 'Put it in the log' }] : [] } :
+      { ask: statuses[state], tips: ['Waiting for the crew to come back aboard.'], answers: [] }
+    const others = available.filter((a) => a !== arc)
+    return dilemma(g, art, { title: arc.title, picture: arc.art, ...page,
+      end: later() + (others.length ? `<p class="o-hint">Other crew stories</p>${others.map((a) => press('sb:story-' + a.job, name(a.who) + ' · ' + statuses[phase(g, a)!], 'o-line')).join('')}` : '') })
   }
   const quiet = /^quiet-([0-2])$/.exec(screen)
   if (quiet) {
@@ -203,14 +206,13 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
       <nav>${items.map(([label], i) => button('sb:quiet-' + i, label, i === selected)).join('')}${button('sb:quarters', 'Back to the crew')}</nav></div></div>`, '')
   }
   const game = draughts(g)
-  if (screen === 'draughts' && game) return scene('Hask & Teller · ' + game.title, 'mess-game',
-    game.text.replaceAll('\n', '<br><br>'),
-    game.choices.map(([key, label]) => button('draughts:' + key, label)).join('') + button('sb:quarters', 'Leave them to it'))
+  if (screen === 'draughts' && game) return dilemma(g, art, {
+    title: game.title, picture: 'mess-game', text: paras(game.text.split('\n')), ask: game.choices.length > 1 ? 'Which rule do they play by?' : 'Hask and Teller’s game',
+    answers: game.choices.map(([key, label]) => ({ act: 'draughts:' + key, label })), end: later('Leave them to it') })
   const dock = dockStory(g)
   if (screen === 'eastDock' && dock) {
-    const response = dock.next ? button('dock:' + dock.id, dock.next)
-      : button('dock:open', 'Broadcast the names to all three fleets') + button('dock:private', 'Tell the families in private')
-    return shell('East Dock · ' + dock.title, `<div class="sbscene dockstory"><img src="${art(dock.art)}" alt="${sceneAlt(dock.art)}"><article><div class="witness"><img src="${art(portrait(dock.who)!)}" alt=""><p><b>${name(dock.who)}</b>${dock.text}</p></div><div class="picks">${response}</div></article></div>`)
+    return dilemma(g, art, { title: dock.title, picture: dock.art, plea: [dock.who, unquoted(dock.text)], ask: dock.next ? 'What happened at East Dock' : 'Who should hear the forty names?',
+      answers: dock.next ? [{ act: 'dock:' + dock.id, label: dock.next }] : [{ act: 'dock:open', label: 'Broadcast them to all three fleets' }, { act: 'dock:private', label: 'Tell the families in private' }], end: later() })
   }
   const talk = offWatch(g)
   const remembered = /^memory-([0-9]+)$/.exec(screen)
@@ -219,25 +221,19 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
   const reading = chosen && past ? conversation(past) : screen === 'bond' ? talk : undefined
   if (reading) {
     const { key, a, b, lines, strip } = reading
-    const panel = (i: number, n: number) =>
-      `<div class="nightpanel"><img src="${art(strip ? strip.art + '-' + n : portrait(i)!)}" alt="${safe(strip?.alt[n] ?? '')}"><b>${name(i)}</b><p>${lines[n]}</p></div>`
-    const reply = (kind: 'lift' | 'pass') =>
-      button(kind + ':' + m.bonds.indexOf(key), promises[kind].reply + '<small>' + promises[kind].effect + '</small>')
-    const controls = chosen
-      ? `<div class="nightmemory"><b>${promises[chosen].reply}</b> ${promises[chosen].after} ${button('sb:4', 'Return to bunks')}</div>`
-      : `<div class="nightchoice"><p>Choose a promise for their future jobs. The squad can call in one promise per fight.</p>${reply('lift')}${reply('pass')}</div>`
-    return shell(
-      (chosen ? 'Memory' : 'After lights out') + (strip ? ' · ' + strip.title : ''),
-      `<div class="nightshift"><div class="nightstrip${strip ? ' illustrated' : ''}">${panel(a, 0)}${panel(b, 1)}${panel(a, 2)}</div>${controls}</div>`,
-      chosen ? 'plan' : 'close',
-    )
+    const said: Line[] = [[a, lines[0]], [b, lines[1]], [a, lines[2]]]
+    return dilemma(g, art, {
+      title: strip?.title ?? name(a) + ' and ' + name(b), picture: messArt(g), said, strip: strip && [0, 1, 2].map((n) => ({ art: strip.art + '-' + n, alt: safe(strip.alt[n]) })),
+      ask: chosen ? 'What you told them' : 'What do you tell them?',
+      tips: chosen ? ['<b>' + promises[chosen].reply + '</b> ' + promises[chosen].after] : ['They’ll keep this promise on every job they do together. The squad can use one promise a fight.'],
+      answers: chosen ? [] : (['lift', 'pass'] as const).map((kind) => ({ act: kind + ':' + m.bonds.indexOf(key), label: promises[kind].reply, terms: [promises[kind].effect.replace(/\.$/, '')] })),
+      end: chosen ? later('Back to the bunks', '4') : later(),
+    })
   }
   const cross = argument(g), back = reunion(g)
   const patch = m.patches?.find(p => screen === 'plate-' + p.mission)
-  if (patch) return scene('Plate ' + patch.mission, 'plate-weld',
-    (jobById(patch.job)?.title ?? 'Contact') + ' · Lost ' + patch.hull + ' hull.<br><br>' +
-    'Munoz · “' + repairNote(patch) + '”',
-    button('sb:quarters', 'Back to the mess'))
+  if (patch) return dilemma(g, art, { title: 'Plate ' + patch.mission, picture: 'plate-weld', plea: ['Munoz', repairNote(patch)], ask: 'We lost ' + patch.hull + ' hull here',
+    tips: [jobById(patch.job)?.title ?? 'Contact'], answers: [], end: later('Back to the mess', 'quarters') })
   if (screen === 'shelf') return shell('The shelf and the table', shelfPage(g, (id) => jobById(id)?.title ?? 'Unknown contact') + `<div class="doors">${button('sb:quarters', 'Back to the mess')}</div>`, 'plan')
   if (screen === 'hands') return shell('Who runs the ship', `<div class="report bridgecrew"><p>They get better at it by fighting the ship. Three things each to learn, and one of two every time.</p>
     <section class="hands bridge">${handsOf(g).map((_, i) => handCard(g, i, { btn: (id, text, cls = '') => `<button class="${cls}" data-act="${id}">${text}</button>`, face: (who) => `<img class="mug" src="${art((typeof who === 'number' ? portrait(who) : drawnFace(who))!)}" alt="">` })).join('')}</section>
@@ -248,28 +244,27 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
     return shell('Mess and bunks', quarters(g, below[1] ? Number(below[1]) : -1, art) +
       `<div class="doors">${rooms.map(([label], i) => button('sb:' + door(i), label + (i === 6 && m.prisoner >= 0 ? ' !' : ''), i === 4 && !below[1])).join('')}</div>`, 'plan')
       .replace('class="shipbook"', 'class="shipbook home"')
-  const strip = (cast: number[], lines: string[], controls: string) =>
-    `<div class="nightshift"><div class="nightstrip">${cast.map((i, n) => `<div class="nightpanel"><img src="${art(portrait(i)!)}" alt=""><b>${name(i)}</b><p>${lines[n]}</p></div>`).join('')}</div>${controls}</div>`
+  const talkedOver = (cast: number[], lines: string[]): Line[] => lines.map((line, n) => [cast[n], line])
   if (screen === 'quarrel' && cross)
-    return shell('A word, Captain', strip([cross.who, 0, cross.who], plea(cross),
-      `<div class="nightchoice"><p>Neither answer commits you. ${name(cross.who)} will remember what you said, and what you did. ${name(cross.gone)} can be fetched from the Brig until you sail for the next mission.</p>${button('word:go', '“I’ll get them.”')}${button('word:stay', '“Not this week.”')}</div>`))
+    return dilemma(g, art, { title: name(cross.who) + ' is angry', picture: 'quarrel', said: talkedOver([cross.who, 0, cross.who], plea(cross)), ask: 'Will you go and get ' + name(cross.gone) + '?',
+      tips: ['You can fetch ' + name(cross.gone) + ' from the Brig until you leave for the next mission.', 'Neither answer commits you, but ' + name(cross.who) + ' will remember what you said and what you did.'],
+      answers: [{ act: 'word:go', label: '“I’ll get them.”' }, { act: 'word:stay', label: '“Not this week.”' }], end: later() })
   if (screen === 'reunion' && back)
-    return shell('After lights out', strip([back.who, back.gone, back.who], afterwards(back), `<div class="nightmemory">${button('heard', 'Leave them to it')}</div>`))
+    return dilemma(g, art, { title: name(back.who) + ' and ' + name(back.gone), picture: 'cards', said: talkedOver([back.who, back.gone, back.who], afterwards(back)), ask: 'They’re talking again',
+      answers: [{ act: 'heard', label: 'Leave them to it' }] })
   if (screen === 'parley' && parley(g))
-    return scene('Somebody at the airlock', 'crane-offer', pitch(g).join('<br><br>') + '<br><br>You can leave her waiting until you sail.',
-      button('terms:pay', 'Pay her · ' + price(g) + ' CR<small>She closes the file, stops plating ships and burns her notes on the squad.</small>', g.credits < price(g)) +
-      button('terms:chase', 'Go after her<small>One attempt, aboard her courier. 300 CR and her notes if you catch her. She won’t take your money afterwards.</small>') +
-      button('sb:close', 'Let her wait'))
+    return dilemma(g, art, { title: 'Crane is at the airlock', picture: 'crane-offer', text: paras(pitch(g)), ask: 'What do we do about her?', tips: ['She’ll wait until you leave for the next mission.'],
+      answers: [
+        { act: 'terms:pay', label: 'Pay her ' + cr(price(g)), terms: ['She stops reinforcing enemy ships against you', 'She burns her notes on the squad', ...(g.credits < price(g) ? ['You’ve only got ' + cr(g.credits)] : [])], off: g.credits < price(g) },
+        { act: 'terms:chase', label: 'Go after her', terms: ['One attempt, aboard her courier', '300 CR and her notes if you catch her', 'She won’t take your money afterwards'] },
+      ], end: later('Let her wait') })
   const post = letter(g)
-  if (screen === 'letter' && post) return scene(post.title, post.picture, post.text.join('<br><br>'), button('letter', post.button))
+  if (screen === 'letter' && post)
+    return dilemma(g, art, { title: post.title, picture: post.picture, text: paras(post.text), ask: 'Waiting for us at the dock', answers: [answer('letter', post.button)] })
   if (screen === 'signal') {
     const c = transmission(g)
-    return scene(
-      c.title,
-      c.picture,
-      c.story + '<br><br><b>' + c.condition + '</b> · ' + c.reward,
-      button('answer:1', c.action, !c.ready) + button('answer:0', 'Keep flying'),
-    )
+    return dilemma(g, art, { title: c.title, picture: c.picture, text: c.story, ask: 'Do we help them?', tips: ['<b>Distress call.</b> ' + c.condition + '.'],
+      answers: [{ act: 'answer:1', label: c.action, terms: [...c.reward.split(/(?<=\.) /).map((x) => x.replace(/\.$/, '')).map((x) => (x === rigs[c.rig][0] ? 'You get: ' + x : x)), ...(c.ready ? [] : ['We haven’t got it to give'])], off: !c.ready }, { act: 'answer:0', label: 'Keep flying', terms: ['Costs nothing. They’re on their own'] }] })
   }
   if (screen === 'rescue') {
     const left = 90 - 30 * m.rescuedBy.length
