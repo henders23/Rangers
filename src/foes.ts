@@ -29,6 +29,7 @@ export type Gun = { name: string; does: string }
 export function guns(b: Battle, i: number): Gun[] {
   const e = b.enemies[i], secs = (n: number) => Math.round(onClock((b.paired ? 0.88 : 1) * n))
   const main = arsenal[i % 2 ? 1 : 0].name
+  if (b.firstFlight) return [{ name: main, does: 'First shot in ' + Math.ceil(onClock(e.load)) + ' seconds. Hit the reactor to slow it down.' }]
   // Only the ship Kestrel 9's fighting has time for anything clever.
   const tricks = b.watchPlan && b.watchPlan.mode !== 'Story' && !b.flee ? moves[faction(e)] : [], harm = b.watchPlan ? harmOf(b.watchPlan) : 5
   return [

@@ -34,6 +34,7 @@ import {
   systems,
   stations,
   type System,
+  type Duel,
   type Event,
 } from './combat.ts'
 
@@ -178,7 +179,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
     a[2].setAttribute('transform', 'translate(' + x + ' ' + y + ')')
     a[2].setAttribute('d', 'M-6 -14H-14V-6 M6 -14H14V-6 M14 6V14H6 M-6 14H-14V6')
   }
-  const loadout = arsenal.map((w, i) => {
+  const loadout = (b?.firstFlight ? arsenal.slice(0, 1) : arsenal).map((w, i) => {
     if (!b) return { ...w, seconds: Math.round(10 * onClock(w.seconds)) / 10 }
     const speed = (b.speed * b.power[0]) / 2
     const seconds = i === 0 ? b.kit.main.time * 0.75 : i === 2 ? b.kit.reload : w.seconds
@@ -213,6 +214,34 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
     el('guns').append(node)
     return { node, manual, auto }
   })
+  const guide = b?.firstFlight ? document.createElement('aside') : null
+  if (guide) {
+    guide.className = 'flightGuide'
+    guide.setAttribute('aria-live', 'polite')
+    el('guns').append(guide)
+    for (const side of [0, 1]) {
+      button('pin' + side + '-Shields').hidden = true
+      el('line' + side + '-Shields').style.display = 'none'
+    }
+  }
+  function teachFlight(d: Duel) {
+    if (!guide) return
+    const lock = d.locks[0]
+    const damaged = !online(d.us, 'Weapons')
+    const aim = !damaged && !lock && !d.fired && d.target !== 'Reactor'
+    const fire = !lock && !aim && ready(d, 0)
+    button('pin1-Reactor').classList.toggle('coached', aim)
+    weapons[0].manual.classList.toggle('coached', fire)
+    button('pin0-Weapons').classList.toggle('coached', damaged && d.priority !== 'Weapons')
+    weapons[0].auto.classList.toggle('coached', !damaged && !lock && !aim && !fire)
+    const tip = damaged ? 'Our gun is offline. Select <b>Weapons</b> on Kestrel 9 to prioritise repairs.'
+      : aim ? 'Click the highlighted <b>Reactor</b> on the raider. One hit lets us fly past faster.'
+      : lock ? 'The railgun fires at <b>' + lock + '</b> whenever it charges. Click the lock again to stop.'
+      : fire ? 'Click <b>Fire</b> to shoot at ' + d.target + '. Neither ship has shields, so every hit damages the hull.'
+      : 'The bar shows our railgun charging. Click <b>Lock fire</b> to keep firing at ' + d.target + '.'
+    const clock = d.paused && d.started ? 'Click Resume when you’re ready.' : 'Pause any time to give orders.'
+    set(guide, '<strong>Flight school · Reach the station or destroy the raider</strong><span>' + tip + '</span><small>' + clock + ' Select our Weapons to charge faster.</small>')
+  }
   function set(node: Element, html: string) {
     if (node.getAttribute('data-last') === html) return
     node.innerHTML = html
@@ -224,7 +253,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
       (_, i) => '<i class="' + (i < filled ? 'on ' + (i >= 12 && accent === 'power' ? 'over' : accent) : '') + '"></i>',
     ).join('')
   function bar(id: string, current: number, max: number, n: number, accent = '') {
-    set(el(id), cells(n, Math.ceil((n * current) / max), accent))
+    set(el(id), cells(n, max ? Math.ceil((n * current) / max) : 0, accent))
     el(id).setAttribute('aria-label', current + ' of ' + max)
     el(id).dataset.tip = hint(id.includes('Hull') ? 'Hull integrity' : 'Shield strength', current + ' / ' + max)
   }
@@ -281,6 +310,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
   let messageUntil = 0
   function paint() {
     const d = duel
+    teachFlight(d)
     compose()
     game.classList.toggle('running', !d.paused && !d.result && !help)
     bar('ourHull', d.us.hull, d.us.max, 12, d.us.hull < 7 ? 'bad' : d.us.hull < 14 ? 'warn' : '')
@@ -310,7 +340,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
     const watts = power(d)
     // The workshop counts the hull in points, so the new campaign does too.
     set(el('hullValue'), d.us.hull * points + '/' + d.us.max * points)
-    set(el('shieldValue'), d.us.shields + '/' + (own?.cap ?? 4))
+    set(el('shieldValue'), own?.cap === 0 ? 'Offline' : d.us.shields + '/' + (own?.cap ?? 4))
     set(el('watts'), watts + '/16')
     set(el('meter'), cells(16, watts, 'power'))
     el('meter').dataset.tip = hint(
@@ -398,7 +428,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
       set(supply.querySelector('.pips')!, cells(4, gunPower(d)))
       supply.dataset.tip = hint(
         'Gun power · ' + gunPower(d) + '/4',
-        'Boost Weapons to increase power to all four guns. The long bar tracks their charge.',
+        'Select Weapons to charge faster. The long bar shows charge.',
       )
       manual.disabled = !live || !loaded
       manual.dataset.tip = hint('Fire · ' + (i + 1), w.tip + '<br>Single shot at enemy ' + d.target.toLowerCase() + '.')

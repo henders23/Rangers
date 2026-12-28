@@ -46,8 +46,8 @@ const jobs: Job[] = [
   {
     title: 'Running on Fumes', location: 'Refuelling lane', picture: 'yard-launch',
     why: 'Sira has enough fuel for one run. A raider is holding the filling station to ransom. The dockmaster will pay us to break through.',
-    goal: 'Reach the station or destroy the raider. Our shields are down. Target its reactor to get clear faster.',
-    reward: 250, receipt: 'The station fills the tank and patches the hull. Munoz salvages two parts. The dockmaster pays 250 CR.',
+    goal: 'Reach the station or destroy the raider. One railgun, no shields. Hit the raider’s reactor to get clear faster.',
+    reward: 250, receipt: 'The station refuels us and repairs the hull. Munoz gets flak, missiles and ion fire working and salvages two parts. The dockmaster pays 250 CR.',
   },
   {
     title: 'The Surgeon', location: 'Quarantine wing', picture: 'room-ward', deck: 'triage',
@@ -115,12 +115,18 @@ export function launch(g: Campaign, index: number) {
   const battle = engage(g, mission)
   battle.deployed = true
   battle.call.id = -1
-  battle.watchPlan = dispatchWatch(g.tale!.watch!, 1, mission.id, false)
-  if (index === 1) {
+  if (!battle.firstFlight) battle.watchPlan = dispatchWatch(g.tale!.watch!, 1, mission.id, false)
+  if (battle.firstFlight) {
+    battle.ammo = 0
+    battle.event = 'Select the raider’s Reactor and fire the railgun.'
     battle.shield = battle.cap = 0
     battle.aim = { kind: 'through', far: 12, gone: 0, to: 'the station' }
     const foe = battle.enemies[0]
-    foe.timer = foe.load *= 1.6
+    foe.shield = foe.cap = 0
+    foe.hp = foe.max = 10
+    // A single reactor hit opens the lane. Give the crew time to try a second shot.
+    foe.rooms[2].hp = foe.rooms[2].max = 1
+    foe.timer = foe.load = 12
   }
   if (index === 7) {
     const mode = g.tale!.watch!.mode
@@ -177,6 +183,8 @@ export function settleFounding(g: Campaign, index: number, won: boolean, tactica
   }
 }
 
+// The breakers still have a plate that fits. At the station Munoz needs salvage.
+const yardBuilds = [['armor', 'Hull plating', '+30 hull', 100, 0]] as const
 const builds = [
   ['armor', 'Hull plating', '+30 hull', 150, 1],
   ['guns', 'Rail accelerator', '15% faster charge', 250, 2],
@@ -193,8 +201,8 @@ export function dockOrder(g: Campaign, arg: string) {
       : 'Teller opened sickbay. We took the freight for 150 CR. The families waited for the next shuttle.')
     g.log.unshift(arg === 'patients' ? 'We gave the evacuees our cargo space. Teller received plating from the ward.' : 'We carried the freight for 150 CR. The evacuees waited for a shuttle.')
   }
-  if (f.stage < 2) return
-  for (const [key, name, , cost, parts] of builds) {
+  if (f.stage < 1) return
+  for (const [key, name, , cost, parts] of f.stage === 1 ? yardBuilds : builds) {
     if (arg !== key || g.level[key] || g.credits < cost || f.scrap < parts || key === 'shield' && f.stage < 4) continue
     g.level[key]++
     if (key === 'armor') g.hull += 30
@@ -202,7 +210,7 @@ export function dockOrder(g: Campaign, arg: string) {
     f.scrap -= parts
     g.log.unshift('Munoz installed ' + name + '.')
   }
-  if (arg.startsWith('plate-')) equip(g, Number(arg.slice(6)), 1)
+  if (f.stage >= 2 && arg.startsWith('plate-')) equip(g, Number(arg.slice(6)), 1)
   if (arg === 'call' && f.stage === 6) {
     g.credits += 50 * f.scrap
     g.log.unshift('Juno found an unsigned contract on the public board. Sold spare parts for ' + 50 * f.scrap + ' CR.')
@@ -210,7 +218,7 @@ export function dockOrder(g: Campaign, arg: string) {
   }
 }
 
-const payoff = ['Ship, pilot, engineer and fuel', '250 CR, repairs, fuel and 2 salvage', 'Teller and sickbay', 'Grist, shields and 1 salvage', '350 CR', '250 CR', '500 CR and 2 salvage', 'No bounty']
+const payoff = ['Ship, pilot, engineer and fuel', '250 CR, full battery, repairs, fuel and 2 salvage', 'Teller and sickbay', 'Grist, shields and 1 salvage', '350 CR', '250 CR', '500 CR and 2 salvage', 'No bounty']
 // The first days, on the same screen as the rest: what's next on the left, and what there is to work with on the right.
 export function foundingPage(g: Campaign, art: Art, at: Place = start()) {
   const t = g.tale!, f = t.founding!, n = f.stage, buying = n >= 2, crew = boarders(t), open = options(f), picking = open.length > 1
@@ -239,14 +247,18 @@ export function foundingPage(g: Campaign, art: Art, at: Place = start()) {
     return `<article class="o-card">${press('t-job:' + i, `<b>${job.title}</b><span>${payoff[i]}</span>`, 'thin', false, ` aria-expanded="${on}"`)}${on
       ? `<div class="o-in"><p>${job.card}</p><div class="o-split"><span>${job.deck ? 'Squad mission' : 'Ship fight'} · ${job.location}<br>Dutch joins after</span>${press('found:' + i, 'Set off', 'o-do')}</div></div>` : ''}</article>`
   }).join('')
-  const parts = builds.map(([key, name, effect, cost, scrap]) => {
+  const parts = (n === 1 ? yardBuilds : builds).map(([key, name, effect, cost, scrap]) => {
     const on = !!g.level[key], locked = key === 'shield' && n < 4
-    return ware('', name, `${effect}. ${on ? '' : locked ? 'Needs the power cell first.' : `Needs ${scrap} salvage.`}`, press('fit:' + key, on ? 'Fitted' : cr(cost), 'o-buy' + (on ? ' on' : ''), on || locked || g.credits < cost || f.scrap < scrap))
+    return ware('', name, `${effect}. ${on ? '' : locked ? 'Needs the power cell first.' : scrap ? `Needs ${scrap} salvage.` : ''}`, press('fit:' + key, on ? 'Fitted' : cr(cost), 'o-buy' + (on ? ' on' : ''), on || locked || g.credits < cost || f.scrap < scrap))
   }).join('')
   // Three jobs to pick from is what this page is for, so they're there to start with.
-  const jobsOpen = picking && at.open !== 'ship' && at.open !== 'log'
+  const jobsOpen = at.open === 'jobs' || at.open === undefined
+  // In the yard there's one plate to be had, and it's worth seeing before you go.
+  const shipOpen = at.open === 'ship' || n === 1 && !g.level.armor && at.open === undefined
+  // One that starts open has to shut on the first press.
+  const toggle = (name: string, on: boolean) => 't-open:' + (on && !at.open ? '' : name)
   return shell('founders', stage, `<header class="o-purse"><b>${cr(g.credits)}</b><span>${f.scrap} salvage</span>${press('settings', 'Menu', 'o-ghost')}</header>` +
-    (picking ? row('t-open:jobs', 'Pick a job', String(open.length), jobsOpen, cards) : '') +
-    row('t-open:ship', 'Ship', `Hull ${g.hull} of ${maxHull(g)}`, at.open === 'ship', `<p>Fuel ${t.fuel} of ${tank}. Shields ${n >= 4 ? 2 + g.level.shield : 'offline'}. Sickbay ${n >= 3 ? 'open' : 'empty'}.</p>${buying ? parts : ''}`) +
+    (picking ? row(toggle('jobs', jobsOpen), 'Pick a job', String(open.length), jobsOpen, cards) : '') +
+    row(toggle('ship', shipOpen), 'Ship', `Hull ${g.hull} of ${maxHull(g)}`, shipOpen, `<p>Fuel ${t.fuel} of ${tank}. ${n < 2 ? 'Railgun only' : 'All four weapons work'}. Shields ${n >= 4 ? 2 + g.level.shield : 'offline'}. Sickbay ${n >= 3 ? 'open' : 'empty'}.</p>${n ? parts : ''}`) +
     (last ? row('t-open:log', 'Log', '', at.open === 'log', `<p><b>${last.title}.</b> ${last.receipt}</p>`) : ''))
 }

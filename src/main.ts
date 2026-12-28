@@ -1225,6 +1225,7 @@ function aimStrip(b: Battle) {
 }
 // The new campaign's strip: who's out there, and the one thing you have to do in time.
 function crewOrders(b: Battle) {
+  if (b.firstFlight) return aimStrip(b) + '<small></small>' + btn('retreat', 'Withdraw')
   const threat = b.enemies[locking(b)], coming = threat?.to === 'p'
   const next = waiting(b).map((i) => b.enemies[i].name)
   // One for each fight that's going on. Pressing it swings the view round.
@@ -1379,7 +1380,11 @@ function renderBattle(b: Battle) {
       name: (i) => numbered(b, i),
       orders: () => ordersStrip(b),
       play: audio.ordnance,
-      info: () => g.tale && !tutor
+      info: () => b.firstFlight
+        ? missionContext() + '<h1>Running on one railgun</h1><p>Click the raider’s <strong>Reactor</strong>, then <strong>Fire</strong>. A hit opens the lane. Reach the station or destroy the raider to win.</p>' +
+          '<p><strong>Lock fire</strong> repeats each time the bar fills. Click the lock again to release it. Select our <strong>Weapons</strong> to charge faster.</p>' +
+          '<p>Use <strong>Pause</strong> to plan. You can aim while paused. We have no shields, so hits go straight to the hull.</p>'
+        : g.tale && !tutor
         ? missionContext() + '<h1>Brack says</h1><p>“Flak for shields. Railgun for hull. Missiles don’t care about shields. Ion shuts things off.”</p>' +
           '<p>“Pick a red part of her ship, then <strong>Fire</strong>, or <strong>Lock fire</strong> to keep at it.”</p>' +
           '<p>“Pick a part of ours, and Munoz fixes that first.”</p>' +
