@@ -1,3 +1,4 @@
+import { railDelay, splitAt, wreckDuration } from '../src/duel/weight.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { statSync } from 'node:fs'
@@ -25,6 +26,7 @@ test('only contact triggers armour sounds, even when paused in flight', () => {
   duel.them.shields = 0
   const launch = fire(duel, 0)!
   assert.deepEqual(shipCues(launch).map(c => c.name), ['railgun'])
+  assert.equal(shipCues(launch)[0].delay, railDelay)
   duel.paused = true
   assert.deepEqual(advance(duel, 3), [])
   duel.paused = false
@@ -71,7 +73,9 @@ test('the killing round and the hull breakup have separate attacks', () => {
   assert.equal(shipCues(hit)[0].delay, 0)
   const finale = shipCues({ type: 'impact', text: 'Destroyed', shot })
   assert.ok(finale.every(c => c.delay > 0))
-  assert.equal(finale.find(c => c.name === 'hull-torpedo')?.delay, 0.68)
+  assert.equal(finale.find(c => c.name === 'hull-torpedo')?.delay, splitAt)
+  assert.ok(splitAt > 1 && splitAt < wreckDuration - 2)
+  assert.ok(finale.every(c => c.delay < wreckDuration))
   assert.ok(finale.some(c => c.name === 'hull-spall' && c.delay > 1))
 })
 

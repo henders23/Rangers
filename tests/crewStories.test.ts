@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs'
 import { activeStories, answerStory, phase, stories, sharedVictory, pairing } from '../src/crewStories.ts'
 import { comeHome, jobs, land, newTale, signOn } from '../src/tale.ts'
 import { shipbook } from '../src/shipbook.ts'
-import { quarters } from '../src/below.ts'
+import { pageOf, view } from './look.ts'
 import { sceneAlt } from '../src/sceneArt.ts'
 import { bondKey } from '../src/watch.ts'
 import { decodeCheckpoint } from '../src/save.ts'
@@ -37,7 +37,7 @@ stories.forEach((a, n) => test(a.title + ' · both decisions and their consequen
     assert.ok(shipbook(g,screen,String).includes(path.later))
     assert.ok(answerStory(g, screen, 'read'))
     assert.equal(answerStory(g, screen, 'read'), false)
-    assert.ok(quarters(g, a.who, String).includes(path.item))
+    assert.ok(view(g, { who: pageOf(a.who), fold: 'file' }).includes(path.item))
     assert.equal(t.watch!.pages.length, 2)
     t.mission = 12
     t.lost = [path.friend]

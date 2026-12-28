@@ -9,9 +9,10 @@
       <div id="pins"></div>
       <div class="telemetry hostile">
         <h2>Synth-Collective warship</h2>
+        <div id="doctrine" hidden></div>
         <div>Hull <span id="enemyHull"></span></div>
         <div>Shield <span id="enemyShield"></span></div>
-        <div id="threat"></div>
+        <div id="threat"><span id="salvo"></span><b id="eta"></b></div>
         <div id="warning"></div>
       </div>
       <nav>
@@ -19,6 +20,7 @@
         <button id="help" aria-label="How to play">?</button>
       </nav>
       <canvas id="tracer" width="1280" height="720"></canvas>
+      <div id="alert" role="alert" hidden>Red alert · Hull critical</div>
       <div id="message" role="status"></div>
       <div id="console">
         <div class="steel"></div><div class="dash"></div>

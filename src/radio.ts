@@ -16,9 +16,32 @@ export const beats: Record<string, Beat[]> = {
   ...later,
   ...third,
   ...fourth,
+  'founding-0': [
+    ['r1', 0, 'Two relays, Hask. I’ll take the near one.'],
+    ['r2', 1, 'The yard drones have opinions about that.'],
+  ],
+  'founding-1': [
+    ['t4', 4, 'Keep the engines clear. I can get us to the pumps.'],
+  ],
+  'founding-2': [
+    ['r1', 1, 'One patient. I can carry them if you clear the way back.'],
+    ['got', 0, 'We’ve got them. Back to the airlock.'],
+  ],
+  'founding-3': [
+    ['r1', 1, 'I know that voice. Leave the channel open.'],
+    ['got', 2, 'Keep that cell away from the live cables.'],
+  ],
+  'founding-5': [
+    ['r1', 0, 'Dutch wants the charges back in one piece. Mind your fire.'],
+    ['got', 1, 'I had hoped the box would be smaller.'],
+  ],
+  'founding-7': [
+    ['t3', 9, 'I can hear him breathing. He can’t hear us.'],
+    ['near', 0, 'Teller, bring your bag. Hask, you’re with me.'],
+  ],
   'tale-ambush': [
     ['t5', 'Scavenger, Gleaner', 'THIS WRECK IS CLAIMED. YOU ARE ALSO A WRECK. YOU ARE ALSO CLAIMED.'],
-    ['t20', 5, 'They have stopped taking orders. I did that. I did not do it like this.'],
+    ['t20', 3, 'Their orders are looping. They’re trying to salvage us.'],
     ['half', 0, 'She’s coming apart. Keep hitting her.'],
     ['one', 9, 'One left. It’s still trying to weigh us.'],
   ],
@@ -121,8 +144,8 @@ export const beats: Record<string, Beat[]> = {
   ],
   'tale-hush': [
     ['r1', 'The mast', 'KESTREL 9. KESTREL 9. KESTREL 9.'],
-    ['r3', 'The mast', 'KESTREL 9. THIRTY-TWO ABOARD. KESTREL 9.'],
-    ['r5', 0, 'Who told it that?'],
+    ['r3', 'The mast', 'KESTREL 9. ALL HANDS IDENTIFIED. KESTREL 9.'],
+    ['r5', 0, 'Who gave it the watch bill?'],
     ['last', 0, 'One left. Then I want it quiet.'],
   ],
   'tale-water': [

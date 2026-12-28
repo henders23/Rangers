@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Opening comic · Kestrel 9</title>
+<style>
+@font-face{font-family:Anton;src:url(/review/anton.woff2)}
+@font-face{font-family:Barlow;src:url(/review/barlow.woff2)}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#ffc858;--muted:#b2b4b8;--line:#383b40}
+body{margin:0;background:#111316;color:#f7f1e5;font:16px/1.45 Barlow,sans-serif}
+main,header{max-width:1580px;margin:auto;padding:0 clamp(14px,3.5vw,70px)}
+header,.row,nav,.actions{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{padding-block:17px;border-bottom:1px solid var(--line)}
+.brand,h1,h2{font:400 22px/1.18 Anton,sans-serif;text-transform:uppercase;margin:0;letter-spacing:.4px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand svg{width:38px;color:var(--gold)}
+small,button,summary{font:600 14px Barlow,sans-serif}
+small{color:var(--muted)}
+button,summary{color:inherit;cursor:pointer}
+button{padding:10px 15px;background:#22252a;border:1px solid #484b50;border-radius:6px}
+button:hover:not(:disabled){border-color:var(--gold);color:var(--gold)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+button.gold,button.gold:hover:not(:disabled){background:var(--gold);color:#14110b;border-color:var(--gold)}
+section{display:grid;grid-template-columns:minmax(0,2.45fr) minmax(310px,1fr);gap:clamp(16px,2vw,36px);margin:22px 0 28px}
+h1{font-size:clamp(25px,2.5vw,42px)}
+.kicker{font:12px monospace;color:var(--gold);letter-spacing:1.6px;text-transform:uppercase;margin-bottom:7px}
+#frame{display:block;width:100%;padding:0;border:none;border-radius:0;background:black;margin:16px 0 12px}
+#frame img,dialog img{width:100%;aspect-ratio:16/9;object-fit:contain;display:block}
+#frame img{cursor:zoom-in}
+aside{display:flex;flex-direction:column;background:#1c1f23;border:1px solid var(--line);border-radius:10px;padding:20px;gap:14px}
+textarea{resize:vertical;width:100%;background:#101215;font:17px/1.5 Barlow,sans-serif;border:1px solid #44474c;border-radius:6px;padding:14px;color:#fff;min-height:150px;flex:1}
+textarea::placeholder{color:#93989f}
+#status{font-size:14px;color:#8fd6b5}
+#status.error{color:#ffac7b}
+summary{padding:6px 0;color:var(--gold)}
+#script{font-size:15px;max-height:200px;overflow:auto}
+p{margin:7px 0}
+#strip{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-top:12px;padding-bottom:26px}
+#strip button{min-width:0;text-align:left;padding:5px;border:2px solid transparent;position:relative}
+#strip img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover;border-radius:2px}
+#strip span{display:block;padding:8px 4px 4px;font-size:clamp(12px,1.14vw,16px)}
+#strip [aria-current=true]{border-color:var(--gold);color:var(--gold)}
+#strip .noted:after{content:'✓';position:absolute;right:8px;top:8px;background:#87dfbc;color:#102b23;border-radius:50%;width:22px;line-height:22px;text-align:center}
+dialog{width:min(96vw,164vh);background:#17191e;border:1px solid var(--line);padding:10px}
+dialog::backdrop{background:#030405ee}
+dialog button{margin-top:8px;float:right}
+#switch[aria-pressed=true]{color:var(--gold)}
+@media(max-width:900px){section{grid-template-columns:1fr;margin-top:16px}aside{padding:16px;gap:10px}#strip{grid-template-columns:repeat(3,1fr)}.brand{font-size:17px}.brand svg{width:26px}button{padding:10px}nav small{display:none}nav{gap:4px}textarea{min-height:135px}}
+</style>
+<header><div class="brand"><svg viewBox="0 0 44 38" fill="currentColor" aria-hidden="true"><path d="M0 2h11l12 17L33 2h11L23 36zm17 0h11l-5 10z"/></svg>Kestrel 9 &nbsp; / &nbsp; Intro review</div><button id="export">↓ &nbsp; Export notes</button></header>
+<main>
+<section>
+<div>
+<div class="row"><div><div class="kicker" id="number">Opening comic</div><h1 id="title">Loading panels…</h1></div><button id="switch" aria-pressed="false">Art only</button></div>
+<button id="frame" aria-label="Enlarge panel"><img id="picture" alt=""></button>
+<nav><button id="back">← &nbsp; Previous</button><small>Click the panel to enlarge</small><button class="gold" id="next">Next panel &nbsp; →</button></nav>
+</div>
+<aside>
+<div class="row"><h2>Panel notes</h2><span id="status" role="status">Loading…</span></div>
+<small id="tip">Write freely. Your comments save to this workspace as you type.</small>
+<textarea id="input" aria-label="Panel notes" aria-describedby="tip" disabled maxlength="30000" placeholder="What should change in this panel? Add art direction, new dialogue or a different story beat…"></textarea>
+<button id="retry" hidden>Retry save</button>
+<details><summary>Read the script</summary><div id="script"></div></details>
+</aside>
+</section>
+<div class="row"><h2>Opening sequence</h2><small id="progress"></small></div>
+<div id="strip"></div>
+<dialog><img alt="Enlarged panel"><button>Close ×</button></dialog>
+</main>
+<script>
+const el=id=>document.getElementById(id), input=el('input'), dialog=document.querySelector('dialog')
+const titles=['The Triune War','The Directorate','The Synths','The Krell','Virilon Beta','The roll call','The trench','The aid station','The rifle','Heading west','The scrapyard','The call']
+let index=0, art=false, keys=[], panels={}, entries={}
+const pad=i=>String(i+1).padStart(2,'0')
+function lines(key){
+ const b=panels[key]
+ return b.caption||b.lines.map(([who,text])=>(['Brack','Hask'][who]||who)+' — '+text)
+}
+function refresh(){
+ let count=0
+ keys.forEach((key,i)=>{
+   const noted=!!entries[key].text.trim()
+   count+=Number(noted)
+   const b=el('strip').children[i]
+   b.setAttribute('aria-current',i===index)
+   b.classList.toggle('noted',noted)
+ })
+ el('progress').textContent=count+' of '+keys.length+' panels with notes'
+ const e=entries[keys[index]]
+ el('status').textContent=e.error|| (e.busy||e.text!==e.saved?'Saving…':e.version?'Saved ✓':'No notes yet')
+ el('status').className=e.error?'error':''
+ el('retry').hidden=!e.error||e.conflict
+}
+function show(i){
+ if(!keys[i])return
+ index=i
+ const k=keys[i]
+ history.replaceState(null,'','#'+k)
+ el('number').textContent='Panel '+pad(i)+' / '+keys.length
+ el('title').textContent=titles[i]
+ el('picture').src=art?'/comic/'+k+'.webp':'/review/'+k+'.jpg'
+ el('picture').alt=titles[i]
+ input.value=entries[k].text
+ el('back').disabled=!i
+ el('next').disabled=i===keys.length-1
+ el('script').replaceChildren(...lines(k).map(line=>{const p=document.createElement('p');p.textContent=line;return p}))
+ refresh()
+}
+async function save(k){
+ const e=entries[k]
+ clearTimeout(e.timer)
+ if(e.busy||e.conflict||e.saved===e.text)return
+ e.busy=true;e.error='';refresh()
+ try{
+  const r=await fetch('/review/notes',{method:'POST',headers:{'Content-Type':'application/json','X-Kestrel-Review':'1'},keepalive:true,body:JSON.stringify({key:k,text:e.text,version:e.version})})
+  if(r.status===409){e.conflict=true;throw Error()}
+  if(!r.ok)throw Error()
+  const result=await r.json()
+  e.version=result.version;e.saved=result.text
+ }catch{e.error=e.conflict?'Edited elsewhere. Export before reloading.':'Unsaved · Retry'}
+ finally{e.busy=false;refresh();if(!e.error&&e.saved!==e.text)save(k)}
+}
+input.oninput=()=>{
+ const k=keys[index],e=entries[k]
+ e.text=input.value
+ clearTimeout(e.timer)
+ if(!e.conflict)e.error=''
+ e.timer=setTimeout(()=>save(k),350)
+ refresh()
+}
+input.onblur=()=>save(keys[index])
+el('retry').onclick=()=>save(keys[index])
+window.onbeforeunload=event=>{
+ if(keys.some(k=>entries[k].text!==entries[k].saved)){event.preventDefault();event.returnValue=''}
+}
+document.onvisibilitychange=()=>{if(document.hidden)keys.forEach(save)}
+el('back').onclick=()=>show(index-1)
+el('next').onclick=()=>show(index+1)
+el('switch').onclick=()=>{
+ art=!art;el('switch').textContent=art?'Show lettering':'Art only'
+ el('switch').setAttribute('aria-pressed',art);show(index)
+}
+el('frame').onclick=()=>{dialog.querySelector('img').src=el('picture').src;dialog.showModal()}
+dialog.onclick=()=>dialog.close()
+document.onkeydown=e=>{
+ if(e.target===input||dialog.open||e.metaKey||e.ctrlKey||e.altKey)return
+ if(e.key==='ArrowLeft')show(index-1)
+ if(e.key==='ArrowRight')show(index+1)
+}
+el('export').onclick=()=>{
+ const md='# Kestrel 9 · Intro review\n'+keys.map((k,i)=>'\n## '+pad(i)+' · '+titles[i]+' ('+k+')\n\n'+lines(k).join('\n\n')+'\n\n**Notes**\n\n'+entries[k].text+'\n').join('')
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([md],{type:'text/markdown'}));a.download='Kestrel-intro-notes.md';a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),10000)
+}
+async function start(){
+ const r=await fetch('/review/notes',{cache:'no-store'})
+ const data=await r.json()
+ panels=data.panels;keys=Object.keys(panels)
+ keys.forEach((k,i)=>{
+  const value=data.notes[k]||{text:'',version:0}
+  entries[k]={...value,saved:value.text}
+  const btn=document.createElement('button')
+  btn.innerHTML='<img alt="" src="/comic/'+k+'.webp"><span>'+pad(i)+' &nbsp; '+titles[i]+'</span>'
+  btn.onclick=()=>show(i);el('strip').append(btn)
+ })
+ show(Math.max(0,keys.indexOf(location.hash.slice(1))))
+ input.disabled=false
+}
+start().catch(()=>{el('title').textContent='Couldn’t load notes. Refresh to retry.';el('status').textContent='Offline'})
+</script>
+</html>

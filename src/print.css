@@ -374,10 +374,10 @@ body:not(.contrast)
   pointer-events: none;
 }
 #ui .encounter .coach.ship {
-  left: 2.8vw;
-  top: 11vh;
+  left: 2vw;
+  top: 17vh;
   transform: none;
-  width: min(36vw, 420px);
+  width: min(33vw, 420px);
   font-size: 16px;
 }
 #ui .encounter:has(.interruptions:not(:empty)) .radio {

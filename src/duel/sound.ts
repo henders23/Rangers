@@ -1,3 +1,4 @@
+import { railDelay, splitAt } from './weight.ts'
 import type { Event } from './combat.ts'
 
 // Keep the demo's recording list and campaign preloads in step.
@@ -32,16 +33,20 @@ export function shipCues({ shot, type, disabled, breach, shield, text }: Event, 
     // The fatal shot has its own impact. Let it cut through the first
     // ruptures, then align the main detonation with the hull splitting.
     add('wreck', 0.56, 1.04, 0.08, pan * 0.45)
-    add('hull-torpedo', 1.08, 0.82, 0.68)
-    add('collapse', 0.85, 0.79, 0.75)
-    add('hull-shred', 0.29, 0.55, 1.09, -pan * 0.45)
-    add('hull-spall', 0.66, 0.71, 1.47, pan * 1.4)
+    add('hull-buckle', 0.52, 0.69, 0.56)
+    add('hull-salvo', 0.55, 0.78, 1.12)
+    add('hull-torpedo', 1.08, 0.74, splitAt)
+    add('collapse', 0.85, 0.66, splitAt + 0.1)
+    add('hull-shred', 0.29, 0.55, splitAt + 0.56, -pan * 0.45)
+    add('hull-spall', 0.66, 0.71, splitAt + 1.18, pan * 1.4)
   } else if (type === 'shot') {
     const launch = ['railgun', 'hull-broadside', 'hull-ignition', 'hull-arc'] as const
-    const rate = [0.79, 1.06, 1, 1.13][slot]
+    const rate = [0.66, 0.92, 0.84, 1.13][slot]
     // The ignition recording has 120 ms of lead-in. Leave its attack just after launch.
     const level = [0.72, 0.86, 0.76, 0.38][slot]
-    add(launch[slot], level * (enemy ? 0.8 : 1), rate * (enemy ? 0.9 : 1), 0, pan, slot === 2 ? 0.105 : 0)
+    add(launch[slot], level * (enemy ? 0.8 : 1), rate * (enemy ? 0.9 : 1), slot === 0 ? railDelay : 0, pan, slot === 2 ? 0.105 : 0)
+    if (slot === 1) add('hull-broadside', 0.37, 0.77, 0.19, pan * 1.2)
+    if (slot === 2) add('hull-ignition', 0.36, 1.14, 0.2, pan * 0.5)
   } else if (shot.miss) {
     add('ricochet', 0.31, 0.67)
   } else if (shield && !breach) {

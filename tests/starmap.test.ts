@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import test from 'node:test'
-import { aboard, start } from '../src/aboard.ts'
+import { aboard } from '../src/aboard.ts'
+import { start } from '../src/home.ts'
 import { takeCall } from '../src/briefs.ts'
 import { boards, chapters } from '../src/missions.ts'
 import { maxHull, type Campaign } from '../src/campaign.ts'
@@ -11,8 +12,8 @@ import { adrift, canRun, arriveNow, carryOn as goOn, cost, course, courses, depa
 import { ambush, canGo, comeHome, fight, jobs, newTale, sail, sideJob } from '../src/tale.ts'
 import { duel, dice } from './coyotes.ts'
 
-const tools = { btn: (id: string, label: string) => `<button data-act="${id}">${label}</button>`, art: (n: string) => n, gear: '' }
-const map = (g: ReturnType<typeof newTale>, item = '') => aboard(g, { ...start(), tab: item ? 'planet' : 'map', item }, 0, tools)
+const tools = { btn: (id: string, label: string) => `<button data-act="${id}">${label}</button>`, art: (n: string) => n }
+const map = (g: ReturnType<typeof newTale>, item = '') => aboard(g, { ...start(), tab: 'map', item }, tools)
 
 test('every mission and side job is somewhere on the map', () => {
   for (const n of Object.keys(chapters)) assert.ok(worlds[missionAt[Number(n)]], 'Mission ' + n + ' needs a line in missionAt')
@@ -47,7 +48,7 @@ test('there are 24 planets to begin with, and two more when the story gets to th
   assert.ok(!drawn(home(8).tale!).includes('heart') && drawn(home(9).tale!).includes('heart'))
   for (let n = 1; n < 12; n++) for (const [a, b] of routes) assert.equal(typeof risky(home(n).tale!, a, b), 'boolean')
 })
-test('the map flags the work, and each planet’s page has the details', () => {
+test('the map flags the work, and pressing a planet has the details', () => {
   const g = home(4)
   const flags = (html: string, kind: string) => html.split(`<i class="${kind}">`).length - 1
   assert.equal(flags(map(g), 'tale'), 1)
@@ -56,13 +57,15 @@ test('the map flags the work, and each planet’s page has the details', () => {
   assert.doesNotMatch(map(g, 'lane'), /t-sail/, 'you have to go there to start it')
   for (const j of jobs(g)) {
     const page = map(g, jobAt[j.id])
-    assert.ok(page.includes(j.title) && page.includes('data-act="t-tab:map">Back'))
-    assert.equal(page.includes('t-go:' + j.id), isHere(g.tale!, j.id))
+    assert.ok(page.includes(j.title) && page.includes('data-act="t-shut"'))
+    assert.equal(page.includes('t-open:jobs'), isHere(g.tale!, j.id))
+    assert.equal(page.includes('t-fly:' + jobAt[j.id]), !isHere(g.tale!, j.id))
     g.tale!.at = jobAt[j.id]
-    assert.ok(map(g, jobAt[j.id]).includes('t-go:' + j.id) && canGo(g, j.id))
+    assert.ok(map(g, jobAt[j.id]).includes('t-open:jobs') && canGo(g, j.id))
+    assert.ok(aboard(g, { ...start(), open: 'jobs', job: j.id }, tools).includes('t-ready:' + j.id))
     g.tale!.at = 'halfway'
   }
-  for (const id of drawn(g.tale!)) assert.match(map(g, id), /Lives here/)
+  for (const id of drawn(g.tale!)) assert.ok(map(g, id).includes(worlds[id].about), id)
 })
 
 // Fly the whole of it, the way the page does.
@@ -109,10 +112,10 @@ test('running needs fuel, and fighting pays, and losing never strands you', () =
     assert.ok(canGo(f, ambush))
     comeHome(f, ambush, won, { battle: fight(f, ambush) })
     assert.equal(f.credits, won ? 1150 : 1000 - toll)
-    assert.match(aboard(f, start(), 0, tools), won ? /Fight won/ : /Fight lost/)
+    assert.match(aboard(f, start(), tools), won ? /Fight won/ : /Fight lost/)
     assert.ok(reload(f)?.tale!.report)
     delete f.tale!.report
-    assert.match(aboard(f, start(), 0, tools), /Fly on/)
+    assert.match(aboard(f, start(), tools), /Fly on/)
     assert.ok(reload(f)?.tale)
     delete f.tale!.news
     carryOn(f)

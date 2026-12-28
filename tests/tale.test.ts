@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { aboard, start, type Muster } from '../src/aboard.ts'
+import { aboard } from '../src/aboard.ts'
+import { start, type Muster } from '../src/home.ts'
 import type { Battle } from '../src/battle.ts'
 import { maxHull, type Campaign } from '../src/campaign.ts'
 import { decodeCheckpoint } from '../src/save.ts'
@@ -11,7 +12,7 @@ import { stand } from '../src/missions1012.ts'
 import { dangers } from '../src/outline.ts'
 import { outcome } from '../src/battle.ts'
 import { beats } from '../src/radio.ts'
-import { assign, available, boarders, broke, canGo, canSail, comeHome, decide, edges, fight, jobs, land, mood, newTale, party, pickTeam, read, sail, signOn, swap, taleKey, unread } from '../src/tale.ts'
+import { decks, berthOffer, resolveBerth, assign, available, boarders, broke, canGo, canSail, comeHome, decide, edges, fight, jobs, land, mood, newTale, party, pickTeam, read, sail, signOn, swap, taleKey, unread } from '../src/tale.ts'
 import { profiles } from '../src/roster.ts'
 import { talkers } from '../src/mess.ts'
 import { drawn, jobAt, worlds } from '../src/starmap.ts'
@@ -45,7 +46,7 @@ function later(mission: number, choice: 'stayed' | 'left' = 'stayed', { truth = 
   return g
 }
 const reload = (g: Campaign) => decodeCheckpoint(JSON.stringify(g))
-const tools = { btn: (id: string, label: string, _c = '', off = false) => `<button data-act="${id}"${off ? ' disabled' : ''}>${label}</button>`, art: (n: string) => n, gear: '' }
+const tools = { btn: (id: string, label: string, _c = '', off = false) => `<button data-act="${id}"${off ? ' disabled' : ''}>${label}</button>`, art: (n: string) => n }
 
 test('Mission 1 runs from the table to the mess, one checkpoint at a time', () => {
   const g = newTale(5)
@@ -194,7 +195,7 @@ test('every fight in Mission 1 can be won by somebody ordinary', () => {
 
 test('every page aboard has something to press, and no holes in it', () => {
   const check = (g: Campaign, at = start(), who = 0) => {
-    const html = aboard(g, at, who, tools)
+    const html = aboard(g, at, tools)
     assert.match(html, /data-act="[^"]+"(?! disabled)/)
     assert.doesNotMatch(html, /undefined|NaN|\[object/)
     return html
@@ -212,7 +213,7 @@ test('every page aboard has something to press, and no holes in it', () => {
     check(h, { ...start(), said: 1 })
     h.tale!.heard = ['supper']
     check(h)
-    for (const talk of [1, 2, 3]) for (const said of [-1, 0, 1]) check(h, { ...start(), talk, said })
+    for (const talk of ['supper', '1', '2', '3']) for (const said of [-1, 0, 1]) check(h, { ...start(), talk, said })
     check(h, { ...start(), tab: 'workshop' })
     for (const item of ['', ...Object.keys(worlds)]) check(h, { ...start(), tab: 'planet', item })
     for (const who of boarders(h.tale!)) for (const item of ['', 'gun', 'keep', '0', '1', '4']) check(h, { ...start(), tab: 'lockers', item }, who)
@@ -458,10 +459,10 @@ test('each plan in Act 2 does what it says', () => {
 
 test('every page of Missions 2 to 12 has something to press, and short things to say', () => {
   const check = (g: Campaign, at = start(), who = 0) => {
-    const html = aboard(g, at, who, tools)
+    const html = aboard(g, at, tools)
     assert.match(html, /data-act="[^"]+"(?! disabled)/)
     assert.doesNotMatch(html, /undefined|NaN|\[object/)
-    for (const [, said] of html.matchAll(/class="says">([^<]*)</g)) assert.ok(said.length <= 85, said)
+    for (const [, said] of html.matchAll(/class="o-says">“?([^<”]*)[<”]/g)) assert.ok(said.length <= 85, said)
   }
   for (const mission of [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) for (const choice of ['stayed', 'left'] as const) {
     const swayed = choice === 'stayed' ? {} : { truth: 'buried', ledger: 'sold', pact: 'lent', wray: 'forced', late: 'krell', pods: 'pushed', heart: 'line' } as const
@@ -471,12 +472,16 @@ test('every page of Missions 2 to 12 has something to press, and short things to
     for (const said of [0, 1]) check(g, { ...start(), said })
     t.heard.push(mission + '.supper-0')
     check(g)
-    for (const talk of talkers) for (const said of [-1, 0, 1]) check(g, { ...start(), talk, said })
-    for (const id of drawn(t)) check(Object.assign(g, { tale: { ...t, at: id } }), { ...start(), tab: 'planet' })
+    for (const talk of ['supper', ...talkers.map(String)]) for (const said of [-1, 0, 1]) check(g, { ...start(), talk, said })
+    for (const open of ['chat', 'jobs', 'log'] as const) for (const sub of ['story', 'chose', 'done', 'people']) check(g, { ...start(), open, sub, job: jobs(g)[0]?.id })
+    for (const part of ['hull', 'guns', 'shields', 'power', 'fuel', 'decks'] as const) check(g, { ...start(), tab: 'ship', part })
+    for (const j of jobs(g)) check(g, decks[j.id] ? { ...start(), muster: { job: j.id, team: party(g, j.id), pick: 0 }, intel: true } : { ...start(), launch: j.id })
+    check(g, { ...start(), desk: 'leave' })
+    for (const id of drawn(t)) check(Object.assign(g, { tale: { ...t, at: id } }), { ...start(), tab: 'map' })
     g.tale = t
-    for (const id of Object.keys(worlds)) check(g, { ...start(), tab: 'planet', item: id })
+    for (const id of Object.keys(worlds)) check(g, { ...start(), tab: 'map', item: id })
     t.keepsakes = [0, 1, 2, 3, 6, 10, 12, 13, 14]
-    for (const who of boarders(t)) check(g, { ...start(), tab: 'lockers', item: 'keep' }, who)
+    for (const who of boarders(t)) for (const fold of ['kit', 'nums', 'file']) check(g, { ...start(), who, fold })
     for (const [job, win] of [...jobs(g).flatMap((j) => [[j.id, true], [j.id, false]]), [c.first, false], [c.second, false], ['tale-chase', true], ...(decisions[mission] ? Object.keys(decisions[mission].options).map((id) => [id, true]) : [])] as [string, boolean][]) {
       t.news = { job, won: win, pay: 1, wages: 1, prisoners: 0, hull: 1, hurt: [1] }
       check(g)
@@ -490,18 +495,23 @@ test('four of them only fight for you if you did their job', () => {
   for (const [mission, id, who] of [[2, 'tale-ring', 7], [3, 'tale-hush', 5], [4, 'tale-chapel', 8], [5, 'tale-loader', 11]] as const) {
     const g = later(mission), t = g.tale!
     assert.ok(!boarders(t).includes(who) && !g.roster.members[who].hired)
-    assert.match(aboard(g, { ...start(), tab: 'planet', item: jobAt[id] }, 0, tools), new RegExp('Joins you</dt><dd>' + profiles[who].name))
+    assert.match(aboard(g, { ...start(), open: 'jobs', job: id }, tools), new RegExp(who === 5 ? 'AX-4 joins the squad' : 'hire ' + profiles[who].name))
     comeHome(g, id, false, { tactical: land(g, id) })
     assert.ok(!boarders(t).includes(who), 'nobody joins a job that went badly')
     delete t.report, delete t.news
     delete t.report
     comeHome(g, id, true, { tactical: land(g, id) })
-    assert.ok(boarders(t).includes(who) && g.roster.members[who].hired)
-    assert.match(aboard(g, start(), 0, tools), /Job done/)
+    assert.match(aboard(g, start(), tools), /Job done/)
     delete t.report
-    assert.match(aboard(g, start(), 0, tools), /joins the squad/)
+    if (who !== 5) {
+      assert.equal(berthOffer(t), who)
+      assert.ok(!boarders(t).includes(who))
+      assert.match(aboard(g, start(), tools), /Offer a bunk/)
+      assert.ok(resolveBerth(g, 'hire'))
+    } else assert.match(aboard(g, start(), tools), /joins the squad/)
+    assert.ok(boarders(t).includes(who) && g.roster.members[who].hired)
     delete t.report, delete t.news
-    for (const item of ['', 'gun', 'keep', '1', '6']) assert.match(aboard(g, { ...start(), tab: 'lockers', item }, who, tools), new RegExp(profiles[who].name))
+    assert.match(aboard(g, { ...start(), who, fold: 'kit' }, tools), new RegExp(profiles[who].name))
     assign(g, who, 1)
     assert.ok(land(g, 'tale-haul').units.some((u) => !u.hostile && u.id === who))
     assert.ok(reload(g)?.tale)
@@ -577,7 +587,7 @@ test('what each ally asked for turns up later', () => {
   // A quarter of a side job, and never a quarter of the story.
   const paid = (pact: 'shared' | 'lent') => { const g = later(7, 'stayed', { pact }); comeHome(g, 'tale-shift', true, { tactical: land(g, 'tale-shift') }); return g.tale!.news!.pay }
   assert.deepEqual([paid('lent'), paid('shared')], [800, 600])
-  assert.match(aboard(later(7), { ...start(), tab: 'planet', item: 'forge' }, 0, tools), /600 CR/)
+  assert.match(aboard(later(7), { ...start(), tab: 'map', item: 'forge' }, tools), /600 CR/)
   const wing = (id: string, mission: number, past: Past) => fight(later(mission, 'stayed', past), id).wing
   const share = (pact: 'shared' | 'lent') => wing('tale-grid', 8, { pact }).find((a) => a.name === 'Fair Share')!
   assert.ok(share('lent').hull > share('shared').hull)
@@ -617,10 +627,10 @@ test('you pick who goes on a squad job, and only from people who can', () => {
   const g = later(5), t = g.tale!, job = 'tale-stock'
   const team = party(g, job)
   assert.equal(team.length, 4)
-  const page = (at: Muster, who = 1, item = '') => aboard(g, { ...start(), muster: at, item }, who, tools)
-  const at = (team: number[], id = job): Muster => ({ job: id, team, from: 'planet' })
+  const page = (at: Muster) => aboard(g, { ...start(), muster: at }, tools)
+  const at = (team: number[], id = job): Muster => ({ job: id, team, pick: 1 })
   assert.match(page(at(team)), /data-act="t-go:tale-stock"/)
-  for (const item of ['gear', 'weapon', 'gear-3', 'weapon-2']) assert.doesNotMatch(page(at(team), 1, item), /undefined|NaN|\[object/)
+  assert.doesNotMatch(page(at(team)), /undefined|NaN|\[object/)
 
   // The Captain always goes, nobody goes twice, and a stranger doesn't go at all.
   const spare = boarders(t).find((i) => !team.includes(i))!
@@ -635,7 +645,7 @@ test('you pick who goes on a squad job, and only from people who can', () => {
   g.roster.members[spare].returns = g.day + 3
   assert.ok(!available(g, job).includes(spare))
   assert.deepEqual(swap(g, job, team, 1, spare), team)
-  assert.match(page(at(team)), /In the sickbay/)
+  assert.match(page(at(team)), /in the sickbay/)
   const lent = later(7, 'left', { pact: 'lent' })
   assert.ok(!available(lent, 'tale-shift').includes(3))
 
@@ -681,7 +691,7 @@ test('Missions 10 to 12 run to the end, and the room can cost you somebody', () 
   step('breach')
   assert.equal(g.hull, maxHull(g) - 50)
   delete t.report
-  assert.match(aboard(g, start(), 0, tools), /Go on/)
+  assert.match(aboard(g, start(), tools), /Carry on/)
   delete t.report, delete t.news
   fly('tale-ram')
   step('home')
@@ -712,11 +722,11 @@ test('Missions 10 to 12 run to the end, and the room can cost you somebody', () 
   step('home')
   assert.deepEqual(t.lost, [1], 'Brack always walks out')
   delete t.report
-  assert.match(aboard(g, start(), 0, tools), /Hask<\/b> didn’t come home/)
+  assert.match(aboard(g, start(), tools), /Hask<\/b> didn’t come home/)
   delete t.report, delete t.news
   comic('end')
   assert.equal(canSail(t), false)
-  assert.match(aboard(g, start(), 0, tools), /Thirty-four came out/)
+  assert.match(aboard(g, start(), tools), /12 came home. 1 lost in action/)
   assert.equal(reload({ ...g, tale: { ...t, lost: [0] } } as Campaign), undefined)
 })
 
@@ -849,8 +859,59 @@ test('the late missions close in: company sooner on Captain, and harder hits on 
   // And the council says which plans do it.
   const council = (mode: 'Captain' | 'Coyote') => {
     const g = at(mode, 11)
-    Object.assign(g.tale!, { step: 'table', plan: '', heard: ['brief.11'] })
-    return aboard(g, start(), 0, { art: (n) => n, gear: '', btn: (_, label) => label }).split('The pylons hit harder too').length - 1
+    return chapters[11].plans.filter((plan) => {
+      Object.assign(g.tale!, { step: 'table', plan, heard: ['brief.11'] })
+      return aboard(g, start(), tools).includes('The pylons hit harder too')
+    }).length
   }
   assert.deepEqual([council('Captain'), council('Coyote')], [0, 2])
+})
+
+test('a bunk is a paid decision that survives saving on either side of the offer', () => {
+  for (const [mission, job, id] of [[2,'tale-ring',7],[4,'tale-chapel',8],[5,'tale-loader',11]] as const) {
+    const g = later(mission)
+    comeHome(g, job, true, { tactical: land(g,job) })
+    delete g.tale!.report
+    const before = g.credits
+    for (const choice of ['hire','pass']) {
+      const saved = reload(g)!
+      assert.equal(berthOffer(saved.tale!), id)
+      assert.ok(!boarders(saved.tale!).includes(id))
+      assert.ok(resolveBerth(saved,choice))
+      assert.ok(!resolveBerth(saved,choice))
+      delete saved.tale!.news
+      const after = reload(saved)!
+      signOn(after)
+      assert.equal(after.credits, before - (choice === 'hire' ? 100 : 0))
+      assert.equal(boarders(after.tale!).includes(id), choice === 'hire')
+      assert.equal(after.roster.members[id].hired, choice === 'hire')
+    }
+  }
+})
+
+test('fallen volunteers leave the field roster permanently, including across reload and a later win', () => {
+  for (const mode of ['Story','Captain','Coyote'] as const) for (const mission of [3,7]) {
+    const g = later(mission), t = g.tale!
+    t.watch!.mode = mode
+    t.done.push('tale-ring')
+    signOn(g)
+    assign(g,7,1)
+    const deck = land(g,'tale-haul')
+    deck.units.find(u=>u.id===7 && !u.hostile)!.hp = 0
+    comeHome(g,'tale-haul',true,{tactical:deck})
+    const fatal = mode === 'Coyote' || (mode === 'Captain' && mission >= 7)
+    assert.deepEqual(t.lost,fatal ? [7] : [])
+    assert.equal(boarders(t).includes(7),!fatal)
+    assert.equal(aboard(g,start(),tools).includes('Didn’t come home'),fatal)
+    const saved = reload(g)!
+    delete saved.tale!.report
+    delete saved.tale!.news
+    signOn(saved)
+    comeHome(saved,'tale-haul',true,{tactical:land(saved,'tale-haul')})
+    assert.equal(boarders(saved.tale!).includes(7),!fatal)
+    if (fatal) {
+      assert.ok(!party(saved).includes(7))
+      assert.ok(saved.tale!.watch!.pages.some(p=>p.title==='In memory of Ossa'))
+    }
+  }
 })

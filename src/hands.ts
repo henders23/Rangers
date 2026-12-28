@@ -74,7 +74,7 @@ export const validHands = (list: Hand[] | undefined) => list === undefined || (A
   !!h && Number.isSafeInteger(h.xp) && h.xp >= 0 && Array.isArray(h.picks) && h.picks.length <= known(h) && h.picks.every((n) => n === 0 || n === 1)))
 
 type Tools = { btn: (action: string, label: string, cls?: string, disabled?: boolean) => string; face: (who: number | string) => string }
-// One of them, on the page after a fight or on the ship plan. `gain` is what this fight was worth.
+// One of them, on the page after a fight. `gain` is what this fight was worth.
 export function handCard(g: Campaign, i: number, { btn, face }: Tools, after?: { gain: number; deeds: number }) {
   const h = handsOf(g)[i], p = hands[i], next = marks.find((n) => h.xp < n), open = offered(i, h)
   const part = (xp: number) => (next ? Math.min(1, xp / next) : 1).toFixed(3)

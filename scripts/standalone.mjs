@@ -36,12 +36,13 @@ let styles = css.source
 for (const x of out.filter((x) => /\.woff2?$/.test(x.fileName))) {
   styles = styles.replaceAll('/' + x.fileName, data('font/' + x.fileName.split('.').at(-1), x.source))
 }
-for (const image of ['orbit', 'rangers', 'recruits']) {
+for (const image of ['orbit', 'rangers', 'recruits', 'comic/starmap']) {
   // Each picture is stored once, however many rules use it.
   const path = '/' + image + '.webp'
   const uses = new RegExp('url\\(["\']?' + path.replace('.', '\\.') + '["\']?\\)', 'g')
   if (!uses.test(styles)) continue
-  styles = styles.replace(uses, 'var(--art-' + image + ')') + ':root{--art-' + image + ':url(' + data('image/webp', await readFile('public' + path)) + ')}'
+  const name = image.replace('/', '-')
+  styles = styles.replace(uses, 'var(--art-' + name + ')') + ':root{--art-' + name + ':url(' + data('image/webp', await readFile('public' + path)) + ')}'
 }
 // The comic pages, and the drawn ships.
 const art = { ...(await embed('/comic/', '.webp', 'image/webp')), ...(await embed('/ships/art/', '.webp', 'image/webp')) }

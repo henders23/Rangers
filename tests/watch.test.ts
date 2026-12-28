@@ -205,7 +205,7 @@ test('the radio room breaks away on the third pass and exposure rotates', () => 
   assert.equal(t.watch!.rescued, 7)
   assert.match(
     shipbook(g, 'rescue', (s) => s),
-    /Signal lost/,
+    /It broke off/,
   )
 })
 test('the final stand has a hard support budget tied to the rescue and remaining hull', () => {

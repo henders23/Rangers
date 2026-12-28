@@ -1,19 +1,22 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { desk, tracked } from '../src/desk.ts'
-import { aboard, start } from '../src/aboard.ts'
+import { personnelFile } from '../src/desk.ts'
+import { aboard } from '../src/aboard.ts'
+import { start, type Place } from '../src/home.ts'
 import { briefs } from '../src/briefs.ts'
-import { chapters, comics } from '../src/missions.ts'
-import { newTale, sail, expiring, jobs, validTale, boarders } from '../src/tale.ts'
+import { chapters, comics, decisions } from '../src/missions.ts'
+import { offer, newTale, sail, expiring, jobs, validTale, boarders } from '../src/tale.ts'
+import { escort, rescue } from '../src/crossings.ts'
+import { shipbook } from '../src/shipbook.ts'
 import { decodeCheckpoint } from '../src/save.ts'
 import { goal } from '../src/voyage.ts'
 
 const tools = {
   btn: (act: string, text: string) => `<button data-act="${act}">${text}</button>`,
   art: (name: string) => name,
-  gear: '',
 }
+const page = (g: ReturnType<typeof newTale>, at: Partial<Place> = {}) => aboard(g, { ...start(), ...at }, tools)
 function home() {
   const g = newTale()
   Object.assign(g.tale!, {
@@ -33,23 +36,17 @@ test('crew, desk and journal work across every story chapter without revealing t
       if (key === '12' && step === 'home') continue
       t.step = step
       const original = JSON.stringify(g)
-      for (const view of [
-        'desk',
-        'missions',
-        'recap',
-        'crew',
-        'log',
-        'log-decisions',
-        'log-people',
-        'log-places',
-        'debrief',
-        ...boarders(t).map((i) => 'file-' + i),
-      ]) {
-        const html = desk(g, view, tools.art)
-        assert.doesNotMatch(html, /undefined|NaN/, key + view)
+      const views: Partial<Place>[] = [
+        {}, { desk: 'desk' }, { desk: 'recap' }, { tab: 'ship' }, { tab: 'map' },
+        ...['story', 'chose', 'done', 'people'].map((sub): Partial<Place> => ({ desk: 'desk', open: 'log', sub })),
+        ...boarders(t).flatMap((who) => ['kit', 'nums', 'file'].map((fold) => ({ who, fold }))),
+        ...[100, 101, 102].map((who) => ({ who, fold: 'nums' })),
+      ]
+      for (const [n, html] of [...views.map((view) => page(g, view)), ...boarders(t).map((i) => personnelFile(g, i, tools.art))].entries()) {
+        assert.doesNotMatch(html, /undefined|NaN/, key + step + n)
         for (const [, img] of html.matchAll(/src="([^"]+)"/g)) assert.ok(existsSync('public/comic/' + img + '.webp'), img)
-        if (view === 'log-people' && key !== '12') assert.ok(!html.includes(briefs[+key + 1].asks))
       }
+      if (key !== '12' && step !== 'home') assert.ok(!page(g, { desk: 'desk', open: 'log', sub: 'people' }).includes(briefs[+key + 1].asks))
       assert.equal(JSON.stringify(g), original)
     }
   }
@@ -61,37 +58,37 @@ test('tracking survives saves and departure archives only outstanding one-off jo
   t.done.push('tale-scrap')
   g.credits = 0
   t.tracked = 'tale-ward'
-  assert.equal(tracked(decodeCheckpoint(JSON.stringify(g))!)?.id, 'tale-ward')
+  assert.equal(decodeCheckpoint(JSON.stringify(g))!.tale!.tracked, 'tale-ward')
   assert.ok(jobs(g).some((j) => j.id === 'tale-haul'))
-  assert.match(aboard(g, { ...start(), tab: 'map' }, 0, tools), /trackedJob[^>]*|Tracked/)
+  assert.match(page(g, { tab: 'map' }), /trackedJob[^>]*|Tracked/)
   assert.deepEqual(
     expiring(g).map((j) => j.id),
     ['tale-notice', 'tale-ward'],
   )
-  const warning = desk(g, 'leave', tools.art)
-  assert.match(warning, /Ward Nine/)
-  assert.match(warning, /Leave anyway/)
+  const warning = page(g, { desk: 'leave' })
+  assert.match(warning, /You’ll leave 2 side jobs behind/)
+  assert.match(warning, /data-act="t-depart"/)
   t.at = goal(t)
   sail(g)
   assert.ok(validTale(t))
   assert.equal(t.tracked, undefined)
   assert.deepEqual(t.expired, ['tale-notice', 'tale-ward'])
-  assert.match(desk(g, 'missions', tools.art), /Expired/)
+  assert.match(page(g, { desk: 'desk', open: 'log', sub: 'done' }), /Left behind.*Ward Nine/)
 })
 test('required calls take precedence and the original briefing can be replayed', () => {
   const g = newTale(),
-    place = { ...start(), desk: 'recap' }
-  assert.match(aboard(g, place, 0, tools), /Take the job/)
+    place = { desk: 'recap' } as const
+  assert.match(page(g, place), /Take the job/)
   g.tale!.heard.push('brief.1')
-  assert.match(aboard(g, place, 0, tools), /Previously on Kestrel 9/)
-  assert.match(aboard(g, { ...place, call: true }, 0, tools), /The Dead-Zone Contract/)
+  assert.match(page(g, place), /Previously on Kestrel 9/)
+  assert.match(page(g, { ...place, call: true }), /The Dead-Zone Contract/)
 })
 
 test('the ship can lose a pursuit as well as jobs on the board', () => {
   const g = home()
   g.tale!.watch!.parley = 'chase'
   assert.ok(expiring(g).some((j) => j.id === 'tale-courier'))
-  assert.match(desk(g, 'leave', tools.art), /Final Demand/)
+  assert.match(page(g, { desk: 'leave' }), /Crane will get away/)
   sail(g)
   assert.equal(g.tale!.watch!.parley, 'lapsed')
   assert.ok(g.tale!.expired?.includes('tale-courier'))
@@ -101,19 +98,45 @@ test('debrief entries and personnel records reflect the save and cannot add mark
   const g = home()
   g.tale!.lastChanges = ['<button>Untrusted</button>']
   Object.assign(g.roster.members[3], { missions: 6, kills: 12, wounds: 2 })
-  assert.match(desk(g, 'file-3', tools.art), /Deck Ribbon/)
-  assert.match(desk(g, 'file-3', tools.art), /Steady Hand/)
-  assert.match(desk(g, 'debrief', tools.art), /&lt;button&gt;/)
+  assert.match(personnelFile(g, 3, tools.art), /Deck Ribbon/)
+  assert.match(page(g, { who: 3, fold: 'file' }), /Steady Hand/)
+  assert.match(page(g, { desk: 'recap' }), /&lt;button&gt;/)
   assert.ok(!validTale({ ...g.tale!, tracked: 'unknown' }))
 })
 
-test('the optional story view uses the chosen team and keeps the operation intact', () => {
-  const g = home()
-  const muster = { job: 'tale-ward', team: [0, 1, 3, 2], from: 'planet' as const, plan: true, context: true }
-  const before = JSON.stringify(g)
-  const html = aboard(g, { ...start(), muster }, 0, tools)
-  assert.match(html, /What your squad brings/)
+test('picking a squad shows the deck and leaves the campaign alone', () => {
+  const g = home(), before = JSON.stringify(g)
+  const html = page(g, { muster: { job: 'tale-ward', team: [0, 1, 3, 2] }, intel: true })
+  assert.match(html, /class="deckmap"/)
   assert.match(html, /Grist/)
-  assert.match(html, /Operation/)
+  assert.match(html, /data-act="t-go:tale-ward"/)
   assert.equal(JSON.stringify(g), before)
+})
+test('every story choice shows what each answer costs before you give it', () => {
+  for (const mission of [1, ...Object.keys(decisions).map(Number)]) {
+    const g = newTale(), t = g.tale!
+    Object.assign(t, { mission, step: 'offer', heard: [...Object.keys(comics), 'brief.' + mission] })
+    const html = page(g), options = decisions[mission]?.options ?? offer
+    assert.equal(html.match(/data-act="t-box:/g)?.length, Object.keys(options).length)
+    assert.doesNotMatch(html, /undefined|NaN/)
+    for (const [id, o] of Object.entries(options)) {
+      assert.ok(html.includes(`data-act="t-box:${id}"`) && html.includes(o.label))
+      if (id !== 'stayed') for (const term of o.terms) assert.ok(html.includes(term), term)
+    }
+    for (const [, img] of html.matchAll(/src="([^"]+)"/g)) assert.ok(existsSync('public/comic/' + img + '.webp'), img)
+  }
+})
+test('Redline-9 and the launches show who’s left to reach, and close each one as you go', () => {
+  const g = newTale(), t = g.tale!
+  Object.assign(t, { mission: 2, step: 'offer' })
+  assert.match(shipbook(g, 'rescue', tools.art), /data-act="sb:close"/)
+  rescue(g, 0)
+  const after = shipbook(g, 'rescue', tools.art)
+  assert.match(after, /4 of 9 aboard/)
+  assert.match(after, /60 seconds left/)
+  assert.doesNotMatch(after, /data-act="(rescue:0|sb:close)"/)
+  assert.match(after, /data-act="rescue:3"/)
+  Object.assign(t, { mission: 6, step: 'home' })
+  escort(g, 1)
+  assert.deepEqual([...shipbook(g, 'boats', tools.art).matchAll(/data-act="([^"]+)"/g)].map((m) => m[1]), ['boat:0', 'boat:2'])
 })

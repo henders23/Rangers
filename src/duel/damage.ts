@@ -1,3 +1,5 @@
+import { tilt, exhaust, pods } from './battlefield.ts'
+import type { Shift } from './weight.ts'
 import { systems, type Duel, type System } from './combat.ts'
 import { mark, nextPlate, offset, readScars, scarKey, type Scar } from './hull.ts'
 
@@ -233,34 +235,76 @@ export function damageLayer(mask: HTMLCanvasElement, decals: Context, fx: Contex
   }
   stamp()
   let active=false
-  function animate(d:Duel) {
+  function animate(d:Duel, shifts:Shift[], angles:number[], sockets:Shift[][], ages:number[], still:boolean, finish=0) {
     if(active) fx.clearRect(0,0,1280,720)
     active=false
-    for(const side of [0,1]) for(const k of systems){
-      const p=(side ? d.them : d.us).parts[k]
-      if(p.hp===3&&!p.jam) continue
-      active=true
-      const s=scars[side].findLast(s=>s.target===k)
-      if(s&&p.hp<3){
-        fx.save()
-        fx.translate(...location(side,k,s.index))
-        vent(fx,d.time+(s.seed%101),3-p.hp,s.seed)
-        fx.restore()
+    for(const side of [0,1]) {
+      fx.save()
+      fx.translate(...shifts[side])
+      tilt(fx, side, angles[side])
+      const ship = side ? d.them : d.us
+      const time = still ? 0 : d.time + finish
+      if (!still && !finish) {
+        active = true
+        exhaust(fx, ship, side, sockets[side], time)
       }
-      if(p.jam){
+      // Damage control can put the guns back in service before a yard
+      // replaces the plates. Vent only from real breaches, never from
+      // abstract hull loss (for example the damaged starting ship).
+      const lost = 1 - ship.hull / ship.max
+      let leaks = Math.floor(lost * 5)
+      for (let i = scars[side].length - 1; leaks > 0 && i >= 0; i--) {
+        const s = scars[side][i]
+        if (ship.parts[s.target].hp < 3 && scars[side].findLast(a => a.target === s.target) === s) continue
+        active = true
         fx.save()
-        const [x,y]=point(side,k)
-        fx.translate(x,y)
-        const rand=noiseSource(Math.floor(d.time*20))
-        glow(fx,36,['#dcfaff','#48bfff88','#1462ff00'])
-        fx.strokeStyle='#b3faff';fx.lineWidth=1.5
-        for(let i=0;i<6;i++){
-          fx.beginPath();fx.moveTo(0,0)
-          for(let j=1;j<=5;j++) fx.lineTo(j*7,rand()*16-8)
-          fx.stroke();fx.rotate(tau/6)
+        fx.translate(...location(side,s.target,s.index))
+        if (lost >= 0.6 && leaks % 2 === 1) {
+          fx.scale(0.65,0.65)
+          vent(fx,time + s.seed % 31,2,s.seed)
+        } else {
+          // Condensation streams out normal to the torn plate.
+          fx.rotate(-0.45 + s.seed % 19 / 20)
+          fx.globalCompositeOperation = 'lighter'
+          glow(fx,22,['#d9fcffbb','#92cdff00'])
+          for (let j = 0; j < 10; j++) {
+            const t = (time * 1.3 + j / 10 + s.seed % 7 * 0.13) % 1
+            const r = 4 + 17 * t
+            fx.globalAlpha = (1-t) * 0.68
+            fx.drawImage(smoke[j%5], -r + Math.sin(j*7)*t*8, -85*t-r, r*2, r*2)
+          }
         }
         fx.restore()
+        leaks--
       }
+      for(const k of systems){
+        const p=(side ? d.them : d.us).parts[k]
+        if(p.hp===3&&!p.jam) continue
+        active=true
+        const s=scars[side].findLast(s=>s.target===k)
+        if(s&&p.hp<3){
+          fx.save()
+          fx.translate(...location(side,k,s.index))
+          vent(fx,time+(s.seed%101),3-p.hp,s.seed)
+          fx.restore()
+        }
+        if(p.jam || (!still && !p.hp && (time + side + systems.indexOf(k)*0.37)%1.8 < 0.22)){
+          fx.save()
+          const [x,y]=point(side,k)
+          fx.translate(x,y)
+          const rand=noiseSource(Math.floor(time*20))
+          glow(fx,36,['#dcfaff','#48bfff88','#1462ff00'])
+          fx.strokeStyle='#b3faff';fx.lineWidth=1.5
+          for(let i=0;i<6;i++){
+            fx.beginPath();fx.moveTo(0,0)
+            for(let j=1;j<=5;j++) fx.lineTo(j*7,rand()*16-8)
+            fx.stroke();fx.rotate(tau/6)
+          }
+          fx.restore()
+        }
+      }
+      fx.restore()
+      if (!still && !finish) pods(fx, side, ages[side])
     }
   }
   return {

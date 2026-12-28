@@ -2,10 +2,10 @@ import type { Effect } from './audio.ts'
 import type { Foley } from './foley.ts'
 import { smooth } from './soldierMotion.ts'
 
-// The campaign's opening motion-comic film: a crashed raider ship in the dust,
+// Moth’s arrival after Juno’s first watch: a crashed raider ship in the dust,
 // Moth surviving in the rubble, shooting wide of Brack, and taking a surgical
 // shot in his right arm from Hask before Teller patches him up. Leads directly
-// into the `thirtyTwo` comic sequence in Kestrel 9's brig.
+// into the `mothAboard` comic sequence in Kestrel 9's brig.
 
 export type ShotId = 'wreck' | 'survivor' | 'miss' | 'armshot' | 'capture' | 'fade'
 

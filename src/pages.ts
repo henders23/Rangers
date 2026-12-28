@@ -42,8 +42,8 @@ export const newestHand: Panel[] = [
     box: [20, 460, 623, 417],
     speech: [
       { at: [172, 470], width: 262, text: 'We’re in port in two days. You can get off there. Or there’s a bunk.', tail: [[390, 520], [390, 548], [426, 542]] },
-      { at: [212, 652], width: 146, text: 'What does it pay?', tail: [[226, 670], [226, 698], [176, 640]] },
-      { at: [500, 472], width: 136, text: 'It doesn’t.', tail: [[545, 510], [575, 510], [510, 566]] },
+      { at: [212, 652], width: 146, text: 'I’ll take it. What’s it pay?', tail: [[226, 670], [226, 698], [176, 640]] },
+      { at: [500, 472], width: 136, text: 'A share.', tail: [[545, 510], [575, 510], [510, 566]] },
     ],
   },
   {
@@ -51,8 +51,8 @@ export const newestHand: Panel[] = [
     alt: sceneAlt('hand4'),
     box: [663, 460, 917, 417],
     speech: [
-      { at: [683, 480], width: 320, text: 'Brack! We’ve got a job.', kind: 'wire' },
-      { at: [800, 780], width: 370, text: 'That makes thirty-two of us. Somebody find him a hat.', tail: [[1090, 800], [1130, 815], [1200, 692]] },
+      { at: [683, 480], width: 320, text: 'Brack! A job on the public board.', kind: 'wire' },
+      { at: [800, 780], width: 370, text: 'He’s staying. Nine of us now. Find him a hat.', tail: [[1090, 800], [1130, 815], [1200, 692]] },
     ],
   },
 ]
@@ -122,6 +122,7 @@ export function casting(beats: Beat[], lost: number[] = []) {
   const used: string[] = []
   return beats.map((b) => 'cast' in b ? b.cast.map((who) => {
     if (typeof who === 'string') return faces[who]
+    if (b.illustration?.startsWith('yard-')) return portrait(who)
     const others = showing([...b.cast.filter((id): id is number => typeof id === 'number' && id !== who), ...lost])
     const all = [...(views[who] ?? []), portrait(who)!].filter((name) => !others.includes(name)), line = b.lines.find(([id]) => id === who)?.[1] ?? ''
     // A new one, or else whichever was longest ago.
@@ -163,14 +164,14 @@ export const together = (panels: Panel[]): Beat => ({ panels, shown: panels.leng
 export const wordsOf = (b: Beat) =>
   'cast' in b ? b.lines.map((l) => l[1]) : 'caption' in b ? b.caption : (b.all ? b.panels : [b.panels[b.shown]]).flatMap((p) => p.speech.map((s) => s.text))
 
-// Brack tells Moth. The copy in his bunk plays without starting a campaign.
+// Brack’s full account, available from his bunk after the rescue at Redline-9.
 // Nobody gave them the ship. Vance had signed the order to scrap her, and finds out in Mission 2 that it didn't take.
-export const firstCoyotes: Beat[] = [
+export const virilon: Beat[] = [
   { picture: 'fire', lowLines: 2, caption: [
-    'Virilon Beta. Six years ago. Four hundred of us took a battery.',
-    'We lost it by dark. At dawn they sent us to take it again.',
-    'Two of us lived. My CO, Commander Vance, and me.',
-    'I was on fire. He came back in and got me.',
+    'Virilon Beta, six years ago.',
+    'Our company got cut to pieces assaulting a Krell starbase.',
+    'Then the Synths firebombed the base and everyone left standing.',
+    'Two of us lived. Commander Vance, and me. I was on fire. He dragged me out.',
   ] },
   { picture: 'rollcall', lowLines: 1, caption: [
     'Then he wrote me down with the dead.',
@@ -182,21 +183,25 @@ export const firstCoyotes: Beat[] = [
     'Hask wanted to know whose side I was on.',
     '“Yours, if you’ll let go of that rifle.”',
   ] },
+]
+
+export const firstCoyotes: Beat[] = [
+  ...virilon,
   { picture: 'first-spark', lowLines: 2, caption: [
     'Hask had about an hour left, and I’m no medic.',
     'I found a broken Synth medic in a wrecked aid station.',
     'I fixed what I could reach. “I am Grist. Put the wounded one down here.”',
-    'Hask lived. They both stayed.',
+    'Hask lived. Grist stayed to look for other wounded. I gave Hask his rifle back.',
   ] },
   { picture: 'breakers', lowLines: 1, caption: [
-    'The three of us needed a ship. Nobody was going to give us one.',
-    'Kestrel 9 was in the scrapyard. Condemned. They were cutting her up on Monday.',
-    'On Sunday night we drove her out through the gates.',
+    'Hask and I needed a ship. Nobody was going to give us one.',
+    'West of the aid station we found Kestrel 9 in a scrapyard. Condemned.',
+    'We took her from the breakers. Our old friends Sira and Munoz flew her out.',
   ] },
   { picture: 'first-crew', lowLines: 2, caption: [
-    'A human, a Krell and a Synth. One deserter from each side.',
-    'We hauled freight, ran blockades and answered whoever called.',
-    'The navies called us Coyotes. They meant it as an insult.',
+    'Teller came aboard at the station. We found Grist again on a wreck.',
+    'Dutch was seventh. Juno fixed our radio and stayed to run it.',
+    'A patrol called us Coyotes. They meant it as an insult.',
     'We painted it on the door.',
   ] },
 ]
@@ -206,41 +211,47 @@ const meet = (n: number, who: string, name: string, line: string, y = 735) => {
   const x = 20 + n * 316
   return focus('50% 0%', pane(who, name + '.', [x, 473, 296, 404], label(x + 12, y, 24 + name.length * 15, name), note(x + 12, y + 44, 266, line)))
 }
-// The opening: the war, how the ship came to be, the crew, then the job. Each side gets one turn at East Dock.
-export const thirtyTwo: Beat[] = [
-  { picture: 'recruits', caption: ['They told us the war would be over in three months.', 'That was twenty years ago.'] },
+export const warHistory: Beat[] = [
+  { picture: 'recruits', lowLines: 2, caption: [
+    'The Triune War:',
+    'a grim conflict between man, robot and alien, for reasons few can remember.',
+    'They told us it would be over in six months.',
+    'That was twenty years ago.',
+  ] },
   { picture: 'directorate', faction: true, lowLines: 1, caption: [
     'The Directorate',
-    'Humans. We fight to end tyranny.',
-    'Six hundred of us died taking East Dock from the Krell.',
+    'Humans fight to end the tyranny of robot control,',
+    'and the belligerence of the war-like Krell.',
   ] },
   { picture: 'synths', faction: true, lowLines: 1, caption: [
     'The Synths',
-    'Machines. They fight for order.',
-    'East Dock was theirs by tea. We shelled it for a week.',
+    'Machines who fight for order —',
+    'countering the chaos and suffering inflicted by carbon-based life.',
   ] },
   { picture: 'krell', faction: true, lowLines: 2, caption: [
     'The Krell',
-    'Clans. They fight to keep their way of life.',
-    'Their parents died for East Dock. Now their children are taking it back.',
-    'Twenty years. All three sides spent. Nobody’s winning.',
+    'Proud warriors, fighting for the freedom to practise their way of life.',
+    'Their parents died for their homes. Now their children are taking them back.',
+    'Twenty years — all three sides are spent. Nobody’s winning.',
   ] },
-  ...firstCoyotes,
+]
+export const mothAboard: Beat[] = [
   together([
     focus('50% 12%', pane('cell', 'Moth sits handcuffed on a bunk. Brack leans in the doorway with a mug.', [20, 23, 1560, 430],
       note(40, 43, 330, 'Kestrel 9. The brig. Now.'),
-      say(700, 45, 340, 'And that’s how we started. Any questions?', [1150, 130]),
+      say(700, 45, 340, 'Teller says you’ll keep the arm. Any questions?', [1150, 130]),
       label(40, 398, 250, 'Moth, our prisoner'),
       say(480, 190, 300, 'Are you going to shoot me?', [345, 215]),
       say(760, 300, 400, 'Hask’s already done that. Come and meet the others.', [1150, 170]))),
     meet(0, 'who2', 'Teller', 'Sewed your arm up. Say thank you.'),
     meet(1, 'who4', 'Sira', 'Finds the way in. Cheats at cards.'),
-    meet(2, 'who5', 'AX-4', 'Guards doors. Nobody asked.'),
+    meet(2, 'who1', 'Hask', 'Hit your arm. He was aiming for it.'),
     meet(3, 'who6', 'Dutch', 'Clears mines. She laid most of them.'),
     meet(4, 'who9', 'Juno', 'Hears everything.', 696),
   ]),
   together(newestHand),
 ]
+export const originArchive: Beat[] = [...warHistory, ...firstCoyotes, ...mothAboard]
 
 export const u = (n: number) => `calc(var(--u) * ${n})`
 // A tail as a letterer would ink it: narrow where it leaves the balloon, bent a little, and stopping short of the mouth.
@@ -292,7 +303,9 @@ export function illustratedPage(id: string, picture: string, lines: Line[], tool
     const name = typeof who === 'number' ? profiles[who].name : who
     return `<p class="${typeof who === 'string' ? 'transmission' : ''}"><b>${name}</b>${text}</p>`
   }).join('')
-  return `<div class="sheet strip illustrated"><div class="page" aria-live="polite">
+  const location = id === 'yard-claim' ? 'Breaker’s yard' : id === 'yard-relays' ? 'Yard control · Open channel' : ''
+  return `<div class="sheet strip illustrated${location ? ' yardScene' : ''}"><div class="page" aria-live="polite">
+    ${location ? '<span class="yardLocation">' + location + '</span>' : ''}
     <section class="frame"><img src="${picture}" alt="${sceneAlt(id)}"></section>
     <div class="dialogue">${dialogue}</div>
     <div class="openingTools">${tools}</div></div></div>`

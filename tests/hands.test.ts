@@ -5,9 +5,9 @@ import { hands, handsOf, known, marks, offered, teach, unteach, validHands, wait
 import { reportPage } from '../src/report.ts'
 import { decodeCheckpoint } from '../src/save.ts'
 import { finished, secondWatch } from '../src/secondWatch.ts'
-import { shipbook } from '../src/shipbook.ts'
 import { comeHome, fight, newTale } from '../src/tale.ts'
 import { begin } from '../src/wing.ts'
+import { view } from './look.ts'
 
 const up = (...knacks: string[]) => {
   const g = newTale(3, 'Story'), b = fight(g, 'tale-ambush')
@@ -62,10 +62,10 @@ test('a ship fight teaches them, win or lose, and the first one’s enough to le
     assert.ok(decodeCheckpoint(JSON.stringify(g))!.tale!.report!.bridge)
     const page = reportPage(g, g.tale!.report!, { btn: (id, text) => `<button data-act="${id}">${text}</button>`, face: String })
     assert.equal((page.match(/data-act="t-hand:/g) ?? []).length, won ? 6 : 2)
-    assert.match(page, /waiting on the ship plan/)
-    const panel = shipbook(g, 'hands', (name) => { assert.ok(name, 'everybody has a face'); return name })
-    assert.deepEqual(panel.match(/class="mug" src="[^"]+/g)!.map((x) => x.split('"').at(-1)), ['who4', 'who9', 'face-munoz'])
-    assert.match(shipbook(g, 'plan', String), /something to learn/)
+    assert.match(page, /Tap their portrait when you want it/)
+    // Whatever wasn't picked is behind each of their portraits.
+    for (const [n, who] of [100, 101, 102].entries())
+      assert.equal(view(g, { who }).split('data-act="t-hand:' + n).length - 1, waiting(handsOf(g)[n]) ? 2 : 0)
   }
 })
 

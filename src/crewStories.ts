@@ -5,13 +5,13 @@ import { bondKey, ink } from './watch.ts'
 
 type Path = { reply: string; friend: number; later: string; item: string }
 type Arc = {
-  job: string; who: number; room: number; title: string; art: string
+  job: string; who: number; title: string; art: string
   ask: string; dilemma: string; paths: [Path, Path]
 }
 // One invitation per homecoming, in order. Stored identifiers use the job, never the array index.
 export const stories: Arc[] = [
   {
-    job: 'tale-ward', who: 3, room: 2, title: 'Four hundred and seven', art: 'crew-grist',
+    job: 'tale-ward', who: 3, title: 'Four hundred and seven', art: 'crew-grist',
     ask: '“There is a gap in my ward book. I do not know whether I sent her home or buried her.”',
     dilemma: 'Private 407 survived. Her discharge slip is folded into the spine. “She has written to ask whether the man in the next bed survived too. He did not. I have his last words.”',
     paths: [
@@ -20,7 +20,7 @@ export const stories: Arc[] = [
     ],
   },
   {
-    job: 'tale-vow', who: 1, room: 9, title: 'The other signature', art: 'crew-hask',
+    job: 'tale-vow', who: 1, title: 'The other signature', art: 'crew-hask',
     ask: '“Orrun gave the order. I fired. I’d like to hear which part he remembers.”',
     dilemma: '“I thought seeing Orrun would settle it.” Hask unpicks the hem of the flag. Inside is a list of the people who fired. “Mine is the first name. Shall I read it out?”',
     paths: [
@@ -29,7 +29,7 @@ export const stories: Arc[] = [
     ],
   },
   {
-    job: 'tale-kit', who: 2, room: 2, title: 'The last patient', art: 'crew-teller',
+    job: 'tale-kit', who: 2, title: 'The last patient', art: 'crew-teller',
     ask: '“Six years in a cold box. My brother told him he’d be back in ten minutes.”',
     dilemma: 'The patient is awake. He keeps asking for Teller’s brother. “I can tell him how my brother died. I’m less sure I can tell him why I stopped looking.”',
     paths: [
@@ -38,7 +38,7 @@ export const stories: Arc[] = [
     ],
   },
   {
-    job: 'tale-forty', who: 10, room: 6, title: 'Paid in full', art: 'crew-moth',
+    job: 'tale-forty', who: 10, title: 'Paid in full', art: 'crew-moth',
     ask: '“Pike still has my name in his little book. Forty credits and I get it back.”',
     dilemma: 'Moth unfolds Pike’s receipt. There are six other names on the back, all younger than him. “That’s how he gets you. First meal’s free. Second one takes a year.”',
     paths: [
@@ -47,7 +47,7 @@ export const stories: Arc[] = [
     ],
   },
   {
-    job: 'tale-first', who: 6, room: 1, title: 'Number two', art: 'crew-dutch',
+    job: 'tale-first', who: 6, title: 'Number two', art: 'crew-dutch',
     ask: '“The first mine I laid is still out there. I remember the click it made.”',
     dilemma: 'Inside the mine is a copy of the factory pattern. “All mine are safe now. They built another eight thousand. I can tell a ship how to get past them. So could anyone listening.”',
     paths: [
@@ -56,7 +56,7 @@ export const stories: Arc[] = [
     ],
   },
   {
-    job: 'tale-call', who: 0, room: 8, title: 'Carbon copy', art: 'crew-brack',
+    job: 'tale-call', who: 0, title: 'Carbon copy', art: 'crew-brack',
     ask: '“Somebody’s using Post Forty’s code. Last time I switched them off.”',
     dilemma: 'A carbon copy came back with the survivor. Vance lost his command allowance the day he signed my death report. It went to a widow’s fund. He paid it every month for six years.',
     paths: [
@@ -65,7 +65,7 @@ export const stories: Arc[] = [
     ],
   },
   {
-    job: 'tale-pilgrims', who: 4, room: 0, title: 'A berth home', art: 'crew-sira',
+    job: 'tale-pilgrims', who: 4, title: 'A berth home', art: 'crew-sira',
     ask: '“There’s a Krell message under Clement’s hymn. Keep their radios intact long enough for me to get the rest.”',
     dilemma: '“Home. A berth, my old name and a pardon. All they want is our next course.” Sira lays a finger on the chart. “There’s an empty lane we could give them. It passes my sister’s station.”',
     paths: [
@@ -74,7 +74,7 @@ export const stories: Arc[] = [
     ],
   },
   {
-    job: 'tale-mum', who: 12, room: 3, title: 'Room for one more', art: 'crew-yale',
+    job: 'tale-mum', who: 12, title: 'Room for one more', art: 'crew-yale',
     ask: '“Mum’s on Level Nine. She’ll have everyone on the landing in her flat by now.”',
     dilemma: 'Yale’s mother has been offered one berth out. She’s put the boy from next door on the list instead. “She always does this. She did it for me.”',
     paths: [

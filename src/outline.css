@@ -138,34 +138,25 @@
   text-transform: none;
 }
 
-/* Where you've got to, under the name of the job. */
+/* What comes after the thing you're doing now, which is written above it. */
 .lean .place .stages {
   display: flex;
-  margin: 4px 0 0;
+  margin: 3px 0 0;
   padding: 0;
   list-style: none;
-  font: 600 15px / 1.2 'Barlow Condensed', sans-serif;
+  font: 600 16px / 1.25 Barlow, sans-serif;
 }
-.lean .place .stages li {
-  color: #6b6353;
+.lean .place .stages :is(.now, .done) {
+  display: none;
 }
-.lean .place .stages li + li::before {
-  content: '›';
-  margin: 0 6px;
-  color: #6b6353;
-  font-weight: 400;
+.lean .place .stages li::before {
+  content: 'Then: ';
 }
-.lean .place .stages .now {
-  color: #a32c10;
-  font-weight: 700;
+.lean .place .stages li:not(.now, .done) ~ li::before {
+  content: ' › ';
+  white-space: pre;
 }
-.lean .place .stages .done {
-  text-decoration: line-through;
-}
-.lean .place .stages .done + li::before {
-  display: inline-block;
-}
-/* The card's a line taller with these on it, so whoever's talking starts lower. */
+/* That's a line taller with these on it, so whoever's talking starts lower. */
 body.coyotes #ui .tactical.lean:has(.stages) > .radio {
-  top: 116px;
+  top: 122px;
 }

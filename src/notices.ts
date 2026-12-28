@@ -1,3 +1,5 @@
+import { siege } from './refit.ts'
+import { stations } from './duel/combat.ts'
 import { liftHere } from './onward.ts'
 import type { Battle } from './battle.ts'
 import { adrift, living, spotted, type Tactical } from './tactics.ts'
@@ -32,26 +34,46 @@ export const reactions: Record<number, { hurt: string; proud: string; fallen: st
 }
 const first = (options: [boolean, Notice][], said: Set<string>) => options.find(([now, [id]]) => now && !said.has(id))?.[1]
 
-export function shipNotice(b: Battle, id: string, said: Set<string>): Notice | undefined {
+export function shipNotice(b: Battle, id: string, said: Set<string>, aboard: (who: number) => boolean = () => true): Notice | undefined {
+  const founding = id.startsWith('founding-')
   const learning = id === 'tale-ambush'
   const heavy = b.enemies.some((e) => e.hp > 0 && e.big && e.to === 'p' && !e.captured)
   const enemy = b.enemies[b.index]
-  return first([
+  const fire = b.deck.damage.findIndex((room, i) => room.kind === 'Fire' && !said.has('deck-fire-' + i))
+  const hole = b.deck.damage.findIndex((room, i) => room.kind === 'Breach' && !said.has('deck-breach-' + i))
+  const gun = b.battery?.d
+  const w = b.watchPlan
+  const line = first([
     [learning && heavy && !b.dodging, ['heavy', Brack, 'Big one coming. Hit Dodge.']],
-    [!learning && heavy && !b.dodging, ['heavy', Ax4, 'Heavy salvo. I recommend being elsewhere.']],
+    [!learning && heavy && !b.dodging, ['heavy', founding ? Sira : Ax4, 'Heavy salvo. I recommend being elsewhere.']],
     [!!b.flee && !b.elapsed, ['hold', Sira, id === 'tale-ram' ? 'Can’t kill it. Just keep us in one piece.' : 'Can’t kill it. Keep us alive till the pulsar.']],
     [b.aim?.kind === 'guard' && !b.aim.cover && b.enemies.some((e) => e.hp > 0 && e.big && e.to === 'w'), ['cover', Sira, 'Big one’s going at them. Hit Cover, or stop it.']],
     [b.aim?.kind === 'take' && !b.elapsed, ['gentle', Brack, 'Weapons, shields, reactor. Stop all three, and mind the paint.']],
-    [b.aim?.kind === 'through' && !b.elapsed, ['through', Sira, 'I only need a gap. Hit their reactors.']],
+    [b.aim?.kind === 'through' && !b.elapsed, ['through', Sira, b.firstFlight ? 'One hit on their reactor and I can slip past.' : 'I only need a gap. Hit their reactors.']],
     [learning && !b.elapsed, ['flak', Brack, 'Flak first. Get her shields down.']],
-    [learning && b.elapsed > 0 && !enemy.shield && enemy.hp > 0, ['rail', Brack, 'Shields down. Now the railgun.']],
-    [b.deck.damage[0].kind === 'Fire' && !b.deck.teams.includes(0), ['guns', munoz, 'Guns are on fire. Click Weapons on our ship.']],
-    [b.deck.damage.some((d, i) => d.kind && !b.deck.teams.includes(i)), ['crew', munoz, 'Something’s broken. Click it, and I’ll send somebody.']],
+    [learning && b.elapsed > 0 && !enemy.shield && enemy.hp > 0, ['rail', Brack, w?.rig === siege ? 'Shields down. Fire the siege cannon.' : 'Shields down. Now the railgun.']],
+    [fire === 0 && !b.deck.teams.includes(0), ['deck-fire-0', munoz, 'Guns are on fire. Click Weapons on our ship.']],
+    [b.elapsed > 0 && b.hp <= b.full / 4, ['critical-hull', munoz, 'Hull at ' + Math.ceil(100 * b.hp / b.full) + ' percent. She’s coming apart.']],
+    [fire >= 0, ['deck-fire-' + fire, munoz, 'Fire in ' + stations[fire] + (b.deck.teams.includes(fire) ? '. Crew on it.' : '. Send a crew!')]],
+    [!!w?.signal && w.ack === 'vent', ['vent-ack', munoz, 'Fires out. We’re welding the seams.']],
+    [hole >= 0, ['deck-breach-' + hole, munoz, 'Breach in ' + stations[hole] + (b.deck.teams.includes(hole) ? '. Sealing it now.' : '. Send a crew!')]],
+    [!!b.doors, ['brace-ack', Sira, 'Bulkheads sealed. Hold on to something.']],
+    [!!w?.boost, ['boost-ack', munoz, 'Running hot. Make those shots count.']],
+    [!!w?.signal && w.ack === 'divert', ['divert-ack', 3, 'Main gun charged. Give me a target.']],
+    [b.elapsed > 0 && b.cap > 0 && !b.shield, ['bare-hull', Sira, 'Shields gone. Next one hits the hull.']],
+    [!!gun?.fired && !!enemy.rooms[0].out, ['disarmed', 3, 'Their guns are silent. Keep them that way.']],
+    [!!w && !!gun?.fired && !enemy.shield && !!enemy.cap && !learning, ['opening', 3, 'Their shields are down. Hit the hull.']],
+    [!!w && !!gun && gun.charges[0] >= 0.8 && gun.charges[0] < 1 && !!gun.locks[0] && !w.silent && !b.deck.damage[0].kind, ['gun-ready', 3, 'Main gun nearly charged. Holding on ' + gun?.locks[0] + '.']],
+    [b.deeds[2] > 0 && !b.deck.damage.some(r => r.kind), ['all-clear', munoz, 'Last seal’s holding. All stations back online.']],
     [b.news?.kind === 'won', ['won' + b.news?.foe, Sira, b.news?.who + ' got theirs. They’re free.']],
     [b.news?.kind === 'lost', ['lost' + b.news?.who, Teller, b.news?.who + ' is out. Lifeboats away.']],
     [b.event.startsWith('Heavy salvo went wide'), ['wide', Sira, 'Missed. You’re welcome.']],
-    [!b.flee && b.event.endsWith('working again.'), ['mended', Juno, 'They’ve fixed it. Break it again.']],
+    [!b.flee && b.event.endsWith('working again.'), ['mended', founding ? Sira : Juno, 'They’ve fixed it. Break it again.']],
   ], said)
+  if (line && typeof line[1] === 'number' && !aboard(line[1])) {
+    line[1] = line[1] === Ax4 && aboard(Sira) ? Sira : Brack
+  }
+  return line
 }
 
 // The fight in a line or two. What the crew say out loud, and what you can see for yourself, stays out of it.

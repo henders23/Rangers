@@ -182,9 +182,7 @@ test('once she’s settled she doesn’t board, plate a hull, take a bribe or sp
     g.credits = 900
     outfit(g, 'deal', 0)
     assert.equal(g.credits, 900)
-    const room = shipbook(g, '5', (id) => id)
-    assert.match(room, /data-act="deal" disabled/)
-    assert.doesNotMatch(room, /We have plated|From mission three/)
+    assert.equal(shipbook(g, 'crane', (id) => id), '', 'there’s no file left to settle')
     assert.doesNotMatch(dossier(g)!, /“/)
     assert.doesNotMatch(coda(g)!, /says|sends/)
     assert.equal(kept(g).rival.fate, fate)

@@ -1,7 +1,7 @@
 import { readScars } from './duel/hull.ts'
 import { newRival, validRival } from './rival.ts'
 import { raidKeys, rebuild } from './operations.ts'
-import { upgradeTale, validTale } from './tale.ts'
+import { boarders, upgradeTale, validTale } from './tale.ts'
 import { newQuarters, validQuarters } from './quarters.ts'
 import { validSurvey } from './survey.ts'
 import { validPlans } from './council.ts'
@@ -90,8 +90,10 @@ export function decodeCheckpoint(raw: string | null): Campaign | undefined {
         ) &&
         saved.fleet.filter((s: Escort) => s.active).length <= limit
       ) {
-        migrateRoster(saved.roster)
-        if (validRoster(saved.roster)) {
+        // Earlier yard saves already awarded Moth at the end of the paid contract.
+        if (saved.tale.founding?.stage === 5 && saved.roster.members?.[10]?.hired) saved.tale.founding.stage = 6
+        migrateRoster(saved.roster, !!saved.tale.founding)
+        if (validRoster(saved.roster, saved.tale.founding && boarders(saved.tale))) {
           // No war runs in this story, so its dates never move on.
           // Left alone they'd run out on day four, and take the save with them.
           saved.frontier = newFrontier(saved.day)

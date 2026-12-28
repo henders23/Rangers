@@ -31,7 +31,7 @@ export const chapters: Record<number, Chapter> = {
     council: 'The middle’s a mile in, and the walls won’t stay put. How do we get there?',
     picture: 'corridor', plans: ['blank', 'bang', 'walkin'],
     early: true,
-    hard: { name: 'The reactor', title: 'The ship, or the room', picture: 'middle', text: 'Burn the ship, and everybody goes home. Or hold this room, and keep her.', plea: [munoz, 'Six years I’ve kept her going. It’s up to you, Captain.'] },
+    hard: { name: 'The reactor', title: 'The ship, or the room', picture: 'middle', text: 'Burn the ship, and everybody goes home. Or hold this room, and keep her.', plea: [munoz, 'We rebuilt her from scrap. It’s up to you, Captain.'] },
     gap: { name: 'The room', title: 'Hold the room', picture: 'last-stand', go: 'Hold it', text: 'Munoz needs six rounds. Nothing stays down in here.', tip: '<b>Anybody who’s down at the end doesn’t come home.</b>' },
   },
 }
@@ -94,18 +94,18 @@ export const shipNames: Record<string, string[]> = {
   'tale-shell': ['North Pylon', 'East Pylon', 'South Pylon', 'West Pylon'],
   'tale-ram': ['The Harvester'],
 }
-const delivery: Friend = { name: 'Free Delivery', look: 'synth-hauler', hull: 40, pace: 1.1 }
-const friendly: Friend = { name: 'Plain Dealing', look: 'directorate-picket', hull: 34, pace: 1.05 }
+const delivery: Friend = { name: 'Free Delivery', look: 'synth-hauler', hull: 40, pace: 1.1, why: 'Dovi’s old crew. The black ships destroyed their port.' }
+const friendly = { name: 'Plain Dealing', look: 'directorate-picket', hull: 34, pace: 1.05 } as const
 // Whoever you left until last isn't here yet.
 const ready: Friend[] = [
-  { name: 'Fair Share', look: 'synth-harrower', hull: 42, pace: 1.1, owed: 'fuel-synths' },
-  { name: 'Clean Slate', look: 'directorate-cruiser', hull: 42, pace: 1.1, owed: 'fuel-humans' },
-  { name: 'Grave Debt', look: 'krell-dread-fortress', hull: 44, pace: 1.05, owed: 'fuel-krell' },
+  { name: 'Fair Share', look: 'synth-harrower', hull: 42, pace: 1.1, why: 'The Synths. We gave them fuel first, so they’re ready.', owed: 'fuel-synths' },
+  { name: 'Clean Slate', look: 'directorate-cruiser', hull: 42, pace: 1.1, why: 'Admiral Wray. We gave her fuel first, so she’s ready.', owed: 'fuel-humans' },
+  { name: 'Grave Debt', look: 'krell-dread-fortress', hull: 44, pace: 1.05, why: 'Vohn’s Krell. We gave them fuel first, so they’re ready.', owed: 'fuel-krell' },
 ]
 export const friends: Record<string, Friend[]> = {
-  'tale-rear': [delivery, friendly, { name: 'Salt Debt', look: 'krell-ironclad', hull: 38, pace: 1.05, owed: 'stayed' }],
+  'tale-rear': [delivery, { ...friendly, why: 'Captain Rusk, Directorate. He’s guarding the slow boats.' }, { name: 'Salt Debt', look: 'krell-ironclad', hull: 38, pace: 1.05, why: 'Sarro’s people. We saved Sarro at Redline-9.', owed: 'stayed' }],
   'tale-cattle': ready,
-  'tale-shell': [...ready, friendly],
+  'tale-shell': [...ready, { ...friendly, why: 'Captain Rusk. He’s helping us break into the Harvester.' }],
   'tale-ram': [],
 }
 export const storyDecks: Record<string, StoryPlan> = { 'tale-relay': 'dials', 'tale-heart': 'heart', 'tale-stand': 'stand', 'tale-nose': 'nose', 'tale-beer': 'beer' }
@@ -198,10 +198,10 @@ export const talks: Record<number, Gap> = {
         ],
       }),
       [Moth]: () => ({
-        lines: [[Moth, 'Captain? When this is over, am I still a prisoner?'], [Teller, 'You’ve been on the washing-up rota for months.'], [Moth, 'I know. But nobody ever actually said.']],
+        lines: [[Moth, 'Captain? When the fighting stops, do I lose my bunk?'], [Teller, 'You’re on the washing-up rota, same as me.'], [Moth, 'I know. I never asked how long the offer was good for.']],
         replies: [
-          { say: 'You can leave whenever you like.', back: [[Moth, 'Oh. Can I stay whenever I like?'], [Teller, 'That’s what the chair’s for.']] },
-          { say: 'Yes. For life.', back: [[Moth, 'Brilliant!']] },
+          { say: 'You’ve been free to leave since that first port.', back: [[Moth, 'Oh. Can I stay whenever I like?'], [Teller, 'That’s what the chair’s for.']] },
+          { say: 'That bunk’s yours for life.', back: [[Moth, 'Brilliant!']] },
         ],
       }),
       [Hask]: () => ({
@@ -219,7 +219,7 @@ export const talks: Record<number, Gap> = {
         ],
       }),
       [Grist]: () => ({
-        lines: [[Grist, 'I have counted everybody aboard. Thirty-five.'], [Teller, 'And how many are hurt?'], [Grist, 'None. I counted twice. I would like to keep this page.']],
+        lines: [[Grist, 'I’ve checked the watch bill against the bunks.'], [Teller, 'And how many are hurt?'], [Grist, 'None. I counted twice. I would like to keep this page.']],
         replies: [
           { say: 'Keep it.', back: [[Grist, 'I have put the date on it. And a small sun.']] },
           { say: 'We might need another one.', back: [[Grist, 'I know. I have left it blank. I am being hopeful.']] },
@@ -309,7 +309,7 @@ export const beats: Record<string, Beat[]> = {
   ],
   'tale-nose': [
     ['r1', Brack, 'Dutch cuts, we stand round her. Seven rounds, and she’s ours again.'],
-    ['r2', 'The foreman', 'Oi! That’s booked in! That’s been booked in for six years!'],
+    ['r2', 'The foreman', 'Oi! That’s booked in! That hull was due for cutting at dawn!'],
     ['last', Dutch, 'One left. Tell him we’ve lost the paperwork.'],
   ],
   'tale-cattle': [

@@ -1,7 +1,7 @@
 import { contact, footfall, reloadSound, muzzle, voiceId } from './deckAudio.ts'
 import { answerStory, storyFor, phase } from './crewStories.ts'
 import { jobAt as crewLocation } from './starmap.ts'
-import { aboardAction, roomOf } from './compartments.ts'
+import { aboardAction, sat } from './compartments.ts'
 import { playDraughts } from './houseRules.ts'
 import { hearDock } from './eastDock.ts'
 import { finished, readSlot, secondKey, secondWatch, slot, writeSlot } from './secondWatch.ts'
@@ -19,23 +19,22 @@ import { captain, parts, modes, manifest, record, type Mode } from './watch.ts'
 import { arrive, answer, rescue as evacuate, escort, outfit, release } from './crossings.ts'
 import { shipbook, exportBook, fieldOrders, extraOrders } from './shipbook.ts'
 import './shipbook.css'
-import './below.css'
 import { voices } from './finale.ts'
 import { goesOn, onward } from './onward.ts'
-import { passage, tracker } from './outline.ts'
+import { passage, tracker, stages, dangers } from './outline.ts'
 import { crowds } from './berth.ts'
 import { inLee, nextStop, raked, rakeDamage, rolling } from './wagons.ts'
 import { fuseBox, quiet } from './lights.ts'
 import { mountBridge } from './duel/bridge.ts'
 import { onClock, pace } from './duel/combat.ts'
-import { canCover, cover as coverThem, ending, status } from './aims.ts'
+import { goal as battleGoal, canCover, cover as coverThem, ending, status } from './aims.ts'
 import { clearTest, fightOver, saveReport, setTest, testSummary, watchFrame } from './testMode.ts'
-import { installBattery, gunOrder, projectBattery, priority, stations as stationNames } from './battle.ts'
+import { installBattery, gunOrder, projectBattery, priority, impactTime, stations as stationNames } from './battle.ts'
 import { beats, interrupt, listen, newAirwaves } from './radio.ts'
 import { taskGoal, taskHelp } from './tasks.ts'
 import './report.css'
 import { foesPage } from './foes.ts'
-import { deployScreen, fillShips } from './deploy.ts'
+import { fillShips } from './deploy.ts'
 import { afloat, begin as openFire, foeOf, kestrel, send as sendShip, waiting } from './wing.ts'
 import { deckNotice, recap, shipNotice } from './notices.ts'
 import { signatures as showpieces } from './signature.ts'
@@ -82,6 +81,10 @@ import './grit.css'
 import './deck.css'
 import './aboard.css'
 import './desk.css'
+import './portraits.css'
+import './home.css'
+import './foes.css'
+import { installPortraits } from './portraits.ts'
 import './starmap.css'
 import './briefs.css'
 import './outline.css'
@@ -175,20 +178,23 @@ import { handsOf, offered, teach, unteach } from './hands.ts'
 import { profiles, train, retrain, ready, equip, settle } from './roster.ts'
 import { wayOf } from './ways.ts'
 import { facing, views, magnifications } from './tacticalCamera.ts'
-import { aboard, coming, start as ashore, type Tab } from './aboard.ts'
+import { aboard, coming } from './aboard.ts'
+import { isAboard, leaving, opened, start as ashore, type Part, type Place, type Row } from './home.ts'
 import { findShip, flying, helm } from './helm.ts'
 import { gauge, missionAt, worlds } from './starmap.ts'
-import { arriveNow, carryOn, depart, fitPart, goal, isHere, jobPlace, mend, pay, putIn, refuel, slip, stayPut, stock, tow, wear, type Flight } from './voyage.ts'
+import { arriveNow, carryOn, depart, fitPart, goal, isHere, jobPlace, mend, pay, putIn, refuel, slip, stayPut, tow, wear, workAt, type Flight } from './voyage.ts'
 import { stops, strike } from './stops.ts'
-import { hearOut, ringing, takeCall } from './briefs.ts'
-import { expiring, jobs, ambush, assign, canGo, comeHome, decide as settleBox, decks, fight, jobById, land, mood, newTale, party, pickTeam, plans as councilPlans, read as readComic, sail, sideJob, signOn, swap, taleKey, unread } from './tale.ts'
+import { briefs, ringing, takeCall } from './briefs.ts'
+import { yardIntro, yardLaunch, gristReturns, firstSignal } from './yardIntro.ts'
+import { newFounding, foundingPage, launch as launchFounding, settleFounding, dockOrder } from './founding.ts'
+import { berthOffer, resolveBerth, company, expiring, jobs, ambush, assign, canGo, comeHome, decide as settleBox, decks, fight, jobById, land, mood, newTale, party, pickTeam, plans as councilPlans, read as readComic, sail, sideJob, signOn, swap, taleKey, unread } from './tale.ts'
 import { talkers } from './mess.ts'
 import { adrift, glide, sway } from './tactics.ts'
 import * as view from './view.ts'
 import * as audio from './audio.ts'
 import { alone, comicBed, deckBed, shipDanger, squadDanger, type BedName } from './soundscape.ts'
 import { boards, chapters as acts, comics, friends as wingmates, last as newest } from './missions.ts'
-import { casting, drawnFace, framing, portrait as likeness, captionPage, speechPage, illustratedPage, talkPage, thirtyTwo, firstCoyotes, wordsOf, type Beat, type Who } from './pages.ts'
+import { casting, drawnFace, framing, portrait as likeness, captionPage, speechPage, illustratedPage, talkPage, mothAboard, firstCoyotes, warHistory, wordsOf, type Beat, type Who } from './pages.ts'
 import { paintPrologueCanvas, prologueArt, prologueAudioCues, samplePrologue, type PrologueArtId, type PrologueSample } from './prologue.ts'
 import { sequence, tileX, tileZ, trail } from './playback.ts'
 import { rigId } from './opposition.ts'
@@ -223,7 +229,7 @@ function specialPage() {
   if (t.step === 'home' && t.mission === 6 && m.boats.length < 2) return 'boats'
   return screen
 }
-let place = ashore()
+let place: Place = ashore()
 let lastLeaf = ''
 function savedTale(key = taleKey) {
   try {
@@ -234,7 +240,7 @@ function savedTale(key = taleKey) {
   }
 }
 function begin(saved?: Campaign, resume = false) {
-  g = saved ?? newTale(Math.floor(Math.random() * 4294967296), difficulty)
+  g = saved ?? newFounding(Math.floor(Math.random() * 4294967296), difficulty)
   screen = ''
   if (!g.tale!.watch) {
     const m = manifest(g.survey.seed, 'Story')
@@ -257,6 +263,11 @@ function begin(saved?: Campaign, resume = false) {
 }
 // The orders that work aboard, besides the ones on the pages.
 const shared = ['', 'settings', 'controls', 'light', 'contrast', 'cinema', 'warn', 'test', 'testSave', 'testClear', 'still', 'audio', 'bind', 'defaults', 'titleScreen', 'gear', 'weapon', 'train', 'way', 'retrain']
+// Somewhere there's a side job, it's already open when you get there.
+function arrived(): Place {
+  const work = goal(g.tale!) === g.tale!.at ? [] : workAt(g, g.tale!.at).filter((j) => j.id !== courier)
+  return { ...ashore(), open: work.length ? 'jobs' : '', job: work[0]?.id }
+}
 // The rules have already moved her. This is only the flying, and then whatever's at the other end of it.
 function takeOff(flight: Flight | undefined) {
   if (!flight) return
@@ -270,7 +281,7 @@ function takeOff(flight: Flight | undefined) {
     arriveNow(g, flight)
     if (!tale.trip) arrive(g, flight.quiet)
     save()
-    place = { ...ashore(), tab: tale.trip ? 'map' : 'planet' }
+    place = tale.trip ? ashore() : arrived()
     if (tale.trip) audio.play(tale.stop ? 'airlock' : 'alert', { gain: 0.35, rate: 1.4 })
     if (!stage) render()
   }
@@ -296,18 +307,47 @@ function orderAboard(id: string) {
   const i = Number(arg), t = g.tale!
   if (!cmd.startsWith('t-')) return false
   if (place.flight) return true
-  if (cmd === 't-desk') place = { ...ashore(), desk: arg }
-  if (cmd === 't-lock') {
-    selectedRanger = i
-    place = { ...ashore(), tab: 'lockers' }
+  // The panel's there beside the news, and using it is as good as reading it.
+  if (t.news && ['t-open', 't-lock', 't-mate', 't-tab', 't-call'].includes(cmd)) {
+    if (t.step !== 'home' || t.trip || berthOffer(t) !== undefined) return true
+    delete t.news
+    place = ashore()
+  }
+  const base = (): Place => ({ ...ashore(), desk: t.step === 'table' ? 'desk' : '' })
+  if (cmd === 't-open') place = { ...base(), open: place.open === arg ? '' : (arg as Row) }
+  if (cmd === 't-job') place.job = place.job === arg ? '' : arg
+  if (cmd === 't-side') place = { ...base(), open: 'jobs', job: arg }
+  if (cmd === 't-sub') place.sub = place.sub === arg ? '' : arg
+  if (cmd === 't-fold') place.fold = place.fold === arg ? '' : arg
+  if (cmd === 't-intel') place.intel = !place.intel
+  if (cmd === 't-part') place = { ...ashore(), tab: 'ship', part: arg as Part }
+  // Somebody's portrait. Whatever you were getting ready for is still there when you've done.
+  if (cmd === 't-lock' || cmd === 't-mate') {
+    const who = cmd === 't-mate' ? 100 + i : i
+    if (!isAboard(g, who)) return true
+    const { desk, muster, launch } = place
+    if (who < 100) selectedRanger = who
+    place = { ...ashore(), desk, muster, launch, who, fold: place.who === undefined ? 'kit' : place.fold }
+  }
+  if (cmd === 't-shut') {
+    if (place.who !== undefined) place.who = undefined
+    else place = place.launch || (place.muster && sideJob(place.muster.job) && place.muster.job !== courier)
+      ? { ...base(), open: 'jobs', job: place.launch ?? place.muster!.job } : base()
   }
   if (cmd === 't-track') {
     if (jobs(g).some(j => j.id === arg)) t.tracked = arg
     else delete t.tracked
-    place = { ...ashore(), tab: 'map', focusTrack: true }
+    place = { ...ashore(), tab: 'map', item: t.tracked ? jobPlace(t, t.tracked) : goal(t), focusTrack: true }
+  }
+  // A side job somewhere else is a trip first. A ship fight here gets a last look, and a squad job gets its squad.
+  if (cmd === 't-ready') {
+    if (!jobs(g).some((j) => j.id === arg)) return true
+    if (!isHere(t, arg)) return orderAboard('t-track:' + arg)
+    if (decks[arg]) cmd = 't-go'
+    else place = { ...ashore(), launch: arg }
   }
   if (cmd === 't-depart' && place.desk === 'leave') cmd = 't-sail'
-  else if (cmd === 't-sail' && goal(t) === t.at && (expiring(g).length || parley(g) || (t.watch?.prisoner ?? -1) >= 0)) {
+  else if (cmd === 't-sail' && goal(t) === t.at && leaving(g).length) {
     place = { ...ashore(), desk: 'leave' }
     render()
     return true
@@ -330,7 +370,7 @@ function orderAboard(id: string) {
     if (arg === 'in') {
       stayPut(g)
       arrive(g, true)
-      place = { ...ashore(), tab: 'planet' }
+      place = arrived()
       save()
       render()
       return true
@@ -369,23 +409,15 @@ function orderAboard(id: string) {
   }
   // Work has to be picked up where it is.
   if ((cmd === 't-sail' && goal(t) !== t.at) || (cmd === 't-go' && sideJob(arg) && !isHere(t, arg))) return true
-  if (cmd === 't-world' && Object.hasOwn(worlds, arg)) place = { ...ashore(), tab: 'planet', item: arg }
-  if (cmd === 't-ware' && stock(t).includes(i)) place = { ...ashore(), tab: 'lockers', item: arg }
+  if (cmd === 't-world' && Object.hasOwn(worlds, arg)) place = { ...ashore(), tab: 'map', item: arg }
+  if (cmd === 't-spot') place.item = place.item === arg ? '' : arg
   if (cmd === 't-fuel' && refuel(g, i)) audio.play('confirm', { gain: 0.3, rate: 0.7 })
-  if (cmd === 't-tow' && tow(g)) place = { ...ashore(), tab: 'planet' }
-  if (cmd === 't-tab') place = { ...ashore(), tab: arg as Tab }
+  if (cmd === 't-tow' && tow(g)) place = arrived()
+  if (cmd === 't-tab') place = { ...ashore(), tab: arg === 'map' || arg === 'ship' ? arg : '' }
   if (cmd === 't-call') place.call = true
-  if (cmd === 't-wants') place.asks = true
-  if (cmd === 't-asks') {
-    hearOut(g)
-    // Leaving it for now carries on to wherever he was going.
-    if (sideJob(arg)) place = { ...ashore(), tab: 'planet', item: jobPlace(t, arg) }
-    else place.asks = false
-  }
   if (cmd === 't-brief') {
     takeCall(t)
     place.call = false
-    if (arg === 'go') place = { ...ashore(), tab: 'planet', item: goal(t) }
   }
   if (cmd === 't-plan' && t.step === 'table' && (!arg || Object.hasOwn(councilPlans, arg))) t.plan = arg
   if (cmd === 't-box') {
@@ -398,33 +430,30 @@ function orderAboard(id: string) {
     audio.play('transit', { gain: 0.6, rate: 0.7 })
   }
   if (cmd === 't-news') {
+    if (berthOffer(t) !== undefined && !resolveBerth(g, arg)) return
     const story = arg === 'story' && t.news?.won ? storyFor('story-' + t.news.job) : undefined
     delete t.news
-    place = { ...ashore(), desk: t.step === 'home' ? 'debrief' : undefined }
+    place = ashore()
     if (argument(g)) screen = 'quarrel'
     else if (parley(g)) screen = 'parley'
     else if (story && phase(g, story) === 'choice') screen = 'story-' + story.job
   }
   if (cmd === 't-again') t.heard = t.heard.filter((id) => id !== 'end')
-  if (cmd === 't-talk' && talkers.includes(i)) place = { ...ashore(), talk: i }
-  if (cmd === 't-item') place.item = arg
+  if (cmd === 't-talk' && (arg === 'supper' || talkers.includes(i))) place = { ...ashore(), talk: arg }
   if (cmd === 't-say') place.said = i
   if (cmd === 't-heard') {
     if (!t.heard.includes(arg)) t.heard.push(arg)
-    if (place.below) screen = 'quarters'
     if (arg.includes('supper')) screen = reunion(g) ? 'reunion' : offWatch(g) ? 'bond' : screen
-    place = ashore()
+    place = { ...ashore(), open: 'chat' }
   }
-  if (cmd === 't-pick') {
+  if (cmd === 't-pick' && place.muster) {
     selectedRanger = i
-    place.item = ''
+    place.muster.pick = place.muster.pick === i ? undefined : i
   }
-  if (cmd === 't-team') assign(g, selectedRanger, i)
   if (cmd === 't-fix') {
     const before = g.hull
     mend(g)
     if (g.hull > before) {
-      place.mended = g.hull === maxHull(g)
       audio.play('repair', { gain: 0.4, rate: 0.8 })
     }
   }
@@ -436,25 +465,16 @@ function orderAboard(id: string) {
     place.muster.team = swap(g, job, team, selectedRanger, i)
     if (place.muster.team !== team) {
       selectedRanger = i
+      place.muster.pick = undefined
       audio.play('reload', { gain: 0.35 })
     }
   }
-  if (cmd === 't-kit' && place.muster) {
-    const [who, item] = arg.split('-')
-    selectedRanger = Number(who)
-    place.item = item
-  }
-  // The plan first, then who's coming.
-  if (place.muster) {
-    if (cmd === 't-context') place.muster.context = !place.muster.context
-    if (cmd === 't-squad') { place.muster.plan = false; place.muster.context = false }
-    if (cmd === 't-outline') place.muster.plan = true
-    if (cmd === 't-way') place.muster.way = i
-  }
+  if (cmd === 't-unhand') unteach(g, i)
+  if (cmd === 't-way' && place.muster && !arg.includes('-')) place.muster.way = i
   // A squad job stops at the airlock first.
   if (cmd === 't-go' && canGo(g, arg) && decks[arg] && place.muster?.job !== arg) {
     const team = party(g, arg)
-    place = { ...ashore(), muster: { job: arg, team, plan: true, from: place.tab === 'lockers' || place.tab === 'workshop' ? '' : place.tab } }
+    place = { ...ashore(), muster: { job: arg, team } }
     selectedRanger = team[1]
   } else if (cmd === 't-go' && canGo(g, arg)) {
     const muster = place.muster
@@ -624,8 +644,8 @@ function boarderAlert(b: Battle) {
 
 let selectedRanger = 0
 function portrait(id: number) {
-  if (id > 11) return `<span class="portrait" style="background:url(${art(likeness(id)!)}) 50% 20% / cover"></span>`
-  return `<span class="portrait${id > 5 ? ' late' : ''}" style="background-position:${(id % 3) * 50}% ${Math.floor(id % 6 / 3) * 100}%"></span>`
+  if (id > 11) return `<span data-crew="${id}" class="portrait" style="background:url(${art(likeness(id)!)}) 50% 20% / cover"></span>`
+  return `<span data-crew="${id}" class="portrait${id > 5 ? ' late' : ''}" style="background-position:${(id % 3) * 50}% ${Math.floor(id % 6 / 3) * 100}%"></span>`
 }
 
 function applyOptions() {
@@ -686,6 +706,7 @@ const art = (name: string) => {
   const path = '/comic/' + name + '.webp'
   return typeof RANGERS_ART === 'undefined' ? path : RANGERS_ART[path]
 }
+const files = installPortraits(ui, () => g, art)
 // Fetch pictures before the page that needs them, so nothing opens on an empty frame.
 const warmed = new Set<string>()
 function warm(names: string[]) {
@@ -700,14 +721,15 @@ setTimeout(() => (titled = true), 3500)
 function titleScreen() {
   const tale = savedTale(), second = savedTale(secondKey)
   return `<div class="sheet cover${tale ? ' saved' : ''}${titled ? ' seen' : ''}">
-    <img src="${art('cover')}" alt="Brack leads Hask, Grist and Teller out of a burning wreck">
+    <img src="${art('yard-cover')}" alt="Brack carries an assault carbine and Hask a scoped rifle as Kestrel 9 rises behind them">
     <h1><span>The Coyotes</span> <b>of Kestrel <i>9</i></b></h1>
     <nav aria-label="Main menu">
-    ${tale ? btn('coyotes', '<span>Continue<small>' + acts[tale.tale?.mission ?? 1].title + ' · Day ' + tale.day + '</small></span>', 'lead') : ''}
+    ${tale ? btn('coyotes', '<span>Continue<small>' + (tale.tale?.founding ? 'The First Coyotes' : acts[tale.tale?.mission ?? 1].title) + ' · Day ' + tale.day + '</small></span>', 'lead') : ''}
     ${second ? btn('resumeSecond', 'Second watch · Continue · Day ' + second.day) : finished(tale) ? btn('second', 'New Game Plus') : ''}
     ${tale ? btn('coyotesNew', 'Start new campaign') : btn('coyotes', '<span>Start new<br>campaign</span>', 'lead')}
-    ${btn('training', '<span>Training' + (tale || (prefs.ship && prefs.squad) ? '' : '<small>Learn to fight, on foot and in the ship</small>') + '</span>')}
+    ${btn('training', '<span>Training' + (tale || (prefs.ship && prefs.squad) ? '' : '<small>Ship and squad combat</small>') + '</span>')}
     ${btn('watchIntro', 'Watch intro')}
+    ${tale && !tale.tale?.founding ? btn('watchMoth', 'Moth’s capture') : ''}
     ${btn('settings', 'Settings')}
     </nav>
     <footer>${btn('audio', icon(prefs.sound ? Volume2 : VolumeX) + (prefs.sound ? 'Sound on' : 'Sound off'))}</footer>
@@ -759,7 +781,7 @@ function prologueScreen() {
 }
 function playPrologue(done: () => void) {
   loadPrologueArt()
-  warm(['recruits', 'directorate', 'synths', 'krell', 'fire', 'rollcall'])
+  warm(['cell', 'hand1', 'hand2', 'hand3', 'hand4'])
   audio.preloadVoices([0, 1, 10])
   prologue = { done, elapsed: 0, asked: 0, paused: false, sounded: new Set() }
   stage = 'prologue'
@@ -894,10 +916,11 @@ function comicBeat(b: Beat) {
   }
   return talkPage([person(0), person(1)], b.lines.map(([who, text]) => ({ side: who === b.cast[0] ? 0 : 1, text })), tools)
 }
-// A new game opens with the crash-site engagement film, leading straight into the comic.
-// Nothing is saved over until both have been watched or skipped.
-const meetTheCrew = () => playPrologue(() => playComic(thirtyTwo, begin, 'Take command'))
-const watchOpening = () => playPrologue(() => playComic(thirtyTwo, () => { stage = 'title'; render() }, 'Back to title'))
+function backToTitle() {
+  stage = 'title'
+  render()
+}
+const watchOpening = () => playComic(yardIntro, backToTitle, 'Back to title')
 // How long each beat stays up.
 let reading = false
 let reel: { seconds: number }[] = []
@@ -936,7 +959,7 @@ function modal() {
         btn('', 'Close', 'secondary full')
       )
     case 'mode':
-      return title('Choose your watch','New campaign')+modes.map((label,i)=>btn('watchMode:'+i,'<span>'+label+'<small>'+['Forgiving fights. No adaptive armour or captivity.','Adaptive enemies, rescue missions and a 50 CR defeat cost.','Tighter timing, stronger enemies and a 120 CR defeat cost.'][i]+'</small></span>',i===1?'primary full told':'secondary full told')).join('')+btn('','Cancel','secondary full')
+      return title('Choose your watch','New campaign')+modes.map((label,i)=>btn('watchMode:'+i,'<span>'+label+'<small>'+['No captivity. Permanent losses only in the last stand.','Adaptive enemies. Defeat costs 50 CR. Optional hires risk death from mission 7.','Harder fights. Defeat costs 120 CR. Optional hires risk death immediately.'][i]+'</small></span>',i===1?'primary full told':'secondary full told')).join('')+btn('','Cancel','secondary full')
     case 'second': {
       const previous = savedTale()
       if (!previous || !finished(previous)) return btn('', 'Cancel')
@@ -973,7 +996,7 @@ function tune(): audio.Track {
   if (comic && (comic.done === begin || !g.tale)) return 'reckoning'
   if (stage && !comic) return 'title'
   // Nobody's fired yet.
-  if (!tactical && battle && (sizing === battle || battle.deploying)) return 'reckoning'
+  if (!tactical && battle && sizing === battle) return 'reckoning'
   if (!tactical && !battle && !comic && place.muster) return 'reckoning'
   if (tactical) return 'squad'
   if (battle) return 'ship'
@@ -981,7 +1004,7 @@ function tune(): audio.Track {
 }
 function redraw() {
   if (film) return
-  document.body.classList.toggle('coyotes', !!g.tale && !stage)
+  document.body.classList.toggle('coyotes', (!!g.tale || !!tutor) && !stage)
   if(consoleView && (!battle || tactical || stage)){
     consoleView.destroy()
     consoleView=undefined
@@ -1011,12 +1034,33 @@ function redraw() {
     return
   }
   if (g.tale) {
-    const page = specialPage()
-    if (page) {
+    if (g.tale.founding) {
+      const t = g.tale
+      const { stage: job, failed } = g.tale.founding
+      const finishScene = (key: string) => {
+        readComic(t, key)
+        save()
+        render()
+      }
+      if (!failed && job === 1 && !t.heard.includes('yard-launch'))
+        return playComic(yardLaunch, () => finishScene('yard-launch'), 'Review Running on Fumes')
+      if (!failed && job === 4 && !t.heard.includes('yard-grist'))
+        return playComic(gristReturns, () => finishScene('yard-grist'), 'Choose a contract')
+      if (job === 5 && !t.heard.includes('yard-juno'))
+        return playComic(firstSignal, () => finishScene('yard-juno'), 'Review the rescue')
+      if (job === 6 && !t.heard.includes('yard-moth'))
+        return playPrologue(() => playComic(mothAboard, () => finishScene('yard-moth'), 'Read the offer'))
       view.bridge()
-      ui.innerHTML = shipbook(g, page, art)
+      ui.innerHTML = foundingPage(g, art, place) + (panel ? `<div class="scrim over"><section class="panel">${modal()}</section></div>` : '')
       return
     }
+    const page = specialPage(), special = page && shipbook(g, page, art)
+    if (special) {
+      view.bridge()
+      ui.innerHTML = special
+      return
+    }
+    screen = ''
     // A comic that's due plays before the page it opens.
     const due = !panel && !g.tale.report && !ringing(g.tale) && unread(g.tale)
     if (due) {
@@ -1030,14 +1074,14 @@ function redraw() {
     }
     view.bridge()
     // Pressing something on a page keeps your place on it. A new page starts at the top.
-    const leaf = [place.desk, g.tale.step, !!g.tale.news, !!g.tale.report, place.tab, place.talk, place.asks, place.call, place.muster?.job, place.muster?.plan, !!g.tale.trip, place.tab === 'planet' && place.item, place.tab === 'lockers' && selectedRanger].join()
-    const top = leaf === lastLeaf ? ui.querySelector('.aboard')?.scrollTop ?? 0 : 0
+    const leaf = [place.desk, g.tale.step, !!g.tale.news, !!g.tale.report, place.tab, place.talk, place.said, place.call, place.who, place.part, place.launch, place.muster?.job, !!g.tale.trip].join()
+    const top = leaf === lastLeaf ? ui.querySelector('.o-panel, .aboard:not(.one)')?.scrollTop ?? 0 : 0
     const turned = leaf !== lastLeaf
     lastLeaf = leaf
     warm(coming(g))
-    ui.innerHTML = aboard(g, place, selectedRanger, { btn, art: (name) => name.startsWith('/') ? name : art(name), gear: icon(Settings) }) +
+    ui.innerHTML = aboard(g, place, { btn, art: (name) => name.startsWith('/') ? name : art(name) }) +
       (panel ? `<div class="scrim over"><section class="panel">${modal()}</section></div>` : '')
-    ui.querySelector('.aboard')?.scrollTo(0, top)
+    ui.querySelector('.o-panel, .aboard:not(.one)')?.scrollTo(0, top)
     if (g.tale.report?.kind === 'ship') fillShips(ui, prefs.light)
     if (turned) ui.querySelector('.aboard')?.classList.add('turned')
     helm(ui, prefs.light)
@@ -1050,6 +1094,8 @@ function redraw() {
 }
 // A guided drill borrows the whole game and gives it back afterwards.
 let tutor: { drill: Drill; step: number; over: boolean; note?: string; until?: number; g: Campaign; stage: 'title' | 'prologue' | 'intro' | ''; panel: string; mission: Mission } | undefined
+// The campaign's fights and the squad drill share a screen: the deck, and the crew along the bottom.
+const wideDeck = () => tutor ? tutor.drill === 'squad' : !!g.tale
 const drillState = () => ({ battle, tactical, menu: false })
 function startDrill(drill: Drill) {
   tutor = { drill, step: 0, over: false, g: tutor?.g ?? g, stage: tutor ? tutor.stage : stage, panel: tutor?.panel ?? panel, mission: tutor?.mission ?? mission }
@@ -1099,20 +1145,22 @@ function coach() {
   if (!fight) return
   if (over) {
     const other: Drill = drill === 'ship' ? 'squad' : 'ship'
-    fight.insertAdjacentHTML('beforeend', `<div class="scrim"><section class="panel drillOver">
-      <div class="overline gold"><b class="stripes"></b>Simulator</div><h2>Drill complete</h2>
+    fight.insertAdjacentHTML('beforeend', `<div class="scrim"><section class="panel drillOver paper">
+      <h2>Drill complete</h2>
       <div class="voice">${portrait(0)}<p><small class="gold">Brack</small>“${endings[drill]}”</p></div>
       <div class="actions">${btn('tutor:' + other, other === 'ship' ? 'Ship combat drill' : 'Squad combat drill', 'secondary')}${btn('tutorEnd', (tutor.stage ? 'Back to menu ' : 'Back to the ship ') + icon(ArrowRight), 'primary')}</div></section></div>`)
     return
   }
   const lesson = lessons[drill][n]
   const text = lesson.text.replace(/\{(\w+)\}/g, (_, k) => '<kbd>' + keyName(k as Action) + '</kbd>')
-  fight.insertAdjacentHTML('beforeend', `<aside class="coach ${drill}" aria-live="polite">${portrait(0)}<div>
+  // On the deck it's a balloon, the same as when anybody else talks. The step's name is already at the top.
+  if (drill === 'squad') fight.insertAdjacentHTML('beforeend', `<aside class="radio coaching" aria-live="polite">${portrait(0)}<div><small class="gold">Brack</small><p>${text}</p>${tutor.note ? '<p class="nudge">' + tutor.note + '</p>' : ''}</div></aside>`)
+  else fight.insertAdjacentHTML('beforeend', `<aside class="coach ${drill}" aria-live="polite">${portrait(0)}<div>
     <small><span class="gold">Brack</span> · ${n + 1} of ${lessons[drill].length}</small><h4>${lesson.title}</h4><p>${text}</p>${tutor.note ? '<p class="nudge">' + tutor.note + '</p>' : ''}
     <div>${lesson.done ? '' : btn('tutorNext', 'Continue ' + icon(ArrowRight), 'primary')}${btn('tutorEnd', 'Leave drill', 'quiet')}</div></div></aside>`)
   consoleView?.root.querySelectorAll('.coached').forEach(el => el.classList.remove('coached'))
   for (const selector of lesson.spot ?? []) {
-    const found = [...ui.querySelectorAll<HTMLElement>(selector), ...consoleView?.root.querySelectorAll<HTMLElement>(selector) ?? []]
+    const found = [...ui.querySelectorAll<HTMLElement>(selector), ...consoleView?.root.querySelectorAll<HTMLElement>(selector) ?? []].filter((el) => !el.closest('[hidden]'))
     if (!found.length) continue
     // Any tile that would do is lit, not just the first one.
     for (const el of found[0].matches('.tile') ? found : found.slice(0, 1)) {
@@ -1124,6 +1172,24 @@ function coach() {
   }
 }
 let withdrawing = false
+let readingOrders = false
+function missionContext() {
+  const t = g.tale!
+  const side = sideJob(mission.id)
+  const chapter = acts[t.mission]
+  const brief = briefs[t.mission]
+  const why = t.founding ? mission.briefing
+    : side ? profiles[side.who].name + ' · ' + side.ask
+    : mission.id === ambush ? 'Raiders have blocked our route. Clear the lane to resume the journey.'
+    : mission.id === 'breakout' ? 'One of our crew is being held here. Get them back to the ship.'
+    : [chapter.first, chapter.second].includes(mission.id) ? brief.who + ' · ' + brief.job + '. ' + brief.why
+    : mission.briefing || mission.location
+  const objective = tactical ? stages(tactical).filter(s => s.state !== 'done').map(s => s.text).join(' → ')
+    : battle ? battleGoal(battle, onClock) : ''
+  return '<h2>' + escapeText(mission.title) + '</h2><p>' + escapeText(why) +
+    '</p><p><strong>Orders · ' + escapeText(objective) + '</strong></p>' +
+    (tactical ? dangers(tactical).map(line => '<p>' + escapeText(line) + '</p>').join('') : '')
+}
 // You left. Nobody threw you out.
 function combatHead(label: string, controls = '') {
   return `<div class="combatHead"><div><small class="gold">${label}</small><h3>${tutor?.drill === 'squad' ? 'Squad combat drill' : tactical?.drill ? formations[tactical.force].name + ' drill' : mission.title}</h3></div>
@@ -1131,11 +1197,13 @@ function combatHead(label: string, controls = '') {
 }
 function withdrawBox() {
   if (!withdrawing) return ''
+  if (readingOrders) return '<div class="scrim"><section class="panel paper">' + missionContext() +
+    '<div class="actions">' + btn('resume', 'Back to the fight', 'primary') + btn('retreat', 'Withdraw', 'secondary') + '</div></section></div>'
   const extract = battle?.boarding
   const note = g.tale && !tutor
     ? 'We go home without the money. We can always come back.'
     : tutor
-    ? 'Leave the drill. You can run it again from the title screen or the simulator.'
+    ? 'You can start it again from the title screen or the simulator.'
     : tactical?.drill
     ? 'End the drill and return to the simulator. Your campaign is unchanged.'
     : tactical?.defending
@@ -1143,11 +1211,16 @@ function withdrawBox() {
     : extract && !battle?.captureOnly
       ? 'Return to the paused battle without a prize. The shuttle cannot launch again during this fight.'
       : 'Return to port without the reward. It costs a day and 10 morale' + (mission.story ? ', and this port will think less of you.' : '.')
-  return `<div class="scrim"><section class="panel"><h2>${tactical?.defending ? 'Abandon deck' : extract ? 'Extract squad' : 'Withdraw'}?</h2><p>${note}</p><div class="actions">${btn('leave', tactical?.defending ? 'Abandon' : extract ? 'Extract' : 'Withdraw', 'secondary')}${btn('resume', 'Stay', 'primary')}</div></section></div>`
+  return `<div class="scrim"><section class="panel${wideDeck() && tactical ? ' paper' : ''}"><h2>${tutor ? 'Leave the drill' : tactical?.defending ? 'Abandon deck' : extract ? 'Extract squad' : 'Withdraw'}?</h2><p>${note}</p><div class="actions">${btn('leave', tutor ? 'Leave' : tactical?.defending ? 'Abandon' : extract ? 'Extract' : 'Withdraw', 'secondary')}${btn('resume', 'Stay', 'primary')}</div></section></div>`
 }
 let consoleView: ReturnType<typeof mountBridge> | undefined
 let fighting: Battle | undefined
 let squadron = false
+// Whether the rarer orders on the deck are unfolded, and the longer-term notes in the corner.
+let moreOrders = false, moreNotes = false
+// Whether the special orders are unfolded, and whose card is open before a fight.
+let special = false
+let scouting: { b: Battle; i: number } | undefined
 const seconds = (n: number) => Math.max(1, Math.ceil(onClock(n))) + 's'
 const numbered = (b: Battle, i: number) =>
   b.enemies[i].name + (b.enemies.some((x, n) => n !== i && x.name === b.enemies[i].name) ? ' ' + (i + 1) : '')
@@ -1161,6 +1234,7 @@ function aimStrip(b: Battle) {
 }
 // The new campaign's strip: who's out there, and the one thing you have to do in time.
 function crewOrders(b: Battle) {
+  if (b.firstFlight) return aimStrip(b)
   const threat = b.enemies[locking(b)], coming = threat?.to === 'p'
   const next = waiting(b).map((i) => b.enemies[i].name)
   // One for each fight that's going on. Pressing it swings the view round.
@@ -1169,14 +1243,14 @@ function crewOrders(b: Battle) {
     const mine = a ? a.name : 'Kestrel 9', left = a ? a.d.us.hull / a.d.us.max : b.hp / b.full
     const sunk = a && !afloat(a), helping = a && a.foe < 0
     return btn('swing:' + n, `${mine}<em>${sunk ? 'Out' : helping ? 'With you' : 'v ' + foe.name}</em><i style="--us:${100 * left}%;--them:${helping || sunk ? 0 : (100 * foe.hp) / foe.max}%"></i>`,
-      'contact' + (b.watch === n ? ' active' : ''), !!(sunk || helping), sunk || helping ? '' : 'Watch ' + mine)
+      'contact' + (b.watch === n ? ' active' : ''), !!(sunk || helping), [a?.why, sunk || helping ? '' : 'Watch ' + mine].filter(Boolean).join(' '))
   }).join('')
-  const label = b.dodging ? 'Dodging' : coming ? (canDodge(b) ? 'Dodge' : 'Can’t dodge') + ' · ' + seconds(threat.timer) : b.thrust ? 'Dodge in ' + seconds(b.thrust) : 'Dodge'
-  const aim = aimStrip(b)
-  return extraOrders(b, aim) + (b.watchPlan ? '' : aim) + ships + '<small>' + (next.length ? 'Next: ' + escapeText(next.join(', ')) : '') + '</small>' +
+  // Dodge is only there when there's something to dodge.
+  const label = b.dodging ? 'Dodging' : (canDodge(b) ? 'Dodge' : 'Can’t dodge') + ' · ' + seconds(threat ? impactTime(threat) : 0)
+  return aimStrip(b) + ships + '<small>' + (next.length ? 'Next: ' + escapeText(next.join(', ')) : '') + '</small>' +
     (b.flee ? '<span class="hold">Hold on · ' + seconds(b.flee - b.elapsed) + '</span>' : '') +
-    btn('evade', label, coming && canDodge(b) ? 'alert heavy' : '', !canDodge(b), 'Get out of the way of a heavy salvo') +
-    btn('retreat', 'Withdraw')
+    (coming || b.dodging ? btn('evade', label, coming && canDodge(b) ? 'alert heavy' : '', !canDodge(b), 'Get out of the way of a heavy salvo') : '') +
+    extraOrders(b, special)
 }
 function ordersStrip(b: Battle) {
   if (g.tale && !tutor) return crewOrders(b)
@@ -1192,12 +1266,12 @@ function ordersStrip(b: Battle) {
               i + 1 + ' ' + ship.name + ' ' + (ship.hp ? ship.hp + ' HP' : ship.captured ? 'Taken' : 'Lost'),
               b.index === i ? 'active' : ship.big ? 'alert' : '',
               !ship.hp,
-              ship.hp ? (ship.big ? 'Heavy in ' + seconds(ship.timer) : 'Select target') : '',
+              ship.hp ? (ship.big ? 'Heavy in ' + seconds(impactTime(ship)) : 'Select target') : '',
             ),
           )
           .join('')
   const threat = b.enemies[locking(b)]
-  const warning = threat?.to === 'p' ? 'Heavy · ' + stationNames[threat.room] + ' in ' + seconds(threat.timer) : ''
+  const warning = threat?.to === 'p' ? 'Heavy · ' + stationNames[threat.room] + ' in ' + seconds(impactTime(threat)) : ''
   const need = [armed(e) && 'weapons', (e.shield || !find(e, 'Shields')?.out) && 'shields', !e.stage && 'hull']
     .filter(Boolean)
     .join(', ')
@@ -1212,14 +1286,14 @@ function ordersStrip(b: Battle) {
         ? '<span>Cover ' + seconds(b.plight.clock) + '</span>'
         : '') +
     (b.flee ? '<span>Pulsar in ' + seconds(b.flee - b.elapsed) + '</span>' : '') +
-    btn(
+    (threat?.to === 'p' || b.dodging ? btn(
       'evade',
       b.dodging ? 'Dodging' : b.thrust ? 'Dodge ' + seconds(b.thrust) : 'Dodge',
-      canDodge(b) ? 'alert' : '',
+      canDodge(b) ? 'alert heavy' : '',
       !canDodge(b),
       'Evade a heavy salvo',
-    ) +
-    (g.tale ? '' : btn(
+    ) : '') +
+    (g.tale || tutor ? '' : btn(
       'boarding',
       board ? 'Board ship' : b.disable ? 'Taking alive' : 'Take alive',
       board ? 'alert' : b.disable ? 'active' : '',
@@ -1235,8 +1309,7 @@ function ordersStrip(b: Battle) {
           !callReady(b),
           calls[b.call.id].name + ' · ' + calls[b.call.id].detail,
         )
-      : '') +
-    btn(tutor ? 'tutorEnd' : 'retreat', tutor ? 'Exit drill' : 'Withdraw')
+      : '')
   )
 }
 function fleetOrders(b: Battle) {
@@ -1287,12 +1360,7 @@ let sizing: Battle | undefined
 function renderBattle(b: Battle) {
   if (sizing === b) {
     view.bridge()
-    ui.innerHTML = foesPage(b, mission.title, mission.location, btn) + withdrawBox()
-    fillShips(ui, prefs.light)
-    return
-  }
-  if (b.deploying) {
-    ui.innerHTML = deployScreen(b, ordering, portrait(0), withdrawBox())
+    ui.innerHTML = foesPage(b, mission.title, mission.location, art, { picked: ordering, open: scouting?.b === b ? scouting.i : undefined }) + withdrawBox()
     fillShips(ui, prefs.light)
     return
   }
@@ -1315,20 +1383,25 @@ function renderBattle(b: Battle) {
       name: (i) => numbered(b, i),
       orders: () => ordersStrip(b),
       play: audio.ordnance,
-      info: () => g.tale && !tutor
-        ? '<h1>Brack says</h1><p>“Flak for shields. Railgun for hull. Missiles don’t care about shields. Ion shuts things off.”</p>' +
+      info: () => b.firstFlight
+        ? missionContext() + '<h1>Running on one railgun</h1><p>Click the raider’s <strong>Reactor</strong>, then <strong>Fire</strong>. A hit opens the lane. Reach the station or destroy the raider to win.</p>' +
+          '<p><strong>Lock fire</strong> repeats each time the bar fills. Click the lock again to release it. Select our <strong>Weapons</strong> to charge faster.</p>' +
+          '<p>Use <strong>Pause</strong> to plan. You can aim while paused. We have no shields, so hits go straight to the hull.</p>'
+        : g.tale && !tutor
+        ? missionContext() + (b.wing.length ? '<h1>On our side</h1>' + b.wing.map((a) => '<p><strong>' + escapeText(a.name) + '</strong> ' + escapeText(a.why) + '</p>').join('') : '') + '<h1>Brack says</h1><p>“Flak for shields. Railgun for hull. Missiles don’t care about shields. Ion shuts things off.”</p>' +
           '<p>“Pick a red part of her ship, then <strong>Fire</strong>, or <strong>Lock fire</strong> to keep at it.”</p>' +
           '<p>“Pick a part of ours, and Munoz fixes that first.”</p>' +
-            '<p>Lock all redirects every gun. When armour forms, click a different red part and Lock all again. Intercept redirects fire to the weak spot. A hit stops their attack.</p>' +
-            '<p>Overload costs 10 hull for double recharge. Patch repairs up to 25 hull but pauses charging. Veil cancels the next special attack.</p>'
+            '<p>Lock all points every gun at the red part you’ve picked. If armour forms there, pick another and press it again. When they start a special attack, that button turns orange and points every gun at the weak spot. A hit stops the attack.</p>' +
+            '<p>Dodge appears for heavy salvos. Pause and open Special orders to brace, vent fires or spend two shield cells on an instant main gun charge.</p>'
         : '<h1>' +
         escapeText(mission.title) +
         '</h1><p><strong>Target</strong> a red system, then Fire once or Lock Fire to repeat. Each gun remembers the ship and system. Click a lock again to release it.</p>' +
         '<p><strong>Flak</strong> strips shields. Railguns tear through bare armour. Missiles bypass shields and ion bursts jam a system for ten seconds.</p>' +
-        '<p>Select a Kestrel 9 system for reserve power and priority repairs. Watch for a heavy salvo and dodge before it lands. To board, choose Take alive, disable weapons and shields, and breach the hull.</p>' +
+        '<p>Select a Kestrel 9 system for reserve power and priority repairs. Watch for a heavy salvo and dodge before it lands.</p>' +
         '<p><strong>' +
         keyName('pause') +
         '</strong> pauses. <strong>1–4</strong> fire, <strong>Shift + 1–4</strong> lock. The battle clock stops while this page is open.</p>',
+      leave: tutor ? 'tutorEnd' : 'retreat',
       complete: () => {
         if (battle === b) finish(outcome(b) === 'won')
       },
@@ -1373,7 +1446,7 @@ function onAir() {
   if (tactical && airwaves.line && tactical.round > onRound + 1) airwaves.until = 0
   const watch = battle?.watchPlan
   if (watch && watch.target >= 0 && !watch.blocked && watch.mission <= 2)
-    interrupt(airwaves, ['intercept', 0, 'Hit Intercept to swing all four guns round. We need a hit before the clock runs out.'])
+    interrupt(airwaves, ['intercept', 0, 'Hit the orange button. It swings all four guns round. We need a hit before the clock runs out.'])
   if (watch?.rival && battle!.elapsed > 3 && !airwaves.said.has('adjuster')) {
     const target = parts[watch.armour]
     const line =
@@ -1404,10 +1477,16 @@ function onAir() {
     if (calling(tactical)) interrupt(airwaves, ['hail', call(tactical)!.from, call(tactical)!.plea])
     if (tactical.side?.state === 'lost') interrupt(airwaves, ['lost', tooSlow, callFor(tactical.side.id).lost])
   }
-  const here = (id: number) => g.tale ? !tactical || tactical.units.some((u) => !u.hostile && u.id === id && u.hp > 0) : g.roster.members[id].hired
+  const here = (id: number) => {
+    const t = g.tale
+    if (!t) return g.roster.members[id].hired
+    if (tactical) return tactical.units.some(u => !u.hostile && u.id === id && u.hp > 0)
+    return company(t).includes(id) && !t.lost.includes(id) && id !== t.watch?.prisoner &&
+      !(id === 3 && t.pact === 'lent' && t.mission < 9)
+  }
   // The crew only mention something if nobody else is talking.
   // A heavy salvo is the exception. It won't wait for anybody to finish.
-  const incoming = battle && !tactical && g.tale ? shipNotice(battle, mission.id, airwaves.said) : undefined
+  const incoming = battle && !tactical && g.tale ? shipNotice(battle, mission.id, airwaves.said, here) : undefined
   if (incoming?.[0] === 'heavy') {
     interrupt(airwaves, incoming)
     airwaves.until = 0
@@ -1415,7 +1494,7 @@ function onAir() {
     const u = tactical && active(tactical)
     const word = tactical
       ? deckNotice(tactical, mission.id, airwaves.said, !!u?.ap && living(tactical, true).some((v) => spotted(tactical!, v.pos) && chance(tactical!, u, v) > 0))
-      : battle && shipNotice(battle, mission.id, airwaves.said)
+      : incoming
     // The opening line of the job goes first.
     if (word && (!tactical || airwaves.said.size)) {
       interrupt(airwaves, word)
@@ -1431,12 +1510,12 @@ function onAir() {
 }
 const tooSlow = 'Too late'
 function showRadio() {
-  ui.querySelector('.radio')?.remove()
+  ui.querySelector('.radio:not(.coaching)')?.remove()
   if (battle?.deploying) return
   const line = airwaves.line, fight = ui.querySelector('.fight')
   if (!line || !fight || (battle && outcome(battle)) || tuned !== (battle ?? tactical) || (battle && tactical)) return
   const [, who, text] = line
-  const face = typeof who === 'number' ? portrait(who) : drawnFace(who) ? `<span class="portrait drawn" style="background-image:url(${art(drawnFace(who)!)})"></span>` : '<span class="set">' + icon(Radio) + '</span>'
+  const face = typeof who === 'number' ? portrait(who) : drawnFace(who) ? `<span data-crew="${drawnFace(who)}" class="portrait drawn" style="background-image:url(${art(drawnFace(who)!)})"></span>` : '<span class="set">' + icon(Radio) + '</span>'
   fight.insertAdjacentHTML('beforeend', `<aside class="radio" role="status">${face}<div><small class="gold">${typeof who === 'number' ? profiles[who].name : who}</small><p>${who === tooSlow ? text : '“' + text.replace(/[“”]/g, '') + '”'}</p></div></aside>`)
 }
 // The last few things that happened on this deck. Hover the ticker to read them.
@@ -1604,7 +1683,7 @@ function targets(t: Tactical, mode: AimMode) {
   return t.units.map((v, i) => [able(v) ? chance(t, u, v) : -1, i] as const).filter(([odds]) => odds >= 0).sort((a, b) => b[0] - a[0]).map(([, i]) => i)
 }
 // Only the new campaign's fights have the sights. Grenades and cover are aimed at the floor.
-const sighted = (mode: AimMode) => !!g.tale && !tutor && !!mode && mode !== 'grenade' && mode !== 'break'
+const sighted = (mode: AimMode) => wideDeck() && !!mode && mode !== 'grenade' && mode !== 'break'
 function aimAt(mode: AimMode, target = -1) {
   aimMode = mode
   blastTarget = -1
@@ -1650,7 +1729,7 @@ const modeHints = {
 }
 function cameraControls() {
   // The new campaign keeps the action camera's switch in Settings.
-  const lean = g.tale && !tutor
+  const lean = wideDeck()
   return (
     '<div class="cameraBar">' +
     (lean ? '' : '<div>' + btn(
@@ -1692,12 +1771,12 @@ function renderTactics(t: Tactical) {
     lastDeck = t
     aimAt('')
     camera.field = t.field
-    camera.home = t.field && g.tale && !tutor ? facing(living(t, false).map((u) => u.pos), t.field) : 0
+    camera.home = t.field && wideDeck() ? facing(living(t, false).map((u) => u.pos), t.field) : 0
     camera.reset()
     camera.gliding = false
     audio.preloadVoices(t.units.filter((u) => !u.hostile).map(rigId))
   }
-  const lean = !!g.tale && !tutor
+  const lean = wideDeck()
   // Everything above the crew's strip is deck. The older screens keep a panel at the side.
   camera.aspect = lean ? innerWidth / (innerHeight - crewbar()) : 1.5
   camera.frame(prefs.view)
@@ -1800,42 +1879,53 @@ function renderTactics(t: Tactical) {
     return `<div class="sights"><div class="odds"><b>${sure ? 'Sure' : chance(t, u, v) + '%'}</b><strong>${v.name}</strong><span>${does}</span>
       <em>${[flank ? '<i class="good">Flanked</i>' : '', ...why.map(([name, n]) => `<i class="${n > 0 ? 'good' : ''}">${name} ${n > 0 ? '+' : '−'}${Math.abs(n)}</i>`)].join('')}</em></div>
       ${btn('fire', icon(Crosshair) + (aimMode === 'shoot' ? 'Fire' : aimMode === 'ace' ? sig.name : aimMode), 'primary', false, 'Enter')}
-      <div class="pick">${btn('nextTarget:-1', icon(ChevronLeft), '', targets(t, aimMode).length < 2, 'Previous target')}${btn('nextTarget:1', icon(ChevronRight), '', targets(t, aimMode).length < 2, 'Next target · Tab')}${btn('cancelAim', 'Back', '', false, 'Esc')}</div></div>`
+      ${btn('cancelAim', 'Back', '', false, 'Esc')}</div>`
   }
   const finishing = `${canFinish(t) && (mission.id !== 'tale-hull' || carrying) ? btn('finish', (t.slip ? 'Everybody in the lift ' : 'Deck clear · Finish the job ') + icon(ArrowRight), 'primary full', false, 'Nobody left to fight. Skip the walk back') : ''}
     ${t.objective >= 0 && t.task?.kind !== 'hold' && !(t.slip && canFinish(t)) && (!lean || canSecure(t)) ? btn('secure', icon(t.extraction ? (carrying ? DoorOpen : cargo) : Cpu) + buttonText + (lean ? '' : ' · 1 AP'), 'full ' + (canSecure(t) ? 'primary' : 'secondary'), !canSecure(t)) : ''}`
   // Fire always gets the most room. With a job to do beside it, their own move goes down with the other orders.
   const busy = lean && canSecure(t) && living(t, true).length > 0
   const signature = u.ace ? btn(sig.aim ? 'aim:ace' : 'ace', icon(Star) + sig.name + (u.ace > 1 ? ' ×2' : '') + (lean ? '' : ' [' + keyName('ace') + ']'), 'secondary full ace', !canAce(t), sig.detail.replaceAll('Ranger', 'Coyote') + (sig.free ? ' · Free' : ' · 1 AP') + (canAce(t) ? '' : !u.ap && !sig.free ? ' · No AP left' : ' · Nothing here to use it on yet') + ' · Once a job' + (u.ace > 1 ? ', and once more' : '')) : ''
-  const tools = marked ? sights() : aimMode
-    ? `<div class="aimPanel"><small>${aimMode === 'break' ? 'Destroy cover' : aimMode === 'ace' ? sig.name : aimMode}${g.tale && !tutor ? '' : ' · 1 AP'}</small>
+  // One line of what it does, or who it'd hit, and the button beside it.
+  const throwing = () => `<div class="aimPanel"><div><b>${{ break: 'Break cover', grenade: 'Grenade', ace: sig.name, suppress: 'Suppress', melee: 'Melee', shoot: 'Fire', '': '' }[aimMode]}</b><p>${!preview ? targeting : affected.length
+    ? affected.map((v) => `<span class="${v.hostile ? '' : 'risk'}">${v.name} −${preview.damage.get(v.pos)}${preview.damage.get(v.pos)! >= v.hp ? ', down' : ''}</span>`).join('') : 'Nobody you can see is standing there.'}</p></div>
+      ${preview ? btn(aimMode + ':' + blastTarget, warning ? 'Do it anyway' : aimMode === 'grenade' ? 'Throw it' : 'Set it off', 'primary' + (warning ? ' danger' : ''), false, 'Enter') : ''}${btn('cancelAim', 'Back', '', false, 'Esc')}</div>`
+  const tools = marked ? sights() : aimMode ? lean ? throwing()
+    : `<div class="aimPanel"><small>${aimMode === 'break' ? 'Destroy cover' : aimMode === 'ace' ? sig.name : aimMode}${lean ? '' : ' · 1 AP'}</small>
       <p>${targeting}</p>
       ${preview ? `<strong>${preview.waves.length} blast${preview.waves.length > 1 ? 's' : ''} · ${preview.damage.size} tiles</strong>
         ${affected.map((v) => `<div class="impact ${v.hostile ? '' : 'risk'}">${v.name}<b>−${preview.damage.get(v.pos)} HP${preview.damage.get(v.pos)! >= v.hp ? ' · DOWN' : ''}</b></div>`).join('')}
         ${btn(aimMode + ':' + blastTarget, warning ? 'Confirm friendly fire' : aimMode === 'grenade' ? 'Throw grenade' : 'Detonate tank', 'full primary' + (warning ? ' danger' : ''))}` : ''}
       ${btn('cancelAim', 'Cancel [Esc]', 'full secondary')}</div>`
-    : `${lean ? '<div class="lead">' : ''}${lean ? living(t, true).length ? btn('aim:shoot', icon(Crosshair) + (best ? 'Fire' : u.ap ? 'No shot from here' : 'No actions left'), 'primary full', !best, 'F') : '' : best ? btn('shoot:' + t.units.indexOf(best[1]), icon(Crosshair) + ' Shoot ' + best[1].name + ' · ' + best[0] + '%', 'primary full', false, shotDamage(t, u, best[1]) + ' damage' + (crossfired(t, u, best[1]) ? ' · Crossfire' : '') + (best[1].marked ? ' · Marked' : '') + ' · 1 AP · Or click any red target') : g.tale && !tutor ? '' : btn('shoot:-1', icon(Crosshair) + (u.ap ? ' No shot from here' : ' No AP left'), 'secondary full', true)}${busy ? '' : signature}${lean ? (busy ? finishing : '') + '</div>' : ''}${g.tale && !tutor ? '' : `<div class="combatTools">
+    : `${lean ? '<div class="lead">' : ''}${lean ? living(t, true).length ? btn('aim:shoot', icon(Crosshair) + (best ? 'Fire' : u.ap ? 'No shot from here' : 'No actions left'), 'primary full', !best, 'F') : '' : best ? btn('shoot:' + t.units.indexOf(best[1]), icon(Crosshair) + ' Shoot ' + best[1].name + ' · ' + best[0] + '%', 'primary full', false, shotDamage(t, u, best[1]) + ' damage' + (crossfired(t, u, best[1]) ? ' · Crossfire' : '') + (best[1].marked ? ' · Marked' : '') + ' · 1 AP · Or click any red target') : lean ? '' : btn('shoot:-1', icon(Crosshair) + (u.ap ? ' No shot from here' : ' No AP left'), 'secondary full', true)}${busy ? '' : signature}${lean ? (busy ? finishing : '') + '</div>' : ''}${lean ? '' : `<div class="combatTools">
       ${btn('aim:grenade', icon(Flame) + (u.grenade ? 'Grenade' + (u.spare ? ' × ' + (u.spare + 1) : '') + ' [' + keyName('grenade') + ']' : 'Spent'), 'secondary full', !u.grenade || !u.ap, (u.role === 'Sapper' ? 'Two' : 'One') + ' per mission · ' + fragPower(t) + ' damage in a 3 × 3 area · 1 AP')}
       ${btn('aim:break', icon(Crosshair) + 'Break [' + keyName('break') + ']', 'secondary full', !t.cover.some((p) => canBreak(t, p)), 'Destroy cover or detonate a fuel tank · 1 AP')}
       ${btn('aim:suppress', icon(Zap) + 'Suppress [' + keyName('suppress') + ']', 'secondary full', !t.units.some((v) => canSuppress(t, v)), 'Pin an enemy and reduce aim for one turn' + (pinPower(u) ? ' · ' + pinPower(u) + ' damage' : '') + ' · 1 AP')}
       ${btn('aim:melee', icon(Swords) + 'Melee · ' + meleePower(u) + ' [' + keyName('melee') + ']', 'secondary full', !t.units.some((v) => canStrike(t, v)), 'Guaranteed damage to an adjacent enemy · 1 AP')}
     </div>`}`
-  // The new campaign keeps to what you can press right now. Shoot, Grenade, Overwatch and Brace stay put.
-  const order = (id: string, label: string, key: string, disabled: boolean, note: string) => btn(id, label, 'secondary full', disabled, note + ' · 1 action' + (!key ? '' : ' · ' + key))
-  const wounded = () => t.meds && (u.role === 'Medic' ? t.units.some((x) => x.hp && !x.hostile && x.hp < x.max) : canHeal(t))
-    ? order('heal', icon(HeartPulse) + (u.role === 'Medic' ? 'Patch up ×' : 'Field dressing ×') + t.meds, '', !canHeal(t), u.role === 'Medic' ? 'Patches up whoever’s worst hurt' : 'Bandages self or an adjacent Coyote for 3 HP') : ''
-  // With nobody left to fight, there's nothing to do but leave.
-  const orders = () => !living(t, true).length ? [wounded()].filter(Boolean) : [
-    order('aim:grenade', icon(Flame) + 'Grenade' + (u.spare ? ' ×' + (u.spare + 1) : ''), keyName('grenade'), !u.grenade || !u.ap, fragPower(t) + ' damage in a 3 × 3 area'),
-    btn('watch', icon(Eye) + 'Overwatch', 'secondary full', !u.ap || !living(t, true).length, 'Shoot whatever moves, up to ' + reactionShots(u) + ' times · Uses every action' + ' · ' + keyName('watch')),
-    order('guard', icon(Shield) + 'Brace', keyName('guard'), !u.ap || u.guard, guardBonus(u) + '% harder to hit until your next turn'),
-    t.units.some((v) => canStrike(t, v)) ? order('aim:melee', icon(Swords) + 'Melee', keyName('melee'), false, meleePower(u) + ' damage, and it can’t miss') : '',
-    t.units.some((v) => canSuppress(t, v)) ? order('aim:suppress', icon(Zap) + 'Suppress', keyName('suppress'), false, 'Pins one enemy and ruins their aim for a turn') : '',
-    t.cover.some((p) => canBreak(t, p)) ? order('aim:break', icon(Crosshair) + 'Break', keyName('break'), false, 'Smash cover or set off a fuel tank') : '',
-    steps.length && stepsOf === t ? btn('back', icon(Undo2) + 'Take back', 'secondary full', false, 'Undo that move. Nobody’s seen it · Z') : '',
-    wounded(),
-    busy ? signature : '',
-  ].filter(Boolean)
+  // Grenade, Overwatch and Brace stay put. Anything else only turns up when it can be used: patching somebody up and
+  // hitting whoever's beside you get a button, and the rest fold away together with what they do.
+  type Order = { id: string; mark: string; name: string; does: string; key: string; off?: boolean; cls?: string }
+  const deed = (o: Order) => btn(o.id, o.mark + o.name, 'secondary full' + (o.cls ? ' ' + o.cls : ''), !!o.off, o.does + (o.key ? ' · ' + o.key : ''))
+  const heal: Order | undefined = t.meds && canHeal(t) ? { id: 'heal', mark: icon(HeartPulse), name: (u.role === 'Medic' ? 'Patch up ×' : 'Dressing ×') + t.meds, key: '', does: u.role === 'Medic' ? 'Patches up whoever’s worst hurt' : 'Gives 3 health to them or a Coyote beside them' } : undefined
+  const ace: Order = { id: sig.aim ? 'aim:ace' : 'ace', mark: icon(Star), name: sig.name + (u.ace > 1 ? ' ×2' : ''), key: keyName('ace'), off: !canAce(t), cls: 'ace', does: sig.detail.replaceAll('Ranger', 'Coyote') }
+  const orders = () => {
+    if (!living(t, true).length) return heal ? deed(heal) : ''
+    const now = [heal, t.units.some((v) => canStrike(t, v)) && { id: 'aim:melee', mark: icon(Swords), name: 'Melee', key: keyName('melee'), does: meleePower(u) + ' damage, and it can’t miss' }].filter(Boolean) as Order[]
+    const rest = [
+      t.units.some((v) => canSuppress(t, v)) && { id: 'aim:suppress', mark: icon(Zap), name: 'Suppress', key: keyName('suppress'), does: 'One enemy can’t move and loses 35 aim for a turn' },
+      t.cover.some((p) => canBreak(t, p)) && { id: 'aim:break', mark: icon(Crosshair), name: 'Break cover', key: keyName('break'), does: 'Smashes cover or sets off a fuel tank' },
+      busy && u.ace && ace,
+    ].filter(Boolean) as Order[]
+    const fixed: Order[] = [
+      { id: 'aim:grenade', mark: icon(Flame), name: 'Grenade' + (u.spare ? ' ×' + (u.spare + 1) : ''), key: keyName('grenade'), off: !u.grenade || !u.ap, does: fragPower(t) + ' damage in a 3 × 3 area' },
+      { id: 'watch', mark: icon(Eye), name: 'Overwatch', key: keyName('watch'), off: !u.ap, does: 'Shoot whatever moves, up to ' + reactionShots(u) + ' times. Uses every action' },
+      { id: 'guard', mark: icon(Shield), name: 'Brace', key: keyName('guard'), off: !u.ap || u.guard, does: guardBonus(u) + '% harder to hit until your next turn' },
+    ]
+    // One on its own doesn't need a drawer. The keys work whether it's open or not.
+    return [...fixed, ...now, ...(rest.length === 1 ? rest : [])].map(deed).join('') + (rest.length < 2 ? '' : btn('moreOrders', 'More · ' + rest.length, 'more' + (moreOrders ? ' open' : '')) +
+      `<div class="drawer"${moreOrders ? '' : ' hidden'}>${rest.map((o) => btn(o.id, `<b>${o.name}</b><span>${o.does}. ${o === ace && sig.free ? 'Free' : '1 action'}${o === ace ? ', once a job' : ''}.</span>`, o.cls ?? '', !!o.off)).join('')}</div>`)
+  }
   const left = living(t, false).reduce((sum, v) => sum + v.ap, 0)
   const kneeling = t.units.filter((v) => v.yielded && !v.bound && v.hp && spotted(t, v.pos))
   const handy = kneeling.filter((v) => canTake(t, v) || canExecute(t, v))
@@ -1998,12 +2088,12 @@ function renderTactics(t: Tactical) {
     'mate' + (v === u ? ' selected' : '') + (v.shaken ? ' shaken' : '') + (v.hp ? v.hp <= v.max / 3 ? ' low' : '' : ' out'),
     !v.ap || !v.hp,
     `${v.name}, ${v.hp} of ${v.max} health, ${v.ap} action${v.ap === 1 ? '' : 's'} left${v.shaken ? '. Shaken: 15 less aim' : ''}${wayOf(v.id, v.way) ? '. ' + wayOf(v.id, v.way)!.join(': ') : ''}`)).join('') : ''
-  // One tag for everybody this soldier can hit, like a row of heads.
-  const heads = lean && u.ap && (!aimMode || marked) ? targets(t, aimMode || 'shoot').map((i) => btn('target:' + i, (t.units[i].leader ? '★ ' : '') + (aimMode === 'melee' || aimMode === 'suppress' ? t.units[i].name : chance(t, u, t.units[i]) + '%'), t.units[i] === marked ? 'current' : '', false, t.units[i].name)).join('') : ''
+  // While they're aiming, one tag for everybody they could hit instead.
+  const heads = lean && u.ap && marked && targets(t, aimMode).length > 1 ? targets(t, aimMode).map((i) => btn('target:' + i, (t.units[i].leader ? '★ ' : '') + (aimMode === 'melee' || aimMode === 'suppress' ? t.units[i].name : chance(t, u, t.units[i]) + '%'), t.units[i] === marked ? 'current' : '', false, t.units[i].name)).join('') : ''
   const secure = canSecure(t) || (canFinish(t) && (mission.id !== 'tale-hull' || carrying))
   const bar = !lean ? '' : `<div class="crewbar${aimMode ? ' targeting' : ''}">${heads ? `<div class="heads">${heads}</div>` : ''}<div class="mates">${mates}</div>
-    <div class="deeds">${aid && !aimMode ? offer : aimMode ? '' : surrendered}${tools}${secure && !living(t, true).length ? `<div class="wrapUp">${finishing}</div>` : ''}${aimMode ? '' : `<div class="moves">${orders().join('')}</div>`}</div>
-    ${btn('end', 'End turn' + (left ? '<small>' + left + (left > 1 ? ' actions' : ' action') + ' left</small>' : ''), left ? 'secondary' : 'primary')}</div>`
+    <div class="deeds">${aid && !aimMode ? offer : aimMode ? '' : surrendered}${tools}${secure && !living(t, true).length ? `<div class="wrapUp">${finishing}</div>` : ''}${aimMode ? '' : `<div class="moves">${orders()}</div>`}</div>
+    <div class="done">${steps.length && stepsOf === t && !aimMode ? btn('back', icon(Undo2) + 'Take back', '', false, 'Undo that move. Nobody’s seen it · Z') : ''}${btn('end', 'End turn' + (left ? '<small>' + left + (left > 1 ? ' actions' : ' action') + ' left</small>' : ''), left ? 'secondary' : 'primary')}</div></div>`
   if (strip) return bar
   const panel = lean ? '' : `<div class="orders${aimMode ? ' targeting' : ''}"><div class="facts"><small>${t.raid ? deckPlan(t)!.name : battle && !t.defending ? battle.enemies[battle.index].name + ' bridge' : t.look ? mission.location : t.field ? plans[t.field.site].name : 'Squad'} / ${missionGoal}</small>
     <p class="captureHint">${help.startsWith('Click') ? '' : lesson}${help}</p>
@@ -2041,9 +2131,9 @@ function renderTactics(t: Tactical) {
     </div>
     </div>
     ${btn('end', 'End turn [' + keyName('end') + '] ' + icon(ArrowRight), 'primary full')}</div>`
-  ui.innerHTML = `<div class="fight tactical${t.raid ? ' strike' : ''}${lean ? ' lean' : ''}" style="--swell:${swell().toFixed(3)};--strip:${crewbar()}px">${lean ? `<div class="place"><small>${t.slip ? deckPlan(t)!.name : mission.location} · Round ${t.round}</small><h3>${mission.title}</h3>${tracker(t)}</div><div class="deckTools">${cameraControls()}${btn('retreat', 'Withdraw', 'secondary')}</div>` : combatHead((t.drill ? 'Simulation' : t.plan ? mission.location : t.raid ? 'Strike' : operation ? mission.location : t.defending ? 'Kestrel 9 / Hangar' : battle ? battle.enemies[battle.index].name + '  /  Bridge' : mission.location || 'Boarding') + '  /  Round ' + t.round + (t.defending ? ' of ' + defenseRounds : ''), cameraControls())}
+  ui.innerHTML = `<div class="fight tactical${t.raid ? ' strike' : ''}${lean ? ' lean' : ''}" style="--swell:${swell().toFixed(3)};--strip:${crewbar()}px">${lean ? `<div class="place">${tutor ? `<small>Squad drill · ${Math.min(tutor.step + 1, lessons.squad.length)} of ${lessons.squad.length}</small><h3>${lessons.squad[tutor.step]?.title ?? 'Drill complete'}</h3>` : `<small>${mission.title} · Round ${t.round}</small><h3>${missionGoal}</h3>${tracker(t)}`}</div><div class="deckTools">${cameraControls()}${tutor ? btn('tutorEnd', 'Leave drill') : btn('readOrders', 'Menu')}</div>` : combatHead((t.drill ? 'Simulation' : t.plan ? mission.location : t.raid ? 'Strike' : operation ? mission.location : t.defending ? 'Kestrel 9 / Hangar' : battle ? battle.enemies[battle.index].name + '  /  Bridge' : mission.location || 'Boarding') + '  /  Round ' + t.round + (t.defending ? ' of ' + defenseRounds : ''), cameraControls())}
     <div class="board${t.field ? ' wide' : ''}">${gridHTML}</div>${camera.step && !lean ? '<small class="panHint">Right-drag to pan · Wheel to zoom</small>' : ''}
-    <div class="clocks">${lean ? `<h4 class="goal">${missionGoal}</h4>` : ''}
+    <div class="clocks">
     ${t.drift ? '<div class="waveReadout spin' + (adrift(t) ? ' gone' : '') + '">' + icon(Orbit) + (adrift(t) ? 'No gravity · +' + glide + ' move, −' + sway + ' aim' : lean ? 'Next round: no gravity' : 'Gravity’s on · It goes next round') + '</div>' : ''}
     ${lean ? (incoming && t.wave ? '<div class="waveReadout">' + icon(Swords) + incoming + ' more · ' + (t.round < t.wave ? 'Round ' + t.wave : 'Any moment') + '</div>' : '') : t.wave ? '<div class="waveReadout">' + icon(Swords) + (incoming ? incoming + ' inbound · ' + (t.extraction && !t.raid ? 'Once you reach ' + (mission.id === 'ledger' ? 'Adair' : 'them') : t.round < t.wave ? 'Round ' + t.wave : 'Entry blocked') : living(t, true).length ? 'Reinforcements are here' : 'Nobody else is coming') + (!t.raid ? '' : t.field?.live.length ? '<span>' + icon(Zap) + ' −' + shockDamage + ' HP</span>' : '<span class="mint">Power cut</span>') + '</div>' : ''}
     ${ranged(t) ? '<div class="waveReadout mortar">' + icon(AlertTriangle) + (lean ? 'Mortar next turn. ' + (spotter ? 'Pin ' + spotter.name + ' or move' : 'Move') : 'Mortar lands when you end the turn · −' + mortarPower(t) + ' HP. ' + (spotter ? spotter.name + ' is aiming it. Pin them or move' : 'Spotter unseen. Move')) + '</div>' : ''}
@@ -2055,6 +2145,7 @@ function renderTactics(t: Tactical) {
     ${t.fuse ? '<div class="waveReadout mortar">' + icon(Zap) + raidHelp + '</div>' : ''}
     </div>
     ${lean ? bar : panel}<div class="ticker">${lean ? (warning ? 'That’ll hit your own people.' : prefs.cinema && !prefs.brief && view.animated() ? '' : recap(t.log)) : `${history.length > 1 ? '<ol>' + history.slice(0, -1).map((line) => '<li>' + line + '</li>').join('') + '</ol>' : ''}${warning ? 'Friendly fire · Review the damage before confirming.' : targeting || t.log}`}</div></div>${withdrawing ? withdrawBox() : lean && goesOn(t) ? passage(t, btn) : ''}`
+  if (lean) foldNotes()
   intent.aiming = !!aimMode
   intent.dashing = lean
   view.deck(
@@ -2067,6 +2158,16 @@ function renderTactics(t: Tactical) {
   )
   spreadLabels()
   drawTrail()
+}
+// Whatever can hurt you this turn comes first. Past two, the calmer notes wait behind a button.
+function foldNotes() {
+  const box = ui.querySelector('.lean .clocks')
+  if (!box) return
+  const all = [...box.children], loud = all.filter((el) => el.matches('.mortar, .gone, button, :has(button)')), calm = all.filter((el) => !loud.includes(el))
+  box.append(...loud, ...calm)
+  if (calm.length < 3) return
+  calm.slice(2).forEach((el) => el.toggleAttribute('hidden', !moreNotes))
+  box.insertAdjacentHTML('beforeend', btn('moreNotes', moreNotes ? 'Less' : calm.length - 2 + ' more', 'more'))
 }
 // Figures standing close together keep their readouts apart. The nearer one
 // stays put and the one behind it moves up.
@@ -2086,7 +2187,7 @@ ui.addEventListener('pointerover', (e) => {
   const old = ticker.querySelector('.scout')
   if (!act?.startsWith('move:')) return old?.remove()
   const p = Number(act.slice(5)), u = active(t)
-  const far = g.tale && !tutor && dashes(t, u).includes(p)
+  const far = wideDeck() && dashes(t, u).includes(p)
   if (!far && !moves(t, u).includes(p)) return old?.remove()
   const foes = living(t, true).filter((v) => spotted(t, v.pos))
   const best = foes.map((v) => [chance(t, { ...u, pos: p }, v), v.name] as const).sort((a, b) => b[0] - a[0])[0]
@@ -2309,10 +2410,13 @@ function finish(win: boolean, hold = 0) {
   noteEnd(win)
   const close = win && battle && !tactical && g.tale && view.animated() && scraped(battle.hp, battle.full)
   if (trial) return location.assign(location.pathname)
-  if (mission.id === 'breakout') {
+  if (g.tale?.founding && mission.id.startsWith('founding-')) {
+    settleFounding(g, Number(mission.id.slice(9)), win, tactical, battle)
+  } else if (mission.id === 'breakout') {
     record(g, mission.id, mission.title, win, undefined, tactical)
+    const name = tactical!.casualty
     if (win) release(g)
-    screen = 'book'
+    feedback(name + (win ? ' is back aboard' : ' is still captive'))
   } else comeHome(g, mission.id, win, { battle, tactical })
   withdrawing = false
   battle = undefined
@@ -2426,7 +2530,8 @@ function command(id: string) {
     render()
     return
   }
-  if (cmd === 'retreat') {
+  if (cmd === 'retreat' || (cmd === 'readOrders' && tactical && g.tale && !tutor)) {
+    readingOrders = cmd === 'readOrders'
     aimAt('')
     withdrawing = true
     if (battle) battle.paused = true
@@ -2438,6 +2543,7 @@ function command(id: string) {
       finish(false)
     }
     if (cmd === 'resume') {
+      readingOrders = false
       withdrawing = false
       render()
     }
@@ -2447,19 +2553,26 @@ function command(id: string) {
     if (cmd === 'cap' && !tutor) {
       battle.watch = kestrel
       captain(battle, arg)
+      special = false
       render()
       return
     }
     if (cmd === 'b-ready') {
       sizing = undefined
+      special = false
+      if (battle.deploying) {
+        openFire(battle)
+        ordering = kestrel
+        audio.play('alert', { gain: 0.5 })
+      }
       return render()
     }
+    if (cmd === 'b-foe') scouting = { b: battle, i: (scouting?.b === battle ? scouting.i : battle.index) === i ? -2 : i }
+    if (cmd === 'b-orders') special = !special
     if (cmd === 'd-ship') ordering = i
-    if (cmd === 'd-foe') sendShip(battle, ordering, i)
-    if (cmd === 'd-go') {
-      openFire(battle)
-      ordering = kestrel
-      audio.play('alert', { gain: 0.5 })
+    if (cmd === 'd-foe') {
+      sendShip(battle, ordering, i)
+      scouting = { b: battle, i }
     }
     if (cmd === 'swing') battle.watch = i
     if (cmd === 'b-cover') coverThem(battle)
@@ -2540,6 +2653,13 @@ function command(id: string) {
       render()
       return
     }
+    if (cmd === 'moreOrders' || cmd === 'moreNotes') {
+      if (cmd === 'moreOrders') moreOrders = !moreOrders
+      else moreNotes = !moreNotes
+      render()
+      return
+    }
+    moreOrders = false
     if (cmd === 'aim' || cmd === 'cancelAim') {
       if (cmd === 'cancelAim') aimAt('')
       else if (arg === 'shoot' || arg === 'grenade' || arg === 'break' || arg === 'suppress' || arg === 'melee' || arg === 'ace') aimAt(arg)
@@ -2571,7 +2691,7 @@ function command(id: string) {
     }
     if (cmd === 'end' && onceStill('end')) return
     // One click on somebody you can hit is a shot, once everybody's boots have stopped.
-    if (g.tale && !tutor && ['shoot', 'ace', 'melee', 'suppress'].includes(cmd) && tactical.units[i]?.hostile && onceStill(id)) return
+    if (wideDeck() && ['shoot', 'ace', 'melee', 'suppress'].includes(cmd) && tactical.units[i]?.hostile && onceStill(id)) return
     if (cmd === 'mark') {
       if ((aimMode === 'grenade' && canThrow(tactical, i)) ||
           (aimMode === 'break' && tactical.field?.tanks.includes(i) && canBreak(tactical, i))) {
@@ -2651,7 +2771,7 @@ function command(id: string) {
       : () => tactical?.drift ? tactical && adrift(tactical) ? audio.play('shield', { rate: 0.45, gain: 0.6 }) : audio.play('armor', { rate: 0.55, gain: 0.8 }) : audio.play('door', { rate: 0.6, gain: 0.25 })
     if (filmed) {
       // Not when it's their turn, or the end, or somebody's about to say something.
-      film = startFilm(tactical, lean && cmd !== 'end' && !big && !result(tactical) ? ordersUnder(tactical) : '')
+      film = startFilm(tactical, wideDeck() && !!tactical.field && cmd !== 'end' && !big && !result(tactical) ? ordersUnder(tactical) : '')
       film.big = big
       afterFilm = () => {
         lurch?.()
@@ -2710,7 +2830,10 @@ function command(id: string) {
         panel='mode';render();return
       case 'watchMode':
         if(!modes[i])return
-        difficulty=modes[i];panel='';return meetTheCrew()
+        difficulty = modes[i]
+        return playComic(yardIntro, begin, 'Review the job')
+      case 'watchMoth':
+        return playPrologue(() => playComic(mothAboard, backToTitle, 'Back to title'))
       case 'watchIntro':
         panel = ''
         return watchOpening()
@@ -2757,15 +2880,26 @@ function command(id: string) {
     if (stage === 'intro' || stage === 'prologue') return
   }
   if (g.tale && !stage && !battle && !tactical) {
-    // From the mess and bunks you can sit down with somebody, or get back to the job.
-    if (screen.startsWith('quarters') && specialPage() === screen && (cmd === 't-talk' || cmd === 't-tab')) {
-      screen = ''
-      orderAboard(id)
-      if (cmd === 't-talk') place.below = true
+    if (g.tale.founding && !shared.includes(cmd)) {
+      if (['t-open', 't-job', 't-lock', 't-shut'].includes(cmd)) return void orderAboard(id)
+      if (cmd === 'fit') dockOrder(g, arg)
+      else if (cmd === 'found') {
+        const job = launchFounding(g, i)
+        if (!job) return
+        mission = job.mission
+        withdrawing = false
+        panel = ''
+        if (job.battle) {
+          battle = sizing = job.battle
+          battle.warn = true
+        } else tactical = job.tactical
+      } else return
       save()
       render()
       return
     }
+    // Following something up from the panel is as good as reading the news beside it.
+    if (cmd === 'sb' && g.tale.news && g.tale.step === 'home' && !g.tale.trip && !g.tale.report && berthOffer(g.tale) === undefined) delete g.tale.news
     if (g.tale.watch && (cmd === 'sb' || specialPage())) {
       const m = g.tale.watch
       if (cmd === 'sb') {
@@ -2787,41 +2921,32 @@ function command(id: string) {
         screen = ''
         orderAboard('t-world:' + crewLocation[arc.job])
       }
-      if (cmd === 'aboard' && screen === specialPage() && aboardAction(g, screen, arg))
-        feedback('Added to the flight log')
-      if (cmd === 'origins' && (specialPage() === 'quarters-0' || roomOf(specialPage()) === 8)) {
-        const previous = screen
-        return playComic(firstCoyotes, () => { screen = previous; render() }, previous === 'quarters-0' ? 'Back to your bunk' : 'Back to your cabin')
+      if (cmd === 'aboard' && screen === specialPage() && aboardAction(g, arg)) {
+        screen = ''
+        feedback(arg.startsWith('visit-') ? sat(g, Number(arg.slice(6))) : 'Added to the flight log')
       }
       if (cmd === 'draughts' && screen === 'draughts' && playDraughts(g, arg)) {
-        screen = 'quarters'
+        screen = ''
         feedback('Hask & Teller · Added to your flight log')
       }
       if (cmd === 'dock' && screen === 'eastDock' && hearDock(g, arg)) {
         screen = ''
         feedback('East Dock · Added to your flight log')
       }
-      if (cmd === 'pledge' && /^quarters-\d+$/.test(screen) && pledge(g, Number(screen.slice(9)), i))
-        feedback(m.pledge ? 'Cover arranged · deploy both friends together' : 'Standing down')
       if((cmd==='pass'||cmd==='lift')&&screen==='bond'&&commitPromise(g,i,cmd)){
         screen=''
         feedback(cmd==='lift'?'Promise made · Go back':'Promise made · Two taps')
       }
-      if (cmd === 'word' && screen === 'quarrel' && giveWord(g, arg)) screen = arg === 'go' ? '6' : ''
+      if (cmd === 'word' && screen === 'quarrel' && giveWord(g, arg)) screen = arg === 'go' ? 'captive' : ''
       if (cmd === 'heard' && screen === 'reunion' && heardOut(g)) screen = ''
       if (cmd === 'terms' && (answerCrane(g, arg) || (arg === 'chase' && pursuing(g)))) {
         screen = ''
         if (arg === 'chase') {
           const team = party(g, courier)
-          place = { ...ashore(), muster: { job: courier, team, from: '' } }
+          place = { ...ashore(), muster: { job: courier, team } }
           selectedRanger = team[1]
         }
       }
-      if (cmd === 't-hand' && screen === 'hands') {
-        const [who, option] = arg.split('-').map(Number)
-        if (teach(g, who, option)) audio.play('training', { gain: 0.35 })
-      }
-      if (cmd === 't-unhand' && screen === 'hands') unteach(g, i)
       if (cmd === 'answer') answer(g, !!i)
       if (cmd === 'letter') readLetter(g)
       if (cmd === 'rescue') {
@@ -2836,7 +2961,28 @@ function command(id: string) {
         tactical.casualty = profiles[m.prisoner].name
         withdrawing = false
       }
-      if (['rig', 'build', 'deal', 'ransom'].includes(cmd)) outfit(g, cmd, i)
+      if (cmd === 'deal' || cmd === 'ransom') {
+        outfit(g, cmd, i)
+        screen = ''
+      }
+      save()
+      render()
+      return
+    }
+    if (cmd === 'origins' && place.who === 0) {
+      const past = g.tale.heard.includes('vance') || g.tale.mission > 2
+      return playComic(past ? [...warHistory, ...firstCoyotes] : yardIntro, render, 'Back to the ship')
+    }
+    if ((cmd === 'pledge' && place.who !== undefined && pledge(g, place.who, i)) || (cmd === 'aboard' && place.tab === 'ship' && aboardAction(g, arg))) {
+      feedback(cmd === 'aboard' ? 'Added to the flight log' : g.tale.watch!.pledge ? 'Send them both on the next job' : 'No longer covering')
+      save()
+      render()
+      return
+    }
+    if (g.tale.watch && place.tab === 'ship' && !place.flight && !g.tale.news && (cmd === 'rig' || cmd === 'build')) {
+      const before = g.credits
+      outfit(g, cmd, i)
+      audio.play(g.credits < before ? 'upgrade' : 'reload', { gain: 0.35 })
       save()
       render()
       return
@@ -3017,9 +3163,9 @@ addEventListener('keydown', (e) => {
     if (e.key === 'Escape') command('sb:close')
     return
   }
-  if (e.key === 'Escape' && !stage && !battle && !tactical && !panel && !comic && ui.querySelector('.dispatch')) {
-    if (place.muster?.context) command('t-context')
-    else command(place.desk?.startsWith('file-') ? 't-desk:crew' : place.desk === 'desk' ? 't-tab:' : 't-desk:desk')
+  if (e.key === 'Escape' && !stage && !battle && !tactical && !panel && !comic && ui.querySelector('.one')) {
+    if (g.tale?.news || place.flight) return
+    command(opened(place) ? 't-shut' : 'settings')
     return
   }
   if (stage && !binding) {
@@ -3082,10 +3228,6 @@ addEventListener('keydown', (e) => {
   if (!e.repeat && !withdrawing) {
     if (battle && !tactical && pleading(battle) && /^Digit[123]$/.test(e.code)) return command(['cover', 'ram', 'carryOn'][Number(e.code[5]) - 1])
     if (!battle && !tactical && e.code === prefs.keys.fleet) command(panel === 'fleet' ? '' : 'fleet')
-    if (battle?.deploying) {
-      if (e.code === 'Enter' && !(e.target as Element).closest?.('button')) command('d-go')
-      return
-    }
     if (battle && !tactical && battle.wing.length && ['ArrowLeft', 'ArrowRight'].includes(e.code)) {
       const b = battle, ships = [kestrel, ...b.wing.keys()].filter((n) => n === kestrel || (afloat(b.wing[n]) && b.wing[n].foe >= 0))
       const at = ships.indexOf(b.watch) + (e.code === 'ArrowRight' ? 1 : -1)
@@ -3105,7 +3247,7 @@ addEventListener('keydown', (e) => {
       }
     }
     // The rest of the squad's keys, for whatever hasn't been given to something else.
-    if (tactical && !tutor && g.tale && !squadKeys.some((k) => prefs.keys[k] === e.code)) {
+    if (tactical && wideDeck() && !squadKeys.some((k) => prefs.keys[k] === e.code)) {
       const t = tactical
       if (looking.includes(e.code)) return e.preventDefault(), void held.add(e.code)
       if (e.code === 'KeyZ' && !e.repeat) return command('back')
@@ -3152,7 +3294,7 @@ addEventListener('keydown', (e) => {
   }
   if (e.key === 'Escape') {
     if (withdrawing) command('resume')
-    else if (tactical) command(aimMode ? 'cancelAim' : 'retreat')
+    else if (tactical) command(aimMode ? 'cancelAim' : moreOrders ? 'moreOrders' : g.tale && !tutor ? 'readOrders' : 'retreat')
     else if (battle) {
       battle.paused = true
       render()
@@ -3169,16 +3311,15 @@ let last = performance.now()
 // What you'd hear if everybody shut up for a minute.
 function surroundings(): BedName | '' {
   // The film and the opening comic have the music to themselves.
-  if (stage === 'prologue' || comic?.beats === thirtyTwo) return ''
+  if (stage === 'prologue' || comic?.beats === mothAboard) return ''
   if (comic) {
     const beat = comic.beats[chapter]
     return comicBed('caption' in beat ? beat.picture : 'panels' in beat ? beat.panels[beat.shown].art : beat.illustration)
   }
   if (stage) return ''
   if (tactical) return deckBed(tactical)
-  if (battle) return sizing === battle || battle.deploying ? 'cabin' : 'helm'
-  if (place.tab === 'workshop') return 'workshop'
-  return place.tab === 'planet' && !g.tale?.trip ? 'station' : 'cabin'
+  if (battle) return sizing === battle ? 'cabin' : 'helm'
+  return place.tab === 'ship' ? 'workshop' : 'cabin'
 }
 function hearAll() {
   audio.ambience(surroundings(), prefs.light)
@@ -3186,16 +3327,16 @@ function hearAll() {
   if (stage) return audio.tension(0.5)
   if (film) return audio.tension(squadDanger(film.t), alone(film.t))
   if (tactical) return audio.tension(squadDanger(tactical), alone(tactical))
-  audio.tension(battle && sizing !== battle && !battle.deploying ? shipDanger(battle) : 0.5)
+  audio.tension(battle && sizing !== battle ? shipDanger(battle) : 0.5)
 }
 // What test mode writes down about where you are.
 function whereNow() {
   const t = tactical, b = battle, fight = tutor || t?.drill || t?.defending ? undefined : t ?? b
   const where = stage === 'title' ? 'the title screen' : stage === 'prologue' ? 'the intro film' : stage ? 'the opening' : panel ? 'the ' + panel + ' panel'
-    : t ? mission.title + ', round ' + t.round : b ? mission.title + (sizing === b ? ', what’s out there' : b.deploying ? ', who fights who' : '')
-      : comic ? 'a comic' : g.tale ? `the ${place.tab} page, mission ${g.tale.mission}` : 'the bridge'
+    : t ? mission.title + ', round ' + t.round : b ? mission.title + (sizing === b ? ', what’s out there' : '')
+      : comic ? 'a comic' : g.tale ? `the ${place.tab || 'home'} page, mission ${g.tale.mission}` : 'the bridge'
   return {
-    drawing: stage === 'prologue' ? 'Intro film' : film ? 'Action camera' : t ? 'On foot' : b ? sizing === b || b.deploying ? 'Pages' : 'Ship fights' : 'Pages', where, fight,
+    drawing: stage === 'prologue' ? 'Intro film' : film ? 'Action camera' : t ? 'On foot' : b ? sizing === b ? 'Pages' : 'Ship fights' : 'Pages', where, fight,
     about: fight && { id: mission.id, title: mission.title, kind: t ? 'squad' as const : 'ship' as const, mission: g.tale?.mission ?? 0, mode: g.tale?.watch?.mode ?? '' },
     rounds: t?.round ?? 0, hull: b ? (100 * b.hp) / b.full : 0,
   }
@@ -3206,6 +3347,12 @@ function noteEnd(win: boolean) {
   fightOver(win ? 'won' : over ? 'lost' : 'left', b ? (b.hp <= 0 ? 'Kestrel 9 was beaten' : over === 'lost' ? ending(b) : '') : down.length ? down.join(', ') + ' down' : over === 'lost' ? 'Ran out of time' : '')
 }
 function frame(now: number) {
+  if (files.open) {
+    last = now
+    if (film) film.last = now
+    requestAnimationFrame(frame)
+    return
+  }
   watchFrame(now, whereNow)
   hearAll()
   if (film) {
@@ -3277,7 +3424,7 @@ function frame(now: number) {
     }
   }
   // The pages aboard are opaque, except for the workshop window.
-  if (tactical || (!battle && place.tab === 'workshop')) view.draw(now)
+  if (tactical) view.draw(now)
   last = now
   requestAnimationFrame(frame)
 }

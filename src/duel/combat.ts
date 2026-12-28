@@ -1,3 +1,4 @@
+import { aimRoom, evadeRail, force, formation, interval, plating, type Doctrine } from './doctrine.ts'
 // Standalone encounter. Simulation time stops during tactical pause and never
 // depends on the camera, browser timers or campaign state.
 // How much of the fight goes by in a second of yours. Everything in here is worked
@@ -38,10 +39,11 @@ export type Ship = ReturnType<typeof ship>
 export const online = (s: Ship, k: System) => s.parts[k].hp > 0 && s.parts[k].jam <= 0
 export const effective = (s: Ship, k: System) => online(s, k) ? s.parts[k].hp / 3 : 0
 // `friend` is set when it came from a ship on your side that isn't in the picture.
-export type Shot = { friend?: number; contact?: number; enemy: boolean; slot: number; target: System; left: number; miss: boolean }
+export type Shot = { formation?: ReturnType<typeof formation>; heavy?: boolean; friend?: number; contact?: number; enemy: boolean; slot: number; target: System; left: number; miss: boolean }
 export type Event = { type: 'shot' | 'impact'; shot: Shot; text: string; shield?: 'hit' | 'drop'; breach?: boolean; disabled?: boolean }
 export function newDuel() {
   return {
+    plan: undefined as Doctrine | undefined,
     us: ship(24), them: ship(32), time: 0, started: false, paused: true,
     result: '' as '' | 'Victory' | 'Defeat',
     charges: [0.75, 1, 0.4, 0.2], ammo: 4, slot: 1,
@@ -74,7 +76,8 @@ const orders: [System, number][] = [
 ]
 export function incoming(d: Duel) {
   const [target, slot] = orders[d.salvo % orders.length]
-  return { target, slot }
+  const room = aimRoom(d.plan, d.them.hull/d.them.max, online(d.them,'Bridge'), slot === 2)
+  return { target: room === undefined ? target : stations[room], slot }
 }
 export function launch(d: Duel, slot: number, target: System): Event {
   d.charges[slot] = 0
@@ -103,6 +106,10 @@ export function toggleLock(d: Duel, slot: number) {
 function impact(d: Duel, shot: Shot) {
   if (shot.miss) return 'Evaded'
   const s = shot.enemy ? d.us : d.them
+  if (!shot.enemy && shot.slot === 0 && evadeRail(d.plan,online(d.them,'Reactor'))) {
+    shot.miss = true
+    return 'Corvette evaded'
+  }
   const w = arsenal[shot.slot]
   const part = s.parts[shot.target]
   const blocked = shot.slot !== 2 && s.shields > 0
@@ -115,11 +122,13 @@ function impact(d: Duel, shot: Shot) {
     return shot.target + ' jammed'
   }
   if (blocked) return s.shields ? 'Shield −' + drained : 'Shield down'
+  const damage = shot.enemy ? force(d.plan,online(d.them,'Bridge'),shot.slot === 2,w.hull)
+    : w.hull - (shot.slot === 0 ? plating(d.plan,online(d.them,'Reactor')) : 0)
   part.hp = Math.max(0, part.hp - w.damage)
   if (!online(s, 'Shields')) s.shields = 0
-  s.hull = Math.max(0, s.hull - w.hull)
+  s.hull = Math.max(0, s.hull - damage)
   if (!s.hull) d.result = shot.enemy ? 'Defeat' : 'Victory'
-  return part.hp ? shot.target + ' hit · −' + w.hull : shot.target + ' offline · −' + w.hull
+  return shot.target + (part.hp ? ' hit · −' : ' offline · −') + damage
 }
 function restore(d: Duel, s: Ship, dt: number) {
   const ours = s === d.us
@@ -146,6 +155,8 @@ function restore(d: Duel, s: Ship, dt: number) {
 function rate(s: Ship) {
   return online(s, 'Weapons') ? (0.5 + 0.5 * effective(s, 'Weapons')) * (0.45 + 0.55 * effective(s, 'Reactor')) : 0
 }
+export const enemyRate = (d: Duel) => d.pace[1] * rate(d.them) / 3.15 /
+  interval(d.plan, d.them.hull/d.them.max, online(d.them,'Bridge'), incoming(d).slot === 2)
 export function advance(d: Duel, elapsed: number): Event[] {
   const events: Event[] = []
   while (elapsed > 0 && !d.paused && !d.result) {
@@ -159,10 +170,13 @@ export function advance(d: Duel, elapsed: number): Event[] {
       const target = d.locks[i]
       if (target && ready(d, i)) events.push(launch(d, i, target))
     }
-    d.enemyCharge += dt * d.pace[1] * rate(d.them) / 3.15
+    d.enemyCharge += dt * enemyRate(d)
     if (d.enemyCharge >= 1) {
       const miss = (!online(d.them, 'Bridge') && d.salvo % 2 === 0) || (boost(d, 'Bridge') && d.salvo % 3 === 0)
-      const shot = { ...incoming(d), enemy: true, left: flightTime, miss }
+      const next = incoming(d)
+      const wave = formation(d.plan, d.them.hull/d.them.max, online(d.them,'Bridge'), next.slot === 2)
+      const shot: Shot = { ...next, formation: wave, enemy: true, left: flightTime, miss }
+      if (d.plan) d.plan.rounds++
       d.shots.push(shot)
       events.push({ type: 'shot', shot, text: 'Incoming ' + arsenal[shot.slot].name })
       d.salvo++

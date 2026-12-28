@@ -261,3 +261,36 @@
 #ui .runners :is(.on, :hover) .notice {
   color: inherit;
 }
+
+#ui .founders .yard {
+  display: block;
+  width: 100%;
+  height: clamp(110px, 24vh, 340px);
+  object-fit: cover;
+  border: 3px solid;
+}
+#ui .foundersCrew div {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+}
+#ui .foundersCrew div + div {
+  border-top: 1px solid #966b51;
+  margin-top: 0.55em;
+  padding-top: 0.55em;
+}
+#ui .foundersCrew img {
+  width: 3.6em;
+  height: 4em;
+  object-fit: cover;
+  object-position: top;
+  background: #352533;
+}
+#ui .founders button:disabled {
+  opacity: 0.62;
+  cursor: default;
+}
+@media (max-width: 780px) {
+  #ui .founders .spreadDesk { display: block }
+  #ui .founders header { flex-wrap: wrap }
+}

@@ -476,7 +476,7 @@ function pin(p: Pose) {
   }
   if (key === drawn) return
   drawn = key
-  const t = clamp(w / 1242, 0.8, 1.9) * lerp(0.95, 0.76, clamp((p.far - 30) / 60, 0, 1)), lens = h / 2 / Math.tan(MathUtils.degToRad(21))
+  const t = clamp(w / (sky!.closest('.one') ? 940 : 1242), 0.8, 1.9) * lerp(0.95, 0.76, clamp((p.far - 30) / 60, 0, 1)), lens = h / 2 / Math.tan(MathUtils.degToRad(21))
   sky!.style.setProperty('--t', t.toFixed(3))
   frame!.classList.toggle('whole', p.far > farthest(wide()) * 0.9)
   const spots = tags.map((tag) => {

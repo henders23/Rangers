@@ -164,9 +164,9 @@ export function release(g: Campaign) {
   m.rescues++
 }
 export const doors = [
-  ['Sickbay', 4, 30, 'Two stretchers. The oxygen line is on fire.'],
-  ['Forward bunks', 3, 15, 'Three engineers. One cutting torch between them.'],
-  ['Radio room', 2, 5, 'Two voices. They’ve stopped asking how long.'],
+  ['Sickbay', 4, 30],
+  ['Forward bunks', 3, 15],
+  ['Radio room', 2, 5],
 ] as const
 export const boats = [
   ['Clinic launch', 'An extra dressing on future sorties.'],

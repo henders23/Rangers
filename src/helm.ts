@@ -12,7 +12,7 @@ let moved = false, gliding = 0
 let aim: { zoom: number; x: number; y: number; mx: number; my: number } | undefined
 
 // The chart's drawn for a page 1280 across. Everything on it grows with the window.
-const unit = () => frame.clientWidth / 1242
+const unit = () => frame.clientWidth / (frame.closest('.one') ? 940 : 1242)
 const furthest = () => Math.min(frame.clientHeight / high, frame.clientWidth / wide) / unit()
 const scale = () => zoom * unit()
 // Keep the edges at the edges, or the chart in the middle when there's room round it.

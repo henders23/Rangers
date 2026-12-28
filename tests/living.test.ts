@@ -5,11 +5,12 @@ import { act, endTurn, living, updateSight, canFinish } from '../src/tactics.ts'
 import { chain, planMove, threat } from '../src/manoeuvres.ts'
 import { readSlot, secondKey, secondWatch, writeSlot } from '../src/secondWatch.ts'
 import { intervene, pledge, standBy, grudge } from '../src/shipMemory.ts'
-import { fieldOrders, shipbook } from '../src/shipbook.ts'
+import { fieldOrders } from '../src/shipbook.ts'
 import { detail, record } from '../src/watch.ts'
 import { startRupture, tear } from '../src/rupture.ts'
 import { installField } from '../src/battlefield.ts'
 import { walk } from './coyotes.ts'
+import { view } from './look.ts'
 
 function deck(force: 'human' | 'veyri') {
   const g = newTale(3, 'Captain')
@@ -120,7 +121,7 @@ test('a friend can take a hit once, only in reach and with enough HP, and the bu
   assert.ok(!standBy(t))
   record(g,'tale-hull','Hulk',true,undefined,t)
   assert.ok(!m.pledge)
-  assert.match(shipbook(g,'quarters-1',String),/took a hit for/)
+  assert.match(view(g,{who:1,fold:'pals'}),/took a hit for/)
 })
 
 test('a broken promise costs trust until the pair helps each other', () => {
@@ -141,8 +142,7 @@ test('heavy battle damage leaves an inspectable patch after repairs', () => {
   battle.hp = 0
   comeHome(g,'tale-ambush',false,{battle})
   g.hull = 100
-  assert.match(shipbook(g,'quarters',String),/sb:plate-1/)
-  assert.match(shipbook(g,'plate-1',String),/60 hull/)
+  assert.match(view(g,{tab:'ship',part:'hull',fold:'hits'}),/60 hull[\s\S]*Munoz/)
 })
 
 function finished() {

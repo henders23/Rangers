@@ -1,15 +1,17 @@
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import test from 'node:test'
-import { aboard, start as ashore } from '../src/aboard.ts'
-import { asked, asking, briefs, hearOut, picturesOf, ringing, takeCall, wants } from '../src/briefs.ts'
+import { aboard } from '../src/aboard.ts'
+import { start as ashore } from '../src/home.ts'
+import { facts } from '../src/facts.ts'
+import { boards } from '../src/missions.ts'
+import { asked, briefs, picturesOf, ringing, takeCall } from '../src/briefs.ts'
 import { chapters, comics } from '../src/missions.ts'
 import { missionAt } from '../src/starmap.ts'
-import { newTale, sail, unread, validTale } from '../src/tale.ts'
-import { goal } from '../src/voyage.ts'
+import { jobs, newTale, sail, unread, validTale } from '../src/tale.ts'
 
 const btn = (act: string, label: string) => `<button data-act="${act}">${label}</button>`
-const tools = { btn, art: (name: string) => name, gear: '' }
+const tools = { btn, art: (name: string) => name }
 // Just back from a mission, with its comics read and nobody having rung yet.
 const back = (mission: number, heard = Object.keys(comics)) => {
   const g = newTale(5)
@@ -49,13 +51,13 @@ test('the next mission is given to you before you can go and find it', () => {
     assert.equal(asked(t), n + 1)
     assert.ok(ringing(t), 'nobody rang about ' + (n + 1))
     // Not even the map gets in first.
-    for (const tab of ['', 'map', 'planet'] as const) assert.ok(aboard(g, { ...ashore(), tab }, 0, tools).includes(briefs[n + 1].asks), n + ' ' + tab)
+    for (const tab of ['', 'map', 'ship'] as const) assert.ok(aboard(g, { ...ashore(), tab }, tools).includes(briefs[n + 1].asks), n + ' ' + tab)
     takeCall(t)
     assert.ok(!ringing(t))
-    hearOut(g)
-    const page = aboard(g, { ...ashore(), tab: 'planet', item: goal(t) }, 0, tools)
-    assert.ok(page.includes(briefs[n + 1].why) && page.includes('Asked by'))
-    assert.ok(aboard(g, { ...ashore(), call: true }, 0, tools).includes('t-brief:go'), 'you can hear it again')
+    const page = aboard(g, ashore(), tools)
+    assert.ok(page.includes(briefs[n + 1].job) && page.includes(chapters[n + 1].title) && page.includes('Get ready'))
+    assert.ok(aboard(g, { ...ashore(), open: 'log', sub: 'people' }, tools).includes('t-call'))
+    assert.ok(aboard(g, { ...ashore(), call: true }, tools).includes(briefs[n + 1].asks), 'you can hear it again')
     sail(g)
     assert.ok(t.mission === n + 1 && !ringing(t), 'nobody says it twice')
   }
@@ -68,25 +70,29 @@ test('the last mission’s story finishes before anybody rings about the next', 
   assert.ok(ringing(t))
 })
 
-test('the crew ask for their side jobs before you can go and find them', () => {
+test('side jobs wait on the board, and say plainly what they are', () => {
   for (let n = 1; n < 12; n++) {
     const g = back(n), t = g.tale!
-    assert.ok(!asking(g), 'the call comes first')
     takeCall(t)
-    const all = wants(g)
-    assert.equal(asking(g), n < 11, 'after Mission ' + n)
-    if (!all.length) continue
-    assert.ok(all.length <= 4 && all.every((j) => j.id !== 'tale-haul'))
-    for (const tab of ['', 'map', 'planet'] as const) {
-      const page = aboard(g, { ...ashore(), tab }, 0, tools)
-      for (const j of all) assert.ok(page.includes(j.ask) && page.includes('t-asks:' + j.id), j.id)
-      assert.doesNotMatch(page, /undefined|NaN/)
+    const work = jobs(g)
+    const page = aboard(g, { ...ashore(), open: 'jobs' }, tools)
+    if (!work.length) assert.ok(!page.includes('Side jobs'), 'no empty rows')
+    for (const j of work) {
+      assert.ok(page.includes('t-job:' + j.id) && !page.includes(facts[j.id]), 'folded until you want it')
+      const open = aboard(g, { ...ashore(), open: 'jobs', job: j.id }, tools)
+      assert.ok(open.includes(facts[j.id]) && open.includes('t-ready:' + j.id) && open.includes(j.enemies.length ? 'Ship fight' : 'Squad mission'), j.id)
     }
-    hearOut(g)
-    assert.ok(!asking(g))
-    assert.match(aboard(g, { ...ashore(), tab: 'map' }, 0, tools), /side mission/i)
-    assert.ok(aboard(g, { ...ashore(), asks: true }, 0, tools).includes(all[0].ask), 'you can ask them again')
-    t.done.push(all[0].id)
-    assert.ok(!aboard(g, { ...ashore(), asks: true }, 0, tools).includes('t-asks:' + all[0].id), 'not once it’s done')
   }
+  const every = Object.keys(boards).flatMap((n) => ['stayed', 'left'].flatMap((c) => boards[Number(n)](c)))
+  for (const id of ['tale-scrap', 'tale-toll', 'tale-notice', 'tale-ward', 'tale-haul', 'tale-courier', ...every]) assert.ok(facts[id]?.length > 30 && facts[id].length <= 150, id + ' needs a line in facts')
+})
+
+test('the listing, beacon and recording lead to a first introduction at Halfway', () => {
+  assert.deepEqual([1, 2, 3].map(n => briefs[n].who), ['Public contract board', 'Distress beacon', 'Commander Vance, recorded'])
+  for (const n of [1, 2, 3]) {
+    assert.doesNotMatch(JSON.stringify([briefs[n], picturesOf(briefs[n])]), /skarn/i)
+  }
+  assert.match(briefs[4].who, /^Skarn, Krell broker/)
+  assert.match(briefs[4].hail!, /Hask/)
+  assert.ok(picturesOf(briefs[4]).includes('face-skarn'))
 })

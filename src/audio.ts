@@ -1,3 +1,4 @@
+import { railDelay, splitAt } from './duel/weight.ts'
 import { hullEffects, shipCues, type Perspective } from './duel/sound.ts'
 import type { Event as ShotEvent } from './duel/combat.ts'
 import { isFoley, room, samples, type Foley } from './foley.ts'
@@ -317,6 +318,21 @@ if (typeof document !== 'undefined')
     else context.resume().then(score, () => {})
   })
 
+// Short, unpitched mechanical sweeps under the existing recordings.
+// Route through the effects bus so mute, volume and limiting still apply.
+function pressure(ctx: AudioContext, delay: number, from: number, to: number, seconds: number, level: number) {
+  const osc = ctx.createOscillator(), envelope = ctx.createGain()
+  const start = ctx.currentTime + delay, end = start + seconds
+  osc.frequency.setValueAtTime(from, start)
+  osc.frequency.exponentialRampToValueAtTime(to, end)
+  envelope.gain.setValueAtTime(0, start)
+  envelope.gain.linearRampToValueAtTime(level, start + (to > from ? seconds * 0.88 : 0.018))
+  envelope.gain.exponentialRampToValueAtTime(0.0001, end)
+  osc.connect(envelope).connect(effectBus)
+  osc.start(start)
+  osc.stop(end)
+}
+
 // Preserve space for the first transient of a salvo. Following rounds
 // within the same burst add texture without summing several full peaks.
 let lastStrike = -Infinity
@@ -327,6 +343,13 @@ export function ordnance(event: ShotEvent, view: Perspective = 'kestrel') {
   const overlap = strike && now - lastStrike < 0.14
   if (strike) lastStrike = now
   const gain = overlap ? 0.46 : 0.8
+  if (view === 'kestrel' && event.shot.friend === undefined) {
+    if (event.text === 'Destroyed') pressure(context, splitAt, 103, 28, 2.1, 0.32)
+    else if (event.type === 'shot' && event.shot.slot === 0) {
+      pressure(context, 0, 145, 1250, railDelay, 0.042)
+      pressure(context, railDelay, 120, 36, 0.9, 0.21)
+    } else if (strike) pressure(context, 0, 95, 32, event.shot.slot === 2 ? 1.4 : 0.85, gain * (event.shot.enemy ? 0.34 : 0.19))
+  }
   for (const cue of shipCues(event, view)) play(cue.name, { ...cue, gain: cue.gain * gain })
 }
 

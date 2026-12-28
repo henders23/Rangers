@@ -6,6 +6,7 @@ import { faction, habits, moves, type Faction } from '../src/factions.ts'
 import { hit, outcome, projectBattery, step, type Battle } from '../src/battle.ts'
 import { begin, foeOf, kestrel, send, waiting } from '../src/wing.ts'
 import { foesPage } from '../src/foes.ts'
+import { extraOrders } from '../src/shipbook.ts'
 import { reportPage, shipReport, validReport } from '../src/report.ts'
 import { friends } from '../src/missions.ts'
 import { onClock } from '../src/duel/combat.ts'
@@ -28,7 +29,7 @@ test('ship fights ask for different things, and say what', () => {
     assert.equal(b.aim?.kind, p.kind, id)
     assert.equal(outcome(b), '', id)
     assert.ok(goal(b, onClock) && advice(b) && status(b, onClock)!.text, id)
-    const html = foesPage(b, 'x', 'y', () => '')
+    const html = foesPage(b, 'x', 'y', String)
     assert.doesNotMatch(html, /undefined|NaN|\[object/, id)
     assert.ok(html.includes(goal(b, onClock)), id)
     assert.equal((html.match(/The one we want/g) ?? []).length > 0, p.kind === 'kill' || p.kind === 'take', id)
@@ -200,4 +201,36 @@ test('the test diary counts what happened, and keeps it to itself', () => {
     kept.set(key, bad)
     assert.deepEqual(read(store).tries, blank().tries)
   }
+})
+test('one page before a fight lets you send your ships, and opens the card for whoever they’re sent at', () => {
+  const b = battle('water'), page = (at?: { picked: number; open?: number }) => foesPage(b, 'x', 'y', String, at)
+  assert.ok(b.deploying && b.wing.length)
+  for (const act of ['b-ready', 'retreat', 'd-ship:-1', 'd-ship:0', 'd-foe:0', 'd-foe:1', 'd-foe:2', 'b-foe:0']) assert.ok(page().includes(`data-act="${act}"`), act)
+  // One card open at a time.
+  for (const open of [undefined, 0, 1, 2]) assert.equal(page({ picked: 0, open }).match(/Heavy salvo/g)?.length, 1)
+  // One against one, there’s nobody to choose.
+  b.enemies.length = 1
+  b.wing = []
+  b.index = 0
+  b.queue = [0]
+  b.aim = undefined
+  assert.doesNotMatch(page(), /d-(ship|foe):/)
+})
+test('special orders stay folded, and say what they do when they’re opened', () => {
+  const b = battle('water')
+  assert.doesNotMatch(extraOrders(b, false), /cap:(boost|patch|veil)/)
+  assert.match(extraOrders(b, true), /cap:boost.*Costs 10 hull/)
+  b.watchPlan!.charges = 0
+  assert.match(extraOrders(b, true), /No special orders left/)
+  assert.doesNotMatch(extraOrders(b, true), /cap:boost/)
+})
+
+test('every friend in a ship fight says who she is and why she came', () => {
+  for (const [id, side] of Object.entries(friends)) for (const f of side) {
+    assert.match(f.why, /^[A-Z].+\.$/, id + ' · ' + f.name)
+    assert.ok(f.why.length <= 64, id + ' · ' + f.name + ' fits on her card')
+  }
+  const g = game(6), b = fight(g, 'tale-black'), html = foesPage(b, '', '', (n) => n)
+  assert.equal(b.wing.length, 3)
+  for (const a of b.wing) assert.ok(html.includes(a.why), a.name)
 })

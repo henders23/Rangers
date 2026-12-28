@@ -1,4 +1,4 @@
-import { maxHull, upgrades, type Campaign, type Upgrade } from './campaign.ts'
+import { maxHull, restoreHull, upgrades, type Campaign, type Upgrade } from './campaign.ts'
 import { equip, equipment, kit } from './roster.ts'
 import { courier } from './crane.ts'
 import { fitShip, jobs, refit, sideJob, type Tale } from './tale.ts'
@@ -59,7 +59,7 @@ export function mend(g: Campaign) {
   const price = mendPrice(g.tale!)
   if (!price) return 0
   const n = Math.min(maxHull(g) - g.hull, Math.floor(g.credits / price))
-  g.hull += n
+  restoreHull(g, n)
   g.credits -= n * price
   return n
 }

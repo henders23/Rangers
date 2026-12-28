@@ -17,14 +17,14 @@ const kept: Record<string, [name: string, shape: Shape, line: string]> = {
   'tale-safe': ['A Krell coin', 'coin', 'It’s holding the galley door open. It’s the only thing that can.'],
   'tale-claim': ['The third share', 'crate', 'Still wrapped. Nobody’s come for it, and nobody’s opened it.'],
   'tale-vow': ['A Krell shoulder plate', 'metal', 'Hask put it there. It faces the wall. Leave it.'],
-  'tale-ring': ['A strip of hand wrap', 'cloth', 'Ossa says it’s hers. The champion says it’s his.'],
+  'tale-ring': ['A strip of hand wrap', 'cloth', 'Ossa left this in the ring. The champion still wants it back.'],
   'tale-hush': ['A dead relay valve', 'tape', 'AX-4 dusts it on Tuesdays. Nobody’s asked.'],
   'tale-water': ['A tap', 'metal', 'The first one they turned back on. The children sent it.'],
   'tale-kit': ['An empty cold box', 'crate', 'Teller washed it out. There’s nothing in it now, and that’s the point.'],
   'tale-brig': ['Cobb’s handcuffs', 'metal', 'He arrested the kettle with them. We’ve lost the key.'],
   'tale-fine': ['A parking ticket', 'paper', 'A copy. Dovi’s got the real one in a frame.'],
   'tale-forty': ['A receipt', 'paper', 'Forty credits, paid in full. Moth’s had it laminated.'],
-  'tale-chapel': ['A candle end', 'bone', 'Psalm lights it if we’re late back. It’s getting short.'],
+  'tale-chapel': ['A candle end', 'bone', 'Psalm lit it for the last service. A little wax remains.'],
   'tale-loader': ['A label, “87”', 'paper', 'Mule peeled it off and handed it to Tally. Tally handed it to the shelf.'],
   'tale-stock': ['A crate lid', 'crate', 'Black wood. Dutch uses it as a chopping board.'],
   'tale-repo': ['A returns slip', 'paper', 'Reason for return, “not for resale”. Signed by everybody.'],
@@ -101,14 +101,8 @@ const shapes: Record<Shape, string> = {
   bone: '<path d="M10 41Q8 18 32 4q8 18-8 37z" fill="#e6d9b8"/><path d="M15 33l10 3M17 25l10 3" stroke-width="2"/>',
 }
 const drawing = (shape: Shape) => `<svg viewBox="0 0 44 44" aria-hidden="true"><g stroke="#0c0907" stroke-width="3" stroke-linejoin="round">${shapes[shape]}</g></svg>`
-// Along the bottom of the mess, newest last. It fills up.
-export function shelf(g: Campaign) {
-  const all = trophies(g), marks = g.tale?.watch?.marks ?? []
-  if (!all.length && !marks.length) return ''
-  return `<button type="button" class="shelf" data-act="sb:shelf" aria-label="The shelf. ${all.length} kept, ${marks.length} marks on the table">${all.slice(-9).map((x) => drawing(x.shape)).join('')}<b>${all.length ? 'The shelf' : 'The table'}</b></button>`
-}
 export function shelfPage(g: Campaign, title: (job: string) => string) {
   const all = trophies(g), marks = g.tale?.watch?.marks ?? []
-  return `<div class="keptpage"><section aria-label="On the shelf"><h3>On the shelf</h3>${all.length ? '<ul>' + [...all].reverse().map((x) => `<li>${drawing(x.shape)}<p><b>${x.name}</b> ${x.line}</p></li>`).join('') + '</ul>' : '<p>Nothing yet. Side jobs usually end with somebody bringing something home.</p>'}</section>
-    <section class="table" aria-label="Scratched into the table"><h3>Scratched into the table</h3>${marks.length ? '<ul>' + [...marks].reverse().map((x) => `<li><i>${x.mission}</i><p><b>${title(x.job)}</b> ${told(x)}</p></li>`).join('') + '</ul>' : '<p>Clean, for now.</p>'}</section></div>`
+  return `<b>On the shelf in the mess</b>${all.length ? '<ul class="o-kept">' + [...all].reverse().map((x) => `<li>${drawing(x.shape)}<p><b>${x.name}.</b> ${x.line}</p></li>`).join('') + '</ul>' : '<p>Nothing yet. Most side jobs end with somebody bringing something home.</p>'}${
+    marks.length ? '<b>Scratched into the table</b>' + [...marks].reverse().map((x) => `<p><b>${title(x.job)}.</b> ${told(x)}</p>`).join('') : ''}`
 }

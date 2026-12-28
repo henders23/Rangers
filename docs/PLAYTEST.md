@@ -123,11 +123,11 @@ Give this to somebody who hasn't played.
 
 ### Below decks
 
-1. Open Ship plan, then Mess and bunks. See whether you can tell at a glance who’s where.
-2. Click somebody with a red mark. You should get their conversation, then come back to the same picture.
-3. Click somebody without one, and somebody in a bunk. Note whether the exchange is worth the click.
-4. Come back with the hull under 60, then have it mended. The hole should go.
-5. Lose somebody to the brig. Their bunk should be empty, with their things still on the shelf.
+1. Open Ship, then Decks, then Look round the ship. See whether you can find every room, and get back.
+2. Open somebody’s portrait, then Trusts. See whether you can tell who they get on with and what that does.
+3. Have one friend cover another, then send them both on a job. The team page should say so.
+4. Come back with the hull under 60 and look at the mess. Have it mended. The damage should go, and stay listed under Hull, Old damage.
+5. Lose somebody to the brig. You should see both ways of getting them back, and what each costs, in one click.
 6. From there, find the next mission without help.
 
 ### The last room
@@ -238,7 +238,7 @@ Give this to somebody who hasn't played.
 5. Point at a tile in the open, then one in cover. Did the number change where you went?
 6. Kill the ★ first in one fight and last in another. Did it feel different?
 7. Let somebody go down. Was the pause too long?
-8. After a side job, open the mess and look at the shelf.
+8. After a side job, open Log, then Kept aboard.
 
 ## Orders, flanking and how they work
 
@@ -259,7 +259,7 @@ Give this to somebody who hasn't played.
 ## Who runs the ship
 
 1. Win the first ship fight. Was it clear who’d learned something, and what each choice does?
-2. Leave one unpicked. Could you find it again from the ship plan?
+2. Leave one unpicked. Could you find it again behind their portrait?
 3. `/?fight=tale-siege` starts with the first of every two learned. In the fight, did you notice any of them working?
 4. Take “Lined up” for Sira. Did dodging, then firing the railgun, feel worth doing?
 5. On Coyote, try the blockade and the convoy with your own choices. Say if any choice was obvious, or never did anything.

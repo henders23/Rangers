@@ -75,8 +75,12 @@ function held(id: string, t: Tale) {
 // Who still has something to say, in the order they'll say it. If it's about a job, it goes when the job's done.
 export function waiting(t: Tale) {
   const { order, done }: { order: (string | number)[]; done: Record<string, string> } = talks[t.mission] ?? { order: ['supper', Hask, Teller, Grist], done: { [Grist]: 'tale-ward' } }
-  return order.map(String).filter((id) => !t.heard.some((h) => h.split('-')[0] === topic(id, t)) && !t.done.includes(done[id]) &&
-    (id === 'supper' || !held(id, t)))
+  return order.map(String).filter(id => {
+    if (t.lost.includes(Number(id)) || t.heard.some(h => h.split('-')[0] === topic(id, t))) return false
+    const recruited = Number(id) === Ossa || Number(id) === Psalm
+    if (recruited ? !t.done.includes(done[id]) || t.heard.includes('shore.' + done[id]) : t.done.includes(done[id])) return false
+    return id === 'supper' || !held(id, t)
+  })
 }
 export const talkers = [Hask, Teller, Grist, Sira, AX4, Dutch, Ossa, Psalm, Juno, Moth, Yale, Tally, Vohn]
 
@@ -94,7 +98,7 @@ export const lockers: Record<number, Locker> = {
     keep: ['A distress flimsy', 'Folded very small. It’s a receipt. Leave it.', 'There are two in there now. The second one says “thank you”. <b>+2 health and +1 move.</b>'],
   },
   [Hask]: {
-    past: 'Knelt at Palisade, and ran. Shoots for whoever’s behind the wall.',
+    past: 'Ran from Palisade. At Virilon Beta, Brack gave him his rifle back. Hask followed him west.',
     greeting: 'You may look. Please put things back where they were.',
     quips: {
       1: 'It is heavy. So was the last one, and I was glad of it.', 2: 'It has told me where to aim. I have told it to be quiet.',
@@ -116,7 +120,7 @@ export const lockers: Record<number, Locker> = {
       'It’s open now. There’s a list in the lid of everything he’d run out of. <b>+1 move, and one more field dressing for the party.</b>'],
   },
   [Grist]: {
-    past: 'A medic’s mind, bolted into a siege frame when they ran short of gunners. Still counts the wounded.',
+    past: 'Saved Hask at Virilon Beta. They put its medic’s mind in a siege frame. Hask brought it home.',
     greeting: 'Hello, Captain. Are you hurt? You can just visit. That is allowed.',
     quips: {
       1: 'Thank you. I have painted a small cross on it.', 2: 'It counts targets. I have asked if it can count patients.',
@@ -137,7 +141,7 @@ export const lockers: Record<number, Locker> = {
     keep: ['A tin of pins', 'There’s one for every mine she’s cleared. It rattles when she laughs.', 'It’s full. The last pin’s from the first mine she ever laid. <b>+1 health, and one more grenade.</b>'],
   },
   [Moth]: {
-    past: 'Raider. You took him alive, and he’s still working out why. Number thirty-two.',
+    past: 'Raider. You took him alive, and he’s still working out why. Took the ninth bunk.',
     greeting: 'Is this one mine? It’s got a door and everything.',
     quips: {
       1: 'Wait—actual fresh plate? Nobody’s bled in it yet?', 2: 'Optic says I’ve been pulling low-left for four years. Rude.',

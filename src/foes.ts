@@ -1,9 +1,14 @@
+import { counters, interval } from './duel/doctrine.ts'
 import { harmOf } from './watch.ts'
 import { knackNames } from './hands.ts'
 import { arsenal, onClock } from './duel/combat.ts'
-import { block, pierces, strength, volleyTime, heavyTime, type Battle, type Vessel } from './battle.ts'
+import { block, pierces, strength, volleyTime, heavyTime, type Battle } from './battle.ts'
 import { faction, habits, moves } from './factions.ts'
-import { advice, goal, wanted } from './aims.ts'
+import { advice, goal } from './aims.ts'
+import { lineUp, orders } from './lineup.ts'
+import { press, row, shell, type Art } from './home.ts'
+import { portrait } from './pages.ts'
+import { kestrel } from './wing.ts'
 
 // Who's out there, before anybody fires. Everything on the card is worked out from the ship you're
 // about to fight, so it can't say one thing and do another.
@@ -28,27 +33,32 @@ const about: Record<string, [kind: string, who: string]> = {
 export type Gun = { name: string; does: string }
 export function guns(b: Battle, i: number): Gun[] {
   const e = b.enemies[i], secs = (n: number) => Math.round(onClock((b.paired ? 0.88 : 1) * n))
-  const main = arsenal[i % 2 ? 1 : 0].name
+  const main = e.plan?.role === 'Carrier' ? 'Fighters' : arsenal[i % 2 ? 1 : 0].name
+  const timing = (heavy: boolean) => interval(e.plan, e.hp/e.max, true, heavy)
+  if (b.firstFlight) return [{ name: main, does: 'First shot in ' + Math.ceil(onClock(e.load)) + ' seconds. Hit the reactor to slow it down.' }]
   // Only the ship Kestrel 9's fighting has time for anything clever.
   const tricks = b.watchPlan && b.watchPlan.mode !== 'Story' && !b.flee ? moves[faction(e)] : [], harm = b.watchPlan ? harmOf(b.watchPlan) : 5
   return [
-    { name: main, does: strength(b, e, false) * block + ' damage, about every ' + secs(volleyTime * (e.model === 'raider' ? 0.8 : 1)) + ' seconds' },
-    { name: 'Heavy salvo', does: strength(b, e, true) * block + ' damage' + (pierces(b, e) ? ', straight through shields' : '') + '. Takes ' + secs(heavyTime + (b.knacks.includes('slow') ? 2 : 0)) + ' seconds to load. Dodge it' },
+    { name: main, does: strength(b, e, false) * block + ' damage, about every ' + secs(timing(false) * volleyTime * (e.model === 'raider' ? 0.8 : 1)) + ' seconds' },
+    { name: e.plan?.role === 'Carrier' ? 'Heavy salvo · Bombers' : 'Heavy salvo', does: strength(b, e, true) * block + ' damage' + (pierces(b, e) ? ', straight through shields' : '') + '. Takes ' + secs(timing(true) * (heavyTime + (b.knacks.includes('slow') ? 2 : 0))) + ' seconds to load. Dodge it' },
     ...tricks.map((m) => { const does = m.text(harm); return { name: m.name, does: does[0].toUpperCase() + does.slice(1) } }),
   ]
 }
 const safe = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
-const card = (b: Battle, e: Vessel, i: number) => {
-  const [kind, who] = about[e.look ?? e.model] ?? ['Unknown', 'Nobody’s got a picture of one.']
-  return `<article class="sheeted foe${wanted(b, i) ? ' wanted' : ''}"><div class="plate"><span data-ship="${e.look ?? e.model}"></span></div><h2>${safe(e.name)}</h2><small>${kind}${wanted(b, i) ? ' · <b class="want">The one we want</b>' : ''}</small><p>${who}</p>
-    <dl><div><dt>Hull</dt><dd>${b.flee ? '?' : e.hp * block}</dd></div><div><dt>Shields</dt><dd>${e.shield || 'None'}</dd></div></dl>
-    <ul>${guns(b, i).map((g) => `<li><b>${g.name}</b>${g.does}</li>`).join('')}</ul>${b.watchPlan ? `<p class="habit">${habits[faction(e)]}.</p>` : ''}</article>`
-}
-export function foesPage(b: Battle, title: string, place: string, btn: (action: string, label: string, cls?: string) => string) {
-  const mine = b.wing.map((a) => a.name)
-  const orders = goal(b, onClock), how = advice(b), g = b.aim?.kind === 'guard' ? b.aim : undefined
-  return `<main class="aboard foes"><header class="opener"><h1>What’s out there</h1><p>${safe(title)}${place ? ' · ' + safe(place) : ''}</p></header>
-    <section class="sheeted sums"><span class="aim">${safe(orders)}</span><span>Kestrel 9 · hull <b>${b.hp * block} of ${b.full * block}</b> · shields <b>${b.shield}</b></span>${mine.length ? `<span>With you <b>${mine.map(safe).join(', ')}</b></span>` : ''}${b.knacks.length ? `<span>Your crew know <b>${knackNames(b.knacks).join(', ')}</b></span>` : ''}${g ? `<span>${safe(g.name)} · hull <b>${g.hp * block}</b></span>` : ''}${how ? `<p>${safe(how)}</p>` : ''}</section>
-    <section class="cards n${b.enemies.length}">${b.enemies.map((e, i) => card(b, e, i)).join('')}</section>
-    <div class="answers">${btn('retreat', 'Withdraw', 'plain')}${btn('b-ready', b.deploying ? 'Who fights who' : 'To the guns', 'go')}</div></main>`
+// Who's out there and who's taking them on, all on one page.
+export function foesPage(b: Battle, title: string, place: string, art: Art, { picked, open }: { picked: number; open?: number } = { picked: kestrel }) {
+  const how = advice(b), guard = b.aim?.kind === 'guard' ? b.aim : undefined, shown = open ?? b.index
+  const several = b.enemies.length > 1
+  const stage = `<header class="o-top"><b>${safe(title)}${place ? ' · ' + safe(place) : ''}</b></header>
+    <div class="o-aim"><h1>${safe(goal(b, onClock))}</h1>${how ? `<p>${safe(how)}</p>` : ''}${guard ? `<p>${safe(guard.name)} has ${guard.hp * block} hull.</p>` : ''}</div>
+    ${lineUp(b, picked)}
+    <footer>${press('b-ready', 'To the guns', 'o-do big')}${press('retreat', 'Withdraw', 'o-line')}${several ? `<img src="${art(portrait(0)!)}" alt=""><p>“${safe(orders(b))}”</p>` : ''}</footer>`
+  const rows = b.enemies.map((e, i) => {
+    const [kind, who] = about[e.look ?? e.model] ?? ['Unknown', 'Nobody’s got a picture of one.']
+    return row('b-foe:' + i, safe(e.name), `Hull ${b.flee ? '?' : e.hp * block}`, shown === i, `<p>${kind}. ${e.shield ? e.shield + ' shields' : 'No shields'}. ${who}</p>
+      ${e.plan ? `<p><b>${e.plan.role}</b> · ${counters[e.plan.role]}</p>` : ''}
+      <ul>${guns(b, i).map((g) => `<li><b>${g.name}</b>${g.does}</li>`).join('')}</ul>${b.watchPlan ? `<p>${habits[faction(e)]}.</p>` : ''}`)
+  }).join('')
+  return shell('foes', stage, `<header class="o-purse"><b>Hull ${b.hp * block} of ${b.full * block}</b><span>${b.shield ? 'Shields ' + b.shield : 'No shields'}</span></header>${rows}${
+    b.knacks.length ? row('b-foe:-1', 'Our crew’s skills', String(b.knacks.length), shown === -1, `<p>${knackNames(b.knacks).join('. ')}.</p>`) : ''}`)
 }

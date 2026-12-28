@@ -3,6 +3,9 @@
 body.coyotes #ui .lean {
   --ink: #0d0d12;
   --cream: #f6e9ca;
+  --yellow: #ffca56;
+  --hot: #f26437;
+  --type: Anton, Impact, sans-serif;
 }
 body.coyotes:has(.lean) #sky:after {
   background: #0d0d12;
@@ -14,130 +17,157 @@ body.coyotes:has(.lean) #sky:after {
   transform: none;
 }
 
-/* Where you are, and how to look around. */
+/* What to do, and what comes after it. */
+.lean::after {
+  content: '';
+  position: absolute;
+  z-index: 800;
+  inset: 0;
+  border: 5px solid var(--cream);
+  pointer-events: none;
+}
 .lean .place {
   position: absolute;
   z-index: 3;
-  left: 18px;
-  top: 16px;
+  left: 26px;
+  top: 20px;
+  max-width: 560px;
   zoom: var(--swell);
-  padding: 5px 20px 7px 13px;
-  color: var(--ink);
-  background: var(--cream);
-  border: 3px solid var(--ink);
-  box-shadow: 4px 4px 0 var(--ink);
-  transform: rotate(-0.7deg);
+  color: var(--cream);
+  text-shadow: 0 1px 3px #000, 0 0 8px #000;
   pointer-events: none;
 }
 body.coyotes #ui .lean .place small {
   display: block;
   color: inherit;
-  font: 600 15px / 1.1 'Barlow Condensed', sans-serif;
-  letter-spacing: 0.2px;
+  font: 600 16px / 1.2 Barlow, sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
 }
 body.coyotes #ui .lean .place h3 {
-  margin: 0;
-  color: inherit;
-  font: italic 700 27px / 1.05 var(--slant);
-  text-transform: uppercase;
-  text-shadow: none;
+  margin: 2px 0 0;
+  color: var(--yellow);
+  font: 400 30px / 1.15 var(--type);
+  text-transform: none;
+  text-shadow: inherit;
 }
 .lean .deckTools {
   position: absolute;
   z-index: 4;
-  right: 18px;
+  right: 20px;
   bottom: calc(var(--strip) / var(--swell) + 12px);
   zoom: var(--swell);
   display: flex;
   gap: 8px;
-  align-items: stretch;
 }
-.lean .deckTools .cameraBar {
-  position: static;
-  display: flex;
-  gap: 8px;
-  height: auto;
-  transform: none;
-}
+.lean .deckTools .cameraBar,
 .lean .deckTools .cameraBar > div {
   position: static;
   display: flex;
   height: auto;
+  transform: none;
   background: none !important;
   border: 0;
+}
+.lean .deckTools .cameraBar {
+  gap: 8px;
 }
 body.coyotes #ui .lean .deckTools button {
   min-width: 36px;
   height: 36px;
+  margin: 0;
+  padding: 0 8px;
   color: var(--cream);
-  background: #1e1b16e8;
-  border: 2px solid #7d7260;
+  background: var(--ink);
+  border: 2px solid #f6e9ca80;
+  border-radius: 0;
   box-shadow: none;
 }
 body.coyotes #ui .lean .deckTools > button {
-  padding: 0 12px;
-  font: italic 700 17px var(--slant);
+  padding: 0 14px;
+  border-color: var(--cream);
+  font: 400 16px / 1 var(--type);
+  text-transform: none;
 }
 
-/* The one thing to do, and what's running out. */
+/* What's running out, and what's about to land on you. */
 .lean .clocks {
   zoom: var(--swell);
   left: auto;
-  right: 18px;
-  top: 16px;
+  right: 22px;
+  top: 20px;
   bottom: auto;
+  max-width: 400px;
   align-items: flex-end;
-  gap: 7px;
+  gap: 6px;
 }
-body.coyotes #ui .lean .clocks .goal {
-  margin: 0;
-  padding: 5px 15px 7px;
-  color: var(--ink);
-  background: #ffca56;
-  border: 3px solid var(--ink);
-  box-shadow: 4px 4px 0 var(--ink);
-  text-shadow: none;
-  font: italic 700 24px / 1.1 var(--slant);
-  text-transform: uppercase;
+.lean .clocks > [hidden] {
+  display: none !important;
 }
 body.coyotes:not(.contrast) #ui .fight.lean .waveReadout,
 body.coyotes #ui .fight.lean .waveReadout {
-  padding: 3px 11px 4px;
+  position: static;
+  max-width: none;
+  padding: 4px 11px 5px;
   color: var(--cream);
-  background: #1e1b16f2;
-  border: 2px solid var(--ink);
-  font: 600 16px / 1.25 'Barlow Condensed', sans-serif;
+  background: #0d0d12e6;
+  border: 0;
+  box-shadow: none;
+  text-align: left;
+  text-transform: none;
+  font: 600 16px / 1.25 Barlow, sans-serif;
 }
 body.coyotes:not(.contrast) #ui .fight.lean .waveReadout.mortar,
 body.coyotes:not(.contrast) #ui .fight.lean .waveReadout.gone {
-  color: #fff;
-  background: #c8401f;
+  color: var(--ink);
+  background: var(--hot);
 }
 body.coyotes #ui .lean .waveReadout.gone svg {
   color: inherit;
 }
+body.coyotes #ui .lean .clocks button {
+  width: auto;
+  height: auto;
+  min-height: 34px;
+  margin: 0;
+  padding: 5px 12px;
+  pointer-events: auto;
+  color: var(--cream);
+  background: var(--ink);
+  border: 2px solid var(--cream);
+  box-shadow: none;
+  font: 400 16px / 1.15 var(--type);
+  text-transform: none;
+}
+body.coyotes #ui .lean .clocks .more {
+  border-color: #f6e9ca80;
+}
+body.coyotes #ui .lean :is(.clocks, .deckTools) button:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--yellow);
+  border-color: var(--yellow);
+}
 
-/* The strip. */
+/* The strip: who you've got, what they can do, and the end of the turn. */
 .lean .crewbar {
   position: absolute;
-  z-index: 3;
+  z-index: 5;
   inset: auto 0 0;
   height: 152px;
   zoom: var(--swell);
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr) 128px;
-  gap: 14px;
-  padding: 12px 16px 13px;
-  background: radial-gradient(#0000 0 1px, #0003 1.2px) 0 0 / 4px 4px, linear-gradient(#3a352c, #221f1a);
-  border-top: 6px solid var(--cream);
-  box-shadow: 0 -3px 0 var(--ink), inset 0 3px 0 var(--ink);
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.25fr) 132px;
+  gap: 16px;
+  padding: 12px 20px 20px;
+  background: var(--ink);
+  border-top: 2px solid #f6e9ca73;
 }
 .lean .mates {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  gap: 9px;
+  gap: 8px;
 }
 body.coyotes #ui .lean .mate {
   position: relative;
@@ -147,31 +177,31 @@ body.coyotes #ui .lean .mate {
   margin: 0;
   padding: 0;
   overflow: hidden;
-  background: #16140f;
-  border: 3px solid var(--ink);
-  outline: 2px solid #7d7260;
+  background: #1b1a1f;
+  border: 2px solid #f6e9ca73;
+  border-radius: 0;
   box-shadow: none;
   text-align: left;
 }
 /* The whole head, from the crown to the chin, beside the name. */
 .lean .mate .mug {
   position: absolute;
-  inset: 0 0 17px;
+  inset: 0 0 15px;
   overflow: hidden;
   container-type: size;
 }
 .lean .mate img {
   --wide: calc(100cqh / var(--tall));
   position: absolute;
-  left: calc(66cqw - var(--wide) * var(--mid));
+  left: calc(60cqw - var(--wide) * var(--mid));
   top: calc(var(--wide) * var(--top) * -1);
   width: var(--wide);
   max-width: none;
   height: auto;
-  mask-image: linear-gradient(90deg, transparent, #000 16%, #000 86%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 16%);
 }
 .lean .mate:disabled img {
-  filter: saturate(0.45) brightness(0.9);
+  filter: saturate(0.45) brightness(0.6);
 }
 .lean .mate.out img {
   filter: grayscale(1) brightness(0.4);
@@ -181,21 +211,22 @@ body.coyotes #ui .lean .mate strong {
   left: 0;
   top: 0;
   max-width: 100%;
-  padding: 0 9px 2px 6px;
-  color: var(--ink);
-  background: var(--cream);
-  font: italic 700 19px / 1.15 var(--slant);
-  text-transform: uppercase;
+  padding: 1px 8px 3px 6px;
+  color: var(--cream);
+  background: var(--ink);
+  font: 400 16px / 1.15 var(--type);
+  letter-spacing: 0;
+  text-transform: none;
 }
 .lean .mate b {
   position: absolute;
-  left: 9px;
-  bottom: 24px;
+  left: 7px;
+  bottom: 21px;
   display: flex;
   align-items: center;
-  gap: 5px;
-  color: #ffca56;
-  font: italic 700 18px / 1 var(--slant);
+  gap: 4px;
+  color: var(--yellow);
+  font: 400 16px / 1 var(--type);
   text-shadow: 0 0 3px var(--ink), 0 0 3px var(--ink);
 }
 .lean .mate b svg {
@@ -203,183 +234,278 @@ body.coyotes #ui .lean .mate strong {
   height: 17px;
 }
 .lean .pip {
-  width: 12px;
-  height: 12px;
-  background: #ffca56;
+  width: 11px;
+  height: 11px;
+  background: var(--yellow);
   border: 2px solid var(--ink);
-  transform: rotate(45deg);
 }
 .lean .mate .life {
   position: absolute;
   inset: auto 0 0;
-  height: 17px;
+  height: 15px;
   display: grid;
   grid-template-columns: repeat(var(--of), minmax(0, 1fr));
   gap: 2px;
-  padding: 4px 7px;
+  padding: 4px 6px;
   background: var(--ink);
 }
 .lean .mate .life i {
-  background: #9fc36b;
+  background: #91b86b;
   transform: skew(-18deg);
 }
 .lean .mate.low .life i {
-  background: #ff6a45;
+  background: var(--hot);
 }
 body.coyotes #ui .lean .mate.selected {
-  outline: 4px solid #ffca56;
+  border-color: var(--yellow);
+  outline: 2px solid var(--yellow);
 }
 body.coyotes #ui .lean .mate.selected strong {
-  background: #ffca56;
+  color: var(--ink);
+  background: var(--yellow);
 }
 /* The hand isn't steady. */
 .lean .mate.shaken strong {
-  text-decoration: underline wavy #c8401f;
+  text-decoration: underline wavy var(--hot);
   text-underline-offset: 3px;
 }
 
 .lean .deeds {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 8px;
   min-width: 0;
 }
-.lean .deeds > button,
-.lean .wrapUp {
-  flex: 1.25 1 0;
-}
 .lean .moves {
   flex: 1 1 0;
   display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
+  gap: 8px;
+  min-height: 0;
 }
 .lean .wrapUp {
+  flex: 1.3 1 0;
   display: flex;
-  gap: 7px;
+  gap: 8px;
 }
-body.coyotes #ui .lean .crewbar :is(.deeds, .aimPanel) button,
-body.coyotes #ui .lean .crewbar > button {
+.lean .done {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+body.coyotes #ui .lean .crewbar :is(.deeds, .done) button {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
+  flex: 1 1 auto;
   width: auto;
   min-width: 0;
   min-height: 0;
   height: auto;
   margin: 0;
-  padding: 2px 9px;
-  color: var(--ink);
-  background: var(--cream);
-  border: 3px solid var(--ink);
+  padding: 2px 8px;
+  color: var(--cream);
+  background: var(--ink);
+  border: 2px solid var(--cream);
   border-radius: 0;
   box-shadow: none;
-  font: italic 700 19px / 1.05 var(--slant);
+  font: 400 16px / 1.1 var(--type);
   letter-spacing: 0;
-  text-transform: uppercase;
+  text-transform: none;
   white-space: nowrap;
 }
-body.coyotes #ui .lean .crewbar .moves button {
-  flex: 1 1 30%;
+body.coyotes #ui .lean .crewbar :is(.deeds, .done) button svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
 }
-body.coyotes #ui .lean .crewbar .moves:has(button:nth-child(4):last-child) button {
-  flex-basis: 45%;
+/* The orange one is what they came for. Yellow means it's finished, or it finishes the job. */
+body.coyotes #ui .lean .crewbar .deeds .primary {
+  flex: 1.5;
+  color: var(--ink);
+  background: var(--hot);
+  border-color: var(--hot);
+  font-size: 23px;
 }
-.lean .wrapUp button {
-  flex: 1;
+body.coyotes #ui .lean .crewbar :is(.wrapUp .primary, .lead [data-act='secure'], .done .primary) {
+  color: var(--ink);
+  background: var(--yellow);
+  border-color: var(--yellow);
 }
-body.coyotes #ui .lean .crewbar .deeds > .primary,
-body.coyotes #ui .lean .crewbar .wrapUp .primary {
-  font-size: 24px;
-  background: #f26437;
+body.coyotes #ui .lean .crewbar :is(.deeds, .done) button:disabled {
+  color: #a39c8b;
+  background: #26242a;
+  border-color: #26242a;
 }
-body.coyotes #ui .lean .crewbar .wrapUp .primary {
-  background: #ffca56;
+/* Not a button at the moment, so it doesn't look like one. */
+body.coyotes #ui .lean .crewbar .deeds .lead .primary:disabled {
+  color: #cfc4a9;
+  background: none;
+  border-color: #f6e9ca40;
+  font: 600 17px / 1.2 Barlow, sans-serif;
+  opacity: 1;
 }
-body.coyotes #ui .lean .crewbar button:disabled:not(.mate) {
-  color: #a39a86;
-  background: #37332b;
+.lean .deeds .moves:empty {
+  display: none;
 }
-body.coyotes #ui .lean .crewbar button:not(:disabled, .mate):hover {
-  background: #fff !important;
+body.coyotes #ui .lean .crewbar :is(.deeds, .done) button:not(:disabled):hover,
+body.coyotes #ui .lean .crewbar .moves .open {
   color: var(--ink) !important;
+  background: var(--yellow) !important;
+  border-color: var(--yellow);
 }
 body.coyotes #ui .lean .crewbar .danger:not(:disabled) {
   color: #fff;
   background: #a92c18;
+  border-color: #a92c18;
 }
-body.coyotes #ui .lean .crewbar > button {
+body.coyotes #ui .lean .crewbar .done [data-act='end'] {
+  flex: 3;
   flex-direction: column;
   gap: 4px;
-  font-size: 25px;
-  white-space: normal;
+  font-size: 23px;
 }
-body.coyotes #ui .lean .crewbar > .primary {
-  background: #ffca56;
-}
-body.coyotes #ui .lean .crewbar > button small {
+body.coyotes #ui .lean .done small {
   margin: 0;
   color: inherit;
-  font: 600 15px / 1 'Barlow Condensed', sans-serif;
+  font: 600 15px / 1 Barlow, sans-serif;
+  letter-spacing: 0;
   text-transform: none;
 }
+/* Whatever's special about them, or the job in hand, goes beside the trigger. */
+.lean .deeds .lead {
+  flex: 1.3 1 0;
+  display: flex;
+  gap: 8px;
+  min-height: 0;
+}
+.lean .deeds .lead:empty {
+  display: none;
+}
+body.coyotes #ui .lean .crewbar .lead .ace {
+  flex: 1;
+  white-space: normal;
+}
+body.coyotes #ui .lean .crewbar .sights .primary::first-letter {
+  text-transform: uppercase;
+}
+/* A smaller window, or a lot to choose from: the words matter more than the pictures. */
+.lean .moves:has(> button:nth-of-type(6)) > button svg {
+  display: none !important;
+}
+@media (max-width: 1180px) {
+  body.coyotes #ui .lean .crewbar .moves > button {
+    padding: 2px 4px;
+    font-size: 14px;
+  }
+  .lean .moves > button svg {
+    display: none !important;
+  }
+}
+/* The orders that don't come up as often, each with what it does. */
+.lean .drawer {
+  position: absolute;
+  z-index: 5;
+  right: 0;
+  bottom: calc(100% + 24px);
+  display: grid;
+  width: 400px;
+  border: 3px solid var(--ink);
+  outline: 2px solid var(--cream);
+  background: var(--cream);
+}
+.lean .drawer[hidden] {
+  display: none;
+}
+body.coyotes #ui .lean .crewbar .drawer button {
+  display: block;
+  padding: 9px 14px 11px;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  text-align: left;
+  white-space: normal;
+}
+body.coyotes #ui .lean .crewbar .drawer button + button {
+  border-top: 2px solid var(--ink);
+}
+body.coyotes #ui .lean .crewbar .drawer button:disabled {
+  color: #6f675a;
+  background: none;
+}
+body.coyotes #ui .lean .drawer b {
+  display: block;
+  color: inherit;
+  font: 400 18px / 1.25 var(--type);
+}
+.lean .drawer span {
+  font: 500 16px / 1.3 Barlow, sans-serif;
+}
 
-/* Choosing where it goes. */
+/* Choosing where it goes, and whoever's in the way. */
 .lean .crewbar .aimPanel {
   flex: 1;
   display: grid;
-  grid-template-columns: 1fr auto;
-  align-content: space-between;
-  gap: 4px 10px;
-  padding: 0;
-  color: var(--cream);
-  background: none !important;
-  border: 0;
-}
-body.coyotes #ui .lean .aimPanel small {
-  color: #ffca56;
-  font: italic 700 22px / 1 var(--slant);
-  text-transform: uppercase;
-}
-body.coyotes #ui .lean .aimPanel :is(p, strong, .impact) {
-  grid-column: 1;
+  grid-template: repeat(auto-fit, minmax(0, 1fr)) / minmax(0, 1fr) 170px;
+  gap: 8px 14px;
+  min-height: 0;
   margin: 0;
   padding: 0;
-  border: 0;
-  color: inherit;
+  color: var(--cream);
+}
+body.coyotes #ui .fight.lean .crewbar .aimPanel {
+  padding: 0;
   background: none;
-  font: 600 17px / 1.15 'Barlow Condensed', sans-serif;
+  border: 0;
+  box-shadow: none;
 }
-body.coyotes #ui .lean .aimPanel .impact b {
-  margin-left: 8px;
-  color: #ffca56;
+.lean .aimPanel > div {
+  grid-row: 1 / span 2;
+  overflow: auto;
 }
-body.coyotes #ui .lean .aimPanel .impact.risk b {
-  color: #ff7a58;
+body.coyotes #ui .lean .aimPanel b {
+  color: var(--yellow);
+  font: 400 24px / 1.2 var(--type);
+}
+body.coyotes #ui .lean .aimPanel p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  margin: 4px 0 0;
+  color: inherit;
+  font: 600 17px / 1.3 Barlow, sans-serif;
+}
+.lean .aimPanel .risk {
+  color: #ff9c86;
 }
 body.coyotes #ui .lean .crewbar .aimPanel button {
   grid-column: 2;
-  min-width: 170px;
-  height: 42px;
+  font-size: 17px;
 }
 
 /* Somebody asking for something, or giving up. These stand on the strip. */
 .lean .deeds > :is(.aid, .surrender, .handsUp) {
   position: absolute;
-  bottom: calc(100% + 16px);
-  width: min(520px, 42%);
+  z-index: 4;
+  right: 0;
+  bottom: calc(100% + 68px);
+  width: 500px;
+  max-width: 100%;
   box-sizing: border-box;
   margin: 0;
-  padding: 9px 12px 11px;
-  color: var(--cream);
-  background: #221f1af7;
-  border: 3px solid var(--ink);
-  outline: 2px solid var(--cream);
-  font: 600 16px / 1.2 'Barlow Condensed', sans-serif;
+  padding: 11px 14px 13px;
+  color: var(--ink);
+  background: var(--cream);
+  border: 0;
+  border-left: 8px solid var(--hot);
+  font: 500 16px / 1.3 Barlow, sans-serif;
 }
 .lean .deeds > .handsUp {
   width: auto;
+}
+.lean .surrender > small {
+  display: none;
 }
 body.coyotes #ui .lean .surrender > div,
 .lean .aid {
@@ -391,27 +517,140 @@ body.coyotes #ui .lean .surrender > div,
   border: 0;
   background: none;
 }
+body.coyotes #ui .lean .surrender > div + div {
+  margin-top: 10px;
+}
 .lean .surrender em {
+  flex: 1 0 100%;
+  color: inherit;
+  font-style: normal;
+}
+.lean .surrender.several em {
   display: none;
 }
-.lean .aid p {
+body.coyotes #ui .lean .aid p {
   flex: 1 0 100%;
   margin: 0;
+  color: inherit;
+  font: 600 16px / 1.3 Barlow, sans-serif;
 }
 body.coyotes #ui .lean .surrender strong {
   margin-right: auto;
-  font: italic 700 20px var(--slant);
+  color: inherit;
+  font: 400 20px / 1.2 var(--type);
+  letter-spacing: 0;
+  text-transform: none;
+}
+body.coyotes #ui .lean .surrender strong::after {
+  content: ' surrenders';
+}
+body.coyotes #ui .lean .crewbar .surrender button {
+  flex: none;
+  height: 38px;
+  padding: 0 14px;
+}
+body.coyotes #ui .lean .crewbar :is(.surrender, .aid) button:not(.danger, :disabled) {
+  color: var(--ink);
+  background: #fffaf0;
+  border-color: var(--ink);
+}
+body.coyotes #ui .lean .crewbar :is(.surrender, .aid) button:disabled {
+  color: #6f675a;
+  background: #ddd0b0;
+  border-color: #ddd0b0;
 }
 body.coyotes #ui .lean .crewbar .aid button {
   flex: 1;
   flex-direction: column;
-  padding: 6px 9px;
+  gap: 3px;
+  padding: 7px 9px 9px;
   white-space: normal;
 }
 body.coyotes #ui .lean .aid button small {
   color: inherit;
-  font: 500 14px / 1.15 'Barlow Condensed', sans-serif;
+  font: 500 15px / 1.2 Barlow, sans-serif;
+  letter-spacing: 0;
   text-transform: none;
+}
+
+/* The mission, the way out and the way on: paper, the same as anywhere else you're asked something. */
+body.coyotes:not(.contrast) #ui .panel.paper,
+body.coyotes #ui .panel.paper {
+  width: min(560px, 90vw);
+  padding: 24px 28px 26px;
+  zoom: clamp(1, calc(100vh / 720px), 1.6);
+  color: #0d0d12;
+  background: #f6e9ca;
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+  text-align: left;
+  transform: none;
+}
+#ui .scrim:has(> .paper) {
+  inset: 0;
+  z-index: 850;
+  background: #0d0d12b8;
+}
+body.coyotes #ui .panel.paper::before,
+body.coyotes #ui .panel.paper::after,
+body.coyotes #ui .panel.paper .actions::before,
+body.coyotes #ui .panel.paper .actions::after {
+  display: none;
+}
+body.coyotes #ui .panel.paper h2 {
+  margin: 0 0 10px;
+  padding: 0;
+  color: inherit;
+  background: none;
+  border: 0;
+  text-shadow: none;
+  font: 400 32px / 1.15 Anton, Impact, sans-serif;
+  text-transform: none;
+}
+body.coyotes #ui .panel.paper :is(p, strong) {
+  color: inherit;
+  font: 500 17px / 1.4 Barlow, sans-serif;
+  text-transform: none;
+}
+body.coyotes #ui .panel.paper p {
+  margin: 0 0 10px;
+}
+body.coyotes #ui .panel.paper strong {
+  font-weight: 700;
+}
+body.coyotes #ui .panel.paper .actions {
+  display: flex;
+  justify-content: flex-start;
+  gap: 10px;
+  margin: 18px 0 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+body.coyotes #ui .panel.paper .actions button {
+  flex: none;
+  width: auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 6px 18px;
+  color: #0d0d12;
+  background: #fffaf0;
+  border: 2px solid #0d0d12;
+  border-radius: 0;
+  box-shadow: none;
+  font: 400 18px / 1.2 Anton, Impact, sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+}
+body.coyotes #ui .panel.paper .actions .primary {
+  order: -1;
+  background: #f26437;
+}
+body.coyotes #ui .panel.paper .actions button:hover {
+  color: #0d0d12;
+  background: #ffca56;
 }
 
 /* What just happened, and what standing over there would get you. */
@@ -420,16 +659,18 @@ body.coyotes #ui .fight.lean .ticker {
   position: absolute;
   z-index: 3;
   zoom: var(--swell);
-  inset: auto auto calc(152px + 12px) 18px;
+  inset: auto auto calc(152px + 12px) 20px;
   width: auto;
   max-width: 560px;
   height: auto;
   min-height: 0;
-  padding: 3px 12px 5px;
+  padding: 4px 12px 5px;
   color: var(--cream);
-  background: #1e1b16f2;
-  border: 2px solid var(--ink);
-  font: 600 17px / 1.25 'Barlow Condensed', sans-serif;
+  background: #0d0d12e6;
+  border: 0;
+  box-shadow: none;
+  font: 600 16px / 1.3 Barlow, sans-serif;
+  text-transform: none;
 }
 body.coyotes #ui .fight.lean .ticker:empty {
   display: none;
@@ -442,9 +683,9 @@ body.coyotes #ui .fight.lean .ticker .scout {
 
 /* Whoever's talking, under the place plate and clear of the deck. */
 body.coyotes #ui .tactical.lean > .radio {
-  left: 18px;
+  left: 22px;
   right: auto;
-  top: 92px;
+  top: 96px;
   bottom: auto;
   zoom: var(--swell);
   max-width: 300px;
@@ -463,7 +704,7 @@ body.coyotes #ui .actionBottom h3 {
   left: 26px;
   bottom: 26px;
   margin: 0;
-  font: italic 700 clamp(24px, 3.8vh, 44px) / 1.1 var(--slant);
+  font: 400 clamp(24px, 3.6vh, 42px) / 1.2 Anton, Impact, sans-serif;
 }
 body.coyotes #ui .actionBottom h3.mark {
   display: none;
@@ -539,114 +780,78 @@ body.coyotes #ui .lean .tile.marked span {
 .lean .heads {
   position: absolute;
   left: 50%;
-  bottom: calc(100% + 14px);
+  bottom: calc(100% + 12px);
   display: flex;
   gap: 6px;
   transform: translateX(-50%);
 }
 body.coyotes #ui .lean .crewbar .heads button {
-  height: 34px;
-  padding: 0 12px;
-  color: #fff;
-  background: #a92c18;
-  border: 3px solid var(--ink);
-  outline: 2px solid #0000;
-  font: italic 700 20px/1 var(--slant);
   width: auto;
   min-width: 0;
   min-height: 0;
+  height: 36px;
   margin: 0;
+  padding: 0 12px;
+  color: var(--cream);
+  background: #24110d;
+  border: 2px solid var(--hot);
   box-shadow: none;
+  font: 400 17px / 1 var(--type);
+  text-transform: none;
 }
 body.coyotes #ui .lean .crewbar .heads .current {
-  background: #f26437;
-  outline-color: var(--cream);
-}
-.lean .crewbar .deeds > .aid {
-  /* Clear of the camera buttons. */
-  bottom: calc(100% + clamp(66px, 9.5vh, 100px));
-}
-.lean .crewbar:has(.heads) .deeds > :is(.aid, .surrender, .handsUp) {
-  bottom: calc(100% + 62px);
+  color: var(--ink);
+  background: var(--yellow);
+  border-color: var(--yellow);
 }
 .lean .sights {
   flex: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 150px;
-  grid-template-rows: 1.5fr 1fr;
-  gap: 7px 12px;
+  grid-template: minmax(0, 1.6fr) minmax(0, 1fr) / minmax(0, 1fr) 170px;
+  gap: 8px 14px;
+  min-height: 0;
   color: var(--cream);
 }
 .lean .odds {
   grid-row: 1 / 3;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-rows: auto auto 1fr;
-  column-gap: 13px;
+  grid-template: auto auto 1fr / auto minmax(0, 1fr);
+  column-gap: 16px;
   align-items: center;
 }
 body.coyotes #ui .lean .odds b {
   grid-row: 1 / 3;
-  color: #ffca56;
-  font: italic 700 58px/0.9 var(--slant);
+  color: var(--yellow);
+  font: 400 48px / 1.1 var(--type);
 }
 body.coyotes #ui .lean .odds strong {
   overflow: hidden;
   color: inherit;
-  font: italic 700 25px/1.05 var(--slant);
+  font: 400 23px / 1.2 var(--type);
+  letter-spacing: 0;
   text-overflow: ellipsis;
-  text-transform: uppercase;
+  text-transform: none;
   white-space: nowrap;
 }
-.lean .odds span {
-  font: 600 17px/1.1 'Barlow Condensed', sans-serif;
+.lean .odds :is(span, em) {
+  font: 600 17px / 1.25 Barlow, sans-serif;
 }
 .lean .odds em {
   grid-column: 1 / 3;
   display: flex;
   flex-wrap: wrap;
-  gap: 3px 12px;
-  font: 600 17px/1.1 'Barlow Condensed', sans-serif;
+  gap: 2px 14px;
 }
 .lean .odds i {
-  color: #ff9a7c;
+  color: #ff9c86;
   font-style: normal;
 }
 .lean .odds i.good {
   color: #a9d67a;
 }
-body.coyotes #ui .lean .crewbar .sights > .primary {
-  font-size: 28px;
-  background: #f26437;
-}
-.lean .pick {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1.5fr;
-  gap: 5px;
-}
 body.coyotes #ui .lean .tile.special:not(.marked) span {
-  background: #1e1b16;
+  background: var(--ink);
   outline: 0;
-}
-/* Whatever's special about them goes beside the trigger, not on top of it. */
-.lean .deeds .lead {
-  flex: 0 0 52px;
-  display: flex;
-  gap: 7px;
-  min-height: 0;
-}
-.lean .deeds .lead:empty {
-  display: none;
-}
-.lean .deeds .lead > button {
-  flex: 1;
-}
-.lean .deeds .lead > button:first-child {
-  flex: 1.5;
-}
-body.coyotes #ui .lean .crewbar .lead .primary {
-  font-size: 28px;
-  background: #f26437;
 }
 /* What a shot at them is worth, while the mouse is on them. */
 .lean .shotCard {
@@ -657,9 +862,8 @@ body.coyotes #ui .lean .crewbar .lead .primary {
   gap: 9px;
   padding: 4px 11px 5px 9px;
   color: var(--cream);
-  background: #1e1b16;
-  border: 3px solid var(--cream);
-  outline: 3px solid var(--ink);
+  background: var(--ink);
+  border: 2px solid var(--cream);
   transform: translate(-50%, -100%);
   zoom: var(--swell);
   white-space: nowrap;
@@ -669,29 +873,17 @@ body.coyotes #ui .lean .crewbar .lead .primary {
   transform: translate(-50%, 12px);
 }
 .lean .shotCard b {
-  color: #ffca56;
-  font: italic 700 40px/1 var(--slant);
+  color: var(--yellow);
+  font: 400 34px/1.1 var(--type);
 }
 .lean .shotCard span {
-  font: italic 700 20px/1.05 var(--slant);
-  text-transform: uppercase;
+  font: 400 18px/1.15 var(--type);
 }
 .lean .shotCard small {
   display: block;
   color: inherit;
-  font: 600 16px/1.1 'Barlow Condensed', sans-serif;
+  font: 600 15px/1.2 Barlow, sans-serif;
   text-transform: none;
-}
-/* The job in hand goes beside the trigger too. */
-body.coyotes #ui .lean .crewbar .lead [data-act='secure'] {
-  font-size: 23px;
-  background: #ffca56;
-}
-body.coyotes #ui .lean .crewbar .moves .ace {
-  font-size: 15px;
-}
-.lean .moves .ace svg {
-  display: none;
 }
 /* Anywhere on them will do. Nobody should have to aim the mouse as well. */
 .lean .tile.foe::before {
@@ -733,7 +925,7 @@ body.coyotes #ui .lean .tile.foe span em {
 }
 body.coyotes #ui .lean .tile.foe.clear b {
   color: #ffe08a;
-  font-size: 17px;
+  font: 400 16px / 1 var(--type);
 }
 body.coyotes #ui .lean .tile.foe.blind b {
   color: inherit;
@@ -793,16 +985,6 @@ body.coyotes #ui .lean .tile.foe b svg {
 .lean .tile.swept:not(:hover, :focus-visible) {
   font-size: 0;
 }
-/* Some of them have long names for it. */
-body.coyotes #ui .lean .crewbar .lead .ace {
-  font-size: 18px;
-  line-height: 1;
-  white-space: normal;
-}
-.lean .crewbar .lead .ace svg {
-  display: none;
-}
-
 /* What it'd cost you to stand there. */
 .lean .shotCard.risk {
   border-color: #ff6a45;
@@ -821,8 +1003,6 @@ body.coyotes #ui .lean .crewbar .lead .ace {
 /* Who they've got their eye on. */
 .lean .shotCard.mind {
   padding: 1px 9px 2px;
-  border-width: 2px;
-  outline-width: 2px;
   transform: translate(-50%, 0);
 }
 .lean .shotCard .after {
@@ -851,7 +1031,7 @@ body.coyotes #ui .lean .tile.foe.shaken span em {
   background: var(--cream);
   border: 3px solid var(--ink);
   border-radius: 14px;
-  font: italic 700 19px/1.1 var(--slant);
+  font: italic 700 18px/1.2 'Comic Neue', 'Comic Sans MS', cursive;
   text-align: center;
   transform: translate(-50%, -100%);
   zoom: var(--swell);
@@ -911,16 +1091,15 @@ body.coyotes #ui .lean .tile.foe.shaken span em {
   object-fit: cover;
 }
 .moment strong {
-  font: italic 700 30px/1 var(--slant, var(--display));
+  font: 400 30px/1.15 Anton, Impact, sans-serif;
   color: #ffca56;
-  text-transform: uppercase;
 }
 .moment p {
   max-width: 700px;
   margin: 10px 0 0;
   color: #f3ead2;
   text-wrap: balance;
-  font: italic 700 40px/1.1 var(--slant, var(--display));
+  font: italic 700 38px/1.15 'Comic Neue', 'Comic Sans MS', cursive;
 }
 @keyframes moment {
   from {
@@ -950,4 +1129,68 @@ body.coyotes #ui .actionScreen.ordering .actionTop {
 }
 .actionScreen.ordering .heads {
   display: none;
+}
+body.coyotes #ui .actionScreen .actionBottom h3 {
+  font-family: Anton, Impact, sans-serif;
+  font-style: normal;
+  font-weight: 400;
+  text-shadow: none;
+  text-transform: none;
+}
+body.coyotes #ui .actionScreen .actionTop button {
+  min-height: 36px;
+  padding: 0 14px;
+  color: #f6e9ca;
+  background: #0d0d12;
+  border: 2px solid #f6e9ca;
+  box-shadow: none;
+  font: 400 16px / 1 Anton, Impact, sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* The squad drill. Brack talks you through it from the same place anybody else would. */
+body.coyotes #ui .tactical.lean > .coaching {
+  top: 82px;
+  z-index: 6;
+  align-items: flex-start;
+  max-width: 330px;
+}
+body.coyotes #ui .fight .coaching p {
+  font: 600 17px / 1.35 Barlow, sans-serif;
+}
+body.coyotes #ui .fight .coaching .nudge {
+  margin-top: 8px;
+  padding-top: 7px;
+  color: #a32c10;
+  border-top: 2px solid #0d0d1226;
+}
+.coaching kbd {
+  padding: 0 6px 1px;
+  border: 2px solid #0d0d12;
+  font: 600 0.92em / 1.2 Barlow, sans-serif;
+}
+#ui .lean :is(.crewbar, .deckTools) .coached {
+  outline: 4px solid var(--yellow) !important;
+  outline-offset: 2px;
+}
+#ui .paper.drillOver .portrait {
+  width: 84px;
+  height: 84px;
+}
+body.coyotes:not(.contrast) #ui .paper.drillOver .voice,
+body.coyotes #ui .paper.drillOver .voice {
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+#ui .paper.drillOver .voice small {
+  display: none;
+}
+/* One order on its own doesn't need the whole strip. */
+.lean .deeds > .lead:empty + .moves {
+  flex: none;
+  height: 58px;
 }

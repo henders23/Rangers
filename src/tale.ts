@@ -38,7 +38,15 @@ export type Late = '' | 'synths' | 'humans' | 'krell'
 export type Pods = '' | 'covered' | 'pushed'
 export type Heart = '' | 'ship' | 'line'
 export type News = { job: string; won: boolean; pay: number; wages: number; prisoners: number; hull: number; hurt: number[] }
+export type Founding = {
+  stage: number
+  scrap: number
+  care: '' | 'patients' | 'cargo'
+  contract: '' | 'escort' | 'charges' | 'depot'
+  failed: boolean
+}
 export type Tale = {
+  founding?: Founding
   // The last engagement can add several log panels before the next call.
   lastChanges?: string[]
   tracked?: string
@@ -63,7 +71,7 @@ export type Tale = {
   // Whether you went back for Rusk's crew, and what you paid to put the Harvester out.
   pods: Pods
   heart: Heart
-  // Whoever didn't come home from the last room.
+  // Everyone killed in action, including the last room.
   lost: number[]
   // Side jobs done. Each is done once.
   done: string[]
@@ -99,13 +107,82 @@ const shipped = [0, 1, 2, 3, 6, 10]
 const Brack = 0, Hask = 1, Teller = 2, Grist = 3, Sira = 4, Dutch = 6, Juno = 9, Moth = 10, Yale = 12, Tally = 13, Vohn = 14
 // Yale walks out of Halfway with you. Tally comes off the carrier. Vohn comes aboard after Anchor-Point.
 // Four more will fight for you if you do their job. Leave it on the wall and they stay at their posts.
-export function boarders({ mission, step, done, pact }: Pick<Tale, 'mission' | 'step' | 'done' | 'pact'>) {
+type Progress = Pick<Tale, 'mission' | 'step' | 'done' | 'pact' | 'founding'> & Partial<Pick<Tale, 'heard' | 'lost'>>
+function signed({ mission, step, done, pact, founding, heard }: Progress) {
+  if (founding) return shipped.slice(0, Math.max(2, founding.stage))
   const past = (m: number, steps: Step[]) => mission > m || (mission === m && steps.includes(step))
   // On loan to the Synths, until Mission 9.
   const away = pact === 'lent' && mission < 9
   return [...shipped.filter((i) => i !== Grist || !away), ...(past(4, ['breach', 'offer', 'home']) ? [Yale] : []), ...(past(5, ['offer', 'home']) ? [Tally] : []), ...(past(6, ['home']) ? [Vohn] : []),
-    ...Object.values(side).flatMap((j) => (j.joins !== undefined && done.includes(j.id) ? [j.joins] : []))]
+    ...Object.values(side).flatMap((j) => (j.joins !== undefined && done.includes(j.id) && !heard?.includes('shore.' + j.id) ? [j.joins] : []))]
 }
+export function boarders(t: Progress) {
+  return signed(t).filter(id => !t.lost?.includes(id))
+}
+
+// Bridge officers need no boarding locker. AX-4 stands watch before volunteering
+// for field work. Munoz has a named bridge portrait but no tactical profile.
+export function company(t: Tale) {
+  const stage = t.founding?.stage ?? 6
+  const ids = new Set(signed(t))
+  if (stage >= 1) ids.add(Sira)
+  if (stage >= 5) ids.add(Juno)
+  if (t.box || t.mission > 1) ids.add(5)
+  if (t.pact === 'lent') ids.add(Grist)
+  return [...ids].sort((a, b) => a - b)
+}
+export const complementOf = (t: Tale) => company(t).length + (t.founding?.stage === 0 ? 0 : 1) - t.lost.length
+
+const volunteers = [7, 8, 11] // Ossa, Psalm and Mule can be lost without breaking a later story scene.
+// Leave the recruit ashore until the captain pays for a berth. Old saves
+// without the marker retain the volunteers they already had.
+export const berthCost = 100
+export function berthOffer(t: Tale) {
+  const job = t.news?.job
+  if (!job || !t.news?.won || !t.heard.includes('shore.' + job) || t.heard.includes('declined.' + job)) return
+  return side[job]?.joins
+}
+export function resolveBerth(g: Campaign, answer: string) {
+  const t = g.tale!, id = berthOffer(t)
+  if (id === undefined || (answer !== 'hire' && answer !== 'pass')) return false
+  const job = t.news!.job, name = profiles[id].name
+  if (answer === 'hire') {
+    if (g.credits < berthCost) return false
+    g.credits -= berthCost
+    t.heard = t.heard.filter(s => s !== 'shore.' + job)
+    signOn(g)
+  } else read(t, 'declined.' + job)
+  const entry = answer === 'hire' ? name + ' signed on. Bunk and kit · ' + berthCost + ' CR.' : name + ' took passage to the next port.'
+  ink(g, answer === 'hire' ? 'who' + id : 'hand4', side[job].title, entry)
+  t.lastChanges = [...(t.lastChanges ?? []), entry]
+  g.log.unshift('Day ' + g.day + '  /  ' + entry)
+  return true
+}
+export function atRisk(t: Tale, job: string, id: number) {
+  if (id === Brack) return false
+  if (job === 'tale-stand') return true
+  return volunteers.includes(id) && (t.watch?.mode === 'Coyote' || (t.watch?.mode === 'Captain' && t.mission >= 7))
+}
+function casualties(g: Campaign, job: string, deck: Tactical, news: News) {
+  const t = g.tale!
+  const previous = t.lost.length
+  for (const u of deck.units) {
+    if (u.hostile || u.hp || !atRisk(t, job, u.id) || isOut(deck, u.id) || !boarders(t).includes(u.id)) continue
+    t.lost.push(u.id)
+    if (volunteers.includes(u.id)) g.roster.members[u.id].hired = false
+    if (!news.hurt.includes(u.id)) news.hurt.push(u.id)
+    const name = profiles[u.id].name
+    ink(g, 'list', 'In memory of ' + name, 'Day ' + g.day + ' · ' + name + ' fell on ' + jobById(job).title + '.')
+    g.log.unshift('Day ' + g.day + '  /  ' + name + ' was killed in action.')
+  }
+  if (t.lost.length === previous) return
+  const available = boarders(t)
+  const lineup = [...new Set([...g.roster.slots, t.fourth, ...(t.more ?? []), ...available])].filter(i => available.includes(i))
+  g.roster.slots = lineup.slice(0, 3)
+  t.fourth = lineup[3] ?? -1
+  if (t.more) t.more = lineup.slice(4, 4 + t.more.length)
+}
+
 // Anybody new gets a locker. They've all done this before, just not for you.
 export function signOn(g: Campaign) {
   const crew = shipped.map((i) => g.roster.members[i].xp).sort((a, b) => a - b), usual = crew[crew.length >> 1]
@@ -150,6 +227,11 @@ export function upgradeTale(t: Tale) {
   if (t.watch) upgradeHails(t.watch)
 }
 export function validTale(t: Tale) {
+  const f = t?.founding
+  if (f !== undefined && (!f || t.mission !== 1 || t.step !== 'table' ||
+    !count(f.stage) || f.stage > 6 || !count(f.scrap) || typeof f.failed !== 'boolean' ||
+    !['', 'patients', 'cargo'].includes(f.care) || (f.stage < 3 && f.care !== '') || (f.stage > 3 && !f.care) ||
+    !['', 'escort', 'charges', 'depot'].includes(f.contract) || (!!f.contract !== (f.stage >= 5)))) return false
   const settled = (m: number, choice: string) => (t.mission > m || (t.mission === m && (t.step === 'home' || (!!chapters[m].early && t.step === 'breach')))) === (choice !== '')
   return !!t && typeof t === 'object' && (!t.watch || validManifest(t.watch)) &&
     Object.hasOwn(chapters, t.mission) && (t.step !== 'offer' || t.mission === 1 || !!decisions[t.mission]) &&
@@ -161,10 +243,11 @@ export function validTale(t: Tale) {
     (t.tracked === undefined || typeof t.tracked === 'string' && Object.hasOwn(side,t.tracked)) &&
     (t.expired === undefined || strings(t.expired) && t.expired.every(id => Object.hasOwn(side,id))) &&
     strings(t.done) && strings(t.heard) && count(t.runs) &&
-    Array.isArray(t.lost) && t.lost.every((i) => i !== Brack && !!profiles[i]) && (!t.lost.length || t.heart === 'line') &&
+    Array.isArray(t.lost) && new Set(t.lost).size === t.lost.length &&
+    t.lost.every(i => i !== Brack && signed(t).includes(i) && (t.heart === 'line' || atRisk(t, '', i))) &&
     Array.isArray(t.keepsakes) && t.keepsakes.every((i) => !!profiles[i]) &&
-    (t.fourth === -1 || boarders(t).includes(t.fourth)) &&
-    (t.more === undefined || (Array.isArray(t.more) && t.more.length <= 2 && t.more.every((i) => boarders(t).includes(i)))) &&
+    (t.fourth === -1 || signed(t).includes(t.fourth)) &&
+    (t.more === undefined || (Array.isArray(t.more) && t.more.length <= 2 && t.more.every((i) => signed(t).includes(i)))) &&
     Object.hasOwn(worlds, t.at) && count(t.fuel) && t.fuel <= tank && count(t.met) &&
     (t.trip === undefined || (Array.isArray(t.trip) && t.trip.length > 1 && t.trip[0] === t.at && t.trip.every((id) => Object.hasOwn(worlds, id)))) &&
     validStop(t) && validReport(t.report) &&
@@ -324,7 +407,7 @@ export const read = (t: Tale, id: string) => void (t.heard.includes(id) || t.hea
 export const squadSize = (job: string) => deckPlan({ plan: decks[job] })?.squad ?? 4
 // Four go across, mostly. The Captain always does, whatever state he's in. Anyone in
 // the sickbay is covered by somebody who isn't.
-const fit = (g: Campaign, id: number) => id === Brack || (id !== g.tale?.watch?.prisoner && !recovery(g, id))
+const fit = (g: Campaign, id: number) => id === Brack || (!g.tale?.lost.includes(id) && id !== g.tale?.watch?.prisoner && !recovery(g, id))
 export function party(g: Campaign, job = '') {
   const size = squadSize(job), usual = [...g.roster.slots, g.tale!.fourth].filter((i) => i >= 0)
   const want = size > 4 ? [...new Set([...usual, ...(g.tale!.more ?? [])])].slice(0, size) : usual
@@ -788,9 +871,9 @@ export function comeHome(g: Campaign, id: string, won: boolean, from: { battle?:
       news.pay += 50
     }
     if (side[id]?.personal) t.keepsakes.push(side[id].who)
+    if (volunteers.includes(side[id]?.joins ?? -1)) read(t, 'shore.' + id)
     signOn(g)
-    // The door shut behind whoever was still standing.
-    if (id === 'tale-stand') t.lost = from.tactical?.units.filter((u) => !u.hostile && !u.hp && u.id !== Brack && !isOut(from.tactical, u.id)).map((u) => u.id) ?? []
+    if (from.tactical) casualties(g, id, from.tactical, news)
   } else {
     g.losses[id] = Math.min(3, (g.losses[id] ?? 0) + 1)
     if (onStory) g.hull = news.hull = Math.max(g.hull, t.watch?.mode === 'Coyote' ? 45 : 70)
@@ -824,6 +907,7 @@ export function decide(g: Campaign, box: string) {
   if (open) return void (Object.hasOwn(open.options, box) && settle(g, box))
   if (t.mission !== 1 || (box !== 'sold' && box !== 'opened')) return
   ink(g, 'after-' + box, offer[box].label, offer[box].detail)
+  ink(g, 'who5', 'A sentry for the airlock', 'We brought AX-4 off the flagship with the recorder. The sentry asked to guard our hatch for a berth.')
   t.box = box
   t.step = 'home'
   const cut = pay(g, offer[box].pay)

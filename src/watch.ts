@@ -1,3 +1,4 @@
+import { fixTime, muster } from './engineering.ts'
 import { faction, moves } from './factions.ts'
 import { validMarks, type Mark } from './shelf.ts'
 import { grudge, validHistory, type Patch, type Pledge } from './shipMemory.ts'
@@ -72,7 +73,7 @@ export function validManifest(m: Manifest) {
     modes.includes(m.mode) &&
     (m.inheritance === undefined || m.inheritance === 'ship' || m.inheritance === 'line') &&
     [m.seed, m.clashes, m.visits, m.rescues, m.rescued, m.assistance, m.casualties].every(int) &&
-    list(m.goods, 6) &&
+    list(m.goods, rigs.length) &&
     m.goods.includes(m.rig) &&
     list(m.upgrades, 4) &&
     list(m.boats, 3) &&
@@ -122,6 +123,7 @@ export function ink(g: Campaign, picture: string, title: string, text: string) {
   m.pages.push({ act: t.mission, picture, title, text })
 }
 export const parts = ['Weapons', 'Shields', 'Reactor', 'Bridge']
+// These indices are part of the save format. Append new rigs at the end.
 export const rigs = [
   ['Stock battery', 'Standard charge and two emergency orders.'],
   ['Needle rail', 'Double rail damage against the exposed system. Rail charges 30% slower.'],
@@ -129,6 +131,8 @@ export const rigs = [
   ['Salvage drones', 'Patch two hull blocks on every successful interrupt. One order per fight.'],
   ['Gravity boots', 'Squad ignores drift aim penalties. One extra tile of movement in zero gravity.'],
   ['Relay beacon', 'One free squad rally per mission. Everyone standing gains 1 AP.'],
+  ['Siege cannon', 'Replaces the railgun. Double hull damage, 80% longer to charge.'],
+  ['Breaker torpedo', 'Replaces missiles. Double hull damage through shields. One fewer round per fight.'],
 ]
 export function dispatchWatch(m: Manifest, mission: number, id: string, resolved = false) {
   const counter = m.rival.indexOf(Math.max(...m.rival))
@@ -153,6 +157,7 @@ export function dispatchWatch(m: Manifest, mission: number, id: string, resolved
     silent: 0,
     veil: m.rig === 2,
     saves: 0,
+    ack: '' as '' | 'vent' | 'divert',
     report: '',
     signal: 0,
     help: m.favour || m.assistance > 0,
@@ -176,11 +181,12 @@ export function threatText(b: Battle) {
     ? 'Armoured · ' + hot.join(', ') + ' · switch aim or wait ' + Math.ceil(w.cool * 2) + 's'
     : w.rival
       ? 'Adjuster · reinforced ' + parts[w.armour]
-      : 'Split fire to avoid armour'
+      : ''
 }
 export const armoured = (w: Watch, i: number) =>
   w.mode !== 'Story' && w.heat[i] >= (w.armour === i ? (w.mode === 'Coyote' ? 2 : 3) : w.mode === 'Coyote' ? 3 : 4)
-function report(w: Watch, text: string) {
+function report(w: Watch, text: string, ack: Watch['ack'] = '') {
+  w.ack = ack
   w.report = text
   w.signal = 2
 }
@@ -245,6 +251,20 @@ export function bridgeTick(b: Battle, dt: number) {
   w.pulse++
 }
 export const effect = (b: Battle) => pattern(b).text(harmOf(b.watchPlan!))
+// The buttons and the command handler share the same engineering limits.
+export function readyOrder(b: Battle, order: string) {
+  const w = b.watchPlan, d = b.battery?.d
+  if (!w?.charges || !d || b.hp <= 0 || b.deploying || b.boarding || b.intrusion !== 'clear') return false
+  switch (order) {
+    case 'boost': return !w.boost && b.hp > 2
+    case 'patch': return b.hp < b.full
+    case 'veil': return w.mode !== 'Story' && !w.veil
+    case 'brace': return !b.doors
+    case 'vent': return b.deck.damage.some(r => r.kind === 'Fire')
+    case 'divert': return b.shield >= 2 && d.charges[0] < 1 && !w.silent && b.deck.damage[0].kind !== 'Fire' && b.deck.damage[2].kind !== 'Fire'
+    default: return false
+  }
+}
 export function captain(b: Battle, order: string) {
   const w = b.watchPlan,
     d = b.battery?.d
@@ -262,15 +282,30 @@ export function captain(b: Battle, order: string) {
     })
     return
   }
-  if (!w.charges) return
-  if (order === 'boost' && b.hp > 2 && !w.boost) {
+  if (!readyOrder(b, order)) return
+  if (order === 'brace') {
+    b.doors = 6
+    w.silent = Math.max(3, w.silent)
+    report(w, 'Bulkheads sealed · incoming fire halved')
+  } else if (order === 'vent') {
+    for (const room of b.deck.damage) {
+      if (room.kind === 'Fire') Object.assign(room, { kind: 'Breach', remaining: Math.min(room.remaining, fixTime.Breach) })
+    }
+    b.deck.burn = 0
+    muster(b.deck)
+    report(w, 'Fires out · crews sealing breaches', 'vent')
+  } else if (order === 'divert') {
+    b.shield -= 2
+    d.charges[0] = 1
+    report(w, 'Two cells spent · main gun charged', 'divert')
+  } else if (order === 'boost') {
     b.hp -= 2
     w.boost = 6
     w.silent = 0
-  } else if (order === 'patch' && b.hp < b.full) {
+  } else if (order === 'patch') {
     b.hp = Math.min(b.full, b.hp + 5)
-    w.silent = 3
-  } else if (order === 'veil' && !w.veil) w.veil = true
+    w.silent = Math.max(w.silent, 3)
+  } else if (order === 'veil') w.veil = true
   else return
   w.charges--
 }
@@ -427,7 +462,7 @@ export function record(g: Campaign, id: string, title: string, won: boolean, b?:
     ) {
       m.prisoner = down[0].id
       openQuarrel(g)
-      notes.push(down[0].name + ' taken. Check the brig on the ship plan.')
+      notes.push(down[0].name + ' was captured. You can bring them back before you leave.')
     }
   }
   if (!won && m.mode !== 'Story') {

@@ -1,10 +1,13 @@
+import { origins as centers, drives } from './battlefield.ts'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { breaker, siege, type Hardware } from '../refit.ts'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import type { System } from './combat.ts'
 import { isLook, picturePath, pictures, type Look } from './pictures.ts'
 declare const DUEL_MODELS: Record<string, string> | undefined
-export const centers = [[340, 316], [907, 245]]
+export { centers }
 const pins: Record<System, [number,number,number]>[] = [
   { Bridge: [0,0.081,-0.115], Weapons: [-0.042,0.069,0.191], Reactor: [-0.14,0,-0.225], Shields: [-0.175,0.017,0.005] },
   { Bridge: [0,0.115,-0.1], Weapons: [0.012,0.018,0.276], Reactor: [0,0.076,-0.32], Shields: [-0.075,0.025,0.03] },
@@ -26,9 +29,12 @@ type Anchor = [number,System,number,number]
 const cache = new Map<string, ReturnType<typeof renderProfile>>()
 let renderer: T.WebGLRenderer | undefined
 // Both ships in one picture. The near one is Kestrel 9 unless a friend's drawn there instead.
-export function profile(enemy='alien', light=false, friend?: Look) {
-  const key=[enemy,light,friend].join()
-  if(!cache.has(key)) cache.set(key,renderProfile(enemy,light,friend).catch(err=>{cache.delete(key);throw err}))
+export function profile(enemy='alien', light=false, friend?: Look, equipment?: Hardware) {
+  const fit = friend ? undefined : equipment
+  const key=[enemy,light,friend,JSON.stringify(fit)].join()
+  // Cap the number of paired 1920 × 1080 profiles retained across refits.
+  if (!cache.has(key) && cache.size >= 10) cache.delete(cache.keys().next().value!)
+  if(!cache.has(key)) cache.set(key,renderProfile(enemy,light,friend,fit).catch(err=>{cache.delete(key);throw err}))
   return cache.get(key)!
 }
 // One ship on her own, for choosing who fights who.
@@ -73,7 +79,58 @@ function place(id: Look, image: HTMLImageElement, canvas: HTMLCanvasElement, sid
   return (Object.keys(at) as System[]).map((k): Anchor =>
     [side, k, x + width*(0.5 - at[k][0]/100), y + height*(at[k][1]/100 - 0.5)])
 }
-async function renderProfile(enemy:string, light:boolean, friend?: Look) {
+// Attach hardware in the same model space as the hull. The ink pass,
+// damage mask and breakup atlas will all see the equipment she carries.
+function fitKestrel(pivot: T.Group, fit: Hardware) {
+  const dark = 0x303944, steel = 0x777972, brass = 0xcb7335
+  function panel(x:number, y:number, z:number, w:number, h:number, l:number, color:number) {
+    const material = new T.MeshStandardMaterial({color, metalness:0.36, roughness:0.58})
+    const mesh = new T.Mesh(new RoundedBoxGeometry(w,h,l,1,0.008), material)
+    mesh.position.set(x*0.91,y*0.72,z)
+    mesh.scale.set(0.87,0.74,1)
+    pivot.add(mesh)
+    return mesh
+  }
+  for (const side of [-1,1]) {
+    for (let n = 0; n < fit.armor * 3; n++) {
+      const z = -0.18 + n * 0.061
+      panel(side*0.145,0,z,0.045,0.089,0.058,dark)
+      panel(side*0.162,0.006,z,0.025,0.076,0.052,steel).rotation.z = side*0.18
+      panel(side*0.17,0.009,z,0.019,0.049,0.011,brass)
+    }
+    for (let n = 0; n < fit.shield; n++) {
+      const z = -0.29 + n * 0.082
+      panel(side*0.102,0.052,z,0.066,0.048,0.062,dark)
+      for (const dz of [-0.012,0.012])
+        panel(side*0.102,0.078,z+dz,0.059,0.008,0.009,steel).material.emissive.setHex(0x45dfff)
+    }
+    if (fit.belt || fit.rig === breaker) {
+      const x = side*0.094
+      panel(x,0.055,0.034,0.064,0.052,0.112,dark)
+      for (let j=0; j<4; j++) {
+        panel(x,0.084,j*0.026,0.054,0.009,0.021,steel)
+        panel(x,0.09,j*0.026,0.037,0.005,0.012,fit.rig===breaker ? brass : dark)
+      }
+    }
+  }
+  const heavy = fit.rig === siege
+  if (fit.guns || heavy || fit.rig === 1) {
+    const length = heavy ? 0.263 : 0.15 + fit.guns*0.03
+    panel(0,0.065,0.199,0.122,0.054,0.136,dark)
+    panel(0,0.092,0.195,0.105,0.023,0.109,steel)
+    for (let j=0; j<5; j++) panel(0,0.104,0.16+j*0.017,0.069,0.006,0.009,dark)
+    for (const side of [-1,1]) {
+      const x = side * 0.032
+      panel(x,0.089,0.24+length/2,0.028,0.029,length,dark)
+      panel(x,0.104,0.24+length/2,0.022,0.006,length,steel)
+      panel(x,0.091,0.24+length,0.041,0.043,0.046,dark)
+      for (let n=0; n<=fit.guns; n++) panel(x,0.09,0.26+n*0.026,0.037,0.04,0.012,brass)
+      if (heavy) panel(x,0.092,0.264+length,0.022,0.022,0.004,brass).material.emissive.setHex(0xff8a15)
+    }
+  }
+}
+
+async function renderProfile(enemy:string, light:boolean, friend?: Look, fit?: Hardware) {
   const look = isLook(enemy) ? enemy : undefined
   const picture = look && await loadPicture(look)
   const companion = friend && await loadPicture(friend)
@@ -155,6 +212,7 @@ async function renderProfile(enemy:string, light:boolean, friend?: Look) {
         glow(side*0.122,0.003,-0.286,0.058,0x35cfff,0.64)
       }
     }
+    if (!i && fit) fitKestrel(pivot, fit)
     return {i,pivot}
   }))
   // Thin ink edges picked from neighbouring shaded pixels keep the hull
@@ -217,5 +275,8 @@ async function renderProfile(enemy:string, light:boolean, friend?: Look) {
       o.material.dispose()
     } else if(o instanceof T.Sprite) o.material.dispose()
   })
-  return {canvas,mask,anchors}
+  // The illustrated contacts are mirrored. Fixed installations have no drives.
+  const fixed = (id?: Look) => id === 'defence-satellite' || id === 'harvester-pylon' || id === 'harvester-core'
+  const sockets = [fixed(friend) ? [] : drives(image,0), fixed(look) ? [] : drives(image,1,!!picture)]
+  return {canvas,mask,anchors,sockets}
 }
