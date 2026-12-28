@@ -280,7 +280,7 @@ export const talks: Record<number, Gap> = {
           { say: 'He could have told me straight.', back: [[Hask, 'He keyed his beacon for you at the end. That was him telling you.']] },
         ] : [
           { say: 'He dragged me out of a fire on Virilon.', back: [[Hask, 'Aye. And dropped you straight into a bigger one.']] },
-          { say: 'I’ll tell the crew once this job’s done.', back: [[Hask, 'Told myself that after Palisade. Six years went by.']] },
+          { say: 'I’ll tell the crew once this job’s done.', back: [[Hask, 'Told myself that after Palisade. I never told anybody.']] },
         ],
       }),
       [Psalm]: () => ({
@@ -387,7 +387,7 @@ export const talks: Record<number, Gap> = {
         lines: [[Vohn, 'Hask. Third Recon. Palisade.'], [Hask, 'Aye.'], [Vohn, 'I signed your execution warrant myself.']],
         replies: [
           { say: 'Going to be a problem in my mess?', back: [[Vohn, 'No court, no fleet, no executioner left. Forget it.']] },
-          { say: 'Hask wears our patch now.', back: [[Hask, 'Been his problem for years, War-Chief. Rations are worse, too.']] },
+          { say: 'Hask wears our patch now.', back: [[Hask, 'I’m his problem now, War-Chief. Rations are worse, too.']] },
         ],
       }),
     },

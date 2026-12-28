@@ -168,7 +168,7 @@ export const wordsOf = (b: Beat) =>
 // Nobody gave them the ship. Vance had signed the order to scrap her, and finds out in Mission 2 that it didn't take.
 export const virilon: Beat[] = [
   { picture: 'fire', lowLines: 2, caption: [
-    'Virilon Beta, six years ago.',
+    'Virilon Beta.',
     'Our company got cut to pieces assaulting a Krell starbase.',
     'Then the Synths firebombed the base and everyone left standing.',
     'Two of us lived. Commander Vance, and me. I was on fire. He dragged me out.',
@@ -199,10 +199,10 @@ export const firstCoyotes: Beat[] = [
     'We took her from the breakers. Our old friends Sira and Munoz flew her out.',
   ] },
   { picture: 'first-crew', lowLines: 2, caption: [
-    'Teller came aboard at the station. We found Grist again on a wreck.',
+    'A patrol arrested me at the first station. Hask came in alone and got me out.',
+    'Teller patched me up and came with us. We found Grist again on a wreck.',
     'Dutch was seventh. Juno fixed our radio and stayed to run it.',
-    'A patrol called us Coyotes. They meant it as an insult.',
-    'We painted it on the door.',
+    'A patrol called us Coyotes as an insult. We painted it on the door.',
   ] },
 ]
 

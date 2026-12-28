@@ -44,6 +44,8 @@ export type Founding = {
   care: '' | 'patients' | 'cargo'
   contract: '' | 'escort' | 'charges' | 'depot'
   failed: boolean
+  // Whether Hask has been in to get Brack back. Saves from before that job haven’t got it, and play it next.
+  dock?: boolean
 }
 export type Tale = {
   founding?: Founding
@@ -229,7 +231,7 @@ export function upgradeTale(t: Tale) {
 export function validTale(t: Tale) {
   const f = t?.founding
   if (f !== undefined && (!f || t.mission !== 1 || t.step !== 'table' ||
-    !count(f.stage) || f.stage > 6 || !count(f.scrap) || typeof f.failed !== 'boolean' ||
+    !count(f.stage) || f.stage > 6 || !count(f.scrap) || typeof f.failed !== 'boolean' || !['undefined', 'boolean'].includes(typeof f.dock) ||
     !['', 'patients', 'cargo'].includes(f.care) || (f.stage < 3 && f.care !== '') || (f.stage > 3 && !f.care) ||
     !['', 'escort', 'charges', 'depot'].includes(f.contract) || (!!f.contract !== (f.stage >= 5)))) return false
   const settled = (m: number, choice: string) => (t.mission > m || (t.mission === m && (t.step === 'home' || (!!chapters[m].early && t.step === 'breach')))) === (choice !== '')

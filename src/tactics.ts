@@ -70,6 +70,8 @@ function unit(name: string, pos: number, hp: number, hostile = false) {
     loose: 0,
     // Waves arriving after the first one count down from here.
     late: 0,
+    // Locked up until somebody gets to them. Not in the fight, and not hurt either.
+    held: undefined as true | undefined,
     // Fetched by an alarm, so not waiting for anybody else.
     called: undefined as true | undefined,
     // A Ranger who has had enough of your orders will not shoot a captive.
@@ -333,12 +335,19 @@ export function strike(g: Campaign, job: Raid | StoryPlan, way = 0, landSeed = 0
   const own = Object.hasOwn(setPieces, job) ? (job as StoryPlan) : undefined
   const plan = deckPlan(own ? { plan: own } : { raid: job as Raid })!
   const raid = own ? setPieces[own].mode : (job as Raid)
-  const t = deploy(false, g.completed.includes('rescue'), { ...g.roster, slots: strikeTeam(g) })
+  const team = strikeTeam(g), held = plan.held
+  // Whoever's being fetched goes last, so somebody free is always first.
+  const t = deploy(false, g.completed.includes('rescue'), { ...g.roster, slots: held === undefined ? team : [...team.filter((i) => i !== held), held] })
   t.landSeed = landSeed
   t.raid = raid
   t.plan = own
   if (own) t.tier = plan.tier ?? tiers[own]
   if (plan.fetch) t.casualty = plan.fetch
+  if (held !== undefined) {
+    const who = t.units.find((u) => u.id === held)!
+    t.casualty = who.name
+    Object.assign(who, { held: true, hp: 0, ap: 0 })
+  }
   t.drift = !!plan.drift
   t.way = way
   t.crew = plan.crew
@@ -351,6 +360,7 @@ export function strike(g: Campaign, job: Raid | StoryPlan, way = 0, landSeed = 0
   if (raid === 'sabotage') t.recorder = 0
   t.units.push(...[7, 6, 6].slice(0, plan.alone ? 1 : 3).map((hp) => unit('', 0, hp, true)))
   expand(t, plan.site)
+  for (const u of t.units) if (u.held) u.pos = t.objective
   t.log = (t.side ? sideJobs[t.side.id].plea + ' ' : '') + (t.field?.loft.size ? 'High ground grants +12 aim. Use the cyan stairs to reach the upper deck.' : 'It’s all on one level. Mind the doors.')
   return t
 }
@@ -714,7 +724,7 @@ export function surrender(t: Tactical, e: Unit) {
 }
 const flesh = (e: Unit) => e.body === 'human' || e.body === 'veyri'
 const talked = (t: Tactical, e: Unit) => e.suppressed && (flesh(e) ? !t.executed && e.hp <= e.max * 0.75 && !e.leader && !(t.elusive && e.role === adjuster) : true)
-const fallen = (t: Tactical, u: Unit, w: Unit) => !w.hostile && !w.hp && !w.gone && distance(u.pos, w.pos, t.field) <= 2 && !t.units.some((x) => x.hp && x.pos === w.pos)
+const fallen = (t: Tactical, u: Unit, w: Unit) => !w.hostile && !w.hp && !w.gone && !w.held && distance(u.pos, w.pos, t.field) <= 2 && !t.units.some((x) => x.hp && x.pos === w.pos)
 // The last tile Ossa stands on, and how she's getting there.
 function charge(t: Tactical, u: Unit, e: Unit) {
   const beside = (p: number) => distance(p, e.pos, t.field) === 1 && passable(t.field, p, e.pos)
@@ -1135,7 +1145,7 @@ export function canExecute(t: Tactical, v: Unit) {
 
 // With nobody left to fight and nobody on the way, skip the walk.
 export const canFinish = (t: Tactical) =>
-  !!t.field && !result(t) && !(t.extraction && t.recorder >= 0) && (t.objective >= 0 || !!t.task) && !living(t, true).length && !t.units.some((u) => u.inbound)
+  !!t.field && !result(t) && !t.units.some((u) => u.held) && !(t.extraction && t.recorder >= 0) && (t.objective >= 0 || !!t.task) && !living(t, true).length && !t.units.some((u) => u.inbound)
 export function finish(t: Tactical) {
   if (!canFinish(t)) return
   if (t.side?.state === 'open') t.side.state = 'good'
@@ -1145,6 +1155,17 @@ export function finish(t: Tactical) {
   shutLift(t)
   t.secured = true
   t.log = 'Deck secure. The squad finishes the job.'
+}
+
+// They get up where they were, or beside it, and whoever was guarding them calls for help.
+function free(t: Tactical, who: Unit) {
+  const open = (p: number) => !t.cover.includes(p) && !t.units.some((u) => u.hp && u.pos === p)
+  who.pos = [t.objective, ...neighbors(t, t.objective)].find(open) ?? who.pos
+  who.held = undefined
+  who.hp = who.max
+  who.ap = 2
+  t.carrier = who.id
+  for (const u of t.units) if (u.inbound) u.called = true
 }
 
 export function act(
@@ -1300,11 +1321,15 @@ export function act(
       } else if (t.plan === 'docks') t.log = 'One clamp off. Cut the second at the new gold marker.'
       else t.log = t.extraction ? 'Feed cut. Recover the black box upstairs.' : t.post ? 'Jammer offline. The duty log is on the second console.' : t.raid ? 'Floor relay offline. Climb the stairs to the second relay.' : 'Access restored. Recover the recorder at the new gold marker.'
     } else if (t.extraction && t.carrier < 0) {
+      const held = t.units.find((x) => x.id === deckPlan(t)?.held)
       t.carrier = u.id
+      if (held?.held) free(t, held)
+      // They went down on the way. Pick them up.
+      else if (held && held !== u) held.gone = true
       // Lifting Adair trips something. The building starts locking its doors.
       t.limit = t.chore === 'ledger' ? Math.max(t.limit, t.round + t.lockdown) : 0
       t.objective = t.exit
-      t.log = u.name + (t.raid && !deckPlan(t)?.fetch ? ' has the hostage.' : ' has ' + t.casualty + '.') + ' Return to the green airlock.'
+      t.log = held ? held.name + (held.hp ? ' is free. Get ' : ' is down. ' + u.name + ' is carrying ') + held.name + ' to the green airlock.' : u.name + (t.raid && !deckPlan(t)?.fetch ? ' has the hostage.' : ' has ' + t.casualty + '.') + ' Return to the green airlock.'
       if (startRupture(t)) t.log += ' · ' + t.rupture!.name + goingText(t)
       if (startLights(t)) t.log += ' · The lights are going.'
     } else if (t.raid === 'sabotage') {

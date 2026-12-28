@@ -33,7 +33,7 @@ type Job = {
   picture: string
   // The same job in a line or two, for picking between them.
   card?: string
-  deck?: 'breakers' | 'triage' | 'haul' | 'powder'
+  deck?: 'breakers' | 'dock' | 'triage' | 'haul' | 'powder'
   contract?: Founding['contract']
 }
 const jobs: Job[] = [
@@ -51,13 +51,13 @@ const jobs: Job[] = [
   },
   {
     title: 'The Surgeon', location: 'Quarantine wing', picture: 'room-ward', deck: 'triage',
-    why: 'The station hospital is sealing itself off. Its surgeon, Teller, refuses to leave while one patient is still inside. We have an empty infirmary and nobody to run it.',
+    why: 'Teller saved Brack’s life. Now her hospital is sealing itself off, and she won’t leave while one patient is still inside. Brack is back on his feet, and he and Hask are going in.',
     goal: 'Get past the ward drones. Carry the last patient from the gold marker to the airlock.',
     reward: 0, receipt: 'Teller joins the squad and opens sickbay. The last patient is safe.',
   },
   {
     title: 'Spare Parts', location: 'Derelict hauler', picture: 'scene-frigate', deck: 'haul',
-    why: 'Our shield generator needs a power cell. A distress call from a wreck leads to Grist, the Synth medic that saved Hask. The Synths rebuilt the medic as a gunner. Hask wants to bring Grist home with the cell.',
+    why: 'The distress call is from Grist, the Synth medic that saved Hask on Virilon Beta. The Synths have rebuilt it as a gunner and left it on a wreck. The wreck also has the power cell our shields need.',
     goal: 'Recover the power cell at the gold marker and carry it back to the airlock. Avoid the live conduits.',
     reward: 0, receipt: 'Grist joins the squad. Munoz brings two shield cells online and recovers one spare part.',
   },
@@ -88,10 +88,19 @@ const jobs: Job[] = [
     goal: 'Run the blockade or knock out the patrol ship. Keep the engines online. Hask and Teller will go down with Brack.',
     reward: 0, receipt: 'We broke the blockade and brought the survivor back to Kestrel 9.',
   },
+  // Played third. It’s at the end so nobody’s save changes what the other numbers mean.
+  {
+    title: 'Get Brack Back', location: 'Emberley Station, dock four', picture: 'yard-caught', deck: 'dock',
+    why: 'The Directorate thinks Brack died on Virilon Beta. Now a patrol has caught him alive and is holding him as a deserter. The ship that could take Hask home leaves tonight. He’s going after Brack instead.',
+    goal: 'You start with Hask alone. Free Brack at the gold marker, then get Brack back to the airlock. More of the patrol will come when he’s out.',
+    reward: 0, receipt: 'Hask got Brack out. Brack was shot on the way, and Teller patched him up. The Krell ship left without Hask.',
+  },
 ]
+const dock = 8
 export function options(f: Founding) {
   if (f.stage === 3 && !f.care || f.stage === 6) return []
   if (f.stage === 5) return [7]
+  if (f.stage === 2 && !f.dock) return [dock]
   return f.stage === 4 ? [4, 5, 6] : [f.stage]
 }
 export function launch(g: Campaign, index: number) {
@@ -106,7 +115,9 @@ export function launch(g: Campaign, index: number) {
     const tactical = strike(g, j.deck)
     // Two boarders can only handle a small patrol before they find a medic.
     if (f.stage < 3) {
-      tactical.units.splice(4)
+      // On the dock there’s one more, who comes running once Brack’s out.
+      tactical.units = tactical.units.filter((u, i) => i < 4 || index === dock && u.inbound && u.pos === tactical.units.find((v) => v.inbound)!.pos)
+      if (index === dock) tactical.units[4].name = 'Dock patrol II'
       tactical.wave = 0
       updateSight(tactical)
     }
@@ -157,6 +168,7 @@ export function settleFounding(g: Campaign, index: number, won: boolean, tactica
     f.scrap += 2
   }
   if (index === 0) ink(g, 'yard-launch', 'Somewhere to Sleep', j.receipt)
+  if (index === dock) ink(g, 'yard-carried', 'Get Brack Back', 'Brack was arrested on Emberley. Hask went in alone, carried him out and missed his ship home.')
   if (index === 3) {
     f.scrap++
     ink(g, 'yard-grist', 'A familiar voice', 'Grist saved Hask at Virilon Beta. Today Hask brought Grist back from a wreck.')
@@ -167,9 +179,10 @@ export function settleFounding(g: Campaign, index: number, won: boolean, tactica
     if (index === 5) equip(g, 1, 2, 'weapon', 0)
     if (index === 6) f.scrap += 2
   }
-  f.stage++
+  if (index === dock) f.dock = true
+  else f.stage++
   signOn(g)
-  if (f.stage === 3) g.roster.slots.push(2)
+  if (index === 2) g.roster.slots.push(2)
   if (f.stage === 4) t.fourth = 3
   g.log.unshift('Day ' + g.day + '  /  ' + j.receipt)
   if (j.contract) {
@@ -218,11 +231,11 @@ export function dockOrder(g: Campaign, arg: string) {
   }
 }
 
-const payoff = ['Ship, pilot, engineer and fuel', '250 CR, full battery, repairs, fuel and 2 salvage', 'Teller and sickbay', 'Grist, shields and 1 salvage', '350 CR', '250 CR', '500 CR and 2 salvage', 'No bounty']
+const payoff = ['Ship, pilot, engineer and fuel', '250 CR, full battery, repairs, fuel and 2 salvage', 'Teller and sickbay', 'Grist, shields and 1 salvage', '350 CR', '250 CR', '500 CR and 2 salvage', 'No bounty', 'Brack back']
 // The first days, on the same screen as the rest: what's next on the left, and what there is to work with on the right.
 export function foundingPage(g: Campaign, art: Art, at: Place = start()) {
   const t = g.tale!, f = t.founding!, n = f.stage, buying = n >= 2, crew = boarders(t), open = options(f), picking = open.length > 1
-  const last = n === 6 ? jobs[7] : jobs.find((j) => j.contract === f.contract && !!j.contract) ?? jobs[n - 1]
+  const last = n === 6 ? jobs[7] : jobs.find((j) => j.contract === f.contract && !!j.contract) ?? jobs[n === 2 && f.dock ? dock : n - 1]
   const failed = f.failed ? '<p class="o-warn">You didn’t finish the job. Your crew and supplies are safe. Try again.</p>' : ''
   const words = (title: string, text: string, buttons = '') => `<div class="o-words"><h1>${title}</h1>${text}${failed}${buttons ? `<div class="o-go">${buttons}</div>` : ''}</div>`
   const j = jobs[open[0]]
@@ -233,7 +246,7 @@ export function foundingPage(g: Campaign, art: Art, at: Place = start()) {
         press('fit:call', `Sell spares for ${50 * f.scrap} CR and read the listing`, 'o-do'))
     : picking ? words('Dutch has three leads', '<p>Pick one. She’ll sign on after the job.</p>')
     : words(j.title, `<p>${j.why}</p><p><b>Your job.</b> ${j.goal}</p>`, press('found:' + open[0], j.deck ? 'Deploy squad' : 'Take the helm', 'o-do big') + `<b>${payoff[open[0]]}</b>`)
-  const picture = n === 6 ? 'hand4' : picking ? 'crew-dutch' : n === 5 ? 'yard-juno' : n === 3 && !f.care ? 'room-ward' : jobs[n].picture
+  const picture = n === 6 ? 'hand4' : picking ? 'crew-dutch' : n === 5 ? 'yard-juno' : n === 3 && !f.care ? 'room-ward' : j.picture
   const strip = `<section class="o-crew" aria-label="Crew"><p>${buying ? 'Tap somebody for their kit. ' : ''}${complementOf(t)} crew total.</p><div>${crew.map((id) =>
     press('t-lock:' + id, `<img src="${art(portrait(id)!)}" alt="">`, at.who === id ? 'on' : '', false, ` aria-label="${profiles[id].name}" title="${profiles[id].name}"`)).join('')}</div></section>`
   const stage = `<header class="o-top"><b>Kestrel 9 · Day ${g.day}</b></header><img class="o-full" src="${art(picture)}" alt=""><div class="o-shade"></div>${lead}${strip}`

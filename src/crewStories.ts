@@ -58,7 +58,7 @@ export const stories: Arc[] = [
   {
     job: 'tale-call', who: 0, title: 'Carbon copy', art: 'crew-brack',
     ask: '“Somebody’s using Post Forty’s code. Last time I switched them off.”',
-    dilemma: 'A carbon copy came back with the survivor. Vance lost his command allowance the day he signed my death report. It went to a widow’s fund. He paid it every month for six years.',
+    dilemma: 'A carbon copy came back with the survivor. The day Vance signed my death report, he signed his command allowance over to a widow’s fund.',
     paths: [
       { reply: 'Have Teller send the families the whole file.', friend: 2, later: 'A family sent back one page. They’d circled my signature on the silence order. Teller put a chair beside me and waited while I rang them.', item: 'An old order with a circle round my name.' },
       { reply: 'Ask Hask to help return the money anonymously.', friend: 1, later: 'The fund sent us a receipt addressed to the late Captain Brack. Hask read it twice. “You’re a very expensive dead man.”', item: 'A receipt made out to a dead man.' },

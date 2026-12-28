@@ -102,7 +102,7 @@ const fitted: Partial<Record<StoryPlan, Partial<Style>>> = {
   courier: { floor: 0x74706c, wall: 0xc4b48c, trim: 0x3c3834, lamp: 0xfff0c8, tiles: ['floor.tile', 'floor.quad'], walls: ['wall.panel', 'wall.lamp', 'wall.screen', 'wall.locker'], caps: ['cap.plain'], props: ['prop.drawers', 'prop.console', 'prop.crate', 'prop.plinth'] },
 }
 export function styleOf(t: Tactical, look: string, owner?: string): Style {
-  if (t.raid === 'hostage' && !deckPlan(t)?.fetch) return { ...styles.alien, props: ['prop.crystal'] }
+  if (t.raid === 'hostage' && !deckPlan(t)?.fetch && deckPlan(t)?.held === undefined) return { ...styles.alien, props: ['prop.crystal'] }
   const chosen = styles[look === 'archive' ? 'counting' : look === 'lodgings' ? 'marigold' : look] ?? styles[owner ?? '']
   if (chosen) return chosen
   const site = styles[t.field!.site] ?? styles.station, own = t.plan && fitted[t.plan]

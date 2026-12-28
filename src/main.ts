@@ -185,7 +185,7 @@ import { gauge, missionAt, worlds } from './starmap.ts'
 import { arriveNow, carryOn, depart, fitPart, goal, isHere, jobPlace, mend, pay, putIn, refuel, slip, stayPut, tow, wear, workAt, type Flight } from './voyage.ts'
 import { stops, strike } from './stops.ts'
 import { briefs, ringing, takeCall } from './briefs.ts'
-import { yardIntro, yardLaunch, gristReturns, firstSignal } from './yardIntro.ts'
+import { yardIntro, yardLaunch, emberley, carried, quietNight, gristReturns, firstSignal } from './yardIntro.ts'
 import { newFounding, foundingPage, launch as launchFounding, settleFounding, dockOrder } from './founding.ts'
 import { berthOffer, resolveBerth, company, expiring, jobs, ambush, assign, canGo, comeHome, decide as settleBox, decks, fight, jobById, land, mood, newTale, party, pickTeam, plans as councilPlans, read as readComic, sail, sideJob, signOn, swap, taleKey, unread } from './tale.ts'
 import { talkers } from './mess.ts'
@@ -1044,6 +1044,12 @@ function redraw() {
       }
       if (!failed && job === 1 && !t.heard.includes('yard-launch'))
         return playComic(yardLaunch, () => finishScene('yard-launch'), 'Review Running on Fumes')
+      if (job === 2 && !g.tale.founding.dock && !t.heard.includes('yard-dock'))
+        return playComic(emberley, () => finishScene('yard-dock'), 'Get Brack Back')
+      if (job === 2 && g.tale.founding.dock && !t.heard.includes('yard-carried'))
+        return playComic(carried, () => finishScene('yard-carried'), 'Review The Surgeon')
+      if (job === 3 && g.tale.founding.care && !t.heard.includes('yard-quiet'))
+        return playComic(quietNight, () => finishScene('yard-quiet'), 'Review Spare Parts')
       if (!failed && job === 4 && !t.heard.includes('yard-grist'))
         return playComic(gristReturns, () => finishScene('yard-grist'), 'Choose a contract')
       if (job === 5 && !t.heard.includes('yard-juno'))
@@ -1806,7 +1812,7 @@ function renderTactics(t: Tactical) {
   const lock = t.extraction && t.recorder >= 0 && t.detail?.id === 'tale-hull'
   const raidGoal = t.task ? taskGoal(t) : lock ? 'Cut power downstairs' : lean && t.fuse ? 'Stay alive' : (carrying||mission.id==='breakout' ? undefined : deckPlan(t)?.goal) ?? (t.plan === 'ninth' ? 'Reach Tolliver' : t.raid === 'sabotage' ? (twice?.goal ?? 'Disable relay') + ' ' + (t.recorder >= 0 ? '1' : '2') + '/2'
     : t.raid === 'hunt' ? 'Kill the Captain'
-    : t.raid === 'hostage' ? (fetch ? (carrying ? 'Back to the airlock' : 'Get ' + fetch) : carrying ? 'Extract hostage' : 'Free hostage') : '')
+    : t.raid === 'hostage' ? (fetch ? (carrying ? 'Back to the airlock' : 'Get ' + fetch) : carrying ? deckPlan(t)?.held === undefined ? 'Extract hostage' : 'Get ' + t.casualty + ' to the airlock' : 'Free hostage') : '')
   const casualty = t.casualty.replace('the ', '')
   const missionGoal =
     raidGoal || operation || (t.drill && t.objective >= 0 ? 'Use the console' : '') ||
@@ -1835,6 +1841,7 @@ function renderTactics(t: Tactical) {
     : t.raid === 'sabotage' ? 'Operate the gold relay from its level. Cyan stairs lead up.'
     : carrying ? profiles[t.carrier].name + ' must extract on the green airlock.'
     : fetch ? 'Get ' + fetch + ' from the gold marker. Cyan stairs lead up to it.'
+    : deckPlan(t)?.held !== undefined ? 'Get next to ' + t.casualty + ' at the gold marker to free him. He can fight once he’s out.'
     : 'Free the hostage at the gold marker upstairs.'
   const help = t.raid ? raidHelp : landing
     ? 'Clear the site, then collect the sample on or beside the gold tile.'
@@ -2082,7 +2089,7 @@ function renderTactics(t: Tactical) {
     .join('')
   const offer = aid ? `<div class="aid${canAid(t) ? '' : ' far'}"><p>${canAid(t) ? aid.plea : 'This takes ' + choreCost + ' AP. ' + (t.side!.by <= t.round || t.round === t.limit ? 'It’s the last round, so it’s too late unless somebody else gets here.' : u.name + ' can do it next turn from here.')}</p>${(['good', 'bad'] as const).filter((k) => k === 'good' || !calling(t)).map((k) => btn(k === 'good' ? 'aid' : 'exploit', aid[k].label + '<small>' + [aid[k].detail + price(t), terms(aid[k])].filter(Boolean).join(' · ') + '</small>', 'secondary' + (k === 'bad' ? ' danger' : ''), !canAid(t))).join('')}</div>` : ''
   // The new campaign's fights: the deck fills the screen, with the crew and their orders along the bottom.
-  const mates = lean ? t.units.filter((v) => !v.hostile).map((v, i) => btn('select:' + i,
+  const mates = lean ? t.units.filter((v) => !v.hostile).map((v, i) => v.held ? '' : btn('select:' + i,
     `<span class="mug"><img src="${art(likeness(v.id) ?? 'who' + v.id)}" style="${framing(v.id)}" alt=""></span><strong>${v.name}</strong><b>${v.hp ? (v.watch ? icon(Eye) : '') + '<i class="pip"></i>'.repeat(v.ap) : t.slip?.aboard.some((a) => t.units[a.who] === v) ? 'Aboard' : 'Out'}</b>` +
     `<i class="life" style="--of:${v.max}">${'<i></i>'.repeat(v.hp)}</i>`,
     'mate' + (v === u ? ' selected' : '') + (v.shaken ? ' shaken' : '') + (v.hp ? v.hp <= v.max / 3 ? ' low' : '' : ' out'),
@@ -2106,7 +2113,7 @@ function renderTactics(t: Tactical) {
     ${t.units
       .filter((v) => !v.hostile)
       .map((v, i) =>
-        btn(
+        v.held ? '' : btn(
           'select:' + i,
           portrait(v.id) +
             '<strong>' +

@@ -62,7 +62,7 @@ export function validMarks(m: Manifest) {
 export function worthMarking(t: Tactical | undefined, b: Battle | undefined, won: boolean): Pick<Mark, 'kind' | 'who' | 'by'> | undefined {
   if (!won) return
   if (!t) return b && scraped(b.hp, b.full) ? { kind: 'ship', who: -1, by: -1 } : undefined
-  const ours = t.units.filter((u) => !u.hostile), up = ours.filter((u) => u.hp > 0), down = ours.filter((u) => !u.hp && !u.gone)
+  const ours = t.units.filter((u) => !u.hostile && !u.held), up = ours.filter((u) => u.hp > 0), down = ours.filter((u) => !u.hp && !u.gone)
   if (up.length === 1 && ours.length > 2) return { kind: 'alone', who: up[0].id, by: -1 }
   if (down.length) return { kind: 'down', who: down[0].id, by: [...up].sort((a, b) => b.kills - a.kills)[0]?.id ?? -1 }
   if (t.limit > 0 && t.round >= t.limit) return { kind: 'close', who: up[0]?.id ?? 0, by: -1 }

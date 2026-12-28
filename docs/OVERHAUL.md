@@ -428,7 +428,7 @@ Hask and Teller play three optional scenes on homecomings. The ruling changes th
 
 ### The first Coyotes
 
-Six years ago, four hundred went in at Virilon Beta. Brack and Commander Vance were the only survivors. Vance pulled Brack out of the fire, then listed him as killed in action so he couldn’t be sent back. On his way out Brack found Hask dying in a trench, then a broken Synth medic. He repaired Grist, and Grist saved Hask. Only then did the three of them go looking for a ship. Kestrel 9 was condemned and in the scrapyard, and they drove her out. Vance didn’t give her to them. He had signed the order to scrap her and doesn’t learn otherwise until Mission 2. There was never an earlier captain. Leave the later revelations about Vance’s orders for the campaign. The opening and the replay in Brack’s bunk share `firstCoyotes` in `src/pages.ts`.
+Four hundred went in at Virilon Beta, days before the game starts. Brack and Commander Vance were the only survivors. Vance pulled Brack out of the fire, then listed him as killed in action so he couldn’t be sent back. On his way out Brack found Hask dying in a trench, then a broken Synth medic. He repaired Grist, and Grist saved Hask. Only then did the three of them go looking for a ship. Kestrel 9 was condemned and in the scrapyard, and they drove her out. Vance didn’t give her to them. He had signed the order to scrap her and doesn’t learn otherwise until Mission 2. There was never an earlier captain. Leave the later revelations about Vance’s orders for the campaign. The opening and the replay in Brack’s bunk share `firstCoyotes` in `src/pages.ts`.
 
 ### Ship interiors and Patrol Six
 
