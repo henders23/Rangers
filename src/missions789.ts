@@ -91,23 +91,23 @@ export const shipNames: Record<string, string[]> = {
   'tale-escort': ['Old Grudge', 'First Cut', 'Last Word'],
   'tale-strays': ['Deaf Ear', 'Loud Mouth', 'Bad Temper'],
 }
-const delivery: Friend = { name: 'Free Delivery', look: 'synth-hauler', hull: 38, pace: 1.1 }
-const debt: Friend = { name: 'Salt Debt', look: 'krell-ironclad', hull: 36, pace: 1.05, owed: 'stayed' }
+const delivery: Friend = { name: 'Free Delivery', look: 'synth-hauler', hull: 38, pace: 1.1, why: 'Dovi’s old crew. The black ships destroyed their port.' }
+const debt: Friend = { name: 'Salt Debt', look: 'krell-ironclad', hull: 36, pace: 1.05, why: 'Sarro’s people. We saved Sarro at Redline-9.', owed: 'stayed' }
 // What the pacts bring. Whoever you leave until last isn't there afterwards.
-const synths: Friend = { name: 'Fair Share', look: 'synth-harrower', hull: 38, pace: 1.05 }
-const counted: Friend = { ...synths, hull: 44, pace: 1.2, owed: 'lent' }
-const uncounted: Friend = { ...synths, owed: 'shared' }
+const synths = { name: 'Fair Share', look: 'synth-harrower', hull: 38, pace: 1.05 } as const
+const counted: Friend = { ...synths, hull: 44, pace: 1.2, why: 'The Synths. We lent them Grist, so they’re helping us.', owed: 'lent' }
+const uncounted: Friend = { ...synths, why: 'The Synths. We’re paying them a quarter of what we earn.', owed: 'shared' }
 // He isn't here, and you haven't seen him.
-const friendly: Friend = { name: 'Plain Dealing', look: 'directorate-picket', hull: 32, pace: 1 }
-const slate: Friend = { name: 'Clean Slate', look: 'directorate-cruiser', hull: 42, pace: 1.1 }
+const friendly: Friend = { name: 'Plain Dealing', look: 'directorate-picket', hull: 32, pace: 1, why: 'Captain Rusk, Directorate. He’s helping us in secret.' }
+const slate = { name: 'Clean Slate', look: 'directorate-cruiser', hull: 42, pace: 1.1 } as const
 export const friends: Record<string, Friend[]> = {
   'tale-siege': [delivery, friendly, debt],
   'tale-pilgrims': [delivery, counted, uncounted],
   'tale-grid': [delivery, counted, uncounted],
   'tale-lamps': [delivery, counted, uncounted],
   // The cutter's last, so she stays with you unless there's nobody else.
-  'tale-escort': [counted, uncounted, { ...slate, owed: 'cleared' }, { name: 'Best Manners', look: 'directorate-picket', hull: 24, pace: 0.9 }],
-  'tale-strays': [{ ...synths, owed: 'fuel-synths' }, { ...slate, owed: 'fuel-humans' }, { name: 'Grave Debt', look: 'krell-dread-fortress', hull: 44, pace: 1, owed: 'fuel-krell' }],
+  'tale-escort': [counted, uncounted, { ...slate, why: 'Admiral Wray. We cleared her name, so she’s come to help.', owed: 'cleared' }, { name: 'Best Manners', look: 'directorate-picket', hull: 24, pace: 0.9, why: 'Directorate. She’s here to protect Rusk’s peace cutter.' }],
+  'tale-strays': [{ ...synths, why: 'The Synths. We gave them fuel first, so they’re ready.', owed: 'fuel-synths' }, { ...slate, why: 'Admiral Wray. We gave her fuel first, so she’s ready.', owed: 'fuel-humans' }, { name: 'Grave Debt', look: 'krell-dread-fortress', hull: 44, pace: 1, why: 'Vohn’s Krell. We gave them fuel first, so they’re ready.', owed: 'fuel-krell' }],
 }
 export const storyDecks: Record<string, StoryPlan> = {
   'tale-forge': 'forge', 'tale-city': 'city', 'tale-hall': 'hall',

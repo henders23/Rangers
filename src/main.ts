@@ -1004,7 +1004,7 @@ function tune(): audio.Track {
 }
 function redraw() {
   if (film) return
-  document.body.classList.toggle('coyotes', (!!g.tale || tutor?.drill === 'squad') && !stage)
+  document.body.classList.toggle('coyotes', (!!g.tale || !!tutor) && !stage)
   if(consoleView && (!battle || tactical || stage)){
     consoleView.destroy()
     consoleView=undefined
@@ -1145,8 +1145,8 @@ function coach() {
   if (!fight) return
   if (over) {
     const other: Drill = drill === 'ship' ? 'squad' : 'ship'
-    fight.insertAdjacentHTML('beforeend', `<div class="scrim"><section class="panel drillOver${drill === 'squad' ? ' paper' : ''}">
-      ${drill === 'squad' ? '' : '<div class="overline gold"><b class="stripes"></b>Simulator</div>'}<h2>Drill complete</h2>
+    fight.insertAdjacentHTML('beforeend', `<div class="scrim"><section class="panel drillOver paper">
+      <h2>Drill complete</h2>
       <div class="voice">${portrait(0)}<p><small class="gold">Brack</small>“${endings[drill]}”</p></div>
       <div class="actions">${btn('tutor:' + other, other === 'ship' ? 'Ship combat drill' : 'Squad combat drill', 'secondary')}${btn('tutorEnd', (tutor.stage ? 'Back to menu ' : 'Back to the ship ') + icon(ArrowRight), 'primary')}</div></section></div>`)
     return
@@ -1243,7 +1243,7 @@ function crewOrders(b: Battle) {
     const mine = a ? a.name : 'Kestrel 9', left = a ? a.d.us.hull / a.d.us.max : b.hp / b.full
     const sunk = a && !afloat(a), helping = a && a.foe < 0
     return btn('swing:' + n, `${mine}<em>${sunk ? 'Out' : helping ? 'With you' : 'v ' + foe.name}</em><i style="--us:${100 * left}%;--them:${helping || sunk ? 0 : (100 * foe.hp) / foe.max}%"></i>`,
-      'contact' + (b.watch === n ? ' active' : ''), !!(sunk || helping), sunk || helping ? '' : 'Watch ' + mine)
+      'contact' + (b.watch === n ? ' active' : ''), !!(sunk || helping), [a?.why, sunk || helping ? '' : 'Watch ' + mine].filter(Boolean).join(' '))
   }).join('')
   // Dodge is only there when there's something to dodge.
   const label = b.dodging ? 'Dodging' : (canDodge(b) ? 'Dodge' : 'Can’t dodge') + ' · ' + seconds(threat ? impactTime(threat) : 0)
@@ -1293,7 +1293,7 @@ function ordersStrip(b: Battle) {
       !canDodge(b),
       'Evade a heavy salvo',
     ) : '') +
-    (g.tale ? '' : btn(
+    (g.tale || tutor ? '' : btn(
       'boarding',
       board ? 'Board ship' : b.disable ? 'Taking alive' : 'Take alive',
       board ? 'alert' : b.disable ? 'active' : '',
@@ -1388,7 +1388,7 @@ function renderBattle(b: Battle) {
           '<p><strong>Lock fire</strong> repeats each time the bar fills. Click the lock again to release it. Select our <strong>Weapons</strong> to charge faster.</p>' +
           '<p>Use <strong>Pause</strong> to plan. You can aim while paused. We have no shields, so hits go straight to the hull.</p>'
         : g.tale && !tutor
-        ? missionContext() + '<h1>Brack says</h1><p>“Flak for shields. Railgun for hull. Missiles don’t care about shields. Ion shuts things off.”</p>' +
+        ? missionContext() + (b.wing.length ? '<h1>On our side</h1>' + b.wing.map((a) => '<p><strong>' + escapeText(a.name) + '</strong> ' + escapeText(a.why) + '</p>').join('') : '') + '<h1>Brack says</h1><p>“Flak for shields. Railgun for hull. Missiles don’t care about shields. Ion shuts things off.”</p>' +
           '<p>“Pick a red part of her ship, then <strong>Fire</strong>, or <strong>Lock fire</strong> to keep at it.”</p>' +
           '<p>“Pick a part of ours, and Munoz fixes that first.”</p>' +
             '<p>Lock all points every gun at the red part you’ve picked. If armour forms there, pick another and press it again. When they start a special attack, that button turns orange and points every gun at the weak spot. A hit stops the attack.</p>' +
@@ -1397,7 +1397,7 @@ function renderBattle(b: Battle) {
         escapeText(mission.title) +
         '</h1><p><strong>Target</strong> a red system, then Fire once or Lock Fire to repeat. Each gun remembers the ship and system. Click a lock again to release it.</p>' +
         '<p><strong>Flak</strong> strips shields. Railguns tear through bare armour. Missiles bypass shields and ion bursts jam a system for ten seconds.</p>' +
-        '<p>Select a Kestrel 9 system for reserve power and priority repairs. Watch for a heavy salvo and dodge before it lands. To board, choose Take alive, disable weapons and shields, and breach the hull.</p>' +
+        '<p>Select a Kestrel 9 system for reserve power and priority repairs. Watch for a heavy salvo and dodge before it lands.</p>' +
         '<p><strong>' +
         keyName('pause') +
         '</strong> pauses. <strong>1–4</strong> fire, <strong>Shift + 1–4</strong> lock. The battle clock stops while this page is open.</p>',

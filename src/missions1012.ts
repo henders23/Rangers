@@ -94,18 +94,18 @@ export const shipNames: Record<string, string[]> = {
   'tale-shell': ['North Pylon', 'East Pylon', 'South Pylon', 'West Pylon'],
   'tale-ram': ['The Harvester'],
 }
-const delivery: Friend = { name: 'Free Delivery', look: 'synth-hauler', hull: 40, pace: 1.1 }
-const friendly: Friend = { name: 'Plain Dealing', look: 'directorate-picket', hull: 34, pace: 1.05 }
+const delivery: Friend = { name: 'Free Delivery', look: 'synth-hauler', hull: 40, pace: 1.1, why: 'Dovi’s old crew. The black ships destroyed their port.' }
+const friendly = { name: 'Plain Dealing', look: 'directorate-picket', hull: 34, pace: 1.05 } as const
 // Whoever you left until last isn't here yet.
 const ready: Friend[] = [
-  { name: 'Fair Share', look: 'synth-harrower', hull: 42, pace: 1.1, owed: 'fuel-synths' },
-  { name: 'Clean Slate', look: 'directorate-cruiser', hull: 42, pace: 1.1, owed: 'fuel-humans' },
-  { name: 'Grave Debt', look: 'krell-dread-fortress', hull: 44, pace: 1.05, owed: 'fuel-krell' },
+  { name: 'Fair Share', look: 'synth-harrower', hull: 42, pace: 1.1, why: 'The Synths. We gave them fuel first, so they’re ready.', owed: 'fuel-synths' },
+  { name: 'Clean Slate', look: 'directorate-cruiser', hull: 42, pace: 1.1, why: 'Admiral Wray. We gave her fuel first, so she’s ready.', owed: 'fuel-humans' },
+  { name: 'Grave Debt', look: 'krell-dread-fortress', hull: 44, pace: 1.05, why: 'Vohn’s Krell. We gave them fuel first, so they’re ready.', owed: 'fuel-krell' },
 ]
 export const friends: Record<string, Friend[]> = {
-  'tale-rear': [delivery, friendly, { name: 'Salt Debt', look: 'krell-ironclad', hull: 38, pace: 1.05, owed: 'stayed' }],
+  'tale-rear': [delivery, { ...friendly, why: 'Captain Rusk, Directorate. He’s guarding the slow boats.' }, { name: 'Salt Debt', look: 'krell-ironclad', hull: 38, pace: 1.05, why: 'Sarro’s people. We saved Sarro at Redline-9.', owed: 'stayed' }],
   'tale-cattle': ready,
-  'tale-shell': [...ready, friendly],
+  'tale-shell': [...ready, { ...friendly, why: 'Captain Rusk. He’s helping us break into the Harvester.' }],
   'tale-ram': [],
 }
 export const storyDecks: Record<string, StoryPlan> = { 'tale-relay': 'dials', 'tale-heart': 'heart', 'tale-stand': 'stand', 'tale-nose': 'nose', 'tale-beer': 'beer' }

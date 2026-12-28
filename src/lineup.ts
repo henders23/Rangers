@@ -20,7 +20,7 @@ export function lineUp(b: Battle, picked: number) {
   return `<div class="o-line-up"><div class="rank ours">${ours.map((s) => {
       const a = b.wing[s]
       return ship('d-ship:' + s, choosing && picked === s, `<span data-ship="${a?.look ?? ''}"></span><b>${a ? safe(a.name) : 'Kestrel 9'}</b>${
-        a ? `<small>${a.foe < 0 ? 'Helping you' : verdict(odds(a, b.enemies[a.foe]))}</small>` : ''}`)
+        a ? `<em>${safe(a.why)}</em><small>${a.foe < 0 ? 'Helping you' : verdict(odds(a, b.enemies[a.foe]))}</small>` : ''}`)
     }).join('')}</div>
     <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${ours.map((s, n) => {
       const foe = foeOf(b, s)

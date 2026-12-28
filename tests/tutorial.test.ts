@@ -71,16 +71,14 @@ test('Every ship lesson can be finished and nobody dies on the range', () => {
     }
   }
   const play: Record<string, () => void> = {
-    'Pick a subsystem': () => aim(b, 1),
-    'Strip the shield': () => gunOrder(b, 1, false),
+    'Pick a target': () => aim(b, 1),
+    'Break the shields': () => gunOrder(b, 1, false),
     'Lock the railgun': () => gunOrder(b, 0, true),
-    'Cease fire': () => gunOrder(b, 0, true),
-    'Route reserve power': () => priority(b, 0),
-    'Straight through': () => gunOrder(b, 2, false),
-    'The one that kills captains': () => evade(b),
-    'Put the fire out': () => priority(b, 0),
-    'Or take her home': () => void (b.disable = true),
-    'Wait for the window': () => gunOrder(b, 0, false),
+    'Release the lock': () => gunOrder(b, 0, true),
+    'Power the guns': () => priority(b, 0),
+    'Fire a missile': () => gunOrder(b, 2, false),
+    'Dodge the heavy salvo': () => evade(b),
+    'Put out the fire': () => priority(b, 0),
   }
   for (const lesson of lessons.ship) {
     lesson.begin?.(s)

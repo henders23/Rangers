@@ -224,3 +224,13 @@ test('special orders stay folded, and say what they do when they’re opened', (
   assert.match(extraOrders(b, true), /No special orders left/)
   assert.doesNotMatch(extraOrders(b, true), /cap:boost/)
 })
+
+test('every friend in a ship fight says who she is and why she came', () => {
+  for (const [id, side] of Object.entries(friends)) for (const f of side) {
+    assert.match(f.why, /^[A-Z].+\.$/, id + ' · ' + f.name)
+    assert.ok(f.why.length <= 64, id + ' · ' + f.name + ' fits on her card')
+  }
+  const g = game(6), b = fight(g, 'tale-black'), html = foesPage(b, '', '', (n) => n)
+  assert.equal(b.wing.length, 3)
+  for (const a of b.wing) assert.ok(html.includes(a.why), a.name)
+})

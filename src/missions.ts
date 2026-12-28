@@ -251,9 +251,9 @@ export const friends: Record<string, Friend[]> = {
   ...later.friends,
   ...third.friends,
   ...fourth.friends,
-  'tale-toll': [{ name: 'Free Delivery', look: 'synth-hauler', hull: 28, pace: 0.95 }],
-  'tale-safe': [{ name: 'Salt Debt', look: 'krell-ironclad', hull: 28, pace: 1 }],
-  'tale-water': [{ name: 'Free Delivery', look: 'synth-hauler', hull: 32, pace: 1.05 }],
+  'tale-toll': [{ name: 'Free Delivery', look: 'synth-hauler', hull: 28, pace: 0.95, why: 'Sira’s cousin. The raiders are charging his tugs.' }],
+  'tale-safe': [{ name: 'Salt Debt', look: 'krell-ironclad', hull: 28, pace: 1, why: 'Sarro’s people. They’ve come to take Sarro home.' }],
+  'tale-water': [{ name: 'Free Delivery', look: 'synth-hauler', hull: 32, pace: 1.05, why: 'Sira’s cousin. They’ve taken his port’s water.' }],
 }
 export const storyDecks: Record<string, StoryPlan> = {
   ...later.storyDecks,

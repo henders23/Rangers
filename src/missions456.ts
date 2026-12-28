@@ -90,20 +90,20 @@ export const shipNames: Record<string, string[]> = {
   'tale-repo': ['Reclaim', 'Recall', 'Refund'],
   'tale-bread': ['Finders', 'Keepers', 'Losers'],
 }
-const delivery: Friend = { name: 'Free Delivery', look: 'synth-hauler', hull: 32, pace: 1.05 }
+const delivery = { name: 'Free Delivery', look: 'synth-hauler', hull: 32, pace: 1.05 } as const
 // Sarro's people. They only come if somebody went back for Sarro.
-const debt: Friend = { name: 'Salt Debt', look: 'krell-ironclad', hull: 30, pace: 1, owed: 'stayed' }
+const debt: Friend = { name: 'Salt Debt', look: 'krell-ironclad', hull: 30, pace: 1, why: 'Sarro’s people. We saved Sarro at Redline-9.', owed: 'stayed' }
 export const friends: Record<string, Friend[]> = {
-  'tale-blockade': [delivery],
-  'tale-convoy': [delivery],
+  'tale-blockade': [{ ...delivery, why: 'Sira’s cousin Dovi. He’s helping us get out of his port.' }],
+  'tale-convoy': [{ ...delivery, why: 'Sira’s cousin Dovi. He’s come to help us take the convoy.' }],
   'tale-black': [
-    { name: 'Clean Slate', look: 'directorate-cruiser', hull: 36, pace: 1.1 },
-    { name: 'Grave Debt', look: 'krell-dread-fortress', hull: 40, pace: 1 },
+    { name: 'Clean Slate', look: 'directorate-cruiser', hull: 36, pace: 1.1, why: 'Admiral Wray’s cruiser. The black ships attacked her fleet too.' },
+    { name: 'Grave Debt', look: 'krell-dread-fortress', hull: 40, pace: 1, why: 'War-Chief Vohn’s Krell. The black ships attacked them too.' },
     debt,
   ],
-  'tale-fine': [delivery],
-  'tale-repo': [delivery, debt],
-  'tale-bread': [delivery],
+  'tale-fine': [{ ...delivery, why: 'Sira’s cousin Dovi. They’re fining him at his own port.' }],
+  'tale-repo': [{ ...delivery, why: 'Sira’s cousin Dovi. He’s come to help us keep Tally.' }, debt],
+  'tale-bread': [{ ...delivery, why: 'Dovi’s old crew. They’re bringing flour to the boats.' }],
 }
 export const storyDecks: Record<string, StoryPlan> = {
   'tale-docks': 'docks', 'tale-carrier': 'carrier', 'tale-brig': 'brig', 'tale-forty': 'forty',
