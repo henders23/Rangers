@@ -1,17 +1,11 @@
-import { shelf as mantel } from './shelf.ts'
-import { activeStories, chosenPath, stories } from './crewStories.ts'
-import { draughts, messArt, ruleOf } from './houseRules.ts'
+import { chosenPath, stories } from './crewStories.ts'
+import { ruleOf } from './houseRules.ts'
 import type { Campaign } from './campaign.ts'
 import { maxHull } from './campaign.ts'
-import { doing, lockers, waiting, type Line } from './mess.ts'
-import { portrait } from './pages.ts'
+import { lockers, waiting, type Line } from './mess.ts'
 import { profiles, recovery } from './roster.ts'
-import { grudge, partners } from './shipMemory.ts'
-import { boarders, company, jobById } from './tale.ts'
-import { offWatch } from './offwatch.ts'
-import { reunion } from './quarrel.ts'
+import { boarders, company } from './tale.ts'
 
-// The mess and the bunks, with the side of the ship taken off.
 // Everybody is in exactly one of these. Anything that says where somebody is should ask here.
 export type Room = 'mess' | 'bunks' | 'sickbay' | 'taken' | 'lent' | 'lost'
 const Brack = 0, Hask = 1, Teller = 2, Grist = 3, Sira = 4, AX4 = 5, Dutch = 6, Ossa = 7, Psalm = 8, Juno = 9, Moth = 10, Mule = 11, Yale = 12, Tally = 13, Vohn = 14
@@ -139,90 +133,19 @@ export function keepsake(g: Campaign, id: number) {
       : (fixed ? 'A paper pattern for a travel board. Two bunks wide.' : ruleOf(g) === 'tea' ? 'A sketch of a kettle with a much shorter fuse.' : 'A tracing of Hask’s hand. Evidence, apparently.')
     extra = ' ' + note
   }
-  if (keeps[id]) return { name: keeps[id][0], text: keeps[id][1], picture: '' }
+  const story = stories.find((a) => a.who === id && t.heard.includes('crew.' + a.job + '.read'))
+  if (story) extra += ' ' + (chosenPath(g, story)?.item ?? '')
+  if (keeps[id]) return { name: keeps[id][0], text: keeps[id][1] + extra, picture: '' }
   const [name, before, after] = lockers[id].keep
   return { name, text: (t.keepsakes.includes(id) && after ? after : before).replace(/ <b>.*<\/b>/, '') + extra, picture: 'item-keep' + id }
 }
 
-const esc = (s: string) => s.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
 const drawn: Record<number, string> = {
   [Sira]: '<svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#0c0907" stroke-width="3"><rect x="12" y="14" width="26" height="38" rx="3" fill="#d8c8a4" transform="rotate(-14 25 33)"/><rect x="27" y="14" width="26" height="38" rx="3" fill="#efe0bd" transform="rotate(10 40 33)"/></g><path d="M41 25l7 9-8 9-6-10z" fill="#a4321c"/></svg>',
   [Juno]: '<svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#0c0907" stroke-width="3"><circle cx="31" cy="31" r="22" fill="#8d8069"/><path d="M50 41q8 8 4 17l-9-3q3-6-2-9z" fill="#4a3423"/><circle cx="31" cy="17" r="5" fill="#1a1410"/><circle cx="19" cy="38" r="5" fill="#1a1410"/><circle cx="43" cy="38" r="5" fill="#1a1410"/><circle cx="31" cy="31" r="4" fill="#d8c8a4"/></g></svg>',
 }
-const wound = [
-  '',
-  '<path d="M20 58Q34 22 62 28T98 60Q84 88 52 86T20 58Z" fill="#0a0705" opacity=".82"/><path d="M34 58Q44 38 62 42T82 60Q72 74 54 72T34 58Z" fill="#3a1c0c"/><path d="M12 40l14 8M104 34l-14 10M60 8v12M30 98l8-12M92 96l-8-10" stroke="#0a0705" stroke-width="4"/>',
-  '<path d="M8 52L24 20 52 28 72 8 96 30 112 58 94 82 98 104 62 96 34 110 28 82Z" fill="#050608" stroke="#c4622a" stroke-width="3"/><g stroke="#0c0907" stroke-width="3"><rect x="22" y="34" width="78" height="50" rx="9" fill="#b7a67f" transform="rotate(-8 60 60)"/><path d="M24 52l76-11M26 68l76-11" stroke="#6e5c3c" stroke-width="5"/><path d="M8 34l30 14M112 40L88 50M20 104l20-24M106 100L88 78" stroke="#a9a294" stroke-width="7"/></g>',
-]
-type Paint = (id: string) => string
-export function quarters(g: Campaign, picked: number, art: Paint) {
-  const t = g.tale!, m = t.watch!, at = whereabouts(g), hurt = damage(g), queue = t.step === 'home' ? waiting(t) : []
-  const all = Object.keys(at).map(Number), within = (r: Room) => all.filter((i) => at[i] === r)
-  const name = (i: number) => (i ? profiles[i].name : 'You')
-  const says = (i: number) => queue.includes(String(i)) && queue[0] !== 'supper'
-  const face = (i: number) => `<img src="${art(portrait(i)!)}" alt="">`
-  // Their own talk if they've got one. Otherwise, a word in passing.
-  const act = (i: number) => (says(i) ? 't-talk:' + i : 'sb:quarters-' + i)
-  const mark = (i: number) => (says(i) ? '<i aria-hidden="true">…</i>' : '')
-  const label = (i: number, where: string) => esc(name(i) + ', ' + where + (says(i) ? '. Has something to say' : ''))
-  const on = (i: number) => (picked === i ? ' on' : '')
-  const away: Partial<Record<Room, string>> = { mess: 'In the mess', sickbay: 'In the sickbay', taken: 'Taken', lent: 'On loan', lost: 'Left as it was' }
-  const berth = (i: number) => {
-    const k = keepsake(g, i), room = at[i], home = room === 'bunks' && i !== Brack
-    const note = i === Brack ? '' : away[room] ?? ''
-    return `<button type="button" class="berth ${room}${on(i)}" data-act="${home ? act(i) : 'sb:quarters-' + i}" aria-label="${label(i, i === Brack ? 'your own bunk' : home ? 'in their bunk' : (away[room] ?? '').toLowerCase())}">${home ? face(i) : ''}<span class="keep">${k.picture ? `<img src="${art(k.picture)}" alt="">` : drawn[i]}</span><b>${i ? name(i) : 'Yours'}${note ? `<small>${note}</small>` : ''}</b></button>`
-  }
-  // It goes where a bunk isn't, so it never covers anybody up. The second one's in the other room.
-  const hole = (room: 'mess' | 'bunks') => hurt.level > 2 || (hurt.level && hurt.room === room)
-    ? `<svg class="hole" viewBox="0 0 120 116" aria-hidden="true">${wound[Math.min(2, hurt.level)]}</svg>` : ''
-  const table = within('mess')
-  const plates = (m.patches ?? []).map(p => {
-    const job = jobById(p.job)?.title ?? 'Unknown contact'
-    return `<button type="button" data-act="sb:plate-${p.mission}" title="${job} · ${p.hull} hull lost" aria-label="Inspect repair from mission ${p.mission}">${p.mission}</button>`
-  }).join('')
-  const cut = `<div class="cutaway${hurt.level > 2 ? ' red' : ''}">
-    <section class="bunkroom" aria-label="Bunks">${all.map(berth).join('')}${all.length > 14 ? '' : hole('bunks')}</section>
-    <section class="messroom n${table.length}" aria-label="The mess" style="background-image:url('${art(messArt(g))}')"><button class="quiet" data-act="sb:quiet-0">Look around</button>${hole('mess')}${mantel(g)}${plates ? '<div class="patches">' + plates + '</div>' : ''}<div class="sitters">${table.map((i) => `<button type="button" class="sitter${on(i)}" data-act="${act(i)}" aria-label="${label(i, 'in the mess')}">${face(i)}<b>${name(i)}${mark(i)}</b></button>`).join('')}</div></section></div>`
-
-  const b = (act: string, text: string, cls = '') => `<button type="button" class="${cls}" data-act="${act}">${text}</button>`
-  const chat = (i: number) => word(g, i).map(([who, line]) => `<p class="${who === Brack ? 'mine' : ''}"><b>${who === Brack ? 'You' : name(Number(who))}</b> ${line}</p>`).join('')
-  const beside = (i: number) => {
-    const friends = m.bonds.flatMap((k) => { const pair = k.split(':').map(Number); return pair.includes(i) ? pair.filter((n) => n !== i) : [] })
-    const saved = m.rescuer
-    const memory = saved && [saved.from, saved.to].includes(i) ? '<small>' + profiles[saved.from].name + ' took a hit for ' + profiles[saved.to].name + '.</small> ' : ''
-    if (grudge(m,i)) return '<small>Brack broke his word. −5 aim within 3 tiles of him until one helps the other.</small>'
-    return memory + (friends.length ? `<small>Trusts ${friends.map((n) => (n ? name(n) : 'you')).join(', ')}</small>` : '')
-  }
-  const shelf = (i: number) => { const k = keepsake(g, i)
-    const story = stories.find(a => a.who === i && t.heard.includes('crew.' + a.job + '.read'))
-    if (story) k.text += ' ' + (chosenPath(g, story)?.item ?? '')
-    return `<div class="onshelf"><span>${k.picture ? `<img src="${art(k.picture)}" alt="">` : drawn[i]}</span><p><b>${k.name}</b> ${k.text}</p></div>` }
-  const news: Partial<Record<Room, string>> = {
-    taken: 'They’re on a brig tender. Nobody’s touched the bunk.', lent: 'On loan to the Synths. The bunk’s been made, very neatly.', lost: 'Nobody’s moved anything.',
-  }
-  const known = Object.hasOwn(at, picked)
-  const card = known
-    ? `<h3>${picked ? name(picked) : 'Your bunk'}</h3>${picked ? news[at[picked]] ? `<p>${news[at[picked]]}</p>` : says(picked) ? `<p>${doing[picked] ?? ''}</p>` : chat(picked) : ''}${beside(picked)}`
-    : `<h3>Below decks</h3>${m.pledge ? '<p>' + profiles[m.pledge.from].name + ' is watching out for ' + profiles[m.pledge.to].name + '. Deploy both together.</p>' : ''}${plates ? '<p>Numbered plates mark old hits. Tap one for the story.</p>' : ''}${m.bonds.length ? '<p>Choose a bunk to have a friend cover someone.</p>' : ''}<p>${queue[0] === 'supper' ? 'Supper’s on. They’re waiting for you.' : queue.length ? 'Somebody’s got something to say.' : 'Nobody wants anything. You could just sit down.'}</p><p>${hurt.text}</p>`
-  const pair = offWatch(g), back = reunion(g), next = t.step === 'home' ? b('t-tab:map', 'To the map', 'onward') : b('sb:close', 'Back to the job', 'onward')
-  const game = draughts(g)
-  const invitation = known && activeStories(g).find(a => a.who === picked)
-  const acts = [
-    invitation ? b('sb:story-' + invitation.job, invitation.title) : '',
-    picked === Brack ? b('origins', 'The first Coyotes · Read the comic') : '',
-    game && (!known || picked === Hask || picked === Teller) ? b('sb:draughts', 'Hask & Teller · ' + game.title) : '',
-    ...(known ? partners(g, picked).map(other => {
-      const active = m.pledge?.from === picked && m.pledge.to === other
-      return b('pledge:' + other, active ? 'Stand down · ' + name(other) : 'Cover ' + name(other) + '<small>Within 2 tiles in sight · spend 3 HP to save them once. Replaces any previous order.</small>')
-    }) : []),
-    known && says(picked) ? b('t-talk:' + picked, 'Sit with ' + name(picked)) : '',
-    known && at[picked] === 'taken' ? b('sb:6', 'The brig') : '',
-    known && at[picked] === 'sickbay' ? b('sb:2', 'The sickbay') : '',
-    queue[0] === 'supper' ? b('sb:close', 'Sit down to supper') : '',
-    back ? b('sb:reunion', 'After lights out · ' + name(back.who) + ' & ' + name(back.gone)) : '',
-    pair ? b('sb:bond', 'After lights out · ' + (pair.a ? name(pair.a) : 'Brack') + ' & ' + name(pair.b)) : '',
-    b('sb:4', 'Who trusts who'),
-    next,
-  ].join('')
-  return `${cut}<div class="below"><article aria-live="polite">${card}</article>${known ? shelf(picked) : ''}<nav aria-label="What next">${acts}</nav></div>`
+// The thing itself, drawn here if nobody's painted it.
+export const keepIcon = (g: Campaign, id: number, art: (name: string) => string) => {
+  const { picture } = keepsake(g, id)
+  return picture ? `<img src="${art(picture)}" alt="">` : drawn[id] ?? ''
 }

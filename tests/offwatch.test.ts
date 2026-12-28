@@ -6,6 +6,7 @@ import { act, endTurn, furnace, promiseOrders } from '../src/tactics.ts'
 import { offWatch, commitPromise } from '../src/offwatch.ts'
 import { fieldOrders, shipbook } from '../src/shipbook.ts'
 import { decodeCheckpoint } from '../src/save.ts'
+import { view } from './look.ts'
 
 test('a dressing earns a conversation, even on a pre-promises save', () => {
   const g = newTale(278, 'Captain'),
@@ -134,11 +135,11 @@ test('Four seconds uses three separate panels and replay preserves the order and
     assert.ok(current.includes('src="' + key + '"'))
     assert.ok(existsSync('public/comic/' + key + '.webp'))
   }
-  assert.doesNotMatch(show('4'), /sb:memory-0/)
+  assert.doesNotMatch(view(g, { who: 1, fold: 'pals' }), /sb:memory-0/)
   assert.ok(commitPromise(g, 0, 'lift'))
   assert.equal(m.pages.at(-1)?.picture, 'four-seconds-0')
   const snapshot = JSON.stringify(g)
-  assert.match(show('4'), /sb:memory-0/)
+  assert.match(view(g, { who: 1, fold: 'pals' }), /sb:memory-0/)
   const replay = show('memory-0')
   assert.match(replay, /Four seconds/)
   assert.match(replay, /stitched a handle/)

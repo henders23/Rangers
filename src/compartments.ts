@@ -5,16 +5,14 @@ import { goal, courses, cost } from './voyage.ts'
 import { worlds } from './starmap.ts'
 import { ink, rigs } from './watch.ts'
 import { whereabouts, word } from './below.ts'
+import { details } from './houseRules.ts'
 
-export const rooms = [
-  ['Bridge', 'room-bridge'], ['Engineering', 'room-engine'],
-  ['Sickbay', 'room-ward'], ['Cargo', 'room-hold'],
-  ['Mess and bunks', 'mess'], ['Signals', 'room-radio'],
-  ['Brig', 'room-brig'], ['Logbook', 'deskbrack'],
-  ['Captain’s cabin', 'room-cabin'], ['Observation', 'room-glass'],
-] as const
-export const door = (i: number) => i === 7 ? 'book' : i === 4 ? 'quarters' : String(i)
-export const roomOf = (screen: string) => /^([01235689])(?:-[012])?$/.test(screen) ? Number(screen[0]) : -1
+// The rooms you can look round, on the ship page under Decks. The mess is the only one with a number out of order.
+export const mess = 4
+export const rooms: [id: number, name: string, picture: string][] = [
+  [0, 'Bridge', 'room-bridge'], [1, 'Engineering', 'room-engine'], [2, 'Sickbay', 'room-ward'], [3, 'Cargo', 'room-hold'],
+  [mess, 'Mess', 'mess'], [5, 'Signals', 'room-radio'], [6, 'Brig', 'room-brig'], [8, 'Captain’s cabin', 'room-cabin'], [9, 'Observation', 'room-glass'],
+]
 
 // The patrol's call survives a save between the two conversations.
 export function funeral(g: Campaign) {
@@ -22,12 +20,12 @@ export function funeral(g: Campaign) {
   if (!t.watch || t.step !== 'home' || t.trip || t.news || t.mission >= 12 || t.heard.includes('wake.end')) return
   const spoke = t.heard.includes('wake.voice')
   if (!spoke && !t.heard.includes('wake.light')) return {
-    room: 5, title: 'A voice from Virilon', text: '“Kestrel Nine, this is Patrol Six. I’d know that cough anywhere, Brack. I carried your coffin. What in heaven’s name did we bury?”',
+    picture: 'room-radio', title: 'A voice from Virilon', text: '“Kestrel Nine, this is Patrol Six. I’d know that cough anywhere, Brack. I carried your coffin. What in heaven’s name did we bury?”',
     replies: [['voice', '“Sand, Ellis. Sorry. Was it far?”'], ['light', 'Keep radio silence. Flash the old company signal.']],
   }
   if (t.mission < 11 && t.heard.includes('wake.day.' + t.mission)) return
   return {
-    room: 9, title: 'Patrol Six', text: spoke
+    picture: 'room-glass', title: 'Patrol Six', text: spoke
       ? 'A patrol boat drifts alongside. “Uphill. In the rain. And your mother made us go back for the flowers.” Ellis presses a faded paper poppy to the glass. “She knew, didn’t she?”'
       : 'Six short flashes from a patrol boat. The old signal for all present. Then a seventh, for the one they left behind. A gap opens in the formation, just wide enough for Kestrel 9.',
     replies: [['end', spoke ? '“Who do you think filled the box?”' : 'Take the empty place. Just for a minute.']],
@@ -40,25 +38,24 @@ export function patients(g: Campaign) {
 const visitKey = (g: Campaign, id: number) => 'visited.' + id + '.' + g.roster.members[id].returns
 export const visited = (g: Campaign, id: number) => g.tale!.heard.includes(visitKey(g, id))
 
-export function aboardAction(g: Campaign, screen: string, action: string) {
-  const t = g.tale, room = roomOf(screen)
-  if (!t?.watch || room < 0 || t.trip || t.news) return false
+export function aboardAction(g: Campaign, action: string) {
+  const t = g.tale
+  if (!t?.watch || t.trip || t.news) return false
   const wake = funeral(g)
   const reply = wake?.replies.find(([key]) => key === action)
-  if (wake && reply && room === wake.room) {
+  if (wake && reply) {
     t.heard.push('wake.' + action)
-    if (room === 5) t.heard.push('wake.day.' + t.mission)
-    ink(g, rooms[room][1], wake.title, wake.text + ' ' + reply[1])
+    if (action !== 'end') t.heard.push('wake.day.' + t.mission)
+    ink(g, wake.picture, wake.title, wake.text + ' ' + reply[1])
     return true
   }
-  if (room === 2) {
-    const id = patients(g).find(i => action === 'visit-' + i)
-    if (id === undefined || visited(g, id)) return false
+  const id = patients(g).find(i => action === 'visit-' + i)
+  if (id !== undefined && !visited(g, id)) {
     t.heard.push(visitKey(g, id))
     ink(g, 'room-ward', 'Visiting hours · ' + profiles[id].name, bedside(g, id))
     return true
   }
-  if (room === 6 && action === 'plant' && !t.heard.includes('cutting')) {
+  if (action === 'plant' && !t.heard.includes('cutting')) {
     t.heard.push('cutting')
     ink(g, 'room-brig', 'Prison break', 'One tomato cutting transferred to the mess under armed escort. The escort wanted the pot.')
     return true
@@ -66,16 +63,15 @@ export function aboardAction(g: Campaign, screen: string, action: string) {
   return false
 }
 
-export function bedside(g: Campaign, id: number) {
-  return '“' + (word(g, id)[0]?.[1] ?? 'You brought tea.') + '” ' +
-    (recovery(g, id) > 1 ? 'We stayed until the corridor lights went out.' : 'We made plans for breakfast tomorrow.')
-}
+export const sat = (g: Campaign, id: number) => recovery(g, id) > 1 ? 'We stayed until the corridor lights went out.' : 'We made plans for breakfast tomorrow.'
+export const bedside = (g: Campaign, id: number) => '“' + (word(g, id)[0]?.[1] ?? 'You brought tea.') + '” ' + sat(g, id)
 
 export type Detail = [label: string, line: string]
 export function fittings(g: Campaign, room: number): Detail[] {
   const t = g.tale!, m = t.watch!, here = worlds[t.at], next = worlds[goal(t)]
   const cut = t.heard.includes('cutting'), finish = t.heard.includes('wake.end')
   switch (room) {
+    case mess: return details(g) as Detail[]
     case 0: return [
       ['The chart', (here ? here.name + ' · ' + here.about : 'Between stations.')],
       ['Course', next && next !== here ? 'Next assignment · ' + next.name + '. ' + next.about : 'We’re on station. The navigator’s slipped a playing card under the compass to stop the rattle.'],
@@ -120,14 +116,6 @@ export function fittings(g: Campaign, room: number): Detail[] {
   }
 }
 
-// Percentage coordinates on the eight interior plates, in reading order.
-export const points: Record<number, number[][]> = {
-  0: [[16,81],[42,23],[52,52]], 1: [[34,39],[12,12],[77,81]],
-  2: [[40,17],[76,40],[92,62]], 3: [[29,49],[18,83],[70,54]],
-  5: [[16,36],[57,46],[40,76]], 6: [[24,51],[49,24],[80,60]],
-  8: [[45,38],[80,72],[56,66]], 9: [[27,79],[63,36],[87,64]],
-}
-
 export function onDuty(g: Campaign, room: number) {
   const t = g.tale!, m = t.watch!, at = whereabouts(g)
   const available = (id: number) => ['bunks','mess'].includes(at[id]) && !recovery(g, id)
@@ -145,7 +133,7 @@ export function onDuty(g: Campaign, room: number) {
     }
     case 3: if (available(3)) return voice(3, m.rescued ? 'I counted the passengers. Then I counted the cups. We need more cups.' : 'I have left an aisle wide enough for a stretcher.')
       break
-    case 5: if (available(9)) return voice(9, t.heard.includes('wake.end') ? 'Patrol Six has filed a report. No contact. I like Ellis.' : funeral(g)?.room === 5 ? 'Someone’s been asking for a dead man. I put them through.' : 'I’ll leave that channel open a little longer.')
+    case 5: if (available(9)) return voice(9, t.heard.includes('wake.end') ? 'Patrol Six has filed a report. No contact. I like Ellis.' : funeral(g)?.picture === 'room-radio' ? 'Someone’s been asking for a dead man. I put them through.' : 'I’ll leave that channel open a little longer.')
       break
     case 6: if (available(10)) return voice(10, 'My first cabin. The tomato had the top bunk.')
       break

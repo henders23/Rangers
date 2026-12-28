@@ -101,14 +101,8 @@ const shapes: Record<Shape, string> = {
   bone: '<path d="M10 41Q8 18 32 4q8 18-8 37z" fill="#e6d9b8"/><path d="M15 33l10 3M17 25l10 3" stroke-width="2"/>',
 }
 const drawing = (shape: Shape) => `<svg viewBox="0 0 44 44" aria-hidden="true"><g stroke="#0c0907" stroke-width="3" stroke-linejoin="round">${shapes[shape]}</g></svg>`
-// Along the bottom of the mess, newest last. It fills up.
-export function shelf(g: Campaign) {
-  const all = trophies(g), marks = g.tale?.watch?.marks ?? []
-  if (!all.length && !marks.length) return ''
-  return `<button type="button" class="shelf" data-act="sb:shelf" aria-label="The shelf. ${all.length} kept, ${marks.length} marks on the table">${all.slice(-9).map((x) => drawing(x.shape)).join('')}<b>${all.length ? 'The shelf' : 'The table'}</b></button>`
-}
 export function shelfPage(g: Campaign, title: (job: string) => string) {
   const all = trophies(g), marks = g.tale?.watch?.marks ?? []
-  return `<div class="keptpage"><section aria-label="On the shelf"><h3>On the shelf</h3>${all.length ? '<ul>' + [...all].reverse().map((x) => `<li>${drawing(x.shape)}<p><b>${x.name}</b> ${x.line}</p></li>`).join('') + '</ul>' : '<p>Nothing yet. Side jobs usually end with somebody bringing something home.</p>'}</section>
-    <section class="table" aria-label="Scratched into the table"><h3>Scratched into the table</h3>${marks.length ? '<ul>' + [...marks].reverse().map((x) => `<li><i>${x.mission}</i><p><b>${title(x.job)}</b> ${told(x)}</p></li>`).join('') + '</ul>' : '<p>Clean, for now.</p>'}</section></div>`
+  return `<b>On the shelf in the mess</b>${all.length ? '<ul class="o-kept">' + [...all].reverse().map((x) => `<li>${drawing(x.shape)}<p><b>${x.name}.</b> ${x.line}</p></li>`).join('') + '</ul>' : '<p>Nothing yet. Most side jobs end with somebody bringing something home.</p>'}${
+    marks.length ? '<b>Scratched into the table</b>' + [...marks].reverse().map((x) => `<p><b>${title(x.job)}.</b> ${told(x)}</p>`).join('') : ''}`
 }

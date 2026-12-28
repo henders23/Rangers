@@ -36,7 +36,7 @@ test('a friend argues for whoever was taken, and the Captain is never the friend
   const g = taken(), q = argument(g)!
   assert.deepEqual([q.who, q.gone], [2, 1])
   assert.match(page(g, 'quarrel'), /word:go[\s\S]*word:stay/)
-  assert.match(page(g, '6'), /Teller wants a word/)
+  assert.match(page(g, 'captive'), /data-act="breakout"[\s\S]*data-act="ransom"[\s\S]*Teller wants a word/)
   assert.equal(argument(taken(['0:1'])), undefined)
   assert.equal(argument(taken([])), undefined)
 })
@@ -52,7 +52,7 @@ test('an answer is given once, survives a reload and spends nothing', () => {
   assert.equal(g.tale!.watch!.quarrels![0].word, 'stay')
   assert.deepEqual([g.credits, g.tale!.fuel, g.hull], before)
   assert.deepEqual(g.tale!.watch!.promises, { '1:2': 'lift' })
-  assert.doesNotMatch(page(g, 'plan'), /wants a word/)
+  assert.doesNotMatch(page(g, 'captive'), /wants a word/)
 })
 
 test('fetching them and sailing off are remembered differently, twice, and at the end', () => {

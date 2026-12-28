@@ -33,9 +33,6 @@
   margin: 0 0 5px;
   text-shadow: none;
 }
-#ui .shipbook h3 {
-  font-size: 30px;
-}
 #ui .shipbook button {
   display: block;
   pointer-events: auto;
@@ -69,69 +66,8 @@
   background: #fff3db;
   transform: none;
 }
-#ui .sbgrid {
-  position: relative;
-  height: calc(94vh - 68px);
-  border: 3px solid #f5ead0;
-  outline: 3px solid #0d0907;
-  overflow: hidden;
-}
-#ui .shipbook article {
-  background: #1c1b20;
-  padding: 16px;
-  overflow: auto;
-  border: 3px solid #0d0907;
-}
-#ui .shipbook article button {
-  margin-bottom: 8px;
-  width: 100%;
-}
-#ui .sbmap {
-  background-size: cover;
-  background-position: center;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: repeat(5, 1fr);
-  align-items: center;
-  padding: 4%;
-  border: 4px solid #100b07;
-  gap: 12px;
-}
-#ui .sbmap button {
-  width: fit-content;
-  min-width: 135px;
-  transform: rotate(-2deg);
-  background: var(--bone);
-}
-#ui .sbmap button:nth-child(even) {
-  justify-self: end;
-  transform: rotate(2deg);
-}
-#ui .sbmap button:disabled {
-  background: var(--yellow);
-  color: #160d07;
-}
-#ui .sbstill,
-.sbbunk img {
-  width: 100%;
-  height: 23vh;
-  object-fit: cover;
-  object-position: 50% 32%;
-  border: 3px solid #090807;
-}
-#ui .sbstill[data-art="face-crane"],
 .sbpages img.portrait {
   object-position: 50% 22%;
-}
-.sbbunk {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  margin: 8px 0;
-}
-.sbbunk img {
-  width: 72px;
-  height: 72px;
 }
 .sbpages {
   display: grid;
@@ -238,9 +174,6 @@
 #ui .shipbook button:disabled small {
   color: #fff5da;
 }
-#ui .sbmap button:disabled small {
-  color: #180f07;
-}
 .wide .tile.launch {
   background: repeating-linear-gradient(45deg, #e84636cc 0 5px, #3a0c08cc 5px 11px) !important;
   box-shadow: inset 0 0 0 3px #ff5a48 !important;
@@ -252,95 +185,4 @@
 .wide .tile.venting.actor > span {
   outline: 2px dashed #ffad49;
 }
-
-/* The inspection pins belong to the artwork, independent of viewport size. */
-#ui .deckroom {
-  display: grid;
-  grid-template-columns: 65fr 35fr;
-  gap: 1.3vw;
-  height: calc(94vh - 80px);
-  min-height: 450px;
-}
-#ui .deckleft {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-}
-#ui .deckart {
-  width: min(100%, max(480px, calc((94vh - 244px) * 1.77778)));
-  align-self: center;
-  position: relative;
-  aspect-ratio: 16/9;
-  outline: 2px solid #d6ae78;
-  box-shadow: 0 0 0 5px #080707;
-}
-#ui .deckart img {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-}
-#ui .shipbook .deckart button {
-  position: absolute;
-  translate: -50% -50%;
-  border-radius: 50%;
-  width: clamp(34px, 3.4vw, 50px);
-  aspect-ratio: 1;
-  padding: 0;
-  text-align: center;
-  background: #120e0ae6;
-  color: #ffe6ae;
-  border: 2px solid;
-  box-shadow: 0 0 0 3px #100b09a6;
-}
-#ui .shipbook .deckart button:is([aria-pressed=true],:hover,:focus-visible) {
-  background: var(--yellow);
-  color: #17100b;
-  outline: 2px solid #fff2dc;
-}
-#ui .deckline {
-  background: var(--bone);
-  color: #1b1310;
-  padding: 10px 14px;
-  border: 3px solid #0b0807;
-  transform: rotate(-.35deg);
-  font: italic 700 clamp(17px,1.55vw,26px)/1.16 'Comic Neue', cursive;
-}
-#ui .deckline b, #ui .deckvoice b { text-transform: uppercase; }
-#ui .deckline b { color: #8e3012; }
-#ui .deckline p, #ui .deckvoice p { margin: 3px 0; }
-#ui .deckleft nav { display: flex; justify-content: space-between; height: auto; margin: auto 0 0; gap: 5px; }
-/* The top bar's buttons fill the bar. These shouldn't. */
-#ui .shipbook .deckleft nav button { height: auto; }
-/* Read as easily on a big screen as on a small one, and keep the buttons off the words above them. */
-#ui .shipbook .deckroom :is(article p, .deckvoice b, summary, button) { font-size: clamp(16px, 1.15vw, 25px); }
-#ui .shipbook .deckroom button small { font-size: .82em; }
-#ui .shipbook article p + button, #ui .shipbook .quietview p + button { margin-top: 14px; }
-#ui .shipbook .deckart button { font-size: clamp(16px, 1.3vw, 24px); }
-#ui .deckvoice {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  padding-bottom: 14px;
-  margin-bottom: 12px;
-  border-bottom: 1px solid #987352;
-}
-#ui .deckvoice b { color: var(--yellow); }
-#ui .deckvoice img { width: 28%; aspect-ratio: 4/5; object-fit: cover; object-position: 50% 20%; border: 2px solid #0d0907; }
-#ui .shipbook .deckcall { border-left: 4px solid var(--hot); padding-left: 12px; margin: 0 0 16px; }
-#ui .shipbook .deckcall p { margin: 8px 0; }
-#ui .shipbook .doors { flex-wrap: wrap; }
-@media (max-width: 1000px) {
-  #ui .deckroom { grid-template-columns: 60fr 40fr; }
-  #ui .shipbook .deckleft nav button { padding: 6px; font-size: 16px; }
-}
-@media (max-width: 690px) {
-  #ui .deckroom { display: flex; flex-direction: column; height: auto; gap: 16px; }
-  #ui .deckroom article { overflow: visible; }
-}
-#ui .deckline p { color: inherit; line-height: inherit; }
-#ui .deckchat { margin-bottom: 16px; }
-#ui .deckchat summary { cursor: pointer; color: var(--yellow); font-weight: 700; }
-#ui .deckchat summary:hover { color: white; }
-#ui .deckchat p { margin-top: 6px; }
 

@@ -36,7 +36,7 @@ These open the local or live game partway through. They play as a trial and leav
 
 ## How it plays
 
-- **The mess** is home. People talk, and the doors lead to the map, the planet you are at and the lockers. **The map** is where you fly: it costs fuel, some lanes have raiders, and missions, guns, armour, ship parts and repairs are at particular planets. Side jobs you don't take are gone when the story moves on.
+- **The main screen** is home. Chat to the crew, take side jobs, open the ship to repair, upgrade or look round it, read the log, or tap a portrait for somebody’s skills, kit and friends. **The map** is where you fly: it costs fuel, some lanes have raiders, and missions, guns, armour, ship parts and repairs are at particular planets. Side jobs you don't take are gone when the story moves on.
 - **Ship battles** pause whenever you like. Pick an enemy system, fire or lock each gun, and send repair crews round your own ship. In bigger fights you first decide who takes on whom.
 - **Squad fights** take turns. Everybody has two actions. Cover, flanking and height decide the hit chance.
 - **Training** on the title screen teaches both kinds of fight.

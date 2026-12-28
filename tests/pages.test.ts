@@ -57,7 +57,7 @@ test('jobs count their ships right', () => {
 test('the first Coyotes can be read in the opening or from Brack’s bunk', async () => {
   const { firstCoyotes } = await import('../src/pages.ts')
   const { newTale } = await import('../src/tale.ts')
-  const { quarters } = await import('../src/below.ts')
+  const { view } = await import('./look.ts')
   const { sceneAlt } = await import('../src/sceneArt.ts')
   const at = originArchive.indexOf(firstCoyotes[0])
   assert.equal(at, 4)
@@ -70,6 +70,6 @@ test('the first Coyotes can be read in the opening or from Brack’s bunk', asyn
   // Two survivors, the fire, the lie, Hask, Grist to save Hask, and only then a ship nobody gave them.
   assert.match(firstCoyotes.flatMap(wordsOf).join(' '), /Virilon Beta.*Two of us lived.*Commander Vance.*on fire.*Killed in action.*dying in a trench.*Hask.*broken Synth medic.*Grist.*Hask lived.*Nobody was going to give us one.*scrapyard.*Condemned.*Coyotes/)
   const g = newTale()
-  assert.match(quarters(g, 0, String), /data-act="origins"/)
-  assert.doesNotMatch(quarters(g, 1, String), /data-act="origins"/)
+  assert.match(view(g, { who: 0, fold: 'file' }), /data-act="origins"/)
+  assert.doesNotMatch(view(g, { who: 1, fold: 'file' }), /data-act="origins"/)
 })

@@ -11,6 +11,7 @@ const descriptions: Record<string, string> = {
   'yard-grist': 'In the wreck, Hask clasps Grist’s arm over the recovered power cell.',
   'yard-juno': 'Juno picks up a distress signal at a patched receiver beside an empty passageway.',
   'yard-launch': 'On three blazing engines, the rusted Kestrel 9 lifts clear of the breakers’ yard.',
+  "mess": "Coats hang by a long, rusted mess table set with mugs, playing cards and a steaming kettle.",
   "mess-home": "Crew photographs hang above a battered mess table set with mugs and a game board.",
   "mess-hit": "Under the red emergency lamp, the mess table is strewn with debris.",
   "mess-game": "Hask and Teller dispute a move across a homemade draughts board.",

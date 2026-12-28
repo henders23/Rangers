@@ -1,15 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { damage, keepsake, quarters, whereabouts, word } from '../src/below.ts'
+import { damage, keepIcon, keepsake, whereabouts, word } from '../src/below.ts'
 import { scene, waiting } from '../src/mess.ts'
-import { portrait } from '../src/pages.ts'
 import { shipbook } from '../src/shipbook.ts'
 import { boarders, newTale } from '../src/tale.ts'
 import { maxHull } from '../src/campaign.ts'
+import { pageOf, view } from './look.ts'
 
 const steps = ['table', 'breach', 'offer', 'home'] as const
-const show = (g: ReturnType<typeof newTale>, page = 'quarters') => shipbook(g, page, (id) => id)
 function* flights() {
   for (let mission = 1; mission <= 12; mission++)
     for (const step of steps)
@@ -26,31 +25,28 @@ function* flights() {
 
 test('nobody is ever in two places, and nobody’s missing', () => {
   for (const g of flights()) {
-    const t = g.tale!, at = whereabouts(g), all = Object.keys(at).map(Number), html = quarters(g, -1, (id) => id)
+    const t = g.tale!, at = whereabouts(g), all = Object.keys(at).map(Number)
     for (const i of boarders(t)) assert.ok(i in at)
     assert.ok(all.length <= 15)
-    assert.equal(html.match(/class="berth /g)!.length, all.length, 'a bunk each')
-    for (const i of all) {
-      if (!i) continue
-      const seen = html.split(`src="${portrait(i)}"`).length - 1
-      assert.equal(seen, at[i] === 'mess' || at[i] === 'bunks' ? 1 : 0, `${t.mission} ${t.step} ${i} ${at[i]}`)
-    }
+    assert.ok(all.filter((i) => at[i] === 'mess').length <= Math.max(5, waiting(t).length))
     if (t.watch!.prisoner >= 0) assert.equal(at[t.watch!.prisoner], 'taken')
   }
 })
 
-test('whoever has something to say is at the table, and the click goes to their conversation', () => {
+test('whoever has something to say is in the mess, and Chat to crew goes to their conversation', () => {
   for (const g of flights()) {
     const t = g.tale!
     if (t.step !== 'home') continue
     const next = () => waiting(t).filter((id) => id !== 'supper').map(Number)
     for (const i of next()) assert.equal(whereabouts(g)[i], 'mess', `${t.mission}: ${i}`)
+    delete t.news
+    const listed = view(g, { open: 'chat' })
     if (waiting(t)[0] === 'supper') {
-      assert.doesNotMatch(quarters(g, -1, String), /t-talk/, 'supper first')
-      assert.match(quarters(g, -1, String), /Sit down to supper/)
+      assert.match(listed, /t-talk:supper/)
       t.heard.push((t.mission > 1 ? t.mission + '.' : '') + 'supper-0')
     }
-    for (const i of next()) assert.match(quarters(g, -1, String), new RegExp(`class="sitter" data-act="t-talk:${i}"`))
+    const after = view(g, { open: 'chat' })
+    for (const i of next()) assert.ok(after.includes(`data-act="t-talk:${i}"`), `${t.mission}: ${i}`)
   }
 })
 
@@ -60,7 +56,9 @@ test('somebody in a brig can’t be sat with until they’re back', () => {
   assert.ok(waiting(t).includes('2'))
   t.watch!.prisoner = 2
   assert.ok(!waiting(t).includes('2'))
-  assert.match(show(g, 'quarters-2'), /Nobody’s touched the bunk[\s\S]*data-act="sb:6"/)
+  assert.match(view(g), /data-act="sb:captive"/)
+  assert.match(shipbook(g, 'captive', String), /Teller is captive[\s\S]*data-act="breakout"[\s\S]*data-act="ransom"/)
+  assert.doesNotMatch(view(g, { open: 'chat' }), /t-talk:2"/)
   t.watch!.prisoner = -1
   assert.ok(waiting(t).includes('2'))
 })
@@ -80,12 +78,16 @@ test('nobody in a brig has a line in anybody else’s conversation', () => {
   assert.ok(kept > 40, 'most of them don’t have to wait')
 })
 
-test('the sickbay and the bunks agree about who’s in bed', () => {
+test('somebody in the sickbay can be visited once', () => {
   const g = newTale(3, 'Captain'), t = g.tale!
   t.step = 'breach'
   g.roster.members[10].returns = g.day + 1
   assert.equal(whereabouts(g)[10], 'sickbay')
-  assert.match(show(g, '2'), /<p>Moth<\/p>/)
+  t.step = 'home'
+  t.heard.push('supper-0', '10-0')
+  delete t.news
+  assert.match(view(g, { open: 'chat' }), /data-act="sb:sick-10"/)
+  assert.match(shipbook(g, 'sick-10', String), /Moth is in the sickbay[\s\S]*data-act="aboard:visit-10"/)
   assert.equal(word(g, 10).length, 1)
 })
 
@@ -94,7 +96,7 @@ test('the hull shows, and mending it puts it right', () => {
   for (const [share, level] of [[1, 0], [0.9, 0], [0.7, 1], [0.5, 2], [0.2, 3]]) {
     g.hull = full * share
     assert.equal(damage(g).level, level)
-    assert.equal((quarters(g, -1, String).match(/class="hole"/g) ?? []).length, [0, 1, 1, 2][level])
+    assert.ok(view(g, { tab: 'ship', part: 'decks', fold: 'look', sub: 'room-4' }).includes(damage(g).text))
   }
 })
 
@@ -110,18 +112,11 @@ test('everybody has a word for you and something on the shelf, and looking chang
       const k = keepsake(g, i)
       assert.ok(k.name && k.text && !k.text.includes('<b>'))
       if (k.picture) assert.ok(existsSync('public/comic/' + k.picture + '.webp'))
-      assert.doesNotMatch(show(g, 'quarters-' + i), /undefined|NaN/)
+      assert.ok(keepIcon(g, i, String), 'something to look at')
+      const page = view(g, { who: pageOf(i), fold: 'file' })
+      assert.ok(page.includes(k.name), String(i))
+      assert.doesNotMatch(page + view(g, { who: pageOf(i), fold: 'pals' }), /undefined|NaN/)
     }
     assert.equal(JSON.stringify(g), before)
-  }
-})
-
-test('there’s always a way back to the job, and every other room is one click away', () => {
-  const g = newTale(3, 'Captain'), t = g.tale!
-  for (const step of steps) {
-    t.step = step
-    const html = show(g)
-    assert.match(html, step === 'home' ? /class="onward" data-act="t-tab:map"/ : /class="onward" data-act="sb:close"/)
-    for (const to of ['0', '1', '2', '3', '5', '6', 'book', 'plan']) assert.ok(html.includes(`data-act="sb:${to}"`), to)
   }
 })

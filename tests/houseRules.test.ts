@@ -4,7 +4,7 @@ import { newTale } from '../src/tale.ts'
 import { decodeCheckpoint } from '../src/save.ts'
 import { draughts, messArt, playDraughts } from '../src/houseRules.ts'
 import { keepsake, word } from '../src/below.ts'
-import { shipbook } from '../src/shipbook.ts'
+import { view } from './look.ts'
 
 function home() {
   const g = newTale()
@@ -15,7 +15,7 @@ function home() {
 for (const rule of ['tea', 'touch']) test('house rules persist · ' + rule, () => {
   let g = home()
   assert.equal(messArt(g), 'mess')
-  assert.match(shipbook(g, 'quarters', String), /sb:draughts/)
+  assert.match(view(g, { open: 'chat' }), /sb:draughts/)
   assert.equal(playDraughts(g, 'done'), false)
   assert.ok(playDraughts(g, rule))
   assert.equal(playDraughts(g, rule), false)
@@ -46,16 +46,16 @@ for (const rule of ['tea', 'touch']) test('house rules persist · ' + rule, () =
   assert.equal(m.pages.length, 3)
 })
 
-test('damage changes the mess and repaired plates remain accessible from engineering', () => {
+test('damage changes the mess and repaired plates stay on record under Hull', () => {
   const g = home(), t = g.tale!
   t.mission = 5
   t.watch!.patches = [{ mission: 1, hull: 51, job: 'tale-field' }]
   g.hull = 49
-  for (const page of ['quarters', 'plan', '4']) assert.match(shipbook(g, page, String), /mess-hit/)
+  const mess = { tab: 'ship', part: 'decks', fold: 'look', sub: 'room-4' } as const
+  assert.match(view(g, mess), /src="mess-hit"/)
   g.hull = 100
-  assert.match(shipbook(g, 'quarters', String), /mess-home/)
-  assert.match(shipbook(g, '1', String), /sb:plate-1/)
-  assert.match(shipbook(g, 'plate-1', String), /plate-weld/)
+  assert.match(view(g, mess), /src="mess-home"/)
+  assert.match(view(g, { tab: 'ship', part: 'hull', fold: 'hits' }), /Lost 51 hull/)
   t.heard.push('dock.private', 'dock.reply')
   assert.match(keepsake(g, 9).text, /kitchen door/)
 })
@@ -70,14 +70,13 @@ test('a late arrival can finish in one sitting, without duplicate choices', () =
 })
 
 test('looking round respects the repair state, house rules and the empty place', () => {
-  const g = home(), t = g.tale!
-  assert.match(shipbook(g, 'quiet-0', String), /uniforms/)
+  const g = home(), t = g.tale!, look = () => view(g, { tab: 'ship', part: 'decks', fold: 'look', sub: 'room-4' })
+  assert.match(look(), /uniforms/)
   playDraughts(g, 'tea')
   t.watch!.prisoner = 1
   const before = JSON.stringify(g)
-  assert.match(shipbook(g, 'quiet-1', String), /Hask/)
-  assert.match(shipbook(g, 'quiet-2', String), /long lead/)
+  assert.match(look(), /Hask[\s\S]*long lead/)
   assert.equal(JSON.stringify(g), before)
   g.hull = 20
-  assert.match(shipbook(g, 'quiet-2', String), /Both compartments/)
+  assert.match(look(), /Both compartments/)
 })

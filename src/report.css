@@ -236,24 +236,6 @@
   font-size: max(14px, calc(var(--u) * 15));
 }
 
-/* The same three, any time you want to look, on the ship plan. */
-.shipbook .bridgecrew {
-  --u: min(100vw / 1600, 100vh / 900);
-  display: grid;
-  gap: 16px;
-  padding: 4px;
-}
-.shipbook .bridgecrew .hand { padding: max(16px, 1.2vw); gap: 14px; }
-.shipbook .bridgecrew .hand .who .mug { width: 84px; height: 84px; object-fit: cover; border: 2px solid var(--ink); }
-.shipbook .bridgecrew .hand small { display: block; }
-#ui .shipbook .bridgecrew .hand .learn { grid-template-columns: 1fr; }
-#ui .shipbook .bridgecrew .pick { width: 100%; text-align: left; }
-#ui .shipbook .bridgecrew :is(h2, h3, p, small) { margin: 0; }
-#ui .shipbook .bridgecrew .hand { color: #17120d; background: #f5ead0; }
-#ui .shipbook .bridgecrew .hand h2 { color: #17120d; text-shadow: none; font-size: 28px; }
-#ui .shipbook .bridgecrew .hand small { color: #4d3d24; font: 600 max(16px, 1.15vw)/1.2 'Barlow Condensed', sans-serif; letter-spacing: 0; text-transform: none; }
-#ui .shipbook .bridgecrew .knacks b { font: 700 max(18px, 1.3vw)/1.2 'Barlow Condensed', sans-serif; }
-
 /* And the ship. */
 .aboard.report.ship {
   grid-template: auto auto 1fr auto auto / 1.15fr 1fr;

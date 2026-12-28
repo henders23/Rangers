@@ -1,7 +1,7 @@
 import { contact, footfall, reloadSound, muzzle, voiceId } from './deckAudio.ts'
 import { answerStory, storyFor, phase } from './crewStories.ts'
 import { jobAt as crewLocation } from './starmap.ts'
-import { aboardAction, roomOf } from './compartments.ts'
+import { aboardAction, sat } from './compartments.ts'
 import { playDraughts } from './houseRules.ts'
 import { hearDock } from './eastDock.ts'
 import { finished, readSlot, secondKey, secondWatch, slot, writeSlot } from './secondWatch.ts'
@@ -19,7 +19,6 @@ import { captain, parts, modes, manifest, record, type Mode } from './watch.ts'
 import { arrive, answer, rescue as evacuate, escort, outfit, release } from './crossings.ts'
 import { shipbook, exportBook, fieldOrders, extraOrders } from './shipbook.ts'
 import './shipbook.css'
-import './below.css'
 import { voices } from './finale.ts'
 import { goesOn, onward } from './onward.ts'
 import { passage, tracker, stages, dangers } from './outline.ts'
@@ -444,7 +443,6 @@ function orderAboard(id: string) {
   if (cmd === 't-say') place.said = i
   if (cmd === 't-heard') {
     if (!t.heard.includes(arg)) t.heard.push(arg)
-    if (place.below) screen = 'quarters'
     if (arg.includes('supper')) screen = reunion(g) ? 'reunion' : offWatch(g) ? 'bond' : screen
     place = { ...ashore(), open: 'chat' }
   }
@@ -1056,12 +1054,13 @@ function redraw() {
       ui.innerHTML = foundingPage(g, art, place) + (panel ? `<div class="scrim over"><section class="panel">${modal()}</section></div>` : '')
       return
     }
-    const page = specialPage()
-    if (page) {
+    const page = specialPage(), special = page && shipbook(g, page, art)
+    if (special) {
       view.bridge()
-      ui.innerHTML = shipbook(g, page, art)
+      ui.innerHTML = special
       return
     }
+    screen = ''
     // A comic that's due plays before the page it opens.
     const due = !panel && !g.tale.report && !ringing(g.tale) && unread(g.tale)
     if (due) {
@@ -2387,8 +2386,9 @@ function finish(win: boolean, hold = 0) {
     settleFounding(g, Number(mission.id.slice(9)), win, tactical, battle)
   } else if (mission.id === 'breakout') {
     record(g, mission.id, mission.title, win, undefined, tactical)
+    const name = tactical!.casualty
     if (win) release(g)
-    screen = 'book'
+    feedback(name + (win ? ' is back aboard' : ' is still captive'))
   } else comeHome(g, mission.id, win, { battle, tactical })
   withdrawing = false
   battle = undefined
@@ -2863,15 +2863,6 @@ function command(id: string) {
       render()
       return
     }
-    // From the mess and bunks you can sit down with somebody, or get back to the job.
-    if (screen.startsWith('quarters') && specialPage() === screen && (cmd === 't-talk' || cmd === 't-tab')) {
-      screen = ''
-      orderAboard(id)
-      if (cmd === 't-talk') place.below = true
-      save()
-      render()
-      return
-    }
     // Following something up from the panel is as good as reading the news beside it.
     if (cmd === 'sb' && g.tale.news && g.tale.step === 'home' && !g.tale.trip && !g.tale.report && berthOffer(g.tale) === undefined) delete g.tale.news
     if (g.tale.watch && (cmd === 'sb' || specialPage())) {
@@ -2895,28 +2886,23 @@ function command(id: string) {
         screen = ''
         orderAboard('t-world:' + crewLocation[arc.job])
       }
-      if (cmd === 'aboard' && screen === specialPage() && aboardAction(g, screen, arg))
-        feedback('Added to the flight log')
-      if (cmd === 'origins' && (specialPage() === 'quarters-0' || roomOf(specialPage()) === 8)) {
-        const previous = screen
-        const past = g.tale.heard.includes('vance') || g.tale.mission > 2
-        return playComic(past ? [...warHistory, ...firstCoyotes] : yardIntro, () => { screen = previous; render() }, previous === 'quarters-0' ? 'Back to your bunk' : 'Back to your cabin')
+      if (cmd === 'aboard' && screen === specialPage() && aboardAction(g, arg)) {
+        screen = ''
+        feedback(arg.startsWith('visit-') ? sat(g, Number(arg.slice(6))) : 'Added to the flight log')
       }
       if (cmd === 'draughts' && screen === 'draughts' && playDraughts(g, arg)) {
-        screen = 'quarters'
+        screen = ''
         feedback('Hask & Teller · Added to your flight log')
       }
       if (cmd === 'dock' && screen === 'eastDock' && hearDock(g, arg)) {
         screen = ''
         feedback('East Dock · Added to your flight log')
       }
-      if (cmd === 'pledge' && /^quarters-\d+$/.test(screen) && pledge(g, Number(screen.slice(9)), i))
-        feedback(m.pledge ? 'Cover arranged · deploy both friends together' : 'Standing down')
       if((cmd==='pass'||cmd==='lift')&&screen==='bond'&&commitPromise(g,i,cmd)){
         screen=''
         feedback(cmd==='lift'?'Promise made · Go back':'Promise made · Two taps')
       }
-      if (cmd === 'word' && screen === 'quarrel' && giveWord(g, arg)) screen = arg === 'go' ? '6' : ''
+      if (cmd === 'word' && screen === 'quarrel' && giveWord(g, arg)) screen = arg === 'go' ? 'captive' : ''
       if (cmd === 'heard' && screen === 'reunion' && heardOut(g)) screen = ''
       if (cmd === 'terms' && (answerCrane(g, arg) || (arg === 'chase' && pursuing(g)))) {
         screen = ''
@@ -2926,11 +2912,6 @@ function command(id: string) {
           selectedRanger = team[1]
         }
       }
-      if (cmd === 't-hand' && screen === 'hands') {
-        const [who, option] = arg.split('-').map(Number)
-        if (teach(g, who, option)) audio.play('training', { gain: 0.35 })
-      }
-      if (cmd === 't-unhand' && screen === 'hands') unteach(g, i)
       if (cmd === 'answer') answer(g, !!i)
       if (cmd === 'letter') readLetter(g)
       if (cmd === 'rescue') {
@@ -2945,7 +2926,20 @@ function command(id: string) {
         tactical.casualty = profiles[m.prisoner].name
         withdrawing = false
       }
-      if (['rig', 'build', 'deal', 'ransom'].includes(cmd)) outfit(g, cmd, i)
+      if (cmd === 'deal' || cmd === 'ransom') {
+        outfit(g, cmd, i)
+        screen = ''
+      }
+      save()
+      render()
+      return
+    }
+    if (cmd === 'origins' && place.who === 0) {
+      const past = g.tale.heard.includes('vance') || g.tale.mission > 2
+      return playComic(past ? [...warHistory, ...firstCoyotes] : yardIntro, render, 'Back to the ship')
+    }
+    if ((cmd === 'pledge' && place.who !== undefined && pledge(g, place.who, i)) || (cmd === 'aboard' && place.tab === 'ship' && aboardAction(g, arg))) {
+      feedback(cmd === 'aboard' ? 'Added to the flight log' : g.tale.watch!.pledge ? 'Send them both on the next job' : 'No longer covering')
       save()
       render()
       return

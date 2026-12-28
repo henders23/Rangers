@@ -56,7 +56,8 @@ test('Crane can be arrested, escape or die without showing the wrong outcome', (
   assert.equal(chaseNews(g).picture, 'crane-cuffed')
   g.rival.fate = 'dead'
   assert.equal(chaseNews(g).picture, 'receipts')
-  assert.doesNotMatch(shipbook(g, '5', art), /face-crane/)
+  assert.equal(shipbook(g, 'crane', art), '')
+  assert.doesNotMatch(view(g), /face-crane/)
 })
 
 test('older flight logs get the new illustrations without modifying saved frames', () => {

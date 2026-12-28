@@ -93,7 +93,7 @@ export function reportPage(g: Campaign, r: Report, tools: Tools) {
   const money = r.pay ? `<span>Paid <b>${cr(r.pay)}</b>${r.wages ? ', less ' + cr(r.wages) + ' wages' : ''}</span>` : ''
   const waits = r.crew.some((c) => { const m = g.roster.members[c.id]; return !g.tale!.lost.includes(c.id) && (learnt(m.rank, m.xp) > m.path.length || unset(m)) })
   const aboard = r.bridge && handsOf(g).some(waiting)
-  const foot = `<div class="answers">${waits ? '<p>Anything you don’t pick now is waiting in the lockers.</p>' : aboard ? '<p>Anything you don’t pick now is waiting on the ship plan.</p>' : ''}${btn('t-report', 'Carry on', 'go')}</div>`
+  const foot = `<div class="answers">${waits || aboard ? '<p>Anything you don’t pick now will wait. Tap their portrait when you want it.</p>' : ''}${btn('t-report', 'Carry on', 'go')}</div>`
   if (r.kind === 'squad') return head + `<section class="sheeted sums"><span class="aim ${r.won ? 'good' : 'bad'}"><b>${r.won ? '✓' : '✗'}</b>${safe(r.goal)}</span><span>Rounds <b>${r.time}</b></span><span>Enemies down <b>${names(end('down'))}</b></span>${end('taken').length ? `<span>Prisoners <b>${end('taken').length}</b></span>` : ''}${money}</section>
     <section class="hands n${r.crew.length}">${r.crew.map((c) => hand(g, c, r, tools)).join('')}</section>` + foot
   const s = r.ship!, lost = s.from - s.to

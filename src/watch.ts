@@ -427,7 +427,7 @@ export function record(g: Campaign, id: string, title: string, won: boolean, b?:
     ) {
       m.prisoner = down[0].id
       openQuarrel(g)
-      notes.push(down[0].name + ' taken. Check the brig on the ship plan.')
+      notes.push(down[0].name + ' was captured. You can bring them back before you leave.')
     }
   }
   if (!won && m.mode !== 'Story') {

@@ -581,6 +581,47 @@ button.o-card > i {
   align-items: center;
   gap: calc(var(--p) * 12);
 }
+/* Every room aboard, a tap each. */
+.o-rooms {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: calc(var(--p) * 6);
+}
+.one .o-rooms .o-line {
+  padding-inline: calc(var(--p) * 4);
+  font-size: calc(var(--p) * 14);
+}
+.one .o-rooms .on {
+  background: var(--yellow);
+}
+/* What somebody keeps, and what's on the shelf. */
+.o-kept {
+  display: grid;
+  gap: calc(var(--p) * 8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.o-kept li {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--p) * 12);
+}
+.o-kept p {
+  flex: 1;
+}
+.o-ware > svg,
+.o-kept svg {
+  flex: none;
+  width: calc(var(--p) * 40);
+  height: calc(var(--p) * 40);
+}
+.o-talk {
+  display: grid;
+  gap: calc(var(--p) * 4);
+  padding-left: calc(var(--p) * 10);
+  border-left: calc(var(--p) * 3) solid var(--hot);
+}
 .o-ware > img {
   flex: none;
   width: calc(var(--p) * 46);
