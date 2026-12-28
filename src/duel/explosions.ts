@@ -1,3 +1,4 @@
+import { splitAt, wreckDuration } from './weight.ts'
 import { cloud, glow, noiseSource, sprite } from './damage.ts'
 import { centers } from './models.ts'
 
@@ -154,16 +155,16 @@ function splitHull(side:number,mask:HTMLCanvasElement,scars:HTMLCanvasElement){
     for(const [a,b] of vertices) ctx.lineTo(a,b)
     ctx.clip()
     ctx.drawImage(sheet,cx+x-60,cy+y-60,120,120,x-60,y-60,120,120)
-    const a=Math.atan2(y,x)+(rand()-0.5)*1.5, v=40+rand()*140
+    const a=Math.atan2(y,x)+(rand()-0.5)*1.5, v=28+rand()*88
     ctx.restore()
     pieces.push({u,top,x,y,vx:v*Math.cos(a),vy:v*Math.sin(a),spin:rand()*4-2,roll:rand()*5-2.5})
   }
   return (c:Context,dt:number)=>{
-    if(dt>=1/0.35) return
+    if(dt>=wreckDuration-splitAt) return
     c.save()
     c.translate(cx,cy)
     c.globalCompositeOperation='source-over'
-    c.globalAlpha=clamp(1-dt*0.35)
+    c.globalAlpha=clamp(1-(dt/(wreckDuration-splitAt))**2)
     for(const part of pieces){
       c.save()
       c.translate(part.x+part.vx*dt,part.y+part.vy*dt)
@@ -191,7 +192,11 @@ export function explosions(game: HTMLElement, mask:HTMLCanvasElement, scars:HTML
       game.dataset.lost=String(side)
       const [x,y]=centers[side]
       finale={side,start:time,pieces:reduced?()=>{}:splitHull(side,mask,scars)}
-      for(const [delay,along,r] of [[0,-174,58],[0.2,131,72],[0.38,-75,83],[0.56,210,54],[0.68,0,202],[1.07,-145,106],[1.29,93,84]]){
+      for(const [delay,along,r] of [
+        [0,-174,54],[0.27,-121,38],[0.56,-75,78],[0.81,-31,49],
+        [1.12,95,82],[1.37,147,66],[1.53,210,78],[splitAt,0,234],
+        [splitAt+0.36,-145,116],[splitAt+0.69,93,94],[splitAt+1.18,184,64],
+      ]){
         bursts.push({x:x+along*0.866,y:y+along*0.5,start:time+delay,size:r,kind:r>120?'core':'fire'})
       }
     },
@@ -200,7 +205,7 @@ export function explosions(game: HTMLElement, mask:HTMLCanvasElement, scars:HTML
       c.shadowBlur=0
       c.globalAlpha=1
       if(finale){
-        const dt=time-finale.start-0.68
+        const dt=time-finale.start-splitAt
         if(dt>=0){
           game.classList.add('shattered')
           if(!reduced) finale.pieces(c,dt)
@@ -220,6 +225,8 @@ export function explosions(game: HTMLElement, mask:HTMLCanvasElement, scars:HTML
       bursts=[];finale=undefined
       game.classList.remove('ending','shattered')
       hulls.style.translate=''
+      game.style.removeProperty('--zoom')
+      delete game.dataset.wreck
       delete game.dataset.lost
     },
   }

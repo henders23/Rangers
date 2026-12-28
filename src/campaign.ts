@@ -86,11 +86,19 @@ export const maxShield = (g: Campaign) =>
 export function record(g: Campaign, message: string) {
   g.log.unshift('Day ' + g.day + '  /  ' + message)
 }
+// Dock crews replace the oldest scarred plates first. Combat patches
+// and buying thicker armour leave the existing surface intact.
+export function restoreHull(g: Campaign, points: number) {
+  const missing = maxHull(g) - g.hull
+  if (points >= missing) g.plates.length = 0
+  else if (points > 0) g.plates.splice(0, Math.floor(g.plates.length * points / missing))
+  g.hull += Math.min(points, missing)
+}
 export function repair(g: Campaign) {
   const points = Math.min(maxHull(g) - g.hull, Math.floor(g.credits / 3))
   if (!points) return
   g.credits -= points * 3
-  g.hull += points
+  restoreHull(g, points)
   record(g, 'Repaired ' + points + ' hull.')
 }
 
