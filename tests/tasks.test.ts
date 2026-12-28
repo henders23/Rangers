@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { aboard, start } from '../src/aboard.ts'
+import { aboard } from '../src/aboard.ts'
+import { start } from '../src/home.ts'
 import { comeHome, decks, fight, land, newTale } from '../src/tale.ts'
 import { act, canSecure, distance, endTurn, result, updateSight, type Tactical } from '../src/tactics.ts'
 import { fieldCells, fieldWidth, passable } from '../src/battlefield.ts'
@@ -15,7 +16,7 @@ import { stats, train } from '../src/roster.ts'
 import { duel, dice, sortie } from './coyotes.ts'
 
 const btn = (action: string, label: string) => `<button data-act="${action}">${label}</button>`
-const tools = { btn, art: (s: string) => s, gear: '' }
+const tools = { btn, art: (s: string) => s }
 const plan = (id: string) => deckPlan({ plan: decks[id] } as Tactical)!
 const jobs = Object.keys(decks).filter((id) => plan(id).task)
 const on = (id: string) => {
@@ -119,7 +120,7 @@ test('the end of a job says what everybody got, and it survives a save', () => {
   assert.deepEqual(r.crew.slice(0, 3).map((c) => [c.wound, c.out]), [[0, false], [2, true], [1, false]])
   const back = decodeCheckpoint(JSON.stringify({ version: 8, ...g }))
   assert.deepEqual(back?.tale!.report, JSON.parse(JSON.stringify(r)))
-  const page = aboard(g, start(), 0, tools)
+  const page = aboard(g, start(), tools)
   for (const words of [/Job done/, /Misses the next job/, /Moves one tile less/, /Not a mark/, /\+20 XP/]) assert.match(page, words)
   ;(r as { won: unknown }).won = 'yes'
   assert.equal(decodeCheckpoint(JSON.stringify({ version: 8, ...g })), undefined)
@@ -140,7 +141,7 @@ test('the end of a ship fight says how the ship is', () => {
   const r = g.tale!.report!
   assert.deepEqual([r.ship!.from, r.ship!.to], [was, g.hull])
   assert.equal(r.foes.length, b.enemies.length)
-  assert.doesNotMatch(aboard(g, start(), 0, tools), /undefined|NaN/)
+  assert.doesNotMatch(aboard(g, start(), tools), /undefined|NaN/)
 })
 test('five upgrades: three with the rank, two with the years', () => {
   assert.deepEqual([[0, 0], [1, 30], [3, 140], [3, 200], [3, 260], [2, 999]].map(([r, xp]) => learnt(r, xp)), [0, 1, 3, 4, 5, 2])

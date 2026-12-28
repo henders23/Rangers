@@ -3,6 +3,7 @@ import { shipNotice } from '../src/notices.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { newFounding, launch, settleFounding, dockOrder, foundingPage } from '../src/founding.ts'
+import { start } from '../src/home.ts'
 import { decodeCheckpoint } from '../src/save.ts'
 import { boarders, newTale, party, signOn } from '../src/tale.ts'
 import { ringing } from '../src/briefs.ts'
@@ -53,7 +54,8 @@ for (const index of [4,5,6]) test('contract ' + index + ' leads to the public li
   assert.equal(g.credits,index === 4 ? 200 : 350)
   g = win(reload(g),3)
   assert.deepEqual(party(g),[0,1,2,3])
-  assert.equal(foundingPage(g,x=>x).match(/data-act="found:/g)?.length,3)
+  assert.equal(foundingPage(g,x=>x).match(/data-act="t-job:/g)?.length,3)
+  assert.match(foundingPage(g,x=>x,{...start(),job:String(index)}),new RegExp('data-act="found:'+index+'"'))
   g = win(g,index)
   assert.equal(launch(g,index),undefined)
   assert.equal(boarders(g.tale!).includes(10),false)

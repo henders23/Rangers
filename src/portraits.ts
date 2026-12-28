@@ -1,5 +1,5 @@
 import type { Campaign } from './campaign.ts'
-import { desk } from './desk.ts'
+import { personnelFile } from './desk.ts'
 import { whereabouts } from './below.ts'
 import { faces, portrait, views } from './pages.ts'
 import { profiles } from './roster.ts'
@@ -36,7 +36,7 @@ const contacts: Record<string, string> = {
 export function readFile(g: Campaign, person: Subject, art: (key: string) => string) {
   const { id, name, picture } = person
   const t = g.tale
-  if (t && id !== undefined && Object.hasOwn(whereabouts(g), id)) return desk(g, 'file-' + id, art, true)
+  if (t && id !== undefined && Object.hasOwn(whereabouts(g), id)) return personnelFile(g, id, art)
   // Before recruitment, show only the public introduction. Contacts get their known transmissions.
   const calls = Object.entries(briefs).filter(([n, b]) => t?.heard.includes('brief.' + n) && b.who.startsWith(name))
   const post = hands.findIndex((h) => h.face === name)
@@ -65,7 +65,8 @@ export function installPortraits(ui: HTMLElement, campaign: () => Campaign, art:
   const targets = new WeakMap<Element, Subject>()
   // Images come from both ordinary URLs and the embedded single-file build.
   function mark(el: HTMLElement) {
-    if (el.closest('dialog,.dispatch .person')) return
+    // On the ship's own screen a portrait is a button already.
+    if (el.closest('dialog,.dispatch .person,.one')) return
     const key = el.dataset.crew
     const who = key ? (people.get(key) ?? people.get(portrait(Number(key))!)) : images.get(el.getAttribute('src') ?? '')
     if (!who) return

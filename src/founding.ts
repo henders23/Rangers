@@ -1,5 +1,6 @@
 import { engage, hullLeft, installBattery, type Battle } from './battle.ts'
 import { maxHull, type Campaign, type Mission } from './campaign.ts'
+import { cr, press, row, shell, shut, start, ware, type Art, type Place } from './home.ts'
 import { join } from './wing.ts'
 import { ink, dispatchWatch, type Mode } from './watch.ts'
 import { boarders, complementOf, newTale, signOn, type Founding } from './tale.ts'
@@ -30,6 +31,8 @@ type Job = {
   reward: number
   receipt: string
   picture: string
+  // The same job in a line or two, for picking between them.
+  card?: string
   deck?: 'breakers' | 'triage' | 'haul' | 'powder'
   contract?: Founding['contract']
 }
@@ -62,18 +65,21 @@ const jobs: Job[] = [
     title: 'Freighter escort', location: 'Outbound lane', picture: 'world-reach', contract: 'escort',
     why: 'A civilian skipper needs cover on the run to the Reach. Dutch is riding shotgun on the freighter and wants a permanent berth.',
     goal: 'Protect the freighter from one raider. Use Cover to intercept fire.',
+    card: 'Protect a civilian freighter from one raider.',
     reward: 350, receipt: 'The freighter docks safely. Dutch signs on. +350 CR.',
   },
   {
     title: 'Loose Charges', location: 'Magazine', picture: 'crew-dutch', deck: 'powder', contract: 'charges',
     why: 'Dutch needs help getting stolen explosives back before the thieves can sell them. She offers to outfit Hask as part of the deal.',
     goal: 'Bring the explosives back to the airlock. Expect armed guards and reinforcements.',
+    card: 'Take back Dutch’s stolen explosives and carry them to the airlock. Expect armed guards. Hask gets a smart sight.',
     reward: 250, receipt: 'Dutch signs on and fits a smart sight to Hask’s rifle. +250 CR.',
   },
   {
     title: 'Supply depot', location: 'Raider depot', picture: 'scene-frigate', contract: 'depot',
     why: 'The dockmaster wants the raiders driven out. Dutch has the codes to their depot, but two ships guard the approach.',
     goal: 'Defeat both ships. This is the most dangerous contract.',
+    card: 'Destroy the two ships guarding a raider depot. The hardest of the three.',
     reward: 500, receipt: 'Dutch signs on with two spare parts from the depot. +500 CR.',
   },
   {
@@ -204,47 +210,43 @@ export function dockOrder(g: Campaign, arg: string) {
   }
 }
 
-export function foundingPage(g: Campaign, art: (key: string) => string) {
-  const t = g.tale!, f = t.founding!, n = f.stage
-  const button = (id: string, label: string, disabled = false) =>
-    `<button data-act="${id}" ${disabled ? 'disabled' : ''}>${label}</button>`
-  const buying = n >= 2
-  const crew = boarders(t).map(id => {
-    const m = g.roster.members[id]
-    return `<div><img src="${art(portrait(id)!)}" alt=""><span><b>${profiles[id].name}</b> · ${profiles[id].role}
-      ${buying ? '<br>' + (m.gear ? 'Plating fitted' : button('fit:plate-' + id, 'Plating · +3 HP · ' + kit[1].cost + ' CR', g.credits < kit[1].cost)) : ''}</span></div>`
+const payoff = ['Ship, pilot, engineer and fuel', '250 CR, repairs, fuel and 2 salvage', 'Teller and sickbay', 'Grist, shields and 1 salvage', '350 CR', '250 CR', '500 CR and 2 salvage', 'No bounty']
+// The first days, on the same screen as the rest: what's next on the left, and what there is to work with on the right.
+export function foundingPage(g: Campaign, art: Art, at: Place = start()) {
+  const t = g.tale!, f = t.founding!, n = f.stage, buying = n >= 2, crew = boarders(t), open = options(f), picking = open.length > 1
+  const last = n === 6 ? jobs[7] : jobs.find((j) => j.contract === f.contract && !!j.contract) ?? jobs[n - 1]
+  const failed = f.failed ? '<p class="o-warn">You didn’t finish the job. Your crew and supplies are safe. Try again.</p>' : ''
+  const words = (title: string, text: string, buttons = '') => `<div class="o-words"><h1>${title}</h1>${text}${failed}${buttons ? `<div class="o-go">${buttons}</div>` : ''}</div>`
+  const j = jobs[open[0]]
+  const lead = n === 3 && !f.care
+    ? words('One hold left', '<p>Teller has stabilised the patient. The families still on the dock can wait for the next shuttle, or we can leave our paying freight behind and take them now.</p>',
+        press('fit:patients', 'Take the families · Plating for Teller', 'o-do') + press('fit:cargo', 'Carry freight · 150 CR', 'o-line'))
+    : n === 6 ? words('An unsigned contract', '<p>Moth, the raider Hask disarmed, took the ninth bunk. Now Juno has found an unsigned listing for a dead convoy in the Shattered Reach. The buyer will pay 1,000 CR for a sealed black box.</p><p>Finish fitting out first. The local dock buys spare salvage for 50 CR each.</p>',
+        press('fit:call', `Sell spares for ${50 * f.scrap} CR and read the listing`, 'o-do'))
+    : picking ? words('Dutch has three leads', '<p>Pick one. She’ll sign on after the job.</p>')
+    : words(j.title, `<p>${j.why}</p><p><b>Your job.</b> ${j.goal}</p>`, press('found:' + open[0], j.deck ? 'Deploy squad' : 'Take the helm', 'o-do big') + `<b>${payoff[open[0]]}</b>`)
+  const picture = n === 6 ? 'hand4' : picking ? 'crew-dutch' : n === 5 ? 'yard-juno' : n === 3 && !f.care ? 'room-ward' : jobs[n].picture
+  const strip = `<section class="o-crew" aria-label="Crew"><p>${buying ? 'Tap somebody for their kit. ' : ''}${complementOf(t)} crew total.</p><div>${crew.map((id) =>
+    press('t-lock:' + id, `<img src="${art(portrait(id)!)}" alt="">`, at.who === id ? 'on' : '', false, ` aria-label="${profiles[id].name}" title="${profiles[id].name}"`)).join('')}</div></section>`
+  const stage = `<header class="o-top"><b>Kestrel 9 · Day ${g.day}</b></header><img class="o-full" src="${art(picture)}" alt=""><div class="o-shade"></div>${lead}${strip}`
+  if (at.who !== undefined && crew.includes(at.who)) {
+    const id = at.who, fitted = g.roster.members[id].gear > 0
+    return shell('person founders', stage, `<header class="o-who p${id}"><img src="${art(portrait(id)!)}" alt="">${shut}<p><b>${profiles[id].name}</b> ${profiles[id].role}</p></header><div class="o-body"><p>${profiles[id].skill}</p>${buying
+      ? ware(`<img src="${art('item-1')}" alt="">`, 'Plating', '+3 health', press('fit:plate-' + id, fitted ? 'Fitted' : cr(kit[1].cost), 'o-buy' + (fitted ? ' on' : ''), fitted || g.credits < kit[1].cost)) : ''}</div>`)
+  }
+  const cards = open.map((i) => {
+    const job = jobs[i], on = at.job === String(i)
+    return `<article class="o-card">${press('t-job:' + i, `<b>${job.title}</b><span>${payoff[i]}</span>`, 'thin', false, ` aria-expanded="${on}"`)}${on
+      ? `<div class="o-in"><p>${job.card}</p><div class="o-split"><span>${job.deck ? 'Squad mission' : 'Ship fight'} · ${job.location}<br>Dutch joins after</span>${press('found:' + i, 'Set off', 'o-do')}</div></div>` : ''}</article>`
   }).join('')
-  const buildsList = builds.map(([key, name, effect, cost, parts]) =>
-    g.level[key] ? `<p>✓ ${name} · ${effect}</p>` : button('fit:' + key, `${name} · ${effect}<br>${cost} CR · ${parts} salvage${key === 'shield' && n < 4 ? ' · Needs power cell' : ''}`,
-      g.credits < cost || f.scrap < parts || key === 'shield' && n < 4)).join('')
-  const choices = options(f).map(i => {
-    const j = jobs[i]
-    return `<article><h3>${j.title} · ${j.location}</h3><p>${j.why}</p><p><b>Orders</b> · ${j.goal}</p>
-      <p><b>Payoff</b> · ${['Ship, pilot, engineer and fuel', '250 CR, repairs, fuel and 2 salvage', 'Teller and sickbay', 'Grist, shields and 1 salvage', '350 CR and Dutch', '250 CR, Dutch and a smart sight for Hask', '500 CR, Dutch and 2 salvage', 'Reach the survivor · No bounty'][i]}</p>
-      <button class="lead" data-act="found:${i}">${j.deck ? 'Deploy squad' : 'Take the helm'} →</button></article>`
+  const parts = builds.map(([key, name, effect, cost, scrap]) => {
+    const on = !!g.level[key], locked = key === 'shield' && n < 4
+    return ware('', name, `${effect}. ${on ? '' : locked ? 'Needs the power cell first.' : `Needs ${scrap} salvage.`}`, press('fit:' + key, on ? 'Fitted' : cr(cost), 'o-buy' + (on ? ' on' : ''), on || locked || g.credits < cost || f.scrap < scrap))
   }).join('')
-  const decision = n === 3 && !f.care ? `<article><h3>One hold left</h3><p>Teller has stabilised the patient. The families still on the dock can wait for the next shuttle, or we can leave our paying freight behind and take them now.</p>
-    ${button('fit:patients','Take the families · Plating for Teller')}${button('fit:cargo','Carry freight · 150 CR')}</article>` : ''
-  const call = n === 6 ? `<article><h3>An unsigned contract</h3><p>Moth, the raider Hask disarmed, took the ninth bunk. Now Juno has found an unsigned listing for a dead convoy in the Shattered Reach.</p>
-    <p>The buyer will pay 1,000 CR for a sealed black box. Finish fitting out first. The local dock buys spare salvage for 50 CR each.</p>
-    <button class="lead" data-act="fit:call">Sell spares for ${50*f.scrap} CR and read the listing →</button></article>` : ''
-  const last = n === 6 ? jobs[7] : jobs.find(j => j.contract === f.contract && !!j.contract) ?? jobs[n - 1]
-  return `<main class="aboard station"><div class="dispatch founders">
-    <header><h1>The First Coyotes</h1><b>Day ${g.day} · ${g.credits} CR · ${f.scrap} salvage</b>${button('settings','Settings')}</header>
-    <div class="sheets"><div class="spreadDesk"><section>
-      <img class="yard" src="${art((n === 6 ? 'hand4' : n === 4 ? 'world-reach' : n === 5 ? 'yard-juno' : jobs[n]?.picture) ?? 'bridge')}" alt="">
-      <h2>${n === 6 ? 'Ready for the Reach' : 'Job ' + (n+1) + ' of 6' + (n === 4 ? ' · An honest living · Choose one' : '')}</h2>
-      ${last ? '<p><b>' + (n === 6 ? 'Rescue' : 'Last job') + '</b> · ' + last.receipt + '</p>' : ''}
-      ${n === 4 ? '<p>Dutch, a demolition specialist, has three leads. Pick one. She’ll sign on after the job.</p>' : ''}
-      ${f.failed ? '<p><b>Job unfinished</b> · Your crew and supplies are safe. Try again.</p>' : ''}
-      ${decision}${choices}${call}
-    </section><aside>
-      <h2>Kestrel 9 · ${n === 0 ? 'Clamped in the yard' : n === 2 || n === 3 ? 'At the station' : 'Under way'}</h2>
-      <article><b>Hull ${g.hull}/${maxHull(g)} · Fuel ${t.fuel}/${tank}</b>
-      <p>Shields ${n >= 4 ? 2 + g.level.shield : 'offline'} · Sickbay ${n >= 3 ? 'open' : 'empty'}</p>
-      ${n ? '<p>Sira · Pilot &nbsp; / &nbsp; Munoz · Engineer</p>' : ''}
-      ${n >= 5 ? '<p>Juno · Signals</p>' : ''}</article>
-      <h2>Boarding team · ${complementOf(t)} crew total</h2><article class="foundersCrew">${crew}</article>
-      ${buying ? '<h2>Workshop</h2><article>' + buildsList + '</article>' : ''}
-    </aside></div></div></div></main>`
+  // Three jobs to pick from is what this page is for, so they're there to start with.
+  const jobsOpen = picking && at.open !== 'ship' && at.open !== 'log'
+  return shell('founders', stage, `<header class="o-purse"><b>${cr(g.credits)}</b><span>${f.scrap} salvage</span>${press('settings', 'Menu', 'o-ghost')}</header>` +
+    (picking ? row('t-open:jobs', 'Pick a job', String(open.length), jobsOpen, cards) : '') +
+    row('t-open:ship', 'Ship', `Hull ${g.hull} of ${maxHull(g)}`, at.open === 'ship', `<p>Fuel ${t.fuel} of ${tank}. Shields ${n >= 4 ? 2 + g.level.shield : 'offline'}. Sickbay ${n >= 3 ? 'open' : 'empty'}.</p>${buying ? parts : ''}`) +
+    (last ? row('t-open:log', 'Log', '', at.open === 'log', `<p><b>${last.title}.</b> ${last.receipt}</p>`) : ''))
 }

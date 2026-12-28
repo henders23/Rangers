@@ -1,5 +1,4 @@
-import type { Campaign } from './campaign.ts'
-import { canSail, jobs, unread, type Job, type Tale } from './tale.ts'
+import { canSail, unread, type Tale } from './tale.ts'
 import { drawnFace, label, say, u, utter, type Speech } from './pages.ts'
 
 // Who's asking, before anybody argues about how. The call comes up on the big
@@ -95,15 +94,6 @@ const mark = (t: Tale) => 'brief.' + asked(t)
 export const ringing = (t: Tale) => !t.founding && !t.news && !t.stop && !!briefs[asked(t)] && !t.heard.includes(mark(t)) &&
   (t.step === 'table' || (t.step === 'home' && !unread(t)))
 export const takeCall = (t: Tale) => void (ringing(t) && t.heard.push(mark(t)))
-// Then the crew, before he can go anywhere: everybody who wants a side job done, all at once.
-// Dutch's hulk isn't one of them. It's only there for when you're broke, and it's wherever you are.
-export const wants = (g: Campaign): Job[] => jobs(g).filter((j) => j.id !== 'tale-haul' && j.who !== g.tale!.watch?.prisoner)
-const wanted = (t: Tale) => 'asks.' + t.mission
-export function asking(g: Campaign) {
-  const t = g.tale!
-  return t.step === 'home' && !t.news && !t.trip && !t.stop && !unread(t) && !ringing(t) && !t.heard.includes(wanted(t)) && wants(g).length > 0
-}
-export const hearOut = (g: Campaign) => void (asking(g) && g.tale!.heard.push(wanted(g.tale!)))
 export const caller = (b: Brief) => b.who.split(',')[0]
 export const picturesOf = (b: Brief) => ['bridge', 'world-' + b.world, b.signalArt ?? drawnFace(b.who)!]
 

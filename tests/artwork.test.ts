@@ -4,7 +4,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { newTale } from '../src/tale.ts'
-import { aboard, start } from '../src/aboard.ts'
+import { aboard } from '../src/aboard.ts'
+import { start } from '../src/home.ts'
 import { shipbook } from '../src/shipbook.ts'
 import { rescue } from '../src/crossings.ts'
 import { aground, dampening, ending, inside, pods, voices } from '../src/act4.ts'
@@ -13,7 +14,7 @@ import { chapters, decisions, setbacks } from '../src/missions.ts'
 import { sceneAlt } from '../src/sceneArt.ts'
 
 const art = (id: string) => id
-const view = (g: ReturnType<typeof newTale>) => aboard(g, start(), 0, { art, gear: '', btn: (_, label) => label })
+const view = (g: ReturnType<typeof newTale>) => aboard(g, start(), { art, btn: (_, label) => label })
 
 test('first batch contains the illustrated pages and Crane portrait with descriptions', () => {
   for (const id of 'pulled-out nine-out berth-run crane-cuffed crane-away broken-out ram rammed last-stand secondsun farewell the-end forgewindow face-crane'.split(' ')) {

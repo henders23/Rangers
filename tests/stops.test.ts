@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import test from 'node:test'
-import { aboard, start } from '../src/aboard.ts'
+import { aboard } from '../src/aboard.ts'
+import { start } from '../src/home.ts'
 import { maxHull } from '../src/campaign.ts'
 import { arrive } from '../src/crossings.ts'
 import { decodeCheckpoint } from '../src/save.ts'
@@ -11,7 +12,7 @@ import { ambush, canGo, newTale } from '../src/tale.ts'
 import { arriveNow, canRun, carryOn, cost, course, depart, free, passing, pay, putIn, slip, stayPut, tank, type Flight } from '../src/voyage.ts'
 import { dice } from './coyotes.ts'
 
-const tools = { btn: (id: string, label: string, _cls = '', off = false) => `<button data-act="${id}"${off ? ' disabled' : ''}>${label}</button>`, art: (n: string) => n, gear: '' }
+const tools = { btn: (id: string, label: string, _cls = '', off = false) => `<button data-act="${id}"${off ? ' disabled' : ''}>${label}</button>`, art: (n: string) => n }
 const home = (mission = 8, seed = 5) => {
   const g = newTale(seed)
   Object.assign(g.tale!, { mission, step: 'home', box: 'sold', choice: mission > 1 ? 'stayed' : '', truth: mission > 3 ? 'truth' : '', ledger: mission > 4 ? 'leaked' : '', pact: mission > 6 ? 'lent' : '', wray: mission > 7 ? 'cleared' : '', late: mission > 8 ? 'humans' : '', at: missionAt[mission] })
@@ -84,7 +85,7 @@ test('long trips are stopped one time in three, never twice running, and never o
 test('every stop can be shown, afforded, refused and saved', () => {
   for (const [id, s] of Object.entries(stops)) {
     assert.ok(existsSync('public/comic/' + s.picture + '.webp'), id)
-    const g = stopped(id), t = g.tale!, page = aboard(g, start(), 0, tools)
+    const g = stopped(id), t = g.tale!, page = aboard(g, start(), tools)
     assert.ok(page.includes(s.title) && page.includes('t-stop:in') && !page.includes('@') && !page.includes('undefined'), id)
     assert.equal(page.includes('t-stop:on'), !s.held)
     same(g)

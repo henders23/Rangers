@@ -73,11 +73,6 @@ export const ahead = (t: Tale) => t.step === 'home' ? (canSail(t) ? t.mission + 
 type Tools = {
   btn: (action: string, label: string, cls?: string, disabled?: boolean) => string
   image: (name: string, cls?: string) => string
-  mug: (id: number | string) => string
-  price: (n: number) => string
-  trick: (id: string) => string
-  // What the first tab's called, for going back to the middle of a mission.
-  home: string
 }
 const key = (a: string, b: string) => [a, b].sort().join('-')
 // Lanes stop short of the planets at each end.
@@ -120,61 +115,14 @@ export function starmap(g: Campaign, flight: Flight | undefined, { btn, image }:
     ${!flight && track ? btn('t-world:' + track, '◆ ' + worlds[track].name, 'plain trackedJob') : ''}${btn('t-find', 'Find Kestrel 9', 'plain find')}</section>`
 }
 
-// One planet's own page: what it is, what there is to do, what it sells, and the way there or back.
-export function planet(g: Campaign, id: string, { btn, image, mug, price, trick, home }: Tools) {
-  const t = g.tale!, w = worlds[id], here = id === t.at, gone = lost(t, id), next = ahead(t), sides = workAt(g, id), p = port(t, id)
-  const facts = (list: [string, string][]) => `<dl>${list.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`
-  // The job itself, told the same way whether it's the story or not.
-  const errand = (kind: string, title: string, who: number | string, text: string, list: [string, string][], press: string, cls = '') =>
-    `<section class="sheeted errand ${cls}"><i class="kind">${kind}</i>${mug(who)}<div><h2>${title}</h2><p>${text}</p>${facts(list)}</div>${press}</section>`
-  const story = goal(t) !== id ? '' : errand('Story mission', chapters[next].title, briefs[next] ? caller(briefs[next]) : 0, briefs[next] ? `“${briefs[next].asks}”</p><p>${briefs[next].why}` : chapters[next].gist || 'You’re in the middle of this one.',
-    briefs[next] ? [[briefs[next].signalArt ? 'Source' : 'Asked by', caller(briefs[next])], ['Job', briefs[next].job], ['Pays', briefs[next].pays]] : [],
-    t.step !== 'home' ? btn('t-tab:', home, 'go') : here ? (jobs(g).some((j) => j.id !== 'tale-haul') ? '<p class="speech">“The other jobs won’t wait, Captain.”</p>' : '') + btn('t-sail', 'Start the mission', 'go') : '', 'tale')
-  const rest = sides.map((j) => {
-    const joins = sideJob(j.id)!.joins
-    return errand('Side mission', j.title, j.who, `“${j.ask}”`, [['Job', [j.enemies.length ? 'Ship fight.' : 'Squad fight.', trick(j.id)].join(' ').trim()], ['Pays', price(payFor(t, j))], ...(joins === undefined ? [] : [[joins === 5 ? 'Joins you' : 'Can recruit', called(joins) + (joins === 5 ? '' : ' · ' + berthCost + ' CR')] as [string, string]])], here ? btn('t-go:' + j.id, 'Take the job', 'go') : '', 'side')
-  }).join('')
-  const nearest = !story && !rest && t.step === 'home' ? nearestWork(g, id) : undefined, where = nearest?.way.at(-1)
-  const none = story || rest ? '' : `<section class="sheeted errand none"><div><h2>No missions here</h2><p>${where ? `The nearest one’s at ${named(where)}, ${lanes(cost(nearest!))} away.` : 'Not at the moment.'}</p></div>${where ? btn('t-world:' + where, 'Show me', 'plain') : ''}</section>`
-  const shops = t.step === 'home' || !here ? counters(g, id, here, { btn, image, price }) : ''
-  const pump = p ? undefined : nearestFuel(t, id)
-  const about = `<section class="sheeted about"><p>${gone ? 'It was the neutral port. Nine thousand people lived here. There’s nothing left to dock at.' : w.about}</p>${facts([['Lives here', gone ? 'Nobody' : w.folk], ['Sells', p ? p.sells + (p.sells.endsWith('uel') ? '' : ', and fuel') : 'Nothing'], ...(pump ? [['Nearest fuel', `${worlds[pump.way.at(-1)!].name}, ${lanes(cost(pump))} away`] as [string, string]] : [])])}</section>`
-  return `<section class="shot place${gone ? ' ruined' : ''}"${gone || w.art ? '' : ` data-world="${id}"`}>${gone ? image('halfway-gone') : w.art ? image(w.art) : image('starmap') + image('world-' + id, 'globe')}<h1 class="head">${w.name}</h1>${here ? '<b class="tagged">Kestrel 9 is here</b>' : ''}</section>
-    <div class="counters">${about}${story}${rest}${none}${shops}</div>
-    <div class="answers">${btn('t-tab:map', 'Back', 'plain')}${passage(t, g, id, btn)}</div>`
-}
-const lanes = (n: number) => (n === 1 ? 'one lane' : ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][n] + ' lanes')
-const named = (id: string) => worlds[id].name.replace(/^The /, 'the ')
-const called = (id: number) => profiles[id].name
-function passage(t: Tale, g: Campaign, id: string, btn: Tools['btn']) {
+// The ways there, or why you can't go.
+export function passage(t: Tale, g: Campaign, id: string, btn: Tools['btn']) {
   if (id === t.at) return adrift(t) ? `<p>Not enough fuel to get to a pump.</p>${btn('t-tow', `Call for a tow · ${towPrice(g)} CR`, 'go')}` : ''
   if (!free(t)) return `<p>${t.mission < 11 ? 'You’re in the middle of a mission.' : 'There’s no leaving now.'}</p>`
   const ways = courses(t, id), short = cost(ways[0]) > t.fuel
-  if (short) return `<p>It’s ${cost(ways[0])} fuel, and you’ve got ${t.fuel}.</p>${port(t) ? btn('t-tab:planet', 'Buy fuel', 'go') : adrift(t) ? btn('t-tow', `Call for a tow · ${towPrice(g)} CR`, 'go') : ''}`
+  if (short) return `<p>It’s ${cost(ways[0])} fuel, and you’ve got ${t.fuel}.</p>${port(t) ? btn('t-part:fuel', 'Buy fuel', 'go') : adrift(t) ? btn('t-tow', `Call for a tow · ${towPrice(g)} CR`, 'go') : ''}`
   const label = (c: Course, n: number) => `${ways.length > 1 ? (n ? 'Long way' : 'Short way') : 'Fly there'} · ${cost(c)} fuel`
   const stuck = !port(t, id) && t.fuel - cost(ways[0]) < cost(nearestFuel(t, id))
   const note = [ways[0].risk ? (ways.length > 1 ? 'Raiders on the short way.' : 'Raiders on the way.') : '', stuck ? 'You won’t have the fuel to get back.' : ''].filter(Boolean).join(' ')
   return `${note ? `<p>${note}</p>` : ''}${ways.map((c, n) => btn(`t-fly:${id}-${n}`, label(c, n), n ? 'plain' : 'go', cost(c) > t.fuel)).join('')}`
-}
-
-// What's for sale there, with somebody to sell it to you if you're there too. Fuel and plating are everywhere there's a pump.
-function counters(g: Campaign, id: string, here: boolean, { btn, image, price }: Pick<Tools, 'btn' | 'image' | 'price'>) {
-  const t = g.tale!, p = port(t, id)
-  if (!p) return ''
-  const ask = (n: number) => `<b class="ask">${price(n)}</b>`
-  const room = tank - t.fuel, fill = Math.min(room, Math.floor(g.credits / p.fuel)), need = maxHull(g) - g.hull, each = mendPrice(t, id), patch = Math.min(need, Math.floor(g.credits / each))
-  const wares = (p.items ?? []).map((n) => `<article class="sheeted ware">${image('item-' + n)}<h2>${kit[n].name}</h2><p>${kit[n].description.replace('maximum HP', 'health').replace('HP', 'health')}</p>${here ? btn('t-ware:' + n, price(priceOf(t, n)), 'go') : ask(priceOf(t, n, id))}</article>`).join('')
-  const parts = p.parts ? (Object.keys(upgrades) as Upgrade[]).map((k) => {
-    const full = g.level[k] >= top, sum = partPrice(g, k, id)
-    return `<article class="sheeted ware part"><small>Now ${effects[k](g)}</small><h2>${fittings[k][0]}</h2><p>${fittings[k][1]}</p><span class="studs" role="img" aria-label="${Math.min(g.level[k], top)} of ${top} fitted">${Array.from({ length: top }, (_, i) => `<i class="${i < g.level[k] ? 'on' : ''}"></i>`).join('')}</span>${here || full ? btn('t-fit:' + k, full ? 'Fitted' : price(sum), 'go', full || sum > g.credits) : ask(sum)}</article>`
-  }).join('') : ''
-  return (wares ? `<div class="shelf">${wares}</div>` : '') + (parts ? `<div class="shelf">${parts}</div>` : '') + (!here
-    ? `<section class="sheeted counter"><div><h2>Fuel</h2></div><b class="ask">${price(p.fuel)} each</b></section><section class="sheeted counter"><div><h2>Hull repairs</h2></div><b class="ask">${each} CR a point</b></section>` :
-    `<section class="sheeted counter"><div><h2>Fuel · ${price(p.fuel)} each</h2>${gauge(t.fuel)}</div>${room > 1 && fill > 1 ? btn('t-fuel:1', 'Just one', 'plain') : ''}${btn('t-fuel:' + fill, !room ? 'Full' : !fill ? 'Can’t afford it' : `${fill < room ? 'Buy ' + fill : 'Fill up'} · ${price(fill * p.fuel)}`, 'go', !fill)}</section>
-    <section class="sheeted counter"><div><h2>Hull · ${g.hull} of ${maxHull(g)}</h2><div class="gauge"><i style="width:${(100 * g.hull) / maxHull(g)}%"></i></div></div>${btn('t-fix', !need ? 'Good as new' : !patch ? 'Can’t afford it' : `Patch ${patch} · ${price(patch * each)}`, 'go', !patch)}</section>`)
-}
-const fittings: Record<Upgrade, [string, string]> = {
-  armor: ['More plate', '+30 hull'],
-  guns: ['Faster loaders', 'Guns load 15% faster'],
-  shield: ['Shield coil', '+1 shield'],
 }
