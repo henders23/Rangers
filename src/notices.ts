@@ -34,7 +34,7 @@ const first = (options: [boolean, Notice][], said: Set<string>) => options.find(
 
 export function shipNotice(b: Battle, id: string, said: Set<string>): Notice | undefined {
   const founding = id.startsWith('founding-')
-  const learning = id === 'tale-ambush' || id === 'founding-1'
+  const learning = id === 'tale-ambush'
   const heavy = b.enemies.some((e) => e.hp > 0 && e.big && e.to === 'p' && !e.captured)
   const enemy = b.enemies[b.index]
   return first([
@@ -43,7 +43,7 @@ export function shipNotice(b: Battle, id: string, said: Set<string>): Notice | u
     [!!b.flee && !b.elapsed, ['hold', Sira, id === 'tale-ram' ? 'Can’t kill it. Just keep us in one piece.' : 'Can’t kill it. Keep us alive till the pulsar.']],
     [b.aim?.kind === 'guard' && !b.aim.cover && b.enemies.some((e) => e.hp > 0 && e.big && e.to === 'w'), ['cover', Sira, 'Big one’s going at them. Hit Cover, or stop it.']],
     [b.aim?.kind === 'take' && !b.elapsed, ['gentle', Brack, 'Weapons, shields, reactor. Stop all three, and mind the paint.']],
-    [b.aim?.kind === 'through' && !b.elapsed, ['through', Sira, 'I only need a gap. Hit their reactors.']],
+    [b.aim?.kind === 'through' && !b.elapsed, ['through', Sira, b.firstFlight ? 'One hit on their reactor and I can slip past.' : 'I only need a gap. Hit their reactors.']],
     [learning && !b.elapsed, ['flak', Brack, 'Flak first. Get her shields down.']],
     [learning && b.elapsed > 0 && !enemy.shield && enemy.hp > 0, ['rail', Brack, 'Shields down. Now the railgun.']],
     [b.deck.damage[0].kind === 'Fire' && !b.deck.teams.includes(0), ['guns', munoz, 'Guns are on fire. Click Weapons on our ship.']],

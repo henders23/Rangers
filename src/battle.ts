@@ -140,6 +140,7 @@ export function engage(g: Campaign, m: Mission) {
   const cap = maxShield(g)
   const hp = Math.max(1, Math.ceil(g.hull / block))
   return {
+    firstFlight: m.id === 'founding-1',
     watchPlan:undefined as Watch | undefined,
     kit,
     battery: undefined as ReturnType<typeof batteryState> | undefined,
@@ -531,6 +532,11 @@ function escortVolley(b: Battle, dt: number) {
 function load(b: Battle, i: number, random: () => number) {
   const e = b.enemies[i]
   e.incoming=false
+  // The station raider has one slow gun and never loads a heavy salvo.
+  if (b.firstFlight) {
+    e.timer = e.load
+    return
+  }
   const slow = offline(find(e, 'Bridge')) ? 2 : 1
   e.big = e.volleys >= e.next && locking(b) < 0
   const off = e.big && once(b, 'false')
@@ -790,7 +796,10 @@ export function installBattery(b: Battle) {
   for (const e of b.enemies) {
     if (e.rooms.length===2) e.rooms=[e.rooms[0],room('Shields',2),e.rooms[1],room('Bridge',2)]
   }
-  battery.d.charges[0]=Math.max(battery.d.charges[0],b.weapons[0].charge)
+  if (b.firstFlight) {
+    battery.d.charges = [1, 0, 0, 0]
+    battery.d.slot = 0
+  } else battery.d.charges[0]=Math.max(battery.d.charges[0],b.weapons[0].charge)
   b.cooldown=b.kit.reload*0.6
   aim(b,0)
   // Extra reactor capacity from standing orders and the ship’s council.
@@ -805,7 +814,7 @@ export function projectBattery(b: Battle) {
   d.paused=b.paused
   d.started=d.started||b.elapsed>0||!b.paused
   d.ammo=b.ammo
-  d.charges[2]=Math.max(0,1-b.cooldown/b.kit.reload)
+  if (!b.firstFlight) d.charges[2]=Math.max(0,1-b.cooldown/b.kit.reload)
   d.enemyCharge=Math.max(0,1-e.timer/e.load)
   Object.assign(d.us,{hull:b.hp,max:b.full,shields:b.shield})
   Object.assign(d.them,{hull:e.hp,max:e.max,shields:e.shield})
@@ -817,7 +826,7 @@ export function projectBattery(b: Battle) {
   return d
 }
 export function gunOrder(b: Battle, slot:number, lock:boolean) {
-  if(!b.battery || !arsenal[slot] || b.deploying || b.boarding || b.intrusion!=='clear' || outcome(b)) return
+  if((b.firstFlight && slot !== 0) || !b.battery || !arsenal[slot] || b.deploying || b.boarding || b.intrusion!=='clear' || outcome(b)) return
   const {hosts}=b.battery, d=projectBattery(b)
   if(lock){
     toggleLock(d,slot)
@@ -859,6 +868,7 @@ function cycleBattery(b:Battle,dt:number){
     (boost(d, 'Weapons') ? 1.4 : 1) *
     (0.45 + (reactor * 0.55) / 3)
   for (const [slot,w] of arsenal.entries()){
+    if (b.firstFlight && slot !== 0) continue
     const cooldown = slot === 0 ? b.weapons[0].time * (wPlan?.rig === 1 ? 0.975 : 0.75) : w.seconds
     if(slot===2){
       if (!b.deck.damage[3].kind) b.cooldown=Math.max(0,b.cooldown-dt*rate)

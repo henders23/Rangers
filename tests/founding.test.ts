@@ -1,3 +1,4 @@
+import { aim, gunOrder, outcome, step } from '../src/battle.ts'
 import { whereabouts } from '../src/below.ts'
 import { shipNotice } from '../src/notices.ts'
 import assert from 'node:assert/strict'
@@ -129,4 +130,63 @@ test('first watch scales with difficulty and the rescue awards exactly one ninth
     dockOrder(g,'call')
     assert.deepEqual(Object.keys(whereabouts(reload(g))).map(Number),[0,1,2,3,4,6,9,10])
   }
+})
+
+test('yard plating is optional, carries through a retry and cannot be bought twice', () => {
+  const g = win(newFounding(7, 'Story'), 0)
+  assert.match(foundingPage(g, String), /fit:armor/)
+  dockOrder(g, 'armor')
+  assert.equal(g.credits, 0)
+  const b = launch(reload(g), 1)!.battle!
+  assert.equal(b.began.hull, 90)
+  assert.equal(b.began.max, 130)
+  settleFounding(g, 1, false)
+  const retry = launch(reload(g), 1)!.battle!
+  assert.deepEqual(retry.began, b.began)
+  const station = win(g, 1)
+  dockOrder(station, 'armor')
+  assert.equal(station.credits, 250)
+  assert.equal(station.level.armor, 1)
+  assert.equal(station.hull, 130)
+})
+
+for (const mode of ['Story', 'Captain', 'Coyote'] as const) test('Running on Fumes teaches a single railgun on ' + mode, () => {
+  const g = win(newFounding(9, mode), 0)
+  const b = launch(g, 1)!.battle!
+  const d = b.battery!.d
+  assert.equal(b.cap, 0)
+  assert.equal(b.enemies[0].cap, 0)
+  assert.equal(b.ammo, 0)
+  for (const slot of [1, 2, 3]) {
+    gunOrder(b, slot, true)
+    gunOrder(b, slot, false)
+  }
+  assert.ok(b.paused)
+  assert.equal(d.fired, 0)
+  assert.ok(d.locks.every(lock => !lock))
+  aim(b, 2)
+  gunOrder(b, 0, false)
+  step(b, 1)
+  assert.ok(b.enemies[0].rooms[2].out)
+  assert.equal(outcome(b), '')
+  gunOrder(b, 0, true)
+  step(b, 20)
+  assert.equal(outcome(b), 'won')
+  assert.equal(d.fired, 2)
+  assert.equal(b.hp, b.began.hp)
+  assert.equal(b.enemies[0].hp, 0)
+
+  const run = launch(g, 1)!.battle!
+  run.paused = false
+  step(run, 30, () => 0.9)
+  assert.equal(outcome(run), 'won')
+  assert.ok(run.enemies[0].hp > 0)
+
+  const station = win(win(g, 1), 2)
+  dockOrder(station, 'patients')
+  const next = launch(win(station, 3), 4)!.battle!
+  assert.equal(next.cap, 2)
+  assert.ok(next.watchPlan)
+  gunOrder(next, 1, false)
+  assert.equal(next.battery!.d.fired, 1)
 })

@@ -43,8 +43,8 @@ const jobs: Job[] = [
   {
     title: 'Running on Fumes', location: 'Refuelling lane', picture: 'yard-launch',
     why: 'Sira has enough fuel for one run. A raider is holding the filling station to ransom. The dockmaster will pay us to break through.',
-    goal: 'Reach the station or destroy the raider. Our shields are down. Target its reactor to get clear faster.',
-    reward: 250, receipt: 'The station fills the tank and patches the hull. Munoz salvages two parts. The dockmaster pays 250 CR.',
+    goal: 'Reach the station or destroy the raider. One railgun, no shields. Hit the raider’s reactor to get clear faster.',
+    reward: 250, receipt: 'The station refuels us and repairs the hull. Munoz gets flak, missiles and ion fire working and salvages two parts. The dockmaster pays 250 CR.',
   },
   {
     title: 'The Surgeon', location: 'Quarantine wing', picture: 'room-ward', deck: 'triage',
@@ -109,12 +109,18 @@ export function launch(g: Campaign, index: number) {
   const battle = engage(g, mission)
   battle.deployed = true
   battle.call.id = -1
-  battle.watchPlan = dispatchWatch(g.tale!.watch!, 1, mission.id, false)
-  if (index === 1) {
+  if (!battle.firstFlight) battle.watchPlan = dispatchWatch(g.tale!.watch!, 1, mission.id, false)
+  if (battle.firstFlight) {
+    battle.ammo = 0
+    battle.event = 'Select the raider’s Reactor and fire the railgun.'
     battle.shield = battle.cap = 0
     battle.aim = { kind: 'through', far: 12, gone: 0, to: 'the station' }
     const foe = battle.enemies[0]
-    foe.timer = foe.load *= 1.6
+    foe.shield = foe.cap = 0
+    foe.hp = foe.max = 10
+    // A single reactor hit opens the lane. Give the crew time to try a second shot.
+    foe.rooms[2].hp = foe.rooms[2].max = 1
+    foe.timer = foe.load = 12
   }
   if (index === 7) {
     const mode = g.tale!.watch!.mode
@@ -171,6 +177,8 @@ export function settleFounding(g: Campaign, index: number, won: boolean, tactica
   }
 }
 
+// The breakers still have a plate that fits. At the station Munoz needs salvage.
+const yardBuilds = [['armor', 'Hull plating', '+30 hull', 100, 0]] as const
 const builds = [
   ['armor', 'Hull plating', '+30 hull', 150, 1],
   ['guns', 'Rail accelerator', '15% faster charge', 250, 2],
@@ -187,8 +195,8 @@ export function dockOrder(g: Campaign, arg: string) {
       : 'Teller opened sickbay. We took the freight for 150 CR. The families waited for the next shuttle.')
     g.log.unshift(arg === 'patients' ? 'We gave the evacuees our cargo space. Teller received plating from the ward.' : 'We carried the freight for 150 CR. The evacuees waited for a shuttle.')
   }
-  if (f.stage < 2) return
-  for (const [key, name, , cost, parts] of builds) {
+  if (f.stage < 1) return
+  for (const [key, name, , cost, parts] of f.stage === 1 ? yardBuilds : builds) {
     if (arg !== key || g.level[key] || g.credits < cost || f.scrap < parts || key === 'shield' && f.stage < 4) continue
     g.level[key]++
     if (key === 'armor') g.hull += 30
@@ -196,7 +204,7 @@ export function dockOrder(g: Campaign, arg: string) {
     f.scrap -= parts
     g.log.unshift('Munoz installed ' + name + '.')
   }
-  if (arg.startsWith('plate-')) equip(g, Number(arg.slice(6)), 1)
+  if (f.stage >= 2 && arg.startsWith('plate-')) equip(g, Number(arg.slice(6)), 1)
   if (arg === 'call' && f.stage === 6) {
     g.credits += 50 * f.scrap
     g.log.unshift('Juno found an unsigned contract on the public board. Sold spare parts for ' + 50 * f.scrap + ' CR.')
@@ -214,13 +222,13 @@ export function foundingPage(g: Campaign, art: (key: string) => string) {
     return `<div><img src="${art(portrait(id)!)}" alt=""><span><b>${profiles[id].name}</b> · ${profiles[id].role}
       ${buying ? '<br>' + (m.gear ? 'Plating fitted' : button('fit:plate-' + id, 'Plating · +3 HP · ' + kit[1].cost + ' CR', g.credits < kit[1].cost)) : ''}</span></div>`
   }).join('')
-  const buildsList = builds.map(([key, name, effect, cost, parts]) =>
+  const buildsList = (n === 1 ? yardBuilds : builds).map(([key, name, effect, cost, parts]) =>
     g.level[key] ? `<p>✓ ${name} · ${effect}</p>` : button('fit:' + key, `${name} · ${effect}<br>${cost} CR · ${parts} salvage${key === 'shield' && n < 4 ? ' · Needs power cell' : ''}`,
       g.credits < cost || f.scrap < parts || key === 'shield' && n < 4)).join('')
   const choices = options(f).map(i => {
     const j = jobs[i]
     return `<article><h3>${j.title} · ${j.location}</h3><p>${j.why}</p><p><b>Orders</b> · ${j.goal}</p>
-      <p><b>Payoff</b> · ${['Ship, pilot, engineer and fuel', '250 CR, repairs, fuel and 2 salvage', 'Teller and sickbay', 'Grist, shields and 1 salvage', '350 CR and Dutch', '250 CR, Dutch and a smart sight for Hask', '500 CR, Dutch and 2 salvage', 'Reach the survivor · No bounty'][i]}</p>
+      <p><b>Payoff</b> · ${['Ship, pilot, engineer and fuel', '250 CR, full battery, repairs, fuel and 2 salvage', 'Teller and sickbay', 'Grist, shields and 1 salvage', '350 CR and Dutch', '250 CR, Dutch and a smart sight for Hask', '500 CR, Dutch and 2 salvage', 'Reach the survivor · No bounty'][i]}</p>
       <button class="lead" data-act="found:${i}">${j.deck ? 'Deploy squad' : 'Take the helm'} →</button></article>`
   }).join('')
   const decision = n === 3 && !f.care ? `<article><h3>One hold left</h3><p>Teller has stabilised the patient. The families still on the dock can wait for the next shuttle, or we can leave our paying freight behind and take them now.</p>
@@ -241,10 +249,10 @@ export function foundingPage(g: Campaign, art: (key: string) => string) {
     </section><aside>
       <h2>Kestrel 9 · ${n === 0 ? 'Clamped in the yard' : n === 2 || n === 3 ? 'At the station' : 'Under way'}</h2>
       <article><b>Hull ${g.hull}/${maxHull(g)} · Fuel ${t.fuel}/${tank}</b>
-      <p>Shields ${n >= 4 ? 2 + g.level.shield : 'offline'} · Sickbay ${n >= 3 ? 'open' : 'empty'}</p>
+      <p>${n < 2 ? 'Railgun only' : 'Railgun · Flak · Missiles · Ion'}<br>Shields ${n >= 4 ? 2 + g.level.shield : 'offline'} · Sickbay ${n >= 3 ? 'open' : 'empty'}</p>
       ${n ? '<p>Sira · Pilot &nbsp; / &nbsp; Munoz · Engineer</p>' : ''}
       ${n >= 5 ? '<p>Juno · Signals</p>' : ''}</article>
       <h2>Boarding team · ${complementOf(t)} crew total</h2><article class="foundersCrew">${crew}</article>
-      ${buying ? '<h2>Workshop</h2><article>' + buildsList + '</article>' : ''}
+      ${n >= 1 ? '<h2>Workshop</h2><article>' + buildsList + '</article>' : ''}
     </aside></div></div></div></main>`
 }
