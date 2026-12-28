@@ -121,7 +121,12 @@ footer button:disabled{color:#aebac0;background:#303d45;box-shadow:0 0 0 1px #64
 .refit{border-top:1px solid #667782;margin-top:12px;padding-top:8px;font-size:17px;display:flex;align-items:center;justify-content:space-between;color:#c4d1db}
 .modal .refit button:first-of-type{font-size:17px;width:144px;background:#17222c;color:#f0dfc1;box-shadow:0 0 0 1px #9e8d7c}
 .ending #pins,.ending #lines,.ending .tag,.ending #tip,.ending .telemetry,.ending nav,.ending #pause{visibility:hidden}
-.ending #guns,.ending .gauges{opacity:.66;pointer-events:none}
+.ending :is(#console,#lines,#message){display:none}
+.ending[data-lost="1"]{--focus:95% 12%}
+.ending[data-lost="0"]{--focus:5% 28%}
+.ending :is(#hulls,#vents,#tracer){transform-origin:var(--focus);scale:var(--zoom,1)}
+.ending:before{content:attr(data-wreck);position:absolute;z-index:3;bottom:0;left:0;right:0;height:103px;display:grid;place-items:center;background:linear-gradient(transparent,#05090ffa 32%);color:var(--bone);letter-spacing:2px;font-size:30px;font-weight:700;font-style:italic}
+.pin{z-index:1}
 .shattered[data-lost="1"] :is(#scars,#vents){clip-path:inset(0 50% 0 0)}
 .shattered[data-lost="0"] :is(#scars,#vents){clip-path:inset(0 0 0 50%)}
 :host{position:absolute;inset:0;display:block;background:#080b10}

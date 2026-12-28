@@ -1,9 +1,10 @@
+import { atRest, inertia, splitAt, wreckDuration } from './weight.ts'
 import './fonts.css'
 import styles from './comic.css?inline'
 import fight from './fight.css?inline'
 import markup from './bridge.html?raw'
 import * as mixer from '../audio.ts'
-import { tracer as drawShot } from './ordnance.ts'
+import { impact, tracer as drawShot } from './ordnance.ts'
 import { mark, type Scar } from './hull.ts'
 import { ending } from '../aims.ts'
 import { block, mendingOurs, outcome, type Battle } from '../battle.ts'
@@ -64,9 +65,24 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
   const game = el('battle')
   const overlays = el('overlay')
   const page = backdrop(el('hulls') as HTMLCanvasElement)
+  const still = control?.still || matchMedia('(prefers-reduced-motion: reduce)').matches
+  const motion = inertia()
+  let shifts = atRest()
+  const scars = el('scars') as HTMLCanvasElement
+  // Scars are composited with their hull so the plate and the wound recoil together.
+  scars.hidden = true
+  function moveShips() {
+    if (still) return
+    const next = motion.sample(duel.time + finishTime * pace)
+    if (next.every(([x,y], i) => x === shifts[i][0] && y === shifts[i][1])) return
+    shifts = next
+    redrawPins()
+    compose()
+  }
   function compose() {
     const lost = game.classList.contains('ending') ? Number(game.dataset.lost) : -1
-    page.draw([duel.us.shields, duel.them.shields], lost, game.classList.contains('shattered'))
+    const dim = still ? 0 : Math.min(5, Math.floor(finishTime / splitAt * 6)) * 0.08
+    page.draw([duel.us.shields, duel.them.shields], shifts, scars, lost, game.classList.contains('shattered'), dim)
   }
   const tracer = (el('tracer') as HTMLCanvasElement).getContext('2d')!
   // Which of your ships you're looking at. Kestrel 9, unless you've swung round to see how a friend's doing.
@@ -173,6 +189,8 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
   function place(side: number, k: System, x: number, y: number) {
     const pin = pins[side][systems.indexOf(k)]
     pin.point = [x, y]
+    x += shifts[side][0]
+    y += shifts[side][1]
     // Leave the torn plate visible instead of covering its centre with the pin.
     const setback = damage?.hasScar(side, k) ? 16 : 0
     const length = Math.hypot(x - pin.x, y - pin.y)
@@ -472,6 +490,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
     mixer.play('click', { gain: 0.43 })
   }
   function destruction(side: number) {
+    game.dataset.wreck = (side ? control?.name(current) ?? foe : ours()) + ' destroyed'
     blasts?.destroy(side, duel.time)
     const play = control?.play ?? mixer.ordnance
     play({
@@ -481,7 +500,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
       shot: { enemy: side === 0, slot: 2, target: 'Reactor', left: 0, miss: false },
     }, watching === kestrel ? 'kestrel' : 'wing')
   }
-  type Hit = { x: number; y: number; born: number; color: string }
+  type Hit = { side: number; slot: number; breach: boolean; x: number; y: number; born: number }
   let hits: Hit[] = []
   function point(side: number, k: System) {
     return pins[side][systems.indexOf(k)].point
@@ -498,19 +517,16 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
       return
     }
     const side = shot.enemy ? 0 : 1
+    if (!still && !(shot.enemy && !hit && contact !== undefined && contact !== current)) motion.kick(e, duel.time)
     const [x, y] = e.breach ? damage!.aim(side, shot.target) : point(side, shot.target)
     if (e.breach) {
       damage!.impact(side, shot.target, shot.slot)
+      page.invalidate()
       redrawPins()
     }
-    if (grit && shot.enemy && e.breach && !control?.still) {
-      game.classList.remove('jolt')
-      void game.offsetWidth
-      game.classList.add('jolt')
-    }
     if (e.disabled) blasts?.disable(x, y, duel.time, shot.slot === 3)
-    if (hit && !shot.miss && !e.disabled) {
-      hits.push({ x, y, born: duel.time, color: arsenal[shot.slot].color })
+    if (hit && !shot.miss) {
+      hits.push({ side, slot: shot.slot, breach: !!e.breach, x, y, born: duel.time })
     }
 
     shown =
@@ -524,6 +540,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
     messageUntil = duel.time + 1.9
   }
   function effects() {
+    moveShips()
     const c = tracer
     // Once the last shot lands the effects plane carries only debris and
     // fire. Keep hulls, armour marks, text and in-flight rounds at full size.
@@ -535,39 +552,34 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
     }
     c.clearRect(0, 0, 1280, 720)
     c.globalCompositeOperation = 'lighter'
-    for (const shot of duel.result ? [] : duel.shots) {
+    for (const shot of closing || duel.result ? [] : duel.shots) {
       if (shot.contact !== undefined && !shot.enemy && shot.contact !== current) continue
       const other = shot.enemy && shot.contact !== undefined && shot.contact !== current
       const [x, y] = shot.friend !== undefined ? [-10, 520 + shot.friend * 70] : other ? [1290, 60 + shot.contact! * 90] : point(shot.enemy ? 1 : 0, 'Weapons')
       const penetrates = shot.slot === 2 || (shot.slot !== 3 && !(shot.enemy ? duel.us : duel.them).shields)
       const [a, b] = penetrates ? damage!.aim(shot.enemy ? 0 : 1, shot.target) : point(shot.enemy ? 0 : 1, shot.target)
       const f = 1 - shot.left / flightTime
-      drawShot(c, shot, x, y, a, b + (shot.miss ? -120 : 0), f)
+      const [dx, dy] = other || shot.friend !== undefined ? [0, 0] : shifts[Number(shot.enemy)]
+      const [tx, ty] = shifts[Number(!shot.enemy)]
+      drawShot(c, shot, x + dx, y + dy, a + tx, b + ty + (shot.miss ? -120 : 0), f, still)
     }
-    hits = hits.filter((h) => duel.time + finishTime - h.born < 0.72)
+    const now = duel.time + finishTime
+    hits = hits.filter(h => now - h.born < 1.45)
     for (const h of hits) {
-      const t = (duel.time + finishTime - h.born) / 0.72
-      c.globalAlpha = 1 - t
-      const g = c.createRadialGradient(h.x, h.y, 0, h.x, h.y, 72)
-      g.addColorStop(0, 'white')
-      g.addColorStop(0.33, h.color)
-      g.addColorStop(1, '#f8572300')
-      c.fillStyle = g
-      c.fillRect(h.x - 72, h.y - 72, 144, 144)
-      c.strokeStyle = '#ffca70'
-      c.lineWidth = 2
-      c.beginPath()
-      for (let j = 0; j < 24; j++) {
-        const a = j * 2.4,
-          r = t * (43 + 8 * (j % 9))
-        c.moveTo(h.x + r * Math.cos(a), h.y + r * Math.sin(a))
-        c.lineTo(h.x + (r + 13) * Math.cos(a), h.y + (r + 13) * Math.sin(a))
-      }
-      c.stroke()
-      c.globalAlpha = 1
+      const [dx, dy] = shifts[h.side]
+      impact(c, h.x + dx, h.y + dy, h.slot, h.breach, now - h.born, still)
     }
     blasts?.draw(c, duel.time + finishTime)
-    if (closing || duel.result) compose()
+    if (game.classList.contains('ending')) {
+      if (!still) {
+        const approach = Math.min(1, finishTime / splitAt)
+        const retreat = Math.min(1, Math.max(0, (finishTime - splitAt) / 2.7))
+        const zoom = Math.sin(approach * Math.PI / 2) ** 2 * Math.cos(retreat * Math.PI / 2) ** 2
+        game.style.setProperty('--zoom', String(1 + 0.42 * zoom))
+      }
+      damage?.animate(duel, shifts, still, finishTime)
+      compose()
+    }
   }
   function shoot(i: number) {
     if (!loaded || help || duel.result) return
@@ -634,6 +646,9 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
     function restart(refit: boolean) {
       blasts?.reset()
       finishTime = 0
+      motion.reset()
+      shifts = atRest()
+      page.invalidate()
       damage?.reset(refit)
       if (loaded) redrawPins()
       duel = newDuel()
@@ -723,7 +738,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
     if (duel.result && !help && !document.hidden) {
       finishTime += Math.max(0, Math.min(0.25, (now - last) / 1000))
       effects()
-      if (finishTime >= 3.45) showPanel(false)
+      if (finishTime >= (still ? 3.45 : wreckDuration)) showPanel(false)
     } else if (!duel.paused && !duel.result && !help) {
       const events = advance(duel, Math.min(0.25, (now - last) / 1000) * pace)
       for (const e of events) event(e)
@@ -737,12 +752,14 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
         hud = now
       }
       if (duel.shots.length || hits.length || events.length || blasts?.active) effects()
-      damage?.animate(duel)
+      damage?.animate(duel, shifts, still)
     }
     last = now
     requestAnimationFrame(frame)
   }
   function contact(index: number) {
+    motion.reset()
+    shifts = atRest()
     current = index
     const friend = watching === kestrel ? undefined : b!.wing[watching]
     duel = friend?.d ?? b?.battery?.d ?? duel
@@ -773,7 +790,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
           hulls.setAttribute('aria-label', 'Kestrel 9 and ' + foe + ' in fixed isometric profile')
         }
         const context = (id: string) => (el(id) as HTMLCanvasElement).getContext('2d')!
-        blasts = explosions(game, mask, el('scars') as HTMLCanvasElement, control?.still)
+        blasts = explosions(game, mask, scars, still)
         damage = damageLayer(
           mask,
           context('scars'),
@@ -788,7 +805,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
         el('load').hidden = true
         dirty = true
         paint()
-        damage.animate(duel)
+        damage.animate(duel, shifts, still)
         // Have the other pictures ready, so the view swings round without a wait.
         for (const a of b?.wing ?? []) if (a.foe >= 0 && afloat(a)) {
           const e = b!.enemies[a.foe]
@@ -879,7 +896,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
         finishTime += Math.max(0, Math.min(0.25, (now - last) / 1000))
         last = now
         effects()
-        if (finishTime >= 3.45) {
+        if (finishTime >= (still ? 3.45 : wreckDuration)) {
           if (watching === kestrel && outcome(b)) {
             control.complete()
             return
@@ -917,7 +934,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
       }
       if (dirty || !b.paused || events.length) {
         if (duel.shots.length || hits.length || events.length || blasts?.active || dirty) effects()
-        damage!.animate(duel)
+        damage!.animate(duel, shifts, still)
       }
       dirty = false
     },

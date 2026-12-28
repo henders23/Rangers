@@ -1,3 +1,4 @@
+import type { Shift } from './weight.ts'
 import { sky, shield } from './space.ts'
 
 // The ships stay in a fixed projection. Composite the star field, both
@@ -44,11 +45,11 @@ export function backdrop(output: HTMLCanvasElement) {
     panel.restore()
     previous = ''
   }
-  function draw(levels: number[], lost = -1, shattered = false) {
+  function draw(levels: number[], shifts: Shift[], scars: HTMLCanvasElement, lost = -1, shattered = false, dim = 0) {
     if (!profiles) return
     const next = Math.min(1.5, Math.max(1, devicePixelRatio * Math.min(innerWidth / 1280, innerHeight / 720)))
     if (next !== scale) size(next)
-    const key = levels.join(',') + '/' + lost + '/' + shattered
+    const key = levels.join(',') + '/' + lost + '/' + shattered + '/' + shifts.join() + '/' + dim
     if (previous === key) return
     previous = key
     ctx.drawImage(base, 0, 0, 1280, 720)
@@ -61,6 +62,7 @@ export function backdrop(output: HTMLCanvasElement) {
       ctx.lineTo(side * 1280, 720)
       ctx.lineTo(side * 1280, 0)
       ctx.clip()
+      ctx.translate(...shifts[side])
       ctx.translate(side ? 907 : 340, side ? 245 : 316)
       ctx.rotate(Math.PI / 6)
       ctx.scale(side ? 0.934 : 0.979, side ? 0.942 : 1.05)
@@ -68,18 +70,22 @@ export function backdrop(output: HTMLCanvasElement) {
       ctx.drawImage(fields[side], -400, -260, 800, 520)
       ctx.restore()
     }
-    ctx.save()
-    if (shattered) {
-      ctx.beginPath()
-      ctx.rect(lost === 1 ? 0 : 640, 0, 640, 720)
-      ctx.clip()
+    for (const side of [0, 1]) {
+      if (shattered && lost === side) continue
+      ctx.save()
+      ctx.translate(...shifts[side])
+      if (side === lost) ctx.globalAlpha = 1 - dim
+      for (const sheet of [profiles, scars]) {
+        const half = sheet.width / 2
+        ctx.drawImage(sheet, half * side, 0, half, sheet.height, 640 * side, 0, 640, 720)
+      }
+      ctx.restore()
     }
-    ctx.drawImage(profiles, 0, 0, 1280, 720)
-    ctx.restore()
     ctx.drawImage(print, 0, 0, 1280, 720)
   }
   return {
     draw,
+    invalidate() { previous = '' },
     contact(canvas: HTMLCanvasElement) {
       profiles = canvas
       previous = ''

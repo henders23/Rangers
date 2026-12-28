@@ -1,5 +1,5 @@
 import { engage, hullLeft, installBattery, type Battle } from './battle.ts'
-import { maxHull, type Campaign, type Mission } from './campaign.ts'
+import { maxHull, restoreHull, type Campaign, type Mission } from './campaign.ts'
 import { cr, press, row, shell, shut, start, ware, type Art, type Place } from './home.ts'
 import { join } from './wing.ts'
 import { ink, dispatchWatch, type Mode } from './watch.ts'
@@ -153,7 +153,7 @@ export function settleFounding(g: Campaign, index: number, won: boolean, tactica
   if (index === 0) t.fuel += 2
   if (index === 1) {
     t.fuel = tank
-    g.hull = maxHull(g)
+    restoreHull(g, maxHull(g) - g.hull)
     f.scrap += 2
   }
   if (index === 0) ink(g, 'yard-launch', 'Somewhere to Sleep', j.receipt)
