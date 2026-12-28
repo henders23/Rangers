@@ -1004,7 +1004,7 @@ function tune(): audio.Track {
 }
 function redraw() {
   if (film) return
-  document.body.classList.toggle('coyotes', !!g.tale && !stage)
+  document.body.classList.toggle('coyotes', (!!g.tale || tutor?.drill === 'squad') && !stage)
   if(consoleView && (!battle || tactical || stage)){
     consoleView.destroy()
     consoleView=undefined
@@ -1094,6 +1094,8 @@ function redraw() {
 }
 // A guided drill borrows the whole game and gives it back afterwards.
 let tutor: { drill: Drill; step: number; over: boolean; note?: string; until?: number; g: Campaign; stage: 'title' | 'prologue' | 'intro' | ''; panel: string; mission: Mission } | undefined
+// The campaign's fights and the squad drill share a screen: the deck, and the crew along the bottom.
+const wideDeck = () => tutor ? tutor.drill === 'squad' : !!g.tale
 const drillState = () => ({ battle, tactical, menu: false })
 function startDrill(drill: Drill) {
   tutor = { drill, step: 0, over: false, g: tutor?.g ?? g, stage: tutor ? tutor.stage : stage, panel: tutor?.panel ?? panel, mission: tutor?.mission ?? mission }
@@ -1143,20 +1145,22 @@ function coach() {
   if (!fight) return
   if (over) {
     const other: Drill = drill === 'ship' ? 'squad' : 'ship'
-    fight.insertAdjacentHTML('beforeend', `<div class="scrim"><section class="panel drillOver">
-      <div class="overline gold"><b class="stripes"></b>Simulator</div><h2>Drill complete</h2>
+    fight.insertAdjacentHTML('beforeend', `<div class="scrim"><section class="panel drillOver${drill === 'squad' ? ' paper' : ''}">
+      ${drill === 'squad' ? '' : '<div class="overline gold"><b class="stripes"></b>Simulator</div>'}<h2>Drill complete</h2>
       <div class="voice">${portrait(0)}<p><small class="gold">Brack</small>“${endings[drill]}”</p></div>
       <div class="actions">${btn('tutor:' + other, other === 'ship' ? 'Ship combat drill' : 'Squad combat drill', 'secondary')}${btn('tutorEnd', (tutor.stage ? 'Back to menu ' : 'Back to the ship ') + icon(ArrowRight), 'primary')}</div></section></div>`)
     return
   }
   const lesson = lessons[drill][n]
   const text = lesson.text.replace(/\{(\w+)\}/g, (_, k) => '<kbd>' + keyName(k as Action) + '</kbd>')
-  fight.insertAdjacentHTML('beforeend', `<aside class="coach ${drill}" aria-live="polite">${portrait(0)}<div>
+  // On the deck it's a balloon, the same as when anybody else talks. The step's name is already at the top.
+  if (drill === 'squad') fight.insertAdjacentHTML('beforeend', `<aside class="radio coaching" aria-live="polite">${portrait(0)}<div><small class="gold">Brack</small><p>${text}</p>${tutor.note ? '<p class="nudge">' + tutor.note + '</p>' : ''}</div></aside>`)
+  else fight.insertAdjacentHTML('beforeend', `<aside class="coach ${drill}" aria-live="polite">${portrait(0)}<div>
     <small><span class="gold">Brack</span> · ${n + 1} of ${lessons[drill].length}</small><h4>${lesson.title}</h4><p>${text}</p>${tutor.note ? '<p class="nudge">' + tutor.note + '</p>' : ''}
     <div>${lesson.done ? '' : btn('tutorNext', 'Continue ' + icon(ArrowRight), 'primary')}${btn('tutorEnd', 'Leave drill', 'quiet')}</div></div></aside>`)
   consoleView?.root.querySelectorAll('.coached').forEach(el => el.classList.remove('coached'))
   for (const selector of lesson.spot ?? []) {
-    const found = [...ui.querySelectorAll<HTMLElement>(selector), ...consoleView?.root.querySelectorAll<HTMLElement>(selector) ?? []]
+    const found = [...ui.querySelectorAll<HTMLElement>(selector), ...consoleView?.root.querySelectorAll<HTMLElement>(selector) ?? []].filter((el) => !el.closest('[hidden]'))
     if (!found.length) continue
     // Any tile that would do is lit, not just the first one.
     for (const el of found[0].matches('.tile') ? found : found.slice(0, 1)) {
@@ -1199,7 +1203,7 @@ function withdrawBox() {
   const note = g.tale && !tutor
     ? 'We go home without the money. We can always come back.'
     : tutor
-    ? 'Leave the drill. You can run it again from the title screen or the simulator.'
+    ? 'You can start it again from the title screen or the simulator.'
     : tactical?.drill
     ? 'End the drill and return to the simulator. Your campaign is unchanged.'
     : tactical?.defending
@@ -1207,7 +1211,7 @@ function withdrawBox() {
     : extract && !battle?.captureOnly
       ? 'Return to the paused battle without a prize. The shuttle cannot launch again during this fight.'
       : 'Return to port without the reward. It costs a day and 10 morale' + (mission.story ? ', and this port will think less of you.' : '.')
-  return `<div class="scrim"><section class="panel${g.tale && !tutor && tactical ? ' paper' : ''}"><h2>${tactical?.defending ? 'Abandon deck' : extract ? 'Extract squad' : 'Withdraw'}?</h2><p>${note}</p><div class="actions">${btn('leave', tactical?.defending ? 'Abandon' : extract ? 'Extract' : 'Withdraw', 'secondary')}${btn('resume', 'Stay', 'primary')}</div></section></div>`
+  return `<div class="scrim"><section class="panel${wideDeck() && tactical ? ' paper' : ''}"><h2>${tutor ? 'Leave the drill' : tactical?.defending ? 'Abandon deck' : extract ? 'Extract squad' : 'Withdraw'}?</h2><p>${note}</p><div class="actions">${btn('leave', tutor ? 'Leave' : tactical?.defending ? 'Abandon' : extract ? 'Extract' : 'Withdraw', 'secondary')}${btn('resume', 'Stay', 'primary')}</div></section></div>`
 }
 let consoleView: ReturnType<typeof mountBridge> | undefined
 let fighting: Battle | undefined
@@ -1506,7 +1510,7 @@ function onAir() {
 }
 const tooSlow = 'Too late'
 function showRadio() {
-  ui.querySelector('.radio')?.remove()
+  ui.querySelector('.radio:not(.coaching)')?.remove()
   if (battle?.deploying) return
   const line = airwaves.line, fight = ui.querySelector('.fight')
   if (!line || !fight || (battle && outcome(battle)) || tuned !== (battle ?? tactical) || (battle && tactical)) return
@@ -1679,7 +1683,7 @@ function targets(t: Tactical, mode: AimMode) {
   return t.units.map((v, i) => [able(v) ? chance(t, u, v) : -1, i] as const).filter(([odds]) => odds >= 0).sort((a, b) => b[0] - a[0]).map(([, i]) => i)
 }
 // Only the new campaign's fights have the sights. Grenades and cover are aimed at the floor.
-const sighted = (mode: AimMode) => !!g.tale && !tutor && !!mode && mode !== 'grenade' && mode !== 'break'
+const sighted = (mode: AimMode) => wideDeck() && !!mode && mode !== 'grenade' && mode !== 'break'
 function aimAt(mode: AimMode, target = -1) {
   aimMode = mode
   blastTarget = -1
@@ -1725,7 +1729,7 @@ const modeHints = {
 }
 function cameraControls() {
   // The new campaign keeps the action camera's switch in Settings.
-  const lean = g.tale && !tutor
+  const lean = wideDeck()
   return (
     '<div class="cameraBar">' +
     (lean ? '' : '<div>' + btn(
@@ -1767,12 +1771,12 @@ function renderTactics(t: Tactical) {
     lastDeck = t
     aimAt('')
     camera.field = t.field
-    camera.home = t.field && g.tale && !tutor ? facing(living(t, false).map((u) => u.pos), t.field) : 0
+    camera.home = t.field && wideDeck() ? facing(living(t, false).map((u) => u.pos), t.field) : 0
     camera.reset()
     camera.gliding = false
     audio.preloadVoices(t.units.filter((u) => !u.hostile).map(rigId))
   }
-  const lean = !!g.tale && !tutor
+  const lean = wideDeck()
   // Everything above the crew's strip is deck. The older screens keep a panel at the side.
   camera.aspect = lean ? innerWidth / (innerHeight - crewbar()) : 1.5
   camera.frame(prefs.view)
@@ -1887,13 +1891,13 @@ function renderTactics(t: Tactical) {
     ? affected.map((v) => `<span class="${v.hostile ? '' : 'risk'}">${v.name} −${preview.damage.get(v.pos)}${preview.damage.get(v.pos)! >= v.hp ? ', down' : ''}</span>`).join('') : 'Nobody you can see is standing there.'}</p></div>
       ${preview ? btn(aimMode + ':' + blastTarget, warning ? 'Do it anyway' : aimMode === 'grenade' ? 'Throw it' : 'Set it off', 'primary' + (warning ? ' danger' : ''), false, 'Enter') : ''}${btn('cancelAim', 'Back', '', false, 'Esc')}</div>`
   const tools = marked ? sights() : aimMode ? lean ? throwing()
-    : `<div class="aimPanel"><small>${aimMode === 'break' ? 'Destroy cover' : aimMode === 'ace' ? sig.name : aimMode}${g.tale && !tutor ? '' : ' · 1 AP'}</small>
+    : `<div class="aimPanel"><small>${aimMode === 'break' ? 'Destroy cover' : aimMode === 'ace' ? sig.name : aimMode}${lean ? '' : ' · 1 AP'}</small>
       <p>${targeting}</p>
       ${preview ? `<strong>${preview.waves.length} blast${preview.waves.length > 1 ? 's' : ''} · ${preview.damage.size} tiles</strong>
         ${affected.map((v) => `<div class="impact ${v.hostile ? '' : 'risk'}">${v.name}<b>−${preview.damage.get(v.pos)} HP${preview.damage.get(v.pos)! >= v.hp ? ' · DOWN' : ''}</b></div>`).join('')}
         ${btn(aimMode + ':' + blastTarget, warning ? 'Confirm friendly fire' : aimMode === 'grenade' ? 'Throw grenade' : 'Detonate tank', 'full primary' + (warning ? ' danger' : ''))}` : ''}
       ${btn('cancelAim', 'Cancel [Esc]', 'full secondary')}</div>`
-    : `${lean ? '<div class="lead">' : ''}${lean ? living(t, true).length ? btn('aim:shoot', icon(Crosshair) + (best ? 'Fire' : u.ap ? 'No shot from here' : 'No actions left'), 'primary full', !best, 'F') : '' : best ? btn('shoot:' + t.units.indexOf(best[1]), icon(Crosshair) + ' Shoot ' + best[1].name + ' · ' + best[0] + '%', 'primary full', false, shotDamage(t, u, best[1]) + ' damage' + (crossfired(t, u, best[1]) ? ' · Crossfire' : '') + (best[1].marked ? ' · Marked' : '') + ' · 1 AP · Or click any red target') : g.tale && !tutor ? '' : btn('shoot:-1', icon(Crosshair) + (u.ap ? ' No shot from here' : ' No AP left'), 'secondary full', true)}${busy ? '' : signature}${lean ? (busy ? finishing : '') + '</div>' : ''}${g.tale && !tutor ? '' : `<div class="combatTools">
+    : `${lean ? '<div class="lead">' : ''}${lean ? living(t, true).length ? btn('aim:shoot', icon(Crosshair) + (best ? 'Fire' : u.ap ? 'No shot from here' : 'No actions left'), 'primary full', !best, 'F') : '' : best ? btn('shoot:' + t.units.indexOf(best[1]), icon(Crosshair) + ' Shoot ' + best[1].name + ' · ' + best[0] + '%', 'primary full', false, shotDamage(t, u, best[1]) + ' damage' + (crossfired(t, u, best[1]) ? ' · Crossfire' : '') + (best[1].marked ? ' · Marked' : '') + ' · 1 AP · Or click any red target') : lean ? '' : btn('shoot:-1', icon(Crosshair) + (u.ap ? ' No shot from here' : ' No AP left'), 'secondary full', true)}${busy ? '' : signature}${lean ? (busy ? finishing : '') + '</div>' : ''}${lean ? '' : `<div class="combatTools">
       ${btn('aim:grenade', icon(Flame) + (u.grenade ? 'Grenade' + (u.spare ? ' × ' + (u.spare + 1) : '') + ' [' + keyName('grenade') + ']' : 'Spent'), 'secondary full', !u.grenade || !u.ap, (u.role === 'Sapper' ? 'Two' : 'One') + ' per mission · ' + fragPower(t) + ' damage in a 3 × 3 area · 1 AP')}
       ${btn('aim:break', icon(Crosshair) + 'Break [' + keyName('break') + ']', 'secondary full', !t.cover.some((p) => canBreak(t, p)), 'Destroy cover or detonate a fuel tank · 1 AP')}
       ${btn('aim:suppress', icon(Zap) + 'Suppress [' + keyName('suppress') + ']', 'secondary full', !t.units.some((v) => canSuppress(t, v)), 'Pin an enemy and reduce aim for one turn' + (pinPower(u) ? ' · ' + pinPower(u) + ' damage' : '') + ' · 1 AP')}
@@ -2127,7 +2131,7 @@ function renderTactics(t: Tactical) {
     </div>
     </div>
     ${btn('end', 'End turn [' + keyName('end') + '] ' + icon(ArrowRight), 'primary full')}</div>`
-  ui.innerHTML = `<div class="fight tactical${t.raid ? ' strike' : ''}${lean ? ' lean' : ''}" style="--swell:${swell().toFixed(3)};--strip:${crewbar()}px">${lean ? `<div class="place"><small>${mission.title} · Round ${t.round}</small><h3>${missionGoal}</h3>${tracker(t)}</div><div class="deckTools">${cameraControls()}${btn('readOrders', 'Menu', '')}</div>` : combatHead((t.drill ? 'Simulation' : t.plan ? mission.location : t.raid ? 'Strike' : operation ? mission.location : t.defending ? 'Kestrel 9 / Hangar' : battle ? battle.enemies[battle.index].name + '  /  Bridge' : mission.location || 'Boarding') + '  /  Round ' + t.round + (t.defending ? ' of ' + defenseRounds : ''), cameraControls())}
+  ui.innerHTML = `<div class="fight tactical${t.raid ? ' strike' : ''}${lean ? ' lean' : ''}" style="--swell:${swell().toFixed(3)};--strip:${crewbar()}px">${lean ? `<div class="place">${tutor ? `<small>Squad drill · ${Math.min(tutor.step + 1, lessons.squad.length)} of ${lessons.squad.length}</small><h3>${lessons.squad[tutor.step]?.title ?? 'Drill complete'}</h3>` : `<small>${mission.title} · Round ${t.round}</small><h3>${missionGoal}</h3>${tracker(t)}`}</div><div class="deckTools">${cameraControls()}${tutor ? btn('tutorEnd', 'Leave drill') : btn('readOrders', 'Menu')}</div>` : combatHead((t.drill ? 'Simulation' : t.plan ? mission.location : t.raid ? 'Strike' : operation ? mission.location : t.defending ? 'Kestrel 9 / Hangar' : battle ? battle.enemies[battle.index].name + '  /  Bridge' : mission.location || 'Boarding') + '  /  Round ' + t.round + (t.defending ? ' of ' + defenseRounds : ''), cameraControls())}
     <div class="board${t.field ? ' wide' : ''}">${gridHTML}</div>${camera.step && !lean ? '<small class="panHint">Right-drag to pan · Wheel to zoom</small>' : ''}
     <div class="clocks">
     ${t.drift ? '<div class="waveReadout spin' + (adrift(t) ? ' gone' : '') + '">' + icon(Orbit) + (adrift(t) ? 'No gravity · +' + glide + ' move, −' + sway + ' aim' : lean ? 'Next round: no gravity' : 'Gravity’s on · It goes next round') + '</div>' : ''}
@@ -2183,7 +2187,7 @@ ui.addEventListener('pointerover', (e) => {
   const old = ticker.querySelector('.scout')
   if (!act?.startsWith('move:')) return old?.remove()
   const p = Number(act.slice(5)), u = active(t)
-  const far = g.tale && !tutor && dashes(t, u).includes(p)
+  const far = wideDeck() && dashes(t, u).includes(p)
   if (!far && !moves(t, u).includes(p)) return old?.remove()
   const foes = living(t, true).filter((v) => spotted(t, v.pos))
   const best = foes.map((v) => [chance(t, { ...u, pos: p }, v), v.name] as const).sort((a, b) => b[0] - a[0])[0]
@@ -2687,7 +2691,7 @@ function command(id: string) {
     }
     if (cmd === 'end' && onceStill('end')) return
     // One click on somebody you can hit is a shot, once everybody's boots have stopped.
-    if (g.tale && !tutor && ['shoot', 'ace', 'melee', 'suppress'].includes(cmd) && tactical.units[i]?.hostile && onceStill(id)) return
+    if (wideDeck() && ['shoot', 'ace', 'melee', 'suppress'].includes(cmd) && tactical.units[i]?.hostile && onceStill(id)) return
     if (cmd === 'mark') {
       if ((aimMode === 'grenade' && canThrow(tactical, i)) ||
           (aimMode === 'break' && tactical.field?.tanks.includes(i) && canBreak(tactical, i))) {
@@ -2767,7 +2771,7 @@ function command(id: string) {
       : () => tactical?.drift ? tactical && adrift(tactical) ? audio.play('shield', { rate: 0.45, gain: 0.6 }) : audio.play('armor', { rate: 0.55, gain: 0.8 }) : audio.play('door', { rate: 0.6, gain: 0.25 })
     if (filmed) {
       // Not when it's their turn, or the end, or somebody's about to say something.
-      film = startFilm(tactical, lean && cmd !== 'end' && !big && !result(tactical) ? ordersUnder(tactical) : '')
+      film = startFilm(tactical, wideDeck() && !!tactical.field && cmd !== 'end' && !big && !result(tactical) ? ordersUnder(tactical) : '')
       film.big = big
       afterFilm = () => {
         lurch?.()
@@ -3243,7 +3247,7 @@ addEventListener('keydown', (e) => {
       }
     }
     // The rest of the squad's keys, for whatever hasn't been given to something else.
-    if (tactical && !tutor && g.tale && !squadKeys.some((k) => prefs.keys[k] === e.code)) {
+    if (tactical && wideDeck() && !squadKeys.some((k) => prefs.keys[k] === e.code)) {
       const t = tactical
       if (looking.includes(e.code)) return e.preventDefault(), void held.add(e.code)
       if (e.code === 'KeyZ' && !e.repeat) return command('back')

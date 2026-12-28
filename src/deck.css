@@ -198,6 +198,7 @@ body.coyotes #ui .lean .mate {
   width: var(--wide);
   max-width: none;
   height: auto;
+  mask-image: linear-gradient(90deg, transparent, #000 16%);
 }
 .lean .mate:disabled img {
   filter: saturate(0.45) brightness(0.6);
@@ -591,8 +592,10 @@ body.coyotes #ui .panel.paper {
   z-index: 850;
   background: #0d0d12b8;
 }
-body.coyotes #ui .panel.paper:is(:before, :after),
-#ui .panel.paper .actions:is(:before, :after) {
+body.coyotes #ui .panel.paper::before,
+body.coyotes #ui .panel.paper::after,
+body.coyotes #ui .panel.paper .actions::before,
+body.coyotes #ui .panel.paper .actions::after {
   display: none;
 }
 body.coyotes #ui .panel.paper h2 {
@@ -1144,4 +1147,50 @@ body.coyotes #ui .actionScreen .actionTop button {
   font: 400 16px / 1 Anton, Impact, sans-serif;
   letter-spacing: 0;
   text-transform: none;
+}
+
+/* The squad drill. Brack talks you through it from the same place anybody else would. */
+body.coyotes #ui .tactical.lean > .coaching {
+  top: 82px;
+  z-index: 6;
+  align-items: flex-start;
+  max-width: 330px;
+}
+body.coyotes #ui .fight .coaching p {
+  font: 600 17px / 1.35 Barlow, sans-serif;
+}
+body.coyotes #ui .fight .coaching .nudge {
+  margin-top: 8px;
+  padding-top: 7px;
+  color: #a32c10;
+  border-top: 2px solid #0d0d1226;
+}
+.coaching kbd {
+  padding: 0 6px 1px;
+  border: 2px solid #0d0d12;
+  font: 600 0.92em / 1.2 Barlow, sans-serif;
+}
+#ui .lean :is(.crewbar, .deckTools) .coached {
+  outline: 4px solid var(--yellow) !important;
+  outline-offset: 2px;
+}
+#ui .paper.drillOver .portrait {
+  width: 84px;
+  height: 84px;
+}
+body.coyotes:not(.contrast) #ui .paper.drillOver .voice,
+body.coyotes #ui .paper.drillOver .voice {
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+#ui .paper.drillOver .voice small {
+  display: none;
+}
+/* One order on its own doesn't need the whole strip. */
+.lean .deeds > .lead:empty + .moves {
+  flex: none;
+  height: 58px;
 }

@@ -13,33 +13,33 @@ test('Every squad lesson can be finished with the orders it teaches', () => {
   }
   let lesson = lessons.squad[0]
   const play: Record<string, () => void> = {
-    'Get behind something': () => go('move', moves(t, active(t)).find((p) => covered(t, p))!),
-    'Change Coyote': () => void (t.selected = 1),
-    'Take the shot': () => go('shoot', 3),
-    'Their turn': () => endTurn(t, evenOdds),
-    'Go round the side': () => {
+    'Move into cover': () => go('move', moves(t, active(t)).find((p) => covered(t, p))!),
+    'Select Hask': () => void (t.selected = 1),
+    'Shoot the enemy': () => go('shoot', 3),
+    'Flank them': () => {
       assert.equal(permitted(lesson, 'shoot:3', s), false)
       const u = active(t)
       go('move', moves(t, u).find((p) => flanked(t, p, t.units[3].pos) && chance(t, { ...u, pos: p }, t.units[3]))!)
       go('shoot', 3)
     },
-    'Keep their head down': () => go('suppress', 3),
-    'Two for one': () => {
+    'Suppress them': () => go('suppress', 3),
+    'Throw a grenade': () => {
       go('grenade', 8 * 16 + 5)
       assert.ok(t.units[3].hp < t.units[3].max && t.units[5].hp < t.units[5].max)
     },
-    'Patch the holes': () => go('heal', 0),
-    'Let them come to you': () => go('watch', 0),
-    'And wait': () => {
+    'Patch up Hask': () => go('heal', 0),
+    'Set overwatch': () => go('watch', 0),
+    'End your turn': () => {
+      const watching = t.units[1].watch > 0
       endTurn(t, evenOdds)
-      assert.ok(t.cues.some((c) => c.kind === 'fire' && c.reaction), 'Overwatch fires')
+      if (watching) assert.ok(t.cues.some((c) => c.kind === 'fire' && c.reaction), 'Overwatch fires')
     },
-    'Hands up': () => {
+    'Deal with the prisoner': () => {
       assert.ok(canTake(t, t.units[3]) && canExecute(t, t.units[3]))
       go('execute', 3)
     },
-    Doors: () => go('open', 5 * 16 + 9),
-    'Do what you came for': () => {
+    'Open the door': () => go('open', 5 * 16 + 9),
+    'Use the console': () => {
       for (let i = 0; i < 4 && !t.secured; i++) {
         const goal = t.objective
         const near = moves(t, active(t)).sort((a, b) => Math.abs(a - goal) - Math.abs(b - goal))[0]
@@ -52,7 +52,7 @@ test('Every squad lesson can be finished with the orders it teaches', () => {
     lesson.begin?.(s)
     if (!lesson.done) continue
     assert.equal(lesson.done(s), false, lesson.title + ' starts unfinished')
-    if (/shot|side|head|Two/.test(lesson.title)) assert.ok(spotted(t, t.units[3].pos), lesson.title + ' has a visible target')
+    if (/Shoot|Flank|Suppress|grenade/.test(lesson.title)) assert.ok(spotted(t, t.units[3].pos), lesson.title + ' has a visible target')
     play[lesson.title]()
     assert.ok(lesson.done(s), lesson.title)
     assert.equal(t.units.filter((u) => !u.hostile && u.hp).length, 3)
@@ -135,17 +135,17 @@ test('Wasting a turn in the squad drill winds the step back instead of stranding
     l.begin!(s)
     assert.equal(l.missed!(s), false, title + ' can be tried again')
   }
-  wrong('Get behind something', () => {
+  wrong('Move into cover', () => {
     for (let i = 0; i < 2; i++) {
       t.selected = 0
       act(t, 'move', moves(t, t.units[0]).find((p) => !covered(t, p))!, steadyHand)
     }
   })
-  wrong('Go round the side', () => {
+  wrong('Flank them', () => {
     for (let i = 0; i < 2; i++) {
       t.selected = 0
       act(t, 'move', moves(t, t.units[0]).find((p) => !flanked(t, p, t.units[3].pos))!, steadyHand)
     }
   })
-  wrong('Two for one', () => act(t, 'grenade', 3 * 16 + 4, steadyHand))
+  wrong('Throw a grenade', () => act(t, 'grenade', 3 * 16 + 4, steadyHand))
 })

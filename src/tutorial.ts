@@ -110,90 +110,86 @@ function stageDeck(s: State, rangers: number[], enemies: [number, number, number
   updateSight(t)
 }
 let mark = 0
+// Looking down the sights before you fire is as good as clicking on them.
+const sights = ['aim:shoot', 'fire', 'target', 'nextTarget', 'cancelAim']
 const spent = (unit: number) => ({ tactical: t }: State) => !t!.units[unit].ap
 export const lessons: Record<Drill, Lesson[]> = {
   squad: [
     {
-      title: 'Three people and a floor plan',
-      text: 'This is a simulator, so nobody bleeds. Your squad is on the left. Each Coyote gets 2 action points a turn, shown as AP. Moving costs one. Shooting costs one. Spend them in any order.',
-      spot: ['.orders [data-act="select:0"]'],
-      allow: [],
-    },
-    {
-      title: 'Get behind something',
-      text: 'Blue tiles are in reach. A shield means there’s cover next to it, and cover takes 25% off their aim. Move Brack onto a shield.',
+      title: 'Move into cover',
+      text: 'Each Coyote gets 2 actions a turn. Blue tiles cost one, yellow tiles cost both. A shield marks cover: enemies aim 35% worse at you there. Move to a tile with a shield.',
       spot: ['.board [title*="into cover"]'],
       allow: ['move'],
-      nudge: 'Pick a blue tile with a shield on it.',
+      nudge: 'Click a tile with a shield on it.',
       begin: (s) => stageDeck(s, [at(3, 1), at(5, 1), at(8, 1)], []),
       done: ({ tactical: t }) => t!.units[0].pos !== at(3, 1) && covered(t!, t!.units[0].pos),
       missed: spent(0),
-      again: 'Out of points and out in the open. Go back and pick one with a shield.',
+      again: 'You’re out of actions and in the open. Try again: pick a tile with a shield.',
     },
     {
-      title: 'Change Coyote',
-      text: 'Good. Now Hask, the best shot you have. Click the name in the squad list, or press {second}.',
-      spot: ['.orders [data-act="select:1"]'],
+      title: 'Select Hask',
+      text: 'Click Hask’s portrait, or press {second}.',
+      spot: ['.mates [data-act="select:1"]'],
       allow: ['select:1'],
       nudge: 'Select Hask first.',
       done: ({ tactical: t }) => t!.selected === 1,
     },
     {
-      title: 'Take the shot',
-      text: 'A raider just walked in. The number over a target is your chance to hit. Distance and cover bring it down, and nothing about it is a lie. Click the red target.',
+      title: 'Shoot the enemy',
+      text: 'The number over an enemy is your chance to hit. Click them to shoot. Or press Fire to see the odds first.',
       spot: ['.board .foe'],
-      allow: ['shoot'],
-      nudge: 'Click the red target to shoot.',
+      allow: ['shoot', ...sights],
+      nudge: 'Click the enemy to shoot.',
       begin: (s) => stageDeck(s, [at(2, 1), at(5, 2), at(8, 1)], [[3, at(3, 6)]], 1),
       done: ({ tactical: t }) => t!.units[3].hp < t!.units[3].max,
     },
     {
-      title: 'Their turn',
-      text: 'When you’ve spent what you want to spend, end the turn. Everyone on their side then moves and shoots. Press End turn, or {end}.',
+      title: 'End your turn',
+      text: 'When you’ve finished, end your turn. Every enemy then moves and shoots. Press End turn, or {end}.',
       spot: ['[data-act="end"]'],
       allow: ['end'],
-      nudge: 'End the turn to see what they do.',
+      nudge: 'Press End turn.',
       begin: ({ tactical: t }) => void (mark = t!.round),
       done: ({ tactical: t }) => t!.round > mark,
     },
     {
-      title: 'Go round the side',
-      text: 'Now they’re the one in cover. Cover only works from the front. Tiles marked with a ↗ arrow see past it. Move Brack to one, then shoot.',
+      title: 'Flank them',
+      text: 'Cover only works from the front. Tiles with a ↗ arrow give a clear shot past it. Move Brack to one, then shoot.',
       spot: ['.board .flanked', '.board .opportunity'],
-      allow: ['move', 'shoot'],
+      allow: ['move', 'shoot', ...sights],
       nudge: 'Move to a tile marked ↗ first.',
       begin: (s) => stageDeck(s, [at(7, 5), at(5, 1), at(8, 1)], [[3, at(9, 6)]]),
       done: ({ tactical: t }) => t!.units[3].hp < t!.units[3].max,
       missed: spent(0),
-      again: 'That was both your points and no shot. Back to the start. One move, to an arrow, then fire.',
+      again: 'Out of actions with no shot. Try again: one move, to an arrow, then shoot.',
     },
     {
-      title: 'Keep their head down',
-      text: 'No angle? Suppress them. They can’t move, and they lose 35 aim until your next turn. It also cuts a commander off from the people they’re commanding. Press Suppress, then click the target.',
-      spot: ['.board .special', '[data-act="aim:suppress"]'],
-      allow: ['aim:suppress', 'suppress', 'cancelAim'],
-      nudge: 'Press Suppress, then click the target.',
+      title: 'Suppress them',
+      text: 'No clear shot? Suppress. The enemy can’t move, and aims 35% worse until your next turn. Press More, then Suppress, then confirm it.',
+      spot: ['.sights .primary', '[data-act="aim:suppress"]', '[data-act="moreOrders"]'],
+      allow: ['aim:suppress', 'suppress', 'fire', 'target', 'nextTarget', 'cancelAim'],
+      nudge: 'Press More, then Suppress, then confirm it.',
       begin: (s) => stageDeck(s, [at(2, 1), at(9, 1), at(8, 1)], [[3, at(9, 6)]], 1),
       done: ({ tactical: t }) => t!.units[3].suppressed,
       missed: spent(1),
     },
     {
-      title: 'Two for one',
-      text: 'Each Coyote carries one grenade. It ignores cover, wrecks whatever it touches, and doesn’t care whose side you’re on. Press Grenade, click between those two, check the preview, and throw it.',
+      title: 'Throw a grenade',
+      text: 'Each Coyote has one grenade. It ignores cover and hurts everyone in the blast, including your own. Press Grenade, click between the two enemies, then press Throw it.',
       spot: ['.aimPanel [data-act^="grenade:"]', '.board [data-act="mark:' + at(8, 5) + '"]', '[data-act="aim:grenade"]'],
       allow: ['aim:grenade', 'mark', 'grenade', 'cancelAim'],
-      nudge: 'Press Grenade, then click near the two raiders.',
+      nudge: 'Press Grenade, then click between the two enemies.',
       begin: (s) => stageDeck(s, [at(6, 2), at(3, 1), at(5, 1)], [[3, at(8, 4)], [5, at(8, 6)]]),
       done: ({ tactical: t }) => t!.units[3].hp < t!.units[3].max || t!.units[5].hp < t!.units[5].max,
       missed: ({ tactical: t }) => !t!.units[0].grenade || !t!.units[0].ap,
-      again: 'Nice crater. Here’s another. The tile between them, this time.',
+      again: 'That missed them. Try again: click the tile between them.',
     },
     {
-      title: 'Patch the holes',
-      text: 'Hask is hurt. Teller is your medic, and a patch gives the worst-off person 5 HP back. It’s one patch a round, and only a few charges a trip. Press Patch up.',
+      title: 'Patch up Hask',
+      text: 'Hask is hurt. Teller is the medic, and heals 5 health for whoever’s worst off. Once a round, and only a few times a mission. Press Patch up.',
       spot: ['[data-act="heal"]'],
       allow: ['heal'],
-      nudge: 'Press Patch up in the squad panel.',
+      nudge: 'Press Patch up.',
       begin: (s) => {
         stageDeck(s, [at(2, 1), at(5, 2), at(5, 1)], [], 2)
         const t = s.tactical!
@@ -205,8 +201,8 @@ export const lessons: Record<Drill, Lesson[]> = {
       done: ({ tactical: t }) => t!.units[1].hp > mark,
     },
     {
-      title: 'Let them come to you',
-      text: 'Overwatch spends what you have left. The first of them to move where Hask can see gets shot for it. Press Overwatch, or {watch}.',
+      title: 'Set overwatch',
+      text: 'Overwatch uses all of Hask’s actions. If an enemy moves where Hask can see, Hask shoots. Press Overwatch, or {watch}.',
       spot: ['[data-act="watch"]'],
       allow: ['watch'],
       nudge: 'Press Overwatch.',
@@ -214,20 +210,20 @@ export const lessons: Record<Drill, Lesson[]> = {
       done: ({ tactical: t }) => t!.units[1].watch > 0,
     },
     {
-      title: 'And wait',
-      text: 'Now end the turn, and watch what happens to the first one through.',
+      title: 'End your turn',
+      text: 'End your turn and watch Hask shoot the first one to move.',
       spot: ['[data-act="end"]'],
       allow: ['end'],
-      nudge: 'End the turn.',
+      nudge: 'Press End turn.',
       begin: ({ tactical: t }) => void (mark = t!.round),
       done: ({ tactical: t }) => t!.round > mark,
     },
     {
-      title: 'Hands up',
-      text: 'Hurt people with nobody giving them orders sometimes quit. Take them prisoner for ' + ransom + ' CR and they may talk. Or shoot them: everyone who sees it is pinned, and nobody else on this deck will surrender. Both buttons work. That’s the job.',
+      title: 'Deal with the prisoner',
+      text: 'Hurt enemies sometimes surrender. A prisoner is worth ' + ransom + ' credits. Shooting one pins everyone who sees it, but nobody else on the deck will surrender. Choose either.',
       spot: ['.surrender'],
       allow: ['take', 'execute'],
-      nudge: 'Decide what happens to the prisoner.',
+      nudge: 'Choose what happens to the prisoner.',
       begin: (s) => {
         stageDeck(s, [at(4, 5), at(3, 1), at(5, 1)], [[3, at(4, 6), 2]])
         s.tactical!.units[3].yielded = true
@@ -235,8 +231,8 @@ export const lessons: Record<Drill, Lesson[]> = {
       done: ({ tactical: t }) => t!.units[3].bound || !t!.units[3].hp,
     },
     {
-      title: 'Doors',
-      text: 'Everything past an amber door is dark until somebody opens it. Stand beside it and click it. In the field, have someone on overwatch first.',
+      title: 'Open the door',
+      text: 'You can’t see past a closed door. Stand next to it and click it. On a real job, put someone on overwatch first.',
       spot: ['.board .hatch:not(:disabled)'],
       allow: ['open'],
       nudge: 'Click the amber door.',
@@ -244,8 +240,8 @@ export const lessons: Record<Drill, Lesson[]> = {
       done: ({ tactical: t }) => !t!.walls.includes(at(5, 9)),
     },
     {
-      title: 'Do what you came for',
-      text: 'Gold is the objective. A lot of jobs end when you finish it, whether or not anyone’s left standing. The panel says which. Move onto or beside it, then use the gold button in the squad panel.',
+      title: 'Use the console',
+      text: 'Gold marks your objective. Many missions end when you reach it, even with enemies left. Move onto it or next to it, then press the yellow button.',
       spot: ['[data-act="secure"]:not(:disabled)', '.board .terminal'],
       allow: ['move', 'secure', 'select', 'end'],
       nudge: 'Move to the gold marker and use it.',
@@ -393,12 +389,12 @@ export const lessons: Record<Drill, Lesson[]> = {
   ],
 }
 export const endings: Record<Drill, string> = {
-  squad: 'That’s the whole trade. High ground adds 12 to your aim. A Coyote who goes down comes back in a few days, if you win. Kill the one with the star first, or shut them up. And when the panel says inbound, more are coming in through the pink markers. Stand on one and they have to wait.',
+  squad: 'That’s everything you need. Two more things. Shooting from high ground adds 12% to your aim. And enemies with a star make the others fight better, so shoot or suppress them first.',
   ship: 'From here you’d launch the shuttle and fight for the bridge on foot, and captured ships join your fleet. Out there they don’t come one at a time. Click a contact above your guns to switch targets. Each lock stays with its ship. Stop the clock before you need to.',
 }
 // Shots that would miss the point of the step. Flanking has to be from a flank.
 export function permitted(lesson: Lesson, id: string, s: State) {
-  if (/^(view|rotate|zoom|resetView|cinema|retreat|resume|leave|skip)(:|$)/.test(id)) return true
+  if (/^(view|rotate|zoom|resetView|cinema|retreat|resume|leave|skip|moreOrders|moreNotes)(:|$)/.test(id)) return true
   if (!lesson.allow?.some((a) => id === a || id.startsWith(a + ':'))) return false
   const t = s.tactical
   if (t && id.startsWith('shoot') && lesson.allow.includes('move')) return flanked(t, active(t).pos, t.units[Number(id.split(':')[1])]?.pos)
