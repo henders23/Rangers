@@ -191,12 +191,12 @@ export const firstCoyotes: Beat[] = [
     'Hask had about an hour left, and I’m no medic.',
     'I found a broken Synth medic in a wrecked aid station.',
     'I fixed what I could reach. “I am Grist. Put the wounded one down here.”',
-    'Hask lived. Grist stayed with the wounded. I gave Hask his rifle back.',
+    'Hask lived. Grist stayed to look for other wounded. I gave Hask his rifle back.',
   ] },
   { picture: 'breakers', lowLines: 1, caption: [
     'Hask and I needed a ship. Nobody was going to give us one.',
-    'Six years of odd jobs. Then Kestrel 9 in a scrapyard. Condemned.',
-    'We got both relays working. Sira and Munoz flew her out for two bunks.',
+    'West of the aid station we found Kestrel 9 in a scrapyard. Condemned.',
+    'We took her from the breakers. Our old friends Sira and Munoz flew her out.',
   ] },
   { picture: 'first-crew', lowLines: 2, caption: [
     'Teller came aboard at the station. We found Grist again on a wreck.',

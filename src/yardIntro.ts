@@ -4,33 +4,34 @@ export const yardIntro: Beat[] = [
   ...warHistory,
   ...virilon,
   { picture: 'first-spark', lowLines: 1, caption: [
-    'His name was Hask. I carried him to the aid station.',
-    'The only medic was a Synth with half its wiring out.',
-    'I got Grist working. Grist got Hask breathing.',
+    'His name was Hask. Bleeding, we stumbled to an aid station',
+    'and found a broken medic Synth with half its wiring out.',
+    'We got it working enough to patch us up.',
   ] },
   { picture: 'yard-rifle', lowLines: 1, caption: [
-    'Grist stayed with the wounded.',
+    'Grist stayed to look for other wounded.',
     'I gave Hask his rifle back.',
   ] },
   { picture: 'yard-west', lowLines: 1, caption: [
     '“Your lines are east,” I told him. “I’m going west.”',
     '“I know, Brack. Slow down.”',
+    'Like me, he’d had enough of this war…',
   ] },
-  { illustration: 'yard-claim', cast: [0, 1], lines: [
-    [0, 'Six years of sleeping in freight holds, Hask. I’ve bought us a ship.'],
-    [1, 'Brack. That’s a scrapyard.'],
-    [0, 'See the hull marked Kestrel 9? We own her. Until they cut her up at dawn.'],
+  { picture: 'yard-claim', lowLines: 1, caption: [
+    'West, we found a scrapyard and a way off planet.',
+    'An abandoned rustbucket with enough juice for one last launch…',
+    'The Kestrel 9.',
   ] },
-  { illustration: 'yard-relays', cast: ['Sira, on the radio', 'Munoz'], lines: [
-    ['Sira, on the radio', 'Need a pilot? I’ll fly her out for two bunks. One’s for my engineer.'],
-    ['Munoz', 'Munoz. You’ll need both power relays back online.'],
-    ['Sira, on the radio', 'And watch the yard drones. They still work.'],
+  { picture: 'yard-relays', lowLines: 2, caption: [
+    'We called two old friends to bring us and our clunker to port.',
+    '“Sira here. I’ll fly her. Munoz, can you get her started?”',
+    '“Get both power relays online and I can.”',
   ] },
 ]
 
 export const yardLaunch: Beat[] = [
   { picture: 'yard-launch', lowLines: 1, caption: [
-    'We got our bunks. Sira got us out.',
+    'They loved the old bird — and decided to stay.',
     '“Enjoy it, Captain. We’ve got fuel for one run.”',
   ] },
 ]
