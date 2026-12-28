@@ -1,3 +1,4 @@
+import { aimRoom, doctrine, evadeRail, force, formation, interval, plating, type Doctrine } from './duel/doctrine.ts'
 import { harm, tick, verdict, type Aim } from './aims.ts'
 import { faction, stubborn, temper, upkeep } from './factions.ts'
 import { hardware, breaker, siege } from './refit.ts'
@@ -31,6 +32,7 @@ export type Room = {
   mend: number
 }
 export type Vessel = {
+  plan?: Doctrine
   model: Ship
   // The drawn ship she appears as, if she isn't one of the modelled ones.
   look?: Look
@@ -430,8 +432,9 @@ export function hit(b: Battle, damage: number, from: string, at: number, torpedo
 export const strength = (b: Battle, e: Vessel, big = e.big) => {
   const small = (b.enemies.indexOf(e)>0 && !b.paired) || e.rooms.length < 4
   const extra = e.bite ?? 0
-  if (!big) return (!small && (b.battery || b.act >= 3) ? 2 : 1) + extra
-  return (small ? 4 : e.model === 'machine' ? 6 : 5) + Math.min(2, Math.ceil(b.act / 3)) + extra
+  const base = big ? (small ? 4 : e.model === 'machine' ? 6 : 5) + Math.min(2, Math.ceil(b.act / 3))
+    : !small && (b.battery || b.act >= 3) ? 2 : 1
+  return force(e.plan, !offline(find(e,'Bridge')), big, base + extra)
 }
 // The black ships' big one doesn't care about shields. Nor did the Krell's, in the old war.
 export const pierces = (b: Battle, e: Vessel) => e.model === 'alien' && (!b.watchPlan || faction(e) === 'glass')
@@ -541,6 +544,7 @@ function load(b: Battle, i: number, random: () => number) {
     e.timer = e.load
     return
   }
+  if (e.plan) e.plan.rounds++
   const slow = offline(find(e, 'Bridge')) ? 2 : 1
   e.big = e.volleys >= e.next && locking(b) < 0
   const off = e.big && once(b, 'false')
@@ -550,7 +554,10 @@ function load(b: Battle, i: number, random: () => number) {
   }
   // The last one left has nothing to save her guns for.
   const cornered = b.act > 0 && b.enemies.length > 1 && b.enemies.filter((x) => x.hp > 0).length === 1
-  e.load = e.timer = (b.paired ? 0.88 : 1) * ((e.big ? heavyTime + (knows(b, 'slow') ? 2 : 0) : volleyTime * (e.model === 'raider' ? 0.8 : 1)) + (i && !e.big && !b.paired ? 2.5 : 0)) * slow * (cornered ? 0.8 : 1) * (b.watchPlan ? temper(e) : 1)
+  const reload = e.big ? heavyTime + (knows(b, 'slow') ? 2 : 0) : volleyTime * (e.model === 'raider' ? 0.8 : 1)
+  const delay = i && !e.big && !b.paired ? 2.5 : 0
+  e.load = e.timer = (b.paired ? 0.88 : 1) * (reload + delay) * slow * (cornered ? 0.8 : 1)
+    * (b.watchPlan ? temper(e) : 1) * interval(e.plan, e.hp / e.max, slow === 1, e.big)
   const turn = b.turn++
   const alone = b.plight?.state === 'covering'
   const friends = b.allies.flatMap((hp, n) => (hp > 0 ? ['a' + n] : []))
@@ -572,6 +579,8 @@ function load(b: Battle, i: number, random: () => number) {
   const old = e.room, broken = b.deck.damage[old]?.kind === 'Fire'
   e.room = [0, 1, 2, 3][Math.min(3, Math.floor(random() * 4))]
   if (b.watchPlan && stubborn(e) && !broken) e.room = old
+  const preferred = aimRoom(e.plan, e.hp/e.max, slow === 1, e.big)
+  if (preferred !== undefined && b.deck.damage[preferred].kind !== 'Fire') e.room = preferred
   if (off) b.event = 'Juno told ' + e.name + ' to hold fire. No heavy salvo.'
   if (e.big) {
     b.event = e.name + ' is loading a heavy salvo.'
@@ -771,7 +780,11 @@ export function step(b: Battle, seconds: number, random = Math.random) {
       e.timer -= dt * (b.battery ? salvoRate(e) : 1)
       if(b.battery && !e.incoming && e.timer<=flightTime && e.to==='p'){
         e.incoming=true
-        const shot={contact:i,enemy:true,slot:e.big?2:i%2?1:0,target:stations[e.room],left:flightTime,miss:b.dodging&&e.big}
+        const shot: GunEvent['shot'] = {
+          contact: i, enemy: true, slot: e.big ? 2 : i % 2 ? 1 : 0,
+          formation: formation(e.plan, e.hp / e.max, !offline(find(e, 'Bridge')), e.big),
+          target: stations[e.room], left: flightTime, miss: b.dodging && e.big,
+        }
         b.battery.d.shots.push(shot)
         b.battery.events.push({type:'shot',shot,text:e.big?'Heavy salvo':'Incoming fire'})
       }
@@ -802,6 +815,12 @@ export function installBattery(b: Battle) {
     b.kit.torpedo *= 2
   }
   for (const e of b.enemies) {
+    if (b.watchPlan && !b.firstFlight) {
+      e.plan = doctrine(e.model, e.look)
+      e.room = aimRoom(e.plan, e.hp/e.max, true, e.big) ?? e.room
+      // Give frigates an opening pair before their first heavy salvo.
+      if (e.plan?.role === 'Frigate') e.volleys = 0
+    }
     if (e.rooms.length===2) e.rooms=[e.rooms[0],room('Shields',2),e.rooms[1],room('Bridge',2)]
   }
   if (b.firstFlight) {
@@ -906,6 +925,8 @@ function cycleBattery(b:Battle,dt:number){
     const at=stations.indexOf(shot.target),r=e.rooms[at],slot=shot.slot
     const before=e.hp, cells=e.shield, wasOut=r.out, wasJammed=offline(r)
     const open = !shot.miss && intercept(b, at, index)
+    const evaded = !open && !shot.miss && slot === 0 && evadeRail(e.plan, !offline(find(e,'Engines')))
+    if (evaded) shot.miss = true
     const deflect = wPlan && !open && !shot.miss && armoured(wPlan, at)
     if (wPlan && !shot.miss) {
       for (let j = 0; j < 4; j++) wPlan.heat[j] = j === at ? Math.min(6, wPlan.heat[j] + 1) : Math.max(0, wPlan.heat[j] - 1)
@@ -915,7 +936,7 @@ function cycleBattery(b:Battle,dt:number){
       events.push({ type: 'impact', shot, breach: false, disabled: false, text: b.event })
       continue
     }
-    if(shot.miss) b.event='Missed'
+    if(shot.miss) b.event=evaded ? 'Corvette evaded' : 'Missed'
     else if(slot===3){
       // She shakes it off faster than anything you've met.
       r.jam=(b.flee?4:5)+(knows(b,'static')?2:0)
@@ -929,11 +950,12 @@ function cycleBattery(b:Battle,dt:number){
       if (selected!==index) b.disable=false
       b.index=index
       const power=shot.friend!==undefined?arsenal[slot].hull:slot===2?b.kit.torpedo+b.widow:slot===0?railPower(b)*(b.clean?3:b.nose?2:1):arsenal[slot].hull
+      const armour = slot === 0 ? plating(e.plan, !offline(find(e, 'Engines'))) : 0
       if(slot===2) b.widow=0
       if(slot===0) b.clean=b.nose=false
       hit(
         b,
-        power * (open ? (slot === 0 && wPlan?.rig === 1 ? 4 : 2) : 1),
+        power * (open ? (slot === 0 && wPlan?.rig === 1 ? 4 : 2) : 1) - armour,
         shot.friend === undefined ? 'p' : 'w' + shot.friend,
         at,
         slot === 2,
@@ -947,7 +969,7 @@ function cycleBattery(b:Battle,dt:number){
       }
     }
     events.push({type:'impact',shot,shield:e.shield<cells?(e.shield?'hit':'drop'):undefined,breach:e.hp<before,disabled:slot===3?!wasJammed:!wasOut&&r.out,
-      text:shot.miss?'Missed':slot===3?b.event:e.hp<before?shot.target+' hit · −'+(before-e.hp):'Shield hit'})
+      text:shot.miss || slot===3 ? b.event : e.hp<before?shot.target+' hit · −'+(before-e.hp):'Shield hit'})
     if(b.paused||outcome(b)) break
   }
   d.shots=d.shots.filter(s=>s.left>1e-8)

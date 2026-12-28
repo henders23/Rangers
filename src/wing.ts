@@ -29,9 +29,13 @@ function face(a: Pick<Ally, 'hull' | 'pace' | 'd'>, e: Vessel): Duel {
   const d = newDuel()
   // She brings what's left of her from the last one.
   d.us = structuredClone(a.d.us)
+  if (e.plan) d.plan = { ...e.plan }
   Object.assign(d.them, { hull: e.hp, max: e.max, shields: Math.min(4, e.shield) })
   stations.forEach((k, i) => (d.them.parts[k].hp = e.rooms[i]?.out ? 0 : 3))
   d.locks = [...aims]
+  // Prioritise repairs under focused fire. Use ion against the class's counter.
+  if (d.plan?.role === 'Destroyer') d.priority = 'Weapons'
+  if (d.plan) d.locks[3] = d.plan.role === 'Destroyer' ? 'Weapons' : d.plan.role === 'Corvette' || d.plan.role === 'Battleship' ? 'Reactor' : 'Bridge'
   d.pace = [a.pace, foePace[e.model] ?? 1]
   d.started = true
   d.paused = false
@@ -96,6 +100,7 @@ export function odds(a: Pick<Ally, 'hull' | 'pace' | 'd'>, e: Vessel) {
 
 // Put what's happened to her back where the rest of the battle can see it.
 function report(a: Ally, e: Vessel) {
+  e.plan = a.d.plan
   e.hp = a.d.them.hull
   e.shield = Math.min(e.cap, a.d.them.shields)
   stations.forEach((k, i) => {

@@ -1,3 +1,4 @@
+import { counters, readout } from './doctrine.ts'
 import { threat } from './telemetry.ts'
 import { critical, evacuation, list, moved } from './battlefield.ts'
 import { atRest, inertia, splitAt, wreckDuration } from './weight.ts'
@@ -373,6 +374,14 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
     bar('enemyShield', d.them.shields, capacity, capacity)
     const next = threat(d, own)
     const heavy = !!next?.heavy
+    const plan = own?.enemies[current]?.plan ?? d.plan
+    const badge = el('doctrine')
+    badge.hidden = !plan
+    if (plan) {
+      const state = readout(plan, d.them.hull/d.them.max, online(d.them,'Bridge'), online(d.them,'Reactor'), heavy)
+      set(badge, '<b>' + plan.role + '</b><span>' + state + '</span>')
+      badge.dataset.tip = hint(plan.role, counters[plan.role])
+    }
     const charge = next?.charge ?? 0
     const status = next?.evading ? 'Evading' : next?.source ? 'Heavy (offscreen)' : heavy ? 'Heavy salvo' : 'Charging'
     const label = next ? status + ' → ' + next.target : 'Weapons offline'

@@ -1,3 +1,4 @@
+import { counters, interval } from './duel/doctrine.ts'
 import { harmOf } from './watch.ts'
 import { knackNames } from './hands.ts'
 import { arsenal, onClock } from './duel/combat.ts'
@@ -32,13 +33,14 @@ const about: Record<string, [kind: string, who: string]> = {
 export type Gun = { name: string; does: string }
 export function guns(b: Battle, i: number): Gun[] {
   const e = b.enemies[i], secs = (n: number) => Math.round(onClock((b.paired ? 0.88 : 1) * n))
-  const main = arsenal[i % 2 ? 1 : 0].name
+  const main = e.plan?.role === 'Carrier' ? 'Fighters' : arsenal[i % 2 ? 1 : 0].name
+  const timing = (heavy: boolean) => interval(e.plan, e.hp/e.max, true, heavy)
   if (b.firstFlight) return [{ name: main, does: 'First shot in ' + Math.ceil(onClock(e.load)) + ' seconds. Hit the reactor to slow it down.' }]
   // Only the ship Kestrel 9's fighting has time for anything clever.
   const tricks = b.watchPlan && b.watchPlan.mode !== 'Story' && !b.flee ? moves[faction(e)] : [], harm = b.watchPlan ? harmOf(b.watchPlan) : 5
   return [
-    { name: main, does: strength(b, e, false) * block + ' damage, about every ' + secs(volleyTime * (e.model === 'raider' ? 0.8 : 1)) + ' seconds' },
-    { name: 'Heavy salvo', does: strength(b, e, true) * block + ' damage' + (pierces(b, e) ? ', straight through shields' : '') + '. Takes ' + secs(heavyTime + (b.knacks.includes('slow') ? 2 : 0)) + ' seconds to load. Dodge it' },
+    { name: main, does: strength(b, e, false) * block + ' damage, about every ' + secs(timing(false) * volleyTime * (e.model === 'raider' ? 0.8 : 1)) + ' seconds' },
+    { name: e.plan?.role === 'Carrier' ? 'Heavy salvo · Bombers' : 'Heavy salvo', does: strength(b, e, true) * block + ' damage' + (pierces(b, e) ? ', straight through shields' : '') + '. Takes ' + secs(timing(true) * (heavyTime + (b.knacks.includes('slow') ? 2 : 0))) + ' seconds to load. Dodge it' },
     ...tricks.map((m) => { const does = m.text(harm); return { name: m.name, does: does[0].toUpperCase() + does.slice(1) } }),
   ]
 }
@@ -54,6 +56,7 @@ export function foesPage(b: Battle, title: string, place: string, art: Art, { pi
   const rows = b.enemies.map((e, i) => {
     const [kind, who] = about[e.look ?? e.model] ?? ['Unknown', 'Nobody’s got a picture of one.']
     return row('b-foe:' + i, safe(e.name), `Hull ${b.flee ? '?' : e.hp * block}`, shown === i, `<p>${kind}. ${e.shield ? e.shield + ' shields' : 'No shields'}. ${who}</p>
+      ${e.plan ? `<p><b>${e.plan.role}</b> · ${counters[e.plan.role]}</p>` : ''}
       <ul>${guns(b, i).map((g) => `<li><b>${g.name}</b>${g.does}</li>`).join('')}</ul>${b.watchPlan ? `<p>${habits[faction(e)]}.</p>` : ''}`)
   }).join('')
   return shell('foes', stage, `<header class="o-purse"><b>Hull ${b.hp * block} of ${b.full * block}</b><span>${b.shield ? 'Shields ' + b.shield : 'No shields'}</span></header>${rows}${

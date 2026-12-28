@@ -30,6 +30,49 @@ export function tracer(c: Context, shot: Shot, x: number, y: number, a: number, 
     c.lineWidth = width * 0.32
     c.stroke()
   }
+  // Carrier craft peel away after releasing their payload. The formation
+  // represents one salvo, with one hit and the usual dodge window.
+  if (shot.formation === 'Fighters' || shot.formation === 'Bombers') {
+    const bomber = shot.formation === 'Bombers'
+    const approach = Math.min(1, t / 0.7)
+    const peel = 1 - (1-approach)**2
+    const away = Math.max(0,(t-0.7)/0.3)
+    for (const wing of [-1,0,1]) {
+      const lead = distance*0.64 - Math.abs(wing)*31
+      const offset = wing*(bomber ? 39 : 31)
+      if (t >= 0.65) {
+        const f = (t-0.65)/0.35
+        ray(lead+(distance-lead)*f,offset*(1-f),lead+(distance-lead)*f-22,offset*(1-f),bomber ? 6 : 3)
+      }
+      c.save()
+      c.translate(lead*peel + away*30, offset*peel)
+      if (!still) {
+        c.translate(0,(wing || 1)*away*away*85)
+        c.rotate((wing || 1)*away*1.9)
+      }
+      c.globalAlpha = 1-away
+      if (bomber) c.scale(1.35,1.35)
+      ray(-30,0,-6,0,3)
+      c.fillStyle = '#302932'
+      c.strokeStyle = '#ffdbad'
+      c.lineWidth = 1.5
+      c.beginPath()
+      c.moveTo(14,0); c.lineTo(-10,-10); c.lineTo(-6,0); c.lineTo(-10,10)
+      c.closePath(); c.fill(); c.stroke()
+      c.fillStyle = '#ff8051'
+      c.fillRect(-3,-2,9,4)
+      c.restore()
+    }
+    c.restore()
+    return
+  }
+  if (shot.formation && u > 0) {
+    const offset = shot.formation === 'Port' ? -34 : 34
+    for (const dy of [offset-6,offset+6]) {
+      const tail = Math.max(0,u-0.24)
+      ray(distance*tail,dy*(1-tail),distance*u,dy*(1-u),4)
+    }
+  }
   if (shot.slot === 0 && t < railCharge) {
     const charge = t / railCharge
     c.globalAlpha = charge

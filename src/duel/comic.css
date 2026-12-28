@@ -155,3 +155,6 @@ footer button:disabled{color:#aebac0;background:#303d45;box-shadow:0 0 0 1px #64
 #battle .pin.down small{color:#fff;background:#9f281f;border:1px solid #ff957d}
 .pin.down .hp{background:repeating-linear-gradient(-45deg,#ff8966 0 3px,#512429 3px 6px)}
 .pin.down .hp i{visibility:hidden}
+.hostile #doctrine{justify-content:space-between;font-size:14px;font-weight:600;gap:4px;white-space:nowrap;border-block:1px solid #ffb78766;background:#160f14cf;padding-right:5px}
+#doctrine b{padding:2px 6px;color:#201410;background:#ffb587;text-transform:uppercase;font-size:13px;letter-spacing:.5px}
+#doctrine span{color:#ffe4c5}
