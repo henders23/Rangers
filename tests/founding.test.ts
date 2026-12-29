@@ -401,3 +401,45 @@ test('workshop and surgery scenes respect arrivals, choices and reloaded reading
   const saved = JSON.parse(JSON.stringify(t))
   assert.equal(nextFoundingScene(7,'cargo',saved.heard,'emberley'),undefined)
 })
+
+test('the yard stays planetside until the ship clears the clouds', () => {
+  const g = newFounding(83, 'Story')
+  assert.doesNotMatch(foundingPage(g, String), /localSky|world-|crew-sira/)
+  settleFounding(g, 0, true)
+  assert.match(foundingPage(g, String), /yard-light/)
+  assert.doesNotMatch(foundingPage(g, String), /localSky|world-|crew-sira/)
+  const beats = foundingScenes[2]
+  assert.deepEqual(beats.map(b => 'caption' in b && b.picture),
+    ['yard-launch', 'cloudbreak', 'first-orbit', 'first-window', 'crew-sira'])
+  assert.deepEqual(beats.slice(0, 4).flatMap(wordsOf), [])
+  assert.match(beats.flatMap(wordsOf).join(' '), /Emberley/)
+})
+
+for (const choice of ['patch', 'spares']) test('first map and blockade survive reload and retry with ' + choice, () => {
+  let g = win(newFounding(83, 'Captain'), 0)
+  dockOrder(g, choice)
+  const t = g.tale!, fuel = t.fuel, day = g.day
+  const reveal = nextFoundingScene(2, '', t.heard, t.at)!
+  t.heard.push(reveal.key)
+  g = reload(g)
+  assert.equal(nextFoundingScene(2, '', g.tale!.heard, g.tale!.at), undefined)
+  for (const won of [false, true]) {
+    const page = foundingPage(g, String)
+    assert.match(page, /Local lanes from Virilon Beta to Emberley/)
+    assert.match(page, /kestrel-above/)
+    assert.match(page, /world-emberley/)
+    assert.match(page, /data-act="found:1"/)
+    assert.doesNotMatch(page, /fit:fly-|world-heart|world-forge/)
+    dockOrder(g, 'fly-emberley')
+    assert.equal(g.tale!.at, 'virilon')
+    assert.equal(g.tale!.fuel, fuel)
+    assert.equal(g.day, day)
+    const job = launch(g, 1)!
+    assert.ok(job.battle)
+    settleFounding(g, 1, won, undefined, job.battle)
+    g = reload(g)
+  }
+  assert.equal(g.tale!.at, 'emberley')
+  assert.equal(g.day, day + 1)
+  assert.doesNotMatch(foundingPage(g, String), /localSky/)
+})

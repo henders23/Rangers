@@ -54,3 +54,9 @@ Brack’s bunk pairs the faction history with the yard intro until the Redline-9
 ## Sign-off
 
 After a first viewing and again after skipping, ask a fresh player “How did Brack and Hask meet?”, “Why did Hask stay?”, “Why this ship?”, “What do you do first?” and “Who joins if you succeed?” Record their words before helping. If they expect Moth to be aboard or expect a clock to expire, revise the scene or order text. Verify the same answers with sound off. Time to first decision includes loading and the job sheet.
+
+## First orbit
+
+Keep the shipyard and pre-flight decision on Virilon Beta. The launch cuts from the yard to the clouds, holds on the planet in silence, then looks over Brack and Hask’s shoulders. Sira breaks the silence. The last frame waits for the player to open the galactic map.
+
+The local chart pulls back from Virilon once. Reduced motion goes straight to the route. Both the Emberley marker and flight button start Running on Fumes. Winning moves the ship and refuels it. A failed attempt stays at Virilon with the chart available for another try.

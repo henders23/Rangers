@@ -3,7 +3,7 @@ import { maxHull, restoreHull, type Campaign, type Mission } from './campaign.ts
 import { cr, press, row, shell, shut, start, ware, type Art, type Place } from './home.ts'
 import { join } from './wing.ts'
 import { ink, dispatchWatch, type Mode } from './watch.ts'
-import { destination, flyLocal, itinerary, localChart } from './firstRoutes.ts'
+import { destination, flyLocal, itinerary, localChart, localSky } from './firstRoutes.ts'
 import { read, hasEngineer, company, boarders, complementOf, newTale, signOn, type Founding } from './tale.ts'
 import { strike, updateSight, type Tactical } from './tactics.ts'
 import { equip, kit, profiles, settleSquad } from './roster.ts'
@@ -98,7 +98,7 @@ const jobs: Job[] = [
     reward: 0, receipt: 'Hask got Brack out. Brack was shot on the way, and Teller patched him up. The Krell ship left without Hask.',
   },
   {
-    title: 'One Last Flight', location: 'Virilon Beta', picture: 'crew-sira',
+    title: 'One Last Flight', location: 'Virilon Beta', picture: 'yard-light',
     why: 'The pilot wants a lift. The patrol is two rows away and the cutters have started.',
     goal: 'Choose what to save before she lifts off. There’s only time for one.',
     reward: 0, receipt: 'Sira took the helm for one flight to Emberley.',
@@ -315,7 +315,7 @@ const payoff = ['Kestrel 9 and fuel', '250 CR, repairs and fuel', 'Teller and si
 export function foundingPage(g: Campaign, art: Art, at: Place = start()) {
   const t = g.tale!, f = t.founding!, n = f.stage, buying = n >= 2, crew = boarders(t), open = options(f), picking = open.length > 1
   const to = destination(f)
-  if (to && to !== t.at) return localChart(g, jobs[open[0]].title)
+  if (to && to !== t.at) return localChart(g, jobs[open[0]].title, art)
   const previous = f.leg === undefined ? n === 6 ? 7 : n === 2 && f.dock ? dock : n - 1 : itinerary[f.leg - 1]?.[0]
   const last = f.contract && (f.leg === 11 || f.leg === undefined && n === 5)
     ? jobs.find(j => j.contract === f.contract) : jobs[previous]
@@ -336,7 +336,10 @@ export function foundingPage(g: Campaign, art: Art, at: Place = start()) {
   const picture = n === 6 ? 'hand4' : picking ? 'crew-dutch' : n === 3 && !f.care ? 'room-ward' : j.picture
   const strip = `<section class="o-crew" aria-label="Crew"><p>${buying ? 'Tap somebody for their kit. ' : ''}${complementOf(t)} crew total.</p><div>${crew.map((id) =>
     press('t-lock:' + id, `<img src="${art(portrait(id)!)}" alt="">`, at.who === id ? 'on' : '', false, ` aria-label="${profiles[id].name}" title="${profiles[id].name}"`)).join('')}</div></section>`
-  const stage = `<header class="o-top"><b>Kestrel 9 · Day ${g.day}</b></header><img class="o-full" src="${art(picture)}" alt=""><div class="o-shade"></div>${lead}${strip}`
+  const firstLane = f.leg === 2
+  const stage = firstLane
+    ? localSky(t.at, 'emberley', ['emberley'], art, true) + strip
+    : `<header class="o-top"><b>Kestrel 9 · Day ${g.day}</b></header><img class="o-full" src="${art(picture)}" alt=""><div class="o-shade"></div>${lead}${strip}`
   if (at.who !== undefined && crew.includes(at.who)) {
     const id = at.who, fitted = g.roster.members[id].gear > 0
     return shell('person founders', stage, `<header class="o-who p${id}"><img src="${art(portrait(id)!)}" alt="">${shut}<p><b>${profiles[id].name}</b> ${profiles[id].role}</p></header><div class="o-body"><p>${profiles[id].skill}</p>${buying
@@ -371,6 +374,8 @@ export function foundingPage(g: Campaign, art: Art, at: Place = start()) {
   // One that starts open has to shut on the first press.
   const toggle = (name: string, on: boolean) => 't-open:' + (on && !at.open ? '' : name)
   return shell('founders', stage, `<header class="o-purse"><b>${cr(g.credits)}</b><span>${f.scrap} salvage</span>${press('settings', 'Menu', 'o-ghost')}</header>` +
+    (firstLane ? `<div class="o-body"><b>Virilon Beta → Emberley</b><h2>${j.title}</h2><p>${j.why}</p><p>${j.goal}</p>${failed}
+      ${press('found:1', 'Fly to Emberley', 'o-do big')}<small>Refuel on arrival · 250 CR</small></div>` : '') +
     (picking ? row(toggle('jobs', jobsOpen), 'Pick a job', String(open.length), jobsOpen, cards) : '') +
     row(toggle('ship', shipOpen), 'Ship', `Hull ${g.hull} of ${maxHull(g)}`, shipOpen, `${watch}${armoury}<p>Fuel ${t.fuel} of ${tank}. ${n < 2 || !hasEngineer(t) ? 'Railgun only' : 'All four weapons work'}. Shields ${n >= 4 ? 2 + g.level.shield : 'offline'}. Sickbay ${n >= 3 ? 'open' : 'empty'}.</p>${n === 1 || hasEngineer(t) ? parts : n ? '<p>Refits need an engineer.</p>' : ''}`) +
     (last ? row('t-open:log', 'Log', '', at.open === 'log', `<p><b>${last.title}.</b> ${last.receipt}</p>`) : ''))

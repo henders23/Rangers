@@ -1,5 +1,5 @@
 import type { Campaign } from './campaign.ts'
-import { press, shell } from './home.ts'
+import { press, shell, type Art } from './home.ts'
 import { worlds, routes } from './starmap.ts'
 import type { Founding } from './tale.ts'
 
@@ -51,19 +51,34 @@ const reasons: Record<number, string> = {
   12: 'Juno has a bearing on a downed raider. Somebody is still transmitting.',
 }
 
-export function localChart(g: Campaign, title: string) {
-  const t = g.tale!, f = t.founding!, to = destination(f)
-  const stops = nextStops(t.at, to)
+// Emberley is reached by winning Running on Fumes. Its marker starts that
+// encounter instead of spending a jump or moving the ship through the blockade.
+export function localSky(at: string, to: string, stops: string[], art: Art, first = false) {
   const lanes = routes.filter(pair => pair.every(id => local.includes(id))).map(([a,b]) => {
-    const lit = a === t.at && stops.includes(b) || b === t.at && stops.includes(a)
-    return `<line x1="${worlds[a].x}" y1="${worlds[a].y}" x2="${worlds[b].x}" y2="${worlds[b].y}" stroke="${lit ? '#ffcf65' : '#42586b'}" stroke-width="${lit ? 9 : 4}"/>`
+    const lit = a === at && stops.includes(b) || b === at && stops.includes(a)
+    return `<line x1="${worlds[a].x}" y1="${worlds[a].y}" x2="${worlds[b].x}" y2="${worlds[b].y}" class="${lit ? 'course' : ''}"/>`
   }).join('')
   const nodes = local.map(id => {
-    const w = worlds[id], here = id === t.at
-    const colour = here ? '#85f2d5' : id === to || stops.includes(id) ? '#ffcf65' : '#b4c6d9'
-    return `<g transform="translate(${w.x} ${w.y})" fill="${colour}"><circle r="20"/>${here || id === to ? '<circle r="36" fill="none" stroke="'+colour+'" stroke-width="4"/>' : ''}<text y="-53" text-anchor="middle" font-size="34" font-weight="bold">${w.name}</text></g>`
+    const w = worlds[id], here = id === at, stop = stops.includes(id)
+    const action = stop ? ` data-act="${first ? 'found:1' : 'fit:fly-' + id}"` : ''
+    const label = here ? 'Kestrel 9' : id === to ? 'Destination' : stop ? 'Next jump' : ''
+    const r = here || stop || id === to ? 66 : 48
+    return `<g transform="translate(${w.x} ${w.y})" class="${here ? 'here' : stop ? 'next' : id === to ? 'goal' : 'distant'}"${action}>
+      <circle r="${r + 12}"/>
+      <image href="${art('world-' + id)}" x="-${r}" y="-${r}" width="${2*r}" height="${2*r}"/>
+      ${here ? `<image href="${art('kestrel-above')}" x="-130" y="-34" width="58" height="68"/>` : ''}
+      <text y="${r + 58}">${w.name}</text>
+      ${label ? `<text class="marker" y="-${r + 38}">${label}</text>` : ''}
+    </g>`
   }).join('')
-  const chart = `<svg role="img" aria-label="Local lanes from ${worlds[t.at].name} to ${worlds[to].name}" viewBox="60 65 1200 1160" style="position:absolute;inset:0;width:100%;height:100%;background:radial-gradient(ellipse at center,#182d43a8,#070d17ed)">${lanes}${nodes}</svg>`
+  return `<svg class="localSky" role="img" aria-label="Local lanes from ${worlds[at].name} to ${worlds[to].name}" viewBox="0 25 1370 1280">
+    <g class="sector"><g class="links">${lanes}</g>${nodes}</g></svg>`
+}
+
+export function localChart(g: Campaign, title: string, art: Art) {
+  const t = g.tale!, f = t.founding!, to = destination(f)
+  const stops = nextStops(t.at, to)
+  const chart = localSky(t.at, to, stops, art)
   return shell('founders', chart, `<header class="o-purse"><b>Day ${g.day} · ${t.fuel} fuel</b>${press('settings','Menu','o-ghost')}</header>
     <div class="o-body"><p>${worlds[t.at].name} → ${worlds[to].name}</p><h2>${title}</h2><p>${reasons[f.leg!]}</p>
     <p>Choose the next jump. Each costs one fuel and one day.</p>

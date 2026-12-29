@@ -13,8 +13,15 @@ export const yardIntro: Beat[] = [
 ]
 
 export const yardLaunch: Beat[] = [
-  panel('yard-launch', '“Emberley,” she said. “I get off at Emberley.”', '“What do I call you?”', '“Sira.”'),
+  panel('yard-launch'),
+  panel('cloudbreak'),
+  panel('first-orbit'),
+  panel('first-window'),
+  panel('crew-sira', '“I get off at Emberley.”', '“What do I call you?”', '“Sira.”'),
 ]
+
+// Let the view settle before anybody speaks. The final frame waits for the player.
+export const launchSeconds = [2.2, 2.4, 5, 3.5]
 
 export const emberley: Beat[] = [
   panel('yard-dock', 'Emberley Station · Dock four'),
