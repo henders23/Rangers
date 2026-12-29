@@ -333,6 +333,12 @@ function pressure(ctx: AudioContext, delay: number, from: number, to: number, se
   osc.stop(end)
 }
 
+// Two quiet locator pulses after the debris has cleared.
+export function beacon() {
+  if (!context || !settings.sound || !settings.volume || document.hidden) return
+  for (const delay of [0,0.75]) pressure(context, delay, 930, 915, 0.17, 0.035)
+}
+
 // Preserve space for the first transient of a salvo. Following rounds
 // within the same burst add texture without summing several full peaks.
 let lastStrike = -Infinity

@@ -50,3 +50,28 @@ export function inertia() {
     },
   }
 }
+
+// Integrate a short ramp back to normal speed. A long frame crossing the end
+// of the ramp costs exactly as much simulation time as a series of short ones.
+export function impactClock() {
+  const length = 0.72
+  let age = Infinity
+  const elapsed = (t:number) => {
+    const u = Math.min(t,length)
+    return t - 0.78 * (u - u*u*u/(3*length*length))
+  }
+  return {
+    hit(e: Event) {
+      if (age < 5 || e.type !== 'impact' || !e.breach || e.shot.miss) return
+      if (e.disabled || e.shot.heavy || e.shot.slot === 2) age = 0
+    },
+    advance(dt:number, paused:boolean) {
+      if (paused) return 0
+      if (age === Infinity) return dt
+      const start = age
+      age += dt
+      return start >= length ? dt : elapsed(age) - elapsed(start)
+    },
+    reset() { age = Infinity },
+  }
+}

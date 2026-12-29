@@ -1381,6 +1381,7 @@ function renderBattle(b: Battle) {
       plates: tutor ? [] : g.plates,
       light: prefs.light,
       still: prefs.still,
+      cinematic: prefs.cinema && !tutor,
       command: (id) => {
         audio.unlock()
         command(id)
@@ -3389,7 +3390,7 @@ function frame(now: number) {
     const shields = b.shield, lock = locking(b),
       broken = b.deck.damage.filter((d) => d.kind).length
     if (!consoleView.busy && !squadron && !withdrawing && !outcome(b))
-      step(b, Math.min(0.35, (now - last) / 1000) * pace, tutor ? evenOdds : Math.random)
+      step(b, consoleView.combatDelta(Math.min(0.35, (now - last) / 1000)) * pace, tutor ? evenOdds : Math.random)
     projectBattery(b)
     if (!shields && b.shield) audio.play('shield', { gain: 0.42 })
     if (locking(b) >= 0 && locking(b) !== lock && b.enemies[locking(b)].to === 'p') audio.play('alert', { gain: 0.55 })
