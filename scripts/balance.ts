@@ -7,6 +7,11 @@ import { aim, outcome, step, evade, canDodge, locking } from '../src/battle.ts'
 import { captain, armoured, type Mode } from '../src/watch.ts'
 const runs = Number(process.argv[2] || 20)
 const mode = (process.argv[3] || 'Captain') as Mode
+// What a crew who've only done the story jobs have by then. By the end they've been trained, and it's no
+// good judging the last fights without it.
+const crew = (m: number) => m > 8
+  ? { xp: 240, rank: 3, owned: [0, 1], gear: 1, path: ['survivor', 'fortify', 'repair', 'grit'] }
+  : { xp: 110, rank: 2, owned: [0, 1], gear: 1, path: ['survivor', 'fortify'] }
 for (let m = 1; m <= 12; m++)
   for (const id of [chapters[m].first, chapters[m].second]) {
     const counts = [0, 0, 0, 0]
@@ -25,7 +30,7 @@ for (let m = 1; m <= 12; m++)
       if (m > 1) g.level.armor = 1
       if (m > 3) {
         Object.assign(g.level, { armor: 2, guns: m > 4 ? 2 : 1, shield: 1 })
-        for (const r of g.roster.members.filter((u) => u.hired)) Object.assign(r, { xp: 110, rank: 2, owned: [0, 1], gear: 1 })
+        for (const r of g.roster.members.filter((u) => u.hired)) Object.assign(r, crew(m))
       }
       g.hull = maxHull(g)
       signOn(g)

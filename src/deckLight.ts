@@ -31,7 +31,7 @@ function fit() {
   ;[now, want, level] = [0, 1, 2].map(() => new Float32Array(sw * sh))
 }
 export const siteUniforms = {
-  siteGlow: { value: glow as T.Texture }, siteSight: { value: sight as T.Texture }, deckSize, siteOn: { value: 0 }, siteWild: { value: 0 }, siteFog: { value: 0 },
+  siteGlow: { value: glow as T.Texture }, siteSight: { value: sight as T.Texture }, deckSize, siteOn: { value: 0 }, siteWild: { value: 0 }, siteDusk: { value: 0 }, siteFog: { value: 0 },
   focusA: focus.a, focusB: focus.b, dim: focus.dim, heat: focus.heat,
 }
 export type Lamp = { x: number; z: number; color: number; power: number; reach?: number }
@@ -137,7 +137,7 @@ vSite=(modelMatrix*site).xyz;
 vOut=normalize(mat3(modelMatrix)*facing);`)
 export const siteFragment = (s: string) => s.replace('#include <common>', `#include <common>
 uniform sampler2D siteGlow, siteSight;
-uniform float siteOn, siteWild, siteFog, dim, heat;
+uniform float siteOn, siteWild, siteDusk, siteFog, dim, heat;
 uniform vec3 focusA, focusB;
 uniform vec2 deckSize;
 varying vec3 vSite, vOut;`)
@@ -160,12 +160,14 @@ if(siteOn>0.){
 export const siteFinish = (s: string) => s.replace('#include <opaque_fragment>', `if(siteFog>0.){
   float lit=dot(outgoingLight,vec3(.3,.59,.11));
   vec3 lost=mix(vec3(lit),outgoingLight,.35)*vec3(.2,.27,.4)+vec3(.0015,.003,.007);
+  // Under an open sky at sundown you can't see who's there, but you can see there's a there.
+  lost=mix(lost,mix(vec3(lit),outgoingLight,.62)*vec3(.9,.78,.86),siteDusk);
   outgoingLight=mix(outgoingLight,lost,(1.-smoothstep(.08,.92,known.r))*siteFog*step(max(abs(vSite.x)-${size}.x*.5,abs(vSite.z)-${size}.y*.5),.2));
 }
 // The fight is lit. Everything round it falls away into the dark.
 vec2 past=max(abs(vSite.xz)-${size}*.5-.25,0.);
 float beyond=max(past.x,past.y)*siteFog;
-if(beyond>0.) outgoingLight=mix(vec3(dot(outgoingLight,vec3(.3,.59,.11))),outgoingLight,.35+.65*exp(-beyond*mix(.5,.2,siteWild)))*mix(vec3(.2,.26,.36),vec3(.95,.95,1.),exp(-beyond*mix(.3,.16,siteWild)));
+if(beyond>0.) outgoingLight=mix(vec3(dot(outgoingLight,vec3(.3,.59,.11))),outgoingLight,.35+.65*exp(-beyond*mix(.5,.2,siteWild)))*mix(mix(vec3(.2,.26,.36),vec3(.62,.46,.44),siteDusk),vec3(.95,.95,1.),exp(-beyond*mix(.3,.16,siteWild)));
 if(dim>0.){
   vec3 span=focusB-focusA;
   float near=distance(vSite,focusA+span*clamp(dot(vSite-focusA,span)/max(dot(span,span),1e-4),0.,1.));

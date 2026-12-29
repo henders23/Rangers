@@ -2,6 +2,7 @@ import { climbTurn, fieldCells, fieldHeight, fieldWidth, heightAt } from './batt
 import { countryOf, ferny, landmarks, type Country } from './country.ts'
 import { bakeGlow, setSight, siteUniforms, type Lamp } from './deckLight.ts'
 import { lampColor, type Dressing } from './kit.ts'
+import { awake, inYard, relays } from './hulk.ts'
 import { fuseBox, nextOut } from './lights.ts'
 import { deckPlan, type StoryPlan } from './operations.ts'
 import { noise } from './particles.ts'
@@ -92,6 +93,8 @@ const fitted: Partial<Record<StoryPlan, Partial<Style>>> = {
   mum: { floor: 0xa08468, wall: 0xa2b094, trim: 0xb06a40, lamp: 0xffc27a, tiles: ['floor.plank', 'floor.tile'], walls: ['wall.panel', 'wall.lamp', 'wall.locker'], caps: ['cap.boards'], props: ['prop.sofa', 'prop.bedding', 'prop.drawers', 'prop.sacks'] },
   beer: { floor: 0x7c4e3c, wall: 0x8c5a48, trim: 0xb88a34, lamp: 0xffb050, tiles: ['floor.plank'], odd: ['floor.plank', 'floor.tile'], walls: ['wall.lamp', 'wall.panel', 'wall.lamp', 'wall.locker'], caps: ['cap.boards'], props: ['prop.sofa', 'prop.drums', 'prop.sofa', 'prop.plinth'] },
   kit: { floor: 0x9aa094, wall: 0xaaa88a, trim: 0xa83c30, lamp: 0xe8f4d8, walls: ['wall.locker', 'wall.lamp', 'wall.panel'], caps: ['cap.plain'], props: ['prop.bedding', 'prop.bench', 'prop.sacks', 'prop.crate'] },
+  // Out in the open, between bits of other people's ships.
+  breakers: { wall: 0x9a5c38, trim: 0xc88a34, lamp: 0xffb04a, walls: ['wall.sheet', 'wall.panel', 'wall.sheet', 'wall.pipes'], caps: ['cap.pipes', 'cap.grate', 'cap.plain'], props: ['prop.scrap', 'prop.engine', 'prop.stack', 'prop.drums'] },
   // Big doors, high ceilings.
   scrap: { floor: 0x827a70, wall: 0x9a7a58, trim: 0x50708a, lamp: 0xffa050, walls: ['wall.sheet', 'wall.pipes', 'wall.sheet', 'wall.lamp'], caps: ['cap.grate', 'cap.pipes'], props: ['prop.scrap', 'prop.engine', 'prop.cart', 'prop.drums'] },
   hall: { floor: 0x7c6c78, wall: 0x7c5c84, trim: 0xb08430, lamp: 0xe08aff, tiles: ['floor.long', 'floor.tile'], walls: ['wall.panel', 'wall.lamp', 'wall.vent'], caps: ['cap.band'], props: ['prop.plinth', 'prop.barrier', 'prop.crate', 'prop.plinth'] },
@@ -118,6 +121,7 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
   const wall = new Set(t.walls), door = new Set(field.doors), cover = new Set(t.cover), gone = new Set(field.gone)
   siteUniforms.siteOn.value = 1
   siteUniforms.siteWild.value = outside ? 1 : 0
+  siteUniforms.siteDusk.value = outside && land.low ? 1 : 0
   siteUniforms.siteFog.value = filming ? 0 : 1
   lampColor.value.setHex(outside ? land.lamp : style.lamp)
   const solid = (x: number, z: number) => x >= 0 && z >= 0 && x < fieldWidth && z < fieldHeight && wall.has(z * fieldWidth + x) && !door.has(z * fieldWidth + x)
@@ -126,7 +130,7 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
     const lit = black?.has(p) ? 0.3 : flicker.has(p) ? 0.72 : 1
     return filming ? 1 : spotted(t, p) ? lit : 0
   }, (p) => heightAt(field, p), atOnce || filming)
-  const key = [fieldWidth, fieldHeight, field.site, look, owner, t.terrain, t.raid, t.plan, filming, light, t.walls, t.cover, field.gone, field.broken, field.live, field.doors, field.tanks, field.generator, ice, t.objective, t.task?.spots.join(), t.exit, fuse, t.carrier, [...(sightlines ?? [])]].join('|')
+  const key = [fieldWidth, fieldHeight, field.site, look, owner, t.terrain, t.raid, t.plan, filming, light, t.walls, t.cover, field.gone, field.broken, field.live, field.doors, field.tanks, field.generator, ice, t.objective, inYard(t) && awake(t), t.task?.spots.join(), t.exit, fuse, t.carrier, [...(sightlines ?? [])]].join('|')
   if (!set.begin(key, light)) return style
   const lamps: Lamp[] = []
   const shine = (p: number, color: number, power: number, reach?: number, dx = 0, dz = 0) => lamps.push({ x: tileX(p, field) + dx, z: tileZ(p, field) + dz, color, power, reach })
@@ -153,7 +157,7 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
       continue
     }
     if (solid(col, row)) {
-      if (outside) {
+      if (outside && !land.cover) {
         const s = 1.04 + 0.16 * n
         set.put('prop.boulder', x, 0, z, n * 6.28, land.rock, land.rock, { w: s, h: (tall ? 2.1 : 0.94) * (0.9 + 0.2 * noise(p + 40)), d: s })
         continue
@@ -217,6 +221,9 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
       } else if (field.tanks.includes(p)) {
         set.put('prop.tank', x, y, z, quarter)
         shine(p, 0xff6a24, 1.3, 2.6)
+      } else if (outside && land.cover) {
+        const name = pick(land.cover, noise(p * 13 + 4)), s = name === 'prop.scrap' ? 1.12 : 1
+        set.put(name, x, y, z, name === 'prop.scrap' ? n * 6.28 : Math.floor(n * 4) * Math.PI / 2 + (noise(p + 60) - 0.5) * 0.5, style.wall, style.trim, { w: s, h: s, d: s })
       } else if (outside) {
         set.put('prop.rock', x, y, z, n * 6.28, land.rock, land.rock, { w: 1.02, h: 1.05, d: 1.02 })
         if (ferns) set.put('prop.fern', x + 0.2, y, z + 0.24, n * 9)
@@ -239,7 +246,13 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
         // Already there, as cover.
       } else if (t.task ? t.task.kind === 'gather' : t.extraction && deckPlan(t)?.fetch) {
         if (t.carrier < 0) set.put('prop.case', x, y, z, 0.3)
-      } else if (!t.extraction && !outside) set.put('prop.terminal', x, y, z, quarter, style.wall, style.trim)
+      } else if (!t.extraction && (!outside || land.cover)) set.put('prop.terminal', x, y, z, quarter, style.wall, style.trim)
+    }
+    // The other relay's there from the start, waiting its turn. So's the one you've done.
+    if (inYard(t) && p !== t.objective && relays(t).includes(p)) {
+      const on = p !== t.recorder
+      set.put('prop.terminal', x, y, z, quarter, style.wall, style.trim, { glow: on ? 1 : 0.1 })
+      shine(p, 0xffb63a, on ? 2.2 : 0.35, on ? 4 : 2)
     }
     if (p === fuse) set.put('prop.fuse', x, y, z, 0, style.wall, style.trim)
   }
@@ -278,6 +291,11 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
       const x = part.reduce((s, p) => s + tileX(p, field), 0) / part.length, z = part.reduce((s, p) => s + tileZ(p, field), 0) / part.length
       lamps.push({ x, z, color: [style.lamp, 0x9cc4e4, 0xffcf9a][hue++ % 3], power: 1.5, reach: 5.5 })
     }
+  }
+  // Light off the ship, along the near side of her.
+  if (inYard(t)) for (let i = 0, lit = awake(t); i < 7; i++) {
+    const x = -8 + i * 2.7
+    if (lit > 1 || (lit && i < 4)) lamps.push({ x, z: -fieldHeight / 2 - 0.4, color: i === 3 ? 0xfff0c8 : 0xffb860, power: 3, reach: 6 })
   }
   if (t.exit >= 0 && t.extraction) shine(t.exit, 0x2dff9a, 1.6, 3)
   bakeGlow((p) => gone.has(p) ? 0 : wall.has(p) ? 1 : cover.has(p) ? 0.62 : 0, lamps)

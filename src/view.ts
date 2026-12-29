@@ -1,6 +1,6 @@
 import { fieldHeight, fieldWidth, fitField, heightAt } from './battlefield.ts'
 import { Bloom, Finish } from './finish.ts'
-import { onKit } from './kit.ts'
+import { kitReady, onKit } from './kit.ts'
 import { Closeup, inset, type Panel } from './closeup.ts'
 import { rigId } from './opposition.ts'
 import { Gunfire, ActionCamera } from './actionCamera.ts'
@@ -111,6 +111,8 @@ function workshop() {
 }
 let reflections: T.Texture | undefined
 // Combat is lit like film stock. Space scenes keep their original exposure.
+// Where the light comes from when nobody's said otherwise.
+const high = new T.Vector3(6, 10, -4)
 function grade(next: 'space' | 'board' | 'film', land?: Country) {
   const deck = next !== 'space' && !lightMode
   renderer.toneMapping = deck ? T.ACESFilmicToneMapping : T.NoToneMapping
@@ -142,6 +144,21 @@ function grade(next: 'space' | 'board' | 'film', land?: Country) {
   backLight.position.set(...((next === 'space' ? [3.2, 1.5, -2.6] : [0, 0, -3]) as [number, number, number]))
   scene.fog = film ? new T.Fog(land ? land.sky[0] : 0x18242c, land ? 9 : 7, land ? 46 : 40) : null
   scene.background = film ? new T.Color(land ? land.sky[0] : 0x18242c) : null
+  // The sun's nearly down, so it comes in from the side, and everything a long way off goes the same colour.
+  const low = next === 'space' ? undefined : land?.low
+  keyLight.position.copy(high)
+  if (!low) return
+  keyLight.position.set(...(film ? low.disc : low.from))
+  if (film) keyLight.position.multiplyScalar(11)
+  keyLight.color.setHex(low.sun)
+  keyLight.intensity = low.power
+  sky.color.setHex(low.fill)
+  sky.groundColor.setHex(0x5a3020)
+  sky.intensity = film ? 1.7 : 1.15
+  if (!film) {
+    scene.fog = new T.Fog(low.haze, 34, 74)
+    scene.background = new T.Color(low.haze)
+  }
 }
 
 // The optional single-file build supplies a table of embedded GLBs.
@@ -251,6 +268,7 @@ function clear(next: string) {
   if (ease < 1) renderer.setPixelRatio(sharpness() * (next === 'deck' ? ease : 1))
   mode = next
   grade(next === 'deck' ? 'board' : 'space')
+  standing = undefined
   stage.clear()
   if (next === 'deck' && !lightMode) stage.add(deckLights)
   dirty = true
@@ -350,11 +368,51 @@ export function rehearse(t: Tactical) {
 }
 // The slant of the gutter between two pictures, across for each unit up.
 const slant = 0.2
+const landOf = (t: Tactical) => t.terrain >= 0 || t.field?.site === 'outpost' ? countryOf(t) : undefined
+let standing: Country | undefined
+// Where the camera stands and what it looks at, from the start of a look at the ship to the end of it.
+type Move = [from: T.Vector3Tuple, to: T.Vector3Tuple, look: T.Vector3Tuple, then: T.Vector3Tuple, lens: number]
+const looks: Record<'arrive' | 'first' | 'both', Move[]> = {
+  arrive: [[[-9.6, 1.15, 4.6], [-8.4, 1.75, 4.1], [1.5, 3.1, -9.5], [2.5, 3.5, -9.5], 46]],
+  first: [[[-6.4, 1.1, -1.2], [-5.2, 1.35, -1.5], [-2.2, 3, -9.8], [-0.4, 3.3, -9.8], 56]],
+  both: [[[-3.4, 1, -1.8], [-1.6, 1.3, -1.6], [3, 4.6, -9.9], [4.6, 4.8, -9.9], 54], [[-17.4, 1.6, -5.4], [-16, 1.9, -4.4], [-7, 3.7, -9.9], [-6, 3.8, -9.9], 46]],
+}
+const vistaLens = new T.PerspectiveCamera(46, 16 / 9, 0.05, 140)
+export function beginVista(t: Tactical, relight: boolean) {
+  document.querySelectorAll('.beam, .struck').forEach((el) => el.remove())
+  if (mode !== 'deck') clear('deck')
+  canvas.classList.add('filming')
+  stage.add(weather)
+  const land = landOf(t)
+  weather.set(!!land, countryOf(t))
+  interior.ready(t, lightMode)
+  interior.film(t, lightMode)
+  interior.wake(t, relight)
+  grade('film', land)
+  if (scene.fog instanceof T.Fog) scene.fog.near = 16, scene.fog.far = 70
+  resize()
+}
+export function drawVista(t: Tactical, kind: keyof typeof looks, seconds: number, long: number) {
+  const cuts = looks[kind], n = Math.min(cuts.length - 1, Math.floor(seconds / long * cuts.length)), [from, to, look, then, lens] = cuts[n]
+  const u = seconds / long * cuts.length - n, k = u * u * (3 - 2 * u) * 0.6 + u * 0.4
+  const mix = (a: T.Vector3Tuple, b: T.Vector3Tuple) => new T.Vector3(...a).lerp(new T.Vector3(...b), k)
+  vistaLens.aspect = canvas.clientWidth / canvas.clientHeight
+  vistaLens.fov = lens
+  vistaLens.position.copy(mix(from, to))
+  vistaLens.lookAt(mix(look, then))
+  vistaLens.updateProjectionMatrix()
+  vistaLens.updateMatrixWorld()
+  interior.stand(t, performance.now(), kind === 'both' ? 0.75 * Math.max(0, Math.min(1, (seconds - 2.6) / 1.6)) : 0)
+  weather.paint(vistaLens.position, performance.now() / 1000)
+  focus.dim.value = bounce.intensity = rim.intensity = 0
+  lampAt()
+  printer().render(scene, vistaLens)
+}
 export function beginAction(t: Tactical, sightlines?: Set<number>, track?: ActionCamera['track']) {
   document.querySelectorAll('.beam, .struck').forEach((el) => el.remove())
   canvas.classList.add('filming')
   stage.add(gunfire, weather)
-  const land = t.terrain >= 0 || t.field?.site === 'outpost' ? countryOf(t) : undefined
+  const land = landOf(t)
   weather.set(!!land, countryOf(t))
   interior.film(t, lightMode, sightlines, track)
   grade('film', land)
@@ -412,7 +470,7 @@ export function endAction() {
   stage.remove(gunfire, weather)
   bounce.intensity = rim.intensity = focus.dim.value = 0
   lampAt()
-  grade('board')
+  grade('board', standing)
   resize()
 }
 // Models arrive after the first frame of a scene. Rebuild it around them.
@@ -424,10 +482,13 @@ for (const arrive of [onModels, onKit]) arrive(() => {
 })
 export const animated = () => !still && motion.matches
 const aboardShip: [number, number, number] = [1.05, 0.92, 0.8]
+export const dressed = () => kitReady(lightMode)
 export const soldiersReady = (t: Tactical) => muster(t.units, lightMode, t.extraction)
 export function deck(t: Tactical, style: DeckStyle, aboard = false) {
   if (mode !== 'deck') clear('deck')
   fitField(t)
+  // The light's worked out once for each place.
+  if (standing !== landOf(t)) grade('board', standing = landOf(t))
   const wild = t.terrain >= 0 || t.field?.site === 'outpost'
   // Shadows reach as far as the deck does, and no further.
   const box = t.field ? 0.55 * Math.hypot(fieldWidth, fieldHeight) : 8, lens = keyLight.shadow.camera
@@ -477,7 +538,7 @@ addEventListener('resize', resize)
 const motion = matchMedia('(prefers-reduced-motion: no-preference)')
 export function draw(now: number) {
   if (mode === 'deck') {
-    dirty = interior.paint(now, animated(), false, landed) || dirty
+    dirty = interior.paint(now, animated(), false, landed, deckCamera.camera.position) || dirty
     lampAt(interior.flash)
   }
   if (!dirty) return

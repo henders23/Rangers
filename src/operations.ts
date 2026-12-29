@@ -35,7 +35,8 @@ type Plan = {
   // What happens when the rounds run out, on a hunt that isn't for somebody with a shuttle.
   leaves?: string
   // What there is to do twice, where it isn't a relay: the button, the count, and what happens then.
-  twice?: { press: string; goal: string; then: string; help: string }
+  // `each` names them one at a time, `hold` is what's left after both, and `say` is the line at the start and after each.
+  twice?: { press: string; goal: string; then: string; help: string; each?: [string, string]; hold?: string; say?: [string, string, string] }
   // The button, on a job with something other than a hostage or a parcel at the gold marker.
   press?: string
   // What there is to carry out, on the jobs that fetch something.
@@ -144,32 +145,36 @@ export const setPieces = {
     reward: 0, briefing: '', report: '', fetch: 'the regulator', tier: 0, alone: true,
     rows: [
       '................',
-      '..C....#....C...',
+      '..C....#....C.d.',
       '.1.....D..a.....',
       '....C..#....C...',
       'E......#..C..*..',
       '.2.C...D........',
       '.....C.#...b.C..',
-      '.3..4..#........',
+      '.3..4..#.....c..',
       '................',
     ],
   },
   breakers: {
-    mode: 'sabotage', title: 'Somewhere to Sleep', name: 'Breaker’s yard', site: 'hangar', force: 'security',
-    reward: 0, briefing: '', report: '', tier: 0, alone: true,
-    twice: { press: 'Restore power', goal: 'Power relays', then: 'Launch in', help: 'Stand beside each gold relay to reconnect it. Hold until launch.' },
+    mode: 'sabotage', title: 'Somewhere to Sleep', name: 'Breaker’s yard', site: 'outpost', force: 'security',
+    reward: 0, briefing: '', report: '', tier: 0, alone: true, crew: { Hunter: 'Guard drone', Marksman: 'Sniper drone' },
+    twice: {
+      press: 'Connect relay', goal: 'Power relays', then: 'Launch in', help: 'Stand beside each gold relay to connect it. Then hold until launch.',
+      each: ['Connect the first relay', 'Connect the second relay'], hold: 'Hold until launch',
+      say: ['The cables run to the ship. Follow them.', 'First relay’s live. The second one’s by the crane.', 'She’s awake. Hold for two rounds while the engines warm.'],
+    },
     rows: [
       '................',
-      '..C.....C....C..',
-      '......*...C..b..',
-      '...C.....C......',
-      '.1....C......C..',
-      'E..C....a.......',
-      '.2....C....C....',
-      '...C.....C...!..',
-      '.3...C......C...',
-      '....4...C....c..',
-      '..C.......d.....',
+      '..C...*C...C.!..',
+      '.....C.C....C.b.',
+      '..C......##...C.',
+      '.1..C.......C...',
+      'E.....##..C..a..',
+      '.2..C......C....',
+      '........C.....C.',
+      '.3.C..C...##....',
+      '....4....C...c..',
+      '..C...C......d..',
       '................',
     ],
   },

@@ -129,11 +129,11 @@ const within = (loop: Point[], x: number, z: number) => {
 const clearOfBoard = (x: number, z: number, gap: number) => Math.abs(x) > fieldWidth / 2 + gap || Math.abs(z) > fieldHeight / 2 + gap
 
 // The fight is lit. Everything around it falls away into the dark.
-function dusk(g: T.BufferGeometry, level: number, cold: boolean) {
+function dusk(g: T.BufferGeometry, level: number, cold: boolean, reach = 5) {
   const at = g.attributes.position, c = g.attributes.color
   for (let i = 0; i < at.count; i++) {
     const d = Math.max(Math.abs(at.getX(i)) - fieldWidth / 2, Math.abs(at.getZ(i)) - fieldHeight / 2, 0)
-    const k = level * (cold ? 0.16 + 0.84 * Math.exp(-d / 3.2) : 0.36 + 0.64 * Math.exp(-d / 5))
+    const k = level * (cold ? 0.16 + 0.84 * Math.exp(-d / 3.2) : 0.36 + 0.64 * Math.exp(-d / reach))
     // Greyer, too, and blue with distance.
     const grey = (c.getX(i) + c.getY(i) + c.getZ(i)) / 3, g = cold ? 0.6 : 0.3
     c.setXYZ(i, (c.getX(i) * (1 - g) + grey * g) * k * (cold ? 0.6 : 0.74), (c.getY(i) * (1 - g) + grey * g) * k * (cold ? 0.8 : 0.86), (c.getZ(i) * (1 - g) + grey * g) * k * (cold ? 1.08 : 1.02))
@@ -228,7 +228,7 @@ export class Surround extends T.Group {
     for (const [parts, material] of [[solid, this.paint], [lit, this.glow], [rock, this.stone]] as const) {
       if (!parts.length) continue
       const whole = mergeGeometries(parts)
-      if (material !== this.glow) dusk(whole, place === 'outpost' ? 1.7 : 1.5, place !== 'outpost')
+      if (material !== this.glow) dusk(whole, country.low ? 2 : place === 'outpost' ? 1.7 : 1.5, place !== 'outpost', country.low ? 14 : 5)
       const mesh = new T.Mesh(whole, material)
       mesh.receiveShadow = material !== this.glow
       mesh.frustumCulled = false

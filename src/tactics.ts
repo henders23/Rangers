@@ -361,7 +361,7 @@ export function strike(g: Campaign, job: Raid | StoryPlan, way = 0, landSeed = 0
   t.units.push(...[7, 6, 6].slice(0, plan.alone ? 1 : 3).map((hp) => unit('', 0, hp, true)))
   expand(t, plan.site)
   for (const u of t.units) if (u.held) u.pos = t.objective
-  t.log = (t.side ? sideJobs[t.side.id].plea + ' ' : '') + (t.field?.loft.size ? 'High ground grants +12 aim. Use the cyan stairs to reach the upper deck.' : 'It’s all on one level. Mind the doors.')
+  t.log = (t.side ? sideJobs[t.side.id].plea + ' ' : '') + (plan.twice?.say?.[0] ?? (t.field?.loft.size ? 'High ground grants +12 aim. Use the cyan stairs to reach the upper deck.' : 'It’s all on one level.' + (t.field?.doors.length ? ' Mind the doors.' : '')))
   return t
 }
 
@@ -1319,7 +1319,7 @@ export function act(
         }
         t.log = 'First node shattered! Squad braced, +1 AP each. Three burns at full power.'
       } else if (t.plan === 'docks') t.log = 'One clamp off. Cut the second at the new gold marker.'
-      else t.log = t.extraction ? 'Feed cut. Recover the black box upstairs.' : t.post ? 'Jammer offline. The duty log is on the second console.' : t.raid ? 'Floor relay offline. Climb the stairs to the second relay.' : 'Access restored. Recover the recorder at the new gold marker.'
+      else t.log = deckPlan(t)?.twice?.say?.[1] ?? (t.extraction ? 'Feed cut. Recover the black box upstairs.' : t.post ? 'Jammer offline. The duty log is on the second console.' : t.raid ? 'Floor relay offline. Climb the stairs to the second relay.' : 'Access restored. Recover the recorder at the new gold marker.')
     } else if (t.extraction && t.carrier < 0) {
       const held = t.units.find((x) => x.id === deckPlan(t)?.held)
       t.carrier = u.id
@@ -1337,7 +1337,7 @@ export function act(
       t.fuse = t.round + 2
       t.limit = 0
       for (const e of living(t, true)) e.alert = true
-      t.log = t.detail?.id === 'tale-forge' ? 'Both nodes shattered. Furnace cold. Hold for two rounds.' : 'Both relays down. The line’s going critical, and everything on this floor knows who did it. Hold for two rounds.'
+      t.log = t.detail?.id === 'tale-forge' ? 'Both nodes shattered. Furnace cold. Hold for two rounds.' : deckPlan(t)?.twice?.say?.[2] ?? 'Both relays down. The line’s going critical, and everything on this floor knows who did it. Hold for two rounds.'
     } else {
       t.secured = true
       t.log =

@@ -162,6 +162,11 @@ export function launch(g: Campaign, index: number) {
       tactical.units = tactical.units.filter((u, i) => i < 4 || index === dock && u.inbound && u.pos === tactical.units.find((v) => v.inbound)!.pos)
       if (index === dock) tactical.units[4].name = 'Dock patrol II'
       tactical.wave = 0
+      // Everybody's first fight. They hurt less until you ask them not to.
+      if (!index && g.tale!.watch!.mode !== 'Coyote') for (const u of tactical.units) if (u.hostile) {
+        u.power = 3
+        if (g.tale!.watch!.mode === 'Story') u.hp = u.max = 6
+      }
       updateSight(tactical)
     }
     return { mission, tactical }

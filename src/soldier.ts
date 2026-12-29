@@ -563,7 +563,12 @@ function drone(u: Unit, kit: Kit, folder: string) {
     thin(o)
     const mat = (o.material as T.MeshStandardMaterial).clone()
     mat.onBeforeCompile = (shader) => {
-      shader.fragmentShader = shader.fragmentShader
+      Object.assign(shader.uniforms, { fill, outline })
+      // The same help people get to stand out from the floor, with a red edge so nobody mistakes whose side they're on.
+      shader.fragmentShader = ('uniform float fill;\nuniform float outline;\n' + shader.fragmentShader)
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+totalEmissiveRadiance+=diffuseColor.rgb*fill*1.1*step(.2,outline);
+totalEmissiveRadiance+=vec3(1.7,.16,.06)*outline*2.*pow(1.-clamp(dot(normalize(vViewPosition),normalize(vNormal)),0.,1.),2.6);`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=max(roughnessFactor,.62);')
         .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor*=.5;')
     }
@@ -574,7 +579,7 @@ function drone(u: Unit, kit: Kit, folder: string) {
   hull.scale.setScalar(u.leader ? 0.86 : u.role === 'Hunter' ? 0.68 : 0.74)
   holder.add(hull)
   const lamp = u.leader ? 0xffc04a : u.role === 'Marksman' ? 0xd79bff : u.role === 'Hunter' ? 0xff7a2a : 0xff4433
-  const eye = new T.Mesh(new T.SphereGeometry(0.036, 20, 14), new T.MeshBasicMaterial({ color: lamp }))
+  const eye = new T.Mesh(new T.SphereGeometry(0.042, 20, 14), new T.MeshBasicMaterial({ color: lamp }))
   // Set back in its socket, so it reads as a lens and not a ball on the nose.
   eye.position.set(0, 0.035, 0.292)
   hull.add(eye)
