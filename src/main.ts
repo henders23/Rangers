@@ -26,6 +26,7 @@ import { passage, tracker, stages, dangers } from './outline.ts'
 import { crowds } from './berth.ts'
 import { inLee, nextStop, raked, rakeDamage, rolling } from './wagons.ts'
 import { fuseBox, quiet } from './lights.ts'
+import { ambush as surprise, watched } from './sneak.ts'
 import { mountBridge } from './duel/bridge.ts'
 import { onClock, pace } from './duel/combat.ts'
 import { goal as battleGoal, canCover, cover as coverThem, ending, status } from './aims.ts'
@@ -2086,6 +2087,7 @@ function renderTactics(t: Tactical) {
                 : generator ? '' : tank ? 'Volatile tank · Use Break cover to detonate' : landing
                   ? 'Rock · Provides cover'
                   : 'Destructible cover'
+              : watched(t, p) && (runs.includes(p) || options.includes(p)) ? 'A drone can see this square'
               : runs.includes(p) ? 'Run' + (covered(t, p) ? ' into cover' : '') + ' · Both actions'
               : options.includes(p)
                 ? 'Move' + (high ? ' to high ground' : '') + (covered(t, p) ? ' into cover' : '') +
@@ -2113,6 +2115,7 @@ function renderTactics(t: Tactical) {
               : p === fuse ? icon(Zap)
               : people.has(p) ? icon(Users)
               : opensFlank ? icon(ArrowUpRight)
+              : !aimMode && (options.includes(p) || runs.includes(p)) && watched(t, p) ? icon(Eye)
               : !aimMode && options.includes(p) && raked(t, p) ? '−' + rakeDamage(t)
               : !aimMode && (options.includes(p) || runs.includes(p))
                 ? covered(t, p)
@@ -2132,6 +2135,7 @@ function renderTactics(t: Tactical) {
           (tank ? ' fuel' : '') +
           (generator || hazard ? ' electric' : '') +
           (entry ? ' incoming' : '') +
+          (!v && !aimMode && watched(t, p) ? ' watched' : '') +
           (special ? ' special' : '') +
           (v && v === marked ? ' marked' : '') +
           (runs.includes(p) ? ' run' : '') +
@@ -2207,6 +2211,7 @@ function renderTactics(t: Tactical) {
   ui.innerHTML = `<div class="fight tactical${t.raid ? ' strike' : ''}${lean ? ' lean' : ''}" style="--swell:${swell().toFixed(3)};--strip:${crewbar()}px">${lean ? `<div class="place">${tutor ? `<small>Squad drill · ${Math.min(tutor.step + 1, lessons.squad.length)} of ${lessons.squad.length}</small><h3>${lessons.squad[tutor.step]?.title ?? 'Drill complete'}</h3>` : `<small>${mission.title} · Round ${t.round}</small><h3>${missionGoal}</h3>${tracker(t)}`}</div><div class="deckTools">${cameraControls()}${tutor ? btn('tutorEnd', 'Leave drill') : btn('readOrders', 'Menu')}</div>` : combatHead((t.drill ? 'Simulation' : t.plan ? mission.location : t.raid ? 'Strike' : operation ? mission.location : t.defending ? 'Kestrel 9 / Hangar' : battle ? battle.enemies[battle.index].name + '  /  Bridge' : mission.location || 'Boarding') + '  /  Round ' + t.round + (t.defending ? ' of ' + defenseRounds : ''), cameraControls())}
     <div class="board${t.field ? ' wide' : ''}">${gridHTML}</div>${camera.step && !lean ? '<small class="panHint">Right-drag to pan · Wheel to zoom</small>' : ''}
     <div class="clocks">
+    ${t.sneak ? '<div class="waveReadout">' + icon(EyeOff) + (t.sneak.sprung ? 'They’re caught out until you end the turn' : 'Unseen · +' + surprise + ' to hit until they notice') + '</div>' : ''}
     ${t.drift ? '<div class="waveReadout spin' + (adrift(t) ? ' gone' : '') + '">' + icon(Orbit) + (adrift(t) ? 'No gravity · +' + glide + ' move, −' + sway + ' aim' : lean ? 'Next round: no gravity' : 'Gravity’s on · It goes next round') + '</div>' : ''}
     ${lean ? (incoming && t.wave ? '<div class="waveReadout">' + icon(Swords) + incoming + ' more · ' + (t.round < t.wave ? 'Round ' + t.wave : 'Any moment') + '</div>' : '') : t.wave ? '<div class="waveReadout">' + icon(Swords) + (incoming ? incoming + ' inbound · ' + (t.extraction && !t.raid ? 'Once you reach ' + (mission.id === 'ledger' ? 'Adair' : 'them') : t.round < t.wave ? 'Round ' + t.wave : 'Entry blocked') : living(t, true).length ? 'Reinforcements are here' : 'Nobody else is coming') + (!t.raid ? '' : t.field?.live.length ? '<span>' + icon(Zap) + ' −' + shockDamage + ' HP</span>' : '<span class="mint">Power cut</span>') + '</div>' : ''}
     ${ranged(t) ? '<div class="waveReadout mortar">' + icon(AlertTriangle) + (lean ? 'Mortar next turn. ' + (spotter ? 'Pin ' + spotter.name + ' or move' : 'Move') : 'Mortar lands when you end the turn · −' + mortarPower(t) + ' HP. ' + (spotter ? spotter.name + ' is aiming it. Pin them or move' : 'Spotter unseen. Move')) + '</div>' : ''}

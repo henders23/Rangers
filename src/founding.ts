@@ -7,6 +7,8 @@ import { destination, flyLocal, itinerary, localChart, localSky } from './firstR
 import { read, hasEngineer, company, boarders, complementOf, newTale, signOn, type Founding } from './tale.ts'
 import { strike, updateSight, type Tactical } from './tactics.ts'
 import { equip, kit, profiles, settleSquad } from './roster.ts'
+import { deckPlan } from './operations.ts'
+import { setWatch } from './sneak.ts'
 import { tank } from './voyage.ts'
 import { portrait } from './pages.ts'
 
@@ -159,7 +161,8 @@ export function launch(g: Campaign, index: number) {
     // Two boarders can only handle a small patrol before they find a medic.
     if (f.stage < 3) {
       // On the dock there’s one more, who comes running once Brack’s out.
-      tactical.units = tactical.units.filter((u, i) => i < 4 || index === dock && u.inbound && u.pos === tactical.units.find((v) => v.inbound)!.pos)
+      const plan = deckPlan(tactical)!
+      tactical.units = tactical.units.filter((u, i) => i < (plan.beats ? 5 : 4) || index === dock && u.inbound && u.pos === tactical.units.find((v) => v.inbound)!.pos)
       if (index === dock) tactical.units[4].name = 'Dock patrol II'
       tactical.wave = 0
       // Everybody's first fight. They hurt less until you ask them not to.
@@ -167,6 +170,7 @@ export function launch(g: Campaign, index: number) {
         u.power = 3
         if (g.tale!.watch!.mode === 'Story') u.hp = u.max = 6
       }
+      if (plan.beats) setWatch(tactical, plan.beats, plan.later ?? [], g.tale!.watch!.mode === 'Story' ? 6 : 8)
       updateSight(tactical)
     }
     return { mission, tactical }

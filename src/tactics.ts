@@ -3,6 +3,7 @@ import { canTask, doTask, followers, spare, tally, taskResult, wanted, work, wra
 import { planMove, threat, shards, shardPower, type Manoeuvre } from './manoeuvres.ts'
 import { brake, dread, rake, roll, type Wagons } from './wagons.ts'
 import { crowds, patrol, startle, stopThem, usher, walkOn, type Crossing } from './berth.ts'
+import { ambush, rounds, rouse, seenBy, type Sneak } from './sneak.ts'
 import { dim, findable, footsteps, hush, mend, noise, quiet, startLights, unlit, type Lights } from './lights.ts'
 import { handOver, handovers, lastWord, stock } from './finale.ts'
 import { remember, bondKey, type Detail } from './watch.ts'
@@ -243,6 +244,7 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
     way: 0,
     // Lights that are going out, and who's been heard since.
     lights: undefined as Lights | undefined,
+    sneak: undefined as Sneak | undefined,
     // People on their way to the ship.
     crossing: undefined as Crossing | undefined,
     // Something to walk behind.
@@ -449,7 +451,7 @@ export function updateSight(t: Tactical) {
     for (const p of fieldCells)
       if (distance(u.pos, p, field) <= Math.max(9, u.range) && (lurking.has(p) ? visible(t, u.pos, p) : blockedBy(t, u.pos, p) < 0)) field.sight.add(p)
   for (const e of t.units) if (e.hostile && e.hp && e.marked) field.sight.add(e.pos)
-  for (const e of t.units) if (e.hostile && e.hp && field.sight.has(e.pos)) e.alert = true
+  for (const e of t.units) if (e.hostile && e.hp && !t.sneak && field.sight.has(e.pos)) e.alert = true
   // Being counted isn't the same as being seen. They don't know.
   for (const e of counted(t)) field.sight.add(e.pos)
 }
@@ -916,6 +918,7 @@ export function factors(t: Tactical, u: Unit, v: Unit): [string, number][] {
     ['Range', -d * 5],
     ['In cover', u.role !== 'Scout' && d > 1 && covered(t, v.pos) && !flank && !patient(u) ? -35 : 0],
     ['High ground', heightAt(t.field, u.pos) > heightAt(t.field, v.pos) ? 12 : 0],
+    ['Caught out', !u.hostile && t.sneak ? ambush : 0],
     ['Braced', v.guard ? -guardBonus(v) : 0],
     ['Pinned', u.suppressed ? -35 : 0],
     ['Broken word', !u.hostile && t.detail?.estranged.includes(u.id) && living(t,false).some(a => !a.id && distance(a.pos,u.pos,t.field) <= 3) ? -5 : 0],
@@ -1070,6 +1073,7 @@ function shoot(
   const gone = behind >= 0 && wear(t, behind, has(u, 3, 2) ? 9 : Number(struck === 'cover') + (u.body === 'walker' || (!u.hostile && [3, 5].includes(u.id)) ? 2 : 1))
   if (!u.hostile && attack !== 'suppress') u.unseen = false
   if (attack !== 'melee') noise(t, u)
+  if (t.sneak && !u.hostile) t.sneak.sprung = true
   if (!u.hostile && !attack && distance(u.pos, v.pos, t.field) > 6) t.habits.long++
   if (hit) {
     if (!u.hostile && meant.marked) meant.marked = false
@@ -1320,6 +1324,11 @@ export function act(
         t.log = 'First node shattered! Squad braced, +1 AP each. Three burns at full power.'
       } else if (t.plan === 'docks') t.log = 'One clamp off. Cut the second at the new gold marker.'
       else t.log = deckPlan(t)?.twice?.say?.[1] ?? (t.extraction ? 'Feed cut. Recover the black box upstairs.' : t.post ? 'Jammer offline. The duty log is on the second console.' : t.raid ? 'Floor relay offline. Climb the stairs to the second relay.' : 'Access restored. Recover the recorder at the new gold marker.')
+      // Nobody sleeps through that.
+      if (deckPlan(t)?.later) {
+        rouse(t)
+        t.wave = t.round + 2
+      }
     } else if (t.extraction && t.carrier < 0) {
       const held = t.units.find((x) => x.id === deckPlan(t)?.held)
       t.carrier = u.id
@@ -1363,9 +1372,11 @@ export function act(
     for (const to of route) {
       t.cues.push({ kind: 'step', actor: t.selected, from: u.pos, to })
       u.pos = to
+      // They stop where they were seen.
+      if (seenBy(t, to)) break
     }
     footsteps(t, u, far)
-    t.log = covered(t, v) ? u.name + ' in cover.' : u.name + ' moved.'
+    t.log = covered(t, u.pos) ? u.name + ' in cover.' : u.name + ' moved.'
   } else if (
     cmd === 'shoot' &&
     t.units[v]?.hostile && t.units[v].hp && !t.units[v].yielded &&
@@ -1393,6 +1404,12 @@ export function act(
   if (cmd === 'grenade' || cmd === 'break' || cmd === 'execute') {
     u.unseen = false
     noise(t, u)
+    if (t.sneak) t.sneak.sprung = true
+  }
+  const spy = seenBy(t, u.pos)
+  if (spy) {
+    rouse(t)
+    t.log = spy.name + ' has seen ' + u.name + '. They all know now.'
   }
   updateSight(t)
   tally(t, u)
@@ -1787,7 +1804,20 @@ export function endTurn(t: Tactical, random = Math.random) {
   if (!result(t)) giveWay(t, events)
   if (!result(t)) bombard(t, events)
   // Nobody guards a corridor for ever with a war going on next door.
-  if (t.field && !t.drill && t.round >= (living(t, true).some((e) => spotted(t, e.pos)) ? 6 : 4)) for (const e of living(t, true)) e.alert = true
+  // Not a shot fired, so it's all still a normal evening.
+  const calm = !!t.sneak && !t.sneak.sprung
+  if (t.sneak?.sprung) rouse(t)
+  if (calm) for (const { e, to } of rounds(t)) {
+    const cost = approach(t, to), routes = paths(t, e)
+    march(t, e, routes.get([...routes.keys()].sort((a, b) => (cost.get(a) ?? 99) - (cost.get(b) ?? 99))[0])!, random, events)
+    // Whoever was waiting for them to come round the corner has just fired.
+    if (t.sneak?.sprung) break
+  }
+  updateSight(t)
+  const spied = calm && living(t, false).map((u) => [seenBy(t, u.pos), u] as const).find(([e]) => e)
+  if (spied) events.push(spied[0]!.name + ' has seen ' + spied[1].name + '. They all know now')
+  if (spied || t.sneak?.sprung) rouse(t)
+  if (t.field && !t.sneak && !t.drill && t.round >= (living(t, true).some((e) => spotted(t, e.pos)) ? 6 : 4)) for (const e of living(t, true)) e.alert = true
   // It costs them their own shot, and they can only shout at one person at once.
   const shouting = living(t, true).filter((e) => bolts(t, e)).map((e) => [steadier(t, e), e] as const).find(([v]) => v && v !== fired && v !== trick?.actor)
   if (shouting && !result(t)) {
@@ -1796,7 +1826,7 @@ export function endTurn(t: Tactical, random = Math.random) {
     events.push(shouting[0]!.name + ' steadies ' + shouting[1].name)
   }
   for (const e of living(t, true)) {
-    if (result(t)) break
+    if (result(t) || calm) break
     if (e === fired || e === trick?.actor || (trick?.kind === 'pincer' && !trick.stopped && e === trick.pin) || e === shouting?.[0]) continue
     // A sentry in an unobserved room holds its post until the squad makes contact.
     if (!e.alert && (!spotted(t, e.pos) || counted(t).includes(e))) continue

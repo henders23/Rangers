@@ -42,7 +42,8 @@ test('two-person save survives a retry and has two reachable relays', () => {
   assert.deepEqual(party(g),[0,1])
   const job = launch(g,0)!.tactical!
   assert.ok(job.objective >= 0 && job.recorder >= 0 && job.objective !== job.recorder)
-  assert.equal(job.units.length,4)
+  // Two of them, three drones, and two cutters who aren't there yet.
+  assert.deepEqual([job.units.length, job.units.filter((u) => u.inbound).length],[7,2])
   settleFounding(g,0,false,job)
   assert.ok(reload(g).tale!.founding!.failed)
   assert.equal(g.credits,100)

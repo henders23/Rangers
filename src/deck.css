@@ -1203,3 +1203,7 @@ body.coyotes #ui .actionScreen.vista {
 body.coyotes #ui .actionScreen.vista.ready {
   background: linear-gradient(#000 7%, transparent 7% 93%, #000 93%);
 }
+/* Somebody's looking at this square. */
+body.coyotes #ui .lean .tile.watched:not(.actor) {
+  color: #ff6a45;
+}

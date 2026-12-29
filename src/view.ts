@@ -1,3 +1,4 @@
+import { berth, bulk } from './hulk.ts'
 import { fieldHeight, fieldWidth, fitField, heightAt } from './battlefield.ts'
 import { Bloom, Finish } from './finish.ts'
 import { kitReady, onKit } from './kit.ts'
@@ -377,6 +378,17 @@ const looks: Record<'arrive' | 'first' | 'both', Move[]> = {
   first: [[[-6.4, 1.1, -1.2], [-5.2, 1.35, -1.5], [-2.2, 3, -9.8], [-0.4, 3.3, -9.8], 56]],
   both: [[[-3.4, 1, -1.8], [-1.6, 1.3, -1.6], [3, 4.6, -9.9], [4.6, 4.8, -9.9], 54], [[-17.4, 1.6, -5.4], [-16, 1.9, -4.4], [-7, 3.7, -9.9], [-6, 3.8, -9.9], 46]],
 }
+// The same looks at her in a bigger yard. The first one's from behind the crew, wherever they've come in.
+const wide: typeof looks = {
+  ...looks,
+  arrive: [[[-17.4, 1.7, 11.8], [-16.6, 2.5, 10.4], [2, 4.6, -16], [4, 5.4, -16], 48]],
+}
+const looked = (kind: keyof typeof looks) => {
+  const by = bulk()
+  if (by === 1) return looks[kind]
+  const out = ([x, y, z]: T.Vector3Tuple): T.Vector3Tuple => [x * by, y * by, berth.z() + (z + 9.9) * by]
+  return kind === 'arrive' ? wide.arrive : looks[kind].map(([a, b, c, d, lens]): Move => [out(a), out(b), out(c), out(d), lens])
+}
 const vistaLens = new T.PerspectiveCamera(46, 16 / 9, 0.05, 140)
 export function beginVista(t: Tactical, relight: boolean) {
   document.querySelectorAll('.beam, .struck').forEach((el) => el.remove())
@@ -389,11 +401,11 @@ export function beginVista(t: Tactical, relight: boolean) {
   interior.film(t, lightMode)
   interior.wake(t, relight)
   grade('film', land)
-  if (scene.fog instanceof T.Fog) scene.fog.near = 16, scene.fog.far = 70
+  if (scene.fog instanceof T.Fog) scene.fog.near = 16 * bulk(), scene.fog.far = 70 * bulk()
   resize()
 }
 export function drawVista(t: Tactical, kind: keyof typeof looks, seconds: number, long: number) {
-  const cuts = looks[kind], n = Math.min(cuts.length - 1, Math.floor(seconds / long * cuts.length)), [from, to, look, then, lens] = cuts[n]
+  const cuts = looked(kind), n = Math.min(cuts.length - 1, Math.floor(seconds / long * cuts.length)), [from, to, look, then, lens] = cuts[n]
   const u = seconds / long * cuts.length - n, k = u * u * (3 - 2 * u) * 0.6 + u * 0.4
   const mix = (a: T.Vector3Tuple, b: T.Vector3Tuple) => new T.Vector3(...a).lerp(new T.Vector3(...b), k)
   vistaLens.aspect = canvas.clientWidth / canvas.clientHeight
