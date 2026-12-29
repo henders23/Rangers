@@ -20,8 +20,9 @@ type Cue = {
 // Delays here are offsets within a hit, in real seconds. The simulation delivers
 // contact separately, so changing speed or pausing never predicts a hit early.
 export function shipCues({ shot, type, disabled, breach, shield, text }: Event, view: Perspective = 'kestrel') {
-  const { enemy, slot } = shot
-  const pan = (enemy === (type === 'impact') ? -1 : 1) * 0.37
+  const { enemy, slot, formation } = shot
+  const battery = type === 'shot' && (formation === 'Port' || formation === 'Starboard')
+  const pan = battery ? (formation === 'Port' ? 0.1 : 0.73) : (enemy === (type === 'impact') ? -1 : 1) * 0.37
   const aboard = enemy && view === 'kestrel'
   const distance = view === 'distant' ? 0.44 : view === 'wing' || shot.friend !== undefined ? 0.73 : 1
   const cues: Cue[] = []
@@ -39,13 +40,22 @@ export function shipCues({ shot, type, disabled, breach, shield, text }: Event, 
     add('collapse', 0.85, 0.66, splitAt + 0.1)
     add('hull-shred', 0.29, 0.55, splitAt + 0.56, -pan * 0.45)
     add('hull-spall', 0.66, 0.71, splitAt + 1.18, pan * 1.4)
+  } else if (type === 'shot' && (formation === 'Fighters' || formation === 'Bombers')) {
+    // Stagger the launches across the carrier deck. Nothing here predicts contact.
+    const bomber = formation === 'Bombers'
+    add('hull-ignition', bomber ? 0.68 : 0.39, bomber ? 0.73 : 1.48, 0, 0.72, 0.105)
+    add('hull-ignition', bomber ? 0.48 : 0.32, bomber ? 0.85 : 1.62, bomber ? 0.23 : 0.12, 0.29, 0.105)
+    if (!bomber) add('hull-ignition', 0.26, 1.76, 0.24, -0.12, 0.105)
   } else if (type === 'shot') {
     const launch = ['railgun', 'hull-broadside', 'hull-ignition', 'hull-arc'] as const
     const rate = [0.66, 0.92, 0.84, 1.13][slot]
     // The ignition recording has 120 ms of lead-in. Leave its attack just after launch.
+    const delay = slot === 0 ? railDelay : 0
     const level = [0.72, 0.86, 0.76, 0.38][slot]
-    add(launch[slot], level * (enemy ? 0.8 : 1), rate * (enemy ? 0.9 : 1), slot === 0 ? railDelay : 0, pan, slot === 2 ? 0.105 : 0)
-    if (slot === 1) add('hull-broadside', 0.37, 0.77, 0.19, pan * 1.2)
+    add(launch[slot], level * (enemy ? 0.8 : 1), rate * (shot.heavy ? 0.79 : enemy ? 0.9 : 1), delay, pan, slot === 2 ? 0.105 : 0)
+    if (shot.heavy || battery || (enemy && slot === 2))
+      add('hull-broadside', shot.heavy ? 0.51 : 0.39, 0.63, delay + 0.065, pan)
+    if (slot === 1 && !battery) add('hull-broadside', 0.37, 0.77, 0.19, pan * 1.2)
     if (slot === 2) add('hull-ignition', 0.36, 1.14, 0.2, pan * 0.5)
   } else if (shot.miss) {
     add('ricochet', 0.31, 0.67)
@@ -84,4 +94,13 @@ export function shipCues({ shot, type, disabled, breach, shield, text }: Event, 
   if (shield && breach) add('shield-hit', 0.38)
   if (shield === 'drop') add('shield-drop', 0.72, 1, 0.08)
   return cues
+}
+
+// The first transient stays sharp. Only a major penetration aboard the player's
+// ship cuts the high frequencies from the following ordnance and debris.
+export function deckShock(e: Event, view: Perspective) {
+  const { shot } = e
+  return view === 'kestrel' && e.type === 'impact' && e.text !== 'Destroyed' &&
+    shot.enemy && shot.friend === undefined && !shot.miss && !!e.breach &&
+    (shot.slot === 2 || shot.heavy || !!e.disabled)
 }

@@ -8,7 +8,7 @@ export const grades = ['Ensign', 'Lieutenant', 'Lt Commander', 'Commander']
 const earlier = [0, 3, 8, 16]
 export const officers = [
   {
-    name: 'Sara Munoz',
+    name: 'Rafael Munoz',
     species: 'Human',
     cost: 280,
     line: 'You can sleep when the last seal holds.',

@@ -109,14 +109,14 @@ export const lockers: Record<number, Locker> = {
       'It’s the rifle from Palisade. Hask has taken the flag off it, and cleaned it. <b>+1 range and +10 aim.</b>'],
   },
   [Teller]: {
-    past: 'Buried a brother in this job. Wears his coat. The hole was in it when she got it.',
+    past: 'Buried a brother in this job. Wears his coat. The hole was in it when he got it.',
     greeting: 'If you’re after painkillers, they’re counted.',
     quips: {
       1: 'The coat goes over the top. That’s not a discussion.', 2: 'I’ve spent years learning where not to put holes. This does it backwards.',
       3: 'So I can get to you quicker. You could just get shot nearer.', 4: 'I’m only going to have to sew them up again.',
       5: 'It won’t fit in the bag. Everything has to fit in the bag.', 6: 'I can’t feel my hands in this. I need my hands.',
     },
-    keep: ['Her brother’s kit', 'It’s a field kit with a name on it, and the name isn’t hers. She’s never opened it.',
+    keep: ['His brother’s kit', 'It’s a field kit with a name on it, and the name isn’t his. He’s never opened it.',
       'It’s open now. There’s a list in the lid of everything he’d run out of. <b>+1 move, and one more field dressing for the party.</b>'],
   },
   [Grist]: {

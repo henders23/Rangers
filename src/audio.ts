@@ -1,5 +1,5 @@
 import { railDelay, splitAt } from './duel/weight.ts'
-import { hullEffects, shipCues, type Perspective } from './duel/sound.ts'
+import { deckShock, hullEffects, shipCues, type Perspective } from './duel/sound.ts'
 import type { Event as ShotEvent } from './duel/combat.ts'
 import { isFoley, room, samples, type Foley } from './foley.ts'
 import { beds, scoring, type Bed, type BedName } from './soundscape.ts'
@@ -40,6 +40,7 @@ let context: AudioContext | undefined
 // Effects go straight out, and by way of the room. Music goes through a filter that opens up when there's trouble.
 let effectBus: GainNode, musicBus: GainNode, duck: GainNode, still: GainNode, bedBus: GainNode
 let radioBus: GainNode, focusBus: GainNode, returnBus: GainNode
+let ordnanceBus: BiquadFilterNode
 let mood: BiquadFilterNode, swell: GainNode, echo: GainNode, walls: ConvolverNode, shell: BiquadFilterNode
 let settings = { sound: true, volume: 60, music: 50, ambience: 60 }
 let wanted: Track | '' = ''
@@ -116,6 +117,10 @@ export function unlock(preload: readonly Effect[] = effects) {
     focusBus = context.createGain()
     focusBus.connect(limiter)
     effectBus = context.createGain()
+    ordnanceBus = context.createBiquadFilter()
+    ordnanceBus.frequency.value = 20000
+    ordnanceBus.Q.value = -3
+    ordnanceBus.connect(effectBus)
     musicBus = context.createGain()
     duck = context.createGain()
     effectBus.gain.value = 0
@@ -149,7 +154,7 @@ export function unlock(preload: readonly Effect[] = effects) {
 }
 
 // `far` is 0 in your ear and 1 at the other end of the building, or the other side of a wall.
-export function play(name: Effect | Foley, { gain = 1, rate = 1, pan = 0, delay = 0, vary = 0.06, offset = 0, far = 0, background = false } = {}) {
+export function play(name: Effect | Foley, { gain = 1, rate = 1, pan = 0, delay = 0, vary = 0.06, offset = 0, far = 0, background = false, ship = false } = {}) {
   if (!context || !settings.sound || !(background ? settings.ambience : settings.volume) || document.hidden) return
   // Merge duplicate debris in a salvo while preserving simultaneous
   // strikes on opposite sides of the battle.
@@ -180,7 +185,7 @@ export function play(name: Effect | Foley, { gain = 1, rate = 1, pan = 0, delay 
       place.pan.setValueAtTime(pan < 0 ? 0.55 : -0.55, start)
       place.pan.linearRampToValueAtTime(pan < 0 ? -0.8 : 0.8, start + 0.115)
     }
-    volume.connect(place).connect(background ? bedBus : effectBus)
+    volume.connect(place).connect(background ? bedBus : ship ? ordnanceBus : effectBus)
     if (!background && (name === 'blast' || name === 'hull-inside')) {
       // A close shock briefly masks the score and engines, never the radio.
       const g = focusBus.gain
@@ -333,24 +338,53 @@ function pressure(ctx: AudioContext, delay: number, from: number, to: number, se
   osc.stop(end)
 }
 
+// Two quiet locator pulses after the debris has cleared.
+export function beacon() {
+  if (!context || !settings.sound || !settings.volume || document.hidden) return
+  for (const delay of [0,0.75]) pressure(context, delay, 930, 915, 0.17, 0.035)
+}
+
 // Preserve space for the first transient of a salvo. Following rounds
 // within the same burst add texture without summing several full peaks.
 let lastStrike = -Infinity
 export function ordnance(event: ShotEvent, view: Perspective = 'kestrel') {
   if (!context || !settings.sound || !settings.volume || document.hidden) return
   const now = context.currentTime
+  const shock = deckShock(event, view)
+  if (shock) {
+    const cutoff = ordnanceBus.frequency
+    cutoff.cancelScheduledValues(now)
+    cutoff.setValueAtTime(cutoff.value, now)
+    cutoff.linearRampToValueAtTime(20000, now + 0.035)
+    cutoff.exponentialRampToValueAtTime(850, now + 0.09)
+    cutoff.setValueAtTime(850, now + 0.22)
+    cutoff.exponentialRampToValueAtTime(20000, now + 0.72)
+  }
   const strike = event.type === 'impact' && event.text !== 'Destroyed' && event.breach && !event.shot.miss
   const overlap = strike && now - lastStrike < 0.14
   if (strike) lastStrike = now
   const gain = overlap ? 0.46 : 0.8
   if (view === 'kestrel' && event.shot.friend === undefined) {
     if (event.text === 'Destroyed') pressure(context, splitAt, 103, 28, 2.1, 0.32)
-    else if (event.type === 'shot' && event.shot.slot === 0) {
+    else if (event.type === 'shot' && (event.shot.formation === 'Fighters' || event.shot.formation === 'Bombers')) {
+      if (event.shot.formation === 'Bombers') pressure(context, 0.23, 113, 42, 0.95, 0.12)
+    } else if (event.type === 'shot' && event.shot.slot === 0) {
       pressure(context, 0, 145, 1250, railDelay, 0.042)
-      pressure(context, railDelay, 120, 36, 0.9, 0.21)
-    } else if (strike) pressure(context, 0, 95, 32, event.shot.slot === 2 ? 1.4 : 0.85, gain * (event.shot.enemy ? 0.34 : 0.19))
+      pressure(context, railDelay, 120, 36, 0.9, event.shot.heavy ? 0.28 : 0.21)
+    } else if (event.type === 'shot' && (event.shot.slot === 1 || event.shot.slot === 2)) {
+      const salvo = event.shot.slot === 1
+      pressure(context, 0, 125, 48, 0.58, salvo ? 0.12 : 0.16)
+      pressure(context, salvo ? 0.19 : 0.2, 97, 32, 0.82, event.shot.heavy ? 0.21 : 0.11)
+    } else if (strike) {
+      pressure(context, 0, 95, 32, event.shot.slot === 2 ? 1.4 : 0.85, gain * (event.shot.enemy ? 0.34 : 0.19))
+      // A higher pair of ringing hull modes carries the shock on small speakers.
+      if (shock && !overlap) {
+        pressure(context, 0.07, 181, 167, 1.5, 0.075)
+        pressure(context, 0.14, 263, 241, 1.1, 0.038)
+      }
+    }
   }
-  for (const cue of shipCues(event, view)) play(cue.name, { ...cue, gain: cue.gain * gain })
+  for (const cue of shipCues(event, view)) play(cue.name, { ...cue, ship: true, gain: cue.gain * gain })
 }
 
 // The place you're in: the odd sound in the distance, and the echo. Nothing plays continuously.

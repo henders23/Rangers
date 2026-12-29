@@ -139,6 +139,21 @@ export const raids = {
 export type Raid = keyof typeof raids
 // The story’s own set pieces. They borrow a strike’s rules and nothing else.
 export const setPieces = {
+  regulator: {
+    mode: 'hostage', title: 'A Temporary Repair', name: 'Tannery cutting floor', site: 'hangar', force: 'security',
+    reward: 0, briefing: '', report: '', fetch: 'the regulator', tier: 0, alone: true,
+    rows: [
+      '................',
+      '..C....#....C...',
+      '.1.....D..a.....',
+      '....C..#....C...',
+      'E......#..C..*..',
+      '.2.C...D........',
+      '.....C.#...b.C..',
+      '.3..4..#........',
+      '................',
+    ],
+  },
   breakers: {
     mode: 'sabotage', title: 'Somewhere to Sleep', name: 'Breaker’s yard', site: 'hangar', force: 'security',
     reward: 0, briefing: '', report: '', tier: 0, alone: true,

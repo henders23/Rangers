@@ -80,7 +80,7 @@ export function fittings(g: Campaign, room: number): Detail[] {
     case 1: return [
       ['Drive', rigs[m.rig][0] + ' · ' + rigs[m.rig][1]],
       ['Pipework', g.hull < maxHull(g) * .6 ? 'Steam whistles through the joints. Someone’s chalked the safe way across the floor.' : 'Someone’s chalked a C on the coolant and a W on the drinking water. The fitting in between is a recent and unpopular experiment.'],
-      ['Workbench', m.patches?.length ? 'A rubbing of every repair plate. Munoz can put them in order with her eyes shut.' : 'Three toolkits. None of the navies agree about the size of a bolt.'],
+      ['Workbench', m.patches?.length ? 'A rubbing of every repair plate. Munoz can put them in order with his eyes shut.' : 'Three toolkits. None of the navies agree about the size of a bolt.'],
     ]
     case 2: return [
       ['Lamp', m.upgrades.includes(1) ? 'The field clinic fits under the lamp. One more dressing goes out with every squad.' : 'Teller keeps the lamp pulled down low. Hask has walked into it twice.'],

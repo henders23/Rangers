@@ -1734,3 +1734,7 @@ canvas.deck.filming {
   border-top: 1px solid var(--edge);
   z-index: 2;
 }
+
+/* No orbital backdrop behind the yard, even while its illustrations load. */
+body.grounded #sky, body.grounded .aboard.one { background: #1c1512; }
+body.grounded canvas.bridge { visibility: hidden; }

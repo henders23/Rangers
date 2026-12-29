@@ -1,3 +1,4 @@
+import { arrival, wake } from './cinema.ts'
 import { tilt, drift } from './battlefield.ts'
 import type { Shift } from './weight.ts'
 import { sky, shield } from './space.ts'
@@ -46,16 +47,17 @@ export function backdrop(output: HTMLCanvasElement) {
     panel.restore()
     previous = ''
   }
-  function draw(levels: number[], shifts: Shift[], angles: number[], clock: number, scars: HTMLCanvasElement, lost = -1, shattered = false, dim = 0) {
+  function draw(levels: number[], shifts: Shift[], angles: number[], clock: number, scars: HTMLCanvasElement, lost = -1, shattered = false, dim = 0, entry = -1) {
     if (!profiles) return
     const next = Math.min(1.5, Math.max(1, devicePixelRatio * Math.min(innerWidth / 1280, innerHeight / 720)))
     if (next !== scale) size(next)
     const frame = Math.floor(clock*8) / 8
-    const key = frame + '/' + angles.join() + '/' + levels.join(',') + '/' + lost + '/' + shattered + '/' + shifts.join() + '/' + dim
+    const key = entry + '/' + frame + '/' + angles.join() + '/' + levels.join(',') + '/' + lost + '/' + shattered + '/' + shifts.join() + '/' + dim
     if (previous === key) return
     previous = key
     ctx.drawImage(base, 0, 0, 1280, 720)
     drift(ctx, frame)
+    if (entry >= 0) wake(ctx, entry)
     for (const side of [0, 1]) {
       if (!levels[side] || lost === side) continue
       ctx.save()
@@ -65,18 +67,20 @@ export function backdrop(output: HTMLCanvasElement) {
       ctx.lineTo(side * 1280, 720)
       ctx.lineTo(side * 1280, 0)
       ctx.clip()
+      if (side && entry >= 0) arrival(ctx, entry)
       ctx.translate(...shifts[side])
       tilt(ctx, side, angles[side])
       ctx.translate(side ? 907 : 340, side ? 245 : 316)
       ctx.rotate(Math.PI / 6)
       ctx.scale(side ? 0.934 : 0.979, side ? 0.942 : 1.05)
-      ctx.globalAlpha = Math.min(1, 0.41 + levels[side] * 0.1475)
+      ctx.globalAlpha *= Math.min(1, 0.41 + levels[side] * 0.1475)
       ctx.drawImage(fields[side], -400, -260, 800, 520)
       ctx.restore()
     }
     for (const side of [0, 1]) {
       if (shattered && lost === side) continue
       ctx.save()
+      if (side && entry >= 0) arrival(ctx, entry)
       ctx.translate(...shifts[side])
       tilt(ctx, side, angles[side])
       if (side === lost) ctx.globalAlpha = 1 - dim

@@ -1,110 +1,104 @@
 import { virilon, warHistory, type Beat } from './pages.ts'
 
+// An empty caption holds the picture for one beat. The reader can still pause or step back.
+const panel = (picture: string, ...caption: string[]): Beat => ({ picture, lowLines: caption.length ? 1 : 0, caption })
+
 export const yardIntro: Beat[] = [
   ...warHistory,
   ...virilon,
-  { picture: 'first-spark', lowLines: 1, caption: [
-    'His name was Hask. Bleeding, we stumbled to an aid station',
-    'and found a broken medic Synth with half its wiring out.',
-    'We got it working enough to patch us up.',
-  ] },
-  { picture: 'yard-rifle', lowLines: 1, caption: [
-    'Grist stayed to look for other wounded.',
-    'I gave Hask his rifle back.',
-  ] },
-  { picture: 'yard-west', lowLines: 1, caption: [
-    '“Your lines are east,” I told him. “I’m going west.”',
-    '“I know, Brack. Slow down.”',
-    'Like me, he’d had enough of this war…',
-  ] },
-  { picture: 'yard-claim', lowLines: 1, caption: [
-    'West, we found a scrapyard and a way off planet.',
-    'An abandoned rustbucket with enough juice for one last launch…',
-    'The Kestrel 9.',
-  ] },
-  { picture: 'yard-relays', lowLines: 2, caption: [
-    'We called two old friends to bring us and our clunker to port.',
-    '“Sira here. I’ll fly her. Munoz, can you get her started?”',
-    '“Get both power relays online and I can.”',
-  ] },
+  panel('first-spark', '“I’m Grist. Put him on the table.”', '“Your arm’s hanging off.”', '“Then you’ll have to hold the light.”'),
+  panel('yard-rifle', '“Coming, Grist?”', '“I can still hear somebody.”'),
+  panel('yard-west', '“Your lines are east, Hask. I’m going west.”', '“I know. Slow down.”'),
+  panel('yard-claim', 'KESTREL 9', 'Due for cutting at dawn.'),
 ]
 
 export const yardLaunch: Beat[] = [
-  { picture: 'yard-launch', lowLines: 1, caption: [
-    'They loved the old bird — and decided to stay.',
-    '“Enjoy it, Captain. We’ve got fuel for one run.”',
-  ] },
+  panel('yard-launch'),
+  panel('cloudbreak'),
+  panel('first-orbit'),
+  panel('first-window'),
+  panel('crew-sira', '“I get off at Emberley.”', '“What do I call you?”', '“Sira.”'),
 ]
 
-// The first station. Hask could go home from here.
+// Let the view settle before anybody speaks. The final frame waits for the player.
+export const launchSeconds = [2.2, 2.4, 5, 3.5]
+
 export const emberley: Beat[] = [
-  { picture: 'yard-dock', lowLines: 1, caption: [
-    'Emberley Station. Six hundred miners, one hospital, one fuel pump.',
-    'Corrigan, the dockmaster, paid us and asked how long we were staying.',
-    'Everybody else just stared at a human and a Krell walking together.',
-  ] },
-  { picture: 'crew-hask', lowLines: 2, caption: [
-    'There was a Krell ship on the far dock, leaving for home that night.',
-    '“You don’t owe me anything,” I told Hask. “Go home.”',
-    '“I know I don’t,” he said. He didn’t say he was staying.',
-  ] },
-  { picture: 'yard-caught', lowLines: 1, caption: [
-    'I went to pay for the berth, and signed with my own name.',
-    'Corrigan had this week’s casualty list. Commander Vance had put me on it.',
-    'A dead man was standing at his counter, and there was a patrol on the dock.',
-  ] },
-]
-// The same rescue as the trench, the other way round.
-export const carried: Beat[] = [
-  { picture: 'yard-carried', lowLines: 1, caption: [
-    'They shot me at the airlock. Hask carried me across the station.',
-    '“Whose side are you on?” I asked him.',
-    '“Yours. Let go of the rifle.”',
-  ] },
-  { picture: 'crew-teller', lowLines: 2, caption: [
-    'The Krell ship left without him.',
-    'Teller, the station surgeon, didn’t ask what a Krell was doing in her ward.',
-    '“Put him on the table,” she said.',
-  ] },
-  { picture: 'room-ward', lowLines: 2, caption: [
-    'I was back on my feet when the quarantine alarm went.',
-    '“There’s one patient still in there,” Teller said. “I’m not leaving him.”',
-    'She’d just saved my life. Hask and I went in to get him.',
-  ] },
-]
-// So the voice on the wreck is one you’re waiting for.
-export const quietNight: Beat[] = [
-  { picture: 'first-spark', lowLines: 2, caption: [
-    'That night Teller asked Hask who had stitched him up on Virilon Beta.',
-    '“A broken Synth called Grist. It saved me, then stayed to look for others.”',
-    '“Then I’d like to meet it,” she said.',
-  ] },
-  { picture: 'scene-frigate', lowLines: 2, caption: [
-    'Before morning we picked up a distress call from a wrecked hauler.',
-    'Hask knew the voice.',
-    '“That’s Grist,” he said. “My turn.”',
-  ] },
+  panel('yard-dock', 'Emberley Station · Dock four'),
+  panel('yard-juno', '“Kestrel 9, Juno on traffic. Your pilot left her bag at the gate.”', '“She’s getting off here.”', '“So she keeps telling me.”'),
+  panel('crew-hask', '“That’s a Krell ship, Hask. You could be home by morning.”', '“I know.”'),
+  panel('yard-caught', '“Sign here, Captain.”', '“Something wrong?”', '“Brack? Vance has you down as killed in action.”'),
 ]
 
-// Hask gets to return the favour on the derelict.
+export const carried: Beat[] = [
+  panel('yard-carried', '“Whose side are you on?”', '“Yours. Let go of the rifle.”'),
+  panel('crew-teller', '“Doctor, that Krell’s missed the last ship home.”', '“Then he can hold the light.”'),
+  panel('room-ward', '“We could use a doctor, Teller.”', '“So could the six hundred people who live here.”'),
+  panel('yard-coat'),
+  panel('yard-relays', '“Munoz, how long can we fly with that knocking?”', '“Depends. Was that the good engine?”'),
+]
+
+export const quietNight: Beat[] = [
+  panel('ward-stitches', '“Who put those in?”', '“Grist. A field Synth. The breakers haven’t seen it.”', '“Try the sisters at Saint Agnes. They kept the lists.”'),
+]
+
 export const gristReturns: Beat[] = [
-  { picture: 'yard-grist', lowLines: 2, caption: [
-    'The Synths had built Grist into a gunner. Hask knew the voice.',
-    '“They needed gunners. It took them an afternoon.”',
-    '“I told you to keep the weight off that leg.”',
-    '“I did. Now give me the cell. You’re coming home.”',
-  ] },
+  panel('yard-grist', '“I told you to keep the weight off that leg.”', '“I did. Give me the cell. You’re coming home.”'),
 ]
 
 export const firstSignal: Beat[] = [
-  { picture: 'first-crew', lowLines: 2, caption: [
-    'Dutch took the seventh bunk. She brought us a radio with a loose wire.',
-    'Juno, the dock operator, fixed it. Then she heard what the patrol called us.',
-    '“Coyotes. I like it. Need a signals officer?”',
-  ] },
-  { picture: 'yard-juno', lowLines: 2, caption: [
-    'The Shattered Reach · Juno’s first watch',
-    'Eight aboard. Juno found a faint pulse under the patrol chatter.',
-    '“Raider down, Captain. One life sign.”',
-  ] },
+  panel('room-radio', '“Have you got a signals officer?”', '“No.”', '“I’ve noticed.”'),
+  panel('first-crew', '“Patrol to all stations. Where did those damn Coyotes go?”', '“Juno. Play that bit again.”'),
+  panel('night-dial', '“I can switch it off while you sleep, Captain.”', '“Leave it on. Take the knob off.”'),
+  panel('yard-juno', '“Quiet a second.”', '“What is it?”', '“Raider down. One life sign.”'),
 ]
+
+export const foundingScenes: Record<number, Beat[]> = {
+  1: [
+    panel('yard-tin'),
+    panel('yard-instruments', '“Mind the instruments.”', '“Can you fly this thing?”', '“Can you?”'),
+    panel('yard-light', '“Where are you going?”', '“Away.”', '“That’ll do.”'),
+  ],
+  2: yardLaunch,
+  3: emberley,
+  4: carried,
+  5: [
+    panel('engine-supper', '“Thought you said she was finished.”', '“Shut up a minute.”'),
+    panel('engine-song'),
+    panel('engine-ramp', '“Where are you going?”', '“You’re not taking her out without me.”'),
+  ],
+  6: [
+    panel('yard-juno', '“Brack, it’s Juno. They pulled your hospital file.”', '“What did Teller tell them?”', '“To try the morgue.”'),
+    panel('mess', '“How much are they offering?”', '“Nothing.”', '“Then why are we turning round?”'),
+    panel('crew-hask', '“He didn’t ask us for anything either.”'),
+  ],
+  7: [
+    panel('ward-closed'),
+    panel('ward-brothers'),
+    panel('ward-beds', '“How many beds?”', '“On the ship? Two, I think.”', '“We’ll need four.”'),
+  ],
+  8: [
+    panel('room-ward', '“Sister, that’s a freight number.”', '“That’s how they shipped them.”', 'FIELD MEDIC  /  REASSIGNED TO GUNNERY'),
+    panel('crew-hask', '“It was still looking for wounded when we left.”', '“Who gave them the right?”'),
+  ],
+  9: [panel('scene-frigate', '“…keep the weight off it. Next patient, please.”', '“Hask?”', '“That’s Grist. My turn.”')],
+  10: gristReturns,
+  11: [
+    panel('crew-dutch', '“Dutch, you’ve been paid. Why are you still here?”', '“You measured me for a bunk.”'),
+    panel('room-radio', '“Three short flashes. Wait. There they go again.”', '“That’s Juno. She’s using the landing lights.”'),
+  ],
+  12: firstSignal,
+}
+
+// First close the surgery, then make the passenger choice. The next conversation is aboard.
+export function nextFoundingScene(leg: number, care: string, heard: string[], port: string) {
+  const key = 'founders-' + leg
+  if (!heard.includes(key) && foundingScenes[leg]) return { key, beats: foundingScenes[leg] }
+  if (leg === 4 && port === 'tannery' && !heard.includes('founders-workshop'))
+    return { key: 'founders-workshop', beats: [
+      panel('engine-lamp', '“She’s finished.”'),
+      panel('face-munoz', '“Hang on. Where did you get this engine?”'),
+    ] }
+  if (leg === 7 && care && !heard.includes('founders-stitches'))
+    return { key: 'founders-stitches', beats: quietNight }
+}

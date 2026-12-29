@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { statSync } from 'node:fs'
 import { advance, fire, flightTime, newDuel, type Event } from '../src/duel/combat.ts'
-import { shipCues, shipEffects } from '../src/duel/sound.ts'
+import { deckShock, shipCues, shipEffects } from '../src/duel/sound.ts'
 import { effects } from '../src/audio.ts'
 
 function strike(slot: number, enemy = false): Event {
@@ -87,5 +87,39 @@ test('only the last shield cell triggers collapse', () => {
     fire(duel, 0)
     const hit = advance(duel, flightTime + 0.01).find(e => e.type === 'impact')!
     assert.deepEqual(shipCues(hit).map(c => c.name), cells === 4 ? ['shield-hit'] : ['shield-hit', 'shield-drop'])
+  }
+})
+
+test('only severe local hull damage muffles the guns', () => {
+  const hit = strike(2, true)
+  assert.ok(deckShock(hit, 'kestrel'))
+  assert.ok(deckShock({ ...strike(0, true), disabled: true }, 'kestrel'))
+  for (const e of [strike(0, true), strike(2), { ...hit, breach: false }, { ...hit, text: 'Destroyed' },
+    { ...hit, shot: { ...hit.shot, miss: true } }, { ...hit, shot: { ...hit.shot, friend: 0 } }])
+    assert.equal(deckShock(e, 'kestrel'), false)
+  assert.equal(deckShock({ ...hit, type: 'shot' }, 'kestrel'), false)
+  assert.equal(deckShock(hit, 'wing'), false)
+  assert.equal(deckShock(hit, 'distant'), false)
+})
+
+test('carrier wings and dreadnought batteries can be identified at launch', () => {
+  const launch = (formation: Event['shot']['formation'], slot = 0) =>
+    shipCues({ type: 'shot', text: '', shot: { ...strike(slot, true).shot, formation } })
+  const fighters = launch('Fighters'), bombers = launch('Bombers', 2)
+  assert.equal(fighters.length, 3)
+  assert.equal(bombers.length, 2)
+  assert.ok(fighters[1].delay < bombers[1].delay && fighters[0].rate > bombers[0].rate)
+  assert.ok(fighters.every((c,i) => !i || c.pan < fighters[i-1].pan))
+  assert.ok(launch('Port').every(c => c.pan < launch('Starboard')[0].pan))
+  assert.ok(launch('Port').every(c => c.delay >= railDelay))
+})
+
+test('siege and breaker refits have deeper launches with a delayed broadside', () => {
+  for (const slot of [0, 2]) {
+    const fire: Event = { type: 'shot', text: '', shot: strike(slot).shot }
+    const standard = shipCues(fire)
+    const heavy = shipCues({ ...fire, shot: { ...fire.shot, heavy: true } })
+    assert.ok(heavy[0].rate < standard[0].rate)
+    assert.ok(heavy.some(c => c.name === 'hull-broadside' && c.delay > standard[0].delay))
   }
 })

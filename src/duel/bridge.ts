@@ -1,7 +1,8 @@
+import { arrivalTime, installation, prime, quietAt } from './cinema.ts'
 import { counters, readout } from './doctrine.ts'
 import { threat } from './telemetry.ts'
 import { critical, evacuation, list, moved } from './battlefield.ts'
-import { atRest, inertia, splitAt, wreckDuration } from './weight.ts'
+import { atRest, inertia, impactClock, splitAt, wreckDuration } from './weight.ts'
 import './fonts.css'
 import styles from './comic.css?inline'
 import fight from './fight.css?inline'
@@ -50,6 +51,7 @@ type CampaignBridge = {
   plates: Scar[]
   light: boolean
   still: boolean
+  cinematic: boolean
   sound: () => boolean
   play: typeof mixer.ordnance
   name: (index: number) => string
@@ -70,7 +72,16 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
   const overlays = el('overlay')
   const page = backdrop(el('hulls') as HTMLCanvasElement)
   const still = control?.still || matchMedia('(prefers-reduced-motion: reduce)').matches
+  const cinematic = !still && (control?.cinematic ?? true)
+  const clock = impactClock()
   const motion = inertia()
+  const seen = new Set<number>()
+  let entry = -1
+  let rescue = false
+  let cue = 0
+  function combatDelta(seconds: number) {
+    return clock.advance(seconds, b?.paused ?? duel.paused)
+  }
   let shifts = atRest()
   let angles = [0, 0]
   let sockets: (typeof shifts)[] = [[], []]
@@ -99,7 +110,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
   function compose() {
     const lost = game.classList.contains('ending') ? Number(game.dataset.lost) : -1
     const dim = still ? 0 : Math.min(5, Math.floor(finishTime / splitAt * 6)) * 0.08
-    page.draw([duel.us.shields, duel.them.shields], shifts, angles, still ? 0 : duel.time, scars, lost, game.classList.contains('shattered'), dim)
+    page.draw([duel.us.shields, duel.them.shields], shifts, angles, still ? 0 : duel.time, scars, lost, game.classList.contains('shattered'), dim, entry)
   }
   const tracer = (el('tracer') as HTMLCanvasElement).getContext('2d')!
   // Which of your ships you're looking at. Kestrel 9, unless you've swung round to see how a friend's doing.
@@ -521,9 +532,51 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
     mixer.unlock(mixer.shipEffects)
     mixer.play('click', { gain: 0.43 })
   }
+  // Arrival plays under the planning UI. It never takes control away or
+  // spends any simulation time. A new contact gets one entrance per battle.
+  function stopEntry() {
+    if (entry < 0) return
+    cancelAnimationFrame(cue)
+    window.removeEventListener('keydown', stopEntry, true)
+    entry = -1
+    game.classList.remove('arriving')
+    compose()
+    animate()
+  }
+  function enter() {
+    if (!cinematic || seen.has(current) || watching !== kestrel || !duel.paused || duel.started) return
+    seen.add(current)
+    if (installation(b?.enemies[current]?.look ?? look)) return
+    let start = 0
+    game.classList.add('arriving')
+    window.addEventListener('keydown', stopEntry, { once: true, capture: true })
+    if (sound) mixer.play('transit', { gain:0.34, rate:0.85, pan:0.46 })
+    const vents = (el('vents') as HTMLCanvasElement).getContext('2d')!
+    function opening(now: number) {
+      if (disposed) return
+      if (!start) start = now
+      entry = Math.max(0,(now-start)/1000)
+      if (entry >= arrivalTime || !duel.paused || help || closing) return stopEntry()
+      compose()
+      vents.clearRect(0,0,1280,720)
+      for (const side of [0,1]) {
+        const ship = side ? duel.them : duel.us
+        const [x,y] = point(side,'Weapons')
+        if (online(ship,'Weapons')) prime(vents,position(side,x,y),side,entry)
+      }
+      cue = requestAnimationFrame(opening)
+    }
+    entry = 0
+    compose()
+    cue = requestAnimationFrame(opening)
+  }
   function destruction(side: number) {
+    stopEntry()
+    clock.reset()
+    rescue = cinematic && (!side || !installation(b?.enemies[current]?.look ?? look))
+    const [x,y] = point(side,'Reactor')
     game.dataset.wreck = (side ? control?.name(current) ?? foe : ours()) + ' destroyed'
-    blasts?.destroy(side, duel.time)
+    blasts?.destroy(side, duel.time, cinematic ? position(side,x,y) : undefined, rescue)
     const play = control?.play ?? mixer.ordnance
     play({
       type: 'impact',
@@ -548,6 +601,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
       if (e.breach && enemyScars) mark(enemyScars[contact], 1, shot.target, shot.slot)
       return
     }
+    if (cinematic) clock.hit(e)
     const side = shot.enemy ? 0 : 1
     if (!still && !(shot.enemy && !hit && contact !== undefined && contact !== current)) motion.kick(e, duel.time)
     const [x, y] = e.breach ? damage!.aim(side, shot.target) : point(side, shot.target)
@@ -612,7 +666,12 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
     }
     blasts?.draw(c, duel.time + finishTime)
     if (game.classList.contains('ending')) {
-      if (!still) {
+      if (cinematic) {
+        const phase = finishTime < splitAt ? 'Reactor overload' : finishTime < quietAt ? game.dataset.wreck! : rescue ? 'Rescue signals detected' : 'Signal lost'
+        if (game.dataset.phase !== phase) {
+          game.dataset.phase = phase
+          if (finishTime >= quietAt && rescue && sound) mixer.beacon()
+        }
         const approach = Math.min(1, finishTime / splitAt)
         const retreat = Math.min(1, Math.max(0, (finishTime - splitAt) / 2.7))
         const zoom = Math.sin(approach * Math.PI / 2) ** 2 * Math.cos(retreat * Math.PI / 2) ** 2
@@ -640,6 +699,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
   }
   function showPanel(guide: boolean) {
     help = true
+    stopEntry()
     game.classList.remove('running')
     for (const child of game.querySelectorAll<HTMLElement>(':scope > *:not(#overlay)')) child.inert = true
     overlays.hidden = false
@@ -698,6 +758,8 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
       messageUntil = 0
       effects()
       closePanel()
+      seen.clear()
+      enter()
     }
     button('reset').onclick = () => restart(false)
     if (el('refit')) button('refit').onclick = () => restart(true)
@@ -729,6 +791,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
     if (b) timer = window.setTimeout(() => showTip(b), 480)
   }
   game.onpointerdown = () => {
+    stopEntry()
     clearTimeout(timer)
     el('tip').hidden = true
   }
@@ -779,9 +842,10 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
     if (duel.result && !help && !document.hidden) {
       finishTime += Math.max(0, Math.min(0.25, (now - last) / 1000))
       effects()
-      if (finishTime >= (still ? 3.45 : wreckDuration)) showPanel(false)
+      if (finishTime >= (cinematic ? wreckDuration : 3.45)) showPanel(false)
     } else if (!duel.paused && !duel.result && !help) {
-      const events = advance(duel, Math.min(0.25, (now - last) / 1000) * pace)
+      stopEntry()
+      const events = advance(duel, combatDelta(Math.min(0.25, (now - last) / 1000)) * pace)
       for (const e of events) event(e)
       if (duel.result) {
         destruction(duel.result === 'Victory' ? 1 : 0)
@@ -799,6 +863,8 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
     requestAnimationFrame(frame)
   }
   function contact(index: number) {
+    stopEntry()
+    clock.reset()
     motion.reset()
     shifts = atRest()
     current = index
@@ -832,7 +898,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
           hulls.setAttribute('aria-label', 'Kestrel 9 and ' + foe + ' in fixed isometric profile')
         }
         const context = (id: string) => (el(id) as HTMLCanvasElement).getContext('2d')!
-        blasts = explosions(game, mask, scars, still)
+        blasts = explosions(game, mask, scars, !cinematic)
         damage = damageLayer(
           mask,
           context('scars'),
@@ -848,6 +914,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
         dirty = true
         paint()
         animate()
+        enter()
         // Have the other pictures ready, so the view swings round without a wait.
         for (const a of b?.wing ?? []) if (a.foe >= 0 && afloat(a)) {
           const e = b!.enemies[a.foe]
@@ -880,6 +947,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
   if (!control) requestAnimationFrame(frame)
   return {
     root,
+    combatDelta,
     get busy() {
       return !loaded || closing || help
     },
@@ -889,6 +957,8 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
     closePanel,
     destroy() {
       disposed = true
+      cancelAnimationFrame(cue)
+      window.removeEventListener('keydown', stopEntry, true)
       window.removeEventListener('resize', fit)
       clearTimeout(timer)
       host.remove()
@@ -899,6 +969,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
     },
     update(now: number) {
       if (!b || !control || !loaded || help) return
+      if (!b.paused || b.battery!.events.length) stopEntry()
       const events = b.battery!.events.splice(0)
       if (watching === kestrel) for (const e of events) event(e)
       // You can still hear it, and the marks will be there when you look back.
@@ -938,7 +1009,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
         finishTime += Math.max(0, Math.min(0.25, (now - last) / 1000))
         last = now
         effects()
-        if (finishTime >= (still ? 3.45 : wreckDuration)) {
+        if (finishTime >= (cinematic ? wreckDuration : 3.45)) {
           if (watching === kestrel && outcome(b)) {
             control.complete()
             return

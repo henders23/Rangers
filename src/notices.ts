@@ -70,6 +70,7 @@ export function shipNotice(b: Battle, id: string, said: Set<string>, aboard: (wh
     [b.event.startsWith('Heavy salvo went wide'), ['wide', Sira, 'Missed. You’re welcome.']],
     [!b.flee && b.event.endsWith('working again.'), ['mended', founding ? Sira : Juno, 'They’ve fixed it. Break it again.']],
   ], said)
+  if (line && b.firstFlight && line[1] === munoz) line[1] = Brack
   if (line && typeof line[1] === 'number' && !aboard(line[1])) {
     line[1] = line[1] === Ax4 && aboard(Sira) ? Sira : Brack
   }

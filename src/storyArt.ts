@@ -45,7 +45,7 @@ export const storyArt: Record<string, string> = {
   'rusk2': 'Rusk holds the radio to his mouth in a lifepod packed shoulder to shoulder.',
   'aground': 'Munoz climbs through the wreckage carrying a battered kettle.',
   'every-call': 'Faces and hands press out of the black glass towards Juno.',
-  'cable': 'Munoz looks back with a heavy cable over her shoulder.',
+  'cable': 'Munoz looks back with a heavy cable over his shoulder.',
   'carried-out': 'Strangers rush a stretcher through falling glass, one hand clutching the coat over the passenger’s face.',
   'graves': 'Sira hauls the controls over as Hask watches a frozen glove hit the window.',
   'radio': 'Brack’s hand stops just short of the glowing switch while Hask watches.',

@@ -5,7 +5,14 @@ import { cuts, drawn, focus, note, pane, say, scene, wire, type Beat } from './p
 // Some of them change with what you chose, so those are functions.
 // Mission 4, on the way in.
 export const halfway: Beat[] = [
-  { picture: 'halfway', caption: ['Halfway.', 'Nobody’s flag and everybody’s prices.', 'It’s the nearest thing we’ve got to a home.'] },
+  { picture: 'halfway', caption: ['Halfway.', 'Nobody’s flag and everybody’s prices.'] },
+  { illustration: 'halfway-tab', cast: ['Nell', 0], lines: [
+    [0, 'I’ve come to settle up.'], ['Nell', 'Oh, sit down. You can pay me next time.'],
+  ] },
+  { illustration: 'kit-engine', cast: ['Kit', 'Munoz'], lines: [
+    ['Kit', 'You said if I could get this running you’d take me on.'],
+    ['Munoz', 'I said if you could get it running in a tug.'], ['Kit', 'You never said that.'],
+  ] },
   scene('bake', 'Dovi holds out a burnt cake. Moth is already eating it. Sira covers her eyes.',
     say(480, 45, 560, 'For the crew! I baked it myself!', [425, 362]),
     say(1130, 60, 420, 'Don’t eat the cake.', [1346, 208]),
@@ -147,6 +154,7 @@ export const cost: Beat[] = [
       say(1100, 730, 452, 'That’s Halfway’s beacon. Why’s he showing us Halfway?', [1165, 378])),
   ]),
   { picture: 'halfway-gone', caption: [] },
+  { picture: 'tin-kestrel', caption: [] },
   focus('50% 30%', scene('faces', sceneAlt('faces'),
     wire(60, 63, 420, 'There. I did ask you to stop.'))),
   { picture: 'cake', caption: [] },

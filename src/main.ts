@@ -185,7 +185,7 @@ import { gauge, missionAt, worlds } from './starmap.ts'
 import { arriveNow, carryOn, depart, fitPart, goal, isHere, jobPlace, mend, pay, putIn, refuel, slip, stayPut, tow, wear, workAt, type Flight } from './voyage.ts'
 import { stops, strike } from './stops.ts'
 import { briefs, ringing, takeCall } from './briefs.ts'
-import { yardIntro, yardLaunch, emberley, carried, quietNight, gristReturns, firstSignal } from './yardIntro.ts'
+import { nextFoundingScene, yardIntro, yardLaunch, launchSeconds, emberley, carried, quietNight, gristReturns, firstSignal } from './yardIntro.ts'
 import { newFounding, foundingPage, launch as launchFounding, settleFounding, dockOrder } from './founding.ts'
 import { berthOffer, resolveBerth, company, expiring, jobs, ambush, assign, canGo, comeHome, decide as settleBox, decks, fight, jobById, land, mood, newTale, party, pickTeam, plans as councilPlans, read as readComic, sail, sideJob, signOn, swap, taleKey, unread } from './tale.ts'
 import { talkers } from './mess.ts'
@@ -893,7 +893,8 @@ function playComic(beats: Beat[], done: () => void, last = 'Carry on') {
   warm(beats.flatMap((b, i) => 'panels' in b ? b.panels.map((p) => p.art) : 'caption' in b ? b.picture ? [b.picture] : [] : b.illustration ? [b.illustration] : cast[i].filter((name) => name !== undefined)))
   if (g.tale) warm(coming(g))
   // Long enough on each beat to read what's said.
-  reel = beats.map((b) => {
+  reel = beats.map((b, i) => {
+    if (beats === yardLaunch && launchSeconds[i]) return { seconds: launchSeconds[i] }
     const text = wordsOf(b).join(' ')
     return { seconds: 3 + text.length / 12 }
   })
@@ -926,6 +927,10 @@ let reading = false
 let reel: { seconds: number }[] = []
 function showChapter() {
   chapterTime = 0
+  if (comic?.beats === yardLaunch && !reading) {
+    if (chapter === 0) audio.play('hull-ignition', { gain: 0.65, rate: 0.78 })
+    if (chapter === 1) audio.play('transit', { gain: 0.45, rate: 1.15 })
+  }
   render()
 }
 function advanceOpening() {
@@ -991,7 +996,8 @@ function render() {
 }
 // The crew’s own song belongs to the title and the ending. The opening's about a war, so it gets the tense one.
 // Comics in between keep whatever the ship was playing, so the story doesn’t stop for them.
-function tune(): audio.Track {
+function tune(): audio.Track | '' {
+  if (comic?.beats === yardLaunch) return chapter < 3 ? '' : 'bridge'
   if (stage === 'prologue') return 'reckoning'
   if (comic && (comic.done === begin || !g.tale)) return 'reckoning'
   if (stage && !comic) return 'title'
@@ -1004,6 +1010,9 @@ function tune(): audio.Track {
 }
 function redraw() {
   if (film) return
+  const f = g.tale?.founding
+  document.body.classList.toggle('grounded', stage === 'title' || comic?.beats === yardIntro ||
+    (!!f && (f.leg === undefined ? !f.stage : f.leg < 2)))
   document.body.classList.toggle('coyotes', (!!g.tale || !!tutor) && !stage)
   if(consoleView && (!battle || tactical || stage)){
     consoleView.destroy()
@@ -1041,19 +1050,26 @@ function redraw() {
         readComic(t, key)
         save()
         render()
+        if (key === 'founders-2' && !prefs.still) ui.querySelector('.localSky')?.classList.add('departure')
       }
-      if (!failed && job === 1 && !t.heard.includes('yard-launch'))
-        return playComic(yardLaunch, () => finishScene('yard-launch'), 'Review Running on Fumes')
-      if (job === 2 && !g.tale.founding.dock && !t.heard.includes('yard-dock'))
-        return playComic(emberley, () => finishScene('yard-dock'), 'Get Brack Back')
-      if (job === 2 && g.tale.founding.dock && !t.heard.includes('yard-carried'))
-        return playComic(carried, () => finishScene('yard-carried'), 'Review The Surgeon')
-      if (job === 3 && g.tale.founding.care && !t.heard.includes('yard-quiet'))
-        return playComic(quietNight, () => finishScene('yard-quiet'), 'Review Spare Parts')
-      if (!failed && job === 4 && !t.heard.includes('yard-grist'))
-        return playComic(gristReturns, () => finishScene('yard-grist'), 'Choose a contract')
-      if (job === 5 && !t.heard.includes('yard-juno'))
-        return playComic(firstSignal, () => finishScene('yard-juno'), 'Review the rescue')
+      const { leg, care } = g.tale.founding
+      if (leg !== undefined) {
+        const scene = nextFoundingScene(leg, care, t.heard, t.at)
+        if (scene) return playComic(scene.beats, () => finishScene(scene.key), leg === 1 ? 'Prepare to launch' : leg === 2 ? 'Open galactic map' : 'Continue')
+      } else {
+        if (!failed && job === 1 && !t.heard.includes('yard-launch'))
+          return playComic(yardLaunch, () => finishScene('yard-launch'), 'Review Running on Fumes')
+        if (job === 2 && !g.tale.founding.dock && !t.heard.includes('yard-dock'))
+          return playComic(emberley, () => finishScene('yard-dock'), 'Get Brack Back')
+        if (job === 2 && g.tale.founding.dock && !t.heard.includes('yard-carried'))
+          return playComic(carried, () => finishScene('yard-carried'), 'Review The Surgeon')
+        if (job === 3 && g.tale.founding.care && !t.heard.includes('yard-quiet'))
+          return playComic(quietNight, () => finishScene('yard-quiet'), 'Review Spare Parts')
+        if (!failed && job === 4 && !t.heard.includes('yard-grist'))
+          return playComic(gristReturns, () => finishScene('yard-grist'), 'Choose a contract')
+        if (job === 5 && !t.heard.includes('yard-juno'))
+          return playComic(firstSignal, () => finishScene('yard-juno'), 'Review the rescue')
+      }
       if (job === 6 && !t.heard.includes('yard-moth'))
         return playPrologue(() => playComic(mothAboard, () => finishScene('yard-moth'), 'Read the offer'))
       view.bridge()
@@ -1381,6 +1397,7 @@ function renderBattle(b: Battle) {
       plates: tutor ? [] : g.plates,
       light: prefs.light,
       still: prefs.still,
+      cinematic: prefs.cinema && !tutor,
       command: (id) => {
         audio.unlock()
         command(id)
@@ -2889,7 +2906,10 @@ function command(id: string) {
   if (g.tale && !stage && !battle && !tactical) {
     if (g.tale.founding && !shared.includes(cmd)) {
       if (['t-open', 't-job', 't-lock', 't-shut'].includes(cmd)) return void orderAboard(id)
-      if (cmd === 'fit') dockOrder(g, arg)
+      if (cmd === 'fit') {
+        dockOrder(g, arg)
+        if (arg.startsWith('fly-')) place = ashore()
+      }
       else if (cmd === 'found') {
         const job = launchFounding(g, i)
         if (!job) return
@@ -3318,7 +3338,7 @@ let last = performance.now()
 // What you'd hear if everybody shut up for a minute.
 function surroundings(): BedName | '' {
   // The film and the opening comic have the music to themselves.
-  if (stage === 'prologue' || comic?.beats === mothAboard) return ''
+  if (stage === 'prologue' || comic?.beats === yardLaunch || comic?.beats === mothAboard) return ''
   if (comic) {
     const beat = comic.beats[chapter]
     return comicBed('caption' in beat ? beat.picture : 'panels' in beat ? beat.panels[beat.shown].art : beat.illustration)
@@ -3374,7 +3394,8 @@ function frame(now: number) {
     if (stage === 'prologue') {
       playPrologueFrame(now, dt)
     } else if (stage === 'intro') {
-      if (!reading) chapterTime += dt / 1000
+      const shot = comic?.beats === yardLaunch && ui.querySelector<HTMLImageElement>('.frame img')
+      if (!reading && (!shot || (shot.complete && !document.hidden))) chapterTime += dt / 1000
       const length = reel[chapter]?.seconds ?? 1
       // The last page waits for you.
       if (chapterTime >= length && chapter < reel.length - 1) advanceOpening()
@@ -3389,7 +3410,7 @@ function frame(now: number) {
     const shields = b.shield, lock = locking(b),
       broken = b.deck.damage.filter((d) => d.kind).length
     if (!consoleView.busy && !squadron && !withdrawing && !outcome(b))
-      step(b, Math.min(0.35, (now - last) / 1000) * pace, tutor ? evenOdds : Math.random)
+      step(b, consoleView.combatDelta(Math.min(0.35, (now - last) / 1000)) * pace, tutor ? evenOdds : Math.random)
     projectBattery(b)
     if (!shields && b.shield) audio.play('shield', { gain: 0.42 })
     if (locking(b) >= 0 && locking(b) !== lock && b.enemies[locking(b)].to === 'p') audio.play('alert', { gain: 0.55 })

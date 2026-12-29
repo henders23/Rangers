@@ -32,7 +32,7 @@ export const stops: Record<string, Stop> = {
     picture: 'plate-weld',
     text: 'Four welders are sitting on their tool boxes in the waiting room at @. Their lift went without them on Tuesday. They’ve been looking at your hull since you came into view, and one of them’s had to turn round.',
     when: (g) => g.hull <= maxHull(g) - 20,
-    deals: [{ label: 'Give them a lift', fuel: -1, hull: 40, after: 'They did it on the way. Munoz checked every seam and didn’t find anything, which annoyed her.' }],
+    deals: [{ label: 'Give them a lift', fuel: -1, hull: 40, after: 'They did it on the way. Munoz checked every seam and didn’t find anything, which annoyed him.' }],
   },
   pilot: {
     title: 'The other direction',

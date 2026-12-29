@@ -76,9 +76,10 @@ const tardy: Record<string, Beat> = {
     [Vohn, 'Too long. They will come anyway. They will be angry.'],
   ] },
 }
-export const muster = (late: string): Beat[] => [
+export const muster = (late: string, civilians: Beat[] = []): Beat[] => [
   { picture: 'queue', caption: ['Three navies.', 'Last time they were here, they were killing each other.', 'This morning, there’s a queue.'] },
   tardy[late],
+  ...civilians,
   { illustration: 'speech', cast: [caretaker, Brack], lines: [
     [caretaker, 'Look at them all. I do hope nobody’s going to make a speech.'],
     [Brack, 'Kestrel 9 to everybody. Try not to hit each other.'],
@@ -175,7 +176,7 @@ export const ending = (t: Pick<Tale, 'heart' | 'lost' | 'pods'> & Partial<Pick<T
       ] }
       : { illustration: witness === Moth ? 'shelost' : 'secondsun', cast: [witness, munoz], lines: [
         [witness, 'So that’s it? She’s gone?'],
-        [munoz, 'Remember the cutting torches at dawn?'],
+        [munoz, 'They were due to cut her up at dawn.'],
         [witness, 'So she was late.'],
       ] },
     { illustration: 'they-just-stopped', cast: [wray, Brack], lines: [

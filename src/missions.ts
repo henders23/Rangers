@@ -1,3 +1,4 @@
+import { civilianScreen } from './responders.ts'
 import { sceneAlt } from './sceneArt.ts'
 import type { Mission } from './campaign.ts'
 import type { Line, Scene } from './mess.ts'
@@ -63,10 +64,31 @@ export const chapters: Record<number, Chapter> = {
 }
 export const last = 12
 
+// Keep private conversations out of the reel if a speaker is in captivity.
+const offDuty = (beats: Beat[]) => (t: Tale) => beats.filter(b =>
+  !('cast' in b) || b.cast.every(id => typeof id !== 'number' || (!t.lost.includes(id) && t.watch?.prisoner !== id)))
+
 export const comics: Record<string, { mission: number; step: string; button: string; beats: Beat[] | ((t: Tale) => Beat[]) }> = {
+  closingTime: {
+    mission: 1, step: 'home', button: 'Back to the ship',
+    beats: offDuty([
+      { illustration: 'halfway-tab', cast: ['Nell, Halfway bar', 0], lines: [
+        ['Nell, Halfway bar', 'Kit made me a little Kestrel. Look.'],
+        [0, 'Put it on my tab, Nell.'],
+        ['Nell, Halfway bar', 'It’s hanging over the bar till you pay it.'],
+      ] },
+      { illustration: 'range-lesson', cast: [1, 10], lines: [
+        [1, 'Aim for the shoulder.'], [10, 'That what you did with me?'], [1, 'I was aiming for the rifle.'],
+      ] },
+    ]),
+  },
   redline: {
     mission: 2, step: 'table', button: 'Call the council',
     beats: [
+      { illustration: 'hot-galley', cast: [9, 4], lines: [
+        [9, 'That freighter’s asking us not to leave.'], [4, 'Put them through.'],
+        [9, 'That’s my voice, Sira.'],
+      ] },
       ...drawn([
         focus('82% 50%', pane('debris', 'Half a frigate drifts in a field of wreckage. One red light blinks on it.', cuts.bigLeft[0],
           note(38, 41, 180, 'Redline-9.'),
@@ -148,6 +170,29 @@ export const comics: Record<string, { mission: number; step: string; button: str
         say(640, 400, 400, 'I can see what it’s in front of.', [560, 515])),
     ],
   },
+  offWatch: {
+    mission: 3, step: 'home', button: 'Back to the ship',
+    beats: offDuty([
+      { picture: 'home-repairs', caption: [] },
+      { illustration: 'pulse-check', cast: [3, 'Munoz'], lines: [
+        ['Munoz', 'Grist, what are you doing?'],
+        [3, 'You said something in here was skipping a beat.'], ['Munoz', 'I meant the pump.'],
+      ] },
+      { picture: 'black-rim', caption: [] },
+    ]),
+  },
+  mending: {
+    mission: 5, step: 'home', button: 'Back to the ship',
+    beats: offDuty([
+      { illustration: 'mended-sleeve', cast: [6, 10], lines: [
+        [10, 'You’ve sewn my sleeve to my shirt.'], [6, 'Then you’ll bring both back.'],
+      ] },
+      { illustration: 'traffic-joke', cast: [4, 9], lines: [
+        [4, 'Do your Halfway traffic voice.'], [9, 'Kestrel 9, you are cleared to land. Once.'],
+        [4, 'That’s Nell.'],
+      ] },
+    ]),
+  },
   // Act 2. The panels and the words are in act2.ts.
   halfway: { mission: 4, step: 'table', button: 'Call the council', beats: [...act2.halfway, ...act2.lockdown] },
   signed: { mission: 4, step: 'offer', button: 'Tell them something', beats: act2.signed },
@@ -170,7 +215,7 @@ export const comics: Record<string, { mission: number; step: string; button: str
   dampening: { mission: 10, step: 'table', button: 'Call the council', beats: act4.dampening },
   relay: { mission: 10, step: 'breach', button: 'Down to the moonlet', beats: act4.relay },
   quiet: { mission: 10, step: 'home', button: 'To the mess', beats: act4.quietNight },
-  muster: { mission: 11, step: 'table', button: 'Call the council', beats: (t) => act4.muster(t.late || 'humans') },
+  muster: { mission: 11, step: 'table', button: 'Call the council', beats: (t) => act4.muster(t.late || 'humans', civilianScreen(t)) },
   pods: { mission: 11, step: 'offer', button: 'Decide', beats: act4.pods },
   aground: { mission: 11, step: 'home', button: 'To the mess', beats: act4.aground },
   inside: { mission: 12, step: 'table', button: 'Call the council', beats: act4.inside },
@@ -337,11 +382,11 @@ export const moreJobs: Record<string, Job> = {
   },
   'tale-kit': {
     ...base, id: 'tale-kit', title: 'His Last Patient', location: 'Aid post, abandoned', reward: 200, who: Teller, kind: 'Teller asks', art: 'scene-rescue', personal: true,
-    gist: 'Fetch a cold box from her brother’s aid post.',
+    gist: 'Fetch a cold box from his brother’s aid post.',
     ask: 'My brother put his last patient in a cold box, and never got back to it.',
     briefing: 'Carry the box back to the green airlock.',
-    minds: [Dutch, 'That’s six years in a box, love.'], gain: 'Teller’s story, and her brother’s kit.',
-    report: 'The box was still cold. She sat up with it all night.',
+    minds: [Dutch, 'That’s six years in a box, love.'], gain: 'Teller’s story, and his brother’s kit.',
+    report: 'The box was still cold. He sat up with it all night.',
     thanks: 'He’s alive. He asked for my brother by name. So I opened the kit.',
   },
 }

@@ -1,3 +1,5 @@
+import { beacons, meltdown } from './cinema.ts'
+import type { Shift } from './weight.ts'
 import { splitAt, wreckDuration } from './weight.ts'
 import { cloud, glow, noiseSource, sprite } from './damage.ts'
 import { centers } from './models.ts'
@@ -181,17 +183,17 @@ export function explosions(game: HTMLElement, mask:HTMLCanvasElement, scars:HTML
   reduced=systemReduced) {
   const hulls = game.querySelector<HTMLElement>('#hulls')!
   let bursts:Burst[]=[]
-  let finale: {side:number; start:number; pieces:ReturnType<typeof splitHull>} | undefined
+  let finale: {side:number; start:number; reactor?:Shift; rescue:boolean; pieces:ReturnType<typeof splitHull>} | undefined
   return {
     get active(){return !!bursts.length},
     disable(x:number,y:number,time:number,ion:boolean){
       bursts.push({x,y,start:time,size:84,kind:ion?'ion':'fire'})
     },
-    destroy(side:number,time:number){
+    destroy(side:number,time:number,reactor?:Shift,rescue=false){
       game.classList.add('ending')
       game.dataset.lost=String(side)
       const [x,y]=centers[side]
-      finale={side,start:time,pieces:reduced?()=>{}:splitHull(side,mask,scars)}
+      finale={side,start:time,reactor,rescue,pieces:reduced?()=>{}:splitHull(side,mask,scars)}
       for(const [delay,along,r] of [
         [0,-174,54],[0.27,-121,38],[0.56,-75,78],[0.81,-31,49],
         [1.12,95,82],[1.37,147,66],[1.53,210,78],[splitAt,0,234],
@@ -218,6 +220,11 @@ export function explosions(game: HTMLElement, mask:HTMLCanvasElement, scars:HTML
       for(const b of bursts) {
         blast(c,b,time,reduced)
       }
+      if(finale?.reactor && !reduced){
+        const age = time-finale.start
+        meltdown(c,finale.reactor,age)
+        if(finale.rescue) beacons(c,finale.side,age)
+      }
       bursts=bursts.filter(b=>time-b.start<(b.kind==='core'?2.45:1.24))
       c.restore()
     },
@@ -226,6 +233,7 @@ export function explosions(game: HTMLElement, mask:HTMLCanvasElement, scars:HTML
       game.classList.remove('ending','shattered')
       hulls.style.translate=''
       game.style.removeProperty('--zoom')
+      delete game.dataset.phase
       delete game.dataset.wreck
       delete game.dataset.lost
     },

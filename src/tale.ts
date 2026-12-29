@@ -1,3 +1,4 @@
+import { screenDelay } from './responders.ts'
 import { validStop } from './stops.ts'
 import { scratch } from './shelf.ts'
 import { sharedVictory } from './crewStories.ts'
@@ -39,6 +40,7 @@ export type Pods = '' | 'covered' | 'pushed'
 export type Heart = '' | 'ship' | 'line'
 export type News = { job: string; won: boolean; pay: number; wages: number; prisoners: number; hull: number; hurt: number[] }
 export type Founding = {
+  leg?: number // Absent on original seven-job saves.
   stage: number
   scrap: number
   care: '' | 'patients' | 'cargo'
@@ -127,13 +129,14 @@ export function boarders(t: Progress) {
 export function company(t: Tale) {
   const stage = t.founding?.stage ?? 6
   const ids = new Set(signed(t))
-  if (stage >= 1) ids.add(Sira)
-  if (stage >= 5) ids.add(Juno)
+  if (stage >= 1 && t.founding?.leg !== 1) ids.add(Sira)
+  if (stage >= 5 && t.founding?.leg !== 11) ids.add(Juno)
   if (t.box || t.mission > 1) ids.add(5)
   if (t.pact === 'lent') ids.add(Grist)
   return [...ids].sort((a, b) => a - b)
 }
-export const complementOf = (t: Tale) => company(t).length + (t.founding?.stage === 0 ? 0 : 1) - t.lost.length
+export const hasEngineer = (t: Tale) => t.founding?.leg === undefined ? t.founding?.stage !== 0 : t.founding.leg >= 5
+export const complementOf = (t: Tale) => company(t).length + Number(hasEngineer(t)) - t.lost.length
 
 const volunteers = [7, 8, 11] // Ossa, Psalm and Mule can be lost without breaking a later story scene.
 // Leave the recruit ashore until the captain pays for a berth. Old saves
@@ -231,6 +234,8 @@ export function upgradeTale(t: Tale) {
 export function validTale(t: Tale) {
   const f = t?.founding
   if (f !== undefined && (!f || t.mission !== 1 || t.step !== 'table' ||
+    (f.leg !== undefined && (!count(f.leg) || [0,1,1,2,2,2,2,3,3,3,4,5,5,6][f.leg] !== f.stage ||
+      !!f.dock !== (f.leg >= 4) || (f.leg > 7 && !f.care))) ||
     !count(f.stage) || f.stage > 6 || !count(f.scrap) || typeof f.failed !== 'boolean' || !['undefined', 'boolean'].includes(typeof f.dock) ||
     !['', 'patients', 'cargo'].includes(f.care) || (f.stage < 3 && f.care !== '') || (f.stage > 3 && !f.care) ||
     !['', 'escort', 'charges', 'depot'].includes(f.contract) || (!!f.contract !== (f.stage >= 5)))) return false
@@ -548,7 +553,8 @@ export function fight(g: Campaign, id: string): Battle {
       b.enemies[0].hp = Math.round((b.enemies[0].hp * 2) / 3)
       b.shield = Math.max(0, b.shield - 1)
     }
-    if (plan === 'sums') for (const e of b.enemies) e.load = e.timer += 5
+    const delay = screenDelay(g.tale!) + (plan === 'sums' ? 5 : 0)
+    if (delay) for (const e of b.enemies) e.load = e.timer += delay
   }
   if (id === 'tale-field') {
     if (plan === 'greet') for (const e of b.enemies) e.load = e.timer += 5

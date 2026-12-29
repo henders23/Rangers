@@ -288,7 +288,7 @@ export const talks: Record<number, Gap> = {
           { say: 'What did it put down for you?', back: [[Teller, '“Carries everyone else’s dead.” Cheeky bloody toaster.']] },
         ],
       } : {
-        lines: [[Teller, 'I had a wrench in my coat if you’d signed Grist over.'], [Hask, 'I was backing her play, Captain.'], [Teller, 'Nobody gets traded off this ship like spare parts.']],
+        lines: [[Teller, 'I had a wrench in my coat if you’d signed Grist over.'], [Hask, 'I was backing his play, Captain.'], [Teller, 'Nobody gets traded off this ship like spare parts.']],
         replies: [
           { say: 'Fair. I’d expect the same if it were me.', back: [[Teller, 'Good. Keep it that way.']] },
           { say: 'Grist was ready to go.', back: [[Teller, 'That’s what scared me. It still thinks it’s property.']] },
