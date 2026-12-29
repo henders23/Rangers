@@ -1,3 +1,5 @@
+import { shot } from './cinematics.ts'
+import type { Tale } from './tale.ts'
 import { sceneAlt } from './sceneArt.ts'
 import { cuts, drawn, focus, pane, say, scene, wire, type Beat } from './pages.ts'
 
@@ -138,6 +140,27 @@ export const drift = (pact: 'shared' | 'lent'): Beat[] => [
     [Hask, 'They’re not ignoring you, War-Chief. Something else has the channel.'],
   ] },
 ]
+
+// The old regiment offers a way back before the drum tests his obedience.
+export function thirdRecon(t: Tale): Beat[] {
+  let reply = '“I fired on families at Palisade. You can’t pin that over it.”'
+  if (t.heard.includes('crew.tale-vow.0')) {
+    reply = t.heard.includes('crew.tale-vow.read')
+      ? '“We’re still writing down the names of the people we shot.”'
+      : '“I just put my name on the record. Leave it there.”'
+  } else if (t.heard.includes('crew.tale-vow.1')) {
+    reply = t.heard.includes('crew.tale-vow.read')
+      ? '“A family at Palisade put their daughter’s name where that badge goes.”'
+      : '“The families at Palisade get to speak first. I’ll wait.”'
+  }
+  return [
+    shot('hask-salute', { seconds: 3.4, score: '', cue: ['step-heavy', 0.25, 0.85] }, '“Third Recon. Officer on deck.”'),
+    shot('hask-rank', { seconds: 7, score: '' }, '“Hask, why’s he saluting you?”', '“He was my corporal.”', '“He outranks you.”', '“He does now.”'),
+    shot('hask-pin', { seconds: 5, score: '' }, '“The elders will tear up the warrant. Take the Third home, sir.”'),
+    shot('hask-pin', { seconds: 5, score: '' }, reply),
+    shot('hask-ramp', { seconds: 5, score: '', cue: ['step', 0.22, 0.9] }, '“What shall I tell them, sir?”', '“I’ll come home. I’ll stand at the hearing.”'),
+  ]
+}
 
 // The door of the War-Hall.
 export const warhall: Beat[] = [

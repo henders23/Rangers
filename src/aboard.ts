@@ -1,3 +1,4 @@
+import { raiderHail } from './standing.ts'
 import { asked, briefPage, briefs, picturesOf, ringing } from './briefs.ts'
 import { maxHull, type Campaign } from './campaign.ts'
 import { ransom } from './conduct.ts'
@@ -131,8 +132,9 @@ export function aboard(g: Campaign, at: Place, { btn, art }: Tools) {
   // Somebody on the lane, and three ways of dealing with them.
   function trouble() {
     const way = (how: string, label: string, text: string, off = false) => `<article class="sheeted choice"><p>${text}</p>${btn('t-meet:' + how, label, 'go', off)}</article>`
-    return page('offer', shot(image('bothsides'), head('Raiders on the lane'), 'big') + frame([Sira, t.mission < 4 ? 'There’s one of them, Captain. He says it’s a toll.' : 'Two of them, Captain. They say it’s a toll.']) +
-      `<div class="ideas n3">${way('fight', 'Fight them', 'A ship fight. Keep what they’ve got.')}${way('pay', 'Pay · ' + cr(toll), 'They wave you through.', g.credits < toll)}${way('run', 'Run for it', canRun(t) ? 'One more fuel, and 15 off the hull.' : 'There’s no fuel to run on.', !canRun(t))}</div>`)
+    const hail = raiderHail(t)
+    return page('offer', shot(image('bothsides'), head('Raiders on the lane'), 'big') + frame(hail ? ['Raider captain', hail] : [Sira, t.mission < 4 ? 'There’s one of them, Captain. He says it’s a toll.' : 'Two of them, Captain. They say it’s a toll.']) +
+      `<div class="ideas n3">${way('fight', 'Fight them', 'A ship fight. Keep what they’ve got.')}${hail ? way('pass', 'Fly on', 'They’ve waived the toll this once.') : way('pay', 'Pay · ' + cr(toll), 'They wave you through.', g.credits < toll)}${way('run', 'Run for it', canRun(t) ? 'One more fuel, and 15 off the hull.' : 'There’s no fuel to run on.', !canRun(t))}</div>`)
   }
 
   // Somebody on the way who isn't raiders.

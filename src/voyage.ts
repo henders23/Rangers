@@ -1,3 +1,4 @@
+import { raiderHail } from './standing.ts'
 import { maxHull, restoreHull, upgrades, type Campaign, type Upgrade } from './campaign.ts'
 import { equip, equipment, kit } from './roster.ts'
 import { courier } from './crane.ts'
@@ -215,7 +216,10 @@ export const canRun = (t: Tale) => !!t.trip && !t.stop && t.fuel > t.trip.length
 export function slip(g: Campaign, how: string) {
   const t = g.tale!
   if (!t.trip || t.stop || t.news) return false
-  if (how === 'pay' && g.credits >= toll) g.credits -= toll
+  if (how === 'pass' && raiderHail(t)) {
+    t.heard.push('lane.grace')
+    g.log.unshift('A raider recognised the Coyotes and waved us through without a toll.')
+  } else if (how === 'pay' && g.credits >= toll) g.credits -= toll
   else if (how === 'run' && canRun(t)) {
     t.fuel--
     g.hull = Math.max(1, g.hull - 15)

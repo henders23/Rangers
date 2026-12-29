@@ -1,3 +1,5 @@
+import { shot } from './cinematics.ts'
+import { wordOnTheLanes } from './standing.ts'
 import { civilianScreen } from './responders.ts'
 import { sceneAlt } from './sceneArt.ts'
 import type { Mission } from './campaign.ts'
@@ -73,9 +75,10 @@ export const comics: Record<string, { mission: number; step: string; button: str
     mission: 1, step: 'home', button: 'Back to the ship',
     beats: offDuty([
       { illustration: 'halfway-tab', cast: ['Nell, Halfway bar', 0], lines: [
-        ['Nell, Halfway bar', 'Kit made me a little Kestrel. Look.'],
-        [0, 'Put it on my tab, Nell.'],
-        ['Nell, Halfway bar', 'It’s hanging over the bar till you pay it.'],
+        ['Nell, Halfway bar', 'Kit made a little Kestrel. It’s hanging over the bar.'],
+        [0, 'Put it on the Coyotes’ tab, Nell.'],
+        ['Nell, Halfway bar', 'The who?'],
+        [0, 'Mine, then.'],
       ] },
       { illustration: 'range-lesson', cast: [1, 10], lines: [
         [1, 'Aim for the shoulder.'], [10, 'That what you did with me?'], [1, 'I was aiming for the rifle.'],
@@ -139,20 +142,16 @@ export const comics: Record<string, { mission: number; step: string; button: str
   forty: {
     mission: 3, step: 'table', button: 'Call the council',
     beats: [
-      { picture: 'outposts', caption: ['Three outposts. One Directorate, one Krell, one Synth.', 'Nobody’s home at any of them.'] },
-      scene('canteen', 'Moth holds a frozen teacup in a canteen laid for dinner. Hask watches the dark.',
-        say(420, 60, 480, 'They’d just poured the tea.', [400, 290])),
-      { picture: 'post40', caption: ['Listening Post 40.'] },
-      ...drawn([
-        pane('radio', sceneAlt('radio'), cuts.bigRight[0],
-          say(360, 48, 245, 'You know this place.', [211, 205])),
-        pane('picket', 'Eleven years ago. A gloved hand switches off the radio. Young Brack looks up at the officer.', cuts.bigRight[1],
-          note(34, 750, 440, 'I was on a picket ship, eleven years back. They called us for help.'),
-          note(270, 826, 350, 'We were told to leave it.')),
-        pane('underice', 'Hask, very close. Brack behind, looking down, with a red light in his eye.', cuts.bigRight[2],
-          say(693, 793, 230, 'Told by whom?', [826, 706]),
-          say(1163, 47, 390, 'There wasn’t a name on it.', [1275, 168])),
-      ]),
+      shot('outposts', { seconds: 4, score: '' }, 'Three outposts. One Directorate, one Krell, one Synth.', 'Nobody home.'),
+      shot('post40', { seconds: 3, score: '', overlay: 'dust' }, 'Listening Post 40'),
+      shot('forty-lights', { seconds: 3.6, score: '', cue: ['radio', 0.22, 0.88] }, '“They’ve put the lights on for us.”'),
+      shot('forty-chair', { seconds: 3, score: '', cue: ['step', 0.28, 0.8] }),
+      shot('forty-cup', { seconds: 5.5, score: '', overlay: 'signal' }, 'Last outgoing call  ·  11 years ago', '“Picket Three, we’ve got a little girl here. She’s…”'),
+      shot('radio', { seconds: 4.5, score: '' }, '“Six on Tuesday.”', '“Brack, how did you know that?”'),
+      shot('picket', { seconds: 5, score: '', overlay: 'signal', cue: ['radio', 0.3, 1] }, 'Eleven years earlier  ·  Picket Three', '“…six on Tuesday. Can you hear me?”'),
+      shot('forty-switch', { seconds: 4.3, score: '', overlay: 'cut', cue: ['click', 0.4, 0.8] }, '“Orders, Brack. Switch it off.”'),
+      shot('forty-chair', { seconds: 2.4, score: '', overlay: 'dark' }),
+      shot('underice', { seconds: 4, score: '' }, '“Whose orders?”', '“There wasn’t a name on it.”'),
     ],
   },
   tape: {
@@ -194,7 +193,7 @@ export const comics: Record<string, { mission: number; step: string; button: str
     ]),
   },
   // Act 2. The panels and the words are in act2.ts.
-  halfway: { mission: 4, step: 'table', button: 'Call the council', beats: [...act2.halfway, ...act2.lockdown] },
+  halfway: { mission: 4, step: 'table', button: 'Call the council', beats: t => [...act2.firstDock(wordOnTheLanes(t)?.source), ...act2.halfway, ...act2.lockdown] },
   signed: { mission: 4, step: 'offer', button: 'Tell them something', beats: act2.signed },
   convoy: { mission: 5, step: 'table', button: 'Call the council', beats: (t) => act2.convoy(t.truth || 'truth') },
   ledger: { mission: 5, step: 'offer', button: 'Decide', beats: act2.ledger },
@@ -205,11 +204,19 @@ export const comics: Record<string, { mission: number; step: string; button: str
   forge: { mission: 7, step: 'table', button: 'Call the council', beats: act3.forge },
   furnace: { mission: 7, step: 'breach', button: 'Down to the furnace', beats: act3.furnace },
   price: { mission: 7, step: 'offer', button: 'Decide', beats: act3.price },
-  ringcity: { mission: 8, step: 'table', button: 'Call the council', beats: act3.ringcity },
+  ringcity: { mission: 8, step: 'table', button: 'Call the council', beats: t => {
+    const word = wordOnTheLanes(t)
+    if (!word) return act3.ringcity
+    return [act3.ringcity[0], { illustration: 'room-radio', cast: ['Castigon Control', 0], lines: [
+      ['Castigon Control', 'Coyotes, take berth one.'],
+      [0, 'That’s the admiral’s berth.'],
+      ['Castigon Control', 'I know. We’ve been talking to ' + word.source + '.'],
+    ] }, ...act3.ringcity.slice(1)]
+  } },
   gridkey: { mission: 8, step: 'breach', button: 'Back to the ship', beats: act3.gridkey },
   bargain: { mission: 8, step: 'offer', button: 'Decide', beats: act3.bargain },
   drift: { mission: 9, step: 'table', button: 'Call the council', beats: (t) => act3.drift(t.pact || 'shared') },
-  warhall: { mission: 9, step: 'breach', button: 'Go in', beats: act3.warhall },
+  warhall: { mission: 9, step: 'breach', button: 'Go in', beats: t => [...act3.thirdRecon(t), ...act3.warhall] },
   weaklink: { mission: 9, step: 'offer', button: 'Decide', beats: act3.weaklink },
   // Act 4, in act4.ts.
   dampening: { mission: 10, step: 'table', button: 'Call the council', beats: act4.dampening },

@@ -5,8 +5,15 @@ import { cuts, drawn, focus, note, pane, say, scene, wire, type Beat } from './p
 // The comics for Missions 4 to 6. missions.ts says when each one plays.
 // Some of them change with what you chose, so those are functions.
 // Mission 4, on the way in.
+export const firstDock = (source?: string): Beat[] => [
+  shot('haven-port', { seconds: 4.5, score: 'bridge', overlay: 'dust', cue: ['transit', 0.25, 0.85] }, 'Halfway'),
+  shot('haven-market', { seconds: 3.6, score: 'bridge', cue: ['step', 0.18, 1.08] }, 'Nobody’s flag and everybody’s prices.'),
+  shot('haven-bowl', { seconds: 3.8, score: 'bridge' }, '“Same again?”', '“I’ve brought my own spoon this time.”'),
+  shot('haven-child', { seconds: 6.8, score: 'bridge' }, ...(source
+    ? ['“Dad! The Coyotes!”', '“How do you know it’s them?”', '“I saw the picture from ' + source + '!”']
+    : ['“Dad! Can we get one like that?”', '“That one? We’d be pushing it home.”'])),
+]
 export const halfway: Beat[] = [
-  { picture: 'halfway', caption: ['Halfway.', 'Nobody’s flag and everybody’s prices.'] },
   { illustration: 'halfway-tab', cast: ['Nell', 0], lines: [
     [0, 'I’ve come to settle up.'], ['Nell', 'Oh, sit down. You can pay me next time.'],
   ] },
@@ -63,6 +70,8 @@ export const signed: Beat[] = [
       note(683, 43, 520, 'All vessels will disregard Post Forty.'),
       note(683, 97, 280, 'Vance, commanding.')),
   ]),
+  shot('vance-medal', { seconds: 5, score: '' }, 'From Vance’s file  ·  The pit fire', '“For bringing eighty-three miners out alive.”'),
+  shot('vance-letters', { seconds: 6, score: '' }, '“Commander, I’ve checked all eighty-three names again.”', '“Did you know there was a night shift?”'),
   ...drawn([
     pane('alone', 'The empty mess. Brack sits on the floor against the overturned table. Hask holds out the slate.', cuts.bigLeft[0],
       say(350, 47, 320, 'There is a name on it now.', [683, 262]),
@@ -76,6 +85,8 @@ export const signed: Beat[] = [
 
 // Mission 5, on the way in.
 export const convoy = (told: 'truth' | 'buried'): Beat[] => [
+  shot('vance-hatch', { seconds: 7.2, score: '', cue: ['airlock', 0.2, 0.86] },
+    '“Brack, I found two more men Vance listed as dead.”', '“Where?”', '“They just sent me this. From home.”'),
   focus('50% 15%', scene('chart', sceneAlt('chart'),
     say(55, 322, 425, 'A Synth convoy is carrying black glass to the front line.', [615, 205]),
     say(70, 713, 440, 'It is not in their books. I know their books.'))),

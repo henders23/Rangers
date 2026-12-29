@@ -59,8 +59,12 @@ export const quietNight: Beat[] = [
   { illustration: 'badge', cast: [Juno, Brack], lines: [
     [Juno, 'I found this in the back of Vance’s slate.'],
     [Brack, 'That’s his badge.'],
-    [Juno, 'I think he wanted you to have it.'],
+    [Juno, 'There’s one more recording. Just for you.'],
   ] },
+  shot('vance-recording', { seconds: 6, score: '', overlay: 'signal', cue: ['radio', 0.18, 0.96] },
+    '“I used to practise what I’d say if you asked me about Forty.”', '“You never did.”'),
+  shot('vance-recording', { seconds: 5, score: '', overlay: 'cut' },
+    '“The little girl. Her name was Elsie.”'),
 ]
 
 // Mission 11, on the way in. Whoever you left until last isn't there.
