@@ -387,7 +387,8 @@ export class Surround extends T.Group {
     const { soil, stone } = country
     // Lamplight runs out before the ground does.
     const away = (x: number, z: number) => Math.max(Math.abs(x) - fieldWidth / 2, Math.abs(z) - fieldHeight / 2, 0)
-    const fade = (x: number, _: number, z: number) => 0.05 + 0.6 * Math.exp(-(away(x, z) ** 2) / 60)
+    const dusk = 60 * Math.max(1, fieldWidth / 16) ** 3
+    const fade = (x: number, _: number, z: number) => 0.05 + 0.6 * Math.exp(-(away(x, z) ** 2) / dusk)
     // Same number of corners as a plain sheet, but gathered in where anybody's looking.
     const n = light ? 90 : 130, reach = 60
     const sheet = new T.PlaneGeometry(2, 2, n, n).rotateX(-Math.PI / 2)

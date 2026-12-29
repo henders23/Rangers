@@ -324,7 +324,11 @@ export class Hulk extends T.Group {
     low.forEach((g, i) => this.bulb(ship, g, 0xffb052, 1, 0.5 + i * 0.35))
     this.bulb(ship, [-7.4, -1.4, 3.8].map((x) => box(x, -along(x).low * 0.98 - 0.06, 0.95, 0.8, 0.1, 0.5, 0xffffff)), 0xffd9a0, 1, 1.4, 4)
     this.bulb(ship, [box(1.2, -along(1).low + 0.02, 1.15, 1.5, 0.12, 0.12, 0xffffff), box(0.42, -1.65, 1.6, 0.08, 0.5, 0.08, 0xffffff), box(1.98, -1.65, 1.6, 0.08, 0.5, 0.08, 0xffffff)], 0xfff0c8, 1, 1.75, 3.4)
-    for (let i = 0; i < 34; i++) high[Math.floor(i / 9)].push(port(3.9 + i * 0.44, i % 7 === 6 ? 0.2 : 0.62 * along(3.9 + i * 0.44).top * 0.62))
+    // Under her name, not across it.
+    for (let i = 0; i < 34; i++) {
+      const x = 3.9 + i * 0.44
+      high[Math.floor(i / 9)].push(port(x, x < 9 ? -0.42 : i % 7 === 6 ? 0.2 : 0.38 * along(x).top))
+    }
     high.forEach((g, i) => this.bulb(ship, g, 0xffc068, 2, 0.35 + i * 0.3))
     for (const [w, y, z, x] of [[2.5, 1.12, 0.9, 1.1], [1.6, 1.78, 0.7, 1.35]])
       this.bulb(ship, Array.from({ length: 7 }, (_, i) => box(x - w / 2 + (i + 0.5) * w / 7, deck + y, z, w / 9, 0.22, 0.06, 0xffffff)).concat(Array.from({ length: 4 }, (_, i) => box(x + w / 2 + 0.17, deck + y, (i - 1.5) * 0.3, 0.06, 0.22, 0.22, 0xffffff))), y > 1.5 ? 0xaef0ff : 0xffd28a, 2, y > 1.5 ? 1.9 : 1.5, 3)
@@ -368,7 +372,7 @@ export class Hulk extends T.Group {
     // Plate, stacked and dropped.
     for (let i = 0; i < (light ? 26 : 90); i++) {
       const a = noise(i + 2) * 6.283, far = 1 + 13 * noise(i + 12) ** 1.4, x = Math.cos(a) * (fieldWidth / 2 + far + 1), z = Math.sin(a) * (fieldHeight / 2 + far + 1)
-      if (Math.abs(x) < fieldWidth / 2 + 0.7 && Math.abs(z) < fieldHeight / 2 + 0.7) continue
+      if (Math.abs(x) < fieldWidth / 2 + 1.8 && Math.abs(z) < fieldHeight / 2 + 1.8) continue
       const s = 0.4 + 1.4 * noise(i + 22) ** 2
       solid.push(tint(new T.BoxGeometry(s * 1.5, 0.08, s).rotateX((noise(i + 32) - 0.5) * 0.9).rotateY(noise(i + 42) * 6).translate(x, 0.05 + s * 0.12, z), i % 3 ? 0x3e332b : 0x4e3426))
     }
