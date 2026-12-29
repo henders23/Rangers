@@ -1,3 +1,4 @@
+import { screenDelay } from './responders.ts'
 import { validStop } from './stops.ts'
 import { scratch } from './shelf.ts'
 import { sharedVictory } from './crewStories.ts'
@@ -552,7 +553,8 @@ export function fight(g: Campaign, id: string): Battle {
       b.enemies[0].hp = Math.round((b.enemies[0].hp * 2) / 3)
       b.shield = Math.max(0, b.shield - 1)
     }
-    if (plan === 'sums') for (const e of b.enemies) e.load = e.timer += 5
+    const delay = screenDelay(g.tale!) + (plan === 'sums' ? 5 : 0)
+    if (delay) for (const e of b.enemies) e.load = e.timer += delay
   }
   if (id === 'tale-field') {
     if (plan === 'greet') for (const e of b.enemies) e.load = e.timer += 5

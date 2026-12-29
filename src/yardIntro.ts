@@ -42,6 +42,7 @@ export const gristReturns: Beat[] = [
 export const firstSignal: Beat[] = [
   panel('room-radio', '“Have you got a signals officer?”', '“No.”', '“I’ve noticed.”'),
   panel('first-crew', '“Patrol to all stations. Where did those damn Coyotes go?”', '“Juno. Play that bit again.”'),
+  panel('night-dial', '“I can switch it off while you sleep, Captain.”', '“Leave it on. Take the knob off.”'),
   panel('yard-juno', '“Quiet a second.”', '“What is it?”', '“Raider down. One life sign.”'),
 ]
 

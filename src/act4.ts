@@ -76,9 +76,10 @@ const tardy: Record<string, Beat> = {
     [Vohn, 'Too long. They will come anyway. They will be angry.'],
   ] },
 }
-export const muster = (late: string): Beat[] => [
+export const muster = (late: string, civilians: Beat[] = []): Beat[] => [
   { picture: 'queue', caption: ['Three navies.', 'Last time they were here, they were killing each other.', 'This morning, there’s a queue.'] },
   tardy[late],
+  ...civilians,
   { illustration: 'speech', cast: [caretaker, Brack], lines: [
     [caretaker, 'Look at them all. I do hope nobody’s going to make a speech.'],
     [Brack, 'Kestrel 9 to everybody. Try not to hit each other.'],

@@ -4,7 +4,7 @@ import { cr, press, row, shell, shut, start, ware, type Art, type Place } from '
 import { join } from './wing.ts'
 import { ink, dispatchWatch, type Mode } from './watch.ts'
 import { destination, flyLocal, itinerary, localChart } from './firstRoutes.ts'
-import { hasEngineer, company, boarders, complementOf, newTale, signOn, type Founding } from './tale.ts'
+import { read, hasEngineer, company, boarders, complementOf, newTale, signOn, type Founding } from './tale.ts'
 import { strike, updateSight, type Tactical } from './tactics.ts'
 import { equip, kit, profiles, settleSquad } from './roster.ts'
 import { tank } from './voyage.ts'
@@ -281,8 +281,10 @@ export function dockOrder(g: Campaign, arg: string) {
   }
   if (f.stage === 3 && !f.care && (arg === 'patients' || arg === 'cargo')) {
     f.care = arg
-    if (arg === 'patients') equip(g, 2, 1, 'gear', 0)
-    else g.credits += 150
+    if (arg === 'patients') {
+      read(t, 'ward-families')
+      equip(g, 2, 1, 'gear', 0)
+    } else g.credits += 150
     ink(g, 'room-ward', 'The Surgeon', arg === 'patients'
       ? 'Teller opened sickbay. We took the families instead of the freight. The ward sent plating for his coat.'
       : 'Teller opened sickbay. We took the freight for 150 CR. The families waited for the next shuttle.')
