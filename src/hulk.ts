@@ -28,7 +28,9 @@ const stations: [x: number, wide: number, top: number, low: number][] = [
 ]
 // Once round her, starting underneath and coming up the side that faces the yard.
 const section: [z: number, y: number][] = [[0, -1], [0.55, -1], [1, -0.4], [1, 0.12], [0.6, 0.84], [0, 1], [-0.6, 0.84], [-1, 0.12], [-1, -0.4], [-0.55, -1], [0, -1]]
-export const berth = { y: 3.55, z: () => -fieldHeight / 2 - 3.9 }
+export const berth = { y: 3.55, z: () => -fieldHeight / 2 - 3.9 * bulk() }
+// She fills the north side of the yard, however big the yard is.
+export const bulk = () => fieldWidth > 20 ? 1.5 : 1
 const along = (x: number) => {
   const i = Math.max(1, stations.findIndex((s) => s[0] >= x)), a = stations[i - 1], b = stations[i], k = Math.max(0, Math.min(1, (x - a[0]) / (b[0] - a[0])))
   return { wide: a[1] + (b[1] - a[1]) * k, top: a[2] + (b[2] - a[2]) * k, low: a[3] + (b[3] - a[3]) * k }
@@ -204,7 +206,8 @@ export class Hulk extends T.Group {
     this.flames = []
     this.leads = []
     const ship = new T.Group()
-    ship.position.set(0, berth.y, berth.z())
+    ship.scale.setScalar(bulk())
+    ship.position.set(0, berth.y * bulk(), berth.z())
     this.plates ??= weathered(new T.MeshLambertMaterial({ map: skin(), side: T.DoubleSide }), 0.5)
     const body = new T.Mesh(hull(), this.plates)
     ship.add(body)
@@ -330,10 +333,10 @@ export class Hulk extends T.Group {
   // A cable from each relay to the ship, so you can see what it's for.
   private wire(ends: number[], t: Tactical) {
     ends.forEach((p, i) => {
-      const x = tileX(p, t.field), z = tileZ(p, t.field), into = i ? 6.4 : -3.6, edge = -fieldHeight / 2
+      const x = tileX(p, t.field), z = tileZ(p, t.field), big = bulk(), into = (i ? 6.4 : -3.6) * big, edge = -fieldHeight / 2
       const curve = new T.CatmullRomCurve3([
         new T.Vector3(x + 0.2, 0.1, z - 0.42), new T.Vector3(x + 0.55, 0.07, z - 1), new T.Vector3((x * 2 + into) / 3 - 0.3, 0.07, (z + edge) / 2),
-        new T.Vector3((x + into * 2) / 3 + 0.4, 0.05, edge - 0.9), new T.Vector3(into - 0.4, 0.3, berth.z() + 2.6), new T.Vector3(into, berth.y - along(into).low * 0.6, berth.z() + along(into).wide * 0.8),
+        new T.Vector3((x + into * 2) / 3 + 0.4, 0.05, edge - 0.9), new T.Vector3(into - 0.4, 0.3, berth.z() + 2.6 * big), new T.Vector3(into, (berth.y - along(into / big).low * 0.6) * big, berth.z() + along(into / big).wide * 0.8 * big),
       ])
       const cable = new T.Mesh(tint(new T.TubeGeometry(curve, 60, 0.075, 7), 0xffffff), new T.MeshLambertMaterial({ color: 0x1a1512 }))
       this.leads.push({ curve, stage: i + 1, cable })
@@ -342,14 +345,16 @@ export class Hulk extends T.Group {
   }
   // The rest of the yard: other people's ships, and the cranes that are waiting for this one.
   private around(light: boolean) {
+    // Further out, round a bigger yard.
+    const wide = fieldWidth / 16, deep = fieldHeight / 12
     const solid: Shape[] = [], hot: Shape[] = []
     // Ribs of something bigger, sinking into the mud.
     for (const [x, z, r, turn, n] of [[17, -4.5, 3.1, 0.5, 5], [-20, -7, 4, 1.2, 6], [15, 12, 2.4, -0.7, 4], [-15.5, 10.5, 2.6, 2.2, 5], [30, 3, 5, 0.2, 6], [2, 21, 3.4, 1.5, 5], [-30, -22, 7, 0.9, 6], [28, -27, 8, 0.4, 7]] as const) {
       for (let i = 0; i < n; i++) {
         const g = new T.TorusGeometry(r * (1 - i * 0.07), 0.16 + r * 0.02, 5, light ? 8 : 14, Math.PI * (0.55 + 0.4 * noise(i * 7 + x)))
-        solid.push(tint(g.rotateY(Math.PI / 2).translate(i * r * 0.42, -0.4, 0).rotateY(turn).translate(x, 0, z), i % 2 ? rust : 0x5a3a26, 0.85))
+        solid.push(tint(g.rotateY(Math.PI / 2).translate(i * r * 0.42, -0.4, 0).rotateY(turn).translate(x * wide, 0, z * deep), i % 2 ? rust : 0x5a3a26, 0.85))
       }
-      solid.push(tint(new T.BoxGeometry(r * 0.42 * n, 0.3, 0.4).translate(r * 0.2 * n, -0.1, 0).rotateY(turn).translate(x, 0, z), dark))
+      solid.push(tint(new T.BoxGeometry(r * 0.42 * n, 0.3, 0.4).translate(r * 0.2 * n, -0.1, 0).rotateY(turn).translate(x * wide, 0, z * deep), dark))
     }
     // Cranes.
     for (const [x, z, high, reach, turn] of [[-15, -17, 13, 9, 0.35], [21, -19, 11, 8, 2.6], [38, -14, 15, 10, 3.4], [-34, -9, 15, 11, 0.1]] as const) {
@@ -357,8 +362,8 @@ export class Hulk extends T.Group {
       for (const s of [-1, 1]) lattice(crane, [s * 0.9, 0, 0], [s * 0.35, high, 0], 0.7, rust, 9)
       lattice(crane, [-reach * 0.35, high, 0], [reach, high + 1.1, 0], 0.8, 0x86512c, 12)
       crane.push(box(-reach * 0.32, high - 0.3, 0, 1.5, 1.4, 1.2, dark), beam([reach * 0.86, high + 0.8, 0], [reach * 0.86, high * 0.5, 0], 0.07, dark), box(reach * 0.86, high * 0.5, 0, 0.5, 0.4, 0.3, dark))
-      for (const g of crane) solid.push(g.rotateY(turn).translate(x, -0.2, z))
-      hot.push(box(x, high + 1.6, z, 0.22, 0.22, 0.22, 0xffffff))
+      for (const g of crane) solid.push(g.rotateY(turn).translate(x * wide, -0.2, z * deep))
+      hot.push(box(x * wide, high + 1.6, z * deep, 0.22, 0.22, 0.22, 0xffffff))
     }
     // Plate, stacked and dropped.
     for (let i = 0; i < (light ? 26 : 90); i++) {

@@ -156,7 +156,7 @@ function grade(next: 'space' | 'board' | 'film', land?: Country) {
   sky.groundColor.setHex(0x5a3020)
   sky.intensity = film ? 1.7 : 1.15
   if (!film) {
-    scene.fog = new T.Fog(low.haze, 34, 74)
+    scene.fog = new T.Fog(low.haze, 34 * fieldWidth / 16, 74 * fieldWidth / 16)
     scene.background = new T.Color(low.haze)
   }
 }

@@ -1842,7 +1842,7 @@ function renderTactics(t: Tactical) {
     lastDeck = t
     aimAt('')
     camera.field = t.field
-    camera.tall = inYard(t) ? 3.6 : 0
+    camera.tall = inYard(t) ? 3.6 * (fieldWidth > 20 ? 1.6 : 1) : 0
     camera.home = t.field && wideDeck() ? facing(living(t, false).map((u) => u.pos), t.field) : 0
     camera.reset()
     camera.gliding = false
