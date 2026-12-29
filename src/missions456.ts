@@ -179,7 +179,7 @@ export const moreJobs: Record<string, Job> = {
     gist: 'Somebody’s knocking inside the wreck of Halfway.',
     ask: 'There’s knocking on level four. I don’t care who’s paying. We’re going.',
     minds: [Grist, 'I have counted the knocks. There is more than one of them.'], gain: '',
-    thanks: 'Six alive. Kit’s got two broken fingers and he’s already taken my splint apart to fix the tug.',
+    thanks: 'Six alive. Kit broke two fingers. He’s used my splint to fix the tug.',
   },
   'tale-bread': {
     ...base, id: 'tale-bread', title: 'The Bread Run', location: 'The refugee boats', reward: 850, enemies: ['raider', 'raider', 'raider'], looks: [undefined, undefined, undefined],

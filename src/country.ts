@@ -15,6 +15,10 @@ export type Country = {
   relief: 'dunes' | 'craters' | 'ruts' | 'hummocks'
   // How much weather there is.
   wind: number
+  // Where the sun's low enough to matter: its colour, how strong, where it comes from, what fills the shadows, and the haze a long way off.
+  low?: { sun: number; power: number; from: Triple; fill: number; haze: number; disc: Triple }
+  // What there is to hide behind, if it isn't rocks, and what the walls are.
+  cover?: string[]
   clad: number; trim: number
   marks: Landmark[]
   // Masts, with a light on top.
@@ -74,8 +78,22 @@ export const countries: Country[] = [
     ],
     masts: [['n', -0.25, 4.6, 4.6], ['w', 0.7, 3.6, 2.6], ['e', 0.7, 4.4, 3.4]],
   },
+  // The breakers' yard at sundown. Old ships come here to be cut up, and Kestrel 9's next.
+  {
+    ...desert, name: 'breakers', ground: 0xa68268, rock: 0x7d6250, lamp: 0xffb04a, soil: 0x6a5442, stone: 0x64503f, stain: [1.2, 0.72, 0.5],
+    sky: [0xb8431c, 0x2c1216, 0xff9a40], relief: 'ruts', wind: 0.8, clad: 0x8a6248, trim: 0xc87a2a,
+    low: { sun: 0xff9a52, power: 5.4, from: [-7.5, 5, -4.5], fill: 0x7c86b8, haze: 0x4a2018, disc: [0.42, 0.34, -0.84] },
+    cover: ['prop.scrap', 'prop.engine', 'prop.stack', 'prop.drums', 'prop.crate', 'prop.scrap'],
+    marks: [
+      ['prop.scrap', 's', -0.55, 2.4, 0.6, 1.5], ['prop.engine', 's', 0.1, 2.6, 2, 1.3], ['prop.drums', 's', 0.4, 2.2, 0.2], ['prop.scrap', 's', 0.72, 3.4, 1.8, 1.8],
+      ['prop.cart', 'w', -0.1, 2.4, 0.8], ['prop.scrap', 'w', 0.5, 2.6, 2.4, 1.5], ['prop.stack', 'w', -0.6, 2.4, 0.3],
+      ['prop.scrap', 'e', -0.2, 2.6, 1, 1.7], ['prop.engine', 'e', 0.35, 2.8, 0.4, 1.4], ['prop.drums', 'e', 0.7, 2.3, 1],
+      ['prop.generator', 'n', -0.86, 1.9, 0.2], ['prop.stack', 'n', 0.3, 1.8, 0.2], ['prop.drums', 'n', -0.12, 1.7, 1],
+    ],
+    masts: [],
+  },
 ]
-const story: Record<string, number> = { post: 3, dials: 4, first: 5, call: 6 }
+const story: Record<string, number> = { post: 3, dials: 4, first: 5, call: 6, breakers: 7 }
 // A landing says what the ground's like. A story deck says where it is.
 export const countryOf = (t: { terrain: number; plan?: string }) => (t.terrain >= 0 ? countries[t.terrain] : countries[story[t.plan ?? '']]) ?? desert
 const ferny = (c: Country) => c.relief === 'hummocks'

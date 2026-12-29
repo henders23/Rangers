@@ -42,6 +42,8 @@ export class TacticalCamera {
   private speed = { turn: 0, zoom: 0, x: 0, y: 0 }
   // On, frame() only says where to go, and glide() takes it there.
   gliding = false
+  // Something standing along the north side that's worth keeping in the picture, and how high up it goes.
+  tall = 0
   // How far past the edge of the deck a closer picture may go, so whoever's in the corner can be in the middle.
   slack = 0
   get zoom() {
@@ -150,12 +152,18 @@ export class TacticalCamera {
           const p = new T.Vector3(x, y, z).project(cam)
           bounds.expandByPoint(new T.Vector2(p.x, p.y))
         }
+    // Not from the back of it.
+    const over = cam.position.z > -halfDepth ? this.tall : 0
+    if (over) for (const x of [-halfWidth, halfWidth]) {
+      const p = new T.Vector3(x, over, -halfDepth - 2).project(cam)
+      bounds.expandByPoint(new T.Vector2(p.x, p.y))
+    }
     const center = bounds.getCenter(new T.Vector2())
     const size = bounds.getSize(new T.Vector2())
     const scale = (1.97 * zoom) / Math.max(size.x, size.y)
     if (focus !== undefined) {
       const at = typeof focus === 'number' ? { x: tileX(focus, this.field), y: heightAt(this.field, focus), z: tileZ(focus, this.field) } : focus
-      const p = new T.Vector3(at.x, 0.35 + at.y, at.z).project(cam)
+      const p = new T.Vector3(at.x, 0.35 + at.y + over * 0.4, at.z).project(cam)
       offset.set(center.x - p.x, center.y - p.y).multiplyScalar(scale)
     }
     const limit = size

@@ -30,7 +30,9 @@ function steps(t: Tactical): Step[] {
     ]
   }
   const both = t.fuse > 0 || over, goal = plan?.twice?.goal || 'Disable relay'
-  return [[goal + (both ? '' : t.recorder < 0 ? ' 2/2' : ' 1/2'), both], [plan?.next ? 'Hold on' : 'Stay alive', over]]
+  const each = plan?.twice?.each, hold = plan?.twice?.hold ?? (plan?.next ? 'Hold on' : 'Stay alive')
+  if (each) return [[each[0], both || t.recorder < 0], [each[1], both], [hold, over]]
+  return [[goal + (both ? '' : t.recorder < 0 ? ' 2/2' : ' 1/2'), both], [hold, over]]
 }
 export function stages(t: Tactical): Stage[] {
   const next = deckPlan(t)?.next as StoryPlan | undefined

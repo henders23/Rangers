@@ -1,3 +1,4 @@
+import { awake, Hulk, inYard } from './hulk.ts'
 import { countryOf } from './country.ts'
 import { deckPlan } from './operations.ts'
 import { ArcFX } from './arcFX.ts'
@@ -198,6 +199,8 @@ export class Interior {
   private filmed = new Dressing()
   private reach = new Reach()
   private surround = new Surround()
+  // The ship they came for, if this is the yard she's in.
+  readonly hulk = new Hulk()
   private arcs = new ArcFX()
   private stains = new Stains()
   private lying = new Map<number, number>()
@@ -303,6 +306,7 @@ export class Interior {
   private lens: Set<number> | undefined
   film(t: Tactical, light: boolean, sightlines?: Set<number>, track = sequence([])) {
     this.lens = sightlines
+    this.hulk.duck()
     this.shots.visible = false
     this.surround.visible = false
     fill.value = 0.1
@@ -313,9 +317,31 @@ export class Interior {
     else if (t.terrain >= 0) landscape(this.floor, t, light, true)
     else buildDeck(this.floor, t, this.style, light, false, true)
   }
+  // Swap the stand-ins for the real people, if they've come.
+  ready(t: Tactical, light: boolean) {
+    const skinned = muster(t.units, light, t.extraction)
+    if (this.scene === t && this.skinned !== skinned) this.mount(this.floor.group.parent as T.Group, t, this.style, light, true)
+  }
+  // The lights come up again from the beginning, for the camera.
+  wake(t: Tactical, again: boolean) {
+    const now = performance.now()
+    this.hulk.visible = inYard(t)
+    this.hulk.set(t, this.units.light)
+    this.hulk.power(awake(t), now)
+    if (again) this.hulk.relight(now)
+  }
+  // Everybody where they are, breathing.
+  stand(t: Tactical, now: number, heat: number) {
+    this.arcs.paint(t, now)
+    this.hulk.paint(now, true, heat)
+    const poses = this.poses(t, this.track, 0)
+    this.actors.forEach((place, i) => place(poses[i], now * 0.003, -1))
+    this.units.update()
+  }
   closeup(t: Tactical, track: ReturnType<typeof sequence>, time: number, actor: number) {
     if (t.field && this.topple(time)) this.furnish(t, this.units.light, true, this.lens, true)
     this.arcs.paint(t, time)
+    if (this.hulk.visible) this.hulk.paint(performance.now(), true)
     this.blast.paint(t, track, time)
     const poses = this.poses(t, track, time)
     const muzzles = this.actors.map((place, i) => place(poses[i], time * 0.003, -1))
@@ -325,6 +351,12 @@ export class Interior {
   mount(parent: T.Group, t: Tactical, style: DeckStyle, light: boolean, animate: boolean, backWall = true, aboard = false) {
     this.style = style
     this.surround.visible = !!t.field
+    this.hulk.visible = inYard(t)
+    if (this.hulk.visible) {
+      if (this.scene !== t) this.hulk.power(0, 0)
+      this.hulk.set(t, light)
+      this.hulk.power(awake(t), performance.now())
+    }
     this.owner = aboard && style !== 'vanguard' ? style : undefined
     if (t.field) this.surround.set(placeOf(t, style, aboard), countryOf(t), light, styleOf(t, dressing(t), this.owner))
     // The full finish is darker than the plain one, so they need a bit more to stand out of it.
@@ -355,7 +387,7 @@ export class Interior {
     }
     if (!animate) this.doomed.clear()
     else this.topple(performance.now() - this.start)
-    if (!this.blast.parent) this.floor.group.add(this.set, this.filmed, this.reach, this.surround, this.stains, this.blast, this.arcs, this.shots)
+    if (!this.blast.parent) this.floor.group.add(this.set, this.filmed, this.reach, this.surround, this.hulk, this.stains, this.blast, this.arcs, this.shots)
     if (!parent.children.includes(this.floor.group)) parent.add(this.floor.group, this.units.group)
     if (t.field) this.furnish(t, light, fresh)
     else if (t.terrain >= 0) landscape(this.floor, t, light)
@@ -371,7 +403,7 @@ export class Interior {
   get remaining() {
     return Math.max(0, this.start + this.track.duration - performance.now())
   }
-  paint(now: number, animate: boolean, reset = false, land?: (cue: Extract<Tactical['cues'][number], { kind: 'fire' }>) => void) {
+  paint(now: number, animate: boolean, reset = false, land?: (cue: Extract<Tactical['cues'][number], { kind: 'fire' }>) => void, lens?: T.Vector3) {
     const t = this.scene!
     const time = animate ? now - this.start : this.track.duration
     const moving = animate && time < this.track.duration
@@ -394,6 +426,10 @@ export class Interior {
     const clip = moving && this.track.clips.find(c => c.cue.kind === 'fire' && time >= c.start && time < c.start + c.length)
     this.arcs.paint(t, animate ? now : 0)
     this.reach.tick(animate ? now : 0)
+    if (this.hulk.visible) {
+      this.hulk.duck(lens)
+      this.hulk.paint(now, animate)
+    }
     this.blast.paint(t, this.track, time)
     this.live = moving
     const poses = this.poses(t, this.track, time)

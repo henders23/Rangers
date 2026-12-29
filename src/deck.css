@@ -1194,3 +1194,16 @@ body.coyotes #ui .paper.drillOver .voice {
   flex: none;
   height: 58px;
 }
+
+/* A look at the ship. Two bars, a way past it, and nothing else. */
+body.coyotes #ui .actionScreen.vista {
+  background: #000;
+  transition: background 0.5s;
+}
+body.coyotes #ui .actionScreen.vista.ready {
+  background: linear-gradient(#000 7%, transparent 7% 93%, #000 93%);
+}
+/* Somebody's looking at this square. */
+body.coyotes #ui .lean .tile.watched:not(.actor) {
+  color: #ff6a45;
+}

@@ -35,7 +35,11 @@ type Plan = {
   // What happens when the rounds run out, on a hunt that isn't for somebody with a shuttle.
   leaves?: string
   // What there is to do twice, where it isn't a relay: the button, the count, and what happens then.
-  twice?: { press: string; goal: string; then: string; help: string }
+  // `each` names them one at a time, `hold` is what's left after both, and `say` is the line at the start and after each.
+  twice?: { press: string; goal: string; then: string; help: string; each?: [string, string]; hold?: string; say?: [string, string, string] }
+  // Rounds the sentries walk while nobody's noticed you, by letter, and who turns up once the first half's done.
+  beats?: Record<string, [number, number][]>
+  later?: { name: string; at: [number, number]; slot: number }[]
   // The button, on a job with something other than a hostage or a parcel at the gold marker.
   press?: string
   // What there is to carry out, on the jobs that fetch something.
@@ -144,34 +148,53 @@ export const setPieces = {
     reward: 0, briefing: '', report: '', fetch: 'the regulator', tier: 0, alone: true,
     rows: [
       '................',
-      '..C....#....C...',
+      '..C....#....C.d.',
       '.1.....D..a.....',
       '....C..#....C...',
       'E......#..C..*..',
       '.2.C...D........',
       '.....C.#...b.C..',
-      '.3..4..#........',
+      '.3..4..#.....c..',
       '................',
     ],
   },
   breakers: {
-    mode: 'sabotage', title: 'Somewhere to Sleep', name: 'Breaker’s yard', site: 'hangar', force: 'security',
-    reward: 0, briefing: '', report: '', tier: 0, alone: true,
-    twice: { press: 'Restore power', goal: 'Power relays', then: 'Launch in', help: 'Stand beside each gold relay to reconnect it. Hold until launch.' },
+    mode: 'sabotage', title: 'Somewhere to Sleep', name: 'Breaker’s yard', site: 'outpost', force: 'security',
+    reward: 0, briefing: '', report: '', tier: 0, alone: true, crew: { Hunter: 'Guard drone', Marksman: 'Sniper drone', Sentinel: 'Watch drone', Marauder: 'Cutter', Gunner: 'Foreman' },
+    twice: {
+      press: 'Connect relay', goal: 'Power relays', then: 'Launch in', help: 'Stand beside each gold relay to connect it. Then hold until launch.',
+      each: ['Connect the first relay', 'Connect the second relay'], hold: 'Hold until launch',
+      say: ['The drones haven’t seen you. Stay off the squares with an eye on them.', 'Her lights are on, and the cutting crew’s seen them. They’re on their way.', 'She’s awake. Hold for two rounds while the engines warm.'],
+    },
     rows: [
-      '................',
-      '..C.....C....C..',
-      '......*...C..b..',
-      '...C.....C......',
-      '.1....C......C..',
-      'E..C....a.......',
-      '.2....C....C....',
-      '...C.....C...!..',
-      '.3...C......C...',
-      '....4...C....c..',
-      '..C.......d.....',
-      '................',
+      '................................',
+      '........*..............b..!.....',
+      '.......C...C...C...C..C.C...C...',
+      '....C...........................',
+      '..........C.............###D###.',
+      '................a..C....#....C#.',
+      '..C....C.......C........#.C...#.',
+      '..................C...C.D..dC.#.',
+      '........................#.....#.',
+      '....###.....C.........X.###D###.',
+      '................................',
+      '.............C...C...C..........',
+      '...C....##......................',
+      '......C................###......',
+      '....#......####D####..........C.',
+      '....#......#.......#.C.....C....',
+      '.........X.#.CC..C.D............',
+      '......C....D...c...#...#...##...',
+      '..C........#.C...C.#.X.#........',
+      '..1.....C..#.......#............',
+      'E..3.C.....#########......C..C..',
+      '..2...................C.........',
+      '.4......C....C....C.............',
+      '................................',
     ],
+    lofts: [[14, 4, 20, 8]], flights: [[12, 6], [17, 9, 'down']],
+    beats: { a: [[12, 3], [9, 4], [16, 3]], b: [[29, 2], [22, 4]], c: [[16, 12], [21, 13]] },
+    later: [{ name: 'Cutter', at: [31, 12], slot: 0 }, { name: 'Foreman', at: [31, 10], slot: 2 }],
   },
   dock: {
     mode: 'hostage', title: 'Get Brack Back', name: 'Emberley Station, dock four', site: 'hangar', force: 'human',

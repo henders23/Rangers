@@ -1,3 +1,4 @@
+import { awake, inYard } from './hulk.ts'
 import { contact, footfall, reloadSound, muzzle, voiceId } from './deckAudio.ts'
 import { answerStory, storyFor, phase } from './crewStories.ts'
 import { jobAt as crewLocation } from './starmap.ts'
@@ -25,6 +26,7 @@ import { passage, tracker, stages, dangers } from './outline.ts'
 import { crowds } from './berth.ts'
 import { inLee, nextStop, raked, rakeDamage, rolling } from './wagons.ts'
 import { fuseBox, quiet } from './lights.ts'
+import { ambush as surprise, watched } from './sneak.ts'
 import { mountBridge } from './duel/bridge.ts'
 import { onClock, pace } from './duel/combat.ts'
 import { goal as battleGoal, canCover, cover as coverThem, ending, status } from './aims.ts'
@@ -1013,7 +1015,7 @@ function tune(): audio.Track | '' {
   return g.tale ? mood(g.tale) : 'bridge'
 }
 function redraw() {
-  if (film) return
+  if (film || vista) return
   const f = g.tale?.founding
   document.body.classList.toggle('grounded', stage === 'title' || comic?.beats === yardIntro ||
     (!!f && (f.leg === undefined ? !f.stage : f.leg < 2)))
@@ -1466,7 +1468,7 @@ function onAir() {
     onRound = tactical?.round ?? 0
   }
   // The clock stops while the camera's rolling, a panel's up or a distress call's waiting for an answer.
-  const busy = withdrawing || squadron || consoleView?.busy || battle?.intrusion === 'alert' || battle?.plight?.state === 'calling'
+  const busy = !!vista || withdrawing || squadron || consoleView?.busy || battle?.intrusion === 'alert' || battle?.plight?.state === 'calling'
   if (airwaves.line && (busy || gap > 0.5)) airwaves.until = Math.max(airwaves.until + gap, now + 3.5)
   if (busy) return
   // A line from two rounds back is old news.
@@ -1487,6 +1489,9 @@ function onAir() {
   if (battle?.plight?.state === 'lost') interrupt(airwaves, ['plight', 'Open channel', plights[mission.id].quiet])
   if (tactical) {
     const d = tactical.detail
+    // Whatever they were saying, the ship's more interesting.
+    if (inYard(tactical) && awake(tactical) && !airwaves.said.has('lit' + awake(tactical))) airwaves.until = 0
+    if (inYard(tactical) && awake(tactical)) interrupt(airwaves, awake(tactical) > 1 ? ['lit2', 0, 'Can you fly one of these?'] : ['lit1', 1, 'Brack. Something in there just turned over.'])
     if (d) {
       if (d.id === 'tale-hull' && tactical.round === 2)
         interrupt(airwaves, ['teams', 0, 'Keep Hask close to Grist. They can pin a room together.'])
@@ -1602,6 +1607,46 @@ function placeYells(t: Tactical) {
     el.style.left = Math.max(10, Math.min(90, at.x)) + '%'
     el.style.top = Math.max(10, at.y) + '%'
   })
+}
+// A look at the ship: once when they get there, and once for each thing they bring back to life.
+const vistas = {
+  arrive: { seconds: 5.4, sounds: [] as [number, Parameters<typeof audio.play>[0], number, number][] },
+  first: { seconds: 3.6, sounds: [[0.05, 'door', 0.8, 0.5], [0.5, 'repair', 0.5, 0.6], [1.4, 'door', 0.7, 0.7], [1.75, 'shield', 0.35, 0.5]] as [number, Parameters<typeof audio.play>[0], number, number][] },
+  both: { seconds: 5.6, sounds: [[0.05, 'door', 0.8, 0.5], [0.4, 'repair', 0.5, 0.7], [1.5, 'shield', 0.5, 0.6], [2.8, 'blast', 0.35, 0.45], [3, 'transit', 0.55, 0.7]] as [number, Parameters<typeof audio.play>[0], number, number][] },
+}
+let vista: { t: Tactical; kind: keyof typeof vistas; elapsed: number; last: number; asked: number; heard: number; ready: boolean; here: boolean } | undefined
+let toured: Tactical | undefined
+function startVista(t: Tactical, kind: keyof typeof vistas) {
+  ui.innerHTML = `<div class="actionScreen vista" style="--swell:${swell().toFixed(3)}"><div class="actionTop">${btn('skip', 'Skip [Space] ' + icon(SkipForward), 'secondary')}</div></div>`
+  view.beginVista(t, kind !== 'arrive')
+  vista = { t, kind, elapsed: 0, last: 0, asked: 0, heard: 0, ready: false, here: false }
+}
+function endVista() {
+  if (!vista) return
+  vista = undefined
+  settling = performance.now() + 350
+  view.endAction()
+  render()
+}
+function playVista(now: number) {
+  const v = vista!, { seconds, sounds } = vistas[v.kind]
+  // Not until everybody's got dressed, but not for ever.
+  const here = v.here || (view.soldiersReady(v.t) && view.dressed()), ready = v.ready || here || now - (v.asked ||= now) > 8000
+  // They might have turned up since the set was built, or turn up halfway through.
+  if (here && !v.here || ready && !v.ready) {
+    v.here = here
+    v.ready = true
+    view.beginVista(v.t, v.kind !== 'arrive')
+  }
+  ui.querySelector('.vista')?.classList.toggle('ready', ready)
+  if (v.last && ready) v.elapsed += Math.max(0, Math.min(100, now - v.last)) / 1000
+  v.last = now
+  while (v.heard < sounds.length && v.elapsed >= sounds[v.heard][0]) {
+    const [, name, gain, rate] = sounds[v.heard++]
+    audio.play(name, { gain, rate, vary: 0 })
+  }
+  if (v.elapsed >= seconds) return endVista()
+  view.drawVista(v.t, v.kind, v.elapsed, seconds)
 }
 let settling = 0
 // Every step this turn that can still be taken back, and everywhere this squad's laid eyes on.
@@ -1798,6 +1843,7 @@ function renderTactics(t: Tactical) {
     lastDeck = t
     aimAt('')
     camera.field = t.field
+    camera.tall = inYard(t) ? 3.6 * (fieldWidth > 20 ? 1.6 : 1) : 0
     camera.home = t.field && wideDeck() ? facing(living(t, false).map((u) => u.pos), t.field) : 0
     camera.reset()
     camera.gliding = false
@@ -1831,7 +1877,7 @@ function renderTactics(t: Tactical) {
     twice = deckPlan(t)?.twice
   const cargo = fetch ? Package : HeartPulse
   const lock = t.extraction && t.recorder >= 0 && t.detail?.id === 'tale-hull'
-  const raidGoal = t.task ? taskGoal(t) : lock ? 'Cut power downstairs' : lean && t.fuse ? 'Stay alive' : (carrying||mission.id==='breakout' ? undefined : deckPlan(t)?.goal) ?? (t.plan === 'ninth' ? 'Reach Tolliver' : t.raid === 'sabotage' ? (twice?.goal ?? 'Disable relay') + ' ' + (t.recorder >= 0 ? '1' : '2') + '/2'
+  const raidGoal = t.task ? taskGoal(t) : lock ? 'Cut power downstairs' : lean && t.fuse ? twice?.hold ?? 'Stay alive' : (carrying||mission.id==='breakout' ? undefined : deckPlan(t)?.goal) ?? (t.plan === 'ninth' ? 'Reach Tolliver' : t.raid === 'sabotage' ? twice?.each?.[t.recorder >= 0 ? 0 : 1] ?? (twice?.goal ?? 'Disable relay') + ' ' + (t.recorder >= 0 ? '1' : '2') + '/2'
     : t.raid === 'hunt' ? 'Kill the Captain'
     : t.raid === 'hostage' ? (fetch ? (carrying ? 'Back to the airlock' : 'Get ' + fetch) : carrying ? deckPlan(t)?.held === undefined ? 'Extract hostage' : 'Get ' + t.casualty + ' to the airlock' : 'Free hostage') : '')
   const casualty = t.casualty.replace('the ', '')
@@ -2041,6 +2087,7 @@ function renderTactics(t: Tactical) {
                 : generator ? '' : tank ? 'Volatile tank · Use Break cover to detonate' : landing
                   ? 'Rock · Provides cover'
                   : 'Destructible cover'
+              : watched(t, p) && (runs.includes(p) || options.includes(p)) ? 'A drone can see this square'
               : runs.includes(p) ? 'Run' + (covered(t, p) ? ' into cover' : '') + ' · Both actions'
               : options.includes(p)
                 ? 'Move' + (high ? ' to high ground' : '') + (covered(t, p) ? ' into cover' : '') +
@@ -2068,6 +2115,7 @@ function renderTactics(t: Tactical) {
               : p === fuse ? icon(Zap)
               : people.has(p) ? icon(Users)
               : opensFlank ? icon(ArrowUpRight)
+              : !aimMode && (options.includes(p) || runs.includes(p)) && watched(t, p) ? icon(Eye)
               : !aimMode && options.includes(p) && raked(t, p) ? '−' + rakeDamage(t)
               : !aimMode && (options.includes(p) || runs.includes(p))
                 ? covered(t, p)
@@ -2087,6 +2135,7 @@ function renderTactics(t: Tactical) {
           (tank ? ' fuel' : '') +
           (generator || hazard ? ' electric' : '') +
           (entry ? ' incoming' : '') +
+          (!v && !aimMode && watched(t, p) ? ' watched' : '') +
           (special ? ' special' : '') +
           (v && v === marked ? ' marked' : '') +
           (runs.includes(p) ? ' run' : '') +
@@ -2162,6 +2211,7 @@ function renderTactics(t: Tactical) {
   ui.innerHTML = `<div class="fight tactical${t.raid ? ' strike' : ''}${lean ? ' lean' : ''}" style="--swell:${swell().toFixed(3)};--strip:${crewbar()}px">${lean ? `<div class="place">${tutor ? `<small>Squad drill · ${Math.min(tutor.step + 1, lessons.squad.length)} of ${lessons.squad.length}</small><h3>${lessons.squad[tutor.step]?.title ?? 'Drill complete'}</h3>` : `<small>${mission.title} · Round ${t.round}</small><h3>${missionGoal}</h3>${tracker(t)}`}</div><div class="deckTools">${cameraControls()}${tutor ? btn('tutorEnd', 'Leave drill') : btn('readOrders', 'Menu')}</div>` : combatHead((t.drill ? 'Simulation' : t.plan ? mission.location : t.raid ? 'Strike' : operation ? mission.location : t.defending ? 'Kestrel 9 / Hangar' : battle ? battle.enemies[battle.index].name + '  /  Bridge' : mission.location || 'Boarding') + '  /  Round ' + t.round + (t.defending ? ' of ' + defenseRounds : ''), cameraControls())}
     <div class="board${t.field ? ' wide' : ''}">${gridHTML}</div>${camera.step && !lean ? '<small class="panHint">Right-drag to pan · Wheel to zoom</small>' : ''}
     <div class="clocks">
+    ${t.sneak ? '<div class="waveReadout">' + icon(EyeOff) + (t.sneak.sprung ? 'They’re caught out until you end the turn' : 'Unseen · +' + surprise + ' to hit until they notice') + '</div>' : ''}
     ${t.drift ? '<div class="waveReadout spin' + (adrift(t) ? ' gone' : '') + '">' + icon(Orbit) + (adrift(t) ? 'No gravity · +' + glide + ' move, −' + sway + ' aim' : lean ? 'Next round: no gravity' : 'Gravity’s on · It goes next round') + '</div>' : ''}
     ${lean ? (incoming && t.wave ? '<div class="waveReadout">' + icon(Swords) + incoming + ' more · ' + (t.round < t.wave ? 'Round ' + t.wave : 'Any moment') + '</div>' : '') : t.wave ? '<div class="waveReadout">' + icon(Swords) + (incoming ? incoming + ' inbound · ' + (t.extraction && !t.raid ? 'Once you reach ' + (mission.id === 'ledger' ? 'Adair' : 'them') : t.round < t.wave ? 'Round ' + t.wave : 'Entry blocked') : living(t, true).length ? 'Reinforcements are here' : 'Nobody else is coming') + (!t.raid ? '' : t.field?.live.length ? '<span>' + icon(Zap) + ' −' + shockDamage + ' HP</span>' : '<span class="mint">Power cut</span>') + '</div>' : ''}
     ${ranged(t) ? '<div class="waveReadout mortar">' + icon(AlertTriangle) + (lean ? 'Mortar next turn. ' + (spotter ? 'Pin ' + spotter.name + ' or move' : 'Move') : 'Mortar lands when you end the turn · −' + mortarPower(t) + ' HP. ' + (spotter ? spotter.name + ' is aiming it. Pin them or move' : 'Spotter unseen. Move')) + '</div>' : ''}
@@ -2510,6 +2560,7 @@ function command(id: string) {
   // The second half of a double click shouldn't skip the trip, or launch what's waiting at the end of it.
   if (id === 'launch' && performance.now() - landed < 450) return
   if (id === 'withdraw' && performance.now() < settling) return
+  if (vista) return id === 'skip' ? endVista() : undefined
   if (film) {
     if (id === 'skip' || film.orders) endFilm()
     if (id === 'skip' || film || !g.tale || result(tactical!)) return
@@ -2766,7 +2817,7 @@ function command(id: string) {
       cmd === 'exploit' ||
       cmd === 'secure'
     ) {
-      const taken = tactical.taken, speaker = active(tactical)
+      const taken = tactical.taken, speaker = active(tactical), dark = awake(tactical)
       flourish = cmd === 'ace' ? showpieces[speaker.id].name : ''
       if (stepsOf !== tactical) {
         stepsOf = tactical
@@ -2775,6 +2826,11 @@ function command(id: string) {
       }
       const was = cmd === 'move' && g.tale && !tutor && tactical.field ? before(tactical) : undefined
       act(tactical, cmd, i, tutor ? steadyHand : undefined)
+      if (awake(tactical) > dark && prefs.cinema && view.animated() && !result(tactical)) {
+        steps = []
+        startVista(tactical, awake(tactical) > 1 ? 'both' : 'first')
+        return
+      }
       if (was && harmless(tactical, was, seen)) steps.push(was)
       else steps = []
       tactical.field?.sight.forEach((p) => seen.add(p))
@@ -3240,6 +3296,11 @@ addEventListener('keydown', (e) => {
   }
   // Any order at all, and the picture gets out of the way.
   if (film?.orders && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && (['Tab', 'KeyF', 'KeyZ'].includes(e.code) || squadKeys.some((k) => prefs.keys[k] === e.code))) endFilm()
+  if (vista) {
+    if (e.code !== 'Space' && e.code !== 'Escape') return
+    e.preventDefault()
+    return e.repeat ? undefined : endVista()
+  }
   if (film) {
     if (e.code === 'Space' || e.code === 'Escape') {
       e.preventDefault()
@@ -3403,6 +3464,20 @@ function frame(now: number) {
   }
   watchFrame(now, whereNow)
   hearAll()
+  if (tactical && toured !== tactical && !film && !stage) {
+    toured = tactical
+    if (inYard(tactical) && tactical.round === 1 && !awake(tactical) && prefs.cinema && view.animated()) startVista(tactical, 'arrive')
+  }
+  if (vista) {
+    if (vista.t === tactical) playVista(now)
+    else {
+      vista = undefined
+      view.endAction()
+    }
+    last = now
+    requestAnimationFrame(frame)
+    return
+  }
   if (film) {
     playFilm(now)
     last = now
@@ -3488,7 +3563,7 @@ function frame(now: number) {
 }
 view.onSoldiers(() => {
   // Swap the stand-ins for finished models, except while a film is rolling.
-  if (!stage && !film && transition === undefined && tactical) render()
+  if (!stage && !film && !vista && transition === undefined && tactical) render()
 })
 // ?test turns test mode on, and it stays on until somebody turns it off in Settings.
 if (wanted.has('test')) prefs.test = true
