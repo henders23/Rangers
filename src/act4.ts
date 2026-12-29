@@ -175,7 +175,7 @@ export const ending = (t: Pick<Tale, 'heart' | 'lost' | 'pods'> & Partial<Pick<T
       ] }
       : { illustration: witness === Moth ? 'shelost' : 'secondsun', cast: [witness, munoz], lines: [
         [witness, 'So that’s it? She’s gone?'],
-        [munoz, 'Remember the cutting torches at dawn?'],
+        [munoz, 'They were due to cut her up at dawn.'],
         [witness, 'So she was late.'],
       ] },
     { illustration: 'they-just-stopped', cast: [wray, Brack], lines: [

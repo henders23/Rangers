@@ -196,12 +196,12 @@ export const firstCoyotes: Beat[] = [
   { picture: 'breakers', lowLines: 1, caption: [
     'Hask and I needed a ship. Nobody was going to give us one.',
     'West of the aid station we found Kestrel 9 in a scrapyard. Condemned.',
-    'We took her from the breakers. Our old friends Sira and Munoz flew her out.',
+    'We found Sira in the pilot’s seat, eating out of a tin.',
   ] },
   { picture: 'first-crew', lowLines: 2, caption: [
     'A patrol arrested me at the first station. Hask came in alone and got me out.',
-    'Teller patched me up and came with us. We found Grist again on a wreck.',
-    'Dutch was seventh. Juno fixed our radio and stayed to run it.',
+    'Teller patched me up. We found Munoz at Tannery, then went back for Teller.',
+    'We tracked down Grist. Dutch was seventh. Juno brought us in on landing lights.',
     'A patrol called us Coyotes as an insult. We painted it on the door.',
   ] },
 ]
@@ -303,7 +303,7 @@ export function illustratedPage(id: string, picture: string, lines: Line[], tool
     const name = typeof who === 'number' ? profiles[who].name : who
     return `<p class="${typeof who === 'string' ? 'transmission' : ''}"><b>${name}</b>${text}</p>`
   }).join('')
-  const location = id === 'yard-claim' ? 'Breaker’s yard' : id === 'yard-relays' ? 'Yard control · Open channel' : ''
+  const location = id === 'yard-claim' ? 'Breaker’s yard' : id === 'yard-relays' ? 'Tannery · Open channel' : ''
   return `<div class="sheet strip illustrated${location ? ' yardScene' : ''}"><div class="page" aria-live="polite">
     ${location ? '<span class="yardLocation">' + location + '</span>' : ''}
     <section class="frame"><img src="${picture}" alt="${sceneAlt(id)}"></section>

@@ -185,7 +185,7 @@ import { gauge, missionAt, worlds } from './starmap.ts'
 import { arriveNow, carryOn, depart, fitPart, goal, isHere, jobPlace, mend, pay, putIn, refuel, slip, stayPut, tow, wear, workAt, type Flight } from './voyage.ts'
 import { stops, strike } from './stops.ts'
 import { briefs, ringing, takeCall } from './briefs.ts'
-import { yardIntro, yardLaunch, emberley, carried, quietNight, gristReturns, firstSignal } from './yardIntro.ts'
+import { nextFoundingScene, yardIntro, yardLaunch, emberley, carried, quietNight, gristReturns, firstSignal } from './yardIntro.ts'
 import { newFounding, foundingPage, launch as launchFounding, settleFounding, dockOrder } from './founding.ts'
 import { berthOffer, resolveBerth, company, expiring, jobs, ambush, assign, canGo, comeHome, decide as settleBox, decks, fight, jobById, land, mood, newTale, party, pickTeam, plans as councilPlans, read as readComic, sail, sideJob, signOn, swap, taleKey, unread } from './tale.ts'
 import { talkers } from './mess.ts'
@@ -1042,18 +1042,24 @@ function redraw() {
         save()
         render()
       }
-      if (!failed && job === 1 && !t.heard.includes('yard-launch'))
-        return playComic(yardLaunch, () => finishScene('yard-launch'), 'Review Running on Fumes')
-      if (job === 2 && !g.tale.founding.dock && !t.heard.includes('yard-dock'))
-        return playComic(emberley, () => finishScene('yard-dock'), 'Get Brack Back')
-      if (job === 2 && g.tale.founding.dock && !t.heard.includes('yard-carried'))
-        return playComic(carried, () => finishScene('yard-carried'), 'Review The Surgeon')
-      if (job === 3 && g.tale.founding.care && !t.heard.includes('yard-quiet'))
-        return playComic(quietNight, () => finishScene('yard-quiet'), 'Review Spare Parts')
-      if (!failed && job === 4 && !t.heard.includes('yard-grist'))
-        return playComic(gristReturns, () => finishScene('yard-grist'), 'Choose a contract')
-      if (job === 5 && !t.heard.includes('yard-juno'))
-        return playComic(firstSignal, () => finishScene('yard-juno'), 'Review the rescue')
+      const { leg, care } = g.tale.founding
+      if (leg !== undefined) {
+        const scene = nextFoundingScene(leg, care, t.heard, t.at)
+        if (scene) return playComic(scene.beats, () => finishScene(scene.key), leg === 1 ? 'Prepare to launch' : 'Continue')
+      } else {
+        if (!failed && job === 1 && !t.heard.includes('yard-launch'))
+          return playComic(yardLaunch, () => finishScene('yard-launch'), 'Review Running on Fumes')
+        if (job === 2 && !g.tale.founding.dock && !t.heard.includes('yard-dock'))
+          return playComic(emberley, () => finishScene('yard-dock'), 'Get Brack Back')
+        if (job === 2 && g.tale.founding.dock && !t.heard.includes('yard-carried'))
+          return playComic(carried, () => finishScene('yard-carried'), 'Review The Surgeon')
+        if (job === 3 && g.tale.founding.care && !t.heard.includes('yard-quiet'))
+          return playComic(quietNight, () => finishScene('yard-quiet'), 'Review Spare Parts')
+        if (!failed && job === 4 && !t.heard.includes('yard-grist'))
+          return playComic(gristReturns, () => finishScene('yard-grist'), 'Choose a contract')
+        if (job === 5 && !t.heard.includes('yard-juno'))
+          return playComic(firstSignal, () => finishScene('yard-juno'), 'Review the rescue')
+      }
       if (job === 6 && !t.heard.includes('yard-moth'))
         return playPrologue(() => playComic(mothAboard, () => finishScene('yard-moth'), 'Read the offer'))
       view.bridge()
@@ -2890,7 +2896,10 @@ function command(id: string) {
   if (g.tale && !stage && !battle && !tactical) {
     if (g.tale.founding && !shared.includes(cmd)) {
       if (['t-open', 't-job', 't-lock', 't-shut'].includes(cmd)) return void orderAboard(id)
-      if (cmd === 'fit') dockOrder(g, arg)
+      if (cmd === 'fit') {
+        dockOrder(g, arg)
+        if (arg.startsWith('fly-')) place = ashore()
+      }
       else if (cmd === 'found') {
         const job = launchFounding(g, i)
         if (!job) return

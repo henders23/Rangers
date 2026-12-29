@@ -337,11 +337,11 @@ export const moreJobs: Record<string, Job> = {
   },
   'tale-kit': {
     ...base, id: 'tale-kit', title: 'His Last Patient', location: 'Aid post, abandoned', reward: 200, who: Teller, kind: 'Teller asks', art: 'scene-rescue', personal: true,
-    gist: 'Fetch a cold box from her brother’s aid post.',
+    gist: 'Fetch a cold box from his brother’s aid post.',
     ask: 'My brother put his last patient in a cold box, and never got back to it.',
     briefing: 'Carry the box back to the green airlock.',
-    minds: [Dutch, 'That’s six years in a box, love.'], gain: 'Teller’s story, and her brother’s kit.',
-    report: 'The box was still cold. She sat up with it all night.',
+    minds: [Dutch, 'That’s six years in a box, love.'], gain: 'Teller’s story, and his brother’s kit.',
+    report: 'The box was still cold. He sat up with it all night.',
     thanks: 'He’s alive. He asked for my brother by name. So I opened the kit.',
   },
 }
