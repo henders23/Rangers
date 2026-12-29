@@ -627,3 +627,12 @@
   to { transform: none; }
 }
 @keyframes firstBearings { from { opacity: 0; } to { opacity: 1; } }
+.localSky .jumpWake {
+  fill: none;
+  stroke: #8bf7e4;
+  stroke-width: 4;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  pointer-events: none;
+}
+.localSky .localShip { pointer-events: none; }

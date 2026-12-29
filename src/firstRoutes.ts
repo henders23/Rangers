@@ -66,7 +66,7 @@ export function localSky(at: string, to: string, stops: string[], art: Art, firs
     return `<g transform="translate(${w.x} ${w.y})" class="${here ? 'here' : stop ? 'next' : id === to ? 'goal' : 'distant'}"${action}>
       <circle r="${r + 12}"/>
       <image href="${art('world-' + id)}" x="-${r}" y="-${r}" width="${2*r}" height="${2*r}"/>
-      ${here ? `<image href="${art('kestrel-above')}" x="-130" y="-34" width="58" height="68"/>` : ''}
+      ${here ? `<image class="localShip" href="${art('kestrel-above')}" x="-130" y="-34" width="58" height="68"/>` : ''}
       <text y="${r + 58}">${w.name}</text>
       ${label ? `<text class="marker" y="-${r + 38}">${label}</text>` : ''}
     </g>`

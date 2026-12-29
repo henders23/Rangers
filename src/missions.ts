@@ -215,7 +215,7 @@ export const comics: Record<string, { mission: number; step: string; button: str
   dampening: { mission: 10, step: 'table', button: 'Call the council', beats: act4.dampening },
   relay: { mission: 10, step: 'breach', button: 'Down to the moonlet', beats: act4.relay },
   quiet: { mission: 10, step: 'home', button: 'To the mess', beats: act4.quietNight },
-  muster: { mission: 11, step: 'table', button: 'Call the council', beats: (t) => act4.muster(t.late || 'humans', civilianScreen(t)) },
+  muster: { mission: 11, step: 'table', button: 'Call the council', beats: (t) => act4.assembly(t.late || 'humans', civilianScreen(t)) },
   pods: { mission: 11, step: 'offer', button: 'Decide', beats: act4.pods },
   aground: { mission: 11, step: 'home', button: 'To the mess', beats: act4.aground },
   inside: { mission: 12, step: 'table', button: 'Call the council', beats: act4.inside },

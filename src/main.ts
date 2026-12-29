@@ -185,6 +185,8 @@ import { gauge, missionAt, worlds } from './starmap.ts'
 import { arriveNow, carryOn, depart, fitPart, goal, isHere, jobPlace, mend, pay, putIn, refuel, slip, stayPut, tow, wear, workAt, type Flight } from './voyage.ts'
 import { stops, strike } from './stops.ts'
 import { briefs, ringing, takeCall } from './briefs.ts'
+import { flyOnChart } from './localFlight.ts'
+import { timingOf } from './cinematics.ts'
 import { nextFoundingScene, yardIntro, yardLaunch, launchSeconds, emberley, carried, quietNight, gristReturns, firstSignal } from './yardIntro.ts'
 import { newFounding, foundingPage, launch as launchFounding, settleFounding, dockOrder } from './founding.ts'
 import { berthOffer, resolveBerth, company, expiring, jobs, ambush, assign, canGo, comeHome, decide as settleBox, decks, fight, jobById, land, mood, newTale, party, pickTeam, plans as councilPlans, read as readComic, sail, sideJob, signOn, swap, taleKey, unread } from './tale.ts'
@@ -896,7 +898,7 @@ function playComic(beats: Beat[], done: () => void, last = 'Carry on') {
   reel = beats.map((b, i) => {
     if (beats === yardLaunch && launchSeconds[i]) return { seconds: launchSeconds[i] }
     const text = wordsOf(b).join(' ')
-    return { seconds: 3 + text.length / 12 }
+    return { seconds: timingOf(b)?.seconds ?? 3 + text.length / 12 }
   })
   stage = 'intro'
   panel = ''
@@ -909,7 +911,7 @@ function comicBeat(b: Beat) {
     (last ? '' : btn('pauseScene', reading ? 'Auto' : 'Pause')) +
     (last ? '' : btn('skipOpening', 'Skip [Esc]')) + btn('nextScene', last ? comic!.last : 'Next')
   if ('panels' in b) return speechPage(b.panels.map((p) => ({ ...p, art: art(p.art) })), b.shown, tools, b.all)
-  if ('caption' in b) return captionPage(b.caption, b.picture ? art(b.picture) : '', tools, sceneAlt(b.picture ?? ''), b.lowLines, b.faction)
+  if ('caption' in b) return captionPage(b.caption, b.picture ? art(b.picture) : '', tools, sceneAlt(b.picture ?? ''), b.lowLines, b.faction, b.timing)
   if (b.illustration) return illustratedPage(b.illustration, art(b.illustration), b.lines, tools)
   const person = (side: 0 | 1) => {
     const id: Who = b.cast[side], face = comic!.faces[chapter][side], picture = face && art(face)
@@ -997,6 +999,8 @@ function render() {
 // The crew’s own song belongs to the title and the ending. The opening's about a war, so it gets the tense one.
 // Comics in between keep whatever the ship was playing, so the story doesn’t stop for them.
 function tune(): audio.Track | '' {
+  const score = timingOf(comic?.beats[chapter])?.score
+  if (score !== undefined) return score
   if (comic?.beats === yardLaunch) return chapter < 3 ? '' : 'bridge'
   if (stage === 'prologue') return 'reckoning'
   if (comic && (comic.done === begin || !g.tale)) return 'reckoning'
@@ -2500,7 +2504,9 @@ function togglePause() {
   }
 }
 let landed = 0
+let finishJump: (() => void) | undefined
 function command(id: string) {
+  if (finishJump) return
   // The second half of a double click shouldn't skip the trip, or launch what's waiting at the end of it.
   if (id === 'launch' && performance.now() - landed < 450) return
   if (id === 'withdraw' && performance.now() < settling) return
@@ -2906,6 +2912,8 @@ function command(id: string) {
   if (g.tale && !stage && !battle && !tactical) {
     if (g.tale.founding && !shared.includes(cmd)) {
       if (['t-open', 't-job', 't-lock', 't-shut'].includes(cmd)) return void orderAboard(id)
+      const from = g.tale.at
+      const intercept = cmd === 'found' && i === 1 && g.tale.founding.leg === 2
       if (cmd === 'fit') {
         dockOrder(g, arg)
         if (arg.startsWith('fly-')) place = ashore()
@@ -2922,6 +2930,15 @@ function command(id: string) {
         } else tactical = job.tactical
       } else return
       save()
+      const chart = ui.querySelector<SVGSVGElement>('.localSky')
+      if (chart && (intercept || from !== g.tale.at) && !prefs.still && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        audio.play('transit', { gain: 0.36, rate: 0.85 })
+        finishJump = flyOnChart(chart, from, intercept ? 'emberley' : g.tale.at, intercept, () => {
+          finishJump = undefined
+          render()
+        })
+        return
+      }
       render()
       return
     }
@@ -3186,6 +3203,10 @@ ui.addEventListener('input', (e) => {
 addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.altKey || e.metaKey) return
   audio.unlock()
+  if (finishJump) {
+    if (e.key === 'Escape') finishJump()
+    return
+  }
   if (!stage && !battle && !tactical && specialPage()) {
     if (e.key === 'Escape') command('sb:close')
     return
@@ -3338,7 +3359,7 @@ let last = performance.now()
 // What you'd hear if everybody shut up for a minute.
 function surroundings(): BedName | '' {
   // The film and the opening comic have the music to themselves.
-  if (stage === 'prologue' || comic?.beats === yardLaunch || comic?.beats === mothAboard) return ''
+  if (timingOf(comic?.beats[chapter]) || stage === 'prologue' || comic?.beats === yardLaunch || comic?.beats === mothAboard) return ''
   if (comic) {
     const beat = comic.beats[chapter]
     return comicBed('caption' in beat ? beat.picture : 'panels' in beat ? beat.panels[beat.shown].art : beat.illustration)
@@ -3374,7 +3395,7 @@ function noteEnd(win: boolean) {
   fightOver(win ? 'won' : over ? 'lost' : 'left', b ? (b.hp <= 0 ? 'Kestrel 9 was beaten' : over === 'lost' ? ending(b) : '') : down.length ? down.join(', ') + ' down' : over === 'lost' ? 'Ran out of time' : '')
 }
 function frame(now: number) {
-  if (files.open) {
+  if (finishJump || files.open) {
     last = now
     if (film) film.last = now
     requestAnimationFrame(frame)
@@ -3394,9 +3415,18 @@ function frame(now: number) {
     if (stage === 'prologue') {
       playPrologueFrame(now, dt)
     } else if (stage === 'intro') {
-      const shot = comic?.beats === yardLaunch && ui.querySelector<HTMLImageElement>('.frame img')
-      if (!reading && (!shot || (shot.complete && !document.hidden))) chapterTime += dt / 1000
+      const timing = timingOf(comic?.beats[chapter])
+      const shot = (timing || comic?.beats === yardLaunch) && ui.querySelector<HTMLImageElement>('.frame img')
       const length = reel[chapter]?.seconds ?? 1
+      if (!reading && dt > 0 && !document.hidden && (!shot || shot.complete)) {
+        if (timing?.cue && chapterTime === 0) {
+          const [name, gain, rate] = timing.cue
+          audio.play(name, { gain, rate })
+        }
+        chapterTime += dt / 1000
+        if (timing?.overlay && shot && !prefs.still)
+          shot.parentElement?.style.setProperty('--progress', String(Math.min(1, chapterTime / length)))
+      }
       // The last page waits for you.
       if (chapterTime >= length && chapter < reel.length - 1) advanceOpening()
     }

@@ -1,3 +1,4 @@
+import { filmLayer, type Shot } from './cinematics.ts'
 import { profiles } from './roster.ts'
 import { sceneAlt } from './sceneArt.ts'
 
@@ -156,7 +157,7 @@ export type Line = [who: Who, text: string]
 export type Beat =
   // Who's on the left and who's on the right. At most three short lines.
   | { cast: [left: Who, right: Who]; lines: Line[]; illustration?: string }
-  | { caption: string[]; picture?: string; lowLines?: number; faction?: boolean }
+  | { caption: string[]; picture?: string; lowLines?: number; faction?: boolean; timing?: Shot }
   // `all` puts the whole page up at once, for one click instead of one a panel.
   | { panels: Panel[]; shown: number; all?: boolean }
 export const drawn = (panels: Panel[]): Beat[] => panels.map((_, shown) => ({ panels, shown }))
@@ -291,8 +292,8 @@ export function talkPage(cast: [Person, Person], lines: { side: 0 | 1; text: str
     <div class="exchange">${lines.map((l, n) => `<p class="bubble ${l.side ? 'right' : 'left'}${cast[l.side].art ? '' : ' void'}" style="--beat:${(0.2 + n * 1.1).toFixed(2)}s">${l.text}</p>`).join('')}</div>
     <div class="openingTools">${tools}</div></div></div>`
 }
-export function captionPage(caption: string[], picture: string, tools: string, alt = '', lowLines = 0, faction = false) {
-  return `<div class="sheet strip chat"><div class="page" aria-live="polite"><section class="frame whole">${picture ? `<img src="${picture}" alt="${alt}">` : ''}</section>
+export function captionPage(caption: string[], picture: string, tools: string, alt = '', lowLines = 0, faction = false, timing?: Shot) {
+  return `<div class="sheet strip chat"><div class="page" aria-live="polite"><section class="frame whole${timing ? ' cinemaFrame' : ''}">${picture ? `<img src="${picture}" alt="${alt}">` : ''}${filmLayer(timing?.overlay)}</section>
     <div class="telling${faction ? ' faction' : ''}${lowLines ? ' split' : ''}">${caption.map((c, n) => `<p class="cap${n === caption.length - lowLines ? ' lower' : ''}${n && n === caption.length - 1 ? ' rust' : ''}" style="--beat:${(0.2 + n * (faction ? 1.1 : 1.6)).toFixed(2)}s">${c}</p>`).join('')}</div>
     <div class="openingTools">${tools}</div></div></div>`
 }

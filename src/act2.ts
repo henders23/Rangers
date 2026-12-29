@@ -1,3 +1,4 @@
+import { shot } from './cinematics.ts'
 import { sceneAlt } from './sceneArt.ts'
 import { cuts, drawn, focus, note, pane, say, scene, wire, type Beat } from './pages.ts'
 
@@ -153,8 +154,14 @@ export const cost: Beat[] = [
     pane('beacon', sceneAlt('beacon'), cuts.pair[1],
       say(1100, 730, 452, 'That’s Halfway’s beacon. Why’s he showing us Halfway?', [1165, 378])),
   ]),
-  { picture: 'halfway-gone', caption: [] },
-  { picture: 'tin-kestrel', caption: [] },
+  shot('market-close', { seconds: 2.6, score: '', cue: ['step', 0.24, 0.84] }),
+  shot('nell-calling', { seconds: 3.2, score: '', overlay: 'signal', cue: ['radio', 0.23, 1] },
+    '“Brack? It’s Nell. About that tab of yours…”'),
+  shot('nell-listens', { seconds: 1.65, score: '', overlay: 'cut', cue: ['hull-arc', 0.24, 1.2] },
+    '“You can pay me when you—”'),
+  shot('halfway-cut', { seconds: 1.25, score: '' }),
+  shot('halfway-gone', { seconds: 3.4, score: '', overlay: 'dark' }),
+  shot('tin-kestrel', { seconds: 3.2, score: '', overlay: 'dust' }),
   focus('50% 30%', scene('faces', sceneAlt('faces'),
     wire(60, 63, 420, 'There. I did ask you to stop.'))),
   { picture: 'cake', caption: [] },

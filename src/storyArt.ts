@@ -1,5 +1,17 @@
 // Shared by mission briefings, comic pages, crew memories and logbook exports.
 export const storyArt: Record<string, string> = {
+  'market-close': 'At Halfway’s night market, Dovi offers a cake to the workers under the lamps.',
+  'nell-calling': 'Nell picks up the handset in the bar below the tin Kestrel.',
+  'nell-listens': 'Nell looks up as a cold light falls across her face.',
+  'halfway-cut': 'A line of light cuts the station in two.',
+  'drives-lit': 'Blue exhaust flares from the three engines of a cruiser at the head of the convoy.',
+  'drives-dead': 'Every engine in the convoy goes dark.',
+  'black-seam': 'The cruiser is a speck beside an immense red seam in a wall of black plates.',
+  'moon-machine': 'The wall curves into a black sphere. A red ring opens between two towers.',
+  'arrive-rusk': 'Rusk’s long-barrelled picket waits alone beneath a crescent moon.',
+  'arrive-wray': 'The armoured cruiser Clean Slate comes alongside.',
+  'arrive-krell': 'The blue prongs of Grave Debt emerge from the dark.',
+  'arrive-synths': 'Red lights trace the split prow of Fair Share.',
   'still-running': 'Sira checks a dial at the helm as the fleet drifts past the windows.',
   'closing-gap': 'Sira grips the controls and looks back as the violet gap closes ahead.',
   'mind-the-step': 'Brack stretches a boot over a chasm in the polished corridor.',

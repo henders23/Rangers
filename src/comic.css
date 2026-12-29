@@ -765,3 +765,46 @@
   color: var(--ink);
   border: calc(4 * var(--u)) solid;
 }
+
+/* The comic clock sets progress, so stopping on a frame also stops the effects. */
+.chat .frame.cinemaFrame { --progress: .5; background: #050508; }
+.filmLayer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.still) .filmLayer:is(.signal, .cut) {
+    background: repeating-linear-gradient(transparent 0 3px, #06142235 3px 5px);
+  }
+  body:not(.still) .filmLayer:is(.signal, .cut)::before {
+    content: '';
+    position: absolute;
+    inset: -18% 0 auto;
+    height: 18%;
+    background: linear-gradient(transparent, #a5cde333 82%, #f6f9ff5c 88%, transparent);
+    transform: translateY(calc(var(--progress) * 680%));
+  }
+  body:not(.still) .filmLayer.cut::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: #020307;
+    opacity: clamp(0, calc((var(--progress) - .71) * 12), 1);
+  }
+  body:not(.still) .filmLayer.dark {
+    background: black;
+    opacity: max(0, calc(1 - var(--progress) * 2.6));
+  }
+  body:not(.still) .filmLayer i {
+    position: absolute;
+    width: calc(1px + var(--depth) * 2.5px);
+    aspect-ratio: 1;
+    background: #ffeacd;
+    border-radius: 50%;
+    opacity: calc(var(--depth) * .62);
+    transform: translate(calc(var(--progress) * var(--depth) * -105px), calc(var(--progress) * var(--depth) * 26px));
+  }
+  body:not(.still) .filmLayer.fleet i {
+    width: calc(2px + var(--depth) * 9px);
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #81caff 75%, white);
+    transform: translate(calc(var(--progress) * var(--depth) * 95px), calc(var(--progress) * var(--depth) * -13px)) rotate(-8deg);
+  }
+}

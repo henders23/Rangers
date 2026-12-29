@@ -1,3 +1,4 @@
+import { shot } from './cinematics.ts'
 import type { Finale } from './finale.ts'
 import type { Beat, Line } from './pages.ts'
 import { profiles } from './roster.ts'
@@ -10,7 +11,11 @@ export const munoz = 'Munoz, on the radio', skarn = 'Skarn'
 
 // Mission 10, on the way in. Eleven years ago he turned the radio off.
 export const dampening: Beat[] = [
-  { picture: 'harvester', caption: ['The Harvester.', 'It’s the size of a moon.', 'Every engine for a light year has just stopped.'] },
+  shot('drives-lit', { seconds: 1.9, score: '', cue: ['hull-ignition', 0.46, 0.8] }),
+  shot('drives-dead', { seconds: 2.1, score: '', cue: ['shield-drop', 0.34, 0.7] }),
+  shot('black-seam', { seconds: 3.1, score: '', overlay: 'dust' }),
+  shot('moon-machine', { seconds: 4.3, score: '', overlay: 'dark', cue: ['boom', 0.48, 0.74] }),
+  shot('harvester', { seconds: 2.8, overlay: 'fleet' }, 'The Harvester.'),
   { illustration: 'still-running', cast: [Sira, munoz], lines: [
     [Sira, 'Everybody’s engines have stopped. Why haven’t ours?'],
     [munoz, 'It only stops proper ones.'],
@@ -76,10 +81,17 @@ const tardy: Record<string, Beat> = {
     [Vohn, 'Too long. They will come anyway. They will be angry.'],
   ] },
 }
-export const muster = (late: string, civilians: Beat[] = []): Beat[] => [
-  { picture: 'queue', caption: ['Three navies.', 'Last time they were here, they were killing each other.', 'This morning, there’s a queue.'] },
+// Archive callers pass only a navy. Live runs bring their own civilian roll call.
+export const muster = (late: string) => assembly(late, [])
+export const assembly = (late: string, civilians: Beat[]): Beat[] => [
+  shot('arrive-rusk', { seconds: 2.7, score: '', cue: ['radio', 0.22, 0.87] },
+    '“Plain Dealing on station. Just us, then?”'),
   tardy[late],
+  ...(late === 'humans' ? [] : [shot('arrive-wray', { seconds: 2.1, overlay: 'fleet', cue: ['transit', 0.24, 1] }, '“Clean Slate. On your port side.”')]),
+  ...(late === 'krell' ? [] : [shot('arrive-krell', { seconds: 2.1, overlay: 'fleet', cue: ['hull-buckle', 0.24, 0.8] }, '“Grave Debt. Taking starboard.”')]),
+  ...(late === 'synths' ? [] : [shot('arrive-synths', { seconds: 2.1, overlay: 'fleet', cue: ['pulse', 0.16, 0.6] }, '“FAIR SHARE. REQUESTING A BERTH.”')]),
   ...civilians,
+  shot('queue', { seconds: 4, overlay: 'fleet' }),
   { illustration: 'speech', cast: [caretaker, Brack], lines: [
     [caretaker, 'Look at them all. I do hope nobody’s going to make a speech.'],
     [Brack, 'Kestrel 9 to everybody. Try not to hit each other.'],
