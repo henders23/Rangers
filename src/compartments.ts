@@ -5,6 +5,7 @@ import { goal, courses, cost } from './voyage.ts'
 import { worlds } from './starmap.ts'
 import { ink, rigs } from './watch.ts'
 import { whereabouts, word } from './below.ts'
+import { callers } from './callers.ts'
 import { details } from './houseRules.ts'
 
 // The rooms you can look round, on the ship page under Decks. The mess is the only one with a number out of order.
@@ -94,7 +95,7 @@ export function fittings(g: Campaign, room: number): Detail[] {
     ]
     case 5: return [
       ['Tape', t.heard.includes('wake.voice') ? 'Ellis wants his money back for the funeral flowers.' : t.heard.includes('dock.reply') ? 'Juno’s kept a copy of the East Dock list. The spool is still warm.' : 'An old company frequency. I turn it down before I cough.'],
-      ['Receiver', m.seen.length + ' signals logged. Juno can tell a tug from a gunboat by the hum.'],
+      ['Receiver', m.callers?.marker?.told ? callers.marker.coda[m.callers.marker.how].text : m.seen.length + ' signals logged. Juno can tell a tug from a gunboat by the hum.'],
       ['Headset', 'The left ear’s stuffed with folded gauze. It keeps out the guns. The right one stays open.'],
     ]
     case 6: return [

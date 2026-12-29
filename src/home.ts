@@ -135,7 +135,7 @@ export type Dilemma = {
 }
 export function dilemma(g: Campaign, art: Art, { title, picture, text = '', plea, said = plea ? [plea] : [], strip, ask, tips = [], answers, end = '' }: Dilemma, menu = true) {
   const mug = (who: Line[0]) => (typeof who === 'number' ? portrait(who) : drawnFace(who)) ?? ''
-  const speech = ([who, line]: Line, face = true) => `${face ? `<img class="o-face" src="${art(mug(who))}" alt="">` : ''}<p class="o-says"><b>${typeof who === 'number' ? called(who) : who}</b>${line}</p>`
+  const speech = ([who, line]: Line, face = true) => `${face && mug(who) ? `<img class="o-face" src="${art(mug(who))}" alt="">` : ''}<p class="o-says"><b>${typeof who === 'number' ? called(who) : who}</b>${line}</p>`
   const stage = `<header class="o-top"><b>Kestrel 9 · Day ${g.day}</b></header>${strip
     ? `<div class="o-strip">${strip.map((x, i) => `<div><img src="${art(x.art)}" alt="${x.alt}">${speech(said[i], false)}</div>`).join('')}</div>`
     : `<img class="o-full" src="${art(picture)}" alt="${sceneAlt(picture)}">`}<div class="o-shade"></div><div class="o-words"><h1>${title}</h1>${text ? `<p>${text}</p>` : ''}</div>${

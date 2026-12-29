@@ -1,4 +1,5 @@
 import { shot } from './cinematics.ts'
+import { inTheWalls, roll, turnedOff } from './callers.ts'
 import type { Finale } from './finale.ts'
 import type { Beat, Line } from './pages.ts'
 import { profiles } from './roster.ts'
@@ -144,15 +145,16 @@ export const inside: Beat[] = [
   ] },
 ]
 // What's in the middle of it. Ends on what it costs.
-export const voices: Beat[] = [
+export const voices = (t: Partial<Pick<Tale, 'watch'>>): Beat[] => [
   { picture: 'middle', caption: ['The middle.', 'It’s full of voices.'] },
   { illustration: 'every-call', cast: [Juno, Brack], lines: [
     [Juno, 'It’s every call for help that nobody answered. It’s been living on them.'],
     [Brack, 'Is Post Forty in there?'],
     [Juno, 'Yes.'],
   ] },
+  ...inTheWalls(t),
   { illustration: 'radio-on', cast: [caretaker, Brack], lines: [
-    [caretaker, 'I never made anybody ignore them. You turned the radio off, Captain.'],
+    [caretaker, 'I never made anybody ignore them. You turned the radio off, Captain.' + (turnedOff(t) ? ' Then you did it again.' : '')],
     [Brack, 'I know. It’s on now.'],
   ] },
   { illustration: 'cable', cast: [munoz, Brack], lines: [
@@ -178,6 +180,7 @@ export const ending = (t: Pick<Tale, 'heart' | 'lost' | 'pods'> & Partial<Pick<T
   const gone = t.lost.map((i): Line => [Juno, profiles[i].name + '.'])
   return [
     { picture: 'secondsun', caption: ['The Harvester goes up like a second sun.', 'Every radio in the galaxy goes quiet.', 'Then, one at a time, people start to answer.'] },
+    ...roll(t),
     ...(gone.length ? [
       { illustration: 'list', cast: [Juno, Brack], lines: [[Juno, 'I’ve got the list, Captain.'], [Brack, 'Read it out.']] },
       ...Array.from({ length: Math.ceil(gone.length / 3) }, (_, page): Beat => ({

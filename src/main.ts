@@ -17,6 +17,7 @@ import { pairStopped, pairThreat } from './spotting.ts'
 import { collapse } from './rupture.ts'
 import { offWatch,commitPromise } from './offwatch.ts'
 import { captain, parts, modes, manifest, record, type Mode } from './watch.ts'
+import { nextCaller } from './callers.ts'
 import { arrive, answer, rescue as evacuate, escort, outfit, release } from './crossings.ts'
 import { shipbook, exportBook, fieldOrders, extraOrders } from './shipbook.ts'
 import './shipbook.css'
@@ -217,7 +218,9 @@ const trial = [...Object.keys(wingmates), ...Object.keys(decks)].find((id) => id
 const wanted = new URLSearchParams(location.search)
 // ?after=2 to ?after=12 go to the mess after that mission.
 const gap = Number(wanted.get('after')), after = gap >= 2 && gap <= newest ? gap : 0
-const issue = Number(wanted.get('act')), skip = (issue >= 2 && issue <= 4) || !!after
+// ?calls plays the two people who ring up, one after the other: the call, what became of them, and then the end.
+let tour = wanted.has('calls')
+const issue = Number(wanted.get('act')), skip = (issue >= 2 && issue <= 4) || !!after || tour
 const previewIntro = wanted.has('intro')
 // Until somebody starts or carries on, this is a stand-in with no story. Drills borrow it.
 let g: Campaign = fresh()
@@ -1081,6 +1084,19 @@ function redraw() {
       view.bridge()
       ui.innerHTML = foundingPage(g, art, place) + (panel ? `<div class="scrim over"><section class="panel">${modal()}</section></div>` : '')
       return
+    }
+    if (tour && !panel && !specialPage()) {
+      const t = g.tale
+      if (!nextCaller(g)) {
+        tour = false
+        Object.assign(t, { mission: 12, ...decided(12) })
+        const ends = (id: string) => (comics[id].beats as (from: typeof t) => Beat[])(t)
+        return playComic([{ picture: 'corridor', caption: ['Ten missions later.', 'Inside the Harvester.'] }, ...ends('voices').slice(0, -1)],
+          () => playComic(ends('end'), () => {
+            screen = 'book'
+            render()
+          }, 'See the log'))
+      }
     }
     const page = specialPage(), special = page && shipbook(g, page, art)
     if (special) {
@@ -3047,7 +3063,13 @@ function command(id: string) {
           selectedRanger = team[1]
         }
       }
-      if (cmd === 'answer') answer(g, !!i)
+      if (cmd === 'answer') {
+        const said = answer(g, !!i)
+        if (said) {
+          save()
+          return playComic(said, render)
+        }
+      }
       if (cmd === 'letter') readLetter(g)
       if (cmd === 'rescue') {
         evacuate(g, i)
@@ -3594,9 +3616,9 @@ if (trial) {
 } else if (skip) {
   // ?act=2 starts at Mission 4, ?act=3 at Mission 7 and ?act=4 at Mission 10, with an ordinary crew, and leaves your saves alone too.
   g = newTale(Math.floor(Math.random() * 4294967296), 'Captain')
-  const at = after || issue * 3 - 2
-  Object.assign(g.tale!, { mission: at, box: 'sold', ...decided(after || at - 1) }, after && { step: 'home', heard: Object.keys(comics) })
-  g.tale!.at = missionAt[at]
+  const home = after || (tour ? 2 : 0), at = home || issue * 3 - 2
+  Object.assign(g.tale!, { mission: at, box: 'sold', ...decided(home || at - 1) }, home && { step: 'home', heard: Object.keys(comics) })
+  g.tale!.at = tour ? 'halfway' : missionAt[at]
   signOn(g)
   Object.assign(g.level, at > 6 ? { armor: 2, guns: 2, shield: 1 } : { armor: 1, guns: 1, shield: 1 })
   g.hull = maxHull(g)

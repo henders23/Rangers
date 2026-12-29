@@ -31,6 +31,7 @@ These open the local or live game partway through. They play as a trial and leav
 | --- | --- |
 | `/?act=2`, `3` or `4` | The start of that act |
 | `/?after=2` to `/?after=12` | The mess after that mission |
+| `/?calls` | The two distress calls from people with names, what becomes of them, and the ending they change |
 | `/?fight=tale-water` | One fight. The ids are in `src/tale.ts` and the missions files |
 | `/dead-zone.html` | The practice duel. Add `?ship=krell-ironclad` to choose the enemy |
 

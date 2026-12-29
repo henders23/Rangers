@@ -3,6 +3,7 @@ import type { Tactical } from './tactics.ts'
 import type { Battle } from './battle.ts'
 import { profiles } from './roster.ts'
 import { scraped } from './moments.ts'
+import { mug } from './callers.ts'
 import type { Manifest } from './watch.ts'
 
 // What's ended up on the shelf in the mess, and what's been scratched into the table under it.
@@ -102,7 +103,7 @@ const shapes: Record<Shape, string> = {
 }
 const drawing = (shape: Shape) => `<svg viewBox="0 0 44 44" aria-hidden="true"><g stroke="#0c0907" stroke-width="3" stroke-linejoin="round">${shapes[shape]}</g></svg>`
 export function shelfPage(g: Campaign, title: (job: string) => string) {
-  const all = trophies(g), marks = g.tale?.watch?.marks ?? []
+  const cup = mug(g), all = [...trophies(g), ...(cup ? [cup] : [])], marks = g.tale?.watch?.marks ?? []
   return `<b>On the shelf in the mess</b>${all.length ? '<ul class="o-kept">' + [...all].reverse().map((x) => `<li>${drawing(x.shape)}<p><b>${x.name}.</b> ${x.line}</p></li>`).join('') + '</ul>' : '<p>Nothing yet. Most side jobs end with somebody bringing something home.</p>'}${
     marks.length ? '<b>Scratched into the table</b>' + [...marks].reverse().map((x) => `<p><b>${title(x.job)}.</b> ${told(x)}</p>`).join('') : ''}`
 }

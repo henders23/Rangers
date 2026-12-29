@@ -5,8 +5,11 @@ import { ink, rigs } from './watch.ts'
 import { profiles } from './roster.ts'
 import { portrait } from './pages.ts'
 import { decide } from './tale.ts'
+import { answerCaller, callerOf, callers, callersDue, canGo } from './callers.ts'
+import type { Beat } from './pages.ts'
 
-// Sixteen signals. The condition of the transmitting vessel changes the cost and outcome.
+// Sixteen signals. Two of them are people with a name, and callers.ts has everything about those.
+// For the rest, the condition of the transmitting vessel changes the cost and outcome.
 const calls = [
   [
     'The kettle',
@@ -67,19 +70,24 @@ export function arrive(g: Campaign, quiet = false) {
   if (m.visits % 2 === 0 && m.upgrades.includes(2)) g.tale!.fuel = Math.min(12, g.tale!.fuel + 1)
   if (m.visits % 2 === 0 || m.seen.length >= 16) return
   const pick = (m.seed + Math.imul(m.visits, 2654435761)) >>> 0
-  const free = calls.map((_, i) => i).filter((i) => !m.seen.some((v) => v % 16 === i))
+  const heard = (i: number) => m.seen.some((v) => v % 16 === i)
+  // The two with names ring first, so nobody finishes without hearing them.
+  const due = callersDue(g, heard), free = due.length ? due.slice(0, 1) : calls.map((_, i) => i).filter((i) => !heard(i) && !callerOf(i))
+  if (!free.length) return
   m.pending = free[pick % free.length] + 16 * ((pick >>> 16) % 4)
 }
 export function transmission(g: Campaign) {
   const t = g.tale!,
     m = t.watch!,
     i = m.pending
-  const [title, story, picture] = calls[i % 16],
+  const who = callerOf(i)
+  const [title, story, picture] = who ? [callers[who].title, '', callers[who].picture] : calls[i % 16],
     v = i >> 4,
     [condition, action, reward] = variants[v]
-  const ready = [t.fuel >= 1, g.hull > 10, g.credits >= 90, t.fuel >= 2][v]
+  const ready = who ? canGo(g, who) : [t.fuel >= 1, g.hull > 10, g.credits >= 90, t.fuel >= 2][v]
   const rig = 1 + ((m.seed + i) % 5)
   return {
+    who,
     title,
     story,
     picture,
@@ -90,10 +98,21 @@ export function transmission(g: Campaign) {
     reward: v % 2 ? reward + ' ' + (m.goods.includes(rig) ? 'Duplicate worth 180 CR.' : rigs[rig][0] + '.') : reward,
   }
 }
-export function answer(g: Campaign, help: boolean) {
+// Hands back what's said next, if there's anything.
+export function answer(g: Campaign, help: boolean): Beat[] | undefined {
   const t = g.tale!,
     m = t.watch!
   if (m.pending < 0) return
+  const who = callerOf(m.pending)
+  if (who) {
+    const said = answerCaller(g, who, help)
+    if (!said) return
+    const c = callers[who]
+    ink(g, help ? c.picture : c.dark, c.title, help ? 'We went.' : c.last)
+    m.seen.push(m.pending)
+    m.pending = -1
+    return said
+  }
   const c = transmission(g),
     v = m.pending >> 4
   if (help && !c.ready) return
