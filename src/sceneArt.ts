@@ -28,6 +28,7 @@ const descriptions: Record<string, string> = {
   'empty-boxes': 'Hask holds on to an operating table, bleeding. Brack tips out an empty medical box. A broken robot slumps in the corner.',
   'grist-wakes': 'Brack holds Hask up. Grist leans over them with one red eye lit and one hand out. Its other arm dangles by a wire.',
   'sira-stops': 'Sira stops outside the ward with her bag packed. Inside, Hask is still holding the lamp over Brack.',
+  'juno-answers': 'Juno taps the fourth lamp on her dock board without looking up from her tea.',
   'juno-warns': 'Juno leans over her desk, a hand round her microphone. Below her window two soldiers march Brack away.',
   'paint-coyote': 'Hask paints a crooked orange coyote on the hangar door. Brack holds the tin and Dutch folds her arms.',
   'asleep-holding': 'Hask sleeps under a blanket with a long row of stitches down one leg. Brack has nodded off beside him, still holding up the lamp.',

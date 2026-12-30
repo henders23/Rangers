@@ -97,15 +97,21 @@ export const emberley: Beat[] = [
       say(640, 40, 390, 'Kestrel 9, this is Juno on traffic. Dock four’s yours.', [0.86, 0.41])],
     ['yard-dock', [50, 55]],
     ['sira-leaves', [100, 70]]),
-  ...page(cuts.zigzag,
+  // Juno answers the patrol the way she answers everybody, so what happens next is her doing.
+  ...page(cuts.wideFoot,
     ['ship-home', [50, 40],
       say(24, 24, 260, 'You could be home by morning.', [0.4, 0.38]),
-      say(24, 330, 140, 'I know.', [0.3, 0.42])],
-    ['dock-book', middle, say(320, 300, 285, 'Brack? Vance has you down as killed in action.', [0.67, 0.42])],
-    ['yard-caught', [70, 40], say(18, 18, 240, 'Another scrapyard coyote.', [0.78, 0.45])],
+      say(24, 280, 140, 'I know.', [0.3, 0.42])],
+    ['dock-book', middle, say(400, 250, 300, 'Brack? Vance has you down as killed in action.', [0.67, 0.42])],
+    ['juno-answers', [50, 60],
+      wire(40, 330, 480, 'Patrol to traffic. The ship from Virilon Beta. Which dock?'),
+      say(1190, 240, 160, 'Four.', [0.605, 0.57])]),
+  ...page([[20, 23, 1560, 330], [20, 373, 1560, 504]],
+    ['yard-caught', [70, 35], say(560, 18, 300, 'Another scrapyard coyote.', [0.78, 0.45])],
     ['marched-off', [50, 40]]),
-  // Juno has only ever given them a dock. This is where she picks a side.
-  ...full('juno-warns', say(120, 60, 440, 'Krell. I can see where they’re taking him.', [0.67, 0.42])),
+  ...full('juno-warns',
+    say(90, 50, 470, 'Krell. I told them where to find him.', [0.67, 0.42]),
+    say(90, 210, 470, 'I can tell you where they’re taking him.', [0.67, 0.44])),
 ]
 
 export const carried: Beat[] = [

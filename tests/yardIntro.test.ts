@@ -60,7 +60,7 @@ test('the reunion, Juno’s first watch and Moth’s arrival lead into the unsig
 
 test('Hask could go home, goes in for Brack instead, and the trench plays back the other way round', () => {
   const beats = [...emberley, ...carried, ...quietNight], story = beats.flatMap(wordsOf).join(' ')
-  assert.match(story, /Emberley Station.*home by morning.*killed in action.*scrapyard coyote.*Krell. I can see where they’re taking him.*Whose side are you on.*Yours.*rifle.*missed the last ship home.*hold the light.*Teller.*Who put those in.*Grist/)
+  assert.match(story, /Emberley Station.*home by morning.*killed in action.*Which dock.*Four.*scrapyard coyote.*Krell. I told them where to find him.*I can tell you where they’re taking him.*Whose side are you on.*Yours.*rifle.*missed the last ship home.*hold the light.*Teller.*Who put those in.*Grist/)
 })
 test('Virilon Beta was days ago, not years', () => {
   assert.doesNotMatch([...origins, ...mothAboard].flatMap(wordsOf).join(' '), /six years/i)
