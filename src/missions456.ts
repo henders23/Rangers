@@ -121,7 +121,7 @@ export const moreJobs: Record<string, Job> = {
     thanks: 'He says you’re all under arrest. Then he asked what was for tea.',
   },
   'tale-fine': {
-    ...base, id: 'tale-fine', title: 'Parking Fine', location: 'The Halfway lane', reward: 800, enemies: ['raider', 'raider', 'raider'], looks: ['directorate-picket', 'directorate-picket', 'defence-satellite'],
+    ...base, id: 'tale-fine', title: 'Parking Fine', location: 'The Halfway lane', reward: 800, enemies: ['raider', 'raider', 'raider'], looks: ['directorate-cruiser', 'directorate-picket', 'defence-satellite'],
     who: Sira, kind: 'Paid work', art: 'scene-toll',
     gist: 'Two pickets are fining everybody who leaves Halfway.',
     ask: 'They’re charging my cousin to park at his own port. He’d like a word. So would I.',
@@ -159,7 +159,7 @@ export const moreJobs: Record<string, Job> = {
     thanks: 'Two hundred, less two hundred. I have checked it three times. For pleasure.',
   },
   'tale-repo': {
-    ...base, id: 'tale-repo', title: 'Not For Resale', location: 'Off the courier lane', reward: 850, enemies: ['machine', 'raider', 'raider'], looks: ['synth-harrower', 'synth-salvager', 'synth-salvager'],
+    ...base, id: 'tale-repo', title: 'Not For Resale', location: 'Off the courier lane', reward: 850, enemies: ['machine', 'raider', 'raider'], looks: ['synth-harrower', 'synth-hauler', 'synth-salvager'],
     who: Grist, kind: 'Paid work', art: 'scene-voices',
     gist: 'Three Synth ships want their clerk back.',
     ask: 'They have asked us to return Tally. They used the word “stock”. I did not like that.',
