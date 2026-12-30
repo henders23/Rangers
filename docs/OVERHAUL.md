@@ -113,6 +113,14 @@ Status, item 2, the Heart of the Silence. This is the twelfth of the big fights.
 - Simulated with a trained squad. The walk: Captain with six or four 8 of 8, Coyote with six 7 of 8, with four 5 of 8. The stand: Captain with six or four 12 of 12, with one or two lost, Coyote with six 10 of 12, with four 3 of 12, and four of the six are usually down by the end.
 - Uncertainty: nobody has played it by hand. The simulated squads hardly ever answer a voice.
 
+Status, item 2, Level Four. This is the thirteenth of the big fights (`tale-ash`), in what’s left of the market from the fourth. Rules are in `src/air.ts` (`air` in `src/operations.ts`), and the set is `src/ruin.ts`.
+
+- **No air, no noise.** The market’s open to space. A shot there isn’t heard indoors, if nobody sees it and whoever’s hit goes down that turn.
+- **Two ways out.** Opening the door wakes everybody, and the other stretches lose their air one at a time, every other turn. The six go to the tug (longer, indoors) or the ship (shorter, no air). Changing your mind is free.
+- **Your air.** Where there isn’t any they only walk within two squares of one of you, so the squad can stand in a line and pass them along. Three turns without, and two of them are lost. Lose all six and you’ve lost.
+- **Afterwards.** `tale.watch.six` keeps how many came out. Kit always does.
+- **Check.** `tests/air.test.ts`. Test bots only, eight tries each. Captain: 8 with six people to the tug, 8 with four to the tug, 8 with four to the ship. Coyote: 7 with six to the tug, 8 with six to the ship, 6 with four to the tug.
+
 Status of item 4: the machine pair is in. Rules are in `src/spotting.ts`. A Sentinel marks a Ranger and a Marksman or Titan fires on the mark at the end of the turn. Pin or kill either one, or break either line, to stop it. Moving within sight does not. Bracing halves the damage. Both machines must be visible to the squad when the mark is made, and they rest a round between marks except on Coyote. On machine decks this replaces the generic targeted shot. Story has neither. See the second watch update below for raider retreats, Krell hooks and glass chains.
 
 Status of item 3: every shot now records what it landed on (body, armour, cover or nothing) and the damage dealt, once, as the rules resolve it. Rules are in `src/impact.ts`. The words, sparks, sound, tracer and camera all read that record. "Hit cover" appears only when the shot would have hit without the cover. The action camera has three settings: Key moments (the new default, for kills, grenades and signature moves), Every shot and Off. Simulated fights are identical to the previous build. The sound mix has not been checked by ear. With reduced motion, results appear in the text line only.

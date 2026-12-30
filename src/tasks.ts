@@ -4,6 +4,7 @@ import { crowds, gather as shelter, wayOut } from './berth.ts'
 import { clerkCells, openDoors } from './freight.ts'
 import { atHall } from './drum.ts'
 import { deckPlan } from './operations.ts'
+import { letGo, outAlive } from './air.ts'
 import { rouse } from './sneak.ts'
 import { atRelay, turnUp } from './shout.ts'
 
@@ -30,7 +31,7 @@ export type TaskPlan = {
   // How many more come after the second team.
   late?: number
   // Who's behind the door, how many set off together and how many times that happens.
-  people?: { name: string; each: number; groups: number }
+  people?: { name: string; each: number; groups: number; stride?: number }
   // Rounds from the door opening until there's nothing left to walk out of.
   clock?: number
 }
@@ -46,7 +47,7 @@ export function setTask(t: Tactical, plan: TaskPlan, map: string, wide: number) 
   if (kind === 'smash') t.cover.push(...spots)
   if (plan.people) {
     const y = Math.floor(t.objective / wide)
-    t.crossing = { ...shelter({ name: plan.people.name, at: [t.objective % wide, y], groups: plan.people.groups, patrol: 99, doors: [] }), each: plan.people.each }
+    t.crossing = { ...shelter({ name: plan.people.name, at: [t.objective % wide, y], groups: plan.people.groups, patrol: 99, doors: [], stride: plan.people.stride }), each: plan.people.each }
   }
 }
 // The second team brings friends.
@@ -89,6 +90,13 @@ export function doTask(t: Tactical) {
     t.objective = -1
     for (const g of t.crossing!.groups) g.state = 'walking'
     for (const e of living(t, true)) e.alert = true
+    if (t.air) {
+      letGo(t)
+      rouse(t)
+      t.wave = t.round + 1
+      t.log = 'The door’s open, and the air’s going. Stay close to them.'
+      return
+    }
     t.log = 'The door’s open. ' + t.crossing!.name + ' are coming out. Keep the way clear.'
   }
 }
@@ -180,7 +188,7 @@ export function taskResult(t: Tactical): '' | 'won' | 'lost' {
   // You go when they're all on, when there's no time left, or when you say so.
   if (k.kind === 'hold' && k.people) return k.got && (k.gone || t.round >= k.by! || !crowds(t).length || (quiet && t.round > k.got + 1 && crowds(t).every((g) => makesIt(t, g)))) ? 'won' : ''
   if (k.kind === 'hold') return k.left <= 0 || quiet ? 'won' : ''
-  if (k.kind === 'walk') return k.got && (quiet || !crowds(t).length) ? 'won' : ''
+  if (k.kind === 'walk') return !k.got ? '' : t.air && !outAlive(t) ? 'lost' : quiet || !crowds(t).length ? 'won' : ''
   return k.spots.length ? '' : 'won'
 }
 // Nobody left to stop you, so nobody has to watch you do it.
@@ -195,7 +203,7 @@ export function wrapUp(t: Tactical) {
   }
   k.spots = []
   k.got ||= t.round
-  if (k.kind === 'walk') for (const g of t.crossing!.groups) g.state = 'aboard'
+  if (k.kind === 'walk') for (const g of t.crossing!.groups) if (g.state !== 'taken') g.state = 'aboard'
 }
 
 const upper = (s: string) => s[0].toUpperCase() + s.slice(1)
@@ -211,7 +219,7 @@ export function taskGoal(t: Tactical) {
   if (k.kind === 'gather' || k.kind === 'smash') return k.goal + ' · ' + (k.total - unfound(t)) + '/' + k.total
   if (k.kind === 'hold' && k.people) return k.got ? 'See them to the ship · ' + seconds(t) + ' seconds' : k.goal + ' · ' + k.left + (k.left === 1 ? ' bolt' : ' bolts')
   if (k.kind === 'hold') return k.goal + ' · ' + k.left + (k.left === 1 ? ' round' : ' rounds')
-  if (k.kind === 'walk' && k.got) return 'See them to the ship'
+  if (k.kind === 'walk' && k.got) return t.air?.to === 'tug' ? 'See them to the tug' : 'See them to the ship'
   if (k.kind === 'take' && v?.yielded) return v.bound ? 'Hold on while they come round' : 'Cuff ' + v.name
   if (k.kind === 'clear') return k.goal + ' · ' + (living(t, true).length + t.units.filter((u) => u.inbound).length) + ' left'
   return k.goal
@@ -222,6 +230,7 @@ export function taskHelp(t: Tactical) {
   if (k.people && k.clock && k.left === k.rounds && !blockers(t).length && !working(t)) return k.help
   if (k.kind === 'hold') return blockers(t).length ? 'Work’s stopped. ' + upper(blockers(t)[0].name) + ' is too close.' : working(t) ? k.help : 'Work’s stopped. Keep somebody within ' + crew + ' tiles of the gold marker.'
   if (t.freight?.open) return 'The clerk’s container is off to the doors, where it’ll get stuck. Stand beside it to take volume three.'
+  if (t.air && k.got) return 'Where the air’s gone they only walk beside you. Stand along the way and they’ll go from one of you to the next.'
   if (atHall(t) && k.got) return 'They’re coming to their senses, furthest from the drum first. You don’t have to kill anybody else.'
   return k.help
 }
@@ -231,6 +240,6 @@ export function taskSteps(t: Tactical, over: boolean): [string, boolean][] {
   if (k.kind === 'take') return [[k.goal, !!mark(t)?.yielded || over], ['Cuff them', !!mark(t)?.bound || over], ...(atHall(t) && mark(t)?.yielded ? [['Hold on while they come round', over] as [string, boolean]] : [])]
   // Nobody knows about the second half until it comes through the door.
   if (k.clock && !k.got) return [[k.goal, over]]
-  if (k.kind === 'walk' || k.clock) return [[k.goal, !!k.got || over], ['See them to the ship', over]]
+  if (k.kind === 'walk' || k.clock) return [[k.goal, !!k.got || over], [t.air?.to === 'tug' ? 'See them to the tug' : 'See them to the ship', over]]
   return [[k.goal + count, over]]
 }

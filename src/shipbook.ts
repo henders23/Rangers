@@ -28,6 +28,7 @@ import { carried, codas, handovers, kept, lastWord, standText } from './finale.t
 import { word } from './below.ts'
 import { canClear, clearTip, marketText, onFoot } from './market.ts'
 import { aboard, canLeave } from './tasks.ts'
+import { airText, canTurn, choking, turnTip } from './air.ts'
 import { canUsher, peopleText, stopped, usherTip } from './berth.ts'
 import { freightText, inTheWay } from './freight.ts'
 import { brakeTip, canBrake, onRails, wagonsText } from './wagons.ts'
@@ -140,7 +141,8 @@ export function fieldOrders(t: Tactical) {
     (t.slip ? `<div class="waveReadout">${liftText(t)}</div>` : '') +
     (t.rupture ? (failing(t) ? alert(ruptureText(t)!) : `<div class="waveReadout">${ruptureText(t)}</div>`) : '') +
     (t.market ? (t.market.fire && onFoot(t).length ? alert(marketText(t)!) : `<div class="waveReadout">${marketText(t)}</div>`) : '') +
-    (t.crossing && !(t.task?.clock && !t.task.got) ? (stopped(t) ? alert(peopleText(t)!) : `<div class="waveReadout">${peopleText(t)}</div>`) : '') +
+    (t.crossing && !((t.task?.clock || t.air) && !t.task?.got) ? (stopped(t) ? alert(peopleText(t)!) : `<div class="waveReadout">${peopleText(t)}</div>`) : '') +
+    (t.air ? (choking(t).length ? alert(airText(t)!) : `<div class="waveReadout">${airText(t)}</div>`) : '') +
     (t.wagons ? (onRails(t).length ? alert(wagonsText(t)!) : `<div class="waveReadout">${wagonsText(t)}</div>`) : '') +
     (t.shout ? (loud(t) && wobbly(t).length ? alert(shoutText(t)!) : `<div class="waveReadout">${shoutText(t)}</div>`) : '') +
     (t.calls ? (wander(t) ? alert(voiceText(t)!) : `<div class="waveReadout">${voiceText(t)}</div>`) + `<div class="waveReadout">${doorText(t)}</div>` : '') +
@@ -160,7 +162,7 @@ export function fieldOrders(t: Tactical) {
     (a?.hp && !a.suppressed && !a.yielded && v?.hp && v.pos === d.volley && !v.guard
       ? alert(v.name + ' targeted · move, brace or pin ' + a.name)
       : '') +
-    `<div class="fieldorders">${refusal(t)}${handovers(t, active(t), (a, b) => distance(a, b, t.field)).map(({ who, by }) => button('carry:' + who.id, 'Send ' + who.name + ' out · 1 AP', false, (by === 'forge' ? 'The stokers' : 'The recruits') + ' carry them. They’re out of the fight, and they come home.')).join('')}${guns ? button('salvo', 'Kestrel ×' + d.reserve + ' · −5 hull', false, t.holding ? 'Pin visible Husks and prevent revival this turn. No AP cost.' : 'Once per round. Hit all visible enemies for ' + (d.support ? 3 : 2) + '. No AP cost.') : ''}${canBrake(t) ? button('brake', 'Hold the train · 1 AP', false, brakeTip) : ''}${canLeave(t) ? button('leave', t.task!.sure === t.round ? 'Sure? ' + (9 - aboard(t)) + ' people die' : aboard(t) ? 'Cast off with ' + aboard(t) : 'Leave them · 1,000 CR', false, aboard(t) ? 'Goes now. Whoever isn’t aboard doesn’t make it.' : 'Take the slate and go now. None of the nine make it. Get anybody out and it’s 600 CR.') : ''}${canUsher(t) ? button('usher', 'Call four across · 1 AP', false, usherTip(t)) : ''}${canClear(t) ? button('clear', 'Get four out · 1 AP', false, clearTip) : ''}${canMend(t) ? button('mend', 'Mend the fuse · 1 AP', false, mendTip) : ''}${canShore(t) ? button('hold', 'Shore up ' + t.rupture!.name.toLowerCase() + ' · 1 AP', false, shoreTip(t)) : ''}${vows}${actions}${deck ? button('deck', deck.name + ' · 1 AP', false, deck.tip) : ''}${d.beacon ? button('relay', 'Rally · free', false, 'Grant everyone one action. Once per battle.') : ''}</div>`
+    `<div class="fieldorders">${refusal(t)}${handovers(t, active(t), (a, b) => distance(a, b, t.field)).map(({ who, by }) => button('carry:' + who.id, 'Send ' + who.name + ' out · 1 AP', false, (by === 'forge' ? 'The stokers' : 'The recruits') + ' carry them. They’re out of the fight, and they come home.')).join('')}${guns ? button('salvo', 'Kestrel ×' + d.reserve + ' · −5 hull', false, t.holding ? 'Pin visible Husks and prevent revival this turn. No AP cost.' : 'Once per round. Hit all visible enemies for ' + (d.support ? 3 : 2) + '. No AP cost.') : ''}${canBrake(t) ? button('brake', 'Hold the train · 1 AP', false, brakeTip) : ''}${canLeave(t) ? button('leave', t.task!.sure === t.round ? 'Sure? ' + (9 - aboard(t)) + ' people die' : aboard(t) ? 'Cast off with ' + aboard(t) : 'Leave them · 1,000 CR', false, aboard(t) ? 'Goes now. Whoever isn’t aboard doesn’t make it.' : 'Take the slate and go now. None of the nine make it. Get anybody out and it’s 600 CR.') : ''}${canTurn(t) ? button('turn', t.air!.to === 'tug' ? 'Send them to the ship · free' : 'Send them to the tug · free', false, turnTip(t)) : ''}${canUsher(t) ? button('usher', 'Call four across · 1 AP', false, usherTip(t)) : ''}${canClear(t) ? button('clear', 'Get four out · 1 AP', false, clearTip) : ''}${canMend(t) ? button('mend', 'Mend the fuse · 1 AP', false, mendTip) : ''}${canShore(t) ? button('hold', 'Shore up ' + t.rupture!.name.toLowerCase() + ' · 1 AP', false, shoreTip(t)) : ''}${vows}${actions}${deck ? button('deck', deck.name + ' · 1 AP', false, deck.tip) : ''}${d.beacon ? button('relay', 'Rally · free', false, 'Grant everyone one action. Once per battle.') : ''}</div>`
   )
 }
 // Match old entries narrowly. Several unrelated scenes used the same placeholder.

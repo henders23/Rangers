@@ -3,6 +3,7 @@ import { deckPlan } from './operations.ts'
 import { equipEnemy } from './opposition.ts'
 import { startOf } from './onward.ts'
 import { crack } from './rupture.ts'
+import { fillAir } from './air.ts'
 import { gather } from './berth.ts'
 import { stallholders } from './market.ts'
 import { couple, iceCells } from './wagons.ts'
@@ -308,6 +309,7 @@ export function installField(t: Tactical, site: Site, breach = false) {
   }
   if (plan?.task) setTask(t, plan.task, map, fieldWidth)
   else if (t.objective >= 0) t.objective = map.indexOf('*')
+  if (plan?.air) t.air = fillAir(plan.air, t.crossing!.groups.length, t.landSeed % 2 > 0)
   if (!t.task && t.recorder >= 0) t.recorder = map.indexOf('!')
   let enemy = 0
   t.units.forEach((unit, i) => {

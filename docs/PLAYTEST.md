@@ -277,6 +277,7 @@ Give this to somebody who hasn't played.
 
 - Start `?fight=tale-water`. Move from the briefing to combat. Listen for the engines under the score, then compare a shield strike with a hit inside the Kestrel. A nearby breach should briefly push the score and engines back. Try a distant wing engagement too.
 - In `?fight=tale-docks`, fire a rifle and use suppression. Compare a body hit, a hit on armour, breaking cover and a clean miss. Repeat with the camera set to Off and Every shot. Check the direction of shots and where the brass lands. Enemy reloads should never speak in a crew voice.
+- On `?fight=tale-ash`, could you tell where there was no air, and did you work out that a shot out there is silent? Did you send the six to the tug or the ship, and why? Did you try standing in a line?
 - On `?fight=tale-heart`, listen through a full 16-second loop for a join in the glass sounds. Then try the rules: did you work out why the doors moved, and could you tell who was being called away before it happened? Answer one voice. Was it worth the detour?
 - Set effects and music to zero. Background sound should continue, including distant incidents. Reverse the sliders to isolate effects. Switch sound off during an explosion to check the reverb stops. Switch Laptop mode on and back off in the same room to check the reflections return.
 

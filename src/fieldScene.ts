@@ -9,6 +9,7 @@ import { failing } from './rupture.ts'
 import { crowds, nextStep } from './berth.ts'
 import { flats, rolling, timetable } from './wagons.ts'
 import { shutCells, wander, willSwap } from './silence.ts'
+import { airless, nextGone, shared, wayTo } from './air.ts'
 import { fuseBox, nextOut } from './lights.ts'
 import { stirring } from './risen.ts'
 import { noise } from './particles.ts'
@@ -481,7 +482,9 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
   const reach = new Set([...near, ...(near.size && intent.dashing ? dashes(t, u) : [])])
   const danger = new Set(t.mortar >= 0 ? splash(t, t.mortar) : [])
   const falling = failing(t)?.cells ?? []
-  const people = new Map(crowds(t).map((g) => [g.pos, g])), shoppers = new Map(t.market?.groups.filter((g) => g.state !== 'away').map((g) => [g.pos, g])), trail = new Set(crowds(t).flatMap((g) => nextStep(t, g))), store = !t.task?.clock && t.crossing?.groups.some((g) => g.state === 'hiding') ? t.crossing.door : -1
+  // Where the six are headed, whose air they'd be on, and what's about to go.
+  const outward = t.air && t.task?.got ? wayTo(t) : -1, sharing = outward >= 0 && !filming, thinning = sharing && t.round >= t.air!.by ? new Set(nextGone(t)?.cells) : undefined
+  const people = new Map(crowds(t).map((g) => [g.pos, g])), shoppers = new Map(t.market?.groups.filter((g) => g.state !== 'away').map((g) => [g.pos, g])), trail = new Set(crowds(t).flatMap((g) => nextStep(t, g))), store = !t.task?.clock && !t.air && t.crossing?.groups.some((g) => g.state === 'hiding') ? t.crossing.door : -1
   const black = t.lights?.dark, flicker = new Set(nextOut(t)?.cells), fuse = fuseBox(t), rising = new Set(filming ? [] : [...stirring(t), ...[comingRound(t)].filter((u) => u && spotted(t, u.pos))].map((u) => u!.pos))
   // They're drawn with the hold, or the moon.
   const boxes = t.wagons ? new Set(rolling(t)) : t.doorways ? shutCells(t) : contained(t)
@@ -795,6 +798,10 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
       for (const s of [-1, 1])
         add(base, 'light', s * 0.433, 0.013, 0, 0.027, 0.018, 0.68, y && !moving && !selected ? (seen ? 0xf4f1e4 : 0x5d6468) : edge)
     }
+    if (sharing && !selected) {
+      if (airless(t, p) && !t.cover.includes(p) && shared(t, p)) add(base, 'hoop', 0, 0.022, 0, 0.3, 1, 0.3, 0x5fc4ff)
+      else if (thinning?.has(p) && !t.cover.includes(p)) add(base, 'light', 0, 0.02, 0, 0.1, 0.018, 0.1, 0xff9a3c)
+    }
     if (t.extraction && p === t.exit) {
       add(base, 'pool', 0, 0.018, 0, 1.87, 1, 1.87, 0x17ff88)
       add(base, 'hoop', 0, 0.024, 0, 0.91, 1, 0.91, 0x54efba)
@@ -809,8 +816,8 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
       add(base, 'hoop', 0, 0.023, 0, 0.92, 1, 0.92, held ? 0xff8a6a : 0xfff0c4)
       // They look where they're walking. Whoever hasn't got through the door yet is queueing behind it.
       crowds(t).filter((g) => g.pos === p).forEach((g, k) => {
-        const to = nextStep(t, g)[0] ?? p, step = to - p, fresh = !!t.task?.clock && p === t.crossing!.door
-        four(add, k ? joint(base, 0.12 * (k % 2 ? 1 : -1), 0, 0.85 * k) : base, p, false, t.crossing!.each ?? 4, t.crossing!.groups.indexOf(g) + 1, fresh ? Math.PI : Math.atan2(Math.abs(step) === 1 ? step : 0, Math.abs(step) > 1 ? step : 0))
+        const to = nextStep(t, g)[0] ?? p, step = to - p, fresh = !!(t.task?.clock || t.air) && p === t.crossing!.door
+        four(add, k ? joint(base, 0.12 * (k % 2 ? 1 : -1), 0, 0.85 * k) : base, p, false, t.crossing!.each ?? 4, t.crossing!.groups.indexOf(g) + 1, fresh ? t.air ? -Math.PI / 2 : Math.PI : Math.atan2(Math.abs(step) === 1 ? step : 0, Math.abs(step) > 1 ? step : 0))
       })
       if (p === store && !people.has(p)) four(add, base, p)
     } else if (shoppers.has(p)) {
@@ -818,6 +825,9 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
       // Standing there: a soft ring once anybody might shoot them. Hurt: they've got down, and they're staying there.
       if (down || t.market!.fire) add(base, 'pool', 0, 0.026, 0, 1.8, 1, 1.8, down ? 0xff3a2a : 0xffb060)
       four(add, base, p, down)
+    } else if (p === outward) {
+      add(base, 'pool', 0, 0.018, 0, 1.87, 1, 1.87, 0x17ff88)
+      add(base, 'hoop', 0, 0.024, 0, 0.91, 1, 0.91, 0x54efba)
     } else if (trail.has(p) && !moving && !selected) {
       add(base, 'hoop', 0, 0.023, 0, 0.5, 1, 0.5, 0xffd98a)
       add(base, 'light', 0, 0.02, 0, 0.2, 0.02, 0.2, 0xffd98a)

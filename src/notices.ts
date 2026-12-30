@@ -13,6 +13,7 @@ import { stopped } from './berth.ts'
 import { seconds } from './tasks.ts'
 import { onRails, riders } from './wagons.ts'
 import { atRelay, floored, loud, wobbly } from './shout.ts'
+import { airless, choking } from './air.ts'
 import { adrift as adriftDoor, unanswered, wander } from './silence.ts'
 import { inTheWay } from './freight.ts'
 import { nextOut } from './lights.ts'
@@ -130,6 +131,15 @@ export function deckNotice(t: Tactical, id: string, said: Set<string>, sighted: 
     [!!t.task?.clock && !t.task.got && t.task.left < t.task.rounds!, by('bolt', Hask, 'That was loud. They will come from both sides now.', 'That was loud. Watch both doors, and behind us.')],
     [!!t.task?.clock && !!t.task.got && seconds(t) <= 30, ['thirty', Brack, 'Thirty seconds. Everybody, move.']],
     [!!t.task?.clock && !!t.task.got, by('nine', Teller, 'Nine. Stay between them and the Krell.', 'Nine of them. Stay between them and the Krell.')],
+    [!!t.air && t.crossing!.groups.some((g) => g.state === 'taken'), by('lostsome', Teller, 'We’ve lost two. Keep the others close.', 'We’ve lost two. Keep the others close.')],
+    [choking(t).length > 0, by('choking', Teller, 'They’ve no air! Somebody get next to them!', 'They’re out of air! Somebody get next to them!')],
+    [!!t.air && !!t.task!.got, by('share', Teller, 'No suits. Stand close, they can breathe yours.', 'They’ve no suits. Stand close and share your air.')],
+    [!!t.air && t.air.to === 'tug' && t.crossing!.groups.some((g) => g.state === 'aboard'), ['kit', 'Kit, on the tug', 'One engine out of two. I’ve flown worse.']],
+    [!!t.air?.out, by('thin', Dutch, 'Hear that? No. That’s the hall gone.', 'That’s the air gone in the hall. Keep them moving.')],
+    [!!t.air && stopped(t), by('pickerstop', Teller, 'That picker’s stopped them. Move him, please.', 'A picker’s stopped them. Pin that one.')],
+    [!!t.air && !!t.sneak && foes.some((e) => spotted(t, e.pos) && airless(t, e.pos)) && mine.some((u) => u.hp && airless(t, u.pos)) && t.round > 1, by('noair', Hask, 'No air, no noise. Finish them quickly.', 'No air, no noise. Finish them before they radio.')],
+    [!!t.air && mine.some((u) => u.hp && heightAt(t.field, u.pos) > 0.5), by('tearoom', Dutch, 'I had tea up here. Somebody’s still got my change.', 'This was the tea house. Good view, anyway.')],
+    [!!t.air && t.round > 2, by('buns', Moth, 'That was the bun stall. I liked the bun stall.', 'This was the market. Mind where you tread.')],
     [stopped(t), by('stopped', Teller, 'They’ve stopped some of ours. Get that gun off them.', 'They’ve stopped some of them. Pin that marine.')],
     [onRails(t).length > 0, by('ore', Hask, 'You are on the rails. Ice does not brake.', 'Get off the rails. That ice doesn’t stop.')],
     [!!wander(t), by('calling', Teller, 'That’s ' + (wander(t)?.call.who ?? 'nobody') + '’s voice. Hold on to each other.', 'Don’t go. Somebody stand next to them.')],

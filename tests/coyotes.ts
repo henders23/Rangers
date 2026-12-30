@@ -7,6 +7,7 @@ import { failing } from '../src/rupture.ts'
 import { timetable } from '../src/wagons.ts'
 import { loud, steady } from '../src/shout.ts'
 import { wander } from '../src/silence.ts'
+import { airless, shared, wayTo } from '../src/air.ts'
 import { canUsher, crowds, stopped, wayOut } from '../src/berth.ts'
 import { handovers } from '../src/finale.ts'
 import { begin } from '../src/wing.ts'
@@ -90,6 +91,25 @@ export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork 
           continue
         }
       }
+      // Six people without a suit between them: doors first, and then somebody next to whoever's furthest behind.
+      if (t.air && t.task!.got && !(u.ap === 2 && foes.some((v) => chance(t, u, v) >= 55 && crowds(t).some((g) => distance(v.pos, g.pos, t.field) < 6)))) {
+        const lot = crowds(t), far = walk(t, wayTo(t)), first = lot.sort((a, b) => (far.get(a.pos) ?? 99) - (far.get(b.pos) ?? 99))[0]
+        const shut = first && t.field!.doors.filter((p) => doorClosed(t, p) && (far.get(p) ?? 99) < (far.get(first.pos) ?? 99) && walk(t, first.pos).get(p)! + far.get(p)! <= far.get(first.pos)! + 2)
+        const near = (goal: number) => {
+          const way = walk(t, goal), to = moves(t, u).sort((a, b) => (way.get(a) ?? 99) - (way.get(b) ?? 99))[0]
+          return to !== undefined && (way.get(to) ?? 99) < (way.get(u.pos) ?? 99) ? to : undefined
+        }
+        const door = shut?.sort((a, b) => distance(u.pos, a, t.field) - distance(u.pos, b, t.field))[0]
+        if (door !== undefined && canOpen(t, door)) {
+          act(t, 'open', door, random)
+          continue
+        }
+        const alone = lot.find((g) => !shared(t, g.pos) && airless(t, g.pos)), goal = alone?.pos ?? (door !== undefined && free.length > 3 ? door : undefined), to = goal === undefined ? undefined : near(goal)
+        if (to !== undefined) {
+          act(t, 'move', to, random)
+          continue
+        }
+      }
       // Nor stand in front of a container, or a train.
       const path = t.wagons ? timetable(t).path : coming(t)
       const bad = (p: number) => path.has(p) ? 12 : 0
@@ -138,7 +158,7 @@ export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork 
         if (u.ap === was) u.ap = 0
         continue
       }
-      if (canSecure(t) && !leaving) {
+      if (canSecure(t) && !leaving && !(t.air && t.round < 24 && foes.some((v) => distance(v.pos, t.objective, t.field) < 6))) {
         act(t, 'secure', 0, random)
         continue
       }
