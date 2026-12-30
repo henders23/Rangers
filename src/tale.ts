@@ -18,6 +18,7 @@ import { settleLights } from './lights.ts'
 import { isOut, prepare, settleFinale } from './finale.ts'
 import { giftsOf, homeTogether, moveOn, outfitPairs, refuses } from './pairs.ts'
 import { decideHollis, rescue } from './hollis.ts'
+import { married, nursed, upgradeCalls } from './strangers.ts'
 import { hail, settleHail, upgradeHails } from './distress.ts'
 import { manifest, validManifest, dispatchWatch, detail, record, ink, type Mode, type Manifest } from './watch.ts'
 import { engage, hullLeft, installBattery, type Battle } from './battle.ts'
@@ -38,7 +39,7 @@ import { ramming, stand } from './missions1012.ts'
 import { boards, chapters, comics, councils, decisionArt, decisions, friends, last, moreJobs, pulsar, shipNames, storyDecks, storyFights } from './missions.ts'
 import { missionAt, worlds } from './starmap.ts'
 import { tank, toll } from './voyage.ts'
-import { join } from './wing.ts'
+import { barge, join } from './wing.ts'
 import { paid, shipReport, squadReport, validReport, type Report } from './report.ts'
 
 // The new campaign: Captain Brack and the Coyotes. It borrows the old campaign's
@@ -65,6 +66,7 @@ export type Founding = {
   // Whether Hask has been in to get Brack back. Saves from before that job haven’t got it, and play it next.
   dock?: boolean
 }
+export type Fallen = { day: number; job: string; said?: number }
 export type Tale = {
   founding?: Founding
   // The last engagement can add several log panels before the next call.
@@ -93,6 +95,8 @@ export type Tale = {
   heart: Heart
   // Everyone killed in action, including the last room.
   lost: number[]
+  // Where and when they died, and which of two things Brack said for them. Saves from before he said anything haven’t got it.
+  fallen?: Record<number, Fallen>
   // Side jobs done. Each is done once.
   done: string[]
   // Conversations had, and comics read.
@@ -216,7 +220,9 @@ export function casualties(g: Campaign, job: string, deck: Tactical, won: boolea
   for (const u of dead(deck)) {
     if (!atRisk(t, u.id) || isOut(deck, u.id) || u.id === t.watch?.prisoner || !boarders(t).includes(u.id)) continue
     if (!held && !isRecruit(u.id) && (job === 'tale-stand' || !u.dead)) continue
+    if (job !== 'tale-stand' && nursed(t, u.id)) continue
     t.lost.push(u.id)
+    t.fallen = { ...t.fallen, [u.id]: { day: g.day, job } }
     died.push(u.id)
     if (job !== 'tale-stand' || isRecruit(u.id)) g.roster.members[u.id].hired = false
     const name = profiles[u.id].name
@@ -298,6 +304,7 @@ export function upgradeTale(t: Tale) {
   t.met ??= 0
   if (t.watch) {
     upgradeHails(t.watch)
+    upgradeCalls(t.watch)
     // Or one from before there was anybody for hire.
     while (t.watch.sorties?.length < profiles.length) t.watch.sorties.push(0)
   }
@@ -325,6 +332,8 @@ export function validTale(t: Tale) {
     strings(t.done) && strings(t.heard) && count(t.runs) &&
     Array.isArray(t.lost) && new Set(t.lost).size === t.lost.length &&
     t.lost.every(i => i !== Brack && signed({ ...t, pact: '' }).includes(i)) &&
+    (t.fallen === undefined || (!!t.fallen && typeof t.fallen === 'object' && Object.entries(t.fallen).every(([i, f]) => t.lost.includes(Number(i)) && !!f && count(f.day) &&
+      typeof f.job === 'string' && (Object.hasOwn(story, f.job) || Object.hasOwn(side, f.job)) && (f.said === undefined || f.said === 0 || f.said === 1)))) &&
     Array.isArray(t.keepsakes) && t.keepsakes.every((i) => !!profiles[i]) &&
     (t.fourth === -1 || signed(t).includes(t.fourth)) &&
     (t.more === undefined || (Array.isArray(t.more) && t.more.length <= 2 && t.more.every((i) => signed(t).includes(i)))) &&
@@ -598,6 +607,8 @@ export function fight(g: Campaign, id: string): Battle {
   if (id === 'tale-shell' && g.tale!.watch?.mode === 'Coyote') for (const e of b.enemies) e.bite = stirs(g, plan) ? 3 : 2
   const owing = [choice, pact, wray, ...['synths', 'humans', 'krell'].filter((who) => late && who !== late).map((who) => 'fuel-' + who)]
   const side = friends[id]?.filter((f) => !f.owed || owing.includes(f.owed))
+  // Three's a crowd already.
+  if (married(g.tale!) && ['tale-grid', 'tale-escort', 'tale-rear'].includes(id) && side!.length < 3) side!.push(barge)
   // The more of a fleet you've got behind you, the harder their biggest one comes at you.
   const crowded = { 'tale-black': choice === 'stayed' && ledger === 'leaked', 'tale-siege': choice === 'stayed', 'tale-escort': wray === 'cleared' }[id]
   if (crowded && g.level.shield) b.enemies[0].bite = 2
