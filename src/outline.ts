@@ -82,7 +82,7 @@ export function chart(t: Tactical) {
   const first = t.extraction && t.recorder >= 0
   return `<svg class="deckmap" viewBox="-0.15 -0.15 ${fieldWidth + 0.3} ${fieldHeight + 0.3}" role="img" aria-label="Plan of the deck">
     <defs><pattern id="hazard" width="0.5" height="0.5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="0.22" height="0.5"/></pattern></defs>
-    ${fieldCells.map((p) => tile(p, f.gone.includes(p) ? 'shaft' : f.steps.includes(p) ? 'stairs' : f.loft.has(p) ? 'up' : 'down')).join('')}
+    ${fieldCells.map((p) => tile(p, f.gone.includes(p) ? 'shaft' : f.steps.includes(p) ? 'stairs' : f.top?.has(p) ? 'up top' : f.loft.has(p) ? 'up' : 'down')).join('')}
     ${fieldCells.filter((p) => weak.has(p)).map((p) => tile(p, 'hazard')).join('')}
     ${f.live.map((p) => tile(p, 'live')).join('')}
     ${fieldCells.filter((p) => t.walls.includes(p) && !f.doors.includes(p)).map((p) => tile(p, 'wall')).join('')}

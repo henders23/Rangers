@@ -111,11 +111,11 @@ export function ruptureText(t: Tactical) {
   const threat = collapse(t)
   if (threat) {
     const crew = threat.on.filter((u) => !u.hostile).map((u) => u.name)
-    return r.name + ' fall ' + (threat.now ? 'at turn end' : 'end of next round') + ' · −' + threat.damage + ' HP on stripes · shore them up, brace or go round' +
+    return r.name + (r.name.endsWith('s') ? ' fall ' : ' falls ') + (threat.now ? 'at turn end' : 'end of next round') + ' · −' + threat.damage + ' HP on stripes · ' + (t.slip ? 'get off, or shore up for two rounds' : 'shore them up, brace or go round') +
       (crew.length ? ' · ' + crew.join(', ') : '')
   }
   if (r.state === 'cracked' && t.slip) return r.name + ' cracking · goes next'
   if (r.state === 'cracked') return r.name + ' cracked · ' + r.cause + ' or round ' + (r.by + 1) + ' starts the collapse'
   return r.state === 'gone' ? r.name + (t.slip ? ' gone' : deckPlan(t)?.leap ? ' gone · jump it or go round' : ' gone · go round') : r.name + ' shored up'
 }
-export const shoreTip = 'From on or beside the striped tiles. They hold for the rest of the fight.'
+export const shoreTip = (t: Tactical) => 'From on or beside the striped tiles. ' + (t.slip ? 'It holds until the next floor goes, and then they both do.' : 'They hold for the rest of the fight.')

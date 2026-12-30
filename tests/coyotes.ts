@@ -1,6 +1,7 @@
 import { aidable, wounded } from '../src/bleeding.ts'
 import { mustTake } from '../src/aims.ts'
-import { goesOn, onward } from '../src/onward.ts'
+import { goesOn, liftHere, onward } from '../src/onward.ts'
+import { failing } from '../src/rupture.ts'
 import { canBrake, inLee, raked } from '../src/wagons.ts'
 import { canUsher, crowds, stopped, wayOut } from '../src/berth.ts'
 import { handovers } from '../src/finale.ts'
@@ -20,12 +21,12 @@ export function dice(seed: number) {
 }
 // How far every tile is from a goal, for somebody who's prepared to open doors.
 export function walk(t: Tactical, goal: number) {
+  const cover = new Set(t.cover)
   // A container's got two long sides, and either will do.
   const far = new Map((clerkCells(t).includes(goal) ? clerkCells(t) : [goal]).map((p) => [p, 0]))
   for (const [p, d] of far)
     for (const q of [p - 1, p + 1, p - fieldWidth, p + fieldWidth])
-      if (fieldCells.includes(q) && distance(p, q, t.field) === 1 && passable(t.field, p, q) && !far.has(q) &&
-        (!t.cover.includes(q) || doorClosed(t, q))) far.set(q, d + 1)
+      if (q >= 0 && q < fieldCells.length && !far.has(q) && distance(p, q, t.field) === 1 && (!cover.has(q) || doorClosed(t, q)) && passable(t.field, p, q)) far.set(q, d + 1)
   return far
 }
 // Where a job that isn't a parcel or a switch wants somebody to be.
@@ -109,6 +110,24 @@ export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork 
           continue
         }
       }
+      // One of them holds the lever for the rest.
+      const s = t.slip, up = s && living(t, false), nearest = up && (() => { const far = walk(t, s.lever); return [...up].sort((a, b) => (far.get(a.pos) ?? 99) - (far.get(b.pos) ?? 99))[0] })()
+      const last = s && liftHere(t) && up!.length === 1, onLever = !!s && nearest === u && !last
+      // Nor stand about on a floor that's going.
+      if (s && failing(t)?.cells.includes(u.pos)) {
+        const far = walk(t, onLever ? s.lever : t.objective), to = moves(t, u).filter((p) => (far.get(p) ?? 99) < (far.get(u.pos) ?? 99)).sort((a, b) => far.get(a)! - far.get(b)!)[0]
+        if (to !== undefined) {
+          act(t, 'move', to, random)
+          continue
+        }
+      }
+      if (onLever && u.pos === s.lever) {
+        const v = foes.map((v) => [chance(t, u, v), v] as const).sort((a, b) => b[0] - a[0])[0]
+        const was = u.ap
+        act(t, v?.[0] >= 30 ? 'shoot' : 'watch', v ? t.units.indexOf(v[1]) : 0, random)
+        if (u.ap === was) u.ap = 0
+        continue
+      }
       if (canSecure(t) && !leaving) {
         act(t, 'secure', 0, random)
         continue
@@ -189,7 +208,7 @@ export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork 
       else if (target && target[0] >= (adrift(t) ? 30 : 40)) act(t, 'shoot', t.units.indexOf(target[1]), random)
       else if (u.role === 'Medic' && t.meds && t.medkit && t.units.some((x) => !x.hostile && x.hp && x.hp <= x.max - 5)) act(t, 'heal', 0, random)
       else {
-        const goal = t.task ? taskWay(t) : t.raid === 'hunt' ? t.units.find((x) => (chasing(t) ? x.role === 'Adjuster' : x.leader))!.pos : t.extraction && t.carrier >= 0 ? t.exit : t.objective
+        const goal = onLever ? s.lever : t.task ? taskWay(t) : t.raid === 'hunt' ? t.units.find((x) => (chasing(t) ? x.role === 'Adjuster' : x.leader))!.pos : t.extraction && t.carrier >= 0 ? t.exit : t.objective
         const far = walk(t, goal), here = far.get(u.pos) ?? 99
         // Leave the carrier a clear run at the airlock.
         const door = t.field!.doors.find((p) => doorClosed(t, p) && canOpen(t, p) && (far.get(p) ?? 99) < here)

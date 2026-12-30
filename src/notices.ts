@@ -1,6 +1,7 @@
 import { siege } from './refit.ts'
 import { stations } from './duel/combat.ts'
-import { liftHere } from './onward.ts'
+import { heightAt } from './battlefield.ts'
+import { holder, jumping, liftHere } from './onward.ts'
 import type { Battle } from './battle.ts'
 import { adrift, living, spotted, type Tactical } from './tactics.ts'
 import { pairThreat } from './spotting.ts'
@@ -35,6 +36,12 @@ export const reactions: Record<number, { hurt: string; proud: string; fallen: st
   12: { hurt: 'Took one. Still on the door.', proud: 'They should’ve sent two.', fallen: 'One down! Get behind me!' },
   13: { hurt: 'That is an expense. I noted it.', proud: 'Account closed.', fallen: 'We are one short. Please correct this.' },
   14: { hurt: 'I have lost ships. This is nothing.', proud: 'I have sunk bigger.', fallen: 'We do not leave them there.' },
+}
+// What they say when they're the one with their hands on the lever and the lift's open.
+export const stays: Record<number, string> = {
+  0: 'Go on. I’ve got it.', 1: 'Go. I have held worse doors than this.', 2: 'Hurt ones first. I’ll be right behind you.', 3: 'I’ll hold. I’ll count you all in.',
+  5: 'I will hold it. I do not get tired.', 6: 'Go on, loves. I’ve lifted heavier than this.', 7: 'I will stand here. It is a good place.', 8: 'Go. Somebody always holds the door.',
+  10: 'I’ve got it! Please don’t go without me.', 11: 'LEVER IS HEAVY. MULE IS HEAVIER.', 12: 'On the door. Off you go.', 13: 'I will hold it. This goes on the bill.', 14: 'Last one off. That is how it’s done.',
 }
 const first = (options: [boolean, Notice][], said: Set<string>) => options.find(([now, [id]]) => now && !said.has(id))?.[1]
 
@@ -124,6 +131,9 @@ export function deckNotice(t: Tactical, id: string, said: Set<string>, sighted: 
     [inTheWay(t).length > 0, by('freight', Hask, 'You are on the rails. The container does not brake.', 'You’re on the rails. Get off, they don’t stop for people.')],
     [stirring(t).length > 0, by('rings', Teller, 'They’re moving. Red rings get up in the dark.', 'Red rings get up in the dark. Find that fuse box.')],
     [!!nextOut(t), by('lights', Dutch, 'There go the lights. Don’t run, and don’t shoot at anything.', 'Lights are going. Go quiet, or find the fuse box.')],
+    [liftHere(t) && !!holder(t) && !!stays[holder(t)!.id], ['stays', holder(t)?.id ?? Brack, stays[holder(t)?.id ?? 0]]],
+    [jumping(t).length > 0, ['jumping', Brack, 'That lift won’t wait. Get in, or grab the lever.']],
+    [!!t.slip && !liftHere(t) && !holder(t) && mine.some((u) => u.hp && heightAt(t.field, u.pos) > 1.5), by('lever', Dutch, 'Lift won’t stay up by itself. Who’s got the lever?', 'Lift won’t stay up by itself. Somebody hold that lever.')],
     [!!t.slip, by('slip', Dutch, 'Floor’s going, loves. Keep walking.', 'Floor’s going. Everybody up the stairs.')],
     [liftHere(t), ['lift', Brack, 'That’s the lift. Hurt first, and nobody argues.']],
     [!!failing(t) && !t.slip && !deckPlan(t)?.leap, by('failing', Yale, 'West stairs won’t last. Somebody shore them up, or come round by the east.', 'West stairs are going. Shore them up, or come round by the east.')],

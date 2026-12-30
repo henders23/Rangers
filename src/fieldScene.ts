@@ -60,7 +60,7 @@ function perimeter(b: Parts, lamp: number, light: boolean, field: Battlefield, f
       const x = i + 0.5 - count / 2
       const module = joint(edge, x, 0, (side % 2 ? fieldWidth : fieldHeight) / 2)
       const col = [i, fieldWidth - 1, fieldWidth - 1 - i, 0][side], row = [fieldHeight - 1, fieldHeight - 1 - i, 0, i][side]
-      const h = field.loft.has(row * fieldWidth + col) ? 0.96 : 0
+      const h = field.loft.has(row * fieldWidth + col) ? heightAt(field, row * fieldWidth + col) : 0
       add(module, 'block', 0, h / 2 - 0.29, 0.08, 0.985, h + 0.52, 0.21, dark)
       add(module, 'armor', 0, h - 0.057, 0.08, 0.956, 0.114, 0.186, steel)
       if (i % 3 === 0) {
@@ -556,7 +556,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
     if (field.gone.includes(p)) {
       // Nothing there, and a long way down. If it was built like that the edge is finished; if it's just gone, it's torn plate.
       const built = field.shaft?.includes(p)
-      base.position.y = 0
+      if (!field.top) base.position.y = 0
       // Somewhere with a proper hole in it doesn't need one painted on.
       if (!holed(t)) add(base, 'block', 0, -0.06, 0, 1, 0.02, 1, 0x03060c)
       if (!holed(t)) for (let j = 0; j < (built ? 1 : 4); j++)
@@ -845,10 +845,10 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
       // Post Forty's own, about to get up.
       add(base, 'pool', 0, 0.026, 0, 1.9, 1, 1.9, 0xff3a2a)
       add(base, 'hoop', 0, 0.023, 0, 0.92, 1, 0.92, 0xff8a6a)
-    } else if (p === fuse) {
+    } else if (p === fuse || p === t.slip?.lever) {
       add(base, 'pool', 0, 0.026, 0, 2, 1, 2, 0x4ec3ff)
       add(base, 'hoop', 0, 0.023, 0, 0.92, 1, 0.92, 0x9fe0ff)
-      if (!kitted) {
+      if (!kitted && p === fuse) {
         add(base, 'armor', 0, 0.24, 0, 0.36, 0.48, 0.2, 0x26343d)
         add(base, 'light', 0, 0.36, 0.11, 0.2, 0.1, 0.02, 0x9fe0ff)
       }

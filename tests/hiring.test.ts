@@ -168,7 +168,7 @@ test('whoever’s being carried is dropped when their ride goes down', () => {
 test('on the slip you carry them to the lift, or leave them', () => {
   for (const carried of [true, false]) {
     const { t, id } = crewed(), brack = t.units[0], v = t.units.find((u) => u.id === id)!
-    t.slip = { opens: 0, aboard: [], queue: [], done: false }
+    t.slip = { lever: 0, here: true, sure: 0, aboard: [], queue: [], done: false }
     v.hp = 0
     count(t)
     brack.pos = v.pos - 1
