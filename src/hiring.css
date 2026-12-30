@@ -136,7 +136,9 @@
 }
 #ui .lean .mate.bleeding b {
   color: #ff8a5c;
-  font-size: 15px;
+  left: 4px;
+  gap: 2px;
+  font-size: 14px;
   white-space: nowrap;
 }
 .wide .tile.downTile:not(.actor) {
