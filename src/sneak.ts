@@ -13,6 +13,8 @@ export type Sneak = {
   sprung: boolean
   // The lights are out, and none of them can see as far.
   dim?: boolean
+  // Whoever's been shot at with nobody the wiser, this turn (src/drum.ts).
+  hurt?: number[]
   // Somebody's making a racket on purpose. The nearest of them goes to look.
   noise?: { at: number; who: number; round: number }
 }
@@ -92,7 +94,7 @@ export function setWatch(t: Tactical, beats: Record<string, [number, number][]>,
   t.sneak = {
     sprung: false,
     beats: Object.entries(beats).flatMap(([letter, stops]) => {
-      const e = foes['abcd'.indexOf(letter)]
+      const post = deckPlan(t)!.rows.join('').indexOf(letter), e = foes.find((x) => x.pos === post && x.hp) ?? foes['abcd'.indexOf(letter)]
       return e ? [{ unit: t.units.indexOf(e), stops: [e.pos, ...stops.map(tile)], at: 0 }] : []
     }),
   }

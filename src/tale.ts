@@ -1,3 +1,4 @@
+import { settleDrum } from './drum.ts'
 import { dead } from './bleeding.ts'
 import { callThem, isRecruit, nickname, nicks } from './recruits.ts'
 import { screenDelay } from './responders.ts'
@@ -659,7 +660,7 @@ export const decks: Record<string, StoryPlan> = { 'tale-hull': 'breach', 'tale-s
 type Edge = { sooner?: number; early?: number; power?: number; health?: number; aim?: number; boss?: number; hosts?: number; rise?: number; guns?: number }
 export const edges: Record<string, Partial<Record<Mode, Edge>>> = {
   'tale-city': { Captain: { aim: 4 }, Coyote: { aim: 4 } },
-  'tale-hall': { Captain: { power: 1, boss: 2 }, Coyote: { power: 1, boss: 1 } },
+  'tale-hall': { Captain: { power: 1, boss: 12 }, Coyote: { boss: 10 } },
   // It’s in more than one of them, so there’s as long as anybody else gets to find them all.
   'tale-heart': { Captain: { early: 1, boss: 3, hosts: 1 }, Coyote: { early: 1, power: 2, aim: 10, health: 1, boss: 5, hosts: 2, guns: 3 } },
   'tale-stand': { Coyote: { early: 1, power: 2, aim: 10, rise: 2, guns: 1 } },
@@ -682,7 +683,7 @@ export function land(g: Campaign, id: string, going = party(g, id), way = 0): Ta
   const t = strike(crew, decks[id], way, turned(g, id))
   t.bleeds = true
   const quiet = deckPlan(t)!, mode = g.tale!.watch?.mode
-  if (quiet.beats) setWatch(t, quiet.beats, (quiet.later ?? []).slice(0, 3 + Number(going.length > 4) + (mode === 'Story' ? -1 : mode === 'Coyote' ? 1 : 0)), mode === 'Story' ? 6 : mode === 'Coyote' ? 9 : 8)
+  if (quiet.beats) setWatch(t, quiet.beats, (quiet.later ?? []).slice(0, (quiet.drum ? 4 : 3) + Number(going.length > 4) + (mode === 'Story' ? -1 : mode === 'Coyote' ? 1 : 0)), (quiet.drum ? 5 : 0) + (mode === 'Story' ? 6 : mode === 'Coyote' ? 9 : 8))
   for (const u of t.units) {
     u.mortal = !u.hostile && atRisk(g.tale!, u.id)
     const boon = !u.hostile && g.tale!.keepsakes.includes(u.id) && boons[u.id]
@@ -933,6 +934,7 @@ export function comeHome(g: Campaign, id: string, won: boolean, from: { battle?:
   settleLights(g, from.tactical, won)
   settleBerth(g, from.tactical, won)
   settleMarket(g, from.tactical, won)
+  settleDrum(g, from.tactical, won)
   settleWagons(g, from.tactical, won)
   g.day++
   for (const [i, u] of g.roster.members.entries()) {

@@ -6,6 +6,8 @@ import { lampColor, type Dressing } from './kit.ts'
 import { atDock, outage } from './dockside.ts'
 import { atProw, holed } from './frigate.ts'
 import { atSlip } from './slipway.ts'
+import { atHall } from './drum.ts'
+import { hearth, inDrum, isTrophy } from './warhall.ts'
 import { atCity, grid, isFitting, plasterOf } from './tower.ts'
 import { contained } from './freight.ts'
 import { atMarket, isStall, ownSet } from './halfway.ts'
@@ -110,7 +112,7 @@ const fitted: Partial<Record<StoryPlan, Partial<Style>>> = {
   breakers: { wall: 0x9a5c38, trim: 0xc88a34, lamp: 0xffb04a, walls: ['wall.sheet', 'wall.panel', 'wall.sheet', 'wall.pipes'], caps: ['cap.pipes', 'cap.grate', 'cap.plain'], props: ['prop.scrap', 'prop.engine', 'prop.stack', 'prop.drums'] },
   // Big doors, high ceilings.
   scrap: { floor: 0x827a70, wall: 0x9a7a58, trim: 0x50708a, lamp: 0xffa050, walls: ['wall.sheet', 'wall.pipes', 'wall.sheet', 'wall.lamp'], caps: ['cap.grate', 'cap.pipes'], props: ['prop.scrap', 'prop.engine', 'prop.cart', 'prop.drums'] },
-  hall: { floor: 0x7c6c78, wall: 0x7c5c84, trim: 0xb08430, lamp: 0xe08aff, tiles: ['floor.long', 'floor.tile'], walls: ['wall.panel', 'wall.lamp', 'wall.vent'], caps: ['cap.band'], props: ['prop.plinth', 'prop.barrier', 'prop.crate', 'prop.plinth'] },
+  hall: { floor: 0x8a7462, wall: 0x84503e, trim: 0xb08430, lamp: 0xffa04a, tiles: ['floor.long', 'floor.tile'], walls: ['wall.panel', 'wall.lamp', 'wall.vent'], caps: ['cap.band'], props: ['prop.plinth', 'prop.barrier', 'prop.crate', 'prop.plinth'] },
   vow: { floor: 0x7e8272, wall: 0x7c8a5c, trim: 0xa06c2c, lamp: 0xffd884, caps: ['cap.pipes', 'cap.plain'], props: ['prop.engine', 'prop.stack', 'prop.sacks', 'prop.barrier'] },
   ring: { floor: 0x80748a, wall: 0x6c74a0, trim: 0xb89038, lamp: 0xb8b0ff, tiles: ['floor.tile', 'floor.long'], walls: ['wall.panel', 'wall.lamp', 'wall.locker'], caps: ['cap.plain', 'cap.band'], props: ['prop.barrier', 'prop.plinth', 'prop.barrier', 'prop.bench'] },
   fuel: { floor: 0x86827a, wall: 0xb0843c, trim: 0xa83a24, lamp: 0xffc048, tiles: ['floor.grate', 'floor.long'], walls: ['wall.pipes', 'wall.pipes', 'wall.vent', 'wall.lamp'], caps: ['cap.pipes'], props: ['prop.drums', 'prop.valve', 'prop.drums', 'prop.cart'] },
@@ -161,7 +163,7 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
   setSight((p) => {
     // Where it's gone dark there's only what somebody's torch is on.
     const lit = black?.has(p) ? (atRidge(t) ? torchlit(t, p) : 0.3) : flicker.has(p) ? 0.72 : 1
-    return filming ? 1 : spotted(t, p) ? lit : atMarket(t) || atHold(t) || atProw(t) || atSlip(t) ? 0.34 : atCity(t) ? 0.5 : atRidge(t) ? 0.2 : 0
+    return filming ? 1 : spotted(t, p) ? lit : atMarket(t) || atHold(t) || atProw(t) || atSlip(t) ? 0.34 : atCity(t) || atHall(t) ? 0.5 : atRidge(t) ? 0.2 : 0
   }, (p) => heightAt(field, p), atOnce || filming)
   // One floor to a room, and something different underfoot every so often.
   const room = rooms(wall, door)
@@ -198,6 +200,8 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
       set.put('stairs', x, y, z, climbTurn(field, p), style.wall, style.trim)
       continue
     }
+    // The hall's own walls are drawn with the rest of it.
+    if (atHall(t) && solid(col, row)) continue
     if (solid(col, row)) {
       const shade = atCity(t) ? plasterOf(p) : style.wall
       if (outside && !land.cover) {
@@ -273,6 +277,9 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
     } else if (isFitting(t, p)) {
       // Somebody's furniture (src/tower.ts), and the odd lamp left on.
       if (heightAt(field, p) && noise(p * 5) > 0.55) shine(p, 0xffb35c, filming ? 0.5 : 0.9, 2.4)
+    } else if (isTrophy(t, p)) {
+      // The fires, and what's in the drum (src/warhall.ts).
+      if (inDrum(p) ? p % 2 === 0 && Math.floor(p / fieldWidth) % 3 === 1 : hearth(p) || heightAt(field, p) && noise(p * 5) > 0.6) shine(p, inDrum(p) ? 0x9a5cff : 0xff9a40, inDrum(p) ? 1.6 : hearth(p) ? 1.3 : 0.9, hearth(p) ? 4 : 3, inDrum(p) ? -1 : 0)
     } else if (cover.has(p)) {
       if (p === field.generator) {
         set.put('prop.generator', x, y, z)

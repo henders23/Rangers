@@ -2,6 +2,7 @@ import { summonLike, type Tactical, type Unit, active, distance, living, surrend
 import { heightAt } from './battlefield.ts'
 import { crowds, gather as shelter, wayOut } from './berth.ts'
 import { clerkCells, openDoors } from './freight.ts'
+import { atHall } from './drum.ts'
 import { deckPlan } from './operations.ts'
 import { rouse } from './sneak.ts'
 
@@ -107,6 +108,10 @@ export function spare(t: Tactical, v: Unit) {
   t.task!.got ||= t.round
   // That's the drumming stopped, so there's nothing left to be late for.
   t.limit = 0
+  if (atHall(t)) {
+    rouse(t)
+    t.wave ||= t.round + 1
+  }
 }
 
 export const near = 2
@@ -164,7 +169,7 @@ export function leaveNow(t: Tactical) {
 export function taskResult(t: Tactical): '' | 'won' | 'lost' {
   const k = t.task!, quiet = !living(t, true).length && !t.units.some((u) => u.inbound)
   if (k.kind === 'clear') return quiet ? 'won' : ''
-  if (k.kind === 'take') return mark(t)?.bound ? 'won' : mark(t)?.hp ? '' : 'lost'
+  if (k.kind === 'take') return mark(t)?.bound && (!atHall(t) || quiet) ? 'won' : mark(t)?.hp ? '' : 'lost'
   // You go when they're all on, when there's no time left, or when you say so.
   if (k.kind === 'hold' && k.people) return k.got && (k.gone || t.round >= k.by! || !crowds(t).length || (quiet && t.round > k.got + 1 && crowds(t).every((g) => makesIt(t, g)))) ? 'won' : ''
   if (k.kind === 'hold') return k.left <= 0 || quiet ? 'won' : ''
@@ -200,7 +205,7 @@ export function taskGoal(t: Tactical) {
   if (k.kind === 'hold' && k.people) return k.got ? 'See them to the ship · ' + seconds(t) + ' seconds' : k.goal + ' · ' + k.left + (k.left === 1 ? ' bolt' : ' bolts')
   if (k.kind === 'hold') return k.goal + ' · ' + k.left + (k.left === 1 ? ' round' : ' rounds')
   if (k.kind === 'walk' && k.got) return 'See them to the ship'
-  if (k.kind === 'take' && v?.yielded) return 'Cuff ' + v.name
+  if (k.kind === 'take' && v?.yielded) return v.bound ? 'Hold on while they come round' : 'Cuff ' + v.name
   if (k.kind === 'clear') return k.goal + ' · ' + (living(t, true).length + t.units.filter((u) => u.inbound).length) + ' left'
   return k.goal
 }
@@ -210,12 +215,13 @@ export function taskHelp(t: Tactical) {
   if (k.people && k.clock && k.left === k.rounds && !blockers(t).length && !working(t)) return k.help
   if (k.kind === 'hold') return blockers(t).length ? 'Work’s stopped. ' + upper(blockers(t)[0].name) + ' is too close.' : working(t) ? k.help : 'Work’s stopped. Keep somebody within ' + crew + ' tiles of the gold marker.'
   if (t.freight?.open) return 'The clerk’s container is off to the doors, where it’ll get stuck. Stand beside it to take volume three.'
+  if (atHall(t) && k.got) return 'They’re coming to their senses, furthest from the drum first. You don’t have to kill anybody else.'
   return k.help
 }
 export function taskSteps(t: Tactical, over: boolean): [string, boolean][] {
   const k = t.task!
   const count = k.kind === 'gather' || k.kind === 'smash' ? ' ' + Math.min(k.total, k.total - unfound(t) + (over ? 0 : 1)) + '/' + k.total : ''
-  if (k.kind === 'take') return [[k.goal, !!mark(t)?.yielded || over], ['Cuff them', over]]
+  if (k.kind === 'take') return [[k.goal, !!mark(t)?.yielded || over], ['Cuff them', !!mark(t)?.bound || over], ...(atHall(t) && mark(t)?.yielded ? [['Hold on while they come round', over] as [string, boolean]] : [])]
   // Nobody knows about the second half until it comes through the door.
   if (k.clock && !k.got) return [[k.goal, over]]
   if (k.kind === 'walk' || k.clock) return [[k.goal, !!k.got || over], ['See them to the ship', over]]

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { fight, newTale, land, comeHome, party, decide, sail } from '../src/tale.ts'
 import { begin } from '../src/wing.ts'
 import { step } from '../src/battle.ts'
-import { act, beat, drumming, living, factors, pairOrder } from '../src/tactics.ts'
+import { act, living, factors, pairOrder } from '../src/tactics.ts'
 import { answer, arrive, escort, outfit, rescue, transmission } from '../src/crossings.ts'
 import { captain, intercept, armoured, bridgeTick, ink, validManifest } from '../src/watch.ts'
 import { shipbook, fieldOrders } from '../src/shipbook.ts'
@@ -155,20 +155,8 @@ test('all 64 signal variants have art and resolve once, flight seed never repeat
   }
   assert.equal(new Set(m.seen.map((n) => n % 16)).size, 15, 'everybody but Hollis')
 })
-test('drum can be silenced and firing support draws on the hull only once a round', () => {
-  const g = ship(),
-    s = land(g, 'tale-hall')
-  assert.equal(beat(s), 2)
-  act(s, 'deck')
-  // One beat missed, then it's back. On Story it stays off.
-  assert.deepEqual([drumming(s), beat(s)], [true, 4])
-  s.round = 3
-  assert.equal(beat(s), 4)
-  s.units.find((u) => u.leader)!.hp = 0
-  assert.equal(drumming(s), false)
-  const easy = ship('Story'), q = land(easy, 'tale-hall')
-  act(q, 'deck')
-  assert.equal(drumming(q), false)
+test('firing support draws on the hull only once a round', () => {
+  const g = ship()
   const t = land(g, 'tale-stand')
   const enemy = living(t, true).find((u) => !u.inbound)!
   t.field!.sight.add(enemy.pos)

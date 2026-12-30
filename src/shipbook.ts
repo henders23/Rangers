@@ -21,7 +21,8 @@ import { offWatch, promises, conversation } from './offwatch.ts'
 import { chasing, coda, dossier, kitText, kitThreat, parley, pitch, price, pursuing, refuses, runLeft, runText } from './crane.ts'
 import { afterwards, argument, epitaph, plea, reunion } from './quarrel.ts'
 import { call, calling, canRefuse, letter, price as cost } from './distress.ts'
-import { active, beat, distance, drumming, chance, furnace, helper, deckOrder, pairOrder, promiseOrders, living, spotted, type Tactical } from './tactics.ts'
+import { drumText } from './drum.ts'
+import { active, distance, chance, furnace, helper, deckOrder, pairOrder, promiseOrders, living, spotted, type Tactical } from './tactics.ts'
 import { pairText, pairThreat } from './spotting.ts'
 import { carried, codas, handovers, kept, lastWord, standText } from './finale.ts'
 import { word } from './below.ts'
@@ -151,7 +152,7 @@ export function fieldOrders(t: Tactical) {
     (trick ? (trick.stopped ? '<div class="waveReadout">' + trick.text + '</div>' : alert(trick.text)) : '') +
     (t.pair ? (pairThreat(t)!.stopped ? `<div class="waveReadout">${pairText(t)}</div>` : alert(pairText(t)!)) : '') +
     (d.veteran && living(t,true).some(u => u.leader && spotted(t,u.pos)) ? alert('Old Iron · veteran Cantor' + (d.mode === 'Captain' ? ' · drop him to slow the hooks' : ' · +3 HP')) : '') +
-    (drumming(t) ? alert(beat(t) === t.round ? 'Drum · brace or lose 2 HP' : beat(t) === t.round + 1 ? 'Drum next round' : 'Speakers out · Drum back round ' + beat(t)) : '') +
+    (drumText(t) ? alert(drumText(t)!) : '') +
     (a?.hp && !a.suppressed && !a.yielded && v?.hp && v.pos === d.volley && !v.guard
       ? alert(v.name + ' targeted · move, brace or pin ' + a.name)
       : '') +

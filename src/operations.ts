@@ -9,7 +9,7 @@ import type { People } from './berth.ts'
 import type { Wiring } from './lights.ts'
 import type { Dead } from './risen.ts'
 
-export type Late = { name: string; at: [number, number]; slot: number; letter?: 'f'; force?: Force; late?: number }
+export type Late = { name: string; at: [number, number]; slot: number; letter?: 'd' | 'f' | 'h'; force?: Force; late?: number }
 // The upper gallery starts at the specified column, and each approach spans two
 // stair tiles to its west. A deck of any other shape says which blocks are upstairs and
 // where the flights are, or draws its own levels: ^ is upstairs, -- is a flight along the
@@ -47,6 +47,8 @@ type Plan = {
   // Rounds the sentries walk while nobody's noticed you, by letter, and who turns up once the first half's done.
   beats?: Record<string, [number, number][]>
   later?: Late[]
+  // Where the drum is, in a hall where nobody can hear a shot over it (src/drum.ts).
+  drum?: [number, number]
   // The button, on a job with something other than a hostage or a parcel at the gold marker.
   press?: string
   // What there is to carry out, on the jobs that fetch something.
@@ -1099,45 +1101,43 @@ export const setPieces = {
       '..3..E..4...',
     ],
   },
-  // Mission 9. The drummer's upstairs, and so is everybody listening.
+  // Mission 9. A Krell war-hall, end to end: the great doors, a long nave with the tables still laid, a gallery
+  // over one side, kitchens down the other, and a drum the size of a house.
   hall: {
-    ranks: { c: 'Howler', d: 'Brute', h: 'Brute' }, coat: 0x8f2f24,
+    ranks: { c: 'Seeker', d: 'Brute', g: 'Blade', h: 'Howler' }, coat: 0x8f2f24,
     mode: 'hunt', title: 'Into the Citadel-Drift', name: 'The War-Hall', site: 'hangar', force: 'veyri',
-    reward: 0, squad: 6, briefing: '', report: '',
-    leaves: 'The whole hall wakes up',
-    task: { kind: 'take', goal: 'Stop the drummer', help: 'The drummer’s the ★ upstairs, and Vohn wants them back alive. Hurt them until they kneel, then cuff them.' },
+    reward: 0, squad: 6, alone: true, briefing: '', report: '',
+    task: { kind: 'take', goal: 'Stop the drummer', help: 'On the beat, nobody hears a shot. Hurt the drummer until they kneel, then cuff them. Vohn wants them alive.' },
+    drum: [30, 10],
     crew: { Blade: 'Guard, drumming', Cantor: 'The drummer', Seeker: 'Guard with a rifle', Howler: 'Guard with a horn', Brute: 'Hall champion' }, tier: 4.2, stride: 1,
-    levels: [
-      '....................',
-      '....................',
-      '....................',
-      '....................',
-      '....................',
-      '...........^^^^^^...',
-      '...........^^^^^^--.',
-      '.........--^^^^^^...',
-      '...........^^^^^^--.',
-      '...........^^^^^^...',
-      '....................',
-      '....................',
-      '....................',
-      '....................',
-    ],
+    lofts: [[5, 0, 31, 4], [23, 5, 31, 16]], tops: [[26, 7, 31, 14]],
+    flights: [[3, 2], [3, 3], [21, 10], [21, 11], [21, 15], [24, 8], [24, 13], [28, 17, 'down']],
+    beats: { a: [[20, 9], [10, 12]], c: [[7, 1], [24, 2]], d: [[23, 6], [23, 14]], g: [[3, 19], [22, 19]] },
+    // The ones who were too far off to see what stopped it.
+    later: [{ name: 'Guard, drumming', at: [31, 18], slot: 0, force: 'veyri' }, { name: 'Hall champion', at: [31, 1], slot: 0, letter: 'd', force: 'veyri' }, { name: 'Guard, drumming', at: [30, 20], slot: 0, force: 'veyri' }, { name: 'Guard with a rifle', at: [24, 0], slot: 2, force: 'veyri' }, { name: 'Guard, drumming', at: [31, 3], slot: 0, force: 'veyri' }, { name: 'Guard with a horn', at: [31, 20], slot: 0, letter: 'h', force: 'veyri' }, { name: 'Guard with a rifle', at: [0, 8], slot: 2, force: 'veyri' }],
     rows: [
-      '..C.....C.....C....e',
-      '.1...##......C..C...',
-      '.....##..a......gC..',
-      '..C.........C.......',
-      '......C..C......C.d.',
-      '.2.......C.#..C#....',
-      '.5..C....C.#........',
-      'E.C........D...b....',
-      '.4.6...C.C.#........',
-      '..C...C....#.C.#..C.',
-      '.....##.c.......C...',
-      '..C..##......C.h..C.',
-      '.3........C......C..',
-      '..C.....C.....C....f',
+      'C......C......C.......C......C..',
+      '..C........C.....C........C.....',
+      '.......C........c..C.........C..',
+      '......C...C..C.......C...C......',
+      'C....C..C...C..C..C..C...C..C...',
+      '..C...C...C...C...C...C.......C.',
+      '......................C...h.....',
+      '.C........C.....C.........C.....',
+      '......CCCC.CCCC.CCC.........C.CC',
+      '51.C....................C.....CC',
+      'E.2.....CC....CC........C...b.CC',
+      '.3......CC....CCa......d......CC',
+      '6..4....................C.....CC',
+      '......CCCC.CCCC.CCC.........C.CC',
+      '.C........C.....C......C...C....',
+      '..C...C...C...C...C......C....C.',
+      '#######D#########D###..C....C...',
+      '......C...C..#.C..C.#...C......C',
+      '..C.......g..#......D......C....',
+      '......CC...C.D...C..#..C........',
+      '.C....CC.....#.C....#.....C..C..',
+      '...C......C..#....C.#..C.......C',
     ],
   },
   fuel: {

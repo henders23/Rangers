@@ -144,7 +144,7 @@ export const calls: Record<string, Call> = {
     missed: 'Three stokers ran out of air in the coolant room. We’d heard them ask.',
   },
   hall: {
-    name: 'The armoury', from: 'The armoury', at: 9, notice: 1, by: 3, clock: 'Door holds until', picture: 'drumdoor',
+    name: 'The armoury', from: 'The armoury', at: 19 * 32 + 16, notice: 1, by: 9, clock: 'Door holds until', picture: 'drumdoor',
     tip: 'Nine recruits are shut in the armoury, the other way.',
     plea: 'Nine recruits, in the armoury. We can’t hear the drum in here. They’re breaking the door down so we can.',
     good: {
