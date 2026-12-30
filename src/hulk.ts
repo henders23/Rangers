@@ -5,6 +5,7 @@ import { setPieces } from './operations.ts'
 import { atDock, Dockside, outage } from './dockside.ts'
 import { atWreck, Flagship } from './flagship.ts'
 import { atMarket, Halfway } from './halfway.ts'
+import { atHold, Hold } from './hold.ts'
 import { noise } from './particles.ts'
 import { tileX, tileZ } from './playback.ts'
 import { beam, box, drum as round, lattice, tint, type Shape } from './shapes.ts'
@@ -19,7 +20,7 @@ export const awake = (t: Pick<Tactical, 'plan' | 'recorder' | 'fuse'>) => t.plan
 // Wherever you can see all of her from the ground: the yard she was in, and the dock she flew to.
 export const besideHer = (t: Pick<Tactical, 'plan'>) => inYard(t) || atDock(t) || atMarket(t)
 // Those, and the flagship. They've all got a set of their own, built round the edge of the fight.
-export const staged = (t: Pick<Tactical, 'plan'>) => besideHer(t) || atWreck(t)
+export const staged = (t: Pick<Tactical, 'plan'>) => besideHer(t) || atWreck(t) || atHold(t)
 export const inYard = (t: Pick<Tactical, 'plan'>) => t.plan === 'breakers'
 // Where the two of them are, whether or not they've been done.
 export function relays(t: Pick<Tactical, 'landSeed'>) {
@@ -165,6 +166,7 @@ export class Hulk extends T.Group {
   private yard?: T.Object3D
   private dock?: Dockside | Halfway
   private wreck?: Flagship
+  private hold?: Hold
   private key = ''
   private was = 0
   private since = -1e9
@@ -183,10 +185,12 @@ export class Hulk extends T.Group {
     if (this.dock instanceof Halfway) this.dock.tell(t, now)
     else this.dock?.cut(!!outage(t), now)
     this.wreck?.cut(t.rupture?.state === 'gone', now)
+    this.hold?.tell(t, now)
   }
   // Start the last lot of lights over again, for the camera.
   relight(now: number) {
     if (this.dock) return this.dock.relight(now)
+    this.hold?.relight(now)
     this.since = now
   }
   set(t: Tactical, light: boolean) {
@@ -197,10 +201,15 @@ export class Hulk extends T.Group {
     this.bulbs = []
     this.flames = []
     this.leads = []
-    this.dock = this.wreck = undefined
+    this.dock = this.wreck = this.hold = undefined
     if (atWreck(t)) {
       // Kestrel 9's standing off. This one's got enough ship in it.
       this.add(this.yard = this.wreck = new Flagship(light, this.solid))
+      return
+    }
+    // Nor can you see her from inside somebody else's hold.
+    if (atHold(t)) {
+      this.add(this.yard = this.hold = new Hold(light, this.solid, t))
       return
     }
     const ship = new T.Group()
@@ -423,7 +432,8 @@ export class Hulk extends T.Group {
     if (!this.key) return
     this.dock?.paint(now, animate)
     this.wreck?.paint(now, animate)
-    if (this.wreck) return
+    this.hold?.paint(now, animate)
+    if (this.wreck || this.hold) return
     const age = animate ? (now - this.since) / 1000 : 1e9
     for (const { mesh, stage, after, colour } of this.bulbs) {
       const on = stage < this.was || (stage === this.was && age > after), young = stage === this.was ? age - after : 9
@@ -452,6 +462,7 @@ export class Hulk extends T.Group {
   duck(lens?: T.Vector3) {
     this.dock?.duck(lens)
     this.wreck?.duck(lens)
+    this.hold?.duck(lens)
     for (const o of this.children) if (o !== this.yard) o.visible = !lens || lens.z > -fieldHeight / 2
   }
 }

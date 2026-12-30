@@ -1,6 +1,7 @@
 import { atDock, outage, sheds } from './dockside.ts'
 import { atWreck, space } from './flagship.ts'
 import { atMarket, halfway, ownSet } from './halfway.ts'
+import { atHold, hold } from './hold.ts'
 import { berth, bulk } from './hulk.ts'
 import { fieldHeight, fieldWidth, fitField, heightAt } from './battlefield.ts'
 import { Bloom, Finish } from './finish.ts'
@@ -374,11 +375,11 @@ export function rehearse(t: Tactical) {
 }
 // The slant of the gutter between two pictures, across for each unit up.
 const slant = 0.2
-const landOf = (t: Tactical) => atDock(t) ? sheds[outage(t)] : atWreck(t) ? space : atMarket(t) ? halfway : t.terrain >= 0 || t.field?.site === 'outpost' ? countryOf(t) : undefined
+const landOf = (t: Tactical) => atDock(t) ? sheds[outage(t)] : atWreck(t) ? space : atMarket(t) ? halfway : atHold(t) ? hold : t.terrain >= 0 || t.field?.site === 'outpost' ? countryOf(t) : undefined
 let standing: Country | undefined
 // Where the camera stands and what it looks at, from the start of a look at the ship to the end of it.
 type Move = [from: T.Vector3Tuple, to: T.Vector3Tuple, look: T.Vector3Tuple, then: T.Vector3Tuple, lens: number]
-const looks: Record<'arrive' | 'first' | 'both' | 'berth' | 'leaving' | 'wreck' | 'market', Move[]> = {
+const looks: Record<'arrive' | 'first' | 'both' | 'berth' | 'leaving' | 'wreck' | 'market' | 'hold' | 'doors', Move[]> = {
   arrive: [[[-9.6, 1.15, 4.6], [-8.4, 1.75, 4.1], [1.5, 3.1, -9.5], [2.5, 3.5, -9.5], 46]],
   first: [[[-6.4, 1.1, -1.2], [-5.2, 1.35, -1.5], [-2.2, 3, -9.8], [-0.4, 3.3, -9.8], 56]],
   // Past her nose and down the dock, to the ship that's going without him. Then that ship going.
@@ -387,6 +388,10 @@ const looks: Record<'arrive' | 'first' | 'both' | 'berth' | 'leaving' | 'wreck' 
   wreck: [[[-31, 3.4, 7.5], [-26, 1.6, 2.6], [2, -1.5, -5], [6, -0.6, -4], 48], [[7, 3.2, 21], [5.2, 2.6, 18.4], [-3, 1.6, 0], [-4, 1.4, -4], 50]],
   // Over the stalls to the ship, and then along the quay to what's holding her.
   market: [[[-8.6, 1.25, 4.4], [-6.6, 2.3, 2.6], [1.5, 2.6, -10], [3, 3.8, -13], 52], [[-15.5, 2.1, -5], [-12, 2.5, -6.2], [-4, 3, -14], [6, 3.6, -14], 52]],
+  // In at the sorting end, low between two rails, and then up at what's holding the roof on.
+  hold: [[[-23, 1.5, 1.2], [-17, 1.9, 0.9], [4, 1.6, -1], [10, 2.4, -1], 50], [[12, 6.4, 8.6], [8, 5.2, 8.4], [-6, 1.2, -4], [-10, 1, -3], 52]],
+  // Straight down the middle as the doors go.
+  doors: [[[3, 2.9, 2.2], [5.4, 2.5, 1.5], [21, 3.6, 0], [26, 3.6, 0], 54]],
   leaving: [[[8.6, 2.7, -2.6], [10, 3.1, -2.4], [34, 5, 2.4], [40, 7, 1.6], 50]],
   both: [[[-3.4, 1, -1.8], [-1.6, 1.3, -1.6], [3, 4.6, -9.9], [4.6, 4.8, -9.9], 54], [[-17.4, 1.6, -5.4], [-16, 1.9, -4.4], [-7, 3.7, -9.9], [-6, 3.8, -9.9], 46]],
 }
@@ -397,7 +402,7 @@ const wide: typeof looks = {
 }
 const looked = (kind: keyof typeof looks) => {
   const by = bulk()
-  if (by === 1 || kind === 'berth' || kind === 'leaving' || kind === 'wreck' || kind === 'market') return looks[kind]
+  if (by === 1 || kind === 'berth' || kind === 'leaving' || kind === 'wreck' || kind === 'market' || kind === 'hold' || kind === 'doors') return looks[kind]
   const out = ([x, y, z]: T.Vector3Tuple): T.Vector3Tuple => [x * by, y * by, berth.z() + (z + 9.9) * by]
   return kind === 'arrive' ? wide.arrive : looks[kind].map(([a, b, c, d, lens]): Move => [out(a), out(b), out(c), out(d), lens])
 }

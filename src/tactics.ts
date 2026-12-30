@@ -1441,7 +1441,8 @@ export function act(
   } else if (cmd === 'secure' && canSecure(t)) {
     if (t.task) doTask(t)
     else u.support++
-    if (t.task) t.task.got ||= t.round
+    // Two volumes in, nobody's noticed yet (src/tasks.ts).
+    if (t.task && !t.freight) t.task.got ||= t.round
     else if (t.slip) {
       boardLift(t, u)
       u.ap = 1

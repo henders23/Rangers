@@ -700,11 +700,11 @@ export const setPieces = {
   },
   // Mission 5. A hold that sorts itself, and nobody's told it there's a fight on.
   carrier: {
-    ranks: { g: 'Aegis', f: 'Burster' }, coat: 0xa8783c,
+    ranks: { g: 'Aegis', h: 'Sentinel', f: 'Burster' }, coat: 0xa8783c,
     mode: 'sabotage', title: 'Baiting the Bear', name: 'Carriage Paid, the freight hold', site: 'station', force: 'machine',
     reward: 0, squad: 6, alone: true, lofts: [[0, 0, 31, 3]], flights: [[4, 4, 'down'], [15, 4, 'down'], [16, 4, 'down'], [27, 4, 'down']], briefing: '', report: '',
     task: { kind: 'gather', goal: 'Collect the ledger', help: 'Three volumes. Two in the offices, and the clerk’s sitting on the third. Containers move when you end the turn.', press: 'Take the volume', thing: 'a volume' },
-    crew: { Titan: 'Stock lifter', Conductor: 'Foreman', Marksman: 'Scanner', Sentinel: 'Packer', Aegis: 'Wrapper', Burster: 'Returned parcel' }, tier: 1.4,
+    crew: { Titan: 'Stock lifter', Conductor: 'Foreman', Marksman: 'Scanner', Sentinel: 'Packer', Aegis: 'Wrapper', Burster: 'Returned parcel' }, tier: 1.2,
     freight: {
       step: 3, clerk: { lane: 1, at: 0, long: 4 },
       lanes: [
@@ -733,7 +733,7 @@ export const setPieces = {
       '................................',
       '..C...C...C..C...C.....###D###..',
       '.......C.....C......C..#C.....#.',
-      '..CC......C....CC......D...S..#.',
+      '..CC......C....CC......D...S.h#.',
       '.....C.......C...C...d.#C...C.#.',
       '..C.3.1.5C.2..6.4..C...########.',
       '...........E....................',
