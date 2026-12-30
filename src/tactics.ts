@@ -3,7 +3,7 @@ import { canTask, doTask, followers, spare, tally, taskResult, wanted, work, wra
 import { planMove, threat, shards, shardPower, type Manoeuvre } from './manoeuvres.ts'
 import { brake, dread, rake, roll, type Wagons } from './wagons.ts'
 import { crowds, patrol, startle, stopThem, usher, walkOn, type Crossing } from './berth.ts'
-import { ambush, rounds, rouse, seenBy, type Sneak } from './sneak.ts'
+import { ambush, blackout, cellDoor, cellOf, rounds, rouse, seenBy, type Sneak } from './sneak.ts'
 import { dim, findable, footsteps, hush, mend, noise, quiet, startLights, unlit, type Lights } from './lights.ts'
 import { handOver, handovers, lastWord, stock } from './finale.ts'
 import { remember, bondKey, type Detail } from './watch.ts'
@@ -362,8 +362,8 @@ export function strike(g: Campaign, job: Raid | StoryPlan, way = 0, landSeed = 0
   if (raid === 'sabotage') t.recorder = 0
   t.units.push(...[7, 6, 6].slice(0, plan.alone ? 1 : 3).map((hp) => unit('', 0, hp, true)))
   expand(t, plan.site)
-  for (const u of t.units) if (u.held) u.pos = t.objective
-  t.log = (t.side ? sideJobs[t.side.id].plea + ' ' : '') + (plan.twice?.say?.[0] ?? (t.field?.loft.size ? 'High ground grants +12 aim. Use the cyan stairs to reach the upper deck.' : 'It’s all on one level.' + (t.field?.doors.length ? ' Mind the doors.' : '')))
+  for (const u of t.units) if (u.held) u.pos = cellOf(t) ?? t.objective
+  t.log = (t.side ? sideJobs[t.side.id].plea + ' ' : '') + (plan.twice?.say?.[0] ?? (plan.cell ? 'Nobody’s seen you. Stay off the squares with an eye on them.' : undefined) ?? (t.field?.loft.size ? 'High ground grants +12 aim. Use the cyan stairs to reach the upper deck.' : 'It’s all on one level.' + (t.field?.doors.length ? ' Mind the doors.' : '')))
   return t
 }
 
@@ -452,6 +452,9 @@ export function updateSight(t: Tactical) {
       if (distance(u.pos, p, field) <= Math.max(9, u.range) && (lurking.has(p) ? visible(t, u.pos, p) : blockedBy(t, u.pos, p) < 0)) field.sight.add(p)
   for (const e of t.units) if (e.hostile && e.hp && e.marked) field.sight.add(e.pos)
   for (const e of t.units) if (e.hostile && e.hp && !t.sneak && field.sight.has(e.pos)) e.alert = true
+  // Whoever's in the cell can see who's outside it.
+  const cell = cellOf(t)
+  if (cell !== undefined) for (const p of fieldCells) if (distance(cell, p, field) <= 5) field.sight.add(p)
   // Being counted isn't the same as being seen. They don't know.
   for (const e of counted(t)) field.sight.add(e.pos)
 }
@@ -628,7 +631,7 @@ export const doorClosed = (t: Tactical, p: number) =>
   !!t.field?.doors.includes(p) && t.walls.includes(p)
 export function canOpen(t: Tactical, p: number) {
   const u = active(t)
-  return !!u?.hp && !!u.ap && doorClosed(t, p) && distance(u.pos, p, t.field) === 1
+  return !!u?.hp && !!u.ap && doorClosed(t, p) && p !== cellDoor(t) && distance(u.pos, p, t.field) === 1
 }
 export function canBreak(t: Tactical, p: number) {
   const u = active(t)
@@ -1163,13 +1166,24 @@ export function finish(t: Tactical) {
 
 // They get up where they were, or beside it, and whoever was guarding them calls for help.
 function free(t: Tactical, who: Unit) {
+  const cell = cellOf(t), door = cellDoor(t)
+  if (cell !== undefined) {
+    if (door !== undefined) {
+      t.cover = t.cover.filter((p) => p !== door)
+      t.walls = t.walls.filter((p) => p !== door)
+    }
+    blackout(t, t.objective, door ?? cell)
+    t.wave = t.round + 3
+    // It's his go. He's a long way from anybody.
+    t.selected = t.units.indexOf(who)
+  }
   const open = (p: number) => !t.cover.includes(p) && !t.units.some((u) => u.hp && u.pos === p)
-  who.pos = [t.objective, ...neighbors(t, t.objective)].find(open) ?? who.pos
+  who.pos = [cell ?? t.objective, ...neighbors(t, cell ?? t.objective)].find(open) ?? who.pos
   who.held = undefined
   who.hp = who.max
   who.ap = 2
   t.carrier = who.id
-  for (const u of t.units) if (u.inbound) u.called = true
+  if (cell === undefined) for (const u of t.units) if (u.inbound) u.called = true
 }
 
 export function act(
@@ -1332,13 +1346,14 @@ export function act(
     } else if (t.extraction && t.carrier < 0) {
       const held = t.units.find((x) => x.id === deckPlan(t)?.held)
       t.carrier = u.id
+      const locked = cellOf(t) !== undefined
       if (held?.held) free(t, held)
       // They went down on the way. Pick them up.
       else if (held && held !== u) held.gone = true
       // Lifting Adair trips something. The building starts locking its doors.
       t.limit = t.chore === 'ledger' ? Math.max(t.limit, t.round + t.lockdown) : 0
       t.objective = t.exit
-      t.log = held ? held.name + (held.hp ? ' is free. Get ' : ' is down. ' + u.name + ' is carrying ') + held.name + ' to the green airlock.' : u.name + (t.raid && !deckPlan(t)?.fetch ? ' has the hostage.' : ' has ' + t.casualty + '.') + ' Return to the green airlock.'
+      t.log = locked && held ? 'The lights are out and the cell’s open. Get ' + held.name + ' to the ramp.' : held ? held.name + (held.hp ? ' is free. Get ' : ' is down. ' + u.name + ' is carrying ') + held.name + ' to the green airlock.' : u.name + (t.raid && !deckPlan(t)?.fetch ? ' has the hostage.' : ' has ' + t.casualty + '.') + ' Return to the green airlock.'
       if (startRupture(t)) t.log += ' · ' + t.rupture!.name + goingText(t)
       if (startLights(t)) t.log += ' · The lights are going.'
     } else if (t.raid === 'sabotage') {
@@ -1808,7 +1823,14 @@ export function endTurn(t: Tactical, random = Math.random) {
   const calm = !!t.sneak && !t.sneak.sprung
   if (t.sneak?.sprung) rouse(t)
   if (calm) for (const { e, to } of rounds(t)) {
-    const cost = approach(t, to), routes = paths(t, e)
+    const cost = approach(t, to, true)
+    // They've got the keys to everything but the cell.
+    const door = neighbors(t, e.pos).find((p) => doorClosed(t, p) && p !== cellDoor(t) && passable(t.field, e.pos, p) && cost.get(p)! < cost.get(e.pos)!)
+    if (door !== undefined) {
+      t.cover = t.cover.filter((p) => p !== door)
+      t.walls = t.walls.filter((p) => p !== door)
+    }
+    const routes = paths(t, e)
     march(t, e, routes.get([...routes.keys()].sort((a, b) => (cost.get(a) ?? 99) - (cost.get(b) ?? 99))[0])!, random, events)
     // Whoever was waiting for them to come round the corner has just fired.
     if (t.sneak?.sprung) break
@@ -1942,7 +1964,7 @@ export function endTurn(t: Tactical, random = Math.random) {
       }
       updateSight(t)
     }
-    if (t.raid && !events.length) events.push('Advance to the objective. Use the cyan stairs to change levels.')
+    if (t.raid && !events.length) events.push(t.sneak ? 'Nobody’s noticed a thing.' : 'Advance to the objective. Use the cyan stairs to change levels.')
   }
   t.log =
     [...new Set(events)].map((e) => e + (events.filter((x) => x === e).length > 1 ? ' ×' + events.filter((x) => x === e).length : '')).join('  ·  ') ||

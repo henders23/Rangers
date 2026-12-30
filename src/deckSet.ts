@@ -2,6 +2,7 @@ import { climbTurn, fieldCells, fieldHeight, fieldWidth, heightAt } from './batt
 import { countryOf, ferny, landmarks, type Country } from './country.ts'
 import { bakeGlow, setSight, siteUniforms, type Lamp } from './deckLight.ts'
 import { lampColor, type Dressing } from './kit.ts'
+import { atDock, outage } from './dockside.ts'
 import { awake, inYard, relays } from './hulk.ts'
 import { fuseBox, nextOut } from './lights.ts'
 import { deckPlan, type StoryPlan } from './operations.ts'
@@ -130,7 +131,7 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
     const lit = black?.has(p) ? 0.3 : flicker.has(p) ? 0.72 : 1
     return filming ? 1 : spotted(t, p) ? lit : 0
   }, (p) => heightAt(field, p), atOnce || filming)
-  const key = [fieldWidth, fieldHeight, field.site, look, owner, t.terrain, t.raid, t.plan, filming, light, t.walls, t.cover, field.gone, field.broken, field.live, field.doors, field.tanks, field.generator, ice, t.objective, inYard(t) && awake(t), t.task?.spots.join(), t.exit, fuse, t.carrier, [...(sightlines ?? [])]].join('|')
+  const key = [fieldWidth, fieldHeight, field.site, look, owner, t.terrain, t.raid, t.plan, filming, light, t.walls, t.cover, field.gone, field.broken, field.live, field.doors, field.tanks, field.generator, ice, t.objective, inYard(t) && awake(t), outage(t), t.task?.spots.join(), t.exit, fuse, t.carrier, [...(sightlines ?? [])]].join('|')
   if (!set.begin(key, light)) return style
   const lamps: Lamp[] = []
   const shine = (p: number, color: number, power: number, reach?: number, dx = 0, dz = 0) => lamps.push({ x: tileX(p, field) + dx, z: tileZ(p, field) + dz, color, power, reach })
@@ -277,7 +278,7 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
       if (off > 0) set.put('floor.earth', i + 0.5 - fieldWidth / 2, -0.005 * off, j + 0.5 - fieldHeight / 2, Math.floor(n * 4) * Math.PI / 2, blendRock(land.ground, n), land.rock)
     }
   }
-  if (filming && !outside) hall(set, style, field.site === 'wreck', light, lamps)
+  if (filming && !outside && !atDock(t)) hall(set, style, field.site === 'wreck', light, lamps)
   // Somebody left a light on in every room.
   const size = new Map<number, number[]>()
   for (const [p, r] of room) size.set(r, [...(size.get(r) ?? []), p])
@@ -296,6 +297,11 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
   if (inYard(t)) for (let i = 0, lit = awake(t); i < 7; i++) {
     const x = -8 + i * 2.7
     if (lit > 1 || (lit && i < 4)) lamps.push({ x, z: -fieldHeight / 2 - 0.4, color: i === 3 ? 0xfff0c8 : 0xffb860, power: 3, reach: 6 })
+  }
+  // At the dock there's only what Kestrel 9 can spare, once the mains is off.
+  if (atDock(t)) {
+    if (outage(t)) lamps.forEach((l) => (l.power *= 0.16, l.color = 0xff4a30))
+    for (let i = 0; i < 9; i++) lamps.push({ x: -14 + i * 3.4, z: -fieldHeight / 2 - 0.4, color: 0xffb860, power: 2.6, reach: 6 })
   }
   if (t.exit >= 0 && t.extraction) shine(t.exit, 0x2dff9a, 1.6, 3)
   bakeGlow((p) => gone.has(p) ? 0 : wall.has(p) ? 1 : cover.has(p) ? 0.62 : 0, lamps)

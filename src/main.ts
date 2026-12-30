@@ -1,4 +1,5 @@
-import { awake, inYard } from './hulk.ts'
+import { atDock, outage } from './dockside.ts'
+import { awake, besideHer, inYard } from './hulk.ts'
 import { contact, footfall, reloadSound, muzzle, voiceId } from './deckAudio.ts'
 import { answerStory, storyFor, phase } from './crewStories.ts'
 import { jobAt as crewLocation } from './starmap.ts'
@@ -26,7 +27,7 @@ import { passage, tracker, stages, dangers } from './outline.ts'
 import { crowds } from './berth.ts'
 import { inLee, nextStop, raked, rakeDamage, rolling } from './wagons.ts'
 import { fuseBox, quiet } from './lights.ts'
-import { ambush as surprise, watched } from './sneak.ts'
+import { ambush as surprise, canKnock, knock, watched } from './sneak.ts'
 import { mountBridge } from './duel/bridge.ts'
 import { onClock, pace } from './duel/combat.ts'
 import { goal as battleGoal, canCover, cover as coverThem, ending, status } from './aims.ts'
@@ -1492,6 +1493,12 @@ function onAir() {
     // Whatever they were saying, the ship's more interesting.
     if (inYard(tactical) && awake(tactical) && !airwaves.said.has('lit' + awake(tactical))) airwaves.until = 0
     if (inYard(tactical) && awake(tactical)) interrupt(airwaves, awake(tactical) > 1 ? ['lit2', 0, 'Can you fly one of these?'] : ['lit1', 1, 'Brack. Something in there just turned over.'])
+    if (atDock(tactical) && outage(tactical)) {
+      // Nobody needs telling where the power board is now.
+      if (!airwaves.said.has('dark')) for (const old of ['dark', 'r1', 'r01']) airwaves.said.add(old), airwaves.until = 0
+      const [brack, hask] = [0, 1].map((id) => tactical!.units.find((u) => u.id === id && !u.hostile))
+      if (brack?.hp && hask?.hp && distance(brack.pos, hask.pos, tactical.field) <= 3) for (const beat of [['meet', 0, 'You missed your ship, Hask.'], ['meet2', 1, 'I know. Keep walking.']] as const) interrupt(airwaves, [...beat])
+    }
     if (d) {
       if (d.id === 'tale-hull' && tactical.round === 2)
         interrupt(airwaves, ['teams', 0, 'Keep Hask close to Grist. They can pin a room together.'])
@@ -1611,14 +1618,18 @@ function placeYells(t: Tactical) {
 // A look at the ship: once when they get there, and once for each thing they bring back to life.
 const vistas = {
   arrive: { seconds: 5.4, sounds: [] as [number, Parameters<typeof audio.play>[0], number, number][] },
+  berth: { seconds: 5.6, sounds: [] as [number, Parameters<typeof audio.play>[0], number, number][] },
+  leaving: { seconds: 6.4, sounds: [[0.05, 'door', 0.8, 0.4], [0.3, 'shield', 0.4, 0.4], [1.2, 'blast', 0.35, 0.4], [1.6, 'transit', 0.6, 0.6]] as [number, Parameters<typeof audio.play>[0], number, number][] },
   first: { seconds: 3.6, sounds: [[0.05, 'door', 0.8, 0.5], [0.5, 'repair', 0.5, 0.6], [1.4, 'door', 0.7, 0.7], [1.75, 'shield', 0.35, 0.5]] as [number, Parameters<typeof audio.play>[0], number, number][] },
   both: { seconds: 5.6, sounds: [[0.05, 'door', 0.8, 0.5], [0.4, 'repair', 0.5, 0.7], [1.5, 'shield', 0.5, 0.6], [2.8, 'blast', 0.35, 0.45], [3, 'transit', 0.55, 0.7]] as [number, Parameters<typeof audio.play>[0], number, number][] },
 }
+// How far along the look-at-this moments a fight's got.
+const shown = (t: Tactical) => awake(t) + outage(t)
 let vista: { t: Tactical; kind: keyof typeof vistas; elapsed: number; last: number; asked: number; heard: number; ready: boolean; here: boolean } | undefined
 let toured: Tactical | undefined
 function startVista(t: Tactical, kind: keyof typeof vistas) {
   ui.innerHTML = `<div class="actionScreen vista" style="--swell:${swell().toFixed(3)}"><div class="actionTop">${btn('skip', 'Skip [Space] ' + icon(SkipForward), 'secondary')}</div></div>`
-  view.beginVista(t, kind !== 'arrive')
+  view.beginVista(t, kind !== 'arrive' && kind !== 'berth')
   vista = { t, kind, elapsed: 0, last: 0, asked: 0, heard: 0, ready: false, here: false }
 }
 function endVista() {
@@ -1636,7 +1647,7 @@ function playVista(now: number) {
   if (here && !v.here || ready && !v.ready) {
     v.here = here
     v.ready = true
-    view.beginVista(v.t, v.kind !== 'arrive')
+    view.beginVista(v.t, v.kind !== 'arrive' && v.kind !== 'berth')
   }
   ui.querySelector('.vista')?.classList.toggle('ready', ready)
   if (v.last && ready) v.elapsed += Math.max(0, Math.min(100, now - v.last)) / 1000
@@ -1838,13 +1849,16 @@ function lookBack(t: Tactical) {
   const timer = window.setTimeout(go, 2100)
   for (const kind of ['pointerdown', 'wheel', 'keydown']) addEventListener(kind, go, { capture: true, signal: stop.signal })
 }
+// He can't do much in there. He can be annoying.
+const caged = (t: Tactical, v: Unit) => btn('knock', `<span class="mug"><img src="${art(likeness(v.id) ?? 'who' + v.id)}" style="${framing(v.id)}" alt=""></span><strong>${v.name}</strong><em>Kick the door</em>`,
+  'mate caged', !canKnock(t), canKnock(t) ? 'Free, once a round. The nearest guard goes to look, and won’t be where Hask is.' : t.sneak ? 'They’re on their way. Again next round.' : 'Nobody’s listening now.')
 function renderTactics(t: Tactical) {
   if (lastDeck !== t) {
     lastDeck = t
     aimAt('')
     camera.field = t.field
-    camera.tall = inYard(t) ? 3.6 * (fieldWidth > 20 ? 1.6 : 1) : 0
-    camera.home = t.field && wideDeck() ? facing(living(t, false).map((u) => u.pos), t.field) : 0
+    camera.tall = besideHer(t) ? 3.6 * (fieldWidth > 20 ? 1.6 : 1) : 0
+    camera.home = t.field && wideDeck() ? facing(atDock(t) ? [t.objective] : living(t, false).map((u) => u.pos), t.field) : 0
     camera.reset()
     camera.gliding = false
     audio.preloadVoices(t.units.filter((u) => !u.hostile).map(rigId))
@@ -1879,7 +1893,7 @@ function renderTactics(t: Tactical) {
   const lock = t.extraction && t.recorder >= 0 && t.detail?.id === 'tale-hull'
   const raidGoal = t.task ? taskGoal(t) : lock ? 'Cut power downstairs' : lean && t.fuse ? twice?.hold ?? 'Stay alive' : (carrying||mission.id==='breakout' ? undefined : deckPlan(t)?.goal) ?? (t.plan === 'ninth' ? 'Reach Tolliver' : t.raid === 'sabotage' ? twice?.each?.[t.recorder >= 0 ? 0 : 1] ?? (twice?.goal ?? 'Disable relay') + ' ' + (t.recorder >= 0 ? '1' : '2') + '/2'
     : t.raid === 'hunt' ? 'Kill the Captain'
-    : t.raid === 'hostage' ? (fetch ? (carrying ? 'Back to the airlock' : 'Get ' + fetch) : carrying ? deckPlan(t)?.held === undefined ? 'Extract hostage' : 'Get ' + t.casualty + ' to the airlock' : 'Free hostage') : '')
+    : t.raid === 'hostage' ? (fetch ? (carrying ? 'Back to the airlock' : 'Get ' + fetch) : carrying ? deckPlan(t)?.held === undefined ? 'Extract hostage' : 'Get ' + t.casualty + (deckPlan(t)?.cell ? ' to the ramp' : ' to the airlock') : 'Free hostage') : '')
   const casualty = t.casualty.replace('the ', '')
   const missionGoal =
     raidGoal || operation || (t.drill && t.objective >= 0 ? 'Use the console' : '') ||
@@ -1908,6 +1922,7 @@ function renderTactics(t: Tactical) {
     : t.raid === 'sabotage' ? 'Operate the gold relay from its level. Cyan stairs lead up.'
     : carrying ? profiles[t.carrier].name + ' must extract on the green airlock.'
     : fetch ? 'Get ' + fetch + ' from the gold marker. Cyan stairs lead up to it.'
+    : deckPlan(t)?.cell ? 'The gold marker is the dock’s power. Cut it and the cell door opens.'
     : deckPlan(t)?.held !== undefined ? 'Get next to ' + t.casualty + ' at the gold marker to free him. He can fight once he’s out.'
     : 'Free the hostage at the gold marker upstairs.'
   const help = t.raid ? raidHelp : landing
@@ -2159,7 +2174,7 @@ function renderTactics(t: Tactical) {
     .join('')
   const offer = aid ? `<div class="aid${canAid(t) ? '' : ' far'}"><p>${canAid(t) ? aid.plea : 'This takes ' + choreCost + ' AP. ' + (t.side!.by <= t.round || t.round === t.limit ? 'It’s the last round, so it’s too late unless somebody else gets here.' : u.name + ' can do it next turn from here.')}</p>${(['good', 'bad'] as const).filter((k) => k === 'good' || !calling(t)).map((k) => btn(k === 'good' ? 'aid' : 'exploit', aid[k].label + '<small>' + [aid[k].detail + price(t), terms(aid[k])].filter(Boolean).join(' · ') + '</small>', 'secondary' + (k === 'bad' ? ' danger' : ''), !canAid(t))).join('')}</div>` : ''
   // The new campaign's fights: the deck fills the screen, with the crew and their orders along the bottom.
-  const mates = lean ? t.units.filter((v) => !v.hostile).map((v, i) => v.held ? '' : btn('select:' + i,
+  const mates = lean ? t.units.filter((v) => !v.hostile).map((v, i) => v.held ? (deckPlan(t)?.cell ? caged(t, v) : '') : btn('select:' + i,
     `<span class="mug"><img src="${art(likeness(v.id) ?? 'who' + v.id)}" style="${framing(v.id)}" alt=""></span><strong>${v.name}</strong><b>${v.hp ? (v.watch ? icon(Eye) : '') + '<i class="pip"></i>'.repeat(v.ap) : t.slip?.aboard.some((a) => t.units[a.who] === v) ? 'Aboard' : 'Out'}</b>` +
     `<i class="life" style="--of:${v.max}">${'<i></i>'.repeat(v.hp)}</i>`,
     'mate' + (v === u ? ' selected' : '') + (v.shaken ? ' shaken' : '') + (v.hp ? v.hp <= v.max / 3 ? ' low' : '' : ' out'),
@@ -2771,6 +2786,18 @@ function command(id: string) {
       return
     }
     if (cmd === 'end' && onceStill('end')) return
+    if (cmd === 'knock') {
+      if (!canKnock(tactical)) return
+      knock(tactical)
+      steps = []
+      audio.play('blast', { gain: 0.3, rate: 1.9 })
+      const lines = ['Oi. This tap’s dripping.', 'I’d like to complain about the room.', 'What time’s breakfast?', 'Is this thing meant to be locked?']
+      // One complaint at a time.
+      airwaves.urgent = []
+      airwaves.until = 0
+      interrupt(airwaves, ['knock' + tactical.round, 0, lines[(tactical.round - 1) % lines.length]])
+      return render()
+    }
     // One click on somebody you can hit is a shot, once everybody's boots have stopped.
     if (wideDeck() && ['shoot', 'ace', 'melee', 'suppress'].includes(cmd) && tactical.units[i]?.hostile && onceStill(id)) return
     if (cmd === 'mark') {
@@ -2817,7 +2844,7 @@ function command(id: string) {
       cmd === 'exploit' ||
       cmd === 'secure'
     ) {
-      const taken = tactical.taken, speaker = active(tactical), dark = awake(tactical)
+      const taken = tactical.taken, speaker = active(tactical), dark = shown(tactical)
       flourish = cmd === 'ace' ? showpieces[speaker.id].name : ''
       if (stepsOf !== tactical) {
         stepsOf = tactical
@@ -2826,9 +2853,9 @@ function command(id: string) {
       }
       const was = cmd === 'move' && g.tale && !tutor && tactical.field ? before(tactical) : undefined
       act(tactical, cmd, i, tutor ? steadyHand : undefined)
-      if (awake(tactical) > dark && prefs.cinema && view.animated() && !result(tactical)) {
+      if (shown(tactical) > dark && prefs.cinema && view.animated() && !result(tactical)) {
         steps = []
-        startVista(tactical, awake(tactical) > 1 ? 'both' : 'first')
+        startVista(tactical, atDock(tactical) ? 'leaving' : awake(tactical) > 1 ? 'both' : 'first')
         return
       }
       if (was && harmless(tactical, was, seen)) steps.push(was)
@@ -3466,7 +3493,7 @@ function frame(now: number) {
   hearAll()
   if (tactical && toured !== tactical && !film && !stage) {
     toured = tactical
-    if (inYard(tactical) && tactical.round === 1 && !awake(tactical) && prefs.cinema && view.animated()) startVista(tactical, 'arrive')
+    if (besideHer(tactical) && tactical.round === 1 && !shown(tactical) && prefs.cinema && view.animated()) startVista(tactical, atDock(tactical) ? 'berth' : 'arrive')
   }
   if (vista) {
     if (vista.t === tactical) playVista(now)

@@ -1,4 +1,5 @@
-import { awake, Hulk, inYard } from './hulk.ts'
+import { atDock } from './dockside.ts'
+import { besideHer, Hulk } from './hulk.ts'
 import { countryOf } from './country.ts'
 import { deckPlan } from './operations.ts'
 import { ArcFX } from './arcFX.ts'
@@ -325,9 +326,9 @@ export class Interior {
   // The lights come up again from the beginning, for the camera.
   wake(t: Tactical, again: boolean) {
     const now = performance.now()
-    this.hulk.visible = inYard(t)
+    this.hulk.visible = besideHer(t)
     this.hulk.set(t, this.units.light)
-    this.hulk.power(awake(t), now)
+    this.hulk.tell(t, now)
     if (again) this.hulk.relight(now)
   }
   // Everybody where they are, breathing.
@@ -350,12 +351,13 @@ export class Interior {
   }
   mount(parent: T.Group, t: Tactical, style: DeckStyle, light: boolean, animate: boolean, backWall = true, aboard = false) {
     this.style = style
-    this.surround.visible = !!t.field
-    this.hulk.visible = inYard(t)
+    // The dock's got its own.
+    this.surround.visible = !!t.field && !atDock(t)
+    this.hulk.visible = besideHer(t)
     if (this.hulk.visible) {
       if (this.scene !== t) this.hulk.power(0, 0)
       this.hulk.set(t, light)
-      this.hulk.power(awake(t), performance.now())
+      this.hulk.tell(t, performance.now())
     }
     this.owner = aboard && style !== 'vanguard' ? style : undefined
     if (t.field) this.surround.set(placeOf(t, style, aboard), countryOf(t), light, styleOf(t, dressing(t), this.owner))
@@ -408,6 +410,7 @@ export class Interior {
     const time = animate ? now - this.start : this.track.duration
     const moving = animate && time < this.track.duration
     if (t.field && this.topple(animate ? time : Infinity)) this.furnish(t, this.units.light, false)
+    if (this.hulk.visible) this.hulk.duck(lens)
     const fading = this.reach.visible && ageSight(animate ? Math.min(100, now - this.last) : 1e4)
     if (!reset && !fading && !this.live && !this.turning && !moving && (!animate || now - this.last < (this.units.light ? 95 : 12) || now - this.last > 300)) {
       // Miss one after a long pause, then carry on breathing.
@@ -426,10 +429,7 @@ export class Interior {
     const clip = moving && this.track.clips.find(c => c.cue.kind === 'fire' && time >= c.start && time < c.start + c.length)
     this.arcs.paint(t, animate ? now : 0)
     this.reach.tick(animate ? now : 0)
-    if (this.hulk.visible) {
-      this.hulk.duck(lens)
-      this.hulk.paint(now, animate)
-    }
+    if (this.hulk.visible) this.hulk.paint(now, animate)
     this.blast.paint(t, this.track, time)
     this.live = moving
     const poses = this.poses(t, this.track, time)

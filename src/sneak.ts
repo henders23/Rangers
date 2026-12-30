@@ -1,6 +1,7 @@
 import { fieldWidth } from './battlefield.ts'
 import { equipEnemy } from './opposition.ts'
-import { covered, distance, flanked, living, visible, type Tactical, type Unit } from './tactics.ts'
+import { deckPlan } from './operations.ts'
+import { approach, covered, distance, flanked, living, visible, type Tactical, type Unit } from './tactics.ts'
 
 // Nobody knows you're there yet. They walk their rounds until one of them sees you, you open fire,
 // or you do something the whole yard would notice.
@@ -9,14 +10,19 @@ export type Sneak = {
   beats: { unit: number; stops: number[]; at: number }[]
   // Somebody's opened fire. Whatever else you do this turn, they aren't ready for it.
   sprung: boolean
+  // The lights are out, and none of them can see as far.
+  dim?: boolean
+  // Somebody's making a racket on purpose. The nearest of them goes to look.
+  noise?: { at: number; who: number; round: number }
 }
 export const eyesight = 6
 export const glimpse = 3
+const dim = 2
 export const ambush = 25
 
 // Six squares in the open. Three if you've something between you and them.
 export function sees(t: Tactical, e: Unit, p: number) {
-  const d = distance(e.pos, p, t.field)
+  const d = distance(e.pos, p, t.field) + (t.sneak?.dim ? dim : 0)
   if (d > eyesight || !visible(t, e.pos, p)) return false
   return d <= glimpse || !covered(t, p) || flanked(t, e.pos, p)
 }
@@ -35,14 +41,50 @@ export function rounds(t: Tactical) {
   return (t.sneak?.beats ?? []).flatMap((b) => {
     const e = t.units[b.unit]
     if (!e?.hp || e.suppressed) return []
+    const noise = t.sneak!.noise
+    if (noise?.who === b.unit && t.round <= noise.round + 1) return [{ e, to: noise.at }]
     if (e.pos === b.stops[b.at]) b.at = (b.at + 1) % b.stops.length
     return [{ e, to: b.stops[b.at] }]
   })
 }
 
+const tile = ([x, y]: [number, number]) => y * fieldWidth + x
+export const cellOf = (t: Tactical) => {
+  const at = deckPlan(t)?.cell
+  return at && t.units.some((u) => u.held) ? tile(at) : undefined
+}
+// The way in to wherever he's locked up. It's on the dock's power, so nobody's opening it from outside.
+export const cellDoor = (t: Tactical) => {
+  const at = cellOf(t)
+  return at === undefined ? undefined : t.field!.doors.find((p) => distance(p, at, t.field) === 1)
+}
+// Brack kicks the door, and whoever's nearest goes to see what he wants. It's one less for Hask to get past,
+// and one more outside when the door opens.
+export const canKnock = (t: Tactical) => !!t.sneak && !t.sneak.sprung && cellDoor(t) !== undefined && t.sneak.noise?.round !== t.round
+export function knock(t: Tactical) {
+  if (!canKnock(t)) return
+  const door = cellDoor(t)!, cost = approach(t, door, true)
+  const near = lookouts(t).filter((e) => cost.has(e.pos)).sort((a, b) => cost.get(a.pos)! - cost.get(b.pos)!)
+  // Whoever's at the door already has stopped listening. It's the next one who comes.
+  const e = near.find((x) => distance(x.pos, door, t.field) > 2) ?? near[0]
+  if (!e) return
+  t.sneak!.noise = { at: door, who: t.units.indexOf(e), round: t.round }
+  t.log = 'Brack’s kicking the cell door. ' + e.name + ' is going to look.'
+}
+// The power's off. One of them goes to see about the lights, and one goes to see about the prisoner.
+export function blackout(t: Tactical, board: number, cell: number) {
+  if (!t.sneak) return
+  t.sneak.dim = true
+  t.sneak.noise = undefined
+  const left = t.sneak.beats.filter((b) => t.units[b.unit]?.hp)
+  for (const at of [cell, board]) {
+    const b = left.sort((x, y) => distance(t.units[x.unit].pos, at, t.field) - distance(t.units[y.unit].pos, at, t.field)).shift()
+    if (b) Object.assign(b, { stops: [at, b.stops[0]], at: 0 })
+  }
+}
+
 // The breakers' yard: drones on their rounds, and the cutting crew who turn up when her lights do.
 export function setWatch(t: Tactical, beats: Record<string, [number, number][]>, later: { name: string; at: [number, number]; slot: number }[], health: number) {
-  const tile = ([x, y]: [number, number]) => y * fieldWidth + x
   const foes = t.units.filter((u) => u.hostile)
   t.sneak = {
     sprung: false,
