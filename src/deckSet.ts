@@ -5,6 +5,7 @@ import { bakeGlow, setSight, siteUniforms, type Lamp } from './deckLight.ts'
 import { lampColor, type Dressing } from './kit.ts'
 import { atDock, outage } from './dockside.ts'
 import { atProw, holed } from './frigate.ts'
+import { atSlip } from './slipway.ts'
 import { contained } from './freight.ts'
 import { atMarket, isStall, ownSet } from './halfway.ts'
 import { atHold } from './hold.ts'
@@ -158,7 +159,7 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
   setSight((p) => {
     // Where it's gone dark there's only what somebody's torch is on.
     const lit = black?.has(p) ? (atRidge(t) ? torchlit(t, p) : 0.3) : flicker.has(p) ? 0.72 : 1
-    return filming ? 1 : spotted(t, p) ? lit : atMarket(t) || atHold(t) || atProw(t) ? 0.34 : atRidge(t) ? 0.2 : 0
+    return filming ? 1 : spotted(t, p) ? lit : atMarket(t) || atHold(t) || atProw(t) || atSlip(t) ? 0.34 : atRidge(t) ? 0.2 : 0
   }, (p) => heightAt(field, p), atOnce || filming)
   // One floor to a room, and something different underfoot every so often.
   const room = rooms(wall, door)
@@ -186,7 +187,7 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
       if (field.shaft?.includes(p)) for (const [dx, dz] of sides) {
         const nx = col + dx, nz = row + dz, q = nz * fieldWidth + nx
         if (nx < 0 || nz < 0 || nx >= fieldWidth || nz >= fieldHeight || gone.has(q)) continue
-        set.put('rim', x + dx * 0.5, 0, z + dz * 0.5, Math.atan2(-dx, -dz), style.wall, style.trim)
+        set.put('rim', x + dx * 0.5, field.top ? heightAt(field, q) : 0, z + dz * 0.5, Math.atan2(-dx, -dz), style.wall, style.trim)
       }
       continue
     }
@@ -247,10 +248,10 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
     }
     if (y > 0) for (const [dx, dz] of sides) {
       const nx = col + dx, nz = row + dz, q = nz * fieldWidth + nx
-      if (nx < 0 || nz < 0 || nx >= fieldWidth || nz >= fieldHeight || heightAt(field, q) >= y || field.steps.includes(q) || solid(nx, nz)) continue
+      if (nx < 0 || nz < 0 || nx >= fieldWidth || nz >= fieldHeight || heightAt(field, q) >= y || field.steps.includes(q) || solid(nx, nz) && y - heightAt(field, q) < 1) continue
       const turn = Math.atan2(dx, dz)
       if (outside) for (const k of light ? [-0.75, 0.75] : [-1, 0, 1]) set.put('prop.rock', x + dx * 0.44 + dz * k * 0.33, y - 0.3, z + dz * 0.44 + dx * k * 0.33, p + k * 2, land.rock, land.rock, { w: light ? 0.7 : 0.5, h: y * 0.62, d: 0.5 })
-      else set.put('loft.edge', x, y, z, turn, style.wall, style.trim, { h: y / 0.96 })
+      else set.put('loft.edge', x, y, z, turn, style.wall, style.trim, { h: (y - (field.top ? heightAt(field, q) : 0)) / 0.96 })
     }
     // ---- And whatever's standing on it. ----
     if (rails.has(p)) set.put('prop.track', x, y, z)

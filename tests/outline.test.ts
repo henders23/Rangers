@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { comeHome, decks, land, newTale, party, pickTeam, signOn, squadSize, swap } from '../src/tale.ts'
 import { decodeCheckpoint } from '../src/save.ts'
+import { fieldWidth } from '../src/battlefield.ts'
 import { breather, goesOn, liftHere, onward } from '../src/onward.ts'
 import { outlinePage, stages } from '../src/outline.ts'
 import { act, canFinish, canSecure, endTurn, finish, living, result } from '../src/tactics.ts'
@@ -100,15 +101,17 @@ test('nobody gets in the lift before it’s there, and it’s won when the last 
   const [first, second, ...rest] = living(t, false)
   for (const u of rest) u.hp = 0
   first.pos = t.objective
-  second.pos = t.objective + 16
+  second.pos = t.slip!.lever
   t.selected = t.units.indexOf(first)
   assert.ok(!liftHere(t) && !canSecure(t))
-  while (!liftHere(t)) endTurn(t, () => 0.5)
+  endTurn(t, () => 0.5)
+  assert.ok(liftHere(t))
   first.hp = 5
   t.selected = t.units.indexOf(first)
   act(t, 'secure')
   assert.equal(first.hp, 0)
   assert.equal(result(t), '')
+  second.pos = t.objective + fieldWidth
   t.selected = t.units.indexOf(second)
   act(t, 'secure')
   assert.equal(result(t), 'won')
@@ -128,11 +131,12 @@ test('the floor goes from behind, and nobody’s left standing on a bit that isn
   for (const mode of ['Captain', 'Coyote'] as const) {
     const t = onward(firstDeck(forge(mode)))
     for (const u of living(t, false)) u.hp = u.max = 200
-    for (let i = 0; i < 6 && !result(t); i++) {
+    for (let i = 0; i < 9 && !result(t); i++) {
       endTurn(t, () => 0.99)
       for (const u of t.units) if (u.hp) assert.ok(!t.field!.gone.includes(u.pos), mode + ' round ' + t.round)
     }
-    assert.equal(t.field!.gone.length, 96)
+    assert.equal(t.field!.gone.length, 16 * 32)
+    assert.equal(new Set(t.field!.gone).size, 16 * 32)
     assert.ok(t.walls.every((p) => !t.field!.gone.includes(p)))
   }
 })
@@ -140,10 +144,11 @@ test('holding a stretch buys a round', () => {
   const run = (hold: boolean) => {
     const t = onward(firstDeck())
     for (const e of t.units) if (e.hostile) Object.assign(e, { hp: 0, inbound: false })
-    const name = t.rupture!.name, from = t.round
+    const from = t.round
     endTurn(t, () => 0.99)
     if (hold) act(t, 'hold')
-    while (t.rupture!.name === name || t.rupture!.state !== 'gone') endTurn(t, () => 0.99)
+    // Until the second floor's gone.
+    while (!t.field!.gone.includes(13 * fieldWidth)) endTurn(t, () => 0.99)
     return t.round - from
   }
   assert.equal(run(true), run(false) + 1)

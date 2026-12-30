@@ -28,6 +28,8 @@ type Plan = {
   levels?: string[]
   // Left, top, right and bottom of each block that's upstairs.
   lofts?: [number, number, number, number][]
+  // And each that's another storey up again. Drawn as % in `levels`.
+  tops?: [number, number, number, number][]
   // The first tile of each flight. They're two long, across the map unless it says down.
   flights?: [number, number, 'down'?][]
   rows: string[]
@@ -87,14 +89,14 @@ type Plan = {
   ways?: { name: string; tip: string; starts?: [number, number][] }[]
   // The deck after this one.
   next?: string
-  // On a deck that's going a stretch at a time: the stretches, and how many rounds until the lift comes.
+  // On a deck that's going a stretch at a time: the stretches, and the square that holds the lift.
   falls?: Weak[]
-  lift?: number
+  lever?: [number, number]
   // What's said between this deck and the next.
   after?: { title: string; text: string; go: string }
 }
-// Whole columns of a deck, wall and all.
-const columns = (from: number, to: number) => Array.from({ length: 12 * (to - from + 1) }, (_, i): [number, number] => [from + (i % (to - from + 1)), Math.floor(i / (to - from + 1))])
+// Whole rows of the slip, wall and all. There's nothing to fall where the ship is.
+const across = (from: number, to: number) => Array.from({ length: 32 * (to - from + 1) }, (_, i): [number, number] => [i % 32, from + Math.floor(i / 32)]).filter(([x, y]) => x < 12 || x > 19 || y < 5 || y > 18 || y === 10 || y === 11)
 export const raids = {
   sabotage: {
     title: 'Blackout Protocol', name: 'Induction foundry', site: 'station', force: 'machine',
@@ -929,31 +931,45 @@ export const setPieces = {
       '.....#C..*cC..#..C.f',
     ],
   },
-  // Under the furnace deck, once it's gone out. Everything west of the stairs is on its way down.
+  // Under the furnace deck, once it's gone out: three floors up the side of a ship nobody finished, and it's all
+  // coming down from the bottom. The lift's at the top and the lever that holds it isn't.
   slip: {
     ranks: { c: 'Turret', f: 'Burster' }, coat: 0xa8431e,
     mode: 'sabotage', title: 'The Dying Star-Forge', name: 'The launch slip', site: 'station', force: 'machine',
-    reward: 0, upper: 10, stairs: [2, 9], report: '', tier: 2.8, stride: 2, goal: 'Get to the lift', press: 'Get in the lift',
-    briefing: 'The slip’s coming down behind you. Up the stairs and hold the lift.',
+    reward: 0, lofts: [[0, 0, 31, 11]], tops: [[0, 0, 31, 4]],
+    flights: [[1, 12, 'down'], [10, 12, 'down'], [21, 12, 'down'], [30, 12, 'down'], [2, 5, 'down'], [11, 5, 'down'], [21, 5, 'down'], [29, 5, 'down']],
+    report: '', tier: 2.8, stride: 2, goal: 'Get to the lift', press: 'Get in the lift',
+    briefing: 'It’s going from the bottom. Three floors up to the lift, and somebody has to hold the lever.',
     crew: { Titan: 'Furnace hand', Conductor: 'Foreman', Marksman: 'Gauge', Sentinel: 'Riveter', Turret: 'Slip gun', Burster: 'Rivet keg' },
     falls: [
-      { name: 'West slip', cause: '', tiles: columns(0, 3), by: 0 },
-      { name: 'Middle slip', cause: '', tiles: columns(4, 7), by: 0 },
+      { name: 'Bottom floor', cause: '', tiles: across(17, 20), by: 0 },
+      { name: 'Lower stairs', cause: '', tiles: across(12, 16), by: 0 },
+      { name: 'Middle floor', cause: '', tiles: across(8, 11), by: 0 },
+      { name: 'Upper stairs', cause: '', tiles: across(5, 7), by: 0 },
     ],
-    lift: 3,
+    lever: [21, 2],
     rows: [
-      '..C..#..##....C.',
-      '.1......##C..Ce.',
-      '...C.C......#...',
-      '.3..#...##C.#.b.',
-      '..C...a.##..D...',
-      '.5...C..##.C#..*',
-      'E.C..X..##..#...',
-      '.6......##c.D...',
-      '..C.#.d.##..#.C.',
-      '.4...C......#...',
-      '.2.C....##C..Cf.',
-      '.....#..##....C.',
+      '...#.C...#..............C.###...',
+      'e..#...C.D..C.....C.......###..f',
+      '...#.....#.....CC..........*....',
+      '.C.###D###.C.....d..CC.C......C.',
+      '..............C...C......C......',
+      '............        ............',
+      '......CX..C.        .....C......',
+      '...#######..        ...######...',
+      '.C.#.C...D..        .Ch#..C.#...',
+      '...#...C.#gC        ...D....#.C.',
+      '...###D###..C...Cc.....##D###...',
+      '..C.....C......C...C....C.X..C..',
+      '............        ............',
+      '.....C..C...        ....C..C....',
+      '.......X...C        ....X.......',
+      '...#D####...        ...####D#...',
+      '...#..a.D.C.        .C.#..b.#.C.',
+      '.C.#..C.#...        ...D.C..#...',
+      '...##D###...        ...###D##...',
+      '..........C.C.C.C.C.C.........C.',
+      '.C....C.....3E1562.4......C.....',
     ],
   },
   shift: {

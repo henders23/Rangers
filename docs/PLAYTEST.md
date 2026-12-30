@@ -175,7 +175,7 @@ Give this to somebody who hasn't played.
 2. Watch the opening shot once, then click through it once. Note whether it helped or got in the way.
 3. In Mission 7, take six by the door. Note the round when you first stop caring about somebody's turn.
 4. From an earlier save, send three down the shaft. See whether you chose who went.
-5. On the slip, say which part of the floor goes next and when the lift comes, without opening a tooltip.
+5. On the slip, say which part of the floor goes next and what makes the lift stay, without opening a tooltip.
 6. Leave somebody hurt at the end of the first deck. Note whether you played the second one differently.
 7. Lose on the slip. Note how you feel about doing the furnace again.
 8. Say whether the extra tile of movement was noticeable. Then say whether you'd want it everywhere.

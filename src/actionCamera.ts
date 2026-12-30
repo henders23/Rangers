@@ -28,7 +28,7 @@ function obstacles(t: Tactical, spare: T.Vector3[]) {
   for (const p of t.field?.raised ?? [])
     boxes.push(new T.Box3().setFromCenterAndSize(point(t.field, p, -0.18), new T.Vector3(1, 0.32, 1)))
   for (const p of t.field?.loft ?? [])
-    boxes.push(new T.Box3().setFromCenterAndSize(point(t.field, p, -0.5), new T.Vector3(1, 0.94, 1)))
+    boxes.push(new T.Box3().setFromCenterAndSize(point(t.field, p, -heightAt(t.field, p) / 2 - 0.02), new T.Vector3(1, heightAt(t.field, p) - 0.02, 1)))
   // Nobody else should stand between the lens and the action.
   for (const u of t.units) {
     const at = point(t.field, u.pos, 0.55)

@@ -19,7 +19,7 @@ import { deckPlan, setPieces, shockDamage, strikeTeam, raidWave, waveRound, type
 import { equipEnemy, staff, shipForce, type Body, type Force, type Faction } from './opposition.ts'
 import { fieldCells, fieldWidth, heightAt, installField, passable, type Battlefield, type Site } from './battlefield.ts'
 import { blastPlan } from './blast.ts'
-import { boardLift, canBoard, nextFall, shutLift, type Slip } from './onward.ts'
+import { boardLift, canBoard, nextFall, pull, shutLift, type Slip } from './onward.ts'
 import { goingText, shore, collapse, startRupture, tear, type Rupture } from './rupture.ts'
 import { chaseResult, chasing, counting, kitThreat, readyKit, staying, smokeAim, smoked, type Visit } from './crane.ts'
 import { landing, type Struck } from './impact.ts'
@@ -1936,7 +1936,11 @@ export function eyeing(t: Tactical, e: Unit) {
 export const earful = 4
 export function endTurn(t: Tactical, random = Math.random) {
   if (result(t)) return
-  const events: string[] = []
+  const events: string[] = [], jumped = pull(t)
+  if (jumped) {
+    t.log = 'The lift’s gone. ' + jumped + ' jumped for it.'
+    if (result(t)) return
+  }
   if (t.bleeds) events.push(...bleedOut(t))
   hush(t, true)
   events.push(...walkOn(t))
