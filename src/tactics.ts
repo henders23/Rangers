@@ -1,7 +1,8 @@
 import { intervene } from './shipMemory.ts'
 import { canTask, doTask, followers, spare, tally, taskResult, wanted, work, wrapUp, type Task } from './tasks.ts'
 import { planMove, threat, shards, shardPower, type Manoeuvre } from './manoeuvres.ts'
-import { brake, dread, rake, roll, type Wagons } from './wagons.ts'
+import { brake, dread as bareGround, rake, roll, type Wagons } from './wagons.ts'
+import { crush, loath, trundle, type Freight } from './freight.ts'
 import { amongst, caughtIn, clear, holdsFire, onFoot, openFire, scatter, wide, type Shoppers } from './market.ts'
 import { crowds, patrol, startle, stopThem, usher, walkOn, type Crossing } from './berth.ts'
 import { ambush, blackout, cellDoor, cellOf, rounds, rouse, seenBy, type Sneak } from './sneak.ts'
@@ -266,6 +267,8 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
     linger: 0,
     // Something to walk behind.
     wagons: undefined as Wagons | undefined,
+    // Something that moves on when you've finished with it, or before.
+    freight: undefined as Freight | undefined,
     side: undefined as { id: string; pos: number; by: number; state: 'open' | 'good' | 'bad' | 'lost' } | undefined,
     // Something out of a box from Mrs Thrale.
     rush: false,
@@ -1618,6 +1621,26 @@ function giveWay(t: Tactical, events: string[]) {
   events.push([fall.name + ' fell away', ...hits].join(', '))
 }
 
+// Everywhere the other side would rather not be standing when the turn ends.
+const dread = (t: Tactical, p: number) => bareGround(t, p) + loath(t, p)
+// The cargo goes first. Whoever's in front of it gets knocked out of the way, whichever side they're on.
+function shunt(t: Tactical, events: string[]) {
+  if (!t.freight) return
+  const seen = new Set(t.units.filter((u) => !u.hostile || spotted(t, u.pos)))
+  const moved = trundle(t, (u, p) => heightAt(t.field, p) === heightAt(t.field, u.pos) && !t.field!.steps.includes(p) && !t.cover.includes(p) && !t.units.some((x) => x !== u && x.pos === p && (x.hp || x.inbound || !x.hostile)))
+  const hits: string[] = [], hurt = moved.filter(({ unit }) => unit.hp)
+  for (const { unit: v } of hurt) {
+    const before = v.hp
+    injure(t, v, v, crush(t))
+    if (seen.has(v)) hits.push(v.name + ' −' + (before - v.hp))
+  }
+  const ids = hurt.filter(({ unit }) => seen.has(unit)).map(({ unit }) => t.units.indexOf(unit))
+  if (ids.length) t.cues.push({ kind: 'blast', actor: Math.max(0, t.selected), from: hurt[0].from, to: hurt[0].from, grenade: false, label: 'Container', victims: ids, down: ids.filter((i) => !t.units[i].hp) })
+  for (const { unit: v, from } of moved) if (v.hp && seen.has(v)) t.cues.push({ kind: 'step', actor: t.units.indexOf(v), from, to: v.pos })
+  updateSight(t)
+  if (hits.length) events.push('Hit by a container · ' + hits.join(', '))
+}
+
 // The gun fires on the mark, and that's its turn. Returns whoever fired.
 function fireOnMark(t: Tactical, events: string[]) {
   const p = pairThreat(t)
@@ -1848,6 +1871,7 @@ export function endTurn(t: Tactical, random = Math.random) {
   hush(t, true)
   events.push(...walkOn(t))
   scatter(t)
+  shunt(t, events)
   t.rally = false
   for (const ranger of living(t, false)) ranger.shaken = false
   if (t.force === 'machine') {

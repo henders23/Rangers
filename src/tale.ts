@@ -642,7 +642,7 @@ export const edges: Record<string, Partial<Record<Mode, Edge>>> = {
 const settled = ['breach', 'hall', 'courier']
 function turned(g: Campaign, id: string) {
   const plan = deckPlan({ plan: decks[id] })!
-  if (settled.includes(decks[id]) || plan.people || plan.wiring || plan.rails || plan.weak || plan.next) return 0
+  if (settled.includes(decks[id]) || plan.people || plan.wiring || plan.rails || plan.freight || plan.weak || plan.next) return 0
   return ((g.tale!.watch?.seed ?? 0) + Object.keys(decks).indexOf(id) * 7) % 13 % 2
 }
 export function land(g: Campaign, id: string, going = party(g, id), way = 0): Tactical {

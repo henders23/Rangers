@@ -1,6 +1,9 @@
 import { summonLike, type Tactical, type Unit, active, distance, living, surrender } from './tactics.ts'
 import { heightAt } from './battlefield.ts'
 import { crowds, gather as shelter } from './berth.ts'
+import { clerkCells, openDoors } from './freight.ts'
+import { deckPlan } from './operations.ts'
+import { rouse } from './sneak.ts'
 
 // The squad jobs that aren't fetching something or throwing two switches. Each deck names its own, and the
 // plan, the panel during the fight and the rules all read the same record.
@@ -32,7 +35,7 @@ export type Task = TaskPlan & { spots: number[]; total: number; left: number; go
 export const mark = (t: Tactical) => t.units.find((u) => u.hostile && u.leader)
 export function setTask(t: Tactical, plan: TaskPlan, map: string, wide: number) {
   const { kind } = plan, spots = kind === 'gather' || kind === 'smash' ? [...map].flatMap((c, p) => (c === 'S' ? [p] : [])) : []
-  t.task = { ...plan, spots, total: spots.length, left: plan.rounds ?? 0, got: 0 }
+  t.task = { ...plan, spots, total: spots.length + Number(!!t.freight), left: plan.rounds ?? 0, got: 0 }
   t.extraction = false
   t.recorder = -1
   t.objective = kind === 'gather' ? spots[0] : kind === 'hold' || kind === 'walk' ? map.indexOf('*') : -1
@@ -47,7 +50,9 @@ export function followers(t: Tactical) {
   for (let n = 0; n < (t.task?.late ?? 0); n++) summonLike(t, n, 1 + Math.floor(n / 2) * 2)
 }
 
-const beside = (t: Tactical, p: number) => distance(active(t).pos, p, t.field) <= 1 && heightAt(t.field, active(t).pos) === heightAt(t.field, p)
+const next = (t: Tactical, p: number) => distance(active(t).pos, p, t.field) <= 1 && heightAt(t.field, active(t).pos) === heightAt(t.field, p)
+// Anywhere along the side of a container's near enough to knock.
+const beside = (t: Tactical, p: number) => next(t, p) || (clerkCells(t).includes(p) && clerkCells(t).some((q) => next(t, q)))
 export function canTask(t: Tactical) {
   const k = t.task!, u = active(t)
   if (!u?.hp || !u.ap) return false
@@ -60,9 +65,15 @@ export function doTask(t: Tactical) {
   if (k.kind === 'gather') {
     const p = k.spots.filter((x) => beside(t, x)).sort((a, b) => distance(u.pos, a, t.field) - distance(u.pos, b, t.field))[0]
     k.spots = k.spots.filter((x) => x !== p)
-    k.got ||= t.round
+    if (!t.freight || t.freight.open || !k.spots.length) k.got ||= t.round
     t.objective = k.spots[0] ?? -1
     t.log = u.name + ' has ' + k.thing + '. ' + (k.spots.length ? k.spots.length + ' to go.' : 'That’s the lot.')
+    // They'd sooner lose the cargo than have it counted.
+    if (!k.spots.length && openDoors(t)) {
+      rouse(t)
+      t.wave = t.round + 2
+      t.log = u.name + ' has ' + k.thing + '. ' + deckPlan(t)!.freight!.open
+    }
   } else {
     k.got = t.round
     t.objective = -1

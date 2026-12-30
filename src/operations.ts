@@ -1,5 +1,6 @@
 import type { TaskPlan } from './tasks.ts'
 import type { Rails } from './wagons.ts'
+import type { FreightPlan } from './freight.ts'
 import type { Campaign } from './campaign.ts'
 import type { Force } from './opposition.ts'
 import type { Site } from './battlefield.ts'
@@ -62,6 +63,8 @@ type Plan = {
   people?: People
   // Or who are only out shopping: they're the Ps, and these are the ways they'd run.
   shoppers?: [number, number][]
+  // Cargo that goes up and down whether you're there or not.
+  freight?: FreightPlan
   // Open ground, a gun over it and something to walk behind.
   rails?: Rails
   // How many go, where it isn't four, and how much further each of them gets. On the plan g and h are
@@ -665,40 +668,47 @@ export const setPieces = {
       '...C...E....C...',
     ],
   },
-  // Mission 5. The gravity goes here as well. The clerk hasn't noticed.
+  // Mission 5. A hold that sorts itself, and nobody's told it there's a fight on.
   carrier: {
-    mode: 'sabotage', title: 'Baiting the Bear', name: 'Carriage Paid', site: 'station', force: 'machine',
-    reward: 0, briefing: '', report: '',
-    task: { kind: 'gather', goal: 'Collect the ledger', help: 'It’s in three volumes, and the clerk goes where they go. Any order. Stand on or beside each gold marker.', press: 'Take the volume', thing: 'a volume' },
-    crew: { Titan: 'Stock lifter', Conductor: 'Foreman', Marksman: 'Scanner', Sentinel: 'Packer' }, tier: 1.2, drift: true,
-    levels: [
-      '................',
-      '................',
-      '................',
-      '.....^^^^^^.....',
-      '...--^^^^^^.....',
-      '.....^^^^^^.....',
-      '.....^^^^^^.....',
-      '...--^^^^^^--...',
-      '.....^^^^^^.....',
-      '................',
-      '................',
-      '................',
-    ],
+    mode: 'sabotage', title: 'Baiting the Bear', name: 'Carriage Paid, the freight hold', site: 'station', force: 'machine',
+    reward: 0, squad: 6, alone: true, lofts: [[0, 0, 31, 3]], flights: [[4, 4, 'down'], [15, 4, 'down'], [16, 4, 'down'], [27, 4, 'down']], briefing: '', report: '',
+    task: { kind: 'gather', goal: 'Collect the ledger', help: 'Three volumes. Two in the offices, and the clerk’s sitting on the third. Containers move when you end the turn.', press: 'Take the volume', thing: 'a volume' },
+    crew: { Titan: 'Stock lifter', Conductor: 'Foreman', Marksman: 'Scanner', Sentinel: 'Packer' }, tier: 1.4,
+    freight: {
+      step: 3, clerk: { lane: 1, at: 0, long: 4 },
+      lanes: [
+        { row: 6, dir: 1, boxes: [[2, 4], [10, 3], [17, 4]] },
+        { row: 10, dir: 1, boxes: [[7, 4], [14, 4], [21, 3]] },
+        { row: 14, dir: -1, boxes: [[9, 4], [17, 3], [25, 4]] },
+      ],
+      open: 'The hold doors are opening. They’re throwing the cargo out, and the clerk with it. Catch that container.',
+    },
     rows: [
-      '...C...C.....C.e',
-      '.1..CC....CC..S.',
-      '..C....a......C.',
-      '.....##C.##...b.',
-      '.2...D....#..C..',
-      '..C..#.C..#.....',
-      'E........S....C.',
-      '.4...D....D.....',
-      '..C..##.C##...d.',
-      '....C..c....C...',
-      '.3...CC..M..CC..',
-      '..C.....~~..S..f',
+      '.C...#......#..C....#.....#...C.',
+      '.....D..S...#....C..#..C..#..C..',
+      '..C..#...C..D...b...D.....D.....',
+      '.....####D###..C..C.####D##.....',
+      '..C......C...C......C.....C..C..',
+      '......C.....C....C......C.......',
+      '................................',
+      '................................',
+      '..C..C...CC....C...CC...C...C...',
+      '.....................g......C...',
+      '................................',
+      '................................',
+      '.C..C....C....C..C....C....CC...',
+      '.....a.......C....C......C...c..',
+      '................................',
+      '................................',
+      '..C...C...C..C...C.....###D###..',
+      '.......C.....C......C..#C.....#.',
+      '..CC......C....CC......D...S..#.',
+      '.....C.......C...C...d.#C...C.#.',
+      '..C.3.1.5C.2..6.4..C...########.',
+      '...........E....................',
     ],
+    beats: { a: [[13, 9], [18, 13]], b: [[7, 2], [22, 2]], c: [[21, 13], [27, 8]], d: [[14, 17], [21, 17]] },
+    later: [{ name: 'Packer', at: [31, 1], slot: 3, force: 'machine' }, { name: 'Scanner', at: [0, 9], slot: 2, force: 'machine' }, { name: 'Packer', at: [31, 12], slot: 3, force: 'machine' }, { name: 'Scanner', at: [31, 21], slot: 2, force: 'machine' }, { name: 'Packer', at: [0, 18], slot: 3, force: 'machine' }],
   },
   stock: {
     mode: 'sabotage', title: 'Stock Check', name: 'Collective depot', site: 'station', force: 'machine',
