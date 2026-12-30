@@ -98,8 +98,13 @@ export const countries: Country[] = [
     ],
     masts: [],
   },
+  // Palisade, after dark. The rest of it's in src/palisade.ts.
+  {
+    ...desert, name: 'palisade', ground: 0x6e5a66, rock: 0x7a6c78, lamp: 0xffa850, soil: 0x241c2c, stone: 0x4e444e, stain: [1, 0.93, 1.08],
+    sky: [0x2a1838, 0x07060e, 0xb05ac0], relief: 'dunes', wind: 0.3, clad: 0x5c3a2a, trim: 0xc0903c, marks: [], masts: [],
+  },
 ]
-const story: Record<string, number> = { post: 3, dials: 4, first: 5, call: 6, breakers: 7 }
+const story: Record<string, number> = { post: 3, dials: 4, first: 5, call: 6, breakers: 7, vow: 8 }
 // A landing says what the ground's like. A story deck says where it is.
 export const countryOf = (t: { terrain: number; plan?: string }) => (t.terrain >= 0 ? countries[t.terrain] : countries[story[t.plan ?? '']]) ?? desert
 const ferny = (c: Country) => c.relief === 'hummocks'

@@ -1,4 +1,6 @@
 import { isBurnt } from '../src/ruin.ts'
+import { isTimber } from '../src/palisade.ts'
+import { atVow } from '../src/order.ts'
 import { isFitting } from '../src/tower.ts'
 import { isTrophy } from '../src/warhall.ts'
 import test from 'node:test'
@@ -43,17 +45,17 @@ test('every deck in the story is furnished from pieces that exist', () => {
     const f = t.field!, walls = t.walls.filter((p) => !f.doors.includes(p)).length
     const every = rows.filter((r) => r.name.startsWith('floor.')), floors = every.filter((r) => Math.abs(r.x) < fieldWidth / 2 && Math.abs(r.z) < fieldHeight / 2)
     // Outdoors, a close-up carries the ground on past the edge. Nothing else does.
-    assert.equal(every.length > floors.length, filming && f.site === 'outpost' && !atRidge(t) && !atMoon(t), id)
+    assert.equal(every.length > floors.length, filming && f.site === 'outpost' && !atRidge(t) && !atMoon(t) && !atVow(t), id)
     // One sheet does for most of the flagship.
     const want = fieldCells.length - f.steps.length - walls - f.gone.length
     if (holed(t)) assert.equal(standing(t).length + f.doors.filter((p) => t.walls.includes(p)).length, want, id + ' has a floor')
-    else if (atMarket(t) || atHold(t) || atRidge(t) || atMoon(t) || atHeart(t)) assert.ok(floors.length < want / 2, id + ' has a floor')
+    else if (atMarket(t) || atHold(t) || atRidge(t) || atMoon(t) || atHeart(t) || atVow(t)) assert.ok(floors.length < want / 2, id + ' has a floor')
     else assert.equal(floors.length, want, id + ' has a floor')
     assert.equal(rows.filter((r) => r.name === 'stairs').length, f.steps.length, id)
     assert.equal(rows.filter((r) => r.name.startsWith('door.')).length, f.doors.length, id)
     // Everything you can hide behind is something you can see, or it's in a room with its roof still on.
     const roofed = (p: number) => (holed(t) || atMarket(t) || atHold(t) || atRidge(t) || atMoon(t) || atHeart(t)) && !filming && !spotted(t, p)
-    for (const p of t.cover) if (!t.walls.includes(p) && !roofed(p) && !isStall(t, p) && !isBurnt(t, p) && !isFitting(t, p) && !isTrophy(t, p) && !inGlass(t, p) && !t.calls?.some((c) => c.at === p)) {
+    for (const p of t.cover) if (!t.walls.includes(p) && !roofed(p) && !isStall(t, p) && !isBurnt(t, p) && !isTimber(t, p) && !isFitting(t, p) && !isTrophy(t, p) && !inGlass(t, p) && !t.calls?.some((c) => c.at === p)) {
       const x = p % fieldWidth - (fieldWidth - 1) / 2, z = Math.floor(p / fieldWidth) - (fieldHeight - 1) / 2
       assert.ok(rows.some((r) => r.name.startsWith('prop.') && r.x === x && r.z === z), `${id}: nothing at ${p}`)
     }

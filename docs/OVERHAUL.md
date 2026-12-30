@@ -121,6 +121,18 @@ Status, item 2, Level Four. This is the thirteenth of the big fights (`tale-ash`
 - **Afterwards.** `tale.watch.six` keeps how many came out. Kit always does.
 - **Check.** `tests/air.test.ts`. Test bots only, eight tries each. Captain: 8 with six people to the tug, 8 with four to the tug, 8 with four to the ship. Coyote: 7 with six to the tug, 8 with six to the ship, 6 with four to the tug.
 
+Status, item 2, the Order at Palisade. This is the fourteenth of the big fights (`tale-vow`), in Orrun’s yard at night. Rules are in `src/order.ts` (`order` in `src/operations.ts`), and the set is `src/palisade.ts`.
+
+- **Hask can walk in.** He starts at the front gate, and the young guards take him for an officer. Once a turn he can send one to bed. Two of them were at Palisade and know him within three squares. Everybody else goes over the west wall: a gap in it, or a back door that’s bolted from the inside.
+- **The offer.** Talk to Orrun upstairs and he holds out the signed order. He waits until you end the turn, so you can get people in place first.
+- **Take it.** He walks to his boat and leaves, the young guards stand aside, and the old company come for the paper with their names on it. Get whoever’s carrying it to your boat.
+- **Turn him down.** The order’s on the fire (3 damage to save it, that turn only), the whole yard wakes, and he runs for his boat, which goes in seven turns.
+- **Seen first.** There’s no offer. He burns it and runs, with a longer start for you.
+- **Afterwards.** `tale.watch.order` keeps whether he lived and whether you have the paper.
+- About 167,000 triangles on Laptop graphics.
+- **Check.** `tests/order.test.ts`. Test bots only, eight tries each: 8 of 8 on Captain and Coyote, with four or six, either way, except Coyote with six taking the order, 7 of 8.
+- Uncertainty: nobody has played it by hand. The bots get everybody in place before Hask speaks, and never try to save the order from the fire.
+
 Status of item 4: the machine pair is in. Rules are in `src/spotting.ts`. A Sentinel marks a Ranger and a Marksman or Titan fires on the mark at the end of the turn. Pin or kill either one, or break either line, to stop it. Moving within sight does not. Bracing halves the damage. Both machines must be visible to the squad when the mark is made, and they rest a round between marks except on Coyote. On machine decks this replaces the generic targeted shot. Story has neither. See the second watch update below for raider retreats, Krell hooks and glass chains.
 
 Status of item 3: every shot now records what it landed on (body, armour, cover or nothing) and the damage dealt, once, as the rules resolve it. Rules are in `src/impact.ts`. The words, sparks, sound, tracer and camera all read that record. "Hit cover" appears only when the shot would have hit without the cover. The action camera has three settings: Key moments (the new default, for kills, grenades and signature moves), Every shot and Off. Simulated fights are identical to the previous build. The sound mix has not been checked by ear. With reduced motion, results appear in the text line only.

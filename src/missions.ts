@@ -354,10 +354,10 @@ export const moreJobs: Record<string, Job> = {
     ...base, id: 'tale-vow', title: 'The Order at Palisade', location: 'A yard on the Krell side', reward: 250, who: Hask, kind: 'Hask asks', art: 'scene-sanctuary', personal: true,
     gist: 'Find the officer who gave Hask an order.',
     ask: 'I shot who I was told to at Palisade. I have found the officer who told me.',
-    briefing: 'Captain Orrun’s upstairs. His shuttle leaves after round eight.',
+    briefing: 'Orrun’s upstairs. Hask can walk in at the front. The rest of us can’t.',
     minds: [Teller, 'Are we going there to talk?'], gain: 'Hask’s story, and what’s in the flag.',
     report: 'It’s done. Nobody said much on the way back.',
-    thanks: 'Didn’t even recognise my face. Good—saves me the trouble.',
+    thanks: 'He did not know my face.',
   },
   'tale-ring': {
     ...base, id: 'tale-ring', title: 'Second Place', location: 'A regimental ring', reward: 250, who: Ossa, joins: Ossa, kind: 'Ossa asks', art: 'scene-bounty',

@@ -2,6 +2,7 @@ import { fieldHeight, fieldWidth, fieldCells } from './battlefield.ts'
 import type { Campaign } from './campaign.ts'
 import { crowds } from './berth.ts'
 import { atRelay } from './shout.ts'
+import { orderGoal } from './order.ts'
 import { atHall } from './drum.ts'
 import { chasing } from './crane.ts'
 import { deckPlan, type StoryPlan } from './operations.ts'
@@ -18,6 +19,7 @@ type Step = [text: string, done: boolean]
 function steps(t: Tactical): Step[] {
   const plan = deckPlan(t), over = result(t) === 'won'
   if (t.slip) return [[t.slip.aboard.length || over ? 'Everybody in the lift' : plan?.goal ?? 'Get out', over]]
+  if (t.order) return [['Get to Orrun', over || t.order.state !== 'quiet'], [t.order.state === 'quiet' ? 'Settle it' : orderGoal(t), over]]
   if (t.task) return taskSteps(t, over)
   if (chasing(t)) return [[plan?.goal ?? 'Catch Crane', over]]
   if (t.holding) return [['Hold the room', over]]
@@ -71,6 +73,8 @@ export function dangers(t: Tactical): string[] {
     t.lights ? 'Take the tape and the lights go, one stretch at a time. There’s a fuse box.' : '',
     t.air ? 'There’s no air in the market, so nobody hears a shot. Open the door and the rest of it goes, a stretch at a time.' : '',
     t.air ? 'Six people with no suits. Out in the open they only walk beside you.' : '',
+    t.order ? 'Hask can walk in at the front. They think Hask’s one of them, all but two.' : '',
+    t.order ? 'The rest of you go over the wall or through the back. If anybody’s seen, Orrun runs.' : '',
     t.crossing && !t.task ? 'Twelve people want to be on the ship when it goes.' : '',
     t.field?.live.length ? 'The floor’s live. Break the generator and it’s only floor.' : '',
     t.side ? callFor(t.side.id).name + '. You’ve got until round ' + t.side.by + '.' : '',

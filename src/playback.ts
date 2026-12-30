@@ -167,7 +167,7 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
     alive = !!unit.hp || (!unit.inbound && !unit.gone && !unit.held && !t.units.some((v) => v.hp && v.pos === unit.pos))
   let stride = 0, run = 0, fireTime = -1, reloadTime = -1, meleeTime = -1
   let lean = 0, recoilSide = 0, flinch = 0
-  const stance = (p: number) => rigId(unit) < 0 ? 0 : unit.yielded || unit.guard ? 1 : covered(t, p) ? 0.86 : unit.watch ? 0.36 : 0
+  const stance = (p: number) => rigId(unit) < 0 ? 0 : (unit.yielded && !unit.freed) || unit.guard ? 1 : covered(t, p) ? 0.86 : unit.watch ? 0.36 : 0
   let crouch = stance(unit.pos)
   let fall = unit.hp ? 0 : 1, walking = false
   // Wherever they are on the first walk they haven't finished.

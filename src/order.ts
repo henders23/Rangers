@@ -107,6 +107,8 @@ export function doOrder(t: Tactical) {
   if (o.state === 'quiet') {
     o.state = 'offer'
     o.with = u.id
+    // His gun's on the hook by the door.
+    orrun(t).freed = true
     t.log = 'Orrun hasn’t shouted. He’s holding out a piece of paper. He’ll wait until you end the turn.'
   } else if (o.paper === 'fire') {
     keep(t, u)
@@ -187,6 +189,7 @@ export function startRun(t: Tactical) {
   // He'd told them to start it before he sat down to talk.
   o.warm = t.round + (o.state === 'quiet' ? 9 : 6)
   o.state = 'run'
+  orrun(t).freed = false
   o.paper = 'fire'
   t.objective = o.fire
   wakeUp(t)
@@ -257,9 +260,9 @@ export function orderText(t: Tactical) {
     return e ? 'Hask can send ' + e.name + ' to bed · once a turn' : passes(t, active(t)) ? 'They think Hask’s one of them' : undefined
   }
   if (o.state === 'deal') return
-  if (o.state === 'offer') return '“That’s the order, with my name on it. Show them it wasn’t you. I’ll go.”'
+  if (o.state === 'offer') return '<span>Take it · He goes, and only the old company fights<br>Turn him down · He burns it, and the whole yard wakes</span>'
   const n = turnsToBoat(t)
-  return 'Orrun’s boat goes ' + (n > 1 ? 'in ' + n + ' turns' : 'when you end the turn') + (o.paper === 'fire' ? '<br>The order’s burning upstairs · gone ' + (o.by > t.round ? 'next turn' : 'when you end the turn') : '')
+  return '<span>Orrun’s boat goes ' + (n > 1 ? 'in ' + n + ' turns' : 'when you end the turn') + (o.paper === 'fire' ? '<br>The order’s burning upstairs · gone ' + (o.by > t.round ? 'next turn' : 'when you end the turn') : '') + '</span>'
 }
 export const dealTip = 'You get the order. He gets away, and only the old company comes after you.'
 export const noTip = 'He burns it and runs for his boat. The whole yard wakes up. You might still get both.'

@@ -8,6 +8,7 @@ import type { Tactical } from './tactics.ts'
 // What gets said while it's happening. Each line waits for its moment, and is said once a try.
 //   r2    the start of round two           got    you've picked up who you came for, and got+1 the round after
 //   last  one enemy left on the deck       down   one of yours goes down
+//   run, deal  Orrun's running, or you've taken what he offered
 //   half  the first of two jobs is done, and half+1 straight after
 //   t12   twelve seconds into a battle     half   the first ship you met is under half
 //   one   one ship left to fight           hurt   your own hull's under 40%
@@ -123,9 +124,9 @@ export const beats: Record<string, Beat[]> = {
   ],
   'tale-vow': [
     ['r1', 1, 'He used to stand at the back. He will be at the back.'],
-    ['r2', 'Captain Orrun', 'Which of you is it? There were so many of you at Palisade.'],
-    ['r4', 'Captain Orrun', 'I gave an order. You are the one who pulled the trigger.'],
-    ['r5', 1, 'Yes. I know which one I am.'],
+    ['run', 'Captain Orrun', 'Which of you is it? I gave an order. You pulled the trigger.'],
+    ['run2', 1, 'Yes. I know which one I am.'],
+    ['deal', 'Third Recon', 'That’s our names you’ve got there, Hask. Put it down.'],
   ],
   'tale-ring': [
     ['r1', 0, 'Champion’s down in the ring. Nobody bow.'],
@@ -178,6 +179,8 @@ export const beats: Record<string, Beat[]> = {
 export function moment(when: string, at: { battle?: Battle; tactical?: Tactical; got?: number }) {
   const { battle: b, tactical: t, got = 0 } = at
   if (t) {
+    // Orrun's answer to yours.
+    if (when.startsWith('run') || when === 'deal') return t.order?.state === when.replace('2', '')
     if (when[0] === 'r') return t.round >= Number(when.slice(1))
     if (when.startsWith('got')) return got > 0 && t.round >= got + Number(when.slice(4) || 0)
     // One of two things done, and then whatever's said about it.

@@ -543,10 +543,10 @@ export const setPieces = {
     ranks: { a: 'Brute', d: 'Howler', g: 'Blade' }, coat: 0x7a3a2c,
     mode: 'hunt', title: 'The Order at Palisade', name: 'Orrun’s yard', site: 'outpost', force: 'veyri',
     reward: 0, squad: 6, alone: true, lofts: [[15, 0, 20, 3]], flights: [[13, 2], [21, 2]], briefing: '', report: '',
-    goal: 'Get to Orrun', home: 'the boat', leaves: 'Orrun’s boat is away, and he’s on it.',
+    goal: 'Get to Orrun', home: 'the boat', 
     crew: { Blade: 'Yard guard', Cantor: 'Captain Orrun', Seeker: 'Yard lookout', Brute: 'Yard champion', Howler: 'Yard horn' }, tier: 1.2,
     // Hask goes in the front. The champion and the horn were at Palisade as well, so they'd know him.
-    order: { gate: [18, 21], bed: [9, 14], fire: [19, 0], boat: [27, 5], bolted: [4, 11], ahead: [[8, 21], [11, 20], [13, 21], [6, 20], [16, 20]] },
+    order: { gate: [18, 21], bed: [9, 14], fire: [19, 0], boat: [31, 4], bolted: [4, 11], ahead: [[8, 21], [11, 20], [13, 21], [6, 20], [16, 20]] },
     beats: { a: [[11, 6], [15, 6]], c: [[7, 8], [6, 1]], d: [[14, 11], [19, 14]] },
     later: [
       { name: 'Yard guard', at: [17, 17], slot: 0, force: 'veyri', here: true, beat: [[14, 17]] },
