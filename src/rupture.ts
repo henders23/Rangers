@@ -1,3 +1,4 @@
+import { deckPlan } from './operations.ts'
 import { fieldCells, fieldHeight, fieldWidth, passable } from './battlefield.ts'
 import { active, distance, result, type Tactical } from './tactics.ts'
 
@@ -115,6 +116,6 @@ export function ruptureText(t: Tactical) {
   }
   if (r.state === 'cracked' && t.slip) return r.name + ' cracking · goes next'
   if (r.state === 'cracked') return r.name + ' cracked · ' + r.cause + ' or round ' + (r.by + 1) + ' starts the collapse'
-  return r.state === 'gone' ? r.name + (t.slip ? ' gone' : ' gone · go round') : r.name + ' shored up'
+  return r.state === 'gone' ? r.name + (t.slip ? ' gone' : deckPlan(t)?.leap ? ' gone · jump it or go round' : ' gone · go round') : r.name + ' shored up'
 }
 export const shoreTip = 'From on or beside the striped tiles. They hold for the rest of the fight.'

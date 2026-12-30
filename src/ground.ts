@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { fieldHeight, fieldWidth } from './battlefield.ts'
 import { siteFinish, siteFragment, siteLight, siteUniforms, siteVertex } from './deckLight.ts'
 import { noise } from './particles.ts'
@@ -233,11 +234,21 @@ function history(kind: Ground, w: number, h: number, light: boolean) {
 
 export class GroundSheet extends T.Group {
   private key = ''
+  private shape = ''
+  private sheet?: T.Mesh
   private used: { dispose(): void }[] = []
-  set(kind: Ground | undefined, colour: number, light: boolean) {
+  // With holes in it, `tiles` says where there's anything left to stand on: across, up and along.
+  set(kind: Ground | undefined, colour: number, light: boolean, tiles?: [number, number, number][]) {
     this.visible = !!kind
     const key = [kind, light, fieldWidth, fieldHeight].join()
-    if (!kind || key === this.key || typeof document === 'undefined') return
+    if (!kind || typeof document === 'undefined') return
+    const shape = tiles?.join(';') ?? ''
+    if (key === this.key) {
+      if (shape !== this.shape) this.cut(tiles)
+      this.shape = shape
+      return
+    }
+    this.shape = shape
     this.key = key
     this.clear()
     for (const old of this.used) old.dispose()
@@ -266,12 +277,18 @@ diffuseColor.rgb*=1.-wet*.42;`)
 normal=normalize(mix(normal,still,wet));`)
     }
     mat.customProgramCacheKey = () => 'ground'
-    const far = 190, g = new T.PlaneGeometry(far, far, 1, 1).rotateX(-Math.PI / 2), uv = g.attributes.uv, at = g.attributes.position
+    this.sheet = new T.Mesh(new T.BufferGeometry(), mat)
+    this.sheet.position.y = -0.025
+    this.sheet.receiveShadow = true
+    this.used = [map, drawn, puddles, mat, ...(bumps ? [bumps] : [])]
+    this.cut(tiles)
+    this.add(this.sheet)
+  }
+  private cut(tiles?: [number, number, number][]) {
+    const far = 190, g = tiles ? mergeGeometries(tiles.map(([x, y, z]) => new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(x, y, z)))! : new T.PlaneGeometry(far, far, 1, 1).rotateX(-Math.PI / 2)
+    const uv = g.attributes.uv, at = g.attributes.position
     for (let i = 0; i < at.count; i++) uv.setXY(i, at.getX(i) / across, -at.getZ(i) / across)
-    const mesh = new T.Mesh(g, mat)
-    mesh.position.y = -0.025
-    mesh.receiveShadow = true
-    this.used = [map, drawn, puddles, mat, g, ...(bumps ? [bumps] : [])]
-    this.add(mesh)
+    this.sheet!.geometry.dispose()
+    this.sheet!.geometry = g
   }
 }

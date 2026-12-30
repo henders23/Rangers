@@ -1,6 +1,6 @@
 import { fieldWidth } from './battlefield.ts'
 import { equipEnemy } from './opposition.ts'
-import { deckPlan } from './operations.ts'
+import { deckPlan, type Late } from './operations.ts'
 import { approach, covered, distance, flanked, living, plainly, type Tactical, type Unit } from './tactics.ts'
 
 // Nobody knows you're there yet. They walk their rounds until one of them sees you, you open fire,
@@ -84,7 +84,7 @@ export function blackout(t: Tactical, board: number, cell: number) {
 }
 
 // The breakers' yard: drones on their rounds, and the cutting crew who turn up when her lights do.
-export function setWatch(t: Tactical, beats: Record<string, [number, number][]>, later: { name: string; at: [number, number]; slot: number }[], health: number) {
+export function setWatch(t: Tactical, beats: Record<string, [number, number][]>, later: Late[], health: number) {
   const foes = t.units.filter((u) => u.hostile)
   t.sneak = {
     sprung: false,
@@ -93,9 +93,10 @@ export function setWatch(t: Tactical, beats: Record<string, [number, number][]>,
       return e ? [{ unit: t.units.indexOf(e), stops: [e.pos, ...stops.map(tile)], at: 0 }] : []
     }),
   }
-  for (const { name, at, slot } of later) {
+  for (const { name: who, at, slot, force: whose = 'human' } of later) {
+    const same = t.units.filter((u) => u.hostile && u.name.split(' I')[0].split(' V')[0] === who).length, name = who + ['', ' II', ' III', ' IV', ' V', ' VI', ' VII'][same]
     const e: Unit = structuredClone(foes[0]), force = t.force
-    t.force = 'human'
+    t.force = whose
     equipEnemy(t, e, slot)
     t.force = force
     Object.assign(e, { name, pos: tile(at), max: health, hp: 0, inbound: true, leader: false, alert: true, late: 0 })

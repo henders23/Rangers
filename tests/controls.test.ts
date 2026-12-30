@@ -9,7 +9,9 @@ import { land, newTale } from '../src/tale.ts'
 const deck = (id = 'tale-hull') => land(newTale(5), id)
 
 test('a dash goes further, costs the whole turn and can’t be done on one action', () => {
-  const t = deck(), u = active(t), near = moves(t, u), far = dashes(t, u)
+  const t = deck()
+  t.sneak = undefined
+  const u = active(t), near = moves(t, u), far = dashes(t, u)
   assert.ok(near.length && far.length)
   assert.ok(far.every((p) => !near.includes(p) && routeTo(t, u, p)!.length > 0))
   const one = structuredClone(t)

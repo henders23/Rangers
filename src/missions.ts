@@ -45,7 +45,7 @@ export const chapters: Record<number, Chapter> = {
     title: 'The Dead-Zone Contract', gist: '', first: 'tale-ambush', second: 'tale-hull',
     council: 'Scavengers got there first. There’s two of them. How do we do this?',
     picture: 'dead-convoy', plans: ['cold', 'drum', 'plain'],
-    gap: { name: 'The wreck', title: 'The flagship', picture: 'flagship', go: 'Take the squad across', text: 'The black box is in the front half, over the gap and up the stairs. In, box, out. Don’t lick anything.', tip: 'Gravity goes every second round. Everybody moves <b>2 further</b> and loses <b>15 aim</b>.' },
+    gap: { name: 'The wreck', title: 'The flagship', picture: 'flagship', go: 'Take the squad across', text: 'The black box is in the front half, over the gap and up the stairs. In, box, out. Don’t lick anything.', tip: 'Gravity goes every second round. Everybody moves <b>2 further</b>, loses <b>15 aim</b>, and can <b>jump the gap</b>.' },
   },
   2: {
     title: 'Aftermath at Redline-9', gist: 'Somebody’s calling on an old Directorate code.', first: 'tale-field', second: 'tale-prow',

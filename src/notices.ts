@@ -7,6 +7,7 @@ import { pairThreat } from './spotting.ts'
 import { threat } from './manoeuvres.ts'
 import { reminder } from './quarrel.ts'
 import { failing } from './rupture.ts'
+import { deckPlan } from './operations.ts'
 import { stopped } from './berth.ts'
 import { caught } from './wagons.ts'
 import { nextOut } from './lights.ts'
@@ -96,7 +97,9 @@ export function deckNotice(t: Tactical, id: string, said: Set<string>, sighted: 
   const word = first([
     ...down.map((u): [boolean, Notice] => [!!witness, ['fallen' + u.id, witness?.id ?? Brack, witness ? reactions[witness.id].fallen : '']]),
     [id === 'tale-hull' && t.round > 0 && sighted, ['sighted', Brack, 'There. Take the shot.']],
-    [!!t.drift && !adrift(t), ['spin', Brack, 'Gravity goes next. Pick your spot.']],
+    [!!t.drift && !adrift(t), ['spin', Brack, deckPlan(t)?.leap ? 'Gravity goes next. Then we can jump that gap.' : 'Gravity goes next. Pick your spot.']],
+    [!!t.drift && adrift(t) && !!deckPlan(t)?.leap && t.carrier >= 0, ['jump', Brack, 'Forget the girders. Jump for it.']],
+    [!!failing(t) && !!deckPlan(t)?.leap, by('girders', Hask, 'Middle girders are going. Run, or shore them up.', 'Middle girders are going. Run, or shore them up.')],
     [!!pairThreat(t) && !pairThreat(t)!.stopped, by('marked', Hask, 'The small one is marking for the big gun. Blind it.', 'The small one’s marking for the big gun. Pin it, or get out of its sight.')],
     [threat(t)?.kind === 'pincer' && !threat(t)!.stopped, by('pincer', Hask, 'One keeps your head down, the other goes round. We should not let them.', 'One’s keeping our heads down while the other goes round. Stop either one.')],
     [stopped(t), by('stopped', Teller, 'They’ve stopped some of ours. Get that gun off them.', 'They’ve stopped some of them. Pin that marine.')],
@@ -104,7 +107,7 @@ export function deckNotice(t: Tactical, id: string, said: Set<string>, sighted: 
     [!!nextOut(t), by('lights', Dutch, 'There go the lights. Don’t run, and don’t shoot at anything.', 'Lights are going. Go quiet, or find the fuse box.')],
     [!!t.slip, by('slip', Dutch, 'Floor’s going, loves. Keep walking.', 'Floor’s going. Everybody up the stairs.')],
     [liftHere(t), ['lift', Brack, 'That’s the lift. Hurt first, and nobody argues.']],
-    [!!failing(t) && !t.slip, by('failing', Yale, 'West stairs won’t last. Somebody shore them up, or come round by the east.', 'West stairs are going. Shore them up, or come round by the east.')],
+    [!!failing(t) && !t.slip && !deckPlan(t)?.leap, by('failing', Yale, 'West stairs won’t last. Somebody shore them up, or come round by the east.', 'West stairs are going. Shore them up, or come round by the east.')],
     [t.wave > 0 && t.round >= t.wave && !inbound && foes.some((u) => spotted(t, u.pos)), by('wave', Hask, 'More of them. Naturally.', 'More of them. Of course there are.')],
     [mine.some((u) => t.log.includes(u.name + ' shocked')), by('shock', Teller, 'Stop standing on the cables.', 'Stay off the cables.')],
     ...able.map((u): [boolean, Notice] => [u.trophy, ['proud' + u.id, u.id, reactions[u.id].proud]]),

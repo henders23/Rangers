@@ -379,7 +379,7 @@ export function strike(g: Campaign, job: Raid | StoryPlan, way = 0, landSeed = 0
   t.units.push(...['g', 'h'].slice(0, Math.max(0, team.length - 4)).filter((s) => plan.rows.some((r) => r.includes(s))).map(() => unit('', 0, 7, true)))
   expand(t, plan.site)
   for (const u of t.units) if (u.held) u.pos = cellOf(t) ?? t.objective
-  t.log = (t.side ? sideJobs[t.side.id].plea + ' ' : '') + (plan.twice?.say?.[0] ?? (plan.cell ? 'Nobody’s seen you. Stay off the squares with an eye on them.' : undefined) ?? (t.field?.loft.size ? 'High ground grants +12 aim. Use the cyan stairs to reach the upper deck.' : 'It’s all on one level.' + (t.field?.doors.length ? ' Mind the doors.' : '')))
+  t.log = (t.side ? sideJobs[t.side.id].plea + ' ' : '') + (plan.twice?.say?.[0] ?? (plan.cell || plan.beats ? 'Nobody’s seen you. Stay off the squares with an eye on them.' : undefined) ?? (t.field?.loft.size ? 'High ground grants +12 aim. Use the cyan stairs to reach the upper deck.' : 'It’s all on one level.' + (t.field?.doors.length ? ' Mind the doors.' : '')))
   return t
 }
 
@@ -414,14 +414,16 @@ export const living = (t: Tactical, hostile: boolean) => t.units.filter((u) => u
 // Record shortest paths so reaction fire can interrupt a move on any traversed tile.
 export function paths(t: Tactical, u: Unit, actions = 1) {
   const blocked = new Set([...t.cover, ...t.units.filter((x) => x.hp && !x.yielded).map((x) => x.pos)])
-  const routes = new Map<number, number[]>([[u.pos, []]])
+  const routes = new Map<number, number[]>([[u.pos, []]]), leap = canLeap(t, u)
   for (const [at, route] of routes) {
     if (route.length >= reach(t, u) * actions) continue
     for (const p of neighbors(t, at)) {
-      if (!passable(t.field, at, p) || (!u.hostile && !spotted(t, p))) continue
+      if (!(passable(t.field, at, p) || leap && over(t, at, p)) || (!u.hostile && !spotted(t, p))) continue
       if (!blocked.has(p) && !routes.has(p)) routes.set(p, [...route, p])
     }
   }
+  // Halfway across isn't somewhere to stop.
+  if (leap) for (const p of t.field!.gone) routes.delete(p)
   // Step past a kneeling prisoner, but never stop on top of one.
   for (const v of t.units) if (v.yielded && v.hp) routes.delete(v.pos)
   for (const g of crowds(t)) if (g.pos !== u.pos) routes.delete(g.pos)
@@ -429,6 +431,9 @@ export function paths(t: Tactical, u: Unit, actions = 1) {
   if (t.bleeds) for (const v of wounded(t)) if (v.pos !== u.pos) routes.delete(v.pos)
   return routes
 }
+// With no weight on them they can push off from one side of a hole and land on the other. The drones hold on to things.
+export const canLeap = (t: Tactical, u: Unit) => !u.hostile && !!t.field?.gone.length && !!adrift(t) && !!deckPlan(t)?.leap
+const over = (t: Tactical, a: number, b: number) => [a, b].some((p) => t.field!.gone.includes(p)) && ![a, b].some((p) => t.field!.steps.includes(p) || t.walls.includes(p))
 export function moves(t: Tactical, u: Unit) {
   return [...paths(t, u).keys()].slice(1)
 }
@@ -1253,6 +1258,7 @@ export function act(
   const u = active(t)
   if (result(t) || !u?.hp || !u.ap) return
   const killsBefore = u.kills, was = starting(t, u, cmd)
+  let caught: Unit | undefined
   if(cmd==='promise'&&t.detail){
     const move=promiseOrders(t).find(p=>p.partner.id===v)
     if(!move)return
@@ -1414,6 +1420,11 @@ export function act(
       t.limit = t.chore === 'ledger' ? Math.max(t.limit, t.round + t.lockdown) : 0
       t.objective = t.exit
       t.log = locked && held ? 'The lights are out and the cell’s open. Get ' + held.name + ' to the ramp.' : held ? held.name + (held.hp ? ' is free. Get ' : ' is down. ' + u.name + ' is carrying ') + held.name + ' to the green airlock.' : u.name + (t.raid && !deckPlan(t)?.fetch ? ' has the hostage.' : ' has ' + t.casualty + '.') + ' Return to the green airlock.'
+      // And there goes the quiet.
+      if (deckPlan(t)?.later && !held) {
+        rouse(t)
+        t.wave = t.round + 1
+      }
       if (startRupture(t)) t.log += ' · ' + t.rupture!.name + goingText(t)
       if (startLights(t)) t.log += ' · The lights are going.'
     } else if (t.raid === 'sabotage') {
@@ -1447,8 +1458,9 @@ export function act(
     for (const to of route) {
       t.cues.push({ kind: 'step', actor: t.selected, from: u.pos, to })
       u.pos = to
-      // They stop where they were seen.
-      if (seenBy(t, to)) break
+      // They stop where they were seen, or as soon as there's something to stand on.
+      caught ??= seenBy(t, to)
+      if (caught && !t.field?.gone.includes(to)) break
     }
     footsteps(t, u, far)
     t.log = covered(t, u.pos) ? u.name + ' in cover.' : u.name + ' moved.'
@@ -1481,7 +1493,7 @@ export function act(
     noise(t, u)
     if (t.sneak) t.sneak.sprung = true
   }
-  const spy = seenBy(t, u.pos)
+  const spy = caught ?? seenBy(t, u.pos)
   if (spy) {
     rouse(t)
     t.log = spy.name + ' has seen ' + u.name + '. They all know now.'
