@@ -19,7 +19,8 @@ import { sceneAlt } from './sceneArt.ts'
 import { cast } from './table.ts'
 import { gauge, worlds } from './starmap.ts'
 import { short, stops, terms } from './stops.ts'
-import { ambush, berthCost, berthOffer, boarders, company, complementOf, decks, offer, plans, sideJob } from './tale.ts'
+import { ambush, asker, berthCost, berthOffer, boarders, company, complementOf, decks, gone, offer, onTheTable, plans, sideJob } from './tale.ts'
+import { spoken, still } from './without.ts'
 import { canRun, goal, toll } from './voyage.ts'
 
 // The screens aboard. Between missions there's only one, in home.ts. What's left here interrupts it: a call,
@@ -28,7 +29,7 @@ type Tools = {
   btn: (action: string, label: string, cls?: string, disabled?: boolean) => string
   art: (name: string) => string
 }
-const Brack = 0, Teller = 2, Sira = 4, Juno = 9
+const Brack = 0, Teller = 2, Grist = 3, Sira = 4, Juno = 9
 const called = (id: number) => (id ? profiles[id].name : 'Captain Brack')
 
 // One picture each, and never the same one twice on a page.
@@ -44,12 +45,12 @@ export function coming(g: Campaign) {
   const t = g.tale!, c = chapters[t.mission]
   const faces =
     t.step === 'table'
-      ? c.plans.flatMap((id) => [view(plans[id].who, plans[id].line), view(...plans[id].minds)])
+      ? onTheTable(t).flatMap((id) => [view(plans[id].who, plans[id].line), view(...plans[id].minds)])
       : waiting(t).flatMap((id) => [
           ...facing(scene(id, t)?.lines ?? [], lent(g)),
           id === 'supper' ? undefined : view(Number(id), doing[Number(id)] ?? ''),
         ])
-  return [...new Set([...(ringing(t) || t.step === 'home' && briefs[asked(t)] ? picturesOf(briefs[asked(t)]) : []), c.picture, c.gap.picture, c.hard?.picture, messArt(g), ...(t.step === 'home' ? ['top-' + messArt(g), ...cast(g), ...(t.watch ? posts(g).flatMap((p) => [p.figure, rooms.find(([id]) => id === p.room)![2]]) : [])] : []), 'bothsides', 'starmap', 'world-' + goal(t), 'kestrel-hull', 'kestrel-cutaway', ...faces])].filter((name): name is string => !!name)
+  return [...new Set([...(ringing(t) || t.step === 'home' && briefs[asked(t)] ? picturesOf(briefs[asked(t)], gone(t)) : []), c.picture, c.gap.picture, c.hard && still(c.hard.picture, gone(t)), messArt(g), ...(t.step === 'home' ? ['top-' + messArt(g), ...cast(g), ...(t.watch ? posts(g).flatMap((p) => [p.figure, rooms.find(([id]) => id === p.room)![2]]) : [])] : []), 'bothsides', 'starmap', 'world-' + goal(t), 'kestrel-hull', 'kestrel-cutaway', ...faces])].filter((name): name is string => !!name)
 }
 export function aboard(g: Campaign, at: Place, { btn, art }: Tools) {
   const t = g.tale!
@@ -70,7 +71,7 @@ export function aboard(g: Campaign, at: Place, { btn, art }: Tools) {
   // The other times there's something to decide.
   function hard() {
     const { title, picture, text, plea } = chapter.hard!, { options } = decisions[t.mission]
-    return dilemma(g, art, { title, picture, text, plea, ask: 'What do we do?', answers: Object.entries(options).map(([id, { label, terms }]) => ({
+    return dilemma(g, art, { title, picture: still(picture, gone(t)), text, said: spoken([plea], gone(t)), ask: 'What do we do?', answers: Object.entries(options).map(([id, option]) => ({ id, ...option, ...(id === 'lent' && t.lost.includes(Grist) ? { label: 'Lend them Grist’s book', terms: ['800 CR now', 'You get it back in Mission 9', 'Their ship fights better'] } : {}) })).map(({ id, label, terms }) => ({
       act: 't-box:' + id, label,
       // How many get out, and what it does to the hull, depends on what you do at the doors.
       terms: id === 'stayed' ? ['Up to nine people live', 'Up to 80 off the hull', '600 CR', 'You choose who to reach first'] : [...terms, ...(id === 'line' ? promised(g) : [])],
@@ -94,22 +95,23 @@ export function aboard(g: Campaign, at: Place, { btn, art }: Tools) {
       ...n.hurt.map((i) => `<b>${profiles[i].name}</b> ${!i ? 'took a bad one' : t.watch?.prisoner===i?'was captured':t.lost.includes(i) ? 'didn’t come home' : t.mission === last ? 'will mend' : 'is out for one job'}`),
       ...(n.job === 'offer' ? ['<b>AX-4</b> · Rescued from the flagship. Takes airlock watch for a berth.'] : []),
       ...(candidate !== undefined ? ['<b>' + called(candidate) + '</b> · ' + profiles[candidate].role] : n.won && job?.joins !== undefined ? [`<b>${profiles[job.joins].name}</b> joins the squad`] : []),
+      ...(n.came ?? []).map((i) => `<b>${called(i)}</b> heard Juno’s call, and came`),
       ...(!n.won&&t.watch&&t.watch.mode!=='Story'&&n.job!==ambush?['Tow · up to '+(t.watch.mode==='Coyote'?120:50)+' CR']:[]),
       ...(!n.won&&t.watch?.mode!=='Coyote'&&(g.losses[n.job]??0)>=2&&n.job in decks?[g.losses[n.job]>=3?'Recon · extra health and aim, +1 opening AP, lighter incoming fire and later reinforcements':'Recon · extra health and aim on retry']:[]),
       ...(n.prisoners ? [`Prisoners <b>${cr(n.prisoners * ransom)}</b>`] : []),
       ...(n.won && n.pay ? [`Paid <b>${cr(n.pay)}</b> less ${cr(n.wages)} wages`] : []),
     ].map((x) => `<span>${x}</span>`).join('')
     const told = (title: string, picture: string, text: string, lines: Line[]) =>
-      one(g, at, art, { title, picture, text, lines, sums, hire: candidate, buttons: candidate !== undefined
+      one(g, at, art, { title, picture: still(picture, gone(t)), text, lines: spoken(lines, gone(t)), sums, hire: candidate, buttons: candidate !== undefined
         ? press('t-news:hire', 'Offer a bunk · ' + cr(berthCost), 'o-do big', g.credits < berthCost) + press('t-news:pass', 'Passage only', 'o-line')
         : press('t-news', n.job === ambush ? 'Fly on' : n.won || job ? 'Carry on' : 'Have another go', 'o-do big') + (story ? press('t-news:story', 'Crew story', 'o-line') : '') })
     const written: Told | undefined = (n.won ? aftermath : setbacks)[n.job + (n.won && n.job === 'tale-stand' && n.hurt.some(i => t.lost.includes(i)) ? '.lost' : '')]
     if (n.job === ambush) return n.won
       ? told('The lane’s clear', 'bothsides', '', [[Sira, 'They had a hundred and fifty credits in a tin. It says “toll” on it.']])
-      : told('They took their toll', 'bothsides', '', [[Teller, 'Nobody’s dead. They’ve had their money, and they waved as they went.']])
+      : told('They took their toll', 'bothsides', '', [[gone(t).has(Teller) ? Sira : Teller, 'Nobody’s dead. They’ve had their money, and they waved as they went.']])
     if (n.job === 'stayed' && t.watch?.rescued && t.watch.rescued < 9)
       return told('The count', 'scene-rescue', t.watch.rescued + ' made it. ' + (9 - t.watch.rescued) + ' didn’t.', [
-        [Teller, 'I counted twice.'],
+        [gone(t).has(Teller) ? Juno : Teller, 'I counted twice.'],
         [Brack, 'I know.'],
       ])
     if (!n.won && t.watch && t.watch.prisoner >= 0 && n.hurt.includes(t.watch.prisoner))
@@ -120,6 +122,9 @@ export function aboard(g: Campaign, at: Place, { btn, art }: Tools) {
       const { title, picture, text, lines } = chaseNews(g)
       return told(title, picture, text, lines)
     }
+    // Nobody says that nobody's dead.
+    const fell = n.hurt.filter((i) => t.lost.includes(i)).map(called)
+    if (!n.won && fell.length) return told('That went badly', written?.picture ?? job?.art ?? (n.job === 'tale-hull' ? 'flagship' : 'scene-gate'), fell.join(' and ') + (fell.length > 1 ? ' aren’t' : ' isn’t') + ' coming back.', [[Juno, 'Whenever you’re ready, Captain. It’ll still be there.']])
     if (written) return told(written.title, written.picture, written.text, written.lines)
     if (n.job === 'offer') return sold
       ? told('Paid in full', 'after-sold', 'A shuttle with no markings came for it. The man who signed had very clean gloves.',
@@ -127,10 +132,10 @@ export function aboard(g: Campaign, at: Place, { btn, art }: Tools) {
       : told('Forty seconds', 'after-opened', 'The first thirty-eight are a man reading out cargo weights. Then he says, “That’s odd. It’s gone quiet.”',
           [[Juno, 'There’s a position on it. It’s empty space. The broker’s rung back to say somebody will be round.'], [Brack, 'Four hundred, and an enemy. I’ve had worse weeks.']])
     if (!job) return n.job === 'tale-hull'
-      ? told('That went badly', 'flagship', 'Everybody came back over the gap. The box is still in there.', [[Teller, 'They’ll walk. Give me an hour. Then you can go and be stupid again.']])
-      : told('That went badly', 'scene-gate', 'You hid behind a dead freighter while Munoz put the fires out. They haven’t left.', [[Teller, 'Nobody’s dead. I checked twice, because it seemed unlikely.']])
+      ? told('That went badly', 'flagship', 'Everybody came back over the gap. The box is still in there.', [[gone(t).has(Teller) ? Juno : Teller, 'They’ll walk. Give me an hour. Then you can go and be stupid again.']])
+      : told('That went badly', 'scene-gate', 'You hid behind a dead freighter while Munoz put the fires out. They haven’t left.', [[gone(t).has(Teller) ? Juno : Teller, 'Nobody’s dead. I checked twice, because it seemed unlikely.']])
     return told(n.won ? job.title : 'Not today', story ? story.art : job.art, n.won && job.personal ? job.report : '',
-      [[job.who, n.won ? job.thanks ?? thanks[job.id] : later[job.id] ?? 'It’ll keep. Probably.']])
+      n.won ? [[job.who, job.thanks ?? thanks[job.id]]] : [[asker(t, job), later[job.id] ?? 'It’ll keep. Probably.']])
   }
 
   // Somebody on the lane, and three ways of dealing with them.
@@ -164,7 +169,7 @@ export function aboard(g: Campaign, at: Place, { btn, art }: Tools) {
   if (t.news) return news()
   if (t.mission === last && t.step === 'home') return end()
   const job = briefs[asked(t)]
-  if (job && (ringing(t) || at.call)) return briefPage(job, chapters[asked(t)].title, art, at.call
+  if (job && (ringing(t) || at.call)) return briefPage(job, chapters[asked(t)].title, art, gone(t), at.call
     ? btn('t-brief', 'Back', 'plain')
     : btn('t-brief', t.step === 'home' ? 'Carry on' : 'Take the job', t.step === 'home' ? 'go' : ''))
   if (at.flight) return one(g, at, art)

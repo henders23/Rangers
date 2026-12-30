@@ -83,6 +83,7 @@ export function details(g: Campaign) {
     ['The mugs', (t.heard.includes('cutting') ? 'The tomato cutting lives between the mugs. ' : '') + (missing !== undefined ? 'The one at the end is for ' + profiles[missing].name + '. It still gets washed up with the others.' :
       'The red one’s for tea. The blue one’s for cleaning paintbrushes. I’ve asked them to write it down.')],
     ['The board', t.heard.includes('draughts.done') ? 'The board is bolted down now. They left the last game exactly one move from a draw.' :
+      ruleOf(g) && [1, 2].some((id) => t.lost.includes(id)) ? 'It’s half way through a game. Everybody eats round it.' :
       ruleOf(g) === 'tea' ? 'The kettle’s on a long lead now. Teller can switch it off without taking his eyes off the board.' :
       ruleOf(g) === 'touch' ? 'Hask has asked whether a sleeve counts as touching. I’ve referred it to the Admiralty.' :
       'Somebody’s filed the sharp edges off the washers. The board’s waiting for two players.'],

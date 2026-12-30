@@ -98,6 +98,7 @@ import './starmap.css'
 import './briefs.css'
 import './outline.css'
 import './hiring.css'
+import { without } from './without.ts'
 import { aidable, aidFor, isDown, left as turnsLeft, wounded } from './bleeding.ts'
 import { hire } from './hiring.ts'
 import { callThem } from './recruits.ts'
@@ -205,7 +206,7 @@ import { timingOf } from './cinematics.ts'
 import { nextFoundingScene, yardIntro, yardLaunch, launchSeconds, emberley, carried, quietNight, gristReturns, firstSignal, origins } from './yardIntro.ts'
 import { destination, itinerary } from './firstRoutes.ts'
 import { newFounding, foundingPage, launch as launchFounding, settleFounding, dockOrder } from './founding.ts'
-import { berthOffer, resolveBerth, casualties, company, expiring, jobs, ambush, assign, canGo, comeHome, decide as settleBox, decks, fight, jobById, land, mood, newTale, party, pickTeam, plans as councilPlans, read as readComic, sail, sideJob, signOn, swap, taleKey, unread } from './tale.ts'
+import { berthOffer, boarders, resolveBerth, casualties, company, expiring, jobs, ambush, assign, canGo, comeHome, decide as settleBox, decks, fight, jobById, land, mood, newTale, onTheTable, party, pickTeam, plans as councilPlans, read as readComic, sail, sideJob, signOn, swap, taleKey, unread } from './tale.ts'
 import { talkers } from './mess.ts'
 import { adrift, glide, sway } from './tactics.ts'
 import * as view from './view.ts'
@@ -455,7 +456,7 @@ function orderAboard(id: string) {
     takeCall(t)
     place.call = false
   }
-  if (cmd === 't-plan' && !(rushed(t) && arg && councilPlans[arg]?.who) && t.step === 'table' && (!arg || Object.hasOwn(councilPlans, arg))) t.plan = arg
+  if (cmd === 't-plan' && !(rushed(t) && arg && councilPlans[arg]?.who) && t.step === 'table' && (!arg || onTheTable(t).includes(arg))) t.plan = arg
   if (cmd === 't-box') {
     settleBox(g, arg)
     audio.play('airlock', { gain: 0.4, rate: 0.5 })
@@ -927,7 +928,10 @@ function playPrologueFrame(now: number, dt: number) {
 const openingScreen = () => comic ? comicBeat(comic.beats[chapter]) : ''
 // A comic told a beat at a time. `done` runs when it's been read or skipped.
 let comic: { beats: Beat[]; faces: (string | undefined)[][]; done: () => void; last: string } | undefined
-function playComic(beats: Beat[], done: () => void, last = 'Carry on') {
+function playComic(written: Beat[], done: () => void, last = 'Carry on') {
+  // The same page, if everybody in it's still alive.
+  const beats = g.tale ? without(written, new Set(g.tale.lost)) : written
+  if (!beats.length) return done()
   const cast = casting(beats, g.tale?.lost)
   reading = false
   comic = { beats, faces: cast, done, last }
@@ -1005,7 +1009,7 @@ function modal() {
         btn('', 'Close', 'secondary full')
       )
     case 'mode':
-      return title('Choose your watch','New campaign')+modes.map((label,i)=>btn('watchMode:'+i,'<span>'+label+'<small>'+['No captivity. Permanent losses only in the last stand.','Adaptive enemies. Defeat costs 50 CR. Optional hires risk death from mission 7.','Harder fights. Defeat costs 120 CR. Optional hires risk death immediately.'][i]+'</small></span>',i===1?'primary full told':'secondary full told')).join('')+btn('','Cancel','secondary full')
+      return title('Choose your watch','New campaign')+modes.map((label,i)=>btn('watchMode:'+i,'<span>'+label+'<small>'+['Nobody’s taken prisoner. Anybody but you can die.','Adaptive enemies. Defeat costs 50 CR. Anybody but you can die.','Harder fights. Defeat costs 120 CR. Anybody but you can die.'][i]+'</small></span>',i===1?'primary full told':'secondary full told')).join('')+btn('','Cancel','secondary full')
     case 'second': {
       const previous = savedTale()
       if (!previous || !finished(previous)) return btn('', 'Cancel')
@@ -3779,6 +3783,16 @@ if (trial in early) {
       Object.assign(g.roster.members[15], { hired: false, returns: g.day + 2 })
       Object.assign(g.roster.members[6], { returns: g.day + 1, injury: 1, wounds: 1 })
     }
+  }
+  // &lost=1,3 has buried whoever's on the list.
+  for (const id of (wanted.get('lost') ?? '').split(',').filter(Boolean).map(Number)) if (boarders(g.tale!).includes(id) && id) {
+    g.tale!.lost.push(id)
+    Object.assign(g.roster.members[id], { hired: false })
+  }
+  if (g.tale!.lost.length) {
+    const here = boarders(g.tale!), team = [...new Set([...g.roster.slots, g.tale!.fourth, ...here])].filter((i) => here.includes(i))
+    g.roster.slots = team.slice(0, 3)
+    g.tale!.fourth = team[3] ?? -1
   }
   stage = ''
 }
