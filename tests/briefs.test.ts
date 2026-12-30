@@ -1,3 +1,4 @@
+import { favours } from '../src/favours.ts'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import test from 'node:test'
@@ -82,7 +83,7 @@ test('side jobs wait on the map, and say plainly what they are', () => {
       if (j.id === 'tale-courier') continue
       assert.ok(!closed.includes(facts[j.id]), 'folded until you want it')
       const open = aboard(g, { ...ashore(), tab: 'map', item: jobPlace(t, j.id), job: j.id }, tools)
-      assert.ok(open.includes(facts[j.id]) && open.includes('t-job:' + j.id) && open.includes('t-ready:' + j.id) === isHere(t, j.id) && open.includes(j.enemies.length ? 'Ship fight' : 'Squad mission'), j.id)
+      assert.ok(open.includes(facts[j.id]) && open.includes('t-job:' + j.id) && open.includes('t-ready:' + j.id) === isHere(t, j.id) && open.includes(j.enemies.length ? 'Ship fight' : favours[j.id] ? 'Small job' : 'Squad mission'), j.id)
     }
   }
   const every = Object.keys(boards).flatMap((n) => ['stayed', 'left'].flatMap((c) => boards[Number(n)](c)))

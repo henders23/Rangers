@@ -10,6 +10,7 @@ import { chaseNews, courier } from './crane.ts'
 import { phase, stories } from './crewStories.ts'
 import { promised } from './finale.ts'
 import { cr, dilemma, one, press, type Place } from './home.ts'
+import { favours, named } from './favours.ts'
 import { silent } from './hollis.ts'
 import { messArt } from './houseRules.ts'
 import { doing, scene, waiting, type Line } from './mess.ts'
@@ -121,6 +122,9 @@ export function aboard(g: Campaign, at: Place, { btn, art }: Tools) {
       return told('One short', 'cell', profiles[t.watch.prisoner].name + ' was captured. You can rescue them, or pay the ransom.', [
         [Juno, 'They left the transponder on. I can find them.'],
       ])
+    // A small job. It went the way you chose, and somebody has a word to say about it.
+    const way = n.way === undefined ? undefined : favours[n.job]?.ways[n.way]
+    if (way && job && n.job !== courier) return told(job.title, story ? story.art : favours[n.job].art ?? job.art, named(way.after, called(n.led!)), [way.line ?? [job.who, job.thanks ?? thanks[job.id]]])
     if (n.job === courier) {
       const { title, picture, text, lines } = chaseNews(g)
       return told(title, picture, text, lines)

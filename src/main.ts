@@ -218,8 +218,9 @@ import { flyOnChart } from './localFlight.ts'
 import { timingOf } from './cinematics.ts'
 import { nextFoundingScene, foundingScenes, yardIntro, yardLaunch, launchSeconds, emberley, carried, quietNight, gristReturns, firstSignal, origins } from './yardIntro.ts'
 import { destination, flyLocal, itinerary } from './firstRoutes.ts'
-import { newFounding, foundingPage, launch as launchFounding, settleFounding, dockOrder, partWay, welcome } from './founding.ts'
-import { berthOffer, resolveBerth, casualties, company, expiring, jobs, ambush, assign, canGo, comeHome, decide as settleBox, decks, fight, jobById, land, mood, newTale, party, pickTeam, plans as councilPlans, read as readComic, sail, sideJob, signOn, swap, taleKey, unread, boarders, onTheTable } from './tale.ts'
+import { favours, firstFavours } from './favours.ts'
+import { newFounding, foundingPage, settleFavour, launch as launchFounding, settleFounding, dockOrder, partWay, welcome } from './founding.ts'
+import { berthOffer, resolveBerth, doFavour, casualties, company, expiring, jobs, ambush, assign, canGo, comeHome, decide as settleBox, decks, fight, jobById, land, mood, newTale, party, pickTeam, plans as councilPlans, read as readComic, sail, sideJob, signOn, swap, taleKey, unread, boarders, onTheTable } from './tale.ts'
 import { talkers } from './mess.ts'
 import { adrift, glide, sway } from './tactics.ts'
 import * as view from './view.ts'
@@ -247,6 +248,8 @@ const wanted = new URLSearchParams(location.search)
 // ?after=2 to ?after=12 go to the mess after that mission.
 const gap = Number(wanted.get('after')), after = gap >= 2 && gap <= newest ? gap : 0
 // ?jobs=1 to ?jobs=7 go to the days before Mission 1, with that many of the seven done.
+// ?job=tale-forty opens one of the small jobs.
+const small = Object.keys(favours).find((id) => id === wanted.get('job')) ?? ''
 const jobsDone = Math.min(7, Math.floor(Number(wanted.get('jobs')) || 0))
 const issue = Number(wanted.get('act')), skip = (issue >= 2 && issue <= 4) || !!after
 const previewIntro = wanted.has('intro')
@@ -382,8 +385,8 @@ function orderAboard(id: string) {
     if (place.who !== undefined) place.who = undefined
     else if (place.room !== undefined) place = place.talk ? back() : { ...ashore(), tab: 'ship', part: 'decks', was: 'decks' }
     else if (t.founding) place = ashore()
-    else place = place.launch || (place.muster && sideJob(place.muster.job) && place.muster.job !== courier)
-      ? { ...ashore(), tab: 'map', item: t.at, job: place.launch ?? place.muster!.job } : base()
+    else place = place.launch || (place.favour && place.favour !== courier) || (place.muster && sideJob(place.muster.job))
+      ? { ...ashore(), tab: 'map', item: t.at, job: place.launch ?? place.favour ?? place.muster!.job } : base()
   }
   if (cmd === 't-track') {
     if (jobs(g).some(j => j.id === arg)) t.tracked = arg
@@ -394,9 +397,18 @@ function orderAboard(id: string) {
   if (cmd === 't-ready') {
     if (!jobs(g).some((j) => j.id === arg)) return true
     if (!isHere(t, arg)) return orderAboard('t-track:' + arg)
-    if (decks[arg]) cmd = 't-go'
+    if (favours[arg]) place = { ...ashore(), favour: arg }
+    else if (decks[arg]) cmd = 't-go'
     else place = { ...ashore(), launch: arg }
   }
+  if (cmd === 't-do') {
+    const [job, n] = arg.split('/')
+    if (place.favour !== job || !doFavour(g, job, Number(n))) return true
+    place = ashore()
+    audio.play('airlock', { gain: 0.4, rate: 0.7 })
+  }
+  // There's nothing to land on any more.
+  if (cmd === 't-go' && favours[arg]) return true
   if (cmd === 't-depart' && place.desk === 'leave') cmd = 't-sail'
   else if (cmd === 't-sail' && goal(t) === t.at && leaving(g).length) {
     place = { ...ashore(), desk: 'leave' }
@@ -568,7 +580,7 @@ function feedback(msg: string) {
 }
 function save() {
   // Nothing that happens in a drill is written down.
-  if (tutor || trial || skip) return
+  if (tutor || trial || skip || small) return
   // Browsing the title menu must not create or replace a campaign.
   if (stage === 'title') return
   try {
@@ -1182,7 +1194,7 @@ function redraw() {
     }
     view.bridge()
     // Pressing something on a page keeps your place on it. A new page starts at the top.
-    const leaf = [place.desk, g.tale.step, !!g.tale.news, !!g.tale.report, place.tab, place.talk, place.said, place.call, place.who, place.part, place.room, place.launch, place.muster?.job, !!g.tale.trip].join()
+    const leaf = [place.desk, g.tale.step, !!g.tale.news, !!g.tale.report, place.tab, place.talk, place.said, place.call, place.who, place.part, place.room, place.launch, place.favour, place.muster?.job, !!g.tale.trip].join()
     const top = leaf === lastLeaf ? ui.querySelector('.o-panel, .aboard:not(.one)')?.scrollTop ?? 0 : 0
     const turned = leaf !== lastLeaf
     lastLeaf = leaf
@@ -3225,6 +3237,13 @@ function command(id: string) {
           })
         } else dockOrder(g, arg)
       }
+      else if (cmd === 'found' && firstFavours[Number(arg.split('-')[0])]) {
+        const [job, n] = arg.split('-').map(Number), told = settleFavour(g, job, n)
+        if (!told) return
+        place = ashore()
+        audio.play('airlock', { gain: 0.4, rate: 0.7 })
+        feedback(told)
+      }
       else if (cmd === 'found') {
         const job = launchFounding(g, i)
         if (!job) return
@@ -3297,11 +3316,7 @@ function command(id: string) {
       if (cmd === 'heard' && screen === 'reunion' && heardOut(g)) screen = ''
       if (cmd === 'terms' && (answerCrane(g, arg) || (arg === 'chase' && pursuing(g)))) {
         screen = ''
-        if (arg === 'chase') {
-          const team = party(g, courier)
-          place = { ...ashore(), muster: { job: courier, team } }
-          selectedRanger = team[1]
-        }
+        if (arg === 'chase') place = { ...ashore(), favour: courier }
       }
       if (cmd === 'answer') answer(g, !!i)
       if (cmd === 'marker' && onTheLine(g.tale)) {
@@ -3940,6 +3955,18 @@ if (trial in early) {
     }
     sizing = battle = fight(g, trial)
   }
+} else if (small) {
+  g = newTale(1, 'Captain')
+  const gap = small === courier ? 9 : Number(Object.keys(boards).find((n) => boards[Number(n)]('stayed').includes(small)) ?? 1)
+  Object.assign(g.tale!, { mission: gap, step: 'home', box: 'sold', heard: Object.keys(comics), ...decided(gap) })
+  signOn(g)
+  for (const m of g.roster.members) if (m.hired) Object.assign(m, { xp: 25 * gap, rank: eligible({ ...m, xp: 25 * gap }) })
+  takeCall(g.tale!)
+  if (small === courier) g.tale!.watch!.parley = 'chase'
+  g.credits = small === 'tale-haul' ? 100 : 400
+  g.tale!.at = jobPlace(g.tale!, small)
+  place = { ...ashore(), favour: small }
+  stage = ''
 } else if (jobsDone > 0) {
   g = partWay(jobsDone)
   stage = ''
