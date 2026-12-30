@@ -4,7 +4,6 @@ import { existsSync } from 'node:fs'
 import { comeHome, fight, jobs, newTale, party, sail } from '../src/tale.ts'
 import { comics } from '../src/missions.ts'
 import { ending, voices } from '../src/act4.ts'
-import { arrive } from '../src/crossings.ts'
 import { codas } from '../src/finale.ts'
 import { afterwards, plea, decideHollis, going, hear, hello, known, meet, met, night, nightDue, speaking, waiting, rescue, ring, rushed, settled, silent } from '../src/hollis.ts'
 import { wordsOf, type Beat } from '../src/pages.ts'
@@ -151,12 +150,5 @@ test('everything she’s in is short, and drawn', () => {
     assert.ok(wordsOf(beat).length <= 4 && wordsOf(beat).every((w) => w.length <= 80), words([beat]))
     const picture = 'illustration' in beat ? beat.illustration : 'picture' in beat ? beat.picture : undefined
     if (picture) assert.ok(existsSync('public/comic/' + picture + '.webp'), picture)
-  }
-  const g = ship(2)
-  for (let n = 0; n < 60; n++) {
-    arrive(g)
-    assert.notEqual(g.tale!.watch!.pending % 16, 15, 'she isn’t one of the strangers')
-    if (g.tale!.watch!.pending >= 0) g.tale!.watch!.seen.push(g.tale!.watch!.pending)
-    g.tale!.watch!.pending = -1
   }
 })

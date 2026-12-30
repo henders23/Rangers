@@ -14,7 +14,8 @@ import { portrait, type Line } from './pages.ts'
 import { profiles } from './roster.ts'
 import { company, complementOf, jobById } from './tale.ts'
 import { parts, readyOrder, rigs, type Frame } from './watch.ts'
-import { boats, doors, redline, transmission } from './crossings.ts'
+import { boats, doors, redline } from './crossings.ts'
+import { affords, callerOf, calls } from './strangers.ts'
 import { plea as marker } from './hollis.ts'
 import { cr, dilemma, press, type Answer, type Dilemma } from './home.ts'
 import { offWatch, promises, conversation } from './offwatch.ts'
@@ -297,9 +298,9 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
     return dilemma(g, art, { title: marker.title, picture: marker.picture, said: marker.said, ask: marker.ask,
       answers: [{ act: 'marker:1', label: marker.go, terms: marker.terms }, { act: 'marker:0', label: marker.stay }] })
   if (screen === 'signal') {
-    const c = transmission(g)
-    return dilemma(g, art, { title: c.title, picture: c.picture, text: c.story, ask: 'Do we help them?', tips: ['<b>Distress call.</b> ' + c.condition + '.'],
-      answers: [{ act: 'answer:1', label: c.action, terms: [...c.reward.split(/(?<=\.) /).map((x) => x.replace(/\.$/, '')).map((x) => (x === rigs[c.rig][0] ? 'You get: ' + x : x)), ...(c.ready ? [] : ['We haven’t got it to give'])], off: !c.ready }, { act: 'answer:0', label: 'Keep flying', terms: ['Costs nothing. They’re on their own'] }] })
+    const c = calls[callerOf(g.tale!.watch!.pending)!]
+    return dilemma(g, art, { title: c.title, picture: c.picture, said: c.said, ask: c.ask,
+      answers: [{ act: 'answer:1', label: c.yes.label, terms: c.yes.terms, off: !affords(g, c) }, { act: 'answer:0', label: c.no.label, terms: c.no.terms }] })
   }
   if (screen === 'rescue') {
     const left = 90 - 30 * m.rescuedBy.length
