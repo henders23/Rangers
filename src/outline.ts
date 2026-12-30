@@ -61,6 +61,7 @@ export function dangers(t: Tactical): string[] {
     t.rupture ? t.rupture.name + ' won’t hold for long.' : '',
     t.wagons ? 'Open ground, and a ship’s gun over it. Walk behind the ice wagons.' : '',
     t.freight ? 'The containers slide along when you end your turn. They hide you, until they don’t.' : '',
+    t.task?.clock ? 'The first bolt wakes everybody up. They’ll come from three sides.' : '',
     t.lights ? 'The lights are failing. There’s a fuse box.' : '',
     t.crossing && !t.task ? 'Twelve people want to be on the ship when it goes.' : '',
     t.field?.live.length ? 'The floor’s live. Break the generator and it’s only floor.' : '',

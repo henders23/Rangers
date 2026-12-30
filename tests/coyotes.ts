@@ -34,10 +34,10 @@ function taskWay(t: Tactical) {
   const foe = near(living(t, true).filter((v) => !v.inbound).map((v) => v.pos))
   if (k.kind === 'take') return mark(t)!.pos
   if (k.spots.length) return near(k.spots.slice())
-  if (k.kind === 'hold') return distance(u.pos, t.objective, t.field) > 3 ? t.objective : blockers(t)[0]?.pos ?? u.pos
+  if (k.kind === 'hold' && !(k.clock && k.got)) return distance(u.pos, t.objective, t.field) > 3 ? t.objective : blockers(t)[0]?.pos ?? u.pos
   if (k.kind === 'walk' && !k.got) return t.objective
   // Between the people and whoever's nearest to them, or whoever's left.
-  if (k.kind === 'walk') return near(living(t, true).filter((v) => !v.inbound && crowds(t).some((g) => distance(g.pos, v.pos, t.field) < 7)).map((v) => v.pos)) ?? foe ?? t.exit
+  if (k.kind === 'walk' || k.clock) return near(living(t, true).filter((v) => !v.inbound && crowds(t).some((g) => distance(g.pos, v.pos, t.field) < 7)).map((v) => v.pos)) ?? foe ?? t.exit
   return foe ?? near(t.units.filter((v) => v.inbound).map((v) => v.pos)) ?? t.exit
 }
 // A squad that knows its job and isn't clever about it: shoot what's there, stay near cover, get on.
@@ -193,7 +193,7 @@ export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork 
         const far = walk(t, goal), here = far.get(u.pos) ?? 99
         // Leave the carrier a clear run at the airlock.
         const door = t.field!.doors.find((p) => doorClosed(t, p) && canOpen(t, p) && (far.get(p) ?? 99) < here)
-        const to = moves(t, u).filter((p) => (far.get(p) ?? 99) < here && (goal !== t.exit || t.slip || t.carrier === u.id || far.get(p)! > 1))
+        const to = moves(t, u).filter((p) => (far.get(p) ?? 99) < here && (goal !== t.exit || t.slip || t.carrier === u.id || t.carrier < 0 || far.get(p)! > 1))
           .sort((a, b) => far.get(a)! - Number(covered(t, a)) * 1.5 + (u.ap === 1 ? bad(a) : 0) - (far.get(b)! - Number(covered(t, b)) * 1.5 + (u.ap === 1 ? bad(b) : 0)))[0]
         const holding = t.extraction && t.carrier >= 0 && u.id !== t.carrier
         const carrier = t.units.find((x) => x.id === t.carrier && !x.hostile)

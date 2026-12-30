@@ -99,9 +99,10 @@ export const beats: Record<string, Beat[]> = {
   ],
   'tale-prow': [
     ['r1', 0, 'That code’s eleven years old. Find me who’s sending it.'],
-    ['r2', 'Krell foreman', 'It’s still full of people! Nobody said that it was full of people!'],
-    ['r4', 2, 'Somebody’s been bandaging people in here. Recently.'],
-    ['r4', 0, 'Somebody’s been bandaging people in here. Recently.'],
+    ['r2', 1, 'They are going through her pockets. My own people. I know that song.'],
+    ['r4', 2, 'Clean bandages, on the floor. Somebody’s still aboard.'],
+    ['r4', 0, 'Clean bandages, on the floor. Somebody’s still aboard.'],
+    ['got', 'Krell foreman', 'It’s full of people! Nobody said that it was full of people!'],
     ['last', 1, 'I have told the last one to go home. He is thinking about it.'],
     ['last', 0, 'One left. Hurry up. This deck’s getting warm.'],
   ],

@@ -2,6 +2,7 @@ import { atDock, outage } from './dockside.ts'
 import { atWreck } from './flagship.ts'
 import { atMarket } from './halfway.ts'
 import { atHold } from './hold.ts'
+import { atProw } from './frigate.ts'
 import { clerkCells, coming as inPath, contained, crush } from './freight.ts'
 import { awake, besideHer, inYard, staged } from './hulk.ts'
 import { contact, footfall, reloadSound, muzzle, voiceId } from './deckAudio.ts'
@@ -40,7 +41,7 @@ import { goal as battleGoal, canCover, cover as coverThem, ending, status } from
 import { clearTest, fightOver, saveReport, setTest, testSummary, watchFrame } from './testMode.ts'
 import { installBattery, gunOrder, projectBattery, priority, impactTime, stations as stationNames } from './battle.ts'
 import { beats, interrupt, listen, newAirwaves } from './radio.ts'
-import { taskGoal, taskHelp } from './tasks.ts'
+import { leaveNow, taskGoal, taskHelp } from './tasks.ts'
 import './report.css'
 import { foesPage } from './foes.ts'
 import { fillShips } from './deploy.ts'
@@ -1049,7 +1050,7 @@ function tune(): audio.Track | '' {
   if (score !== undefined) return score
   if (comic?.beats === yardLaunch) return chapter < 4 ? '' : 'bridge'
   if (stage === 'prologue') return 'reckoning'
-  if (comic && (comic.done === begin || !g.tale)) return 'reckoning'
+  if (comic && (tactical || comic.done === begin || !g.tale)) return 'reckoning'
   if (stage && !comic) return 'title'
   // Nobody's fired yet.
   if (!tactical && battle && sizing === battle) return 'reckoning'
@@ -1689,17 +1690,20 @@ const vistas = {
   market: { seconds: 7.5, sounds: [[0.1, 'shield', 0.3, 0.5], [3.8, 'door', 0.7, 0.4]] as [number, Parameters<typeof audio.play>[0], number, number][] },
   hold: { seconds: 7.5, sounds: [[0.1, 'shield', 0.3, 0.4], [1.2, 'transit', 0.4, 0.4], [3.9, 'door', 0.6, 0.4]] as [number, Parameters<typeof audio.play>[0], number, number][] },
   doors: { seconds: 5, sounds: [[0.05, 'alert', 0.5, 0.7], [0.3, 'door', 0.9, 0.35], [0.9, 'transit', 0.7, 0.45], [1.6, 'blast', 0.3, 0.4]] as [number, Parameters<typeof audio.play>[0], number, number][] },
+  prow: { seconds: 7.5, sounds: [[0.1, 'shield', 0.3, 0.35], [3.8, 'door', 0.6, 0.4]] as [number, Parameters<typeof audio.play>[0], number, number][] },
+  out: { seconds: 5.5, sounds: [[0.05, 'alert', 0.5, 0.7], [0.4, 'door', 0.9, 0.4], [2, 'blast', 0.3, 0.4]] as [number, Parameters<typeof audio.play>[0], number, number][] },
   leaving: { seconds: 6.4, sounds: [[0.05, 'door', 0.8, 0.4], [0.3, 'shield', 0.4, 0.4], [1.2, 'blast', 0.35, 0.4], [1.6, 'transit', 0.6, 0.6]] as [number, Parameters<typeof audio.play>[0], number, number][] },
   first: { seconds: 3.6, sounds: [[0.05, 'door', 0.8, 0.5], [0.5, 'repair', 0.5, 0.6], [1.4, 'door', 0.7, 0.7], [1.75, 'shield', 0.35, 0.5]] as [number, Parameters<typeof audio.play>[0], number, number][] },
   both: { seconds: 5.6, sounds: [[0.05, 'door', 0.8, 0.5], [0.4, 'repair', 0.5, 0.7], [1.5, 'shield', 0.5, 0.6], [2.8, 'blast', 0.35, 0.45], [3, 'transit', 0.55, 0.7]] as [number, Parameters<typeof audio.play>[0], number, number][] },
 }
 // How far along the look-at-this moments a fight's got.
 const shown = (t: Tactical) => awake(t) + outage(t) + Number(!!t.freight?.open)
+const openers: string[] = ['arrive', 'berth', 'wreck', 'market', 'hold', 'prow']
 let vista: { t: Tactical; kind: keyof typeof vistas; elapsed: number; last: number; asked: number; heard: number; ready: boolean; here: boolean } | undefined
-let toured: Tactical | undefined
+let toured: Tactical | undefined, unbolted: Tactical | undefined
 function startVista(t: Tactical, kind: keyof typeof vistas) {
   ui.innerHTML = `<div class="actionScreen vista" style="--swell:${swell().toFixed(3)}"><div class="actionTop">${btn('skip', 'Skip [Space] ' + icon(SkipForward), 'secondary')}</div></div>`
-  view.beginVista(t, !(['arrive', 'berth', 'wreck', 'market', 'hold'] as string[]).includes(kind))
+  view.beginVista(t, !openers.includes(kind))
   vista = { t, kind, elapsed: 0, last: 0, asked: 0, heard: 0, ready: false, here: false }
 }
 function endVista() {
@@ -1717,7 +1721,7 @@ function playVista(now: number) {
   if (here && !v.here || ready && !v.ready) {
     v.here = here
     v.ready = true
-    view.beginVista(v.t, !(['arrive', 'berth', 'wreck', 'market', 'hold'] as string[]).includes(v.kind))
+    view.beginVista(v.t, !openers.includes(v.kind))
   }
   ui.querySelector('.vista')?.classList.toggle('ready', ready)
   if (v.last && ready) v.elapsed += Math.max(0, Math.min(100, now - v.last)) / 1000
@@ -2849,7 +2853,7 @@ function command(id: string) {
     render()
     return
   }
-  if (tactical) {
+  if (tactical && !stage) {
     if (cmd === 'cinema') {
       nextCamera(prefs)
       persist(prefs)
@@ -2940,6 +2944,7 @@ function command(id: string) {
       return
     }
     if (cmd === 'finish') wrap(tactical)
+    if (cmd === 'leave') leaveNow(tactical)
     if (cmd === 'end') {
       steps = []
       buried = tactical.units.filter((u) => u.dead).length
@@ -3646,7 +3651,17 @@ function frame(now: number) {
   hearAll()
   if (tactical && toured !== tactical && !film && !stage) {
     toured = tactical
-    if (staged(tactical) && tactical.round === 1 && !shown(tactical) && prefs.cinema && view.animated()) startVista(tactical, atDock(tactical) ? 'berth' : atWreck(tactical) ? 'wreck' : atMarket(tactical) ? 'market' : atHold(tactical) ? 'hold' : 'arrive')
+    if (staged(tactical) && tactical.round === 1 && !shown(tactical) && prefs.cinema && view.animated()) startVista(tactical, atDock(tactical) ? 'berth' : atWreck(tactical) ? 'wreck' : atMarket(tactical) ? 'market' : atHold(tactical) ? 'hold' : atProw(tactical) ? 'prow' : 'arrive')
+  }
+  // The door's open. What's behind it first, and then everybody who has to get out of here.
+  if (tactical?.task?.clock && tactical.task.got && tactical.round <= tactical.task.got + 1 && unbolted !== tactical && !film && !stage && !vista) {
+    const t = unbolted = tactical, tale = g.tale, out = () => prefs.cinema && view.animated() && !result(t) ? startVista(t, 'out') : render()
+    if (tale && !tale.heard.includes('vance')) playComic(comics.vance.beats as Beat[], () => {
+      readComic(tale, 'vance')
+      save()
+      out()
+    }, comics.vance.button)
+    else out()
   }
   if (vista) {
     if (vista.t === tactical) playVista(now)
