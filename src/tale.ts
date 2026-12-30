@@ -6,6 +6,7 @@ import { validStop } from './stops.ts'
 import { scratch } from './shelf.ts'
 import { sharedVictory } from './crewStories.ts'
 import { settleWagons } from './wagons.ts'
+import { callersFor, settleCalls } from './silence.ts'
 import { setAim } from './aims.ts'
 import { settleBerth } from './berth.ts'
 import { settleMarket } from './market.ts'
@@ -664,9 +665,8 @@ type Edge = { sooner?: number; early?: number; power?: number; health?: number; 
 export const edges: Record<string, Partial<Record<Mode, Edge>>> = {
   'tale-city': { Captain: { aim: 4 }, Coyote: { aim: 4 } },
   'tale-hall': { Captain: { power: 1, boss: 12 }, Coyote: { boss: 10 } },
-  // It’s in more than one of them, so there’s as long as anybody else gets to find them all.
-  'tale-heart': { Captain: { early: 1, boss: 3, hosts: 1 }, Coyote: { early: 1, power: 2, aim: 10, health: 1, boss: 5, hosts: 2, guns: 3 } },
-  'tale-stand': { Coyote: { early: 1, power: 2, aim: 10, rise: 2, guns: 1 } },
+  'tale-heart': { Captain: { boss: 4, aim: 4 }, Coyote: { boss: 2, guns: 2 } },
+  'tale-stand': { Captain: { aim: 8, rise: 1 }, Coyote: { early: 1, power: 2, aim: 6, rise: 2 } },
   // Two that were harder than anything round them.
   'tale-post': { Coyote: { early: -1, power: -1 } },
   'tale-stock': { Coyote: { early: -1, aim: -6 } },
@@ -677,7 +677,7 @@ export const edges: Record<string, Partial<Record<Mode, Edge>>> = {
 const settled = ['breach', 'hall', 'courier', 'prow']
 function turned(g: Campaign, id: string) {
   const plan = deckPlan({ plan: decks[id] })!
-  if (settled.includes(decks[id]) || plan.people || plan.wiring || plan.rails || plan.freight || plan.weak || plan.next) return 0
+  if (settled.includes(decks[id]) || plan.people || plan.wiring || plan.rails || plan.freight || plan.weak || plan.next || plan.pairs) return 0
   return ((g.tale!.watch?.seed ?? 0) + Object.keys(decks).indexOf(id) * 7) % 13 % 2
 }
 export function land(g: Campaign, id: string, going = party(g, id), way = 0): Tactical {
@@ -686,7 +686,7 @@ export function land(g: Campaign, id: string, going = party(g, id), way = 0): Ta
   const t = strike(crew, decks[id], way, turned(g, id))
   t.bleeds = true
   const quiet = deckPlan(t)!, mode = g.tale!.watch?.mode
-  if (quiet.beats) setWatch(t, quiet.beats, (quiet.later ?? []).slice(0, (quiet.drum ? 4 : 3) + Number(going.length > 4) + (mode === 'Story' ? -1 : mode === 'Coyote' ? 1 : 0)), (quiet.drum ? 5 : 0) + (mode === 'Story' ? 6 : mode === 'Coyote' ? 9 : 8))
+  if (quiet.beats) setWatch(t, quiet.beats, (quiet.later ?? []).slice(0, (quiet.drum ? 4 : quiet.pairs ? 2 : 3) + Number(going.length > 4) + (mode === 'Story' ? -1 : mode === 'Coyote' ? 1 : 0)), (quiet.drum ? 5 : 0) + (mode === 'Story' ? 6 : mode === 'Coyote' ? 9 : 8))
   for (const u of t.units) {
     u.mortal = !u.hostile && atRisk(g.tale!, u.id)
     const boon = !u.hostile && g.tale!.keepsakes.includes(u.id) && boons[u.id]
@@ -752,13 +752,14 @@ export function land(g: Campaign, id: string, going = party(g, id), way = 0): Ta
     const { plan, pods } = g.tale!
     // Rusk's crew turned out their pockets.
     if (pods === 'covered') t.meds += 2
+    callersFor(g.tale!).forEach((who, i) => t.calls?.[i] && Object.assign(t.calls[i], { who, done: id === 'tale-stand' && !!g.tale!.watch?.answered?.includes(who) }))
     if (id === 'tale-heart' && plan === 'blank') {
-      t.wave++
+      t.linger++
       for (const u of t.units) if (!u.hostile) u.speed--
     }
     if (id === 'tale-heart' && plan === 'bang') {
       for (const u of foes) if (u.hp) u.hp -= 3
-      t.wave--
+      t.linger--
     }
   }
   // There's nothing to fetch. They only have to still be there at the end of it.
@@ -939,6 +940,7 @@ export function comeHome(g: Campaign, id: string, won: boolean, from: { battle?:
   settleMarket(g, from.tactical, won)
   settleDrum(g, from.tactical, won)
   settleWagons(g, from.tactical, won)
+  settleCalls(g, from.tactical, won)
   g.day++
   for (const [i, u] of g.roster.members.entries()) {
     u.rank = Math.min(3, eligible(u))

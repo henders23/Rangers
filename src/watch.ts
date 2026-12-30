@@ -3,6 +3,7 @@ import { faction, moves } from './factions.ts'
 import { validMarks, type Mark } from './shelf.ts'
 import { grudge, validHistory, type Patch, type Pledge } from './shipMemory.ts'
 import { validMoonlet, type Moonlet } from './wagons.ts'
+import { validAnswered } from './silence.ts'
 import { validBerth, type Berth } from './berth.ts'
 import { isOut, validFinale, type Finale, type Stand } from './finale.ts'
 import type { PromiseKind } from './offwatch.ts'
@@ -66,6 +67,8 @@ export type Manifest = ReturnType<typeof manifest> & {
   hollis?: Hollis
   berth?: Berth
   moonlet?: Moonlet
+  // Whoever got an answer on the way to the middle of the Harvester.
+  answered?: string[]
   hands?: Hand[]
 }
 export function validManifest(m: Manifest) {
@@ -97,7 +100,7 @@ export function validManifest(m: Manifest) {
     validHollis(m.hollis) &&
     validFinale(m.finale) &&
     validBerth(m.berth) &&
-    validMoonlet(m.moonlet) &&
+    validMoonlet(m.moonlet) && validAnswered(m.answered) &&
     validHands(m.hands) &&
     Array.isArray(m.bonds) &&
     m.bonds.every((x) => typeof x === 'string' && /^\d+:\d+$/.test(x) && list(x.split(':').map(Number), profiles.length)) &&

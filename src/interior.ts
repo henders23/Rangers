@@ -10,6 +10,7 @@ import { atSlip } from './slipway.ts'
 import { atCity } from './tower.ts'
 import { atHall } from './drum.ts'
 import { atMoon } from './moon.ts'
+import { atHeart } from './silence.ts'
 import { riding } from './wagons.ts'
 import { floored } from './shout.ts'
 import { inYard, staged, Hulk } from './hulk.ts'
@@ -451,7 +452,7 @@ export class Interior {
     }
     this.owner = aboard && style !== 'vanguard' ? style : undefined
     if (t.field && !holed(t)) this.surround.set(placeOf(t, style, aboard), countryOf(t), light, styleOf(t, dressing(t), this.owner))
-    this.sheet.set(!seamless(t) || !kitReady(light) ? undefined : inYard(t) || atMoon(t) ? 'dirt' : atRidge(t) ? 'snow' : 'deck', inYard(t) ? 0xc79c70 : atRidge(t) ? 0x9fb0c2 : atWreck(t) ? 0x77736d : atMarket(t) ? 0x9c8f84 : atProw(t) ? 0x7d7772 : atHold(t) ? 0x858a86 : atSlip(t) ? 0x8a7d72 : atCity(t) ? 0x8e8c86 : atHall(t) ? 0x8c7a6c : atMoon(t) ? 0xd4d8e0 : 0x9a958c, light, holed(t) ? standing(t) : undefined, atHold(t) ? sill() : undefined)
+    this.sheet.set(!seamless(t) || !kitReady(light) ? undefined : inYard(t) || atMoon(t) ? 'dirt' : atRidge(t) ? 'snow' : 'deck', inYard(t) ? 0xc79c70 : atRidge(t) ? 0x9fb0c2 : atWreck(t) ? 0x77736d : atMarket(t) ? 0x9c8f84 : atProw(t) ? 0x7d7772 : atHold(t) ? 0x858a86 : atSlip(t) ? 0x8a7d72 : atCity(t) ? 0x8e8c86 : atHall(t) ? 0x8c7a6c : atMoon(t) ? 0xd4d8e0 : atHeart(t) ? 0x6a5f80 : 0x9a958c, light, holed(t) ? standing(t) : undefined, atHold(t) ? sill() : undefined)
     this.lamps.set(t, light, this.hulk.solid)
     // The full finish is darker than the plain one, so they need a bit more to stand out of it.
     fill.value = light ? 0.34 : 0.56

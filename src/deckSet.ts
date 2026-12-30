@@ -20,6 +20,8 @@ import { noise } from './particles.ts'
 import { tileX, tileZ } from './playback.ts'
 import { distance, living, spotted, type Tactical } from './tactics.ts'
 import { rolling } from './wagons.ts'
+import { atHeart, shutCells } from './silence.ts'
+import { inGlass } from './harvester.ts'
 import { atMoon } from './moon.ts'
 
 // Which pieces of the kit go where. Rules live elsewhere: this only reads the deck and dresses it.
@@ -101,8 +103,8 @@ const fitted: Partial<Record<StoryPlan, Partial<Style>>> = {
   prow: { floor: 0x7e7a78, wall: 0x9c5444, trim: 0x54606a, lamp: 0xff8c50, caps: ['cap.pipes', 'cap.grate'], props: ['prop.engine', 'prop.crate', 'prop.scrap', 'prop.barrier'] },
   carrier: { floor: 0x868a86, wall: 0x6f8078, trim: 0xc08a34, lamp: 0xffc27a, tiles: ['floor.quad'], walls: ['wall.locker', 'wall.panel', 'wall.lamp', 'wall.vent'], caps: ['cap.band', 'cap.plain'], props: ['prop.crate', 'prop.stack', 'prop.crate', 'prop.cart', 'prop.barrier', 'prop.drums'] },
   // Nobody human laid these floors.
-  heart: { floor: 0x544c68, wall: 0x5c5078, trim: 0x6a3a8c, lamp: 0xc05cff, tiles: ['floor.scale'], odd: ['floor.scale', 'floor.cable'], walls: ['wall.ribs'], caps: ['cap.flesh'], props: ['prop.voice', 'prop.crystal', 'prop.voice', 'prop.scrap', 'prop.crystal'] },
-  stand: { floor: 0x4c4456, wall: 0x6c4a68, trim: 0x8c3048, lamp: 0xff4c74, tiles: ['floor.scale'], odd: ['floor.scale'], walls: ['wall.ribs'], caps: ['cap.flesh'], props: ['prop.voice', 'prop.crystal', 'prop.voice'] },
+  heart: { floor: 0x544c68, wall: 0x5c5078, trim: 0x6a3a8c, lamp: 0xc05cff, tiles: ['floor.scale'], odd: ['floor.scale', 'floor.cable'], walls: ['wall.ribs'], caps: ['cap.flesh'], props: ['prop.crystal', 'prop.scrap', 'prop.crystal'] },
+  stand: { floor: 0x4c4456, wall: 0x6c4a68, trim: 0x8c3048, lamp: 0xff4c74, tiles: ['floor.scale'], odd: ['floor.scale'], walls: ['wall.ribs'], caps: ['cap.flesh'], props: ['prop.crystal'] },
   // Rooms with a desk in them.
   form: { floor: 0x9c9682, wall: 0xb8ab84, trim: 0x64704c, lamp: 0xf0eaa0, walls: ['wall.locker', 'wall.panel', 'wall.screen', 'wall.lamp'], caps: ['cap.plain', 'cap.duct'], props: ['prop.drawers', 'prop.drawers', 'prop.bench', 'prop.console'] },
   mum: { floor: 0xa08468, wall: 0xa2b094, trim: 0xb06a40, lamp: 0xffc27a, tiles: ['floor.plank', 'floor.tile'], walls: ['wall.panel', 'wall.lamp', 'wall.locker'], caps: ['cap.boards'], props: ['prop.sofa', 'prop.bedding', 'prop.drawers', 'prop.sacks'] },
@@ -153,7 +155,7 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
   const black = t.lights?.dark, flicker = new Set(nextOut(t)?.cells)
   const fuse = fuseBox(t), post = atRidge(t) || atMoon(t)
   // The containers and the trains move, so they're not part of it (src/hold.ts, src/moon.ts).
-  const boxes = t.wagons ? new Set(rolling(t)) : contained(t), fixed = (cells: number[]) => (boxes.size ? cells.filter((p) => !boxes.has(p)) : cells)
+  const boxes = t.wagons ? new Set(rolling(t)) : t.doorways ? shutCells(t) : contained(t), fixed = (cells: number[]) => (boxes.size ? cells.filter((p) => !boxes.has(p)) : cells)
   const walls = fixed(t.walls), covers = fixed(t.cover), spots = fixed(t.task?.spots ?? []), aim = boxes.has(t.objective) ? -1 : t.objective
   const wall = new Set(walls), door = new Set(field.doors), cover = new Set(covers), gone = new Set(field.gone)
   siteUniforms.siteOn.value = 1
@@ -166,7 +168,7 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
   setSight((p) => {
     // Where it's gone dark there's only what somebody's torch is on.
     const lit = black?.has(p) ? (atRidge(t) ? torchlit(t, p) : 0.3) : flicker.has(p) ? 0.72 : 1
-    return filming ? 1 : spotted(t, p) ? lit : atMarket(t) || atHold(t) || atProw(t) || atSlip(t) ? 0.34 : atCity(t) || atHall(t) ? 0.5 : atMoon(t) ? 0.62 : atRidge(t) ? 0.2 : 0
+    return filming ? 1 : spotted(t, p) ? lit : atMarket(t) || atHold(t) || atProw(t) || atSlip(t) ? 0.34 : atCity(t) || atHall(t) ? 0.5 : atMoon(t) ? 0.62 : atHeart(t) ? 0.45 : atRidge(t) ? 0.2 : 0
   }, (p) => heightAt(field, p), atOnce || filming)
   // One floor to a room, and something different underfoot every so often.
   const room = rooms(wall, door)
@@ -204,7 +206,7 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
       continue
     }
     // The hall's own walls are drawn with the rest of it.
-    if (atHall(t) && solid(col, row)) continue
+    if ((atHall(t) || atHeart(t)) && solid(col, row)) continue
     if (solid(col, row)) {
       const shade = atCity(t) ? plasterOf(p) : style.wall
       if (outside && !land.cover) {
@@ -270,7 +272,12 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
       shine(p, shut ? 0xffa837 : 0x54e4be, 0.7, 2.2)
       continue
     }
-    if (isStall(t, p)) {
+    // The voices are drawn with the rest of the ship (src/harvester.ts).
+    if (t.calls?.some((c) => c.at === p)) {
+      if (t.calls.some((c) => c.at === p && !c.done)) shine(p, 0xb060ff, filming ? 0.9 : 1.4, 3.4)
+    } else if (inGlass(t, p)) {
+      if (noise(p * 9) > 0.66) shine(p, style.lamp, filming ? 0.5 : 0.8, 2.6)
+    } else if (isStall(t, p)) {
       // Drawn with the rest of the market. This is only the lamp over it.
       if (p % 2) shine(p, noise(p) > 0.3 ? 0xffa848 : 0x5fe0d0, filming ? 0.55 : 1.1, 2.8)
     } else if (isFitting(t, p)) {

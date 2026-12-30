@@ -8,6 +8,7 @@ import type { Weak } from './rupture.ts'
 import type { People } from './berth.ts'
 import type { Wiring } from './lights.ts'
 import type { Dead } from './risen.ts'
+import type { Pair } from './silence.ts'
 
 export type Late = { name: string; at: [number, number]; slot: number; letter?: 'd' | 'f' | 'h'; force?: Force; late?: number }
 // The upper gallery starts at the specified column, and each approach spans two
@@ -81,6 +82,8 @@ type Plan = {
   rails?: Rails
   // How often it shouts, once somebody's touched it (src/shout.ts).
   shout?: number
+  // Doors that change places when nobody's looking (src/silence.ts). V on the plan is somebody calling.
+  pairs?: Pair[]
   // How many go, where it isn't four, and how much further each of them gets. On the plan g and h are
   // two more of the other side, one for each of you past the fourth.
   squad?: number
@@ -1267,49 +1270,79 @@ export const setPieces = {
   },
   // Mission 12. Whoever's been talking all this time is upstairs.
   heart: {
-    ranks: { c: 'Howler', e: 'Brute', h: 'Brute' },
+    ranks: { c: 'Seeker', d: 'Brute', g: 'Blade', h: 'Howler' },
     mode: 'hunt', title: 'The Heart of the Silence', name: 'Inside the Harvester', site: 'wreck', force: 'veyri',
-    reward: 0, squad: 6, lofts: [[7, 4, 12, 8]], flights: [[5, 6], [13, 6], [10, 2, 'down']], briefing: '', report: '',
-    goal: 'Stop the caretaker', leaves: 'The way out shuts', crew: { Blade: 'Glass guard', Cantor: 'The caretaker', Seeker: 'Glass guard with a rifle', Howler: 'Glass guard, screaming', Brute: 'Glass giant' }, tier: 4.5, stride: 1, wave: 4, drift: true,
+    reward: 0, squad: 6, alone: true, briefing: '', report: '',
+    goal: 'Stop the caretaker', crew: { Blade: 'Glass guard', Cantor: 'The caretaker', Seeker: 'Glass guard with a rifle', Howler: 'Glass guard, screaming', Brute: 'Glass giant' }, tier: 4, stride: 1,
+    // The first open, the second shut.
+    pairs: [
+      { open: [[10, 4], [10, 5]], shut: [[10, 16], [10, 17]] }, { open: [[20, 18], [20, 19]], shut: [[20, 3], [20, 4]] },
+      { open: [[25, 8], [25, 9]], shut: [[28, 6], [29, 6]] }, { open: [[28, 15], [29, 15]], shut: [[25, 12], [25, 13]] },
+    ],
+    lofts: [[16, 10, 20, 12]], flights: [[14, 11], [21, 11]],
+    beats: { a: [[8, 5], [4, 7]], c: [[13, 5], [17, 2]], d: [[13, 18], [18, 14]], g: [[23, 16], [22, 6]] },
+    later: [{ name: 'Glass guard', at: [31, 18], slot: 0, force: 'veyri' }, { name: 'Glass giant', at: [21, 0], slot: 0, letter: 'd', force: 'veyri' }, { name: 'Glass guard', at: [11, 21], slot: 0, force: 'veyri' }, { name: 'Glass guard with a rifle', at: [31, 21], slot: 2, force: 'veyri' }, { name: 'Glass guard', at: [11, 0], slot: 0, force: 'veyri' }, { name: 'Glass guard, screaming', at: [21, 21], slot: 0, letter: 'h', force: 'veyri' }, { name: 'Glass guard with a rifle', at: [31, 3], slot: 2, force: 'veyri' }],
     rows: [
-      'e...C......C......f.',
-      '..C....C......gC....',
-      '....C     .    .C...',
-      '.C...     .    ...C.',
-      '.....  .C..C.  .....',
-      '..C.a  ......  C....',
-      '.......C..b........C',
-      '.C...  ..C...  ...c.',
-      '.....  .C..C.  .C...',
-      '..C..          .h.C.',
-      'C....          ..d..',
-      '....C...C...C..C....',
-      '..C..1..C..2...C....',
-      '....3..5.E.6..4.....',
+      '..C....C..#..C....C...C.....C...',
+      '...C......#...V....C#.....C..V..',
+      '.C....C...#.C...C...#..C........',
+      '......a...#.........#...........',
+      '...C.........C...C..#.C.....C...',
+      '.C......C........c..#......C....',
+      '...C...C..#.C.......#....#######',
+      '2.....C...#.....C...#....#..C...',
+      '..C.......#...C....C#..C....C...',
+      '4.....C...#.........#...........',
+      'E1..C...C.#..C.......C...#....b.',
+      '..3.......#..............#......',
+      '6......C..#..C.......C..........',
+      '..C.C.....#.........#..C....C...',
+      '5......C..#...C.....#....#..C...',
+      '..C.......#.....C...#....#######',
+      '......C...#.C......C#.C.......h.',
+      '.C.......C#.........#......C....',
+      '....C.....#...C..d......C..g....',
+      '.C......C.#.C.............C...C.',
+      '...V..C...#......C..#..C....C...',
+      'C....C....#.C...C...#.C....C....',
     ],
   },
-  // Nothing to find, and nowhere to go. Six of them, and a cable.
+  // The same room. Nothing to find in it now, and nowhere to go. Six of them, and a cable.
   stand: {
     ranks: { d: 'Howler', e: 'Brute' },
     mode: 'sabotage', title: 'The Heart of the Silence', name: 'The middle', site: 'wreck', force: 'veyri',
-    reward: 0, squad: 6, lofts: [[6, 4, 13, 9]], flights: [[4, 6], [14, 7], [10, 10, 'down']], briefing: '', report: '', tier: 2.4,
+    reward: 0, squad: 6, briefing: '', report: '', tier: 2.4, stride: 1,
+    // The first open, the second shut.
+    pairs: [
+      { open: [[10, 4], [10, 5]], shut: [[10, 16], [10, 17]] }, { open: [[20, 18], [20, 19]], shut: [[20, 3], [20, 4]] },
+      { open: [[25, 8], [25, 9]], shut: [[28, 6], [29, 6]] }, { open: [[28, 15], [29, 15]], shut: [[25, 12], [25, 13]] },
+    ],
+    lofts: [[16, 10, 20, 12]], flights: [[14, 11], [21, 11]],
     crew: { Blade: 'Glass guard', Cantor: 'Glass guard, humming', Seeker: 'Glass guard with a rifle', Howler: 'Glass guard, screaming', Brute: 'Glass giant' },
     twice: { press: '', goal: '', then: 'Munoz is done in', help: '' },
     rows: [
-      'e...C.....C......Cf.',
-      '..C....C......C....a',
-      '.g....C.C.C.....C...',
-      'C..C................',
-      '...C..#.CC.C.#...C..',
-      '..C..CC1C...2C......',
-      '.......5.*.6C...C...',
-      '.C..C.C.E.C......C..',
-      '......C3C..C4C......',
-      '...C..#.C...C#..C...',
-      'C...C..C....C.......',
-      '......C..C...C..C.hC',
-      '.b..C....C.....C....',
-      'c....C.....C..C...d.',
+      '..C....C..#..C....C...C.....C...',
+      '...C......#...V....C#.....C..V..',
+      '.C....C...#.C...C...#..C........',
+      '..........#.........#.......c..e',
+      '...C.........C...C..#.C.....C...',
+      '.C......C...........#......C....',
+      '...C...C..#.C.......#....#######',
+      '......C...#.....C...#....#..C...',
+      '..C.......#...C....C#..C....C36.',
+      '......C...#.........#..a...1....',
+      '....C...C.#..C.......C...#E...*.',
+      '..........#.............g#......',
+      '.......C..#..C.......C.....2.5..',
+      '..C.C.....#.........#..b....C.4.',
+      '.......C..#...C.....#....#..C...',
+      '..C.......#.....C...#....#######',
+      '......C...#.C......C#.C.........',
+      '.C.......C#.........#......h....',
+      '....C.....#...C.........C....d.f',
+      '.C......C.#.C.............C...C.',
+      '...V..C...#......C..#.......C...',
+      'C....C....#.C...C...#.C....C....',
     ],
   },
   // Crane's courier. Two stairs up to the boat deck, and * is where her launch is.

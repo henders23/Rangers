@@ -6,6 +6,7 @@ import { goesOn, liftHere, onward } from '../src/onward.ts'
 import { failing } from '../src/rupture.ts'
 import { timetable } from '../src/wagons.ts'
 import { loud, steady } from '../src/shout.ts'
+import { wander } from '../src/silence.ts'
 import { canUsher, crowds, stopped, wayOut } from '../src/berth.ts'
 import { handovers } from '../src/finale.ts'
 import { begin } from '../src/wing.ts'
@@ -94,6 +95,11 @@ export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork 
       const bad = (p: number) => path.has(p) ? 12 : 0
       // It's about to shout. Down on one knee, unless the job's right there.
       if (careful && loud(t) && u.ap === 1 && !canSecure(t) && !steady(t, u) && !path.has(u.pos)) {
+        act(t, 'guard', 0, random)
+        if (u.guard) continue
+      }
+      // Somebody's calling them, and there's nobody near enough to hang on to.
+      if (careful && u.ap === 1 && wander(t)?.u === u && !canSecure(t)) {
         act(t, 'guard', 0, random)
         if (u.guard) continue
       }

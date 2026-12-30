@@ -8,6 +8,7 @@ import { fieldCells, fieldHeight, fieldWidth, climbTurn, heightAt, type Battlefi
 import { failing } from './rupture.ts'
 import { crowds, nextStep } from './berth.ts'
 import { flats, rolling, timetable } from './wagons.ts'
+import { shutCells, wander, willSwap } from './silence.ts'
 import { fuseBox, nextOut } from './lights.ts'
 import { stirring } from './risen.ts'
 import { noise } from './particles.ts'
@@ -483,7 +484,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
   const people = new Map(crowds(t).map((g) => [g.pos, g])), shoppers = new Map(t.market?.groups.filter((g) => g.state !== 'away').map((g) => [g.pos, g])), trail = new Set(crowds(t).flatMap((g) => nextStep(t, g))), store = !t.task?.clock && t.crossing?.groups.some((g) => g.state === 'hiding') ? t.crossing.door : -1
   const black = t.lights?.dark, flicker = new Set(nextOut(t)?.cells), fuse = fuseBox(t), rising = new Set(filming ? [] : [...stirring(t), ...[comingRound(t)].filter((u) => u && spotted(t, u.pos))].map((u) => u!.pos))
   // They're drawn with the hold, or the moon.
-  const boxes = t.wagons ? new Set(rolling(t)) : contained(t)
+  const boxes = t.wagons ? new Set(rolling(t)) : t.doorways ? shutCells(t) : contained(t)
   b.reset()
   const add = b.add.bind(b)
   // On a planet the squad stands on the planet: one stretch of ground, no plates.
@@ -883,6 +884,12 @@ export function zones(t: Tactical): Zone[] {
   if (t.wagons) {
     const { path } = timetable(t)
     list.push({ cells: path, color: 0xff4a2a, kind: 'swept' }, { cells: flats(t), color: 0x7fe0ff, kind: 'shelter' })
+  }
+  // Where somebody's about to wander off to, and the doorways that won't be there.
+  if (t.doorways) {
+    const lost = wander(t), going = t.doorways.filter((d) => d.open.some((p) => t.field!.sight.has(p)) && willSwap(t, d))
+    if (lost) list.push({ cells: new Set(lost.route), color: 0xc88cff, kind: 'swept' })
+    if (going.length) list.push({ cells: new Set(going.flatMap((d) => d.open)), color: 0xff4a2a, kind: 'swept' })
   }
   // Everywhere a container's about to go, and round where it'll have stopped.
   if (t.freight) {
