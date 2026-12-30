@@ -202,9 +202,9 @@ import { stops, strike } from './stops.ts'
 import { briefs, ringing, takeCall } from './briefs.ts'
 import { flyOnChart } from './localFlight.ts'
 import { timingOf } from './cinematics.ts'
-import { nextFoundingScene, yardIntro, yardLaunch, launchSeconds, emberley, carried, quietNight, gristReturns, firstSignal, origins } from './yardIntro.ts'
-import { destination, itinerary } from './firstRoutes.ts'
-import { newFounding, foundingPage, launch as launchFounding, settleFounding, dockOrder } from './founding.ts'
+import { nextFoundingScene, foundingScenes, yardIntro, yardLaunch, launchSeconds, emberley, carried, quietNight, gristReturns, firstSignal, origins } from './yardIntro.ts'
+import { destination, flyLocal, itinerary } from './firstRoutes.ts'
+import { newFounding, foundingPage, launch as launchFounding, settleFounding, dockOrder, partWay, welcome } from './founding.ts'
 import { berthOffer, resolveBerth, casualties, company, expiring, jobs, ambush, assign, canGo, comeHome, decide as settleBox, decks, fight, jobById, land, mood, newTale, party, pickTeam, plans as councilPlans, read as readComic, sail, sideJob, signOn, swap, taleKey, unread } from './tale.ts'
 import { talkers } from './mess.ts'
 import { adrift, glide, sway } from './tactics.ts'
@@ -232,6 +232,8 @@ const trial = [...Object.keys(early), ...Object.keys(wingmates), ...Object.keys(
 const wanted = new URLSearchParams(location.search)
 // ?after=2 to ?after=12 go to the mess after that mission.
 const gap = Number(wanted.get('after')), after = gap >= 2 && gap <= newest ? gap : 0
+// ?jobs=1 to ?jobs=7 go to the days before Mission 1, with that many of the seven done.
+const jobsDone = Math.min(7, Math.floor(Number(wanted.get('jobs')) || 0))
 const issue = Number(wanted.get('act')), skip = (issue >= 2 && issue <= 4) || !!after
 const previewIntro = wanted.has('intro')
 // Until somebody starts or carries on, this is a stand-in with no story. Drills borrow it.
@@ -361,6 +363,7 @@ function orderAboard(id: string) {
   }
   if (cmd === 't-shut') {
     if (place.who !== undefined) place.who = undefined
+    else if (t.founding) place = ashore()
     else place = place.launch || (place.muster && sideJob(place.muster.job) && place.muster.job !== courier)
       ? { ...ashore(), tab: 'map', item: t.at, job: place.launch ?? place.muster!.job } : base()
   }
@@ -1112,7 +1115,11 @@ function redraw() {
       const { leg, care } = g.tale.founding
       if (leg !== undefined) {
         const scene = nextFoundingScene(leg, care, t.heard, t.at)
-        if (scene) return playComic(scene.beats, () => finishScene(scene.key), leg === 1 ? 'Prepare to launch' : leg === 2 ? 'Open galactic map' : 'Continue')
+        if (scene) return playComic(scene.beats, () => {
+          if (scene.joins) welcome(g)
+          if (scene.key === 'founders-2') place = { ...ashore(), tab: 'map' }
+          finishScene(scene.key)
+        }, scene.key === 'founders-1' ? 'Prepare to launch' : scene.key === 'founders-2' ? 'Open the map' : 'Continue')
       } else {
         if (!failed && job === 1 && !t.heard.includes('yard-launch'))
           return playComic(yardLaunch, () => finishScene('yard-launch'), 'Review Running on Fumes')
@@ -3101,13 +3108,30 @@ function command(id: string) {
     if (stage === 'intro' || stage === 'prologue') return
   }
   if (g.tale && !stage && !battle && !tactical) {
-    if (g.tale.founding && !shared.includes(cmd)) {
-      if (['t-open', 't-job', 't-lock', 't-shut'].includes(cmd)) return void orderAboard(id)
-      const from = g.tale.at
+    if (g.tale.founding && !shared.includes(cmd) && cmd !== 'origins') {
+      if (['t-open', 't-job', 't-lock', 't-mate', 't-shut', 't-tab', 't-fold', 't-part', 't-learn', 't-hand', 't-unhand', 't-way'].includes(cmd)) return void orderAboard(id)
+      // What a job's about, before you take it.
+      if (cmd === 't-ready') {
+        place = { ...ashore(), launch: arg }
+        render()
+        return
+      }
+      // The raider cuts the first trip short.
       const intercept = cmd === 'found' && i === 1 && g.tale.founding.leg === 2
+      let way = intercept ? ['virilon', 'emberley'] : undefined
       if (cmd === 'fit') {
-        dockOrder(g, arg)
-        if (arg.startsWith('fly-')) place = ashore()
+        if (arg.startsWith('fly-')) {
+          way = flyLocal(g, Number(arg.slice(4)))
+          if (way) place = { ...ashore(), tab: 'map' }
+        } else if (arg === 'answer') {
+          audio.play('radio', { gain: 0.3, rate: 0.9 })
+          return playComic(foundingScenes[6], () => {
+            dockOrder(g, arg)
+            readComic(g.tale!, 'founders-6')
+            save()
+            render()
+          })
+        } else dockOrder(g, arg)
       }
       else if (cmd === 'found') {
         const job = launchFounding(g, i)
@@ -3122,12 +3146,17 @@ function command(id: string) {
       } else return
       save()
       const chart = ui.querySelector<SVGSVGElement>('.localSky')
-      if (chart && (intercept || from !== g.tale.at) && !prefs.still && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (chart && way && !prefs.still && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         audio.play('transit', { gain: 0.36, rate: 0.85 })
-        finishJump = flyOnChart(chart, from, intercept ? 'emberley' : g.tale.at, intercept, () => {
-          finishJump = undefined
-          render()
-        })
+        // One lane after another.
+        const lane = (i: number) => {
+          finishJump = flyOnChart(chart, way![i], way![i + 1], intercept, () => {
+            finishJump = undefined
+            if (i + 2 < way!.length && !document.hidden) lane(i + 1)
+            else render()
+          })
+        }
+        lane(0)
         return
       }
       render()
@@ -3746,6 +3775,9 @@ if (trial in early) {
     }
     sizing = battle = fight(g, trial)
   }
+} else if (jobsDone > 0) {
+  g = partWay(jobsDone)
+  stage = ''
 } else if (skip) {
   // ?act=2 starts at Mission 4, ?act=3 at Mission 7 and ?act=4 at Mission 10, with an ordinary crew, and leaves your saves alone too.
   g = newTale(Math.floor(Math.random() * 4294967296), 'Captain')

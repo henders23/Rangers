@@ -65,6 +65,16 @@ function talk(g: Campaign, gone: number[], hurt: number[], fresh: number[], seat
     return can[(t.mission * 3 + t.done.length + g.day) % can.length]
   }
   const old = seated.filter((id) => !isRecruit(id))
+  // Before Mission 1 there aren't many of them, and it's a big table.
+  if (t.founding && t.founding.stage < 6 && !hurt.length) {
+    const said = pick([
+      [[Sira, 'Is there anything to eat?'], [Hask, 'There is a tin.']],
+      [[Teller, 'Who does the cooking?'], [Hask, 'There is a tin.']],
+      [[Grist, 'I have counted everybody. It did not take long.'], [Teller, 'Give it time.']],
+      [[Dutch, 'Every bunk on this ship’s too short.'], [Hask, 'I did measure.']],
+    ])
+    return said ?? (seated.includes(Hask) ? [[Hask, 'It is a large table for one.']] : [])
+  }
   if (gone.length) {
     const who = gone.map(name).join(' and '), d = name(gone.at(-1)!), n = fresh.at(-1)
     if (n !== undefined && old.length) return [[n, 'Is anybody sitting there?'], [old[0], `${d} was.`]]

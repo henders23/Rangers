@@ -24,21 +24,10 @@ export const beats: Record<string, Beat[]> = {
   'founding-1': [
     ['t4', 4, 'Keep the engines clear. I can get us to the pumps.'],
   ],
-  'founding-10': [
-    ['r1', 1, 'I asked the foreman about Grist. He only remembers prices.'],
-    ['got', 0, 'Munoz, we have your regulator. Keep the cutters off us.'],
-  ],
-  'founding-11': [
-    ['t5', 'Munoz, on the radio', 'Try the flak. I spent all night getting that feed straight.'],
-    ['half', 4, 'The tanker’s making a run for the mast. Keep them busy.'],
-  ],
   'founding-12': [
     ['t5', 2, 'That tender has six beds and no armour. Stay close.'],
+    ['t12', 'Munoz, on the pipe', 'Try the flak. I spent all night getting that feed straight.'],
     ['ward', 4, 'Bring us alongside. We can take the next one.'],
-  ],
-  'founding-14': [
-    ['t4', 4, 'She’s lit the old ore chute. I can get us through there.'],
-    ['near', 0, 'Dutch, get the hatch open. We’re picking somebody up.'],
   ],
   'founding-8': [
     ['r1', 'Dock radio', 'Krell. The power board’s in the stores. It runs the lights, and the cell. I never said that.'],

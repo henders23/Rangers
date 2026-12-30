@@ -46,7 +46,8 @@ export type Pods = '' | 'covered' | 'pushed'
 export type Heart = '' | 'ship' | 'line'
 export type News = { job: string; won: boolean; pay: number; wages: number; prisoners: number; hull: number; hurt: number[] }
 export type Founding = {
-  leg?: number // Absent on original seven-job saves.
+  // Absent on the oldest saves. The numbers are from when there were thirteen jobs, so 1, 8 and 11 are skipped.
+  leg?: number
   stage: number
   scrap: number
   care: '' | 'patients' | 'cargo'
@@ -138,8 +139,8 @@ export function boarders(t: Progress) {
 export function company(t: Tale) {
   const stage = t.founding?.stage ?? 6
   const ids = new Set(signed(t))
-  if (stage >= 1 && t.founding?.leg !== 1) ids.add(Sira)
-  if (stage >= 5 && t.founding?.leg !== 11) ids.add(Juno)
+  if (stage >= 1) ids.add(Sira)
+  if (stage >= 5) ids.add(Juno)
   if (t.box || t.mission > 1) ids.add(5)
   if (t.pact === 'lent') ids.add(Grist)
   return [...ids].sort((a, b) => a - b)
@@ -246,6 +247,8 @@ const count = (v: unknown) => Number.isSafeInteger(v) && (v as number) >= 0
 export function upgradeTale(t: Tale) {
   if (!t || typeof t !== 'object') return
   if (t.mission === undefined) Object.assign(t, { mission: 1, choice: '' })
+  // Nor does one that was on a job that's gone since. It picks up at the next one.
+  if ([1, 8, 11].includes(t.founding?.leg ?? 0)) t.founding!.leg!++
   // Nor does one from Act 1 know there was anything left to decide.
   t.truth ??= ''
   t.ledger ??= ''

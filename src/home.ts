@@ -26,7 +26,7 @@ import { shelfPage } from './shelf.ts'
 import { grudge, partners, repairNote } from './shipMemory.ts'
 import { signatures } from './signature.ts'
 import { drawn, gauge, passage, starmap, worlds } from './starmap.ts'
-import { atRisk, available, berthCost, boarders, boons, company, complementOf, decks, expiring, jobById, jobs, owner, payFor, plans, sideJob, stirs, top } from './tale.ts'
+import { atRisk, available, berthCost, boarders, boons, company, complementOf, decks, hasEngineer, expiring, jobById, jobs, owner, payFor, plans, sideJob, stirs, top } from './tale.ts'
 import { isHurt, messRoom } from './table.ts'
 import { choices, injuries, learnt, steps, talentInfo, wayAt } from './training.ts'
 import { goal, jobPlace, lost, mendPrice, partPrice, port, priceOf, stock, tank, workAt, type Flight } from './voyage.ts'
@@ -117,7 +117,11 @@ export function chats(g: Campaign): Chat[] {
 }
 // Everybody with a skill waiting, out of the ones asked about.
 const pickers = (g: Campaign, ids: number[]) => ids.filter((id) => (id >= crewOnShip ? ready(handsOf(g)[id - crewOnShip]) : crewReady(g, id)))
-const officers = (g: Campaign) => handsOf(g).map((_, i) => crewOnShip + i)
+// Before Mission 1 they sign on one at a time.
+const officers = (g: Campaign) => handsOf(g).map((_, i) => crewOnShip + i).filter((id) => {
+  const { face } = hands[id - crewOnShip]
+  return typeof face === 'number' ? company(g.tale!).includes(face) : hasEngineer(g.tale!)
+})
 export const isAboard = (g: Campaign, id: number) => boarders(g.tale!).includes(id) || officers(g).includes(id)
 // What sailing now would cost you, in plain words.
 export function leaving(g: Campaign) {
@@ -152,7 +156,17 @@ export function dilemma(g: Campaign, art: Art, { title, picture, text = '', plea
 
 export type Outcome = { title: string; picture: string; text: string; lines: Line[]; sums: string; buttons: string; hire?: number }
 
-export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome) {
+// The days before Mission 1 are the same three places, with less in them. founding.ts says what.
+export type Early = {
+  // What's next, and what the map tab says about it.
+  next: string
+  note: string
+  parts: Partial<Record<Part, { note: string; body: string }>>
+  map: { chart: string; panel: string }
+  log: string
+}
+
+export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome, early?: Early) {
   const t = g.tale!, w = t.watch, home = t.step === 'home', chapter = chapters[t.mission]
   const image = (name: string, cls = '') => `<img class="${cls}" src="${art(name)}" alt="${sceneAlt(name)}">`
   const pictureOf = (id: number | string) => (typeof id !== 'number' ? drawnFace(id) : id >= crewOnShip ? pictureOfHand(id) : portrait(id)) ?? ''
@@ -167,7 +181,7 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome) {
     const list: [string, string, string, boolean][] = [
       ['crew', 'Crew', captive ? profiles[w!.prisoner].name + ' is captive' : talks.length ? talks.length + ' to talk to' : complementOf(t) + ' aboard', captive || talks.some((c) => c.urgent)],
       ['ship', 'Ship', low ? `Fuel ${t.fuel} of ${tank}` : `Hull ${g.hull} of ${maxHull(g)}`, low || hit],
-      ['map', 'Map', work ? work + (work > 1 ? ' side jobs' : ' side job') : 'At ' + worlds[t.at].name.replace(/^The /, 'the '), false]]
+      ['map', 'Map', early ? early.note : work ? work + (work > 1 ? ' side jobs' : ' side job') : 'At ' + worlds[t.at].name.replace(/^The /, 'the '), false]]
     return `<div class="o-tabs" role="navigation" aria-label="Aboard">${list.map(([id, name, note, bad]) => press('t-tab:' + id, `<b>${name}</b><span>${note}</span>`, (here && on === id ? 'on' : '') + (bad ? ' bad' : ''), false, here && on === id ? ' aria-current="page"' : '')).join('')}</div>`
   }
   const purse = () => `<header class="o-purse"><b>${cr(g.credits)}</b><span>Day ${g.day}</span>${press('settings', 'Menu', 'o-ghost')}</header>`
@@ -202,6 +216,7 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome) {
   }
   // The next mission. It's in the same place whether you're with the crew or looking at the ship.
   function ahead() {
+    if (early) return early.next
     const n = home ? asked(t) : t.mission, b = briefs[n], bound = goal(t), far = home && bound !== t.at
     return t.step === 'breach' || !b ? '' : `<section class="o-next">${image('world-' + bound)}<div><h2>${chapters[n].title}</h2><p>${b.job}. <span>${b.where}.</span></p><div class="o-go">${press(!home ? 't-tab:' : far ? 't-world:' + bound : 't-sail', far ? 'Set course' : 'Get ready', 'o-do')}<b>${b.pays === 'Nothing' ? 'No pay' : b.pays}</b></div></div></section>`
   }
@@ -250,7 +265,7 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome) {
       (recap ? `<section class="o-recap"><b>Previously on Kestrel 9</b>${recap}</section>` : '') +
       (talks.length ? `<section class="o-row o-talks"><h2>Chat to crew</h2>${talks.map((c) => press(c.act, `${c.picture ? `<img class="o-face wide" src="${art(c.picture)}" alt="">` : face(c.face!)}<b>${c.title.replace(/ wants a word$/, '')}</b>${c.urgent ? '<i>!</i>' : ''}`, 'o-card o-chat')).join('')}</section>` : '') +
       (wanted ? `<section class="o-row">${press('t-tab:hire', `<b>Soldiers for hire</b><span>${wanted}</span><i aria-hidden="true">›</i>`)}</section>` : '') +
-      row('t-open:log', 'Log', '', at.open === 'log', log())
+      row('t-open:log', 'Log', '', at.open === 'log', early ? early.log : log())
   }
 
   // One of the crew: what they can learn, what they're wearing, and everything else about them folded away.
@@ -272,7 +287,7 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome) {
       const m = g.roster.members[id]
       if (learnt(m.rank, m.xp) > m.path.length) choice = ask('Pick one skill', choices(m.path, m.path.length).map((key, n) => pick(`t-learn:${id}-${n}`, talentInfo(id, key))).join(''))
       else if (unset(m)) choice = ask(`Pick how ${profiles[id].name} works`, ways[id].map((way, n) => pick(`t-way:${id}-${n + 1}`, way)).join(''))
-      body = fold('t-fold:kit', 'Kit', at.fold === 'kit', gear(id)) + fold('t-fold:nums', 'Numbers', at.fold === 'nums', numbers(id)) + (w ? fold('t-fold:pals', 'Trusts', at.fold === 'pals', friends(id)) : '') + fold('t-fold:file', 'Their story', at.fold === 'file', story(id))
+      body = fold('t-fold:kit', 'Kit', at.fold === 'kit', gear(id)) + fold('t-fold:nums', 'Numbers', at.fold === 'nums', numbers(id)) + (w && !early ? fold('t-fold:pals', 'Trusts', at.fold === 'pals', friends(id)) : '') + fold('t-fold:file', 'Their story', at.fold === 'file', story(id))
     }
     const others = busy ? pickers(g, team()).filter((i) => i !== id) : []
     const where = onShip ? hands[post].job : profiles[id].role, state = onShip ? '' : id === w?.prisoner ? 'Captured' : recovery(g, id) ? 'Hurt. Back after one job' : ''
@@ -287,13 +302,14 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome) {
     return { Health: d.hp + (boon.health ?? 0), Move: d.speed + 1 + (boon.move ?? 0), Range: d.range + (boon.range ?? 0), Damage: d.power, Aim: d.accuracy + (boon.aim ?? 0) }
   }
   function gear(id: number) {
-    const m = g.roster.members[id], sale = home ? stock(t) : [], now = sheet(id)
+    const m = g.roster.members[id], sale = home || early ? stock(t) : [], now = sheet(id)
     const seller = (n: number) => drawn(t).filter((p) => p !== t.at && port(t, p)?.items?.includes(n)).sort((a, b) => priceOf(t, n, a) - priceOf(t, n, b))[0]
     const shelf = [...equipment.weapon, ...equipment.gear].filter((n) => n && (m.owned.includes(n) || sale.includes(n))).map((n) => {
       const slot = equipment.gear.includes(n) ? 'gear' : 'weapon', on = m[slot] === n, has = m.owned.includes(n), then = slot === 'gear' ? sheet(id, n) : sheet(id, m.gear, n)
       const changes = on ? plain(kit[n].description) + '. ' + `<em>“${quip(id, n)}”</em>` : (Object.keys(now) as (keyof typeof now)[]).filter((k) => now[k] !== then[k]).map((k) => `${k} ${now[k]} → ${then[k]}`).join(', ') || plain(kit[n].description)
       return ware(image('item-' + n), kit[n].name, changes, press(slot + ':' + (on ? 0 : n), on ? 'Fitted' : has ? 'Fit' : cr(priceOf(t, n)), 'o-buy' + (on ? ' on' : ''), !on && !has && priceOf(t, n) > g.credits, on ? ` title="Take it off" aria-label="${kit[n].name}, fitted. Take it off"` : ''))
     }).join('')
+    if (early) return shelf || '<p class="o-hint">Nothing to fit yet.</p>'
     const guns = sale.includes(2) ? '' : seller(2), suits = sale.includes(1) ? '' : seller(1)
     const elsewhere = [guns && `Weapon attachments: ${worlds[guns].name}.`, suits && `Suits: ${worlds[suits].name}.`].filter(Boolean).join(' ')
     return shelf + (elsewhere ? `<p class="o-hint">${sale.length ? '' : 'Nothing for sale here. '}${elsewhere}</p>` : '')
@@ -347,11 +363,12 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome) {
     const m = w ?? undefined, need = maxHull(g) - g.hull, parts = home && !!port(t)?.parts
     const part: Part = at.part ?? (home && t.fuel < 5 && !need ? 'fuel' : 'hull')
     const added = (n: number) => (n ? n + ' fitted' : 'Nothing added'), level = (k: Upgrade) => Math.min(g.level[k], top), has = (i: number) => Number(!!m?.upgrades.includes(i))
-    const spots: [Part, string, string][] = [
+    const spots = ([
       ['hull', 'Hull', `${g.hull} of ${maxHull(g)}`], ['guns', 'Guns', added(level('guns') + has(0) + Number(m?.rig === siege || m?.rig === breaker))], ['shields', 'Shields', added(level('shield'))],
-      ['power', 'Power', rigs[m?.rig ?? 0][0]], ['fuel', 'Fuel', `${t.fuel} of ${tank}`], ['decks', 'Decks', added(has(1) + has(3))]]
+      ['power', 'Power', rigs[m?.rig ?? 0][0]], ['fuel', 'Fuel', `${t.fuel} of ${tank}`], ['decks', 'Decks', added(has(1) + has(3))]] as [Part, string, string][])
+      .flatMap(([id, name, note]): [Part, string, string][] => !early ? [[id, name, note]] : early.parts[id] ? [[id, name, early.parts[id].note]] : [])
     const look = part === 'decks' && at.fold === 'look', room = look ? rooms.find(([id]) => at.sub === 'room-' + id) : undefined
-    const stage = room ? inside(room) : tabs() + drawShip(g, art, { part, was: at.was ?? 'hull', labels: spots.map(([id, name, note]) => press('t-part:' + id, `<b>${name}</b><span>${note}</span>`, `label s-${id}${part === id ? ' on' : (id === 'hull' && need) || (id === 'fuel' && home && t.fuel < 5) ? ' bad' : ''}`, false, ` aria-pressed="${part === id}"`)).join('') +
+    const stage = room ? inside(room) : tabs() + drawShip(g, art, { part, was: at.was ?? 'hull', parts: spots.map(([id]) => id), labels: spots.map(([id, name, note]) => press('t-part:' + id, `<b>${name}</b><span>${note}</span>`, `label s-${id}${part === id ? ' on' : (id === 'hull' && need) || (id === 'fuel' && home && t.fuel < 5) ? ' bad' : ''}`, false, ` aria-pressed="${part === id}"`)).join('') +
       (part === 'decks' && m ? doorways(rooms) : '') })
     const fitting = (k: Upgrade, name: string, does: string) => {
       const full = g.level[k] >= top, price = partPrice(g, k)
@@ -375,7 +392,7 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome) {
       decks: () => (room ? press('t-part:decks', 'Back to the ship', 'o-dark') : '') + (m ? extra(1) + extra(3) + m.boats.map((i) => `<p><b>${boats[i][0]}.</b> ${boats[i][1]}</p>`).join('') +
         fold('t-fold:look', 'Look round the ship', look, `<div class="o-rooms">${rooms.map(([id, name]) => press('t-sub:room-' + id, name, 'o-line' + (room?.[0] === id ? ' on' : ''), false, ` aria-pressed="${room?.[0] === id}"`)).join('')}</div>${room ? around(room[0]) : ''}`) : ''),
     }
-    return shell('ship', stage, purse() + ahead() + `<div class="o-title pad"><h2>${spots.find(([id]) => id === part)![1]}</h2></div>` + `<div class="o-body">${body[part]()}</div>`)
+    return shell('ship', stage, purse() + ahead() + `<div class="o-title pad"><h2>${spots.find(([id]) => id === part)![1]}</h2></div>` + `<div class="o-body">${early ? early.parts[part]?.body ?? '' : body[part]()}</div>`)
   }
   // One of her rooms. Whoever's in there says something, and the panel has what's worth looking at.
   function inside([id, name, picture]: (typeof rooms)[number]) {
@@ -396,6 +413,7 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome) {
 
   // The chart, with the places worth going to down the side.
   function map() {
+    if (early) return shell('charted early', tabs() + early.map.chart, purse() + early.map.panel)
     const tools = { btn: (act: string, label: string, cls = '', off = false) => press(act, label, cls === 'go' ? 'o-do' : cls === 'plain' && act.startsWith('t-fly') ? 'o-line' : cls, off), image }
     const known = drawn(t), bound = goal(t), here = known.includes(at.item) ? at.item : ''
     const work = known.filter((id) => workAt(g, id).length), shops = known.filter((id) => port(t, id))
@@ -476,6 +494,6 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome) {
   if (at.tab === 'hire') return hiringPage(g, art, tabs())
   if (at.talk && home && scene(at.talk, t)) return talking()
   if (at.desk === 'leave') return goodbye()
-  if (t.step === 'table' && at.desk !== 'desk' && at.desk !== 'recap') return council()
+  if (!early && t.step === 'table' && at.desk !== 'desk' && at.desk !== 'recap') return council()
   return shell('', ground() + strip(), panel())
 }
