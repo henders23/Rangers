@@ -251,7 +251,7 @@ Give this to somebody who hasn't played.
 ## New jobs and maps
 
 1. `/?fight=tale-prow`: hold the door. Was it clear where to stand, and what stops the work?
-2. `/?fight=tale-carrier`: collect all three volumes. Did you split up?
+2. `/?fight=tale-carrier`: collect both volumes, then the third once the doors open. Did you split up? Did a container ever surprise you?
 3. `/?fight=tale-hall`: take the drummer alive. Did you know you had to cuff them?
 4. Open `tale-ring`, `tale-lift`, `tale-ash`, `tale-stock` and `tale-stand` the same way. Did each feel like a different place? Could you always tell where the stairs and the drops were?
 5. On Coyote, play the hall, the carrier and the shift. Say if any felt unfair rather than hard.
