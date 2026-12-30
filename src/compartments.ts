@@ -4,14 +4,15 @@ import { recovery, profiles } from './roster.ts'
 import { goal, courses, cost } from './voyage.ts'
 import { worlds } from './starmap.ts'
 import { ink, rigs } from './watch.ts'
+import { hasEngineer } from './tale.ts'
 import { whereabouts, word } from './below.ts'
 import { receiver } from './hollis.ts'
 import { details } from './houseRules.ts'
 
-// The rooms you can look round, on the ship page under Decks. The mess is the only one with a number out of order.
+// The rooms you can look round, from the ship page. The mess is the crew page. The posts are in src/posts.ts.
 export const mess = 4
 export const rooms: [id: number, name: string, picture: string][] = [
-  [0, 'Bridge', 'room-bridge'], [1, 'Engineering', 'room-engine'], [2, 'Sickbay', 'room-ward'], [3, 'Cargo', 'room-hold'],
+  [0, 'Bridge', 'room-bridge'], [1, 'Engineering', 'room-engine'], [2, 'Sickbay', 'room-ward'], [3, 'Cargo bay', 'room-hold'],
   [mess, 'Mess', 'mess'], [5, 'Signals', 'room-radio'], [6, 'Brig', 'room-brig'], [8, 'Captain’s cabin', 'room-cabin'], [9, 'Observation', 'room-glass'],
 ]
 
@@ -119,20 +120,23 @@ export function fittings(g: Campaign, room: number): Detail[] {
 
 export function onDuty(g: Campaign, room: number) {
   const t = g.tale!, m = t.watch!, at = whereabouts(g)
-  const available = (id: number) => ['bunks','mess'].includes(at[id]) && !recovery(g, id)
+  // Anybody round the table in the mess can't be in here as well.
+  const available = (id: number) => ['bunks','post'].includes(at[id]) && !recovery(g, id)
   const voice = (id: number, line: string) => ({ id, name: profiles[id].name, line })
   switch (room) {
     case 0: if (available(4)) return voice(4, g.hull < maxHull(g) / 2 ? 'If you lean on that wall, lean inwards.' :
       t.fuel <= 3 ? 'We’re down to fumes. Pick a port before you pick a fight.' : 'The green line is our course. The other one’s where the chart thinks we ought to be.')
       break
-    case 1: return { id: 'Munoz', name: 'Munoz', line: m.patches?.length ? 'If the new plate starts singing, give it a thump in the middle.' : 'You can have more power. Pick something to switch off.' }
+    case 1: if (hasEngineer(t)) return { id: 'Munoz', name: 'Munoz', line: m.patches?.length ? 'If the new plate starts singing, give it a thump in the middle.' : 'You can have more power. Pick something to switch off.' }
+      break
     case 2: {
       const patient = patients(g)[0]
       if (patient !== undefined) return voice(patient, word(g, patient)[0]?.[1] ?? 'Leave the door open a bit.')
       if (available(2)) return voice(2, 'The kettle’s on. Stay as long as you like.')
       break
     }
-    case 3: if (available(3)) return voice(3, m.rescued ? 'I counted the passengers. Then I counted the cups. We need more cups.' : 'I have left an aisle wide enough for a stretcher.')
+    case 3: if (at[5] === 'post') return voice(5, 'The airlock is locked. I asked it twice.')
+      if (available(3)) return voice(3, m.rescued ? 'I counted the passengers. Then I counted the cups. We need more cups.' : 'I have left an aisle wide enough for a stretcher.')
       break
     case 5: if (available(9)) return voice(9, t.heard.includes('wake.end') ? 'Patrol Six has filed a report. No contact. I like Ellis.' : funeral(g)?.picture === 'room-radio' ? 'Someone’s been asking for a dead man. I put them through.' : 'I’ll leave that channel open a little longer.')
       break
@@ -165,7 +169,7 @@ export function conversationAt(g: Campaign, room: number, id: number | string) {
     }
     case 1: return ['How long will she hold?', g.hull < maxHull(g) * .6 ? 'How long did it take you to walk down here?' : 'Longer than you or me, if you let me finish.']
     case 2: return id === 2 && !recovery(g, 2) ? ['How are you, Teller?', 'I thought you were going to ask about the patients. Give me a minute.'] : undefined
-    case 3: return ['Still keeping that book?', m.rescued ? 'Yes. I leave a space beside each name for where they want to go.' : 'Yes. I have started putting birthdays in it.']
+    case 3: return id === 5 ? ['Do you want a chair?', 'Chairs have poor cover.'] : ['Still keeping that book?', m.rescued ? 'Yes. I leave a space beside each name for where they want to go.' : 'Yes. I have started putting birthdays in it.']
     case 5: return ['Anything else out there?', t.heard.includes('dock.reply') ? 'One of the families rings on Sundays. They only want to know how we are.' : 'Somebody’s teaching a little boy the shipping forecast. He’s very good at fog.']
     case 6: return ['You could have left us at the next port.', 'I know. I went halfway down the ramp three times.']
     case 9: return ['Mind if I sit here?', id === 1 ? 'You always ask. One day I shall say no, just to see what you do.' : id === 3 ? 'I have been keeping it warm. That is a side effect of the battery.' : id === 4 ? 'Only if you promise not to ask where we’re going.' : 'I was hoping you would.']

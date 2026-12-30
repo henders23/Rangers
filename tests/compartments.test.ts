@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import test from 'node:test'
-import { aboardAction, conversationAt, fittings, funeral, onDuty, rooms } from '../src/compartments.ts'
+import { aboardAction, conversationAt, fittings, funeral, mess, onDuty, rooms } from '../src/compartments.ts'
+import { whereabouts } from '../src/below.ts'
 import { details, messArt } from '../src/houseRules.ts'
 import { decodeCheckpoint } from '../src/save.ts'
 import { sceneAlt } from '../src/sceneArt.ts'
+import { posts } from '../src/posts.ts'
 import { shipbook } from '../src/shipbook.ts'
 import { waiting } from '../src/mess.ts'
 import { newTale } from '../src/tale.ts'
@@ -17,13 +19,13 @@ function home() {
 }
 
 test('every room is on the ship page, and looking round costs nothing', () => {
-  const g = home(), before = JSON.stringify(g), at = { tab: 'ship', part: 'decks', fold: 'look' } as const
-  const list = view(g, at)
+  const g = home(), before = JSON.stringify(g), list = view(g, { tab: 'ship', part: 'decks' })
   for (const [id, name, pic] of rooms) {
-    assert.ok(list.includes(`data-act="t-sub:room-${id}"`))
+    // The mess is where the boarding party is, so that way's the crew page.
+    assert.ok(list.includes(`data-act="${id === mess ? 't-tab:crew' : 't-room:' + id}"`))
     assert.ok(existsSync(new URL('../public/comic/' + pic + '.webp', import.meta.url)) && sceneAlt(pic))
-    const page = view(g, { ...at, sub: 'room-' + id })
-    assert.ok(page.includes(`src="${pic}"`), name)
+    const page = id === mess ? view(g, { open: 'look' }) : view(g, { tab: 'ship', room: id, fold: 'look' })
+    assert.ok(page.includes(`src="${id === mess ? messArt(g) : pic}"`), name)
     assert.equal(fittings(g, id).length, 3)
     for (const [label, line] of fittings(g, id)) assert.ok(page.includes(`<b>${label}.</b> ${line}`), label)
     assert.doesNotMatch(page, /undefined|NaN/)
@@ -40,6 +42,7 @@ test('nothing on the ship links to a page that’s gone', () => {
   const pages = (['chat', 'jobs', 'log'] as const).map((open) => view(g, { open }))
   for (const sub of ['story', 'chose', 'done', 'kept', 'people']) pages.push(view(g, { open: 'log', sub }))
   for (let who = 0; who < 15; who++) for (const fold of ['file', 'pals']) pages.push(view(g, { who: pageOf(who), fold }))
+  for (const { room } of posts(g)) pages.push(view(g, { tab: 'ship', room }))
   m.prisoner = 1
   pages.push(view(g), shipbook(g, 'captive', String))
   const links = new Set([...pages.join('').matchAll(/data-act="sb:([^"]+)"/g)].map((x) => x[1]))
@@ -89,7 +92,9 @@ test('visits follow the patient, exclude prisoners and cannot be repeated during
   assert.equal(aboardAction(g, 'visit-10'), false)
   g.day += 2
   assert.equal(aboardAction(g, 'visit-10'), false)
-  assert.equal(onDuty(g, 6)?.id, 10)
+  // He's back at the table, so he isn't in the brig as well.
+  assert.equal(whereabouts(g)[10], 'mess')
+  assert.equal(onDuty(g, 6), undefined)
 })
 
 test('a cutting and route advice reflect actual ship and route state', () => {
