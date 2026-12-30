@@ -5,6 +5,7 @@ import { grudge, validHistory, type Patch, type Pledge } from './shipMemory.ts'
 import { validMoonlet, type Moonlet } from './wagons.ts'
 import { validAnswered } from './silence.ts'
 import { validSix, type Six } from './air.ts'
+import { validSettled, type Settled } from './order.ts'
 import { validBerth, type Berth } from './berth.ts'
 import { isOut, validFinale, type Finale, type Stand } from './finale.ts'
 import type { PromiseKind } from './offwatch.ts'
@@ -69,6 +70,8 @@ export type Manifest = ReturnType<typeof manifest> & {
   berth?: Berth
   // How many of the six came off Level Four.
   six?: Six
+  // What became of Orrun, and of the piece of paper.
+  order?: Settled
   moonlet?: Moonlet
   // Whoever got an answer on the way to the middle of the Harvester.
   answered?: string[]
@@ -102,7 +105,7 @@ export function validManifest(m: Manifest) {
     validHails(m.hails) &&
     validHollis(m.hollis) &&
     validFinale(m.finale) &&
-    validBerth(m.berth) && validSix(m.six) &&
+    validBerth(m.berth) && validSix(m.six) && validSettled(m.order) &&
     validMoonlet(m.moonlet) && validAnswered(m.answered) &&
     validHands(m.hands) &&
     Array.isArray(m.bonds) &&

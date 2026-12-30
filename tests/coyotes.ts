@@ -8,6 +8,7 @@ import { timetable } from '../src/wagons.ts'
 import { loud, steady } from '../src/shout.ts'
 import { wander } from '../src/silence.ts'
 import { airless, shared, wayTo } from '../src/air.ts'
+import { Hask, answering, canSend, holder, orrun, takeIt, turnDown } from '../src/order.ts'
 import { canUsher, crowds, stopped, wayOut } from '../src/berth.ts'
 import { handovers } from '../src/finale.ts'
 import { begin } from '../src/wing.ts'
@@ -31,7 +32,7 @@ export function walk(t: Tactical, goal: number) {
   const far = new Map((clerkCells(t).includes(goal) ? clerkCells(t) : [goal]).map((p) => [p, 0]))
   for (const [p, d] of far)
     for (const q of [p - 1, p + 1, p - fieldWidth, p + fieldWidth])
-      if (q >= 0 && q < fieldCells.length && !far.has(q) && distance(p, q, t.field) === 1 && (!cover.has(q) || doorClosed(t, q)) && passable(t.field, p, q)) far.set(q, d + 1)
+      if (q >= 0 && q < fieldCells.length && !far.has(q) && distance(p, q, t.field) === 1 && (!cover.has(q) || doorClosed(t, q) && q !== t.order?.bolted) && passable(t.field, p, q)) far.set(q, d + 1)
   return far
 }
 // Where a job that isn't a parcel or a switch wants somebody to be.
@@ -82,6 +83,62 @@ export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork 
         else if (to !== undefined && (far.get(to) ?? 99) < (far.get(u.pos) ?? 99)) act(t, 'move', to, random)
         else u.ap = 0
         continue
+      }
+      // Hask strolls in and has a word. The rest wait by the wall, and he answers when they're all where they're going.
+      if (t.order && t.sneak) {
+        if (answering(t)) {
+          (stay ? takeIt : turnDown)(t)
+          continue
+        }
+        if (canSecure(t)) {
+          act(t, 'secure', 0, random)
+          continue
+        }
+        if (u.id === Hask || !free.some((x) => x.id === Hask) && !living(t, false).some((x) => x.id === Hask)) {
+          if (canSend(t, u)) {
+            act(t, 'deck', 0, random)
+            continue
+          }
+          const far = walk(t, orrun(t).pos), ways = paths(t, u), here = far.get(u.pos) ?? 99
+          const door = t.field!.doors.find((p) => canOpen(t, p) && (far.get(p) ?? 99) < here)
+          if (door !== undefined) {
+            act(t, 'open', door, random)
+            continue
+          }
+          const to = moves(t, u).filter((p) => (far.get(p) ?? 99) < here && ways.get(p)!.every((q) => !watched(t, q)) && !t.field!.steps.includes(p)).sort((a, b) => far.get(a)! - far.get(b)!)[0]
+          if (to === undefined) u.ap = 0
+          else act(t, 'move', to, random)
+          continue
+        }
+        // Everybody else gets as far as the back of the house, if they can do it without being seen.
+        const far = walk(t, 5 * fieldWidth + 8), ways = paths(t, u)
+        const to = moves(t, u).filter((p) => t.order!.sent.length > 1 && u.ap > 1 && (far.get(p) ?? 99) < (far.get(u.pos) ?? 99) && ways.get(p)!.every((q) => !watched(t, q))).sort((a, b) => far.get(a)! - far.get(b)!)[0]
+        if (to === undefined) u.ap = 0
+        else act(t, 'move', to, random)
+        continue
+      }
+      // He's running. Keep his head down if you can't put him down.
+      const him = t.order?.state === 'run' ? foes.find((v) => v.leader) : undefined
+      if (him && !him.suppressed && canSuppress(t, him) && free.length < 3) {
+        act(t, 'suppress', t.units.indexOf(him), random)
+        continue
+      }
+      if (him && chance(t, u, him) >= 35) {
+        act(t, 'shoot', t.units.indexOf(him), random)
+        continue
+      }
+      // Whoever's got the paper runs. If there's a fire, and it's near, somebody puts their hand in it.
+      if (t.order && canSecure(t)) {
+        act(t, 'secure', 0, random)
+        continue
+      }
+      if (holder(t) === u && t.order!.state === 'deal') {
+        const far = walk(t, t.exit), here = far.get(u.pos) ?? 99, to = moves(t, u).filter((p) => (far.get(p) ?? 99) < here).sort((a, b) => far.get(a)! - far.get(b)!)[0]
+        const door = t.field!.doors.find((p) => canOpen(t, p) && (far.get(p) ?? 99) < here)
+        if (door !== undefined || to !== undefined) {
+          act(t, door !== undefined ? 'open' : 'move', door ?? to, random)
+          continue
+        }
       }
       const leaving = kind === true && t.crossing && t.recorder < 0 && t.round < 18 && crowds(t).some((g) => (wayOut(t, g.pos)?.length ?? 99) > 10)
       if (kind === true && stopped(t)) {

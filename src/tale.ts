@@ -9,6 +9,7 @@ import { settleWagons } from './wagons.ts'
 import { callersFor, settleCalls } from './silence.ts'
 import { setAim } from './aims.ts'
 import { settleSix } from './air.ts'
+import { setOrder, settleOrder } from './order.ts'
 import { settleBerth } from './berth.ts'
 import { settleMarket } from './market.ts'
 import { settleLights } from './lights.ts'
@@ -24,7 +25,7 @@ import { board, courier, fileReport, lapse, pursuing } from './crane.ts'
 import { carried, closeQuarrel } from './quarrel.ts'
 import { favourite, habits } from './rival.ts'
 import { eligible, profiles, recovery, settleSquad } from './roster.ts'
-import { result as ended, strike, type Tactical } from './tactics.ts'
+import { result as ended, strike, updateSight, type Tactical } from './tactics.ts'
 import { deckPlan, type StoryPlan } from './operations.ts'
 import { fieldWidth } from './battlefield.ts'
 import { rouse, setWatch } from './sneak.ts'
@@ -679,7 +680,7 @@ export const edges: Record<string, Partial<Record<Mode, Edge>>> = {
 const settled = ['breach', 'hall', 'courier', 'prow']
 function turned(g: Campaign, id: string) {
   const plan = deckPlan({ plan: decks[id] })!
-  if (settled.includes(decks[id]) || plan.people || plan.wiring || plan.rails || plan.freight || plan.weak || plan.next || plan.pairs || plan.air) return 0
+  if (settled.includes(decks[id]) || plan.people || plan.wiring || plan.rails || plan.freight || plan.weak || plan.next || plan.pairs || plan.air || plan.order) return 0
   return ((g.tale!.watch?.seed ?? 0) + Object.keys(decks).indexOf(id) * 7) % 13 % 2
 }
 export function land(g: Campaign, id: string, going = party(g, id), way = 0): Tactical {
@@ -688,7 +689,11 @@ export function land(g: Campaign, id: string, going = party(g, id), way = 0): Ta
   const t = strike(crew, decks[id], way, turned(g, id))
   t.bleeds = true
   const quiet = deckPlan(t)!, mode = g.tale!.watch?.mode
-  if (quiet.beats) setWatch(t, quiet.beats, (quiet.later ?? []).slice(0, (quiet.drum ? 4 : quiet.pairs || quiet.air ? 2 : 3) + Number(going.length > 4) + (mode === 'Story' ? -1 : mode === 'Coyote' ? 1 : 0)), (quiet.drum ? 5 : 0) + (mode === 'Story' ? 6 : mode === 'Coyote' ? 9 : 8))
+  if (quiet.beats) setWatch(t, quiet.beats, (quiet.later ?? []).slice(0, (quiet.drum ? 4 : quiet.pairs || quiet.air ? 2 : quiet.order ? 4 : 3) + Number(going.length > 4) + (mode === 'Story' ? -1 : mode === 'Coyote' ? 1 : 0)), (quiet.drum ? 5 : 0) + (mode === 'Story' ? 6 : mode === 'Coyote' ? 9 : 8))
+  if (quiet.order) {
+    setOrder(t, quiet.order)
+    updateSight(t)
+  }
   for (const u of t.units) {
     u.mortal = !u.hostile && atRisk(g.tale!, u.id)
     const boon = !u.hostile && g.tale!.keepsakes.includes(u.id) && boons[u.id]
@@ -776,7 +781,7 @@ export function land(g: Campaign, id: string, going = party(g, id), way = 0): Ta
     }
   }
   // He's kept himself fit, and he's had time to.
-  if (id === 'tale-vow') for (const u of foes) if (u.leader) u.hp = u.max += 6
+  if (id === 'tale-vow') for (const u of foes) if (u.leader) u.hp = u.max += 10
   // Getting to Vance is the job. Nobody's carrying him out.
   if (id === 'tale-prow') t.extraction = false
   const watch = g.tale!.watch
@@ -940,6 +945,7 @@ export function comeHome(g: Campaign, id: string, won: boolean, from: { battle?:
   settleLights(g, from.tactical, won)
   settleBerth(g, from.tactical, won)
   settleSix(g, from.tactical, won)
+  settleOrder(g, from.tactical, won)
   settleMarket(g, from.tactical, won)
   settleDrum(g, from.tactical, won)
   settleWagons(g, from.tactical, won)
