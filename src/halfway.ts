@@ -17,9 +17,10 @@ import { atVow } from './order.ts'
 import { atBrig } from './brig.ts'
 import { atHeart } from './silence.ts'
 import { noise } from './particles.ts'
+import { adult, Crowd, dyeOf, folk } from './people.ts'
 import { tileX, tileZ } from './playback.ts'
 import { setPieces } from './operations.ts'
-import { beam, box, drum, lattice, tint, type Shape } from './shapes.ts'
+import { rolled as beam, box, drum, lattice, tint, worked, type Shape } from './shapes.ts'
 import { dirt } from './surfaces.ts'
 import type { Tactical } from './tactics.ts'
 
@@ -72,12 +73,6 @@ function stall(p: number, x: number, z: number, y: number, light: boolean) {
   for (const g of one) g.translate(x, y, z)
   return one
 }
-// Somebody a long way off, in a coat.
-const figure = (x: number, y: number, z: number, i: number): Shape[] => {
-  const h = 0.92 + 0.2 * noise(i * 7), coat = [0x8c5a3a, 0x4d6a72, 0xb79a5c, 0x6a4a5e, 0x5a6a4a, 0x7a3a30][i % 6]
-  return [box(x, y + h * 0.2, z, 0.2, h * 0.4, 0.13, dark), box(x, y + h * 0.57, z, 0.36, h * 0.4, 0.19, coat, [0, noise(i) * 3, 0]), tint(new T.IcosahedronGeometry(0.095, 1).translate(x, y + h * 0.89, z), [0xc99a78, 0x7a5238, 0xe0b894, 0x9a6a4c][i % 4]), tint(new T.IcosahedronGeometry(0.1, 0).translate(x, y + h * 0.95, z - 0.02), [0x2a1d16, 0x8a8a86, 0x5a3520][i % 3])]
-}
-
 export class Halfway extends T.Group {
   private lit = new T.MeshBasicMaterial({ vertexColors: true, fog: false })
   private seen: T.MeshStandardMaterial
@@ -108,7 +103,8 @@ float seam=smoothstep(.0,.06,fract(vSite.y*6.+.02))*smoothstep(1.,.95,fract(vSit
 diffuseColor.rgb*=(.55+.75*grain)*(.7+.6*fine)*mix(.72,1.,seam);
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.14,.09),smoothstep(.4,.95,worn)*.3);`)
     }
-    this.seen.customProgramCacheKey = () => 'stall'
+    this.seen.customProgramCacheKey = () => 'halfway'
+    worked(this.seen, '')
     const mesh = (parts: Shape[], material: T.Material, to: T.Object3D = this) => {
       if (!parts.length) return
       const m = new T.Mesh(mergeGeometries(parts)!, material)
@@ -182,7 +178,8 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.14,.09),smoothstep(.4,.95,worn)*.
     this.walls.push({ mesh: back, hidden: (at) => at.z < north + 2 })
 
     // ---- Round the edge of the fight: barrows, freight and everybody who hasn't gone home. ----
-    const edge: Shape[] = [], folk: Shape[] = []
+    const edge: Shape[] = [], crowd = new Crowd(true)
+    crowd.begin(light)
     const beside = (i: number): [number, number] => {
       const side = i % 5, k = noise(i * 3 + 7), d = 0.9 + 3.6 * noise(i + 31)
       return side < 2 ? [-w - d, -h + 2 * h * k] : side < 4 ? [w + d, -h + 2 * h * k] : [-w + 2 * w * k, h + d]
@@ -195,10 +192,12 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.14,.09),smoothstep(.4,.95,worn)*.
     }
     for (let i = 0; i < (light ? 24 : 70); i++) {
       const [x, z] = beside(i * 3 + 11)
-      folk.push(...figure(x, 0, z, i))
+      const look = folk[(i * 5 + (i >> 3)) % folk.length]
+      crowd.put(look, (['stand', 'walk', 'fold', 'talk', 'stride', 'stand'] as const)[i % 6], x, 0, z, noise(i) * 6.28, dyeOf(look, i), adult * (0.95 + 0.1 * noise(i * 7)))
     }
     mesh(edge, this.seen)
-    mesh(folk, this.seen, this.crowd)
+    crowd.end()
+    this.crowd.add(crowd)
     // Yellow line along the quay, and bollards.
     const quay: Shape[] = []
     for (let i = 0; i < 16; i++) quay.push(box(-w + 1 + i * 2, 0.012, -h - 0.55, 1.1, 0.02, 0.16, gold))

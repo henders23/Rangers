@@ -3,7 +3,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { fieldHeight, fieldWidth, heightAt } from './battlefield.ts'
 import type { Country } from './country.ts'
 import { noise } from './particles.ts'
-import { beam, box, drum, tint, type Shape } from './shapes.ts'
+import { across, down, far } from './faceShape.ts'
+import { rolled as beam, box, drum, tint, type Shape } from './shapes.ts'
 import { atHeart, shutCells, willSwap } from './silence.ts'
 import type { Tactical } from './tactics.ts'
 
@@ -19,24 +20,21 @@ export const inGlass = (t: Tactical, p: number) => atHeart(t) && noise(p * 5 + 2
 const glow = { transparent: true, depthWrite: false, fog: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor } as const
 const slabs = 950
 
-// Somebody pressing against it from the inside, with their mouth open. About a hundred triangles each.
+// Somebody pressing against it from the inside, with their mouth open. It's a real face, cut coarser for a small laptop.
 function face(light: boolean) {
-  const across = light ? 6 : 10, down = light ? 8 : 14, g = new T.PlaneGeometry(1, 1.5, across, down), at = g.attributes.position
-  const dent = (x: number, y: number, cx: number, cy: number, rx: number, ry: number) => Math.exp(-(((x - cx) / rx) ** 2) - ((y - cy) / ry) ** 2)
+  const wide = light ? 13 : 20, high = light ? 18 : 28, g = new T.PlaneGeometry(1, 1.5, wide, high), at = g.attributes.position, raw = atob(far)
+  const out = (i: number, j: number) => raw.charCodeAt(Math.max(0, Math.min(down - 1, j)) * across + Math.max(0, Math.min(across - 1, i))) / 255
+  const near = (x: number, y: number, r: number) => { let s = 0; for (const [a, b] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) s += out(Math.round((x + 0.5) * (across - 1) + a), Math.round((0.5 - y / 1.5) * (down - 1) + b)); return s / 5 }
+  const shades: number[] = [], c = new T.Color(), lip = new T.Color(slate), lit = new T.Color(0x9a6cdc)
+  // The same as the glass round the edge, brighter where they're pushing hardest, and nothing at all behind the eyes.
   for (let i = 0; i < at.count; i++) {
-    const x = at.getX(i), y = at.getY(i), r = Math.min(1, Math.hypot(x / 0.5, y / 0.75))
-    at.setZ(i, 0.34 * Math.sqrt(1 - r * r) + 0.16 * dent(x, y, 0, 0.02, 0.09, 0.2) - 0.17 * (dent(x, y, -0.19, 0.16, 0.12, 0.09) + dent(x, y, 0.19, 0.16, 0.12, 0.09)) - 0.22 * dent(x, y, 0, -0.38, 0.13, 0.13))
-    if (r >= 1) at.setXYZ(i, x * 0.5 / Math.max(0.5, Math.abs(x)) * 0.86, y * 0.92, 0)
+    const x = at.getX(i), y = at.getY(i), d = near(x, y, 0), hole = Math.max(0, near(x, y, 4) - near(x, y, 1)) * 17, edge = Math.min(1, 2.4 * (1 - Math.hypot(x / 0.5, y / 0.75)))
+    at.setZ(i, edge > 0 ? 0.62 * d * Math.min(1, edge * 1.6) : 0)
+    c.copy(lip).lerp(lit, Math.max(0, Math.min(1, edge * (0.25 + d)))).multiplyScalar(1 - 0.94 * Math.min(1, hole)).toArray(shades, i * 3)
   }
   g.computeVertexNormals()
-  const flat = g.toNonIndexed(), spot = flat.attributes.position, shades: number[] = [], c = new T.Color(), lip = new T.Color(slate), lit = new T.Color(0x8a5cd0)
-  // The same as the glass round the edge, brighter where they're pushing hardest, and nothing at all behind the eyes.
-  for (let i = 0; i < spot.count; i++) {
-    const x = spot.getX(i), y = spot.getY(i), k = Math.max(0, 1 - Math.hypot(x / 0.5, y / 0.75)), hole = Math.max(dent(x, y, -0.19, 0.16, 0.11, 0.08), dent(x, y, 0.19, 0.16, 0.11, 0.08), dent(x, y, 0, -0.38, 0.12, 0.12))
-    c.copy(lip).lerp(lit, Math.min(1, k * 1.7)).multiplyScalar(1 - 0.92 * hole).toArray(shades, i * 3)
-  }
-  flat.deleteAttribute('uv')
-  return flat.setAttribute('color', new T.Float32BufferAttribute(shades, 3))
+  g.deleteAttribute('uv')
+  return g.setAttribute('color', new T.Float32BufferAttribute(shades, 3)) as T.BufferGeometry
 }
 // A bay of wall: a sheet of glass in three pieces, and the rib it hangs off.
 function bay(t: Tactical, p: number, solid: Set<number>, glass: Shape[], ribs: Shape[], hot: Shape[]) {

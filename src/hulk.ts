@@ -23,7 +23,7 @@ import { atVow } from './order.ts'
 import { atHeart } from './silence.ts'
 import { noise } from './particles.ts'
 import { tileX, tileZ } from './playback.ts'
-import { beam, box, drum as round, lattice, tint, type Shape } from './shapes.ts'
+import { rolled as beam, box, drum as round, lattice, tint, worked, type Shape } from './shapes.ts'
 import { weathered } from './surfaces.ts'
 import type { Tactical } from './tactics.ts'
 
@@ -185,7 +185,7 @@ export class Hulk extends T.Group {
   private key = ''
   private was = 0
   private since = -1e9
-  readonly solid = weathered(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), 0.7)
+  readonly solid = worked(weathered(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), 0.7))
   private plates?: T.MeshLambertMaterial
 
   // When the lights last started coming up, on the page's own clock.

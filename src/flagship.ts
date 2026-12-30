@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { fieldHeight, fieldWidth } from './battlefield.ts'
 import type { Country } from './country.ts'
 import { noise } from './particles.ts'
-import { beam, box, drum, lattice, tint, type Shape } from './shapes.ts'
+import { rolled as beam, box, drum, lattice, tint, type Shape } from './shapes.ts'
 import { weathered } from './surfaces.ts'
 import type { Tactical } from './tactics.ts'
 

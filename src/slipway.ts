@@ -4,7 +4,7 @@ import { fieldHeight, fieldWidth, heightAt } from './battlefield.ts'
 import type { Country } from './country.ts'
 import { setPieces } from './operations.ts'
 import { noise } from './particles.ts'
-import { beam, box, drum, lattice, tint, type Shape } from './shapes.ts'
+import { rolled as beam, box, drum, lattice, tint, type Shape } from './shapes.ts'
 import type { Tactical } from './tactics.ts'
 
 // The launch slip of the Star-Forge. Three floors of staging either side of a Synth ship nobody's finished, a

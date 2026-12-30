@@ -614,6 +614,8 @@ export function figure(b: Parts, u: Unit, index: number, grounded = false, laden
   if (load) b.attach(load)
   return (p: Pose, phase: number, selected: number) => {
     base.position.set(p.x, p.y, p.z)
+    // Locked up isn't dead. There they are, waiting.
+    if (u.held) Object.assign(p, { alive: true, fall: 0, crouch: 0, stowed: true })
     base.scale.setScalar(p.alive ? 1 : 0)
     // Figures stand a little larger than life on the tactical board.
     body.scale.setScalar(selected === -1 ? bodyScale : boardScale)
@@ -629,8 +631,8 @@ export function figure(b: Parts, u: Unit, index: number, grounded = false, laden
     else stand.scale.set(0.7, 0.014, 0.611)
     const down = p.fall >= 1
     shadow?.scale.set(1.1, 1, 0.92).multiplyScalar(1 - 0.7 * Math.min(1, p.fall))
-    ring.scale.setScalar(filming || down ? 0 : u.watch ? 1 : 0.74)
-    marker.scale.setScalar(index === selected || (!filming && !down && u.leader && !u.suppressed) ? 0.86 : 0)
+    ring.scale.setScalar(filming || down || u.held ? 0 : u.watch ? 1 : 0.74)
+    marker.scale.setScalar(index === selected || (!filming && !down && !u.held && u.leader && !u.suppressed) ? 0.86 : 0)
     healing.scale.setScalar(0.83 * p.healing)
     healing.position.y = p.healing * 0.89
     const muzzle = animate(p, phase + index * 2.3)
