@@ -438,8 +438,8 @@ export function paths(t: Tactical, u: Unit, actions = 1) {
   // Step past a kneeling prisoner, but never stop on top of one.
   for (const v of t.units) if (v.yielded && v.hp) routes.delete(v.pos)
   for (const g of [...crowds(t), ...onFoot(t)]) if (g.pos !== u.pos) routes.delete(g.pos)
-  // Nobody stands on somebody who's down.
-  if (t.bleeds) for (const v of wounded(t)) if (v.pos !== u.pos) routes.delete(v.pos)
+  // Nobody treads on somebody who's down, unless they're lying on the only way out.
+  if (t.bleeds) for (const v of wounded(t)) if (v.pos !== u.pos && v.pos !== t.exit) routes.delete(v.pos)
   return routes
 }
 // With no weight on them they can push off from one side of a hole and land on the other. The drones hold on to things.
