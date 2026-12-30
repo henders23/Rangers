@@ -4,6 +4,7 @@ import { comeHome, fight, land, newTale } from '../src/tale.ts'
 import { act, chance, endTurn, updateSight, type Tactical } from '../src/tactics.ts'
 import { coda, dossier, fileReport, kitStopped, kitText, kitThreat, readyKit, visits, type How } from '../src/crane.ts'
 import { outfit } from '../src/crossings.ts'
+import { fieldWidth } from '../src/battlefield.ts'
 import { decodeCheckpoint } from '../src/save.ts'
 import { fieldOrders, shipbook } from '../src/shipbook.ts'
 
@@ -23,10 +24,11 @@ function meeting(how: How, mode: 'Story' | 'Captain' | 'Coyote' = 'Captain') {
   t.walls = t.cover = []
   Object.assign(t.field!, { steps: [], live: [], doors: [], tanks: [], crates: [] })
   t.field!.loft.clear()
-  t.rupture = undefined
+  t.field!.top = undefined
+  t.sneak = t.rupture = undefined
   for (const u of t.units) if (u.hostile && u !== e) Object.assign(u, { hp: 0, inbound: false, gone: true })
-  t.units.filter((u) => !u.hostile).forEach((u, i) => (u.pos = [5 * 16 + 4, 5 * 16 + 5, 9 * 16, 10 * 16][i]))
-  Object.assign(e, { inbound: false, hp: e.max, pos: 5 * 16 + 10, range: 0, speed: 0, alert: true })
+  t.units.filter((u) => !u.hostile).forEach((u, i) => (u.pos = [5 * fieldWidth + 4, 5 * fieldWidth + 5, 9 * fieldWidth, 10 * fieldWidth, 11 * fieldWidth, 12 * fieldWidth][i]))
+  Object.assign(e, { inbound: false, hp: e.max, pos: 5 * fieldWidth + 10, range: 0, speed: 0, alert: true })
   t.round = 4
   updateSight(t)
   readyKit(t)
@@ -111,7 +113,7 @@ test('her grenade lands on the tiles it said, for what it said, wherever you’v
     assert.equal(cells[0], named.pos, 'it’s for whoever threw the last one')
     assert.equal(damage, { Story: 1, Captain: 3, Coyote: 4 }[mode])
     stays.guard = true
-    named.pos += 32
+    named.pos += 2 * fieldWidth
     const hp = [stays, named, ...safe].map((u) => u.hp)
     quietly(t)
     assert.deepEqual([stays, named, ...safe].map((u) => u.hp), hp.map((n, i) => (i ? n : n - Math.ceil(damage / 2))))
@@ -133,7 +135,7 @@ test('pinning her or getting out of her throw stops it, and it says which', () =
   const answers: [How, RegExp, (m: ReturnType<typeof meeting>) => void][] = [
     ['shot', /pinned/, ({ e }) => { e.suppressed = true }],
     ['melee', /pinned/, ({ e }) => { e.suppressed = true }],
-    ['grenade', /lost her throw/, ({ t }) => { t.walls = [5 * 16 + 7] }],
+    ['grenade', /lost her throw/, ({ t }) => { t.walls = [5 * fieldWidth + 7] }],
   ]
   for (const [how, why, answer] of answers) {
     const m = meeting(how), hp = m.squad.map((u) => u.hp)

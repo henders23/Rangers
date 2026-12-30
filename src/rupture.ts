@@ -12,6 +12,8 @@ export type Weak = {
   tiles: [number, number][]
   // It starts by itself at the end of this round if nobody has touched the objective. Waiting isn't a way out.
   by: number
+  // What it does to anybody who's on it, where it's more than a fall.
+  heavy?: number
 }
 export type Rupture = {
   name: string
@@ -21,11 +23,12 @@ export type Rupture = {
   // The round it goes at the end of. Zero until something starts it.
   falls: number
   state: 'cracked' | 'failing' | 'held' | 'gone'
+  heavy?: number
 }
 
 export function crack(weak: Weak, flipped = false): Rupture {
   return {
-    name: weak.name, cause: weak.cause, by: weak.by, falls: 0, state: 'cracked',
+    name: weak.name, cause: weak.cause, by: weak.by, falls: 0, state: 'cracked', ...(weak.heavy && { heavy: weak.heavy }),
     cells: weak.tiles.map(([x, y]) => (flipped ? fieldHeight - 1 - y : y) * fieldWidth + x),
   }
 }
@@ -46,7 +49,7 @@ export function collapse(t: Tactical) {
   return {
     ...r,
     now: t.round >= r.falls,
-    damage: t.detail?.mode === 'Story' ? 2 : 4,
+    damage: r.heavy ?? (t.detail?.mode === 'Story' ? 2 : 4),
     // Everybody on it gets thrown clear. Only the ones who aren't braced are hurt.
     on, hurt: on.filter((u) => !u.guard),
   }
@@ -111,6 +114,8 @@ export function ruptureText(t: Tactical) {
   const threat = collapse(t)
   if (threat) {
     const crew = threat.on.filter((u) => !u.hostile).map((u) => u.name)
+    const caught = threat.heavy ? threat.on.filter((u) => u.hostile && !u.yielded && t.field!.sight.has(u.pos)).length : 0
+    if (caught) crew.push(caught + ' of theirs')
     return r.name + (r.name.endsWith('s') ? ' fall ' : ' falls ') + (threat.now ? 'at turn end' : 'end of next round') + ' · −' + threat.damage + ' HP on stripes · ' + (t.slip ? 'get off, or shore up for two rounds' : 'shore them up, brace or go round') +
       (crew.length ? ' · ' + crew.join(', ') : '')
   }

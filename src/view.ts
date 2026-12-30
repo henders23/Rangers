@@ -5,6 +5,7 @@ import { atMarket, halfway, ownSet } from './halfway.ts'
 import { atProw } from './frigate.ts'
 import { atHold, hold } from './hold.ts'
 import { atSlip, slipway } from './slipway.ts'
+import { atCity, ringcity } from './tower.ts'
 import { berth, bulk } from './hulk.ts'
 import { fieldHeight, fieldWidth, fitField, heightAt } from './battlefield.ts'
 import { Bloom, Finish } from './finish.ts'
@@ -378,11 +379,11 @@ export function rehearse(t: Tactical) {
 }
 // The slant of the gutter between two pictures, across for each unit up.
 const slant = 0.2
-const landOf = (t: Tactical) => atDock(t) ? sheds[outage(t)] : atWreck(t) || atProw(t) ? space : atMarket(t) ? halfway : atHold(t) ? hold : atSlip(t) ? slipway : t.terrain >= 0 || t.field?.site === 'outpost' ? countryOf(t) : undefined
+const landOf = (t: Tactical) => atDock(t) ? sheds[outage(t)] : atWreck(t) || atProw(t) ? space : atMarket(t) ? halfway : atHold(t) ? hold : atSlip(t) ? slipway : atCity(t) ? ringcity : t.terrain >= 0 || t.field?.site === 'outpost' ? countryOf(t) : undefined
 let standing: Country | undefined
 // Where the camera stands and what it looks at, from the start of a look at the ship to the end of it.
 type Move = [from: T.Vector3Tuple, to: T.Vector3Tuple, look: T.Vector3Tuple, then: T.Vector3Tuple, lens: number]
-const looks: Record<'arrive' | 'first' | 'both' | 'berth' | 'leaving' | 'wreck' | 'market' | 'hold' | 'doors' | 'prow' | 'out' | 'ridge' | 'dark' | 'slip' | 'launch', Move[]> = {
+const looks: Record<'arrive' | 'first' | 'both' | 'berth' | 'leaving' | 'wreck' | 'market' | 'hold' | 'doors' | 'prow' | 'out' | 'ridge' | 'dark' | 'slip' | 'launch' | 'city' | 'key' | 'stairs', Move[]> = {
   arrive: [[[-9.6, 1.15, 4.6], [-8.4, 1.75, 4.1], [1.5, 3.1, -9.5], [2.5, 3.5, -9.5], 46]],
   first: [[[-6.4, 1.1, -1.2], [-5.2, 1.35, -1.5], [-2.2, 3, -9.8], [-0.4, 3.3, -9.8], 56]],
   // Past her nose and down the dock, to the ship that's going without him. Then that ship going.
@@ -407,6 +408,12 @@ const looks: Record<'arrive' | 'first' | 'both' | 'berth' | 'leaving' | 'wreck' 
   slip: [[[-7.4, 1.3, 16.5], [-5.4, 2.6, 14.6], [0.5, 4.2, -8], [-1, 6.4, -16], 52], [[13.6, 4.4, -5.6], [12.4, 3.6, -5], [5.4, 2.4, -8], [5.4, 2.3, -8.2], 50]],
   // From the top, as she goes.
   launch: [[[-3.4, 6.6, -10], [-1.6, 5.4, -7.6], [0.6, -1, 1], [0, -4.5, 13], 60]],
+  // Up from the yard at the washing, the guns and the rest of the city, and then the stairs from underneath.
+  city: [[[2.5, 1.7, 13.5], [1.5, 2.9, 11.5], [0, 8, -14], [0, 13, -24], 56], [[-5.6, 1.6, 4.4], [-6.6, 1.9, 3.6], [-13.4, 1.6, -4.6], [-13.6, 2, -5], 50]],
+  // Out over the roof as they go down, and the lights come up.
+  key: [[[-3, 5.2, -2.5], [-1.5, 6.4, -3.6], [6, 7.5, -22], [0, 26, -46], 62]],
+  // From the yard.
+  stairs: [[[-22.5, 2.2, 2.4], [-21.2, 2.9, 1.6], [-13.2, 1.2, -4.6], [-13.4, 0.7, -4.4], 50]],
   leaving: [[[8.6, 2.7, -2.6], [10, 3.1, -2.4], [34, 5, 2.4], [40, 7, 1.6], 50]],
   both: [[[-3.4, 1, -1.8], [-1.6, 1.3, -1.6], [3, 4.6, -9.9], [4.6, 4.8, -9.9], 54], [[-17.4, 1.6, -5.4], [-16, 1.9, -4.4], [-7, 3.7, -9.9], [-6, 3.8, -9.9], 46]],
 }
@@ -417,7 +424,7 @@ const wide: typeof looks = {
 }
 const looked = (kind: keyof typeof looks) => {
   const by = bulk()
-  if (by === 1 || kind === 'berth' || kind === 'leaving' || kind === 'wreck' || kind === 'market' || kind === 'hold' || kind === 'doors' || kind === 'prow' || kind === 'out' || kind === 'ridge' || kind === 'dark' || kind === 'slip' || kind === 'launch') return looks[kind]
+  if (by === 1 || kind === 'berth' || kind === 'leaving' || kind === 'wreck' || kind === 'market' || kind === 'hold' || kind === 'doors' || kind === 'prow' || kind === 'out' || kind === 'ridge' || kind === 'dark' || kind === 'slip' || kind === 'launch' || kind === 'city' || kind === 'key' || kind === 'stairs') return looks[kind]
   const out = ([x, y, z]: T.Vector3Tuple): T.Vector3Tuple => [x * by, y * by, berth.z() + (z + 9.9) * by]
   return kind === 'arrive' ? wide.arrive : looks[kind].map(([a, b, c, d, lens]): Move => [out(a), out(b), out(c), out(d), lens])
 }

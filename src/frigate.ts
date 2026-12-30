@@ -4,6 +4,7 @@ import { fieldHeight, fieldWidth } from './battlefield.ts'
 import { armoured, atWreck } from './flagship.ts'
 import { setPieces } from './operations.ts'
 import { atSlip } from './slipway.ts'
+import { atCity } from './tower.ts'
 import { noise } from './particles.ts'
 import { beam, box, drum, lattice, tint, type Shape } from './shapes.ts'
 import type { Tactical } from './tactics.ts'
@@ -12,7 +13,7 @@ import type { Tactical } from './tactics.ts'
 // cutters clamped to her, and nine people in the bow with the lights on.
 export const atProw = (t: Pick<Tactical, 'plan'>) => t.plan === 'prow'
 // Ships with nothing under the holes in them.
-export const holed = (t: Pick<Tactical, 'plan'>) => atWreck(t) || atProw(t) || atSlip(t)
+export const holed = (t: Pick<Tactical, 'plan'>) => atWreck(t) || atProw(t) || atSlip(t) || atCity(t)
 // How far over she is. The deck's level, so it's everything else that leans.
 export const lean = 0.16
 

@@ -110,6 +110,15 @@ export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork 
           continue
         }
       }
+      // Off anything that would kill them, before the last of the turn's gone.
+      const heavy = failing(t)
+      if (heavy?.heavy && u.ap === 1 && t.round >= heavy.falls && heavy.cells.includes(u.pos)) {
+        const from = walk(t, u.pos), to = moves(t, u).filter((p) => !heavy.cells.includes(p)).sort((a, b) => from.get(a)! - from.get(b)!)[0]
+        if (to !== undefined) {
+          act(t, 'move', to, random)
+          continue
+        }
+      }
       // One of them holds the lever for the rest.
       const s = t.slip, up = s && living(t, false), nearest = up && (() => { const far = walk(t, s.lever); return [...up].sort((a, b) => (far.get(a.pos) ?? 99) - (far.get(b.pos) ?? 99))[0] })()
       const last = s && liftHere(t) && up!.length === 1, onLever = !!s && nearest === u && !last

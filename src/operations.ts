@@ -37,6 +37,8 @@ type Plan = {
   task?: TaskPlan
   // What the squad's told to do, where it isn't what the rules would say.
   goal?: string
+  // Where the way out goes, if it isn't an airlock.
+  home?: string
   // What happens when the rounds run out, on a hunt that isn't for somebody with a shuttle.
   leaves?: string
   // What there is to do twice, where it isn't a relay: the button, the count, and what happens then.
@@ -1013,45 +1015,42 @@ export const setPieces = {
       'b...#....C.#.C.f',
     ],
   },
-  // Mission 8. Pell's at the top of the stairs, tidying.
+  // Mission 8. A tower of homes at the edge of the ring, with grid control on the ninth level because the view's good.
+  // Up the west stairs or the east ones. The west ones are only standing because the power's on.
   city: {
-    ranks: { d: 'Bulwark', f: 'Mortar', h: 'Warden' }, coat: 0x34506e,
+    ranks: { d: 'Bulwark', h: 'Warden' }, coat: 0x34506e,
     mode: 'hostage', title: 'The Crumbling Ring-City', name: 'Castigon grid control', site: 'station', force: 'human',
-    reward: 0, squad: 6, briefing: '', report: '',
-    goal: 'Find the grid key', press: 'Pull the key', fetch: 'the grid key', crew: { Marauder: 'Marine', Captain: 'Major Pell', Gunner: 'Marine gunner', Warden: 'Marine marksman', Bulwark: 'Marine with a shield', Mortar: 'Marine mortar' }, tier: 3.6, stride: 1,
-    // The short way back to the airlock. The east stairs are fourteen tiles further and always hold.
-    weak: { name: 'West stairs', cause: 'pulling the key', by: 5, tiles: [[3, 7], [4, 7], [3, 8], [4, 8], [5, 8]] },
-    levels: [
-      '....................',
-      '....................',
-      '....................',
-      '....................',
-      '....................',
-      '....................',
-      '....................',
-      '....................',
-      '...--^^^^^^^^^^--...',
-      '^^^^^^^^^^^^^^^^^^^^',
-      '^^^^^^^^^^^^^^^^^^^^',
-      '^^^^^^^^^^^^^^^^^^^^',
-      '^^^^^^^^^^^^^^^^^^^^',
-      '^^^^^^^^^^^^^^^^^^^^',
-    ],
+    reward: 0, squad: 6, alone: true, briefing: '', report: '',
+    goal: 'Find the grid key', press: 'Pull the key', fetch: 'the grid key', home: 'the street', crew: { Marauder: 'Marine', Captain: 'Major Pell', Gunner: 'Marine gunner', Warden: 'Marine marksman', Bulwark: 'Marine with a shield', Mortar: 'Marine mortar' }, tier: 3.6, stride: 1,
+    lofts: [[0, 0, 31, 7], [0, 8, 10, 13], [21, 8, 31, 13]], tops: [[0, 0, 31, 5]],
+    flights: [[2, 6, 'down'], [3, 6, 'down'], [28, 6, 'down'], [29, 6, 'down'], [2, 14, 'down'], [3, 14, 'down'], [22, 14, 'down'], [23, 14, 'down']],
+    weak: { name: 'West stairs', cause: 'pulling the key', by: 12, heavy: 9, tiles: [4, 5, 6, 7, 8].flatMap((y) => [0, 1, 2, 3, 4].map((x): [number, number] => [x, y])) },
+    beats: { a: [[8, 16], [25, 16]], c: [[22, 8], [30, 8]], d: [[8, 4], [23, 4]] },
+    // They come up through the west side, because that's the quick way. It is.
+    later: [{ name: 'Marine', at: [1, 9], slot: 0 }, { name: 'Marine gunner', at: [3, 9], slot: 2 }, { name: 'Marine', at: [2, 10], slot: 0 }, { name: 'Marine mortar', at: [0, 21], slot: 0, letter: 'f' }, { name: 'Marine', at: [31, 21], slot: 0 }],
     rows: [
-      '..E.................',
-      '.1...2.C.6.3.C..4...',
-      '...C..5.....C....C..',
-      'e.....CC...C.......f',
-      '..C......a......C...',
-      '.......C.....C......',
-      '.C..X.....C......C..',
-      '.......C....C.g.....',
-      '......C..M.C........',
-      '..c....~~~~....b....',
-      '##D####..C...#D#####',
-      '..C...#.h....#.C....',
-      '......#.C*.C.#..d...',
-      '.C....#......#....C.',
+      '.C....#....#.C....C.#...#...C...',
+      '......D..C.D...*....D...D......C',
+      '..C...#.h..#C..b..C.#.C.#..C....',
+      '#######....#####D####...########',
+      '......C.........d.........C.....',
+      '.........C..C.....C...C.........',
+      '......C....C........C....C......',
+      '..............C..C..............',
+      '.......C...C......C..C..C......C',
+      'C....###D##.....C.......##D###..',
+      '.....DC...#..C.....C...c#....#.C',
+      '..C..#...C#...X..C...C..D..C.#..',
+      '.....######C........C...######..',
+      '........g......C..............C.',
+      '.....C.....C......C......C..C...',
+      '..........C....a....C......C....',
+      '..C..X..C.....####D##...C....C..',
+      '.......C...C..D.C...#.C....C....',
+      'C..C......C...#...C.D.......C...',
+      '.....C..C.....#######...C......C',
+      '..C......C.1..C..C.....C.....C..',
+      '......5.32E46...C....C......C...',
     ],
   },
   lift: {
