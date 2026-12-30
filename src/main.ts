@@ -1,4 +1,6 @@
+import { coldOnes, stirring } from './risen.ts'
 import { atDock, outage } from './dockside.ts'
+import { atRidge } from './ridge.ts'
 import { atWreck } from './flagship.ts'
 import { atMarket } from './halfway.ts'
 import { atHold } from './hold.ts'
@@ -1677,15 +1679,17 @@ const vistas = {
   doors: { seconds: 5, sounds: [[0.05, 'alert', 0.5, 0.7], [0.3, 'door', 0.9, 0.35], [0.9, 'transit', 0.7, 0.45], [1.6, 'blast', 0.3, 0.4]] as [number, Parameters<typeof audio.play>[0], number, number][] },
   prow: { seconds: 7.5, sounds: [[0.1, 'shield', 0.3, 0.35], [3.8, 'door', 0.6, 0.4]] as [number, Parameters<typeof audio.play>[0], number, number][] },
   out: { seconds: 5.5, sounds: [[0.05, 'alert', 0.5, 0.7], [0.4, 'door', 0.9, 0.4], [2, 'blast', 0.3, 0.4]] as [number, Parameters<typeof audio.play>[0], number, number][] },
+  ridge: { seconds: 8, sounds: [[0.1, 'shield', 0.3, 0.3], [4.2, 'door', 0.3, 0.3]] as [number, Parameters<typeof audio.play>[0], number, number][] },
+  dark: { seconds: 4.6, sounds: [[0.05, 'shield', 0.6, 0.35], [0.7, 'door', 0.7, 0.35], [1.6, 'shield', 0.4, 0.2]] as [number, Parameters<typeof audio.play>[0], number, number][] },
   leaving: { seconds: 6.4, sounds: [[0.05, 'door', 0.8, 0.4], [0.3, 'shield', 0.4, 0.4], [1.2, 'blast', 0.35, 0.4], [1.6, 'transit', 0.6, 0.6]] as [number, Parameters<typeof audio.play>[0], number, number][] },
   first: { seconds: 3.6, sounds: [[0.05, 'door', 0.8, 0.5], [0.5, 'repair', 0.5, 0.6], [1.4, 'door', 0.7, 0.7], [1.75, 'shield', 0.35, 0.5]] as [number, Parameters<typeof audio.play>[0], number, number][] },
   both: { seconds: 5.6, sounds: [[0.05, 'door', 0.8, 0.5], [0.4, 'repair', 0.5, 0.7], [1.5, 'shield', 0.5, 0.6], [2.8, 'blast', 0.35, 0.45], [3, 'transit', 0.55, 0.7]] as [number, Parameters<typeof audio.play>[0], number, number][] },
 }
 // How far along the look-at-this moments a fight's got.
 const shown = (t: Tactical) => awake(t) + outage(t) + Number(!!t.freight?.open)
-const openers: string[] = ['arrive', 'berth', 'wreck', 'market', 'hold', 'prow']
+const openers: string[] = ['arrive', 'berth', 'wreck', 'market', 'hold', 'prow', 'ridge']
 let vista: { t: Tactical; kind: keyof typeof vistas; elapsed: number; last: number; asked: number; heard: number; ready: boolean; here: boolean } | undefined
-let toured: Tactical | undefined, unbolted: Tactical | undefined
+let toured: Tactical | undefined, unbolted: Tactical | undefined, darkened: Tactical | undefined
 function startVista(t: Tactical, kind: keyof typeof vistas) {
   ui.innerHTML = `<div class="actionScreen vista" style="--swell:${swell().toFixed(3)}"><div class="actionTop">${btn('skip', 'Skip [Space] ' + icon(SkipForward), 'secondary')}</div></div>`
   view.beginVista(t, !openers.includes(kind))
@@ -2108,6 +2112,7 @@ function renderTactics(t: Tactical) {
   const boxes = contained(t), path = inPath(t), office = clerkCells(t)
   const hurt = new Map(wounded(t).map((v) => [v.pos, v]))
   const risky = aimMode ? new Map<number, Unit>() : exposed(t, u)
+  const lying = new Map(coldOnes(t).map((u) => [u.pos, u])), rising = stirring(t)
   const fuse = fuseBox(t), people = new Map(crowds(t).map((g) => [g.pos, g])), shoppers = new Set(onFoot(t).map((g) => g.pos))
   const gridHTML = tacticalCells(t)
     .map((p) => {
@@ -2151,6 +2156,8 @@ function renderTactics(t: Tactical) {
           ? missionGoal
           : !v && p === fuse
           ? 'Fuse box · When the lights start to go, stand on it or beside it to save what’s left'
+          : !v && lying.has(p)
+          ? lying.get(p)!.name + ' of Post Forty · Cold. ' + (t.lights?.state === 'held' ? 'Staying down' : rising.includes(lying.get(p)!) ? 'Gets up when you end the turn' : 'Gets up if it goes dark here')
           : !v && people.has(p)
           ? (t.task ? t.crossing!.name : 'Four people from the flour store') + ' · ' + (people.get(p)!.state === 'held' ? 'Stopped. Pin or drop the marine this turn' : 'On their way to the ship')
           : !v && shoppers.has(p)
@@ -2174,7 +2181,7 @@ function renderTactics(t: Tactical) {
                   ? 'Rock · Provides cover'
                   : 'Destructible cover'
               : path.has(p) ? 'A container’s coming through · −' + crush(t) + ' when you end the turn'
-              : watched(t, p) && (runs.includes(p) || options.includes(p)) ? 'A drone can see this square'
+              : watched(t, p) && (runs.includes(p) || options.includes(p)) ? t.units.some((e) => e.hostile && e.hp && e.body === 'drone') ? 'A drone can see this square' : 'They can see this square'
               : risky.has(p) ? risky.get(p)!.name + ' will shoot at whoever goes that way first · Pin them to stop it'
               : runs.includes(p) ? 'Run' + (covered(t, p) ? ' into cover' : '') + ' · Both actions'
               : options.includes(p)
@@ -3614,7 +3621,7 @@ function frame(now: number) {
   hearAll()
   if (tactical && toured !== tactical && !film && !stage) {
     toured = tactical
-    if (staged(tactical) && tactical.round === 1 && !shown(tactical) && prefs.cinema && view.animated()) startVista(tactical, atDock(tactical) ? 'berth' : atWreck(tactical) ? 'wreck' : atMarket(tactical) ? 'market' : atHold(tactical) ? 'hold' : atProw(tactical) ? 'prow' : 'arrive')
+    if (staged(tactical) && tactical.round === 1 && !shown(tactical) && prefs.cinema && view.animated()) startVista(tactical, atDock(tactical) ? 'berth' : atWreck(tactical) ? 'wreck' : atMarket(tactical) ? 'market' : atHold(tactical) ? 'hold' : atProw(tactical) ? 'prow' : atRidge(tactical) ? 'ridge' : 'arrive')
   }
   // The door's open. What's behind it first, and then everybody who has to get out of here.
   if (tactical?.task?.clock && tactical.task.got && tactical.round <= tactical.task.got + 1 && unbolted !== tactical && !film && !stage && !vista) {
@@ -3625,6 +3632,11 @@ function frame(now: number) {
       out()
     }, comics.vance.button)
     else out()
+  }
+  // The first stretch has gone, and somebody's getting up in it.
+  if (tactical && atRidge(tactical) && tactical.lights!.out === 1 && darkened !== tactical && !film && !stage && !vista && !result(tactical)) {
+    darkened = tactical
+    if (prefs.cinema && view.animated()) startVista(tactical, 'dark')
   }
   if (vista) {
     if (vista.t === tactical) playVista(now)

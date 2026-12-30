@@ -35,7 +35,7 @@ export function squadReport(g: Campaign, title: string, won: boolean, t: Tactica
     kind: 'squad', title, won, time: t.round, pay: 0, wages: 0, friends: [],
     goal: t.task?.goal ?? deckPlan(t)?.goal ?? steps[0]?.text.replace(/ \d\/\d$/, '') ?? '',
     crew: lines.map((l) => { const u = t.units.find((x) => !x.hostile && x.id === l.id)!; return { id: l.id, gain: l.xp, kills: u.kills, support: u.support, wound: l.wound, out: false, hp: u.hp, max: u.max } }),
-    foes: t.units.filter((u) => u.hostile && !u.inbound).map((u) => ({ name: u.name, look: '', end: !u.hp ? 'down' : u.bound ? 'taken' : 'left', hull: 0 })),
+    foes: t.units.filter((u) => u.hostile && !u.inbound && !u.cold).map((u) => ({ name: u.name, look: '', end: !u.hp ? 'down' : u.bound ? 'taken' : 'left', hull: 0 })),
   }
 }
 export function shipReport(g: Campaign, title: string, won: boolean, b: Battle, bridge: Report['bridge']): Report {

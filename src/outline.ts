@@ -62,7 +62,7 @@ export function dangers(t: Tactical): string[] {
     t.wagons ? 'Open ground, and a ship’s gun over it. Walk behind the ice wagons.' : '',
     t.freight ? 'The containers slide along when you end your turn. They hide you, until they don’t.' : '',
     t.task?.clock ? 'The first bolt wakes everybody up. They’ll come from three sides.' : '',
-    t.lights ? 'The lights are failing. There’s a fuse box.' : '',
+    t.lights ? 'Take the tape and the lights go, one stretch at a time. There’s a fuse box.' : '',
     t.crossing && !t.task ? 'Twelve people want to be on the ship when it goes.' : '',
     t.field?.live.length ? 'The floor’s live. Break the generator and it’s only floor.' : '',
     t.side ? callFor(t.side.id).name + '. You’ve got until round ' + t.side.by + '.' : '',
@@ -103,7 +103,7 @@ export function jobSort(t: Tactical) {
 // Who the squad's been told to expect. Whoever's in charge gets a star.
 export function opposition(t: Tactical) {
   const list = new Map<string, number>()
-  for (const u of t.units) if (u.hostile && !u.inbound) {
+  for (const u of t.units) if (u.hostile && !u.inbound && !u.cold) {
     const name = (u.leader ? '★ ' : '') + u.name.replace(/ (I+|IV|V|VI|VII)$/, '')
     list.set(name, (list.get(name) ?? 0) + 1)
   }

@@ -50,6 +50,7 @@ void main(){
   private motes: T.Points<T.BufferGeometry, T.PointsMaterial>
   private outdoors = false
   private wind = 1
+  private snow = false
   constructor() {
     super()
     const shape = new T.BufferGeometry()
@@ -70,12 +71,13 @@ void main(){
     this.sky.material.uniforms.low.value.setHex(low)
     this.sky.material.uniforms.high.value.setHex(high)
     this.sky.material.uniforms.glow.value.setHex(glow)
-    this.sky.material.uniforms.big.value = land.low ? 1 : 0
+    this.sky.material.uniforms.big.value = land.low && !land.snow ? 1 : 0
     this.sky.material.uniforms.disc.value.set(...(land.low?.disc ?? [-0.55, 0.16, -0.82])).normalize()
-    this.sky.material.uniforms.air.value = Math.min(1, land.wind)
-    this.motes.material.color.setHex(outdoors ? glow : 0xc8b89a)
-    this.motes.material.opacity = outdoors ? 0.2 + 0.3 * Math.min(1, land.wind) : 0.26
-    this.motes.material.size = outdoors ? 0.026 : 0.012
+    this.sky.material.uniforms.air.value = land.snow ? 0.2 : Math.min(1, land.wind)
+    this.snow = outdoors && !!land.snow
+    this.motes.material.color.setHex(this.snow ? 0xe4eefa : outdoors ? glow : 0xc8b89a)
+    this.motes.material.opacity = this.snow ? 0.8 : outdoors ? 0.2 + 0.3 * Math.min(1, land.wind) : 0.26
+    this.motes.material.size = this.snow ? 0.05 : outdoors ? 0.026 : 0.012
   }
   // Specks wrap around the lens, so a few hundred fill any deck.
   paint(eye: T.Vector3, seconds: number) {
@@ -88,7 +90,7 @@ void main(){
       const slow = 0.5 + noise(i + 9)
       at.setXYZ(i,
         eye.x + wrap(noise(i) * 9 + seconds * wind * slow - eye.x, 9),
-        eye.y + wrap(noise(i + 500) * 4 + Math.sin(seconds * 0.5 * slow + i) * 0.12 - eye.y, 4),
+        eye.y + wrap(noise(i + 500) * 4 - (this.snow ? seconds * 0.9 * slow : 0) + Math.sin(seconds * 0.5 * slow + i) * 0.12 - eye.y, 4),
         eye.z + wrap(noise(i + 900) * 9 + seconds * wind * 0.4 * slow - eye.z, 9))
     }
     at.needsUpdate = true

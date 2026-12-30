@@ -8,6 +8,7 @@ import { failing } from './rupture.ts'
 import { crowds, nextStep } from './berth.ts'
 import { nextStop, raked, rolling } from './wagons.ts'
 import { fuseBox, nextOut } from './lights.ts'
+import { stirring } from './risen.ts'
 import { noise } from './particles.ts'
 import { joint, type Parts } from './miniatures.ts'
 import { tileX, tileZ } from './playback.ts'
@@ -480,7 +481,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
   const falling = failing(t)?.cells ?? []
   const people = new Map(crowds(t).map((g) => [g.pos, g])), shoppers = new Map(t.market?.groups.filter((g) => g.state !== 'away').map((g) => [g.pos, g])), trail = new Set(crowds(t).flatMap((g) => nextStep(t, g))), store = !t.task?.clock && t.crossing?.groups.some((g) => g.state === 'hiding') ? t.crossing.door : -1
   const ice = new Set(filming ? [] : rolling(t)), soon = new Set(filming ? [] : nextStop(t)), rails = new Set(t.wagons?.track)
-  const black = t.lights?.dark, flicker = new Set(nextOut(t)?.cells), fuse = fuseBox(t)
+  const black = t.lights?.dark, flicker = new Set(nextOut(t)?.cells), fuse = fuseBox(t), rising = new Set(filming ? [] : stirring(t).map((u) => u.pos))
   // They're drawn with the hold.
   const boxes = contained(t)
   b.reset()
@@ -840,6 +841,10 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
     } else if (trail.has(p) && !moving && !selected) {
       add(base, 'hoop', 0, 0.023, 0, 0.5, 1, 0.5, 0xffd98a)
       add(base, 'light', 0, 0.02, 0, 0.2, 0.02, 0.2, 0xffd98a)
+    } else if (rising.has(p) && !selected) {
+      // Post Forty's own, about to get up.
+      add(base, 'pool', 0, 0.026, 0, 1.9, 1, 1.9, 0xff3a2a)
+      add(base, 'hoop', 0, 0.023, 0, 0.92, 1, 0.92, 0xff8a6a)
     } else if (p === fuse) {
       add(base, 'pool', 0, 0.026, 0, 2, 1, 2, 0x4ec3ff)
       add(base, 'hoop', 0, 0.023, 0, 0.92, 1, 0.92, 0x9fe0ff)

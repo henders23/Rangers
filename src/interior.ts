@@ -1,4 +1,7 @@
+import { upAgain } from './risen.ts'
+import { fieldHeight, fieldWidth } from './battlefield.ts'
 import { atDock, outage } from './dockside.ts'
+import { atRidge } from './ridge.ts'
 import { atWreck } from './flagship.ts'
 import { atProw, holed } from './frigate.ts'
 import { atMarket, ownSet } from './halfway.ts'
@@ -261,8 +264,37 @@ export class Interior {
       }
     this.stains.paint(this.shown(t), all, this.scars, this.brass)
     // With the gravity gone nobody's boots are on the floor, and nor is anybody else.
+    this.torches(t, all)
+    this.rise(t, all)
     if (adrift(t)) all.forEach((p, i) => (p.y += 0.17 + Math.sin(time * 0.0014 + i * 2.1) * 0.05))
     return all
+  }
+  // On as soon as it's dark where they're standing.
+  private torches(t: Tactical, all: ReturnType<typeof pose>[]) {
+    const list = siteUniforms.torches.value, dark = atRidge(t) ? t.lights?.dark : undefined
+    list.forEach((v) => v.set(0, 0, 0, 0))
+    if (!dark?.size) return
+    let n = 0
+    t.units.forEach((u, i) => {
+      if (u.hostile || !u.hp || n === list.length) return
+      const { x, z, angle } = all[i], p = Math.floor(z + fieldHeight / 2) * fieldWidth + Math.floor(x + fieldWidth / 2)
+      if (dark.has(p)) list[n++].set(x, z, Math.sin(angle), Math.cos(angle))
+    })
+  }
+  // Up off the floor, not all at once.
+  private woke = new Map<number, number>()
+  private rise(t: Tactical, all: ReturnType<typeof pose>[]) {
+    const now = performance.now()
+    t.units.forEach((u, i) => {
+      if (u.cold) this.woke.set(i, 0)
+      else if (this.woke.has(i)) {
+        const since = this.woke.get(i) || now + (i % 4) * 260
+        this.woke.set(i, since)
+        const k = Math.max(0, Math.min(1, (now - since) / 1700))
+        if (k >= 1 || !u.hp) this.woke.delete(i)
+        else all[i].fall = Math.min(0.999, 1 - k * k * (3 - 2 * k))
+      }
+    })
   }
   private turn(t: Tactical, all: ReturnType<typeof pose>[], gap: number) {
     this.turning = false
@@ -353,12 +385,16 @@ export class Interior {
     this.hulk.set(t, this.units.light)
     this.hulk.tell(t, now)
     if (again) this.hulk.relight(now)
+    // Give the lights time to go first.
+    t.units.forEach((u, i) => upAgain(t, u) && this.woke.set(i, now + 1300 + (i % 4) * 260))
   }
   // Everybody where they are, breathing.
   stand(t: Tactical, now: number, heat: number) {
     this.arcs.paint(t, now)
     this.hulk.paint(now, true, heat)
     const poses = this.poses(t, this.track, 0)
+    // Nobody's looking at them but us.
+    t.units.forEach((u, i) => upAgain(t, u) && (poses[i].alive = true))
     this.actors.forEach((place, i) => place(poses[i], now * 0.003, -1))
     this.units.update()
   }
@@ -385,7 +421,7 @@ export class Interior {
     }
     this.owner = aboard && style !== 'vanguard' ? style : undefined
     if (t.field && !holed(t)) this.surround.set(placeOf(t, style, aboard), countryOf(t), light, styleOf(t, dressing(t), this.owner))
-    this.sheet.set(!seamless(t) || !kitReady(light) ? undefined : inYard(t) ? 'dirt' : 'deck', inYard(t) ? 0xc79c70 : atWreck(t) ? 0x77736d : atMarket(t) ? 0x9c8f84 : atProw(t) ? 0x7d7772 : atHold(t) ? 0x858a86 : 0x9a958c, light, holed(t) ? standing(t) : undefined, atHold(t) ? sill() : undefined)
+    this.sheet.set(!seamless(t) || !kitReady(light) ? undefined : inYard(t) ? 'dirt' : atRidge(t) ? 'snow' : 'deck', inYard(t) ? 0xc79c70 : atRidge(t) ? 0x9fb0c2 : atWreck(t) ? 0x77736d : atMarket(t) ? 0x9c8f84 : atProw(t) ? 0x7d7772 : atHold(t) ? 0x858a86 : 0x9a958c, light, holed(t) ? standing(t) : undefined, atHold(t) ? sill() : undefined)
     this.lamps.set(t, light, this.hulk.solid)
     // The full finish is darker than the plain one, so they need a bit more to stand out of it.
     fill.value = light ? 0.34 : 0.56
@@ -394,6 +430,7 @@ export class Interior {
     const skinned = muster(t.units, light, t.extraction)
     if (this.scene !== t || this.skinned !== skinned || this.units.light !== light) {
       if (this.scene !== t) {
+        this.woke.clear()
         this.lying.clear()
         this.facing.clear()
         this.scars.clear()
@@ -460,6 +497,7 @@ export class Interior {
     this.live = moving
     const poses = this.poses(t, this.track, time)
     this.turn(t, poses, animate ? Math.min(100, now - this.last) : Infinity)
+    this.torches(t, poses)
     this.last = now
     this.walkers.clear()
     poses.forEach((p, i) => p.walking ? this.walkers.set(i, { x: p.x, y: p.y, z: p.z }) : 0)
