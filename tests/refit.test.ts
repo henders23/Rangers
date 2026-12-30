@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { newTale, fight } from '../src/tale.ts'
 import { begin } from '../src/wing.ts'
-import { captain, readyOrder } from '../src/watch.ts'
+import { captain, readyOrder, rigs } from '../src/watch.ts'
 import { outfit } from '../src/crossings.ts'
 import { forecast, step, gunOrder, railSeconds, railPower, installBattery } from '../src/battle.ts'
 import { strike } from '../src/engineering.ts'
@@ -20,15 +20,15 @@ function battle(rig = 0) {
   return b
 }
 
-test('weapon rigs share a slot, survive saves and swap for free', () => {
+test('each gun has its own mount, survives saves and swaps for free', () => {
   const g = newTale(32, 'Captain')
   g.credits = 900
   for (const id of [siege, breaker, siege]) outfit(g, 'rig', id)
   assert.equal(g.credits, 200)
   const saved = decodeCheckpoint(JSON.stringify(g))!
-  assert.equal(hardware(saved).rig, siege)
+  assert.deepEqual(hardware(saved).mounts, [siege, 0, breaker, 0])
   assert.ok(saved.tale!.watch!.goods.includes(breaker))
-  saved.tale!.watch!.goods.push(8)
+  saved.tale!.watch!.goods.push(rigs.length)
   assert.equal(decodeCheckpoint(JSON.stringify(saved)), undefined)
 })
 test('siege cannon trades charge speed for double hull damage', () => {

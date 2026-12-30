@@ -22,7 +22,7 @@ import { drawnFace, portrait, showing, view } from './pages.ts'
 import { postAt, posts, type Post } from './posts.ts'
 import { argument, reunion } from './quarrel.ts'
 import { asking, between, chosen as pairsTold, refuses, together } from './pairs.ts'
-import { equipment, kit, profiles, recovery, stats, unset } from './roster.ts'
+import { equipment, item, kit, profiles, slots, type Slot, recovery, stats, unset } from './roster.ts'
 import { sceneAlt } from './sceneArt.ts'
 import { shelfPage } from './shelf.ts'
 import { grudge, partners, repairNote } from './shipMemory.ts'
@@ -31,9 +31,10 @@ import { drawn, gauge, passage, starmap, worlds } from './starmap.ts'
 import { atRisk, available, berthCost, boarders, boons, company, complementOf, decks, expiring, jobById, jobs, owner, payFor, plans, sideJob, stirs, top, absent, asker, onTheTable } from './tale.ts'
 import { isHurt, messRoom } from './table.ts'
 import { choices, injuries, learnt, steps, talentInfo, wayAt } from './training.ts'
-import { goal, jobPlace, lost, mendPrice, partPrice, port, priceOf, stock, tank, workAt, type Flight } from './voyage.ts'
-import { siege, breaker } from './refit.ts'
+import { goal, jobPlace, lost, mendPrice, partPrice, port, priceOf, rigPrice, rigsHere, stock, tank, workAt, type Flight } from './voyage.ts'
+import { drawing } from './duel/art.ts'
 import { drawShip, doorways, pins } from './shipView.ts'
+import { mountOf } from './refit.ts'
 import { rigs } from './watch.ts'
 import { wayOf, ways } from './ways.ts'
 
@@ -52,6 +53,9 @@ export type Place = {
   who?: number
   fold?: string
   part?: Part
+  // Which of somebody's four slots is open, and which of her four guns.
+  slot?: Slot
+  mount?: number
   // The room you're standing in. Whoever works there is who you're with.
   room?: number
   // The part you were looking at before this one, so her side can swing open or shut.
@@ -80,6 +84,18 @@ const plain = (text: string) => text.replace('maximum HP', 'health').replaceAll(
 const called = (id: number) => (id ? profiles[id].name : 'Captain Brack')
 const crewOnShip = 100
 const Brack = 0
+// What's in each slot when nothing's been bought for it.
+const bare: Record<Slot, [name: string, does: string, picture: string]> = {
+  gun: ['Service gun', 'The one they came with.', 'item-service'], weapon: ['Nothing yet', '', ''],
+  gear: ['Service suit', 'It keeps the rain off.', 'item-0'], nade: ['Frag grenade', '4 damage in a 3 × 3 area.', 'item-frag'],
+}
+const pocket: Record<Slot, string> = { gun: 'Gun', weapon: 'Attachment', gear: 'Armour', nade: 'Grenade' }
+const more: Record<Slot, string> = { gun: 'guns', weapon: 'attachments', gear: 'armour', nade: 'grenades' }
+const mounts = ['Rail', 'Flak', 'Missile', 'Ion']
+const plainGuns = [['Railgun', '25 hull damage, or strips 2 shields.'], ['Flak cannon', 'Strips 4 shields, or 10 hull damage.'], ['Missile', 'Goes through shields. 15 hull damage.'], ['Ion blast', 'Jams a system through shields. Strips 2.']]
+const ghost = '<svg viewBox="0 0 44 44" aria-hidden="true"><path fill="#0b1420" d="M0 0h44v44H0z"/><path fill="none" stroke="#8fe6ff" stroke-width="2" stroke-dasharray="4 3" d="M22 5l6 13 10 11-10-1-3 10h-6l-3-10-10 1 10-11z"/><path fill="#8fe6ff" opacity=".25" d="M22 5l6 13 10 11-10-1-3 10h-6l-3-10-10 1 10-11z"/></svg>'
+// What goes in the power slot, where there's a picture of it.
+const units: Record<number, string> = { 3: 'rig-3', 4: 'item-3', 5: 'rig-5', 15: 'rig-15', 16: 'rig-16', 17: 'rig-17' }
 
 export const press = (act: string, html: string, cls = '', off = false, more = '') =>
   `<button type="button" class="${cls}" data-act="${act}"${off ? ' disabled' : ''}${more}>${html}</button>`
@@ -302,23 +318,39 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome, early?:
       busy && !choice ? press(others.length ? openFor(others[0]) : 't-shut', others.length ? 'Next: ' + nameOf(others[0]) : 'Back to the job', 'o-dark') : ''}${body}</div>`
   }
   const openFor = (id: number) => (id >= crewOnShip ? 't-mate:' + (id - crewOnShip) : 't-lock:' + id)
-  function sheet(id: number, gear = g.roster.members[id].gear, weapon = g.roster.members[id].weapon) {
-    const members = g.roster.members.map((x, i) => (i === id ? { ...x, gear, weapon } : x)), d = stats({ ...g.roster, members }, id, false)
+  function sheet(id: number, change: Partial<Record<Slot, number>> = {}) {
+    const members = g.roster.members.map((x, i) => (i === id ? { ...x, ...change } : x)), d = stats({ ...g.roster, members }, id, false)
     const boon = t.keepsakes.includes(id) ? boons[id] ?? {} : {}
     return { Health: d.hp + (boon.health ?? 0), Move: d.speed + 1 + (boon.move ?? 0), Range: d.range + (boon.range ?? 0), Damage: d.power, Aim: d.accuracy + (boon.aim ?? 0) }
   }
-  function gear(id: number) {
-    const m = g.roster.members[id], sale = home || early ? stock(t) : [], now = sheet(id)
-    const seller = (n: number) => drawn(t).filter((p) => p !== t.at && port(t, p)?.items?.includes(n)).sort((a, b) => priceOf(t, n, a) - priceOf(t, n, b))[0]
-    const shelf = [...equipment.weapon, ...equipment.gear].filter((n) => n && (m.owned.includes(n) || sale.includes(n))).map((n) => {
-      const slot = equipment.gear.includes(n) ? 'gear' : 'weapon', on = m[slot] === n, has = m.owned.includes(n), then = slot === 'gear' ? sheet(id, n) : sheet(id, m.gear, n)
-      const changes = on ? plain(kit[n].description) + '. ' + `<em>“${quip(id, n)}”</em>` : (Object.keys(now) as (keyof typeof now)[]).filter((k) => now[k] !== then[k]).map((k) => `${k} ${now[k]} → ${then[k]}`).join(', ') || plain(kit[n].description)
-      return ware(image('item-' + n), kit[n].name, changes, press(slot + ':' + (on ? 0 : n), on ? 'Fitted' : has ? 'Fit' : cr(priceOf(t, n)), 'o-buy' + (on ? ' on' : ''), !on && !has && priceOf(t, n) > g.credits, on ? ` title="Take it off" aria-label="${kit[n].name}, fitted. Take it off"` : ''))
+  // What they'd be like with it on: the numbers that change, and whatever isn't a number.
+  function difference(id: number, slot: Slot, n: number) {
+    const now = sheet(id), then = sheet(id, { [slot]: n })
+    const extra = kit[n].description.split(' · ').filter((x) => !/^[+−]\d+ (maximum HP|aim|tile|weapon range|damage)/.test(x)).map(plain)
+    return [...(Object.keys(now) as (keyof typeof now)[]).filter((k) => now[k] !== then[k]).map((k) => `${k} ${now[k]} → ${then[k]}`), ...extra].join(', ') || plain(kit[n].description)
+  }
+  function goods(id: number, slot: Slot, sale: number[]) {
+    const m = g.roster.members[id], [name, does, picture] = bare[slot]
+    // Somebody who's already got a shield doesn't want another.
+    const shelf = equipment[slot].filter((n) => n && (m.owned.includes(n) || (sale.includes(n) && !(n === item.shield && profiles[id].role === 'Shield')))).sort((a, b) => Number(m.owned.includes(b)) - Number(m.owned.includes(a)))
+    return (picture && !early ? ware(image(picture), name, does, press(slot + ':0', m[slot] ? 'Fit' : 'Fitted', 'o-buy' + (m[slot] ? '' : ' on'), !m[slot])) : '') + shelf.map((n) => {
+      const on = m[slot] === n, has = m.owned.includes(n)
+      return ware(image('item-' + n), kit[n].name, on ? plain(kit[n].description) + '. ' + `<em>“${quip(id, n)}”</em>` : difference(id, slot, n),
+        press(slot + ':' + (on ? 0 : n), on ? 'Fitted' : has ? 'Fit' : cr(priceOf(t, n)), 'o-buy' + (on ? ' on' : ''), !on && !has && priceOf(t, n) > g.credits, on ? ` title="Take it off" aria-label="${kit[n].name}, fitted. Take it off"` : ''))
     }).join('')
-    if (early) return shelf || '<p class="o-hint">Nothing to fit yet.</p>'
-    const guns = sale.includes(2) ? '' : seller(2), suits = sale.includes(1) ? '' : seller(1)
-    const elsewhere = [guns && `Weapon attachments: ${worlds[guns].name}.`, suits && `Suits: ${worlds[suits].name}.`].filter(Boolean).join(' ')
-    return shelf + (elsewhere ? `<p class="o-hint">${sale.length ? '' : 'Nothing for sale here. '}${elsewhere}</p>` : '')
+  }
+  function gear(id: number) {
+    const m = g.roster.members[id], sale = home || early ? stock(t) : []
+    // There's hardly anything to fit before the first job, so it's all in one list.
+    if (early) return slots.map((s) => goods(id, s, sale)).join('') || '<p class="o-hint">Nothing to fit yet.</p>'
+    const slot = at.slot ?? 'gun'
+    const pockets = slots.map((s) => {
+      const n = m[s], picture = n ? 'item-' + n : bare[s][2]
+      return press('t-slot:' + s, `<small>${pocket[s]}</small>${picture ? image(picture) : '<i></i>'}<b>${n ? kit[n].name : bare[s][0]}</b>`, 'o-slot' + (s === slot ? ' on' : ''), false, ` aria-pressed="${s === slot}"`)
+    }).join('')
+    const range = (p: string) => port(t, p)?.items.filter((n) => equipment[slot].includes(n)).length ?? 0
+    const best = drawn(t).filter((p) => p !== t.at && range(p) > (home ? range(t.at) : 0)).sort((a, b) => range(b) - range(a) || (port(t, a)?.cut ?? 1) - (port(t, b)?.cut ?? 1))[0]
+    return `<div class="o-slots">${pockets}</div>${goods(id, slot, sale)}` + (best ? `<p class="o-hint">${sale.length ? 'More' : 'No shop here. Plenty of'} ${more[slot]} at ${worlds[best].name.replace(/^The /, 'the ')}.</p>` : '')
   }
   function numbers(id: number) {
     const m = g.roster.members[id], way = wayOf(id, m.way), aim = (v: number) => (v < 0 ? '−' : '+') + Math.abs(v)
@@ -367,11 +399,11 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome, early?:
 
   // Kestrel 9, and the six places on her there's anything to do.
   function ship() {
-    const m = w ?? undefined, need = maxHull(g) - g.hull, parts = home && !!port(t)?.parts
+    const m = w ?? undefined, need = maxHull(g) - g.hull, parts = home && !!port(t)
     const part: Part = at.part ?? (need ? 'hull' : home && t.fuel < 5 ? 'fuel' : 'decks')
     const added = (n: number) => (n ? n + ' fitted' : 'Nothing added'), level = (k: Upgrade) => Math.min(g.level[k], top), has = (i: number) => Number(!!m?.upgrades.includes(i))
     const spots = ([
-      ['hull', 'Hull', `${g.hull} of ${maxHull(g)}`], ['guns', 'Guns', added(level('guns') + has(0) + Number(m?.rig === siege || m?.rig === breaker))], ['shields', 'Shields', added(level('shield'))],
+      ['hull', 'Hull', `${g.hull} of ${maxHull(g)}`], ['guns', 'Guns', added(level('guns') + has(0) + (m?.guns.filter(Boolean).length ?? 0))], ['shields', 'Shields', added(level('shield'))],
       ['power', 'Power', rigs[m?.rig ?? 0][0]], ['fuel', 'Fuel', `${t.fuel} of ${tank}`], ['decks', 'Rooms', 'Look round']] as [Part, string, string][])
       .flatMap(([id, name, note]): [Part, string, string][] => !early || id === 'decks' ? [[id, name, note]] : early.parts[id] ? [[id, name, early.parts[id].note]] : [])
     const talks = chats(g).filter((c) => atPost(g, c)), staff = posts(g)
@@ -384,20 +416,26 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome, early?:
       const full = g.level[k] >= top, price = partPrice(g, k)
       return ware('', name, `${does}. ${full ? 'Both fitted' : level(k) ? 'One of two fitted' : 'Fits twice'}.`, press('t-fit:' + k, full ? 'Fitted' : cr(price), 'o-buy' + (full ? ' on' : ''), full || !parts || price > g.credits))
     }
-    const extra = (i: number) => ware('', upgrades[i][0], upgrades[i][1], press('build:' + i, has(i) ? 'Fitted' : cr(250), 'o-buy' + (has(i) ? ' on' : ''), !!has(i) || g.credits < 250))
-    const sellers = drawn(t).filter((id) => id !== t.at && port(t, id)?.parts).sort((a, b) => partPrice(g, 'armor', b) - partPrice(g, 'armor', a))
-    const away = (name: string) => parts || !sellers.length ? '' : `<p class="o-hint">${name} is sold at ${sellers.map((id, i) => (i ? 'and cheaper at ' : '') + worlds[id].name).slice(0, 2).join(', ')}.</p>${home ? press('t-world:' + sellers.at(-1), 'Show me on the map', 'o-line') : ''}`
+    const extra = (i: number) => ware('', upgrades[i][0], upgrades[i][1], press('build:' + i, has(i) ? 'Fitted' : cr(250), 'o-buy' + (has(i) ? ' on' : ''), !!has(i) || !parts || g.credits < 250))
+    const cheap = drawn(t).filter((id) => id !== t.at && port(t, id) && partPrice(g, 'armor', id) < (parts ? partPrice(g, 'armor') : Infinity)).sort((a, b) => partPrice(g, 'armor', a) - partPrice(g, 'armor', b))[0]
+    const away = () => !cheap ? '' : `<p class="o-hint">${parts ? 'Parts are cheaper' : 'No shop here. Parts are cheapest'} at ${worlds[cheap].name.replace(/^The /, 'the ')}.</p>${home ? press('t-world:' + cheap, 'Show me on the map', 'o-line') : ''}`
     const each = mendPrice(t), patch = each ? Math.min(need, Math.floor(g.credits / each)) : 0, pump = home ? port(t) : undefined, space = tank - t.fuel, fill = pump ? Math.min(space, Math.floor(g.credits / pump.fuel)) : 0
-    const rig = (i: number) => {
-      if (!m) return ''
-      const [name, does] = rigs[i], fitted = m.rig === i, owned = m.goods.includes(i)
-      return ware('', name, does, press('rig:' + i, fitted ? 'Fitted' : owned ? 'Fit' : cr(350), 'o-buy' + (fitted ? ' on' : ''), fitted || (!owned && g.credits < 350)))
+    const forSale = home ? rigsHere(t) : [], slot = at.mount ?? 0
+    const rig = (i: number, picture: string) => {
+      const [name, does] = rigs[i], fitted = m!.rig === i || m!.guns.includes(i), owned = m!.goods.includes(i), price = rigPrice(t, i)
+      return ware(picture, name, does, press('rig:' + i, fitted ? 'Fitted' : owned ? 'Fit' : cr(price), 'o-buy' + (fitted ? ' on' : ''), fitted || (!owned && g.credits < price)))
     }
+    const shelf = (fits: (i: number) => boolean) => rigs.flatMap((_, i) => (i && fits(i) && (m!.goods.includes(i) || forSale.includes(i)) ? [i] : [])).sort((a, b) => Number(m!.goods.includes(b)) - Number(m!.goods.includes(a)))
+    const gun = (i: number, n: number) => `<span class="o-gun">${drawing(i, n)}</span>`
+    // Four mounts, and a gun for each of them.
+    const battery = () => !m ? '' : `<div class="o-slots">${m.guns.map((n, i) => press('t-mount:' + i, `<small>${mounts[i]}</small>${gun(i, n)}<b>${n ? rigs[n][0] : plainGuns[i][0]}</b>`, 'o-slot' + (i === slot ? ' on' : ''), false, ` aria-pressed="${i === slot}"`)).join('')}</div>` +
+      ware(gun(slot, 0), plainGuns[slot][0], plainGuns[slot][1], press('stock:' + slot, m.guns[slot] ? 'Fit' : 'Fitted', 'o-buy' + (m.guns[slot] ? '' : ' on'), !m.guns[slot])) +
+      shelf((i) => mountOf[i] === slot).map((i) => rig(i, gun(slot, i))).join('')
     const body: Record<Part, () => string> = {
-      hull: () => `<div class="o-meter"><i style="width:${(100 * g.hull) / maxHull(g)}%"></i></div>${!need ? '<p>Good as new.</p>' : each ? press('t-fix', patch ? `Patch ${patch} · ${cr(patch * each)}` : 'Can’t afford it', 'o-do', !patch) : '<p>Repairs need a port. Anywhere that sells fuel will do it.</p>'}${fitting('armor', 'Hull plating', '+30 hull')}${away('Hull plating')}${m?.patches?.length ? fold('t-fold:hits', 'Old damage', at.fold === 'hits', m.patches.map((x) => `<p><b>${jobById(x.job)?.title ?? 'Unknown contact'}.</b> Lost ${x.hull} hull. Munoz: “${repairNote(x)}”</p>`).join('')) : ''}`,
-      guns: () => fitting('guns', 'Rail accelerator', 'Guns charge 15% faster') + (m ? extra(0) + '<p class="o-hint">These weapons use the Power slot. Swap owned rigs for free under Power.</p>' + rig(siege) + rig(breaker) : '') + (m && m.mode !== 'Story' ? '<p class="o-hint">Hitting the same system over and over makes its armour tougher for a while. Spread your shots.</p>' : '') + away('The rail accelerator'),
-      shields: () => fitting('shield', 'Shield matrix', '+1 shield') + away('The shield matrix'),
-      power: () => '<p class="o-hint">One fitted at a time. Swap any you own for free.</p>' + rigs.map((_, i) => rig(i)).join(''),
+      hull: () => `<div class="o-meter"><i style="width:${(100 * g.hull) / maxHull(g)}%"></i></div>${!need ? '<p>Good as new.</p>' : each ? press('t-fix', patch ? `Patch ${patch} · ${cr(patch * each)}` : 'Can’t afford it', 'o-do', !patch) : '<p>Repairs need a port. Anywhere that sells fuel will do it.</p>'}${fitting('armor', 'Hull plating', '+30 hull')}${away()}${m?.patches?.length ? fold('t-fold:hits', 'Old damage', at.fold === 'hits', m.patches.map((x) => `<p><b>${jobById(x.job)?.title ?? 'Unknown contact'}.</b> Lost ${x.hull} hull. Munoz: “${repairNote(x)}”</p>`).join('')) : ''}`,
+      guns: () => battery() + '<hr>' + fitting('guns', 'Rail accelerator', 'Guns charge 15% faster') + (m ? extra(0) : '') + (m && m.mode !== 'Story' ? '<p class="o-hint">Hitting the same system over and over makes its armour tougher for a while. Spread your shots.</p>' : '') + away(),
+      shields: () => fitting('shield', 'Shield matrix', '+1 shield') + away(),
+      power: () => !m ? '' : '<p class="o-hint">One fitted at a time. Swap any you own for free.</p>' + (m.rig ? rig(0, '<i></i>') : '') + shelf((i) => mountOf[i] === undefined).map((i) => rig(i, units[i] ? image(units[i]) : ghost)).join('') + away(),
       fuel: () => `<div class="o-dial">${gauge(t.fuel)}</div>${!space ? '<p>The tank’s full.</p>' : pump ? `<div class="o-pair">${press('t-fuel:' + fill, fill ? `${fill < space ? 'Buy ' + fill : 'Fill up'} · ${cr(fill * pump.fuel)}` : 'Can’t afford it', 'o-do', !fill)}${fill > 1 ? press('t-fuel:1', 'Just one', 'o-line') : ''}</div>` : '<p>No fuel for sale here.</p>'}${m ? extra(2) : ''}`,
       decks: () => (m ? `<div class="o-rooms">${open.map(([id, name]) => press(id === mess ? 't-tab:crew' : 't-room:' + id, `<b>${name}</b><span>${inRoom(id)}</span>`, 'o-line')).join('')}</div>` + (early ? '' : extra(1) + extra(3)) + m.boats.map((i) => `<p><b>${boats[i][0]}.</b> ${boats[i][1]}</p>`).join('') : ''),
     }
@@ -445,14 +483,16 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome, early?:
       if (!p) return ''
       const patch = each ? Math.min(need, Math.floor(g.credits / each)) : 0, fill = Math.min(tank - t.fuel, Math.floor(g.credits / p.fuel))
       const ways = [fill > 0 ? press('t-fuel:' + fill, `Fuel · ${cr(fill * p.fuel)}`, 'o-line') : '', patch > 0 ? press('t-fix', `Repairs · ${cr(patch * each)}`, 'o-line') : '',
-        p.items?.length ? press('t-tab:crew', 'Kit for the crew', 'o-line') : '', p.parts ? press('t-tab:ship', 'Parts for the ship', 'o-line') : '', n ? press('t-tab:hire', `Soldiers for hire · ${n}`, 'o-line') : ''].join('')
+        press('t-tab:crew', 'Kit for the crew', 'o-line'), press('t-tab:ship', 'Guns and parts for the ship', 'o-line'), n ? press('t-tab:hire', `Soldiers for hire · ${n}`, 'o-line') : ''].join('')
       return ways && `<div class="o-shops">${ways}</div>`
     }
     const wanting = (id: string) => { const n = home ? forHire(g, id).length : 0; return n ? `<p>${n} ${n > 1 ? 'soldiers' : 'soldier'} for hire.</p>` : '' }
     const about = (id: string) => {
       const p = port(t, id), here = id === t.at, story = id === bound && home && briefs[asked(t)]
-      const goods = p && [...(p.items ?? []).map((n) => `${kit[n].name} ${priceOf(t, n, id)}`), ...(p.parts ? (Object.keys(fittings) as Upgrade[]).filter((k) => g.level[k] < top).map((k) => `${fittings[k][0]} ${partPrice(g, k, id)}`) : []), `Fuel ${p.fuel}`, `Repairs ${mendPrice(t, id)} a point`]
-      return `<p>${lost(t, id) ? 'It was the neutral port. There’s nothing left to dock at.' : worlds[id].about}</p>${story ? `<p><b>${chapters[asked(t)].title}.</b> ${story.job}.</p>` : ''}${here && story ? press('t-sail', 'Get ready', 'o-do') : ''}${errands(id)}${here ? ashore(id) : ''}${goods && !here ? `<p class="o-hint">For sale, in CR: ${goods.join(', ')}.</p>` : ''}${here ? '' : wanting(id)}<div class="o-ways">${passage(t, g, id, tools.btn)}</div>`
+      const count = (n: number, one: string, many = one + 's') => (n ? `${n} ${n > 1 ? many : one}` : '')
+      const goods = p && [...slots.map((s) => count(p.items.filter((n) => equipment[s].includes(n)).length, { gun: 'gun', weapon: 'attachment', gear: 'suit', nade: 'grenade' }[s])),
+        count(p.rigs.filter((i) => mountOf[i] !== undefined).length, 'ship gun'), count(p.rigs.filter((i) => mountOf[i] === undefined).length, 'ship unit')].filter(Boolean)
+      return `<p>${lost(t, id) ? 'It was the neutral port. There’s nothing left to dock at.' : worlds[id].about}</p>${story ? `<p><b>${chapters[asked(t)].title}.</b> ${story.job}.</p>` : ''}${here && story ? press('t-sail', 'Get ready', 'o-do') : ''}${errands(id)}${here ? ashore(id) : ''}${goods && !here ? `<p class="o-hint">For sale: ${goods.join(', ')}. ${p!.cut || p!.parts ? 'Cheaper than most. ' : ''}Fuel ${p!.fuel} CR, repairs ${mendPrice(t, id)} CR a point.</p>` : ''}${here ? '' : wanting(id)}<div class="o-ways">${passage(t, g, id, tools.btn)}</div>`
     }
     return shell('charted' + (at.flight ? ' flying' : ''), (at.flight ? day : tabs()) + starmap(g, at.flight, tools) + (at.flight ? '' : air()), at.flight
       ? `<div class="o-body"><h2>Under way</h2><p>To ${worlds[[...at.flight.way, ...at.flight.rest].at(-1)!].name.replace(/^The /, 'the ')}.</p><div class="dials o-dial">${gauge(t.fuel)}</div></div>`

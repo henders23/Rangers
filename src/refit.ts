@@ -1,10 +1,13 @@
 import type { Campaign } from './campaign.ts'
 
-// Rig numbers are stored in checkpoints. Reserve the first six for the original fittings.
+// Rig numbers are stored in checkpoints. The full list's in watch.ts.
 export const siege = 6, breaker = 7
+// Which of the four mounts each gun goes on: rail, flak, missile, ion. Anything else goes in the power slot.
+export const mountOf: Record<number, number> = { 1: 0, 6: 0, 8: 0, 9: 1, 10: 1, 7: 2, 11: 2, 12: 2, 13: 3, 14: 3 }
+export const capacitor = 15, jets = 16, pointDefence = 17
 export function hardware(g: Campaign) {
   const watch = g.tale?.watch
-  return { ...g.level, belt: !!watch?.upgrades.includes(0), rig: watch?.rig ?? 0 }
+  return { ...g.level, belt: !!watch?.upgrades.includes(0), rig: watch?.rig ?? 0, mounts: watch?.guns ?? [0, 0, 0, 0] }
 }
 export type Hardware = ReturnType<typeof hardware>
 
@@ -36,14 +39,14 @@ const coils = (barrel: number[]) => [0.26, 0.56].map((a) =>
 const near = [[1052, 262, 1165, 206], [1078, 279, 1192, 219]], far = [[1262, 204, 1360, 148], [1274, 226, 1387, 164]]
 
 export function refitDrawing(h: Hardware, hull: string) {
-  const heavy = h.rig === siege
+  const heavy = h.mounts[0] === siege
   const armour = [plate(1414, 226, 88, 88, 0.62) + plate(1520, 196, 38, 50, 0.62), plate(984, 733, 76, 38, 0.52) + plate(1066, 690, 76, 38, 0.52)].slice(0, h.armor).join('')
   const rails = heavy
     ? `<path stroke="${ink}" stroke-width="46" d="M1262 219L1490 93"/><path stroke="#6c767a" stroke-width="36" d="M1264 218L1488 94"/><path stroke="#939d9c" stroke-width="13" d="M1259 209L1482 86"/><path stroke="#4c555b" stroke-width="7" d="M1272 229L1494 106"/>
        <path stroke="#8a4a2c" stroke-width="9" d="M1330 184l22-12m34-10l12-7m30-26l16-9"/><path stroke="${ink}" stroke-width="2" d="M1318 200l12-7m44-22l8-5m22-6l14-8"/>
        <path stroke="${ink}" stroke-width="54" d="M1296 200l20-11m56-31l20-11"/><path stroke="#a5683a" stroke-width="44" d="M1299 198l14-7m62-35l14-7"/>
        <path stroke="${ink}" stroke-width="62" d="M1452 114l52-29"/><path stroke="#59636a" stroke-width="51" d="M1457 111l42-23"/><path stroke="${ink}" stroke-width="40" d="M1469 104l5-3m12-6l5-3"/>`
-    : h.rig === 1 ? far.map(([, , x, y]) => `<path stroke="${ink}" stroke-width="16" d="M${x - 6} ${y + 3}l138-76"/><path stroke="#a9c4d2" stroke-width="8" d="M${x - 4} ${y + 2}l134-74"/><path stroke="${ink}" stroke-width="22" d="M${x + 118} ${y - 65}l12-7"/>`).join('') : ''
+    : h.mounts[0] === 1 ? far.map(([, , x, y]) => `<path stroke="${ink}" stroke-width="16" d="M${x - 6} ${y + 3}l138-76"/><path stroke="#a9c4d2" stroke-width="8" d="M${x - 4} ${y + 2}l134-74"/><path stroke="${ink}" stroke-width="22" d="M${x + 118} ${y - 65}l12-7"/>`).join('') : ''
   const charged = [near, ...(heavy ? [] : [far])].slice(0, h.guns).flat().map(coils).join('')
   const shells = Array.from({ length: 7 }, (_, i) => `<g transform="translate(${1318 + i * 17} ${(437 - i * 11).toFixed(1)})"><path fill="#d29a35" stroke="${ink}" stroke-width="4" d="M-7 22V-8l7-15 7 15v30z"/><path stroke="#ffe29a" stroke-width="3" d="M-2 14V-8"/></g>`).join('')
   // The breaker's launcher is a second one like the one she's already got amidships.
@@ -52,6 +55,6 @@ export function refitDrawing(h: Hardware, hull: string) {
     <defs><radialGradient id="fit-glow"><stop stop-color="#6fdcff" stop-opacity=".75"/><stop offset="1" stop-color="#6fdcff" stop-opacity="0"/></radialGradient></defs>
     <g class="f-hull">${armour}</g>
     <g class="f-shields">${[emitter(870, 370), emitter(232, 690)].slice(0, h.shield).join('')}</g>
-    <g class="f-guns">${charged}${rails}${h.belt ? shells : ''}${h.rig === breaker ? tubes : ''}</g>
+    <g class="f-guns">${charged}${rails}${h.belt ? shells : ''}${h.mounts[2] === breaker ? tubes : ''}</g>
   </svg>`
 }

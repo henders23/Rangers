@@ -15,6 +15,15 @@ export const weapons = [
   { name: 'Marine carbine', length: 0.165, recoil: 0.056, climb: 0.12, recover: 0.22, color: 0xffd080 },
   { name: 'Clerk’s sidearm', length: 0.119, recoil: 0.031, climb: 0.06, recover: 0.18, color: 0x9fdcff },
   { name: 'Fleet pistol and blade', length: 0.139, recoil: 0.043, climb: 0.1, recover: 0.25, color: 0xff9a9a },
+  // What you can buy, in the order it's in the kit.
+  { name: 'Breacher shotgun', length: 0.165, recoil: 0.094, climb: 0.2, recover: 0.42, color: 0xffa860 },
+  { name: 'Long rifle', length: 0.292, recoil: 0.1, climb: 0.21, recover: 0.49, color: 0xffe0a0 },
+  { name: 'Pulse carbine', length: 0.139, recoil: 0.033, climb: 0.06, recover: 0.22, color: 0x7dff8a },
+  { name: 'Rotary cannon', length: 0.218, recoil: 0.076, climb: 0.11, recover: 0.37, color: 0xff9740 },
+  { name: 'Rivet gun', length: 0.237, recoil: 0.084, climb: 0.14, recover: 0.39, color: 0xffb430 },
+  { name: 'Pipe repeater', length: 0.218, recoil: 0.066, climb: 0.13, recover: 0.33, color: 0xffd080 },
+  { name: 'Marine rifle', length: 0.165, recoil: 0.058, climb: 0.13, recover: 0.23, color: 0xffd080 },
+  { name: 'Krell hook gun', length: 0.139, recoil: 0.068, climb: 0.15, recover: 0.31, color: 0xff7ae0 },
 ]
 
 export function smooth(x: number) {

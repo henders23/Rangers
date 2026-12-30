@@ -25,6 +25,10 @@ export const tracks = ['title', 'bridge', 'squad', 'ship', 'reckoning'] as const
 export type Track = (typeof tracks)[number]
 // One entry for each of the crew, in the same order as the weapon table.
 export const shots: ('rifle' | 'sniper' | 'pulse' | 'rotary' | 'railgun')[] = ['rifle', 'sniper', 'pulse', 'rotary', 'rifle', 'railgun', 'rifle', 'rifle', 'railgun', 'rifle', 'rotary', 'rotary']
+// And for the guns you can buy, by where they are in the weapon table.
+export const bought: Record<number, [(typeof shots)[number], number]> = {
+  15: ['rifle', 0.72], 16: ['sniper', 0.94], 17: ['pulse', 1.15], 18: ['rotary', 0.92], 19: ['railgun', 1.2], 20: ['rotary', 1.16], 21: ['rifle', 0.92], 22: ['pulse', 0.72],
+}
 // Two people with the same gun shouldn't sound like one person.
 export const pitch = [1, 1, 1, 1, 1.12, 1, 0.85, 1.2, 0.85, 1.06, 0.8, 0.9]
 

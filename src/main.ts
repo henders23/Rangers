@@ -71,7 +71,7 @@ import { officers, boardingCost, postMedics } from './command.ts'
 import { callFor, plights, ramDamage } from './sidejobs.ts'
 import { rescue, aim, allyHull, armed, canDodge, evade, find, locking, favour, favourKinds, callIn, canCall, repel, callOut, step, order, focus, embark, canBoard, outcome, orders, escortName, type Battle } from './battle.ts'
 import { smooth } from './soldierMotion.ts'
-import { blastPlan, fragPower } from './blast.ts'
+import { blastPlan, fragPower, helps, nadeOf } from './blast.ts'
 import { intent } from './fieldScene.ts'
 import { plans, heightAt, fieldWidth, fitField } from './battlefield.ts'
 import { defendVanguard, defenseRounds, distance } from './tactics.ts'
@@ -206,14 +206,14 @@ import { plightStakes, terms, ransom } from './conduct.ts'
 import { canExecute, canFinish, canHeal, canTake, crossfired, finish as wrap } from './tactics.ts'
 import { classes, callSign } from './fleet.ts'
 import { handsOf, offered, teach, unteach } from './hands.ts'
-import { profiles, train, retrain, ready, equip, settle } from './roster.ts'
+import { profiles, train, retrain, ready, equip, item, settle, type Slot } from './roster.ts'
 import { wayOf } from './ways.ts'
 import { facing, views, magnifications } from './tacticalCamera.ts'
 import { aboard, coming } from './aboard.ts'
 import { isAboard, leaving, opened, start as ashore, type Part, type Place, type Row } from './home.ts'
 import { findShip, flying, helm } from './helm.ts'
 import { gauge, missionAt, worlds } from './starmap.ts'
-import { arriveNow, carryOn, depart, fitPart, goal, isHere, jobPlace, mend, pay, putIn, refuel, reported, slip, stayPut, tow, wear, workAt, type Flight } from './voyage.ts'
+import { arriveNow, carryOn, depart, fitPart, fitRig, port, goal, isHere, jobPlace, mend, pay, putIn, refuel, reported, slip, stayPut, tow, wear, workAt, type Flight } from './voyage.ts'
 import { stops, strike } from './stops.ts'
 import { briefs, ringing, takeCall } from './briefs.ts'
 import { flyOnChart } from './localFlight.ts'
@@ -300,7 +300,7 @@ function begin(saved?: Campaign, resume = false) {
   if (cut) feedback('The game closed with a job half done, so it never happened.')
 }
 // The orders that work aboard, besides the ones on the pages.
-const shared = ['', 'settings', 'controls', 'light', 'contrast', 'cinema', 'warn', 'test', 'testSave', 'testClear', 'still', 'audio', 'bind', 'defaults', 'titleScreen', 'gear', 'weapon', 'train', 'way', 'retrain']
+const shared = ['', 'settings', 'controls', 'light', 'contrast', 'cinema', 'warn', 'test', 'testSave', 'testClear', 'still', 'audio', 'bind', 'defaults', 'titleScreen', 'gear', 'weapon', 'gun', 'nade', 'train', 'way', 'retrain']
 // Somewhere there's a side job, it's already open when you get there.
 // You flew here on the map, so that's where you are when you land, with this place open.
 function arrived(): Place {
@@ -372,13 +372,15 @@ function orderAboard(id: string) {
   if (cmd === 't-part') place = { ...ashore(), tab: 'ship', part: arg as Part, was: place.tab !== 'ship' ? (arg as Part) : place.part }
   if (cmd === 't-room') place = { ...ashore(), tab: 'ship', part: 'decks', room: i }
   if (cmd === 't-ask') place.said = 0
+  if (cmd === 't-slot') place.slot = arg as Slot
+  if (cmd === 't-mount') place.mount = i
   // Somebody's portrait. Whatever you were getting ready for is still there when you've done.
   if (cmd === 't-lock' || cmd === 't-mate') {
     const who = cmd === 't-mate' ? 100 + i : i
     if (!isAboard(g, who)) return true
     const { desk, muster, launch } = place
     if (who < 100) selectedRanger = who
-    place = { ...ashore(), desk, muster, launch, who, fold: place.who === undefined ? 'kit' : place.fold }
+    place = { ...ashore(), desk, muster, launch, who, slot: place.slot, fold: place.who === undefined ? 'kit' : place.fold }
   }
   if (cmd === 't-shut') {
     if (place.who !== undefined) place.who = undefined
@@ -635,12 +637,17 @@ function deckSounds(t: Tactical) {
       audio.play(reloadSound(t.units[cue.actor]), { gain: 0.8, delay: at(0.1), ...ear(t, cue.from) })
       audio.bark(voiceId(t.units[cue.actor]), 'reload', at(0.1))
     }
-    if (cue.kind === 'blast') audio.play('blast', { delay: at(cue.grenade ? 0.51 : 0.12), ...ear(t, cue.to) })
+    if (cue.kind === 'blast') audio.play(...boom(cue, { delay: at(cue.grenade ? 0.51 : 0.12), ...ear(t, cue.to) }))
     if (cue.kind === 'fire') {
       discharge(t, cue, at(cue.attack === 'melee' ? 0.4 : marks.release))
       impact(t, cue, at(marks.contact))
     }
   }
+}
+// Not everything they throw goes bang.
+type Sound = Parameters<typeof audio.play>
+function boom(cue: { nade?: number }, how: NonNullable<Sound[1]>): Sound {
+  return nadeOf({ nade: cue.nade ?? 0 }).soft ? ['hover', { ...how, gain: 0.9, rate: 0.55 }] : ['blast', cue.nade === item.shock || cue.nade === item.flare ? { ...how, gain: 0.55, rate: 1.6 } : how]
 }
 function fleetSounds(b: Battle) {
   if (b.breaks.length) audio.play('hull-buckle', { gain: 0.46, pan: 0.4, delay: 0.24, rate: 0.76 })
@@ -1843,7 +1850,7 @@ function playFilm(now: number) {
   mark.textContent = shot.target
   const cue = shot.cue
   const sfx = g.tale && shot.outcome
-    ? (cue.kind === 'blast' ? (cue.grenade ? 'KRAK!' : 'THOOM!')
+    ? (cue.kind === 'blast' ? (!cue.grenade ? 'THOOM!' : { [item.shock]: 'BZZAK!', [item.flare]: 'FWOOSH!' }[cue.nade ?? 0] ?? (nadeOf({ nade: cue.nade ?? 0 }).soft ? 'FSSSH!' : 'KRAK!'))
       : cue.kind === 'fire' && cue.attack === 'melee' && cue.down ? 'SLAM!'
       : shot.outcome)
     : shot.outcome
@@ -1859,7 +1866,7 @@ function playFilm(now: number) {
     once('left', 0.1, () => playStep(f.t, cue))
     once('right', 0.6, () => playStep(f.t, cue))
   }
-  if (cue.kind === 'blast') once('blast', cue.grenade ? 0.51 : 0.12, () => audio.play('blast', ear(f.t, cue.to)))
+  if (cue.kind === 'blast') once('blast', cue.grenade ? 0.51 : 0.12, () => audio.play(...boom(cue, ear(f.t, cue.to))))
   if (cue.kind === 'reload') once('reload', 0.18, () => {
     audio.play(reloadSound(f.t.units[cue.actor]))
     audio.bark(voiceId(f.t.units[cue.actor]), 'reload')
@@ -2078,8 +2085,13 @@ function renderTactics(t: Tactical) {
   const u = active(t),
     options = u.ap ? moves(t, u) : [], runs = lean ? dashes(t, u) : []
   const preview = blastTarget >= 0 ? blastPlan(t, blastTarget, aimMode === 'grenade') : undefined
-  const affected = t.units.filter((v) => v.hp && (!v.hostile || spotted(t, v.pos)) && preview?.damage.has(v.pos))
-  const warning = affected.some((v) => !v.hostile)
+  const nade = nadeOf(u), soft = aimMode === 'grenade' && nade.soft
+  const affected = t.units.filter((v) => v.hp && (!v.hostile || spotted(t, v.pos)) && preview?.damage.has(v.pos) && (!soft || (!v.hostile && helps(u, v))))
+  const warning = !soft && affected.some((v) => !v.hostile)
+  const kindOf = nade.name.replace('Frag g', 'G')
+  // What they've got to throw, and what'd come of it.
+  const throws = soft ? nade.does : ''
+  const nadeDoes = nade.soft ? nade.does : fragPower(t) + ' damage in a 3 × 3 area' + (nade.does ? ', and ' + nade.does : '')
   const contacts = living(t, true).filter((v) => spotted(t, v.pos))
   const unseen = living(t, true).filter((v) => !v.inbound).length - contacts.length
   const best = u.ap && !aimMode
@@ -2092,7 +2104,7 @@ function renderTactics(t: Tactical) {
     const v = marked!, sure = aimMode === 'melee' || aimMode === 'suppress'
     const why = sure ? [] : factors(t, u, v).filter(([name, n]) => n && name !== 'Aim').sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 3)
     const flank = !sure && covered(t, v.pos) && flanked(t, u.pos, v.pos)
-    const does = aimMode === 'suppress' ? 'Can’t move, 35 less aim' : aimMode === 'ace' ? sig.detail : (aimMode === 'melee' ? meleePower(u) : shotDamage(t, u, v))+ ' damage. They’ve got ' + v.hp + '.' + (aimMode === 'shoot' ? ' ' + shotWarning(t, v, shotDamage(t, u, v)) : '')
+    const does = aimMode === 'suppress' ? 'Can’t move, 35 less aim' + (pinPower(u) ? '. ' + pinPower(u) + ' damage' : '') : aimMode === 'ace' ? sig.detail : (aimMode === 'melee' ? meleePower(u) : shotDamage(t, u, v))+ ' damage. They’ve got ' + v.hp + '.' + (aimMode === 'shoot' ? ' ' + shotWarning(t, v, shotDamage(t, u, v)) : '')
     return `<div class="sights"><div class="odds"><b>${sure ? 'Sure' : chance(t, u, v) + '%'}</b><strong>${v.name}</strong><span>${does}</span>
       <em>${[flank ? '<i class="good">Flanked</i>' : '', ...why.map(([name, n]) => `<i class="${n > 0 ? 'good' : ''}">${name} ${n > 0 ? '+' : '−'}${Math.abs(n)}</i>`)].join('')}</em></div>
       ${btn('fire', icon(Crosshair) + (aimMode === 'shoot' ? 'Fire' : aimMode === 'ace' ? sig.name : aimMode), 'primary', false, 'Enter')}
@@ -2105,8 +2117,8 @@ function renderTactics(t: Tactical) {
   const busy = lean && (canSecure(t) || answering(t) || asking(t) || !!mark) && living(t, true).length > 0
   const signature = u.ace ? btn(sig.aim ? 'aim:ace' : 'ace', icon(Star) + sig.name + (u.ace > 1 ? ' ×2' : '') + (lean ? '' : ' [' + keyName('ace') + ']'), 'secondary full ace', !canAce(t), sig.detail.replaceAll('Ranger', 'Coyote') + (sig.free ? ' · Free' : ' · 1 AP') + (canAce(t) ? '' : !u.ap && !sig.free ? ' · No AP left' : ' · Nothing here to use it on yet') + ' · Once a job' + (u.ace > 1 ? ', and once more' : '')) : ''
   // One line of what it does, or who it'd hit, and the button beside it.
-  const throwing = () => `<div class="aimPanel"><div><b>${{ break: 'Break cover', grenade: 'Grenade', ace: sig.name, suppress: 'Suppress', melee: 'Melee', shoot: 'Fire', '': '' }[aimMode]}</b><p>${!preview ? targeting : affected.length
-    ? affected.map((v) => `<span class="${v.hostile ? '' : 'risk'}">${v.name} −${preview.damage.get(v.pos)}${preview.damage.get(v.pos)! >= v.hp ? ', down' : ''}</span>`).join('') : 'Nobody you can see is standing there.'}</p></div>
+  const throwing = () => `<div class="aimPanel"><div><b>${{ break: 'Break cover', grenade: kindOf, ace: sig.name, suppress: 'Suppress', melee: 'Melee', shoot: 'Fire', '': '' }[aimMode]}</b><p>${!preview ? (aimMode === 'grenade' && nade.reach < 5 ? targeting.replace('Pick a tile.', 'Pick a tile within ' + nade.reach + '.') : throws ? 'Pick a tile. ' + throws + '.' : targeting) : affected.length
+    ? soft ? affected.map((v) => `<span>${v.name} ${helps(u, v)}</span>`).join('') : affected.map((v) => `<span class="${v.hostile ? '' : 'risk'}">${v.name} −${preview.damage.get(v.pos)}${preview.damage.get(v.pos)! >= v.hp ? ', down' : ''}${v.hostile && aimMode === 'grenade' ? nade.pin ? ', pinned' : nade.mark ? ', marked' : '' : ''}</span>`).join('') : soft ? 'It won’t help anybody there.' : 'Nobody you can see is standing there.'}</p></div>
       ${preview ? btn(aimMode + ':' + blastTarget, warning ? 'Do it anyway' : aimMode === 'grenade' ? 'Throw it' : 'Set it off', 'primary' + (warning ? ' danger' : ''), false, 'Enter') : ''}${btn('cancelAim', 'Back', '', false, 'Esc')}</div>`
   const tools = marked ? sights() : aimMode ? lean ? throwing()
     : `<div class="aimPanel"><small>${aimMode === 'break' ? 'Destroy cover' : aimMode === 'ace' ? sig.name : aimMode}${lean ? '' : ' · 1 AP'}</small>
@@ -2116,7 +2128,7 @@ function renderTactics(t: Tactical) {
         ${btn(aimMode + ':' + blastTarget, warning ? 'Confirm friendly fire' : aimMode === 'grenade' ? 'Throw grenade' : 'Detonate tank', 'full primary' + (warning ? ' danger' : ''))}` : ''}
       ${btn('cancelAim', 'Cancel [Esc]', 'full secondary')}</div>`
     : `${lean ? '<div class="lead">' : ''}${lean && mark && !canSecure(t) && !asking(t) ? btn('deck', icon(LockKeyhole) + 'Cuff ' + mark.name, 'primary full', false, 'They haven’t turned round · 1 AP') : ''}${lean && hush ? btn('draw', icon(Crosshair) + 'Guns out', 'full secondary', false, drawTip) : lean ? living(t, true).length ? btn('aim:shoot', icon(Crosshair) + (best ? 'Fire' : u.ap ? 'No shot from here' : 'No actions left'), 'primary full', !best, 'F') : '' : best ? btn('shoot:' + t.units.indexOf(best[1]), icon(Crosshair) + ' Shoot ' + best[1].name + ' · ' + best[0] + '%', 'primary full', false, shotDamage(t, u, best[1]) + ' damage' + (crossfired(t, u, best[1]) ? ' · Crossfire' : '') + (best[1].marked ? ' · Marked' : '') + ' · 1 AP · Or click any red target') : lean ? '' : btn('shoot:-1', icon(Crosshair) + (u.ap ? ' No shot from here' : ' No AP left'), 'secondary full', true)}${busy || hush ? '' : signature}${lean ? (busy ? finishing : '') + '</div>' : ''}${lean ? '' : `<div class="combatTools">
-      ${btn('aim:grenade', icon(Flame) + (u.grenade ? 'Grenade' + (u.spare ? ' × ' + (u.spare + 1) : '') + ' [' + keyName('grenade') + ']' : 'Spent'), 'secondary full', !u.grenade || !u.ap, (u.role === 'Sapper' ? 'Two' : 'One') + ' per mission · ' + fragPower(t) + ' damage in a 3 × 3 area · 1 AP')}
+      ${btn('aim:grenade', icon(Flame) + (u.grenade ? 'Grenade' + (u.spare ? ' × ' + (u.spare + 1) : '') + ' [' + keyName('grenade') + ']' : 'Spent'), 'secondary full', !u.grenade || !u.ap, nadeDoes + ' · 1 AP')}
       ${btn('aim:break', icon(Crosshair) + 'Break [' + keyName('break') + ']', 'secondary full', !t.cover.some((p) => canBreak(t, p)), 'Destroy cover or detonate a fuel tank · 1 AP')}
       ${btn('aim:suppress', icon(Zap) + 'Suppress [' + keyName('suppress') + ']', 'secondary full', !t.units.some((v) => canSuppress(t, v)), 'Pin an enemy and reduce aim for one turn' + (pinPower(u) ? ' · ' + pinPower(u) + ' damage' : '') + ' · 1 AP')}
       ${btn('aim:melee', icon(Swords) + 'Melee · ' + meleePower(u) + ' [' + keyName('melee') + ']', 'secondary full', !t.units.some((v) => canStrike(t, v)), 'Guaranteed damage to an adjacent enemy · 1 AP')}
@@ -2137,12 +2149,12 @@ function renderTactics(t: Tactical) {
     if (hush) return [...help, { id: 'guard', mark: icon(Shield), name: 'Brace', key: keyName('guard'), off: !u.ap || u.guard, does: guardBonus(u) + '% harder to hit until your next turn' }, ...(heal ? [heal] : [])].map(deed).join('')
     const now = [heal, t.units.some((v) => canStrike(t, v)) && { id: 'aim:melee', mark: icon(Swords), name: 'Melee', key: keyName('melee'), does: meleePower(u) + ' damage, and it can’t miss' }].filter(Boolean) as Order[]
     const rest = [
-      t.units.some((v) => canSuppress(t, v)) && { id: 'aim:suppress', mark: icon(Zap), name: 'Suppress', key: keyName('suppress'), does: 'One enemy can’t move and loses 35 aim for a turn' },
+      t.units.some((v) => canSuppress(t, v)) && { id: 'aim:suppress', mark: icon(Zap), name: 'Suppress', key: keyName('suppress'), does: 'One enemy can’t move and loses 35 aim for a turn' + (pinPower(u) ? '. ' + pinPower(u) + ' damage' : '') },
       t.cover.some((p) => canBreak(t, p)) && { id: 'aim:break', mark: icon(Crosshair), name: 'Break cover', key: keyName('break'), does: 'Smashes cover or sets off a fuel tank' },
       busy && u.ace && ace,
     ].filter(Boolean) as Order[]
     const fixed: Order[] = [
-      { id: 'aim:grenade', mark: icon(Flame), name: 'Grenade' + (u.spare ? ' ×' + (u.spare + 1) : ''), key: keyName('grenade'), off: !u.grenade || !u.ap, does: fragPower(t) + ' damage in a 3 × 3 area' },
+      { id: 'aim:grenade', mark: icon(Flame), name: kindOf + (u.spare ? ' ×' + (u.spare + 1) : ''), key: keyName('grenade'), off: !u.grenade || !u.ap, does: nadeDoes },
       { id: 'watch', mark: icon(Eye), name: 'Overwatch', key: keyName('watch'), off: !u.ap, does: 'Shoot whatever moves, up to ' + reactionShots(u) + ' times. Uses every action' },
       { id: 'guard', mark: icon(Shield), name: 'Brace', key: keyName('guard'), off: !u.ap || u.guard, does: guardBonus(u) + '% harder to hit until your next turn' },
     ]
@@ -2195,14 +2207,14 @@ function renderTactics(t: Tactical) {
       const generator = t.field?.generator === p && t.cover.includes(p)
       const stairs = t.field?.steps.includes(p)
       const entry = !!t.wave && t.units.some((v) => v.inbound && v.pos === p)
-      const impact = preview?.damage.get(p)
+      const impact = preview?.damage.get(p), inCloud = !!soft && !!preview?.damage.has(p)
       const throwing = aimMode === 'grenade' && canThrow(t, p)
       const demolishing = aimMode === 'break' && canBreak(t, p)
-      if (throwing || demolishing || impact) {
+      if (throwing || demolishing || impact || inCloud) {
         const mark = throwing || (demolishing && tank)
-        const cls = (impact ? ' impactTile' : '') + (blastTarget === p ? ' epicenter' : '') +
+        const cls = (impact ? ' impactTile' : inCloud ? ' impactTile cloudTile' : '') + (blastTarget === p ? ' epicenter' : '') +
           (impact && v && !v.hostile ? ' friendlyFire' : '')
-        const hint = generator ? 'Destroy generator · Make conduits safe' : tank ? 'Fuel tank · 5 damage' : throwing ? 'Preview grenade' : 'Destroy cover'
+        const hint = generator ? 'Destroy generator · Make conduits safe' : tank && !soft ? 'Fuel tank · 5 damage' : throwing ? 'Preview grenade' : 'Destroy cover'
         const info = v ? v.name + ' · ' + v.hp + ' HP' : ''
         return btn(
           (mark ? 'mark:' : 'break:') + p,
@@ -3352,9 +3364,10 @@ function command(id: string) {
       render()
       return
     }
-    if (g.tale.watch && place.tab === 'ship' && !place.flight && !g.tale.news && (cmd === 'rig' || cmd === 'build')) {
+    if (g.tale.watch && place.tab === 'ship' && !place.flight && !g.tale.news && (cmd === 'rig' || cmd === 'build' || cmd === 'stock')) {
       const before = g.credits
-      outfit(g, cmd, i)
+      if (cmd === 'rig') fitRig(g, i)
+      else if (cmd === 'stock' || port(g.tale)) outfit(g, cmd, i)
       audio.play(g.credits < before ? 'upgrade' : 'reload', { gain: 0.35 })
       save()
       render()
@@ -3394,6 +3407,8 @@ function command(id: string) {
       break
     case 'gear':
     case 'weapon':
+    case 'gun':
+    case 'nade':
     {
       const credits = g.credits, had = JSON.stringify(g.roster.members[selectedRanger])
       if (g.tale) wear(g, selectedRanger, i, cmd)

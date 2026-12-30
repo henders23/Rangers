@@ -1,4 +1,5 @@
-import { rigId } from './opposition.ts'
+import { nadeOf } from './blast.ts'
+import { gunId } from './opposition.ts'
 import { fieldHeight, fieldWidth, heightAt, type Battlefield } from './battlefield.ts'
 import { smooth, weapons } from './soldierMotion.ts'
 import * as T from 'three'
@@ -203,11 +204,11 @@ export class ActionCamera {
           ? 'Overwatch'
           : actor.hostile
             ? 'Incoming fire'
-            : weapons[rigId(actor)].name
+            : weapons[gunId(actor)].name
         : 'Advance'
     let outcome = '', split = 0
     if (cue.kind === 'blast') {
-      beat = cue.label ? (actor?.role === 'Adjuster' ? 'Crane' : actor?.role === 'Burster' ? 'It’s gone off' : 'Collapse') : cue.grenade ? 'Frag grenade' : 'Fuel tank'
+      beat = cue.label ? (actor?.role === 'Adjuster' ? 'Crane' : actor?.role === 'Burster' ? 'It’s gone off' : 'Collapse') : cue.grenade ? nadeOf({ nade: cue.nade ?? 0 }).name : 'Fuel tank'
       const a = point(t.field, cue.from)
       const b = point(t.field, cue.to)
       const center = cue.grenade ? a.clone().lerp(b, 0.52 + clamp(u * 1.8) * 0.48) : b
@@ -215,7 +216,7 @@ export class ActionCamera {
       camera.position.copy(center).addScaledVector(new T.Vector3(-0.56, 0.5, 0.72), distance * 0.92)
       camera.lookAt(center)
       subject = center
-      if (u >= (cue.grenade ? 0.51 : 0.12)) outcome = cue.victims.length + ' hit · ' + cue.down.length + ' down'
+      if (u >= (cue.grenade ? 0.51 : 0.12)) outcome = nadeOf({ nade: cue.nade ?? 0 }).soft ? '' : cue.victims.length + ' hit · ' + cue.down.length + ' down'
     } else if (cue.kind === 'heal') {
       beat = cue.label ?? 'Field repair'
       const p = pose(t, cue.target, this.track, time)
@@ -309,12 +310,12 @@ export class ActionCamera {
     }
     if (cue.kind === 'fire') {
       if (cue.attack !== 'melee') {
-        const recoil = weapons[rigId(actor)]?.recoil ?? 0.06
+        const recoil = weapons[gunId(actor)]?.recoil ?? 0.06
         jolt(0.29, 0.008 + recoil * 0.15, 0.13)
       }
       if (cue.hit) jolt(0.46, cue.down ? 0.045 : 0.026, 0.2, split ? this.reverse : camera)
     }
-    if (cue.kind === 'blast') jolt(cue.grenade ? 0.51 : 0.12, 0.16, 0.42)
+    if (cue.kind === 'blast' && !nadeOf({ nade: cue.nade ?? 0 }).soft) jolt(cue.grenade ? 0.51 : 0.12, 0.16, 0.42)
     for (const lens of [camera, this.reverse]) {
       lens.updateProjectionMatrix()
       lens.updateMatrixWorld()

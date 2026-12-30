@@ -104,17 +104,17 @@ function fitKestrel(pivot: T.Group, fit: Hardware) {
       for (const dz of [-0.012,0.012])
         panel(side*0.084,0.088,z+dz,0.059,0.008,0.009,steel).material.emissive.setHex(0x45dfff)
     }
-    if (fit.belt || fit.rig === breaker) {
+    if (fit.belt || fit.mounts[2] === breaker) {
       const x = side*0.052
       panel(x,0.105,0.034,0.064,0.052,0.112,dark)
       for (let j=0; j<4; j++) {
         panel(x,0.134,j*0.026,0.054,0.009,0.021,steel)
-        panel(x,0.14,j*0.026,0.037,0.005,0.012,fit.rig===breaker ? brass : dark)
+        panel(x,0.14,j*0.026,0.037,0.005,0.012,fit.mounts[2] === breaker ? brass : dark)
       }
     }
   }
-  const heavy = fit.rig === siege
-  if (fit.guns || heavy || fit.rig === 1) {
+  const heavy = fit.mounts[0] === siege
+  if (fit.guns || heavy || fit.mounts[0] === 1) {
     const length = heavy ? 0.263 : 0.15 + fit.guns*0.03
     // One along each shoulder, either side of her turrets.
     for (const side of [-1,1]) {

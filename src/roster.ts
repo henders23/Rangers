@@ -147,8 +147,51 @@ export const kit = [
   { name: 'Coil booster', description: '+1 damage · −10 aim', cost: 260 },
   { name: 'Long barrel', description: '+1 weapon range', cost: 220 },
   { name: 'Bastion suit', description: '+5 HP · −1 tile per move', cost: 280 },
+  // Guns. What each does to the numbers is in `guns` below.
+  { name: 'Breacher shotgun', description: '+2 damage · −2 weapon range', cost: 280 },
+  { name: 'Long rifle', description: '+2 weapon range · +5 aim · −1 tile per move', cost: 300 },
+  { name: 'Pulse carbine', description: '+1 tile per move · +5 aim · −1 weapon range', cost: 220 },
+  { name: 'Rotary cannon', description: '+2 damage · −10 aim · −1 tile per move', cost: 380 },
+  { name: 'Rivet gun', description: 'Cover doesn’t help them · −1 weapon range', cost: 450 },
+  { name: 'Pipe repeater', description: 'Suppressing also does 2 damage · −5 aim', cost: 300 },
+  { name: 'Marine rifle', description: '+1 damage · +5 aim', cost: 480 },
+  { name: 'Krell hook gun', description: '+3 melee damage · +1 damage · −2 weapon range', cost: 340 },
+  // Attachments.
+  { name: 'Foregrip', description: 'One more shot on overwatch', cost: 240 },
+  { name: 'Bayonet', description: '+3 melee damage', cost: 140 },
+  // Armour.
+  { name: 'Krell shell', description: '+2 maximum HP · First two hits each round do 1 less', cost: 420 },
+  { name: 'Ragged cloak', description: 'Enemies lose 10 aim against them', cost: 260 },
+  { name: 'Dressing harness', description: 'One more dressing for the squad', cost: 160 },
+  { name: 'Bandolier', description: 'One more grenade', cost: 200 },
+  { name: 'Riot shield', description: 'Starts every round braced · −1 tile per move', cost: 260 },
+  // Grenades. What they do when they land is in blast.ts.
+  { name: 'Breaching charge', description: '6 damage, thrown 3 tiles', cost: 180 },
+  { name: 'Shock grenade', description: '2 damage, and pins the enemies it hits', cost: 200 },
+  { name: 'Smoke grenade', description: 'Braces your own people. Nobody’s hurt', cost: 150 },
+  { name: 'Patch gas', description: 'Heals your own people 3', cost: 240 },
+  { name: 'Marker flare', description: '1 damage. The next hit on each enemy does 2 more', cost: 170 },
 ]
-export const equipment = { gear: [0, 1, 3, 6], weapon: [0, 2, 4, 5] }
+// These numbers are part of the save format. Add new things at the end.
+export const item = {
+  shotgun: 7, long: 8, carbine: 9, rotary: 10, rivet: 11, repeater: 12, marine: 13, hook: 14, grip: 15, bayonet: 16,
+  shell: 17, cloak: 18, harness: 19, bandolier: 20, shield: 21, charge: 22, shock: 23, smoke: 24, gas: 25, flare: 26,
+}
+export const equipment = {
+  gun: [0, 7, 8, 9, 10, 11, 12, 13, 14],
+  weapon: [0, 2, 4, 5, 15, 16],
+  gear: [0, 1, 3, 6, 17, 18, 19, 20, 21],
+  nade: [0, 22, 23, 24, 25, 26],
+}
+export type Slot = keyof typeof equipment
+export const slots = Object.keys(equipment) as Slot[]
+export const slotOf = (n: number) => slots.find((s) => n && equipment[s].includes(n)) ?? 'gear'
+// What a gun changes about whoever's carrying it.
+const guns: Record<number, { power?: number; range?: number; aim?: number; speed?: number }> = {
+  [item.shotgun]: { power: 2, range: -2 }, [item.long]: { range: 2, aim: 5, speed: -1 }, [item.carbine]: { speed: 1, aim: 5, range: -1 },
+  [item.rotary]: { power: 2, aim: -10, speed: -1 }, [item.rivet]: { range: -1 }, [item.repeater]: { aim: -5 },
+  [item.marine]: { power: 1, aim: 5 }, [item.hook]: { power: 1, range: -2 },
+}
 export const ranks = [
   { name: 'Rookie', xp: 0 },
   { name: 'Corporal', xp: 30 },
@@ -168,6 +211,8 @@ export function newRoster() {
       returns: 0,
       owned: [0],
       gear: 0,
+      gun: 0,
+      nade: 0,
       missions: 0,
       kills: 0,
       rank: 0,
@@ -197,7 +242,8 @@ export const ready = (g: Campaign) => g.roster.slots.every((id) => !recovery(g, 
 export function stats(r: Roster, id: number, kits: boolean) {
   const m = r.members[id],
     p = profiles[id],
-    level = Math.min(3, rank(m))
+    level = Math.min(3, rank(m)),
+    gun = guns[m.gun] ?? {}
   const specialist = m.path.includes('specialist')
   const trained = (role: string) => Number(specialist && p.role === role)
   return {
@@ -209,19 +255,21 @@ export function stats(r: Roster, id: number, kits: boolean) {
     lead: rank(m) === 4 ? p.lead : '' as Lead,
     gear: m.gear,
     weapon: m.weapon,
+    gun: m.gun,
+    nade: m.nade,
     paint: m.paint,
     visor: m.visor,
     helmet: m.helmet,
     path: m.path.slice(),
     way: m.way,
-    hp: p.hp + (kits ? 2 : 0) + (m.gear === 1 ? 3 : m.gear === 6 ? 5 : 0) + level +
+    hp: p.hp + (kits ? 2 : 0) + (m.gear === 1 ? 3 : m.gear === 6 ? 5 : m.gear === item.shell ? 2 : 0) + level +
       2 * Number(m.path.includes('survivor')) - m.scars,
-    speed: 3 + Number(p.role === 'Scout' || p.role === 'Duelist') - Number(p.role === 'Loader') + Number(m.gear === 3) - Number(m.gear === 6) +
-      trained('Scout') + Number(m.path.includes('mobility')) - Number(m.injury === 1),
-    accuracy: (p.role === 'Marksman' ? 15 : 0) + (m.weapon === 2 ? 8 : m.weapon === 4 ? -10 : 0) +
+    speed: Math.max(1, 3 + Number(p.role === 'Scout' || p.role === 'Duelist') - Number(p.role === 'Loader') + Number(m.gear === 3) - Number(m.gear === 6 || m.gear === item.shield) + (gun.speed ?? 0) +
+      trained('Scout') + Number(m.path.includes('mobility')) - Number(m.injury === 1)),
+    accuracy: (p.role === 'Marksman' ? 15 : 0) + (m.weapon === 2 ? 8 : m.weapon === 4 ? -10 : 0) + (gun.aim ?? 0) +
       level * 4 + trained('Marksman') * 10 + 12 * Number(m.path.includes('targeting')) - 10 * Number(m.injury === 2),
-    power: 4 + Number(p.role === 'Gunner') + Number(level === 3) + Number(m.path.includes('sharp')) + Number(m.weapon === 4) + trained('Gunner'),
-    range: (p.role === 'Marksman' ? 9 : p.role === 'Duelist' ? 5 : 6) + Number(m.weapon === 5),
+    power: 4 + Number(p.role === 'Gunner') + Number(level === 3) + Number(m.path.includes('sharp')) + Number(m.weapon === 4) + (gun.power ?? 0) + trained('Gunner'),
+    range: (p.role === 'Marksman' ? 9 : p.role === 'Duelist' ? 5 : 6) + Number(m.weapon === 5) + (gun.range ?? 0),
   }
 }
 export function train(g: Campaign, id: number, option: number) {
@@ -241,7 +289,7 @@ export function settle(g: Campaign, id: number, way: number) {
   if (m?.hired && unset(m) && [1, 2].includes(way)) m.way = way
 }
 export function equip(g: Campaign, id: number, item: number,
-  slot: keyof typeof equipment = item && equipment.weapon.includes(item) ? 'weapon' : 'gear', price = kit[item]?.cost) {
+  slot: Slot = slotOf(item), price = kit[item]?.cost) {
   const m = g.roster.members[id]
   if (!m?.hired || !equipment[slot]?.includes(item)) return
   if (!m.owned.includes(item)) {
@@ -305,6 +353,8 @@ export function migrateRoster(r: Roster, founding = false) {
     m.rank ??= Math.min(3, eligible(m))
     m.duty ??= ''
     m.shift ??= 0
+    m.gun ??= 0
+    m.nade ??= 0
   }
   // The first four are the ship's own, and nobody pays them to stay.
   if (!founding && r.members[3]) r.members[3].hired = true
@@ -347,8 +397,7 @@ export function validRoster(r: Roster, founders?: number[], lost: readonly numbe
         Array.isArray(m.owned) &&
         m.owned.includes(0) &&
         validTraining(m, learnt(m.rank, m.xp)) &&
-        equipment.gear.includes(m.gear) && equipment.weapon.includes(m.weapon) &&
-        m.owned.includes(m.gear) && m.owned.includes(m.weapon) &&
+        slots.every((s) => equipment[s].includes(m[s]) && m.owned.includes(m[s])) &&
         m.owned.every((k) => nat(k) && !!kit[k]),
     ) &&
     Array.isArray(r.slots) &&

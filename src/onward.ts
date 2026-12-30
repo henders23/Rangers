@@ -2,7 +2,7 @@ import { fieldHeight, fieldWidth } from './battlefield.ts'
 import { deckPlan, type StoryPlan } from './operations.ts'
 import { away, sentBack, wounded } from './bleeding.ts'
 import { crack, type Weak } from './rupture.ts'
-import { deploy, distance, expand, living, result, type Tactical, type Unit } from './tactics.ts'
+import { deploy, distance, expand, living, propped, result, type Tactical, type Unit } from './tactics.ts'
 
 // Some jobs carry on to a second deck. Whoever's hurt stays hurt, and whatever's been used has been used.
 // On the slip the floor goes a stretch at a time, and the way out is a lift that only stays while somebody's
@@ -31,7 +31,7 @@ export function onward(from: Tactical): Tactical {
   if (!id || !goesOn(from)) return from
   const plan = deckPlan({ plan: id })!, was = deckPlan(from)!, blank = deploy(false, true), round = from.round + 1
   const squad = from.units.filter((u) => !u.hostile).map((u): Unit => ({
-    ...u, ap: 2, watch: 0, guard: u.role === 'Shield', suppressed: false, shaken: false, still: 0, stood: -1, knack: false, struck: false, unseen: false, ward: false, boxed: 0, soaked: 0,
+    ...u, ap: 2, watch: 0, guard: propped(u), suppressed: false, shaken: false, still: 0, stood: -1, knack: false, struck: false, unseen: false, ward: false, boxed: 0, soaked: 0,
     // The deck gives everybody their stride back when they land on it.
     speed: u.speed - 1 - (was.stride ?? 0),
     // Time for one bandage each. Whoever's down is on somebody's back.

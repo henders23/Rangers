@@ -1,10 +1,15 @@
 import * as T from 'three'
+import { item } from './roster.ts'
 import { heightAt } from './battlefield.ts'
 import { dark, Mask, noise, Particles } from './particles.ts'
 import { tileX, tileZ, type Sequence } from './playback.ts'
 import type { Tactical } from './tactics.ts'
 
 const clamp = (n: number) => T.MathUtils.clamp(n, 0, 1)
+const clouds: Record<number, { color: number; glow: number; soft?: true }> = {
+  [item.shock]: { color: 0x3c5a78, glow: 0x6fd0ff }, [item.smoke]: { color: 0xa9adb0, glow: 0xd8dde0, soft: true },
+  [item.gas]: { color: 0x7fb58a, glow: 0x9cffb0, soft: true }, [item.flare]: { color: 0x7a3a52, glow: 0xff5aa0 },
+}
 // All effects follow the playback clock, including when a cinematic is skipped.
 export class BlastFX extends T.Group {
   readonly flash = dark()
@@ -23,14 +28,15 @@ export class BlastFX extends T.Group {
     this.flash.power = 0
     const clip = track.clips.find((c) => time >= c.start && time < c.start + c.length)
     if (!clip || clip.cue.kind !== 'blast') return
-    const { from, to, grenade } = clip.cue
+    const { from, to, grenade, nade = 0 } = clip.cue
     const u = (time - clip.start) / clip.length
     const impact = grenade ? 0.51 : 0.12
     const at = (p: number) => new T.Vector3(tileX(p, t.field), heightAt(t.field, p), tileZ(p, t.field))
     const target = at(to)
     this.visible = true
     this.frag.visible = u < impact && grenade
-    this.debris.visible = u >= impact
+    const tint = clouds[nade]
+    this.debris.visible = u >= impact && !tint?.soft
     const { puffs } = this
     puffs.begin()
     if (u < impact) {
@@ -51,6 +57,26 @@ export class BlastFX extends T.Group {
       return
     }
     const progress = (u - impact) / (1 - impact)
+    // Smoke, gas and flares come up slowly and hang about. Nothing's thrown anywhere.
+    if (tint) {
+      const { color, glow, soft } = tint, grow = 1 - (1 - clamp(progress * 1.6)) ** 3
+      this.flash.at.copy(target).setY(target.y + 0.8)
+      this.flash.color = glow
+      this.flash.power = (soft ? 6 : 46) * clamp(1 - progress / (soft ? 1 : 0.6)) ** 2
+      if (!soft) puffs.push({ at: target.clone().setY(target.y + 0.4), size: 2.6, color: glow, alpha: clamp(1 - progress / 0.3), add: 1, bright: 3 })
+      for (let i = 0; i < 44; i++) {
+        const a = noise(i + 11) * 6.283, out = (0.15 + 1.35 * noise(i + 37)) * grow, up = 0.15 + noise(i + 23) * 1.1 * grow + 0.25 * progress
+        puffs.push({ at: new T.Vector3(target.x + Math.cos(a) * out, target.y + up, target.z + Math.sin(a) * out), size: (0.5 + 0.7 * noise(i + 71)) * (0.4 + 0.9 * grow),
+          color, alpha: (soft ? 0.55 : 0.3) * clamp(progress * 10) * clamp((1 - progress) * 2.4), mask: Mask.smoke, turn: i + progress * (noise(i) - 0.5) })
+      }
+      if (!soft) for (let i = 0; i < 34; i++) {
+        const a = noise(i + 101) * 6.283, r = (0.3 + 1.5 * noise(i + 131)) * clamp(progress * 3), life = clamp(1 - progress / (0.3 + 0.6 * noise(i + 171)))
+        puffs.push({ at: new T.Vector3(target.x + Math.cos(a) * r, target.y + 0.15 + 0.9 * noise(i + 151), target.z + Math.sin(a) * r),
+          along: new T.Vector3(Math.cos(a + i) * 0.22, 0.12, Math.sin(a + i) * 0.22), size: 0.05, color: glow, alpha: life, add: 1, bright: 2.6 })
+      }
+      puffs.end()
+      return
+    }
     const dt = progress * (grenade ? 0.75 : 0.95)
     const big = grenade ? 1 : 1.3
     const center = target.clone().setY(target.y + 0.28)

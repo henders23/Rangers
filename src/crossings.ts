@@ -1,7 +1,8 @@
 import { refuses } from './crane.ts'
 import { closeQuarrel } from './quarrel.ts'
 import { maxHull, type Campaign } from './campaign.ts'
-import { ink, rigs } from './watch.ts'
+import { mountOf } from './refit.ts'
+import { ink, rigCost, rigs } from './watch.ts'
 import { profiles } from './roster.ts'
 import { portrait } from './pages.ts'
 import { decide } from './tale.ts'
@@ -38,18 +39,21 @@ export const upgrades = [
   ['Fuel scoop', 'Recover a unit of fuel every second arrival.'],
   ['Scrap press', 'Recover 50 CR after a successful side job.'],
 ]
-export function outfit(g: Campaign, cmd: string, i: number) {
+export function outfit(g: Campaign, cmd: string, i: number, price = rigCost(i)) {
   const t = g.tale!,
     m = t.watch!
   if (cmd === 'rig' && rigs[i]) {
     if (!m.goods.includes(i)) {
-      if (g.credits < 350) return
-      g.credits -= 350
+      if (g.credits < price) return
+      g.credits -= price
       m.goods.push(i)
       ink(g, 'controls', rigs[i][0], 'Munoz found a place for it. Someone has lost a bunk.')
     }
-    m.rig = i
+    if (Object.hasOwn(mountOf, i)) m.guns[mountOf[i]] = i
+    else m.rig = i
   }
+  // Back to the gun she came with.
+  if (cmd === 'stock' && i in m.guns) m.guns[i] = 0
   if (cmd === 'build' && upgrades[i] && !m.upgrades.includes(i) && g.credits >= 250) {
     g.credits -= 250
     m.upgrades.push(i)

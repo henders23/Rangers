@@ -4,7 +4,7 @@ import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
-import { rigId } from './opposition.ts'
+import { gunId } from './opposition.ts'
 import type { pose } from './playback.ts'
 import { bone, collapse, legPose, reloadCycle, smooth, weapons } from './soldierMotion.ts'
 import type { Unit } from './tactics.ts'
@@ -43,10 +43,12 @@ export const squad: Kit[] = [
 ]
 // Conscripts and dockers don’t get raider red. They get whatever was in the locker.
 const work = (u: Unit) => (!u.hostile || u.body !== 'human' ? 0 : u.name.startsWith('Docker') ? 0x8a7448 : u.role === 'Operator' ? 0x5c7a86 : u.role === 'Adjuster' ? u.coat || 0xb8b2a2 : u.coat)
+// Which model each gun you can buy looks most like.
+const rack = ['rifle', 'sniper', 'pulse', 'cannon', 'railgun', 'cannon', 'rifle', 'pulse']
 function kitOf(u: Unit): Kit {
   if (u.body === 'drone') return { body: u.role === 'Burster' || u.role === 'Turret' ? '' : 'drone', weapon: '', height: 1, paint: [0, 0.07, 0.35] }
   if (u.body === 'walker') return { body: 'titan', weapon: 'cannon', height: 1.22, ...(u.coat ? { paint: [0, 0.055, 0.5], wear: u.coat } : {}) }
-  if (!u.hostile) return squad[u.id]
+  if (!u.hostile) return u.gun ? { ...squad[u.id], weapon: rack[u.gun - 7] } : squad[u.id]
   // No two people are the same height.
   const tall = 1 + 0.045 * (([...u.name].reduce((n, c) => n * 31 + c.charCodeAt(0), 7) >>> 0) % 5 - 2) / 2
   if (u.body === 'veyri') {
@@ -318,7 +320,7 @@ const meshesIn = (o: T.Object3D) => {
 function biped(u: Unit, kit: Kit, folder: string) {
   const model = models.get(folder + kit.body)!
   const { at, turn, extras } = model
-  const id = rigId(u)
+  const id = gunId(u)
   const spec = weapons[id] ?? weapons[3]
   const holder = new T.Group()
   const root = clone(model.root)

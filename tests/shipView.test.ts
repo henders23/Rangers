@@ -51,7 +51,7 @@ test('what you fit shows on her', () => {
   }
   const bare = group('guns')
   for (const rig of [1, 6, 7]) {
-    g.tale!.watch!.rig = rig
+    g.tale!.watch!.guns = rig === 7 ? [0, 0, 7, 0] : [rig, 0, 0, 0]
     assert.notEqual(group('guns'), bare, 'rig ' + rig)
   }
 })

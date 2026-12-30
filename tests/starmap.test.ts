@@ -136,9 +136,10 @@ test('an ordinary crew can see raiders off in every act', () => {
 })
 test('you buy things where they’re sold, for what they cost there', () => {
   const g = home(4), t = g.tale!
-  wear(g, 0, 2, 'weapon')
-  assert.ok(!g.roster.members[0].owned.includes(2), 'Halfway only sells fuel')
-  assert.equal(fitPart(g, 'guns'), false)
+  wear(g, 0, 5, 'weapon')
+  assert.ok(!g.roster.members[0].owned.includes(5), 'Halfway hasn’t got any long barrels')
+  t.at = 'verdigris'
+  assert.equal(fitPart(g, 'guns'), false, 'and there’s nobody at all on Verdigris')
   t.at = 'dunmore'
   assert.deepEqual([stock(t).includes(2), priceOf(t, 2)], [true, 130])
   wear(g, 0, 2, 'weapon')

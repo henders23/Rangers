@@ -23,7 +23,7 @@ import { Bloom, Finish } from './finish.ts'
 import { kitReady, onKit } from './kit.ts'
 import { onPeople } from './people.ts'
 import { Closeup, inset, type Panel } from './closeup.ts'
-import { rigId } from './opposition.ts'
+import { gunId } from './opposition.ts'
 import { Gunfire, ActionCamera } from './actionCamera.ts'
 import { TacticalCamera } from './tacticalCamera.ts'
 import { luminous } from './effects.ts'
@@ -521,7 +521,7 @@ export function drawAction(t: Tactical, action: ActionCamera, time: number) {
   if (!sample) return
   const muzzle = interior.closeup(t, action.track, time, sample.cue.actor)
   gunfire.visible = sample.cue.kind === 'fire'
-  if (sample.cue.kind === 'fire') gunfire.paint(sample.cue, sample.u, sample.enemy, muzzle, rigId(t.units[sample.cue.actor]), t.field, flesh(t.units[sample.cue.target].body))
+  if (sample.cue.kind === 'fire') gunfire.paint(sample.cue, sample.u, sample.enemy, muzzle, gunId(t.units[sample.cue.actor]), t.field, flesh(t.units[sample.cue.target].body))
   lampAt(sample.cue.kind === 'fire' ? gunfire.flash : interior.flash)
   weather.paint(action.camera.position, time / 1000)
   focus.a.value.copy(sample.subject)

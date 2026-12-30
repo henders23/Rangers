@@ -24,7 +24,7 @@ import { bleedOut, count, gather, rescue, wounded } from './bleeding.ts'
 import { deckPlan, setPieces, shockDamage, strikeTeam, raidWave, waveRound, type Raid, type StoryPlan } from './operations.ts'
 import { equipEnemy, staff, shipForce, type Body, type Force, type Faction } from './opposition.ts'
 import { fieldCells, fieldWidth, heightAt, installField, passable, type Battlefield, type Site } from './battlefield.ts'
-import { blastPlan } from './blast.ts'
+import { blastPlan, helps, nadeOf } from './blast.ts'
 import { boardLift, canBoard, nextFall, pull, shutLift, type Slip } from './onward.ts'
 import { goingText, shore, collapse, startRupture, tear, type Rupture } from './rupture.ts'
 import { chaseResult, chasing, counting, kitThreat, readyKit, staying, smokeAim, smoked, type Visit } from './crane.ts'
@@ -33,7 +33,7 @@ import { pairThreat, pairUp, type Pair } from './spotting.ts'
 import type { Talent } from './training.ts'
 import { afterwards, baited, counted, has, jammed, patient, sheltering, starting, volunteer, witness } from './ways.ts'
 import type { Campaign, Ship } from './campaign.ts'
-import { newRoster, profiles, stats, type Lead, type Roster } from './roster.ts'
+import { item, newRoster, profiles, stats, type Lead, type Roster } from './roster.ts'
 export const width = 8,
   height = 6
 export const cells = Array.from({ length: width * height }, (_, i) => i)
@@ -111,6 +111,8 @@ export function unit(name: string, pos: number, hp: number, hostile = false) {
     id: -1,
     gear: 0,
     weapon: 0,
+    gun: 0,
+    nade: 0,
     paint: 0,
     visor: 0,
     helmet: 0,
@@ -162,6 +164,8 @@ export type Cue =
       from: number
       to: number
       grenade: boolean
+      // Which kind of grenade, by its number in the kit.
+      nade?: number
       // What the camera calls it, when it isn't a grenade or a tank.
       label?: string
       victims: number[]
@@ -236,7 +240,7 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
     round: 1,
     selected: 0,
     medkit: true,
-    meds: 2,
+    meds: 2 + roster.slots.filter((id) => roster.members[id].gear === item.harness).length,
     // How many rounds each piece of cover has stopped.
     worn: {} as Record<number, number>,
     // A tile somebody is ranging a mortar on, and who is doing it.
@@ -323,7 +327,7 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
       ...roster.slots.map((id, i) => {
         const data = stats(roster, id, kits)
         return { ...unit(profiles[id].name, [8, 24, 40][i], data.hp), ...data,
-          spare: Number(data.role === 'Sapper'), guard: data.role === 'Shield',
+          spare: Number(data.role === 'Sapper') + Number(data.gear === item.bandolier), guard: propped(data),
           devoted: data.path.includes('grit'), ap: data.path.includes('headstart') ? 3 : 2 }
       }),
       ...[7, 23, 46].map((p, i) => unit('Drone ' + (i + 1), p, rescue ? 7 : 8, true)),
@@ -778,6 +782,8 @@ function stray(t: Tactical, from: number, to: number) {
   }
   return -1
 }
+// Whoever starts a round with something already held up in front of them.
+export const propped = (u: { role: string; gear: number }) => u.role === 'Shield' || u.gear === item.shield
 // Rocks take longer than crates, and so does anywhere you've been told to stay put.
 export const sturdy = (t: Tactical) => (t.field?.site === 'outpost' ? 5 : 3) + (t.task?.kind === 'hold' || t.holding ? 3 : 0)
 export const lasts = (t: Tactical, p: number) => sturdy(t) - (t.worn[p] ?? 0)
@@ -794,7 +800,7 @@ function wear(t: Tactical, p: number, by: number) {
 export function canThrow(t: Tactical, p: number) {
   const u = active(t)
   return !!t.field && !!u?.hp && !!u.ap && u.grenade && fieldCells.includes(p) &&
-    !t.walls.includes(p) && distance(u.pos, p, t.field) <= 5 && visible(t, u.pos, p)
+    !t.walls.includes(p) && distance(u.pos, p, t.field) <= nadeOf(u).reach && visible(t, u.pos, p)
 }
 
 export function canStrike(t: Tactical, enemy: Unit) {
@@ -810,8 +816,8 @@ export function canSuppress(t: Tactical, enemy: Unit) {
 }
 
 const specialist = (u: Unit) => u.path.includes('specialist')
-export const meleePower = (u: Unit) => u.hostile ? u.power : u.role === 'Assault' ? (specialist(u) ? 9 : 7) :
-  u.role === 'Duelist' ? (specialist(u) ? 10 : 8) : 5
+export const meleePower = (u: Unit) => u.hostile ? u.power : (u.role === 'Assault' ? (specialist(u) ? 9 : 7) :
+  u.role === 'Duelist' ? (specialist(u) ? 10 : 8) : 5) + 3 * (Number(u.weapon === item.bayonet) + Number(u.gun === item.hook))
 // Everything that has to be true before somebody shows off.
 export function canAce(t: Tactical, v?: Unit) {
   const u = active(t)
@@ -940,10 +946,11 @@ function showOff(t: Tactical, u: Unit, v: Unit | undefined, random: () => number
   if (sig.free) u.ap++
   t.log = sig.line + (done ? ' ' + done + '.' : '')
 }
-export const pinPower = (u: Unit) => u.role === 'Suppressor' ? (specialist(u) ? 4 : 2) : 0
+export const pinPower = (u: Unit) => (u.role === 'Suppressor' ? (specialist(u) ? 4 : 2) : 0) + 2 * Number(u.gun === item.repeater)
+const tough = (v: Unit) => v.role === 'Loader' || v.path.includes('plate') || v.gear === item.shell
 export const soak = (v: Unit, damage: number) =>
-  (v.role === 'Loader' || v.path.includes('plate')) && damage > 1 && v.soaked < 2
-    ? Math.max(1, damage - (v.role === 'Loader' ? specialist(v) ? 2 : 1 : 0) - Number(v.path.includes('plate'))) : damage
+  tough(v) && damage > 1 && v.soaked < 2
+    ? Math.max(1, damage - (v.role === 'Loader' ? specialist(v) ? 2 : 1 : 0) - Number(v.path.includes('plate')) - Number(v.gear === item.shell)) : damage
 // She comes in with the second team, or by herself if there isn't one.
 export function summon(t: Tactical, level: number, line: string) {
   if (!t.field || t.drill || t.units.some((u) => u.role === adjuster)) return
@@ -989,7 +996,7 @@ export function shelter(t: Tactical, v: Unit) {
 }
 export const guardBonus = (u: Unit) => u.path.includes('fortify') ? 40 : 25
 export const reactionShots = (u: Unit) =>
-  (u.role === 'Sentry' ? (specialist(u) ? 3 : 2) : 1) + Number(u.path.includes('guardian'))
+  (u.role === 'Sentry' ? (specialist(u) ? 3 : 2) : 1) + Number(u.path.includes('guardian')) + Number(u.weapon === item.grip)
 
 // Only contacts active in the encounter can give or receive command effects.
 export function linked(t: Tactical, u: Unit) {
@@ -1051,7 +1058,7 @@ export function factors(t: Tactical, u: Unit, v: Unit): [string, number][] {
   return [
     ['Aim', (u.hostile ? (t.drill ? 89 : 100) - t.dismay : 105) + u.accuracy],
     ['Range', -d * 5],
-    ['In cover', u.role !== 'Scout' && d > 1 && covered(t, v.pos) && !flank && !patient(u) ? -35 : 0],
+    ['In cover', u.role !== 'Scout' && u.gun !== item.rivet && d > 1 && covered(t, v.pos) && !flank && !patient(u) ? -35 : 0],
     ['High ground', heightAt(t.field, u.pos) > heightAt(t.field, v.pos) ? 12 : 0],
     ['Caught out', !u.hostile && t.sneak ? ambush : 0],
     ['Braced', v.guard ? -guardBonus(v) : 0],
@@ -1063,6 +1070,7 @@ export function factors(t: Tactical, u: Unit, v: Unit): [string, number][] {
     [u.hostile ? 'Under orders' : 'Leader near', command],
     ['Crossfire', crossfired(t, u, v) ? 10 : 0],
     ['Squad', backing(t, u)],
+    ['Cloaked', v.gear === item.cloak ? -10 : 0],
     ['Shielded', -shelter(t, v)],
     ['Riot shield', shielded(t, u, v) ? -30 : 0],
     ['Screened', screened(t, u, v) ? -25 : 0],
@@ -1158,10 +1166,25 @@ function injure(t: Tactical, u: Unit, v: Unit, damage: number) {
 function detonate(t: Tactical, center: number, grenade: boolean) {
   const u = active(t)
   const field = t.field!
-  const { waves, damage } = blastPlan(t, center, grenade)
+  const { waves, damage } = blastPlan(t, center, grenade), kind = nadeOf(u)
   if (grenade) {
     u.grenade = u.spare > 0
     u.spare = Math.max(0, u.spare - 1)
+  }
+  // Smoke and gas don't break anything, and there's nothing to hear.
+  if (grenade && kind.soft) {
+    const mates = living(t, false).filter((v) => damage.has(v.pos))
+    const helped = mates.map((v) => [v.name, helps(u, v)] as const).filter(([, what]) => what)
+    for (const v of mates) {
+      if (kind.heal) v.hp = Math.min(v.max, v.hp + kind.heal)
+      else v.guard = true
+    }
+    if (kind.heal && helped.length) u.support++
+    t.cues.push({ kind: 'blast', actor: t.selected, from: u.pos, to: center, grenade: true, nade: u.nade, victims: [], down: [] })
+    t.log = [kind.name, ...helped.map(([name, what]) => name + ' ' + what)].join(' · ')
+    return
+  }
+  if (grenade) {
     u.loaded = 0
     t.habits.grenade++
   }
@@ -1181,8 +1204,15 @@ function detonate(t: Tactical, center: number, grenade: boolean) {
     })
     t.cues.splice(waveIndex, 0, {
       kind: 'blast', actor: t.selected, from: u.pos, to: wave.center,
-      grenade: grenade && wave === waves[0], victims, down,
+      grenade: grenade && wave === waves[0], ...(grenade && wave === waves[0] && u.nade ? { nade: u.nade } : {}), victims, down,
     })
+  }
+  let caught = 0
+  if (grenade && (kind.pin || kind.mark)) for (const v of living(t, true)) {
+    if (!waves[0].cells.includes(v.pos) || v.yielded) continue
+    if (kind.pin) v.suppressed = true
+    else v.marked = true
+    caught += Number(spotted(t, v.pos))
   }
   startle(t, damage.keys())
   const bystanders = caughtIn(t, damage.keys())
@@ -1192,8 +1222,8 @@ function detonate(t: Tactical, center: number, grenade: boolean) {
   field.broken.push(...t.cover.filter((p) => damage.has(p)))
   t.cover = t.cover.filter((p) => !damage.has(p))
   field.tanks = field.tanks.filter((p) => !damage.has(p))
-  const label = grenade ? 'Grenade' : 'Tank rupture'
-  t.log = [label, ...Array.from(hits, ([name, amount]) => name + ' −' + amount), ...bystanders].join(' · ')
+  const label = grenade ? u.nade ? kind.name : 'Grenade' : 'Tank rupture'
+  t.log = [label, ...Array.from(hits, ([name, amount]) => name + ' −' + amount), ...(caught ? [caught + (kind.pin ? ' pinned' : ' marked')] : []), ...bystanders].join(' · ')
 }
 
 // Hit Moth where Hask can see you, once they're square, and you get one back.
@@ -1241,7 +1271,7 @@ function trade(
   if (hit) {
     if (!u.hostile && meant.marked) meant.marked = false
     injure(t, u, v, dmg)
-    if (v.role === 'Loader' || v.path.includes('plate')) v.soaked++
+    if (tough(v)) v.soaked++
     if (v.role === adjuster && t.crane && !u.hostile && dmg) t.crane.hurt = { how: attack === 'melee' ? 'melee' : 'shot', who: u.id }
     // A duelist finishes the stroke with the blade up.
     if (attack === 'melee' && u.role === 'Duelist' && !v.hp) u.guard = true
@@ -1611,7 +1641,7 @@ export function act(
     t.log = (reach ? 'Field repair on ' : 'Field dressing on ') + weak.name + ' (+' + mend + ' HP).'
   } else return
   // Nobody misses that.
-  if (cmd === 'grenade' || cmd === 'break' || cmd === 'execute') {
+  if ((cmd === 'grenade' && !nadeOf(u).soft) || cmd === 'break' || cmd === 'execute') {
     u.unseen = false
     noise(t, u)
     if (t.sneak) t.sneak.sprung = true
@@ -2355,7 +2385,7 @@ export function endTurn(t: Tactical, random = Math.random) {
     // Up, up, and then down.
     u.ap = t.rush && t.round === 2 ? 3 : (t.rush && t.round === 4) || u.floored === t.round - 1 ? 1 : 2
     if (u.path.includes('repair')) u.hp = Math.min(u.max, u.hp + 1)
-    u.guard = u.role === 'Shield'
+    u.guard = propped(u)
     u.knack = u.struck = false
     u.began = u.pos
     u.watch = 0

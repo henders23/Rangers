@@ -69,7 +69,7 @@ export function shipNotice(b: Battle, id: string, said: Set<string>, aboard: (wh
     [b.aim?.kind === 'take' && !b.elapsed, ['gentle', Brack, 'Weapons, shields, reactor. Stop all three, and mind the paint.']],
     [b.aim?.kind === 'through' && !b.elapsed, ['through', Sira, b.firstFlight ? 'One hit on their reactor and I can slip past.' : 'I only need a gap. Hit their reactors.']],
     [learning && !b.elapsed, ['flak', Brack, 'Flak first. Get her shields down.']],
-    [learning && b.elapsed > 0 && !enemy.shield && enemy.hp > 0, ['rail', Brack, w?.rig === siege ? 'Shields down. Fire the siege cannon.' : 'Shields down. Now the railgun.']],
+    [learning && b.elapsed > 0 && !enemy.shield && enemy.hp > 0, ['rail', Brack, w?.guns[0] === siege ? 'Shields down. Fire the siege cannon.' : 'Shields down. Now the railgun.']],
     [fire === 0 && !b.deck.teams.includes(0), ['deck-fire-0', munoz, 'Guns are on fire. Click Weapons on our ship.']],
     [b.elapsed > 0 && b.hp <= b.full / 4, ['critical-hull', munoz, 'Hull at ' + Math.ceil(100 * b.hp / b.full) + ' percent. She’s coming apart.']],
     [fire >= 0, ['deck-fire-' + fire, munoz, 'Fire in ' + stations[fire] + (b.deck.teams.includes(fire) ? '. Crew on it.' : '. Send a crew!')]],

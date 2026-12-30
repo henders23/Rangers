@@ -256,6 +256,12 @@ export const lockers: Record<number, Locker> = {
 const secondhand: Record<number, string> = {
   1: 'It’s got somebody else’s initials in it.', 2: 'I can see everything. I’m not sure I wanted to.', 3: 'These were worth the shuttle fare.',
   4: 'It kicks. So do I.', 5: 'It won’t fit in my bunk. I’ll manage.', 6: 'Now you’ll get your money’s worth out of me.',
+  7: 'Get me close and stand back.', 8: 'I’ll be over there, a long way over there.', 9: 'It weighs nothing. I keep checking I’ve still got it.',
+  10: 'Everybody’s going to know where I am.', 11: 'It’s for hull plates. It’ll do for doors, and whoever’s behind them.', 12: 'Somebody made this out of a sink.',
+  13: 'There’s still a marine’s name on the stock.', 14: 'I’m not asking where the hook’s been.', 15: 'It holds steady. That makes one of us.', 16: 'Good for tins as well.',
+  17: 'It’s warm. Why is it warm?', 18: 'If you can’t see me, that’s the idea.', 19: 'Everybody’s going to be very nice to me now.', 20: 'Don’t slap me on the back.',
+  21: 'It’s got a window. I’ve gone up in the world.', 22: 'Short throw. Very short throw.', 23: 'It makes your teeth hum.', 24: 'Nobody ever got shot by somebody who couldn’t see them. Much.',
+  25: 'Breathe in, it’s good for you.', 26: 'Pink. Lovely.',
 }
 export const quip = (who: number, item: number) => lockers[who]?.quips[item] ?? secondhand[item]
 export const folk = { Human: 'Human', Veyri: 'Krell', Synthetic: 'Synth' } as Record<string, string>
