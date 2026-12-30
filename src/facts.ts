@@ -9,7 +9,7 @@ export const facts: Record<string, string> = {
   'tale-letters': 'Board a dead mail ship and collect three sacks of post. Scavengers are already aboard.',
   'tale-safe': 'Fight past three Directorate ships so that Sarro can get home to Krell space.',
   'tale-claim': 'Fight off two rival salvagers who want your cargo.',
-  'tale-vow': 'Kill Captain Orrun, the officer who gave Hask the order at Palisade. He’s upstairs, and he leaves after round eight.',
+  'tale-vow': 'Get to Captain Orrun, the officer who gave Hask the order at Palisade. He’s upstairs, and his boat’s always ready.',
   'tale-ring': 'Beat the champion of Ossa’s old regiment. Hurt him until he kneels, then cuff him before round eight ends.',
   'tale-hush': 'Switch off two relays on a Synth radio mast, then hold out for two rounds.',
   'tale-water': 'Defeat three Synth ships and take back Halfway’s water supply.',

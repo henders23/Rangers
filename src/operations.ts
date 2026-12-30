@@ -8,10 +8,11 @@ import type { Weak } from './rupture.ts'
 import type { People } from './berth.ts'
 import type { Wiring } from './lights.ts'
 import type { AirPlan } from './air.ts'
+import type { OrderPlan } from './order.ts'
 import type { Dead } from './risen.ts'
 import type { Pair } from './silence.ts'
 
-export type Late = { name: string; at: [number, number]; slot: number; letter?: 'd' | 'f' | 'h'; force?: Force; late?: number }
+export type Late = { name: string; at: [number, number]; slot: number; letter?: 'd' | 'f' | 'h'; force?: Force; late?: number; here?: true; beat?: [number, number][] }
 // The upper gallery starts at the specified column, and each approach spans two
 // stair tiles to its west. A deck of any other shape says which blocks are upstairs and
 // where the flights are, or draws its own levels: ^ is upstairs, -- is a flight along the
@@ -47,6 +48,7 @@ type Plan = {
   // `each` names them one at a time, `hold` is what's left after both, and `say` is the line at the start and after each.
   twice?: { press: string; goal: string; then: string; help: string; each?: [string, string]; hold?: string; say?: [string, string, string] }
   // Rounds the sentries walk while nobody's noticed you, by letter, and who turns up once the first half's done.
+  // Anybody marked `here` is on the deck already.
   beats?: Record<string, [number, number][]>
   later?: Late[]
   // Where the drum is, in a hall where nobody can hear a shot over it (src/drum.ts).
@@ -71,6 +73,8 @@ type Plan = {
   weak?: Weak
   // Air that won't (src/air.ts).
   air?: AirPlan
+  // Whoever gave the order, and one of yours who can walk in and ask him about it (src/order.ts).
+  order?: OrderPlan
   // Lights that won't, either.
   wiring?: Wiring
   // Whoever's lying about when you get there (src/risen.ts).
@@ -536,23 +540,42 @@ export const setPieces = {
     ],
   },
   vow: {
-    ranks: { a: 'Brute', f: 'Howler' }, coat: 0x7a3a2c,
-    mode: 'hunt', title: 'The Order at Palisade', name: 'Orrun’s yard', site: 'hangar', force: 'veyri',
-    reward: 0, lofts: [[5, 1, 10, 4]], flights: [[3, 2], [11, 2], [7, 5, 'down']], briefing: '', report: '',
+    ranks: { a: 'Brute', d: 'Howler', g: 'Blade' }, coat: 0x7a3a2c,
+    mode: 'hunt', title: 'The Order at Palisade', name: 'Orrun’s yard', site: 'outpost', force: 'veyri',
+    reward: 0, squad: 6, alone: true, lofts: [[15, 0, 20, 3]], flights: [[13, 2], [21, 2]], briefing: '', report: '',
+    goal: 'Get to Orrun', home: 'the boat', 
     crew: { Blade: 'Yard guard', Cantor: 'Captain Orrun', Seeker: 'Yard lookout', Brute: 'Yard champion', Howler: 'Yard horn' }, tier: 1.2,
+    // Hask goes in the front. The champion and the horn were at Palisade as well, so they'd know him.
+    order: { gate: [18, 21], bed: [9, 14], fire: [19, 0], boat: [31, 4], bolted: [4, 11], ahead: [[8, 21], [11, 20], [13, 21], [6, 20], [16, 20]] },
+    beats: { a: [[11, 6], [15, 6]], c: [[7, 8], [6, 1]], d: [[14, 11], [19, 14]] },
+    later: [
+      { name: 'Yard guard', at: [17, 17], slot: 0, force: 'veyri', here: true, beat: [[14, 17]] },
+      { name: 'Yard guard', at: [25, 7], slot: 0, force: 'veyri', here: true, beat: [[26, 2], [24, 5]] },
+      { name: 'Third Recon', at: [9, 15], slot: 0, force: 'veyri' }, { name: 'Third Recon', at: [11, 16], slot: 2, force: 'veyri' }, { name: 'Third Recon', at: [26, 15], slot: 0, force: 'veyri' }, { name: 'Third Recon', at: [7, 16], slot: 0, force: 'veyri' }, { name: 'Third Recon', at: [27, 15], slot: 2, force: 'veyri', late: 1 },
+    ],
     rows: [
-      'e..C........C..f',
-      '......C..C......',
-      '.C......b.....C.',
-      '.....C....C.....',
-      '..a...C.C....d..',
-      '#D###......###D#',
-      '...C..C..Cc..C..',
-      '.C............C.',
-      '...X..C....C....',
-      '.C...........C..',
-      '..1..C2..3C..4..',
-      '.......E........',
+      '....#....#.......C.C.#..........',
+      '....#.C..#.C......L..#........C.',
+      '.........#.......b..............',
+      'C.C......#......C....#..C.......',
+      '....#.c..#.C.........#..........',
+      '....#..C.#.......CC..#..........',
+      '.C..#....D..C..a.....D..........',
+      '...C#....#...........#..C.......',
+      '.1..#C...#####D#######........C.',
+      '....#..C...............X.C..C...',
+      '.42.#.......C.....C...C.........',
+      '....D...C....C.................C',
+      '53C.#..........CC......###D###..',
+      '....#.###D###..CC.d.C..#.C.CX#..',
+      '..6.#.#.C.C.#..........D.....#C.',
+      '...C#C#.....#........g.#....C#..',
+      '.C..#.#.....D.C....C...#.C...#..',
+      '....#.#.C.C.#........C.#######..',
+      '..C.#.#######...................',
+      '....#############DD#############',
+      '.E.......C...........C..........',
+      '.....C........C...........C.....',
     ],
   },
   ring: {

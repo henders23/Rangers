@@ -304,9 +304,9 @@ export class GroundSheet extends T.Group {
   private sheet?: T.Mesh
   private used: { dispose(): void }[] = []
   // With holes in it, `tiles` says where there's anything left to stand on: across, up and along. `edge` is where the floor stops, going east.
-  set(kind: Ground | undefined, colour: number, light: boolean, tiles?: [number, number, number][], edge = far / 2) {
+  set(kind: Ground | undefined, colour: number, light: boolean, tiles?: [number, number, number][], edge = far / 2, night = false) {
     this.visible = !!kind
-    const key = [kind, light, fieldWidth, fieldHeight].join()
+    const key = [kind, night, light, fieldWidth, fieldHeight].join()
     if (!kind || typeof document === 'undefined') return
     const shape = tiles?.join(';') ?? String(edge)
     if (key === this.key) {
@@ -323,10 +323,10 @@ export class GroundSheet extends T.Group {
     const mat = new T.MeshStandardMaterial({ color: colour, map, normalMap: bumps, metalness: 0, roughness: 0.94 })
     mat.normalScale.setScalar(kind === 'dirt' ? 1.1 : 0.8)
     mat.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, siteUniforms, { drawn: { value: drawn }, puddles: { value: puddles }, whole: { value: new T.Vector2(w, h) }, shine: { value: new T.Color(kind === 'dirt' ? 0x5a3426 : 0x3c4654) } })
+      Object.assign(shader.uniforms, siteUniforms, { drawn: { value: drawn }, puddles: { value: puddles }, whole: { value: new T.Vector2(w, h) }, gloss: { value: night ? 0.9 : 0.1 }, shine: { value: new T.Color(night ? 0x141020 : kind === 'dirt' ? 0x5a3426 : 0x3c4654) } })
       shader.vertexShader = siteVertex(shader.vertexShader)
       shader.fragmentShader = siteFinish(siteLight(siteFragment(shader.fragmentShader)), true)
-        .replace('#include <common>', '#include <common>\nuniform sampler2D drawn, puddles;\nuniform vec2 whole;\nuniform vec3 shine;')
+        .replace('#include <common>', '#include <common>\nuniform sampler2D drawn, puddles;\nuniform vec2 whole;\nuniform vec3 shine;uniform float gloss;')
         .replace('#include <map_fragment>', `#include <map_fragment>
 vec2 spot=vec2(vSite.x,-vSite.z)/whole+.5;
 // The same sheet again, bigger and turned, so nobody notices it's the same sheet.
@@ -335,7 +335,7 @@ diffuseColor.rgb*=.4+1.3*again;
 diffuseColor.rgb*=texture2D(drawn,spot).rgb*2.;
 float wet=smoothstep(.34,.52,texture2D(puddles,spot).r+(again-.4)*.9)*step(.03,texture2D(puddles,spot).r);
 diffuseColor.rgb*=1.-wet*.42;`)
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(roughness,.1,wet);')
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(roughness,gloss,wet);')
         // A puddle's got the sky in it.
         .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=wet*shine*(.22+pow(1.-abs(normalize(vViewPosition).z*normal.z),2.));')
         .replace('#include <normal_fragment_maps>', `vec3 still=normal;

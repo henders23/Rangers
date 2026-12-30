@@ -1,9 +1,9 @@
 import { siege } from './refit.ts'
 import { stations } from './duel/combat.ts'
-import { heightAt } from './battlefield.ts'
+import { fieldWidth, heightAt } from './battlefield.ts'
 import { holder, jumping, liftHere } from './onward.ts'
 import type { Battle } from './battle.ts'
-import { adrift, living, spotted, type Tactical } from './tactics.ts'
+import { adrift, distance, living, spotted, type Tactical } from './tactics.ts'
 import { pairThreat } from './spotting.ts'
 import { threat } from './manoeuvres.ts'
 import { reminder } from './quarrel.ts'
@@ -13,6 +13,7 @@ import { stopped } from './berth.ts'
 import { seconds } from './tasks.ts'
 import { onRails, riders } from './wagons.ts'
 import { atRelay, floored, loud, wobbly } from './shout.ts'
+import { isOld, passes } from './order.ts'
 import { airless, choking } from './air.ts'
 import { adrift as adriftDoor, unanswered, wander } from './silence.ts'
 import { inTheWay } from './freight.ts'
@@ -24,7 +25,7 @@ import type { Beat } from './radio.ts'
 
 export const munoz = 'Munoz, on the radio'
 const Dutch = 6
-const Brack = 0, Hask = 1, Teller = 2, Sira = 4, Ax4 = 5, Juno = 9, Moth = 10, Yale = 12
+const Brack = 0, Hask = 1, Teller = 2, Grist = 3, Sira = 4, Ax4 = 5, Juno = 9, Moth = 10, Yale = 12
 type Notice = Beat
 // What each of them says when they're badly hit, when they put the big one down, and when it's one of the others.
 export const reactions: Record<number, { hurt: string; proud: string; fallen: string }> = {
@@ -131,6 +132,17 @@ export function deckNotice(t: Tactical, id: string, said: Set<string>, sighted: 
     [!!t.task?.clock && !t.task.got && t.task.left < t.task.rounds!, by('bolt', Hask, 'That was loud. They will come from both sides now.', 'That was loud. Watch both doors, and behind us.')],
     [!!t.task?.clock && !!t.task.got && seconds(t) <= 30, ['thirty', Brack, 'Thirty seconds. Everybody, move.']],
     [!!t.task?.clock && !!t.task.got, by('nine', Teller, 'Nine. Stay between them and the Krell.', 'Nine of them. Stay between them and the Krell.')],
+    [!!t.order && t.order.state === 'offer', by('order', Hask, 'My name will be on the back of that.', 'That’s it. That’s his name on it.')],
+    [t.order?.state === 'deal', by('backpage', Hask, 'It is the back page they want. Keep moving.', 'They want their names back. Keep moving.')],
+    [t.order?.state === 'run' && t.order.paper === 'fire', by('burning', Moth, 'He’s burning it! Somebody grab it!', 'It’s on the fire! Somebody grab it!')],
+    [t.order?.state === 'run' && t.order.paper === 'ours', by('legible', Hask, 'It is hot. You can still read it.', 'Got it. You can still read the name.')],
+    [t.order?.state === 'run' && t.order.paper === 'ash', by('ash', Hask, 'Then it is my word and his. Stop him.', 'That’s the order gone. Don’t lose him too.')],
+    [t.order?.state === 'run' && t.order.warm - t.round <= 2, by('engines', Dutch, 'Hear that? His engines are warm.', 'That’s his engines. Cut him off.')],
+    [!!t.order && passes(t, mine.find((u) => u.id === Hask)) && foes.some((e) => isOld(t, e) && spotted(t, e.pos) && distance(e.pos, mine.find((u) => u.id === Hask)!.pos, t.field) <= 6), by('knowsme', Hask, 'That one was there. They would know me.', '')],
+    [!!t.order?.sent.length, by('tobed', Teller, 'You told them to go to bed, and they went.', 'They went to bed. Keep walking.')],
+    [!!t.order && !t.order.sent.length && !!t.sneak && t.round > 1, by('salute', Hask, 'They salute the coat. Nobody looks at the face.', 'Nobody’s looked twice. Keep walking.')],
+    [!!t.order && !!t.sneak && mine.some((u) => u.hp && u.id !== Hask && [2, 3].some((y) => distance(u.pos, y * fieldWidth + 4, t.field) <= 1)), by('gap', Grist, 'A shell came through here. Nobody’s mended it.', 'That’s a shell hole. In we go.')],
+    [!!t.order && mine.some((u) => u.hp && distance(u.pos, 13 * fieldWidth + 15, t.field) <= 3), by('lamps', Hask, 'One lamp for each of them. He counted, then.', 'That’s a lamp for each of them.')],
     [!!t.air && t.crossing!.groups.some((g) => g.state === 'taken'), by('lostsome', Teller, 'We’ve lost two. Keep the others close.', 'We’ve lost two. Keep the others close.')],
     [choking(t).length > 0, by('choking', Teller, 'They’ve no air! Somebody get next to them!', 'They’re out of air! Somebody get next to them!')],
     [!!t.air && !!t.task!.got, by('share', Teller, 'No suits. Stand close, they can breathe yours.', 'They’ve no suits. Stand close and share your air.')],

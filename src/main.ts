@@ -5,6 +5,7 @@ import { atWreck } from './flagship.ts'
 import { atMarket } from './halfway.ts'
 import { atHold } from './hold.ts'
 import { atSlip, launched } from './slipway.ts'
+import { answering, atVow, dealTip, noTip, orderGoal, orderHelp, orderPress, orrun, takeIt, turnDown } from './order.ts'
 import { airless, atAsh, breathable, choking, nextGone, soundless, turnThem, wayTo } from './air.ts'
 import { atHall, comingRound, onBeat, shotWarning, stopped } from './drum.ts'
 import { atCity, unkeyed } from './tower.ts'
@@ -1569,6 +1570,8 @@ function onAir() {
     // Whatever they were saying, the ship's more interesting.
     if (inYard(tactical) && awake(tactical) && !airwaves.said.has('lit' + awake(tactical))) airwaves.until = 0
     if (inYard(tactical) && awake(tactical)) interrupt(airwaves, awake(tactical) > 1 ? ['lit2', 0, 'Can you fly one of these?'] : ['lit1', 1, 'Brack. Something in there just turned over.'])
+    const word = tactical.order?.state
+    if ((word === 'run' || word === 'deal') && airwaves.line?.[0] === 'r1') airwaves.until = 0
     if (unkeyed(tactical)) {
       if (!airwaves.said.has('keyed')) airwaves.said.add('r1'), airwaves.until = 0
       interrupt(airwaves, ['keyed', 0, 'Key’s out. Stay up here. Let them climb.'])
@@ -1721,23 +1724,28 @@ const vistas = {
   stand: { seconds: 7.2, sounds: [[0.1, 'shield', 0.5, 0.25], [1.4, 'repair', 0.4, 0.6], [3.8, 'hull-buckle', 0.6, 0.3]] as [number, Parameters<typeof audio.play>[0], number, number][] },
   ruin: { seconds: 9.4, sounds: [[0.1, 'shield', 0.3, 0.3], [2.6, 'hull-buckle', 0.4, 0.35], ...[5.6, 6, 6.4, 8.8, 9.2].map((at) => [at, 'door', 0.5, 0.55])] as [number, Parameters<typeof audio.play>[0], number, number][] },
   air: { seconds: 5, sounds: [[0.1, 'door', 0.9, 0.4], [0.7, 'shield', 0.7, 0.3], [1.1, 'transit', 0.5, 0.6]] as [number, Parameters<typeof audio.play>[0], number, number][] },
+  yard: { seconds: 9.6, sounds: [[0.1, 'shield', 0.25, 0.25], [5, 'door', 0.3, 0.4]] as [number, Parameters<typeof audio.play>[0], number, number][] },
+  offer: { seconds: 9.6, sounds: [[0.1, 'door', 0.3, 0.5]] as [number, Parameters<typeof audio.play>[0], number, number][], words: [[0.5, 'Captain Orrun', 'You’ve come about Palisade.'], [3.4, 'Captain Orrun', 'I kept the order. That’s my name at the bottom.'], [6.4, 'Captain Orrun', 'Take it. I’ll walk to my boat. Nobody gets hurt.']] as [number, string, string][] },
+  burn: { seconds: 4.6, sounds: [[0.1, 'blast', 0.3, 0.5], [0.9, 'alert', 0.6, 0.5], [1.7, 'alert', 0.6, 0.5]] as [number, Parameters<typeof audio.play>[0], number, number][] },
+  sail: { seconds: 4.2, sounds: [[0.1, 'transit', 0.7, 0.4], [0.8, 'shield', 0.5, 0.3]] as [number, Parameters<typeof audio.play>[0], number, number][] },
   leaving: { seconds: 6.4, sounds: [[0.05, 'door', 0.8, 0.4], [0.3, 'shield', 0.4, 0.4], [1.2, 'blast', 0.35, 0.4], [1.6, 'transit', 0.6, 0.6]] as [number, Parameters<typeof audio.play>[0], number, number][] },
   first: { seconds: 3.6, sounds: [[0.05, 'door', 0.8, 0.5], [0.5, 'repair', 0.5, 0.6], [1.4, 'door', 0.7, 0.7], [1.75, 'shield', 0.35, 0.5]] as [number, Parameters<typeof audio.play>[0], number, number][] },
   both: { seconds: 5.6, sounds: [[0.05, 'door', 0.8, 0.5], [0.4, 'repair', 0.5, 0.7], [1.5, 'shield', 0.5, 0.6], [2.8, 'blast', 0.35, 0.45], [3, 'transit', 0.55, 0.7]] as [number, Parameters<typeof audio.play>[0], number, number][] },
 }
 // How far along the look-at-this moments a fight's got.
 const shown = (t: Tactical) => awake(t) + outage(t) + Number(!!t.freight?.open) + Number(launched(t)) + Number(unkeyed(t)) + Number(!!t.shout)
-const openers: string[] = ['arrive', 'berth', 'wreck', 'market', 'hold', 'prow', 'ridge', 'slip', 'city', 'hall', 'moon', 'heart', 'stand', 'ruin']
+const openers: string[] = ['arrive', 'berth', 'wreck', 'market', 'hold', 'prow', 'ridge', 'slip', 'city', 'hall', 'moon', 'heart', 'stand', 'ruin', 'yard']
 let vista: { t: Tactical; kind: keyof typeof vistas; elapsed: number; last: number; asked: number; heard: number; ready: boolean; here: boolean } | undefined
 let thumped = 0
-let toured: Tactical | undefined, unbolted: Tactical | undefined, darkened: Tactical | undefined, sailed: Tactical | undefined
+let toured: Tactical | undefined, unbolted: Tactical | undefined, darkened: Tactical | undefined, sailed: Tactical | undefined, asked: Tactical | undefined, lit: Tactical | undefined
 function startVista(t: Tactical, kind: keyof typeof vistas) {
-  ui.innerHTML = `<div class="actionScreen vista" style="--swell:${swell().toFixed(3)}"><div class="actionTop">${btn('skip', 'Skip [Space] ' + icon(SkipForward), 'secondary')}</div></div>`
+  ui.innerHTML = `<div class="actionScreen vista" style="--swell:${swell().toFixed(3)}"><p class="said" aria-live="polite"></p><div class="actionTop">${btn('skip', 'Skip [Space] ' + icon(SkipForward), 'secondary')}</div></div>`
   view.beginVista(t, !openers.includes(kind))
   vista = { t, kind, elapsed: 0, last: 0, asked: 0, heard: 0, ready: false, here: false }
 }
 function endVista() {
   if (!vista) return
+  if (vista.kind === 'offer') camera.frame(prefs.view, orrun(vista.t).pos)
   vista = undefined
   settling = performance.now() + 350
   view.endAction()
@@ -1760,6 +1768,8 @@ function playVista(now: number) {
     const [, name, gain, rate] = sounds[v.heard++]
     audio.play(name, { gain, rate, vary: 0 })
   }
+  const words = (vistas[v.kind] as { words?: [number, string, string][] }).words, line = words?.filter(([at]) => v.elapsed >= at).at(-1), said = ui.querySelector('.vista .said')
+  if (said && line && said.textContent !== line[1] + line[2]) said.innerHTML = `<small>${line[1]}</small>${line[2]}`
   if (v.elapsed >= seconds) return endVista()
   view.drawVista(v.t, v.kind, v.elapsed, seconds)
 }
@@ -1995,7 +2005,7 @@ function renderTactics(t: Tactical) {
     twice = deckPlan(t)?.twice
   const cargo = fetch ? Package : HeartPulse
   const lock = t.extraction && t.recorder >= 0 && t.detail?.id === 'tale-hull'
-  const raidGoal = t.task ? taskGoal(t) : lock ? 'Cut power downstairs' : lean && t.fuse ? twice?.hold ?? 'Stay alive' : (carrying||mission.id==='breakout' ? undefined : deckPlan(t)?.goal) ?? (t.plan === 'ninth' ? 'Reach Tolliver' : t.raid === 'sabotage' ? twice?.each?.[t.recorder >= 0 ? 0 : 1] ?? (twice?.goal ?? 'Disable relay') + ' ' + (t.recorder >= 0 ? '1' : '2') + '/2'
+  const raidGoal = t.order ? orderGoal(t) : t.task ? taskGoal(t) : lock ? 'Cut power downstairs' : lean && t.fuse ? twice?.hold ?? 'Stay alive' : (carrying||mission.id==='breakout' ? undefined : deckPlan(t)?.goal) ?? (t.plan === 'ninth' ? 'Reach Tolliver' : t.raid === 'sabotage' ? twice?.each?.[t.recorder >= 0 ? 0 : 1] ?? (twice?.goal ?? 'Disable relay') + ' ' + (t.recorder >= 0 ? '1' : '2') + '/2'
     : t.raid === 'hunt' ? 'Kill the Captain'
     : t.raid === 'hostage' ? (fetch ? (carrying ? 'Back to ' + (deckPlan(t)?.home ?? 'the airlock') : 'Get ' + fetch) : carrying ? deckPlan(t)?.held === undefined ? 'Extract hostage' : 'Get ' + t.casualty + (deckPlan(t)?.cell ? ' to the ramp' : ' to the airlock') : 'Free hostage') : '')
   const casualty = t.casualty.replace('the ', '')
@@ -2017,7 +2027,7 @@ function renderTactics(t: Tactical) {
   if (t.log && history.at(-1) !== t.log) history.push(t.log)
   if (history.length > 9) history.shift()
   const incoming = t.units.filter(v => v.inbound).length
-  const raidHelp = goesOn(t) ? '' : t.task ? taskHelp(t) : t.slip ? 'The lift only stays while somebody ends the turn on the blue lever square. Then everybody in, and them last.' : lock ? 'Use the gold console downstairs before collecting the black box upstairs.' : t.fuse ? (twice?.then ?? 'The line blows in') + ' ' + (t.fuse - t.round) + (t.fuse - t.round > 1 ? ' rounds' : ' round') + '. Stay alive.'
+  const raidHelp = t.order ? orderHelp(t) : goesOn(t) ? '' : t.task ? taskHelp(t) : t.slip ? 'The lift only stays while somebody ends the turn on the blue lever square. Then everybody in, and them last.' : lock ? 'Use the gold console downstairs before collecting the black box upstairs.' : t.fuse ? (twice?.then ?? 'The line blows in') + ' ' + (t.fuse - t.round) + (t.fuse - t.round > 1 ? ' rounds' : ' round') + '. Stay alive.'
     : t.plan === 'ninth' ? 'The ★ man upstairs is Tolliver’s bodyguard. Go through him before the launch leaves.'
     : chasing(t) ? 'Crane’s running for her launch, on the red striped tile upstairs. Hurt her badly, then pin her or stand in her way, and she’ll give up.'
     : deckPlan(t)?.leaves ? deckPlan(t)!.goal + ' on the upper deck. Look for the ★.'
@@ -2051,7 +2061,7 @@ function renderTactics(t: Tactical) {
     ? '<b class="gold">Quiet. ' + incoming + ' more are on the way.</b> Get into cover, set overwatch and end the turn. ' : ''
   const lesson = waiting || (t.round === 1 ? 'Click blue tiles to move and red targets to shoot. ' : '')
   const caller = answerable(t, active(t))
-  const buttonText = caller ? 'Answer ' + caller.who : t.task ? t.task.press ?? '' : lock ? 'Cut power' : t.raid ? (t.extraction ? (carrying ? 'Extract' : deckPlan(t)?.press ?? (fetch ? 'Take ' + fetch : 'Free hostage')) : twice?.press ?? deckPlan(t)?.press ?? 'Disable relay') : operation || (t.extraction ? (carrying ? 'Extract' : 'Pick up') : t.drill ? 'Use console' : 'Seize bridge')
+  const buttonText = caller ? 'Answer ' + caller.who : t.order ? orderPress(t) : t.task ? t.task.press ?? '' : lock ? 'Cut power' : t.raid ? (t.extraction ? (carrying ? 'Extract' : deckPlan(t)?.press ?? (fetch ? 'Take ' + fetch : 'Free hostage')) : twice?.press ?? deckPlan(t)?.press ?? 'Disable relay') : operation || (t.extraction ? (carrying ? 'Extract' : 'Pick up') : t.drill ? 'Use console' : 'Seize bridge')
   const aid = t.side && !aimMode && nearAid(t) ? callFor(t.side.id) : undefined
   const u = active(t),
     options = u.ap ? moves(t, u) : [], runs = lean ? dashes(t, u) : []
@@ -2076,10 +2086,10 @@ function renderTactics(t: Tactical) {
       ${btn('fire', icon(Crosshair) + (aimMode === 'shoot' ? 'Fire' : aimMode === 'ace' ? sig.name : aimMode), 'primary', false, 'Enter')}
       ${btn('cancelAim', 'Back', '', false, 'Esc')}</div>`
   }
-  const finishing = `${canFinish(t) && (mission.id !== 'tale-hull' || carrying) ? btn('finish', (t.slip ? 'Everybody in the lift ' : 'Deck clear · Finish the job ') + icon(ArrowRight), 'primary full', false, 'Nobody left to fight. Skip the walk back') : ''}
-    ${(caller || t.objective >= 0 && t.task?.kind !== 'hold') && !(t.slip && canFinish(t)) && (!lean || canSecure(t)) ? btn('secure', icon(caller ? Radio : t.extraction ? (carrying ? DoorOpen : cargo) : Cpu) + buttonText + (lean ? '' : ' · 1 AP'), 'full ' + (canSecure(t) ? 'primary' : 'secondary'), !canSecure(t)) : ''}`
+  const finishing = answering(t) ? btn('deal', icon(Package) + 'Take the order', 'full primary', false, dealTip) + btn('nodeal', 'Turn him down', 'full primary', false, noTip) : `${canFinish(t) && (mission.id !== 'tale-hull' || carrying) ? btn('finish', (t.slip ? 'Everybody in the lift ' : 'Deck clear · Finish the job ') + icon(ArrowRight), 'primary full', false, 'Nobody left to fight. Skip the walk back') : ''}
+    ${(caller || t.order && canSecure(t) || t.objective >= 0 && !t.order && t.task?.kind !== 'hold') && !(t.slip && canFinish(t)) && (!lean || canSecure(t)) ? btn('secure', icon(caller ? Radio : t.extraction ? (carrying ? DoorOpen : cargo) : Cpu) + buttonText + (lean ? '' : ' · 1 AP'), 'full ' + (canSecure(t) ? 'primary' : 'secondary'), !canSecure(t)) : ''}`
   // Fire always gets the most room. With a job to do beside it, their own move goes down with the other orders.
-  const busy = lean && canSecure(t) && living(t, true).length > 0
+  const busy = lean && (canSecure(t) || answering(t)) && living(t, true).length > 0
   const signature = u.ace ? btn(sig.aim ? 'aim:ace' : 'ace', icon(Star) + sig.name + (u.ace > 1 ? ' ×2' : '') + (lean ? '' : ' [' + keyName('ace') + ']'), 'secondary full ace', !canAce(t), sig.detail.replaceAll('Ranger', 'Coyote') + (sig.free ? ' · Free' : ' · 1 AP') + (canAce(t) ? '' : !u.ap && !sig.free ? ' · No AP left' : ' · Nothing here to use it on yet') + ' · Once a job' + (u.ace > 1 ? ', and once more' : '')) : ''
   // One line of what it does, or who it'd hit, and the button beside it.
   const throwing = () => `<div class="aimPanel"><div><b>${{ break: 'Break cover', grenade: 'Grenade', ace: sig.name, suppress: 'Suppress', melee: 'Melee', shoot: 'Fire', '': '' }[aimMode]}</b><p>${!preview ? targeting : affected.length
@@ -2163,7 +2173,7 @@ function renderTactics(t: Tactical) {
       if (doorClosed(t, p)) {
         const ready = canOpen(t, p) && !aimMode
         return btn('open:' + p, icon(DoorOpen), 'tile hatch', !ready,
-          ready ? 'Open door · 1 AP' : 'Closed door · Move next to it to open', camera.tileStyle(p, false))
+          ready ? 'Open door · 1 AP' : p === t.order?.bolted ? 'Bolted from the inside · Hask can open it from the yard' : 'Closed door · Move next to it to open', camera.tileStyle(p, false))
       }
       const v = t.units.find((x) => x.hp && x.pos === p && (!x.hostile || spotted(t, p)))
       const tank = !!t.field?.tanks.includes(p)
@@ -2198,6 +2208,8 @@ function renderTactics(t: Tactical) {
       const label =
         !v && (p === t.objective || (t.task?.kind === 'gather' && t.task.spots.includes(p)))
           ? missionGoal
+          : !v && p === t.order?.boat && t.order.state === 'run'
+          ? 'Orrun’s boat · Stand here and he can’t get on it'
           : !v && p === t.slip?.lever
           ? 'The lift lever · ' + (t.slip.here ? 'Somebody has to be here when you end the turn, or it goes' : 'End the turn with somebody here and the lift comes')
           : !v && p === fuse
@@ -2211,7 +2223,7 @@ function renderTactics(t: Tactical) {
           : !v && helping(p)
           ? callFor(t.side!.id).name + ' · ' + callFor(t.side!.id).plea + ' Stand on it or beside it'
           : v
-            ? v.yielded ? v.name + (v.bound ? ' · Prisoner' : ' · Surrendered' + (canTake(t, v) ? ' · Take prisoner · 1 AP' : ' · Move alongside to take prisoner'))
+            ? v.yielded ? v.name + (v.freed && t.order ? v.leader ? ' · Going home' : ' · Standing aside' : v.bound ? ' · Prisoner' : ' · Surrendered' + (canTake(t, v) ? ' · Take prisoner · 1 AP' : ' · Move alongside to take prisoner'))
             : `${v.name}${comingRound(t) === v ? ' · Comes round when you end the turn. Leave them be' : ''} · ${v.hp} HP${shot ? ' · ' + shot + '%' : ''}${flank ? ' · Flanked' : ''}${v.suppressed ? ' · Pinned' : ''}${floored(t, v) ? ' · Flat on their back' : ''}${v.hostile ? (v.shaken ? ' · Shaken −15 aim' : '') + ' · ' + v.intel + (linked(t, v) ? ' · Linked' : '') + (shot ? ' · ' + shotDamage(t, u, v) + ' damage' : '') : v.shaken ? ' · Shaken −15 aim' : ''}`
             : ice.includes(p)
               ? 'Ice · Blocks fire, and goes along when you end the turn'
@@ -2246,7 +2258,7 @@ function renderTactics(t: Tactical) {
       return btn(
         action,
         v?.yielded
-          ? `<span class="yielded">${v.bound ? 'Prisoner' : 'Hands up'}</span>`
+          ? `<span class="yielded">${v.freed && t.order ? v.leader ? 'Orrun' : 'Standing aside' : v.bound ? 'Prisoner' : 'Hands up'}</span>`
           : v
           ? `<span style="--hp:${100 * v.hp / v.max}%">${hazard ? icon(Zap) : ''}${v.hostile ? (v.suppressed ? icon(Zap) : v.leader ? '<i class="gold">★</i>' : '') + '<em>' + (v.role === adjuster ? 'Crane' + (t.crane?.kit ? ' · ' + (t.crane.smoke >= t.round ? 'In smoke' : kitNames[t.crane.kit]) : '') : t.green === 'Docker' ? 'Docker' : t.crew?.[v.role] ?? v.role) + '</em>' : ''}${v === spotter || v === duo?.mark ? icon(Crosshair) : ''}${v.watch ? icon(Eye) : ''}${v.id >= 0 && t.carrier === v.id ? icon(cargo) : ''}${v.hp} ${flank ? icon(ArrowUpRight) : covered(t, p) || v.guard ? icon(Shield) : ''}${special ? icon(Crosshair) : v.hostile && u.ap ? '<b>' + (lean ? '' : shot ? shot + '%' : !visible(t, u.pos, v.pos) ? 'No line' : 'Too far') + '</b>' : ''}</span>`
           : hurt.has(p) ? `<span>${icon(HeartPulse)}${turnsLeft(t, hurt.get(p)!) || ''}</span>`
@@ -2996,6 +3008,8 @@ function command(id: string) {
     if (cmd === 'finish') wrap(tactical)
     if (cmd === 'leave') leaveNow(tactical)
     if (cmd === 'turn') turnThem(tactical)
+    if (cmd === 'deal') takeIt(tactical)
+    if (cmd === 'nodeal') turnDown(tactical)
     if (cmd === 'end') {
       steps = []
       buried = tactical.units.filter((u) => u.dead).length
@@ -3703,8 +3717,10 @@ function frame(now: number) {
   if (tactical && toured !== tactical && !film && !stage) {
     toured = tactical
     // Out of a save, and they'd gone already.
-    if (tactical.rupture?.state === 'gone' || stopped(tactical) || tactical.shout || doorGone(tactical) || tactical.air?.by) sailed = tactical
-    if (staged(tactical) && (tactical.round === 1 || tactical.slip?.queue.length === 3 && tactical.rupture?.state === 'cracked') && !shown(tactical) && !tactical.air?.by && prefs.cinema && view.animated()) startVista(tactical, atDock(tactical) ? 'berth' : atWreck(tactical) ? 'wreck' : atMarket(tactical) ? 'market' : atHold(tactical) ? 'hold' : atSlip(tactical) ? 'slip' : atCity(tactical) ? 'city' : atHall(tactical) ? 'hall' : atMoon(tactical) ? 'moon' : atHeart(tactical) ? tactical.holding ? 'stand' : 'heart' : atAsh(tactical) ? 'ruin' : atProw(tactical) ? 'prow' : atRidge(tactical) ? 'ridge' : 'arrive')
+    if (tactical.rupture?.state === 'gone' || stopped(tactical) || tactical.shout || doorGone(tactical) || tactical.air?.by || tactical.order?.away) sailed = tactical
+    if (tactical.order && tactical.order.state !== 'quiet') asked = tactical
+    if (tactical.order && (tactical.order.state === 'run' || tactical.order.state === 'deal')) lit = tactical
+    if (staged(tactical) && (tactical.round === 1 || tactical.slip?.queue.length === 3 && tactical.rupture?.state === 'cracked') && !shown(tactical) && !tactical.air?.by && prefs.cinema && view.animated()) startVista(tactical, atDock(tactical) ? 'berth' : atWreck(tactical) ? 'wreck' : atMarket(tactical) ? 'market' : atHold(tactical) ? 'hold' : atSlip(tactical) ? 'slip' : atCity(tactical) ? 'city' : atHall(tactical) ? 'hall' : atMoon(tactical) ? 'moon' : atHeart(tactical) ? tactical.holding ? 'stand' : 'heart' : atAsh(tactical) ? 'ruin' : atVow(tactical) ? 'yard' : atProw(tactical) ? 'prow' : atRidge(tactical) ? 'ridge' : 'arrive')
   }
   // The door's open. What's behind it first, and then everybody who has to get out of here.
   if (tactical?.task?.clock && tactical.task.got && tactical.round <= tactical.task.got + 1 && unbolted !== tactical && !film && !stage && !vista) {
@@ -3746,6 +3762,14 @@ function frame(now: number) {
   if (tactical && atAsh(tactical) && tactical.task!.got && sailed !== tactical && !film && !stage && !vista && !result(tactical)) {
     sailed = tactical
     if (prefs.cinema && view.animated()) startVista(tactical, 'air')
+  }
+  // What Orrun's got to say for himself, what he does about it, and him going, if you let him.
+  if (tactical?.order && !film && !stage && !vista && !result(tactical)) {
+    const say = answering(tactical) && asked !== tactical ? 'offer' : tactical.order.state === 'run' && lit !== tactical ? 'burn' : tactical.order.away && sailed !== tactical ? 'sail' : undefined
+    if (say === 'offer') asked = tactical
+    if (say === 'burn') asked = lit = tactical
+    if (say === 'sail') sailed = tactical
+    if (say && prefs.cinema && view.animated()) startVista(tactical, say)
   }
   // Nobody was looking at that door.
   if (tactical && doorGone(tactical) && !tactical.holding && sailed !== tactical && !film && !stage && !vista && !result(tactical)) {

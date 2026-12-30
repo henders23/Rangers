@@ -28,6 +28,7 @@ import { carried, codas, handovers, kept, lastWord, standText } from './finale.t
 import { word } from './below.ts'
 import { canClear, clearTip, marketText, onFoot } from './market.ts'
 import { aboard, canLeave } from './tasks.ts'
+import { orderText } from './order.ts'
 import { airText, canTurn, choking, turnTip } from './air.ts'
 import { canUsher, peopleText, stopped, usherTip } from './berth.ts'
 import { freightText, inTheWay } from './freight.ts'
@@ -143,6 +144,7 @@ export function fieldOrders(t: Tactical) {
     (t.market ? (t.market.fire && onFoot(t).length ? alert(marketText(t)!) : `<div class="waveReadout">${marketText(t)}</div>`) : '') +
     (t.crossing && !((t.task?.clock || t.air) && !t.task?.got) ? (stopped(t) ? alert(peopleText(t)!) : `<div class="waveReadout">${peopleText(t)}</div>`) : '') +
     (t.air ? (choking(t).length ? alert(airText(t)!) : `<div class="waveReadout">${airText(t)}</div>`) : '') +
+    (orderText(t) ? (t.order!.state === 'run' ? alert(orderText(t)!) : `<div class="waveReadout">${orderText(t)}</div>`) : '') +
     (t.wagons ? (onRails(t).length ? alert(wagonsText(t)!) : `<div class="waveReadout">${wagonsText(t)}</div>`) : '') +
     (t.shout ? (loud(t) && wobbly(t).length ? alert(shoutText(t)!) : `<div class="waveReadout">${shoutText(t)}</div>`) : '') +
     (t.calls ? (wander(t) ? alert(voiceText(t)!) : `<div class="waveReadout">${voiceText(t)}</div>`) + `<div class="waveReadout">${doorText(t)}</div>` : '') +

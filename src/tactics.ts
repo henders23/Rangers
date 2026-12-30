@@ -10,6 +10,7 @@ import { crowds, patrol, startle, stopThem, usher, walkOn, type Crossing } from 
 import { restless, wake } from './risen.ts'
 import { gasp, soundless, thin, type Air } from './air.ts'
 import { atHall, callable, callOut, comeRound, drumming, muffled, swing, overheard, shouts, unheard } from './drum.ts'
+import { canSend, castOff, doOrder, orderPress, orderResult, orderTurn, running, sendOff, turnIn, type Order } from './order.ts'
 import { ambush, blackout, cellDoor, cellOf, rounds, rouse, seenBy, type Sneak } from './sneak.ts'
 import { dim, findable, footsteps, hush, mend, noise, quiet, startLights, unlit, type Lights } from './lights.ts'
 import { handOver, handovers, lastWord, stock } from './finale.ts'
@@ -278,6 +279,8 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
     // People on their way to the ship.
     crossing: undefined as Crossing | undefined,
     air: undefined as Air | undefined,
+    // What Orrun's got, and what you've said to him about it.
+    order: undefined as Order | undefined,
     // People who only came out for bread.
     market: undefined as Shoppers | undefined,
     // How much longer the second team takes, where nobody's sent for them yet.
@@ -423,6 +426,7 @@ export function result(t: Tactical) {
   if (t.slip) return t.slip.done || !living(t, false).length ? (t.slip.aboard.length ? 'won' : 'lost') : ''
   if (!living(t, false).length || expired(t)) return 'lost'
   if (chasing(t)) return chaseResult(t)
+  if (t.order) return orderResult(t)
   if (t.task) return taskResult(t)
   if (t.raid === 'hunt') return t.units.some((u) => u.leader && u.hp) ? '' : 'won'
   if (t.defending && t.round > defenseRounds && living(t, true).length) return 'lost'
@@ -434,6 +438,7 @@ export function result(t: Tactical) {
 export function canSecure(t: Tactical) {
   const u = active(t)
   if (answerable(t, u)) return true
+  if (t.order) return !result(t) && !!orderPress(t)
   if (t.terrain >= 0 && living(t, true).length) return false
   if ((t.objective < 0 && !t.task) || t.fuse || result(t) || !u.hp || !u.ap) return false
   if (t.slip) return canBoard(t, u)
@@ -720,6 +725,8 @@ export const doorClosed = (t: Tactical, p: number) =>
   !!t.field?.doors.includes(p) && t.walls.includes(p)
 export function canOpen(t: Tactical, p: number) {
   const u = active(t)
+  // Bolted on the inside.
+  if (p === t.order?.bolted && col(u.pos, t.field) < col(p, t.field)) return false
   return !!u?.hp && !!u.ap && doorClosed(t, p) && p !== cellDoor(t) && atDoor(t, u.pos, p)
 }
 // Alongside it, or on the diagonal with room to reach round the frame.
@@ -1396,8 +1403,8 @@ export function act(
   } else if(cmd==='deck'&&t.detail&&!t.detail.used.includes('deck')&&deckOrder(t)){
     const action=deckOrder(t)!
     action.fire()
-    if (!atHall(t)) t.detail.used.push('deck')
-    t.log=action.tip
+    if (!atHall(t) && !t.order) t.detail.used.push('deck')
+    if (!t.order) t.log=action.tip
   } else if (cmd === 'save') {
     if (!t.units[v] || !rescue(t, t.units[v])) return
   } else if (cmd === 'hold') {
@@ -1472,6 +1479,8 @@ export function act(
   } else if (cmd === 'secure' && answerable(t, u)) {
     u.support++
     answer(t, u)
+  } else if (cmd === 'secure' && t.order) {
+    if (!doOrder(t)) return
   } else if (cmd === 'secure' && canSecure(t)) {
     if (t.task) doTask(t)
     else u.support++
@@ -1555,7 +1564,7 @@ export function act(
         if (!u.hp) break
       }
       // They stop where they were seen, or as soon as there's something to stand on.
-      caught ??= seenBy(t, to)
+      caught ??= seenBy(t, to, u)
       if (caught && !t.field?.gone.includes(to)) break
     }
     footsteps(t, u, far)
@@ -1589,7 +1598,7 @@ export function act(
     noise(t, u)
     if (t.sneak) t.sneak.sprung = true
   }
-  const spy = caught ?? seenBy(t, u.pos)
+  const spy = caught ?? seenBy(t, u.pos, u)
   if (spy) {
     rouse(t)
     t.log = spy.name + ' has seen ' + u.name + '. They all know now.'
@@ -1872,8 +1881,8 @@ function march(t: Tactical, e: Unit, route: number[], random: () => number, even
   }
 }
 // Crane, going for her launch. She opens doors, and she can't get past somebody standing in one.
-function bolt(t: Tactical, e: Unit, random: () => number, events: string[]) {
-  const goal = t.crane!.launch!, cost = approach(t, goal, true)
+function bolt(t: Tactical, e: Unit, random: () => number, events: string[], goal = t.crane!.launch!) {
+  const cost = approach(t, goal, true)
   const door = neighbors(t, e.pos).find((p) => doorClosed(t, p) && passable(t.field, e.pos, p) && cost.get(p)! < cost.get(e.pos)!)
   if (door !== undefined) {
     t.cover = t.cover.filter((p) => p !== door)
@@ -1881,14 +1890,19 @@ function bolt(t: Tactical, e: Unit, random: () => number, events: string[]) {
   }
   const routes = paths(t, e), dest = [...routes.keys()].sort((a, b) => (cost.get(a) ?? 99) - (cost.get(b) ?? 99))[0]
   // Hurt, and with nowhere to go but through you.
-  if (dest === e.pos && quits(e)) {
+  if (dest === e.pos && e.role === adjuster && quits(e)) {
     surrender(t, e)
     events.push('Crane’s cut off. She puts her hands up')
     return
   }
   march(t, e, routes.get(dest)!, random, events)
   updateSight(t)
-  if (e.pos !== goal) return
+  if (e.pos !== goal || !e.hp) return
+  if (t.order) {
+    const gone = castOff(t, e)
+    if (gone) events.push(gone)
+    return
+  }
   e.gone = true
   e.hp = 0
   events.push('Crane’s launch is away, and she’s on it')
@@ -2080,7 +2094,7 @@ export function endTurn(t: Tactical, random = Math.random) {
     if (t.sneak?.sprung) break
   }
   updateSight(t)
-  const spied = calm && living(t, false).map((u) => [seenBy(t, u.pos), u] as const).find(([e]) => e)
+  const spied = calm && living(t, false).map((u) => [seenBy(t, u.pos, u), u] as const).find(([e]) => e)
   if (spied) events.push(spied[0]!.name + ' has seen ' + spied[1].name + '. They all know now')
   if (spied || t.sneak?.sprung) rouse(t)
   else if (calm) {
@@ -2121,6 +2135,14 @@ export function endTurn(t: Tactical, random = Math.random) {
         e.hp = 0
         events.push('Crane has seen enough. She’s gone, and so are her notes')
       }
+      continue
+    }
+    if (running(t, e)) {
+      if (e.suppressed) events.push('Orrun’s pinned down')
+      else bolt(t, e, random, events, t.order!.boat)
+      // Nothing to do on the slip but wait for it to warm up, and he's got a gun.
+      const v = e.hp && !e.suppressed && e.pos === t.order!.boat ? bestMark(t, e) : undefined
+      if (v) events.push(shoot(t, e, v, random))
       continue
     }
     if (e.role === adjuster && chasing(t)) {
@@ -2262,7 +2284,7 @@ export function endTurn(t: Tactical, random = Math.random) {
     t.log += '  ·  Nobody was watching ' + v.name + '. The gun is back in their hands.'
   }
   tally(t)
-  const word = [work(t), ...stopThem(t), ...gasp(t), thin(t), patrol(t)].filter(Boolean)
+  const word = [work(t), ...stopThem(t), ...gasp(t), thin(t), ...orderTurn(t), turnIn(t), patrol(t)].filter(Boolean)
   if (word.length && !result(t)) t.log += '  ·  ' + word.join('  ·  ')
   waver(t)
   // Repair drones don’t keep a mortar.
@@ -2415,6 +2437,14 @@ export function deckOrder(t: Tactical) {
     }
   }
   if (d.id === 'tale-forge') return
+  const guard = canSend(t, u)
+  if (guard)
+    return {
+      name: 'Send ' + guard.name + ' to bed',
+      tip: 'Once a turn. They think Hask’s an officer. They’ll be back if there’s any noise',
+      fire: () => sendOff(t, u),
+    }
+  if (t.order) return
   const lost = callable(t, u)
   if (lost)
     return {

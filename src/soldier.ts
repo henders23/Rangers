@@ -413,8 +413,8 @@ function biped(u: Unit, kit: Kit, folder: string) {
     const bob = run * Math.cos(4 * Math.PI * (stride - 0.16))
     const breath = (1 - run) * (1 - shot.aim) * Math.sin(phase)
     const aim = Math.max(shot.aim, u.watch ? 0.85 : 0)
-    const kneel = u.yielded ? 1 - roll : 0
-    weapon.visible = !u.yielded
+    const kneel = u.yielded && !u.freed ? 1 - roll : 0
+    weapon.visible = !u.yielded && !u.freed
     const low = kneel ? 0.2 : Math.max(crouch * (1 - roll), 0.6 * buckle * (1 - 0.85 * roll))
 
     // The body topples from the ankles once the knees have given way.
