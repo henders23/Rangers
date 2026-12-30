@@ -10,6 +10,7 @@ import { callersFor, settleCalls } from './silence.ts'
 import { setAim } from './aims.ts'
 import { settleSix } from './air.ts'
 import { setOrder, settleOrder } from './order.ts'
+import { setBrig, settleBrig } from './brig.ts'
 import { settleBerth } from './berth.ts'
 import { settleMarket } from './market.ts'
 import { settleLights } from './lights.ts'
@@ -671,6 +672,7 @@ export const edges: Record<string, Partial<Record<Mode, Edge>>> = {
   'tale-stand': { Captain: { rise: 1 }, Coyote: { early: 1, power: 2, aim: 6, rise: 2 } },
   // Two that were harder than anything round them.
   'tale-ash': { Coyote: { power: -1, aim: -6 } },
+  'tale-brig': { Coyote: { power: -1, aim: -6 } },
   'tale-post': { Coyote: { early: -1, power: -1 } },
   'tale-stock': { Coyote: { early: -1, aim: -6 } },
   'tale-lift': { Coyote: { early: -1, power: -1 } },
@@ -680,7 +682,7 @@ export const edges: Record<string, Partial<Record<Mode, Edge>>> = {
 const settled = ['breach', 'hall', 'courier', 'prow']
 function turned(g: Campaign, id: string) {
   const plan = deckPlan({ plan: decks[id] })!
-  if (settled.includes(decks[id]) || plan.people || plan.wiring || plan.rails || plan.freight || plan.weak || plan.next || plan.pairs || plan.air || plan.order) return 0
+  if (settled.includes(decks[id]) || plan.people || plan.wiring || plan.rails || plan.freight || plan.weak || plan.next || plan.pairs || plan.air || plan.order || plan.brig) return 0
   return ((g.tale!.watch?.seed ?? 0) + Object.keys(decks).indexOf(id) * 7) % 13 % 2
 }
 export function land(g: Campaign, id: string, going = party(g, id), way = 0): Tactical {
@@ -689,9 +691,13 @@ export function land(g: Campaign, id: string, going = party(g, id), way = 0): Ta
   const t = strike(crew, decks[id], way, turned(g, id))
   t.bleeds = true
   const quiet = deckPlan(t)!, mode = g.tale!.watch?.mode
-  if (quiet.beats) setWatch(t, quiet.beats, (quiet.later ?? []).slice(0, (quiet.drum ? 4 : quiet.pairs || quiet.air ? 2 : quiet.order ? 4 : 3) + Number(going.length > 4) + (mode === 'Story' ? -1 : mode === 'Coyote' ? 1 : 0)), (quiet.drum ? 5 : 0) + (mode === 'Story' ? 6 : mode === 'Coyote' ? 9 : 8))
+  if (quiet.beats) setWatch(t, quiet.beats, (quiet.later ?? []).slice(0, (quiet.drum ? 4 : quiet.pairs || quiet.air ? 2 : quiet.order || quiet.brig ? 4 : 3) + Number(going.length > 4) + (mode === 'Story' ? -1 : mode === 'Coyote' ? 1 : 0)), (quiet.drum ? 5 : 0) + (mode === 'Story' ? 6 : mode === 'Coyote' ? 9 : 8))
   if (quiet.order) {
     setOrder(t, quiet.order)
+    updateSight(t)
+  }
+  if (quiet.brig) {
+    setBrig(t, quiet.brig)
     updateSight(t)
   }
   for (const u of t.units) {
@@ -946,6 +952,7 @@ export function comeHome(g: Campaign, id: string, won: boolean, from: { battle?:
   settleBerth(g, from.tactical, won)
   settleSix(g, from.tactical, won)
   settleOrder(g, from.tactical, won)
+  settleBrig(g, from.tactical, won)
   settleMarket(g, from.tactical, won)
   settleDrum(g, from.tactical, won)
   settleWagons(g, from.tactical, won)

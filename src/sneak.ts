@@ -1,6 +1,7 @@
 import { fieldWidth } from './battlefield.ts'
 import { amongst } from './market.ts'
 import { equipEnemy } from './opposition.ts'
+import { alarm, camera, camSees, facing } from './brig.ts'
 import { knows, offDuty, passes, startRun } from './order.ts'
 import { deckPlan, type Late } from './operations.ts'
 import { active, approach, covered, distance, flanked, living, plainly, type Tactical, type Unit } from './tactics.ts'
@@ -34,22 +35,23 @@ export function sees(t: Tactical, e: Unit, p: number) {
 }
 const lookouts = (t: Tactical) => living(t, true).filter((e) => !e.inbound && !e.suppressed)
 // Hask, in a yard full of people dressed like Hask, is another matter.
-const spots = (t: Tactical, e: Unit, p: number, u?: Unit) => !offDuty(t, e) && (passes(t, u) ? knows(t, e, p) : sees(t, e, p))
-export const seenBy = (t: Tactical, p: number, u?: Unit) => (t.sneak && !t.sneak.sprung ? lookouts(t).find((e) => spots(t, e, p, u)) : undefined)
+const spots = (t: Tactical, e: Unit, p: number, u?: Unit) => !offDuty(t, e) && (t.brig ? facing(t, e, p) : passes(t, u) ? knows(t, e, p) : sees(t, e, p))
+export const seenBy = (t: Tactical, p: number, u?: Unit) => (t.sneak && !t.sneak.sprung ? lookouts(t).find((e) => spots(t, e, p, u)) ?? (camSees(t, p) ? camera : undefined) : undefined)
 // The squares to stay off, as far as anybody in the squad can tell.
-export const watched = (t: Tactical, p: number) => !!t.sneak && !t.sneak.sprung && lookouts(t).some((e) => t.field!.sight.has(e.pos) && spots(t, e, p, active(t)))
+export const watched = (t: Tactical, p: number) => !!t.sneak && !t.sneak.sprung && (camSees(t, p) || lookouts(t).some((e) => t.field!.sight.has(e.pos) && spots(t, e, p, active(t))))
 
 export function rouse(t: Tactical) {
   if (!t.sneak) return
   t.sneak = undefined
   startRun(t)
+  alarm(t)
   for (const e of living(t, true)) if (!e.inbound) e.alert = true
 }
 // Where each of them is off to this turn.
 export function rounds(t: Tactical) {
   return (t.sneak?.beats ?? []).flatMap((b) => {
     const e = t.units[b.unit]
-    if (!e?.hp || e.suppressed) return []
+    if (!e?.hp || e.suppressed || e.yielded) return []
     if (t.order?.sent.includes(b.unit)) return [{ e, to: t.order.bed }]
     const noise = t.sneak!.noise
     if (noise?.who === b.unit && t.round <= noise.round + 1) return [{ e, to: noise.at }]
