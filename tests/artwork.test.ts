@@ -138,7 +138,7 @@ test('old logbook decisions show their own consequences and leave unrelated page
 
 test('the final approach and boarding conversations all have described illustrations', () => {
   const pictures = new Set<string>()
-  for (const beat of [...dampening, ...pods, ...inside, ...voices]) {
+  for (const beat of [...dampening, ...pods, ...inside, ...voices({})]) {
     if (!('cast' in beat)) continue
     assert.ok(beat.illustration, beat.cast.join(', '))
     assert.ok(storyArt[beat.illustration], beat.illustration)

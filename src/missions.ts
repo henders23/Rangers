@@ -226,7 +226,7 @@ export const comics: Record<string, { mission: number; step: string; button: str
   pods: { mission: 11, step: 'offer', button: 'Decide', beats: act4.pods },
   aground: { mission: 11, step: 'home', button: 'To the mess', beats: act4.aground },
   inside: { mission: 12, step: 'table', button: 'Call the council', beats: act4.inside },
-  voices: { mission: 12, step: 'offer', button: 'Decide', beats: act4.voices },
+  voices: { mission: 12, step: 'offer', button: 'Decide', beats: (t) => act4.voices(t) },
   end: { mission: 12, step: 'home', button: 'The end', beats: act4.ending },
 }
 

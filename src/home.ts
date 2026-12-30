@@ -10,6 +10,7 @@ import { hailTip } from './distress.ts'
 import { dockStory } from './eastDock.ts'
 import { facts } from './facts.ts'
 import { hands, handsOf, learned, offered, waiting as ready } from './hands.ts'
+import { speaking, rushed } from './hollis.ts'
 import { draughts, messArt } from './houseRules.ts'
 import { doing, lockers, quip, scene, topic, waiting, type Line } from './mess.ts'
 import { chapters } from './missions.ts'
@@ -135,7 +136,7 @@ export type Dilemma = {
 }
 export function dilemma(g: Campaign, art: Art, { title, picture, text = '', plea, said = plea ? [plea] : [], strip, ask, tips = [], answers, end = '' }: Dilemma, menu = true) {
   const mug = (who: Line[0]) => (typeof who === 'number' ? portrait(who) : drawnFace(who)) ?? ''
-  const speech = ([who, line]: Line, face = true) => `${face ? `<img class="o-face" src="${art(mug(who))}" alt="">` : ''}<p class="o-says"><b>${typeof who === 'number' ? called(who) : who}</b>${line}</p>`
+  const speech = ([who, line]: Line, face = true) => `${face && mug(who) ? `<img class="o-face" src="${art(mug(who))}" alt="">` : ''}<p class="o-says"><b>${typeof who === 'number' ? called(who) : who}</b>${line}</p>`
   const stage = `<header class="o-top"><b>Kestrel 9 · Day ${g.day}</b></header>${strip
     ? `<div class="o-strip">${strip.map((x, i) => `<div><img src="${art(x.art)}" alt="${x.alt}">${speech(said[i], false)}</div>`).join('')}</div>`
     : `<img class="o-full" src="${art(picture)}" alt="${sceneAlt(picture)}">`}<div class="o-shade"></div><div class="o-words"><h1>${title}</h1>${text ? `<p>${text}</p>` : ''}</div>${
@@ -155,7 +156,8 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome) {
   const nameOf = (id: number) => (id >= crewOnShip ? hands[id - crewOnShip].who : profiles[id].name)
   const stageHead = (tools = true) => `<header class="o-top"><b>Kestrel 9 · Day ${g.day}</b>${tools && at.tab !== 'map' && drawn(t).length ? press('t-tab:map', 'Galactic map', 'o-ghost') : ''}</header>`
   const crew = [...boarders(t), ...officers(g)]
-  const strip = () => `<section class="o-crew" aria-label="Crew"><p>Tap somebody for skills and kit.${pickers(g, crew).length ? ' + means a skill to pick.' : ''}</p><div>${crew.map((id) => {
+  const air = () => { const h = speaking(t); return h ? `<div class="o-air" aria-live="polite"><img class="o-face" src="${art(h.picture)}" alt=""><p class="o-says"><b>${h.who}</b>${h.line}</p></div>` : '' }
+  const strip = () => `<section class="o-crew" aria-label="Crew">${home ? air() : ''}<p>Tap somebody for skills and kit.${pickers(g, crew).length ? ' + means a skill to pick.' : ''}</p><div>${crew.map((id) => {
     const learns = pickers(g, [id]).length > 0, held = id === w?.prisoner
     return press((id >= crewOnShip ? 't-mate:' + (id - crewOnShip) : 't-lock:' + id), `<img src="${art(pictureOf(id))}" alt="">${learns ? '<i aria-hidden="true">+</i>' : ''}`, (at.who === id ? 'on' : '') + (held ? ' held' : ''), false, ` aria-label="${nameOf(id)}${learns ? ', has a skill to pick' : held ? ', captured' : ''}" title="${nameOf(id)}"`)
   }).join('')}</div></section>`
@@ -390,10 +392,10 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome) {
   function council() {
     const cards = chapter.plans.map((id) => {
       const p = plans[id], own = p.who === Brack, on = t.plan === id
-      return press('t-plan:' + (on ? '' : id), `<span class="o-line1">${face(p.who)}<b>${p.title}</b></span>${on ? `<span class="o-more"><q>${p.line}</q><span><b>Gain:</b> ${own ? 'No help' : p.gain}</span><span><b>Cost:</b> ${own ? 'No bill' : p.cost + (stirs(g, id) ? '. The pylons hit harder too' : '')}</span><span><b>${typeof p.minds[0] === 'number' ? profiles[p.minds[0]].name : p.minds[0]}:</b> “${p.minds[1]}”</span></span>` : ''}`, 'o-plan' + (on ? ' on' : ''), false, ` aria-pressed="${on}"`)
+      return press('t-plan:' + (on ? '' : id), `<span class="o-line1">${face(p.who)}<b>${p.title}</b></span>${on ? `<span class="o-more"><q>${p.line}</q><span><b>Gain:</b> ${own ? 'No help' : p.gain}</span><span><b>Cost:</b> ${own ? 'No bill' : p.cost + (stirs(g, id) ? '. The pylons hit harder too' : '')}</span><span><b>${typeof p.minds[0] === 'number' ? profiles[p.minds[0]].name : p.minds[0]}:</b> “${p.minds[1]}”</span></span>` : ''}`, 'o-plan' + (on ? ' on' : ''), !own && rushed(t), ` aria-pressed="${on}"`)
     }).join('')
     const words = `<div class="o-words"><h1>${chapter.title}</h1><p>“${chapter.council}”</p></div>`
-    return shell('launch', stageHead(false) + image('world-' + goal(t), 'o-globe') + '<div class="o-shade"></div>' + words, `<div class="o-body"><div class="o-title"><h2>What’s the plan?</h2>${shut}</div><div class="o-plans">${cards}</div>${pending()}${t.plan ? setOff('t-go:' + chapter.first, chapter.first in decks ? 'Pick the squad' : 'Set off') : ''}</div>`)
+    return shell('launch', stageHead(false) + image('world-' + goal(t), 'o-globe') + '<div class="o-shade"></div>' + words, `<div class="o-body"><div class="o-title"><h2>What’s the plan?</h2>${shut}</div><div class="o-plans">${cards}</div>${rushed(t) ? '<p class="o-hint">We went for Hollis. There’s no time for the other two.</p>' : ''}${pending()}${t.plan ? setOff('t-go:' + chapter.first, chapter.first in decks ? 'Pick the squad' : 'Set off') : ''}</div>`)
   }
   function goodbye() {
     const n = asked(t)

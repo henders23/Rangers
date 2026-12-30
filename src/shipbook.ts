@@ -15,6 +15,7 @@ import { profiles } from './roster.ts'
 import { company, complementOf, jobById } from './tale.ts'
 import { parts, readyOrder, rigs, type Frame } from './watch.ts'
 import { boats, doors, redline, transmission } from './crossings.ts'
+import { plea as marker } from './hollis.ts'
 import { cr, dilemma, press, type Answer, type Dilemma } from './home.ts'
 import { offWatch, promises, conversation } from './offwatch.ts'
 import { chasing, coda, dossier, kitText, kitThreat, parley, pitch, price, pursuing, refuses, runLeft, runText } from './crane.ts'
@@ -272,6 +273,9 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
   const post = letter(g)
   if (screen === 'letter' && post)
     return dilemma(g, art, { title: post.title, picture: post.picture, text: paras(post.text), ask: 'Waiting for us at the dock', answers: [answer('letter', post.button)] })
+  if (screen === 'marker')
+    return dilemma(g, art, { title: marker.title, picture: marker.picture, said: marker.said, ask: marker.ask,
+      answers: [{ act: 'marker:1', label: marker.go, terms: marker.terms }, { act: 'marker:0', label: marker.stay }] })
   if (screen === 'signal') {
     const c = transmission(g)
     return dilemma(g, art, { title: c.title, picture: c.picture, text: c.story, ask: 'Do we help them?', tips: ['<b>Distress call.</b> ' + c.condition + '.'],

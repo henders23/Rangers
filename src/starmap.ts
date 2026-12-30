@@ -3,7 +3,7 @@ import { chapters } from './missions.ts'
 import { kit, profiles } from './roster.ts'
 import { briefs, caller } from './briefs.ts'
 import { berthCost, canSail, effects, jobs, payFor, sideJob, top, type Tale } from './tale.ts'
-import { adrift, cost, courses, free, goal, jobPlace, lost, mendPrice, nearestFuel, nearestWork, partPrice, port, priceOf, risky, tank, towPrice, workAt, type Course, type Flight } from './voyage.ts'
+import { adrift, cost, courses, free, goal, jobPlace, lost, marked, mendPrice, nearestFuel, nearestWork, partPrice, port, priceOf, tank, towPrice, workAt, type Course, type Flight } from './voyage.ts'
 
 // The chart: the planets, the lanes between them, and what there is to do at each one.
 export type World = {
@@ -62,6 +62,7 @@ export const jobAt: Record<string, string> = {
   'tale-brig': 'greave', 'tale-fine': 'halfway', 'tale-forty': 'mudlark', 'tale-chapel': 'stagnes',
   'tale-stock': 'tollgate', 'tale-repo': 'lane', 'tale-first': 'dunmore', 'tale-loader': 'foxglove',
   'tale-ash': 'halfway', 'tale-bread': 'halfway', 'tale-call': 'marrow',
+  'tale-marker': 'anchor',
   'tale-shift': 'forge', 'tale-pilgrims': 'forge', 'tale-form': 'tollgate',
   'tale-lift': 'ring', 'tale-lamps': 'ring', 'tale-mum': 'ring',
   'tale-fuel': 'mudlark', 'tale-strays': 'drift', 'tale-seal': 'anchor',
@@ -91,11 +92,11 @@ export function starmap(g: Campaign, flight: Flight | undefined, { btn, image }:
   const lit = (a: string, b: string) => !!flight?.way.some((id, i) => i && key(id, flight.way[i - 1]) === key(a, b))
   const lines = open.map(([a, b]) => {
     const [x1, y1] = edge(a, b), [x2, y2] = edge(b, a)
-    return `<line data-lane="${key(a, b)}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${risky(t, a, b) ? 'bad' : ''}${lit(a, b) ? ' lit' : ''}"/>`
+    return `<line data-lane="${key(a, b)}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${marked(t, a, b) ? 'bad' : ''}${lit(a, b) ? ' lit' : ''}"/>`
   }).join('')
-  const warnings = open.filter(([a, b]) => risky(t, a, b)).map(([a, b]) => {
+  const warnings = open.filter(([a, b]) => marked(t, a, b)).map(([a, b]) => {
     const p = edge(a, b), q = edge(b, a)
-    return `<span class="warn" data-between="${a} ${b}" title="Raiders on this lane" style="left:${(p[0] + q[0]) / 2}px;top:${(p[1] + q[1]) / 2}px"><b>!</b></span>`
+    return `<span class="warn" data-between="${a} ${b}" title="Hollis has seen raiders here" style="left:${(p[0] + q[0]) / 2}px;top:${(p[1] + q[1]) / 2}px"><b>!</b></span>`
   }).join('')
   const pinned = jobs(g).find(j => j.id === t.tracked)
   const track = pinned ? jobPlace(t,pinned.id) : goal(t)
@@ -123,6 +124,6 @@ export function passage(t: Tale, g: Campaign, id: string, btn: Tools['btn']) {
   if (short) return `<p>It’s ${cost(ways[0])} fuel, and you’ve got ${t.fuel}.</p>${port(t) ? btn('t-part:fuel', 'Buy fuel', 'go') : adrift(t) ? btn('t-tow', `Call for a tow · ${towPrice(g)} CR`, 'go') : ''}`
   const label = (c: Course, n: number) => `${ways.length > 1 ? (n ? 'Long way' : 'Short way') : 'Fly there'} · ${cost(c)} fuel`
   const stuck = !port(t, id) && t.fuel - cost(ways[0]) < cost(nearestFuel(t, id))
-  const note = [ways[0].risk ? (ways.length > 1 ? 'Raiders on the short way.' : 'Raiders on the way.') : '', stuck ? 'You won’t have the fuel to get back.' : ''].filter(Boolean).join(' ')
+  const note = [ways[0].risk ? ((t.watch?.hollis ? '<b>Hollis:</b> ' : '') + (ways.length > 1 ? 'Raiders on the short way.' : 'Raiders on the way.')) : '', stuck ? 'You won’t have the fuel to get back.' : ''].filter(Boolean).join(' ')
   return `${note ? `<p>${note}</p>` : ''}${ways.map((c, n) => btn(`t-fly:${id}-${n}`, label(c, n), n ? 'plain' : 'go', cost(c) > t.fuel)).join('')}`
 }
