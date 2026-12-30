@@ -13,6 +13,7 @@ import { seconds } from './tasks.ts'
 import { caught } from './wagons.ts'
 import { inTheWay } from './freight.ts'
 import { nextOut } from './lights.ts'
+import { stirring } from './risen.ts'
 import type { Beat } from './radio.ts'
 
 export const munoz = 'Munoz, on the radio'
@@ -121,6 +122,7 @@ export function deckNotice(t: Tactical, id: string, said: Set<string>, sighted: 
     [stopped(t), by('stopped', Teller, 'They’ve stopped some of ours. Get that gun off them.', 'They’ve stopped some of them. Pin that marine.')],
     [caught(t).length > 0 && t.round > 1, by('raked', Hask, 'Do not stop out here. Get behind the ice.', 'Don’t stop out here. Get behind the ice.')],
     [inTheWay(t).length > 0, by('freight', Hask, 'You are on the rails. The container does not brake.', 'You’re on the rails. Get off, they don’t stop for people.')],
+    [stirring(t).length > 0, by('rings', Teller, 'They’re moving. Red rings get up in the dark.', 'Red rings get up in the dark. Find that fuse box.')],
     [!!nextOut(t), by('lights', Dutch, 'There go the lights. Don’t run, and don’t shoot at anything.', 'Lights are going. Go quiet, or find the fuse box.')],
     [!!t.slip, by('slip', Dutch, 'Floor’s going, loves. Keep walking.', 'Floor’s going. Everybody up the stairs.')],
     [liftHere(t), ['lift', Brack, 'That’s the lift. Hurt first, and nobody argues.']],

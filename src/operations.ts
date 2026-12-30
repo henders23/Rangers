@@ -7,6 +7,7 @@ import type { Site } from './battlefield.ts'
 import type { Weak } from './rupture.ts'
 import type { People } from './berth.ts'
 import type { Wiring } from './lights.ts'
+import type { Dead } from './risen.ts'
 
 export type Late = { name: string; at: [number, number]; slot: number; letter?: 'f'; force?: Force; late?: number }
 // The upper gallery starts at the specified column, and each approach spans two
@@ -62,6 +63,8 @@ type Plan = {
   weak?: Weak
   // Lights that won't, either.
   wiring?: Wiring
+  // Whoever's lying about when you get there (src/risen.ts).
+  dead?: Dead[]
   // People who want to be on the ship when it goes.
   people?: People
   // Or who are only out shopping: they're the Ps, and these are the ways they'd run.
@@ -457,39 +460,44 @@ export const setPieces = {
   },
   // Mission 3. Nobody left Post Forty. They're still in it.
   post: {
-    ranks: { e: 'Howler' },
+    ranks: { d: 'Howler' },
     mode: 'hostage', title: 'Quiet on the Ridge', name: 'Listening Post 40', site: 'outpost', force: 'veyri',
-    reward: 0, briefing: '', report: '',
-    // The fuse box is in the far corner of the middle room, six tiles off the way home.
-    wiring: { cause: 'taking the tape', by: 8, box: [8, 0], parts: [{ name: 'The far end', from: 11, to: 15 }, { name: 'The middle', from: 5, to: 10 }, { name: 'The ladder end', from: 0, to: 4 }] },
-    fetch: 'the tape', crew: { Blade: 'Husk', Cantor: 'Husk, humming', Seeker: 'Husk with a rifle', Howler: 'Husk, screaming' }, tier: 0.8,
-    levels: [
-      '.........^^^^^^^',
-      '.........^^^^^^^',
-      '.......--^^^^^^^',
-      '.........^^^^^^^',
-      '................',
-      '................',
-      '................',
-      '................',
-      '.........^^^^^^^',
-      '.......--^^^^^^^',
-      '.........^^^^^^^',
-      '.........^^^^^^^',
+    reward: 0, squad: 6, alone: true, briefing: '', report: '', fetch: 'the tape', tier: 0.8,
+    crew: { Blade: 'Husk', Cantor: 'Husk, humming', Seeker: 'Husk with a rifle', Howler: 'Husk, screaming' },
+    lofts: [[10, 9, 23, 11]], flights: [[12, 7, 'down'], [21, 7, 'down'], [13, 12, 'down'], [20, 12, 'down']],
+    wiring: {
+      cause: 'taking the tape', by: 11, box: [26, 5], black: [24, 8, 31, 20],
+      parts: [{ name: 'The listening room', from: 14, to: 20 }, { name: 'The ridge', from: 8, to: 13 }, { name: 'The yard', from: 4, to: 7 }, { name: 'The landing', from: 0, to: 3 }],
+    },
+    beats: { a: [[8, 4], [21, 6]], b: [[11, 10], [22, 10]], c: [[27, 19], [27, 8]] },
+    dead: [
+      { at: [19, 17], slot: 0, name: 'Operator', body: 'human' }, { at: [3, 13], slot: 0, name: 'Private', body: 'human' }, { at: [5, 10], slot: 0, name: 'Private', body: 'human' },
+      { at: [15, 10], slot: 2, name: 'Sentry', body: 'human' }, { at: [14, 5], slot: 0, name: 'Private', body: 'human' }, { at: [22, 2], slot: 2, name: 'Sentry', body: 'human' },
+      { at: [15, 15], slot: 0, name: 'Operator', body: 'human' }, { at: [4, 9], slot: 0, name: 'Cook', body: 'human' }, { at: [20, 4], slot: 0, name: 'Raider', body: 'veyri' },
+      { at: [7, 2], slot: 0, name: 'Raider', body: 'veyri' }, { at: [6, 13], slot: 0, name: 'Private', body: 'human' },
     ],
     rows: [
-      '....#.C..#.....e',
-      '.1..D....#..C.*.',
-      '..C.#....D......',
-      '....#.C..#.C.b..',
-      '.2..##D#....C...',
-      '..C.....C.....C.',
-      'E....C...a.C....',
-      '.4C...........C.',
-      '....##D#.#.C..d.',
-      '..C.#....D......',
-      '.3..D..c.#..C...',
-      '....#.C..#.....f',
+      '............5.E.6...............',
+      '..........C.1.2.3.4..C......C...',
+      '....C.............C.......h.....',
+      '.C..........C..C...C....#####...',
+      '........C..........C....D...#...',
+      '..C...C......C......C...#...D.C.',
+      '...........C.....a......#####...',
+      '.##D#####....C.....C....C..C....',
+      '.#......#.C.....C.......C.......',
+      '.#.C..C.D..C...C..C..C.....C..C.',
+      '.#......#...........C...C.......',
+      '.###D####..C....b.C...C.......C.',
+      '.#..C...#.............C....C....',
+      '.#......D.C......C......C.......',
+      '.#..C..C#...#####D#####.....C...',
+      '.#########..#.C......C#..C......',
+      '..C.........#....C....D.......C.',
+      '....g.C.....#.*.......#...C..c..',
+      '.C..........#....C.C.d#.........',
+      '............###########..C......',
+      '....C.......................C...',
     ],
   },
   letters: {

@@ -5,6 +5,7 @@ import { brake, dread as bareGround, rake, roll, type Wagons } from './wagons.ts
 import { crush, loath, trundle, type Freight } from './freight.ts'
 import { amongst, caughtIn, clear, holdsFire, onFoot, openFire, scatter, wide, type Shoppers } from './market.ts'
 import { crowds, patrol, startle, stopThem, usher, walkOn, type Crossing } from './berth.ts'
+import { restless, wake } from './risen.ts'
 import { ambush, blackout, cellDoor, cellOf, rounds, rouse, seenBy, type Sneak } from './sneak.ts'
 import { dim, findable, footsteps, hush, mend, noise, quiet, startLights, unlit, type Lights } from './lights.ts'
 import { handOver, handovers, lastWord, stock } from './finale.ts'
@@ -139,6 +140,8 @@ export function unit(name: string, pos: number, hp: number, hostile = false) {
     // Black-glass Husks shatter on death; Audit Trail marks a target for extra damage.
     husk: false,
     marked: false,
+    // Lying there from the start, until the lights go (src/risen.ts).
+    cold: false,
   }
 }
 export type Unit = ReturnType<typeof unit>
@@ -1263,7 +1266,7 @@ export function canExecute(t: Tactical, v: Unit) {
 
 // With nobody left to fight and nobody on the way, skip the walk.
 export const canFinish = (t: Tactical) =>
-  !!t.field && !result(t) && !t.units.some((u) => u.held) && !(t.extraction && t.recorder >= 0) && (t.objective >= 0 || !!t.task) && !living(t, true).length && !t.units.some((u) => u.inbound)
+  !!t.field && !result(t) && !t.units.some((u) => u.held) && !(t.extraction && t.recorder >= 0) && (t.objective >= 0 || !!t.task) && !living(t, true).length && !t.units.some((u) => u.inbound) && !restless(t)
 export function finish(t: Tactical) {
   if (!canFinish(t)) return
   if (t.side?.state === 'open') t.side.state = 'good'
@@ -2160,7 +2163,7 @@ export function endTurn(t: Tactical, random = Math.random) {
       }
     }
     if (t.holding && d?.round!==t.round) {
-      const down = t.units.filter((v) => v.hostile && !v.hp && !v.inbound && !t.units.some((u) => u !== v && u.hp && u.pos === v.pos))
+      const down = t.units.filter((v) => v.hostile && !v.hp && !v.inbound && !v.cold && !t.units.some((u) => u !== v && u.hp && u.pos === v.pos))
       for (const v of down.slice(0, t.rise ?? 3)) {
         v.hp = v.max
         v.alert = true
@@ -2212,6 +2215,8 @@ export function endTurn(t: Tactical, random = Math.random) {
   if (stuck) t.log += '  ·  ' + stuck
   const gone = dim(t)
   if (gone) t.log += '  ·  ' + gone
+  const up = gone && wake(t)
+  if (up) t.log += ' ' + up + '.'
   hush(t, false)
   if (t.lights || t.wagons) updateSight(t)
   count(t)

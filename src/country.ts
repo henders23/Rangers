@@ -15,6 +15,8 @@ export type Country = {
   relief: 'dunes' | 'craters' | 'ruts' | 'hummocks'
   // How much weather there is.
   wind: number
+  // What the weather is.
+  snow?: boolean
   // Where the sun's low enough to matter: its colour, how strong, where it comes from, what fills the shadows, and the haze a long way off.
   low?: { sun: number; power: number; from: Triple; fill: number; haze: number; disc: Triple }
   // What there is to hide behind, if it isn't rocks, and what the walls are.
@@ -34,7 +36,9 @@ export const countries: Country[] = [
   { ...desert, name: 'forest', ground: 0x6f8060, rock: 0x8a9680, lamp: 0xb7d68a, soil: 0x3f4d3a, stone: 0x59604f, stain: [0.84, 1.02, 0.62], sky: [0x5d6658, 0x1f2822, 0xb9c98a], relief: 'hummocks' },
   // Post Forty. A ridge, a kettle, and a lot of aerials.
   {
-    ...desert, name: 'ridge', ground: 0xb58658, rock: 0xc4926a, soil: 0x7a5638, stone: 0x94704c,
+    ...desert, name: 'ridge', ground: 0xaebfd0, rock: 0x6c7884, lamp: 0xffb868, soil: 0x8a9aaa, stone: 0x5c6670, stain: [0.86, 0.96, 1.12], sky: [0x16202e, 0x05080f, 0x8fb0d8], wind: 0.7, snow: true,
+    low: { sun: 0xa8c4f0, power: 1.15, from: [5, 7, 6], fill: 0x5c7298, haze: 0x0c121c, disc: [0.32, 0.5, 0.8] },
+    cover: ['prop.crate', 'prop.drums', 'prop.rock', 'prop.stack', 'prop.rock', 'prop.generator'],
     clad: 0x8f9a86, trim: 0x9a5a2a,
     marks: [
       ['far.container', 'n', -0.45, 3.4, 0.1, 0.9, 0.7], ['far.tank', 'n', 0.1, 3.6, 0, 0.7, 0.55], ['prop.generator', 'n', -0.12, 2.6], ['prop.drums', 'n', 0.34, 2.4], ['prop.sacks', 'n', 0.45, 2.2], ['prop.sacks', 'n', 0.53, 2.3, 0.3],

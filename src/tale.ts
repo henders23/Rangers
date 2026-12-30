@@ -25,6 +25,7 @@ import { result as ended, strike, type Tactical } from './tactics.ts'
 import { deckPlan, type StoryPlan } from './operations.ts'
 import { fieldWidth } from './battlefield.ts'
 import { setWatch } from './sneak.ts'
+import { deadOf, layOut } from './risen.ts'
 import { gotOut } from './tasks.ts'
 import { ramming, stand } from './missions1012.ts'
 import { boards, chapters, comics, councils, decisionArt, decisions, friends, last, moreJobs, pulsar, shipNames, storyDecks, storyFights } from './missions.ts'
@@ -666,6 +667,7 @@ export const edges: Record<string, Partial<Record<Mode, Edge>>> = {
   'tale-heart': { Captain: { early: 1, boss: 3, hosts: 1 }, Coyote: { early: 1, power: 2, aim: 10, health: 1, boss: 5, hosts: 2, guns: 3 } },
   'tale-stand': { Coyote: { early: 1, power: 2, aim: 10, rise: 2, guns: 1 } },
   // Two that were harder than anything round them.
+  'tale-post': { Coyote: { early: -1, power: -1 } },
   'tale-stock': { Coyote: { early: -1, aim: -6 } },
   'tale-lift': { Coyote: { early: -1, power: -1 } },
 }
@@ -703,7 +705,7 @@ export function land(g: Campaign, id: string, going = party(g, id), way = 0): Ta
     t.husks = true
     foes.forEach((u, i) => {
       const own = u.role === 'Brute' || u.role === 'Howler'
-      if (!own) u.body = (['human', 'veyri', 'drone'] as const)[i % 3]
+      if (!own) u.body = (['human', 'veyri', id === 'tale-post' ? 'human' : 'drone'] as const)[i % 3]
       u.husk = true
       u.intel = (own ? u.intel + ' ' : '') + 'Black-glass Husk. Shatters on death, 3 damage to adjacent Husks, 1 to everyone else. Brace to block the chain.'
     })
@@ -713,6 +715,8 @@ export function land(g: Campaign, id: string, going = party(g, id), way = 0): Ta
   // From Act 2 onward, the Caretaker watches your habits and briefs the other side.
   if (g.tale!.mission >= 4 && story[id]) t.wise = favourite(g.rival)
   if (id === 'tale-post') {
+    // More of you, more of them. The first few are always there.
+    layOut(t, deadOf(t).slice(0, 7 + going.length - 4 + (mode === 'Story' ? -2 : 0)), mode === 'Story' ? 4 : 5)
     const { plan } = g.tale!
     if (plan === 'bag') {
       t.meds += 2

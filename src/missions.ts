@@ -56,7 +56,7 @@ export const chapters: Record<number, Chapter> = {
   },
   3: {
     title: 'Quiet on the Ridge', gist: 'There’s one place on Vance’s slate. Post Forty.', first: 'tale-post', second: 'tale-chase',
-    council: 'Listening Post 40 is under the ice. The lights are on, and nobody’s answering.',
+    council: 'Listening Post 40’s on a ridge, in the snow. The lights are on, and nobody’s answering.',
     picture: 'scene-signal', plans: ['bag', 'knock', 'look'],
     gap: { name: 'The dark', title: 'Something out there', picture: 'scene-scout', go: 'Run for it', text: 'It’s sitting between you and the way home.', ship: true, tip: 'Nothing you’ve got will hurt it. Keep the ship alive until the <b>pulsar countdown</b> ends.' },
   },
@@ -260,18 +260,18 @@ export const councils: Record<string, Plan> = {
     line: 'Somebody might still be alive down there. We take the big bag.',
     gain: '2 more field dressings', cost: 'Everybody moves 1 slower',
     minds: [Dutch, 'It’s a very big bag, love.'],
-    after: 'It takes two of them to get it down the ladder.',
+    after: 'It takes two of them to get it down the ramp.',
   },
   knock: {
     who: Dutch, title: 'Knock',
     line: 'I’ll knock. It’s about four pounds of knock.',
     gain: 'Everything inside starts 3 health down', cost: 'The rest wake up a round early',
-    minds: [Hask, 'Everything under the ice will hear that.'],
+    minds: [Hask, 'Everything on that ridge will hear it.'],
     after: 'The door goes in. It’s a long time before it lands.',
   },
   look: {
     who: Brack, title: 'Just look',
-    line: 'Down the ladder, look round, back up. Nobody touches the tea.',
+    line: 'Up the ridge, look round, back down. Nobody touches the tea.',
     gain: 'Nothing', cost: 'Nothing',
     minds: [Moth, 'I’ve already touched the tea.'],
     after: 'It was still warm.',
@@ -425,7 +425,7 @@ export const setbacks: Record<string, Told> = {
   ...fourth.setbacks,
   'tale-field': { title: 'That went badly', picture: 'minefield', text: 'Munoz put the fires out behind a dead cruiser. They’re still there.', lines: [[Sira, 'I’ve found all the mines, anyway.']] },
   'tale-prow': { title: 'That went badly', picture: 'scene-frigate', text: 'Everybody got back. The beacon’s still going.', lines: [[Brack, 'Somebody’s still pressing that button. We’re going back.']] },
-  'tale-post': { title: 'That went badly', picture: 'scene-signal', text: 'Everybody’s up the ladder. Nothing followed you.', lines: [[Teller, 'They don’t bleed. I looked. I wish I hadn’t.']] },
+  'tale-post': { title: 'That went badly', picture: 'scene-signal', text: 'Everybody’s aboard. Nothing followed you up the ramp.', lines: [[Teller, 'They don’t bleed. I looked. I wish I hadn’t.']] },
   'tale-chase': { title: 'That went badly', picture: 'scene-scout', text: 'Sira hid you in the pulsar’s shadow. It’s still out there.', lines: [[Sira, 'It isn’t looking for us. It’s waiting for us.']] },
 }
 // The decision a mission stops for: which part of the story remembers it, and the two ways it can go.
