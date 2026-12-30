@@ -99,7 +99,7 @@ export const faces: Record<string, string> = {
   'Brother Clement': 'face-clement', 'The Assessor': 'face-assessor',
 }
 // The last three in `profiles` signed on in Act 2.
-const late = ['face-yale', 'face-tally', 'face-vohn']
+export const late = ['face-yale', 'face-tally', 'face-vohn']
 // More than one picture of whoever talks most, with the crew busy behind them.
 export const views: Record<number, string[]> = {
   0: ['brack1', 'brack2', 'brack3', 'brack4'], 1: ['who1', 'hask1'], 2: ['who2', 'teller1'], 3: ['who3', 'grist1'],
@@ -134,7 +134,7 @@ export function casting(beats: Beat[], lost: number[] = []) {
 }
 // Where the head is in each portrait, so a small frame can hold all of it. How far down it
 // starts, how tall it is and where its middle is, all in picture widths.
-const heads = [
+export const heads = [
   [0.17, 0.83, 0.52], [0.18, 0.64, 0.5], [0.05, 0.62, 0.47], [0.2, 0.5, 0.44], [0.22, 0.66, 0.53], [0.25, 0.58, 0.49],
   [0, 0.88, 0.5], [0, 0.98, 0.55], [0, 0.85, 0.43], [0, 0.74, 0.6], [0, 0.68, 0.47], [0, 0.58, 0.47],
   [0.05, 0.62, 0.5], [0.03, 0.62, 0.62], [0.03, 0.66, 0.52],

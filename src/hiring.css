@@ -1,0 +1,165 @@
+/* The ?recruits trial: a wall of faces, and the six who are going. */
+.hiring .h-wall {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--p) * 10);
+  min-width: 0;
+  min-height: 0;
+  padding: calc(var(--p) * 14);
+  background: #17151a;
+}
+.hiring h1 {
+  margin: 0;
+  color: var(--yellow);
+  font-size: calc(var(--p) * 34);
+}
+.h-cards {
+  flex: 1;
+  display: grid;
+  grid-template: repeat(2, minmax(0, 1fr)) / repeat(4, minmax(0, 1fr));
+  gap: calc(var(--p) * 10);
+  min-height: 0;
+}
+.h-cards article {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border: var(--edge);
+  background: var(--card);
+  color: var(--ink);
+}
+.h-cards article.on {
+  outline: calc(var(--p) * 4) solid var(--yellow);
+}
+.h-cards article > img {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  object-fit: cover;
+  object-position: 50% var(--at, 12%);
+}
+.h-cards article > div {
+  flex: none;
+  display: grid;
+  gap: calc(var(--p) * 4);
+  padding: calc(var(--p) * 7) calc(var(--p) * 9) calc(var(--p) * 9);
+}
+.h-cards h3 {
+  margin: 0;
+  font: 400 calc(var(--p) * 20) / 1.1 var(--head);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+}
+.h-cards small {
+  color: #6b2a12;
+  font: 600 calc(var(--p) * 13.5) / 1.25 Barlow, sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.h-cards p {
+  margin: 0;
+  color: var(--ink);
+  font-size: calc(var(--p) * 14);
+  line-height: 1.28;
+}
+.hiring:not(.after) .h-cards p {
+  min-height: 2.56em;
+}
+.one .h-cards button {
+  width: 100%;
+  min-height: calc(var(--p) * 34);
+  padding: calc(var(--p) * 4);
+  font-size: calc(var(--p) * 15);
+}
+.h-six {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: calc(var(--p) * 8);
+  margin-block: calc(var(--p) * 10);
+}
+.h-six figure {
+  position: relative;
+  height: calc(var(--p) * 118);
+  margin: 0;
+  overflow: hidden;
+  border: var(--edge);
+  background: #17151a;
+}
+.h-six .empty {
+  border-style: dashed;
+  background: none;
+}
+.h-six img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% var(--at, 10%);
+}
+.h-six figcaption {
+  position: absolute;
+  inset: auto 0 0;
+  padding: calc(var(--p) * 2) calc(var(--p) * 6);
+  background: var(--ink);
+  color: var(--bone);
+  font: 400 calc(var(--p) * 15) / 1.25 var(--head);
+}
+.h-six .empty figcaption {
+  background: none;
+  color: #6d6455;
+}
+.hiring .o-body > button {
+  width: 100%;
+  margin-top: calc(var(--p) * 12);
+}
+.hiring.after .h-cards {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.hiring .gone > img {
+  filter: grayscale(1) brightness(0.75);
+}
+.hiring .gone {
+  background: #cfc5ab;
+}
+.h-nick b {
+  color: #b23a12;
+}
+/* On the deck. */
+.lean .mate.bleeding {
+  border-color: var(--hot) !important;
+  opacity: 1 !important;
+}
+#ui .lean .mate.bleeding img {
+  filter: grayscale(0.6) brightness(0.7);
+}
+#ui .lean .mate.bleeding b {
+  color: #ff8a5c;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.wide .tile.downTile:not(.actor) {
+  color: #fff;
+  font: 400 17px / 1 Anton, Impact, sans-serif;
+}
+.wide .tile.downTile > span {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 7px;
+  background: #b5260d;
+  border: 2px solid #f6e9ca;
+  color: #fff;
+}
+.wide .tile.downTile.safe > span {
+  background: #35603a;
+}
+.wide .tile.downTile svg {
+  width: 17px;
+  height: 17px;
+}
+body.coyotes #ui .lean .moves button.saveThem {
+  background: #b5260d;
+  color: #fff;
+}

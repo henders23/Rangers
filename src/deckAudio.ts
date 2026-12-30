@@ -8,7 +8,7 @@ type Fire = Extract<Cue, { kind: 'fire' }>
 type Layer = { name: Effect | Foley; gain: number; rate: number; delay: number }
 const layer = (name: Layer['name'], gain: number, rate = 1, delay = 0): Layer => ({ name, gain, rate, delay })
 
-export const voiceId = (u: Unit) => u.hostile ? -1 : rigId(u)
+export const voiceId = (u: Unit) => u.hostile || u.id > 14 ? -1 : rigId(u)
 
 function weapon(u: Unit) {
   return u.body === 'walker' ? 'railgun' : u.body === 'drone' ? 'pulse' : shots[rigId(u)] ?? 'rifle'
