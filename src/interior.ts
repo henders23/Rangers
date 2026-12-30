@@ -1,13 +1,15 @@
-import { atDock } from './dockside.ts'
+import { atDock, outage } from './dockside.ts'
 import { besideHer, Hulk } from './hulk.ts'
 import { countryOf } from './country.ts'
 import { deckPlan } from './operations.ts'
 import { ArcFX } from './arcFX.ts'
 import { BlastFX } from './blastFX.ts'
 import { ageSight, siteUniforms } from './deckLight.ts'
-import { dress, styleOf } from './deckSet.ts'
+import { dress, seamless, styleOf } from './deckSet.ts'
 import { buildField, dressing, zones } from './fieldScene.ts'
 import { Dressing, kitReady, loadKit } from './kit.ts'
+import { Lampposts } from './lampposts.ts'
+import { GroundSheet } from './ground.ts'
 import { Reach } from './reach.ts'
 import { landscape } from './landscape.ts'
 import { Surround, placeOf } from './surround.ts'
@@ -200,6 +202,8 @@ export class Interior {
   private filmed = new Dressing()
   private reach = new Reach()
   private surround = new Surround()
+  private sheet = new GroundSheet()
+  private lamps = new Lampposts()
   // The ship they came for, if this is the yard she's in.
   readonly hulk = new Hulk()
   private arcs = new ArcFX()
@@ -221,6 +225,11 @@ export class Interior {
   private facing = new Map<number, Drift & { crouch: Drift; stride: number; tread: number }>()
   private turning = false
   private live = false
+  // Set when something's been built, and there's a shadow to catch up with.
+  private built = 0
+  get busy() {
+    return this.live || this.turning || performance.now() - this.built < 400
+  }
   private style: DeckStyle = 'vanguard'
   get flash() {
     return this.blast.visible ? this.blast.flash : this.shots.visible ? this.shots.flash : undefined
@@ -297,6 +306,7 @@ export class Interior {
     if (!kitted) loadKit(light)
     this.set.visible = kitted && !filming
     this.filmed.visible = kitted && filming
+    this.lamps.film(filming)
     this.reach.visible = kitted && !filming
     siteUniforms.siteOn.value = siteUniforms.siteFog.value = 0
     buildField(this.floor, t, light, filming, sightlines, this.owner, kitted)
@@ -307,6 +317,9 @@ export class Interior {
   private lens: Set<number> | undefined
   film(t: Tactical, light: boolean, sightlines?: Set<number>, track = sequence([])) {
     this.lens = sightlines
+    this.lamps.set(t, light, this.hulk.solid)
+    // A pole's no use in front of somebody's face, or in front of a ship that's leaving.
+    if (sightlines || outage(t)) this.lamps.visible = false
     this.hulk.duck()
     this.shots.visible = false
     this.surround.visible = false
@@ -351,6 +364,7 @@ export class Interior {
   }
   mount(parent: T.Group, t: Tactical, style: DeckStyle, light: boolean, animate: boolean, backWall = true, aboard = false) {
     this.style = style
+    this.built = performance.now()
     // The dock's got its own.
     this.surround.visible = !!t.field && !atDock(t)
     this.hulk.visible = besideHer(t)
@@ -361,6 +375,8 @@ export class Interior {
     }
     this.owner = aboard && style !== 'vanguard' ? style : undefined
     if (t.field) this.surround.set(placeOf(t, style, aboard), countryOf(t), light, styleOf(t, dressing(t), this.owner))
+    this.sheet.set(!seamless(t) || !kitReady(light) ? undefined : atDock(t) ? 'deck' : 'dirt', atDock(t) ? 0x9a958c : 0xc79c70, light)
+    this.lamps.set(t, light, this.hulk.solid)
     // The full finish is darker than the plain one, so they need a bit more to stand out of it.
     fill.value = light ? 0.34 : 0.56
     outline.value = 0.3
@@ -389,7 +405,7 @@ export class Interior {
     }
     if (!animate) this.doomed.clear()
     else this.topple(performance.now() - this.start)
-    if (!this.blast.parent) this.floor.group.add(this.set, this.filmed, this.reach, this.surround, this.hulk, this.stains, this.blast, this.arcs, this.shots)
+    if (!this.blast.parent) this.floor.group.add(this.set, this.filmed, this.reach, this.surround, this.sheet, this.lamps, this.hulk, this.stains, this.blast, this.arcs, this.shots)
     if (!parent.children.includes(this.floor.group)) parent.add(this.floor.group, this.units.group)
     if (t.field) this.furnish(t, light, fresh)
     else if (t.terrain >= 0) landscape(this.floor, t, light)

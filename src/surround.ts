@@ -256,7 +256,8 @@ export class Surround extends T.Group {
     const inner = offset(loop, -thick), belly = offset(loop, -2.1)
     const dim = (_: number, y: number) => 0.32 + 0.68 * Math.max(0, (y - keel) / (cut - keel))
     solid.push(
-      plate(inner, inside, deck),
+      // Under the floors next door, not level with them.
+      plate(inner, inside - 0.07, deck),
       band(inner, inside, inner, cut, skin, () => 0.6),
       band(inner, cut, loop, cut, new T.Color(edge).multiplyScalar(0.7).getHex()),
       band(loop, cut, offset(loop, 0.3), -0.5, skin, dim),
@@ -402,7 +403,7 @@ export class Surround extends T.Group {
       const under = Math.abs(x) < fieldWidth / 2 && Math.abs(z) < fieldHeight / 2
       at.setXYZ(i, x, (under ? -0.3 : -0.015) + lie(country, x, z, d)[0] - Math.min(0.5, d * 0.03), z)
     }
-    rock.push(smooth(sheet, soil, (x, y, z) => fade(x, y, z) * lie(country, x, z, away(x, z))[1]))
+    if (country.name !== 'breakers') rock.push(smooth(sheet, soil, (x, y, z) => fade(x, y, z) * lie(country, x, z, away(x, z))[1]))
     // With the kit in, the near stones and everything they left behind come off the same sheet as the board.
     if (this.style) {
       this.rooms.visible = true

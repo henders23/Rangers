@@ -48,17 +48,8 @@ export class Dockside extends T.Group {
       return m
     }
     const north = -h - 21, south = h + 16, west = -w - 21, east = w + 46, high = 36
-    // ---- The floor, in plates, with the two berths marked out on it. ----
-    const floor: Shape[] = [], step = light ? 8 : 4
-    for (let x = west; x < east; x += step) for (let z = north; z < south; z += step) {
-      const n = noise(Math.round(x * 7 + z * 131))
-      floor.push(box(x + step / 2, -0.62 - 0.03 * n, z + step / 2, step - 0.05, 0.3, step - 0.05, n > 0.9 ? 0x3b322c : n > 0.5 ? plate : 0x302d2c))
-    }
-    const line = (x: number, z: number, wide: number, deep: number) => floor.push(box(x, -0.46, z, wide, 0.02, deep, 0xa9781f))
-    line(-4, -h - 1.3, 40, 0.22)
-    line(w + 1.6, 3, 0.22, 17)
-    line(w + 16, 11.6, 29, 0.22)
-    line(w + 16, -5.6, 29, 0.22)
+    // ---- What's stood on the floor. The floor's in ground.ts. ----
+    const floor: Shape[] = []
     // Rails for the cranes, and pipes nobody's sure about.
     for (const z of [h + 3.4, h + 5.2]) floor.push(box(8, -0.42, z, 80, 0.1, 0.16, 0x6d655a))
     // Freight, round the edges of the fight.
@@ -83,6 +74,8 @@ export class Dockside extends T.Group {
       // They'd be in the way of the fight from above.
       mesh(crane, paint, this.roof)
     }
+    // It was built for a lower floor.
+    for (const g of floor) g.translate(0, 0.45, 0)
     mesh(floor, paint)
 
     // ---- The walls, which are where everybody lives. ----

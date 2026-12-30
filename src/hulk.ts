@@ -157,7 +157,7 @@ export class Hulk extends T.Group {
   private key = ''
   private was = 0
   private since = -1e9
-  private solid = weathered(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), 0.7)
+  readonly solid = weathered(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), 0.7)
   private plates?: T.MeshLambertMaterial
 
   // When the lights last started coming up, on the page's own clock.

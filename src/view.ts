@@ -325,9 +325,9 @@ const glowing = () => (bloom ??= new Bloom(renderer))
 const finisher = () => (finish ??= new Finish(renderer, glowing(), samples))
 let samples = 4, ease = 1, frames = 0, late = 0, spent = 0, atFirst = 0, lastDeck = 0
 const sharpness = () => Math.min(devicePixelRatio, lightMode ? 1 : 1.6)
-function soften(by: number, shadows: number) {
+function soften(by: number, shadows: number, smooth = shadows > 1024 ? 4 : 2) {
   ease = by
-  samples = shadows > 1024 ? 4 : 2
+  samples = smooth
   finish?.edges(samples)
   if (!lightMode) press?.edges(samples)
   if (keyLight.shadow.mapSize.x !== shadows) {
@@ -350,6 +350,8 @@ export function keepUp(now: number) {
     atFirst ||= spent
     if (keyLight.shadow.mapSize.x > 1024) soften(1, 1024)
     else if (ease > 0.74) soften(Math.max(0.74, ease * 0.86), 1024)
+    // Rough edges are better than a stutter.
+    else if (samples) soften(ease, 1024, 0)
     else if (spent > atFirst * 0.9) {
       // None of it helped, so it's not the picture that's slow. Have it sharp.
       soften(1, 2048)
@@ -560,7 +562,12 @@ export function draw(now: number) {
   if (!dirty) return
   if (mode === 'deck') keepUp(now)
   dirty = false
+  // People standing about breathing don't need their shadows drawn again every time.
+  renderer.shadowMap.autoUpdate = mode !== 'deck'
+  renderer.shadowMap.needsUpdate ||= mode === 'deck' && (interior.busy || ++breath % 5 === 0)
   if (mode === 'bridge') ink.render(renderer, scene, perspective)
   else if (mode === 'deck' && !lightMode) finisher().render(scene, widened())
   else renderer.render(scene, mode === 'deck' ? widened() : perspective)
+  renderer.shadowMap.autoUpdate = true
 }
+let breath = 0
