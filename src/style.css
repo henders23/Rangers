@@ -1375,12 +1375,18 @@ canvas.deck.filming {
   color: white;
   font: bold 13px var(--mono);
 }
+.wide .tile.cloudTile {
+  background: #4fc3a187;
+}
 .wide .tile.friendlyFire {
   background: #f53130ad;
 }
 .wide .tile.epicenter {
   background: #ffc962cc;
   color: #100f1d;
+}
+.wide .tile.cloudTile.epicenter {
+  background: #a9f0d8cc;
 }
 .wide .tile.actor.flanked span {
   border-color: #ffd479;

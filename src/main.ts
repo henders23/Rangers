@@ -3962,6 +3962,15 @@ if (trial in early) {
   const gap = trial === marker ? 5 : Object.keys(boards).find((n) => boards[Number(n)]('stayed').includes(trial)) ?? Object.keys(acts).find((n) => [acts[Number(n)].first, acts[Number(n)].second].includes(trial))
   Object.assign(g.tale!, { mission: Number(gap ?? 1), step: 'home', ...decided(Number(gap ?? 1)) })
   if (wanted.has('calls')) g.tale!.watch!.strangers = rung(Number(gap ?? 1), wanted.get('calls') !== 'no')
+  // &gear=1 puts something bought in everybody's hands and on every gun mount.
+  if (wanted.has('gear')) {
+    const packs = [[item.shotgun, item.bayonet, item.shield, item.shock], [item.marine, 2, item.shell, item.smoke], [item.rotary, 5, item.bandolier, item.gas], [item.rivet, item.grip, item.cloak, item.flare], [item.long, 4, 6, item.charge]]
+    for (const [i, m] of g.roster.members.entries()) {
+      const [gun, weapon, gear, nade] = packs[i % packs.length]
+      Object.assign(m, { gun, weapon, gear, nade, owned: [0, gun, weapon, gear, nade] })
+    }
+    Object.assign(g.tale!.watch!, { goods: [0, 8, 9, 11, 14, 16], guns: [8, 9, 11, 14], rig: 16 })
+  }
   stage = ''
   mission = jobById(trial)
   if (trial in decks) {

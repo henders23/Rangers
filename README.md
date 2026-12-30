@@ -38,6 +38,7 @@ These open the local or live game partway through. They play as a trial and leav
 | `/?after=5` | Already at Anchor-Point. Press Get ready and Hollis calls |
 | `/?after=6&hollis=off` | After Mission 6, without her. `late` is having got there too late, and `saved` is the usual |
 | `/?fight=tale-water` | One fight. The ids are in `src/tale.ts` and the missions files |
+| `/?fight=tale-water&gear=1` | The same, with bought guns, armour and grenades on everybody and everything |
 | `/dead-zone.html` | The practice duel. Add `?ship=krell-ironclad` to choose the enemy |
 
 ## How it plays

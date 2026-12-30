@@ -793,6 +793,7 @@ button.o-card > i {
 }
 .o-ware em {
   font: italic 700 1em / 1.2 var(--hand);
+  color: #5b5345;
 }
 .one .o-buy {
   flex: none;
