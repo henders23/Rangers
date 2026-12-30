@@ -12,6 +12,7 @@ import { atSlip, Slipway } from './slipway.ts'
 import { atCity, Tower } from './tower.ts'
 import { atHall } from './drum.ts'
 import { Warhall } from './warhall.ts'
+import { atMoon, Moon } from './moon.ts'
 import { noise } from './particles.ts'
 import { tileX, tileZ } from './playback.ts'
 import { beam, box, drum as round, lattice, tint, type Shape } from './shapes.ts'
@@ -26,7 +27,7 @@ export const awake = (t: Pick<Tactical, 'plan' | 'recorder' | 'fuse'>) => t.plan
 // Wherever you can see all of her from the ground: the yard she was in, and the dock she flew to.
 export const besideHer = (t: Pick<Tactical, 'plan'>) => inYard(t) || atDock(t) || atMarket(t) || atProw(t) || atRidge(t)
 // Those, and the flagship. They've all got a set of their own, built round the edge of the fight.
-export const staged = (t: Pick<Tactical, 'plan'>) => besideHer(t) || atWreck(t) || atHold(t) || atSlip(t) || atCity(t) || atHall(t)
+export const staged = (t: Pick<Tactical, 'plan'>) => besideHer(t) || atWreck(t) || atHold(t) || atSlip(t) || atCity(t) || atHall(t) || atMoon(t)
 export const inYard = (t: Pick<Tactical, 'plan'>) => t.plan === 'breakers'
 // Where the two of them are, whether or not they've been done.
 export function relays(t: Pick<Tactical, 'landSeed'>) {
@@ -172,7 +173,7 @@ export class Hulk extends T.Group {
   private yard?: T.Object3D
   private dock?: Dockside | Halfway | Frigate | Ridge
   private wreck?: Flagship
-  private hold?: Hold | Slipway | Tower | Warhall
+  private hold?: Hold | Slipway | Tower | Warhall | Moon
   private key = ''
   private was = 0
   private since = -1e9
@@ -214,8 +215,8 @@ export class Hulk extends T.Group {
       return
     }
     // Nor can you see her from inside somebody else's hold.
-    if (atHold(t) || atSlip(t) || atCity(t) || atHall(t)) {
-      this.add(this.yard = this.hold = new (atSlip(t) ? Slipway : atCity(t) ? Tower : atHall(t) ? Warhall : Hold)(light, this.solid, t))
+    if (atHold(t) || atSlip(t) || atCity(t) || atHall(t) || atMoon(t)) {
+      this.add(this.yard = this.hold = new (atSlip(t) ? Slipway : atCity(t) ? Tower : atHall(t) ? Warhall : atMoon(t) ? Moon : Hold)(light, this.solid, t))
       return
     }
     const ship = new T.Group()
@@ -433,6 +434,10 @@ export class Hulk extends T.Group {
     for (const g of [...solid, ...hot]) g.dispose()
     all.add(mesh, warn)
     return all
+  }
+  // Whoever's on a train: how far it's still got to go, and how high its boards are.
+  carry(lane: number, now: number) {
+    return this.hold instanceof Moon ? this.hold.carry(lane, now) : undefined
   }
   private spot = new T.Object3D()
   // `heat` is how hard the engines are pushing, from nothing to all of it.

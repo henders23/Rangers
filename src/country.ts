@@ -50,7 +50,9 @@ export const countries: Country[] = [
   // The moonlet. No air to speak of. They were digging ice when somebody rang.
   {
     ...desert, name: 'moonlet', ground: 0x8e939b, rock: 0xa4a9b2, lamp: 0xa9dcff, soil: 0x595b60, stone: 0x7c7d82, stain: [0.9, 0.94, 1],
-    sky: [0x1b2029, 0x020306, 0xcfe4ff], relief: 'craters', wind: 0.12, clad: 0x8a98a8, trim: 0xb8802c,
+    sky: [0x0c1018, 0x020306, 0xffe2b8], relief: 'craters', wind: 0.12,
+    low: { sun: 0xffe6c4, power: 3.6, from: [-7.5, 5.2, 4.5], fill: 0x5a6c8c, haze: 0x07090f, disc: [-0.62, 0.3, 0.72] },
+    cover: ['prop.rock', 'prop.crate', 'prop.rock', 'prop.rock', 'prop.drums', 'prop.rock'], clad: 0x8a98a8, trim: 0xb8802c,
     // Few kinds of thing, and most of them already on the board. Every new one's another trip to the graphics card.
     marks: [
       ['far.turbine', 'n', -0.3, 3.8, 0, 0.9, 0.7], ['far.tank', 'n', 0.32, 3.5, 0, 0.8, 0.6], ['prop.crate', 'n', 0.02, 2.4, 0.2], ['prop.drums', 'n', 0.62, 2.4, 0.8],

@@ -5,7 +5,7 @@ import { startOf } from './onward.ts'
 import { crack } from './rupture.ts'
 import { gather } from './berth.ts'
 import { stallholders } from './market.ts'
-import { couple } from './wagons.ts'
+import { couple, iceCells } from './wagons.ts'
 import { boxCells, load } from './freight.ts'
 import { wire } from './lights.ts'
 import { summonLike, type Tactical } from './tactics.ts'
@@ -285,7 +285,9 @@ export function installField(t: Tactical, site: Site, breach = false) {
   t.exit = map.indexOf('E')
   if (plan?.rails) {
     t.wagons = couple(plan.rails, t.landSeed % 2 > 0)
-    t.cover.push(...t.wagons.cells)
+    // Taller than anybody, the same as a container.
+    t.walls.push(...iceCells(t.wagons))
+    t.cover.push(...iceCells(t.wagons))
   }
   if (plan?.freight) {
     t.freight = load(plan.freight)

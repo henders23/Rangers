@@ -175,7 +175,7 @@ test('only one deck leads to another, and it’s a real one', () => {
 })
 test('each of you past the fourth brings one more of them, and another who turns up late', () => {
   const g = forge()
-  for (const job of big.slice(8)) for (const size of [4, 5, 6]) {
+  for (const job of big.slice(9)) for (const size of [4, 5, 6]) {
     const t = land(g, job, party(g, job).slice(0, size)), them = t.units.filter((u) => u.hostile)
     assert.equal(living(t, false).length, size, job)
     assert.equal(living(t, true).filter((u) => !u.inbound).length, size, job)

@@ -46,7 +46,7 @@ export function onward(from: Tactical): Tactical {
     ...from, units: [...squad, ...[7, 6, 6, 7, 6, 6].map((hp) => ({ ...enemy, hp, max: hp }))],
     plan: id, raid: (plan as { mode?: Tactical['raid'] }).mode, tier: plan.tier, crew: plan.crew, force: plan.force, side, chore: '', way: 0,
     field: undefined, objective: 0, recorder: -1, fuse: 0, limit: 0, secured: false, holding: false, extraction: false, carrier: -1,
-    walls: [], cover: [], mortar: -1, spotter: -1, pair: undefined, manoeuvre: undefined, rupture: undefined, lights: undefined, crossing: undefined, wagons: undefined, freight: undefined,
+    walls: [], cover: [], mortar: -1, spotter: -1, pair: undefined, manoeuvre: undefined, rupture: undefined, lights: undefined, crossing: undefined, wagons: undefined, shout: undefined, freight: undefined,
     medkit: true, round, cues: [], selected: Math.max(0, squad.findIndex((u) => u.hp)),
     detail: from.detail && { ...from.detail, heatUntil: 0, mark: -1, attacker: -1 },
     slip: plan.falls && { lever: -1, here: false, sure: 0, aboard: [], queue: plan.falls.slice(), done: false },

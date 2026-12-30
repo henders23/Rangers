@@ -5,6 +5,7 @@ import { clerkCells, openDoors } from './freight.ts'
 import { atHall } from './drum.ts'
 import { deckPlan } from './operations.ts'
 import { rouse } from './sneak.ts'
+import { atRelay, turnUp } from './shout.ts'
 
 // The squad jobs that aren't fetching something or throwing two switches. Each deck names its own, and the
 // plan, the panel during the fight and the rules all read the same record.
@@ -71,6 +72,12 @@ export function doTask(t: Tactical) {
     if (!t.freight || t.freight.open || !k.spots.length) k.got ||= t.round
     t.objective = k.spots[0] ?? -1
     t.log = u.name + ' has ' + k.thing + '. ' + (k.spots.length ? k.spots.length + ' to go.' : 'That’s the lot.')
+    if (atRelay(t) && k.spots.length) {
+      turnUp(t)
+      rouse(t)
+      t.wave = t.round + 1
+      t.log = u.name + ' has turned it up. Everybody on this rock heard the click.'
+    }
     // They'd sooner lose the cargo than have it counted.
     if (!k.spots.length && openDoors(t)) {
       rouse(t)
