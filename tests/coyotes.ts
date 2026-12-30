@@ -1,3 +1,4 @@
+import { aidable, wounded } from '../src/bleeding.ts'
 import { mustTake } from '../src/aims.ts'
 import { goesOn, onward } from '../src/onward.ts'
 import { canBrake, inLee, raked } from '../src/wagons.ts'
@@ -46,6 +47,19 @@ export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork 
       t.selected = t.units.indexOf(free.find((u) => u.id === t.carrier) ?? free[0])
       if (t.selected < 0) break
       const u = active(t), foes = living(t, true).filter((v) => !v.inbound && spotted(t, v.pos))
+      // Somebody's bleeding: whoever can get there goes.
+      const help = aidable(t)[0], hurt = wounded(t).filter((v) => v.until > 0)[0]
+      if (help) {
+        act(t, 'save', t.units.indexOf(help), random)
+        continue
+      }
+      if (hurt) {
+        const far = walk(t, hurt.pos), here = far.get(u.pos) ?? 99, to = moves(t, u).sort((a, b) => (far.get(a) ?? 99) - (far.get(b) ?? 99))[0]
+        if (here > 1 && here < 12 && to !== undefined && (far.get(to) ?? 99) < here) {
+          act(t, 'move', to, random)
+          continue
+        }
+      }
       // Get them moving once there's a way through, and don't leave while they're walking.
       if (kind === true && canUsher(t) && wayOut(t, t.crossing!.door)) {
         act(t, 'usher', 0, random)

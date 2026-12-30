@@ -203,7 +203,7 @@ export class ActionCamera {
           ? 'Overwatch'
           : actor.hostile
             ? 'Incoming fire'
-            : weapons[actor.id].name
+            : weapons[rigId(actor)].name
         : 'Advance'
     let outcome = '', split = 0
     if (cue.kind === 'blast') {

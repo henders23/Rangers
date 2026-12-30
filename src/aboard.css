@@ -541,6 +541,20 @@
   object-fit: cover;
   object-position: 50% 0;
 }
+/* With soldiers hired there can be thirty or more, so they go on rows and the names shrink. */
+.cast:has(figure:nth-child(17)) {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+}
+.aboard .cast:has(figure:nth-child(17)) figure img {
+  aspect-ratio: 1.5;
+  object-position: 50% 18%;
+}
+.cast:has(figure:nth-child(17)) figcaption {
+  overflow: hidden;
+  font-size: max(12px, calc(var(--u) * 14));
+  white-space: nowrap;
+}
 .cast .gone .mug {
   opacity: 0.4;
   filter: grayscale(1);

@@ -47,6 +47,7 @@ const calls = [
   ],
   ['The collectors', 'Two salvagers have chained their ships together over a disputed find. Neither has the key.', 'scene-convoy'],
   ['Change of name', 'The tug is painted with our registration. Underneath it are six others.', 'call-tug'],
+  // This one's Hollis now, and she's in hollis.ts. It's only here for anybody who'd already had it.
   [
     'A good listener',
     'A radio operator has kept a dead station on the air for three years. Tonight she wants to leave.',
@@ -67,7 +68,8 @@ export function arrive(g: Campaign, quiet = false) {
   if (m.visits % 2 === 0 && m.upgrades.includes(2)) g.tale!.fuel = Math.min(12, g.tale!.fuel + 1)
   if (m.visits % 2 === 0 || m.seen.length >= 16) return
   const pick = (m.seed + Math.imul(m.visits, 2654435761)) >>> 0
-  const free = calls.map((_, i) => i).filter((i) => !m.seen.some((v) => v % 16 === i))
+  const free = calls.map((_, i) => i).filter((i) => i !== 15 && !m.seen.some((v) => v % 16 === i))
+  if (!free.length) return
   m.pending = free[pick % free.length] + 16 * ((pick >>> 16) % 4)
 }
 export function transmission(g: Campaign) {

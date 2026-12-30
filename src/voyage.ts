@@ -4,6 +4,7 @@ import { equip, equipment, kit } from './roster.ts'
 import { courier } from './crane.ts'
 import { fitShip, jobs, refit, sideJob, type Tale } from './tale.ts'
 import { due } from './stops.ts'
+import { rushed, silent } from './hollis.ts'
 import { ahead, drawn, jobAt, missionAt, routes, worlds } from './starmap.ts'
 
 // Getting about. A lane costs one fuel. Some lanes have raiders on them, and there's often a longer way round.
@@ -34,6 +35,7 @@ export function port(t: Tale, id = t.at): Port | undefined {
   const p = lost(t, id) ? undefined : ports[id]
   return p && lost(t, 'halfway') ? { ...p, fuel: p.fuel + 10 } : p
 }
+export const docks = Object.keys(ports)
 const tidy = (n: number) => Math.round(n / 10) * 10
 // What there is for the squad where you are, and what it costs here.
 export const stock = (t: Tale) => port(t)?.items ?? []
@@ -55,7 +57,7 @@ export function refuel(g: Campaign, want: number) {
   return n
 }
 // Munoz has always got a few plates put by for the middle of a mission.
-export const mendPrice = (t: Tale, id = t.at) => (id !== t.at || t.step === 'home' ? (port(t, id) ? port(t, id)!.mend ?? 3 : 0) : 3)
+export const mendPrice = (t: Tale, id = t.at) => (id === t.at && rushed(t) ? 0 : id !== t.at || t.step === 'home' ? (port(t, id) ? port(t, id)!.mend ?? 3 : 0) : 3)
 export function mend(g: Campaign) {
   const price = mendPrice(g.tale!)
   if (!price) return 0
@@ -75,6 +77,14 @@ const watched: [from: number, lanes: string[][]][] = [
 ]
 export function risky(t: Tale, a: string, b: string) {
   return watched.findLast(([from]) => t.mission >= from)![1].some((pair) => pair.includes(a) && pair.includes(b))
+}
+// The ones you've been told about, which is all of them for as long as Hollis is on the radio.
+export const marked = (t: Tale, a: string, b: string) => !silent(t) && risky(t, a, b)
+// One of them near here, for her to read out.
+export function reported(t: Tale): [string, string] | undefined {
+  const known = drawn(t), red = routes.filter(([a, b]) => known.includes(a) && known.includes(b) && risky(t, a, b))
+  const lane = red.find((r) => r.includes(t.at)) ?? red.find((r) => r.some((id) => routes.some((x) => x.includes(id) && x.includes(t.at)))) ?? red[0]
+  return lane && [worlds[lane[0]].name.replace(/^The /, 'the '), worlds[lane[1]].name.replace(/^The /, 'the ')]
 }
 export type Course = { way: string[]; risk: number }
 export const cost = (c: Course) => c.way.length - 1
@@ -97,7 +107,10 @@ export function course(t: Tale, from: string, to: string, safe = false): Course 
 }
 // The short way, and a longer one with nobody on it if the short one's got trouble.
 export function courses(t: Tale, to: string): Course[] {
-  const quick = course(t, t.at, to), calm = quick?.risk ? course(t, t.at, to, true) : undefined
+  const quick = course(t, t.at, to)
+  // Nobody's said there's anything wrong with it.
+  if (quick && silent(t)) return [{ ...quick, risk: 0 }]
+  const calm = quick?.risk ? course(t, t.at, to, true) : undefined
   return [quick, calm].filter((c): c is Course => !!c)
 }
 const near = (t: Tale, from: string, ids: string[]) => ids.map((id) => course(t, from, id)).filter((c): c is Course => !!c).sort((a, b) => cost(a) - cost(b))[0]

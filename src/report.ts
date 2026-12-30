@@ -12,7 +12,7 @@ import { ways } from './ways.ts'
 
 // How it went, in numbers, before anybody says anything about it. Written down when the fight ends and
 // kept in the save, so closing the window doesn't lose it.
-type Hand = { id: number; gain: number; kills: number; support: number; wound: number; out: boolean; hp: number; max: number }
+type Hand = { id: number; gain: number; kills: number; support: number; wound: number; out: boolean; hp: number; max: number; named?: string }
 type Foe = { name: string; look: string; end: 'down' | 'left' | 'taken' | 'ran'; hull: number }
 export type Report = {
   kind: 'squad' | 'ship'
@@ -55,7 +55,7 @@ export function paid(g: Campaign, r: Report, { pay, wages }: { pay: number; wage
 const count = (n: unknown) => Number.isSafeInteger(n) && (n as number) >= 0
 export const validReport = (r: Report | undefined) => r === undefined || (!!r && ['squad', 'ship'].includes(r.kind) && typeof r.title === 'string' && typeof r.won === 'boolean' && typeof r.goal === 'string' &&
   [r.time, r.pay, r.wages].every(count) &&
-  Array.isArray(r.crew) && r.crew.every((c) => !!profiles[c.id] && [c.gain, c.kills, c.support, c.hp, c.max].every(count) && [0, 1, 2].includes(c.wound) && typeof c.out === 'boolean') &&
+  Array.isArray(r.crew) && r.crew.every((c) => !!profiles[c.id] && [c.gain, c.kills, c.support, c.hp, c.max].every(count) && [0, 1, 2].includes(c.wound) && typeof c.out === 'boolean' && (c.named === undefined || typeof c.named === 'string')) &&
   Array.isArray(r.foes) && r.foes.every((f) => typeof f.name === 'string' && typeof f.look === 'string' && ['down', 'left', 'taken', 'ran'].includes(f.end) && count(f.hull)) &&
   Array.isArray(r.friends) && r.friends.every((f) => typeof f.name === 'string' && count(f.hull)) &&
   (r.bridge === undefined || (Array.isArray(r.bridge) && r.bridge.length <= hands.length && r.bridge.every((h) => [h?.gain, h?.deeds].every(count)))) &&
@@ -81,7 +81,7 @@ function hand(g: Campaign, c: Hand, r: Report, { btn, face }: Tools) {
   return `<article class="hand${open || own ? ' open' : ''}"><div class="who">${face(c.id)}<div><h2>${c.id ? profiles[c.id].name : 'Captain Brack'}</h2><small>${grade} · ${profiles[c.id].role}</small></div></div>
     <p class="harm ${tone}"><b>${hurt}</b>${what ? `<span>${what}</span>` : ''}</p>
     <div class="xp"><b>+${c.gain} XP</b><small>${part < 1 ? m.xp + ' of ' + to : m.xp + ' in all'}</small><i style="--from:${start.toFixed(3)};--to:${part.toFixed(3)}"></i></div>
-    <p class="tally">${c.kills} ${c.kills === 1 ? 'kill' : 'kills'} · ${c.support} ${c.support === 1 ? 'assist' : 'assists'}</p>
+    <p class="tally">${c.kills} ${c.kills === 1 ? 'kill' : 'kills'} · ${c.support} ${c.support === 1 ? 'assist' : 'assists'}</p>${c.named ? `<p class="nick">${safe(c.named)}</p>` : ''}
     ${open ? `<div class="learn"><h3>${up ? 'Promoted. ' : ''}Pick an upgrade</h3>${choices(m.path, m.path.length).map((k, i) => { const [name, does] = talentInfo(c.id, k); return btn('t-learn:' + c.id + '-' + i, `<b>${name}</b><small>${plain(does)}</small>`, 'pick') }).join('')}</div>` : ''}
     ${own ? `<div class="learn own"><h3>How ${c.id ? profiles[c.id].name : 'Brack'} works</h3>${ways[c.id].map(([name, does], i) => btn('t-way:' + c.id + '-' + (i + 1), `<b>${name}</b><small>${does}</small>`, 'pick')).join('')}</div>` : ''}</article>`
 }

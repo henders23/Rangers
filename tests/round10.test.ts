@@ -44,7 +44,7 @@ test('everybody has one thing nobody else does, and it runs out', () => {
     assert.equal(u.ace, 1, u.name)
     const e = face(t)
     if (id === 10) Object.assign(e, { suppressed: true, hp: 1 })
-    if (id === 2) Object.assign(t.units[1], { hp: 0, pos: u.pos + 1 })
+    if (like(id) === 2) Object.assign(t.units[1], { hp: 0, pos: u.pos + 1 })
     u.ap = 2
     assert.ok(canAce(t, signatures[id].aim ? e : undefined), u.name)
     act(t, 'ace', t.units.indexOf(e), () => 0.99)

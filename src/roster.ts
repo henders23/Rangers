@@ -3,6 +3,7 @@ import type { Campaign } from './campaign.ts'
 import type { Tactical } from './tactics.ts'
 import { uses } from './signature.ts'
 import { duties, type Duty } from './quarters.ts'
+import { firstRecruit, nameNow, recruits, trades } from './recruits.ts'
 
 export const profiles = [
   {
@@ -126,6 +127,15 @@ export const profiles = [
     hp: 10,
     cost: 0, lead: 'front' as Lead,
   },
+  // Everybody after that is for hire.
+  ...recruits.map(({ from, trade }, i) => ({
+    get name() { return nameNow(firstRecruit + i) },
+    role: trades[trade].role,
+    origin: { Human: 'Human', Krell: 'Veyri', Synth: 'Synthetic' }[from],
+    skill: trades[trade].does + '.',
+    hp: trades[trade].hp + Number(from === 'Synth'),
+    cost: trades[trade].cost, lead: 'front' as Lead,
+  })),
 ]
 export const firstTwelve = 12
 // IDs 0–3 also occur in the original single-slot checkpoints.
@@ -298,7 +308,8 @@ export function migrateRoster(r: Roster, founding = false) {
   }
   // The first four are the ship's own, and nobody pays them to stay.
   if (!founding && r.members[3]) r.members[3].hired = true
-  if ([6, firstTwelve].includes(r.members.length)) r.members.push(...newRoster().members.slice(r.members.length))
+  // Six at first, then twelve, then fifteen, and now everybody who's for hire.
+  if ([6, firstTwelve].includes(r.members.length) || r.members.length >= firstRecruit) r.members.push(...newRoster().members.slice(r.members.length))
 }
 function migrateTraining(r: Roster) {
   // Permanent injuries came later than the rest of the medical record.

@@ -130,7 +130,7 @@ export function outlinePage(g: Campaign, job: string, team: number[], way: numbe
 export function passage(t: Tactical, btn: Tools['btn']) {
   const after = deckPlan(t)?.after
   if (!after) return ''
-  const squad = t.units.filter((u) => !u.hostile), down = squad.filter((u) => !u.hp).map((u) => u.name)
+  const squad = t.units.filter((u) => !u.hostile), down = squad.filter((u) => !u.hp && !u.dead).map((u) => u.name)
   const names = down.length > 1 ? down.slice(0, -1).join(', ') + ' and ' + down.at(-1) : down[0]
   return `<div class="scrim"><section class="panel paper passage"><h2>${after.title}</h2><p>${after.text}</p><p>${down.length ? names + (down.length > 1 ? ' are' : ' is') + ' being carried. ' : ''}Everybody${down.length ? ' else' : ''} gets a bandage, and that’s all there’s time for.</p><div class="actions">${btn('onward', after.go, 'primary')}</div></section></div>`
 }

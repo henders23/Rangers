@@ -1,3 +1,5 @@
+import { firstRecruit, nameNow, recruit, recruits, teacher } from './recruits.ts'
+
 // The thing each of them does that nobody else can. They get it with their sergeant's stripes,
 // once a job, and twice a job when they've been out here long enough to be famous for it.
 export const known = 260
@@ -20,5 +22,12 @@ export const signatures: Signature[] = [
   { name: 'Audit trail', detail: 'Marks every visible enemy (+2 damage on the next hit), reveals the deck and delays their next wave by 2 rounds', line: 'Tally flags the discrepancies in red.' },
   { name: 'War-Chief’s roar', detail: 'Every Ranger deals +2 damage this turn, and visible enemies within 5 tiles are shaken (−15 aim)', line: 'Vohn bellows the old Krell battle-cry.' },
 ]
+// Anybody hired does what whoever does the same work does, under their own name.
+const teachers: Record<number, string> = { 0: 'Brack', 1: 'Hask', 2: 'Teller', 3: 'Grist', 6: 'Dutch' }
+export const taught = (id: number, text: string) => (recruit(id) ? text.replaceAll(teachers[teacher(id)], nameNow(id)) : text)
+for (const i of recruits.keys()) {
+  const id = firstRecruit + i, move = signatures[teacher(id)]
+  signatures.push({ ...move, get detail() { return taught(id, move.detail) }, get line() { return taught(id, move.line) }, like: teacher(id) })
+}
 export const like = (id: number) => signatures[id]?.like ?? id
 export const uses = (rank: number, xp: number) => (rank < 2 ? 0 : xp >= known ? 2 : 1)

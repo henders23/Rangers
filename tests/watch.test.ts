@@ -153,7 +153,7 @@ test('all 64 signal variants have art and resolve once, flight seed never repeat
     arrive(g)
     answer(g, false)
   }
-  assert.equal(new Set(m.seen.map((n) => n % 16)).size, 16)
+  assert.equal(new Set(m.seen.map((n) => n % 16)).size, 15, 'everybody but Hollis')
 })
 test('drum can be silenced and firing support draws on the hull only once a round', () => {
   const g = ship(),

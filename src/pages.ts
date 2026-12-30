@@ -1,5 +1,6 @@
 import { filmLayer, type Shot } from './cinematics.ts'
 import { profiles } from './roster.ts'
+import { portraitOf, recruits } from './recruits.ts'
 import { sceneAlt } from './sceneArt.ts'
 
 // Comic pages with speech. The art carries no lettering, so a line can change
@@ -98,8 +99,8 @@ export const faces: Record<string, string> = {
   'Major Pell': 'face-pell', 'Captain Rusk': 'face-rusk', 'Admiral Wray': 'face-wray',
   'Brother Clement': 'face-clement', 'The Assessor': 'face-assessor',
 }
-// The last three in `profiles` signed on in Act 2.
-const late = ['face-yale', 'face-tally', 'face-vohn']
+// Three in `profiles` signed on in Act 2, and the rest are for hire.
+const late = ['face-yale', 'face-tally', 'face-vohn', ...recruits.map(portraitOf)]
 // More than one picture of whoever talks most, with the crew busy behind them.
 export const views: Record<number, string[]> = {
   0: ['brack1', 'brack2', 'brack3', 'brack4'], 1: ['who1', 'hask1'], 2: ['who2', 'teller1'], 3: ['who3', 'grist1'],
@@ -138,6 +139,7 @@ const heads = [
   [0.17, 0.83, 0.52], [0.18, 0.64, 0.5], [0.05, 0.62, 0.47], [0.2, 0.5, 0.44], [0.22, 0.66, 0.53], [0.25, 0.58, 0.49],
   [0, 0.88, 0.5], [0, 0.98, 0.55], [0, 0.85, 0.43], [0, 0.74, 0.6], [0, 0.68, 0.47], [0, 0.58, 0.47],
   [0.05, 0.62, 0.5], [0.03, 0.62, 0.62], [0.03, 0.66, 0.52],
+  ...recruits.map(() => [0, 0.9, 0.5]),
 ]
 export const framing = (id: number) => {
   const [top, tall, mid] = heads[id] ?? [0, 1, 0.5]
@@ -164,48 +166,6 @@ export const drawn = (panels: Panel[]): Beat[] => panels.map((_, shown) => ({ pa
 export const together = (panels: Panel[]): Beat => ({ panels, shown: panels.length - 1, all: true })
 export const wordsOf = (b: Beat) =>
   'cast' in b ? b.lines.map((l) => l[1]) : 'caption' in b ? b.caption : (b.all ? b.panels : [b.panels[b.shown]]).flatMap((p) => p.speech.map((s) => s.text))
-
-// Brack’s full account, available from his bunk after the rescue at Redline-9.
-// Nobody gave them the ship. Vance had signed the order to scrap her, and finds out in Mission 2 that it didn't take.
-export const virilon: Beat[] = [
-  { picture: 'fire', lowLines: 2, caption: [
-    'Virilon Beta.',
-    'Our company got cut to pieces assaulting a Krell starbase.',
-    'Then the Synths firebombed the base and everyone left standing.',
-    'Two of us lived. Commander Vance, and me. I was on fire. He dragged me out.',
-  ] },
-  { picture: 'rollcall', lowLines: 1, caption: [
-    'Then he wrote me down with the dead.',
-    '“Killed in action. There you are, Brack. They can’t send you back now.”',
-    'He stayed in the war. He’d got me out of it.',
-  ] },
-  { picture: 'enemy-alive', lowLines: 1, caption: [
-    'I walked out across the battlefield. There was a Krell dying in a trench.',
-    'Hask wanted to know whose side I was on.',
-    '“Yours, if you’ll let go of that rifle.”',
-  ] },
-]
-
-export const firstCoyotes: Beat[] = [
-  ...virilon,
-  { picture: 'first-spark', lowLines: 2, caption: [
-    'Hask had about an hour left, and I’m no medic.',
-    'I found a broken Synth medic in a wrecked aid station.',
-    'I fixed what I could reach. “I am Grist. Put the wounded one down here.”',
-    'Hask lived. Grist stayed to look for other wounded. I gave Hask his rifle back.',
-  ] },
-  { picture: 'breakers', lowLines: 1, caption: [
-    'Hask and I needed a ship. Nobody was going to give us one.',
-    'West of the aid station we found Kestrel 9 in a scrapyard. Condemned.',
-    'We found Sira in the pilot’s seat, eating out of a tin.',
-  ] },
-  { picture: 'first-crew', lowLines: 2, caption: [
-    'A patrol arrested me at the first station. Hask came in alone and got me out.',
-    'Teller patched me up. We found Munoz at Tannery, then went back for Teller.',
-    'We tracked down Grist. Dutch was seventh. Juno brought us in on landing lights.',
-    'A patrol called us Coyotes as an insult. We painted it on the door.',
-  ] },
-]
 
 // Somebody Brack points out: their name, and what he says about them. The last one makes room for the buttons.
 const meet = (n: number, who: string, name: string, line: string, y = 735) => {
@@ -252,7 +212,6 @@ export const mothAboard: Beat[] = [
   ]),
   together(newestHand),
 ]
-export const originArchive: Beat[] = [...warHistory, ...firstCoyotes, ...mothAboard]
 
 export const u = (n: number) => `calc(var(--u) * ${n})`
 // A tail as a letterer would ink it: narrow where it leaves the balloon, bent a little, and stopping short of the mouth.

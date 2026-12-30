@@ -11,6 +11,7 @@ import { callFor, sideJobs } from './sidejobs.ts'
 import { calling, canRefuse, soonest, wired } from './distress.ts'
 import { like, signatures } from './signature.ts'
 import { quits, role as adjuster, type Habit } from './rival.ts'
+import { bleedOut, count, gather, rescue, wounded } from './bleeding.ts'
 import { deckPlan, setPieces, shockDamage, strikeTeam, raidWave, waveRound, type Raid, type StoryPlan } from './operations.ts'
 import { equipEnemy, staff, shipForce, type Body, type Force, type Faction } from './opposition.ts'
 import { fieldCells, fieldWidth, heightAt, installField, passable, type Battlefield, type Site } from './battlefield.ts'
@@ -123,6 +124,15 @@ function unit(name: string, pos: number, hp: number, hostile = false) {
     boxed: 0,
     // Crane doesn't die. She has another appointment.
     gone: false,
+    // On a deck where people bleed: the last round to reach them, or -1 once it's stopped. Then whether nobody
+    // did, whose back they're on, and what goes in the story afterwards.
+    until: 0,
+    // Whether it kills them.
+    mortal: false,
+    dead: false,
+    back: -1,
+    fell: false,
+    saves: 0,
     filed: false,
     // Black-glass Husks shatter on death; Audit Trail marks a target for extra damage.
     husk: false,
@@ -265,6 +275,8 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
     // Vohn's battle-cry (+2 squad damage this turn) and Black-Glass Husk shatter decks.
     rally: false,
     husks: false,
+    // Whether going down starts a clock instead of ending it.
+    bleeds: false,
     // Reinforcements reach a deck on this round. Zero means none are coming.
     wave: 0,
     intel: false,
@@ -411,6 +423,8 @@ export function paths(t: Tactical, u: Unit, actions = 1) {
   // Step past a kneeling prisoner, but never stop on top of one.
   for (const v of t.units) if (v.yielded && v.hp) routes.delete(v.pos)
   for (const g of crowds(t)) if (g.pos !== u.pos) routes.delete(g.pos)
+  // Nobody stands on somebody who's down.
+  if (t.bleeds) for (const v of wounded(t)) if (v.pos !== u.pos) routes.delete(v.pos)
   return routes
 }
 export function moves(t: Tactical, u: Unit) {
@@ -769,7 +783,7 @@ export function surrender(t: Tactical, e: Unit) {
 }
 const flesh = (e: Unit) => e.body === 'human' || e.body === 'veyri'
 const talked = (t: Tactical, e: Unit) => e.suppressed && (flesh(e) ? !t.executed && e.hp <= e.max * 0.75 && !e.leader && !(t.elusive && e.role === adjuster) : true)
-const fallen = (t: Tactical, u: Unit, w: Unit) => !w.hostile && !w.hp && !w.gone && !w.held && distance(u.pos, w.pos, t.field) <= 2 && !t.units.some((x) => x.hp && x.pos === w.pos)
+const fallen = (t: Tactical, u: Unit, w: Unit) => !w.hostile && !w.hp && !w.gone && !w.held && !w.dead && distance(u.pos, w.pos, t.field) <= 2 && !t.units.some((x) => x.hp && x.pos === w.pos)
 // The last tile Ossa stands on, and how she's getting there.
 function charge(t: Tactical, u: Unit, e: Unit) {
   const beside = (p: number) => distance(p, e.pos, t.field) === 1 && passable(t.field, p, e.pos)
@@ -1199,6 +1213,7 @@ export function finish(t: Tactical) {
   if (t.side?.state === 'open') t.side.state = 'good'
   t.recorder = -1
   if (t.task) wrapUp(t)
+  if (t.bleeds) gather(t)
   if (t.slip) for (const u of living(t, false)) boardLift(t, u)
   shutLift(t)
   t.secured = true
@@ -1229,7 +1244,7 @@ function free(t: Tactical, who: Unit) {
 
 export function act(
   t: Tactical,
-  cmd: 'brake' | 'usher' | 'mend' | 'carry' | 'refuse' | 'hold' | 'promise' | 'salvo' | 'pair' | 'relay' | 'deck' | 'ace' | 'aid' | 'exploit' | 'take' | 'execute' | 'grenade' | 'suppress' | 'melee' | 'open' | 'break' | 'move' | 'shoot' | 'guard' | 'heal' | 'secure' | 'watch',
+  cmd: 'save' | 'brake' | 'usher' | 'mend' | 'carry' | 'refuse' | 'hold' | 'promise' | 'salvo' | 'pair' | 'relay' | 'deck' | 'ace' | 'aid' | 'exploit' | 'take' | 'execute' | 'grenade' | 'suppress' | 'melee' | 'open' | 'break' | 'move' | 'shoot' | 'guard' | 'heal' | 'secure' | 'watch',
   v = 0,
   random = Math.random,
 ) {
@@ -1295,6 +1310,8 @@ export function act(
     action.fire()
     t.detail.used.push('deck')
     t.log=action.tip
+  } else if (cmd === 'save') {
+    if (!t.units[v] || !rescue(t, t.units[v])) return
   } else if (cmd === 'hold') {
     if (!shore(t)) return
     u.support++
@@ -1481,6 +1498,7 @@ export function act(
   }
   afterwards(t, u, was, t.units[v])
   if (!u.hp) u.ap = 0
+  count(t)
   shutLift(t)
   if (!u.ap) {
     const next = t.units.findIndex((x) => !x.hostile && x.hp && x.ap)
@@ -1798,6 +1816,7 @@ export function eyeing(t: Tactical, e: Unit) {
 export function endTurn(t: Tactical, random = Math.random) {
   if (result(t)) return
   const events: string[] = []
+  if (t.bleeds) events.push(...bleedOut(t))
   hush(t, true)
   events.push(...walkOn(t))
   t.rally = false
@@ -2055,6 +2074,7 @@ export function endTurn(t: Tactical, random = Math.random) {
   if (gone) t.log += '  ·  ' + gone
   hush(t, false)
   if (t.lights || t.wagons) updateSight(t)
+  count(t)
   t.round++
   stock(t)
   if (d) {
@@ -2234,7 +2254,7 @@ export function promiseOrders(t:Tactical){
   const last=lastWord(t)
   if(!d||((d.saved||d.stand?.kept)&&!last)||!u?.hp||!u.ap||u.hostile||result(t))return []
   return t.units.flatMap<{partner:Unit;kind:'lift'|'pass';beside?:number}>(partner=>{
-    if(partner.hostile||partner===u||partner.gone||(!last&&!visible(t,u.pos,partner.pos)))return []
+    if(partner.hostile||partner===u||partner.gone||partner.dead||(!last&&!visible(t,u.pos,partner.pos)))return []
     const kind=d.promises[bondKey(u.id,partner.id)]
     if(last){
       if(kind==='pass'&&partner.hp)return [{partner,kind}]

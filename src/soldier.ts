@@ -1,3 +1,4 @@
+import { bodies, recruits, trades } from './recruits.ts'
 import { siteFragment, siteLight, siteUniforms, siteVertex } from './deckLight.ts'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -18,7 +19,7 @@ type Kit = { body: string; weapon: string; height: number; paint?: number[]; age
 // light, unsaturated panels. Heads are never repainted.
 // Aged kit has its dirt painted on already, and only gets a dusting more.
 // Helmet fit is [scale, height above the head joint, depth].
-export const suits = [0xe27a28, 0x4b4474, 0x5d6142, 0xd9d0b8, 0x9366b9, 0x485164, 0x9c3a26, 0xd8d2c4, 0x2c3c58, 0x6b7350, 0x4f8a86, 0xc8702a, 0x6f7a44, 0xd9d0b8, 0x7c2f2a]
+export const suits = [0xe27a28, 0x4b4474, 0x5d6142, 0xd9d0b8, 0x9366b9, 0x485164, 0x9c3a26, 0xd8d2c4, 0x2c3c58, 0x6b7350, 0x4f8a86, 0xc8702a, 0x6f7a44, 0xd9d0b8, 0x7c2f2a, ...recruits.map((r) => trades[r.trade].coat)]
 export const squad: Kit[] = [
   { body: 'brack', weapon: 'rifle', height: 1, paint: [0.045, 0.045, 0.5], aged: true },
   { body: 'hask', weapon: 'sniper', height: 1.05, paint: [0.74, 0.08, 0.18], aged: true },
@@ -36,6 +37,8 @@ export const squad: Kit[] = [
   { body: 'juno', weapon: 'rifle', height: 1, paint: [-1, 0.45, 0.44], wear: 0x6f7a44 },
   { body: 'ax4', weapon: 'pulse', height: 0.8, paint: [0.125, 0.05, 0.5], wear: 0xd9d0b8 },
   { body: 'ossa', weapon: 'pulse', height: 1.12, paint: [-1, 0.45, 0.36], wear: 0x7c2f2a },
+  // Three bodies the game already has, in a different coat for each trade.
+  ...recruits.map((r): Kit => ({ ...bodies[r.from], weapon: trades[r.trade].gun as Kit['weapon'], wear: trades[r.trade].coat })),
 ]
 // Conscripts and dockers don’t get raider red. They get whatever was in the locker.
 const work = (u: Unit) => (!u.hostile || u.body !== 'human' ? 0 : u.name.startsWith('Docker') ? 0x8a7448 : u.role === 'Operator' ? 0x5c7a86 : u.role === 'Adjuster' ? u.coat || 0xb8b2a2 : 0)
