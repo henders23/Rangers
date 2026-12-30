@@ -147,6 +147,48 @@
 .o-top b {
   font-size: calc(var(--p) * 20);
 }
+/* The three places aboard. They never move, and the one you're in is lit. */
+.o-tabs {
+  position: absolute;
+  z-index: 5;
+  left: calc(var(--p) * 24);
+  top: calc(var(--p) * 16);
+  display: flex;
+  gap: calc(var(--p) * 8);
+  margin: 0;
+  padding: 0;
+  background: none;
+}
+.one .o-tabs button {
+  width: calc(var(--p) * 164);
+  height: calc(var(--p) * 60);
+  padding: calc(var(--p) * 4) calc(var(--p) * 13);
+  border: var(--edge);
+  background: var(--bone);
+  --c: var(--ink);
+}
+.one .o-tabs b {
+  display: block;
+  font-size: calc(var(--p) * 23);
+}
+.o-tabs span {
+  display: block;
+  overflow: hidden;
+  font-size: calc(var(--p) * 15);
+  font-weight: 600;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.one .o-tabs .bad {
+  color: var(--ink);
+}
+.one .o-tabs .bad span {
+  color: var(--blood);
+}
+.one .o-tabs .on {
+  background: var(--yellow);
+}
 .o-words {
   position: absolute;
   z-index: 2;
@@ -355,6 +397,10 @@
   background: var(--ink);
   color: var(--bone);
 }
+/* The day's only worth a glance. */
+.o-purse > span {
+  font-weight: 600;
+}
 .o-purse b {
   flex: 1;
   color: var(--yellow);
@@ -423,6 +469,14 @@
 .o-in {
   display: grid;
   gap: calc(var(--p) * 8);
+}
+.o-talks {
+  display: grid;
+  gap: calc(var(--p) * 8);
+  padding: calc(var(--p) * 12) calc(var(--p) * 20) calc(var(--p) * 16);
+}
+.one .o-talks h2 {
+  font-size: calc(var(--p) * 23);
 }
 .o-row > .o-in {
   padding: 0 calc(var(--p) * 20) calc(var(--p) * 16);
@@ -962,9 +1016,23 @@ button.o-card > i {
   display: none;
 }
 
-#ui .one .chart .trackedJob {
-  top: calc(var(--p) * 60);
-  left: calc(var(--p) * 32);
+/* What a port sells, while you're tied up at it. */
+.o-shops {
+  display: grid;
+  gap: calc(var(--p) * 6);
+}
+.one .o-places .tale > button > span {
+  padding: 0 calc(var(--p) * 8);
+  background: var(--hot);
+}
+.one .chart ~ .o-air {
+  position: absolute;
+  z-index: 3;
+  right: calc(var(--p) * 24);
+  bottom: calc(var(--p) * 24);
+  display: flex;
+  width: calc(var(--p) * 480);
+  margin: 0;
 }
 
 /* Getting ready */

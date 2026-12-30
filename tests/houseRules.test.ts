@@ -15,7 +15,7 @@ function home() {
 for (const rule of ['tea', 'touch']) test('house rules persist · ' + rule, () => {
   let g = home()
   assert.equal(messArt(g), 'mess')
-  assert.match(view(g, { open: 'chat' }), /sb:draughts/)
+  assert.match(view(g, {}), /sb:draughts/)
   assert.equal(playDraughts(g, 'done'), false)
   assert.ok(playDraughts(g, rule))
   assert.equal(playDraughts(g, rule), false)

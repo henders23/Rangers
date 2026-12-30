@@ -104,7 +104,7 @@ export function starmap(g: Campaign, flight: Flight | undefined, { btn, image }:
     const w = worlds[id], sides = workAt(g, id), story = goal(t) === id, way = free(t) && id !== t.at ? courses(t, id)[0] : undefined
     const what = [story ? 'story mission' : '', sides.length ? (sides.length > 1 ? sides.length + ' side missions' : 'side mission') : '', port(t, id)?.sells].filter(Boolean).join(', ')
     return `<button type="button" class="planet${id === track ? ' tracked' : ''}${story ? ' tale' : sides.length ? ' side' : ''}${lost(t, id) ? ' ruined' : ''}" data-act="t-world:${id}" data-way="${way?.way.join(' ') ?? ''}" aria-label="${w.name}${what ? ': ' + what : ''}" style="left:${w.x}px;top:${w.y}px;--w:${w.size}px">
-      ${image('world-' + id)}${story || sides.length ? `<span class="flags">${id === track ? '<i class="pin">Tracked</i>' : ''}${story ? '<i class="tale">Story mission</i>' : ''}${sides.length ? `<i class="side">${sides.length > 1 ? sides.length + ' side missions' : 'Side mission'}</i>` : ''}</span>` : ''}
+      ${image('world-' + id)}${story || sides.length ? `<span class="flags">${id === track && pinned ? '<i class="pin">Tracked</i>' : ''}${story ? '<i class="tale">Story mission</i>' : ''}${sides.length ? `<i class="side">${sides.length > 1 ? sides.length + ' side missions' : 'Side mission'}</i>` : ''}</span>` : ''}
       <span class="tags"><b>${w.name}</b>${port(t, id) ? `<small>${port(t, id)!.sells}</small>` : ''}${way ? `<em>${cost(way)} fuel${way.risk ? ' · raiders' : ''}</em>` : ''}</span></button>`
   }).join('')
   const dots = known.map((id) => `<circle cx="${worlds[id].x}" cy="${worlds[id].y}" r="${goal(t) === id || workAt(g, id).length ? 66 : 34}" class="${goal(t) === id ? 'tale' : workAt(g, id).length ? 'side' : ''}"/>`).join('')
@@ -113,7 +113,7 @@ export function starmap(g: Campaign, flight: Flight | undefined, { btn, image }:
     <div class="sky" data-home="${here}" data-mission="${Math.max(t.mission, ahead(t))}" style="width:${wide}px;height:${high}px"><svg class="ways" viewBox="0 0 ${wide} ${high}" aria-hidden="true">${lines}</svg>${warnings}${planets}
       <div class="kestrel" role="img" aria-label="Kestrel 9 is at ${worlds[here].name}" style="left:${x}px;top:${y}px">${image('kestrel-above')}<b>Kestrel 9</b></div></div>
     <svg class="small" viewBox="0 0 ${wide} ${high}" role="img" aria-label="The whole map. Press to move there."><g>${open.map(([a, b]) => `<line x1="${worlds[a].x}" y1="${worlds[a].y}" x2="${worlds[b].x}" y2="${worlds[b].y}"/>`).join('')}</g>${dots}<path class="us" transform="translate(${worlds[here].x} ${worlds[here].y})" d="M0-150 120 120 0 60-120 120Z"/><path class="seen"/></svg>
-    ${!flight && track ? btn('t-world:' + track, '◆ ' + worlds[track].name, 'plain trackedJob') : ''}${btn('t-find', 'Find Kestrel 9', 'plain find')}</section>`
+    ${btn('t-find', 'Find Kestrel 9', 'plain find')}</section>`
 }
 
 // The ways there, or why you can't go.

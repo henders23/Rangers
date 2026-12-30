@@ -202,14 +202,6 @@
 #ui .sbmap button:has(.duty) {
   padding: 4px 10px;
 }
-#ui .aboard .trackedJob {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  z-index: 5;
-  background: var(--yellow);
-  color: var(--ink);
-}
 #ui .aboard .flags i.pin {
   background: #b7e9af;
   color: #111;
