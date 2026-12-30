@@ -1,24 +1,34 @@
-/* The ?recruits trial: a wall of faces, and the six who are going. */
-.hiring .h-wall {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--p) * 10);
-  min-width: 0;
-  min-height: 0;
-  padding: calc(var(--p) * 14);
+/* A wall of faces at the port, and the bunks they'd be sleeping in. */
+.one.hiring .o-stage {
   background: #17151a;
 }
-.hiring h1 {
+.h-wall {
+  position: absolute;
+  inset: calc(var(--p) * 84) calc(var(--p) * 18) calc(var(--p) * 18);
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--p) * 12);
+}
+.h-wall h1 {
   margin: 0;
   color: var(--yellow);
-  font-size: calc(var(--p) * 34);
+  font-size: calc(var(--p) * 36);
+}
+.h-wall > p {
+  color: var(--bone);
+  font-size: calc(var(--p) * 18);
 }
 .h-cards {
   flex: 1;
   display: grid;
-  grid-template: repeat(2, minmax(0, 1fr)) / repeat(4, minmax(0, 1fr));
-  gap: calc(var(--p) * 10);
+  grid-template: minmax(0, 1fr) / repeat(3, minmax(0, 1fr));
+  gap: calc(var(--p) * 12);
   min-height: 0;
+}
+.h-cards.n4,
+.h-cards.n5,
+.h-cards.n6 {
+  grid-template-rows: repeat(2, minmax(0, 1fr));
 }
 .h-cards article {
   position: relative;
@@ -29,9 +39,6 @@
   border: var(--edge);
   background: var(--card);
   color: var(--ink);
-}
-.h-cards article.on {
-  outline: calc(var(--p) * 4) solid var(--yellow);
 }
 .h-cards article > img {
   flex: 1;
@@ -65,65 +72,62 @@
   font-size: calc(var(--p) * 14);
   line-height: 1.28;
 }
-.hiring:not(.after) .h-cards p {
+/* Two lines each, so the pictures are all the same height. */
+.h-cards small,
+.h-cards p {
   min-height: 2.56em;
+}
+/* A full ship: two rows of smaller faces, not one row of slivers. */
+.o-crew > div:has(button:nth-child(14)) {
+  flex-wrap: wrap;
+  gap: calc(var(--p) * 14) calc(var(--p) * 11);
+}
+.one .o-crew > div:has(button:nth-child(14)) button {
+  flex: 0 0 calc(var(--p) * 54);
+  height: calc(var(--p) * 58);
+}
+.o-swap > div:has(button:nth-child(11)) .o-face {
+  width: calc(var(--p) * 38);
+  height: calc(var(--p) * 38);
 }
 .one .h-cards button {
   width: 100%;
-  min-height: calc(var(--p) * 34);
-  padding: calc(var(--p) * 4);
-  font-size: calc(var(--p) * 15);
 }
-.h-six {
+.h-beds {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: calc(var(--p) * 8);
+  grid-template-columns: repeat(4, 1fr);
+  gap: calc(var(--p) * 7);
   margin-block: calc(var(--p) * 10);
 }
-.h-six figure {
+.h-beds figure {
   position: relative;
-  height: calc(var(--p) * 118);
+  height: calc(var(--p) * 100);
   margin: 0;
   overflow: hidden;
   border: var(--edge);
   background: #17151a;
 }
-.h-six .empty {
+.h-beds .empty {
   border-style: dashed;
   background: none;
 }
-.h-six img {
+.h-beds img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% var(--at, 10%);
+  object-position: 50% 10%;
 }
-.h-six figcaption {
+.h-beds figcaption {
   position: absolute;
   inset: auto 0 0;
-  padding: calc(var(--p) * 2) calc(var(--p) * 6);
+  padding: calc(var(--p) * 2);
   background: var(--ink);
   color: var(--bone);
-  font: 400 calc(var(--p) * 15) / 1.25 var(--head);
+  text-align: center;
+  font: 400 calc(var(--p) * 13) / 1.2 var(--head);
 }
-.h-six .empty figcaption {
-  background: none;
-  color: #6d6455;
-}
-.hiring .o-body > button {
-  width: 100%;
-  margin-top: calc(var(--p) * 12);
-}
-.hiring.after .h-cards {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.hiring .gone > img {
-  filter: grayscale(1) brightness(0.75);
-}
-.hiring .gone {
-  background: #cfc5ab;
-}
-.h-nick b {
+.hand .nick {
+  margin: 0;
   color: #b23a12;
 }
 /* On the deck. */

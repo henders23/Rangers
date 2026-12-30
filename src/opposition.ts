@@ -1,3 +1,4 @@
+import { teacher } from './recruits.ts'
 import type { Ship } from './campaign.ts'
 import type { Tactical, Unit } from './tactics.ts'
 
@@ -57,9 +58,9 @@ export function staff(t: Tactical) {
   if (t.green === 'Docker') t.units.filter((u) => u.hostile).forEach((u, i) => (u.name = 'Docker ' + ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][i]))
 }
 // Yale, Tally and Vohn share a frame with Juno, AX-4 and Ossa, who don't board in the new campaign.
-export const doubles = [9, 5, 7]
+const doubles = [9, 5, 7]
 export function rigId(u: Unit) {
-  if (!u.hostile) return doubles[u.id - 12] ?? u.id
+  if (!u.hostile) return doubles[u.id - 12] ?? teacher(u.id)
   if (u.body === 'human') return u.role === 'Gunner' ? 3 : 0
   if (u.body === 'veyri') return u.role === 'Seeker' ? 1 : 4
   return -1

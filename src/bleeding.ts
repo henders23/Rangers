@@ -2,9 +2,9 @@ import { heightAt } from './battlefield.ts'
 import { active, distance, result, type Tactical, type Unit } from './tactics.ts'
 
 // Going down isn't dying. There are three turns to get to them, and then it is.
-// Only decks with `bleeds` set work this way. So far that's the ?recruits trial.
+// Only decks with `bleeds` set work this way, and only for whoever's `mortal`. Everybody else stays down, and gets
+// brought home in a bad way.
 export const turns = 3
-const Brack = 0
 const safe = -1
 // Where somebody is when they're off the deck: on a stoker's back, or on one of the squad's.
 export const away = -2
@@ -14,6 +14,8 @@ export const isDown = (t: Tactical, u: Unit) => t.bleeds && !u.hostile && !u.hp 
 export const left = (t: Tactical, u: Unit) => isDown(t, u) && u.until > 0 ? Math.max(1, Math.min(turns, u.until - t.round + 1)) : 0
 export const wounded = (t: Tactical) => t.units.filter((u) => isDown(t, u))
 
+// Nobody bleeds out in the last room. The ship goes up with whoever hasn't been carried off it.
+const clocked = (t: Tactical, u: Unit) => u.mortal && !t.detail?.stand
 // Whoever's just gone down starts the clock, and drops anybody they were carrying.
 export function count(t: Tactical) {
   if (!t.bleeds) return
@@ -21,10 +23,10 @@ export function count(t: Tactical) {
     if (u.hostile) continue
     if (u.hp) u.until = 0
     else if (isDown(t, u) && !u.until) {
-      u.until = u.id === Brack ? safe : t.round + turns
+      u.until = clocked(t, u) ? t.round + turns : safe
       u.fell = true
       const i = t.units.indexOf(u)
-      for (const v of t.units) if (v.back === i) Object.assign(v, { back: -1, gone: false, pos: u.pos, until: t.round + turns })
+      for (const v of t.units) if (v.back === i) Object.assign(v, { back: -1, gone: false, pos: u.pos, until: clocked(t, v) ? t.round + turns : safe })
     }
   }
 }
@@ -68,15 +70,15 @@ export function rescue(t: Tactical, v: Unit) {
 
 // Off to the next deck. The stokers take anybody who's down back to the shuttle.
 export const sentBack = (u: Unit) => !u.hostile && !u.hp && !u.dead && !u.gone
-// Who never came home, once it's all over. Brack always does: somebody always goes back for the Captain.
+// Who never came home, once it's all over. 
 export function dead(t: Tactical) {
   const won = result(t) === 'won'
   return t.units.filter((u) => {
-    if (u.hostile || u.id === Brack || u.hp || u.back === away) return false
+    if (u.hostile || !u.mortal || u.hp || u.back === away) return false
     if (u.dead || !won) return true
     if (u.back >= 0) return !t.units[u.back].hp
-    // Left on the slip when the lift went.
-    return !!t.slip
+    // Left on the slip when the lift went, or aboard when she blew.
+    return !!t.slip || !!t.detail?.stand
   })
 }
 // Nobody left to fight, so there's time to pick everybody up.

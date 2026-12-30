@@ -92,7 +92,8 @@ import './briefs.css'
 import './outline.css'
 import './hiring.css'
 import { aidable, aidFor, isDown, left as turnsLeft, wounded } from './bleeding.ts'
-import { board, comeBack, dock, forge, hire, hiringPage, newHiring, warHall, type Hiring } from './hiring.ts'
+import { hire } from './hiring.ts'
+import { callThem } from './recruits.ts'
 import {
   createElement,
   Orbit,
@@ -194,7 +195,7 @@ import { flyOnChart } from './localFlight.ts'
 import { timingOf } from './cinematics.ts'
 import { nextFoundingScene, yardIntro, yardLaunch, launchSeconds, emberley, carried, quietNight, gristReturns, firstSignal } from './yardIntro.ts'
 import { newFounding, foundingPage, launch as launchFounding, settleFounding, dockOrder } from './founding.ts'
-import { berthOffer, resolveBerth, company, expiring, jobs, ambush, assign, canGo, comeHome, decide as settleBox, decks, fight, jobById, land, mood, newTale, party, pickTeam, plans as councilPlans, read as readComic, sail, sideJob, signOn, swap, taleKey, unread } from './tale.ts'
+import { berthOffer, resolveBerth, casualties, company, expiring, jobs, ambush, assign, canGo, comeHome, decide as settleBox, decks, fight, jobById, land, mood, newTale, party, pickTeam, plans as councilPlans, read as readComic, sail, sideJob, signOn, swap, taleKey, unread } from './tale.ts'
 import { talkers } from './mess.ts'
 import { adrift, glide, sway } from './tactics.ts'
 import * as view from './view.ts'
@@ -222,8 +223,6 @@ const wanted = new URLSearchParams(location.search)
 const gap = Number(wanted.get('after')), after = gap >= 2 && gap <= newest ? gap : 0
 const issue = Number(wanted.get('act')), skip = (issue >= 2 && issue <= 4) || !!after
 const previewIntro = wanted.has('intro')
-// ?recruits is a trial of hiring soldiers who can die. It leaves your saves alone.
-let hiring: Hiring | undefined
 // Until somebody starts or carries on, this is a stand-in with no story. Drills borrow it.
 let g: Campaign = fresh()
 let screen = '',
@@ -421,8 +420,9 @@ function orderAboard(id: string) {
   if (cmd === 't-world' && Object.hasOwn(worlds, arg)) place = { ...ashore(), tab: 'map', item: arg }
   if (cmd === 't-spot') place.item = place.item === arg ? '' : arg
   if (cmd === 't-fuel' && refuel(g, i)) audio.play('confirm', { gain: 0.3, rate: 0.7 })
+  if (cmd === 't-hire' && hire(g, i)) audio.play('airlock', { gain: 0.4, rate: 0.8 })
   if (cmd === 't-tow' && tow(g)) place = arrived()
-  if (cmd === 't-tab') place = { ...ashore(), tab: arg === 'map' || arg === 'ship' ? arg : '' }
+  if (cmd === 't-tab') place = { ...ashore(), tab: arg === 'map' || arg === 'ship' || arg === 'hire' ? arg : '' }
   if (cmd === 't-call') place.call = true
   if (cmd === 't-brief') {
     takeCall(t)
@@ -521,7 +521,7 @@ function feedback(msg: string) {
 }
 function save() {
   // Nothing that happens in a drill is written down.
-  if (tutor || trial || skip || hiring) return
+  if (tutor || trial || skip) return
   // Browsing the title menu must not create or replace a campaign.
   if (stage === 'title') return
   try {
@@ -1053,11 +1053,7 @@ function redraw() {
     showRadio()
     return
   }
-  if (hiring) {
-    view.bridge()
-    ui.innerHTML = hiringPage(hiring, art) + (panel ? `<div class="scrim over"><section class="panel">${modal()}</section></div>` : '')
-    return
-  }
+  callThem(g.tale?.names)
   if (g.tale) {
     if (g.tale.founding) {
       const t = g.tale
@@ -2506,14 +2502,14 @@ function finish(win: boolean, hold = 0) {
   noteEnd(win)
   const close = win && battle && !tactical && g.tale && view.animated() && scraped(battle.hp, battle.full)
   if (trial) return location.assign(location.pathname)
-  if (hiring && tactical) comeBack(hiring, tactical, win)
-  else if (g.tale?.founding && mission.id.startsWith('founding-')) {
+  if (g.tale?.founding && mission.id.startsWith('founding-')) {
     settleFounding(g, Number(mission.id.slice(9)), win, tactical, battle)
   } else if (mission.id === 'breakout') {
     record(g, mission.id, mission.title, win, undefined, tactical)
     const name = tactical!.casualty
     if (win) release(g)
-    feedback(name + (win ? ' is back aboard' : ' is still captive'))
+    const died = casualties(g, mission.id, tactical!, win).map((id) => profiles[id].name)
+    feedback(name + (win ? ' is back aboard' : ' is still captive') + (died.length ? '. ' + died.join(' and ') + ' didn’t come home' : ''))
   } else comeHome(g, mission.id, win, { battle, tactical })
   withdrawing = false
   battle = undefined
@@ -2904,26 +2900,6 @@ function command(id: string) {
       if (lastShot) renderTactics(tactical)
       finish(result(tactical) === 'won', (lastShot ? view.deckTime() + 80 : 0) + (big && view.animated() ? pause : 0))
       return
-    }
-    render()
-    return
-  }
-  if (hiring && !stage && cmd.startsWith('h-')) {
-    const h = hiring, hall = (hask?: boolean) => playComic(warHall(h, hask), () => {
-      h.page = 'end'
-      render()
-    }, 'Go in')
-    if (cmd === 'h-hire') hire(h, i)
-    if (cmd === 'h-go') {
-      mission = jobById(forge)
-      tactical = board(h)
-    }
-    if (cmd === 'h-hall') return hall()
-    if (cmd === 'h-other') return hall(h.lost.includes(1))
-    if (cmd === 'h-again') dock(h)
-    if (cmd === 'h-new') {
-      hiring = newHiring()
-      g = hiring.g
     }
     render()
     return
@@ -3647,11 +3623,6 @@ if (trial) {
   g.day = 14
   for (const h of handsOf(g)) h.xp = 25 * (at - 1)
   for (const m of g.roster.members) if (m.hired) Object.assign(m, { xp: at > 6 ? 130 : 70, rank: eligible({ ...m, xp: at > 6 ? 130 : 70 }) })
-  stage = ''
-}
-if (wanted.has('recruits') && !trial && !skip) {
-  hiring = newHiring()
-  g = hiring.g
   stage = ''
 }
 if (previewIntro && !trial && !skip) watchOpening()

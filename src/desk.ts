@@ -6,6 +6,7 @@ import { kit, medals, profiles, ranks, unset } from './roster.ts'
 import { injuries, talentInfo, learnt } from './training.ts'
 import { portrait } from './pages.ts'
 import { activeStories, chosenPath, phase, stories } from './crewStories.ts'
+import { isRecruit, recruit, trades } from './recruits.ts'
 import { whereabouts } from './below.ts'
 import { hands, handsOf, learned } from './hands.ts'
 
@@ -32,8 +33,14 @@ export function decisionsMade(t: Tale) {
 }
 export const status = (g: Campaign, id: number) =>
   ({ taken: 'Captured', lent: 'On loan', lost: 'Lost', mess: 'In the mess', bunks: 'Off watch', sickbay: 'Recovering' })[whereabouts(g)[id]]
+// All anybody knows about somebody you hired is what they said when you did.
+function signedOn(id: number) {
+  const r = recruit(id)!, trade = trades[r.trade].name.toLowerCase()
+  return `${r.from} ${trade}, signed on as ${r.name}. “${r.says}”`
+}
 export const past = (id: number) =>
   lockers[id]?.past ??
+  (isRecruit(id) ? signedOn(id) : undefined) ??
   (id === 4
     ? 'Pilots Kestrel 9. When a heavy salvo is coming in, Sira is the one who has to get the ship out of its way.'
     : 'Runs signals aboard Kestrel 9. Juno listens for distress calls and jams enemy systems.')

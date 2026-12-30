@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { land, newTale, signOn } from '../src/tale.ts'
 import { act, chance, endTurn, factors, living, spotted, updateSight, visible, flanked, covered, distance, type Tactical } from '../src/tactics.ts'
 import { planMove, threat } from '../src/manoeuvres.ts'
-import { retrain, settle, unset, validRoster } from '../src/roster.ts'
+import { profiles, retrain, settle, unset, validRoster } from '../src/roster.ts'
 import { decodeCheckpoint } from '../src/save.ts'
 import { wayAt } from '../src/training.ts'
 import { ways } from '../src/ways.ts'
@@ -37,8 +37,8 @@ function yard(id: number, way: number, gap = 1) {
 const sure = () => 0
 
 test('everybody has two ways of working, and no two are the same', () => {
-  assert.equal(ways.length, 15)
-  assert.equal(new Set(ways.flat().map(([name]) => name)).size, 30)
+  assert.equal(ways.length, profiles.length)
+  assert.equal(new Set(ways.slice(0, 15).flat().map(([name]) => name)).size, 30)
 })
 test('you pick one, once, when they’ve earned it, and it’s kept', () => {
   const g = newTale(1, 'Captain'), m = g.roster.members[1]

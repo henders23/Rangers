@@ -34,6 +34,7 @@ export function port(t: Tale, id = t.at): Port | undefined {
   const p = lost(t, id) ? undefined : ports[id]
   return p && lost(t, 'halfway') ? { ...p, fuel: p.fuel + 10 } : p
 }
+export const docks = Object.keys(ports)
 const tidy = (n: number) => Math.round(n / 10) * 10
 // What there is for the squad where you are, and what it costs here.
 export const stock = (t: Tale) => port(t)?.items ?? []

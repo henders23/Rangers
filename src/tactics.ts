@@ -127,6 +127,8 @@ function unit(name: string, pos: number, hp: number, hostile = false) {
     // On a deck where people bleed: the last round to reach them, or -1 once it's stopped. Then whether nobody
     // did, whose back they're on, and what goes in the story afterwards.
     until: 0,
+    // Whether it kills them.
+    mortal: false,
     dead: false,
     back: -1,
     fell: false,

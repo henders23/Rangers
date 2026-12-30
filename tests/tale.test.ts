@@ -424,7 +424,7 @@ test('a save from the end of Act 1 carries on into Act 2', () => {
   delete old.tale.ledger
   old.roster.members.length = 12
   const back = decodeCheckpoint(JSON.stringify(old))!
-  assert.equal(back.roster.members.length, 15)
+  assert.equal(back.roster.members.length, profiles.length)
   assert.ok(canSail(back.tale!))
   for (const bad of [{ truth: 'truth' }, { mission: 4 }, { mission: 5, truth: 'maybe' }, { fourth: 14 }])
     assert.equal(reload({ ...g, tale: { ...g.tale!, ...bad } } as Campaign), undefined, JSON.stringify(bad))

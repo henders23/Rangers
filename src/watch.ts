@@ -50,7 +50,7 @@ export const manifest = (seed: number, mode: Mode) => ({
   assistance: 0,
   casualties: 0,
   rescuedBy: [] as number[],
-  sorties: Array<number>(15).fill(0),
+  sorties: Array<number>(profiles.length).fill(0),
 })
 // Who was carried out of the last room, and who kept their word in it. Only there once it's happened.
 export type Manifest = ReturnType<typeof manifest> & {
@@ -81,11 +81,11 @@ export function validManifest(m: Manifest) {
     list(m.rival, 1e9) &&
     m.rival.length === 4 &&
     list(m.sorties, 1e9) &&
-    m.sorties.length === 15 &&
+    m.sorties.length === profiles.length &&
     m.rescued <= 9 &&
     list(m.rescuedBy, 3) &&
     [m.favour, m.truce].every((v) => typeof v === 'boolean') &&
-    (m.prisoner === -1 || list([m.prisoner], 15)) &&
+    (m.prisoner === -1 || list([m.prisoner], profiles.length)) &&
     (m.pending === -1 || list([m.pending], 64)) &&
     validQuarrels(m.quarrels) &&
     validMemory(m.crane) &&
@@ -96,8 +96,8 @@ export function validManifest(m: Manifest) {
     validMoonlet(m.moonlet) &&
     validHands(m.hands) &&
     Array.isArray(m.bonds) &&
-    m.bonds.every((x) => typeof x === 'string' && /^\d+:\d+$/.test(x) && list(x.split(':').map(Number), 15)) &&
-    validHistory(m) && validMarks(m) && (m.reconciled === undefined || list(m.reconciled, 15)) &&
+    m.bonds.every((x) => typeof x === 'string' && /^\d+:\d+$/.test(x) && list(x.split(':').map(Number), profiles.length)) &&
+    validHistory(m) && validMarks(m) && (m.reconciled === undefined || list(m.reconciled, profiles.length)) &&
     (m.promises === undefined ||
       (!!m.promises &&
         typeof m.promises === 'object' &&
@@ -451,18 +451,20 @@ export function record(g: Campaign, id: string, title: string, won: boolean, b?:
     const best = team.toSorted((a, b) => b.kills - a.kills)[0]
     if (best?.kills) notes.push(best.name + ' took down ' + best.kills + '.')
     if (down.length) notes.push('Down at the bell — ' + down.map((u) => u.name).join(', ') + '.')
+    // They don't take the dead.
+    const held = down.find((u) => !u.dead)
     if (
       !won &&
-      down.length &&
+      held &&
       m.mode !== 'Story' &&
       m.prisoner < 0 &&
       tale.mission < 11 &&
       id !== 'tale-haul' &&
       !(g.losses[id] ?? 0)
     ) {
-      m.prisoner = down[0].id
+      m.prisoner = held.id
       openQuarrel(g)
-      notes.push(down[0].name + ' was captured. You can bring them back before you leave.')
+      notes.push(held.name + ' was captured. You can bring them back before you leave.')
     }
   }
   if (!won && m.mode !== 'Story') {

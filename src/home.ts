@@ -13,6 +13,7 @@ import { hands, handsOf, learned, offered, waiting as ready } from './hands.ts'
 import { draughts, messArt } from './houseRules.ts'
 import { doing, lockers, quip, scene, topic, waiting, type Line } from './mess.ts'
 import { chapters } from './missions.ts'
+import { forHire, hiringPage } from './hiring.ts'
 import { offWatch, promises } from './offwatch.ts'
 import { deckPlan } from './operations.ts'
 import { chart, dangers, opposition, scout, stages } from './outline.ts'
@@ -37,7 +38,7 @@ export type Row = '' | 'chat' | 'jobs' | 'ship' | 'log'
 export type Place = {
   // 'leave' is the last word before you go and leave things behind. 'desk' is the panel when something else would be open.
   desk?: '' | 'desk' | 'leave' | 'recap'
-  tab: '' | 'map' | 'ship'
+  tab: '' | 'map' | 'ship' | 'hire'
   open?: Row
   // What's unfolded inside that: a job, or a page of the log.
   job?: string
@@ -217,6 +218,7 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome) {
       (recap ? `<section class="o-recap"><b>Previously on Kestrel 9</b>${recap}</section>` : '') +
       (talks.length ? row('t-open:chat', 'Chat to crew', String(talks.length), at.open === 'chat', talks.map((c) => press(c.act, `${c.picture ? `<img class="o-face wide" src="${art(c.picture)}" alt="">` : face(c.face!)}<b>${c.title}</b>${c.urgent ? '<i>!</i>' : ''}`, 'o-card o-chat')).join('')) : '') +
       (work.length ? row('t-open:jobs', 'Side jobs', String(work.length), at.open === 'jobs', errands()) : '') +
+      (forHire(g).length ? `<section class="o-row">${press('t-tab:hire', `<b>Soldiers for hire</b><span>${forHire(g).length}</span><i aria-hidden="true">›</i>`)}</section>` : '') +
       `<section class="o-row">${press('t-tab:ship', '<b>Ship</b><i aria-hidden="true">›</i>')}</section>` +
       row('t-open:log', 'Log', '', at.open === 'log', log())
   }
@@ -367,10 +369,11 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome) {
     const work = known.filter((id) => workAt(g, id).length), shops = known.filter((id) => port(t, id))
     const list = [...new Set([t.at, bound, ...work, ...(here ? [here] : []), ...shops])].filter((id) => known.includes(id))
     const tag = (id: string) => (id === t.at ? 'You’re here' : id === bound ? home ? 'Next mission' : 'This mission' : workAt(g, id).length ? 'Side job' : port(t, id)?.sells ?? '')
+    const wanting = (id: string) => { const n = home ? forHire(g, id).length : 0; return !n ? '' : id === t.at ? press('t-tab:hire', `Soldiers for hire · ${n}`, 'o-line') : `<p>${n} ${n > 1 ? 'soldiers' : 'soldier'} for hire.</p>` }
     const about = (id: string) => {
       const p = port(t, id), here = id === t.at, story = id === bound && home && briefs[asked(t)]
       const goods = p && [...(p.items ?? []).map((n) => `${kit[n].name} ${priceOf(t, n, id)}`), ...(p.parts ? (Object.keys(fittings) as Upgrade[]).filter((k) => g.level[k] < top).map((k) => `${fittings[k][0]} ${partPrice(g, k, id)}`) : []), `Fuel ${p.fuel}`, `Repairs ${mendPrice(t, id)} a point`]
-      return `<p>${lost(t, id) ? 'It was the neutral port. There’s nothing left to dock at.' : worlds[id].about}</p>${story ? `<p><b>${chapters[asked(t)].title}.</b> ${story.job}.</p>` : ''}${workAt(g, id).filter((j) => j.id !== courier).map((j) => `<p><b>${j.title}.</b> ${cr(payFor(t, j))}.</p>`).join('')}${goods ? `<p class="o-hint">For sale, in CR: ${goods.join(', ')}.</p>` : ''}` +
+      return `<p>${lost(t, id) ? 'It was the neutral port. There’s nothing left to dock at.' : worlds[id].about}</p>${story ? `<p><b>${chapters[asked(t)].title}.</b> ${story.job}.</p>` : ''}${workAt(g, id).filter((j) => j.id !== courier).map((j) => `<p><b>${j.title}.</b> ${cr(payFor(t, j))}.</p>`).join('')}${goods ? `<p class="o-hint">For sale, in CR: ${goods.join(', ')}.</p>` : ''}${wanting(id)}` +
         (here ? (story ? press('t-sail', 'Get ready', 'o-do') : workAt(g, id).length ? press('t-open:jobs', 'See side jobs', 'o-do') : '') : '') + `<div class="o-ways">${passage(t, g, id, tools.btn)}</div>`
     }
     return shell('charted' + (at.flight ? ' flying' : ''), stageHead(false) + starmap(g, at.flight, tools), at.flight
@@ -415,7 +418,7 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome) {
     return shell('launch', deck, `<div class="o-body"><div class="o-title"><h2>${j ? j.title : t.step === 'breach' ? chapter.gap.title : chapter.title}</h2>${shut}</div><p>${text}</p>${plan.ways ? `<div class="o-pair ways">${plan.ways.map((x, i) => press('t-way:' + i, `<b>${x.name}</b>${x.tip}`, 'o-pick' + (i === way ? ' on' : ''), false, ` aria-pressed="${i === way}"`)).join('')}</div>` : ''}
       <div class="o-squad n${going.length}">${going.map((i) => press('t-pick:' + i, `<img src="${art(portrait(i)!)}" alt=""><b>${profiles[i].name}</b>`, i === pick ? 'on' : '', false, ` aria-pressed="${i === pick}"`)).join('')}</div>${swap}${split.length ? `<p class="o-hint">${split.join(', ').replace(/, ([^,]*)$/, ' and $1')} go down the shaft.</p>` : ''}${cover ? `<p class="o-hint">${profiles[cover.from].name} is covering ${profiles[cover.to].name}.${going.includes(cover.from) && going.includes(cover.to) ? '' : ' That only works if they both go.'}</p>` : ''}${pair ? `<p class="o-hint">${called(pair.a.who)} and ${called(pair.path.friend)} will bond if both come home standing.</p>` : ''}${pending()}
       ${fold('t-intel', 'Who’s in there', !!at.intel, `<p>${opposition(d)}.</p>${steps.length > 1 ? `<ol>${steps.map((s) => `<li>${s}</li>`).join('')}</ol>` : ''}${dangers(d).map((x) => `<p>${x}</p>`).join('')}`)}
-      ${warn(danger.length ? [`Anybody down at the end dies: ${danger.join(', ')}.`] : [])}${setOff('t-go:' + job)}</div>`)
+      ${warn(danger.length ? [job === 'tale-stand' ? `Anybody down at the end dies: ${danger.join(', ')}.` : `These can die: ${danger.join(', ')}. If one goes down, you’ve got three turns to reach them.`] : [])}${setOff('t-go:' + job)}</div>`)
   }
 
   if (outcome) {
@@ -430,6 +433,7 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome) {
   if (at.launch) return sortie(at.launch)
   if (at.tab === 'map') return map()
   if (at.tab === 'ship') return ship()
+  if (at.tab === 'hire') return hiringPage(g, art, stageHead())
   if (at.talk && home && scene(at.talk, t)) return talking()
   if (at.desk === 'leave') return goodbye()
   if (t.step === 'table' && at.desk !== 'desk' && at.desk !== 'recap') return council()

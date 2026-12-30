@@ -1,10 +1,5 @@
-import { profiles, type Lead } from './roster.ts'
-import { heads, late } from './pages.ts'
-import { doubles } from './opposition.ts'
-import { squad, suits } from './soldier.ts'
-import { signatures } from './signature.ts'
-
-// Soldiers for hire. Only the ?recruits trial signs anybody up: until `enlist` runs, nothing else knows they exist.
+// Soldiers for hire at the ports. This file knows nothing about the rest of the game: the crew tables each add
+// their own row for everybody here, after the fifteen who have a story.
 export type Trade = 'rifle' | 'marksman' | 'medic' | 'gunner' | 'sapper'
 type Origin = 'Human' | 'Krell' | 'Synth'
 export const trades: Record<Trade, { name: string; does: string; role: string; like: number; gun: string; coat: number; hp: number; cost: number }> = {
@@ -15,7 +10,7 @@ export const trades: Record<Trade, { name: string; does: string; role: string; l
   sapper: { name: 'Sapper', does: 'Two grenades, and bigger ones', role: 'Sapper', like: 6, gun: 'rifle', coat: 0x2f8f7c, hp: 10, cost: 120 },
 }
 // Three bodies the game already has, in a different coat for each trade.
-const bodies: Record<Origin, { body: string; height: number; paint: number[] }> = {
+export const bodies: Record<Origin, { body: string; height: number; paint: number[] }> = {
   Human: { body: 'raider', height: 1, paint: [0.975, 0.13, 0.22] },
   Krell: { body: 'veyri', height: 1.05, paint: [0.77, 0.13, 0.2] },
   Synth: { body: 'ax4', height: 1.04, paint: [0.125, 0.07, 0.4] },
@@ -45,26 +40,43 @@ export const recruits: Recruit[] = [
   { name: 'Latch', from: 'Synth', trade: 'rifle', says: 'I was a doorman, sir. I know how to deal with a crowd.' },
   { name: 'Dial', from: 'Synth', trade: 'marksman', says: 'Wind, none. Range, any.' },
   { name: 'Gantry', from: 'Synth', trade: 'gunner', says: 'DOCK SEVEN. THEY REPLACED ME WITH A ROPE.' },
+  // The second lot.
+  { name: 'Tavita', from: 'Human', trade: 'gunner', says: 'The nose? I was asking somebody nicely.' },
+  { name: 'Crake', from: 'Human', trade: 'marksman', says: 'Thirty years a poacher. Nobody ever heard me.' },
+  { name: 'Harjit', from: 'Human', trade: 'rifle', says: 'My grandfather held a bridge for nothing. I charge.' },
+  { name: 'Pym', from: 'Human', trade: 'sapper', says: 'It was only the once. I’d measured it wrong.' },
+  { name: 'Okoro', from: 'Human', trade: 'medic', says: 'I was a mine doctor before you were born. Sit down.' },
+  { name: 'Rooney', from: 'Human', trade: 'rifle', says: 'I’ve won eleven fights! Out of thirty.' },
+  { name: 'Baek', from: 'Human', trade: 'gunner', says: 'There’s a bullet still in there. It rattles when I’m cross.' },
+  { name: 'Quispe', from: 'Human', trade: 'marksman', says: 'I’m looking for a man with a silver boat. Until then, I’m yours.' },
+  { name: 'Brodd', from: 'Krell', trade: 'gunner', says: 'The door broke first.' },
+  { name: 'Serrin', from: 'Krell', trade: 'rifle', says: 'White is for mourning. I will wash it off when we win.' },
+  { name: 'Ulmek', from: 'Krell', trade: 'medic', says: 'I see with my hands. Hold still.' },
+  { name: 'Durrok', from: 'Krell', trade: 'sapper', says: 'I picked this lock myself. It took six years.' },
+  { name: 'Niv', from: 'Krell', trade: 'marksman', says: 'You did not see me come in. Good.' },
+  { name: 'Gask', from: 'Krell', trade: 'rifle', says: 'He got half my ear. I got his boots.' },
+  { name: 'Tarsk', from: 'Krell', trade: 'marksman', says: 'I was a colonel until I refused an order.' },
+  { name: 'Hobb', from: 'Krell', trade: 'gunner', says: 'I never smoke near the ammunition. Not very near.' },
+  { name: 'Porthole', from: 'Synth', trade: 'medic', says: 'I was a lifeguard. I only lost one, and he was very rude.' },
+  { name: 'Beacon', from: 'Synth', trade: 'marksman', says: 'I KEPT SHIPS OFF THE ROCKS. I CAN DO THE OTHER THING.' },
+  { name: 'Pitprop', from: 'Synth', trade: 'sapper', says: 'Nineteen roof falls. Only two were my fault.' },
+  { name: 'Clinker', from: 'Synth', trade: 'gunner', says: 'I run a little hot. People sit by me in winter.' },
+  { name: 'Dugout', from: 'Synth', trade: 'rifle', says: 'Nobody told me the war had stopped. Which one is this?' },
+  { name: 'Salver', from: 'Synth', trade: 'medic', says: 'Sixty years in service, sir. One learns to get stains out.' },
+  { name: 'Furrow', from: 'Synth', trade: 'marksman', says: 'I did crows, mostly. They’re quicker than people.' },
+  { name: 'Canvas', from: 'Synth', trade: 'rifle', says: 'I used to fall down when I was paid to. Not now.' },
 ]
 export const firstRecruit = 15
 export const recruit = (id: number): Recruit | undefined => recruits[id - firstRecruit]
 export const isRecruit = (id: number) => id >= firstRecruit
 
-export function enlist() {
-  if (profiles.length > firstRecruit) return
-  for (const r of recruits) {
-    const trade = trades[r.trade], body = bodies[r.from]
-    profiles.push({ name: r.name, role: trade.role, origin: r.from, skill: trade.does + '.', hp: trade.hp + Number(r.from === 'Synth'), cost: trade.cost, lead: 'front' as Lead })
-    // The same move as whoever taught it to everybody, under their own name.
-    const move = signatures[trade.like], own = (text: string) => text.replaceAll(profiles[trade.like].name, r.name)
-    signatures.push({ ...move, detail: own(move.detail), line: own(move.line), like: trade.like })
-    late.push('recruit-' + r.name.toLowerCase())
-    heads.push([0, 0.9, 0.5])
-    doubles.push(trade.like)
-    suits.push(trade.coat)
-    squad.push({ ...body, weapon: trade.gun, wear: trade.coat })
-  }
-}
+// What everybody calls them. Whoever's campaign it is says which of them have earned something better.
+let names: Record<number, string> = {}
+export const callThem = (given: Record<number, string> = {}) => void (names = given)
+export const nameNow = (id: number) => names[id] ?? recruit(id)!.name
+// Whose moves, skills and voice they borrow: the one of the fifteen who does the same work.
+export const teacher = (id: number) => { const r = recruit(id); return r ? trades[r.trade].like : id }
+export const portraitOf = (r: Recruit) => 'recruit-' + r.name.toLowerCase()
 
 // What the rest of them start calling you, and why. It has to be earned, and nobody gets the same one twice.
 export type Deeds = { fell: boolean; saved: number; kills: number; hurt: boolean }
@@ -74,23 +86,32 @@ const nicknames: [earned: (d: Deeds) => boolean, names: Nickname[]][] = [
     { name: 'Handrail', why: 'Something to grab when you’re going down.' },
     { name: 'Stretcher', why: 'Carries more than their share.' },
     { name: 'Sunday', why: 'Turns up when you’ve given up on the week.' },
+    { name: 'Splint', why: 'Holds other people together.' },
+    { name: 'Doorstep', why: 'You always end up on it.' },
   ]],
   [(d) => d.fell, [
     { name: 'Twice', why: 'Died once already. Got up and asked where the rifle was.' },
     { name: 'Refund', why: 'We thought we’d lost them. We got them back.' },
     { name: 'Leaky', why: 'You should see the floor.' },
+    { name: 'Boomerang', why: 'Went away. Came back.' },
+    { name: 'Lazarus', why: 'It’s in one of Grist’s books.' },
   ]],
   [(d) => d.kills > 2, [
     { name: 'Rent Day', why: 'Comes round, and somebody suffers.' },
     { name: 'Full Stop', why: 'That was the end of a few of them.' },
     { name: 'Lights Out', why: 'They walked in, and it all went quiet.' },
+    { name: 'Overtime', why: 'Still going when everybody else had stopped.' },
+    { name: 'Invoice', why: 'Everybody gets one.' },
   ]],
   [(d) => !d.hurt, [
     { name: 'Raincoat', why: 'Everything ran straight off.' },
     { name: 'Spotless', why: 'Not a scratch. Teller checked.' },
     { name: 'Teflon', why: 'Nothing sticks.' },
+    { name: 'Umbrella', why: 'Stand under them if you can.' },
+    { name: 'Tuesday', why: 'Nothing ever happens to them.' },
   ]],
 ]
+export const nicks = nicknames.flatMap(([, all]) => all.map((n) => n.name))
 export function nickname(d: Deeds, taken: string[]): Nickname | undefined {
   for (const [earned, names] of nicknames) if (earned(d)) {
     const free = names.find((n) => !taken.includes(n.name))

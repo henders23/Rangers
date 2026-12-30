@@ -1,3 +1,4 @@
+import { firstRecruit } from '../src/recruits.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
@@ -53,7 +54,7 @@ test('a Ranger arrives in cover, rises for a single shot and returns to cover', 
 })
 
 test('specialists have distinct recoil, no recoil before firing and a complete recovery', () => {
-  assert.equal(weapons.length, profiles.length)
+  assert.equal(weapons.length, firstRecruit, 'and anybody hired shoots like whoever does the same work')
   const impulses = new Set()
   for (const [id, weapon] of weapons.entries()) {
     assert.equal(firingCycle(id, 0.28).kick, 0)
@@ -61,7 +62,7 @@ test('specialists have distinct recoil, no recoil before firing and a complete r
     assert.equal(firingCycle(id, 1).kick, 0)
     assert.equal(firingCycle(id, 1).aim, 0)
   }
-  assert.equal(impulses.size, profiles.length)
+  assert.equal(impulses.size, firstRecruit)
 })
 
 test('each weapon and kit animates from a finite muzzle within the instance budget', () => {
