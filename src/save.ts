@@ -93,7 +93,7 @@ export function decodeCheckpoint(raw: string | null): Campaign | undefined {
         // Earlier yard saves already awarded Moth at the end of the paid contract.
         if (saved.tale.founding?.stage === 5 && saved.roster.members?.[10]?.hired) saved.tale.founding.stage = 6
         migrateRoster(saved.roster, !!saved.tale.founding)
-        if (validRoster(saved.roster, saved.tale.founding && boarders(saved.tale))) {
+        if (validRoster(saved.roster, saved.tale.founding && boarders(saved.tale), saved.tale.lost)) {
           // No war runs in this story, so its dates never move on.
           // Left alone they'd run out on day four, and take the save with them.
           saved.frontier = newFrontier(saved.day)

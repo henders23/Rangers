@@ -37,7 +37,7 @@ const quiet = (t: Tactical) => {
 const valid = (g: Campaign) => {
   assert.ok(validTale(g.tale!))
   assert.ok(validManifest(g.tale!.watch!))
-  assert.ok(validRoster(g.roster))
+  assert.ok(validRoster(g.roster, undefined, g.tale!.lost))
 }
 
 test('forty-seven people for hire, with a picture and a name each', () => {
@@ -58,12 +58,13 @@ test('every port has different people, and different ones again after a mission'
   assert.deepEqual(forHire({ ...home(), tale: { ...home().tale!, at: 'sump' } }), [], 'nobody hires where there’s no port')
 })
 test('hiring costs money and takes a bunk, and only happens in port between missions', () => {
-  const g = home(), [id] = forHire(g), had = g.credits
+  const g = home(), [id] = forHire(g), had = g.credits, fee = price(g, id)
+  assert.ok(fee)
   g.tale!.step = 'table'
   assert.ok(!canHire(g, id))
   g.tale!.step = 'home'
   assert.ok(hire(g, id))
-  assert.equal(g.credits, had - price(id))
+  assert.equal(g.credits, had - fee)
   assert.ok(boarders(g.tale!).includes(id) && !forHire(g).includes(id))
   assert.ok(!hire(g, id))
   valid(g)
@@ -97,15 +98,42 @@ test('three turns to reach somebody you hired, and then they’re dead', () => {
   }
   assert.ok(v.dead)
 })
-test('the ones with a story go down, and don’t bleed', () => {
-  const { t, g } = crewed(), hask = t.units[1]
-  assert.ok(!atRisk(g.tale!, 'tale-lift', 1))
-  hask.hp = 0
+test('anybody but the Captain bleeds, and it’s for good', () => {
+  const { t, g } = crewed(), [brack, hask] = t.units
+  assert.ok(atRisk(g.tale!, 1) && !atRisk(g.tale!, 0))
+  brack.hp = hask.hp = 0
   count(t)
-  assert.equal(left(t, hask), 0)
+  assert.equal(left(t, hask), 3)
+  assert.equal(left(t, brack), 0)
   for (let n = 0; n < 5; n++) endTurn(t, dice(2))
-  assert.ok(!hask.dead)
-  assert.ok(!dead(t).includes(hask))
+  assert.ok(hask.dead && !brack.dead)
+  comeHome(g, 'tale-lift', false, { tactical: t })
+  assert.ok(g.tale!.lost.includes(1))
+  assert.ok(!boarders(g.tale!).includes(1))
+  valid(g)
+})
+test('when there’s nearly nobody left, somebody comes', () => {
+  // In port they wave the fee.
+  const g = home()
+  g.tale!.lost = boarders(g.tale!).slice(1)
+  g.tale!.lost.forEach((i) => (g.roster.members[i].hired = false))
+  g.roster.slots = [0]
+  g.tale!.fourth = -1
+  g.credits = 0
+  valid(g)
+  for (const id of forHire(g)) assert.ok(hire(g, id))
+  assert.equal(party(g).length, 4)
+  assert.equal(price(g, 60), profiles[60].cost)
+  // Half way through a mission there's no port, so they hear it on the radio.
+  const far = home()
+  Object.assign(far.tale!, { mission: 8, step: 'breach', plan: 'stairs', wray: '' })
+  const t = land(far, 'tale-city')
+  for (const u of t.units) if (!u.hostile) Object.assign(u, { hp: 0, dead: u.id > 0 })
+  comeHome(far, 'tale-city', false, { tactical: t })
+  const rest = boarders(far.tale!).length
+  far.tale!.lost = []
+  assert.ok(rest >= 4)
+  assert.ok(party(far, 'tale-city').length >= 4)
 })
 test('anybody can stop the bleeding, and a medic gets them up', () => {
   const { t, id } = crewed(), v = t.units.find((u) => u.id === id)!, [brack, , teller] = t.units
@@ -192,7 +220,7 @@ test('they can go on every squad job there is', () => {
     // The last room only comes round once.
     if (job === 'tale-stand') Object.assign(g.tale!, { mission: 12, step: 'breach', wray: 'cleared', late: 'humans', pods: 'covered', heart: 'line' })
     const t = land(g, job, [0, ...hired(g).slice(0, 5)])
-    assert.ok(t.units.filter((u) => u.mortal).every((u) => isRecruit(u.id) || atRisk(g.tale!, job, u.id)))
+    assert.ok(t.units.filter((u) => u.mortal).every((u) => isRecruit(u.id) || atRisk(g.tale!, u.id)))
     for (let n = 0; n < 4 && !result(t); n++) endTurn(t, dice(n + 1))
     comeHome(g, job, false, { tactical: t })
     valid(g)
