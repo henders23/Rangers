@@ -4,6 +4,7 @@ import { fieldHeight, fieldWidth } from './battlefield.ts'
 import { setPieces } from './operations.ts'
 import { atDock, Dockside, outage } from './dockside.ts'
 import { atWreck, Flagship } from './flagship.ts'
+import { atMarket, Halfway } from './halfway.ts'
 import { noise } from './particles.ts'
 import { tileX, tileZ } from './playback.ts'
 import { beam, box, drum, lattice, tint, type Shape } from './shapes.ts'
@@ -16,7 +17,7 @@ import type { Tactical } from './tactics.ts'
 // How much of her is working: nothing, one relay, or both.
 export const awake = (t: Pick<Tactical, 'plan' | 'recorder' | 'fuse'>) => t.plan !== 'breakers' ? 0 : t.fuse ? 2 : t.recorder < 0 ? 1 : 0
 // Wherever you can see all of her from the ground: the yard she was in, and the dock she flew to.
-export const besideHer = (t: Pick<Tactical, 'plan'>) => inYard(t) || atDock(t)
+export const besideHer = (t: Pick<Tactical, 'plan'>) => inYard(t) || atDock(t) || atMarket(t)
 // Those, and the flagship. They've all got a set of their own, built round the edge of the fight.
 export const staged = (t: Pick<Tactical, 'plan'>) => besideHer(t) || atWreck(t)
 export const inYard = (t: Pick<Tactical, 'plan'>) => t.plan === 'breakers'
@@ -35,7 +36,7 @@ const stations: [x: number, wide: number, top: number, low: number][] = [
 ]
 // Once round her, starting underneath and coming up the side that faces the yard.
 const section: [z: number, y: number][] = [[0, -1], [0.55, -1], [1, -0.4], [1, 0.12], [0.6, 0.84], [0, 1], [-0.6, 0.84], [-1, 0.12], [-1, -0.4], [-0.55, -1], [0, -1]]
-export const berth = { y: 3.55, x: (t: Pick<Tactical, 'plan'>) => (atDock(t) ? -6 : 0), z: () => -fieldHeight / 2 - 3.9 * bulk() }
+export const berth = { y: 3.55, x: (t: Pick<Tactical, 'plan'>) => (atDock(t) ? -6 : atMarket(t) ? -5 : 0), z: () => -fieldHeight / 2 - 3.9 * bulk() }
 // She fills the north side of the yard, however big the yard is.
 export const bulk = () => fieldWidth > 20 ? 1.5 : 1
 const along = (x: number) => {
@@ -156,7 +157,7 @@ export class Hulk extends T.Group {
   private leads: { curve: T.CatmullRomCurve3; stage: number; cable: T.Mesh<T.BufferGeometry, T.MeshLambertMaterial> }[] = []
   private beads = new T.InstancedMesh(new T.SphereGeometry(0.085, 8, 6), new T.MeshBasicMaterial({ color: 0xffffff }), 24)
   private yard?: T.Object3D
-  private dock?: Dockside
+  private dock?: Dockside | Halfway
   private wreck?: Flagship
   private key = ''
   private was = 0
@@ -172,8 +173,9 @@ export class Hulk extends T.Group {
   }
   // Everything that's changed since the last look: her lights, or everybody else's.
   tell(t: Tactical, now: number) {
-    this.power(atDock(t) ? 2 : awake(t), now)
-    this.dock?.cut(!!outage(t), now)
+    this.power(atDock(t) || atMarket(t) ? 2 : awake(t), now)
+    if (this.dock instanceof Halfway) this.dock.tell(t, now)
+    else this.dock?.cut(!!outage(t), now)
     this.wreck?.cut(t.rupture?.state === 'gone', now)
   }
   // Start the last lot of lights over again, for the camera.
@@ -203,7 +205,7 @@ export class Hulk extends T.Group {
     ship.add(body)
     this.fit(ship, light)
     this.add(ship)
-    this.dock = atDock(t) ? new Dockside(light, this.solid) : undefined
+    this.dock = atDock(t) ? new Dockside(light, this.solid) : atMarket(t) ? new Halfway(light, this.solid, t) : undefined
     if (!this.dock) this.wire(relays(t), t)
     this.yard = this.dock ?? this.around(light)
     this.add(this.yard, this.beads)

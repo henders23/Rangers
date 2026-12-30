@@ -22,7 +22,7 @@ test('every deck’s drawn square, with everybody on it once and a way to everyt
     const { rows } = setPieces[id], drawn = rows.join('')
     assert.ok(rows.every((r) => r.length === rows[0].length), id)
     // The big handmade ones are three or four times the size. Everything else is still small.
-    assert.ok(drawn.length <= (['breakers', 'dock', 'breach'].includes(id) ? 768 : 280), id + ' is more floor than a small laptop wants')
+    assert.ok(drawn.length <= (['breakers', 'dock', 'breach', 'docks'].includes(id) ? 768 : 280), id + ' is more floor than a small laptop wants')
     for (const seed of [2, 3]) {
       const t = deck(id, seed), f = t.field!
       const seen = new Set([t.exit])

@@ -1,4 +1,5 @@
 import { fieldWidth } from './battlefield.ts'
+import { amongst } from './market.ts'
 import { equipEnemy } from './opposition.ts'
 import { deckPlan, type Late } from './operations.ts'
 import { approach, covered, distance, flanked, living, plainly, type Tactical, type Unit } from './tactics.ts'
@@ -24,6 +25,8 @@ export const ambush = 25
 export function sees(t: Tactical, e: Unit, p: number) {
   const d = distance(e.pos, p, t.field) + (t.sneak?.dim ? dim : 0)
   if (d > eyesight || !plainly(t, e.pos, p)) return false
+  // Four people with shopping are as good as a wall.
+  if (d > 1 && amongst(t, p)) return false
   return d <= glimpse || !covered(t, p) || flanked(t, e.pos, p)
 }
 const lookouts = (t: Tactical) => living(t, true).filter((e) => !e.inbound && !e.suppressed)

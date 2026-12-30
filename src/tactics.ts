@@ -2,6 +2,7 @@ import { intervene } from './shipMemory.ts'
 import { canTask, doTask, followers, spare, tally, taskResult, wanted, work, wrapUp, type Task } from './tasks.ts'
 import { planMove, threat, shards, shardPower, type Manoeuvre } from './manoeuvres.ts'
 import { brake, dread, rake, roll, type Wagons } from './wagons.ts'
+import { amongst, caughtIn, clear, holdsFire, onFoot, openFire, scatter, wide, type Shoppers } from './market.ts'
 import { crowds, patrol, startle, stopThem, usher, walkOn, type Crossing } from './berth.ts'
 import { ambush, blackout, cellDoor, cellOf, rounds, rouse, seenBy, type Sneak } from './sneak.ts'
 import { dim, findable, footsteps, hush, mend, noise, quiet, startLights, unlit, type Lights } from './lights.ts'
@@ -259,6 +260,10 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
     sneak: undefined as Sneak | undefined,
     // People on their way to the ship.
     crossing: undefined as Crossing | undefined,
+    // People who only came out for bread.
+    market: undefined as Shoppers | undefined,
+    // How much longer the second team takes, where nobody's sent for them yet.
+    linger: 0,
     // Something to walk behind.
     wagons: undefined as Wagons | undefined,
     side: undefined as { id: string; pos: number; by: number; state: 'open' | 'good' | 'bad' | 'lost' } | undefined,
@@ -426,7 +431,7 @@ export function paths(t: Tactical, u: Unit, actions = 1) {
   if (leap) for (const p of t.field!.gone) routes.delete(p)
   // Step past a kneeling prisoner, but never stop on top of one.
   for (const v of t.units) if (v.yielded && v.hp) routes.delete(v.pos)
-  for (const g of crowds(t)) if (g.pos !== u.pos) routes.delete(g.pos)
+  for (const g of [...crowds(t), ...onFoot(t)]) if (g.pos !== u.pos) routes.delete(g.pos)
   // Nobody stands on somebody who's down.
   if (t.bleeds) for (const v of wounded(t)) if (v.pos !== u.pos) routes.delete(v.pos)
   return routes
@@ -911,7 +916,8 @@ export function summon(t: Tactical, level: number, line: string) {
   u.intel = 'The loss adjuster. She leaves when it starts to hurt. ' + (t.elusive ? 'You won’t catch her tonight.' : 'Pin her or she gets away.')
   t.stop = line
   t.units.push(u)
-  if (!t.wave && !(t.extraction && !t.raid)) t.wave = waveRound
+  // Nobody comes until somebody's sent for.
+  if (!t.wave && !t.sneak && !(t.extraction && !t.raid)) t.wave = waveRound
 }
 // What the people around you are worth, in aim.
 export function backing(t: Tactical, u: Unit) {
@@ -999,7 +1005,7 @@ export function factors(t: Tactical, u: Unit, v: Unit): [string, number][] {
 }
 export function chance(t: Tactical, u: Unit, v: Unit) {
   const d = distance(u.pos, v.pos, t.field)
-  if ((u.range === 1 && !passable(t.field, u.pos, v.pos)) || d > u.range || !visible(t, u.pos, v.pos)) return 0
+  if ((u.range === 1 && !passable(t.field, u.pos, v.pos)) || d > u.range || !visible(t, u.pos, v.pos) || (d > 1 && holdsFire(t, u, v))) return 0
   // Point blank is the only certainty.
   return Math.min(d > 1 ? 95 : 100, Math.max(15, factors(t, u, v).reduce((sum, [, n]) => sum + n, 0)))
 }
@@ -1100,6 +1106,7 @@ function detonate(t: Tactical, center: number, grenade: boolean) {
     })
   }
   startle(t, damage.keys())
+  const bystanders = caughtIn(t, damage.keys())
   // Nobody sleeps through that.
   for (const e of living(t, true)) if (distance(e.pos, center, field) <= earshot) e.alert = true
   if (damage.has(field.generator)) field.live = []
@@ -1107,7 +1114,7 @@ function detonate(t: Tactical, center: number, grenade: boolean) {
   t.cover = t.cover.filter((p) => !damage.has(p))
   field.tanks = field.tanks.filter((p) => !damage.has(p))
   const label = grenade ? 'Grenade' : 'Tank rupture'
-  t.log = [label, ...Array.from(hits, ([name, amount]) => name + ' −' + amount)].join(' · ')
+  t.log = [label, ...Array.from(hits, ([name, amount]) => name + ' −' + amount), ...bystanders].join(' · ')
 }
 
 function shoot(
@@ -1151,6 +1158,8 @@ function shoot(
     if (attack === 'melee' && !u.hostile && t.wise === 'melee' && v.hostile && v.body !== 'drone') u.hp = Math.max(1, u.hp - 2)
   }
   const dealt = before - v.hp
+  // It went somewhere.
+  const bystander = !hit && attack !== 'suppress' && struck !== 'cover' && amongst(t, v.pos) ? ' · ' + wide(t, v.pos) : ''
   if (attack === 'suppress' || (reaction && hit && v.hp && has(u, 5, 2))) v.suppressed = true
   // Everybody on a steel deck hears gunfire.
   if (t.field) for (const e of living(t, true)) if (distance(e.pos, u.pos, t.field) <= earshot) e.alert = true
@@ -1180,7 +1189,7 @@ function shoot(
   if (hit && !dealt) return v.name + ' held on · ' + v.hp + ' HP'
   if (attack === 'melee') return u.name + ' struck ' + v.name + ' −' + dealt
   if (struck === 'cover') return gone ? u.name + ' shot ' + v.name + '’s cover to bits' : u.name + ' hit cover · ' + v.name + ' unharmed'
-  return (guard ? guard.name + ' stepped in · ' : '') + (hit ? u.name + ' → ' + v.name + ' −' + dealt : u.name + ' missed')
+  return (guard ? guard.name + ' stepped in · ' : '') + (hit ? u.name + ' → ' + v.name + ' −' + dealt : u.name + ' missed') + bystander
 }
 // Hurt soldiers who have lost touch with their leader throw down their weapons.
 // Suppressing a leader breaks that link as surely as killing them.
@@ -1251,7 +1260,7 @@ function free(t: Tactical, who: Unit) {
 
 export function act(
   t: Tactical,
-  cmd: 'save' | 'brake' | 'usher' | 'mend' | 'carry' | 'refuse' | 'hold' | 'promise' | 'salvo' | 'pair' | 'relay' | 'deck' | 'ace' | 'aid' | 'exploit' | 'take' | 'execute' | 'grenade' | 'suppress' | 'melee' | 'open' | 'break' | 'move' | 'shoot' | 'guard' | 'heal' | 'secure' | 'watch',
+  cmd: 'save' | 'brake' | 'usher' | 'clear' | 'mend' | 'carry' | 'refuse' | 'hold' | 'promise' | 'salvo' | 'pair' | 'relay' | 'deck' | 'ace' | 'aid' | 'exploit' | 'take' | 'execute' | 'grenade' | 'suppress' | 'melee' | 'open' | 'break' | 'move' | 'shoot' | 'guard' | 'heal' | 'secure' | 'watch',
   v = 0,
   random = Math.random,
 ) {
@@ -1332,6 +1341,10 @@ export function act(
     if (!usher(t)) return
     u.support++
     t.log = 'Four of them are out of the flour store, with their luggage.'
+  } else if (cmd === 'clear') {
+    if (!clear(t)) return
+    u.support++
+    t.log = u.name + ' got four people out of the market.'
   } else if (cmd === 'mend') {
     if (!mend(t)) return
     u.support++
@@ -1407,7 +1420,8 @@ export function act(
       // Nobody sleeps through that.
       if (deckPlan(t)?.later) {
         rouse(t)
-        t.wave = t.round + 2
+        t.wave = t.round + 2 + t.linger
+        openFire(t)
       }
     } else if (t.extraction && t.carrier < 0) {
       const held = t.units.find((x) => x.id === deckPlan(t)?.held)
@@ -1423,7 +1437,7 @@ export function act(
       // And there goes the quiet.
       if (deckPlan(t)?.later && !held) {
         rouse(t)
-        t.wave = t.round + 1
+        t.wave = t.round + 1 + t.linger
       }
       if (startRupture(t)) t.log += ' · ' + t.rupture!.name + goingText(t)
       if (startLights(t)) t.log += ' · The lights are going.'
@@ -1833,6 +1847,7 @@ export function endTurn(t: Tactical, random = Math.random) {
   if (t.bleeds) events.push(...bleedOut(t))
   hush(t, true)
   events.push(...walkOn(t))
+  scatter(t)
   t.rally = false
   for (const ranger of living(t, false)) ranger.shaken = false
   if (t.force === 'machine') {
@@ -2071,7 +2086,7 @@ export function endTurn(t: Tactical, random = Math.random) {
   if (word.length && !result(t)) t.log += '  ·  ' + word.join('  ·  ')
   waver(t)
   // Repair drones don’t keep a mortar.
-  if (t.field && !t.drill && !t.defending && !(t.plan && t.force === 'security') && !result(t)) range(t)
+  if (t.field && !t.drill && !t.defending && !(t.plan && t.force === 'security') && !t.market && !result(t)) range(t)
   for (const e of t.units) {
     e.suppressed = false
     if (e.hostile) e.shaken = false

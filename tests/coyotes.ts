@@ -65,6 +65,15 @@ export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork 
         act(t, 'usher', 0, random)
         continue
       }
+      // Somebody has to let them out first.
+      const shut = kind === true && canUsher(t) && u.id === free.find((x) => x.id !== t.carrier)?.id && t.field!.doors.filter((p) => doorClosed(t, p)).sort((a, b) => distance(a, t.crossing!.door) - distance(b, t.crossing!.door))[0]
+      if (shut && distance(shut, t.crossing!.door) < 6 && !foes.length) {
+        const far = walk(t, shut), to = moves(t, u).sort((a, b) => (far.get(a) ?? 99) - (far.get(b) ?? 99))[0]
+        if (canOpen(t, shut)) act(t, 'open', shut, random)
+        else if (to !== undefined && (far.get(to) ?? 99) < (far.get(u.pos) ?? 99)) act(t, 'move', to, random)
+        else u.ap = 0
+        continue
+      }
       const leaving = kind === true && t.crossing && t.recorder < 0 && t.round < 18 && crowds(t).some((g) => (wayOut(t, g.pos)?.length ?? 99) > 10)
       if (kind === true && stopped(t)) {
         const gun = foes.filter((v) => !v.suppressed && canSuppress(t, v) && crowds(t).some((g) => distance(v.pos, g.pos, t.field) <= 4))[0]

@@ -1,5 +1,6 @@
 import { atDock, outage } from './dockside.ts'
 import { atWreck } from './flagship.ts'
+import { atMarket } from './halfway.ts'
 import { awake, besideHer, inYard, staged } from './hulk.ts'
 import { contact, footfall, reloadSound, muzzle, voiceId } from './deckAudio.ts'
 import { answerStory, storyFor, phase } from './crewStories.ts'
@@ -27,6 +28,7 @@ import { voices } from './finale.ts'
 import { goesOn, onward } from './onward.ts'
 import { passage, tracker, stages, dangers } from './outline.ts'
 import { crowds } from './berth.ts'
+import { amongst, onFoot } from './market.ts'
 import { inLee, nextStop, raked, rakeDamage, rolling } from './wagons.ts'
 import { fuseBox, quiet } from './lights.ts'
 import { ambush as surprise, canKnock, knock, watched } from './sneak.ts'
@@ -1664,6 +1666,7 @@ const vistas = {
   arrive: { seconds: 5.4, sounds: [] as [number, Parameters<typeof audio.play>[0], number, number][] },
   berth: { seconds: 5.6, sounds: [] as [number, Parameters<typeof audio.play>[0], number, number][] },
   wreck: { seconds: 7, sounds: [[0.1, 'shield', 0.35, 0.4], [3.6, 'door', 0.6, 0.5]] as [number, Parameters<typeof audio.play>[0], number, number][] },
+  market: { seconds: 7.5, sounds: [[0.1, 'shield', 0.3, 0.5], [3.8, 'door', 0.7, 0.4]] as [number, Parameters<typeof audio.play>[0], number, number][] },
   leaving: { seconds: 6.4, sounds: [[0.05, 'door', 0.8, 0.4], [0.3, 'shield', 0.4, 0.4], [1.2, 'blast', 0.35, 0.4], [1.6, 'transit', 0.6, 0.6]] as [number, Parameters<typeof audio.play>[0], number, number][] },
   first: { seconds: 3.6, sounds: [[0.05, 'door', 0.8, 0.5], [0.5, 'repair', 0.5, 0.6], [1.4, 'door', 0.7, 0.7], [1.75, 'shield', 0.35, 0.5]] as [number, Parameters<typeof audio.play>[0], number, number][] },
   both: { seconds: 5.6, sounds: [[0.05, 'door', 0.8, 0.5], [0.4, 'repair', 0.5, 0.7], [1.5, 'shield', 0.5, 0.6], [2.8, 'blast', 0.35, 0.45], [3, 'transit', 0.55, 0.7]] as [number, Parameters<typeof audio.play>[0], number, number][] },
@@ -1674,7 +1677,7 @@ let vista: { t: Tactical; kind: keyof typeof vistas; elapsed: number; last: numb
 let toured: Tactical | undefined
 function startVista(t: Tactical, kind: keyof typeof vistas) {
   ui.innerHTML = `<div class="actionScreen vista" style="--swell:${swell().toFixed(3)}"><div class="actionTop">${btn('skip', 'Skip [Space] ' + icon(SkipForward), 'secondary')}</div></div>`
-  view.beginVista(t, !(['arrive', 'berth', 'wreck'] as string[]).includes(kind))
+  view.beginVista(t, !(['arrive', 'berth', 'wreck', 'market'] as string[]).includes(kind))
   vista = { t, kind, elapsed: 0, last: 0, asked: 0, heard: 0, ready: false, here: false }
 }
 function endVista() {
@@ -1692,7 +1695,7 @@ function playVista(now: number) {
   if (here && !v.here || ready && !v.ready) {
     v.here = here
     v.ready = true
-    view.beginVista(v.t, !(['arrive', 'berth', 'wreck'] as string[]).includes(v.kind))
+    view.beginVista(v.t, !(['arrive', 'berth', 'wreck', 'market'] as string[]).includes(v.kind))
   }
   ui.querySelector('.vista')?.classList.toggle('ready', ready)
   if (v.last && ready) v.elapsed += Math.max(0, Math.min(100, now - v.last)) / 1000
@@ -2092,7 +2095,7 @@ function renderTactics(t: Tactical) {
   const helping = (p: number) => t.side?.state === 'open' && t.side.pos === p
   const ice = rolling(t), due = nextStop(t)
   const hurt = new Map(wounded(t).map((v) => [v.pos, v]))
-  const fuse = fuseBox(t), people = new Map(crowds(t).map((g) => [g.pos, g]))
+  const fuse = fuseBox(t), people = new Map(crowds(t).map((g) => [g.pos, g])), shoppers = new Set(onFoot(t).map((g) => g.pos))
   const gridHTML = tacticalCells(t)
     .map((p) => {
       if (doorClosed(t, p)) {
@@ -2137,6 +2140,8 @@ function renderTactics(t: Tactical) {
           ? 'Fuse box · When the lights start to go, stand on it or beside it to save what’s left'
           : !v && people.has(p)
           ? (t.task ? t.crossing!.name : 'Four people from the flour store') + ' · ' + (people.get(p)!.state === 'held' ? 'Stopped. Pin or drop the marine this turn' : 'On their way to the ship')
+          : !v && shoppers.has(p)
+          ? 'Four people ' + (t.market!.fire ? 'running for it · Stand next to them to get them out' : 'out shopping · Next to them you’re ' + (t.sneak ? 'hidden' : 'safe from fire'))
           : !v && helping(p)
           ? callFor(t.side!.id).name + ' · ' + callFor(t.side!.id).plea + ' Stand on it or beside it'
           : v
@@ -2156,7 +2161,7 @@ function renderTactics(t: Tactical) {
               : watched(t, p) && (runs.includes(p) || options.includes(p)) ? 'A drone can see this square'
               : runs.includes(p) ? 'Run' + (covered(t, p) ? ' into cover' : '') + ' · Both actions'
               : options.includes(p)
-                ? 'Move' + (high ? ' to high ground' : '') + (covered(t, p) ? ' into cover' : '') +
+                ? 'Move' + (high ? ' to high ground' : '') + (covered(t, p) ? ' into cover' : '') + (amongst(t, p) ? t.market!.fire ? ' · A miss here hits the crowd' : t.sneak ? ' · Hidden in the crowd' : ' · They won’t fire into the crowd' : '') +
                   (opensFlank ? ' · Flanking shot from here' : '') +
                   (raked(t, p) ? ' · In the open, −' + rakeDamage(t) + ' at turn end' : inLee(t, p) ? ' · Behind the wagon' : '')
                 : ''
@@ -2913,7 +2918,7 @@ function command(id: string) {
       tactical.field?.sight.forEach((p) => seen.add(p))
     }
     if (
-      cmd === 'save' || cmd === 'refuse' || cmd === 'carry' || cmd === 'mend' || cmd === 'brake' || cmd === 'usher' || cmd === 'hold' || cmd === 'promise' || cmd === 'salvo'||cmd === 'pair' || cmd==='deck'||cmd==='relay'||
+      cmd === 'save' || cmd === 'refuse' || cmd === 'carry' || cmd === 'mend' || cmd === 'brake' || cmd === 'usher' || cmd === 'clear' || cmd === 'hold' || cmd === 'promise' || cmd === 'salvo'||cmd === 'pair' || cmd==='deck'||cmd==='relay'||
       cmd === 'take' ||
       cmd === 'execute' ||
       cmd === 'open' ||
@@ -3589,7 +3594,7 @@ function frame(now: number) {
   hearAll()
   if (tactical && toured !== tactical && !film && !stage) {
     toured = tactical
-    if (staged(tactical) && tactical.round === 1 && !shown(tactical) && prefs.cinema && view.animated()) startVista(tactical, atDock(tactical) ? 'berth' : atWreck(tactical) ? 'wreck' : 'arrive')
+    if (staged(tactical) && tactical.round === 1 && !shown(tactical) && prefs.cinema && view.animated()) startVista(tactical, atDock(tactical) ? 'berth' : atWreck(tactical) ? 'wreck' : atMarket(tactical) ? 'market' : 'arrive')
   }
   if (vista) {
     if (vista.t === tactical) playVista(now)

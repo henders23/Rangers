@@ -451,7 +451,7 @@ test('each plan in Act 2 does what it says', () => {
   assert.ok(pins.enemies.every((e) => !e.shield) && pins.hp === bell.hp - 3)
   const squad = (plan: string) => { const g = later(4); g.tale!.plan = plan; return land(g, 'tale-docks') }
   const [out, vents, lights] = ['walk', 'vents', 'lights'].map(squad)
-  assert.ok(vents.wave === out.wave + 1 && vents.meds === out.meds - 1)
+  assert.ok(vents.linger === out.linger + 1 && vents.meds === out.meds - 1)
   const aim = (t: typeof out, hostile: boolean) => t.units.find((u) => u.hostile === hostile)!.accuracy
   assert.equal(aim(lights, true), aim(out, true) - 10)
   assert.equal(aim(lights, false), aim(out, false) - 5)
@@ -784,11 +784,11 @@ test('organic surrenders, universal adjacent dressings, Husk shatter, synergies,
   assert.equal(t.meds, 1)
 
   // The other two are out of it, so only the mate can add crossfire.
-  t.units[2].hp = t.units[3].hp = 0
+  for (const x of t.units.slice(2)) if (!x.hostile) x.hp = 0
   // Suppress-and-Breach (+2 dmg at <= 3 tiles) and Crossfire (+10 aim, +1 dmg).
   const foe = t.units.find((x) => x.hostile && x.hp)!
   foe.pos = u.pos + 2
-  mate.pos = foe.pos + 16
+  mate.pos = foe.pos + fieldWidth
   t.cover = t.cover.filter((p) => ![u.pos, u.pos + 1, foe.pos, mate.pos].includes(p))
   t.walls = t.walls.filter((p) => ![u.pos, u.pos + 1, foe.pos, mate.pos].includes(p))
   updateSight(t)

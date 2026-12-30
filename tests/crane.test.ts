@@ -160,6 +160,7 @@ test('you can’t catch her the first time, and you can the second', () => {
   for (const how of [undefined, 'shot'] as const) {
     const g = flight('Captain', how), t = land(g, how ? 'tale-city' : 'tale-docks'), e = her(t)
     Object.assign(e, { inbound: false, hp: 2, suppressed: true, alert: true })
+    t.sneak = undefined
     updateSight(t)
     t.field!.sight.add(e.pos)
     quietly(t)

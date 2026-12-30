@@ -4,6 +4,7 @@ import { equipEnemy } from './opposition.ts'
 import { startOf } from './onward.ts'
 import { crack } from './rupture.ts'
 import { gather } from './berth.ts'
+import { stallholders } from './market.ts'
 import { couple } from './wagons.ts'
 import { wire } from './lights.ts'
 import { summonLike, type Tactical } from './tactics.ts'
@@ -266,6 +267,7 @@ export function installField(t: Tactical, site: Site, breach = false) {
     ...(fieldWidth === 16 && fieldHeight === 12 ? {} : { across: fieldWidth, deep: fieldHeight }) }
   if (plan?.weak) t.rupture = crack(plan.weak, t.landSeed % 2 > 0)
   if (plan?.people) t.crossing = gather(plan.people, t.landSeed % 2 > 0)
+  if (plan?.shoppers) t.market = stallholders(find('P'), plan.shoppers.map(([x, y]) => (t.landSeed % 2 ? fieldHeight - 1 - y : y) * fieldWidth + x))
   if (plan?.wiring) t.lights = wire(plan.wiring, t.landSeed % 2 > 0)
   t.walls = [...find('#'), ...doors]
   // Survey seeds also vary the cover at four optional positions.

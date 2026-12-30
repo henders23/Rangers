@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { atDock, outage } from './dockside.ts'
+import { atMarket } from './halfway.ts'
 import { fieldHeight, fieldWidth } from './battlefield.ts'
 import { inYard } from './hulk.ts'
 import { noise } from './particles.ts'
@@ -14,7 +15,7 @@ const reach = 2.9
 
 // On top of the walls, well apart, and a few out past the edge of the fight.
 export function lampSpots(t: Tactical): [x: number, z: number, foot: number][] {
-  if (!inYard(t) && !atDock(t)) return []
+  if (!inYard(t) && !atDock(t) && !atMarket(t)) return []
   const out: [number, number, number][] = [], far = (x: number, z: number) => out.every(([a, b]) => Math.hypot(a - x, b - z) > 7.5)
   const doors = new Set(t.field!.doors)
   for (const p of t.walls.filter((p) => !doors.has(p)).sort((a, b) => noise(a * 3 + 1) - noise(b * 3 + 1))) {

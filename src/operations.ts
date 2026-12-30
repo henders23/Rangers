@@ -60,6 +60,8 @@ type Plan = {
   wiring?: Wiring
   // People who want to be on the ship when it goes.
   people?: People
+  // Or who are only out shopping: they're the Ps, and these are the ways they'd run.
+  shoppers?: [number, number][]
   // Open ground, a gun over it and something to walk behind.
   rails?: Rails
   // How many go, where it isn't four, and how much further each of them gets. On the plan g and h are
@@ -554,38 +556,40 @@ export const setPieces = {
   // Mission 4. Berth nine, with the ship still tied to it.
   docks: {
     mode: 'sabotage', title: 'The Neutral Port Shakedown', name: 'Halfway, berth nine', site: 'hangar', force: 'human',
-    reward: 0, briefing: '', report: '',
-    crew: { Marauder: 'Marine', Captain: 'Lieutenant', Gunner: 'Marine gunner' }, tier: 2.8,
-    // The flour store's in the far corner, upstairs. The short way to the ship is over the generator's cables.
-    people: { name: 'Dovi’s twelve', at: [15, 11], groups: 3, patrol: 9, doors: [[0, 0], [15, 0]] },
-    twice: { press: 'Cut clamp', goal: 'Cut clamp', then: 'You cast off in', help: 'Cut both gold clamps, each from its own level. Cyan stairs lead up.' },
-    levels: [
-      '^^^^........^^^^',
-      '^^^^........^^^^',
-      '^^^^......--^^^^',
-      '^^^^--......^^^^',
-      '^^^^........^^^^',
-      '^^^^........^^^^',
-      '^^^^........^^^^',
-      '^^^^........^^^^',
-      '^^^^--......^^^^',
-      '^^^^......--^^^^',
-      '^^^^........^^^^',
-      '^^^^........^^^^',
-    ],
+    reward: 0, briefing: '', report: '', squad: 6, alone: true,
+    crew: { Marauder: 'Marine', Captain: 'Lieutenant', Gunner: 'Marine gunner' }, tier: 2.3,
+    // The flour store's behind the bakery. The short way to the ship is over the generator's cables.
+    people: { name: 'Dovi’s twelve', at: [4, 8], groups: 3, patrol: 9, stride: 4, doors: [[0, 16], [31, 16]] },
+    // Twelve stalls and a crane over the ship, a tea house up some stairs, and the arrivals hall in the middle.
+    lofts: [[0, 0, 6, 3], [25, 9, 31, 15]],
+    flights: [[7, 2], [2, 4, 'down'], [23, 13], [28, 7, 'down']],
+    shoppers: [[0, 12], [31, 7], [0, 19], [31, 19]],
+    twice: { press: 'Cut clamp', goal: 'Cut clamp', then: 'You cast off in', help: 'Stay in the crowd and nobody sees you. Cut both gold clamps: one’s up the crane stairs, one’s in the clamp house. The first one sets off the alarm.' },
+    beats: { a: [[7, 13], [13, 14], [11, 6]], b: [[12, 2], [19, 3]], c: [[23, 11], [17, 9]], d: [[24, 2], [20, 5]] },
+    later: [{ name: 'Marine', at: [0, 14], slot: 0 }, { name: 'Marine gunner', at: [31, 17], slot: 2 }, { name: 'Marine', at: [31, 5], slot: 0 }, { name: 'Marine', at: [0, 18], slot: 0 }, { name: 'Marine gunner', at: [15, 0], slot: 2 }],
     rows: [
-      'e..#..C..C..#..f',
-      '.!.......C..#.C.',
-      '..C...C.....D...',
-      '.b.D......C.#..d',
-      '.C.#..CC..C.#.C.',
-      '...#...1.2..#...',
-      '.C....E........*',
-      '...#..C3.4C.#.C.',
-      '.a.D......CM#...',
-      '..C....~~~..D.c.',
-      '.C.#..C..C..#...',
-      '...#....C...#.C.',
+      '...C............E........#......',
+      '.*....C...C..C.....C.....#..C.!.',
+      '...........C........C....D......',
+      'C....b.......P..P........#.C..d.',
+      'C......C..C......C..C....###D###',
+      '......C..CM~~~~CCCC....C...C....',
+      '...######..C......P..C..C.....C.',
+      'C..#.C..#..CC........CC...C.....',
+      '...#....D..P..CC..CC..P.........',
+      'C..#.C..#..CC........CC..C....C.',
+      '...######.....P.CC.P...........C',
+      '.C.a.....C..CC......CC..C.##D##.',
+      '.....C......P..CC..P......#C..#.',
+      '..C...C..C..CC......CC....D.c.#.',
+      '...C..................C...#..C#.',
+      '.....C....#####D#####...C.#####.',
+      '..C.......#.C..C..C.#....C......',
+      '....C.....D....g....D......C....',
+      '.C........#.C.....C.#..C....C...',
+      '......C...#####D#####......C....',
+      '..C..3..1....C...2...4..5..C....',
+      '....C......C..6....C......C.....',
     ],
   },
   brig: {

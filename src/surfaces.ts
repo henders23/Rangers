@@ -109,7 +109,7 @@ export const focus = { a: { value: new T.Vector3() }, b: { value: new T.Vector3(
 // Dirt, worked out once and looked up after: broad patches, fine grit, and runs. Working it out for every dot on
 // the screen was the dearest thing in the picture.
 let grit: T.DataTexture | undefined
-function dirt() {
+export function dirt() {
   if (grit) return grit
   const size = 512, out = new Uint8Array(size * size * 4)
   const layer = (cells: number, seed: number) => {
