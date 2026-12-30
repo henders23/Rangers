@@ -1,9 +1,9 @@
 import { shot } from './cinematics.ts'
 import { inTheWalls, roll, turnedOff } from './hollis.ts'
 import type { Finale } from './finale.ts'
-import type { Beat, Line } from './pages.ts'
+import { focus, label, note, pane, portrait, together, type Beat, type Line } from './pages.ts'
+import { saidFor } from './eulogies.ts'
 import { profiles } from './roster.ts'
-import { isRecruit } from './recruits.ts'
 import type { Tale } from './tale.ts'
 import { assessor, caretaker, rusk, wray } from './act3.ts'
 
@@ -174,24 +174,29 @@ function thanks(f: Finale | undefined): Line[] {
     ? [[Mule, 'QUERY. WHO CARRIED THIS UNIT.'], [Brack, o.by === 'forge' ? 'Three stokers. They’d like a sit down.' : 'Nine recruits. They’d like a sit down.'], [Mule, 'THIS UNIT HAS NOT BEEN CARRIED BEFORE.']]
     : [[o.who, 'I don’t remember walking out of there.'], [Brack, o.by === 'forge' ? 'You didn’t. Three stokers had you by the coat.' : 'You didn’t. Nine recruits had you, a bit each.'], [o.who, 'What do we owe them?']]
 }
+// Everybody who died, in the order they did, with what the Captain said for them. Four to a page.
+const row = 4
+export function rollCall(lost: number[], fallen?: Tale['fallen']): Beat[] {
+  return Array.from({ length: Math.ceil(lost.length / row) }, (_, n) => {
+    const some = lost.slice(n * row, n * row + row), alone = some.length === 1
+    const wide = alone ? 770 : (1560 - 20 * (some.length - 1)) / some.length
+    const panels = some.map((id, i) => {
+      const x = 20 + (i + Number(alone)) * (wide + 20), { name } = profiles[id]
+      return focus('50% 12%', pane(portrait(id)!, name + '.', [x, 23, wide, 854], label(x + 18, 41, Math.min(wide - 36, 60 + name.length * 17), name), note(x + 18, 690, wide - 36, saidFor(id, fallen))))
+    })
+    return together(alone ? [focus('18% 50%', pane('list', 'Juno reads out the last name on the list.', [20, 23, 770, 854])), ...panels] : panels)
+  })
+}
 // The end. Who's in it depends on who's left.
-export const ending = (t: Pick<Tale, 'heart' | 'lost' | 'pods'> & Partial<Pick<Tale, 'watch'>>): Beat[] => {
+export const ending = (t: Pick<Tale, 'heart' | 'lost' | 'pods'> & Partial<Pick<Tale, 'watch' | 'fallen'>>): Beat[] => {
   const witness = t.lost.includes(Moth) ? Sira : Moth
   const back = thanks(t.watch?.finale)
-  // The crew get a line each. Soldiers go three to a line, so a hard war doesn't take ten pages to read.
-  const hands = t.lost.filter(isRecruit)
-  const gone = [
-    ...t.lost.filter((i) => !isRecruit(i)).map((i): Line => [Juno, profiles[i].name + '.']),
-    ...Array.from({ length: Math.ceil(hands.length / 3) }, (_, n): Line => [Juno, hands.slice(n * 3, n * 3 + 3).map((i) => profiles[i].name + '.').join(' ')]),
-  ]
   return [
     { picture: 'secondsun', caption: ['The Harvester goes up like a second sun.', 'Every radio in the galaxy goes quiet.', 'Then, one at a time, people start to answer.'] },
     ...roll(t),
-    ...(gone.length ? [
+    ...(t.lost.length ? [
       { illustration: 'list', cast: [Juno, Brack], lines: [[Juno, 'I’ve got the list, Captain.'], [Brack, 'Read it out.']] },
-      ...Array.from({ length: Math.ceil(gone.length / 3) }, (_, page): Beat => ({
-        illustration: 'list', cast: [Juno, Brack], lines: gone.slice(page * 3, page * 3 + 3),
-      })),
+      ...rollCall(t.lost, t.fallen),
     ] satisfies Beat[] : []),
     ...(back.length ? [{ illustration: 'carried-out', cast: [back[0][0], Brack], lines: back }] satisfies Beat[] : []),
     t.heart === 'line'
