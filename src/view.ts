@@ -206,7 +206,7 @@ const plasma = new T.SpriteMaterial({
 type Burners = { at: [number, number][]; z: number; size: number; tint: number }
 const pairs = (list: [number, number][]) => list.flatMap(([x, y]): [number, number][] => (x ? [[-x, y], [x, y]] : [[0, y]]))
 const burners: Partial<Record<Ship, Burners>> = {
-  vanguard: { at: pairs([[0.095, 0.014], [0.055, 0.014], [0, 0.014], [0.095, -0.052], [0.055, -0.052], [0, -0.052]]), z: -0.501, size: 0.054, tint: 0xffffff },
+  vanguard: { at: pairs([[0.048, 0.035], [0.048, -0.036]]), z: -0.506, size: 0.08, tint: 0xffffff },
   escort: { at: pairs([[0.1, -0.012], [0.05, -0.02], [0, -0.012]]), z: -0.505, size: 0.062, tint: 0xffffff },
   alien: { at: pairs([[0, 0], [0.045, 0]]), z: -0.503, size: 0.08, tint: 0x5cffb0 },
   machine: { at: pairs([[0, 0.05], [0.06, 0.01], [0, -0.1]]), z: -0.503, size: 0.07, tint: 0xd070ff },

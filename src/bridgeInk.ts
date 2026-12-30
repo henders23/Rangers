@@ -8,6 +8,7 @@ const paint = `
   varying vec3 facing;
   varying vec2 st;
   uniform sampler2D base;
+  varying vec3 vTint;
   uniform float dotScale;
 
   float hash(vec2 p) {
@@ -31,7 +32,7 @@ const paint = `
     float border=(1.-smoothstep(.12,.86,min(seam.x,seam.y)))*clamp(1.36-3.*max(size.x,size.y),0.,1.);
 
     // Sunlit ivory, cool shadow ink and a vermilion recognition band.
-    vec3 tex=texture2D(base,st).rgb;
+    vec3 tex=texture2D(base,st).rgb*vTint;
     float value=sqrt(dot(tex,vec3(.299,.587,.114)));
     float sun=dot(n,normalize(vec3(.56,.83,.05)));
     float l=sun*.36+value*.85+.08+(plate-.5)*.1;
@@ -131,6 +132,8 @@ export class BridgeInk {
         this.paints.set(
           original,
           new T.ShaderMaterial({
+            // Kestrel 9's fittings carry their colour in the shape and not in a picture.
+            defines: o.geometry.attributes.color ? { TINTED: '' } : {},
             uniforms: {
               base: { value: map },
               planMatrix: { value: o.matrixWorld.clone() },
@@ -144,7 +147,15 @@ export class BridgeInk {
             varying float vDepth;
             uniform mat4 planMatrix;
             uniform mat3 uvMap;
+            varying vec3 vTint;
+            #ifdef TINTED
+            attribute vec3 color;
+            #endif
             void main(){
+              vTint=vec3(1.);
+              #ifdef TINTED
+              vTint=color;
+              #endif
               hull=(planMatrix*vec4(position,1.)).xyz;
               facing=normalMatrix*normal;
               st=(uvMap*vec3(uv,1.)).xy;
