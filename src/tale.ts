@@ -7,6 +7,7 @@ import { sharedVictory } from './crewStories.ts'
 import { settleWagons } from './wagons.ts'
 import { setAim } from './aims.ts'
 import { settleBerth } from './berth.ts'
+import { settleMarket } from './market.ts'
 import { settleLights } from './lights.ts'
 import { isOut, prepare, settleFinale } from './finale.ts'
 import { decideHollis, rescue } from './hollis.ts'
@@ -692,7 +693,7 @@ export function land(g: Campaign, id: string, going = party(g, id), way = 0): Ta
   if (id === 'tale-docks') {
     const { plan } = g.tale!
     if (plan === 'vents') {
-      t.wave++
+      t.linger++
       t.meds = Math.max(0, t.meds - 1)
     }
     if (plan === 'lights') for (const u of t.units) u.accuracy -= u.hostile ? 10 : 5
@@ -896,6 +897,7 @@ export function comeHome(g: Campaign, id: string, won: boolean, from: { battle?:
   settleFinale(g, from.tactical, id, won)
   settleLights(g, from.tactical, won)
   settleBerth(g, from.tactical, won)
+  settleMarket(g, from.tactical, won)
   settleWagons(g, from.tactical, won)
   g.day++
   for (const [i, u] of g.roster.members.entries()) {

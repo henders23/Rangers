@@ -8,6 +8,7 @@ import type { Tactical } from './tactics.ts'
 // What gets said while it's happening. Each line waits for its moment, and is said once a try.
 //   r2    the start of round two           got    you've picked up who you came for, and got+1 the round after
 //   last  one enemy left on the deck       down   one of yours goes down
+//   half  the first of two jobs is done, and half+1 straight after
 //   t12   twelve seconds into a battle     half   the first ship you met is under half
 //   one   one ship left to fight           hurt   your own hull's under 40%
 //   near  the job's nearly done            ward   whoever you're looking after is under half
@@ -189,6 +190,8 @@ export function moment(when: string, at: { battle?: Battle; tactical?: Tactical;
   if (t) {
     if (when[0] === 'r') return t.round >= Number(when.slice(1))
     if (when.startsWith('got')) return got > 0 && t.round >= got + Number(when.slice(4) || 0)
+    // One of two things done, and then whatever's said about it.
+    if (when.startsWith('half')) return t.recorder < 0
     if (when === 'down') return t.units.some((u) => !u.hostile && !u.hp)
     const foes = t.units.filter((u) => u.hostile && u.hp && !u.yielded)
     return when === 'last' && t.round > 1 && foes.length === 1

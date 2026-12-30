@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { comeHome, decks, land, newTale } from '../src/tale.ts'
+import { fieldWidth } from '../src/battlefield.ts'
 import { act, distance, doorClosed, endTurn, moves, result, updateSight, type Tactical } from '../src/tactics.ts'
 import { berthLetter, crowds, gather, nextStep, patrol, peopleText, saved, shortcut, startle, stopped, wayOut } from '../src/berth.ts'
 import { codas } from '../src/finale.ts'
@@ -18,12 +19,12 @@ function berth(mode: 'Story' | 'Captain' | 'Coyote' = 'Captain', seed = 3) {
 }
 // Nobody else moves or fires, and every door's open.
 function calm(t: Tactical) {
-  for (const u of t.units) if (u.hostile) Object.assign(u, { range: 0, speed: 0, alert: false, pos: u.inbound ? u.pos : t.units.indexOf(u) + 1 })
+  for (const u of t.units) if (u.hostile) Object.assign(u, { range: 0, speed: 0, alert: false, pos: u.inbound ? u.pos : 21 * fieldWidth + 31 - t.units.indexOf(u) })
   const shut = t.field!.doors.filter((p) => doorClosed(t, p))
   t.cover = t.cover.filter((p) => !shut.includes(p))
   t.walls = t.walls.filter((p) => !shut.includes(p))
   t.wave = 0
-  t.units.filter((u) => !u.hostile).forEach((u, i) => Object.assign(u, { hp: 90, max: 90, pos: 16 * (4 + i) }))
+  t.units.filter((u) => !u.hostile).forEach((u, i) => Object.assign(u, { hp: 90, max: 90, pos: fieldWidth * (4 + i) }))
   t.selected = 0
   updateSight(t)
 }
@@ -47,11 +48,11 @@ test('they want a door open, and then they walk exactly where the marks say', ()
   assert.equal(wayOut(t, t.crossing!.door), undefined)
   assert.match(peopleText(t)!, /need a door/)
   calm(t)
-  const g = crowds(t)[0], due = Math.ceil(wayOut(t, g.pos)!.length / 3)
+  const g = crowds(t)[0], due = Math.ceil(wayOut(t, g.pos)!.length / 4)
   let turns = 0
   while (g.state !== 'aboard' && turns < 12) {
     const shown = nextStep(t, g)
-    assert.ok(shown.length && shown.length <= 3)
+    assert.ok(shown.length && shown.length <= 4)
     endTurn(t, () => 0.99)
     assert.equal(g.pos, shown.at(-1))
     turns++
@@ -69,7 +70,7 @@ test('they come one lot at a time and never two on a tile', () => {
   }
   assert.doesNotMatch(fieldOrders(t), /data-act="usher/)
   const store = t.crossing!.door
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 12; i++) {
     endTurn(t, () => 0.99)
     const out = crowds(t).map((g) => g.pos).filter((p) => p !== store)
     assert.equal(new Set(out).size, out.length)
@@ -90,7 +91,7 @@ test('they won’t walk up to a marine unless you’ve pinned him', () => {
   assert.equal(g.state, 'walking')
   assert.deepEqual(nextStep(t, g).filter((p) => distance(p, e.pos, t.field) <= 4), [])
   e.suppressed = true
-  assert.equal(nextStep(t, g).length, 3)
+  assert.equal(nextStep(t, g).length, 4)
 })
 
 test('stopped is one whole turn of warning, and then they’re gone', () => {
@@ -202,9 +203,10 @@ test('losing settles nothing, old saves open and bad ones don’t', () => {
 test('only berth nine has them, and the store turns over with the deck', () => {
   // The two jobs that walk people out borrow the same rules.
   for (const d of Object.keys(decks)) if (deckPlan({ plan: decks[d] } as Tactical)?.task?.kind !== 'walk') assert.equal(!!land(newTale(1, 'Captain'), d).crossing, d === id, d)
+  land(newTale(1, 'Captain'), id)
   const { people } = setPieces.docks
-  assert.equal(gather(people, true).door, 15)
-  assert.equal(gather(people).door, 11 * 16 + 15)
+  assert.equal(gather(people, true).door, 13 * fieldWidth + 4)
+  assert.equal(gather(people).door, 8 * fieldWidth + 4)
 })
 
 test('breaking the generator is a shorter walk, and the panel says how much', () => {

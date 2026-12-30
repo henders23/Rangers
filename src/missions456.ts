@@ -413,11 +413,12 @@ export const talks: Record<number, Gap> = {
 const caretaker = 'The caretaker'
 export const beats: Record<string, Beat[]> = {
   'tale-docks': [
-    ['r1', 'Dovi, from a window', 'Sira! There’s twelve people in my flour store! They’ve got tickets!'],
-    ['r1', 'Major Pell', 'Put the slate down, Captain, and you may all have a cup of tea.'],
-    ['r2', 0, 'Two clamps. Get them off and we’re gone.'],
-    ['r3', 'Dovi, from a window', 'Not the bakery! Shoot round the bakery!'],
-    ['r4', 'Corporal Yale', 'I’ve turned the cameras off. I’ve never done that before. Is it bad?'],
+    ['r1', 0, 'Stay in the crowd. Nobody in here has ever looked at a face.'],
+    ['r2', 'Dovi, from a window', 'Sira! There’s twelve people in my flour store! They’ve got tickets!'],
+    ['r3', 2, 'I’ve bought a melon. I don’t know why. I panicked.'],
+    ['half', 'Major Pell', 'They’re hiding behind shoppers? Then fire through the shoppers.'],
+    ['half+1', 0, 'Get those people out of the way. One clamp left.'],
+    ['r7', 'Corporal Yale', 'I’ve turned the cameras off. I’ve never done that before. Is it bad?'],
     ['last', 0, 'One left. Somebody tell Major Pell we’ll skip the tea.'],
   ],
   'tale-blockade': [

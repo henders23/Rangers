@@ -14,9 +14,11 @@ export type People = {
   patrol: number
   // And the doors they come in by.
   doors: [number, number][]
+  // How far they get in a turn, if it’s a long way.
+  stride?: number
 }
 export type Group = { pos: number; state: 'hiding' | 'walking' | 'held' | 'aboard' | 'taken'; shy: boolean }
-export type Crossing = { name: string; door: number; patrol: number; ways: number[]; sent: number; groups: Group[]; each?: number }
+export type Crossing = { name: string; door: number; patrol: number; ways: number[]; sent: number; groups: Group[]; each?: number; stride?: number }
 export const each = 4
 // They've brought their luggage.
 const stride = 3
@@ -26,7 +28,7 @@ const patrols = 3
 
 export function gather(p: People, flipped = false): Crossing {
   const at = ([x, y]: [number, number]) => (flipped ? fieldHeight - 1 - y : y) * fieldWidth + x, pos = at(p.at)
-  return { name: p.name, door: pos, patrol: p.patrol, ways: p.doors.map(at), sent: 0, groups: Array.from({ length: p.groups }, () => ({ pos, state: 'hiding', shy: false })) }
+  return { name: p.name, ...(p.stride && { stride: p.stride }), door: pos, patrol: p.patrol, ways: p.doors.map(at), sent: 0, groups: Array.from({ length: p.groups }, () => ({ pos, state: 'hiding', shy: false })) }
 }
 const many = (t: Tactical) => ['Nobody', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'][t.crossing?.each ?? each]
 const onDeck = (g: Group) => g.state === 'walking' || g.state === 'held'
@@ -35,17 +37,17 @@ const armed = (e: Unit) => e.hostile && !!e.hp && !e.inbound && !e.yielded && !e
 const covers = (t: Tactical, e: Unit, p: number) => armed(e) && distance(e.pos, p, t.field) <= reachOf && visible(t, e.pos, p)
 
 // The way to the ship from here, through whatever's been opened. Nobody walks over a live cable.
-export function wayOut(t: Tactical, from: number, live = t.field!.live) {
+export function wayOut(t: Tactical, from: number, live = t.field!.live, to = t.exit) {
   const back = new Map([[from, -1]])
   for (const p of back.keys()) {
-    if (p === t.exit) break
+    if (p === to) break
     for (const q of [p - 1, p + 1, p - fieldWidth, p + fieldWidth])
-      if (fieldCells.includes(q) && !back.has(q) && distance(p, q, t.field) === 1 && passable(t.field, p, q) &&
+      if (q >= 0 && q < fieldCells.length && !back.has(q) && distance(p, q, t.field) === 1 && passable(t.field, p, q) &&
         !t.cover.includes(q) && !doorClosed(t, q) && !live.includes(q)) back.set(q, p)
   }
-  if (!back.has(t.exit)) return
+  if (!back.has(to)) return
   const way: number[] = []
-  for (let p = t.exit; p !== from; p = back.get(p)!) way.unshift(p)
+  for (let p = to; p !== from; p = back.get(p)!) way.unshift(p)
   return way
 }
 // What they'd be saved if somebody broke the generator.
@@ -61,7 +63,7 @@ export function nextStep(t: Tactical, g: Group, others = crowds(t)) {
   if (!onDeck(g) || g.shy) return []
   // Held is held until somebody does something about it.
   if (t.units.some((e) => covers(t, e, g.pos) && spotted(t, e.pos))) return []
-  const way = wayOut(t, g.pos)?.slice(0, stride) ?? []
+  const way = wayOut(t, g.pos)?.slice(0, t.crossing!.stride ?? stride) ?? []
   const stop = way.findIndex((p) => t.units.some((e) => spotted(t, e.pos) && covers(t, e, p)))
   if (stop >= 0) way.length = stop
   // Standing room only at the ship.
@@ -140,7 +142,7 @@ export function peopleText(t: Tactical) {
     (!t.task && crowds(t).length && c.sent < patrols ? '<br>' + (t.round >= c.patrol ? 'Patrols coming while anybody’s walking' : 'Patrols from round ' + (c.patrol + 1) + ' if anybody’s still walking') : '')
 }
 export const stopped = (t: Tactical) => crowds(t).some((g) => g.state === 'held')
-export const usherTip = 'Four of them set off for the ship, ' + stride + ' tiles a turn. They won’t go within ' + reachOf + ' tiles of a marine you can see, unless you’ve pinned them. You leave two rounds after the second clamp, whoever’s aboard.'
+export const usherTip = (t: Tactical) => 'Four of them set off for the ship, ' + (t.crossing?.stride ?? stride) + ' tiles a turn. They won’t go within ' + reachOf + ' tiles of a marine you can see, unless you’ve pinned them. You leave two rounds after the second clamp, whoever’s aboard.'
 
 // With nobody left to stop them, whoever's set off walks on. Nobody's told the others.
 export const saved = (t: Tactical) => {
