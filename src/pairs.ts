@@ -1,7 +1,7 @@
 import type { Campaign } from './campaign.ts'
 import type { Line } from './mess.ts'
 import type { Tactical } from './tactics.ts'
-import type { Tale } from './tale.ts'
+import { absent, type Tale } from './tale.ts'
 import { ink, type Frame, type Manifest } from './watch.ts'
 
 // Three pairs of the crew have something going on between them that lasts the whole campaign: a grudge, a friendship
@@ -121,7 +121,7 @@ function state(t: Tale, p: Pair): State {
   return { mission: t.mission, how: chose?.how, since, settled, told: (id) => !!s?.told.includes(p.id + '.' + id), avenged: !!s?.avenged }
 }
 const pairOf = (id: string) => pairs.find((p) => p.id === id)
-const here = (t: Tale, id: number) => !t.lost.includes(id) && t.watch?.prisoner !== id && (id !== Grist || t.pact !== 'lent' || t.mission >= 9) && (id !== Vohn || t.mission > 6 || (t.mission === 6 && t.step === 'home'))
+const here = (t: Tale, id: number) => !absent(t).has(id) && (id !== Vohn || t.mission > 6 || (t.mission === 6 && t.step === 'home'))
 const both = (t: Tale, p: Pair) => p.who.every((id) => here(t, id))
 const ashore = (t: Tale) => !!t.watch && t.step === 'home' && t.mission < 12
 
