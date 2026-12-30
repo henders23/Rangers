@@ -1,59 +1,66 @@
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import test from 'node:test'
-import { casting, wordsOf, mothAboard, originArchive } from '../src/pages.ts'
-import { yardIntro, yardLaunch, emberley, carried, quietNight, gristReturns, firstSignal } from '../src/yardIntro.ts'
+import { wordsOf, mothAboard, originArchive, warHistory, type Beat } from '../src/pages.ts'
+import { yardIntro, launchSeconds, foundingScenes, yardLaunch, emberley, carried, quietNight, gristReturns, firstSignal } from '../src/yardIntro.ts'
 import { sceneAlt } from '../src/sceneArt.ts'
 import { foundingPage, newFounding } from '../src/founding.ts'
 
+// The picture a beat inks in, whichever kind of page it's on.
+const artOf = (b: Beat) => 'caption' in b ? b.picture : 'panels' in b ? b.panels[b.shown].art : b.illustration
+const drawnAndShort = (beats: Beat[]) => {
+  for (const beat of beats) {
+    const art = artOf(beat)
+    assert.ok(art && sceneAlt(art), art)
+    assert.ok(existsSync(new URL('../public/comic/' + art + '.webp', import.meta.url)), art)
+    assert.ok(wordsOf(beat).every((line) => line.length <= 80), wordsOf(beat).join(' / '))
+  }
+}
+
 test('Brack meets Hask, finds Grist and earns a partner before reaching the yard', () => {
   const script = yardIntro.flatMap(wordsOf).join(' ')
-  assert.match(script, /Triune War.*six months.*twenty years ago.*Directorate.*Synths.*The Krell.*Virilon Beta.*Krell starbase.*Synths firebombed.*Commander Vance.*dragged me out.*Killed in action.*trench.*whose side.*Yours.*rifle.*Grist.*still hear somebody.*Your lines are east, Hask.*Slow down.*KESTREL 9.*cutting at dawn/)
+  assert.match(script, /Triune War.*six months.*twenty years ago.*Directorate.*Synths.*The Krell.*Virilon Beta.*Krell starbase.*Synths!.*Two of us lived.*Killed in action.*Whose side are you on.*Yours.*rifle.*Grist.*hold the light.*still hear somebody.*Your lines are east, Hask.*Slow down.*at dawn.*Get her lights on/)
   assert.doesNotMatch(script, /Skarn|Moth|bought|salvage rights/)
   const page = foundingPage(newFounding(1, 'Story'), String)
   assert.match(page, /Brack pulled Hask.*trench.*Virilon Beta/)
 })
 
-test('the opening has illustrated captions and portraits for both sides of each call', () => {
-  const faces = casting(yardIntro)
-  for (const [i, beat] of [...yardIntro, ...yardLaunch].entries()) {
-    const image = 'caption' in beat ? beat.picture : 'cast' in beat ? beat.illustration : undefined
-    assert.ok(image && sceneAlt(image))
-    assert.ok(existsSync(new URL('../public/comic/' + image + '.webp', import.meta.url)))
-    const art = 'caption' in beat ? [beat.picture] : faces[i]
-    assert.equal(art.length, 'caption' in beat ? 1 : 2)
-    for (const key of art) assert.ok(key && existsSync(new URL('../public/comic/' + key + '.webp', import.meta.url)), key)
-  }
+test('every picture in the opening and the founding scenes is drawn, described and kept to short lines', () => {
+  drawnAndShort([...yardIntro.slice(warHistory.length), ...Object.values(foundingScenes).flat()])
+  for (const beat of warHistory) assert.ok(sceneAlt(artOf(beat)!))
+})
+
+test('no picture is used twice between the opening and the first signal', () => {
+  const art = [...yardIntro, ...Object.values(foundingScenes).flat(), ...quietNight].map(artOf)
+  assert.deepEqual(art.filter((a, i) => art.indexOf(a) !== i), [])
 })
 
 test('the yard stays dark until victory and the job explains the relays', () => {
-  const images = (beats: typeof yardIntro) => beats.map(b => 'caption' in b ? b.picture : 'cast' in b ? b.illustration : undefined)
-  assert.deepEqual(images(yardIntro), ['recruits', 'directorate', 'synths', 'krell', 'fire', 'rollcall', 'enemy-alive', 'first-spark', 'yard-rifle', 'yard-west', 'yard-claim'])
-  assert.deepEqual(images(yardLaunch), ['yard-launch', 'cloudbreak', 'first-orbit', 'first-window', 'crew-sira'])
-  assert.doesNotMatch(images(yardIntro).join(), /yard-launch/)
+  const images = (beats: Beat[]) => beats.map(artOf)
+  assert.deepEqual(images(yardIntro), [
+    'recruits', 'directorate', 'synths', 'krell',
+    'starbase-charge', 'both-look-up', 'dragged-out', 'fire', 'rollcall', 'parting', 'whose-side', 'enemy-alive', 'carry-hask',
+    'empty-boxes', 'first-spark', 'grist-wakes', 'asleep-holding', 'yard-rifle', 'grist-stays', 'yard-west',
+    'yard-ridge', 'chalk-cross', 'yard-claim', 'fence-hole',
+  ])
+  assert.deepEqual(images(yardLaunch), ['clamp-breaks', 'yard-launch', 'cloudbreak', 'first-orbit', 'first-window', 'crew-sira'])
+  // One time for each silent picture. The last waits for the player.
+  assert.equal(launchSeconds.length, yardLaunch.length - 1)
+  assert.doesNotMatch(images(yardIntro).join(), /yard-launch|lights-on/)
   assert.match(foundingPage(newFounding(1, 'Story'), String), /yard-claim.*both gold relays/s)
 })
 
 test('the reunion, Juno’s first watch and Moth’s arrival lead into the unsigned job', () => {
   const story = [...gristReturns, ...firstSignal, ...mothAboard].flatMap(wordsOf).join(' ')
+  assert.match(foundingScenes[11].flatMap(wordsOf).join(' '), /That’s Juno/)
   assert.match(story, /keep the weight off that leg.*You’re coming home/)
-  assert.match(story, /signals officer.*those damn Coyotes.*Juno.*Raider down.*Moth.*Nine of us/)
+  assert.match(story, /signals officer.*those damn Coyotes.*Raider down.*Moth.*Nine of us/)
   assert.doesNotMatch(story,/Skarn|Vance/)
-  for (const beat of [...gristReturns, ...firstSignal]) {
-    assert.ok('caption' in beat && beat.picture && sceneAlt(beat.picture))
-    assert.ok(existsSync(new URL('../public/comic/' + beat.picture + '.webp', import.meta.url)))
-    assert.ok(wordsOf(beat).every(line=>line.length <= 80))
-  }
 })
 
 test('Hask could go home, goes in for Brack instead, and the trench plays back the other way round', () => {
   const beats = [...emberley, ...carried, ...quietNight], story = beats.flatMap(wordsOf).join(' ')
-  assert.match(story, /Emberley Station.*Krell ship.*home by morning.*killed in action.*Whose side are you on.*Yours.*rifle.*missed the last ship home.*hold the light.*Teller.*Who put those in.*Grist/)
-  for (const beat of beats) {
-    assert.ok('caption' in beat && sceneAlt(beat.picture))
-    assert.ok(existsSync(new URL('../public/comic/' + beat.picture + '.webp', import.meta.url)))
-    assert.ok(wordsOf(beat).every((line) => line.length <= 80), wordsOf(beat).join(' / '))
-  }
+  assert.match(story, /Emberley Station.*home by morning.*killed in action.*Whose side are you on.*Yours.*rifle.*missed the last ship home.*hold the light.*Teller.*Who put those in.*Grist/)
 })
 test('Virilon Beta was days ago, not years', () => {
   assert.doesNotMatch([...originArchive, ...yardIntro].flatMap(wordsOf).join(' '), /six years/i)

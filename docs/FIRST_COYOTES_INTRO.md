@@ -8,27 +8,31 @@ Show why two enemies trust one another before asking the player to command them.
 
 ## Storyboard
 
-Allow roughly one minute before the job. Preserve manual advance, pause and skip. The last beat waits for the player. Keep the meeting in the main opening even if the film needs shortening.
+Allow roughly a minute and a half before the job. Preserve manual advance, pause and skip. The last beat waits for the player. Keep the meeting in the main opening even if the film needs shortening.
 
-| Beat | Picture and sound | Story |
+Each page builds up a panel at a time. Somebody arrives before we meet anybody, and an act is shown before it's talked about.
+
+| Page | Pictures | Story |
 | --- | --- | --- |
-| 1 · The trench | Open on Virilon Beta. A human hand reaches down past the rifle of a wounded Krell. Distant shelling gives way to breathing. Use `enemy-alive`. | Hask asks “Whose side are you on?” Brack answers “Yours, if you’ll let go of that rifle.” |
-| 2 · The aid station | Brack carries Hask to a ruined aid station. A spark jumps as Brack repairs a Synth medic. Use `first-spark`. | “I got Grist working. Grist got Hask breathing.” Grist stays to help other casualties. |
-| 3 · The rifle | `yard-rifle` shows the handoff outside the field hospital. | Grist stays to help. Brack trusts Hask with his weapon. |
-| 4 · The choice | `yard-west` gives Hask room to follow Brack on a crutch. | “Your lines are east,” I told him. “I’m going west.” Hask calls after him, “I know, Brack. Slow down.” Hold for a beat. |
-| 5 · Somewhere to sleep | `yard-claim` frames both men and the ticket against Kestrel 9 in her clamps. | The two of them walk west off the battlefield and find a scrapyard with one ship that might still fly. |
-
+| 1 to 4 · The war | `recruits`, `directorate`, `synths`, `krell` | Three sides, twenty years, nobody winning. |
+| 5 · Virilon Beta | `starbase-charge`, `both-look-up`, `dragged-out` | Brack's company attacks the Krell starbase. The Synths bomb both sides. Vance drags Brack out. |
+| 6 · Killed in action | `fire`, `rollcall`, `parting` | Vance writes Brack down as dead and goes back to the war. |
+| 7 · The trench | `whose-side`, `enemy-alive`, `carry-hask` | Hask asks "Whose side are you on?" Brack puts Hask on his back. |
+| 8 · The aid station | `empty-boxes`, `first-spark`, `grist-wakes` | No medicine left. Brack mends Grist, and holds the lamp while Grist works on Hask's leg. |
+| 9 · West | `asleep-holding`, `yard-rifle`, `grist-stays`, `yard-west` | Brack gives the rifle back. Grist stays for the others. Hask's lines are east, and Hask goes west. |
+| 10 · Somewhere to sleep | `yard-ridge`, `chalk-cross`, `yard-claim` | Breakers mark Kestrel 9 for cutting at dawn. She's got a roof. |
+| 11 · The fence | `fence-hole` | The relays, the guard drone and the ship: the first job in one picture. |
 
 **First playable screen.** Brack and Hask alone reconnect two gold relays in the yard.
 
-**First victory.** The cockpit lights reveal Sira eating from a tin. Hask raises his rifle. The searchlight makes her pause. Let the player choose what to salvage before the launch.
+**First victory.** The lights come up and there's somebody in the cockpit window. Brack and Hask climb the dark stair, find a tin still steaming, then Sira. The searchlight finds the ship as she heads for the hatch. Let the player choose what to salvage before the launch.
 
 ## Reveal the rest through play
 
 | Moment | What to introduce | What to hold back |
 | --- | --- | --- |
 | First station | The price of keeping the ship flying. Show damaged hull, empty sickbay and one affordable purchase. | The full upgrade catalogue |
-| Emberley Station | `emberley`: the miners stare, a Krell ship could take Hask home, and Brack signs in under a dead man’s name. Then play Get Brack Back. `carried` answers the trench: “Whose side are you on?” “Yours. Let go of the rifle.” | Who else is aboard later |
+| Emberley Station | `emberley`: the miners stare, a Krell ship could take Hask home, and a clerk finds Brack’s name among the dead. Then play Get Brack Back. `carried` answers the trench: “Whose side are you on?” “Yours. Let go of the rifle.” | Who else is aboard later |
 | Tannery and Low Tide | Munoz finds the working engine light. Leave his supper untouched. Let him board with the toolbox. | The hospital warrant until payday |
 | The Surgeon | Return to Emberley. After the rescue let the empty ward and the photograph play silently. Teller asks about beds. | His brother’s story |
 | Safe Passage | After the hold decision Teller recognises the stitches. Follow the hospital records via Saint Agnes. | Grist’s voice until the search |

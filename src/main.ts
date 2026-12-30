@@ -933,7 +933,7 @@ function showChapter() {
   chapterTime = 0
   if (comic?.beats === yardLaunch && !reading) {
     if (chapter === 0) audio.play('hull-ignition', { gain: 0.65, rate: 0.78 })
-    if (chapter === 1) audio.play('transit', { gain: 0.45, rate: 1.15 })
+    if (chapter === 2) audio.play('transit', { gain: 0.45, rate: 1.15 })
   }
   render()
 }
@@ -1003,7 +1003,7 @@ function render() {
 function tune(): audio.Track | '' {
   const score = timingOf(comic?.beats[chapter])?.score
   if (score !== undefined) return score
-  if (comic?.beats === yardLaunch) return chapter < 3 ? '' : 'bridge'
+  if (comic?.beats === yardLaunch) return chapter < 4 ? '' : 'bridge'
   if (stage === 'prologue') return 'reckoning'
   if (comic && (comic.done === begin || !g.tale)) return 'reckoning'
   if (stage && !comic) return 'title'
