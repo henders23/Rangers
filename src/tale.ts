@@ -21,7 +21,7 @@ import { board, courier, fileReport, lapse, pursuing } from './crane.ts'
 import { carried, closeQuarrel } from './quarrel.ts'
 import { favourite, habits } from './rival.ts'
 import { eligible, profiles, recovery, settleSquad } from './roster.ts'
-import { strike, type Tactical } from './tactics.ts'
+import { result as ended, strike, type Tactical } from './tactics.ts'
 import { deckPlan, type StoryPlan } from './operations.ts'
 import { fieldWidth } from './battlefield.ts'
 import { setWatch } from './sneak.ts'
@@ -45,7 +45,7 @@ export type Wray = '' | 'cleared' | 'forced'
 export type Late = '' | 'synths' | 'humans' | 'krell'
 export type Pods = '' | 'covered' | 'pushed'
 export type Heart = '' | 'ship' | 'line'
-export type News = { job: string; won: boolean; pay: number; wages: number; prisoners: number; hull: number; hurt: number[] }
+export type News = { job: string; won: boolean; pay: number; wages: number; prisoners: number; hull: number; hurt: number[]; came?: number[] }
 export type Founding = {
   leg?: number // Absent on original seven-job saves.
   stage: number
@@ -148,7 +148,7 @@ export function company(t: Tale) {
 export const hasEngineer = (t: Tale) => t.founding?.leg === undefined ? t.founding?.stage !== 0 : t.founding.leg >= 5
 export const complementOf = (t: Tale) => company(t).length + Number(hasEngineer(t)) - t.lost.length
 
-const volunteers = [7, 8, 11] // Ossa, Psalm and Mule can be lost without breaking a later story scene.
+const volunteers = [7, 8, 11] // Ossa, Psalm and Mule, who come aboard after their own jobs.
 // Leave the recruit ashore until the captain pays for a berth. Old saves
 // without the marker retain the volunteers they already had.
 export const berthCost = 100
@@ -173,26 +173,49 @@ export function resolveBerth(g: Campaign, answer: string) {
   g.log.unshift('Day ' + g.day + '  /  ' + entry)
   return true
 }
-export function atRisk(t: Tale, job: string, id: number) {
-  if (id === Brack) return false
-  if (job === 'tale-stand' || isRecruit(id)) return true
-  return volunteers.includes(id) && (t.watch?.mode === 'Coyote' || (t.watch?.mode === 'Captain' && t.mission >= 7))
+// Anybody but the Captain can die, once there's a crew. What the story does without them is in without.ts.
+export const atRisk = (t: Tale, id: number) => id !== Brack && !t.founding
+// The dead, and anybody captured.
+export function gone(t: Tale) {
+  const held = t.watch?.prisoner ?? -1
+  return new Set(held >= 0 ? [...t.lost, held] : t.lost)
+}
+// Who can't be at the table: them, and Grist while the Synths have got it.
+export function absent(t: Tale): ReadonlySet<number> {
+  const all = gone(t)
+  if (t.pact === 'lent' && t.mission < 9) all.add(Grist)
+  return all
+}
+// Half way through a mission there's no port to hire anybody in, so if there's hardly a squad left Juno puts out a call.
+const enough = 4
+function answered(g: Campaign) {
+  const t = g.tale!, free = profiles.map((_, i) => i).filter((i) => isRecruit(i) && !t.hands?.includes(i))
+  while (boarders(t).length < enough && free.length) {
+    const [id] = free.splice((g.day * 7 + t.mission * 11 + t.lost.length * 5) % free.length, 1), m = g.roster.members[id]
+    t.hands = [...(t.hands ?? []), id]
+    m.hired = true
+    m.xp = greenXp(g)
+    m.rank = Math.min(3, eligible(m))
+    g.log.unshift('Day ' + g.day + '  /  ' + profiles[id].name + ' heard Juno’s call, and came.')
+  }
 }
 // Who didn't come home. Lose, and nobody goes back for anybody you hired. The others only die on a deck you lost
 // if you watched it happen, and the last room is another try at the same day.
 export function casualties(g: Campaign, job: string, deck: Tactical, won: boolean) {
   const t = g.tale!, previous = t.lost.length, died: number[] = []
+  const held = won && (job === 'tale-stand' || ended(deck) === 'won')
   for (const u of dead(deck)) {
-    if (!atRisk(t, job, u.id) || isOut(deck, u.id) || u.id === t.watch?.prisoner || !boarders(t).includes(u.id)) continue
-    if (!won && !isRecruit(u.id) && (job === 'tale-stand' || !u.dead)) continue
+    if (!atRisk(t, u.id) || isOut(deck, u.id) || u.id === t.watch?.prisoner || !boarders(t).includes(u.id)) continue
+    if (!held && !isRecruit(u.id) && (job === 'tale-stand' || !u.dead)) continue
     t.lost.push(u.id)
     died.push(u.id)
-    if (volunteers.includes(u.id) || isRecruit(u.id)) g.roster.members[u.id].hired = false
+    if (job !== 'tale-stand' || isRecruit(u.id)) g.roster.members[u.id].hired = false
     const name = profiles[u.id].name
     ink(g, 'list', 'In memory of ' + name, 'Day ' + g.day + ' · ' + name + ' fell on ' + jobById(job).title + '.')
     g.log.unshift('Day ' + g.day + '  /  ' + name + ' was killed in action.')
   }
   if (t.lost.length === previous) return died
+  if (t.step !== 'home') answered(g)
   const available = boarders(t)
   const lineup = [...new Set([...g.roster.slots, t.fourth, ...(t.more ?? []), ...available])].filter(i => available.includes(i))
   g.roster.slots = lineup.slice(0, 3)
@@ -290,7 +313,7 @@ export function validTale(t: Tale) {
     (t.names === undefined || (!!t.names && typeof t.names === 'object' && Object.entries(t.names).every(([i, n]) => !!t.hands?.includes(Number(i)) && nicks.includes(n)))) &&
     strings(t.done) && strings(t.heard) && count(t.runs) &&
     Array.isArray(t.lost) && new Set(t.lost).size === t.lost.length &&
-    t.lost.every(i => i !== Brack && signed(t).includes(i) && (t.heart === 'line' || atRisk(t, '', i))) &&
+    t.lost.every(i => i !== Brack && signed({ ...t, pact: '' }).includes(i)) &&
     Array.isArray(t.keepsakes) && t.keepsakes.every((i) => !!profiles[i]) &&
     (t.fourth === -1 || signed(t).includes(t.fourth)) &&
     (t.more === undefined || (Array.isArray(t.more) && t.more.length <= 2 && t.more.every((i) => signed(t).includes(i)))) &&
@@ -299,7 +322,7 @@ export function validTale(t: Tale) {
     validStop(t) && validReport(t.report) &&
     (t.news === undefined || (typeof t.news.job === 'string' && typeof t.news.won === 'boolean' &&
       [t.news.pay, t.news.wages, t.news.prisoners, t.news.hull].every(count) &&
-      Array.isArray(t.news.hurt) && t.news.hurt.every((i) => !!profiles[i])))
+      Array.isArray(t.news.hurt) && t.news.hurt.every((i) => !!profiles[i]) && (t.news.came ?? []).every((i) => isRecruit(i))))
 }
 
 // The council before the story mission. Two of them have an idea, and somebody minds each one.
@@ -328,6 +351,9 @@ export const plans: Record<string, Plan> = {
   },
   ...councils,
 }
+
+// What's on the table. Nobody puts a plan for somebody who isn't there, but the Captain's always got one.
+export const onTheTable = (t: Tale) => chapters[t.mission].plans.filter((id) => !absent(t).has(plans[id].who))
 
 const base = { port: 0, story: 0, enemies: [] as Mission['enemies'] }
 export type Job = Mission & {
@@ -397,6 +423,8 @@ const side: Record<string, Job> = {
 export const ambush = 'tale-lane'
 const raiders: Mission = { ...base, id: ambush, title: 'Raiders on the lane', location: 'Somebody else’s lane', reward: 150, enemies: ['raider', 'raider'], briefing: '', report: '' }
 export const broke = 300
+// Whose job it is, or Juno, who writes them all down, if they aren't here to ask.
+export const asker = (t: Tale, j: Job) => absent(t).has(j.who) ? Juno : j.who
 export const jobById = (id: string): Mission => story[id] ?? side[id] ?? raiders
 export const sideJob = (id: string): Job | undefined => side[id]
 export function jobs(g: Campaign): Job[] {
@@ -405,7 +433,7 @@ export function jobs(g: Campaign): Job[] {
   const board = (t.mission > 1 ? boards[t.mission](t.choice) : ['tale-scrap', t.box === 'opened' ? 'tale-notice' : 'tale-toll', 'tale-ward']).filter((id) => !t.done.includes(id))
   // There's no salvage to be had inside the Harvester.
   if (g.credits < broke && t.mission < 11) board.push('tale-haul')
-  return board.map((id) => side[id]).filter((j) => !j.personal || j.who !== t.watch?.prisoner)
+  return board.map((id) => side[id]).filter((j) => !j.personal || !absent(t).has(j.who))
 }
 // Repeatable salvage follows the ship. Crane's courier only stays in range until departure.
 export function expiring(g: Campaign) {
@@ -458,7 +486,7 @@ export function party(g: Campaign, job = '') {
   const size = squadSize(job), usual = [...g.roster.slots, g.tale!.fourth].filter((i) => i >= 0)
   const want = size > 4 ? [...new Set([...usual, ...(g.tale!.more ?? [])])].slice(0, size) : usual
   // A big job takes whoever else is about.
-  if (size > 4) for (const i of boarders(g.tale!)) if (want.length < size && !want.includes(i) && fit(g, i)) want.push(i)
+  if (size > 4 || !g.tale!.founding) for (const i of boarders(g.tale!)) if (want.length < size && !want.includes(i) && fit(g, i)) want.push(i)
   // Whoever's job it is comes along, whatever state they're in.
   const own = owner(job)
   if (own >= 0 && own !== g.tale!.watch?.prisoner && !want.includes(own)) want[want.length - 1] = own
@@ -654,7 +682,7 @@ export function land(g: Campaign, id: string, going = party(g, id), way = 0): Ta
   const quiet = deckPlan(t)!, mode = g.tale!.watch?.mode
   if (quiet.beats) setWatch(t, quiet.beats, (quiet.later ?? []).slice(0, 3 + Number(going.length > 4) + (mode === 'Story' ? -1 : mode === 'Coyote' ? 1 : 0)), mode === 'Story' ? 6 : mode === 'Coyote' ? 9 : 8)
   for (const u of t.units) {
-    u.mortal = !u.hostile && atRisk(g.tale!, id, u.id)
+    u.mortal = !u.hostile && atRisk(g.tale!, u.id)
     const boon = !u.hostile && g.tale!.keepsakes.includes(u.id) && boons[u.id]
     if (!boon) continue
     u.hp = u.max += boon.health ?? 0
@@ -943,7 +971,10 @@ export function comeHome(g: Campaign, id: string, won: boolean, from: { battle?:
     if (id === 'tale-stand') Object.assign(t, { step: 'offer', heart: '' })
   }
   if (from.tactical) {
+    const before = t.hands?.length ?? 0
     for (const i of casualties(g, id, from.tactical, won)) if (!news.hurt.includes(i)) news.hurt.push(i)
+    const came = (t.hands ?? []).slice(before)
+    if (came.length) news.came = came
     christen(g, from.tactical)
   }
   g.log.unshift('Day ' + g.day + '  /  ' + m.title + (onStory ? ', ' + m.location : '') + '. ' + (won ? 'Done.' : 'Not done.'))

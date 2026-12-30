@@ -51,7 +51,7 @@ test('damage changes the mess and repaired plates stay on record under Hull', ()
   t.mission = 5
   t.watch!.patches = [{ mission: 1, hull: 51, job: 'tale-field' }]
   g.hull = 49
-  const mess = { tab: 'ship', part: 'decks', fold: 'look', sub: 'room-4' } as const
+  const mess = { open: 'look' } as const
   assert.match(view(g, mess), /src="mess-hit"/)
   g.hull = 100
   assert.match(view(g, mess), /src="mess-home"/)
@@ -70,7 +70,7 @@ test('a late arrival can finish in one sitting, without duplicate choices', () =
 })
 
 test('looking round respects the repair state, house rules and the empty place', () => {
-  const g = home(), t = g.tale!, look = () => view(g, { tab: 'ship', part: 'decks', fold: 'look', sub: 'room-4' })
+  const g = home(), t = g.tale!, look = () => view(g, { open: 'look' })
   assert.match(look(), /uniforms/)
   playDraughts(g, 'tea')
   t.watch!.prisoner = 1

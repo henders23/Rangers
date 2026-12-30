@@ -99,6 +99,7 @@ import './starmap.css'
 import './briefs.css'
 import './outline.css'
 import './hiring.css'
+import { without } from './without.ts'
 import { aidable, aidFor, isDown, left as turnsLeft, wounded } from './bleeding.ts'
 import { hire } from './hiring.ts'
 import { callThem } from './recruits.ts'
@@ -206,7 +207,7 @@ import { timingOf } from './cinematics.ts'
 import { nextFoundingScene, yardIntro, yardLaunch, launchSeconds, emberley, carried, quietNight, gristReturns, firstSignal, origins } from './yardIntro.ts'
 import { destination, itinerary } from './firstRoutes.ts'
 import { newFounding, foundingPage, launch as launchFounding, settleFounding, dockOrder } from './founding.ts'
-import { berthOffer, resolveBerth, casualties, company, expiring, jobs, ambush, assign, canGo, comeHome, decide as settleBox, decks, fight, jobById, land, mood, newTale, party, pickTeam, plans as councilPlans, read as readComic, sail, sideJob, signOn, swap, taleKey, unread } from './tale.ts'
+import { berthOffer, boarders, resolveBerth, casualties, company, expiring, jobs, ambush, assign, canGo, comeHome, decide as settleBox, decks, fight, jobById, land, mood, newTale, onTheTable, party, pickTeam, plans as councilPlans, read as readComic, sail, sideJob, signOn, swap, taleKey, unread } from './tale.ts'
 import { talkers } from './mess.ts'
 import { adrift, glide, sway } from './tactics.ts'
 import * as view from './view.ts'
@@ -344,14 +345,17 @@ function orderAboard(id: string) {
     place = ashore()
   }
   const base = (): Place => ({ ...ashore(), desk: t.step === 'table' ? 'desk' : '' })
+  // Somebody you went to see at their post is still there when you've finished talking.
+  const back = (): Place => (place.room === undefined ? ashore() : { ...ashore(), tab: 'ship', part: 'decks', room: place.room })
   if (cmd === 't-open') place = { ...base(), open: place.open === arg ? '' : (arg as Row) }
   if (cmd === 't-job') place.job = place.job === arg ? '' : arg
   if (cmd === 't-side') place = { ...ashore(), tab: 'map', item: jobPlace(t, arg), job: arg, focusTrack: true }
   if (cmd === 't-sub') place.sub = place.sub === arg ? '' : arg
   if (cmd === 't-fold') place.fold = place.fold === arg ? '' : arg
   if (cmd === 't-intel') place.intel = !place.intel
-  if (cmd === 't-part') place = { ...ashore(), tab: 'ship', part: arg as Part, was: place.tab !== 'ship' || (place.sub ?? '').startsWith('room-') ? (arg as Part) : place.part }
-  if (cmd === 't-room') place = { ...ashore(), tab: 'ship', part: 'decks', fold: 'look', sub: 'room-' + arg }
+  if (cmd === 't-part') place = { ...ashore(), tab: 'ship', part: arg as Part, was: place.tab !== 'ship' ? (arg as Part) : place.part }
+  if (cmd === 't-room') place = { ...ashore(), tab: 'ship', part: 'decks', room: i }
+  if (cmd === 't-ask') place.said = 0
   // Somebody's portrait. Whatever you were getting ready for is still there when you've done.
   if (cmd === 't-lock' || cmd === 't-mate') {
     const who = cmd === 't-mate' ? 100 + i : i
@@ -362,6 +366,7 @@ function orderAboard(id: string) {
   }
   if (cmd === 't-shut') {
     if (place.who !== undefined) place.who = undefined
+    else if (place.room !== undefined) place = place.talk ? back() : { ...ashore(), tab: 'ship', part: 'decks', was: 'decks' }
     else place = place.launch || (place.muster && sideJob(place.muster.job) && place.muster.job !== courier)
       ? { ...ashore(), tab: 'map', item: t.at, job: place.launch ?? place.muster!.job } : base()
   }
@@ -452,7 +457,7 @@ function orderAboard(id: string) {
     takeCall(t)
     place.call = false
   }
-  if (cmd === 't-plan' && !(rushed(t) && arg && councilPlans[arg]?.who) && t.step === 'table' && (!arg || Object.hasOwn(councilPlans, arg))) t.plan = arg
+  if (cmd === 't-plan' && !(rushed(t) && arg && councilPlans[arg]?.who) && t.step === 'table' && (!arg || onTheTable(t).includes(arg))) t.plan = arg
   if (cmd === 't-box') {
     settleBox(g, arg)
     audio.play('airlock', { gain: 0.4, rate: 0.5 })
@@ -475,12 +480,12 @@ function orderAboard(id: string) {
     else if (story && phase(g, story) === 'choice') screen = 'story-' + story.job
   }
   if (cmd === 't-again') t.heard = t.heard.filter((id) => id !== 'end')
-  if (cmd === 't-talk' && (arg === 'supper' || talkers.includes(i))) place = { ...ashore(), talk: arg }
+  if (cmd === 't-talk' && (arg === 'supper' || talkers.includes(i))) place = { ...ashore(), talk: arg, room: place.room }
   if (cmd === 't-say') place.said = i
   if (cmd === 't-heard') {
     if (!t.heard.includes(arg)) t.heard.push(arg)
     if (arg.includes('supper')) screen = reunion(g) ? 'reunion' : offWatch(g) ? 'bond' : screen
-    place = ashore()
+    place = back()
   }
   if (cmd === 't-pick' && place.muster) {
     selectedRanger = i
@@ -924,7 +929,10 @@ function playPrologueFrame(now: number, dt: number) {
 const openingScreen = () => comic ? comicBeat(comic.beats[chapter]) : ''
 // A comic told a beat at a time. `done` runs when it's been read or skipped.
 let comic: { beats: Beat[]; faces: (string | undefined)[][]; done: () => void; last: string } | undefined
-function playComic(beats: Beat[], done: () => void, last = 'Carry on') {
+function playComic(written: Beat[], done: () => void, last = 'Carry on') {
+  // The same page, if everybody in it's still alive.
+  const beats = g.tale ? without(written, new Set(g.tale.lost)) : written
+  if (!beats.length) return done()
   const cast = casting(beats, g.tale?.lost)
   reading = false
   comic = { beats, faces: cast, done, last }
@@ -1002,7 +1010,7 @@ function modal() {
         btn('', 'Close', 'secondary full')
       )
     case 'mode':
-      return title('Choose your watch','New campaign')+modes.map((label,i)=>btn('watchMode:'+i,'<span>'+label+'<small>'+['No captivity. Permanent losses only in the last stand.','Adaptive enemies. Defeat costs 50 CR. Optional hires risk death from mission 7.','Harder fights. Defeat costs 120 CR. Optional hires risk death immediately.'][i]+'</small></span>',i===1?'primary full told':'secondary full told')).join('')+btn('','Cancel','secondary full')
+      return title('Choose your watch','New campaign')+modes.map((label,i)=>btn('watchMode:'+i,'<span>'+label+'<small>'+['Nobody’s taken prisoner. Anybody but you can die.','Adaptive enemies. Defeat costs 50 CR. Anybody but you can die.','Harder fights. Defeat costs 120 CR. Anybody but you can die.'][i]+'</small></span>',i===1?'primary full told':'secondary full told')).join('')+btn('','Cancel','secondary full')
     case 'second': {
       const previous = savedTale()
       if (!previous || !finished(previous)) return btn('', 'Cancel')
@@ -1155,7 +1163,7 @@ function redraw() {
     }
     view.bridge()
     // Pressing something on a page keeps your place on it. A new page starts at the top.
-    const leaf = [place.desk, g.tale.step, !!g.tale.news, !!g.tale.report, place.tab, place.talk, place.said, place.call, place.who, place.part, place.launch, place.muster?.job, !!g.tale.trip].join()
+    const leaf = [place.desk, g.tale.step, !!g.tale.news, !!g.tale.report, place.tab, place.talk, place.said, place.call, place.who, place.part, place.room, place.launch, place.muster?.job, !!g.tale.trip].join()
     const top = leaf === lastLeaf ? ui.querySelector('.o-panel, .aboard:not(.one)')?.scrollTop ?? 0 : 0
     const turned = leaf !== lastLeaf
     lastLeaf = leaf
@@ -3790,6 +3798,16 @@ if (trial in early) {
       Object.assign(g.roster.members[15], { hired: false, returns: g.day + 2 })
       Object.assign(g.roster.members[6], { returns: g.day + 1, injury: 1, wounds: 1 })
     }
+  }
+  // &lost=1,3 has buried whoever's on the list.
+  for (const id of (wanted.get('lost') ?? '').split(',').filter(Boolean).map(Number)) if (boarders(g.tale!).includes(id) && id) {
+    g.tale!.lost.push(id)
+    Object.assign(g.roster.members[id], { hired: false })
+  }
+  if (g.tale!.lost.length) {
+    const here = boarders(g.tale!), team = [...new Set([...g.roster.slots, g.tale!.fourth, ...here])].filter((i) => here.includes(i))
+    g.roster.slots = team.slice(0, 3)
+    g.tale!.fourth = team[3] ?? -1
   }
   stage = ''
 }

@@ -8,7 +8,7 @@ import { figures } from './figures.ts'
 
 // Who's round the table in the mess, and what two of them are saying about whatever's just happened.
 // Nothing here is saved. It all comes from who's aboard, who's hurt and who isn't coming back.
-const Hask = 1, Teller = 2, Grist = 3, Sira = 4, AX4 = 5, Dutch = 6, Ossa = 7, Psalm = 8, Juno = 9, Moth = 10, Mule = 11, Yale = 12, Tally = 13, Vohn = 14
+const Hask = 1, Teller = 2, Grist = 3, AX4 = 5, Dutch = 6, Ossa = 7, Psalm = 8, Moth = 10, Mule = 11, Yale = 12, Tally = 13, Vohn = 14
 export const seats = 5, wall = 6
 const name = (id: number) => profiles[id].name
 
@@ -75,10 +75,10 @@ function talk(g: Campaign, gone: number[], hurt: number[], fresh: number[], seat
       [[Moth, `Nobody’s sat in ${d}’s chair.`], [Hask, 'Nobody is going to.']],
       [[Moth, `Nobody’s sat in ${d}’s chair.`], [Dutch, 'Give it a day or two.']],
       [[Dutch, `I keep laying a place for ${d}.`], [Teller, 'So do I.']],
-      [[Sira, `I dealt ${d} in. Force of habit.`], [Juno, 'Play it for them.']],
-      [[Yale, `Who writes to ${d}’s family?`], [Juno, 'I do. I’ve started it four times.']],
+      [[Dutch, `I dealt ${d} in. Force of habit.`], [Hask, 'Play it for them.']],
+      [[Yale, `Who writes to ${d}’s family?`], [Teller, 'I do. I’ve started it four times.']],
       [[Psalm, `I’ll say a few words for ${d}.`], [Grist, 'Please use the short ones.']],
-      [[Tally, `I’ve taken ${d} off the wages.`], [Juno, 'Put it back till Friday.']],
+      [[Tally, `I’ve taken ${d} off the wages.`], [Teller, 'Put it back till Friday.']],
       [[Vohn, `In my fleet we burned the chair.`], [Hask, 'Here we keep it.']],
     ])
     return said ?? (seated.length ? [[seated[0], `${who}. ${gone.length > 1 ? 'Those are their chairs' : 'That’s their chair'}.`]] : [])
@@ -95,34 +95,33 @@ function talk(g: Campaign, gone: number[], hurt: number[], fresh: number[], seat
     const said = pick([
       [[f, 'Which chair’s mine?'], [Moth, 'Pick one. They all wobble.']],
       [[Dutch, `You’ll be ${n}. Don’t lean on that.`], [f, 'What is it?']],
-      [[Sira, `Do you play cards, ${n}?`], [f, 'Not with you. I was warned.']],
+      [[Dutch, `Do you play cards, ${n}?`], [f, 'Not with you. I was warned.']],
       [[Grist, `I have made up a bunk for you, ${n}.`], [f, 'There’s a name scratched on it.']],
       [[Teller, `Any allergies, ${n}?`], [f, 'Bullets.']],
       [[Hask, `You are ${n}. I am Hask. That is my mug.`], [f, 'Understood.']],
       [[AX4, `State your business, ${n}.`], [f, 'Supper.']],
-      [[f, 'Is the food always like this?'], [Juno, 'No. It’s Sunday.']],
+      [[f, 'Is the food always like this?'], [Teller, 'No. It’s Sunday.']],
     ])
     return said ?? [[f, 'Which chair’s mine?']]
   }
   return pick([
-    [[Sira, 'AX-4, have you been letting me win?'], [AX4, 'Since Tuesday.']],
+    [[Dutch, 'AX-4, have you been letting me win?'], [AX4, 'Since Tuesday.']],
     [[Hask, 'Somebody has been at my mug.'], [Moth, 'It was me or the plant.']],
     [[Dutch, 'Pass us that spring. Slowly.'], [Moth, 'Is it live?']],
     [[AX4, 'I have changed the lock on the biscuits.'], [Dutch, 'I know, love. I’m eating one.']],
-    [[Juno, 'There’s a man out there reading a bedtime story.'], [Sira, 'Turn it up.']],
     [[Teller, 'Who’s been sleeping in my sickbay?'], [Grist, 'I was keeping a bed warm.']],
     [[Moth, 'What’s in the stew?'], [Teller, 'I’ve decided not to ask.']],
-    [[Hask, 'It is quiet.'], [Juno, 'Don’t.']],
+    [[Hask, 'It is quiet.'], [Teller, 'Don’t.']],
     [[Grist, 'There are the right number of cups tonight.'], [Teller, 'I noticed that too.']],
     [[Yale, 'Permission to sit, Captain?'], [Dutch, 'He’s not listening. Sit down.']],
     [[Tally, 'Somebody has eaten eleven days of sugar.'], [Moth, 'Define somebody.']],
     [[Vohn, 'On my flagship this was a cupboard.'], [Hask, 'On this ship it is also a cupboard.']],
     [[Yale, 'Who made this? It’s nice.'], [Teller, 'It’s antiseptic. Put it down.']],
-    [[Sira, 'Vohn. Pick a card.'], [Vohn, 'I have lost ships that way.']],
-    [[Sira, 'Teller, does this look infected?'], [Teller, 'That’s jam.']],
+    [[Moth, 'Vohn. Pick a card.'], [Vohn, 'I have lost ships that way.']],
+    [[Moth, 'Teller, does this look infected?'], [Teller, 'That’s jam.']],
     [[Teller, 'Tally, how much gauze have we got?'], [Tally, 'Four hundred and six feet. You’re sitting on some.']],
-    [[AX4, 'I have counted the exits.'], [Juno, 'There’s one.']],
-    [[Yale, 'Is that chair safe?'], [Sira, 'It’s safer than the bench.']],
+    [[AX4, 'I have counted the exits.'], [Moth, 'There’s one.']],
+    [[Yale, 'Is that chair safe?'], [Dutch, 'It’s safer than the bench.']],
     [[Ossa, 'This knife is for bread?'], [Dutch, 'It is now.']],
     [[Psalm, 'Shall I say grace?'], [Dutch, 'Say it quick. It’s getting away.']],
     [[Mule, 'THIS UNIT HAS WASHED THE TABLE.'], [Grist, 'The plates were on it.']],
