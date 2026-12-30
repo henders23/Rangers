@@ -1,6 +1,6 @@
 import { fieldHeight, fieldWidth } from './battlefield.ts'
 import { deckPlan, type StoryPlan } from './operations.ts'
-import { away, sentBack } from './bleeding.ts'
+import { away, sentBack, wounded } from './bleeding.ts'
 import { crack, type Weak } from './rupture.ts'
 import { deploy, distance, expand, living, result, type Tactical, type Unit } from './tactics.ts'
 
@@ -79,6 +79,11 @@ export const liftHere = (t: Tactical) => !!t.slip?.here
 export const holder = (t: Tactical) => t.slip && living(t, false).find((u) => u.pos === t.slip!.lever)
 // Who'd have to jump for it if the turn ended now.
 export const jumping = (t: Tactical) => (t.slip?.aboard.length && !holder(t) ? living(t, false) : [])
+// What that costs, said plainly before anybody does it.
+export function stranded(t: Tactical) {
+  const left = jumping(t), dead = t.bleeds ? left.filter((u) => u.mortal).length : 0
+  return dead ? dead + ' will die' : left.length + (left.length > 1 ? ' have to jump' : ' has to jump')
+}
 // The end of the turn. It stays for whoever's on the lever, and it doesn't stay for anybody else.
 export function pull(t: Tactical) {
   const s = t.slip
@@ -108,7 +113,8 @@ export function shutLift(t: Tactical) {
 }
 export function liftText(t: Tactical) {
   if (!t.slip) return ''
-  const on = t.slip.aboard.length, who = holder(t)
+  const on = t.slip.aboard.length, who = holder(t), down = wounded(t)[0]
+  if (down && liftHere(t)) return 'Lift’s here · ' + down.name + ' is down, carry them in'
   if (!liftHere(t)) return who ? 'Lift’s coming · here next turn' : 'No lift · somebody has to hold the lever'
   return (who ? 'Lift’s here · 1 AP to get in' : 'Lift goes when you end the turn') + (on ? ' · ' + on + ' aboard' : '')
 }

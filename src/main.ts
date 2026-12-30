@@ -31,7 +31,7 @@ import { arrive, answer, rescue as evacuate, escort, outfit, release } from './c
 import { shipbook, exportBook, fieldOrders, extraOrders } from './shipbook.ts'
 import './shipbook.css'
 import { voices } from './finale.ts'
-import { goesOn, jumping, onward } from './onward.ts'
+import { goesOn, jumping, onward, stranded } from './onward.ts'
 import { passage, tracker, stages, dangers } from './outline.ts'
 import { crowds } from './berth.ts'
 import { amongst, onFoot } from './market.ts'
@@ -2278,7 +2278,7 @@ function renderTactics(t: Tactical) {
   const secure = canSecure(t) || (canFinish(t) && (mission.id !== 'tale-hull' || carrying))
   const bar = !lean ? '' : `<div class="crewbar${aimMode ? ' targeting' : ''}">${heads ? `<div class="heads">${heads}</div>` : ''}<div class="mates">${mates}</div>
     <div class="deeds">${aid && !aimMode ? offer : aimMode ? '' : surrendered}${tools}${secure && !living(t, true).length ? `<div class="wrapUp">${finishing}</div>` : ''}${aimMode ? '' : `<div class="moves">${orders()}</div>`}</div>
-    <div class="done">${steps.length && stepsOf === t && !aimMode ? btn('back', icon(Undo2) + 'Take back', '', false, 'Undo that move. Nobody’s seen it · Z') : ''}${btn('end', jumping(t).length ? (t.slip!.sure === t.round ? 'Sure?<small>' + jumping(t).length + (jumping(t).length > 1 ? ' have to jump' : ' has to jump') : 'Lift goes<small>' + jumping(t).length + ' left behind') + '</small>' : 'End turn' + (left ? '<small>' + left + (left > 1 ? ' actions' : ' action') + ' left</small>' : ''), left ? 'secondary' : 'primary')}</div></div>`
+    <div class="done">${steps.length && stepsOf === t && !aimMode ? btn('back', icon(Undo2) + 'Take back', '', false, 'Undo that move. Nobody’s seen it · Z') : ''}${btn('end', jumping(t).length ? (t.slip!.sure === t.round ? 'Sure?<small>' + stranded(t) : 'Lift goes<small>' + jumping(t).length + ' left behind') + '</small>' : 'End turn' + (left ? '<small>' + left + (left > 1 ? ' actions' : ' action') + ' left</small>' : ''), left ? 'secondary' : 'primary')}</div></div>`
   if (strip) return bar
   const panel = lean ? '' : `<div class="orders${aimMode ? ' targeting' : ''}"><div class="facts"><small>${t.raid ? deckPlan(t)!.name : battle && !t.defending ? battle.enemies[battle.index].name + ' bridge' : t.look ? mission.location : t.field ? plans[t.field.site].name : 'Squad'} / ${missionGoal}</small>
     <p class="captureHint">${help.startsWith('Click') ? '' : lesson}${help}</p>

@@ -1938,7 +1938,7 @@ export function endTurn(t: Tactical, random = Math.random) {
   if (result(t)) return
   const events: string[] = [], jumped = pull(t)
   if (jumped) {
-    t.log = 'The lift’s gone. ' + jumped + ' jumped for it.'
+    t.log = 'The lift went without ' + jumped + '.'
     if (result(t)) return
   }
   if (t.bleeds) events.push(...bleedOut(t))
