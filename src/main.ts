@@ -48,6 +48,7 @@ import { fuseBox, quiet } from './lights.ts'
 import { ambush as surprise, canKnock, knock, watched } from './sneak.ts'
 import { mountBridge } from './duel/bridge.ts'
 import { onClock, pace } from './duel/combat.ts'
+import { canBurn, engines as runEngines, hidden, lift, lit as flashing, near as overhead } from './star.ts'
 import { goal as battleGoal, canCover, cover as coverThem, ending, status } from './aims.ts'
 import { clearTest, fightOver, saveReport, setTest, testSummary, watchFrame } from './testMode.ts'
 import { installBattery, gunOrder, projectBattery, priority, impactTime, stations as stationNames } from './battle.ts'
@@ -225,7 +226,7 @@ import { adrift, glide, sway } from './tactics.ts'
 import * as view from './view.ts'
 import * as audio from './audio.ts'
 import { alone, comicBed, deckBed, shipDanger, squadDanger, type BedName } from './soundscape.ts'
-import { boards, chapters as acts, comics, friends as wingmates, last as newest } from './missions.ts'
+import { boards, chapters as acts, comics, friends as wingmates, storyFights, last as newest } from './missions.ts'
 import { casting, drawnFace, framing, portrait as likeness, captionPage, speechPage, illustratedPage, talkPage, mothAboard, wordsOf, type Beat, type Who } from './pages.ts'
 import { paintPrologueCanvas, prologueArt, prologueAudioCues, samplePrologue, type PrologueArtId, type PrologueSample } from './prologue.ts'
 import { sequence, tileX, tileZ, trail } from './playback.ts'
@@ -242,7 +243,7 @@ const prefs = preferences()
 const keyName = (k: Action) => keyLabel(prefs.keys[k])
 let binding: Action | undefined
 const early: Record<string, number> = { yard: 0, dock: 8 }
-const trial = [...Object.keys(early), ...Object.keys(wingmates), ...Object.keys(decks)].find((id) => id === new URLSearchParams(location.search).get('fight')) ?? ''
+const trial = [...Object.keys(early), ...Object.keys(wingmates), ...Object.keys(storyFights), ...Object.keys(decks)].find((id) => id === new URLSearchParams(location.search).get('fight')) ?? ''
 const wanted = new URLSearchParams(location.search)
 // ?after=2 to ?after=12 go to the mess after that mission.
 const gap = Number(wanted.get('after')), after = gap >= 2 && gap <= newest ? gap : 0
@@ -1341,7 +1342,15 @@ function aimStrip(b: Battle) {
     btn('b-cover', a.cover ? 'Covering · ' + seconds(a.cover) : a.wait ? 'Cover in ' + seconds(a.wait) : 'Cover', b.enemies.some((e) => e.big && e.to === 'w') && canCover(b) ? 'alert' : '', !canCover(b), 'Get in front of them. Everything meant for them hits you'))
 }
 // The new campaign's strip: who's out there, and the one thing you have to do in time.
+function starOrders(b: Battle, s: NonNullable<Battle['star']>) {
+  const dark = hidden(s), threat = b.enemies[0], coming = threat.big && armed(threat)
+  return `<span class="hold aim" style="--part:${Math.round(100 * Math.min(1, s.gone))}%">${dark ? 'Round the star' : 'To the star'}</span>` +
+    '<small></small>' +
+    (coming || b.dodging ? btn('evade', b.dodging ? 'Dodging' : (canDodge(b) ? 'Dodge' : 'Can’t dodge') + ' · ' + seconds(impactTime(threat)), canDodge(b) ? 'alert heavy' : '', !canDodge(b), 'Get out of the way of a heavy salvo') : '') +
+    (dark ? '' : extraOrders(b, special))
+}
 function crewOrders(b: Battle) {
+  if (b.star) return starOrders(b, b.star)
   if (b.firstFlight) return aimStrip(b)
   const threat = b.enemies[locking(b)], coming = threat?.to === 'p'
   const next = waiting(b).map((i) => b.enemies[i].name)
@@ -1496,6 +1505,11 @@ function renderBattle(b: Battle) {
         ? missionContext() + '<h1>Running on one railgun</h1><p>Click the raider’s <strong>Reactor</strong>, then <strong>Fire</strong>. A hit opens the lane. Reach the station or destroy the raider to win.</p>' +
           '<p><strong>Lock fire</strong> repeats each time the bar fills. Click the lock again to release it. Select our <strong>Weapons</strong> to charge faster.</p>' +
           '<p>Use <strong>Pause</strong> to plan. You can aim while paused. We have no shields, so hits go straight to the hull.</p>'
+        : b.star
+        ? missionContext() + '<h1>Sira says</h1><p>“It’s black on black. You can only hit it when the star flashes. It can’t see us then, either.”</p>' +
+          '<p>“Hit its <strong>Weapons</strong> and it stops shooting. Hit its <strong>Reactor</strong> and we get away faster. It mends both.”</p>' +
+          '<p>“<strong>Lock fire</strong> waits for the light by itself.”</p>' +
+          '<p>“Once we’re dark, <strong>' + keyName('evade') + '</strong> starts and stops the engines. Run them in the flash. It can’t hear a thing over the star.”</p>'
         : g.tale && !tutor
         ? missionContext() + (b.wing.length ? '<h1>On our side</h1>' + b.wing.map((a) => '<p><strong>' + escapeText(a.name) + '</strong> ' + escapeText(a.why) + '</p>').join('') : '') + '<h1>Brack says</h1><p>“Flak for shields. Railgun for hull. Missiles don’t care about shields. Ion shuts things off.”</p>' +
           '<p>“Pick a red part of her ship, then <strong>Fire</strong>, or <strong>Lock fire</strong> to keep at it.”</p>' +
@@ -1556,7 +1570,13 @@ function onAir() {
   const watch = battle?.watchPlan
   if (watch && watch.target >= 0 && !watch.blocked && watch.mission <= 2)
     interrupt(airwaves, ['intercept', 0, 'Hit the orange button. It swings all four guns round. We need a hit before the clock runs out.'])
-  if (watch?.rival && battle!.elapsed > 3 && !airwaves.said.has('adjuster')) {
+  if (battle?.star?.state === 'found') interrupt(airwaves, ['found', caretaker, 'There you are.'])
+  if (battle?.star?.kettle === 'whistling' && !airwaves.said.has('kettle')) {
+    airwaves.until = 0
+    interrupt(airwaves, ['kettle', 4, 'Captain. The kettle.'])
+    interrupt(airwaves, ['kettle2', 0, 'Who puts a kettle on?'])
+  }
+  if (watch?.rival && !battle!.star && battle!.elapsed > 3 && !airwaves.said.has('adjuster')) {
     const target = parts[watch.armour]
     const line =
       watch.mission < 5
@@ -1633,7 +1653,7 @@ function onAir() {
   if (airwaves.line) audio.play('radio', { gain: 0.5 })
   showRadio()
 }
-const tooSlow = 'Too late'
+const tooSlow = 'Too late', caretaker = 'The caretaker'
 function showRadio() {
   ui.querySelector('.radio:not(.coaching)')?.remove()
   if (battle?.deploying) return
@@ -1642,6 +1662,41 @@ function showRadio() {
   const [, who, text] = line
   const face = typeof who === 'number' ? portrait(who) : drawnFace(who) ? `<span data-crew="${drawnFace(who)}" class="portrait drawn" style="background-image:url(${art(drawnFace(who)!)})"></span>` : '<span class="set">' + icon(Radio) + '</span>'
   fight.insertAdjacentHTML('beforeend', `<aside class="radio" role="status">${face}<div><small class="gold">${typeof who === 'number' ? profiles[who].name : who}</small><p>${who === tooSlow ? text : '“' + text.replace(/[“”]/g, '') + '”'}</p></div></aside>`)
+}
+// What you hear beside the star. It ticks, and it ticks faster when the beam's nearly round.
+let hushed: Battle | undefined, ticked = 0, droned = 0, pinged = 0
+function hearStar(b: Battle, was: NonNullable<Battle['star']>) {
+  const s = b.star!, now = performance.now(), dark = hidden(s)
+  if (flashing(s) && !flashing(was)) audio.play('flare', { gain: s.state === 'away' ? 1 : 0.6, rate: s.state === 'away' ? 0.75 : 1, vary: 0 })
+  if (s.state === 'dark' && was.state === 'hunted') {
+    showMoment({ kind: 'last', who: 4, title: 'Everything off', say: 'No lights. No guns. And nobody touches the kettle.', cue: 0 })
+    audio.play('shield', { gain: 0.6, rate: 0.35, vary: 0 })
+    // The band stops as well.
+    audio.quiet(600, 0.05)
+    hushed = b
+    airwaves.until = 0
+  }
+  if (s.state === 'found' && was.state !== 'found') {
+    airwaves.until = 0
+    audio.play('boom', { gain: 0.8, vary: 0 })
+    audio.play('alert', { gain: 0.55 })
+  }
+  if (s.state === 'away' && was.state !== 'away') airwaves.until = 0
+  if (b.paused || outcome(b)) return
+  if (!flashing(s) && now > ticked) {
+    ticked = now + 130 + 95 * s.next
+    audio.play('tick', { gain: dark ? 0.5 : 0.3, vary: 0 })
+  }
+  if (now > droned && (s.burn || s.kettle === 'whistling')) {
+    droned = now + 800
+    if (s.burn) audio.play('hull-ignition', { gain: 0.3, rate: 0.4 })
+    if (s.kettle === 'whistling') audio.play('kettle', { gain: 0.7, vary: 0.01 })
+  }
+  // It's got a voice of its own, and it gets louder.
+  if (dark && s.state !== 'away' && now > pinged) {
+    pinged = now + 3400
+    audio.play('ping', { gain: 0.15 + 0.7 * overhead(s), rate: s.state === 'found' ? 1.5 : 1, vary: 0 })
+  }
 }
 // The last few things that happened on this deck. Hover the ticker to read them.
 const history: string[] = []
@@ -1670,14 +1725,19 @@ function showMoment(m: Moment) {
   audio.play('boom', { gain: 0.7, vary: 0 })
   const face = `<span class="mug"><img src="${art(likeness(m.who) ?? 'who' + m.who)}" style="${framing(m.who)}" alt=""></span>`
   document.body.insertAdjacentHTML('beforeend', `<aside class="moment ${m.kind}" role="status">${face}<div><strong>${m.title}</strong><p>“${m.say}”</p></div></aside>`)
-  const stop = new AbortController()
-  const go = () => {
+  const stop = new AbortController(), began = performance.now()
+  const go = (e?: Event) => {
+    // In a ship fight you were busy pressing something else when this came up.
+    if (e && battle && !tactical) {
+      e.stopImmediatePropagation()
+      if (performance.now() < began + 500) return
+    }
     stop.abort()
     clearTimeout(timer)
     if (film) film.shown = Math.min(film.shown, performance.now())
     hideMoment()
   }
-  const timer = window.setTimeout(go, pause)
+  const timer = window.setTimeout(() => go(), pause)
   for (const kind of ['pointerdown', 'keydown']) addEventListener(kind, go, { capture: true, signal: stop.signal })
 }
 const hideMoment = () => document.querySelectorAll('.moment').forEach((el) => el.remove())
@@ -2864,6 +2924,15 @@ function command(id: string) {
     }
     if (cmd === 'swing') battle.watch = i
     if (cmd === 'b-cover') coverThem(battle)
+    if (cmd === 'engines' && canBurn(battle)) {
+      runEngines(battle)
+      audio.play(battle.star!.burn ? 'hull-ignition' : 'door', { gain: battle.star!.burn ? 0.4 : 0.25, rate: 0.5 })
+      battle.paused = false
+    }
+    if (cmd === 'kettle') {
+      lift(battle)
+      audio.play('click', { gain: 0.5 })
+    }
     // Your hands are on Kestrel 9's guns. Reaching for them brings you back to her.
     if (['room', 'fireGun', 'lockGun', 'hitRoom'].includes(cmd) && battle.watch !== kestrel) {
       battle.watch = kestrel
@@ -3612,7 +3681,7 @@ addEventListener('keydown', (e) => {
       const gun=[prefs.keys.first,prefs.keys.second,prefs.keys.third,prefs.keys.fourth].indexOf(e.code)
       if(gun>=0)return command((e.shiftKey?'lockGun:':'fireGun:')+gun)
       if (e.code === prefs.keys.torpedo) command('torpedo')
-      if (e.code === prefs.keys.evade) command('evade')
+      if (e.code === prefs.keys.evade) command(battle.star && canBurn(battle) && !canDodge(battle) ? 'engines' : 'evade')
       if (e.code === prefs.keys.call) {
         const b = battle
         if (b.call.id >= 0 && b.call.left && !callReady(b)) feedback(!b.elapsed ? 'Engage first. Then they can give the order.' : b.boarding || b.intrusion !== 'clear' ? 'Not while there’s a boarding on.' : b.paused ? 'Resume first.' : 'Nothing to use it on yet.')
@@ -3698,9 +3767,13 @@ function hearAll() {
   audio.ambience(surroundings(), prefs.light)
   if (stage === 'prologue') return audio.tension(0.72)
   if (stage) return audio.tension(0.5)
+  if (hushed && (hushed !== battle || outcome(hushed))) {
+    hushed = undefined
+    audio.quiet(0, 1)
+  }
   if (film) return audio.tension(squadDanger(film.t), alone(film.t))
   if (tactical) return audio.tension(squadDanger(tactical), alone(tactical))
-  audio.tension(battle && sizing !== battle ? shipDanger(battle) : 0.5)
+  audio.tension(!battle || sizing === battle ? 0.5 : hidden(battle.star) ? 0.55 + 0.45 * battle.star!.noise : shipDanger(battle))
 }
 // What test mode writes down about where you are.
 function whereNow() {
@@ -3847,11 +3920,13 @@ function frame(now: number) {
     const b = battle
     const wasPaused = b.paused
     if (tutor) keepAlive(b)
+    const star = b.star && { ...b.star }
     const shields = b.shield, lock = locking(b),
       broken = b.deck.damage.filter((d) => d.kind).length
-    if (!consoleView.busy && !squadron && !withdrawing && !outcome(b))
+    if (!consoleView.busy && !squadron && !withdrawing && !outcome(b) && !(star && document.querySelector('.moment')))
       step(b, consoleView.combatDelta(Math.min(0.35, (now - last) / 1000)) * pace, tutor ? evenOdds : Math.random)
     projectBattery(b)
+    if (star) hearStar(b, star)
     if (!shields && b.shield) audio.play('shield', { gain: 0.42 })
     if (locking(b) >= 0 && locking(b) !== lock && b.enemies[locking(b)].to === 'p') audio.play('alert', { gain: 0.55 })
     if (b.deck.damage.filter((d) => d.kind).length < broken) audio.play('repair', { gain: 0.35 })

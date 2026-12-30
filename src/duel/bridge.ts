@@ -16,6 +16,8 @@ import { rigs } from '../watch.ts'
 import { block, railPower, railSeconds, mendingOurs, outcome, type Battle } from '../battle.ts'
 import { afloat, kestrel } from '../wing.ts'
 import { backdrop } from './backdrop.ts'
+import { starStage, underStar } from './starlight.ts'
+import { hidden, lit } from '../star.ts'
 import { damageLayer } from './damage.ts'
 import { explosions } from './explosions.ts'
 import { profile } from './models.ts'
@@ -70,7 +72,9 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
   const button = (id: string) => el(id) as HTMLButtonElement
   const game = el('battle')
   const overlays = el('overlay')
-  const page = backdrop(el('hulls') as HTMLCanvasElement)
+  // Beside the pulsar the whole page is drawn another way.
+  const stage = b?.star && starStage(el('hulls') as HTMLCanvasElement, b.star)
+  const page = stage ?? backdrop(el('hulls') as HTMLCanvasElement)
   const still = control?.still || matchMedia('(prefers-reduced-motion: reduce)').matches
   const cinematic = !still && (control?.cinematic ?? true)
   const clock = impactClock()
@@ -109,6 +113,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
   }
   function compose() {
     const lost = game.classList.contains('ending') ? Number(game.dataset.lost) : -1
+    stage?.aim(b!.enemies[0].timer, b!.hp)
     const dim = still ? 0 : Math.min(5, Math.floor(finishTime / splitAt * 6)) * 0.08
     page.draw([duel.us.shields, duel.them.shields], shifts, angles, still ? 0 : duel.time, scars, lost, game.classList.contains('shattered'), dim, entry)
   }
@@ -387,8 +392,8 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
     const heavy = !!next?.heavy
     const plan = own?.enemies[current]?.plan ?? d.plan
     const badge = el('doctrine')
-    badge.hidden = !plan
-    if (plan) {
+    badge.hidden = !plan || !!stage
+    if (plan && !stage) {
       const state = readout(plan, d.them.hull/d.them.max, online(d.them,'Bridge'), online(d.them,'Reactor'), heavy)
       set(badge, '<b>' + plan.role + '</b><span>' + state + '</span>')
       badge.dataset.tip = hint(plan.role, counters[plan.role])
@@ -418,6 +423,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
     )
     set(el('lock'), grit ? ours() : icon('aim') + 'Target <strong>Enemy ' + d.target + '</strong>')
     set(el('message'), shown)
+    if (b?.star) paintDark(b.star)
     if (control && b) {
       sound = control.sound()
       if (!root.querySelector('#orders button:active')) {
@@ -498,7 +504,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
         'Select Weapons to charge faster. The long bar shows charge.',
       )
       manual.disabled = !live || !loaded
-      manual.dataset.tip = hint('Fire · ' + (i + 1), w.tip + '<br>Single shot at enemy ' + d.target.toLowerCase() + '.')
+      manual.dataset.tip = hint('Fire · ' + (i + 1), (stage ? 'Only hits while the star’s flashing.' : w.tip) + '<br>Single shot at enemy ' + d.target.toLowerCase() + '.')
       auto.disabled = empty || !loaded || !!d.result
       auto.setAttribute('aria-pressed', String(!!lock))
       const host = own?.battery?.hosts[i]
@@ -527,6 +533,47 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
       set(el('message'), '')
     }
   }
+  // Everything's off, so there's one thing to press and one thing to watch.
+  const dark = stage && control ? document.createElement('div') : undefined
+  if (dark) {
+    dark.id = 'quiet'
+    dark.innerHTML = '<button data-act="engines"></button><div><b>Noise</b><i><u></u></i><span></span></div>'
+    const kettle = document.createElement('button')
+    kettle.id = 'kettle'
+    kettle.dataset.act = 'kettle'
+    kettle.textContent = 'Kettle!'
+    const beat = document.createElement('strong')
+    beat.id = 'beat'
+    game.append(dark, kettle, beat)
+    for (const node of [dark, kettle]) node.onclick = (e) => {
+      const id = (e.target as Element).closest<HTMLElement>('[data-act]')?.dataset.act
+      if (id && !closing) control!.command(id)
+    }
+  }
+  function paintDark(s: NonNullable<Battle['star']>) {
+    const off = hidden(s) && !game.classList.contains('ending')
+    game.classList.add('beside')
+    game.classList.toggle('dark', off)
+    root.host.closest('.encounter')?.classList.toggle('hiding', off)
+    game.classList.toggle('lit', lit(s))
+    if (!dark) return
+    // The only clock that matters, next to the thing that's keeping it.
+    const beat = el('beat'), [x, y] = underStar(s)
+    beat.classList.toggle('now', lit(s))
+    beat.style.left = x + 'px'
+    beat.style.top = y + 'px'
+    set(beat, s.state === 'away' || s.state === 'gone' ? '' : lit(s) ? off ? 'Make a noise!' : 'Fire!' : 'Flash in ' + Math.max(1, Math.ceil(onClock(s.next))) + 's')
+    el('kettle').hidden = !off || s.kettle !== 'whistling'
+    if (!off) return
+    const node = dark.querySelector('button')!, found = s.state === 'found', over = s.state === 'away' || s.state === 'gone'
+    set(node, over ? 'Engines running' : s.burn ? 'Stop engines' : 'Run engines')
+    node.disabled = over
+    node.setAttribute('aria-pressed', String(s.burn || over))
+    node.classList.toggle('now', !s.burn && !over && (lit(s) || found))
+    dark.classList.toggle('loud', s.noise > 0.6)
+    dark.querySelector<HTMLElement>('u')!.style.transform = 'scaleX(' + s.noise + ')'
+    set(dark.querySelector('span')!, s.state === 'gone' ? 'It’s gone' : over ? 'Here it comes' : found ? 'It’s found us' : lit(s) ? 'It can’t hear anything' : s.noise > 0.6 ? 'It’s turning round' : s.noise > 0.25 ? 'It’s listening' : 'It can’t hear us')
+  }
   function click() {
     if (!sound || control) return
     mixer.unlock(mixer.shipEffects)
@@ -546,7 +593,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
   function enter() {
     if (!cinematic || seen.has(current) || watching !== kestrel || !duel.paused || duel.started) return
     seen.add(current)
-    if (installation(b?.enemies[current]?.look ?? look)) return
+    if (stage || installation(b?.enemies[current]?.look ?? look)) return
     let start = 0
     game.classList.add('arriving')
     window.addEventListener('keydown', stopEntry, { once: true, capture: true })
@@ -880,7 +927,9 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
         if (disposed || current !== index || duel !== facing) return
         const hulls = el('hulls') as HTMLCanvasElement
         sockets = drives
-        page.contact(canvas)
+        const eye = anchors.find(([side, k]) => side && k === 'Bridge')
+        if (stage) stage.contact(canvas, eye && [eye[2], eye[3]])
+        else page.contact(canvas)
         for (const anchor of anchors) place(...anchor)
         if (control && enemy) {
           const name = control.name(index)
@@ -1041,6 +1090,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
         return
       }
       if (duel.time > messageUntil) shown = ''
+      if (stage && !b.paused) compose()
       if (dirty || events.length || (!b.paused && now - hud >= 85)) {
         paint()
         hud = now

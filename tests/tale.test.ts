@@ -8,7 +8,7 @@ import { maxHull, type Campaign } from '../src/campaign.ts'
 import { decodeCheckpoint } from '../src/save.ts'
 import { act, adrift, canHeal, chance, crossfired, endTurn, glide, moves, result, shotDamage, sway, updateSight } from '../src/tactics.ts'
 import { fieldWidth, passable } from '../src/battlefield.ts'
-import { chapters, comics, decisions, pulsar } from '../src/missions.ts'
+import { chapters, comics, decisions } from '../src/missions.ts'
 import { stand } from '../src/missions1012.ts'
 import { dangers } from '../src/outline.ts'
 import { outcome } from '../src/battle.ts'
@@ -318,17 +318,13 @@ test('each plan changes the field and the post', () => {
   assert.equal(knock.wave, look.wave - 1)
 })
 
-test('nothing hurts the black ship, and lasting long enough wins', () => {
+test('nothing hurts the black ship, and getting round the star wins', () => {
   const b = fight(later(3), 'tale-chase'), { hp } = b.enemies[0]
   duel(b, dice(3))
   assert.equal(b.enemies[0].hp, hp)
-  const c = fight(later(3), 'tale-chase')
-  c.elapsed = pulsar - 0.1
-  assert.equal(outcome(c), '')
-  c.elapsed = pulsar
-  assert.equal(outcome(c), 'won')
-  c.hp = 0
-  assert.equal(outcome(c), 'lost')
+  assert.equal(outcome(b), 'won')
+  b.hp = 0
+  assert.equal(outcome(b), 'lost')
 })
 
 test('Hask’s and Teller’s own jobs earn something money can’t buy', () => {

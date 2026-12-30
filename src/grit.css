@@ -110,6 +110,11 @@ body.coyotes #ui .encounter .radio {
   bottom: 35%;
   max-width: 28%;
 }
+/* Beside the pulsar our ship's in the middle, so they talk from the other side of it. */
+body.coyotes #ui .encounter.hiding .radio {
+  left: 61%;
+  bottom: 24%;
+}
 
 /* The action camera is a panel in the same comic. */
 body.coyotes #ui .actionTop {

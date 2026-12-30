@@ -307,3 +307,10 @@ Give this to somebody who hasn't played.
 1. Fly somewhere three or more lanes away, and press “Put in” on the way. Did you keep the right fuel?
 2. `/?after=5&stop=race`, then fly two or more lanes. Try the others too: `tanker`, `welders`, `pilot`, `picket`, `freighter`, `mine`, `refund`, `shadow`, `counting`, `convoy`.
 3. Play three missions as normal. Were there too many stops, or too few? Did any feel like a chore?
+
+## Quiet on the Ridge
+
+1. `/?fight=tale-chase` on Captain. Did you work out when to fire before it cost you anything?
+2. When everything went off, did you know what to press? Did you hear the kettle before you saw it?
+3. Get found on purpose. Was there time to dodge?
+4. Pause in the dark, and again in a flash. Is anything hard to read?
