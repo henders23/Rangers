@@ -373,6 +373,8 @@ export function strike(g: Campaign, job: Raid | StoryPlan, way = 0, landSeed = 0
   if (raid !== 'hunt') t.objective = 0
   if (raid === 'sabotage') t.recorder = 0
   t.units.push(...[7, 6, 6].slice(0, plan.alone ? 1 : 3).map((hp) => unit('', 0, hp, true)))
+  // Bring more people and there are more people. Go in with four and it's the same as it ever was.
+  t.units.push(...['g', 'h'].slice(0, Math.max(0, team.length - 4)).filter((s) => plan.rows.some((r) => r.includes(s))).map(() => unit('', 0, 7, true)))
   expand(t, plan.site)
   for (const u of t.units) if (u.held) u.pos = t.objective
   t.log = (t.side ? sideJobs[t.side.id].plea + ' ' : '') + (plan.twice?.say?.[0] ?? (t.field?.loft.size ? 'High ground grants +12 aim. Use the cyan stairs to reach the upper deck.' : 'It’s all on one level.' + (t.field?.doors.length ? ' Mind the doors.' : '')))

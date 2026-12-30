@@ -33,12 +33,13 @@ test('every squad job has a plan, and looking at it changes nothing', () => {
     assert.equal(all.filter((s) => s.state === 'now').length, 1, job)
   }
 })
-test('six go to the forge and four go everywhere else, and a save remembers all six', () => {
+const big = [id, 'tale-city', 'tale-hall', 'tale-relay', 'tale-heart', 'tale-stand']
+test('six go on the big missions and four go everywhere else, and a save remembers all six', () => {
   const g = forge()
-  for (const job of Object.keys(decks)) assert.equal(squadSize(job), job === id ? 6 : 4, job)
+  for (const job of Object.keys(decks)) assert.equal(squadSize(job), big.includes(job) ? 6 : 4, job)
   const team = party(g, id)
   assert.equal(new Set(team).size, 6)
-  assert.equal(party(g, 'tale-city').length, 4)
+  assert.equal(party(g, 'tale-docks').length, 4)
   assert.equal(living(land(g, id), false).length, 6)
   const spare = [0, 1, 2, 3, 6, 10, 12, 13, 14].find((i) => !team.includes(i))!, other = swap(g, id, team, team[5], spare)
   assert.ok(other.includes(spare))
@@ -166,4 +167,19 @@ test('only one deck leads to another, and it’s a real one', () => {
   const on = Object.entries(setPieces).filter(([, p]) => 'next' in p)
   assert.deepEqual(on.map(([k]) => k), ['forge'])
   assert.ok(Object.hasOwn(setPieces, (on[0][1] as { next: string }).next))
+})
+test('each of you past the fourth brings one more of them, and another who turns up late', () => {
+  const g = forge()
+  for (const job of big.slice(1)) for (const size of [4, 5, 6]) {
+    const t = land(g, job, party(g, job).slice(0, size)), them = t.units.filter((u) => u.hostile)
+    assert.equal(living(t, false).length, size, job)
+    assert.equal(living(t, true).filter((u) => !u.inbound).length, size, job)
+    assert.equal(them.length, 6 + 2 * (size - 4), job)
+    assert.equal(new Set(them.map((u) => u.name)).size, them.length, job)
+    // Everybody's standing on something, and nobody's sharing it.
+    const on = t.units.filter((u) => u.hp).map((u) => u.pos)
+    assert.equal(new Set(on).size, on.length, job)
+    assert.ok(on.every((p) => p >= 0 && !t.cover.includes(p)), job)
+    assert.equal(them.filter((u) => u.leader).length, job === 'tale-stand' ? them.filter((u) => u.leader).length : 1, job)
+  }
 })

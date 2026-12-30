@@ -238,7 +238,7 @@ export const talks: Record<number, Gap> = {
         ],
       }),
       [Teller]: () => ({
-        lines: [[Teller, 'Four of you are going in. I’ve packed for eight.'], [Hask, 'Who are the other four?'], [Teller, 'The same four, a bit later on.']],
+        lines: [[Teller, 'Six of you are going in. I’ve packed for twelve.'], [Hask, 'Who are the other six?'], [Teller, 'The same six, a bit later on.']],
         replies: [
           { say: 'Did you pack for the way home?', back: [[Teller, 'That’s the bottom layer. You’ll have to get through the rest first.']] },
           { say: 'We’ll be careful.', back: [[Teller, 'You’ve never been careful. You’ve been lucky, and I’ve been good.']] },

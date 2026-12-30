@@ -504,6 +504,13 @@ button.o-card > i {
   gap: calc(var(--p) * 14);
   padding: calc(var(--p) * 16) calc(var(--p) * 20) calc(var(--p) * 18);
 }
+/* Always there, however much is open above it. */
+.o-body > .o-do.big {
+  position: sticky;
+  bottom: calc(var(--p) * 14);
+  z-index: 2;
+  box-shadow: 0 calc(var(--p) * 10) 0 calc(var(--p) * 10) var(--bone);
+}
 .one .o-hint {
   font-size: calc(var(--p) * 16);
   font-weight: 600;
