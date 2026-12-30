@@ -71,8 +71,9 @@ export function threat(t: Tactical) {
 }
 
 // A brittle Husk can set off its neighbours. Preview only what the Rangers can see.
-export function shards(t: Tactical, centre: Unit) {
-  return t.units.filter(w => w.hp && !w.inbound && !w.guard && w !== centre &&
+// Bracing keeps glass out. It only takes the edge off a charge.
+export function shards(t: Tactical, centre: Unit, charge = false) {
+  return t.units.filter(w => w.hp && !w.inbound && (charge || !w.guard) && w !== centre &&
     distance(w.pos, centre.pos, t.field) === 1 && heightAt(t.field, w.pos) === heightAt(t.field, centre.pos))
 }
 export const shardPower = (u: Unit) => u.husk ? 3 : 1

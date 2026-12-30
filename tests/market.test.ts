@@ -110,3 +110,20 @@ test('nobody hurt pays a little, and it all goes in the log and the save', big, 
     assert.ok(decodeCheckpoint(JSON.stringify(g)))
   }
 })
+
+test('a shell in the crowd hurts them, and it’s never sent before the order', big, () => {
+  const { t } = market(), { u, e, group } = shopping(t)
+  Object.assign(e, { role: 'Mortar', pos: u.pos - 6 })
+  t.market!.fire = true
+  const to = running(t, group).at(-1) // They run before it lands.
+  const shell = (fire: boolean) => {
+    const c = structuredClone(t)
+    c.market!.fire = fire
+    c.round = 5
+    if (fire) Object.assign(c, { sneak: undefined, mortar: to, spotter: t.units.indexOf(e) })
+    endTurn(c)
+    return c
+  }
+  assert.equal(shell(false).mortar, -1)
+  assert.equal(shell(true).market!.groups[6].state, 'hurt')
+})

@@ -1,5 +1,6 @@
 import { teacher } from './recruits.ts'
 import type { Ship } from './campaign.ts'
+import { deckPlan } from './operations.ts'
 import type { Tactical, Unit } from './tactics.ts'
 
 export const factions = ['human', 'veyri', 'machine'] as const
@@ -27,7 +28,21 @@ const profiles = {
   Operator: profile('human', 3, 6, 2, 'A conscript on a first posting. Quick to give up.'),
   Titan: profile('walker', 2, 5, 5, 'Armour absorbs 2 damage per shot. Flank, pin or get adjacent to bypass it.'),
   Conductor: profile('drone', 3, 6, 3, 'Repairs one linked machine for up to 2 HP before moving.'),
+  // Each of these wants a different answer.
+  Bulwark: profile('human', 3, 5, 3, 'Riot shield. −30 aim from over 2 tiles. Get close, pin it or shoot from two sides.'),
+  Mortar: profile('human', 3, 5, 2, 'Drops a shell every other round. Pin it, or get off the red tiles.'),
+  Warden: profile('human', 2, 9, 3, 'Covers the ground in front of it and shoots whoever moves there. Pin it before you move.'),
+  Brute: profile('veyri', 3, 1, 6, 'Slow, and hits for 6. Keep back or pin it.'),
+  Howler: profile('veyri', 3, 5, 2, 'Its horn shakes everybody it can see within 4 tiles. Pin it.'),
+  Burster: profile('drone', 5, 1, 4, 'Runs up and explodes. Shoot it while it’s still next to its friends.'),
+  Turret: profile('drone', 0, 8, 4, 'Bolted down. Stay out of its line, or go round.'),
+  Aegis: profile('drone', 3, 5, 2, 'Screens every friend within 2 tiles. −25 aim until it’s pinned or down.'),
 }
+export type Role = keyof typeof profiles
+// What's different about how much it takes to put one down.
+const tough: Partial<Record<Role, number>> = { Titan: 3, Bulwark: 1, Brute: 5, Burster: -4, Turret: 2, Howler: 1 }
+// Who stands where on one particular deck, by the letters on its plan, where it isn't the usual lot.
+export type Ranks = Partial<Record<'a' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h', Role>>
 export const formations = {
   human: { name: 'Human raiders', tactic: 'Coordinated fire', ranks: ['Marauder', 'Captain', 'Gunner', 'Marauder'] },
   veyri: { name: 'Veyri renegades', tactic: 'Veil field', ranks: ['Blade', 'Cantor', 'Seeker', 'Blade'] },
@@ -35,15 +50,16 @@ export const formations = {
   security: { name: 'Security drones', tactic: 'Perimeter defence', ranks: ['Hunter', 'Marksman', 'Sentinel', 'Hunter'] },
 } as const
 
-export function equipEnemy(t: Tactical, u: Unit, slot: number) {
-  const ranks = formations[t.force].ranks
-  const role = ranks[slot]
+export function equipEnemy(t: Tactical, u: Unit, slot: number, letter = '') {
+  const ranks = formations[t.force].ranks, plan = deckPlan(t)
+  const role: Role = plan?.ranks?.[letter as 'a'] ?? ranks[slot]
   Object.assign(u, profiles[role])
   u.role = role
   u.leader = slot === 1 && t.force !== 'security'
   u.name = role + (t.units.length > 6 && ranks[0] === ranks[3] && role === ranks[0] ? (slot ? ' II' : ' I') : '')
-  if (u.body === 'walker' && !t.weakened) {
-    u.max += 3
+  u.coat = plan?.coat ?? 0
+  if (tough[role] && !t.weakened) {
+    u.max += tough[role]
     u.hp = u.max
   }
 }
@@ -61,7 +77,7 @@ export function staff(t: Tactical) {
 const doubles = [9, 5, 7]
 export function rigId(u: Unit) {
   if (!u.hostile) return doubles[u.id - 12] ?? teacher(u.id)
-  if (u.body === 'human') return u.role === 'Gunner' ? 3 : 0
+  if (u.body === 'human') return u.role === 'Gunner' ? 3 : u.role === 'Warden' ? 1 : 0
   if (u.body === 'veyri') return u.role === 'Seeker' ? 1 : 4
   return -1
 }
