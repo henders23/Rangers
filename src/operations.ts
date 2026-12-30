@@ -59,7 +59,8 @@ type Plan = {
   people?: People
   // Open ground, a gun over it and something to walk behind.
   rails?: Rails
-  // How many go, where it isn't four, and how much further each of them gets.
+  // How many go, where it isn't four, and how much further each of them gets. On the plan g and h are
+  // two more of the other side, one for each of you past the fourth.
   squad?: number
   // Whoever’s locked up at the gold marker, by number. They join in once somebody gets to them, and then it’s them that has to get out.
   held?: number
@@ -905,7 +906,7 @@ export const setPieces = {
   // Mission 8. Pell's at the top of the stairs, tidying.
   city: {
     mode: 'hostage', title: 'The Crumbling Ring-City', name: 'Castigon grid control', site: 'station', force: 'human',
-    reward: 0, briefing: '', report: '',
+    reward: 0, squad: 6, briefing: '', report: '',
     goal: 'Find the grid key', press: 'Pull the key', fetch: 'the grid key', crew: { Marauder: 'Marine', Captain: 'Major Pell', Gunner: 'Marine gunner' }, tier: 3.6, stride: 1,
     // The short way back to the airlock. The east stairs are fourteen tiles further and always hold.
     weak: { name: 'West stairs', cause: 'pulling the key', by: 5, tiles: [[3, 7], [4, 7], [3, 8], [4, 8], [5, 8]] },
@@ -927,17 +928,17 @@ export const setPieces = {
     ],
     rows: [
       '..E.................',
-      '.1...2.C...3.C..4...',
-      '...C........C....C..',
+      '.1...2.C.6.3.C..4...',
+      '...C..5.....C....C..',
       'e.....CC...C.......f',
       '..C......a......C...',
       '.......C.....C......',
       '.C..X.....C......C..',
-      '.......C....C.......',
+      '.......C....C.g.....',
       '......C..M.C........',
       '..c....~~~~....b....',
       '##D####..C...#D#####',
-      '..C...#......#.C....',
+      '..C...#.h....#.C....',
       '......#.C*.C.#..d...',
       '.C....#......#....C.',
     ],
@@ -989,7 +990,7 @@ export const setPieces = {
   // Mission 9. The drummer's upstairs, and so is everybody listening.
   hall: {
     mode: 'hunt', title: 'Into the Citadel-Drift', name: 'The War-Hall', site: 'hangar', force: 'veyri',
-    reward: 0, briefing: '', report: '',
+    reward: 0, squad: 6, briefing: '', report: '',
     leaves: 'The whole hall wakes up',
     task: { kind: 'take', goal: 'Stop the drummer', help: 'The drummer’s the ★ upstairs, and Vohn wants them back alive. Hurt them until they kneel, then cuff them.' },
     crew: { Blade: 'Guard, drumming', Cantor: 'The drummer', Seeker: 'Guard with a rifle' }, tier: 4.2, stride: 1,
@@ -1012,16 +1013,16 @@ export const setPieces = {
     rows: [
       '..C.....C.....C....e',
       '.1...##......C..C...',
-      '.....##..a.......C..',
+      '.....##..a......gC..',
       '..C.........C.......',
       '......C..C......C.d.',
       '.2.......C.#..C#....',
-      '....C....C.#........',
+      '.5..C....C.#........',
       'E.C........D...b....',
-      '.4.....C.C.#........',
+      '.4.6...C.C.#........',
       '..C...C....#.C.#..C.',
       '.....##.c.......C...',
-      '..C..##......C....C.',
+      '..C..##......C.h..C.',
       '.3........C......C..',
       '..C.....C.....C....f',
     ],
@@ -1069,7 +1070,7 @@ export const setPieces = {
   // Mission 10. Both dials go up to "loud".
   dials: {
     mode: 'sabotage', title: 'The Dampening Field', name: 'The old relay', site: 'outpost', force: 'veyri',
-    reward: 0, upper: 12, stairs: [4, 10], briefing: '', report: '', tier: 3.3, stride: 2, wave: 4,
+    reward: 0, squad: 6, upper: 12, stairs: [4, 10], briefing: '', report: '', tier: 3.3, stride: 2, wave: 4,
     crew: { Blade: 'Husk', Cantor: 'Husk, humming', Seeker: 'Husk with a rifle' },
     // The rails go most of the way to the south stairs, and past the second dial. The north stairs are quicker.
     rails: { row: 8, from: 2, to: 9, wagons: 3, step: 2, open: [2, 7] },
@@ -1078,13 +1079,13 @@ export const setPieces = {
       '...C........#......e',
       '.1......C...#..C....',
       '..C..M~~..C......!..',
-      '.......a.....C......',
+      '.......a.....C.g....',
       '.2.C..C......C......',
       '....C.....C.##D##.C.',
-      '............#....b..',
+      '.5..........#....b..',
       'E...........#.C.....',
       '.4........C.#....C..',
-      '............C.......',
+      '.6..........C...h...',
       '.....*........C.....',
       '....C...C...##D##..C',
       '.3......c...#....d..',
@@ -1134,11 +1135,11 @@ export const setPieces = {
   // Mission 12. Whoever's been talking all this time is upstairs.
   heart: {
     mode: 'hunt', title: 'The Heart of the Silence', name: 'Inside the Harvester', site: 'wreck', force: 'veyri',
-    reward: 0, lofts: [[7, 4, 12, 8]], flights: [[5, 6], [13, 6], [10, 2, 'down']], briefing: '', report: '',
+    reward: 0, squad: 6, lofts: [[7, 4, 12, 8]], flights: [[5, 6], [13, 6], [10, 2, 'down']], briefing: '', report: '',
     goal: 'Stop the caretaker', leaves: 'The way out shuts', crew: { Blade: 'Glass guard', Cantor: 'The caretaker', Seeker: 'Glass guard with a rifle' }, tier: 4.5, stride: 1, wave: 4, drift: true,
     rows: [
       'e...C......C......f.',
-      '..C....C.......C....',
+      '..C....C......gC....',
       '....C     .    .C...',
       '.C...     .    ...C.',
       '.....  .C..C.  .....',
@@ -1146,32 +1147,32 @@ export const setPieces = {
       '.......C..b........C',
       '.C...  ..C...  ...c.',
       '.....  .C..C.  .C...',
-      '..C..          ...C.',
+      '..C..          .h.C.',
       'C....          ..d..',
       '....C...C...C..C....',
       '..C..1..C..2...C....',
-      '....3....E....4.....',
+      '....3..5.E.6..4.....',
     ],
   },
-  // Nothing to find, and nowhere to go. Four of them, and a cable.
+  // Nothing to find, and nowhere to go. Six of them, and a cable.
   stand: {
     mode: 'sabotage', title: 'The Heart of the Silence', name: 'The middle', site: 'wreck', force: 'veyri',
-    reward: 0, lofts: [[6, 4, 13, 9]], flights: [[4, 6], [14, 7], [10, 10, 'down']], briefing: '', report: '', tier: 2.4,
+    reward: 0, squad: 6, lofts: [[6, 4, 13, 9]], flights: [[4, 6], [14, 7], [10, 10, 'down']], briefing: '', report: '', tier: 2.4,
     crew: { Blade: 'Glass guard', Cantor: 'Glass guard, humming', Seeker: 'Glass guard with a rifle' },
     twice: { press: '', goal: '', then: 'Munoz is done in', help: '' },
     rows: [
       'e...C.....C......Cf.',
       '..C....C......C....a',
-      '......C.C.C.....C...',
+      '.g....C.C.C.....C...',
       'C..C................',
       '...C..#.CC.C.#...C..',
       '..C..CC1C...2C......',
-      '.........*..C...C...',
+      '.......5.*.6C...C...',
       '.C..C.C.E.C......C..',
       '......C3C..C4C......',
       '...C..#.C...C#..C...',
       'C...C..C....C.......',
-      '......C..C...C..C..C',
+      '......C..C...C..C.hC',
       '.b..C....C.....C....',
       'c....C.....C..C...d.',
     ],

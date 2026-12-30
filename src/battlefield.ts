@@ -6,7 +6,7 @@ import { crack } from './rupture.ts'
 import { gather } from './berth.ts'
 import { couple } from './wagons.ts'
 import { wire } from './lights.ts'
-import type { Tactical } from './tactics.ts'
+import { summonLike, type Tactical } from './tactics.ts'
 
 // Most decks are this big. Whichever one's being fought over sets its own size, and everything that
 // counts tiles counts with these.
@@ -283,19 +283,22 @@ export function installField(t: Tactical, site: Site, breach = false) {
   t.units.forEach((unit, i) => {
     // The same rooms, but not the same people standing in them.
     const turn = t.raid || t.post || t.drill ? 0 : (t.landSeed >>> 5) % 4
-    const symbol = unit.hostile ? (enemy < 4 ? 'abcd'[(enemy + turn) % 4] : 'abcdef'[enemy]) : '123456'[i]
+    const symbol = unit.hostile ? (enemy < 4 ? 'abcd'[(enemy + turn) % 4] : 'abcdefgh'[enemy]) : '123456'[i]
     unit.pos = breach && !unit.hostile ? (2 + 2 * i) * fieldWidth : (unit.hostile ? undefined : startOf(plan?.ways?.[t.way], i, t.landSeed % 2 > 0)) ?? map.indexOf(symbol)
     if (!unit.hostile) {
       unit.speed += 1 + (plan?.stride ?? 0)
       return
     }
     const slot = enemy++
-    equipEnemy(t, unit, slot < 4 ? slot : slot === 4 ? 0 : 2)
-    if (slot >= 4) {
+    // Past the second team there's a rifle and another of the first sort, already on the deck.
+    equipEnemy(t, unit, slot < 4 ? slot : slot === 6 ? 3 : slot === 5 ? 2 : 0)
+    if (slot === 4 || slot === 5) {
       unit.name = unit.role + (slot === 4 && t.force !== 'machine' ? ' III' : ' II')
       unit.hp = 0
       unit.inbound = true
     }
     if (unit.leader && map.includes('L')) unit.pos = map.indexOf('L')
   })
+  // And each of those has a friend who's late.
+  for (let n = 0; n < enemy - 6; n++) summonLike(t, n, 1 + n)
 }

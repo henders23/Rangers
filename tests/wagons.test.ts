@@ -34,7 +34,7 @@ test('what’s marked is what gets hit, and nothing else', () => {
   const { t } = moonlet()
   calm(t, at(2, 9), at(3, 10), at(3, 11), at(6, 9))
   const marked = squad(t).map((u) => raked(t, u.pos))
-  assert.deepEqual(marked, [false, false, true, true])
+  assert.deepEqual(marked, [false, false, true, true, false, false])
   endTurn(t, quiet)
   assert.deepEqual(squad(t).map((u) => u.hp < 90), marked)
   assert.equal(t.wagons!.hits, 2)
