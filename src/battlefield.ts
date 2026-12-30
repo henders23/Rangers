@@ -302,7 +302,7 @@ export function installField(t: Tactical, site: Site, breach = false) {
     if (enemy === 4 && plan?.alone) enemy = 6
     const slot = enemy++
     // Past the second team there's a rifle and another of the first sort, already on the deck.
-    equipEnemy(t, unit, slot < 4 ? slot : slot === 6 ? 3 : slot === 5 ? 2 : 0)
+    equipEnemy(t, unit, slot < 4 ? slot : slot === 6 ? 3 : slot === 5 ? 2 : 0, t.raid ? 'abcdefgh'[slot] : '')
     if (slot === 4 || slot === 5) {
       unit.name = unit.role + (slot === 4 && t.force !== 'machine' ? ' III' : ' II')
       unit.hp = 0

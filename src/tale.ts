@@ -670,9 +670,10 @@ export function land(g: Campaign, id: string, going = party(g, id), way = 0): Ta
   if (id === 'tale-post' || id === 'tale-call' || id === 'tale-seal' || id === 'tale-relay' || id === 'tale-heart' || id === 'tale-stand') {
     t.husks = true
     foes.forEach((u, i) => {
-      u.body = (['human', 'veyri', 'drone'] as const)[i % 3]
+      const own = u.role === 'Brute' || u.role === 'Howler'
+      if (!own) u.body = (['human', 'veyri', 'drone'] as const)[i % 3]
       u.husk = true
-      u.intel = 'Black-glass Husk. Shatters on death, 3 damage to adjacent Husks, 1 to everyone else. Brace to block the chain.'
+      u.intel = (own ? u.intel + ' ' : '') + 'Black-glass Husk. Shatters on death, 3 damage to adjacent Husks, 1 to everyone else. Brace to block the chain.'
     })
   }
   // Living opponents without a nearby officer will drop their weapons if hurt badly enough.

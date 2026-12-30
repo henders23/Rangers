@@ -15,7 +15,7 @@ const gather = 170
 export function sequence(cues: Cue[], cinematic = false, teamSize = 3) {
   let duration = 0
   const clips = cues.map((cue, i) => {
-    let length = cue.kind === 'step' ? stepTime : cue.kind === 'heal' ? 520 : 460
+    let length = cue.kind === 'step' ? stepTime : cue.kind === 'heal' ? (cue.label ? 900 : 520) : 460
     if (cinematic) {
       if (cue.kind === 'step') length = cue.actor >= teamSize ? 180 : cues.length === 1 ? 620 : 355
       if (cue.kind === 'fire') length = cue.down ? 2500 : cue.reaction ? 1800 : cue.actor >= teamSize ? 1550 : 2100
@@ -278,7 +278,7 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
         }
       }
     }
-    if (cue.kind === 'heal' && cue.target === index && u >= 0 && u < 1) healing = Math.sin(Math.PI * u)
+    if (cue.kind === 'heal' && !cue.label && cue.target === index && u >= 0 && u < 1) healing = Math.sin(Math.PI * u)
   }
   // How a body goes down: onto its back, onto its face, or twisted round.
   const style = unit.yielded ? 1 : (unit.pos * 7 + index * 5) % 3

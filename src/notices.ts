@@ -84,6 +84,17 @@ export function recap(log: string) {
   return (all.length > 2 ? all.filter((s) => /−\d|surrender/.test(s)) : all).slice(-2).join(' · ')
 }
 
+// The first time each of the odd ones turns up in a fight: what it does, and what to do about it.
+const advice: [role: string, who: number, line: string, own: string][] = [
+  ['Warden', Hask, 'That one is waiting for somebody to move. Keep their head down first.', 'That one’s waiting for us to move. Pin them, then go.'],
+  ['Mortar', Dutch, 'Tube on their back. When the floor goes red, don’t be on it.', 'They’ve got a mortar. When the floor goes red, get off it.'],
+  ['Bulwark', Hask, 'A shield faces one way. There are more of us than that.', 'It only faces one way. Shoot from two sides, or get in close.'],
+  ['Brute', Teller, 'Don’t let the big one reach you. I haven’t enough thread.', 'Keep back from the big one. It’s slow.'],
+  ['Howler', Hask, 'Shoot the horn. I know what it does to people.', 'Shut that horn up, or stay away from it.'],
+  ['Burster', Dutch, 'That’s a bomb with legs. Pop it while it’s next to them.', 'That’s a bomb with legs. Shoot it before it gets here.'],
+  ['Aegis', Dutch, 'That one’s covering for the rest. Do it first.', 'That one’s covering the others. Drop it first.'],
+  ['Turret', Dutch, 'It’s bolted down, love. Walk round it.', 'It can’t move. We can. Go round.'],
+]
 export function deckNotice(t: Tactical, id: string, said: Set<string>, sighted: boolean): Notice | undefined {
   const up = (who: number) => t.units.some((u) => !u.hostile && u.id === who && u.hp > 0)
   // If they're not here to say it, the Captain does.
@@ -108,6 +119,8 @@ export function deckNotice(t: Tactical, id: string, said: Set<string>, sighted: 
     [!!t.slip, by('slip', Dutch, 'Floor’s going, loves. Keep walking.', 'Floor’s going. Everybody up the stairs.')],
     [liftHere(t), ['lift', Brack, 'That’s the lift. Hurt first, and nobody argues.']],
     [!!failing(t) && !t.slip && !deckPlan(t)?.leap, by('failing', Yale, 'West stairs won’t last. Somebody shore them up, or come round by the east.', 'West stairs are going. Shore them up, or come round by the east.')],
+    // Somebody's met one of these before.
+    ...advice.map(([role, who, line, own]): [boolean, Notice] => [foes.some((u) => u.role === role && !u.inbound && spotted(t, u.pos)), by('met' + role, who, line, own)]),
     [t.wave > 0 && t.round >= t.wave && !inbound && foes.some((u) => spotted(t, u.pos)), by('wave', Hask, 'More of them. Naturally.', 'More of them. Of course there are.')],
     [mine.some((u) => t.log.includes(u.name + ' shocked')), by('shock', Teller, 'Stop standing on the cables.', 'Stay off the cables.')],
     ...able.map((u): [boolean, Notice] => [u.trophy, ['proud' + u.id, u.id, reactions[u.id].proud]]),

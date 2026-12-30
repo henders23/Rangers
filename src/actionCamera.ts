@@ -207,7 +207,7 @@ export class ActionCamera {
         : 'Advance'
     let outcome = '', split = 0
     if (cue.kind === 'blast') {
-      beat = cue.label ? (actor?.role === 'Adjuster' ? 'Crane' : 'Collapse') : cue.grenade ? 'Frag grenade' : 'Fuel tank'
+      beat = cue.label ? (actor?.role === 'Adjuster' ? 'Crane' : actor?.role === 'Burster' ? 'It’s gone off' : 'Collapse') : cue.grenade ? 'Frag grenade' : 'Fuel tank'
       const a = point(t.field, cue.from)
       const b = point(t.field, cue.to)
       const center = cue.grenade ? a.clone().lerp(b, 0.52 + clamp(u * 1.8) * 0.48) : b
@@ -217,13 +217,13 @@ export class ActionCamera {
       subject = center
       if (u >= (cue.grenade ? 0.51 : 0.12)) outcome = cue.victims.length + ' hit · ' + cue.down.length + ' down'
     } else if (cue.kind === 'heal') {
-      beat = 'Field repair'
+      beat = cue.label ?? 'Field repair'
       const p = pose(t, cue.target, this.track, time)
       const center = new T.Vector3(p.x, p.y + 0.48, p.z)
       camera.position.copy(center).add(new T.Vector3(-1.25, 1.6, 1.8))
       camera.lookAt(center)
       subject = center
-      outcome = 'Repaired'
+      outcome = cue.label ? 'Shaken' : 'Repaired'
     } else if (cue.kind === 'reload') {
       beat = 'Reload'
       const p = pose(t, cue.actor, this.track, time)
