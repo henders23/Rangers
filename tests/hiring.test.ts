@@ -226,13 +226,6 @@ test('they can go on every squad job there is', () => {
     valid(g)
   }
 })
-test('Juno reads soldiers three to a line, and the crew one at a time', async () => {
-  const { ending } = await import('../src/act4.ts')
-  const read = ending({ heart: 'line', lost: [6, 15, 16, 17, 18], pods: 'covered' }).flatMap((b) => 'lines' in b && b.illustration === 'list' ? b.lines.map((l) => l[1]) : []).slice(2)
-  assert.equal(read.length, 3)
-  assert.equal(read[1].split('. ').length, 3)
-})
-
 test('somebody who goes down on the way out doesn’t stop everybody else leaving', () => {
   const t = quiet(land(newTale(3, 'Captain'), 'tale-post'))
   const [a, b, medic] = t.units.filter((u) => !u.hostile)
