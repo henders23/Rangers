@@ -1,12 +1,15 @@
-import { awake, Hulk, inYard } from './hulk.ts'
+import { atDock, outage } from './dockside.ts'
+import { besideHer, Hulk } from './hulk.ts'
 import { countryOf } from './country.ts'
 import { deckPlan } from './operations.ts'
 import { ArcFX } from './arcFX.ts'
 import { BlastFX } from './blastFX.ts'
 import { ageSight, siteUniforms } from './deckLight.ts'
-import { dress, styleOf } from './deckSet.ts'
+import { dress, seamless, styleOf } from './deckSet.ts'
 import { buildField, dressing, zones } from './fieldScene.ts'
 import { Dressing, kitReady, loadKit } from './kit.ts'
+import { Lampposts } from './lampposts.ts'
+import { GroundSheet } from './ground.ts'
 import { Reach } from './reach.ts'
 import { landscape } from './landscape.ts'
 import { Surround, placeOf } from './surround.ts'
@@ -199,11 +202,13 @@ export class Interior {
   private filmed = new Dressing()
   private reach = new Reach()
   private surround = new Surround()
+  private sheet = new GroundSheet()
+  private lamps = new Lampposts()
   // The ship they came for, if this is the yard she's in.
   readonly hulk = new Hulk()
   private arcs = new ArcFX()
   private stains = new Stains()
-  private lying = new Map<number, number>()
+  private lying = new Map<number, { angle: number; side: number; x: number; z: number }>()
   private owner?: string
   private scars = new Set<number>()
   // How many rounds have gone off from each tile, for the brass, and which clips have been counted.
@@ -220,16 +225,27 @@ export class Interior {
   private facing = new Map<number, Drift & { crouch: Drift; stride: number; tread: number }>()
   private turning = false
   private live = false
+  // Set when something's been built, and there's a shadow to catch up with.
+  private built = 0
+  get busy() {
+    return this.live || this.turning || performance.now() - this.built < 400
+  }
   private style: DeckStyle = 'vanguard'
   get flash() {
     return this.blast.visible ? this.blast.flash : this.shots.visible ? this.shots.flash : undefined
   }
-  // Bodies keep the direction in which they fell.
+  // Bodies keep the direction in which they fell, and the side they fell to.
   private poses(t: Tactical, track: ReturnType<typeof sequence>, time: number) {
     const all = t.units.map((u, i) => {
       const p = pose(t, i, track, time)
-      if (p.fall > 0 && p.fall < 1) this.lying.set(i, p.angle)
-      else if (p.fall >= 1) p.angle = this.lying.get(i) ?? p.angle
+      if (p.fall > 0 && p.fall < 1) this.lying.set(i, { angle: p.angle, side: p.recoilSide, x: p.x, z: p.z })
+      else if (p.fall >= 1) {
+        const { angle = p.angle, side = p.recoilSide, x = p.x, z = p.z } = this.lying.get(i) ?? {}
+        p.angle = angle
+        p.recoilSide = side
+        // Unless they've been dragged off since.
+        if (Math.hypot(x - p.x, z - p.z) < 1) [p.x, p.z] = [x, z]
+      }
       return p
     })
     for (const { cue, start, length } of track.clips)
@@ -296,6 +312,7 @@ export class Interior {
     if (!kitted) loadKit(light)
     this.set.visible = kitted && !filming
     this.filmed.visible = kitted && filming
+    this.lamps.film(filming)
     this.reach.visible = kitted && !filming
     siteUniforms.siteOn.value = siteUniforms.siteFog.value = 0
     buildField(this.floor, t, light, filming, sightlines, this.owner, kitted)
@@ -306,6 +323,9 @@ export class Interior {
   private lens: Set<number> | undefined
   film(t: Tactical, light: boolean, sightlines?: Set<number>, track = sequence([])) {
     this.lens = sightlines
+    this.lamps.set(t, light, this.hulk.solid)
+    // A pole's no use in front of somebody's face, or in front of a ship that's leaving.
+    if (sightlines || outage(t)) this.lamps.visible = false
     this.hulk.duck()
     this.shots.visible = false
     this.surround.visible = false
@@ -325,9 +345,9 @@ export class Interior {
   // The lights come up again from the beginning, for the camera.
   wake(t: Tactical, again: boolean) {
     const now = performance.now()
-    this.hulk.visible = inYard(t)
+    this.hulk.visible = besideHer(t)
     this.hulk.set(t, this.units.light)
-    this.hulk.power(awake(t), now)
+    this.hulk.tell(t, now)
     if (again) this.hulk.relight(now)
   }
   // Everybody where they are, breathing.
@@ -350,15 +370,19 @@ export class Interior {
   }
   mount(parent: T.Group, t: Tactical, style: DeckStyle, light: boolean, animate: boolean, backWall = true, aboard = false) {
     this.style = style
-    this.surround.visible = !!t.field
-    this.hulk.visible = inYard(t)
+    this.built = performance.now()
+    // The dock's got its own.
+    this.surround.visible = !!t.field && !atDock(t)
+    this.hulk.visible = besideHer(t)
     if (this.hulk.visible) {
       if (this.scene !== t) this.hulk.power(0, 0)
       this.hulk.set(t, light)
-      this.hulk.power(awake(t), performance.now())
+      this.hulk.tell(t, performance.now())
     }
     this.owner = aboard && style !== 'vanguard' ? style : undefined
     if (t.field) this.surround.set(placeOf(t, style, aboard), countryOf(t), light, styleOf(t, dressing(t), this.owner))
+    this.sheet.set(!seamless(t) || !kitReady(light) ? undefined : atDock(t) ? 'deck' : 'dirt', atDock(t) ? 0x9a958c : 0xc79c70, light)
+    this.lamps.set(t, light, this.hulk.solid)
     // The full finish is darker than the plain one, so they need a bit more to stand out of it.
     fill.value = light ? 0.34 : 0.56
     outline.value = 0.3
@@ -387,7 +411,7 @@ export class Interior {
     }
     if (!animate) this.doomed.clear()
     else this.topple(performance.now() - this.start)
-    if (!this.blast.parent) this.floor.group.add(this.set, this.filmed, this.reach, this.surround, this.hulk, this.stains, this.blast, this.arcs, this.shots)
+    if (!this.blast.parent) this.floor.group.add(this.set, this.filmed, this.reach, this.surround, this.sheet, this.lamps, this.hulk, this.stains, this.blast, this.arcs, this.shots)
     if (!parent.children.includes(this.floor.group)) parent.add(this.floor.group, this.units.group)
     if (t.field) this.furnish(t, light, fresh)
     else if (t.terrain >= 0) landscape(this.floor, t, light)
@@ -408,6 +432,7 @@ export class Interior {
     const time = animate ? now - this.start : this.track.duration
     const moving = animate && time < this.track.duration
     if (t.field && this.topple(animate ? time : Infinity)) this.furnish(t, this.units.light, false)
+    if (this.hulk.visible) this.hulk.duck(lens)
     const fading = this.reach.visible && ageSight(animate ? Math.min(100, now - this.last) : 1e4)
     if (!reset && !fading && !this.live && !this.turning && !moving && (!animate || now - this.last < (this.units.light ? 95 : 12) || now - this.last > 300)) {
       // Miss one after a long pause, then carry on breathing.
@@ -426,10 +451,7 @@ export class Interior {
     const clip = moving && this.track.clips.find(c => c.cue.kind === 'fire' && time >= c.start && time < c.start + c.length)
     this.arcs.paint(t, animate ? now : 0)
     this.reach.tick(animate ? now : 0)
-    if (this.hulk.visible) {
-      this.hulk.duck(lens)
-      this.hulk.paint(now, animate)
-    }
+    if (this.hulk.visible) this.hulk.paint(now, animate)
     this.blast.paint(t, this.track, time)
     this.live = moving
     const poses = this.poses(t, this.track, time)

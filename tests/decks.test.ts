@@ -22,7 +22,7 @@ test('every deck’s drawn square, with everybody on it once and a way to everyt
     const { rows } = setPieces[id], drawn = rows.join('')
     assert.ok(rows.every((r) => r.length === rows[0].length), id)
     // The yard's four times the size, to find out what a big one needs. Nothing else is until that's been tried on a real laptop.
-    assert.ok(drawn.length <= (id === 'breakers' ? 768 : 280), id + ' is more floor than a small laptop wants')
+    assert.ok(drawn.length <= (id === 'breakers' || id === 'dock' ? 768 : 280), id + ' is more floor than a small laptop wants')
     for (const seed of [2, 3]) {
       const t = deck(id, seed), f = t.field!
       const seen = new Set([t.exit])

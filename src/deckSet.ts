@@ -2,8 +2,10 @@ import { climbTurn, fieldCells, fieldHeight, fieldWidth, heightAt } from './batt
 import { countryOf, ferny, landmarks, type Country } from './country.ts'
 import { bakeGlow, setSight, siteUniforms, type Lamp } from './deckLight.ts'
 import { lampColor, type Dressing } from './kit.ts'
+import { atDock, outage } from './dockside.ts'
 import { awake, inYard, relays } from './hulk.ts'
 import { fuseBox, nextOut } from './lights.ts'
+import { lampColour, lampSpots } from './lampposts.ts'
 import { deckPlan, type StoryPlan } from './operations.ts'
 import { noise } from './particles.ts'
 import { tileX, tileZ } from './playback.ts'
@@ -59,6 +61,7 @@ export function dressLand(set: Dressing, land: Country, light: boolean) {
 }
 // How tall the walls are left on the planning board, and how tall they really are.
 export const sliced = 0.86
+const eaves = 1.14
 const sides = [[0, 1], [1, 0], [0, -1], [-1, 0]]
 const pick = <V>(list: V[], n: number) => list[Math.min(list.length - 1, Math.floor(n * list.length))]
 
@@ -112,6 +115,13 @@ export function styleOf(t: Tactical, look: string, owner?: string): Style {
   return own ? { ...site, ...own } : site
 }
 
+// The big places are drawn as one piece of ground (src/ground.ts).
+export const seamless = (t: Tactical) => inYard(t) || atDock(t)
+const biggest = (room: Map<number, number>) => {
+  const size = new Map<number, number>()
+  for (const r of room.values()) size.set(r, (size.get(r) ?? 0) + 1)
+  return [...size].sort((a, b) => b[1] - a[1])[0]?.[0]
+}
 export function dress(set: Dressing, t: Tactical, { filming, light, owner, look, sightlines }: Shoot, atOnce: boolean) {
   const field = t.field!, outside = field.site === 'outpost'
   const land = countryOf(t), ferns = ferny(land)
@@ -130,14 +140,23 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
     const lit = black?.has(p) ? 0.3 : flicker.has(p) ? 0.72 : 1
     return filming ? 1 : spotted(t, p) ? lit : 0
   }, (p) => heightAt(field, p), atOnce || filming)
-  const key = [fieldWidth, fieldHeight, field.site, look, owner, t.terrain, t.raid, t.plan, filming, light, t.walls, t.cover, field.gone, field.broken, field.live, field.doors, field.tanks, field.generator, ice, t.objective, inYard(t) && awake(t), t.task?.spots.join(), t.exit, fuse, t.carrier, [...(sightlines ?? [])]].join('|')
+  // One floor to a room, and something different underfoot every so often.
+  const room = rooms(wall, door)
+  // Anywhere with one floor right through it only needs pieces for indoors.
+  const open = seamless(t) ? biggest(room) : undefined, bare = (p: number) => open !== undefined && room.get(p) === open && !door.has(p) && heightAt(field, p) === 0
+  // A room nobody can see into still has its roof on.
+  const inside = new Map<number, number[]>(), lids = new Set<number>()
+  if (open !== undefined && !filming) {
+    for (const [p, r] of room) if (r !== open) inside.set(r, [...(inside.get(r) ?? []), p])
+    const wanted = new Set([t.objective, t.recorder, t.exit, ...(inYard(t) ? relays(t) : [])])
+    for (const cells of inside.values()) if (cells.length > 3 && !cells.some((p) => spotted(t, p) || wanted.has(p) || heightAt(field, p))) for (const p of cells) if (!door.has(p)) lids.add(p)
+  }
+  const key = [[...lids].join('.'), fieldWidth, fieldHeight, field.site, look, owner, t.terrain, t.raid, t.plan, filming, light, t.walls, t.cover, field.gone, field.broken, field.live, field.doors, field.tanks, field.generator, ice, t.objective, inYard(t) && awake(t), outage(t), t.task?.spots.join(), t.exit, fuse, t.carrier, [...(sightlines ?? [])]].join('|')
   if (!set.begin(key, light)) return style
   const lamps: Lamp[] = []
   const shine = (p: number, color: number, power: number, reach?: number, dx = 0, dz = 0) => lamps.push({ x: tileX(p, field) + dx, z: tileZ(p, field) + dz, color, power, reach })
   // Lamps and screens go when whatever's next to them does.
   const wrecked = new Set(field.broken.flatMap((b) => [-1, 0, 1].flatMap((dz) => [-1, 0, 1].map((dx) => b + dz * fieldWidth + dx))))
-  // One floor to a room, and something different underfoot every so often.
-  const room = rooms(wall, door)
   for (const p of fieldCells) {
     const col = p % fieldWidth, row = Math.floor(p / fieldWidth), x = tileX(p, field), z = tileZ(p, field), y = heightAt(field, p)
     const n = noise(p * 7 + 3), quarter = Math.floor(n * 4) * Math.PI / 2
@@ -162,7 +181,9 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
         set.put('prop.boulder', x, 0, z, n * 6.28, land.rock, land.rock, { w: s, h: (tall ? 2.1 : 0.94) * (0.9 + 0.2 * noise(p + 40)), d: s })
         continue
       }
-      const high = tall ? 1 : sliced
+      // A building's a bit taller while it's got its roof.
+      const roofed = lids.size > 0 && [-1, 0, 1].some((a) => [-1, 0, 1].some((b) => lids.has(p + a + b * fieldWidth)))
+      const high = tall ? 1 : roofed ? eaves : sliced
       const along = solid(col - 1, row) || solid(col + 1, row) ? 0 : Math.PI / 2
       if (!tall) set.put(pick(style.caps, noise(Math.floor(p / 2) * 5 + 1)), x, high - 1, z, along, style.wall, style.trim)
       for (const [dx, dz] of sides) {
@@ -187,8 +208,16 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
           set.put('wall.post', x + dx * 0.44, 0, z + dz * 0.44, 0, style.wall, style.trim, { h: tall ? 2 : high + 0.02 })
       continue
     }
+    if (lids.has(p)) {
+      const vent = noise(p * 23 + 1)
+      set.put(vent > 0.9 ? 'floor.hatch' : vent > 0.76 ? 'floor.vent' : 'floor.tread', x, eaves - 0.05, z, quarter, scaled(style.wall, 0.8 + 0.2 * n), style.trim)
+      if (vent < 0.09) set.put('prop.valve', x, eaves - 0.05, z, quarter, style.wall, style.trim, { w: 0.7, h: 0.6, d: 0.7 })
+      continue
+    }
     // ---- Floor. ----
-    if (outside) set.put('floor.earth', x, y, z, quarter, blendRock(land.ground, n), land.rock)
+    if (bare(p)) {
+      if (!outside && noise(p * 11 + 5) > 0.965) set.put(pick(style.odd, noise(p * 5 + 9)), x, y, z, quarter, scaled(style.floor, 0.8), style.trim)
+    } else if (outside) set.put('floor.earth', x, y, z, quarter, blendRock(land.ground, n), land.rock)
     else {
       const kind = pick(style.tiles, noise((room.get(p) ?? 0) * 13 + 2)), odd = noise(p * 11 + 5) > 0.9 && !door.has(p)
       const name = door.has(p) ? 'floor.tread' : odd ? pick(style.odd, noise(p * 5 + 9)) : kind
@@ -256,7 +285,7 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
     }
     if (p === fuse) set.put('prop.fuse', x, y, z, 0, style.wall, style.trim)
   }
-  if (!outside) for (let side = 0; side < 4; side++) {
+  if (!outside && open === undefined) for (let side = 0; side < 4; side++) {
     // The lip all the way round.
     const [dx, dz] = sides[side], count = dx ? fieldHeight : fieldWidth
     for (let i = 0; i < count; i++) {
@@ -271,13 +300,13 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
   if (filming && outside) {
     landmarks(set, land, fieldWidth, fieldHeight, light, -0.03, false)
     // The same ground carries on past the board, so there's no line where it stops.
-    const more = 4
+    const more = open === undefined ? 4 : 0
     for (let i = -more; i < fieldWidth + more; i++) for (let j = -more; j < fieldHeight + more; j++) {
       const off = Math.max(-i, i - fieldWidth + 1, -j, j - fieldHeight + 1), n = noise(i * 7 + j * 131 + 900)
       if (off > 0) set.put('floor.earth', i + 0.5 - fieldWidth / 2, -0.005 * off, j + 0.5 - fieldHeight / 2, Math.floor(n * 4) * Math.PI / 2, blendRock(land.ground, n), land.rock)
     }
   }
-  if (filming && !outside) hall(set, style, field.site === 'wreck', light, lamps)
+  if (filming && !outside && !atDock(t)) hall(set, style, field.site === 'wreck', light, lamps)
   // Somebody left a light on in every room.
   const size = new Map<number, number[]>()
   for (const [p, r] of room) size.set(r, [...(size.get(r) ?? []), p])
@@ -292,10 +321,16 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
       lamps.push({ x, z, color: [style.lamp, 0x9cc4e4, 0xffcf9a][hue++ % 3], power: 1.5, reach: 5.5 })
     }
   }
+  for (const [x, z] of lampSpots(t)) lamps.push({ x, z, color: lampColour(t), power: filming ? 3 : atDock(t) ? 1.25 : 1.7, reach: 6 })
   // Light off the ship, along the near side of her.
   if (inYard(t)) for (let i = 0, lit = awake(t); i < 7; i++) {
     const x = -8 + i * 2.7
     if (lit > 1 || (lit && i < 4)) lamps.push({ x, z: -fieldHeight / 2 - 0.4, color: i === 3 ? 0xfff0c8 : 0xffb860, power: 3, reach: 6 })
+  }
+  // At the dock there's only what Kestrel 9 can spare, once the mains is off.
+  if (atDock(t)) {
+    if (outage(t)) lamps.forEach((l) => (l.power *= 0.16, l.color = 0xff4a30))
+    for (let i = 0; i < 9; i++) lamps.push({ x: -14 + i * 3.4, z: -fieldHeight / 2 - 0.4, color: 0xffb860, power: 2.6, reach: 6 })
   }
   if (t.exit >= 0 && t.extraction) shine(t.exit, 0x2dff9a, 1.6, 3)
   bakeGlow((p) => gone.has(p) ? 0 : wall.has(p) ? 1 : cover.has(p) ? 0.62 : 0, lamps)

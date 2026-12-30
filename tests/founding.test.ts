@@ -9,6 +9,7 @@ import { whereabouts } from '../src/below.ts'
 import { shipNotice } from '../src/notices.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { canKnock, cellDoor, cellOf, knock } from '../src/sneak.ts'
 import { newFounding, launch, options, settleFounding, dockOrder, foundingPage } from '../src/founding.ts'
 import { start } from '../src/home.ts'
 import { decodeCheckpoint } from '../src/save.ts'
@@ -214,6 +215,7 @@ test('Hask goes in alone, frees Brack halfway, and then it’s Brack who has to 
   const t = launch(g, 8)!.tactical!
   const [hask, brack] = t.units
   assert.deepEqual([hask.id, brack.id, brack.held, brack.hp], [1, 0, true, 0])
+  const cell = cellOf(t)
   assert.equal(living(t, false).length, 1)
   assert.equal(result(t), '')
   // Nobody left to fight isn't the end of it while he's still in there.
@@ -224,7 +226,8 @@ test('Hask goes in alone, frees Brack halfway, and then it’s Brack who has to 
   act(t, 'secure')
   assert.equal(brack.hp, brack.max)
   assert.equal(t.carrier, 0)
-  assert.equal(t.units.at(-1)!.called, true)
+  assert.equal(brack.pos, cell)
+  assert.equal(t.units.some((u) => u.held), false)
   hask.pos = t.exit
   assert.ok(!canSecure(t))
   hask.pos = t.exit + 1
@@ -238,6 +241,22 @@ test('Hask goes in alone, frees Brack halfway, and then it’s Brack who has to 
   assert.equal(launch(g, 8), undefined)
   assert.ok(launch(g, 2))
 })
+test('Brack can kick the cell door to draw a guard, but only the power board opens it', () => {
+  const t = launch(win(win(originalOpening(5, 'Captain'), 0), 1), 8)!.tactical!
+  const [hask, brack] = t.units, door = cellDoor(t)
+  hask.pos = door + (brack.pos > door ? -1 : 1) * (Math.abs(brack.pos - door) === 1 ? 1 : 32)
+  assert.ok(!t.field!.open?.includes(door))
+  assert.ok(canKnock(t))
+  const before = JSON.stringify(t.sneak)
+  knock(t)
+  assert.notEqual(JSON.stringify(t.sneak), before)
+  assert.ok(!canKnock(t), 'once a round')
+  assert.equal(brack.held, true)
+  hask.pos = t.objective + 1
+  act(t, 'secure')
+  assert.ok(!canKnock(t))
+  assert.equal(t.wave, t.round + 3)
+})
 test('if Brack goes down on the way, Hask picks him up and carries him', () => {
   const t = launch(win(win(originalOpening(5, 'Captain'), 0), 1), 8)!.tactical!
   const [hask, brack] = t.units
@@ -247,6 +266,7 @@ test('if Brack goes down on the way, Hask picks him up and carries him', () => {
   brack.hp = 0
   t.carrier = -1
   t.objective = brack.pos
+  hask.pos = brack.pos - 1
   t.selected = 0
   act(t, 'secure')
   assert.equal(t.carrier, 1)
