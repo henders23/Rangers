@@ -10,12 +10,12 @@ function home() {
 }
 test('whatever turns up between missions uses the one screen, and says what each answer costs', () => {
   const { g, t, w } = home()
-  w.pending = 1 + 48
-  t.fuel = 1
-  assert.match(shipbook(g, 'signal', String), /aboard one dilemma[\s\S]*data-act="answer:1" disabled[\s\S]*data-act="answer:0"/)
+  w.pending = 4
   t.fuel = 2
+  assert.match(shipbook(g, 'signal', String), /aboard one dilemma[\s\S]*data-act="answer:1" disabled[\s\S]*data-act="answer:0"/)
+  t.fuel = 3
   t.at = 'marrow'
-  assert.match(shipbook(g, 'signal', String), /15 hull[\s\S]*data-act="answer:1">Spend 2 fuel/)
+  assert.match(shipbook(g, 'signal', String), /−3 fuel[\s\S]*data-act="answer:1">Give them our fuel/)
   w.pending = -1
   w.hails = { forge: { how: 'safe', told: false } }
   assert.match(shipbook(g, 'letter', String), /<li>Full tank<\/li><li>Up to 60 hull mended<\/li>[\s\S]*data-act="letter">Let them get on with it</)

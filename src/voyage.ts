@@ -5,6 +5,7 @@ import { courier } from './crane.ts'
 import { fitShip, jobs, refit, sideJob, type Tale } from './tale.ts'
 import { due } from './stops.ts'
 import { rushed, silent } from './hollis.ts'
+import { decoyed } from './strangers.ts'
 import { ahead, drawn, jobAt, missionAt, routes, worlds } from './starmap.ts'
 
 // Getting about. A lane costs one fuel. Some lanes have raiders on them, and there's often a longer way round.
@@ -77,7 +78,7 @@ const watched: [from: number, lanes: string[][]][] = [
   [9, lanes('drift-heart lane-anchor lowtide-palisade ridge-verdigris reach-ring virilon-foxglove')],
 ]
 export function risky(t: Tale, a: string, b: string) {
-  return watched.findLast(([from]) => t.mission >= from)![1].some((pair) => pair.includes(a) && pair.includes(b))
+  return !decoyed(t) && watched.findLast(([from]) => t.mission >= from)![1].some((pair) => pair.includes(a) && pair.includes(b))
 }
 // The ones you've been told about, which is all of them for as long as Hollis is on the radio.
 export const marked = (t: Tale, a: string, b: string) => !silent(t) && risky(t, a, b)

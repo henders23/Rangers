@@ -9,6 +9,7 @@ import { mustTake, wanted } from './aims.ts'
 // alongside. Whoever's left over on the other side waits for somebody to be free.
 // `owed` is a choice she only turns up for. `why` says who she is and what she's doing here.
 export type Friend = { name: string; look: Look; hull: number; pace: number; why: string; owed?: string }
+export const barge: Friend = { name: 'Just Married', look: 'directorate-picket', hull: 36, pace: 1.05, why: 'The bride’s father. We towed his daughter to her wedding.' }
 export type Ally = Friend & {
   // Which enemy she's fighting. Nobody means she's helping Kestrel 9.
   foe: number
