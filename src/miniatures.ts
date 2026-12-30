@@ -635,7 +635,9 @@ export function figure(b: Parts, u: Unit, index: number, grounded = false, laden
     healing.position.y = p.healing * 0.89
     const muzzle = animate(p, phase + index * 2.3)
     const fall = Math.min(1, p.fall * 1.35)
-    if (u.body === 'drone') {
+    // Some of them are on legs, or bolted down.
+    if (u.role === 'Turret' || u.role === 'Burster') body.rotation.x = 0
+    else if (u.body === 'drone') {
       // How one really comes to rest: over on its back, nose down. Level, it looks like it's still flying.
       body.rotation.z = fall * 2.55
       body.rotation.x = fall * 0.275

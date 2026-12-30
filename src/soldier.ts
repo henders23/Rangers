@@ -8,13 +8,14 @@ import { rigId } from './opposition.ts'
 import type { pose } from './playback.ts'
 import { bone, collapse, legPose, reloadCycle, smooth, weapons } from './soldierMotion.ts'
 import type { Unit } from './tactics.ts'
+import { beam, crawler, hammer, kitFor, screen, turret } from './outfits.ts'
 import { paints, visors } from './training.ts'
 
 // Skinned characters driven by the same poses as the block figures in
 // miniatures.ts. The block figures stand in until a model has loaded, and in
 // tests that run without a browser. scripts/assets/soldiers.py prepares the files.
 type Pose = ReturnType<typeof pose>
-type Kit = { body: string; weapon: string; height: number; paint?: number[]; aged?: boolean; wear?: number }
+type Kit = { body: string; weapon: string; height: number; bulk?: number; paint?: number[]; aged?: boolean; wear?: number }
 // Paint keys are [hue, tolerance, minimum saturation]. A negative hue marks
 // light, unsaturated panels. Heads are never repainted.
 // Aged kit has its dirt painted on already, and only gets a dusting more.
@@ -41,14 +42,18 @@ export const squad: Kit[] = [
   ...recruits.map((r): Kit => ({ ...bodies[r.from], weapon: trades[r.trade].gun as Kit['weapon'], wear: trades[r.trade].coat })),
 ]
 // Conscripts and dockers don’t get raider red. They get whatever was in the locker.
-const work = (u: Unit) => (!u.hostile || u.body !== 'human' ? 0 : u.name.startsWith('Docker') ? 0x8a7448 : u.role === 'Operator' ? 0x5c7a86 : u.role === 'Adjuster' ? u.coat || 0xb8b2a2 : 0)
+const work = (u: Unit) => (!u.hostile || u.body !== 'human' ? 0 : u.name.startsWith('Docker') ? 0x8a7448 : u.role === 'Operator' ? 0x5c7a86 : u.role === 'Adjuster' ? u.coat || 0xb8b2a2 : u.coat)
 function kitOf(u: Unit): Kit {
-  if (u.body === 'drone') return { body: 'drone', weapon: '', height: 1 }
-  if (u.body === 'walker') return { body: 'titan', weapon: 'cannon', height: 1.22 }
+  if (u.body === 'drone') return { body: u.role === 'Burster' || u.role === 'Turret' ? '' : 'drone', weapon: '', height: 1, paint: [0, 0.07, 0.35] }
+  if (u.body === 'walker') return { body: 'titan', weapon: 'cannon', height: 1.22, ...(u.coat ? { paint: [0, 0.055, 0.5], wear: u.coat } : {}) }
   if (!u.hostile) return squad[u.id]
-  if (u.body === 'veyri')
-    return { body: 'veyri', weapon: u.role === 'Blade' ? 'blade' : u.role === 'Seeker' ? 'sniper' : 'pulse', height: 1.05 }
-  return { body: 'raider', weapon: u.role === 'Gunner' ? 'cannon' : 'rifle', height: u.leader ? 1.05 : 1, ...(work(u) ? { paint: [0, 0.07, 0.35] } : {}) }
+  // No two people are the same height.
+  const tall = 1 + 0.045 * (([...u.name].reduce((n, c) => n * 31 + c.charCodeAt(0), 7) >>> 0) % 5 - 2) / 2
+  if (u.body === 'veyri') {
+    const big = u.role === 'Brute'
+    return { body: 'veyri', weapon: big ? 'hammer' : u.role === 'Blade' ? 'blade' : u.role === 'Seeker' ? 'sniper' : 'pulse', height: (big ? 1.27 : u.leader ? 1.12 : 1.05) * tall, bulk: big ? 0.022 : 0, ...(u.coat ? { paint: [0.74, 0.09, 0.3], wear: u.coat } : {}) }
+  }
+  return { body: 'raider', weapon: u.role === 'Gunner' ? 'cannon' : u.role === 'Warden' ? 'sniper' : u.role === 'Mortar' ? 'pulse' : 'rifle', height: (u.leader ? 1.05 : 1) * tall, bulk: u.role === 'Bulwark' || u.role === 'Gunner' ? 0.01 : 0, ...(work(u) ? { paint: [0, 0.07, 0.35] } : {}) }
 }
 
 declare const RANGERS_SOLDIERS: Record<string, string> | undefined
@@ -69,10 +74,11 @@ export const outline = { value: 0 }
 const ours = new T.Color(0x7fd6ff), theirs = new T.Color(0xff4326)
 export const onModels = (fn: () => void) => listeners.add(fn)
 
+const byHand = (weapon: string) => weapon === 'blade' || weapon === 'hammer'
 function files(u: Unit) {
   const kit = kitOf(u)
-  const list = [kit.body]
-  if (kit.weapon && kit.weapon !== 'blade') list.push(kit.weapon)
+  const list = kit.body ? [kit.body] : []
+  if (kit.weapon && !byHand(kit.weapon)) list.push(kit.weapon)
   return list
 }
 function load(path: string) {
@@ -136,7 +142,7 @@ function thin(o: T.Mesh) {
   o.onBeforeShadow = () => o.geometry.setDrawRange(...listFor(lists, 0, tall < closeUp))
 }
 
-function tinted(source: T.Material, key: number[] | undefined, paint: number, glass: number, top: number, metal: number, hostile = false, dirt = 1) {
+function tinted(source: T.Material, key: number[] | undefined, paint: number, glass: number, top: number, metal: number, hostile = false, dirt = 1, more: { bulk?: number; cloth?: number; black?: boolean } = {}) {
   const mat = source.clone() as T.MeshStandardMaterial
   mat.envMapIntensity = metal
   const uniforms = {
@@ -147,6 +153,11 @@ function tinted(source: T.Material, key: number[] | undefined, paint: number, gl
     glassOn: { value: glass ? 1 : 0 },
     headLine: { value: top },
     dirt: { value: dirt },
+    bulk: { value: more.bulk ?? 0 },
+    cloth: { value: new T.Color(more.cloth || 0xffffff) },
+    clothOn: { value: more.cloth ? 1 : 0 },
+    black: { value: more.black ? 1 : 0 },
+    foe: { value: hostile ? 1 : 0 },
     fill,
     outline,
     side: { value: hostile ? theirs : ours },
@@ -155,8 +166,8 @@ function tinted(source: T.Material, key: number[] | undefined, paint: number, gl
     Object.assign(shader.uniforms, uniforms)
     Object.assign(shader.uniforms, siteUniforms)
     shader.vertexShader = siteVertex(shader.vertexShader)
-      .replace('#include <common>', '#include <common>\nvarying float vRest;\nvarying vec3 vBody;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position.y;\nvBody = position;')
+      .replace('#include <common>', '#include <common>\nuniform float bulk, headLine;\nvarying float vRest;\nvarying vec3 vBody;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position.y;\nvBody = position;\ntransformed += normal * bulk * (1. - smoothstep(headLine * .93, headLine, position.y));')
     shader.fragmentShader = siteLight(siteFragment(shader.fragmentShader))
       .replace('#include <common>', `#include <common>
 varying float vRest;
@@ -167,7 +178,8 @@ float muck(vec3 p){
   return mix(mix(mix(mote(i),mote(i+vec3(1,0,0)),f.x),mix(mote(i+vec3(0,1,0)),mote(i+vec3(1,1,0)),f.x),f.y),
     mix(mix(mote(i+vec3(0,0,1)),mote(i+vec3(1,0,1)),f.x),mix(mote(i+vec3(0,1,1)),mote(i+vec3(1,1,1)),f.x),f.y),f.z);
 }
-uniform vec3 paintKey, paintColor, glassColor, side;
+uniform vec3 paintKey, paintColor, glassColor, side, cloth;
+uniform float clothOn, black, foe;
 uniform float outline;
 uniform float paintOn, glassOn, headLine, fill, dirt;
 vec3 toHsv(vec3 c){
@@ -185,14 +197,19 @@ else{
   float away=abs(tone.x-paintKey.x); away=min(away,1.-away);
   dye=(1.-smoothstep(paintKey.y*.7,paintKey.y,away))*smoothstep(paintKey.z*.7,paintKey.z,tone.y)*smoothstep(.12,.24,tone.z);
 }
-dye*=paintOn*(1.-smoothstep(headLine*.985,headLine*1.015,vRest));
+// Big shoulders come up past the chin. They still get painted.
+float crown=smoothstep(headLine*.985,headLine*1.015,vRest)*(1.-foe*smoothstep(.075,.1,abs(vBody.x)));
+dye*=paintOn*(1.-crown);
 diffuseColor.rgb=mix(diffuseColor.rgb,paintColor*pow(tone.z,2.2)*1.25,dye);
+// The rest of what they've got on isn't all the same brown either.
+float plain=clothOn*(1.-dye)*(1.-smoothstep(.42,.66,tone.y))*smoothstep(.08,.2,tone.z)*(1.-crown);
+diffuseColor.rgb=mix(diffuseColor.rgb,cloth/max(dot(cloth,vec3(.33)),.004)*dot(diffuseColor.rgb,vec3(.33))*1.25,plain*.85);
 // Visors, eyes and power cells keep their own light.
 float gleam=smoothstep(.55,.8,tone.y)*smoothstep(.62,.86,tone.z)*(1.-smoothstep(.07,.1,abs(tone.x-.5)));
 diffuseColor.rgb=mix(diffuseColor.rgb,glassColor*pow(tone.z,2.2)*1.1,gleam*glassOn);
 // Nobody's kit is clean: mud from the boots up, soot in patches.
 vec3 at=vBody/max(headLine,1e-3);
-float mud=(1.-smoothstep(.02,.42,at.y+.22*(muck(at*8.)-.5)))*mix(.12,.42,dirt);
+float mud=(1.-smoothstep(.02,.42,at.y+.22*(muck(at*8.)-.5)))*mix(.12,.42,dirt)*(1.-.5*clothOn);
 float soot=smoothstep(.5,.8,muck(at*5.+3.)*.65+muck(at*13.)*.35)*mix(.2,.42,dirt);
 float skin=smoothstep(headLine*.985,headLine*1.015,vRest);
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.075,.052,.036),mud*(1.-gleam));
@@ -204,14 +221,19 @@ float drips=smoothstep(.45,.8,muck(vec3(at.x*26.,at.y*5.,at.z*26.)));
 diffuseColor.rgb*=mix(vec3(1.),vec3(.74,.68,.58)*(1.-.26*drips),bright);
 float worn=smoothstep(.62,.68,muck(at*21.)*.6+muck(at*47.)*.4)*bright;
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.085,.08,.075),worn*.24*(1.-step(.3,outline)));
+// Black glass: whoever they were, and nothing in it but a light.
+float vein=smoothstep(.035,.0,abs(muck(at*7.)-.5))*smoothstep(.5,.7,muck(at*3.+9.));
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.012,.014,.02)+.05*diffuseColor.rgb,black);
 // From the ceiling you're a painted model on a table, so the paint has to shout.
 diffuseColor.rgb=max(mix(vec3(dot(diffuseColor.rgb,vec3(.33))),diffuseColor.rgb,1.+.35*step(.2,outline)),0.);`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(max(roughnessFactor,.54+.14*bright)+(soot+mud)*.2+(drips-.5)*.12*bright,0.,1.);')
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor*=.4*(1.-soot);')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor*=.4*(1.-soot);\nroughnessFactor=mix(roughnessFactor,.16,black);\nmetalnessFactor=mix(metalnessFactor,.55,black);')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 // On the board there's a lamp over your shoulder, for them and nobody else, so a face has a lit side.
 float turned=max(dot(normalize(vNormal),vec3(-.38,.55,.74)),0.);
 totalEmissiveRadiance+=diffuseColor.rgb*(gleam*1.7+fill*(1.15+3.2*turned*step(.2,outline))*(1.-.7*smoothstep(.12,.7,dot(diffuseColor.rgb,vec3(.33)))));
+float rimmed=pow(1.-clamp(dot(normalize(vViewPosition),normalize(vNormal)),0.,1.),2.2);
+totalEmissiveRadiance+=black*(vec3(.16,.75,.95)*vein*.45+vec3(.08,.3,.46)*rimmed*.7);
 totalEmissiveRadiance+=side*outline*pow(1.-clamp(dot(normalize(vViewPosition),normalize(vNormal)),0.,1.),mix(3.6,2.8,step(.3,outline)));`)
   }
   mat.customProgramCacheKey = () => 'soldier'
@@ -312,7 +334,7 @@ function biped(u: Unit, kit: Kit, folder: string) {
       thin(o)
       const box = o.geometry.boundingBox ?? (o.geometry.computeBoundingBox(), o.geometry.boundingBox!)
       const line = box.min.y + (box.max.y - box.min.y) * 0.845
-      o.material = tinted(o.material as T.Material, kit.paint, u.hostile ? work(u) : paints[u.paint][1] || (kit.wear ?? 0), 0, line, 1, u.hostile, kit.aged ? 0 : 1)
+      o.material = tinted(o.material as T.Material, kit.paint, u.hostile ? kit.wear ?? work(u) : paints[u.paint][1] || (kit.wear ?? 0), 0, line, 1, u.hostile, kit.aged ? 0 : 1, u.hostile ? { bulk: kit.bulk, cloth: u.body === 'human' && !u.husk && u.role !== 'Adjuster' ? second(u.coat) : 0, black: u.husk } : {})
     }
   })
   const extra = (name: string) => v().fromArray(extras[name])
@@ -327,6 +349,9 @@ function biped(u: Unit, kit: Kit, folder: string) {
   let stock = 0.13
   if (kit.weapon === 'blade') {
     weapon.add(edge(0x3dffd2))
+    muzzle.position.z = 0.5
+  } else if (kit.weapon === 'hammer') {
+    weapon.add(hammer(u, { fill, outline }))
     muzzle.position.z = 0.5
   } else {
     const gun = models.get(folder + kit.weapon)!
@@ -343,6 +368,10 @@ function biped(u: Unit, kit: Kit, folder: string) {
     stock = -box.min.z
   }
   weapon.add(muzzle)
+  const props = u.hostile ? kitFor(u, { fill, outline }) : []
+  for (const p of props) root.add(p.mesh)
+  const ray = u.role === 'Warden' && u.hostile ? beam() : undefined
+  if (ray) muzzle.add(ray)
 
   const spin: Record<string, T.Quaternion> = {}, spot: Record<string, T.Vector3> = {}
   for (const name in bones) {
@@ -363,7 +392,7 @@ function biped(u: Unit, kit: Kit, folder: string) {
   const pivot = v(), undo = new T.Quaternion(), rest3 = v()
   const legLength = at.LeftUpLeg.y - at.LeftFoot.y
   const large = kit.body === 'titan'
-  const oneHanded = kit.weapon === 'blade'
+  const oneHanded = byHand(kit.weapon)
 
   const arms = meshesIn(weapon)
   arms.forEach(tipsOf)
@@ -595,6 +624,12 @@ function biped(u: Unit, kit: Kit, folder: string) {
         b.position.copy(spot[name])
       }
     }
+    if (ray) ray.visible = !!u.watch && !u.suppressed && !u.yielded && p.fall <= 0 && run < 0.1
+    for (const { mesh, on, level, at: [x, y, z] } of props) {
+      mesh.visible = !level || !u.yielded
+      mesh.quaternion.copy(level ? turnOf(0, 0, 0, qa).slerp(spin[on], roll) : spin[on])
+      mesh.position.set(x, y, z).applyQuaternion(mesh.quaternion).add(spot[on])
+    }
     return muzzle
   }
   // However they go down, they come to rest on whatever part of them is lowest, and so does what they dropped.
@@ -614,6 +649,20 @@ function biped(u: Unit, kit: Kit, folder: string) {
   return { holder, animate, land }
 }
 
+// The shade under the coat, a long way darker and duller than the coat is.
+function second(coat: number) {
+  if (!coat) return 0
+  const c = new T.Color(coat), at = { h: 0, s: 0, l: 0 }
+  c.getHSL(at)
+  return c.setHSL(at.h, at.s * 0.55, Math.min(0.42, at.l * 0.8)).getHex()
+}
+// The ones that go along the floor, and the ones that don't go anywhere.
+function machine(u: Unit) {
+  const holder = new T.Group(), rig = (u.role === 'Turret' ? turret : crawler)(u, { fill, outline }), muzzle = new T.Object3D()
+  muzzle.position.set(...rig.muzzle)
+  holder.add(rig.hull, muzzle)
+  return { holder, animate: (p: Pose, phase: number) => (rig.animate(p, phase), muzzle), land: () => {} }
+}
 function drone(u: Unit, kit: Kit, folder: string) {
   const holder = new T.Group()
   const hull = new T.Group()
@@ -625,12 +674,18 @@ function drone(u: Unit, kit: Kit, folder: string) {
     thin(o)
     const mat = (o.material as T.MeshStandardMaterial).clone()
     mat.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, { fill, outline })
+      Object.assign(shader.uniforms, { fill, outline, coat: { value: new T.Color(u.coat || 0xffffff) }, coated: { value: u.coat ? 1 : 0 }, black: { value: u.husk ? 1 : 0 } })
       // The same help people get to stand out from the floor, with a red edge so nobody mistakes whose side they're on.
-      shader.fragmentShader = ('uniform float fill;\nuniform float outline;\n' + shader.fragmentShader)
+      shader.fragmentShader = ('uniform float fill;\nuniform float outline, coated, black;\nuniform vec3 coat;\n' + shader.fragmentShader)
+        .replace('#include <map_fragment>', `#include <map_fragment>
+vec3 was=pow(diffuseColor.rgb,vec3(.4545));
+float reds=smoothstep(.12,.3,(was.r-max(was.g,was.b))/max(was.r,.01))*(1.-smoothstep(.8,.9,was.r));
+diffuseColor.rgb=mix(diffuseColor.rgb,coat*pow(max(was.r,.3),1.4)*1.5,reds*coated);
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.012,.014,.02),black*(1.-smoothstep(.8,.9,was.r)));`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 totalEmissiveRadiance+=diffuseColor.rgb*fill*1.1*step(.2,outline);
-totalEmissiveRadiance+=vec3(1.7,.16,.06)*outline*2.*pow(1.-clamp(dot(normalize(vViewPosition),normalize(vNormal)),0.,1.),2.6);`)
+totalEmissiveRadiance+=black*vec3(.1,.34,.5)*pow(1.-clamp(dot(normalize(vViewPosition),normalize(vNormal)),0.,1.),2.);
+totalEmissiveRadiance+=vec3(1.7,.16,.06)*outline*1.2*pow(1.-clamp(dot(normalize(vViewPosition),normalize(vNormal)),0.,1.),2.6);`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=max(roughnessFactor,.62);')
         .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor*=.5;')
     }
@@ -640,9 +695,11 @@ totalEmissiveRadiance+=vec3(1.7,.16,.06)*outline*2.*pow(1.-clamp(dot(normalize(v
   hull.add(body)
   const shell = meshesIn(body)
   shell.forEach(tipsOf)
-  hull.scale.setScalar(u.leader ? 0.86 : u.role === 'Hunter' ? 0.68 : 0.74)
+  hull.scale.setScalar(u.leader ? 0.86 : u.role === 'Hunter' ? 0.68 : u.role === 'Aegis' ? 0.6 : 0.74)
+  const plates = u.role === 'Aegis' ? screen(u, { fill, outline }) : undefined
+  if (plates) hull.add(plates)
   holder.add(hull)
-  const lamp = u.leader ? 0xffc04a : u.role === 'Marksman' ? 0xd79bff : u.role === 'Hunter' ? 0xff7a2a : 0xff4433
+  const lamp = u.leader ? 0xffc04a : u.husk ? 0x7fe9ff : u.role === 'Aegis' ? 0x7fe9ff : u.role === 'Marksman' ? 0xd79bff : u.role === 'Hunter' ? 0xff7a2a : 0xff4433
   const eye = new T.Mesh(new T.SphereGeometry(0.042, 20, 14), new T.MeshBasicMaterial({ color: lamp }))
   // Set back in its socket, so it reads as a lens and not a ball on the nose.
   eye.position.set(0, 0.035, 0.292)
@@ -654,6 +711,7 @@ totalEmissiveRadiance+=vec3(1.7,.16,.06)*outline*2.*pow(1.-clamp(dot(normalize(v
     holder,
     animate(p: Pose, phase: number) {
       eye.visible = p.fall < 0.3
+      if (plates) plates.rotation.y = Math.PI / 3 + phase * 0.25 * Number(p.fall <= 0)
       // Nothing holds it up once it's hit, so nothing sways it either.
       const up = 1 - Math.min(1, p.fall * 1.35)
       hull.position.set(0, 0.56 + 0.04 * up * Math.sin(phase * 1.35), -p.kick * 0.09 * up)
@@ -729,5 +787,6 @@ export function soldier(u: Unit, light: boolean) {
   const folder = light ? 'light/' : ''
   if (!files(u).every((f) => models.has(folder + f))) return
   const kit = kitOf(u)
+  if (!kit.body) return machine(u)
   return u.body === 'drone' ? drone(u, kit, folder) : biped(u, kit, folder)
 }

@@ -105,6 +105,7 @@ npm test
 npm run build
 node scripts/balance.ts 20 Captain
 node scripts/balance.ts 20 Captain --rival
+node scripts/lineups.ts 20 Captain
 node scripts/continuity.ts 20
 ```
 

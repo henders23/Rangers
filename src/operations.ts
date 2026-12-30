@@ -1,13 +1,13 @@
 import type { TaskPlan } from './tasks.ts'
 import type { Rails } from './wagons.ts'
 import type { Campaign } from './campaign.ts'
-import type { Force } from './opposition.ts'
+import type { Force, Ranks } from './opposition.ts'
 import type { Site } from './battlefield.ts'
 import type { Weak } from './rupture.ts'
 import type { People } from './berth.ts'
 import type { Wiring } from './lights.ts'
 
-export type Late = { name: string; at: [number, number]; slot: number; force?: Force }
+export type Late = { name: string; at: [number, number]; slot: number; letter?: 'f'; force?: Force }
 // The upper gallery starts at the specified column, and each approach spans two
 // stair tiles to its west. A deck of any other shape says which blocks are upstairs and
 // where the flights are, or draws its own levels: ^ is upstairs, -- is a flight along the
@@ -47,6 +47,9 @@ type Plan = {
   fetch?: string
   // What the squad calls the drones, where they were built for something else.
   crew?: Record<string, string>
+  // Who's on this deck where it isn't the usual four, by letter, and what colour they've turned up in.
+  ranks?: Ranks
+  coat?: number
   // How hard it is, from 0 for a first job, and whether a second team turns up.
   tier?: number
   alone?: boolean
@@ -167,6 +170,7 @@ export const setPieces = {
     ],
   },
   breakers: {
+    coat: 0xb98a2c,
     mode: 'sabotage', title: 'Somewhere to Sleep', name: 'Breaker’s yard', site: 'outpost', force: 'security',
     reward: 0, briefing: '', report: '', tier: 0, alone: true, crew: { Hunter: 'Guard drone', Marksman: 'Sniper drone', Sentinel: 'Watch drone', Marauder: 'Cutter', Gunner: 'Foreman' },
     twice: {
@@ -205,6 +209,7 @@ export const setPieces = {
     later: [{ name: 'Cutter', at: [31, 12], slot: 0 }, { name: 'Foreman', at: [31, 10], slot: 2 }],
   },
   dock: {
+    coat: 0x4d6478,
     mode: 'hostage', title: 'Get Brack Back', name: 'Emberley Station, dock four', site: 'hangar', force: 'human',
     reward: 0, briefing: '', report: '', tier: 0, alone: true, held: 0, cell: [29, 15], goal: 'Cut the dock’s power', press: 'Cut the power',
     crew: { Marauder: 'Dock patrol', Captain: 'Patrol sergeant', Gunner: 'Patrol gunner' },
@@ -237,6 +242,8 @@ export const setPieces = {
     later: [{ name: 'Patrol sergeant', at: [31, 2], slot: 1 }, { name: 'Dock patrol', at: [31, 9], slot: 0 }],
   },
   triage: {
+    ranks: { d: 'Burster' }, coat: 0xb9c4bf,
+    crew: { Burster: 'Gas bottle' },
     mode: 'hostage', title: 'The Surgeon', name: 'Quarantine wing', site: 'lab', force: 'security',
     reward: 0, briefing: '', report: '', tier: 0, alone: true, fetch: 'the last patient',
     rows: [
@@ -255,6 +262,8 @@ export const setPieces = {
     ],
   },
   powder: {
+    ranks: { a: 'Bulwark' }, coat: 0x59603f,
+    crew: { Bulwark: 'Guard with a shield' },
     mode: 'hostage', title: 'Loose Charges', name: 'Magazine', site: 'station', force: 'human',
     reward: 0, briefing: '', report: '', tier: 0.4, fetch: 'the explosives',
     rows: [
@@ -273,6 +282,8 @@ export const setPieces = {
     ],
   },
   toll: {
+    ranks: { a: 'Bulwark', f: 'Warden' }, coat: 0x7a5a30,
+    crew: { Bulwark: 'Gate guard', Warden: 'Toll marksman' },
     mode: 'sabotage', title: 'The Toll House', name: 'Toll House Four', site: 'station', force: 'human',
     reward: 0, upper: 10, stairs: [4, 9], briefing: '', report: '',
     rows: [
@@ -291,6 +302,8 @@ export const setPieces = {
     ],
   },
   ninth: {
+    ranks: { d: 'Bulwark', e: 'Warden' }, coat: 0x3c3f48,
+    crew: { Bulwark: 'Doorman', Warden: 'House marksman' },
     mode: 'hunt', title: 'Page Nine', name: 'The Perpetuity', site: 'hangar', force: 'human',
     reward: 0, upper: 9, stairs: [2, 6, 9], briefing: '', report: '',
     rows: [
@@ -344,6 +357,8 @@ export const setPieces = {
     later: [{ name: 'Cutter', at: [1, 13], slot: 0, force: 'security' }, { name: 'Riveter', at: [30, 13], slot: 1, force: 'security' }, { name: 'Welder', at: [1, 16], slot: 2, force: 'security' }, { name: 'Cutter', at: [30, 6], slot: 0, force: 'security' }, { name: 'Riveter', at: [1, 6], slot: 1, force: 'security' }],
   },
   scrap: {
+    ranks: { d: 'Bulwark' }, coat: 0xb06a26,
+    crew: { Marauder: 'Breaker', Captain: 'Shop steward', Gunner: 'Breaker’s mate', Bulwark: 'Breaker with a door' },
     mode: 'sabotage', title: 'Scrap Rights', name: 'Breaker’s Dock', site: 'hangar', force: 'human',
     reward: 0, lofts: [[0, 8, 15, 11]], flights: [[1, 6, 'down'], [14, 6, 'down']], briefing: '', report: '', tier: 0.2, alone: true,
     twice: { press: 'Cut clamp', goal: 'Cut clamp', then: 'She floats off in', help: 'Cut both gold clamps, each from its own level. Cyan stairs lead up.' },
@@ -363,9 +378,10 @@ export const setPieces = {
     ],
   },
   ward: {
+    ranks: { d: 'Burster' }, coat: 0xc6d2cc,
     mode: 'hostage', title: 'Ward Nine', name: 'Ward Nine', site: 'lab', force: 'security',
     reward: 0, lofts: [[0, 0, 15, 3]], flights: [[5, 4, 'down'], [10, 4, 'down']], briefing: '', report: '',
-    fetch: 'the ward book', crew: { Hunter: 'Orderly', Marksman: 'Anaesthetist', Sentinel: 'Porter' }, tier: 0.2,
+    fetch: 'the ward book', crew: { Hunter: 'Orderly', Marksman: 'Anaesthetist', Sentinel: 'Porter', Burster: 'Oxygen trolley' }, tier: 0.2,
     rows: [
       'e..C........C..f',
       '...C...*....C...',
@@ -382,6 +398,8 @@ export const setPieces = {
     ],
   },
   haul: {
+    ranks: { c: 'Turret' }, coat: 0x8c7a4a,
+    crew: { Turret: 'Cargo gun' },
     mode: 'hostage', title: 'Odds and Ends', name: 'Derelict hauler', site: 'wreck', force: 'security',
     reward: 0, briefing: '', report: '',
     weak: { name: 'Cargo grates', cause: 'lifting the cell', by: 5, tiles: [[13, 3], [14, 3], [13, 4], [14, 4]] },
@@ -399,9 +417,10 @@ export const setPieces = {
   },
   // Mission 2. The front half of a frigate, with Krell going through its pockets.
   prow: {
+    ranks: { d: 'Brute' }, coat: 0x8a5a34,
     mode: 'sabotage', title: 'Aftermath at Redline-9', name: 'Frigate, forward half', site: 'wreck', force: 'veyri',
     reward: 0, lofts: [[0, 8, 15, 11]], flights: [[2, 6, 'down'], [13, 6, 'down'], [8, 6, 'down']], briefing: '', report: '',
-    crew: { Blade: 'Boarder', Cantor: 'Foreman', Seeker: 'Lookout' }, tier: 0.7,
+    crew: { Blade: 'Boarder', Cantor: 'Foreman', Seeker: 'Lookout', Brute: 'Hauler' }, tier: 0.7,
     task: { kind: 'hold', goal: 'Hold the door', help: 'Whoever’s got the beacon is unbolting the door from the inside. Keep one of you within four tiles of the gold marker, and all of them more than two away.', who: 'Somebody inside', rounds: 3 },
     rows: [
       'e..C..2..3..C..f',
@@ -420,11 +439,12 @@ export const setPieces = {
   },
   // Mission 3. Nobody left Post Forty. They're still in it.
   post: {
+    ranks: { e: 'Howler' },
     mode: 'hostage', title: 'Quiet on the Ridge', name: 'Listening Post 40', site: 'outpost', force: 'veyri',
     reward: 0, briefing: '', report: '',
     // The fuse box is in the far corner of the middle room, six tiles off the way home.
     wiring: { cause: 'taking the tape', by: 8, box: [8, 0], parts: [{ name: 'The far end', from: 11, to: 15 }, { name: 'The middle', from: 5, to: 10 }, { name: 'The ladder end', from: 0, to: 4 }] },
-    fetch: 'the tape', crew: { Blade: 'Husk', Cantor: 'Husk, humming', Seeker: 'Husk with a rifle' }, tier: 0.8,
+    fetch: 'the tape', crew: { Blade: 'Husk', Cantor: 'Husk, humming', Seeker: 'Husk with a rifle', Howler: 'Husk, screaming' }, tier: 0.8,
     levels: [
       '.........^^^^^^^',
       '.........^^^^^^^',
@@ -455,9 +475,10 @@ export const setPieces = {
     ],
   },
   letters: {
+    ranks: { a: 'Bulwark' }, coat: 0x6d6a4a,
     mode: 'sabotage', title: 'Dead Letters', name: 'Mail ship, sorting deck', site: 'station', force: 'human',
     reward: 0, lofts: [[0, 5, 15, 6]], flights: [[4, 3, 'down'], [12, 3, 'down'], [2, 7, 'down'], [13, 7, 'down']], briefing: '', report: '',
-    crew: { Marauder: 'Picker', Captain: 'Head picker', Gunner: 'Picker’s mate' }, tier: 0.4,
+    crew: { Marauder: 'Picker', Captain: 'Head picker', Gunner: 'Picker’s mate', Bulwark: 'Picker with a door' }, tier: 0.4,
     task: { kind: 'gather', goal: 'Collect the mail sacks', help: 'Three sacks, in any order. Stand on or beside each gold marker.', press: 'Take the sack', thing: 'a sack', late: 1 },
     rows: [
       '......C....C...E',
@@ -475,9 +496,10 @@ export const setPieces = {
     ],
   },
   vow: {
+    ranks: { a: 'Brute', f: 'Howler' }, coat: 0x7a3a2c,
     mode: 'hunt', title: 'The Order at Palisade', name: 'Orrun’s yard', site: 'hangar', force: 'veyri',
     reward: 0, lofts: [[5, 1, 10, 4]], flights: [[3, 2], [11, 2], [7, 5, 'down']], briefing: '', report: '',
-    crew: { Blade: 'Yard guard', Cantor: 'Captain Orrun', Seeker: 'Yard lookout' }, tier: 1.2,
+    crew: { Blade: 'Yard guard', Cantor: 'Captain Orrun', Seeker: 'Yard lookout', Brute: 'Yard champion', Howler: 'Yard horn' }, tier: 1.2,
     rows: [
       'e..C........C..f',
       '......C..C......',
@@ -494,9 +516,10 @@ export const setPieces = {
     ],
   },
   ring: {
+    ranks: { d: 'Brute', f: 'Howler' }, coat: 0xa9822e,
     mode: 'hunt', title: 'Second Place', name: 'Regimental ring', site: 'hangar', force: 'veyri',
     reward: 0, lofts: [[0, 0, 13, 2], [0, 11, 13, 13], [0, 0, 2, 13], [11, 0, 13, 13]], flights: [[3, 6], [9, 6], [6, 3, 'down'], [7, 9, 'down']], briefing: '', report: '',
-    goal: 'Beat the champion', leaves: 'The bout ends', crew: { Blade: 'Second', Cantor: 'The champion', Seeker: 'Referee' }, tier: 0.9,
+    goal: 'Beat the champion', leaves: 'The bout ends', crew: { Blade: 'Second', Cantor: 'The champion', Seeker: 'Referee', Brute: 'Heavyweight', Howler: 'Ring horn' }, tier: 0.9,
     task: { kind: 'take', goal: 'Put the champion on the floor', help: 'He’s the ★ down in the ring. Hurt him until he kneels, then cuff him. You’re here to beat him, not bury him.' },
     rows: [
       '..C...C..C...e',
@@ -517,6 +540,8 @@ export const setPieces = {
   },
   // After Mission 3.
   hush: {
+    ranks: { c: 'Turret', f: 'Aegis' }, coat: 0x5f7f86,
+    crew: { Turret: 'Mast gun', Aegis: 'Screen drone' },
     mode: 'sabotage', title: 'Say It Again', name: 'Relay mast', site: 'station', force: 'machine',
     reward: 0, lofts: [[6, 4, 9, 7]], flights: [[4, 6], [8, 2, 'down']], briefing: '', report: '', tier: 0.4,
     rows: [
@@ -535,9 +560,10 @@ export const setPieces = {
     ],
   },
   kit: {
+    ranks: { a: 'Aegis', d: 'Burster' }, coat: 0xb7c7bb,
     mode: 'hostage', title: 'His Last Patient', name: 'Aid post', site: 'lab', force: 'security',
     reward: 0, lofts: [[0, 0, 3, 4]], flights: [[4, 1], [1, 5, 'down']], briefing: '', report: '',
-    fetch: 'the cold box', crew: { Hunter: 'Stretcher', Marksman: 'Lamp', Sentinel: 'Steriliser' }, tier: 0.9,
+    fetch: 'the cold box', crew: { Hunter: 'Stretcher', Marksman: 'Lamp', Sentinel: 'Steriliser', Aegis: 'Bed screen', Burster: 'Oxygen bottle' }, tier: 0.9,
     rows: [
       'e..#....C..#....',
       '.*.D....D..C..C.',
@@ -555,9 +581,10 @@ export const setPieces = {
   },
   // Mission 4. Berth nine, with the ship still tied to it.
   docks: {
+    ranks: { c: 'Warden', g: 'Bulwark', f: 'Mortar' }, coat: 0x34506e,
     mode: 'sabotage', title: 'The Neutral Port Shakedown', name: 'Halfway, berth nine', site: 'hangar', force: 'human',
     reward: 0, briefing: '', report: '', squad: 6, alone: true,
-    crew: { Marauder: 'Marine', Captain: 'Lieutenant', Gunner: 'Marine gunner' }, tier: 2.3,
+    crew: { Marauder: 'Marine', Captain: 'Lieutenant', Gunner: 'Marine gunner', Warden: 'Marine marksman', Bulwark: 'Marine with a shield', Mortar: 'Marine mortar' }, tier: 2.3,
     // The flour store's behind the bakery. The short way to the ship is over the generator's cables.
     people: { name: 'Dovi’s twelve', at: [4, 8], groups: 3, patrol: 9, stride: 4, doors: [[0, 16], [31, 16]] },
     // Twelve stalls and a crane over the ship, a tea house up some stairs, and the arrivals hall in the middle.
@@ -566,7 +593,7 @@ export const setPieces = {
     shoppers: [[0, 12], [31, 7], [0, 19], [31, 19]],
     twice: { press: 'Cut clamp', goal: 'Cut clamp', then: 'You cast off in', help: 'Stay in the crowd and nobody sees you. Cut both gold clamps: one’s up the crane stairs, one’s in the clamp house. The first one sets off the alarm.' },
     beats: { a: [[7, 13], [13, 14], [11, 6]], b: [[12, 2], [19, 3]], c: [[23, 11], [17, 9]], d: [[24, 2], [20, 5]] },
-    later: [{ name: 'Marine', at: [0, 14], slot: 0 }, { name: 'Marine gunner', at: [31, 17], slot: 2 }, { name: 'Marine', at: [31, 5], slot: 0 }, { name: 'Marine', at: [0, 18], slot: 0 }, { name: 'Marine gunner', at: [15, 0], slot: 2 }],
+    later: [{ name: 'Marine', at: [0, 14], slot: 0 }, { name: 'Marine mortar', at: [31, 17], slot: 2, letter: 'f' }, { name: 'Marine', at: [31, 5], slot: 0 }, { name: 'Marine', at: [0, 18], slot: 0 }, { name: 'Marine gunner', at: [15, 0], slot: 2 }],
     rows: [
       '...C............E........#......',
       '.*....C...C..C.....C.....#..C.!.',
@@ -593,9 +620,10 @@ export const setPieces = {
     ],
   },
   brig: {
+    ranks: { a: 'Bulwark', f: 'Bulwark' }, coat: 0x55606a,
     mode: 'hostage', title: 'Lost Property', name: 'Brig tender', site: 'station', force: 'human',
     reward: 0, briefing: '', report: '',
-    goal: 'Find Sergeant Cobb', press: 'Open the door', fetch: 'Sergeant Cobb', crew: { Marauder: 'Warder', Captain: 'Head warder', Gunner: 'Warder’s mate' }, tier: 1.8,
+    goal: 'Find Sergeant Cobb', press: 'Open the door', fetch: 'Sergeant Cobb', crew: { Marauder: 'Warder', Captain: 'Head warder', Gunner: 'Warder’s mate', Bulwark: 'Warder with a shield' }, tier: 1.8,
     levels: [
       '^^^^^^^^^^^^^^^^',
       '^^^^^^^^^^^^^^^^',
@@ -626,9 +654,10 @@ export const setPieces = {
     ],
   },
   forty: {
+    ranks: { a: 'Mortar', d: 'Bulwark' }, coat: 0x6b5136,
     mode: 'hunt', title: 'Forty Credits', name: 'Pike’s place', site: 'wreck', force: 'human',
     reward: 0, lofts: [[0, 0, 3, 11], [0, 9, 12, 11]], flights: [[4, 2], [9, 7, 'down']], briefing: '', report: '',
-    crew: { Captain: 'Pike', Gunner: 'Pike’s cousin' }, tier: 2.2,
+    crew: { Captain: 'Pike', Gunner: 'Pike’s cousin', Marauder: 'Pike’s nephew', Mortar: 'Pike’s uncle', Bulwark: 'Pike’s brother-in-law' }, tier: 2.2,
     task: { kind: 'take', goal: 'Get Pike to kneel', help: 'Pike’s the ★ upstairs, and he’s wanted alive. Hurt him until he kneels, then cuff him so Moth can pay him.' },
     rows: [
       '..C....C...C.#.E',
@@ -646,9 +675,10 @@ export const setPieces = {
     ],
   },
   chapel: {
+    ranks: { d: 'Burster', f: 'Aegis' }, coat: 0x8f7fa6,
     mode: 'sabotage', title: 'Last Service', name: 'Chapel ship', site: 'station', force: 'security',
     reward: 0, lofts: [[0, 0, 15, 2]], flights: [[6, 3, 'down'], [9, 3, 'down']], briefing: '', report: '', tier: 2.9,
-    crew: { Hunter: 'Usher', Marksman: 'Candle', Sentinel: 'Verger' },
+    crew: { Hunter: 'Usher', Marksman: 'Candle', Sentinel: 'Verger', Burster: 'Incense burner', Aegis: 'Choir screen' },
     task: { kind: 'smash', goal: 'Destroy the speakers', help: 'Four speakers, ringed in gold. Shoot them from where you are with Break, or use a grenade.', thing: 'Speaker' },
     rows: [
       'e.C..S....S..C.f',
@@ -667,10 +697,11 @@ export const setPieces = {
   },
   // Mission 5. The gravity goes here as well. The clerk hasn't noticed.
   carrier: {
+    ranks: { a: 'Aegis', f: 'Burster' }, coat: 0xa8783c,
     mode: 'sabotage', title: 'Baiting the Bear', name: 'Carriage Paid', site: 'station', force: 'machine',
     reward: 0, briefing: '', report: '',
     task: { kind: 'gather', goal: 'Collect the ledger', help: 'It’s in three volumes, and the clerk goes where they go. Any order. Stand on or beside each gold marker.', press: 'Take the volume', thing: 'a volume' },
-    crew: { Titan: 'Stock lifter', Conductor: 'Foreman', Marksman: 'Scanner', Sentinel: 'Packer' }, tier: 1.2, drift: true,
+    crew: { Titan: 'Stock lifter', Conductor: 'Foreman', Marksman: 'Scanner', Sentinel: 'Packer', Aegis: 'Wrapper', Burster: 'Returned parcel' }, tier: 1.2, drift: true,
     levels: [
       '................',
       '................',
@@ -701,9 +732,10 @@ export const setPieces = {
     ],
   },
   stock: {
+    ranks: { a: 'Turret' }, coat: 0x6f8f5a,
     mode: 'sabotage', title: 'Stock Check', name: 'Collective depot', site: 'station', force: 'machine',
     reward: 0, lofts: [[7, 0, 8, 11], [0, 5, 15, 6]], flights: [[5, 2], [9, 2], [5, 9], [9, 9]], briefing: '', report: '', tier: 1.6,
-    crew: { Titan: 'Stock lifter', Conductor: 'Foreman', Marksman: 'Scanner', Sentinel: 'Packer' },
+    crew: { Titan: 'Stock lifter', Conductor: 'Foreman', Marksman: 'Scanner', Sentinel: 'Packer', Turret: 'Stock gun' },
     task: { kind: 'smash', goal: 'Destroy the stacks', help: 'Four stacks, ringed in gold. Shoot them from where you are with Break, or use a grenade.', thing: 'Stack of black crates' },
     rows: [
       'E..CC......CC..e',
@@ -721,9 +753,10 @@ export const setPieces = {
     ],
   },
   loader: {
+    ranks: { c: 'Aegis', f: 'Burster' }, coat: 0xb0902e,
     mode: 'hunt', title: 'Serial 87', name: 'Freighter, hold six', site: 'wreck', force: 'machine',
     reward: 0, briefing: '', report: '',
-    crew: { Titan: 'Hold crane', Conductor: 'Foreman', Marksman: 'Scanner', Sentinel: 'Packer' }, tier: 1.8,
+    crew: { Titan: 'Hold crane', Conductor: 'Foreman', Marksman: 'Scanner', Sentinel: 'Packer', Aegis: 'Cargo net', Burster: 'Loose cargo' }, tier: 1.8,
     levels: [
       '^^^^^^^^^^^^^^^^',
       '^^^^^^^^^^^^^^^^',
@@ -755,9 +788,10 @@ export const setPieces = {
     ],
   },
   first: {
+    ranks: { c: 'Turret', e: 'Burster' }, coat: 0x7d8a4c,
     mode: 'hostage', title: 'Number One', name: 'Yard canteen', site: 'outpost', force: 'security',
     reward: 0, lofts: [[5, 3, 10, 8]], flights: [[3, 5], [11, 6], [8, 9, 'down']], briefing: '', report: '',
-    goal: 'Find the mine', press: 'Pick it up', fetch: 'the mine', crew: { Hunter: 'Yard dog', Marksman: 'Watchman', Sentinel: 'Gate unit' }, tier: 3.2,
+    goal: 'Find the mine', press: 'Pick it up', fetch: 'the mine', crew: { Hunter: 'Yard dog', Marksman: 'Watchman', Sentinel: 'Gate unit', Turret: 'Gate gun', Burster: 'Yard pup' }, tier: 3.2,
     rows: [
       'E.1....C.......e',
       '..2..C....C..C..',
@@ -775,9 +809,10 @@ export const setPieces = {
   },
   // Mission 6, and nowhere to go home to.
   ash: {
+    ranks: { d: 'Mortar', e: 'Bulwark' }, coat: 0x57524c,
     mode: 'sabotage', title: 'Level Four', name: 'Halfway, level four', site: 'wreck', force: 'human',
     reward: 0, lofts: [[9, 7, 15, 11]], flights: [[7, 7], [14, 5, 'down']], briefing: '', report: '',
-    crew: { Marauder: 'Picker', Captain: 'Head picker', Gunner: 'Picker’s mate' }, tier: 2.4,
+    crew: { Marauder: 'Picker', Captain: 'Head picker', Gunner: 'Picker’s mate', Mortar: 'Picker with a mortar', Bulwark: 'Picker with a door' }, tier: 2.4,
     task: { kind: 'walk', goal: 'Open the door', help: 'Open the door at the gold marker, then see all six of them back to the ship. They won’t walk past a picker you can see unless you’ve pinned them.', press: 'Open the door', late: 2, people: { name: 'The six', each: 2, groups: 3 } },
     rows: [
       'E.1..C...  ...e.',
@@ -795,9 +830,10 @@ export const setPieces = {
     ],
   },
   call: {
+    ranks: { c: 'Howler', e: 'Brute' },
     mode: 'sabotage', title: 'Say Again', name: 'Listening Post 19', site: 'outpost', force: 'veyri',
     reward: 0, lofts: [[11, 8, 15, 11]], flights: [[9, 9]], briefing: '', report: '',
-    crew: { Blade: 'Husk', Cantor: 'Husk, humming', Seeker: 'Husk with a rifle' }, tier: 2.9,
+    crew: { Blade: 'Husk', Cantor: 'Husk, humming', Seeker: 'Husk with a rifle', Howler: 'Husk, screaming', Brute: 'Husk, very large' }, tier: 2.9,
     task: { kind: 'hold', goal: 'Hold the door', help: 'She’s cutting her way out from the other side. Keep one of you within four tiles of the gold marker, and all of them more than two away.', who: 'The operator', rounds: 5, late: 1 },
     rows: [
       'e...C......C...b',
@@ -816,9 +852,10 @@ export const setPieces = {
   },
   // Mission 7. Two lumps of black glass in the reactor controls.
   forge: {
+    ranks: { e: 'Burster', f: 'Aegis' }, coat: 0xa8431e,
     mode: 'sabotage', title: 'The Dying Star-Forge', name: 'The furnace deck', site: 'station', force: 'machine',
     reward: 0, briefing: '', report: '', tier: 2.8,
-    crew: { Titan: 'Furnace hand', Conductor: 'Foreman', Marksman: 'Gauge', Sentinel: 'Riveter' },
+    crew: { Titan: 'Furnace hand', Conductor: 'Foreman', Marksman: 'Gauge', Sentinel: 'Riveter', Burster: 'Hot crucible', Aegis: 'Heat shield' },
     squad: 6, stride: 2, wave: 5, next: 'slip',
     ways: [
       { name: 'All together', tip: 'Six through the west door.' },
@@ -861,10 +898,11 @@ export const setPieces = {
   },
   // Under the furnace deck, once it's gone out. Everything west of the stairs is on its way down.
   slip: {
+    ranks: { c: 'Turret', f: 'Burster' }, coat: 0xa8431e,
     mode: 'sabotage', title: 'The Dying Star-Forge', name: 'The launch slip', site: 'station', force: 'machine',
     reward: 0, upper: 10, stairs: [2, 9], report: '', tier: 2.8, stride: 2, goal: 'Get to the lift', press: 'Get in the lift',
     briefing: 'The slip’s coming down behind you. Up the stairs and hold the lift.',
-    crew: { Titan: 'Furnace hand', Conductor: 'Foreman', Marksman: 'Gauge', Sentinel: 'Riveter' },
+    crew: { Titan: 'Furnace hand', Conductor: 'Foreman', Marksman: 'Gauge', Sentinel: 'Riveter', Turret: 'Slip gun', Burster: 'Rivet keg' },
     falls: [
       { name: 'West slip', cause: '', tiles: columns(0, 3), by: 0 },
       { name: 'Middle slip', cause: '', tiles: columns(4, 7), by: 0 },
@@ -886,9 +924,10 @@ export const setPieces = {
     ],
   },
   shift: {
+    ranks: { c: 'Aegis', f: 'Burster' }, coat: 0xa8431e,
     mode: 'hunt', title: 'Night Shift', name: 'Forge, line four', site: 'station', force: 'machine',
     reward: 0, lofts: [[0, 0, 15, 3]], flights: [[3, 4, 'down'], [11, 4, 'down']], briefing: '', report: '', tier: 1.1,
-    crew: { Titan: 'Furnace hand', Conductor: 'Shift leader', Marksman: 'Gauge', Sentinel: 'Riveter' },
+    crew: { Titan: 'Furnace hand', Conductor: 'Shift leader', Marksman: 'Gauge', Sentinel: 'Riveter', Aegis: 'Heat shield', Burster: 'Hot crucible' },
     task: { kind: 'clear', goal: 'Stop the night shift', help: 'Nobody goes back to work. More of them are clocking on.' },
     rows: [
       'e...CC....C....E',
@@ -906,9 +945,10 @@ export const setPieces = {
     ],
   },
   form: {
+    ranks: { a: 'Burster', f: 'Aegis' }, coat: 0x7f8794,
     mode: 'hostage', title: 'Notice', name: 'Records office', site: 'lab', force: 'security',
     reward: 0, lofts: [[0, 8, 15, 11]], flights: [[2, 6, 'down'], [9, 6, 'down'], [14, 6, 'down']], briefing: '', report: '',
-    goal: 'Find the form', press: 'Take the form', fetch: 'the form', crew: { Hunter: 'Usher', Marksman: 'Filing clerk', Sentinel: 'Stamp' }, tier: 2.8,
+    goal: 'Find the form', press: 'Take the form', fetch: 'the form', crew: { Hunter: 'Usher', Marksman: 'Filing clerk', Sentinel: 'Stamp', Burster: 'Shredder', Aegis: 'Partition' }, tier: 2.8,
     rows: [
       '....#....#....1E',
       '.C..D..C.D..C..2',
@@ -926,9 +966,10 @@ export const setPieces = {
   },
   // Mission 8. Pell's at the top of the stairs, tidying.
   city: {
+    ranks: { d: 'Bulwark', f: 'Mortar', h: 'Warden' }, coat: 0x34506e,
     mode: 'hostage', title: 'The Crumbling Ring-City', name: 'Castigon grid control', site: 'station', force: 'human',
     reward: 0, squad: 6, briefing: '', report: '',
-    goal: 'Find the grid key', press: 'Pull the key', fetch: 'the grid key', crew: { Marauder: 'Marine', Captain: 'Major Pell', Gunner: 'Marine gunner' }, tier: 3.6, stride: 1,
+    goal: 'Find the grid key', press: 'Pull the key', fetch: 'the grid key', crew: { Marauder: 'Marine', Captain: 'Major Pell', Gunner: 'Marine gunner', Warden: 'Marine marksman', Bulwark: 'Marine with a shield', Mortar: 'Marine mortar' }, tier: 3.6, stride: 1,
     // The short way back to the airlock. The east stairs are fourteen tiles further and always hold.
     weak: { name: 'West stairs', cause: 'pulling the key', by: 5, tiles: [[3, 7], [4, 7], [3, 8], [4, 8], [5, 8]] },
     levels: [
@@ -965,9 +1006,10 @@ export const setPieces = {
     ],
   },
   lift: {
+    ranks: { c: 'Turret', d: 'Burster' }, coat: 0x9a7a2e,
     mode: 'sabotage', title: 'Going Down', name: 'Castigon, lift six', site: 'station', force: 'security',
     reward: 0, lofts: [[0, 0, 15, 3]], flights: [[2, 4, 'down'], [13, 4, 'down']], briefing: '', report: '',
-    crew: { Hunter: 'Doorman', Marksman: 'Bellhop', Sentinel: 'Concierge' }, tier: 3.8,
+    crew: { Hunter: 'Doorman', Marksman: 'Bellhop', Sentinel: 'Concierge', Turret: 'Reception', Burster: 'Luggage' }, tier: 3.8,
     task: { kind: 'walk', goal: 'Force the lift doors', help: 'Force the doors at the gold marker, then see everybody back to the ship. They won’t walk past a machine you can see unless you’ve pinned it.', press: 'Force the doors', people: { name: 'The dockers', each: 5, groups: 4 } },
     rows: [
       'e..C..#..#..C..b',
@@ -985,9 +1027,10 @@ export const setPieces = {
     ],
   },
   mum: {
+    ranks: { a: 'Bulwark', f: 'Warden' }, coat: 0x34506e,
     mode: 'hunt', title: 'Level Nine', name: 'Castigon, level nine', site: 'lab', force: 'human',
     reward: 0, lofts: [[0, 0, 11, 6]], flights: [[2, 7, 'down'], [9, 7, 'down']], briefing: '', report: '',
-    crew: { Marauder: 'Marine', Captain: 'Lieutenant', Gunner: 'Marine gunner' }, tier: 2.9,
+    crew: { Marauder: 'Marine', Captain: 'Lieutenant', Gunner: 'Marine gunner', Bulwark: 'Marine with a shield', Warden: 'Marine marksman' }, tier: 2.9,
     task: { kind: 'clear', goal: 'Clear her landing', help: 'She’s not opening that door until every one of Pell’s marines is off the landing.', late: 1 },
     rows: [
       'e..#....#..f',
@@ -1010,11 +1053,12 @@ export const setPieces = {
   },
   // Mission 9. The drummer's upstairs, and so is everybody listening.
   hall: {
+    ranks: { c: 'Howler', d: 'Brute', h: 'Brute' }, coat: 0x8f2f24,
     mode: 'hunt', title: 'Into the Citadel-Drift', name: 'The War-Hall', site: 'hangar', force: 'veyri',
     reward: 0, squad: 6, briefing: '', report: '',
     leaves: 'The whole hall wakes up',
     task: { kind: 'take', goal: 'Stop the drummer', help: 'The drummer’s the ★ upstairs, and Vohn wants them back alive. Hurt them until they kneel, then cuff them.' },
-    crew: { Blade: 'Guard, drumming', Cantor: 'The drummer', Seeker: 'Guard with a rifle' }, tier: 4.2, stride: 1,
+    crew: { Blade: 'Guard, drumming', Cantor: 'The drummer', Seeker: 'Guard with a rifle', Howler: 'Guard with a horn', Brute: 'Hall champion' }, tier: 4.2, stride: 1,
     levels: [
       '....................',
       '....................',
@@ -1049,9 +1093,10 @@ export const setPieces = {
     ],
   },
   fuel: {
+    ranks: { c: 'Mortar', e: 'Bulwark' }, coat: 0x9a9a94,
     mode: 'sabotage', title: 'Kind Regards', name: 'The broker’s depot', site: 'hangar', force: 'human',
     reward: 0, lofts: [[1, 1, 5, 4], [10, 6, 14, 10]], flights: [[2, 5, 'down'], [6, 3], [8, 8], [12, 4, 'down']], briefing: '', report: '', tier: 1.3,
-    crew: { Marauder: 'Contractor', Captain: 'Account manager', Gunner: 'Senior contractor' },
+    crew: { Marauder: 'Contractor', Captain: 'Account manager', Gunner: 'Senior contractor', Mortar: 'Contractor with a mortar', Bulwark: 'Contractor with a shield' },
     twice: { press: 'Open the valve', goal: 'Open valve', then: 'The tanks are empty in', help: 'Open both gold valves, each from its own level. Cyan stairs lead up.' },
     rows: [
       '..........C....e',
@@ -1069,10 +1114,11 @@ export const setPieces = {
     ],
   },
   seal: {
+    ranks: { d: 'Howler' },
     mode: 'hostage', title: 'The Other Half', name: 'The Grave Oath', site: 'wreck', force: 'veyri',
     reward: 0, lofts: [[1, 5, 12, 6]], flights: [[13, 5], [3, 7, 'down'], [7, 3, 'down']], briefing: '', report: '',
     weak: { name: 'Glass ribs', cause: 'taking the seal', by: 6, tiles: [[10, 5], [11, 5], [10, 6], [11, 6]] },
-    goal: 'Find the seal', press: 'Take the seal', fetch: 'the seal', crew: { Blade: 'Husk', Cantor: 'Husk, humming', Seeker: 'Husk with a rifle' }, tier: 2.4, drift: true,
+    goal: 'Find the seal', press: 'Take the seal', fetch: 'the seal', crew: { Blade: 'Husk', Cantor: 'Husk, humming', Seeker: 'Husk with a rifle', Howler: 'Husk, screaming' }, tier: 2.4, drift: true,
     rows: [
       '  ...#....#...  ',
       ' .C..#.C..#..C. ',
@@ -1090,9 +1136,10 @@ export const setPieces = {
   },
   // Mission 10. Both dials go up to "loud".
   dials: {
+    ranks: { d: 'Howler', e: 'Brute' },
     mode: 'sabotage', title: 'The Dampening Field', name: 'The old relay', site: 'outpost', force: 'veyri',
     reward: 0, squad: 6, upper: 12, stairs: [4, 10], briefing: '', report: '', tier: 3.3, stride: 2, wave: 4,
-    crew: { Blade: 'Husk', Cantor: 'Husk, humming', Seeker: 'Husk with a rifle' },
+    crew: { Blade: 'Husk', Cantor: 'Husk, humming', Seeker: 'Husk with a rifle', Howler: 'Husk, screaming', Brute: 'Husk, very large' },
     // The rails go most of the way to the south stairs, and past the second dial. The north stairs are quicker.
     rails: { row: 8, from: 2, to: 9, wagons: 3, step: 2, open: [2, 7] },
     twice: { press: 'Turn it up', goal: 'Turn up dial', then: 'It shouts in', help: 'Turn up both gold dials, each from its own level. Cyan stairs lead up.' },
@@ -1114,9 +1161,10 @@ export const setPieces = {
     ],
   },
   nose: {
+    ranks: { a: 'Bulwark', f: 'Mortar' }, coat: 0xb06a26,
     mode: 'sabotage', title: 'Her Old Nose', name: 'The breakers’ yard', site: 'hangar', force: 'human',
     reward: 0, lofts: [[0, 9, 15, 11]], flights: [[4, 7, 'down'], [11, 7, 'down']], briefing: '', report: '', tier: 3.3,
-    crew: { Marauder: 'Breaker', Captain: 'The foreman', Gunner: 'Breaker with a rivet gun' },
+    crew: { Marauder: 'Breaker', Captain: 'The foreman', Gunner: 'Breaker with a rivet gun', Bulwark: 'Breaker with a door', Mortar: 'Breaker with a mortar' },
     task: { kind: 'hold', goal: 'Hold the clamp', help: 'Dutch is cutting. Keep one of you within four tiles of the gold marker, and all of them more than two away.', who: 'Dutch', rounds: 6, late: 1 },
     rows: [
       '......C...1.E.2.',
@@ -1134,9 +1182,10 @@ export const setPieces = {
     ],
   },
   beer: {
+    ranks: { d: 'Burster', f: 'Aegis' }, coat: 0x3f7a6a,
     mode: 'sabotage', title: 'Last Orders', name: 'The hotel bar', site: 'lab', force: 'security',
     reward: 0, lofts: [[0, 7, 6, 11], [11, 0, 15, 4]], flights: [[7, 9], [9, 1], [1, 5, 'down'], [13, 5, 'down']], briefing: '', report: '',
-    crew: { Hunter: 'Waiter', Marksman: 'Barman', Sentinel: 'The head waiter' }, tier: 3.3,
+    crew: { Hunter: 'Waiter', Marksman: 'Barman', Sentinel: 'The head waiter', Burster: 'Ice bucket', Aegis: 'Drinks trolley' }, tier: 3.3,
     task: { kind: 'gather', goal: 'Collect the beer', help: 'Three crates, in any order. Stand on or beside each gold marker.', press: 'Take the crate', thing: 'a crate', late: 1 },
     rows: [
       'E.1...C....C..S.',
@@ -1155,9 +1204,10 @@ export const setPieces = {
   },
   // Mission 12. Whoever's been talking all this time is upstairs.
   heart: {
+    ranks: { c: 'Howler', e: 'Brute', h: 'Brute' },
     mode: 'hunt', title: 'The Heart of the Silence', name: 'Inside the Harvester', site: 'wreck', force: 'veyri',
     reward: 0, squad: 6, lofts: [[7, 4, 12, 8]], flights: [[5, 6], [13, 6], [10, 2, 'down']], briefing: '', report: '',
-    goal: 'Stop the caretaker', leaves: 'The way out shuts', crew: { Blade: 'Glass guard', Cantor: 'The caretaker', Seeker: 'Glass guard with a rifle' }, tier: 4.5, stride: 1, wave: 4, drift: true,
+    goal: 'Stop the caretaker', leaves: 'The way out shuts', crew: { Blade: 'Glass guard', Cantor: 'The caretaker', Seeker: 'Glass guard with a rifle', Howler: 'Glass guard, screaming', Brute: 'Glass giant' }, tier: 4.5, stride: 1, wave: 4, drift: true,
     rows: [
       'e...C......C......f.',
       '..C....C......gC....',
@@ -1177,9 +1227,10 @@ export const setPieces = {
   },
   // Nothing to find, and nowhere to go. Six of them, and a cable.
   stand: {
+    ranks: { d: 'Howler', e: 'Brute' },
     mode: 'sabotage', title: 'The Heart of the Silence', name: 'The middle', site: 'wreck', force: 'veyri',
     reward: 0, squad: 6, lofts: [[6, 4, 13, 9]], flights: [[4, 6], [14, 7], [10, 10, 'down']], briefing: '', report: '', tier: 2.4,
-    crew: { Blade: 'Glass guard', Cantor: 'Glass guard, humming', Seeker: 'Glass guard with a rifle' },
+    crew: { Blade: 'Glass guard', Cantor: 'Glass guard, humming', Seeker: 'Glass guard with a rifle', Howler: 'Glass guard, screaming', Brute: 'Glass giant' },
     twice: { press: '', goal: '', then: 'Munoz is done in', help: '' },
     rows: [
       'e...C.....C......Cf.',
@@ -1200,9 +1251,10 @@ export const setPieces = {
   },
   // Crane's courier. Two stairs up to the boat deck, and * is where her launch is.
   courier: {
+    ranks: { a: 'Bulwark', f: 'Warden' }, coat: 0x5a4a5e,
     mode: 'hunt', title: 'Final Demand', name: 'Crane’s courier', site: 'hangar', force: 'human',
     reward: 0, upper: 9, stairs: [3, 8], briefing: '', report: '',
-    goal: 'Catch Crane', crew: { Marauder: 'Bailiff', Gunner: 'Bailiff gunner' }, tier: 3.4,
+    goal: 'Catch Crane', crew: { Marauder: 'Bailiff', Gunner: 'Bailiff gunner', Bulwark: 'Bailiff with a shield', Warden: 'Bailiff marksman' }, tier: 3.4,
     rows: [
       '..C....#.b..C..e',
       '.1...C.#...C....',

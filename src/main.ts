@@ -150,6 +150,7 @@ import {
   blockedBy,
   living,
   grid as tacticalCells,
+  exposed,
   expand,
   canBreak,
   canStrike,
@@ -597,12 +598,14 @@ function playStep(t: Tactical, cue: Extract<Cue, { kind: 'step' }>, delay = 0) {
   const { name, gain, rate } = footfall(t.units[cue.actor], t.terrain >= 0 || t.field?.site === 'outpost')
   audio.play(name, { gain, rate, delay, vary: 0.08, ...ear(t, cue.to) })
 }
+// A long way down from where it's usually played.
+const horn = { rate: 0.42, gain: 1 }
 function deckSounds(t: Tactical) {
   const wait = view.deckWait(t)
   for (const { cue, start, length } of sequence([...t.cues]).clips) {
     const at = (u: number) => (wait + start + length * u) / 1000
     if (cue.kind === 'step') playStep(t, cue, at(0.3))
-    if (cue.kind === 'heal') audio.play('heal', { delay: at(0), ...ear(t, t.units[cue.target].pos) })
+    if (cue.kind === 'heal') audio.play(cue.label ? 'alert' : 'heal', { delay: at(0), ...(cue.label ? horn : {}), ...ear(t, t.units[cue.target].pos) })
     if (cue.kind === 'reload') {
       audio.play(reloadSound(t.units[cue.actor]), { gain: 0.8, delay: at(0.1), ...ear(t, cue.from) })
       audio.bark(voiceId(t.units[cue.actor]), 'reload', at(0.1))
@@ -1786,7 +1789,7 @@ function playFilm(now: number) {
     audio.play(reloadSound(f.t.units[cue.actor]))
     audio.bark(voiceId(f.t.units[cue.actor]), 'reload')
   })
-  if (cue.kind === 'heal') once('heal', 0.05, () => audio.play('heal', ear(f.t, f.t.units[cue.target].pos)))
+  if (cue.kind === 'heal') once('heal', 0.05, () => audio.play(cue.label ? 'alert' : 'heal', { ...(cue.label ? horn : {}), ...ear(f.t, f.t.units[cue.target].pos) }))
   if (cue.kind === 'fire') {
     once('fire', cue.attack === 'melee' ? 0.4 : marks.release, () => discharge(f.t, cue))
     once('hit', marks.contact, () => impact(f.t, cue))
@@ -2095,6 +2098,7 @@ function renderTactics(t: Tactical) {
   const helping = (p: number) => t.side?.state === 'open' && t.side.pos === p
   const ice = rolling(t), due = nextStop(t)
   const hurt = new Map(wounded(t).map((v) => [v.pos, v]))
+  const risky = aimMode ? new Map<number, Unit>() : exposed(t, u)
   const fuse = fuseBox(t), people = new Map(crowds(t).map((g) => [g.pos, g])), shoppers = new Set(onFoot(t).map((g) => g.pos))
   const gridHTML = tacticalCells(t)
     .map((p) => {
@@ -2159,6 +2163,7 @@ function renderTactics(t: Tactical) {
                   ? 'Rock · Provides cover'
                   : 'Destructible cover'
               : watched(t, p) && (runs.includes(p) || options.includes(p)) ? 'A drone can see this square'
+              : risky.has(p) ? risky.get(p)!.name + ' will shoot at whoever goes that way first · Pin them to stop it'
               : runs.includes(p) ? 'Run' + (covered(t, p) ? ' into cover' : '') + ' · Both actions'
               : options.includes(p)
                 ? 'Move' + (high ? ' to high ground' : '') + (covered(t, p) ? ' into cover' : '') + (amongst(t, p) ? t.market!.fire ? ' · A miss here hits the crowd' : t.sneak ? ' · Hidden in the crowd' : ' · They won’t fire into the crowd' : '') +
@@ -2187,7 +2192,7 @@ function renderTactics(t: Tactical) {
               : p === fuse ? icon(Zap)
               : people.has(p) ? icon(Users)
               : opensFlank ? icon(ArrowUpRight)
-              : !aimMode && (options.includes(p) || runs.includes(p)) && watched(t, p) ? icon(Eye)
+              : !aimMode && (options.includes(p) || runs.includes(p)) && (watched(t, p) || risky.has(p)) ? icon(Eye)
               : !aimMode && options.includes(p) && raked(t, p) ? '−' + rakeDamage(t)
               : !aimMode && (options.includes(p) || runs.includes(p))
                 ? high ? '↑' : shelled.has(p) ? '−' + mortarPower(t) : lean ? '' : '·'
@@ -2205,7 +2210,7 @@ function renderTactics(t: Tactical) {
           (tank ? ' fuel' : '') +
           (generator || hazard ? ' electric' : '') +
           (entry ? ' incoming' : '') +
-          (!v && !aimMode && watched(t, p) ? ' watched' : '') +
+          (!v && !aimMode && (watched(t, p) || risky.has(p)) ? ' watched' : '') +
           (special ? ' special' : '') +
           (v && v === marked ? ' marked' : '') +
           (runs.includes(p) ? ' run' : '') +
