@@ -5,7 +5,8 @@ import { atBrig, eyes, isGate, notice, stare } from './brig.ts'
 import type { Country } from './country.ts'
 import { siteFinish, siteFragment, siteLight, siteUniforms, siteVertex } from './deckLight.ts'
 import { noise } from './particles.ts'
-import { beam, box, drum, tint, type Shape } from './shapes.ts'
+import { adult, Crowd, inside } from './people.ts'
+import { rolled as beam, box, drum, tint, worked, type Shape } from './shapes.ts'
 import { dirt } from './surfaces.ts'
 import type { Tactical } from './tactics.ts'
 
@@ -26,18 +27,6 @@ export const tubes: [x: number, y: number, power: number][] = [
 ]
 const inCell = (p: number) => col(p) > 6 && col(p) < 22 && [4, 5, 15, 16].includes(row(p)) || col(p) > 26 && row(p) > 19
 const glazed = (p: number) => col(p) === 26 && row(p) > 5 && row(p) < 15
-
-// Somebody in orange, with their hands on the bars.
-function inmate(x: number, z: number, i: number, turn: number, tash = false): Shape[] {
-  const n = noise(i * 7 + 2), h = 0.98 + 0.14 * n, skin = [0xd0a078, 0x7a5238, 0xe0b894, 0x9a6a4c][i % 4], hair = [0x2a1d16, 0x8a8a86, 0x5a3520, 0x1a1a1c][(i + 1) % 4], coat = tash ? blue : suit
-  const one = [
-    box(-0.07, h * 0.24, 0, 0.1, h * 0.48, 0.13, tash ? dark : suit), box(0.07, h * 0.24, 0, 0.1, h * 0.48, 0.13, tash ? dark : suit), box(0, h * 0.62, 0, 0.28, h * 0.34, 0.17, coat), box(0, h * 0.7, 0.088, 0.16, 0.05, 0.01, tash ? yellow : white),
-    tint(new T.SphereGeometry(0.083, 8, 6).scale(1, 1.2, 1).translate(0, h * 0.91, 0.01), skin), tint(new T.SphereGeometry(0.088, 8, 5, 0, 6.3, 0, 1.5).scale(1, 1.1, 1).translate(0, h * 0.925, -0.008), hair),
-  ]
-  for (const s of [-1, 1]) one.push(beam([s * 0.16, h * 0.76, 0], [s * 0.19, h * 0.62, 0.13], 0.075, coat), beam([s * 0.19, h * 0.62, 0.13], [s * 0.14, h * 0.78, 0.26], 0.06, tash ? coat : skin))
-  if (tash) one.push(box(0, h * 0.885, 0.085, 0.13, 0.032, 0.03, 0x6a4a30), box(0, h * 0.99, 0.01, 0.2, 0.05, 0.2, blue), box(0, h * 0.965, 0.1, 0.2, 0.02, 0.1, dark))
-  return one.map((g) => g.rotateY(turn).translate(x, 0, z))
-}
 
 // What there is to hide behind, and most of it's bolted down.
 function thing(t: Tactical, p: number, x: number, z: number, y: number, lit: Shape[]) {
@@ -140,9 +129,12 @@ export class Prison extends T.Group {
   private things = new T.Group()
   private gates: Gate[] = []
   private cams: Cam[] = []
-  private people: T.Mesh[] = []
-  private cobb: T.Object3D
-  private other: T.Object3D
+  // Everybody behind a door, and whoever you came for.
+  private people = new Crowd()
+  private cobb = new Crowd()
+  private with = ''
+  private walking = false
+  private cells: { x: number; z: number; s: number; i: number }[] = []
   private lead = new T.Vector3()
   private walked = 0
   private high: T.InstancedMesh
@@ -167,6 +159,7 @@ export class Prison extends T.Group {
   constructor(light: boolean, paint: T.Material, t: Tactical) {
     super()
     this.light = light
+    this.light = light
     const mesh = (parts: Shape[], material: T.Material, to: T.Object3D = this) => {
       const m = new T.Mesh(parts.length ? mergeGeometries(parts)! : new T.BufferGeometry(), material)
       for (const g of parts) g.dispose()
@@ -184,7 +177,8 @@ export class Prison extends T.Group {
 vec2 lie=vSite.xz*1.1+vSite.y*vec2(.9,1.3);
 diffuseColor.rgb*=(.76+.36*texture2D(dirt,lie*1.7).g)*(.84+.24*texture2D(dirt,lie*.31).r);`)
     }
-    this.seen.customProgramCacheKey = () => 'warhall'
+    this.seen.customProgramCacheKey = () => 'prison'
+    worked(this.seen)
 
     // ---- Walls: two coats of paint, a stripe, and whatever runs along the top. ----
     const solid = t.walls.filter((p) => !field.doors.includes(p)), isWall = new Set(solid), inner: Shape[] = [], shine: Shape[] = []
@@ -270,12 +264,11 @@ diffuseColor.rgb*=(.76+.36*texture2D(dirt,lie*1.7).g)*(.84+.24*texture2D(dirt,li
     // Whoever's behind them.
     for (const [i, g] of (t.crossing?.groups ?? []).entries()) {
       const north = i < 3, p = t.brig ? t.brig.doors[i] : g.pos, [x, z] = at(p), s = north ? -1 : 1
-      this.people.push(mesh([...inmate(x - 0.2, z + s * 0.52, i * 2, north ? 0 : Math.PI), ...inmate(x + 0.24, z + s * 0.62, i * 2 + 1, north ? 0.2 : Math.PI - 0.2)], paint))
+      this.cells.push({ x, z, s, i })
     }
     const [cx, cz] = at(t.brig?.cobb ?? 20 * fieldWidth + 30)
     // Arms folded. He's told them who he is.
-    this.cobb = mesh(inmate(0, 0, 2, 0, true), paint)
-    this.other = mesh(inmate(0, 0, 5, 0), paint)
+    this.add(this.people, this.cobb)
     this.lead.set(cx, 0, cz)
     this.cobb.position.copy(this.lead)
     this.cobb.rotation.y = Math.PI * 0.8
@@ -443,13 +436,20 @@ diffuseColor.rgb*=(.76+.36*texture2D(dirt,lie*1.7).g)*(.84+.24*texture2D(dirt,li
       g.open = open
       g.lamp.color.setHex(open ? 0x46ff90 : g.p === b.door || b.doors.includes(g.p) ? 0xff3418 : 0xffaa3a).multiplyScalar(1.7)
     })
-    this.people.forEach((m, i) => { m.visible = t.crossing!.groups[i].state === 'hiding' })
+    const still = this.cells.filter((c) => t.crossing!.groups[c.i].state === 'hiding')
+    if (this.people.begin(this.light, still.map((c) => c.i).join())) {
+      for (const { x, z, s, i } of still) {
+        const face = s < 0 ? 0 : Math.PI
+        this.people.put(inside[i % 6], 'bars', x - 0.24, 0, z + s * 0.5, face, suit, adult)
+        this.people.put(inside[(i * 2 + 3) % 6], i % 2 ? 'lean' : 'fold', x + 0.24, 0, z + s * (i % 2 ? 0.5 : 0.66), face + 0.25, suit, adult)
+      }
+      this.people.end()
+    }
+    this.with = t.casualty
     // He goes wherever whoever's got him goes, half a step behind and talking.
     const by = t.units.find((u) => !u.hostile && u.id === b.with)
     if (by) this.lead.set(col(by.pos) + 0.5 - fieldWidth / 2 + 0.3, heightAt(t.field, by.pos), row(by.pos) + 0.5 - fieldHeight / 2 + 0.24)
     if (!this.started) this.cobb.position.copy(this.lead)
-    this.cobb.visible = t.casualty === 'Sergeant Cobb'
-    this.other.visible = !this.cobb.visible
     this.cams.forEach((c, i) => {
       const { ways, now: k } = b.cams[i], want = -ways[k] * Math.PI / 2, off = Math.atan2(Math.sin(want - c.want), Math.cos(want - c.want))
       if (Math.abs(off) < 0.01) return
@@ -498,8 +498,13 @@ diffuseColor.rgb*=(.76+.36*texture2D(dirt,lie*1.7).g)*(.84+.24*texture2D(dirt,li
       this.cobb.position.addScaledVector(off, Math.min(1, step / far))
       if (Math.hypot(off.x, off.z) > 0.05) this.cobb.rotation.y = Math.atan2(off.x, off.z)
     }
-    this.other.position.copy(this.cobb.position)
-    this.other.rotation.copy(this.cobb.rotation)
+    // Sergeant Cobb in his own blues, or one of ours in their orange.
+    const his = this.with === 'Sergeant Cobb', pose = far > 0.05 ? Math.floor(s * 3) % 2 ? 'walk' : 'stride' : this.walking ? 'stand' : 'fold'
+    this.walking ||= far > 0.05
+    if (this.cobb.begin(this.light, pose + his)) {
+      this.cobb.put(his ? 'sergeant' : 'boxer', pose, 0, 0, 0, 0, his ? blue : suit, adult)
+      this.cobb.end()
+    }
     this.rays.color.setScalar(this.vista ? 0.4 : 1)
     this.sirens.color.setHex(0xff2a10).multiplyScalar(this.vista ? 0.26 : 0.34)
     if (this.loud) this.beacons.children.forEach((b, i) => (b.rotation.y = s * 4.4 + i * 1.3))

@@ -5,7 +5,7 @@ import type { Country } from './country.ts'
 import { siteFinish, siteFragment, siteLight, siteUniforms, siteVertex } from './deckLight.ts'
 import { setPieces } from './operations.ts'
 import { noise } from './particles.ts'
-import { beam, box, drum, lattice, tint, type Shape } from './shapes.ts'
+import { rolled as beam, box, drum, lattice, leaves, tint, worked, type Shape } from './shapes.ts'
 import { dirt } from './surfaces.ts'
 import type { Tactical } from './tactics.ts'
 
@@ -45,7 +45,7 @@ function fitting(p: number, x: number, z: number, y: number, light: boolean) {
   const n = noise(p * 7 + 3), v = noise(p * 11 + 5), col = p % fieldWidth, row = Math.floor(p / fieldWidth), hue = cloth[Math.floor(v * 6)], one: Shape[] = []
   const pot = (dx: number, dz: number, r: number, h: number) => {
     one.push(drum(dx, h * 0.3, dz, r * 0.8, h * 0.6, 0x9a5a3a, 'y', r, 8))
-    for (let i = 0; i < (light ? 3 : 5); i++) one.push(tint(new T.IcosahedronGeometry(r * (0.75 + 0.4 * noise(p + i)), 0).translate(dx + r * (noise(p + i * 3) - 0.5), h * 0.75 + r * 0.6 * i * 0.6, dz + r * (noise(p + i * 5) - 0.5)), i % 2 ? leaf : 0x64803f))
+    one.push(leaves(dx, h * 0.6 + r * 0.9, dz, r * 1.35, [leaf, 0x64803f, 0x7f9a4c], light ? 34 : 70, p + r * 9))
   }
   if (within(control, col, row)) {
     // Somebody else's switchboard.
@@ -75,7 +75,7 @@ function fitting(p: number, x: number, z: number, y: number, light: boolean) {
     // The yard and the street: beds with somebody's vegetables in, benches, and a barrow.
     if (n < 0.5) {
       one.push(box(0, 0.24, 0, 0.96, 0.48, 0.9, 0x6c645a), box(0, 0.47, 0, 0.84, 0.04, 0.78, 0x3a2c20))
-      for (let i = 0; i < (light ? 4 : 7); i++) one.push(tint(new T.IcosahedronGeometry(0.15 + 0.09 * noise(p + i), 0).scale(1, 1.2, 1).translate(-0.28 + 0.28 * (i % 3), 0.6 + 0.08 * noise(i), -0.24 + 0.24 * Math.floor(i / 3)), [leaf, 0x6a8a44, 0x3f5c38][i % 3]))
+      for (let i = 0; i < 4; i++) one.push(leaves(-0.22 + 0.44 * (i % 2) + 0.06 * noise(p + i), 0.58 + 0.07 * noise(p + i * 3), -0.21 + 0.42 * Math.floor(i / 2), 0.21 + 0.09 * noise(p + i), [[leaf, 0x6a8a44], [0x3f5c38, 0x56784a], [0x7a9a4a, 0x8a5a6a]][(p + i) % 3], light ? 26 : 52, p + i * 5))
       if (v > 0.6) for (const s of [-0.3, 0.3]) one.push(beam([s, 0.45, 0], [s, 1.1, 0], 0.03, wood))
     } else if (n < 0.76) {
       one.push(box(0, 0.36, 0.02, 0.98, 0.34, 0.6, hue), box(0, 0.55, 0.02, 1, 0.06, 0.64, wood), drum(-0.3, 0.2, 0.34, 0.2, 0.06, dark, 'z', 0.2, 12), drum(0.3, 0.2, 0.34, 0.2, 0.06, dark, 'z', 0.2, 12), box(-0.2, 0.68, 0, 0.34, 0.2, 0.36, 0x8a6a44), box(0.22, 0.66, 0.04, 0.3, 0.16, 0.3, 0x5a6a4a))
@@ -169,7 +169,8 @@ export class Tower extends T.Group {
 vec2 lie=vSite.xz*1.1+vSite.y*vec2(.9,1.3);
 diffuseColor.rgb*=(.7+.45*texture2D(dirt,lie*1.7).g)*(.8+.3*texture2D(dirt,lie*.31).r);`)
     }
-    this.seen.customProgramCacheKey = () => 'flat'
+    this.seen.customProgramCacheKey = () => 'tower'
+    worked(this.seen)
 
     // ---- The city: the ground you're standing on, going away and up until it's the sky. ----
     const from = 0.16, to = 2.9, arc = (to - from) / strips, wide = 46, mid = -h - 3

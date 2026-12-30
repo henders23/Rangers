@@ -342,6 +342,9 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
         // Already there, as cover.
       } else if (t.task ? t.task.kind === 'gather' : t.extraction && deckPlan(t)?.fetch) {
         if (t.carrier < 0) set.put('prop.case', x, y, z, 0.3)
+      } else if (atDock(t)) {
+        // The board that runs the lights and the cell. It goes dead when they do.
+        if (p === t.objective && t.units.some((u) => u.held)) set.put('prop.terminal', x, y, z, quarter, style.wall, style.trim, { glow: 1 })
       } else if (!t.extraction && (!outside || land.cover) && !atProw(t) && !atAsh(t) && !atVow(t) && !atBrig(t)) set.put('prop.terminal', x, y, z, quarter, style.wall, style.trim)
     }
     // The other relay's there from the start, waiting its turn. So's the one you've done.

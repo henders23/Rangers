@@ -21,6 +21,7 @@ import { berth, bulk } from './hulk.ts'
 import { fieldHeight, fieldWidth, fitField, heightAt } from './battlefield.ts'
 import { Bloom, Finish } from './finish.ts'
 import { kitReady, onKit } from './kit.ts'
+import { onPeople } from './people.ts'
 import { Closeup, inset, type Panel } from './closeup.ts'
 import { rigId } from './opposition.ts'
 import { Gunfire, ActionCamera } from './actionCamera.ts'
@@ -574,7 +575,7 @@ export function endAction() {
 // Models arrive after the first frame of a scene. Rebuild it around them.
 let refresh = () => {}
 export const onSoldiers = (fn: () => void) => (refresh = fn)
-for (const arrive of [onModels, onKit]) arrive(() => {
+for (const arrive of [onModels, onKit, onPeople]) arrive(() => {
   dirty = true
   refresh()
 })

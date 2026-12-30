@@ -25,6 +25,7 @@ import { ageSight, siteUniforms } from './deckLight.ts'
 import { dress, seamless, standing, styleOf } from './deckSet.ts'
 import { buildField, dressing, zones } from './fieldScene.ts'
 import { Dressing, kitReady, loadKit } from './kit.ts'
+import { Crowd } from './people.ts'
 import { Lampposts } from './lampposts.ts'
 import { GroundSheet } from './ground.ts'
 import { Reach } from './reach.ts'
@@ -217,6 +218,7 @@ export class Interior {
   private blast = new BlastFX()
   private set = new Dressing()
   private filmed = new Dressing()
+  private crowd = new Crowd()
   private reach = new Reach()
   private surround = new Surround()
   private sheet = new GroundSheet()
@@ -387,7 +389,8 @@ export class Interior {
     this.lamps.film(filming)
     this.reach.visible = kitted && !filming
     siteUniforms.siteOn.value = siteUniforms.siteFog.value = 0
-    buildField(this.floor, t, light, filming, sightlines, this.owner, kitted)
+    buildField(this.floor, t, light, filming, sightlines, this.owner, kitted, this.crowd)
+    this.crowd.end()
     if (!kitted) return
     dress(filming ? this.filmed : this.set, t, { filming, light, owner: this.owner, look: dressing(t), sightlines }, atOnce)
     if (!filming) this.reach.set(t.field!, zones(t))
@@ -488,7 +491,7 @@ export class Interior {
     }
     if (!animate) this.doomed.clear()
     else this.topple(performance.now() - this.start)
-    if (!this.blast.parent) this.floor.group.add(this.set, this.filmed, this.reach, this.surround, this.sheet, this.lamps, this.hulk, this.stains, this.blast, this.arcs, this.shots)
+    if (!this.blast.parent) this.floor.group.add(this.set, this.filmed, this.crowd, this.reach, this.surround, this.sheet, this.lamps, this.hulk, this.stains, this.blast, this.arcs, this.shots)
     if (!parent.children.includes(this.floor.group)) parent.add(this.floor.group, this.units.group)
     if (t.field) this.furnish(t, light, fresh)
     else if (t.terrain >= 0) landscape(this.floor, t, light)

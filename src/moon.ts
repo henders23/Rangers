@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { fieldHeight, fieldWidth } from './battlefield.ts'
 import { countries, lie } from './country.ts'
 import { noise } from './particles.ts'
-import { beam, box, drum, lattice, tint, type Shape } from './shapes.ts'
+import { beam, boulder, box, drum, lattice, tint, type Shape } from './shapes.ts'
 import type { Tactical } from './tactics.ts'
 import { deep, type Lane } from './wagons.ts'
 
@@ -85,7 +85,7 @@ export class Moon extends T.Group {
       const a = noise(i + 7) * Math.PI * 2, far = 1.2 + 12 * noise(i + 40) ** 1.6, x = Math.cos(a) * (w + far), z = Math.sin(a) * (h + far)
       if (Math.abs(x) < w + 0.8 && Math.abs(z) < h + 0.8 || rows.some((r) => Math.abs(z - r) < 2)) continue
       const s = 0.25 + 1.2 * noise(i + 60) ** 3
-      rocks.push(tint(new T.IcosahedronGeometry(s, 0).scale(1, 0.75, 1).rotateY(i).translate(x, s * 0.2, z), 0x545962, 0.7 + 0.5 * noise(i + 2)))
+      rocks.push(boulder(x, s * 0.2, z, s, 0.75, 0x545962, i, s > 0.4))
     }
     mesh(rocks, paint)
 

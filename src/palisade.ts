@@ -5,7 +5,7 @@ import type { Country } from './country.ts'
 import { siteFinish, siteFragment, siteLight, siteUniforms, siteVertex } from './deckLight.ts'
 import { atVow } from './order.ts'
 import { noise } from './particles.ts'
-import { beam, box, drum, tint, type Shape } from './shapes.ts'
+import { beam, boulder, box, drum, tint, trunk, worked, type Shape } from './shapes.ts'
 import { dirt } from './surfaces.ts'
 import { spotted, type Tactical } from './tactics.ts'
 
@@ -74,8 +74,8 @@ function thing(t: Tactical, p: number, x: number, z: number, y: number) {
     } else one.push(box(0, 0.34, 0, 0.9, 0.68, 0.74, stone), box(0, 0.7, 0, 0.98, 0.08, 0.82, iron), drum(0.1, 0.84, 0, 0.1, 0.24, brass, 'y', 0.16, 8), box(-0.26, 0.78, 0.1, 0.34, 0.06, 0.12, 0xa8b0b8, [0, 0.4, 0]))
   } else if (col(p) < 4 || row(p) > 19) {
     // Outside. Stumps, mostly. They had to get the fence from somewhere.
-    if (n < 0.5) one.push(drum(0, 0.24, 0, 0.48, 0.5, bark, 'y', 0.36, 9), drum(0, 0.5, 0, 0.35, 0.02, 0xa8845a, 'y', 0.35, 9), ...[0, 2, 4].map((a) => beam([0, 0.2, 0], [Math.cos(a + n * 6) * 0.62, 0, Math.sin(a + n * 6) * 0.62], 0.16, bark)))
-    else one.push(tint(new T.IcosahedronGeometry(0.5, 0).scale(1, 0.85, 0.9).rotateY(n * 9).translate(0, 0.3, 0), stone), tint(new T.IcosahedronGeometry(0.26, 0).translate(0.42, 0.12, 0.28), 0x5a525c))
+    if (n < 0.5) one.push(trunk(0, 0, 0.36, 0.52, bark, 0xa8845a, p, 16))
+    else one.push(boulder(0, 0.3, 0, 0.55, 0.85, stone, p), boulder(0.42, 0.12, 0.28, 0.27, 0.9, 0x5a525c, p + 5))
   } else if (n < 0.3) {
     // Firewood.
     for (let r = 0; r < 4; r++) for (let i = 0; i < 4 - (r > 2 ? 1 : 0); i++) { const s = 0.115 + 0.02 * noise(p + i + r * 5); one.push(drum(0, 0.13 + r * 0.21, -0.33 + i * 0.22 + (r % 2) * 0.05, s, 0.86, r % 2 ? bark : oak, 'x', s, 7), drum(0, 0.13 + r * 0.21, -0.33 + i * 0.22 + (r % 2) * 0.05, s * 0.8, 0.88, 0xa8845a, 'x', s * 0.8, 6)) }
@@ -147,7 +147,8 @@ export class Palisade extends T.Group {
 vec2 lie=vSite.xz*1.1+vSite.y*vec2(.9,1.3);
 diffuseColor.rgb*=(.7+.45*texture2D(dirt,lie*1.7).g)*(.8+.3*texture2D(dirt,lie*.31).r);`)
     }
-    this.seen.customProgramCacheKey = () => 'warhall'
+    this.seen.customProgramCacheKey = () => 'palisade'
+    worked(this.seen, '')
 
     // ---- The ground, going on as far as you can see. The yard's the top of a hill. ----
     const many = light ? 46 : 74, g = new T.PlaneGeometry(150, 130, many, many).rotateX(-Math.PI / 2), pos = g.attributes.position, shade = new Float32Array(pos.count * 3), c = new T.Color(), low = new T.Color(0x3a2e40), high = new T.Color(0x5e4e60)
@@ -176,11 +177,16 @@ diffuseColor.rgb*=(.7+.45*texture2D(dirt,lie*1.7).g)*(.8+.3*texture2D(dirt,lie*.
       const a = noise(i + 3) * 6.283, k = noise(i + 71), x = Math.cos(a) * (w + 2 + 13 * k), z = Math.sin(a) * (h + 2 + 11 * k), y = 0
       if (Math.abs(x) < w + 0.8 && Math.abs(z) < h + 0.8 || x > w && Math.abs(z + 6) < 5 || x < -w && Math.abs(z - 9) < 4) continue
       if (z < 0 && x > -w + 4 && z > -h - 4) continue
-      if (i % 5) out.push(drum(x, y + 0.2, z, 0.4, 0.5, bark, 'y', 0.3, 7), drum(x, y + 0.46, z, 0.28, 0.02, 0x8a6a4c, 'y', 0.28, 7))
+      if (i % 5) out.push(trunk(x, z, 0.3, 0.36 + 0.3 * k, bark, 0x8a6a4c, i, light ? 8 : 14))
       else {
         const tip: T.Vector3Tuple = [x + (k - 0.5), y + 3.4 + 2 * k, z]
-        out.push(beam([x, y - 0.2, z], tip, 0.24, bark))
-        for (let b = 0; b < 4; b++) out.push(beam([x + (k - 0.5) * (0.4 + b * 0.15), y + 1.4 + b * 0.6, z], [x + Math.cos(b * 2.1 + i) * 1.3, y + 2.4 + b * 0.7, z + Math.sin(b * 2.1 + i) * 1.3], 0.09, bark))
+        const base = new T.Vector3(x, y - 0.2, z), top = new T.Vector3(...tip), sway = (u: number) => base.clone().lerp(top, u).add(new T.Vector3(0.14 * Math.sin(u * 5 + i), 0, 0.14 * Math.cos(u * 4 + i)))
+        // Bent, forked and dead, and no two the same.
+        for (let u = 0; u < 4; u++) out.push(tint(limb(sway(u / 4), sway((u + 1) / 4), 0.2 - u * 0.04, 0.16 - u * 0.04, light ? 5 : 7), bark, 0.8 + 0.3 * noise(i + u)))
+        for (let b = 0; b < 6; b++) {
+          const from = sway(0.35 + b * 0.1), a = b * 2.3 + i, mid = from.clone().add(new T.Vector3(Math.cos(a) * 0.75, 0.4, Math.sin(a) * 0.75)), end = mid.clone().add(new T.Vector3(Math.cos(a + 0.5) * 0.5, 0.6, Math.sin(a + 0.5) * 0.5)), other = mid.clone().add(new T.Vector3(Math.cos(a - 0.7) * 0.55, 0.15, Math.sin(a - 0.7) * 0.55))
+          out.push(tint(limb(from, mid, 0.07, 0.045, 4), bark), tint(limb(mid, end, 0.045, 0.012, 3), bark), tint(limb(mid, other, 0.035, 0.01, 3), bark))
+        }
       }
     }
     // The way in to the front gate.

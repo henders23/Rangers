@@ -5,7 +5,7 @@ import { fieldHeight, fieldWidth } from './battlefield.ts'
 import { nextOut } from './lights.ts'
 import { setPieces } from './operations.ts'
 import { noise } from './particles.ts'
-import { beam, box, drum, lattice, tint, type Shape } from './shapes.ts'
+import { rolled as beam, boulder, box, drum, lattice, tint, type Shape } from './shapes.ts'
 import type { Tactical } from './tactics.ts'
 
 // Listening Post 40, at night, in the snow. One lit yard between a bunkhouse and the listening room, a ridge
@@ -89,14 +89,14 @@ export class Ridge extends T.Group {
     for (let i = 0; i < (light ? 26 : 60); i++) {
       const a = noise(i + 7) * Math.PI * 2, x = Math.cos(a) * (w + 1 + 3 * noise(i)), z = Math.sin(a) * (h + 1 + 2 * noise(i + 3))
       if (z < -h + 0.5) continue
-      drift.push(tint(new T.IcosahedronGeometry(0.4 + 1.3 * noise(i + 60) ** 2, 0).scale(1, 0.8, 1).rotateY(i).translate(x, 0.1, z), rock, 0.8 + 0.4 * noise(i + 2)))
+      drift.push(boulder(x, 0.1, z, 0.4 + 1.3 * noise(i + 60) ** 2, 0.8, rock, i))
     }
     mesh(drift, paint)
     // The gully's far wall, all rock, with ice hanging off it.
     const wall: Shape[] = []
     for (let i = 0; i < (light ? 16 : 30); i++) {
       const z = -1.5 + i * 12.5 / (light ? 16 : 30), s = 1 + 0.8 * noise(i + 5)
-      wall.push(tint(new T.IcosahedronGeometry(s, 0).scale(0.8, 1.25, 1).rotateY(i * 2).translate(w + 1.1 + 0.4 * noise(i), 0.4 * s, z), rock, 0.8 + 0.4 * noise(i)))
+      wall.push(boulder(w + 1.1 + 0.4 * noise(i), 0.4 * s, z, s, 1.25, rock, i * 2))
       if (i % 3 === 0) for (let k = 0; k < 3; k++) wall.push(tint(new T.ConeGeometry(0.07, 0.6 + 0.6 * noise(i + k), 5).rotateX(Math.PI).translate(w + 0.3, 1 + 0.2 * k, z + k * 0.2), 0x9cc4dc))
     }
     const cliff = new T.Group()

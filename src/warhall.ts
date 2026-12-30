@@ -5,7 +5,7 @@ import type { Country } from './country.ts'
 import { siteFinish, siteFragment, siteLight, siteUniforms, siteVertex } from './deckLight.ts'
 import { atHall, onBeat, stopped } from './drum.ts'
 import { noise } from './particles.ts'
-import { beam, box, drum, tint, type Shape } from './shapes.ts'
+import { beam, box, drum, tint, worked, type Shape } from './shapes.ts'
 import { dirt } from './surfaces.ts'
 import type { Tactical } from './tactics.ts'
 
@@ -184,6 +184,7 @@ vec2 lie=vSite.xz*1.1+vSite.y*vec2(.9,1.3);
 diffuseColor.rgb*=(.7+.45*texture2D(dirt,lie*1.7).g)*(.8+.3*texture2D(dirt,lie*.31).r);`)
     }
     this.seen.customProgramCacheKey = () => 'warhall'
+    worked(this.seen, 'stone')
 
     // ---- What it's all standing on, and what else is out there. ----
     const base: Shape[] = [box(0, -0.36, 0, fieldWidth + 5, 0.5, fieldHeight + 5, 0x40363a), box(0, -1.4, 0, fieldWidth + 8, 1.7, fieldHeight + 8, 0x3a3230)]

@@ -7,7 +7,8 @@ import { atSlip } from './slipway.ts'
 import { atCity } from './tower.ts'
 import { atHall } from './drum.ts'
 import { noise } from './particles.ts'
-import { beam, box, drum, lattice, tint, type Shape } from './shapes.ts'
+import { adult, Crowd, dyeOf, folk } from './people.ts'
+import { rolled as beam, box, drum, lattice, tint, type Shape } from './shapes.ts'
 import { atAsh } from './air.ts'
 import type { Tactical } from './tactics.ts'
 
@@ -26,16 +27,6 @@ export const doorAt = () => {
   const { rows } = setPieces.prow, y = rows.findIndex((r) => r.includes('*'))
   return rows[y].indexOf('*') + 0.5 - rows[0].length / 2
 }
-// Somebody who's been in there four days: sitting, or up and looking at the door.
-const person = (x: number, z: number, i: number): Shape[] => {
-  const up = i % 3 === 0, h = up ? 1 : 0.62, coat = [0x7f8c94, 0x9a8a6a, 0x5f7a80, 0x8c5a48][i % 4], turn = noise(i * 5) * 3
-  return [
-    box(x, h * 0.55, z, 0.34, h * 0.55, 0.22, coat, [0, turn, 0]), box(x, h * 0.2, z + (up ? 0 : 0.14), 0.26, h * 0.4, up ? 0.16 : 0.44, dark, [0, turn, 0]),
-    tint(new T.IcosahedronGeometry(0.105, 1).translate(x, h * 0.98, z), [0xd0a078, 0x7a5238, 0xe0b894][i % 3]),
-    ...(i % 2 ? [box(x, h * 1.02, z, 0.23, 0.06, 0.23, 0xe8e2d4)] : [tint(new T.IcosahedronGeometry(0.11, 0).translate(x, h * 1.05, z - 0.02), 0x2a1d16)]),
-  ]
-}
-
 export class Frigate extends T.Group {
   private lit = new T.MeshBasicMaterial({ vertexColors: true, fog: false })
   private alarm = new T.MeshBasicMaterial({ fog: false })
@@ -159,9 +150,15 @@ export class Frigate extends T.Group {
     mesh(bulkhead, paint)
     mesh(den, paint)
     mesh(lamps, this.lit)
-    const folk: Shape[] = []
-    for (let i = 0; i < 9; i++) folk.push(...person(dx + [-3.6, -2.7, -1.2, -0.3, 0.8, 1.7, 2.9, 3.8, 0.2][i], z + [2.2, 1.5, 1.7, 1.1, 1.3, 2.1, 1.6, 2.4, 2.6][i], i))
-    mesh(folk, paint, this.waiting)
+    // Somebody who's been in there four days: on the floor, or up and looking at the door.
+    const crew = new Crowd()
+    crew.begin(light)
+    for (let i = 0; i < 9; i++) {
+      const look = folk[(i * 3) % folk.length]
+      crew.put(look, (['stand', 'duck', 'fold', 'duck', 'talk', 'lie', 'stand', 'duck', 'fold'] as const)[i], dx + [-3.6, -2.7, -1.2, -0.3, 0.8, 1.7, 2.9, 3.8, 0.2][i], 0, z + [2.2, 1.5, 1.7, 1.1, 1.3, 2.1, 1.6, 2.4, 2.6][i], Math.PI + (noise(i * 5) - 0.5) * 1.6, dyeOf(look, i), adult)
+    }
+    crew.end()
+    this.waiting.add(crew)
     this.add(this.waiting)
     const leaf: Shape[] = [box(0, 0.85, 0, 2.1, 1.7, 0.34, 0x5a6268), drum(0, 0.95, -0.24, 0.42, 0.12, steel, 'z', 0.42, 18), box(0, 0.95, -0.32, 0.72, 0.08, 0.06, brass), box(0, 0.95, -0.32, 0.08, 0.72, 0.06, brass)]
     for (const s of [-1, 1]) leaf.push(box(s * 0.8, 0.85, -0.2, 0.12, 1.6, 0.1, rib))
