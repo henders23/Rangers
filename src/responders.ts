@@ -1,5 +1,6 @@
 import type { Beat, Line } from './pages.ts'
 import type { Tale } from './tale.ts'
+import { answering } from './strangers.ts'
 
 // The same roll call drives the comic and the first salvo, including on a retry.
 export function responders(t: Tale) {
@@ -14,6 +15,7 @@ export function responders(t: Tale) {
   if (t.done.includes('tale-lift')) calls.push(['Castigon dockers', 'Shaft Four here. All nineteen. We got a sitter.'])
   if (t.done.includes('tale-lamps')) calls.push(['Castigon mail', 'Express delivery for the big ugly one.'])
   if (t.watch?.hollis?.how === 'saved') calls.push(['Hollis', 'This is Hollis. Everybody who can hear me, keep left and follow Kestrel 9.'])
+  calls.push(...answering(t))
   return calls
 }
 

@@ -5,7 +5,7 @@ import { fight, newTale, land, comeHome, party, decide, sail } from '../src/tale
 import { begin } from '../src/wing.ts'
 import { step } from '../src/battle.ts'
 import { act, living, factors, pairOrder } from '../src/tactics.ts'
-import { answer, arrive, escort, outfit, rescue, transmission } from '../src/crossings.ts'
+import { escort, outfit, rescue } from '../src/crossings.ts'
 import { captain, intercept, armoured, bridgeTick, ink, validManifest } from '../src/watch.ts'
 import { shipbook, fieldOrders } from '../src/shipbook.ts'
 import { decodeCheckpoint } from '../src/save.ts'
@@ -133,27 +133,6 @@ test('two launch clamps, one fitting, one purchase per upgrade', () => {
   act(s, 'relay')
   act(s, 'relay')
   assert.ok(living(s, false).every((a) => a.ap === 3))
-})
-test('all 64 signal variants have art and resolve once, flight seed never repeats a story', () => {
-  const g = ship(),
-    m = g.tale!.watch!
-  for (let i = 0; i < 64; i++) {
-    m.pending = i
-    g.tale!.fuel = 6
-    g.credits = 100
-    g.hull = 90
-    assert.ok(readFileSync('public/comic/' + transmission(g).picture + '.webp').length)
-    answer(g, true)
-    answer(g, true)
-    assert.equal(m.pages.length, i + 1)
-    assert.ok(validManifest(m))
-  }
-  m.seen = []
-  for (let i = 0; i < 40; i++) {
-    arrive(g)
-    answer(g, false)
-  }
-  assert.equal(new Set(m.seen.map((n) => n % 16)).size, 15, 'everybody but Hollis')
 })
 test('firing support draws on the hull only once a round', () => {
   const g = ship()

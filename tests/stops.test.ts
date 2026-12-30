@@ -127,7 +127,7 @@ test('the map means it when it says who’s on the next red lane', () => {
 test('nobody rings when you arrive if somebody’s already stopped you', () => {
   const g = home(), m = g.tale!.watch!
   arrive(g, true)
-  assert.deepEqual([m.pending, m.visits], [-1, 0])
+  assert.equal(m.pending, -1)
   arrive(g)
   assert.ok(m.pending >= 0)
 })

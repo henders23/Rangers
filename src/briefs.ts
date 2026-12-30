@@ -1,6 +1,6 @@
 import { canSail, unread, type Tale } from './tale.ts'
 import { drawnFace, label, say, u, utter, type Speech } from './pages.ts'
-import { still, type Gone } from './without.ts'
+import { about, still, type Gone } from './without.ts'
 
 // Who's asking, before anybody argues about how. The call comes up on the big
 // screen on the bridge: a face, one line, what Brack says, and the job.
@@ -102,7 +102,9 @@ export const picturesOf = (b: Brief, gone: Gone = new Set()) => [still('bridge',
 export function briefPage(b: Brief, title: string, art: (name: string) => string, gone: Gone, tools: string) {
   const [bridge, world, face] = picturesOf(b, gone).map(art)
   const asks = say(1010, 60, 520, b.asks, [900, 285])
-  const brack: Speech = { at: [50, 420], width: 320, text: b.hail ?? b.back!, tail: [[325, 434], [325, 470], [398, 460]] }
+  // It was Hask who knew about the port.
+  const hail = b.hail && about(b.hail, [...gone]) ? 'Hey Skarn. We need a quiet port.' : b.hail
+  const brack: Speech = { at: [50, 420], width: 320, text: hail ?? b.back!, tail: [[325, 434], [325, 470], [398, 460]] }
   const lines = b.hail ? [brack, asks] : [asks, brack]
   return `<main class="sheet strip spoken whole brief"><div class="page">
     <section class="frame" style="left:${u(20)};top:${u(23)};width:${u(1560)};height:${u(854)}"><div class="wall">

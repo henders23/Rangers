@@ -4,7 +4,9 @@ import type { Line } from './mess.ts'
 import { portrait } from './pages.ts'
 import { isRecruit, recruit } from './recruits.ts'
 import { profiles, recovery } from './roster.ts'
+import { due, seating } from './pairs.ts'
 import { figures } from './figures.ts'
+import { saidFor } from './eulogies.ts'
 
 // Who's round the table in the mess, and what two of them are saying about whatever's just happened.
 // Nothing here is saved. It all comes from who's aboard, who's hurt and who isn't coming back.
@@ -25,17 +27,19 @@ export const isHurt = (g: Campaign, id: number) => recovery(g, id) > 0
 const side = (id: number) => (id * 5) % 17
 export type Seat = { id: number; empty?: boolean; hurt?: boolean; standing?: boolean; behind?: boolean }
 export function table(g: Campaign): { seats: Seat[]; says: Line[] } {
-  const at = whereabouts(g), gone = missed(g)
+  // Two of them with something going on between them get a seat each, and the floor.
+  const at = whereabouts(g), gone = missed(g), now = due(g), theirs = now && (!gone.length || now.last) ? now.says : undefined, pair = theirs?.map(([who]) => who as number) ?? []
   const here = Object.keys(at).map(Number).filter((id) => id && ['mess', 'sickbay', 'bunks'].includes(at[id]))
   const hurt = here.filter((id) => isHurt(g, id)).sort((a, b) => recovery(g, b) - recovery(g, a)).slice(0, 2)
-  const fresh = here.filter((id) => isNew(g, id) && !hurt.includes(id)).slice(gone.length ? -1 : -2)
+  const fresh = here.filter((id) => isNew(g, id) && !hurt.includes(id) && !pair.includes(id)).slice(gone.length ? -1 : -2)
   const rest = here.filter((id) => at[id] === 'mess' && !hurt.includes(id) && !fresh.includes(id))
   // An empty chair takes up more room than anybody in one.
   const room = seats - (gone.length ? 2 * gone.length : fresh.length)
-  const seated = [...hurt, ...rest].slice(0, room)
-  const says = talk(g, gone, hurt, fresh, seated)
+  const seated = [...new Set([...pair, ...hurt, ...rest])].slice(0, room)
+  const says = theirs ?? talk(g, gone, hurt, fresh, seated)
   // Whoever's new is still on their feet. If there's an empty chair, they're behind it.
-  const list: Seat[] = [...seated, ...(gone.length ? [] : fresh)].sort((a, b) => side(a) - side(b)).map((id) => ({ id, hurt: hurt.includes(id), standing: fresh.includes(id) }))
+  const list: Seat[] = [...seated, ...(gone.length ? [] : fresh)].sort((a, b) => side(a) - side(b)).map((id) => ({ id, hurt: hurt.includes(id) || isHurt(g, id), standing: fresh.includes(id) }))
+  apart(g.tale!, list)
   // The gap's always between two people.
   gone.forEach((id, i) => list.splice(Math.min(list.length, (gone.length > 1 ? 1 : 2) + i), 0, { id, empty: true }))
   // Whoever speaks first sits on the left, so the balloons read the right way round.
@@ -45,6 +49,15 @@ export function table(g: Campaign): { seats: Seat[]; says: Line[] } {
   // Somebody asking about the chair gets their answer from the far side of it.
   if (first < 0 && then >= 0) swap(then, list.length - 1)
   return { seats: [...list, ...(gone.length ? fresh.map((id) => ({ id, standing: true, behind: true })) : [])], says }
+}
+
+// Hask and Moth sit as far away from each other as they can, until they don't.
+function apart(t: Campaign['tale'], list: Seat[]) {
+  const { who: [a, b], near } = seating(t!), from = list.findIndex((s) => s.id === a), to = list.findIndex((s) => s.id === b)
+  if (from < 0 || to < 0) return
+  const [moth] = list.splice(to, 1), [hask] = list.splice(list.findIndex((s) => s.id === a), 1)
+  if (near) list.splice(Math.floor(list.length / 2), 0, hask, moth)
+  else list.unshift(hask), list.push(moth)
 }
 
 const sore: Record<number, string> = {
@@ -165,16 +178,18 @@ export function messRoom(g: Campaign, { art, picture, alt, on, quiet, guests, ac
     const label = name(id) + (hurt ? ', hurt' : standing ? ', new' : '')
     return { deep: behind ? 0 : standing ? 1 : 2, html: `<button type="button" class="r-who${behind ? ' back' : ''}${on === id ? ' on' : ''}" data-act="${act(id)}"${guests ? ' disabled' : ''} aria-label="${label}" ${box(left, top, w * size, h * size)}><span style="--lit:${(0.84 + 0.18 * Math.min(1, x / 880)).toFixed(2)}"><img src="${art('sat-' + figure(id))}" alt="">${wrap}</span>${quiet || says.some(([who]) => who === id) || !wants(id) ? '' : `<i aria-hidden="true" style="left:${(100 * cx) / w + 15}%">…</i>`}<em>${name(id)}</em></button>` }
   }).sort((a, b) => a.deep - b.deep).map((p) => p.html).join('')
-  const photos = remembered(g).map((id, i) => `<figure ${box(16 + (i % 2) * 77, 176 + Math.floor(i / 2) * 100, 72, 90)}><img src="${art(portrait(id)!)}" alt="${name(id)}"><figcaption>${name(id)}</figcaption></figure>`).join('')
+  const photos = remembered(g).map((id, i) => `<figure title="${name(id)}. “${saidFor(id, g.tale!.fallen)}”" ${box(16 + (i % 2) * 77, 176 + Math.floor(i / 2) * 100, 72, 90)}><img src="${art(portrait(id)!)}" alt="${name(id)}"><figcaption>${name(id)}</figcaption></figure>`).join('')
   const cups = list.map((s, i) => (s.empty ? `<img class="r-cup" src="${art('mess-cup')}" alt="" ${box(spots[skip + i] - 40, floor[skip + i] - 6, 80, 82)}>` : '')).join('')
   // Two balloons at most, side by side over whoever's talking, and never over anybody's face.
   const wide = 344, said = quiet ? [] : says.map(([who, line]) => ({ x: tops.get(who as number)![0], y: tops.get(who as number)![1], text: `<b>${name(who as number)}</b>${line}`, left: 0 }))
   const roof = Math.max(200, Math.min(...said.map((b) => b.y)) - 24)
   const row = [...said].sort((l, r) => l.x - r.x)
-  for (const b of row) b.left = Math.max(26, Math.min(1080 - wide, b.x - wide / 2))
+  // Nor over the photographs.
+  const from = photos ? 180 : 26
+  for (const b of row) b.left = Math.max(from, Math.min(1080 - wide, b.x - wide / 2))
   const lap = row.length > 1 ? row[0].left + wide + 14 - row[1].left : 0
   if (lap > 0) {
-    row[0].left = Math.max(26, Math.min(row[0].left - lap / 2, 1080 - 2 * wide - 14))
+    row[0].left = Math.max(from, Math.min(row[0].left - lap / 2, 1080 - 2 * wide - 14))
     row[1].left = row[0].left + wide + 14
   }
   const talk = said.map((b, i) => `<p class="r-says${i ? ' then' : ''}" style="left:${b.left / 16}%;bottom:${(900 - roof) / 9}%;width:${wide / 16}%;--at:${Math.max(8, Math.min(92, ((b.x - b.left) / wide) * 100))}%">${b.text}</p>`).join('')

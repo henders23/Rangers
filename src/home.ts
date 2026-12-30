@@ -21,6 +21,7 @@ import { chart, dangers, opposition, scout, stages } from './outline.ts'
 import { drawnFace, portrait, showing, view } from './pages.ts'
 import { postAt, posts, type Post } from './posts.ts'
 import { argument, reunion } from './quarrel.ts'
+import { asking, between, chosen as pairsTold, refuses, together } from './pairs.ts'
 import { equipment, kit, profiles, recovery, stats, unset } from './roster.ts'
 import { sceneAlt } from './sceneArt.ts'
 import { shelfPage } from './shelf.ts'
@@ -110,6 +111,7 @@ export function chats(g: Campaign): Chat[] {
     const now = phase(g, a)
     if (now === 'job' || now === 'choice' || now === 'reply') list.push({ title: a.title, act: 'sb:story-' + a.job, face: a.who, urgent: now === 'choice' })
   }
+  for (const p of asking(g)) list.push({ title: together(p), act: 'sb:pair-' + p.id, face: p.who[0], urgent: true })
   if (back) list.push({ title: `${profiles[back.who].name} and ${profiles[back.gone].name}`, act: 'sb:reunion', face: back.who })
   if (pair) list.push({ title: `${profiles[pair.a].name} and ${profiles[pair.b].name}`, act: 'sb:bond', face: pair.a })
   if (signal) list.push({ title: signal.title, act: 'sb:wake', face: 9 })
@@ -139,19 +141,19 @@ const roles = Object.fromEntries(hands.map((h) => [h.face, h.job]))
 // Something only the Captain can settle. What each answer costs is all there before you give it.
 export type Answer = { act: string; label: string; terms?: string[]; title?: string; note?: string; done?: string; off?: boolean }
 export type Dilemma = {
-  title: string; picture: string; text?: string; ask: string; tips?: string[]; answers: Answer[]; end?: string
+  title: string; picture: string; text?: string; ask: string; photo?: string; cls?: string; tips?: string[]; answers: Answer[]; end?: string
   // What somebody says to you about it, along the bottom. A conversation can have its own three pictures instead.
   plea?: Line; said?: Line[]; strip?: { art: string; alt: string }[]
 }
-export function dilemma(g: Campaign, art: Art, { title, picture, text = '', plea, said = plea ? [plea] : [], strip, ask, tips = [], answers, end = '' }: Dilemma, menu = true) {
+export function dilemma(g: Campaign, art: Art, { title, picture, text = '', plea, said = plea ? [plea] : [], strip, photo = '', cls = '', ask, tips = [], answers, end = '' }: Dilemma, menu = true) {
   const mug = (who: Line[0]) => (typeof who === 'number' ? portrait(who) : drawnFace(who)) ?? ''
   const speech = ([who, line]: Line, face = true) => `${face && mug(who) ? `<img class="o-face" src="${art(mug(who))}" alt="">` : ''}<p class="o-says"><b>${typeof who === 'number' ? called(who) : who}</b>${line}</p>`
   const stage = `<header class="o-top"><b>Kestrel 9 · Day ${g.day}</b></header>${strip
     ? `<div class="o-strip">${strip.map((x, i) => `<div><img src="${art(x.art)}" alt="${x.alt}">${speech(said[i], false)}</div>`).join('')}</div>`
-    : `<img class="o-full" src="${art(picture)}" alt="${sceneAlt(picture)}">`}<div class="o-shade"></div><div class="o-words"><h1>${title}</h1>${text ? `<p>${text}</p>` : ''}</div>${
+    : `<img class="o-full" src="${art(picture)}" alt="${sceneAlt(picture)}">`}<div class="o-shade"></div><div class="o-words">${photo}<h1>${title}</h1>${text ? `<p>${text}</p>` : ''}</div>${
     said.length && !strip ? `<div class="o-said">${said.map((x) => `<div>${speech(x)}</div>`).join('')}</div>` : ''}`
   const cards = answers.map((a) => `<article class="o-card o-answer${a.title ? ' named' : ''}${a.done ? ' done' : ''}">${a.title ? `<h3>${a.title}${a.note ? `<span>${a.note}</span>` : ''}</h3>` : ''}${a.done || !a.terms?.length ? '' : `<ul>${a.terms.map((x) => `<li>${x}</li>`).join('')}</ul>`}${a.done ? `<p>${a.done}</p>` : press(a.act, a.label, 'o-do', a.off)}</article>`).join('')
-  return shell('dilemma' + (strip ? ' stripped' : ''), stage, `<header class="o-purse"><b>${cr(g.credits)}</b><span>Hull ${g.hull} of ${maxHull(g)}</span>${menu ? press('settings', 'Menu', 'o-ghost') : ''}</header><div class="o-body"><h2>${ask}</h2>${tips.map((x) => `<p>${x}</p>`).join('')}${cards}${end}</div>`)
+  return shell('dilemma' + (cls && ' ' + cls) + (strip ? ' stripped' : ''), stage, `<header class="o-purse"><b>${cr(g.credits)}</b><span>Hull ${g.hull} of ${maxHull(g)}</span>${menu ? press('settings', 'Menu', 'o-ghost') : ''}</header><div class="o-body"><h2>${ask}</h2>${tips.map((x) => `<p>${x}</p>`).join('')}${cards}${end}</div>`)
 }
 
 export type Outcome = { title: string; picture: string; text: string; lines: Line[]; sums: string; buttons: string; hire?: number }
@@ -247,7 +249,7 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome, early?:
   function log() {
     const page = (key: string, label: string, body: string) => `<article class="o-card">${press('t-sub:' + key, `<b>${label}</b>${sign(at.sub === key)}`, 'thin', false, ` aria-expanded="${at.sub === key}"`)}${at.sub === key ? `<div class="o-in">${body}</div>` : ''}</article>`
     const lately = (w?.pages ?? []).slice(-4).reverse().map((p) => `<p><b>${safe(p.title)}.</b> ${safe(p.text)}</p>`).join('') || `<p>${safe(g.log[0] ?? 'Nothing to write down yet.')}</p>`
-    const chose = [...decisionsMade(t), ...stories.map((a) => chosenPath(g, a)?.reply)].filter(Boolean).map((x) => `<p>${x}</p>`).join('') || '<p>Nothing yet.</p>'
+    const chose = [...decisionsMade(t), ...stories.map((a) => chosenPath(g, a)?.reply), ...pairsTold(t)].filter(Boolean).map((x) => `<p>${x}</p>`).join('') || '<p>Nothing yet.</p>'
     const behind = Object.entries(chapters).filter(([n]) => +n < t.mission || (+n === t.mission && home)).map(([, c]) => c.title)
     const list = (label: string, ids: string[]) => { const names = ids.map((id) => sideJob(id)?.title).filter(Boolean); return names.length ? `<p><b>${label}.</b> ${names.join(', ')}.</p>` : '' }
     const known = Object.entries(briefs).filter(([n]) => t.heard.includes('brief.' + n)).map(([, b]) => `<p><b>${b.who}.</b> “${b.asks}”</p>`).join('')
@@ -344,10 +346,11 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome, early?:
       return `<p><b>${who}.</b> ${vow ? `Once a fight: ${promises[vow].effect[0].toLowerCase() + plain(promises[vow].effect.slice(1))}` : 'Both get +10 aim within three tiles of each other.'}</p>` +
         (can.includes(other) ? press('pledge:' + other, on ? `Stop covering ${who}` : `Cover ${who}`, 'o-line') : '') + (vow ? press('sb:memory-' + i, 'What they promised', 'o-line') : '')
     }).join('')
-    return (grudge(m, id) ? '<p class="o-warn">You broke your word. −5 aim within three tiles of you until one of you helps the other.</p>' : '') +
+    const story = between(g, id)
+    return story.map((x) => `<p>${x}</p>`).join('') + (grudge(m, id) ? '<p class="o-warn">You broke your word. −5 aim within three tiles of you until one of you helps the other.</p>' : '') +
       (saved && [saved.from, saved.to].includes(id) ? `<p>${profiles[saved.from].name} took a hit for ${profiles[saved.to].name}.</p>` : '') +
       (pairs ? pairs + (can.length ? `<p class="o-hint">Covering: within 2 tiles and in sight, ${nameOf(id)} spends 3 health to save them once. One order at a time.</p>` : '')
-        : '<p>Nobody yet. Two people start to trust each other when one heals the other on a mission. Then both get +10 aim within three tiles of each other.</p>')
+        : `<p>${story.length ? '' : 'Nobody yet. '}Two people start to trust each other when one heals the other on a mission. Then both get +10 aim within three tiles of each other.</p>`)
   }
 
   // The Captain sits down with somebody. The picture's them, and what's said runs along the bottom.
@@ -487,11 +490,12 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome, early?:
     const text = j ? jobText(job) : t.step === 'breach' ? chapter.gap.text : briefs[t.mission]?.job + '.'
     const danger = going.filter((i) => atRisk(t, i)).map(called), pair = pairing(g, going)[0], split = plan.ways?.[way].starts ? going.slice(3).map((i) => profiles[i].name) : []
     const cover = w?.pledge
-    const bench = boarders(t).filter((i) => !going.includes(i))
-    const swap = pick < 0 ? '' : `<div class="o-swap"><b>${fixed(pick) ? pick === Brack ? 'The Captain always goes' : `This is ${profiles[pick].name}’s job` : 'Send instead of ' + profiles[pick].name}</b>${fixed(pick) ? '' : `<div>${bench.map((i) => press('t-swap:' + i, face(i), '', !can.includes(i), ` aria-label="${profiles[i].name}${can.includes(i) ? '' : i === w?.prisoner ? ', captured' : ', in the sickbay'}" title="${profiles[i].name}"`)).join('')}</div>`}${press('t-lock:' + pick, profiles[pick].name + '’s skills and kit', 'o-line')}</div>`
+    const bench = boarders(t).filter((i) => !going.includes(i)), staying = going.filter((i) => i !== pick), clash = (i: number) => refuses(t, i, staying)
+    const wont = bench.filter((i) => can.includes(i) && refuses(t, i, going) >= 0).map((i) => `<p class="o-hint">${profiles[i].name} won’t go with ${profiles[refuses(t, i, going)].name}.</p>`).join('')
+    const swap = pick < 0 ? '' : `<div class="o-swap"><b>${fixed(pick) ? pick === Brack ? 'The Captain always goes' : `This is ${profiles[pick].name}’s job` : 'Send instead of ' + profiles[pick].name}</b>${fixed(pick) ? '' : `<div>${bench.map((i) => press('t-swap:' + i, face(i), '', !can.includes(i) || clash(i) >= 0, ` aria-label="${profiles[i].name}${can.includes(i) ? clash(i) >= 0 ? ', won’t go with ' + profiles[clash(i)].name : '' : i === w?.prisoner ? ', captured' : ', in the sickbay'}" title="${profiles[i].name}"`)).join('')}</div>`}${press('t-lock:' + pick, profiles[pick].name + '’s skills and kit', 'o-line')}</div>`
     const deck = `${day}<section class="o-deck">${chart(d)}<ul class="legend">${([['us', 'You', true], ['goal', 'Target', !d.holding], ['exit', 'Way out', d.extraction || d.task?.kind === 'walk'], ['plea', 'Calling for help', d.side?.state === 'open'], ['up', 'Upstairs', !!d.field!.loft.size], ['door', 'Door', !!d.field!.doors.length]] as [string, string, boolean][]).filter(([, , on]) => on).map(([cls, label]) => `<li><i class="${cls}"></i>${label}</li>`).join('')}</ul></section>`
     return shell('launch', deck, `<div class="o-body"><div class="o-title"><h2>${j ? j.title : t.step === 'breach' ? chapter.gap.title : chapter.title}</h2>${shut}</div><p>${text}</p>${plan.ways ? `<div class="o-pair ways">${plan.ways.map((x, i) => press('t-way:' + i, `<b>${x.name}</b>${x.tip}`, 'o-pick' + (i === way ? ' on' : ''), false, ` aria-pressed="${i === way}"`)).join('')}</div>` : ''}
-      <div class="o-squad n${going.length}">${going.map((i) => press('t-pick:' + i, `<img src="${art(portrait(i)!)}" alt=""><b>${profiles[i].name}</b>`, i === pick ? 'on' : '', false, ` aria-pressed="${i === pick}"`)).join('')}</div>${swap}${split.length ? `<p class="o-hint">${split.join(', ').replace(/, ([^,]*)$/, ' and $1')} go down the shaft.</p>` : ''}${cover ? `<p class="o-hint">${profiles[cover.from].name} is covering ${profiles[cover.to].name}.${going.includes(cover.from) && going.includes(cover.to) ? '' : ' That only works if they both go.'}</p>` : ''}${pair ? `<p class="o-hint">${called(pair.a.who)} and ${called(pair.path.friend)} will bond if both come home standing.</p>` : ''}${pending()}
+      <div class="o-squad n${going.length}">${going.map((i) => press('t-pick:' + i, `<img src="${art(portrait(i)!)}" alt=""><b>${profiles[i].name}</b>`, i === pick ? 'on' : '', false, ` aria-pressed="${i === pick}"`)).join('')}</div>${swap}${wont}${split.length ? `<p class="o-hint">${split.join(', ').replace(/, ([^,]*)$/, ' and $1')} go down the shaft.</p>` : ''}${cover ? `<p class="o-hint">${profiles[cover.from].name} is covering ${profiles[cover.to].name}.${going.includes(cover.from) && going.includes(cover.to) ? '' : ' That only works if they both go.'}</p>` : ''}${pair ? `<p class="o-hint">${called(pair.a.who)} and ${called(pair.path.friend)} will bond if both come home standing.</p>` : ''}${pending()}
       ${fold('t-intel', 'Who’s in there', !!at.intel, `<p>${opposition(d)}.</p>${steps.length > 1 ? `<ol>${steps.map((s) => `<li>${s}</li>`).join('')}</ol>` : ''}${dangers(d).map((x) => `<p>${x}</p>`).join('')}`)}
       ${warn(danger.length ? [job === 'tale-stand' ? `Anybody down at the end dies: ${danger.join(', ')}.` : 'Anybody but you can die. If one goes down, you’ve got three turns to reach them.'] : [])}${setOff('t-go:' + job)}</div>`)
   }

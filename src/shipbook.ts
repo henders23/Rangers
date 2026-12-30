@@ -14,11 +14,13 @@ import { portrait, type Line } from './pages.ts'
 import { profiles } from './roster.ts'
 import { company, complementOf, jobById } from './tale.ts'
 import { parts, readyOrder, rigs, type Frame } from './watch.ts'
-import { boats, doors, redline, transmission } from './crossings.ts'
+import { boats, doors, redline } from './crossings.ts'
+import { affords, callerOf, calls } from './strangers.ts'
 import { plea as marker } from './hollis.ts'
 import { cr, dilemma, press, type Answer, type Dilemma } from './home.ts'
 import { offWatch, promises, conversation } from './offwatch.ts'
 import { chasing, coda, dossier, kitText, kitThreat, parley, pitch, price, pursuing, refuses, runLeft, runText } from './crane.ts'
+import { asking, pairCodas } from './pairs.ts'
 import { afterwards, argument, epitaph, plea, reunion } from './quarrel.ts'
 import { call, calling, canRefuse, letter, price as cost } from './distress.ts'
 import { drumText } from './drum.ts'
@@ -224,6 +226,9 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
     return dilemma(g, art, { title: arc.title, picture: arc.art, ...page,
       end: later() + (others.length ? `<p class="o-hint">Other crew stories</p>${others.map((a) => press('sb:story-' + a.job, name(a.who) + ' · ' + statuses[phase(g, a)!], 'o-line')).join('')}` : '') })
   }
+  const two = asking(g).find((p) => screen === 'pair-' + p.id)
+  if (two) return dilemma(g, art, { title: two.title, picture: two.picture, said: two.said, ask: two.ask,
+    answers: (['yes', 'no'] as const).map((how) => ({ act: `tell:${two.id}-${how}`, label: two.answers[how].label, terms: two.answers[how].terms })), end: later() })
   const game = draughts(g)
   if (screen === 'draughts' && game) return dilemma(g, art, {
     title: game.title, picture: 'mess-game', text: paras(game.text.split('\n')), ask: game.choices.length > 1 ? 'Which rule do they play by?' : 'Hask and Teller’s game',
@@ -293,9 +298,9 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
     return dilemma(g, art, { title: marker.title, picture: marker.picture, said: marker.said, ask: marker.ask,
       answers: [{ act: 'marker:1', label: marker.go, terms: marker.terms }, { act: 'marker:0', label: marker.stay }] })
   if (screen === 'signal') {
-    const c = transmission(g)
-    return dilemma(g, art, { title: c.title, picture: c.picture, text: c.story, ask: 'Do we help them?', tips: ['<b>Distress call.</b> ' + c.condition + '.'],
-      answers: [{ act: 'answer:1', label: c.action, terms: [...c.reward.split(/(?<=\.) /).map((x) => x.replace(/\.$/, '')).map((x) => (x === rigs[c.rig][0] ? 'You get: ' + x : x)), ...(c.ready ? [] : ['We haven’t got it to give'])], off: !c.ready }, { act: 'answer:0', label: 'Keep flying', terms: ['Costs nothing. They’re on their own'] }] })
+    const c = calls[callerOf(g.tale!.watch!.pending)!]
+    return dilemma(g, art, { title: c.title, picture: c.picture, said: c.said, ask: c.ask,
+      answers: [{ act: 'answer:1', label: c.yes.label, terms: c.yes.terms, off: !affords(g, c) }, { act: 'answer:0', label: c.no.label, terms: c.no.terms }] })
   }
   if (screen === 'rescue') {
     const left = 90 - 30 * m.rescuedBy.length
@@ -343,7 +348,7 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
       })
       const crane = coda(g)
       if (crane) frames.push({ act: 12, picture: g.rival.fate === 'cell' ? 'crane-cuffed' : g.rival.fate ? 'receipts' : 'face-crane', title: 'The Adjuster', text: crane })
-      frames.push(...codas(g))
+      frames.push(...codas(g), ...pairCodas(t))
       for (const a of stories) {
         const path = chosenPath(g, a)
         if (!path) continue
