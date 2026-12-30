@@ -792,21 +792,53 @@ button.o-card > i {
   gap: calc(var(--p) * 11);
 }
 
-/* Kestrel 9 */
+/* Kestrel 9: two drawings of her that match line for line, one shut and one with her side off. */
 .o-ship {
   position: absolute;
-  inset: 0;
+  left: 50%;
+  top: calc(50% + var(--p) * 21);
+  width: calc(var(--p) * 838);
+  aspect-ratio: 1680 / 1117;
+  transform: translate(-50%, -50%);
 }
-.o-ship > img, .o-ship > .refitSide {
-  position: absolute;
-  left: 3%;
+.o-ship.whole {
   top: 50%;
-  width: 93%;
-  transform: translateY(-46%);
 }
-.one .o-ship > button {
+.o-ship > :is(img, svg), .one .o-ship > .lit, .o-ship > .lit img {
   position: absolute;
-  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.o-ship > svg, .o-ship > .cover {
+  pointer-events: none;
+}
+.o-ship > img, .refit > g {
+  transition: filter 0.25s;
+}
+.o-ship.open > img, .o-ship.open .refit > g {
+  filter: brightness(0.52) saturate(0.65);
+}
+.o-ship.at-guns .refit > .f-guns, .o-ship.at-shields .refit > .f-shields {
+  filter: none;
+}
+/* Each part is cut out of the picture, so what you point at is what lights up. */
+.one .o-ship > .lit {
+  padding: 0;
+  border: 0;
+  background: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.one .o-ship > .lit:hover {
+  opacity: 0.55;
+}
+.one .o-ship > .lit.on {
+  opacity: 1;
+}
+.one .o-ship > .label {
+  position: absolute;
+  z-index: 2;
   width: calc(var(--p) * 158);
   min-height: calc(var(--p) * 58);
   padding: calc(var(--p) * 4) calc(var(--p) * 12);
@@ -816,35 +848,77 @@ button.o-card > i {
   font-size: calc(var(--p) * 16);
   line-height: 1.25;
 }
-.o-ship > button b {
+.o-ship > .label b {
   display: block;
   font-size: calc(var(--p) * 19);
 }
-.one .o-ship > .bad {
+#ui .one .o-ship > :is(.label, .door):hover:not(:disabled) {
+  background: var(--yellow);
+  color: var(--ink);
+}
+.one .o-ship > .label.bad {
   background: var(--hot);
 }
-.one .o-ship > .on {
+.one .o-ship > .label.on {
   background: var(--yellow);
 }
-.one .o-ship > button::after {
-  content: '';
+.o-ship > .s-decks { left: 13%; top: -2%; }
+.o-ship > .s-guns { left: 47%; top: -2%; }
+.o-ship > .s-fuel { left: 0; top: 34%; }
+.o-ship > .s-hull { left: 78%; top: 57%; }
+.o-ship > .s-shields { left: 64%; top: 76%; }
+.o-ship > .s-power { left: 41.5%; top: 90%; }
+.o-ship .leads path {
+  fill: none;
+  stroke: var(--bone);
+  stroke-width: 6;
+}
+.o-ship .leads path:first-child {
+  stroke: var(--ink);
+  stroke-width: 14;
+}
+.o-ship .leads circle {
+  fill: var(--bone);
+  stroke: var(--ink);
+  stroke-width: 4;
+}
+.o-ship .leads .on path:last-of-type {
+  stroke: var(--yellow);
+}
+.o-ship .leads .on circle {
+  fill: var(--yellow);
+}
+/* The rooms you can walk into. */
+.one .o-ship > .door {
   position: absolute;
-  left: 50%;
-  top: 100%;
-  width: calc(var(--p) * 3);
-  height: var(--reach);
+  z-index: 1;
+  padding: calc(var(--p) * 2) calc(var(--p) * 7);
+  border: calc(var(--p) * 2) solid var(--ink);
   background: var(--bone);
+  color: var(--ink);
+  font: 600 calc(var(--p) * 14) / 1.2 var(--body);
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
 }
-.one .o-ship > :is(.s-power, .s-fuel, .s-decks)::after {
-  top: auto;
-  bottom: 100%;
+.o-ship.opening > .cover {
+  opacity: 0;
 }
-.o-ship > .s-shields { left: 24%; top: 12.5%; --reach: calc(var(--p) * 130); }
-.o-ship > .s-hull { left: 48%; top: 12.5%; --reach: calc(var(--p) * 125); }
-.o-ship > .s-guns { left: 75%; top: 12.5%; --reach: calc(var(--p) * 105); }
-.o-ship > .s-power { left: 4%; bottom: 7%; --reach: calc(var(--p) * 90); }
-.o-ship > .s-fuel { left: 29%; bottom: 7%; --reach: calc(var(--p) * 130); }
-.o-ship > .s-decks { left: 56%; bottom: 7%; --reach: calc(var(--p) * 130); }
+@media (prefers-reduced-motion: no-preference) {
+  .turned .o-ship.opening > .cover {
+    animation: side-off 0.55s ease-in;
+  }
+  .turned .o-ship.shutting > .cover {
+    animation: side-off 0.4s ease-out reverse;
+  }
+}
+@keyframes side-off {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
 .o-meter {
   height: calc(var(--p) * 16);
   border: calc(var(--p) * 2) solid var(--ink);
@@ -1011,4 +1085,3 @@ button.o-card > i {
   font-weight: 600;
   list-style: none;
 }
-.o-ship > .refitSide { height: auto; pointer-events: none; }

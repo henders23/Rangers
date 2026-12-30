@@ -29,7 +29,8 @@ import { drawn, gauge, passage, starmap, worlds } from './starmap.ts'
 import { atRisk, available, berthCost, boarders, boons, company, decks, expiring, jobById, jobs, owner, payFor, plans, sideJob, stirs, top } from './tale.ts'
 import { choices, injuries, learnt, steps, talentInfo, wayAt } from './training.ts'
 import { goal, jobPlace, lost, mendPrice, partPrice, port, priceOf, stock, tank, workAt, type Flight } from './voyage.ts'
-import { hardware, refitDrawing, siege, breaker } from './refit.ts'
+import { siege, breaker } from './refit.ts'
+import { drawShip, doorways } from './shipView.ts'
 import { rigs } from './watch.ts'
 import { wayOf, ways } from './ways.ts'
 
@@ -48,6 +49,8 @@ export type Place = {
   who?: number
   fold?: string
   part?: Part
+  // The part you were looking at before this one, so her side can swing open or shut.
+  was?: Part
   talk: string
   said: number
   // The place you've picked on the map.
@@ -321,7 +324,8 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome) {
       ['hull', 'Hull', `${g.hull} of ${maxHull(g)}`], ['guns', 'Guns', added(level('guns') + has(0) + Number(m?.rig === siege || m?.rig === breaker))], ['shields', 'Shields', added(level('shield'))],
       ['power', 'Power', rigs[m?.rig ?? 0][0]], ['fuel', 'Fuel', `${t.fuel} of ${tank}`], ['decks', 'Decks', added(has(1) + has(3))]]
     const look = part === 'decks' && at.fold === 'look', room = look ? rooms.find(([id]) => at.sub === 'room-' + id) : undefined
-    const stage = room ? inside(room) : stageHead() + `<div class="o-ship">${image('kestrel-side')}${refitDrawing(hardware(g))}${spots.map(([id, name, note]) => press('t-part:' + id, `<b>${name}</b><span>${note}</span>`, `s-${id}${part === id ? ' on' : (id === 'hull' && need) || (id === 'fuel' && home && t.fuel < 5) ? ' bad' : ''}`, false, ` aria-pressed="${part === id}"`)).join('')}</div>`
+    const stage = room ? inside(room) : stageHead() + drawShip(g, art, { part, was: at.was ?? 'hull', labels: spots.map(([id, name, note]) => press('t-part:' + id, `<b>${name}</b><span>${note}</span>`, `label s-${id}${part === id ? ' on' : (id === 'hull' && need) || (id === 'fuel' && home && t.fuel < 5) ? ' bad' : ''}`, false, ` aria-pressed="${part === id}"`)).join('') +
+      (part === 'decks' && m ? doorways(rooms) : '') })
     const fitting = (k: Upgrade, name: string, does: string) => {
       const full = g.level[k] >= top, price = partPrice(g, k)
       return ware('', name, `${does}. ${full ? 'Both fitted' : level(k) ? 'One of two fitted' : 'Fits twice'}.`, press('t-fit:' + k, full ? 'Fitted' : cr(price), 'o-buy' + (full ? ' on' : ''), full || !parts || price > g.credits))
@@ -341,7 +345,7 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome) {
       shields: () => fitting('shield', 'Shield matrix', '+1 shield') + away('The shield matrix'),
       power: () => '<p class="o-hint">One fitted at a time. Swap any you own for free.</p>' + rigs.map((_, i) => rig(i)).join(''),
       fuel: () => `<div class="o-dial">${gauge(t.fuel)}</div>${!space ? '<p>The tank’s full.</p>' : pump ? `<div class="o-pair">${press('t-fuel:' + fill, fill ? `${fill < space ? 'Buy ' + fill : 'Fill up'} · ${cr(fill * pump.fuel)}` : 'Can’t afford it', 'o-do', !fill)}${fill > 1 ? press('t-fuel:1', 'Just one', 'o-line') : ''}</div>` : '<p>No fuel for sale here.</p>'}${m ? extra(2) : ''}`,
-      decks: () => (m ? extra(1) + extra(3) + m.boats.map((i) => `<p><b>${boats[i][0]}.</b> ${boats[i][1]}</p>`).join('') +
+      decks: () => (room ? press('t-part:decks', 'Back to the ship', 'o-dark') : '') + (m ? extra(1) + extra(3) + m.boats.map((i) => `<p><b>${boats[i][0]}.</b> ${boats[i][1]}</p>`).join('') +
         fold('t-fold:look', 'Look round the ship', look, `<div class="o-rooms">${rooms.map(([id, name]) => press('t-sub:room-' + id, name, 'o-line' + (room?.[0] === id ? ' on' : ''), false, ` aria-pressed="${room?.[0] === id}"`)).join('')}</div>${room ? around(room[0]) : ''}`) : ''),
     }
     return shell('ship', stage, title(spots.find(([id]) => id === part)![1]) + `<div class="o-body">${body[part]()}</div>`)
@@ -406,7 +410,7 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome) {
   }
   function sortie(id: string) {
     const j = sideJob(id)!
-    return shell('launch', stageHead(false) + `<div class="o-ship">${image('kestrel-side')}${refitDrawing(hardware(g))}</div>`, `<div class="o-body"><div class="o-title"><h2>${j.title}</h2>${shut}</div><p>${jobText(id)}</p><p class="o-hint">Ship fight · ${cr(payFor(t, j))}</p>${g.hull < maxHull(g) ? warn([`Hull ${g.hull} of ${maxHull(g)}.`]) : ''}${pending()}${setOff('t-go:' + id)}</div>`)
+    return shell('launch', stageHead(false) + `${drawShip(g, art)}`, `<div class="o-body"><div class="o-title"><h2>${j.title}</h2>${shut}</div><p>${jobText(id)}</p><p class="o-hint">Ship fight · ${cr(payFor(t, j))}</p>${g.hull < maxHull(g) ? warn([`Hull ${g.hull} of ${maxHull(g)}.`]) : ''}${pending()}${setOff('t-go:' + id)}</div>`)
   }
   function muster({ job, team: going, way = 0, pick = -1 }: Muster) {
     const d = scout(g, job, going, way), plan = deckPlan({ plan: decks[job] })!, j = sideJob(job), fixed = (i: number) => i === Brack || i === owner(job)
