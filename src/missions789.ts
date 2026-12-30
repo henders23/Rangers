@@ -29,7 +29,7 @@ export const chapters: Record<number, Chapter> = {
     title: 'Into the Citadel-Drift', gist: 'The Krell have started attacking everybody. Even each other.', first: 'tale-escort', second: 'tale-hall',
     council: 'We’ve got a small ship full of diplomats, and a minefield. Suggestions?',
     picture: 'world-drift', plans: ['song', 'wake', 'close'],
-    gap: { name: 'The War-Hall', title: 'The drum', picture: 'war-drum', go: 'Take the squad in', text: 'Whoever’s on that drum is driving them all mad. The drummer’s upstairs.', tip: 'Nobody has to beat the whole hall. <b>Stop the drummer.</b>' },
+    gap: { name: 'The War-Hall', title: 'The drum', picture: 'war-drum', go: 'Take the squad in', text: 'Whoever’s on that drum is driving them all mad. The drummer’s at the far end of the hall.', tip: 'Nobody has to beat the whole hall. <b>Stop the drummer.</b>' },
     hard: { name: 'The weak link', title: 'Fuel for two', picture: 'chart', text: 'You can get two of them ready in time. The third one will turn up late.', plea: [Sira, 'I’ve done it four ways. It never comes out at three.'] },
   },
 }
@@ -247,7 +247,7 @@ export const setbacks: Record<string, Told> = {
   'tale-city': { title: 'That went badly', picture: 'ringwindow', text: 'Back in the shuttle, and the guns are still on Wray’s fleet.', lines: [[Yale, 'Two staircases. Next time we choose which one they use.']] },
   'tale-grid': { title: 'That went badly', picture: 'scene-seal', text: 'Hiding behind the ring’s lower gantry with smoke pouring off portside.', lines: [['Munoz, on the radio', 'Ten minutes to weld the manifold—don’t poke your nose out yet.']] },
   'tale-escort': { title: 'That went badly', picture: 'world-drift', text: 'Dragged the diplomatic cutter clear backwards. Hull’s scored to the ribs.', lines: [[rusk, 'Tell me when we’re going back in so I can strap down properly.']] },
-  'tale-hall': { title: 'That went badly', picture: 'war-drum', text: 'Pulled out through the breach with ears ringing. That drum hasn’t slowed down.', lines: [[Hask, 'Stuff wax in your comm-buds next run. Go again.']] },
+  'tale-hall': { title: 'That went badly', picture: 'war-drum', text: 'Back out through the great doors with ears ringing. That drum hasn’t slowed down.', lines: [[Hask, 'Stuff wax in your comm-buds next run. Go again.']] },
 }
 
 export const talks: Record<number, Gap> = {
@@ -452,8 +452,8 @@ export const beats: Record<string, Beat[]> = {
     ['one', Brack, 'Last raider. Screen the cutter!'],
   ],
   'tale-hall': [
-    ['r1', Brack, 'Push through the hall! Get that drummer on the floor, and get them out alive!'],
-    ['r2', Hask, 'Drum’s hammering my skull. Eyes on your sights—keep moving.'],
+    ['r1', Brack, 'Drummer’s at the far end. Alive, please. Nobody’s seen us yet.'],
+    ['r2', Hask, 'Every second beat shakes the roof. Shoot then, and nobody hears.'],
     ['r3', caretaker, 'Look how easily they march, Captain. All I ever gave them was a beat.'],
     ['r5', Vohn, 'That’s my mother’s war-drum! Rip that black thing off it!'],
   ],

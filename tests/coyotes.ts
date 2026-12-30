@@ -1,3 +1,5 @@
+import { atHall, callable, muffled, witness } from '../src/drum.ts'
+import { sees, watched } from '../src/sneak.ts'
 import { aidable, wounded } from '../src/bleeding.ts'
 import { mustTake } from '../src/aims.ts'
 import { goesOn, liftHere, onward } from '../src/onward.ts'
@@ -13,7 +15,7 @@ import { blockers, mark, wanted } from '../src/tasks.ts'
 import { canShore } from '../src/rupture.ts'
 import { fieldCells, fieldWidth, passable } from '../src/battlefield.ts'
 import { clerkCells, coming } from '../src/freight.ts'
-import { act, canSuppress, pairOrder, promiseOrders, active, adrift, canAid, helper, canOpen, canBreak, canTake, canSecure, canStrike, chance, covered, distance, doorClosed, endTurn, living, moves, result, spotted, type Tactical } from '../src/tactics.ts'
+import { act, paths, shotDamage, canSuppress, pairOrder, promiseOrders, active, adrift, canAid, helper, canOpen, canBreak, canTake, canSecure, canStrike, chance, covered, distance, doorClosed, endTurn, living, moves, result, spotted, type Tactical } from '../src/tactics.ts'
 
 export function dice(seed: number) {
   let state = seed + 1
@@ -33,7 +35,7 @@ export function walk(t: Tactical, goal: number) {
 function taskWay(t: Tactical) {
   const k = t.task!, u = active(t), near = (list: number[]) => list.sort((a, b) => distance(u.pos, a, t.field) - distance(u.pos, b, t.field))[0]
   const foe = near(living(t, true).filter((v) => !v.inbound).map((v) => v.pos))
-  if (k.kind === 'take') return mark(t)!.pos
+  if (k.kind === 'take' && !mark(t)!.bound) return mark(t)!.pos
   if (k.spots.length) return near(k.spots.slice())
   if (k.kind === 'hold' && !(k.clock && k.got)) return distance(u.pos, t.objective, t.field) > 3 ? t.objective : blockers(t)[0]?.pos ?? u.pos
   if (k.kind === 'walk' && !k.got) return t.objective
@@ -180,6 +182,29 @@ export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork 
           continue
         }
       }
+      // On the beat, whoever they've started on. Between beats, along the wall and keep quiet.
+      if (atHall(t) && teamwork) {
+        if (callable(t, u)) {
+          act(t, 'deck', 0, random)
+          continue
+        }
+        if (t.sneak && t.round < 14) {
+          const able = (v: (typeof foes)[number]) => living(t, false).reduce((n, x) => n + (x.ap && chance(t, x, v) >= 50 ? x.ap * shotDamage(t, x, v) * chance(t, x, v) / 100 : 0), 0)
+          const begun = foes.filter((v) => chance(t, u, v) >= 50 && !witness(t, v) && (t.sneak!.hurt?.includes(t.units.indexOf(v)) || able(v) >= v.hp * 1.1)).sort((a, b) => a.hp / a.max - b.hp / b.max || a.hp - b.hp)[0]
+          if (muffled(t) && begun) {
+            act(t, 'shoot', t.units.indexOf(begun), random)
+            continue
+          }
+          const far = walk(t, taskWay(t)), ways = paths(t, u), safe = moves(t, u).filter((p) => ways.get(p)!.every((q) => !watched(t, q)) && !t.field!.steps.includes(p))
+          // Where each of them will have walked to by the time it's your turn again.
+          const next = foes.filter((e) => !e.suppressed).flatMap((e) => [...Array(e.speed + 1)].map((_, i) => i).flatMap((i) => [-i, i].map((d) => ({ ...e, pos: e.pos + d }))))
+          const clear = (p: number) => u.ap > 1 || !next.some((e) => sees(t, e, p))
+          const to = safe.filter((p) => clear(p) && (!clear(u.pos) || (far.get(p) ?? 99) < (far.get(u.pos) ?? 99))).sort((a, b) => far.get(a)! - far.get(b)!)[0]
+          if (to === undefined) u.ap = 0
+          else act(t, 'move', to, random)
+          continue
+        }
+      }
       const before = u.ap
       if (teamwork && canShore(t)) {
         act(t, 'hold', 0, random)
@@ -209,8 +234,7 @@ export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork 
       if (combo && (combo.name !== 'Lifeline' || living(t, false).some((x) => x.hp <= x.max - 4))) {
         act(t, 'pair', 0, random)
         if (combo.free) continue
-      } else if (teamwork && t.detail?.drum && t.round === 2 && !t.detail.used.includes('deck')) act(t, 'deck', 0, random)
-      else if (teamwork && t.detail?.barrage && foes.length && t.detail.reserve && t.detail.round !== t.round) {
+      } else if (teamwork && t.detail?.barrage && foes.length && t.detail.reserve && t.detail.round !== t.round) {
         act(t, 'salvo', 0, random)
         continue
       } else if (close) act(t, 'melee', t.units.indexOf(close), random)

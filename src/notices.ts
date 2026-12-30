@@ -15,6 +15,7 @@ import { caught } from './wagons.ts'
 import { inTheWay } from './freight.ts'
 import { nextOut } from './lights.ts'
 import { stirring } from './risen.ts'
+import { callable, drumming, freed, inKitchen, onBeat, stopped as silent, upstairsRound } from './drum.ts'
 import { atCity, indoors, unkeyed } from './tower.ts'
 import type { Beat } from './radio.ts'
 
@@ -143,6 +144,13 @@ export function deckNotice(t: Tactical, id: string, said: Set<string>, sighted: 
     [atCity(t) && !t.sneak && !unkeyed(t), by('pell', Yale, 'Major! It’s Yale. Stand your people down!', 'They’ve seen us. Somebody get to that key.')],
     [atCity(t) && indoors(t), by('dinner', Teller, 'Somebody’s dinner is still warm.', 'Somebody’s dinner is still warm.')],
     [atCity(t) && t.round > 1, by('washing', Hask, 'People hang washing here. Mind your fire.', 'There’s washing out. People live here.')],
+    [silent(t) && mine.some((u) => u.id === Hask && callable(t, u)), by('words', Hask, 'Let me talk to that one. I have the words.', '')],
+    [silent(t) && freed(t) > 0, by('freed', Teller, 'That one’s put it down. Don’t shoot them.', 'That one’s put it down. Leave them be.')],
+    [silent(t), by('silent', Hask, 'Listen. They can hear themselves again.', 'It’s stopped. Hold on till they come round.')],
+    [drumming(t) && !!t.sneak && onBeat(t) && foes.some((u) => spotted(t, u.pos)), by('onbeat', Hask, 'On the beat. Nobody hears you now.', 'On the beat. Nobody hears us now.')],
+    [drumming(t) && !t.sneak && onBeat(t), by('swing', Teller, 'They hit harder on the beat. Heads down.', 'They hit harder on the beat. Heads down.')],
+    [mine.some((u) => u.hp && inKitchen(t, u.pos)), by('soup', Dutch, 'Soup’s burnt dry. Nobody’s stopped to eat.', 'Soup’s burnt dry. Nobody’s stopped to eat.')],
+    [mine.some((u) => u.hp && upstairsRound(t, u.pos)), by('shields', Hask, 'My grandfather’s shield is up here. Do not lean.', 'Some of this came off our side.')],
     [!!failing(t) && !t.slip && !failing(t)?.heavy && !deckPlan(t)?.leap, by('failing', Yale, 'West stairs won’t last. Somebody shore them up, or come round by the east.', 'West stairs are going. Shore them up, or come round by the east.')],
     // Somebody's met one of these before.
     ...advice.map(([role, who, line, own]): [boolean, Notice] => [foes.some((u) => u.role === role && !u.inbound && spotted(t, u.pos)), by('met' + role, who, line, own)]),

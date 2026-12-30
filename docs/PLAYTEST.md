@@ -37,7 +37,7 @@ For a repeat check, run `npm run duel` followed by `python scripts/check-duel.py
 3. At Redline, save after a docking, reload and finish with a partial crew. Verify the hull charge, reported headcount and supper conversation. On another run leave the radio room until last.
 4. Open `/?after=6`. Tow two launches. Visit Ship plan, fit a prototype, then switch back to stock. Check the logbook, download the HTML and open it offline. Print to A4 and check for cropped frames.
 5. On Captain, lose a boarding party with a non-captain down. Check the Brig. Try rescue, ransom and a second failed story attempt on separate runs. A captured Ranger cannot deploy. Check that the second loss opens the cell.
-6. Open `/?fight=tale-hall` and compare bracing with cutting the speakers. On `/?fight=tale-stand`, order support and compare a round with and without revival. Verify the support budget and hull charge in a campaign save.
+6. On `/?fight=tale-stand`, order support and compare a round with and without revival. Verify the support budget and hull charge in a campaign save.
 
 ## After lights out and the Star-Forge
 
@@ -46,6 +46,14 @@ For a repeat check, run `npm run duel` followed by `python scripts/check-duel.py
 3. Open `/?fight=tale-forge`. Compare the striped bank and the forecast. Divert once, check the new bank and confirm the cost is one action. Brace a Ranger on a stripe and compare with an unbraced unit. Cover in the bank should burn away.
 4. Wait three rounds before smashing the first node. The furnace should cool, then restart for three hotter burns when the node breaks. Everyone gets Brace and one action at the break. The second node shuts it down immediately.
 5. Run `node scripts/continuity.ts 40` to exercise both promises across campaign saves, injuries and retries. This bypasses travel and uses a fixed decision route.
+
+## The drum
+
+1. Open `/?fight=tale-hall`. Say what the drum does before you've read the panel, and which rounds are safe to shoot in.
+2. On one run, take a guard on their own with two people on the beat. Nobody should notice. On another, leave one hurt and end the turn. They should shout.
+3. Look at a target with somebody else near it. The panel should say who would see.
+4. Cuff the drummer. A green ring should show who comes round next. Hold on without shooting anybody, then try again with Hask walking up to them.
+5. Say whether you left the ones with rings alone, and whether you minded when you couldn't.
 
 ## The west stairs
 
@@ -193,7 +201,7 @@ Give this to somebody who hasn't played.
 ### The bigger late decks
 
 1. In the city, leave the west stairs alone and carry the key the long way round. Say whether it was tense or only long.
-2. In the War-Hall on Captain, cut the speakers. The drum should miss one beat and then come back, and the panel should say which round. Guards you can’t see shouldn’t be pinned.
+2. This one has been replaced. See The drum, above.
 3. In the War-Hall, go for the armoury with one Ranger. Note whether you could tell it was reachable before you set off.
 4. On the moonlet, cross behind the wagons. Say how many there are, and which tiles they'll cover next.
 5. In the heart, play once with "Think of nothing" and once with "Walk in". Say whether they felt like different jobs.

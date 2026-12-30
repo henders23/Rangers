@@ -15,12 +15,11 @@ const at = (mode: 'Captain' | 'Coyote', mission: number) => {
 }
 test('once the drummer’s on their knees the clock stops', () => {
   const t = land(at('Coyote', 9), 'tale-hall'), drummer = t.units.find((u) => u.leader)!
-  assert.ok(t.limit > 0)
   spare(t, drummer)
-  assert.ok(t.limit > 0, 'not before')
+  assert.ok(!drummer.yielded, 'not before')
   drummer.hp = 1
   spare(t, drummer)
-  assert.ok(drummer.yielded && t.limit === 0)
+  assert.ok(drummer.yielded && !t.limit)
   t.round = 20
   assert.ok(!expired(t) && !result(t))
 })

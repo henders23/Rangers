@@ -1,4 +1,5 @@
 import { isFitting } from '../src/tower.ts'
+import { isTrophy } from '../src/warhall.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { atRidge } from '../src/ridge.ts'
@@ -48,7 +49,7 @@ test('every deck in the story is furnished from pieces that exist', () => {
     assert.equal(rows.filter((r) => r.name.startsWith('door.')).length, f.doors.length, id)
     // Everything you can hide behind is something you can see, or it's in a room with its roof still on.
     const roofed = (p: number) => (holed(t) || atMarket(t) || atHold(t) || atRidge(t)) && !filming && !spotted(t, p)
-    for (const p of t.cover) if (!t.walls.includes(p) && !roofed(p) && !isStall(t, p) && !isFitting(t, p)) {
+    for (const p of t.cover) if (!t.walls.includes(p) && !roofed(p) && !isStall(t, p) && !isFitting(t, p) && !isTrophy(t, p)) {
       const x = p % fieldWidth - (fieldWidth - 1) / 2, z = Math.floor(p / fieldWidth) - (fieldHeight - 1) / 2
       assert.ok(rows.some((r) => r.name.startsWith('prop.') && r.x === x && r.z === z), `${id}: nothing at ${p}`)
     }

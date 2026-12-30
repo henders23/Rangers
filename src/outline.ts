@@ -1,6 +1,7 @@
 import { fieldHeight, fieldWidth, fieldCells } from './battlefield.ts'
 import type { Campaign } from './campaign.ts'
 import { crowds } from './berth.ts'
+import { atHall } from './drum.ts'
 import { chasing } from './crane.ts'
 import { deckPlan, type StoryPlan } from './operations.ts'
 import { callFor } from './sidejobs.ts'
@@ -56,7 +57,8 @@ export function dangers(t: Tactical): string[] {
     late && t.wave ? late + ' more turn up, from round ' + t.wave + '.' : '',
     t.limit ? (plan?.leaves ?? 'It’s over') + ' after round ' + t.limit + '.' : '',
     furnace(t) ? 'The furnace burns the stripes every round. They move.' : '',
-    t.detail?.drum ? 'The drum hurts anybody who isn’t braced, every other round.' : '',
+    atHall(t) ? 'A shot on the beat can’t be heard. Between beats, everybody hears it.' : '',
+    atHall(t) ? 'Stop the drum and the rest of the hall comes to see why. It takes them a while to come round.' : '',
     t.drift ? 'The gravity goes every other round.' : '',
     t.rupture ? t.rupture.heavy ? 'Pull the key and the west stairs come down a round later, with whoever’s on them.' : t.rupture.name + ' won’t hold for long.' : '',
     t.wagons ? 'Open ground, and a ship’s gun over it. Walk behind the ice wagons.' : '',

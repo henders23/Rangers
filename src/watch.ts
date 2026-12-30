@@ -336,9 +336,6 @@ export function detail(m: Manifest, id: string, mission: number) {
     boots: m.rig === 4,
     heatUntil: 3,
     veteran: false,
-    drum: id === 'tale-hall',
-    // With the speakers cut, the drum can't be heard until after this round.
-    quiet: 0,
     barrage: id === 'tale-heart' || id === 'tale-stand',
     support: helped(m),
     volley: 0,
