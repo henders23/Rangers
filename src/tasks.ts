@@ -142,10 +142,12 @@ export const boldTitle: Record<TaskKind | 'fetch' | 'switch' | 'kill' | 'chase',
   clear: 'Clear the deck', take: 'Take them alive', gather: 'Collect', smash: 'Destroy', hold: 'Hold the spot', walk: 'Bring them out',
   fetch: 'Fetch', switch: 'Two switches', kill: 'Kill one target', chase: 'Catch her',
 }
+// The clerk’s one doesn’t count as a spot until the doors open.
+const unfound = (t: Tactical) => t.task!.spots.length + Number(!!t.freight && !t.freight.open)
 // What it says at the top of the fight, with the count where there is one.
 export function taskGoal(t: Tactical) {
   const k = t.task!, v = mark(t)
-  if (k.kind === 'gather' || k.kind === 'smash') return k.goal + ' · ' + (k.total - k.spots.length) + '/' + k.total
+  if (k.kind === 'gather' || k.kind === 'smash') return k.goal + ' · ' + (k.total - unfound(t)) + '/' + k.total
   if (k.kind === 'hold') return k.goal + ' · ' + k.left + (k.left === 1 ? ' round' : ' rounds')
   if (k.kind === 'walk' && k.got) return 'See them to the ship'
   if (k.kind === 'take' && v?.yielded) return 'Cuff ' + v.name
@@ -155,11 +157,12 @@ export function taskGoal(t: Tactical) {
 export function taskHelp(t: Tactical) {
   const k = t.task!
   if (k.kind === 'hold') return blockers(t).length ? 'Work’s stopped. ' + upper(blockers(t)[0].name) + ' is too close.' : working(t) ? k.help : 'Work’s stopped. Keep somebody within ' + crew + ' tiles of the gold marker.'
+  if (t.freight?.open) return 'The clerk’s container is off to the doors, where it’ll get stuck. Stand beside it to take volume three.'
   return k.help
 }
 export function taskSteps(t: Tactical, over: boolean): [string, boolean][] {
   const k = t.task!
-  const count = k.kind === 'gather' || k.kind === 'smash' ? ' ' + Math.min(k.total, k.total - k.spots.length + (over ? 0 : 1)) + '/' + k.total : ''
+  const count = k.kind === 'gather' || k.kind === 'smash' ? ' ' + Math.min(k.total, k.total - unfound(t) + (over ? 0 : 1)) + '/' + k.total : ''
   if (k.kind === 'take') return [[k.goal, !!mark(t)?.yielded || over], ['Cuff them', over]]
   if (k.kind === 'walk') return [[k.goal, !!k.got || over], ['See them to the ship', over]]
   return [[k.goal + count, over]]

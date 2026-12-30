@@ -459,10 +459,10 @@ export class Hulk extends T.Group {
     this.beads.instanceMatrix.needsUpdate = true
   }
   // She'd be in the way from the far side.
-  duck(lens?: T.Vector3) {
+  duck(lens?: T.Vector3, open?: Set<number>) {
     this.dock?.duck(lens)
     this.wreck?.duck(lens)
-    this.hold?.duck(lens)
+    this.hold?.duck(lens, open)
     for (const o of this.children) if (o !== this.yard) o.visible = !lens || lens.z > -fieldHeight / 2
   }
 }

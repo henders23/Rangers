@@ -1442,7 +1442,7 @@ export function act(
     if (t.task) doTask(t)
     else u.support++
     // Two volumes in, nobody's noticed yet (src/tasks.ts).
-    if (t.task && !t.freight) t.task.got ||= t.round
+    if (t.task) t.task.got ||= t.freight ? 0 : t.round
     else if (t.slip) {
       boardLift(t, u)
       u.ap = 1

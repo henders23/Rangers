@@ -92,7 +92,7 @@ const fitted: Partial<Record<StoryPlan, Partial<Style>>> = {
   loader: { floor: 0x868078, wall: 0xa88c4a, trim: 0x44545e, lamp: 0xffd05a, tiles: ['floor.long', 'floor.tread'], caps: ['cap.band', 'cap.duct'], props: ['prop.crate', 'prop.crate', 'prop.stack', 'prop.cart'] },
   seal: { floor: 0x6e7484, wall: 0x7c7698, trim: 0x8c5a34, lamp: 0x9a9cff, walls: ['wall.vent', 'wall.panel', 'wall.sheet', 'wall.lamp'], caps: ['cap.plain', 'cap.grate'], props: ['prop.stack', 'prop.plinth', 'prop.scrap', 'prop.bedding'] },
   prow: { floor: 0x7e7a78, wall: 0x9c5444, trim: 0x54606a, lamp: 0xff8c50, caps: ['cap.pipes', 'cap.grate'], props: ['prop.engine', 'prop.crate', 'prop.scrap', 'prop.barrier'] },
-  carrier: { floor: 0x868a86, wall: 0x6f8078, trim: 0xc08a34, lamp: 0xffc27a, tiles: ['floor.quad', 'floor.tread'], walls: ['wall.locker', 'wall.panel', 'wall.lamp', 'wall.vent'], caps: ['cap.band', 'cap.plain'], props: ['prop.crate', 'prop.stack', 'prop.crate', 'prop.cart', 'prop.barrier', 'prop.drums'] },
+  carrier: { floor: 0x868a86, wall: 0x6f8078, trim: 0xc08a34, lamp: 0xffc27a, tiles: ['floor.quad'], walls: ['wall.locker', 'wall.panel', 'wall.lamp', 'wall.vent'], caps: ['cap.band', 'cap.plain'], props: ['prop.crate', 'prop.stack', 'prop.crate', 'prop.cart', 'prop.barrier', 'prop.drums'] },
   // Nobody human laid these floors.
   heart: { floor: 0x544c68, wall: 0x5c5078, trim: 0x6a3a8c, lamp: 0xc05cff, tiles: ['floor.scale'], odd: ['floor.scale', 'floor.cable'], walls: ['wall.ribs'], caps: ['cap.flesh'], props: ['prop.voice', 'prop.crystal', 'prop.voice', 'prop.scrap', 'prop.crystal'] },
   stand: { floor: 0x4c4456, wall: 0x6c4a68, trim: 0x8c3048, lamp: 0xff4c74, tiles: ['floor.scale'], odd: ['floor.scale'], walls: ['wall.ribs'], caps: ['cap.flesh'], props: ['prop.voice', 'prop.crystal', 'prop.voice'] },
@@ -233,7 +233,7 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
     } else if (outside) set.put('floor.earth', x, y, z, quarter, blendRock(land.ground, n), land.rock)
     else {
       const kind = pick(style.tiles, noise((room.get(p) ?? 0) * 13 + 2)), odd = noise(p * 11 + 5) > 0.9 && !door.has(p)
-      const name = door.has(p) ? atMarket(t) ? 'floor.quad' : 'floor.tread' : odd ? pick(style.odd, noise(p * 5 + 9)) : kind
+      const name = door.has(p) ? atMarket(t) || atHold(t) ? 'floor.quad' : 'floor.tread' : odd ? pick(style.odd, noise(p * 5 + 9)) : kind
       const lines = name === 'floor.long' || name === 'floor.plank' || name === 'floor.cable'
       const shade = 0.9 + 0.16 * noise(p * 17 + 4)
       set.put(name, x, y, z, lines ? 0 : quarter, scaled(style.floor, shade), style.trim)

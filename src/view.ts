@@ -389,7 +389,7 @@ const looks: Record<'arrive' | 'first' | 'both' | 'berth' | 'leaving' | 'wreck' 
   // Over the stalls to the ship, and then along the quay to what's holding her.
   market: [[[-8.6, 1.25, 4.4], [-6.6, 2.3, 2.6], [1.5, 2.6, -10], [3, 3.8, -13], 52], [[-15.5, 2.1, -5], [-12, 2.5, -6.2], [-4, 3, -14], [6, 3.6, -14], 52]],
   // In at the sorting end, low between two rails, and then up at what's holding the roof on.
-  hold: [[[-23, 1.5, 1.2], [-17, 1.9, 0.9], [4, 1.6, -1], [10, 2.4, -1], 50], [[12, 6.4, 8.6], [8, 5.2, 8.4], [-6, 1.2, -4], [-10, 1, -3], 52]],
+  hold: [[[-22, 1.35, 2.9], [-15.6, 1.6, 2.6], [-6, 1.5, 0], [2, 2, -1], 50], [[12, 6.4, 8.6], [8, 5.2, 8.4], [-6, 1.2, -4], [-10, 1, -3], 52]],
   // Straight down the middle as the doors go.
   doors: [[[3, 2.9, 2.2], [5.4, 2.5, 1.5], [21, 3.6, 0], [26, 3.6, 0], 54]],
   leaving: [[[8.6, 2.7, -2.6], [10, 3.1, -2.4], [34, 5, 2.4], [40, 7, 1.6], 50]],

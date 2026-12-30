@@ -16,7 +16,18 @@ export const hold: Country = {
   name: 'hold', ground: 0x5d6260, rock: 0x5d6260, soil: 0x3c403f, stone: 0x4c504e, stain: [1.05, 0.93, 0.8], relief: 'dunes', wind: 0, clad: 0x5f6e68, trim: 0xc07a24, marks: [], masts: [],
   lamp: 0xffc27a, sky: [0x111a1c, 0x07090b, 0xffb25a], low: { sun: 0xffe2bc, power: 3.5, from: [6, 9, 5], fill: 0x86a3b0, haze: 0x0a1012, disc: [0.5, 0.7, 0.4] },
 }
+// Where the floor stops, just past the doors.
+export const sill = () => fieldWidth / 2 + 5.6
 const girder = 0x4a504e, wall = 0x3d4745, dark = 0x131517, amber = 0xc58a26, steel = 0x7d8583, rust = 0x7a4628
+// Further off, the same colours with less light on them.
+const dim = (g: Shape, by: number) => {
+  const c = g.attributes.color as T.BufferAttribute, grey = 0.45
+  for (let i = 0; i < c.count; i++) {
+    const [r, g, b] = [c.getX(i), c.getY(i), c.getZ(i)], m = (r + g + b) / 3
+    c.setXYZ(i, (r + (m - r) * grey) * by, (g + (m - g) * grey) * by, (b + (m - b) * grey) * by)
+  }
+  return g
+}
 const paints = [0xa8482c, 0x2f6f73, 0xc08a34, 0x57704a, 0x7d8a90, 0x8a3b30, 0x3d5f8a, 0x9a8f78], cream = 0xcfc6a8
 // How tall they are looked down on, and how tall they really are.
 const low = 1.2, tall = 2
@@ -101,7 +112,7 @@ function container(b: Box, i: number, light: boolean) {
   if (b.clerk) {
     // Somebody's home. A window either side with a light on, a counter, and a sign on the roof.
     for (const s of [-1, 1]) {
-      shine.push(tint(new T.BoxGeometry(1.5, 0.4, 0.03).translate(mid - 0.6, 0.6, s * (wide / 2 + 0.02)), 0xffd488, 1.1))
+      shine.push(tint(new T.BoxGeometry(1.5, 0.4, 0.03).translate(mid - 0.6, 0.6, s * (wide / 2 + 0.02)), 0xffcf80, 0.72))
       trim.push(box(mid - 0.6, 0.36, s * (wide / 2 + 0.1), 1.7, 0.05, 0.24, 0x8a3b30), box(mid - 0.6, 0.83, s * (wide / 2 + 0.03), 1.7, 0.05, 0.08, 0x8a3b30))
       for (const x of [-0.75, -0.25, 0.25, 0.75]) trim.push(box(mid - 0.6 + x, 0.6, s * (wide / 2 + 0.04), 0.04, 0.44, 0.04, 0x8a3b30))
       // One small clerk, with its head down.
@@ -127,6 +138,7 @@ export class Hold extends T.Group {
   private open = false
   private started = false
   private high = low
+  private cut?: Set<number>
   constructor(light: boolean, paint: T.Material, t: Tactical) {
     super()
     skin ??= weathered(new T.MeshLambertMaterial({ map: ribs(), vertexColors: true, side: T.DoubleSide }), 0.8)
@@ -155,6 +167,7 @@ export class Hold extends T.Group {
       }
       // A strip light along the front of every other floor.
       for (const y of [5.3, 10.7]) for (let i = 0; i < n; i++) if (noise(seed + i + y) > 0.25) shine.push(tint(new T.BoxGeometry(step * 0.6, 0.08, 0.1).translate(-run / 2 + (i + 0.5) * step, y - 0.12, 1.34), 0xffe0b0, 1.1))
+      for (const g of solid) dim(g, 0.5)
       return { solid, shine }
     }
     const raise = (made: { solid: Shape[]; shine: Shape[] }, x: number, z: number, turn: number, hidden: (at: T.Vector3) => boolean) => {
@@ -193,12 +206,13 @@ export class Hold extends T.Group {
       m.position.x = east
       this.leaves.push({ mesh: m, side: s })
     }
+    end.add(new T.Mesh(box(east + 0.75, -0.6, 0, 0.3, 1.2, 60, 0x2c3231), paint))
     const stars: number[] = []
-    for (let i = 0; i < 500; i++) stars.push(east + 34 + 16 * noise(i), 60 * noise(i + 900) - 24, 90 * noise(i + 400) - 45)
+    for (let i = 0; i < 500; i++) stars.push(east + 34 + 16 * noise(i), 76 * noise(i + 900) - 38, 90 * noise(i + 400) - 45)
     end.add(
-      new T.Mesh(new T.PlaneGeometry(150, 110).rotateY(-Math.PI / 2).translate(east + 54, 6, 0), new T.MeshBasicMaterial({ color: 0x050a14, fog: false })),
+      new T.Mesh(new T.PlaneGeometry(190, 190).rotateY(-Math.PI / 2).translate(east + 60, 6, 0), new T.MeshBasicMaterial({ color: 0x050a14, fog: false })),
       new T.Points(new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(stars, 3)), new T.PointsMaterial({ color: new T.Color(1.6, 1.9, 2.4), size: 2, sizeAttenuation: false, fog: false })),
-      new T.Mesh(new T.SphereGeometry(13, 40, 24).translate(east + 44, 4, -15), new T.MeshLambertMaterial({ color: 0xb0764a, emissive: 0x1c0d06, fog: false })),
+      new T.Mesh(new T.SphereGeometry(13, 40, 24).translate(east + 44, 1, -13), new T.MeshLambertMaterial({ color: 0xb0764a, emissive: 0x1c0d06, fog: false })),
     )
     this.add(end)
     this.walls.push({ mesh: end, hidden: (at) => at.x > w + 3 })
@@ -207,19 +221,19 @@ export class Hold extends T.Group {
     const track: Shape[] = []
     for (const lane of t.freight!.lanes) {
       const z = lane.row + deep / 2 - h
-      for (const s of [-1, 1]) track.push(box((west + east) / 2, 0.03, z + s * 0.5, east - west, 0.06, 0.09, 0xa8adaa), box((west + east) / 2, 0.012, z + s * 0.97, east - west, 0.014, 0.07, amber))
+      for (const s of [-1, 1]) track.push(box((west + east) / 2, 0.03, z + s * 0.5, east - west, 0.06, 0.09, 0x6e7472), box((west + east) / 2, 0.012, z + s * 0.97, east - west, 0.014, 0.06, 0x7a5a20))
       for (let x = -w - 8; x < east; x += light ? 1.5 : 0.75) track.push(box(x, 0.01, z, 0.22, 0.02, 1.5, 0x2c2622))
     }
     mesh(track, paint)
     // ---- What's round the edge: loaders, pallets, and a yellow line nobody's allowed over. ----
     const edge: Shape[] = []
-    for (let i = 0; i < (light ? 16 : 40); i++) {
+    for (let i = 0; i < (light ? 12 : 30); i++) {
       const k = noise(i * 3 + 7), d = 1.1 + 5 * noise(i + 31), side = i % 3
       const [x, z] = side < 2 ? [-w + 2 * w * k, h + d] : [-w - d, -h + 2 * h * k]
       if (side === 2 && t.freight!.lanes.some((l) => Math.abs(z - (l.row + 1 - h)) < 1.8)) continue
       const v = noise(i + 60), hue = paints[i % paints.length]
       edge.push(box(x, 0.08, z, 1.3, 0.14, 1, 0x6a4c30))
-      if (v > 0.35) for (let j = 0; j < 1 + Math.floor(v * 3); j++) edge.push(box(x, 0.5 + j * 0.74, z, 1.1, 0.7, 0.86, j % 2 ? 0x7a5a38 : hue, [0, (noise(i + j) - 0.5) * 0.2, 0]))
+      if (v > 0.35) for (let j = 0; j < 1 + Math.floor(v * 2.4); j++) edge.push(box(x, 0.5 + j * 0.74, z, 1.1, 0.7, 0.86, j % 2 ? 0x7a5a38 : hue, [0, (noise(i + j) - 0.5) * 0.2, 0]))
       else edge.push(drum(x - 0.3, 0.5, z, 0.27, 0.76, hue, 'y', 0.27, 12), drum(x + 0.32, 0.5, z + 0.1, 0.27, 0.76, rust, 'y', 0.27, 12))
     }
     // Two stock lifters with nothing to do.
@@ -228,6 +242,7 @@ export class Hold extends T.Group {
       for (const a of [-0.55, 0.55]) for (const b of [-0.62, 0.62]) one.push(drum(a, 0.32, b, 0.32, 0.24, dark, 'z', 0.32, 14))
       for (const g of one) edge.push(g.rotateY(turn).translate(x, 0, z))
     }
+    for (const g of edge) dim(g, 0.42)
     mesh(edge, paint)
     // ---- Overhead: the crane that put them there, and lamps in cages. ----
     const beams: Shape[] = [], bulbs: Shape[] = []
@@ -297,10 +312,10 @@ export class Hold extends T.Group {
       r.group.visible = !(r.out && x >= r.to - 0.1)
       r.group.position.set(x - w, past * past * 0.012, r.z)
       r.group.rotation.set(past * 0.02 * Math.sign(r.z || 1), past * 0.012, past * 0.03)
-      r.group.scale.y = this.high
+      r.group.scale.y = this.tall(r)
       if (r.beacon) {
         r.beacon.rotation.y = animate ? now * 0.002 : 0
-        r.beacon.scale.y = 1 / this.high
+        r.beacon.scale.y = 1 / this.tall(r)
       }
     }
     const age = !this.open ? 0 : animate ? Math.min(1, (now - this.opened) / 2600) : 1, k = age * age * (3 - 2 * age)
@@ -313,12 +328,19 @@ export class Hold extends T.Group {
   relight(now: number) {
     if (this.open) this.opened = now
   }
+  // Cut down like the walls are, if somebody's being filmed from the other side of it.
+  private tall({ box: b, z }: Rolling) {
+    if (!this.cut?.size || this.high === low) return this.high
+    for (let y = Math.round(z + fieldHeight / 2) - 1, i = 0; i < deep; i++) for (let x = Math.max(0, b.at); x < b.at + b.long; x++) if (this.cut.has((y + i) * fieldWidth + x)) return 0.8
+    return this.high
+  }
   // With no lens it's being filmed, and they're as tall as they really are.
-  duck(lens?: T.Vector3) {
+  duck(lens?: T.Vector3, open?: Set<number>) {
+    this.cut = open
     this.high = lens ? low : tall
     this.over.visible = !lens
     this.lit.color.setScalar(lens ? 0.7 : 1)
     for (const { mesh, hidden } of this.walls) mesh.visible = !lens || !hidden(lens)
-    for (const lane of this.boxes) for (const r of lane) r.group.scale.y = this.high
+    for (const lane of this.boxes) for (const r of lane) r.group.scale.y = this.tall(r)
   }
 }
