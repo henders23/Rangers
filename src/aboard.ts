@@ -46,7 +46,7 @@ export function coming(g: Campaign) {
           ...facing(scene(id, t)?.lines ?? [], lent(g)),
           id === 'supper' ? undefined : view(Number(id), doing[Number(id)] ?? ''),
         ])
-  return [...new Set([...(ringing(t) || t.step === 'home' && briefs[asked(t)] ? picturesOf(briefs[asked(t)]) : []), c.picture, c.gap.picture, c.hard?.picture, messArt(g), 'bothsides', 'starmap', 'world-' + goal(t), 'kestrel-side', ...faces])].filter((name): name is string => !!name)
+  return [...new Set([...(ringing(t) || t.step === 'home' && briefs[asked(t)] ? picturesOf(briefs[asked(t)]) : []), c.picture, c.gap.picture, c.hard?.picture, messArt(g), 'bothsides', 'starmap', 'world-' + goal(t), 'kestrel-hull', 'kestrel-cutaway', ...faces])].filter((name): name is string => !!name)
 }
 export function aboard(g: Campaign, at: Place, { btn, art }: Tools) {
   const t = g.tale!
