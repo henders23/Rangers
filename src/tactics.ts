@@ -161,6 +161,8 @@ export type Cue =
       // The piece of cover that stopped it, and whether that was the last one it could.
       behind?: number
       gone?: boolean
+      // The tiles they stepped out towards to get round a wall, at either end.
+      out?: [number, number]
     }
   | { kind: 'heal'; actor: number; target: number }
 export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoster()) {
@@ -427,7 +429,32 @@ export const routeTo = (t: Tactical, u: Unit, p: number) => {
 
 // Intersect the shot with each high bulkhead. A line grazing a corner stays open.
 // Somebody keeping quiet in the dark can't be seen from far off either.
-export const visible = (t: Tactical, from: number, to: number) => blockedBy(t, from, to) < 0 && !unlit(t, from, to)
+export const visible = (t: Tactical, from: number, to: number) => !!lineOf(t, from, to) && !unlit(t, from, to)
+// The same, without anybody leaning out for a better look.
+export const plainly = (t: Tactical, from: number, to: number) => blockedBy(t, from, to) < 0 && !unlit(t, from, to)
+// Where somebody up against a wall can step out to, for a shot past the end of it.
+export function steps(t: Tactical, from: number, to: number) {
+  if (!t.field) return []
+  const stride = fieldWidth, dx = col(to, t.field) - col(from, t.field), dy = row(to, t.field) - row(from, t.field), out: number[] = []
+  const near = neighbors(t, from)
+  for (const wall of near) {
+    const by = wall - from, sideways = Math.abs(by) === stride
+    // Only a wall that's between them and what they're after.
+    if (!t.walls.includes(wall) || Math.sign(by) * (sideways ? dy : dx) <= 0) continue
+    for (const p of near) if ((Math.abs(p - from) === stride) !== sideways && !out.includes(p) && !t.cover.includes(p) && heightAt(t.field, p) === heightAt(t.field, from) && passable(t.field, from, p)) out.push(p)
+  }
+  return out
+}
+// The two ends of the shot: straight across, or round the end of a wall at one side of it.
+// It works both ways. If they can lean out and hit you, you can hit them.
+export function lineOf(t: Tactical, from: number, to: number): [number, number] | undefined {
+  if (blockedBy(t, from, to) < 0) return [from, to]
+  const near = (a: number, b: number) => distance(a, b, t.field)
+  const out = steps(t, from, to).filter((p) => blockedBy(t, p, to) < 0).sort((a, b) => near(a, to) - near(b, to))[0]
+  if (out !== undefined) return [out, to]
+  const back = steps(t, to, from).filter((p) => blockedBy(t, from, p) < 0).sort((a, b) => near(a, from) - near(b, from))[0]
+  return back === undefined ? undefined : [from, back]
+}
 // Whatever's in the way, or -1 if nothing is.
 export function blockedBy(t: Tactical, from: number, to: number) {
   const dx = col(to, t.field) - col(from, t.field),
@@ -441,6 +468,10 @@ export function blockedBy(t: Tactical, from: number, to: number) {
   }
   return -1
 }
+const leaning = (t: Tactical, from: number, to: number): { out?: [number, number] } => {
+  const out = lineOf(t, from, to)
+  return out && (out[0] !== from || out[1] !== to) ? { out } : {}
+}
 export function updateSight(t: Tactical) {
   const field = t.field
   if (!field) return
@@ -449,7 +480,9 @@ export function updateSight(t: Tactical) {
   const lurking = new Set(t.lights?.dark.size ? t.units.filter((e) => e.hostile && e.hp && !e.inbound).map((e) => e.pos) : [])
   for (const u of living(t, false))
     for (const p of fieldCells)
-      if (distance(u.pos, p, field) <= Math.max(9, u.range) && (lurking.has(p) ? visible(t, u.pos, p) : blockedBy(t, u.pos, p) < 0)) field.sight.add(p)
+      if (distance(u.pos, p, field) <= Math.max(9, u.range) && (lurking.has(p) ? visible(t, u.pos, p) : blockedBy(t, u.pos, p) < 0 || steps(t, u.pos, p).some((s) => blockedBy(t, s, p) < 0))) field.sight.add(p)
+  // Whoever can lean out at you, you can see.
+  for (const e of t.units) if (e.hostile && e.hp && !e.inbound && !field.sight.has(e.pos) && living(t, false).some((u) => distance(u.pos, e.pos, field) <= Math.max(9, u.range) && visible(t, u.pos, e.pos))) field.sight.add(e.pos)
   for (const e of t.units) if (e.hostile && e.hp && e.marked) field.sight.add(e.pos)
   for (const e of t.units) if (e.hostile && e.hp && !t.sneak && field.sight.has(e.pos)) e.alert = true
   // Whoever's in the cell can see who's outside it.
@@ -631,7 +664,14 @@ export const doorClosed = (t: Tactical, p: number) =>
   !!t.field?.doors.includes(p) && t.walls.includes(p)
 export function canOpen(t: Tactical, p: number) {
   const u = active(t)
-  return !!u?.hp && !!u.ap && doorClosed(t, p) && p !== cellDoor(t) && distance(u.pos, p, t.field) === 1
+  return !!u?.hp && !!u.ap && doorClosed(t, p) && p !== cellDoor(t) && atDoor(t, u.pos, p)
+}
+// Alongside it, or on the diagonal with room to reach round the frame.
+function atDoor(t: Tactical, from: number, door: number) {
+  if (distance(from, door, t.field) === 1) return true
+  const dx = col(door, t.field) - col(from, t.field), dy = row(door, t.field) - row(from, t.field)
+  return Math.abs(dx) === 1 && Math.abs(dy) === 1 && heightAt(t.field, from) === heightAt(t.field, door) &&
+    [from + dx, from + dy * fieldWidth].some((p) => !t.walls.includes(p))
 }
 export function canBreak(t: Tactical, p: number) {
   const u = active(t)
@@ -1095,6 +1135,7 @@ function shoot(
   if (t.field) for (const e of living(t, true)) if (distance(e.pos, u.pos, t.field) <= earshot) e.alert = true
   t.cues.splice(shotIndex, 0, {
     kind: 'fire',
+    ...(attack === 'melee' ? {} : leaning(t, u.pos, v.pos)),
     attack: attack === 'sure' ? undefined : attack,
     reaction,
     actor: t.units.indexOf(u),
@@ -1543,7 +1584,7 @@ function fireOnMark(t: Tactical, events: string[]) {
   const before = p.mark.hp, plated = soak(p.mark, p.damage) < p.damage
   injure(t, p.gun, p.mark, p.damage)
   const dealt = before - p.mark.hp
-  t.cues.push({ kind: 'fire', actor: t.units.indexOf(p.gun), from: p.gun.pos, to: p.mark.pos, target: t.units.indexOf(p.mark), hit: true, down: !p.mark.hp, struck: plated ? 'plate' : 'body', dealt })
+  t.cues.push({ kind: 'fire', actor: t.units.indexOf(p.gun), from: p.gun.pos, to: p.mark.pos, target: t.units.indexOf(p.mark), hit: true, down: !p.mark.hp, ...leaning(t, p.gun.pos, p.mark.pos), struck: plated ? 'plate' : 'body', dealt })
   events.push(p.gun.name + ' fired on the mark · ' + p.mark.name + ' −' + dealt)
   return p.gun
 }
@@ -1798,7 +1839,7 @@ export function endTurn(t: Tactical, random = Math.random) {
       // One keeps your head down. The other one takes the long way round.
       target.watch = 0
       target.shaken = true
-      t.cues.push({ kind: 'fire', attack: 'suppress', reaction: false, actor: t.units.indexOf(trick.pin!), from: trick.pin!.pos, to: target.pos, target: t.units.indexOf(target), hit: false, down: false, struck: 'wide', dealt: 0 })
+      t.cues.push({ kind: 'fire', attack: 'suppress', reaction: false, actor: t.units.indexOf(trick.pin!), from: trick.pin!.pos, to: target.pos, target: t.units.indexOf(target), hit: false, down: false, ...leaning(t, trick.pin!.pos, target.pos), struck: 'wide', dealt: 0 })
       events.push(trick.pin!.name + ' keeps ' + target.name + '’s head down')
       march(t, actor, trick.route!, random, events)
       if (actor.hp && !result(t) && target.hp && chance(t, actor, target)) events.push(shoot(t, actor, target, random))
@@ -1945,8 +1986,13 @@ export function endTurn(t: Tactical, random = Math.random) {
     else if (!result(t)) {
       for (const v of t.units.filter((u) => u.inbound && (due || u.called))) {
         if (v.late-- > 0) continue
-        // An occupied entry holds the wave until the next round.
-        if (t.units.some((u) => u.hp && u.pos === v.pos)) continue
+        // Yours can hold an entry shut, and they come through one at a time. One of theirs with a good corner to shoot from can't.
+        const there = t.units.find((u) => u.hp && u.pos === v.pos)
+        if (there) {
+          const beside = there.hostile && there.arrived !== t.round + 1 ? neighbors(t, v.pos).find((p) => passable(t.field, v.pos, p) && !t.cover.includes(p) && !t.walls.includes(p) && !t.units.some((u) => u.hp && u.pos === p)) : undefined
+          if (beside === undefined) continue
+          v.pos = beside
+        }
         v.inbound = false
         v.alert = true
         v.arrived = t.round + 1

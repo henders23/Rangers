@@ -763,20 +763,45 @@ body.coyotes #ui .actionBottom.two strong {
 .lean .side {
   position: absolute;
   z-index: 420;
-  width: 30px;
-  height: 30px;
+  width: calc(42px * var(--swell, 1));
+  height: calc(42px * var(--swell, 1));
   display: grid;
   place-items: center;
   color: var(--ink);
   background: #8feaff;
-  border: 2px solid var(--ink);
+  border: 3px solid var(--ink);
   border-radius: 50%;
+  box-shadow: 0 0 0 2px #fff, 0 0 18px #8feaff;
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
 .lean .side svg {
-  width: 19px;
-  height: 19px;
+  width: 64%;
+  height: 64%;
+  fill: #ffffffb0;
+}
+/* Whoever's already behind something. The one whose turn it is stands out. */
+.lean .side.ours {
+  z-index: 160;
+  width: calc(32px * var(--swell, 1));
+  height: calc(32px * var(--swell, 1));
+  border-width: 2px;
+  box-shadow: 0 0 12px #8feaffb0;
+}
+.lean .side.other {
+  width: calc(26px * var(--swell, 1));
+  height: calc(26px * var(--swell, 1));
+  box-shadow: none;
+  opacity: 0.85;
+}
+body.coyotes #ui .lean .tile.snug > svg {
+  width: calc(22px * var(--swell, 1));
+  height: calc(22px * var(--swell, 1));
+  fill: color-mix(in srgb, currentColor 45%, transparent);
+  stroke-width: 2.4px;
+}
+body.coyotes #ui .lean .tile.snug:is(:hover, :focus-visible) > svg {
+  visibility: hidden;
 }
 body.coyotes #ui .lean .tile.run {
   color: #ffe27a;

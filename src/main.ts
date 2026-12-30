@@ -152,6 +152,7 @@ import {
   reactionShots,
   flanked,
   canOpen,
+  lineOf,
   doorClosed,
   spotted,
   act,
@@ -689,7 +690,7 @@ function settings() {
 function controls() {
   return (
     title('Controls', 'Kestrel 9') +
-    '<p>Click one, then press the key you want.</p>' +
+    '<p>In squad fights, hold the left mouse button to move the map, use the wheel to zoom, and the left and right arrows to turn it.</p><p>To change a shortcut, click it, then press the key you want.</p>' +
     '<div class="prefs">' +
     actions
       // No page has a use for these.
@@ -2049,7 +2050,7 @@ function renderTactics(t: Tactical) {
       if (doorClosed(t, p)) {
         const ready = canOpen(t, p) && !aimMode
         return btn('open:' + p, icon(DoorOpen), 'tile hatch', !ready,
-          ready ? 'Open door · 1 AP' : 'Closed door · Move alongside to open', camera.tileStyle(p, false))
+          ready ? 'Open door · 1 AP' : 'Closed door · Move next to it to open', camera.tileStyle(p, false))
       }
       const v = t.units.find((x) => x.hp && x.pos === p && (!x.hostile || spotted(t, p)))
       const tank = !!t.field?.tanks.includes(p)
@@ -2156,6 +2157,7 @@ function renderTactics(t: Tactical) {
           (special ? ' special' : '') +
           (v && v === marked ? ' marked' : '') +
           (runs.includes(p) ? ' run' : '') +
+          (!v && !aimMode && (options.includes(p) || runs.includes(p)) && covered(t, p) ? ' snug' : '') +
           (burn?.hot.has(p) || fall?.cells.includes(p) || claim.has(p) || (trick && !trick.stopped && trick.to === p) ? ' venting' : '') +
           (p === t.crane?.launch ? ' launch' : '') +
           (shelled.has(p) ? ' shelled' : '') +
@@ -2226,7 +2228,7 @@ function renderTactics(t: Tactical) {
     </div>
     ${btn('end', 'End turn [' + keyName('end') + '] ' + icon(ArrowRight), 'primary full')}</div>`
   ui.innerHTML = `<div class="fight tactical${t.raid ? ' strike' : ''}${lean ? ' lean' : ''}" style="--swell:${swell().toFixed(3)};--strip:${crewbar()}px">${lean ? `<div class="place">${tutor ? `<small>Squad drill · ${Math.min(tutor.step + 1, lessons.squad.length)} of ${lessons.squad.length}</small><h3>${lessons.squad[tutor.step]?.title ?? 'Drill complete'}</h3>` : `<small>${mission.title} · Round ${t.round}</small><h3>${missionGoal}</h3>${tracker(t)}`}</div><div class="deckTools">${cameraControls()}${tutor ? btn('tutorEnd', 'Leave drill') : btn('readOrders', 'Menu')}</div>` : combatHead((t.drill ? 'Simulation' : t.plan ? mission.location : t.raid ? 'Strike' : operation ? mission.location : t.defending ? 'Kestrel 9 / Hangar' : battle ? battle.enemies[battle.index].name + '  /  Bridge' : mission.location || 'Boarding') + '  /  Round ' + t.round + (t.defending ? ' of ' + defenseRounds : ''), cameraControls())}
-    <div class="board${t.field ? ' wide' : ''}">${gridHTML}</div>${camera.step && !lean ? '<small class="panHint">Right-drag to pan · Wheel to zoom</small>' : ''}
+    <div class="board${t.field ? ' wide' : ''}">${gridHTML}</div>${camera.step && !lean ? '<small class="panHint">Drag to move · Wheel to zoom · Arrows to turn</small>' : ''}
     <div class="clocks">
     ${t.sneak ? '<div class="waveReadout">' + icon(EyeOff) + (t.sneak.sprung ? 'They’re caught out until you end the turn' : 'Unseen · +' + surprise + ' to hit until they notice') + '</div>' : ''}
     ${t.drift ? '<div class="waveReadout spin' + (adrift(t) ? ' gone' : '') + '">' + icon(Orbit) + (adrift(t) ? 'No gravity · +' + glide + ' move, −' + sway + ' aim' : lean ? 'Next round: no gravity' : 'Gravity’s on · It goes next round') + '</div>' : ''}
@@ -2333,6 +2335,25 @@ function drawTrail() {
     `<polyline class="${cls}" points="${points.map((p) => p.x.toFixed(2) + ',' + p.y.toFixed(2)).join(' ')}"/>`
   const chest = (p: number) => dot(tileX(p, t.field), heightAt(t.field, p) + 1.1, tileZ(p, t.field))
   let lines = '', shields = ''
+  // The sides somebody's covered on, facing whatever they're behind.
+  const sides = (p: number, cls = '') => {
+    const x = tileX(p, t.field), y = heightAt(t.field, p), z = tileZ(p, t.field)
+    let out = ''
+    for (const q of [p - 1, p + 1, p - fieldWidth, p + fieldWidth]) {
+      if (!t.cover.includes(q) || distance(p, q, t.field) !== 1) continue
+      const at = dot((x + tileX(q, t.field)) / 2, y + 0.45, (z + tileZ(q, t.field)) / 2)
+      const thin = (t.worn[q] ?? 0) > 0 && lasts(t, q) <= 1
+      out += `<i class="side${cls}${thin ? ' thin' : ''}" style="left:${at.x}%;top:${at.y}%">${icon(thin ? ShieldAlert : Shield)}</i>`
+    }
+    return out
+  }
+  const strolling = view.walkers()
+  board.insertAdjacentHTML('beforeend', living(t, false).filter((v) => !strolling.has(t.units.indexOf(v)) && !(walking && v === u)).map((v) => sides(v.pos, v === u ? ' ours' : ' ours other')).join(''))
+  // A shot goes out round the end of the wall, if that's how they're taking it.
+  const shot = (from: number, to: number) => {
+    const out = lineOf(t, from, to)
+    return out ? [from, ...out, to].filter((p, i, all) => p !== all[i - 1]).map(chest) : [from, to].map(chest)
+  }
   // Who's marking, who's firing, and at whom. Always on show, because it's this turn's problem.
   const duo = pairThreat(t)
   const trick = threat(t)
@@ -2345,21 +2366,16 @@ function drawTrail() {
     board.insertAdjacentHTML('beforeend', `<svg class="trail duo" viewBox="0 0 100 100" preserveAspectRatio="none">${line([duo.eye.pos, duo.mark.pos].map(chest), 'eye')}${line([duo.gun.pos, duo.mark.pos].map(chest), 'gun')}</svg>`)
   const foe = eyed >= 0 && u.ap && t.units[eyed]?.hp && targets(t, sighted(aimMode) ? aimMode : 'shoot').includes(eyed) ? t.units[eyed] : undefined
   const v = foe ?? (sighted(aimMode) ? t.units[aimTarget] : undefined)
-  if (v) lines = line([u.pos, v.pos].map(chest), 'aim')
+  if (v) lines = line(shot(u.pos, v.pos), 'aim')
   else if (walking) {
     const route = routeTo(t, u, pointed)
     if (!route) return
     const spots = trail(t, route, t.selected).spots
     lines = line(spots.map((s) => dot(s.x, s.y + 0.05, s.z)), route.length - 1 > reach(t, u) ? 'far' : 'near')
     // Everybody they'd have a line to once they got there.
-    for (const e of living(t, true)) if (spotted(t, e.pos) && inLine(t, u, pointed, e)) lines += line([pointed, e.pos].map(chest), 'sight')
+    for (const e of living(t, true)) if (spotted(t, e.pos) && inLine(t, u, pointed, e)) lines += line(shot(pointed, e.pos), 'sight')
     const x = tileX(pointed, t.field), y = heightAt(t.field, pointed), z = tileZ(pointed, t.field)
-    for (const q of [pointed - 1, pointed + 1, pointed - fieldWidth, pointed + fieldWidth]) {
-      if (!t.cover.includes(q) || distance(pointed, q, t.field) !== 1) continue
-      const at = dot((x + tileX(q, t.field)) / 2, y + 0.45, (z + tileZ(q, t.field)) / 2)
-      const thin = (t.worn[q] ?? 0) > 0 && lasts(t, q) <= 1
-      shields += `<i class="side${thin ? ' thin' : ''}" style="left:${at.x}%;top:${at.y}%">${icon(thin ? ShieldAlert : Shield)}</i>`
-    }
+    shields += sides(pointed)
     const risk = riskAt(t, u, pointed)
     if (risk.length) {
       const top = dot(x, y + 2, z)
@@ -2429,6 +2445,15 @@ addEventListener('keyup', (e) => held.delete(e.code))
 const squadKeys = ['watch', 'end', 'grenade', 'break', 'suppress', 'melee', 'guard', 'ace', 'first', 'second', 'third', 'fourth'] as const
 const looking = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight']
 let swinging = false
+// The deck's been moved by hand, so everything stuck to it goes along. The bare tiles catch up once it stops, or they'd sit over a door and take its click.
+let nudged = 0
+function handled(t: Tactical) {
+  nudged = performance.now()
+  drawTrail()
+  restick(t, true)
+  spreadLabels()
+  view.resize()
+}
 // Whoever's walking with the camera on them. When they get there it goes to whoever's next.
 let following = -1
 function glideDeck(gap: number) {
@@ -2447,11 +2472,20 @@ function glideDeck(gap: number) {
   if (held.size) {
     const go = (...codes: string[]) => Number(codes.some((c) => held.has(c)))
     const by = gap / 1300
-    camera.pan((go('KeyA', 'ArrowLeft') - go('KeyD', 'ArrowRight')) * by, (go('KeyW', 'ArrowUp') - go('KeyS', 'ArrowDown')) * by)
-    camera.frame(prefs.view)
+    const across = go('KeyA') - go('KeyD'), along = go('KeyW', 'ArrowUp') - go('KeyS', 'ArrowDown'), round = go('ArrowRight') - go('ArrowLeft')
+    if (across || along) {
+      camera.pan(across * by, along * by)
+      camera.frame(prefs.view)
+    }
+    if (round) {
+      camera.spin(prefs.view, round * gap / 850)
+      handled(t)
+    }
   }
   const moved = camera.glide(prefs.view, gap)
-  if (moved || swinging || view.walkers().size || tagged.size) restick(t, moved, swinging && !moved)
+  const rested = !moved && nudged > 0 && performance.now() - nudged > 90
+  if (rested) nudged = 0
+  if (moved || swinging || rested || view.walkers().size || tagged.size) restick(t, moved, !moved && (swinging || rested))
   if (moved) {
     placeYells(t)
     drawTrail()
@@ -3211,16 +3245,15 @@ let dragged = false
 ui.addEventListener('pointerdown', (e) => {
   dragged = false
   const board = (e.target as Element).closest<HTMLElement>('.board')
-  // The left button turns the deck and the right one slides it. A finger slides it too.
-  const touch = e.pointerType === 'touch', turning = !touch && e.button === 0
-  if (!board || (!turning && (!camera.step || (e.button !== 2 && !touch)))) return
+  // The left button slides the deck and the right one turns it. A finger slides it too.
+  const touch = e.pointerType === 'touch', turning = !touch && e.button === 2, held = turning ? 2 : 1
+  if (!board || (!turning && !touch && e.button)) return
   // It has to travel before a click becomes a drag.
-  let travel = touch || turning ? 0 : 99
-  if (!touch && !turning) board.setPointerCapture(e.pointerId)
+  let travel = 0
   let x = e.clientX,
     y = e.clientY
   board.onpointermove = (event) => {
-    if (turning && !(event.buttons & 1)) return
+    if (!touch && !(event.buttons & held)) return
     if (travel < 9) {
       travel = Math.hypot(event.clientX - x, event.clientY - y)
       if (travel < 9) return
@@ -3234,10 +3267,7 @@ ui.addEventListener('pointerdown', (e) => {
     x = event.clientX
     y = event.clientY
     if (!turning) camera.frame(prefs.view)
-    drawTrail()
-    if (tactical) restick(tactical, true)
-    spreadLabels()
-    view.resize()
+    if (tactical) handled(tactical)
   }
 })
 // Clicks on the artwork reach the canvas, not the interface, and still have to

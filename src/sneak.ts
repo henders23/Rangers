@@ -1,7 +1,7 @@
 import { fieldWidth } from './battlefield.ts'
 import { equipEnemy } from './opposition.ts'
 import { deckPlan } from './operations.ts'
-import { approach, covered, distance, flanked, living, visible, type Tactical, type Unit } from './tactics.ts'
+import { approach, covered, distance, flanked, living, plainly, type Tactical, type Unit } from './tactics.ts'
 
 // Nobody knows you're there yet. They walk their rounds until one of them sees you, you open fire,
 // or you do something the whole yard would notice.
@@ -23,7 +23,7 @@ export const ambush = 25
 // Six squares in the open. Three if you've something between you and them.
 export function sees(t: Tactical, e: Unit, p: number) {
   const d = distance(e.pos, p, t.field) + (t.sneak?.dim ? dim : 0)
-  if (d > eyesight || !visible(t, e.pos, p)) return false
+  if (d > eyesight || !plainly(t, e.pos, p)) return false
   return d <= glimpse || !covered(t, p) || flanked(t, e.pos, p)
 }
 const lookouts = (t: Tactical) => living(t, true).filter((e) => !e.inbound && !e.suppressed)

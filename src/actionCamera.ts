@@ -3,13 +3,13 @@ import { fieldHeight, fieldWidth, heightAt, type Battlefield } from './battlefie
 import { smooth, weapons } from './soldierMotion.ts'
 import * as T from 'three'
 import { dark, flesh, fluids, Mask, noise, Particles, type Flesh } from './particles.ts'
-import { pose, sequence, tileX, tileZ } from './playback.ts'
+import { outOf, pose, sequence, tileX, tileZ } from './playback.ts'
 import { verdict } from './impact.ts'
 import type { Tactical, Cue, Unit } from './tactics.ts'
 
 type Shot = Extract<Cue, { kind: 'fire' }>
-const point = (field: Battlefield | undefined, p: number, y = 0.51) =>
-  new T.Vector3(tileX(p, field), heightAt(field, p) + y, tileZ(p, field))
+const point = (field: Battlefield | undefined, p: number, y = 0.51, by = { x: 0, z: 0 }) =>
+  new T.Vector3(tileX(p, field) + by.x, heightAt(field, p) + y, tileZ(p, field) + by.z)
 // The nearest tile on the deck to a lens hanging over its edge.
 const tileAt = (at: T.Vector3) =>
   T.MathUtils.clamp(Math.floor(at.z + fieldHeight / 2), 0, fieldHeight - 1) * fieldWidth + T.MathUtils.clamp(Math.floor(at.x + fieldWidth / 2), 0, fieldWidth - 1)
@@ -144,8 +144,9 @@ export class ActionCamera {
         this.offsets.set(i, clearOffset(t, [source], aim, 0.68, -1.23, 0.29).offset)
       }
       if (cue.kind === 'fire') {
-        const source = point(t.field, cue.from),
-          dest = point(t.field, cue.to)
+        const out = outOf(cue, t.field)
+        const source = point(t.field, cue.from, undefined, out.from),
+          dest = point(t.field, cue.to, undefined, out.to)
         const direction = dest.clone().sub(source).setY(0).normalize()
         if (cue.attack !== 'melee') {
           this.pairs.set(i, portraits(t, source, dest, direction, [size(t.units[cue.actor]), size(t.units[cue.target])]))
@@ -241,8 +242,9 @@ export class ActionCamera {
     } else if (cue.kind === 'fire') {
       if (cue.attack === 'melee') beat = 'Close combat'
       if (cue.attack === 'suppress') beat = 'Suppressive fire'
-      const a = point(t.field, cue.from, actor.body === 'drone' ? 0.44 : 0.57)
-      const b = point(t.field, cue.to, t.units[cue.target].body === 'drone' ? 0.44 : 0.56)
+      const out = outOf(cue, t.field)
+      const a = point(t.field, cue.from, actor.body === 'drone' ? 0.44 : 0.57, out.from)
+      const b = point(t.field, cue.to, t.units[cue.target].body === 'drone' ? 0.44 : 0.56, out.to)
       const pair = this.pairs.get(i)
       if (pair) {
         // The face behind the gun, then a second picture beside it for what it did.
@@ -348,7 +350,7 @@ export class Gunfire extends T.Group {
   paint(cue: Shot, u: number, enemy: boolean, source: T.Vector3, id = -1, field?: Battlefield, struck: Flesh = 'blood') {
     const { puffs, flash } = this
     const melee = cue.attack === 'melee'
-    const aim = point(field, cue.to, cue.hit ? (cue.execution ? 0.5 : enemy ? 0.57 : 0.5) : 0.95)
+    const aim = point(field, cue.to, cue.hit ? (cue.execution ? 0.5 : enemy ? 0.57 : 0.5) : 0.95, outOf(cue, field).to)
     const direction = aim.clone().sub(source).setY(0).normalize()
     // Into whatever they're behind, or past them altogether.
     const stopped = !cue.hit && cue.struck === 'cover'
