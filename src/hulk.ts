@@ -6,7 +6,7 @@ import { atDock, Dockside, outage } from './dockside.ts'
 import { atWreck, Flagship } from './flagship.ts'
 import { noise } from './particles.ts'
 import { tileX, tileZ } from './playback.ts'
-import { beam, box, drum, lattice, tint, type Shape } from './shapes.ts'
+import { beam, box, drum as round, lattice, tint, type Shape } from './shapes.ts'
 import { weathered } from './surfaces.ts'
 import type { Tactical } from './tactics.ts'
 
@@ -49,13 +49,13 @@ const along = (x: number) => {
 function skin() {
   if (typeof document === 'undefined') return null
   const c = document.createElement('canvas'), w = c.width = 2048, h = c.height = 1024, p = c.getContext('2d')!
-  p.fillStyle = '#7b8179'
+  p.fillStyle = '#6c7269'
   p.fillRect(0, 0, w, h)
   for (let row = 0; row < 26; row++) {
     const y = row * h / 26
     for (let x = -40 * noise(row), k = 0; x < w; k++) {
       const long = 38 + 90 * noise(row * 37 + k * 5), n = noise(row * 11 + k * 17 + 3)
-      p.fillStyle = n > 0.96 ? '#74513c' : n > 0.84 ? '#6f8089' : n > 0.45 ? '#7b8179' : n > 0.16 ? '#6b726c' : '#8d938a'
+      p.fillStyle = n > 0.96 ? '#69442f' : n > 0.84 ? '#61707a' : n > 0.45 ? '#6c7269' : n > 0.16 ? '#5c635d' : '#7c8279'
       p.fillRect(x, y, long, h / 26)
       p.fillStyle = '#00000055'
       p.fillRect(x, y, 2, h / 26)
@@ -106,16 +106,16 @@ function skin() {
   hazard(20.2, 90)
   p.font = '900 50px Impact, "Arial Narrow", sans-serif'
   p.textBaseline = 'middle'
-  p.fillStyle = '#eadfc4'
+  p.fillStyle = '#f6ecd2'
   p.save()
-  p.translate(at(3.95), side - 14)
-  p.scale(1, 1.4)
+  p.translate(at(3.5), side - 14)
+  p.scale(1.12, 1.5)
   p.fillText('KESTREL 9', 0, 0)
   p.restore()
   // Time's had a go at that as well.
   for (let i = 0; i < 260; i++) {
-    p.fillStyle = i % 2 ? '#7b8179bb' : '#7a3a1c99'
-    p.fillRect(at(-6) + noise(i + 41) * at(12), side - 60 + noise(i + 13) * 90, 1 + 9 * noise(i + 5) ** 3, 1 + 4 * noise(i + 6))
+    p.fillStyle = i % 2 ? '#6c7269bb' : '#7a3a1c99'
+    p.fillRect(at(-6) + noise(i + 41) * at(12), side - 60 + noise(i + 13) * 90, 1 + 7 * noise(i + 5) ** 3, 1 + 3 * noise(i + 6))
   }
   const map = new T.CanvasTexture(c)
   map.colorSpace = T.SRGBColorSpace
@@ -147,9 +147,12 @@ function hull() {
   return g
 }
 
+// Thin pipes and barrels get by on fewer sides.
+const drum: typeof round = (x, y, z, r, long, hex, axis, r2, sides = r < 0.3 ? 7 : 14) => round(x, y, z, r, long, hex, axis, r2, sides)
+
 const rust = 0x7a4628, dark = 0x2c231d, steel = 0x6d655a, pale = 0x8e8474
 // Her own paint: two greys, the rust-red of her frames and the yellow of her cranes.
-const plate = 0x8b9189, shade = 0x6e7671, frame = 0x6e3f2c, amber = 0xb88428
+const plate = 0x757b73, shade = 0x5c645f, frame = 0x643726, amber = 0xa87722
 
 type Bulb = { mesh: T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>; stage: number; after: number; colour: T.Color }
 
@@ -222,7 +225,14 @@ export class Hulk extends T.Group {
     this.bulbs.push({ mesh, stage, after, colour: new T.Color(hex).multiplyScalar(glow) })
     ship.add(mesh)
   }
-  private fit(ship: T.Group, light: boolean) {
+  // Her on her own and under way, lights on. art/tools/kestrel.cjs saves this as the model ship fights and maps use.
+  aloft(light: boolean) {
+    const ship = new T.Group()
+    ship.add(new T.Mesh(hull(), new T.MeshStandardMaterial({ map: skin(), metalness: 0.3, roughness: 0.7 })))
+    this.fit(ship, light, true)
+    return ship
+  }
+  private fit(ship: T.Group, light: boolean, aloft = false) {
     const solid: Shape[] = []
     const add = (...g: Shape[]) => solid.push(...g)
     // Seven engines, cold. Four big ones and three to steer with.
@@ -230,7 +240,7 @@ export class Hulk extends T.Group {
     for (const [z, y, r] of cones) {
       const x = tail - 0.2 - r
       add(drum(x + 0.5, y, z, r * 0.8, 1.1, shade, 'x', r * 0.86), drum(x - r * 0.75, y, z, r, 1.5 * r, 0x5b5048, 'x', r * 0.74), drum(x - r * 1.5, y, z, r * 1.05, 0.2, frame, 'x'))
-      for (let i = 0; i < 10; i++) add(box(x - r * 0.75, y + Math.sin(i * 0.628) * r * 0.9, z + Math.cos(i * 0.628) * r * 0.9, 1.3 * r, 0.08, 0.08, dark))
+      for (let i = 0; i < (light ? 0 : 10); i++) add(box(x - r * 0.75, y + Math.sin(i * 0.628) * r * 0.9, z + Math.cos(i * 0.628) * r * 0.9, 1.3 * r, 0.08, 0.08, dark))
       add(drum(x - r * 1.53, y, z, r * 0.88, 0.16, 0x0a0807, 'x'))
       const flame = new T.Mesh(new T.CircleGeometry(r * 0.8, 24).rotateY(-Math.PI / 2).translate(x - r * 1.5 - 0.13, y, z), new T.MeshBasicMaterial({ color: 0, side: T.DoubleSide, fog: false }))
       this.flames.push(flame)
@@ -284,11 +294,11 @@ export class Hulk extends T.Group {
     gun(15.9, along(15.9).top - 0.08, 0, 1.36, 2.3)
     gun(21.2, along(21.2).top - 0.1, 0, 0.4)
     gun(-7.2, along(-7).top - 0.1, 1.1, 0.55, 2.6, -1)
-    for (const s of [-1, 1]) for (const [x, y] of [[9.5, 0.55], [2.4, 0.75]] as const) {
+    for (const s of [-1, 1]) for (const [x, y] of [[9.5, 0.55], [1.35, 0.75]] as const) {
       // Guns in her sides, each in a hole of its own. They clear her name.
       const z = s * along(x).wide
       add(box(x, y, z, 1.25, 0.8, 0.35, frame), box(x, y, z + s * 0.12, 1.05, 0.62, 0.35, dark), box(x + 0.05, y, z + s * 0.3, 0.7, 0.5, 0.5, plate))
-      for (const dx of [-0.16, 0.16]) add(beam([x + dx, y, z + s * 0.4], [x + dx + 0.7, y - 0.1, z + s * 1.75], 0.13, 0x4a5154))
+      for (const dx of [-0.16, 0.16]) add(beam([x + dx, y, z + s * 0.4], [x + dx + (x > 5 ? 0.7 : -0.9), y - 0.1, z + s * 1.75], 0.13, 0x4a5154))
     }
     // The rocket rack on its scaffold, and the frames over the hold.
     for (const dx of [-0.65, 0.65]) for (const dz of [-0.6, 0.6]) add(beam([4 + dx, deck - 0.1, 1.2 + dz], [4 + dx * 0.75, deck + 0.95, 1.2 + dz * 0.75], 0.13, frame))
@@ -304,7 +314,7 @@ export class Hulk extends T.Group {
       else if (s < 0 || x < 3 || x > 9) add(box(x, (noise(i + 88) - 0.75) * 0.5 * top, s * (wide + 0.03), w, 0.2 + 0.3 * noise(i + 14), 0.12 + h * 0.4, i % 4 ? 0x757d78 : frame))
     }
     // Chains and cut cable, hanging where the breakers left them.
-    for (let i = 0; i < (light ? 10 : 26); i++) {
+    for (let i = 0; !aloft && i < (light ? 10 : 26); i++) {
       const x = tail + 2 + noise(i + 7) * 24, { wide, low } = along(x), long = 0.4 + 1.5 * noise(i + 70), wideAt = (noise(i + 21) - 0.3) * 1.3 * wide
       add(beam([x, -low * 0.95, wideAt], [x + 0.1, -low - long, wideAt], 0.045, dark))
       if (i % 3 === 0) {
@@ -318,7 +328,7 @@ export class Hulk extends T.Group {
       }
     }
     // Two trestles, and a ramp nobody trusts.
-    for (const x of [-4.8, 6.2]) {
+    for (const x of aloft ? [] : [-4.8, 6.2]) {
       const ground = -berth.y, { low } = along(x)
       for (const s of [-1, 1]) {
         for (const dx of [-0.8, 0.8]) add(beam([x + dx * 1.9, ground, s * 3.1], [x + dx, -low + 0.2, s * 1.25], 0.36, rust))
@@ -327,9 +337,11 @@ export class Hulk extends T.Group {
       add(box(x, -low - 0.12, 0, 2.6, 0.42, 3.6, 0x86512c))
       for (const dx of [-0.9, 0.9]) add(beam([x + dx, ground + 0.75, -2.8], [x + dx, ground + 0.75, 2.8], 0.2, rust))
     }
+    if (!aloft) {
     add(beam([1.2, -along(1).low + 0.1, 1], [1.2, -berth.y + 0.05, 3.7], 0.12, steel))
     for (const x of [0.3, 2.1]) add(beam([x, -along(1).low + 0.1, 0.9], [x, -berth.y + 0.05, 3.7], 0.16, rust))
     for (let k = 0; k <= 9; k++) add(box(1.2, -along(1).low + 0.1 - k * (berth.y - along(1).low) / 9.6, 0.9 + k * 0.29, 1.8, 0.07, 0.16, steel))
+    }
     const mesh = new T.Mesh(mergeGeometries(solid)!, this.solid)
     for (const g of solid) g.dispose()
     ship.add(mesh)

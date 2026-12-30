@@ -252,7 +252,7 @@ export class Galaxy {
     lamp.position.set(-0.8, 1.4, 0.6)
     this.ship.add(lamp, this.alarm)
     this.alarm.position.set(0, 1.5, 0)
-    for (const x of [-0.17, 0.17]) {
+    for (const x of [-0.05, 0.05]) {
       const b = this.glow(0x68c4ff, 0.42, 0.9)
       b.position.set(x, 0, -0.5)
       this.burn.push(b)
