@@ -104,8 +104,9 @@ test('what each of the rest does', () => {
 })
 test('Tally counting somebody doesn’t wake them up', () => {
   const { t, u, e } = yard(13, 2, 4)
-  t.cover = [e.pos - 1]
-  t.walls = [e.pos - 1]
+  // Too long a wall to lean out round.
+  t.cover = [-1, 0, 1].map((n) => e.pos - 1 + n * fieldWidth)
+  t.walls = [...t.cover]
   e.alert = false
   for (const v of living(t, false)) if (v !== u) v.pos = u.pos - 1
   updateSight(t)

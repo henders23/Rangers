@@ -3,7 +3,7 @@ import { canTask, doTask, followers, spare, tally, taskResult, wanted, work, wra
 import { planMove, threat, shards, shardPower, type Manoeuvre } from './manoeuvres.ts'
 import { brake, dread, rake, roll, type Wagons } from './wagons.ts'
 import { crowds, patrol, startle, stopThem, usher, walkOn, type Crossing } from './berth.ts'
-import { ambush, rounds, rouse, seenBy, type Sneak } from './sneak.ts'
+import { ambush, blackout, cellDoor, cellOf, rounds, rouse, seenBy, type Sneak } from './sneak.ts'
 import { dim, findable, footsteps, hush, mend, noise, quiet, startLights, unlit, type Lights } from './lights.ts'
 import { handOver, handovers, lastWord, stock } from './finale.ts'
 import { remember, bondKey, type Detail } from './watch.ts'
@@ -171,6 +171,8 @@ export type Cue =
       // The piece of cover that stopped it, and whether that was the last one it could.
       behind?: number
       gone?: boolean
+      // The tiles they stepped out towards to get round a wall, at either end.
+      out?: [number, number]
     }
   | { kind: 'heal'; actor: number; target: number }
 export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoster()) {
@@ -373,9 +375,11 @@ export function strike(g: Campaign, job: Raid | StoryPlan, way = 0, landSeed = 0
   if (raid !== 'hunt') t.objective = 0
   if (raid === 'sabotage') t.recorder = 0
   t.units.push(...[7, 6, 6].slice(0, plan.alone ? 1 : 3).map((hp) => unit('', 0, hp, true)))
+  // Bring more people and there are more people. Go in with four and it's the same as it ever was.
+  t.units.push(...['g', 'h'].slice(0, Math.max(0, team.length - 4)).filter((s) => plan.rows.some((r) => r.includes(s))).map(() => unit('', 0, 7, true)))
   expand(t, plan.site)
-  for (const u of t.units) if (u.held) u.pos = t.objective
-  t.log = (t.side ? sideJobs[t.side.id].plea + ' ' : '') + (plan.twice?.say?.[0] ?? (t.field?.loft.size ? 'High ground grants +12 aim. Use the cyan stairs to reach the upper deck.' : 'It’s all on one level.' + (t.field?.doors.length ? ' Mind the doors.' : '')))
+  for (const u of t.units) if (u.held) u.pos = cellOf(t) ?? t.objective
+  t.log = (t.side ? sideJobs[t.side.id].plea + ' ' : '') + (plan.twice?.say?.[0] ?? (plan.cell ? 'Nobody’s seen you. Stay off the squares with an eye on them.' : undefined) ?? (t.field?.loft.size ? 'High ground grants +12 aim. Use the cyan stairs to reach the upper deck.' : 'It’s all on one level.' + (t.field?.doors.length ? ' Mind the doors.' : '')))
   return t
 }
 
@@ -441,7 +445,32 @@ export const routeTo = (t: Tactical, u: Unit, p: number) => {
 
 // Intersect the shot with each high bulkhead. A line grazing a corner stays open.
 // Somebody keeping quiet in the dark can't be seen from far off either.
-export const visible = (t: Tactical, from: number, to: number) => blockedBy(t, from, to) < 0 && !unlit(t, from, to)
+export const visible = (t: Tactical, from: number, to: number) => !!lineOf(t, from, to) && !unlit(t, from, to)
+// The same, without anybody leaning out for a better look.
+export const plainly = (t: Tactical, from: number, to: number) => blockedBy(t, from, to) < 0 && !unlit(t, from, to)
+// Where somebody up against a wall can step out to, for a shot past the end of it.
+export function steps(t: Tactical, from: number, to: number) {
+  if (!t.field) return []
+  const stride = fieldWidth, dx = col(to, t.field) - col(from, t.field), dy = row(to, t.field) - row(from, t.field), out: number[] = []
+  const near = neighbors(t, from)
+  for (const wall of near) {
+    const by = wall - from, sideways = Math.abs(by) === stride
+    // Only a wall that's between them and what they're after.
+    if (!t.walls.includes(wall) || Math.sign(by) * (sideways ? dy : dx) <= 0) continue
+    for (const p of near) if ((Math.abs(p - from) === stride) !== sideways && !out.includes(p) && !t.cover.includes(p) && heightAt(t.field, p) === heightAt(t.field, from) && passable(t.field, from, p)) out.push(p)
+  }
+  return out
+}
+// The two ends of the shot: straight across, or round the end of a wall at one side of it.
+// It works both ways. If they can lean out and hit you, you can hit them.
+export function lineOf(t: Tactical, from: number, to: number): [number, number] | undefined {
+  if (blockedBy(t, from, to) < 0) return [from, to]
+  const near = (a: number, b: number) => distance(a, b, t.field)
+  const out = steps(t, from, to).filter((p) => blockedBy(t, p, to) < 0).sort((a, b) => near(a, to) - near(b, to))[0]
+  if (out !== undefined) return [out, to]
+  const back = steps(t, to, from).filter((p) => blockedBy(t, from, p) < 0).sort((a, b) => near(a, from) - near(b, from))[0]
+  return back === undefined ? undefined : [from, back]
+}
 // Whatever's in the way, or -1 if nothing is.
 export function blockedBy(t: Tactical, from: number, to: number) {
   const dx = col(to, t.field) - col(from, t.field),
@@ -455,6 +484,10 @@ export function blockedBy(t: Tactical, from: number, to: number) {
   }
   return -1
 }
+const leaning = (t: Tactical, from: number, to: number): { out?: [number, number] } => {
+  const out = lineOf(t, from, to)
+  return out && (out[0] !== from || out[1] !== to) ? { out } : {}
+}
 export function updateSight(t: Tactical) {
   const field = t.field
   if (!field) return
@@ -463,9 +496,14 @@ export function updateSight(t: Tactical) {
   const lurking = new Set(t.lights?.dark.size ? t.units.filter((e) => e.hostile && e.hp && !e.inbound).map((e) => e.pos) : [])
   for (const u of living(t, false))
     for (const p of fieldCells)
-      if (distance(u.pos, p, field) <= Math.max(9, u.range) && (lurking.has(p) ? visible(t, u.pos, p) : blockedBy(t, u.pos, p) < 0)) field.sight.add(p)
+      if (distance(u.pos, p, field) <= Math.max(9, u.range) && (lurking.has(p) ? visible(t, u.pos, p) : blockedBy(t, u.pos, p) < 0 || steps(t, u.pos, p).some((s) => blockedBy(t, s, p) < 0))) field.sight.add(p)
+  // Whoever can lean out at you, you can see.
+  for (const e of t.units) if (e.hostile && e.hp && !e.inbound && !field.sight.has(e.pos) && living(t, false).some((u) => distance(u.pos, e.pos, field) <= Math.max(9, u.range) && visible(t, u.pos, e.pos))) field.sight.add(e.pos)
   for (const e of t.units) if (e.hostile && e.hp && e.marked) field.sight.add(e.pos)
   for (const e of t.units) if (e.hostile && e.hp && !t.sneak && field.sight.has(e.pos)) e.alert = true
+  // Whoever's in the cell can see who's outside it.
+  const cell = cellOf(t)
+  if (cell !== undefined) for (const p of fieldCells) if (distance(cell, p, field) <= 5) field.sight.add(p)
   // Being counted isn't the same as being seen. They don't know.
   for (const e of counted(t)) field.sight.add(e.pos)
 }
@@ -642,7 +680,14 @@ export const doorClosed = (t: Tactical, p: number) =>
   !!t.field?.doors.includes(p) && t.walls.includes(p)
 export function canOpen(t: Tactical, p: number) {
   const u = active(t)
-  return !!u?.hp && !!u.ap && doorClosed(t, p) && distance(u.pos, p, t.field) === 1
+  return !!u?.hp && !!u.ap && doorClosed(t, p) && p !== cellDoor(t) && atDoor(t, u.pos, p)
+}
+// Alongside it, or on the diagonal with room to reach round the frame.
+function atDoor(t: Tactical, from: number, door: number) {
+  if (distance(from, door, t.field) === 1) return true
+  const dx = col(door, t.field) - col(from, t.field), dy = row(door, t.field) - row(from, t.field)
+  return Math.abs(dx) === 1 && Math.abs(dy) === 1 && heightAt(t.field, from) === heightAt(t.field, door) &&
+    [from + dx, from + dy * fieldWidth].some((p) => !t.walls.includes(p))
 }
 export function canBreak(t: Tactical, p: number) {
   const u = active(t)
@@ -1106,6 +1151,7 @@ function shoot(
   if (t.field) for (const e of living(t, true)) if (distance(e.pos, u.pos, t.field) <= earshot) e.alert = true
   t.cues.splice(shotIndex, 0, {
     kind: 'fire',
+    ...(attack === 'melee' ? {} : leaning(t, u.pos, v.pos)),
     attack: attack === 'sure' ? undefined : attack,
     reaction,
     actor: t.units.indexOf(u),
@@ -1178,13 +1224,24 @@ export function finish(t: Tactical) {
 
 // They get up where they were, or beside it, and whoever was guarding them calls for help.
 function free(t: Tactical, who: Unit) {
+  const cell = cellOf(t), door = cellDoor(t)
+  if (cell !== undefined) {
+    if (door !== undefined) {
+      t.cover = t.cover.filter((p) => p !== door)
+      t.walls = t.walls.filter((p) => p !== door)
+    }
+    blackout(t, t.objective, door ?? cell)
+    t.wave = t.round + 3
+    // It's his go. He's a long way from anybody.
+    t.selected = t.units.indexOf(who)
+  }
   const open = (p: number) => !t.cover.includes(p) && !t.units.some((u) => u.hp && u.pos === p)
-  who.pos = [t.objective, ...neighbors(t, t.objective)].find(open) ?? who.pos
+  who.pos = [cell ?? t.objective, ...neighbors(t, cell ?? t.objective)].find(open) ?? who.pos
   who.held = undefined
   who.hp = who.max
   who.ap = 2
   t.carrier = who.id
-  for (const u of t.units) if (u.inbound) u.called = true
+  if (cell === undefined) for (const u of t.units) if (u.inbound) u.called = true
 }
 
 export function act(
@@ -1349,13 +1406,14 @@ export function act(
     } else if (t.extraction && t.carrier < 0) {
       const held = t.units.find((x) => x.id === deckPlan(t)?.held)
       t.carrier = u.id
+      const locked = cellOf(t) !== undefined
       if (held?.held) free(t, held)
       // They went down on the way. Pick them up.
       else if (held && held !== u) held.gone = true
       // Lifting Adair trips something. The building starts locking its doors.
       t.limit = t.chore === 'ledger' ? Math.max(t.limit, t.round + t.lockdown) : 0
       t.objective = t.exit
-      t.log = held ? held.name + (held.hp ? ' is free. Get ' : ' is down. ' + u.name + ' is carrying ') + held.name + ' to the green airlock.' : u.name + (t.raid && !deckPlan(t)?.fetch ? ' has the hostage.' : ' has ' + t.casualty + '.') + ' Return to the green airlock.'
+      t.log = locked && held ? 'The lights are out and the cell’s open. Get ' + held.name + ' to the ramp.' : held ? held.name + (held.hp ? ' is free. Get ' : ' is down. ' + u.name + ' is carrying ') + held.name + ' to the green airlock.' : u.name + (t.raid && !deckPlan(t)?.fetch ? ' has the hostage.' : ' has ' + t.casualty + '.') + ' Return to the green airlock.'
       if (startRupture(t)) t.log += ' · ' + t.rupture!.name + goingText(t)
       if (startLights(t)) t.log += ' · The lights are going.'
     } else if (t.raid === 'sabotage') {
@@ -1546,7 +1604,7 @@ function fireOnMark(t: Tactical, events: string[]) {
   const before = p.mark.hp, plated = soak(p.mark, p.damage) < p.damage
   injure(t, p.gun, p.mark, p.damage)
   const dealt = before - p.mark.hp
-  t.cues.push({ kind: 'fire', actor: t.units.indexOf(p.gun), from: p.gun.pos, to: p.mark.pos, target: t.units.indexOf(p.mark), hit: true, down: !p.mark.hp, struck: plated ? 'plate' : 'body', dealt })
+  t.cues.push({ kind: 'fire', actor: t.units.indexOf(p.gun), from: p.gun.pos, to: p.mark.pos, target: t.units.indexOf(p.mark), hit: true, down: !p.mark.hp, ...leaning(t, p.gun.pos, p.mark.pos), struck: plated ? 'plate' : 'body', dealt })
   events.push(p.gun.name + ' fired on the mark · ' + p.mark.name + ' −' + dealt)
   return p.gun
 }
@@ -1802,7 +1860,7 @@ export function endTurn(t: Tactical, random = Math.random) {
       // One keeps your head down. The other one takes the long way round.
       target.watch = 0
       target.shaken = true
-      t.cues.push({ kind: 'fire', attack: 'suppress', reaction: false, actor: t.units.indexOf(trick.pin!), from: trick.pin!.pos, to: target.pos, target: t.units.indexOf(target), hit: false, down: false, struck: 'wide', dealt: 0 })
+      t.cues.push({ kind: 'fire', attack: 'suppress', reaction: false, actor: t.units.indexOf(trick.pin!), from: trick.pin!.pos, to: target.pos, target: t.units.indexOf(target), hit: false, down: false, ...leaning(t, trick.pin!.pos, target.pos), struck: 'wide', dealt: 0 })
       events.push(trick.pin!.name + ' keeps ' + target.name + '’s head down')
       march(t, actor, trick.route!, random, events)
       if (actor.hp && !result(t) && target.hp && chance(t, actor, target)) events.push(shoot(t, actor, target, random))
@@ -1827,7 +1885,14 @@ export function endTurn(t: Tactical, random = Math.random) {
   const calm = !!t.sneak && !t.sneak.sprung
   if (t.sneak?.sprung) rouse(t)
   if (calm) for (const { e, to } of rounds(t)) {
-    const cost = approach(t, to), routes = paths(t, e)
+    const cost = approach(t, to, true)
+    // They've got the keys to everything but the cell.
+    const door = neighbors(t, e.pos).find((p) => doorClosed(t, p) && p !== cellDoor(t) && passable(t.field, e.pos, p) && cost.get(p)! < cost.get(e.pos)!)
+    if (door !== undefined) {
+      t.cover = t.cover.filter((p) => p !== door)
+      t.walls = t.walls.filter((p) => p !== door)
+    }
+    const routes = paths(t, e)
     march(t, e, routes.get([...routes.keys()].sort((a, b) => (cost.get(a) ?? 99) - (cost.get(b) ?? 99))[0])!, random, events)
     // Whoever was waiting for them to come round the corner has just fired.
     if (t.sneak?.sprung) break
@@ -1942,8 +2007,13 @@ export function endTurn(t: Tactical, random = Math.random) {
     else if (!result(t)) {
       for (const v of t.units.filter((u) => u.inbound && (due || u.called))) {
         if (v.late-- > 0) continue
-        // An occupied entry holds the wave until the next round.
-        if (t.units.some((u) => u.hp && u.pos === v.pos)) continue
+        // Yours can hold an entry shut, and they come through one at a time. One of theirs with a good corner to shoot from can't.
+        const there = t.units.find((u) => u.hp && u.pos === v.pos)
+        if (there) {
+          const beside = there.hostile && there.arrived !== t.round + 1 ? neighbors(t, v.pos).find((p) => passable(t.field, v.pos, p) && !t.cover.includes(p) && !t.walls.includes(p) && !t.units.some((u) => u.hp && u.pos === p)) : undefined
+          if (beside === undefined) continue
+          v.pos = beside
+        }
         v.inbound = false
         v.alert = true
         v.arrived = t.round + 1
@@ -1961,7 +2031,7 @@ export function endTurn(t: Tactical, random = Math.random) {
       }
       updateSight(t)
     }
-    if (t.raid && !events.length) events.push('Advance to the objective. Use the cyan stairs to change levels.')
+    if (t.raid && !events.length) events.push(t.sneak ? 'Nobody’s noticed a thing.' : 'Advance to the objective. Use the cyan stairs to change levels.')
   }
   t.log =
     [...new Set(events)].map((e) => e + (events.filter((x) => x === e).length > 1 ? ' ×' + events.filter((x) => x === e).length : '')).join('  ·  ') ||

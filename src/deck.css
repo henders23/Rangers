@@ -37,6 +37,14 @@ body.coyotes:has(.lean) #sky:after {
   text-shadow: 0 1px 3px #000, 0 0 8px #000;
   pointer-events: none;
 }
+/* Something to read it against, when there's a ship behind it. */
+.lean .place::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -20px -120px -50px -26px;
+  background: radial-gradient(ellipse at 0 0, #08070be8 35%, #08070b00 100%);
+}
 body.coyotes #ui .lean .place small {
   display: block;
   color: inherit;
@@ -160,7 +168,8 @@ body.coyotes #ui .lean :is(.clocks, .deckTools) button:hover:not(:disabled) {
   grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.25fr) 132px;
   gap: 16px;
   padding: 12px 20px 20px;
-  background: var(--ink);
+  /* Not quite solid. Chrome drops the wrong strip of the picture behind a solid one. */
+  background: #0d0d12fd;
   border-top: 2px solid #f6e9ca73;
 }
 .lean .mates {
@@ -754,20 +763,36 @@ body.coyotes #ui .actionBottom.two strong {
 .lean .side {
   position: absolute;
   z-index: 420;
-  width: 30px;
-  height: 30px;
+  width: calc(42px * var(--swell, 1));
+  height: calc(42px * var(--swell, 1));
   display: grid;
   place-items: center;
   color: var(--ink);
   background: #8feaff;
-  border: 2px solid var(--ink);
+  border: 3px solid var(--ink);
   border-radius: 50%;
+  box-shadow: 0 0 0 2px #fff, 0 0 18px #8feaff;
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
 .lean .side svg {
-  width: 19px;
-  height: 19px;
+  width: 64%;
+  height: 64%;
+  fill: #ffffffb0;
+}
+/* Whoever's already behind something. The one whose turn it is stands out. */
+.lean .side.ours {
+  z-index: 160;
+  width: calc(32px * var(--swell, 1));
+  height: calc(32px * var(--swell, 1));
+  border-width: 2px;
+  box-shadow: 0 0 12px #8feaffb0;
+}
+.lean .side.other {
+  width: calc(26px * var(--swell, 1));
+  height: calc(26px * var(--swell, 1));
+  box-shadow: none;
+  opacity: 0.85;
 }
 body.coyotes #ui .lean .tile.run {
   color: #ffe27a;
@@ -1207,3 +1232,11 @@ body.coyotes #ui .actionScreen.vista.ready {
 body.coyotes #ui .lean .tile.watched:not(.actor) {
   color: #ff6a45;
 }
+
+/* Locked up. He can still be a nuisance. */
+body.coyotes #ui .lean .mate.caged { border-style: dashed; }
+body.coyotes #ui .lean .mate.caged .mug { background: repeating-linear-gradient(90deg, #0000 0 11px, #0b0a0cd9 11px 16px); }
+body.coyotes #ui .lean .mate.caged img { filter: brightness(0.62) saturate(0.7); }
+.lean .mate.caged .mug::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, #0000 0 12px, #15120fe6 12px 16px); }
+.lean .mate.caged em { position: absolute; left: 10px; bottom: 9px; z-index: 2; font: 400 16px/1 var(--type); color: var(--yellow); }
+.lean .mate.caged:disabled em { color: #cfc6b4; }

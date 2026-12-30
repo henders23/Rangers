@@ -106,9 +106,38 @@ export const surfaces = {
 export const stain = { value: new T.Vector3(1.12, 0.86, 0.66) }
 // On film the set falls away into the dark either side of the people in it.
 export const focus = { a: { value: new T.Vector3() }, b: { value: new T.Vector3() }, dim: { value: 0 }, heat: { value: 0 } }
+// Dirt, worked out once and looked up after: broad patches, fine grit, and runs. Working it out for every dot on
+// the screen was the dearest thing in the picture.
+let grit: T.DataTexture | undefined
+function dirt() {
+  if (grit) return grit
+  const size = 512, out = new Uint8Array(size * size * 4)
+  const layer = (cells: number, seed: number) => {
+    const grid = Float32Array.from({ length: cells * cells }, (_, i) => { const v = Math.sin(i * 12.9898 + seed * 78.233) * 43758.5453; return v - Math.floor(v) })
+    return (x: number, y: number) => {
+      const u = x * cells / size, v = y * cells / size, i = Math.floor(u), j = Math.floor(v), a = (u - i) ** 2 * (3 - 2 * (u - i)), b = (v - j) ** 2 * (3 - 2 * (v - j)), r = (j + 1) % cells * cells, q = (i + 1) % cells
+      return (grid[j * cells + i] * (1 - a) + grid[j * cells + q] * a) * (1 - b) + (grid[r + i] * (1 - a) + grid[r + q] * a) * b
+    }
+  }
+  const [b0, b1, f0, f1, r0] = [layer(32, 1), layer(91, 2), layer(64, 3), layer(154, 4), layer(64, 5)]
+  for (let y = 0, i = 0; y < size; y++) for (let x = 0; x < size; x++, i += 4) {
+    out[i] = 255 * (b0(x, y) * 0.6 + b1(x, y) * 0.4)
+    out[i + 1] = 255 * (f0(x, y) * 0.6 + f1(x, y) * 0.4)
+    out[i + 2] = 255 * r0(x, y)
+    out[i + 3] = 255
+  }
+  grit = new T.DataTexture(out, size, size)
+  grit.wrapS = grit.wrapT = T.RepeatWrapping
+  grit.magFilter = T.LinearFilter
+  grit.minFilter = T.LinearMipmapLinearFilter
+  grit.generateMipmaps = true
+  grit.needsUpdate = true
+  return grit
+}
 export function weathered<M extends T.Material>(mat: M, amount = 1) {
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.stain = stain
+    shader.uniforms.dirt = { value: dirt() }
     shader.uniforms.focusA = focus.a
     shader.uniforms.focusB = focus.b
     shader.uniforms.dim = focus.dim
@@ -126,16 +155,12 @@ vSite=(modelMatrix*site).xyz;`)
 uniform vec3 stain, focusA, focusB;
 uniform float dim, heat;
 varying vec3 vSite;
-float grit(vec3 p){ return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453); }
-float soil(vec3 p){
-  vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
-  return mix(mix(mix(grit(i),grit(i+vec3(1,0,0)),f.x),mix(grit(i+vec3(0,1,0)),grit(i+vec3(1,1,0)),f.x),f.y),
-    mix(mix(grit(i+vec3(0,0,1)),grit(i+vec3(1,0,1)),f.x),mix(grit(i+vec3(0,1,1)),grit(i+vec3(1,1,1)),f.x),f.y),f.z);
-}`)
+uniform sampler2D dirt;`)
       .replace('#include <map_fragment>', `#include <map_fragment>
-float broad=soil(vSite*1.3+4.)*.6+soil(vSite*3.7)*.4;
-float fine=soil(vSite*17.)*.6+soil(vSite*41.)*.4;
-float runs=soil(vec3(vSite.x*11.,vSite.y*1.1,vSite.z*11.));
+vec2 lie=vSite.xz+vSite.y*vec2(.37,.61);
+float broad=texture2D(dirt,lie*.0406).r;
+float fine=texture2D(dirt,lie*.266).g;
+float runs=texture2D(dirt,vec2((vSite.x+vSite.z*.37)*.172,vSite.z*.13+vSite.y*.017)).b;
 float grime=clamp(smoothstep(.46,.76,broad)*.5+smoothstep(.55,.85,runs)*.3+(fine-.5)*.34,0.,1.)*${amount.toFixed(2)};
 diffuseColor.rgb*=1.-grime*.5;
 diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*stain,smoothstep(.5,.8,runs*broad*1.7)*.7);`)

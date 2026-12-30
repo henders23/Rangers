@@ -46,6 +46,8 @@ export class TacticalCamera {
   tall = 0
   // How far past the edge of the deck a closer picture may go, so whoever's in the corner can be in the middle.
   slack = 0
+  // Moved by hand, so it can go a bit past the edge even with the whole deck in the picture.
+  private loose = false
   get zoom() {
     // The wheel can stop anywhere between two of them.
     const low = Math.floor(this.step), a = magnifications[low], b = magnifications[low + 1] ?? a
@@ -57,9 +59,11 @@ export class TacticalCamera {
     this.shown.turn -= 4 * Math.round(this.shown.turn / 4)
     this.rotation = this.home
     this.offset.set(0, 0)
+    this.loose = false
   }
   // `held` is a hand on the picture: it goes exactly where the hand does.
   pan(dx: number, dy: number, held = false) {
+    this.loose = true
     this.offset.add(new T.Vector2(2 * dx, -2 * dy))
     if (held) {
       this.shown.x += 2 * dx
@@ -116,6 +120,7 @@ export class TacticalCamera {
   }
   // `focus` is a tile, or a place on the way to one.
   frame(mode: View, focus?: number | Place) {
+    if (focus !== undefined) this.loose = false
     this.place(mode, this.rotation, this.zoom, this.offset, focus)
     const s = this.shown
     if (!this.gliding) {
@@ -171,7 +176,7 @@ export class TacticalCamera {
       .subScalar(1)
       .max(new T.Vector2())
       // Less of it above and below, where there's only dark to look at.
-      .add(new T.Vector2(1, 0.6).multiplyScalar(this.slack * Math.min(1, (zoom - 1) * 4)))
+      .add(new T.Vector2(1, 0.6).multiplyScalar(this.slack * Math.min(1, Math.max(this.loose ? 0.6 : 0, (zoom - 1) * 4))))
     offset.clamp(limit.clone().negate(), limit)
     const shift = offset.clone().sub(center.multiplyScalar(scale))
     cam.projectionMatrix.premultiply(

@@ -26,7 +26,7 @@ function steps(t: Tactical): Step[] {
       // Some decks have a lock on it first. Once it's off there's no telling there ever was one.
       ...(t.recorder >= 0 ? [['Cut the power', false] as Step] : []),
       [plan?.goal ?? (plan?.fetch ? 'Get ' + plan.fetch : 'Free the hostage'), got],
-      ['Back to the airlock', over],
+      [plan?.cell ? 'Get Brack to the ramp' : 'Back to the airlock', over],
     ]
   }
   const both = t.fuse > 0 || over, goal = plan?.twice?.goal || 'Disable relay'

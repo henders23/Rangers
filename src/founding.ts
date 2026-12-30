@@ -96,7 +96,7 @@ const jobs: Job[] = [
   {
     title: 'Get Brack Back', location: 'Emberley Station, dock four', picture: 'yard-caught', deck: 'dock',
     why: 'The Directorate thinks Brack died on Virilon Beta. Now a patrol has caught him alive and is holding him as a deserter. The ship that could take Hask home leaves tonight. He’s going after Brack instead.',
-    goal: 'You start with Hask alone. Free Brack at the gold marker, then get Brack back to the airlock. More of the patrol will come when he’s out.',
+    goal: 'You start with Hask alone. Cut the dock’s power at the gold marker to open Brack’s cell, then get Brack back to the ramp. More of the patrol will come when he’s out.',
     reward: 0, receipt: 'Hask got Brack out. Brack was shot on the way, and Teller patched him up. The Krell ship left without Hask.',
   },
   {
@@ -160,16 +160,15 @@ export function launch(g: Campaign, index: number) {
     const tactical = strike(g, j.deck)
     // Two boarders can only handle a small patrol before they find a medic.
     if (f.stage < 3) {
-      // On the dock there’s one more, who comes running once Brack’s out.
       const plan = deckPlan(tactical)!
-      tactical.units = tactical.units.filter((u, i) => i < (plan.beats ? 5 : 4) || index === dock && u.inbound && u.pos === tactical.units.find((v) => v.inbound)!.pos)
-      if (index === dock) tactical.units[4].name = 'Dock patrol II'
+      tactical.units = tactical.units.filter((_, i) => i < (plan.beats ? 5 : 4))
       tactical.wave = 0
       // Everybody's first fight. They hurt less until you ask them not to.
       if (!index && g.tale!.watch!.mode !== 'Coyote') for (const u of tactical.units) if (u.hostile) {
         u.power = 3
         if (g.tale!.watch!.mode === 'Story') u.hp = u.max = 6
       }
+      if (index === dock && g.tale!.watch!.mode === 'Story') for (const u of tactical.units) if (u.hostile) u.hp = u.max = 7
       if (plan.beats) setWatch(tactical, plan.beats, plan.later ?? [], g.tale!.watch!.mode === 'Story' ? 6 : 8)
       updateSight(tactical)
     }

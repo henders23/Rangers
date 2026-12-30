@@ -1,3 +1,4 @@
+import { atDock, outage, sheds } from './dockside.ts'
 import { berth, bulk } from './hulk.ts'
 import { fieldHeight, fieldWidth, fitField, heightAt } from './battlefield.ts'
 import { Bloom, Finish } from './finish.ts'
@@ -324,9 +325,9 @@ const glowing = () => (bloom ??= new Bloom(renderer))
 const finisher = () => (finish ??= new Finish(renderer, glowing(), samples))
 let samples = 4, ease = 1, frames = 0, late = 0, spent = 0, atFirst = 0, lastDeck = 0
 const sharpness = () => Math.min(devicePixelRatio, lightMode ? 1 : 1.6)
-function soften(by: number, shadows: number) {
+function soften(by: number, shadows: number, smooth = shadows > 1024 ? 4 : 2) {
   ease = by
-  samples = shadows > 1024 ? 4 : 2
+  samples = smooth
   finish?.edges(samples)
   if (!lightMode) press?.edges(samples)
   if (keyLight.shadow.mapSize.x !== shadows) {
@@ -349,6 +350,8 @@ export function keepUp(now: number) {
     atFirst ||= spent
     if (keyLight.shadow.mapSize.x > 1024) soften(1, 1024)
     else if (ease > 0.74) soften(Math.max(0.74, ease * 0.86), 1024)
+    // Rough edges are better than a stutter.
+    else if (samples) soften(ease, 1024, 0)
     else if (spent > atFirst * 0.9) {
       // None of it helped, so it's not the picture that's slow. Have it sharp.
       soften(1, 2048)
@@ -369,13 +372,16 @@ export function rehearse(t: Tactical) {
 }
 // The slant of the gutter between two pictures, across for each unit up.
 const slant = 0.2
-const landOf = (t: Tactical) => t.terrain >= 0 || t.field?.site === 'outpost' ? countryOf(t) : undefined
+const landOf = (t: Tactical) => atDock(t) ? sheds[outage(t)] : t.terrain >= 0 || t.field?.site === 'outpost' ? countryOf(t) : undefined
 let standing: Country | undefined
 // Where the camera stands and what it looks at, from the start of a look at the ship to the end of it.
 type Move = [from: T.Vector3Tuple, to: T.Vector3Tuple, look: T.Vector3Tuple, then: T.Vector3Tuple, lens: number]
-const looks: Record<'arrive' | 'first' | 'both', Move[]> = {
+const looks: Record<'arrive' | 'first' | 'both' | 'berth' | 'leaving', Move[]> = {
   arrive: [[[-9.6, 1.15, 4.6], [-8.4, 1.75, 4.1], [1.5, 3.1, -9.5], [2.5, 3.5, -9.5], 46]],
   first: [[[-6.4, 1.1, -1.2], [-5.2, 1.35, -1.5], [-2.2, 3, -9.8], [-0.4, 3.3, -9.8], 56]],
+  // Past her nose and down the dock, to the ship that's going without him. Then that ship going.
+  berth: [[[-10.6, 1.35, -10.2], [-9.4, 1.9, -10], [14, 3.4, -4.4], [22, 4.4, -2], 50]],
+  leaving: [[[8.6, 2.7, -2.6], [10, 3.1, -2.4], [34, 5, 2.4], [40, 7, 1.6], 50]],
   both: [[[-3.4, 1, -1.8], [-1.6, 1.3, -1.6], [3, 4.6, -9.9], [4.6, 4.8, -9.9], 54], [[-17.4, 1.6, -5.4], [-16, 1.9, -4.4], [-7, 3.7, -9.9], [-6, 3.8, -9.9], 46]],
 }
 // The same looks at her in a bigger yard. The first one's from behind the crew, wherever they've come in.
@@ -385,7 +391,7 @@ const wide: typeof looks = {
 }
 const looked = (kind: keyof typeof looks) => {
   const by = bulk()
-  if (by === 1) return looks[kind]
+  if (by === 1 || kind === 'berth' || kind === 'leaving') return looks[kind]
   const out = ([x, y, z]: T.Vector3Tuple): T.Vector3Tuple => [x * by, y * by, berth.z() + (z + 9.9) * by]
   return kind === 'arrive' ? wide.arrive : looks[kind].map(([a, b, c, d, lens]): Move => [out(a), out(b), out(c), out(d), lens])
 }
@@ -396,7 +402,7 @@ export function beginVista(t: Tactical, relight: boolean) {
   canvas.classList.add('filming')
   stage.add(weather)
   const land = landOf(t)
-  weather.set(!!land, countryOf(t))
+  weather.set(!!land && !atDock(t), countryOf(t))
   interior.ready(t, lightMode)
   interior.film(t, lightMode)
   interior.wake(t, relight)
@@ -425,7 +431,7 @@ export function beginAction(t: Tactical, sightlines?: Set<number>, track?: Actio
   canvas.classList.add('filming')
   stage.add(gunfire, weather)
   const land = landOf(t)
-  weather.set(!!land, countryOf(t))
+  weather.set(!!land && !atDock(t), countryOf(t))
   interior.film(t, lightMode, sightlines, track)
   grade('film', land)
   resize()
@@ -556,7 +562,12 @@ export function draw(now: number) {
   if (!dirty) return
   if (mode === 'deck') keepUp(now)
   dirty = false
+  // People standing about breathing don't need their shadows drawn again every time.
+  renderer.shadowMap.autoUpdate = mode !== 'deck'
+  renderer.shadowMap.needsUpdate ||= mode === 'deck' && (interior.busy || ++breath % 5 === 0)
   if (mode === 'bridge') ink.render(renderer, scene, perspective)
   else if (mode === 'deck' && !lightMode) finisher().render(scene, widened())
   else renderer.render(scene, mode === 'deck' ? widened() : perspective)
+  renderer.shadowMap.autoUpdate = true
 }
+let breath = 0

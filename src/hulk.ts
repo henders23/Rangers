@@ -2,8 +2,10 @@ import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { fieldHeight, fieldWidth } from './battlefield.ts'
 import { setPieces } from './operations.ts'
+import { atDock, Dockside, outage } from './dockside.ts'
 import { noise } from './particles.ts'
 import { tileX, tileZ } from './playback.ts'
+import { beam, box, drum, lattice, tint, type Shape } from './shapes.ts'
 import { weathered } from './surfaces.ts'
 import type { Tactical } from './tactics.ts'
 
@@ -12,6 +14,8 @@ import type { Tactical } from './tactics.ts'
 
 // How much of her is working: nothing, one relay, or both.
 export const awake = (t: Pick<Tactical, 'plan' | 'recorder' | 'fuse'>) => t.plan !== 'breakers' ? 0 : t.fuse ? 2 : t.recorder < 0 ? 1 : 0
+// Wherever you can see all of her from the ground: the yard she was in, and the dock she flew to.
+export const besideHer = (t: Pick<Tactical, 'plan'>) => inYard(t) || atDock(t)
 export const inYard = (t: Pick<Tactical, 'plan'>) => t.plan === 'breakers'
 // Where the two of them are, whether or not they've been done.
 export function relays(t: Pick<Tactical, 'landSeed'>) {
@@ -28,7 +32,7 @@ const stations: [x: number, wide: number, top: number, low: number][] = [
 ]
 // Once round her, starting underneath and coming up the side that faces the yard.
 const section: [z: number, y: number][] = [[0, -1], [0.55, -1], [1, -0.4], [1, 0.12], [0.6, 0.84], [0, 1], [-0.6, 0.84], [-1, 0.12], [-1, -0.4], [-0.55, -1], [0, -1]]
-export const berth = { y: 3.55, z: () => -fieldHeight / 2 - 3.9 * bulk() }
+export const berth = { y: 3.55, x: (t: Pick<Tactical, 'plan'>) => (atDock(t) ? -6 : 0), z: () => -fieldHeight / 2 - 3.9 * bulk() }
 // She fills the north side of the yard, however big the yard is.
 export const bulk = () => fieldWidth > 20 ? 1.5 : 1
 const along = (x: number) => {
@@ -139,37 +143,6 @@ function hull() {
   return g
 }
 
-type Shape = T.BufferGeometry
-const colour = new T.Color()
-function tint(g: Shape, hex: number, shade = 1) {
-  const s = g.index ? g.toNonIndexed() : g, n = s.attributes.position.count, c = new Float32Array(n * 3)
-  colour.setHex(hex).multiplyScalar(shade)
-  for (let i = 0; i < n; i++) colour.toArray(c, i * 3)
-  for (const name of Object.keys(s.attributes)) if (name !== 'position' && name !== 'normal') s.deleteAttribute(name)
-  return s.setAttribute('color', new T.BufferAttribute(c, 3))
-}
-const box = (x: number, y: number, z: number, w: number, h: number, d: number, hex: number, turn: [number, number, number] = [0, 0, 0]) =>
-  tint(new T.BoxGeometry(w, h, d).rotateX(turn[0]).rotateY(turn[1]).rotateZ(turn[2]).translate(x, y, z), hex)
-const drum = (x: number, y: number, z: number, r: number, long: number, hex: number, axis: 'x' | 'y' | 'z' = 'y', r2 = r, sides = 16) => {
-  const g = new T.CylinderGeometry(r2, r, long, sides)
-  if (axis === 'x') g.rotateZ(-Math.PI / 2)
-  if (axis === 'z') g.rotateX(Math.PI / 2)
-  return tint(g.translate(x, y, z), hex)
-}
-// A girder from one place to another.
-function beam(a: T.Vector3Tuple, b: T.Vector3Tuple, thick: number, hex: number) {
-  const from = new T.Vector3(...a), to = new T.Vector3(...b), way = to.clone().sub(from), long = way.length()
-  const g = new T.BoxGeometry(thick, long, thick)
-  g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), way.normalize()))
-  return tint(g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), hex)
-}
-// Two rails with zigzags between them, which is all a crane is.
-function lattice(out: Shape[], a: T.Vector3Tuple, b: T.Vector3Tuple, wide: number, hex: number, bays: number) {
-  const from = new T.Vector3(...a), way = new T.Vector3(...b).sub(from), off = Math.abs(way.y) > Math.abs(way.x) + Math.abs(way.z) ? new T.Vector3(wide, 0, 0) : new T.Vector3(0, wide, 0)
-  const spot = (k: number, s: number) => from.clone().addScaledVector(way, k).addScaledVector(off, s).toArray() as T.Vector3Tuple
-  out.push(beam(spot(0, -0.5), spot(1, -0.5), wide * 0.16, hex), beam(spot(0, 0.5), spot(1, 0.5), wide * 0.16, hex))
-  for (let i = 0; i < bays; i++) out.push(beam(spot(i / bays, i % 2 ? 0.5 : -0.5), spot((i + 1) / bays, i % 2 ? -0.5 : 0.5), wide * 0.1, hex))
-}
 const rust = 0x7a4628, dark = 0x2c231d, steel = 0x6d655a, pale = 0x8e8474
 
 type Bulb = { mesh: T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>; stage: number; after: number; colour: T.Color }
@@ -180,10 +153,11 @@ export class Hulk extends T.Group {
   private leads: { curve: T.CatmullRomCurve3; stage: number; cable: T.Mesh<T.BufferGeometry, T.MeshLambertMaterial> }[] = []
   private beads = new T.InstancedMesh(new T.SphereGeometry(0.085, 8, 6), new T.MeshBasicMaterial({ color: 0xffffff }), 24)
   private yard?: T.Object3D
+  private dock?: Dockside
   private key = ''
   private was = 0
   private since = -1e9
-  private solid = weathered(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), 0.7)
+  readonly solid = weathered(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), 0.7)
   private plates?: T.MeshLambertMaterial
 
   // When the lights last started coming up, on the page's own clock.
@@ -192,14 +166,19 @@ export class Hulk extends T.Group {
     if (stage > this.was) this.since = now
     this.was = stage
   }
+  // Everything that's changed since the last look: her lights, or everybody else's.
+  tell(t: Tactical, now: number) {
+    this.power(atDock(t) ? 2 : awake(t), now)
+    this.dock?.cut(!!outage(t), now)
+  }
   // Start the last lot of lights over again, for the camera.
   relight(now: number) {
+    if (this.dock) return this.dock.relight(now)
     this.since = now
   }
   set(t: Tactical, light: boolean) {
-    const key = [light, fieldWidth, fieldHeight, t.landSeed].join()
+    const key = [t.plan, light, fieldWidth, fieldHeight, t.landSeed].join()
     if (key === this.key) return
-    
     this.key = key
     this.clear()
     this.bulbs = []
@@ -207,14 +186,15 @@ export class Hulk extends T.Group {
     this.leads = []
     const ship = new T.Group()
     ship.scale.setScalar(bulk())
-    ship.position.set(0, berth.y * bulk(), berth.z())
+    ship.position.set(berth.x(t), berth.y * bulk(), berth.z())
     this.plates ??= weathered(new T.MeshLambertMaterial({ map: skin(), side: T.DoubleSide }), 0.5)
     const body = new T.Mesh(hull(), this.plates)
     ship.add(body)
     this.fit(ship, light)
     this.add(ship)
-    this.wire(relays(t), t)
-    this.yard = this.around(light)
+    this.dock = atDock(t) ? new Dockside(light, this.solid) : undefined
+    if (!this.dock) this.wire(relays(t), t)
+    this.yard = this.dock ?? this.around(light)
     this.add(this.yard, this.beads)
     this.traverse((o) => {
       o.frustumCulled = false
@@ -386,6 +366,7 @@ export class Hulk extends T.Group {
   // `heat` is how hard the engines are pushing, from nothing to all of it.
   paint(now: number, animate: boolean, heat = 0) {
     if (!this.key) return
+    this.dock?.paint(now, animate)
     const age = animate ? (now - this.since) / 1000 : 1e9
     for (const { mesh, stage, after, colour } of this.bulbs) {
       const on = stage < this.was || (stage === this.was && age > after), young = stage === this.was ? age - after : 9
@@ -412,6 +393,7 @@ export class Hulk extends T.Group {
   }
   // She'd be in the way from the far side.
   duck(lens?: T.Vector3) {
+    this.dock?.duck(lens)
     for (const o of this.children) if (o !== this.yard) o.visible = !lens || lens.z > -fieldHeight / 2
   }
 }
