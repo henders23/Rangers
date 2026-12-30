@@ -1,6 +1,6 @@
 import { foundingScenes, nextFoundingScene, yardIntro } from '../src/yardIntro.ts'
 import { sceneAlt } from '../src/sceneArt.ts'
-import { wordsOf, captionPage } from '../src/pages.ts'
+import { wordsOf, captionPage, type Beat } from '../src/pages.ts'
 import { act, canFinish, canSecure, living, result, updateSight } from '../src/tactics.ts'
 import { settleSquad } from '../src/roster.ts'
 import { dice, sortie } from './coyotes.ts'
@@ -374,14 +374,17 @@ test('a two-person squad can recover the regulator on the cutting floor', () => 
   assert.ok(victories >= 15, String(victories))
 })
 
+const artOf = (b: Beat) => 'caption' in b ? b.picture : 'panels' in b ? b.panels[b.shown].art : b.illustration
+
 test('the pilot is a stranger and the quiet panels have accessible descriptions', () => {
   assert.doesNotMatch(yardIntro.flatMap(wordsOf).join(' '), /Sira|Munoz|favour/)
   assert.match(foundingScenes[1].flatMap(wordsOf).join(' '), /Mind the instruments/)
   const quiet = Object.values(foundingScenes).flat().filter(b => !wordsOf(b).length)
   assert.ok(quiet.length >= 5)
   for (const b of quiet) {
-    assert.ok('caption' in b && b.picture && sceneAlt(b.picture))
-    const html = captionPage([],b.picture,'Next',sceneAlt(b.picture))
+    const art = artOf(b)
+    assert.ok(art && sceneAlt(art), art)
+    const html = captionPage([],art,'Next',sceneAlt(art))
     assert.ok(html.includes('Next'))
     assert.doesNotMatch(html, /<p class="cap/)
   }
@@ -410,9 +413,9 @@ test('the yard stays planetside until the ship clears the clouds', () => {
   assert.match(foundingPage(g, String), /yard-light/)
   assert.doesNotMatch(foundingPage(g, String), /localSky|world-|crew-sira/)
   const beats = foundingScenes[2]
-  assert.deepEqual(beats.map(b => 'caption' in b && b.picture),
-    ['yard-launch', 'cloudbreak', 'first-orbit', 'first-window', 'crew-sira'])
-  assert.deepEqual(beats.slice(0, 4).flatMap(wordsOf), [])
+  assert.deepEqual(beats.map(artOf),
+    ['clamp-breaks', 'yard-launch', 'cloudbreak', 'first-orbit', 'first-window', 'crew-sira'])
+  assert.deepEqual(beats.slice(0, 5).flatMap(wordsOf), [])
   assert.match(beats.flatMap(wordsOf).join(' '), /Emberley/)
 })
 

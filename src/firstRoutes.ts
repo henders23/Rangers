@@ -42,7 +42,7 @@ export function flyLocal(g: Campaign, id: string) {
 }
 
 const reasons: Record<number, string> = {
-  4: 'Sira has shut down the port engine. She knows a breaker at Tannery who might save the other one.',
+  4: 'Sira has shut down the port engine. The card in the hatch is from a breaker at Tannery. He might save the other one.',
   5: 'Juno, Emberley traffic control. “Low Tide needs a tanker brought in. Thought you could use the money.”',
   6: 'Juno passes on a warrant. The Directorate traced Brack’s stitches to Teller. They’ve sealed his ward.',
   7: 'Teller needs a hospital ship for his patient. Saint Agnes keeps the war’s evacuation records, too.',

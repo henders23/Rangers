@@ -102,6 +102,8 @@ const pictures: Record<string, BedName> = {
   anchor: 'helm', queue: 'helm', wayin: 'helm', rammed: 'wreck', aground: 'wreck',
   moonlet: 'ice', 'wagon-run': 'ice', directorate: 'war', synths: 'war', krell: 'war',
   recruits: 'war', fire: 'war', rollcall: 'wind', 'enemy-alive': 'war', 'first-spark': 'wind', breakers: 'wreck',
+  'starbase-charge': 'war', 'both-look-up': 'war', 'dragged-out': 'war', parting: 'wind', 'whose-side': 'war', 'carry-hask': 'wind',
+  'empty-boxes': 'wind', 'grist-wakes': 'wind', 'asleep-holding': 'wind', 'grist-stays': 'wind', 'yard-ridge': 'wreck', 'chalk-cross': 'wreck', 'fence-hole': 'wreck',
 }
 export const comicBed = (picture = ''): BedName => pictures[picture] ?? 'cabin'
 

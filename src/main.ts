@@ -194,7 +194,7 @@ import { stops, strike } from './stops.ts'
 import { briefs, ringing, takeCall } from './briefs.ts'
 import { flyOnChart } from './localFlight.ts'
 import { timingOf } from './cinematics.ts'
-import { nextFoundingScene, yardIntro, yardLaunch, launchSeconds, emberley, carried, quietNight, gristReturns, firstSignal } from './yardIntro.ts'
+import { nextFoundingScene, yardIntro, yardLaunch, launchSeconds, emberley, carried, quietNight, gristReturns, firstSignal, origins } from './yardIntro.ts'
 import { newFounding, foundingPage, launch as launchFounding, settleFounding, dockOrder } from './founding.ts'
 import { berthOffer, resolveBerth, casualties, company, expiring, jobs, ambush, assign, canGo, comeHome, decide as settleBox, decks, fight, jobById, land, mood, newTale, party, pickTeam, plans as councilPlans, read as readComic, sail, sideJob, signOn, swap, taleKey, unread } from './tale.ts'
 import { talkers } from './mess.ts'
@@ -203,7 +203,7 @@ import * as view from './view.ts'
 import * as audio from './audio.ts'
 import { alone, comicBed, deckBed, shipDanger, squadDanger, type BedName } from './soundscape.ts'
 import { boards, chapters as acts, comics, friends as wingmates, last as newest } from './missions.ts'
-import { casting, drawnFace, framing, portrait as likeness, captionPage, speechPage, illustratedPage, talkPage, mothAboard, firstCoyotes, warHistory, wordsOf, type Beat, type Who } from './pages.ts'
+import { casting, drawnFace, framing, portrait as likeness, captionPage, speechPage, illustratedPage, talkPage, mothAboard, wordsOf, type Beat, type Who } from './pages.ts'
 import { paintPrologueCanvas, prologueArt, prologueAudioCues, samplePrologue, type PrologueArtId, type PrologueSample } from './prologue.ts'
 import { sequence, tileX, tileZ, trail } from './playback.ts'
 import { rigId } from './opposition.ts'
@@ -953,7 +953,7 @@ function showChapter() {
   chapterTime = 0
   if (comic?.beats === yardLaunch && !reading) {
     if (chapter === 0) audio.play('hull-ignition', { gain: 0.65, rate: 0.78 })
-    if (chapter === 1) audio.play('transit', { gain: 0.45, rate: 1.15 })
+    if (chapter === 2) audio.play('transit', { gain: 0.45, rate: 1.15 })
   }
   render()
 }
@@ -1023,7 +1023,7 @@ function render() {
 function tune(): audio.Track | '' {
   const score = timingOf(comic?.beats[chapter])?.score
   if (score !== undefined) return score
-  if (comic?.beats === yardLaunch) return chapter < 3 ? '' : 'bridge'
+  if (comic?.beats === yardLaunch) return chapter < 4 ? '' : 'bridge'
   if (stage === 'prologue') return 'reckoning'
   if (comic && (comic.done === begin || !g.tale)) return 'reckoning'
   if (stage && !comic) return 'title'
@@ -3135,7 +3135,7 @@ function command(id: string) {
     }
     if (cmd === 'origins' && place.who === 0) {
       const past = g.tale.heard.includes('vance') || g.tale.mission > 2
-      return playComic(past ? [...warHistory, ...firstCoyotes] : yardIntro, render, 'Back to the ship')
+      return playComic(past ? origins : yardIntro, render, 'Back to the ship')
     }
     if ((cmd === 'pledge' && place.who !== undefined && pledge(g, place.who, i)) || (cmd === 'aboard' && place.tab === 'ship' && aboardAction(g, arg))) {
       feedback(cmd === 'aboard' ? 'Added to the flight log' : g.tale.watch!.pledge ? 'Send them both on the next job' : 'No longer covering')
