@@ -191,6 +191,7 @@ import { briefs, ringing, takeCall } from './briefs.ts'
 import { flyOnChart } from './localFlight.ts'
 import { timingOf } from './cinematics.ts'
 import { nextFoundingScene, yardIntro, yardLaunch, launchSeconds, emberley, carried, quietNight, gristReturns, firstSignal } from './yardIntro.ts'
+import { destination, itinerary } from './firstRoutes.ts'
 import { newFounding, foundingPage, launch as launchFounding, settleFounding, dockOrder } from './founding.ts'
 import { berthOffer, resolveBerth, company, expiring, jobs, ambush, assign, canGo, comeHome, decide as settleBox, decks, fight, jobById, land, mood, newTale, party, pickTeam, plans as councilPlans, read as readComic, sail, sideJob, signOn, swap, taleKey, unread } from './tale.ts'
 import { talkers } from './mess.ts'
@@ -214,7 +215,8 @@ let chapter = 0,
 const prefs = preferences()
 const keyName = (k: Action) => keyLabel(prefs.keys[k])
 let binding: Action | undefined
-const trial = [...Object.keys(wingmates), ...Object.keys(decks)].find((id) => id === new URLSearchParams(location.search).get('fight')) ?? ''
+const early: Record<string, number> = { yard: 0, dock: 8 }
+const trial = [...Object.keys(early), ...Object.keys(wingmates), ...Object.keys(decks)].find((id) => id === new URLSearchParams(location.search).get('fight')) ?? ''
 const wanted = new URLSearchParams(location.search)
 // ?after=2 to ?after=12 go to the mess after that mission.
 const gap = Number(wanted.get('after')), after = gap >= 2 && gap <= newest ? gap : 0
@@ -3600,7 +3602,19 @@ function decided(mission: number) {
   return Object.fromEntries(Object.entries({ choice: [2, 'stayed'], truth: [4, 'truth'], ledger: [5, 'leaked'], pact: [7, 'shared'], wray: [8, 'cleared'], late: [9, 'humans'], pods: [11, 'covered'], heart: [12, 'ship'] }).map(([k, [m, was]]) => [k, mission >= Number(m) ? was : '']))
 }
 // ?fight=tale-water goes straight to that ship fight, ?fight=tale-docks to that squad one, and leaves your saves alone.
-if (trial) {
+// ?fight=yard and ?fight=dock are the first campaign's big ones.
+if (trial in early) {
+  g = newFounding(1, 'Captain')
+  signOn(g)
+  const f = g.tale!.founding!
+  f.leg = itinerary.findIndex((jobs) => jobs.includes(early[trial]))
+  f.stage = f.leg && 2
+  g.tale!.at = destination(f) || g.tale!.at
+  stage = ''
+  const job = launchFounding(g, early[trial])!
+  mission = job.mission
+  tactical = job.tactical
+} else if (trial) {
   g = newTale(1, 'Captain')
   const gap = Object.keys(boards).find((n) => boards[Number(n)]('stayed').includes(trial)) ?? Object.keys(acts).find((n) => [acts[Number(n)].first, acts[Number(n)].second].includes(trial))
   Object.assign(g.tale!, { mission: Number(gap ?? 1), step: 'home', ...decided(Number(gap ?? 1)) })
