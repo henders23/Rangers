@@ -21,7 +21,9 @@ test('she opens on her rooms, or on whatever needs doing', () => {
 })
 
 test('the hull is shown shut, and picking a part takes her side off and lights that part', () => {
-  const g = home(), shut = view(g, { tab: 'ship', part: 'hull' })
+  const g = home()
+  g.tale!.mission = 5
+  const shut = view(g, { tab: 'ship', part: 'hull' })
   assert.match(shut, /class="o-ship closed at-hull"><img src="kestrel-hull"/)
   assert.doesNotMatch(shut, /class="lit on"/)
   for (const part of ['guns', 'shields', 'power', 'fuel', 'decks'] as const) {

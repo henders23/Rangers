@@ -52,6 +52,8 @@ export function newDuel() {
     enemyCharge: 0.12, salvo: 0, shots: [] as Shot[], fired: 0,
     // How fast each side gets its shots off.
     pace: [1, 1],
+    // Her engines cough. Nothing's wrong with them that isn't always wrong with them.
+    tired: false,
   }
 }
 export type Duel = ReturnType<typeof newDuel>

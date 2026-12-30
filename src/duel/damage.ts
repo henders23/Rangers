@@ -246,7 +246,7 @@ export function damageLayer(mask: HTMLCanvasElement, decals: Context, fx: Contex
       const time = still ? 0 : d.time + finish
       if (!still && !finish) {
         active = true
-        exhaust(fx, ship, side, sockets[side], time)
+        exhaust(fx, ship, side, sockets[side], time, !side && d.tired)
       }
       // Damage control can put the guns back in service before a yard
       // replaces the plates. Vent only from real breaches, never from
