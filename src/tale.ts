@@ -15,6 +15,7 @@ import { settleBerth } from './berth.ts'
 import { settleMarket } from './market.ts'
 import { settleLights } from './lights.ts'
 import { isOut, prepare, settleFinale } from './finale.ts'
+import { giftsOf, homeTogether, moveOn, outfitPairs, refuses } from './pairs.ts'
 import { decideHollis, rescue } from './hollis.ts'
 import { married, nursed, upgradeCalls } from './strangers.ts'
 import { hail, settleHail, upgradeHails } from './distress.ts'
@@ -467,6 +468,7 @@ export const canSail = (t: Tale) => t.step === 'home' && !t.news && !t.trip && t
 export function sail(g: Campaign) {
   const t = g.tale!
   if (!canSail(t)) return
+  moveOn(g)
   const closed = expiring(g).map(j => j.id)
   if (closed.length) t.expired = [...new Set([...(t.expired ?? []), ...closed])]
   delete t.tracked
@@ -505,6 +507,12 @@ export function party(g: Campaign, job = '') {
   const must = (i: number) => fit(g, i) || (i === own && i !== g.tale!.watch?.prisoner)
   const going = want.filter(must)
   for (const i of boarders(g.tale!)) if (going.length < want.length && !going.includes(i) && fit(g, i)) going.push(i)
+  // Two of them who won't go together don't, as long as there's somebody else to ask.
+  for (const i of [...going].reverse()) {
+    if (i === own || refuses(g.tale!, i, going) < 0) continue
+    const other = boarders(g.tale!).find((n) => !going.includes(n) && fit(g, n) && refuses(g.tale!, n, going.filter((x) => x !== i)) < 0)
+    if (other !== undefined) going[going.indexOf(i)] = other
+  }
   return going
 }
 // Whose job it is, if it's somebody's. They won't be left behind.
@@ -514,7 +522,7 @@ export const available = (g: Campaign, job: string) =>
   boarders(g.tale!).filter((i) => fit(g, i) || (i === owner(job) && i !== g.tale!.watch?.prisoner))
 // Swap two people on the way out of the door. The Captain and whoever's job it is can't be swapped.
 export function swap(g: Campaign, job: string, team: number[], out: number, id: number) {
-  if (out === Brack || out === owner(job) || !team.includes(out) || team.includes(id) || !available(g, job).includes(id)) return team
+  if (out === Brack || out === owner(job) || !team.includes(out) || team.includes(id) || !available(g, job).includes(id) || refuses(g.tale!, id, team.filter((i) => i !== out)) >= 0) return team
   return team.map((i) => (i === out ? id : i))
 }
 // Whoever you picked last time is who you're offered next time.
@@ -798,6 +806,8 @@ export function land(g: Campaign, id: string, going = party(g, id), way = 0): Ta
   const watch = g.tale!.watch
   if (watch) {
     t.detail = detail(watch, id, g.tale!.mission)
+    t.detail.gifts = giftsOf(g.tale!)
+    outfitPairs(g.tale!, t)
     t.detail.quarrel = carried(g, t.units.filter((u) => !u.hostile).map((u) => u.id))
     t.detail.reserve = Math.min(t.holding ? (t.detail.support ? 3 : 2) : 4, Math.floor((g.hull - 1) / 5))
     if (watch.inheritance) {
@@ -902,6 +912,7 @@ function pay(g: Campaign, sum: number) {
 export function comeHome(g: Campaign, id: string, won: boolean, from: { battle?: Battle; tactical?: Tactical }) {
   const t = g.tale!, m = jobById(id), onStory = !!story[id]
   const earlier = new Set(t.watch?.pages)
+  if (id !== ambush) moveOn(g)
   delete t.lastChanges
   if (from.battle) {
     const before = g.hull
@@ -971,6 +982,7 @@ export function comeHome(g: Campaign, id: string, won: boolean, from: { battle?:
     u.returns = i === Brack || (!won && onStory) || u.injury === 1 ? 0 : Math.min(u.returns, g.day + 1)
   }
   const news: News = { job: id, won, pay: 0, wages: 0, prisoners, hull: g.hull, hurt: hurt.filter((i) => i === Brack || recovery(g, i)) }
+  homeTogether(g, from.tactical, won)
   if (won) {
     sharedVictory(g, from.tactical, !!from.battle)
     delete g.losses[id]

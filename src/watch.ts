@@ -15,6 +15,7 @@ import { validHollis, type Hollis } from './hollis.ts'
 import { validStrangers, type Strangers } from './strangers.ts'
 import { validMemory, validParley, type Memory, type Parley } from './crane.ts'
 import { openQuarrel, reminded, validQuarrels, type Quarrel } from './quarrel.ts'
+import { validPairs, type Gift, type Pairs } from './pairs.ts'
 import { greenHands, validHands, type Hand } from './hands.ts'
 import type { Battle } from './battle.ts'
 import type { Tactical, Unit } from './tactics.ts'
@@ -81,6 +82,8 @@ export type Manifest = ReturnType<typeof manifest> & {
   // Whoever got an answer on the way to the middle of the Harvester.
   answered?: string[]
   hands?: Hand[]
+  // What's going on between three pairs of them.
+  pairs?: Pairs
 }
 export function validManifest(m: Manifest) {
   const int = (x: number) => Number.isSafeInteger(x) && x >= 0
@@ -113,6 +116,7 @@ export function validManifest(m: Manifest) {
     validBerth(m.berth) && validSix(m.six) && validSettled(m.order) && validCells(m.cells) &&
     validMoonlet(m.moonlet) && validAnswered(m.answered) &&
     validHands(m.hands) &&
+    validPairs(m.pairs) &&
     Array.isArray(m.bonds) &&
     m.bonds.every((x) => typeof x === 'string' && /^\d+:\d+$/.test(x) && list(x.split(':').map(Number), profiles.length)) &&
     validHistory(m) && validMarks(m) && (m.reconciled === undefined || list(m.reconciled, profiles.length)) &&
@@ -342,6 +346,9 @@ export function detail(m: Manifest, id: string, mission: number) {
     stand: undefined as Stand | undefined,
     quarrel: undefined as Quarrel | undefined,
     saved: undefined as { from: number; to: number; kind: PromiseKind } | undefined,
+    // What two of them have worked out between them, and the last round Hask shot back.
+    gifts: undefined as Gift[] | undefined,
+    backed: 0,
     helped: [] as string[],
     used: [] as string[],
     mark: -1,
