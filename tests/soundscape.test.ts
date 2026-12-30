@@ -4,7 +4,7 @@ import { statSync } from 'node:fs'
 import { alone, beds, comicBed, deckBed, scoring, shipDanger, squadDanger, type Bed } from '../src/soundscape.ts'
 import { isFoley, makes, room, samples, type Foley } from '../src/foley.ts'
 import { decks, fight, land, newTale, signOn } from '../src/tale.ts'
-import { firstCoyotes } from '../src/pages.ts'
+import { origins } from '../src/yardIntro.ts'
 import { defaults, parseOptions } from '../src/preferences.ts'
 
 const game = () => {
@@ -29,7 +29,7 @@ test('everywhere you can fight sounds like somewhere', () => {
 })
 
 test('the first Coyotes’ comic moves between places', () => {
-  assert.ok(new Set(firstCoyotes.map((b) => comicBed('caption' in b ? b.picture : ''))).size >= 3)
+  assert.ok(new Set(origins.map((b) => comicBed('caption' in b ? b.picture : 'panels' in b ? b.panels[0].art : ''))).size >= 3)
 })
 
 test('the worse it gets the more the music knows about it', () => {

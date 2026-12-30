@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import test from 'node:test'
-import { wordsOf, mothAboard, originArchive, warHistory, type Beat } from '../src/pages.ts'
-import { yardIntro, launchSeconds, foundingScenes, yardLaunch, emberley, carried, quietNight, gristReturns, firstSignal } from '../src/yardIntro.ts'
+import { wordsOf, mothAboard, warHistory, type Beat } from '../src/pages.ts'
+import { yardIntro, launchSeconds, foundingScenes, origins, yardLaunch, emberley, carried, quietNight, gristReturns, firstSignal } from '../src/yardIntro.ts'
 import { sceneAlt } from '../src/sceneArt.ts'
 import { foundingPage, newFounding } from '../src/founding.ts'
 
@@ -54,14 +54,14 @@ test('the reunion, Juno’s first watch and Moth’s arrival lead into the unsig
   const story = [...gristReturns, ...firstSignal, ...mothAboard].flatMap(wordsOf).join(' ')
   assert.match(foundingScenes[11].flatMap(wordsOf).join(' '), /That’s Juno/)
   assert.match(story, /keep the weight off that leg.*You’re coming home/)
-  assert.match(story, /signals officer.*those damn Coyotes.*Raider down.*Moth.*Nine of us/)
+  assert.match(story, /signals officer.*those damn Coyotes.*a dog.*a coyote.*Raider down.*Moth.*Nine of us/)
   assert.doesNotMatch(story,/Skarn|Vance/)
 })
 
 test('Hask could go home, goes in for Brack instead, and the trench plays back the other way round', () => {
   const beats = [...emberley, ...carried, ...quietNight], story = beats.flatMap(wordsOf).join(' ')
-  assert.match(story, /Emberley Station.*home by morning.*killed in action.*Whose side are you on.*Yours.*rifle.*missed the last ship home.*hold the light.*Teller.*Who put those in.*Grist/)
+  assert.match(story, /Emberley Station.*home by morning.*killed in action.*scrapyard coyote.*Krell. I can see where they’re taking him.*Whose side are you on.*Yours.*rifle.*missed the last ship home.*hold the light.*Teller.*Who put those in.*Grist/)
 })
 test('Virilon Beta was days ago, not years', () => {
-  assert.doesNotMatch([...originArchive, ...yardIntro].flatMap(wordsOf).join(' '), /six years/i)
+  assert.doesNotMatch([...origins, ...mothAboard].flatMap(wordsOf).join(' '), /six years/i)
 })

@@ -165,48 +165,6 @@ export const together = (panels: Panel[]): Beat => ({ panels, shown: panels.leng
 export const wordsOf = (b: Beat) =>
   'cast' in b ? b.lines.map((l) => l[1]) : 'caption' in b ? b.caption : (b.all ? b.panels : [b.panels[b.shown]]).flatMap((p) => p.speech.map((s) => s.text))
 
-// Brack’s full account, available from his bunk after the rescue at Redline-9.
-// Nobody gave them the ship. Vance had signed the order to scrap her, and finds out in Mission 2 that it didn't take.
-export const virilon: Beat[] = [
-  { picture: 'fire', lowLines: 2, caption: [
-    'Virilon Beta.',
-    'Our company got cut to pieces assaulting a Krell starbase.',
-    'Then the Synths firebombed the base and everyone left standing.',
-    'Two of us lived. Commander Vance, and me. I was on fire. He dragged me out.',
-  ] },
-  { picture: 'rollcall', lowLines: 1, caption: [
-    'Then he wrote me down with the dead.',
-    '“Killed in action. There you are, Brack. They can’t send you back now.”',
-    'He stayed in the war. He’d got me out of it.',
-  ] },
-  { picture: 'enemy-alive', lowLines: 1, caption: [
-    'I walked out across the battlefield. There was a Krell dying in a trench.',
-    'Hask wanted to know whose side I was on.',
-    '“Yours, if you’ll let go of that rifle.”',
-  ] },
-]
-
-export const firstCoyotes: Beat[] = [
-  ...virilon,
-  { picture: 'first-spark', lowLines: 2, caption: [
-    'Hask had about an hour left, and I’m no medic.',
-    'I found a broken Synth medic in a wrecked aid station.',
-    'I fixed what I could reach. “I am Grist. Put the wounded one down here.”',
-    'Hask lived. Grist stayed to look for other wounded. I gave Hask his rifle back.',
-  ] },
-  { picture: 'breakers', lowLines: 1, caption: [
-    'Hask and I needed a ship. Nobody was going to give us one.',
-    'West of the aid station we found Kestrel 9 in a scrapyard. Condemned.',
-    'We found Sira in the pilot’s seat, eating out of a tin.',
-  ] },
-  { picture: 'first-crew', lowLines: 2, caption: [
-    'A patrol arrested me at the first station. Hask came in alone and got me out.',
-    'Teller patched me up. We found Munoz at Tannery, then went back for Teller.',
-    'We tracked down Grist. Dutch was seventh. Juno brought us in on landing lights.',
-    'A patrol called us Coyotes as an insult. We painted it on the door.',
-  ] },
-]
-
 // Somebody Brack points out: their name, and what he says about them. The last one makes room for the buttons.
 const meet = (n: number, who: string, name: string, line: string, y = 735) => {
   const x = 20 + n * 316
@@ -252,7 +210,6 @@ export const mothAboard: Beat[] = [
   ]),
   together(newestHand),
 ]
-export const originArchive: Beat[] = [...warHistory, ...firstCoyotes, ...mothAboard]
 
 export const u = (n: number) => `calc(var(--u) * ${n})`
 // A tail as a letterer would ink it: narrow where it leaves the balloon, bent a little, and stopping short of the mouth.

@@ -45,7 +45,7 @@ Each page builds up a panel at a time. Somebody arrives before we meet anybody, 
 
 **Skarn first appears in the Mission 4 briefing, after the Ridge.** Mission 3 comes from Vance’s recording. On the return, Hask offers a contact who trades in quiet berths. Brack opens with “Hask says you know a quiet port.” Skarn replies “Skarn here. Open the slate at Halfway. Privacy costs extra.” Label him “Skarn, Krell broker”. His first favour earns trust. Keep him distinct from the unnamed black-box buyer. Until this call, withhold his name, face, file, and the suggestion that he arranged the listing.
 
-Brack’s bunk pairs the faction history with the yard intro until the Redline-9 encounter. The longer account of Vance’s rescue becomes available afterwards. Grist saved Hask before the yard and joins the ship later. Sira is a stranger at launch. Rafael Munoz and Teller use he/him. Brack has two visible eyes. Dutch uses she/her. A crew portrait or a voice on the radio does not imply the person has joined.
+Brack’s bunk replays the opening until the Redline-9 encounter. Afterwards `origins` carries on through Sira, Emberley, Grist and the painted coyote, with the same pages. Juno warns Hask from her booth (`juno-warns`) and Sira stops at the ward door (`sira-stops`) before either of them helps the crew again. A soldier calls Brack a scrapyard coyote when he’s arrested, and the crew paint one on the hangar door. Grist saved Hask before the yard and joins the ship later. Sira is a stranger at launch. Rafael Munoz and Teller use he/him. Brack has two visible eyes. Dutch uses she/her. A crew portrait or a voice on the radio does not imply the person has joined.
 
 ## Production handoff
 

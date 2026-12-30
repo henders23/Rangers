@@ -1,4 +1,4 @@
-import { cuts, drawn, pane, warHistory, type Beat, type Panel, type Speech } from './pages.ts'
+import { cuts, drawn, pane, together, warHistory, type Beat, type Panel, type Speech } from './pages.ts'
 import { sceneAlt } from './sceneArt.ts'
 
 // An empty caption holds the picture for one beat. The reader can still pause or step back.
@@ -102,8 +102,10 @@ export const emberley: Beat[] = [
       say(24, 24, 260, 'You could be home by morning.', [0.4, 0.38]),
       say(24, 330, 140, 'I know.', [0.3, 0.42])],
     ['dock-book', middle, say(320, 300, 285, 'Brack? Vance has you down as killed in action.', [0.67, 0.42])],
-    ['yard-caught', [70, 40]],
+    ['yard-caught', [70, 40], say(18, 18, 240, 'Another scrapyard coyote.', [0.78, 0.45])],
     ['marched-off', [50, 40]]),
+  // Juno has only ever given them a dock. This is where she picks a side.
+  ...full('juno-warns', say(120, 60, 440, 'Krell. I can see where they’re taking him.', [0.67, 0.42])),
 ]
 
 export const carried: Beat[] = [
@@ -115,6 +117,8 @@ export const carried: Beat[] = [
     ['hold-the-lamp', [50, 35],
       say(18, 18, 300, 'That Krell’s missed the last ship home.', [0.09, 0.36]),
       say(18, 215, 390, 'Then he can hold the light.', [0.4, 0.4])]),
+  // Sira was on her way out.
+  ...full('sira-stops'),
   ...page(cuts.zigzag,
     ['ward-queue', [50, 35],
       say(24, 24, 270, 'We could use a doctor, Teller.', [0.32, 0.36]),
@@ -140,17 +144,22 @@ export const gristReturns: Beat[] = [
     say(40, 620, 440, 'I did. Give me the cell. You’re coming home.', [0.3, 0.42])),
 ]
 
+const painted = full('paint-coyote',
+  say(1000, 40, 300, 'That’s a dog.', [0.85, 0.42]),
+  say(560, 690, 300, 'It’s a coyote.', [0.735, 0.27]))
+
 export const firstSignal: Beat[] = [
-  ...page(cuts.zigzag,
+  ...page(cuts.wideFoot,
     ['up-the-ramp', [50, 60]],
     ['room-radio', [50, 60],
       say(18, 18, 300, 'Have you got a signals officer?', [0, 0.6]),
-      say(470, 24, 130, 'No.', [1, 0.4]),
-      say(18, 330, 220, 'I’ve noticed.', [0, 0.75])],
-    ['first-crew', [50, 60], wire(24, 24, 480, 'Patrol to all stations. Where did those damn Coyotes go?')],
-    ['night-dial', [50, 30],
-      say(18, 18, 290, 'I can switch it off while you sleep.', [0, 0.55]),
-      say(18, 310, 300, 'Leave it on. Take the knob off.', [0.52, 0.4])]),
+      say(610, 24, 130, 'No.', [1, 0.4]),
+      say(18, 280, 220, 'I’ve noticed.', [0, 0.75])],
+    ['first-crew', [50, 60], wire(24, 24, 480, 'Patrol to all stations. Where did those damn Coyotes go?')]),
+  ...painted,
+  ...full('night-dial',
+    say(60, 60, 440, 'I can switch it off while you sleep.', [0, 0.55]),
+    say(60, 640, 400, 'Leave it on. Take the knob off.', [0.52, 0.4])),
   ...full('yard-juno',
     say(560, 50, 270, 'Quiet a second.', [0.69, 0.42]),
     say(40, 690, 200, 'What is it?', [0, 0.95]),
@@ -226,6 +235,10 @@ export const foundingScenes: Record<number, Beat[]> = {
   ],
   12: firstSignal,
 }
+
+// How the Coyotes started, for reading again from Brack's bunk. The same pages, each put up whole.
+export const origins: Beat[] = [...yardIntro, ...foundingScenes[1], ...emberley, ...carried, ...gristReturns, ...painted]
+  .flatMap((b) => !('panels' in b) ? [b] : b.shown === b.panels.length - 1 ? [together(b.panels)] : [])
 
 // First close the surgery, then make the passenger choice. The next conversation is aboard.
 export function nextFoundingScene(leg: number, care: string, heard: string[], port: string) {
