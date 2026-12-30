@@ -3,6 +3,7 @@ import { canTask, doTask, followers, spare, tally, taskResult, wanted, work, wra
 import { planMove, threat, shards, shardPower, type Manoeuvre } from './manoeuvres.ts'
 import { brake, dread as rails, flattened, roll, type Wagons } from './wagons.ts'
 import { bellow, type Shout } from './shout.ts'
+import { answer, answerable, moveDoors, pickCall, wander, type Call, type Calling, type Doorway } from './silence.ts'
 import { crush, loath, trundle, type Freight } from './freight.ts'
 import { amongst, caughtIn, clear, holdsFire, onFoot, openFire, scatter, wide, type Shoppers } from './market.ts'
 import { crowds, patrol, startle, stopThem, usher, walkOn, type Crossing } from './berth.ts'
@@ -283,6 +284,10 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
     wagons: undefined as Wagons | undefined,
     // Once somebody's touched the dish.
     shout: undefined as Shout | undefined,
+    // Doors that go in twos, whoever's calling, and who they're calling this turn.
+    doorways: undefined as Doorway[] | undefined,
+    calls: undefined as Call[] | undefined,
+    calling: undefined as Calling | undefined,
     // Something that moves on when you've finished with it, or before.
     freight: undefined as Freight | undefined,
     side: undefined as { id: string; pos: number; by: number; state: 'open' | 'good' | 'bad' | 'lost' } | undefined,
@@ -395,7 +400,7 @@ export function strike(g: Campaign, job: Raid | StoryPlan, way = 0, landSeed = 0
   if (own === 'toll') t.limit = 10
   t.force = plan.force
   t.extraction = raid === 'hostage'
-  if (raid === 'hunt' && (!plan.task || plan.leaves)) t.limit = 8
+  if (raid === 'hunt' && (!plan.task || plan.leaves) && !plan.pairs) t.limit = 8
   if (raid !== 'hunt') t.objective = 0
   if (raid === 'sabotage') t.recorder = 0
   t.units.push(...[7, 6, 6].slice(0, plan.alone ? 1 : 3).map((hp) => unit('', 0, hp, true)))
@@ -426,6 +431,7 @@ export function result(t: Tactical) {
 }
 export function canSecure(t: Tactical) {
   const u = active(t)
+  if (answerable(t, u)) return true
   if (t.terrain >= 0 && living(t, true).length) return false
   if ((t.objective < 0 && !t.task) || t.fuse || result(t) || !u.hp || !u.ap) return false
   if (t.slip) return canBoard(t, u)
@@ -436,13 +442,14 @@ export function canSecure(t: Tactical) {
 export const active = (t: Tactical) => t.units[t.selected]
 export const living = (t: Tactical, hostile: boolean) => t.units.filter((u) => u.hp && u.hostile === hostile && !u.yielded)
 // Record shortest paths so reaction fire can interrupt a move on any traversed tile.
-export function paths(t: Tactical, u: Unit, actions = 1) {
+// `blind` is for somebody who's going whether or not anybody can see the way.
+export function paths(t: Tactical, u: Unit, actions = 1, blind = false) {
   const blocked = new Set([...t.cover, ...t.units.filter((x) => x.hp && !x.yielded).map((x) => x.pos)])
   const routes = new Map<number, number[]>([[u.pos, []]]), leap = canLeap(t, u)
   for (const [at, route] of routes) {
     if (route.length >= reach(t, u) * actions) continue
     for (const p of neighbors(t, at)) {
-      if (!(passable(t.field, at, p) || leap && over(t, at, p)) || (!u.hostile && !spotted(t, p))) continue
+      if (!(passable(t.field, at, p) || leap && over(t, at, p)) || (!u.hostile && !blind && !spotted(t, p))) continue
       if (!blocked.has(p) && !routes.has(p)) routes.set(p, [...route, p])
     }
   }
@@ -1066,9 +1073,9 @@ function moveIn(t: Tactical, from: Unit) {
   Object.assign(next, { leader: true, alert: true, suppressed: false, name: from.name })
   next.max += 4
   if (next.hp) next.hp = Math.min(next.max, next.hp + 4)
-  next.intel = 'The caretaker’s in this one now. ' + (t.hosts ? 'It can move once more.' : 'It’s got nowhere else to go.')
+  next.intel = 'The caretaker’s in this one now. ' + (t.hosts ? 'He can still move. Answer a voice and there’s one fewer to move to.' : 'He’s got nowhere else to go.')
   Object.assign(from, { leader: false, name })
-  t.stop = 'That wasn’t all of it. It’s in another one'
+  t.stop = t.calls ? 'He’s in another one. ' + (t.hosts ? 'He can do that ' + (t.hosts > 1 ? t.hosts + ' more times' : 'once more') : 'He’s got nowhere left to go') : 'That wasn’t all of it. It’s in another one'
 }
 // What one of those crawling charges does to whoever's beside it.
 const burst = (w: Unit) => w.guard ? 2 : 4
@@ -1340,7 +1347,7 @@ export function act(
     if(kind==='lift'){
       if(!last)t.meds--
       if(beside!==undefined&&beside!==u.pos){
-        for(const to of paths(t,u,6).get(beside)??[]){
+        for(const to of paths(t,u,12,true).get(beside)??[]){
           t.cues.push({kind:'step',actor:t.selected,from:u.pos,to})
           u.pos=to
         }
@@ -1460,6 +1467,9 @@ export function act(
       t.field!.live = []
       t.log = 'Generator destroyed. The conduits are safe.'
     } else t.log = cmd === 'open' ? u.name + ' opened the door.' : u.name + ' destroyed cover.'
+  } else if (cmd === 'secure' && answerable(t, u)) {
+    u.support++
+    answer(t, u)
   } else if (cmd === 'secure' && canSecure(t)) {
     if (t.task) doTask(t)
     else u.support++
@@ -1729,6 +1739,22 @@ function shunt(t: Tactical, events: string[]) {
   if (hits.length) events.push('Hit by a ' + what + ' · ' + hits.join(', '))
 }
 
+// The doors first, and then whoever's listening to somebody they shouldn't.
+function drift(t: Tactical, events: string[]) {
+  if (!t.doorways) return
+  const lost = wander(t), moved = moveDoors(t)
+  if (moved) events.push(moved > 1 ? 'Doors have moved' : 'A door’s moved')
+  if (lost) {
+    for (const p of lost.route) {
+      t.cues.push({ kind: 'step', actor: t.units.indexOf(lost.u), from: lost.u.pos, to: p })
+      lost.u.pos = p
+    }
+    lost.u.watch = 0
+    events.push(lost.u.name + ' went after ' + lost.call.who + '’s voice')
+  }
+  updateSight(t)
+}
+
 // The gun fires on the mark, and that's its turn. Returns whoever fired.
 function fireOnMark(t: Tactical, events: string[]) {
   const p = pairThreat(t)
@@ -1973,6 +1999,7 @@ export function endTurn(t: Tactical, random = Math.random) {
   events.push(...walkOn(t))
   scatter(t)
   shunt(t, events)
+  drift(t, events)
   const din = bellow(t)
   if (din) events.push(din)
   t.rally = false
@@ -2033,7 +2060,7 @@ export function endTurn(t: Tactical, random = Math.random) {
   // Not a shot fired, so it's all still a normal evening.
   const cry = shouts(t) || comeRound(t)
   // The rest of the hall, as soon as there's something to come for.
-  if (atHall(t) && !t.sneak && !t.wave) t.wave = t.round + 2
+  if ((atHall(t) || (t.calls && !t.holding)) && !t.sneak && !t.wave) t.wave = t.round + 3 + t.linger
   if (cry) events.push(cry)
   const calm = !!t.sneak && !t.sneak.sprung
   if (t.sneak?.sprung) rouse(t)
@@ -2256,6 +2283,7 @@ export function endTurn(t: Tactical, random = Math.random) {
   if (t.lights) updateSight(t)
   count(t)
   t.round++
+  if (t.calls) pickCall(t)
   stock(t)
   if (d) {
     d.attacker = d.mark = -1
@@ -2432,7 +2460,7 @@ export function promiseOrders(t:Tactical){
       if(kind==='pass'&&partner.hp)return [{partner,kind}]
       // The rescuer ends up next to them, so there has to be somewhere to stand.
       if(kind!=='lift'||partner.hp||t.units.some(x=>x.hp&&x.pos===partner.pos))return []
-      const ways=paths(t,u,6)
+      const ways=paths(t,u,12,true)
       const beside=distance(u.pos,partner.pos,t.field)<=2?u.pos:[1,-1,fieldWidth,-fieldWidth].map(n=>partner.pos+n)
         .filter(p=>ways.has(p)&&distance(p,partner.pos,t.field)===1).sort((a,b)=>ways.get(a)!.length-ways.get(b)!.length)[0]
       return beside===undefined?[]:[{partner,kind:'lift' as const,beside}]

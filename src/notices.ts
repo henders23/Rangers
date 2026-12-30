@@ -13,6 +13,7 @@ import { stopped } from './berth.ts'
 import { seconds } from './tasks.ts'
 import { onRails, riders } from './wagons.ts'
 import { atRelay, floored, loud, wobbly } from './shout.ts'
+import { adrift as adriftDoor, unanswered, wander } from './silence.ts'
 import { inTheWay } from './freight.ts'
 import { nextOut } from './lights.ts'
 import { stirring } from './risen.ts'
@@ -22,7 +23,7 @@ import type { Beat } from './radio.ts'
 
 export const munoz = 'Munoz, on the radio'
 const Dutch = 6
-const Brack = 0, Hask = 1, Teller = 2, Sira = 4, Ax4 = 5, Juno = 9, Yale = 12
+const Brack = 0, Hask = 1, Teller = 2, Sira = 4, Ax4 = 5, Juno = 9, Moth = 10, Yale = 12
 type Notice = Beat
 // What each of them says when they're badly hit, when they put the big one down, and when it's one of the others.
 export const reactions: Record<number, { hurt: string; proud: string; fallen: string }> = {
@@ -131,6 +132,11 @@ export function deckNotice(t: Tactical, id: string, said: Set<string>, sighted: 
     [!!t.task?.clock && !!t.task.got, by('nine', Teller, 'Nine. Stay between them and the Krell.', 'Nine of them. Stay between them and the Krell.')],
     [stopped(t), by('stopped', Teller, 'They’ve stopped some of ours. Get that gun off them.', 'They’ve stopped some of them. Pin that marine.')],
     [onRails(t).length > 0, by('ore', Hask, 'You are on the rails. Ice does not brake.', 'Get off the rails. That ice doesn’t stop.')],
+    [!!wander(t), by('calling', Teller, 'That’s ' + (wander(t)?.call.who ?? 'nobody') + '’s voice. Hold on to each other.', 'Don’t go. Somebody stand next to them.')],
+    [!!t.calls && t.round > 1 && t.calls.some((c) => c.done) && !unanswered(t).length, by('hushed', Moth, 'They’ve all stopped. I think they heard us.', 'That’s all of them answered. Listen.')],
+    [!!t.calls?.some((c) => c.done), by('answered', Teller, 'It’s gone quiet. Good. That’s one less.', 'That one’s stopped. Keep answering them.')],
+    [adriftDoor(t) && !t.holding, by('door', Dutch, 'There was a door there. I came in by it.', 'That door’s moved. Keep an eye on the next.')],
+    [!!t.sneak && !!t.calls && !t.holding && t.round > 2, by('sweeping', Hask, 'Something is sweeping the floor. Go softly.', 'Hear that? Something’s sweeping up.')],
     [loud(t) && wobbly(t).length > 0, by('shout', Teller, 'It’s going to shout. Get down, or get aboard.', 'It’s going to shout. Brace, or get aboard.')],
     [!!t.shout && foes.some((e) => floored(t, e) && spotted(t, e.pos)), by('flat', Hask, 'They fell over as well. Quickly, now.', 'They’re down as well. Go, go.')],
     [riders(t).length > 1, by('ride', Dutch, 'First train I’ve caught in eleven years.', 'Hold on to something. Not the ice.')],

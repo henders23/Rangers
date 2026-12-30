@@ -32,6 +32,7 @@ import { canUsher, peopleText, stopped, usherTip } from './berth.ts'
 import { freightText, inTheWay } from './freight.ts'
 import { brakeTip, canBrake, onRails, wagonsText } from './wagons.ts'
 import { loud, shoutText, wobbly } from './shout.ts'
+import { callText as voiceText, doorText, wander } from './silence.ts'
 import { canMend, lightsText, mendTip, nextOut } from './lights.ts'
 import { liftText } from './onward.ts'
 import { shoreTip, canShore, failing, ruptureText } from './rupture.ts'
@@ -142,6 +143,7 @@ export function fieldOrders(t: Tactical) {
     (t.crossing && !(t.task?.clock && !t.task.got) ? (stopped(t) ? alert(peopleText(t)!) : `<div class="waveReadout">${peopleText(t)}</div>`) : '') +
     (t.wagons ? (onRails(t).length ? alert(wagonsText(t)!) : `<div class="waveReadout">${wagonsText(t)}</div>`) : '') +
     (t.shout ? (loud(t) && wobbly(t).length ? alert(shoutText(t)!) : `<div class="waveReadout">${shoutText(t)}</div>`) : '') +
+    (t.calls ? (wander(t) ? alert(voiceText(t)!) : `<div class="waveReadout">${voiceText(t)}</div>`) + `<div class="waveReadout">${doorText(t)}</div>` : '') +
     (t.freight ? (inTheWay(t).length ? alert(freightText(t)!) : `<div class="waveReadout">${freightText(t)}</div>`) : '') +
     (t.lights ? (nextOut(t) ? alert(lightsText(t)!) : `<div class="waveReadout">${lightsText(t)}</div>`) : '') +
     (chasing(t) && runText(t) ? (runLeft(t) < 3 && !t.units.some((u) => u.role === 'Adjuster' && u.suppressed) ? alert(runText(t)!) : `<div class="waveReadout">${runText(t)}</div>`) : '') +

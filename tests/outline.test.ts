@@ -179,7 +179,8 @@ test('each of you past the fourth brings one more of them, and another who turns
     const t = land(g, job, party(g, job).slice(0, size)), them = t.units.filter((u) => u.hostile)
     assert.equal(living(t, false).length, size, job)
     assert.equal(living(t, true).filter((u) => !u.inbound).length, size, job)
-    assert.equal(them.length, 6 + 2 * (size - 4), job)
+    // Whoever comes back in the heart is on top of that, however many of you there are.
+    assert.equal(them.length, job === 'tale-heart' ? size + 2 + Number(size > 4) : 6 + 2 * (size - 4), job)
     assert.equal(new Set(them.map((u) => u.name)).size, them.length, job)
     // Everybody's standing on something, and nobody's sharing it.
     const on = t.units.filter((u) => u.hp).map((u) => u.pos)

@@ -8,6 +8,7 @@ import { stallholders } from './market.ts'
 import { couple, iceCells } from './wagons.ts'
 import { boxCells, load } from './freight.ts'
 import { wire } from './lights.ts'
+import { pairsOf } from './silence.ts'
 import { summonLike, type Tactical } from './tactics.ts'
 
 // Most decks are this big. Whichever one's being fought over sets its own size, and everything that
@@ -294,6 +295,16 @@ export function installField(t: Tactical, site: Site, breach = false) {
     // Too tall to see over and too heavy to break.
     t.walls.push(...boxCells(t.freight))
     t.cover.push(...boxCells(t.freight))
+  }
+  if (plan?.pairs) {
+    t.doorways = pairsOf(plan.pairs)
+    const shut = t.doorways.flatMap((d) => d.shut), voices = find('V')
+    // Whatever the plan's drawn there, one of each pair's open and the other isn't.
+    const open = new Set(t.doorways.flatMap((d) => d.open))
+    t.walls = [...new Set([...t.walls, ...shut])].filter((p) => !open.has(p))
+    t.cover = [...new Set([...t.cover, ...shut, ...voices])].filter((p) => !open.has(p))
+    t.calls = voices.map((at, i) => ({ at, who: ['Vance', 'Elsie', 'Halfway'][i], done: false }))
+    t.hosts = voices.length
   }
   if (plan?.task) setTask(t, plan.task, map, fieldWidth)
   else if (t.objective >= 0) t.objective = map.indexOf('*')
