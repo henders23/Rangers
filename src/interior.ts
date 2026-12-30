@@ -9,6 +9,9 @@ import { atHold, sill } from './hold.ts'
 import { atSlip } from './slipway.ts'
 import { atCity } from './tower.ts'
 import { atHall } from './drum.ts'
+import { atMoon } from './moon.ts'
+import { riding } from './wagons.ts'
+import { floored } from './shout.ts'
 import { inYard, staged, Hulk } from './hulk.ts'
 import { countryOf } from './country.ts'
 import { deckPlan } from './operations.ts'
@@ -269,6 +272,8 @@ export class Interior {
     // With the gravity gone nobody's boots are on the floor, and nor is anybody else.
     this.torches(t, all)
     this.rise(t, all)
+    this.aboard(t, all)
+    this.flatten(t, all)
     if (adrift(t)) all.forEach((p, i) => (p.y += 0.17 + Math.sin(time * 0.0014 + i * 2.1) * 0.05))
     return all
   }
@@ -297,6 +302,28 @@ export class Interior {
         if (k >= 1 || !u.hp) this.woke.delete(i)
         else all[i].fall = Math.min(0.999, 1 - k * k * (3 - 2 * k))
       }
+    })
+  }
+  // They don't walk along the train. It takes them.
+  private aboard(t: Tactical, all: ReturnType<typeof pose>[]) {
+    const now = performance.now()
+    if (t.wagons) t.units.forEach((u, i) => {
+      const lane = u.gone || u.inbound ? -1 : riding(t, u.pos), way = lane < 0 ? undefined : this.hulk.carry(lane, now)
+      if (!way || all[i].walking) return
+      all[i].x += way[0]
+      all[i].y += way[1]
+    })
+  }
+  // Knocked over, and up again when it's their turn to be.
+  private over = new Map<number, { round: number; since: number }>()
+  private flatten(t: Tactical, all: ReturnType<typeof pose>[]) {
+    const now = performance.now()
+    t.units.forEach((u, i) => {
+      if (!floored(t, u) || !u.hp) return void this.over.delete(i)
+      let was = this.over.get(i)
+      if (was?.round !== u.floored) this.over.set(i, was = { round: u.floored, since: now + 700 + (i % 5) * 90 })
+      const age = (now - was.since) / 1000, down = Math.max(0, Math.min(1, age / 0.5)), up = u.hostile ? 0 : Math.max(0, Math.min(1, (age - 1.7) / 1.1))
+      all[i].fall = Math.min(0.999, down * down * (1 - up * up * (3 - 2 * up)))
     })
   }
   private turn(t: Tactical, all: ReturnType<typeof pose>[], gap: number) {
@@ -387,7 +414,7 @@ export class Interior {
     this.hulk.visible = staged(t)
     this.hulk.set(t, this.units.light)
     this.hulk.tell(t, now)
-    if (again) this.hulk.relight(now)
+    if (again) this.hulk.relight(now), this.over.clear()
     // Give the lights time to go first.
     t.units.forEach((u, i) => upAgain(t, u) && this.woke.set(i, now + 1300 + (i % 4) * 260))
   }
@@ -424,7 +451,7 @@ export class Interior {
     }
     this.owner = aboard && style !== 'vanguard' ? style : undefined
     if (t.field && !holed(t)) this.surround.set(placeOf(t, style, aboard), countryOf(t), light, styleOf(t, dressing(t), this.owner))
-    this.sheet.set(!seamless(t) || !kitReady(light) ? undefined : inYard(t) ? 'dirt' : atRidge(t) ? 'snow' : 'deck', inYard(t) ? 0xc79c70 : atRidge(t) ? 0x9fb0c2 : atWreck(t) ? 0x77736d : atMarket(t) ? 0x9c8f84 : atProw(t) ? 0x7d7772 : atHold(t) ? 0x858a86 : atSlip(t) ? 0x8a7d72 : atCity(t) ? 0x8e8c86 : atHall(t) ? 0x8c7a6c : 0x9a958c, light, holed(t) ? standing(t) : undefined, atHold(t) ? sill() : undefined)
+    this.sheet.set(!seamless(t) || !kitReady(light) ? undefined : inYard(t) || atMoon(t) ? 'dirt' : atRidge(t) ? 'snow' : 'deck', inYard(t) ? 0xc79c70 : atRidge(t) ? 0x9fb0c2 : atWreck(t) ? 0x77736d : atMarket(t) ? 0x9c8f84 : atProw(t) ? 0x7d7772 : atHold(t) ? 0x858a86 : atSlip(t) ? 0x8a7d72 : atCity(t) ? 0x8e8c86 : atHall(t) ? 0x8c7a6c : atMoon(t) ? 0xd4d8e0 : 0x9a958c, light, holed(t) ? standing(t) : undefined, atHold(t) ? sill() : undefined)
     this.lamps.set(t, light, this.hulk.solid)
     // The full finish is darker than the plain one, so they need a bit more to stand out of it.
     fill.value = light ? 0.34 : 0.56

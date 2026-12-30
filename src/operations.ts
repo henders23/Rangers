@@ -77,8 +77,10 @@ type Plan = {
   shoppers?: [number, number][]
   // Cargo that goes up and down whether you're there or not.
   freight?: FreightPlan
-  // Open ground, a gun over it and something to walk behind.
+  // Trains on a timetable, and somewhere to stand on them (src/wagons.ts).
   rails?: Rails
+  // How often it shouts, once somebody's touched it (src/shout.ts).
+  shout?: number
   // How many go, where it isn't four, and how much further each of them gets. On the plan g and h are
   // two more of the other side, one for each of you past the fourth.
   squad?: number
@@ -1182,30 +1184,43 @@ export const setPieces = {
       '  .d.#..c.#...  ',
     ],
   },
-  // Mission 10. Both dials go up to "loud".
+  // Mission 10. Both dials go up to "loud", and the ice trains still run on time.
   dials: {
-    ranks: { d: 'Howler', e: 'Brute' },
-    mode: 'sabotage', title: 'The Dampening Field', name: 'The old relay', site: 'outpost', force: 'veyri',
-    reward: 0, squad: 6, upper: 12, stairs: [4, 10], briefing: '', report: '', tier: 3.3, stride: 2, wave: 4,
+    ranks: { c: 'Seeker', d: 'Brute', g: 'Blade', h: 'Howler' },
+    mode: 'hunt', title: 'The Dampening Field', name: 'The old relay', site: 'outpost', force: 'veyri',
+    reward: 0, squad: 6, alone: true, briefing: '', report: '', tier: 4, stride: 1,
+    task: { kind: 'gather', goal: 'Turn up the dials', press: 'Turn it up', thing: 'turned it up', help: 'One’s in the winding house and one’s under the dish. Stand on a flat car and the train takes you.' },
     crew: { Blade: 'Husk', Cantor: 'Husk, humming', Seeker: 'Husk with a rifle', Howler: 'Husk, screaming', Brute: 'Husk, very large' },
-    // The rails go most of the way to the south stairs, and past the second dial. The north stairs are quicker.
-    rails: { row: 8, from: 2, to: 9, wagons: 3, step: 2, open: [2, 7] },
-    twice: { press: 'Turn it up', goal: 'Turn up dial', then: 'It shouts in', help: 'Turn up both gold dials, each from its own level. Cyan stairs lead up.' },
+    lofts: [[22, 0, 31, 7]], tops: [[26, 0, 31, 4]],
+    flights: [[20, 3], [24, 3], [24, 8, 'down'], [30, 8, 'down'], [29, 5, 'down']],
+    // The letters are cars: o has ice on it, and anybody can stand on the others.
+    rails: { step: 6, lanes: [{ row: 4, at: 6, dir: -1, cars: 'oo__oo', to: 19 }, { row: 11, at: 0, dir: 1, cars: 'oo__oo__oo' }, { row: 18, at: 12, dir: -1, cars: 'oo__oo__oo' }] },
+    shout: 3,
+    beats: { a: [[9, 14], [13, 8]], c: [[23, 16], [18, 14]], d: [[23, 5], [27, 7]], g: [[29, 15], [28, 20]] },
+    later: [{ name: 'Husk', at: [31, 14], slot: 0, force: 'veyri' }, { name: 'Husk, very large', at: [31, 10], slot: 0, letter: 'd', force: 'veyri' }, { name: 'Husk', at: [31, 21], slot: 0, force: 'veyri' }, { name: 'Husk with a rifle', at: [31, 7], slot: 2, force: 'veyri' }, { name: 'Husk', at: [0, 1], slot: 0, force: 'veyri' }, { name: 'Husk, screaming', at: [31, 16], slot: 0, letter: 'h', force: 'veyri' }, { name: 'Husk with a rifle', at: [0, 9], slot: 2, force: 'veyri' }],
     rows: [
-      '...C........#......e',
-      '.1......C...#..C....',
-      '..C..M~~..C......!..',
-      '.......a.....C.g....',
-      '.2.C..C......C......',
-      '....C.....C.##D##.C.',
-      '.5..........#....b..',
-      'E...........#.C.....',
-      '.4........C.#....C..',
-      '.6..........C...h...',
-      '.....*........C.....',
-      '....C...C...##D##..C',
-      '.3......c...#....d..',
-      '..C..X....C.#..C...f',
+      '..C....C.....C......C....C....CC',
+      '.C....C...C.....C......C......C.',
+      '...C.......C......C...C....Cb.S.',
+      'C.....C..C.....C......C.........',
+      '............................C...',
+      '.......................d........',
+      '..C...C....C...C..C....C..C.....',
+      'C...C....C...C......C..C.....C..',
+      '..C....C...C....C...C..........C',
+      '.....C...C....C...C..C....C..C..',
+      '.C......C....C..C......C........',
+      '................................',
+      '................................',
+      '2.C..C....C....C.##########..C..',
+      '..6......a...C...#..C...C.#.C...',
+      'E1..C..C.........D...S....D..g..',
+      '.4.3.....C...C...#.C..Cc..#..C..',
+      '5..C...C....C....##########....C',
+      '................................',
+      '................................',
+      '..C....C..C.....C....C...C..C...',
+      'C....C......C......C..h...C.....',
     ],
   },
   nose: {

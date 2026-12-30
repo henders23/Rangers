@@ -1,7 +1,8 @@
 import { intervene } from './shipMemory.ts'
 import { canTask, doTask, followers, spare, tally, taskResult, wanted, work, wrapUp, type Task } from './tasks.ts'
 import { planMove, threat, shards, shardPower, type Manoeuvre } from './manoeuvres.ts'
-import { brake, dread as bareGround, rake, roll, type Wagons } from './wagons.ts'
+import { brake, dread as rails, flattened, roll, type Wagons } from './wagons.ts'
+import { bellow, type Shout } from './shout.ts'
 import { crush, loath, trundle, type Freight } from './freight.ts'
 import { amongst, caughtIn, clear, holdsFire, onFoot, openFire, scatter, wide, type Shoppers } from './market.ts'
 import { crowds, patrol, startle, stopThem, usher, walkOn, type Crossing } from './berth.ts'
@@ -94,6 +95,8 @@ export function unit(name: string, pos: number, hp: number, hostile = false) {
     intel: '',
     grenade: !hostile,
     watch: 0,
+    // The last round something put them flat on the ground.
+    floored: -1,
     volleys: 0,
     kills: 0,
     // What colour somebody's wearing, when it means something.
@@ -278,6 +281,8 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
     linger: 0,
     // Something to walk behind.
     wagons: undefined as Wagons | undefined,
+    // Once somebody's touched the dish.
+    shout: undefined as Shout | undefined,
     // Something that moves on when you've finished with it, or before.
     freight: undefined as Freight | undefined,
     side: undefined as { id: string; pos: number; by: number; state: 'open' | 'good' | 'bad' | 'lost' } | undefined,
@@ -1393,7 +1398,7 @@ export function act(
   } else if (cmd === 'brake') {
     if (!brake(t)) return
     u.support++
-    t.log = u.name + ' has put the brake on. The wagons will wait.'
+    t.log = u.name + ' has put the brake on. That one’ll wait.'
   } else if (cmd === 'usher') {
     if (!usher(t)) return
     u.support++
@@ -1704,23 +1709,24 @@ function giveWay(t: Tactical, events: string[]) {
 }
 
 // Everywhere the other side would rather not be standing when the turn ends.
-const dread = (t: Tactical, p: number) => bareGround(t, p) + loath(t, p)
+const dread = (t: Tactical, p: number) => rails(t, p) + loath(t, p)
 // The cargo goes first. Whoever's in front of it gets knocked out of the way, whichever side they're on.
 function shunt(t: Tactical, events: string[]) {
-  if (!t.freight) return
-  const seen = new Set(t.units.filter((u) => !u.hostile || spotted(t, u.pos)))
-  const moved = trundle(t, (u, p) => heightAt(t.field, p) === heightAt(t.field, u.pos) && !t.field!.steps.includes(p) && !t.cover.includes(p) && !t.units.some((x) => x !== u && x.pos === p && (x.hp || x.inbound || !x.hostile)))
+  if (!t.freight && !t.wagons) return
+  const seen = new Set(t.units.filter((u) => !u.hostile || spotted(t, u.pos))), what = t.wagons ? 'train' : 'container'
+  const free = (u: Unit, p: number) => heightAt(t.field, p) === heightAt(t.field, u.pos) && !t.field!.steps.includes(p) && !t.cover.includes(p) && !t.units.some((x) => x !== u && x.pos === p && (x.hp || x.inbound || !x.hostile))
+  const trains = roll(t, free), moved = trains?.struck ?? trundle(t, free)
   const hits: string[] = [], hurt = moved.filter(({ unit }) => unit.hp)
   for (const { unit: v } of hurt) {
     const before = v.hp
-    injure(t, v, v, crush(t))
+    injure(t, v, v, t.wagons ? flattened(t) : crush(t))
     if (seen.has(v)) hits.push(v.name + ' −' + (before - v.hp))
   }
   const ids = hurt.filter(({ unit }) => seen.has(unit)).map(({ unit }) => t.units.indexOf(unit))
-  if (ids.length) t.cues.push({ kind: 'blast', actor: Math.max(0, t.selected), from: hurt[0].from, to: hurt[0].from, grenade: false, label: 'Container', victims: ids, down: ids.filter((i) => !t.units[i].hp) })
+  if (ids.length) t.cues.push({ kind: 'blast', actor: Math.max(0, t.selected), from: hurt[0].from, to: hurt[0].from, grenade: false, label: t.wagons ? 'Train' : 'Container', victims: ids, down: ids.filter((i) => !t.units[i].hp) })
   for (const { unit: v, from } of moved) if (v.hp && seen.has(v)) t.cues.push({ kind: 'step', actor: t.units.indexOf(v), from, to: v.pos })
   updateSight(t)
-  if (hits.length) events.push('Hit by a container · ' + hits.join(', '))
+  if (hits.length) events.push('Hit by a ' + what + ' · ' + hits.join(', '))
 }
 
 // The gun fires on the mark, and that's its turn. Returns whoever fired.
@@ -1967,6 +1973,8 @@ export function endTurn(t: Tactical, random = Math.random) {
   events.push(...walkOn(t))
   scatter(t)
   shunt(t, events)
+  const din = bellow(t)
+  if (din) events.push(din)
   t.rally = false
   for (const ranger of living(t, false)) ranger.shaken = false
   // Whoever hasn't had to shoot at anybody moving has a shot in hand. It goes at the end of their turn.
@@ -2017,11 +2025,6 @@ export function endTurn(t: Tactical, random = Math.random) {
   const fired = fireOnMark(t, events)
   if (!result(t)) useKit(t, events)
   if (!result(t)) vent(t, events)
-  if (!result(t)) {
-    const shot = rake(t, (i, damage) => injure(t, t.units[i], t.units[i], damage), (p) => spotted(t, p))
-    if (shot) events.push(shot)
-    if (t.wagons) updateSight(t)
-  }
   // Something as big as a staircase waits for whoever's running up it.
   const later = !!t.rupture?.heavy
   if (!later && !result(t)) giveWay(t, events)
@@ -2043,7 +2046,7 @@ export function endTurn(t: Tactical, random = Math.random) {
       t.walls = t.walls.filter((p) => p !== door)
     }
     const routes = paths(t, e)
-    march(t, e, routes.get([...routes.keys()].sort((a, b) => (cost.get(a) ?? 99) - (cost.get(b) ?? 99))[0])!, random, events)
+    march(t, e, routes.get([...routes.keys()].filter((p) => p === e.pos || dread(t, p) < 5).sort((a, b) => (cost.get(a) ?? 99) - (cost.get(b) ?? 99))[0])!, random, events)
     // Whoever was waiting for them to come round the corner has just fired.
     if (t.sneak?.sprung) break
   }
@@ -2066,6 +2069,7 @@ export function endTurn(t: Tactical, random = Math.random) {
   }
   for (const e of living(t, true)) {
     if (result(t) || calm) break
+    if (e.floored === t.round) continue
     if (e === fired || e === trick?.actor || (trick?.kind === 'pincer' && !trick.stopped && e === trick.pin) || e === shouting?.[0]) continue
     if (e.role === 'Burster' && e.suppressed) {
       events.push(e.name + ' pinned')
@@ -2233,7 +2237,7 @@ export function endTurn(t: Tactical, random = Math.random) {
   if (word.length && !result(t)) t.log += '  ·  ' + word.join('  ·  ')
   waver(t)
   // Repair drones don’t keep a mortar.
-  if (t.field && !t.drill && !t.defending && !(t.plan && t.force === 'security') && !(t.market && !t.market.fire) && !result(t)) range(t)
+  if (t.field && !t.drill && !t.sneak && !t.defending && !(t.plan && t.force === 'security') && !(t.market && !t.market.fire) && !result(t)) range(t)
   for (const e of t.units) {
     e.suppressed = false
     if (e.hostile) e.shaken = false
@@ -2244,14 +2248,12 @@ export function endTurn(t: Tactical, random = Math.random) {
   }
   nextFall(t)
   if (t.rupture && t.round >= t.rupture.by && !result(t) && startRupture(t)) t.log += '  ·  ' + t.rupture.name + goingText(t)
-  const stuck = roll(t)
-  if (stuck) t.log += '  ·  ' + stuck
   const gone = dim(t)
   if (gone) t.log += '  ·  ' + gone
   const up = gone && wake(t)
   if (up) t.log += ' ' + up + '.'
   hush(t, false)
-  if (t.lights || t.wagons) updateSight(t)
+  if (t.lights) updateSight(t)
   count(t)
   t.round++
   stock(t)
@@ -2277,7 +2279,7 @@ export function endTurn(t: Tactical, random = Math.random) {
   t.medkit = true
   for (const u of living(t, false)) {
     // Up, up, and then down.
-    u.ap = t.rush && t.round === 2 ? 3 : t.rush && t.round === 4 ? 1 : 2
+    u.ap = t.rush && t.round === 2 ? 3 : (t.rush && t.round === 4) || u.floored === t.round - 1 ? 1 : 2
     if (u.path.includes('repair')) u.hp = Math.min(u.max, u.hp + 1)
     u.guard = u.role === 'Shield'
     u.knack = u.struck = false

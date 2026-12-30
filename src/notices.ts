@@ -11,7 +11,8 @@ import { failing } from './rupture.ts'
 import { deckPlan } from './operations.ts'
 import { stopped } from './berth.ts'
 import { seconds } from './tasks.ts'
-import { caught } from './wagons.ts'
+import { onRails, riders } from './wagons.ts'
+import { atRelay, floored, loud, wobbly } from './shout.ts'
 import { inTheWay } from './freight.ts'
 import { nextOut } from './lights.ts'
 import { stirring } from './risen.ts'
@@ -129,7 +130,11 @@ export function deckNotice(t: Tactical, id: string, said: Set<string>, sighted: 
     [!!t.task?.clock && !!t.task.got && seconds(t) <= 30, ['thirty', Brack, 'Thirty seconds. Everybody, move.']],
     [!!t.task?.clock && !!t.task.got, by('nine', Teller, 'Nine. Stay between them and the Krell.', 'Nine of them. Stay between them and the Krell.')],
     [stopped(t), by('stopped', Teller, 'They’ve stopped some of ours. Get that gun off them.', 'They’ve stopped some of them. Pin that marine.')],
-    [caught(t).length > 0 && t.round > 1, by('raked', Hask, 'Do not stop out here. Get behind the ice.', 'Don’t stop out here. Get behind the ice.')],
+    [onRails(t).length > 0, by('ore', Hask, 'You are on the rails. Ice does not brake.', 'Get off the rails. That ice doesn’t stop.')],
+    [loud(t) && wobbly(t).length > 0, by('shout', Teller, 'It’s going to shout. Get down, or get aboard.', 'It’s going to shout. Brace, or get aboard.')],
+    [!!t.shout && foes.some((e) => floored(t, e) && spotted(t, e.pos)), by('flat', Hask, 'They fell over as well. Quickly, now.', 'They’re down as well. Go, go.')],
+    [riders(t).length > 1, by('ride', Dutch, 'First train I’ve caught in eleven years.', 'Hold on to something. Not the ice.')],
+    [atRelay(t) && !t.sneak && !t.shout, by('miners', Teller, 'They’re still in their mining boots.', 'They worked here, once. Keep moving.')],
     [inTheWay(t).length > 0, by('freight', Hask, 'You are on the rails. The container does not brake.', 'You’re on the rails. Get off, they don’t stop for people.')],
     [stirring(t).length > 0, by('rings', Teller, 'They’re moving. Red rings get up in the dark.', 'Red rings get up in the dark. Find that fuse box.')],
     [!!nextOut(t), by('lights', Dutch, 'There go the lights. Don’t run, and don’t shoot at anything.', 'Lights are going. Go quiet, or find the fuse box.')],

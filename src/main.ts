@@ -37,7 +37,9 @@ import { goesOn, jumping, onward, stranded } from './onward.ts'
 import { passage, tracker, stages, dangers } from './outline.ts'
 import { crowds } from './berth.ts'
 import { amongst, onFoot } from './market.ts'
-import { inLee, nextStop, raked, rakeDamage, rolling } from './wagons.ts'
+import { flats, flattened, rolling, timetable } from './wagons.ts'
+import { atMoon } from './moon.ts'
+import { floored } from './shout.ts'
 import { fuseBox, quiet } from './lights.ts'
 import { ambush as surprise, canKnock, knock, watched } from './sneak.ts'
 import { mountBridge } from './duel/bridge.ts'
@@ -1702,13 +1704,16 @@ const vistas = {
   stairs: { seconds: 4.2, sounds: [[0.05, 'hull-buckle', 0.8, 0.6], [0.35, 'collapse', 0.9, 0.6], [1.1, 'blast', 0.5, 0.35]] as [number, Parameters<typeof audio.play>[0], number, number][] },
   hall: { seconds: 8.6, sounds: [0.68, 1.3, 1.92, 3.16, 3.78, 4.4, 5.64, 6.26, 6.88].map((at) => [at, 'boom', 0.55, 0.45]) as [number, Parameters<typeof audio.play>[0], number, number][] },
   hush: { seconds: 4.6, sounds: [[0.05, 'boom', 0.8, 0.4], [0.85, 'collapse', 0.6, 1.5], [1.3, 'ricochet-chip', 0.6, 0.7], [1.5, 'ricochet-chip', 0.4, 0.9]] as [number, Parameters<typeof audio.play>[0], number, number][] },
+  moon: { seconds: 8.4, sounds: [[0.1, 'shield', 0.3, 0.3], [1.6, 'transit', 0.35, 0.4], [4.4, 'hull-buckle', 0.4, 0.35]] as [number, Parameters<typeof audio.play>[0], number, number][] },
+  dial: { seconds: 5, sounds: [[0.05, 'door', 0.7, 0.4], [0.4, 'transit', 0.6, 0.35], [2.4, 'shield', 0.7, 0.3]] as [number, Parameters<typeof audio.play>[0], number, number][] },
+  loud: { seconds: 5.2, sounds: [[0.5, 'boom', 0.9, 0.35], [0.6, 'shield', 0.8, 0.25], [1.1, 'collapse', 0.6, 0.6]] as [number, Parameters<typeof audio.play>[0], number, number][] },
   leaving: { seconds: 6.4, sounds: [[0.05, 'door', 0.8, 0.4], [0.3, 'shield', 0.4, 0.4], [1.2, 'blast', 0.35, 0.4], [1.6, 'transit', 0.6, 0.6]] as [number, Parameters<typeof audio.play>[0], number, number][] },
   first: { seconds: 3.6, sounds: [[0.05, 'door', 0.8, 0.5], [0.5, 'repair', 0.5, 0.6], [1.4, 'door', 0.7, 0.7], [1.75, 'shield', 0.35, 0.5]] as [number, Parameters<typeof audio.play>[0], number, number][] },
   both: { seconds: 5.6, sounds: [[0.05, 'door', 0.8, 0.5], [0.4, 'repair', 0.5, 0.7], [1.5, 'shield', 0.5, 0.6], [2.8, 'blast', 0.35, 0.45], [3, 'transit', 0.55, 0.7]] as [number, Parameters<typeof audio.play>[0], number, number][] },
 }
 // How far along the look-at-this moments a fight's got.
-const shown = (t: Tactical) => awake(t) + outage(t) + Number(!!t.freight?.open) + Number(launched(t)) + Number(unkeyed(t))
-const openers: string[] = ['arrive', 'berth', 'wreck', 'market', 'hold', 'prow', 'ridge', 'slip', 'city', 'hall']
+const shown = (t: Tactical) => awake(t) + outage(t) + Number(!!t.freight?.open) + Number(launched(t)) + Number(unkeyed(t)) + Number(!!t.shout)
+const openers: string[] = ['arrive', 'berth', 'wreck', 'market', 'hold', 'prow', 'ridge', 'slip', 'city', 'hall', 'moon']
 let vista: { t: Tactical; kind: keyof typeof vistas; elapsed: number; last: number; asked: number; heard: number; ready: boolean; here: boolean } | undefined
 let thumped = 0
 let toured: Tactical | undefined, unbolted: Tactical | undefined, darkened: Tactical | undefined, sailed: Tactical | undefined
@@ -2131,8 +2136,8 @@ function renderTactics(t: Tactical) {
   const eye = ranged(t) ? t.units[t.spotter] : undefined
   const spotter = eye?.hp && !eye.yielded && spotted(t, eye.pos) ? eye : undefined
   const helping = (p: number) => t.side?.state === 'open' && t.side.pos === p
-  const ice = rolling(t), due = nextStop(t)
-  const boxes = contained(t), path = inPath(t), office = clerkCells(t)
+  const ice = rolling(t), beds = flats(t)
+  const boxes = contained(t), path = t.wagons ? timetable(t).path : inPath(t), ouch = t.wagons ? flattened(t) : crush(t), office = clerkCells(t)
   const hurt = new Map(wounded(t).map((v) => [v.pos, v]))
   const risky = aimMode ? new Map<number, Unit>() : exposed(t, u)
   const lying = new Map(coldOnes(t).map((u) => [u.pos, u])), rising = stirring(t)
@@ -2191,9 +2196,9 @@ function renderTactics(t: Tactical) {
           ? callFor(t.side!.id).name + ' · ' + callFor(t.side!.id).plea + ' Stand on it or beside it'
           : v
             ? v.yielded ? v.name + (v.bound ? ' · Prisoner' : ' · Surrendered' + (canTake(t, v) ? ' · Take prisoner · 1 AP' : ' · Move alongside to take prisoner'))
-            : `${v.name}${comingRound(t) === v ? ' · Comes round when you end the turn. Leave them be' : ''} · ${v.hp} HP${shot ? ' · ' + shot + '%' : ''}${flank ? ' · Flanked' : ''}${v.suppressed ? ' · Pinned' : ''}${v.hostile ? (v.shaken ? ' · Shaken −15 aim' : '') + ' · ' + v.intel + (linked(t, v) ? ' · Linked' : '') + (shot ? ' · ' + shotDamage(t, u, v) + ' damage' : '') : v.shaken ? ' · Shaken −15 aim' : ''}`
+            : `${v.name}${comingRound(t) === v ? ' · Comes round when you end the turn. Leave them be' : ''} · ${v.hp} HP${shot ? ' · ' + shot + '%' : ''}${flank ? ' · Flanked' : ''}${v.suppressed ? ' · Pinned' : ''}${floored(t, v) ? ' · Flat on their back' : ''}${v.hostile ? (v.shaken ? ' · Shaken −15 aim' : '') + ' · ' + v.intel + (linked(t, v) ? ' · Linked' : '') + (shot ? ' · ' + shotDamage(t, u, v) + ' damage' : '') : v.shaken ? ' · Shaken −15 aim' : ''}`
             : ice.includes(p)
-              ? 'Ice wagon · Two tiles behind it are safe. ' + (due === ice || t.wagons!.brake >= 0 ? 'It’s staying put' : 'It moves after the ship’s fired')
+              ? 'Ice · Blocks fire, and goes along when you end the turn'
             : boxes.has(p)
               ? office.includes(p) ? 'The clerk’s container · ' + (t.freight!.open ? 'Stand beside it to take volume three' : 'Shut until you’ve got the other two') : 'Container · Blocks fire, and moves when you end the turn'
             : t.cover.includes(p)
@@ -2205,14 +2210,14 @@ function renderTactics(t: Tactical) {
                 : generator ? '' : tank ? 'Volatile tank · Use Break cover to detonate' : landing
                   ? 'Rock · Provides cover'
                   : 'Destructible cover'
-              : path.has(p) ? 'A container’s coming through · −' + crush(t) + ' when you end the turn'
+              : path.has(p) ? (t.wagons ? 'A train' : 'A container') + '’s coming through · −' + ouch + ' when you end the turn'
               : watched(t, p) && (runs.includes(p) || options.includes(p)) ? t.units.some((e) => e.hostile && e.hp && e.body === 'drone') ? 'A drone can see this square' : 'They can see this square'
               : risky.has(p) ? risky.get(p)!.name + ' will shoot at whoever goes that way first · Pin them to stop it'
               : runs.includes(p) ? 'Run' + (covered(t, p) ? ' into cover' : '') + ' · Both actions'
               : options.includes(p)
                 ? 'Move' + (high ? ' to high ground' : '') + (covered(t, p) ? ' into cover' : '') + (amongst(t, p) ? t.market!.fire ? ' · A miss here hits the crowd' : t.sneak ? ' · Hidden in the crowd' : ' · They won’t fire into the crowd' : '') +
                   (opensFlank ? ' · Flanking shot from here' : '') +
-                  (raked(t, p) ? ' · In the open, −' + rakeDamage(t) + ' at turn end' : inLee(t, p) ? ' · Behind the wagon' : '')
+                  (beds.has(p) ? ' · Aboard, and it takes you with it' : '')
                 : ''
       const action = v?.yielded ? 'take:' + t.units.indexOf(v) : v ? (special ? aimMode + ':' : v.hostile ? 'shoot:' : 'select:') + t.units.indexOf(v) : 'move:' + p
       return btn(
@@ -2237,8 +2242,7 @@ function renderTactics(t: Tactical) {
               : people.has(p) ? icon(Users)
               : opensFlank ? icon(ArrowUpRight)
               : !aimMode && (options.includes(p) || runs.includes(p)) && (watched(t, p) || risky.has(p)) ? icon(Eye)
-              : !aimMode && options.includes(p) && raked(t, p) ? '−' + rakeDamage(t)
-              : !aimMode && (options.includes(p) || runs.includes(p)) && path.has(p) ? '−' + crush(t)
+              : !aimMode && (options.includes(p) || runs.includes(p)) && path.has(p) ? '−' + ouch
               : !aimMode && (options.includes(p) || runs.includes(p))
                 ? high ? '↑' : shelled.has(p) ? '−' + mortarPower(t) : lean ? '' : '·'
                 : shelled.has(p) && !t.cover.includes(p) ? '−' + mortarPower(t) : '',
@@ -2262,7 +2266,7 @@ function renderTactics(t: Tactical) {
           (burn?.hot.has(p) || fall?.cells.includes(p) || claim.has(p) || (trick && !trick.stopped && trick.to === p) ? ' venting' : '') +
           (p === t.crane?.launch ? ' launch' : '') +
           (shelled.has(p) ? ' shelled' : '') +
-          (!v && (raked(t, p) || path.has(p)) ? ' swept' : '') +
+          (!v && path.has(p) ? ' swept' : '') +
           (v && (v === spotter || v === duo?.eye || v === duo?.gun) ? ' spotter' : '') +
           (v && v === duo?.mark ? ' painted' : '') +
           (v?.suppressed ? ' pinned' : '') +
@@ -2971,7 +2975,7 @@ function command(id: string) {
       steps = []
       buried = tactical.units.filter((u) => u.dead).length
       endTurn(tactical, tutor ? evenOdds : undefined)
-      if (tactical.freight) audio.play('transit', { gain: 0.5, rate: 0.5 })
+      if (tactical.freight || tactical.wagons) audio.play('transit', { gain: 0.5, rate: 0.5 })
       tactical.field?.sight.forEach((p) => seen.add(p))
     }
     if (
@@ -3004,7 +3008,7 @@ function command(id: string) {
       act(tactical, cmd, i, tutor ? steadyHand : undefined)
       if (shown(tactical) > dark && prefs.cinema && view.animated() && !result(tactical)) {
         steps = []
-        startVista(tactical, unkeyed(tactical) ? 'key' : launched(tactical) ? 'launch' : atHold(tactical) ? 'doors' : atDock(tactical) ? 'leaving' : awake(tactical) > 1 ? 'both' : 'first')
+        startVista(tactical, atMoon(tactical) ? 'dial' : unkeyed(tactical) ? 'key' : launched(tactical) ? 'launch' : atHold(tactical) ? 'doors' : atDock(tactical) ? 'leaving' : awake(tactical) > 1 ? 'both' : 'first')
         return
       }
       if (was && harmless(tactical, was, seen)) steps.push(was)
@@ -3652,8 +3656,8 @@ function frame(now: number) {
   if (tactical && toured !== tactical && !film && !stage) {
     toured = tactical
     // Out of a save, and they'd gone already.
-    if (tactical.rupture?.state === 'gone' || stopped(tactical)) sailed = tactical
-    if (staged(tactical) && (tactical.round === 1 || tactical.slip?.queue.length === 3 && tactical.rupture?.state === 'cracked') && !shown(tactical) && prefs.cinema && view.animated()) startVista(tactical, atDock(tactical) ? 'berth' : atWreck(tactical) ? 'wreck' : atMarket(tactical) ? 'market' : atHold(tactical) ? 'hold' : atSlip(tactical) ? 'slip' : atCity(tactical) ? 'city' : atHall(tactical) ? 'hall' : atProw(tactical) ? 'prow' : atRidge(tactical) ? 'ridge' : 'arrive')
+    if (tactical.rupture?.state === 'gone' || stopped(tactical) || tactical.shout) sailed = tactical
+    if (staged(tactical) && (tactical.round === 1 || tactical.slip?.queue.length === 3 && tactical.rupture?.state === 'cracked') && !shown(tactical) && prefs.cinema && view.animated()) startVista(tactical, atDock(tactical) ? 'berth' : atWreck(tactical) ? 'wreck' : atMarket(tactical) ? 'market' : atHold(tactical) ? 'hold' : atSlip(tactical) ? 'slip' : atCity(tactical) ? 'city' : atHall(tactical) ? 'hall' : atMoon(tactical) ? 'moon' : atProw(tactical) ? 'prow' : atRidge(tactical) ? 'ridge' : 'arrive')
   }
   // The door's open. What's behind it first, and then everybody who has to get out of here.
   if (tactical?.task?.clock && tactical.task.got && tactical.round <= tactical.task.got + 1 && unbolted !== tactical && !film && !stage && !vista) {
@@ -3685,6 +3689,11 @@ function frame(now: number) {
   if (tactical && atHall(tactical) && stopped(tactical) && sailed !== tactical && !film && !stage && !vista && !result(tactical)) {
     sailed = tactical
     if (prefs.cinema && view.animated()) startVista(tactical, 'hush')
+  }
+  // It's shouted, and everybody's gone over.
+  if (tactical?.shout && tactical.shout.next > tactical.round && sailed !== tactical && !film && !stage && !vista && !result(tactical)) {
+    sailed = tactical
+    if (prefs.cinema && view.animated()) startVista(tactical, 'loud')
   }
   // The ship's gone down the slip.
   if (tactical && launched(tactical) && tactical.rupture?.state === 'cracked' && sailed !== tactical && !film && !stage && !vista && !result(tactical)) {

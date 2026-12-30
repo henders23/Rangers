@@ -168,14 +168,14 @@ Give this to somebody who hasn't played.
 6. From an earlier save, ignore them. The fight should feel the same as it used to.
 7. Finish Mission 6 and dock anywhere. Their scene should come once, and match what you did.
 
-### The ice wagons
+### The ice trains, and the dish
 
-1. In Mission 10, on the moonlet, say what the red ground and the white outlines mean before you move.
-2. Cross behind the wagons. Note whether you ever lost track of which side was safe.
-3. Run for the north stairs instead. It should feel quicker, and it should hurt.
-4. Leave somebody behind on purpose, then hold the wagons for them.
-5. Turn the second dial with a wagon over it, and again without.
-6. Stand on the rails and see whether you can tell why the wagons stopped.
+1. In Mission 10, on the moonlet, say what the red ground means before you move, and where each train will stop.
+2. Ride one. Say whether it was clear that you'd go with it.
+3. Stand in front of one on purpose. It should be obvious that it was your own fault.
+4. Leave somebody behind, then hold a train for them.
+5. Turn up the first dial. Say what you think will happen when you end the turn.
+6. Next time it shouts, have everybody braced or aboard, and see what you can do with a turn when they're all on their backs.
 7. Read the logbook afterwards. It should match how you crossed.
 
 ### The plan and the Star-Forge
@@ -203,7 +203,7 @@ Give this to somebody who hasn't played.
 1. In the city, leave the west stairs alone and carry the key the long way round. Say whether it was tense or only long.
 2. This one has been replaced. See The drum, above.
 3. In the War-Hall, go for the armoury with one Ranger. Note whether you could tell it was reachable before you set off.
-4. On the moonlet, cross behind the wagons. Say how many there are, and which tiles they'll cover next.
+4. This one has been replaced. See The ice trains, above.
 5. In the heart, play once with "Think of nothing" and once with "Walk in". Say whether they felt like different jobs.
 6. On Coyote, note any late deck you won without being worried.
 

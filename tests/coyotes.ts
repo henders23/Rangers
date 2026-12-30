@@ -4,7 +4,8 @@ import { aidable, wounded } from '../src/bleeding.ts'
 import { mustTake } from '../src/aims.ts'
 import { goesOn, liftHere, onward } from '../src/onward.ts'
 import { failing } from '../src/rupture.ts'
-import { canBrake, inLee, raked } from '../src/wagons.ts'
+import { timetable } from '../src/wagons.ts'
+import { loud, steady } from '../src/shout.ts'
 import { canUsher, crowds, stopped, wayOut } from '../src/berth.ts'
 import { handovers } from '../src/finale.ts'
 import { begin } from '../src/wing.ts'
@@ -88,23 +89,15 @@ export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork 
           continue
         }
       }
-      // Last thing before the ship fires: get behind something, unless it's worth being hit for.
-      const bad = (p: number) => (careful && raked(t, p) ? (u.hp <= 4 ? 40 : 4) : 0) + (t.freight && coming(t).has(p) ? 12 : 0)
-      if (careful && t.wagons && u.ap === 1 && !canSecure(t)) {
-        const far = walk(t, t.objective), cost = (p: number) => (far.get(p) ?? 99) + bad(p)
-        const best = moves(t, u).sort((a, b) => cost(a) - cost(b))[0]
-        if (raked(t, u.pos) && best !== undefined && cost(best) < cost(u.pos)) {
-          act(t, 'move', best, random)
-          continue
-        }
-        if (canBrake(t) && t.recorder < 0 && t.units.some((x) => x !== u && !x.hostile && x.hp && x.pos === t.objective && inLee(t, x.pos))) {
-          act(t, 'brake', 0, random)
-          continue
-        }
+      // Nor stand in front of a container, or a train.
+      const path = t.wagons ? timetable(t).path : coming(t)
+      const bad = (p: number) => path.has(p) ? 12 : 0
+      // It's about to shout. Down on one knee, unless the job's right there.
+      if (careful && loud(t) && u.ap === 1 && !canSecure(t) && !steady(t, u) && !path.has(u.pos)) {
+        act(t, 'guard', 0, random)
+        if (u.guard) continue
       }
-      // Nor stand in front of a container.
-      const path = coming(t)
-      if (t.freight && u.ap === 1 && path.has(u.pos) && !canSecure(t)) {
+      if (path.size && u.ap === 1 && path.has(u.pos) && !canSecure(t)) {
         const goal = taskWay(t), far = walk(t, goal)
         const best = moves(t, u).filter((p) => !path.has(p)).sort((a, b) => (far.get(a) ?? 99) - (far.get(b) ?? 99))[0]
         if (best !== undefined) {

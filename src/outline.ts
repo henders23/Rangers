@@ -1,6 +1,7 @@
 import { fieldHeight, fieldWidth, fieldCells } from './battlefield.ts'
 import type { Campaign } from './campaign.ts'
 import { crowds } from './berth.ts'
+import { atRelay } from './shout.ts'
 import { atHall } from './drum.ts'
 import { chasing } from './crane.ts'
 import { deckPlan, type StoryPlan } from './operations.ts'
@@ -61,7 +62,8 @@ export function dangers(t: Tactical): string[] {
     atHall(t) ? 'Stop the drum and the rest of the hall comes to see why. It takes them a while to come round.' : '',
     t.drift ? 'The gravity goes every other round.' : '',
     t.rupture ? t.rupture.heavy ? 'Pull the key and the west stairs come down a round later, with whoever’s on them.' : t.rupture.name + ' won’t hold for long.' : '',
-    t.wagons ? 'Open ground, and a ship’s gun over it. Walk behind the ice wagons.' : '',
+    t.wagons ? 'Ice trains, on time, every turn. Ride one, or stay off the rails.' : '',
+    atRelay(t) ? 'The first dial wakes everybody. Then the dish shouts every third turn and whoever isn’t braced or aboard goes over, theirs as well.' : '',
     t.freight ? 'The containers slide along when you end your turn. They hide you, until they don’t.' : '',
     t.task?.clock ? 'The first bolt wakes everybody up. They’ll come from three sides.' : '',
     t.lights ? 'Take the tape and the lights go, one stretch at a time. There’s a fuse box.' : '',
