@@ -136,7 +136,7 @@ function supper(g: Campaign, guests: number[]): Seat[] {
 }
 
 // The picture itself. Every measure is a pixel on the 1600 by 900 drawing. The panel covers the right of it.
-const places = [282, 462, 645, 830, 1006], parted = [[], [252, 436, 672, 925], [256, 484, 712, 950]]
+const places = [272, 448, 628, 806, 978], parted = [[], [268, 446, 662, 896], [262, 478, 706, 930]]
 // Where the back of the table is, under each chair. It's been knocked crooked in the third one.
 const edge: Record<string, number[]> = { mess: [588, 578, 566, 556, 552], 'mess-home': [574, 560, 554, 548, 546], 'mess-hit': [652, 630, 598, 566, 542] }
 export const figure = (id: number) => { const p = portrait(id)!; return { who1: 'hask1', who2: 'teller1', who3: 'grist1', who9: 'juno1', who10: 'moth1' }[p] ?? p }
@@ -149,13 +149,13 @@ export function messRoom(g: Campaign, { art, picture, alt, on, quiet, guests, ac
   const gaps = list.filter((s) => s.empty).length, spots = gaps ? parted[gaps] : places
   const skip = !gaps && list.length < 4 ? 1 : 0
   const people = list.map(({ id, empty, hurt, standing, behind }) => {
-    const i = behind ? 2 : skip + chair++, x = spots[i], y = floor[i] + (behind ? -34 : standing ? -30 : 14)
-    if (empty) return { deep: 1, html: `<img class="r-chair" src="${art('mess-chair')}" alt="${name(id)}’s empty chair" ${box(x - 128, y - 172, 256, 186)}>` }
-    const [w, h, cx, chin] = figures[figure(id)], size = behind ? 0.9 : 1, left = x - cx * size, top = Math.max(8, y - Math.min(h, 345) * size)
+    const i = behind ? 2 : skip + chair++, x = spots[i], y = floor[i] + (behind ? -70 : standing ? -30 : 14)
+    if (empty) return { deep: 1, html: `<img class="r-chair" src="${art('mess-chair')}" alt="${name(id)}’s empty chair" ${box(x - 104, y - 137, 208, 151)}>` }
+    const [w, h, cx, chin] = figures[figure(id)], size = behind ? 0.9 : 1, left = x - cx * size, top = Math.max(8, y - Math.min(h, 268) * size)
     tops.set(id, [x, top])
     const wrap = hurt ? (() => { const q = (w * 1.2) / 940, bw = 940 * q; return `<img src="${art('mess-blanket')}" alt="" style="left:${((cx - 450 * q) / w) * 100}%;top:${((chin - 66 * q) / h) * 100}%;width:${(bw / w) * 100}%">` })() : ''
     const label = name(id) + (hurt ? ', hurt' : standing ? ', new' : '')
-    return { deep: behind ? 0 : standing ? 1 : 2, html: `<button type="button" class="r-who${behind ? ' back' : ''}${on === id ? ' on' : ''}" data-act="${act(id)}"${guests ? ' disabled' : ''} aria-label="${label}" ${box(left, top, w * size, h * size)}><span><img src="${art('sat-' + figure(id))}" alt="">${wrap}</span>${quiet || says.some(([who]) => who === id) || !wants(id) ? '' : `<i aria-hidden="true" style="left:${(100 * cx) / w + 15}%">…</i>`}<em>${name(id)}</em></button>` }
+    return { deep: behind ? 0 : standing ? 1 : 2, html: `<button type="button" class="r-who${behind ? ' back' : ''}${on === id ? ' on' : ''}" data-act="${act(id)}"${guests ? ' disabled' : ''} aria-label="${label}" ${box(left, top, w * size, h * size)}><span style="--lit:${(0.84 + 0.18 * Math.min(1, x / 880)).toFixed(2)}"><img src="${art('sat-' + figure(id))}" alt="">${wrap}</span>${quiet || says.some(([who]) => who === id) || !wants(id) ? '' : `<i aria-hidden="true" style="left:${(100 * cx) / w + 15}%">…</i>`}<em>${name(id)}</em></button>` }
   }).sort((a, b) => a.deep - b.deep).map((p) => p.html).join('')
   const photos = remembered(g).map((id, i) => `<figure ${box(16 + (i % 2) * 77, 176 + Math.floor(i / 2) * 100, 72, 90)}><img src="${art(portrait(id)!)}" alt="${name(id)}"><figcaption>${name(id)}</figcaption></figure>`).join('')
   const cups = list.map((s, i) => (s.empty ? `<img class="r-cup" src="${art('mess-cup')}" alt="" ${box(spots[skip + i] - 40, floor[skip + i] - 6, 80, 82)}>` : '')).join('')

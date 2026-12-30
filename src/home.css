@@ -1128,7 +1128,7 @@ button.o-card > i {
 .r-who > span {
   position: absolute;
   inset: 0;
-  filter: brightness(0.9) saturate(0.9);
+  filter: brightness(var(--lit));
 }
 .r-who > span > img {
   position: absolute;
@@ -1136,7 +1136,7 @@ button.o-card > i {
   top: 0;
 }
 .r-who.back > span {
-  filter: brightness(0.62) saturate(0.8);
+  filter: brightness(0.8);
 }
 .mess-hit .r-who > span,
 .mess-hit .r-chair,

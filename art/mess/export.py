@@ -1,9 +1,9 @@
 import json,os
 from PIL import Image
-m=json.load(open('work/seat/meta.json')); O='public/comic/'; tot=0
+m=json.load(open('work/match/meta.json')); O='public/comic/'; tot=0
 def sv(src,dst,q=80):
   global tot; Image.open(src).save(O+dst+'.webp',quality=q,alpha_quality=80,method=6); tot+=os.path.getsize(O+dst+'.webp')
-for n in m: sv(f'work/seat/{n}.png','sat-'+n)
+for n in m: sv(f'work/match/{n}.png','sat-'+n)
 for n in('chair','cup','blanket'): sv(f'work/seat/{n}.png','mess-'+n)
 for n in('mess','mess-home','mess-hit'): sv(f'work/top-{n}.png','top-'+n,86)
 print(tot//1024,'KB')
