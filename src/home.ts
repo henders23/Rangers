@@ -169,7 +169,7 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome) {
     const all = chats(g), talks = all.filter((c) => !atPost(g, c)), calls = all.filter((c) => atPost(g, c)), work = jobs(g).filter((j) => j.id !== courier).length, low = home && t.fuel < 5, hit = g.hull < maxHull(g)
     const on = at.tab === 'hire' ? 'crew' : at.tab || 'crew', captive = (w?.prisoner ?? -1) >= 0
     const list: [string, string, string, boolean][] = [
-      ['crew', 'Crew', captive ? profiles[w!.prisoner].name + ' is captive' : talks.length ? talks.length + ' to talk to' : boarders(t).length + ' in the boarding party', captive || talks.some((c) => c.urgent)],
+      ['crew', 'Crew', captive ? profiles[w!.prisoner].name + ' is captive' : talks.length ? talks.length + ' to talk to' : 'Party of ' + boarders(t).length, captive || talks.some((c) => c.urgent)],
       ['ship', 'Ship', low ? `Fuel ${t.fuel} of ${tank}` : hit || !calls.length ? `Hull ${g.hull} of ${maxHull(g)}` : profiles[calls[0].face!].name + ' wants a word', low || hit],
       ['map', 'Map', work ? work + (work > 1 ? ' side jobs' : ' side job') : 'At ' + worlds[t.at].name.replace(/^The /, 'the '), false]]
     return `<div class="o-tabs" role="navigation" aria-label="Aboard">${list.map(([id, name, note, bad]) => press('t-tab:' + id, `<b>${name}</b><span>${note}</span>${id === 'ship' && calls.length ? '<i aria-hidden="true">…</i>' : ''}`, (here && on === id ? 'on' : '') + (bad ? ' bad' : ''), false, here && on === id ? ' aria-current="page"' : '')).join('')}</div>`
