@@ -339,7 +339,8 @@ function orderAboard(id: string) {
   if (cmd === 't-sub') place.sub = place.sub === arg ? '' : arg
   if (cmd === 't-fold') place.fold = place.fold === arg ? '' : arg
   if (cmd === 't-intel') place.intel = !place.intel
-  if (cmd === 't-part') place = { ...ashore(), tab: 'ship', part: arg as Part }
+  if (cmd === 't-part') place = { ...ashore(), tab: 'ship', part: arg as Part, was: place.tab !== 'ship' || (place.sub ?? '').startsWith('room-') ? (arg as Part) : place.part }
+  if (cmd === 't-room') place = { ...ashore(), tab: 'ship', part: 'decks', fold: 'look', sub: 'room-' + arg }
   // Somebody's portrait. Whatever you were getting ready for is still there when you've done.
   if (cmd === 't-lock' || cmd === 't-mate') {
     const who = cmd === 't-mate' ? 100 + i : i
