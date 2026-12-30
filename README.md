@@ -31,6 +31,8 @@ These open the local or live game partway through. They play as a trial and leav
 | --- | --- |
 | `/?act=2`, `3` or `4` | The start of that act |
 | `/?after=2` to `/?after=12` | The mess after that mission |
+| `/?after=5&crew=rough` | The same, after a bad week: two dead, somebody hurt and somebody new. `crew=new` has only the new ones |
+| `/?after=3&hull=40` | The mess with the ship badly hit |
 | `/?after=2&hollis=new` | Before you know Hollis. She’s on when you open the map, and again when you land |
 | `/?after=5` | Already at Anchor-Point. Press Get ready and Hollis calls |
 | `/?after=6&hollis=off` | After Mission 6, without her. `late` is having got there too late, and `saved` is the usual |
@@ -39,7 +41,7 @@ These open the local or live game partway through. They play as a trial and leav
 
 ## How it plays
 
-- **The main screen** is home. Chat to the crew, take side jobs, open the ship to repair, upgrade or look round it, read the log, or tap a portrait for somebody’s skills, kit and friends. **The map** is where you fly: it costs fuel, some lanes have raiders, and missions, guns, armour, ship parts and repairs are at particular planets. Side jobs you don't take are gone when the story moves on.
+- **The main screen** is the mess. Whoever’s about is round the table: press them to talk. The hurt are in a blanket, new people are on their feet, and the dead leave an empty chair and a photograph. Chat to the crew, take side jobs, open the ship to repair, upgrade or look round it, read the log, or tap a portrait for somebody’s skills, kit and friends. **The map** is where you fly: it costs fuel, some lanes have raiders, and missions, guns, armour, ship parts and repairs are at particular planets. Side jobs you don't take are gone when the story moves on.
 - **Ship battles** pause whenever you like. Pick an enemy system, fire or lock each gun, and send repair crews round your own ship. In bigger fights you first decide who takes on whom.
 - **Squad fights** take turns. Everybody has two actions. Cover, flanking and height decide the hit chance.
 - **Training** on the title screen teaches both kinds of fight.
@@ -65,6 +67,7 @@ To see one in the practice duel, open `/dead-zone.html?ship=krell-ironclad`. Out
 | `src/missions*.ts`, `src/briefs.ts` | The writing for each mission, job and briefing |
 | `src/pages.ts`, `src/act2.ts` to `src/act4.ts` | The comics |
 | `src/aboard.ts`, `src/mess.ts`, `src/starmap.ts`, `src/helm.ts` | The screens between missions |
+| `src/table.ts` | Who’s sat round the table in the mess, and what they’re saying |
 | `src/voyage.ts` | Flying: fuel, lanes, raiders, what each planet sells |
 | `src/deploy.ts`, `src/wing.ts` | Fights with several ships |
 | `src/battle.ts`, `src/duel/` | Ship combat rules, and the console and pictures for it |

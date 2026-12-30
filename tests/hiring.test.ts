@@ -12,6 +12,7 @@ import { atRisk, boarders, comeHome, decks, land, newTale, party, signOn, upgrad
 import { active, endTurn, moves, result, type Tactical } from '../src/tactics.ts'
 import { docks } from '../src/voyage.ts'
 import { validManifest } from '../src/watch.ts'
+import { missed } from '../src/table.ts'
 import { dice } from './coyotes.ts'
 
 const home = (mission = 7, seed = 1) => {
@@ -161,6 +162,7 @@ test('the dead stay dead, their place is filled, and the save’s still good', (
     comeHome(g, 'tale-lift', won, { tactical: t })
     assert.deepEqual(g.tale!.lost, [id])
     assert.ok(g.tale!.news!.hurt.includes(id))
+    assert.deepEqual(missed(g), [id], 'there’s an empty chair when they get home')
     assert.ok(!boarders(g.tale!).includes(id) && !party(g).includes(id) && g.tale!.fourth !== id)
     assert.ok(!docks.some((at) => forHire(g, at).includes(id)))
     valid(g)
