@@ -3742,6 +3742,20 @@ if (trial in early) {
   g.day = 14
   for (const h of handsOf(g)) h.xp = 25 * (at - 1)
   for (const m of g.roster.members) if (m.hired) Object.assign(m, { xp: at > 6 ? 130 : 70, rank: eligible({ ...m, xp: at > 6 ? 130 : 70 }) })
+  // &crew=rough has had a bad week: somebody dead, somebody hurt and somebody new. &crew=new has only the last.
+  const crew = wanted.get('crew'), hull = Number(wanted.get('hull'))
+  if (hull > 0) g.hull = Math.min(g.hull, hull)
+  if (after && crew) {
+    const lot = crew === 'rough' ? [15, 23, 33, 17] : [33, 17]
+    g.tale!.hands = lot
+    for (const id of lot) Object.assign(g.roster.members[id], { hired: true, missions: id === 17 ? 0 : 3, xp: 40 })
+    if (crew === 'rough') {
+      g.tale!.lost = [23, 15]
+      Object.assign(g.roster.members[23], { hired: false, returns: 0 })
+      Object.assign(g.roster.members[15], { hired: false, returns: g.day + 2 })
+      Object.assign(g.roster.members[6], { returns: g.day + 1, injury: 1, wounds: 1 })
+    }
+  }
   stage = ''
 }
 if (previewIntro && !trial && !skip) watchOpening()
