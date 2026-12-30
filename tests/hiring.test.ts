@@ -204,3 +204,19 @@ test('Juno reads soldiers three to a line, and the crew one at a time', async ()
   assert.equal(read.length, 3)
   assert.equal(read[1].split('. ').length, 3)
 })
+
+test('somebody who goes down on the way out doesn’t stop everybody else leaving', () => {
+  const t = quiet(land(newTale(3, 'Captain'), 'tale-post'))
+  const [a, b, medic] = t.units.filter((u) => !u.hostile)
+  Object.assign(a, { hp: 0, pos: t.exit })
+  count(t)
+  b.pos = [1, -1].map((d) => t.exit + d).find((p) => !t.cover.includes(p) && !t.units.some((u) => u !== b && u.pos === p))!
+  t.selected = t.units.indexOf(b)
+  t.carrier = b.id
+  t.objective = t.exit
+  assert.ok(moves(t, b).includes(t.exit))
+  // And nobody's stood up again underneath somebody.
+  b.pos = t.exit
+  medic.role = 'Medic'
+  assert.notEqual(aidFor(t, a, Object.assign(medic, { pos: t.exit })), 'raise')
+})
