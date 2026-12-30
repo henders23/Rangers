@@ -1,5 +1,6 @@
 import { canSail, unread, type Tale } from './tale.ts'
 import { drawnFace, label, say, u, utter, type Speech } from './pages.ts'
+import { still, type Gone } from './without.ts'
 
 // Who's asking, before anybody argues about how. The call comes up on the big
 // screen on the bridge: a face, one line, what Brack says, and the job.
@@ -95,11 +96,11 @@ export const ringing = (t: Tale) => !t.founding && !t.news && !t.stop && !!brief
   (t.step === 'table' || (t.step === 'home' && !unread(t)))
 export const takeCall = (t: Tale) => void (ringing(t) && t.heard.push(mark(t)))
 export const caller = (b: Brief) => b.who.split(',')[0]
-export const picturesOf = (b: Brief) => ['bridge', 'world-' + b.world, b.signalArt ?? drawnFace(b.who)!]
+export const picturesOf = (b: Brief, gone: Gone = new Set()) => [still('bridge', gone), 'world-' + b.world, b.signalArt ?? drawnFace(b.who)!]
 
 // The page is 1600 by 900. The bridge has a hole in it where the screen is.
-export function briefPage(b: Brief, title: string, art: (name: string) => string, tools: string) {
-  const [bridge, world, face] = picturesOf(b).map(art)
+export function briefPage(b: Brief, title: string, art: (name: string) => string, gone: Gone, tools: string) {
+  const [bridge, world, face] = picturesOf(b, gone).map(art)
   const asks = say(1010, 60, 520, b.asks, [900, 285])
   const brack: Speech = { at: [50, 420], width: 320, text: b.hail ?? b.back!, tail: [[325, 434], [325, 470], [398, 460]] }
   const lines = b.hail ? [brack, asks] : [asks, brack]
@@ -107,8 +108,8 @@ export function briefPage(b: Brief, title: string, art: (name: string) => string
     <section class="frame" style="left:${u(20)};top:${u(23)};width:${u(1560)};height:${u(854)}"><div class="wall">
       <img class="planet" src="${world}" alt=""><b class="place">${b.where}</b>
       <div class="caller"><img src="${face}" alt="${b.who}, on the big screen"><b>${b.who}</b></div><i></i>
-      <img class="bridge" src="${bridge}" alt="Sira, Brack, Juno and Dutch on the bridge, looking up at the screen"></div></section>
-    <div class="lines now" aria-live="polite">${[...b.tags ?? [], ...lines].map(utter).join('')}</div>
+      <img class="bridge" src="${bridge}" alt="Sira, Brack${gone.has(6) ? ' and Juno' : ', Juno and Dutch'} on the bridge, looking up at the screen"></div></section>
+    <div class="lines now" aria-live="polite">${[...(b.tags ?? []).filter((x) => !gone.has(6) || x.text !== 'Dutch'), ...lines].map(utter).join('')}</div>
     <section class="docket"><div><h1>${title}</h1><p>${b.why}</p></div><dl><div><dt>Job</dt><dd>${b.job}</dd></div><div><dt>Pays</dt><dd>${b.pays}</dd></div></dl><div class="openingTools">${tools}</div></section>
   </div></main>`
 }

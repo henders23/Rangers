@@ -329,7 +329,8 @@ function migrateTraining(r: Roster) {
     }
   }
 }
-export function validRoster(r: Roster, founders?: number[]) {
+// The first four sign on together, so only a death takes one of them off the books.
+export function validRoster(r: Roster, founders?: number[], lost: readonly number[] = []) {
   const nat = (v: number) => Number.isSafeInteger(v) && v >= 0
   return (
     r &&
@@ -340,7 +341,7 @@ export function validRoster(r: Roster, founders?: number[]) {
       (m, i) =>
         m &&
         typeof m.hired === 'boolean' &&
-        (founders ? m.hired === founders.includes(i) : i >= 4 || m.hired) &&
+        (founders ? m.hired === founders.includes(i) : i >= 4 || m.hired || lost.includes(i)) &&
         [m.xp, m.returns, m.missions, m.kills, m.rank, m.shift].every(nat) &&
         m.rank <= eligible(m) && (m.duty === '' || Object.hasOwn(duties, m.duty)) &&
         Array.isArray(m.owned) &&
@@ -351,7 +352,7 @@ export function validRoster(r: Roster, founders?: number[]) {
         m.owned.every((k) => nat(k) && !!kit[k]),
     ) &&
     Array.isArray(r.slots) &&
-    r.slots.length === (founders ? Math.min(3, founders.length) : 3) &&
+    (founders ? r.slots.length === Math.min(3, founders.length) : lost.length ? r.slots.length >= 1 && r.slots.length <= 3 : r.slots.length === 3) &&
     new Set(r.slots).size === r.slots.length &&
     r.slots.every((i) => nat(i) && r.members[i]?.hired)
   )
