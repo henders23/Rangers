@@ -33,19 +33,19 @@ test('nobody is ever in two places, and nobody’s missing', () => {
   }
 })
 
-test('whoever has something to say is in the mess, and Chat to crew goes to their conversation', () => {
+test('whoever has something to say is in the mess, and their name in the panel goes to their conversation', () => {
   for (const g of flights()) {
     const t = g.tale!
     if (t.step !== 'home') continue
     const next = () => waiting(t).filter((id) => id !== 'supper').map(Number)
     for (const i of next()) assert.equal(whereabouts(g)[i], 'mess', `${t.mission}: ${i}`)
     delete t.news
-    const listed = view(g, { open: 'chat' })
+    const listed = view(g, {})
     if (waiting(t)[0] === 'supper') {
       assert.match(listed, /t-talk:supper/)
       t.heard.push((t.mission > 1 ? t.mission + '.' : '') + 'supper-0')
     }
-    const after = view(g, { open: 'chat' })
+    const after = view(g, {})
     for (const i of next()) assert.ok(after.includes(`data-act="t-talk:${i}"`), `${t.mission}: ${i}`)
   }
 })
@@ -58,7 +58,7 @@ test('somebody in a brig can’t be sat with until they’re back', () => {
   assert.ok(!waiting(t).includes('2'))
   assert.match(view(g), /data-act="sb:captive"/)
   assert.match(shipbook(g, 'captive', String), /Teller is captive[\s\S]*data-act="breakout"[\s\S]*data-act="ransom"/)
-  assert.doesNotMatch(view(g, { open: 'chat' }), /t-talk:2"/)
+  assert.doesNotMatch(view(g, {}), /t-talk:2"/)
   t.watch!.prisoner = -1
   assert.ok(waiting(t).includes('2'))
 })
@@ -86,7 +86,7 @@ test('somebody in the sickbay can be visited once', () => {
   t.step = 'home'
   t.heard.push('supper-0', '10-0')
   delete t.news
-  assert.match(view(g, { open: 'chat' }), /data-act="sb:sick-10"/)
+  assert.match(view(g, {}), /data-act="sb:sick-10"/)
   assert.match(shipbook(g, 'sick-10', String), /Moth is in the sickbay[\s\S]*data-act="aboard:visit-10"/)
   assert.equal(word(g, 10).length, 1)
 })

@@ -57,12 +57,11 @@ test('the map flags the work, and pressing a planet has the details', () => {
   assert.doesNotMatch(map(g, 'lane'), /t-sail/, 'you have to go there to start it')
   for (const j of jobs(g)) {
     const page = map(g, jobAt[j.id])
-    assert.ok(page.includes(j.title) && page.includes('data-act="t-shut"'))
-    assert.equal(page.includes('t-open:jobs'), isHere(g.tale!, j.id))
+    assert.ok(page.includes(j.title) && page.includes('data-act="t-tab:crew"'))
+    assert.equal(page.includes('t-ready:'), isHere(g.tale!, j.id))
     assert.equal(page.includes('t-fly:' + jobAt[j.id]), !isHere(g.tale!, j.id))
     g.tale!.at = jobAt[j.id]
-    assert.ok(map(g, jobAt[j.id]).includes('t-open:jobs') && canGo(g, j.id))
-    assert.ok(aboard(g, { ...start(), open: 'jobs', job: j.id }, tools).includes('t-ready:' + j.id))
+    assert.ok(aboard(g, { ...start(), tab: 'map', item: jobAt[j.id], job: j.id }, tools).includes('t-ready:' + j.id) && canGo(g, j.id))
     g.tale!.at = 'halfway'
   }
   for (const id of drawn(g.tale!)) assert.ok(map(g, id).includes(worlds[id].about), id)

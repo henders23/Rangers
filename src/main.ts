@@ -282,9 +282,9 @@ function begin(saved?: Campaign, resume = false) {
 // The orders that work aboard, besides the ones on the pages.
 const shared = ['', 'settings', 'controls', 'light', 'contrast', 'cinema', 'warn', 'test', 'testSave', 'testClear', 'still', 'audio', 'bind', 'defaults', 'titleScreen', 'gear', 'weapon', 'train', 'way', 'retrain']
 // Somewhere there's a side job, it's already open when you get there.
+// You flew here on the map, so that's where you are when you land, with this place open.
 function arrived(): Place {
-  const work = goal(g.tale!) === g.tale!.at ? [] : workAt(g, g.tale!.at).filter((j) => j.id !== courier)
-  return { ...ashore(), open: work.length ? 'jobs' : '', job: work[0]?.id }
+  return { ...ashore(), tab: 'map', item: g.tale!.at }
 }
 // Whoever's at Marker Six says something when you land. If there's nobody there, there's nothing to hear.
 function listenIn() {
@@ -343,7 +343,7 @@ function orderAboard(id: string) {
   const base = (): Place => ({ ...ashore(), desk: t.step === 'table' ? 'desk' : '' })
   if (cmd === 't-open') place = { ...base(), open: place.open === arg ? '' : (arg as Row) }
   if (cmd === 't-job') place.job = place.job === arg ? '' : arg
-  if (cmd === 't-side') place = { ...base(), open: 'jobs', job: arg }
+  if (cmd === 't-side') place = { ...ashore(), tab: 'map', item: jobPlace(t, arg), job: arg, focusTrack: true }
   if (cmd === 't-sub') place.sub = place.sub === arg ? '' : arg
   if (cmd === 't-fold') place.fold = place.fold === arg ? '' : arg
   if (cmd === 't-intel') place.intel = !place.intel
@@ -360,7 +360,7 @@ function orderAboard(id: string) {
   if (cmd === 't-shut') {
     if (place.who !== undefined) place.who = undefined
     else place = place.launch || (place.muster && sideJob(place.muster.job) && place.muster.job !== courier)
-      ? { ...base(), open: 'jobs', job: place.launch ?? place.muster!.job } : base()
+      ? { ...ashore(), tab: 'map', item: t.at, job: place.launch ?? place.muster!.job } : base()
   }
   if (cmd === 't-track') {
     if (jobs(g).some(j => j.id === arg)) t.tracked = arg
@@ -438,12 +438,12 @@ function orderAboard(id: string) {
   }
   // Work has to be picked up where it is.
   if ((cmd === 't-sail' && goal(t) !== t.at) || (cmd === 't-go' && sideJob(arg) && !isHere(t, arg))) return true
-  if (cmd === 't-world' && Object.hasOwn(worlds, arg)) place = { ...ashore(), tab: 'map', item: arg }
+  if (cmd === 't-world' && Object.hasOwn(worlds, arg)) place = { ...ashore(), tab: 'map', item: arg, focusTrack: place.tab !== 'map' }
   if (cmd === 't-spot') place.item = place.item === arg ? '' : arg
   if (cmd === 't-fuel' && refuel(g, i)) audio.play('confirm', { gain: 0.3, rate: 0.7 })
   if (cmd === 't-hire' && hire(g, i)) audio.play('airlock', { gain: 0.4, rate: 0.8 })
   if (cmd === 't-tow' && tow(g)) place = arrived()
-  if (cmd === 't-tab') place = { ...ashore(), tab: arg === 'map' || arg === 'ship' || arg === 'hire' ? arg : '' }
+  if (cmd === 't-tab') place = arg === 'crew' ? base() : { ...ashore(), tab: arg === 'map' || arg === 'ship' || arg === 'hire' ? arg : '', item: arg === 'map' ? t.at : '' }
   if (cmd === 't-call') place.call = true
   if (cmd === 't-brief') {
     takeCall(t)
@@ -477,7 +477,7 @@ function orderAboard(id: string) {
   if (cmd === 't-heard') {
     if (!t.heard.includes(arg)) t.heard.push(arg)
     if (arg.includes('supper')) screen = reunion(g) ? 'reunion' : offWatch(g) ? 'bond' : screen
-    place = { ...ashore(), open: 'chat' }
+    place = ashore()
   }
   if (cmd === 't-pick' && place.muster) {
     selectedRanger = i
@@ -1163,8 +1163,8 @@ function redraw() {
     if (g.tale.report?.kind === 'ship') fillShips(ui, prefs.light)
     if (turned) ui.querySelector('.aboard')?.classList.add('turned')
     helm(ui, prefs.light)
-    if (place.focusTrack && ui.querySelector('.trackedJob')) {
-      findShip(ui, ui.querySelector<HTMLElement>('.trackedJob')?.dataset.act?.split(':')[1])
+    if (place.focusTrack && place.tab === 'map') {
+      findShip(ui, place.item)
       delete place.focusTrack
     }
     return

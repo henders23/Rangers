@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { jobPlace } from '../src/voyage.ts'
 import test from 'node:test'
 import { aboard } from '../src/aboard.ts'
 import { start, type Muster } from '../src/home.ts'
@@ -495,7 +496,7 @@ test('four of them only fight for you if you did their job', () => {
   for (const [mission, id, who] of [[2, 'tale-ring', 7], [3, 'tale-hush', 5], [4, 'tale-chapel', 8], [5, 'tale-loader', 11]] as const) {
     const g = later(mission), t = g.tale!
     assert.ok(!boarders(t).includes(who) && !g.roster.members[who].hired)
-    assert.match(aboard(g, { ...start(), open: 'jobs', job: id }, tools), new RegExp(who === 5 ? 'AX-4 joins the squad' : 'hire ' + profiles[who].name))
+    assert.match(aboard(g, { ...start(), tab: 'map', item: jobPlace(t, id), job: id }, tools), new RegExp(who === 5 ? 'AX-4 joins the squad' : 'hire ' + profiles[who].name))
     comeHome(g, id, false, { tactical: land(g, id) })
     assert.ok(!boarders(t).includes(who), 'nobody joins a job that went badly')
     delete t.report, delete t.news

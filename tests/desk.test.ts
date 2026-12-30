@@ -60,7 +60,7 @@ test('tracking survives saves and departure archives only outstanding one-off jo
   t.tracked = 'tale-ward'
   assert.equal(decodeCheckpoint(JSON.stringify(g))!.tale!.tracked, 'tale-ward')
   assert.ok(jobs(g).some((j) => j.id === 'tale-haul'))
-  assert.match(page(g, { tab: 'map' }), /trackedJob[^>]*|Tracked/)
+  assert.match(page(g, { tab: 'map' }), /Tracked/)
   assert.deepEqual(
     expiring(g).map((j) => j.id),
     ['tale-notice', 'tale-ward'],
@@ -139,4 +139,18 @@ test('Redline-9 and the launches show who’s left to reach, and close each one 
   Object.assign(t, { mission: 6, step: 'home' })
   escort(g, 1)
   assert.deepEqual([...shipbook(g, 'boats', tools.art).matchAll(/data-act="([^"]+)"/g)].map((m) => m[1]), ['boat:0', 'boat:2'])
+})
+test('the way to the crew, the ship and the map is always in the same place, and only one of them is lit', () => {
+  const g = home()
+  const bar = (at: Partial<Place>) => page(g, at).match(/<div class="o-tabs".*?<\/div>/)?.[0] ?? ''
+  for (const [tab, lit] of [['', 'crew'], ['ship', 'ship'], ['map', 'map'], ['hire', 'crew']] as const) {
+    const nav = bar({ tab })
+    assert.deepEqual([...nav.matchAll(/data-act="(t-tab:\w+)"/g)].map(([, act]) => act), ['t-tab:crew', 't-tab:ship', 't-tab:map'])
+    assert.deepEqual([...nav.matchAll(/class="on[^"]*" data-act="t-tab:(\w+)"/g)].map(([, on]) => on), [lit])
+    if (tab !== 'hire') assert.ok(!page(g, { tab }).includes('t-shut'), 'nothing to shut on ' + lit)
+  }
+  assert.ok(bar({ who: 1 }), 'somebody’s locker is still with the crew')
+  g.tale!.step = 'table'
+  assert.ok(bar({}) && bar({ desk: 'desk' }).includes('class="on"'))
+  assert.match(page(g, { desk: 'desk' }), /data-act="t-tab:"/)
 })
