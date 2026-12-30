@@ -651,13 +651,16 @@ totalEmissiveRadiance+=vec3(1.7,.16,.06)*outline*2.*pow(1.-clamp(dot(normalize(v
     holder,
     animate(p: Pose, phase: number) {
       eye.visible = p.fall < 0.3
-      hull.position.set(0, 0.56 + 0.04 * Math.sin(phase * 1.35), -p.kick * 0.09)
-      hull.rotation.set(-p.pitch + 0.19 * Math.abs(p.gait) - 0.24 * p.kick, 0, 0.05 * Math.sin(phase) - 0.44 * p.hit)
+      // Nothing holds it up once it's hit, so nothing sways it either.
+      const up = 1 - Math.min(1, p.fall * 1.35)
+      hull.position.set(0, 0.56 + 0.04 * up * Math.sin(phase * 1.35), -p.kick * 0.09 * up)
+      hull.rotation.set((-p.pitch + 0.19 * Math.abs(p.gait) - 0.24 * p.kick) * up, 0, (0.05 * Math.sin(phase) - 0.44 * p.hit) * up)
       return muzzle
     },
-    // Shot out of the air, it hits the deck and rolls. It doesn't go through it.
-    land(floor: number) {
-      holder.position.y += Math.max(0, floor - lowest(shell))
+    // Shot out of the air, it hits the deck and stays there. It doesn't go through it, or stop short of it.
+    land(floor: number, fall: number) {
+      const gap = floor - lowest(shell)
+      holder.position.y += gap > 0 ? gap : gap * smooth(fall / 0.7)
       holder.updateMatrixWorld(true)
     },
   }

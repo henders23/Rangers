@@ -636,7 +636,9 @@ export function figure(b: Parts, u: Unit, index: number, grounded = false, laden
     const muzzle = animate(p, phase + index * 2.3)
     const fall = Math.min(1, p.fall * 1.35)
     if (u.body === 'drone') {
-      body.rotation.z = fall * 2.6
+      // How one really comes to rest: over on its back, nose down. Level, it looks like it's still flying.
+      body.rotation.z = fall * 2.55
+      body.rotation.x = fall * 0.275
       // Roll about the hovering hull instead of swinging around the floor.
       const drift = 0.43 * Math.sin(body.rotation.z)
       body.position.set(

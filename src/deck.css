@@ -794,15 +794,6 @@ body.coyotes #ui .actionBottom.two strong {
   box-shadow: none;
   opacity: 0.85;
 }
-body.coyotes #ui .lean .tile.snug > svg {
-  width: calc(22px * var(--swell, 1));
-  height: calc(22px * var(--swell, 1));
-  fill: color-mix(in srgb, currentColor 45%, transparent);
-  stroke-width: 2.4px;
-}
-body.coyotes #ui .lean .tile.snug:is(:hover, :focus-visible) > svg {
-  visibility: hidden;
-}
 body.coyotes #ui .lean .tile.run {
   color: #ffe27a;
 }

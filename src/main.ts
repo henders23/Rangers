@@ -2136,9 +2136,7 @@ function renderTactics(t: Tactical) {
               : !aimMode && (options.includes(p) || runs.includes(p)) && watched(t, p) ? icon(Eye)
               : !aimMode && options.includes(p) && raked(t, p) ? '−' + rakeDamage(t)
               : !aimMode && (options.includes(p) || runs.includes(p))
-                ? covered(t, p)
-                  ? icon(Shield)
-                  : high ? '↑' : shelled.has(p) ? '−' + mortarPower(t) : lean ? '' : '·'
+                ? high ? '↑' : shelled.has(p) ? '−' + mortarPower(t) : lean ? '' : '·'
                 : shelled.has(p) && !t.cover.includes(p) ? '−' + mortarPower(t) : '',
         'tile ' +
           (v
@@ -2157,7 +2155,6 @@ function renderTactics(t: Tactical) {
           (special ? ' special' : '') +
           (v && v === marked ? ' marked' : '') +
           (runs.includes(p) ? ' run' : '') +
-          (!v && !aimMode && (options.includes(p) || runs.includes(p)) && covered(t, p) ? ' snug' : '') +
           (burn?.hot.has(p) || fall?.cells.includes(p) || claim.has(p) || (trick && !trick.stopped && trick.to === p) ? ' venting' : '') +
           (p === t.crane?.launch ? ' launch' : '') +
           (shelled.has(p) ? ' shelled' : '') +
