@@ -34,7 +34,7 @@ test('every squad job has a plan, and looking at it changes nothing', () => {
     assert.equal(all.filter((s) => s.state === 'now').length, 1, job)
   }
 })
-const big = ['tale-docks', 'tale-prow', 'tale-post', 'tale-hull', 'tale-carrier', 'tale-city', 'tale-hall', id, 'tale-relay', 'tale-heart', 'tale-stand', 'tale-ash', 'tale-vow']
+const big = ['tale-docks', 'tale-prow', 'tale-post', 'tale-hull', 'tale-carrier', 'tale-city', 'tale-hall', id, 'tale-relay', 'tale-heart', 'tale-stand', 'tale-ash', 'tale-vow', 'tale-brig']
 test('six go on the big missions and four go everywhere else, and a save remembers all six', () => {
   const g = forge()
   for (const job of Object.keys(decks)) assert.equal(squadSize(job), big.includes(job) ? 6 : 4, job)
@@ -175,7 +175,7 @@ test('only one deck leads to another, and it’s a real one', () => {
 })
 test('each of you past the fourth brings one more of them, and another who turns up late', () => {
   const g = forge()
-  for (const job of big.slice(9).filter((j) => !['tale-ash', 'tale-vow'].includes(j))) for (const size of [4, 5, 6]) {
+  for (const job of big.slice(9).filter((j) => !['tale-ash', 'tale-vow', 'tale-brig'].includes(j))) for (const size of [4, 5, 6]) {
     const t = land(g, job, party(g, job).slice(0, size)), them = t.units.filter((u) => u.hostile)
     assert.equal(living(t, false).length, size, job)
     assert.equal(living(t, true).filter((u) => !u.inbound).length, size, job)

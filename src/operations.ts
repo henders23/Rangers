@@ -9,6 +9,7 @@ import type { People } from './berth.ts'
 import type { Wiring } from './lights.ts'
 import type { AirPlan } from './air.ts'
 import type { OrderPlan } from './order.ts'
+import type { BrigPlan } from './brig.ts'
 import type { Dead } from './risen.ts'
 import type { Pair } from './silence.ts'
 
@@ -75,6 +76,8 @@ type Plan = {
   air?: AirPlan
   // Whoever gave the order, and one of yours who can walk in and ask him about it (src/order.ts).
   order?: OrderPlan
+  // Whoever's locked up, and what's watching (src/brig.ts).
+  brig?: BrigPlan
   // Lights that won't, either.
   wiring?: Wiring
   // Whoever's lying about when you get there (src/risen.ts).
@@ -683,37 +686,45 @@ export const setPieces = {
     ],
   },
   brig: {
-    ranks: { a: 'Bulwark', f: 'Bulwark' }, coat: 0x55606a,
-    mode: 'hostage', title: 'Lost Property', name: 'Brig tender', site: 'station', force: 'human',
-    reward: 0, briefing: '', report: '',
-    goal: 'Find Sergeant Cobb', press: 'Open the door', fetch: 'Sergeant Cobb', crew: { Marauder: 'Warder', Captain: 'Head warder', Gunner: 'Warder’s mate', Bulwark: 'Warder with a shield' }, tier: 1.8,
-    levels: [
-      '^^^^^^^^^^^^^^^^',
-      '^^^^^^^^^^^^^^^^',
-      '^^^^^^^^^^^^^^^^',
-      '^^^^^^^^^^^^^^^^',
-      '...--^^^^^^--...',
-      '................',
-      '................',
-      '................',
-      '................',
-      '................',
-      '................',
-      '................',
+    ranks: { d: 'Bulwark', g: 'Bulwark' }, coat: 0x55606a,
+    mode: 'hunt', title: 'Lost Property', name: 'Prison tender 12', site: 'station', force: 'human',
+    reward: 0, squad: 6, alone: true, lofts: [[27, 6, 31, 14]], flights: [[25, 10], [28, 4, 'down'], [28, 15, 'down']], briefing: '', report: '',
+    goal: 'Get to the cell desk', home: 'the airlock', crew: { Marauder: 'Warder', Captain: 'Head warder', Gunner: 'Warder’s mate', Bulwark: 'Warder with a shield' }, tier: 1.8,
+    // Four cells on each side of the hall. Two of them are empty, and the doors on those aren't locked.
+    brig: {
+      desk: [30, 10], cobb: [30, 20], door: [31, 19],
+      cells: [{ at: [8, 5], door: [8, 6] }, { at: [12, 5], door: [12, 6] }, { at: [20, 5], door: [20, 6] }, { at: [8, 15], door: [8, 14] }, { at: [12, 15], door: [12, 14] }, { at: [16, 15], door: [16, 14] }],
+      cams: [{ at: [7, 10], ways: [0, 3, 0, 1] }, { at: [24, 1], ways: [2, 1] }, { at: [24, 19], ways: [2, 1] }, { at: [24, 12], ways: [2, 3] }],
+    },
+    beats: { a: [[8, 10], [20, 10]], b: [[29, 13], [28, 7]], c: [[8, 1], [22, 1]], d: [[22, 8], [22, 13]], g: [[31, 12], [29, 7]] },
+    later: [
+      { name: 'Warder', at: [20, 18], slot: 0, here: true, beat: [[9, 19], [22, 19]] },
+      { name: 'Warder', at: [26, 17], slot: 0, here: true, beat: [[30, 17], [27, 20]] },
+      { name: 'Warder', at: [2, 0], slot: 0 }, { name: 'Warder’s mate', at: [3, 21], slot: 2 }, { name: 'Warder', at: [30, 1], slot: 0 }, { name: 'Warder', at: [31, 17], slot: 0, late: 1 },
     ],
     rows: [
-      '..C#...#C..#C..e',
-      '...#.*.#...#....',
-      '#D###D###D###D##',
-      '..b....C....d...',
-      '......C..C......',
-      '..C....a....C...',
-      '......C...X...C.',
-      '.C..C.......C..f',
-      '...CC..C..c.....',
-      '..........CC....',
-      '.1.C.2..3..C.4..',
-      '......E.........',
+      '.C...C#...C.......C......#..C...',
+      'C...C.D...c..C.......C...D.....C',
+      '..C...#C........C......C.#C.....',
+      '.....C####################.C....',
+      '#D#####..C#C..#..C#C..###..C....',
+      '..C..C#...#...#...#...#.C###.###',
+      '....C.##D###D###D###D###..#..C..',
+      '.13...#......C....C......C#.....',
+      '.5.C..D...C.......b....C..#C.g..',
+      '.24...#.......CC.......C..#L....',
+      'E..C..D..C...a....C.............',
+      '.6.C..#......CC......Cd...#..C..',
+      '.....C#...C.......C....C..#C....',
+      'C.....#.......C......C....#....C',
+      '###D####D###D###D###D###..#..C..',
+      '..C..C#C..#...#...#..C#.C###.###',
+      'C.....#...#...#...#...###.....C.',
+      '....C.####################.C....',
+      '.C....D....C.......C.....D......',
+      'C...C.#C.......C.....C...#..###D',
+      '....C.#.....C.......C...C#C.#...',
+      '..C...#..C......C........#..#...',
     ],
   },
   forty: {

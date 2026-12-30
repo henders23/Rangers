@@ -1,5 +1,5 @@
 import { atHall, callable, muffled, witness } from '../src/drum.ts'
-import { sees, watched } from '../src/sneak.ts'
+import { seenBy, sees, watched } from '../src/sneak.ts'
 import { aidable, wounded } from '../src/bleeding.ts'
 import { mustTake } from '../src/aims.ts'
 import { goesOn, liftHere, onward } from '../src/onward.ts'
@@ -8,6 +8,7 @@ import { timetable } from '../src/wagons.ts'
 import { loud, steady } from '../src/shout.ts'
 import { wander } from '../src/silence.ts'
 import { airless, shared, wayTo } from '../src/air.ts'
+import { asking, holstered, locked, minder, openAll, openOne } from '../src/brig.ts'
 import { Hask, answering, canSend, holder, orrun, takeIt, turnDown } from '../src/order.ts'
 import { canUsher, crowds, stopped, wayOut } from '../src/berth.ts'
 import { handovers } from '../src/finale.ts'
@@ -32,8 +33,61 @@ export function walk(t: Tactical, goal: number) {
   const far = new Map((clerkCells(t).includes(goal) ? clerkCells(t) : [goal]).map((p) => [p, 0]))
   for (const [p, d] of far)
     for (const q of [p - 1, p + 1, p - fieldWidth, p + fieldWidth])
-      if (q >= 0 && q < fieldCells.length && !far.has(q) && distance(p, q, t.field) === 1 && (!cover.has(q) || doorClosed(t, q) && q !== t.order?.bolted) && passable(t.field, p, q)) far.set(q, d + 1)
+      if (q >= 0 && q < fieldCells.length && !far.has(q) && distance(p, q, t.field) === 1 && (!cover.has(q) || doorClosed(t, q) && q !== t.order?.bolted && !locked(t, q)) && passable(t.field, p, q)) far.set(q, d + 1)
   return far
+}
+// The way to somewhere that nobody's looking at, a turn at a time, or nothing if there isn't one.
+type Go = { cmd: 'move' | 'open'; v: number }
+const plans = new WeakMap<Tactical, { key: string; turns: Go[][]; from: number }>()
+export function tiptoe(t: Tactical, goal: (p: number) => boolean, rounds = 26, hide = false): Go[][] | undefined {
+  const me = t.selected, later: Tactical[] = [structuredClone(t)]
+  for (const u of later[0].units) if (!u.hostile) u.ap = 0
+  while (later.length < rounds) {
+    const next = structuredClone(later.at(-1)!)
+    // Nobody's home, so there's nobody to see.
+    next.units[me].pos = t.exit
+    endTurn(next, () => 0.5)
+    if (!next.sneak) break
+    later.push(next)
+  }
+  for (const s of later) s.field!.sight = new Set(fieldCells)
+  let layer = new Map<number, Go[][]>([[t.units[me].pos, []]])
+  for (let r = 0; r + 1 < later.length; r++) {
+    const now = later[r], then = later[r + 1], next = new Map<number, Go[][]>(), looked = new Map<number, boolean>()
+    const seen = (p: number) => looked.get(p) ?? (looked.set(p, !!seenBy(now, p)), looked.get(p)!)
+    now.selected = me
+    const from = (at: number): [number, Go][] => {
+      const u = now.units[me]
+      u.pos = at
+      u.ap = 2
+      return [
+        ...[...paths(now, u)].filter(([p, way]) => p !== at && !now.field!.steps.includes(p) && way.every((q) => !seen(q))).map(([p]): [number, Go] => [p, { cmd: 'move', v: p }]),
+        ...now.field!.doors.filter((d) => canOpen(now, d)).map((d): [number, Go] => [d, { cmd: 'open', v: d }]),
+      ]
+    }
+    for (const [at, before] of layer) {
+      const ends: [number, Go[]][] = [[at, []]]
+      for (const [p, go] of from(at)) {
+        ends.push([go.cmd === 'open' ? at : p, [go]])
+        // Through it, with what's left.
+        if (go.cmd !== 'open') continue
+        const { cover, walls } = now
+        now.cover = cover.filter((x) => x !== p)
+        now.walls = walls.filter((x) => x !== p)
+        for (const [q, on] of from(at)) if (on.cmd === 'move') ends.push([q, [go, on]])
+        Object.assign(now, { cover, walls })
+      }
+      if (before.length < 12) for (const [p, go] of from(at)) if (go.cmd === 'move' && !next.has(p)) for (const [q, on] of from(p)) if (on.cmd === 'move') ends.push([q, [go, on]])
+      for (const [p, goes] of ends) {
+        if (goal(p)) return [...before, goes]
+        if (!next.has(p) && !then.units.some((e) => e.hostile && e.hp && !e.inbound && e.pos === p) && !seenBy(then, p)) next.set(p, [...before, goes])
+      }
+    }
+    if (!next.size) return
+    layer = next
+  }
+  // Nowhere to go, but there's somewhere to wait.
+  return hide ? [...layer.values()][0] : undefined
 }
 // Where a job that isn't a parcel or a switch wants somebody to be.
 function taskWay(t: Tactical) {
@@ -83,6 +137,41 @@ export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork 
         else if (to !== undefined && (far.get(to) ?? 99) < (far.get(u.pos) ?? 99)) act(t, 'move', to, random)
         else u.ap = 0
         continue
+      }
+      // Everybody else waits by the airlock while one of them has a look round. They know the warders' rounds.
+      if (t.brig) {
+        if (asking(t)) {
+          (stay ? openOne : openAll)(t)
+          continue
+        }
+        const waiting = t.brig.state === 'all' && crowds(t).some((g) => g.state === 'walking') && t.round < 32
+        if (canSecure(t) && !(minder(t)?.hp && waiting)) {
+          act(t, 'secure', 0, random)
+          continue
+        }
+        if (holstered(t)) {
+          if (u !== living(t, false)[0]) {
+            u.ap = 0
+            continue
+          }
+          // There's nothing random about a warder. Work it out once, and again if anything's changed.
+          // Doors they've opened, or you have, let everybody see further. That's only worth thinking about at the start of a turn.
+          const key = [t.brig.state, t.objective, minder(t)?.id, t.walls.length].join(), plan = plans.get(t)
+          if (!plan || (plan.key !== key && u.ap === 2)) plans.set(t, { key, turns: tiptoe(t, minder(t) ? (p) => p === t.exit : (p) => distance(p, t.objective, t.field) <= 1 && p !== t.objective, 26, true) ?? [], from: t.round })
+          const now = plans.get(t)!, turn = now.turns[t.round - now.from] ?? [], next = turn[2 - u.ap]
+          const was = u.ap
+          if (next) act(t, next.cmd, next.v, random)
+          if (u.ap === was) u.ap = 0
+          continue
+        }
+        if (minder(t) === u) {
+          const far = walk(t, t.exit), here = far.get(u.pos) ?? 99, to = moves(t, u).filter((p) => (far.get(p) ?? 99) < here).sort((a, b) => far.get(a)! - far.get(b)!)[0]
+          const door = t.field!.doors.find((p) => canOpen(t, p) && (far.get(p) ?? 99) < here)
+          if (door !== undefined || to !== undefined) {
+            act(t, door !== undefined ? 'open' : 'move', door ?? to, random)
+            continue
+          }
+        }
       }
       // Hask strolls in and has a word. The rest wait by the wall, and he answers when they're all where they're going.
       if (t.order && t.sneak) {
@@ -317,11 +406,13 @@ export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork 
       else if (target && target[0] >= (adrift(t) ? 30 : 40)) act(t, 'shoot', t.units.indexOf(target[1]), random)
       else if (u.role === 'Medic' && t.meds && t.medkit && t.units.some((x) => !x.hostile && x.hp && x.hp <= x.max - 5)) act(t, 'heal', 0, random)
       else {
-        const goal = onLever ? s.lever : t.task ? taskWay(t) : t.raid === 'hunt' ? t.units.find((x) => (chasing(t) ? x.role === 'Adjuster' : x.leader))!.pos : t.extraction && t.carrier >= 0 ? t.exit : t.objective
+        const goal = onLever ? s.lever : t.brig ? (minder(t)?.hp ? t.exit : minder(t)?.pos ?? t.objective) : t.task ? taskWay(t) : t.raid === 'hunt' ? t.units.find((x) => (chasing(t) ? x.role === 'Adjuster' : x.leader))!.pos : t.extraction && t.carrier >= 0 ? t.exit : t.objective
         const far = walk(t, goal), here = far.get(u.pos) ?? 99
         // Leave the carrier a clear run at the airlock.
         const door = t.field!.doors.find((p) => doorClosed(t, p) && canOpen(t, p) && (far.get(p) ?? 99) < here)
-        const to = moves(t, u).filter((p) => (far.get(p) ?? 99) < here && (goal !== t.exit || t.slip || t.carrier === u.id || t.carrier < 0 || far.get(p)! > 1))
+        const to = moves(t, u).filter((p) => (far.get(p) ?? 99) < here && (goal !== t.exit || t.slip || t.carrier === u.id || t.carrier < 0 || far.get(p)! > (t.brig ? 5 : 1)) &&
+          // Nobody stops in a doorway with a sergeant behind them.
+          !(t.brig && minder(t)?.hp && minder(t) !== u && t.field!.doors.some((d) => distance(d, p, t.field) <= 1)))
           .sort((a, b) => far.get(a)! - Number(covered(t, a)) * 1.5 + (u.ap === 1 ? bad(a) : 0) - (far.get(b)! - Number(covered(t, b)) * 1.5 + (u.ap === 1 ? bad(b) : 0)))[0]
         const holding = t.extraction && t.carrier >= 0 && u.id !== t.carrier
         const carrier = t.units.find((x) => x.id === t.carrier && !x.hostile)

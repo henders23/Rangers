@@ -12,6 +12,7 @@ import { atHall } from './drum.ts'
 import { atMoon } from './moon.ts'
 import { atAsh } from './air.ts'
 import { atVow } from './order.ts'
+import { atBrig, steps, wayOf } from './brig.ts'
 import { atHeart } from './silence.ts'
 import { riding } from './wagons.ts'
 import { floored } from './shout.ts'
@@ -336,9 +337,11 @@ export class Interior {
       if (!p.alive || p.fall) return void this.facing.delete(i)
       let want = p.angle
       if (!p.busy) {
-        const near = living(t, !u.hostile).filter((v) => !v.yielded && (u.hostile || spotted(t, v.pos)))
+        // Aboard the prison ship it matters which way they're looking.
+        const [ax, az] = u.hostile && t.brig && t.sneak && !t.sneak.sprung ? steps[wayOf(t, u)] : [0, 0]
+        const near = ax || az ? undefined : living(t, !u.hostile).filter((v) => !v.yielded && (u.hostile || spotted(t, v.pos)))
           .sort((a, b) => distance(u.pos, a.pos, t.field) - distance(u.pos, b.pos, t.field))[0]
-        want = near ? Math.atan2(tileX(near.pos, t.field) - p.x, tileZ(near.pos, t.field) - p.z) : was?.at ?? p.angle
+        want = ax || az ? Math.atan2(ax, az) : near ? Math.atan2(tileX(near.pos, t.field) - p.x, tileZ(near.pos, t.field) - p.z) : was?.at ?? p.angle
       }
       if (!was || gap === Infinity) return void (p.angle = want, this.facing.set(i, { at: want, speed: 0, crouch: { at: p.crouch, speed: 0 }, stride: p.stride, tread: 0 }))
       const off = Math.atan2(Math.sin(want - was.at), Math.cos(want - was.at)), acting = p.busy && !p.walking
@@ -453,8 +456,8 @@ export class Interior {
       this.hulk.tell(t, performance.now())
     }
     this.owner = aboard && style !== 'vanguard' ? style : undefined
-    if (t.field && !holed(t) && !atVow(t)) this.surround.set(placeOf(t, style, aboard), countryOf(t), light, styleOf(t, dressing(t), this.owner))
-    this.sheet.set(!seamless(t) || !kitReady(light) ? undefined : inYard(t) || atMoon(t) || atVow(t) ? 'dirt' : atRidge(t) ? 'snow' : 'deck', inYard(t) ? 0xc79c70 : atRidge(t) ? 0x9fb0c2 : atWreck(t) ? 0x77736d : atMarket(t) ? 0x9c8f84 : atProw(t) ? 0x7d7772 : atHold(t) ? 0x858a86 : atSlip(t) ? 0x8a7d72 : atCity(t) ? 0x8e8c86 : atHall(t) ? 0x8c7a6c : atMoon(t) ? 0xd4d8e0 : atAsh(t) ? 0x66636a : atVow(t) ? 0xa892a2 : atHeart(t) ? 0x6a5f80 : 0x9a958c, light, holed(t) ? standing(t) : undefined, atHold(t) ? sill() : undefined, atVow(t))
+    if (t.field && !holed(t) && !atVow(t) && !atBrig(t)) this.surround.set(placeOf(t, style, aboard), countryOf(t), light, styleOf(t, dressing(t), this.owner))
+    this.sheet.set(!seamless(t) || !kitReady(light) ? undefined : inYard(t) || atMoon(t) || atVow(t) ? 'dirt' : atRidge(t) ? 'snow' : 'deck', inYard(t) ? 0xc79c70 : atRidge(t) ? 0x9fb0c2 : atWreck(t) ? 0x77736d : atMarket(t) ? 0x9c8f84 : atProw(t) ? 0x7d7772 : atHold(t) ? 0x858a86 : atSlip(t) ? 0x8a7d72 : atCity(t) ? 0x8e8c86 : atHall(t) ? 0x8c7a6c : atMoon(t) ? 0xd4d8e0 : atAsh(t) ? 0x66636a : atVow(t) ? 0xa892a2 : atBrig(t) ? 0x8f9c98 : atHeart(t) ? 0x6a5f80 : 0x9a958c, light, holed(t) || atBrig(t) ? standing(t) : undefined, atHold(t) ? sill() : undefined, atVow(t))
     this.lamps.set(t, light, this.hulk.solid)
     // The full finish is darker than the plain one, so they need a bit more to stand out of it.
     fill.value = light ? 0.34 : 0.56

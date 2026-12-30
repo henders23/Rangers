@@ -432,11 +432,11 @@ const folk = [
   [0xb79a5c, 0x2d3640, 0xe0b894, 0x5a3520],
   [0x6a4a5e, 0x51493c, 0x9a6a4c, 0x1a1a1c],
 ]
-function four(add: Add, base: ReturnType<typeof joint>, p: number, down = false, many = 4, from = 0, facing = 0) {
+function four(add: Add, base: ReturnType<typeof joint>, p: number, down = false, many = 4, from = 0, facing = 0, suit = 0) {
   // Close together, no two the same height, and nobody standing like a soldier.
   ;[[-0.2, -0.14], [0.17, -0.2], [-0.12, 0.19], [0.21, 0.14]].slice(0, many).forEach(([x, z], i) => {
     const n = noise(from * 13 + p * (from ? 0 : 1) + i * 7), h = 0.98 + 0.2 * n, who = joint(base, x * 1.2, 0, z * 1.2)
-    const [coat, legs, skin, hair] = folk[(i + from) % 4], cape = (i + from) % 3 === 0
+    const [dye, cloth, skin, hair] = folk[(i + from) % 4], cape = !suit && (i + from) % 3 === 0, coat = suit || dye, legs = suit || cloth
     who.rotation.y = facing + noise(p * 3 + i) * (down ? 6 : from ? 1 : 2) - (from ? 0.5 : 1)
     if (down) who.rotation.x = -Math.PI / 2, who.position.y = 0.12
     for (const leg of [-1, 1]) {
@@ -453,7 +453,7 @@ function four(add: Add, base: ReturnType<typeof joint>, p: number, down = false,
     add(top, 'armor', 0, h * 0.17, 0, 0.225, h * 0.23, 0.145, coat)
     add(top, 'armor', 0, h * 0.255, 0, 0.285, h * 0.075, 0.13, cape ? 0xb8b0a0 : coat)
     if (cape) add(top, 'armor', 0, h * 0.13, -0.07, 0.29, h * 0.3, 0.05, 0xa89f8e)
-    else add(top, 'armor', 0.03, h * 0.17, -0.12, 0.19, h * 0.2, 0.11, 0x5c4630)
+    else if (!suit) add(top, 'armor', 0.03, h * 0.17, -0.12, 0.19, h * 0.2, 0.11, 0x5c4630)
     for (const side of [-1, 1]) {
       const arm = joint(top, side * 0.155, h * 0.265, 0)
       arm.rotation.set(-0.35 * side - 0.3, 0, side * 0.09)
@@ -484,7 +484,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
   const falling = failing(t)?.cells ?? []
   // Where the six are headed, whose air they'd be on, and what's about to go.
   const outward = t.air && t.task?.got ? wayTo(t) : -1, sharing = outward >= 0 && !filming, thinning = sharing && t.round >= t.air!.by ? new Set(nextGone(t)?.cells) : undefined
-  const people = new Map(crowds(t).map((g) => [g.pos, g])), shoppers = new Map(t.market?.groups.filter((g) => g.state !== 'away').map((g) => [g.pos, g])), trail = new Set(crowds(t).flatMap((g) => nextStep(t, g))), store = !t.task?.clock && !t.air && t.crossing?.groups.some((g) => g.state === 'hiding') ? t.crossing.door : -1
+  const people = new Map(crowds(t).map((g) => [g.pos, g])), shoppers = new Map(t.market?.groups.filter((g) => g.state !== 'away').map((g) => [g.pos, g])), trail = new Set(crowds(t).flatMap((g) => nextStep(t, g))), store = !t.task?.clock && !t.air && !t.brig && t.crossing?.groups.some((g) => g.state === 'hiding') ? t.crossing.door : -1
   const black = t.lights?.dark, flicker = new Set(nextOut(t)?.cells), fuse = fuseBox(t), rising = new Set(filming ? [] : [...stirring(t), ...[comingRound(t)].filter((u) => u && spotted(t, u.pos))].map((u) => u!.pos))
   // They're drawn with the hold, or the moon.
   const boxes = t.wagons ? new Set(rolling(t)) : t.doorways ? shutCells(t) : contained(t)
@@ -817,7 +817,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
       // They look where they're walking. Whoever hasn't got through the door yet is queueing behind it.
       crowds(t).filter((g) => g.pos === p).forEach((g, k) => {
         const to = nextStep(t, g)[0] ?? p, step = to - p, fresh = !!(t.task?.clock || t.air) && p === t.crossing!.door
-        four(add, k ? joint(base, 0.12 * (k % 2 ? 1 : -1), 0, 0.85 * k) : base, p, false, t.crossing!.each ?? 4, t.crossing!.groups.indexOf(g) + 1, fresh ? t.air ? -Math.PI / 2 : Math.PI : Math.atan2(Math.abs(step) === 1 ? step : 0, Math.abs(step) > 1 ? step : 0))
+        four(add, k ? joint(base, 0.12 * (k % 2 ? 1 : -1), 0, 0.85 * k) : base, p, false, t.crossing!.each ?? 4, t.crossing!.groups.indexOf(g) + 1, fresh ? t.air ? -Math.PI / 2 : Math.PI : Math.atan2(Math.abs(step) === 1 ? step : 0, Math.abs(step) > 1 ? step : 0), t.brig ? 0xd86a24 : 0)
       })
       if (p === store && !people.has(p)) four(add, base, p)
     } else if (shoppers.has(p)) {

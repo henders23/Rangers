@@ -14,6 +14,7 @@ import { seconds } from './tasks.ts'
 import { onRails, riders } from './wagons.ts'
 import { atRelay, floored, loud, wobbly } from './shout.ts'
 import { isOld, passes } from './order.ts'
+import { camNext, cuffable, holstered, isGate, minder } from './brig.ts'
 import { airless, choking } from './air.ts'
 import { adrift as adriftDoor, unanswered, wander } from './silence.ts'
 import { inTheWay } from './freight.ts'
@@ -132,6 +133,16 @@ export function deckNotice(t: Tactical, id: string, said: Set<string>, sighted: 
     [!!t.task?.clock && !t.task.got && t.task.left < t.task.rounds!, by('bolt', Hask, 'That was loud. They will come from both sides now.', 'That was loud. Watch both doors, and behind us.')],
     [!!t.task?.clock && !!t.task.got && seconds(t) <= 30, ['thirty', Brack, 'Thirty seconds. Everybody, move.']],
     [!!t.task?.clock && !!t.task.got, by('nine', Teller, 'Nine. Stay between them and the Krell.', 'Nine of them. Stay between them and the Krell.')],
+    [t.brig?.state === 'ask', by('board', Dutch, 'One switch each. And a big one, love.', 'One switch each. And a big one.')],
+    [t.brig?.state === 'all' && !!t.crossing?.groups.some((g) => g.shy), by('saton', Moth, 'They’re sitting on him! All of them!', 'They’re sitting on a warder. Let them.')],
+    [t.brig?.state === 'all' && !minder(t), by('everybody', Grist, 'Seven doors. That is a lot of people.', 'That’s every door. Get them to the airlock.')],
+    [t.brig?.state === 'one' && !!t.sneak && !minder(t), by('theyheard', Teller, 'The others heard that. Nobody’s shouting. They could.', 'The others heard that. Nobody’s shouting.')],
+    [!!t.brig?.count && t.brig.count - t.round <= 2, ['counting', Brack, 'They’ll count the cells soon. Keep moving.']],
+    [t.brig?.state === 'quiet' && !t.sneak, ['coats', Brack, 'So much for the coats. Get to that desk.']],
+    [holstered(t) && mine.some((u) => cuffable(t, u)), by('behind', Hask, 'He has not turned round. Use his own cuffs.', 'They haven’t turned round. Use their own cuffs.')],
+    [holstered(t) && mine.some((u) => u.hp && camNext(t, u.pos)), by('swings', Dutch, 'That camera’s coming round. Don’t be there.', 'That camera’s coming round. Don’t be there.')],
+    [holstered(t) && mine.some((u) => u.hp && u.id === Moth && Math.floor(u.pos / fieldWidth) < 4 && u.pos % fieldWidth > 6), by('teddy', Moth, 'This box says teddy. Captain, it’s got a teddy.', '')],
+    [holstered(t) && t.round > 1 && mine.some((u) => u.hp && t.field!.doors.some((p) => isGate(t, p) && distance(u.pos, p, t.field) <= 2)), by('bars', Teller, 'They’re all looking at us. Nobody’s said a word.', 'They’ve seen us. Nobody’s said a word.')],
     [!!t.order && t.order.state === 'offer', by('order', Hask, 'My name will be on the back of that.', 'That’s it. That’s his name on it.')],
     [t.order?.state === 'deal', by('backpage', Hask, 'It is the back page they want. Keep moving.', 'They want their names back. Keep moving.')],
     [t.order?.state === 'run' && t.order.paper === 'fire', by('burning', Moth, 'He’s burning it! Somebody grab it!', 'It’s on the fire! Somebody grab it!')],

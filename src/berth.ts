@@ -50,7 +50,7 @@ export function wayOut(t: Tactical, from: number, live = t.field!.live, to = way
     for (const q of [p - 1, p + 1, p - fieldWidth, p + fieldWidth])
       if (q >= 0 && q < fieldCells.length && !back.has(q) && distance(p, q, t.field) === 1 && passable(t.field, p, q) &&
         // Six people who’ve been behind one door this long don't wait for you to open the next.
-        (!t.cover.includes(q) || (!!t.air && doorClosed(t, q))) && (!!t.air || !doorClosed(t, q)) && !live.includes(q)) back.set(q, p)
+        (!t.cover.includes(q) || ((!!t.air || !!t.brig) && doorClosed(t, q))) && (!!t.air || !!t.brig || !doorClosed(t, q)) && !live.includes(q)) back.set(q, p)
   }
   if (!back.has(to)) return
   const way: number[] = []
@@ -83,7 +83,7 @@ export function nextStep(t: Tactical, g: Group, others = crowds(t)) {
 
 export const canUsher = (t: Tactical) => {
   const u = active(t)
-  return !t.task && !!t.crossing?.groups.some((g) => g.state === 'hiding') && !!u?.hp && !u.hostile && !!u.ap && !result(t)
+  return !t.task && !t.brig && !!t.crossing?.groups.some((g) => g.state === 'hiding') && !!u?.hp && !u.hostile && !!u.ap && !result(t)
 }
 export function usher(t: Tactical) {
   if (!canUsher(t)) return false
@@ -102,7 +102,7 @@ export function walkOn(t: Tactical) {
     const way = nextStep(t, g)
     g.shy = false
     if (!way.length) continue
-    if (t.air) for (const p of way) if (doorClosed(t, p)) {
+    if (t.air || t.brig) for (const p of way) if (doorClosed(t, p)) {
       t.cover = t.cover.filter((x) => x !== p)
       t.walls = t.walls.filter((x) => x !== p)
     }
@@ -121,7 +121,7 @@ export function stopThem(t: Tactical) {
       // On a job that's only about them, nobody's marched anywhere. They wait.
       if (t.task) continue
       g.state = 'taken'
-      said.push('Four of them have been marched off')
+      said.push(many(t) + ' of them have been marched off')
     } else {
       g.state = 'held'
       said.push(many(t) + ' of them have been stopped')
@@ -157,7 +157,7 @@ export function peopleText(t: Tactical) {
     (less > 2 ? '<br>Break the generator and it’s ' + less + ' tiles shorter' : '') +
     (held ? t.task ? '<br>' + many(t) + ' stopped · pin or drop whoever’s near them' : '<br>Four stopped · pin or drop the marine by turn end, or they’re taken' : '') +
     (shut ? '<br>They need a door opening' : waiting ? '<br>Waiting for a marine to be pinned, or somebody to move' : '') +
-    (!t.task && crowds(t).length && c.sent < patrols ? '<br>' + (t.round >= c.patrol ? 'Patrols coming while anybody’s walking' : 'Patrols from round ' + (c.patrol + 1) + ' if anybody’s still walking') : '')
+    (!t.task && !t.brig && crowds(t).length && c.sent < patrols ? '<br>' + (t.round >= c.patrol ? 'Patrols coming while anybody’s walking' : 'Patrols from round ' + (c.patrol + 1) + ' if anybody’s still walking') : '')
 }
 export const stopped = (t: Tactical) => crowds(t).some((g) => g.state === 'held')
 export const usherTip = (t: Tactical) => 'Four of them set off for the ship, ' + (t.crossing?.stride ?? stride) + ' tiles a turn. They won’t go within ' + reachOf + ' tiles of a marine you can see, unless you’ve pinned them. You leave two rounds after the second clamp, whoever’s aboard.'

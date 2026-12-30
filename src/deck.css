@@ -1232,6 +1232,9 @@ body.coyotes #ui .actionScreen.vista.ready {
 body.coyotes #ui .lean .tile.watched:not(.actor) {
   color: #ff6a45;
 }
+body.coyotes #ui .lean .tile.watched.soon:not(.actor) {
+  color: #ffb03a;
+}
 
 /* Locked up. He can still be a nuisance. */
 body.coyotes #ui .lean .mate.caged { border-style: dashed; }
