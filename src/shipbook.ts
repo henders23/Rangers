@@ -22,14 +22,21 @@ import { chasing, coda, dossier, kitText, kitThreat, parley, pitch, price, pursu
 import { asking, pairCodas } from './pairs.ts'
 import { afterwards, argument, epitaph, plea, reunion } from './quarrel.ts'
 import { call, calling, canRefuse, letter, price as cost } from './distress.ts'
-import { active, beat, distance, drumming, chance, furnace, helper, deckOrder, pairOrder, promiseOrders, living, spotted, type Tactical } from './tactics.ts'
+import { drumText } from './drum.ts'
+import { active, distance, chance, furnace, helper, deckOrder, pairOrder, promiseOrders, living, spotted, type Tactical } from './tactics.ts'
 import { pairText, pairThreat } from './spotting.ts'
 import { carried, codas, handovers, kept, lastWord, standText } from './finale.ts'
 import { word } from './below.ts'
 import { canClear, clearTip, marketText, onFoot } from './market.ts'
+import { aboard, canLeave } from './tasks.ts'
+import { orderText } from './order.ts'
+import { brigText } from './brig.ts'
+import { airText, canTurn, choking, turnTip } from './air.ts'
 import { canUsher, peopleText, stopped, usherTip } from './berth.ts'
 import { freightText, inTheWay } from './freight.ts'
-import { brakeTip, canBrake, caught, wagonsText } from './wagons.ts'
+import { brakeTip, canBrake, onRails, wagonsText } from './wagons.ts'
+import { loud, shoutText, wobbly } from './shout.ts'
+import { callText as voiceText, doorText, wander } from './silence.ts'
 import { canMend, lightsText, mendTip, nextOut } from './lights.ts'
 import { liftText } from './onward.ts'
 import { shoreTip, canShore, failing, ruptureText } from './rupture.ts'
@@ -137,8 +144,13 @@ export function fieldOrders(t: Tactical) {
     (t.slip ? `<div class="waveReadout">${liftText(t)}</div>` : '') +
     (t.rupture ? (failing(t) ? alert(ruptureText(t)!) : `<div class="waveReadout">${ruptureText(t)}</div>`) : '') +
     (t.market ? (t.market.fire && onFoot(t).length ? alert(marketText(t)!) : `<div class="waveReadout">${marketText(t)}</div>`) : '') +
-    (t.crossing ? (stopped(t) ? alert(peopleText(t)!) : `<div class="waveReadout">${peopleText(t)}</div>`) : '') +
-    (t.wagons ? (caught(t).length ? alert(wagonsText(t)!) : `<div class="waveReadout">${wagonsText(t)}</div>`) : '') +
+    (brigText(t) ? `<div class="waveReadout">${brigText(t)}</div>` : '') +
+    (t.crossing && !(t.brig && t.brig.state !== 'all') && !((t.task?.clock || t.air) && !t.task?.got) ? (stopped(t) ? alert(peopleText(t)!) : `<div class="waveReadout">${peopleText(t)}</div>`) : '') +
+    (t.air ? (choking(t).length ? alert(airText(t)!) : `<div class="waveReadout">${airText(t)}</div>`) : '') +
+    (orderText(t) ? (t.order!.state === 'run' ? alert(orderText(t)!) : `<div class="waveReadout">${orderText(t)}</div>`) : '') +
+    (t.wagons ? (onRails(t).length ? alert(wagonsText(t)!) : `<div class="waveReadout">${wagonsText(t)}</div>`) : '') +
+    (t.shout ? (loud(t) && wobbly(t).length ? alert(shoutText(t)!) : `<div class="waveReadout">${shoutText(t)}</div>`) : '') +
+    (t.calls ? (wander(t) ? alert(voiceText(t)!) : `<div class="waveReadout">${voiceText(t)}</div>`) + `<div class="waveReadout">${doorText(t)}</div>` : '') +
     (t.freight ? (inTheWay(t).length ? alert(freightText(t)!) : `<div class="waveReadout">${freightText(t)}</div>`) : '') +
     (t.lights ? (nextOut(t) ? alert(lightsText(t)!) : `<div class="waveReadout">${lightsText(t)}</div>`) : '') +
     (chasing(t) && runText(t) ? (runLeft(t) < 3 && !t.units.some((u) => u.role === 'Adjuster' && u.suppressed) ? alert(runText(t)!) : `<div class="waveReadout">${runText(t)}</div>`) : '') +
@@ -151,11 +163,11 @@ export function fieldOrders(t: Tactical) {
     (trick ? (trick.stopped ? '<div class="waveReadout">' + trick.text + '</div>' : alert(trick.text)) : '') +
     (t.pair ? (pairThreat(t)!.stopped ? `<div class="waveReadout">${pairText(t)}</div>` : alert(pairText(t)!)) : '') +
     (d.veteran && living(t,true).some(u => u.leader && spotted(t,u.pos)) ? alert('Old Iron · veteran Cantor' + (d.mode === 'Captain' ? ' · drop him to slow the hooks' : ' · +3 HP')) : '') +
-    (drumming(t) ? alert(beat(t) === t.round ? 'Drum · brace or lose 2 HP' : beat(t) === t.round + 1 ? 'Drum next round' : 'Speakers out · Drum back round ' + beat(t)) : '') +
+    (drumText(t) ? alert(drumText(t)!) : '') +
     (a?.hp && !a.suppressed && !a.yielded && v?.hp && v.pos === d.volley && !v.guard
       ? alert(v.name + ' targeted · move, brace or pin ' + a.name)
       : '') +
-    `<div class="fieldorders">${refusal(t)}${handovers(t, active(t), (a, b) => distance(a, b, t.field)).map(({ who, by }) => button('carry:' + who.id, 'Send ' + who.name + ' out · 1 AP', false, (by === 'forge' ? 'The stokers' : 'The recruits') + ' carry them. They’re out of the fight, and they come home.')).join('')}${guns ? button('salvo', 'Kestrel ×' + d.reserve + ' · −5 hull', false, t.holding ? 'Pin visible Husks and prevent revival this turn. No AP cost.' : 'Once per round. Hit all visible enemies for ' + (d.support ? 3 : 2) + '. No AP cost.') : ''}${canBrake(t) ? button('brake', 'Hold the wagons · 1 AP', false, brakeTip) : ''}${canUsher(t) ? button('usher', 'Call four across · 1 AP', false, usherTip(t)) : ''}${canClear(t) ? button('clear', 'Get four out · 1 AP', false, clearTip) : ''}${canMend(t) ? button('mend', 'Mend the fuse · 1 AP', false, mendTip) : ''}${canShore(t) ? button('hold', 'Shore up ' + t.rupture!.name.toLowerCase() + ' · 1 AP', false, shoreTip) : ''}${vows}${actions}${deck ? button('deck', deck.name + ' · 1 AP', false, deck.tip) : ''}${d.beacon ? button('relay', 'Rally · free', false, 'Grant everyone one action. Once per battle.') : ''}</div>`
+    `<div class="fieldorders">${refusal(t)}${handovers(t, active(t), (a, b) => distance(a, b, t.field)).map(({ who, by }) => button('carry:' + who.id, 'Send ' + who.name + ' out · 1 AP', false, (by === 'forge' ? 'The stokers' : 'The recruits') + ' carry them. They’re out of the fight, and they come home.')).join('')}${guns ? button('salvo', 'Kestrel ×' + d.reserve + ' · −5 hull', false, t.holding ? 'Pin visible Husks and prevent revival this turn. No AP cost.' : 'Once per round. Hit all visible enemies for ' + (d.support ? 3 : 2) + '. No AP cost.') : ''}${canBrake(t) ? button('brake', 'Hold the train · 1 AP', false, brakeTip) : ''}${canLeave(t) ? button('leave', t.task!.sure === t.round ? 'Sure? ' + (9 - aboard(t)) + ' people die' : aboard(t) ? 'Cast off with ' + aboard(t) : 'Leave them · 1,000 CR', false, aboard(t) ? 'Goes now. Whoever isn’t aboard doesn’t make it.' : 'Take the slate and go now. None of the nine make it. Get anybody out and it’s 600 CR.') : ''}${canTurn(t) ? button('turn', t.air!.to === 'tug' ? 'Send them to the ship · free' : 'Send them to the tug · free', false, turnTip(t)) : ''}${canUsher(t) ? button('usher', 'Call four across · 1 AP', false, usherTip(t)) : ''}${canClear(t) ? button('clear', 'Get four out · 1 AP', false, clearTip) : ''}${canMend(t) ? button('mend', 'Mend the fuse · 1 AP', false, mendTip) : ''}${canShore(t) ? button('hold', 'Shore up ' + t.rupture!.name.toLowerCase() + ' · 1 AP', false, shoreTip(t)) : ''}${vows}${actions}${deck && !t.brig ? button('deck', deck.name + ' · 1 AP', false, deck.tip) : ''}${d.beacon ? button('relay', 'Rally · free', false, 'Grant everyone one action. Once per battle.') : ''}</div>`
   )
 }
 // Match old entries narrowly. Several unrelated scenes used the same placeholder.
@@ -166,7 +178,7 @@ function logPanel(frame: Frame, art: Art) {
     const id = Object.keys(decision.options).find(k => decision.options[k].log === frame.text)
     if (id) picture = decisionArt(id) ?? picture
   }
-  if (picture === 'post40' && ['Room for one more', 'Walking pace', 'Out in the open', 'The ice wagons'].includes(frame.title)) picture = 'wagon-run'
+  if (picture === 'post40' && ['Room for one more', 'Walking pace', 'Mind the ice', 'The ice trains'].includes(frame.title)) picture = 'wagon-run'
   if (picture === 'juno' && frame.title === 'Berth nine') picture = 'berth-shut'
   if (picture === 'bleeding' && frame.title.endsWith(' · Pulled out')) picture = 'pulled-out'
   if (picture === 'scene-convoy' && frame.act === 1 && frame.title === 'The Dead-Zone Contract') picture = 'dead-convoy'

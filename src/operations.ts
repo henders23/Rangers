@@ -7,8 +7,13 @@ import type { Site } from './battlefield.ts'
 import type { Weak } from './rupture.ts'
 import type { People } from './berth.ts'
 import type { Wiring } from './lights.ts'
+import type { AirPlan } from './air.ts'
+import type { OrderPlan } from './order.ts'
+import type { BrigPlan } from './brig.ts'
+import type { Dead } from './risen.ts'
+import type { Pair } from './silence.ts'
 
-export type Late = { name: string; at: [number, number]; slot: number; letter?: 'f'; force?: Force }
+export type Late = { name: string; at: [number, number]; slot: number; letter?: 'd' | 'f' | 'h'; force?: Force; late?: number; here?: true; beat?: [number, number][] }
 // The upper gallery starts at the specified column, and each approach spans two
 // stair tiles to its west. A deck of any other shape says which blocks are upstairs and
 // where the flights are, or draws its own levels: ^ is upstairs, -- is a flight along the
@@ -27,6 +32,8 @@ type Plan = {
   levels?: string[]
   // Left, top, right and bottom of each block that's upstairs.
   lofts?: [number, number, number, number][]
+  // And each that's another storey up again. Drawn as % in `levels`.
+  tops?: [number, number, number, number][]
   // The first tile of each flight. They're two long, across the map unless it says down.
   flights?: [number, number, 'down'?][]
   rows: string[]
@@ -34,14 +41,19 @@ type Plan = {
   task?: TaskPlan
   // What the squad's told to do, where it isn't what the rules would say.
   goal?: string
+  // Where the way out goes, if it isn't an airlock.
+  home?: string
   // What happens when the rounds run out, on a hunt that isn't for somebody with a shuttle.
   leaves?: string
   // What there is to do twice, where it isn't a relay: the button, the count, and what happens then.
   // `each` names them one at a time, `hold` is what's left after both, and `say` is the line at the start and after each.
   twice?: { press: string; goal: string; then: string; help: string; each?: [string, string]; hold?: string; say?: [string, string, string] }
   // Rounds the sentries walk while nobody's noticed you, by letter, and who turns up once the first half's done.
+  // Anybody marked `here` is on the deck already.
   beats?: Record<string, [number, number][]>
   later?: Late[]
+  // Where the drum is, in a hall where nobody can hear a shot over it (src/drum.ts).
+  drum?: [number, number]
   // The button, on a job with something other than a hostage or a parcel at the gold marker.
   press?: string
   // What there is to carry out, on the jobs that fetch something.
@@ -60,16 +72,28 @@ type Plan = {
   leap?: boolean
   // A stretch of it that won't last the fight.
   weak?: Weak
+  // Air that won't (src/air.ts).
+  air?: AirPlan
+  // Whoever gave the order, and one of yours who can walk in and ask him about it (src/order.ts).
+  order?: OrderPlan
+  // Whoever's locked up, and what's watching (src/brig.ts).
+  brig?: BrigPlan
   // Lights that won't, either.
   wiring?: Wiring
+  // Whoever's lying about when you get there (src/risen.ts).
+  dead?: Dead[]
   // People who want to be on the ship when it goes.
   people?: People
   // Or who are only out shopping: they're the Ps, and these are the ways they'd run.
   shoppers?: [number, number][]
   // Cargo that goes up and down whether you're there or not.
   freight?: FreightPlan
-  // Open ground, a gun over it and something to walk behind.
+  // Trains on a timetable, and somewhere to stand on them (src/wagons.ts).
   rails?: Rails
+  // How often it shouts, once somebody's touched it (src/shout.ts).
+  shout?: number
+  // Doors that change places when nobody's looking (src/silence.ts). V on the plan is somebody calling.
+  pairs?: Pair[]
   // How many go, where it isn't four, and how much further each of them gets. On the plan g and h are
   // two more of the other side, one for each of you past the fourth.
   squad?: number
@@ -84,14 +108,14 @@ type Plan = {
   ways?: { name: string; tip: string; starts?: [number, number][] }[]
   // The deck after this one.
   next?: string
-  // On a deck that's going a stretch at a time: the stretches, and how many rounds until the lift comes.
+  // On a deck that's going a stretch at a time: the stretches, and the square that holds the lift.
   falls?: Weak[]
-  lift?: number
+  lever?: [number, number]
   // What's said between this deck and the next.
   after?: { title: string; text: string; go: string }
 }
-// Whole columns of a deck, wall and all.
-const columns = (from: number, to: number) => Array.from({ length: 12 * (to - from + 1) }, (_, i): [number, number] => [from + (i % (to - from + 1)), Math.floor(i / (to - from + 1))])
+// Whole rows of the slip, wall and all. There's nothing to fall where the ship is.
+const across = (from: number, to: number) => Array.from({ length: 32 * (to - from + 1) }, (_, i): [number, number] => [i % 32, from + Math.floor(i / 32)]).filter(([x, y]) => x < 12 || x > 19 || y < 5 || y > 18 || y === 10 || y === 11)
 export const raids = {
   sabotage: {
     title: 'Blackout Protocol', name: 'Induction foundry', site: 'station', force: 'machine',
@@ -418,63 +442,83 @@ export const setPieces = {
       '......#.....#......#....',
     ],
   },
-  // Mission 2. The front half of a frigate, with Krell going through its pockets.
+  // Mission 2. The front half of a frigate, with Krell going through its pockets and somebody still in the bow.
   prow: {
-    ranks: { d: 'Brute' }, coat: 0x8a5a34,
+    ranks: { d: 'Brute', g: 'Howler' }, coat: 0x8a5a34,
     mode: 'sabotage', title: 'Aftermath at Redline-9', name: 'Frigate, forward half', site: 'wreck', force: 'veyri',
-    reward: 0, lofts: [[0, 8, 15, 11]], flights: [[2, 6, 'down'], [13, 6, 'down'], [8, 6, 'down']], briefing: '', report: '',
-    crew: { Blade: 'Boarder', Cantor: 'Foreman', Seeker: 'Lookout', Brute: 'Hauler' }, tier: 0.7,
-    task: { kind: 'hold', goal: 'Hold the door', help: 'Whoever’s got the beacon is unbolting the door from the inside. Keep one of you within four tiles of the gold marker, and all of them more than two away.', who: 'Somebody inside', rounds: 3 },
+    reward: 0, squad: 6, alone: true, lofts: [[10, 8, 19, 11]], flights: [[13, 6, 'down'], [17, 6, 'down'], [13, 12, 'down'], [17, 12, 'down']], briefing: '', report: '',
+    crew: { Blade: 'Boarder', Cantor: 'Foreman', Seeker: 'Lookout', Brute: 'Hauler', Howler: 'Horn' }, tier: 0.7,
+    task: {
+      kind: 'hold', goal: 'Hold the door', rounds: 3, clock: 9, who: 'Somebody inside',
+      help: 'Somebody’s unbolting it from inside. The first bolt’s loud. Keep one of you within four tiles, and the Krell more than two away.',
+      people: { name: 'The nine', each: 3, groups: 3 },
+    },
+    beats: { a: [[4, 12], [2, 8]], b: [[12, 9], [18, 9]], c: [[25, 13], [30, 9]], d: [[11, 18], [21, 16]] },
+    later: [{ name: 'Boarder', at: [1, 11], slot: 0, force: 'veyri' }, { name: 'Boarder', at: [30, 11], slot: 0, force: 'veyri' }, { name: 'Lookout', at: [31, 4], slot: 2, force: 'veyri' }, { name: 'Boarder', at: [0, 7], slot: 0, force: 'veyri', late: 2 }, { name: 'Boarder', at: [30, 13], slot: 0, force: 'veyri', late: 2 }],
     rows: [
-      'e..C..2..3..C..f',
-      '..1....E....4...',
-      '.C...C....C...C.',
-      '...#D######D#...',
-      ' ..#..C..C..#.. ',
-      ' ..D........D.. ',
-      ' ..#.C....C.#.. ',
-      ' ..#...a....#.. ',
-      '  ..C..C...C..  ',
-      '  ...b.*..c...  ',
-      '   .C.....dC.   ',
-      '     ..C...     ',
+      '..C....C.#....E......#.C....C...',
+      '.....C...#..1.3.2.C..#....C.....',
+      '..C......D.C..5.6..4.D.......C..',
+      '....C.g..#...C......C#..h.C.....',
+      '.C.....C.#.....C.....#.C......C.',
+      '###D######.C...C.....#######D###',
+      '....#..C....................#...',
+      '.C..#......C.......C.C......#.C.',
+      '....D.C..#..........#...C...D...',
+      '..C.#....#..C....C..#.......#.C.',
+      '....#..C.#.....b....#..C....#...',
+      ' .C.#....#..C...C...#.......#C. ',
+      ' ...D..C.............C...C..D.. ',
+      '  ..#....C..C..C...C........#.  ',
+      '  .C####D##........##D#######.  ',
+      '   ...a..#.C......C..#....C.C.  ',
+      '   .C....D......C.....D..c....  ',
+      '    ..C..#..C.......C.#..C..C   ',
+      '     .C..#....C.d.C...#......   ',
+      '      ...#..C......C..#.C..     ',
+      '         #......*.....#         ',
     ],
   },
   // Mission 3. Nobody left Post Forty. They're still in it.
   post: {
-    ranks: { e: 'Howler' },
+    ranks: { d: 'Howler' },
     mode: 'hostage', title: 'Quiet on the Ridge', name: 'Listening Post 40', site: 'outpost', force: 'veyri',
-    reward: 0, briefing: '', report: '',
-    // The fuse box is in the far corner of the middle room, six tiles off the way home.
-    wiring: { cause: 'taking the tape', by: 8, box: [8, 0], parts: [{ name: 'The far end', from: 11, to: 15 }, { name: 'The middle', from: 5, to: 10 }, { name: 'The ladder end', from: 0, to: 4 }] },
-    fetch: 'the tape', crew: { Blade: 'Husk', Cantor: 'Husk, humming', Seeker: 'Husk with a rifle', Howler: 'Husk, screaming' }, tier: 0.8,
-    levels: [
-      '.........^^^^^^^',
-      '.........^^^^^^^',
-      '.......--^^^^^^^',
-      '.........^^^^^^^',
-      '................',
-      '................',
-      '................',
-      '................',
-      '.........^^^^^^^',
-      '.......--^^^^^^^',
-      '.........^^^^^^^',
-      '.........^^^^^^^',
+    reward: 0, squad: 6, alone: true, briefing: '', report: '', fetch: 'the tape', tier: 0.8,
+    crew: { Blade: 'Husk', Cantor: 'Husk, humming', Seeker: 'Husk with a rifle', Howler: 'Husk, screaming' },
+    lofts: [[10, 9, 23, 11]], flights: [[12, 7, 'down'], [21, 7, 'down'], [13, 12, 'down'], [20, 12, 'down']],
+    wiring: {
+      cause: 'taking the tape', by: 11, box: [26, 5], black: [24, 8, 31, 20],
+      parts: [{ name: 'The listening room', from: 14, to: 20 }, { name: 'The ridge', from: 8, to: 13 }, { name: 'The yard', from: 4, to: 7 }, { name: 'The landing', from: 0, to: 3 }],
+    },
+    beats: { a: [[8, 4], [21, 6]], b: [[11, 10], [22, 10]], c: [[27, 19], [27, 8]] },
+    dead: [
+      { at: [19, 17], slot: 0, name: 'Operator', body: 'human' }, { at: [3, 13], slot: 0, name: 'Private', body: 'human' }, { at: [5, 10], slot: 0, name: 'Private', body: 'human' },
+      { at: [15, 10], slot: 2, name: 'Sentry', body: 'human' }, { at: [14, 5], slot: 0, name: 'Private', body: 'human' }, { at: [22, 2], slot: 2, name: 'Sentry', body: 'human' },
+      { at: [15, 15], slot: 0, name: 'Operator', body: 'human' }, { at: [4, 9], slot: 0, name: 'Cook', body: 'human' }, { at: [20, 4], slot: 0, name: 'Raider', body: 'veyri' },
+      { at: [7, 2], slot: 0, name: 'Raider', body: 'veyri' }, { at: [6, 13], slot: 0, name: 'Private', body: 'human' },
     ],
     rows: [
-      '....#.C..#.....e',
-      '.1..D....#..C.*.',
-      '..C.#....D......',
-      '....#.C..#.C.b..',
-      '.2..##D#....C...',
-      '..C.....C.....C.',
-      'E....C...a.C....',
-      '.4C...........C.',
-      '....##D#.#.C..d.',
-      '..C.#....D......',
-      '.3..D..c.#..C...',
-      '....#.C..#.....f',
+      '............5.E.6...............',
+      '..........C.1.2.3.4..C......C...',
+      '....C.............C.......h.....',
+      '.C..........C..C...C....#####...',
+      '........C..........C....D...#...',
+      '..C...C......C......C...#...D.C.',
+      '...........C.....a......#####...',
+      '.##D#####....C.....C....C..C....',
+      '.#......#.C.....C.......C.......',
+      '.#.C..C.D..C...C..C..C.....C..C.',
+      '.#......#...........C...C.......',
+      '.###D####..C....b.C...C.......C.',
+      '.#..C...#.............C....C....',
+      '.#......D.C......C......C.......',
+      '.#..C..C#...#####D#####.....C...',
+      '.#########..#.C......C#..C......',
+      '..C.........#....C....D.......C.',
+      '....g.C.....#.*.......#...C..c..',
+      '.C..........#....C.C.d#.........',
+      '............###########..C......',
+      '....C.......................C...',
     ],
   },
   letters: {
@@ -499,23 +543,42 @@ export const setPieces = {
     ],
   },
   vow: {
-    ranks: { a: 'Brute', f: 'Howler' }, coat: 0x7a3a2c,
-    mode: 'hunt', title: 'The Order at Palisade', name: 'Orrun’s yard', site: 'hangar', force: 'veyri',
-    reward: 0, lofts: [[5, 1, 10, 4]], flights: [[3, 2], [11, 2], [7, 5, 'down']], briefing: '', report: '',
+    ranks: { a: 'Brute', d: 'Howler', g: 'Blade' }, coat: 0x7a3a2c,
+    mode: 'hunt', title: 'The Order at Palisade', name: 'Orrun’s yard', site: 'outpost', force: 'veyri',
+    reward: 0, squad: 6, alone: true, lofts: [[15, 0, 20, 3]], flights: [[13, 2], [21, 2]], briefing: '', report: '',
+    goal: 'Get to Orrun', home: 'the boat', 
     crew: { Blade: 'Yard guard', Cantor: 'Captain Orrun', Seeker: 'Yard lookout', Brute: 'Yard champion', Howler: 'Yard horn' }, tier: 1.2,
+    // Hask goes in the front. The champion and the horn were at Palisade as well, so they'd know him.
+    order: { gate: [18, 21], bed: [9, 14], fire: [19, 0], boat: [31, 4], bolted: [4, 11], ahead: [[8, 21], [11, 20], [13, 21], [6, 20], [16, 20]] },
+    beats: { a: [[11, 6], [15, 6]], c: [[7, 8], [6, 1]], d: [[14, 11], [19, 14]] },
+    later: [
+      { name: 'Yard guard', at: [17, 17], slot: 0, force: 'veyri', here: true, beat: [[14, 17]] },
+      { name: 'Yard guard', at: [25, 7], slot: 0, force: 'veyri', here: true, beat: [[26, 2], [24, 5]] },
+      { name: 'Third Recon', at: [9, 15], slot: 0, force: 'veyri' }, { name: 'Third Recon', at: [11, 16], slot: 2, force: 'veyri' }, { name: 'Third Recon', at: [26, 15], slot: 0, force: 'veyri' }, { name: 'Third Recon', at: [7, 16], slot: 0, force: 'veyri' }, { name: 'Third Recon', at: [27, 15], slot: 2, force: 'veyri', late: 1 },
+    ],
     rows: [
-      'e..C........C..f',
-      '......C..C......',
-      '.C......b.....C.',
-      '.....C....C.....',
-      '..a...C.C....d..',
-      '#D###......###D#',
-      '...C..C..Cc..C..',
-      '.C............C.',
-      '...X..C....C....',
-      '.C...........C..',
-      '..1..C2..3C..4..',
-      '.......E........',
+      '....#....#.......C.C.#..........',
+      '....#.C..#.C......L..#........C.',
+      '.........#.......b..............',
+      'C.C......#......C....#..C.......',
+      '....#.c..#.C.........#..........',
+      '....#..C.#.......CC..#..........',
+      '.C..#....D..C..a.....D..........',
+      '...C#....#...........#..C.......',
+      '.1..#C...#####D#######........C.',
+      '....#..C...............X.C..C...',
+      '.42.#.......C.....C...C.........',
+      '....D...C....C.................C',
+      '53C.#..........CC......###D###..',
+      '....#.###D###..CC.d.C..#.C.CX#..',
+      '..6.#.#.C.C.#..........D.....#C.',
+      '...C#C#.....#........g.#....C#..',
+      '.C..#.#.....D.C....C...#.C...#..',
+      '....#.#.C.C.#........C.#######..',
+      '..C.#.#######...................',
+      '....#############DD#############',
+      '.E.......C...........C..........',
+      '.....C........C...........C.....',
     ],
   },
   ring: {
@@ -623,37 +686,45 @@ export const setPieces = {
     ],
   },
   brig: {
-    ranks: { a: 'Bulwark', f: 'Bulwark' }, coat: 0x55606a,
-    mode: 'hostage', title: 'Lost Property', name: 'Brig tender', site: 'station', force: 'human',
-    reward: 0, briefing: '', report: '',
-    goal: 'Find Sergeant Cobb', press: 'Open the door', fetch: 'Sergeant Cobb', crew: { Marauder: 'Warder', Captain: 'Head warder', Gunner: 'Warder’s mate', Bulwark: 'Warder with a shield' }, tier: 1.8,
-    levels: [
-      '^^^^^^^^^^^^^^^^',
-      '^^^^^^^^^^^^^^^^',
-      '^^^^^^^^^^^^^^^^',
-      '^^^^^^^^^^^^^^^^',
-      '...--^^^^^^--...',
-      '................',
-      '................',
-      '................',
-      '................',
-      '................',
-      '................',
-      '................',
+    ranks: { d: 'Bulwark', g: 'Bulwark' }, coat: 0x55606a,
+    mode: 'hunt', title: 'Lost Property', name: 'Prison tender 12', site: 'station', force: 'human',
+    reward: 0, squad: 6, alone: true, lofts: [[27, 6, 31, 14]], flights: [[25, 10], [28, 4, 'down'], [28, 15, 'down']], briefing: '', report: '',
+    goal: 'Get to the cell desk', home: 'the airlock', crew: { Marauder: 'Warder', Captain: 'Head warder', Gunner: 'Warder’s mate', Bulwark: 'Warder with a shield' }, tier: 1.8,
+    // Four cells on each side of the hall. Two of them are empty, and the doors on those aren't locked.
+    brig: {
+      desk: [30, 10], cobb: [30, 20], door: [31, 19],
+      cells: [{ at: [8, 5], door: [8, 6] }, { at: [12, 5], door: [12, 6] }, { at: [20, 5], door: [20, 6] }, { at: [8, 15], door: [8, 14] }, { at: [12, 15], door: [12, 14] }, { at: [16, 15], door: [16, 14] }],
+      cams: [{ at: [7, 10], ways: [0, 3, 0, 1] }, { at: [24, 1], ways: [2, 1] }, { at: [24, 19], ways: [2, 1] }, { at: [24, 12], ways: [2, 3] }],
+    },
+    beats: { a: [[8, 10], [20, 10]], b: [[29, 13], [28, 7]], c: [[8, 1], [22, 1]], d: [[22, 8], [22, 13]], g: [[31, 12], [29, 7]] },
+    later: [
+      { name: 'Warder', at: [20, 18], slot: 0, here: true, beat: [[9, 19], [22, 19]] },
+      { name: 'Warder', at: [26, 17], slot: 0, here: true, beat: [[30, 17], [27, 20]] },
+      { name: 'Warder', at: [2, 0], slot: 0 }, { name: 'Warder’s mate', at: [3, 21], slot: 2 }, { name: 'Warder', at: [30, 1], slot: 0 }, { name: 'Warder', at: [31, 17], slot: 0, late: 1 },
     ],
     rows: [
-      '..C#...#C..#C..e',
-      '...#.*.#...#....',
-      '#D###D###D###D##',
-      '..b....C....d...',
-      '......C..C......',
-      '..C....a....C...',
-      '......C...X...C.',
-      '.C..C.......C..f',
-      '...CC..C..c.....',
-      '..........CC....',
-      '.1.C.2..3..C.4..',
-      '......E.........',
+      '.C...C#...C.......C......#..C...',
+      'C...C.D...c..C.......C...D.....C',
+      '..C...#C........C......C.#C.....',
+      '.....C####################.C....',
+      '#D#####..C#C..#..C#C..###..C....',
+      '..C..C#...#...#...#...#.C###.###',
+      '....C.##D###D###D###D###..#..C..',
+      '.13...#......C....C......C#.....',
+      '.5.C..D...C.......b....C..#C.g..',
+      '.24...#.......CC.......C..#L....',
+      'E..C..D..C...a....C.............',
+      '.6.C..#......CC......Cd...#..C..',
+      '.....C#...C.......C....C..#C....',
+      'C.....#.......C......C....#....C',
+      '###D####D###D###D###D###..#..C..',
+      '..C..C#C..#...#...#..C#.C###.###',
+      'C.....#...#...#...#...###.....C.',
+      '....C.####################.C....',
+      '.C....D....C.......C.....D......',
+      'C...C.#C.......C.....C...#..###D',
+      '....C.#.....C.......C...C#C.#...',
+      '..C...#..C......C........#..#...',
     ],
   },
   forty: {
@@ -817,26 +888,48 @@ export const setPieces = {
       'f..C....C..d....',
     ],
   },
-  // Mission 6, and nowhere to go home to.
+  // Mission 6, and nowhere to go home to. Berth nine again, or as much of it as there is.
   ash: {
-    ranks: { d: 'Mortar', e: 'Bulwark' }, coat: 0x57524c,
+    ranks: { d: 'Mortar', h: 'Bulwark' }, coat: 0x57524c,
     mode: 'sabotage', title: 'Level Four', name: 'Halfway, level four', site: 'wreck', force: 'human',
-    reward: 0, lofts: [[9, 7, 15, 11]], flights: [[7, 7], [14, 5, 'down']], briefing: '', report: '',
+    reward: 0, squad: 6, alone: true, lofts: [[0, 0, 6, 3]], flights: [[7, 2], [2, 4, 'down']], briefing: '', report: '',
     crew: { Marauder: 'Picker', Captain: 'Head picker', Gunner: 'Picker’s mate', Mortar: 'Picker with a mortar', Bulwark: 'Picker with a door' }, tier: 2.4,
-    task: { kind: 'walk', goal: 'Open the door', help: 'Open the door at the gold marker, then see all six of them back to the ship. They won’t walk past a picker you can see unless you’ve pinned them.', press: 'Open the door', late: 2, people: { name: 'The six', each: 2, groups: 3 } },
+    task: {
+      kind: 'walk', goal: 'Open the door', press: 'Open the door',
+      help: 'Six people are behind the gold door, with the last good air on the level. They’ve no suits. Open it and it starts to go.',
+      people: { name: 'The six', each: 2, groups: 3, stride: 5 },
+    },
+    // The market's roof went on the first day. The rest only thinks it's still indoors.
+    air: {
+      open: [[0, 0, 24, 12]],
+      parts: [{ name: 'the arrivals hall', at: [[0, 13, 12, 21]] }, { name: 'the gallery', at: [[13, 13, 24, 21]] }, { name: 'the cold store', at: [[25, 12, 31, 21]] }, { name: 'berth eight', at: [[25, 0, 31, 11]] }],
+      tug: [31, 9],
+    },
+    beats: { a: [[7, 9], [6, 12]], b: [[22, 11], [20, 3]], c: [[7, 19], [4, 14]], d: [[29, 8], [30, 4]] },
+    later: [{ name: 'Picker', at: [0, 19], slot: 0 }, { name: 'Picker’s mate', at: [17, 21], slot: 2 }, { name: 'Picker', at: [31, 20], slot: 0 }, { name: 'Picker with a door', at: [0, 9], slot: 0, letter: 'h' }, { name: 'Picker', at: [31, 0], slot: 0, late: 2 }],
     rows: [
-      'E.1..C...  ...e.',
-      '..2.C....  .C...',
-      '3....X...  ....b',
-      '.4.C........C...',
-      '..C..  .....  ..',
-      'C...   .aC..  ..',
-      '....   ....   ..',
-      '...C.C....C.....',
-      '.C.....  ....C..',
-      '....C..  ..C....',
-      '..c....  .....*.',
-      'f..C..C  .C..d..',
+      '..C...C..C......E........#..C...',
+      'C......C....1.3...C..C...#.C..X.',
+      '..C...C...C..2.4.....C...#....C.',
+      '....C.....C...5.6...C..C.D..d...',
+      'C.....g....C.......C.....#.C..C.',
+      '.....C...C...      ..C..C#......',
+      '......C..CC..      C..CC.###D###',
+      '.....C......       ....C.#..C..C',
+      'C..CC...C..C       C.b...#.....C',
+      '.C.......CC..      ..C.C.D..C...',
+      '...C.a.C......    ..C....#C.....',
+      '.C....CC..C........C...C.#...C..',
+      '..C.....C..C....C...C....###D###',
+      '####D########D########D###.C..C.',
+      '..C....C..C...C...C..C....D.....',
+      '......C....C....C...C..C..#C..C.',
+      '.C..C.....####..C.....C...#.....',
+      'C.c..C...*####.C...C......#C.C..',
+      '.C........####...C..h..C..#....C',
+      '...C..C.C....C.......C..C.###D##',
+      'C....C.....C...C..C.......D..C..',
+      '..C.....C....C.......C..C.#.....',
     ],
   },
   call: {
@@ -906,31 +999,45 @@ export const setPieces = {
       '.....#C..*cC..#..C.f',
     ],
   },
-  // Under the furnace deck, once it's gone out. Everything west of the stairs is on its way down.
+  // Under the furnace deck, once it's gone out: three floors up the side of a ship nobody finished, and it's all
+  // coming down from the bottom. The lift's at the top and the lever that holds it isn't.
   slip: {
     ranks: { c: 'Turret', f: 'Burster' }, coat: 0xa8431e,
     mode: 'sabotage', title: 'The Dying Star-Forge', name: 'The launch slip', site: 'station', force: 'machine',
-    reward: 0, upper: 10, stairs: [2, 9], report: '', tier: 2.8, stride: 2, goal: 'Get to the lift', press: 'Get in the lift',
-    briefing: 'The slip’s coming down behind you. Up the stairs and hold the lift.',
+    reward: 0, lofts: [[0, 0, 31, 11]], tops: [[0, 0, 31, 4]],
+    flights: [[1, 12, 'down'], [10, 12, 'down'], [21, 12, 'down'], [30, 12, 'down'], [2, 5, 'down'], [11, 5, 'down'], [21, 5, 'down'], [29, 5, 'down']],
+    report: '', tier: 2.8, stride: 2, goal: 'Get to the lift', press: 'Get in the lift',
+    briefing: 'It’s going from the bottom. Three floors up to the lift, and somebody has to hold the lever.',
     crew: { Titan: 'Furnace hand', Conductor: 'Foreman', Marksman: 'Gauge', Sentinel: 'Riveter', Turret: 'Slip gun', Burster: 'Rivet keg' },
     falls: [
-      { name: 'West slip', cause: '', tiles: columns(0, 3), by: 0 },
-      { name: 'Middle slip', cause: '', tiles: columns(4, 7), by: 0 },
+      { name: 'Bottom floor', cause: '', tiles: across(17, 20), by: 0 },
+      { name: 'Lower stairs', cause: '', tiles: across(12, 16), by: 0 },
+      { name: 'Middle floor', cause: '', tiles: across(8, 11), by: 0 },
+      { name: 'Upper stairs', cause: '', tiles: across(5, 7), by: 0 },
     ],
-    lift: 3,
+    lever: [21, 2],
     rows: [
-      '..C..#..##....C.',
-      '.1......##C..Ce.',
-      '...C.C......#...',
-      '.3..#...##C.#.b.',
-      '..C...a.##..D...',
-      '.5...C..##.C#..*',
-      'E.C..X..##..#...',
-      '.6......##c.D...',
-      '..C.#.d.##..#.C.',
-      '.4...C......#...',
-      '.2.C....##C..Cf.',
-      '.....#..##....C.',
+      '...#.C...#..............C.###...',
+      'e..#...C.D..C.....C.......###..f',
+      '...#.....#.....CC..........*....',
+      '.C.###D###.C.....d..CC.C......C.',
+      '..............C...C......C......',
+      '............        ............',
+      '......CX..C.        .....C......',
+      '...#######..        ...######...',
+      '.C.#.C...D..        .Ch#..C.#...',
+      '...#...C.#gC        ...D....#.C.',
+      '...###D###..C...Cc.....##D###...',
+      '..C.....C......C...C....C.X..C..',
+      '............        ............',
+      '.....C..C...        ....C..C....',
+      '.......X...C        ....X.......',
+      '...#D####...        ...####D#...',
+      '...#..a.D.C.        .C.#..b.#.C.',
+      '.C.#..C.#...        ...D.C..#...',
+      '...##D###...        ...###D##...',
+      '..........C.C.C.C.C.C.........C.',
+      '.C....C.....3E1562.4......C.....',
     ],
   },
   shift: {
@@ -974,45 +1081,42 @@ export const setPieces = {
       'b...#....C.#.C.f',
     ],
   },
-  // Mission 8. Pell's at the top of the stairs, tidying.
+  // Mission 8. A tower of homes at the edge of the ring, with grid control on the ninth level because the view's good.
+  // Up the west stairs or the east ones. The west ones are only standing because the power's on.
   city: {
-    ranks: { d: 'Bulwark', f: 'Mortar', h: 'Warden' }, coat: 0x34506e,
+    ranks: { d: 'Bulwark', h: 'Warden' }, coat: 0x34506e,
     mode: 'hostage', title: 'The Crumbling Ring-City', name: 'Castigon grid control', site: 'station', force: 'human',
-    reward: 0, squad: 6, briefing: '', report: '',
-    goal: 'Find the grid key', press: 'Pull the key', fetch: 'the grid key', crew: { Marauder: 'Marine', Captain: 'Major Pell', Gunner: 'Marine gunner', Warden: 'Marine marksman', Bulwark: 'Marine with a shield', Mortar: 'Marine mortar' }, tier: 3.6, stride: 1,
-    // The short way back to the airlock. The east stairs are fourteen tiles further and always hold.
-    weak: { name: 'West stairs', cause: 'pulling the key', by: 5, tiles: [[3, 7], [4, 7], [3, 8], [4, 8], [5, 8]] },
-    levels: [
-      '....................',
-      '....................',
-      '....................',
-      '....................',
-      '....................',
-      '....................',
-      '....................',
-      '....................',
-      '...--^^^^^^^^^^--...',
-      '^^^^^^^^^^^^^^^^^^^^',
-      '^^^^^^^^^^^^^^^^^^^^',
-      '^^^^^^^^^^^^^^^^^^^^',
-      '^^^^^^^^^^^^^^^^^^^^',
-      '^^^^^^^^^^^^^^^^^^^^',
-    ],
+    reward: 0, squad: 6, alone: true, briefing: '', report: '',
+    goal: 'Find the grid key', press: 'Pull the key', fetch: 'the grid key', home: 'the street', crew: { Marauder: 'Marine', Captain: 'Major Pell', Gunner: 'Marine gunner', Warden: 'Marine marksman', Bulwark: 'Marine with a shield', Mortar: 'Marine mortar' }, tier: 3.6, stride: 1,
+    lofts: [[0, 0, 31, 7], [0, 8, 10, 13], [21, 8, 31, 13]], tops: [[0, 0, 31, 5]],
+    flights: [[2, 6, 'down'], [3, 6, 'down'], [28, 6, 'down'], [29, 6, 'down'], [2, 14, 'down'], [3, 14, 'down'], [22, 14, 'down'], [23, 14, 'down']],
+    weak: { name: 'West stairs', cause: 'pulling the key', by: 12, heavy: 9, tiles: [4, 5, 6, 7, 8].flatMap((y) => [0, 1, 2, 3, 4].map((x): [number, number] => [x, y])) },
+    beats: { a: [[8, 16], [25, 16]], c: [[22, 8], [30, 8]], d: [[8, 4], [23, 4]] },
+    // They come up through the west side, because that's the quick way. It is.
+    later: [{ name: 'Marine', at: [1, 9], slot: 0 }, { name: 'Marine gunner', at: [3, 9], slot: 2 }, { name: 'Marine', at: [2, 10], slot: 0 }, { name: 'Marine mortar', at: [0, 21], slot: 0, letter: 'f' }, { name: 'Marine', at: [31, 21], slot: 0 }],
     rows: [
-      '..E.................',
-      '.1...2.C.6.3.C..4...',
-      '...C..5.....C....C..',
-      'e.....CC...C.......f',
-      '..C......a......C...',
-      '.......C.....C......',
-      '.C..X.....C......C..',
-      '.......C....C.g.....',
-      '......C..M.C........',
-      '..c....~~~~....b....',
-      '##D####..C...#D#####',
-      '..C...#.h....#.C....',
-      '......#.C*.C.#..d...',
-      '.C....#......#....C.',
+      '.C....#....#.C....C.#...#...C...',
+      '......D..C.D...*....D...D......C',
+      '..C...#.h..#C..b..C.#.C.#..C....',
+      '#######....#####D####...########',
+      '......C.........d.........C.....',
+      '.........C..C.....C...C.........',
+      '......C....C........C....C......',
+      '..............C..C..............',
+      '.......C...C......C..C..C......C',
+      'C....###D##.....C.......##D###..',
+      '.....DC...#..C.....C...c#....#.C',
+      '..C..#...C#...X..C...C..D..C.#..',
+      '.....######C........C...######..',
+      '........g......C..............C.',
+      '.....C.....C......C......C..C...',
+      '..........C....a....C......C....',
+      '..C..X..C.....####D##...C....C..',
+      '.......C...C..D.C...#.C....C....',
+      'C..C......C...#...C.D.......C...',
+      '.....C..C.....#######...C......C',
+      '..C......C.1..C..C.....C.....C..',
+      '......5.32E46...C....C......C...',
     ],
   },
   lift: {
@@ -1061,45 +1165,43 @@ export const setPieces = {
       '..3..E..4...',
     ],
   },
-  // Mission 9. The drummer's upstairs, and so is everybody listening.
+  // Mission 9. A Krell war-hall, end to end: the great doors, a long nave with the tables still laid, a gallery
+  // over one side, kitchens down the other, and a drum the size of a house.
   hall: {
-    ranks: { c: 'Howler', d: 'Brute', h: 'Brute' }, coat: 0x8f2f24,
+    ranks: { c: 'Seeker', d: 'Brute', g: 'Blade', h: 'Howler' }, coat: 0x8f2f24,
     mode: 'hunt', title: 'Into the Citadel-Drift', name: 'The War-Hall', site: 'hangar', force: 'veyri',
-    reward: 0, squad: 6, briefing: '', report: '',
-    leaves: 'The whole hall wakes up',
-    task: { kind: 'take', goal: 'Stop the drummer', help: 'The drummer’s the ★ upstairs, and Vohn wants them back alive. Hurt them until they kneel, then cuff them.' },
+    reward: 0, squad: 6, alone: true, briefing: '', report: '',
+    task: { kind: 'take', goal: 'Stop the drummer', help: 'On the beat, nobody hears a shot. Hurt the drummer until they kneel, then cuff them. Vohn wants them alive.' },
+    drum: [30, 10],
     crew: { Blade: 'Guard, drumming', Cantor: 'The drummer', Seeker: 'Guard with a rifle', Howler: 'Guard with a horn', Brute: 'Hall champion' }, tier: 4.2, stride: 1,
-    levels: [
-      '....................',
-      '....................',
-      '....................',
-      '....................',
-      '....................',
-      '...........^^^^^^...',
-      '...........^^^^^^--.',
-      '.........--^^^^^^...',
-      '...........^^^^^^--.',
-      '...........^^^^^^...',
-      '....................',
-      '....................',
-      '....................',
-      '....................',
-    ],
+    lofts: [[5, 0, 31, 4], [23, 5, 31, 16]], tops: [[26, 7, 31, 14]],
+    flights: [[3, 2], [3, 3], [21, 10], [21, 11], [21, 15], [24, 8], [24, 13], [28, 17, 'down']],
+    beats: { a: [[20, 9], [10, 12]], c: [[7, 1], [24, 2]], d: [[23, 6], [23, 14]], g: [[3, 19], [22, 19]] },
+    // The ones who were too far off to see what stopped it.
+    later: [{ name: 'Guard, drumming', at: [31, 18], slot: 0, force: 'veyri' }, { name: 'Hall champion', at: [31, 1], slot: 0, letter: 'd', force: 'veyri' }, { name: 'Guard, drumming', at: [30, 20], slot: 0, force: 'veyri' }, { name: 'Guard with a rifle', at: [24, 0], slot: 2, force: 'veyri' }, { name: 'Guard, drumming', at: [31, 3], slot: 0, force: 'veyri' }, { name: 'Guard with a horn', at: [31, 20], slot: 0, letter: 'h', force: 'veyri' }, { name: 'Guard with a rifle', at: [0, 8], slot: 2, force: 'veyri' }],
     rows: [
-      '..C.....C.....C....e',
-      '.1...##......C..C...',
-      '.....##..a......gC..',
-      '..C.........C.......',
-      '......C..C......C.d.',
-      '.2.......C.#..C#....',
-      '.5..C....C.#........',
-      'E.C........D...b....',
-      '.4.6...C.C.#........',
-      '..C...C....#.C.#..C.',
-      '.....##.c.......C...',
-      '..C..##......C.h..C.',
-      '.3........C......C..',
-      '..C.....C.....C....f',
+      'C......C......C.......C......C..',
+      '..C........C.....C........C.....',
+      '.......C........c..C.........C..',
+      '......C...C..C.......C...C......',
+      'C....C..C...C..C..C..C...C..C...',
+      '..C...C...C...C...C...C.......C.',
+      '......................C...h.....',
+      '.C........C.....C.........C.....',
+      '......CCCC.CCCC.CCC.........C.CC',
+      '51.C....................C.....CC',
+      'E.2.....CC....CC........C...b.CC',
+      '.3......CC....CCa......d......CC',
+      '6..4....................C.....CC',
+      '......CCCC.CCCC.CCC.........C.CC',
+      '.C........C.....C......C...C....',
+      '..C...C...C...C...C......C....C.',
+      '#######D#########D###..C....C...',
+      '......C...C..#.C..C.#...C......C',
+      '..C.......g..#......D......C....',
+      '......CC...C.D...C..#..C........',
+      '.C....CC.....#.C....#.....C..C..',
+      '...C......C..#....C.#..C.......C',
     ],
   },
   fuel: {
@@ -1144,30 +1246,43 @@ export const setPieces = {
       '  .d.#..c.#...  ',
     ],
   },
-  // Mission 10. Both dials go up to "loud".
+  // Mission 10. Both dials go up to "loud", and the ice trains still run on time.
   dials: {
-    ranks: { d: 'Howler', e: 'Brute' },
-    mode: 'sabotage', title: 'The Dampening Field', name: 'The old relay', site: 'outpost', force: 'veyri',
-    reward: 0, squad: 6, upper: 12, stairs: [4, 10], briefing: '', report: '', tier: 3.3, stride: 2, wave: 4,
+    ranks: { c: 'Seeker', d: 'Brute', g: 'Blade', h: 'Howler' },
+    mode: 'hunt', title: 'The Dampening Field', name: 'The old relay', site: 'outpost', force: 'veyri',
+    reward: 0, squad: 6, alone: true, briefing: '', report: '', tier: 4, stride: 1,
+    task: { kind: 'gather', goal: 'Turn up the dials', press: 'Turn it up', thing: 'turned it up', help: 'One’s in the winding house and one’s under the dish. Stand on a flat car and the train takes you.' },
     crew: { Blade: 'Husk', Cantor: 'Husk, humming', Seeker: 'Husk with a rifle', Howler: 'Husk, screaming', Brute: 'Husk, very large' },
-    // The rails go most of the way to the south stairs, and past the second dial. The north stairs are quicker.
-    rails: { row: 8, from: 2, to: 9, wagons: 3, step: 2, open: [2, 7] },
-    twice: { press: 'Turn it up', goal: 'Turn up dial', then: 'It shouts in', help: 'Turn up both gold dials, each from its own level. Cyan stairs lead up.' },
+    lofts: [[22, 0, 31, 7]], tops: [[26, 0, 31, 4]],
+    flights: [[20, 3], [24, 3], [24, 8, 'down'], [30, 8, 'down'], [29, 5, 'down']],
+    // The letters are cars: o has ice on it, and anybody can stand on the others.
+    rails: { step: 6, lanes: [{ row: 4, at: 6, dir: -1, cars: 'oo__oo', to: 19 }, { row: 11, at: 0, dir: 1, cars: 'oo__oo__oo' }, { row: 18, at: 12, dir: -1, cars: 'oo__oo__oo' }] },
+    shout: 3,
+    beats: { a: [[9, 14], [13, 8]], c: [[23, 16], [18, 14]], d: [[23, 5], [27, 7]], g: [[29, 15], [28, 20]] },
+    later: [{ name: 'Husk', at: [31, 14], slot: 0, force: 'veyri' }, { name: 'Husk, very large', at: [31, 10], slot: 0, letter: 'd', force: 'veyri' }, { name: 'Husk', at: [31, 21], slot: 0, force: 'veyri' }, { name: 'Husk with a rifle', at: [31, 7], slot: 2, force: 'veyri' }, { name: 'Husk', at: [0, 1], slot: 0, force: 'veyri' }, { name: 'Husk, screaming', at: [31, 16], slot: 0, letter: 'h', force: 'veyri' }, { name: 'Husk with a rifle', at: [0, 9], slot: 2, force: 'veyri' }],
     rows: [
-      '...C........#......e',
-      '.1......C...#..C....',
-      '..C..M~~..C......!..',
-      '.......a.....C.g....',
-      '.2.C..C......C......',
-      '....C.....C.##D##.C.',
-      '.5..........#....b..',
-      'E...........#.C.....',
-      '.4........C.#....C..',
-      '.6..........C...h...',
-      '.....*........C.....',
-      '....C...C...##D##..C',
-      '.3......c...#....d..',
-      '..C..X....C.#..C...f',
+      '..C....C.....C......C....C....CC',
+      '.C....C...C.....C......C......C.',
+      '...C.......C......C...C....Cb.S.',
+      'C.....C..C.....C......C.........',
+      '............................C...',
+      '.......................d........',
+      '..C...C....C...C..C....C..C.....',
+      'C...C....C...C......C..C.....C..',
+      '..C....C...C....C...C..........C',
+      '.....C...C....C...C..C....C..C..',
+      '.C......C....C..C......C........',
+      '................................',
+      '................................',
+      '2.C..C....C....C.##########..C..',
+      '..6......a...C...#..C...C.#.C...',
+      'E1..C..C.........D...S....D..g..',
+      '.4.3.....C...C...#.C..Cc..#..C..',
+      '5..C...C....C....##########....C',
+      '................................',
+      '................................',
+      '..C....C..C.....C....C...C..C...',
+      'C....C......C......C..h...C.....',
     ],
   },
   nose: {
@@ -1214,49 +1329,79 @@ export const setPieces = {
   },
   // Mission 12. Whoever's been talking all this time is upstairs.
   heart: {
-    ranks: { c: 'Howler', e: 'Brute', h: 'Brute' },
+    ranks: { c: 'Seeker', d: 'Brute', g: 'Blade', h: 'Howler' },
     mode: 'hunt', title: 'The Heart of the Silence', name: 'Inside the Harvester', site: 'wreck', force: 'veyri',
-    reward: 0, squad: 6, lofts: [[7, 4, 12, 8]], flights: [[5, 6], [13, 6], [10, 2, 'down']], briefing: '', report: '',
-    goal: 'Stop the caretaker', leaves: 'The way out shuts', crew: { Blade: 'Glass guard', Cantor: 'The caretaker', Seeker: 'Glass guard with a rifle', Howler: 'Glass guard, screaming', Brute: 'Glass giant' }, tier: 4.5, stride: 1, wave: 4, drift: true,
+    reward: 0, squad: 6, alone: true, briefing: '', report: '',
+    goal: 'Stop the caretaker', crew: { Blade: 'Glass guard', Cantor: 'The caretaker', Seeker: 'Glass guard with a rifle', Howler: 'Glass guard, screaming', Brute: 'Glass giant' }, tier: 4, stride: 1,
+    // The first open, the second shut.
+    pairs: [
+      { open: [[10, 4], [10, 5]], shut: [[10, 16], [10, 17]] }, { open: [[20, 18], [20, 19]], shut: [[20, 3], [20, 4]] },
+      { open: [[25, 8], [25, 9]], shut: [[28, 6], [29, 6]] }, { open: [[28, 15], [29, 15]], shut: [[25, 12], [25, 13]] },
+    ],
+    lofts: [[16, 10, 20, 12]], flights: [[14, 11], [21, 11]],
+    beats: { a: [[8, 5], [4, 7]], c: [[13, 5], [17, 2]], d: [[13, 18], [18, 14]], g: [[23, 16], [22, 6]] },
+    later: [{ name: 'Glass guard', at: [31, 18], slot: 0, force: 'veyri' }, { name: 'Glass giant', at: [21, 0], slot: 0, letter: 'd', force: 'veyri' }, { name: 'Glass guard', at: [11, 21], slot: 0, force: 'veyri' }, { name: 'Glass guard with a rifle', at: [31, 21], slot: 2, force: 'veyri' }, { name: 'Glass guard', at: [11, 0], slot: 0, force: 'veyri' }, { name: 'Glass guard, screaming', at: [21, 21], slot: 0, letter: 'h', force: 'veyri' }, { name: 'Glass guard with a rifle', at: [31, 3], slot: 2, force: 'veyri' }],
     rows: [
-      'e...C......C......f.',
-      '..C....C......gC....',
-      '....C     .    .C...',
-      '.C...     .    ...C.',
-      '.....  .C..C.  .....',
-      '..C.a  ......  C....',
-      '.......C..b........C',
-      '.C...  ..C...  ...c.',
-      '.....  .C..C.  .C...',
-      '..C..          .h.C.',
-      'C....          ..d..',
-      '....C...C...C..C....',
-      '..C..1..C..2...C....',
-      '....3..5.E.6..4.....',
+      '..C....C..#..C....C...C.....C...',
+      '...C......#...V....C#.....C..V..',
+      '.C....C...#.C...C...#..C........',
+      '......a...#.........#...........',
+      '...C.........C...C..#.C.....C...',
+      '.C......C........c..#......C....',
+      '...C...C..#.C.......#....#######',
+      '2.....C...#.....C...#....#..C...',
+      '..C.......#...C....C#..C....C...',
+      '4.....C...#.........#...........',
+      'E1..C...C.#..C.......C...#....b.',
+      '..3.......#..............#......',
+      '6......C..#..C.......C..........',
+      '..C.C.....#.........#..C....C...',
+      '5......C..#...C.....#....#..C...',
+      '..C.......#.....C...#....#######',
+      '......C...#.C......C#.C.......h.',
+      '.C.......C#.........#......C....',
+      '....C.....#...C..d......C..g....',
+      '.C......C.#.C.............C...C.',
+      '...V..C...#......C..#..C....C...',
+      'C....C....#.C...C...#.C....C....',
     ],
   },
-  // Nothing to find, and nowhere to go. Six of them, and a cable.
+  // The same room. Nothing to find in it now, and nowhere to go. Six of them, and a cable.
   stand: {
     ranks: { d: 'Howler', e: 'Brute' },
     mode: 'sabotage', title: 'The Heart of the Silence', name: 'The middle', site: 'wreck', force: 'veyri',
-    reward: 0, squad: 6, lofts: [[6, 4, 13, 9]], flights: [[4, 6], [14, 7], [10, 10, 'down']], briefing: '', report: '', tier: 2.4,
+    reward: 0, squad: 6, briefing: '', report: '', tier: 2.4, stride: 1,
+    // The first open, the second shut.
+    pairs: [
+      { open: [[10, 4], [10, 5]], shut: [[10, 16], [10, 17]] }, { open: [[20, 18], [20, 19]], shut: [[20, 3], [20, 4]] },
+      { open: [[25, 8], [25, 9]], shut: [[28, 6], [29, 6]] }, { open: [[28, 15], [29, 15]], shut: [[25, 12], [25, 13]] },
+    ],
+    lofts: [[16, 10, 20, 12]], flights: [[14, 11], [21, 11]],
     crew: { Blade: 'Glass guard', Cantor: 'Glass guard, humming', Seeker: 'Glass guard with a rifle', Howler: 'Glass guard, screaming', Brute: 'Glass giant' },
     twice: { press: '', goal: '', then: 'Munoz is done in', help: '' },
     rows: [
-      'e...C.....C......Cf.',
-      '..C....C......C....a',
-      '.g....C.C.C.....C...',
-      'C..C................',
-      '...C..#.CC.C.#...C..',
-      '..C..CC1C...2C......',
-      '.......5.*.6C...C...',
-      '.C..C.C.E.C......C..',
-      '......C3C..C4C......',
-      '...C..#.C...C#..C...',
-      'C...C..C....C.......',
-      '......C..C...C..C.hC',
-      '.b..C....C.....C....',
-      'c....C.....C..C...d.',
+      '..C....C..#..C....C...C.....C...',
+      '...C......#...V....C#.....C..V..',
+      '.C....C...#.C...C...#..C........',
+      '..........#.........#.......c..e',
+      '...C.........C...C..#.C.....C...',
+      '.C......C...........#......C....',
+      '...C...C..#.C.......#....#######',
+      '......C...#.....C...#....#..C...',
+      '..C.......#...C....C#..C....C36.',
+      '......C...#.........#..a...1....',
+      '....C...C.#..C.......C...#E...*.',
+      '..........#.............g#......',
+      '.......C..#..C.......C.....2.5..',
+      '..C.C.....#.........#..b....C.4.',
+      '.......C..#...C.....#....#..C...',
+      '..C.......#.....C...#....#######',
+      '......C...#.C......C#.C.........',
+      '.C.......C#.........#......h....',
+      '....C.....#...C.........C....d.f',
+      '.C......C.#.C.............C...C.',
+      '...V..C...#......C..#.......C...',
+      'C....C....#.C...C...#.C....C....',
     ],
   },
   // Crane's courier. Two stairs up to the boat deck, and * is where her launch is.

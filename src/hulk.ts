@@ -1,14 +1,29 @@
 import * as T from 'three'
+import { atRidge, Ridge } from './ridge.ts'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { fieldHeight, fieldWidth } from './battlefield.ts'
 import { setPieces } from './operations.ts'
 import { atDock, Dockside, outage } from './dockside.ts'
 import { atWreck, Flagship } from './flagship.ts'
+import { atProw, Frigate, lean } from './frigate.ts'
 import { atMarket, Halfway } from './halfway.ts'
 import { atHold, Hold } from './hold.ts'
+import { atSlip, Slipway } from './slipway.ts'
+import { atCity, Tower } from './tower.ts'
+import { atHall } from './drum.ts'
+import { Warhall } from './warhall.ts'
+import { atMoon, Moon } from './moon.ts'
+import { Harvester } from './harvester.ts'
+import { Ruin } from './ruin.ts'
+import { atAsh } from './air.ts'
+import { Palisade } from './palisade.ts'
+import { Prison } from './prison.ts'
+import { atBrig } from './brig.ts'
+import { atVow } from './order.ts'
+import { atHeart } from './silence.ts'
 import { noise } from './particles.ts'
 import { tileX, tileZ } from './playback.ts'
-import { beam, box, drum as round, lattice, tint, type Shape } from './shapes.ts'
+import { rolled as beam, box, drum as round, lattice, tint, worked, type Shape } from './shapes.ts'
 import { weathered } from './surfaces.ts'
 import type { Tactical } from './tactics.ts'
 
@@ -18,9 +33,9 @@ import type { Tactical } from './tactics.ts'
 // How much of her is working: nothing, one relay, or both.
 export const awake = (t: Pick<Tactical, 'plan' | 'recorder' | 'fuse'>) => t.plan !== 'breakers' ? 0 : t.fuse ? 2 : t.recorder < 0 ? 1 : 0
 // Wherever you can see all of her from the ground: the yard she was in, and the dock she flew to.
-export const besideHer = (t: Pick<Tactical, 'plan'>) => inYard(t) || atDock(t) || atMarket(t)
+export const besideHer = (t: Pick<Tactical, 'plan'>) => inYard(t) || atDock(t) || atMarket(t) || atProw(t) || atRidge(t) || atAsh(t)
 // Those, and the flagship. They've all got a set of their own, built round the edge of the fight.
-export const staged = (t: Pick<Tactical, 'plan'>) => besideHer(t) || atWreck(t) || atHold(t)
+export const staged = (t: Pick<Tactical, 'plan'>) => besideHer(t) || atWreck(t) || atHold(t) || atSlip(t) || atCity(t) || atHall(t) || atMoon(t) || atHeart(t) || atVow(t) || atBrig(t)
 export const inYard = (t: Pick<Tactical, 'plan'>) => t.plan === 'breakers'
 // Where the two of them are, whether or not they've been done.
 export function relays(t: Pick<Tactical, 'landSeed'>) {
@@ -39,7 +54,7 @@ const stations: [x: number, wide: number, top: number, low: number][] = [
 ]
 // Once round her, starting underneath and coming up the side that faces the yard.
 const section: [z: number, y: number][] = [[0, -1], [0.55, -1], [1, -0.4], [1, 0.12], [0.66, 0.93], [0, 1], [-0.66, 0.93], [-1, 0.12], [-1, -0.4], [-0.55, -1], [0, -1]]
-export const berth = { y: 3.55, x: (t: Pick<Tactical, 'plan'>) => (atDock(t) ? -6 : atMarket(t) ? -5 : 0), z: () => -fieldHeight / 2 - 3.9 * bulk() }
+export const berth = { y: 3.55, x: (t: Pick<Tactical, 'plan'>) => (atDock(t) ? -6 : atMarket(t) || atAsh(t) ? -5 : atRidge(t) ? -3 : 0), z: () => -fieldHeight / 2 - 3.9 * bulk() }
 // She fills the north side of the yard, however big the yard is.
 export const bulk = () => fieldWidth > 20 ? 1.5 : 1
 const along = (x: number) => {
@@ -164,13 +179,13 @@ export class Hulk extends T.Group {
   private leads: { curve: T.CatmullRomCurve3; stage: number; cable: T.Mesh<T.BufferGeometry, T.MeshLambertMaterial> }[] = []
   private beads = new T.InstancedMesh(new T.SphereGeometry(0.085, 8, 6), new T.MeshBasicMaterial({ color: 0xffffff }), 24)
   private yard?: T.Object3D
-  private dock?: Dockside | Halfway
+  private dock?: Dockside | Halfway | Frigate | Ridge | Ruin
   private wreck?: Flagship
-  private hold?: Hold
+  private hold?: Hold | Slipway | Tower | Warhall | Moon | Harvester | Palisade | Prison
   private key = ''
   private was = 0
   private since = -1e9
-  readonly solid = weathered(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), 0.7)
+  readonly solid = worked(weathered(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), 0.7))
   private plates?: T.MeshLambertMaterial
 
   // When the lights last started coming up, on the page's own clock.
@@ -181,8 +196,8 @@ export class Hulk extends T.Group {
   }
   // Everything that's changed since the last look: her lights, or everybody else's.
   tell(t: Tactical, now: number) {
-    this.power(atDock(t) || atMarket(t) ? 2 : awake(t), now)
-    if (this.dock instanceof Halfway) this.dock.tell(t, now)
+    this.power(atDock(t) || atMarket(t) || atProw(t) || atRidge(t) || atAsh(t) ? 2 : awake(t), now)
+    if (this.dock instanceof Halfway || this.dock instanceof Frigate || this.dock instanceof Ridge || this.dock instanceof Ruin) this.dock.tell(t, now)
     else this.dock?.cut(!!outage(t), now)
     this.wreck?.cut(t.rupture?.state === 'gone', now)
     this.hold?.tell(t, now)
@@ -208,19 +223,34 @@ export class Hulk extends T.Group {
       return
     }
     // Nor can you see her from inside somebody else's hold.
-    if (atHold(t)) {
-      this.add(this.yard = this.hold = new Hold(light, this.solid, t))
+    if (atHold(t) || atSlip(t) || atCity(t) || atHall(t) || atMoon(t) || atHeart(t) || atVow(t) || atBrig(t)) {
+      this.add(this.yard = this.hold = new (atSlip(t) ? Slipway : atCity(t) ? Tower : atHall(t) ? Warhall : atMoon(t) ? Moon : atHeart(t) ? Harvester : atVow(t) ? Palisade : atBrig(t) ? Prison : Hold)(light, this.solid, t))
+      // She's gone in as far as the wheelhouse, and she's staying there.
+      if (this.hold instanceof Harvester) {
+        const her = new T.Group(), k = 1.25
+        this.plates ??= weathered(new T.MeshLambertMaterial({ map: skin(), side: T.DoubleSide }), 0.5)
+        her.add(new T.Mesh(hull(), this.plates))
+        this.fit(her, light)
+        her.scale.setScalar(k)
+        her.rotation.set(0.12, 0.1, -0.05)
+        her.position.set(-fieldWidth / 2 - 0.7 - nose * k, 0.6, 2.6)
+        her.traverse((o) => { o.frustumCulled = false; if (o instanceof T.Mesh) o.receiveShadow = false })
+        for (const b of this.bulbs) b.mesh.material.color.copy(b.colour)
+        this.hold.moor(her)
+      }
       return
     }
     const ship = new T.Group()
     ship.scale.setScalar(bulk())
     ship.position.set(berth.x(t), berth.y * bulk(), berth.z())
     this.plates ??= weathered(new T.MeshLambertMaterial({ map: skin(), side: T.DoubleSide }), 0.5)
+    // Standing off the end of somebody else's wreck, and they aren't the same way up.
+    if (atProw(t)) ship.position.add(new T.Vector3(-8, 1.6, -4)), ship.rotation.set(0.1, 0, lean)
     const body = new T.Mesh(hull(), this.plates)
     ship.add(body)
     this.fit(ship, light)
     this.add(ship)
-    this.dock = atDock(t) ? new Dockside(light, this.solid) : atMarket(t) ? new Halfway(light, this.solid, t) : undefined
+    this.dock = atDock(t) ? new Dockside(light, this.solid) : atMarket(t) ? new Halfway(light, this.solid, t) : atProw(t) ? new Frigate(light, this.solid) : atRidge(t) ? new Ridge(light, this.solid) : atAsh(t) ? new Ruin(light, this.solid, t) : undefined
     if (!this.dock) this.wire(relays(t), t)
     this.yard = this.dock ?? this.around(light)
     this.add(this.yard, this.beads)
@@ -425,6 +455,10 @@ export class Hulk extends T.Group {
     for (const g of [...solid, ...hot]) g.dispose()
     all.add(mesh, warn)
     return all
+  }
+  // Whoever's on a train: how far it's still got to go, and how high its boards are.
+  carry(lane: number, now: number) {
+    return this.hold instanceof Moon ? this.hold.carry(lane, now) : undefined
   }
   private spot = new T.Object3D()
   // `heat` is how hard the engines are pushing, from nothing to all of it.

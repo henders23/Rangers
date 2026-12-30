@@ -1,4 +1,6 @@
-import { atWreck } from './flagship.ts'
+import * as T from 'three'
+import { comingRound } from './drum.ts'
+import { holed } from './frigate.ts'
 import { ownSet } from './halfway.ts'
 import { ahead, contained } from './freight.ts'
 import { countryOf, ferny, spot } from './country.ts'
@@ -6,12 +8,16 @@ import { deckPlan } from './operations.ts'
 import { fieldCells, fieldHeight, fieldWidth, climbTurn, heightAt, type Battlefield } from './battlefield.ts'
 import { failing } from './rupture.ts'
 import { crowds, nextStep } from './berth.ts'
-import { nextStop, raked, rolling } from './wagons.ts'
+import { flats, rolling, timetable } from './wagons.ts'
+import { shutCells, wander, willSwap } from './silence.ts'
+import { airless, nextGone, shared, wayTo } from './air.ts'
 import { fuseBox, nextOut } from './lights.ts'
+import { stirring } from './risen.ts'
 import { noise } from './particles.ts'
 import { joint, type Parts } from './miniatures.ts'
 import { tileX, tileZ } from './playback.ts'
 import type { Zone } from './reach.ts'
+import { adult, dyeOf, folk, inside, type Crowd, type Look } from './people.ts'
 import { active, moves, dashes, spotted, type Tactical, splash } from './tactics.ts'
 
 // Deck, cladding and running lights. Keep navigation colours consistent across sites.
@@ -59,7 +65,7 @@ function perimeter(b: Parts, lamp: number, light: boolean, field: Battlefield, f
       const x = i + 0.5 - count / 2
       const module = joint(edge, x, 0, (side % 2 ? fieldWidth : fieldHeight) / 2)
       const col = [i, fieldWidth - 1, fieldWidth - 1 - i, 0][side], row = [fieldHeight - 1, fieldHeight - 1 - i, 0, i][side]
-      const h = field.loft.has(row * fieldWidth + col) ? 0.96 : 0
+      const h = field.loft.has(row * fieldWidth + col) ? heightAt(field, row * fieldWidth + col) : 0
       add(module, 'block', 0, h / 2 - 0.29, 0.08, 0.985, h + 0.52, 0.21, dark)
       add(module, 'armor', 0, h - 0.057, 0.08, 0.956, 0.114, 0.186, steel)
       if (i % 3 === 0) {
@@ -421,23 +427,20 @@ function roomsOf(t: Tactical) {
 // With a grenade in hand, where you could walk to is noise.
 export const intent = { aiming: false, dashing: false }
 type Add = Parts['add']
-function four(add: Add, base: ReturnType<typeof joint>, p: number, down = false) {
-  // Four of them, close together, and no two the same height.
-  ;[[-0.2, -0.14, 0x8c5a3a], [0.17, -0.2, 0x4d6a72], [-0.12, 0.19, 0xb79a5c], [0.21, 0.14, 0x6a4a5e]].forEach(([x, z, coat], i) => {
-        const h = 0.92 + 0.2 * noise(p + i * 7), who = joint(base, x * 1.15, 0, z * 1.15)
-        who.rotation.y = noise(p * 3 + i) * (down ? 6 : 2) - 1
-        if (down) who.rotation.x = -Math.PI / 2, who.position.y = 0.12
-        for (const leg of [-1, 1]) add(who, 'block', leg * 0.055, h * 0.2, 0, 0.08, h * 0.4, 0.1, dark)
-        add(who, 'armor', 0, h * 0.57, 0, 0.27, h * 0.4, 0.17, coat)
-        for (const arm of [-1, 1]) add(who, 'armor', arm * 0.165, h * 0.55, 0.02, 0.07, h * 0.36, 0.09, blend(coat, 0x000000, 0.25))
-        add(who, 'dome', 0, h * 0.89, 0, 0.16, 0.2, 0.17, [0xc99a78, 0x7a5238, 0xe0b894, 0x9a6a4c][i])
-        add(who, 'dome', 0, h * 0.94, -0.02, 0.175, 0.14, 0.18, [0x2a1d16, 0x8a8a86, 0x5a3520, 0x1a1a1c][i])
-        // One case between two.
-        if (i % 2) add(base, 'armor', x * 1.7, 0.13, z, 0.12, 0.24, 0.2, 0x7a4a28)
-      })
+function four(crowd: Crowd | undefined, at: T.Vector3, p: number, down = false, many = 4, from = 0, facing = 0, suit = 0) {
+  if (!crowd) return
+  // Close together, no two the same, and nobody standing like a soldier.
+  ;[[-0.25, -0.17], [0.22, -0.25], [-0.17, 0.25], [0.27, 0.19]].slice(0, many).forEach(([x, z], i) => {
+    const n = noise(from * 13 + p * (from ? 0 : 1) + i * 7), k = Math.floor(n * 97) + i * 2
+    const looks: readonly Look[] = suit ? inside : folk, look = looks[(k + from) % looks.length]
+    const pose = down ? (['lie', 'duck', 'sit', 'duck'] as const)[i] : from ? (i + from) % 2 ? 'walk' : 'stride' : (['stand', 'talk', 'fold', 'stand'] as const)[(i + p) % 4]
+    const turn = facing + noise(p * 3 + i) * (down ? 6 : from ? 0.5 : 2.4) - (from ? 0.25 : 1.2)
+    crowd.put(look, pose, at.x + x, at.y, at.z + z, turn, suit || dyeOf(look, k), adult * (0.95 + 0.08 * n))
+  })
 }
-export function buildField(b: Parts, t: Tactical, light: boolean, filming = false, sightlines?: Set<number>, owner?: string, kitted = false) {
+export function buildField(b: Parts, t: Tactical, light: boolean, filming = false, sightlines?: Set<number>, owner?: string, kitted = false, crowd?: Crowd) {
   const field = t.field!
+  crowd?.begin(light)
   const site = field.site
   const outside = site === 'outpost'
   const look = dressing(t)
@@ -448,11 +451,12 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
   const reach = new Set([...near, ...(near.size && intent.dashing ? dashes(t, u) : [])])
   const danger = new Set(t.mortar >= 0 ? splash(t, t.mortar) : [])
   const falling = failing(t)?.cells ?? []
-  const people = new Map(crowds(t).map((g) => [g.pos, g])), shoppers = new Map(t.market?.groups.filter((g) => g.state !== 'away').map((g) => [g.pos, g])), trail = new Set(crowds(t).flatMap((g) => nextStep(t, g))), store = t.crossing?.groups.some((g) => g.state === 'hiding') ? t.crossing.door : -1
-  const ice = new Set(filming ? [] : rolling(t)), soon = new Set(filming ? [] : nextStop(t)), rails = new Set(t.wagons?.track)
-  const black = t.lights?.dark, flicker = new Set(nextOut(t)?.cells), fuse = fuseBox(t)
-  // They're drawn with the hold.
-  const boxes = contained(t)
+  // Where the six are headed, whose air they'd be on, and what's about to go.
+  const outward = t.air && t.task?.got ? wayTo(t) : -1, sharing = outward >= 0 && !filming, thinning = sharing && t.round >= t.air!.by ? new Set(nextGone(t)?.cells) : undefined
+  const people = new Map(crowds(t).map((g) => [g.pos, g])), shoppers = new Map(t.market?.groups.filter((g) => g.state !== 'away').map((g) => [g.pos, g])), trail = new Set(crowds(t).flatMap((g) => nextStep(t, g))), store = !t.task?.clock && !t.air && !t.brig && t.crossing?.groups.some((g) => g.state === 'hiding') ? t.crossing.door : -1
+  const black = t.lights?.dark, flicker = new Set(nextOut(t)?.cells), fuse = fuseBox(t), rising = new Set(filming ? [] : [...stirring(t), ...[comingRound(t)].filter((u) => u && spotted(t, u.pos))].map((u) => u!.pos))
+  // They're drawn with the hold, or the moon.
+  const boxes = t.wagons ? new Set(rolling(t)) : t.doorways ? shutCells(t) : contained(t)
   b.reset()
   const add = b.add.bind(b)
   // On a planet the squad stands on the planet: one stretch of ground, no plates.
@@ -471,7 +475,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
     }
   }
   if (filming) {
-    if (outside) country(b, light ? blend(blend(countryOf(t).ground, 0xa07848, 0.25), 0x000000, 0.56) : blend(countryOf(t).ground, 0x000000, 0.45), countryOf(t).stone, light)
+    if (outside && t.plan !== 'vow') country(b, light ? blend(blend(countryOf(t).ground, 0xa07848, 0.25), 0x000000, 0.56) : blend(countryOf(t).ground, 0x000000, 0.45), countryOf(t).stone, light)
     if (outside) for (const [side, along, out, high] of countryOf(t).masts) {
       const [x, z] = spot(side, along, out, fieldWidth, fieldHeight)
       add(b.root, 'block', x, high / 2, z, 0.045, high, 0.045, dark)
@@ -525,10 +529,10 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
     if (field.gone.includes(p)) {
       // Nothing there, and a long way down. If it was built like that the edge is finished; if it's just gone, it's torn plate.
       const built = field.shaft?.includes(p)
-      base.position.y = 0
+      if (!field.top) base.position.y = 0
       // Somewhere with a proper hole in it doesn't need one painted on.
-      if (!atWreck(t)) add(base, 'block', 0, -0.06, 0, 1, 0.02, 1, 0x03060c)
-      if (!atWreck(t)) for (let j = 0; j < (built ? 1 : 4); j++)
+      if (!holed(t)) add(base, 'block', 0, -0.06, 0, 1, 0.02, 1, 0x03060c)
+      if (!holed(t)) for (let j = 0; j < (built ? 1 : 4); j++)
         add(base, 'light', noise(p * 3 + j) * 0.8 - 0.4, -0.045, noise(p * 7 + j * 5) * 0.8 - 0.4, 0.022, 0.006, 0.022, 0xbfd4ff)
       for (const [x, z] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
         const col = p % fieldWidth + x, row = Math.floor(p / fieldWidth) + z
@@ -585,20 +589,6 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
     }
     if (!kitted && t.cover.includes(p))
       add(base, 'contact', 0, 0.017, 0, 1.83, 1, 1.75, 0x000000)
-    if (rails.has(p)) {
-      if (!kitted) for (let k = -1; k <= 1; k++) add(base, 'block', k * 0.33, 0.008, 0, 0.1, 0.016, 0.72, 0x3a2c22)
-      if (!kitted) for (const s of [-1, 1]) add(base, 'block', 0, 0.03, s * 0.24, 1, 0.035, 0.05, seen ? 0x9aa4aa : 0x4a5258)
-      if (soon.has(p) && !ice.has(p)) add(base, 'hoop', 0, 0.05, 0, 0.7, 1, 0.7, 0x9fdcf0)
-    }
-    if (!kitted && !filming && !t.cover.includes(p) && t.wagons?.open.has(p)) {
-      // Red where it lands, blue-white where it doesn't.
-      if (raked(t, p)) {
-        for (const k of [-1, 1]) add(base, 'light', k * 0.2, 0.012, 0, 0.05, 0.012, 0.62, 0xc8371c).rotation.y = 0.6
-      } else {
-        add(base, 'pool', 0, 0.02, 0, 1.5, 1, 1.5, 0x9fdcf0)
-        add(base, 'hoop', 0, 0.022, 0, 0.8, 1, 0.8, 0xc4ecf8)
-      }
-    }
     if (field.live.includes(p)) {
       add(base, 'block', 0, 0.006, 0, 0.94, 0.012, 0.61, dark)
       for (let k = -2; k <= 2; k++)
@@ -639,14 +629,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
       bulkhead(b, base, t, p, seen, light, outside, clad, filming ? 0 : glow)
       continue
     } else if (t.cover.includes(p)) {
-      if (t.wagons && rolling(t).includes(p)) {
-        // A block of ice on a flat car, taller than anybody.
-        add(base, 'plating', 0, 0.16, 0, 0.94, 0.08, 0.66, seen ? 0x6a4a30 : 0x322a26)
-        for (const x of [-0.3, 0.3]) for (const s of [-1, 1]) add(base, 'drum', x, 0.08, s * 0.27, 0.16, 0.06, 0.16, dark).rotation.x = Math.PI / 2
-        add(base, 'armor', 0, 0.62, 0, 0.84, 0.84, 0.56, seen ? 0x9cc4d4 : 0x4a6470)
-        add(base, 'armor', 0.1, 1.06, -0.04, 0.5, 0.14, 0.4, seen ? 0xc4e2ea : 0x5a7680)
-        for (const x of [-0.24, 0.22]) add(base, 'block', x, 0.62, 0, 0.05, 0.86, 0.6, seen ? 0x3a3f44 : 0x22272b)
-      } else if (p === field.generator) {
+      if (p === field.generator) {
         generator(b, base)
       } else if (field.tanks.includes(p)) {
         if (!filming) add(base, 'pool', 0, 0.019, 0, 1.51, 1, 1.51, 0xff5212)
@@ -784,6 +767,10 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
       for (const s of [-1, 1])
         add(base, 'light', s * 0.433, 0.013, 0, 0.027, 0.018, 0.68, y && !moving && !selected ? (seen ? 0xf4f1e4 : 0x5d6468) : edge)
     }
+    if (sharing && !selected) {
+      if (airless(t, p) && !t.cover.includes(p) && shared(t, p)) add(base, 'hoop', 0, 0.022, 0, 0.3, 1, 0.3, 0x5fc4ff)
+      else if (thinning?.has(p) && !t.cover.includes(p)) add(base, 'light', 0, 0.02, 0, 0.1, 0.018, 0.1, 0xff9a3c)
+    }
     if (t.extraction && p === t.exit) {
       add(base, 'pool', 0, 0.018, 0, 1.87, 1, 1.87, 0x17ff88)
       add(base, 'hoop', 0, 0.024, 0, 0.91, 1, 0.91, 0x54efba)
@@ -796,19 +783,33 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
       const held = people.get(p)?.state === 'held'
       add(base, 'pool', 0, 0.026, 0, 2, 1, 2, held ? 0xff5a3c : 0xfff0c4)
       add(base, 'hoop', 0, 0.023, 0, 0.92, 1, 0.92, held ? 0xff8a6a : 0xfff0c4)
-      four(add, base, p)
+      // They look where they're walking. Whoever hasn't got through the door yet is queueing behind it.
+      crowds(t).filter((g) => g.pos === p).forEach((g, k) => {
+        const to = nextStep(t, g)[0] ?? p, step = to - p, fresh = !!(t.task?.clock || t.air) && p === t.crossing!.door
+        four(crowd, new T.Vector3(tileX(p, field) + (k ? 0.12 * (k % 2 ? 1 : -1) : 0), heightAt(field, p), tileZ(p, field) + 0.85 * k), p, false, t.crossing!.each ?? 4, t.crossing!.groups.indexOf(g) + 1, fresh ? t.air ? -Math.PI / 2 : Math.PI : Math.atan2(Math.abs(step) === 1 ? step : 0, Math.abs(step) > 1 ? step : 0), t.brig ? 0xd86a24 : 0)
+      })
+      if (p === store && !people.has(p)) four(crowd, new T.Vector3(tileX(p, field), heightAt(field, p), tileZ(p, field)), p)
     } else if (shoppers.has(p)) {
       const down = shoppers.get(p)!.state === 'hurt'
       // Standing there: a soft ring once anybody might shoot them. Hurt: they've got down, and they're staying there.
       if (down || t.market!.fire) add(base, 'pool', 0, 0.026, 0, 1.8, 1, 1.8, down ? 0xff3a2a : 0xffb060)
-      four(add, base, p, down)
+      four(crowd, new T.Vector3(tileX(p, field), heightAt(field, p), tileZ(p, field)), p, down)
+    } else if (p === outward) {
+      add(base, 'pool', 0, 0.018, 0, 1.87, 1, 1.87, 0x17ff88)
+      add(base, 'hoop', 0, 0.024, 0, 0.91, 1, 0.91, 0x54efba)
     } else if (trail.has(p) && !moving && !selected) {
       add(base, 'hoop', 0, 0.023, 0, 0.5, 1, 0.5, 0xffd98a)
       add(base, 'light', 0, 0.02, 0, 0.2, 0.02, 0.2, 0xffd98a)
-    } else if (p === fuse) {
+    } else if (rising.has(p) && !selected) {
+      // Post Forty's own, about to get up.
+      const calm = !!comingRound(t)
+      // Or somebody in the hall, about to remember who they are.
+      add(base, 'pool', 0, 0.026, 0, 1.9, 1, 1.9, calm ? 0x58e0a0 : 0xff3a2a)
+      add(base, 'hoop', 0, 0.023, 0, 0.92, 1, 0.92, calm ? 0xa8ffd0 : 0xff8a6a)
+    } else if (p === fuse || p === t.slip?.lever) {
       add(base, 'pool', 0, 0.026, 0, 2, 1, 2, 0x4ec3ff)
       add(base, 'hoop', 0, 0.023, 0, 0.92, 1, 0.92, 0x9fe0ff)
-      if (!kitted) {
+      if (!kitted && p === fuse) {
         add(base, 'armor', 0, 0.24, 0, 0.36, 0.48, 0.2, 0x26343d)
         add(base, 'light', 0, 0.36, 0.11, 0.2, 0.1, 0.02, 0x9fe0ff)
       }
@@ -826,14 +827,10 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
           for (const s of [-1, 1]) add(base, 'block', s * 0.2, 0.21, 0, 0.07, 0.38, 0.45, dark)
           add(base, 'light', 0, 0.43, 0, 0.12, 0.03, 0.12, 0xffd873)
         }
-      } else if (t.extraction && t.carrier < 0) {
-        add(base, 'armor', 0, 0.292, -0.05, 0.37, 0.406, 0.26, 0xffb747)
-        add(base, 'dome', 0, 0.58, -0.02, 0.26, 0.286, 0.255, 0xe4dac7)
-        add(base, 'armor', 0, 0.59, 0.068, 0.23, 0.115, 0.112, dark)
-        for (const s of [-1, 1]) {
-          add(base, 'armor', s * 0.115, 0.12, 0.094, 0.16, 0.211, 0.348, dark)
-          add(base, 'armor', s * 0.196, 0.318, 0.067, 0.105, 0.237, 0.145, 0xc48123).rotation.x = -0.56
-        }
+      } else if (t.extraction && t.carrier < 0 && deckPlan(t)?.held === undefined) {
+        // Whoever you came for, on the floor with their hands tied.
+        const who = [...t.casualty].reduce((n, c) => n + c.charCodeAt(0), 0), look = folk[who % folk.length]
+        crowd?.put(look, 'bound', tileX(p, field), heightAt(field, p), tileZ(p, field), 0.5, dyeOf(look, who), adult)
       } else if (outside) add(base, 'rock', 0.27, 0.17, 0, 0.21, 0.57, 0.27, 0xffbf37).rotation.z = -0.31
       else if (!kitted) {
         add(base, 'armor', 0, 0.19, -0.32, 0.54, 0.38, 0.19, steel)
@@ -858,10 +855,16 @@ export function zones(t: Tactical): Zone[] {
   const near = new Set(u.ap && !intent.aiming ? moves(t, u) : [])
   const far = near.size && intent.dashing ? dashes(t, u) : []
   const list: Zone[] = []
-  // Red where the ship's gun lands, and a cold clean line round where it doesn't.
+  // Everywhere a train's about to go, and where whoever's standing on it will get off.
   if (t.wagons) {
-    const open = [...t.wagons.open].filter((p) => !t.cover.includes(p))
-    list.push({ cells: new Set(open.filter((p) => raked(t, p))), color: 0xff4a2a, kind: 'swept' }, { cells: new Set(open.filter((p) => !raked(t, p))), color: 0xc8f0ff, kind: 'shelter' })
+    const { path } = timetable(t)
+    list.push({ cells: path, color: 0xff4a2a, kind: 'swept' }, { cells: flats(t), color: 0x7fe0ff, kind: 'shelter' })
+  }
+  // Where somebody's about to wander off to, and the doorways that won't be there.
+  if (t.doorways) {
+    const lost = wander(t), going = t.doorways.filter((d) => d.open.some((p) => t.field!.sight.has(p)) && willSwap(t, d))
+    if (lost) list.push({ cells: new Set(lost.route), color: 0xc88cff, kind: 'swept' })
+    if (going.length) list.push({ cells: new Set(going.flatMap((d) => d.open)), color: 0xff4a2a, kind: 'swept' })
   }
   // Everywhere a container's about to go, and round where it'll have stopped.
   if (t.freight) {

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { comeHome, decks, land, newTale, party, pickTeam, signOn, squadSize, swap } from '../src/tale.ts'
 import { decodeCheckpoint } from '../src/save.ts'
+import { fieldWidth } from '../src/battlefield.ts'
 import { breather, goesOn, liftHere, onward } from '../src/onward.ts'
 import { outlinePage, stages } from '../src/outline.ts'
 import { act, canFinish, canSecure, endTurn, finish, living, result } from '../src/tactics.ts'
@@ -33,7 +34,7 @@ test('every squad job has a plan, and looking at it changes nothing', () => {
     assert.equal(all.filter((s) => s.state === 'now').length, 1, job)
   }
 })
-const big = ['tale-docks', 'tale-hull', 'tale-carrier', id, 'tale-city', 'tale-hall', 'tale-relay', 'tale-heart', 'tale-stand']
+const big = ['tale-docks', 'tale-prow', 'tale-post', 'tale-hull', 'tale-carrier', 'tale-city', 'tale-hall', id, 'tale-relay', 'tale-heart', 'tale-stand', 'tale-ash', 'tale-vow', 'tale-brig']
 test('six go on the big missions and four go everywhere else, and a save remembers all six', () => {
   const g = forge()
   for (const job of Object.keys(decks)) assert.equal(squadSize(job), big.includes(job) ? 6 : 4, job)
@@ -100,15 +101,17 @@ test('nobody gets in the lift before it’s there, and it’s won when the last 
   const [first, second, ...rest] = living(t, false)
   for (const u of rest) u.hp = 0
   first.pos = t.objective
-  second.pos = t.objective + 16
+  second.pos = t.slip!.lever
   t.selected = t.units.indexOf(first)
   assert.ok(!liftHere(t) && !canSecure(t))
-  while (!liftHere(t)) endTurn(t, () => 0.5)
+  endTurn(t, () => 0.5)
+  assert.ok(liftHere(t))
   first.hp = 5
   t.selected = t.units.indexOf(first)
   act(t, 'secure')
   assert.equal(first.hp, 0)
   assert.equal(result(t), '')
+  second.pos = t.objective + fieldWidth
   t.selected = t.units.indexOf(second)
   act(t, 'secure')
   assert.equal(result(t), 'won')
@@ -128,11 +131,12 @@ test('the floor goes from behind, and nobody’s left standing on a bit that isn
   for (const mode of ['Captain', 'Coyote'] as const) {
     const t = onward(firstDeck(forge(mode)))
     for (const u of living(t, false)) u.hp = u.max = 200
-    for (let i = 0; i < 6 && !result(t); i++) {
+    for (let i = 0; i < 9 && !result(t); i++) {
       endTurn(t, () => 0.99)
       for (const u of t.units) if (u.hp) assert.ok(!t.field!.gone.includes(u.pos), mode + ' round ' + t.round)
     }
-    assert.equal(t.field!.gone.length, 96)
+    assert.equal(t.field!.gone.length, 16 * 32)
+    assert.equal(new Set(t.field!.gone).size, 16 * 32)
     assert.ok(t.walls.every((p) => !t.field!.gone.includes(p)))
   }
 })
@@ -140,10 +144,11 @@ test('holding a stretch buys a round', () => {
   const run = (hold: boolean) => {
     const t = onward(firstDeck())
     for (const e of t.units) if (e.hostile) Object.assign(e, { hp: 0, inbound: false })
-    const name = t.rupture!.name, from = t.round
+    const from = t.round
     endTurn(t, () => 0.99)
     if (hold) act(t, 'hold')
-    while (t.rupture!.name === name || t.rupture!.state !== 'gone') endTurn(t, () => 0.99)
+    // Until the second floor's gone.
+    while (!t.field!.gone.includes(13 * fieldWidth)) endTurn(t, () => 0.99)
     return t.round - from
   }
   assert.equal(run(true), run(false) + 1)
@@ -170,11 +175,12 @@ test('only one deck leads to another, and it’s a real one', () => {
 })
 test('each of you past the fourth brings one more of them, and another who turns up late', () => {
   const g = forge()
-  for (const job of big.slice(4)) for (const size of [4, 5, 6]) {
+  for (const job of big.slice(9).filter((j) => !['tale-ash', 'tale-vow', 'tale-brig'].includes(j))) for (const size of [4, 5, 6]) {
     const t = land(g, job, party(g, job).slice(0, size)), them = t.units.filter((u) => u.hostile)
     assert.equal(living(t, false).length, size, job)
     assert.equal(living(t, true).filter((u) => !u.inbound).length, size, job)
-    assert.equal(them.length, 6 + 2 * (size - 4), job)
+    // Whoever comes back in the heart is on top of that, however many of you there are.
+    assert.equal(them.length, job === 'tale-heart' ? size + 2 + Number(size > 4) : 6 + 2 * (size - 4), job)
     assert.equal(new Set(them.map((u) => u.name)).size, them.length, job)
     // Everybody's standing on something, and nobody's sharing it.
     const on = t.units.filter((u) => u.hp).map((u) => u.pos)

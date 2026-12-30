@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spare } from '../src/tasks.ts'
-import { act, expired, living, result } from '../src/tactics.ts'
+import { act, expired, living, result, updateSight } from '../src/tactics.ts'
 import { dangers } from '../src/outline.ts'
 import { fight, land, newTale, signOn } from '../src/tale.ts'
 import { harmOf, bridgeTick } from '../src/watch.ts'
@@ -15,12 +15,11 @@ const at = (mode: 'Captain' | 'Coyote', mission: number) => {
 }
 test('once the drummer’s on their knees the clock stops', () => {
   const t = land(at('Coyote', 9), 'tale-hall'), drummer = t.units.find((u) => u.leader)!
-  assert.ok(t.limit > 0)
   spare(t, drummer)
-  assert.ok(t.limit > 0, 'not before')
+  assert.ok(!drummer.yielded, 'not before')
   drummer.hp = 1
   spare(t, drummer)
-  assert.ok(drummer.yielded && t.limit === 0)
+  assert.ok(drummer.yielded && !t.limit)
   t.round = 20
   assert.ok(!expired(t) && !result(t))
 })
@@ -53,10 +52,10 @@ test('the caretaker moves into another guard when you break the one it’s in, a
     signOn(g)
     return land(g, 'tale-heart')
   })
-  assert.deepEqual(hosts.map((t) => t.hosts), [0, 1, 2])
-  assert.ok(!dangers(hosts[0]).some((s) => s.includes('moves to another')) && dangers(hosts[2]).some((s) => s.includes('twice')))
+  assert.deepEqual(hosts.map((t) => t.hosts), [3, 3, 3])
+  assert.ok(hosts.every((t) => dangers(t).some((s) => s.includes('one fewer body for the caretaker'))))
   const t = hosts[2], seen = new Set<number>()
-  for (let left = 2; left >= 0; left--) {
+  for (let left = 3; left >= 0; left--) {
     const it = t.units.find((u) => u.leader)!, me = t.units[0]
     assert.equal(t.units.filter((u) => u.leader).length, 1)
     assert.ok(it.name === 'The caretaker' && !seen.has(t.units.indexOf(it)))
@@ -65,20 +64,21 @@ test('the caretaker moves into another guard when you break the one it’s in, a
     // Right beside it, with one to go, and nobody near enough to be cut.
     it.hp = 1
     for (const e of living(t, true)) if (e !== it) e.pos = t.units.indexOf(e) * 2
-    it.pos = 150
+    it.pos = 118
     me.pos = it.pos + 1
     me.ap = 2
     me.hp = me.max
     t.walls = []
     t.selected = 0
+    updateSight(t)
     act(t, 'shoot', t.units.indexOf(it), () => 0)
-    assert.equal(it.hp, 0)
+    assert.equal(it.hp, 0, t.log)
     assert.equal(t.hosts, Math.max(0, left - 1))
   }
   assert.equal(result(t), 'won')
 })
 test('in the last room more of them get up at once on Coyote', () => {
   const rise = (['Captain', 'Coyote'] as const).map((mode) => land(at(mode, 12), 'tale-stand'))
-  assert.deepEqual(rise.map((t) => t.rise), [3, 5])
+  assert.deepEqual(rise.map((t) => t.rise), [4, 5])
   assert.ok(dangers(rise[1]).some((s) => s.includes('five at a time')))
 })

@@ -168,7 +168,7 @@ test('whoever’s being carried is dropped when their ride goes down', () => {
 test('on the slip you carry them to the lift, or leave them', () => {
   for (const carried of [true, false]) {
     const { t, id } = crewed(), brack = t.units[0], v = t.units.find((u) => u.id === id)!
-    t.slip = { opens: 0, aboard: [], queue: [], done: false }
+    t.slip = { lever: 0, here: true, sure: 0, aboard: [], queue: [], done: false }
     v.hp = 0
     count(t)
     brack.pos = v.pos - 1
@@ -231,4 +231,20 @@ test('Juno reads soldiers three to a line, and the crew one at a time', async ()
   const read = ending({ heart: 'line', lost: [6, 15, 16, 17, 18], pods: 'covered' }).flatMap((b) => 'lines' in b && b.illustration === 'list' ? b.lines.map((l) => l[1]) : []).slice(2)
   assert.equal(read.length, 3)
   assert.equal(read[1].split('. ').length, 3)
+})
+
+test('somebody who goes down on the way out doesn’t stop everybody else leaving', () => {
+  const t = quiet(land(newTale(3, 'Captain'), 'tale-post'))
+  const [a, b, medic] = t.units.filter((u) => !u.hostile)
+  Object.assign(a, { hp: 0, pos: t.exit })
+  count(t)
+  b.pos = [1, -1].map((d) => t.exit + d).find((p) => !t.cover.includes(p) && !t.units.some((u) => u !== b && u.pos === p))!
+  t.selected = t.units.indexOf(b)
+  t.carrier = b.id
+  t.objective = t.exit
+  assert.ok(moves(t, b).includes(t.exit))
+  // And nobody's stood up again underneath somebody.
+  b.pos = t.exit
+  medic.role = 'Medic'
+  assert.notEqual(aidFor(t, a, Object.assign(medic, { pos: t.exit })), 'raise')
 })

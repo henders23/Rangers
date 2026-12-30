@@ -30,6 +30,7 @@ These open the local or live game partway through. They play as a trial and leav
 | Address | Opens |
 | --- | --- |
 | `/?act=2`, `3` or `4` | The start of that act |
+| `/?jobs=1` to `/?jobs=7` | The days before Mission 1, with that many of the seven jobs done |
 | `/?after=2` to `/?after=12` | The mess after that mission |
 | `/?after=5&crew=rough` | The same, after a bad week: two dead, somebody hurt and somebody new. `crew=new` has only the new ones |
 | `/?after=3&hull=40` | The mess with the ship badly hit |

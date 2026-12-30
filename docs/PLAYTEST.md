@@ -37,7 +37,7 @@ For a repeat check, run `npm run duel` followed by `python scripts/check-duel.py
 3. At Redline, save after a docking, reload and finish with a partial crew. Verify the hull charge, reported headcount and supper conversation. On another run leave the radio room until last.
 4. Open `/?after=6`. Tow two launches. Visit Ship plan, fit a prototype, then switch back to stock. Check the logbook, download the HTML and open it offline. Print to A4 and check for cropped frames.
 5. On Captain, lose a boarding party with a non-captain down. Check the Brig. Try rescue, ransom and a second failed story attempt on separate runs. A captured Ranger cannot deploy. Check that the second loss opens the cell.
-6. Open `/?fight=tale-hall` and compare bracing with cutting the speakers. On `/?fight=tale-stand`, order support and compare a round with and without revival. Verify the support budget and hull charge in a campaign save.
+6. On `/?fight=tale-stand`, order support and compare a round with and without revival. Verify the support budget and hull charge in a campaign save.
 
 ## After lights out and the Star-Forge
 
@@ -47,13 +47,22 @@ For a repeat check, run `npm run duel` followed by `python scripts/check-duel.py
 4. Wait three rounds before smashing the first node. The furnace should cool, then restart for three hotter burns when the node breaks. Everyone gets Brace and one action at the break. The second node shuts it down immediately.
 5. Run `node scripts/continuity.ts 40` to exercise both promises across campaign saves, injuries and retries. This bypasses travel and uses a fixed decision route.
 
+## The drum
+
+1. Open `/?fight=tale-hall`. Say what the drum does before you've read the panel, and which rounds are safe to shoot in.
+2. On one run, take a guard on their own with two people on the beat. Nobody should notice. On another, leave one hurt and end the turn. They should shout.
+3. Look at a target with somebody else near it. The panel should say who would see.
+4. Cuff the drummer. A green ring should show who comes round next. Hold on without shooting anybody, then try again with Hask walking up to them.
+5. Say whether you left the ones with rings alone, and whether you minded when you couldn't.
+
 ## The west stairs
 
 1. Open `/?fight=tale-city`. The panel should say the west stairs are cracked before anybody moves.
 2. Pull the key with the squad upstairs. The striped tiles should be marked for the rest of that turn and the whole of the next.
-3. On one run, use Shore up from beside the stripes and walk back over them. On another, leave them and come back by the east stairs.
-4. End the last turn with one Ranger braced on the stripes and one unbraced. Both should land on solid deck and only the unbraced one should be hurt. Repeat with the key carrier.
-5. On a third run, wait downstairs. The stairs should start to go after round 5.
+3. On one run, keep everybody upstairs. The marines should come up the west stairs and go down with them. Say whether you saw it coming, and whether it felt like your idea.
+4. On another, use Shore up from beside the stripes and walk back over them.
+5. End the last turn with one Ranger braced on the stripes and one unbraced. Both should land on solid floor and only the unbraced one should be hurt. Repeat with the key carrier.
+6. On a fourth run, wait downstairs. The stairs should start to go after round 12.
 
 ## The machine spotter
 
@@ -159,14 +168,14 @@ Give this to somebody who hasn't played.
 6. From an earlier save, ignore them. The fight should feel the same as it used to.
 7. Finish Mission 6 and dock anywhere. Their scene should come once, and match what you did.
 
-### The ice wagons
+### The ice trains, and the dish
 
-1. In Mission 10, on the moonlet, say what the red ground and the white outlines mean before you move.
-2. Cross behind the wagons. Note whether you ever lost track of which side was safe.
-3. Run for the north stairs instead. It should feel quicker, and it should hurt.
-4. Leave somebody behind on purpose, then hold the wagons for them.
-5. Turn the second dial with a wagon over it, and again without.
-6. Stand on the rails and see whether you can tell why the wagons stopped.
+1. In Mission 10, on the moonlet, say what the red ground means before you move, and where each train will stop.
+2. Ride one. Say whether it was clear that you'd go with it.
+3. Stand in front of one on purpose. It should be obvious that it was your own fault.
+4. Leave somebody behind, then hold a train for them.
+5. Turn up the first dial. Say what you think will happen when you end the turn.
+6. Next time it shouts, have everybody braced or aboard, and see what you can do with a turn when they're all on their backs.
 7. Read the logbook afterwards. It should match how you crossed.
 
 ### The plan and the Star-Forge
@@ -175,7 +184,7 @@ Give this to somebody who hasn't played.
 2. Watch the opening shot once, then click through it once. Note whether it helped or got in the way.
 3. In Mission 7, take six by the door. Note the round when you first stop caring about somebody's turn.
 4. From an earlier save, send three down the shaft. See whether you chose who went.
-5. On the slip, say which part of the floor goes next and when the lift comes, without opening a tooltip.
+5. On the slip, say which part of the floor goes next and what makes the lift stay, without opening a tooltip.
 6. Leave somebody hurt at the end of the first deck. Note whether you played the second one differently.
 7. Lose on the slip. Note how you feel about doing the furnace again.
 8. Say whether the extra tile of movement was noticeable. Then say whether you'd want it everywhere.
@@ -192,9 +201,9 @@ Give this to somebody who hasn't played.
 ### The bigger late decks
 
 1. In the city, leave the west stairs alone and carry the key the long way round. Say whether it was tense or only long.
-2. In the War-Hall on Captain, cut the speakers. The drum should miss one beat and then come back, and the panel should say which round. Guards you can’t see shouldn’t be pinned.
+2. This one has been replaced. See The drum, above.
 3. In the War-Hall, go for the armoury with one Ranger. Note whether you could tell it was reachable before you set off.
-4. On the moonlet, cross behind the wagons. Say how many there are, and which tiles they'll cover next.
+4. This one has been replaced. See The ice trains, above.
 5. In the heart, play once with "Think of nothing" and once with "Walk in". Say whether they felt like different jobs.
 6. On Coyote, note any late deck you won without being worried.
 
@@ -268,7 +277,10 @@ Give this to somebody who hasn't played.
 
 - Start `?fight=tale-water`. Move from the briefing to combat. Listen for the engines under the score, then compare a shield strike with a hit inside the Kestrel. A nearby breach should briefly push the score and engines back. Try a distant wing engagement too.
 - In `?fight=tale-docks`, fire a rifle and use suppression. Compare a body hit, a hit on armour, breaking cover and a clean miss. Repeat with the camera set to Off and Every shot. Check the direction of shots and where the brass lands. Enemy reloads should never speak in a crew voice.
-- On `?fight=tale-heart`, listen through a full 16-second loop for a join in the glass sounds. Compare with the loss of gravity. Check a crew call remains intelligible in vacuum.
+- On `?fight=tale-ash`, could you tell where there was no air, and did you work out that a shot out there is silent? Did you send the six to the tug or the ship, and why? Did you try standing in a line?
+- On `?fight=tale-vow`, did you work out that Hask can walk past the young guards and not the two old ones? Did you take the order or turn Orrun down, and why? If it burned, did you think about putting a hand in?
+- On `?fight=tale-brig`, how far did you get before anybody noticed? Did you cuff anybody? Did you open one cell or all of them, and did you feel anything about the ones you left?
+- On `?fight=tale-heart`, listen through a full 16-second loop for a join in the glass sounds. Then try the rules: did you work out why the doors moved, and could you tell who was being called away before it happened? Answer one voice. Was it worth the detour?
 - Set effects and music to zero. Background sound should continue, including distant incidents. Reverse the sliders to isolate effects. Switch sound off during an explosion to check the reverb stops. Switch Laptop mode on and back off in the same room to check the reflections return.
 
 ## The hardest Coyote fights

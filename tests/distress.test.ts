@@ -225,12 +225,13 @@ test('on Coyote the coolant room door is wired, and it says so first', () => {
 test('the armoury can be reached in time, and it’s not on the way', () => {
   for (const mode of ['Story', 'Captain', 'Coyote'] as const) {
     const t = land(drum(mode), hall), s = calling(t)!
-    assert.equal(s.by, mode === 'Story' ? 4 : 3)
+    assert.equal(s.by, mode === 'Story' ? 10 : 9)
     assert.ok(!t.cover.includes(s.pos) && !t.units.some((u) => u.hp && u.pos === s.pos))
     assert.ok(helper(t)!.round < s.by)
     assert.match(fieldOrders(t), /Door holds until the end of round/)
     const drummer = t.units.find((u) => u.leader)!, far = approach(t, drummer.pos, true)
-    assert.ok(far.get(s.pos)! >= Math.min(...living(t, false).map((u) => far.get(u.pos)!)), 'going there gets you no nearer')
+    const from = approach(t, s.pos, true), us = living(t, false)
+    assert.ok(us.every((u) => from.get(u.pos)! + far.get(s.pos)! >= far.get(u.pos)! + 2), 'it’s out of everybody’s way')
   }
 })
 
@@ -247,9 +248,11 @@ test('getting the recruits out or telling them to run pins the two guards neares
 })
 
 test('stopping the drum before the door goes saves them, and it never holds up the story', () => {
-  for (const [round, how] of [[3, 'safe'], [4, 'lost']] as const) {
+  for (const [round, how] of [[9, 'safe'], [10, 'lost']] as const) {
     const g = drum(), t = land(g, hall)
     clear(t)
+    // Nobody else is coming, either.
+    for (const u of t.units) if (u.inbound) Object.assign(u, { inbound: false, hp: 0, gone: true })
     const drummer = t.units.find((u) => u.leader)!
     Object.assign(drummer, { hp: 9, gone: false, alert: false })
     while (t.round < round) quietly(t)

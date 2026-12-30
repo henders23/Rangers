@@ -38,7 +38,8 @@ export function port(t: Tale, id = t.at): Port | undefined {
 export const docks = Object.keys(ports)
 const tidy = (n: number) => Math.round(n / 10) * 10
 // What there is for the squad where you are, and what it costs here.
-export const stock = (t: Tale) => port(t)?.items ?? []
+// Before Mission 1 it comes from the crew: Teller's plating, and Dutch's armoury.
+export const stock = (t: Tale) => t.founding ? [...(t.founding.stage > 2 ? [1] : []), ...(t.founding.contract ? [2] : [])] : port(t)?.items ?? []
 export const priceOf = (t: Tale, item: number, id = t.at) => tidy(kit[item].cost * (port(t, id)?.cut ?? 1))
 export const partPrice = (g: Campaign, key: Upgrade, id = g.tale!.at) => tidy(refit(g, key) * (port(g.tale!, id)?.parts ?? 1))
 // Anything they own goes on anywhere. Anything else has to be for sale here.

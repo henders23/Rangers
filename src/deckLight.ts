@@ -32,7 +32,7 @@ function fit() {
 }
 export const siteUniforms = {
   siteGlow: { value: glow as T.Texture }, siteSight: { value: sight as T.Texture }, deckSize, siteOn: { value: 0 }, siteWild: { value: 0 }, siteDusk: { value: 0 }, siteFog: { value: 0 },
-  focusA: focus.a, focusB: focus.b, dim: focus.dim, heat: focus.heat,
+  flare: { value: new T.Vector3() }, torches: { value: Array.from({ length: 8 }, () => new T.Vector4(0, 0, 0, 0)) }, focusA: focus.a, focusB: focus.b, dim: focus.dim, heat: focus.heat,
 }
 export type Lamp = { x: number; z: number; color: number; power: number; reach?: number }
 // Brightest thing the picture can hold.
@@ -140,6 +140,8 @@ uniform sampler2D siteGlow, siteSight;
 uniform float siteOn, siteWild, siteDusk, siteFog, dim, heat;
 uniform vec3 focusA, focusB;
 uniform vec2 deckSize;
+uniform vec4 torches[8];
+uniform vec3 flare;
 varying vec3 vSite, vOut;`)
 export const siteLight = (s: string) => s.replace('#include <aomap_fragment>', `#include <aomap_fragment>
 vec2 stand=vSite.xz+vOut.xz*.3;
@@ -155,6 +157,20 @@ if(siteOn>0.){
   reflectedLight.directDiffuse*=mix(.55,1.,open);
   // Lamps are at head height. Their light thins out above that, and lands on whatever faces it.
   reflectedLight.indirectDiffuse+=lent.rgb*lent.rgb*${most}.*diffuseColor.rgb*(1.-smoothstep(.7,2.6,above))*(dim>0.?.7:1.)*mix(1.,.8,near);
+  // The lamps along here, on their way out.
+  reflectedLight.indirectDiffuse+=vec3(1.,.78,.5)*diffuseColor.rgb*flare.z*smoothstep(flare.x-1.,flare.x,vSite.z)*(1.-smoothstep(flare.y,flare.y+1.,vSite.z))*(1.-smoothstep(1.4,2.8,above))*smoothstep(.1,.5,known.r);
+  // Whoever's in the dark has a torch on: a beam the way they're looking, and a bit of spill round their boots.
+  for(int i=0;i<8;i++){
+    vec4 torch=torches[i];
+    float power=dot(torch.zw,torch.zw);
+    if(power<.01) continue;
+    vec2 off=vSite.xz-torch.xy;
+    float far=length(off), ahead=dot(off/max(far,.001),torch.zw)/sqrt(power);
+    float beam=smoothstep(.74,.93,ahead)*smoothstep(.2,.9,far)*exp(-far*.24)*1.5;
+    float spill=.3*exp(-far*far*.32);
+    float facing=mix(.45,1.,max(0.,dot(vOut.xz,-off/max(far,.001))));
+    reflectedLight.indirectDiffuse+=vec3(.86,.96,1.)*diffuseColor.rgb*(beam*(vOut.y>.5?.8:facing)+spill)*power*(1.-smoothstep(1.4,2.8,above))*smoothstep(.1,.5,known.r);
+  }
 }`)
 // Unseen parts of the deck are cold and quiet. On film, the set falls away either side of the people in it.
 // `ground` runs on past the deck, and nobody can see who's out there either.

@@ -612,9 +612,9 @@ test('each plan in Act 3 does what it says', () => {
   assert.ok(song.enemies[0].hp < close.enemies[0].hp && song.shield === close.shield - 1)
   assert.ok(wake.enemies.every((e) => !e.shield) && wake.hp === close.hp - 3)
   const [stairs, uniform, lift] = ['stairs', 'uniform', 'lift'].map((p) => { const g = later(8); g.tale!.plan = p; return land(g, 'tale-city') })
-  assert.ok(uniform.wave === stairs.wave + 1 && uniform.meds === stairs.meds - 1)
+  assert.ok(uniform.sneak!.dim && !stairs.sneak!.dim && uniform.meds === stairs.meds - 1)
   const foe = (t: typeof lift) => t.units.find((u) => u.hostile)!
-  assert.ok(foe(lift).hp === foe(stairs).hp - 3 && lift.wave === stairs.wave - 1)
+  assert.ok(foe(lift).hp === foe(stairs).hp - 3 && stairs.sneak && !lift.sneak)
 })
 
 test('Yale’s, Tally’s and Vohn’s own jobs earn something money can’t buy', () => {
@@ -763,9 +763,9 @@ test('each plan in Act 4 does what it says', () => {
   assert.ok(spear.enemies[0].hp < charge.enemies[0].hp && spear.shield === charge.shield - 1)
   assert.ok(sums.enemies.every((e, i) => e.timer === charge.enemies[i].timer + 5) && sums.cooldown > charge.cooldown)
   const [walkin, blank, bang] = ['walkin', 'blank', 'bang'].map((p) => { const g = later(12); g.tale!.plan = p; return land(g, 'tale-heart') })
-  assert.ok(blank.wave === walkin.wave + 1 && blank.units[0].speed === walkin.units[0].speed - 1)
+  assert.ok(blank.linger === walkin.linger + 1 && blank.units[0].speed === walkin.units[0].speed - 1)
   const foe = (t: typeof bang) => t.units.find((u) => u.hostile)!
-  assert.ok(foe(bang).hp === foe(walkin).hp - 3 && bang.wave === walkin.wave - 1)
+  assert.ok(foe(bang).hp === foe(walkin).hp - 3 && bang.linger === walkin.linger - 1)
 })
 
 test('organic surrenders, universal adjacent dressings, Husk shatter, synergies, and Caretaker adaptation work in tale', () => {
@@ -835,8 +835,9 @@ test('the late missions close in: company sooner on Captain, and harder hits on 
     return g
   }
   const [heart, hard] = (['Captain', 'Coyote'] as const).map((m) => land(at(m, 12), 'tale-heart'))
-  assert.deepEqual([hard.limit, hard.wave], [heart.limit, heart.wave])
-  assert.ok(dangers(hard).some((s) => s.includes('round ' + hard.wave)) && dangers(hard).some((s) => s.includes('after round ' + hard.limit)), 'and the plan says so')
+  // Nobody comes until somebody’s seen you, and nothing in there’s in a hurry.
+  assert.ok(heart.sneak && hard.sneak && !heart.wave && !hard.wave && !heart.limit && !hard.limit)
+  assert.ok([heart, hard].every((t) => dangers(t).some((s) => s.includes('Voices call')) && dangers(t).some((s) => s.includes('doors move'))), 'and the plan says so')
   // From the Ring-City on, Captain gets some of it too. Story doesn't.
   for (const [mission, id] of [[8, 'tale-city'], [9, 'tale-hall'], [12, 'tale-heart']] as const) {
     assert.ok(edges[id].Captain && edges[id].Coyote, id)

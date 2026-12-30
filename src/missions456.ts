@@ -115,7 +115,7 @@ export const moreJobs: Record<string, Job> = {
   // After Mission 4.
   'tale-brig': {
     ...base, id: 'tale-brig', title: 'Lost Property', location: 'Directorate brig tender', reward: 600, who: Yale, kind: 'Paid work', art: 'scene-prisoners',
-    gist: 'Break Yale’s old sergeant out of a floating brig.',
+    gist: 'Walk Yale’s old sergeant out of a floating prison.',
     ask: 'Sergeant Cobb let us past as well. They’ve got him for it. I’d like him back.',
     minds: [AX4, 'We are stealing a sergeant.'], gain: '',
     thanks: 'He says you’re all under arrest. Then he asked what was for tea.',
@@ -456,6 +456,9 @@ export const beats: Record<string, Beat[]> = {
   'tale-brig': [
     ['r1', 0, 'One sergeant. Moustache. Will be shouting.'],
     ['r3', 'Sergeant Cobb, through a door', 'Is that my corporal? Stand up straight, girl!'],
+    ['one', 'Cell four', 'Oi. What about the rest of us?'],
+    ['all', 'Cell two', 'It’s not breakfast. It’s open. It’s open!'],
+    ['loud', 'Head warder', 'All decks! Those aren’t inspectors!'],
     ['got', 'Sergeant Cobb', 'Right. Who’s in charge of this shambles?'],
     ['last', 0, 'One left. Keep the sergeant’s head down.'],
   ],
@@ -500,7 +503,8 @@ export const beats: Record<string, Beat[]> = {
     ['last', 0, 'One left. Nobody bump into Dutch.'],
   ],
   'tale-ash': [
-    ['r1', 2, 'Quiet. Everybody. There. Did you hear it?'],
+    ['r1', 2, 'Quiet. Hand on the floor. There. Feel that?'],
+    ['r1', 0, 'Hand on the floor. Feel that? Somebody’s knocking.'],
     ['r2', 0, 'Pickers. On this. Get them off it.'],
     ['r4', 2, 'We’re coming. Keep knocking. Keep knocking!'],
     ['r4', 0, 'Keep knocking! We can hear you!'],

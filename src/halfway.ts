@@ -1,15 +1,26 @@
 import * as T from 'three'
+import { atRidge } from './ridge.ts'
+import { atSlip } from './slipway.ts'
+import { atCity } from './tower.ts'
+import { atHall } from './drum.ts'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { fieldHeight, fieldWidth, heightAt } from './battlefield.ts'
 import type { Country } from './country.ts'
 import { siteFinish, siteFragment, siteLight, siteUniforms, siteVertex } from './deckLight.ts'
 import { atDock } from './dockside.ts'
 import { atWreck } from './flagship.ts'
+import { atProw } from './frigate.ts'
 import { atHold } from './hold.ts'
+import { atMoon } from './moon.ts'
+import { atAsh } from './air.ts'
+import { atVow } from './order.ts'
+import { atBrig } from './brig.ts'
+import { atHeart } from './silence.ts'
 import { noise } from './particles.ts'
+import { adult, Crowd, dyeOf, folk } from './people.ts'
 import { tileX, tileZ } from './playback.ts'
 import { setPieces } from './operations.ts'
-import { beam, box, drum, lattice, tint, type Shape } from './shapes.ts'
+import { rolled as beam, box, drum, lattice, tint, worked, type Shape } from './shapes.ts'
 import { dirt } from './surfaces.ts'
 import type { Tactical } from './tactics.ts'
 
@@ -17,7 +28,7 @@ import type { Tactical } from './tactics.ts'
 // front doors round three sides of it, and Kestrel 9 along the fourth with a clamp on each end.
 export const atMarket = (t: Pick<Tactical, 'plan'>) => t.plan === 'docks'
 // Places with a set of their own, so nothing else has to be put round the edge.
-export const ownSet = (t: Pick<Tactical, 'plan'>) => atDock(t) || atWreck(t) || atMarket(t) || atHold(t)
+export const ownSet = (t: Pick<Tactical, 'plan'>) => atDock(t) || atWreck(t) || atMarket(t) || atHold(t) || atProw(t) || atRidge(t) || atSlip(t) || atCity(t) || atHall(t) || atMoon(t) || atHeart(t) || atAsh(t) || atVow(t) || atBrig(t)
 
 export const halfway: Country = {
   name: 'halfway', ground: 0x6c6a66, rock: 0x6c6a66, soil: 0x4a4744, stone: 0x5a5652, stain: [1, 0.93, 0.86], relief: 'dunes', wind: 0, clad: 0x6d655a, trim: 0x2f7f78, marks: [], masts: [],
@@ -62,12 +73,6 @@ function stall(p: number, x: number, z: number, y: number, light: boolean) {
   for (const g of one) g.translate(x, y, z)
   return one
 }
-// Somebody a long way off, in a coat.
-const figure = (x: number, y: number, z: number, i: number): Shape[] => {
-  const h = 0.92 + 0.2 * noise(i * 7), coat = [0x8c5a3a, 0x4d6a72, 0xb79a5c, 0x6a4a5e, 0x5a6a4a, 0x7a3a30][i % 6]
-  return [box(x, y + h * 0.2, z, 0.2, h * 0.4, 0.13, dark), box(x, y + h * 0.57, z, 0.36, h * 0.4, 0.19, coat, [0, noise(i) * 3, 0]), tint(new T.IcosahedronGeometry(0.095, 1).translate(x, y + h * 0.89, z), [0xc99a78, 0x7a5238, 0xe0b894, 0x9a6a4c][i % 4]), tint(new T.IcosahedronGeometry(0.1, 0).translate(x, y + h * 0.95, z - 0.02), [0x2a1d16, 0x8a8a86, 0x5a3520][i % 3])]
-}
-
 export class Halfway extends T.Group {
   private lit = new T.MeshBasicMaterial({ vertexColors: true, fog: false })
   private seen: T.MeshStandardMaterial
@@ -98,7 +103,8 @@ float seam=smoothstep(.0,.06,fract(vSite.y*6.+.02))*smoothstep(1.,.95,fract(vSit
 diffuseColor.rgb*=(.55+.75*grain)*(.7+.6*fine)*mix(.72,1.,seam);
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.14,.09),smoothstep(.4,.95,worn)*.3);`)
     }
-    this.seen.customProgramCacheKey = () => 'stall'
+    this.seen.customProgramCacheKey = () => 'halfway'
+    worked(this.seen, '')
     const mesh = (parts: Shape[], material: T.Material, to: T.Object3D = this) => {
       if (!parts.length) return
       const m = new T.Mesh(mergeGeometries(parts)!, material)
@@ -172,7 +178,8 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.14,.09),smoothstep(.4,.95,worn)*.
     this.walls.push({ mesh: back, hidden: (at) => at.z < north + 2 })
 
     // ---- Round the edge of the fight: barrows, freight and everybody who hasn't gone home. ----
-    const edge: Shape[] = [], folk: Shape[] = []
+    const edge: Shape[] = [], crowd = new Crowd(true)
+    crowd.begin(light)
     const beside = (i: number): [number, number] => {
       const side = i % 5, k = noise(i * 3 + 7), d = 0.9 + 3.6 * noise(i + 31)
       return side < 2 ? [-w - d, -h + 2 * h * k] : side < 4 ? [w + d, -h + 2 * h * k] : [-w + 2 * w * k, h + d]
@@ -185,10 +192,12 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.14,.09),smoothstep(.4,.95,worn)*.
     }
     for (let i = 0; i < (light ? 24 : 70); i++) {
       const [x, z] = beside(i * 3 + 11)
-      folk.push(...figure(x, 0, z, i))
+      const look = folk[(i * 5 + (i >> 3)) % folk.length]
+      crowd.put(look, (['stand', 'walk', 'fold', 'talk', 'stride', 'stand'] as const)[i % 6], x, 0, z, noise(i) * 6.28, dyeOf(look, i), adult * (0.95 + 0.1 * noise(i * 7)))
     }
     mesh(edge, this.seen)
-    mesh(folk, this.seen, this.crowd)
+    crowd.end()
+    this.crowd.add(crowd)
     // Yellow line along the quay, and bollards.
     const quay: Shape[] = []
     for (let i = 0; i < 16; i++) quay.push(box(-w + 1 + i * 2, 0.012, -h - 0.55, 1.1, 0.02, 0.16, gold))

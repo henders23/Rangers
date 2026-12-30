@@ -413,8 +413,8 @@ function biped(u: Unit, kit: Kit, folder: string) {
     const bob = run * Math.cos(4 * Math.PI * (stride - 0.16))
     const breath = (1 - run) * (1 - shot.aim) * Math.sin(phase)
     const aim = Math.max(shot.aim, u.watch ? 0.85 : 0)
-    const kneel = u.yielded ? 1 - roll : 0
-    weapon.visible = !u.yielded
+    const kneel = u.yielded && !u.freed ? 1 - roll : 0
+    weapon.visible = !u.yielded && !u.freed && !p.stowed
     const low = kneel ? 0.2 : Math.max(crouch * (1 - roll), 0.6 * buckle * (1 - 0.85 * roll))
 
     // The body topples from the ankles once the knees have given way.
@@ -560,6 +560,12 @@ function biped(u: Unit, kit: Kit, folder: string) {
         fingers.set(-s * 0.85, 0.35, -0.3)
         normal.set(-s * 0.1, 0.1, 1)
         target.set(s * 0.075, 0.075, -0.075).applyQuaternion(gaze).add(spot.Head)
+        wrist = place()
+      } else if (p.stowed) {
+        // Nothing in them, and swinging a bit so you can see that.
+        fingers.set(-s * 0.1, -1, 0.16).applyQuaternion(torso)
+        normal.set(-s, 0, 0.1).applyQuaternion(torso)
+        target.set(s * (shoulderX + 0.055), shoulderY - 0.44, 0.03 - s * 0.13 * sway).sub(at.Spine2).applyQuaternion(torso).add(spot.Spine2)
         wrist = place()
       } else if (oneHanded && s > 0) {
         target.set(shoulderX + 0.1 - 0.07 * p.swing, shoulderY - 0.24, 0.12 + 0.05 * p.wind - 0.09 * p.lunge)

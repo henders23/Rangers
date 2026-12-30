@@ -1,3 +1,6 @@
+import { fewer } from './air.ts'
+import { settledLine } from './order.ts'
+import { cellsLine } from './brig.ts'
 import { raiderHail } from './standing.ts'
 import { asked, briefPage, briefs, picturesOf, ringing } from './briefs.ts'
 import { maxHull, type Campaign } from './campaign.ts'
@@ -135,7 +138,7 @@ export function aboard(g: Campaign, at: Place, { btn, art }: Tools) {
       ? told('That went badly', 'flagship', 'Everybody came back over the gap. The box is still in there.', [[gone(t).has(Teller) ? Juno : Teller, 'They’ll walk. Give me an hour. Then you can go and be stupid again.']])
       : told('That went badly', 'scene-gate', 'You hid behind a dead freighter while Munoz put the fires out. They haven’t left.', [[gone(t).has(Teller) ? Juno : Teller, 'Nobody’s dead. I checked twice, because it seemed unlikely.']])
     return told(n.won ? job.title : 'Not today', story ? story.art : job.art, n.won && job.personal ? job.report : '',
-      n.won ? [[job.who, job.thanks ?? thanks[job.id]]] : [[asker(t, job), later[job.id] ?? 'It’ll keep. Probably.']])
+      n.won ? [[job.who, job.id === 'tale-ash' && fewer(t) || job.id === 'tale-vow' && settledLine(t) || job.id === 'tale-brig' && cellsLine(t) || (job.thanks ?? thanks[job.id])]] : [[asker(t, job), later[job.id] ?? 'It’ll keep. Probably.']])
   }
 
   // Somebody on the lane, and three ways of dealing with them.

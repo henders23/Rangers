@@ -3,11 +3,13 @@ import { deckPlan } from './operations.ts'
 import { equipEnemy } from './opposition.ts'
 import { startOf } from './onward.ts'
 import { crack } from './rupture.ts'
+import { fillAir } from './air.ts'
 import { gather } from './berth.ts'
 import { stallholders } from './market.ts'
-import { couple } from './wagons.ts'
+import { couple, iceCells } from './wagons.ts'
 import { boxCells, load } from './freight.ts'
 import { wire } from './lights.ts'
+import { pairsOf } from './silence.ts'
 import { summonLike, type Tactical } from './tactics.ts'
 
 // Most decks are this big. Whichever one's being fought over sets its own size, and everything that
@@ -195,6 +197,8 @@ export type Battlefield = {
   sight: Set<number>
   // Everything on the upper deck, and the stair tiles that lead to it.
   loft: Set<number>
+  // The part of that which is another storey up again.
+  top?: Set<number>
   steps: number[]
   // The stairs that climb up or down the map instead of across it.
   upright?: number[]
@@ -210,18 +214,23 @@ export type Battlefield = {
 // On stairs that run up the map it's 1 down the screen and -1 up it.
 export const upright = (field: Battlefield, p: number) => !!field.upright?.includes(p)
 const stride = (field: Battlefield, p: number) => (upright(field, p) ? fieldWidth : 1)
-const climb = (field: Battlefield, p: number) => field.loft.has(p + stride(field, p)) ? 1 : field.loft.has(p - stride(field, p)) ? -1 : 0
+const storey = (field: Battlefield, p: number) => (field.top?.has(p) ? 2 : field.loft.has(p) ? 1 : 0)
+// Off either end of a flight, going back and going on.
+const ends = (field: Battlefield, p: number) => [-1, 1].map((way) => {
+  const by = way * stride(field, p)
+  return storey(field, field.steps.includes(p + by) ? p + 2 * by : p + by)
+})
 export const uphill = (field: Battlefield, p: number) => {
-  const by = stride(field, p)
-  return climb(field, p) || (field.steps.includes(p + by) ? climb(field, p + by) : climb(field, p - by))
+  const [back, on] = ends(field, p)
+  return Math.sign(on - back)
 }
 // How far round to turn something that's drawn climbing to the right.
 export const climbTurn = (field: Battlefield, p: number) => (upright(field, p) ? (-Math.PI / 2) * uphill(field, p) : uphill(field, p) < 0 ? Math.PI : 0)
 
 export function heightAt(field: Battlefield | undefined, p: number): number {
   if (!field) return 0
-  if (field.loft.has(p)) return 0.96
-  if (field.steps.includes(p)) return climb(field, p) ? 0.72 : 0.24
+  if (field.loft.has(p)) return field.top?.has(p) ? 1.92 : 0.96
+  if (field.steps.includes(p)) return Math.min(...ends(field, p)) * 0.96 + (field.steps.includes(p + uphill(field, p) * stride(field, p)) ? 0.24 : 0.72)
   return field.raised.includes(p) ? 0.32 : 0
 }
 
@@ -239,9 +248,10 @@ const galleries = ({ upper = 0, stairs = [] }: { upper?: number; stairs?: number
   Array.from({ length: fieldHeight }, (_, y) =>
     (stairs.includes(y) ? '--' : '..').padStart(upper, '.').padEnd(fieldWidth, '^'))
 // Any other shape: blocks of upstairs by their corners, and flights of two by their first tile.
-const storeys = ({ lofts = [], flights = [] }: { lofts?: [number, number, number, number][]; flights?: [number, number, 'down'?][] }) => {
+const storeys = ({ lofts = [], tops = [], flights = [] }: { lofts?: [number, number, number, number][]; tops?: [number, number, number, number][]; flights?: [number, number, 'down'?][] }) => {
   const grid = Array.from({ length: fieldHeight }, () => Array<string>(fieldWidth).fill('.'))
   for (const [x, y, right, bottom] of lofts) for (let j = y; j <= bottom; j++) grid[j].fill('^', x, right + 1)
+  for (const [x, y, right, bottom] of tops) for (let j = y; j <= bottom; j++) grid[j].fill('%', x, right + 1)
   for (const [x, y, down] of flights) for (const n of [0, 1]) grid[y + (down ? n : 0)][x + (down ? 0 : n)] = down ? '|' : '-'
   return grid.map((row) => row.join(''))
 }
@@ -264,8 +274,8 @@ export function installField(t: Tactical, site: Site, breach = false) {
   const shaft = find(' ')
   const generator = map.indexOf('M')
   t.field = { site, doors, raised: find('+'), broken: [], tanks: find('X'), sight: new Set<number>(),
-    loft: new Set(fieldCells.filter((p) => level[p] === '^' && map[p] !== ' ')), steps, upright: steps.filter((p) => level[p] === '|'), generator, live: find('~'), gone: [...shaft], shaft,
-    ...(fieldWidth === 16 && fieldHeight === 12 ? {} : { across: fieldWidth, deep: fieldHeight }) }
+    loft: new Set(fieldCells.filter((p) => '^%'.includes(level[p] ?? '.') && map[p] !== ' ')), steps, upright: steps.filter((p) => level[p] === '|'), generator, live: find('~'), gone: [...shaft], shaft,
+    ...(fieldWidth === 16 && fieldHeight === 12 ? {} : { across: fieldWidth, deep: fieldHeight }), ...(level.includes('%') && { top: new Set(fieldCells.filter((p) => level[p] === '%' && map[p] !== ' ')) }) }
   if (plan?.weak) t.rupture = crack(plan.weak, t.landSeed % 2 > 0)
   if (plan?.people) t.crossing = gather(plan.people, t.landSeed % 2 > 0)
   if (plan?.shoppers) t.market = stallholders(find('P'), plan.shoppers.map(([x, y]) => (t.landSeed % 2 ? fieldHeight - 1 - y : y) * fieldWidth + x))
@@ -277,7 +287,9 @@ export function installField(t: Tactical, site: Site, breach = false) {
   t.exit = map.indexOf('E')
   if (plan?.rails) {
     t.wagons = couple(plan.rails, t.landSeed % 2 > 0)
-    t.cover.push(...t.wagons.cells)
+    // Taller than anybody, the same as a container.
+    t.walls.push(...iceCells(t.wagons))
+    t.cover.push(...iceCells(t.wagons))
   }
   if (plan?.freight) {
     t.freight = load(plan.freight)
@@ -285,8 +297,19 @@ export function installField(t: Tactical, site: Site, breach = false) {
     t.walls.push(...boxCells(t.freight))
     t.cover.push(...boxCells(t.freight))
   }
+  if (plan?.pairs) {
+    t.doorways = pairsOf(plan.pairs)
+    const shut = t.doorways.flatMap((d) => d.shut), voices = find('V')
+    // Whatever the plan's drawn there, one of each pair's open and the other isn't.
+    const open = new Set(t.doorways.flatMap((d) => d.open))
+    t.walls = [...new Set([...t.walls, ...shut])].filter((p) => !open.has(p))
+    t.cover = [...new Set([...t.cover, ...shut, ...voices])].filter((p) => !open.has(p))
+    t.calls = voices.map((at, i) => ({ at, who: ['Vance', 'Elsie', 'Halfway'][i], done: false }))
+    t.hosts = voices.length
+  }
   if (plan?.task) setTask(t, plan.task, map, fieldWidth)
   else if (t.objective >= 0) t.objective = map.indexOf('*')
+  if (plan?.air) t.air = fillAir(plan.air, t.crossing!.groups.length, t.landSeed % 2 > 0)
   if (!t.task && t.recorder >= 0) t.recorder = map.indexOf('!')
   let enemy = 0
   t.units.forEach((unit, i) => {

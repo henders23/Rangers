@@ -49,7 +49,7 @@ Status, item 2, signature encounters: all six are in. None of them has had a hum
 | Spinning deck | Missions 6 and 12 | Whether to move or shoot while nobody weighs anything |
 | Collapsing stairs | Mission 8 | Shore them up, run for it or go round |
 | Failing lights | Mission 3 | Run, creep or save the fuse |
-| Crossing behind moving cover | Mission 10 | Keep pace with the wagons, hold them for somebody or run for it |
+| Trains, and a dish that shouts | Mission 10 | Ride or walk, and where everybody is when it goes off |
 | Evacuation | Mission 4 | How many people to wait for before you cut the ship loose |
 
 Status, item 2, failing lights at Listening Post 40. Rules are in `src/lights.ts`, and a plan opts in with `wiring` in `src/operations.ts`.
@@ -93,28 +93,52 @@ Status, item 2, the evacuation at Halfway. Rules are in `src/berth.ts`, and a pl
 - The Coyote figure is higher because the simulated squad pins marines it would otherwise ignore. It doesn't mean that helping makes the fight easier. Coyote is hard here either way, as it was before.
 - Uncertainty: nobody has played it by hand. The people are simple figures and jump from tile to tile. A squad that wins with anybody out usually gets all twelve, so there may not be enough in between.
 
-Status, item 2, the crossing on the moonlet. Rules are in `src/wagons.ts`, and a plan opts in with `rails` in `src/operations.ts`.
+Status, item 2, the Dampening Field. This is the eleventh of the big fights and replaces the crossing under the black ship's gun. Rules are in `src/wagons.ts` (the trains, `rails` in `src/operations.ts`) and `src/shout.ts` (the dish, `shout`). The set is `src/moon.ts`.
 
-- Problem: the old relay was a short run to one dial and a short run back to the other. An equipped squad won every time.
-- Change: a black ship hangs over the open ground between the landing side and the stairs. It fires at the end of every turn, before the Husks act, and hits everybody in the open for 3 HP, or 1 on Story. Red stripes mark every tile it will hit.
-- Cover: two ice wagons go up and down a track, two tiles a round. The two tiles behind each are safe, and so is the one tile behind a rock. The wagons move after the shot, and rings on the rails show where they'll stop.
-- The choice: walk with the wagons to the south stairs, or run to the north stairs, which is quicker and open. For 1 AP anybody beside or behind the wagons can hold them for a turn. The track goes past the second dial, so holding them there covers whoever's on it.
-- Same rule for both sides: the ship hits Husks too, and they try not to stop in the open. Wagons don't run anybody over, so somebody standing on the rails stops them. They can be broken.
-- Bracing takes 2 off the damage.
-- Later: a logbook page that night and one at the end, for holding the wagons, getting across clean or being hit.
-- Map changes: the generator and its cables moved off the south route, and six rocks were moved or taken out so both routes are really open.
-- Changed while testing: Story damage started at 2, and an ordinary squad could lose. The first simulations used an untrained squad, which made the fight look much harder than it is by Mission 10.
-- Simulated with a trained, equipped squad, 24 fights each. "Free to choose" tries running, cover, following the wagons and holding them each turn, and picks what goes best:
+- Place: a mine in the bottom of a crater, 32 by 22. One dial is in the winding house, the other two storeys up under the dish. You start unseen.
+- Trains: three of them, six squares every time you end a turn, before anybody else acts. Ice blocks fire. Stand on a flat car and it takes you. Stand in the way and it's 4 HP (2 on Story) and off the rails. Same for husks, who don't ride. For 1 AP you can hold one for a turn.
+- The dish: the first dial wakes everybody, and the dish shouts at the end of that turn and every third one after. Whoever isn't braced or aboard goes over, on both sides. Husks on their backs lose that turn. Rangers get up with one action. A Howler stays on its feet.
+- The black ship is only scenery now. The logbook page and the page at the end still remember holding a train, being hit by one or neither.
+- Simulated with a trained squad, 8 fights each, bots that never ride on purpose: Captain with six or four 8 of 8, Coyote with six 7 of 8, with four 4 of 8.
+- Uncertainty: nobody has played it by hand.
 
-| | Story | Captain | Coyote |
-|---|---|---|---|
-| Won, only running | 24 | 24 | 23 |
-| Won, free to choose | 24 | 24 | 24 |
-| Rangers down per fight, only running | 1.00 | 1.04 | 1.04 |
-| Rangers down per fight, free to choose | 0.00 | 0.13 | 0.21 |
+Status, item 2, the Heart of the Silence. This is the twelfth of the big fights. It replaces both rooms of Mission 12: the walk (`tale-heart`) and the last stand (`tale-stand`), which are now one place. Rules are in `src/silence.ts` (`pairs` in `src/operations.ts`). The set is `src/harvester.ts`.
 
-- The free squad looks ahead and the running one doesn't, so some of that gap is planning rather than wagons.
-- Uncertainty: nobody has played it by hand. Red stripes, yellow and blue movement tiles and rings are a lot of marks on one screen.
+- Place: the inside of the Harvester, 32 by 22, with Kestrel 9's nose through the west wall. Two walls to get past, each with two doorways, and the caretaker's room at the far end with four. You start unseen.
+- Doors: they go in pairs, one open and one shut. At the end of a turn each pair changes places unless one of your people can see the open one or somebody's standing in it. There's always a way through.
+- Voices: three people who called for help and didn't get it, picked from what's happened in your campaign. From round two one of them calls whoever's furthest from a friend. At the end of the turn they walk five squares towards it, unless somebody's beside them or they're braced. For 1 AP next to a voice you can answer it. It stops for good, stays quiet in the last room, and the caretaker has one fewer body to move to.
+- The walk has no round limit and no loss of gravity any more. More guards come three rounds after you're noticed.
+- The stand is six rounds in the caretaker's room, with the guards just outside the doors. "Go back, from anywhere" works through walls now, because on this map it has to.
+- About 149,000 triangles on Laptop graphics.
+- Simulated with a trained squad. The walk: Captain with six or four 8 of 8, Coyote with six 7 of 8, with four 5 of 8. The stand: Captain with six or four 12 of 12, with one or two lost, Coyote with six 10 of 12, with four 3 of 12, and four of the six are usually down by the end.
+- Uncertainty: nobody has played it by hand. The simulated squads hardly ever answer a voice.
+
+Status, item 2, Level Four. This is the thirteenth of the big fights (`tale-ash`), in what’s left of the market from the fourth. Rules are in `src/air.ts` (`air` in `src/operations.ts`), and the set is `src/ruin.ts`.
+
+- **No air, no noise.** The market’s open to space. A shot there isn’t heard indoors, if nobody sees it and whoever’s hit goes down that turn.
+- **Two ways out.** Opening the door wakes everybody, and the other stretches lose their air one at a time, every other turn. The six go to the tug (longer, indoors) or the ship (shorter, no air). Changing your mind is free.
+- **Your air.** Where there isn’t any they only walk within two squares of one of you, so the squad can stand in a line and pass them along. Three turns without, and two of them are lost. Lose all six and you’ve lost.
+- **Afterwards.** `tale.watch.six` keeps how many came out. Kit always does.
+- **Check.** `tests/air.test.ts`. Test bots only, eight tries each. Captain: 8 with six people to the tug, 8 with four to the tug, 8 with four to the ship. Coyote: 7 with six to the tug, 8 with six to the ship, 6 with four to the tug.
+
+Status, item 2, the Order at Palisade. This is the fourteenth of the big fights (`tale-vow`), in Orrun’s yard at night. Rules are in `src/order.ts` (`order` in `src/operations.ts`), and the set is `src/palisade.ts`.
+
+- **Hask can walk in.** He starts at the front gate, and the young guards take him for an officer. Once a turn he can send one to bed. Two of them were at Palisade and know him within three squares. Everybody else goes over the west wall: a gap in it, or a back door that’s bolted from the inside.
+- **The offer.** Talk to Orrun upstairs and he holds out the signed order. He waits until you end the turn, so you can get people in place first.
+- **Take it.** He walks to his boat and leaves, the young guards stand aside, and the old company come for the paper with their names on it. Get whoever’s carrying it to your boat.
+- **Turn him down.** The order’s on the fire (3 damage to save it, that turn only), the whole yard wakes, and he runs for his boat, which goes in seven turns.
+- **Seen first.** There’s no offer. He burns it and runs, with a longer start for you.
+- **Afterwards.** `tale.watch.order` keeps whether he lived and whether you have the paper.
+- About 167,000 triangles on Laptop graphics.
+- **Check.** `tests/order.test.ts`. Test bots only, eight tries each: 8 of 8 on Captain and Coyote, with four or six, either way, except Coyote with six taking the order, 7 of 8.
+- Uncertainty: nobody has played it by hand. The bots get everybody in place before Hask speaks, and never try to save the order from the fire.
+
+Status, item 2, Lost Property. This is the fifteenth and last of the big fights (`tale-brig`), aboard a Directorate prison ship. Rules are in `src/brig.ts` (`brig` in `src/operations.ts`), and the set is `src/prison.ts`.
+
+- **Your guns are under your coats.** Warders only see what’s in front of them, and cameras turn when you end your turn. Red squares are being watched now, amber ones will be next turn. Come up behind a warder and you can cuff them. Drawing is free, but they notice a gun from further off.
+- **The desk opens one cell, or all of them.** Just Cobb’s is quiet for nine rounds, until somebody counts. Every cell is twelve more people who sit on the nearest warder, and the whole ship knows.
+- **It changes afterwards.** What you chose is saved as `tale.watch.cells`, and Cobb has something to say about it. Going back for one of your own crew who’s been taken uses the same ship.
+- **Checked** with test bots only. About 211,000 triangles on Laptop graphics.
 
 Status of item 4: the machine pair is in. Rules are in `src/spotting.ts`. A Sentinel marks a Ranger and a Marksman or Titan fires on the mark at the end of the turn. Pin or kill either one, or break either line, to stop it. Moving within sight does not. Bracing halves the damage. Both machines must be visible to the squad when the mark is made, and they rest a round between marks except on Coyote. On machine decks this replaces the generic targeted shot. Story has neither. See the second watch update below for raider retreats, Krell hooks and glass chains.
 
@@ -286,7 +310,9 @@ All 40 Captain runs of `node scripts/continuity.ts 40` reached home, averaging 2
 - **Problem.** Squad jobs started without telling you their shape. You learned about the second relay, the late arrivals and the way out by meeting them. Every job was also the same size, four people on one deck, from the first mission to the last.
 - **The plan.** Every squad job now opens on a plan before "Who's going?". It has a map of the deck, the steps in order and what anybody could know in advance. Enemy positions and Crane stay hidden. It's drawn from the deck you'll land on, so it can't disagree with it. The numbers on the map are the numbers of the steps. During the fight the same steps sit under the mission's name. See `src/outline.ts`.
 - **The opening shot.** The camera shows the objective, then comes back to the squad after two seconds. Any click, key or scroll ends it. Hunts, and anybody with animation off, start on the squad.
-- **Star-Forge.** Mission 7's furnace deck takes six, and each of them moves further (one tile in the first version, two now that the deck's bigger). There are two ways in: all by the door, or three by the door and three on the far gallery. Once the furnace is out there's a second deck, the launch slip. Wounds and used kit carry over, and everybody standing gets 3 HP back. The slip falls away from the west in two stretches. The lift comes on the fourth round there, and each Ranger boards it for one action. Holding a stretch buys a round. See `src/onward.ts`.
+- **Star-Forge.** Mission 7's furnace deck takes six, and each of them moves further (one tile in the first version, two now that the deck's bigger). There are two ways in: all by the door, or three by the door and three on the far gallery. Once the furnace is out there's a second deck, the launch slip. Wounds and used kit carry over, and everybody standing gets 3 HP back. The slip is three floors high and falls away from the bottom in four stretches. The lift only stays while somebody ends the turn on the lever, and each Ranger boards it for one action. Shoring up a stretch buys a round, and then it goes with the next. See `src/onward.ts`.
+- **Ring-City.** Mission 8's grid control is now a tower of homes, three floors high, with a staircase at each end. The squad starts unseen. Pulling the key brings the late marines up the west side, and the west stairs fall at the end of the round after with whoever's on them, for 9 (`heavy` on a plan's `weak`). A heavy fall comes after the enemy has moved, so it can be used as a trap. Left alone, the stairs start to go after round 12. See `src/tower.ts`.
+- **War-Hall.** Mission 9's hall is seen end to end: a nave with tables, a gallery, kitchens and an armoury, and a drum the size of a house. The squad starts unseen. Every even round is on the beat: shots aren't heard and do double damage, but anybody left hurt shouts at the end of the turn, and a guard within six squares who sees somebody go down wakes the hall. Once it's awake, guards hit 2 harder on the beat. Cuffing the drummer brings the rest of the hall in, and then one guard comes round at the end of every turn, the furthest from the drum first. Hask or Vohn can talk one more round each round. See `src/drum.ts` and `src/warhall.ts`.
 - **What we measured.** 50 simulated runs per setting, both decks, by the door and by the shaft. Story: 100% and 100% won. Captain: 100% and 96%. Coyote: 90% and 90%. Nearly every loss is on the second deck. It averages 13 to 15 rounds in all, with 17 the longest. The first draft of the slip won 54% to 68% on Coyote. The bandage between decks fixed that.
 - **Found on the way.** The simulated player hangs back from an exit tile unless it's carrying something, so it never boarded the lift. That was the test player, not the deck. A fallen stretch also used to leave its walls standing in mid-air.
 - **Not known.** Nobody has played it by hand. Whether six feels richer or only slower is the question the trial is for. Losing on the slip means starting again from the furnace deck. No other mission has six people or a second deck, and none should until this one's been judged.
@@ -617,6 +643,8 @@ The rules are in `src/skies.ts`, the drawing in `src/galaxy.ts`, and the camera 
 **Problem.** With an experienced crew, the walk to the heart and the last stand were won 30 times in 30 on Coyote. The walk was over in three rounds, because the job ended as soon as somebody shot the caretaker.
 
 **Change.**
+
+These numbers have since changed with the bigger map: see the Heart of the Silence in item 2.
 
 - **The caretaker.** Break the guard it’s in and it moves to the one furthest away. Once on Captain, twice on Coyote, never on Story. The plan page says so.
 - **The walk, on Coyote.** Glass guards hit harder and aim better, and only one volley from the ship gets through, not four. You get a round longer than before.

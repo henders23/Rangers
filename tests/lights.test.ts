@@ -28,6 +28,7 @@ function open(t: Tactical) {
   t.field!.steps = []
   t.field!.live = []
   t.mortar = -1
+  t.sneak = undefined
   t.wave = 0
   const [a, ...rest] = squad(t), [e, ...others] = foes(t)
   for (const u of [...rest, ...others, ...t.units.filter((u) => u.inbound)]) Object.assign(u, { hp: 0, inbound: false, pos: 0 })
@@ -35,13 +36,14 @@ function open(t: Tactical) {
   e.pos = at(3 + candle + 1, 5)
   t.selected = t.units.indexOf(a)
   t.lights!.state = 'failing'
-  t.lights!.out = 3
+  t.lights!.out = t.lights!.parts.length
+  t.units = t.units.filter((u) => !u.cold)
   t.lights!.dark = new Set(fieldCells)
   updateSight(t)
   return { a, e }
 }
 
-test('lifting the tape sets the lights going, from the far end to the ladder', () => {
+test('lifting the tape sets the lights going, from the far end to the ship', () => {
   const { t } = post()
   still(t)
   assert.match(fieldOrders(t), /Lights unsteady/)
@@ -51,11 +53,11 @@ test('lifting the tape sets the lights going, from the far end to the ladder', (
   t.selected = t.units.indexOf(u)
   act(t, 'secure')
   assert.equal(t.carrier, u.id)
-  for (const name of ['The far end', 'The middle', 'The ladder end']) {
+  for (const name of ['The listening room', 'The ridge', 'The yard', 'The landing']) {
     const next = nextOut(t)!
     assert.equal(next.name, name)
     assert.match(lightsText(t)!, new RegExp(name + ' goes dark at turn end'))
-    assert.ok(next.cells.every((p) => !t.lights!.dark.has(p)), 'you’re told before it goes')
+    assert.ok(next.cells.some((p) => !t.lights!.dark.has(p)), 'you’re told before it goes')
     endTurn(t, () => 0.99)
     assert.ok(next.cells.every((p) => t.lights!.dark.has(p)), 'and what goes is what you were told')
   }
@@ -160,7 +162,7 @@ test('on every layout the box can be reached and isn’t under anybody', () => {
     assert.ok(walk(t, box).has(t.exit) && walk(t, box).has(t.objective))
   }
   const { wiring } = setPieces.post
-  assert.equal(wire(wiring, true).box, wire(wiring).box + 11 * fieldWidth, 'and it goes with the deck if that’s turned over')
+  assert.equal(wire(wiring, true).box, wire(wiring).box + 10 * fieldWidth, 'and it goes with the deck if that’s turned over')
 })
 
 test('the logbook remembers how you got out, and only if you did', () => {

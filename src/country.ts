@@ -15,6 +15,8 @@ export type Country = {
   relief: 'dunes' | 'craters' | 'ruts' | 'hummocks'
   // How much weather there is.
   wind: number
+  // What the weather is.
+  snow?: boolean
   // Where the sun's low enough to matter: its colour, how strong, where it comes from, what fills the shadows, and the haze a long way off.
   low?: { sun: number; power: number; from: Triple; fill: number; haze: number; disc: Triple }
   // What there is to hide behind, if it isn't rocks, and what the walls are.
@@ -34,7 +36,9 @@ export const countries: Country[] = [
   { ...desert, name: 'forest', ground: 0x6f8060, rock: 0x8a9680, lamp: 0xb7d68a, soil: 0x3f4d3a, stone: 0x59604f, stain: [0.84, 1.02, 0.62], sky: [0x5d6658, 0x1f2822, 0xb9c98a], relief: 'hummocks' },
   // Post Forty. A ridge, a kettle, and a lot of aerials.
   {
-    ...desert, name: 'ridge', ground: 0xb58658, rock: 0xc4926a, soil: 0x7a5638, stone: 0x94704c,
+    ...desert, name: 'ridge', ground: 0xaebfd0, rock: 0x6c7884, lamp: 0xffb868, soil: 0x8a9aaa, stone: 0x5c6670, stain: [0.86, 0.96, 1.12], sky: [0x16202e, 0x05080f, 0x8fb0d8], wind: 0.7, snow: true,
+    low: { sun: 0xa8c4f0, power: 1.15, from: [5, 7, 6], fill: 0x5c7298, haze: 0x0c121c, disc: [0.32, 0.5, 0.8] },
+    cover: ['prop.crate', 'prop.drums', 'prop.rock', 'prop.stack', 'prop.rock', 'prop.generator'],
     clad: 0x8f9a86, trim: 0x9a5a2a,
     marks: [
       ['far.container', 'n', -0.45, 3.4, 0.1, 0.9, 0.7], ['far.tank', 'n', 0.1, 3.6, 0, 0.7, 0.55], ['prop.generator', 'n', -0.12, 2.6], ['prop.drums', 'n', 0.34, 2.4], ['prop.sacks', 'n', 0.45, 2.2], ['prop.sacks', 'n', 0.53, 2.3, 0.3],
@@ -46,7 +50,9 @@ export const countries: Country[] = [
   // The moonlet. No air to speak of. They were digging ice when somebody rang.
   {
     ...desert, name: 'moonlet', ground: 0x8e939b, rock: 0xa4a9b2, lamp: 0xa9dcff, soil: 0x595b60, stone: 0x7c7d82, stain: [0.9, 0.94, 1],
-    sky: [0x1b2029, 0x020306, 0xcfe4ff], relief: 'craters', wind: 0.12, clad: 0x8a98a8, trim: 0xb8802c,
+    sky: [0x0c1018, 0x020306, 0xffe2b8], relief: 'craters', wind: 0.12,
+    low: { sun: 0xffe6c4, power: 3.6, from: [-7.5, 5.2, 4.5], fill: 0x5a6c8c, haze: 0x07090f, disc: [-0.62, 0.3, 0.72] },
+    cover: ['prop.rock', 'prop.crate', 'prop.rock', 'prop.rock', 'prop.drums', 'prop.rock'], clad: 0x8a98a8, trim: 0xb8802c,
     // Few kinds of thing, and most of them already on the board. Every new one's another trip to the graphics card.
     marks: [
       ['far.turbine', 'n', -0.3, 3.8, 0, 0.9, 0.7], ['far.tank', 'n', 0.32, 3.5, 0, 0.8, 0.6], ['prop.crate', 'n', 0.02, 2.4, 0.2], ['prop.drums', 'n', 0.62, 2.4, 0.8],
@@ -92,8 +98,13 @@ export const countries: Country[] = [
     ],
     masts: [],
   },
+  // Palisade, after dark. The rest of it's in src/palisade.ts.
+  {
+    ...desert, name: 'palisade', ground: 0x6e5a66, rock: 0x7a6c78, lamp: 0xffa850, soil: 0x241c2c, stone: 0x4e444e, stain: [1, 0.93, 1.08],
+    sky: [0x2a1838, 0x07060e, 0xb05ac0], relief: 'dunes', wind: 0.3, clad: 0x5c3a2a, trim: 0xc0903c, marks: [], masts: [],
+  },
 ]
-const story: Record<string, number> = { post: 3, dials: 4, first: 5, call: 6, breakers: 7 }
+const story: Record<string, number> = { post: 3, dials: 4, first: 5, call: 6, breakers: 7, vow: 8 }
 // A landing says what the ground's like. A story deck says where it is.
 export const countryOf = (t: { terrain: number; plan?: string }) => (t.terrain >= 0 ? countries[t.terrain] : countries[story[t.plan ?? '']]) ?? desert
 const ferny = (c: Country) => c.relief === 'hummocks'

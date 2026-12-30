@@ -246,14 +246,22 @@ export const foundingScenes: Record<number, Beat[]> = {
 export const origins: Beat[] = [...yardIntro, ...foundingScenes[1], ...emberley, ...carried, ...gristReturns, ...painted]
   .flatMap((b) => !('panels' in b) ? [b] : b.shown === b.panels.length - 1 ? [together(b.panels)] : [])
 
-// First close the surgery, then make the passenger choice. The next conversation is aboard.
-export function nextFoundingScene(leg: number, care: string, heard: string[], port: string) {
-  const key = 'founders-' + leg
-  if (!heard.includes(key) && foundingScenes[leg]) return { key, beats: foundingScenes[leg] }
-  if (leg === 4 && port === 'tannery' && !heard.includes('founders-workshop'))
-    return { key: 'founders-workshop', beats: page([[20, 23, 1000, 854], [1040, 23, 540, 854]],
-      ['engine-lamp', [55, 50], say(40, 740, 290, 'She’s finished.', [0.685, 0.61])],
-      ['face-munoz', [50, 0], say(30, 610, 330, 'Hang on. Where did you get this engine?', [0.575, 0.49])]) }
-  if (leg === 7 && care && !heard.includes('founders-stitches'))
-    return { key: 'founders-stitches', beats: quietNight }
+// The breaker at Tannery takes one look at the engine.
+export const workshop: Beat[] = page([[20, 23, 1000, 854], [1040, 23, 540, 854]],
+  ['engine-lamp', [55, 50], say(40, 740, 290, 'She’s finished.', [0.685, 0.61])],
+  ['face-munoz', [50, 0], say(30, 610, 330, 'Hang on. Where did you get this engine?', [0.575, 0.49])])
+
+// What's due where they are now. `joins` is somebody coming aboard, which moves the story on by itself.
+export type FoundingScene = { key: string; beats: Beat[]; joins?: boolean }
+export function nextFoundingScene(leg: number, care: string, heard: string[], port: string): FoundingScene | undefined {
+  const due = (n: number, here = true) => here && !heard.includes('founders-' + n) ? { key: 'founders-' + n, beats: foundingScenes[n] } : undefined
+  if (leg === 2) return due(1) ?? due(2)
+  if (leg === 4) return port === 'tannery' ? { key: 'founders-5', beats: [...workshop, ...foundingScenes[5]], joins: true } : due(4)
+  if (leg === 6 && port === 'emberley') return { key: 'founders-7', beats: foundingScenes[7], joins: true }
+  // First the passenger choice. The next conversation is aboard.
+  if (leg === 7 && care && !heard.includes('founders-stitches')) return { key: 'founders-stitches', beats: quietNight }
+  if (leg === 9) return due(8, port === 'stagnes') ?? due(9, port === 'reach')
+  // Juno's lights, and then Juno.
+  if (leg === 12) return due(12) && { key: 'founders-12', beats: [...due(11)?.beats ?? [], ...firstSignal] }
+  return leg === 3 || leg === 10 ? due(leg) : undefined
 }

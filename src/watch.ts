@@ -3,6 +3,10 @@ import { faction, moves } from './factions.ts'
 import { validMarks, type Mark } from './shelf.ts'
 import { grudge, validHistory, type Patch, type Pledge } from './shipMemory.ts'
 import { validMoonlet, type Moonlet } from './wagons.ts'
+import { validAnswered } from './silence.ts'
+import { validSix, type Six } from './air.ts'
+import { validSettled, type Settled } from './order.ts'
+import { validCells, type Cells } from './brig.ts'
 import { validBerth, type Berth } from './berth.ts'
 import { isOut, validFinale, type Finale, type Stand } from './finale.ts'
 import type { PromiseKind } from './offwatch.ts'
@@ -66,7 +70,14 @@ export type Manifest = ReturnType<typeof manifest> & {
   // Whoever's at Marker Six, and what became of her.
   hollis?: Hollis
   berth?: Berth
+  // How many of the six came off Level Four.
+  six?: Six
+  // What became of Orrun, and of the piece of paper.
+  order?: Settled
+  cells?: Cells
   moonlet?: Moonlet
+  // Whoever got an answer on the way to the middle of the Harvester.
+  answered?: string[]
   hands?: Hand[]
   // What's going on between three pairs of them.
   pairs?: Pairs
@@ -99,8 +110,8 @@ export function validManifest(m: Manifest) {
     validHails(m.hails) &&
     validHollis(m.hollis) &&
     validFinale(m.finale) &&
-    validBerth(m.berth) &&
-    validMoonlet(m.moonlet) &&
+    validBerth(m.berth) && validSix(m.six) && validSettled(m.order) && validCells(m.cells) &&
+    validMoonlet(m.moonlet) && validAnswered(m.answered) &&
     validHands(m.hands) &&
     validPairs(m.pairs) &&
     Array.isArray(m.bonds) &&
@@ -343,9 +354,6 @@ export function detail(m: Manifest, id: string, mission: number) {
     boots: m.rig === 4,
     heatUntil: 3,
     veteran: false,
-    drum: id === 'tale-hall',
-    // With the speakers cut, the drum can't be heard until after this round.
-    quiet: 0,
     barrage: id === 'tale-heart' || id === 'tale-stand',
     support: helped(m),
     volley: 0,

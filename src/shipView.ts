@@ -34,13 +34,13 @@ export const pins = (list: { room: number; name: string; place: string; face: st
 }).join('')
 
 // Kestrel 9 herself. With nothing picked out she's just the ship. Pick a part and her side comes off, and that part stays lit.
-export function drawShip(g: Campaign, art: (name: string) => string, pick?: { part: Part; was: Part; labels: string }) {
+export function drawShip(g: Campaign, art: (name: string) => string, pick?: { part: Part; was: Part; labels: string; parts?: Part[] }) {
   const hull = art('kestrel-hull'), refit = refitDrawing(hardware(g), hull)
   if (!pick) return `<div class="o-ship whole"><img src="${hull}" alt="Kestrel 9">${refit}</div>`
-  const { part, was, labels } = pick, open = part !== 'hull', inside = art('kestrel-cutaway'), swings = open !== (was !== 'hull')
+  const { part, was, labels, parts = Object.keys(leads) as Part[] } = pick, open = part !== 'hull', inside = art('kestrel-cutaway'), swings = open !== (was !== 'hull')
   const lit = (Object.keys(outlines) as (keyof typeof outlines)[]).map((id) =>
     `<button type="button" class="lit${id === part || (part === 'decks' && id === 'power') ? ' on' : ''}" data-act="t-part:${id}" tabindex="-1" aria-hidden="true" style="clip-path:polygon(${outlines[id].map(percent).join()})"><img src="${inside}" alt=""></button>`).join('')
-  const lines = (Object.keys(leads) as Part[]).map((id) => {
+  const lines = parts.map((id) => {
     const points = 'M' + leads[id].map((p) => p.join(' ')).join('L'), [x, y] = leads[id].at(-1)!
     return `<g${id === part ? ' class="on"' : ''}><path d="${points}"/><path d="${points}"/><circle cx="${x}" cy="${y}" r="11"/></g>`
   }).join('')

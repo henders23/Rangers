@@ -23,6 +23,7 @@
 }
 .deckmap .down { fill: #b9ad95; }
 .deckmap .up { fill: #efe6cf; }
+.deckmap .up.top { fill: #fffdf4; }
 .deckmap .stairs { fill: #57b9c9; }
 .deckmap .shaft { fill: #35322c; stroke: #35322c; }
 .deckmap .live { fill: #ef8a1c; }

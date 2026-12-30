@@ -9,12 +9,6 @@ const names = Object.keys(setPieces) as StoryPlan[]
 const jobs = Object.fromEntries(Object.entries(decks).map(([job, plan]) => [plan, job]))
 // The odd ones are turned over. A few decks only turn up in the first campaign, or as the second half of a job.
 const deck = (id: StoryPlan, seed: number) => (jobs[id] ? land(newTale(seed, 'Captain'), jobs[id]) : strike(newTale(seed, 'Captain'), id))
-const both = (id: StoryPlan) => {
-  const found = new Map<number, ReturnType<typeof deck>>()
-  for (let seed = 1; seed < 40 && found.size < 2; seed++) { const t = deck(id, seed); found.set(t.landSeed % 2, t) }
-  assert.equal(found.size, 2)
-  return [...found.values()]
-}
 const next = (p: number) => [p % fieldWidth ? p - 1 : -1, (p + 1) % fieldWidth ? p + 1 : -1, p - fieldWidth, p + fieldWidth].filter((q) => fieldCells.includes(q))
 
 test('every deck’s drawn square, with everybody on it once and a way to everything, either way up', () => {
@@ -22,7 +16,7 @@ test('every deck’s drawn square, with everybody on it once and a way to everyt
     const { rows } = setPieces[id], drawn = rows.join('')
     assert.ok(rows.every((r) => r.length === rows[0].length), id)
     // The big handmade ones are three or four times the size. Everything else is still small.
-    assert.ok(drawn.length <= (['breakers', 'dock', 'breach', 'docks', 'carrier'].includes(id) ? 768 : 280), id + ' is more floor than a small laptop wants')
+    assert.ok(drawn.length <= (['breakers', 'dock', 'breach', 'docks', 'carrier', 'prow', 'post', 'slip', 'city', 'hall', 'dials', 'heart', 'stand', 'ash', 'vow', 'brig'].includes(id) ? 768 : 280), id + ' is more floor than a small laptop wants')
     for (const seed of [2, 3]) {
       const t = deck(id, seed), f = t.field!
       const seen = new Set([t.exit])
@@ -36,9 +30,10 @@ test('every deck’s drawn square, with everybody on it once and a way to everyt
   }
 })
 test('stairs run up the map as well as across it, and nobody climbs in from the side', () => {
-  for (const t of both('prow')) {
+  // Two flights off the front of the frigate's upper deck, two off the back.
+  for (const t of [deck('prow', 2), deck('prow', 3)]) {
     const f = t.field!
-    assert.equal(f.upright!.length, 6)
+    assert.equal(f.upright!.length, 8)
     for (const p of f.steps) {
       assert.ok(upright(f, p))
       for (const q of next(p)) assert.equal(passable(f, p, q), Math.abs(p - q) === fieldWidth && !f.gone.includes(q))
