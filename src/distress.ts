@@ -4,7 +4,6 @@ import { calls, type Call } from './sidejobs.ts'
 import type { Tactical, Unit } from './tactics.ts'
 import { port, tank } from './voyage.ts'
 import { ink } from './watch.ts'
-import { callerLetter, readCaller } from './callers.ts'
 import { berthLetter, readBerth } from './berth.ts'
 
 // Somebody calls for help in the middle of a job. You can go, you can tell them you're not coming,
@@ -66,7 +65,7 @@ export function settleHail(g: Campaign, t: Tactical, id: string, won: boolean) {
   ink(g, c.picture, c.name, how === 'safe' ? c.good.after : how === 'warned' ? c.bad.after : c.missed)
 }
 
-type Letter = { title: string; picture: string; text: string[]; button: string; ask?: string }
+type Letter = { title: string; picture: string; text: string[]; button: string }
 const letters: Record<string, Record<Fate, Letter>> = {
   forge: {
     safe: {
@@ -129,19 +128,15 @@ const letters: Record<string, Record<Fate, Letter>> = {
 }
 // Oldest first, one at a time.
 const waiting = (g: Campaign) => Object.entries(g.tale?.watch?.hails ?? {}).find(([, h]) => !h.told)
-export function letter(g: Campaign): Letter | undefined {
+export function letter(g: Campaign) {
   const t = g.tale, next = waiting(g)
   if (!t || t.step !== 'home' || t.news || t.trip || !port(t)) return
-  return berthLetter(g) ?? callerLetter(g) ?? (next && letters[next[0]][next[1].how])
+  return berthLetter(g) ?? (next && letters[next[0]][next[1].how])
 }
 export function readLetter(g: Campaign) {
   const l = letter(g), t = g.tale
   if (!l || !t) return false
   if (readBerth(g)) return true
-  if (readCaller(g)) {
-    ink(g, l.picture, l.title, l.text.at(-1)!)
-    return true
-  }
   const [name, h] = waiting(g)!
   h.told = true
   if (h.how === 'safe' && name === 'forge') {

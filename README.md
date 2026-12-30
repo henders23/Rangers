@@ -31,7 +31,9 @@ These open the local or live game partway through. They play as a trial and leav
 | --- | --- |
 | `/?act=2`, `3` or `4` | The start of that act |
 | `/?after=2` to `/?after=12` | The mess after that mission |
-| `/?calls` | The two distress calls from people with names, what becomes of them, and the ending they change |
+| `/?after=2&hollis=new` | Before you know Hollis. She’s on when you open the map, and again when you land |
+| `/?after=5` | Already at Anchor-Point. Press Get ready and Hollis calls |
+| `/?after=6&hollis=off` | After Mission 6, without her. `late` is having got there too late, and `saved` is the usual |
 | `/?fight=tale-water` | One fight. The ids are in `src/tale.ts` and the missions files |
 | `/dead-zone.html` | The practice duel. Add `?ship=krell-ironclad` to choose the enemy |
 

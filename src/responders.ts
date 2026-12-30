@@ -13,6 +13,7 @@ export function responders(t: Tale) {
   if (t.done.includes('tale-bread')) calls.push(['The bread boats', 'We’ve brought the tins. You can keep the cake.'])
   if (t.done.includes('tale-lift')) calls.push(['Castigon dockers', 'Shaft Four here. All nineteen. We got a sitter.'])
   if (t.done.includes('tale-lamps')) calls.push(['Castigon mail', 'Express delivery for the big ugly one.'])
+  if (t.watch?.hollis?.how === 'saved') calls.push(['Hollis', 'This is Hollis. Everybody who can hear me, keep left and follow Kestrel 9.'])
   return calls
 }
 

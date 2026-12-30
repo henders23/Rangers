@@ -7,7 +7,7 @@ import { validBerth, type Berth } from './berth.ts'
 import { isOut, validFinale, type Finale, type Stand } from './finale.ts'
 import type { PromiseKind } from './offwatch.ts'
 import { validHails, type Hails } from './distress.ts'
-import { validCallers, type Callers } from './callers.ts'
+import { validHollis, type Hollis } from './hollis.ts'
 import { validMemory, validParley, type Memory, type Parley } from './crane.ts'
 import { openQuarrel, reminded, validQuarrels, type Quarrel } from './quarrel.ts'
 import { greenHands, validHands, type Hand } from './hands.ts'
@@ -62,8 +62,8 @@ export type Manifest = ReturnType<typeof manifest> & {
   rescuer?: Pledge
   reconciled?: number[]
   finale?: Finale
-  // The people who rang up on the way somewhere, and whether you went.
-  callers?: Callers
+  // Whoever's at Marker Six, and what became of her.
+  hollis?: Hollis
   berth?: Berth
   moonlet?: Moonlet
   hands?: Hand[]
@@ -94,7 +94,7 @@ export function validManifest(m: Manifest) {
     validMemory(m.crane) &&
     validParley(m.parley) &&
     validHails(m.hails) &&
-    validCallers(m.callers) &&
+    validHollis(m.hollis) &&
     validFinale(m.finale) &&
     validBerth(m.berth) &&
     validMoonlet(m.moonlet) &&

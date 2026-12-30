@@ -17,7 +17,7 @@ import { pairStopped, pairThreat } from './spotting.ts'
 import { collapse } from './rupture.ts'
 import { offWatch,commitPromise } from './offwatch.ts'
 import { captain, parts, modes, manifest, record, type Mode } from './watch.ts'
-import { nextCaller } from './callers.ts'
+import { afterwards, waiting as onTheLine, decideHollis, going, hear, hello, hush, known, meet, met, night, nightDue, speaking, rescue as marker, ring, rushed, settled } from './hollis.ts'
 import { arrive, answer, rescue as evacuate, escort, outfit, release } from './crossings.ts'
 import { shipbook, exportBook, fieldOrders, extraOrders } from './shipbook.ts'
 import './shipbook.css'
@@ -185,7 +185,7 @@ import { aboard, coming } from './aboard.ts'
 import { isAboard, leaving, opened, start as ashore, type Part, type Place, type Row } from './home.ts'
 import { findShip, flying, helm } from './helm.ts'
 import { gauge, missionAt, worlds } from './starmap.ts'
-import { arriveNow, carryOn, depart, fitPart, goal, isHere, jobPlace, mend, pay, putIn, refuel, slip, stayPut, tow, wear, workAt, type Flight } from './voyage.ts'
+import { arriveNow, carryOn, depart, fitPart, goal, isHere, jobPlace, mend, pay, putIn, refuel, reported, slip, stayPut, tow, wear, workAt, type Flight } from './voyage.ts'
 import { stops, strike } from './stops.ts'
 import { briefs, ringing, takeCall } from './briefs.ts'
 import { flyOnChart } from './localFlight.ts'
@@ -218,9 +218,7 @@ const trial = [...Object.keys(wingmates), ...Object.keys(decks)].find((id) => id
 const wanted = new URLSearchParams(location.search)
 // ?after=2 to ?after=12 go to the mess after that mission.
 const gap = Number(wanted.get('after')), after = gap >= 2 && gap <= newest ? gap : 0
-// ?calls plays the two people who ring up, one after the other: the call, what became of them, and then the end.
-let tour = wanted.has('calls')
-const issue = Number(wanted.get('act')), skip = (issue >= 2 && issue <= 4) || !!after || tour
+const issue = Number(wanted.get('act')), skip = (issue >= 2 && issue <= 4) || !!after
 const previewIntro = wanted.has('intro')
 // Until somebody starts or carries on, this is a stand-in with no story. Drills borrow it.
 let g: Campaign = fresh()
@@ -230,6 +228,7 @@ function specialPage() {
   const t = g.tale,
     m = t?.watch
   if (!t || !m || place.flight || t.report || t.news || t.trip) return ''
+  if (onTheLine(t)) return 'marker'
   if (m.pending >= 0) return 'signal'
   if (letter(g)) return 'letter'
   if (t.step === 'offer' && t.mission === 2 && m.rescued) return 'rescue'
@@ -275,18 +274,27 @@ function arrived(): Place {
   const work = goal(g.tale!) === g.tale!.at ? [] : workAt(g, g.tale!.at).filter((j) => j.id !== courier)
   return { ...ashore(), open: work.length ? 'jobs' : '', job: work[0]?.id }
 }
+// Whoever's at Marker Six says something when you land. If there's nobody there, there's nothing to hear.
+function listenIn() {
+  hear(g, reported(g.tale!))
+  if (speaking(g.tale!)) audio.play('radio', { gain: 0.24, rate: 0.9 })
+}
 // The rules have already moved her. This is only the flying, and then whatever's at the other end of it.
 function takeOff(flight: Flight | undefined) {
   if (!flight) return
   const saved = g, tale = g.tale!
   audio.play('transit', { gain: 0.5, rate: 0.6 })
   place = { ...ashore(), tab: 'map', flight }
+  hush(tale)
   save()
   render()
   const land = () => {
     if (g !== saved || place.flight !== flight) return
     arriveNow(g, flight)
-    if (!tale.trip) arrive(g, flight.quiet)
+    if (!tale.trip) {
+      arrive(g, flight.quiet)
+      listenIn()
+    }
     save()
     place = tale.trip ? ashore() : arrived()
     if (tale.trip) audio.play(tale.stop ? 'airlock' : 'alert', { gain: 0.35, rate: 1.4 })
@@ -377,6 +385,7 @@ function orderAboard(id: string) {
     if (arg === 'in') {
       stayPut(g)
       arrive(g, true)
+      listenIn()
       place = arrived()
       save()
       render()
@@ -426,12 +435,15 @@ function orderAboard(id: string) {
     takeCall(t)
     place.call = false
   }
-  if (cmd === 't-plan' && t.step === 'table' && (!arg || Object.hasOwn(councilPlans, arg))) t.plan = arg
+  if (cmd === 't-plan' && !(rushed(t) && arg && councilPlans[arg]?.who) && t.step === 'table' && (!arg || Object.hasOwn(councilPlans, arg))) t.plan = arg
   if (cmd === 't-box') {
     settleBox(g, arg)
     audio.play('airlock', { gain: 0.4, rate: 0.5 })
   }
-  if (cmd === 't-sail') {
+  if (cmd === 't-sail' && ring(g)) {
+    audio.play('radio', { gain: 0.3, rate: 0.9 })
+    place = ashore()
+  } else if (cmd === 't-sail') {
     sail(g)
     place = ashore()
     audio.play('transit', { gain: 0.6, rate: 0.7 })
@@ -1017,6 +1029,23 @@ function tune(): audio.Track | '' {
   if (battle) return 'ship'
   return g.tale ? mood(g.tale) : 'bridge'
 }
+// Meeting Hollis, what comes of her call, and the first night after it. True if one of them's playing.
+function hollisDue() {
+  const t = g.tale!
+  const play = (beats: Beat[], then: () => void, last?: string) => {
+    playComic(beats, () => {
+      then()
+      save()
+      render()
+    }, last)
+    return true
+  }
+  if (settled(t)) return play(afterwards[t.watch!.hollis!.how!], () => sail(g), 'On to Anchor-Point')
+  if (t.news || t.trip || t.report || unread(t) || ringing(t)) return false
+  if (place.tab === 'map' && !place.flight && meet(t)) return play(hello, () => met(t), 'Look at the map')
+  if (nightDue(t)) return play(night(t), () => void (t.watch!.hollis!.told = true))
+  return false
+}
 function redraw() {
   if (film || vista) return
   const f = g.tale?.founding
@@ -1085,19 +1114,6 @@ function redraw() {
       ui.innerHTML = foundingPage(g, art, place) + (panel ? `<div class="scrim over"><section class="panel">${modal()}</section></div>` : '')
       return
     }
-    if (tour && !panel && !specialPage()) {
-      const t = g.tale
-      if (!nextCaller(g)) {
-        tour = false
-        Object.assign(t, { mission: 12, ...decided(12) })
-        const ends = (id: string) => (comics[id].beats as (from: typeof t) => Beat[])(t)
-        return playComic([{ picture: 'corridor', caption: ['Ten missions later.', 'Inside the Harvester.'] }, ...ends('voices').slice(0, -1)],
-          () => playComic(ends('end'), () => {
-            screen = 'book'
-            render()
-          }, 'See the log'))
-      }
-    }
     const page = specialPage(), special = page && shipbook(g, page, art)
     if (special) {
       view.bridge()
@@ -1105,6 +1121,7 @@ function redraw() {
       return
     }
     screen = ''
+    if (!panel && hollisDue()) return
     // A comic that's due plays before the page it opens.
     const due = !panel && !g.tale.report && !ringing(g.tale) && unread(g.tale)
     if (due) {
@@ -3063,12 +3080,18 @@ function command(id: string) {
           selectedRanger = team[1]
         }
       }
-      if (cmd === 'answer') {
-        const said = answer(g, !!i)
-        if (said) {
+      if (cmd === 'answer') answer(g, !!i)
+      if (cmd === 'marker' && onTheLine(g.tale)) {
+        if (i) return playComic(going, () => {
+          mission = jobById(marker)
+          withdrawing = false
+          place = ashore()
+          sizing = battle = fight(g, marker)
+          battle.warn = prefs.warn
           save()
-          return playComic(said, render)
-        }
+          render()
+        }, 'Go')
+        decideHollis(g.tale, 'off')
       }
       if (cmd === 'letter') readLetter(g)
       if (cmd === 'rescue') {
@@ -3597,7 +3620,7 @@ function decided(mission: number) {
 // ?fight=tale-water goes straight to that ship fight, ?fight=tale-docks to that squad one, and leaves your saves alone.
 if (trial) {
   g = newTale(1, 'Captain')
-  const gap = Object.keys(boards).find((n) => boards[Number(n)]('stayed').includes(trial)) ?? Object.keys(acts).find((n) => [acts[Number(n)].first, acts[Number(n)].second].includes(trial))
+  const gap = trial === marker ? 5 : Object.keys(boards).find((n) => boards[Number(n)]('stayed').includes(trial)) ?? Object.keys(acts).find((n) => [acts[Number(n)].first, acts[Number(n)].second].includes(trial))
   Object.assign(g.tale!, { mission: Number(gap ?? 1), step: 'home', ...decided(Number(gap ?? 1)) })
   stage = ''
   mission = jobById(trial)
@@ -3616,12 +3639,15 @@ if (trial) {
 } else if (skip) {
   // ?act=2 starts at Mission 4, ?act=3 at Mission 7 and ?act=4 at Mission 10, with an ordinary crew, and leaves your saves alone too.
   g = newTale(Math.floor(Math.random() * 4294967296), 'Captain')
-  const home = after || (tour ? 2 : 0), at = home || issue * 3 - 2
-  Object.assign(g.tale!, { mission: at, box: 'sold', ...decided(home || at - 1) }, home && { step: 'home', heard: Object.keys(comics) })
-  g.tale!.at = tour ? 'halfway' : missionAt[at]
+  const at = after || issue * 3 - 2
+  Object.assign(g.tale!, { mission: at, box: 'sold', ...decided(after || at - 1) }, after && { step: 'home', heard: Object.keys(comics) })
+  g.tale!.at = missionAt[at]
+  if (wanted.get('hollis') !== 'new') g.tale!.watch!.hollis = known(at, wanted.get('hollis'))
+  if (after === 5) g.tale!.at = 'anchor'
   signOn(g)
   Object.assign(g.level, at > 6 ? { armor: 2, guns: 2, shield: 1 } : { armor: 1, guns: 1, shield: 1 })
-  g.hull = maxHull(g)
+  // Hollis never rings when it's convenient.
+  g.hull = maxHull(g) - (after === 5 ? 35 : 0)
   g.credits = 900
   g.day = 14
   for (const h of handsOf(g)) h.xp = 25 * (at - 1)

@@ -15,7 +15,7 @@ import { profiles } from './roster.ts'
 import { company, complementOf, jobById } from './tale.ts'
 import { parts, readyOrder, rigs, type Frame } from './watch.ts'
 import { boats, doors, redline, transmission } from './crossings.ts'
-import { callers } from './callers.ts'
+import { plea as marker } from './hollis.ts'
 import { cr, dilemma, press, type Answer, type Dilemma } from './home.ts'
 import { offWatch, promises, conversation } from './offwatch.ts'
 import { chasing, coda, dossier, kitText, kitThreat, parley, pitch, price, pursuing, refuses, runLeft, runText } from './crane.ts'
@@ -272,15 +272,12 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
       ], end: later('Let her wait') })
   const post = letter(g)
   if (screen === 'letter' && post)
-    return dilemma(g, art, { title: post.title, picture: post.picture, text: paras(post.text), ask: post.ask ?? 'Waiting for us at the dock', answers: [answer('letter', post.button)] })
+    return dilemma(g, art, { title: post.title, picture: post.picture, text: paras(post.text), ask: 'Waiting for us at the dock', answers: [answer('letter', post.button)] })
+  if (screen === 'marker')
+    return dilemma(g, art, { title: marker.title, picture: marker.picture, said: marker.said, ask: marker.ask,
+      answers: [{ act: 'marker:1', label: marker.go, terms: marker.terms }, { act: 'marker:0', label: marker.stay }] })
   if (screen === 'signal') {
     const c = transmission(g)
-    // Somebody's still talking. What you'd get for it isn't mentioned, because they haven't got anything.
-    if (c.who) {
-      const { said, go, costs } = callers[c.who]
-      return dilemma(g, art, { title: c.title, picture: c.picture, said, ask: 'Do we go?',
-        answers: [{ act: 'answer:1', label: go, terms: [costs, ...(c.ready ? [] : ['We haven’t got it to give'])], off: !c.ready }, { act: 'answer:0', label: 'Turn the radio off' }] })
-    }
     return dilemma(g, art, { title: c.title, picture: c.picture, text: c.story, ask: 'Do we help them?', tips: ['<b>Distress call.</b> ' + c.condition + '.'],
       answers: [{ act: 'answer:1', label: c.action, terms: [...c.reward.split(/(?<=\.) /).map((x) => x.replace(/\.$/, '')).map((x) => (x === rigs[c.rig][0] ? 'You get: ' + x : x)), ...(c.ready ? [] : ['We haven’t got it to give'])], off: !c.ready }, { act: 'answer:0', label: 'Keep flying', terms: ['Costs nothing. They’re on their own'] }] })
   }

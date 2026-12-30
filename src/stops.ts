@@ -140,7 +140,7 @@ export const terms = (d: Deal) =>
     d.cr && (d.cr > 0 ? '+' : '−') + Math.abs(d.cr) + ' CR',
     d.fuel && (d.fuel > 0 ? 'Up to ' : '−') + Math.abs(d.fuel) + ' fuel',
     d.hull && (d.hull > 0 ? 'Up to ' + d.hull + ' hull mended' : '−' + -d.hull + ' hull'),
-    d.lane === 'clear' ? 'The next red lane will be empty' : d.lane === 'busy' && 'There’ll be raiders on the next red lane',
+    d.lane === 'clear' ? 'The next raiders won’t be there' : d.lane === 'busy' && 'The next raiders will be there',
   ].filter(Boolean).join(' · ')
 // You have to have it, and still be able to get where you're going.
 export const short = (g: Campaign, d: Deal) => {

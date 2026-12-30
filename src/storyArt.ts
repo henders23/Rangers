@@ -99,7 +99,6 @@ export const storyArt: Record<string, string> = {
   'ducks': 'Wray pounds the console as her ships drift together.',
   'face-tamm': 'Dorrie Tamm reaches out between thin Wick and bearded Fen in the glow of the furnace.',
   'call-ferry': 'An eye peers through a circle wiped clear on a fogged ferry window.',
-  'call-ferry-dark': 'The same window, gone dark. The eye is still looking out.',
   'call-marker': 'A cold radio room with a microphone, a mug and one lamp. Nobody else is there.',
   'call-marker-dark': 'The radio room with its lamp out and its screens dead.',
   'call-theatre': 'An actor reaches out to rows of empty seats.',
