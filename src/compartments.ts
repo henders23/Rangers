@@ -159,7 +159,7 @@ export function conversationAt(g: Campaign, room: number, id: number | string) {
   const t = g.tale!, m = t.watch!
   switch (room) {
     case 0: {
-      const destination = goal(t), route = destination && worlds[destination] && destination !== t.at ? courses(t, destination) : []
+      const destination = goal(t), route = !t.founding && destination && worlds[destination] && destination !== t.at ? courses(t, destination) : []
       if (!route.length) return ['Any advice, Sira?', 'Keep your boots off the flight controls. Last time you put us into a roll.']
       const [quick, safe] = route
       return ['What course would you take?', cost(quick) > t.fuel ? 'We need fuel. Even the short way to ' + worlds[destination].name + ' takes ' + cost(quick) + '.' :

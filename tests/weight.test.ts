@@ -4,7 +4,7 @@ import { atRest, inertia, impactClock, railCharge, travel } from '../src/duel/we
 import { fire, newDuel } from '../src/duel/combat.ts'
 import { mark } from '../src/duel/hull.ts'
 import { newGame, repair } from '../src/campaign.ts'
-import { dockOrder, newFounding, settleFounding } from '../src/founding.ts'
+import { newFounding, settleFounding } from '../src/founding.ts'
 
 test('rail charge and accelerating missiles keep the same impact deadline', () => {
   assert.equal(travel(0, railCharge), 0)
@@ -45,7 +45,6 @@ test('partial repairs replace damaged plates and the station clears all scars', 
   assert.equal(g.plates.length, 0)
   const first = newFounding(2, 'Story')
   settleFounding(first, 0, true)
-  dockOrder(first, 'patch')
   mark(first.plates, 0, 'Weapons', 0)
   settleFounding(first, 1, true)
   assert.equal(first.plates.length, 0)
