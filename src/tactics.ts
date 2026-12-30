@@ -1157,7 +1157,17 @@ function detonate(t: Tactical, center: number, grenade: boolean) {
   t.log = [label, ...Array.from(hits, ([name, amount]) => name + ' −' + amount), ...bystanders].join(' · ')
 }
 
-function shoot(
+// Hit Moth where Hask can see you, once they're square, and you get one back.
+function shoot(t: Tactical, u: Unit, v: Unit, random: () => number, reaction = false, attack?: 'melee' | 'suppress' | 'sure') {
+  const d = t.detail, moth = u.hostile && d?.gifts?.includes('cover') && d.backed !== t.round ? living(t, false).find((w) => w.id === 10) : undefined, before = moth?.hp
+  const line = trade(t, u, v, random, reaction, attack)
+  if (!moth || moth.hp >= before! || result(t)) return line
+  const hask = living(t, false).find((w) => w.id === 1)
+  if (!hask || !u.hp || u.yielded || !chance(t, hask, u)) return line
+  d!.backed = t.round
+  return line + ' · Hask shoots back · ' + trade(t, hask, u, random, true)
+}
+function trade(
   t: Tactical, u: Unit, v: Unit, random: () => number, reaction = false,
   attack?: 'melee' | 'suppress' | 'sure',
 ) {
