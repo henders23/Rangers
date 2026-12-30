@@ -157,16 +157,20 @@ if(siteOn>0.){
   reflectedLight.indirectDiffuse+=lent.rgb*lent.rgb*${most}.*diffuseColor.rgb*(1.-smoothstep(.7,2.6,above))*(dim>0.?.7:1.)*mix(1.,.8,near);
 }`)
 // Unseen parts of the deck are cold and quiet. On film, the set falls away either side of the people in it.
-export const siteFinish = (s: string) => s.replace('#include <opaque_fragment>', `if(siteFog>0.){
+// `ground` runs on past the deck, and nobody can see who's out there either.
+export const siteFinish = (s: string, ground = false) => s.replace('#include <opaque_fragment>', `${ground ? 'known.r*=exp(-.7*length(max(abs(vSite.xz)-deckSize*.5,0.)));' : ''}
+if(siteFog>0.){
   float lit=dot(outgoingLight,vec3(.3,.59,.11));
-  vec3 lost=mix(vec3(lit),outgoingLight,.35)*vec3(.2,.27,.4)+vec3(.0015,.003,.007);
+  // You can make out a roof before you can make out what's under it.
+  float roof=smoothstep(.6,.85,above)*.4;
+  vec3 lost=mix(vec3(lit),outgoingLight,.35)*vec3(.29,.37,.52)+vec3(.0015,.003,.007);
   // Under an open sky at sundown you can't see who's there, but you can see there's a there.
-  lost=mix(lost,mix(vec3(lit),outgoingLight,.62)*vec3(.9,.78,.86),siteDusk);
-  outgoingLight=mix(outgoingLight,lost,(1.-smoothstep(.08,.92,known.r))*siteFog*step(max(abs(vSite.x)-${size}.x*.5,abs(vSite.z)-${size}.y*.5),.2));
+  lost=mix(lost,mix(vec3(lit),outgoingLight,.62)*vec3(1.12,.88,.8),siteDusk);
+  outgoingLight=mix(outgoingLight,lost,(1.-smoothstep(.08,.92,known.r))*(1.-roof)*siteFog${ground ? '' : `*step(max(abs(vSite.x)-${size}.x*.5,abs(vSite.z)-${size}.y*.5),.2)`});
 }
 // The fight is lit. Everything round it falls away into the dark.
 vec2 past=max(abs(vSite.xz)-${size}*.5-.25,0.);
-float beyond=max(past.x,past.y)*siteFog;
+float beyond=max(past.x,past.y)*siteFog${ground ? '*.12' : ''};
 if(beyond>0.) outgoingLight=mix(vec3(dot(outgoingLight,vec3(.3,.59,.11))),outgoingLight,.35+.65*exp(-beyond*mix(.5,.2,siteWild)))*mix(mix(vec3(.2,.26,.36),vec3(.62,.46,.44),siteDusk),vec3(.95,.95,1.),exp(-beyond*mix(.3,.16,siteWild)));
 if(dim>0.){
   vec3 span=focusB-focusA;

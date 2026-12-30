@@ -21,6 +21,7 @@ export function sequence(cues: Cue[], cinematic = false, teamSize = 3) {
       if (cue.kind === 'fire') length = cue.down ? 2500 : cue.reaction ? 1800 : cue.actor >= teamSize ? 1550 : 2100
     }
     if (cue.kind === 'step') for (const by of [cues[i - 1], cues[i + 1]]) if (by?.kind !== 'step' || by.actor !== cue.actor) length += gather
+    if (cue.kind === 'fire' && cue.out && !cinematic) length += 260
     if (cue.kind === 'reload') length = cinematic ? 1070 : 510
     if (cue.kind === 'fire' && cue.down && !cinematic) length = 660
     if (cue.kind === 'fire' && cue.attack === 'melee' && cinematic) length = cue.down ? 1650 : 1070
@@ -55,6 +56,11 @@ export function join(old: Sequence, cues: Cue[], now: number) {
 }
 export const tileX = (p: number, field?: Battlefield) => col(p, field) - (field ? (fieldWidth - 1) / 2 : 3.5)
 export const tileZ = (p: number, field?: Battlefield) => row(p, field) - (field ? (fieldHeight - 1) / 2 : 2.5)
+// How far out from behind a wall whoever's at each end of a shot has stepped, in tiles across and tiles down.
+export function outOf(cue: Extract<Cue, { kind: 'fire' }>, field?: Battlefield) {
+  const by = (home: number, out = home) => ({ x: 0.62 * (col(out, field) - col(home, field)), z: 0.62 * (row(out, field) - row(home, field)) })
+  return { from: by(cue.from, cue.out?.[0]), to: by(cue.to, cue.out?.[1]) }
+}
 // In the shooter's local frame +X is the weapon side. Lean away from a
 // side wall or over low frontal cover, with both boots on the source tile.
 export function peekSide(t: Tactical, p: number, angle: number) {
@@ -218,6 +224,17 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
       if (cue.target === index && cue.down && u < 1) {
         alive = true
         fall = Math.min(0.999, Math.max(0, (u - 0.47) / 0.4))
+      }
+      if (cue.out && u >= 0 && u < 1 && cue.attack !== 'melee' && (cue.actor === index || cue.target === index)) {
+        // Out from behind the wall, and back once it's done. Not if that's where they fell.
+        const by = outOf(cue, field)[cue.actor === index ? 'from' : 'to'], there = cue.target === index && cue.down
+        const go = Math.min(1, u / 0.24), back = there ? 0 : Math.max(0, (u - 0.72) / 0.28), far = smooth(go) - smooth(back)
+        x += by.x * far
+        z += by.z * far
+        if (by.x || by.z) {
+          stride = go + back
+          run = 0.7 * Math.sin(Math.PI * (go < 1 ? go : back))
+        }
       }
       if (u >= 0 && u < 1) {
         if (cue.actor === index) {

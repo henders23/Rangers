@@ -40,8 +40,10 @@ export const beats: Record<string, Beat[]> = {
     ['near', 0, 'Dutch, get the hatch open. We’re picking somebody up.'],
   ],
   'founding-8': [
-    ['r1', 1, 'Brack? If you can hear this, stay where you are.'],
-    ['got', 0, 'You missed your ship, Hask.'],
+    ['r1', 'Dock radio', 'Krell. The power board’s in the stores. It runs the lights, and the cell. I never said that.'],
+    ['r01', 1, 'Brack. If you can hear me, make a noise.'],
+    ['got', 'Dock radio', 'Krell freighter, you’re clear to leave. One passenger short.'],
+    ['got2', 1, 'Two more, by the east door. They’ve brought torches.'],
   ],
   'founding-2': [
     ['r1', 1, 'One patient. I’m getting used to carrying people.'],

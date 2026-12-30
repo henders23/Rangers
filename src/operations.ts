@@ -64,6 +64,8 @@ type Plan = {
   squad?: number
   // Whoever’s locked up at the gold marker, by number. They join in once somebody gets to them, and then it’s them that has to get out.
   held?: number
+  // Where they're locked up, if it isn't at the gold marker. That's the switch for the door, then.
+  cell?: [number, number]
   stride?: number
   // When the second team turns up, where it's a longer walk than usual.
   wave?: number
@@ -199,22 +201,35 @@ export const setPieces = {
   },
   dock: {
     mode: 'hostage', title: 'Get Brack Back', name: 'Emberley Station, dock four', site: 'hangar', force: 'human',
-    reward: 0, briefing: '', report: '', tier: 0, held: 0, goal: 'Free Brack', press: 'Free Brack',
+    reward: 0, briefing: '', report: '', tier: 0, alone: true, held: 0, cell: [29, 15], goal: 'Cut the dock’s power', press: 'Cut the power',
     crew: { Marauder: 'Dock patrol', Captain: 'Patrol sergeant', Gunner: 'Patrol gunner' },
+    // Kestrel 9's along the top. The office where Brack signed in is by the door, and the cell's at the back of the guardhouse.
     rows: [
-      '................',
-      '..C...C.....C..f',
-      '....3....#D###D#',
-      '...C..C..#......',
-      '.1.......D..C...',
-      'E..C..a..#....*.',
-      '.2....C..#..b...',
-      '...C.....#......',
-      '..4..C...#D###D#',
-      '..C.....C....d..',
-      '......C..c...C..',
-      'e...............',
+      '...........E....................',
+      '..........1.2........C..........',
+      '.........3...4..C...............',
+      '.C....C...........########.##...',
+      '.............C....#......#......',
+      '...###........##..#.C....#.C.C..',
+      '........##........D....C.#......',
+      '..................#......#......',
+      '.....C....C.......####D###..###.',
+      '.........a..C....C..............',
+      '..##...............X.C...C..C...',
+      '...C..###.......................',
+      '.......................####D####',
+      '..#......C..X.C.....C..#....####',
+      '.................C.....#.cC.#..#',
+      '.....####D###..........D....D..#',
+      '.....#.C....#.C.b......#....#..#',
+      '...C.#......#......##..#.C..####',
+      '.....#.*....D..........#########',
+      '.C...#....C.#..###...C.....d....',
+      '.....########.........X..C...C..',
+      '................................',
     ],
+    beats: { a: [[4, 9], [12, 6], [15, 9]], b: [[13, 14], [16, 11], [21, 16]], c: [[25, 17], [22, 15], [21, 11]] },
+    later: [{ name: 'Patrol sergeant', at: [31, 2], slot: 1 }, { name: 'Dock patrol', at: [31, 9], slot: 0 }],
   },
   triage: {
     mode: 'hostage', title: 'The Surgeon', name: 'Quarantine wing', site: 'lab', force: 'security',
