@@ -6,6 +6,7 @@ import { lampColor, type Dressing } from './kit.ts'
 import { atDock, outage } from './dockside.ts'
 import { atProw, holed } from './frigate.ts'
 import { atSlip } from './slipway.ts'
+import { atCity, grid, isFitting, plasterOf } from './tower.ts'
 import { contained } from './freight.ts'
 import { atMarket, isStall, ownSet } from './halfway.ts'
 import { atHold } from './hold.ts'
@@ -68,6 +69,7 @@ export function dressLand(set: Dressing, land: Country, light: boolean) {
 // How tall the walls are left on the planning board, and how tall they really are.
 export const sliced = 0.86
 const eaves = 1.14
+const screens = ['wall.screen', 'wall.lamp', 'wall.vent', 'wall.screen']
 const sides = [[0, 1], [1, 0], [0, -1], [-1, 0]]
 const pick = <V>(list: V[], n: number) => list[Math.min(list.length - 1, Math.floor(n * list.length))]
 
@@ -88,7 +90,7 @@ const fitted: Partial<Record<StoryPlan, Partial<Style>>> = {
   slip: { floor: 0x7a7672, wall: 0x7c6a62, trim: 0xd09024, lamp: 0xff7038, tiles: ['floor.long', 'floor.tread'], caps: ['cap.band', 'cap.grate'], props: ['prop.barrier', 'prop.stack', 'prop.cart', 'prop.engine'] },
   stock: { floor: 0x8a9298, wall: 0x92a0a8, trim: 0x3d78a8, lamp: 0xbfe6ff, tiles: ['floor.long', 'floor.long', 'floor.quad'], walls: ['wall.locker', 'wall.panel', 'wall.screen'], caps: ['cap.band'], props: ['prop.stack', 'prop.crate', 'prop.crate', 'prop.sacks'] },
   shift: { floor: 0x74706e, wall: 0x7a6f7a, trim: 0xb87018, lamp: 0xffc060, tiles: ['floor.grate', 'floor.tread'], caps: ['cap.grate', 'cap.duct'], props: ['prop.engine', 'prop.cart', 'prop.valve', 'prop.server'] },
-  city: { floor: 0x8e8f86, wall: 0x74909a, trim: 0xc09028, lamp: 0x9fe0ff, tiles: ['floor.tile', 'floor.cable', 'floor.quad'], walls: ['wall.screen', 'wall.vent', 'wall.screen', 'wall.lamp'], caps: ['cap.tray'], props: ['prop.server', 'prop.console', 'prop.server', 'prop.generator'] },
+  city: { floor: 0x9a8e80, wall: 0xa88c72, trim: 0x4a6a66, lamp: 0xffb868, tiles: ['floor.tile', 'floor.quad'], walls: ['wall.panel', 'wall.lamp', 'wall.panel', 'wall.panel'], caps: ['cap.boards'], props: ['prop.sofa', 'prop.drawers'] },
   lift: { floor: 0x80796c, wall: 0xa09468, trim: 0x4a6a58, lamp: 0xe8e08a, tiles: ['floor.tread', 'floor.quad'], walls: ['wall.panel', 'wall.vent', 'wall.pipes', 'wall.lamp'], caps: ['cap.duct', 'cap.grate'], props: ['prop.stack', 'prop.valve', 'prop.barrier', 'prop.bedding'] },
   hush: { floor: 0x767e8a, wall: 0x808ea6, trim: 0x8a6a9a, lamp: 0xa8c0ff, tiles: ['floor.cable', 'floor.quad', 'floor.plate'], walls: ['wall.screen', 'wall.vent', 'wall.pipes'], caps: ['cap.tray', 'cap.duct'], props: ['prop.server', 'prop.console', 'prop.engine'] },
   loader: { floor: 0x868078, wall: 0xa88c4a, trim: 0x44545e, lamp: 0xffd05a, tiles: ['floor.long', 'floor.tread'], caps: ['cap.band', 'cap.duct'], props: ['prop.crate', 'prop.crate', 'prop.stack', 'prop.cart'] },
@@ -159,7 +161,7 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
   setSight((p) => {
     // Where it's gone dark there's only what somebody's torch is on.
     const lit = black?.has(p) ? (atRidge(t) ? torchlit(t, p) : 0.3) : flicker.has(p) ? 0.72 : 1
-    return filming ? 1 : spotted(t, p) ? lit : atMarket(t) || atHold(t) || atProw(t) || atSlip(t) ? 0.34 : atRidge(t) ? 0.2 : 0
+    return filming ? 1 : spotted(t, p) ? lit : atMarket(t) || atHold(t) || atProw(t) || atSlip(t) ? 0.34 : atCity(t) ? 0.5 : atRidge(t) ? 0.2 : 0
   }, (p) => heightAt(field, p), atOnce || filming)
   // One floor to a room, and something different underfoot every so often.
   const room = rooms(wall, door)
@@ -197,6 +199,7 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
       continue
     }
     if (solid(col, row)) {
+      const shade = atCity(t) ? plasterOf(p) : style.wall
       if (outside && !land.cover) {
         const s = 1.04 + 0.16 * n
         set.put('prop.boulder', x, 0, z, n * 6.28, land.rock, land.rock, { w: s, h: (tall ? 2.1 : 0.94) * (0.9 + 0.2 * noise(p + 40)), d: s })
@@ -206,27 +209,27 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
       const roofed = lids.size > 0 && [-1, 0, 1].some((a) => [-1, 0, 1].some((b) => lids.has(p + a + b * fieldWidth)))
       const high = tall ? 1 : roofed ? eaves : sliced
       const along = solid(col - 1, row) || solid(col + 1, row) ? 0 : Math.PI / 2
-      if (!tall) set.put(pick(style.caps, noise(Math.floor(p / 2) * 5 + 1)), x, y + high - 1, z, along, style.wall, style.trim)
+      if (!tall) set.put(pick(style.caps, noise(Math.floor(p / 2) * 5 + 1)), x, y + high - 1, z, along, shade, style.trim)
       for (const [dx, dz] of sides) {
         const nx = col + dx, nz = row + dz
         if (solid(nx, nz) || nx < 0 || nz < 0 || nx >= fieldWidth || nz >= fieldHeight) continue
         // Bays run in pairs, so a wall reads as a wall and not a row of samples.
         const bay = noise(Math.floor((dx ? row : col) / 2) * 7 + (dx ? col : row) * 31 + dx + 2 * dz)
-        const name = pick(style.walls, bay), turn = Math.atan2(dx, dz)
+        const name = pick(atCity(t) && grid(p) ? screens : style.walls, bay), turn = Math.atan2(dx, dz)
         const out = wrecked.has(p)
-        set.put(name, x + dx * 0.45, y, z + dz * 0.45, turn, style.wall, style.trim, { h: high, ...(out && { glow: 0.03 }) })
+        set.put(name, x + dx * 0.45, y, z + dz * 0.45, turn, shade, style.trim, { h: high, ...(out && { glow: 0.03 }) })
         if (name === 'wall.lamp' && !out) shine(p, style.lamp, 2.6, 4.4, dx * 0.62, dz * 0.62)
         if (name === 'wall.screen' && !out) shine(p, 0x7fe6ff, 1.1, 2.8, dx * 0.62, dz * 0.62)
         if (tall) {
           const lit = noise(p * 3 + dx) > 0.55
-          set.put(lit ? 'upper.lamp' : 'upper.pipes', x + dx * 0.45, y + 1, z + dz * 0.45, turn, style.wall, style.trim)
+          set.put(lit ? 'upper.lamp' : 'upper.pipes', x + dx * 0.45, y + 1, z + dz * 0.45, turn, shade, style.trim)
           if (lit) shine(p, style.lamp, 1.6, 4, dx * 0.62, dz * 0.62)
         }
       }
       // A post wherever two faces meet.
       for (const [dx, dz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]])
         if (!solid(col + dx, row) && !solid(col, row + dz) && !door.has(row * fieldWidth + col + dx) && !door.has((row + dz) * fieldWidth + col))
-          set.put('wall.post', x + dx * 0.44, y, z + dz * 0.44, 0, style.wall, style.trim, { h: tall ? 2 : high + 0.02 })
+          set.put('wall.post', x + dx * 0.44, y, z + dz * 0.44, 0, shade, style.trim, { h: tall ? 2 : high + 0.02 })
       continue
     }
     if (lids.has(p)) {
@@ -267,6 +270,9 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
     } else if (isStall(t, p)) {
       // Drawn with the rest of the market. This is only the lamp over it.
       if (p % 2) shine(p, noise(p) > 0.3 ? 0xffa848 : 0x5fe0d0, filming ? 0.55 : 1.1, 2.8)
+    } else if (isFitting(t, p)) {
+      // Somebody's furniture (src/tower.ts), and the odd lamp left on.
+      if (heightAt(field, p) && noise(p * 5) > 0.55) shine(p, 0xffb35c, filming ? 0.5 : 0.9, 2.4)
     } else if (cover.has(p)) {
       if (p === field.generator) {
         set.put('prop.generator', x, y, z)

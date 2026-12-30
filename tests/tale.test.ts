@@ -612,9 +612,9 @@ test('each plan in Act 3 does what it says', () => {
   assert.ok(song.enemies[0].hp < close.enemies[0].hp && song.shield === close.shield - 1)
   assert.ok(wake.enemies.every((e) => !e.shield) && wake.hp === close.hp - 3)
   const [stairs, uniform, lift] = ['stairs', 'uniform', 'lift'].map((p) => { const g = later(8); g.tale!.plan = p; return land(g, 'tale-city') })
-  assert.ok(uniform.wave === stairs.wave + 1 && uniform.meds === stairs.meds - 1)
+  assert.ok(uniform.sneak!.dim && !stairs.sneak!.dim && uniform.meds === stairs.meds - 1)
   const foe = (t: typeof lift) => t.units.find((u) => u.hostile)!
-  assert.ok(foe(lift).hp === foe(stairs).hp - 3 && lift.wave === stairs.wave - 1)
+  assert.ok(foe(lift).hp === foe(stairs).hp - 3 && stairs.sneak && !lift.sneak)
 })
 
 test('Yale’s, Tally’s and Vohn’s own jobs earn something money can’t buy', () => {

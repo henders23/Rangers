@@ -49,11 +49,11 @@ export const councils: Record<string, Plan> = {
   },
   uniform: {
     who: Yale, title: 'Walk in like marines', line: 'I’ve still got the uniform. You just have to walk like your feet hurt.',
-    gain: 'Their second team comes a round late', cost: 'One less field dressing', minds: [Dutch, 'My feet do hurt, love.'], after: '',
+    gain: 'They have to be two tiles nearer to spot you', cost: 'One less field dressing', minds: [Dutch, 'My feet do hurt, love.'], after: '',
   },
   lift: {
     who: Dutch, title: 'Drop the lift', line: 'I could drop a lift on them. Lifts are easy. They want to go down.',
-    gain: 'Everybody inside starts 3 health down', cost: 'The rest wake up a round early', minds: [Yale, 'That’s the only lift, though.'], after: '',
+    gain: 'Everybody inside starts 3 health down', cost: 'Everybody hears it', minds: [Yale, 'That’s the only lift, though.'], after: '',
   },
   stairs: {
     who: Brack, title: 'Take the stairs', line: 'Four hundred steps. Nobody ever guards the stairs.',
@@ -244,7 +244,7 @@ export const aftermath: Record<string, Told> = {
 export const setbacks: Record<string, Told> = {
   'tale-siege': { title: 'That went badly', picture: 'bothsides', text: 'Both sides cheered when you broke off. First thing they’ve agreed on all week.', lines: [[Sira, 'Give Munoz an hour to patch the drives. I’ll find a cleaner angle.']] },
   'tale-forge': { title: 'That went badly', picture: 'forgewindow', text: 'Squad’s back across with blistered armour. Black glass is still in the core.', lines: [[Teller, 'Second-degree burns on half of you. Drink the salts and shut up.']] },
-  'tale-city': { title: 'That went badly', picture: 'ringwindow', text: 'Pushed back to the lower stairwell while Wray’s fleet circles out of range.', lines: [[Yale, 'There’s a service duct up the back. Tight, dark, and probably mined.']] },
+  'tale-city': { title: 'That went badly', picture: 'ringwindow', text: 'Back in the shuttle, and the guns are still on Wray’s fleet.', lines: [[Yale, 'Two staircases. Next time we choose which one they use.']] },
   'tale-grid': { title: 'That went badly', picture: 'scene-seal', text: 'Hiding behind the ring’s lower gantry with smoke pouring off portside.', lines: [['Munoz, on the radio', 'Ten minutes to weld the manifold—don’t poke your nose out yet.']] },
   'tale-escort': { title: 'That went badly', picture: 'world-drift', text: 'Dragged the diplomatic cutter clear backwards. Hull’s scored to the ribs.', lines: [[rusk, 'Tell me when we’re going back in so I can strap down properly.']] },
   'tale-hall': { title: 'That went badly', picture: 'war-drum', text: 'Pulled out through the breach with ears ringing. That drum hasn’t slowed down.', lines: [[Hask, 'Stuff wax in your comm-buds next run. Go again.']] },
@@ -434,11 +434,9 @@ export const beats: Record<string, Beat[]> = {
     ['last', Brack, 'One hostile left. Watch the heat vents.'],
   ],
   'tale-city': [
-    ['r1', Brack, 'Grid key’s upstairs with Pell. Breach clean and snatch it.'],
-    ['r2', pell, 'Deserters tracking mud through Castigon control. Shoot them on the stairs.'],
-    ['r4', Yale, 'Major! It’s Yale—stand your squad down before Wray’s cruisers eat it!'],
-    ['got', Brack, 'Got the key! Back down the stairs, double time!'],
-    ['last', Brack, 'One holdout left. Clear the exit.'],
+    ['r1', Brack, 'Key’s on the top floor. Nobody knows we’re here.'],
+    ['r2', pell, 'Keep those guns on Wray. Anybody on the stairs, shoot them.'],
+    ['last', Brack, 'One holdout left. Clear the street.'],
   ],
   'tale-grid': [
     ['t5', 'City Gun Nine', 'DEFENCE GRID OVERRIDE ACTIVE. LOCKING TARGETS.'],

@@ -26,7 +26,7 @@ function steps(t: Tactical): Step[] {
       // Some decks have a lock on it first. Once it's off there's no telling there ever was one.
       ...(t.recorder >= 0 ? [['Cut the power', false] as Step] : []),
       [plan?.goal ?? (plan?.fetch ? 'Get ' + plan.fetch : 'Free the hostage'), got],
-      [plan?.cell ? 'Get Brack to the ramp' : 'Back to the airlock', over],
+      [plan?.cell ? 'Get Brack to the ramp' : 'Back to ' + (plan?.home ?? 'the airlock'), over],
     ]
   }
   const both = t.fuse > 0 || over, goal = plan?.twice?.goal || 'Disable relay'
@@ -58,7 +58,7 @@ export function dangers(t: Tactical): string[] {
     furnace(t) ? 'The furnace burns the stripes every round. They move.' : '',
     t.detail?.drum ? 'The drum hurts anybody who isn’t braced, every other round.' : '',
     t.drift ? 'The gravity goes every other round.' : '',
-    t.rupture ? t.rupture.name + ' won’t hold for long.' : '',
+    t.rupture ? t.rupture.heavy ? 'Pull the key and the west stairs come down a round later, with whoever’s on them.' : t.rupture.name + ' won’t hold for long.' : '',
     t.wagons ? 'Open ground, and a ship’s gun over it. Walk behind the ice wagons.' : '',
     t.freight ? 'The containers slide along when you end your turn. They hide you, until they don’t.' : '',
     t.task?.clock ? 'The first bolt wakes everybody up. They’ll come from three sides.' : '',

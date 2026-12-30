@@ -51,9 +51,10 @@ For a repeat check, run `npm run duel` followed by `python scripts/check-duel.py
 
 1. Open `/?fight=tale-city`. The panel should say the west stairs are cracked before anybody moves.
 2. Pull the key with the squad upstairs. The striped tiles should be marked for the rest of that turn and the whole of the next.
-3. On one run, use Shore up from beside the stripes and walk back over them. On another, leave them and come back by the east stairs.
-4. End the last turn with one Ranger braced on the stripes and one unbraced. Both should land on solid deck and only the unbraced one should be hurt. Repeat with the key carrier.
-5. On a third run, wait downstairs. The stairs should start to go after round 5.
+3. On one run, keep everybody upstairs. The marines should come up the west stairs and go down with them. Say whether you saw it coming, and whether it felt like your idea.
+4. On another, use Shore up from beside the stripes and walk back over them.
+5. End the last turn with one Ranger braced on the stripes and one unbraced. Both should land on solid floor and only the unbraced one should be hurt. Repeat with the key carrier.
+6. On a fourth run, wait downstairs. The stairs should start to go after round 12.
 
 ## The machine spotter
 

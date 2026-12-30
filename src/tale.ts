@@ -24,7 +24,7 @@ import { eligible, profiles, recovery, settleSquad } from './roster.ts'
 import { result as ended, strike, type Tactical } from './tactics.ts'
 import { deckPlan, type StoryPlan } from './operations.ts'
 import { fieldWidth } from './battlefield.ts'
-import { setWatch } from './sneak.ts'
+import { rouse, setWatch } from './sneak.ts'
 import { deadOf, layOut } from './risen.ts'
 import { gotOut } from './tasks.ts'
 import { ramming, stand } from './missions1012.ts'
@@ -658,7 +658,7 @@ export const decks: Record<string, StoryPlan> = { 'tale-hull': 'breach', 'tale-s
 // The end of the story doesn't ease off. The plan page counts the shorter clock and the earlier second team.
 type Edge = { sooner?: number; early?: number; power?: number; health?: number; aim?: number; boss?: number; hosts?: number; rise?: number; guns?: number }
 export const edges: Record<string, Partial<Record<Mode, Edge>>> = {
-  'tale-city': { Captain: { early: 2, aim: 4 }, Coyote: { early: 2, aim: 4 } },
+  'tale-city': { Captain: { aim: 4 }, Coyote: { aim: 4 } },
   'tale-hall': { Captain: { power: 1, boss: 2 }, Coyote: { power: 1, boss: 1 } },
   // It’s in more than one of them, so there’s as long as anybody else gets to find them all.
   'tale-heart': { Captain: { early: 1, boss: 3, hosts: 1 }, Coyote: { early: 1, power: 2, aim: 10, health: 1, boss: 5, hosts: 2, guns: 3 } },
@@ -734,13 +734,14 @@ export function land(g: Campaign, id: string, going = party(g, id), way = 0): Ta
   }
   if (id === 'tale-city') {
     const { plan } = g.tale!
+    // They look at the jacket first, and then at you.
     if (plan === 'uniform') {
-      t.wave++
+      if (t.sneak) t.sneak.dim = true
       t.meds = Math.max(0, t.meds - 1)
     }
     if (plan === 'lift') {
       for (const u of foes) if (u.hp) u.hp -= 3
-      t.wave--
+      rouse(t)
     }
   }
   if (id === 'tale-heart' || id === 'tale-stand') {

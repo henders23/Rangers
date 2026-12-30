@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { atRidge } from './ridge.ts'
 import { atSlip } from './slipway.ts'
+import { atCity } from './tower.ts'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { fieldHeight, fieldWidth, heightAt } from './battlefield.ts'
 import type { Country } from './country.ts'
@@ -20,7 +21,7 @@ import type { Tactical } from './tactics.ts'
 // front doors round three sides of it, and Kestrel 9 along the fourth with a clamp on each end.
 export const atMarket = (t: Pick<Tactical, 'plan'>) => t.plan === 'docks'
 // Places with a set of their own, so nothing else has to be put round the edge.
-export const ownSet = (t: Pick<Tactical, 'plan'>) => atDock(t) || atWreck(t) || atMarket(t) || atHold(t) || atProw(t) || atRidge(t) || atSlip(t)
+export const ownSet = (t: Pick<Tactical, 'plan'>) => atDock(t) || atWreck(t) || atMarket(t) || atHold(t) || atProw(t) || atRidge(t) || atSlip(t) || atCity(t)
 
 export const halfway: Country = {
   name: 'halfway', ground: 0x6c6a66, rock: 0x6c6a66, soil: 0x4a4744, stone: 0x5a5652, stain: [1, 0.93, 0.86], relief: 'dunes', wind: 0, clad: 0x6d655a, trim: 0x2f7f78, marks: [], masts: [],

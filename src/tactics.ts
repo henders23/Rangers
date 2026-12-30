@@ -926,7 +926,7 @@ export function summon(t: Tactical, level: number, line: string) {
   t.stop = line
   t.units.push(u)
   // Nobody comes until somebody's sent for.
-  if (!t.wave && !t.sneak && !(t.extraction && !t.raid)) t.wave = waveRound
+  if (!t.wave && !t.sneak && !deckPlan(t)?.later && !(t.extraction && !t.raid)) t.wave = waveRound
 }
 // What the people around you are worth, in aim.
 export function backing(t: Tactical, u: Unit) {
@@ -1477,7 +1477,7 @@ export function act(
       // Lifting Adair trips something. The building starts locking its doors.
       t.limit = t.chore === 'ledger' ? Math.max(t.limit, t.round + t.lockdown) : 0
       t.objective = t.exit
-      t.log = locked && held ? 'The lights are out and the cell’s open. Get ' + held.name + ' to the ramp.' : held ? held.name + (held.hp ? ' is free. Get ' : ' is down. ' + u.name + ' is carrying ') + held.name + ' to the green airlock.' : u.name + (t.raid && !deckPlan(t)?.fetch ? ' has the hostage.' : ' has ' + t.casualty + '.') + ' Return to the green airlock.'
+      t.log = locked && held ? 'The lights are out and the cell’s open. Get ' + held.name + ' to the ramp.' : held ? held.name + (held.hp ? ' is free. Get ' : ' is down. ' + u.name + ' is carrying ') + held.name + ' to the green airlock.' : u.name + (t.raid && !deckPlan(t)?.fetch ? ' has the hostage.' : ' has ' + t.casualty + '.') + (deckPlan(t)?.home ? ' Get back to ' + deckPlan(t)!.home + '.' : ' Return to the green airlock.')
       // And there goes the quiet.
       if (deckPlan(t)?.later && !held) {
         rouse(t)
@@ -1679,7 +1679,9 @@ function giveWay(t: Tactical, events: string[]) {
   for (const { unit: v, from } of moved)
     if (v.hp && seen.includes(v)) t.cues.push({ kind: 'step', actor: t.units.indexOf(v), from, to: v.pos })
   updateSight(t)
-  events.push([fall.name + ' fell away', ...hits].join(', '))
+  // You don't have to have been watching. You heard it.
+  const heard = fall.heavy ? fall.hurt.filter((v) => v.hostile && !seen.includes(v)).length : 0
+  events.push([fall.name + ' fell away', ...hits, ...(heard ? [heard + (hits.length ? ' more' : '') + ' of theirs with them'] : [])].join(', '))
 }
 
 // Everywhere the other side would rather not be standing when the turn ends.
@@ -2005,7 +2007,9 @@ export function endTurn(t: Tactical, random = Math.random) {
     if (shot) events.push(shot)
     if (t.wagons) updateSight(t)
   }
-  if (!result(t)) giveWay(t, events)
+  // Something as big as a staircase waits for whoever's running up it.
+  const later = !!t.rupture?.heavy
+  if (!later && !result(t)) giveWay(t, events)
   if (!result(t)) bombard(t, events)
   // Nobody guards a corridor for ever with a war going on next door.
   // Not a shot fired, so it's all still a normal evening.
@@ -2133,6 +2137,7 @@ export function endTurn(t: Tactical, random = Math.random) {
     }
     updateSight(t)
   }
+  if (later && !result(t)) giveWay(t, events)
   // Back on the sights, for whoever moves next.
   for (const e of living(t, true)) if (e.role === 'Warden') {
     e.watch = 1
