@@ -9,7 +9,7 @@ import { isLook, picturePath, pictures, type Look } from './pictures.ts'
 declare const DUEL_MODELS: Record<string, string> | undefined
 export { centers }
 const pins: Record<System, [number,number,number]>[] = [
-  { Bridge: [0,0.081,-0.115], Weapons: [-0.042,0.069,0.191], Reactor: [-0.14,0,-0.225], Shields: [-0.175,0.017,0.005] },
+  { Bridge: [-0.03,0.13,-0.146], Weapons: [-0.025,0.1,0.251], Reactor: [-0.092,0.02,-0.347], Shields: [-0.094,-0.004,-0.02] },
   { Bridge: [0,0.115,-0.1], Weapons: [0.012,0.018,0.276], Reactor: [0,0.076,-0.32], Shields: [-0.075,0.025,0.03] },
 ]
 function plume() {
@@ -94,33 +94,34 @@ function fitKestrel(pivot: T.Group, fit: Hardware) {
   for (const side of [-1,1]) {
     for (let n = 0; n < fit.armor * 3; n++) {
       const z = -0.18 + n * 0.061
-      panel(side*0.145,0,z,0.045,0.089,0.058,dark)
-      panel(side*0.162,0.006,z,0.025,0.076,0.052,steel).rotation.z = side*0.18
-      panel(side*0.17,0.009,z,0.019,0.049,0.011,brass)
+      panel(side*0.105,-0.014,z,0.04,0.07,0.058,dark)
+      panel(side*0.12,-0.008,z,0.025,0.06,0.052,steel).rotation.z = side*0.18
+      panel(side*0.127,-0.005,z,0.019,0.04,0.011,brass)
     }
     for (let n = 0; n < fit.shield; n++) {
       const z = -0.29 + n * 0.082
-      panel(side*0.102,0.052,z,0.066,0.048,0.062,dark)
+      panel(side*0.084,0.062,z,0.066,0.048,0.062,dark)
       for (const dz of [-0.012,0.012])
-        panel(side*0.102,0.078,z+dz,0.059,0.008,0.009,steel).material.emissive.setHex(0x45dfff)
+        panel(side*0.084,0.088,z+dz,0.059,0.008,0.009,steel).material.emissive.setHex(0x45dfff)
     }
     if (fit.belt || fit.rig === breaker) {
-      const x = side*0.094
-      panel(x,0.055,0.034,0.064,0.052,0.112,dark)
+      const x = side*0.052
+      panel(x,0.105,0.034,0.064,0.052,0.112,dark)
       for (let j=0; j<4; j++) {
-        panel(x,0.084,j*0.026,0.054,0.009,0.021,steel)
-        panel(x,0.09,j*0.026,0.037,0.005,0.012,fit.rig===breaker ? brass : dark)
+        panel(x,0.134,j*0.026,0.054,0.009,0.021,steel)
+        panel(x,0.14,j*0.026,0.037,0.005,0.012,fit.rig===breaker ? brass : dark)
       }
     }
   }
   const heavy = fit.rig === siege
   if (fit.guns || heavy || fit.rig === 1) {
     const length = heavy ? 0.263 : 0.15 + fit.guns*0.03
-    panel(0,0.065,0.199,0.122,0.054,0.136,dark)
-    panel(0,0.092,0.195,0.105,0.023,0.109,steel)
-    for (let j=0; j<5; j++) panel(0,0.104,0.16+j*0.017,0.069,0.006,0.009,dark)
+    // One along each shoulder, either side of her turrets.
     for (const side of [-1,1]) {
-      const x = side * 0.032
+      const x = side * 0.074
+      panel(x,0.07,0.199,0.052,0.058,0.136,dark)
+      panel(x,0.099,0.195,0.044,0.02,0.109,steel)
+      for (let j=0; j<5; j++) panel(x,0.11,0.16+j*0.017,0.033,0.006,0.009,dark)
       panel(x,0.089,0.24+length/2,0.028,0.029,length,dark)
       panel(x,0.104,0.24+length/2,0.022,0.006,length,steel)
       panel(x,0.091,0.24+length,0.041,0.043,0.046,dark)
@@ -196,21 +197,17 @@ async function renderProfile(enemy:string, light:boolean, friend?: Look, fit?: H
       o.scale.setScalar(size)
       pivot.add(o)
     }
-    for(const x of i ? [-0.043,0.043] : [-0.095,-0.05,0,0.05,0.095]) {
-      for (const y of i ? [0] : [0.014,-0.052]) {
-        glow(x,y,-0.506,0.082,i?0xff662e:0x80eaff,1)
-        glow(x,y,-0.536,0.14,i?0xff4022:0x43baff,i?0.54:0.35)
-      }
+    if (i) for (const x of [-0.043,0.043]) {
+      glow(x,0,-0.506,0.082,0xff662e,1)
+      glow(x,0,-0.536,0.14,0xff4022,0.54)
+    } else for (const x of [-0.048,0.048]) for (const y of [0.035,-0.036]) {
+      glow(x,y,-0.508,0.1,0x80eaff,1)
+      glow(x,y,-0.54,0.16,0x43baff,0.4)
     }
-    // Emissive ports at the aft edges, fitted to each hull in model space.
-    for (const side of [-1,1]) {
-      if (i) {
-        glow(side*0.078,0.034,-0.391,0.068,0xff240a,0.67)
-        glow(side*0.043,0.042,0.21,0.056,0xff2906,0.8)
-      } else {
-        glow(side*0.123,0.021,-0.451,0.047,0x55d6ff,0.68)
-        glow(side*0.122,0.003,-0.286,0.058,0x35cfff,0.64)
-      }
+    // Emissive ports at the aft edges, fitted in model space.
+    if (i) for (const side of [-1,1]) {
+      glow(side*0.078,0.034,-0.391,0.068,0xff240a,0.67)
+      glow(side*0.043,0.042,0.21,0.056,0xff2906,0.8)
     }
     if (!i && fit) fitKestrel(pivot, fit)
     return {i,pivot}
