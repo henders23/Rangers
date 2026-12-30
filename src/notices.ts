@@ -9,6 +9,7 @@ import { reminder } from './quarrel.ts'
 import { failing } from './rupture.ts'
 import { deckPlan } from './operations.ts'
 import { stopped } from './berth.ts'
+import { seconds } from './tasks.ts'
 import { caught } from './wagons.ts'
 import { inTheWay } from './freight.ts'
 import { nextOut } from './lights.ts'
@@ -114,6 +115,9 @@ export function deckNotice(t: Tactical, id: string, said: Set<string>, sighted: 
     [!!failing(t) && !!deckPlan(t)?.leap, by('girders', Hask, 'Middle girders are going. Run, or shore them up.', 'Middle girders are going. Run, or shore them up.')],
     [!!pairThreat(t) && !pairThreat(t)!.stopped, by('marked', Hask, 'The small one is marking for the big gun. Blind it.', 'The small one’s marking for the big gun. Pin it, or get out of its sight.')],
     [threat(t)?.kind === 'pincer' && !threat(t)!.stopped, by('pincer', Hask, 'One keeps your head down, the other goes round. We should not let them.', 'One’s keeping our heads down while the other goes round. Stop either one.')],
+    [!!t.task?.clock && !t.task.got && t.task.left < t.task.rounds!, by('bolt', Hask, 'That was loud. They will come from both sides now.', 'That was loud. Watch both doors, and behind us.')],
+    [!!t.task?.clock && !!t.task.got && seconds(t) <= 30, ['thirty', Brack, 'Thirty seconds. Everybody, move.']],
+    [!!t.task?.clock && !!t.task.got, by('nine', Teller, 'Nine. Stay between them and the Krell.', 'Nine of them. Stay between them and the Krell.')],
     [stopped(t), by('stopped', Teller, 'They’ve stopped some of ours. Get that gun off them.', 'They’ve stopped some of them. Pin that marine.')],
     [caught(t).length > 0 && t.round > 1, by('raked', Hask, 'Do not stop out here. Get behind the ice.', 'Don’t stop out here. Get behind the ice.')],
     [inTheWay(t).length > 0, by('freight', Hask, 'You are on the rails. The container does not brake.', 'You’re on the rails. Get off, they don’t stop for people.')],

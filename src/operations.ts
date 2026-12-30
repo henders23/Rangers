@@ -8,7 +8,7 @@ import type { Weak } from './rupture.ts'
 import type { People } from './berth.ts'
 import type { Wiring } from './lights.ts'
 
-export type Late = { name: string; at: [number, number]; slot: number; letter?: 'f'; force?: Force }
+export type Late = { name: string; at: [number, number]; slot: number; letter?: 'f'; force?: Force; late?: number }
 // The upper gallery starts at the specified column, and each approach spans two
 // stair tiles to its west. A deck of any other shape says which blocks are upstairs and
 // where the flights are, or draws its own levels: ^ is upstairs, -- is a flight along the
@@ -418,26 +418,41 @@ export const setPieces = {
       '......#.....#......#....',
     ],
   },
-  // Mission 2. The front half of a frigate, with Krell going through its pockets.
+  // Mission 2. The front half of a frigate, with Krell going through its pockets and somebody still in the bow.
   prow: {
-    ranks: { d: 'Brute' }, coat: 0x8a5a34,
+    ranks: { d: 'Brute', g: 'Howler' }, coat: 0x8a5a34,
     mode: 'sabotage', title: 'Aftermath at Redline-9', name: 'Frigate, forward half', site: 'wreck', force: 'veyri',
-    reward: 0, lofts: [[0, 8, 15, 11]], flights: [[2, 6, 'down'], [13, 6, 'down'], [8, 6, 'down']], briefing: '', report: '',
-    crew: { Blade: 'Boarder', Cantor: 'Foreman', Seeker: 'Lookout', Brute: 'Hauler' }, tier: 0.7,
-    task: { kind: 'hold', goal: 'Hold the door', help: 'Whoever’s got the beacon is unbolting the door from the inside. Keep one of you within four tiles of the gold marker, and all of them more than two away.', who: 'Somebody inside', rounds: 3 },
+    reward: 0, squad: 6, alone: true, lofts: [[10, 8, 19, 11]], flights: [[13, 6, 'down'], [17, 6, 'down'], [13, 12, 'down'], [17, 12, 'down']], briefing: '', report: '',
+    crew: { Blade: 'Boarder', Cantor: 'Foreman', Seeker: 'Lookout', Brute: 'Hauler', Howler: 'Horn' }, tier: 0.7,
+    task: {
+      kind: 'hold', goal: 'Hold the door', rounds: 3, clock: 9, who: 'Somebody inside',
+      help: 'Somebody’s unbolting it from inside. The first bolt’s loud. Keep one of you within four tiles, and the Krell more than two away.',
+      people: { name: 'The nine', each: 3, groups: 3 },
+    },
+    beats: { a: [[4, 12], [2, 8]], b: [[12, 9], [18, 9]], c: [[25, 13], [30, 9]], d: [[11, 18], [21, 16]] },
+    later: [{ name: 'Boarder', at: [1, 11], slot: 0, force: 'veyri' }, { name: 'Boarder', at: [30, 11], slot: 0, force: 'veyri' }, { name: 'Lookout', at: [31, 4], slot: 2, force: 'veyri' }, { name: 'Boarder', at: [0, 7], slot: 0, force: 'veyri', late: 2 }, { name: 'Boarder', at: [30, 13], slot: 0, force: 'veyri', late: 2 }],
     rows: [
-      'e..C..2..3..C..f',
-      '..1....E....4...',
-      '.C...C....C...C.',
-      '...#D######D#...',
-      ' ..#..C..C..#.. ',
-      ' ..D........D.. ',
-      ' ..#.C....C.#.. ',
-      ' ..#...a....#.. ',
-      '  ..C..C...C..  ',
-      '  ...b.*..c...  ',
-      '   .C.....dC.   ',
-      '     ..C...     ',
+      '..C....C.#....E......#.C....C...',
+      '.....C...#..1.3.2.C..#....C.....',
+      '..C......D.C..5.6..4.D.......C..',
+      '....C.g..#...C......C#..h.C.....',
+      '.C.....C.#.....C.....#.C......C.',
+      '###D######.C...C.....#######D###',
+      '....#..C....................#...',
+      '.C..#......C.......C.C......#.C.',
+      '....D.C..#..........#...C...D...',
+      '..C.#....#..C....C..#.......#.C.',
+      '....#..C.#.....b....#..C....#...',
+      ' .C.#....#..C...C...#.......#C. ',
+      ' ...D..C.............C...C..D.. ',
+      '  ..#....C..C..C...C........#.  ',
+      '  .C####D##........##D#######.  ',
+      '   ...a..#.C......C..#....C.C.  ',
+      '   .C....D......C.....D..c....  ',
+      '    ..C..#..C.......C.#..C..C   ',
+      '     .C..#....C.d.C...#......   ',
+      '      ...#..C......C..#.C..     ',
+      '         #......*.....#         ',
     ],
   },
   // Mission 3. Nobody left Post Forty. They're still in it.

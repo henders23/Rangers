@@ -4,6 +4,7 @@ import { fieldHeight, fieldWidth } from './battlefield.ts'
 import { setPieces } from './operations.ts'
 import { atDock, Dockside, outage } from './dockside.ts'
 import { atWreck, Flagship } from './flagship.ts'
+import { atProw, Frigate, lean } from './frigate.ts'
 import { atMarket, Halfway } from './halfway.ts'
 import { atHold, Hold } from './hold.ts'
 import { noise } from './particles.ts'
@@ -18,7 +19,7 @@ import type { Tactical } from './tactics.ts'
 // How much of her is working: nothing, one relay, or both.
 export const awake = (t: Pick<Tactical, 'plan' | 'recorder' | 'fuse'>) => t.plan !== 'breakers' ? 0 : t.fuse ? 2 : t.recorder < 0 ? 1 : 0
 // Wherever you can see all of her from the ground: the yard she was in, and the dock she flew to.
-export const besideHer = (t: Pick<Tactical, 'plan'>) => inYard(t) || atDock(t) || atMarket(t)
+export const besideHer = (t: Pick<Tactical, 'plan'>) => inYard(t) || atDock(t) || atMarket(t) || atProw(t)
 // Those, and the flagship. They've all got a set of their own, built round the edge of the fight.
 export const staged = (t: Pick<Tactical, 'plan'>) => besideHer(t) || atWreck(t) || atHold(t)
 export const inYard = (t: Pick<Tactical, 'plan'>) => t.plan === 'breakers'
@@ -164,7 +165,7 @@ export class Hulk extends T.Group {
   private leads: { curve: T.CatmullRomCurve3; stage: number; cable: T.Mesh<T.BufferGeometry, T.MeshLambertMaterial> }[] = []
   private beads = new T.InstancedMesh(new T.SphereGeometry(0.085, 8, 6), new T.MeshBasicMaterial({ color: 0xffffff }), 24)
   private yard?: T.Object3D
-  private dock?: Dockside | Halfway
+  private dock?: Dockside | Halfway | Frigate
   private wreck?: Flagship
   private hold?: Hold
   private key = ''
@@ -181,8 +182,8 @@ export class Hulk extends T.Group {
   }
   // Everything that's changed since the last look: her lights, or everybody else's.
   tell(t: Tactical, now: number) {
-    this.power(atDock(t) || atMarket(t) ? 2 : awake(t), now)
-    if (this.dock instanceof Halfway) this.dock.tell(t, now)
+    this.power(atDock(t) || atMarket(t) || atProw(t) ? 2 : awake(t), now)
+    if (this.dock instanceof Halfway || this.dock instanceof Frigate) this.dock.tell(t, now)
     else this.dock?.cut(!!outage(t), now)
     this.wreck?.cut(t.rupture?.state === 'gone', now)
     this.hold?.tell(t, now)
@@ -216,11 +217,13 @@ export class Hulk extends T.Group {
     ship.scale.setScalar(bulk())
     ship.position.set(berth.x(t), berth.y * bulk(), berth.z())
     this.plates ??= weathered(new T.MeshLambertMaterial({ map: skin(), side: T.DoubleSide }), 0.5)
+    // Standing off the end of somebody else's wreck, and they aren't the same way up.
+    if (atProw(t)) ship.position.add(new T.Vector3(-8, 1.6, -4)), ship.rotation.set(0.1, 0, lean)
     const body = new T.Mesh(hull(), this.plates)
     ship.add(body)
     this.fit(ship, light)
     this.add(ship)
-    this.dock = atDock(t) ? new Dockside(light, this.solid) : atMarket(t) ? new Halfway(light, this.solid, t) : undefined
+    this.dock = atDock(t) ? new Dockside(light, this.solid) : atMarket(t) ? new Halfway(light, this.solid, t) : atProw(t) ? new Frigate(light, this.solid) : undefined
     if (!this.dock) this.wire(relays(t), t)
     this.yard = this.dock ?? this.around(light)
     this.add(this.yard, this.beads)

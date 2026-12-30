@@ -3,7 +3,7 @@ import { countryOf, ferny, landmarks, type Country } from './country.ts'
 import { bakeGlow, setSight, siteUniforms, type Lamp } from './deckLight.ts'
 import { lampColor, type Dressing } from './kit.ts'
 import { atDock, outage } from './dockside.ts'
-import { atWreck } from './flagship.ts'
+import { atProw, holed } from './frigate.ts'
 import { contained } from './freight.ts'
 import { atMarket, isStall, ownSet } from './halfway.ts'
 import { atHold } from './hold.ts'
@@ -151,18 +151,18 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
   // A wall's as well known as the floor in front of it.
   setSight((p) => {
     const lit = black?.has(p) ? 0.3 : flicker.has(p) ? 0.72 : 1
-    return filming ? 1 : spotted(t, p) ? lit : atMarket(t) || atHold(t) ? 0.34 : 0
+    return filming ? 1 : spotted(t, p) ? lit : atMarket(t) || atHold(t) || atProw(t) ? 0.34 : 0
   }, (p) => heightAt(field, p), atOnce || filming)
   // One floor to a room, and something different underfoot every so often.
   const room = rooms(wall, door)
   // Anywhere with one floor right through it only needs pieces for indoors.
-  const open = seamless(t) ? biggest(room) : undefined, main = open, bare = (p: number) => open !== undefined && room.get(p) === open && !door.has(p) && (atWreck(t) || heightAt(field, p) === 0)
+  const open = seamless(t) ? biggest(room) : undefined, main = open, bare = (p: number) => open !== undefined && room.get(p) === open && !door.has(p) && (holed(t) || heightAt(field, p) === 0)
   // A room nobody can see into still has its roof on.
   const inside = new Map<number, number[]>(), lids = new Set<number>()
   if (main !== undefined && !filming) {
     for (const [p, r] of room) if (r !== main) inside.set(r, [...(inside.get(r) ?? []), p])
     const wanted = new Set([t.objective, t.recorder, t.exit, ...(inYard(t) ? relays(t) : [])])
-    for (const cells of inside.values()) if (cells.length > 3 && !cells.some((p) => spotted(t, p) || wanted.has(p) || !atWreck(t) && heightAt(field, p))) for (const p of cells) if (!door.has(p)) lids.add(p)
+    for (const cells of inside.values()) if (cells.length > 3 && !cells.some((p) => spotted(t, p) || wanted.has(p) || !holed(t) && heightAt(field, p))) for (const p of cells) if (!door.has(p)) lids.add(p)
   }
   const key = [[...lids].join('.'), fieldWidth, fieldHeight, field.site, look, owner, t.terrain, t.raid, t.plan, filming, light, walls, covers, field.gone, field.broken, field.live, field.doors, field.tanks, field.generator, ice, aim, inYard(t) && awake(t), outage(t), spots.join(), t.exit, fuse, t.carrier, [...(sightlines ?? [])]].join('|')
   if (!set.begin(key, light)) return style
@@ -223,17 +223,17 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
     }
     if (lids.has(p)) {
       const vent = noise(p * 23 + 1)
-      set.put(vent > 0.9 ? 'floor.hatch' : vent > 0.76 ? 'floor.vent' : atWreck(t) || atMarket(t) || atHold(t) ? 'floor.quad' : 'floor.tread', x, y + eaves - 0.05, z, quarter, scaled(style.wall, 0.8 + 0.2 * n), style.trim)
-      if (vent < 0.09) set.put('prop.valve', x, y + eaves - 0.05, z, quarter, style.wall, style.trim, { w: 0.7, h: 0.6, d: 0.7 })
+      set.put(vent > (atProw(t) ? 0.97 : 0.9) ? 'floor.hatch' : vent > (atProw(t) ? 0.93 : 0.76) ? 'floor.vent' : holed(t) || atMarket(t) || atHold(t) ? 'floor.quad' : 'floor.tread', x, y + eaves - 0.05, z, quarter, scaled(style.wall, (atProw(t) ? 0.42 : 0.8) + 0.2 * n), style.trim)
+      if (vent < (atProw(t) ? 0.03 : 0.09)) set.put('prop.valve', x, y + eaves - 0.05, z, quarter, style.wall, style.trim, { w: 0.7, h: 0.6, d: 0.7 })
       continue
     }
     // ---- Floor. ----
     if (bare(p)) {
-      if (!outside && noise(p * 11 + 5) > (atWreck(t) ? 0.9 : 0.965)) set.put(pick(style.odd, noise(p * 5 + 9)), x, y, z, quarter, scaled(style.floor, 0.8), style.trim)
+      if (!outside && noise(p * 11 + 5) > (holed(t) ? 0.9 : 0.965)) set.put(pick(style.odd, noise(p * 5 + 9)), x, y, z, quarter, scaled(style.floor, 0.8), style.trim)
     } else if (outside) set.put('floor.earth', x, y, z, quarter, blendRock(land.ground, n), land.rock)
     else {
       const kind = pick(style.tiles, noise((room.get(p) ?? 0) * 13 + 2)), odd = noise(p * 11 + 5) > 0.9 && !door.has(p)
-      const name = door.has(p) ? atMarket(t) || atHold(t) ? 'floor.quad' : 'floor.tread' : odd ? pick(style.odd, noise(p * 5 + 9)) : kind
+      const name = door.has(p) ? atMarket(t) || atHold(t) || atProw(t) ? 'floor.quad' : 'floor.tread' : odd ? pick(style.odd, noise(p * 5 + 9)) : kind
       const lines = name === 'floor.long' || name === 'floor.plank' || name === 'floor.cable'
       const shade = 0.9 + 0.16 * noise(p * 17 + 4)
       set.put(name, x, y, z, lines ? 0 : quarter, scaled(style.floor, shade), style.trim)
@@ -291,7 +291,7 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
         // Already there, as cover.
       } else if (t.task ? t.task.kind === 'gather' : t.extraction && deckPlan(t)?.fetch) {
         if (t.carrier < 0) set.put('prop.case', x, y, z, 0.3)
-      } else if (!t.extraction && (!outside || land.cover)) set.put('prop.terminal', x, y, z, quarter, style.wall, style.trim)
+      } else if (!t.extraction && (!outside || land.cover) && !atProw(t)) set.put('prop.terminal', x, y, z, quarter, style.wall, style.trim)
     }
     // The other relay's there from the start, waiting its turn. So's the one you've done.
     if (inYard(t) && p !== t.objective && relays(t).includes(p)) {

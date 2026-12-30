@@ -43,7 +43,7 @@ const carrying = (t: Tactical, u: Unit) => t.units.some((v) => v.back === t.unit
 export function aidFor(t: Tactical, v: Unit, u = active(t)): '' | 'raise' | 'carry' | 'staunch' {
   if (!u?.hp || !u.ap || u.hostile || !isDown(t, v) || result(t)) return ''
   if (distance(u.pos, v.pos, t.field) > 1 || heightAt(t.field, u.pos) !== heightAt(t.field, v.pos)) return ''
-  if (medic(u)) return 'raise'
+  if (medic(u) && !t.units.some((x) => x.hp && x.pos === v.pos)) return 'raise'
   // Nobody's coming back for them once the floor's going.
   if (t.slip) return carrying(t, u) ? v.until > 0 ? 'staunch' : '' : 'carry'
   return v.until > 0 ? 'staunch' : ''

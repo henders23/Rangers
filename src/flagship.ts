@@ -80,6 +80,7 @@ function plating() {
   return map
 }
 let armour: T.MeshLambertMaterial | undefined
+export const armoured = () => armour ??= weathered(new T.MeshLambertMaterial({ map: plating(), vertexColors: true, side: T.DoubleSide }), 0.6)
 
 export class Flagship extends T.Group {
   private flat = new T.MeshBasicMaterial({ vertexColors: true, fog: false, side: T.DoubleSide })
@@ -99,7 +100,7 @@ export class Flagship extends T.Group {
       to.add(m)
       return m
     }
-    armour ??= weathered(new T.MeshLambertMaterial({ map: plating(), vertexColors: true, side: T.DoubleSide }), 0.6)
+    const armour = armoured()
     const quad = (a: T.Vector3Tuple, b: T.Vector3Tuple, c: T.Vector3Tuple, d: T.Vector3Tuple, hex: number, shade = 1) => {
       const g = new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute([...a, ...b, ...c, ...a, ...c, ...d], 3))
       g.computeVertexNormals()
