@@ -6,6 +6,8 @@ import { atAsh } from './air.ts'
 import { ruin } from './ruin.ts'
 import { atVow } from './order.ts'
 import { palisade } from './palisade.ts'
+import { tender } from './prison.ts'
+import { atBrig } from './brig.ts'
 import { atHeart } from './silence.ts'
 import { atWreck, space } from './flagship.ts'
 import { atMarket, halfway, ownSet } from './halfway.ts'
@@ -36,7 +38,7 @@ import type { Tactical } from './tactics.ts'
 import { muster, onModels } from './soldier.ts'
 import { focus, stain } from './surfaces.ts'
 import { Interior, type DeckStyle } from './interior.ts'
-import { tileX, tileZ } from './playback.ts'
+import { tileX, tileZ, tour } from './playback.ts'
 import { armour } from './hull.ts'
 import { verdict } from './impact.ts'
 
@@ -388,11 +390,11 @@ export function rehearse(t: Tactical) {
 }
 // The slant of the gutter between two pictures, across for each unit up.
 const slant = 0.2
-const landOf = (t: Tactical) => atDock(t) ? sheds[outage(t)] : atWreck(t) || atProw(t) ? space : atMarket(t) ? halfway : atHold(t) ? hold : atSlip(t) ? slipway : atCity(t) ? ringcity : atHall(t) ? warhall : atHeart(t) ? harvester : atAsh(t) ? ruin : atVow(t) ? palisade : t.terrain >= 0 || t.field?.site === 'outpost' ? countryOf(t) : undefined
+const landOf = (t: Tactical) => atDock(t) ? sheds[outage(t)] : atWreck(t) || atProw(t) ? space : atMarket(t) ? halfway : atHold(t) ? hold : atSlip(t) ? slipway : atCity(t) ? ringcity : atHall(t) ? warhall : atHeart(t) ? harvester : atAsh(t) ? ruin : atVow(t) ? palisade : atBrig(t) ? tender : t.terrain >= 0 || t.field?.site === 'outpost' ? countryOf(t) : undefined
 let standing: Country | undefined
 // Where the camera stands and what it looks at, from the start of a look at the ship to the end of it.
 type Move = [from: T.Vector3Tuple, to: T.Vector3Tuple, look: T.Vector3Tuple, then: T.Vector3Tuple, lens: number]
-const looks: Record<'arrive' | 'first' | 'both' | 'berth' | 'leaving' | 'wreck' | 'market' | 'hold' | 'doors' | 'prow' | 'out' | 'ridge' | 'dark' | 'slip' | 'launch' | 'city' | 'key' | 'stairs' | 'hall' | 'hush' | 'moon' | 'dial' | 'loud' | 'heart' | 'adrift' | 'stand' | 'ruin' | 'air' | 'yard' | 'offer' | 'burn' | 'sail', Move[]> = {
+const looks: Record<'arrive' | 'first' | 'both' | 'berth' | 'leaving' | 'wreck' | 'market' | 'hold' | 'doors' | 'prow' | 'out' | 'ridge' | 'dark' | 'slip' | 'launch' | 'city' | 'key' | 'stairs' | 'hall' | 'hush' | 'moon' | 'dial' | 'loud' | 'heart' | 'adrift' | 'stand' | 'ruin' | 'air' | 'yard' | 'offer' | 'burn' | 'sail' | 'tender' | 'desk' | 'free' | 'his', Move[]> = {
   arrive: [[[-9.6, 1.15, 4.6], [-8.4, 1.75, 4.1], [1.5, 3.1, -9.5], [2.5, 3.5, -9.5], 46]],
   first: [[[-6.4, 1.1, -1.2], [-5.2, 1.35, -1.5], [-2.2, 3, -9.8], [-0.4, 3.3, -9.8], 56]],
   // Past her nose and down the dock, to the ship that's going without him. Then that ship going.
@@ -449,6 +451,14 @@ const looks: Record<'arrive' | 'first' | 'both' | 'berth' | 'leaving' | 'wreck' 
   offer: [[[0.6, 1.9, -7.4], [1, 1.95, -7.9], [2.5, 1.6, -9.5], [2.5, 1.65, -9.5], 40], [[5, 2.2, -7.6], [4.6, 2.1, -7.8], [2.2, 1.5, -9.4], [2.2, 1.5, -9.4], 44], [[1.2, 1.8, -8.6], [1.4, 1.85, -8.8], [2.5, 1.7, -9.5], [2.5, 1.72, -9.5], 32]],
   burn: [[[1.4, 1.9, -8.6], [1.8, 1.9, -8.9], [3.5, 1.8, -10.5], [3.5, 2, -10.5], 42], [[8.6, 2.2, -0.6], [10, 2.5, -1], [18.7, 1.3, -6], [18.7, 1.5, -6], 46]],
   sail: [[[9.4, 1.3, -1.2], [9.2, 1.7, -1.8], [18.7, 1.4, -6], [27, 9, -13], 52]],
+  // All of her, and your boat under her chin. Then down the hall, at whoever's in, and up at whoever's watching.
+  tender: [[[-33, 9, 28], [-27, 5.5, 25], [-1, 0.5, 4], [1, 0.5, 2], 46], [[-4.6, 1.2, -1.5], [-4.1, 1.1, -2], [-3.4, 0.85, -5.4], [-3.4, 0.85, -5.4], 46], [[-7.6, 1.5, 1.9], [-4.8, 1.4, 1.7], [4, 1.3, -1], [8, 1.5, -0.8], 52], [[2.6, 1.4, 1.5], [4.4, 1.5, 1.2], [12, 2, -0.6], [13, 2.1, -0.6], 50]],
+  // Nine switches.
+  desk: [[[13, 2.8, -1.9], [13.5, 2.5, -1.4], [14.9, 1.9, -0.4], [15, 1.9, -0.3], 46]],
+  // From up there, as they go.
+  free: [[[1.6, 2.3, 1.2], [-0.4, 1.9, 0.9], [-4.6, 0.7, -4.6], [-5.6, 0.7, -4.6], 58]],
+  // Just the one.
+  his: [[[13.7, 1.7, 6], [14.2, 1.5, 6.4], [15.4, 0.95, 9], [15.5, 0.95, 9.2], 46]],
   leaving: [[[8.6, 2.7, -2.6], [10, 3.1, -2.4], [34, 5, 2.4], [40, 7, 1.6], 50]],
   both: [[[-3.4, 1, -1.8], [-1.6, 1.3, -1.6], [3, 4.6, -9.9], [4.6, 4.8, -9.9], 54], [[-17.4, 1.6, -5.4], [-16, 1.9, -4.4], [-7, 3.7, -9.9], [-6, 3.8, -9.9], 46]],
 }
@@ -469,6 +479,7 @@ export function beginVista(t: Tactical, relight: boolean) {
   if (mode !== 'deck') clear('deck')
   canvas.classList.add('filming')
   stage.add(weather)
+  tour.on = atBrig(t) && t.round === 1 && !relight
   const land = landOf(t)
   weather.set(!!land && (!ownSet(t) || atRidge(t) || atMoon(t)), countryOf(t))
   interior.ready(t, lightMode)
@@ -552,6 +563,7 @@ export function drawAction(t: Tactical, action: ActionCamera, time: number) {
   return sample
 }
 export function endAction() {
+  tour.on = false
   canvas.classList.remove('filming')
   stage.remove(gunfire, weather)
   bounce.intensity = rim.intensity = focus.dim.value = 0

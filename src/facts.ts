@@ -14,7 +14,7 @@ export const facts: Record<string, string> = {
   'tale-hush': 'Switch off two relays on a Synth radio mast, then hold out for two rounds.',
   'tale-water': 'Defeat three Synth ships and take back Halfway’s water supply.',
   'tale-kit': 'Search an abandoned aid post for a cold box that belonged to Teller’s brother, and carry it back to the airlock.',
-  'tale-brig': 'Break Sergeant Cobb out of a Directorate prison ship and get him back to the airlock.',
+  'tale-brig': 'Get Sergeant Cobb off a Directorate prison ship. They don’t know you’re aboard, and your guns are under your coats.',
   'tale-fine': 'Destroy the three ships fining everybody who leaves Halfway.',
   'tale-forty': 'Fight through a raider den to Pike, who Moth owes money. Hurt Pike until he kneels, then cuff him so Moth can pay up.',
   'tale-chapel': 'Board a drifting chapel ship and destroy the four speakers telling people to give up.',

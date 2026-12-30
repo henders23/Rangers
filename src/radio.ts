@@ -181,6 +181,7 @@ export function moment(when: string, at: { battle?: Battle; tactical?: Tactical;
   if (t) {
     // Orrun's answer to yours.
     if (when.startsWith('run') || when === 'deal') return t.order?.state === when.replace('2', '')
+    if (t.brig && ['one', 'all', 'loud'].includes(when)) return when === 'loud' ? !t.sneak && t.brig.state === 'quiet' : t.brig.state === when
     if (when[0] === 'r') return t.round >= Number(when.slice(1))
     if (when.startsWith('got')) return got > 0 && t.round >= got + Number(when.slice(4) || 0)
     // One of two things done, and then whatever's said about it.

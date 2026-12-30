@@ -97,7 +97,8 @@ export function pan(t: Tactical) {
 }
 
 const level = (t: Tactical, a: number, b: number) => heightAt(t.field, a) === heightAt(t.field, b)
-const beside = (t: Tactical, u: Unit, p: number) => distance(u.pos, p, t.field) <= 1 && level(t, u.pos, p)
+// Somebody on the stairs is in reach from the top and the bottom of them.
+const beside = (t: Tactical, u: Unit, p: number) => distance(u.pos, p, t.field) <= 1 && passable(t.field, u.pos, p)
 // Somebody who hasn't turned round.
 export const cuffable = (t: Tactical, u: Unit | undefined) =>
   calm(t) && u?.hp && u.ap && !u.hostile ? living(t, true).find((e) => !e.inbound && beside(t, u, e.pos) && !facing(t, e, u.pos)) : undefined
@@ -263,3 +264,18 @@ export const cellsLine = (t: Tale) => {
   const s = t.watch?.cells
   return !s ? '' : s.end === 'one' ? 'He asked who else was coming. I said nobody. He hasn’t had his tea.' : s.out === 12 ? 'He says you’re all under arrest. Then he asked what thirteen people wanted for tea.' : s.out ? 'He’s counted them twice. He knows all their names, and who isn’t here.' : 'He won’t sit down. He says there were twelve of them.'
 }
+
+// What's being looked at this minute by anybody the squad knows about, and what a camera turns to next.
+export function eyes(t: Tactical, cells: number[]) {
+  const now: number[] = [], next: number[] = []
+  if (!calm(t)) return { now, next }
+  const them = living(t, true).filter((e) => !e.inbound && !e.suppressed && t.field!.sight.has(e.pos))
+  for (const p of cells) {
+    if (t.cover.includes(p)) continue
+    if (camSees(t, p) || them.some((e) => facing(t, e, p))) now.push(p)
+    else if (camNext(t, p)) next.push(p)
+  }
+  return { now, next }
+}
+// Every door with bars on it: the ones the desk opens, and the two nobody's in.
+export const isGate = (t: Tactical, p: number) => atBrig(t) && !!t.field?.doors.includes(p) && (p === t.brig?.door || [6, 14].includes(Math.floor(p / fieldWidth)) && [8, 12, 16, 20].includes(p % fieldWidth))

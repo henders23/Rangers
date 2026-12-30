@@ -1,3 +1,4 @@
+import { holstered } from './brig.ts'
 import { rigId } from './opposition.ts'
 import { smooth, firingCycle, impactCycle, strikeCycle } from './soldierMotion.ts'
 import { fieldWidth, fieldHeight, heightAt, type Battlefield } from './battlefield.ts'
@@ -151,6 +152,8 @@ function walksOf(t: Tactical, track: Sequence) {
   return all
 }
 
+// A look round before you start. You see who's in, as well as where it is.
+export const tour = { on: false }
 export function pose(t: Tactical, index: number, track: Sequence, time: number) {
   const unit = t.units[index]
   const field = t.field
@@ -286,8 +289,8 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
   crouch = Math.max(crouch, flinch)
   const shot = firingCycle(rigId(unit), fireTime)
   if (rigId(unit) >= 0) kick = shot.kick
-  if (unit.hostile && !spotted(t, unit.pos)) alive = false
+  if (unit.hostile && !spotted(t, unit.pos) && !(tour.on && !unit.inbound && unit.hp)) alive = false
   if (unit.arrived === t.round && time < track.duration && track.clips.some(c => c.cue.actor >= 0 && t.units[c.cue.actor].hostile))
     alive = false
-  return { x, y, z, angle, pitch, lean, reloadTime, wind, swing, recoilSide, flinch, lunge, gait, kick, hit, healing, alive, fall, busy, walking, style, stride, run, crouch, fireTime, shot }
+  return { x, y, z, angle, pitch, lean, reloadTime, wind, swing, recoilSide, flinch, lunge, gait, kick, hit, healing, alive, fall, busy, walking, style, stride, run, crouch, fireTime, shot, stowed: !unit.hostile && holstered(t) }
 }

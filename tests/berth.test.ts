@@ -201,8 +201,8 @@ test('losing settles nothing, old saves open and bad ones don’t', () => {
 })
 
 test('only berth nine has them, and the store turns over with the deck', () => {
-  // The jobs that walk people out borrow the same rules, and so does the door with nine people behind it.
-  for (const d of Object.keys(decks)) if (((k) => k?.kind !== 'walk' && !k?.people)(deckPlan({ plan: decks[d] } as Tactical)?.task)) assert.equal(!!land(newTale(1, 'Captain'), d).crossing, d === id, d)
+  // The jobs that walk people out borrow the same rules, and so does the door with nine people behind it. The cells are the same again.
+  for (const d of Object.keys(decks)) if (((k) => k?.kind !== 'walk' && !k?.people)(deckPlan({ plan: decks[d] } as Tactical)?.task)) assert.equal(!!land(newTale(1, 'Captain'), d).crossing, d === id || d === 'tale-brig', d)
   land(newTale(1, 'Captain'), id)
   const { people } = setPieces.docks
   assert.equal(gather(people, true).door, 13 * fieldWidth + 4)

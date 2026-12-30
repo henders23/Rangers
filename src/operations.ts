@@ -700,7 +700,7 @@ export const setPieces = {
     later: [
       { name: 'Warder', at: [20, 18], slot: 0, here: true, beat: [[9, 19], [22, 19]] },
       { name: 'Warder', at: [26, 17], slot: 0, here: true, beat: [[30, 17], [27, 20]] },
-      { name: 'Warder', at: [2, 0], slot: 0 }, { name: 'Warder’s mate', at: [2, 21], slot: 2 }, { name: 'Warder', at: [30, 1], slot: 0 }, { name: 'Warder', at: [31, 17], slot: 0, late: 1 },
+      { name: 'Warder', at: [2, 0], slot: 0 }, { name: 'Warder’s mate', at: [3, 21], slot: 2 }, { name: 'Warder', at: [30, 1], slot: 0 }, { name: 'Warder', at: [31, 17], slot: 0, late: 1 },
     ],
     rows: [
       '.C...C#...C.......C......#..C...',

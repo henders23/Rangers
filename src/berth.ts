@@ -157,7 +157,7 @@ export function peopleText(t: Tactical) {
     (less > 2 ? '<br>Break the generator and it’s ' + less + ' tiles shorter' : '') +
     (held ? t.task ? '<br>' + many(t) + ' stopped · pin or drop whoever’s near them' : '<br>Four stopped · pin or drop the marine by turn end, or they’re taken' : '') +
     (shut ? '<br>They need a door opening' : waiting ? '<br>Waiting for a marine to be pinned, or somebody to move' : '') +
-    (!t.task && crowds(t).length && c.sent < patrols ? '<br>' + (t.round >= c.patrol ? 'Patrols coming while anybody’s walking' : 'Patrols from round ' + (c.patrol + 1) + ' if anybody’s still walking') : '')
+    (!t.task && !t.brig && crowds(t).length && c.sent < patrols ? '<br>' + (t.round >= c.patrol ? 'Patrols coming while anybody’s walking' : 'Patrols from round ' + (c.patrol + 1) + ' if anybody’s still walking') : '')
 }
 export const stopped = (t: Tactical) => crowds(t).some((g) => g.state === 'held')
 export const usherTip = (t: Tactical) => 'Four of them set off for the ship, ' + (t.crossing?.stride ?? stride) + ' tiles a turn. They won’t go within ' + reachOf + ' tiles of a marine you can see, unless you’ve pinned them. You leave two rounds after the second clamp, whoever’s aboard.'

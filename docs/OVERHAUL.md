@@ -133,6 +133,13 @@ Status, item 2, the Order at Palisade. This is the fourteenth of the big fights 
 - **Check.** `tests/order.test.ts`. Test bots only, eight tries each: 8 of 8 on Captain and Coyote, with four or six, either way, except Coyote with six taking the order, 7 of 8.
 - Uncertainty: nobody has played it by hand. The bots get everybody in place before Hask speaks, and never try to save the order from the fire.
 
+Status, item 2, Lost Property. This is the fifteenth and last of the big fights (`tale-brig`), aboard a Directorate prison ship. Rules are in `src/brig.ts` (`brig` in `src/operations.ts`), and the set is `src/prison.ts`.
+
+- **Your guns are under your coats.** Warders only see what’s in front of them, and cameras turn when you end your turn. Red squares are being watched now, amber ones will be next turn. Come up behind a warder and you can cuff them. Drawing is free, but they notice a gun from further off.
+- **The desk opens one cell, or all of them.** Just Cobb’s is quiet for nine rounds, until somebody counts. Every cell is twelve more people who sit on the nearest warder, and the whole ship knows.
+- **It changes afterwards.** What you chose is saved as `tale.watch.cells`, and Cobb has something to say about it. Going back for one of your own crew who’s been taken uses the same ship.
+- **Checked** with test bots only. About 211,000 triangles on Laptop graphics.
+
 Status of item 4: the machine pair is in. Rules are in `src/spotting.ts`. A Sentinel marks a Ranger and a Marksman or Titan fires on the mark at the end of the turn. Pin or kill either one, or break either line, to stop it. Moving within sight does not. Bracing halves the damage. Both machines must be visible to the squad when the mark is made, and they rest a round between marks except on Coyote. On machine decks this replaces the generic targeted shot. Story has neither. See the second watch update below for raider retreats, Krell hooks and glass chains.
 
 Status of item 3: every shot now records what it landed on (body, armour, cover or nothing) and the damage dealt, once, as the rules resolve it. Rules are in `src/impact.ts`. The words, sparks, sound, tracer and camera all read that record. "Hit cover" appears only when the shot would have hit without the cover. The action camera has three settings: Key moments (the new default, for kills, grenades and signature moves), Every shot and Off. Simulated fights are identical to the previous build. The sound mix has not been checked by ear. With reduced motion, results appear in the text line only.
