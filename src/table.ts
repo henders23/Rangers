@@ -4,6 +4,7 @@ import type { Line } from './mess.ts'
 import { portrait } from './pages.ts'
 import { isRecruit, recruit } from './recruits.ts'
 import { profiles, recovery } from './roster.ts'
+import { due, seating } from './pairs.ts'
 import { figures } from './figures.ts'
 
 // Who's round the table in the mess, and what two of them are saying about whatever's just happened.
@@ -25,17 +26,19 @@ export const isHurt = (g: Campaign, id: number) => recovery(g, id) > 0
 const side = (id: number) => (id * 5) % 17
 export type Seat = { id: number; empty?: boolean; hurt?: boolean; standing?: boolean; behind?: boolean }
 export function table(g: Campaign): { seats: Seat[]; says: Line[] } {
-  const at = whereabouts(g), gone = missed(g)
+  // Two of them with something going on between them get a seat each, and the floor.
+  const at = whereabouts(g), gone = missed(g), now = due(g), theirs = now && (!gone.length || now.last) ? now.says : undefined, pair = theirs?.map(([who]) => who as number) ?? []
   const here = Object.keys(at).map(Number).filter((id) => id && ['mess', 'sickbay', 'bunks'].includes(at[id]))
   const hurt = here.filter((id) => isHurt(g, id)).sort((a, b) => recovery(g, b) - recovery(g, a)).slice(0, 2)
-  const fresh = here.filter((id) => isNew(g, id) && !hurt.includes(id)).slice(gone.length ? -1 : -2)
+  const fresh = here.filter((id) => isNew(g, id) && !hurt.includes(id) && !pair.includes(id)).slice(gone.length ? -1 : -2)
   const rest = here.filter((id) => at[id] === 'mess' && !hurt.includes(id) && !fresh.includes(id))
   // An empty chair takes up more room than anybody in one.
   const room = seats - (gone.length ? 2 * gone.length : fresh.length)
-  const seated = [...hurt, ...rest].slice(0, room)
-  const says = talk(g, gone, hurt, fresh, seated)
+  const seated = [...new Set([...pair, ...hurt, ...rest])].slice(0, room)
+  const says = theirs ?? talk(g, gone, hurt, fresh, seated)
   // Whoever's new is still on their feet. If there's an empty chair, they're behind it.
-  const list: Seat[] = [...seated, ...(gone.length ? [] : fresh)].sort((a, b) => side(a) - side(b)).map((id) => ({ id, hurt: hurt.includes(id), standing: fresh.includes(id) }))
+  const list: Seat[] = [...seated, ...(gone.length ? [] : fresh)].sort((a, b) => side(a) - side(b)).map((id) => ({ id, hurt: hurt.includes(id) || isHurt(g, id), standing: fresh.includes(id) }))
+  apart(g.tale!, list)
   // The gap's always between two people.
   gone.forEach((id, i) => list.splice(Math.min(list.length, (gone.length > 1 ? 1 : 2) + i), 0, { id, empty: true }))
   // Whoever speaks first sits on the left, so the balloons read the right way round.
@@ -45,6 +48,15 @@ export function table(g: Campaign): { seats: Seat[]; says: Line[] } {
   // Somebody asking about the chair gets their answer from the far side of it.
   if (first < 0 && then >= 0) swap(then, list.length - 1)
   return { seats: [...list, ...(gone.length ? fresh.map((id) => ({ id, standing: true, behind: true })) : [])], says }
+}
+
+// Hask and Moth sit as far away from each other as they can, until they don't.
+function apart(t: Campaign['tale'], list: Seat[]) {
+  const { who: [a, b], near } = seating(t!), from = list.findIndex((s) => s.id === a), to = list.findIndex((s) => s.id === b)
+  if (from < 0 || to < 0) return
+  const [moth] = list.splice(to, 1), [hask] = list.splice(list.findIndex((s) => s.id === a), 1)
+  if (near) list.splice(Math.floor(list.length / 2), 0, hask, moth)
+  else list.unshift(hask), list.push(moth)
 }
 
 const sore: Record<number, string> = {

@@ -64,8 +64,8 @@ const jobs: Record<number, Job> = {
   },
   3: {
     title: 'Spare Parts', location: 'Derelict hauler', picture: 'scene-frigate',
-    why: 'The distress call is from Grist, the Synth medic that saved Hask on Virilon Beta. The Synths have rebuilt it as a gunner and left it on a wreck. The wreck also has the power cell our shields need.',
-    goal: 'Grist and the cell are on the far side of the wreck. The deck in between is live.',
+    why: 'The distress call is from Grist, the Synth medic that saved Hask. The Synths rebuilt it as a gunner and left it on a wreck, next to the power cell our shields need.',
+    goal: 'The deck between us and them is live.',
     reward: 0, receipt: 'Grist joins the squad. Munoz brings two shield cells online and recovers one spare part.',
   },
   4: {
@@ -77,8 +77,8 @@ const jobs: Record<number, Job> = {
   },
   5: {
     title: 'Loose Charges', location: 'Magazine', picture: 'crew-dutch', contract: 'charges',
-    why: 'Dutch needs help getting stolen explosives back before the thieves can sell them. She offers to outfit Hask as part of the deal.',
-    goal: 'The thieves have got eleven of Dutch’s charges and no idea what they’re worth.',
+    why: 'Dutch wants her stolen explosives back before the thieves can sell them.',
+    goal: 'They’ve got eleven charges and no idea what they’re worth.',
     card: 'Get Dutch’s stolen explosives back. No fighting. Hask gets a smart sight.',
     reward: 350, receipt: 'Dutch signs on and fits a smart sight to Hask’s rifle. +350 CR.',
   },

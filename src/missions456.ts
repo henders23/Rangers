@@ -359,7 +359,7 @@ export const talks: Record<number, Gap> = {
         ],
       }),
       [Dutch]: () => ({
-        lines: [[Dutch, 'Thirty years sweeping orbital mines. Pulled every one I ever laid except the first.'], [Moth, 'Why leave number one?'], [Dutch, 'Because once it’s disarmed, I’m officially retired.']],
+        lines: [[Dutch, 'Thirty years sweeping orbital mines. They’re all gone now, except the first.'], [Moth, 'Why leave number one?'], [Dutch, 'Because once it’s disarmed, I’m officially retired.']],
         replies: [
           { say: 'You’ll never retire on this ship—too much junk left to blow up.', back: [[Dutch, 'Sweetest thing any skipper’s ever told me.']] },
           { say: 'Where’s the old yard?', back: [[Dutch, 'Pinned it on the job board. Marked with a grease cross.']] },

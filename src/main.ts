@@ -153,6 +153,7 @@ import {
   LockKeyhole,
 } from 'lucide'
 import { newGame, maxHull, repair, type Campaign, type Upgrade, type Mission } from './campaign.ts'
+import { sofar, tell } from './pairs.ts'
 import { muster as musterCrews } from './engineering.ts'
 import {
   active,
@@ -3312,6 +3313,7 @@ function command(id: string) {
         screen=''
         feedback(cmd==='lift'?'Promise made · Go back':'Promise made · Two taps')
       }
+      if (cmd === 'tell' && screen === 'pair-' + arg.split('-')[0] && tell(g, arg.split('-')[0], arg.split('-')[1])) screen = ''
       if (cmd === 'word' && screen === 'quarrel' && giveWord(g, arg)) screen = arg === 'go' ? 'captive' : ''
       if (cmd === 'heard' && screen === 'reunion' && heardOut(g)) screen = ''
       if (cmd === 'terms' && (answerCrane(g, arg) || (arg === 'chase' && pursuing(g)))) {
@@ -3962,6 +3964,7 @@ if (trial in early) {
   signOn(g)
   for (const m of g.roster.members) if (m.hired) Object.assign(m, { xp: 25 * gap, rank: eligible({ ...m, xp: 25 * gap }) })
   takeCall(g.tale!)
+  if (gap === 6) g.tale!.watch!.boats = [0, 1]
   if (small === courier) g.tale!.watch!.parley = 'chase'
   g.credits = small === 'tale-haul' ? 100 : 400
   g.tale!.at = jobPlace(g.tale!, small)
@@ -3977,6 +3980,8 @@ if (trial in early) {
   Object.assign(g.tale!, { mission: at, box: 'sold', ...decided(after || at - 1) }, after && { step: 'home', heard: Object.keys(comics) })
   g.tale!.at = missionAt[at]
   if (wanted.get('hollis') !== 'new') g.tale!.watch!.hollis = known(at, wanted.get('hollis'))
+  // &pairs=no is if you'd told the three pairs the other thing each time.
+  g.tale!.watch!.pairs = sofar(at, wanted.get('pairs') === 'no' ? 'no' : 'yes')
   if (after === 5) g.tale!.at = 'anchor'
   signOn(g)
   Object.assign(g.level, at > 6 ? { armor: 2, guns: 2, shield: 1 } : { armor: 1, guns: 1, shield: 1 })
