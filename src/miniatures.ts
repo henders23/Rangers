@@ -654,6 +654,7 @@ export function figure(b: Parts, u: Unit, index: number, grounded = false, laden
       holder.quaternion.copy(body.quaternion)
       holder.scale.copy(body.scale)
       holder.updateMatrixWorld(true)
+      if (p.alive && p.fall > 0) model.land(base.position.y, p.fall)
       if (load) {
         load.visible = p.alive && !p.fall && laden!()
         load.quaternion.copy(body.quaternion)

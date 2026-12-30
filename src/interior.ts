@@ -208,7 +208,7 @@ export class Interior {
   readonly hulk = new Hulk()
   private arcs = new ArcFX()
   private stains = new Stains()
-  private lying = new Map<number, number>()
+  private lying = new Map<number, { angle: number; side: number }>()
   private owner?: string
   private scars = new Set<number>()
   // How many rounds have gone off from each tile, for the brass, and which clips have been counted.
@@ -234,12 +234,16 @@ export class Interior {
   get flash() {
     return this.blast.visible ? this.blast.flash : this.shots.visible ? this.shots.flash : undefined
   }
-  // Bodies keep the direction in which they fell.
+  // Bodies keep the direction in which they fell, and the side they fell to.
   private poses(t: Tactical, track: ReturnType<typeof sequence>, time: number) {
     const all = t.units.map((u, i) => {
       const p = pose(t, i, track, time)
-      if (p.fall > 0 && p.fall < 1) this.lying.set(i, p.angle)
-      else if (p.fall >= 1) p.angle = this.lying.get(i) ?? p.angle
+      if (p.fall > 0 && p.fall < 1) this.lying.set(i, { angle: p.angle, side: p.recoilSide })
+      else if (p.fall >= 1) {
+        const { angle = p.angle, side = p.recoilSide } = this.lying.get(i) ?? {}
+        p.angle = angle
+        p.recoilSide = side
+      }
       return p
     })
     for (const { cue, start, length } of track.clips)

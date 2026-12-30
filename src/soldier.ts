@@ -257,6 +257,39 @@ function edge(color: number) {
 const free = new T.Euler(0, 0, 0, 'YXZ')
 const turnOf = (x: number, y: number, z: number, out = new T.Quaternion()) => out.setFromEuler(free.set(x, y, z, 'YXZ'))
 
+// The points of a model that could ever be its lowest: the furthest each bone's share of it reaches, in every direction.
+const tips = new WeakMap<T.BufferGeometry, number[]>()
+const ways = [-1, 0, 1].flatMap((x) => [-1, 0, 1].flatMap((y) => [-1, 0, 1].map((z) => [x, y, z]))).filter((d) => d.some(Boolean))
+function tipsOf(mesh: T.Mesh) {
+  const known = tips.get(mesh.geometry)
+  if (known) return known
+  const at = mesh.geometry.attributes.position, skin = mesh.geometry.attributes.skinIndex
+  const best = new Map<number, { far: number; i: number }[]>()
+  for (let i = 0; i < at.count; i++) {
+    const bone = skin ? skin.getX(i) : 0, x = at.getX(i), y = at.getY(i), z = at.getZ(i)
+    let most = best.get(bone)
+    if (!most) best.set(bone, most = ways.map(() => ({ far: -Infinity, i })))
+    ways.forEach(([a, b, c], n) => {
+      const far = a * x + b * y + c * z
+      if (far > most[n].far) most[n].far = far, most[n].i = i
+    })
+  }
+  const found = [...new Set([...best.values()].flatMap((most) => most.map((m) => m.i)))]
+  tips.set(mesh.geometry, found)
+  return found
+}
+const tip = new T.Vector3()
+function lowest(meshes: T.Mesh[]) {
+  let low = Infinity
+  for (const mesh of meshes) for (const i of tipsOf(mesh)) low = Math.min(low, mesh.getVertexPosition(i, tip).applyMatrix4(mesh.matrixWorld).y)
+  return low
+}
+const meshesIn = (o: T.Object3D) => {
+  const found: T.Mesh[] = []
+  o.traverse((m) => { if (m instanceof T.Mesh) found.push(m) })
+  return found
+}
+
 function biped(u: Unit, kit: Kit, folder: string) {
   const model = models.get(folder + kit.body)!
   const { at, turn, extras } = model
@@ -266,6 +299,9 @@ function biped(u: Unit, kit: Kit, folder: string) {
   const root = clone(model.root)
   root.scale.setScalar(kit.height)
   holder.add(root)
+  const flesh = meshesIn(root)
+  // Found now, so nobody waits for it the first time somebody falls.
+  flesh.forEach(tipsOf)
   const bones: Record<string, T.Bone> = {}
   root.traverse((o) => {
     if (o instanceof T.Bone) bones[o.name] = o
@@ -326,6 +362,9 @@ function biped(u: Unit, kit: Kit, folder: string) {
   const large = kit.body === 'titan'
   const oneHanded = kit.weapon === 'blade'
 
+  const arms = meshesIn(weapon)
+  arms.forEach(tipsOf)
+  let bounce = 0, loose = 0
   const animate = (p: Pose, phase: number) => {
     const { run, stride, crouch, shot } = p
     const reload = reloadCycle(p.reloadTime)
@@ -354,7 +393,9 @@ function biped(u: Unit, kit: Kit, folder: string) {
     pivot.set(0, at.Hips.y * kit.height, 0)
     const drop = Math.max(roll, 0.55 * buckle)
     root.position.copy(pivot).applyEuler(root.rotation).negate()
-    root.position.y += T.MathUtils.lerp(at.Hips.y, forward > 0 ? 0.1 : 0.085, roll) * kit.height + thud
+    root.position.y += T.MathUtils.lerp(at.Hips.y, forward > 0 ? 0.1 : 0.085, roll) * kit.height
+    bounce = thud
+    loose = limp
     root.position.z += -forward * -0.2 * drop
     undo.copy(root.quaternion).invert()
 
@@ -528,6 +569,10 @@ function biped(u: Unit, kit: Kit, folder: string) {
         rest3.set(s * (0.3 - 0.1 * up), -0.34 + 0.55 * up + 0.3 * Math.sin(Math.PI * roll), forward * (0.02 - 0.24 * Math.sin(Math.PI * roll)))
         rest3.applyQuaternion(torso).add(spot[armName])
         wrist.lerp(rest3, limp)
+        // An arm lands on the floor with the rest of them, not through it.
+        const height = (at: T.Vector3) => joint.copy(at).multiplyScalar(kit.height).applyQuaternion(root.quaternion).y + root.position.y
+        const under = Math.min(0.04, height(spot.Spine2) - 0.08) - height(wrist)
+        if (under > 0) wrist.add(joint.set(0, under / kit.height, 0).applyQuaternion(undo))
       }
       pole.set(s * (0.55 + (large ? 0.4 : 0)), -1, -0.35 + 0.2 * run)
       if (kneel) pole.set(s, 0.1, 0.15)
@@ -549,7 +594,21 @@ function biped(u: Unit, kit: Kit, folder: string) {
     }
     return muzzle
   }
-  return { holder, animate }
+  // However they go down, they come to rest on whatever part of them is lowest, and so does what they dropped.
+  let rested: [number, number] | undefined
+  const land = (floor: number, fall: number) => {
+    const scale = holder.scale.y
+    if (fall < 1) rested = undefined
+    const [up, gun] = rested ?? (() => {
+      const lift = Math.max(0, floor - lowest(flesh)) * smooth(fall / 0.1), drop = -lift * loose
+      return [lift / scale + bounce, (drop + (weapon.visible ? Math.max(0, floor - lowest(arms) - lift - drop) * smooth(fall / 0.1) : 0)) / scale]
+    })()
+    if (fall >= 1) rested ??= [up, gun]
+    holder.position.y += up * scale
+    weapon.position.add(joint.set(0, gun / kit.height, 0).applyQuaternion(undo))
+    holder.updateMatrixWorld(true)
+  }
+  return { holder, animate, land }
 }
 
 function drone(u: Unit, kit: Kit, folder: string) {
@@ -576,6 +635,8 @@ totalEmissiveRadiance+=vec3(1.7,.16,.06)*outline*2.*pow(1.-clamp(dot(normalize(v
     o.material = mat
   })
   hull.add(body)
+  const shell = meshesIn(body)
+  shell.forEach(tipsOf)
   hull.scale.setScalar(u.leader ? 0.86 : u.role === 'Hunter' ? 0.68 : 0.74)
   holder.add(hull)
   const lamp = u.leader ? 0xffc04a : u.role === 'Marksman' ? 0xd79bff : u.role === 'Hunter' ? 0xff7a2a : 0xff4433
@@ -593,6 +654,11 @@ totalEmissiveRadiance+=vec3(1.7,.16,.06)*outline*2.*pow(1.-clamp(dot(normalize(v
       hull.position.set(0, 0.56 + 0.04 * Math.sin(phase * 1.35), -p.kick * 0.09)
       hull.rotation.set(-p.pitch + 0.19 * Math.abs(p.gait) - 0.24 * p.kick, 0, 0.05 * Math.sin(phase) - 0.44 * p.hit)
       return muzzle
+    },
+    // Shot out of the air, it hits the deck and rolls. It doesn't go through it.
+    land(floor: number) {
+      holder.position.y += Math.max(0, floor - lowest(shell))
+      holder.updateMatrixWorld(true)
     },
   }
 }
