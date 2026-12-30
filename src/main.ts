@@ -343,14 +343,17 @@ function orderAboard(id: string) {
     place = ashore()
   }
   const base = (): Place => ({ ...ashore(), desk: t.step === 'table' ? 'desk' : '' })
+  // Somebody you went to see at their post is still there when you've finished talking.
+  const back = (): Place => (place.room === undefined ? ashore() : { ...ashore(), tab: 'ship', part: 'decks', room: place.room })
   if (cmd === 't-open') place = { ...base(), open: place.open === arg ? '' : (arg as Row) }
   if (cmd === 't-job') place.job = place.job === arg ? '' : arg
   if (cmd === 't-side') place = { ...ashore(), tab: 'map', item: jobPlace(t, arg), job: arg, focusTrack: true }
   if (cmd === 't-sub') place.sub = place.sub === arg ? '' : arg
   if (cmd === 't-fold') place.fold = place.fold === arg ? '' : arg
   if (cmd === 't-intel') place.intel = !place.intel
-  if (cmd === 't-part') place = { ...ashore(), tab: 'ship', part: arg as Part, was: place.tab !== 'ship' || (place.sub ?? '').startsWith('room-') ? (arg as Part) : place.part }
-  if (cmd === 't-room') place = { ...ashore(), tab: 'ship', part: 'decks', fold: 'look', sub: 'room-' + arg }
+  if (cmd === 't-part') place = { ...ashore(), tab: 'ship', part: arg as Part, was: place.tab !== 'ship' ? (arg as Part) : place.part }
+  if (cmd === 't-room') place = { ...ashore(), tab: 'ship', part: 'decks', room: i }
+  if (cmd === 't-ask') place.said = 0
   // Somebody's portrait. Whatever you were getting ready for is still there when you've done.
   if (cmd === 't-lock' || cmd === 't-mate') {
     const who = cmd === 't-mate' ? 100 + i : i
@@ -361,6 +364,7 @@ function orderAboard(id: string) {
   }
   if (cmd === 't-shut') {
     if (place.who !== undefined) place.who = undefined
+    else if (place.room !== undefined) place = place.talk ? back() : { ...ashore(), tab: 'ship', part: 'decks', was: 'decks' }
     else place = place.launch || (place.muster && sideJob(place.muster.job) && place.muster.job !== courier)
       ? { ...ashore(), tab: 'map', item: t.at, job: place.launch ?? place.muster!.job } : base()
   }
@@ -474,12 +478,12 @@ function orderAboard(id: string) {
     else if (story && phase(g, story) === 'choice') screen = 'story-' + story.job
   }
   if (cmd === 't-again') t.heard = t.heard.filter((id) => id !== 'end')
-  if (cmd === 't-talk' && (arg === 'supper' || talkers.includes(i))) place = { ...ashore(), talk: arg }
+  if (cmd === 't-talk' && (arg === 'supper' || talkers.includes(i))) place = { ...ashore(), talk: arg, room: place.room }
   if (cmd === 't-say') place.said = i
   if (cmd === 't-heard') {
     if (!t.heard.includes(arg)) t.heard.push(arg)
     if (arg.includes('supper')) screen = reunion(g) ? 'reunion' : offWatch(g) ? 'bond' : screen
-    place = ashore()
+    place = back()
   }
   if (cmd === 't-pick' && place.muster) {
     selectedRanger = i
@@ -1154,7 +1158,7 @@ function redraw() {
     }
     view.bridge()
     // Pressing something on a page keeps your place on it. A new page starts at the top.
-    const leaf = [place.desk, g.tale.step, !!g.tale.news, !!g.tale.report, place.tab, place.talk, place.said, place.call, place.who, place.part, place.launch, place.muster?.job, !!g.tale.trip].join()
+    const leaf = [place.desk, g.tale.step, !!g.tale.news, !!g.tale.report, place.tab, place.talk, place.said, place.call, place.who, place.part, place.room, place.launch, place.muster?.job, !!g.tale.trip].join()
     const top = leaf === lastLeaf ? ui.querySelector('.o-panel, .aboard:not(.one)')?.scrollTop ?? 0 : 0
     const turned = leaf !== lastLeaf
     lastLeaf = leaf

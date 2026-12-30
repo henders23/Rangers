@@ -123,7 +123,7 @@ Give this to somebody who hasn't played.
 
 ### Below decks
 
-1. Open Ship, then Decks, then Look round the ship. See whether you can find every room, and get back.
+1. Find Munoz, Sira and Juno without being told where they are. Then see whether you can find every room, and get back.
 2. Open somebody’s portrait, then Trusts. See whether you can tell who they get on with and what that does.
 3. Have one friend cover another, then send them both on a job. The team page should say so.
 4. Come back with the hull under 60 and look at the mess. Have it mended. The damage should go, and stay listed under Hull, Old damage.
