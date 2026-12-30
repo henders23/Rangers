@@ -32,6 +32,8 @@ function face(light: boolean) {
     at.setZ(i, edge > 0 ? 0.62 * d * Math.min(1, edge * 1.6) : 0)
     c.copy(lip).lerp(lit, Math.max(0, Math.min(1, edge * (0.25 + d)))).multiplyScalar(1 - 0.94 * Math.min(1, hole)).toArray(shades, i * 3)
   }
+  // Looking up at whoever's come.
+  g.rotateX(-0.5)
   g.computeVertexNormals()
   g.deleteAttribute('uv')
   return g.setAttribute('color', new T.Float32BufferAttribute(shades, 3)) as T.BufferGeometry

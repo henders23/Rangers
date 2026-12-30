@@ -24,6 +24,8 @@ mid, top = head[:, 0].mean(), head[:, 1].max()
 front = head[head[:, 2] > np.quantile(head[:, 2], .72)]
 low = np.quantile(head[head[:, 2] > np.quantile(head[:, 2], .5)][:, 1], .01)
 across, down = 40, 60
+# Not much of the top of their head: it's the eyes and the mouth that matter, and we're looking down at them.
+top -= (top - low) * .2
 tall = (top - low) * 1.02
 wide = tall / 1.5
 deep = np.full((down, across), -9.0)
