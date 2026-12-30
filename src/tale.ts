@@ -25,6 +25,7 @@ import { strike, type Tactical } from './tactics.ts'
 import { deckPlan, type StoryPlan } from './operations.ts'
 import { fieldWidth } from './battlefield.ts'
 import { setWatch } from './sneak.ts'
+import { gotOut } from './tasks.ts'
 import { ramming, stand } from './missions1012.ts'
 import { boards, chapters, comics, councils, decisionArt, decisions, friends, last, moreJobs, pulsar, shipNames, storyDecks, storyFights } from './missions.ts'
 import { missionAt, worlds } from './starmap.ts'
@@ -639,7 +640,7 @@ export const edges: Record<string, Partial<Record<Mode, Edge>>> = {
 }
 // Half of them are the other way up from one campaign to the next. Not the first one, and not where somebody's
 // waiting behind a particular door.
-const settled = ['breach', 'hall', 'courier']
+const settled = ['breach', 'hall', 'courier', 'prow']
 function turned(g: Campaign, id: string) {
   const plan = deckPlan({ plan: decks[id] })!
   if (settled.includes(decks[id]) || plan.people || plan.wiring || plan.rails || plan.freight || plan.weak || plan.next) return 0
@@ -950,6 +951,7 @@ export function comeHome(g: Campaign, id: string, won: boolean, from: { battle?:
   if (t.watch) t.lastChanges = t.watch.pages.filter(page => !earlier.has(page)).map(page => page.title + ' · ' + page.text)
   if (t.report) paid(g, t.report, news)
   t.news = won && onStory && t.step !== 'home' ? undefined : news
+  if (won && id === 'tale-prow' && from.tactical?.task?.got) countNine(g, from.tactical)
   return news
 }
 
@@ -996,6 +998,15 @@ function settle(g: Campaign, id: string) {
   // Straight into it.
   if (id === 'line') return
   t.news = { job: id, won: true, pay: Math.max(0, sum), wages: cut, prisoners: 0, hull: g.hull, hurt: [] }
+}
+
+// Ninety seconds at Redline-9, played out on the deck: whoever got to the ship is who you saved.
+function countNine(g: Campaign, won: Tactical) {
+  const t = g.tale!, m = t.watch, n = gotOut(won), { hull } = g
+  read(t, 'vance')
+  if (m) Object.assign(m, { rescued: n, rescuedBy: [0, 1, 2].slice(0, n / 3) })
+  decide(g, n ? 'stayed' : 'left')
+  g.hull = t.news!.hull = hull
 }
 
 // The workshop. Munoz has no freighters to wait for and only one price list.

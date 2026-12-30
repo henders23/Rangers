@@ -96,13 +96,13 @@ export function setWatch(t: Tactical, beats: Record<string, [number, number][]>,
       return e ? [{ unit: t.units.indexOf(e), stops: [e.pos, ...stops.map(tile)], at: 0 }] : []
     }),
   }
-  for (const { name: who, at, slot, letter, force: whose = 'human' } of later) {
+  for (const { name: who, at, slot, letter, force: whose = 'human', late = 0 } of later) {
     const same = t.units.filter((u) => u.hostile && u.name.split(' I')[0].split(' V')[0] === who).length, name = who + ['', ' II', ' III', ' IV', ' V', ' VI', ' VII'][same]
     const e: Unit = structuredClone(foes[0]), force = t.force
     t.force = whose
     equipEnemy(t, e, slot, letter)
     t.force = force
-    Object.assign(e, { name, pos: tile(at), max: health, hp: 0, inbound: true, leader: false, alert: true, late: 0 })
+    Object.assign(e, { name, pos: tile(at), max: health, hp: 0, inbound: true, leader: false, alert: true, late })
     t.units.push(e)
   }
   t.wave = 0

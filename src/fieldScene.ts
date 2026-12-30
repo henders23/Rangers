@@ -1,4 +1,4 @@
-import { atWreck } from './flagship.ts'
+import { holed } from './frigate.ts'
 import { ownSet } from './halfway.ts'
 import { ahead, contained } from './freight.ts'
 import { countryOf, ferny, spot } from './country.ts'
@@ -421,20 +421,50 @@ function roomsOf(t: Tactical) {
 // With a grenade in hand, where you could walk to is noise.
 export const intent = { aiming: false, dashing: false }
 type Add = Parts['add']
-function four(add: Add, base: ReturnType<typeof joint>, p: number, down = false) {
-  // Four of them, close together, and no two the same height.
-  ;[[-0.2, -0.14, 0x8c5a3a], [0.17, -0.2, 0x4d6a72], [-0.12, 0.19, 0xb79a5c], [0.21, 0.14, 0x6a4a5e]].forEach(([x, z, coat], i) => {
-        const h = 0.92 + 0.2 * noise(p + i * 7), who = joint(base, x * 1.15, 0, z * 1.15)
-        who.rotation.y = noise(p * 3 + i) * (down ? 6 : 2) - 1
-        if (down) who.rotation.x = -Math.PI / 2, who.position.y = 0.12
-        for (const leg of [-1, 1]) add(who, 'block', leg * 0.055, h * 0.2, 0, 0.08, h * 0.4, 0.1, dark)
-        add(who, 'armor', 0, h * 0.57, 0, 0.27, h * 0.4, 0.17, coat)
-        for (const arm of [-1, 1]) add(who, 'armor', arm * 0.165, h * 0.55, 0.02, 0.07, h * 0.36, 0.09, blend(coat, 0x000000, 0.25))
-        add(who, 'dome', 0, h * 0.89, 0, 0.16, 0.2, 0.17, [0xc99a78, 0x7a5238, 0xe0b894, 0x9a6a4c][i])
-        add(who, 'dome', 0, h * 0.94, -0.02, 0.175, 0.14, 0.18, [0x2a1d16, 0x8a8a86, 0x5a3520, 0x1a1a1c][i])
-        // One case between two.
-        if (i % 2) add(base, 'armor', x * 1.7, 0.13, z, 0.12, 0.24, 0.2, 0x7a4a28)
-      })
+// What they stood up in: coat, trousers, skin, hair, and something wrapped round them or slung on them.
+const folk = [
+  [0x8c5a3a, 0x3a3f46, 0xc99a78, 0x2a1d16],
+  [0x4d6a72, 0x4a3b2c, 0x7a5238, 0x8a8a86],
+  [0xb79a5c, 0x2d3640, 0xe0b894, 0x5a3520],
+  [0x6a4a5e, 0x51493c, 0x9a6a4c, 0x1a1a1c],
+]
+function four(add: Add, base: ReturnType<typeof joint>, p: number, down = false, many = 4, from = 0, facing = 0) {
+  // Close together, no two the same height, and nobody standing like a soldier.
+  ;[[-0.2, -0.14], [0.17, -0.2], [-0.12, 0.19], [0.21, 0.14]].slice(0, many).forEach(([x, z], i) => {
+    const n = noise(from * 13 + p * (from ? 0 : 1) + i * 7), h = 0.98 + 0.2 * n, who = joint(base, x * 1.2, 0, z * 1.2)
+    const [coat, legs, skin, hair] = folk[(i + from) % 4], cape = (i + from) % 3 === 0
+    who.rotation.y = facing + noise(p * 3 + i) * (down ? 6 : from ? 1 : 2) - (from ? 0.5 : 1)
+    if (down) who.rotation.x = -Math.PI / 2, who.position.y = 0.12
+    for (const leg of [-1, 1]) {
+      // One foot in front.
+      const l = joint(who, leg * 0.06, h * 0.47, 0)
+      l.rotation.x = leg * (down ? 0.1 : 0.26)
+      add(l, 'armor', 0, -h * 0.13, 0, 0.1, h * 0.28, 0.115, legs)
+      add(l, 'armor', 0, -h * 0.34, 0.006, 0.075, h * 0.22, 0.085, legs)
+      add(l, 'armor', 0, -h * 0.45, 0.03, 0.08, 0.055, 0.16, 0x1c1815)
+    }
+    const top = joint(who, 0, h * 0.47, 0)
+    top.rotation.x = down ? 0 : 0.1 + 0.1 * n
+    add(top, 'armor', 0, h * 0.02, 0, 0.215, h * 0.14, 0.15, blend(coat, 0x000000, 0.2))
+    add(top, 'armor', 0, h * 0.17, 0, 0.225, h * 0.23, 0.145, coat)
+    add(top, 'armor', 0, h * 0.255, 0, 0.285, h * 0.075, 0.13, cape ? 0xb8b0a0 : coat)
+    if (cape) add(top, 'armor', 0, h * 0.13, -0.07, 0.29, h * 0.3, 0.05, 0xa89f8e)
+    else add(top, 'armor', 0.03, h * 0.17, -0.12, 0.19, h * 0.2, 0.11, 0x5c4630)
+    for (const side of [-1, 1]) {
+      const arm = joint(top, side * 0.155, h * 0.265, 0)
+      arm.rotation.set(-0.35 * side - 0.3, 0, side * 0.09)
+      add(arm, 'armor', 0, -h * 0.085, 0, 0.075, h * 0.19, 0.08, coat)
+      const fore = joint(arm, 0, -h * 0.17, 0)
+      fore.rotation.x = -0.55 - 0.5 * n
+      add(fore, 'armor', 0, -h * 0.07, 0, 0.06, h * 0.15, 0.065, blend(coat, 0x000000, 0.15))
+      add(fore, 'dome', 0, -h * 0.16, 0, 0.055, 0.07, 0.055, skin)
+    }
+    const head = joint(top, 0, h * 0.31, 0.01)
+    head.rotation.set(0.08, (n - 0.5) * 0.9, 0)
+    add(head, 'dome', 0, -0.005, 0, 0.075, 0.1, 0.075, skin)
+    add(head, 'dome', 0, 0.09, 0.008, 0.125, 0.165, 0.14, skin)
+    add(head, 'dome', 0, 0.115, -0.014, 0.142, 0.145, 0.146, hair)
+  })
 }
 export function buildField(b: Parts, t: Tactical, light: boolean, filming = false, sightlines?: Set<number>, owner?: string, kitted = false) {
   const field = t.field!
@@ -448,7 +478,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
   const reach = new Set([...near, ...(near.size && intent.dashing ? dashes(t, u) : [])])
   const danger = new Set(t.mortar >= 0 ? splash(t, t.mortar) : [])
   const falling = failing(t)?.cells ?? []
-  const people = new Map(crowds(t).map((g) => [g.pos, g])), shoppers = new Map(t.market?.groups.filter((g) => g.state !== 'away').map((g) => [g.pos, g])), trail = new Set(crowds(t).flatMap((g) => nextStep(t, g))), store = t.crossing?.groups.some((g) => g.state === 'hiding') ? t.crossing.door : -1
+  const people = new Map(crowds(t).map((g) => [g.pos, g])), shoppers = new Map(t.market?.groups.filter((g) => g.state !== 'away').map((g) => [g.pos, g])), trail = new Set(crowds(t).flatMap((g) => nextStep(t, g))), store = !t.task?.clock && t.crossing?.groups.some((g) => g.state === 'hiding') ? t.crossing.door : -1
   const ice = new Set(filming ? [] : rolling(t)), soon = new Set(filming ? [] : nextStop(t)), rails = new Set(t.wagons?.track)
   const black = t.lights?.dark, flicker = new Set(nextOut(t)?.cells), fuse = fuseBox(t)
   // They're drawn with the hold.
@@ -527,8 +557,8 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
       const built = field.shaft?.includes(p)
       base.position.y = 0
       // Somewhere with a proper hole in it doesn't need one painted on.
-      if (!atWreck(t)) add(base, 'block', 0, -0.06, 0, 1, 0.02, 1, 0x03060c)
-      if (!atWreck(t)) for (let j = 0; j < (built ? 1 : 4); j++)
+      if (!holed(t)) add(base, 'block', 0, -0.06, 0, 1, 0.02, 1, 0x03060c)
+      if (!holed(t)) for (let j = 0; j < (built ? 1 : 4); j++)
         add(base, 'light', noise(p * 3 + j) * 0.8 - 0.4, -0.045, noise(p * 7 + j * 5) * 0.8 - 0.4, 0.022, 0.006, 0.022, 0xbfd4ff)
       for (const [x, z] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
         const col = p % fieldWidth + x, row = Math.floor(p / fieldWidth) + z
@@ -796,7 +826,12 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
       const held = people.get(p)?.state === 'held'
       add(base, 'pool', 0, 0.026, 0, 2, 1, 2, held ? 0xff5a3c : 0xfff0c4)
       add(base, 'hoop', 0, 0.023, 0, 0.92, 1, 0.92, held ? 0xff8a6a : 0xfff0c4)
-      four(add, base, p)
+      // They look where they're walking. Whoever hasn't got through the door yet is queueing behind it.
+      crowds(t).filter((g) => g.pos === p).forEach((g, k) => {
+        const to = nextStep(t, g)[0] ?? p, step = to - p, fresh = !!t.task?.clock && p === t.crossing!.door
+        four(add, k ? joint(base, 0.12 * (k % 2 ? 1 : -1), 0, 0.85 * k) : base, p, false, t.crossing!.each ?? 4, t.crossing!.groups.indexOf(g) + 1, fresh ? Math.PI : Math.atan2(Math.abs(step) === 1 ? step : 0, Math.abs(step) > 1 ? step : 0))
+      })
+      if (p === store && !people.has(p)) four(add, base, p)
     } else if (shoppers.has(p)) {
       const down = shoppers.get(p)!.state === 'hurt'
       // Standing there: a soft ring once anybody might shoot them. Hurt: they've got down, and they're staying there.

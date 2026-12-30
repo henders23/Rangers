@@ -51,7 +51,7 @@ export const chapters: Record<number, Chapter> = {
     title: 'Aftermath at Redline-9', gist: 'Somebody’s calling on an old Directorate code.', first: 'tale-field', second: 'tale-prow',
     council: 'The beacon’s in half a frigate. There are two Krell ships picking over it.',
     picture: 'minefield', plans: ['greet', 'mines', 'move'],
-    gap: { name: 'The frigate', title: 'Half a frigate', picture: 'scene-frigate', go: 'Take the squad across', text: 'The beacon’s behind a bolted door, up in the bow. The Krell are already inside.' },
+    gap: { name: 'The frigate', title: 'Half a frigate', picture: 'scene-frigate', go: 'Take the squad across', text: 'The beacon’s behind a bolted door, up in the bow. The Krell are already inside.', tip: 'Get to the door and somebody inside starts on the bolts. <b>The first one wakes everybody up.</b>' },
     hard: { name: 'Ninety seconds', title: 'Ninety seconds', picture: 'scene-rescue', text: 'You’ve got the slate. There’s a door, and nine people behind it.', plea: [Teller, 'I can hear them knocking, Captain.'] },
   },
   3: {
@@ -412,7 +412,7 @@ export const aftermath: Record<string, Told> = {
   ...later.aftermath,
   ...third.aftermath,
   ...fourth.aftermath,
-  stayed: { title: 'Nine', picture: 'nine-out', text: 'All nine of them got out. Kestrel 9’s missing some plating.',
+  stayed: { title: 'Nine', picture: 'nine-out', text: 'All nine of them got out. The frigate went up behind you.',
     lines: [[Teller, 'Nine. I’ve counted them twice. It’s a good number.'], [Hask, 'One of them is Krell. Sarro bet Vance ten credits that you would not stay.']] },
   left: { title: 'Clear', picture: 'scene-line', text: 'You were away with ten seconds to spare.',
     lines: [[Grist, 'I have written nine in the book. I do not have their names.'], [Brack, 'We got what he died for.']] },

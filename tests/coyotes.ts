@@ -34,10 +34,10 @@ function taskWay(t: Tactical) {
   const foe = near(living(t, true).filter((v) => !v.inbound).map((v) => v.pos))
   if (k.kind === 'take') return mark(t)!.pos
   if (k.spots.length) return near(k.spots.slice())
-  if (k.kind === 'hold') return distance(u.pos, t.objective, t.field) > 3 ? t.objective : blockers(t)[0]?.pos ?? u.pos
+  if (k.kind === 'hold' && !(k.clock && k.got)) return distance(u.pos, t.objective, t.field) > 3 ? t.objective : blockers(t)[0]?.pos ?? u.pos
   if (k.kind === 'walk' && !k.got) return t.objective
   // Between the people and whoever's nearest to them, or whoever's left.
-  if (k.kind === 'walk') return near(living(t, true).filter((v) => !v.inbound && crowds(t).some((g) => distance(g.pos, v.pos, t.field) < 7)).map((v) => v.pos)) ?? foe ?? t.exit
+  if (k.kind === 'walk' || k.clock) return near(living(t, true).filter((v) => !v.inbound && crowds(t).some((g) => distance(g.pos, v.pos, t.field) < 7)).map((v) => v.pos)) ?? foe ?? t.exit
   return foe ?? near(t.units.filter((v) => v.inbound).map((v) => v.pos)) ?? t.exit
 }
 // A squad that knows its job and isn't clever about it: shoot what's there, stay near cover, get on.
