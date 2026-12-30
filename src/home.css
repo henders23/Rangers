@@ -1085,3 +1085,243 @@ button.o-card > i {
   font-weight: 600;
   list-style: none;
 }
+
+/* The mess: the drawing, the crew, then the table in front of them. It's as wide as the page, and the panel
+   lies over the end of it. */
+.r-room {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(100% + var(--p) * 405);
+  height: 100%;
+}
+.r-room img {
+  max-width: none;
+}
+.r-room > .r-back,
+.r-room > .r-front {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.r-room > .r-front,
+.r-glow {
+  pointer-events: none;
+}
+.r-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 55% 21%, #ffb75244, transparent 34%);
+}
+.r-room.mess-hit .r-glow {
+  background: radial-gradient(circle at 55% 16%, #ff2a1a66, transparent 46%);
+}
+.r-room > :is(.r-chair, .r-cup) {
+  position: absolute;
+  pointer-events: none;
+}
+.one .r-who {
+  position: absolute;
+  cursor: pointer;
+}
+.r-who > span {
+  position: absolute;
+  inset: 0;
+  filter: brightness(var(--lit));
+}
+.r-who > span > img {
+  position: absolute;
+  width: 100%;
+  top: 0;
+}
+.r-who.back > span {
+  filter: brightness(0.8);
+}
+.mess-hit .r-who > span,
+.mess-hit .r-chair,
+.mess-hit .r-cup {
+  filter: brightness(0.72) sepia(0.55) hue-rotate(-28deg) saturate(1.7);
+}
+.mess-hit .r-who.back > span {
+  filter: brightness(0.5) sepia(0.55) hue-rotate(-28deg) saturate(1.7);
+}
+#ui .one .r-who:is(:hover, :focus-visible, .on) {
+  filter: none;
+  outline: 0;
+}
+.r-who:is(:hover, :focus-visible, .on) > span {
+  filter: drop-shadow(0 0 calc(var(--p) * 2) var(--yellow)) brightness(1.06);
+}
+/* Something to say, when there's nobody else talking. */
+.r-who > i {
+  position: absolute;
+  top: 1%;
+  width: calc(var(--p) * 34);
+  height: calc(var(--p) * 25);
+  border: calc(var(--p) * 2.5) solid var(--ink);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--ink);
+  font: 700 calc(var(--p) * 22) / calc(var(--p) * 8) Barlow, sans-serif;
+  text-align: center;
+}
+.r-who > em {
+  position: absolute;
+  left: 50%;
+  bottom: 20%;
+  padding: calc(var(--p) * 2) calc(var(--p) * 9);
+  border: calc(var(--p) * 2) solid var(--ink);
+  background: var(--yellow);
+  color: var(--ink);
+  font: 400 calc(var(--p) * 16) / 1.25 var(--head);
+  white-space: nowrap;
+  transform: translateX(-50%);
+  opacity: 0;
+}
+.r-who:is(:hover, :focus-visible) > em {
+  opacity: 1;
+}
+.one .r-says {
+  position: absolute;
+  z-index: 2;
+  padding: calc(var(--p) * 6) calc(var(--p) * 14) calc(var(--p) * 8);
+  border: var(--edge);
+  border-radius: calc(var(--p) * 20);
+  background: var(--card);
+  color: var(--ink);
+  font: italic 700 calc(var(--p) * 18) / 1.2 var(--hand);
+  text-align: center;
+  pointer-events: none;
+}
+.one .r-says b {
+  display: block;
+  font: 400 calc(var(--p) * 14) / 1.3 var(--head);
+}
+.r-says::after {
+  content: '';
+  position: absolute;
+  left: clamp(var(--p) * 24, var(--at), 100% - var(--p) * 24);
+  top: calc(100% - var(--p) * 7);
+  width: calc(var(--p) * 13);
+  height: calc(var(--p) * 13);
+  border: solid var(--ink);
+  border-width: 0 calc(var(--p) * 3) calc(var(--p) * 3) 0;
+  background: inherit;
+  transform: translateX(-50%) rotate(45deg) skew(12deg, 12deg);
+}
+/* Whoever didn't come back, taped to the door you go out of. */
+.r-photos figure {
+  position: absolute;
+  margin: 0;
+  padding: calc(var(--p) * 4) calc(var(--p) * 4) 0;
+  background: #d9d0b8;
+  box-shadow: 0 2px 5px #000a;
+  transform: rotate(-3deg);
+}
+.r-photos figure:nth-child(even) {
+  transform: rotate(4deg);
+}
+.r-photos img {
+  width: 100%;
+  height: calc(100% - var(--p) * 17);
+  object-fit: cover;
+  object-position: 50% 10%;
+  filter: grayscale(1) contrast(1.1);
+}
+.r-photos figcaption {
+  overflow: hidden;
+  color: #2a2118;
+  font: italic 700 calc(var(--p) * 11.5) / calc(var(--p) * 17) var(--hand);
+  text-align: center;
+  white-space: nowrap;
+}
+.r-room ~ .o-crew {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: calc(var(--p) * 34) calc(var(--p) * 32) calc(var(--p) * 20);
+}
+.r-room ~ .o-crew::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 calc(var(--p) * -405) 0 0;
+  background: linear-gradient(0deg, #0d0d12f0 62%, transparent);
+}
+.r-room + .o-shade {
+  right: calc(var(--p) * -405);
+}
+.r-room ~ .o-crew p {
+  margin-bottom: calc(var(--p) * 13);
+}
+.o-crew button u {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: calc(var(--p) * 19);
+  height: calc(var(--p) * 19);
+  border-radius: 2px;
+  background: linear-gradient(#c22b1b 0 0) center / 62% 24% no-repeat, linear-gradient(#c22b1b 0 0) center / 24% 62% no-repeat, #f4ecd8;
+}
+.o-next {
+  display: flex;
+  gap: calc(var(--p) * 14);
+  align-items: center;
+  padding: calc(var(--p) * 12) calc(var(--p) * 20) calc(var(--p) * 14);
+  border-bottom: var(--edge);
+  background: var(--ink);
+  color: var(--bone);
+}
+.o-next > img {
+  flex: none;
+  width: calc(var(--p) * 92);
+  height: calc(var(--p) * 92);
+  object-fit: contain;
+}
+.one .o-next h2 {
+  color: var(--yellow);
+  font-size: calc(var(--p) * 25);
+}
+.o-next p {
+  margin: calc(var(--p) * 3) 0 calc(var(--p) * 8);
+  font-size: calc(var(--p) * 16);
+  line-height: 1.3;
+}
+.one .o-next .o-go > b {
+  font-size: calc(var(--p) * 18);
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.still) .r-who > span {
+    animation: breathe 5.5s ease-in-out infinite alternate;
+  }
+  body:not(.still) .r-who:nth-of-type(odd) > span {
+    animation-duration: 4.7s;
+    animation-delay: -2.6s;
+  }
+  body:not(.still) .r-glow {
+    animation: lamplight 7s steps(1) infinite;
+  }
+  body:not(.still) .r-says {
+    animation: speakUp 0.18s 0.25s ease-out backwards;
+  }
+  body:not(.still) .r-says.then {
+    animation-delay: 1.5s;
+  }
+}
+@keyframes breathe {
+  to { transform: translateY(1.1%); }
+}
+@keyframes lamplight {
+  0%, 88%, 92%, 100% { opacity: 1; }
+  90%, 94% { opacity: 0.55; }
+}
+@keyframes speakUp {
+  from { opacity: 0; transform: scale(0.92); }
+}
+.o-next p span {
+  white-space: nowrap;
+}
+.one .r-who:disabled {
+  cursor: default;
+}
