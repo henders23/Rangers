@@ -88,6 +88,7 @@ export const shipNames: Record<string, string[]> = {
   'tale-black': ['Quiet One', 'Quiet Two', 'Quiet Three'],
   'tale-fine': ['Exact Change', 'No Returns', 'Fixed Penalty'],
   'tale-repo': ['Reclaim', 'Recall', 'Refund'],
+  'tale-marker': ['Nosy Neighbour', 'Lights Out', 'Shut It'],
   'tale-bread': ['Finders', 'Keepers', 'Losers'],
 }
 const delivery = { name: 'Free Delivery', look: 'synth-hauler', hull: 32, pace: 1.05 } as const
@@ -198,6 +199,17 @@ export const moreJobs: Record<string, Job> = {
     thanks: 'I threw the old one away. The message. Then I went and got it back.',
   },
 }
+// Not on anybody's board. She rings, and you either go or you don't. See hollis.ts.
+Object.assign(moreJobs, {
+  'tale-marker': {
+    ...base, id: 'tale-marker', title: 'Mind How You Go', location: 'Marker Six', enemies: ['raider', 'raider', 'raider'], looks: [undefined, undefined, undefined],
+    who: Juno, kind: 'Juno asks', art: 'call-marker',
+    gist: 'Three raiders are shooting at Hollis.',
+    ask: 'She’s been telling us where they are since we started. Now they’re at her window.',
+    minds: [Moth, 'I used to hate her. She was always right.'], gain: '',
+    thanks: 'She won me four games to nil. I was moving her pieces.',
+  },
+} satisfies Record<string, Job>)
 export const boards: Record<number, () => string[]> = {
   4: () => ['tale-brig', 'tale-fine', 'tale-forty', 'tale-chapel'],
   5: () => ['tale-stock', 'tale-repo', 'tale-first', 'tale-loader'],
@@ -227,6 +239,8 @@ export const decisions: Record<number, Decision> = {
 }
 
 export const aftermath: Record<string, Told> = {
+  'tale-marker': { title: 'Four minutes past eight', picture: 'call-marker', text: 'They’ve gone. There’s one light still on at Marker Six.',
+    lines: [[Juno, 'She’s at the airlock. She’s brought the kettle.']] },
   truth: { title: 'All of it', picture: 'quarrel', text: 'It took an hour, and most of the furniture. Nobody left.',
     lines: [[Hask, 'They have shouted at him, and at you, and at me. Now they are sweeping up.'], [Brack, 'He signed it. I owe him anyway. Turns out you can do both.']] },
   buried: { title: 'Still locked', picture: 'locked-slate', text: 'You told them there’s a bounty. They were very pleased.',
@@ -239,6 +253,8 @@ export const aftermath: Record<string, Told> = {
     lines: [[Sira, 'We won! Did you see that? We actually won!'], [Juno, 'Captain, there’s a call coming in. It’s him.']] },
 }
 export const setbacks: Record<string, Told> = {
+  'tale-marker': { title: 'Too late', picture: 'debris', text: 'The raiders have gone. So has most of Marker Six.',
+    lines: [[Juno, 'She’s still sending, Captain. I can only just hear her.']] },
   'tale-docks': { title: 'That went badly', picture: 'lockdown', text: 'You’re all in Dovi’s flour store. They haven’t looked there yet.', lines: [[Sira, 'He says you can stay as long as you like. He says please don’t.']] },
   'tale-blockade': { title: 'That went badly', picture: 'scene-line', text: 'You’re back in berth nine, on fire. They’ve sent you a bill.', lines: [[AX4, 'It is itemised.']] },
   'tale-convoy': { title: 'That went badly', picture: 'synth-convoy', text: 'You got away. The convoy stopped to fill in the forms.', lines: [[Juno, 'They’ll be hours. We can have another go.']] },
@@ -489,6 +505,12 @@ export const beats: Record<string, Beat[]> = {
     ['got', 2, 'Six of them. There’s six of them. Mind their eyes.'],
     ['got', 0, 'Six of them. Out, all of you. Slowly.'],
     ['last', 0, 'One left. Tell him to go home, if he’s got one.'],
+  ],
+  'tale-marker': [
+    ['t4', 'Hollis, Marker Six', 'Good evening. There are four ships outside. One of them’s come for me.'],
+    ['t16', 'Hollis, Marker Six', 'Raiders at Marker Six tonight. Everybody else, go the long way round.'],
+    ['ward', 'Hollis, Marker Six', 'That was the kitchen. I’m all right. I’m under the desk.'],
+    ['one', 9, 'One left. Keep talking, Hollis. Tell us the weather.'],
   ],
   'tale-bread': [
     ['t5', 'Finders', 'We heard there was bread.'],

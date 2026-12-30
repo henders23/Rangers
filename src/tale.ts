@@ -9,6 +9,7 @@ import { setAim } from './aims.ts'
 import { settleBerth } from './berth.ts'
 import { settleLights } from './lights.ts'
 import { isOut, prepare, settleFinale } from './finale.ts'
+import { decideHollis, rescue } from './hollis.ts'
 import { hail, settleHail, upgradeHails } from './distress.ts'
 import { manifest, validManifest, dispatchWatch, detail, record, ink, type Mode, type Manifest } from './watch.ts'
 import { engage, hullLeft, installBattery, type Battle } from './battle.ts'
@@ -496,7 +497,7 @@ const names: Record<string, string[]> = {
 }
 // Some of them have been built up since you last looked.
 const heavies: Record<string, [hull: number, shields: number]> = {
-  [ambush]: [0.7, 1], 'tale-blockade': [0.8, 2], 'tale-fine': [0.8, 2], 'tale-convoy': [0.72, 2], 'tale-repo': [0.82, 2], 'tale-lure': [0.85, 2], 'tale-black': [1.5, 3], 'tale-bread': [0.7, 2],
+  [ambush]: [0.7, 1], 'tale-blockade': [0.8, 2], 'tale-fine': [0.8, 2], 'tale-convoy': [0.72, 2], 'tale-repo': [0.82, 2], 'tale-lure': [0.85, 2], 'tale-black': [1.5, 3], 'tale-bread': [0.7, 2], 'tale-marker': [0.7, 1],
   'tale-siege': [0.8, 2], 'tale-pilgrims': [0.85, 2], 'tale-grid': [0.78, 2], 'tale-lamps': [0.76, 3], 'tale-escort': [0.8, 2], 'tale-strays': [0.8, 3],
   'tale-rear': [0.8, 3], 'tale-cattle': [0.8, 3], 'tale-shell': [0.7, 3],
 }
@@ -887,6 +888,7 @@ export function comeHome(g: Campaign, id: string, won: boolean, from: { battle?:
   if (from.tactical) settleHail(g, from.tactical, id, won)
   if (t.watch) record(g, id, m.title, won, from.battle, from.tactical)
   scratch(g, id, won, from.tactical, from.battle)
+  if (id === rescue) decideHollis(t, won ? 'saved' : 'late')
   settleFinale(g, from.tactical, id, won)
   settleLights(g, from.tactical, won)
   settleBerth(g, from.tactical, won)

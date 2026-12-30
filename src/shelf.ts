@@ -30,6 +30,7 @@ const kept: Record<string, [name: string, shape: Shape, line: string]> = {
   'tale-repo': ['A returns slip', 'paper', 'Reason for return, “not for resale”. Signed by everybody.'],
   'tale-first': ['A hairpin', 'metal', 'Bent out of shape. Dutch says it’s retired.'],
   'tale-ash': ['Six cups', 'cup', 'One for each of them. They don’t get used for anything else.'],
+  'tale-marker': ['Three-year-old biscuits', 'crate', 'Hollis brought them. We’ve each had one. We’re not having another.'],
   'tale-bread': ['Half a bag of flour', 'cloth', 'There’s a bullet in it. We’ve been baking round it.'],
   'tale-call': ['A microphone', 'tape', 'Nine days of calling wore the paint off. It still works.'],
   'tale-shift': ['A clocking-in card', 'paper', 'The last shift. Everybody clocked off at the same second.'],

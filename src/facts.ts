@@ -23,6 +23,7 @@ export const facts: Record<string, string> = {
   'tale-first': 'Search an old Directorate yard, find the first mine Dutch ever laid and carry it back to the airlock.',
   'tale-loader': 'Board a drifting freighter, clear out the machines in the hold and find Tally’s last loader.',
   'tale-ash': 'Open a sealed door in the wreck of Halfway and walk six survivors back to the ship.',
+  'tale-marker': 'Destroy the three raiders attacking Marker Six before they reach Hollis.',
   'tale-bread': 'Protect the refugee boats from Halfway by destroying three raiders.',
   'tale-call': 'Answer a distress call from a listening post. Guard the door while the survivor cuts her way out.',
   'tale-shift': 'Shut down every machine on the Star-Forge’s night shift. They’re still building black ships, and more arrive as you fight.',

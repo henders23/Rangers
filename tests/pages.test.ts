@@ -39,7 +39,7 @@ test('every beat of every comic is short, has its art and is spoken by somebody 
 })
 
 test('an undrawn comic changes its pictures, and never shows somebody who’s died or is already on the page', () => {
-  const [pages, whole] = [act4.ending({ heart: 'line', lost: [6, 10], pods: 'covered' }), act4.voices].map((beats, i) => casting(beats, i ? [] : [6, 10]).filter((p) => p.length))
+  const [pages, whole] = [act4.ending({ heart: 'line', lost: [6, 10], pods: 'covered' }), act4.voices({})].map((beats, i) => casting(beats, i ? [] : [6, 10]).filter((p) => p.length))
   for (const page of pages) for (const name of page) assert.ok(!['brack1', 'brack2', 'dutch1', 'juno1'].includes(name ?? ''), name)
   assert.equal(new Set(whole.map((p) => p[1])).size, 3, 'three pages with Brack, three pictures')
   for (const page of casting([{ cast: [9, 0], lines: [[9, 'Dutch.']] }, { cast: [4, 0], lines: [[4, 'Oh.']] }])) assert.ok(!page.includes('brack3') || !page.includes('juno1'))
