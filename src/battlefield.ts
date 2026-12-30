@@ -283,12 +283,14 @@ export function installField(t: Tactical, site: Site, breach = false) {
   t.units.forEach((unit, i) => {
     // The same rooms, but not the same people standing in them.
     const turn = t.raid || t.post || t.drill ? 0 : (t.landSeed >>> 5) % 4
-    const symbol = unit.hostile ? (enemy < 4 ? 'abcd'[(enemy + turn) % 4] : 'abcdefgh'[enemy]) : '123456'[i]
+    const symbol = unit.hostile ? (enemy < 4 ? 'abcd'[(enemy + turn) % 4] : 'abcdefgh'[enemy + (enemy === 4 && plan?.alone ? 2 : 0)]) : '123456'[i]
     unit.pos = breach && !unit.hostile ? (2 + 2 * i) * fieldWidth : (unit.hostile ? undefined : startOf(plan?.ways?.[t.way], i, t.landSeed % 2 > 0)) ?? map.indexOf(symbol)
     if (!unit.hostile) {
       unit.speed += 1 + (plan?.stride ?? 0)
       return
     }
+    // Nobody's on the way, so the fifth and sixth are the two who come out because you brought more people.
+    if (enemy === 4 && plan?.alone) enemy = 6
     const slot = enemy++
     // Past the second team there's a rifle and another of the first sort, already on the deck.
     equipEnemy(t, unit, slot < 4 ? slot : slot === 6 ? 3 : slot === 5 ? 2 : 0)

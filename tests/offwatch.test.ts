@@ -6,6 +6,7 @@ import { act, endTurn, furnace, promiseOrders } from '../src/tactics.ts'
 import { offWatch, commitPromise } from '../src/offwatch.ts'
 import { fieldOrders, shipbook } from '../src/shipbook.ts'
 import { decodeCheckpoint } from '../src/save.ts'
+import { fieldWidth } from '../src/battlefield.ts'
 import { view } from './look.ts'
 
 test('a dressing earns a conversation, even on a pre-promises save', () => {
@@ -17,7 +18,7 @@ test('a dressing earns a conversation, even on a pre-promises save', () => {
   comeHome(g, 'tale-ambush', true, { battle: fight(g, 'tale-ambush') })
   const tactical = land(g, 'tale-hull')
   const [a, b] = tactical.units
-  b.pos = a.pos + 16
+  b.pos = a.pos + fieldWidth
   b.hp -= 4
   act(tactical, 'heal')
   assert.deepEqual(tactical.detail!.helped, ['0:1'])
@@ -42,8 +43,8 @@ function team() {
   Object.assign(g.tale!.watch!, { bonds: ['0:1', '0:3'], promises: { '0:1': 'pass', '0:3': 'lift' } })
   const t = land(g, 'tale-hull')
   const [a, b, c] = t.units
-  b.pos = a.pos + 16
-  c.pos = a.pos + 32
+  b.pos = a.pos + fieldWidth
+  c.pos = a.pos + 2 * fieldWidth
   return { t, a, b, c }
 }
 test('select a second pairing and reopen a spent partner’s turn only once', () => {
@@ -67,7 +68,7 @@ test('lift needs an empty square and a dressing, and leaves the partner braced',
   b.pos = c.pos
   act(t, 'promise', 3)
   assert.equal(c.hp, 0)
-  b.pos = a.pos + 16
+  b.pos = a.pos + fieldWidth
   t.meds = 0
   act(t, 'promise', 3)
   assert.equal(c.hp, 0)

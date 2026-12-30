@@ -22,6 +22,8 @@ import { favourite, habits } from './rival.ts'
 import { eligible, profiles, recovery, settleSquad } from './roster.ts'
 import { strike, type Tactical } from './tactics.ts'
 import { deckPlan, type StoryPlan } from './operations.ts'
+import { fieldWidth } from './battlefield.ts'
+import { setWatch } from './sneak.ts'
 import { ramming, stand } from './missions1012.ts'
 import { boards, chapters, comics, councils, decisionArt, decisions, friends, last, moreJobs, pulsar, shipNames, storyDecks, storyFights } from './missions.ts'
 import { missionAt, worlds } from './starmap.ts'
@@ -647,6 +649,8 @@ export function land(g: Campaign, id: string, going = party(g, id), way = 0): Ta
   const crew = { ...g, roster: { ...g.roster, slots: going.slice(0, 3) }, tale: { ...g.tale!, fourth: going[3] ?? -1, more: going.slice(4) } }
   const t = strike(crew, decks[id], way, turned(g, id))
   t.bleeds = true
+  const quiet = deckPlan(t)!, mode = g.tale!.watch?.mode
+  if (quiet.beats) setWatch(t, quiet.beats, (quiet.later ?? []).slice(0, 3 + Number(going.length > 4) + (mode === 'Story' ? -1 : mode === 'Coyote' ? 1 : 0)), mode === 'Story' ? 6 : mode === 'Coyote' ? 9 : 8)
   for (const u of t.units) {
     u.mortal = !u.hostile && atRisk(g.tale!, id, u.id)
     const boon = !u.hostile && g.tale!.keepsakes.includes(u.id) && boons[u.id]
@@ -758,7 +762,7 @@ export function land(g: Campaign, id: string, going = party(g, id), way = 0): Ta
       }
       if (id === 'tale-hull') {
         t.recorder = t.objective
-        t.objective = (t.landSeed % 2 ? 11 - 8 : 8) * 16 + 8
+        t.objective = 17 * fieldWidth + 7
         t.log = 'Second watch · Cut the feed at the gold console downstairs, then retrieve the black box upstairs.'
       }
     }

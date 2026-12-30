@@ -61,7 +61,8 @@ test('the set is only built again when something on it changes', () => {
 
 test('the rooms next door stay off the deck', () => {
   const { rows, set } = stand(), [, t] = every[0]
-  dressAround(set, styleOf(t, ''), 'raider', false, (x, z) => Math.abs(x) > 9 || Math.abs(z) > 7)
+  fitField(t)
+  dressAround(set, styleOf(t, ''), 'raider', false, (x, z) => Math.abs(x) > fieldWidth / 2 + 1 || Math.abs(z) > fieldHeight / 2 + 1)
   assert.ok(rows.length > 100)
   assert.ok(rows.every((r) => made.has(r.name) && (Math.abs(r.x) > fieldWidth / 2 || Math.abs(r.z) > fieldHeight / 2)))
 })
@@ -77,7 +78,7 @@ test('the lines on the deck match the rules', () => {
 })
 
 test('a deck brings its own size with it', () => {
-  const big = land(game, 'tale-forge'), small = land(game, 'tale-hull')
+  const big = land(game, 'tale-forge'), small = land(game, 'tale-scrap')
   assert.deepEqual([fieldWidth, fieldHeight], [16, 12])
   assert.equal(small.field!.across, undefined)
   fitField(structuredClone(big))

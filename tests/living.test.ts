@@ -15,7 +15,7 @@ import { view } from './look.ts'
 function deck(force: 'human' | 'veyri') {
   const g = newTale(3, 'Captain')
   g.tale!.mission = 3
-  const t = land(g, 'tale-hull')
+  const t = land(g, 'tale-scrap')
   t.force = force
   t.walls = []
   t.cover = []

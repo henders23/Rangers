@@ -93,14 +93,23 @@ export function trail(t: Tactical, tiles: number[], walker = -1) {
     }
     return true
   }
-  const marks = [tiles[0]]
+  const place = (p: number) => ({ x: tileX(p, field), y: high(p), z: tileZ(p, field) })
+  type Spot = ReturnType<typeof place>
+  const at = [place(tiles[0])], hole = (p: number) => !!field?.gone.includes(p)
+  // Where they leave the deck and where they land on it again, in tiles walked. Usually there isn't one.
+  const jumps: [Spot, Spot][] = []
   for (let i = 0; i < tiles.length - 1;) {
     let j = tiles.length - 1
-    while (j > i + 1 && !clear(tiles[i], tiles[j])) j--
-    marks.push(tiles[i = j])
+    if (hole(tiles[i + 1])) {
+      // Nothing under them, so it's one long straight push.
+      j = i + 1
+      while (j < tiles.length - 1 && hole(tiles[j])) j++
+      const a = place(tiles[i]), b = place(tiles[j])
+      jumps.push([a, b])
+      for (let k = 1; k < 10; k++) at.push({ x: a.x + (b.x - a.x) * k / 10, y: a.y + (b.y - a.y) * k / 10 + Math.sin(Math.PI * k / 10) * 0.75, z: a.z + (b.z - a.z) * k / 10 })
+    } else while (j > i + 1 && (hole(tiles[j]) || !clear(tiles[i], tiles[j]))) j--
+    at.push(place(tiles[i = j]))
   }
-  const at = marks.map((p) => ({ x: tileX(p, field), y: high(p), z: tileZ(p, field) }))
-  type Spot = (typeof at)[number]
   const mix = (a: Spot, b: Spot, k: number) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k })
   const spots = [at[0]]
   for (let i = 1; i < at.length - 1; i++) {
@@ -111,9 +120,11 @@ export function trail(t: Tactical, tiles: number[], walker = -1) {
   if (at.length > 1) spots.push(at.at(-1)!)
   const along = [0]
   for (let i = 1; i < spots.length; i++) along.push(along[i - 1] + Math.hypot(spots[i].x - spots[i - 1].x, spots[i].z - spots[i - 1].z))
-  const length = along.at(-1)!
+  const length = along.at(-1)!, near = (s: Spot, d: { x: number; z: number }) => Math.hypot(s.x - d.x, s.z - d.z)
   return {
     spots, length,
+    // Off the deck altogether.
+    flying: (s: Spot) => jumps.some(([a, b]) => near(s, a) > 0.3 && near(s, b) > 0.3 && near(s, a) + near(s, b) < near(a, b) + 0.05),
     point(far: number) {
       const i = Math.min(spots.length - 1, Math.max(1, along.findIndex((d) => d >= far)))
       return far <= 0 ? spots[0] : far >= length ? spots.at(-1)! : mix(spots[i - 1], spots[i], (far - along[i - 1]) / (along[i] - along[i - 1] || 1))

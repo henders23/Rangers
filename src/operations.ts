@@ -7,6 +7,7 @@ import type { Weak } from './rupture.ts'
 import type { People } from './berth.ts'
 import type { Wiring } from './lights.ts'
 
+export type Late = { name: string; at: [number, number]; slot: number; force?: Force }
 // The upper gallery starts at the specified column, and each approach spans two
 // stair tiles to its west. A deck of any other shape says which blocks are upstairs and
 // where the flights are, or draws its own levels: ^ is upstairs, -- is a flight along the
@@ -39,7 +40,7 @@ type Plan = {
   twice?: { press: string; goal: string; then: string; help: string; each?: [string, string]; hold?: string; say?: [string, string, string] }
   // Rounds the sentries walk while nobody's noticed you, by letter, and who turns up once the first half's done.
   beats?: Record<string, [number, number][]>
-  later?: { name: string; at: [number, number]; slot: number }[]
+  later?: Late[]
   // The button, on a job with something other than a hostage or a parcel at the gold marker.
   press?: string
   // What there is to carry out, on the jobs that fetch something.
@@ -51,6 +52,8 @@ type Plan = {
   alone?: boolean
   // The deck's spin comes and goes.
   drift?: boolean
+  // While it's gone, they can push off across anywhere the deck isn't.
+  leap?: boolean
   // A stretch of it that won't last the fight.
   weak?: Weak
   // Lights that won't, either.
@@ -307,22 +310,36 @@ export const setPieces = {
   // higher than the stern, and torn cable hangs in the gap.
   breach: {
     mode: 'hostage', title: 'The Dead-Zone Contract', name: 'Flagship, broken amidships', site: 'wreck', force: 'security',
-    reward: 0, lofts: [[0, 0, 15, 4]], flights: [[2, 5, 'down'], [8, 5, 'down'], [14, 5, 'down']], briefing: '', report: '',
-    fetch: 'the black box', crew: { Hunter: 'Cutter', Marksman: 'Riveter', Sentinel: 'Welder' }, tier: 0.8, drift: true,
+    reward: 0, squad: 6, lofts: [[0, 0, 31, 7]], flights: [[4, 8, 'down'], [15, 8, 'down'], [16, 8, 'down'], [27, 8, 'down']], briefing: '', report: '',
+    fetch: 'the black box', crew: { Hunter: 'Cutter', Marksman: 'Riveter', Sentinel: 'Welder' }, tier: 1.4, alone: true, drift: true, leap: true,
+    weak: { name: 'Middle girders', cause: 'lifting the box', tiles: [[15, 10], [16, 10], [15, 11], [16, 11]], by: 14 },
+    // Two halves of one ship, with a gap that used to be the other half of everything. The box is in the wardroom, up in the bow.
     rows: [
-      'e...#......#...f',
-      '..C.#..C*..#.C..',
-      '....D..b...D....',
-      '.C..#.C..C.#.dC.',
-      '.C..aC....C.cC..',
-      '  .     .     . ',
-      '  .     .     . ',
-      '.C....C...C.....',
-      '.#...C...C..#..C',
-      '.#.C....M...#...',
-      '..1.C2.~~.3C.4..',
-      '.......E........',
+      '      ####################      ',
+      '    ###......#......#.....###   ',
+      '   ##.C...C..#.C..C.#..C...C##  ',
+      '  ##.d....C..D...*..D....C...## ',
+      '  #..C.......#.C....#.X......C# ',
+      '  ###D########D######D######D## ',
+      ' ..............b..........g.... ',
+      ' .C...CC..  ..C......C  .C..C.. ',
+      '    .          ..          .    ',
+      '    .          ..          .    ',
+      '    .          ..          .    ',
+      '    .          ..          .    ',
+      '  .......  ............   ..... ',
+      ' ..C...Ch....C......C...c..C... ',
+      ' ..####D####........####D####.. ',
+      ' C.#..C....#...CC...#..X....#.. ',
+      ' ..D.......D.a......D....C..D.. ',
+      ' ..#..C..C.#.CM~~~C.#.C.....#.C ',
+      ' C.####D####........####D####.. ',
+      ' ......C.....C....C.....C...... ',
+      '   .C...3.1.5C.2..C6.4...C..C   ',
+      '        .......E.........       ',
     ],
+    beats: { a: [[12, 13], [18, 16], [12, 19]], b: [[7, 6], [22, 6]], c: [[29, 14], [21, 13], [13, 13]], d: [[3, 6], [12, 6]] },
+    later: [{ name: 'Cutter', at: [1, 13], slot: 0, force: 'security' }, { name: 'Riveter', at: [30, 13], slot: 1, force: 'security' }, { name: 'Welder', at: [1, 16], slot: 2, force: 'security' }, { name: 'Cutter', at: [30, 6], slot: 0, force: 'security' }, { name: 'Riveter', at: [1, 6], slot: 1, force: 'security' }],
   },
   scrap: {
     mode: 'sabotage', title: 'Scrap Rights', name: 'Breaker’s Dock', site: 'hangar', force: 'human',
