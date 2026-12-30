@@ -672,7 +672,7 @@ export const edges: Record<string, Partial<Record<Mode, Edge>>> = {
   'tale-stand': { Captain: { rise: 1 }, Coyote: { early: 1, power: 2, aim: 6, rise: 2 } },
   // Two that were harder than anything round them.
   'tale-ash': { Coyote: { power: -1, aim: -6 } },
-  'tale-brig': { Coyote: { power: -1, aim: -6 } },
+  'tale-brig': { Captain: { aim: -8 }, Coyote: { power: -1, aim: -6 } },
   'tale-post': { Coyote: { early: -1, power: -1 } },
   'tale-stock': { Coyote: { early: -1, aim: -6 } },
   'tale-lift': { Coyote: { early: -1, power: -1 } },
