@@ -222,5 +222,9 @@ export const lockers: Record<number, Locker> = {
   },
 }
 // They've all got an opinion about what you buy them.
-export const quip = (who: number, item: number) => lockers[who].quips[item]
+const secondhand: Record<number, string> = {
+  1: 'It’s got somebody else’s initials in it.', 2: 'I can see everything. I’m not sure I wanted to.', 3: 'These were worth the shuttle fare.',
+  4: 'It kicks. So do I.', 5: 'It won’t fit in my bunk. I’ll manage.', 6: 'Now you’ll get your money’s worth out of me.',
+}
+export const quip = (who: number, item: number) => lockers[who]?.quips[item] ?? secondhand[item]
 export const folk = { Human: 'Human', Veyri: 'Krell', Synthetic: 'Synth' } as Record<string, string>

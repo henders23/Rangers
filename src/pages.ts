@@ -1,5 +1,6 @@
 import { filmLayer, type Shot } from './cinematics.ts'
 import { profiles } from './roster.ts'
+import { portraitOf, recruits } from './recruits.ts'
 import { sceneAlt } from './sceneArt.ts'
 
 // Comic pages with speech. The art carries no lettering, so a line can change
@@ -98,8 +99,8 @@ export const faces: Record<string, string> = {
   'Major Pell': 'face-pell', 'Captain Rusk': 'face-rusk', 'Admiral Wray': 'face-wray',
   'Brother Clement': 'face-clement', 'The Assessor': 'face-assessor',
 }
-// The last three in `profiles` signed on in Act 2.
-const late = ['face-yale', 'face-tally', 'face-vohn']
+// Three in `profiles` signed on in Act 2, and the rest are for hire.
+const late = ['face-yale', 'face-tally', 'face-vohn', ...recruits.map(portraitOf)]
 // More than one picture of whoever talks most, with the crew busy behind them.
 export const views: Record<number, string[]> = {
   0: ['brack1', 'brack2', 'brack3', 'brack4'], 1: ['who1', 'hask1'], 2: ['who2', 'teller1'], 3: ['who3', 'grist1'],
@@ -138,6 +139,7 @@ const heads = [
   [0.17, 0.83, 0.52], [0.18, 0.64, 0.5], [0.05, 0.62, 0.47], [0.2, 0.5, 0.44], [0.22, 0.66, 0.53], [0.25, 0.58, 0.49],
   [0, 0.88, 0.5], [0, 0.98, 0.55], [0, 0.85, 0.43], [0, 0.74, 0.6], [0, 0.68, 0.47], [0, 0.58, 0.47],
   [0.05, 0.62, 0.5], [0.03, 0.62, 0.62], [0.03, 0.66, 0.52],
+  ...recruits.map(() => [0, 0.9, 0.5]),
 ]
 export const framing = (id: number) => {
   const [top, tall, mid] = heads[id] ?? [0, 1, 0.5]

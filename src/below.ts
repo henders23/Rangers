@@ -5,6 +5,7 @@ import { maxHull } from './campaign.ts'
 import { lockers, waiting, type Line } from './mess.ts'
 import { profiles, recovery } from './roster.ts'
 import { boarders, company } from './tale.ts'
+import { isRecruit, recruit } from './recruits.ts'
 
 // Everybody is in exactly one of these. Anything that says where somebody is should ask here.
 export type Room = 'mess' | 'bunks' | 'sickbay' | 'taken' | 'lent' | 'lost'
@@ -107,6 +108,7 @@ export function word(g: Campaign, id: number): Line[] {
   if (at[id] === 'sickbay' && sore[id]) return [[id, sore[id]]]
   // Somebody who trusts them has been taken.
   const missing = m && m.prisoner >= 0 && m.bonds.some((k) => k.split(':').map(Number).sort().join() === [id, m.prisoner].sort().join())
+  if (isRecruit(id) && !missing) return [[id, recruit(id)!.says], [Brack, 'So you said.']]
   if (missing && id !== Mule) return [[id, profiles[m.prisoner].name + '’s cup is still out.'], [Brack, 'Leave it there.'], [id, 'Nobody was going to move it.']]
   if (t.heard.includes('draughts.done') && t.mission % 2) {
     if (id === Hask) return [[Hask, 'I have taught the board to survive a direct hit.'], [Brack, 'And the pieces?'], [Hask, 'Two are missing. I suspect the medic.']]
@@ -136,6 +138,7 @@ export function keepsake(g: Campaign, id: number) {
   const story = stories.find((a) => a.who === id && t.heard.includes('crew.' + a.job + '.read'))
   if (story) extra += ' ' + (chosenPath(g, story)?.item ?? '')
   if (keeps[id]) return { name: keeps[id][0], text: keeps[id][1] + extra, picture: '' }
+  if (!lockers[id]) return { name: 'One bag', text: 'It’s still packed.', picture: '' }
   const [name, before, after] = lockers[id].keep
   return { name, text: (t.keepsakes.includes(id) && after ? after : before).replace(/ <b>.*<\/b>/, '') + extra, picture: 'item-keep' + id }
 }

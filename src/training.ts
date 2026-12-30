@@ -1,4 +1,5 @@
 import type { Member } from './roster.ts'
+import { teacher } from './recruits.ts'
 
 // Choices in each row depend on the preceding branch. Keep stable IDs in saves.
 const specialties = [
@@ -52,7 +53,7 @@ export function choices(path: Talent[], tier: number): Talent[] {
   return []
 }
 export function talentInfo(id: number, key: Talent) {
-  return key === 'specialist' ? specialties[id] : talents[key]
+  return key === 'specialist' ? specialties[teacher(id)] : talents[key]
 }
 export const paints = [
   ['Service', 0], ['Solar', 0xf39530], ['Glacier', 0x50b8e9], ['Jade', 0x29b89b],

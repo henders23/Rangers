@@ -1,5 +1,6 @@
 import { fieldHeight, fieldWidth } from './battlefield.ts'
 import { deckPlan, type StoryPlan } from './operations.ts'
+import { away, sentBack } from './bleeding.ts'
 import { crack, type Weak } from './rupture.ts'
 import { deploy, distance, expand, living, result, type Tactical, type Unit } from './tactics.ts'
 
@@ -31,6 +32,7 @@ export function onward(from: Tactical): Tactical {
     // Time for one bandage each. Whoever's down is on somebody's back.
     hp: u.hp && Math.min(u.max, u.hp + breather),
     gone: u.gone || !u.hp,
+    back: from.bleeds && sentBack(u) ? away : u.back,
   }))
   // Somebody turned up in time, or nobody was left to stop them walking out.
   const side = from.side && { ...from.side, state: from.side.state === 'open' ? 'good' as const : from.side.state }

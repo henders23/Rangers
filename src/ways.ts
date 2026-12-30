@@ -1,5 +1,7 @@
 import { fieldCells, heightAt, passable } from './battlefield.ts'
 import { distance, doorClosed, living, reactionShots, spotted, visible, type Tactical, type Unit } from './tactics.ts'
+import { firstRecruit, recruits, teacher } from './recruits.ts'
+import { taught } from './signature.ts'
 
 // How each of them prefers to work. Everybody gets one choice of two, early on, and it's theirs alone:
 // not better numbers, but a different way of spending a turn.
@@ -36,8 +38,12 @@ export const ways: [Way, Way][] = [
   [['Straight at them', 'Vohn’s first move each round costs no actions if it ends beside an enemy'],
     ['Loud about it', 'When Vohn kills somebody up close, every enemy within 5 tiles is shaken']],
 ]
+for (const i of recruits.keys()) {
+  const id = firstRecruit + i
+  ways.push(ways[teacher(id)].map(([name, does]) => Object.defineProperty([name, ''], 1, { get: () => taught(id, does), enumerable: true })) as [Way, Way])
+}
 export const wayOf = (id: number, way: number): Way | undefined => ways[id]?.[way - 1]
-export const has = (u: Unit, id: number, way: number) => !u.hostile && u.id === id && u.way === way
+export const has = (u: Unit, id: number, way: number) => !u.hostile && teacher(u.id) === id && u.way === way
 
 export type Turn = { cmd: string; from: number; kills: number; struck: boolean; hp: Map<Unit, number> }
 export const starting = (t: Tactical, u: Unit, cmd: string): Turn =>
