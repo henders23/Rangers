@@ -110,7 +110,7 @@ Status, item 2, the Heart of the Silence. This is the twelfth of the big fights.
 - The walk has no round limit and no loss of gravity any more. More guards come three rounds after you're noticed.
 - The stand is six rounds in the caretaker's room, with the guards just outside the doors. "Go back, from anywhere" works through walls now, because on this map it has to.
 - About 149,000 triangles on Laptop graphics.
-- Simulated with a trained squad. The walk: Captain with six or four 8 of 8, Coyote with six 7 of 8, with four 5 of 8. The stand: Captain with six or four 8 of 8, Coyote with six 10 of 12, with four 3 of 12, and four of the six are usually down by the end.
+- Simulated with a trained squad. The walk: Captain with six or four 8 of 8, Coyote with six 7 of 8, with four 5 of 8. The stand: Captain with six or four 12 of 12, with one or two lost, Coyote with six 10 of 12, with four 3 of 12, and four of the six are usually down by the end.
 - Uncertainty: nobody has played it by hand. The simulated squads hardly ever answer a voice.
 
 Status of item 4: the machine pair is in. Rules are in `src/spotting.ts`. A Sentinel marks a Ranger and a Marksman or Titan fires on the mark at the end of the turn. Pin or kill either one, or break either line, to stop it. Moving within sight does not. Bracing halves the damage. Both machines must be visible to the squad when the mark is made, and they rest a round between marks except on Coyote. On machine decks this replaces the generic targeted shot. Story has neither. See the second watch update below for raider retreats, Krell hooks and glass chains.
