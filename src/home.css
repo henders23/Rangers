@@ -674,10 +674,16 @@ button.o-card > i {
 }
 .one .o-rooms .o-line {
   padding-inline: calc(var(--p) * 4);
-  font-size: calc(var(--p) * 14);
+  font-size: calc(var(--p) * 15);
+  line-height: 1.25;
 }
-.one .o-rooms .on {
-  background: var(--yellow);
+#ui .one .o-rooms span {
+  display: block;
+  min-height: 1.25em;
+  overflow: hidden;
+  font: 600 calc(var(--p) * 13.5) / 1.25 Barlow, sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 /* What somebody keeps, and what's on the shelf. */
 .o-kept {
@@ -950,9 +956,96 @@ button.o-card > i {
   border: calc(var(--p) * 2) solid var(--ink);
   background: var(--bone);
   color: var(--ink);
-  font: 600 calc(var(--p) * 14) / 1.2 var(--body);
+  font: 600 calc(var(--p) * 14) / 1.2 Barlow, sans-serif;
   white-space: nowrap;
   transform: translate(-50%, -50%);
+}
+/* Whoever works there, where they work. */
+.one .o-ship > .pin {
+  z-index: 3;
+  display: grid;
+  grid-template: repeat(2, calc(var(--p) * 23)) / auto auto;
+  column-gap: calc(var(--p) * 8);
+  align-items: center;
+  padding: 0 calc(var(--p) * 10) 0 0;
+  text-align: left;
+}
+.o-ship > .pin img {
+  grid-row: span 2;
+  width: calc(var(--p) * 46);
+  height: calc(var(--p) * 46);
+  object-fit: cover;
+  object-position: 50% 12%;
+}
+.o-ship > .pin b {
+  align-self: end;
+  font: 400 calc(var(--p) * 17) / 1.15 var(--head);
+  white-space: nowrap;
+}
+#ui .one .o-ship > .pin span {
+  align-self: start;
+  font: 600 calc(var(--p) * 14) / 1.2 Barlow, sans-serif;
+}
+.o-ship > .pin :is(i, u), .one .o-tabs i {
+  position: absolute;
+  top: calc(var(--p) * -13);
+  text-align: center;
+  text-decoration: none;
+}
+.o-ship > .pin i {
+  right: calc(var(--p) * -11);
+  width: calc(var(--p) * 21);
+  background: var(--yellow);
+  font: 700 calc(var(--p) * 19) / calc(var(--p) * 20) Barlow, sans-serif;
+}
+.o-ship > .pin u, .one .o-tabs i {
+  width: calc(var(--p) * 34);
+  height: calc(var(--p) * 25);
+  border: calc(var(--p) * 2.5) solid var(--ink);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--ink);
+  font: 700 calc(var(--p) * 22) / calc(var(--p) * 8) Barlow, sans-serif;
+}
+/* The balloon's over their head, not their name. */
+.o-ship > .pin u {
+  left: calc(var(--p) * -14);
+}
+.one .o-tabs button {
+  position: relative;
+}
+.one .o-tabs i {
+  right: calc(var(--p) * -8);
+}
+#ui .one.room .o-title small {
+  display: inline;
+  margin-left: calc(var(--p) * 10);
+  font: 600 calc(var(--p) * 17) / 1 Barlow, sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.one.room .o-chat {
+  padding-left: calc(var(--p) * 14);
+}
+/* At somebody's post: they're standing at the front of the room. */
+.o-post {
+  position: absolute;
+  z-index: 1;
+  right: calc(var(--p) * 36);
+  bottom: 0;
+  height: 72%;
+}
+.one .o-hail {
+  left: calc(var(--p) * 40);
+  top: 19%;
+  width: calc(var(--p) * 380);
+  font-size: calc(var(--p) * 21);
+  --at: 88%;
+}
+.o-crew p b {
+  margin-right: calc(var(--p) * 12);
+  color: var(--yellow);
+  font: 400 calc(var(--p) * 20) / 1.2 var(--head);
 }
 .o-ship.opening > .cover {
   opacity: 0;

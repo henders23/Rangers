@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { damage, keepIcon, keepsake, whereabouts, word } from '../src/below.ts'
+import { damage, keepIcon, keepsake, posted, whereabouts, word } from '../src/below.ts'
+import { posts } from '../src/posts.ts'
 import { scene, waiting } from '../src/mess.ts'
 import { shipbook } from '../src/shipbook.ts'
 import { boarders, newTale } from '../src/tale.ts'
@@ -33,12 +34,12 @@ test('nobody is ever in two places, and nobody’s missing', () => {
   }
 })
 
-test('whoever has something to say is in the mess, and their name in the panel goes to their conversation', () => {
+test('whoever has something to say is in the mess or at their post, and you can get to their conversation there', () => {
   for (const g of flights()) {
     const t = g.tale!
     if (t.step !== 'home') continue
     const next = () => waiting(t).filter((id) => id !== 'supper').map(Number)
-    for (const i of next()) assert.equal(whereabouts(g)[i], 'mess', `${t.mission}: ${i}`)
+    for (const i of next()) assert.equal(whereabouts(g)[i], posted(t, i) ? 'post' : 'mess', `${t.mission}: ${i}`)
     delete t.news
     const listed = view(g, {})
     if (waiting(t)[0] === 'supper') {
@@ -46,7 +47,7 @@ test('whoever has something to say is in the mess, and their name in the panel g
       t.heard.push((t.mission > 1 ? t.mission + '.' : '') + 'supper-0')
     }
     const after = view(g, {})
-    for (const i of next()) assert.ok(after.includes(`data-act="t-talk:${i}"`), `${t.mission}: ${i}`)
+    for (const i of next()) assert.ok((posted(t, i) ? view(g, { tab: 'ship', room: posts(g).find((p) => p.who === i)!.room }) : after).includes(`data-act="t-talk:${i}"`), `${t.mission}: ${i}`)
   }
 })
 
@@ -93,10 +94,11 @@ test('somebody in the sickbay can be visited once', () => {
 
 test('the hull shows, and mending it puts it right', () => {
   const g = newTale(3, 'Captain'), full = maxHull(g)
+  g.tale!.step = 'home'
   for (const [share, level] of [[1, 0], [0.9, 0], [0.7, 1], [0.5, 2], [0.2, 3]]) {
     g.hull = full * share
     assert.equal(damage(g).level, level)
-    assert.ok(view(g, { tab: 'ship', part: 'decks', fold: 'look', sub: 'room-4' }).includes(damage(g).text))
+    assert.ok(view(g, { open: 'look' }).includes(damage(g).text))
   }
 })
 

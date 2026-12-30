@@ -11,8 +11,17 @@ function home() {
 }
 const pictures = (page: string) => [...page.matchAll(/src="(kestrel-[a-z]+)"/g)].map((m) => m[1])
 
+test('she opens on her rooms, or on whatever needs doing', () => {
+  const g = home()
+  assert.match(view(g, { tab: 'ship' }), /at-decks/)
+  g.tale!.fuel = 2
+  assert.match(view(g, { tab: 'ship' }), /at-fuel/)
+  g.hull -= 10
+  assert.match(view(g, { tab: 'ship' }), /at-hull/)
+})
+
 test('the hull is shown shut, and picking a part takes her side off and lights that part', () => {
-  const g = home(), shut = view(g, { tab: 'ship' })
+  const g = home(), shut = view(g, { tab: 'ship', part: 'hull' })
   assert.match(shut, /class="o-ship closed at-hull"><img src="kestrel-hull"/)
   assert.doesNotMatch(shut, /class="lit on"/)
   for (const part of ['guns', 'shields', 'power', 'fuel', 'decks'] as const) {
@@ -28,9 +37,10 @@ test('the hull is shown shut, and picking a part takes her side off and lights t
 
 test('rooms open straight from the picture, and there’s a way back', () => {
   const g = home(), decks = view(g, { tab: 'ship', part: 'decks' })
-  for (const id of [0, 1, 3, 4, 8]) assert.ok(decks.includes(`data-act="t-room:${id}"`))
-  assert.ok(!view(g, { tab: 'ship', part: 'guns' }).includes('t-room:'))
-  assert.match(view(g, { tab: 'ship', part: 'decks', fold: 'look', sub: 'room-4' }), /data-act="t-part:decks"[^>]*>Back to the ship/)
+  for (const id of [0, 1, 3, 5, 8]) assert.ok(decks.includes(`data-act="t-room:${id}"`))
+  // Whoever works there is always on show. The empty rooms aren't.
+  assert.ok(!view(g, { tab: 'ship', part: 'guns' }).includes('t-room:8'))
+  assert.match(view(g, { tab: 'ship', room: 8 }), /data-act="t-shut"/)
 })
 
 test('what you fit shows on her', () => {
