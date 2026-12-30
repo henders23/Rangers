@@ -143,7 +143,7 @@ export function outfit(g: Campaign, cmd: string, i: number) {
   if (cmd === 'build' && upgrades[i] && !m.upgrades.includes(i) && g.credits >= 250) {
     g.credits -= 250
     m.upgrades.push(i)
-    ink(g, 'kestrel-above', upgrades[i][0], upgrades[i][1])
+    ink(g, 'kestrel-hull', upgrades[i][0], upgrades[i][1])
   }
   if (cmd === 'deal' && !refuses(g) && m.clashes >= 4 && !m.truce && g.credits >= 450) {
     m.truce = true
