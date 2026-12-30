@@ -362,7 +362,7 @@ export function foundingPage(g: Campaign, art: Art, at: Place = start()) {
       ? `<div class="o-in"><p>${j.card ?? j.why}</p><div class="o-split"><span>${j.deck ? 'Squad mission' : 'Ship fight'}<br>${j.location}</span>${press('t-ready:' + i, 'Get ready', 'o-do')}</div></div>` : ''}</article>`
   }).join('')
   const map = away ? passages(g, title)
-    : !open.length ? next : here + (lane ? `<div class="o-body"><p>${first.why}</p><p>${first.goal}</p>${failed}${press('found:1', 'Fly to Emberley', 'o-do big')}<p class="o-hint">Ship fight · ${payoff[1]}</p></div>`
+    : !open.length ? next : here + (lane ? `<div class="o-body"><p>${first.why}</p><p>${first.goal}</p>${failed}<p class="o-hint">Ship fight · ${payoff[1]}</p>${press('found:1', 'Fly to Emberley', 'o-do big')}</div>`
     : `<div class="o-body">${failed}${picking ? '<p>Dutch has three leads. Pick one, and she’ll sign on after the job.</p>' : ''}${cards}</div>`)
   const list = n === 1 ? yardBuilds : hasEngineer(t) ? builds : []
   const fit = (key: 'armor' | 'guns' | 'shield', none = '<p>Refits need an engineer.</p>') => {

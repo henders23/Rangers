@@ -4,13 +4,17 @@ import type { Campaign } from './campaign.ts'
 import { maxHull } from './campaign.ts'
 import { lockers, waiting, type Line } from './mess.ts'
 import { profiles, recovery } from './roster.ts'
-import { boarders, company } from './tale.ts'
+import { boarders, company, type Tale } from './tale.ts'
 import { isRecruit, recruit } from './recruits.ts'
 
 // Everybody is in exactly one of these. Anything that says where somebody is should ask here.
-export type Room = 'mess' | 'bunks' | 'sickbay' | 'taken' | 'lent' | 'lost'
+export type Room = 'mess' | 'post' | 'bunks' | 'sickbay' | 'taken' | 'lent' | 'lost'
 const Brack = 0, Hask = 1, Teller = 2, Grist = 3, Sira = 4, AX4 = 5, Dutch = 6, Ossa = 7, Psalm = 8, Juno = 9, Moth = 10, Mule = 11, Yale = 12, Tally = 13, Vohn = 14
 const seats = 5
+
+// The mess belongs to the boarding party. Whoever works the ship is at their post instead, where you can always
+// find them, and AX-4 guards the airlock until it signs on to fight.
+export const posted = (t: Tale, id: number) => id === Sira || id === Juno || (id === AX4 && !boarders(t).includes(AX4))
 
 export function whereabouts(g: Campaign): Record<number, Room> {
   const t = g.tale!
@@ -19,12 +23,12 @@ export function whereabouts(g: Campaign): Record<number, Room> {
     t.lost.includes(i) ? 'lost' : i === t.watch?.prisoner ? 'taken' : i === Grist && !boarders(t).includes(Grist) ? 'lent' : undefined
   // Whoever's got something to say has got up to say it, even with a drip in.
   const saying = t.step === 'home' ? waiting(t).filter((id) => id !== 'supper').map(Number) : []
-  const up = all.filter((i) => !gone(i) && saying.includes(i))
-  const rest = all.filter((i) => i !== Brack && !gone(i) && !up.includes(i) && !recovery(g, i))
+  const up = all.filter((i) => !gone(i) && !posted(t, i) && saying.includes(i))
+  const rest = all.filter((i) => i !== Brack && !gone(i) && !posted(t, i) && !up.includes(i) && !recovery(g, i))
   // A different few are having a cup of tea each time.
   const turn = (i: number) => (i * 7 + t.mission * 4) % 15
   const sat = [...up, ...rest.sort((a, b) => turn(a) - turn(b))].slice(0, Math.max(seats, up.length))
-  return Object.fromEntries(all.map((i) => [i, gone(i) ?? (sat.includes(i) ? 'mess' : recovery(g, i) ? 'sickbay' : 'bunks')]))
+  return Object.fromEntries(all.map((i) => [i, gone(i) ?? (posted(t, i) ? 'post' : sat.includes(i) ? 'mess' : recovery(g, i) ? 'sickbay' : 'bunks')]))
 }
 
 // The worst thing you can see from here, and it goes when it's been mended.

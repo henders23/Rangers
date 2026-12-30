@@ -32,7 +32,7 @@ export function decisionsMade(t: Tale) {
   return lines
 }
 export const status = (g: Campaign, id: number) =>
-  ({ taken: 'Captured', lent: 'On loan', lost: 'Lost', mess: 'In the mess', bunks: 'Off watch', sickbay: 'Recovering' })[whereabouts(g)[id]]
+  ({ taken: 'Captured', lent: 'On loan', lost: 'Lost', mess: 'In the mess', post: 'At their post', bunks: 'Off watch', sickbay: 'Recovering' })[whereabouts(g)[id]]
 // All anybody knows about somebody you hired is what they said when you did.
 function signedOn(id: number) {
   const r = recruit(id)!, trade = trades[r.trade].name.toLowerCase()

@@ -1,6 +1,7 @@
 import { raiderHail } from './standing.ts'
 import { asked, briefPage, briefs, picturesOf, ringing } from './briefs.ts'
 import { maxHull, type Campaign } from './campaign.ts'
+import { rooms } from './compartments.ts'
 import { ransom } from './conduct.ts'
 import { chaseNews, courier } from './crane.ts'
 import { phase, stories } from './crewStories.ts'
@@ -11,6 +12,7 @@ import { messArt } from './houseRules.ts'
 import { doing, scene, waiting, type Line } from './mess.ts'
 import { aftermath, chapters, decisions, last, setbacks, type Told } from './missions.ts'
 import { drawnFace, portrait, showing, view } from './pages.ts'
+import { posts } from './posts.ts'
 import { reportPage } from './report.ts'
 import { profiles } from './roster.ts'
 import { sceneAlt } from './sceneArt.ts'
@@ -47,7 +49,7 @@ export function coming(g: Campaign) {
           ...facing(scene(id, t)?.lines ?? [], lent(g)),
           id === 'supper' ? undefined : view(Number(id), doing[Number(id)] ?? ''),
         ])
-  return [...new Set([...(ringing(t) || t.step === 'home' && briefs[asked(t)] ? picturesOf(briefs[asked(t)]) : []), c.picture, c.gap.picture, c.hard?.picture, messArt(g), ...(t.step === 'home' ? ['top-' + messArt(g), ...cast(g)] : []), 'bothsides', 'starmap', 'world-' + goal(t), 'kestrel-hull', 'kestrel-cutaway', ...faces])].filter((name): name is string => !!name)
+  return [...new Set([...(ringing(t) || t.step === 'home' && briefs[asked(t)] ? picturesOf(briefs[asked(t)]) : []), c.picture, c.gap.picture, c.hard?.picture, messArt(g), ...(t.step === 'home' ? ['top-' + messArt(g), ...cast(g), ...(t.watch ? posts(g).flatMap((p) => [p.figure, rooms.find(([id]) => id === p.room)![2]]) : [])] : []), 'bothsides', 'starmap', 'world-' + goal(t), 'kestrel-hull', 'kestrel-cutaway', ...faces])].filter((name): name is string => !!name)
 }
 export function aboard(g: Campaign, at: Place, { btn, art }: Tools) {
   const t = g.tale!

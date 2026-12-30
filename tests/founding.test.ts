@@ -134,7 +134,7 @@ test('first watch scales with difficulty and the rescue awards exactly one ninth
       settleFounding(g,index,true)
     }
     const order = foundingPage(g,String)
-    assert.match(order,/8 aboard/)
+    assert.equal(complementOf(g.tale!),8)
     assert.doesNotMatch(order,/Moth|who10|AX-4|who5|Ossa|Psalm/)
     const b = launch(g,7)!.battle!
     assert.ok(b.aim?.kind==='through')
@@ -144,7 +144,7 @@ test('first watch scales with difficulty and the rescue awards exactly one ninth
     b.aim.gone = distance
     assert.equal(verdict(b),'won')
     settleFounding(g,7,true,undefined,b)
-    assert.match(foundingPage(g,String),/9 aboard/)
+    assert.equal(complementOf(g.tale!),9)
     assert.ok(!launch(g,7))
     dockOrder(g,'call')
     assert.deepEqual(Object.keys(whereabouts(reload(g))).map(Number),[0,1,2,3,4,6,9,10])

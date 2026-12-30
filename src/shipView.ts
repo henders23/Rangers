@@ -1,4 +1,5 @@
 import type { Campaign } from './campaign.ts'
+import { mess } from './compartments.ts'
 import type { Part } from './home.ts'
 import { canvas, hardware, refitDrawing } from './refit.ts'
 
@@ -17,13 +18,19 @@ const leads: Record<Part, Spot[]> = {
   decks: [[500, 45], [735, 45], [735, 470]], guns: [[1010, 60], [1010, 300]], fuel: [[60, 430], [60, 800]],
   hull: [[1470, 680], [1470, 330]], shields: [[1100, 905], [820, 905], [820, 690]], power: [[760, 1062], [470, 1062], [470, 840]],
 }
-// The rooms that are in the drawing. The rest are on the list beside it.
-const doors: Record<number, Spot> = { 0: [735, 588], 8: [905, 402], 4: [1068, 690], 3: [1165, 560], 1: [520, 935] }
+// The rooms that are in the drawing, and the ones somebody works in. The rest are on the list beside it.
+const doors: Record<number, Spot> = { 0: [735, 588], 8: [905, 402], 4: [1068, 690], 3: [1165, 560], 1: [520, 935], 5: [600, 330] }
 const percent = ([x, y]: Spot) => `${((x / wide) * 100).toFixed(2)}% ${((y / high) * 100).toFixed(2)}%`
 
 export const doorways = (rooms: readonly (readonly [id: number, name: string, picture: string])[]) => rooms.filter(([id]) => doors[id]).map(([id, name]) => {
   const [left, top] = percent(doors[id]).split(' ')
-  return `<button type="button" class="door" data-act="t-room:${id}" style="left:${left};top:${top}">${name}</button>`
+  return `<button type="button" class="door" data-act="${id === mess ? 't-tab:crew' : 't-room:' + id}" style="left:${left};top:${top}">${name}</button>`
+}).join('')
+
+// Whoever works the ship, where they work. They're there whether her side's on or off.
+export const pins = (list: { room: number; name: string; place: string; face: string; wants: boolean; learns: boolean }[]) => list.map(({ room, name, place, face, wants, learns }) => {
+  const [left, top] = percent(doors[room]).split(' ')
+  return `<button type="button" class="door pin" data-act="t-room:${room}" style="left:${left};top:${top}" aria-label="${name}, ${place}${wants ? ', wants a word' : ''}${learns ? ', has a skill to pick' : ''}"><img src="${face}" alt=""><b>${name}</b><span>${place}</span>${wants ? '<u aria-hidden="true">…</u>' : ''}${learns ? '<i aria-hidden="true">+</i>' : ''}</button>`
 }).join('')
 
 // Kestrel 9 herself. With nothing picked out she's just the ship. Pick a part and her side comes off, and that part stays lit.
