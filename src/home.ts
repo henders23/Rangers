@@ -326,10 +326,11 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome) {
       return `<p><b>${who}.</b> ${vow ? `Once a fight: ${promises[vow].effect[0].toLowerCase() + plain(promises[vow].effect.slice(1))}` : 'Both get +10 aim within three tiles of each other.'}</p>` +
         (can.includes(other) ? press('pledge:' + other, on ? `Stop covering ${who}` : `Cover ${who}`, 'o-line') : '') + (vow ? press('sb:memory-' + i, 'What they promised', 'o-line') : '')
     }).join('')
-    return between(g, id).map((x) => `<p>${x}</p>`).join('') + (grudge(m, id) ? '<p class="o-warn">You broke your word. −5 aim within three tiles of you until one of you helps the other.</p>' : '') +
+    const story = between(g, id)
+    return story.map((x) => `<p>${x}</p>`).join('') + (grudge(m, id) ? '<p class="o-warn">You broke your word. −5 aim within three tiles of you until one of you helps the other.</p>' : '') +
       (saved && [saved.from, saved.to].includes(id) ? `<p>${profiles[saved.from].name} took a hit for ${profiles[saved.to].name}.</p>` : '') +
       (pairs ? pairs + (can.length ? `<p class="o-hint">Covering: within 2 tiles and in sight, ${nameOf(id)} spends 3 health to save them once. One order at a time.</p>` : '')
-        : '<p>Nobody yet. Two people start to trust each other when one heals the other on a mission. Then both get +10 aim within three tiles of each other.</p>')
+        : `<p>${story.length ? '' : 'Nobody yet. '}Two people start to trust each other when one heals the other on a mission. Then both get +10 aim within three tiles of each other.</p>`)
   }
 
   // The Captain sits down with somebody. The picture's them, and what's said runs along the bottom.
