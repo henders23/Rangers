@@ -120,11 +120,11 @@ export function trail(t: Tactical, tiles: number[], walker = -1) {
   if (at.length > 1) spots.push(at.at(-1)!)
   const along = [0]
   for (let i = 1; i < spots.length; i++) along.push(along[i - 1] + Math.hypot(spots[i].x - spots[i - 1].x, spots[i].z - spots[i - 1].z))
-  const length = along.at(-1)!, near = (s: Spot, d: { x: number; z: number }) => Math.hypot(s.x - d.x, s.z - d.z)
+  const length = along.at(-1)!, near = (s: { x: number; z: number }, d: { x: number; z: number }) => Math.hypot(s.x - d.x, s.z - d.z)
   return {
     spots, length,
-    // Off the deck altogether.
-    flying: (s: Spot) => jumps.some(([a, b]) => near(s, a) > 0.3 && near(s, b) > 0.3 && near(s, a) + near(s, b) < near(a, b) + 0.05),
+    // How far off the deck they've got, from not at all to well clear of it.
+    aloft: (s: { x: number; z: number }) => Math.max(0, ...jumps.map(([a, b]) => near(s, a) + near(s, b) < near(a, b) + 0.05 ? Math.min(1, near(s, a) / 0.8, near(s, b) / 0.8) : 0)),
     point(far: number) {
       const i = Math.min(spots.length - 1, Math.max(1, along.findIndex((d) => d >= far)))
       return far <= 0 ? spots[0] : far >= length ? spots.at(-1)! : mix(spots[i - 1], spots[i], (far - along[i - 1]) / (along[i] - along[i - 1] || 1))
@@ -201,6 +201,10 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
         stride = pace * line.length * now
         run = enter * exit
         crouch = stance(tiles[0]) * (1 - enter) + stance(tiles[n]) * (1 - exit)
+        // Nothing to run on out there.
+        const up = line.aloft({ x, z })
+        run *= 1 - up
+        crouch += (0.6 - crouch) * up
       }
     } else if (time <= walk.start) crouch = stance(tiles[0])
   }

@@ -3,10 +3,12 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fieldCells, fieldHeight, fieldWidth, fitField } from '../src/battlefield.ts'
 import { countries, countryOf, landmarks, lie, spot } from '../src/country.ts'
-import { dress, dressAround, styleOf } from '../src/deckSet.ts'
+import { dress, dressAround, standing, styleOf } from '../src/deckSet.ts'
 import { zones, dressing } from '../src/fieldScene.ts'
 import type { Dressing } from '../src/kit.ts'
-import { active } from '../src/tactics.ts'
+import { atWreck } from '../src/flagship.ts'
+import { active, spotted } from '../src/tactics.ts'
+
 import { decks, land, newTale, signOn } from '../src/tale.ts'
 
 const made = new Set([...readFileSync('scripts/assets/kit.py', 'utf8').matchAll(/(?:@piece|^piece)\('([a-z.]+)'/gm)].map((m) => m[1]))
@@ -33,11 +35,15 @@ test('every deck in the story is furnished from pieces that exist', () => {
     const every = rows.filter((r) => r.name.startsWith('floor.')), floors = every.filter((r) => Math.abs(r.x) < fieldWidth / 2 && Math.abs(r.z) < fieldHeight / 2)
     // Outdoors, a close-up carries the ground on past the edge. Nothing else does.
     assert.equal(every.length > floors.length, filming && f.site === 'outpost', id)
-    assert.equal(floors.length, fieldCells.length - f.steps.length - walls - f.gone.length, id + ' has a floor')
+    // One sheet does for most of the flagship.
+    const want = fieldCells.length - f.steps.length - walls - f.gone.length
+    if (atWreck(t)) assert.equal(standing(t).length + f.doors.filter((p) => t.walls.includes(p)).length, want, id + ' has a floor')
+    else assert.equal(floors.length, want, id + ' has a floor')
     assert.equal(rows.filter((r) => r.name === 'stairs').length, f.steps.length, id)
     assert.equal(rows.filter((r) => r.name.startsWith('door.')).length, f.doors.length, id)
-    // Everything you can hide behind is something you can see.
-    for (const p of t.cover) if (!t.walls.includes(p)) {
+    // Everything you can hide behind is something you can see, or it's in a room with its roof still on.
+    const roofed = (p: number) => atWreck(t) && !filming && !spotted(t, p)
+    for (const p of t.cover) if (!t.walls.includes(p) && !roofed(p)) {
       const x = p % fieldWidth - (fieldWidth - 1) / 2, z = Math.floor(p / fieldWidth) - (fieldHeight - 1) / 2
       assert.ok(rows.some((r) => r.name.startsWith('prop.') && r.x === x && r.z === z), `${id}: nothing at ${p}`)
     }

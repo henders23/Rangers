@@ -1,5 +1,6 @@
 import { atDock, outage } from './dockside.ts'
-import { awake, besideHer, inYard } from './hulk.ts'
+import { atWreck } from './flagship.ts'
+import { awake, besideHer, inYard, staged } from './hulk.ts'
 import { contact, footfall, reloadSound, muzzle, voiceId } from './deckAudio.ts'
 import { answerStory, storyFor, phase } from './crewStories.ts'
 import { jobAt as crewLocation } from './starmap.ts'
@@ -1661,6 +1662,7 @@ function placeYells(t: Tactical) {
 const vistas = {
   arrive: { seconds: 5.4, sounds: [] as [number, Parameters<typeof audio.play>[0], number, number][] },
   berth: { seconds: 5.6, sounds: [] as [number, Parameters<typeof audio.play>[0], number, number][] },
+  wreck: { seconds: 7, sounds: [[0.1, 'shield', 0.35, 0.4], [3.6, 'door', 0.6, 0.5]] as [number, Parameters<typeof audio.play>[0], number, number][] },
   leaving: { seconds: 6.4, sounds: [[0.05, 'door', 0.8, 0.4], [0.3, 'shield', 0.4, 0.4], [1.2, 'blast', 0.35, 0.4], [1.6, 'transit', 0.6, 0.6]] as [number, Parameters<typeof audio.play>[0], number, number][] },
   first: { seconds: 3.6, sounds: [[0.05, 'door', 0.8, 0.5], [0.5, 'repair', 0.5, 0.6], [1.4, 'door', 0.7, 0.7], [1.75, 'shield', 0.35, 0.5]] as [number, Parameters<typeof audio.play>[0], number, number][] },
   both: { seconds: 5.6, sounds: [[0.05, 'door', 0.8, 0.5], [0.4, 'repair', 0.5, 0.7], [1.5, 'shield', 0.5, 0.6], [2.8, 'blast', 0.35, 0.45], [3, 'transit', 0.55, 0.7]] as [number, Parameters<typeof audio.play>[0], number, number][] },
@@ -1671,7 +1673,7 @@ let vista: { t: Tactical; kind: keyof typeof vistas; elapsed: number; last: numb
 let toured: Tactical | undefined
 function startVista(t: Tactical, kind: keyof typeof vistas) {
   ui.innerHTML = `<div class="actionScreen vista" style="--swell:${swell().toFixed(3)}"><div class="actionTop">${btn('skip', 'Skip [Space] ' + icon(SkipForward), 'secondary')}</div></div>`
-  view.beginVista(t, kind !== 'arrive' && kind !== 'berth')
+  view.beginVista(t, !(['arrive', 'berth', 'wreck'] as string[]).includes(kind))
   vista = { t, kind, elapsed: 0, last: 0, asked: 0, heard: 0, ready: false, here: false }
 }
 function endVista() {
@@ -1689,7 +1691,7 @@ function playVista(now: number) {
   if (here && !v.here || ready && !v.ready) {
     v.here = here
     v.ready = true
-    view.beginVista(v.t, v.kind !== 'arrive' && v.kind !== 'berth')
+    view.beginVista(v.t, !(['arrive', 'berth', 'wreck'] as string[]).includes(v.kind))
   }
   ui.querySelector('.vista')?.classList.toggle('ready', ready)
   if (v.last && ready) v.elapsed += Math.max(0, Math.min(100, now - v.last)) / 1000
@@ -1899,7 +1901,7 @@ function renderTactics(t: Tactical) {
     lastDeck = t
     aimAt('')
     camera.field = t.field
-    camera.tall = besideHer(t) ? 3.6 * (fieldWidth > 20 ? 1.6 : 1) : 0
+    camera.tall = staged(t) ? 3.6 * (fieldWidth > 20 ? 1.6 : 1) : 0
     camera.home = t.field && wideDeck() ? facing(atDock(t) ? [t.objective] : living(t, false).map((u) => u.pos), t.field) : 0
     camera.reset()
     camera.gliding = false
@@ -2213,7 +2215,7 @@ function renderTactics(t: Tactical) {
           (opensFlank ? ' opportunity' : '') +
           (v === u ? ' chosen' : ''),
         aimMode ? !special : v?.yielded ? !canTake(t, v) : (v ? (v.hostile ? !shot : !v.ap) : !options.includes(p) && !runs.includes(p)),
-        [label, trick?.to === p && trick.text, v?.husk && 'Shatters · 3 to adjacent Husks, 1 to others · brace to block', burn?.hot.has(p) && 'Furnace · brace or leave by turn end', fall?.cells.includes(p) && 'Falls ' + (fall.now ? 'when the turn ends' : 'at the end of next round') + ' · −' + (v?.guard ? 0 : fall.damage) + ' HP and thrown clear', p === t.crane?.launch && 'Crane’s launch · If she gets here she’s gone', claim.has(p) && !!kit && (kit.kit === 'coat' ? 'Next to Crane’s coat' : 'Crane’s grenade') + ' · −' + (v?.guard ? Math.ceil(kit.damage / 2) : kit.damage) + ' HP at turn end', t.field?.gone.includes(p) && 'Open to space · No way across', v === spotter && !!v && 'Aiming the mortar', !!duo && v === duo.eye && 'Marking ' + duo.mark.name + ' · Pin it, kill it or get out of its sight', !!duo && v === duo.gun && 'Firing on the mark at turn end', !!duo && v === duo.mark && 'Marked · −' + duo.damage + ' HP at turn end', shelled.has(p) && 'Mortar · −' + (v?.guard ? Math.ceil(mortarPower(t) / 2) : mortarPower(t)) + ' HP when the turn ends', hazard && 'Live conduit · −' + shockDamage + ' HP at round end', stairs && 'Stairs',
+        [label, trick?.to === p && trick.text, v?.husk && 'Shatters · 3 to adjacent Husks, 1 to others · brace to block', burn?.hot.has(p) && 'Furnace · brace or leave by turn end', fall?.cells.includes(p) && 'Falls ' + (fall.now ? 'when the turn ends' : 'at the end of next round') + ' · −' + (v?.guard ? 0 : fall.damage) + ' HP and thrown clear', p === t.crane?.launch && 'Crane’s launch · If she gets here she’s gone', claim.has(p) && !!kit && (kit.kit === 'coat' ? 'Next to Crane’s coat' : 'Crane’s grenade') + ' · −' + (v?.guard ? Math.ceil(kit.damage / 2) : kit.damage) + ' HP at turn end', t.field?.gone.includes(p) && 'Open to space · ' + (!deckPlan(t)?.leap ? 'No way across' : adrift(t) ? 'Pick a square on the far side to jump it' : 'No way across until gravity goes'), v === spotter && !!v && 'Aiming the mortar', !!duo && v === duo.eye && 'Marking ' + duo.mark.name + ' · Pin it, kill it or get out of its sight', !!duo && v === duo.gun && 'Firing on the mark at turn end', !!duo && v === duo.mark && 'Marked · −' + duo.damage + ' HP at turn end', shelled.has(p) && 'Mortar · −' + (v?.guard ? Math.ceil(mortarPower(t) / 2) : mortarPower(t)) + ' HP when the turn ends', hazard && 'Live conduit · −' + shockDamage + ' HP at round end', stairs && 'Stairs',
           generator && 'Generator · Use Break cover to cut power', entry && 'Reinforcement entry'].filter(Boolean).join(' · '),
         camera.tileStyle(p, !!v),
       )
@@ -3586,7 +3588,7 @@ function frame(now: number) {
   hearAll()
   if (tactical && toured !== tactical && !film && !stage) {
     toured = tactical
-    if (besideHer(tactical) && tactical.round === 1 && !shown(tactical) && prefs.cinema && view.animated()) startVista(tactical, atDock(tactical) ? 'berth' : 'arrive')
+    if (staged(tactical) && tactical.round === 1 && !shown(tactical) && prefs.cinema && view.animated()) startVista(tactical, atDock(tactical) ? 'berth' : atWreck(tactical) ? 'wreck' : 'arrive')
   }
   if (vista) {
     if (vista.t === tactical) playVista(now)

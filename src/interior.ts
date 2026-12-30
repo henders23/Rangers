@@ -1,11 +1,12 @@
 import { atDock, outage } from './dockside.ts'
-import { besideHer, Hulk } from './hulk.ts'
+import { atWreck } from './flagship.ts'
+import { inYard, staged, Hulk } from './hulk.ts'
 import { countryOf } from './country.ts'
 import { deckPlan } from './operations.ts'
 import { ArcFX } from './arcFX.ts'
 import { BlastFX } from './blastFX.ts'
 import { ageSight, siteUniforms } from './deckLight.ts'
-import { dress, seamless, styleOf } from './deckSet.ts'
+import { dress, seamless, standing, styleOf } from './deckSet.ts'
 import { buildField, dressing, zones } from './fieldScene.ts'
 import { Dressing, kitReady, loadKit } from './kit.ts'
 import { Lampposts } from './lampposts.ts'
@@ -345,7 +346,7 @@ export class Interior {
   // The lights come up again from the beginning, for the camera.
   wake(t: Tactical, again: boolean) {
     const now = performance.now()
-    this.hulk.visible = besideHer(t)
+    this.hulk.visible = staged(t)
     this.hulk.set(t, this.units.light)
     this.hulk.tell(t, now)
     if (again) this.hulk.relight(now)
@@ -372,16 +373,16 @@ export class Interior {
     this.style = style
     this.built = performance.now()
     // The dock's got its own.
-    this.surround.visible = !!t.field && !atDock(t)
-    this.hulk.visible = besideHer(t)
+    this.surround.visible = !!t.field && !atDock(t) && !atWreck(t)
+    this.hulk.visible = staged(t)
     if (this.hulk.visible) {
       if (this.scene !== t) this.hulk.power(0, 0)
       this.hulk.set(t, light)
       this.hulk.tell(t, performance.now())
     }
     this.owner = aboard && style !== 'vanguard' ? style : undefined
-    if (t.field) this.surround.set(placeOf(t, style, aboard), countryOf(t), light, styleOf(t, dressing(t), this.owner))
-    this.sheet.set(!seamless(t) || !kitReady(light) ? undefined : atDock(t) ? 'deck' : 'dirt', atDock(t) ? 0x9a958c : 0xc79c70, light)
+    if (t.field && !atWreck(t)) this.surround.set(placeOf(t, style, aboard), countryOf(t), light, styleOf(t, dressing(t), this.owner))
+    this.sheet.set(!seamless(t) || !kitReady(light) ? undefined : inYard(t) ? 'dirt' : 'deck', inYard(t) ? 0xc79c70 : atWreck(t) ? 0x77736d : 0x9a958c, light, atWreck(t) ? standing(t) : undefined)
     this.lamps.set(t, light, this.hulk.solid)
     // The full finish is darker than the plain one, so they need a bit more to stand out of it.
     fill.value = light ? 0.34 : 0.56

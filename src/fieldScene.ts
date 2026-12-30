@@ -1,3 +1,4 @@
+import { atWreck } from './flagship.ts'
 import { countryOf, ferny, spot } from './country.ts'
 import { deckPlan } from './operations.ts'
 import { fieldCells, fieldHeight, fieldWidth, climbTurn, heightAt, type Battlefield } from './battlefield.ts'
@@ -458,7 +459,8 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
       for (const [up, wide, over] of [[0.93, 0.34, 0.12], [0.84, 0.7, 0.2], [0.75, 0.46, -0.13]]) add(b.root, 'block', x + over, high * up, z, wide, 0.022, 0.022, dark)
       add(b.root, 'light', x, high + 0.04, z, 0.08, 0.08, 0.08, 0xff4a3a)
     }
-    else {
+    // The flagship has a real outside to film.
+    else if (!atWreck(t)) {
       hall(b, lamp, light, site === 'wreck', kitted)
       if (!light) landmark(b, cells ? 'cells' : site, lamp)
     }
@@ -504,8 +506,9 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
       // Nothing there, and a long way down. If it was built like that the edge is finished; if it's just gone, it's torn plate.
       const built = field.shaft?.includes(p)
       base.position.y = 0
-      add(base, 'block', 0, -0.06, 0, 1, 0.02, 1, 0x03060c)
-      for (let j = 0; j < (built ? 1 : 4); j++)
+      // Somewhere with a proper hole in it doesn't need one painted on.
+      if (!atWreck(t)) add(base, 'block', 0, -0.06, 0, 1, 0.02, 1, 0x03060c)
+      if (!atWreck(t)) for (let j = 0; j < (built ? 1 : 4); j++)
         add(base, 'light', noise(p * 3 + j) * 0.8 - 0.4, -0.045, noise(p * 7 + j * 5) * 0.8 - 0.4, 0.022, 0.006, 0.022, 0xbfd4ff)
       for (const [x, z] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
         const col = p % fieldWidth + x, row = Math.floor(p / fieldWidth) + z

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { fieldWidth, heightAt } from '../src/battlefield.ts'
-import { sequence, trail } from '../src/playback.ts'
+import { trail } from '../src/playback.ts'
 import { act, canLeap, endTurn, living, moves, routeTo, updateSight } from '../src/tactics.ts'
 import { land, newTale, party } from '../src/tale.ts'
 
@@ -55,9 +55,8 @@ test('a jump is one long arc, clear of both edges', () => {
   const { t, u } = edge(), tiles = routeTo(t, u, at(12, 7))!, line = trail(t, tiles, 0)
   const top = Math.max(...line.spots.map((s) => s.y))
   assert.ok(top > 1.2)
-  assert.ok(line.spots.some((s) => line.flying(s)))
-  assert.ok(!line.flying(line.spots[0]) && !line.flying(line.spots.at(-1)!))
-  assert.ok(sequence([]).duration === 0)
+  assert.ok(line.spots.some((s) => line.aloft(s) === 1))
+  assert.ok(!line.aloft(line.spots[0]) && !line.aloft(line.spots.at(-1)!))
 })
 test('lifting the box wakes them, brings the rest and starts the girders going', () => {
   const t = wreck(), u = t.units[0]
