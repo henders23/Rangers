@@ -509,7 +509,7 @@ button.o-card > i {
   position: sticky;
   bottom: calc(var(--p) * 14);
   z-index: 2;
-  box-shadow: 0 calc(var(--p) * 10) 0 calc(var(--p) * 10) var(--bone);
+  box-shadow: 0 0 0 calc(var(--p) * 10) var(--bone), 0 calc(var(--p) * 12) 0 calc(var(--p) * 10) var(--bone);
 }
 .one .o-hint {
   font-size: calc(var(--p) * 16);
