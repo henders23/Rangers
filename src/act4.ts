@@ -3,6 +3,7 @@ import { inTheWalls, roll, turnedOff } from './hollis.ts'
 import type { Finale } from './finale.ts'
 import type { Beat, Line } from './pages.ts'
 import { profiles } from './roster.ts'
+import { isRecruit } from './recruits.ts'
 import type { Tale } from './tale.ts'
 import { assessor, caretaker, rusk, wray } from './act3.ts'
 
@@ -177,7 +178,12 @@ function thanks(f: Finale | undefined): Line[] {
 export const ending = (t: Pick<Tale, 'heart' | 'lost' | 'pods'> & Partial<Pick<Tale, 'watch'>>): Beat[] => {
   const witness = t.lost.includes(Moth) ? Sira : Moth
   const back = thanks(t.watch?.finale)
-  const gone = t.lost.map((i): Line => [Juno, profiles[i].name + '.'])
+  // The crew get a line each. Soldiers go three to a line, so a hard war doesn't take ten pages to read.
+  const hands = t.lost.filter(isRecruit)
+  const gone = [
+    ...t.lost.filter((i) => !isRecruit(i)).map((i): Line => [Juno, profiles[i].name + '.']),
+    ...Array.from({ length: Math.ceil(hands.length / 3) }, (_, n): Line => [Juno, hands.slice(n * 3, n * 3 + 3).map((i) => profiles[i].name + '.').join(' ')]),
+  ]
   return [
     { picture: 'secondsun', caption: ['The Harvester goes up like a second sun.', 'Every radio in the galaxy goes quiet.', 'Then, one at a time, people start to answer.'] },
     ...roll(t),
