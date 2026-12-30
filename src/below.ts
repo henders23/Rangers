@@ -6,6 +6,7 @@ import { lockers, waiting, type Line } from './mess.ts'
 import { profiles, recovery } from './roster.ts'
 import { boarders, company } from './tale.ts'
 import { isRecruit, recruit } from './recruits.ts'
+import { about } from './without.ts'
 
 // Everybody is in exactly one of these. Anything that says where somebody is should ask here.
 export type Room = 'mess' | 'bunks' | 'sickbay' | 'taken' | 'lent' | 'lost'
@@ -110,11 +111,13 @@ export function word(g: Campaign, id: number): Line[] {
   const missing = m && m.prisoner >= 0 && m.bonds.some((k) => k.split(':').map(Number).sort().join() === [id, m.prisoner].sort().join())
   if (isRecruit(id) && !missing) return [[id, recruit(id)!.says], [Brack, 'So you said.']]
   if (missing && id !== Mule) return [[id, profiles[m.prisoner].name + '’s cup is still out.'], [Brack, 'Leave it there.'], [id, 'Nobody was going to move it.']]
-  if (t.heard.includes('draughts.done') && t.mission % 2) {
+  if (t.heard.includes('draughts.done') && t.mission % 2 && !t.lost.includes(Hask) && !t.lost.includes(Teller)) {
     if (id === Hask) return [[Hask, 'I have taught the board to survive a direct hit.'], [Brack, 'And the pieces?'], [Hask, 'Two are missing. I suspect the medic.']]
     if (id === Teller) return [[Teller, 'Two of the pieces are in my pocket.'], [Brack, 'Why?'], [Teller, 'So there’s a reason to come and see me.']]
   }
-  return small[id]?.[t.mission % 2] ?? []
+  // Nobody jokes about somebody who's just died.
+  const chats = small[id] ?? [], fits = (chat?: Line[]) => chat && !chat.some(([, line]) => about(line, t.lost))
+  return [chats[t.mission % 2], chats[(t.mission + 1) % 2]].find(fits) ?? []
 }
 
 const keeps: Record<number, [string, string]> = {
