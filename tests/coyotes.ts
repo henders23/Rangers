@@ -11,6 +11,7 @@ import { chasing, kitThreat } from '../src/crane.ts'
 import { blockers, mark, wanted } from '../src/tasks.ts'
 import { canShore } from '../src/rupture.ts'
 import { fieldCells, fieldWidth, passable } from '../src/battlefield.ts'
+import { clerkCells, coming } from '../src/freight.ts'
 import { act, canSuppress, pairOrder, promiseOrders, active, adrift, canAid, helper, canOpen, canBreak, canTake, canSecure, canStrike, chance, covered, distance, doorClosed, endTurn, living, moves, result, spotted, type Tactical } from '../src/tactics.ts'
 
 export function dice(seed: number) {
@@ -19,7 +20,8 @@ export function dice(seed: number) {
 }
 // How far every tile is from a goal, for somebody who's prepared to open doors.
 export function walk(t: Tactical, goal: number) {
-  const far = new Map([[goal, 0]])
+  // A container's got two long sides, and either will do.
+  const far = new Map((clerkCells(t).includes(goal) ? clerkCells(t) : [goal]).map((p) => [p, 0]))
   for (const [p, d] of far)
     for (const q of [p - 1, p + 1, p - fieldWidth, p + fieldWidth])
       if (fieldCells.includes(q) && distance(p, q, t.field) === 1 && passable(t.field, p, q) && !far.has(q) &&
@@ -83,7 +85,7 @@ export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork 
         }
       }
       // Last thing before the ship fires: get behind something, unless it's worth being hit for.
-      const bad = (p: number) => (careful && raked(t, p) ? (u.hp <= 4 ? 40 : 4) : 0)
+      const bad = (p: number) => (careful && raked(t, p) ? (u.hp <= 4 ? 40 : 4) : 0) + (t.freight && coming(t).has(p) ? 12 : 0)
       if (careful && t.wagons && u.ap === 1 && !canSecure(t)) {
         const far = walk(t, t.objective), cost = (p: number) => (far.get(p) ?? 99) + bad(p)
         const best = moves(t, u).sort((a, b) => cost(a) - cost(b))[0]
@@ -93,6 +95,16 @@ export function sortie(t: Tactical, random: () => number, rounds = 40, teamwork 
         }
         if (canBrake(t) && t.recorder < 0 && t.units.some((x) => x !== u && !x.hostile && x.hp && x.pos === t.objective && inLee(t, x.pos))) {
           act(t, 'brake', 0, random)
+          continue
+        }
+      }
+      // Nor stand in front of a container.
+      const path = coming(t)
+      if (t.freight && u.ap === 1 && path.has(u.pos) && !canSecure(t)) {
+        const goal = taskWay(t), far = walk(t, goal)
+        const best = moves(t, u).filter((p) => !path.has(p)).sort((a, b) => (far.get(a) ?? 99) - (far.get(b) ?? 99))[0]
+        if (best !== undefined) {
+          act(t, 'move', best, random)
           continue
         }
       }

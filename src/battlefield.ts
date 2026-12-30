@@ -6,6 +6,7 @@ import { crack } from './rupture.ts'
 import { gather } from './berth.ts'
 import { stallholders } from './market.ts'
 import { couple } from './wagons.ts'
+import { boxCells, load } from './freight.ts'
 import { wire } from './lights.ts'
 import { summonLike, type Tactical } from './tactics.ts'
 
@@ -277,6 +278,12 @@ export function installField(t: Tactical, site: Site, breach = false) {
   if (plan?.rails) {
     t.wagons = couple(plan.rails, t.landSeed % 2 > 0)
     t.cover.push(...t.wagons.cells)
+  }
+  if (plan?.freight) {
+    t.freight = load(plan.freight)
+    // Too tall to see over and too heavy to break.
+    t.walls.push(...boxCells(t.freight))
+    t.cover.push(...boxCells(t.freight))
   }
   if (plan?.task) setTask(t, plan.task, map, fieldWidth)
   else if (t.objective >= 0) t.objective = map.indexOf('*')

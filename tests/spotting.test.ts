@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { fieldWidth } from '../src/battlefield.ts'
 import { land, newTale } from '../src/tale.ts'
 import { act, endTurn, furnace, living, updateSight, type Tactical } from '../src/tactics.ts'
 import { pairStopped, pairText, pairThreat, pairUp } from '../src/spotting.ts'
@@ -14,6 +15,7 @@ function range(mode: 'Story' | 'Captain' | 'Coyote' = 'Captain', id = 'tale-carr
   t.field!.steps = []
   t.field!.live = []
   t.field!.doors = []
+  t.freight = undefined
   t.objective = 191
   t.drift = false
   t.wave = 0
@@ -22,11 +24,11 @@ function range(mode: 'Story' | 'Captain' | 'Coyote' = 'Captain', id = 'tale-carr
   const eye = foes.find((u) => u.hp && u.role === 'Sentinel')!, gun = foes.find((u) => u.hp && u.role === 'Marksman')!
   for (const u of foes) if (u !== eye && u !== gun) u.hp = 0
   const [mark, friend, ...rest] = t.units.filter((u) => !u.hostile)
-  mark.pos = 5 * 16 + 4
-  friend.pos = 6 * 16 + 1
-  rest.forEach((u, i) => (u.pos = (8 + i) * 16))
-  eye.pos = 5 * 16 + 9
-  gun.pos = 3 * 16 + 10
+  mark.pos = 5 * fieldWidth + 4
+  friend.pos = 6 * fieldWidth + 1
+  rest.forEach((u, i) => (u.pos = (8 + i) * fieldWidth))
+  eye.pos = 5 * fieldWidth + 9
+  gun.pos = 3 * fieldWidth + 10
   // The gun and the eye do nothing else, so damage can only come from the mark.
   eye.speed = gun.speed = 0
   t.round = 2
@@ -64,8 +66,8 @@ test('pinning, killing or losing either one stops it, and it says which', () => 
     [/Gun pinned/, ({ gun }) => { gun.suppressed = true }],
     [/Spotter down/, ({ eye }) => { eye.hp = 0 }],
     [/Gun down/, ({ gun }) => { gun.hp = 0 }],
-    [/Spotter lost sight/, ({ t }) => { t.walls = [5 * 16 + 6] }],
-    [/Spotter lost sight/, ({ mark }) => { mark.pos = 11 * 16 }],
+    [/Spotter lost sight/, ({ t }) => { t.walls = [5 * fieldWidth + 6] }],
+    [/Spotter lost sight/, ({ mark }) => { mark.pos = 11 * fieldWidth }],
   ]
   for (const [why, how] of answers) {
     const r = range(), hp = r.mark.hp
@@ -84,7 +86,7 @@ test('the mark follows a Ranger who moves without getting out of sight', () => {
   const { t, mark } = range()
   mark.pos -= 1
   assert.equal(pairStopped(t), undefined)
-  assert.match(pairStopped(t, 11 * 16)!, /lost sight/, 'and you can ask about a tile first')
+  assert.match(pairStopped(t, 11 * fieldWidth)!, /lost sight/, 'and you can ask about a tile first')
 })
 
 test('nothing the squad can’t see ever marks or fires, and it takes a turn off between', () => {

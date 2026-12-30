@@ -7,7 +7,7 @@ import { noise } from './particles.ts'
 // One floor for the whole place: under the fight and out past the edge of it, so nobody can see where the
 // rules stop. A small sheet that repeats, one drawn for this place only, and another for where it's wet.
 export type Ground = 'dirt' | 'deck'
-const across = 16, margin = 18, fine = 32
+const across = 16, margin = 18, fine = 32, far = 190
 
 // Smooth noise that joins up with itself.
 function field(size: number, cells: number, seed: number) {
@@ -237,14 +237,14 @@ export class GroundSheet extends T.Group {
   private shape = ''
   private sheet?: T.Mesh
   private used: { dispose(): void }[] = []
-  // With holes in it, `tiles` says where there's anything left to stand on: across, up and along.
-  set(kind: Ground | undefined, colour: number, light: boolean, tiles?: [number, number, number][]) {
+  // With holes in it, `tiles` says where there's anything left to stand on: across, up and along. `edge` is where the floor stops, going east.
+  set(kind: Ground | undefined, colour: number, light: boolean, tiles?: [number, number, number][], edge = far / 2) {
     this.visible = !!kind
     const key = [kind, light, fieldWidth, fieldHeight].join()
     if (!kind || typeof document === 'undefined') return
-    const shape = tiles?.join(';') ?? ''
+    const shape = tiles?.join(';') ?? String(edge)
     if (key === this.key) {
-      if (shape !== this.shape) this.cut(tiles)
+      if (shape !== this.shape) this.cut(tiles, edge)
       this.shape = shape
       return
     }
@@ -281,11 +281,11 @@ normal=normalize(mix(normal,still,wet));`)
     this.sheet.position.y = -0.025
     this.sheet.receiveShadow = true
     this.used = [map, drawn, puddles, mat, ...(bumps ? [bumps] : [])]
-    this.cut(tiles)
+    this.cut(tiles, edge)
     this.add(this.sheet)
   }
-  private cut(tiles?: [number, number, number][]) {
-    const far = 190, g = tiles ? mergeGeometries(tiles.map(([x, y, z]) => new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(x, y, z)))! : new T.PlaneGeometry(far, far, 1, 1).rotateX(-Math.PI / 2)
+  private cut(tiles: [number, number, number][] | undefined, edge: number) {
+    const wide = far / 2 + edge, g = tiles ? mergeGeometries(tiles.map(([x, y, z]) => new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(x, y, z)))! : new T.PlaneGeometry(wide, far, 1, 1).rotateX(-Math.PI / 2).translate(edge - wide / 2, 0, 0)
     const uv = g.attributes.uv, at = g.attributes.position
     for (let i = 0; i < at.count; i++) uv.setXY(i, at.getX(i) / across, -at.getZ(i) / across)
     this.sheet!.geometry.dispose()

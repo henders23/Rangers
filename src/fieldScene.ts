@@ -1,5 +1,6 @@
 import { atWreck } from './flagship.ts'
-import { atMarket } from './halfway.ts'
+import { ownSet } from './halfway.ts'
+import { ahead, contained } from './freight.ts'
 import { countryOf, ferny, spot } from './country.ts'
 import { deckPlan } from './operations.ts'
 import { fieldCells, fieldHeight, fieldWidth, climbTurn, heightAt, type Battlefield } from './battlefield.ts'
@@ -450,6 +451,8 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
   const people = new Map(crowds(t).map((g) => [g.pos, g])), shoppers = new Map(t.market?.groups.filter((g) => g.state !== 'away').map((g) => [g.pos, g])), trail = new Set(crowds(t).flatMap((g) => nextStep(t, g))), store = t.crossing?.groups.some((g) => g.state === 'hiding') ? t.crossing.door : -1
   const ice = new Set(filming ? [] : rolling(t)), soon = new Set(filming ? [] : nextStop(t)), rails = new Set(t.wagons?.track)
   const black = t.lights?.dark, flicker = new Set(nextOut(t)?.cells), fuse = fuseBox(t)
+  // They're drawn with the hold.
+  const boxes = contained(t)
   b.reset()
   const add = b.add.bind(b)
   // On a planet the squad stands on the planet: one stretch of ground, no plates.
@@ -477,7 +480,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
       add(b.root, 'light', x, high + 0.04, z, 0.08, 0.08, 0.08, 0xff4a3a)
     }
     // The flagship has a real outside to film.
-    else if (!atWreck(t) && !atMarket(t)) {
+    else if (!ownSet(t)) {
       hall(b, lamp, light, site === 'wreck', kitted)
       if (!light) landmark(b, cells ? 'cells' : site, lamp)
     }
@@ -611,6 +614,7 @@ export function buildField(b: Parts, t: Tactical, light: boolean, filming = fals
       add(base, 'hoop', 0, 0.024, 0, 0.84, 1, 0.84, 0xff3554)
       add(base, 'pool', 0, 0.026, 0, 1.63, 1, 1.63, 0xdd1942)
     }
+    if (boxes.has(p)) continue
     if (kitted && (field.doors.includes(p) || t.walls.includes(p) || t.cover.includes(p))) continue
     if (field.doors.includes(p)) {
       // Rotate shutters to follow the wall they interrupt.
@@ -858,6 +862,11 @@ export function zones(t: Tactical): Zone[] {
   if (t.wagons) {
     const open = [...t.wagons.open].filter((p) => !t.cover.includes(p))
     list.push({ cells: new Set(open.filter((p) => raked(t, p))), color: 0xff4a2a, kind: 'swept' }, { cells: new Set(open.filter((p) => !raked(t, p))), color: 0xc8f0ff, kind: 'shelter' })
+  }
+  // Everywhere a container's about to go, and round where it'll have stopped.
+  if (t.freight) {
+    const { next, path } = ahead(t.freight), now = contained(t)
+    list.push({ cells: path, color: 0xff4a2a, kind: 'swept' }, { cells: new Set([...next].filter((p) => !now.has(p))), color: 0xffc860, kind: 'shelter' })
   }
   list.push({ cells: new Set([u.pos]), color: 0xffa63a, kind: 'spot' })
   if (near.size) list.unshift({ cells: new Set([...near, u.pos]), color: 0x4fd0ff, kind: 'area' })

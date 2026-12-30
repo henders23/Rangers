@@ -1,6 +1,7 @@
 import { atDock, outage } from './dockside.ts'
 import { atWreck } from './flagship.ts'
 import { atMarket, ownSet } from './halfway.ts'
+import { atHold, sill } from './hold.ts'
 import { inYard, staged, Hulk } from './hulk.ts'
 import { countryOf } from './country.ts'
 import { deckPlan } from './operations.ts'
@@ -328,7 +329,7 @@ export class Interior {
     this.lamps.set(t, light, this.hulk.solid)
     // A pole's no use in front of somebody's face, or in front of a ship that's leaving.
     if (sightlines || outage(t)) this.lamps.visible = false
-    this.hulk.duck()
+    this.hulk.duck(undefined, sightlines)
     this.shots.visible = false
     this.surround.visible = false
     fill.value = 0.1
@@ -383,7 +384,7 @@ export class Interior {
     }
     this.owner = aboard && style !== 'vanguard' ? style : undefined
     if (t.field && !atWreck(t)) this.surround.set(placeOf(t, style, aboard), countryOf(t), light, styleOf(t, dressing(t), this.owner))
-    this.sheet.set(!seamless(t) || !kitReady(light) ? undefined : inYard(t) ? 'dirt' : 'deck', inYard(t) ? 0xc79c70 : atWreck(t) ? 0x77736d : atMarket(t) ? 0x9c8f84 : 0x9a958c, light, atWreck(t) ? standing(t) : undefined)
+    this.sheet.set(!seamless(t) || !kitReady(light) ? undefined : inYard(t) ? 'dirt' : 'deck', inYard(t) ? 0xc79c70 : atWreck(t) ? 0x77736d : atMarket(t) ? 0x9c8f84 : atHold(t) ? 0x858a86 : 0x9a958c, light, atWreck(t) ? standing(t) : undefined, atHold(t) ? sill() : undefined)
     this.lamps.set(t, light, this.hulk.solid)
     // The full finish is darker than the plain one, so they need a bit more to stand out of it.
     fill.value = light ? 0.34 : 0.56

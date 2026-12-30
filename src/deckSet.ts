@@ -4,7 +4,9 @@ import { bakeGlow, setSight, siteUniforms, type Lamp } from './deckLight.ts'
 import { lampColor, type Dressing } from './kit.ts'
 import { atDock, outage } from './dockside.ts'
 import { atWreck } from './flagship.ts'
+import { contained } from './freight.ts'
 import { atMarket, isStall, ownSet } from './halfway.ts'
+import { atHold } from './hold.ts'
 import { awake, inYard, relays } from './hulk.ts'
 import { fuseBox, nextOut } from './lights.ts'
 import { lampColour, lampSpots } from './lampposts.ts'
@@ -90,6 +92,7 @@ const fitted: Partial<Record<StoryPlan, Partial<Style>>> = {
   loader: { floor: 0x868078, wall: 0xa88c4a, trim: 0x44545e, lamp: 0xffd05a, tiles: ['floor.long', 'floor.tread'], caps: ['cap.band', 'cap.duct'], props: ['prop.crate', 'prop.crate', 'prop.stack', 'prop.cart'] },
   seal: { floor: 0x6e7484, wall: 0x7c7698, trim: 0x8c5a34, lamp: 0x9a9cff, walls: ['wall.vent', 'wall.panel', 'wall.sheet', 'wall.lamp'], caps: ['cap.plain', 'cap.grate'], props: ['prop.stack', 'prop.plinth', 'prop.scrap', 'prop.bedding'] },
   prow: { floor: 0x7e7a78, wall: 0x9c5444, trim: 0x54606a, lamp: 0xff8c50, caps: ['cap.pipes', 'cap.grate'], props: ['prop.engine', 'prop.crate', 'prop.scrap', 'prop.barrier'] },
+  carrier: { floor: 0x868a86, wall: 0x6f8078, trim: 0xc08a34, lamp: 0xffc27a, tiles: ['floor.quad'], walls: ['wall.locker', 'wall.panel', 'wall.lamp', 'wall.vent'], caps: ['cap.band', 'cap.plain'], props: ['prop.crate', 'prop.stack', 'prop.crate', 'prop.cart', 'prop.barrier', 'prop.drums'] },
   // Nobody human laid these floors.
   heart: { floor: 0x544c68, wall: 0x5c5078, trim: 0x6a3a8c, lamp: 0xc05cff, tiles: ['floor.scale'], odd: ['floor.scale', 'floor.cable'], walls: ['wall.ribs'], caps: ['cap.flesh'], props: ['prop.voice', 'prop.crystal', 'prop.voice', 'prop.scrap', 'prop.crystal'] },
   stand: { floor: 0x4c4456, wall: 0x6c4a68, trim: 0x8c3048, lamp: 0xff4c74, tiles: ['floor.scale'], odd: ['floor.scale'], walls: ['wall.ribs'], caps: ['cap.flesh'], props: ['prop.voice', 'prop.crystal', 'prop.voice'] },
@@ -135,7 +138,10 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
   const style = styleOf(t, look, owner)
   const black = t.lights?.dark, flicker = new Set(nextOut(t)?.cells)
   const ice = t.wagons ? rolling(t) : [], rails = new Set(t.wagons?.track), fuse = fuseBox(t)
-  const wall = new Set(t.walls), door = new Set(field.doors), cover = new Set(t.cover), gone = new Set(field.gone)
+  // The containers move, so they're not part of it (src/hold.ts).
+  const boxes = contained(t), fixed = (cells: number[]) => (boxes.size ? cells.filter((p) => !boxes.has(p)) : cells)
+  const walls = fixed(t.walls), covers = fixed(t.cover), spots = fixed(t.task?.spots ?? []), aim = boxes.has(t.objective) ? -1 : t.objective
+  const wall = new Set(walls), door = new Set(field.doors), cover = new Set(covers), gone = new Set(field.gone)
   siteUniforms.siteOn.value = 1
   siteUniforms.siteWild.value = outside ? 1 : 0
   siteUniforms.siteDusk.value = outside && land.low ? 1 : 0
@@ -145,7 +151,7 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
   // A wall's as well known as the floor in front of it.
   setSight((p) => {
     const lit = black?.has(p) ? 0.3 : flicker.has(p) ? 0.72 : 1
-    return filming ? 1 : spotted(t, p) ? lit : atMarket(t) ? 0.34 : 0
+    return filming ? 1 : spotted(t, p) ? lit : atMarket(t) || atHold(t) ? 0.34 : 0
   }, (p) => heightAt(field, p), atOnce || filming)
   // One floor to a room, and something different underfoot every so often.
   const room = rooms(wall, door)
@@ -158,7 +164,7 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
     const wanted = new Set([t.objective, t.recorder, t.exit, ...(inYard(t) ? relays(t) : [])])
     for (const cells of inside.values()) if (cells.length > 3 && !cells.some((p) => spotted(t, p) || wanted.has(p) || !atWreck(t) && heightAt(field, p))) for (const p of cells) if (!door.has(p)) lids.add(p)
   }
-  const key = [[...lids].join('.'), fieldWidth, fieldHeight, field.site, look, owner, t.terrain, t.raid, t.plan, filming, light, t.walls, t.cover, field.gone, field.broken, field.live, field.doors, field.tanks, field.generator, ice, t.objective, inYard(t) && awake(t), outage(t), t.task?.spots.join(), t.exit, fuse, t.carrier, [...(sightlines ?? [])]].join('|')
+  const key = [[...lids].join('.'), fieldWidth, fieldHeight, field.site, look, owner, t.terrain, t.raid, t.plan, filming, light, walls, covers, field.gone, field.broken, field.live, field.doors, field.tanks, field.generator, ice, aim, inYard(t) && awake(t), outage(t), spots.join(), t.exit, fuse, t.carrier, [...(sightlines ?? [])]].join('|')
   if (!set.begin(key, light)) return style
   const lamps: Lamp[] = []
   const shine = (p: number, color: number, power: number, reach?: number, dx = 0, dz = 0) => lamps.push({ x: tileX(p, field) + dx, z: tileZ(p, field) + dz, color, power, reach })
@@ -217,7 +223,7 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
     }
     if (lids.has(p)) {
       const vent = noise(p * 23 + 1)
-      set.put(vent > 0.9 ? 'floor.hatch' : vent > 0.76 ? 'floor.vent' : atWreck(t) || atMarket(t) ? 'floor.quad' : 'floor.tread', x, y + eaves - 0.05, z, quarter, scaled(style.wall, 0.8 + 0.2 * n), style.trim)
+      set.put(vent > 0.9 ? 'floor.hatch' : vent > 0.76 ? 'floor.vent' : atWreck(t) || atMarket(t) || atHold(t) ? 'floor.quad' : 'floor.tread', x, y + eaves - 0.05, z, quarter, scaled(style.wall, 0.8 + 0.2 * n), style.trim)
       if (vent < 0.09) set.put('prop.valve', x, y + eaves - 0.05, z, quarter, style.wall, style.trim, { w: 0.7, h: 0.6, d: 0.7 })
       continue
     }
@@ -227,7 +233,7 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
     } else if (outside) set.put('floor.earth', x, y, z, quarter, blendRock(land.ground, n), land.rock)
     else {
       const kind = pick(style.tiles, noise((room.get(p) ?? 0) * 13 + 2)), odd = noise(p * 11 + 5) > 0.9 && !door.has(p)
-      const name = door.has(p) ? atMarket(t) ? 'floor.quad' : 'floor.tread' : odd ? pick(style.odd, noise(p * 5 + 9)) : kind
+      const name = door.has(p) ? atMarket(t) || atHold(t) ? 'floor.quad' : 'floor.tread' : odd ? pick(style.odd, noise(p * 5 + 9)) : kind
       const lines = name === 'floor.long' || name === 'floor.plank' || name === 'floor.cable'
       const shade = 0.9 + 0.16 * noise(p * 17 + 4)
       set.put(name, x, y, z, lines ? 0 : quarter, scaled(style.floor, shade), style.trim)
@@ -279,7 +285,7 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
     else if (outside && !light && noise(p * 13 + 1) > (ferns ? 0.5 : 0.8) && p !== t.objective && p !== t.exit)
       set.put(ferns ? 'prop.fern' : 'prop.rock', x + 0.3 * (noise(p) - 0.5), y, z + 0.34, n * 6, land.rock, land.rock, ferns ? { w: 0.6, h: 0.55, d: 0.6 } : { w: 0.22, h: 0.13, d: 0.2 })
     if (field.live.includes(p)) shine(p, 0xff6a1a, 1.6, 2.4)
-    if (p === t.objective || t.task?.spots.includes(p)) {
+    if (p === aim || spots.includes(p)) {
       shine(p, 0xffb63a, 1.5, 3)
       if (t.task?.kind === 'smash') {
         // Already there, as cover.
