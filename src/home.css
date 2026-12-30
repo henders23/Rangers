@@ -1486,3 +1486,67 @@ button.o-card > i {
 .one .r-who:disabled {
   cursor: default;
 }
+
+/* Somebody who isn't coming back: their photo, what was in their locker, and what the Captain says. */
+.farewell .o-shade {
+  background: linear-gradient(90deg, #0d0d12d9, #0d0d12b0 60%, transparent), linear-gradient(0deg, #0d0d12 4%, transparent 48%);
+}
+.farewell .o-words {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: 1fr auto auto 1fr;
+  align-content: center;
+  column-gap: calc(var(--p) * 74);
+  row-gap: calc(var(--p) * 10);
+}
+.farewell .o-words h1 {
+  grid-area: 2 / 2;
+}
+.farewell .o-words p {
+  grid-area: 3 / 2;
+}
+.o-photo {
+  position: relative;
+  grid-area: 1 / 1 / -1 / 1;
+  align-self: center;
+  width: calc(var(--p) * 300);
+  margin: calc(var(--p) * 14);
+  padding: calc(var(--p) * 13) calc(var(--p) * 13) calc(var(--p) * 44);
+  background: #d9d0b8;
+  box-shadow: 0 calc(var(--p) * 6) calc(var(--p) * 18) #000c;
+  transform: rotate(-3deg);
+}
+.o-photo > img:first-child {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  object-position: 50% 10%;
+}
+.o-photo > img + img {
+  position: absolute;
+  right: calc(var(--p) * -46);
+  bottom: calc(var(--p) * -8);
+  width: calc(var(--p) * 104);
+  border: var(--edge);
+  transform: rotate(8deg);
+}
+.farewell .o-answer {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.one.farewell .o-answer .o-do {
+  width: 100%;
+  padding: calc(var(--p) * 16) calc(var(--p) * 18);
+  border: var(--edge);
+  border-radius: calc(var(--p) * 24);
+  background: #fbf7ea;
+  color: var(--ink);
+  font: italic 700 calc(var(--p) * 20) / 1.3 var(--hand);
+  text-align: center;
+  text-wrap: balance;
+}
+.one.farewell .o-answer .o-do:is(:hover, :focus-visible) {
+  background: var(--yellow);
+}

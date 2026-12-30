@@ -114,7 +114,7 @@ import './hiring.css'
 import { without } from './without.ts'
 import { aidable, aidFor, isDown, left as turnsLeft, wounded } from './bleeding.ts'
 import { hire } from './hiring.ts'
-import { callThem } from './recruits.ts'
+import { callThem, isRecruit } from './recruits.ts'
 import {
   createElement,
   Orbit,
@@ -214,6 +214,7 @@ import { isAboard, leaving, opened, start as ashore, type Part, type Place, type
 import { findShip, flying, helm } from './helm.ts'
 import { gauge, missionAt, worlds } from './starmap.ts'
 import { arriveNow, carryOn, depart, fitPart, goal, isHere, jobPlace, mend, pay, putIn, refuel, reported, slip, stayPut, tow, wear, workAt, type Flight } from './voyage.ts'
+import { farewellPage, layToRest, mourned } from './farewell.ts'
 import { stops, strike } from './stops.ts'
 import { briefs, ringing, takeCall } from './briefs.ts'
 import { flyOnChart } from './localFlight.ts'
@@ -407,6 +408,11 @@ function orderAboard(id: string) {
   }
   if (cmd === 't-box' && arg === 'stayed' && t.mission === 2) {
     screen = 'rescue'
+    render()
+    return true
+  }
+  if (cmd === 't-rest') {
+    if (layToRest(g, i)) save()
     render()
     return true
   }
@@ -1071,6 +1077,8 @@ function tune(): audio.Track | '' {
   if (!tactical && !battle && !comic && place.muster) return 'reckoning'
   if (tactical) return 'squad'
   if (battle) return 'ship'
+  // Nobody wants a tune just then.
+  if (g.tale && mourned(g.tale) !== undefined) return ''
   return g.tale ? mood(g.tale) : 'bridge'
 }
 // Meeting Hollis, what comes of her call, and the first night after it. True if one of them's playing.
@@ -1172,6 +1180,15 @@ function redraw() {
       return
     }
     screen = ''
+    // Whoever didn't come home comes before anything else that's waiting.
+    const late = mourned(g.tale)
+    if (late !== undefined && !place.flight) {
+      view.bridge()
+      ui.innerHTML = farewellPage(g, late, art) + (panel ? `<div class="scrim over"><section class="panel">${modal()}</section></div>` : '')
+      if (lastLeaf !== 'rest' + late) ui.querySelector('.aboard')?.classList.add('turned')
+      lastLeaf = 'rest' + late
+      return
+    }
     if (!panel && hollisDue()) return
     // A comic that's due plays before the page it opens.
     const due = !panel && !g.tale.report && !ringing(g.tale) && unread(g.tale)
@@ -3984,9 +4001,12 @@ if (trial in early) {
     }
   }
   // &lost=1,3 has buried whoever's on the list.
-  for (const id of (wanted.get('lost') ?? '').split(',').filter(Boolean).map(Number)) if (boarders(g.tale!).includes(id) && id) {
+  for (const id of (wanted.get('lost') ?? '').split(',').filter(Boolean).map(Number)) {
+    if (isRecruit(id) && profiles[id] && !g.tale!.hands?.includes(id)) g.tale!.hands = [...(g.tale!.hands ?? []), id]
+    if (!id || !boarders(g.tale!).includes(id)) continue
     g.tale!.lost.push(id)
-    Object.assign(g.roster.members[id], { hired: false })
+    g.tale!.fallen = { ...g.tale!.fallen, [id]: { day: g.day - 1, job: acts[at].second } }
+    Object.assign(g.roster.members[id], { hired: false, returns: g.day + 1 })
   }
   if (g.tale!.lost.length) {
     const here = boarders(g.tale!), team = [...new Set([...g.roster.slots, g.tale!.fourth, ...here])].filter((i) => here.includes(i))
