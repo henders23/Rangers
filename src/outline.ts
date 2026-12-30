@@ -69,6 +69,8 @@ export function dangers(t: Tactical): string[] {
     t.freight ? 'The containers slide along when you end your turn. They hide you, until they don’t.' : '',
     t.task?.clock ? 'The first bolt wakes everybody up. They’ll come from three sides.' : '',
     t.lights ? 'Take the tape and the lights go, one stretch at a time. There’s a fuse box.' : '',
+    t.air ? 'There’s no air in the market, so nobody hears a shot. Open the door and the rest of it goes, a stretch at a time.' : '',
+    t.air ? 'Six people with no suits. Out in the open they only walk beside you.' : '',
     t.crossing && !t.task ? 'Twelve people want to be on the ship when it goes.' : '',
     t.field?.live.length ? 'The floor’s live. Break the generator and it’s only floor.' : '',
     t.side ? callFor(t.side.id).name + '. You’ve got until round ' + t.side.by + '.' : '',

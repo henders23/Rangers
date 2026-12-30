@@ -20,6 +20,8 @@ import { noise } from './particles.ts'
 import { tileX, tileZ } from './playback.ts'
 import { distance, living, spotted, type Tactical } from './tactics.ts'
 import { rolling } from './wagons.ts'
+import { airless, atAsh, nextGone } from './air.ts'
+import { isBurnt } from './ruin.ts'
 import { atHeart, shutCells } from './silence.ts'
 import { inGlass } from './harvester.ts'
 import { atMoon } from './moon.ts'
@@ -152,7 +154,7 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
   const style = styleOf(t, look, owner)
   // The rocks in the kit are brown, and there's nothing brown up there.
   const grit = atMoon(t) ? 0x8a9cc8 : land.rock
-  const black = t.lights?.dark, flicker = new Set(nextOut(t)?.cells)
+  const black = t.lights?.dark, flicker = new Set(nextOut(t)?.cells ?? nextGone(t)?.cells)
   const fuse = fuseBox(t), post = atRidge(t) || atMoon(t)
   // The containers and the trains move, so they're not part of it (src/hold.ts, src/moon.ts).
   const boxes = t.wagons ? new Set(rolling(t)) : t.doorways ? shutCells(t) : contained(t), fixed = (cells: number[]) => (boxes.size ? cells.filter((p) => !boxes.has(p)) : cells)
@@ -168,23 +170,27 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
   setSight((p) => {
     // Where it's gone dark there's only what somebody's torch is on.
     const lit = black?.has(p) ? (atRidge(t) ? torchlit(t, p) : 0.3) : flicker.has(p) ? 0.72 : 1
-    return filming ? 1 : spotted(t, p) ? lit : atMarket(t) || atHold(t) || atProw(t) || atSlip(t) ? 0.34 : atCity(t) || atHall(t) ? 0.5 : atMoon(t) ? 0.62 : atHeart(t) ? 0.45 : atRidge(t) ? 0.2 : 0
+    return filming ? 1 : spotted(t, p) ? lit : atMarket(t) || atHold(t) || atProw(t) || atSlip(t) ? 0.34 : atAsh(t) ? 0.42 : atCity(t) || atHall(t) ? 0.5 : atMoon(t) ? 0.62 : atHeart(t) ? 0.45 : atRidge(t) ? 0.2 : 0
   }, (p) => heightAt(field, p), atOnce || filming)
   // One floor to a room, and something different underfoot every so often.
   const room = rooms(wall, door)
   // Anywhere with one floor right through it only needs pieces for indoors.
-  const open = seamless(t) ? biggest(room) : undefined, main = open, bare = (p: number) => open !== undefined && room.get(p) === open && !door.has(p) && (holed(t) || heightAt(field, p) === 0)
+  const open = seamless(t) ? biggest(room) : undefined, main = open, bare = (p: number) => open !== undefined && (room.get(p) === open || atAsh(t)) && !door.has(p) && (holed(t) || heightAt(field, p) === 0)
   // A room nobody can see into still has its roof on.
   const inside = new Map<number, number[]>(), lids = new Set<number>()
-  if (main !== undefined && !filming) {
+  if (main !== undefined && !filming && !atAsh(t)) {
     for (const [p, r] of room) if (r !== main) inside.set(r, [...(inside.get(r) ?? []), p])
     const wanted = new Set([t.objective, t.recorder, t.exit, ...(inYard(t) ? relays(t) : [])])
     for (const cells of inside.values()) if (cells.length > 3 && !cells.some((p) => spotted(t, p) || wanted.has(p) || !holed(t) && heightAt(field, p))) for (const p of cells) if (!door.has(p)) lids.add(p)
   }
-  const key = [[...lids].join('.'), fieldWidth, fieldHeight, field.site, look, owner, t.terrain, t.raid, t.plan, filming, light, walls, covers, field.gone, field.broken, field.live, field.doors, field.tanks, field.generator, aim, inYard(t) && awake(t), outage(t), spots.join(), t.exit, fuse, atRidge(t) && [t.lights?.out, t.lights?.state], t.carrier, [...(sightlines ?? [])]].join('|')
+  const key = [[...lids].join('.'), fieldWidth, fieldHeight, field.site, look, owner, t.terrain, t.raid, t.plan, filming, light, walls, covers, field.gone, field.broken, field.live, field.doors, field.tanks, field.generator, aim, inYard(t) && awake(t), outage(t), spots.join(), t.air?.out, t.exit, fuse, atRidge(t) && [t.lights?.out, t.lights?.state], t.carrier, [...(sightlines ?? [])]].join('|')
   if (!set.begin(key, light)) return style
   const lamps: Lamp[] = []
-  const shine = (p: number, color: number, power: number, reach?: number, dx = 0, dz = 0) => lamps.push({ x: tileX(p, field) + dx, z: tileZ(p, field) + dz, color, power, reach })
+  // Out in the open there's only starlight, and whatever's still smouldering.
+  const shine = (p: number, color: number, power: number, reach?: number, dx = 0, dz = 0) => {
+    const out = color === style.lamp && airless(t, p + Math.sign(dx) + Math.sign(dz) * fieldWidth)
+    lamps.push({ x: tileX(p, field) + dx, z: tileZ(p, field) + dz, color: out ? 0x7a9ad8 : color, power: out ? power * 0.4 : power, reach })
+  }
   // Lamps and screens go when whatever's next to them does.
   const wrecked = new Set(field.broken.flatMap((b) => [-1, 0, 1].flatMap((dz) => [-1, 0, 1].map((dx) => b + dz * fieldWidth + dx))))
   for (const p of fieldCells) {
@@ -253,7 +259,7 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
     } else if (outside && !(post && !y)) set.put('floor.earth', x, y, z, quarter, blendRock(land.ground, n), land.rock)
     else {
       const kind = pick(style.tiles, noise((room.get(p) ?? 0) * 13 + 2)), odd = noise(p * 11 + 5) > 0.9 && !door.has(p)
-      const name = door.has(p) ? atMarket(t) || atHold(t) || atProw(t) ? 'floor.quad' : 'floor.tread' : odd ? pick(style.odd, noise(p * 5 + 9)) : kind
+      const name = door.has(p) ? atMarket(t) || atHold(t) || atProw(t) || atAsh(t) ? 'floor.quad' : 'floor.tread' : odd ? pick(style.odd, noise(p * 5 + 9)) : kind
       const lines = name === 'floor.long' || name === 'floor.plank' || name === 'floor.cable'
       const shade = 0.9 + 0.16 * noise(p * 17 + 4)
       set.put(name, x, y, z, lines ? 0 : quarter, scaled(style.floor, shade), style.trim)
@@ -277,6 +283,8 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
       if (t.calls.some((c) => c.at === p && !c.done)) shine(p, 0xb060ff, filming ? 0.9 : 1.4, 3.4)
     } else if (inGlass(t, p)) {
       if (noise(p * 9) > 0.66) shine(p, style.lamp, filming ? 0.5 : 0.8, 2.6)
+    } else if (isBurnt(t, p)) {
+      // Drawn with the rest of the market (src/ruin.ts).
     } else if (isStall(t, p)) {
       // Drawn with the rest of the market. This is only the lamp over it.
       if (p % 2) shine(p, noise(p) > 0.3 ? 0xffa848 : 0x5fe0d0, filming ? 0.55 : 1.1, 2.8)
@@ -318,7 +326,7 @@ export function dress(set: Dressing, t: Tactical, { filming, light, owner, look,
         // Already there, as cover.
       } else if (t.task ? t.task.kind === 'gather' : t.extraction && deckPlan(t)?.fetch) {
         if (t.carrier < 0) set.put('prop.case', x, y, z, 0.3)
-      } else if (!t.extraction && (!outside || land.cover) && !atProw(t)) set.put('prop.terminal', x, y, z, quarter, style.wall, style.trim)
+      } else if (!t.extraction && (!outside || land.cover) && !atProw(t) && !atAsh(t)) set.put('prop.terminal', x, y, z, quarter, style.wall, style.trim)
     }
     // The other relay's there from the start, waiting its turn. So's the one you've done.
     if (inYard(t) && p !== t.objective && relays(t).includes(p)) {

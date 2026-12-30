@@ -104,6 +104,14 @@ Status, item 2, the Dampening Field. This is the eleventh of the big fights and 
 
 Status, item 2, the Heart of the Silence. This is the twelfth of the big fights. It replaces both rooms of Mission 12: the walk (`tale-heart`) and the last stand (`tale-stand`), which are now one place. Rules are in `src/silence.ts` (`pairs` in `src/operations.ts`). The set is `src/harvester.ts`.
 
+Status, item 2, Level Four. This is the thirteenth of the big fights (`tale-ash`), in what’s left of the market from the fourth. Rules are in `src/air.ts` (`air` in `src/operations.ts`), and the set is `src/ruin.ts`.
+
+- **No air, no noise.** The market’s open to space. A shot there isn’t heard indoors, if nobody sees it and whoever’s hit goes down that turn.
+- **Two ways out.** Opening the door wakes everybody, and the other stretches lose their air one at a time, every other turn. The six go to the tug (longer, indoors) or the ship (shorter, no air). Changing your mind is free.
+- **Your air.** Where there isn’t any they only walk within two squares of one of you, so the squad can stand in a line and pass them along. Three turns without, and two of them are lost. Lose all six and you’ve lost.
+- **Afterwards.** `tale.watch.six` keeps how many came out. Kit always does.
+- **Check.** `tests/air.test.ts`. Test bots only, eight tries each. Captain: 8 with six people to the tug, 8 with four to the tug, 8 with four to the ship. Coyote: 7 with six to the tug, 8 with six to the ship, 6 with four to the tug.
+
 - Place: the inside of the Harvester, 32 by 22, with Kestrel 9's nose through the west wall. Two walls to get past, each with two doorways, and the caretaker's room at the far end with four. You start unseen.
 - Doors: they go in pairs, one open and one shut. At the end of a turn each pair changes places unless one of your people can see the open one or somebody's standing in it. There's always a way through.
 - Voices: three people who called for help and didn't get it, picked from what's happened in your campaign. From round two one of them calls whoever's furthest from a friend. At the end of the turn they walk five squares towards it, unless somebody's beside them or they're braced. For 1 AP next to a voice you can answer it. It stops for good, stays quiet in the last room, and the caretaker has one fewer body to move to.

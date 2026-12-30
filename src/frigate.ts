@@ -8,13 +8,14 @@ import { atCity } from './tower.ts'
 import { atHall } from './drum.ts'
 import { noise } from './particles.ts'
 import { beam, box, drum, lattice, tint, type Shape } from './shapes.ts'
+import { atAsh } from './air.ts'
 import type { Tactical } from './tactics.ts'
 
 // The front half of Vance's frigate, lying over on her side a bit. Torn open at the end you come in by, two Krell
 // cutters clamped to her, and nine people in the bow with the lights on.
 export const atProw = (t: Pick<Tactical, 'plan'>) => t.plan === 'prow'
 // Ships with nothing under the holes in them.
-export const holed = (t: Pick<Tactical, 'plan'>) => atWreck(t) || atProw(t) || atSlip(t) || atCity(t) || atHall(t)
+export const holed = (t: Pick<Tactical, 'plan'>) => atWreck(t) || atProw(t) || atSlip(t) || atCity(t) || atHall(t) || atAsh(t)
 // How far over she is. The deck's level, so it's everything else that leans.
 export const lean = 0.16
 

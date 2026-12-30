@@ -7,6 +7,7 @@ import type { Site } from './battlefield.ts'
 import type { Weak } from './rupture.ts'
 import type { People } from './berth.ts'
 import type { Wiring } from './lights.ts'
+import type { AirPlan } from './air.ts'
 import type { Dead } from './risen.ts'
 import type { Pair } from './silence.ts'
 
@@ -68,6 +69,8 @@ type Plan = {
   leap?: boolean
   // A stretch of it that won't last the fight.
   weak?: Weak
+  // Air that won't (src/air.ts).
+  air?: AirPlan
   // Lights that won't, either.
   wiring?: Wiring
   // Whoever's lying about when you get there (src/risen.ts).
@@ -851,26 +854,48 @@ export const setPieces = {
       'f..C....C..d....',
     ],
   },
-  // Mission 6, and nowhere to go home to.
+  // Mission 6, and nowhere to go home to. Berth nine again, or as much of it as there is.
   ash: {
-    ranks: { d: 'Mortar', e: 'Bulwark' }, coat: 0x57524c,
+    ranks: { d: 'Mortar', h: 'Bulwark' }, coat: 0x57524c,
     mode: 'sabotage', title: 'Level Four', name: 'Halfway, level four', site: 'wreck', force: 'human',
-    reward: 0, lofts: [[9, 7, 15, 11]], flights: [[7, 7], [14, 5, 'down']], briefing: '', report: '',
+    reward: 0, squad: 6, alone: true, lofts: [[0, 0, 6, 3]], flights: [[7, 2], [2, 4, 'down']], briefing: '', report: '',
     crew: { Marauder: 'Picker', Captain: 'Head picker', Gunner: 'Picker’s mate', Mortar: 'Picker with a mortar', Bulwark: 'Picker with a door' }, tier: 2.4,
-    task: { kind: 'walk', goal: 'Open the door', help: 'Open the door at the gold marker, then see all six of them back to the ship. They won’t walk past a picker you can see unless you’ve pinned them.', press: 'Open the door', late: 2, people: { name: 'The six', each: 2, groups: 3 } },
+    task: {
+      kind: 'walk', goal: 'Open the door', press: 'Open the door',
+      help: 'Six people are behind the gold door, with the last good air on the level. They’ve no suits. Open it and it starts to go.',
+      people: { name: 'The six', each: 2, groups: 3, stride: 5 },
+    },
+    // The market's roof went on the first day. The rest only thinks it's still indoors.
+    air: {
+      open: [[0, 0, 24, 12]],
+      parts: [{ name: 'the arrivals hall', at: [[0, 13, 12, 21]] }, { name: 'the gallery', at: [[13, 13, 24, 21]] }, { name: 'the cold store', at: [[25, 12, 31, 21]] }, { name: 'berth eight', at: [[25, 0, 31, 11]] }],
+      tug: [31, 9],
+    },
+    beats: { a: [[7, 9], [6, 12]], b: [[22, 11], [20, 3]], c: [[7, 19], [4, 14]], d: [[29, 8], [30, 4]] },
+    later: [{ name: 'Picker', at: [0, 19], slot: 0 }, { name: 'Picker’s mate', at: [17, 21], slot: 2 }, { name: 'Picker', at: [31, 20], slot: 0 }, { name: 'Picker with a door', at: [0, 9], slot: 0, letter: 'h' }, { name: 'Picker', at: [31, 0], slot: 0, late: 2 }],
     rows: [
-      'E.1..C...  ...e.',
-      '..2.C....  .C...',
-      '3....X...  ....b',
-      '.4.C........C...',
-      '..C..  .....  ..',
-      'C...   .aC..  ..',
-      '....   ....   ..',
-      '...C.C....C.....',
-      '.C.....  ....C..',
-      '....C..  ..C....',
-      '..c....  .....*.',
-      'f..C..C  .C..d..',
+      '..C...C..C......E........#..C...',
+      'C......C....1.3...C..C...#.C..X.',
+      '..C...C...C..2.4.....C...#....C.',
+      '....C.....C...5.6...C..C.D..d...',
+      'C.....g....C.......C.....#.C..C.',
+      '.....C...C...      ..C..C#......',
+      '......C..CC..      C..CC.###D###',
+      '.....C......       ....C.#..C..C',
+      'C..CC...C..C       C.b...#.....C',
+      '.C.......CC..      ..C.C.D..C...',
+      '...C.a.C......    ..C....#C.....',
+      '.C....CC..C........C...C.#...C..',
+      '..C.....C..C....C...C....###D###',
+      '####D########D########D###.C..C.',
+      '..C....C..C...C...C..C....D.....',
+      '......C....C....C...C..C..#C..C.',
+      '.C..C.....####..C.....C...#.....',
+      'C.c..C...*####.C...C......#C.C..',
+      '.C........####...C..h..C..#....C',
+      '...C..C.C....C.......C..C.###D##',
+      'C....C.....C...C..C.......D..C..',
+      '..C.....C....C.......C..C.#.....',
     ],
   },
   call: {

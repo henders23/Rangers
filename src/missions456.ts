@@ -500,7 +500,8 @@ export const beats: Record<string, Beat[]> = {
     ['last', 0, 'One left. Nobody bump into Dutch.'],
   ],
   'tale-ash': [
-    ['r1', 2, 'Quiet. Everybody. There. Did you hear it?'],
+    ['r1', 2, 'Quiet. Hand on the floor. There. Feel that?'],
+    ['r1', 0, 'Hand on the floor. Feel that? Somebody’s knocking.'],
     ['r2', 0, 'Pickers. On this. Get them off it.'],
     ['r4', 2, 'We’re coming. Keep knocking. Keep knocking!'],
     ['r4', 0, 'Keep knocking! We can hear you!'],

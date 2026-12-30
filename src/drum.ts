@@ -3,7 +3,8 @@ import { fieldWidth, heightAt } from './battlefield.ts'
 import { deckPlan } from './operations.ts'
 import { rouse } from './sneak.ts'
 import { ink } from './watch.ts'
-import { distance, living, plainly, spotted, surrender, type Tactical, type Unit } from './tactics.ts'
+import { soundless } from './air.ts'
+import { active, distance, living, plainly, spotted, surrender, type Tactical, type Unit } from './tactics.ts'
 
 // The War-Hall's great drum. While it's going nobody hears a shot fired on the beat, which is every other
 // round. When it stops they hear everything, and it takes them a while to remember who they are.
@@ -35,7 +36,7 @@ export function shouts(t: Tactical) {
   if (t.sneak) t.sneak.hurt = undefined
   if (!e) return ''
   rouse(t)
-  return e.name + ' is shouting. They all know now'
+  return e.name + (t.air ? ' is on the radio. They all know now' : ' is shouting. They all know now')
 }
 
 // Once it's stopped: one of them comes round at the end of every turn, and whoever's standing next to it is the last.
@@ -73,6 +74,10 @@ export const upstairs = (t: Tactical) => living(t, false).some((u) => heightAt(t
 
 // What a shot at them would do, before you've taken it.
 export function shotWarning(t: Tactical, v: Unit, damage: number) {
+  if (t.air && t.sneak && !t.sneak.sprung) {
+    if (!soundless(t, active(t), v)) return 'Everybody indoors will hear it.'
+    return damage < v.hp ? 'Finish them this turn, or they use the radio.' : witness(t, v) ? witness(t, v)!.name + ' would see.' : 'No air, no noise. Nobody will know.'
+  }
   if (!drumming(t) || !t.sneak || t.sneak.sprung) return ''
   if (!onBeat(t)) return 'The whole hall will hear it.'
   if (damage >= v.hp) return witness(t, v) ? witness(t, v)!.name + ' would see.' : 'Nobody will know.'

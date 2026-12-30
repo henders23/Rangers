@@ -8,6 +8,7 @@ import { crush, loath, trundle, type Freight } from './freight.ts'
 import { amongst, caughtIn, clear, holdsFire, onFoot, openFire, scatter, wide, type Shoppers } from './market.ts'
 import { crowds, patrol, startle, stopThem, usher, walkOn, type Crossing } from './berth.ts'
 import { restless, wake } from './risen.ts'
+import { gasp, soundless, thin, type Air } from './air.ts'
 import { atHall, callable, callOut, comeRound, drumming, muffled, swing, overheard, shouts, unheard } from './drum.ts'
 import { ambush, blackout, cellDoor, cellOf, rounds, rouse, seenBy, type Sneak } from './sneak.ts'
 import { dim, findable, footsteps, hush, mend, noise, quiet, startLights, unlit, type Lights } from './lights.ts'
@@ -276,6 +277,7 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
     sneak: undefined as Sneak | undefined,
     // People on their way to the ship.
     crossing: undefined as Crossing | undefined,
+    air: undefined as Air | undefined,
     // People who only came out for bread.
     market: undefined as Shoppers | undefined,
     // How much longer the second team takes, where nobody's sent for them yet.
@@ -1023,7 +1025,7 @@ export function shotDamage(t: Tactical, u: Unit, v: Unit) {
   if(!u.hostile && v.hostile && t.detail && t.detail.mode!=='Story' && t.detail.mission>1 && !flank && !v.suppressed && !v.marked && !crossfired(t,u,v) && d>1) power-=t.detail.mode==='Coyote'?2:1
   if (plated(t, u, v)) power -= 2
   // They're keeping time. They never see it coming.
-  if (!u.hostile && muffled(t)) power *= 2
+  if (!u.hostile && (muffled(t) || soundless(t, u, v))) power *= 2
   // And once they've noticed you, they swing in time.
   power += swing(t, u)
   return Math.max(1, power)
@@ -1211,7 +1213,7 @@ function shoot(
   if (!u.hostile && attack !== 'suppress') u.unseen = false
   if (attack !== 'melee') noise(t, u)
   if (t.sneak && !u.hostile) {
-    if (muffled(t)) unheard(t, meant)
+    if (muffled(t) || soundless(t, u, meant)) unheard(t, meant)
     else t.sneak.sprung = true
   }
   if (!u.hostile && !attack && distance(u.pos, v.pos, t.field) > 6) t.habits.long++
@@ -2260,7 +2262,7 @@ export function endTurn(t: Tactical, random = Math.random) {
     t.log += '  ·  Nobody was watching ' + v.name + '. The gun is back in their hands.'
   }
   tally(t)
-  const word = [work(t), ...stopThem(t), patrol(t)].filter(Boolean)
+  const word = [work(t), ...stopThem(t), ...gasp(t), thin(t), patrol(t)].filter(Boolean)
   if (word.length && !result(t)) t.log += '  ·  ' + word.join('  ·  ')
   waver(t)
   // Repair drones don’t keep a mortar.
