@@ -27,7 +27,7 @@ import { shelfPage } from './shelf.ts'
 import { grudge, partners, repairNote } from './shipMemory.ts'
 import { signatures } from './signature.ts'
 import { drawn, gauge, passage, starmap, worlds } from './starmap.ts'
-import { atRisk, available, berthCost, boarders, boons, company, complementOf, decks, hasEngineer, expiring, jobById, jobs, owner, payFor, plans, sideJob, stirs, top } from './tale.ts'
+import { atRisk, available, berthCost, boarders, boons, company, complementOf, decks, expiring, jobById, jobs, owner, payFor, plans, sideJob, stirs, top, absent, asker, onTheTable } from './tale.ts'
 import { isHurt, messRoom } from './table.ts'
 import { choices, injuries, learnt, steps, talentInfo, wayAt } from './training.ts'
 import { goal, jobPlace, lost, mendPrice, partPrice, port, priceOf, stock, tank, workAt, type Flight } from './voyage.ts'
@@ -240,8 +240,8 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome, early?:
     const list = workAt(g, place).filter((j) => j.id !== courier)
     return list.map((j) => {
       const open = list.length < 2 || at.job === j.id
-      return `<article class="o-card">${press('t-job:' + j.id, `${face(j.who)}<b>${j.title}</b><span>${cr(payFor(t, j))}</span>`, '', false, ` aria-expanded="${open}"`)}${open
-        ? `<div class="o-in"><p>${jobText(j.id)}</p><div class="o-split"><span>${j.enemies.length ? 'Ship fight' : 'Squad mission'}<br>Asked by ${profiles[j.who].name}</span>${place === t.at ? press('t-ready:' + j.id, 'Get ready', 'o-do') : ''}</div></div>` : ''}</article>`
+      return `<article class="o-card">${press('t-job:' + j.id, `${face(asker(t, j))}<b>${j.title}</b><span>${cr(payFor(t, j))}</span>`, '', false, ` aria-expanded="${open}"`)}${open
+        ? `<div class="o-in"><p>${jobText(j.id)}</p><div class="o-split"><span>${j.enemies.length ? 'Ship fight' : 'Squad mission'}<br>Asked by ${profiles[asker(t, j)].name}</span>${place === t.at ? press('t-ready:' + j.id, 'Get ready', 'o-do') : ''}</div></div>` : ''}</article>`
     }).join('')
   }
   function log() {
@@ -466,9 +466,9 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome, early?:
   const warn = (lines: string[]) => lines.map((x) => `<p class="o-warn">${x}</p>`).join('')
   const setOff = (act: string, label = 'Set off') => press(act, label, 'o-do big')
   function council() {
-    const cards = chapter.plans.map((id) => {
+    const cards = onTheTable(t).map((id) => {
       const p = plans[id], own = p.who === Brack, on = t.plan === id
-      return press('t-plan:' + (on ? '' : id), `<span class="o-line1">${face(p.who)}<b>${p.title}</b></span>${on ? `<span class="o-more"><q>${p.line}</q><span><b>Gain:</b> ${own ? 'No help' : p.gain}</span><span><b>Cost:</b> ${own ? 'No bill' : p.cost + (stirs(g, id) ? '. The pylons hit harder too' : '')}</span><span><b>${typeof p.minds[0] === 'number' ? profiles[p.minds[0]].name : p.minds[0]}:</b> “${p.minds[1]}”</span></span>` : ''}`, 'o-plan' + (on ? ' on' : ''), !own && rushed(t), ` aria-pressed="${on}"`)
+      return press('t-plan:' + (on ? '' : id), `<span class="o-line1">${face(p.who)}<b>${p.title}</b></span>${on ? `<span class="o-more"><q>${p.line}</q><span><b>Gain:</b> ${own ? 'No help' : p.gain}</span><span><b>Cost:</b> ${own ? 'No bill' : p.cost + (stirs(g, id) ? '. The pylons hit harder too' : '')}</span>${absent(t).has(p.minds[0] as number) ? '' : `<span><b>${typeof p.minds[0] === 'number' ? profiles[p.minds[0]].name : p.minds[0]}:</b> “${p.minds[1]}”</span>`}</span>` : ''}`, 'o-plan' + (on ? ' on' : ''), !own && rushed(t), ` aria-pressed="${on}"`)
     }).join('')
     const words = `<div class="o-words"><h1>${chapter.title}</h1><p>“${chapter.council}”</p></div>`
     return shell('launch', tabs(false) + image('world-' + goal(t), 'o-globe') + '<div class="o-shade"></div>' + words, `<div class="o-body"><div class="o-title"><h2>What’s the plan?</h2></div><div class="o-plans">${cards}</div>${rushed(t) ? '<p class="o-hint">We went for Hollis. There’s no time for the other two.</p>' : ''}${pending()}${t.plan ? setOff('t-go:' + chapter.first, chapter.first in decks ? 'Pick the squad' : 'Set off') : ''}</div>`)
@@ -485,7 +485,7 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome, early?:
     const d = scout(g, job, going, way), plan = deckPlan({ plan: decks[job] })!, j = sideJob(job), fixed = (i: number) => i === Brack || i === owner(job)
     const steps = stages(d).map((s) => s.text.replace(' 1/2', ', twice').replace(/ 1\/(\d)/, ' ×$1')), can = available(g, job)
     const text = j ? jobText(job) : t.step === 'breach' ? chapter.gap.text : briefs[t.mission]?.job + '.'
-    const danger = going.filter((i) => atRisk(t, job, i)).map(called), pair = pairing(g, going)[0], split = plan.ways?.[way].starts ? going.slice(3).map((i) => profiles[i].name) : []
+    const danger = going.filter((i) => atRisk(t, i)).map(called), pair = pairing(g, going)[0], split = plan.ways?.[way].starts ? going.slice(3).map((i) => profiles[i].name) : []
     const cover = w?.pledge
     const bench = boarders(t).filter((i) => !going.includes(i))
     const swap = pick < 0 ? '' : `<div class="o-swap"><b>${fixed(pick) ? pick === Brack ? 'The Captain always goes' : `This is ${profiles[pick].name}’s job` : 'Send instead of ' + profiles[pick].name}</b>${fixed(pick) ? '' : `<div>${bench.map((i) => press('t-swap:' + i, face(i), '', !can.includes(i), ` aria-label="${profiles[i].name}${can.includes(i) ? '' : i === w?.prisoner ? ', captured' : ', in the sickbay'}" title="${profiles[i].name}"`)).join('')}</div>`}${press('t-lock:' + pick, profiles[pick].name + '’s skills and kit', 'o-line')}</div>`
@@ -493,7 +493,7 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome, early?:
     return shell('launch', deck, `<div class="o-body"><div class="o-title"><h2>${j ? j.title : t.step === 'breach' ? chapter.gap.title : chapter.title}</h2>${shut}</div><p>${text}</p>${plan.ways ? `<div class="o-pair ways">${plan.ways.map((x, i) => press('t-way:' + i, `<b>${x.name}</b>${x.tip}`, 'o-pick' + (i === way ? ' on' : ''), false, ` aria-pressed="${i === way}"`)).join('')}</div>` : ''}
       <div class="o-squad n${going.length}">${going.map((i) => press('t-pick:' + i, `<img src="${art(portrait(i)!)}" alt=""><b>${profiles[i].name}</b>`, i === pick ? 'on' : '', false, ` aria-pressed="${i === pick}"`)).join('')}</div>${swap}${split.length ? `<p class="o-hint">${split.join(', ').replace(/, ([^,]*)$/, ' and $1')} go down the shaft.</p>` : ''}${cover ? `<p class="o-hint">${profiles[cover.from].name} is covering ${profiles[cover.to].name}.${going.includes(cover.from) && going.includes(cover.to) ? '' : ' That only works if they both go.'}</p>` : ''}${pair ? `<p class="o-hint">${called(pair.a.who)} and ${called(pair.path.friend)} will bond if both come home standing.</p>` : ''}${pending()}
       ${fold('t-intel', 'Who’s in there', !!at.intel, `<p>${opposition(d)}.</p>${steps.length > 1 ? `<ol>${steps.map((s) => `<li>${s}</li>`).join('')}</ol>` : ''}${dangers(d).map((x) => `<p>${x}</p>`).join('')}`)}
-      ${warn(danger.length ? [job === 'tale-stand' ? `Anybody down at the end dies: ${danger.join(', ')}.` : `These can die: ${danger.join(', ')}. If one goes down, you’ve got three turns to reach them.`] : [])}${setOff('t-go:' + job)}</div>`)
+      ${warn(danger.length ? [job === 'tale-stand' ? `Anybody down at the end dies: ${danger.join(', ')}.` : 'Anybody but you can die. If one goes down, you’ve got three turns to reach them.'] : [])}${setOff('t-go:' + job)}</div>`)
   }
 
   if (outcome) {

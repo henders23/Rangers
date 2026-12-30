@@ -1,4 +1,5 @@
 import { talks } from './missions.ts'
+import { about } from './without.ts'
 import type { Tale } from './tale.ts'
 
 // What gets said aboard, between jobs. A few of them at a time, and nobody's keeping score.
@@ -61,15 +62,45 @@ const scenes: Record<string, (sold: boolean) => Scene> = {
     ],
   }),
 }
+// The same suppers with somebody dead who'd have been talking. Sira and Juno never leave the ship, so they're always there.
+const quiet: Record<number, Scene> = {
+  1: { lines: [[Sira, 'I’ve put too many plates out.'], [Juno, 'Leave them. We’ll say they’re for the washing up.']], replies: [
+    { say: 'Leave them out.', back: [[Sira, 'All of them?'], [Juno, 'All of them.']] }, { say: 'We’re in port in two days.', back: [[Juno, 'Then we’ll have an early night, twice.']] }] },
+  2: { lines: [[Juno, 'I keep hearing them knock.'], [Sira, 'They’ve stopped, Juno.'], [Juno, 'I know they’ve stopped.']], replies: [
+    { say: 'Turn the radio up.', back: [[Juno, 'It is up.']] }, { say: 'So do I.', back: [[Sira, 'Eat something. Both of you.']] }] },
+  3: { lines: [[Sira, 'So who’s the caretaker?'], [Juno, 'Somebody who’s kept a war going for twenty years.']], replies: [
+    { say: 'I promised Vance. We’re going to stop it.', back: [[Sira, 'What with? There’s more chairs than people.']] }, { say: 'We could just walk away from this.', back: [[Juno, 'You first, Captain. No? Pass the bread, then.']] }] },
+  4: { lines: [[Sira, 'It’s loud in here.'], [Juno, 'Nobody’s said anything.'], [Sira, 'That’s what I mean.']], replies: [
+    { say: 'I should have told you sooner.', back: [[Juno, 'You told us, Captain. Eat something.']] }, { say: 'Eat up. There’s work.', back: [[Sira, 'There’s always work.']] }] },
+  5: { lines: [[Juno, 'Twenty years of the dead, in columns. I can’t stop thinking about it.'], [Sira, 'Are ours in it?'], [Juno, 'Not yet.']], replies: [
+    { say: 'They won’t be.', back: [[Juno, 'I’ll hold you to that.']] }, { say: 'Think about something else.', back: [[Sira, 'I tried her on cards. She counted them.']] }] },
+  6: { lines: [[Sira, 'I keep plotting the way back to Halfway.'], [Juno, 'I know. I keep calling it.']], replies: [
+    { say: 'That black ship burned them because of us.', back: [[Juno, 'It pulled the trigger, Captain. You didn’t.']] }, { say: 'Anyone wants off at the next beacon, say so now.', back: [[Sira, 'And go where?']] }] },
+  7: { lines: [[Juno, 'The Synths have signed. They all used the same pen.'], [Sira, 'Are we winning?'], [Juno, 'We’re eating. It’s a start.']], replies: [
+    { say: 'We’ll need everybody we can get.', back: [[Sira, 'We needed the ones we had.']] }, { say: 'Get some rest.', back: [[Juno, 'You’ve been standing there for an hour, Captain.']] }] },
+  8: { lines: [[Juno, 'Pell’s locked up. Wray’s signed on. That’s two good things.'], [Sira, 'Why does it feel like we lost?']], replies: [
+    { say: 'I can count chairs too.', back: [[Sira, 'I’ll leave them where they are, then.']] }, { say: 'We didn’t. Eat.', back: [[Juno, 'That’s an order, Sira. It’s nearly food.']] }] },
+  9: { lines: [[Sira, 'Three fleets out there, and nobody’s shooting.'], [Juno, 'They keep asking how many of us there are.']], replies: [
+    { say: 'Tell them enough.', back: [[Juno, 'I have been.']] }, { say: 'Tell them the truth.', back: [[Juno, 'I did. They went quiet. Then they asked where to park.']] }] },
+  10: { lines: [[Juno, 'I’ve written the letters home, Captain. They only want signing.'], [Sira, 'What do they say?'], [Juno, 'That they weren’t on their own.']], replies: [
+    { say: 'Give me the pen.', back: [[Juno, 'It’s the one that works. Don’t lose it.']] }, { say: 'I’ll write them myself.', back: [[Juno, 'I thought you might. I left the tops blank.']] }] },
+  11: { lines: [[Juno, 'Is this the last supper?'], [Sira, 'It’s the last beans.']], replies: [
+    { say: 'You can have mine.', back: [[Juno, 'Eat them, Captain.']] }, { say: 'There’ll be cake after.', back: [[Sira, 'It’ll be terrible. I’ve got the recipe.']] }] },
+}
+// Whether somebody who's died would be in it, or be talked about as if they hadn't.
+const haunted = (chat: Scene, t: Tale) => t.lost.length > 0 && [...chat.lines, ...chat.replies.flatMap((r) => [[Brack, r.say] as Line, ...r.back])]
+  .some(([who, line]) => t.lost.includes(who as number) || about(line, t.lost))
 export function scene(id: string, t: Tale): Scene | undefined {
-  return t.mission > 1 ? talks[t.mission].scenes[id]?.(t) : scenes[id]?.(t.box === 'sold')
+  const chat = t.mission > 1 ? talks[t.mission].scenes[id]?.(t) : scenes[id]?.(t.box === 'sold')
+  return chat && id === 'supper' && haunted(chat, t) ? quiet[t.mission] : chat
 }
 // What's remembered is which thing Brack said back: 'supper-0', '1-1', and '2.1-1' after Mission 2.
 export const topic = (id: string, t: Tale) => (t.mission > 1 ? t.mission + '.' : '') + id
 // Nobody can be in here and in somebody's brig. Anything they'd have a line in waits till they're back.
 // Supper doesn't, because the story's in it.
 function held(id: string, t: Tale) {
-  const who = t.watch?.prisoner ?? -1, chat = who < 0 ? undefined : scene(id, t)
+  const who = t.watch?.prisoner ?? -1, chat = scene(id, t)
+  if (chat && haunted(chat, t)) return true
   return who >= 0 && (id === String(who) || !!chat && [...chat.lines, ...chat.replies.flatMap((r) => r.back)].some(([i]) => i === who))
 }
 // Who still has something to say, in the order they'll say it. If it's about a job, it goes when the job's done.
