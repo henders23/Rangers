@@ -1,7 +1,7 @@
 import { nadeOf } from './blast.ts'
 import { gunId } from './opposition.ts'
 import { fieldHeight, fieldWidth, heightAt, type Battlefield } from './battlefield.ts'
-import { smooth, weapons } from './soldierMotion.ts'
+import { smooth, volley, weapons, type Fires } from './soldierMotion.ts'
 import * as T from 'three'
 import { dark, flesh, fluids, Mask, noise, Particles, type Flesh } from './particles.ts'
 import { outOf, pose, sequence, tileX, tileZ } from './playback.ts'
@@ -343,10 +343,111 @@ export class ActionCamera {
 // camera move. Reuse the same pool across all shots and deployments.
 export class Gunfire extends T.Group {
   readonly flash = dark()
-  private puffs = new Particles(110)
+  private puffs = new Particles(210)
   constructor() {
     super()
     this.add(this.puffs)
+  }
+  // Everything between the trigger and the target, for each kind of gun.
+  private shoot(fires: Fires, u: number, source: T.Vector3, aim: T.Vector3, direction: T.Vector3, color: number, seed: number, enemy: boolean) {
+    const { puffs, flash } = this
+    const across = right(direction), run = aim.clone().sub(source), span = run.length()
+    const [count, gap] = volley[fires]
+    const light = fires === 'bolt' || fires === 'rail', big = fires === 'shot' ? 2 : fires === 'stream' ? 1.2 : fires === 'rail' ? 1.3 : 1
+    const tip = source.clone().addScaledVector(direction, 0.05)
+    // Hot gas for powder, a bloom of its own colour for anything electric, and next to nothing for air and springs.
+    for (let n = 0; n < count; n++) {
+      const age = u - 0.29 - n * gap, pop = clamp(1 - age / (fires === 'shot' ? 0.08 : count > 1 ? Math.min(0.055, gap * 0.8) : 0.055))
+      if (age < 0 || !pop) continue
+      if (fires === 'rivet' || fires === 'hook') {
+        puffs.push({ at: tip, size: 0.16 * pop, color, alpha: 0.7 * pop, add: 1, bright: 2 })
+        flash.power = 4 * pop
+        flash.color = color
+      } else if (light) {
+        puffs.push({ at: tip, size: 0.5 * big * (0.5 + 0.5 * pop), color, alpha: pop, add: 1, bright: 1.2 })
+        puffs.push({ at: tip, size: 0.13 * big, color: 0xffffff, alpha: pop, add: 1, bright: 3 })
+        flash.color = color
+        flash.power = 15 * big * pop
+      } else {
+        puffs.push({ at: tip, size: 0.2 * big * (0.6 + 0.4 * pop), color: 0xffd9a0, alpha: pop, add: 1, bright: 3, mask: Mask.star, turn: seed + n * 2.1 + Math.floor(age * 60) })
+        for (const [bend, reach] of fires === 'shot' ? [[0.5, 0.3], [-0.5, 0.3], [0.22, 0.5], [-0.24, 0.46], [0, 0.62]] : [[0.16, 0.24], [-0.2, 0.2], [0.02, 0.36]])
+          puffs.push({ at: tip, along: direction.clone().multiplyScalar(reach * (0.7 + 0.5 * noise(seed + bend + n))).addScaledVector(across, bend * reach).setY(bend * 0.12), size: 0.075 * big, color: 0xffa040, alpha: pop, add: 1, bright: 3.2 })
+        puffs.push({ at: tip, size: 0.9 * big, color, alpha: 0.12 * pop, add: 1 })
+        flash.color = 0xffb878
+        flash.power = 16 * big * pop
+      }
+      flash.at.copy(tip).setY(tip.y + 0.12)
+    }
+    // A dart with a thinner coloured wake. Later rounds wander a little round the first.
+    const dart = (age: number, end: T.Vector3, long: number, width: number, heat = 1) => {
+      if (age < 0 || age > 0.18) return
+      const head = clamp(age / 0.165), way = end.clone().sub(source), tail = Math.max(0, head - Math.min(0.85, long / span))
+      puffs.push({ at: source.clone().addScaledVector(way, tail), along: way.clone().multiplyScalar(head - tail), size: width, color, alpha: 0.7, add: 1, bright: 2 })
+      if (heat) puffs.push({ at: source.clone().addScaledVector(way, tail + (head - tail) * 0.45), along: way.multiplyScalar((head - tail) * 0.55), size: width * 0.4, color: 0xfff3dc, alpha: 1, add: 1, bright: 5 })
+    }
+    const stray = (n: number, wide: number) => aim.clone().addScaledVector(across, (noise(seed + n * 5) - 0.5) * wide).add(new T.Vector3(0, (noise(seed + n * 9) - 0.5) * wide, 0))
+    const age = u - 0.29
+    if (fires === 'shot') for (let n = 0; n < 9; n++) dart(age - 0.012 * noise(seed + n * 3), stray(n + 1, 0.3 + 0.13 * span), 0.55, 0.022)
+    else if (fires === 'bolt') for (let n = 0; n < count; n++) {
+      // Slugs of light. They glow, and they don't leave a trail.
+      const t = age - n * gap
+      if (t < 0 || t > 0.17) continue
+      const at = source.clone().lerp(n ? stray(n, 0.22) : aim, clamp(t / 0.165))
+      puffs.push({ at, size: 0.42, color, alpha: 0.75, add: 1 })
+      puffs.push({ at: at.clone().addScaledVector(direction, -0.17), along: run.clone().normalize().multiplyScalar(0.34), size: 0.1, color, alpha: 1, add: 1, bright: 1.2 })
+      puffs.push({ at: at.clone().addScaledVector(direction, -0.1), along: run.clone().normalize().multiplyScalar(0.2), size: 0.03, color: 0xffffff, alpha: 0.9, add: 1, bright: 1.5 })
+    }
+    else if (fires === 'rail') {
+      // Both rails at once, straight through the air, and the air takes a moment to close.
+      const head = clamp(age / 0.165), left = clamp(1 - (age - 0.1) / 0.26)
+      if (age >= 0 && left) for (const side of [-0.035, 0.035]) {
+        const from = source.clone().addScaledVector(across, side)
+        puffs.push({ at: from, along: run.clone().multiplyScalar(head), size: 0.16 * left, color, alpha: 0.6 * left, add: 1, bright: 1.1 })
+        puffs.push({ at: from, along: run.clone().multiplyScalar(head), size: 0.028 * left, color: 0xffffff, alpha: left, add: 1, bright: 4 })
+      }
+      if (age >= 0 && left) for (let n = 0; n < 12; n++) {
+        const f = (n + 0.5) / 12, a = n * 2.4 + age * 9
+        if (f < head) puffs.push({ at: source.clone().addScaledVector(run, f).addScaledVector(across, Math.cos(a) * 0.09 * (2 - left)).add(new T.Vector3(0, Math.sin(a) * 0.09 * (2 - left), 0)), size: 0.1, color, alpha: 0.8 * left, add: 1, bright: 1.2 })
+      }
+    } else if (fires === 'rivet') {
+      // A bolt of steel, still glowing from the press.
+      const head = clamp(age / 0.165)
+      if (age >= 0 && age < 0.17) {
+        const at = source.clone().addScaledVector(run, head)
+        puffs.push({ at: at.clone().addScaledVector(direction, -0.24), along: run.clone().normalize().multiplyScalar(0.24), size: 0.09, color: 0xff6a18, alpha: 1, add: 0.4, bright: 1.6 })
+        puffs.push({ at, size: 0.12, color: 0xffd890, alpha: 1, add: 1, bright: 2.6 })
+        for (let n = 1; n < 6; n++) puffs.push({ at: at.clone().addScaledVector(direction, -0.24 - n * 0.09), size: 0.05, color, alpha: 0.8 - n * 0.14, add: 1, bright: 2 })
+      }
+    } else if (fires === 'hook') {
+      // Out on a line, and the line comes back.
+      const out = clamp(age / 0.165), back = smooth((age - 0.24) / 0.2), reach = out * (1 - back)
+      if (age >= 0 && reach > 0.02) {
+        const slack = 0.1 * Math.sin(Math.PI * clamp(age / 0.3)) * Math.sin(age * 70), end = source.clone().addScaledVector(run, reach)
+        const mid = source.clone().lerp(end, 0.5).add(new T.Vector3(0, slack - 0.05 * back, 0))
+        for (const [a, b] of [[source, mid], [mid, end]]) {
+          puffs.push({ at: a.clone(), along: b.clone().sub(a), size: 0.05, color: 0x2a1c2c, alpha: 1 })
+          puffs.push({ at: a.clone(), along: b.clone().sub(a), size: 0.022, color, alpha: 0.9, add: 1, bright: 1.3 })
+        }
+        for (const bend of [-0.55, 0, 0.55]) puffs.push({ at: end.clone(), along: direction.clone().multiplyScalar(bend ? -0.17 : 0.13).addScaledVector(across, bend * 0.2), size: 0.06, color: bend ? 0xd8c8d0 : 0xffffff, alpha: 1, bright: 1.4 })
+        puffs.push({ at: end, size: 0.36, color, alpha: 0.6, add: 1 })
+      }
+    } else for (let n = 0; n < count; n++) dart(age - n * gap, n ? stray(n, fires === 'pipe' ? 0.5 : 0.26) : aim, count > 3 ? 0.9 : 1.5, fires === 'pipe' ? 0.065 : 0.05)
+    // Powder smokes. Air blows out white and quick. Light leaves nothing.
+    const smoke = light || fires === 'hook' ? 0 : fires === 'shot' || fires === 'pipe' ? 12 : fires === 'rivet' ? 7 : 6
+    if (age > 0.01) for (let i = 0; i < smoke; i++) {
+      const life = clamp(1 - age / ((fires === 'rivet' ? 0.16 : 0.32) + 0.3 * noise(seed + i)))
+      puffs.push({ at: source.clone().addScaledVector(direction, 0.05 + (0.06 + (smoke > 7 ? 0.075 : 0.1) * i) * Math.sqrt(age)).add(new T.Vector3(0.05 * (noise(i) - 0.5), age * (0.16 + 0.05 * i), 0)),
+        size: 0.1 + age * (0.4 + 0.12 * i), color: fires === 'rivet' ? 0xd5dce0 : fires === 'pipe' ? 0x5a554e : 0x8f8b84, alpha: 0.2 * big * life, mask: Mask.smoke, turn: i + age })
+    }
+    // Spent cases tumble out of the breech. A shell's fatter, and it's red.
+    const cases = light || fires === 'rivet' || fires === 'hook' ? 0 : enemy ? 1 : Math.min(count, 5)
+    for (let n = 0; n < cases; n++) {
+      const t = age - n * gap - (fires === 'shot' ? 0.12 : 0), drop = t * 1.5
+      if (t < 0 || t > 0.35) continue
+      const y = 1.1 * drop - 4.9 * drop * drop
+      puffs.push({ at: source.clone().addScaledVector(direction, -0.3).addScaledVector(across, -0.05 - (0.75 + 0.2 * noise(n)) * drop).setY(source.y + y),
+        along: new T.Vector3(Math.cos(t * 60 + n), Math.sin(t * 60 + n), 0).multiplyScalar(fires === 'shot' ? 0.06 : 0.035), size: fires === 'shot' ? 0.036 : 0.022, color: fires === 'shot' ? 0xc8402a : 0xd9a24a, alpha: 1, bright: 1.3 })
+    }
   }
   paint(cue: Shot, u: number, enemy: boolean, source: T.Vector3, id = -1, field?: Battlefield, struck: Flesh = 'blood') {
     const { puffs, flash } = this
@@ -363,43 +464,8 @@ export class Gunfire extends T.Group {
     puffs.begin()
     flash.power = 0
     const seed = cue.from * 7 + cue.to * 13
-    if (!melee) {
-      const age = u - 0.29
-      const pop = clamp(1 - age / 0.055)
-      if (age >= 0 && pop > 0) {
-        const tip = source.clone().addScaledVector(direction, 0.05)
-        puffs.push({ at: tip, size: 0.2 * (0.6 + 0.4 * pop), color: 0xffd9a0, alpha: pop, add: 1, bright: 3, mask: Mask.star, turn: seed + Math.floor(age * 60) })
-        const across = right(direction)
-        for (const [bend, reach] of [[0.16, 0.24], [-0.2, 0.2], [0.02, 0.36]])
-          puffs.push({ at: tip, along: direction.clone().multiplyScalar(reach * (0.7 + 0.5 * noise(seed + bend))).addScaledVector(across, bend * reach).setY(bend * 0.12), size: 0.075, color: 0xffa040, alpha: pop, add: 1, bright: 3.2 })
-        puffs.push({ at: tip, size: 0.9, color, alpha: 0.12 * pop, add: 1 })
-        flash.at.copy(tip).setY(tip.y + 0.12)
-        flash.color = 0xffb878
-        flash.power = 16 * pop
-      }
-      if (age >= 0 && u < 0.47) {
-        // A short hot dart, trailing a thinner coloured wake.
-        const head = clamp(age / 0.165), span = source.distanceTo(aim)
-        const tail = Math.max(0, head - Math.min(0.85, 1.5 / span))
-        const start = source.clone().lerp(aim, tail), run = aim.clone().sub(source)
-        puffs.push({ at: start, along: run.clone().multiplyScalar(head - tail), size: 0.05, color, alpha: 0.7, add: 1, bright: 2 })
-        puffs.push({ at: source.clone().lerp(aim, tail + (head - tail) * 0.45), along: run.multiplyScalar((head - tail) * 0.55), size: 0.02, color: 0xfff3dc, alpha: 1, add: 1, bright: 5 })
-      }
-      if (age > 0.01)
-        for (let i = 0; i < 6; i++) {
-          const life = clamp(1 - age / (0.32 + 0.3 * noise(seed + i)))
-          puffs.push({ at: source.clone().addScaledVector(direction, 0.05 + (0.06 + 0.1 * i) * Math.sqrt(age)).add(new T.Vector3(0.05 * (noise(i) - 0.5), age * (0.16 + 0.05 * i), 0)),
-            size: 0.1 + age * (0.4 + 0.12 * i), color: 0x8f8b84, alpha: 0.2 * life, mask: Mask.smoke, turn: i + age })
-        }
-      // One spent case tumbles out of the breech.
-      const drop = age * 1.5
-      if (age >= 0 && age < 0.35 && id !== 2) {
-        const side = right(direction)
-        const y = 1.1 * drop - 4.9 * drop * drop
-        puffs.push({ at: source.clone().addScaledVector(direction, -0.3).addScaledVector(side, -0.05 - 0.75 * drop).setY(source.y + y),
-          along: new T.Vector3(Math.cos(age * 60), Math.sin(age * 60), 0).multiplyScalar(0.035), size: 0.022, color: 0xd9a24a, alpha: 1, bright: 1.3 })
-      }
-    }
+    const fires = enemy ? 'round' : weapons[id]?.fires ?? 'round'
+    if (!melee) this.shoot(fires, u, source, aim, direction, color, seed, enemy)
     const age = u - 0.46
     if (age >= 0) {
       const time = age * 1.35

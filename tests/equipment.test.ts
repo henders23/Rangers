@@ -12,6 +12,9 @@ import { mountOf } from '../src/refit.ts'
 import { equip, equipment, item, kit, slots, stats, type Slot } from '../src/roster.ts'
 import { decodeCheckpoint } from '../src/save.ts'
 import { weapons } from '../src/soldierMotion.ts'
+import { muzzle } from '../src/deckAudio.ts'
+import { fire } from '../src/duel/art.ts'
+import { shipCues } from '../src/duel/sound.ts'
 import { act, active, canThrow, distance, endTurn, factors, living, meleePower, pinPower, reactionShots, soak, type Tactical } from '../src/tactics.ts'
 import { fight, land, newTale } from '../src/tale.ts'
 import { rigs } from '../src/watch.ts'
@@ -230,4 +233,26 @@ test('the crew’s kit and the ship’s guns are four slots each, with one open'
   assert.equal(ship.match(/data-act="t-mount:/g)?.length, 4)
   assert.ok(ship.includes('rig:9') && !ship.includes('rig:8'))
   assert.ok(stock(g.tale!).length)
+})
+test('no two bought guns go off alike, and each quick sound is worked out in time', () => {
+  const shot = { kind: 'fire', actor: 0, target: 1, from: 5, to: 8, hit: true, down: false } as const
+  const heard = equipment.gun.map((gun) => muzzle({ id: 0, gun, body: 'human', hostile: false } as never, shot, true, 0).map((l) => l.name + l.rate).join())
+  assert.equal(new Set(heard).size, equipment.gun.length)
+  const fires = (gun: number) => weapons[gunId({ hostile: false, id: 0, gun } as never)].fires
+  assert.deepEqual([item.shotgun, item.long, item.carbine, item.rotary, item.rivet, item.repeater, item.marine, item.hook].map(fires), ['shot', 'round', 'bolt', 'stream', 'rivet', 'pipe', 'burst', 'hook'])
+  // Air, springs and light don't throw brass on the floor.
+  for (const gun of [item.carbine, item.rivet, item.hook]) assert.ok(!muzzle({ id: 0, gun, body: 'human', hostile: false } as never, shot, true, 0).some((l) => l.name === 'casing'))
+})
+test('each ship gun sounds and looks like itself, going out and arriving', () => {
+  const said = new Set<string>(), guns = [[0, 0], ...Object.entries(mountOf).map(([gun, slot]) => [+gun, slot])]
+  for (const [gun, slot] of guns) {
+    const shot = { enemy: false, slot, target: 'Weapons', left: 0, miss: false, ...(gun && { gun, heavy: gun === 6 || gun === 7 }) } as never
+    said.add(shipCues({ type: 'shot', shot, text: '' }).map((c) => c.name + c.rate + c.delay).join())
+    if (gun) assert.ok(fire[gun], rigs[gun][0])
+  }
+  assert.equal(said.size, guns.length)
+  const b = battle(9)
+  b.battery!.d.charges[1] = 1
+  gunOrder(b, 1, false)
+  assert.equal(b.battery!.d.shots[0].gun, 9)
 })

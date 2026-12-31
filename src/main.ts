@@ -653,7 +653,10 @@ function deckSounds(t: Tactical) {
 // Not everything they throw goes bang.
 type Sound = Parameters<typeof audio.play>
 function boom(cue: { nade?: number }, how: NonNullable<Sound[1]>): Sound {
-  return nadeOf({ nade: cue.nade ?? 0 }).soft ? ['hover', { ...how, gain: 0.9, rate: 0.55 }] : ['blast', cue.nade === item.shock || cue.nade === item.flare ? { ...how, gain: 0.55, rate: 1.6 } : how]
+  if (nadeOf({ nade: cue.nade ?? 0 }).soft) return ['hiss', { ...how, rate: cue.nade === item.gas ? 0.82 : 1 }]
+  if (cue.nade === item.shock) return ['crackle', how]
+  if (cue.nade === item.flare) return ['hiss', { ...how, rate: 1.45 }]
+  return ['blast', cue.nade === item.charge ? { ...how, rate: 0.8 } : how]
 }
 function fleetSounds(b: Battle) {
   if (b.breaks.length) audio.play('hull-buckle', { gain: 0.46, pan: 0.4, delay: 0.24, rate: 0.76 })

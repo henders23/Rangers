@@ -584,7 +584,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
       shot: { enemy: side === 0, slot: 2, target: 'Reactor', left: 0, miss: false },
     }, watching === kestrel ? 'kestrel' : 'wing')
   }
-  type Hit = { side: number; slot: number; breach: boolean; x: number; y: number; born: number }
+  type Hit = { side: number; slot: number; gun?: number; breach: boolean; x: number; y: number; born: number }
   let hits: Hit[] = []
   function point(side: number, k: System) {
     return pins[side][systems.indexOf(k)].point
@@ -611,7 +611,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
     }
     if (e.disabled) blasts?.disable(...position(side,x,y), duel.time, shot.slot === 3)
     if (hit && !shot.miss) {
-      hits.push({ side, slot: shot.slot, breach: !!e.breach, x, y, born: duel.time })
+      hits.push({ side, slot: shot.slot, gun: shot.gun, breach: !!e.breach, x, y, born: duel.time })
     }
 
     shown =
@@ -653,7 +653,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
     for (const h of hits) {
       const [x,y] = position(h.side,h.x,h.y)
       const age = now - h.born
-      impact(c, x, y, h.slot, h.breach, age, still)
+      impact(c, x, y, h.slot, h.breach, age, still, h.gun)
       if (!still && h.breach && critical(h.side ? duel.them : duel.us) && age > 0.32) {
         c.save()
         c.translate(x,y)

@@ -895,7 +895,10 @@ function dispatch(b:Battle,slot:number,contact:number,target:System) {
   shot.shot.contact=contact
   const gun = gunOf(b, slot)
   if (gun === siege || gun === breaker) shot.shot.heavy = true
-  if (gun) shot.text = rigs[gun][0] + ' away'
+  if (gun) {
+    shot.shot.gun = gun
+    shot.text = rigs[gun][0] + ' away'
+  }
   events.push(shot)
   if(slot===2){ b.ammo=d.ammo;b.cooldown=b.kit.reload }
 }

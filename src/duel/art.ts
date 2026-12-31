@@ -1,3 +1,5 @@
+// What each bought gun's fire looks like against the dark, by its number in watch.ts.
+export const fire: Record<number, string> = { 1: '#bfe9ff', 6: '#ff9a36', 7: '#ff9a36', 8: '#ffe9a8', 9: '#ffbe4a', 10: '#ff8a4a', 11: '#ff8a5c', 12: '#ffd257', 13: '#b98cff', 14: '#6dffb0' }
 // Original side elevations for the four weapon cards.
 const brass = '#ebac50'
 const rivets = (x:number,y:number,n:number) => Array.from({length:n},(_,i)=>
