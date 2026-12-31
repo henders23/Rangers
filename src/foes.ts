@@ -32,7 +32,7 @@ const about: Record<string, [kind: string, who: string]> = {
 }
 export type Gun = { name: string; does: string }
 export function guns(b: Battle, i: number): Gun[] {
-  const e = b.enemies[i], secs = (n: number) => Math.round(onClock((b.paired ? 0.88 : 1) * n))
+  const e = b.enemies[i], secs = (n: number) => Math.round(onClock((b.star ? 0.65 : b.paired ? 0.88 : 1) * n))
   const main = e.plan?.role === 'Carrier' ? 'Fighters' : arsenal[i % 2 ? 1 : 0].name
   const timing = (heavy: boolean) => interval(e.plan, e.hp/e.max, true, heavy)
   if (b.firstFlight) return [{ name: main, does: 'First shot in ' + Math.ceil(onClock(e.load)) + ' seconds. Hit the reactor to slow it down.' }]

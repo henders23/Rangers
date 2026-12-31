@@ -2,7 +2,16 @@ import { onClock, type Ship } from './combat.ts'
 import type { Shift } from './weight.ts'
 
 type Context = CanvasRenderingContext2D
-export const origins = [[340,316],[907,245]]
+// A friend flies alongside whoever she's fighting. Kestrel 9 goes at them head on.
+const abreast = [[340,316],[907,245]], opposed = [[318,365],[948,292]]
+export const layout = (facing: boolean) => facing ? opposed : abreast
+// Where the two of them are on the page now, and which way their decks run: down to the right, or up to it.
+export const origins = abreast.map((at) => [...at])
+export let slope = 1
+export function arrange(facing: boolean) {
+  layout(facing).forEach((at, side) => { origins[side] = [...at] })
+  slope = facing ? -1 : 1
+}
 export const critical = (s: Ship) => s.hull > 0 && s.hull * 4 <= s.max
 
 // Rotate the plate, its damage and every aim point around the same centre.
@@ -24,12 +33,12 @@ export function moved(side: number, x: number, y: number, shift: Shift, angle: n
 
 // Sample two parallel lines along the drive axis through the opaque hull.
 // This also handles illustrated ships without a 3D engine socket.
-export function drives(mask: ImageData, side: number, illustrated = false): Shift[] {
-  const [x,y] = origins[side], scale = mask.width / 1280, sign = side && !illustrated ? 1 : -1
+export function drives(mask: ImageData, side: number, illustrated = false, facing = false): Shift[] {
+  const [x,y] = layout(facing)[side], scale = mask.width / 1280, sign = facing ? (side ? 1 : -1) : side && !illustrated ? 1 : -1, fall = facing ? -0.55 : 0.55
   const sockets: Shift[] = []
   for (const offset of [-17,17]) {
     for (let r=307; r>36; r--) {
-      const u=x+sign*r, v=y+sign*r*0.55+offset
+      const u=x+sign*r, v=y+sign*r*fall+offset
       const at = Math.floor(v*scale)*mask.width + Math.floor(u*scale)
       if (mask.data[at*4+3] < 240) continue
       sockets.push([u,v])
@@ -48,8 +57,10 @@ export function exhaust(c: Context, ship: Ship, side: number, sockets: Shift[], 
     if (tired && (i % 2 || Math.sin(time*2.3 + i*1.7) + Math.sin(time*5.9 + i) > 0.9)) continue
     c.save()
     c.translate(x,y)
-    c.rotate(0.5 + (x > origins[side][0] ? 0 : Math.PI))
-    c.scale(0.35 + thrust, 0.26)
+    c.rotate(0.5 * slope + (x > origins[side][0] ? 0 : Math.PI))
+    // She's got eight of these, and they're small.
+    const many = sockets.length > 2
+    c.scale((0.35 + thrust) * (many ? 0.8 : 1), many ? 0.21 : 0.26)
     c.globalCompositeOperation = 'lighter'
     c.globalAlpha = 0.23 + thrust*0.54
     const jet = c.createRadialGradient(0,0,0,0,0,58)

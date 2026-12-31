@@ -36,7 +36,8 @@ import { rouse, setWatch } from './sneak.ts'
 import { deadOf, layOut } from './risen.ts'
 import { gotOut } from './tasks.ts'
 import { ramming, stand } from './missions1012.ts'
-import { boards, chapters, comics, councils, decisionArt, decisions, friends, last, moreJobs, pulsar, shipNames, storyDecks, storyFights } from './missions.ts'
+import { newStar } from './star.ts'
+import { boards, chapters, comics, councils, decisionArt, decisions, friends, last, moreJobs, shipNames, storyDecks, storyFights } from './missions.ts'
 import { missionAt, worlds } from './starmap.ts'
 import { tank, toll } from './voyage.ts'
 import { clad, wearOut } from './rust.ts'
@@ -661,8 +662,15 @@ export function fight(g: Campaign, id: string): Battle {
       b.hp = Math.max(1, b.hp - 3)
     }
   }
-  // Nothing you've got goes through it. Stay alive until the star does the work.
-  if (id === 'tale-chase') b.flee = pulsar
+  // Nothing you've got will sink it. Get to the star, and let that do the work.
+  if (id === 'tale-chase') {
+    b.flee = 1
+    b.star = newStar()
+    // It's never needed shields.
+    b.enemies[0].shield = b.enemies[0].cap = 0
+    b.enemies[0].bite = { Story: 0, Captain: 1, Coyote: 2 }[g.tale!.watch?.mode ?? 'Story']
+    b.enemies[0].next = 1
+  }
   // The door's closing, and going straight at it is quicker.
   if (id === 'tale-ram') {
     b.flee = ramming - (g.tale!.pods === 'pushed' ? 12 : 0)

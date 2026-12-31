@@ -58,7 +58,7 @@ export const chapters: Record<number, Chapter> = {
     title: 'Quiet on the Ridge', gist: 'There’s one place on Vance’s slate. Post Forty.', first: 'tale-post', second: 'tale-chase',
     council: 'Listening Post 40’s on a ridge, in the snow. The lights are on, and nobody’s answering.',
     picture: 'scene-signal', plans: ['bag', 'knock', 'look'],
-    gap: { name: 'The dark', title: 'Something out there', picture: 'scene-scout', go: 'Run for it', text: 'It’s sitting between you and the way home.', ship: true, tip: 'Nothing you’ve got will hurt it. Keep the ship alive until the <b>pulsar countdown</b> ends.' },
+    gap: { name: 'The dark', title: 'Something out there', picture: 'scene-scout', go: 'Run for it', text: 'It’s sitting between you and the way home. There’s a pulsar behind it.', ship: true, tip: 'It’s black on black. <b>You can only hit it when the star flashes.</b> It can’t see you then, either.' },
   },
   ...later.chapters,
   ...third.chapters,
@@ -313,8 +313,6 @@ export const storyDecks: Record<string, StoryPlan> = {
   ...fourth.storyDecks,
   'tale-prow': 'prow', 'tale-post': 'post', 'tale-letters': 'letters', 'tale-vow': 'vow', 'tale-ring': 'ring', 'tale-hush': 'hush', 'tale-kit': 'kit',
 }
-// How long you have to stay alive in front of something you can't hurt.
-export const pulsar = 80
 
 export const moreJobs: Record<string, Job> = {
   ...later.moreJobs,

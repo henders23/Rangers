@@ -13,6 +13,7 @@ import { Hask, answering, canSend, holder, orrun, takeIt, turnDown } from '../sr
 import { canUsher, crowds, stopped, wayOut } from '../src/berth.ts'
 import { handovers } from '../src/finale.ts'
 import { begin } from '../src/wing.ts'
+import { canBurn, engines, lift, lit } from '../src/star.ts'
 import { aim, canDodge, evade, focus, gunOrder, locking, outcome, step, type Battle } from '../src/battle.ts'
 import { pairThreat } from '../src/spotting.ts'
 import { chasing, kitThreat } from '../src/crane.ts'
@@ -441,7 +442,10 @@ export function duel(b: Battle, random: () => number) {
     // Taking her alive wants all three stopped.
     const left = mustTake(b) === b.index ? [0, 1, 2].find((i) => !b.enemies[b.index].rooms[i].out) ?? 0 : 2
     aim(b, heavy ? 0 : left)
-    for (let gun = 0; gun < 4; gun++) gunOrder(b, gun, false)
+    // Beside the pulsar, nothing's worth firing in the dark, and nothing's worth running till it's bright.
+    if (canBurn(b) && b.star!.burn !== lit(b.star!)) engines(b)
+    lift(b)
+    if (!b.star || lit(b.star)) for (let gun = 0; gun < 4; gun++) gunOrder(b, gun, false)
     if (canDodge(b) && b.enemies[locking(b)].timer < 3) evade(b)
     b.paused = false
     step(b, 0.25, random)
