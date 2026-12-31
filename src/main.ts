@@ -1363,13 +1363,16 @@ function aimStrip(b: Battle) {
   return `<span class="hold aim${s.bad ? ' bad' : ''}" style="--part:${Math.round(100 * s.part)}%">${escapeText(s.text)}</span>` + (a?.kind !== 'guard' ? '' :
     btn('b-cover', a.cover ? 'Covering · ' + seconds(a.cover) : a.wait ? 'Cover in ' + seconds(a.wait) : 'Cover', b.enemies.some((e) => e.big && e.to === 'w') && canCover(b) ? 'alert' : '', !canCover(b), 'Get in front of them. Everything meant for them hits you'))
 }
+// Brack gives the orders himself, from the top of the page. Anything else he says in a ship fight goes in the same balloon.
+const brackTalking = (b: Battle) => b.watchPlan && !b.firstFlight && !(b.star && hidden(b.star)) && tuned === b && airwaves.line?.[1] === 0 ? airwaves.line[2].replace(/[“”]/g, '') : ''
+const brackSays = (b: Battle) => b.watchPlan ? `<div class="captain"><i style="background-image:url(${art('who0')})"></i><div class="says"><small>Brack</small>${extraOrders(b, special, brackTalking(b))}</div></div>` : ''
 // The new campaign's strip: who's out there, and the one thing you have to do in time.
 function starOrders(b: Battle, s: NonNullable<Battle['star']>) {
   const dark = hidden(s), threat = b.enemies[0], coming = threat.big && armed(threat)
   return `<span class="hold aim" style="--part:${Math.round(100 * Math.min(1, s.gone))}%">${dark ? 'Round the star' : 'To the star'}</span>` +
     '<small></small>' +
     (coming || b.dodging ? btn('evade', b.dodging ? 'Dodging' : (canDodge(b) ? 'Dodge' : 'Can’t dodge') + ' · ' + seconds(impactTime(threat)), canDodge(b) ? 'alert heavy' : '', !canDodge(b), 'Get out of the way of a heavy salvo') : '') +
-    (dark ? '' : extraOrders(b, special))
+    (dark ? '' : brackSays(b))
 }
 function crewOrders(b: Battle) {
   if (b.star) return starOrders(b, b.star)
@@ -1389,7 +1392,7 @@ function crewOrders(b: Battle) {
   return aimStrip(b) + ships + '<small>' + (next.length ? 'Next: ' + escapeText(next.join(', ')) : '') + '</small>' +
     (b.flee ? '<span class="hold">Hold on · ' + seconds(b.flee - b.elapsed) + '</span>' : '') +
     (coming || b.dodging ? btn('evade', label, coming && canDodge(b) ? 'alert heavy' : '', !canDodge(b), 'Get out of the way of a heavy salvo') : '') +
-    extraOrders(b, special)
+    brackSays(b)
 }
 function ordersStrip(b: Battle) {
   if (g.tale && !tutor) return crewOrders(b)
@@ -1680,7 +1683,7 @@ function showRadio() {
   ui.querySelector('.radio:not(.coaching)')?.remove()
   if (battle?.deploying) return
   const line = airwaves.line, fight = ui.querySelector('.fight')
-  if (!line || !fight || (battle && outcome(battle)) || tuned !== (battle ?? tactical) || (battle && tactical)) return
+  if (!line || !fight || (battle && outcome(battle)) || tuned !== (battle ?? tactical) || (battle && tactical) || (battle && brackTalking(battle))) return
   const [, who, text] = line
   const face = typeof who === 'number' ? portrait(who) : drawnFace(who) ? `<span data-crew="${drawnFace(who)}" class="portrait drawn" style="background-image:url(${art(drawnFace(who)!)})"></span>` : '<span class="set">' + icon(Radio) + '</span>'
   fight.insertAdjacentHTML('beforeend', `<aside class="radio" role="status">${face}<div><small class="gold">${typeof who === 'number' ? profiles[who].name : who}</small><p>${who === tooSlow ? text : '“' + text.replace(/[“”]/g, '') + '”'}</p></div></aside>`)

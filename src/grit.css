@@ -104,7 +104,7 @@ body.coyotes #ui .fight .radio .set {
   color: #0d0d12;
   background: #d9d2c1;
 }
-/* Over the gutter, where there's no label to stand on. */
+/* Between the ships, where there's no label to stand on. */
 body.coyotes #ui .encounter .radio {
   left: 33.5%;
   bottom: 35%;

@@ -179,7 +179,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
     [
       [882, 54],
       [1140, 248],
-      [643, 111],
+      [700, 222],
       [843, 395],
     ],
   ]

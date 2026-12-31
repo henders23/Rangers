@@ -39,17 +39,6 @@ export function backdrop(output: HTMLCanvasElement) {
     panel.fillRect(0, 0, 1280, 720)
     previous = ''
   }
-  // Head on, their bows come out over the edge of the panel.
-  function gutter() {
-    ctx.save()
-    ctx.translate(301, 0)
-    ctx.rotate(-Math.PI / 4)
-    ctx.fillStyle = '#050609'
-    ctx.fillRect(-10, -18, 20, 1060)
-    ctx.fillStyle = '#f1e8d5'
-    ctx.fillRect(-6, -18, 12, 1060)
-    ctx.restore()
-  }
   function draw(levels: number[], shifts: Shift[], angles: number[], clock: number, scars: HTMLCanvasElement, lost = -1, shattered = false, dim = 0, entry = -1) {
     if (!profiles) return
     const next = Math.min(1.5, Math.max(1, devicePixelRatio * Math.min(innerWidth / 1280, innerHeight / 720)))
@@ -64,12 +53,6 @@ export function backdrop(output: HTMLCanvasElement) {
     for (const side of [0, 1]) {
       if (!levels[side] || lost === side) continue
       ctx.save()
-      ctx.beginPath()
-      ctx.moveTo(301, 0)
-      ctx.lineTo(1021, 720)
-      ctx.lineTo(side * 1280, 720)
-      ctx.lineTo(side * 1280, 0)
-      ctx.clip()
       if (side && entry >= 0) arrival(ctx, entry)
       ctx.translate(...shifts[side])
       tilt(ctx, side, angles[side])
@@ -80,7 +63,6 @@ export function backdrop(output: HTMLCanvasElement) {
       ctx.drawImage(fields[side], -400, -260, 800, 520)
       ctx.restore()
     }
-    if (slope < 0) gutter()
     for (const side of [0, 1]) {
       if (shattered && lost === side) continue
       ctx.save()
@@ -94,7 +76,6 @@ export function backdrop(output: HTMLCanvasElement) {
       }
       ctx.restore()
     }
-    if (slope > 0) gutter()
     ctx.drawImage(print, 0, 0, 1280, 720)
   }
   return {

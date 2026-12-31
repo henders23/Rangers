@@ -62,18 +62,25 @@ nav button:hover{border-color:var(--yellow)}
 #orders .contact{position:relative;padding-bottom:7px}
 #orders .contact em{margin-left:6px;font:600 14px/1 Barlow,sans-serif}
 #orders .contact i{position:absolute;inset:auto 0 0;height:6px;background:linear-gradient(#91b86b,#91b86b) 0 0/calc(var(--us)/2) 100% no-repeat,linear-gradient(#e2442c,#e2442c) 100% 0/calc(var(--them)/2) 100% no-repeat,var(--ink)}
-/* Only there when there's something to say. */
-#orders .news{position:absolute;right:0;bottom:calc(100% + 8px);max-width:430px;padding:6px 12px;background:var(--bone);color:var(--ink);font-size:16px}
-#orders .news span{display:block;font-weight:500}
-#orders .news.flare{border-left:8px solid var(--hot)}
-#orders .special{position:absolute;z-index:3;right:0;bottom:calc(100% + 8px);display:grid;grid-template-columns:1fr 1fr;width:506px;border:3px solid var(--ink);outline:2px solid var(--bone);background:var(--bone)}
-#orders .special button{display:block;padding:9px 14px 10px;border:0;border-bottom:2px solid var(--ink);background:none;color:var(--ink);text-align:left;line-height:1.3}
-#orders .special .condition{grid-column:1/-1;padding:9px 14px;background:var(--ink);color:var(--bone)}
-#orders .special button:nth-child(even){border-right:2px solid var(--ink)}
-#orders .special button:last-child:nth-child(even){grid-column:1/-1}
-#orders .special b{display:block;font:400 18px/1.2 Anton,sans-serif}
-#orders .special span{font-weight:500}
-#orders:has(.special) .news{display:none}
+/* Brack, between the two ships' names. What he says is a balloon, and pressing it is giving the order. */
+.captain{position:absolute;left:336px;top:-530px;width:max-content;max-width:318px;display:flex;align-items:flex-start;gap:14px}
+.captain>i{flex:none;width:66px;height:66px;border:2px solid var(--ink);outline:2px solid var(--bone);background:50% 20%/cover}
+.says{position:relative;display:grid;gap:5px;justify-items:start;padding:7px 12px 9px;border:3px solid var(--ink);border-radius:18px;background:#fff;box-shadow:3px 4px 0 #0009;color:var(--ink);font:italic 700 17px/1.2 'Comic Neue','Comic Sans MS',cursive}
+.says::before,.says::after{content:'';position:absolute;right:100%;top:22px;width:15px;height:16px;background:var(--ink);clip-path:polygon(100% 0,100% 100%,0 40%)}
+.says::after{right:calc(100% - 4px);top:25px;width:12px;height:9px;background:#fff}
+#orders .says>small{flex:none;overflow:visible;padding:0 8px 1px;border:2px solid var(--ink);background:var(--yellow);font:400 13px/1.2 Anton,sans-serif;text-transform:uppercase}
+.says>button{padding:3px 10px 4px;border:2px solid var(--ink);border-radius:9px;background:var(--card);color:var(--ink);font:inherit;text-align:left;white-space:nowrap}
+.says>button.alert{background:var(--hot)}
+.says>button.more{font:400 15px/1.2 Anton,sans-serif}
+.news span{display:block;font-size:15px;font-weight:500}
+.special{position:absolute;z-index:3;left:-190px;top:calc(100% + 12px);display:grid;grid-template-columns:1fr 1fr;width:506px;border:3px solid var(--ink);outline:2px solid var(--bone);background:var(--bone);font:600 16px/1.2 Barlow,sans-serif}
+.special button{display:block;padding:9px 14px 10px;border:0;border-bottom:2px solid var(--ink);background:none;color:var(--ink);text-align:left;font:inherit;line-height:1.3}
+.special .condition{grid-column:1/-1;padding:9px 14px;background:var(--ink);color:var(--bone)}
+.special button:nth-child(even){border-right:2px solid var(--ink)}
+.special button:last-child:nth-child(even){grid-column:1/-1}
+.special b{display:block;font:400 18px/1.2 Anton,sans-serif}
+.special span{font-weight:500}
+.says:has(.special) .news{display:none}
 
 /* The guns. One that's ready turns to paper. */
 #guns{position:absolute;inset:auto 15px 15px;gap:10px}

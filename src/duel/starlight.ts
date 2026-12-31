@@ -11,7 +11,7 @@ const clamp = (n: number) => Math.min(1, Math.max(0, n))
 const ease = (n: number) => n * n * (3 - 2 * n)
 const layer = (w: number, h: number) => Object.assign(document.createElement('canvas'), { width: w, height: h })
 // Where the star is on the page, in each half of the fight.
-const chased: Shift = [512, 112], hiding: Shift = [1070, 118]
+const chased: Shift = [640, 168], hiding: Shift = [1070, 118]
 
 // How much of the light there is. It takes a moment to arrive, and longer to go.
 export function brightness(s: Star) {
@@ -109,7 +109,7 @@ function cut(sheet: HTMLCanvasElement, side: number, rim: string, from: Shift, s
 }
 
 const width = (s: Star) => (s.state === 'hunted' ? 13 + 15 * s.gone : 26 + 62 * clamp(s.state === 'dark' || s.state === 'found' ? s.gone : 1))
-export const underStar = (s: Star): Shift => (s.state === 'hunted' ? [chased[0] + 20, chased[1] + width(s) + 13] : [hiding[0], hiding[1] + width(s) + 16])
+export const underStar = (s: Star): Shift => (s.state === 'hunted' ? [chased[0], chased[1] + width(s) + 13] : [hiding[0], hiding[1] + width(s) + 16])
 export function starStage(output: HTMLCanvasElement, s: Star) {
   const c = output.getContext('2d', { alpha: false })!
   const sky = plate(night), day = [chased, hiding].map((at) => plate((p) => noon(p, at)))
@@ -168,7 +168,6 @@ export function starStage(output: HTMLCanvasElement, s: Star) {
     c.globalAlpha = 1
     drift(c, time)
     star(chased, s.state === 'hunted' ? width(s) : 28, light)
-    gutter()
     for (const side of [0, 1]) {
       const p = side ? glass : kestrel
       if (!p || (shattered && lost === side)) continue
@@ -328,16 +327,6 @@ export function starStage(output: HTMLCanvasElement, s: Star) {
     c.restore()
   }
   let charge = 0, hp = 0
-  function gutter() {
-    c.save()
-    c.translate(301, 0)
-    c.rotate(-Math.PI / 4)
-    c.fillStyle = '#050609'
-    c.fillRect(-10, -18, 20, 1060)
-    c.fillStyle = '#f1e8d5'
-    c.fillRect(-6, -18, 12, 1060)
-    c.restore()
-  }
   function print() {
     c.fillStyle = c.createPattern(dots, 'repeat')!
     c.fillRect(0, 0, 1280, 720)

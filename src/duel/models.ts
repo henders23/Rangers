@@ -46,7 +46,7 @@ export async function portrait(ship: string, light: boolean, near: boolean, worn
   const plate = document.createElement('canvas')
   plate.width=w;plate.height=h
   const c = plate.getContext('2d')!
-  // The other ship's bow pokes into the corner. Cut along the same diagonal the fight's drawn on, or down the middle if they're head on.
+  // The other ship's bow pokes into the corner. Cut along the diagonal between them, or down the middle if they're head on.
   c.beginPath()
   const cut = (py: number) => (friend ? 301 + py : 640) - (x - w/2)
   c.moveTo(cut(y-h/2), 0)
