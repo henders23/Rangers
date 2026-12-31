@@ -243,7 +243,7 @@ export function bridgeTick(b: Battle, dt: number) {
     report(w, 'A tug’s patched 5 hull.')
   }
   // The black ship beside the star has only the one trick, and it's a good one.
-  if (w.mode === 'Story' || b.star) return
+  if (w.mode === 'Story' || b.star || b.ram) return
   if (w.contact !== b.index) {
     w.contact = b.index
     w.heat.fill(0)
@@ -277,7 +277,7 @@ export const effect = (b: Battle) => pattern(b).text(harmOf(b.watchPlan!))
 // The buttons and the command handler share the same engineering limits.
 export function readyOrder(b: Battle, order: string) {
   const w = b.watchPlan, d = b.battery?.d
-  if (!w?.charges || !d || (b.star && b.star.state !== 'hunted') || b.hp <= 0 || b.deploying || b.boarding || b.intrusion !== 'clear') return false
+  if (!w?.charges || !d || (b.star && b.star.state !== 'hunted') || (b.ram && b.ram.state !== 'run') || b.hp <= 0 || b.deploying || b.boarding || b.intrusion !== 'clear') return false
   switch (order) {
     case 'boost': return !w.boost && b.hp > 2
     case 'patch': return b.hp < b.full

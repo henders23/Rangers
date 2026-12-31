@@ -35,7 +35,8 @@ import { fieldWidth } from './battlefield.ts'
 import { rouse, setWatch } from './sneak.ts'
 import { deadOf, layOut } from './risen.ts'
 import { gotOut } from './tasks.ts'
-import { ramming, stand } from './missions1012.ts'
+import { stand } from './missions1012.ts'
+import { doors, newRam } from './ram.ts'
 import { newStar } from './star.ts'
 import { boards, chapters, comics, councils, decisionArt, decisions, friends, last, moreJobs, shipNames, storyDecks, storyFights } from './missions.ts'
 import { missionAt, worlds } from './starmap.ts'
@@ -673,9 +674,12 @@ export function fight(g: Campaign, id: string): Battle {
   }
   // The door's closing, and going straight at it is quicker.
   if (id === 'tale-ram') {
-    b.flee = ramming - (g.tale!.pods === 'pushed' ? 12 : 0)
-    b.enemies[0].bite = 1
-    b.enemies[0].load = b.enemies[0].timer *= 0.75
+    b.flee = 1
+    b.ram = newRam(doors[g.tale!.watch?.mode ?? 'Story'], g.tale!, g.tale!.pods === 'pushed' ? 0.12 : 0)
+    b.enemies[0].shield = b.enemies[0].cap = 0
+    b.enemies[0].bite = { Story: 0, Captain: 1, Coyote: 2 }[g.tale!.watch?.mode ?? 'Story']
+    b.enemies[0].next = 1
+    b.enemies[0].load = b.enemies[0].timer *= 0.5
   }
   const watch = g.tale!.watch
   if (watch) {

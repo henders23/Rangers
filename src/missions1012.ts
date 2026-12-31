@@ -24,7 +24,7 @@ export const chapters: Record<number, Chapter> = {
     picture: 'queue', plans: ['spear', 'sums', 'charge'],
     early: true,
     hard: { name: 'The pods', title: 'Sixty people', picture: 'rusk2', text: 'Rusk’s crew are in their pods, and the pods are being shot at.', plea: [Teller, 'You know what I’m going to say, Captain.'] },
-    gap: { name: 'The door', title: 'Ram it', picture: 'ram', go: 'Full ahead', text: 'The way in is closing. Sira says that Kestrel 9 will fit. Once.', ship: true, tip: 'Nothing you’ve got will hurt it. <b>Stay alive until you hit the door.</b>' },
+    gap: { name: 'The door', title: 'Ram it', picture: 'ram', go: 'Full ahead', text: 'The way in is closing. Sira says that Kestrel 9 will fit. Once.', ship: true, tip: 'Nothing you’ve got will sink it. <b>Burn your guns to go faster, or shoot its reactor to slow the door.</b>' },
   },
   12: {
     title: 'The Heart of the Silence', gist: 'It’s a mile to the middle. We’re walking.', first: 'tale-heart', second: 'tale-stand',
@@ -84,8 +84,6 @@ export const storyFights: Record<string, Mission> = {
   'tale-heart': { ...base, id: 'tale-heart', story: 1, title: 'The Heart of the Silence', location: 'Inside the Harvester' },
   'tale-stand': { ...base, id: 'tale-stand', story: 1, title: 'The Heart of the Silence', location: 'The middle' },
 }
-// Seconds until she hits the door, on the fight's own clock.
-export const ramming = 60
 // What Munoz needs to run a cable.
 export const stand = 6
 export const shipNames: Record<string, string[]> = {
