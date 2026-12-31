@@ -6,7 +6,7 @@ import { chats } from '../src/home.ts'
 import { gunOrder, step, type Battle } from '../src/battle.ts'
 import { launch, partWay } from '../src/founding.ts'
 import { shipNotice } from '../src/notices.ts'
-import { clears, jammed, mendDue, mendShip, rusty } from '../src/rust.ts'
+import { clears, jammed, look, mendDue, mendShip, rusty } from '../src/rust.ts'
 import { fight, newTale, signOn } from '../src/tale.ts'
 import { shipbook } from '../src/shipbook.ts'
 import { view } from './look.ts'
@@ -14,7 +14,7 @@ import { view } from './look.ts'
 function home(mission: number) {
   const g = newTale(3, 'Captain')
   signOn(g)
-  Object.assign(g.tale!, { mission, step: 'home', box: 'sold', at: 'marrow', choice: 'stayed' })
+  Object.assign(g.tale!, { mission, step: 'home', box: 'sold', at: 'marrow', choice: 'stayed', ...(mission > 3 && { truth: 'truth', ledger: 'leaked' }) })
   return g
 }
 // Until the feed sticks, or it's clear it isn't going to.
@@ -83,4 +83,42 @@ test('it never jams in the first lesson, in front of the pulsar, or once she’s
   assert.equal(fight(home(5), 'tale-grid').rust, undefined)
   const first = launch(partWay(1), 1)!.battle!
   assert.ok(first.rust && !wait(first))
+})
+
+test('after Mission 6 she’s wearing Krell plate, whether you went to see it or not', () => {
+  assert.deepEqual([3, 4, 5, 6, 7, 12].map((m) => look(home(m).tale!)), ['-rust', '', '', '', '-krell', '-krell'])
+  const g = home(6)
+  assert.ok(chats(g).some((c) => c.act === 'sb:mend'))
+  assert.match(shipbook(g, 'mend', String), /krell-plates[\s\S]*forty ships[\s\S]*data-act="mend"/)
+  g.tale!.lost.push(14)
+  assert.match(shipbook(g, 'mend', String), /There were forty Krell ships/)
+  g.tale!.lost.pop()
+  assert.ok(mendShip(g) && !mendShip(g))
+  const page = view(g, { tab: 'ship', part: 'hull', mended: true })
+  assert.match(page, /src="kestrel-hull-krell"[\s\S]*class="cover before" src="kestrel-hull"/)
+  assert.match(page, /Krell plate stops a heavy salvo/)
+  assert.equal(look(decodeCheckpoint(JSON.stringify(g))!.tale!), '-krell')
+  for (const name of ['kestrel-hull-krell', 'kestrel-cutaway-krell', 'krell-plates']) assert.ok(existsSync(`public/comic/${name}.webp`))
+})
+
+test('the plate stops one heavy salvo a fight, and the Krell guns answer it', () => {
+  assert.equal(fight(home(5), 'tale-grid').plate, undefined)
+  const b = fight(home(7), 'tale-siege')
+  assert.equal(b.hull, 'kestrel-hull-krell')
+  Object.assign(b, { deployed: true, deploying: false, paused: false })
+  const e = b.enemies[0], big = () => {
+    Object.assign(b, { shield: 0, hp: b.full, dodging: false, paused: false })
+    Object.assign(e, { hp: e.max, big: true, to: 'p', timer: 0.01, shield: 0 })
+    step(b, 0.05, () => 0.99)
+    return b.full - b.hp
+  }
+  assert.equal(big(), 0)
+  assert.match(b.event, /plate held/)
+  assert.ok(shipNotice(b, 'tale-siege', new Set(['heavy']))![0] === 'plate')
+  const before = e.hp
+  for (const x of b.enemies) x.timer = 99
+  b.paused = false
+  step(b, 3, () => 0.99)
+  assert.ok(e.hp < before, 'they answered')
+  assert.ok(big() > 0, 'only once')
 })

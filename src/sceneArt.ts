@@ -15,6 +15,7 @@ const descriptions: Record<string, string> = {
   'tin-kestrel': 'The little Kestrel tumbles through broken crockery in the wreckage of Halfway.',
   'kits-tug': 'Kit takes the controls of his tug under fire.',
   'range-lesson': 'Hask coaches Moth on the rifle range.',
+  'krell-plates': 'Blue Krell armour, spikes and gun turrets lie on the deck of Kestrel 9’s hold, beside the yellow shuttle.',
   'mended-sleeve': 'Dutch stitches Moth’s sleeve while he is still wearing it.',
   'home-repairs': 'Munoz kneels beneath a leaking pipe, lining up pots to catch the drips.',
   'pulse-check': 'Grist checks Munoz’s pulse at the workbench.',

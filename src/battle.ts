@@ -12,7 +12,7 @@ import { support } from './frontier.ts'
 import { allyHull, classes, deployed, callSign } from './fleet.ts'
 import { rooms, engineering, fixTime, maintain, send, strike } from './engineering.ts'
 import { coverTime, patienceTime, plights, ramDamage } from './sidejobs.ts'
-import { kick, jammed, strain, unjam, type Rust } from './rust.ts'
+import { answer, kick, jammed, strain, takes, unjam, type Plate, type Rust } from './rust.ts'
 import { relieve, runWing, waiting, type Ally } from './wing.ts'
 import { maxHull, maxShield, worn, type Campaign, type Mission, type Ship } from './campaign.ts'
 
@@ -151,6 +151,9 @@ export function engage(g: Campaign, m: Mission) {
     watchPlan:undefined as Watch | undefined,
     // Only while she's still a wreck. See rust.ts.
     rust: undefined as Rust | undefined,
+    // Once she's wearing Krell plate. And which picture of her it is, if it isn't the usual one.
+    plate: undefined as Plate | undefined,
+    hull: '',
     kit,
     battery: undefined as ReturnType<typeof batteryState> | undefined,
     pod: hasBoarders(m),
@@ -633,6 +636,8 @@ function land(b: Battle, i: number, random: () => number) {
       b.nose = knows(b, 'nose')
     }
     let { stopped, hull } = forecast(b, e)
+    const held = big && !miss && hull > 0 && takes(b, i)
+    if (held) hull = 0
     const graze = big && !miss && hull > 1 && once(b, 'graze')
     if (graze) hull = Math.floor(hull / 2)
     if (b.battery) {
@@ -640,7 +645,7 @@ function land(b: Battle, i: number, random: () => number) {
       b.battery.events.push({type:'impact',shot,breach:!miss&&hull>0,
         shield: !miss && stopped > 0 ? stopped === b.shield ? 'drop' : 'hit' : undefined,
         disabled:!miss && !graze && hull>0 && b.deck.damage[e.room].kind!=='Fire' && (hull>1 || !!b.deck.damage[e.room].kind),
-        text:miss?'Evaded':hull?shot.target+' hit · −'+hull:'Shield −'+stopped})
+        text:miss?'Evaded':held?'The plate held':hull?shot.target+' hit · −'+hull:'Shield −'+stopped})
     }
     b.shots.push({ from, to: 'p', heavy: big, kind: miss ? 'miss' : 'beam', shielded: !miss && stopped > 0 && !hull, room: e.room, hull: miss ? 0 : hull, stopped: miss ? 0 : stopped })
     if (miss) {
@@ -652,7 +657,7 @@ function land(b: Battle, i: number, random: () => number) {
     if (graze) b.event = 'Sira turned her side on. −' + hull + ' hull.'
     else {
       const out = b.deck.damage[e.room].kind === 'Fire'
-      b.event = !hull ? 'Shields stopped it.' : '−' + hull + ' hull. ' + strike(b.deck, e.room, hull > 1)
+      b.event = held ? 'The Krell plate held.' : !hull ? 'Shields stopped it.' : '−' + hull + ' hull. ' + strike(b.deck, e.room, hull > 1)
       const d = b.deck.damage[e.room]
       if (hull && !out && d.kind === 'Fire' && once(b, 'spare')) {
         Object.assign(d, { kind: 'Breach', remaining: fixTime.Breach })
@@ -903,6 +908,7 @@ export const railPower = (b: Battle) => (b.kit.main.damage + 3) * (b.watchPlan?.
 function cycleBattery(b:Battle,dt:number){
   const {d,events,hosts}=b.battery!
   projectBattery(b)
+  answer(b, dt)
   const reactor=d.us.parts.Reactor.hp
   const wPlan = b.watchPlan
   const rate =

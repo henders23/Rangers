@@ -35,7 +35,7 @@ import { isHurt, messRoom } from './table.ts'
 import { choices, injuries, learnt, steps, talentInfo, wayAt } from './training.ts'
 import { goal, jobPlace, lost, mendPrice, partPrice, port, priceOf, stock, tank, workAt, type Flight } from './voyage.ts'
 import { siege, breaker } from './refit.ts'
-import { jamsOn, mendDue, rusty } from './rust.ts'
+import { holds, jamsOn, mendDue, plated, rusty } from './rust.ts'
 import { drawShip, doorways, pins } from './shipView.ts'
 import { rigs } from './watch.ts'
 import { wayOf, ways } from './ways.ts'
@@ -403,7 +403,7 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome, early?:
       return ware('', name, does, press('rig:' + i, fitted ? 'Fitted' : owned ? 'Fit' : cr(350), 'o-buy' + (fitted ? ' on' : ''), fitted || (!owned && g.credits < 350)))
     }
     const body: Record<Part, () => string> = {
-      hull: () => `<div class="o-meter"><i style="width:${(100 * g.hull) / maxHull(g)}%"></i></div>${!need ? rusty(t) ? '<p>Nothing’s broken that wasn’t already.</p>' : '<p>Good as new.</p>' : each ? press('t-fix', patch ? `Patch ${patch} · ${cr(patch * each)}` : 'Can’t afford it', 'o-do', !patch) : '<p>Repairs need a port. Anywhere that sells fuel will do it.</p>'}${fitting('armor', 'Hull plating', '+30 hull')}${away('Hull plating')}${m?.patches?.length ? fold('t-fold:hits', 'Old damage', at.fold === 'hits', m.patches.map((x) => `<p><b>${jobById(x.job)?.title ?? 'Unknown contact'}.</b> Lost ${x.hull} hull. Munoz: “${repairNote(x)}”</p>`).join('')) : ''}`,
+      hull: () => `<div class="o-meter"><i style="width:${(100 * g.hull) / maxHull(g)}%"></i></div>${!need ? rusty(t) ? '<p>Nothing’s broken that wasn’t already.</p>' : '<p>Good as new.</p>' : each ? press('t-fix', patch ? `Patch ${patch} · ${cr(patch * each)}` : 'Can’t afford it', 'o-do', !patch) : '<p>Repairs need a port. Anywhere that sells fuel will do it.</p>'}${plated(t) ? holds : ''}${fitting('armor', 'Hull plating', '+30 hull')}${away('Hull plating')}${m?.patches?.length ? fold('t-fold:hits', 'Old damage', at.fold === 'hits', m.patches.map((x) => `<p><b>${jobById(x.job)?.title ?? 'Unknown contact'}.</b> Lost ${x.hull} hull. Munoz: “${repairNote(x)}”</p>`).join('')) : ''}`,
       guns: () => jamsOn(t) + fitting('guns', 'Rail accelerator', 'Guns charge 15% faster') + (m ? extra(0) + '<p class="o-hint">These weapons use the Power slot. Swap owned rigs for free under Power.</p>' + rig(siege) + rig(breaker) : '') + (m && m.mode !== 'Story' ? '<p class="o-hint">Hitting the same system over and over makes its armour tougher for a while. Spread your shots.</p>' : '') + away('The rail accelerator'),
       shields: () => fitting('shield', 'Shield matrix', '+1 shield') + away('The shield matrix'),
       power: () => '<p class="o-hint">One fitted at a time. Swap any you own for free.</p>' + rigs.map((_, i) => rig(i)).join(''),

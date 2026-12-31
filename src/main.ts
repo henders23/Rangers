@@ -222,7 +222,7 @@ import { timingOf } from './cinematics.ts'
 import { nextFoundingScene, foundingScenes, yardIntro, yardLaunch, launchSeconds, emberley, carried, quietNight, gristReturns, firstSignal, origins } from './yardIntro.ts'
 import { destination, flyLocal, itinerary } from './firstRoutes.ts'
 import { favours, firstFavours } from './favours.ts'
-import { jammed, mendShip, rusty } from './rust.ts'
+import { jammed, look, mendDue, mendShip, plated, rusty } from './rust.ts'
 import { newFounding, foundingPage, settleFavour, launch as launchFounding, settleFounding, dockOrder, partWay, welcome } from './founding.ts'
 import { berthOffer, resolveBerth, doFavour, listened, casualties, company, expiring, jobs, ambush, assign, canGo, comeHome, decide as settleBox, decks, fight, jobById, land, mood, newTale, party, pickTeam, plans as councilPlans, read as readComic, sail, sideJob, signOn, swap, taleKey, unread, boarders, onTheTable } from './tale.ts'
 import { talkers } from './mess.ts'
@@ -1224,7 +1224,7 @@ function redraw() {
     ui.innerHTML = aboard(g, place, { btn, art: (name) => name.startsWith('/') ? name : art(name) }) +
       (panel ? `<div class="scrim over"><section class="panel">${modal()}</section></div>` : '')
     ui.querySelector('.o-panel, .aboard:not(.one)')?.scrollTo(0, top)
-    if (g.tale.report?.kind === 'ship') fillShips(ui, prefs.light, rusty(g.tale))
+    if (g.tale.report?.kind === 'ship') fillShips(ui, prefs.light, look(g.tale))
     if (turned) ui.querySelector('.aboard')?.classList.add('turned')
     helm(ui, prefs.light)
     if (place.focusTrack && place.tab === 'map') {
@@ -1503,7 +1503,7 @@ function renderBattle(b: Battle) {
   if (sizing === b) {
     view.bridge()
     ui.innerHTML = foesPage(b, mission.title, mission.location, art, { picked: ordering, open: scouting?.b === b ? scouting.i : undefined }) + withdrawBox()
-    fillShips(ui, prefs.light, !!b.rust)
+    fillShips(ui, prefs.light, b.hull.replace('kestrel-hull', ''))
     return
   }
   if (fighting !== b || !consoleView) {
@@ -1646,7 +1646,7 @@ function onAir() {
   // The crew only mention something if nobody else is talking.
   // A heavy salvo is the exception. It won't wait for anybody to finish.
   const incoming = battle && !tactical && g.tale ? shipNotice(battle, mission.id, airwaves.said, here) : undefined
-  if (incoming && ['heavy', 'jam'].includes(incoming[0])) {
+  if (incoming && ['heavy', 'jam', 'plate'].includes(incoming[0])) {
     interrupt(airwaves, incoming)
     airwaves.until = 0
   } else if (g.tale && !airwaves.line && !airwaves.urgent.length) {
@@ -3339,7 +3339,7 @@ function command(id: string) {
       if (cmd === 'mend' && screen === 'mend' && mendShip(g)) {
         screen = ''
         place = { ...ashore(), tab: 'ship', part: 'hull', mended: true }
-        audio.play('hull-ignition', { gain: 0.5, rate: 0.7 })
+        audio.play(plated(g.tale!) ? 'plate' : 'hull-ignition', { gain: 0.5, rate: 0.7 })
       }
       if (cmd === 'word' && screen === 'quarrel' && giveWord(g, arg)) screen = arg === 'go' ? 'captive' : ''
       if (cmd === 'heard' && screen === 'reunion' && heardOut(g)) screen = ''
@@ -3737,8 +3737,9 @@ function surroundings(): BedName | '' {
   if (tactical) return deckBed(tactical)
   if (battle) return sizing === battle ? 'cabin' : 'helm'
   // Munoz has asked you to listen.
-  if (screen === 'mend') return ''
+  if (screen === 'mend' && mendDue(g)?.quiet) return ''
   if (g.tale && rusty(g.tale)) return 'rattle'
+  if (g.tale && plated(g.tale) && place.tab !== 'ship') return 'plated'
   return place.tab === 'ship' ? 'workshop' : 'cabin'
 }
 function hearAll() {
@@ -3894,12 +3895,13 @@ function frame(now: number) {
     const b = battle
     const wasPaused = b.paused
     if (tutor) keepAlive(b)
-    const stuck = jammed(b), shields = b.shield, lock = locking(b),
+    const stuck = jammed(b), held = b.plate?.held, shields = b.shield, lock = locking(b),
       broken = b.deck.damage.filter((d) => d.kind).length
     if (!consoleView.busy && !squadron && !withdrawing && !outcome(b))
       step(b, consoleView.combatDelta(Math.min(0.35, (now - last) / 1000)) * pace, tutor ? evenOdds : Math.random)
     projectBattery(b)
     if (jammed(b) !== stuck) audio.play(stuck ? 'reload' : 'jam', { gain: 0.7 })
+    if (b.plate?.held !== held) audio.play('plate', { gain: 0.9 })
     if (!shields && b.shield) audio.play('shield', { gain: 0.42 })
     if (locking(b) >= 0 && locking(b) !== lock && b.enemies[locking(b)].to === 'p') audio.play('alert', { gain: 0.55 })
     if (b.deck.damage.filter((d) => d.kind).length < broken) audio.play('repair', { gain: 0.35 })
