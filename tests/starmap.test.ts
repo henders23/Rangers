@@ -136,21 +136,23 @@ test('an ordinary crew can see raiders off in every act', () => {
 })
 test('you buy things where they’re sold, for what they cost there', () => {
   const g = home(4), t = g.tale!
-  wear(g, 0, 2, 'weapon')
-  assert.ok(!g.roster.members[0].owned.includes(2), 'Halfway only sells fuel')
-  assert.equal(fitPart(g, 'guns'), false)
-  t.at = 'dunmore'
-  assert.deepEqual([stock(t).includes(2), priceOf(t, 2)], [true, 130])
-  wear(g, 0, 2, 'weapon')
-  assert.deepEqual([g.credits, g.roster.members[0].weapon], [870, 2])
+  wear(g, 0, 11, 'gun')
+  assert.ok(!g.roster.members[0].owned.includes(11), 'Halfway hasn’t got any marine rifles')
   t.at = 'verdigris'
-  wear(g, 0, 0, 'weapon')
-  wear(g, 0, 2, 'weapon')
-  assert.deepEqual([g.credits, g.roster.members[0].weapon], [870, 2], 'what you own goes on anywhere')
+  assert.equal(fitPart(g, 'guns'), false, 'and there’s nobody at all on Verdigris')
+  t.at = 'dunmore'
+  assert.deepEqual([stock(t).includes(7), priceOf(t, 7)], [true, 200])
+  wear(g, 0, 7, 'gun')
+  assert.deepEqual([g.credits, g.roster.members[0].gun], [800, 7])
+  t.at = 'verdigris'
+  wear(g, 0, 0, 'gun')
+  wear(g, 0, 7, 'gun')
+  assert.deepEqual([g.credits, g.roster.members[0].gun], [800, 7], 'what you own goes on anywhere')
   t.at = 'greave'
   assert.ok(fitPart(g, 'guns'))
-  assert.equal(g.credits, 870 - 420)
+  assert.equal(g.credits, 800 - 420)
   g.hull = 50
+  g.credits = 450
   t.at = 'coldharbour'
   assert.equal(mend(g), 50)
   assert.equal(g.credits, 350)

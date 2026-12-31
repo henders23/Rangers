@@ -1,7 +1,7 @@
 // Both camera modes use the same resolved trigger and contact. Never roll combat again for sound.
-import { pitch, shots, reports, strikes, type Effect } from './audio.ts'
+import { bought, pitch, shots, reports, strikes, type Effect } from './audio.ts'
 import type { Foley } from './foley.ts'
-import { rigId } from './opposition.ts'
+import { gunId, rigId } from './opposition.ts'
 import type { Cue, Unit } from './tactics.ts'
 
 type Fire = Extract<Cue, { kind: 'fire' }>
@@ -11,7 +11,14 @@ const layer = (name: Layer['name'], gain: number, rate = 1, delay = 0): Layer =>
 export const voiceId = (u: Unit) => u.hostile || u.id > 14 ? -1 : rigId(u)
 
 function weapon(u: Unit) {
-  return u.body === 'walker' ? 'railgun' : u.body === 'drone' ? 'pulse' : shots[rigId(u)] ?? 'rifle'
+  return u.body === 'walker' ? 'railgun' : u.body === 'drone' ? 'pulse' : bought[gunId(u)]?.[0] ?? shots[rigId(u)] ?? 'rifle'
+}
+
+// What a bought gun sounds like when it isn't a recording of somebody else's.
+const own: Record<number, Layer[]> = {
+  15: [layer('shotgun', 0.95), layer(reports[0], 0.55, 0.62)],
+  18: [layer('rivet', 0.95), layer('pierce', 0.22, 1.5, 0.015)],
+  20: [layer('hook', 0.95), layer('blade-metal', 0.2, 0.8, 0.01)],
 }
 
 export function reloadSound(u: Unit): Effect {
@@ -28,11 +35,19 @@ export function footfall(u: Unit, dirt: boolean): Layer {
 
 export function muzzle(u: Unit, shot: Fire, indoors: boolean, take: number): Layer[] {
   if (shot.attack === 'melee') return [layer('blade', 0.85)]
-  const id = rigId(u)
+  const id = gunId(u)
   const name = weapon(u)
-  const rate = pitch[id] ?? 1
+  const rate = bought[id]?.[1] ?? pitch[id] ?? 1
   const burst = shot.attack === 'suppress'
+  if (own[id]) {
+    // One pull or three. A gun that's quick already doesn't need the help.
+    const again = burst ? [0.17, 0.34] : []
+    const cues = [...own[id], ...again.map((delay, i) => layer(own[id][0].name, 0.7 - 0.1 * i, 0.96, delay))]
+    if (indoors && id === 15) cues.push(layer('casing', 0.45, 0.62, 0.7))
+    return cues
+  }
   const cues = [layer(name, name === 'rifle' ? 0.64 : 0.86, rate)]
+  if (id === 17) cues.push(layer('spin', 0.32))
   if (name === 'rifle' || name === 'rotary' || name === 'sniper') {
     const speed = rate * (name === 'sniper' ? 0.76 : name === 'rotary' ? 0.91 : 1)
     cues.push(layer(reports[take % 3], name === 'rotary' ? 0.5 : 0.67, speed))

@@ -20,7 +20,7 @@ import { giftsOf, homeTogether, moveOn, outfitPairs, refuses } from './pairs.ts'
 import { decideHollis, rescue } from './hollis.ts'
 import { married, nursed, upgradeCalls } from './strangers.ts'
 import { hail, settleHail, upgradeHails } from './distress.ts'
-import { manifest, validManifest, dispatchWatch, detail, record, ink, type Mode, type Manifest } from './watch.ts'
+import { manifest, upgradeGuns, validManifest, dispatchWatch, detail, record, ink, type Mode, type Manifest } from './watch.ts'
 import { engage, hullLeft, installBattery, type Battle } from './battle.ts'
 import { maxHull, maxShield, newGame, upgrades, type Campaign, type Mission, type Upgrade } from './campaign.ts'
 import { drill, knacksOf } from './hands.ts'
@@ -305,6 +305,7 @@ export function upgradeTale(t: Tale) {
   t.fuel ??= tank
   t.met ??= 0
   if (t.watch) {
+    upgradeGuns(t.watch)
     upgradeHails(t.watch)
     upgradeCalls(t.watch)
     // Or one from before there was anybody for hire.

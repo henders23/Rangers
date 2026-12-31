@@ -1,5 +1,7 @@
+import { autocannon, leech, swarm } from '../refit.ts'
 import { railDelay, splitAt } from './weight.ts'
 import type { Event } from './combat.ts'
+import type { Foley } from '../foley.ts'
 
 // Keep the demo's recording list and campaign preloads in step.
 export const hullEffects = [
@@ -9,7 +11,7 @@ export const hullEffects = [
 export const shipEffects = ['click', 'railgun', 'ricochet', 'wreck', 'collapse', ...hullEffects] as const
 export type Perspective = 'kestrel' | 'wing' | 'distant'
 type Cue = {
-  name: (typeof shipEffects)[number]
+  name: (typeof shipEffects)[number] | Foley
   gain: number
   rate: number
   delay: number
@@ -30,6 +32,20 @@ export function shipCues({ shot, type, disabled, breach, shield, text }: Event, 
     cues.push({ name, gain: gain * distance, rate, delay, offset, pan: position })
   }
 
+  // The guns you can buy each go off their own way. The siege cannon and the breaker are the old ones, heavier.
+  function bought(gun = 0) {
+    if (gun === 1) {
+      add('railgun', 0.62, 1.05, railDelay)
+      add('zap', 0.26, 0.55, railDelay)
+    } else if (gun === autocannon) {
+      add('autocannon', 0.95)
+      add('hull-broadside', 0.34, 0.6, 0.02)
+    } else if (gun === swarm) for (const at of [0, 0.12, 0.24, 0.37, 0.49, 0.62]) add('hull-ignition', 0.4, 1.4 + at * 0.4, at, pan * (1 - at), 0.105)
+    else if (gun === leech) add('leech', 0.75)
+    else return false
+    return true
+  }
+
   if (text === 'Destroyed') {
     // The fatal shot has its own impact. Let it cut through the first
     // ruptures, then align the main detonation with the hull splitting.
@@ -46,6 +62,7 @@ export function shipCues({ shot, type, disabled, breach, shield, text }: Event, 
     add('hull-ignition', bomber ? 0.68 : 0.39, bomber ? 0.73 : 1.48, 0, 0.72, 0.105)
     add('hull-ignition', bomber ? 0.48 : 0.32, bomber ? 0.85 : 1.62, bomber ? 0.23 : 0.12, 0.29, 0.105)
     if (!bomber) add('hull-ignition', 0.26, 1.76, 0.24, -0.12, 0.105)
+  } else if (type === 'shot' && bought(shot.gun)) {
   } else if (type === 'shot') {
     const launch = ['railgun', 'hull-broadside', 'hull-ignition', 'hull-arc'] as const
     const rate = [0.66, 0.92, 0.84, 1.13][slot]
@@ -64,6 +81,7 @@ export function shipCues({ shot, type, disabled, breach, shield, text }: Event, 
     if (disabled) add('hull-arc', 0.43, 0.76, 0.065)
   } else if (slot === 3) {
     // Ion fire can knock a room offline through shields without piercing it.
+    if (shot.gun === leech) add('leech', 0.55, 1.2, 0.05, -pan)
     add('hull-barrier', 0.45, 1.17)
     if (disabled) add('hull-arc', 0.43, 0.76, 0.065)
   } else if (!breach) {
@@ -77,6 +95,9 @@ export function shipCues({ shot, type, disabled, breach, shield, text }: Event, 
     } else if (slot === 1) {
       add('hull-salvo', disabled ? 0.65 : 0.76, 0.93)
       add('hull-spall', 0.85, 0.88, 0.19, pan * 1.45)
+    } else if (shot.gun === swarm) {
+      for (const at of [0, 0.09, 0.19, 0.3]) add('hull-torpedo', 0.5 - at * 0.4, 1.3 + at, at, pan * (1 + at))
+      add('hull-spall', 0.6, 1.05, 0.34, pan * 1.4)
     } else {
       add('hull-torpedo', 0.94, 0.96)
       add('collapse', 0.65, 0.78, 0.13)

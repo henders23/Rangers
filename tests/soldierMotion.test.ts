@@ -6,7 +6,7 @@ import { ActionCamera } from '../src/actionCamera.ts'
 import { Interior } from '../src/interior.ts'
 import { pose, sequence, tileX } from '../src/playback.ts'
 import { bodyScale, bone, firingCycle, legPose, weapons } from '../src/soldierMotion.ts'
-import { newRoster, profiles } from '../src/roster.ts'
+import { equipment, newRoster, profiles } from '../src/roster.ts'
 import { act, deploy, type Cue } from '../src/tactics.ts'
 
 test('each boot plants for its contact interval, clears the floor and swings forward', () => {
@@ -54,7 +54,7 @@ test('a Ranger arrives in cover, rises for a single shot and returns to cover', 
 })
 
 test('specialists have distinct recoil, no recoil before firing and a complete recovery', () => {
-  assert.equal(weapons.length, firstRecruit, 'and anybody hired shoots like whoever does the same work')
+  assert.equal(weapons.length, firstRecruit + equipment.gun.length - 1, 'one each, one for each gun you can buy, and anybody hired shoots like whoever does the same work')
   const impulses = new Set()
   for (const [id, weapon] of weapons.entries()) {
     assert.equal(firingCycle(id, 0.28).kick, 0)
@@ -62,7 +62,7 @@ test('specialists have distinct recoil, no recoil before firing and a complete r
     assert.equal(firingCycle(id, 1).kick, 0)
     assert.equal(firingCycle(id, 1).aim, 0)
   }
-  assert.equal(impulses.size, firstRecruit)
+  assert.equal(impulses.size, weapons.length)
 })
 
 test('each weapon and kit animates from a finite muzzle within the instance budget', () => {

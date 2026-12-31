@@ -207,14 +207,14 @@ import { plightStakes, terms, ransom } from './conduct.ts'
 import { canExecute, canFinish, canHeal, canTake, crossfired, finish as wrap } from './tactics.ts'
 import { classes, callSign } from './fleet.ts'
 import { handsOf, offered, teach, unteach } from './hands.ts'
-import { profiles, train, retrain, ready, equip, settle } from './roster.ts'
+import { profiles, train, retrain, ready, equip, item, settle, type Slot } from './roster.ts'
 import { wayOf } from './ways.ts'
 import { facing, views, magnifications } from './tacticalCamera.ts'
 import { aboard, coming } from './aboard.ts'
 import { isAboard, leaving, opened, start as ashore, type Part, type Place, type Row } from './home.ts'
 import { findShip, flying, helm } from './helm.ts'
 import { gauge, missionAt, worlds } from './starmap.ts'
-import { arriveNow, carryOn, depart, fitPart, goal, isHere, jobPlace, mend, pay, putIn, refuel, reported, slip, stayPut, tow, wear, workAt, type Flight } from './voyage.ts'
+import { arriveNow, carryOn, depart, fitPart, fitRig, port, goal, isHere, jobPlace, mend, pay, putIn, refuel, reported, slip, stayPut, tow, wear, workAt, type Flight } from './voyage.ts'
 import { farewellPage, layToRest, mourned } from './farewell.ts'
 import { stops, strike } from './stops.ts'
 import { briefs, ringing, takeCall } from './briefs.ts'
@@ -306,7 +306,7 @@ function begin(saved?: Campaign, resume = false) {
   if (cut) feedback('The game closed with a job half done, so it never happened.')
 }
 // The orders that work aboard, besides the ones on the pages.
-const shared = ['', 'settings', 'controls', 'light', 'contrast', 'cinema', 'warn', 'test', 'testSave', 'testClear', 'still', 'audio', 'bind', 'defaults', 'titleScreen', 'gear', 'weapon', 'train', 'way', 'retrain']
+const shared = ['', 'settings', 'controls', 'light', 'contrast', 'cinema', 'warn', 'test', 'testSave', 'testClear', 'still', 'audio', 'bind', 'defaults', 'titleScreen', 'gear', 'gun', 'train', 'way', 'retrain']
 // Somewhere there's a side job, it's already open when you get there.
 // You flew here on the map, so that's where you are when you land, with this place open.
 function arrived(): Place {
@@ -378,13 +378,15 @@ function orderAboard(id: string) {
   if (cmd === 't-part') place = { ...ashore(), tab: 'ship', part: arg as Part, was: place.tab !== 'ship' ? (arg as Part) : place.part }
   if (cmd === 't-room') place = { ...ashore(), tab: 'ship', part: 'decks', room: i }
   if (cmd === 't-ask') place.said = 0
+  if (cmd === 't-slot') place.slot = arg as Slot
+  if (cmd === 't-mount') place.mount = i
   // Somebody's portrait. Whatever you were getting ready for is still there when you've done.
   if (cmd === 't-lock' || cmd === 't-mate') {
     const who = cmd === 't-mate' ? 100 + i : i
     if (!isAboard(g, who)) return true
     const { desk, muster, launch } = place
     if (who < 100) selectedRanger = who
-    place = { ...ashore(), desk, muster, launch, who, fold: place.who === undefined ? 'kit' : place.fold }
+    place = { ...ashore(), desk, muster, launch, who, slot: place.slot, fold: place.who === undefined ? 'kit' : place.fold }
   }
   if (cmd === 't-shut') {
     if (place.who !== undefined) place.who = undefined
@@ -2186,7 +2188,7 @@ function renderTactics(t: Tactical) {
     const v = marked!, sure = aimMode === 'melee' || aimMode === 'suppress'
     const why = sure ? [] : factors(t, u, v).filter(([name, n]) => n && name !== 'Aim').sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 3)
     const flank = !sure && covered(t, v.pos) && flanked(t, u.pos, v.pos)
-    const does = aimMode === 'suppress' ? 'Can’t move, 35 less aim' : aimMode === 'ace' ? sig.detail : (aimMode === 'melee' ? meleePower(u) : shotDamage(t, u, v))+ ' damage. They’ve got ' + v.hp + '.' + (aimMode === 'shoot' ? ' ' + shotWarning(t, v, shotDamage(t, u, v)) : '')
+    const does = aimMode === 'suppress' ? 'Can’t move, 35 less aim' + (pinPower(u) ? '. ' + pinPower(u) + ' damage' : '') : aimMode === 'ace' ? sig.detail : (aimMode === 'melee' ? meleePower(u) : shotDamage(t, u, v))+ ' damage. They’ve got ' + v.hp + '.' + (aimMode === 'shoot' ? ' ' + shotWarning(t, v, shotDamage(t, u, v)) : '')
     return `<div class="sights"><div class="odds"><b>${sure ? 'Sure' : chance(t, u, v) + '%'}</b><strong>${v.name}</strong><span>${does}</span>
       <em>${[flank ? '<i class="good">Flanked</i>' : '', ...why.map(([name, n]) => `<i class="${n > 0 ? 'good' : ''}">${name} ${n > 0 ? '+' : '−'}${Math.abs(n)}</i>`)].join('')}</em></div>
       ${btn('fire', icon(Crosshair) + (aimMode === 'shoot' ? 'Fire' : aimMode === 'ace' ? sig.name : aimMode), 'primary', false, 'Enter')}
@@ -2231,7 +2233,7 @@ function renderTactics(t: Tactical) {
     if (hush) return [...help, { id: 'guard', mark: icon(Shield), name: 'Brace', key: keyName('guard'), off: !u.ap || u.guard, does: guardBonus(u) + '% harder to hit until your next turn' }, ...(heal ? [heal] : [])].map(deed).join('')
     const now = [heal, t.units.some((v) => canStrike(t, v)) && { id: 'aim:melee', mark: icon(Swords), name: 'Melee', key: keyName('melee'), does: meleePower(u) + ' damage, and it can’t miss' }].filter(Boolean) as Order[]
     const rest = [
-      t.units.some((v) => canSuppress(t, v)) && { id: 'aim:suppress', mark: icon(Zap), name: 'Suppress', key: keyName('suppress'), does: 'One enemy can’t move and loses 35 aim for a turn' },
+      t.units.some((v) => canSuppress(t, v)) && { id: 'aim:suppress', mark: icon(Zap), name: 'Suppress', key: keyName('suppress'), does: 'One enemy can’t move and loses 35 aim for a turn' + (pinPower(u) ? '. ' + pinPower(u) + ' damage' : '') },
       t.cover.some((p) => canBreak(t, p)) && { id: 'aim:break', mark: icon(Crosshair), name: 'Break cover', key: keyName('break'), does: 'Smashes cover or sets off a fuel tank' },
       busy && u.ace && ace,
     ].filter(Boolean) as Order[]
@@ -3464,9 +3466,10 @@ function command(id: string) {
       render()
       return
     }
-    if (g.tale.watch && place.tab === 'ship' && !place.flight && !g.tale.news && (cmd === 'rig' || cmd === 'build')) {
+    if (g.tale.watch && place.tab === 'ship' && !place.flight && !g.tale.news && (cmd === 'rig' || cmd === 'build' || cmd === 'stock')) {
       const before = g.credits
-      outfit(g, cmd, i)
+      if (cmd === 'rig') fitRig(g, i)
+      else if (cmd === 'stock' || port(g.tale)) outfit(g, cmd, i)
       audio.play(g.credits < before ? 'upgrade' : 'reload', { gain: 0.35 })
       save()
       render()
@@ -3505,7 +3508,7 @@ function command(id: string) {
       audio.configure(prefs)
       break
     case 'gear':
-    case 'weapon':
+    case 'gun':
     {
       const credits = g.credits, had = JSON.stringify(g.roster.members[selectedRanger])
       if (g.tale) wear(g, selectedRanger, i, cmd)
@@ -4054,6 +4057,15 @@ if (trial in early) {
   const gap = trial === marker ? 5 : Object.keys(boards).find((n) => boards[Number(n)]('stayed').includes(trial)) ?? Object.keys(acts).find((n) => [acts[Number(n)].first, acts[Number(n)].second].includes(trial))
   Object.assign(g.tale!, { mission: Number(gap ?? 1), step: 'home', ...decided(Number(gap ?? 1)) })
   if (wanted.has('calls')) g.tale!.watch!.strangers = rung(Number(gap ?? 1), wanted.get('calls') !== 'no')
+  // &gear=1 puts something bought in everybody's hands and on every gun mount.
+  if (wanted.has('gear')) {
+    const packs = [[item.shotgun, item.shield], [item.marine, item.shell], [item.rotary, 6], [item.rivet, item.cloak], [item.long, 1], [item.hook, 3]]
+    for (const [i, m] of g.roster.members.entries()) {
+      const [gun, gear] = packs[i % packs.length]
+      Object.assign(m, { gun, gear, owned: [0, gun, gear] })
+    }
+    Object.assign(g.tale!.watch!, { goods: [0, 1, 3, 8, 9, 10], guns: [1, 8, 9, 10], rig: 3 })
+  }
   stage = ''
   mission = jobById(trial)
   if (trial in decks) {

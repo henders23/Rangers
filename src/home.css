@@ -720,6 +720,71 @@ button.o-card > i {
   object-fit: contain;
   background: var(--ink);
 }
+.o-ware > i {
+  flex: none;
+  width: calc(var(--p) * 46);
+  height: calc(var(--p) * 46);
+  background: var(--ink);
+}
+/* A gun off the ship, drawn side on. */
+.o-gun {
+  display: flex;
+  flex: none;
+  align-items: center;
+  width: calc(var(--p) * 84);
+  height: calc(var(--p) * 46);
+  padding: 0 calc(var(--p) * 5);
+  background: #0b1420;
+}
+.o-gun svg {
+  width: 100%;
+}
+/* Two slots along the top for somebody, four for the ship. The open one's stock is underneath. */
+.o-slots {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: calc(var(--p) * 6);
+}
+.o-slots.two {
+  grid-template-columns: 1fr 1fr;
+}
+.one .o-slot {
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  align-content: start;
+  gap: calc(var(--p) * 3);
+  padding: calc(var(--p) * 4);
+  text-align: center;
+}
+.o-slot :is(img, i, .o-gun) {
+  display: block;
+  width: 100%;
+  height: calc(var(--p) * 62);
+  background: #0b1420;
+  object-fit: contain;
+}
+.o-slot .o-gun {
+  display: flex;
+}
+.one .o-slot small {
+  font: 700 calc(var(--p) * 13) / 1.2 Barlow, sans-serif;
+}
+.one .o-slot b {
+  align-self: center;
+  font: 400 calc(var(--p) * 14.5) / 1.15 var(--head);
+}
+.one .o-slot.on {
+  background: var(--yellow);
+  --c: var(--ink);
+}
+.o-in hr,
+.o-body > hr {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: calc(var(--p) * 2) solid currentColor;
+  opacity: 0.25;
+}
 .o-ware > p {
   flex: 1;
   font-size: calc(var(--p) * 16);
@@ -731,6 +796,7 @@ button.o-card > i {
 }
 .o-ware em {
   font: italic 700 1em / 1.2 var(--hand);
+  color: #5b5345;
 }
 .one .o-buy {
   flex: none;

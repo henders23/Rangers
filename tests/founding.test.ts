@@ -96,7 +96,7 @@ for (const index of [4,5,6]) test('contract ' + index + ' leads to the public li
   assert.ok(ringing(g.tale!))
   assert.deepEqual(boarders(g.tale!),boarders(newTale().tale!))
   assert.equal(g.level.armor,1)
-  if (index === 5) assert.equal(g.roster.members[1].weapon,2)
+  if (index === 5) assert.equal(g.roster.members[1].gun,7)
 })
 test('older campaigns stay on their original route and still require full squads', () => {
   const g = reload(newTale())

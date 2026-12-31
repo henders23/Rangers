@@ -35,7 +35,7 @@ import * as T from 'three'
 import { Parts, figure, joint } from './miniatures.ts'
 import { fill, muster, outline } from './soldier.ts'
 import { join, tileX, tileZ, sequence, pose } from './playback.ts'
-import { rigId } from './opposition.ts'
+import { gunId } from './opposition.ts'
 import { flesh } from './particles.ts'
 import { Gunfire, Stains } from './actionCamera.ts'
 import { adrift, active, cells, distance, living, moves, spotted, type Tactical } from './tactics.ts'
@@ -546,7 +546,7 @@ export class Interior {
       const shooter = t.units[i], target = t.units[clip.cue.target]
       const muzzle = barrel.getWorldPosition(new T.Vector3())
       this.shots.visible = true
-      this.shots.paint(clip.cue, (time - clip.start) / clip.length, shooter.hostile, muzzle, rigId(shooter), t.field, flesh(target.body))
+      this.shots.paint(clip.cue, (time - clip.start) / clip.length, shooter.hostile, muzzle, gunId(shooter), t.field, flesh(target.body))
     })
     this.units.update(reset)
     return true

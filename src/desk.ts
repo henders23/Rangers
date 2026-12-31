@@ -75,7 +75,7 @@ export function personnelFile(g: Campaign, id: number, art: (key: string) => str
       hands[post].job + ' · ' + handsOf(g)[post].xp + ' XP',
       ...learned(post, handsOf(g)[post]).map(([, title, detail]) => title + ' · ' + detail),
     ].join('<br>'))}
-    ${note('Combat', [p.skill, ...m.path.map((skill) => talentInfo(id, skill).join(' · ')), kit[m.gear].name + (m.weapon ? ' · ' + kit[m.weapon].name : '')].join('<br>'))}
+    ${note('Combat', [p.skill, ...m.path.map((skill) => talentInfo(id, skill).join(' · ')), kit[m.gear].name + (m.gun ? ' · ' + kit[m.gun].name : '')].join('<br>'))}
     ${note('Personal story', memories(g, id).join('<br>') || 'No outstanding requests.')}
     ${note('Relationships', links.length ? 'Trusted partners · ' + links.join(', ') : 'No recorded bonds yet.')}
     ${note('Service record', service(g, id))}</div></div>`

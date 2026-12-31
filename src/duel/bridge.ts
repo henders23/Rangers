@@ -11,10 +11,9 @@ import * as mixer from '../audio.ts'
 import { impact, tracer as drawShot } from './ordnance.ts'
 import { mark, type Scar } from './hull.ts'
 import { ending } from '../aims.ts'
-import { siege, breaker } from '../refit.ts'
-import { rigs } from '../watch.ts'
 import { jammed } from '../rust.ts'
-import { block, railPower, railSeconds, mendingOurs, outcome, type Battle } from '../battle.ts'
+import { leech } from '../refit.ts'
+import { block, gunOf, gunSpec, railPower, railSeconds, mendingOurs, outcome, type Battle } from '../battle.ts'
 import { afloat, kestrel } from '../wing.ts'
 import { backdrop } from './backdrop.ts'
 import { starStage, underStar } from './starlight.ts'
@@ -261,22 +260,23 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
   const loadout = (b?.firstFlight ? arsenal.slice(0, 1) : arsenal).map((w, i) => {
     if (!b) return { ...w, seconds: Math.round(10 * onClock(w.seconds)) / 10 }
     const speed = (b.speed * b.power[0]) / 2
-    const seconds = i === 0 ? railSeconds(b) : i === 2 ? b.kit.reload : w.seconds
-    const rig = b.watchPlan?.rig
-    const name = (i === 0 && rig === siege) || (i === 2 && rig === breaker) ? rigs[rig][0] : w.name
+    const gun = gunSpec(b, i), { name } = gun
+    const seconds = i === 0 ? railSeconds(b) : i === 2 ? b.kit.reload : gun.seconds
     const tip =
       i === 0
         ? name + ' · ' + railPower(b) * points + ' hull or 2 shield cells.'
         : i === 2
-          ? 'Bypasses shields. ' + b.kit.torpedo * points + ' hull and 2 system damage. Ammunition is limited.'
-          : w.tip
+          ? 'Bypasses shields. ' + b.kit.torpedo * points + ' hull and 2 system damage.' + ' Ammunition is limited.'
+          : i === 1
+            ? 'Strips up to ' + gun.shield + ' shield cells or deals ' + gun.hull * points + ' hull damage.'
+            : 'Disables the target for ' + onClock(5 + gun.jam) + ' seconds through shields. ' + (gunOf(b, 3) === leech ? 'Drains 2 cells and gives you one.' : 'Drains 2 cells.')
     return { ...w, name, tip, seconds: Math.round((10 * onClock(seconds)) / speed) / 10 }
   })
   const weapons = loadout.map((w, i) => {
     const node = document.createElement('article')
     node.className = 'weapon'
     node.innerHTML = `<header><em>${i + 1}</em><strong>${w.name}</strong><small></small></header>
-    <div class="display">${drawing(i, b?.fittings.rig)}<div class="supply"><output></output><span class="pips"></span></div></div>
+    <div class="display">${drawing(i, b?.fittings.mounts[i])}<div class="supply"><output></output><span class="pips"></span></div></div>
     <div class="charge"><i></i></div>
     <footer><button class="fire">Fire</button><button class="auto">${icon('lock')}<span>Lock fire</span></button></footer>`
     const manual = node.querySelector<HTMLButtonElement>('.fire')!
@@ -661,7 +661,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
       shot: { enemy: side === 0, slot: 2, target: 'Reactor', left: 0, miss: false },
     }, watching === kestrel ? 'kestrel' : 'wing')
   }
-  type Hit = { side: number; slot: number; breach: boolean; x: number; y: number; born: number }
+  type Hit = { side: number; slot: number; gun?: number; breach: boolean; x: number; y: number; born: number }
   let hits: Hit[] = []
   function point(side: number, k: System) {
     return pins[side][systems.indexOf(k)].point
@@ -688,7 +688,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
     }
     if (e.disabled) blasts?.disable(...position(side,x,y), duel.time, shot.slot === 3)
     if (hit && !shot.miss) {
-      hits.push({ side, slot: shot.slot, breach: !!e.breach, x, y, born: duel.time })
+      hits.push({ side, slot: shot.slot, gun: shot.gun, breach: !!e.breach, x, y, born: duel.time })
     }
 
     shown =
@@ -730,7 +730,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
     for (const h of hits) {
       const [x,y] = position(h.side,h.x,h.y)
       const age = now - h.born
-      impact(c, x, y, h.slot, h.breach, age, still)
+      impact(c, x, y, h.slot, h.breach, age, still, h.gun)
       if (!still && h.breach && critical(h.side ? duel.them : duel.us) && age > 0.32) {
         c.save()
         c.translate(x,y)

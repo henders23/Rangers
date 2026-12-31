@@ -7,7 +7,7 @@ import { destination, flyLocal, itinerary, localSky, passages } from './firstRou
 import { read, hasEngineer, newTale, signOn, type Founding } from './tale.ts'
 import { gauge, worlds } from './starmap.ts'
 import { strike, updateSight, type Tactical } from './tactics.ts'
-import { equip, profiles, settleSquad } from './roster.ts'
+import { equip, item, profiles, settleSquad } from './roster.ts'
 import { firstFavours, named } from './favours.ts'
 import { deckPlan } from './operations.ts'
 import { setWatch } from './sneak.ts'
@@ -80,8 +80,8 @@ const jobs: Record<number, Job> = {
     title: 'Loose Charges', location: 'Magazine', picture: 'crew-dutch', contract: 'charges',
     why: 'Dutch wants her stolen explosives back before the thieves can sell them.',
     goal: 'They’ve got eleven charges and no idea what they’re worth.',
-    card: 'Get Dutch’s stolen explosives back. No fighting. Hask gets a smart sight.',
-    reward: 350, receipt: 'Dutch signs on and fits a smart sight to Hask’s rifle. +350 CR.',
+    card: 'Get Dutch’s stolen explosives back. No fighting. Hask gets a shotgun.',
+    reward: 350, receipt: 'Dutch signs on and gives Hask a breacher shotgun. +350 CR.',
   },
   6: {
     title: 'Supply depot', location: 'Raider depot', picture: 'scene-frigate', contract: 'depot',
@@ -217,7 +217,7 @@ export function settleFounding(g: Campaign, index: number, won: boolean, tactica
   if (j.contract) {
     // Dutch outfits Hask for free on Loose Charges. Other contracts open her armoury at cost.
     f.contract = j.contract
-    if (index === 5) equip(g, 1, 2, 'weapon', 0)
+    if (index === 5) equip(g, 1, item.shotgun, 'gun', 0)
     if (index === 6) f.scrap += 2
   }
   if (index === dock) f.dock = true
@@ -354,7 +354,7 @@ export function foundingPage(g: Campaign, art: Art, at: Place = start()) {
       title: j.title, picture: j.picture, text: `${j.why} ${j.goal}`, ask: 'Who do we send?', end: press('t-shut', 'Not now', 'o-line'),
       answers: ways.map((way, i) => ({
         act: `found:${picked}-${i}`, title: way.how, face: way.who, label: 'Send ' + profiles[way.who].name,
-        terms: [...(j.reward ? [cr(way.cr ?? j.reward)] : []), ...(picked === 3 ? [way.scrap ? way.scrap + ' salvage' : 'No salvage'] : ['A smart sight for Hask']), way.hull ? `${-way.hull} off the hull` : 'No damage', profiles[way.who].name + ' gets +45 XP'],
+        terms: [...(j.reward ? [cr(way.cr ?? j.reward)] : []), ...(picked === 3 ? [way.scrap ? way.scrap + ' salvage' : 'No salvage'] : ['A shotgun for Hask']), way.hull ? `${-way.hull} off the hull` : 'No damage', profiles[way.who].name + ' gets +45 XP'],
       })),
     })
     return shell('launch founders', `<header class="o-top"><b>Kestrel 9 · Day ${g.day}</b></header>${image(j.picture, 'o-full')}<div class="o-shade"></div><div class="o-words"><h1>${j.title}</h1><p>${j.why}</p></div>`,

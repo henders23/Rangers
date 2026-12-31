@@ -381,12 +381,7 @@ function ranger(b: Parts, root: Joint, u: Unit) {
   const barrel = joint(weapon, 0, 0, 0.219)
   const slide = add(weapon, 'armor', 0, 0.056, -0.018, 0.079, 0.042, 0.165, steel)
   const energy = add(weapon, 'light', 0, 0.064, 0.192, 0.054, 0.015, 0.109, spec.color)
-  const tube = spec.length + (u.weapon === 5 ? 0.116 : 0)
-  if (u.weapon === 4) {
-    for (let n = 0; n < 3; n++)
-      add(barrel, 'drum', 0, 0, 0.024 + n * 0.034, 0.157, 0.018, 0.157, suit).rotation.x = Math.PI / 2
-    add(weapon, 'light', 0, 0.065, 0.12, 0.033, 0.026, 0.127, glass)
-  }
+  const tube = spec.length
   const rotary = model === 3
   if (u.role === 'Blade') {
     add(barrel, 'armor', 0, 0, 0.035, 0.079, 0.27, 0.084, suit)
@@ -420,8 +415,8 @@ function ranger(b: Parts, root: Joint, u: Unit) {
       }
     }
   }
-  if (model === 1 || u.weapon === 2) {
-    const scope = model === 1 ? 0.207 : 0.086
+  if (model === 1) {
+    const scope = 0.207
     add(weapon, 'drum', 0, 0.105, 0.052, 0.076, scope, 0.076, black).rotation.x = Math.PI / 2
     add(weapon, 'light', 0, 0.105, 0.053 + scope / 2, 0.042, 0.043, 0.004, glass)
   }

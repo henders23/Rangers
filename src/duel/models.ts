@@ -37,7 +37,7 @@ export function profile(enemy='alien', light=false, friend?: Look, equipment?: F
 }
 // One ship on her own, for choosing who fights who.
 export async function portrait(ship: string, light: boolean, near: boolean, state = '') {
-  const bare = { armor: 0, shield: 0, guns: 0, belt: false, rig: 0, hull: state && 'kestrel-hull' + state }
+  const bare = { armor: 0, shield: 0, guns: 0, belt: false, rig: 0, mounts: [0, 0, 0, 0], hull: state && 'kestrel-hull' + state }
   // Friends are drawn alongside. She's drawn facing them, and so's anybody she's fighting.
   const friend = near && isLook(ship) ? ship : undefined
   const { canvas } = near ? await profile('architect-scout', light, friend, state ? bare : undefined) : await profile(ship, light)
@@ -100,7 +100,7 @@ async function placeKestrel(canvas: HTMLCanvasElement, fit?: Fit): Promise<Ancho
   if (fit) {
     let source = path
     // A drawing inside a drawing has to bring its picture with it.
-    if (fit.rig === breaker) {
+    if (fit.mounts[2] === breaker) {
       const copy = document.createElement('canvas')
       copy.width = hull.naturalWidth
       copy.height = hull.naturalHeight
@@ -154,6 +154,8 @@ async function renderProfile(enemy:string, light:boolean, friend?: Look, fit?: F
     pivot.rotation.set(Math.asin(1 / Math.sqrt(3)), facing ? -Math.PI / 4 : Math.PI / 4, 0, 'ZXY')
     pivot.scale.setScalar(603)
     scene.add(pivot)
+    // The raider was modelled stern first.
+    if (id === 'raider') hull.rotation.y = Math.PI
     pivot.add(hull)
     hull.traverse(o=>{
       if (!(o instanceof T.Mesh)) return
@@ -176,12 +178,13 @@ async function renderProfile(enemy:string, light:boolean, friend?: Look, fit?: F
       o.scale.setScalar(size)
       pivot.add(o)
     }
-    for (const x of [-0.043,0.043]) {
-      glow(x,0,-0.506,0.082,0xff662e,1)
-      glow(x,0,-0.536,0.14,0xff4022,0.54)
+    // Hers are in five places round the stern.
+    for (const [x,y] of id === 'raider' ? [[-0.08,-0.02],[-0.05,-0.08],[0,-0.03],[0.05,-0.08],[0.08,-0.02]] : [[-0.043,0],[0.043,0]]) {
+      glow(x,y,-0.506,0.082,0xff662e,1)
+      glow(x,y,-0.536,0.14,0xff4022,0.54)
     }
     // Emissive ports at the aft edges, fitted in model space.
-    for (const side of [-1,1]) {
+    for (const side of id === 'raider' ? [] : [-1,1]) {
       glow(side*0.078,0.034,-0.391,0.068,0xff240a,0.67)
       glow(side*0.043,0.042,0.21,0.056,0xff2906,0.8)
     }

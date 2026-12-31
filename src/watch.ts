@@ -21,6 +21,7 @@ import type { Battle } from './battle.ts'
 import type { Tactical, Unit } from './tactics.ts'
 import type { Campaign } from './campaign.ts'
 import { profiles } from './roster.ts'
+import { mountOf } from './refit.ts'
 
 export const modes = ['Story', 'Captain', 'Coyote'] as const
 export type Mode = (typeof modes)[number]
@@ -36,6 +37,8 @@ export const manifest = (seed: number, mode: Mode) => ({
   seen: [] as number[],
   goods: [0],
   rig: 0,
+  // What's on each of her four gun mounts. Nought's the gun she came with.
+  guns: [0, 0, 0, 0],
   upgrades: [] as number[],
   rescued: 0,
   boats: [] as number[],
@@ -94,7 +97,8 @@ export function validManifest(m: Manifest) {
     (m.inheritance === undefined || m.inheritance === 'ship' || m.inheritance === 'line') &&
     [m.seed, m.clashes, m.visits, m.rescues, m.rescued, m.assistance, m.casualties].every(int) &&
     list(m.goods, rigs.length) &&
-    m.goods.includes(m.rig) &&
+    m.goods.includes(m.rig) && !Object.hasOwn(mountOf, m.rig) &&
+    list(m.guns, rigs.length) && m.guns.length === 4 && m.guns.every((n, i) => !n || (mountOf[n] === i && m.goods.includes(n))) &&
     list(m.upgrades, 4) &&
     list(m.boats, 3) &&
     list(m.seen, 64) &&
@@ -148,14 +152,28 @@ export const parts = ['Weapons', 'Shields', 'Reactor', 'Bridge']
 // These indices are part of the save format. Append new rigs at the end.
 export const rigs = [
   ['Stock battery', 'Standard charge and two emergency orders.'],
-  ['Needle rail', 'Double rail damage against the exposed system. Rail charges 30% slower.'],
+  ['Needle rail', 'Double damage to whatever system’s exposed. 30% slower to charge.'],
   ['Ghost drive', 'Slip the first special attack. Start one shield down.'],
   ['Salvage drones', 'Patch two hull blocks on every successful interrupt. One order per fight.'],
   ['Gravity boots', 'Squad ignores drift aim penalties. One extra tile of movement in zero gravity.'],
   ['Relay beacon', 'One free squad rally per mission. Everyone standing gains 1 AP.'],
-  ['Siege cannon', 'Replaces the railgun. Double hull damage, 80% longer to charge.'],
-  ['Breaker torpedo', 'Replaces missiles. Double hull damage through shields. One fewer round per fight.'],
+  ['Siege cannon', 'Double hull damage. 80% longer to charge.'],
+  ['Breaker torpedo', 'Double hull damage. One fewer round a fight.'],
+  ['Autocannon', '20 hull damage instead of 10. Strips 2 shields instead of 4, and slower.'],
+  ['Swarm rack', 'Two more rounds a fight. 5 less hull damage.'],
+  ['Leech coil', 'Takes one of their shields and gives it to you. Jams for 4 seconds less.'],
 ]
+const costs: Record<number, number> = { 8: 280, 9: 300, 10: 380 }
+export const rigCost = (i: number) => costs[i] ?? 350
+// Guns used to share the power slot.
+export function upgradeGuns(m: Manifest) {
+  if (m.guns) return
+  m.guns = [0, 0, 0, 0]
+  if (!Object.hasOwn(mountOf, m.rig)) return
+  m.guns[mountOf[m.rig]] = m.rig
+  m.rig = 0
+  if (Array.isArray(m.goods) && !m.goods.includes(0)) m.goods.push(0)
+}
 export function dispatchWatch(m: Manifest, mission: number, id: string, resolved = false) {
   const counter = m.rival.indexOf(Math.max(...m.rival))
   const rival = m.mode !== 'Story' && !m.truce && !resolved && mission >= 3 && m.clashes > 0 && id !== 'tale-ram'
@@ -168,6 +186,7 @@ export function dispatchWatch(m: Manifest, mission: number, id: string, resolved
     counts: [0, 0, 0, 0],
     heat: [0, 0, 0, 0],
     rig: m.rig,
+    guns: m.guns.slice(),
     charges: m.rig === 3 ? 1 : 2,
     pulse: 0,
     remaining: mission === 1 ? 17 : 13,

@@ -1,5 +1,5 @@
 import { holstered } from './brig.ts'
-import { rigId } from './opposition.ts'
+import { gunId, rigId } from './opposition.ts'
 import { smooth, firingCycle, impactCycle, strikeCycle } from './soldierMotion.ts'
 import { fieldWidth, fieldHeight, heightAt, type Battlefield } from './battlefield.ts'
 import { col, row, spotted, covered, type Cue, type Tactical } from './tactics.ts'
@@ -287,7 +287,7 @@ export function pose(t: Tactical, index: number, track: Sequence, time: number) 
   const style = unit.yielded ? 1 : (unit.pos * 7 + index * 5) % 3
   const { lunge, wind, swing } = strikeCycle(meleeTime)
   crouch = Math.max(crouch, flinch)
-  const shot = firingCycle(rigId(unit), fireTime)
+  const shot = firingCycle(gunId(unit), fireTime)
   if (rigId(unit) >= 0) kick = shot.kick
   if (unit.hostile && !spotted(t, unit.pos) && !(tour.on && !unit.inbound && unit.hp)) alive = false
   if (unit.arrived === t.round && time < track.duration && track.clips.some(c => c.cue.actor >= 0 && t.units[c.cue.actor].hostile))

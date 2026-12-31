@@ -33,7 +33,7 @@ import { pairThreat, pairUp, type Pair } from './spotting.ts'
 import type { Talent } from './training.ts'
 import { afterwards, baited, counted, has, jammed, patient, sheltering, starting, volunteer, witness } from './ways.ts'
 import type { Campaign, Ship } from './campaign.ts'
-import { newRoster, profiles, stats, type Lead, type Roster } from './roster.ts'
+import { item, newRoster, profiles, stats, type Lead, type Roster } from './roster.ts'
 export const width = 8,
   height = 6
 export const cells = Array.from({ length: width * height }, (_, i) => i)
@@ -110,7 +110,7 @@ export function unit(name: string, pos: number, hp: number, hostile = false) {
     support: 0,
     id: -1,
     gear: 0,
-    weapon: 0,
+    gun: 0,
     paint: 0,
     visor: 0,
     helmet: 0,
@@ -323,7 +323,7 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
       ...roster.slots.map((id, i) => {
         const data = stats(roster, id, kits)
         return { ...unit(profiles[id].name, [8, 24, 40][i], data.hp), ...data,
-          spare: Number(data.role === 'Sapper'), guard: data.role === 'Shield',
+          spare: Number(data.role === 'Sapper'), guard: propped(data),
           devoted: data.path.includes('grit'), ap: data.path.includes('headstart') ? 3 : 2 }
       }),
       ...[7, 23, 46].map((p, i) => unit('Drone ' + (i + 1), p, rescue ? 7 : 8, true)),
@@ -778,6 +778,8 @@ function stray(t: Tactical, from: number, to: number) {
   }
   return -1
 }
+// Whoever starts a round with something already held up in front of them.
+export const propped = (u: { role: string; gear: number }) => u.role === 'Shield' || u.gear === item.shield
 // Rocks take longer than crates, and so does anywhere you've been told to stay put.
 export const sturdy = (t: Tactical) => (t.field?.site === 'outpost' ? 5 : 3) + (t.task?.kind === 'hold' || t.holding ? 3 : 0)
 export const lasts = (t: Tactical, p: number) => sturdy(t) - (t.worn[p] ?? 0)
@@ -810,8 +812,8 @@ export function canSuppress(t: Tactical, enemy: Unit) {
 }
 
 const specialist = (u: Unit) => u.path.includes('specialist')
-export const meleePower = (u: Unit) => u.hostile ? u.power : u.role === 'Assault' ? (specialist(u) ? 9 : 7) :
-  u.role === 'Duelist' ? (specialist(u) ? 10 : 8) : 5
+export const meleePower = (u: Unit) => u.hostile ? u.power : (u.role === 'Assault' ? (specialist(u) ? 9 : 7) :
+  u.role === 'Duelist' ? (specialist(u) ? 10 : 8) : 5) + 3 * Number(u.gun === item.hook)
 // Everything that has to be true before somebody shows off.
 export function canAce(t: Tactical, v?: Unit) {
   const u = active(t)
@@ -941,9 +943,10 @@ function showOff(t: Tactical, u: Unit, v: Unit | undefined, random: () => number
   t.log = sig.line + (done ? ' ' + done + '.' : '')
 }
 export const pinPower = (u: Unit) => u.role === 'Suppressor' ? (specialist(u) ? 4 : 2) : 0
+const tough = (v: Unit) => v.role === 'Loader' || v.path.includes('plate') || v.gear === item.shell
 export const soak = (v: Unit, damage: number) =>
-  (v.role === 'Loader' || v.path.includes('plate')) && damage > 1 && v.soaked < 2
-    ? Math.max(1, damage - (v.role === 'Loader' ? specialist(v) ? 2 : 1 : 0) - Number(v.path.includes('plate'))) : damage
+  tough(v) && damage > 1 && v.soaked < 2
+    ? Math.max(1, damage - (v.role === 'Loader' ? specialist(v) ? 2 : 1 : 0) - Number(v.path.includes('plate')) - Number(v.gear === item.shell)) : damage
 // She comes in with the second team, or by herself if there isn't one.
 export function summon(t: Tactical, level: number, line: string) {
   if (!t.field || t.drill || t.units.some((u) => u.role === adjuster)) return
@@ -1051,7 +1054,7 @@ export function factors(t: Tactical, u: Unit, v: Unit): [string, number][] {
   return [
     ['Aim', (u.hostile ? (t.drill ? 89 : 100) - t.dismay : 105) + u.accuracy],
     ['Range', -d * 5],
-    ['In cover', u.role !== 'Scout' && d > 1 && covered(t, v.pos) && !flank && !patient(u) ? -35 : 0],
+    ['In cover', u.role !== 'Scout' && u.gun !== item.rivet && d > 1 && covered(t, v.pos) && !flank && !patient(u) ? -35 : 0],
     ['High ground', heightAt(t.field, u.pos) > heightAt(t.field, v.pos) ? 12 : 0],
     ['Caught out', !u.hostile && t.sneak ? ambush : 0],
     ['Braced', v.guard ? -guardBonus(v) : 0],
@@ -1063,6 +1066,7 @@ export function factors(t: Tactical, u: Unit, v: Unit): [string, number][] {
     [u.hostile ? 'Under orders' : 'Leader near', command],
     ['Crossfire', crossfired(t, u, v) ? 10 : 0],
     ['Squad', backing(t, u)],
+    ['Cloaked', v.gear === item.cloak ? -10 : 0],
     ['Shielded', -shelter(t, v)],
     ['Riot shield', shielded(t, u, v) ? -30 : 0],
     ['Screened', screened(t, u, v) ? -25 : 0],
@@ -1241,7 +1245,7 @@ function trade(
   if (hit) {
     if (!u.hostile && meant.marked) meant.marked = false
     injure(t, u, v, dmg)
-    if (v.role === 'Loader' || v.path.includes('plate')) v.soaked++
+    if (tough(v)) v.soaked++
     if (v.role === adjuster && t.crane && !u.hostile && dmg) t.crane.hurt = { how: attack === 'melee' ? 'melee' : 'shot', who: u.id }
     // A duelist finishes the stroke with the blade up.
     if (attack === 'melee' && u.role === 'Duelist' && !v.hp) u.guard = true
@@ -2355,7 +2359,7 @@ export function endTurn(t: Tactical, random = Math.random) {
     // Up, up, and then down.
     u.ap = t.rush && t.round === 2 ? 3 : (t.rush && t.round === 4) || u.floored === t.round - 1 ? 1 : 2
     if (u.path.includes('repair')) u.hp = Math.min(u.max, u.hp + 1)
-    u.guard = u.role === 'Shield'
+    u.guard = propped(u)
     u.knack = u.struck = false
     u.began = u.pos
     u.watch = 0

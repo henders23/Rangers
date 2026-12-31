@@ -75,6 +75,8 @@ export function staff(t: Tactical) {
 }
 // Yale, Tally and Vohn share a frame with Juno, AX-4 and Ossa, who don't board in the new campaign.
 const doubles = [9, 5, 7]
+// Whose gun it is, for how it looks, sounds and kicks. A bought one comes after everybody's own in the table.
+export const gunId = (u: Unit) => (!u.hostile && u.gun ? 8 + u.gun : rigId(u))
 export function rigId(u: Unit) {
   if (!u.hostile) return doubles[u.id - 12] ?? teacher(u.id)
   if (u.body === 'human') return u.role === 'Gunner' ? 3 : u.role === 'Warden' ? 1 : 0
