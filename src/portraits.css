@@ -30,21 +30,6 @@ body [data-file]:is(:hover, :focus-visible) {
   outline-offset: -4px;
   filter: brightness(1.22);
 }
-#ui .goer > img[data-file] {
-  z-index: 1;
-  pointer-events: auto;
-}
-#ui .goer > .who {
-  top: auto;
-  height: 30%;
-  z-index: 2;
-}
-#ui .goer .kits {
-  z-index: 3;
-}
-#ui .goer .tagged {
-  z-index: 3;
-}
 #ui .council {
   grid-template-rows: auto auto minmax(0, 1fr);
 }
@@ -65,95 +50,10 @@ body [data-file]:is(:hover, :focus-visible) {
   flex: none;
   color: var(--yellow);
 }
-#ui .proposals {
-  display: grid;
-  grid-template-rows: repeat(3, minmax(min-content, 1fr));
-  gap: var(--gap);
-  overflow: auto;
-}
-#ui .proposal {
-  display: grid;
-  grid-template-columns: 1.05fr 1.5fr 1.45fr 0.85fr;
-  align-items: center;
-  gap: clamp(12px, 1.6vw, 34px);
-  padding: clamp(10px, 1.3vw, 30px);
-  background:
-    radial-gradient(#60380918 1px, transparent 1px) 0 0/5px 5px,
-    #f6e9ca;
-  border-left: 6px solid #ee6339;
-}
-#ui .proposal:last-child {
-  border-color: var(--yellow);
-}
-#ui .proposal .speaker {
-  display: flex;
-  align-items: center;
-  gap: clamp(8px, 1vw, 20px);
-}
-#ui .proposal .mug {
-  width: clamp(68px, 8vw, 134px);
-  height: clamp(76px, 9vw, 150px);
-  object-position: center 22%;
-  border: 3px solid #15121a;
-  box-shadow: 3px 3px #15121a;
-  transform: rotate(-2deg);
-  background: #47352a;
-  filter: brightness(1.18);
-}
-#ui .proposal .mug:hover {
-  filter: brightness(1.4);
-}
 #ui .speaker h2 {
   font-size: clamp(19px, 1.75vw, 34px);
 }
 #ui .speaker small {
   color: #7d361c;
   margin-top: 0.3em;
-}
-#ui .proposalLine {
-  font: italic 700 clamp(17px, 1.53vw, 30px) / 1.25 var(--hand);
-}
-#ui .proposal .terms {
-  border-left: 2px solid #4c37264f;
-  padding-left: 1.35vw;
-}
-#ui .proposal .terms p {
-  font: 600 clamp(16px, 1.32vw, 25px) / 1.18 var(--label);
-}
-#ui .proposal .terms p + p {
-  margin-top: 0.55em;
-}
-#ui .proposal .terms b {
-  display: inline-block;
-  font: 400 0.86em var(--head);
-  text-transform: uppercase;
-  color: #245d3c;
-  margin-right: 0.6em;
-}
-#ui .proposal .terms p + p b {
-  color: #982a12;
-}
-#ui .proposal button {
-  padding: 0.7em 0.45em;
-  width: 100%;
-  font-size: clamp(16px, 1.35vw, 26px);
-}
-@media (max-width: 940px) {
-  #ui .proposal {
-    grid-template-columns: 1fr 1.5fr 1fr;
-  }
-  #ui .proposal .terms {
-    grid-column: 2/4;
-    grid-row: 2;
-    display: flex;
-    gap: 12px;
-    padding: 0;
-    border: 0;
-  }
-  #ui .proposal .terms p + p {
-    margin: 0;
-  }
-  #ui .proposal .speaker {
-    grid-row: 1/3;
-  }
 }

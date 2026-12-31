@@ -129,7 +129,7 @@ export function goal(b: Battle, clock: Clock) {
   if (b.star) return 'Lose it at the pulsar'
   if (b.flee) return 'Stay alive for ' + secs(b.flee)
   if (b.captureOnly) return 'Take her alive'
-  if (!a) return b.enemies.length > 1 ? 'Beat all ' + count[b.enemies.length] : 'Beat her'
+  if (!a) return b.enemies.length > 1 ? (b.enemies.length === 2 ? 'Beat both' : 'Beat all ' + count[b.enemies.length]) : 'Beat her'
   if (a.kind === 'kill') return 'Beat ' + list(a.who.map((i) => b.enemies[i].name)) + (a.by ? ' in ' + secs(a.by) : '')
   if (a.kind === 'take') return 'Take ' + b.enemies[a.who].name + ' in one piece'
   if (a.kind === 'through') return 'Get through to ' + a.to

@@ -274,41 +274,6 @@
 }
 
 /* The bar across the top */
-.aboard .runners {
-  height: auto;
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 8);
-}
-.aboard .runners > strong {
-  margin-right: calc(var(--u) * 14);
-  color: var(--yellow);
-  font-size: calc(var(--u) * 23);
-  font-style: italic;
-  text-shadow: 2px 2px 0 #c03c1c;
-}
-.aboard .runners button {
-  min-height: 34px;
-  padding: 5px calc(var(--u) * 15);
-  background: #2f2b26;
-  color: var(--bone);
-  font: 400 max(15px, calc(var(--u) * 18)) / 1.2 var(--head);
-  text-transform: uppercase;
-}
-.aboard .runners button:is(.on, :hover) {
-  background: var(--yellow);
-  color: var(--ink);
-}
-.aboard .runners .cog {
-  position: relative;
-  flex: none;
-  min-width: 38px;
-  padding: 5px 9px;
-}
-.aboard .runners .cog svg {
-  display: block;
-}
 .aboard :is(.runners, .people) button > i {
   width: 9px;
   height: 9px;
@@ -408,26 +373,7 @@
 }
 
 /* The council and the box */
-.aboard.moot {
-  grid-template: auto auto 1fr / 1fr;
-}
 /* No tabs along the top of this one. */
-.aboard.moot.wants {
-  grid-template-rows: auto 1fr;
-}
-.aboard.moot .opener p {
-  padding: calc(var(--u) * 8) calc(var(--u) * 20);
-  background: #fff;
-  border-radius: calc(var(--u) * 24);
-  color: var(--ink);
-  font-size: max(15px, calc(var(--u) * 18));
-  text-transform: uppercase;
-}
-.aboard.moot .opener .plain {
-  margin-left: auto;
-  background: #2f2b26;
-  box-shadow: none;
-}
 .aboard .opener {
   height: auto;
   padding: 0;
@@ -469,15 +415,6 @@
 }
 
 /* Keep wide story art intact, with the speakers stacked beside it. */
-.aboard.after.panoramic {
-  grid-template: 1fr 1fr auto / 3.3fr 1fr;
-}
-.panoramic .big {
-  grid-row: 1 / 3;
-}
-.panoramic .shot:not(.big) > img {
-  object-position: 50% 26%;
-}
 
 /* The end */
 .aboard.fin {
@@ -571,15 +508,6 @@
   background: var(--yellow);
   color: var(--ink);
 }
-.doll {
-  display: grid;
-  grid-template: 1fr auto / 1fr calc(var(--cell) + var(--u) * 24);
-  background: var(--steel);
-  border: 3px solid var(--bone);
-}
-.doll > .shot {
-  border: 0;
-}
 .slots {
   display: flex;
   flex-direction: column;
@@ -646,56 +574,11 @@
   background: #0d0d12d9;
   color: var(--yellow);
 }
-.fitness {
-  grid-column: 1 / -1;
-}
-.fitness dl {
-  display: flex;
-  justify-content: space-between;
-  text-align: center;
-}
-.fitness dt {
-  font: 700 max(13px, calc(var(--u) * 13)) var(--label);
-  text-transform: uppercase;
-}
-.fitness dd {
-  margin: 0;
-  font: 400 calc(var(--u) * 24) / 1.15 var(--head);
-}
 .swaps {
   display: flex;
   flex-wrap: wrap;
   gap: 7px;
   margin-top: 5px;
-}
-.stash {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--u) * 8);
-  padding: calc(var(--u) * 4) calc(var(--u) * 14) calc(var(--u) * 12);
-  overflow: auto;
-  background: var(--steel);
-  color: var(--bone);
-}
-.stash > * {
-  flex: none;
-}
-.stash > [aria-live] {
-  flex: 1 0 auto;
-  display: grid;
-}
-.aboard .stash > h2 {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: calc(var(--u) * 4);
-  color: var(--yellow);
-  font-size: calc(var(--u) * 19);
-}
-.aboard .stash h2 .plain {
-  min-height: 0;
-  padding: 2px 9px;
-  font-size: 13px;
 }
 .cells {
   display: grid;
@@ -836,25 +719,9 @@ body:has(.aboard.workshop) canvas.bridge {
   height: 100%;
   background: var(--hot);
 }
-.studs {
-  display: flex;
-  gap: 5px;
-  margin-top: 6px;
-}
-.studs i {
-  width: 26px;
-  height: 11px;
-  border: 2px solid var(--ink);
-}
-.studs .on {
-  background: var(--ink);
-}
 
 .aboard .opener .mug {
   align-self: center;
-}
-.aboard.after:has(> .runners) {
-  grid-template-rows: auto 1fr auto;
 }
 
 /* A new page goes down a frame at a time, then the words. Pressing something on it doesn't start it again. */
@@ -902,43 +769,6 @@ body:has(.aboard.workshop) canvas.bridge {
 .aboard .opener > .purse {
   margin-left: auto;
 }
-.goers {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  gap: var(--gap);
-}
-.goer {
-  position: relative;
-  overflow: hidden;
-  border: 3px solid var(--bone);
-  background: var(--steel);
-}
-.goer.on {
-  border-color: var(--yellow);
-  outline: 3px solid var(--yellow);
-}
-.goer > img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  pointer-events: none;
-}
-.aboard .goer > .who {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  width: 100%;
-  height: 100%;
-  padding: 0;
-  background: none;
-  border: 0;
-}
-.aboard .goer > .who:focus-visible {
-  outline-offset: -5px;
-}
 .kits {
   position: absolute;
   z-index: 2;
@@ -950,12 +780,6 @@ body:has(.aboard.workshop) canvas.bridge {
 .aboard .kits .cell > b {
   color: #a89a80;
   font: 400 calc(var(--u) * 54) / 1 var(--head);
-}
-.goer .tagged {
-  pointer-events: none;
-}
-.goer .tagged small {
-  font-size: max(12px, calc(var(--u) * 13));
 }
 .drawer {
   display: flex;
@@ -1025,10 +849,6 @@ body:has(.aboard.workshop) canvas.bridge {
   color: #ff9270;
 }
 /* Eight or nine skills by the end of it, and they all want seeing at once. */
-.aboard .stash .facts {
-  min-height: 0;
-  align-self: start;
-}
 .aboard .skill {
   padding: calc(var(--u) * 5) calc(var(--u) * 9);
 }

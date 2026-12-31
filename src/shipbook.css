@@ -92,9 +92,6 @@
   background: #fff3db;
   transform: translateY(-1px);
 }
-#ui .aboard .ship-tab {
-  color: var(--yellow);
-}
 @media print {
   #ui .shipbook header {
     display: none !important;

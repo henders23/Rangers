@@ -71,19 +71,6 @@
 .legend .shaft { background: #35322c; }
 .legend .door { background: #c98a1a; }
 .legend .hazard { background: repeating-linear-gradient(45deg, #c8401f 0 3px, #b9ad95 3px 6px); }
-.outline .jobsheet {
-  min-height: 0;
-  overflow: auto;
-  padding: calc(var(--u) * 16) calc(var(--u) * 20);
-  font-size: max(15px, calc(var(--u) * 17));
-  line-height: 1.25;
-}
-.outline .jobsheet h2 {
-  margin: calc(var(--u) * 14) 0 calc(var(--u) * 6);
-}
-.outline .jobsheet h2:first-child {
-  margin-top: 0;
-}
 .outline .route {
   margin: 0;
   padding: 0;
@@ -114,13 +101,6 @@
   bottom: 0;
   width: 3px;
   background: var(--ink);
-}
-.outline .warnings {
-  margin: 0;
-  padding-left: 1.1em;
-}
-.outline .warnings li + li {
-  margin-top: 5px;
 }
 .outline .entries {
   display: grid;

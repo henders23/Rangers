@@ -227,8 +227,8 @@ let binding: Action | undefined
 const early: Record<string, number> = { yard: 0, dock: 8 }
 const trial = ['tale-ambush', 'tale-field', ...Object.keys(early), ...Object.keys(wingmates), ...Object.keys(storyFights), ...Object.keys(decks)].find((id) => id === new URLSearchParams(location.search).get('fight')) ?? ''
 const wanted = new URLSearchParams(location.search)
-// ?after=2 to ?after=12 go to the ship after that mission.
-const gap = Number(wanted.get('after')), after = gap >= 2 && gap <= newest ? gap : 0
+// ?after=1 to ?after=12 go to the ship after that mission.
+const gap = Number(wanted.get('after')), after = gap >= 1 && gap <= newest ? gap : 0
 // ?jobs=1 to ?jobs=3 go to the days before Mission 1, with that many of the four done.
 const jobsDone = Math.min(3, Math.floor(Number(wanted.get('jobs')) || 0))
 const issue = Number(wanted.get('act')), skip = (issue >= 2 && issue <= 4) || !!after
@@ -784,7 +784,7 @@ function modal() {
         btn('', 'Close', 'secondary full')
       )
     case 'mode':
-      return title('Choose your watch','New campaign')+modes.map((label,i)=>btn('watchMode:'+i,'<span>'+label+'<small>'+['Nobody’s taken prisoner. Anybody but you can die.','Adaptive enemies. Defeat costs 50 CR. Anybody but you can die.','Harder fights. Defeat costs 120 CR. Anybody but you can die.'][i]+'</small></span>',i===1?'primary full told':'secondary full told')).join('')+btn('','Cancel','secondary full')
+      return title('Choose your watch','New campaign')+modes.map((label,i)=>btn('watchMode:'+i,'<span>'+label+'<small>'+['The easiest fights. Defeat costs nothing. Anybody but you can die.','Enemies that learn. Defeat costs 50 CR. Anybody but you can die.','Harder fights. Defeat costs 120 CR. Anybody but you can die.'][i]+'</small></span>',i===1?'primary full told':'secondary full told')).join('')+btn('','Cancel','secondary full')
     case 'second': {
       const previous = savedTale()
       if (!previous || !finished(previous)) return btn('', 'Cancel')

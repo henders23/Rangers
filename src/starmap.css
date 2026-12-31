@@ -258,13 +258,7 @@
 }
 
 /* A planet's own page */
-.aboard.planetside {
-  grid-template: auto 1fr auto / 1fr 1.12fr;
-}
 /* With nothing to buy there's more room to look at it. */
-.aboard.planetside.quiet {
-  grid-template-columns: 1.45fr 1fr;
-}
 .quiet .place > .globe {
   width: 88%;
 }
@@ -386,18 +380,6 @@
 }
 .counter > div {
   flex: 1;
-}
-.planetside > .answers > p {
-  display: block;
-}
-.aboard.planetside > .answers > .plain {
-  border-color: var(--yellow);
-}
-.planetside > .answers > button:first-child {
-  margin-right: auto;
-}
-.planetside > .answers > button:first-child + p {
-  margin: 0;
 }
 
 /* The real galaxy. orbit.ts puts the names and buttons where the worlds are, and the flat chart's pictures stay out of it. */

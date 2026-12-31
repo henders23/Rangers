@@ -868,7 +868,8 @@ export function comeHome(g: Campaign, id: string, won: boolean, from: { battle?:
   // Winning part of the story goes straight on to the next part.
   if (t.watch) t.lastChanges = t.watch.pages.filter(page => !earlier.has(page)).map(page => page.title + ' · ' + page.text)
   if (t.report) paid(g, t.report, news)
-  t.news = won && onStory && t.step !== 'home' ? undefined : news
+  // Nor is there anything to add at the very end.
+  t.news = won && onStory && (t.step !== 'home' || t.mission === last) ? undefined : news
   if (won && id === 'tale-prow' && from.tactical?.task?.got) countNine(g, from.tactical)
   return news
 }
@@ -896,7 +897,7 @@ function settle(g: Campaign, id: string) {
   }
   g.log.unshift('Day ' + g.day + '  /  ' + log)
   // Straight into it.
-  if (id === 'line') return
+  if (id === 'line' || id === 'ship') return
   t.news = { job: id, won: true, pay: sum, wages: 0, prisoners: 0, hull: g.hull, hurt: [] }
 }
 
