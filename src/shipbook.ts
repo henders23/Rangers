@@ -43,30 +43,30 @@ import { liftText } from './onward.ts'
 import { shoreTip, canShore, failing, ruptureText } from './rupture.ts'
 import { threatText, effect } from './watch.ts'
 import type { Battle } from './battle.ts'
-import { mendDue, mending } from './rust.ts'
+import { mendDue } from './rust.ts'
 
 type Art = (id: string) => string
 const safe = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 const button = (id: string, text: string, off = false, tip = '') =>
   `<button data-act="${id}" ${off ? 'disabled' : ''} title="${safe(tip)}">${text}</button>`
-// The Captain's special orders. What each one does is written on it, and they stay folded until they're wanted.
+// What Brack's telling the gunners, in his own balloon, and his special orders. What each one does is written on it, and they stay folded until they're wanted.
 export function damageReport(b: Battle) {
   const rooms = b.deck.damage.flatMap((d, i) => d.kind
     ? [parts[i] + ' · ' + d.kind + (b.deck.teams.includes(i) ? ' (repairing)' : ' (unattended)')] : [])
   return rooms.join(' / ') || 'All stations operational'
 }
-export function extraOrders(b: Battle, open: boolean) {
+export function extraOrders(b: Battle, open: boolean, said = '') {
   const w = b.watchPlan
   if (!w) return ''
   const warn = w.target >= 0 && !w.blocked, target = b.battery!.d.target
   const status = [
-    b.doors ? 'Braced · ' + Math.ceil(b.doors * 2) + 's' : '',
-    w.silent ? 'Charging in ' + Math.ceil(w.silent * 2) + 's' : '',
-  ].filter(Boolean).join(' / ')
+    b.doors ? 'Braced for ' + Math.ceil(b.doors * 2) + 's.' : '',
+    w.silent ? 'Guns charge again in ' + Math.ceil(w.silent * 2) + 's.' : '',
+  ].filter(Boolean).join(' ')
   const news = warn ? threatText(b) : status || (w.mode === 'Story' && !w.signal ? '' : threatText(b))
   const order = (id: string, name: string, does: string) => button('cap:' + id, `<b>${name}</b><span>${does}</span>`, !readyOrder(b, id))
-  return `${news ? `<div class="news${warn ? ' flare' : ''}">${news}${warn ? '<span>If it isn’t stopped: ' + effect(b) + '</span>' : ''}</div>` : ''}
-    <button data-act="cap:switch" class="${warn ? 'alert' : ''}">${warn ? 'All guns at ' + parts[w.target] : 'Lock all on ' + target}</button>
+  return `${said && !warn ? `<div class="news" role="status">${safe(said)}</div>` : news ? `<div class="news${warn ? ' flare' : ''}">${news}${said ? `<span role="status">${safe(said)}</span>` : warn ? '<span>If it isn’t stopped: ' + effect(b) + '</span>' : ''}</div>` : ''}
+    <button data-act="cap:switch" class="${warn ? 'alert' : ''}">${warn ? 'All guns at ' + parts[w.target] + '!' : 'Lock all on ' + target + '.'}</button>
     <button data-act="b-orders" class="more" aria-expanded="${open}">${w.charges ? 'Special orders · ' + w.charges : 'No special orders left · Report'}</button>${
     open ? `<div class="special"><div class="condition">Kestrel 9 · ${b.hp * block} hull · ${damageReport(b)}</div>${
       !w.charges ? '' : order('boost', w.boost ? 'Overloading' : 'Overload', 'Guns charge twice as fast for 12 seconds. Costs 10 hull.') +
@@ -227,7 +227,8 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
     return dilemma(g, art, { title: arc.title, picture: arc.art, ...page,
       end: later() + (others.length ? `<p class="o-hint">Other crew stories</p>${others.map((a) => press('sb:story-' + a.job, name(a.who) + ' · ' + statuses[phase(g, a)!], 'o-line')).join('')}` : '') })
   }
-  if (screen === 'mend' && mendDue(g)) return dilemma(g, art, { ...mending, answers: [{ act: 'mend', label: mending.go }] })
+  const refit = screen === 'mend' && mendDue(g)
+  if (refit) return dilemma(g, art, { title: refit.title, picture: refit.picture, said: refit.said(g), ask: refit.ask, tips: refit.tips, answers: [{ act: 'mend', label: refit.go }] })
   const two = asking(g).find((p) => screen === 'pair-' + p.id)
   if (two) return dilemma(g, art, { title: two.title, picture: two.picture, said: two.said, ask: two.ask,
     answers: (['yes', 'no'] as const).map((how) => ({ act: `tell:${two.id}-${how}`, label: two.answers[how].label, terms: two.answers[how].terms })), end: later() })

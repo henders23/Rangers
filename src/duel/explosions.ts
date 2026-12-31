@@ -2,7 +2,7 @@ import { beacons, meltdown } from './cinema.ts'
 import type { Shift } from './weight.ts'
 import { splitAt, wreckDuration } from './weight.ts'
 import { cloud, glow, noiseSource, sprite } from './damage.ts'
-import { centers } from './models.ts'
+import { origins as centers, slope } from './battlefield.ts'
 
 type Context = CanvasRenderingContext2D
 type Burst = {x:number; y:number; start:number; size:number; kind:'ion'|'fire'|'core'}
@@ -148,7 +148,7 @@ function splitHull(side:number,mask:HTMLCanvasElement,scars:HTMLCanvasElement){
   for(let j=0;j<8;j++) for(let i=0;i<12;i++){
     const vertices=[grid[j][i],grid[j][i+1],grid[j+1][i+1],grid[j+1][i]]
     const x=(i-5.5)*61,y=(j-3.5)*64
-    if(Math.abs(x*0.5-y*0.866)>197 || Math.abs(x*0.866+y*0.5)>335) continue
+    if(Math.abs(x*0.5-slope*y*0.866)>197 || Math.abs(x*0.866+slope*y*0.5)>335) continue
     const u=i*120,top=j*120
     ctx.save()
     ctx.translate(u+60-x,top+60-y)
@@ -199,7 +199,7 @@ export function explosions(game: HTMLElement, mask:HTMLCanvasElement, scars:HTML
         [1.12,95,82],[1.37,147,66],[1.53,210,78],[splitAt,0,234],
         [splitAt+0.36,-145,116],[splitAt+0.69,93,94],[splitAt+1.18,184,64],
       ]){
-        bursts.push({x:x+along*0.866,y:y+along*0.5,start:time+delay,size:r,kind:r>120?'core':'fire'})
+        bursts.push({x:x+along*0.866,y:y+along*0.5*slope,start:time+delay,size:r,kind:r>120?'core':'fire'})
       }
     },
     draw(c:Context,time:number){

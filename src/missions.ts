@@ -58,7 +58,7 @@ export const chapters: Record<number, Chapter> = {
     title: 'Quiet on the Ridge', gist: 'There’s one place on Vance’s slate. Post Forty.', first: 'tale-post', second: 'tale-chase',
     council: 'Listening Post 40’s on a ridge, in the snow. The lights are on, and nobody’s answering.',
     picture: 'scene-signal', plans: ['bag', 'knock', 'look'],
-    gap: { name: 'The dark', title: 'Something out there', picture: 'scene-scout', go: 'Run for it', text: 'It’s sitting between you and the way home.', ship: true, tip: 'Nothing you’ve got will hurt it. Keep the ship alive until the <b>pulsar countdown</b> ends.' },
+    gap: { name: 'The dark', title: 'Something out there', picture: 'scene-scout', go: 'Run for it', text: 'It’s sitting between you and the way home. There’s a pulsar behind it.', ship: true, tip: 'It’s black on black. <b>You can only hit it when the star flashes.</b> It can’t see you then, either.' },
   },
   ...later.chapters,
   ...third.chapters,
@@ -313,8 +313,6 @@ export const storyDecks: Record<string, StoryPlan> = {
   ...fourth.storyDecks,
   'tale-prow': 'prow', 'tale-post': 'post', 'tale-letters': 'letters', 'tale-vow': 'vow', 'tale-ring': 'ring', 'tale-hush': 'hush', 'tale-kit': 'kit',
 }
-// How long you have to stay alive in front of something you can't hurt.
-export const pulsar = 80
 
 export const moreJobs: Record<string, Job> = {
   ...later.moreJobs,
@@ -331,7 +329,7 @@ export const moreJobs: Record<string, Job> = {
     thanks: 'One of them’s for you, Captain. It’s a library fine.',
   },
   'tale-safe': {
-    ...base, id: 'tale-safe', title: 'Safe Conduct', location: 'The Redline picket', reward: 650, enemies: ['raider', 'raider', 'raider'], looks: ['directorate-picket', 'directorate-picket', 'directorate-picket'],
+    ...base, id: 'tale-safe', title: 'Safe Conduct', location: 'The Redline picket', reward: 850, enemies: ['raider', 'raider', 'raider'], looks: ['directorate-picket', 'directorate-picket', 'directorate-picket'],
     who: Hask, kind: 'Because you stayed', art: 'scene-prisoners',
     gist: 'Get Sarro home, past three Directorate pickets.',
     ask: 'Sarro would like to go home. Three Directorate ships would prefer otherwise.',
@@ -341,7 +339,7 @@ export const moreJobs: Record<string, Job> = {
     thanks: 'Sarro asked me to come home as well. I said that I was busy.',
   },
   'tale-claim': {
-    ...base, id: 'tale-claim', title: 'Finders, Keepers', location: 'Off Redline-9', reward: 500, enemies: ['alien', 'raider'], looks: ['krell-blood-fang', undefined],
+    ...base, id: 'tale-claim', title: 'Finders, Keepers', location: 'Off Redline-9', reward: 700, enemies: ['alien', 'raider'], looks: ['krell-blood-fang', undefined],
     who: Dutch, kind: 'Paid work', art: 'scene-prize',
     gist: 'A Krell picker wants your salvage. He’s brought a friend.',
     ask: 'Two pickers say that salvage was theirs. They’ve come to collect it.',
@@ -351,7 +349,7 @@ export const moreJobs: Record<string, Job> = {
     thanks: 'It was theirs, to be fair. It isn’t now.',
   },
   'tale-vow': {
-    ...base, id: 'tale-vow', title: 'The Order at Palisade', location: 'A yard on the Krell side', reward: 250, who: Hask, kind: 'Hask asks', art: 'scene-sanctuary', personal: true,
+    ...base, id: 'tale-vow', title: 'The Order at Palisade', location: 'A yard on the Krell side', reward: 350, who: Hask, kind: 'Hask asks', art: 'scene-sanctuary', personal: true,
     gist: 'Find the officer who gave Hask an order.',
     ask: 'I shot who I was told to at Palisade. I have found the officer who told me.',
     briefing: 'Orrun’s upstairs. Hask can walk in at the front. The rest of us can’t.',
@@ -360,7 +358,7 @@ export const moreJobs: Record<string, Job> = {
     thanks: 'He did not know my face.',
   },
   'tale-ring': {
-    ...base, id: 'tale-ring', title: 'Second Place', location: 'A regimental ring', reward: 250, who: Ossa, joins: Ossa, kind: 'Ossa asks', art: 'scene-bounty',
+    ...base, id: 'tale-ring', title: 'Second Place', location: 'A regimental ring', reward: 300, who: Ossa, joins: Ossa, kind: 'Ossa asks', art: 'scene-bounty',
     gist: 'Ossa offers his sword if you defeat his regiment’s champion.',
     briefing: 'Hurt him until he kneels, then cuff him. The bout ends after round eight.',
     ask: 'He is telling people that he beat me. I am not allowed in the ring. You are.',
@@ -378,7 +376,7 @@ export const moreJobs: Record<string, Job> = {
     thanks: 'It knew every name on our watch bill. I’ll take a rifle next time.',
   },
   'tale-water': {
-    ...base, id: 'tale-water', title: 'The Water Run', location: 'The Halfway lane', reward: 750, enemies: ['machine', 'raider', 'raider'], looks: ['synth-harrower', 'synth-salvager', 'synth-salvager'],
+    ...base, id: 'tale-water', title: 'The Water Run', location: 'The Halfway lane', reward: 850, enemies: ['machine', 'raider', 'raider'], looks: ['synth-harrower', 'synth-salvager', 'synth-salvager'],
     who: Sira, kind: 'Paid work', art: 'scene-seal',
     gist: 'Get Halfway’s water back off three Synth bailiffs.',
     ask: 'Three Synths have impounded Halfway’s water. My cousin’s port, Captain. All of it.',
@@ -399,8 +397,8 @@ export const moreJobs: Record<string, Job> = {
 }
 // What's on the wall in each gap. One for the squad, one for the ship, and one that's somebody's own.
 export const boards: Record<number, (choice: string) => string[]> = {
-  2: (choice) => ['tale-letters', choice === 'stayed' ? 'tale-safe' : 'tale-claim', 'tale-vow', 'tale-ring'],
-  3: () => ['tale-hush', 'tale-water', 'tale-kit'],
+  2: (choice) => [choice === 'stayed' ? 'tale-safe' : 'tale-claim', 'tale-vow', 'tale-ring'],
+  3: () => ['tale-hush', 'tale-water'],
   ...later.boards,
   ...third.boards,
   ...fourth.boards,
@@ -503,7 +501,7 @@ export const talks: Record<number, Gap> = {
     },
   },
   3: {
-    order: ['supper', Sira, AX4, Moth, Teller], done: { [Teller]: 'tale-kit', [AX4]: 'tale-hush' },
+    order: ['supper', Sira, AX4, Moth, Teller], done: { [AX4]: 'tale-hush' },
     scenes: {
       // Teller wrote “unknown” on forty-four forms after Mission 1. This is what goes in the gap.
       supper: ({ box }) => ({
@@ -539,7 +537,7 @@ export const talks: Record<number, Gap> = {
         lines: [[Teller, 'My brother had an aid post out past the ridge.'], [Moth, 'Is that his coat?'], [Teller, 'It is. I’ve got his kit as well. I’ve never opened it.']],
         replies: [
           { say: 'Why not?', back: [[Teller, 'Because then it’d be mine.']] },
-          { say: 'Do you want to go out there?', back: [[Teller, 'It’s been on the map since we got in, Captain.']] },
+          { say: 'Do you want to go out there?', back: [[Teller, 'No need. Juno’s found one patient still out there, in a cold box. She’s bringing him here.']] },
         ],
       }),
     },

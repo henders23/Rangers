@@ -1,17 +1,12 @@
-import { origins as centers, drives } from './battlefield.ts'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { breaker, siege, type Hardware } from '../refit.ts'
+import { drives, layout } from './battlefield.ts'
+import { breaker, canvas as grid, refitDrawing, type Hardware } from '../refit.ts'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import type { System } from './combat.ts'
 import { isLook, picturePath, pictures, type Look } from './pictures.ts'
 declare const DUEL_MODELS: Record<string, string> | undefined
-export { centers }
-const pins: Record<System, [number,number,number]>[] = [
-  { Bridge: [-0.03,0.13,-0.146], Weapons: [-0.025,0.1,0.251], Reactor: [-0.092,0.02,-0.347], Shields: [-0.094,-0.004,-0.02] },
-  { Bridge: [0,0.115,-0.1], Weapons: [0.012,0.018,0.276], Reactor: [0,0.076,-0.32], Shields: [-0.075,0.025,0.03] },
-]
+const pins: Record<System, [number,number,number]> = { Bridge: [0,0.115,-0.1], Weapons: [0.012,0.018,0.276], Reactor: [0,0.076,-0.32], Shields: [-0.075,0.025,0.03] }
 function plume() {
   const c = document.createElement('canvas')
   c.width = c.height = 96
@@ -27,7 +22,8 @@ declare const RANGERS_SHIPS: Record<string,string> | undefined
 declare const RANGERS_ART: Record<string,string> | undefined
 type Anchor = [number,System,number,number]
 // What's bolted to her, and whether anybody's looked after the rest of her yet.
-export type Fit = Hardware & { worn?: boolean }
+// `hull` is the name of a drawing of her, if she's further on than either of those.
+export type Fit = Hardware & { worn?: boolean; hull?: string }
 const cache = new Map<string, ReturnType<typeof renderProfile>>()
 let renderer: T.WebGLRenderer | undefined
 // Both ships in one picture. The near one is Kestrel 9 unless a friend's drawn there instead.
@@ -40,17 +36,19 @@ export function profile(enemy='alien', light=false, friend?: Look, equipment?: F
   return cache.get(key)!
 }
 // One ship on her own, for choosing who fights who.
-export async function portrait(ship: string, light: boolean, near: boolean, worn = false) {
-  const bare = { armor: 0, shield: 0, guns: 0, belt: false, rig: 0, mounts: [0, 0, 0, 0], worn: true }
-  const { canvas } = near ? await profile('alien', light, isLook(ship) ? ship : undefined, worn ? bare : undefined) : await profile(ship, light)
+export async function portrait(ship: string, light: boolean, near: boolean, state = '') {
+  const bare = { armor: 0, shield: 0, guns: 0, belt: false, rig: 0, mounts: [0, 0, 0, 0], hull: state && 'kestrel-hull' + state }
+  // Friends are drawn alongside. She's drawn facing them, and so's anybody she's fighting.
+  const friend = near && isLook(ship) ? ship : undefined
+  const { canvas } = near ? await profile('architect-scout', light, friend, state ? bare : undefined) : await profile(ship, light)
   const side = near ? 0 : 1
-  const [x, y] = centers[side], k = canvas.width/1280, w = 640, h = 420
+  const [x, y] = layout(!friend)[side], k = canvas.width/1280, w = 640, h = 420
   const plate = document.createElement('canvas')
   plate.width=w;plate.height=h
   const c = plate.getContext('2d')!
-  // The other ship's bow pokes into the corner. Cut along the same diagonal the fight's drawn on.
+  // The other ship's bow pokes into the corner. Cut along the diagonal between them, or down the middle if they're head on.
   c.beginPath()
-  const cut = (py: number) => 301 + py - (x - w/2)
+  const cut = (py: number) => (friend ? 301 + py : 640) - (x - w/2)
   c.moveTo(cut(y-h/2), 0)
   c.lineTo(cut(y+h/2), h)
   c.lineTo(side ? w*3 : -w*2, h)
@@ -59,86 +57,67 @@ export async function portrait(ship: string, light: boolean, near: boolean, worn
   c.drawImage(canvas, (x-w/2)*k, (y-h/2)*k, w*k, h*k, 0, 0, w, h)
   return plate
 }
-async function loadPicture(id: Look) {
-  const path = picturePath(id)
+async function loadPicture(path: string) {
   const image = new Image()
   image.src = (typeof RANGERS_ART !== 'undefined' && RANGERS_ART[path]) || path
   await image.decode()
   return image
 }
-// A drawn ship goes on beside the modelled one, mirrored so both point the same way.
-function place(id: Look, image: HTMLImageElement, canvas: HTMLCanvasElement, side = 1): Anchor[] {
+// Alongside, she's mirrored so both point the same way.
+function place(id: Look, image: HTMLImageElement, canvas: HTMLCanvasElement, side: number, facing: boolean): Anchor[] {
   const { width, at } = pictures[id]
   const height = width * image.naturalHeight / image.naturalWidth
-  const [x, y] = centers[side]
+  const [x, y] = layout(facing)[side], way = facing ? 1 : -1
   const c = canvas.getContext('2d')!
   c.save()
   c.scale(canvas.width/1280, canvas.height/720)
   c.translate(x, y)
-  c.scale(-1, 1)
+  c.scale(way, 1)
   c.imageSmoothingQuality = 'high'
   c.drawImage(image, -width/2, -height/2, width, height)
   c.restore()
   return (Object.keys(at) as System[]).map((k): Anchor =>
-    [side, k, x + width*(0.5 - at[k][0]/100), y + height*(at[k][1]/100 - 0.5)])
+    [side, k, x + way*width*(at[k][0]/100 - 0.5), y + height*(at[k][1]/100 - 0.5)])
 }
-// Attach hardware in the same model space as the hull. The ink pass,
-// damage mask and breakup atlas will all see the equipment she carries.
-function fitKestrel(pivot: T.Group, fit: Hardware) {
-  const dark = 0x303944, steel = 0x777972, brass = 0xcb7335
-  function panel(x:number, y:number, z:number, w:number, h:number, l:number, color:number) {
-    const material = new T.MeshStandardMaterial({color, metalness:0.36, roughness:0.58})
-    const mesh = new T.Mesh(new RoundedBoxGeometry(w,h,l,1,0.008), material)
-    mesh.position.set(x*0.91,y*0.72,z)
-    mesh.scale.set(0.87,0.74,1)
-    pivot.add(mesh)
-    return mesh
-  }
-  for (const side of [-1,1]) {
-    for (let n = 0; n < fit.armor * 3; n++) {
-      const z = -0.18 + n * 0.061
-      panel(side*0.105,-0.014,z,0.04,0.07,0.058,dark)
-      panel(side*0.12,-0.008,z,0.025,0.06,0.052,steel).rotation.z = side*0.18
-      panel(side*0.127,-0.005,z,0.019,0.04,0.011,brass)
-    }
-    for (let n = 0; n < fit.shield; n++) {
-      const z = -0.29 + n * 0.082
-      panel(side*0.084,0.062,z,0.066,0.048,0.062,dark)
-      for (const dz of [-0.012,0.012])
-        panel(side*0.084,0.088,z+dz,0.059,0.008,0.009,steel).material.emissive.setHex(0x45dfff)
-    }
-    if (fit.belt || fit.mounts[2] === breaker) {
-      const x = side*0.052
-      panel(x,0.105,0.034,0.064,0.052,0.112,dark)
-      for (let j=0; j<4; j++) {
-        panel(x,0.134,j*0.026,0.054,0.009,0.021,steel)
-        panel(x,0.14,j*0.026,0.037,0.005,0.012,fit.mounts[2] === breaker ? brass : dark)
-      }
-    }
-  }
-  const heavy = fit.mounts[0] === siege
-  if (fit.guns || heavy || fit.mounts[0] === 1) {
-    const length = heavy ? 0.263 : 0.15 + fit.guns*0.03
-    // One along each shoulder, either side of her turrets.
-    for (const side of [-1,1]) {
-      const x = side * 0.074
-      panel(x,0.07,0.199,0.052,0.058,0.136,dark)
-      panel(x,0.099,0.195,0.044,0.02,0.109,steel)
-      for (let j=0; j<5; j++) panel(x,0.11,0.16+j*0.017,0.033,0.006,0.009,dark)
-      panel(x,0.089,0.24+length/2,0.028,0.029,length,dark)
-      panel(x,0.104,0.24+length/2,0.022,0.006,length,steel)
-      panel(x,0.091,0.24+length,0.041,0.043,0.046,dark)
-      for (let n=0; n<=fit.guns; n++) panel(x,0.09,0.26+n*0.026,0.037,0.04,0.012,brass)
-      if (heavy) panel(x,0.092,0.264+length,0.022,0.022,0.004,brass).material.emissive.setHex(0xff8a15)
-    }
-  }
+// Kestrel 9 is the drawing on her own page, with whatever she's had fitted. Hundredths of its width and height, like the others.
+const kestrelWidth = 540
+const kestrelAt: Record<System, [number, number]> = { Bridge: [42, 36], Weapons: [60, 27], Reactor: [20, 68], Shields: [62, 52] }
+// The middle of each of her engines. A worn-out one never lights the odd ones.
+const nozzles = [[10, 76], [3, 73], [20, 90], [11, 88.5], [15, 84], [6, 84], [15.4, 95]]
+const ofHer = ([u, v]: number[]): [number, number] => {
+  const [x, y] = layout(true)[0]
+  return [x + kestrelWidth*(u/100 - 0.5), y + kestrelWidth*grid[1]/grid[0]*(v/100 - 0.5)]
 }
-
+async function placeKestrel(canvas: HTMLCanvasElement, fit?: Fit): Promise<Anchor[]> {
+  const path = '/comic/' + (fit?.hull || (fit?.worn ? 'kestrel-hull-rust' : 'kestrel-hull')) + '.webp', hull = await loadPicture(path)
+  const c = canvas.getContext('2d')!, k = canvas.width/1280, [x, y] = ofHer([0, 0]), [right, bottom] = ofHer([100, 100])
+  c.save()
+  c.scale(k, k)
+  c.imageSmoothingQuality = 'high'
+  // She's painted for a lit page. Out here she needs a bit more on her.
+  c.filter = 'brightness(1.24) contrast(1.05)'
+  c.drawImage(hull, x, y, right - x, bottom - y)
+  if (fit) {
+    let source = path
+    // A drawing inside a drawing has to bring its picture with it.
+    if (fit.mounts[2] === breaker) {
+      const copy = document.createElement('canvas')
+      copy.width = hull.naturalWidth
+      copy.height = hull.naturalHeight
+      copy.getContext('2d')!.drawImage(hull, 0, 0)
+      source = copy.toDataURL('image/png')
+    }
+    const svg = refitDrawing(fit, source, fit.hull === 'kestrel-hull-krell').replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="${grid[0]}" height="${grid[1]}" `)
+    c.drawImage(await loadPicture('data:image/svg+xml,' + encodeURIComponent(svg)), x, y, right - x, bottom - y)
+  }
+  c.restore()
+  return (Object.keys(kestrelAt) as System[]).map((n): Anchor => [0, n, ...ofHer(kestrelAt[n])])
+}
 async function renderProfile(enemy:string, light:boolean, friend?: Look, fit?: Fit) {
   const look = isLook(enemy) ? enemy : undefined
-  const picture = look && await loadPicture(look)
-  const companion = friend && await loadPicture(friend)
-  const anchors:Anchor[]=[]
+  const picture = look && await loadPicture(picturePath(look))
+  const companion = friend && await loadPicture(picturePath(friend))
+  const anchors:Anchor[]=[], facing = !friend, centers = layout(facing)
   const canvas = document.createElement('canvas')
   canvas.width=1920;canvas.height=1080
   const gpu = renderer ??= new T.WebGLRenderer({ alpha:true })
@@ -167,52 +146,27 @@ async function renderProfile(enemy:string, light:boolean, friend?: Look, fit?: F
     return loader.parseAsync(bytes.buffer, '')
   }
   const flame = plume()
-  const hulls = await Promise.all(([[0,friend ? '' : 'vanguard'],[1,look ? '' : enemy]] as [number,string][]).filter(([,id])=>id).map(async ([i,id]) => {
+  const hulls = await Promise.all((look ? [] : [enemy]).map(async (id) => {
     const { scene: hull } = await loadHull(id)
     const pivot = new T.Group()
-    pivot.position.set(centers[i][0],720-centers[i][1],0)
+    pivot.position.set(centers[1][0],720-centers[1][1],0)
     // Equal foreshortening of all three axes in the orthographic projection.
-    pivot.rotation.set(Math.asin(1 / Math.sqrt(3)), Math.PI / 4, 0, 'ZXY')
-    pivot.scale.setScalar(i ? 603 : 660)
+    pivot.rotation.set(Math.asin(1 / Math.sqrt(3)), facing ? -Math.PI / 4 : Math.PI / 4, 0, 'ZXY')
+    pivot.scale.setScalar(603)
     scene.add(pivot)
     pivot.add(hull)
     hull.traverse(o=>{
       if (!(o instanceof T.Mesh)) return
       const mat = o.material as T.MeshStandardMaterial
-      mat.metalness = i ? 0.34 : 0.49
+      mat.metalness = 0.34
       mat.roughness = 0.62
-      const worn = !i && !!fit?.worn
-      mat.customProgramCacheKey = () => 'duel-' + i + id + worn
+      mat.customProgramCacheKey = () => 'duel-' + id
       mat.onBeforeCompile = shader => {
-        const repaint = i ? `
+        const repaint = `
           float signal = max(0., diffuseColor.b - diffuseColor.r * 1.17 - 0.043);
           float panel = dot(diffuseColor.rgb,vec3(0.3,0.44,0.26));
           diffuseColor.rgb = vec3(1.06,0.78,0.81) * pow(panel,0.88) + vec3(0.008,0.004,0.007);
-          totalEmissiveRadiance = vec3(1.,0.045,0.012) * min(1.0, signal * 10.0);` : `
-          diffuseColor.rgb *= vec3(1.08,1.14,1.16);
-          totalEmissiveRadiance *= vec3(0.26,0.78,1.);
-        ` + (worn ? `
-          // Rust, in patches, with older rust inside it. It runs down her, so it's stretched that way.
-          vec3 r = vSpot * vec3(17., 9., 17.);
-          float n = 0.;
-          for (int k = 0; k < 5; k++) {
-            vec3 c = floor(r), f = fract(r); f = f*f*(3.-2.*f);
-            #define RUST(o) fract(sin(dot(c + o, vec3(127.1,311.7,74.7))) * 43758.5453)
-            #define FACE(z) mix(mix(RUST(vec3(0.,0.,z)),RUST(vec3(1.,0.,z)),f.x), mix(RUST(vec3(0.,1.,z)),RUST(vec3(1.,1.,z)),f.x), f.y)
-            n += mix(FACE(0.), FACE(1.), f.z) * pow(0.62, float(k));
-            r = r.zxy * 2.3 + 7.;
-          }
-          n /= 2.39;
-          float tone = dot(diffuseColor.rgb, vec3(0.3,0.59,0.11));
-          diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.74,0.7,0.66), tone * vec3(1.18,0.5,0.27) + vec3(0.016,0.005,0.), smoothstep(0.49,0.52,n) * 0.88);
-          diffuseColor.rgb = mix(diffuseColor.rgb, tone * vec3(0.62,0.26,0.17), smoothstep(0.57,0.6,n) * 0.9);
-          totalEmissiveRadiance *= 0.12;
-        ` : '')
-        if (worn) {
-          shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSpot;')
-            .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSpot = (modelMatrix * vec4(position, 1.)).xyz / 660.;')
-          shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSpot;')
-        }
+          totalEmissiveRadiance = vec3(1.,0.045,0.012) * min(1.0, signal * 10.0);`
         shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n'+repaint)
       }
     })
@@ -222,24 +176,16 @@ async function renderProfile(enemy:string, light:boolean, friend?: Look, fit?: F
       o.scale.setScalar(size)
       pivot.add(o)
     }
-    if (i) for (const x of [-0.043,0.043]) {
+    for (const x of [-0.043,0.043]) {
       glow(x,0,-0.506,0.082,0xff662e,1)
       glow(x,0,-0.536,0.14,0xff4022,0.54)
-    } else for (const x of [-0.048,0.048]) for (const y of [0.035,-0.036]) {
-      if (fit?.worn) {
-        if (x * y > 0) glow(x,y,-0.508,0.07,0xff8a3c,0.55)
-        continue
-      }
-      glow(x,y,-0.508,0.1,0x80eaff,1)
-      glow(x,y,-0.54,0.16,0x43baff,0.4)
     }
     // Emissive ports at the aft edges, fitted in model space.
-    if (i) for (const side of [-1,1]) {
+    for (const side of [-1,1]) {
       glow(side*0.078,0.034,-0.391,0.068,0xff240a,0.67)
       glow(side*0.043,0.042,0.21,0.056,0xff2906,0.8)
     }
-    if (!i && fit) fitKestrel(pivot, fit)
-    return {i,pivot}
+    return pivot
   }))
   // Thin ink edges picked from neighbouring shaded pixels keep the hull
   // plating legible against the coloured shield even at laptop resolution.
@@ -271,16 +217,16 @@ async function renderProfile(enemy:string, light:boolean, friend?: Look, fit?: F
     gpu.setRenderTarget(null)
     gpu.render(print,cam)
     canvas.getContext('2d')!.drawImage(gpu.domElement,0,0)
-    hulls.forEach(({i,pivot})=>{
-      for (const k of Object.keys(pins[i]) as System[]) {
-        const p = new T.Vector3(...pins[i][k]).applyMatrix4(pivot.matrixWorld)
-        anchors.push([i,k,p.x,720-p.y])
+    hulls.forEach((pivot)=>{
+      for (const k of Object.keys(pins) as System[]) {
+        const p = new T.Vector3(...pins[k]).applyMatrix4(pivot.matrixWorld)
+        anchors.push([1,k,p.x,720-p.y])
       }
     })
   }
-  draw()
-  if (friend && companion) anchors.push(...place(friend, companion, canvas, 0))
-  if (look && picture) anchors.push(...place(look, picture, canvas))
+  if (hulls.length) draw()
+  if (look && picture) anchors.push(...place(look, picture, canvas, 1, facing))
+  anchors.push(...friend && companion ? place(friend, companion, canvas, 0, facing) : await placeKestrel(canvas, fit))
   // Snapshot the hull alpha while the WebGL drawing buffer is still valid.
   const mask = document.createElement('canvas')
   mask.width = canvas.width
@@ -301,8 +247,8 @@ async function renderProfile(enemy:string, light:boolean, friend?: Look, fit?: F
       o.material.dispose()
     } else if(o instanceof T.Sprite) o.material.dispose()
   })
-  // The illustrated contacts are mirrored. Fixed installations have no drives.
+  // Fixed installations have no drives.
   const fixed = (id?: Look) => id === 'defence-satellite' || id === 'harvester-pylon' || id === 'harvester-core'
-  const sockets = [fixed(friend) ? [] : drives(image,0), fixed(look) ? [] : drives(image,1,!!picture)]
-  return {canvas,mask,anchors,sockets}
+  const sockets = [!friend ? nozzles.map(ofHer) : fixed(friend) ? [] : drives(image,0), fixed(look) ? [] : drives(image,1,!!picture,facing)]
+  return {canvas,mask,anchors,sockets,facing}
 }

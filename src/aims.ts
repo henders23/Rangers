@@ -136,6 +136,7 @@ type Clock = (seconds: number) => number
 // The job in a line, for the page before and the page after.
 export function goal(b: Battle, clock: Clock) {
   const a = b.aim, secs = (n: number) => Math.round(clock(n)) + ' seconds'
+  if (b.star) return 'Lose it at the pulsar'
   if (b.flee) return 'Stay alive for ' + secs(b.flee)
   if (b.captureOnly) return 'Take her alive'
   if (!a) return b.enemies.length > 1 ? 'Beat all ' + count[b.enemies.length] : 'Beat her'
@@ -147,6 +148,7 @@ export function goal(b: Battle, clock: Clock) {
 // How you do it.
 export function advice(b: Battle) {
   const a = b.aim
+  if (b.star) return 'You can only hit it when the star flashes. It can’t see you then, either.'
   if (b.flee) return 'Nothing you’ve got will hurt ' + (b.enemies.length > 1 ? 'them' : 'her') + '.'
   if (b.captureOnly) return 'Stop her weapons and shields, then board her.'
   if (!a) return ''
@@ -180,6 +182,7 @@ export function along(b: Battle) {
 }
 // What it says when it's settled and there's still somebody out there.
 export function ending(b: Battle) {
+  if (b.star) return b.hp > 0 ? 'It’s gone straight past' : ''
   const a = b.aim, won = verdict(b) === 'won'
   if (!a) return ''
   if (a.kind === 'guard') return won ? a.name + '. Away.' : a.name + '. Gone.'

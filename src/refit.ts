@@ -38,9 +38,10 @@ const coils = (barrel: number[]) => [0.26, 0.56].map((a) =>
   `<path stroke="${ink}" stroke-width="31" d="${along(barrel, a, a + 0.15)}"/><path stroke="#a5683a" stroke-width="24" d="${along(barrel, a + 0.025, a + 0.125)}"/><path stroke="#7fe6ff" stroke-width="24" d="${along(barrel, a + 0.055, a + 0.095)}"/>`).join('')
 const near = [[1052, 262, 1165, 206], [1078, 279, 1192, 219]], far = [[1262, 204, 1360, 148], [1274, 226, 1387, 164]]
 
-export function refitDrawing(h: Hardware, hull: string) {
+// `krell` is once she's got the flagship's guns along her bow. What was bolted on there moves down a bit.
+export function refitDrawing(h: Hardware, hull: string, krell = false) {
   const heavy = h.mounts[0] === siege
-  const armour = [plate(1414, 226, 88, 88, 0.62) + plate(1520, 196, 38, 50, 0.62), plate(984, 733, 76, 38, 0.52) + plate(1066, 690, 76, 38, 0.52)].slice(0, h.armor).join('')
+  const armour = [krell ? plate(1322, 398, 74, 50, 0.56) : plate(1414, 226, 88, 88, 0.62) + plate(1520, 196, 38, 50, 0.62), plate(984, 733, 76, 38, 0.52) + plate(1066, 690, 76, 38, 0.52)].slice(0, h.armor).join('')
   const rails = heavy
     ? `<path stroke="${ink}" stroke-width="46" d="M1262 219L1490 93"/><path stroke="#6c767a" stroke-width="36" d="M1264 218L1488 94"/><path stroke="#939d9c" stroke-width="13" d="M1259 209L1482 86"/><path stroke="#4c555b" stroke-width="7" d="M1272 229L1494 106"/>
        <path stroke="#8a4a2c" stroke-width="9" d="M1330 184l22-12m34-10l12-7m30-26l16-9"/><path stroke="${ink}" stroke-width="2" d="M1318 200l12-7m44-22l8-5m22-6l14-8"/>
@@ -55,6 +56,6 @@ export function refitDrawing(h: Hardware, hull: string) {
     <defs><radialGradient id="fit-glow"><stop stop-color="#6fdcff" stop-opacity=".75"/><stop offset="1" stop-color="#6fdcff" stop-opacity="0"/></radialGradient></defs>
     <g class="f-hull">${armour}</g>
     <g class="f-shields">${[emitter(870, 370), emitter(232, 690)].slice(0, h.shield).join('')}</g>
-    <g class="f-guns">${charged}${rails}${h.belt ? shells : ''}${h.mounts[2] === breaker ? tubes : ''}</g>
+    <g class="f-guns">${charged}${rails}${h.belt ? krell ? `<g transform="translate(8 62)">${shells}</g>` : shells : ''}${h.mounts[2] === breaker ? tubes : ''}</g>
   </svg>`
 }

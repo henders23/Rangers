@@ -838,6 +838,17 @@ button.o-card > i {
   font: 400 calc(var(--p) * 20) / 1.2 var(--head);
   text-transform: none;
 }
+.one .o-answer h3:has(.o-face) {
+  align-items: center;
+  justify-content: flex-start;
+  gap: calc(var(--p) * 10);
+}
+.o-answer h3 b {
+  font-weight: inherit;
+}
+.o-answer h3 .o-face ~ span {
+  margin-left: auto;
+}
 .o-answer h3 span {
   font: 600 calc(var(--p) * 16) / 1.2 Barlow, sans-serif;
 }

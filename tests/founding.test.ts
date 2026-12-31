@@ -10,7 +10,8 @@ import { shipNotice } from '../src/notices.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { canKnock, cellDoor, cellOf, knock } from '../src/sneak.ts'
-import { newFounding, launch, options, settleFounding, dockOrder, foundingPage, welcome } from '../src/founding.ts'
+import { firstFavours } from '../src/favours.ts'
+import { newFounding, launch, options, settleFounding, settleFavour, dockOrder, foundingPage, welcome } from '../src/founding.ts'
 import { destination, flyLocal } from '../src/firstRoutes.ts'
 import { fight } from './captain.ts'
 import { start } from '../src/home.ts'
@@ -35,6 +36,12 @@ function reload(g: Campaign) {
   return saved
 }
 function win(g: Campaign, i: number) {
+  // Two of them are settled on the page. Loose Charges pays in full if you take the risk.
+  if (firstFavours[i]) {
+    assert.equal(launch(g,i),undefined)
+    assert.ok(settleFavour(g,i,i === 5 ? 1 : 0))
+    return reload(g)
+  }
   const job = launch(g,i)!
   assert.ok(job)
   settleFounding(g,i,true,job.tactical,job.battle)
@@ -73,7 +80,7 @@ for (const index of [4,5,6]) test('contract ' + index + ' leads to the public li
   g = win(reload(g),3)
   assert.deepEqual(party(g),[0,1,2,3])
   assert.equal(foundingPage(g,x=>x,{...start(),tab:'map'}).match(/data-act="t-job:/g)?.length,3)
-  assert.match(foundingPage(g,x=>x,{...start(),launch:String(index)}),new RegExp('data-act="found:'+index+'"'))
+  assert.match(foundingPage(g,x=>x,{...start(),launch:String(index)}),new RegExp('data-act="found:'+index+(firstFavours[index] ? '-0' : '')+'"'))
   g = win(g,index)
   assert.equal(launch(g,index),undefined)
   assert.equal(boarders(g.tale!).includes(10),false)
@@ -394,7 +401,7 @@ test('a save on a job that’s gone picks up at the next one', () => {
     const f = now.tale!.founding!
     if (leg === 5) dockOrder(now, 'answer')
     if (destination(f) !== now.tale!.at) assert.ok(flyLocal(now, 0), 'leg ' + leg)
-    assert.ok(options(f).some((i) => launch(now, i)) || nextFoundingScene(f.leg!, f.care, [], now.tale!.at)?.joins, 'leg ' + leg)
+    assert.ok(options(f).some((i) => firstFavours[i] || launch(now, i)) || nextFoundingScene(f.leg!, f.care, [], now.tale!.at)?.joins, 'leg ' + leg)
   }
 })
 

@@ -104,11 +104,22 @@ body.coyotes #ui .fight .radio .set {
   color: #0d0d12;
   background: #d9d2c1;
 }
-/* Over the gutter, where there's no label to stand on. */
+/* Between the ships, where there's no label to stand on. */
 body.coyotes #ui .encounter .radio {
   left: 33.5%;
   bottom: 35%;
   max-width: 28%;
+}
+/* Head on, the space is under her bow. */
+body.coyotes #ui .encounter.headon .radio {
+  left: 38%;
+  bottom: 29.5%;
+  max-width: 24%;
+}
+/* Beside the pulsar our ship's in the middle, so they talk from the other side of it. */
+body.coyotes #ui .encounter.hiding .radio {
+  left: 61%;
+  bottom: 24%;
 }
 
 /* The action camera is a panel in the same comic. */

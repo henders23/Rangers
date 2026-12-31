@@ -41,6 +41,8 @@ export function mark(scars: Scar[], side: number, target: System, weapon: number
   scars.push(scar)
   return scar
 }
-export function offset(side: number, target: System, index: number) {
-  return sites[side][target][index]
+// `slope` is which way her deck runs. See battlefield.ts.
+export function offset(side: number, target: System, index: number, slope = 1): Offset {
+  const [x, y] = sites[side][target][index]
+  return [x, y * slope]
 }

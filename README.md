@@ -31,6 +31,7 @@ These open the local or live game partway through. They play as a trial and leav
 | --- | --- |
 | `/?act=2`, `3` or `4` | The start of that act |
 | `/?jobs=1` to `/?jobs=7` | The days before Mission 1, with that many of the seven jobs done |
+| `/?job=tale-ring` | One small side job. The ids are in `src/favours.ts` |
 | `/?after=2` to `/?after=12` | The mess after that mission |
 | `/?after=2`, then `/?after=3` | Kestrel 9 as a rust bucket, then the night Munoz mends her: open Ship and press Munoz |
 | `/?after=5&crew=rough` | The same, after a bad week: two dead, somebody hurt and somebody new. `crew=new` has only the new ones |
@@ -40,12 +41,14 @@ These open the local or live game partway through. They play as a trial and leav
 | `/?after=6&hollis=off` | After Mission 6, without her. `late` is having got there too late, and `saved` is the usual |
 | `/?fight=tale-water` | One fight, and one where the railgun jams. The ids are in `src/tale.ts` and the missions files |
 | `/?fight=tale-water&gear=1` | The same, with bought guns, armour and grenades on everybody and everything |
+| `/?fight=tale-chase` | The black ship at the pulsar. The rules are in `src/star.ts` and the drawing in `src/duel/starlight.ts` |
 | `/dead-zone.html` | The practice duel. Add `?ship=krell-ironclad` to choose the enemy |
 
 ## How it plays
 
 - **Aboard there are three places**, always in the top left corner: Crew, Ship and Map. **Crew** is the mess, and it belongs to the boarding party: everybody there is somebody you can take on a mission. Press them to talk. The hurt are in a blanket, new people are on their feet, and the dead leave an empty chair and a photograph. Tap a portrait for somebody’s skills, kit and friends. **Ship** is where you repair or upgrade her, and where the people who work her are: Sira on the bridge, Juno at the radio, Munoz by the engines, and AX-4 at the airlock until it joins you. Press one to go and see them. **Map** is where you fly, take side jobs and use a port: it costs fuel, some lanes have raiders, and missions, guns, armour, ship parts and repairs are at particular planets. Side jobs you don't take are gone when the story moves on.
 - **Ship battles** pause whenever you like. Pick an enemy system, fire or lock each gun, and send repair crews round your own ship. In bigger fights you first decide who takes on whom.
+- **Small side jobs** are one page: what’s wrong, two ways to deal with it, who goes, and what it pays or costs. Nobody dies on one, but somebody can come back hurt.
 - **Squad fights** take turns. Everybody has two actions. Cover, flanking and height decide the hit chance.
 - **Training** on the title screen teaches both kinds of fight.
 - The game saves itself in the browser between fights. Quit during a job and it never happened.
@@ -67,6 +70,7 @@ To see one in the practice duel, open `/dead-zone.html?ship=krell-ironclad`. Out
 | --- | --- |
 | `src/main.ts` | Screens, input, saving and the game loop |
 | `src/tale.ts` | The campaign: missions in order, choices, side jobs, money and who's aboard |
+| `src/favours.ts` | The small side jobs: the words, who can go, the pay and the cost |
 | `src/missions*.ts`, `src/briefs.ts` | The writing for each mission, job and briefing |
 | `src/pages.ts`, `src/act2.ts` to `src/act4.ts` | The comics |
 | `src/aboard.ts`, `src/mess.ts`, `src/starmap.ts`, `src/helm.ts` | The screens between missions |

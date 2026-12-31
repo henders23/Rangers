@@ -62,11 +62,17 @@ export function shipNotice(b: Battle, id: string, said: Set<string>, aboard: (wh
   const hole = b.deck.damage.findIndex((room, i) => room.kind === 'Breach' && !said.has('deck-breach-' + i))
   const gun = b.battery?.d
   const w = b.watchPlan
+  // There's enough being said beside the star. This is only what you have to act on.
+  if (b.star) return first([
+    [heavy && !b.dodging && b.star.state === 'hunted', ['heavy', Sira, 'Big one coming. Dodge it.']],
+    [fire >= 0 && !b.deck.teams.includes(fire), ['deck-fire-' + fire, munoz, 'Fire in ' + stations[fire] + '. Send a crew!']],
+  ], said)
   const line = first([
     [learning && heavy && !b.dodging, ['heavy', Brack, 'Big one coming. Hit Dodge.']],
     [!learning && heavy && !b.dodging, ['heavy', founding ? Sira : Ax4, 'Heavy salvo. I recommend being elsewhere.']],
+    [!!b.plate?.held, aboard(14) ? ['plate', 14, 'Those were my ships. They still hold.'] : ['plate', munoz, 'Krell plate held! Now they’ll get it back.']],
     [jammed(b), ['jam', munoz, 'Railgun’s jammed! Kick it!']],
-    [!!b.flee && !b.elapsed, ['hold', Sira, id === 'tale-ram' ? 'Can’t kill it. Just keep us in one piece.' : 'Can’t kill it. Keep us alive till the pulsar.']],
+    [!!b.flee && !b.elapsed, ['hold', Sira, 'Can’t kill it. Just keep us in one piece.']],
     [b.aim?.kind === 'guard' && !b.aim.cover && b.enemies.some((e) => e.hp > 0 && e.big && e.to === 'w'), ['cover', Sira, 'Big one’s going at them. Hit Cover, or stop it.']],
     [b.aim?.kind === 'take' && !b.elapsed, ['gentle', Brack, 'Weapons, shields, reactor. Stop all three, and mind the paint.']],
     [b.aim?.kind === 'through' && !b.elapsed, ['through', Sira, b.firstFlight ? 'One hit on their reactor and I can slip past.' : 'I only need a gap. Hit their reactors.']],

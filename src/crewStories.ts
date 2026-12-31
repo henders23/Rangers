@@ -5,15 +5,17 @@ import { bondKey, ink } from './watch.ts'
 
 type Path = { reply: string; friend: number; later: string; item: string }
 type Arc = {
+  // The job it comes out of. Some have no job on the map, and just come up: `loose`.
+  loose?: true
   job: string; who: number; title: string; art: string
   ask: string; dilemma: string; paths: [Path, Path]
 }
 // One invitation per homecoming, in order. Stored identifiers use the job, never the array index.
 export const stories: Arc[] = [
   {
-    job: 'tale-ward', who: 3, title: 'Four hundred and seven', art: 'crew-grist',
+    loose: true, job: 'tale-ward', who: 3, title: 'Four hundred and seven', art: 'crew-grist',
     ask: '“There is a gap in my ward book. I do not know whether I sent her home or buried her.”',
-    dilemma: 'Private 407 survived. Her discharge slip is folded into the spine. “She has written to ask whether the man in the next bed survived too. He did not. I have his last words.”',
+    dilemma: 'Grist’s old ward has sent it the ward book. Private 407 survived. Her discharge slip is folded into the spine. “She has written to ask whether the man in the next bed survived too. He did not. I have his last words.”',
     paths: [
       { reply: 'Ask Teller to help you write back.', friend: 2, later: 'Three drafts. In the end Teller wrote what he’d had for breakfast. “I wanted to know he’d eaten,” came the reply.', item: 'A letter folded into the spine of the ward book.' },
       { reply: 'Find his family with Hask first.', friend: 1, later: 'Hask found his sister on the other side of the line. She knew Private 407. They’d been writing to each other for six years.', item: 'Two addresses on opposite sides of the same envelope.' },
@@ -29,27 +31,27 @@ export const stories: Arc[] = [
     ],
   },
   {
-    job: 'tale-kit', who: 2, title: 'The last patient', art: 'crew-teller',
+    loose: true, job: 'tale-kit', who: 2, title: 'The last patient', art: 'crew-teller',
     ask: '“Six years in a cold box. My brother told him he’d be back in ten minutes.”',
-    dilemma: 'The patient is awake. He keeps asking for Teller’s brother. “I can tell him how my brother died. I’m less sure I can tell him why I stopped looking.”',
+    dilemma: 'Teller’s brother left his last patient in a cold box, six years ago. He’s aboard now, and awake. He keeps asking for Teller’s brother. “I can tell him how my brother died. I’m less sure I can tell him why I stopped looking.”',
     paths: [
       { reply: 'Take Hask in with you. Tell him everything.', friend: 1, later: 'Hask stayed until morning. “He was furious,” Teller said. “Good. For six years I’ve had to do both halves of that argument.”', item: 'A bedside chair with an extra brace for Krell armour.' },
       { reply: 'Let Dutch take the shift. Write it down for him.', friend: 6, later: 'He sent the letter back with corrections. Dutch read them aloud. By the third page Teller was laughing. Apparently the jokes had been much worse.', item: 'A letter corrected in green hospital pencil.' },
     ],
   },
   {
-    job: 'tale-forty', who: 10, title: 'Paid in full', art: 'crew-moth',
+    loose: true, job: 'tale-forty', who: 10, title: 'Paid in full', art: 'crew-moth',
     ask: '“Pike still has my name in his little book. Forty credits and I get it back.”',
-    dilemma: 'Moth unfolds Pike’s receipt. There are six other names on the back, all younger than him. “That’s how he gets you. First meal’s free. Second one takes a year.”',
+    dilemma: 'Moth owed a raider called Pike forty credits. He’s been to pay it. There are six other names on the back of the receipt, all younger than him. “That’s how he gets you. First meal’s free. Second one takes a year.”',
     paths: [
       { reply: 'Put Moth in charge of getting them out with Dutch.', friend: 6, later: 'Dutch opened the lock. Moth stood outside and told them they could leave. He had to say it six times before anyone moved.', item: 'Six little brass keys sewn into the lining of a hat.' },
       { reply: 'Have Moth and Brack offer them paid work.', friend: 0, later: 'Six applications arrived in the same handwriting. Moth taught them to sign their own names before he let Brack countersign a thing.', item: 'A pay book with six thumbprints on the first page.' },
     ],
   },
   {
-    job: 'tale-first', who: 6, title: 'Number two', art: 'crew-dutch',
+    loose: true, job: 'tale-first', who: 6, title: 'Number two', art: 'crew-dutch',
     ask: '“The first mine I laid is still out there. I remember the click it made.”',
-    dilemma: 'Inside the mine is a copy of the factory pattern. “All mine are safe now. They built another eight thousand. I can tell a ship how to get past them. So could anyone listening.”',
+    dilemma: 'Dutch went back for the first mine she ever laid. Inside it is a copy of the factory pattern. “All mine are safe now. They built another eight thousand. I can tell a ship how to get past them. So could anyone listening.”',
     paths: [
       { reply: 'Broadcast the pattern with Grist. Everyone gets through.', friend: 3, later: 'The first ship to use the gap was a gunboat. The second was a hospital tender. Grist sat beside Dutch until the third came through.', item: 'Three ships marked on a mine casing.' },
       { reply: 'Teach Moth. Get pilots through one at a time.', friend: 10, later: 'The boy got his first freighter across unaided. Dutch has taken the earphones off for the first time in two days. The queue is still growing.', item: 'A second headset made to fit Moth.' },
@@ -74,7 +76,7 @@ export const stories: Arc[] = [
     ],
   },
   {
-    job: 'tale-mum', who: 12, title: 'Room for one more', art: 'crew-yale',
+    loose: true, job: 'tale-mum', who: 12, title: 'Room for one more', art: 'crew-yale',
     ask: '“Mum’s on Level Nine. She’ll have everyone on the landing in her flat by now.”',
     dilemma: 'Yale’s mother has been offered one berth out. She’s put the boy from next door on the list instead. “She always does this. She did it for me.”',
     paths: [
@@ -98,16 +100,18 @@ export function phase(g: Campaign, a: Arc) {
   if (!t.watch || t.step !== 'home' || t.news || t.trip || t.mission < first || t.mission >= 12) return
   const path = chosenPath(g, a)
   if (path && t.heard.includes(key(a) + 'read')) return 'kept'
-  if (!t.done.includes(a.job) && t.mission !== first) return
+  // One that isn't a job comes up in its own week or the week after. Then it's too late to ask.
+  const ready = t.done.includes(a.job) || !!path || (a.loose && t.mission <= first + 1)
+  if (!ready && t.mission !== first) return
   if (absent(g, a.who)) return 'away'
-  if (!t.done.includes(a.job)) return t.mission === first ? 'job' : undefined
+  if (!ready) return t.mission === first ? 'job' : undefined
   if (!path) return 'choice'
   if (t.mission < 11 && t.heard.includes(key(a) + 'day.' + t.mission)) return 'wait'
   return absent(g, path.friend) ? 'away' : 'reply'
 }
 export function activeStories(g: Campaign) {
   const order = ['choice', 'reply', 'job', 'wait', 'away', 'kept']
-  return stories.filter(a => phase(g,a)).sort((a,b) => order.indexOf(phase(g,a)!) - order.indexOf(phase(g,b)!))
+  return stories.filter(a => phase(g,a)).sort((a,b) => order.indexOf(phase(g,a)!) - order.indexOf(phase(g,b)!) || stories.indexOf(b) - stories.indexOf(a))
 }
 export const nameOf = (id: number) => profiles[id].name
 export function benefit(g: Campaign, a: Arc, path: Path) {
@@ -124,6 +128,8 @@ export function answerStory(g: Campaign, screen: string, action: string) {
   if (state === 'choice' && (action === '0' || action === '1')) {
     const path = a.paths[Number(action)]
     t.heard.push(key(a) + action, key(a) + 'day.' + t.mission)
+    // What they've each got at the bottom of their locker.
+    if (a.loose && !t.keepsakes.includes(a.who)) t.keepsakes.push(a.who)
     ink(g, a.art, nameOf(a.who) + ' · ' + a.title, a.dilemma + ' ' + path.reply)
     return true
   }

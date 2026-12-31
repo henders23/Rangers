@@ -9,6 +9,7 @@ import { crewReady, decisionsMade, memories, past, safe, service, status } from 
 import { hailTip } from './distress.ts'
 import { dockStory } from './eastDock.ts'
 import { facts } from './facts.ts'
+import { favours } from './favours.ts'
 import { hands, handsOf, learned, offered, waiting as ready } from './hands.ts'
 import { speaking, rushed } from './hollis.ts'
 import { draughts, messArt } from './houseRules.ts'
@@ -21,6 +22,7 @@ import { chart, dangers, opposition, scout, stages } from './outline.ts'
 import { drawnFace, portrait, showing, view } from './pages.ts'
 import { postAt, posts, type Post } from './posts.ts'
 import { argument, reunion } from './quarrel.ts'
+import { still } from './without.ts'
 import { asking, between, chosen as pairsTold, refuses, together } from './pairs.ts'
 import { equipment, item, kit, profiles, slots, type Slot, recovery, stats, unset } from './roster.ts'
 import { sceneAlt } from './sceneArt.ts'
@@ -28,12 +30,12 @@ import { shelfPage } from './shelf.ts'
 import { grudge, partners, repairNote } from './shipMemory.ts'
 import { signatures } from './signature.ts'
 import { drawn, gauge, passage, starmap, worlds } from './starmap.ts'
-import { atRisk, available, berthCost, boarders, boons, company, complementOf, decks, expiring, jobById, jobs, owner, payFor, plans, sideJob, stirs, top, absent, asker, onTheTable } from './tale.ts'
+import { atRisk, available, berthCost, boarders, boons, company, complementOf, decks, expiring, jobById, jobs, owner, payFor, plans, sideJob, stirs, top, absent, gone, asker, onTheTable, canDo, leads, learns, mostPaid, wayPay } from './tale.ts'
 import { isHurt, messRoom } from './table.ts'
 import { choices, injuries, learnt, steps, talentInfo, wayAt } from './training.ts'
 import { goal, jobPlace, lost, mendPrice, partPrice, port, priceOf, rigPrice, rigsHere, stock, tank, workAt, type Flight } from './voyage.ts'
 import { drawing } from './duel/art.ts'
-import { jamsOn, mendDue, rusty } from './rust.ts'
+import { holds, jamsOn, mendDue, plated, rusty } from './rust.ts'
 import { drawShip, doorways, pins } from './shipView.ts'
 import { mountOf } from './refit.ts'
 import { rigs } from './watch.ts'
@@ -69,6 +71,8 @@ export type Place = {
   call?: boolean
   // A ship fight you're about to take, or a squad job and who's coming.
   launch?: string
+  // A small job, and which way you’re going to go about it.
+  favour?: string
   muster?: Muster
   intel?: boolean
   flight?: Flight
@@ -79,7 +83,7 @@ export type Muster = { job: string; team: number[]; way?: number; pick?: number 
 export type Part = 'hull' | 'guns' | 'shields' | 'power' | 'fuel' | 'decks'
 export const start = (): Place => ({ tab: '', talk: '', said: -1, item: '' })
 // Whether there's something open that a press of Escape should shut.
-export const opened = (at: Place) => !!(at.tab || at.open || at.talk || at.launch || at.muster || at.who !== undefined || at.room !== undefined || at.desk === 'leave')
+export const opened = (at: Place) => !!(at.tab || at.open || at.talk || at.launch || at.favour || at.muster || at.who !== undefined || at.room !== undefined || at.desk === 'leave')
 export type Art = (name: string) => string
 
 export const cr = (n: number) => n.toLocaleString('en-GB') + ' CR'
@@ -160,7 +164,7 @@ export function leaving(g: Campaign) {
 // Which of the crew work the ship.
 const roles = Object.fromEntries(hands.map((h) => [h.face, h.job]))
 // Something only the Captain can settle. What each answer costs is all there before you give it.
-export type Answer = { act: string; label: string; terms?: string[]; title?: string; note?: string; done?: string; off?: boolean }
+export type Answer = { act: string; label: string; terms?: string[]; title?: string; note?: string; done?: string; off?: boolean; face?: number }
 export type Dilemma = {
   title: string; picture: string; text?: string; ask: string; photo?: string; cls?: string; tips?: string[]; answers: Answer[]; end?: string
   // What somebody says to you about it, along the bottom. A conversation can have its own three pictures instead.
@@ -173,7 +177,7 @@ export function dilemma(g: Campaign, art: Art, { title, picture, text = '', plea
     ? `<div class="o-strip">${strip.map((x, i) => `<div><img src="${art(x.art)}" alt="${x.alt}">${speech(said[i], false)}</div>`).join('')}</div>`
     : `<img class="o-full" src="${art(picture)}" alt="${sceneAlt(picture)}">`}<div class="o-shade"></div><div class="o-words">${photo}<h1>${title}</h1>${text ? `<p>${text}</p>` : ''}</div>${
     said.length && !strip ? `<div class="o-said">${said.map((x) => `<div>${speech(x)}</div>`).join('')}</div>` : ''}`
-  const cards = answers.map((a) => `<article class="o-card o-answer${a.title ? ' named' : ''}${a.done ? ' done' : ''}">${a.title ? `<h3>${a.title}${a.note ? `<span>${a.note}</span>` : ''}</h3>` : ''}${a.done || !a.terms?.length ? '' : `<ul>${a.terms.map((x) => `<li>${x}</li>`).join('')}</ul>`}${a.done ? `<p>${a.done}</p>` : press(a.act, a.label, 'o-do', a.off)}</article>`).join('')
+  const cards = answers.map((a) => `<article class="o-card o-answer${a.title ? ' named' : ''}${a.done ? ' done' : ''}">${a.title ? `<h3>${a.face === undefined ? '' : `<img class="o-face" src="${art(portrait(a.face)!)}" alt="">`}<b>${a.title}</b>${a.note ? `<span>${a.note}</span>` : ''}</h3>` : ''}${a.done || !a.terms?.length ? '' : `<ul>${a.terms.map((x) => `<li>${x}</li>`).join('')}</ul>`}${a.done ? `<p>${a.done}</p>` : press(a.act, a.label, 'o-do', a.off)}</article>`).join('')
   return shell('dilemma' + (cls && ' ' + cls) + (strip ? ' stripped' : ''), stage, `<header class="o-purse"><b>${cr(g.credits)}</b><span>Hull ${g.hull} of ${maxHull(g)}</span>${menu ? press('settings', 'Menu', 'o-ghost') : ''}</header><div class="o-body"><h2>${ask}</h2>${tips.map((x) => `<p>${x}</p>`).join('')}${cards}${end}</div>`)
 }
 
@@ -263,8 +267,8 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome, early?:
     const list = workAt(g, place).filter((j) => j.id !== courier)
     return list.map((j) => {
       const open = list.length < 2 || at.job === j.id
-      return `<article class="o-card">${press('t-job:' + j.id, `${face(asker(t, j))}<b>${j.title}</b><span>${cr(payFor(t, j))}</span>`, '', false, ` aria-expanded="${open}"`)}${open
-        ? `<div class="o-in"><p>${jobText(j.id)}</p><div class="o-split"><span>${j.enemies.length ? 'Ship fight' : 'Squad mission'}<br>Asked by ${profiles[asker(t, j)].name}</span>${place === t.at ? press('t-ready:' + j.id, 'Get ready', 'o-do') : ''}</div></div>` : ''}</article>`
+      return `<article class="o-card">${press('t-job:' + j.id, `${face(asker(t, j))}<b>${j.title}</b><span>${favours[j.id] ? 'Up to ' : ''}${cr(mostPaid(t, j))}</span>`, '', false, ` aria-expanded="${open}"`)}${open
+        ? `<div class="o-in"><p>${jobText(j.id)}</p><div class="o-split"><span>${j.enemies.length ? 'Ship fight' : favours[j.id] ? 'Small job' : 'Squad mission'}<br>Asked by ${profiles[asker(t, j)].name}</span>${place === t.at ? press('t-ready:' + j.id, 'Get ready', 'o-do') : ''}</div></div>` : ''}</article>`
     }).join('')
   }
   function log() {
@@ -437,7 +441,7 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome, early?:
       ware(gun(slot, 0), plainGuns[slot][0], plainGuns[slot][1], press('stock:' + slot, m.guns[slot] ? 'Fit' : 'Fitted', 'o-buy' + (m.guns[slot] ? '' : ' on'), !m.guns[slot])) +
       shelf((i) => mountOf[i] === slot).map((i) => rig(i, gun(slot, i))).join('')
     const body: Record<Part, () => string> = {
-      hull: () => `<div class="o-meter"><i style="width:${(100 * g.hull) / maxHull(g)}%"></i></div>${!need ? rusty(t) ? '<p>Nothing’s broken that wasn’t already.</p>' : '<p>Good as new.</p>' : each ? press('t-fix', patch ? `Patch ${patch} · ${cr(patch * each)}` : 'Can’t afford it', 'o-do', !patch) : '<p>Repairs need a port. Anywhere that sells fuel will do it.</p>'}${fitting('armor', 'Hull plating', '+30 hull')}${away()}${m?.patches?.length ? fold('t-fold:hits', 'Old damage', at.fold === 'hits', m.patches.map((x) => `<p><b>${jobById(x.job)?.title ?? 'Unknown contact'}.</b> Lost ${x.hull} hull. Munoz: “${repairNote(x)}”</p>`).join('')) : ''}`,
+      hull: () => `<div class="o-meter"><i style="width:${(100 * g.hull) / maxHull(g)}%"></i></div>${!need ? rusty(t) ? '<p>Nothing’s broken that wasn’t already.</p>' : '<p>Good as new.</p>' : each ? press('t-fix', patch ? `Patch ${patch} · ${cr(patch * each)}` : 'Can’t afford it', 'o-do', !patch) : '<p>Repairs need a port. Anywhere that sells fuel will do it.</p>'}${plated(t) ? holds : ''}${fitting('armor', 'Hull plating', '+30 hull')}${away()}${m?.patches?.length ? fold('t-fold:hits', 'Old damage', at.fold === 'hits', m.patches.map((x) => `<p><b>${jobById(x.job)?.title ?? 'Unknown contact'}.</b> Lost ${x.hull} hull. Munoz: “${repairNote(x)}”</p>`).join('')) : ''}`,
       guns: () => jamsOn(t) + battery() + '<hr>' + fitting('guns', 'Rail accelerator', 'Guns charge 15% faster') + (m ? extra(0) : '') + (m && m.mode !== 'Story' ? '<p class="o-hint">Hitting the same system over and over makes its armour tougher for a while. Spread your shots.</p>' : '') + away(),
       shields: () => fitting('shield', 'Shield matrix', '+1 shield') + away(),
       power: () => !m ? '' : '<p class="o-hint">One fitted at a time. Swap any you own for free.</p>' + (m.rig ? rig(0, '<i></i>') : '') + shelf((i) => mountOf[i] === undefined).map((i) => rig(i, units[i] ? image(units[i]) : ghost)).join('') + away(),
@@ -529,6 +533,25 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome, early?:
     const j = sideJob(id)!
     return shell('launch', day + `${drawShip(g, art)}`, `<div class="o-body"><div class="o-title"><h2>${j.title}</h2>${shut}</div><p>${jobText(id)}</p><p class="o-hint">Ship fight · ${cr(payFor(t, j))}</p>${g.hull < maxHull(g) ? warn([`Hull ${g.hull} of ${maxHull(g)}.`]) : ''}${pending()}${setOff('t-go:' + id)}</div>`)
   }
+  // One of the small jobs. Two of them have an idea, and you send one.
+  function errand(id: string) {
+    const { text, ways, art: picture } = favours[id], j = sideJob(id)!, who = leads(g, id), away = absent(t).has(j.who)
+    return dilemma(g, art, {
+      title: j.title, picture: still(picture ?? j.art, gone(t)), text, plea: away || !j.ask ? undefined : [j.who, j.ask], ask: 'Who do we send?',
+      answers: ways.map((way, n) => ({
+        act: `t-do:${id}/${n}`, title: way.how, face: who[n], label: `Send ${who[n] ? profiles[who[n]].name : 'nobody. Go yourself'}`, off: !canDo(g, id, n),
+        terms: [
+          wayPay(t, j, way) ? cr(wayPay(t, j, way)) : 'No pay',
+          ...(way.hurt && who[n] ? [`${profiles[who[n]].name} misses the next job`] : []),
+          ...(way.hull ? [way.hull < 0 ? `${-way.hull} off the hull` : `Up to ${way.hull} hull mended`] : []),
+          ...(way.fuel ? [`Up to ${way.fuel} fuel`] : []),
+          ...(way.also ? [way.also] : []),
+          `${profiles[who[n]].name} gets +${learns(id)[0]} XP`,
+        ],
+      })),
+      end: press('t-shut', 'Not now', 'o-line'),
+    })
+  }
   function muster({ job, team: going, way = 0, pick = -1 }: Muster) {
     const d = scout(g, job, going, way), plan = deckPlan({ plan: decks[job] })!, j = sideJob(job), fixed = (i: number) => i === Brack || i === owner(job)
     const steps = stages(d).map((s) => s.text.replace(' 1/2', ', twice').replace(/ 1\/(\d)/, ' ×$1')), can = available(g, job)
@@ -555,6 +578,7 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome, early?:
   if (at.who !== undefined && crew.includes(at.who)) return shell('person', (at.muster || at.launch || at.desk === 'leave' ? day + next() : ground()) + strip(), person(at.who))
   if (at.muster) return muster(at.muster)
   if (at.launch) return sortie(at.launch)
+  if (at.favour && favours[at.favour]) return errand(at.favour)
   if (at.tab === 'map') return map()
   const room = w && at.tab === 'ship' ? rooms.find(([id]) => id === at.room && id !== mess) : undefined
   if (room) return inside(room)

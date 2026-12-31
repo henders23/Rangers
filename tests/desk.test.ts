@@ -55,25 +55,24 @@ test('tracking survives saves and departure archives only outstanding one-off jo
   const g = home(),
     t = g.tale!
   assert.ok(decodeCheckpoint(JSON.stringify(g)))
-  t.done.push('tale-scrap')
   g.credits = 0
-  t.tracked = 'tale-ward'
-  assert.equal(decodeCheckpoint(JSON.stringify(g))!.tale!.tracked, 'tale-ward')
+  t.tracked = 'tale-notice'
+  assert.equal(decodeCheckpoint(JSON.stringify(g))!.tale!.tracked, 'tale-notice')
   assert.ok(jobs(g).some((j) => j.id === 'tale-haul'))
   assert.match(page(g, { tab: 'map' }), /Tracked/)
   assert.deepEqual(
     expiring(g).map((j) => j.id),
-    ['tale-notice', 'tale-ward'],
+    ['tale-notice'],
   )
   const warning = page(g, { desk: 'leave' })
-  assert.match(warning, /You’ll leave 2 side jobs behind/)
+  assert.match(warning, /You’ll leave 1 side job behind/)
   assert.match(warning, /data-act="t-depart"/)
   t.at = goal(t)
   sail(g)
   assert.ok(validTale(t))
   assert.equal(t.tracked, undefined)
-  assert.deepEqual(t.expired, ['tale-notice', 'tale-ward'])
-  assert.match(page(g, { desk: 'desk', open: 'log', sub: 'done' }), /Left behind.*Ward Nine/)
+  assert.deepEqual(t.expired, ['tale-notice'])
+  assert.match(page(g, { desk: 'desk', open: 'log', sub: 'done' }), /Left behind.*Final Notice/)
 })
 test('required calls take precedence and the original briefing can be replayed', () => {
   const g = newTale(),

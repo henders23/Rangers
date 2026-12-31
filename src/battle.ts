@@ -12,8 +12,9 @@ import { forces } from './war.ts'
 import { support } from './frontier.ts'
 import { allyHull, classes, deployed, callSign } from './fleet.ts'
 import { rooms, engineering, fixTime, maintain, send, strike } from './engineering.ts'
+import { hidden, lit, starOutcome, turnStar, type Star } from './star.ts'
 import { coverTime, patienceTime, plights, ramDamage } from './sidejobs.ts'
-import { kick, jammed, strain, unjam, type Rust } from './rust.ts'
+import { answer, kick, jammed, strain, takes, unjam, type Plate, type Rust } from './rust.ts'
 import { relieve, runWing, waiting, type Ally } from './wing.ts'
 import { maxHull, maxShield, worn, type Campaign, type Mission, type Ship } from './campaign.ts'
 
@@ -152,6 +153,10 @@ export function engage(g: Campaign, m: Mission) {
     watchPlan:undefined as Watch | undefined,
     // Only while she's still a wreck. See rust.ts.
     rust: undefined as Rust | undefined,
+    // Once she's wearing Krell plate.
+    plate: undefined as Plate | undefined,
+    // The name of a drawing of her for this fight, in public/comic. Empty for the usual one.
+    hull: '',
     kit,
     battery: undefined as ReturnType<typeof batteryState> | undefined,
     pod: hasBoarders(m),
@@ -223,6 +228,8 @@ export function engage(g: Campaign, m: Mission) {
     captureOnly: !!m.capture,
     // Seconds to stay alive in front of a ship that nothing you've got will hurt. Zero in any other fight.
     flee: 0,
+    // The one that happens beside a pulsar. See star.ts.
+    star: undefined as Star | undefined,
     // What this one's for, if it isn't just beating everybody. See aims.ts.
     aim: undefined as Aim | undefined,
     deployed: false,
@@ -293,6 +300,7 @@ export function repel(b: Battle, action: 'deploy' | DefenseResult) {
 }
 export function outcome(b: Battle) {
   if (b.hp <= 0) return 'lost'
+  if (b.star) return starOutcome(b)
   if (b.flee) return b.elapsed >= b.flee ? 'won' : ''
   if (b.aim) return verdict(b)
   if (b.enemies.some((e) => e.hp > 0)) return ''
@@ -401,17 +409,17 @@ export function hit(b: Battle, damage: number, from: string, at: number, torpedo
     return
   }
   e.hp -= hull
-  let msg = b.flee ? 'It bounced off.' : e.name + ' hit. −' + hull + ' hull.'
+  let msg = b.flee ? (b.star ? 'Got it.' : 'It bounced off.') : e.name + ' hit. −' + hull + ' hull.'
   const r = e.rooms[at]
   if (r?.name === 'Guns' && e.braced > 0) msg += ' Her gun room’s braced. Pick another.'
-  else if (r && !b.flee) {
+  else if (r && (!b.flee || b.star)) {
     r.hp = Math.max(0, r.hp - (w ? w.damage : through))
     r.mend = 0
     if (!r.hp && !r.out) {
       r.out = true
       msg = 'Her ' + the(r) + ' are knocked out.'
       if (r.name === 'Bridge') msg = 'Her bridge is knocked out. Everything over there runs at half speed.'
-      if (r.name === 'Engines') msg = 'Her engine room’s on fire. She can’t dodge, and she’s burning.'
+      if (r.name === 'Engines') msg = b.star ? 'Its reactor’s out. We’re pulling away.' : 'Her engine room’s on fire. She can’t dodge, and she’s burning.'
       if (r.name === 'Shields') e.shield = 0
       if (r.name === 'Guns') {
         if (b.battery && e.big && e.to === 'p') b.dodging = false
@@ -461,7 +469,7 @@ export const locking = (b: Battle) => b.enemies.findIndex((e) => e.big && armed(
 // Orders can be given in a pause. They can’t be given before the fight has started, or with a boarding party in the way.
 export const answering = (b: Battle) => !b.boarding && b.intrusion === 'clear' && (!b.paused || b.elapsed > 0)
 export const canDodge = (b: Battle) =>
-  answering(b) && !b.dodging && b.thrust <= 0 && (b.deck.damage[2].kind !== 'Fire' || knows(b, 'broken')) && b.plight?.state !== 'covering' && b.enemies[locking(b)]?.to === 'p' && !outcome(b)
+  answering(b) && b.star?.state !== 'away' && !b.dodging && b.thrust <= 0 && (b.deck.damage[2].kind !== 'Fire' || knows(b, 'broken')) && b.plight?.state !== 'covering' && b.enemies[locking(b)]?.to === 'p' && !outcome(b)
 // Seconds for the thrusters to recharge. Power makes it quicker.
 export const thrustTime = 26
 export const refill = (b: Battle) => {
@@ -569,7 +577,7 @@ function load(b: Battle, i: number, random: () => number) {
   const cornered = b.act > 0 && b.enemies.length > 1 && b.enemies.filter((x) => x.hp > 0).length === 1
   const reload = e.big ? heavyTime + (knows(b, 'slow') ? 2 : 0) : volleyTime * (e.model === 'raider' ? 0.8 : 1)
   const delay = i && !e.big && !b.paired ? 2.5 : 0
-  e.load = e.timer = (b.paired ? 0.88 : 1) * (reload + delay) * slow * (cornered ? 0.8 : 1)
+  e.load = e.timer = (b.star ? 0.65 : b.paired ? 0.88 : 1) * (reload + delay) * slow * (cornered ? 0.8 : 1)
     * (b.watchPlan ? temper(e) : 1) * interval(e.plan, e.hp / e.max, slow === 1, e.big)
   const turn = b.turn++
   const alone = b.plight?.state === 'covering'
@@ -613,7 +621,7 @@ function patchUp(b: Battle) {
 function land(b: Battle, i: number, random: () => number) {
   const e = b.enemies[i], big = e.big, from = 'e' + i
   e.volleys = big ? 0 : e.volleys + 1
-  if (big) e.next = b.erratic && random() < 0.5 ? 1 : 2
+  if (big) e.next = b.star || (b.erratic && random() < 0.5) ? 1 : 2
   const force = strength(b, e)
   if (e.to === 'w' && b.aim?.kind === 'guard') {
     if (b.aim.cover <= 0) return harm(b, force, e.name)
@@ -635,7 +643,7 @@ function land(b: Battle, i: number, random: () => number) {
     b.event = callSign(ship) + (ship.hp ? ' took it for you.' : ' is out of the fight. Recovery beacon active.')
   } else {
     // A heavy salvo doesn't miss by luck. You dodge it, or it hits.
-    const miss = b.ghost > 0 || (big ? b.dodging : b.plight?.state !== 'covering' && random() < dodge(b) + (b.battery && boost(b.battery.d,'Bridge') ? 0.25 : 0))
+    const miss = b.ghost > 0 || (!!b.star && lit(b.star)) || (big ? b.dodging : b.plight?.state !== 'covering' && random() < dodge(b) + (b.battery && boost(b.battery.d,'Bridge') ? 0.25 : 0))
     if (big && b.dodging) {
       b.dodging = false
       b.burn = 1.8
@@ -643,6 +651,8 @@ function land(b: Battle, i: number, random: () => number) {
       b.nose = knows(b, 'nose')
     }
     let { stopped, hull } = forecast(b, e)
+    const held = big && !miss && hull > 0 && takes(b, i)
+    if (held) hull = 0
     const graze = big && !miss && hull > 1 && once(b, 'graze')
     if (graze) hull = Math.floor(hull / 2)
     if (b.battery) {
@@ -650,11 +660,11 @@ function land(b: Battle, i: number, random: () => number) {
       b.battery.events.push({type:'impact',shot,breach:!miss&&hull>0,
         shield: !miss && stopped > 0 ? stopped === b.shield ? 'drop' : 'hit' : undefined,
         disabled:!miss && !graze && hull>0 && b.deck.damage[e.room].kind!=='Fire' && (hull>1 || !!b.deck.damage[e.room].kind),
-        text:miss?'Evaded':hull?shot.target+' hit · −'+hull:'Shield −'+stopped})
+        text:miss?'Evaded':held?'The plate held':hull?shot.target+' hit · −'+hull:'Shield −'+stopped})
     }
     b.shots.push({ from, to: 'p', heavy: big, kind: miss ? 'miss' : 'beam', shielded: !miss && stopped > 0 && !hull, room: e.room, hull: miss ? 0 : hull, stopped: miss ? 0 : stopped })
     if (miss) {
-      b.event = big ? 'Heavy salvo went wide. Good flying.' : 'Dodged it.'
+      b.event = b.star && lit(b.star) && b.burn < 1.8 ? 'It can’t see. It missed.' : big ? 'Heavy salvo went wide. Good flying.' : 'Dodged it.'
       return
     }
     b.shield -= stopped
@@ -662,7 +672,7 @@ function land(b: Battle, i: number, random: () => number) {
     if (graze) b.event = 'Sira turned her side on. −' + hull + ' hull.'
     else {
       const out = b.deck.damage[e.room].kind === 'Fire'
-      b.event = !hull ? 'Shields stopped it.' : '−' + hull + ' hull. ' + strike(b.deck, e.room, hull > 1)
+      b.event = held ? 'The Krell plate held.' : !hull ? 'Shields stopped it.' : '−' + hull + ' hull. ' + strike(b.deck, e.room, hull > 1)
       const d = b.deck.damage[e.room]
       if (hull && !out && d.kind === 'Fire' && once(b, 'spare')) {
         Object.assign(d, { kind: 'Breach', remaining: fixTime.Breach })
@@ -682,11 +692,13 @@ export const mendRate = (e: Vessel) => (e.model === 'machine' ? 1.35 : 1) * upke
 export const braceTime = 12
 // With you pulling every punch, they've time to be thorough.
 const takeRate = 0.8
+// The black ship grows back. What you break stays broken for about one turn of the star.
+const glassRate = 2.6
 const quick = (e: Vessel, r: Room) => (r.name === 'Guns' ? 1 + 0.3 * Math.max(0, e.silenced - 1) : 1)
 function repairs(b: Battle, i: number, dt: number, random: () => number) {
   const e = b.enemies[i], r = mending(e)
   if (!r || (b.disable && b.aim?.kind !== 'take' && (b.offered || (b.battery && r.out)) && i === b.index)) return
-  r.mend += dt * (knows(b, 'mole') ? 0.75 : 1) * mendRate(e) * quick(e, r) * (b.aim?.kind === 'take' ? takeRate : 1)
+  r.mend += dt * (knows(b, 'mole') ? 0.75 : 1) * mendRate(e) * quick(e, r) * (b.aim?.kind === 'take' ? takeRate : b.star ? glassRate : 1)
   if (r.mend < mendTime) return
   r.mend = 0
   if (++r.hp < r.max || !r.out) return
@@ -711,6 +723,8 @@ export function step(b: Battle, seconds: number, random = Math.random) {
     const dt = Math.min(0.05, seconds)
     seconds -= dt
     b.elapsed += dt
+    if (b.star) turnStar(b, dt, () => land(b, 0, random))
+    if (outcome(b)) break
     if (b.watchPlan) bridgeTick(b, dt)
     if (!b.hp) break
     if (!b.battery && !b.deck.damage[3].kind) b.cooldown = Math.max(0, b.cooldown - dt)
@@ -722,6 +736,8 @@ export function step(b: Battle, seconds: number, random = Math.random) {
     b.doors = Math.max(0, b.doors - dt)
     b.ghost = Math.max(0, b.ghost - dt)
     b.rush = Math.max(0, b.rush - dt)
+    // Nobody's touching the guns.
+    if (hidden(b.star)) { projectBattery(b); continue }
     if (b.battery) cycleBattery(b,dt)
     else for (const [n, w] of b.weapons.entries()) {
       w.charge += dt * chargeRate(b, w)
@@ -871,7 +887,7 @@ export function projectBattery(b: Battle) {
   return d
 }
 export function gunOrder(b: Battle, slot:number, lock:boolean) {
-  if((b.firstFlight && slot !== 0) || !b.battery || !arsenal[slot] || b.deploying || b.boarding || b.intrusion!=='clear' || outcome(b)) return
+  if(hidden(b.star) || (b.firstFlight && slot !== 0) || !b.battery || !arsenal[slot] || b.deploying || b.boarding || b.intrusion!=='clear' || outcome(b)) return
   const {hosts}=b.battery, d=projectBattery(b)
   if(lock){
     toggleLock(d,slot)
@@ -899,6 +915,7 @@ function dispatch(b:Battle,slot:number,contact:number,target:System) {
   const {d,events}=b.battery!
   const shot=launch(d,slot,target)
   shot.shot.contact=contact
+  if (b.star && !lit(b.star)) shot.shot.miss = true
   const gun = gunOf(b, slot)
   if (gun === siege || gun === breaker) shot.shot.heavy = true
   if (gun) {
@@ -917,6 +934,7 @@ export const railPower = (b: Battle) => Math.max(1, (b.kit.main.damage + 3) * (g
 function cycleBattery(b:Battle,dt:number){
   const {d,events,hosts}=b.battery!
   projectBattery(b)
+  answer(b, dt)
   const reactor=d.us.parts.Reactor.hp
   const wPlan = b.watchPlan
   const rate =
@@ -936,7 +954,8 @@ function cycleBattery(b:Battle,dt:number){
     // A locked gun moves on to the next ship when its target's gone.
     if(!b.enemies[hosts[slot]]?.hp) hosts[slot]=b.index
     const lock=d.locks[slot]
-    if(lock&&charged(d,slot)) dispatch(b,slot,hosts[slot],lock)
+    // Beside the star a locked gun waits for the light.
+    if(lock&&charged(d,slot)&&(!b.star||lit(b.star))) dispatch(b,slot,hosts[slot],lock)
   }
   for(const shot of d.shots){
     shot.left-=dt
@@ -946,10 +965,10 @@ function cycleBattery(b:Battle,dt:number){
     const at=stations.indexOf(shot.target),r=e.rooms[at],slot=shot.slot
     const before=e.hp, cells=e.shield, wasOut=r.out, wasJammed=offline(r)
     const open = !shot.miss && intercept(b, at, index)
-    const evaded = !open && !shot.miss && slot === 0 && evadeRail(e.plan, !offline(find(e,'Engines')))
+    const evaded = !open && !shot.miss && !b.star && slot === 0 && evadeRail(e.plan, !offline(find(e,'Engines')))
     if (evaded) shot.miss = true
-    const deflect = wPlan && !open && !shot.miss && armoured(wPlan, at)
-    if (wPlan && !shot.miss) {
+    const deflect = wPlan && !b.star && !open && !shot.miss && armoured(wPlan, at)
+    if (wPlan && !b.star && !shot.miss) {
       for (let j = 0; j < 4; j++) wPlan.heat[j] = j === at ? Math.min(6, wPlan.heat[j] + 1) : Math.max(0, wPlan.heat[j] - 1)
     }
     if (deflect) {
@@ -957,10 +976,10 @@ function cycleBattery(b:Battle,dt:number){
       events.push({ type: 'impact', shot, breach: false, disabled: false, text: b.event })
       continue
     }
-    if(shot.miss) b.event=evaded ? 'Corvette evaded' : 'Missed'
+    if(shot.miss) b.event=evaded ? 'Corvette evaded' : b.star ? 'Too dark. Missed' : 'Missed'
     else if(slot===3){
       // She shakes it off faster than anything you've met.
-      r.jam=(b.flee?4:5)+(knows(b,'static')?2:0)+(shot.friend===undefined?gunSpec(b,3).jam:0)
+      r.jam=(b.star?3:b.flee?4:5)+(knows(b,'static')?2:0)+(shot.friend===undefined?gunSpec(b,3).jam:0)
       if (knows(b,'echo') && !e.incoming) e.timer=Math.min(e.load,e.timer+1.5)
       b.deeds[1]++
       e.shield=at===1?0:Math.max(0,e.shield-2)
@@ -990,8 +1009,8 @@ function cycleBattery(b:Battle,dt:number){
         b.offered=offered
       }
     }
-    events.push({type:'impact',shot,shield:e.shield<cells?(e.shield?'hit':'drop'):undefined,breach:e.hp<before,disabled:slot===3?!wasJammed:!wasOut&&r.out,
-      text:shot.miss || slot===3 ? b.event : e.hp<before?shot.target+' hit · −'+(before-e.hp):'Shield hit'})
+    events.push({type:'impact',shot,shield:e.shield<cells?(e.shield?'hit':'drop'):undefined,breach:e.hp<before||(!!b.star&&slot!==3&&!shot.miss),disabled:slot===3?!wasJammed:!wasOut&&r.out,
+      text:b.star && slot!==3 && !shot.miss ? shot.target+(r.out ? ' broken' : ' hit') : shot.miss || slot===3 ? b.event : e.hp<before?shot.target+' hit · −'+(before-e.hp):'Shield hit'})
     if(b.paused||outcome(b)) break
   }
   d.shots=d.shots.filter(s=>s.left>1e-8)

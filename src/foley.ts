@@ -31,6 +31,11 @@ export const makes = {
     const low = dull(noise, 0.25)
     return (t) => [0, 0.09, 0.15].reduce((s, at, i) => s + (low() * 2.4 + 0.5 * ring(t - at, 263 - i * 30) + 0.4 * ring(t - at, 1210)) * fall(t - at, 0.03) * [1, 0.8, 0.9][i], 0)
   } },
+  // Something very big hitting a very old Krell plate. It rings for a while.
+  plate: { seconds: 2.2, level: 0.9, wave: (noise) => {
+    const low = dull(noise, 0.06)
+    return (t) => low() * 3 * fall(t, 0.09) + 0.8 * ring(t, 87) * fall(t, 0.7) + 0.5 * ring(t, 211) * fall(t, 0.45) + 0.3 * ring(t, 389) * fall(t, 0.3) + 0.16 * ring(t, 902) * fall(t, 0.12)
+  } },
   boot: { seconds: 0.5, level: 0.9, wave: (noise) => {
     const low = dull(noise, 0.08)
     return (t) => (Math.sin(2 * Math.PI * (70 * t + 1.2 * (1 - Math.exp(-t / 0.02)))) + low() * 1.5) * fall(t, 0.06) + 0.5 * (ring(t - 0.1, 640) + ring(t - 0.1, 1630)) * fall(t - 0.1, 0.04)
@@ -120,6 +125,20 @@ export const makes = {
   drill: { seconds: 1.05, level: 0.8, wave: (noise) => {
     const grit = dull(noise, 0.55)
     return (t) => (Math.sign(ring(t, 88 + 70 * t)) * 0.4 + grit() * (0.6 + 0.4 * Math.sign(ring(t, 46))) + 0.35 * ring(t, 1340 + 500 * t)) * Math.min(1, t / 0.05) * fall(Math.max(0, t - 0.55), 0.12)
+  } },
+  // A dead star, going round.
+  tick: { seconds: 0.12, level: 0.5, wave: (noise) => (t) => (ring(t, 1150) * 0.6 + noise() * 0.7) * fall(t, 0.006) + ring(t, 145) * fall(t, 0.022) },
+  // The beam going over. All hiss, and then it's past.
+  flare: { seconds: 5.2, level: 0.75, wave: (noise) => {
+    const low = dull(noise, 0.04), mid = dull(noise, 0.35)
+    return (t) => (low() * 3.2 + mid() * 0.75 + ring(t, 61) * 0.5) * Math.min(1, t / 0.35) ** 2 * (t < 3.6 ? 1 : fall(t - 3.6, 0.45))
+  } },
+  // Something feeling about for you.
+  ping: { seconds: 2.6, level: 0.6, wave: () => (t) => (ring(t, 412) + 0.4 * ring(t, 619)) * Math.min(1, t / 0.02) * fall(t, 0.55) + ring(t, 52) * fall(t, 0.9) * 0.5 },
+  // It's boiling.
+  kettle: { seconds: 0.95, level: 0.45, wave: (noise) => {
+    const steam = dull(noise, 0.7)
+    return (t) => (ring(t, 2280) + 0.5 * ring(t, 2305) + 0.4 * ring(t, 2910) + steam() * 0.5) * Math.min(1, t / 0.05) * Math.min(1, (0.95 - t) / 0.1)
   } },
 } satisfies Record<string, Make>
 export type Foley = keyof typeof makes
