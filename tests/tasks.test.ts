@@ -8,7 +8,6 @@ import { fieldCells, fieldWidth, passable } from '../src/battlefield.ts'
 import { deckPlan } from '../src/operations.ts'
 import { decodeCheckpoint } from '../src/save.ts'
 import { mark, setTask, taskGoal, wanted, working } from '../src/tasks.ts'
-import { jobSort, outlinePage, scout } from '../src/outline.ts'
 import { foesPage, guns } from '../src/foes.ts'
 import { block, strength } from '../src/battle.ts'
 import { learnt } from '../src/training.ts'
@@ -27,16 +26,12 @@ const on = (id: string) => {
 }
 const drop = (t: Tactical) => { for (const u of t.units) if (u.hostile) { u.hp = 0; u.inbound = false } t.wave = 0 }
 
-test('there are four sorts of job besides the old ones, and the briefing says which', () => {
+test('there are four sorts of job besides the old ones, and each says what it’s after', () => {
   assert.equal(new Set(jobs.map((id) => plan(id).task!.kind)).size, 4)
-  assert.ok(new Set(Object.keys(decks).map((id) => jobSort(on(id).t))).size >= 5)
-  for (const id of Object.keys(decks)) {
-    const { g } = on(id), t = scout(g, id, [0, 1, 2, 3])
-    const page = outlinePage(g, id, [0, 1, 2, 3], 0, 'A job', { btn }, { gist: 'Something.', reward: 1200 })
-    assert.match(page, /Mission briefing/)
-    assert.match(page, /1,200 CR/)
+  for (const id of jobs) {
+    const { g, t } = on(id), page = aboard(g, { ...start(), muster: { job: id, team: [0, 1, 2, 3, 6, 10], pick: -1 } }, tools)
+    assert.ok(page.includes('t-go:' + id), id)
     assert.doesNotMatch(page, /undefined|NaN/)
-    if (t.task) assert.ok(page.includes(t.task.goal), id)
   }
 })
 test('whatever you’re sent for can be walked up to', () => {

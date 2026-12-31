@@ -24,6 +24,3 @@ const home = (mission = 4, at = missionAt[mission]) => {
 }
 const reload = (g: ReturnType<typeof home>) => decodeCheckpoint(JSON.stringify(g))
 
-// Fly the whole of it, the way the page does.
-const depart = (g: Campaign, to: string, n = 0) => { const f = setOff(g, to, n); if (f) arriveNow(g, f); return f }
-const carryOn = (g: Campaign) => { const f = goOn(g); if (f) arriveNow(g, f); return f }

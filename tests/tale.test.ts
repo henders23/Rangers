@@ -5,7 +5,7 @@ import { start, type Muster } from '../src/home.ts'
 import type { Battle } from '../src/battle.ts'
 import { maxHull, type Campaign } from '../src/campaign.ts'
 import { decodeCheckpoint } from '../src/save.ts'
-import { act, adrift, canHeal, chance, crossfired, endTurn, glide, moves, result, shotDamage, sway, updateSight } from '../src/tactics.ts'
+import { act, adrift, canHeal, chance, crossfired, endTurn, glide, moves, result, shotDamage, sway, updateSight, type Tactical } from '../src/tactics.ts'
 import { fieldWidth, passable } from '../src/battlefield.ts'
 import { chapters, comics, decisions, last } from '../src/missions.ts'
 import { stand } from '../src/missions1012.ts'
@@ -388,7 +388,7 @@ test('you pick who goes on a squad job, and only from people who can', () => {
   g.roster.members[spare].returns = g.day + 3
   assert.ok(!available(g, job).includes(spare))
   assert.deepEqual(swap(g, job, team, 1, spare), team)
-  assert.ok(!page(at(team)).includes('t-swap:' + spare), 'and they aren’t offered')
+  assert.ok(page(at(team)).includes(profiles[spare].name + ', hurt'))
 
   // It's their job, so they're coming.
   const own = party(later(2), 'tale-vow')

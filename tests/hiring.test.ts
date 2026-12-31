@@ -15,7 +15,7 @@ import { dice } from './coyotes.ts'
 
 const home = (mission = 7, seed = 1) => {
   const g = newTale(seed, 'Captain')
-  Object.assign(g.tale!, { mission, step: 'home', box: 'sold', at: 'ring', ...(mission > 1 && { choice: 'stayed' }), ...(mission > 3 && { truth: 'truth' }), ...(mission > 4 && { ledger: 'leaked' }), ...(mission > 6 && { pact: 'shared' }) })
+  Object.assign(g.tale!, { mission, step: 'home', box: 'opened', at: 'ring', ...(mission > 1 && { choice: 'stayed' }), ...(mission > 3 && { truth: 'truth' }), ...(mission > 4 && { ledger: 'leaked' }), ...(mission > 6 && { pact: 'shared' }) })
   signOn(g)
   g.credits = 9000
   return g
@@ -23,9 +23,9 @@ const home = (mission = 7, seed = 1) => {
 // A squad of Brack, Hask, Teller and one you hired.
 const crewed = () => {
   const g = home()
-  const [id] = forHire(g)
+  const id = forHire(g).find(isRecruit)!
   assert.ok(hire(g, id))
-  return { g, id, t: quiet(land(g, 'tale-lift', [0, 1, 2, id])) }
+  return { g, id, t: quiet(land(g, 'tale-ash', [0, 1, 2, id])) }
 }
 // Everybody hostile kept out of it, so nothing happens but the clock.
 const quiet = (t: Tactical) => {
@@ -76,7 +76,7 @@ test('anybody but the Captain bleeds, and it’s for good', () => {
   assert.equal(left(t, brack), 0)
   for (let n = 0; n < 5; n++) endTurn(t, dice(2))
   assert.ok(hask.dead && !brack.dead)
-  comeHome(g, 'tale-lift', false, { tactical: t })
+  comeHome(g, 'tale-ash', false, { tactical: t })
   assert.ok(g.tale!.lost.includes(1))
   assert.ok(!boarders(g.tale!).includes(1))
   valid(g)
@@ -90,7 +90,7 @@ test('when there’s nearly nobody left, somebody comes', () => {
   g.tale!.fourth = -1
   g.credits = 0
   valid(g)
-  for (const id of forHire(g)) assert.ok(hire(g, id))
+  for (const id of forHire(g).slice(0, 3)) assert.ok(hire(g, id))
   assert.equal(party(g).length, 4)
   assert.equal(price(g, 60), profiles[60].cost)
   // Half way through a mission there's no port, so they hear it on the radio.
@@ -154,12 +154,12 @@ test('twice out and back, and they’ve got a new name', () => {
   const { g, id } = crewed(), was = profiles[id].name
   for (let n = 0; n < 2; n++) {
     assert.equal(profiles[id].name, was)
-    comeHome(g, 'tale-lift', true, { tactical: land(g, 'tale-lift', [0, 1, 2, id]) })
+    comeHome(g, 'tale-ash', true, { tactical: land(g, 'tale-ash', [0, 1, 2, id]) })
   }
   const name = g.tale!.names![id]
   assert.ok(name && name !== was)
   assert.equal(profiles[id].name, name)
-  assert.equal(land(g, 'tale-lift', [0, id]).units[1].name, name)
+  assert.equal(land(g, 'tale-ash', [0, id]).units[1].name, name)
   valid(g)
   callThem()
   assert.equal(profiles[id].name, was)

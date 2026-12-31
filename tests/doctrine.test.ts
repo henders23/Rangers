@@ -7,6 +7,7 @@ import { doctrine, interval, readout } from '../src/duel/doctrine.ts'
 
 function encounter(id: string, index = 0) {
   const b = fight(newTale(12, 'Story'), id)
+  b.aim = undefined
   send(b,-1,index)
   begin(b)
   b.paused = false

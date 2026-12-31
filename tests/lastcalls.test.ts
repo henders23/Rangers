@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { bareWall, ending, voices } from '../src/act4.ts'
+import { bareWall, ending } from '../src/act4.ts'
 import { costOf } from '../src/act2.ts'
 import { outcome, type Battle } from '../src/battle.ts'
 import * as dovi from '../src/dovi.ts'
@@ -135,7 +135,7 @@ test('burn the ship and she rings before the end, and staying costs the photogra
 test('nobody says her name before Vance does, and every page is short, and drawn', () => {
   assert.ok(!callersFor({}).includes('Elsie'))
   const t = (how: object) => ({ watch: how }) as never
-  const all = [dovi.ringing, dovi.through, dovi.helm(t({ dovi: 'left' })), dovi.helm(t({ dovi: 'through' })), dovi.inThere(t({ dovi: 'left' })), dovi.tape(t({ dovi: 'left' })), dovi.bell(t({ dovi: 'through' })),
+  const all = [dovi.ringing, dovi.through, dovi.helm(t({ dovi: 'left' })), dovi.helm(t({ dovi: 'through' })), dovi.tape(t({ dovi: 'left' })), dovi.bell(t({ dovi: 'through' })),
     elsie.calling, elsie.click, elsie.hello, elsie.goodnight, elsie.quiet(t({ elsie: 'on' })), elsie.quiet(t({ elsie: 'off' })), bareWall([1, 2])].flat()
   for (const beat of all) {
     assert.ok(wordsOf(beat).length <= 3 && wordsOf(beat).every((w) => w.length <= 70), words([beat]))

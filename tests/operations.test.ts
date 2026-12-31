@@ -302,15 +302,3 @@ test('the hunt has a clock, and a rescue stops counting once somebody is carried
   assert.equal(strike(g, 'sabotage').limit, 0)
 })
 
-test('the toll house and the yacht play by strike rules on their own decks', () => {
-  const g = newGame()
-  for (const [id, mode] of [['toll', 'sabotage'], ['ninth', 'hunt']] as const) {
-    const t = strike(g, id)
-    assert.equal(t.raid, mode)
-    assert.equal(t.plan, id)
-    assert.equal(t.units.filter((u) => u.hostile).length, 9)
-    assert.equal(new Set(t.units.map((u) => u.pos)).size, t.units.length)
-    assert.ok(t.units.every((u) => u.pos >= 0))
-  }
-  assert.ok(strike(g, 'ninth').units.some((u) => u.leader))
-})

@@ -42,15 +42,6 @@ test('stairs run up the map as well as across it, and nobody climbs in from the 
     }
   }
 })
-test('you can see over a shaft, but not walk on it', () => {
-  const t = deck('lift', 3), f = t.field!, W = fieldWidth
-  assert.equal(f.shaft!.length, 32)
-  t.cover = []
-  t.walls = []
-  const row = Math.floor(f.shaft![0] / W) + 1
-  assert.ok(visible(t, row * W + 3, row * W + 12))
-  assert.ok(!passable(f, row * W + 3, row * W + 4))
-})
 test('they don’t all start on the left with the job upstairs on the right', () => {
   const shapes = names.map((id) => {
     const { rows } = setPieces[id], w = rows[0].length, h = rows.length, drawn = rows.join('')

@@ -1,124 +1,14 @@
 import { shot } from './cinematics.ts'
-import { inThere } from './dovi.ts'
 import { leftAboard, quiet } from './elsie.ts'
 import { focus, label, note, pane, portrait, together, type Beat,  } from './pages.ts'
 import { saidFor } from './eulogies.ts'
 import { profiles } from './roster.ts'
 import type { Tale } from './tale.ts'
-import { assessor, caretaker, rusk, wray } from './act3.ts'
+import { assessor, rusk, wray } from './act3.ts'
 
 // The comics for Missions 10 to 12, and the end. missions.ts says when each one plays.
-const Brack = 0, Hask = 1, Teller = 2, Sira = 4, Dutch = 6, Juno = 9, Moth = 10, Vohn = 14
+const Brack = 0, Sira = 4, Juno = 9, Moth = 10, Vohn = 14
 export const munoz = 'Munoz, on the radio', skarn = 'Skarn'
-
-// The haulers are clear. Nobody else can move.
-export const relay: Beat[] = [
-  { illustration: 'ducks', cast: [wray, Juno], lines: [
-    [wray, 'None of us can jump. We’re sat here like ducks.'],
-    [Juno, 'There’s an old relay on a moonlet. Break it the right way, and it’ll shout.'],
-    [wray, 'Shout what?'],
-  ] },
-  { illustration: 'moonlet', cast: [Juno, Dutch], lines: [
-    [Juno, '“Now.”'],
-    [Dutch, 'And what’s the right way to break it?'],
-    [Juno, 'Turn everything up, then run.'],
-  ] },
-]
-// Mission 11, on the way in. Whoever you left until last isn't there.
-const tardy: Record<string, Beat> = {
-  synths: { illustration: 'late-synths', cast: [assessor, Brack], lines: [
-    [assessor, 'WE ARE STILL FILLING UP. YOU LEFT US UNTIL LAST.'],
-    [Brack, 'How long will you be?'],
-    [assessor, 'LONGER THAN YOU HAVE GOT.'],
-  ] },
-  humans: { illustration: 'late-humans', cast: [wray, Brack], lines: [
-    [wray, 'We’re still filling up, Captain. You did put us last.'],
-    [Brack, 'How long will you be?'],
-    [wray, 'Longer than you’ve got. Go.'],
-  ] },
-  krell: { illustration: 'late-krell', cast: [Vohn, Brack], lines: [
-    [Vohn, 'My people are still filling up. You left them until last.'],
-    [Brack, 'How long will they be?'],
-    [Vohn, 'Too long. They will come anyway. They will be angry.'],
-  ] },
-}
-// Archive callers pass only a navy. Live runs bring their own civilian roll call.
-export const muster = (late: string) => assembly(late, [])
-export const assembly = (late: string, civilians: Beat[]): Beat[] => [
-  shot('arrive-rusk', { seconds: 2.7, score: '', cue: ['radio', 0.22, 0.87] },
-    '“Plain Dealing on station. Just us, then?”'),
-  tardy[late],
-  ...(late === 'humans' ? [] : [shot('arrive-wray', { seconds: 2.1, overlay: 'fleet', cue: ['transit', 0.24, 1] }, '“Clean Slate. On your port side.”')]),
-  ...(late === 'krell' ? [] : [shot('arrive-krell', { seconds: 2.1, overlay: 'fleet', cue: ['hull-buckle', 0.24, 0.8] }, '“Grave Debt. Taking starboard.”')]),
-  ...(late === 'synths' ? [] : [shot('arrive-synths', { seconds: 2.1, overlay: 'fleet', cue: ['pulse', 0.16, 0.6] }, '“FAIR SHARE. REQUESTING A BERTH.”')]),
-  ...civilians,
-  shot('queue', { seconds: 4, overlay: 'fleet' }),
-  { illustration: 'speech', cast: [caretaker, Brack], lines: [
-    [caretaker, 'Look at them all. I do hope nobody’s going to make a speech.'],
-    [Brack, 'Kestrel 9 to everybody. Try not to hit each other.'],
-  ] },
-  { illustration: 'cheering', cast: [Sira, Juno], lines: [
-    [Sira, 'That was the speech?'],
-    [Juno, 'They’re cheering. All of them.'],
-  ] },
-]
-// It's open, and somebody's in the way. Ends on what to do about it.
-export const pods: Beat[] = [
-  { illustration: 'wayin', cast: [Juno, Sira], lines: [
-    [Juno, 'That’s all four pylons! There’s a way in!'],
-    [Sira, 'It’s closing already.'],
-  ] },
-  { illustration: 'rusk2', cast: [rusk, Brack], lines: [
-    [rusk, 'Hello, Captain. I’m afraid my ship’s come apart.'],
-    [Brack, 'Get to your pods, Rusk.'],
-    [rusk, 'We’re in them. All sixty of us. Something’s shooting at us.'],
-  ] },
-  { illustration: 'closing-gap', cast: [caretaker, Sira], lines: [
-    [caretaker, 'Go back for them, and you’ll miss the door. That’s how it always goes.'],
-    [Sira, 'Captain? I need to know now.'],
-  ] },
-]
-export const aground: Beat[] = [
-  { picture: 'rammed', caption: ['Kestrel 9 is stuck in the side of the Harvester.', 'About a third of her is still outside.'] },
-  { illustration: 'aground', cast: [munoz, Brack], lines: [
-    [munoz, 'Well, she’s in. She’s not coming out.'],
-    [Brack, 'Does anything still work?'],
-    [munoz, 'The reactor. And the kettle.'],
-  ] },
-]
-
-// Mission 12, on the way in.
-export const inside: Beat[] = [
-  { picture: 'corridor', caption: ['It’s warm in here.', 'The corridors move when you’re not looking.'] },
-  { illustration: 'mind-the-step', cast: [caretaker, Brack], lines: [
-    [caretaker, 'I’ve left the lights on for you. Do mind the step.'],
-    [Brack, 'We’re going to stop you.'],
-    [caretaker, 'And then what? They’ll be at it again by Friday.'],
-  ] },
-  { illustration: 'always-a-point', cast: [Hask, Teller], lines: [
-    [Hask, 'It has a point.'],
-    [Teller, 'It’s always got a point. That’s how it gets in.'],
-  ] },
-]
-// What's in the middle of it. Ends on what it costs.
-export const voices = (t: Partial<Pick<Tale, 'watch'>>): Beat[] => [
-  { picture: 'middle', caption: ['The middle.', 'It’s full of voices.'] },
-  { illustration: 'every-call', cast: [Juno, Brack], lines: [
-    [Juno, 'It’s every call for help that nobody answered. It’s been living on them.'],
-    [Brack, 'Is Post Forty in there?'],
-    [Juno, 'Yes.'],
-  ] },
-  ...inThere(t),
-  { illustration: 'radio-on', cast: [caretaker, Brack], lines: [
-    [caretaker, 'I never made anybody ignore them. You turned the radio off, Captain.'],
-    [Brack, 'I know. It’s on now.'],
-  ] },
-  { illustration: 'cable', cast: [munoz, Brack], lines: [
-    [munoz, 'My reactor would burn it out. But the ship would go with it.'],
-    [Brack, 'Is there another way?'],
-    [munoz, 'I run a cable, by hand. You keep that room clear while I do it.'],
-  ] },
-]
 
 // Everybody who died, in the order they did, with what the Captain said for them. Four to a page.
 const row = 4

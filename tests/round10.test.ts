@@ -81,29 +81,6 @@ test('Psalm takes the shot, and Sira was never there', () => {
   assert.equal(s.units[0].hp, hp)
 })
 
-test('Crane leaves when it stops being worth it, unless you pin her', () => {
-  for (const pinned of [false, true]) {
-    const { t } = deck(0, 120, 'toll')
-    const u = t.units.find((v) => v.name === 'Crane')!
-    assert.ok(u?.inbound)
-    Object.assign(u, { inbound: false, hp: 2, alert: true, suppressed: pinned })
-    endTurn(t, () => 0.99)
-    assert.equal(u.gone, !pinned)
-    assert.equal(u.yielded, pinned)
-  }
-})
-
-test('she turns up wherever she says she will', () => {
-  for (const id of stops) for (const level of [0, 3]) {
-    const g = newGame()
-    g.rival.level = level
-    const t = id === 'toll' ? strike(g, 'toll') : storyDeck(id, true, g.roster)
-    if (!t.field) expand(t, t.post ? 'post' : storySite(id))
-    postMedics(g, t, id)
-    assert.equal(t.units.filter((u) => u.name === 'Crane').length, 1, id)
-  }
-})
-
 test('whoever has the conn gets one order', () => {
   assert.equal(calls.length, officers.length)
   for (let id = 0; id < officers.length; id++) {
@@ -133,24 +110,6 @@ test('whoever has the conn gets one order', () => {
   }
 })
 
-test('the first time, she always gets away, and she says so', () => {
-  const { t } = deck(0, 120, 'toll', 0)
-  const u = t.units.find((v) => v.name === 'Crane')!
-  assert.match(t.stop, /Don’t get up/)
-  assert.match(deck(0, 120, 'toll', 1).t.stop, /You again/)
-  Object.assign(u, { inbound: false, hp: 2, alert: true, suppressed: true })
-  endTurn(t, () => 0.99)
-  assert.ok(u.gone && !u.yielded)
-})
-test('nobody kneels in the doorway', () => {
-  const { t } = deck(0, 120, 'toll')
-  const u = t.units.find((v) => v.name === 'Crane')!
-  for (const w of t.units) if (w.pos === t.exit) w.pos = t.objective + 1
-  Object.assign(u, { inbound: false, hp: 2, alert: true, suppressed: true, pos: t.exit })
-  endTurn(t, () => 0.99)
-  assert.ok(u.yielded)
-  assert.notEqual(u.pos, t.exit)
-})
 test('a kill box and an overwatch add up, and a grenade gives Sira away', () => {
   const { t } = deck(5)
   const u = t.units[0]

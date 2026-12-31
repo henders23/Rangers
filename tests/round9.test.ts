@@ -6,10 +6,11 @@ import { plights, sideJobs } from '../src/sidejobs.ts'
 import { act, canAid, daySeed, expand, strike } from '../src/tactics.ts'
 import { mission, missions, reload, storyDeck, storySite } from './fixtures.ts'
 
+const small = Object.keys(sideJobs).filter((id) => id !== 'toll' && id !== 'ninth')
 const make = (id: string, day = 1, hard = false) => {
   const g = newGame()
   g.hard = hard
-  const t = id === 'toll' || id === 'ninth' ? strike(g, id) : storyDeck(id, true, g.roster)
+  const t = storyDeck(id, true, g.roster)
   if (!t.field) {
     t.landSeed = daySeed(id, day)
     expand(t, t.post ? 'post' : storySite(id))
@@ -18,7 +19,7 @@ const make = (id: string, day = 1, hard = false) => {
 }
 
 test('every late deck has somebody else on it, somewhere you can stand', () => {
-  for (const id of Object.keys(sideJobs)) for (let day = 1; day < 30; day++) {
+  for (const id of small) for (let day = 1; day < 30; day++) {
     const { t } = make(id, day)
     assert.ok(t.side, id + ' day ' + day)
     assert.ok(!t.cover.includes(t.side.pos) && t.side.pos !== t.objective && t.side.pos !== t.recorder)
@@ -27,7 +28,7 @@ test('every late deck has somebody else on it, somewhere you can stand', () => {
 })
 
 test('either answer settles it', () => {
-  for (const id of Object.keys(sideJobs)) for (const way of ['aid', 'exploit'] as const) {
+  for (const id of small) for (const way of ['aid', 'exploit'] as const) {
     const { t } = make(id)
     assert.ok(!canAid(t))
     t.units[t.selected].pos = t.side!.pos

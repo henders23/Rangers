@@ -256,7 +256,7 @@ export function upgradeTale(t: Tale) {
   const back = Object.keys(joined).filter((job) => t.done?.includes(job) && !t.heard?.includes('shore.' + job)).map((job) => joined[job])
   if (back.length) t.hands = [...new Set([...(t.hands ?? []), ...back])]
   for (const gone of ['tracked', 'expired', 'fuel', 'met', 'trip', 'stop', 'stopped', 'hauls', 'runs']) delete old[gone]
-  if (!worlds[t.at] || t.step !== 'home') t.at = missionAt[t.mission]
+  if (!worlds[t.at] || (t.step !== 'home' && !t.founding)) t.at = missionAt[t.mission]
   // A decision that isn't one any more.
   if (t.step === 'offer' && !decisions[t.mission]) t.step = 'home'
   t.late = ''

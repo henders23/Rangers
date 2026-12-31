@@ -4,10 +4,10 @@ import { existsSync } from 'node:fs'
 import { comeHome, decks, land, newTale } from '../src/tale.ts'
 import { fieldWidth } from '../src/battlefield.ts'
 import { act, distance, doorClosed, endTurn, moves, result, updateSight, type Tactical } from '../src/tactics.ts'
-import { berthLetter, crowds, gather, nextStep, patrol, peopleText, saved, shortcut, startle, stopped, wayOut } from '../src/berth.ts'
+import { crowds, gather, nextStep, patrol, peopleText, saved, shortcut, startle, stopped, wayOut } from '../src/berth.ts'
 import { deckPlan, setPieces } from '../src/operations.ts'
 import { decodeCheckpoint } from '../src/save.ts'
-import { fieldOrders } from '../src/fieldOrders.ts'
+import { deckNotes, fieldOrders } from '../src/fieldOrders.ts'
 
 const id = 'tale-docks'
 function berth(mode: 'Story' | 'Captain' | 'Coyote' = 'Captain', seed = 3) {
@@ -105,7 +105,7 @@ test('stopped is one whole turn of warning, and then they’re gone', () => {
     endTurn(t, () => 0.99)
     assert.equal(g.state, 'held')
     assert.ok(stopped(t))
-    assert.match(fieldOrders(t), /Four stopped/)
+    assert.ok(deckNotes(t).some((n) => n.urgent && n.text === peopleText(t)))
     return { t, g, e }
   }
   const a = setup()

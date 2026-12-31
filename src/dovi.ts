@@ -107,8 +107,3 @@ export const helm = (t: Heard): Beat[] => missed(t) ? [
 export const silent = (t: Pick<Tale, 'mission'> & Heard) => warned(t) && t.mission === 7
 export const noPlan = (t: Pick<Tale, 'mission'> & Heard) => missed(t) && t.mission === 7
 
-// The Harvester's got every call that nobody answered.
-export const inThere = (t: Heard): Beat[] => missed(t) ? [
-  shot('every-call', { seconds: 4.5, score: '', overlay: 'signal', cue: ['radio', 0.24, 1] }, '“It’s all right. I’ll ring back.”'),
-  { cast: [Juno, Brack], lines: [[Juno, 'That’s Dovi.'], [Brack, 'Don’t tell Sira.']] },
-] : []

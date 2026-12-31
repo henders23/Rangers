@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { newTale } from '../src/tale.ts'
 import { aboard } from '../src/aboard.ts'
 import { start } from '../src/home.ts'
-import { aground, dampening, ending, inside, pods, voices } from '../src/act4.ts'
+import { ending } from '../src/act4.ts'
 import { chapters, decisions, setbacks } from '../src/missions.ts'
 import { sceneAlt } from '../src/sceneArt.ts'
 
@@ -21,7 +21,6 @@ test('first batch contains the illustrated pages and Crane portrait with descrip
 })
 
 test('both endings show the badge and finish on Brack alone, even with casualties', () => {
-  assert.ok(aground.some(b => 'picture' in b && b.picture === 'rammed'))
   for (const heart of ['line', 'ship'] as const) {
     const g = newTale()
     const t = g.tale!
@@ -55,15 +54,3 @@ test('the illustrated finale respects casualties and the decision at the pods', 
   }
 })
 
-test('the final approach and boarding conversations all have described illustrations', () => {
-  const pictures = new Set<string>()
-  for (const beat of [...dampening, ...pods, ...inside, ...voices({})]) {
-    if (!('cast' in beat)) continue
-    assert.ok(beat.illustration, beat.cast.join(', '))
-    assert.ok(storyArt[beat.illustration], beat.illustration)
-    pictures.add(beat.illustration)
-  }
-  for (const id of ['still-running', 'closing-gap', 'mind-the-step', 'always-a-point', 'radio-on']) {
-    assert.ok(pictures.has(id), id)
-  }
-})

@@ -5,7 +5,7 @@ import { act, chance, distance, endTurn, spotted, updateSight, visible, type Tac
 import { candle, canMend, fuseBox, lightsText, nextOut, quiet, wire } from '../src/lights.ts'
 import { fieldCells, fieldWidth } from '../src/battlefield.ts'
 import { setPieces } from '../src/operations.ts'
-import { fieldOrders } from '../src/fieldOrders.ts'
+import { deckNotes, fieldOrders } from '../src/fieldOrders.ts'
 import { walk } from './coyotes.ts'
 
 const at = (x: number, y: number) => y * fieldWidth + x
@@ -46,7 +46,7 @@ function open(t: Tactical) {
 test('lifting the tape sets the lights going, from the far end to the ship', () => {
   const { t } = post()
   still(t)
-  assert.match(fieldOrders(t), /Lights unsteady/)
+  assert.ok(deckNotes(t).some((n) => /Lights unsteady/.test(n.text)))
   assert.equal(nextOut(t), undefined)
   const u = squad(t)[0]
   u.pos = t.objective
