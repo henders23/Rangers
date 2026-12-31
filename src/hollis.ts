@@ -1,3 +1,4 @@
+import { boatsOff } from './dovi.ts'
 import type { Campaign } from './campaign.ts'
 import { shot } from './cinematics.ts'
 import type { Beat, Line } from './pages.ts'
@@ -89,7 +90,7 @@ export function hear(g: Campaign, red?: [string, string]) {
   const next = all.filter((x) => !h.said.includes(x.id) && x.from <= t.mission && (x.to ?? 12) >= t.mission && (x.when?.(t) ?? true)).sort((a, b) => b.from - a.from)[0]
   if (next) {
     h.said.push(next.id)
-    h.now = next.line
+    h.now = next.line.replace('Nineteen boats', boatsOff(t) + ' boats')
   } else if (red) h.now = `Raiders tonight between ${red[0]} and ${red[1]}. Mind how you go.`
 }
 export const hush = (t: Heard) => void (t.watch?.hollis && (t.watch.hollis.now = ''))

@@ -1,5 +1,7 @@
 import { shot } from './cinematics.ts'
 import { inTheWalls, roll, turnedOff } from './hollis.ts'
+import { inThere } from './dovi.ts'
+import { leftAboard, quiet } from './elsie.ts'
 import type { Finale } from './finale.ts'
 import { focus, label, note, pane, portrait, together, type Beat, type Line } from './pages.ts'
 import { saidFor } from './eulogies.ts'
@@ -154,6 +156,7 @@ export const voices = (t: Partial<Pick<Tale, 'watch'>>): Beat[] => [
     [Juno, 'Yes.'],
   ] },
   ...inTheWalls(t),
+  ...inThere(t),
   { illustration: 'radio-on', cast: [caretaker, Brack], lines: [
     [caretaker, 'I never made anybody ignore them. You turned the radio off, Captain.' + (turnedOff(t) ? ' Then you did it again.' : '')],
     [Brack, 'I know. It’s on now.'],
@@ -187,6 +190,11 @@ export function rollCall(lost: number[], fallen?: Tale['fallen']): Beat[] {
     return together(alone ? [focus('18% 50%', pane('list', 'Juno reads out the last name on the list.', [20, 23, 770, 854])), ...panels] : panels)
   })
 }
+// There wasn't time to go back for the photographs, so there's only the names.
+export const bareWall = (lost: number[]): Beat[] => [
+  { picture: 'list', caption: ['The photographs were on the mess wall.', 'Nobody had time to go back for them.'] },
+  ...Array.from({ length: Math.ceil(lost.length / 6) }, (_, n): Beat => shot('', { seconds: 5, score: '' }, lost.slice(n * 6, n * 6 + 6).map((id) => profiles[id].name + '.').join(' '))),
+]
 // The end. Who's in it depends on who's left.
 export const ending = (t: Pick<Tale, 'heart' | 'lost' | 'pods'> & Partial<Pick<Tale, 'watch' | 'fallen'>>): Beat[] => {
   const witness = t.lost.includes(Moth) ? Sira : Moth
@@ -196,7 +204,7 @@ export const ending = (t: Pick<Tale, 'heart' | 'lost' | 'pods'> & Partial<Pick<T
     ...roll(t),
     ...(t.lost.length ? [
       { illustration: 'list', cast: [Juno, Brack], lines: [[Juno, 'I’ve got the list, Captain.'], [Brack, 'Read it out.']] },
-      ...rollCall(t.lost, t.fallen),
+      ...(leftAboard(t) ? bareWall(t.lost) : rollCall(t.lost, t.fallen)),
     ] satisfies Beat[] : []),
     ...(back.length ? [{ illustration: 'carried-out', cast: [back[0][0], Brack], lines: back }] satisfies Beat[] : []),
     t.heart === 'line'
@@ -219,7 +227,7 @@ export const ending = (t: Pick<Tale, 'heart' | 'lost' | 'pods'> & Partial<Pick<T
       [Brack, 'Did you volunteer?'],
       [rusk, 'I was at lunch.'],
     ] }] satisfies Beat[] : []),
-    { picture: 'farewell', caption: ['Brack let Vance’s badge go, where the Harvester used to be.', '“That’s it done, sir.”'] },
+    leftAboard(t) ? { picture: 'waiting', caption: ['Vance’s badge was on the ship too. Brack said it anyway.', '“That’s it done, sir.”'] } : { picture: 'farewell', caption: ['Brack let Vance’s badge go, where the Harvester used to be.', '“That’s it done, sir.”'] },
     t.heart === 'line'
       ? { illustration: 'drinks', cast: [skarn, Brack], lines: [
         [Brack, 'Hey Skarn, what you got for us today?'],
@@ -231,5 +239,6 @@ export const ending = (t: Pick<Tale, 'heart' | 'lost' | 'pods'> & Partial<Pick<T
         [skarn, 'A small job. It comes with a ship. The ship’s terrible.'],
         [Brack, 'We’ll take it. Drinks first.'],
       ] },
+    ...quiet(t),
   ]
 }

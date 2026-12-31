@@ -808,3 +808,24 @@
     transform: translate(calc(var(--progress) * var(--depth) * 95px), calc(var(--progress) * var(--depth) * -13px)) rotate(-8deg);
   }
 }
+
+/* The last page of a call has two answers in place of a way on. */
+.illustrated .openingTools:has(.reply) {
+  flex-direction: column;
+  align-items: stretch;
+  width: 28.8%;
+}
+.illustrated .openingTools:has(.reply) :is(.folio, [data-act='previousScene']) { display: none; }
+.strip .openingTools .reply {
+  justify-content: flex-start;
+  display: flex;
+  align-items: center;
+  gap: calc(16 * var(--u));
+  padding: calc(14 * var(--u)) calc(20 * var(--u));
+  text-align: left;
+}
+.strip .openingTools .reply small {
+  display: block;
+  margin-top: calc(4 * var(--u));
+  font-size: calc(19 * var(--u));
+}

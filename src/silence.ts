@@ -1,5 +1,6 @@
 import type { Campaign } from './campaign.ts'
 import { fieldCells, fieldWidth, heightAt, passable } from './battlefield.ts'
+import { missed } from './dovi.ts'
 import { silent } from './hollis.ts'
 import { deckPlan } from './operations.ts'
 import { profiles } from './roster.ts'
@@ -46,7 +47,8 @@ export const answerable = (t: Tactical, u: Unit | undefined) =>
   u?.hp && u.ap && !u.hostile && !result(t) ? unanswered(t).find((c) => next(t, u.pos, c.at) && heightAt(t.field, u.pos) === heightAt(t.field, c.at)) : undefined
 const said: Record<string, string> = {
   Vance: 'We know about Forty, sir. It’s all right.',
-  Elsie: 'We’re late, Elsie. But we heard you.',
+  'Post Forty': 'We’re late, Forty. But we heard you.',
+  Dovi: 'It’s Kestrel 9, Dovi. We’re ringing you back.',
   Halfway: 'Halfway, this is Kestrel 9. We hear you.',
   Hollis: 'Good evening, Marker Six. This is Kestrel 9.',
   Rusk: 'We should’ve come back for you, Captain Rusk.',
@@ -65,7 +67,7 @@ export function answer(t: Tactical, u: Unit) {
 // Everybody who's still got a reason to call. The nearest to home first.
 export function callersFor(t: Partial<Pick<Tale, 'lost' | 'pods' | 'choice' | 'watch'>>) {
   const lost = (t.lost ?? []).map((i) => profiles[i].name).reverse()
-  return [...lost.slice(0, 1), 'Vance', ...(silent(t) ? ['Hollis'] : []), ...(t.choice === 'left' ? ['Redline-9'] : []), ...(t.pods === 'pushed' ? ['Rusk'] : []), ...lost.slice(1, 2), 'Elsie', 'Halfway'].slice(0, 3)
+  return [...lost.slice(0, 1), 'Vance', ...(missed(t) ? ['Dovi'] : []), ...(silent(t) ? ['Hollis'] : []), ...(t.choice === 'left' ? ['Redline-9'] : []), ...(t.pods === 'pushed' ? ['Rusk'] : []), ...lost.slice(1, 2), 'Post Forty', 'Halfway'].slice(0, 3)
 }
 
 // Whoever's furthest from anybody else, if they're further than an arm's length.
