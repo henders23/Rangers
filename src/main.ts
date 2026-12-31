@@ -1098,7 +1098,7 @@ function tune(): audio.Track | '' {
   const score = timingOf(comic?.beats[chapter])?.score
   if (score !== undefined) return score
   // Everything stops but the phone.
-  if (comic?.replies || hushed(comic?.beats)) return ''
+  if (comic?.replies || quietScene(comic?.beats)) return ''
   if (comic?.beats === yardLaunch) return chapter < 4 ? '' : 'bridge'
   if (stage === 'prologue') return 'reckoning'
   if (comic && (tactical || comic.done === begin || !g.tale)) return 'reckoning'
@@ -1144,7 +1144,7 @@ const askElsie = (how: 'ship' | 'line', then: (how: elsie.Elsie) => void) => pla
   { label: elsie.answers.off, small: 'It ends now', then: () => playComic(elsie.click, () => then('off'), 'Carry on') },
   { label: elsie.answers.on, small: elsie.price[how], then: () => playComic(elsie.hello, () => then('on'), 'Carry on') },
 ])
-const hushed = (beats?: Beat[]) => !!beats && ([dovi.through, elsie.click, elsie.hello, elsie.goodnight] as Beat[][]).includes(beats)
+const quietScene = (beats?: Beat[]) => !!beats && ([dovi.through, elsie.click, elsie.hello, elsie.goodnight] as Beat[][]).includes(beats)
 function elsieDue() {
   const t = g.tale!
   if (elsie.due(t)) return askElsie('ship', (how) => {
