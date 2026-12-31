@@ -11,7 +11,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #load{position:absolute;top:49%;left:38%;background:#080e18;padding:14px 28px;border:2px solid #eee}
 .tag{position:absolute;background:var(--bone);color:#0b0a0b;font-size:26px;font-weight:700;font-style:italic;padding:6px 13px 8px;border:3px solid #070a10;box-shadow:2px 2px 0 #0009;letter-spacing:.3px;pointer-events:none}
 .ours{left:29px;top:21px;font-size:30px;transform:rotate(-.8deg)}
-.theirs{left:942px;top:466px;background:#eb6555;transform:rotate(.9deg);text-align:center;padding:6px 18px 7px;font-size:23px}
+.theirs{left:806px;top:484px;background:#eb6555;transform:rotate(.9deg);text-align:center;padding:6px 18px 7px;font-size:23px}
 .theirs b{font-size:31px;display:block;font-weight:700;margin-top:1px}
 .telemetry{position:absolute;top:27px;left:27px;background:linear-gradient(120deg,#26343bea,#101921e8 74%);border:3px solid #78858b;box-shadow:0 0 0 3px #06080c,inset 0 0 0 2px #080d12,2px 3px 0 3px #0008;padding:4px 9px 7px;width:228px;text-shadow:0 1px 3px black}
 h2{font-size:20px;font-weight:600;margin:0 -6px 6px;padding:0 4px 5px;text-align:center;border-bottom:2px solid #879398;white-space:nowrap}

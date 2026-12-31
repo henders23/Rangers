@@ -152,6 +152,8 @@ export function engage(g: Campaign, m: Mission) {
     watchPlan:undefined as Watch | undefined,
     // Only while she's still a wreck. See rust.ts.
     rust: undefined as Rust | undefined,
+    // The name of a drawing of her for this fight, in public/comic. Empty for the usual one.
+    hull: '',
     kit,
     battery: undefined as ReturnType<typeof batteryState> | undefined,
     pod: hasBoarders(m),

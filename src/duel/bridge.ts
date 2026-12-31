@@ -1,7 +1,7 @@
 import { arrivalTime, installation, prime, quietAt } from './cinema.ts'
 import { counters, readout } from './doctrine.ts'
 import { threat } from './telemetry.ts'
-import { critical, evacuation, list, moved } from './battlefield.ts'
+import { arrange, critical, evacuation, list, moved } from './battlefield.ts'
 import { atRest, inertia, impactClock, splitAt, wreckDuration } from './weight.ts'
 import './fonts.css'
 import styles from './comic.css?inline'
@@ -183,6 +183,28 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
       [843, 395],
     ],
   ]
+  // The same rails for two ships head on.
+  const headOnTags = [
+    [
+      [192, 216],
+      [318, 172],
+      [66, 330],
+      [372, 500],
+    ],
+    [
+      [858, 96],
+      [668, 286],
+      [1204, 372],
+      [1052, 470],
+    ],
+  ]
+  function setRails(headOn: boolean) {
+    pins.forEach((labels, side) => labels.forEach((pin, i) => {
+      ;[pin.x, pin.y] = (headOn ? headOnTags : tags)[side][i]
+      pin.node.style.left = pin.x + 'px'
+      pin.node.style.top = pin.y + 'px'
+    }))
+  }
   const pins = tags.map((labels, side) =>
     labels.map(([x, y], index) => {
       const k = systems[index]
@@ -929,9 +951,12 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
     game.classList.toggle('watching', !!friend)
     el('load').hidden = false
     const enemy = b?.enemies[index]
-    profile(enemy?.look ?? enemy?.model ?? look, control?.light, friend?.look, friend || !b ? undefined : { ...b.fittings, worn: !!b.rust })
-      .then(({ canvas, mask, anchors, sockets: drives }) => {
+    profile(enemy?.look ?? enemy?.model ?? look, control?.light, friend?.look, friend || !b ? undefined : { ...b.fittings, worn: !!b.rust, hull: b.hull })
+      .then(({ canvas, mask, anchors, sockets: drives, facing: headOn }) => {
         if (disposed || current !== index || duel !== facing) return
+        arrange(headOn)
+        setRails(headOn)
+        host.closest('.encounter')?.classList.toggle('headon', headOn)
         const hulls = el('hulls') as HTMLCanvasElement
         sockets = drives
         const eye = anchors.find(([side, k]) => side && k === 'Bridge')
@@ -961,7 +986,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
           context('vents'),
           point,
           control ? [friend?.scars ?? control.plates, enemyScars![index]] : undefined,
-          !!(enemy ? enemy.look : look),
+          [true, !!(enemy ? enemy.look : look)],
         )
         redrawPins()
         game.classList.remove('swinging')

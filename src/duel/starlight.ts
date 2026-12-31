@@ -1,4 +1,4 @@
-import { drift, tilt } from './battlefield.ts'
+import { drift, origins, tilt } from './battlefield.ts'
 import { glow, noiseSource } from './damage.ts'
 import type { Shift } from './weight.ts'
 import { every, flash, lit, lock, parting, type Star } from '../star.ts'
@@ -70,7 +70,7 @@ const plate = (paint: (c: CanvasRenderingContext2D) => void) => {
 // One ship cut out of the page they're drawn on, three ways: as she is, in the dark with the light
 // catching one edge, and as solid ink.
 type Cut = { ship: HTMLCanvasElement; dark: HTMLCanvasElement; ink: HTMLCanvasElement }
-function cut(sheet: HTMLCanvasElement, side: number, rim: string, from: Shift): Cut {
+function cut(sheet: HTMLCanvasElement, side: number, rim: string, from: Shift, seen = 0.13): Cut {
   const w = sheet.width / 2, h = sheet.height
   const ship = layer(w, h), dark = layer(w, h), ink = layer(w, h), edge = layer(w, h)
   const draw = (p: HTMLCanvasElement) => {
@@ -78,14 +78,7 @@ function cut(sheet: HTMLCanvasElement, side: number, rim: string, from: Shift): 
     c.drawImage(sheet, w * side, 0, w, h, 0, 0, w, h)
     return c
   }
-  // Each half of the page has the other ship's bow in the corner.
-  const c = ship.getContext('2d')!, k = sheet.width / 1280
-  c.beginPath()
-  c.moveTo((301 - 640 * side) * k, 0)
-  c.lineTo((1021 - 640 * side) * k, h)
-  c.lineTo(side ? w * 2 : -w, h)
-  c.lineTo(side ? w * 2 : -w, 0)
-  c.clip()
+  const k = sheet.width / 1280
   draw(ship)
   const solid = (p: HTMLCanvasElement, col: string) => {
     const q = p.getContext('2d')!
@@ -108,7 +101,7 @@ function cut(sheet: HTMLCanvasElement, side: number, rim: string, from: Shift): 
   const d = solid(dark, '#070a14')
   d.globalCompositeOperation = 'source-atop'
   // Enough of the plating to know it's there.
-  d.globalAlpha = 0.13
+  d.globalAlpha = seen
   d.drawImage(ship, 0, 0)
   d.globalAlpha = 1
   d.drawImage(edge, 0, 0)
@@ -124,7 +117,7 @@ export function starStage(output: HTMLCanvasElement, s: Star) {
   dot.fillStyle = '#080a1340'
   dot.arc(1.5, 1.5, 1, 0, tau)
   dot.fill()
-  let kestrel: Cut | undefined, glass: Cut | undefined, eye: Shift = [907, 245]
+  let kestrel: Cut | undefined, glass: Cut | undefined, eye: Shift = [1005, 186]
   let previous = '', scale = 0, struck = -9, hull = -1
 
   function star([x, y]: Shift, size: number, bright: number) {
@@ -175,6 +168,7 @@ export function starStage(output: HTMLCanvasElement, s: Star) {
     c.globalAlpha = 1
     drift(c, time)
     star(chased, s.state === 'hunted' ? width(s) : 28, light)
+    gutter()
     for (const side of [0, 1]) {
       const p = side ? glass : kestrel
       if (!p || (shattered && lost === side)) continue
@@ -232,17 +226,17 @@ export function starStage(output: HTMLCanvasElement, s: Star) {
 
     // Us, small, with everything off. The page pulls back to it when the lights go.
     const back = ease(clamp(s.clock / 1.1))
-    const kx = 340 + 225 * back + (s.burn ? Math.sin(time * 21) * 0.8 : 0), ky = 316 + 124 * back + Math.sin(time * 0.7) * 4, k = 1 - 0.3 * back
+    const [ox, oy] = origins[0], kx = ox + 190 * back + (s.burn ? Math.sin(time * 21) * 0.8 : 0), ky = oy + 65 * back + Math.sin(time * 0.7) * 4, k = 1 - 0.3 * back
     c.save()
     c.translate(kx, ky)
     c.scale(k, k)
-    c.translate(-340, -316)
+    c.translate(-ox, -oy)
     if (s.burn || over) {
       c.save()
       c.globalCompositeOperation = 'lighter'
-      c.translate(105, 180)
-      c.rotate(0.5)
-      c.scale(1.7, 0.7)
+      c.translate(ox - 245, oy + 118)
+      c.rotate(-0.55)
+      c.scale(1.7, 0.85)
       glow(c, 105 + 10 * Math.sin(time * 27), ['#f2ffff', '#62d2ff', '#1577ff50', '#0a3cff00'])
       c.restore()
     }
@@ -296,8 +290,8 @@ export function starStage(output: HTMLCanvasElement, s: Star) {
       c.save()
       c.globalAlpha = back
       c.translate(gx, gy)
-      c.scale(g * way, g)
-      c.translate(-eye0[0], -eye0[1])
+      c.scale(-g * way, g)
+      c.translate(-origins[1][0], -origins[1][1])
       const shown = back * clamp((1 - gone) * 12)
       put(glass.dark, 1, shown)
       put(glass.ink, 1, shown * light)
@@ -333,12 +327,8 @@ export function starStage(output: HTMLCanvasElement, s: Star) {
     }
     c.restore()
   }
-  const eye0: Shift = [907, 245]
   let charge = 0, hp = 0
-  function print(split: boolean) {
-    c.fillStyle = c.createPattern(dots, 'repeat')!
-    c.fillRect(0, 0, 1280, 720)
-    if (!split) return
+  function gutter() {
     c.save()
     c.translate(301, 0)
     c.rotate(-Math.PI / 4)
@@ -347,6 +337,10 @@ export function starStage(output: HTMLCanvasElement, s: Star) {
     c.fillStyle = '#f1e8d5'
     c.fillRect(-6, -18, 12, 1060)
     c.restore()
+  }
+  function print() {
+    c.fillStyle = c.createPattern(dots, 'repeat')!
+    c.fillRect(0, 0, 1280, 720)
   }
   return {
     // How long the big one's got left to load, and what it would be hitting.
@@ -367,11 +361,11 @@ export function starStage(output: HTMLCanvasElement, s: Star) {
       const split = s.state === 'hunted' || lost >= 0
       if (split) chase(shifts, angles, scars, time, brightness(s), lost, shattered, dim)
       else hide(time, brightness(s), hp)
-      print(split)
+      print()
     },
     invalidate() { previous = '' },
     contact(sheet: HTMLCanvasElement, bridge?: Shift) {
-      kestrel = cut(sheet, 0, '#8fd4ee', [-2, 2])
+      kestrel = cut(sheet, 0, '#8fd4ee', [-2, 2], 0.3)
       glass = cut(sheet, 1, '#5f8fae', [2, 2])
       if (bridge) eye = bridge
       previous = ''
