@@ -1080,7 +1080,8 @@ function tune(): audio.Track | '' {
   if (battle) return 'ship'
   // Nobody wants a tune just then.
   if (g.tale && mourned(g.tale) !== undefined) return ''
-  return g.tale ? mood(g.tale) : 'bridge'
+  const aboard = g.tale ? mood(g.tale) : 'bridge'
+  return aboard === 'bridge' && place.tab === 'map' ? 'map' : aboard
 }
 // Meeting Hollis, what comes of her call, and the first night after it. True if one of them's playing.
 function hollisDue() {
