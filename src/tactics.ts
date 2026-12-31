@@ -249,6 +249,8 @@ export function deploy(rescue: boolean, kits: boolean, roster: Roster = newRoste
     fuse: 0,
     // Nothing to do but last. Whatever goes down on the other side gets up again.
     holding: false,
+    // What you told whoever was still calling at the end of the last room. See elsie.ts.
+    line: undefined as 'on' | 'off' | undefined,
     // The last round Hask or Vohn talked somebody down.
     called: 0,
     // How many of them get up at once, and how many more bodies the caretaker's got to go to.

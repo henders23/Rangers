@@ -1,4 +1,5 @@
 import { refuses } from './crane.ts'
+import { warned } from './dovi.ts'
 import { closeQuarrel } from './quarrel.ts'
 import { maxHull, type Campaign } from './campaign.ts'
 import { mountOf } from './refit.ts'
@@ -131,4 +132,9 @@ export function escort(g: Campaign, i: number) {
   if (t.mission !== 6 || t.step !== 'home' || !boats[i] || m.boats.includes(i) || m.boats.length >= 2) return
   m.boats.push(i)
   ink(g, 'halfway-gone', boats[i][0], boats[i][1])
+  // With a bit of warning, the third one had time to start her engines.
+  const other = [0, 1, 2].find((n) => !m.boats.includes(n))
+  if (m.boats.length < 2 || other === undefined || !warned(t)) return
+  m.boats.push(other)
+  ink(g, 'halfway-gone', boats[other][0] + ', on her own', 'She’d heard the bell, and had her engines warm. ' + boats[other][1])
 }

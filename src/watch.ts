@@ -11,6 +11,8 @@ import { validBerth, type Berth } from './berth.ts'
 import { isOut, validFinale, type Finale, type Stand } from './finale.ts'
 import type { PromiseKind } from './offwatch.ts'
 import { validHails, type Hails } from './distress.ts'
+import { validDovi, type Dovi } from './dovi.ts'
+import { validElsie, type Elsie } from './elsie.ts'
 import { validHollis, type Hollis } from './hollis.ts'
 import { validStrangers, type Strangers } from './strangers.ts'
 import { validMemory, validParley, type Memory, type Parley } from './crane.ts'
@@ -75,6 +77,9 @@ export type Manifest = ReturnType<typeof manifest> & {
   hollis?: Hollis
   // What you told the other people who rang.
   strangers?: Strangers
+  // Whether Dovi got through to Sira, and whether anybody stayed on the line to Post Forty.
+  dovi?: Dovi
+  elsie?: Elsie
   berth?: Berth
   // How many of the six came off Level Four.
   six?: Six
@@ -115,7 +120,7 @@ export function validManifest(m: Manifest) {
     validMemory(m.crane) &&
     validParley(m.parley) &&
     validHails(m.hails) &&
-    validHollis(m.hollis) && validStrangers(m.strangers) &&
+    validHollis(m.hollis) && validStrangers(m.strangers) && validDovi(m.dovi) && validElsie(m.elsie) &&
     validFinale(m.finale) &&
     validBerth(m.berth) && validSix(m.six) && validSettled(m.order) && validCells(m.cells) &&
     validMoonlet(m.moonlet) && validAnswered(m.answered) &&

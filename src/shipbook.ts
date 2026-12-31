@@ -16,6 +16,7 @@ import { company, complementOf, jobById } from './tale.ts'
 import { parts, readyOrder, rigs, type Frame } from './watch.ts'
 import { boats, doors, redline } from './crossings.ts'
 import { affords, callerOf, calls } from './strangers.ts'
+import { boatsOff } from './dovi.ts'
 import { plea as marker } from './hollis.ts'
 import { cr, dilemma, press, type Answer, type Dilemma } from './home.ts'
 import { offWatch, promises, conversation } from './offwatch.ts'
@@ -324,7 +325,7 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
   }
   if (screen === 'boats')
     return dilemma(g, art, {
-      title: 'The last launches', picture: 'halfway-gone', text: 'Halfway is gone. Three launches are still calling for help, and we’ve only got two clamps.',
+      title: 'The last launches', picture: 'halfway-gone', text: 'Halfway is gone. ' + boatsOff(t) + ' boats got away. Three launches are still calling, and we’ve only got two clamps.',
       ask: m.boats.length ? 'Pick one more to tow' : 'Pick two to tow',
       answers: boats.map(([title, benefit], i) => ({ title, act: 'boat:' + i, label: 'Tow this one', terms: [benefit.replace(/\.$/, '')], done: m.boats.includes(i) ? 'On the clamp.' : '' })),
     }, false)

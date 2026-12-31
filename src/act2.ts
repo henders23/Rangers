@@ -1,4 +1,6 @@
 import { shot } from './cinematics.ts'
+import { bell, nell, tape } from './dovi.ts'
+import type { Tale } from './tale.ts'
 import { sceneAlt } from './sceneArt.ts'
 import { cuts, drawn, focus, note, pane, say, scene, wire, type Beat } from './pages.ts'
 
@@ -154,7 +156,8 @@ export const arrival: Beat[] = [
 ]
 
 // What it cost. The War-Chief comes aboard at the end of it.
-export const cost: Beat[] = [
+// What's different about it if Dovi rang.
+export const costOf = (t: Partial<Pick<Tale, 'watch'>>): Beat[] => [
   scene('quiet', 'Human and Krell warships drift side by side, burning, with their guns quiet.',
     wire(620, 60, 560, 'They’ve stopped shooting at each other. Every one of them.')),
   ...drawn([
@@ -167,18 +170,20 @@ export const cost: Beat[] = [
   ]),
   shot('market-close', { seconds: 2.6, score: '', cue: ['step', 0.24, 0.84] }),
   shot('nell-calling', { seconds: 3.2, score: '', overlay: 'signal', cue: ['radio', 0.23, 1] },
-    '“Brack? It’s Nell. About that tab of yours…”'),
+    nell(t)),
   shot('nell-listens', { seconds: 1.65, score: '', overlay: 'cut', cue: ['hull-arc', 0.24, 1.2] },
     '“You can pay me when you—”'),
   shot('halfway-cut', { seconds: 1.25, score: '' }),
   shot('halfway-gone', { seconds: 3.4, score: '', overlay: 'dark' }),
   shot('tin-kestrel', { seconds: 3.2, score: '', overlay: 'dust' }),
+  ...bell(t),
   focus('50% 30%', scene('faces', sceneAlt('faces'),
     wire(60, 63, 420, 'There. I did ask you to stop.'))),
   { picture: 'cake', caption: [] },
   scene('slice', 'Sira and Moth sit in the mess and eat the last of the cake.',
     say(680, 60, 330, 'It’s terrible.', [610, 320]),
     say(810, 215, 190, 'Yeah.', [1050, 365])),
+  ...tape(t),
   scene('names', 'Grist paints five small names on the inside of a locker door.',
     say(620, 50, 400, 'I had only learned five names.', [1060, 175]),
     say(520, 195, 430, 'I thought there would be time to learn the rest.')),
@@ -190,3 +195,4 @@ export const cost: Beat[] = [
     say(620, 45, 460, 'Tell me who we are killing.', [1185, 195]),
     say(70, 175, 400, 'Sit down first. There’s cake.', [265, 350])),
 ]
+export const cost = costOf({})

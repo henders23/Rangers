@@ -37,6 +37,10 @@ These open the local or live game partway through. They play as a trial and leav
 | `/?after=5&crew=rough` | The same, after a bad week: two dead, somebody hurt and somebody new. `crew=new` has only the new ones |
 | `/?after=3&hull=40` | The mess with the ship badly hit |
 | `/?after=2&hollis=new` | Before you know Hollis. She’s on when you open the map, and again when you land |
+| `/?fight=tale-black&now` | The battle at Anchor-Point, with Dovi ringing almost at once. Without `now` he rings when there’s one ship left |
+| `/?after=6&dovi=left` or `through` | What comes of it. `/?act=3&dovi=left` is the way into Mission 7 |
+| `/?fight=tale-stand&now` | The last round of the last room. End the turn and Post Forty rings |
+| `/?after=12&elsie=call` | The same call if you burn the ship. `elsie=on` and `elsie=off` are the endings, and `heart=line` is the room |
 | `/?after=5` | Already at Anchor-Point. Press Get ready and Hollis calls |
 | `/?after=6&hollis=off` | After Mission 6, without her. `late` is having got there too late, and `saved` is the usual |
 | `/?fight=tale-water` | One fight, and one where the railgun jams. The ids are in `src/tale.ts` and the missions files |

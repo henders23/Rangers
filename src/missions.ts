@@ -1,4 +1,5 @@
 import { shot } from './cinematics.ts'
+import { helm } from './dovi.ts'
 import { wordOnTheLanes } from './standing.ts'
 import { civilianScreen } from './responders.ts'
 import { sceneAlt } from './sceneArt.ts'
@@ -199,9 +200,9 @@ export const comics: Record<string, { mission: number; step: string; button: str
   ledger: { mission: 5, step: 'offer', button: 'Decide', beats: act2.ledger },
   anchor: { mission: 6, step: 'table', button: 'Call the council', beats: (t) => act2.anchor(t.ledger || 'leaked') },
   arrival: { mission: 6, step: 'breach', button: 'Back to the ship', beats: act2.arrival },
-  cost: { mission: 6, step: 'home', button: 'To the mess', beats: act2.cost },
+  cost: { mission: 6, step: 'home', button: 'To the mess', beats: act2.costOf },
   // Act 3, in act3.ts.
-  forge: { mission: 7, step: 'table', button: 'Call the council', beats: act3.forge },
+  forge: { mission: 7, step: 'table', button: 'Call the council', beats: (t) => [...act3.forge, ...helm(t)] },
   furnace: { mission: 7, step: 'breach', button: 'Down to the furnace', beats: act3.furnace },
   price: { mission: 7, step: 'offer', button: 'Decide', beats: act3.price },
   ringcity: { mission: 8, step: 'table', button: 'Call the council', beats: t => {

@@ -1,4 +1,5 @@
 import type { Mission } from './campaign.ts'
+import { mess as doviMess } from './dovi.ts'
 import type { Chapter, Decision, Gap, Told } from './missions.ts'
 import type { StoryPlan } from './operations.ts'
 import type { Beat } from './radio.ts'
@@ -265,7 +266,7 @@ export const setbacks: Record<string, Told> = {
 
 export const talks: Record<number, Gap> = {
   4: {
-    order: ['supper', Yale, Hask, Psalm, Moth], done: { [Psalm]: 'tale-chapel', [Yale]: 'tale-brig' },
+    order: ['supper', Sira, Yale, Hask, Psalm, Moth], done: { [Psalm]: 'tale-chapel', [Yale]: 'tale-brig' },
     scenes: {
       supper: ({ truth }) => truth === 'truth' ? {
         lines: [[Moth, 'Who threw the table?'], [Dutch, 'Me, love. I’ve fixed it. Mostly.'], [Grist, 'Every chair is full. I counted. Everybody came.']],
@@ -280,6 +281,14 @@ export const talks: Record<number, Gap> = {
           { say: 'I had something at the port.', back: [[Juno, 'The cake. We both did.'], [Moth, 'Nobody has the cake.']] },
         ],
       },
+      // He'll go on doing this. See dovi.ts.
+      [Sira]: () => ({
+        lines: [[Juno, 'It’s Dovi again, Sira. He says it’s urgent.'], [Sira, 'It’s the cake. He wants a mark out of ten.'], [Sira, 'He’ll ring back.']],
+        replies: [
+          { say: 'What did you give it?', back: [[Sira, 'Two. One’s for the tin.']] },
+          { say: 'Doesn’t he ever ring at a good time?', back: [[Sira, 'He rang in the middle of the blockade. He was in the blockade.']] },
+        ],
+      }),
       [Yale]: () => ({
         lines: [[Yale, 'I was only supposed to be gone for a minute.'], [Moth, 'I was only supposed to shoot him! It’s how we all met.'], [Yale, 'My sergeant opened the other door. They’ve still got him.']],
         replies: [
@@ -377,7 +386,7 @@ export const talks: Record<number, Gap> = {
           { say: 'Anyone wants off at the next beacon, say so now.', back: [[Moth, 'Nowhere left to run to.'], [Teller, 'And we’re not leaving the job half-done.']] },
         ],
       }),
-      [Sira]: () => ({
+      [Sira]: (t) => doviMess(t) ?? ({
         lines: [[Sira, 'Found Dovi’s burnt recipe scrap in my coat pocket. Just says “eggs and rum”.'], [Hask, 'No quantities?'], [Sira, 'None. Explains why his baking tasted like hull sealant.']],
         replies: [
           { say: 'Halfway won’t be the same without him.', back: [[Sira, 'Halfway’s ash, Captain. And I want the thing that lit it dead.']] },
@@ -430,6 +439,8 @@ export const beats: Record<string, Beat[]> = {
   'tale-convoy': [
     ['t5', 'Audit', 'STOP. YOU ARE NOT ON THE SCHEDULE.'],
     ['t18', 5, 'They have asked for my name. I have given them yours, Captain.'],
+    ['t24', 'Dovi, Free Delivery', 'Sira! About the cake. Was it too much rum?'],
+    ['t28', 4, 'Dovi, I’m being shot at. Ring back!'],
     ['near', 'Carriage Paid', 'PLEASE DO NOT OPEN THE CONTAINER. PLEASE DO NOT OPEN THE CAPTAIN.'],
   ],
   'tale-carrier': [
@@ -443,6 +454,8 @@ export const beats: Record<string, Beat[]> = {
   'tale-lure': [
     ['t5', 'Firm Hand', 'Kestrel 9, you’re under arrest for, hold on, there’s a list.'],
     ['t12', 'Old Blood', 'Stand still, little coyote! We saw you first!'],
+    ['t18', 9, 'Dovi’s ringing for Sira. He says it’s urgent.'],
+    ['t21', 4, 'It’s about the cake. He’ll ring back.'],
     ['half', 9, 'There’s nothing on the scope behind them. I mean there’s a hole in the scope.'],
   ],
   'tale-black': [
