@@ -13,9 +13,9 @@ import { stand } from '../src/missions1012.ts'
 import { dangers } from '../src/outline.ts'
 import { outcome } from '../src/battle.ts'
 import { beats } from '../src/radio.ts'
-import { decks, berthOffer, resolveBerth, assign, available, boarders, broke, canGo, canSail, comeHome, decide, edges, fight, jobs, land, mood, newTale, party, pickTeam, read, sail, signOn, swap, taleKey, unread } from '../src/tale.ts'
+import { decks, berthOffer, resolveBerth, assign, available, boarders, broke, canGo, canSail, comeHome, decide, edges, fight, jobs, land, listened, mood, newTale, party, pickTeam, read, sail, signOn, swap, taleKey, unread } from '../src/tale.ts'
 import { profiles } from '../src/roster.ts'
-import { talkers } from '../src/mess.ts'
+import { talkers, topic } from '../src/mess.ts'
 import { drawn, jobAt, worlds } from '../src/starmap.ts'
 import { dice, duel, sortie, walk } from './coyotes.ts'
 
@@ -85,14 +85,14 @@ test('selling the box pays, and opening it makes an enemy', () => {
   assert.ok(sold.credits > opened.credits)
   assert.equal(sold.level.armor, 1)
   assert.equal(opened.level.armor, 0)
-  assert.deepEqual(jobs(sold).map((j) => j.id), ['tale-scrap', 'tale-toll', 'tale-ward'])
-  assert.deepEqual(jobs(opened).map((j) => j.id), ['tale-scrap', 'tale-notice', 'tale-ward'])
+  assert.deepEqual(jobs(sold).map((j) => j.id), ['tale-toll'])
+  assert.deepEqual(jobs(opened).map((j) => j.id), ['tale-notice'])
 })
 
 test('a side job is done once, and there’s always something for the broke', () => {
   const g = home('sold'), before = g.credits
   comeHome(g, 'tale-toll', true, won(fight(g, 'tale-toll')))
-  assert.equal(g.credits, before + 400, '500, less a fifth in wages')
+  assert.equal(g.credits, before + 600, '750, less a fifth in wages')
   delete g.tale!.report, delete g.tale!.news
   assert.ok(!jobs(g).some((j) => j.id === 'tale-toll'))
   assert.equal(canGo(g, 'tale-toll'), false)
@@ -232,9 +232,9 @@ test('Missions 2 and 3 run from one mess to the next, and keep every checkpoint'
     assert.deepEqual(reload(g)?.tale, JSON.parse(JSON.stringify(t)), 'the save holds at ' + t.mission + ' ' + at)
   }
   assert.ok(canSail(t))
-  assert.ok(canGo(g, 'tale-ward'))
+  assert.ok(canGo(g, 'tale-notice'))
   sail(g)
-  assert.equal(canGo(g, 'tale-ward'), false, 'what you didn’t take is gone')
+  assert.equal(canGo(g, 'tale-notice'), false, 'what you didn’t take is gone')
   step('table')
   assert.equal(unread(t), 'redline')
   read(t, 'redline')
@@ -297,9 +297,9 @@ test('going back for them costs hull, and leaving them costs a job with Sarro', 
   }
   assert.equal(go.hull - stay.hull, 50)
   assert.ok(go.credits > stay.credits)
-  assert.deepEqual(jobs(stay).map((j) => j.id), ['tale-letters', 'tale-safe', 'tale-vow', 'tale-ring'])
-  assert.deepEqual(jobs(go).map((j) => j.id), ['tale-letters', 'tale-claim', 'tale-vow', 'tale-ring'])
-  assert.deepEqual(jobs(later(3)).map((j) => j.id), ['tale-hush', 'tale-water', 'tale-kit'])
+  assert.deepEqual(jobs(stay).map((j) => j.id), ['tale-safe', 'tale-vow', 'tale-ring'])
+  assert.deepEqual(jobs(go).map((j) => j.id), ['tale-claim', 'tale-vow', 'tale-ring'])
+  assert.deepEqual(jobs(later(3)).map((j) => j.id), ['tale-hush', 'tale-water'])
 })
 
 test('each plan changes the field and the post', () => {
@@ -583,14 +583,14 @@ test('Missions 7 to 9 run from the Star-Forge to the Citadel-Drift, one pact at 
   step('home')
   delete t.report, delete t.news
   assert.equal(canSail(t), true, 'the Harvester next')
-  assert.deepEqual(jobs(g).filter((j) => j.id !== 'tale-haul').map((j) => j.id), ['tale-fuel', 'tale-strays', 'tale-seal'])
+  assert.deepEqual(jobs(g).filter((j) => j.id !== 'tale-haul').map((j) => j.id), ['tale-strays'])
 })
 
 test('what each ally asked for turns up later', () => {
   // A quarter of a side job, and never a quarter of the story.
   const paid = (pact: 'shared' | 'lent') => { const g = later(7, 'stayed', { pact }); comeHome(g, 'tale-shift', true, { tactical: land(g, 'tale-shift') }); return g.tale!.news!.pay }
   assert.deepEqual([paid('lent'), paid('shared')], [800, 600])
-  assert.match(aboard(later(7), { ...start(), tab: 'map', item: 'forge' }, tools), /600 CR/)
+  assert.match(aboard(later(7), { ...start(), tab: 'map', item: 'forge' }, tools), /1200 CR|1,200 CR/)
   const wing = (id: string, mission: number, past: Past) => fight(later(mission, 'stayed', past), id).wing
   const share = (pact: 'shared' | 'lent') => wing('tale-grid', 8, { pact }).find((a) => a.name === 'Fair Share')!
   assert.ok(share('lent').hull > share('shared').hull)
@@ -615,6 +615,19 @@ test('each plan in Act 3 does what it says', () => {
   assert.ok(uniform.sneak!.dim && !stairs.sneak!.dim && uniform.meds === stairs.meds - 1)
   const foe = (t: typeof lift) => t.units.find((u) => u.hostile)!
   assert.ok(foe(lift).hp === foe(stairs).hp - 3 && stairs.sneak && !lift.sneak)
+})
+
+test('Tally and Vohn get theirs over a cup of tea', () => {
+  for (const [mission, who] of [[7, 13], [9, 14]] as const) {
+    const g = later(mission), t = g.tale!
+    listened(t, topic(String(who), t) + '-0')
+    listened(t, topic(String(who), t) + '-0')
+    assert.deepEqual(t.keepsakes, [who])
+    assert.ok(decodeCheckpoint(JSON.stringify(g)))
+  }
+  const g = later(6)
+  listened(g.tale!, '6.14-0')
+  assert.deepEqual(g.tale!.keepsakes, [])
 })
 
 test('Yale’s, Tally’s and Vohn’s own jobs earn something money can’t buy', () => {
@@ -682,7 +695,7 @@ test('Missions 10 to 12 run to the end, and the room can cost you somebody', () 
   step('home')
   delete t.report, delete t.news
   comic('quiet')
-  assert.deepEqual(jobs(g).filter((j) => j.id !== 'tale-haul').map((j) => j.id), ['tale-nose', 'tale-cattle', 'tale-beer'])
+  assert.deepEqual(jobs(g).filter((j) => j.id !== 'tale-haul').map((j) => j.id), ['tale-cattle'])
   sail(g)
   comic('muster')
   t.plan = 'charge'

@@ -17,6 +17,22 @@ export const makes = {
     const thump = (u: number, hz: number) => u < 0 ? 0 : Math.sin(2 * Math.PI * (hz * u + 1.1 * (1 - Math.exp(-u / 0.03)))) * fall(u, 0.075) * Math.min(1, u / 0.004)
     return thump(t, 46) + 0.7 * thump(t - 0.2, 40)
   } },
+  // Something loose in the pipes. Three, and then one it had forgotten about.
+  knock: { seconds: 1.5, level: 0.7, wave: (noise) => {
+    const low = dull(noise, 0.12)
+    return (t) => [0, 0.21, 0.43, 0.98].reduce((s, at, i) => s + (ring(t - at, 142 + i * 5) + 0.6 * ring(t - at, 371) + 0.3 * ring(t - at, 913) + low() * 2) * fall(t - at, 0.05) * [1, 0.7, 0.85, 0.45][i], 0)
+  } },
+  // One drop, into a tin mug that's half full already.
+  drip: { seconds: 0.4, level: 0.4, wave: () => (t) => Math.sin(2 * Math.PI * (880 * t + 2400 * t * t)) * fall(t, 0.028) + 0.4 * ring(t - 0.07, 2150) * fall(t - 0.07, 0.05) },
+  // The gun sticking, and somebody's boot.
+  jam: { seconds: 0.5, level: 0.8, wave: (noise) => {
+    const low = dull(noise, 0.25)
+    return (t) => [0, 0.09, 0.15].reduce((s, at, i) => s + (low() * 2.4 + 0.5 * ring(t - at, 263 - i * 30) + 0.4 * ring(t - at, 1210)) * fall(t - at, 0.03) * [1, 0.8, 0.9][i], 0)
+  } },
+  boot: { seconds: 0.5, level: 0.9, wave: (noise) => {
+    const low = dull(noise, 0.08)
+    return (t) => (Math.sin(2 * Math.PI * (70 * t + 1.2 * (1 - Math.exp(-t / 0.02)))) + low() * 1.5) * fall(t, 0.06) + 0.5 * (ring(t - 0.1, 640) + ring(t - 0.1, 1630)) * fall(t - 0.1, 0.04)
+  } },
   // For when something's just happened and nobody's said anything yet.
   boom: { seconds: 2.6, level: 0.9, wave: (noise) => {
     const low = dull(noise, 0.02)

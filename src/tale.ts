@@ -39,6 +39,7 @@ import { ramming, stand } from './missions1012.ts'
 import { boards, chapters, comics, councils, decisionArt, decisions, friends, last, moreJobs, pulsar, shipNames, storyDecks, storyFights } from './missions.ts'
 import { missionAt, worlds } from './starmap.ts'
 import { tank, toll } from './voyage.ts'
+import { wearOut } from './rust.ts'
 import { barge, join } from './wing.ts'
 import { paid, shipReport, squadReport, validReport, type Report } from './report.ts'
 
@@ -405,14 +406,14 @@ const side: Record<string, Job> = {
     report: 'She came off the dock like a cork. Moth’s old crew shouted some things about his mother. He says they’ve met her, so it’s fair.',
   },
   'tale-toll': {
-    ...base, id: 'tale-toll', title: 'Toll on the Lane', location: 'The Halfway lane', reward: 500, enemies: ['raider', 'raider'], who: Sira, kind: 'Paid work', art: 'scene-seal',
+    ...base, id: 'tale-toll', title: 'Toll on the Lane', location: 'The Halfway lane', reward: 750, enemies: ['raider', 'raider'], who: Sira, kind: 'Paid work', art: 'scene-seal',
     ask: 'Two ships are charging my cousin’s tugs to get into Halfway. My cousin will pay to have it stopped. In credits. I checked.',
     briefing: 'Two raiders, sitting across the lane into Halfway. Break them.',
     minds: [Grist, 'Your cousin’s cake put four people on my list.'], gain: 'Money, and a clear lane into port.',
     report: 'The lane’s open. The tugs went past in a line, blowing their horns. Sira’s cousin sent a cake as well. Nobody has claimed it.',
   },
   'tale-notice': {
-    ...base, id: 'tale-notice', title: 'Final Notice', location: 'Off the Halfway lane', reward: 650, enemies: ['raider', 'raider'], who: Juno, kind: 'Because you opened it', art: 'scene-bounty',
+    ...base, id: 'tale-notice', title: 'Final Notice', location: 'Off the Halfway lane', reward: 900, enemies: ['raider', 'raider'], who: Juno, kind: 'Because you opened it', art: 'scene-bounty',
     ask: 'The broker’s sent two ships for the box. They’ve been ever so polite about it. There’s a bounty on both of them at Halfway, so that’s nice.',
     briefing: 'Two of the broker’s privateers, better armed than the usual sort. Break them before they break you.',
     minds: [Dutch, 'We could’ve just sold it.'], gain: 'The best money on the wall. It’s only here because you opened the box.',
@@ -451,7 +452,7 @@ export const sideJob = (id: string): Job | undefined => side[id]
 export function jobs(g: Campaign): Job[] {
   const t = g.tale!
   if (t.step !== 'home') return []
-  const board = (t.mission > 1 ? boards[t.mission](t.choice) : ['tale-scrap', t.box === 'opened' ? 'tale-notice' : 'tale-toll', 'tale-ward']).filter((id) => !t.done.includes(id))
+  const board = (t.mission > 1 ? boards[t.mission](t.choice) : [t.box === 'opened' ? 'tale-notice' : 'tale-toll']).filter((id) => !t.done.includes(id))
   // There's no salvage to be had inside the Harvester.
   if (g.credits < broke && t.mission < 11) board.push('tale-haul')
   return board.map((id) => side[id]).filter((j) => !j.personal || !absent(t).has(j.who))
@@ -679,6 +680,7 @@ export function fight(g: Campaign, id: string): Battle {
   }
   setAim(b, id)
   installBattery(b)
+  wearOut(g.tale!, b, id)
   if (b.enemies.length > 1 || side?.length) join(b, side ?? [], id === 'tale-ambush')
   if ((id === 'tale-field' && plan === 'greet') || (id === 'tale-convoy' && plan === 'codes') || (id === 'tale-lure' && plan === 'rock') || (id === 'tale-siege' && plan === 'aloud') || (id === 'tale-rear' && plan === 'crumbs') || (id === 'tale-shell' && plan === 'sums')) b.cooldown = b.kit.reload * 1.5
   return b
@@ -916,6 +918,14 @@ function pay(g: Campaign, sum: number) {
   return cut
 }
 // What comes with any job done, besides the money.
+// Tally's discharge slip and the other half of Vohn's seal come up over a cup of tea, and nowhere else.
+const settles: Record<string, number> = { '7.13': 13, '9.14': 14 }
+export function listened(t: Tale, id: string) {
+  read(t, id)
+  const who = settles[id.split('-')[0]]
+  if (who !== undefined) keep(t, who)
+}
+const keep = (t: Tale, who: number) => void (t.keepsakes.includes(who) || t.keepsakes.push(who))
 function thanked(g: Campaign, id: string, news: News) {
   const t = g.tale!
   if (t.tracked === id) delete t.tracked
@@ -923,7 +933,7 @@ function thanked(g: Campaign, id: string, news: News) {
     g.credits += 50
     news.pay += 50
   }
-  if (side[id]?.personal) t.keepsakes.push(side[id].who)
+  if (side[id]?.personal) keep(t, side[id].who)
   if (volunteers.includes(side[id]?.joins ?? -1)) read(t, 'shore.' + id)
   signOn(g)
 }
@@ -942,14 +952,14 @@ export const wayPay = (t: Pick<Tale, 'pact'>, m: Mission, way: Way) => payFor(t,
 export const mostPaid = (t: Pick<Tale, 'pact'>, m: Mission) => Math.max(...(favours[m.id]?.ways.map((w) => wayPay(t, m, w)) ?? [payFor(t, m)]))
 export const canDo = (g: Campaign, id: string, n: number) => !!favours[id]?.ways[n] && canGo(g, id) && g.hull + (favours[id].ways[n].hull ?? 0) > 0
 // Whoever led it learns the most. The other three who went learn what they'd have learnt.
-export const learns = [45, 20]
+export const learns = (id: string) => (id === 'tale-haul' ? [45, 20] : [90, 40])
 export function doFavour(g: Campaign, id: string, n: number) {
   if (!canDo(g, id, n)) return
   const t = g.tale!, m = jobById(id), way = favours[id].ways[n], led = leads(g, id)[n], { members } = g.roster
   moveOn(g)
   delete t.lastChanges
   delete t.report
-  for (const i of new Set([led, ...party(g, id).filter((i) => i !== led).slice(0, 3)])) members[i].xp += learns[Number(i !== led)]
+  for (const i of new Set([led, ...party(g, id).filter((i) => i !== led).slice(0, 3)])) members[i].xp += learns(id)[Number(i !== led)]
   members[led].missions++
   g.day++
   // Everybody else has had a day off.

@@ -6,6 +6,7 @@ import { isRecruit, recruit } from './recruits.ts'
 import { profiles, recovery } from './roster.ts'
 import { due, seating } from './pairs.ts'
 import { figures } from './figures.ts'
+import { rusty } from './rust.ts'
 import { saidFor } from './eulogies.ts'
 
 // Who's round the table in the mess, and what two of them are saying about whatever's just happened.
@@ -126,7 +127,7 @@ function talk(g: Campaign, gone: number[], hurt: number[], fresh: number[], seat
     ])
     return said ?? [[f, 'Which chair’s mine?']]
   }
-  return pick([
+  const chat: Pair[] = [
     [[Dutch, 'AX-4, have you been letting me win?'], [AX4, 'Since Tuesday.']],
     [[Hask, 'Somebody has been at my mug.'], [Moth, 'It was me or the plant.']],
     [[Dutch, 'Pass us that spring. Slowly.'], [Moth, 'Is it live?']],
@@ -147,7 +148,16 @@ function talk(g: Campaign, gone: number[], hurt: number[], fresh: number[], seat
     [[Ossa, 'This knife is for bread?'], [Dutch, 'It is now.']],
     [[Psalm, 'Shall I say grace?'], [Dutch, 'Say it quick. It’s getting away.']],
     [[Mule, 'THIS UNIT HAS WASHED THE TABLE.'], [Grist, 'The plates were on it.']],
-  ]) ?? []
+  ]
+  // Every other night it's the ship they're on about.
+  const state: Pair[] = [
+    [[Teller, 'That knocking kept me up again.'], [Hask, 'I worry when it stops.']],
+    [[Moth, 'Is it meant to drip there?'], [Dutch, 'It’s meant to drip less, love.']],
+    [[Moth, 'I leaned on the wall. It moved.'], [Dutch, 'Don’t lean on that one.']],
+    [[Grist, 'The lights went out nine times today.'], [Teller, 'I’d stopped counting.']],
+    [[Hask, 'There is rust in my soup.'], [Teller, 'Call it iron.']],
+  ]
+  return (rusty(t) && (g.day + t.done.length) % 2 ? pick(state) : undefined) ?? pick(chat) ?? []
 }
 
 // Supper has everybody who's got a line in it, and whoever else is about.
@@ -163,7 +173,7 @@ const edge: Record<string, number[]> = { mess: [588, 578, 566, 556, 552], 'mess-
 export const figure = (id: number) => { const p = portrait(id)!; return { who1: 'hask1', who2: 'teller1', who3: 'grist1', who9: 'juno1', who10: 'moth1' }[p] ?? p }
 type Look = { art: (name: string) => string; picture: string; alt: string; on?: number; quiet?: boolean; guests?: number[]; act: (id: number) => string; wants: (id: number) => boolean }
 export function messRoom(g: Campaign, { art, picture, alt, on, quiet, guests, act, wants }: Look) {
-  const { seats: list, says } = guests ? { seats: supper(g, guests), says: [] } : table(g), floor = edge[picture] ?? edge.mess
+  const worn = rusty(g.tale!), { seats: list, says } = guests ? { seats: supper(g, guests), says: [] } : table(g), floor = edge[picture] ?? edge.mess
   const box = (x: number, y: number, w: number, h: number) => `style="left:${x / 16}%;top:${y / 9}%;width:${w / 16}%;height:${h / 9}%"`
   let chair = 0
   const tops = new Map<number, [number, number]>()
@@ -193,7 +203,7 @@ export function messRoom(g: Campaign, { art, picture, alt, on, quiet, guests, ac
     row[1].left = row[0].left + wide + 14
   }
   const talk = said.map((b, i) => `<p class="r-says${i ? ' then' : ''}" style="left:${b.left / 16}%;bottom:${(900 - roof) / 9}%;width:${wide / 16}%;--at:${Math.max(8, Math.min(92, ((b.x - b.left) / wide) * 100))}%">${b.text}</p>`).join('')
-  return `<div class="r-room ${picture}"><img class="r-back" src="${art(picture)}" alt="${alt}"><i class="r-glow"></i>${photos ? `<section class="r-photos" aria-label="In memory of">${photos}</section>` : ''}${people}<img class="r-front" src="${art('top-' + picture)}" alt="">${cups}${talk}</div>`
+  return `<div class="r-room ${picture}${worn ? ' rusty' : ''}"><img class="r-back" src="${art(picture)}" alt="${alt}"><i class="r-glow"></i>${photos ? `<section class="r-photos" aria-label="In memory of">${photos}</section>` : ''}${people}<img class="r-front" src="${art('top-' + picture)}" alt="">${cups}${worn ? `${picture === 'mess' ? '<i class="r-drip" aria-hidden="true"></i>' : ''}<i class="r-dim" aria-hidden="true"></i>` : ''}${talk}</div>`
 }
 // Every picture the room needs, so nobody pops in late.
 export const cast = (g: Campaign) => [...table(g).seats.filter((s) => !s.empty).map((s) => 'sat-' + figure(s.id)), ...remembered(g).map((id) => portrait(id)!), 'mess-blanket', 'mess-chair', 'mess-cup']

@@ -222,8 +222,9 @@ import { timingOf } from './cinematics.ts'
 import { nextFoundingScene, foundingScenes, yardIntro, yardLaunch, launchSeconds, emberley, carried, quietNight, gristReturns, firstSignal, origins } from './yardIntro.ts'
 import { destination, flyLocal, itinerary } from './firstRoutes.ts'
 import { favours, firstFavours } from './favours.ts'
+import { jammed, mendShip, rusty } from './rust.ts'
 import { newFounding, foundingPage, settleFavour, launch as launchFounding, settleFounding, dockOrder, partWay, welcome } from './founding.ts'
-import { berthOffer, resolveBerth, doFavour, casualties, company, expiring, jobs, ambush, assign, canGo, comeHome, decide as settleBox, decks, fight, jobById, land, mood, newTale, party, pickTeam, plans as councilPlans, read as readComic, sail, sideJob, signOn, swap, taleKey, unread, boarders, onTheTable } from './tale.ts'
+import { berthOffer, resolveBerth, doFavour, listened, casualties, company, expiring, jobs, ambush, assign, canGo, comeHome, decide as settleBox, decks, fight, jobById, land, mood, newTale, party, pickTeam, plans as councilPlans, read as readComic, sail, sideJob, signOn, swap, taleKey, unread, boarders, onTheTable } from './tale.ts'
 import { talkers } from './mess.ts'
 import { adrift, glide, sway } from './tactics.ts'
 import * as view from './view.ts'
@@ -246,12 +247,12 @@ const prefs = preferences()
 const keyName = (k: Action) => keyLabel(prefs.keys[k])
 let binding: Action | undefined
 const early: Record<string, number> = { yard: 0, dock: 8 }
-const trial = [...Object.keys(early), ...Object.keys(wingmates), ...Object.keys(decks)].find((id) => id === new URLSearchParams(location.search).get('fight')) ?? ''
+const trial = ['tale-ambush', 'tale-field', ...Object.keys(early), ...Object.keys(wingmates), ...Object.keys(decks)].find((id) => id === new URLSearchParams(location.search).get('fight')) ?? ''
 const wanted = new URLSearchParams(location.search)
 // ?after=2 to ?after=12 go to the mess after that mission.
 const gap = Number(wanted.get('after')), after = gap >= 2 && gap <= newest ? gap : 0
 // ?jobs=1 to ?jobs=7 go to the days before Mission 1, with that many of the seven done.
-// ?job=tale-forty opens one of the small jobs.
+// ?job=tale-ring opens one of the small jobs.
 const small = Object.keys(favours).find((id) => id === wanted.get('job')) ?? ''
 const jobsDone = Math.min(7, Math.floor(Number(wanted.get('jobs')) || 0))
 const issue = Number(wanted.get('act')), skip = (issue >= 2 && issue <= 4) || !!after
@@ -518,7 +519,7 @@ function orderAboard(id: string) {
   if (cmd === 't-talk' && (arg === 'supper' || talkers.includes(i))) place = { ...ashore(), talk: arg, room: place.room }
   if (cmd === 't-say') place.said = i
   if (cmd === 't-heard') {
-    if (!t.heard.includes(arg)) t.heard.push(arg)
+    listened(t, arg)
     if (arg.includes('supper')) screen = reunion(g) ? 'reunion' : offWatch(g) ? 'bond' : screen
     place = back()
   }
@@ -1223,7 +1224,7 @@ function redraw() {
     ui.innerHTML = aboard(g, place, { btn, art: (name) => name.startsWith('/') ? name : art(name) }) +
       (panel ? `<div class="scrim over"><section class="panel">${modal()}</section></div>` : '')
     ui.querySelector('.o-panel, .aboard:not(.one)')?.scrollTo(0, top)
-    if (g.tale.report?.kind === 'ship') fillShips(ui, prefs.light)
+    if (g.tale.report?.kind === 'ship') fillShips(ui, prefs.light, rusty(g.tale))
     if (turned) ui.querySelector('.aboard')?.classList.add('turned')
     helm(ui, prefs.light)
     if (place.focusTrack && place.tab === 'map') {
@@ -1502,7 +1503,7 @@ function renderBattle(b: Battle) {
   if (sizing === b) {
     view.bridge()
     ui.innerHTML = foesPage(b, mission.title, mission.location, art, { picked: ordering, open: scouting?.b === b ? scouting.i : undefined }) + withdrawBox()
-    fillShips(ui, prefs.light)
+    fillShips(ui, prefs.light, !!b.rust)
     return
   }
   if (fighting !== b || !consoleView) {
@@ -1645,7 +1646,7 @@ function onAir() {
   // The crew only mention something if nobody else is talking.
   // A heavy salvo is the exception. It won't wait for anybody to finish.
   const incoming = battle && !tactical && g.tale ? shipNotice(battle, mission.id, airwaves.said, here) : undefined
-  if (incoming?.[0] === 'heavy') {
+  if (incoming && ['heavy', 'jam'].includes(incoming[0])) {
     interrupt(airwaves, incoming)
     airwaves.until = 0
   } else if (g.tale && !airwaves.line && !airwaves.urgent.length) {
@@ -2904,6 +2905,7 @@ function command(id: string) {
     }
     if (cmd === 'damage' && !musterCrews(battle.deck)) feedback('Nothing’s broken yet.')
     if(cmd==='room') priority(battle,i)
+    if (cmd === 'fireGun' && !i && jammed(battle)) audio.play('boot', { gain: 0.8 })
     if(cmd==='fireGun'||cmd==='lockGun') gunOrder(battle,i,cmd==='lockGun')
     if (cmd === 'hitRoom') aim(battle, i)
     if (cmd === 'boarding' && ready(g) && !battle.deployed) {
@@ -3334,6 +3336,11 @@ function command(id: string) {
         feedback(cmd==='lift'?'Promise made · Go back':'Promise made · Two taps')
       }
       if (cmd === 'tell' && screen === 'pair-' + arg.split('-')[0] && tell(g, arg.split('-')[0], arg.split('-')[1])) screen = ''
+      if (cmd === 'mend' && screen === 'mend' && mendShip(g)) {
+        screen = ''
+        place = { ...ashore(), tab: 'ship', part: 'hull', mended: true }
+        audio.play('hull-ignition', { gain: 0.5, rate: 0.7 })
+      }
       if (cmd === 'word' && screen === 'quarrel' && giveWord(g, arg)) screen = arg === 'go' ? 'captive' : ''
       if (cmd === 'heard' && screen === 'reunion' && heardOut(g)) screen = ''
       if (cmd === 'terms' && (answerCrane(g, arg) || (arg === 'chase' && pursuing(g)))) {
@@ -3729,6 +3736,9 @@ function surroundings(): BedName | '' {
   if (stage) return ''
   if (tactical) return deckBed(tactical)
   if (battle) return sizing === battle ? 'cabin' : 'helm'
+  // Munoz has asked you to listen.
+  if (screen === 'mend') return ''
+  if (g.tale && rusty(g.tale)) return 'rattle'
   return place.tab === 'ship' ? 'workshop' : 'cabin'
 }
 function hearAll() {
@@ -3884,11 +3894,12 @@ function frame(now: number) {
     const b = battle
     const wasPaused = b.paused
     if (tutor) keepAlive(b)
-    const shields = b.shield, lock = locking(b),
+    const stuck = jammed(b), shields = b.shield, lock = locking(b),
       broken = b.deck.damage.filter((d) => d.kind).length
     if (!consoleView.busy && !squadron && !withdrawing && !outcome(b))
       step(b, consoleView.combatDelta(Math.min(0.35, (now - last) / 1000)) * pace, tutor ? evenOdds : Math.random)
     projectBattery(b)
+    if (jammed(b) !== stuck) audio.play(stuck ? 'reload' : 'jam', { gain: 0.7 })
     if (!shields && b.shield) audio.play('shield', { gain: 0.42 })
     if (locking(b) >= 0 && locking(b) !== lock && b.enemies[locking(b)].to === 'p') audio.play('alert', { gain: 0.55 })
     if (b.deck.damage.filter((d) => d.kind).length < broken) audio.play('repair', { gain: 0.35 })

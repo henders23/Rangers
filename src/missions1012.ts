@@ -120,7 +120,7 @@ export const moreJobs: Record<string, Job> = {
     thanks: 'It fits lovely. Munoz had a little cry. Don’t say that I said.',
   },
   'tale-cattle': {
-    ...base, id: 'tale-cattle', title: 'Cattle Class', location: 'Off Anchor-Point', reward: 1250, enemies: ['alien', 'alien', 'alien'], looks: ['architect-reaper', 'architect-reaper', 'architect-scout'],
+    ...base, id: 'tale-cattle', title: 'Cattle Class', location: 'Off Anchor-Point', reward: 2100, enemies: ['alien', 'alien', 'alien'], looks: ['architect-reaper', 'architect-reaper', 'architect-scout'],
     who: Sira, kind: 'Paid work', art: 'arrival',
     gist: 'Kill the black ship that’s hunting the slow boats.',
     ask: 'Some of the boats couldn’t keep up. Skarn’s is one. He’s sharing it with cows.',
@@ -136,7 +136,7 @@ export const moreJobs: Record<string, Job> = {
   },
 }
 export const boards: Record<number, () => string[]> = {
-  10: () => ['tale-nose', 'tale-cattle', 'tale-beer'],
+  10: () => ['tale-cattle'],
   11: () => [],
   12: () => [],
 }

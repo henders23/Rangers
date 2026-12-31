@@ -124,7 +124,7 @@ export const moreJobs: Record<string, Job> = {
     thanks: 'I told them that they could stop. One of them asked what stopping was.',
   },
   'tale-pilgrims': {
-    ...base, id: 'tale-pilgrims', title: 'Clean Hands', location: 'Off the Star-Forge', reward: 1000, enemies: ['raider', 'raider', 'raider'], looks: ['directorate-cruiser', 'directorate-picket', 'directorate-picket'],
+    ...base, id: 'tale-pilgrims', title: 'Clean Hands', location: 'Off the Star-Forge', reward: 1600, enemies: ['raider', 'raider', 'raider'], looks: ['directorate-cruiser', 'directorate-picket', 'directorate-picket'],
     who: Sira, kind: 'Paid work', art: 'clement',
     gist: 'Brother Clement’s zealots are back with burn-rails.',
     ask: 'Clean Hands just jumped back in—three ships, broadcast hymns, incendiary rails hot.',
@@ -141,14 +141,14 @@ export const moreJobs: Record<string, Job> = {
   },
   // After Mission 8.
   'tale-lift': {
-    ...base, id: 'tale-lift', title: 'Going Down', location: 'Castigon Ring', reward: 850, who: Teller, kind: 'Paid work', art: 'scene-rescue',
+    ...base, id: 'tale-lift', title: 'Going Down', location: 'Castigon Ring', reward: 1000, who: Teller, kind: 'Paid work', art: 'scene-rescue',
     gist: 'Nineteen dockers are trapped in a dead lift shaft.',
     ask: 'Nineteen civilians stuck in shaft four since the guns went off. Security bots are shooting anyone near.',
     minds: [Dutch, 'Wasn’t my charges jammed that one—I checked.'], gain: '',
     thanks: 'Nineteen trapped, twenty carried out. One of them had her baby between floors.',
   },
   'tale-lamps': {
-    ...base, id: 'tale-lamps', title: 'Lights Out', location: 'Off Castigon Ring', reward: 1050, enemies: ['machine', 'machine', 'raider'], looks: ['defence-satellite', 'defence-satellite', 'directorate-picket'],
+    ...base, id: 'tale-lamps', title: 'Lights Out', location: 'Off Castigon Ring', reward: 1200, enemies: ['machine', 'machine', 'raider'], looks: ['defence-satellite', 'defence-satellite', 'directorate-picket'],
     who: Dutch, kind: 'Paid work', art: 'scene-seal',
     gist: 'Keep two rogue defence guns off the mail shuttles.',
     ask: 'Two outer turrets ignored the stand-down and just blew a mail cutter to scrap.',
@@ -172,7 +172,7 @@ export const moreJobs: Record<string, Job> = {
     thanks: 'Left his tanks venting into vacuum. Doubt he’ll be sending another invoice.',
   },
   'tale-strays': {
-    ...base, id: 'tale-strays', title: 'Strays', location: 'The Citadel-Drift', reward: 1150, enemies: ['alien', 'alien', 'alien'], looks: ['krell-blood-fang', 'krell-ironclad', 'krell-blood-fang'],
+    ...base, id: 'tale-strays', title: 'Strays', location: 'The Citadel-Drift', reward: 1900, enemies: ['alien', 'alien', 'alien'], looks: ['krell-blood-fang', 'krell-ironclad', 'krell-blood-fang'],
     who: Hask, kind: 'Paid work', art: 'world-drift',
     gist: 'Stop a Krell ship that’s still lost in the drum. Don’t sink her.',
     ask: 'The drum stopped, but three crews haven’t snapped out of it. Bring them down clean if we can.',
@@ -189,9 +189,9 @@ export const moreJobs: Record<string, Job> = {
   },
 }
 export const boards: Record<number, () => string[]> = {
-  7: () => ['tale-shift', 'tale-pilgrims', 'tale-form'],
-  8: () => ['tale-lift', 'tale-lamps', 'tale-mum'],
-  9: () => ['tale-fuel', 'tale-strays', 'tale-seal'],
+  7: () => ['tale-pilgrims'],
+  8: () => ['tale-lift', 'tale-lamps'],
+  9: () => ['tale-strays'],
 }
 export const tricks: Record<string, string> = {
   'tale-shift': 'Stop all of them. More come on shift as you go.',
@@ -252,7 +252,7 @@ export const setbacks: Record<string, Told> = {
 
 export const talks: Record<number, Gap> = {
   7: {
-    order: ['supper', Sira, Tally, Teller, Vohn, Yale], done: { [Tally]: 'tale-form' },
+    order: ['supper', Sira, Tally, Teller, Vohn, Yale], done: {},
     scenes: {
       supper: ({ pact }) => pact === 'lent' ? {
         lines: [[Moth, 'Move the soup pot off Grist’s bench.'], [Dutch, 'Nobody’s sitting there, kid.'], [Moth, 'Not the point. Keep it clear till it gets back.']],
@@ -277,8 +277,8 @@ export const talks: Record<number, Gap> = {
       [Tally]: () => ({
         lines: [[Tally, 'The Assessor flagged my serial as unreturned depot hardware.'], [AX4, 'Standard Collective recovery protocol. Hunter-drones follow.'], [Tally, 'I never filed my discharge slip. It’s sitting in their records block.']],
         replies: [
-          { say: 'We’ll hit the office and clear your tag.', back: [[Tally, 'Pinned the coordinates on the job board. Much obliged.']] },
-          { say: 'Let them send drones—we’ve scrapped worse.', back: [[Tally, 'True, though paperwork is cheaper than railgun slugs.']] },
+          { say: 'Fill one in. I’ll sign it.', back: [[Tally, 'Reason for leaving: Friday. I have kept the carbon copy.']] },
+          { say: 'Let them send drones—we’ve scrapped worse.', back: [[Tally, 'Paperwork is cheaper. I have posted one. Reason for leaving: Friday.']] },
         ],
       }),
       [Teller]: ({ pact }) => pact === 'lent' ? {
@@ -311,7 +311,7 @@ export const talks: Record<number, Gap> = {
     },
   },
   8: {
-    order: ['supper', Yale, Hask, Moth, Vohn], done: { [Yale]: 'tale-mum' },
+    order: ['supper', Yale, Hask, Moth, Vohn], done: {},
     scenes: {
       supper: ({ pact, ledger }) => ({
         lines: [
@@ -330,7 +330,7 @@ export const talks: Record<number, Gap> = {
         lines: [[Yale, 'Major Pell ran my basic training. Never raised his voice once.'], [Juno, 'That’s how the caretaker hooks officers—one neat little favour at a time.'], [Yale, 'How do you spot it before you’re turning keys on your own people?']],
         replies: [
           { say: 'You already did, Yale. You walked off your post at Halfway.', back: [[Yale, 'Guess so. Pell would’ve waited for a signed memo.']] },
-          { say: 'You’ve got a crew who’ll call you out. Now go get your mum.', back: [[Yale, 'Pinned Level Nine to the board. Ready when you are.']] },
+          { say: 'You’ve got a crew who’ll call you out. Now ring your mum.', back: [[Yale, 'Juno’s got her on the line. She wants my badges back, to sew them on properly.']] },
         ],
       }),
       // Two names to tell, or not: Vance’s to the crew, and Wray’s to everybody.
@@ -372,7 +372,7 @@ export const talks: Record<number, Gap> = {
     },
   },
   9: {
-    order: ['supper', Vohn, Hask, Juno, Grist], done: { [Vohn]: 'tale-seal' },
+    order: ['supper', Vohn, Hask, Juno, Grist], done: {},
     scenes: {
       supper: ({ late }) => ({
         lines: [[Dutch, 'Synth cruiser off port, Directorate off starboard, Krell clans dead astern.'], [Moth, 'Six months ago all three of ’em would’ve shelled us on sight.'], [Dutch, 'Don’t get misty yet—we haven’t killed the bastard in front of us.']],
@@ -384,8 +384,8 @@ export const talks: Record<number, Gap> = {
       [Vohn]: () => ({
         lines: [[Vohn, 'Clan elders offered me command of the dread-fortress back.'], [Moth, 'You taking it, War-Chief?'], [Vohn, 'No. My seal’s broken. Younger captain’s holding the flagship—let her earn it.']],
         replies: [
-          { say: 'Glad you’re staying on Kestrel 9.', back: [[Vohn, 'This rust-bucket broke a twenty-year trap. I’m seeing the kill through here.']] },
-          { say: 'Could use you on a bigger bridge when that thing arrives.', back: [[Vohn, 'Big bridges blind you. Better to see the whites of their eyes.']] },
+          { say: 'Glad you’re staying on Kestrel 9.', back: [[Vohn, 'So am I. They sent me the other half of the seal. It does not even fit.']] },
+          { say: 'Could use you on a bigger bridge when that thing arrives.', back: [[Vohn, 'They sent the other half of the seal, to tempt me. It does not even fit.']] },
         ],
       }),
       [Hask]: () => ({

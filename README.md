@@ -31,14 +31,15 @@ These open the local or live game partway through. They play as a trial and leav
 | --- | --- |
 | `/?act=2`, `3` or `4` | The start of that act |
 | `/?jobs=1` to `/?jobs=7` | The days before Mission 1, with that many of the seven jobs done |
-| `/?job=tale-forty` | One small side job. The ids are in `src/favours.ts` |
+| `/?job=tale-ring` | One small side job. The ids are in `src/favours.ts` |
 | `/?after=2` to `/?after=12` | The mess after that mission |
+| `/?after=2`, then `/?after=3` | Kestrel 9 as a rust bucket, then the night Munoz mends her: open Ship and press Munoz |
 | `/?after=5&crew=rough` | The same, after a bad week: two dead, somebody hurt and somebody new. `crew=new` has only the new ones |
 | `/?after=3&hull=40` | The mess with the ship badly hit |
 | `/?after=2&hollis=new` | Before you know Hollis. She’s on when you open the map, and again when you land |
 | `/?after=5` | Already at Anchor-Point. Press Get ready and Hollis calls |
 | `/?after=6&hollis=off` | After Mission 6, without her. `late` is having got there too late, and `saved` is the usual |
-| `/?fight=tale-water` | One fight. The ids are in `src/tale.ts` and the missions files |
+| `/?fight=tale-water` | One fight, and one where the railgun jams. The ids are in `src/tale.ts` and the missions files |
 | `/dead-zone.html` | The practice duel. Add `?ship=krell-ironclad` to choose the enemy |
 
 ## How it plays

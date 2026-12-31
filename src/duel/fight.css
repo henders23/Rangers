@@ -102,6 +102,10 @@ footer .fire:disabled{background:#26242a;color:#a39c8b}
 .loaded .fire:not(:disabled){background:var(--hot);color:var(--ink)}
 .loaded .auto{background:var(--card);color:var(--ink)}
 .weapon.locked .auto{background:var(--yellow);color:var(--ink)}
+.weapon.jammed{border-color:var(--hot)}
+.jammed small{color:var(--hot)}
+.jammed .charge i{background:var(--hot)}
+.jammed .fire:not(:disabled){background:var(--hot);color:var(--ink)}
 .watching .weapon footer{visibility:hidden}
 .watching #guns{opacity:.55}
 

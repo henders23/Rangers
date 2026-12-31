@@ -1061,6 +1061,22 @@ button.o-card > i {
 .o-ship.opening > .cover {
   opacity: 0;
 }
+/* The day she's mended, the rust comes off her while you watch. */
+.o-ship > .cover.before {
+  opacity: 0;
+}
+.o-ship > .engines {
+  mix-blend-mode: screen;
+}
+.o-ship.rusty.open > img {
+  filter: brightness(0.78) saturate(0.8);
+}
+.o-ship.rusty > .engines {
+  opacity: 0.35;
+}
+.o-ship.open > .engines {
+  opacity: 0.45;
+}
 @media (prefers-reduced-motion: no-preference) {
   .turned .o-ship.opening > .cover {
     animation: side-off 0.55s ease-in;
@@ -1286,6 +1302,26 @@ button.o-card > i {
   inset: 0;
   background: radial-gradient(circle at 55% 21%, #ffb75244, transparent 34%);
 }
+/* Before Munoz has been round. The lamp's half dead, and there's a drip. */
+.r-dim {
+  position: absolute;
+  inset: 0;
+  background: #05060b;
+  opacity: 0.2;
+  pointer-events: none;
+}
+.r-drip {
+  position: absolute;
+  left: 35.3%;
+  top: 14%;
+  width: 0.55%;
+  aspect-ratio: 0.7;
+  border-radius: 50% 50% 50% 50% / 70% 70% 35% 35%;
+  background: #b9d3da;
+  box-shadow: 0 0 0 calc(var(--p) * 1.5) #0c0e13;
+  opacity: 0;
+  pointer-events: none;
+}
 .r-room.mess-hit .r-glow {
   background: radial-gradient(circle at 55% 16%, #ff2a1a66, transparent 46%);
 }
@@ -1474,6 +1510,21 @@ button.o-card > i {
   body:not(.still) .r-glow {
     animation: lamplight 7s steps(1) infinite;
   }
+  body:not(.still) .r-dim {
+    animation: brownout 11s steps(1) infinite;
+  }
+  body:not(.still) .r-drip {
+    animation: drip 3.4s ease-in infinite;
+  }
+  body:not(.still) .rusty > .engines {
+    animation: cough 5s steps(1) infinite;
+  }
+  body:not(.still) .turned .cover.before {
+    animation: side-off 2.6s 0.5s ease-in-out both;
+  }
+  body:not(.still) .turned .before ~ .engines {
+    animation: light-up 4.4s both;
+  }
   body:not(.still) .r-says {
     animation: speakUp 0.18s 0.25s ease-out backwards;
   }
@@ -1483,6 +1534,29 @@ button.o-card > i {
 }
 @keyframes breathe {
   to { transform: translateY(1.1%); }
+}
+@keyframes brownout {
+  0%, 41%, 43.5%, 46%, 100% { opacity: 0.2; }
+  42%, 44.5% { opacity: 0.72; }
+  45% { opacity: 0.35; }
+}
+@keyframes drip {
+  0% { top: 14%; opacity: 0; transform: scale(0.3); }
+  46% { top: 14%; opacity: 0.9; transform: scale(1); }
+  58% { top: 57.5%; opacity: 0.9; transform: scale(0.8, 1.5); }
+  58.1%, 100% { top: 57.5%; opacity: 0; }
+}
+@keyframes cough {
+  0%, 38%, 47%, 71%, 100% { opacity: 0.12; }
+  40%, 44% { opacity: 0.75; }
+  42% { opacity: 0.3; }
+  73%, 78% { opacity: 0.5; }
+}
+@keyframes light-up {
+  0%, 45% { opacity: 0; }
+  52% { opacity: 0.8; }
+  57% { opacity: 0.15; }
+  100% { opacity: 1; }
 }
 @keyframes lamplight {
   0%, 88%, 92%, 100% { opacity: 1; }

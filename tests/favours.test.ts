@@ -35,8 +35,10 @@ const tools = { btn: (a: string, l: string) => `<button data-act="${a}">${l}</bu
 const each = Object.keys(favours).flatMap((id) => [0, 1].map((n) => [id, n] as const))
 
 test('every side job is a ship fight, a big squad fight or a small job', () => {
-  const left = Object.keys(decks).filter((id) => sideJob(id) && !favours[id])
+  const on = [...Object.keys(boards).flatMap((n) => ['stayed', 'left'].flatMap((c) => boards[Number(n)](c))), 'tale-toll', 'tale-notice']
+  const left = [...new Set(on)].filter((id) => !sideJob(id)!.enemies.length && !favours[id])
   assert.deepEqual(left.sort(), ['tale-ash', 'tale-brig', 'tale-vow'])
+  assert.deepEqual(Object.keys(favours).filter((id) => !on.includes(id)).sort(), ['tale-courier', 'tale-haul'])
   for (const id of left) assert.equal(deckPlan({ plan: decks[id] })!.squad, 6, id)
   for (const id of Object.keys(favours)) assert.ok(sideJob(id) && !sideJob(id)!.enemies.length, id)
 })
@@ -64,7 +66,7 @@ for (const [id, n] of each) test(`${id}, ${favours[id].ways[n].how}: what the pa
   assert.equal(g.hull, 60 + (way.hull ?? 0))
   assert.equal(g.tale!.fuel, 3 + (way.fuel ?? 0))
   assert.equal(g.day, day + 1)
-  assert.equal(g.roster.members[who[n]].xp, xp + 45)
+  assert.equal(g.roster.members[who[n]].xp, xp + (id === 'tale-haul' ? 45 : 90))
   assert.equal(recovery(g, who[n]), Number(!!way.hurt))
   assert.equal(g.tale!.done.includes(id), id !== 'tale-haul')
   if (j.personal && id !== courier) assert.ok(g.tale!.keepsakes.includes(j.who))
@@ -106,11 +108,11 @@ test('all four recruits can still be had, whichever way you go about it', () => 
 })
 
 test('a job that would sink you isn’t on offer', () => {
-  const g = before('tale-stock')
+  const g = before('tale-lift')
   g.hull = 20
-  assert.equal(canDo(g, 'tale-stock', 0), false)
-  assert.equal(doFavour(g, 'tale-stock', 0), undefined)
-  assert.ok(canDo(g, 'tale-stock', 1))
+  assert.equal(canDo(g, 'tale-lift', 1), false)
+  assert.equal(doFavour(g, 'tale-lift', 1), undefined)
+  assert.ok(canDo(g, 'tale-lift', 0))
 })
 
 test('Crane’s either in a cell, or gone without her notes', () => {

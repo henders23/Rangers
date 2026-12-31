@@ -1,3 +1,4 @@
+import { rusty } from './rust.ts'
 import type { Campaign } from './campaign.ts'
 import { maxHull } from './campaign.ts'
 import { recovery, profiles } from './roster.ts'
@@ -127,7 +128,7 @@ export function onDuty(g: Campaign, room: number) {
     case 0: if (available(4)) return voice(4, g.hull < maxHull(g) / 2 ? 'If you lean on that wall, lean inwards.' :
       t.fuel <= 3 ? 'We’re down to fumes. Pick a port before you pick a fight.' : 'The green line is our course. The other one’s where the chart thinks we ought to be.')
       break
-    case 1: if (hasEngineer(t)) return { id: 'Munoz', name: 'Munoz', line: m.patches?.length ? 'If the new plate starts singing, give it a thump in the middle.' : 'You can have more power. Pick something to switch off.' }
+    case 1: if (hasEngineer(t)) return { id: 'Munoz', name: 'Munoz', line: rusty(t) ? 'Hear that knocking? I’ve had her in bits. Can’t find it.' : m.patches?.length ? 'If the new plate starts singing, give it a thump in the middle.' : 'You can have more power. Pick something to switch off.' }
       break
     case 2: {
       const patient = patients(g)[0]
@@ -167,7 +168,7 @@ export function conversationAt(g: Campaign, room: number, id: number | string) {
         quick.risk ? 'Via ' + worlds[quick.way[1]].name + '. ' + cost(quick) + ' fuel. Have the guns ready.' :
         'Head for ' + worlds[quick.way[1]].name + '. Clear all the way to ' + worlds[destination].name + '. ' + cost(quick) + ' fuel.']
     }
-    case 1: return ['How long will she hold?', g.hull < maxHull(g) * .6 ? 'How long did it take you to walk down here?' : 'Longer than you or me, if you let me finish.']
+    case 1: return ['How long will she hold?', rusty(t) ? 'She’s mostly rust and my good shirt. Ask me tomorrow.' : g.hull < maxHull(g) * .6 ? 'How long did it take you to walk down here?' : 'Longer than you or me, if you let me finish.']
     case 2: return id === 2 && !recovery(g, 2) ? ['How are you, Teller?', 'I thought you were going to ask about the patients. Give me a minute.'] : undefined
     case 3: return id === 5 ? ['Do you want a chair?', 'Chairs have poor cover.'] : ['Still keeping that book?', m.rescued ? 'Yes. I leave a space beside each name for where they want to go.' : 'Yes. I have started putting birthdays in it.']
     case 5: return ['Anything else out there?', t.heard.includes('dock.reply') ? 'One of the families rings on Sundays. They only want to know how we are.' : 'Somebody’s teaching a little boy the shipping forecast. He’s very good at fog.']

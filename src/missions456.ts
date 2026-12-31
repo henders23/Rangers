@@ -114,14 +114,14 @@ export const storyDecks: Record<string, StoryPlan> = {
 export const moreJobs: Record<string, Job> = {
   // After Mission 4.
   'tale-brig': {
-    ...base, id: 'tale-brig', title: 'Lost Property', location: 'Directorate brig tender', reward: 600, who: Yale, kind: 'Paid work', art: 'scene-prisoners',
+    ...base, id: 'tale-brig', title: 'Lost Property', location: 'Directorate brig tender', reward: 750, who: Yale, kind: 'Paid work', art: 'scene-prisoners',
     gist: 'Walk Yale’s old sergeant out of a floating prison.',
     ask: 'Sergeant Cobb let us past as well. They’ve got him for it. I’d like him back.',
     minds: [AX4, 'We are stealing a sergeant.'], gain: '',
     thanks: 'He says you’re all under arrest. Then he asked what was for tea.',
   },
   'tale-fine': {
-    ...base, id: 'tale-fine', title: 'Parking Fine', location: 'The Halfway lane', reward: 800, enemies: ['raider', 'raider', 'raider'], looks: ['directorate-cruiser', 'directorate-picket', 'defence-satellite'],
+    ...base, id: 'tale-fine', title: 'Parking Fine', location: 'The Halfway lane', reward: 950, enemies: ['raider', 'raider', 'raider'], looks: ['directorate-cruiser', 'directorate-picket', 'defence-satellite'],
     who: Sira, kind: 'Paid work', art: 'scene-toll',
     gist: 'Two pickets are fining everybody who leaves Halfway.',
     ask: 'They’re charging my cousin to park at his own port. He’d like a word. So would I.',
@@ -137,7 +137,7 @@ export const moreJobs: Record<string, Job> = {
     thanks: 'I’ve never had a receipt before. I’m going to keep it in my hat.',
   },
   'tale-chapel': {
-    ...base, id: 'tale-chapel', title: 'Last Service', location: 'A chapel ship, adrift', reward: 350, who: Psalm, joins: Psalm, kind: 'Psalm asks', art: 'scene-sanctuary',
+    ...base, id: 'tale-chapel', title: 'Last Service', location: 'A chapel ship, adrift', reward: 400, who: Psalm, joins: Psalm, kind: 'Psalm asks', art: 'scene-sanctuary',
     gist: 'Psalm’s old church is still telling people to give up.',
     ask: 'My church was discontinued. Nobody has told the church. I would like it to be quiet.',
     minds: [Moth, 'Are we allowed to shoot in there?'], gain: '',
@@ -145,7 +145,7 @@ export const moreJobs: Record<string, Job> = {
   },
   // After Mission 5.
   'tale-loader': {
-    ...base, id: 'tale-loader', title: 'Serial 87', location: 'A freighter, adrift', reward: 350, who: Tally, joins: Mule, kind: 'Paid work', art: 'scene-prize',
+    ...base, id: 'tale-loader', title: 'Serial 87', location: 'A freighter, adrift', reward: 550, who: Tally, joins: Mule, kind: 'Paid work', art: 'scene-prize',
     gist: 'There’s one loader left on Tally’s books.',
     ask: 'I have eighty-seven loaders on my books. Eighty-six are crossed out. I would like to meet the other one.',
     minds: [Moth, 'Is it friendly?'], gain: '',
@@ -159,7 +159,7 @@ export const moreJobs: Record<string, Job> = {
     thanks: 'Two hundred, less two hundred. I have checked it three times. For pleasure.',
   },
   'tale-repo': {
-    ...base, id: 'tale-repo', title: 'Not For Resale', location: 'Off the courier lane', reward: 850, enemies: ['machine', 'raider', 'raider'], looks: ['synth-harrower', 'synth-hauler', 'synth-salvager'],
+    ...base, id: 'tale-repo', title: 'Not For Resale', location: 'Off the courier lane', reward: 1300, enemies: ['machine', 'raider', 'raider'], looks: ['synth-harrower', 'synth-hauler', 'synth-salvager'],
     who: Grist, kind: 'Paid work', art: 'scene-voices',
     gist: 'Three Synth ships want their clerk back.',
     ask: 'They have asked us to return Tally. They used the word “stock”. I did not like that.',
@@ -176,14 +176,14 @@ export const moreJobs: Record<string, Job> = {
   },
   // After Mission 6. There's no port to come home to any more.
   'tale-ash': {
-    ...base, id: 'tale-ash', title: 'Level Four', location: 'What’s left of Halfway', reward: 450, who: Teller, kind: 'Paid work', art: 'halfway-gone',
+    ...base, id: 'tale-ash', title: 'Level Four', location: 'What’s left of Halfway', reward: 700, who: Teller, kind: 'Paid work', art: 'halfway-gone',
     gist: 'Somebody’s knocking inside the wreck of Halfway.',
     ask: 'There’s knocking on level four. I don’t care who’s paying. We’re going.',
     minds: [Grist, 'I have counted the knocks. There is more than one of them.'], gain: '',
     thanks: 'Six alive. Kit broke two fingers. He’s used my splint to fix the tug.',
   },
   'tale-bread': {
-    ...base, id: 'tale-bread', title: 'The Bread Run', location: 'The refugee boats', reward: 850, enemies: ['raider', 'raider', 'raider'], looks: [undefined, undefined, undefined],
+    ...base, id: 'tale-bread', title: 'The Bread Run', location: 'The refugee boats', reward: 1000, enemies: ['raider', 'raider', 'raider'], looks: [undefined, undefined, undefined],
     who: Sira, kind: 'Paid work', art: 'scene-errand',
     gist: 'Keep three raiders off the boats from Halfway.',
     ask: 'Free Delivery’s got flour for nine boats. Raiders have noticed. They’re not having it.',
@@ -191,7 +191,7 @@ export const moreJobs: Record<string, Job> = {
     thanks: 'I made his cake. For the boats. It’s awful. They had seconds.',
   },
   'tale-call': {
-    ...base, id: 'tale-call', title: 'Say Again', location: 'A post past the ridge', reward: 300, who: Brack, kind: 'Brack asks', art: 'scene-signal', personal: true,
+    ...base, id: 'tale-call', title: 'Say Again', location: 'A post past the ridge', reward: 350, who: Brack, kind: 'Brack asks', art: 'scene-signal', personal: true,
     gist: 'A post is calling for help on Post Forty’s code.',
     ask: 'Same code as Post Forty. Same words, near enough. I’m not reading this one twice.',
     minds: [Hask, 'Then we are going. Good.'], gain: '',
@@ -211,8 +211,8 @@ Object.assign(moreJobs, {
   },
 } satisfies Record<string, Job>)
 export const boards: Record<number, () => string[]> = {
-  4: () => ['tale-brig', 'tale-fine', 'tale-forty', 'tale-chapel'],
-  5: () => ['tale-stock', 'tale-repo', 'tale-first', 'tale-loader'],
+  4: () => ['tale-brig', 'tale-fine', 'tale-chapel'],
+  5: () => ['tale-repo', 'tale-loader'],
   6: () => ['tale-ash', 'tale-bread', 'tale-call'],
 }
 export const tricks: Record<string, string> = {
@@ -265,7 +265,7 @@ export const setbacks: Record<string, Told> = {
 
 export const talks: Record<number, Gap> = {
   4: {
-    order: ['supper', Yale, Hask, Psalm, Moth], done: { [Psalm]: 'tale-chapel', [Yale]: 'tale-brig', [Moth]: 'tale-forty' },
+    order: ['supper', Yale, Hask, Psalm, Moth], done: { [Psalm]: 'tale-chapel', [Yale]: 'tale-brig' },
     scenes: {
       supper: ({ truth }) => truth === 'truth' ? {
         lines: [[Moth, 'Who threw the table?'], [Dutch, 'Me, love. I’ve fixed it. Mostly.'], [Grist, 'Every chair is full. I counted. Everybody came.']],
@@ -316,7 +316,7 @@ export const talks: Record<number, Gap> = {
     },
   },
   5: {
-    order: ['supper', Tally, Moth, Grist, Dutch], done: { [Tally]: 'tale-stock', [Grist]: 'tale-repo', [Dutch]: 'tale-first' },
+    order: ['supper', Tally, Moth, Grist, Dutch], done: { [Grist]: 'tale-repo' },
     scenes: {
       supper: ({ ledger, truth }) => ledger === 'leaked' ? {
         lines: [[Moth, 'Half the frontier’s heard Tally’s broadcast! Even got a wire from my mum.'], [Hask, 'Krell Admiralty called the ledger a Directorate fake within ten minutes.'], [Juno, 'Which means every word hit home.']],
@@ -362,7 +362,7 @@ export const talks: Record<number, Gap> = {
         lines: [[Dutch, 'Thirty years sweeping orbital mines. They’re all gone now, except the first.'], [Moth, 'Why leave number one?'], [Dutch, 'Because once it’s disarmed, I’m officially retired.']],
         replies: [
           { say: 'You’ll never retire on this ship—too much junk left to blow up.', back: [[Dutch, 'Sweetest thing any skipper’s ever told me.']] },
-          { say: 'Where’s the old yard?', back: [[Dutch, 'Pinned it on the job board. Marked with a grease cross.']] },
+          { say: 'Where’s the old yard?', back: [[Dutch, 'Not far. I’ll borrow the launch. Back for tea.']] },
         ],
       }),
     },
