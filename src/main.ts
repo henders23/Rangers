@@ -33,6 +33,8 @@ import { offWatch,commitPromise } from './offwatch.ts'
 import { captain, parts, modes, manifest, record, type Mode } from './watch.ts'
 import { afterwards, waiting as onTheLine, decideHollis, going, hear, hello, hush, known, meet, met, night, nightDue, speaking, rescue as marker, ring, rushed, settled } from './hollis.ts'
 import { followUp, rung } from './strangers.ts'
+import * as dovi from './dovi.ts'
+import * as elsie from './elsie.ts'
 import { arrive, answer, rescue as evacuate, escort, outfit, release } from './crossings.ts'
 import { shipbook, exportBook, fieldOrders, extraOrders } from './shipbook.ts'
 import './shipbook.css'
@@ -69,7 +71,7 @@ import { drillMission, endings, evenOdds, keepAlive, lessons, permitted, shipDri
 import { ActionCamera } from './actionCamera.ts'
 import { officers, boardingCost, postMedics } from './command.ts'
 import { callFor, plights, ramDamage } from './sidejobs.ts'
-import { rescue, aim, allyHull, armed, canDodge, evade, find, locking, favour, favourKinds, callIn, canCall, repel, callOut, step, order, focus, embark, canBoard, outcome, orders, escortName, type Battle } from './battle.ts'
+import { block as hullBlock, rescue, aim, allyHull, armed, canDodge, evade, find, locking, favour, favourKinds, callIn, canCall, repel, callOut, step, order, focus, embark, canBoard, outcome, orders, escortName, type Battle } from './battle.ts'
 import { smooth } from './soldierMotion.ts'
 import { blastPlan, fragPower } from './blast.ts'
 import { intent } from './fieldScene.ts'
@@ -266,7 +268,8 @@ function specialPage() {
   if (m.pending >= 0) return 'signal'
   if (letter(g)) return 'letter'
   if (t.step === 'offer' && t.mission === 2 && m.rescued) return 'rescue'
-  if (t.step === 'home' && t.mission === 6 && m.boats.length < 2) return 'boats'
+  // Not until you've seen what happened to Halfway.
+  if (t.step === 'home' && t.heard.includes('cost') && t.mission === 6 && m.boats.length < 2) return 'boats'
   return screen
 }
 let place: Place = ashore()
@@ -952,14 +955,18 @@ function playPrologueFrame(now: number, dt: number) {
 }
 const openingScreen = () => comic ? comicBeat(comic.beats[chapter]) : ''
 // A comic told a beat at a time. `done` runs when it's been read or skipped.
-let comic: { beats: Beat[]; faces: (string | undefined)[][]; done: () => void; last: string } | undefined
-function playComic(written: Beat[], done: () => void, last = 'Carry on') {
+// Somebody on the other end of a line, waiting for an answer. The last page has two buttons, and there's no skipping past it.
+type Reply = { label: string; small: string; then: () => void }
+let comic: { beats: Beat[]; faces: (string | undefined)[][]; done: () => void; last: string; replies?: Reply[]; rung: number } | undefined
+const onHold = () => !!comic?.replies && chapter === reel.length - 1
+function playComic(written: Beat[], done: () => void, last = 'Carry on', replies?: Reply[]) {
   // The same page, if everybody in it's still alive.
   const beats = g.tale ? without(written, new Set(g.tale.lost)) : written
   if (!beats.length) return done()
   const cast = casting(beats, g.tale?.lost)
   reading = false
-  comic = { beats, faces: cast, done, last }
+  hideMoment()
+  comic = { beats, faces: cast, done, last, replies, rung: -9 }
   warm(beats.flatMap((b, i) => 'panels' in b ? b.panels.map((p) => p.art) : 'caption' in b ? b.picture ? [b.picture] : [] : b.illustration ? [b.illustration] : cast[i].filter((name) => name !== undefined)))
   if (g.tale) warm(coming(g))
   // Long enough on each beat to read what's said.
@@ -977,7 +984,8 @@ function comicBeat(b: Beat) {
   const last = chapter === reel.length - 1
   const tools = `<span class="folio">${chapter + 1} / ${reel.length}</span>` + (chapter ? btn('previousScene', 'Back') : '') +
     (last ? '' : btn('pauseScene', reading ? 'Auto' : 'Pause')) +
-    (last ? '' : btn('skipOpening', 'Skip [Esc]')) + btn('nextScene', last ? comic!.last : 'Next')
+    (last ? '' : btn('skipOpening', 'Skip [Esc]')) +
+    (last && comic!.replies ? comic!.replies.map((r, i) => btn('replyTo:' + i, `<kbd>${i + 1}</kbd><span>${r.label}<small>${r.small}</small></span>`, 'reply')).join('') : btn('nextScene', last ? comic!.last : 'Next'))
   if ('panels' in b) return speechPage(b.panels.map((p) => ({ ...p, art: art(p.art) })), b.shown, tools, b.all)
   if ('caption' in b) return captionPage(b.caption, b.picture ? art(b.picture) : '', tools, sceneAlt(b.picture ?? ''), b.lowLines, b.faction, b.timing)
   if (b.illustration) return illustratedPage(b.illustration, art(b.illustration), b.lines, tools)
@@ -1004,11 +1012,16 @@ function showChapter() {
   render()
 }
 function advanceOpening() {
+  if (onHold()) return
   if (++chapter < reel.length) showChapter()
   else endOpening()
 }
 function endOpening() {
   audio.hush()
+  if (comic?.replies && !onHold()) {
+    chapter = reel.length - 1
+    return showChapter()
+  }
   chapter = 0
   chapterTime = 0
   if (comic) {
@@ -1069,6 +1082,8 @@ function render() {
 function tune(): audio.Track | '' {
   const score = timingOf(comic?.beats[chapter])?.score
   if (score !== undefined) return score
+  // Everything stops but the phone.
+  if (comic?.replies || hushed(comic?.beats)) return ''
   if (comic?.beats === yardLaunch) return chapter < 4 ? '' : 'bridge'
   if (stage === 'prologue') return 'reckoning'
   if (comic && (tactical || comic.done === begin || !g.tale)) return 'reckoning'
@@ -1081,6 +1096,52 @@ function tune(): audio.Track | '' {
   // Nobody wants a tune just then.
   if (g.tale && mourned(g.tale) !== undefined) return ''
   return g.tale ? mood(g.tale) : 'bridge'
+}
+// What's said next, whatever anybody else was going to say.
+function cutIn(lines: [string, number | string, string][]) {
+  airwaves.urgent.unshift(...lines)
+  airwaves.line = undefined
+  airwaves.until = 0
+}
+// Dovi, in the middle of the battle at Anchor-Point.
+let oneLeft: { of: Battle; at: number } | undefined
+function doviDue(b: Battle) {
+  if (oneLeft?.of !== b && b.enemies.filter((e) => e.hp > 0 && !e.captured).length === 1) oneLeft = { of: b, at: b.elapsed }
+  // ?fight=tale-black&now rings as soon as it's started.
+  const early = !!trial && wanted.has('now') && !g.tale?.watch?.dovi && mission.id === dovi.during && b.elapsed > 4
+  if (!early && (oneLeft?.of !== b || !dovi.rings(b, mission.id, g.tale, oneLeft.at))) return
+  b.paused = true
+  const back = (how: dovi.Dovi) => {
+    dovi.answerDovi(g.tale!, b, how)
+    if (how === 'through') audio.play('blast', { gain: 0.6, vary: 0 })
+    cutIn(dovi.after[how])
+    b.paused = false
+    render()
+  }
+  playComic(dovi.ringing, () => {}, '', [
+    { label: dovi.answers.through, small: 'Nobody’s flying while she talks. −' + dovi.cost(b) * hullBlock + ' hull', then: () => playComic(dovi.through, () => back('through'), 'Back to the fight') },
+    { label: dovi.answers.left, small: 'Keep fighting', then: () => back('left') },
+  ])
+}
+// Whoever's still on the line at the end of the last mission.
+const askElsie = (how: 'ship' | 'line', then: (how: elsie.Elsie) => void) => playComic(elsie.calling, () => {}, '', [
+  { label: elsie.answers.off, small: 'It ends now', then: () => playComic(elsie.click, () => then('off'), 'Carry on') },
+  { label: elsie.answers.on, small: elsie.price[how], then: () => playComic(elsie.hello, () => then('on'), 'Carry on') },
+])
+const hushed = (beats?: Beat[]) => !!beats && ([dovi.through, elsie.click, elsie.hello, elsie.goodnight] as Beat[][]).includes(beats)
+function elsieDue() {
+  const t = g.tale!
+  if (elsie.due(t)) return askElsie('ship', (how) => {
+    t.watch!.elsie = how
+    save()
+    render()
+  }), true
+  if (elsie.saying(t)) return playComic(elsie.goodnight, () => {
+    readComic(t, 'night-night')
+    save()
+    render()
+  }, 'Good night'), true
+  return false
 }
 // Meeting Hollis, what comes of her call, and the first night after it. True if one of them's playing.
 function hollisDue() {
@@ -1181,6 +1242,7 @@ function redraw() {
       return
     }
     screen = ''
+    if (!panel && elsieDue()) return
     // Whoever didn't come home comes before anything else that's waiting.
     const late = mourned(g.tale)
     if (late !== undefined && !place.flight) {
@@ -1627,6 +1689,8 @@ function onAir() {
   const here = (id: number) => {
     const t = g.tale
     if (!t) return g.roster.members[id].hired
+    // She's flying. She's just not talking.
+    if (id === 4 && dovi.silent(t)) return false
     if (tactical) return tactical.units.some(u => !u.hostile && u.id === id && u.hp > 0)
     return company(t).includes(id) && !t.lost.includes(id) && id !== t.watch?.prisoner &&
       !(id === 3 && t.pact === 'lent' && t.mission < 9)
@@ -1687,6 +1751,8 @@ function startFilm(t: Tactical, orders = '') {
 // Everything stops, somebody says something, and it starts again.
 const pause = 2300
 function showMoment(m: Moment) {
+  // Somebody's already talking.
+  if (comic) return
   hideMoment()
   audio.quiet(2.6, 0.04)
   audio.play('boom', { gain: 0.7, vary: 0 })
@@ -2713,7 +2779,8 @@ function finish(win: boolean, hold = 0) {
   }
   noteEnd(win)
   const close = win && battle && !tactical && g.tale && view.animated() && scraped(battle.hp, battle.full)
-  if (trial) return location.assign(location.pathname)
+  // &now carries on to what comes of it.
+  if (trial && !(win && wanted.has('now'))) return location.assign(location.pathname)
   if (g.tale?.founding && mission.id.startsWith('founding-')) {
     settleFounding(g, Number(mission.id.slice(9)), win, tactical, battle)
   } else if (mission.id === 'breakout') {
@@ -2859,7 +2926,7 @@ function command(id: string) {
     }
     return
   }
-  if (battle && !tactical) {
+  if (battle && !tactical && !stage) {
     if (cmd === 'cap' && !tutor) {
       battle.watch = kestrel
       captain(battle, arg)
@@ -3047,6 +3114,15 @@ function command(id: string) {
     if (cmd === 'cellone') openOne(tactical)
     if (cmd === 'cellall') openAll(tactical)
     if (cmd === 'draw') draw(tactical)
+    // They've held it. There's still somebody on the line.
+    if (cmd === 'end' && elsie.interrupts(tactical, g.tale)) {
+      const t = tactical
+      return askElsie('line', (how) => {
+        elsie.stay(t, how)
+        if (how === 'on') cutIn(elsie.chat)
+        command('end')
+      })
+    }
     if (cmd === 'end') {
       steps = []
       buried = tactical.units.filter((u) => u.dead).length
@@ -3217,8 +3293,18 @@ function command(id: string) {
         if (stage === 'intro') advanceOpening()
         return
       case 'skipOpening':
-        if (stage === 'intro') endOpening()
+        if (stage === 'intro' && !onHold()) endOpening()
         return
+      case 'replyTo': {
+        const reply = onHold() ? comic!.replies![i] : undefined
+        if (!reply) return
+        audio.hush()
+        comic = undefined
+        reel = []
+        chapter = 0
+        stage = ''
+        return reply.then()
+      }
     }
     if (stage === 'intro' || stage === 'prologue') return
   }
@@ -3577,7 +3663,8 @@ addEventListener('keydown', (e) => {
       }
     } else if (stage === 'intro') {
       const pressing = (e.target as Element).closest?.('button') && (e.code === 'Enter' || e.code === 'Space')
-      if (e.code === 'Escape') command('skipOpening')
+      if (onHold() && !e.repeat && /^(Digit|Numpad)[12]$/.test(e.code)) command('replyTo:' + (Number(e.code.at(-1)) - 1))
+      else if (e.code === 'Escape') command('skipOpening')
       else if (!e.repeat && e.code === 'ArrowLeft') command('previousScene')
       else if (!e.repeat && e.code === 'KeyP') command('pauseScene')
       else if (!e.repeat && !pressing && ['Space', 'Enter', 'ArrowRight'].includes(e.code)) {
@@ -3860,6 +3947,11 @@ function frame(now: number) {
       const timing = timingOf(comic?.beats[chapter])
       const shot = (timing || comic?.beats === yardLaunch) && ui.querySelector<HTMLImageElement>('.frame img')
       const length = reel[chapter]?.seconds ?? 1
+      // It keeps ringing until you do something about it.
+      if (comic?.beats === dovi.ringing && now - comic.rung > 2600) {
+        comic.rung = now
+        for (const wait of [0, 170, 340]) setTimeout(() => comic?.beats === dovi.ringing && audio.play('alert', { gain: 0.3, rate: 1.9, vary: 0 }), wait)
+      }
       if (!reading && dt > 0 && !document.hidden && (!shot || shot.complete)) {
         if (timing?.cue && chapterTime === 0) {
           const [name, gain, rate] = timing.cue
@@ -3897,6 +3989,8 @@ function frame(now: number) {
       if (b.intrusion === 'alert') audio.play('boarding', { vary: 0 })
       render()
     }
+    doviDue(b)
+    if (stage) return void requestAnimationFrame(frame)
     consoleView.update(now)
     if (consoleView?.busy) ui.querySelector('.encounter .radio')?.remove()
   }
@@ -3965,6 +4059,8 @@ if (trial in early) {
     for (const m of g.roster.members) if (m.hired) Object.assign(m, { xp: 40 * g.tale!.mission, rank: eligible({ ...m, xp: 40 * g.tale!.mission }) })
     tactical = land(g, trial)
     // &deck=2 starts on the second one, as if the first had gone well.
+    // ?fight=tale-stand&now starts in the last round.
+    if (wanted.has('now') && tactical.holding) tactical.round = tactical.fuse - 1
     if (wanted.get('deck') === '2') tactical = onward(Object.assign(tactical, { recorder: -1, secured: true }))
   } else {
     // As if you'd always taken the first of each two.
@@ -3989,6 +4085,18 @@ if (trial in early) {
   // &pairs=no is if you'd told the three pairs the other thing each time.
   g.tale!.watch!.pairs = sofar(at, wanted.get('pairs') === 'no' ? 'no' : 'yes')
   if (after === 5) g.tale!.at = 'anchor'
+  // &dovi=left or &dovi=through, and what comes of it. &elsie=call is the last call, and &elsie=on or &elsie=off the ending after it.
+  const heard = (id: string) => (g.tale!.heard = g.tale!.heard.filter((x) => x !== id))
+  const [rang, last] = [wanted.get('dovi'), wanted.get('elsie')]
+  if (at >= 6 && (rang === 'left' || rang === 'through')) {
+    g.tale!.watch!.dovi = rang
+    if (after === 6) heard('cost')
+  }
+  if (after === 12 && last) {
+    if (last === 'on' || last === 'off') g.tale!.watch!.elsie = last
+    if (wanted.get('heart') === 'line') g.tale!.heart = 'line'
+    heard('end')
+  }
   signOn(g)
   Object.assign(g.level, at > 6 ? { armor: 2, guns: 2, shield: 1 } : { armor: 1, guns: 1, shield: 1 })
   // Hollis never rings when it's convenient.

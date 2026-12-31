@@ -3,6 +3,8 @@ import type { Line } from './pages.ts'
 import type { Tactical, Unit } from './tactics.ts'
 import { profiles } from './roster.ts'
 import { berthCoda } from './berth.ts'
+import { doviCoda } from './dovi.ts'
+import { elsieCoda } from './elsie.ts'
 import { hollisCoda } from './hollis.ts'
 import { strangerCodas } from './strangers.ts'
 import { wagonsCoda } from './wagons.ts'
@@ -57,7 +59,7 @@ export function prepare(g: Campaign, t: Tactical, id: string) {
 
 // Fired early, one more volley only means more of them getting up at once. So hers comes at the end.
 export function stock(t: Tactical) {
-  if (t.detail?.stand?.debt === 'paid' && t.round === t.fuse - 1) t.detail.reserve++
+  if (t.detail?.stand?.debt === 'paid' && t.round === t.fuse - 1 && !t.line) t.detail.reserve++
 }
 const left = (s: Stand) => s.crews.filter((id) => !s.out.some((o) => o.by === id))
 // Who could be handed over from here. Brack always walks.
@@ -129,9 +131,10 @@ export function codas(g: Campaign): Frame[] {
   if (t.choice === 'left') out.push(page('redline', 'Redline-9', 'There’s a stone at Halfway with nine names on it. Brack pays for the flowers.'))
   if (forge) out.push(forge.how === 'safe' ? page('scene-errand', 'Tamm, Wick and Fen', 'They’ve got a yard of their own now. The coolant room door’s been taken off.')
     : forge.how === 'warned' ? page('mug', 'Wick', 'Wick runs a yard called Dorrie’s. He tells people she’s out.') : page('listening', 'Forty minutes of tape', 'Juno won’t have it in with the others. It’s got a shelf to itself.'))
-  out.push(...wagonsCoda(g), ...hollisCoda(t), ...strangerCodas(t))
+  out.push(...wagonsCoda(g), ...hollisCoda(t), ...strangerCodas(t), ...doviCoda(t))
   if (hall) out.push(hall.how === 'safe' ? page('drumstops', 'Nine recruits', 'The youngest took up the drums. She’s dreadful.')
     : hall.how === 'warned' ? page('drumstops', 'Three recruits', 'They went to see all six families. It took them a year.') : page('listening', 'The recording', 'Hask knows which of them was late. Hask hums it that way.'))
+  out.push(...elsieCoda(t))
   return out
 }
 // For whoever was carried out, in place of whatever else there was to say.

@@ -16,6 +16,8 @@ import { settleMarket } from './market.ts'
 import { settleLights } from './lights.ts'
 import { isOut, prepare, settleFinale } from './finale.ts'
 import { giftsOf, homeTogether, moveOn, outfitPairs, refuses } from './pairs.ts'
+import { noPlan } from './dovi.ts'
+import { settle as settleElsie } from './elsie.ts'
 import { decideHollis, rescue } from './hollis.ts'
 import { married, nursed, upgradeCalls } from './strangers.ts'
 import { hail, settleHail, upgradeHails } from './distress.ts'
@@ -373,7 +375,8 @@ export const plans: Record<string, Plan> = {
 }
 
 // What's on the table. Nobody puts a plan for somebody who isn't there, but the Captain's always got one.
-export const onTheTable = (t: Tale) => chapters[t.mission].plans.filter((id) => !absent(t).has(plans[id].who))
+// Nor does Sira, if Dovi rang and nobody put him through.
+export const onTheTable = (t: Tale) => chapters[t.mission].plans.filter((id) => !absent(t).has(plans[id].who) && !(noPlan(t) && plans[id].who === Sira))
 
 const base = { port: 0, story: 0, enemies: [] as Mission['enemies'] }
 export type Job = Mission & {
@@ -972,6 +975,7 @@ export function comeHome(g: Campaign, id: string, won: boolean, from: { battle?:
   scratch(g, id, won, from.tactical, from.battle)
   if (id === rescue) decideHollis(t, won ? 'saved' : 'late')
   settleFinale(g, from.tactical, id, won)
+  settleElsie(g, from.tactical, won)
   settleLights(g, from.tactical, won)
   settleBerth(g, from.tactical, won)
   settleSix(g, from.tactical, won)
