@@ -64,25 +64,6 @@
   inset: 0;
   background: repeating-linear-gradient(#9fd4ff2e 0 1px, transparent 1px calc(var(--u) * 9)), radial-gradient(ellipse at 50% 28%, #2a6d9e1f, #06121c80 78%);
 }
-.brief .docket {
-  position: absolute;
-  inset: auto calc(var(--u) * 24) calc(var(--u) * 27);
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 46);
-  padding: calc(var(--u) * 14) calc(var(--u) * 20);
-  background: #0d0d12f0;
-  color: var(--bone);
-}
-.brief .docket h1 {
-  color: #ffca56;
-  font: 400 calc(var(--u) * 40) / 1 var(--head);
-  text-transform: uppercase;
-}
-.brief .docket p {
-  margin: calc(var(--u) * 6) 0 0;
-  font: 400 max(12px, calc(var(--u) * 21)) / 1.2 var(--hand);
-}
 .brief dl {
   display: flex;
   gap: calc(var(--u) * 40);

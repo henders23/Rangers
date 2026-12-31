@@ -41,11 +41,11 @@ export function aboard(g: Campaign, at: Place, { btn, art }: Tools) {
   function exchange() {
     const b = briefs[t.mission], deck = chapter.first in decks
     return dilemma(g, art, {
-      title: chapter.title, picture: still(chapter.picture, away), text: b.why, cls: 'exchange', tabs: true,
-      said: spoken([[caller(b), b.asks], ...(b.back ? [[Brack, b.back] as Line] : [])], away), ask: chapter.council,
+      title: chapter.title, picture: still(chapter.picture, away), text: chapter.council, cls: 'exchange', tabs: true,
+      said: spoken([[caller(b), b.asks], ...(b.back ? [[Brack, b.back] as Line] : [])], away), ask: 'Which plan?',
       answers: onTheTable(t).map((id) => {
         const p = plans[id], own = p.who === Brack
-        return { act: 't-plan:' + id, title: p.title, face: p.who, note: '“' + p.line + '”', label: deck ? 'Do that, and pick the squad' : 'Do that',
+        return { act: 't-plan:' + id, title: p.title, face: p.who, note: '“' + p.line + '”', label: deck ? 'Do that. Pick the squad' : 'Do that',
           terms: own ? ['No help, and no cost'] : ['<b>Gain:</b> ' + p.gain, '<b>Cost:</b> ' + p.cost + (stirs(g, id) ? '. The pylons hit harder too' : '')] }
       }),
     })

@@ -161,7 +161,7 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome, early?:
       : crew.includes(who) ? person(who) : t.lost.includes(who) ? grave(who) : wanted.includes(who) ? applicant(who) : purse(g)
     return shell('roster', stage, panel)
   }
-  const head = (id: number, note: string) => `<header class="o-who p${id}"><img src="${art(portrait(id)!)}" alt="">${shut}<p><b>${profiles[id].name}</b> ${note}</p></header>`
+  const head = (id: number, note: string) => `<header class="o-who p${id}"><img src="${art(portrait(id)!)}" alt=""><b class="o-cash">${cr(g.credits)}</b>${shut}<p><b>${profiles[id].name}</b> ${note}</p></header>`
   function applicant(id: number) {
     const full = hired(g).length >= bunks, r = recruit(id), short = price(g, id) > g.credits
     return head(id, profiles[id].role) + `<div class="o-body"><p>${r ? `${r.from} ${trades[r.trade].name.toLowerCase()}. “${r.says}”` : past(id)}</p><p>${profiles[id].skill}</p>${press('t-hire:' + id, full && isRecruit(id) ? 'No bunks left' : 'Hire · ' + (price(g, id) ? cr(price(g, id)) : 'no fee'), 'o-do', !canHire(g, id))}${short ? '<p class="o-hint">You can’t afford them yet.</p>' : ''}${table(id)}</div>`

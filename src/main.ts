@@ -958,7 +958,7 @@ function redraw() {
     if (turned) ui.querySelector('.aboard')?.classList.add('turned')
     helm(ui, prefs.light)
     if (place.focusTrack && place.tab === 'map') {
-      findShip(ui, place.item)
+      findShip(ui, place.item || undefined)
       delete place.focusTrack
     }
     return
