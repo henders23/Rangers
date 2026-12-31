@@ -11,7 +11,7 @@ import { equip, settleSquad } from './roster.ts'
 import { deckPlan } from './operations.ts'
 import { setWatch } from './sneak.ts'
 import { tank } from './voyage.ts'
-import { rusty, wearOut } from './rust.ts'
+import { clad, rusty, wearOut } from './rust.ts'
 import { sceneAlt } from './sceneArt.ts'
 
 export function newFounding(seed: number, mode: Mode) {
@@ -176,6 +176,7 @@ export function launch(g: Campaign, index: number) {
   if (index === 4) battle.aim = { kind: 'guard', name: 'The freighter', look: 'synth-hauler', hp: 18, max: 18, wait: 0, cover: 0 }
   installBattery(battle)
   wearOut(g.tale!, battle, mission.id)
+  clad(g.tale!, battle)
   if (index === 6) join(battle, [])
   return { mission, battle }
 }

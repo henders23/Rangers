@@ -27,7 +27,7 @@ declare const RANGERS_SHIPS: Record<string,string> | undefined
 declare const RANGERS_ART: Record<string,string> | undefined
 type Anchor = [number,System,number,number]
 // What's bolted to her, and whether anybody's looked after the rest of her yet.
-export type Fit = Hardware & { worn?: boolean }
+export type Fit = Hardware & { worn?: boolean; krell?: boolean }
 const cache = new Map<string, ReturnType<typeof renderProfile>>()
 let renderer: T.WebGLRenderer | undefined
 // Both ships in one picture. The near one is Kestrel 9 unless a friend's drawn there instead.
@@ -40,9 +40,9 @@ export function profile(enemy='alien', light=false, friend?: Look, equipment?: F
   return cache.get(key)!
 }
 // One ship on her own, for choosing who fights who.
-export async function portrait(ship: string, light: boolean, near: boolean, worn = false) {
-  const bare = { armor: 0, shield: 0, guns: 0, belt: false, rig: 0, worn: true }
-  const { canvas } = near ? await profile('alien', light, isLook(ship) ? ship : undefined, worn ? bare : undefined) : await profile(ship, light)
+export async function portrait(ship: string, light: boolean, near: boolean, state = '') {
+  const bare = { armor: 0, shield: 0, guns: 0, belt: false, rig: 0, worn: state === '-rust', krell: state === '-krell' }
+  const { canvas } = near ? await profile('alien', light, isLook(ship) ? ship : undefined, state ? bare : undefined) : await profile(ship, light)
   const side = near ? 0 : 1
   const [x, y] = centers[side], k = canvas.width/1280, w = 640, h = 420
   const plate = document.createElement('canvas')
@@ -84,8 +84,8 @@ function place(id: Look, image: HTMLImageElement, canvas: HTMLCanvasElement, sid
 }
 // Attach hardware in the same model space as the hull. The ink pass,
 // damage mask and breakup atlas will all see the equipment she carries.
-function fitKestrel(pivot: T.Group, fit: Hardware) {
-  const dark = 0x303944, steel = 0x777972, brass = 0xcb7335
+function fitKestrel(pivot: T.Group, fit: Fit) {
+  const dark = 0x303944, steel = 0x777972, brass = 0xcb7335, clan = 0x44627c, strap = 0x7a4429
   function panel(x:number, y:number, z:number, w:number, h:number, l:number, color:number) {
     const material = new T.MeshStandardMaterial({color, metalness:0.36, roughness:0.58})
     const mesh = new T.Mesh(new RoundedBoxGeometry(w,h,l,1,0.008), material)
@@ -95,6 +95,14 @@ function fitKestrel(pivot: T.Group, fit: Hardware) {
     return mesh
   }
   for (const side of [-1,1]) {
+    // Krell plate down each side of the bow, strapped on, with a row of guns under it.
+    if (fit.krell) for (let n = 0; n < 5; n++) {
+      const z = 0.09 + n * 0.072
+      panel(side*0.098,0.03,z,0.034,0.086,0.066,clan).rotation.z = side*0.3
+      panel(side*0.104,0.031,z+0.036,0.034,0.094,0.011,strap).rotation.z = side*0.3
+      panel(side*0.122,-0.02,z,0.06,0.02,0.022,dark)
+      panel(side*0.16,-0.02,z,0.04,0.011,0.011,steel)
+    }
     for (let n = 0; n < fit.armor * 3; n++) {
       const z = -0.18 + n * 0.061
       panel(side*0.105,-0.014,z,0.04,0.07,0.058,dark)
