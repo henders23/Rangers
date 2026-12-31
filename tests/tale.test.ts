@@ -77,7 +77,7 @@ test('the music tightens for a decision and eases once the job’s done', () => 
   assert.equal(mood(t), 'reckoning')
   assert.equal(mood({ ...t, step: 'offer' }), 'reckoning')
   assert.equal(mood({ ...t, step: 'home' }), 'bridge')
-  assert.equal(mood({ ...t, step: 'home', mission: Object.keys(chapters).length }), 'title')
+  assert.equal(mood({ ...t, step: 'home', mission: Object.keys(chapters).length }), 'ending')
 })
 
 test('selling the box pays, and opening it makes an enemy', () => {

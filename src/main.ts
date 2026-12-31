@@ -1076,7 +1076,7 @@ function render() {
   if (at && document.activeElement === document.body)
     ui.querySelector<HTMLElement>(`[data-act="${CSS.escape(at)}"]`)?.focus({ preventScroll: true })
 }
-// The crew’s own song belongs to the title and the ending. The opening's about a war, so it gets the tense one.
+// The crew’s own song belongs to the title. The ending has a slow, sad version of it. The opening's about a war, so it gets the tense one.
 // Comics in between keep whatever the ship was playing, so the story doesn’t stop for them.
 function tune(): audio.Track | '' {
   const score = timingOf(comic?.beats[chapter])?.score
@@ -1092,7 +1092,8 @@ function tune(): audio.Track | '' {
   if (battle) return 'ship'
   // Nobody wants a tune just then.
   if (g.tale && mourned(g.tale) !== undefined) return ''
-  return g.tale ? mood(g.tale) : 'bridge'
+  const aboard = g.tale ? mood(g.tale) : 'bridge'
+  return aboard === 'bridge' && place.tab === 'map' ? 'map' : aboard
 }
 // Meeting Hollis, what comes of her call, and the first night after it. True if one of them's playing.
 function hollisDue() {
