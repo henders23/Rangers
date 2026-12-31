@@ -33,6 +33,7 @@ import { isHurt, messRoom } from './table.ts'
 import { choices, injuries, learnt, steps, talentInfo, wayAt } from './training.ts'
 import { goal, jobPlace, lost, mendPrice, partPrice, port, priceOf, rigPrice, rigsHere, stock, tank, workAt, type Flight } from './voyage.ts'
 import { drawing } from './duel/art.ts'
+import { jamsOn, mendDue, rusty } from './rust.ts'
 import { drawShip, doorways, pins } from './shipView.ts'
 import { mountOf } from './refit.ts'
 import { rigs } from './watch.ts'
@@ -71,6 +72,8 @@ export type Place = {
   muster?: Muster
   intel?: boolean
   flight?: Flight
+  // Munoz has just mended her, and you've come to look.
+  mended?: boolean
 }
 export type Muster = { job: string; team: number[]; way?: number; pick?: number }
 export type Part = 'hull' | 'guns' | 'shields' | 'power' | 'fuel' | 'decks'
@@ -111,7 +114,7 @@ export const ware = (picture: string, name: string, does: string, button: string
 export const shell = (cls: string, stage: string, panel: string) => `<main class="aboard one ${cls}"><div class="o-stage">${stage}</div><aside class="o-panel">${panel}</aside></main>`
 
 // Who has something to say, and where pressing it goes. Supper always plays first.
-type Chat = { title: string; act: string; face?: number; picture?: string; urgent?: boolean }
+type Chat = { title: string; act: string; face?: number; picture?: string; urgent?: boolean; post?: 'Munoz' }
 export function chats(g: Campaign): Chat[] {
   const t = g.tale!, w = t.watch, list: Chat[] = []
   if (t.step !== 'home') return list
@@ -119,6 +122,7 @@ export function chats(g: Campaign): Chat[] {
   if (next[0] === 'supper') list.push({ title: 'Supper in the mess', act: 't-talk:supper', picture: messArt(g) })
   else for (const id of next) list.push({ title: profiles[Number(id)].name + ' wants a word', act: 't-talk:' + id, face: Number(id) })
   if (!w) return list
+  if (mendDue(g)) list.push({ title: 'Munoz wants a word', act: 'sb:mend', post: 'Munoz', picture: 'face-munoz', urgent: true })
   const signal = funeral(g), dock = dockStory(g), pair = offWatch(g), back = reunion(g), cross = argument(g), board = draughts(g)
   if (cross) list.unshift({ title: profiles[cross.who].name + ' is angry with you', act: 'sb:quarrel', face: cross.who, urgent: true })
   if (pursuing(g)) list.unshift({ title: 'Crane is getting away', act: 'sb:crane', picture: 'face-crane', urgent: true })
@@ -137,7 +141,8 @@ export function chats(g: Campaign): Chat[] {
   return list
 }
 // The ones to have at somebody's post. Everything else happens in the mess.
-const atPost = (g: Campaign, c: Chat) => c.face !== undefined && posted(g.tale!, c.face)
+const atPost = (g: Campaign, c: Chat) => !!c.post || (c.face !== undefined && posted(g.tale!, c.face))
+const caller = (calls: Chat[]) => calls.find((c) => c.urgent) ?? calls[0]
 // Everybody with a skill waiting, out of the ones asked about.
 const pickers = (g: Campaign, ids: number[]) => ids.filter((id) => (id >= crewOnShip ? ready(handsOf(g)[id - crewOnShip]) : crewReady(g, id)))
 const officers = (g: Campaign) => (handsOf(g).length ? posts(g).flatMap(({ hand }) => (hand === undefined ? [] : [crewOnShip + hand])).sort() : [])
@@ -198,7 +203,7 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome, early?:
     const on = at.tab === 'hire' ? 'crew' : at.tab || 'crew', captive = (w?.prisoner ?? -1) >= 0
     const list: [string, string, string, boolean][] = [
       ['crew', 'Crew', captive ? profiles[w!.prisoner].name + ' is captive' : talks.length ? talks.length + ' to talk to' : 'Party of ' + boarders(t).length, captive || talks.some((c) => c.urgent)],
-      ['ship', 'Ship', low ? `Fuel ${t.fuel} of ${tank}` : hit || !calls.length ? `Hull ${g.hull} of ${maxHull(g)}` : profiles[calls[0].face!].name + ' wants a word', low || hit],
+      ['ship', 'Ship', low ? `Fuel ${t.fuel} of ${tank}` : (hit && !caller(calls)?.urgent) || !calls.length ? `Hull ${g.hull} of ${maxHull(g)}` : caller(calls).post ? caller(calls).post + ' wants you' : profiles[caller(calls).face!].name + ' wants a word', low || hit],
       ['map', 'Map', early ? early.note : work ? work + (work > 1 ? ' side jobs' : ' side job') : 'At ' + worlds[t.at].name.replace(/^The /, 'the '), false]]
     return `<div class="o-tabs" role="navigation" aria-label="Aboard">${list.map(([id, name, note, bad]) => press('t-tab:' + id, `<b>${name}</b><span>${note}</span>${id === 'ship' && calls.length ? '<i aria-hidden="true">…</i>' : ''}`, (here && on === id ? 'on' : '') + (bad ? ' bad' : ''), false, here && on === id ? ' aria-current="page"' : '')).join('')}</div>`
   }
@@ -409,9 +414,9 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome, early?:
     const talks = chats(g).filter((c) => atPost(g, c)), staff = posts(g)
     // Early on, the only rooms worth going in are the ones with somebody in them.
     const open = early ? rooms.filter(([id]) => id === mess || (id !== 8 && inRoom(id).trim())) : rooms
-    const stage = tabs() + drawShip(g, art, { part, was: at.was ?? 'hull', parts: spots.map(([id]) => id), labels: spots.map(([id, name, note]) => press('t-part:' + id, `<b>${name}</b><span>${note}</span>`, `label s-${id}${part === id ? ' on' : (id === 'hull' && need) || (id === 'fuel' && home && t.fuel < 5) ? ' bad' : ''}`, false, ` aria-pressed="${part === id}"`)).join('') +
+    const stage = tabs() + drawShip(g, art, { mended: at.mended, part, was: at.was ?? 'hull', parts: spots.map(([id]) => id), labels: spots.map(([id, name, note]) => press('t-part:' + id, `<b>${name}</b><span>${note}</span>`, `label s-${id}${part === id ? ' on' : (id === 'hull' && need) || (id === 'fuel' && home && t.fuel < 5) ? ' bad' : ''}`, false, ` aria-pressed="${part === id}"`)).join('') +
       (part === 'decks' && m ? doorways(open.filter(([id]) => !staff.some((p) => p.room === id))) : '') +
-      (m ? pins(staff.map(({ room, who, name, hand }) => ({ room, name, place: rooms.find(([id]) => id === room)![1], face: art(pictureOf(who)), wants: talks.some((c) => c.face === who), learns: hand !== undefined && pickers(g, [crewOnShip + hand]).length > 0 }))) : '') })
+      (m ? pins(staff.map(({ room, who, name, hand }) => ({ room, name, place: rooms.find(([id]) => id === room)![1], face: art(pictureOf(who)), wants: talks.some((c) => (c.post ?? c.face) === who), learns: hand !== undefined && pickers(g, [crewOnShip + hand]).length > 0 }))) : '') })
     const fitting = (k: Upgrade, name: string, does: string) => {
       const full = g.level[k] >= top, price = partPrice(g, k)
       return ware('', name, `${does}. ${full ? 'Both fitted' : level(k) ? 'One of two fitted' : 'Fits twice'}.`, press('t-fit:' + k, full ? 'Fitted' : cr(price), 'o-buy' + (full ? ' on' : ''), full || !parts || price > g.credits))
@@ -432,8 +437,8 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome, early?:
       ware(gun(slot, 0), plainGuns[slot][0], plainGuns[slot][1], press('stock:' + slot, m.guns[slot] ? 'Fit' : 'Fitted', 'o-buy' + (m.guns[slot] ? '' : ' on'), !m.guns[slot])) +
       shelf((i) => mountOf[i] === slot).map((i) => rig(i, gun(slot, i))).join('')
     const body: Record<Part, () => string> = {
-      hull: () => `<div class="o-meter"><i style="width:${(100 * g.hull) / maxHull(g)}%"></i></div>${!need ? '<p>Good as new.</p>' : each ? press('t-fix', patch ? `Patch ${patch} · ${cr(patch * each)}` : 'Can’t afford it', 'o-do', !patch) : '<p>Repairs need a port. Anywhere that sells fuel will do it.</p>'}${fitting('armor', 'Hull plating', '+30 hull')}${away()}${m?.patches?.length ? fold('t-fold:hits', 'Old damage', at.fold === 'hits', m.patches.map((x) => `<p><b>${jobById(x.job)?.title ?? 'Unknown contact'}.</b> Lost ${x.hull} hull. Munoz: “${repairNote(x)}”</p>`).join('')) : ''}`,
-      guns: () => battery() + '<hr>' + fitting('guns', 'Rail accelerator', 'Guns charge 15% faster') + (m ? extra(0) : '') + (m && m.mode !== 'Story' ? '<p class="o-hint">Hitting the same system over and over makes its armour tougher for a while. Spread your shots.</p>' : '') + away(),
+      hull: () => `<div class="o-meter"><i style="width:${(100 * g.hull) / maxHull(g)}%"></i></div>${!need ? rusty(t) ? '<p>Nothing’s broken that wasn’t already.</p>' : '<p>Good as new.</p>' : each ? press('t-fix', patch ? `Patch ${patch} · ${cr(patch * each)}` : 'Can’t afford it', 'o-do', !patch) : '<p>Repairs need a port. Anywhere that sells fuel will do it.</p>'}${fitting('armor', 'Hull plating', '+30 hull')}${away()}${m?.patches?.length ? fold('t-fold:hits', 'Old damage', at.fold === 'hits', m.patches.map((x) => `<p><b>${jobById(x.job)?.title ?? 'Unknown contact'}.</b> Lost ${x.hull} hull. Munoz: “${repairNote(x)}”</p>`).join('')) : ''}`,
+      guns: () => jamsOn(t) + battery() + '<hr>' + fitting('guns', 'Rail accelerator', 'Guns charge 15% faster') + (m ? extra(0) : '') + (m && m.mode !== 'Story' ? '<p class="o-hint">Hitting the same system over and over makes its armour tougher for a while. Spread your shots.</p>' : '') + away(),
       shields: () => fitting('shield', 'Shield matrix', '+1 shield') + away(),
       power: () => !m ? '' : '<p class="o-hint">One fitted at a time. Swap any you own for free.</p>' + (m.rig ? rig(0, '<i></i>') : '') + shelf((i) => mountOf[i] === undefined).map((i) => rig(i, units[i] ? image(units[i]) : ghost)).join('') + away(),
       fuel: () => `<div class="o-dial">${gauge(t.fuel)}</div>${!space ? '<p>The tank’s full.</p>' : pump ? `<div class="o-pair">${press('t-fuel:' + fill, fill ? `${fill < space ? 'Buy ' + fill : 'Fill up'} · ${cr(fill * pump.fuel)}` : 'Can’t afford it', 'o-do', !fill)}${fill > 1 ? press('t-fuel:1', 'Just one', 'o-line') : ''}</div>` : '<p>No fuel for sale here.</p>'}${m ? extra(2) : ''}`,
@@ -455,7 +460,7 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome, early?:
       return shell('ship room', tabs() + full(picture) + (lines.length ? `<div class="o-said">${lines.map(([who, line]) => `<div>${face(who)}<p class="o-says"><b>${typeof who === 'number' ? called(who) : who}</b>${line}</p></div>`).join('')}</div>` : ''),
         purse() + `<div class="o-body">${place}${around(id)}</div>`)
     }
-    const talks = chats(g).filter((c) => atPost(g, c) && c.face === post.who), job = jobs(g).find((j) => j.who === post.who && j.id !== courier), [choice, body] = work(post)
+    const talks = chats(g).filter((c) => atPost(g, c) && (c.post ?? c.face) === post.who), job = jobs(g).find((j) => j.who === post.who && j.id !== courier), [choice, body] = work(post)
     const stage = tabs() + image(picture, 'o-full') + `<img class="o-post" src="${art(post.figure)}" alt="${post.name}, ${name.toLowerCase()}">` + (on ? `<p class="r-says o-hail" aria-live="polite"><b>${post.name}</b>${asked && chat ? chat[1] : on.line}</p>` : '')
     return shell('ship room', stage, purse() + `<div class="o-body"><div class="o-title"><h2>${post.name}<small>${post.job}</small></h2>${shut}</div>${
       talks.map((c) => press(c.act, `<b>${c.title.replace(/^.* wants a word$/, 'You wanted a word?')}</b><i>…</i>`, 'o-card o-chat')).join('')}${

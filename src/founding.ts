@@ -11,6 +11,7 @@ import { equip, settleSquad } from './roster.ts'
 import { deckPlan } from './operations.ts'
 import { setWatch } from './sneak.ts'
 import { tank } from './voyage.ts'
+import { rusty, wearOut } from './rust.ts'
 import { sceneAlt } from './sceneArt.ts'
 
 export function newFounding(seed: number, mode: Mode) {
@@ -174,6 +175,7 @@ export function launch(g: Campaign, index: number) {
   }
   if (index === 4) battle.aim = { kind: 'guard', name: 'The freighter', look: 'synth-hauler', hp: 18, max: 18, wait: 0, cover: 0 }
   installBattery(battle)
+  wearOut(g.tale!, battle, mission.id)
   if (index === 6) join(battle, [])
   return { mission, battle }
 }
@@ -374,7 +376,7 @@ export function foundingPage(g: Campaign, art: Art, at: Place = start()) {
   const early: Early = {
     next: next + (at.tab === 'ship' ? '' : failed), note: away ? 'Next: ' + worlds[to].name.replace(/^The /, 'the ') : lane ? 'Next: Emberley' : picking ? '3 jobs' : 'At ' + worlds[t.at].name.replace(/^The /, 'the '),
     parts: {
-      hull: { note: `${g.hull} of ${maxHull(g)}`, body: `<div class="o-meter"><i style="width:${(100 * g.hull) / maxHull(g)}%"></i></div>${fit('armor')}` },
+      hull: { note: `${g.hull} of ${maxHull(g)}`, body: `<div class="o-meter"><i style="width:${(100 * g.hull) / maxHull(g)}%"></i></div>${rusty(t) && g.hull >= maxHull(g) ? '<p>Nothing’s broken that wasn’t already.</p>' : ''}${fit('armor')}` },
       guns: { note: hasEngineer(t) ? 'All four work' : 'Railgun only', body: `<p>${hasEngineer(t) ? 'Munoz has all four working.' : 'The railgun works. The other three need an engineer.'}</p>${hasEngineer(t) ? fit('guns') : ''}` },
       shields: { note: n >= 4 ? 'Working' : 'Offline', body: `<p>${n >= 4 ? `They’ll take ${2 + g.level.shield} hits.` : 'Offline until somebody finds a power cell.'}</p>${n >= 4 ? fit('shield') : ''}` },
       fuel: { note: `${t.fuel} of ${tank}`, body: `<div class="o-dial">${gauge(t.fuel)}</div><p>${lane ? 'Enough to get to Emberley.' : 'Plenty for now.'}</p>` },

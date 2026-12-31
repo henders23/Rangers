@@ -11,6 +11,7 @@ import * as mixer from '../audio.ts'
 import { impact, tracer as drawShot } from './ordnance.ts'
 import { mark, type Scar } from './hull.ts'
 import { ending } from '../aims.ts'
+import { jammed } from '../rust.ts'
 import { block, gunOf, gunSpec, railPower, railSeconds, mendingOurs, outcome, type Battle } from '../battle.ts'
 import { afloat, kestrel } from '../wing.ts'
 import { backdrop } from './backdrop.ts'
@@ -476,12 +477,18 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
         empty = i === 2 && !d.ammo
       const live = ready(d, i),
         lock = d.locks[i]
-      node.classList.toggle('loaded', live)
+      // The feed's stuck. The same button gives it a kick.
+      const stuck = i === 0 && !!own && jammed(own)
+      node.classList.toggle('jammed', stuck)
+      set(manual, stuck ? 'Kick it' : 'Fire')
+      node.classList.toggle('loaded', live && !stuck)
       node.classList.toggle('locked', !!lock)
       node.querySelector<HTMLElement>('.charge i')!.style.transform = 'scaleX(' + (empty ? 0 : d.charges[i]) + ')'
       set(
         node.querySelector('small')!,
-        empty
+        stuck
+          ? 'Jammed'
+          : empty
           ? 'Empty'
           : !online(d.us, 'Weapons')
             ? own && mendingOurs(own, 'Weapons').startsWith('Fixing') ? 'Fixing' : 'Offline'
@@ -496,8 +503,8 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
         'Gun power · ' + gunPower(d) + '/4',
         'Select Weapons to charge faster. The long bar shows charge.',
       )
-      manual.disabled = !live || !loaded
-      manual.dataset.tip = hint('Fire · ' + (i + 1), w.tip + '<br>Single shot at enemy ' + d.target.toLowerCase() + '.')
+      manual.disabled = !(live || stuck) || !loaded
+      manual.dataset.tip = stuck ? hint('Kick it · ' + (i + 1), 'The feed’s jammed. A kick clears it faster. Munoz will get to it if you don’t.') : hint('Fire · ' + (i + 1), w.tip + '<br>Single shot at enemy ' + d.target.toLowerCase() + '.')
       auto.disabled = empty || !loaded || !!d.result
       auto.setAttribute('aria-pressed', String(!!lock))
       const host = own?.battery?.hosts[i]
@@ -874,7 +881,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
     game.classList.toggle('watching', !!friend)
     el('load').hidden = false
     const enemy = b?.enemies[index]
-    profile(enemy?.look ?? enemy?.model ?? look, control?.light, friend?.look, friend ? undefined : b?.fittings)
+    profile(enemy?.look ?? enemy?.model ?? look, control?.light, friend?.look, friend || !b ? undefined : { ...b.fittings, worn: !!b.rust })
       .then(({ canvas, mask, anchors, sockets: drives }) => {
         if (disposed || current !== index || duel !== facing) return
         const hulls = el('hulls') as HTMLCanvasElement

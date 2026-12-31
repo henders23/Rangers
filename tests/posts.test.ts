@@ -50,7 +50,7 @@ test('nothing anybody at a post wants to say is lost, and the ship says it’s t
     const g = home(mission), t = g.tale!
     t.heard.push((mission > 1 ? mission + '.' : '') + 'supper-0')
     for (const c of chats(g)) {
-      const post = posts(g).find((p) => p.who === c.face), crew = view(g)
+      const post = posts(g).find((p) => p.who === (c.post ?? c.face)), crew = view(g)
       if (!post) { assert.ok(crew.includes(`data-act="${c.act}"`), c.title); continue }
       found++
       assert.ok(!crew.includes(`data-act="${c.act}"`), c.title)

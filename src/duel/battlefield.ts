@@ -38,12 +38,14 @@ export function drives(mask: ImageData, side: number, illustrated = false): Shif
   }
   return sockets
 }
-export function exhaust(c: Context, ship: Ship, side: number, sockets: Shift[], time: number) {
+export function exhaust(c: Context, ship: Ship, side: number, sockets: Shift[], time: number, tired = false) {
   const reactor = ship.parts.Reactor
   if (!ship.hull || !reactor.hp || reactor.jam) return
   const power = reactor.hp / 3
   const thrust = power * (0.88 + 0.12*Math.sin(time*8) + (1-power)*0.36*Math.sin(time*22))
-  for (const [x,y] of sockets) {
+  for (const [i, [x,y]] of sockets.entries()) {
+    // Two of the four never light. The others keep cutting out.
+    if (tired && (i % 2 || Math.sin(time*2.3 + i*1.7) + Math.sin(time*5.9 + i) > 0.9)) continue
     c.save()
     c.translate(x,y)
     c.rotate(0.5 + (x > origins[side][0] ? 0 : Math.PI))
@@ -52,8 +54,8 @@ export function exhaust(c: Context, ship: Ship, side: number, sockets: Shift[], 
     c.globalAlpha = 0.23 + thrust*0.54
     const jet = c.createRadialGradient(0,0,0,0,0,58)
     jet.addColorStop(0,'#ecffff')
-    jet.addColorStop(0.28, side ? '#ff9162' : '#55ceff')
-    jet.addColorStop(1, side ? '#fa340000' : '#108aff00')
+    jet.addColorStop(0.28, side || tired ? '#ff9162' : '#55ceff')
+    jet.addColorStop(1, side || tired ? '#fa340000' : '#108aff00')
     c.fillStyle = jet
     c.fillRect(-10,-58,68,116)
     c.restore()
