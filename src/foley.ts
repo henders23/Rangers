@@ -29,6 +29,11 @@ export const makes = {
     const low = dull(noise, 0.25)
     return (t) => [0, 0.09, 0.15].reduce((s, at, i) => s + (low() * 2.4 + 0.5 * ring(t - at, 263 - i * 30) + 0.4 * ring(t - at, 1210)) * fall(t - at, 0.03) * [1, 0.8, 0.9][i], 0)
   } },
+  // Something very big hitting a very old Krell plate. It rings for a while.
+  plate: { seconds: 2.2, level: 0.9, wave: (noise) => {
+    const low = dull(noise, 0.06)
+    return (t) => low() * 3 * fall(t, 0.09) + 0.8 * ring(t, 87) * fall(t, 0.7) + 0.5 * ring(t, 211) * fall(t, 0.45) + 0.3 * ring(t, 389) * fall(t, 0.3) + 0.16 * ring(t, 902) * fall(t, 0.12)
+  } },
   boot: { seconds: 0.5, level: 0.9, wave: (noise) => {
     const low = dull(noise, 0.08)
     return (t) => (Math.sin(2 * Math.PI * (70 * t + 1.2 * (1 - Math.exp(-t / 0.02)))) + low() * 1.5) * fall(t, 0.06) + 0.5 * (ring(t - 0.1, 640) + ring(t - 0.1, 1630)) * fall(t - 0.1, 0.04)

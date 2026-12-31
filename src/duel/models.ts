@@ -36,11 +36,11 @@ export function profile(enemy='alien', light=false, friend?: Look, equipment?: F
   return cache.get(key)!
 }
 // One ship on her own, for choosing who fights who.
-export async function portrait(ship: string, light: boolean, near: boolean, worn = false) {
-  const bare = { armor: 0, shield: 0, guns: 0, belt: false, rig: 0, worn: true }
+export async function portrait(ship: string, light: boolean, near: boolean, state = '') {
+  const bare = { armor: 0, shield: 0, guns: 0, belt: false, rig: 0, hull: state && 'kestrel-hull' + state }
   // Friends are drawn alongside. She's drawn facing them, and so's anybody she's fighting.
   const friend = near && isLook(ship) ? ship : undefined
-  const { canvas } = near ? await profile('architect-scout', light, friend, worn ? bare : undefined) : await profile(ship, light)
+  const { canvas } = near ? await profile('architect-scout', light, friend, state ? bare : undefined) : await profile(ship, light)
   const side = near ? 0 : 1
   const [x, y] = layout(!friend)[side], k = canvas.width/1280, w = 640, h = 420
   const plate = document.createElement('canvas')
@@ -107,7 +107,7 @@ async function placeKestrel(canvas: HTMLCanvasElement, fit?: Fit): Promise<Ancho
       copy.getContext('2d')!.drawImage(hull, 0, 0)
       source = copy.toDataURL('image/png')
     }
-    const svg = refitDrawing(fit, source).replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="${grid[0]}" height="${grid[1]}" `)
+    const svg = refitDrawing(fit, source, fit.hull === 'kestrel-hull-krell').replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="${grid[0]}" height="${grid[1]}" `)
     c.drawImage(await loadPicture('data:image/svg+xml,' + encodeURIComponent(svg)), x, y, right - x, bottom - y)
   }
   c.restore()

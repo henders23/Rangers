@@ -6,7 +6,7 @@ import { isRecruit, recruit } from './recruits.ts'
 import { profiles, recovery } from './roster.ts'
 import { due, seating } from './pairs.ts'
 import { figures } from './figures.ts'
-import { rusty } from './rust.ts'
+import { plated, rusty } from './rust.ts'
 import { saidFor } from './eulogies.ts'
 
 // Who's round the table in the mess, and what two of them are saying about whatever's just happened.
@@ -157,7 +157,14 @@ function talk(g: Campaign, gone: number[], hurt: number[], fresh: number[], seat
     [[Grist, 'The lights went out nine times today.'], [Teller, 'I’d stopped counting.']],
     [[Hask, 'There is rust in my soup.'], [Teller, 'Call it iron.']],
   ]
-  return (rusty(t) && (g.day + t.done.length) % 2 ? pick(state) : undefined) ?? pick(chat) ?? []
+  const clad: Pair[] = [
+    [[Moth, 'The walls are singing again.'], [Vohn, 'They are Krell. They know the words.']],
+    [[Hask, 'I read the names. I knew two.'], [Vohn, 'I knew all of them.']],
+    [[Teller, 'She doesn’t shake when we turn now.'], [Dutch, 'I miss it a bit.']],
+    [[Grist, 'I painted over a hole. It is somebody’s door.'], [Hask, 'Leave the handle on.']],
+    [[Moth, 'A freighter saw us and turned round.'], [Hask, 'Good.']],
+  ]
+  return ((g.day + t.done.length) % 2 && (rusty(t) || plated(t)) ? pick(rusty(t) ? state : clad) : undefined) ?? pick(chat) ?? []
 }
 
 // Supper has everybody who's got a line in it, and whoever else is about.

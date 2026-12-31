@@ -43,7 +43,7 @@ import { liftText } from './onward.ts'
 import { shoreTip, canShore, failing, ruptureText } from './rupture.ts'
 import { threatText, effect } from './watch.ts'
 import type { Battle } from './battle.ts'
-import { mendDue, mending } from './rust.ts'
+import { mendDue } from './rust.ts'
 
 type Art = (id: string) => string
 const safe = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
@@ -227,7 +227,8 @@ export function shipbook(g: Campaign, screen: string, art: Art) {
     return dilemma(g, art, { title: arc.title, picture: arc.art, ...page,
       end: later() + (others.length ? `<p class="o-hint">Other crew stories</p>${others.map((a) => press('sb:story-' + a.job, name(a.who) + ' · ' + statuses[phase(g, a)!], 'o-line')).join('')}` : '') })
   }
-  if (screen === 'mend' && mendDue(g)) return dilemma(g, art, { ...mending, answers: [{ act: 'mend', label: mending.go }] })
+  const refit = screen === 'mend' && mendDue(g)
+  if (refit) return dilemma(g, art, { title: refit.title, picture: refit.picture, said: refit.said(g), ask: refit.ask, tips: refit.tips, answers: [{ act: 'mend', label: refit.go }] })
   const two = asking(g).find((p) => screen === 'pair-' + p.id)
   if (two) return dilemma(g, art, { title: two.title, picture: two.picture, said: two.said, ask: two.ask,
     answers: (['yes', 'no'] as const).map((how) => ({ act: `tell:${two.id}-${how}`, label: two.answers[how].label, terms: two.answers[how].terms })), end: later() })

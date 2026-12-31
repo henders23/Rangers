@@ -1,7 +1,7 @@
 import type { Campaign } from './campaign.ts'
 import { mess } from './compartments.ts'
 import type { Part } from './home.ts'
-import { rusty } from './rust.ts'
+import { before, look, rusty } from './rust.ts'
 import { canvas, hardware, refitDrawing } from './refit.ts'
 
 const [wide, high] = canvas
@@ -41,7 +41,7 @@ const engines = (lit: boolean) => `<svg class="engines${lit ? ' burning' : ''}" 
 
 // Kestrel 9 herself. With nothing picked out she's just the ship. Pick a part and her side comes off, and that part stays lit.
 export function drawShip(g: Campaign, art: (name: string) => string, pick?: { part: Part; was: Part; labels: string; parts?: Part[]; mended?: boolean }) {
-  const worn = rusty(g.tale!), state = worn ? '-rust' : '', hull = art('kestrel-hull' + state), refit = refitDrawing(hardware(g), hull) + engines(!worn)
+  const worn = rusty(g.tale!), state = look(g.tale!), hull = art('kestrel-hull' + state), refit = refitDrawing(hardware(g), hull, state === '-krell') + engines(!worn)
   if (!pick) return `<div class="o-ship whole${worn ? ' rusty' : ''}"><img src="${hull}" alt="Kestrel 9">${refit}</div>`
   const { part, was, labels, parts = Object.keys(leads) as Part[], mended } = pick, open = part !== 'hull', inside = art('kestrel-cutaway' + state), swings = open !== (was !== 'hull')
   const lit = (Object.keys(outlines) as (keyof typeof outlines)[]).map((id) =>
@@ -51,5 +51,5 @@ export function drawShip(g: Campaign, art: (name: string) => string, pick?: { pa
     return `<g${id === part ? ' class="on"' : ''}><path d="${points}"/><path d="${points}"/><circle cx="${x}" cy="${y}" r="11"/></g>`
   }).join('')
   return `<div class="o-ship ${open ? 'open' : 'closed'}${swings ? open ? ' opening' : ' shutting' : ''} at-${part}${worn ? ' rusty' : ''}"><img src="${open || swings ? inside : hull}" alt="Kestrel 9${open ? ' with her side off' : ''}">${lit}${
-    swings ? `<img class="cover" src="${hull}" alt="">` : ''}${mended ? `<img class="cover before" src="${art('kestrel-hull-rust')}" alt="">` : ''}${refit}<svg class="leads" aria-hidden="true" viewBox="0 0 ${wide} ${high}">${lines}</svg>${labels}</div>`
+    swings ? `<img class="cover" src="${hull}" alt="">` : ''}${mended ? `<img class="cover before" src="${art('kestrel-hull' + before(g.tale!))}" alt="">` : ''}${refit}<svg class="leads" aria-hidden="true" viewBox="0 0 ${wide} ${high}">${lines}</svg>${labels}</div>`
 }
