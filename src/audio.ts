@@ -21,7 +21,7 @@ export const effects = [
   'railgun', 'reload', 'ricochet', 'rifle', 'rotary', 'shield', 'sniper', 'step', 'victory', 'wreck',
 ] as const
 export type Effect = (typeof effects)[number]
-export const tracks = ['title', 'bridge', 'squad', 'ship', 'reckoning'] as const
+export const tracks = ['title', 'bridge', 'squad', 'ship', 'reckoning', 'map', 'ending'] as const
 export type Track = (typeof tracks)[number]
 // One entry for each of the crew, in the same order as the weapon table.
 export const shots: ('rifle' | 'sniper' | 'pulse' | 'rotary' | 'railgun')[] = ['rifle', 'sniper', 'pulse', 'rotary', 'rifle', 'railgun', 'rifle', 'rifle', 'railgun', 'rifle', 'rotary', 'rotary']

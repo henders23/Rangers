@@ -469,7 +469,7 @@ export function nextFight(t: Tale) {
 export const canGo = (g: Campaign, id: string) => !g.tale!.news &&
   (id === courier ? pursuing(g) : id === ambush ? !!g.tale!.trip && !g.tale!.stop : nextFight(g.tale!) === id ? g.tale!.step !== 'table' || chapters[g.tale!.mission].plans.includes(g.tale!.plan) : jobs(g).some((j) => j.id === id))
 // What’s playing aboard: tense while there’s something to decide, easy once the job’s done.
-export const mood = (t: Tale) => t.step !== 'home' ? 'reckoning' : t.mission === last ? 'title' : 'bridge'
+export const mood = (t: Tale) => t.step !== 'home' ? 'reckoning' : t.mission === last ? 'ending' : 'bridge'
 // Leave for the next story mission. Whatever's still on the wall stays behind.
 export const canSail = (t: Tale) => t.step === 'home' && !t.news && !t.trip && t.mission < last
 export function sail(g: Campaign) {
