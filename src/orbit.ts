@@ -495,7 +495,7 @@ function pin(p: Pose) {
     const lost = off || spots.some((o) => o !== s && o.d > 0 && o.d < d && Math.hypot(o.x - x, o.y - y) < o.r * 0.92)
     const size = Math.max(34, r * 2)
     el.style.setProperty('--w', size.toFixed(1) + 'px')
-    el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`
+    el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`
     el.style.zIndex = String(tag.id === over ? 900 : Math.max(1, Math.round(400 - d)))
     el.classList.toggle('lost', lost)
     if (lost) continue
