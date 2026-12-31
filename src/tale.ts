@@ -39,6 +39,7 @@ import { newStar } from './star.ts'
 import { boards, chapters, comics, councils, decisionArt, decisions, friends, last, moreJobs, shipNames, storyDecks, storyFights } from './missions.ts'
 import { missionAt, worlds } from './starmap.ts'
 import { tank, toll } from './voyage.ts'
+import { wearOut } from './rust.ts'
 import { barge, join } from './wing.ts'
 import { paid, shipReport, squadReport, validReport, type Report } from './report.ts'
 
@@ -685,6 +686,7 @@ export function fight(g: Campaign, id: string): Battle {
   }
   setAim(b, id)
   installBattery(b)
+  wearOut(g.tale!, b, id)
   if (b.enemies.length > 1 || side?.length) join(b, side ?? [], id === 'tale-ambush')
   if ((id === 'tale-field' && plan === 'greet') || (id === 'tale-convoy' && plan === 'codes') || (id === 'tale-lure' && plan === 'rock') || (id === 'tale-siege' && plan === 'aloud') || (id === 'tale-rear' && plan === 'crumbs') || (id === 'tale-shell' && plan === 'sums')) b.cooldown = b.kit.reload * 1.5
   return b

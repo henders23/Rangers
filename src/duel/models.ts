@@ -26,10 +26,12 @@ function plume() {
 declare const RANGERS_SHIPS: Record<string,string> | undefined
 declare const RANGERS_ART: Record<string,string> | undefined
 type Anchor = [number,System,number,number]
+// What's bolted to her, and whether anybody's looked after the rest of her yet.
+export type Fit = Hardware & { worn?: boolean }
 const cache = new Map<string, ReturnType<typeof renderProfile>>()
 let renderer: T.WebGLRenderer | undefined
 // Both ships in one picture. The near one is Kestrel 9 unless a friend's drawn there instead.
-export function profile(enemy='alien', light=false, friend?: Look, equipment?: Hardware) {
+export function profile(enemy='alien', light=false, friend?: Look, equipment?: Fit) {
   const fit = friend ? undefined : equipment
   const key=[enemy,light,friend,JSON.stringify(fit)].join()
   // Cap the number of paired 1920 × 1080 profiles retained across refits.
@@ -38,8 +40,9 @@ export function profile(enemy='alien', light=false, friend?: Look, equipment?: H
   return cache.get(key)!
 }
 // One ship on her own, for choosing who fights who.
-export async function portrait(ship: string, light: boolean, near: boolean) {
-  const { canvas } = near ? await profile('alien', light, isLook(ship) ? ship : undefined) : await profile(ship, light)
+export async function portrait(ship: string, light: boolean, near: boolean, worn = false) {
+  const bare = { armor: 0, shield: 0, guns: 0, belt: false, rig: 0, worn: true }
+  const { canvas } = near ? await profile('alien', light, isLook(ship) ? ship : undefined, worn ? bare : undefined) : await profile(ship, light)
   const side = near ? 0 : 1
   const [x, y] = centers[side], k = canvas.width/1280, w = 640, h = 420
   const plate = document.createElement('canvas')
@@ -131,7 +134,7 @@ function fitKestrel(pivot: T.Group, fit: Hardware) {
   }
 }
 
-async function renderProfile(enemy:string, light:boolean, friend?: Look, fit?: Hardware) {
+async function renderProfile(enemy:string, light:boolean, friend?: Look, fit?: Fit) {
   const look = isLook(enemy) ? enemy : undefined
   const picture = look && await loadPicture(look)
   const companion = friend && await loadPicture(friend)
@@ -178,7 +181,8 @@ async function renderProfile(enemy:string, light:boolean, friend?: Look, fit?: H
       const mat = o.material as T.MeshStandardMaterial
       mat.metalness = i ? 0.34 : 0.49
       mat.roughness = 0.62
-      mat.customProgramCacheKey = () => 'duel-' + i + id
+      const worn = !i && !!fit?.worn
+      mat.customProgramCacheKey = () => 'duel-' + i + id + worn
       mat.onBeforeCompile = shader => {
         const repaint = i ? `
           float signal = max(0., diffuseColor.b - diffuseColor.r * 1.17 - 0.043);
@@ -187,7 +191,28 @@ async function renderProfile(enemy:string, light:boolean, friend?: Look, fit?: H
           totalEmissiveRadiance = vec3(1.,0.045,0.012) * min(1.0, signal * 10.0);` : `
           diffuseColor.rgb *= vec3(1.08,1.14,1.16);
           totalEmissiveRadiance *= vec3(0.26,0.78,1.);
-        `
+        ` + (worn ? `
+          // Rust, in patches, with older rust inside it. It runs down her, so it's stretched that way.
+          vec3 r = vSpot * vec3(17., 9., 17.);
+          float n = 0.;
+          for (int k = 0; k < 5; k++) {
+            vec3 c = floor(r), f = fract(r); f = f*f*(3.-2.*f);
+            #define RUST(o) fract(sin(dot(c + o, vec3(127.1,311.7,74.7))) * 43758.5453)
+            #define FACE(z) mix(mix(RUST(vec3(0.,0.,z)),RUST(vec3(1.,0.,z)),f.x), mix(RUST(vec3(0.,1.,z)),RUST(vec3(1.,1.,z)),f.x), f.y)
+            n += mix(FACE(0.), FACE(1.), f.z) * pow(0.62, float(k));
+            r = r.zxy * 2.3 + 7.;
+          }
+          n /= 2.39;
+          float tone = dot(diffuseColor.rgb, vec3(0.3,0.59,0.11));
+          diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.74,0.7,0.66), tone * vec3(1.18,0.5,0.27) + vec3(0.016,0.005,0.), smoothstep(0.49,0.52,n) * 0.88);
+          diffuseColor.rgb = mix(diffuseColor.rgb, tone * vec3(0.62,0.26,0.17), smoothstep(0.57,0.6,n) * 0.9);
+          totalEmissiveRadiance *= 0.12;
+        ` : '')
+        if (worn) {
+          shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSpot;')
+            .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSpot = (modelMatrix * vec4(position, 1.)).xyz / 660.;')
+          shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSpot;')
+        }
         shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n'+repaint)
       }
     })
@@ -201,6 +226,10 @@ async function renderProfile(enemy:string, light:boolean, friend?: Look, fit?: H
       glow(x,0,-0.506,0.082,0xff662e,1)
       glow(x,0,-0.536,0.14,0xff4022,0.54)
     } else for (const x of [-0.048,0.048]) for (const y of [0.035,-0.036]) {
+      if (fit?.worn) {
+        if (x * y > 0) glow(x,y,-0.508,0.07,0xff8a3c,0.55)
+        continue
+      }
       glow(x,y,-0.508,0.1,0x80eaff,1)
       glow(x,y,-0.54,0.16,0x43baff,0.4)
     }

@@ -6,7 +6,7 @@ import { adrift, living, spotted, type Tactical } from './tactics.ts'
 // Nothing in here plays anything. audio.ts does that.
 
 // Something in the distance, every so often. The recordings are the ones the fights use, slowed right down.
-export type Incident = { name: 'hull-buckle' | 'hull-ignition' | 'hull-spall' | 'hull-arc' | 'armor' | 'door' | 'blast' | 'rifle' | 'rotary' | 'sniper' | 'radio' | 'pulse' | 'collapse' | 'step' | 'shield' | 'heal' | 'ricochet'; gain: number; rate: number }
+export type Incident = { name: 'hull-buckle' | 'hull-ignition' | 'hull-spall' | 'hull-arc' | 'armor' | 'door' | 'blast' | 'rifle' | 'rotary' | 'sniper' | 'radio' | 'pulse' | 'collapse' | 'step' | 'shield' | 'heal' | 'ricochet' | 'knock' | 'drip'; gain: number; rate: number }
 export type Bed = {
   incidents: Incident[]
   // Seconds between them, at least and at most.
@@ -28,6 +28,10 @@ export const beds = {
   },
   workshop: {
     incidents: [{ name: 'armor', gain: 0.14, rate: 0.62 }, { name: 'armor', gain: 0.1, rate: 0.8 }, { name: 'hull-arc', gain: 0.07, rate: 1.3 }, ...metal], gap: [6, 17], echo: 0.22, tail: 0.9,
+  },
+  // Before Munoz gets to the bottom of it. Something's loose, something's leaking, and it never stops.
+  rattle: {
+    incidents: [{ name: 'knock', gain: 0.5, rate: 1 }, { name: 'knock', gain: 0.34, rate: 0.86 }, { name: 'drip', gain: 0.22, rate: 1 }, { name: 'drip', gain: 0.16, rate: 1.2 }, { name: 'hull-buckle', gain: 0.24, rate: 0.36 }, { name: 'hull-arc', gain: 0.07, rate: 1.1 }], gap: [2.5, 7], echo: 0.24, tail: 1.1,
   },
   // Her guns are out and the engines are working for a living.
   helm: {

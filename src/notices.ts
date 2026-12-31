@@ -1,4 +1,5 @@
 import { siege } from './refit.ts'
+import { jammed } from './rust.ts'
 import { stations } from './duel/combat.ts'
 import { fieldWidth, heightAt } from './battlefield.ts'
 import { holder, jumping, liftHere } from './onward.ts'
@@ -69,6 +70,7 @@ export function shipNotice(b: Battle, id: string, said: Set<string>, aboard: (wh
   const line = first([
     [learning && heavy && !b.dodging, ['heavy', Brack, 'Big one coming. Hit Dodge.']],
     [!learning && heavy && !b.dodging, ['heavy', founding ? Sira : Ax4, 'Heavy salvo. I recommend being elsewhere.']],
+    [jammed(b), ['jam', munoz, 'Railgun’s jammed! Kick it!']],
     [!!b.flee && !b.elapsed, ['hold', Sira, 'Can’t kill it. Just keep us in one piece.']],
     [b.aim?.kind === 'guard' && !b.aim.cover && b.enemies.some((e) => e.hp > 0 && e.big && e.to === 'w'), ['cover', Sira, 'Big one’s going at them. Hit Cover, or stop it.']],
     [b.aim?.kind === 'take' && !b.elapsed, ['gentle', Brack, 'Weapons, shields, reactor. Stop all three, and mind the paint.']],

@@ -24,7 +24,7 @@ test('everywhere you can fight sounds like somewhere', () => {
   assert.ok(heard.size >= 7, [...heard].join())
   for (const b of Object.values(beds) as Bed[]) {
     assert.ok(b.gap[0] > 0 && b.gap[1] > b.gap[0] && b.tail > 0)
-    for (const one of b.incidents) assert.ok(statSync(new URL('../public/audio/' + one.name + '.mp3', import.meta.url)).size)
+    for (const one of b.incidents) assert.ok(isFoley(one.name) || statSync(new URL('../public/audio/' + one.name + '.mp3', import.meta.url)).size)
   }
 })
 

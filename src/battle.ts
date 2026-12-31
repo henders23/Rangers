@@ -13,6 +13,7 @@ import { allyHull, classes, deployed, callSign } from './fleet.ts'
 import { rooms, engineering, fixTime, maintain, send, strike } from './engineering.ts'
 import { hidden, lit, starOutcome, turnStar, type Star } from './star.ts'
 import { coverTime, patienceTime, plights, ramDamage } from './sidejobs.ts'
+import { kick, jammed, strain, unjam, type Rust } from './rust.ts'
 import { relieve, runWing, waiting, type Ally } from './wing.ts'
 import { maxHull, maxShield, worn, type Campaign, type Mission, type Ship } from './campaign.ts'
 
@@ -149,6 +150,8 @@ export function engage(g: Campaign, m: Mission) {
     fittings: hardware(g),
     firstFlight: m.id === 'founding-1',
     watchPlan:undefined as Watch | undefined,
+    // Only while she's still a wreck. See rust.ts.
+    rust: undefined as Rust | undefined,
     kit,
     battery: undefined as ReturnType<typeof batteryState> | undefined,
     pod: hasBoarders(m),
@@ -588,6 +591,7 @@ function load(b: Battle, i: number, random: () => number) {
   if (off) b.event = 'Juno told ' + e.name + ' to hold fire. No heavy salvo.'
   if (e.big) {
     b.event = e.name + ' is loading a heavy salvo.'
+    strain(b)
     if (b.lesson || b.warn) {
       b.lesson = false
       b.paused = true
@@ -851,6 +855,7 @@ export function projectBattery(b: Battle) {
   d.paused=b.paused
   d.started=d.started||b.elapsed>0||!b.paused
   d.ammo=b.ammo
+  d.tired=!!b.rust
   if (!b.firstFlight) d.charges[2]=Math.max(0,1-b.cooldown/b.kit.reload)
   d.enemyCharge=Math.max(0,1-e.timer/e.load)
   Object.assign(d.us,{hull:b.hp,max:b.full,shields:b.shield})
@@ -869,7 +874,8 @@ export function gunOrder(b: Battle, slot:number, lock:boolean) {
     toggleLock(d,slot)
     hosts[slot]=b.index
     b.paused=d.paused
-  } else if(charged(d,slot)){
+  } else if(slot===0 && jammed(b)) kick(b)
+  else if(charged(d,slot)){
     b.paused=false
     dispatch(b,slot,b.index,d.target)
   }
@@ -918,6 +924,7 @@ function cycleBattery(b:Battle,dt:number){
     (0.45 + (reactor * 0.55) / 3)
   for (const [slot,w] of arsenal.entries()){
     if (b.firstFlight && slot !== 0) continue
+    if (slot === 0 && unjam(b, dt)) continue
     const cooldown = slot === 0 ? railSeconds(b) : w.seconds
     if(slot===2){
       if (!b.deck.damage[3].kind) b.cooldown=Math.max(0,b.cooldown-dt*rate)
