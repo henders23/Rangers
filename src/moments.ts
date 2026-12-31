@@ -39,12 +39,6 @@ export function moment(t: Tactical, cues: Cue[], had: Set<string>): Moment | und
     const by = nearest(who)
     if (by) return { kind: 'fallen', who: by.id, title: t.units[who].name + '’s down', say: pick(fallen[by.id] ?? fallen[0], t), cue: down }
   }
-  // Somebody stepped in front of one.
-  const step = t.detail?.intervened
-  if (step && !had.has('saved')) {
-    const at = Math.max(0, cues.findIndex((c) => c.kind === 'heal'))
-    return { kind: 'saved', who: step.from, title: 'Not today', say: pick(saves, t), cue: at }
-  }
   const won = result(t) === 'won'
   // Out with no time left, or with hardly anybody on their feet.
   const ragged = mates.length <= 1 || mates.every((u) => u.hp * 3 <= u.max)

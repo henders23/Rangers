@@ -1,34 +1,20 @@
 import type { Battle } from './battle.ts'
 import type { Campaign } from './campaign.ts'
 import { flightTime } from './duel/combat.ts'
-import type { Line } from './mess.ts'
-import { company, hasEngineer, type Tale } from './tale.ts'
+import type { Tale } from './tale.ts'
 import { ink } from './watch.ts'
 
-// Kestrel 9 starts as scrap that flies, and every act somebody does something about it. After Mission 3 Munoz gets to the bottom
+// Kestrel 9 starts as scrap that flies, and she's better after every act. After Mission 3 Munoz gets to the bottom
 // of the knocking. After Mission 6 she's wearing pieces of Vohn's fleet.
-// The only thing saved is that you went and saw it. If you never do, it's still done by the next mission.
-const Vohn = 14
-const here = (g: Campaign) => company(g.tale!).includes(Vohn) && !g.tale!.lost.includes(Vohn) && g.tale!.watch?.prisoner !== Vohn
-type Refit = { by: number; key: string; title: string; picture: string; ask: string; said: (g: Campaign) => Line[]; tips: string[]; go: string; done: string; log: [title: string, text: string]; quiet?: boolean }
+// The only thing saved is that you've seen it.
+type Refit = { by: number; key: string; told: string; log: [title: string, text: string]; picture: string }
 const refits: Refit[] = [
-  {
-    by: 3, key: 'ship.quiet', title: 'Listen', picture: 'engine-lamp', ask: 'The knocking’s stopped', quiet: true,
-    said: () => [['Munoz', 'Listen.'], [0, 'I can’t hear anything.'], ['Munoz', 'No. Nor can I.']],
-    tips: ['The leaks are plugged and the lights stay on. The railgun won’t jam any more.'],
-    go: 'Let’s see her', done: 'engine-lamp',
-    log: ['Munoz', 'Munoz found the knocking. It was three things, and one of them was Munoz’s own spanner. She’s quiet now.'],
-  },
-  {
-    by: 6, key: 'ship.krell', title: 'Forty ships', picture: 'krell-plates', ask: 'Krell plate, and the guns that came with it',
-    said: (g) => here(g) ? [[Vohn, 'I had forty ships. This is what we found.'], ['Munoz', 'Where do you want it?'], [Vohn, 'Between them and your crew.']]
-      : [['Munoz', 'There were forty Krell ships. This is what we found.'], [0, 'Put it where it’ll do some good.'], ['Munoz', 'Between them and us, then.']],
-    tips: ['There’s a name on the back of every plate. They all face in.', 'Once a fight, the plate stops a heavy salvo and the Krell guns answer it.'],
-    go: 'Bolt it on', done: 'krell-plates',
-    log: ['Forty ships', 'Munoz bolted Krell plate on to her, from the ships that didn’t get away from Anchor-Point. There’s a name on the back of every plate, facing in.'],
-  },
+  { by: 3, key: 'ship.quiet', picture: 'engine-lamp', told: 'Munoz found the knocking. The leaks are plugged, the lights stay on, and the railgun won’t jam any more.',
+    log: ['Munoz', 'Munoz found the knocking. It was three things, and one of them was Munoz’s own spanner. She’s quiet now.'] },
+  { by: 6, key: 'ship.krell', picture: 'krell-plates', told: 'Munoz has bolted on plate and guns from forty dead Krell ships. There’s a name on the back of every plate, facing in.',
+    log: ['Forty ships', 'Munoz bolted Krell plate on to her, from the ships that didn’t get away from Anchor-Point. There’s a name on the back of every plate, facing in.'] },
 ]
-const past = (t: Tale, n: number) => !t.founding && (t.mission > refits[n].by || t.heard.includes(refits[n].key))
+const past = (t: Tale, n: number) => !t.founding && (t.mission > refits[n].by || (t.mission === refits[n].by && t.step === 'home'))
 export const rusty = (t: Tale) => !past(t, 0)
 export const plated = (t: Tale) => past(t, 1)
 // Which drawing of her it is. They're all on the same lines, so anything that fits one fits the lot.
@@ -38,18 +24,16 @@ export const look = (t: Tale) => looks[stage(t)]
 // And how she looked before that, for the day it changes.
 export const before = (t: Tale) => looks[Math.max(0, stage(t) - 1)]
 
-// Munoz has something to show you.
-export const mendDue = (g: Campaign) => {
-  const t = g.tale!
-  return t.watch && !t.founding && t.step === 'home' && !t.trip && !t.news && hasEngineer(t) ? refits.find((r) => r.by === t.mission && !t.heard.includes(r.key)) : undefined
-}
-export function mendShip(g: Campaign) {
-  const r = mendDue(g)
-  if (!r) return false
+// She's different, and you haven't looked at her since.
+export const mended = (t: Tale) => t.watch && !t.founding && t.step === 'home' ? refits.find((r) => r.by === t.mission && !t.heard.includes(r.key)) : undefined
+export function sawHer(g: Campaign) {
+  const r = mended(g.tale!)
+  if (!r) return
   g.tale!.heard.push(r.key)
-  ink(g, r.done, ...r.log)
-  return true
+  ink(g, r.picture, ...r.log)
 }
+// What Munoz did to her, on the page of the ship until the next mission.
+export const latest = (t: Tale) => t.step === 'home' ? refits.find((r) => r.by === t.mission)?.told ?? '' : ''
 
 // In a fight, the plate takes one heavy salvo that would have gone through her. Then the guns that came with it fire back at whoever that was.
 export type Plate = { held: boolean; from: number; reply: number[] }

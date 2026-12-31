@@ -1,10 +1,8 @@
 import type { Campaign } from './campaign.ts'
-import { personnelFile } from './desk.ts'
-import { whereabouts } from './below.ts'
 import { faces, portrait, views } from './pages.ts'
 import { profiles } from './roster.ts'
 import { briefs } from './briefs.ts'
-import { hands, handsOf, learned } from './hands.ts'
+import { lived } from './lives.ts'
 
 type Subject = { name: string; picture: string; id?: number }
 
@@ -21,7 +19,7 @@ export function portraitSubjects() {
 }
 
 const contacts: Record<string, string> = {
-  Crane: 'The Adjuster. Keeps a file on Kestrel 9 and how the crew fights.',
+  Munoz: 'Chief engineer · Repairs Kestrel 9.',
   'Commander Vance': 'A name from Brack’s past. His signature is on the order to scrap Kestrel 9.',
   Sarro: 'A Krell far from home. Hask knows his people.',
   Dovi: 'Runs Free Delivery at Halfway.',
@@ -35,25 +33,13 @@ const contacts: Record<string, string> = {
 
 export function readFile(g: Campaign, person: Subject, art: (key: string) => string) {
   const { id, name, picture } = person
-  const t = g.tale
-  if (t && id !== undefined && Object.hasOwn(whereabouts(g), id)) return personnelFile(g, id, art)
   // Before recruitment, show only the public introduction. Contacts get their known transmissions.
-  const calls = Object.entries(briefs).filter(([n, b]) => t?.heard.includes('brief.' + n) && b.who.startsWith(name))
-  const post = hands.findIndex((h) => h.face === name)
-  const training =
-    post >= 0 && t?.watch
-      ? learned(post, handsOf(g)[post])
-          .map(([, title, info]) => `<p>${title} · ${info}</p>`)
-          .join('')
-      : ''
-  const bio =
-    id !== undefined
-      ? profiles[id].role + ' · ' + profiles[id].skill
-      : post >= 0
-        ? 'Chief engineer · Repairs Kestrel 9.'
-        : contacts[name] ?? name
+  const calls = Object.entries(briefs).filter(([n, b]) => g.tale?.heard.includes('brief.' + n) && b.who.startsWith(name))
+  const bio = id !== undefined
+    ? [profiles[id].role + ' · ' + profiles[id].skill, g.roster.members[id].hired ? lived[id] : ''].filter(Boolean).join('</p><p>')
+    : contacts[name] ?? name
   return `<div class="dispatch"><header><h1>${name}</h1><button data-act="dismiss-file">Back</button></header>
-    <div class="sheets"><div class="person"><img src="${art(picture)}" alt=""><div><article><h3>${id !== undefined || post >= 0 ? 'Personnel' : 'Contact record'}</h3><p>${bio}</p>${training}</article></div></div>
+    <div class="sheets"><div class="person"><img src="${art(picture)}" alt=""><div><article><h3>${id !== undefined ? 'Personnel' : 'Contact record'}</h3><p>${bio}</p></article></div></div>
     ${calls.map(([, b]) => `<article><h3>${b.where}</h3><p>“${b.asks}”</p></article>`).join('')}</div></div>`
 }
 

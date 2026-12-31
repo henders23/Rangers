@@ -1,7 +1,6 @@
 import type { Campaign } from './campaign.ts'
 import { fieldCells, fieldWidth, heightAt, passable } from './battlefield.ts'
 import { missed } from './dovi.ts'
-import { silent } from './hollis.ts'
 import { deckPlan } from './operations.ts'
 import { profiles } from './roster.ts'
 import { distance, living, result, spotted, type Tactical, type Unit } from './tactics.ts'
@@ -67,7 +66,7 @@ export function answer(t: Tactical, u: Unit) {
 // Everybody who's still got a reason to call. The nearest to home first.
 export function callersFor(t: Partial<Pick<Tale, 'lost' | 'pods' | 'choice' | 'watch'>>) {
   const lost = (t.lost ?? []).map((i) => profiles[i].name).reverse()
-  return [...lost.slice(0, 1), 'Vance', ...(missed(t) ? ['Dovi'] : []), ...(silent(t) ? ['Hollis'] : []), ...(t.choice === 'left' ? ['Redline-9'] : []), ...(t.pods === 'pushed' ? ['Rusk'] : []), ...lost.slice(1, 2), 'Post Forty', 'Halfway'].slice(0, 3)
+  return [...lost.slice(0, 1), 'Vance', ...(missed(t) ? ['Dovi'] : []), ...(t.choice === 'left' ? ['Redline-9'] : []), ...(t.pods === 'pushed' ? ['Rusk'] : []), ...lost.slice(1, 2), 'Post Forty', 'Halfway'].slice(0, 3)
 }
 
 // Whoever's furthest from anybody else, if they're further than an arm's length.

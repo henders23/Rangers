@@ -18,7 +18,7 @@ let rate = 7, running = 0, last = 0, drawn = '', stirred = true
 let held: { x: number; y: number; turn: boolean; at: Vector3 | undefined; yaw: number; tilt: number } | 'small' | undefined
 let moved = false, diving = 0, pass = false, over = ''
 let throwing = { x: 0, z: 0, at: 0 }
-let trip: { way: Spot[]; lengths: number[]; whole: number; began: number; ms: number; from: number; to: number; trouble: boolean; done: () => void; ended: boolean; gone: number; leg: number; pulling?: boolean; reach: (leg: number) => void } | undefined
+let trip: { way: Spot[]; lengths: number[]; whole: number; began: number; ms: number; from: number; to: number; trouble: boolean; done: () => void; ended: boolean; gone: number } | undefined
 type Tag = { el: HTMLElement; id: string; tags: HTMLElement; flags: HTMLElement | null; rank: number; w: number; h: number; fw: number }
 let tags: Tag[] = [], warns: { el: HTMLElement; at: Vector3 }[] = [], kestrel: HTMLElement | null = null
 
@@ -190,10 +190,10 @@ function zoomBy(by: number, cx: number, cy: number) {
 }
 function controls(on: HTMLElement) {
   const light = (e: Event) => {
-    const el = (e.target as Element).closest<HTMLElement>('.planet'), way = el?.dataset.way?.split(' ') ?? [], id = el?.dataset.act?.split(':')[1] ?? ''
+    const el = (e.target as Element).closest<HTMLElement>('.planet'), id = el?.dataset.act?.split(':')[1] ?? ''
     if (id === over) return
     over = id
-    galaxy?.mark(new Set(way.slice(1).map((next, i) => [next, way[i]].sort().join('-'))), id)
+    galaxy?.mark(new Set(), id)
     drawn = ''
     stir()
   }
@@ -325,12 +325,12 @@ function dock(id: string) {
   nose.set(1, 0.02, 0.35)
   roll = 0
 }
-export function deepFlight(ui: HTMLElement, { way, from, to }: Flight, done: () => void, reach: (leg: number) => void) {
+export function deepFlight(ui: HTMLElement, { way, from, to }: Flight, done: () => void) {
   if (mode !== 'map' || !galaxy || way.length < 2) return false
   ui.querySelector<HTMLElement>('.aboard')!.inert = true
   const spots = way.map(berthOf), lengths = spots.slice(1).map((b, i) => Math.hypot(...b.map((n, k) => n - spots[i][k]) as Spot))
   const whole = lengths.reduce((a, b) => a + b, 0), first = lengths[0] * from, end = whole - lengths.at(-1)! * (1 - to), far = end - first
-  trip = { way: spots, lengths, whole, began: performance.now(), ms: Math.max(Math.min(6800, 1100 + far * 62), lengths.length * 1500), from: first, to: end, trouble: to < 1, done, ended: false, gone: first, leg: 0, reach }
+  trip = { way: spots, lengths, whole, began: performance.now(), ms: Math.max(Math.min(6800, 1100 + far * 62), lengths.length * 1500), from: first, to: end, trouble: to < 1, done, ended: false, gone: first }
   place(trip, first)
   rate = 2.6
   frame!.classList.add('under-way')
@@ -339,26 +339,10 @@ export function deepFlight(ui: HTMLElement, { way, from, to }: Flight, done: () 
   stir()
   return true
 }
-// Somebody's changed their mind. Ease off from however fast she's going and stop at the next one.
-export function deepShorten({ way, to }: Flight) {
-  const t = trip
-  if (!t || way.length === t.way.length) return
-  t.way = t.way.slice(0, way.length)
-  t.lengths = t.lengths.slice(0, way.length - 1)
-  t.whole = t.lengths.reduce((a, b) => a + b, 0)
-  const now = performance.now(), k = clamp((now - t.began) / t.ms, 0, 1), speed = ((t.to - t.from) * (k < 0.5 ? 4 * k : 4 * (1 - k))) / t.ms
-  t.from = t.gone
-  t.to = t.whole - t.lengths.at(-1)! * (1 - to)
-  t.trouble = to < 1
-  t.began = now
-  t.ms = clamp((2 * (t.to - t.from)) / Math.max(speed, 1e-4), 350, 2600)
-  t.pulling = true
-}
 function place(t: NonNullable<typeof trip>, gone: number) {
   let leg = 0
   t.gone = gone
   while (leg < t.lengths.length - 1 && gone > t.lengths[leg]) gone -= t.lengths[leg++]
-  if (leg !== t.leg) t.reach((t.leg = leg))
   const at = (f: number): Spot => along(t.way[leg], t.way[leg + 1], f), f = Math.min(1, gone / t.lengths[leg])
   galaxy!.ship.position.set(...at(f))
   v.set(...at(Math.min(1, f + 0.03))).sub(q.set(...at(Math.max(0, f - 0.03)))).normalize()
@@ -374,7 +358,7 @@ function land() {
   t.done()
 }
 function voyage(ms: number, dt: number) {
-  const t = trip!, g = galaxy!, k = clamp((ms - t.began) / t.ms, 0, 1), eased = t.pulling ? 1 - (1 - k) ** 2 : k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2
+  const t = trip!, g = galaxy!, k = clamp((ms - t.began) / t.ms, 0, 1), eased = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2
   const ahead = place(t, lerp(t.from, t.to, eased)).clone(), bend = Math.atan2(ahead.x, ahead.z) - Math.atan2(nose.x, nose.z), off = Math.atan2(Math.sin(bend), Math.cos(bend))
   roll += (clamp(-off * 1.6, -0.9, 0.9) - roll) * (1 - Math.exp(-dt * 5))
   nose.lerp(ahead, 1 - Math.exp(-dt * 4)).normalize()

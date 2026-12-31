@@ -1,12 +1,11 @@
 import { counters, interval } from './duel/doctrine.ts'
 import { harmOf } from './watch.ts'
-import { knackNames } from './hands.ts'
 import { arsenal, onClock } from './duel/combat.ts'
 import { block, pierces, strength, volleyTime, heavyTime, type Battle } from './battle.ts'
 import { faction, habits, moves } from './factions.ts'
 import { advice, goal } from './aims.ts'
 import { lineUp, orders } from './lineup.ts'
-import { press, row, shell, type Art } from './home.ts'
+import { press, shell, type Art } from './home.ts'
 import { portrait } from './pages.ts'
 import { kestrel } from './wing.ts'
 
@@ -45,6 +44,8 @@ export function guns(b: Battle, i: number): Gun[] {
   ]
 }
 const safe = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
+const row = (act: string, label: string, note: string, open: boolean, body: string) =>
+  `<section class="o-row">${press(act, `<b>${label}</b><span>${note}</span>`, '', false, ` aria-expanded="${open}"`)}${open ? `<div class="o-in">${body}</div>` : ''}</section>`
 // Who's out there and who's taking them on, all on one page.
 export function foesPage(b: Battle, title: string, place: string, art: Art, { picked, open }: { picked: number; open?: number } = { picked: kestrel }) {
   const how = advice(b), guard = b.aim?.kind === 'guard' ? b.aim : undefined, shown = open ?? b.index
@@ -59,6 +60,5 @@ export function foesPage(b: Battle, title: string, place: string, art: Art, { pi
       ${e.plan ? `<p><b>${e.plan.role}</b> · ${counters[e.plan.role]}</p>` : ''}
       <ul>${guns(b, i).map((g) => `<li><b>${g.name}</b>${g.does}</li>`).join('')}</ul>${b.watchPlan ? `<p>${habits[faction(e)]}.</p>` : ''}`)
   }).join('')
-  return shell('foes', stage, `<header class="o-purse"><b>Hull ${b.hp * block} of ${b.full * block}</b><span>${b.shield ? 'Shields ' + b.shield : 'No shields'}</span></header>${rows}${
-    b.knacks.length ? row('b-foe:-1', 'Our crew’s skills', String(b.knacks.length), shown === -1, `<p>${knackNames(b.knacks).join('. ')}.</p>`) : ''}`)
+  return shell('foes', stage, `<header class="o-purse"><b>Hull ${b.hp * block} of ${b.full * block}</b><span>${b.shield ? 'Shields ' + b.shield : 'No shields'}</span></header>${rows}`)
 }

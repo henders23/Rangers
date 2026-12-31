@@ -1,8 +1,6 @@
 import { shot } from './cinematics.ts'
-import { inTheWalls, roll, turnedOff } from './hollis.ts'
 import { inThere } from './dovi.ts'
 import { leftAboard, quiet } from './elsie.ts'
-import type { Finale } from './finale.ts'
 import { focus, label, note, pane, portrait, together, type Beat, type Line } from './pages.ts'
 import { saidFor } from './eulogies.ts'
 import { profiles } from './roster.ts'
@@ -155,10 +153,9 @@ export const voices = (t: Partial<Pick<Tale, 'watch'>>): Beat[] => [
     [Brack, 'Is Post Forty in there?'],
     [Juno, 'Yes.'],
   ] },
-  ...inTheWalls(t),
   ...inThere(t),
   { illustration: 'radio-on', cast: [caretaker, Brack], lines: [
-    [caretaker, 'I never made anybody ignore them. You turned the radio off, Captain.' + (turnedOff(t) ? ' Then you did it again.' : '')],
+    [caretaker, 'I never made anybody ignore them. You turned the radio off, Captain.'],
     [Brack, 'I know. It’s on now.'],
   ] },
   { illustration: 'cable', cast: [munoz, Brack], lines: [
@@ -168,15 +165,6 @@ export const voices = (t: Partial<Pick<Tale, 'watch'>>): Beat[] => [
   ] },
 ]
 
-const Mule = 11
-// A page in the last comic for the first of them to be carried out.
-function thanks(f: Finale | undefined): Line[] {
-  const o = f?.out[0]
-  if (!o) return []
-  return o.who === Mule
-    ? [[Mule, 'QUERY. WHO CARRIED THIS UNIT.'], [Brack, o.by === 'forge' ? 'Three stokers. They’d like a sit down.' : 'Nine recruits. They’d like a sit down.'], [Mule, 'THIS UNIT HAS NOT BEEN CARRIED BEFORE.']]
-    : [[o.who, 'I don’t remember walking out of there.'], [Brack, o.by === 'forge' ? 'You didn’t. Three stokers had you by the coat.' : 'You didn’t. Nine recruits had you, a bit each.'], [o.who, 'What do we owe them?']]
-}
 // Everybody who died, in the order they did, with what the Captain said for them. Four to a page.
 const row = 4
 export function rollCall(lost: number[], fallen?: Tale['fallen']): Beat[] {
@@ -198,15 +186,12 @@ export const bareWall = (lost: number[]): Beat[] => [
 // The end. Who's in it depends on who's left.
 export const ending = (t: Pick<Tale, 'heart' | 'lost' | 'pods'> & Partial<Pick<Tale, 'watch' | 'fallen'>>): Beat[] => {
   const witness = t.lost.includes(Moth) ? Sira : Moth
-  const back = thanks(t.watch?.finale)
   return [
     { picture: 'secondsun', caption: ['The Harvester goes up like a second sun.', 'Every radio in the galaxy goes quiet.', 'Then, one at a time, people start to answer.'] },
-    ...roll(t),
     ...(t.lost.length ? [
       { illustration: 'list', cast: [Juno, Brack], lines: [[Juno, 'I’ve got the list, Captain.'], [Brack, 'Read it out.']] },
       ...(leftAboard(t) ? bareWall(t.lost) : rollCall(t.lost, t.fallen)),
     ] satisfies Beat[] : []),
-    ...(back.length ? [{ illustration: 'carried-out', cast: [back[0][0], Brack], lines: back }] satisfies Beat[] : []),
     t.heart === 'line'
       ? { illustration: 'sheout', cast: [munoz, Sira], lines: [
         [munoz, 'She’s out! Backwards, and on fire, but she’s out!'],

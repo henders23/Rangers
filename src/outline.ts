@@ -5,7 +5,6 @@ import { atRelay } from './shout.ts'
 import { orderGoal } from './order.ts'
 import { brigGoal, minder } from './brig.ts'
 import { atHall } from './drum.ts'
-import { chasing } from './crane.ts'
 import { deckPlan, type StoryPlan } from './operations.ts'
 import { callFor } from './sidejobs.ts'
 import { furnace, living, result, type Tactical } from './tactics.ts'
@@ -23,7 +22,6 @@ function steps(t: Tactical): Step[] {
   if (t.brig) return [['Get to the cell desk', over || !['quiet', 'ask'].includes(t.brig.state)], ['Get ' + t.casualty, over || !!minder(t)?.hp], [minder(t)?.hp ? brigGoal(t) : 'Get back to the airlock', over]]
   if (t.order) return [['Get to Orrun', over || t.order.state !== 'quiet'], [t.order.state === 'quiet' ? 'Settle it' : orderGoal(t), over]]
   if (t.task) return taskSteps(t, over)
-  if (chasing(t)) return [[plan?.goal ?? 'Catch Crane', over]]
   if (t.holding) return [['Hold the room', over]]
   if (t.raid === 'hunt') return [[plan?.goal ?? (t.plan === 'ninth' ? 'Reach Tolliver' : 'Kill the Captain'), over]]
   if (t.extraction) {
@@ -48,11 +46,6 @@ export function stages(t: Tactical): Stage[] {
   const at = all.findIndex(([, done]) => !done)
   return all.map(([text, done], i) => ({ text, state: done ? 'done' : i === at ? 'now' : 'next' }))
 }
-export const tracker = (t: Tactical) => {
-  const all = stages(t)
-  return all.length < 2 ? '' : `<ol class="stages">${all.map((s) => `<li class="${s.state}"${s.state === 'now' ? ' aria-current="step"' : s.state === 'done' ? ` aria-label="${s.text}, done"` : ''}>${s.text}</li>`).join('')}</ol>`
-}
-
 // What anybody could tell you before you went. Nobody can tell you who's standing where.
 export function dangers(t: Tactical): string[] {
   const plan = deckPlan(t), late = t.units.filter((u) => u.inbound).length
@@ -115,7 +108,7 @@ export function chart(t: Tactical) {
 // What sort of job it is, in two or three words.
 export function jobSort(t: Tactical) {
   if (t.task) return boldTitle[t.task.kind]
-  return boldTitle[chasing(t) ? 'chase' : t.holding ? 'hold' : t.raid === 'hunt' ? 'kill' : t.extraction ? 'fetch' : 'switch']
+  return boldTitle[t.holding ? 'hold' : t.raid === 'hunt' ? 'kill' : t.extraction ? 'fetch' : 'switch']
 }
 // Who the squad's been told to expect. Whoever's in charge gets a star.
 export function opposition(t: Tactical) {

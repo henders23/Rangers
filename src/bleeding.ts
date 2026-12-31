@@ -15,7 +15,7 @@ export const left = (t: Tactical, u: Unit) => isDown(t, u) && u.until > 0 ? Math
 export const wounded = (t: Tactical) => t.units.filter((u) => isDown(t, u))
 
 // Nobody bleeds out in the last room. The ship goes up with whoever hasn't been carried off it.
-const clocked = (t: Tactical, u: Unit) => u.mortal && !t.detail?.stand
+const clocked = (t: Tactical, u: Unit) => u.mortal && t.detail?.id !== 'tale-stand'
 // Whoever's just gone down starts the clock, and drops anybody they were carrying.
 export function count(t: Tactical) {
   if (!t.bleeds) return
@@ -44,7 +44,7 @@ const carrying = (t: Tactical, u: Unit) => t.units.some((v) => v.back === t.unit
 export function aidFor(t: Tactical, v: Unit, u = active(t)): '' | 'raise' | 'carry' | 'staunch' {
   if (!u?.hp || !u.ap || u.hostile || !isDown(t, v) || result(t)) return ''
   if (distance(u.pos, v.pos, t.field) > 1 || heightAt(t.field, u.pos) !== heightAt(t.field, v.pos)) return ''
-  if ((medic(u) || (u.id === Grist && t.detail?.gifts?.includes('hands'))) && !t.units.some((x) => x.hp && x.pos === v.pos)) return 'raise'
+  if (medic(u) && !t.units.some((x) => x.hp && x.pos === v.pos)) return 'raise'
   // Nobody's coming back for them once the floor's going.
   if (t.slip) return carrying(t, u) ? v.until > 0 ? 'staunch' : '' : 'carry'
   return v.until > 0 ? 'staunch' : ''
@@ -79,7 +79,7 @@ export function dead(t: Tactical) {
     if (u.dead || !won) return true
     if (u.back >= 0) return !t.units[u.back].hp
     // Left on the slip when the lift went, or aboard when she blew.
-    return !!t.slip || !!t.detail?.stand
+    return !!t.slip || t.detail?.id === 'tale-stand'
   })
 }
 // Nobody left to fight, so there's time to pick everybody up.

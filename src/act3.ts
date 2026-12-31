@@ -185,6 +185,6 @@ export const weaklink: Beat[] = [
     wire(1045, 36, 505, 'Save the fuel. I’m already on my way to you.')),
   scene('moving', sceneAlt('moving'),
     say(65, 535, 490, 'Whole black mass just broke orbit. We’ve got days, tops.', [355, 343]),
-    say(1010, 455, 510, 'Refinery’s dry. Only enough burn-fuel to get two fleets moving.', [1168, 280]),
-    say(45, 737, 375, 'We brought three. Somebody stays behind.')),
+    say(1010, 455, 510, 'All three fleets are burning for Anchor-Point.', [1168, 280]),
+    say(45, 737, 375, 'Then so are we.')),
 ]

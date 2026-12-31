@@ -1,6 +1,5 @@
 import type { Campaign } from './campaign.ts'
-import { summon, type Tactical } from './tactics.ts'
-import { briefed, expected, opener } from './rival.ts'
+import type { Tactical } from './tactics.ts'
 import { onWatch } from './quarters.ts'
 import { profiles } from './roster.ts'
 
@@ -105,11 +104,6 @@ export function brace(g: Campaign, t: Tactical, mission = '') {
       const at = t.units.findLastIndex((u) => u.inbound && !u.leader)
       if (at >= 0) t.units.splice(at, 1)
     }
-    if (expected(g, mission)) {
-      t.elusive = !g.rival.met
-      summon(t, g.rival.level, opener(mission, g.rival.met))
-    }
-    t.wise = briefed(g, t.chore)
   }
   const second = t.units.find((u) => u.lead)
   if (second?.lead === 'plan') {
