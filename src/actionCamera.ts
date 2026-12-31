@@ -16,7 +16,9 @@ const tileAt = (at: T.Vector3) =>
   T.MathUtils.clamp(Math.floor(at.z + fieldHeight / 2), 0, fieldHeight - 1) * fieldWidth + T.MathUtils.clamp(Math.floor(at.x + fieldWidth / 2), 0, fieldWidth - 1)
 const right = (axis: T.Vector3) => new T.Vector3(axis.z, 0, -axis.x)
 // How much room each kind of body needs in the frame.
-const size = (u: Unit) => (u.body === 'walker' ? 1.45 : u.body === 'drone' ? 0.85 : 1)
+// Grist and Mule stand head and shoulders over everybody else.
+const tall = (u: Unit) => (u.hostile || u.body !== 'human' ? 0 : u.id === 3 ? 0.24 : u.id === 11 ? 0.13 : 0)
+const size = (u: Unit) => (u.body === 'walker' ? 1.45 : u.body === 'drone' ? 0.85 : 1 + tall(u))
 const clamp = (n: number) => T.MathUtils.clamp(n, 0, 1)
 
 // Everything on this deck that a lens can't see through. `spare` is whoever it's looking at.
@@ -257,8 +259,8 @@ export class ActionCamera {
         lens.aspect = aspect * 0.5
         lens.fov = camera.fov
         lens.rotation.set(0, 0, 0)
-        a.y += 0.2 * mine
-        b.y += 0.12 * theirs
+        a.y += 0.2 * mine + 0.6 * tall(actor)
+        b.y += 0.12 * theirs + 0.6 * tall(t.units[cue.target])
         camera.position.copy(a).add(pair.from).addScaledVector(pair.from, 0.1 - 0.16 * u)
         camera.lookAt(a)
         lens.position.copy(b).add(pair.to).addScaledVector(pair.to, 0.12 - 0.14 * u)
@@ -351,7 +353,7 @@ export class Gunfire extends T.Group {
   // Everything between the trigger and the target, for each kind of gun.
   private shoot(fires: Fires, u: number, source: T.Vector3, aim: T.Vector3, direction: T.Vector3, color: number, seed: number, enemy: boolean) {
     const { puffs, flash } = this
-    const across = right(direction), run = aim.clone().sub(source), span = run.length()
+    const across = right(direction), run = aim.clone().sub(source), span = run.length(), line = run.clone().normalize()
     const [count, gap] = volley[fires]
     const light = fires === 'bolt' || fires === 'rail', big = fires === 'shot' ? 2 : fires === 'stream' ? 1.2 : fires === 'rail' ? 1.3 : 1
     const tip = source.clone().addScaledVector(direction, 0.05)
@@ -365,16 +367,16 @@ export class Gunfire extends T.Group {
         flash.color = color
       } else if (light) {
         puffs.push({ at: tip, size: 0.5 * big * (0.5 + 0.5 * pop), color, alpha: pop, add: 1, bright: 1.2 })
-        puffs.push({ at: tip, size: 0.13 * big, color: 0xffffff, alpha: pop, add: 1, bright: 3 })
+        puffs.push({ at: tip, size: 0.13 * Math.min(1.3, big), color: 0xffffff, alpha: pop, add: 1, bright: 3 })
         flash.color = color
         flash.power = 15 * big * pop
       } else {
-        puffs.push({ at: tip, size: 0.2 * big * (0.6 + 0.4 * pop), color: 0xffd9a0, alpha: pop, add: 1, bright: 3, mask: Mask.star, turn: seed + n * 2.1 + Math.floor(age * 60) })
+        puffs.push({ at: tip, size: 0.2 * Math.min(1.4, big) * (0.6 + 0.4 * pop), color: 0xffd9a0, alpha: pop, add: 1, bright: 3, mask: Mask.star, turn: seed + n * 2.1 + Math.floor(age * 60) })
         for (const [bend, reach] of fires === 'shot' ? [[0.5, 0.3], [-0.5, 0.3], [0.22, 0.5], [-0.24, 0.46], [0, 0.62]] : [[0.16, 0.24], [-0.2, 0.2], [0.02, 0.36]])
           puffs.push({ at: tip, along: direction.clone().multiplyScalar(reach * (0.7 + 0.5 * noise(seed + bend + n))).addScaledVector(across, bend * reach).setY(bend * 0.12), size: 0.075 * big, color: 0xffa040, alpha: pop, add: 1, bright: 3.2 })
         puffs.push({ at: tip, size: 0.9 * big, color, alpha: 0.12 * pop, add: 1 })
         flash.color = 0xffb878
-        flash.power = 16 * big * pop
+        flash.power = 16 * Math.min(1.1, big) * pop
       }
       flash.at.copy(tip).setY(tip.y + 0.12)
     }
@@ -394,8 +396,8 @@ export class Gunfire extends T.Group {
       if (t < 0 || t > 0.17) continue
       const at = source.clone().lerp(n ? stray(n, 0.22) : aim, clamp(t / 0.165))
       puffs.push({ at, size: 0.42, color, alpha: 0.75, add: 1 })
-      puffs.push({ at: at.clone().addScaledVector(direction, -0.17), along: run.clone().normalize().multiplyScalar(0.34), size: 0.1, color, alpha: 1, add: 1, bright: 1.2 })
-      puffs.push({ at: at.clone().addScaledVector(direction, -0.1), along: run.clone().normalize().multiplyScalar(0.2), size: 0.03, color: 0xffffff, alpha: 0.9, add: 1, bright: 1.5 })
+      puffs.push({ at: at.clone().addScaledVector(line, -0.17), along: line.clone().multiplyScalar(0.34), size: 0.1, color, alpha: 1, add: 1, bright: 1.2 })
+      puffs.push({ at: at.clone().addScaledVector(line, -0.1), along: line.clone().multiplyScalar(0.2), size: 0.03, color: 0xffffff, alpha: 0.9, add: 1, bright: 1.5 })
     }
     else if (fires === 'rail') {
       // Both rails at once, straight through the air, and the air takes a moment to close.
@@ -413,10 +415,10 @@ export class Gunfire extends T.Group {
       // A bolt of steel, still glowing from the press.
       const head = clamp(age / 0.165)
       if (age >= 0 && age < 0.17) {
-        const at = source.clone().addScaledVector(run, head)
-        puffs.push({ at: at.clone().addScaledVector(direction, -0.24), along: run.clone().normalize().multiplyScalar(0.24), size: 0.09, color: 0xff6a18, alpha: 1, add: 0.4, bright: 1.6 })
-        puffs.push({ at, size: 0.12, color: 0xffd890, alpha: 1, add: 1, bright: 2.6 })
-        for (let n = 1; n < 6; n++) puffs.push({ at: at.clone().addScaledVector(direction, -0.24 - n * 0.09), size: 0.05, color, alpha: 0.8 - n * 0.14, add: 1, bright: 2 })
+        const at = source.clone().addScaledVector(run, head), long = Math.min(0.24, head * span)
+        puffs.push({ at: at.clone().addScaledVector(line, -long), along: line.clone().multiplyScalar(long), size: 0.06, color: 0xff6a18, alpha: 1, add: 0.4, bright: 1.6 })
+        puffs.push({ at, size: 0.08, color: 0xffd890, alpha: 1, add: 1, bright: 2.6 })
+        for (let n = 1; n < 6 && 0.24 + n * 0.09 < head * span; n++) puffs.push({ at: at.clone().addScaledVector(line, -0.24 - n * 0.09), size: 0.03, color, alpha: 0.8 - n * 0.14, add: 1, bright: 2 })
       }
     } else if (fires === 'hook') {
       // Out on a line, and the line comes back.
@@ -428,7 +430,7 @@ export class Gunfire extends T.Group {
           puffs.push({ at: a.clone(), along: b.clone().sub(a), size: 0.05, color: 0x2a1c2c, alpha: 1 })
           puffs.push({ at: a.clone(), along: b.clone().sub(a), size: 0.022, color, alpha: 0.9, add: 1, bright: 1.3 })
         }
-        for (const bend of [-0.55, 0, 0.55]) puffs.push({ at: end.clone(), along: direction.clone().multiplyScalar(bend ? -0.17 : 0.13).addScaledVector(across, bend * 0.2), size: 0.06, color: bend ? 0xd8c8d0 : 0xffffff, alpha: 1, bright: 1.4 })
+        for (const bend of [-0.55, 0, 0.55]) puffs.push({ at: end.clone(), along: line.clone().multiplyScalar(bend ? -0.17 : 0.13).addScaledVector(across, bend * 0.2), size: 0.06, color: bend ? 0xd8c8d0 : 0xffffff, alpha: 1, bright: 1.4 })
         puffs.push({ at: end, size: 0.36, color, alpha: 0.6, add: 1 })
       }
     } else for (let n = 0; n < count; n++) dart(age - n * gap, n ? stray(n, fires === 'pipe' ? 0.5 : 0.26) : aim, count > 3 ? 0.9 : 1.5, fires === 'pipe' ? 0.065 : 0.05)
