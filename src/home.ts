@@ -56,7 +56,7 @@ export type Place = {
   who?: number
   fold?: string
   part?: Part
-  // Which of somebody's four slots is open, and which of her four guns.
+  // Which of somebody's two slots is open, and which of her four guns.
   slot?: Slot
   mount?: number
   // The room you're standing in. Whoever works there is who you're with.
@@ -93,16 +93,15 @@ const crewOnShip = 100
 const Brack = 0
 // What's in each slot when nothing's been bought for it.
 const bare: Record<Slot, [name: string, does: string, picture: string]> = {
-  gun: ['Service gun', 'The one they came with.', 'item-service'], weapon: ['Nothing yet', '', ''],
-  gear: ['Service suit', 'It keeps the rain off.', 'item-0'], nade: ['Frag grenade', '4 damage in a 3 × 3 area.', 'item-frag'],
+  gun: ['Service gun', 'The one they came with.', 'item-service'], gear: ['Service suit', 'It keeps the rain off.', 'item-0'],
 }
-const pocket: Record<Slot, string> = { gun: 'Gun', weapon: 'Attachment', gear: 'Armour', nade: 'Grenade' }
-const more: Record<Slot, string> = { gun: 'guns', weapon: 'attachments', gear: 'armour', nade: 'grenades' }
+const pocket: Record<Slot, string> = { gun: 'Gun', gear: 'Armour' }
+const more: Record<Slot, string> = { gun: 'guns', gear: 'armour' }
 const mounts = ['Rail', 'Flak', 'Missile', 'Ion']
 const plainGuns = [['Railgun', '25 hull damage, or strips 2 shields.'], ['Flak cannon', 'Strips 4 shields, or 10 hull damage.'], ['Missile', 'Goes through shields. 15 hull damage.'], ['Ion blast', 'Jams a system through shields. Strips 2.']]
 const ghost = '<svg viewBox="0 0 44 44" aria-hidden="true"><path fill="#0b1420" d="M0 0h44v44H0z"/><path fill="none" stroke="#8fe6ff" stroke-width="2" stroke-dasharray="4 3" d="M22 5l6 13 10 11-10-1-3 10h-6l-3-10-10 1 10-11z"/><path fill="#8fe6ff" opacity=".25" d="M22 5l6 13 10 11-10-1-3 10h-6l-3-10-10 1 10-11z"/></svg>'
 // What goes in the power slot, where there's a picture of it.
-const units: Record<number, string> = { 3: 'rig-3', 4: 'item-3', 5: 'rig-5', 15: 'rig-15', 16: 'rig-16', 17: 'rig-17' }
+const units: Record<number, string> = { 3: 'rig-3', 4: 'item-3', 5: 'rig-5' }
 
 export const press = (act: string, html: string, cls = '', off = false, more = '') =>
   `<button type="button" class="${cls}" data-act="${act}"${off ? ' disabled' : ''}${more}>${html}</button>`
@@ -335,14 +334,14 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome, early?:
   // What they'd be like with it on: the numbers that change, and whatever isn't a number.
   function difference(id: number, slot: Slot, n: number) {
     const now = sheet(id), then = sheet(id, { [slot]: n })
-    const extra = kit[n].description.split(' · ').filter((x) => !/^[+−]\d+ (maximum HP|aim|tile|weapon range|damage)/.test(x)).map(plain)
+    const extra = kit[n].description.split(' · ').filter((x) => !/^[+−]\d+ ((maximum )?HP|aim|tile|weapon range|damage)/.test(x)).map(plain)
     return [...(Object.keys(now) as (keyof typeof now)[]).filter((k) => now[k] !== then[k]).map((k) => `${k} ${now[k]} → ${then[k]}`), ...extra].join(', ') || plain(kit[n].description)
   }
   function goods(id: number, slot: Slot, sale: number[]) {
     const m = g.roster.members[id], [name, does, picture] = bare[slot]
     // Somebody who's already got a shield doesn't want another.
     const shelf = equipment[slot].filter((n) => n && (m.owned.includes(n) || (sale.includes(n) && !(n === item.shield && profiles[id].role === 'Shield')))).sort((a, b) => Number(m.owned.includes(b)) - Number(m.owned.includes(a)))
-    return (picture && !early ? ware(image(picture), name, does, press(slot + ':0', m[slot] ? 'Fit' : 'Fitted', 'o-buy' + (m[slot] ? '' : ' on'), !m[slot])) : '') + shelf.map((n) => {
+    return (!early ? ware(image(picture), name, does, press(slot + ':0', m[slot] ? 'Fit' : 'Fitted', 'o-buy' + (m[slot] ? '' : ' on'), !m[slot])) : '') + shelf.map((n) => {
       const on = m[slot] === n, has = m.owned.includes(n)
       return ware(image('item-' + n), kit[n].name, on ? plain(kit[n].description) + '. ' + `<em>“${quip(id, n)}”</em>` : difference(id, slot, n),
         press(slot + ':' + (on ? 0 : n), on ? 'Fitted' : has ? 'Fit' : cr(priceOf(t, n)), 'o-buy' + (on ? ' on' : ''), !on && !has && priceOf(t, n) > g.credits, on ? ` title="Take it off" aria-label="${kit[n].name}, fitted. Take it off"` : ''))
@@ -355,11 +354,11 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome, early?:
     const slot = at.slot ?? 'gun'
     const pockets = slots.map((s) => {
       const n = m[s], picture = n ? 'item-' + n : bare[s][2]
-      return press('t-slot:' + s, `<small>${pocket[s]}</small>${picture ? image(picture) : '<i></i>'}<b>${n ? kit[n].name : bare[s][0]}</b>`, 'o-slot' + (s === slot ? ' on' : ''), false, ` aria-pressed="${s === slot}"`)
+      return press('t-slot:' + s, `<small>${pocket[s]}</small>${image(picture)}<b>${n ? kit[n].name : bare[s][0]}</b>`, 'o-slot' + (s === slot ? ' on' : ''), false, ` aria-pressed="${s === slot}"`)
     }).join('')
     const range = (p: string) => port(t, p)?.items.filter((n) => equipment[slot].includes(n)).length ?? 0
     const best = drawn(t).filter((p) => p !== t.at && range(p) > (home ? range(t.at) : 0)).sort((a, b) => range(b) - range(a) || (port(t, a)?.cut ?? 1) - (port(t, b)?.cut ?? 1))[0]
-    return `<div class="o-slots">${pockets}</div>${goods(id, slot, sale)}` + (best ? `<p class="o-hint">${sale.length ? 'More' : 'No shop here. Plenty of'} ${more[slot]} at ${worlds[best].name.replace(/^The /, 'the ')}.</p>` : '')
+    return `<div class="o-slots two">${pockets}</div>${goods(id, slot, sale)}` + (best ? `<p class="o-hint">${sale.length ? 'More' : 'No shop here. Plenty of'} ${more[slot]} at ${worlds[best].name.replace(/^The /, 'the ')}.</p>` : '')
   }
   function numbers(id: number) {
     const m = g.roster.members[id], way = wayOf(id, m.way), aim = (v: number) => (v < 0 ? '−' : '+') + Math.abs(v)
@@ -499,7 +498,7 @@ export function one(g: Campaign, at: Place, art: Art, outcome?: Outcome, early?:
     const about = (id: string) => {
       const p = port(t, id), here = id === t.at, story = id === bound && home && briefs[asked(t)]
       const count = (n: number, one: string, many = one + 's') => (n ? `${n} ${n > 1 ? many : one}` : '')
-      const goods = p && [...slots.map((s) => count(p.items.filter((n) => equipment[s].includes(n)).length, { gun: 'gun', weapon: 'attachment', gear: 'suit', nade: 'grenade' }[s])),
+      const goods = p && [...slots.map((s) => count(p.items.filter((n) => equipment[s].includes(n)).length, s === 'gun' ? 'gun' : 'suit')),
         count(p.rigs.filter((i) => mountOf[i] !== undefined).length, 'ship gun'), count(p.rigs.filter((i) => mountOf[i] === undefined).length, 'ship unit')].filter(Boolean)
       return `<p>${lost(t, id) ? 'It was the neutral port. There’s nothing left to dock at.' : worlds[id].about}</p>${story ? `<p><b>${chapters[asked(t)].title}.</b> ${story.job}.</p>` : ''}${here && story ? press('t-sail', 'Get ready', 'o-do') : ''}${errands(id)}${here ? ashore(id) : ''}${goods && !here ? `<p class="o-hint">For sale: ${goods.join(', ')}. ${p!.cut || p!.parts ? 'Cheaper than most. ' : ''}Fuel ${p!.fuel} CR, repairs ${mendPrice(t, id)} CR a point.</p>` : ''}${here ? '' : wanting(id)}<div class="o-ways">${passage(t, g, id, tools.btn)}</div>`
     }

@@ -1,8 +1,8 @@
 import { aimRoom, doctrine, evadeRail, force, formation, interval, plating, type Doctrine } from './duel/doctrine.ts'
 import { harm, tick, verdict, type Aim } from './aims.ts'
 import { faction, stubborn, temper, upkeep } from './factions.ts'
-import { hardware, breaker, capacitor, jets, pointDefence, siege } from './refit.ts'
-const needle = 1, quickRail = 8, swarm = 11, ferret = 12, leech = 14
+import { autocannon, hardware, breaker, leech, siege, swarm } from './refit.ts'
+const needle = 1
 import { armoured, bridgeTick, intercept, rigs, type Watch } from './watch.ts'
 import { pictures, type Look } from './duel/pictures.ts'
 import { arsenal, newDuel, boost, launch, ready as charged, toggleLock, flightTime, stations, type System, type Event as GunEvent } from './duel/combat.ts'
@@ -388,8 +388,7 @@ export function embark(b: Battle) {
 const the = (r: Room) => ({ Guns: 'guns', Shields: 'shields', Engines: 'engines', Bridge: 'bridge' })[r.name]
 // What's on each of her four mounts, and what's different about it from the gun she came with.
 const tuned: Record<number, Partial<{ hull: number; shield: number; damage: number; seconds: number; jam: number }>> = {
-  9: { hull: 4, shield: 2, seconds: 6 }, 10: { hull: 1, shield: 3, seconds: 3 }, 12: { damage: 4 },
-  13: { jam: 3, seconds: 11 }, 14: { jam: -2 },
+  [autocannon]: { hull: 4, shield: 2, seconds: 6 }, [leech]: { jam: -2 },
 }
 export const gunOf = (b: Battle, slot: number) => b.watchPlan?.guns?.[slot] ?? 0
 export const gunSpec = (b: Battle, slot: number) => ({ ...arsenal[slot], jam: 0, ...tuned[gunOf(b, slot)], ...(gunOf(b, slot) ? { name: rigs[gunOf(b, slot)][0] } : {}) })
@@ -460,8 +459,7 @@ export const strength = (b: Battle, e: Vessel, big = e.big) => {
 export const pierces = (b: Battle, e: Vessel) => e.model === 'alien' && (!b.watchPlan || faction(e) === 'glass')
 // What it'll cost you if you do nothing about it, right now.
 export function forecast(b: Battle, e: Vessel) {
-  const full = Math.max(1, strength(b, e) - Number(e.big && b.watchPlan?.rig === pointDefence))
-  const force = b.doors ? Math.floor(full / 2) : full
+  const force = b.doors ? Math.floor(strength(b, e) / 2) : strength(b, e)
   const stopped = e.big && pierces(b, e) ? 0 : Math.min(force, b.shield)
   return { force, stopped, hull: force - stopped }
 }
@@ -474,7 +472,7 @@ export const canDodge = (b: Battle) =>
 export const thrustTime = 26
 export const refill = (b: Battle) => {
   const { kind } = b.deck.damage[2]
-  return (knows(b, 'burn') ? 1.5 : 1) * (b.watchPlan?.rig === jets ? 1.5 : 1) * (0.5 + 0.5 * b.power[2]) * (!kind || knows(b, 'broken') ? 1 : kind === 'Fire' ? 0 : holed(b))
+  return (knows(b, 'burn') ? 1.5 : 1) * (0.5 + 0.5 * b.power[2]) * (!kind || knows(b, 'broken') ? 1 : kind === 'Fire' ? 0 : holed(b))
 }
 export function evade(b: Battle) {
   if (!canDodge(b)) return
@@ -714,7 +712,7 @@ function repairs(b: Battle, i: number, dt: number, random: () => number) {
 export const chargeRate = (b: Battle, w: Weapon) =>
   ((b.rush ? 2 : 1) * (b.power[0] / 2) * b.speed * (b.deck.damage[0].kind === 'Fire' ? 0 : b.deck.damage[0].kind ? holed(b) : 1)) / w.time
 export const shieldRate = (b: Battle) =>
-  ((knows(b, 'wires') ? 4 / 3 : 1) * (b.watchPlan?.rig === capacitor ? 4 / 3 : 1) * (b.battery && boost(b.battery.d,'Shields') ? 2 : 1) * b.power[1] * b.kit.recharge * (b.deck.damage[1].kind === 'Fire' ? 0 : b.deck.damage[1].kind ? holed(b) : 1)) / 15
+  ((knows(b, 'wires') ? 4 / 3 : 1) * (b.battery && boost(b.battery.d,'Shields') ? 2 : 1) * b.power[1] * b.kit.recharge * (b.deck.damage[1].kind === 'Fire' ? 0 : b.deck.damage[1].kind ? holed(b) : 1)) / 15
 
 // Advance in short substeps so weapon clocks survive slow rendering.
 export function step(b: Battle, seconds: number, random = Math.random) {
@@ -845,8 +843,10 @@ export function installBattery(b: Battle) {
     b.ammo = Math.max(1, b.ammo - 1)
     b.kit.torpedo *= 2
   }
-  if (tube === swarm) b.ammo += 2
-  if (tube === swarm || tube === ferret) b.kit.torpedo = Math.max(1, b.kit.torpedo - (tube === swarm ? 1 : 2))
+  if (tube === swarm) {
+    b.ammo += 2
+    b.kit.torpedo = Math.max(1, b.kit.torpedo - 1)
+  }
   for (const e of b.enemies) {
     if (b.watchPlan && !b.firstFlight) {
       e.plan = doctrine(e.model, e.look)
@@ -927,9 +927,9 @@ function dispatch(b:Battle,slot:number,contact:number,target:System) {
 }
 export function railSeconds(b: Battle) {
   const gun = gunOf(b, 0)
-  return b.weapons[0].time * 0.75 * (gun === siege ? 1.8 : gun === needle ? 1.3 : gun === quickRail ? 0.6 : 1)
+  return b.weapons[0].time * 0.75 * (gun === siege ? 1.8 : gun === needle ? 1.3 : 1)
 }
-export const railPower = (b: Battle) => Math.max(1, (b.kit.main.damage + 3) * (gunOf(b, 0) === siege ? 2 : 1) - 2 * Number(gunOf(b, 0) === quickRail))
+export const railPower = (b: Battle) => (b.kit.main.damage + 3) * (gunOf(b, 0) === siege ? 2 : 1)
 
 function cycleBattery(b:Battle,dt:number){
   const {d,events,hosts}=b.battery!

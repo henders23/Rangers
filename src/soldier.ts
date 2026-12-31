@@ -44,7 +44,7 @@ export const squad: Kit[] = [
 // Conscripts and dockers don’t get raider red. They get whatever was in the locker.
 const work = (u: Unit) => (!u.hostile || u.body !== 'human' ? 0 : u.name.startsWith('Docker') ? 0x8a7448 : u.role === 'Operator' ? 0x5c7a86 : u.role === 'Adjuster' ? u.coat || 0xb8b2a2 : u.coat)
 // Which model each gun you can buy looks most like.
-const rack = ['rifle', 'sniper', 'pulse', 'cannon', 'railgun', 'cannon', 'rifle', 'pulse']
+const rack = ['rifle', 'sniper', 'cannon', 'railgun', 'rifle', 'pulse']
 function kitOf(u: Unit): Kit {
   if (u.body === 'drone') return { body: u.role === 'Burster' || u.role === 'Turret' ? '' : 'drone', weapon: '', height: 1, paint: [0, 0.07, 0.35] }
   if (u.body === 'walker') return { body: 'titan', weapon: 'cannon', height: 1.22, ...(u.coat ? { paint: [0, 0.055, 0.5], wear: u.coat } : {}) }

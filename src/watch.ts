@@ -159,18 +159,11 @@ export const rigs = [
   ['Relay beacon', 'One free squad rally per mission. Everyone standing gains 1 AP.'],
   ['Siege cannon', 'Double hull damage. 80% longer to charge.'],
   ['Breaker torpedo', 'Double hull damage. One fewer round a fight.'],
-  ['Quick rail', 'Charges 40% faster. 10 less hull damage.'],
   ['Autocannon', '20 hull damage instead of 10. Strips 2 shields instead of 4, and slower.'],
-  ['Scatter flak', 'Charges a third faster. Strips 3 shields. 5 hull damage.'],
   ['Swarm rack', 'Two more rounds a fight. 5 less hull damage.'],
-  ['Ferret torpedo', 'One hit knocks out a whole system. 10 less hull damage.'],
-  ['Stasis coil', 'Jams a system for 6 more seconds. A third slower to charge.'],
   ['Leech coil', 'Takes one of their shields and gives it to you. Jams for 4 seconds less.'],
-  ['Shield capacitor', 'Shields come back a third faster.'],
-  ['Vector jets', 'Ready to dodge again in two thirds of the time.'],
-  ['Point-defence guns', 'Heavy salvos do 5 less damage.'],
 ]
-const costs: Record<number, number> = { 8: 320, 9: 280, 10: 260, 11: 300, 12: 380, 13: 300, 14: 380, 16: 300, 17: 380 }
+const costs: Record<number, number> = { 8: 280, 9: 300, 10: 380 }
 export const rigCost = (i: number) => costs[i] ?? 350
 // Guns used to share the power slot.
 export function upgradeGuns(m: Manifest) {

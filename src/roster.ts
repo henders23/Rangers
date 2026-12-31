@@ -150,46 +150,30 @@ export const kit = [
   // Guns. What each does to the numbers is in `guns` below.
   { name: 'Breacher shotgun', description: '+2 damage · −2 weapon range', cost: 280 },
   { name: 'Long rifle', description: '+2 weapon range · +5 aim · −1 tile per move', cost: 300 },
-  { name: 'Pulse carbine', description: '+1 tile per move · +5 aim · −1 weapon range', cost: 220 },
   { name: 'Rotary cannon', description: '+2 damage · −10 aim · −1 tile per move', cost: 380 },
   { name: 'Rivet gun', description: 'Cover doesn’t help them · −1 weapon range', cost: 450 },
-  { name: 'Pipe repeater', description: 'Suppressing also does 2 damage · −5 aim', cost: 300 },
   { name: 'Marine rifle', description: '+1 damage · +5 aim', cost: 480 },
   { name: 'Krell hook gun', description: '+3 melee damage · +1 damage · −2 weapon range', cost: 340 },
-  // Attachments.
-  { name: 'Foregrip', description: 'One more shot on overwatch', cost: 240 },
-  { name: 'Bayonet', description: '+3 melee damage', cost: 140 },
   // Armour.
   { name: 'Krell shell', description: '+2 maximum HP · First two hits each round do 1 less', cost: 420 },
   { name: 'Ragged cloak', description: 'Enemies lose 10 aim against them', cost: 260 },
-  { name: 'Dressing harness', description: 'One more dressing for the squad', cost: 160 },
-  { name: 'Bandolier', description: 'One more grenade', cost: 200 },
   { name: 'Riot shield', description: 'Starts every round braced · −1 tile per move', cost: 260 },
-  // Grenades. What they do when they land is in blast.ts.
-  { name: 'Breaching charge', description: '6 damage, thrown 3 tiles', cost: 180 },
-  { name: 'Shock grenade', description: '2 damage, and pins the enemies it hits', cost: 200 },
-  { name: 'Smoke grenade', description: 'Braces your own people. Nobody’s hurt', cost: 150 },
-  { name: 'Patch gas', description: 'Heals your own people 3', cost: 240 },
-  { name: 'Marker flare', description: '1 damage. The next hit on each enemy does 2 more', cost: 170 },
 ]
 // These numbers are part of the save format. Add new things at the end.
-export const item = {
-  shotgun: 7, long: 8, carbine: 9, rotary: 10, rivet: 11, repeater: 12, marine: 13, hook: 14, grip: 15, bayonet: 16,
-  shell: 17, cloak: 18, harness: 19, bandolier: 20, shield: 21, charge: 22, shock: 23, smoke: 24, gas: 25, flare: 26,
-}
+export const item = { shotgun: 7, long: 8, rotary: 9, rivet: 10, marine: 11, hook: 12, shell: 13, cloak: 14, shield: 15 }
+// Attachments nobody sells any more. An old save gets its money back.
+export const retired = [2, 4, 5]
 export const equipment = {
-  gun: [0, 7, 8, 9, 10, 11, 12, 13, 14],
-  weapon: [0, 2, 4, 5, 15, 16],
-  gear: [0, 1, 3, 6, 17, 18, 19, 20, 21],
-  nade: [0, 22, 23, 24, 25, 26],
+  gun: [0, 7, 8, 9, 10, 11, 12],
+  gear: [0, 1, 3, 6, 13, 14, 15],
 }
 export type Slot = keyof typeof equipment
 export const slots = Object.keys(equipment) as Slot[]
 export const slotOf = (n: number) => slots.find((s) => n && equipment[s].includes(n)) ?? 'gear'
 // What a gun changes about whoever's carrying it.
 const guns: Record<number, { power?: number; range?: number; aim?: number; speed?: number }> = {
-  [item.shotgun]: { power: 2, range: -2 }, [item.long]: { range: 2, aim: 5, speed: -1 }, [item.carbine]: { speed: 1, aim: 5, range: -1 },
-  [item.rotary]: { power: 2, aim: -10, speed: -1 }, [item.rivet]: { range: -1 }, [item.repeater]: { aim: -5 },
+  [item.shotgun]: { power: 2, range: -2 }, [item.long]: { range: 2, aim: 5, speed: -1 },
+  [item.rotary]: { power: 2, aim: -10, speed: -1 }, [item.rivet]: { range: -1 },
   [item.marine]: { power: 1, aim: 5 }, [item.hook]: { power: 1, range: -2 },
 }
 export const ranks = [
@@ -212,7 +196,6 @@ export function newRoster() {
       owned: [0],
       gear: 0,
       gun: 0,
-      nade: 0,
       missions: 0,
       kills: 0,
       rank: 0,
@@ -254,9 +237,7 @@ export function stats(r: Roster, id: number, kits: boolean) {
     ace: uses(rank(m), m.xp),
     lead: rank(m) === 4 ? p.lead : '' as Lead,
     gear: m.gear,
-    weapon: m.weapon,
     gun: m.gun,
-    nade: m.nade,
     paint: m.paint,
     visor: m.visor,
     helmet: m.helmet,
@@ -266,10 +247,10 @@ export function stats(r: Roster, id: number, kits: boolean) {
       2 * Number(m.path.includes('survivor')) - m.scars,
     speed: Math.max(1, 3 + Number(p.role === 'Scout' || p.role === 'Duelist') - Number(p.role === 'Loader') + Number(m.gear === 3) - Number(m.gear === 6 || m.gear === item.shield) + (gun.speed ?? 0) +
       trained('Scout') + Number(m.path.includes('mobility')) - Number(m.injury === 1)),
-    accuracy: (p.role === 'Marksman' ? 15 : 0) + (m.weapon === 2 ? 8 : m.weapon === 4 ? -10 : 0) + (gun.aim ?? 0) +
+    accuracy: (p.role === 'Marksman' ? 15 : 0) + (gun.aim ?? 0) +
       level * 4 + trained('Marksman') * 10 + 12 * Number(m.path.includes('targeting')) - 10 * Number(m.injury === 2),
-    power: 4 + Number(p.role === 'Gunner') + Number(level === 3) + Number(m.path.includes('sharp')) + Number(m.weapon === 4) + (gun.power ?? 0) + trained('Gunner'),
-    range: (p.role === 'Marksman' ? 9 : p.role === 'Duelist' ? 5 : 6) + Number(m.weapon === 5) + (gun.range ?? 0),
+    power: 4 + Number(p.role === 'Gunner') + Number(level === 3) + Number(m.path.includes('sharp')) + (gun.power ?? 0) + trained('Gunner'),
+    range: (p.role === 'Marksman' ? 9 : p.role === 'Duelist' ? 5 : 6) + (gun.range ?? 0),
   }
 }
 export function train(g: Campaign, id: number, option: number) {
@@ -344,22 +325,29 @@ export function settleSquad(g: Campaign, t: Tactical, success: boolean) {
   }
   return lines
 }
+// Answers with what the ship's owed for anything that isn't sold any more.
 export function migrateRoster(r: Roster, founding = false) {
-  if (!Array.isArray(r?.members)) return
+  let back = 0
+  if (!Array.isArray(r?.members)) return back
   migrateTraining(r)
-  if (r.members.some((m) => !m)) return
+  if (r.members.some((m) => !m)) return back
   // Rank used to follow experience by itself, and there were six of them.
   for (const m of r.members) {
     m.rank ??= Math.min(3, eligible(m))
     m.duty ??= ''
     m.shift ??= 0
     m.gun ??= 0
-    m.nade ??= 0
+    if (Array.isArray(m.owned)) {
+      for (const n of retired) if (m.owned.includes(n)) back += kit[n].cost
+      m.owned = m.owned.filter((n) => !retired.includes(n))
+    }
+    m.weapon = 0
   }
   // The first four are the ship's own, and nobody pays them to stay.
   if (!founding && r.members[3]) r.members[3].hired = true
   // Six at first, then twelve, then fifteen, and now everybody who's for hire.
   if ([6, firstTwelve].includes(r.members.length) || r.members.length >= firstRecruit) r.members.push(...newRoster().members.slice(r.members.length))
+  return back
 }
 function migrateTraining(r: Roster) {
   // Permanent injuries came later than the rest of the medical record.

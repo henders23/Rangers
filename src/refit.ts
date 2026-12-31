@@ -3,8 +3,8 @@ import type { Campaign } from './campaign.ts'
 // Rig numbers are stored in checkpoints. The full list's in watch.ts.
 export const siege = 6, breaker = 7
 // Which of the four mounts each gun goes on: rail, flak, missile, ion. Anything else goes in the power slot.
-export const mountOf: Record<number, number> = { 1: 0, 6: 0, 8: 0, 9: 1, 10: 1, 7: 2, 11: 2, 12: 2, 13: 3, 14: 3 }
-export const capacitor = 15, jets = 16, pointDefence = 17
+export const mountOf: Record<number, number> = { 1: 0, 6: 0, 8: 1, 7: 2, 9: 2, 10: 3 }
+export const autocannon = 8, swarm = 9, leech = 10
 export function hardware(g: Campaign) {
   const watch = g.tale?.watch
   return { ...g.level, belt: !!watch?.upgrades.includes(0), rig: watch?.rig ?? 0, mounts: watch?.guns ?? [0, 0, 0, 0] }

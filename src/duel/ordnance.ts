@@ -1,4 +1,5 @@
 import { railCharge, travel } from './weight.ts'
+import { autocannon, leech, swarm } from '../refit.ts'
 import { fire } from './art.ts'
 import { arsenal, type Shot } from './combat.ts'
 import { glow } from './damage.ts'
@@ -10,7 +11,7 @@ export function tracer(c: Context, shot: Shot, x: number, y: number, a: number, 
   if (t < 0) return
   const color = fire[shot.gun ?? 0] ?? (shot.heavy ? '#ff9a36' : arsenal[shot.slot].color)
   // What makes one gun on a mount different from the next.
-  const needle = shot.gun === 1, quick = shot.gun === 8, auto = shot.gun === 9, scatter = shot.gun === 10, swarm = shot.gun === 11, ferret = shot.gun === 12, stasis = shot.gun === 13, leech = shot.gun === 14
+  const needle = shot.gun === 1, auto = shot.gun === autocannon, many = shot.gun === swarm, drain = shot.gun === leech
   const distance = Math.hypot(a - x, b - y),
     u = travel(shot.slot, t)
   c.save()
@@ -98,11 +99,7 @@ export function tracer(c: Context, shot: Shot, x: number, y: number, a: number, 
 
   if (shot.slot === 0) {
     const from = Math.max(0, pos - 240)
-    if (quick) for (const [lag, dy] of [[0, -9], [0.12, 9], [0.24, 0]]) {
-      // Three light slugs, one from each barrel.
-      const p = distance * Math.max(0, (u - lag) / (1 - lag))
-      if (p) ray(Math.max(0, p - 95), dy * (1 - u), p, dy * (1 - u), 4)
-    } else ray(needle ? Math.max(0, pos - 420) : from, 0, pos, 0, shot.heavy ? 14 : needle ? 3.4 : 8)
+    ray(needle ? Math.max(0, pos - 420) : from, 0, pos, 0, shot.heavy ? 14 : needle ? 3.4 : 8)
     if (!still) {
       c.save()
       c.globalAlpha = (1 - u) ** 2
@@ -110,7 +107,7 @@ export function tracer(c: Context, shot: Shot, x: number, y: number, a: number, 
       glow(c, 155, ['#fffce4', '#ffc05b99', '#ff612000'])
       c.restore()
     }
-    for (let i = 0; i < (quick ? 0 : 5); i++) {
+    for (let i = 0; i < 5; i++) {
       c.beginPath()
       c.ellipse(pos - i * 28, 0, 3, 7 + i, 0, 0, Math.PI * 2)
       c.globalAlpha = 0.72 - i * 0.14
@@ -129,12 +126,6 @@ export function tracer(c: Context, shot: Shot, x: number, y: number, a: number, 
       c.beginPath()
       c.ellipse(p, off, 9, 5, 0, 0, Math.PI * 2)
       c.fill()
-    } else if (scatter) for (let i = 0; i < 34; i++) {
-      // A cone that keeps opening until something's in it.
-      const lag = (i % 5) * 0.035, f = (u - lag) / (1 - lag)
-      if (f < 0) continue
-      const wide = Math.sin(i * 12.99) * 74 * f * (1 - 0.45 * f), p = distance * f
-      ray(p - 8 - i % 6 * 2, wide * 0.96, p, wide, 1.8)
     } else for (let i = 0; i < 17; i++) {
       const delay = (i % 4) * 0.09
       if (u < delay) continue
@@ -142,7 +133,7 @@ export function tracer(c: Context, shot: Shot, x: number, y: number, a: number, 
       const off = Math.sin(i * 19.76) * Math.sin(u * Math.PI) * 43
       ray(p - 9 - (i % 7) * 4, off, p, off * 0.94, 2.5)
     }
-  } else if (swarm) {
+  } else if (many) {
     // Six small ones on six different roads to the same place.
     for (let i = 0; i < 6; i++) {
       const lag = i * 0.045, f = (u - lag) / (1 - lag)
@@ -169,8 +160,7 @@ export function tracer(c: Context, shot: Shot, x: number, y: number, a: number, 
       c.restore()
     }
   } else if (shot.slot === 2) {
-    // The Ferret stays low and turns in at the last moment.
-    const at = ferret ? (f: number) => 46 * Math.sin(Math.PI * f) ** 2 * (f < 0.75 ? 1 : 1 - (f - 0.75) * 2) : (f: number) => -Math.sin(Math.PI * f) * 72
+    const at = (f: number) => -Math.sin(Math.PI * f) * 72
     for (let j = 20; j >= 1; j--) {
       const f = u - j * 0.013
       if (f < 0.07) continue
@@ -182,7 +172,7 @@ export function tracer(c: Context, shot: Shot, x: number, y: number, a: number, 
     }
     c.globalAlpha = 1
     c.translate(pos, at(u))
-    c.rotate(ferret ? Math.atan2(at(Math.min(1, u + 0.02)) - at(u - 0.02), distance * 0.04) : Math.atan2(-226 * Math.cos(u * Math.PI), distance))
+    c.rotate(Math.atan2(-226 * Math.cos(u * Math.PI), distance))
     if (shot.heavy) c.scale(1.32, 1.65)
     if (u > 0.07) {
       ray(-26 - 52 * u, 0, 0, 0, 8)
@@ -195,48 +185,13 @@ export function tracer(c: Context, shot: Shot, x: number, y: number, a: number, 
       c.fillRect(4, -4, 3, 8)
       c.fillRect(11, -4, 3, 8)
     }
-    if (ferret) {
-      // The nose is a drill, and it's already turning.
-      c.fillStyle = '#c9d2d6'
-      c.beginPath()
-      c.moveTo(20, -8)
-      c.lineTo(46, 0)
-      c.lineTo(20, 8)
-      c.fill()
-      c.strokeStyle = '#39434b'
-      c.lineWidth = 2
-      for (let i = 0; i < 3; i++) {
-        const x = 22 + ((i * 8 + u * 190) % 24), r = 8 * (46 - x) / 26
-        c.beginPath()
-        c.moveTo(x, -r)
-        c.lineTo(x + 4, r * 0.8)
-        c.stroke()
-      }
-    } else {
-      c.fillStyle = '#ff4421'
-      c.beginPath()
-      c.moveTo(20, -4)
-      c.lineTo(32, 0)
-      c.lineTo(20, 4)
-      c.fill()
-    }
-  } else if (stasis) {
-    // Rings, one inside the next, that close on whatever they reach.
-    for (let i = 0; i < 6; i++) {
-      const f = u - i * 0.06
-      if (f < 0) continue
-      const r = (15 + 30 * Math.sin(Math.PI * Math.min(1, f + 0.12))) * (1 - i * 0.08)
-      c.globalAlpha = 0.95 - i * 0.13
-      c.strokeStyle = i ? color : '#f0e4ff'
-      c.lineWidth = 4 - i * 0.4
-      c.beginPath()
-      c.ellipse(distance * f, 0, r * 0.34, r, 0, 0, Math.PI * 2)
-      c.stroke()
-    }
-    c.translate(pos, 0)
-    c.globalAlpha = 1
-    glow(c, 34, ['white', '#b98cff', '#5a1dff00'])
-  } else if (leech) {
+    c.fillStyle = '#ff4421'
+    c.beginPath()
+    c.moveTo(20, -4)
+    c.lineTo(32, 0)
+    c.lineTo(20, 4)
+    c.fill()
+  } else if (drain) {
     // Two cords going out, and what they've taken coming back down them.
     for (const side of [-1, 1]) {
       const road = (g: number) => side * (Math.sin(g * 11 + u * 9) * 13 + 15) * Math.sin(Math.PI * Math.min(1, g / Math.max(u, 0.01)))
@@ -296,12 +251,12 @@ export function impact(c: Context, x: number, y: number, slot: number, breach: b
   c.save()
   c.translate(x,y)
   const color = breach || slot === 3 ? fire[gun] ?? arsenal[slot].color : '#67dfff'
-  const count = still ? 1 : gun === 9 ? 5 : gun === 11 ? 6 : gun === 10 ? 11 : gun === 8 ? 3 : slot === 1 ? 7 : 1
+  const count = still ? 1 : gun === autocannon ? 5 : gun === swarm ? 6 : slot === 1 ? 7 : 1
   for (let i = 0; i < count; i++) {
     const t = (age - i * 0.048) / (count === 1 ? 0.46 : 0.22)
     if (t < 0 || t >= 1) continue
     c.save()
-    if (i) c.translate(gun === 10 ? Math.sin(i * 5.1) * 46 : i * 10 - 28, Math.sin(i * 7.2) * (gun === 10 ? 34 : 20))
+    if (i) c.translate(i * 10 - 28, Math.sin(i * 7.2) * 20)
     c.globalAlpha = (1 - t) ** 2 * (still ? 0.35 : 1)
     glow(c, count > 1 ? 44 : slot === 2 ? 150 : 105, ['white', color, color + '00'])
     if (!still) {

@@ -27,12 +27,11 @@ test('legacy sight and armour ownership migrate independently without a new char
   Object.assign(legacy.roster.members[0], { gear: 2, owned: [0, 2, 1], xp: 110, kills: 11 })
   const loaded = reload(legacy)!
   const m = loaded.roster.members[0]
-  assert.equal(m.weapon, 2)
-  assert.equal(m.gear, 0)
+  assert.deepEqual([m.weapon, m.gear, m.owned], [0, 0, [0, 1]], 'nobody makes sights any more')
   assert.equal(m.kills, 11)
   equip(loaded, 0, 1)
-  assert.equal(loaded.credits, g.credits)
-  assert.equal(stats(loaded.roster, 0, false).accuracy, 16)
+  assert.equal(loaded.credits, g.credits + 180)
+  assert.equal(stats(loaded.roster, 0, false).accuracy, 8)
   assert.equal(stats(loaded.roster, 0, false).hp, 15)
   train(loaded, 0, 0)
   train(loaded, 0, 1)
@@ -43,19 +42,19 @@ test('legacy sight and armour ownership migrate independently without a new char
 test('equipment, helmet, shell and visor deploy together and stay personal', () => {
   const g = newGame()
   equip(g, 0, 6)
-  equip(g, 0, 4)
+  equip(g, 0, 7)
   equip(g, 0, 6)
-  equip(g, 0, 4, 'gear')
+  equip(g, 0, 7, 'gear')
   Object.assign(g.roster.members[0], { paint: 3, visor: 2, helmet: 1 })
   const t = deploy(false, false, g.roster)
   expand(t, 'hangar')
   const [u, v] = t.units
-  assert.deepEqual([u.gear, u.weapon, u.hp, u.speed, u.power, u.accuracy], [6, 4, 15, 3, 5, -10])
+  assert.deepEqual([u.gear, u.gun, u.hp, u.speed, u.power, u.range], [6, 7, 15, 3, 6, 4])
   assert.deepEqual([u.paint, u.visor, u.helmet, v.paint], [3, 2, 1, 0])
-  equip(g, 0, 0, 'weapon')
+  equip(g, 0, 0, 'gun')
   assert.equal(stats(g.roster, 0, false).power, 4)
   assert.equal(stats(g.roster, 0, false).hp, 15)
-  assert.equal(g.credits, 660)
+  assert.equal(g.credits, 640)
   assert.deepEqual(reload(g)!.roster, g.roster)
 })
 
@@ -168,7 +167,7 @@ test('a persistent wound survives leave and reload, then clears on healthy succe
 test('checkpoint validation rejects impossible skills, equipment and appearance values', () => {
   for (const bad of [
     { path: ['survivor', 'demolition'], xp: 100 }, { path: ['specialist'] }, { gear: 2, owned: [0, 2] },
-    { weapon: 4 }, { injury: 3 }, { visor: 12 }, { paint: -2 }, { helmet: 1.5 }, { path: undefined },
+    { gun: 8 }, { injury: 3 }, { visor: 12 }, { paint: -2 }, { helmet: 1.5 }, { path: undefined },
   ]) {
     const g = newGame()
     Object.assign(g.roster.members[0], bad)

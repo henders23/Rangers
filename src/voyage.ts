@@ -1,7 +1,7 @@
 import { raiderHail } from './standing.ts'
 import { maxHull, restoreHull, upgrades, type Campaign, type Upgrade } from './campaign.ts'
 import { equip, equipment, item, kit, type Slot } from './roster.ts'
-import { capacitor, jets, mountOf, pointDefence } from './refit.ts'
+import { autocannon, breaker, leech, mountOf, siege, swarm } from './refit.ts'
 import { rigCost } from './watch.ts'
 import { outfit } from './crossings.ts'
 import { courier } from './crane.ts'
@@ -17,27 +17,26 @@ export const toll = 120
 // What each port sells, and for how much. There's a shop at every one of them with the everyday things in it, and
 // some have a lot more. The further out it is, the less it charges. Anybody with fuel can patch a hull.
 type Port = { sells: string; fuel: number; items: number[]; rigs: number[]; cut?: number; parts?: number; mend?: number }
-const everyday = [item.shotgun, 2, item.bayonet, 1, item.smoke, item.shock], standard = [1, 9, capacitor]
-const guns = [item.shotgun, item.long, item.carbine, item.rotary, item.rivet, item.repeater, 2, 4, 5, item.grip, item.bayonet]
-const suits = [1, 3, 6, item.cloak, item.harness, item.bandolier, item.shield]
-const nades = equipment.nade.filter(Boolean), cannons = Object.keys(mountOf).map(Number), spare = [2, 3, 4, 5, capacitor, jets, pointDefence]
+const everyday = [item.shotgun, 1], standard = [1, autocannon]
+const guns = [item.shotgun, item.long, item.rotary, item.rivet], suits = [1, 3, 6, item.cloak, item.shield]
+const cannons = Object.keys(mountOf).map(Number), spare = [2, 3, 4, 5]
 const shop = (sells: string, items: number[] = [], units: number[] = [], more: Partial<Port> = {}): Port =>
   ({ sells, fuel: 30, items: [...new Set([...everyday, ...items])], rigs: [...new Set([...standard, ...units])], ...more })
 const ports: Record<string, Port> = {
-  halfway: shop('Cheap fuel', [item.carbine, 3, item.harness, item.gas], [3, 10], { fuel: 20 }),
-  virilon: shop('Ship guns', [item.rivet], cannons),
-  greave: shop('Cheap ship parts', [item.repeater], [...spare, 6, 7], { parts: 0.7 }),
-  lane: shop('Guns', guns, [8, 13]),
-  dunmore: shop('Cheap guns', [...guns, item.marine, item.charge], [6, 10], { cut: 0.7 }),
-  ring: shop('Armour', suits, [pointDefence]),
-  palisade: shop('Armour', [...suits, item.shell, item.hook], [14]),
-  drift: shop('Cheap armour', [...suits, item.shell, item.hook], [2, 14], { cut: 0.7 }),
-  coldharbour: shop('Cheap repairs', [item.long, 6], [3, jets, pointDefence], { mend: 2 }),
-  tollgate: shop('Grenades', [...nades, item.bandolier], [11, 12]),
-  lowtide: shop('Medical kit', [item.harness, item.gas, 3], [4, 5, jets]),
-  marrow: shop('Fuel', [item.long, item.cloak, item.grip], [13, 2]),
+  halfway: shop('Cheap fuel', [3], [3], { fuel: 20 }),
+  virilon: shop('Ship guns', [item.rivet], [...cannons, 3]),
+  greave: shop('Cheap ship parts', [item.long], [...spare, siege, breaker], { parts: 0.7 }),
+  lane: shop('Guns', guns, [swarm, 5]),
+  dunmore: shop('Cheap guns', [...guns, item.marine], [siege, 2], { cut: 0.7 }),
+  ring: shop('Armour', suits, [5]),
+  palisade: shop('Armour', [...suits, item.shell, item.hook], [leech, 4]),
+  drift: shop('Cheap armour', [...suits, item.shell, item.hook], [2, leech], { cut: 0.7 }),
+  coldharbour: shop('Cheap repairs', [item.long, 6], [3], { mend: 2 }),
+  tollgate: shop('Close-in kit', [item.hook, item.rotary, item.shield], [breaker, swarm, 4]),
+  lowtide: shop('Fuel', [3, item.cloak], [4, 5]),
+  marrow: shop('Fuel', [item.long, item.cloak], [2]),
   // By then the whole fleet's parked outside, with its shops open.
-  heart: shop('Everything, off the fleet', kit.map((_, n) => n).filter(Boolean), [...cannons, ...spare], { fuel: 20 }),
+  heart: shop('Everything, off the fleet', [...equipment.gun, ...equipment.gear].filter(Boolean), [...cannons, ...spare], { fuel: 20 }),
 }
 // After Mission 6 there's nothing left at Halfway to dock at, and everybody else puts their prices up.
 export const lost = (t: Tale, id: string) => id === 'halfway' && (t.mission > 6 || (t.mission === 6 && t.step === 'home'))
@@ -49,7 +48,7 @@ export const docks = Object.keys(ports)
 const tidy = (n: number) => Math.round(n / 10) * 10
 // What there is for the squad where you are, and what it costs here.
 // Before Mission 1 it comes from the crew: Teller's plating, and Dutch's armoury.
-export const stock = (t: Tale) => t.founding ? [...(t.founding.stage > 2 ? [1] : []), ...(t.founding.contract ? [2] : [])] : port(t)?.items ?? []
+export const stock = (t: Tale) => t.founding ? [...(t.founding.stage > 2 ? [1] : []), ...(t.founding.contract ? [item.shotgun] : [])] : port(t)?.items ?? []
 export const priceOf = (t: Tale, item: number, id = t.at) => tidy(kit[item].cost * (port(t, id)?.cut ?? 1))
 export const partPrice = (g: Campaign, key: Upgrade, id = g.tale!.at) => tidy(refit(g, key) * (port(g.tale!, id)?.parts ?? 1))
 // Anything they own goes on anywhere. Anything else has to be for sale here.

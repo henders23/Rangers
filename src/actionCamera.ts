@@ -1,4 +1,3 @@
-import { nadeOf } from './blast.ts'
 import { gunId } from './opposition.ts'
 import { fieldHeight, fieldWidth, heightAt, type Battlefield } from './battlefield.ts'
 import { smooth, volley, weapons, type Fires } from './soldierMotion.ts'
@@ -210,7 +209,7 @@ export class ActionCamera {
         : 'Advance'
     let outcome = '', split = 0
     if (cue.kind === 'blast') {
-      beat = cue.label ? (actor?.role === 'Adjuster' ? 'Crane' : actor?.role === 'Burster' ? 'It’s gone off' : 'Collapse') : cue.grenade ? nadeOf({ nade: cue.nade ?? 0 }).name : 'Fuel tank'
+      beat = cue.label ? (actor?.role === 'Adjuster' ? 'Crane' : actor?.role === 'Burster' ? 'It’s gone off' : 'Collapse') : cue.grenade ? 'Frag grenade' : 'Fuel tank'
       const a = point(t.field, cue.from)
       const b = point(t.field, cue.to)
       const center = cue.grenade ? a.clone().lerp(b, 0.52 + clamp(u * 1.8) * 0.48) : b
@@ -218,7 +217,7 @@ export class ActionCamera {
       camera.position.copy(center).addScaledVector(new T.Vector3(-0.56, 0.5, 0.72), distance * 0.92)
       camera.lookAt(center)
       subject = center
-      if (u >= (cue.grenade ? 0.51 : 0.12)) outcome = nadeOf({ nade: cue.nade ?? 0 }).soft ? '' : cue.victims.length + ' hit · ' + cue.down.length + ' down'
+      if (u >= (cue.grenade ? 0.51 : 0.12)) outcome = cue.victims.length + ' hit · ' + cue.down.length + ' down'
     } else if (cue.kind === 'heal') {
       beat = cue.label ?? 'Field repair'
       const p = pose(t, cue.target, this.track, time)
@@ -317,7 +316,7 @@ export class ActionCamera {
       }
       if (cue.hit) jolt(0.46, cue.down ? 0.045 : 0.026, 0.2, split ? this.reverse : camera)
     }
-    if (cue.kind === 'blast' && !nadeOf({ nade: cue.nade ?? 0 }).soft) jolt(cue.grenade ? 0.51 : 0.12, 0.16, 0.42)
+    if (cue.kind === 'blast') jolt(cue.grenade ? 0.51 : 0.12, 0.16, 0.42)
     for (const lens of [camera, this.reverse]) {
       lens.updateProjectionMatrix()
       lens.updateMatrixWorld()
@@ -433,13 +432,13 @@ export class Gunfire extends T.Group {
         for (const bend of [-0.55, 0, 0.55]) puffs.push({ at: end.clone(), along: line.clone().multiplyScalar(bend ? -0.17 : 0.13).addScaledVector(across, bend * 0.2), size: 0.06, color: bend ? 0xd8c8d0 : 0xffffff, alpha: 1, bright: 1.4 })
         puffs.push({ at: end, size: 0.36, color, alpha: 0.6, add: 1 })
       }
-    } else for (let n = 0; n < count; n++) dart(age - n * gap, n ? stray(n, fires === 'pipe' ? 0.5 : 0.26) : aim, count > 3 ? 0.9 : 1.5, fires === 'pipe' ? 0.065 : 0.05)
+    } else for (let n = 0; n < count; n++) dart(age - n * gap, n ? stray(n, 0.26) : aim, count > 3 ? 0.9 : 1.5, 0.05)
     // Powder smokes. Air blows out white and quick. Light leaves nothing.
-    const smoke = light || fires === 'hook' ? 0 : fires === 'shot' || fires === 'pipe' ? 12 : fires === 'rivet' ? 7 : 6
+    const smoke = light || fires === 'hook' ? 0 : fires === 'shot' ? 12 : fires === 'rivet' ? 7 : 6
     if (age > 0.01) for (let i = 0; i < smoke; i++) {
       const life = clamp(1 - age / ((fires === 'rivet' ? 0.16 : 0.32) + 0.3 * noise(seed + i)))
       puffs.push({ at: source.clone().addScaledVector(direction, 0.05 + (0.06 + (smoke > 7 ? 0.075 : 0.1) * i) * Math.sqrt(age)).add(new T.Vector3(0.05 * (noise(i) - 0.5), age * (0.16 + 0.05 * i), 0)),
-        size: 0.1 + age * (0.4 + 0.12 * i), color: fires === 'rivet' ? 0xd5dce0 : fires === 'pipe' ? 0x5a554e : 0x8f8b84, alpha: 0.2 * big * life, mask: Mask.smoke, turn: i + age })
+        size: 0.1 + age * (0.4 + 0.12 * i), color: fires === 'rivet' ? 0xd5dce0 : 0x8f8b84, alpha: 0.2 * big * life, mask: Mask.smoke, turn: i + age })
     }
     // Spent cases tumble out of the breech. A shell's fatter, and it's red.
     const cases = light || fires === 'rivet' || fires === 'hook' ? 0 : enemy ? 1 : Math.min(count, 5)

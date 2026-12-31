@@ -17,10 +17,8 @@ function weapon(u: Unit) {
 // What a bought gun sounds like when it isn't a recording of somebody else's.
 const own: Record<number, Layer[]> = {
   15: [layer('shotgun', 0.95), layer(reports[0], 0.55, 0.62)],
-  17: [layer('zap', 0.8), layer('pulse', 0.3, 1.35)],
-  19: [layer('rivet', 0.95), layer('pierce', 0.22, 1.5, 0.015)],
-  20: [layer('pipe', 0.95), layer(reports[1], 0.3, 0.8)],
-  22: [layer('hook', 0.95), layer('blade-metal', 0.2, 0.8, 0.01)],
+  18: [layer('rivet', 0.95), layer('pierce', 0.22, 1.5, 0.015)],
+  20: [layer('hook', 0.95), layer('blade-metal', 0.2, 0.8, 0.01)],
 }
 
 export function reloadSound(u: Unit): Effect {
@@ -43,13 +41,13 @@ export function muzzle(u: Unit, shot: Fire, indoors: boolean, take: number): Lay
   const burst = shot.attack === 'suppress'
   if (own[id]) {
     // One pull or three. A gun that's quick already doesn't need the help.
-    const again = burst ? id === 20 ? [0.42] : id === 17 ? [0.24, 0.48] : [0.17, 0.34] : []
+    const again = burst ? [0.17, 0.34] : []
     const cues = [...own[id], ...again.map((delay, i) => layer(own[id][0].name, 0.7 - 0.1 * i, 0.96, delay))]
-    if (indoors && (id === 15 || id === 20)) cues.push(layer('casing', id === 15 ? 0.45 : 0.38, id === 15 ? 0.62 : 0.9, id === 15 ? 0.7 : 0.4))
+    if (indoors && id === 15) cues.push(layer('casing', 0.45, 0.62, 0.7))
     return cues
   }
   const cues = [layer(name, name === 'rifle' ? 0.64 : 0.86, rate)]
-  if (id === 18) cues.push(layer('spin', 0.32))
+  if (id === 17) cues.push(layer('spin', 0.32))
   if (name === 'rifle' || name === 'rotary' || name === 'sniper') {
     const speed = rate * (name === 'sniper' ? 0.76 : name === 'rotary' ? 0.91 : 1)
     cues.push(layer(reports[take % 3], name === 'rotary' ? 0.5 : 0.67, speed))

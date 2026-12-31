@@ -26,13 +26,13 @@ test('the same specialists, gear and campaign health bonus deploy to every deck'
   const g = newGame(),
     r = g.roster
   equip(g, 3, 1)
-  equip(g, 1, 2)
+  equip(g, 1, 8)
   for (const t of [deploy(false, true, r), boardShip('alien', true, false, true, r), extraction(true, r)]) {
     assert.equal(t.units[2].name, 'Grist')
     assert.equal(t.units[2].power, 5)
     assert.equal(t.units[2].hp, 16)
-    assert.equal(t.units[1].accuracy, 23)
-    assert.equal(t.units[1].range, 9)
+    assert.equal(t.units[1].accuracy, 20)
+    assert.equal(t.units[1].range, 11)
     t.units[0].hp--
     t.selected = 2
     act(t, 'heal')

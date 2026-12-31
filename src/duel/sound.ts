@@ -1,3 +1,4 @@
+import { autocannon, leech, swarm } from '../refit.ts'
 import { railDelay, splitAt } from './weight.ts'
 import type { Event } from './combat.ts'
 import type { Foley } from '../foley.ts'
@@ -36,19 +37,11 @@ export function shipCues({ shot, type, disabled, breach, shield, text }: Event, 
     if (gun === 1) {
       add('railgun', 0.62, 1.05, railDelay)
       add('zap', 0.26, 0.55, railDelay)
-    } else if (gun === 8) for (const [i, at] of [0, 0.13, 0.26].entries()) add('railgun', 0.5 - 0.06 * i, 0.98 + 0.05 * i, railDelay + at)
-    else if (gun === 9) {
+    } else if (gun === autocannon) {
       add('autocannon', 0.95)
       add('hull-broadside', 0.34, 0.6, 0.02)
-    } else if (gun === 10) {
-      add('scatter', 0.9)
-      add('hull-broadside', 0.4, 1.35)
-    } else if (gun === 11) for (const at of [0, 0.12, 0.24, 0.37, 0.49, 0.62]) add('hull-ignition', 0.4, 1.4 + at * 0.4, at, pan * (1 - at), 0.105)
-    else if (gun === 12) {
-      add('hull-ignition', 0.6, 1.12, 0, pan, 0.105)
-      add('drill', 0.24, 1.25, 0.18)
-    } else if (gun === 13) add('stasis', 0.8)
-    else if (gun === 14) add('leech', 0.75)
+    } else if (gun === swarm) for (const at of [0, 0.12, 0.24, 0.37, 0.49, 0.62]) add('hull-ignition', 0.4, 1.4 + at * 0.4, at, pan * (1 - at), 0.105)
+    else if (gun === leech) add('leech', 0.75)
     else return false
     return true
   }
@@ -88,13 +81,11 @@ export function shipCues({ shot, type, disabled, breach, shield, text }: Event, 
     if (disabled) add('hull-arc', 0.43, 0.76, 0.065)
   } else if (slot === 3) {
     // Ion fire can knock a room offline through shields without piercing it.
-    if (shot.gun === 13) add('stasis', 0.5, 0.8)
-    else if (shot.gun === 14) add('leech', 0.55, 1.2, 0.05, -pan)
+    if (shot.gun === leech) add('leech', 0.55, 1.2, 0.05, -pan)
     add('hull-barrier', 0.45, 1.17)
     if (disabled) add('hull-arc', 0.43, 0.76, 0.065)
   } else if (!breach) {
     add('hull-barrier', 0.55, slot === 1 ? 1.04 : 0.82)
-    if (shot.gun === 10) add('scatter', 0.4, 1.3)
   } else {
     // Keep the hard leading edge of the round even on a disabling hit.
     // A nearby strike conducts bass through the deck, almost dead centre.
@@ -104,14 +95,9 @@ export function shipCues({ shot, type, disabled, breach, shield, text }: Event, 
     } else if (slot === 1) {
       add('hull-salvo', disabled ? 0.65 : 0.76, 0.93)
       add('hull-spall', 0.85, 0.88, 0.19, pan * 1.45)
-    } else if (shot.gun === 11) {
+    } else if (shot.gun === swarm) {
       for (const at of [0, 0.09, 0.19, 0.3]) add('hull-torpedo', 0.5 - at * 0.4, 1.3 + at, at, pan * (1 + at))
       add('hull-spall', 0.6, 1.05, 0.34, pan * 1.4)
-    } else if (shot.gun === 12) {
-      // It goes in before it goes off.
-      add('hull-slug', 0.6, 1.2)
-      add('drill', 0.7, 0.9, 0.03)
-      add('hull-torpedo', 0.8, 0.88, 0.62)
     } else {
       add('hull-torpedo', 0.94, 0.96)
       add('collapse', 0.65, 0.78, 0.13)

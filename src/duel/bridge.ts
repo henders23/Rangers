@@ -12,6 +12,7 @@ import { impact, tracer as drawShot } from './ordnance.ts'
 import { mark, type Scar } from './hull.ts'
 import { ending } from '../aims.ts'
 import { jammed } from '../rust.ts'
+import { leech } from '../refit.ts'
 import { block, gunOf, gunSpec, railPower, railSeconds, mendingOurs, outcome, type Battle } from '../battle.ts'
 import { afloat, kestrel } from '../wing.ts'
 import { backdrop } from './backdrop.ts'
@@ -265,10 +266,10 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
       i === 0
         ? name + ' · ' + railPower(b) * points + ' hull or 2 shield cells.'
         : i === 2
-          ? 'Bypasses shields. ' + b.kit.torpedo * points + (gun.damage > 2 ? ' hull, and one hit knocks out the system.' : ' hull and 2 system damage.') + ' Ammunition is limited.'
+          ? 'Bypasses shields. ' + b.kit.torpedo * points + ' hull and 2 system damage.' + ' Ammunition is limited.'
           : i === 1
             ? 'Strips up to ' + gun.shield + ' shield cells or deals ' + gun.hull * points + ' hull damage.'
-            : 'Disables the target for ' + onClock(5 + gun.jam) + ' seconds through shields. ' + (gunOf(b, 3) === 14 ? 'Drains 2 cells and gives you one.' : 'Drains 2 cells.')
+            : 'Disables the target for ' + onClock(5 + gun.jam) + ' seconds through shields. ' + (gunOf(b, 3) === leech ? 'Drains 2 cells and gives you one.' : 'Drains 2 cells.')
     return { ...w, name, tip, seconds: Math.round((10 * onClock(seconds)) / speed) / 10 }
   })
   const weapons = loadout.map((w, i) => {

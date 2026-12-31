@@ -40,7 +40,7 @@ These open the local or live game partway through. They play as a trial and leav
 | `/?after=5` | Already at Anchor-Point. Press Get ready and Hollis calls |
 | `/?after=6&hollis=off` | After Mission 6, without her. `late` is having got there too late, and `saved` is the usual |
 | `/?fight=tale-water` | One fight, and one where the railgun jams. The ids are in `src/tale.ts` and the missions files |
-| `/?fight=tale-water&gear=1` | The same, with bought guns, armour and grenades on everybody and everything |
+| `/?fight=tale-water&gear=1` | The same, with bought guns and armour on everybody, and bought guns on the ship |
 | `/?fight=tale-chase` | The black ship at the pulsar. The rules are in `src/star.ts` and the drawing in `src/duel/starlight.ts` |
 | `/dead-zone.html` | The practice duel. Add `?ship=krell-ironclad` to choose the enemy |
 

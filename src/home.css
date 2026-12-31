@@ -739,11 +739,14 @@ button.o-card > i {
 .o-gun svg {
   width: 100%;
 }
-/* Four slots along the top, for somebody or for the ship. The open one's stock is underneath. */
+/* Two slots along the top for somebody, four for the ship. The open one's stock is underneath. */
 .o-slots {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: calc(var(--p) * 6);
+}
+.o-slots.two {
+  grid-template-columns: 1fr 1fr;
 }
 .one .o-slot {
   display: grid;
