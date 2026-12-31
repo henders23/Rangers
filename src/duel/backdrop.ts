@@ -1,5 +1,5 @@
 import { arrival, wake } from './cinema.ts'
-import { tilt, drift } from './battlefield.ts'
+import { tilt, drift, origins, slope } from './battlefield.ts'
 import type { Shift } from './weight.ts'
 import { sky, shield } from './space.ts'
 
@@ -37,14 +37,6 @@ export function backdrop(output: HTMLCanvasElement) {
     dot.fill()
     panel.fillStyle = panel.createPattern(dots, 'repeat')!
     panel.fillRect(0, 0, 1280, 720)
-    panel.save()
-    panel.translate(301, 0)
-    panel.rotate(-Math.PI / 4)
-    panel.fillStyle = '#050609'
-    panel.fillRect(-10, -18, 20, 1060)
-    panel.fillStyle = '#f1e8d5'
-    panel.fillRect(-6, -18, 12, 1060)
-    panel.restore()
     previous = ''
   }
   function draw(levels: number[], shifts: Shift[], angles: number[], clock: number, scars: HTMLCanvasElement, lost = -1, shattered = false, dim = 0, entry = -1) {
@@ -61,17 +53,11 @@ export function backdrop(output: HTMLCanvasElement) {
     for (const side of [0, 1]) {
       if (!levels[side] || lost === side) continue
       ctx.save()
-      ctx.beginPath()
-      ctx.moveTo(301, 0)
-      ctx.lineTo(1021, 720)
-      ctx.lineTo(side * 1280, 720)
-      ctx.lineTo(side * 1280, 0)
-      ctx.clip()
       if (side && entry >= 0) arrival(ctx, entry)
       ctx.translate(...shifts[side])
       tilt(ctx, side, angles[side])
-      ctx.translate(side ? 907 : 340, side ? 245 : 316)
-      ctx.rotate(Math.PI / 6)
+      ctx.translate(origins[side][0], origins[side][1])
+      ctx.rotate(slope * Math.PI / 6)
       ctx.scale(side ? 0.934 : 0.979, side ? 0.942 : 1.05)
       ctx.globalAlpha *= Math.min(1, 0.41 + levels[side] * 0.1475)
       ctx.drawImage(fields[side], -400, -260, 800, 520)

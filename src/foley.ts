@@ -59,6 +59,20 @@ export const makes = {
   } },
   // Brass on a deck plate.
   casing: { seconds: 0.4, level: 0.25, wave: () => (t) => [0, 0.11, 0.18, 0.22].reduce((s, at, i) => s + (ring(t - at, 5200) + 0.6 * ring(t - at, 7430)) * fall(t - at, 0.016) * 0.7 ** i, 0) },
+  // A dead star, going round.
+  tick: { seconds: 0.12, level: 0.5, wave: (noise) => (t) => (ring(t, 1150) * 0.6 + noise() * 0.7) * fall(t, 0.006) + ring(t, 145) * fall(t, 0.022) },
+  // The beam going over. All hiss, and then it's past.
+  flare: { seconds: 5.2, level: 0.75, wave: (noise) => {
+    const low = dull(noise, 0.04), mid = dull(noise, 0.35)
+    return (t) => (low() * 3.2 + mid() * 0.75 + ring(t, 61) * 0.5) * Math.min(1, t / 0.35) ** 2 * (t < 3.6 ? 1 : fall(t - 3.6, 0.45))
+  } },
+  // Something feeling about for you.
+  ping: { seconds: 2.6, level: 0.6, wave: () => (t) => (ring(t, 412) + 0.4 * ring(t, 619)) * Math.min(1, t / 0.02) * fall(t, 0.55) + ring(t, 52) * fall(t, 0.9) * 0.5 },
+  // It's boiling.
+  kettle: { seconds: 0.95, level: 0.45, wave: (noise) => {
+    const steam = dull(noise, 0.7)
+    return (t) => (ring(t, 2280) + 0.5 * ring(t, 2305) + 0.4 * ring(t, 2910) + steam() * 0.5) * Math.min(1, t / 0.05) * Math.min(1, (0.95 - t) / 0.1)
+  } },
 } satisfies Record<string, Make>
 export type Foley = keyof typeof makes
 export const isFoley = (name: string): name is Foley => name in makes

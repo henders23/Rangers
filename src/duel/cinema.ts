@@ -14,9 +14,10 @@ export const installation = (look?: string) => look === 'defence-satellite' || l
 export function arrival(c:Canvas, t:number) {
   const p = clamp(t/0.96)
   const depth = (1-p)**3
-  c.translate(907+285*depth,245-117*depth)
+  const [x,y] = origins[1]
+  c.translate(x+285*depth,y-117*depth)
   c.scale(1-0.9*depth,1-0.9*depth)
-  c.translate(-907,-245)
+  c.translate(-x,-y)
   c.globalAlpha *= clamp(t*3.2)
 }
 export function wake(c:Canvas,t:number) {
@@ -24,7 +25,7 @@ export function wake(c:Canvas,t:number) {
   const p = t/1.12, alpha = Math.sin(Math.PI*p)
   const rand = noiseSource(1281)
   c.save()
-  c.translate(1030,183)
+  c.translate(origins[1][0]+123,origins[1][1]-62)
   c.rotate(-0.37)
   c.globalCompositeOperation = 'lighter'
   c.globalAlpha = alpha * 0.85

@@ -1,3 +1,4 @@
+import { slope } from './battlefield.ts'
 import { flightTime, onClock, type Event } from './combat.ts'
 
 // Real seconds for audio and the end sequence. Recoil follows simulation time
@@ -40,7 +41,7 @@ export function inertia() {
         if (t >= 2) { pulses.splice(i, 1); continue }
         const push = (side ? 1 : -1) * force * Math.sin(4 * t) * Math.exp(-2.4 * t) * 2
         shifts[side][0] += push
-        shifts[side][1] += push * lift
+        shifts[side][1] += push * (slope < 0 ? -0.5 : lift)
         // A short camera impulse moves both views, then the struck ship
         // continues to drift independently as its thrusters catch up.
         const shock = force * Math.sin(46 * t) * Math.exp(-10 * t) * 0.28

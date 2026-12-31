@@ -196,13 +196,13 @@ export function threatText(b: Battle) {
   if (w.signal > 0 && !(w.target >= 0 && !w.blocked)) return w.report
   if (w.target >= 0)
     return w.blocked
-      ? 'Interrupted · double damage on ' + parts[w.target]
-      : pattern(b).name + ' · hit ' + parts[w.target] + ' · ' + Math.ceil(w.remaining * 2) + 's'
+      ? 'Stopped it. Double damage on ' + parts[w.target] + '.'
+      : pattern(b).name + '! Hit their ' + parts[w.target] + ' in ' + Math.ceil(w.remaining * 2) + 's.'
   const hot = parts.filter((_, i) => armoured(w, i))
   return hot.length
-    ? 'Armoured · ' + hot.join(', ') + ' · switch aim or wait ' + Math.ceil(w.cool * 2) + 's'
+    ? 'They’ve armoured ' + hot.join(' and ') + '. Switch aim, or wait ' + Math.ceil(w.cool * 2) + 's.'
     : w.rival
-      ? 'Adjuster · reinforced ' + parts[w.armour]
+      ? 'Crane’s reinforced ' + parts[w.armour] + '.'
       : ''
 }
 export const armoured = (w: Watch, i: number) =>
@@ -222,7 +222,7 @@ export function intercept(b: Battle, at: number, index: number) {
     w.saves++
     b.deeds[1]++
     if (w.rig === 3) b.hp = Math.min(b.full, b.hp + 2)
-    report(w, 'Interrupted · strike ' + parts[at] + ' again')
+    report(w, 'Stopped it. Hit ' + parts[at] + ' again.')
   }
   return true
 }
@@ -240,9 +240,10 @@ export function bridgeTick(b: Battle, dt: number) {
     w.help = false
     w.usedHelp = true
     b.hp = Math.min(b.full, b.hp + 5)
-    report(w, 'A friendly tug patched 5 hull')
+    report(w, 'A tug’s patched 5 hull.')
   }
-  if (w.mode === 'Story') return
+  // The black ship beside the star has only the one trick, and it's a good one.
+  if (w.mode === 'Story' || b.star) return
   if (w.contact !== b.index) {
     w.contact = b.index
     w.heat.fill(0)
@@ -260,10 +261,10 @@ export function bridgeTick(b: Battle, dt: number) {
     const k = pattern(b)
     if (w.veil) {
       w.veil = false
-      report(w, 'Ghost drive · evaded')
+      report(w, 'Missed us.')
     } else {
       k.run(b, b.enemies[b.index], harmOf(w))
-      report(w, k.name + ' · ' + effect(b))
+      report(w, k.name + '. ' + effect(b))
     }
   }
   // On Coyote there's less time between them, once your crew have learned enough to keep up.
@@ -276,7 +277,7 @@ export const effect = (b: Battle) => pattern(b).text(harmOf(b.watchPlan!))
 // The buttons and the command handler share the same engineering limits.
 export function readyOrder(b: Battle, order: string) {
   const w = b.watchPlan, d = b.battery?.d
-  if (!w?.charges || !d || b.hp <= 0 || b.deploying || b.boarding || b.intrusion !== 'clear') return false
+  if (!w?.charges || !d || (b.star && b.star.state !== 'hunted') || b.hp <= 0 || b.deploying || b.boarding || b.intrusion !== 'clear') return false
   switch (order) {
     case 'boost': return !w.boost && b.hp > 2
     case 'patch': return b.hp < b.full

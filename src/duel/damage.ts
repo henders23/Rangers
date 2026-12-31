@@ -1,4 +1,4 @@
-import { tilt, exhaust, pods } from './battlefield.ts'
+import { tilt, exhaust, pods, slope } from './battlefield.ts'
 import type { Shift } from './weight.ts'
 import { systems, type Duel, type System } from './combat.ts'
 import { mark, nextPlate, offset, readScars, scarKey, type Scar } from './hull.ts'
@@ -177,7 +177,7 @@ function vent(c:Context, time:number, severity:number, seed:number) {
 }
 
 export function damageLayer(mask: HTMLCanvasElement, decals: Context, fx: Context,
-  point:(side:number,k:System)=>number[], plates?:Scar[][], drawn=false) {
+  point:(side:number,k:System)=>number[], plates?:Scar[][], drawn=[false,false]) {
   const scars: Scar[][] = plates ?? [[],[]]
   let persistent=true
   if(!plates) try { scars[0]=readScars(localStorage.getItem(scarKey)) } catch { persistent=false }
@@ -187,13 +187,13 @@ export function damageLayer(mask: HTMLCanvasElement, decals: Context, fx: Contex
   }
   // The plate offsets were measured on the modelled hulls. On a drawn ship,
   // pull any that miss her back towards the system they belong to.
-  const outline=drawn ? mask.getContext('2d')! : undefined
+  const outline=drawn.includes(true) ? mask.getContext('2d')! : undefined
   const found=new Map<string,Point>()
   function location(side:number,target:System,index:number):Point{
     const [x,y]=point(side,target)
-    let [u,v]=offset(side,target,index)
-    if(!side||!outline) return [x+u,y+v]
-    const key=target+index
+    let [u,v]=offset(side,target,index,slope)
+    if(!drawn[side]||!outline) return [x+u,y+v]
+    const key=side+target+index
     let site=found.get(key)
     if(!site){
       const k=mask.width/1280

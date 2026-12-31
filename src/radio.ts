@@ -10,6 +10,7 @@ import type { Tactical } from './tactics.ts'
 //   last  one enemy left on the deck       down   one of yours goes down
 //   run, deal  Orrun's running, or you've taken what he offered
 //   half  the first of two jobs is done, and half+1 straight after
+//   d7    seven seconds after the lights go off beside the pulsar, and away once you're round it
 //   t12   twelve seconds into a battle     half   the first ship you met is under half
 //   one   one ship left to fight           hurt   your own hull's under 40%
 //   near  the job's nearly done            ward   whoever you're looking after is under half
@@ -145,16 +146,20 @@ export const beats: Record<string, Beat[]> = {
     ['last', 0, 'One more. Do it quickly. They’d want you to.'],
   ],
   'tale-chase': [
-    ['t5', 'Munoz, on the pipe', 'That was our best one!'],
-    ['t11', 'A voice', 'Good evening, Kestrel 9. You have something of Commander Vance’s.'],
-    ['t20', 'A voice', 'Please don’t be frightened. It never helps.'],
-    ['t27', 0, 'Who’s this?'],
-    ['t31', 'The caretaker', 'A caretaker. We keep your war level.'],
-    ['t38', 'The caretaker', 'Any of you could have ended it by putting down a gun.'],
-    ['t46', 'The caretaker', 'We’ve been waiting twenty years to see who would.'],
-    ['t56', 4, 'That pulsar’s going to blind us.'],
-    ['t62', 0, 'Will it blind them?'],
-    ['t67', 4, 'Them first.'],
+    ['t1', 4, 'Black on black. I can’t see a thing.'],
+    ['t3', 4, 'Star’s coming round. Fire when it flashes.'],
+    ['t9', 'A voice', 'Good evening, Kestrel 9. You have something of Commander Vance’s.'],
+    ['t14', 'A voice', 'Please don’t be frightened. It never helps.'],
+    ['t18', 0, 'Who’s this?'],
+    ['t21', 'The caretaker', 'A caretaker. We keep your war level.'],
+    ['t28', 4, 'Nearly at the star. It’s going to blind us.'],
+    // Nobody answers it from here on. They daren't.
+    ['d1', 4, 'Run the engines when it flashes. It’s louder than we are.'],
+    ['d7', 'The caretaker', 'Any of you could have ended it by putting down a gun.'],
+    ['d16', 'The caretaker', 'We’ve been waiting twenty years to see who would.'],
+    ['d24', 'The caretaker', 'Are you still there, Kestrel 9?'],
+    ['away', 0, 'Will it blind them?'],
+    ['away2', 4, 'Them first.'],
   ],
   'tale-hush': [
     ['r1', 'The mast', 'KESTREL 9. KESTREL 9. KESTREL 9.'],
@@ -191,6 +196,12 @@ export function moment(when: string, at: { battle?: Battle; tactical?: Tactical;
     return when === 'last' && t.round > 1 && foes.length === 1
   }
   if (!b || b.elapsed <= 0) return false
+  if (b.star) {
+    const s = b.star.state
+    if (when.startsWith('away')) return s === 'away'
+    if (when[0] === 'd') return (s === 'dark' || s === 'found') && b.star.clock >= Number(when.slice(1))
+    if (s !== 'hunted') return false
+  }
   if (when[0] === 't') return b.elapsed >= Number(when.slice(1))
   if (when === 'half') return b.enemies[0].hp > 0 && b.enemies[0].hp < b.enemies[0].max / 2
   if (when === 'hurt') return b.hp < b.full * 0.4
