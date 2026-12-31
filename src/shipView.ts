@@ -1,6 +1,7 @@
 import type { Campaign } from './campaign.ts'
 import { mess } from './compartments.ts'
 import type { Part } from './home.ts'
+import { rusty } from './rust.ts'
 import { canvas, hardware, refitDrawing } from './refit.ts'
 
 const [wide, high] = canvas
@@ -33,17 +34,22 @@ export const pins = (list: { room: number; name: string; place: string; face: st
   return `<button type="button" class="door pin" data-act="t-room:${room}" style="left:${left};top:${top}" aria-label="${name}, ${place}${wants ? ', wants a word' : ''}${learns ? ', has a skill to pick' : ''}"><img src="${face}" alt=""><b>${name}</b><span>${place}</span>${wants ? '<u aria-hidden="true">…</u>' : ''}${learns ? '<i aria-hidden="true">+</i>' : ''}</button>`
 }).join('')
 
+// Where her engines are, biggest first, for the glow in them once they run properly. And the lamps that can't make up their minds.
+const bells: [x: number, y: number, r: number][] = [[143, 866, 48], [318, 1008, 46], [42, 818, 32], [92, 942, 28], [160, 1004, 24], [232, 940, 26], [240, 1062, 28]]
+const engines = (lit: boolean) => `<svg class="engines${lit ? ' burning' : ''}" aria-hidden="true" viewBox="0 0 ${wide} ${high}"><defs><radialGradient id="jet"><stop stop-color="${lit ? '#f2ffff' : '#ffd9a0'}"/><stop offset=".35" stop-color="${lit ? '#6fdcff' : '#ff8a3c'}" stop-opacity=".85"/><stop offset="1" stop-color="${lit ? '#2b8dff' : '#ff5a1c'}" stop-opacity="0"/></radialGradient></defs>${
+  (lit ? bells : bells.slice(1, 2)).map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="${r * 1.25}" ry="${r * 1.35}" transform="rotate(-18 ${x} ${y})" fill="url(#jet)"/>`).join('')}</svg>`
+
 // Kestrel 9 herself. With nothing picked out she's just the ship. Pick a part and her side comes off, and that part stays lit.
-export function drawShip(g: Campaign, art: (name: string) => string, pick?: { part: Part; was: Part; labels: string; parts?: Part[] }) {
-  const hull = art('kestrel-hull'), refit = refitDrawing(hardware(g), hull)
-  if (!pick) return `<div class="o-ship whole"><img src="${hull}" alt="Kestrel 9">${refit}</div>`
-  const { part, was, labels, parts = Object.keys(leads) as Part[] } = pick, open = part !== 'hull', inside = art('kestrel-cutaway'), swings = open !== (was !== 'hull')
+export function drawShip(g: Campaign, art: (name: string) => string, pick?: { part: Part; was: Part; labels: string; parts?: Part[]; mended?: boolean }) {
+  const worn = rusty(g.tale!), state = worn ? '-rust' : '', hull = art('kestrel-hull' + state), refit = refitDrawing(hardware(g), hull) + engines(!worn)
+  if (!pick) return `<div class="o-ship whole${worn ? ' rusty' : ''}"><img src="${hull}" alt="Kestrel 9">${refit}</div>`
+  const { part, was, labels, parts = Object.keys(leads) as Part[], mended } = pick, open = part !== 'hull', inside = art('kestrel-cutaway' + state), swings = open !== (was !== 'hull')
   const lit = (Object.keys(outlines) as (keyof typeof outlines)[]).map((id) =>
     `<button type="button" class="lit${id === part || (part === 'decks' && id === 'power') ? ' on' : ''}" data-act="t-part:${id}" tabindex="-1" aria-hidden="true" style="clip-path:polygon(${outlines[id].map(percent).join()})"><img src="${inside}" alt=""></button>`).join('')
   const lines = parts.map((id) => {
     const points = 'M' + leads[id].map((p) => p.join(' ')).join('L'), [x, y] = leads[id].at(-1)!
     return `<g${id === part ? ' class="on"' : ''}><path d="${points}"/><path d="${points}"/><circle cx="${x}" cy="${y}" r="11"/></g>`
   }).join('')
-  return `<div class="o-ship ${open ? 'open' : 'closed'}${swings ? open ? ' opening' : ' shutting' : ''} at-${part}"><img src="${open || swings ? inside : hull}" alt="Kestrel 9${open ? ' with her side off' : ''}">${lit}${
-    swings ? `<img class="cover" src="${hull}" alt="">` : ''}${refit}<svg class="leads" aria-hidden="true" viewBox="0 0 ${wide} ${high}">${lines}</svg>${labels}</div>`
+  return `<div class="o-ship ${open ? 'open' : 'closed'}${swings ? open ? ' opening' : ' shutting' : ''} at-${part}${worn ? ' rusty' : ''}"><img src="${open || swings ? inside : hull}" alt="Kestrel 9${open ? ' with her side off' : ''}">${lit}${
+    swings ? `<img class="cover" src="${hull}" alt="">` : ''}${mended ? `<img class="cover before" src="${art('kestrel-hull-rust')}" alt="">` : ''}${refit}<svg class="leads" aria-hidden="true" viewBox="0 0 ${wide} ${high}">${lines}</svg>${labels}</div>`
 }
