@@ -1,4 +1,4 @@
-import { rusty } from './rust.ts'
+import { plated, rusty } from './rust.ts'
 import type { Campaign } from './campaign.ts'
 import { maxHull } from './campaign.ts'
 import { recovery, profiles } from './roster.ts'
@@ -128,7 +128,7 @@ export function onDuty(g: Campaign, room: number) {
     case 0: if (available(4)) return voice(4, g.hull < maxHull(g) / 2 ? 'If you lean on that wall, lean inwards.' :
       t.fuel <= 3 ? 'We’re down to fumes. Pick a port before you pick a fight.' : 'The green line is our course. The other one’s where the chart thinks we ought to be.')
       break
-    case 1: if (hasEngineer(t)) return { id: 'Munoz', name: 'Munoz', line: rusty(t) ? 'Hear that knocking? I’ve had her in bits. Can’t find it.' : m.patches?.length ? 'If the new plate starts singing, give it a thump in the middle.' : 'You can have more power. Pick something to switch off.' }
+    case 1: if (hasEngineer(t)) return { id: 'Munoz', name: 'Munoz', line: rusty(t) ? 'Hear that knocking? I’ve had her in bits. Can’t find it.' : plated(t) ? 'She’s heavier now. She hits like it, too.' : m.patches?.length ? 'If the new plate starts singing, give it a thump in the middle.' : 'You can have more power. Pick something to switch off.' }
       break
     case 2: {
       const patient = patients(g)[0]

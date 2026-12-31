@@ -882,7 +882,7 @@ export function mountBridge(host: HTMLElement, control?: CampaignBridge, look?: 
     game.classList.toggle('watching', !!friend)
     el('load').hidden = false
     const enemy = b?.enemies[index]
-    profile(enemy?.look ?? enemy?.model ?? look, control?.light, friend?.look, friend || !b ? undefined : { ...b.fittings, worn: !!b.rust })
+    profile(enemy?.look ?? enemy?.model ?? look, control?.light, friend?.look, friend || !b ? undefined : { ...b.fittings, worn: !!b.rust, krell: !!b.plate })
       .then(({ canvas, mask, anchors, sockets: drives }) => {
         if (disposed || current !== index || duel !== facing) return
         const hulls = el('hulls') as HTMLCanvasElement
