@@ -7,7 +7,8 @@ import { destination, flyLocal, itinerary, localSky, passages } from './firstRou
 import { read, hasEngineer, newTale, signOn, type Founding } from './tale.ts'
 import { gauge, worlds } from './starmap.ts'
 import { strike, updateSight, type Tactical } from './tactics.ts'
-import { equip, settleSquad } from './roster.ts'
+import { equip, profiles, settleSquad } from './roster.ts'
+import { firstFavours, named } from './favours.ts'
 import { deckPlan } from './operations.ts'
 import { setWatch } from './sneak.ts'
 import { tank } from './voyage.ts'
@@ -63,9 +64,9 @@ const jobs: Record<number, Job> = {
     reward: 0, receipt: 'The patient is safe. Teller’s licence is suspended. He opens sickbay aboard Kestrel 9.',
   },
   3: {
-    title: 'Spare Parts', location: 'Derelict hauler', picture: 'scene-frigate', deck: 'haul',
-    why: 'The distress call is from Grist, the Synth medic that saved Hask on Virilon Beta. The Synths have rebuilt it as a gunner and left it on a wreck. The wreck also has the power cell our shields need.',
-    goal: 'Recover the power cell at the gold marker and carry it back to the airlock. Avoid the live conduits.',
+    title: 'Spare Parts', location: 'Derelict hauler', picture: 'scene-frigate',
+    why: 'The distress call is from Grist, the Synth medic that saved Hask. The Synths rebuilt it as a gunner and left it on a wreck, next to the power cell our shields need.',
+    goal: 'The deck between us and them is live.',
     reward: 0, receipt: 'Grist joins the squad. Munoz brings two shield cells online and recovers one spare part.',
   },
   4: {
@@ -76,10 +77,10 @@ const jobs: Record<number, Job> = {
     reward: 450, receipt: 'The freighter docks safely. Dutch signs on. +450 CR.',
   },
   5: {
-    title: 'Loose Charges', location: 'Magazine', picture: 'crew-dutch', deck: 'powder', contract: 'charges',
-    why: 'Dutch needs help getting stolen explosives back before the thieves can sell them. She offers to outfit Hask as part of the deal.',
-    goal: 'Bring the explosives back to the airlock. Expect armed guards and reinforcements.',
-    card: 'Take back Dutch’s stolen explosives and carry them to the airlock. Expect armed guards. Hask gets a smart sight.',
+    title: 'Loose Charges', location: 'Magazine', picture: 'crew-dutch', contract: 'charges',
+    why: 'Dutch wants her stolen explosives back before the thieves can sell them.',
+    goal: 'They’ve got eleven charges and no idea what they’re worth.',
+    card: 'Get Dutch’s stolen explosives back. No fighting. Hask gets a smart sight.',
     reward: 350, receipt: 'Dutch signs on and fits a smart sight to Hask’s rifle. +350 CR.',
   },
   6: {
@@ -123,7 +124,7 @@ function available(g: Campaign, index: number) {
 }
 export function launch(g: Campaign, index: number) {
   const f = g.tale!.founding!
-  if (!available(g, index)) return
+  if (!available(g, index) || firstFavours[index]) return
   const j = jobs[index]
   const mission: Mission = {
     id: 'founding-' + index, title: j.title, location: j.location, port: 0, story: 1,
@@ -237,6 +238,20 @@ export function settleFounding(g: Campaign, index: number, won: boolean, tactica
   }
 }
 
+// The two that aren't a fight. It's the same as winning one, at a price.
+export function settleFavour(g: Campaign, index: number, n: number) {
+  const way = firstFavours[index]?.[n], f = g.tale!.founding
+  if (!way || !f || !available(g, index)) return
+  const told = named(way.after, profiles[way.who].name)
+  g.credits += (way.cr ?? jobs[index].reward) - jobs[index].reward
+  g.hull = Math.max(20, g.hull + (way.hull ?? 0))
+  for (const i of [...g.roster.slots, g.tale!.fourth]) if (i >= 0) g.roster.members[i].xp += i === way.who ? 45 : 20
+  settleFounding(g, index, true)
+  f.scrap += way.scrap - Number(index === 3)
+  g.log.unshift('Day ' + g.day + '  /  ' + told)
+  return told
+}
+
 // On to the next one that's still played.
 function upgradeLeg(f: Founding) {
   do f.leg!++
@@ -316,7 +331,7 @@ export function dockOrder(g: Campaign, arg: string) {
   }
 }
 
-const payoff: Record<number, string> = { 0: 'Kestrel 9 and fuel', 1: '350 CR, repairs and fuel', 2: 'Teller and sickbay', 3: 'Grist, shields and 1 salvage', 4: '450 CR', 5: '350 CR', 6: '600 CR and 2 salvage', 7: 'No bounty', 8: 'Brack back', 12: 'Evacuate the patient' }
+const payoff: Record<number, string> = { 0: 'Kestrel 9 and fuel', 1: '350 CR, repairs and fuel', 2: 'Teller and sickbay', 3: 'Grist and shields', 4: '450 CR', 5: 'Up to 350 CR', 6: '600 CR and 2 salvage', 7: 'No bounty', 8: 'Brack back', 12: 'Evacuate the patient' }
 
 // Same three places as the rest of the story, with less in them. A squad with nothing to come back to
 // goes straight to the job: they haven't got a ship on the first one, and on the third Brack's in a cell.
@@ -334,7 +349,14 @@ export function foundingPage(g: Campaign, art: Art, at: Place = start()) {
   const urgent = open[0] === 0 || open[0] === 8
   const picked = urgent ? open[0] : at.launch === undefined ? undefined : open.find((i) => String(i) === at.launch)
   if (picked !== undefined && !away) {
-    const j = jobs[picked]
+    const j = jobs[picked], ways = firstFavours[picked]
+    if (ways) return dilemma(g, art, {
+      title: j.title, picture: j.picture, text: `${j.why} ${j.goal}`, ask: 'Who do we send?', end: press('t-shut', 'Not now', 'o-line'),
+      answers: ways.map((way, i) => ({
+        act: `found:${picked}-${i}`, title: way.how, face: way.who, label: 'Send ' + profiles[way.who].name,
+        terms: [...(j.reward ? [cr(way.cr ?? j.reward)] : []), ...(picked === 3 ? [way.scrap ? way.scrap + ' salvage' : 'No salvage'] : ['A smart sight for Hask']), way.hull ? `${-way.hull} off the hull` : 'No damage', profiles[way.who].name + ' gets +45 XP'],
+      })),
+    })
     return shell('launch founders', `<header class="o-top"><b>Kestrel 9 · Day ${g.day}</b></header>${image(j.picture, 'o-full')}<div class="o-shade"></div><div class="o-words"><h1>${j.title}</h1><p>${j.why}</p></div>`,
       `<header class="o-purse"><b>${j.location}</b>${press('settings', 'Menu', 'o-ghost')}</header><div class="o-body"><div class="o-title"><h2>Your job</h2>${urgent ? '' : shut}</div><p>${j.goal}</p><p class="o-hint">${j.deck ? 'Squad mission' : 'Ship fight'} · ${payoff[picked]}</p>${f.failed ? '<p class="o-warn">You didn’t finish the job. Your crew and supplies are safe. Try again.</p>' : ''}${press('found:' + picked, j.deck ? 'Deploy squad' : 'Take the helm', 'o-do big')}</div>`)
   }
@@ -362,7 +384,7 @@ export function foundingPage(g: Campaign, art: Art, at: Place = start()) {
   const cards = open.map((i) => {
     const j = jobs[i], on = !picking || at.job === String(i)
     return `<article class="o-card">${press('t-job:' + i, `<b>${j.title}</b><span>${payoff[i]}</span>`, 'thin', false, ` aria-expanded="${on}"`)}${on
-      ? `<div class="o-in"><p>${j.card ?? j.why}</p><div class="o-split"><span>${j.deck ? 'Squad mission' : 'Ship fight'}<br>${j.location}</span>${press('t-ready:' + i, 'Get ready', 'o-do')}</div></div>` : ''}</article>`
+      ? `<div class="o-in"><p>${j.card ?? j.why}</p><div class="o-split"><span>${j.deck ? 'Squad mission' : firstFavours[i] ? 'Small job' : 'Ship fight'}<br>${j.location}</span>${press('t-ready:' + i, 'Get ready', 'o-do')}</div></div>` : ''}</article>`
   }).join('')
   const map = away ? passages(g, title)
     : !open.length ? next : here + (lane ? `<div class="o-body"><p>${first.why}</p><p>${first.goal}</p>${failed}<p class="o-hint">Ship fight · ${payoff[1]}</p>${press('found:1', 'Fly to Emberley', 'o-do big')}</div>`

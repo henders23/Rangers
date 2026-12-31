@@ -58,7 +58,7 @@ const scenes: Record<string, (sold: boolean) => Scene> = {
     ],
     replies: [
       { say: 'What’s in the book?', back: [[Grist, 'Everyone. I believe that I missed one. It has been a long time to believe that.']] },
-      { say: 'Do you want to go and get it?', back: [[Grist, 'It would not pay well, Captain. I have put it on the map in small letters.']] },
+      { say: 'Do you want to go and get it?', back: [[Grist, 'Juno has found the ward, Captain. They are sending the book. I have cleared a shelf.']] },
     ],
   }),
 }
@@ -105,7 +105,7 @@ function held(id: string, t: Tale) {
 }
 // Who still has something to say, in the order they'll say it. If it's about a job, it goes when the job's done.
 export function waiting(t: Tale) {
-  const { order, done }: { order: (string | number)[]; done: Record<string, string> } = talks[t.mission] ?? { order: ['supper', Hask, Teller, Grist], done: { [Grist]: 'tale-ward' } }
+  const { order, done }: { order: (string | number)[]; done: Record<string, string> } = talks[t.mission] ?? { order: ['supper', Hask, Teller, Grist], done: {} }
   return order.map(String).filter(id => {
     if (t.lost.includes(Number(id)) || t.heard.some(h => h.split('-')[0] === topic(id, t))) return false
     const recruited = Number(id) === Ossa || Number(id) === Psalm

@@ -20,16 +20,19 @@ function home(mission = 1) {
 stories.forEach((a, n) => test(a.title + ' · both decisions and their consequences', () => {
   for (const [i, path] of a.paths.entries()) {
     const g = home(n + 1), t = g.tale!, screen = 'story-' + a.job
-    assert.ok(jobs(g).some(j => j.id === a.job))
-    assert.ok(drawn(t).includes(jobAt[a.job]))
+    assert.equal(jobs(g).some(j => j.id === a.job), !a.loose)
     assert.ok(sceneAlt(a.art) && existsSync(new URL('../public/comic/' + a.art + '.webp',import.meta.url)))
-    assert.ok(shipbook(g, screen, String).includes('storyMap'))
-    assert.equal(answerStory(g, screen, String(i)), false)
-    t.done.push(a.job)
+    if (!a.loose) {
+      assert.ok(drawn(t).includes(jobAt[a.job]))
+      assert.ok(shipbook(g, screen, String).includes('storyMap'))
+      assert.equal(answerStory(g, screen, String(i)), false)
+      t.done.push(a.job)
+    }
     assert.equal(phase(g,a),'choice')
     assert.equal(activeStories(g)[0],a)
     assert.ok(shipbook(g, screen, String).includes(path.reply))
     assert.ok(answerStory(g, screen, String(i)))
+    assert.equal(t.keepsakes.includes(a.who), !!a.loose, 'the ones without a job give you what the job did')
     assert.equal(answerStory(g, screen, String(1-i)), false)
     assert.equal(answerStory(g, screen, 'read'), false)
     t.mission++
@@ -78,6 +81,13 @@ test('Sira’s reward requires a space victory and pays once', () => {
     sharedVictory(g,undefined,true)
     assert.equal(g.credits, start + (option === '0' ? 150 : 0))
     assert.equal(g.tale!.watch!.assistance,option === '0' ? 0 : 1)
+  }
+})
+
+test('a story without a job comes up for two weeks and then it’s gone', () => {
+  for (const [n, a] of stories.entries()) if (a.loose) {
+    assert.equal(phase(home(n + 2), a), 'choice')
+    assert.equal(phase(home(n + 3), a), undefined)
   }
 })
 

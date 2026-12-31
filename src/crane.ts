@@ -178,6 +178,16 @@ export function fileReport(g: Campaign, t: Tactical, won: boolean) {
     }[m.crane.how])
   }
 }
+// The same thing, once going after her stopped being a fight.
+export function settleChase(g: Campaign, caught: boolean) {
+  g.tale!.watch!.parley = 'over'
+  g.rival.met++
+  burn(g)
+  if (caught) {
+    g.rival.fate = 'cell'
+    ink(g, 'crane-cuffed', 'One for the brig', '“I’ll need a receipt,” Crane said, and held her wrists out. There’ll be no more plate over anything.')
+  } else ink(g, 'crane-away', 'Crane got away', 'She left the folder. It took Brack most of the evening to burn it.')
+}
 // What's said about her aboard. She doesn't speak once she can't.
 export function dossier(g: Campaign) {
   const m = g.tale!.watch!, { fate } = g.rival

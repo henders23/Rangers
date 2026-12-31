@@ -1,4 +1,5 @@
 import { settleDrum } from './drum.ts'
+import { favours, named, type Way } from './favours.ts'
 import { dead } from './bleeding.ts'
 import { callThem, isRecruit, nickname, nicks } from './recruits.ts'
 import { screenDelay } from './responders.ts'
@@ -24,7 +25,7 @@ import { engage, hullLeft, installBattery, type Battle } from './battle.ts'
 import { maxHull, maxShield, newGame, upgrades, type Campaign, type Mission, type Upgrade } from './campaign.ts'
 import { drill, knacksOf } from './hands.ts'
 import { ransom } from './conduct.ts'
-import { board, courier, fileReport, lapse, pursuing } from './crane.ts'
+import { board, courier, fileReport, lapse, pursuing, settleChase } from './crane.ts'
 import { carried, closeQuarrel } from './quarrel.ts'
 import { favourite, habits } from './rival.ts'
 import { eligible, profiles, recovery, settleSquad } from './roster.ts'
@@ -55,7 +56,7 @@ export type Wray = '' | 'cleared' | 'forced'
 export type Late = '' | 'synths' | 'humans' | 'krell'
 export type Pods = '' | 'covered' | 'pushed'
 export type Heart = '' | 'ship' | 'line'
-export type News = { job: string; won: boolean; pay: number; wages: number; prisoners: number; hull: number; hurt: number[]; came?: number[] }
+export type News = { job: string; won: boolean; pay: number; wages: number; prisoners: number; hull: number; hurt: number[]; came?: number[]; way?: number; led?: number }
 export type Founding = {
   // Absent on the oldest saves. The numbers are from when there were thirteen jobs, so 1, 8 and 11 are skipped.
   leg?: number
@@ -343,7 +344,8 @@ export function validTale(t: Tale) {
     validStop(t) && validReport(t.report) &&
     (t.news === undefined || (typeof t.news.job === 'string' && typeof t.news.won === 'boolean' &&
       [t.news.pay, t.news.wages, t.news.prisoners, t.news.hull].every(count) &&
-      Array.isArray(t.news.hurt) && t.news.hurt.every((i) => !!profiles[i]) && (t.news.came ?? []).every((i) => isRecruit(i))))
+      Array.isArray(t.news.hurt) && t.news.hurt.every((i) => !!profiles[i]) && (t.news.came ?? []).every((i) => isRecruit(i)) &&
+      (t.news.way === undefined || (!!favours[t.news.job]?.ways[t.news.way] && !!profiles[t.news.led ?? -1]))))
 }
 
 // The council before the story mission. Two of them have an idea, and somebody minds each one.
@@ -405,14 +407,14 @@ const side: Record<string, Job> = {
     report: 'She came off the dock like a cork. Moth’s old crew shouted some things about his mother. He says they’ve met her, so it’s fair.',
   },
   'tale-toll': {
-    ...base, id: 'tale-toll', title: 'Toll on the Lane', location: 'The Halfway lane', reward: 500, enemies: ['raider', 'raider'], who: Sira, kind: 'Paid work', art: 'scene-seal',
+    ...base, id: 'tale-toll', title: 'Toll on the Lane', location: 'The Halfway lane', reward: 750, enemies: ['raider', 'raider'], who: Sira, kind: 'Paid work', art: 'scene-seal',
     ask: 'Two ships are charging my cousin’s tugs to get into Halfway. My cousin will pay to have it stopped. In credits. I checked.',
     briefing: 'Two raiders, sitting across the lane into Halfway. Break them.',
     minds: [Grist, 'Your cousin’s cake put four people on my list.'], gain: 'Money, and a clear lane into port.',
     report: 'The lane’s open. The tugs went past in a line, blowing their horns. Sira’s cousin sent a cake as well. Nobody has claimed it.',
   },
   'tale-notice': {
-    ...base, id: 'tale-notice', title: 'Final Notice', location: 'Off the Halfway lane', reward: 650, enemies: ['raider', 'raider'], who: Juno, kind: 'Because you opened it', art: 'scene-bounty',
+    ...base, id: 'tale-notice', title: 'Final Notice', location: 'Off the Halfway lane', reward: 900, enemies: ['raider', 'raider'], who: Juno, kind: 'Because you opened it', art: 'scene-bounty',
     ask: 'The broker’s sent two ships for the box. They’ve been ever so polite about it. There’s a bounty on both of them at Halfway, so that’s nice.',
     briefing: 'Two of the broker’s privateers, better armed than the usual sort. Break them before they break you.',
     minds: [Dutch, 'We could’ve just sold it.'], gain: 'The best money on the wall. It’s only here because you opened the box.',
@@ -451,7 +453,7 @@ export const sideJob = (id: string): Job | undefined => side[id]
 export function jobs(g: Campaign): Job[] {
   const t = g.tale!
   if (t.step !== 'home') return []
-  const board = (t.mission > 1 ? boards[t.mission](t.choice) : ['tale-scrap', t.box === 'opened' ? 'tale-notice' : 'tale-toll', 'tale-ward']).filter((id) => !t.done.includes(id))
+  const board = (t.mission > 1 ? boards[t.mission](t.choice) : [t.box === 'opened' ? 'tale-notice' : 'tale-toll']).filter((id) => !t.done.includes(id))
   // There's no salvage to be had inside the Harvester.
   if (g.credits < broke && t.mission < 11) board.push('tale-haul')
   return board.map((id) => side[id]).filter((j) => !j.personal || !absent(t).has(j.who))
@@ -924,6 +926,78 @@ function pay(g: Campaign, sum: number) {
   g.credits += sum - cut
   return cut
 }
+// What comes with any job done, besides the money.
+// Tally's discharge slip and the other half of Vohn's seal come up over a cup of tea, and nowhere else.
+const settles: Record<string, number> = { '7.13': 13, '9.14': 14 }
+export function listened(t: Tale, id: string) {
+  read(t, id)
+  const who = settles[id.split('-')[0]]
+  if (who !== undefined) keep(t, who)
+}
+const keep = (t: Tale, who: number) => void (t.keepsakes.includes(who) || t.keepsakes.push(who))
+function thanked(g: Campaign, id: string, news: News) {
+  const t = g.tale!
+  if (t.tracked === id) delete t.tracked
+  if (side[id] && t.watch?.upgrades.includes(3)) {
+    g.credits += 50
+    news.pay += 50
+  }
+  if (side[id]?.personal) keep(t, side[id].who)
+  if (volunteers.includes(side[id]?.joins ?? -1)) read(t, 'shore.' + id)
+  signOn(g)
+}
+
+// The small jobs. Whoever's best at each way of doing it goes, if they're fit, and never the same person for both
+// unless there's nobody else.
+export function leads(g: Campaign, id: string): number[] {
+  const can = boarders(g.tale!).filter((i) => i !== Brack && fit(g, i)), out: number[] = []
+  for (const { who } of favours[id].ways) {
+    const free = can.filter((i) => !out.includes(i))
+    out.push(who.find((i) => free.includes(i)) ?? free[0] ?? can[0] ?? Brack)
+  }
+  return out
+}
+export const wayPay = (t: Pick<Tale, 'pact'>, m: Mission, way: Way) => payFor(t, { ...m, reward: way.cr ?? m.reward })
+export const mostPaid = (t: Pick<Tale, 'pact'>, m: Mission) => Math.max(...(favours[m.id]?.ways.map((w) => wayPay(t, m, w)) ?? [payFor(t, m)]))
+export const canDo = (g: Campaign, id: string, n: number) => !!favours[id]?.ways[n] && canGo(g, id) && g.hull + (favours[id].ways[n].hull ?? 0) > 0
+// Whoever led it learns the most. The other three who went learn what they'd have learnt.
+export const learns = (id: string) => (id === 'tale-haul' ? [45, 20] : [90, 40])
+export function doFavour(g: Campaign, id: string, n: number) {
+  if (!canDo(g, id, n)) return
+  const t = g.tale!, m = jobById(id), way = favours[id].ways[n], led = leads(g, id)[n], { members } = g.roster
+  moveOn(g)
+  delete t.lastChanges
+  delete t.report
+  for (const i of new Set([led, ...party(g, id).filter((i) => i !== led).slice(0, 3)])) members[i].xp += learns(id)[Number(i !== led)]
+  members[led].missions++
+  g.day++
+  // Everybody else has had a day off.
+  for (const u of members) {
+    u.injury = 0
+    u.rank = Math.min(3, eligible(u))
+    u.returns = Math.min(u.returns, g.day)
+  }
+  const out = !!way.hurt && led !== Brack
+  if (out) Object.assign(members[led], { returns: g.day + 1, wounds: members[led].wounds + 1 })
+  g.hull = Math.max(1, Math.min(maxHull(g), g.hull + (way.hull ?? 0)))
+  t.fuel = Math.min(tank, t.fuel + (way.fuel ?? 0))
+  const news: News = { job: id, won: true, pay: wayPay(t, m, way), wages: 0, prisoners: 0, hull: g.hull, hurt: out ? [led] : [], way: n, led }
+  news.wages = pay(g, news.pay)
+  delete g.losses[id]
+  if (id === courier) settleChase(g, !n)
+  if (id === 'tale-haul') t.runs++
+  else t.done.push(id)
+  thanked(g, id, news)
+  const told = named(way.after, profiles[led].name)
+  if (told) {
+    ink(g, favours[id].art ?? side[id].art, m.title, told)
+    t.lastChanges = [m.title + ' · ' + told]
+  }
+  g.log.unshift('Day ' + g.day + '  /  ' + m.title + '. Done.')
+  t.news = news
+  return news
+}
+
 // Come home. The next checkpoint is reached by winning, and losing puts you
 // back at the last one with the ship patched and everybody on their feet.
 export function comeHome(g: Campaign, id: string, won: boolean, from: { battle?: Battle; tactical?: Tactical }) {
@@ -1010,14 +1084,7 @@ export function comeHome(g: Campaign, id: string, won: boolean, from: { battle?:
     else if (id === c.second) t.step = (c.hard && !c.early) || t.mission === 1 ? 'offer' : 'home'
     else if (id === 'tale-haul') t.runs++
     else t.done.push(id)
-    if (t.tracked === id) delete t.tracked
-    if (side[id] && t.watch?.upgrades.includes(3)) {
-      g.credits += 50
-      news.pay += 50
-    }
-    if (side[id]?.personal) t.keepsakes.push(side[id].who)
-    if (volunteers.includes(side[id]?.joins ?? -1)) read(t, 'shore.' + id)
-    signOn(g)
+    thanked(g, id, news)
   } else {
     g.losses[id] = Math.min(3, (g.losses[id] ?? 0) + 1)
     if (onStory) g.hull = news.hull = Math.max(g.hull, t.watch?.mode === 'Coyote' ? 45 : 70)
