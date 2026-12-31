@@ -1,6 +1,5 @@
 import type { Mission } from './campaign.ts'
-import { mess as doviMess } from './dovi.ts'
-import type { Chapter, Decision, Told } from './missions.ts'
+import type { Chapter, Told } from './missions.ts'
 import type { StoryPlan } from './operations.ts'
 import type { Beat } from './radio.ts'
 import type { Job, Plan } from './tale.ts'
@@ -8,7 +7,7 @@ import type { Friend } from './wing.ts'
 
 // Act 2, Missions 4 to 6: everything that's written for it except the comics, which are in act2.ts.
 // The port that hides them, the ledger that proves it, and what it costs to be right.
-const Brack = 0, Hask = 1, Teller = 2, Grist = 3, Sira = 4, AX4 = 5, Dutch = 6, Psalm = 8, Juno = 9, Moth = 10, Mule = 11
+const Brack = 0, Hask = 1, Teller = 2, Grist = 3, Sira = 4, AX4 = 5, Dutch = 6, Juno = 9, Moth = 10
 export const Yale = 12, Tally = 13, Vohn = 14
 
 export const chapters: Record<number, Chapter> = {

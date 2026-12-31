@@ -4,17 +4,6 @@ import type { Tale } from './tale.ts'
 import { sceneAlt } from './sceneArt.ts'
 import { cuts, drawn, focus, note, pane, say, scene, wire, type Beat } from './pages.ts'
 
-// The comics for Missions 4 to 6. missions.ts says when each one plays.
-// Some of them change with what you chose, so those are functions.
-// Mission 4, on the way in.
-export const firstDock = (source?: string): Beat[] => [
-  shot('haven-port', { seconds: 4.5, score: 'bridge', overlay: 'dust', cue: ['transit', 0.25, 0.85] }, 'Halfway'),
-  shot('haven-market', { seconds: 3.6, score: 'bridge', cue: ['step', 0.18, 1.08] }, 'Nobody’s flag and everybody’s prices.'),
-  shot('haven-bowl', { seconds: 3.8, score: 'bridge' }, '“Same again?”', '“I’ve brought my own spoon this time.”'),
-  shot('haven-child', { seconds: 6.8, score: 'bridge' }, ...(source
-    ? ['“Dad! The Coyotes!”', '“How do you know it’s them?”', '“I saw the picture from ' + source + '!”']
-    : ['“Dad! Can we get one like that?”', '“That one? We’d be pushing it home.”'])),
-]
 export const halfway: Beat[] = [
   { illustration: 'halfway-tab', cast: ['Nell', 0], lines: [
     [0, 'I’ve come to settle up.'], ['Nell', 'Oh, sit down. You can pay me next time.'],

@@ -1,5 +1,5 @@
 import { type Campaign } from './campaign.ts'
-import { canSail, jobs, type Tale } from './tale.ts'
+import { canSail, type Tale } from './tale.ts'
 import { goal, lost, workAt, type Flight } from './voyage.ts'
 
 // The chart: the planets, the lanes between them, and what there is to do at each one.

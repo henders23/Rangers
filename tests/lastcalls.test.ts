@@ -4,12 +4,9 @@ import { existsSync } from 'node:fs'
 import { bareWall, ending, voices } from '../src/act4.ts'
 import { costOf } from '../src/act2.ts'
 import { outcome, type Battle } from '../src/battle.ts'
-import { escort } from '../src/crossings.ts'
 import * as dovi from '../src/dovi.ts'
 import * as elsie from '../src/elsie.ts'
-import { codas } from '../src/finale.ts'
-import { waiting } from '../src/mess.ts'
-import { comics, talks } from '../src/missions.ts'
+import { comics } from '../src/missions.ts'
 import { wordsOf, type Beat } from '../src/pages.ts'
 import { decodeCheckpoint } from '../src/save.ts'
 import { callersFor } from '../src/silence.ts'
@@ -81,33 +78,6 @@ test('the battle can still be won after putting him through', () => {
   assert.ok(through >= left / 2)
 })
 
-test('what comes of it: the boats, the tape, and whether Sira’s got a plan', () => {
-  const left = rang(6, 'home', 'left'), through = rang(6, 'home', 'through'), never = at(6, 'home')
-  assert.match(words(costOf(through.tale!)), /ringing the bell.*Forty-one boats/)
-  assert.match(words(costOf(left.tale!)), /eleven seconds/)
-  assert.doesNotMatch(words(costOf(never.tale!)), /bell|eleven/)
-  for (const [g, boats] of [[left, 2], [through, 3], [never, 2]] as const) {
-    escort(g, 0)
-    escort(g, 2)
-    assert.equal(g.tale!.watch!.boats.length, boats)
-    assert.ok(decodeCheckpoint(JSON.stringify(g)))
-    assert.ok(waiting(g.tale!).includes('4'))
-  }
-  const plans = (how: dovi.Dovi) => onTheTable(rang(7, 'table', how).tale!)
-  assert.deepEqual([plans('left').includes('thread'), plans('left').length, plans('through').length], [false, 2, 3])
-  assert.ok(onTheTable(rang(8, 'table', 'left').tale!).length === 3)
-  assert.ok(dovi.silent(rang(7, 'breach', 'through').tale!) && !dovi.silent(rang(8, 'table', 'through').tale!))
-  assert.equal(callersFor({ watch: left.tale!.watch })[1], 'Dovi')
-  assert.match(words(voices(left.tale!)), /I’ll ring back/)
-  assert.doesNotMatch(words(voices(through.tale!)), /ring back/)
-  assert.equal(decodeCheckpoint(JSON.stringify(left).replace('"dovi":"left"', '"dovi":"maybe"')), undefined)
-})
-
-test('he’s rung about the cake before it matters', () => {
-  const t = at(4, 'home').tale!
-  assert.match(talks[4].scenes['4'](t).lines.map((l) => l[1]).join(' '), /urgent.*He’ll ring back/)
-})
-
 test('in the last room she rings after six rounds, and staying is one more', () => {
   const start = () => {
     const g = at(12, 'breach', { heart: 'line', at: 'heart' }), t = land(g, 'tale-stand')
@@ -160,12 +130,6 @@ test('burn the ship and she rings before the end, and staying costs the photogra
   assert.match(words(ending({ ...t, heart: 'line' })), /let Vance’s badge go.*It’s Tuesday/)
   t.heard.push('night-night')
   assert.ok(!elsie.saying(t))
-})
-
-test('each has its own last page in the logbook', () => {
-  const g = at(12, 'home', { heart: 'ship' }), many = codas(g).length
-  Object.assign(g.tale!.watch!, { dovi: 'left', elsie: 'on' })
-  assert.equal(codas(g).length, many + 2)
 })
 
 test('nobody says her name before Vance does, and every page is short, and drawn', () => {

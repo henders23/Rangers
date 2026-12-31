@@ -4,7 +4,7 @@ import { fieldWidth } from '../src/battlefield.ts'
 import { land, newTale } from '../src/tale.ts'
 import { act, endTurn, furnace, living, updateSight, type Tactical } from '../src/tactics.ts'
 import { pairStopped, pairText, pairThreat, pairUp } from '../src/spotting.ts'
-import { fieldOrders } from '../src/shipbook.ts'
+import { deckNotes } from '../src/fieldOrders.ts'
 
 // An empty floor with one of each on it, so the only thing going on is the pair.
 function range(mode: 'Story' | 'Captain' | 'Coyote' = 'Captain', id = 'tale-carrier') {
@@ -43,7 +43,7 @@ test('a Sentinel marks the nearest Ranger for a bigger gun, and the panel names 
   const p = pairThreat(t)!
   assert.deepEqual([p.eye, p.gun, p.mark, p.stopped], [eye, gun, mark, undefined])
   for (const u of [eye, gun, mark]) assert.ok(pairText(t)!.includes(u.name))
-  assert.match(fieldOrders(t), /marks/)
+  assert.ok(deckNotes(t).some((n) => n.text === pairText(t)))
 })
 
 test('left alone it lands for exactly what it said, and the gun has had its turn', () => {

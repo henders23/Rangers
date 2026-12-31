@@ -5,54 +5,13 @@ import { start } from '../src/home.ts'
 import { comics } from '../src/missions.ts'
 import { wordsOf } from '../src/pages.ts'
 import { sceneAlt } from '../src/sceneArt.ts'
-import { raiderHail } from '../src/standing.ts'
 import { newTale, type Tale } from '../src/tale.ts'
-import { carryOn, slip } from '../src/voyage.ts'
 
 function pages(id: string, t: Tale) {
   const { beats } = comics[id]
   return typeof beats === 'function' ? beats(t) : beats
 }
 const script = (id: string, t: Tale) => pages(id, t).flatMap(wordsOf).join(' ')
-
-test('Halfway and Castigon recognise real rescues, including on older saves', () => {
-  const t = newTale().tale!
-  t.expired = ['tale-ash']
-  t.choice = 'left'
-  assert.doesNotMatch(script('halfway', t), /Coyotes/)
-  assert.doesNotMatch(script('ringcity', t), /berth one/)
-  t.choice = 'stayed'
-  assert.match(script('halfway', t), /nine from Redline/)
-  t.done.push('tale-bread')
-  assert.match(script('ringcity', t), /bread boats/)
-})
-
-test('a toll waiver needs two groups, costs nothing and cannot be spent twice', () => {
-  const g = newTale(), t = g.tale!
-  t.step = 'home'
-  t.mission = 6
-  t.choice = 'stayed'
-  t.done.push('tale-call')
-  assert.equal(raiderHail(t), undefined)
-  t.mission = 7
-  assert.equal(slip(g, 'pass'), false)
-  t.trip = ['reach', 'ring']
-  t.done = []
-  assert.equal(slip(g, 'pass'), false)
-  t.done.push('tale-call')
-  const ui = () => aboard(g, start(), { art: id => id, btn: action => action })
-  assert.match(ui(), /t-meet:pass/)
-  assert.match(ui(), /Post Nineteen/)
-  const resources = () => [g.credits, g.hull, t.fuel]
-  const before = resources()
-  assert.ok(slip(g, 'pass'))
-  assert.deepEqual(resources(), before)
-  assert.equal(slip(g, 'pass'), false)
-  assert.match(ui(), /t-meet:pay/)
-  assert.equal(carryOn(g)?.from, 0.5)
-  assert.equal(t.at, 'ring')
-  assert.deepEqual(resources(), before)
-})
 
 test('the Post Forty recording anticipates the signature and the private message', () => {
   const t = newTale().tale!

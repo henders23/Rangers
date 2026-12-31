@@ -2,7 +2,6 @@ import { shot } from './cinematics.ts'
 import type { Beat } from './pages.ts'
 import type { Tale } from './tale.ts'
 import type { Tactical } from './tactics.ts'
-import type { Frame } from './watch.ts'
 
 // The last thing in the game. It won't burn while there's one line open, and the line's Post Forty: the little
 // girl that Brack switched off eleven years ago. He can do it again, or he can stay on until she says good night.
@@ -79,6 +78,3 @@ export const saying = (t: Tale) => over(t) && stayed(t) && !t.heard.includes('ni
 export const quiet = (t: Heard): Beat[] => stayed(t) ? [
   { cast: [Juno, Brack], lines: [[Juno, 'It’s Tuesday, Captain.'], [Brack, 'I know.']] },
 ] : switched(t) ? [shot('forty-cup', { seconds: 6, score: '', overlay: 'dark' }, 'It’s quiet at night now.')] : []
-export const elsieCoda = (t: Heard): Frame[] => stayed(t)
-  ? [{ act: 12, picture: 'forty-cup', title: 'Six on Tuesday', text: 'There’s a cake every year. It’s got a rocket on it. Nobody asks whose it is.' }]
-  : switched(t) ? [{ act: 12, picture: 'forty-switch', title: 'Post Forty', text: 'Nobody’s calling from there any more. Brack still sits up and listens.' }] : []

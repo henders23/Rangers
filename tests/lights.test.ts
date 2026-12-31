@@ -5,7 +5,7 @@ import { act, chance, distance, endTurn, spotted, updateSight, visible, type Tac
 import { candle, canMend, fuseBox, lightsText, nextOut, quiet, wire } from '../src/lights.ts'
 import { fieldCells, fieldWidth } from '../src/battlefield.ts'
 import { setPieces } from '../src/operations.ts'
-import { fieldOrders } from '../src/shipbook.ts'
+import { fieldOrders } from '../src/fieldOrders.ts'
 import { walk } from './coyotes.ts'
 
 const at = (x: number, y: number) => y * fieldWidth + x

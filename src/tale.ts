@@ -253,7 +253,8 @@ export function upgradeTale(t: Tale) {
   t.at ??= missionAt[t.mission]
   // Or one from before most of what there was to do went.
   const old = t as Tale & Record<string, unknown>
-  t.hands = [...new Set([...(t.hands ?? []), ...Object.keys(joined).filter((job) => t.done?.includes(job) && !t.heard?.includes('shore.' + job)).map((job) => joined[job])])]
+  const back = Object.keys(joined).filter((job) => t.done?.includes(job) && !t.heard?.includes('shore.' + job)).map((job) => joined[job])
+  if (back.length) t.hands = [...new Set([...(t.hands ?? []), ...back])]
   for (const gone of ['tracked', 'expired', 'fuel', 'met', 'trip', 'stop', 'stopped', 'hauls', 'runs']) delete old[gone]
   if (!worlds[t.at] || t.step !== 'home') t.at = missionAt[t.mission]
   // A decision that isn't one any more.
@@ -358,6 +359,7 @@ const open: Record<string, number> = { 'tale-vow': 2, 'tale-brig': 4, 'tale-ash'
 // Whose job it is, or Juno, who writes them all down, if they aren't here to ask.
 export const asker = (t: Tale, j: Job) => absent(t).has(j.who) ? Juno : j.who
 export const jobById = (id: string): Mission => story[id] ?? side[id] ?? story['tale-ambush']
+export const known = (id: string) => !!(story[id] ?? side[id])
 export const sideJob = (id: string): Job | undefined => side[id]
 export function jobs(g: Campaign): Job[] {
   const t = g.tale!
@@ -798,15 +800,7 @@ export function comeHome(g: Campaign, id: string, won: boolean, from: { battle?:
   const earlier = new Set(t.watch?.pages)
   delete t.lastChanges
   if (from.battle) {
-    const before = g.hull
     g.hull = Math.min(maxHull(g), Math.max(won ? 1 : 40, hullLeft(from.battle)))
-    if (t.watch && before - g.hull >= 15) {
-      const scars = t.watch.patches ??= []
-      const old = scars.find(p => p.mission === t.mission)
-      const patch = { mission: t.mission, hull: before - g.hull, job: id }
-      if (!old) scars.push(patch)
-      else if (old.hull < patch.hull) Object.assign(old, patch)
-    }
   }
   if (from.battle) t.report = shipReport(g, m.title, won, from.battle)
   let prisoners = 0

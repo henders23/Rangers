@@ -1,4 +1,4 @@
-import { fixTime, muster } from './engineering.ts'
+
 import { faction, moves } from './factions.ts'
 import { validMoonlet, type Moonlet } from './wagons.ts'
 import { validAnswered } from './silence.ts'
@@ -30,10 +30,8 @@ export const manifest = (seed: number, mode: Mode) => ({
   assistance: 0,
   sorties: Array<number>(profiles.length).fill(0),
 })
-export type Patch = { mission: number; hull: number; job: string }
 export type Manifest = ReturnType<typeof manifest> & {
   inheritance?: 'ship' | 'line'
-  patches?: Patch[]
   // Whether Dovi got through to Sira, and whether anybody stayed on the line to Post Forty.
   dovi?: Dovi
   elsie?: Elsie
@@ -48,7 +46,7 @@ export type Manifest = ReturnType<typeof manifest> & {
   answered?: string[]
 }
 // What used to be kept about the crew's friendships, the people who rang, and Crane. Older saves still carry it.
-const past = ['bonds', 'promises', 'quarrels', 'seen', 'boats', 'prisoner', 'rescues', 'visits', 'pending', 'rival', 'clashes', 'hands', 'crane', 'parley', 'hails', 'truce', 'favour', 'casualties', 'rescuedBy', 'marks', 'pledge', 'rescuer', 'reconciled', 'finale', 'hollis', 'strangers', 'pairs']
+const past = ['patches', 'bonds', 'promises', 'quarrels', 'seen', 'boats', 'prisoner', 'rescues', 'visits', 'pending', 'rival', 'clashes', 'hands', 'crane', 'parley', 'hails', 'truce', 'favour', 'casualties', 'rescuedBy', 'marks', 'pledge', 'rescuer', 'reconciled', 'finale', 'hollis', 'strangers', 'pairs']
 export function upgradeManifest(m: Manifest) {
   for (const key of past) delete (m as Record<string, unknown>)[key]
   // What was in the shops for her has gone, and she's got the guns she came with.
@@ -71,8 +69,6 @@ export function validManifest(m: Manifest) {
     list(m.sorties, 1e9) &&
     m.sorties.length === profiles.length &&
     m.rescued <= 9 &&
-    (m.patches === undefined || (Array.isArray(m.patches) && m.patches.length <= 12 &&
-      m.patches.every((p) => p && int(p.mission) && p.mission > 0 && p.mission <= 12 && int(p.hull) && p.hull > 0 && p.hull <= 190 && typeof p.job === 'string'))) &&
     validDovi(m.dovi) && validElsie(m.elsie) &&
     validBerth(m.berth) && validSix(m.six) && validSettled(m.order) && validCells(m.cells) &&
     validMoonlet(m.moonlet) && validAnswered(m.answered) &&

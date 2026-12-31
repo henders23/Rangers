@@ -1,6 +1,6 @@
 import { upAgain } from './risen.ts'
 import { fieldHeight, fieldWidth } from './battlefield.ts'
-import { atDock, outage } from './dockside.ts'
+import { outage } from './dockside.ts'
 import { atRidge } from './ridge.ts'
 import { atWreck } from './flagship.ts'
 import { atProw, holed } from './frigate.ts'

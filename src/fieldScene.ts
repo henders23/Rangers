@@ -46,7 +46,7 @@ const sets: Record<string, readonly [number, number, number]> = {
   customs: [0x4b4f50, 0x86703a, 0xffc93c],
   liner: [0x33231c, 0xb9a888, 0xffd9a0],
 }
-export const dressing = (t: Tactical) => t.look || (t.plan === 'toll' ? 'customs' : t.plan === 'ninth' ? 'liner' : '')
+export const dressing = (t: Tactical) => t.look || ''
 const dark = 0x101112
 const blend = (a: number, b: number, k: number) =>
   [16, 8, 0].reduce((c, s) => c | (Math.round(((a >> s) & 255) * (1 - k) + ((b >> s) & 255) * k) << s), 0)
@@ -426,7 +426,6 @@ function roomsOf(t: Tactical) {
 }
 // With a grenade in hand, where you could walk to is noise.
 export const intent = { aiming: false, dashing: false }
-type Add = Parts['add']
 function four(crowd: Crowd | undefined, at: T.Vector3, p: number, down = false, many = 4, from = 0, facing = 0, suit = 0) {
   if (!crowd) return
   // Close together, no two the same, and nobody standing like a soldier.

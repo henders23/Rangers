@@ -5,19 +5,15 @@ import { act, canFinish, canSecure, living, result, updateSight } from '../src/t
 import { settleSquad } from '../src/roster.ts'
 import { dice, sortie } from './coyotes.ts'
 import { aim, gunOrder, outcome, step } from '../src/battle.ts'
-import { whereabouts } from '../src/below.ts'
 import { shipNotice } from '../src/notices.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { canKnock, cellDoor, cellOf, knock } from '../src/sneak.ts'
-import { firstFavours } from '../src/favours.ts'
-import { newFounding, launch, options, settleFounding, settleFavour, dockOrder, foundingPage, welcome } from '../src/founding.ts'
-import { destination, flyLocal } from '../src/firstRoutes.ts'
+import { newFounding, launch, settleFounding, foundingPage } from '../src/founding.ts'
 import { fight } from './captain.ts'
 import { start } from '../src/home.ts'
 import { decodeCheckpoint } from '../src/save.ts'
 import { company, complementOf, boarders, newTale, party, signOn } from '../src/tale.ts'
-import { ringing } from '../src/briefs.ts'
 import { verdict } from '../src/aims.ts'
 import type { Campaign } from '../src/campaign.ts'
 
@@ -105,77 +101,6 @@ test('older campaigns stay on their original route and still require full squads
   assert.equal(decodeCheckpoint(JSON.stringify(g)),undefined)
 })
 
-test('the company grows only after the contract and the calendar advances once', () => {
-  let g = originalOpening(23, 'Story')
-  assert.deepEqual(Object.keys(whereabouts(g)), ['0','1'])
-  g = win(g,0)
-  assert.deepEqual(Object.keys(whereabouts(g)), ['0','1','4'])
-  const b = launch(g,1)!.battle!
-  b.elapsed = 1
-  b.event = 'Engines working again.'
-  assert.equal(shipNotice(b,'founding-1',new Set())?.[1],4)
-  g = win(win(win(g,1),8),2)
-  dockOrder(g,'patients')
-  g = win(g,3)
-  assert.ok(!Object.hasOwn(whereabouts(g),9))
-  const before = g.day
-  settleFounding(g,4,false)
-  assert.equal(g.day,before)
-  g = win(g,4)
-  assert.equal(g.day,before + 1)
-  assert.ok(!Object.hasOwn(whereabouts(g),10))
-  g = win(g,7)
-  assert.ok(Object.hasOwn(whereabouts(g),9))
-  const history = g.tale!.watch!.pages.map(p=>p.picture)
-  assert.deepEqual(history,['yard-launch','yard-carried','room-ward','yard-grist','crew-dutch','yard-juno','hand4'])
-  settleFounding(g,4,true)
-  assert.equal(g.day,before + 4)
-  assert.doesNotMatch(foundingPage(g,String),/Skarn|Vance/)
-})
-
-test('first watch scales with difficulty and the rescue awards exactly one ninth berth', () => {
-  for (const [mode, distance] of [['Story',12],['Captain',16],['Coyote',20]] as const) {
-    const g = originalOpening(7,mode)
-    for (const index of [0,1,8,2,3,6]) {
-      if (index === 3) dockOrder(g,'patients')
-      settleFounding(g,index,true)
-    }
-    const order = foundingPage(g,String)
-    assert.equal(complementOf(g.tale!),8)
-    assert.doesNotMatch(order,/Moth|who10|AX-4|who5|Ossa|Psalm/)
-    const b = launch(g,7)!.battle!
-    assert.ok(b.aim?.kind==='through')
-    assert.equal(b.aim.far,distance)
-    settleFounding(g,7,false)
-    assert.equal(launch(reload(g),7)?.mission.title,'One life sign')
-    b.aim.gone = distance
-    assert.equal(verdict(b),'won')
-    settleFounding(g,7,true,undefined,b)
-    assert.equal(complementOf(g.tale!),9)
-    assert.ok(!launch(g,7))
-    dockOrder(g,'call')
-    assert.deepEqual(Object.keys(whereabouts(reload(g))).map(Number),[0,1,2,3,4,6,9,10])
-  }
-})
-
-test('yard plating is optional, carries through a retry and cannot be bought twice', () => {
-  const g = win(originalOpening(7, 'Story'), 0)
-  assert.match(foundingPage(g, String, { ...start(), tab: 'ship' }), /fit:armor/)
-  dockOrder(g, 'armor')
-  assert.equal(g.credits, 0)
-  const b = launch(reload(g), 1)!.battle!
-  assert.equal(b.began.hull, 90)
-  assert.equal(b.began.max, 130)
-  settleFounding(g, 1, false)
-  const retry = launch(reload(g), 1)!.battle!
-  assert.deepEqual(retry.began, b.began)
-  const station = win(g, 1)
-  dockOrder(station, 'armor')
-  assert.equal(station.credits, 350)
-  assert.equal(station.level.armor, 1)
-  assert.equal(station.hull, 130)
-})
-
 for (const mode of ['Story', 'Captain', 'Coyote'] as const) test('Running on Fumes teaches a single railgun on ' + mode, () => {
   const g = win(originalOpening(9, mode), 0)
   const b = launch(g, 1)!.battle!
@@ -217,39 +142,6 @@ for (const mode of ['Story', 'Captain', 'Coyote'] as const) test('Running on Fum
   assert.equal(next.battery!.d.fired, 1)
 })
 
-test('Hask goes in alone, frees Brack halfway, and then it’s Brack who has to get out', () => {
-  const g = win(win(originalOpening(5, 'Captain'), 0), 1)
-  assert.equal(launch(g, 2), undefined)
-  assert.match(foundingPage(g, String), /start with Hask alone.*found:8/s)
-  const t = launch(g, 8)!.tactical!
-  const [hask, brack] = t.units
-  assert.deepEqual([hask.id, brack.id, brack.held, brack.hp], [1, 0, true, 0])
-  const cell = cellOf(t)
-  assert.equal(living(t, false).length, 1)
-  assert.equal(result(t), '')
-  // Nobody left to fight isn't the end of it while he's still in there.
-  for (const u of t.units) if (u.hostile) u.hp = 0
-  assert.ok(!canFinish(t))
-  hask.pos = t.objective + 1
-  updateSight(t)
-  act(t, 'secure')
-  assert.equal(brack.hp, brack.max)
-  assert.equal(t.carrier, 0)
-  assert.equal(brack.pos, cell)
-  assert.equal(t.units.some((u) => u.held), false)
-  hask.pos = t.exit
-  assert.ok(!canSecure(t))
-  hask.pos = t.exit + 1
-  brack.pos = t.exit
-  t.selected = 1
-  act(t, 'secure')
-  assert.equal(result(t), 'won')
-  settleFounding(g, 8, true, t)
-  assert.equal(g.tale!.founding!.stage, 2)
-  assert.ok(reload(g).tale!.founding!.dock)
-  assert.equal(launch(g, 8), undefined)
-  assert.ok(launch(g, 2))
-})
 test('Brack can kick the cell door to draw a guard, but only the power board opens it', () => {
   const t = launch(win(win(originalOpening(5, 'Captain'), 0), 1), 8)!.tactical!
   const [hask, brack] = t.units, door = cellDoor(t)
@@ -295,12 +187,6 @@ test('the dock is winnable by a squad that isn’t clever about it', () => {
   let won = 0
   for (let s = 0; s < 30; s++) won += Number(sortie(launch(win(win(originalOpening(s, 'Captain'), 0), 1), 8)!.tactical!, dice(s)) === 'won')
   assert.ok(won >= 24, String(won))
-})
-test('a save from before the dock job plays it next, and later saves skip it', () => {
-  const g = win(win(originalOpening(3, 'Story'), 0), 1)
-  delete g.tale!.founding!.dock
-  assert.deepEqual(options(reload(g).tale!.founding!), [8])
-  assert.deepEqual(options({ stage: 3, scrap: 0, care: 'cargo', contract: '', failed: false }), [3])
 })
 
 for (const [index, mode] of [[4,'Story'],[5,'Captain'],[6,'Coyote']] as const) {
@@ -378,52 +264,6 @@ for (const [index, mode] of [[4,'Story'],[5,'Captain'],[6,'Coyote']] as const) {
   })
 }
 
-test('a save on a job that’s gone picks up at the next one', () => {
-  // Where the old opening could leave you, and who was aboard.
-  const old: [leg: number, stage: number, at: string, next: number, crew: number][] = [
-    [1,1,'virilon',2,3], [4,2,'tannery',4,3], [5,2,'lowtide',5,4], [6,2,'emberley',6,4], [8,3,'reach',9,5], [10,4,'reach',10,6], [11,5,'reach',12,8], [11,5,'emberley',12,8], [12,5,'emberley',12,8],
-  ]
-  for (const [leg, stage, at, next, crew] of old) {
-    const g = newFounding(5, 'Captain'), t = g.tale!
-    Object.assign(t.founding!, { leg, stage, scrap: 2, care: stage > 2 ? 'cargo' : '', contract: stage > 4 ? 'escort' : '' })
-    if (leg > 3) t.founding!.dock = true
-    Object.assign(t, { at, fuel: 3 })
-    signOn(g)
-    if (stage > 2) g.roster.slots.push(2)
-    if (stage > 3) t.fourth = 3
-    const now = decodeCheckpoint(JSON.stringify(g))
-    assert.ok(now, 'leg ' + leg)
-    signOn(now)
-    assert.equal(now.tale!.founding!.leg, next)
-    assert.equal(complementOf(now.tale!), crew, 'leg ' + leg)
-    assert.match(foundingPage(now, String), /o-next/)
-    // There's always something to press that moves it on.
-    const f = now.tale!.founding!
-    if (leg === 5) dockOrder(now, 'answer')
-    if (destination(f) !== now.tale!.at) assert.ok(flyLocal(now, 0), 'leg ' + leg)
-    assert.ok(options(f).some((i) => firstFavours[i] || launch(now, i)) || nextFoundingScene(f.leg!, f.care, [], now.tale!.at)?.joins, 'leg ' + leg)
-  }
-})
-
-test('Safe Passage can be won the first time all four guns work', () => {
-  for (const mode of ['Story', 'Captain'] as const) {
-    let won = 0
-    for (let seed = 1; seed <= 20; seed++) {
-      const g = newFounding(seed, mode)
-      for (const i of [0, 1, 8]) settleFounding(g, i, true)
-      flyLocal(g, 0)
-      welcome(g)
-      dockOrder(g, 'answer')
-      flyLocal(g, 0)
-      welcome(g)
-      dockOrder(g, 'cargo')
-      flyLocal(g, 0)
-      won += Number(fight(launch(g, 12)!.battle!, dice(seed)) === 'won')
-    }
-    assert.ok(won >= 15, mode + ' ' + won)
-  }
-})
-
 const artOf = (b: Beat) => 'caption' in b ? b.picture : 'panels' in b ? b.panels[b.shown].art : b.illustration
 
 test('the pilot is a stranger and the quiet panels have accessible descriptions', () => {
@@ -479,29 +319,3 @@ test('the yard stays planetside until the ship clears the clouds', () => {
   assert.match(beats.flatMap(wordsOf).join(' '), /Emberley/)
 })
 
-test('first map and blockade survive reload and retry', () => {
-  let g = win(newFounding(83, 'Captain'), 0)
-  const t = g.tale!, fuel = t.fuel, day = g.day
-  t.heard.push('founders-1', 'founders-2')
-  g = reload(g)
-  assert.equal(nextFoundingScene(2, '', g.tale!.heard, g.tale!.at), undefined)
-  for (const won of [false, true]) {
-    const page = foundingPage(g, String, { ...start(), tab: 'map' })
-    assert.match(page, /Local lanes from Virilon Beta to Emberley/)
-    assert.match(page, /kestrel-above/)
-    assert.match(page, /world-emberley/)
-    assert.match(page, /data-act="found:1"/)
-    assert.doesNotMatch(page, /fit:fly-|world-heart|world-forge/)
-    assert.equal(flyLocal(g, 0), undefined)
-    assert.equal(g.tale!.at, 'virilon')
-    assert.equal(g.tale!.fuel, fuel)
-    assert.equal(g.day, day)
-    const job = launch(g, 1)!
-    assert.ok(job.battle)
-    settleFounding(g, 1, won, undefined, job.battle)
-    g = reload(g)
-  }
-  assert.equal(g.tale!.at, 'emberley')
-  assert.equal(g.day, day + 1)
-  assert.doesNotMatch(foundingPage(g, String), /localSky/)
-})

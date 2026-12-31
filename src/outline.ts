@@ -1,6 +1,5 @@
 import { fieldHeight, fieldWidth, fieldCells } from './battlefield.ts'
 import type { Campaign } from './campaign.ts'
-import { crowds } from './berth.ts'
 import { atRelay } from './shout.ts'
 import { orderGoal } from './order.ts'
 import { brigGoal, minder } from './brig.ts'
@@ -8,8 +7,8 @@ import { atHall } from './drum.ts'
 import { deckPlan, type StoryPlan } from './operations.ts'
 import { callFor } from './sidejobs.ts'
 import { furnace, living, result, type Tactical } from './tactics.ts'
-import { boldTitle, taskHelp, taskSteps } from './tasks.ts'
-import { decks, land } from './tale.ts'
+import { taskSteps } from './tasks.ts'
+import { land } from './tale.ts'
 
 // The shape of a squad job: what there is to do, in order. The page before you go and the strip
 // during the fight both read this, so the plan you're shown is the plan you're on.
@@ -23,7 +22,7 @@ function steps(t: Tactical): Step[] {
   if (t.order) return [['Get to Orrun', over || t.order.state !== 'quiet'], [t.order.state === 'quiet' ? 'Settle it' : orderGoal(t), over]]
   if (t.task) return taskSteps(t, over)
   if (t.holding) return [['Hold the room', over]]
-  if (t.raid === 'hunt') return [[plan?.goal ?? (t.plan === 'ninth' ? 'Reach Tolliver' : 'Kill the Captain'), over]]
+  if (t.raid === 'hunt') return [[plan?.goal ?? 'Kill the Captain', over]]
   if (t.extraction) {
     const got = t.carrier >= 0 || over
     return [
@@ -105,11 +104,6 @@ export function chart(t: Tactical) {
     ${living(t, false).map((u) => { const [x, y] = at(u.pos); return `<circle class="us" cx="${x + 0.5}" cy="${y + 0.5}" r="0.3"/>` }).join('')}
   </svg>`
 }
-// What sort of job it is, in two or three words.
-export function jobSort(t: Tactical) {
-  if (t.task) return boldTitle[t.task.kind]
-  return boldTitle[t.holding ? 'hold' : t.raid === 'hunt' ? 'kill' : t.extraction ? 'fetch' : 'switch']
-}
 // Who the squad's been told to expect. Whoever's in charge gets a star.
 export function opposition(t: Tactical) {
   const list = new Map<string, number>()
@@ -123,21 +117,6 @@ export function opposition(t: Tactical) {
 export const scout = (g: Campaign, job: string, team: number[], way = 0) => land(structuredClone(g), job, team, way)
 
 type Tools = { btn: (action: string, label: string, cls?: string, disabled?: boolean) => string }
-export function outlinePage(g: Campaign, job: string, team: number[], way: number, title: string, { btn }: Tools, about?: { gist?: string; reward: number }) {
-  const t = scout(g, job, team, way), plan = deckPlan({ plan: decks[job] })!, all = stages(t)
-  const key: [string, string, boolean][] = [
-    ['us', 'You', true], ['goal', 'What you’re here for', (t.objective >= 0 || !!t.task?.spots.length || t.task?.kind === 'take') && !t.holding], ['exit', 'The way out', t.extraction || t.task?.kind === 'walk'], ['plea', 'Somebody calling', t.side?.state === 'open'],
-    ['up', 'Upstairs', !!t.field!.loft.size], ['stairs', 'Stairs', !!t.field!.steps.length], ['shaft', 'A long drop', !!t.field!.gone.length], ['door', 'Door', !!t.field!.doors.length], ['hazard', 'Won’t be safe', !!(t.rupture || furnace(t))],
-  ]
-  return `<header class="opener"><h1>Mission briefing</h1><p>${title} · ${plan.name}</p></header>
-    <section class="sheeted drawing">${chart(t)}<ul class="legend">${key.filter(([, , on]) => on).map(([cls, name]) => `<li><i class="${cls}"></i>${name}</li>`).join('')}</ul></section>
-    <section class="sheeted jobsheet"><p class="sort">${jobSort(t)}</p><p class="goal">${t.task?.goal ?? all.find((s) => s.state === 'now')!.text.replace(' 1/2', ', twice')}</p><p>${t.task ? taskHelp(t).replace(/^Work’s stopped.*$/, t.task.help) : about?.gist ?? ''}</p>${about?.reward ? `<p>Pays <b>${about.reward.toLocaleString('en-GB')} CR</b>.</p>` : ''}
-      ${all.length < 2 ? '' : `<h2>In order</h2><ol class="route">${all.map((s) => `<li>${s.text.replace(' 1/2', ', twice')}</li>`).join('')}</ol>`}
-      <h2>Who’s in there</h2><p>${opposition(t)}.</p>
-      ${dangers(t).length ? `<h2>What we know</h2><ul class="warnings">${dangers(t).map((x) => `<li>${x}</li>`).join('')}</ul>` : ''}
-      ${plan.ways ? `<h2>Way in</h2><div class="entries">${plan.ways.map((w, i) => btn('t-way:' + i, `<b>${w.name}</b><small>${w.tip}</small>`, i === way ? 'go on' : 'plain')).join('')}</div>` : ''}</section>`
-}
-
 // Between one deck and the next.
 export function passage(t: Tactical, btn: Tools['btn']) {
   const after = deckPlan(t)?.after

@@ -1,7 +1,7 @@
 import { shot } from './cinematics.ts'
 import { inThere } from './dovi.ts'
 import { leftAboard, quiet } from './elsie.ts'
-import { focus, label, note, pane, portrait, together, type Beat, type Line } from './pages.ts'
+import { focus, label, note, pane, portrait, together, type Beat,  } from './pages.ts'
 import { saidFor } from './eulogies.ts'
 import { profiles } from './roster.ts'
 import type { Tale } from './tale.ts'
@@ -11,27 +11,6 @@ import { assessor, caretaker, rusk, wray } from './act3.ts'
 const Brack = 0, Hask = 1, Teller = 2, Sira = 4, Dutch = 6, Juno = 9, Moth = 10, Vohn = 14
 export const munoz = 'Munoz, on the radio', skarn = 'Skarn'
 
-// Mission 10, on the way in. Eleven years ago he turned the radio off.
-export const dampening: Beat[] = [
-  shot('drives-lit', { seconds: 1.9, score: '', cue: ['hull-ignition', 0.46, 0.8] }),
-  shot('drives-dead', { seconds: 2.1, score: '', cue: ['shield-drop', 0.34, 0.7] }),
-  shot('black-seam', { seconds: 3.1, score: '', overlay: 'dust' }),
-  shot('moon-machine', { seconds: 4.3, score: '', overlay: 'dark', cue: ['boom', 0.48, 0.74] }),
-  shot('harvester', { seconds: 2.8, overlay: 'fleet' }, 'The Harvester.'),
-  { illustration: 'still-running', cast: [Sira, munoz], lines: [
-    [Sira, 'Everybody’s engines have stopped. Why haven’t ours?'],
-    [munoz, 'It only stops proper ones.'],
-    [Sira, 'I’m choosing to be proud of that.'],
-  ] },
-  { illustration: 'leaveiton', cast: [Juno, Brack], lines: [
-    [Juno, 'There are two hundred ships calling for help. I can turn it down.'],
-    [Brack, 'No. Leave it on.'],
-  ] },
-  { illustration: 'one-old-ship', cast: [caretaker, Brack], lines: [
-    [caretaker, 'You can go, Captain. I’ve no use for one old ship and a kettle.'],
-    [Brack, 'Then you won’t mind if we stay.'],
-  ] },
-]
 // The haulers are clear. Nobody else can move.
 export const relay: Beat[] = [
   { illustration: 'ducks', cast: [wray, Juno], lines: [
@@ -45,30 +24,6 @@ export const relay: Beat[] = [
     [Juno, 'Turn everything up, then run.'],
   ] },
 ]
-// The night before.
-export const quietNight: Beat[] = [
-  { picture: 'waiting', caption: ['Everybody jumped at once.', 'They’re all at Anchor-Point now, waiting for the morning.'] },
-  { illustration: 'stairs', cast: [wray, Vohn], lines: [
-    [wray, 'Somebody has to go in first. I don’t think they’ll be coming back.'],
-    [Vohn, 'Then it should be us.'],
-    [wray, 'I was about to say that.'],
-  ] },
-  { illustration: 'rota', cast: [assessor, Brack], lines: [
-    [assessor, 'WE HAVE DRAWN UP A ROTA.'],
-    [Brack, 'It’s us. We’re going first.'],
-    [assessor, 'YOU ARE NOT ON THE ROTA.'],
-  ] },
-  { illustration: 'badge', cast: [Juno, Brack], lines: [
-    [Juno, 'I found this in the back of Vance’s slate.'],
-    [Brack, 'That’s his badge.'],
-    [Juno, 'There’s one more recording. Just for you.'],
-  ] },
-  shot('vance-recording', { seconds: 6, score: '', overlay: 'signal', cue: ['radio', 0.18, 0.96] },
-    '“I used to practise what I’d say if you asked me about Forty.”', '“You never did.”'),
-  shot('vance-recording', { seconds: 5, score: '', overlay: 'cut' },
-    '“The little girl. Her name was Elsie.”'),
-]
-
 // Mission 11, on the way in. Whoever you left until last isn't there.
 const tardy: Record<string, Beat> = {
   synths: { illustration: 'late-synths', cast: [assessor, Brack], lines: [

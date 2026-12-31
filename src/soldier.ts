@@ -9,7 +9,7 @@ import type { pose } from './playback.ts'
 import { bone, collapse, legPose, reloadCycle, smooth, weapons } from './soldierMotion.ts'
 import type { Unit } from './tactics.ts'
 import { beam, crawler, hammer, kitFor, screen, turret } from './outfits.ts'
-import { paints, visors } from './training.ts'
+import { paints,  } from './training.ts'
 
 // Skinned characters driven by the same poses as the block figures in
 // miniatures.ts. The block figures stand in until a model has loaded, and in

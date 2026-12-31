@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import test from 'node:test'
 import { profiles } from '../src/roster.ts'
-import { comics, moreJobs } from '../src/missions.ts'
+import { comics } from '../src/missions.ts'
 import * as act2 from '../src/act2.ts'
 import * as act3 from '../src/act3.ts'
 import * as act4 from '../src/act4.ts'
@@ -45,14 +45,6 @@ test('an undrawn comic changes its pictures, and never shows somebody who’s di
   assert.equal(new Set(whole.map((p) => p[1])).size, 3, 'three pages with Brack, three pictures')
   for (const page of casting([{ cast: [9, 0], lines: [[9, 'Dutch.']] }, { cast: [4, 0], lines: [[4, 'Oh.']] }])) assert.ok(!page.includes('brack3') || !page.includes('juno1'))
   assert.notEqual(casting([{ cast: [4, 0], lines: [[4, 'Oh.']] }])[0][0], 'sira1', 'Brack’s in that one')
-})
-test('jobs count their ships right', () => {
-  const said: Record<string, RegExp> = { 'tale-safe': /three/i, 'tale-water': /three/i }
-  for (const [id, n] of Object.entries(said)) {
-    const job = moreJobs[id]
-    assert.equal(job.enemies.length, 3)
-    for (const line of [job.gist!, job.ask, job.briefing]) assert.match(line, n)
-  }
 })
 
 test('Brack’s bunk tells the start of the story with the same pages as the opening', async () => {

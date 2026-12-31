@@ -1,12 +1,10 @@
-import { shot } from './cinematics.ts'
-import type { Tale } from './tale.ts'
 import { sceneAlt } from './sceneArt.ts'
 import { cuts, drawn, focus, pane, say, scene, wire, type Beat } from './pages.ts'
 
 // The comics for Missions 7 to 9. missions.ts says when each one plays.
 // Missions 7 and 8, and Mission 9, are drawn.
 // Swap a beat for a drawn page when there's one to swap it for. The words can stay as they are.
-const Brack = 0, Hask = 1, Teller = 2, Grist = 3, Sira = 4, AX4 = 5, Dutch = 6, Juno = 9, Moth = 10, Yale = 12, Tally = 13, Vohn = 14
+const Brack = 0, Hask = 1, Vohn = 14
 export const clement = 'Brother Clement', assessor = 'The Assessor', wray = 'Admiral Wray', pell = 'Major Pell', rusk = 'Captain Rusk', caretaker = 'The caretaker'
 
 // Mission 7, on the way in.
@@ -89,35 +87,6 @@ export const ringcity: Beat[] = [
   ]),
 ]
 
-// The key's out. Two of the guns haven't noticed.
-export const gridkey: Beat[] = [
-  ...drawn([
-    pane('pellcuffed', sceneAlt('pellcuffed'), cuts.pair[0],
-      say(36, 36, 350, 'Never once threatened me, you know. Just asked me to keep order.', [211, 329]),
-      say(420, 36, 355, 'You aimed orbital guns at your own fleet, Pell.', [464, 327]),
-      say(36, 678, 355, 'Mutineers and deserters, Captain. Someone had to sweep up.', [213, 333])),
-    pane('twoguns', 'From inside Kestrel 9’s cockpit past Sira and Brack, two colossal Castigon Ring orbital guns swivel round with red targeting lamps aimed straight at the windscreen.', cuts.pair[1],
-      say(828, 38, 370, 'Two gun platforms ignored the shutoff. They’re tracking us now.', [1005, 385]),
-      say(1225, 38, 340, 'Good. Draw their fire off Wray’s hull.', [1395, 395])),
-  ]),
-]
-
-// The second ally. Ends on what to do about Redline-9.
-export const bargain: Beat[] = [
-  scene('wraydeal', 'Inside Castigon Ring’s sandbagged hotel ballroom with cruisers outside the arched windows, Admiral Wray pours Captain Brack a cup of tea across a long bare table.',
-    say(52, 40, 475, 'You saved my docks. You can have every cruiser I can fuel.', [455, 370]),
-    say(1080, 40, 310, 'What’s the catch?', [1145, 395]),
-    say(465, 165, 465, 'Clear my name on Redline-9. Put it on the open band.', [525, 375])),
-  scene('facing', 'War-Chief Vohn leans across the bare ballroom table facing Admiral Wray, Krell warriors behind him and Directorate officers behind her, with Captain Brack watching between them.',
-    say(52, 36, 505, 'You ordered the volley! Six thousand of my blood burned there!', [535, 255]),
-    say(960, 36, 500, 'They were leaving. I gave the order to fire anyway.', [1135, 275]),
-    say(52, 182, 415, 'So we turned back and bled four thousand of yours.', [495, 310])),
-  scene('secondpage', 'Juno leans in close to show Captain Brack a glowing slate in the dim ballroom while Admiral Wray stands alone at the sandbagged window behind them.',
-    say(52, 38, 520, 'Hold on—there’s a second signature on the Post Forty bury order.', [765, 395]),
-    say(1135, 38, 390, 'Vance signed it. Who else?', [1180, 305]),
-    say(52, 174, 445, 'Wray. Back when she still had captain’s stripes.', [735, 440])),
-]
-
 // Mission 9, on the way in.
 export const drift = (pact: 'shared' | 'lent'): Beat[] => [
   { picture: 'citadel', caption: ['The Citadel-Drift.', 'Oldest Krell stronghold on the rim.', 'Something inside is beating the war-drum.'] },
@@ -140,27 +109,6 @@ export const drift = (pact: 'shared' | 'lent'): Beat[] => [
     [Hask, 'They’re not ignoring you, War-Chief. Something else has the channel.'],
   ] },
 ]
-
-// The old regiment offers a way back before the drum tests his obedience.
-export function thirdRecon(t: Tale): Beat[] {
-  let reply = '“I fired on families at Palisade. You can’t pin that over it.”'
-  if (t.heard.includes('crew.tale-vow.0')) {
-    reply = t.heard.includes('crew.tale-vow.read')
-      ? '“We’re still writing down the names of the people we shot.”'
-      : '“I just put my name on the record. Leave it there.”'
-  } else if (t.heard.includes('crew.tale-vow.1')) {
-    reply = t.heard.includes('crew.tale-vow.read')
-      ? '“A family at Palisade put their daughter’s name where that badge goes.”'
-      : '“The families at Palisade get to speak first. I’ll wait.”'
-  }
-  return [
-    shot('hask-salute', { seconds: 3.4, score: '', cue: ['step-heavy', 0.25, 0.85] }, '“Third Recon. Officer on deck.”'),
-    shot('hask-rank', { seconds: 7, score: '' }, '“Hask, why’s he saluting you?”', '“He was my corporal.”', '“He outranks you.”', '“He does now.”'),
-    shot('hask-pin', { seconds: 5, score: '' }, '“The elders will tear up the warrant. Take the Third home, sir.”'),
-    shot('hask-pin', { seconds: 5, score: '' }, reply),
-    shot('hask-ramp', { seconds: 5, score: '', cue: ['step', 0.22, 0.9] }, '“What shall I tell them, sir?”', '“I’ll come home. I’ll stand at the hearing.”'),
-  ]
-}
 
 // The door of the War-Hall.
 export const warhall: Beat[] = [

@@ -207,10 +207,6 @@ export function wrapUp(t: Tactical) {
 }
 
 const upper = (s: string) => s[0].toUpperCase() + s.slice(1)
-export const boldTitle: Record<TaskKind | 'fetch' | 'switch' | 'kill' | 'chase', string> = {
-  clear: 'Clear the deck', take: 'Take them alive', gather: 'Collect', smash: 'Destroy', hold: 'Hold the spot', walk: 'Bring them out',
-  fetch: 'Fetch', switch: 'Two switches', kill: 'Kill one target', chase: 'Catch her',
-}
 // The clerk’s one doesn’t count as a spot until the doors open.
 const unfound = (t: Tactical) => t.task!.spots.length + Number(!!t.freight && !t.freight.open)
 // What it says at the top of the fight, with the count where there is one.

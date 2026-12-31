@@ -7,12 +7,12 @@ import { atHold } from './hold.ts'
 import { atSlip, launched } from './slipway.ts'
 import { allTip, asking, atBrig, brigGoal, brigHelp, brigPress, camNext, cuffable, draw, drawTip, holstered, locked, oneTip, openAll, openOne } from './brig.ts'
 import { answering, atVow, dealTip, noTip, orderGoal, orderHelp, orderPress, orrun, takeIt, turnDown } from './order.ts'
-import { airless, atAsh, breathable, choking, nextGone, soundless, turnThem, wayTo } from './air.ts'
+import { atAsh, breathable, turnThem,  } from './air.ts'
 import { atHall, comingRound, onBeat, shotWarning, stopped } from './drum.ts'
 import { atCity, unkeyed } from './tower.ts'
 import { atProw } from './frigate.ts'
 import { clerkCells, coming as inPath, contained, crush } from './freight.ts'
-import { awake, besideHer, inYard, staged } from './hulk.ts'
+import { awake, inYard, staged } from './hulk.ts'
 import { contact, footfall, reloadSound, muzzle, voiceId } from './deckAudio.ts'
 import { finished, readSlot, secondKey, secondWatch, slot, writeSlot } from './secondWatch.ts'
 import { chain, threat } from './manoeuvres.ts'
@@ -21,7 +21,7 @@ import { furnace } from './tactics.ts'
 import { cameraMode, decisive, nextCamera } from './impact.ts'
 import { pairStopped, pairThreat } from './spotting.ts'
 import { collapse } from './rupture.ts'
-import { captain, parts, modes, manifest, record, type Mode } from './watch.ts'
+import { captain, modes, manifest, type Mode } from './watch.ts'
 import * as dovi from './dovi.ts'
 import * as elsie from './elsie.ts'
 import { deckNotes, extraOrders, fieldOrders } from './fieldOrders.ts'
@@ -114,7 +114,6 @@ import {
   RotateCw,
   Crosshair,
   Users,
-  Settings,
   Volume2,
   VolumeX,
   X,
@@ -129,7 +128,6 @@ import {
   Swords,
   Flag,
   Radio,
-  ChevronLeft,
   ChevronRight,
   Eye,
   EyeOff,
@@ -143,7 +141,7 @@ import {
   Star,
   LockKeyhole,
 } from 'lucide'
-import { newGame, maxHull, repair, type Campaign, type Upgrade, type Mission } from './campaign.ts'
+import { newGame, maxHull, type Campaign, type Upgrade, type Mission } from './campaign.ts'
 import { muster as musterCrews } from './engineering.ts'
 import {
   active,
@@ -203,16 +201,16 @@ import { missionAt, worlds } from './starmap.ts'
 import { arrive, depart, fitPart, goal, isHere, mend, wear, type Flight } from './voyage.ts'
 import { farewellPage, layToRest, mourned } from './farewell.ts'
 import { timingOf } from './cinematics.ts'
-import { yardIntro, origins } from './yardIntro.ts'
+import { yardIntro } from './yardIntro.ts'
 import { jammed, look, mended, plated, rusty, sawHer } from './rust.ts'
 import { newFounding, foundingPage, jobNow, launch as launchFounding, settleFounding, partWay, away as farOff } from './founding.ts'
-import { answer, assign, company, canGo, comeHome, decide as settleBox, decks, fight, jobById, jobs, land, mood, newTale, party, pickTeam, plans as councilPlans, read as readComic, sail, sideJob, signOn, swap, taleKey, unread, boarders, onTheTable } from './tale.ts'
+import { answer, company, canGo, comeHome, decide as settleBox, decks, fight, jobById, jobs, land, mood, newTale, party, pickTeam, read as readComic, sail, sideJob, signOn, swap, taleKey, unread, boarders, onTheTable } from './tale.ts'
 import { adrift, glide, sway } from './tactics.ts'
 import * as view from './view.ts'
 import * as audio from './audio.ts'
 import { alone, comicBed, deckBed, shipDanger, squadDanger, type BedName } from './soundscape.ts'
 import { chapters as acts, comics, friends as wingmates, storyFights, last as newest } from './missions.ts'
-import { casting, drawnFace, framing, portrait as likeness, captionPage, speechPage, illustratedPage, talkPage, mothAboard, wordsOf, type Beat, type Who } from './pages.ts'
+import { casting, drawnFace, framing, portrait as likeness, captionPage, speechPage, illustratedPage, talkPage, wordsOf, type Beat, type Who } from './pages.ts'
 import { sequence, tileX, tileZ, trail } from './playback.ts'
 import { rigId } from './opposition.ts'
 import type { Cue } from './tactics.ts'
@@ -1822,7 +1820,7 @@ function renderTactics(t: Tactical) {
     twice = deckPlan(t)?.twice
   const cargo = fetch ? Package : HeartPulse
   const lock = t.extraction && t.recorder >= 0 && t.detail?.id === 'tale-hull'
-  const raidGoal = t.order ? orderGoal(t) : t.brig ? brigGoal(t) : t.task ? taskGoal(t) : lock ? 'Cut power downstairs' : lean && t.fuse ? twice?.hold ?? 'Stay alive' : (carrying||mission.id==='breakout' ? undefined : deckPlan(t)?.goal) ?? (t.plan === 'ninth' ? 'Reach Tolliver' : t.raid === 'sabotage' ? twice?.each?.[t.recorder >= 0 ? 0 : 1] ?? (twice?.goal ?? 'Disable relay') + ' ' + (t.recorder >= 0 ? '1' : '2') + '/2'
+  const raidGoal = t.order ? orderGoal(t) : t.brig ? brigGoal(t) : t.task ? taskGoal(t) : lock ? 'Cut power downstairs' : lean && t.fuse ? twice?.hold ?? 'Stay alive' : (carrying||mission.id==='breakout' ? undefined : deckPlan(t)?.goal) ?? (t.raid === 'sabotage' ? twice?.each?.[t.recorder >= 0 ? 0 : 1] ?? (twice?.goal ?? 'Disable relay') + ' ' + (t.recorder >= 0 ? '1' : '2') + '/2'
     : t.raid === 'hunt' ? 'Kill the Captain'
     : t.raid === 'hostage' ? (fetch ? (carrying ? 'Back to ' + (deckPlan(t)?.home ?? 'the airlock') : 'Get ' + fetch) : carrying ? deckPlan(t)?.held === undefined ? 'Extract hostage' : 'Get ' + t.casualty + (deckPlan(t)?.cell ? ' to the ramp' : ' to the airlock') : 'Free hostage') : '')
   const casualty = t.casualty.replace('the ', '')
@@ -1845,7 +1843,6 @@ function renderTactics(t: Tactical) {
   if (history.length > 9) history.shift()
   const incoming = t.units.filter(v => v.inbound).length
   const raidHelp = t.order ? orderHelp(t) : t.brig ? brigHelp(t) : goesOn(t) ? '' : t.task ? taskHelp(t) : t.slip ? 'The lift only stays while somebody ends the turn on the blue lever square. Then everybody in, and them last.' : lock ? 'Use the gold console downstairs before collecting the black box upstairs.' : t.fuse ? (twice?.then ?? 'The line blows in') + ' ' + (t.fuse - t.round) + (t.fuse - t.round > 1 ? ' rounds' : ' round') + '. Stay alive.'
-    : t.plan === 'ninth' ? 'The ★ man upstairs is Tolliver’s bodyguard. Go through him before the launch leaves.'
     : deckPlan(t)?.leaves ? deckPlan(t)!.goal + ' on the upper deck. Look for the ★.'
     : t.raid === 'hunt' ? 'Eliminate the ★ Captain on the upper deck.'
     : twice ? twice.help
@@ -2188,7 +2185,7 @@ function renderTactics(t: Tactical) {
   // Everything the deck could tell you, worst first. In the campaign you're told one thing at a time.
   const notes = [
     ...wounded(t).filter((v) => turnsLeft(t, v)).map((v) => `<div class="waveReadout mortar">${icon(HeartPulse)}${v.name} is bleeding · ${turnsLeft(t, v) > 1 ? turnsLeft(t, v) + ' turns to reach them' : 'Last turn to reach them'}</div>`),
-    t.limit && !result(t) ? '<div class="waveReadout' + (t.limit - t.round < 3 ? ' mortar' : '') + '">' + icon(AlertTriangle) + (t.plan === 'ninth' ? 'Tolliver’s launch leaves' : deckPlan(t)?.leaves ?? (t.raid === 'hunt' ? 'Captain’s shuttle leaves' : t.extraction ? 'Last lift' : 'Crew seals the bridge')) + (t.round === t.limit ? ' · End of this round' : ' · End of round ' + t.limit) + '</div>' : '',
+    t.limit && !result(t) ? '<div class="waveReadout' + (t.limit - t.round < 3 ? ' mortar' : '') + '">' + icon(AlertTriangle) + (deckPlan(t)?.leaves ?? (t.raid === 'hunt' ? 'Captain’s shuttle leaves' : t.extraction ? 'Last lift' : 'Crew seals the bridge')) + (t.round === t.limit ? ' · End of this round' : ' · End of round ' + t.limit) + '</div>' : '',
     ranged(t) ? '<div class="waveReadout mortar">' + icon(AlertTriangle) + (lean ? 'Mortar next turn. ' + (spotter ? 'Pin ' + spotter.name + ' or move' : 'Move') : 'Mortar lands when you end the turn · −' + mortarPower(t) + ' HP. ' + (spotter ? spotter.name + ' is aiming it. Pin them or move' : 'Spotter unseen. Move')) + '</div>' : '',
     ...deckNotes(t).map((n) => `<div class="waveReadout${n.urgent ? ' mortar' : ''}">${n.text}</div>`),
     t.fuse ? '<div class="waveReadout mortar">' + icon(Zap) + raidHelp + '</div>' : '',
@@ -3005,8 +3002,7 @@ function command(id: string) {
   }
   if (g.tale && !stage && !battle && !tactical) {
     if (cmd === 'origins' && place.who === 0) {
-      const past = g.tale.heard.includes('vance') || g.tale.mission > 2
-      return playComic(past ? origins : yardIntro, render, 'Back to the ship')
+      return playComic(yardIntro, render, 'Back to the ship')
     }
     if (orderAboard(id) || !shared.includes(cmd)) return
   }

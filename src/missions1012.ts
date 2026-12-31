@@ -4,7 +4,7 @@ import type { Mission } from './campaign.ts'
 import type { Chapter, Decision, Told } from './missions.ts'
 import type { StoryPlan } from './operations.ts'
 import type { Beat } from './radio.ts'
-import type { Job, Plan } from './tale.ts'
+import type { Plan } from './tale.ts'
 import type { Friend } from './wing.ts'
 
 // Act 4, Missions 10 to 12: everything that's written for it except the comics, which are in act4.ts.

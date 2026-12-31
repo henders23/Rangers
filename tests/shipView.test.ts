@@ -11,15 +11,6 @@ function home() {
 }
 const pictures = (page: string) => [...page.matchAll(/src="(kestrel-[a-z]+)"/g)].map((m) => m[1])
 
-test('she opens on her rooms, or on whatever needs doing', () => {
-  const g = home()
-  assert.match(view(g, { tab: 'ship' }), /at-decks/)
-  g.tale!.fuel = 2
-  assert.match(view(g, { tab: 'ship' }), /at-fuel/)
-  g.hull -= 10
-  assert.match(view(g, { tab: 'ship' }), /at-hull/)
-})
-
 test('the hull is shown shut, and picking a part takes her side off and lights that part', () => {
   const g = home()
   g.tale!.mission = 5

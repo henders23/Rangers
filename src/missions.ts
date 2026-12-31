@@ -1,6 +1,4 @@
 import { shot } from './cinematics.ts'
-import { helm } from './dovi.ts'
-import { sceneAlt } from './sceneArt.ts'
 import type { Mission } from './campaign.ts'
 import type { StoryPlan } from './operations.ts'
 import { cuts, drawn, focus, note, pane, say, scene, wire, type Beat, type Line } from './pages.ts'
@@ -18,7 +16,7 @@ import * as act4 from './act4.ts'
 // Missions 4 to 6 are in missions456.ts, 7 to 9 in missions789.ts,
 // and 10 to 12 in missions1012.ts. They join the lists here.
 // What it all does is in tale.ts. How it's laid out is in aboard.ts.
-const Brack = 0, Hask = 1, Teller = 2, Grist = 3, Sira = 4, AX4 = 5, Dutch = 6, Ossa = 7, Juno = 9, Moth = 10
+const Brack = 0, Hask = 1, Teller = 2, Grist = 3, Sira = 4, Dutch = 6, Juno = 9, Moth = 10
 
 // Each mission runs the same way: a council, a fight, another fight, then home.
 // Some of them stop for a decision on the way.

@@ -10,9 +10,7 @@ import { callThem, firstRecruit, isRecruit, recruits } from '../src/recruits.ts'
 import { migrateRoster, newRoster, profiles, validRoster } from '../src/roster.ts'
 import { atRisk, boarders, comeHome, decks, land, newTale, party, signOn, upgradeTale, validTale } from '../src/tale.ts'
 import { active, endTurn, moves, result, type Tactical } from '../src/tactics.ts'
-import { docks } from '../src/voyage.ts'
 import { validManifest } from '../src/watch.ts'
-import { missed } from '../src/table.ts'
 import { dice } from './coyotes.ts'
 
 const home = (mission = 7, seed = 1) => {
@@ -47,35 +45,6 @@ test('forty-seven people for hire, with a picture and a name each', () => {
   assert.equal(new Set(faces).size, faces.length)
   for (const face of faces.slice(firstRecruit)) assert.ok(existsSync(`public/comic/${face}.webp`), face)
   assert.equal(new Set(profiles.map((p) => p.name)).size, profiles.length)
-})
-test('every port has different people, and different ones again after a mission', () => {
-  for (let mission = 1; mission < 12; mission++) for (let seed = 1; seed < 20; seed++) {
-    const g = home(mission, seed), all = docks.flatMap((at) => forHire(g, at))
-    assert.equal(new Set(all).size, all.length)
-    assert.ok(forHire(g).length >= 3)
-  }
-  assert.notDeepEqual(forHire(home(2)), forHire(home(3)))
-  assert.deepEqual(forHire({ ...home(), tale: { ...home().tale!, at: 'sump' } }), [], 'nobody hires where there’s no port')
-})
-test('hiring costs money and takes a bunk, and only happens in port between missions', () => {
-  const g = home(), [id] = forHire(g), had = g.credits, fee = price(g, id)
-  assert.ok(fee)
-  g.tale!.step = 'table'
-  assert.ok(!canHire(g, id))
-  g.tale!.step = 'home'
-  assert.ok(hire(g, id))
-  assert.equal(g.credits, had - fee)
-  assert.ok(boarders(g.tale!).includes(id) && !forHire(g).includes(id))
-  assert.ok(!hire(g, id))
-  valid(g)
-  for (const at of docks) {
-    g.tale!.at = at
-    for (const i of forHire(g)) hire(g, i)
-  }
-  assert.equal(hired(g).length, bunks)
-  valid(g)
-  g.credits = 0
-  assert.ok(!canHire(home(), -1))
 })
 test('a save from before anybody was for hire still opens', () => {
   const g = home()
@@ -181,21 +150,6 @@ test('on the slip you carry them to the lift, or leave them', () => {
     assert.deepEqual(dead(t), carried ? [] : [v])
   }
 })
-test('the dead stay dead, their place is filled, and the save’s still good', () => {
-  for (const won of [true, false]) {
-    const { g, t, id } = crewed(), v = t.units.find((u) => u.id === id)!
-    g.roster.slots = [0, 1, 2]
-    g.tale!.fourth = id
-    Object.assign(v, { hp: 0, dead: true })
-    comeHome(g, 'tale-lift', won, { tactical: t })
-    assert.deepEqual(g.tale!.lost, [id])
-    assert.ok(g.tale!.news!.hurt.includes(id))
-    assert.deepEqual(missed(g), [id], 'there’s an empty chair when they get home')
-    assert.ok(!boarders(g.tale!).includes(id) && !party(g).includes(id) && g.tale!.fourth !== id)
-    assert.ok(!docks.some((at) => forHire(g, at).includes(id)))
-    valid(g)
-  }
-})
 test('twice out and back, and they’ve got a new name', () => {
   const { g, id } = crewed(), was = profiles[id].name
   for (let n = 0; n < 2; n++) {
@@ -209,22 +163,6 @@ test('twice out and back, and they’ve got a new name', () => {
   valid(g)
   callThem()
   assert.equal(profiles[id].name, was)
-})
-test('they can go on every squad job there is', () => {
-  for (const job of Object.keys(decks)) {
-    const g = home()
-    for (const at of docks) {
-      g.tale!.at = at
-      for (const i of forHire(g)) hire(g, i)
-    }
-    // The last room only comes round once.
-    if (job === 'tale-stand') Object.assign(g.tale!, { mission: 12, step: 'breach', wray: 'cleared', late: 'humans', pods: 'covered', heart: 'line' })
-    const t = land(g, job, [0, ...hired(g).slice(0, 5)])
-    assert.ok(t.units.filter((u) => u.mortal).every((u) => isRecruit(u.id) || atRisk(g.tale!, u.id)))
-    for (let n = 0; n < 4 && !result(t); n++) endTurn(t, dice(n + 1))
-    comeHome(g, job, false, { tactical: t })
-    valid(g)
-  }
 })
 test('somebody who goes down on the way out doesn’t stop everybody else leaving', () => {
   const t = quiet(land(newTale(3, 'Captain'), 'tale-post'))

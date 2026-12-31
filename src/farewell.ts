@@ -1,8 +1,8 @@
 import { eulogy } from './eulogies.ts'
 import { dilemma, type Art } from './home.ts'
-import { isRecruit, recruit } from './recruits.ts'
+import { recruit } from './recruits.ts'
 import { profiles } from './roster.ts'
-import { absent, boarders, jobById, unread, type Tale } from './tale.ts'
+import { absent, boarders, jobById, known, unread, type Tale } from './tale.ts'
 import { kept } from './lives.ts'
 import type { Campaign } from './campaign.ts'
 import { portrait, type Line } from './pages.ts'
@@ -23,7 +23,7 @@ export function farewellPage(g: Campaign, id: number, art: Art) {
   const keep = kept[id] ? `<img src="${art('item-keep' + id)}" alt="">` : ''
   return dilemma(g, art, {
     cls: 'farewell', title: title(id), picture: 'room-glass',
-    text: `${profiles[id].role}. ${n} ${n > 1 ? 'jobs' : 'job'} with us.<br>Killed on day ${f.day}. ${jobById(f.job).title}.`,
+    text: `${profiles[id].role}. ${n} ${n > 1 ? 'jobs' : 'job'} with us.<br>Killed on day ${f.day}. ${known(f.job) ? jobById(f.job).title + '.' : ''}`,
     photo: `<div class="o-photo"><img src="${art(portrait(id)!)}" alt="">${keep}</div>`,
     plea: mourner(t, id), ask: 'Say something, Captain.',
     answers: eulogy(id).words.map((label, i) => ({ act: 't-rest:' + i, label })),

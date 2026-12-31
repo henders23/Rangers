@@ -2,7 +2,7 @@ import type { Campaign } from './campaign.ts'
 import { fieldHeight, fieldWidth } from './battlefield.ts'
 import { active, distance, living, result, type Tactical, type Unit } from './tactics.ts'
 import { profiles } from './roster.ts'
-import { ink, type Frame } from './watch.ts'
+import { ink,  } from './watch.ts'
 
 // The moonlet's ice trains. They go up and down whether you're there or not, before anybody on the other side
 // does a thing. Stand on a flat car and you go with them. Stand on the rails and you'll wish you had.
@@ -138,12 +138,4 @@ export function settleWagons(g: Campaign, t: Tactical | undefined, won: boolean)
   if (how === 'held') ink(g, 'wagon-run', 'Room for one more', profiles[w.waited].name + ' put the brake on so somebody could catch up. The ice train waited, and then it went on up and down. Nobody’s ever told it to stop.')
   else if (how === 'clean') ink(g, 'wagon-run', 'Walking pace', 'Nobody got hit by a train on the moonlet. Nobody’s ever been so pleased to see ice.')
   else ink(g, 'wagon-run', 'Mind the ice', 'The ice trains got across the moonlet without a scratch. You didn’t.')
-}
-export function wagonsCoda(g: Campaign): Frame[] {
-  const m = g.tale!.watch?.moonlet
-  if (!m) return []
-  const text = m.how === 'held' ? 'There’s a bell on the moonlet now. Ring it, and the train waits. It’s got ' + profiles[m.who].name + '’s name on it.'
-    : m.how === 'clean' ? 'The ice trains still go up and down. People ride across on them now. It’s two credits.'
-    : 'There’s a sign on the moonlet now. It says “Wait for the train”.'
-  return [{ act: 12, picture: 'wagon-run', title: 'The ice trains', text }]
 }

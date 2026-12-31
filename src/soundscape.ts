@@ -88,8 +88,7 @@ export type BedName = keyof typeof beds
 const inside: Record<string, BedName> = { hangar: 'station', lab: 'hive', wreck: 'wreck', station: 'station', counting: 'hush', foundry: 'foundry', marigold: 'hush', post: 'station' }
 // Places that don't sound like the building they were drawn from.
 const particular: Record<string, BedName> = {
-  forge: 'foundry', shift: 'foundry', hall: 'hall', ring: 'hall', vow: 'hall', heart: 'hive', stand: 'hive', scrap: 'workshop', nose: 'workshop',
-  ninth: 'hush', ward: 'hush', form: 'hush', mum: 'hush', beer: 'hush', chapel: 'hush', letters: 'wreck', kit: 'wreck', hush: 'wind', forty: 'station',
+  forge: 'foundry', hall: 'hall', vow: 'hall', heart: 'hive', stand: 'hive',
 }
 export function deckBed(t: Tactical): BedName {
   if (adrift(t)) return 'adrift'

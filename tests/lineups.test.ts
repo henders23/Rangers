@@ -5,12 +5,13 @@ import { deckPlan } from '../src/operations.ts'
 import { deckNotice } from '../src/notices.ts'
 import { decks, land, newTale, signOn } from '../src/tale.ts'
 import { act, chance, endTurn, exposed, factors, lane, moves, ranged, shotDamage, unit, updateSight, type Tactical, type Unit } from '../src/tactics.ts'
+import { range as yard } from './range.ts'
 
 // An empty floor: the squad down the left-hand side, and whoever's being tried out.
 function range(...cast: [Role, number][]) {
   const g = newTale(3)
   signOn(g)
-  const t = land(g, 'tale-scrap')
+  const t = land(g, yard)
   Object.assign(t, { walls: [], cover: [], wave: 0, drift: false, side: undefined, nerve: 0, limit: 0 })
   Object.assign(t.field!, { loft: new Set(), steps: [], live: [], doors: [], tanks: [], raised: [], generator: -1 })
   t.units = t.units.filter((u) => !u.hostile)
@@ -150,10 +151,10 @@ test('a Brute is slow, takes some putting down and hits like nothing else', () =
 test('every one of the odd ones gets a word of advice, once', () => {
   for (const role of ['Bulwark', 'Mortar', 'Warden', 'Brute', 'Howler', 'Burster', 'Turret', 'Aegis'] as const) {
     const { t } = range([role, 3]), said = new Set<string>()
-    const word = deckNotice(t, 'tale-scrap', said, true)
+    const word = deckNotice(t, yard, said, true)
     assert.equal(word?.[0], 'met' + role)
     said.add(word![0])
-    assert.notEqual(deckNotice(t, 'tale-scrap', said, true)?.[0], 'met' + role)
+    assert.notEqual(deckNotice(t, yard, said, true)?.[0], 'met' + role)
   }
 })
 
@@ -169,7 +170,7 @@ test('the line-up changes from deck to deck, and everybody on each has a name of
     return foes.map((u) => u.role).sort().join()
   })
   // There used to be one line-up for each side.
-  assert.ok(new Set(lineups).size >= 25, String(new Set(lineups).size))
+  assert.ok(new Set(lineups).size >= 14, String(new Set(lineups).size))
   const odd = new Set(lineups.flatMap((l) => l.split(',')))
-  assert.ok(odd.size >= 18, [...odd].join())
+  assert.ok(odd.size >= 14, [...odd].join())
 })

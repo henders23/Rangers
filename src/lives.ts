@@ -1,5 +1,5 @@
 // Who everybody was before this, and the one thing they've each kept. It's on their page of the roster.
-const Brack = 0, Hask = 1, Teller = 2, Grist = 3, Sira = 4, AX4 = 5, Dutch = 6, Ossa = 7, Psalm = 8, Juno = 9, Moth = 10, Mule = 11, Yale = 12, Tally = 13, Vohn = 14
+const Brack = 0, Hask = 1, Teller = 2, Grist = 3, AX4 = 5, Dutch = 6, Ossa = 7, Psalm = 8, Moth = 10, Mule = 11, Yale = 12, Tally = 13, Vohn = 14
 export const lived: Record<number, string> = {
   [Brack]: 'Killed in action at Virilon Beta, on paper. Turned a distress call down once. Hasn’t since.',
   [Hask]: 'Ran from Palisade. At Virilon Beta, Brack gave him his rifle back. Hask followed him west.',

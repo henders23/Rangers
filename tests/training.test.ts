@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { newGame } from '../src/campaign.ts'
-import { equip, ready, recovery, retrain, settleSquad, stats, train } from '../src/roster.ts'
+import { equip, ready, recovery, settleSquad, stats, train } from '../src/roster.ts'
 import { act, chance, deploy, endTurn, expand, meleePower, reactionShots, updateSight } from '../src/tactics.ts'
 import { blastPlan } from '../src/blast.ts'
 import { trainingDefaults } from '../src/training.ts'
@@ -15,29 +15,6 @@ function veteran(id = 0, options = [0, 0, 0]) {
   for (const option of options) train(g, id, option)
   return g
 }
-
-test('legacy sight and armour ownership migrate independently without a new charge', () => {
-  const g = newGame()
-  const legacy = JSON.parse(JSON.stringify(g))
-  legacy.roster.members.length = 6
-  legacy.conduct.trust.length = 6
-  delete legacy.quarters
-  for (const m of legacy.roster.members)
-    for (const key of [...Object.keys(trainingDefaults()), 'rank', 'duty', 'shift']) delete m[key]
-  Object.assign(legacy.roster.members[0], { gear: 2, owned: [0, 2, 1], xp: 110, kills: 11 })
-  const loaded = reload(legacy)!
-  const m = loaded.roster.members[0]
-  assert.deepEqual([m.weapon, m.gear, m.owned], [0, 0, [0, 1]], 'nobody makes sights any more')
-  assert.equal(m.kills, 11)
-  equip(loaded, 0, 1)
-  assert.equal(loaded.credits, g.credits + 180)
-  assert.equal(stats(loaded.roster, 0, false).accuracy, 8)
-  assert.equal(stats(loaded.roster, 0, false).hp, 15)
-  train(loaded, 0, 0)
-  train(loaded, 0, 1)
-  assert.deepEqual(m.path, ['specialist', 'demolition'])
-  assert.deepEqual(reload(loaded)!.roster, loaded.roster)
-})
 
 test('equipment, helmet, shell and visor deploy together and stay personal', () => {
   const g = newGame()
@@ -56,33 +33,6 @@ test('equipment, helmet, shell and visor deploy together and stay personal', () 
   assert.equal(stats(g.roster, 0, false).hp, 15)
   assert.equal(g.credits, 640)
   assert.deepEqual(reload(g)!.roster, g.roster)
-})
-
-test('training requires rank, follows the chosen path and resets without losing XP', () => {
-  const g = newGame()
-  const m = g.roster.members[0]
-  train(g, 0, 0)
-  assert.equal(m.path.length, 0)
-  m.xp = 40
-  train(g, 0, 1)
-  assert.equal(m.path.length, 0, 'a skill comes with the stripe, not the experience')
-  m.rank = 1
-  train(g, 0, 1)
-  train(g, 0, 0)
-  assert.deepEqual(m.path, ['survivor'])
-  m.xp = 180
-  m.rank = 3
-  train(g, 0, 0)
-  train(g, 0, 0)
-  assert.deepEqual(m.path, ['survivor', 'mobility', 'guardian'])
-  const u = deploy(false, false, g.roster).units[0]
-  assert.equal(u.speed, 4)
-  assert.equal(u.hp, 15)
-  assert.equal(reactionShots(u), 2)
-  retrain(g, 0)
-  assert.equal(m.xp, 180)
-  assert.equal(stats(g.roster, 0, false).hp, 13)
-  assert.equal(reactionShots(u), 2)
 })
 
 test('all six specialist skills affect their intended attack, movement or support action', () => {

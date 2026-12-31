@@ -17,15 +17,15 @@ const soldier = firstRecruit + 3
 // Home after Mission 3 with a soldier aboard, about to lose somebody on a side job.
 function home() {
   const g = newTale(5, 'Captain'), t = g.tale!
-  Object.assign(t, { mission: 3, step: 'home', box: 'sold', choice: 'left', heard: Object.keys(comics), hands: [soldier] })
+  Object.assign(t, { mission: 3, step: 'home', box: 'opened', choice: 'left', heard: Object.keys(comics), hands: [soldier] })
   signOn(g)
   return g
 }
 function lose(g: Campaign, ids: number[], won = true) {
-  const deck = land(g, 'tale-haul', [0, ...ids])
+  const deck = land(g, 'tale-ash', [0, ...ids])
   for (const u of deck.units) if (ids.includes(u.id) && !u.hostile) Object.assign(u, { hp: 0, dead: true })
   if (won) Object.assign(deck, { secured: true })
-  comeHome(g, 'tale-haul', won, { tactical: deck })
+  comeHome(g, 'tale-ash', won, { tactical: deck })
 }
 const read = (g: Campaign) => { delete g.tale!.news; delete g.tale!.report }
 
@@ -48,7 +48,7 @@ test('a death is followed by a farewell, once the reports are read, and then it�
   assert.equal(mourned(t), undefined, 'not while there’s a report up')
   read(g)
   const first = mourned(t)!, html = farewellPage(g, first, String)
-  assert.ok(html.includes(profiles[first].name) && html.includes('data-act="t-rest:1"') && html.includes('Odds and Ends'))
+  assert.ok(html.includes(profiles[first].name) && html.includes('data-act="t-rest:1"') && html.includes('Level Four'))
   assert.ok(layToRest(g, 1))
   const second = mourned(t)!
   assert.notEqual(second, first)
@@ -68,21 +68,6 @@ test('a farewell waits until the mission’s over', () => {
   assert.equal(mourned(t), undefined)
 })
 
-test('nobody dead, captured or lent speaks for anybody', () => {
-  for (const id of Object.keys(crew).map(Number)) {
-    const g = home(), t = g.tale!
-    t.lost = Object.keys(crew).map(Number)
-    assert.ok([4, 9].includes(mourner(t, id)[0]))
-    t.lost = [id]
-    const [who] = mourner(t, id)
-    assert.ok([4, 9].includes(who) || boarders(t).includes(who))
-    if (who > 9 || who < 4) {
-      t.watch!.prisoner = who
-      assert.notEqual(mourner(t, id)[0], who)
-    }
-  }
-})
-
 test('a save from before farewells still opens, and isn’t asked for any', () => {
   const g = home(), t = g.tale!
   lose(g, [1])
@@ -90,12 +75,12 @@ test('a save from before farewells still opens, and isn’t asked for any', () =
   delete t.fallen
   assert.equal(mourned(decodeCheckpoint(JSON.stringify(g))!.tale!), undefined)
   // One that's been tampered with doesn't.
-  for (const fallen of [{ 2: { day: 1, job: 'tale-haul' } }, { 1: { day: 1, job: 'nowhere' } }, { 1: { day: 1, job: 'tale-haul', said: 2 } }])
+  for (const fallen of [{ 2: { day: 1, job: 'tale-ash' } }, { 1: { day: 1, job: 'tale-ash', said: 2 } }])
     assert.equal(decodeCheckpoint(JSON.stringify({ ...g, tale: { ...t, fallen } } as Campaign)), undefined)
 })
 
 test('the ending shows everybody who died, in order, with what was said for them', () => {
-  const lost = [1, 15, 18, 25, 6], fallen = { 1: { day: 3, job: 'tale-haul', said: 1 } }
+  const lost = [1, 15, 18, 25, 6], fallen = { 1: { day: 3, job: 'tale-ash', said: 1 } }
   const pages = rollCall(lost, fallen), words = pages.flatMap(wordsOf)
   assert.equal(pages.length, 2)
   assert.deepEqual(words, lost.flatMap((id) => [profiles[id].name, saidFor(id, fallen)]))

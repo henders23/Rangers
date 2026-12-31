@@ -17,48 +17,6 @@ export type Speech = {
 }
 export type Panel = { art: string; alt: string; box: [x: number, y: number, w: number, h: number]; speech: Speech[]; focus?: string }
 
-// Moth, a raider taken alive, asks who is in charge.
-export const newestHand: Panel[] = [
-  {
-    art: 'hand1',
-    alt: 'Moth, in handcuffs, and Brack, with a mug, stand either side of an empty captain’s chair held together with tape.',
-    box: [20, 23, 917, 417],
-    speech: [
-      { at: [258, 40], width: 178, text: 'Whose chair is that?', tail: [[284, 90], [330, 100], [250, 138]] },
-      { at: [444, 40], width: 268, text: 'The captain’s. Mind the tape. It’s structural.', tail: [[680, 88], [680, 120], [736, 112]] },
-    ],
-  },
-  {
-    art: 'hand2',
-    alt: 'Brack sits in the captain’s chair with one boot up.',
-    box: [957, 23, 623, 417],
-    speech: [
-      { at: [980, 40], width: 210, text: 'So where’s the captain?', tail: [[984, 80], [1030, 95], [961, 158]] },
-      { at: [1158, 138], width: 122, text: 'Here.', tail: [[1268, 150], [1268, 176], [1326, 158]] },
-      { at: [1364, 395], width: 208, text: 'Captain Brack', kind: 'label' },
-    ],
-  },
-  {
-    art: 'hand3',
-    alt: 'Brack unlocks Moth’s handcuffs.',
-    box: [20, 460, 623, 417],
-    speech: [
-      { at: [172, 470], width: 262, text: 'We’re in port in two days. You can get off there. Or there’s a bunk.', tail: [[390, 520], [390, 548], [426, 542]] },
-      { at: [212, 652], width: 146, text: 'I’ll take it. What’s it pay?', tail: [[226, 670], [226, 698], [176, 640]] },
-      { at: [500, 472], width: 136, text: 'A share.', tail: [[545, 510], [575, 510], [510, 566]] },
-    ],
-  },
-  {
-    art: 'hand4',
-    alt: sceneAlt('hand4'),
-    box: [663, 460, 917, 417],
-    speech: [
-      { at: [683, 480], width: 320, text: 'Brack! A job on the public board.', kind: 'wire' },
-      { at: [800, 780], width: 370, text: 'He’s staying. Nine of us now. Find him a hat.', tail: [[1090, 800], [1130, 815], [1200, 692]] },
-    ],
-  },
-]
-
 // One picture across the whole page, with people speaking in it.
 export const scene = (art: string, alt: string, ...speech: Speech[]): Beat => ({ panels: [{ art, alt, box: [20, 23, 1560, 854], speech }], shown: 0 })
 // A line in one of those pictures. `mouth` is where the tail points.
@@ -167,11 +125,6 @@ export const together = (panels: Panel[]): Beat => ({ panels, shown: panels.leng
 export const wordsOf = (b: Beat) =>
   'cast' in b ? b.lines.map((l) => l[1]) : 'caption' in b ? b.caption : (b.all ? b.panels : [b.panels[b.shown]]).flatMap((p) => p.speech.map((s) => s.text))
 
-// Somebody Brack points out: their name, and what he says about them. The last one makes room for the buttons.
-const meet = (n: number, who: string, name: string, line: string, y = 735) => {
-  const x = 20 + n * 316
-  return focus('50% 0%', pane(who, name + '.', [x, 473, 296, 404], label(x + 12, y, 24 + name.length * 15, name), note(x + 12, y + 44, 266, line)))
-}
 export const warHistory: Beat[] = [
   { picture: 'recruits', lowLines: 2, caption: [
     'The Triune War:',
@@ -196,23 +149,6 @@ export const warHistory: Beat[] = [
     'Twenty years — all three sides are spent. Nobody’s winning.',
   ] },
 ]
-export const mothAboard: Beat[] = [
-  together([
-    focus('50% 12%', pane('cell', 'Moth sits handcuffed on a bunk. Brack leans in the doorway with a mug.', [20, 23, 1560, 430],
-      note(40, 43, 330, 'Kestrel 9. The brig. Now.'),
-      say(700, 45, 340, 'Teller says you’ll keep the arm. Any questions?', [1150, 130]),
-      label(40, 398, 250, 'Moth, our prisoner'),
-      say(480, 190, 300, 'Are you going to shoot me?', [345, 215]),
-      say(760, 300, 400, 'Hask’s already done that. Come and meet the others.', [1150, 170]))),
-    meet(0, 'who2', 'Teller', 'Sewed your arm up. Say thank you.'),
-    meet(1, 'who4', 'Sira', 'Finds the way in. Cheats at cards.'),
-    meet(2, 'who1', 'Hask', 'Hit your arm. He was aiming for it.'),
-    meet(3, 'who6', 'Dutch', 'Clears mines. She laid most of them.'),
-    meet(4, 'who9', 'Juno', 'Hears everything.', 696),
-  ]),
-  together(newestHand),
-]
-
 export const u = (n: number) => `calc(var(--u) * ${n})`
 // A tail as a letterer would ink it: narrow where it leaves the balloon, bent a little, and stopping short of the mouth.
 export function flick([a, b, tip]: [Point, Point, Point]) {

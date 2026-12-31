@@ -27,7 +27,7 @@ test('a dash goes further, costs the whole turn and can’t be done on one actio
 })
 
 test('the reasons given for a shot add up to its odds', () => {
-  for (const id of ['tale-hull', 'tale-scrap', 'tale-haul']) {
+  for (const id of ['tale-hull', 'tale-docks', 'tale-ash']) {
     const t = deck(id)
     for (const u of t.units.filter((x) => !x.hostile)) for (const v of t.units.filter((x) => x.hostile && x.hp)) {
       if (!chance(t, u, v)) continue

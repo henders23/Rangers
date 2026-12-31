@@ -2,7 +2,7 @@ import type { Campaign } from './campaign.ts'
 import { fieldCells, fieldWidth, fieldHeight, passable } from './battlefield.ts'
 import { active, distance, doorClosed, living, result, spotted, visible, type Tactical, type Unit } from './tactics.ts'
 import { breathable, wayTo } from './air.ts'
-import { ink, type Frame } from './watch.ts'
+import { ink,  } from './watch.ts'
 
 // People who need to get to the ship, and a ship that goes when you say so. Nobody shoots at them.
 // The panel, the marks on the deck and the walk itself all read this one record.
@@ -178,30 +178,3 @@ export function settleBerth(g: Campaign, t: Tactical | undefined, won: boolean) 
   else ink(g, 'halfway', 'Twelve tickets', 'There were twelve people in Dovi’s flour store. You cast off without them.')
 }
 
-// Halfway's gone by the time this comes. Anybody who was still there went with it.
-export function berthLetter(g: Campaign) {
-  const b = g.tale?.watch?.berth
-  if (!b || b.told || g.tale!.mission < 6) return
-  if (b.out === 12) return { title: 'Twelve tickets', picture: 'scene-errand', text: [
-    'They’ve been waiting on the dock for you since the news about Halfway. All twelve of them, in a line. Somebody’s still got flour in her hair.',
-    '“We had a whip-round,” she says. “It’s not for the tickets. We’d all have been at work.”'], button: 'Take it<small>600 CR</small>' }
-  if (b.out) return { title: 'Berth nine', picture: 'scene-errand', text: [
-    'There are ' + b.out + ' of them on the dock. They heard about Halfway on somebody’s radio.',
-    'They’ve got a whip-round for you, and a list of who was still in the flour store. They ask you to take both.'], button: 'Take both<small>' + b.out * 50 + ' CR</small>' }
-  return { title: 'Berth nine', picture: 'berth-shut', text: [
-    'Juno’s found the passenger list for berth nine. There are twelve names on it.',
-    'She’s put them with the rest of Halfway. “They were in the flour store,” she says. “I thought you’d want to know I’d looked.”'], button: 'Leave it with her' }
-}
-export function readBerth(g: Campaign) {
-  const l = berthLetter(g), b = g.tale?.watch?.berth
-  if (!l || !b) return false
-  b.told = true
-  g.credits += b.out * 50
-  ink(g, l.picture, l.title, l.text.at(-1)!)
-  return true
-}
-export function berthCoda(g: Campaign): Frame[] {
-  const b = g.tale!.watch?.berth
-  if (!b) return []
-  return [{ act: 12, picture: b.out ? 'bake' : 'berth-shut', title: 'Berth nine', text: b.out === 12 ? 'They opened a bakery, all twelve of them. The cake’s terrible. It’s Dovi’s recipe.' : b.out ? b.out + ' of them opened a bakery. There are twelve aprons on the hooks.' : 'Twelve people had tickets. Sira’s still got the stubs.' }]
-}

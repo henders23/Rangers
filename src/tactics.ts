@@ -9,7 +9,7 @@ import { crowds, patrol, startle, stopThem, usher, walkOn, type Crossing } from 
 import { restless, wake } from './risen.ts'
 import { gasp, soundless, thin, type Air } from './air.ts'
 import { atHall, callable, callOut, comeRound, drumming, muffled, swing, overheard, shouts, unheard } from './drum.ts'
-import { brigPress, brigResult, brigTurn, camera, cuff, cuffable, doBrig, found, holstered, locked, lookAhead, pan, rush, type Brig } from './brig.ts'
+import { brigPress, brigResult, brigTurn, cuff, cuffable, doBrig, found, holstered, locked, lookAhead, pan, rush, type Brig } from './brig.ts'
 import { canSend, castOff, doOrder, orderPress, orderResult, orderTurn, running, sendOff, turnIn, type Order } from './order.ts'
 import { ambush, blackout, cellDoor, cellOf, rounds, rouse, seenBy, type Sneak } from './sneak.ts'
 import { dim, findable, footsteps, hush, mend, noise, quiet, startLights, unlit, type Lights } from './lights.ts'
@@ -395,7 +395,6 @@ export function strike(g: Campaign, job: Raid | StoryPlan, way = 0, landSeed = 0
   t.way = way
   t.crew = plan.crew
   if (own) t.chore = own
-  if (own === 'toll') t.limit = 10
   t.force = plan.force
   t.extraction = raid === 'hostage'
   if (raid === 'hunt' && (!plan.task || plan.leaves) && !plan.pairs) t.limit = 8
@@ -611,21 +610,6 @@ function settleHere(t: Tactical, bad: boolean) {
 export function summonLike(t: Tactical, n: number, late: number) {
   const doors = t.units.filter((u) => u.hostile && u.inbound), like = doors[n % doors.length]
   if (like) t.units.push({ ...structuredClone(like), late })
-}
-// One more of them, in by whichever door the last lot used.
-function alarm(t: Tactical) {
-  // Not another gun for the machines to pair up. Just somebody big, in the way.
-  const like = t.units.findLast((u) => u.hostile && u.role === 'Titan')
-  const door = t.units.findLast((u) => u.hostile && (u.inbound || u.arrived))?.pos ?? like?.pos
-  if (!like || door === undefined) return
-  t.units.push({ ...structuredClone(like), pos: door, hp: 0, inbound: true, late: 0, yielded: false, bound: false, suppressed: false, gone: false, arrived: 0, name: like.role })
-  const made = t.units.at(-1)!
-  // It was asleep a minute ago.
-  made.max = Math.ceil(made.max / 2)
-  made.power -= 2
-  made.name = (t.crew?.[like.role] ?? like.role) + ' on call'
-  made.called = true
-  t.log += '  ·  An alarm goes. Somebody’s coming to see.'
 }
 // Story jobs have their own idea of how hard they are, so getting better at this means something.
 const tiers: Record<string, number> = { relay: 0.3, voices: 1, levy: 2.4, witness: 1.6, sanctuary: 2, toll: 2.4, errand: 2.6, ledger: 2.8, ninth: 3, signal: 3 }
@@ -2049,12 +2033,9 @@ export function endTurn(t: Tactical, random = Math.random) {
     const gap = distance(e.pos, target.pos, t.field)
     if (!e.suppressed && (e.leader || sniper || (hunter && !passable(t.field, e.pos, target.pos)) || gap > (hunter ? 1 : 2) || !visible(t, e.pos, target.pos))) {
       const routes = paths(t, e)
-      const post = t.plan === 'ninth' && e.leader && !living(t, false).some((u) => heightAt(t.field, u.pos) > 0.9)
-      // The bodyguard stays with the man he’s paid to stand in front of, until you’re on the stairs.
-      const choices = [...routes.keys()].filter((p) => !post || col(p, t.field) >= 12)
       const risk = (p: number) => score(p) + (t.field?.live.includes(p) ? 6 : 0) + dread(t, p)
       // If they’ve been run out of there, anywhere will do.
-      const dest = (choices.length ? choices : [...routes.keys()]).sort((a, b) => risk(a) - risk(b))[0]
+      const dest = [...routes.keys()].sort((a, b) => risk(a) - risk(b))[0]
       march(t, e, routes.get(dest)!, random, events)
     }
     if (result(t)) break

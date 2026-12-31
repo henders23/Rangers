@@ -2,7 +2,6 @@ import type { Battle } from './battle.ts'
 import { shot } from './cinematics.ts'
 import type { Beat } from './pages.ts'
 import type { Tale } from './tale.ts'
-import type { Frame } from './watch.ts'
 
 // Sira's cousin Dovi rings her at bad moments. It's always about the cake, and she always says he'll ring back.
 // Then he rings in the middle of the battle at Anchor-Point, and it isn't. Put him through and Sira's not flying
@@ -17,8 +16,6 @@ export const validDovi = (d: Dovi | undefined) => d === undefined || d === 'thro
 type Heard = Partial<Pick<Tale, 'watch'>>
 export const warned = (t: Heard) => t.watch?.dovi === 'through'
 export const missed = (t: Heard) => t.watch?.dovi === 'left'
-export const boatsOff = (t: Heard) => (warned(t) ? 'Forty-one' : 'Nineteen')
-
 // Once there's one ship left, and time to hear what the caretaker's got to say about it. If she's nearly done for, straight away.
 export const pause = 3
 export function rings(b: Battle, id: string, t: Tale | undefined, since: number) {
@@ -115,6 +112,3 @@ export const inThere = (t: Heard): Beat[] => missed(t) ? [
   shot('every-call', { seconds: 4.5, score: '', overlay: 'signal', cue: ['radio', 0.24, 1] }, '“It’s all right. I’ll ring back.”'),
   { cast: [Juno, Brack], lines: [[Juno, 'That’s Dovi.'], [Brack, 'Don’t tell Sira.']] },
 ] : []
-export const doviCoda = (t: Heard): Frame[] => missed(t)
-  ? [{ act: 12, picture: 'juno-answers', title: 'Eleven seconds', text: 'Sira picks up on the first ring now. It’s usually somebody selling insurance.' }]
-  : warned(t) ? [{ act: 12, picture: 'market-close', title: 'Forty-one boats', text: 'Every one of them’s got a bell on it now. Sira paid for the bells.' }] : []

@@ -17,8 +17,6 @@ type Place = 'vanguard' | 'raider' | 'machine' | 'alien' | 'station' | 'wreck' |
 export function placeOf(t: Tactical, style: DeckStyle, aboard: boolean): Place {
   const site = t.field?.site
   if (aboard && (style === 'vanguard' || style === 'raider' || style === 'machine' || style === 'alien')) return style
-  if (t.plan === 'ninth') return 'liner'
-  if (t.plan === 'toll') return 'tollhouse'
   if (t.look === 'archive') return 'counting'
   if (t.look === 'lodgings') return 'marigold'
   if (site === 'hangar') return t.raid ? 'raider' : 'vanguard'

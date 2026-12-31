@@ -90,43 +90,21 @@ export type Shoot = { filming: boolean; light: boolean; owner?: string; look: st
 const fitted: Partial<Record<StoryPlan, Partial<Style>>> = {
   // Wrecks.
   breach: { floor: 0xaea69a, wall: 0xaaa79e, trim: 0xa8541e, lamp: 0xff9a50, tiles: ['floor.quad', 'floor.plate', 'floor.quad'], caps: ['cap.pipes', 'cap.tray'], props: ['prop.scrap', 'prop.stack', 'prop.barrier', 'prop.scrap'] },
-  haul: { wall: 0x7f8c74, trim: 0xa8662a, lamp: 0xffb04a, tiles: ['floor.quad', 'floor.tread'], caps: ['cap.band', 'cap.plain'], props: ['prop.crate', 'prop.stack', 'prop.sacks', 'prop.drums'] },
   ash: { floor: 0x70685f, wall: 0x6f7884, trim: 0x83412c, lamp: 0xff7a48, caps: ['cap.grate', 'cap.plain'], props: ['prop.scrap', 'prop.engine', 'prop.drums'] },
-  forty: { floor: 0x9c7a58, wall: 0xa06a44, trim: 0x3f7a74, lamp: 0xffa03c, tiles: ['floor.plank', 'floor.quad', 'floor.plank'], walls: ['wall.sheet', 'wall.lamp', 'wall.locker'], caps: ['cap.boards'], props: ['prop.sofa', 'prop.stack', 'prop.drums', 'prop.sacks'] },
-  // Stations, and ships that never leave one.
-  chapel: { floor: 0x8c6a4e, wall: 0xcbbd9e, trim: 0x9a7430, lamp: 0xffd08a, tiles: ['floor.plank', 'floor.tile'], odd: ['floor.plank'], walls: ['wall.panel', 'wall.lamp', 'wall.panel'], caps: ['cap.boards'], props: ['prop.sofa', 'prop.sofa', 'prop.plinth', 'prop.drawers'] },
   brig: { floor: 0x80868a, wall: 0x7d8c9c, trim: 0xb5552a, lamp: 0xd8ecff, tiles: ['floor.long', 'floor.quad'], walls: ['wall.locker', 'wall.vent', 'wall.lamp', 'wall.panel'], caps: ['cap.duct'], props: ['prop.barrier', 'prop.bench', 'prop.drawers', 'prop.console'] },
   forge: { floor: 0x7c746c, wall: 0x8a6a58, trim: 0xc2621f, lamp: 0xff8a3a, tiles: ['floor.tread', 'floor.grate', 'floor.long'], walls: ['wall.pipes', 'wall.vent', 'wall.lamp', 'wall.pipes'], caps: ['cap.grate', 'cap.pipes'], props: ['prop.valve', 'prop.engine', 'prop.barrier', 'prop.drums'] },
-  letters: { floor: 0x8f8b7c, wall: 0x7f92a4, trim: 0xb23f2c, lamp: 0xffe0a8, tiles: ['floor.long', 'floor.quad'], walls: ['wall.locker', 'wall.locker', 'wall.lamp', 'wall.panel'], caps: ['cap.plain'], props: ['prop.sacks', 'prop.sacks', 'prop.drawers', 'prop.cart'] },
   slip: { floor: 0x7a7672, wall: 0x7c6a62, trim: 0xd09024, lamp: 0xff7038, tiles: ['floor.long', 'floor.tread'], caps: ['cap.band', 'cap.grate'], props: ['prop.barrier', 'prop.stack', 'prop.cart', 'prop.engine'] },
-  stock: { floor: 0x8a9298, wall: 0x92a0a8, trim: 0x3d78a8, lamp: 0xbfe6ff, tiles: ['floor.long', 'floor.long', 'floor.quad'], walls: ['wall.locker', 'wall.panel', 'wall.screen'], caps: ['cap.band'], props: ['prop.stack', 'prop.crate', 'prop.crate', 'prop.sacks'] },
-  shift: { floor: 0x74706e, wall: 0x7a6f7a, trim: 0xb87018, lamp: 0xffc060, tiles: ['floor.grate', 'floor.tread'], caps: ['cap.grate', 'cap.duct'], props: ['prop.engine', 'prop.cart', 'prop.valve', 'prop.server'] },
   city: { floor: 0x9a8e80, wall: 0xa88c72, trim: 0x4a6a66, lamp: 0xffb868, tiles: ['floor.tile', 'floor.quad'], walls: ['wall.panel', 'wall.lamp', 'wall.panel', 'wall.panel'], caps: ['cap.boards'], props: ['prop.sofa', 'prop.drawers'] },
-  lift: { floor: 0x80796c, wall: 0xa09468, trim: 0x4a6a58, lamp: 0xe8e08a, tiles: ['floor.tread', 'floor.quad'], walls: ['wall.panel', 'wall.vent', 'wall.pipes', 'wall.lamp'], caps: ['cap.duct', 'cap.grate'], props: ['prop.stack', 'prop.valve', 'prop.barrier', 'prop.bedding'] },
-  hush: { floor: 0x767e8a, wall: 0x808ea6, trim: 0x8a6a9a, lamp: 0xa8c0ff, tiles: ['floor.cable', 'floor.quad', 'floor.plate'], walls: ['wall.screen', 'wall.vent', 'wall.pipes'], caps: ['cap.tray', 'cap.duct'], props: ['prop.server', 'prop.console', 'prop.engine'] },
-  loader: { floor: 0x868078, wall: 0xa88c4a, trim: 0x44545e, lamp: 0xffd05a, tiles: ['floor.long', 'floor.tread'], caps: ['cap.band', 'cap.duct'], props: ['prop.crate', 'prop.crate', 'prop.stack', 'prop.cart'] },
-  seal: { floor: 0x6e7484, wall: 0x7c7698, trim: 0x8c5a34, lamp: 0x9a9cff, walls: ['wall.vent', 'wall.panel', 'wall.sheet', 'wall.lamp'], caps: ['cap.plain', 'cap.grate'], props: ['prop.stack', 'prop.plinth', 'prop.scrap', 'prop.bedding'] },
   prow: { floor: 0x7e7a78, wall: 0x9c5444, trim: 0x54606a, lamp: 0xff8c50, caps: ['cap.pipes', 'cap.grate'], props: ['prop.engine', 'prop.crate', 'prop.scrap', 'prop.barrier'] },
   carrier: { floor: 0x868a86, wall: 0x6f8078, trim: 0xc08a34, lamp: 0xffc27a, tiles: ['floor.quad'], walls: ['wall.locker', 'wall.panel', 'wall.lamp', 'wall.vent'], caps: ['cap.band', 'cap.plain'], props: ['prop.crate', 'prop.stack', 'prop.crate', 'prop.cart', 'prop.barrier', 'prop.drums'] },
   // Nobody human laid these floors.
   heart: { floor: 0x544c68, wall: 0x5c5078, trim: 0x6a3a8c, lamp: 0xc05cff, tiles: ['floor.scale'], odd: ['floor.scale', 'floor.cable'], walls: ['wall.ribs'], caps: ['cap.flesh'], props: ['prop.crystal', 'prop.scrap', 'prop.crystal'] },
   stand: { floor: 0x4c4456, wall: 0x6c4a68, trim: 0x8c3048, lamp: 0xff4c74, tiles: ['floor.scale'], odd: ['floor.scale'], walls: ['wall.ribs'], caps: ['cap.flesh'], props: ['prop.crystal'] },
-  // Rooms with a desk in them.
-  form: { floor: 0x9c9682, wall: 0xb8ab84, trim: 0x64704c, lamp: 0xf0eaa0, walls: ['wall.locker', 'wall.panel', 'wall.screen', 'wall.lamp'], caps: ['cap.plain', 'cap.duct'], props: ['prop.drawers', 'prop.drawers', 'prop.bench', 'prop.console'] },
-  mum: { floor: 0xa08468, wall: 0xa2b094, trim: 0xb06a40, lamp: 0xffc27a, tiles: ['floor.plank', 'floor.tile'], walls: ['wall.panel', 'wall.lamp', 'wall.locker'], caps: ['cap.boards'], props: ['prop.sofa', 'prop.bedding', 'prop.drawers', 'prop.sacks'] },
-  beer: { floor: 0x7c4e3c, wall: 0x8c5a48, trim: 0xb88a34, lamp: 0xffb050, tiles: ['floor.plank'], odd: ['floor.plank', 'floor.tile'], walls: ['wall.lamp', 'wall.panel', 'wall.lamp', 'wall.locker'], caps: ['cap.boards'], props: ['prop.sofa', 'prop.drums', 'prop.sofa', 'prop.plinth'] },
-  kit: { floor: 0x9aa094, wall: 0xaaa88a, trim: 0xa83c30, lamp: 0xe8f4d8, walls: ['wall.locker', 'wall.lamp', 'wall.panel'], caps: ['cap.plain'], props: ['prop.bedding', 'prop.bench', 'prop.sacks', 'prop.crate'] },
   // Out in the open. Everything they had was sent up in the same crates.
   post: { floor: 0x8a8478, wall: 0x6d7f88, trim: 0xb0622a, lamp: 0xffb868, tiles: ['floor.plank', 'floor.quad'], walls: ['wall.sheet', 'wall.panel', 'wall.sheet', 'wall.locker'], caps: ['cap.plain', 'cap.band'], props: ['prop.bedding', 'prop.drawers', 'prop.console', 'prop.server', 'prop.bench'] },
   breakers: { wall: 0x9a5c38, trim: 0xc88a34, lamp: 0xffb04a, walls: ['wall.sheet', 'wall.panel', 'wall.sheet', 'wall.pipes'], caps: ['cap.pipes', 'cap.grate', 'cap.plain'], props: ['prop.scrap', 'prop.engine', 'prop.stack', 'prop.drums'] },
-  // Big doors, high ceilings.
-  scrap: { floor: 0x827a70, wall: 0x9a7a58, trim: 0x50708a, lamp: 0xffa050, walls: ['wall.sheet', 'wall.pipes', 'wall.sheet', 'wall.lamp'], caps: ['cap.grate', 'cap.pipes'], props: ['prop.scrap', 'prop.engine', 'prop.cart', 'prop.drums'] },
   hall: { floor: 0x8a7462, wall: 0x84503e, trim: 0xb08430, lamp: 0xffa04a, tiles: ['floor.long', 'floor.tile'], walls: ['wall.panel', 'wall.lamp', 'wall.vent'], caps: ['cap.band'], props: ['prop.plinth', 'prop.barrier', 'prop.crate', 'prop.plinth'] },
   vow: { floor: 0x8a5e44, wall: 0x7a5038, trim: 0xb08430, lamp: 0xffa850, tiles: ['floor.plank'], odd: ['floor.plank'], caps: ['cap.pipes', 'cap.plain'], props: ['prop.engine', 'prop.stack', 'prop.sacks', 'prop.barrier'] },
-  ring: { floor: 0x80748a, wall: 0x6c74a0, trim: 0xb89038, lamp: 0xb8b0ff, tiles: ['floor.tile', 'floor.long'], walls: ['wall.panel', 'wall.lamp', 'wall.locker'], caps: ['cap.plain', 'cap.band'], props: ['prop.barrier', 'prop.plinth', 'prop.barrier', 'prop.bench'] },
-  fuel: { floor: 0x86827a, wall: 0xb0843c, trim: 0xa83a24, lamp: 0xffc048, tiles: ['floor.grate', 'floor.long'], walls: ['wall.pipes', 'wall.pipes', 'wall.vent', 'wall.lamp'], caps: ['cap.pipes'], props: ['prop.drums', 'prop.valve', 'prop.drums', 'prop.cart'] },
-  nose: { floor: 0x7c7e80, wall: 0x8a5c48, trim: 0x3c7884, lamp: 0xff9a4c, walls: ['wall.sheet', 'wall.panel', 'wall.sheet', 'wall.lamp'], caps: ['cap.plain', 'cap.tray'], props: ['prop.scrap', 'prop.scrap', 'prop.engine', 'prop.cart'] },
-  courier: { floor: 0x74706c, wall: 0xc4b48c, trim: 0x3c3834, lamp: 0xfff0c8, tiles: ['floor.tile', 'floor.quad'], walls: ['wall.panel', 'wall.lamp', 'wall.screen', 'wall.locker'], caps: ['cap.plain'], props: ['prop.drawers', 'prop.console', 'prop.crate', 'prop.plinth'] },
 }
 export function styleOf(t: Tactical, look: string, owner?: string): Style {
   if (t.raid === 'hostage' && !deckPlan(t)?.fetch && deckPlan(t)?.held === undefined) return { ...styles.alien, props: ['prop.crystal'] }

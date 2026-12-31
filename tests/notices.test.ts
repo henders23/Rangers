@@ -2,7 +2,6 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { reactions, recap, deckNotice, shipNotice } from '../src/notices.ts'
 import { drawnFace, view } from '../src/pages.ts'
-import { doing, talkers } from '../src/mess.ts'
 import { boarders, fight, land, newTale } from '../src/tale.ts'
 import { beats } from '../src/radio.ts'
 
@@ -102,7 +101,7 @@ test('everybody who can go on a job has something short to say on it', () => {
   for (const r of Object.values(reactions)) for (const line of Object.values(r)) assert.ok(words(line) <= wordLimit, line)
 })
 test('a story line on the deck always has somebody there to say it', () => {
-  for (const id of ['tale-hull', 'tale-scrap']) {
+  for (const id of ['tale-hull', 'tale-docks']) {
     const told = beats[id]
     for (const when of new Set(told.map((b) => b[0]))) {
       const who = told.filter((b) => b[0] === when).map((b) => b[1])
@@ -125,7 +124,4 @@ test('nobody has the same picture twice on one page', () => {
   const line = 'How many eggs?', first = view(4, line)!
   assert.notEqual(view(4, line, [first]), first)
   assert.equal(view(5, line, [view(5, line)!]), view(5, line), 'with only one picture, it’s that one')
-})
-test('everybody you can sit with is up to something', () => {
-  for (const id of talkers) if (id) assert.ok(doing[id], 'nothing for ' + id)
 })

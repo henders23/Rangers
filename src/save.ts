@@ -53,6 +53,9 @@ export function decodeCheckpoint(raw: string | null): Campaign | undefined {
         if (!validConduct(saved.conduct)) return
       }
       saved.hard = saved.hard === true
+      // The guns and gadgets you could once fit to her aren't sold any more, so here's the money.
+      const fitted = saved.tale?.watch as { goods?: unknown; upgrades?: unknown } | undefined
+      for (const list of [fitted?.goods, fitted?.upgrades]) if (Array.isArray(list)) saved.credits += 300 * Math.min(20, list.filter((n) => n !== 0 || list === fitted?.upgrades).length)
       upgradeTale(saved.tale)
       if (!validTale(saved.tale)) return
       saved.quarters ??= newQuarters()

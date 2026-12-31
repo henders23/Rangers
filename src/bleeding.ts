@@ -37,7 +37,6 @@ export function bleedOut(t: Tactical) {
   return died.map((u) => u.name + ' is dead')
 }
 
-const Grist = 3
 const medic = (u: Unit) => u.role === 'Medic'
 const carrying = (t: Tactical, u: Unit) => t.units.some((v) => v.back === t.units.indexOf(u))
 // What the selected soldier can do for somebody lying next to them.

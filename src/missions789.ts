@@ -3,7 +3,7 @@ import type { Mission } from './campaign.ts'
 import type { Chapter, Decision, Told } from './missions.ts'
 import type { StoryPlan } from './operations.ts'
 import type { Beat } from './radio.ts'
-import type { Job, Plan } from './tale.ts'
+import type { Plan } from './tale.ts'
 import type { Friend } from './wing.ts'
 
 // Act 3, Missions 7 to 9: everything that's written for it except the comics, which are in act3.ts.
@@ -115,7 +115,6 @@ export const decisions: Record<number, Decision> = {
   },
 }
 
-const lentGrist = 'Grist, on the radio'
 export const aftermath: Record<string, Told> = {
   shared: { title: 'A quarter', picture: 'theform', text: 'Nine signatures in triplicate. First time the Collective ever shook hands with deserters.',
     lines: [[Tally, 'They want to know if that quarter comes off gross or net. Typical.'], [Grist, 'You kept me on the roster, Captain. Thank you.']] },

@@ -4,13 +4,11 @@ import { existsSync } from 'node:fs'
 import { aboard } from '../src/aboard.ts'
 import { maxHull, type Campaign } from '../src/campaign.ts'
 import { one } from '../src/home.ts'
-import { scene, waiting } from '../src/mess.ts'
 import { chapters, comics, decisions } from '../src/missions.ts'
 import { wordsOf, type Beat } from '../src/pages.ts'
 import { profiles } from '../src/roster.ts'
 import { decodeCheckpoint } from '../src/save.ts'
 import { asker, boarders, decide, jobs, newTale, onTheTable, party, plans, signOn, type Tale } from '../src/tale.ts'
-import { word } from '../src/below.ts'
 import { about, missing, pictured, spoken, without } from '../src/without.ts'
 
 const crew = [1, 2, 3, 5, 6, 7, 8, 10, 11, 12, 13, 14]
@@ -91,21 +89,6 @@ test('the council, the decisions and the results leave out whoever’s gone', ()
       decide(h, id)
       page(aboard(h, place, tools))
     }
-  }
-})
-test('nobody at supper is dead, or talked about as if they weren’t', () => {
-  for (let mission = 1; mission < 12; mission++) for (const dead of funerals) for (const path of [0, 1]) {
-    const g = at(mission, dead, path), t = g.tale!
-    assert.ok(scene('supper', t)!.replies.length === 2)
-    for (const id of new Set([...waiting(t), 'supper'])) {
-      const chat = scene(id, t)!
-      for (const [who, line] of [...chat.lines, ...chat.replies.flatMap((r) => r.back)]) assert.ok(!t.lost.includes(who as number) && !about(line, t.lost), mission + '.' + id + ': ' + line)
-    }
-    for (const i of boarders(t)) for (const [, line] of word(g, i)) assert.ok(!about(line, t.lost), line)
-    for (const j of jobs(g)) assert.ok(!t.lost.includes(asker(t, j)) && !(j.personal && t.lost.includes(j.who)))
-    assert.ok(aboard(g, place, tools).length > 500)
-    assert.ok(party(g).length === Math.min(4, boarders(t).length))
-    assert.ok(decodeCheckpoint(JSON.stringify({ version: 8, ...g })), 'the save opens in Mission ' + mission + ' without ' + dead)
   }
 })
 test('Brack doesn’t answer somebody who isn’t there', () => {
