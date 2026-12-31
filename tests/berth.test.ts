@@ -4,12 +4,10 @@ import { existsSync } from 'node:fs'
 import { comeHome, decks, land, newTale } from '../src/tale.ts'
 import { fieldWidth } from '../src/battlefield.ts'
 import { act, distance, doorClosed, endTurn, moves, result, updateSight, type Tactical } from '../src/tactics.ts'
-import { berthLetter, crowds, gather, nextStep, patrol, peopleText, saved, shortcut, startle, stopped, wayOut } from '../src/berth.ts'
-import { codas } from '../src/finale.ts'
-import { letter, readLetter } from '../src/distress.ts'
+import { crowds, gather, nextStep, patrol, peopleText, saved, shortcut, startle, stopped, wayOut } from '../src/berth.ts'
 import { deckPlan, setPieces } from '../src/operations.ts'
 import { decodeCheckpoint } from '../src/save.ts'
-import { fieldOrders } from '../src/shipbook.ts'
+import { deckNotes, fieldOrders } from '../src/fieldOrders.ts'
 
 const id = 'tale-docks'
 function berth(mode: 'Story' | 'Captain' | 'Coyote' = 'Captain', seed = 3) {
@@ -107,7 +105,7 @@ test('stopped is one whole turn of warning, and then they’re gone', () => {
     endTurn(t, () => 0.99)
     assert.equal(g.state, 'held')
     assert.ok(stopped(t))
-    assert.match(fieldOrders(t), /Four stopped/)
+    assert.ok(deckNotes(t).some((n) => n.urgent && n.text === peopleText(t)))
     return { t, g, e }
   }
   const a = setup()
@@ -163,29 +161,6 @@ test('when the deck’s clear whoever’s set off gets aboard, and nobody tells 
   t.fuse = t.round + 2
   assert.equal(result(t), 'won')
   assert.equal(saved(t), 4)
-})
-
-test('it comes back at a port after Halfway’s gone, once, whichever way it went', () => {
-  for (const [state, out, pay] of [['aboard', 12, 600], ['some', 8, 400], ['none', 0, 0]] as const) {
-    const { g, t } = berth()
-    t.crossing!.groups.forEach((c, i) => (c.state = state === 'aboard' || (state === 'some' && i) ? 'aboard' : 'hiding'))
-    comeHome(g, id, true, { tactical: t })
-    const m = g.tale!.watch!
-    assert.equal(m.berth!.out, out)
-    assert.ok(decodeCheckpoint(JSON.stringify(g)))
-    delete g.tale!.news
-    Object.assign(g.tale!, { step: 'home', at: 'marrow' })
-    assert.equal(letter(g), undefined, 'not while it’s still there')
-    g.tale!.mission = 6
-    const l = letter(g)!, had = g.credits
-    assert.deepEqual(l, berthLetter(g))
-    assert.ok(existsSync('public/comic/' + l.picture + '.webp'))
-    assert.ok(readLetter(g))
-    assert.equal(g.credits, had + pay)
-    assert.equal(letter(g), undefined)
-    const [coda] = codas(g).filter((p) => p.title === 'Berth nine')
-    assert.ok(coda && existsSync('public/comic/' + coda.picture + '.webp'))
-  }
 })
 
 test('losing settles nothing, old saves open and bad ones don’t', () => {

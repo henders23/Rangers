@@ -8,7 +8,7 @@ import { critical, evacuation, list, moved, origins } from '../src/duel/battlefi
 import { threat } from '../src/duel/telemetry.ts'
 
 function battle() {
-  const b = fight(newTale(32,'Captain'), 'tale-water')
+  const b = fight(newTale(32,'Captain'), 'tale-convoy')
   begin(b)
   Object.assign(b.enemies[b.index], {big:true, timer:3, load:6, room:2, to:'p'})
   return b

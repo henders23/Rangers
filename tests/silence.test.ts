@@ -130,7 +130,7 @@ test('answer one and it stops for good, and there’s one less of the caretaker'
   assert.deepEqual(last.calls!.filter((x) => x.done).map((x) => x.who), [c.who])
 })
 test('it’s the people you lost who call', () => {
-  assert.deepEqual(callersFor({}), ['Vance', 'Elsie', 'Halfway'])
+  assert.deepEqual(callersFor({}), ['Vance', 'Post Forty', 'Halfway'])
   assert.equal(callersFor({ lost: [1] })[0], 'Hask')
   assert.deepEqual(callersFor({ choice: 'left', pods: 'pushed' }), ['Vance', 'Redline-9', 'Rusk'])
 })

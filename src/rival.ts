@@ -1,5 +1,3 @@
-import type { Campaign } from './campaign.ts'
-import type { Unit } from './tactics.ts'
 
 // The Concession insures everything, so it has somebody whose job is finding out where the money went.
 // She turns up, she takes notes, and she leaves before it gets expensive. Everyone on the late decks reads the notes.
@@ -32,9 +30,3 @@ export const favourite = (r: Rival): Habit | undefined => {
   const top = habits.toSorted((a, b) => r.file[b] - r.file[a])[0]
   return r.file[top] ? top : undefined
 }
-export const atLarge = (g: Campaign) => g.rival.met > 0 && !g.rival.fate
-// Late decks have read whatever she wrote last.
-export const briefed = (g: Campaign, chore: string) => (atLarge(g) && chore ? favourite(g.rival) : undefined)
-export const expected = (g: Campaign, id: string) => stops.includes(id) && !g.rival.fate && !g.losses[id]
-export const quits = (u: Unit) => u.hp <= u.max * nerve
-

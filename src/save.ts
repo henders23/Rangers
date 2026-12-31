@@ -53,6 +53,9 @@ export function decodeCheckpoint(raw: string | null): Campaign | undefined {
         if (!validConduct(saved.conduct)) return
       }
       saved.hard = saved.hard === true
+      // The guns and gadgets you could once fit to her aren't sold any more, so here's the money.
+      const fitted = saved.tale?.watch as { goods?: unknown; upgrades?: unknown } | undefined
+      for (const list of [fitted?.goods, fitted?.upgrades]) if (Array.isArray(list)) saved.credits += 300 * Math.min(20, list.filter((n) => n !== 0 || list === fitted?.upgrades).length)
       upgradeTale(saved.tale)
       if (!validTale(saved.tale)) return
       saved.quarters ??= newQuarters()
@@ -90,8 +93,11 @@ export function decodeCheckpoint(raw: string | null): Campaign | undefined {
         ) &&
         saved.fleet.filter((s: Escort) => s.active).length <= limit
       ) {
-        // Earlier yard saves already awarded Moth at the end of the paid contract.
-        if (saved.tale.founding?.stage === 5 && saved.roster.members?.[10]?.hired) saved.tale.founding.stage = 6
+        // Somebody from part way through the longer opening has more of a crew now than they had then.
+        if (saved.tale.founding && Array.isArray(saved.roster.slots)) for (const id of boarders(saved.tale)) {
+          if (saved.roster.members?.[id]) saved.roster.members[id].hired = true
+          if (saved.roster.slots.length < 3 && !saved.roster.slots.includes(id)) saved.roster.slots.push(id)
+        }
         saved.credits += migrateRoster(saved.roster, !!saved.tale.founding)
         if (validRoster(saved.roster, saved.tale.founding && boarders(saved.tale), saved.tale.lost)) {
           // No war runs in this story, so its dates never move on.

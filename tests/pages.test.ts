@@ -2,16 +2,13 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import test from 'node:test'
 import { profiles } from '../src/roster.ts'
-import { comics, moreJobs } from '../src/missions.ts'
+import { comics } from '../src/missions.ts'
 import * as act2 from '../src/act2.ts'
-import * as act3 from '../src/act3.ts'
 import * as act4 from '../src/act4.ts'
-import { origins, yardIntro } from '../src/yardIntro.ts'
-import { casting, faces, framing, portrait, mothAboard, views, wordsOf, type Beat } from '../src/pages.ts'
+import { yardIntro } from '../src/yardIntro.ts'
+import { casting, faces, framing, portrait, views, wordsOf, type Beat } from '../src/pages.ts'
 
-// Act 2, with both versions of the pages that change with what you chose.
-const second: Beat[] = [act2.halfway, act2.lockdown, act2.signed, act2.convoy('truth'), act2.convoy('buried'), act2.ledger, act2.anchor('leaked'), act2.anchor('sold'), act2.arrival, act2.cost, act3.drift('shared'), act3.drift('lent'),
-  ...['synths', 'humans', 'krell'].map(act4.muster), act4.ending({ heart: 'ship', lost: [], pods: 'covered' }), act4.ending({ heart: 'line', lost: [1, 2, 13], pods: 'pushed' })].flat()
+const second: Beat[] = [act2.costOf({}), act4.ending({ heart: 'ship', lost: [], pods: 'covered' }), act4.ending({ heart: 'line', lost: [1, 2, 13], pods: 'pushed' })].flat()
 
 test('everybody who can fight has a whole head in the crew’s strip', () => {
   profiles.forEach((p, id) => {
@@ -23,7 +20,7 @@ test('everybody who can fight has a whole head in the crew’s strip', () => {
 test('every beat of every comic is short, has its art and is spoken by somebody on screen', () => {
   const drawn = (name: string) => assert.ok(existsSync(new URL('../public/comic/' + name + '.webp', import.meta.url)), name)
   for (const names of Object.values(views)) names.forEach(drawn)
-  for (const beat of [...origins, ...mothAboard, ...Object.values(comics).flatMap((c) => typeof c.beats === 'function' ? [] : c.beats), ...second]) {
+  for (const beat of [...yardIntro, ...Object.values(comics).flatMap((c) => typeof c.beats === 'function' ? [] : c.beats), ...second]) {
     const words = wordsOf(beat)
     // A page that goes up all at once can say more, but no one panel can.
     const most = 'panels' in beat && beat.all ? Math.max(...beat.panels.map((p) => p.speech.length)) : words.length
@@ -40,33 +37,15 @@ test('every beat of every comic is short, has its art and is spoken by somebody 
 })
 
 test('an undrawn comic changes its pictures, and never shows somebody who’s died or is already on the page', () => {
-  const [pages, whole] = [act4.ending({ heart: 'line', lost: [6, 10], pods: 'covered' }), act4.voices({})].map((beats, i) => casting(beats, i ? [] : [6, 10]).filter((p) => p.length))
+  const pages = casting(act4.ending({ heart: 'line', lost: [6, 10], pods: 'covered' }), [6, 10]).filter((p) => p.length)
   for (const page of pages) for (const name of page) assert.ok(!['brack1', 'brack2', 'dutch1', 'juno1'].includes(name ?? ''), name)
-  assert.equal(new Set(whole.map((p) => p[1])).size, 3, 'three pages with Brack, three pictures')
-  for (const page of casting([{ cast: [9, 0], lines: [[9, 'Dutch.']] }, { cast: [4, 0], lines: [[4, 'Oh.']] }])) assert.ok(!page.includes('brack3') || !page.includes('juno1'))
   assert.notEqual(casting([{ cast: [4, 0], lines: [[4, 'Oh.']] }])[0][0], 'sira1', 'Brack’s in that one')
 })
-test('jobs count their ships right', () => {
-  const said: Record<string, RegExp> = { 'tale-safe': /three/i, 'tale-water': /three/i }
-  for (const [id, n] of Object.entries(said)) {
-    const job = moreJobs[id]
-    assert.equal(job.enemies.length, 3)
-    for (const line of [job.gist!, job.ask, job.briefing]) assert.match(line, n)
-  }
-})
 
-test('Brack’s bunk tells the start of the story with the same pages as the opening', async () => {
+test('Brack’s page can show you the opening again, and nobody else’s can', async () => {
   const { newTale } = await import('../src/tale.ts')
   const { view } = await import('./look.ts')
-  const { sceneAlt } = await import('../src/sceneArt.ts')
-  // One click a page, and nothing left out of the opening.
-  const said = (beats: Beat[]) => beats.flatMap(wordsOf)
-  assert.deepEqual(said(origins).slice(0, said(yardIntro).length), said(yardIntro))
-  assert.ok(origins.length <= 26, String(origins.length))
-  for (const beat of origins) for (const art of 'panels' in beat ? beat.panels.map((p) => p.art) : 'caption' in beat ? [beat.picture!] : []) assert.ok(sceneAlt(art), art)
-  // Two survivors, the lie, Hask, Grist, a ship nobody wanted, the pilot, the rescue, and where the name came from.
-  assert.match(said(origins).join(' '), /Virilon Beta.*Two of us lived.*Killed in action.*Whose side.*Grist.*got a roof.*Mind the instruments.*Vance has you.*scrapyard coyote.*missed the last ship.*You’re coming home.*It’s a coyote/)
   const g = newTale()
-  assert.match(view(g, { who: 0, fold: 'file' }), /data-act="origins"/)
-  assert.doesNotMatch(view(g, { who: 1, fold: 'file' }), /data-act="origins"/)
+  assert.match(view(g, { tab: 'roster', who: 0, fold: 'file' }), /data-act="origins"/)
+  assert.doesNotMatch(view(g, { tab: 'roster', who: 1, fold: 'file' }), /data-act="origins"/)
 })

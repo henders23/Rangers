@@ -304,7 +304,7 @@ export function installField(t: Tactical, site: Site, breach = false) {
     const open = new Set(t.doorways.flatMap((d) => d.open))
     t.walls = [...new Set([...t.walls, ...shut])].filter((p) => !open.has(p))
     t.cover = [...new Set([...t.cover, ...shut, ...voices])].filter((p) => !open.has(p))
-    t.calls = voices.map((at, i) => ({ at, who: ['Vance', 'Elsie', 'Halfway'][i], done: false }))
+    t.calls = voices.map((at, i) => ({ at, who: ['Vance', 'Post Forty', 'Halfway'][i], done: false }))
     t.hosts = voices.length
   }
   if (plan?.task) setTask(t, plan.task, map, fieldWidth)

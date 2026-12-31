@@ -6,11 +6,10 @@ import { comeHome, decks, land, newTale } from '../src/tale.ts'
 import { act, canSecure, chance, doorClosed, endTurn, living, moves, result, updateSight, type Tactical } from '../src/tactics.ts'
 import { canBrake, couple, flats, onRails, rolling, timetable, wagonsText } from '../src/wagons.ts'
 import { loud, wobbly } from '../src/shout.ts'
-import { codas } from '../src/finale.ts'
 import { setPieces } from '../src/operations.ts'
 import { fieldWidth } from '../src/battlefield.ts'
 import { decodeCheckpoint } from '../src/save.ts'
-import { fieldOrders } from '../src/shipbook.ts'
+import { fieldOrders } from '../src/fieldOrders.ts'
 import { dice, sortie, walk } from './coyotes.ts'
 
 const id = 'tale-relay', at = (x: number, y: number) => y * fieldWidth + x
@@ -168,22 +167,6 @@ test('you can get to both of them, wherever the trains are', () => {
 test('turned over, the rails are on the other side', () => {
   const w = couple(setPieces.dials.rails!, true)
   assert.deepEqual(w.lanes.map((l) => l.row), [16, 9, 2])
-})
-
-test('how you crossed gets remembered, that night and at the end', () => {
-  for (const how of ['held', 'clean', 'hit'] as const) {
-    const { g, t } = moonlet()
-    if (how === 'held') t.wagons!.waited = 1
-    if (how !== 'clean') t.wagons!.hits = 2
-    const pages = g.tale!.watch!.log?.length ?? 0
-    comeHome(g, id, true, { tactical: t })
-    assert.deepEqual(g.tale!.watch!.moonlet, { how, who: how === 'held' ? 1 : -1 })
-    assert.ok((g.tale!.watch!.log?.length ?? 1) > pages)
-    assert.ok(decodeCheckpoint(JSON.stringify(g)))
-    const [coda] = codas(g).filter((p) => p.title === 'The ice trains')
-    assert.ok(coda && existsSync('public/comic/' + coda.picture + '.webp'))
-    assert.equal(/Hask/.test(coda.text), how === 'held')
-  }
 })
 
 test('losing remembers nothing, old saves open and bad ones don’t', () => {

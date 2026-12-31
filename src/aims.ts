@@ -20,21 +20,11 @@ type Plan =
 export const plans: Record<string, Plan> = {
   // Get out of the port, past the pickets, into the forge.
   'tale-blockade': { kind: 'through', far: 20, to: 'the lane' },
-  'tale-safe': { kind: 'through', far: 25, to: 'Krell space' },
   'tale-siege': { kind: 'through', far: 36, to: 'the forge' },
   // She's got a ledger aboard. They've got three days they can't remember.
   'tale-convoy': { kind: 'take', who: 1 },
-  'tale-strays': { kind: 'take', who: 1 },
-  // He's only here with his friend. The bailiff's got the paperwork. They follow Clement. The scouts can't see without her.
-  'tale-claim': { kind: 'kill', who: [0], tough: 1.15 },
-  'tale-water': { kind: 'kill', who: [0], tough: 1 },
-  'tale-pilgrims': { kind: 'kill', who: [0], tough: 1.7 },
-  'tale-cattle': { kind: 'kill', who: [0], tough: 1.7 },
   // Wray's nearly here, and those two will shoot her.
   'tale-grid': { kind: 'kill', who: [0, 1], by: 56 },
-  'tale-marker': { kind: 'guard', name: 'Marker Six', look: 'defence-satellite', hp: 20 },
-  'tale-bread': { kind: 'guard', name: 'The bread boats', look: 'synth-hauler', hp: 14 },
-  'tale-lamps': { kind: 'guard', name: 'The mail shuttles', look: 'synth-hauler', hp: 14 },
   'tale-escort': { kind: 'guard', name: 'The peace cutter', look: 'directorate-picket', hp: 22, until: 60 },
   'tale-rear': { kind: 'guard', name: 'The slow boats', look: 'synth-hauler', hp: 19, until: 60 },
 }
@@ -139,7 +129,7 @@ export function goal(b: Battle, clock: Clock) {
   if (b.star) return 'Lose it at the pulsar'
   if (b.flee) return 'Stay alive for ' + secs(b.flee)
   if (b.captureOnly) return 'Take her alive'
-  if (!a) return b.enemies.length > 1 ? 'Beat all ' + count[b.enemies.length] : 'Beat her'
+  if (!a) return b.enemies.length > 1 ? (b.enemies.length === 2 ? 'Beat both' : 'Beat all ' + count[b.enemies.length]) : 'Beat her'
   if (a.kind === 'kill') return 'Beat ' + list(a.who.map((i) => b.enemies[i].name)) + (a.by ? ' in ' + secs(a.by) : '')
   if (a.kind === 'take') return 'Take ' + b.enemies[a.who].name + ' in one piece'
   if (a.kind === 'through') return 'Get through to ' + a.to

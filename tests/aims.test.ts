@@ -6,7 +6,7 @@ import { faction, habits, moves, type Faction } from '../src/factions.ts'
 import { hit, outcome, projectBattery, step, type Battle } from '../src/battle.ts'
 import { begin, foeOf, kestrel, send, waiting } from '../src/wing.ts'
 import { foesPage } from '../src/foes.ts'
-import { extraOrders } from '../src/shipbook.ts'
+import { extraOrders } from '../src/fieldOrders.ts'
 import { reportPage, shipReport, validReport } from '../src/report.ts'
 import { friends } from '../src/missions.ts'
 import { onClock } from '../src/duel/combat.ts'
@@ -14,7 +14,7 @@ import { blank, count, finish, key, page, patience, paused, rate, read, start, t
 
 const game = (mission = 5, mode: 'Captain' | 'Coyote' | 'Story' = 'Captain') => {
   const g = newTale(3, mode)
-  Object.assign(g.tale!, { mission, step: 'work', choice: 'stayed', truth: 'truth', ledger: 'leaked', pact: 'shared', wray: 'cleared', late: 'humans', pods: 'covered' })
+  Object.assign(g.tale!, { mission, step: 'home', choice: 'stayed', truth: 'truth', ledger: 'leaked', pact: 'shared', wray: 'forced', late: '', pods: 'covered' })
   signOn(g)
   return g
 }
@@ -41,13 +41,6 @@ test('ship fights ask for different things, and say what', () => {
 })
 
 test('beating the one that matters is enough, and time can run out', () => {
-  const b = battle('pilgrims', 7)
-  sink(b, 1)
-  assert.equal(outcome(b), '')
-  b.enemies[1].hp = 5
-  sink(b, 0)
-  assert.equal(outcome(b), 'won')
-  assert.ok(ending(b))
   const g = battle('grid', 8)
   sink(g, 0)
   g.elapsed = 56
@@ -98,7 +91,8 @@ test('you get through quicker when they can’t follow', () => {
 })
 
 test('they shoot at whoever you’re looking after until you get in the way', () => {
-  const b = battle('bread', 6)
+  const b = battle('escort', 9)
+  b.wing.length = 1
   begin(b)
   const a = b.aim!
   assert.equal(a.kind, 'guard')
@@ -121,7 +115,7 @@ test('they shoot at whoever you’re looking after until you get in the way', ()
   assert.ok(canCover(b))
   a.hp = 0
   assert.equal(outcome(b), 'lost')
-  assert.ok(ending(b).endsWith('Gone.'))
+  assert.match(ending(b)!, /[.]$/)
   const e = battle('escort', 9)
   e.elapsed = 60
   assert.equal(outcome(e), 'won')
@@ -136,7 +130,7 @@ test('every side has two moves of its own, and they do what they say', () => {
   for (const side of Object.keys(moves) as Faction[]) {
     assert.ok(habits[side])
     for (const m of moves[side]) for (const harm of [5, 7]) {
-      const b = battle('repo'), e = b.enemies[0]
+      const b = battle('convoy'), e = b.enemies[0]
       e.hp -= 10
       projectBattery(b)
       const before = { hp: b.hp, ammo: b.ammo, enemy: e.hp }
@@ -155,7 +149,7 @@ test('nobody with nothing to do leaves you alone, unless it’s an ordinary figh
   const quiet = battle('black', 6)
   begin(quiet)
   assert.equal(quiet.aim, undefined)
-  const b = battle('safe', 2)
+  const b = battle('blockade', 4)
   begin(b)
   b.paused = false
   const idle = waiting(b)
@@ -163,13 +157,13 @@ test('nobody with nothing to do leaves you alone, unless it’s an ordinary figh
   const was = b.enemies[idle[0]].timer
   step(b, 0.5, () => 0.5)
   assert.ok(b.enemies[idle[0]].timer < was)
-  assert.ok(friends['tale-safe'].length)
+  assert.ok(friends['tale-blockade'].length)
 })
 
 test('the test diary counts what happened, and keeps it to itself', () => {
   const kept = new Map<string, string>()
   const store = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) }
-  const d = read(store), job = { id: 'tale-water', title: 'The Water Run', kind: 'ship' as const, mission: 3, mode: 'Captain' }
+  const d = read(store), job = { id: 'tale-convoy', title: 'Baiting the Bear', kind: 'ship' as const, mission: 3, mode: 'Captain' }
   start(d, job)
   finish(d, { end: 'lost', why: 'Kestrel 9 was beaten' })
   start(d, job)
@@ -193,7 +187,7 @@ test('the test diary counts what happened, and keeps it to itself', () => {
   const [row] = tally(back)
   assert.deepEqual([row.goes, row.won, row.lost, row.closed], [3, 1, 1, 1])
   const text = page(back, ['Screen 1 × 1'])
-  assert.match(text, /The Water Run \(ship, Captain\): lost 1, won 1\. Kestrel 9 was beaten\./)
+  assert.match(text, /Baiting the Bear \(ship, Captain\): lost 1, won 1\. Kestrel 9 was beaten\./)
   assert.match(text, /2:05 on the map page/)
   assert.match(text, /On foot: 49 a second/)
   assert.match(text, /Pages: 1 a second\. 100\.0% slow/)
@@ -203,7 +197,7 @@ test('the test diary counts what happened, and keeps it to itself', () => {
   }
 })
 test('one page before a fight lets you send your ships, and opens the card for whoever they’re sent at', () => {
-  const b = battle('water'), page = (at?: { picked: number; open?: number }) => foesPage(b, 'x', 'y', String, at)
+  const b = battle('convoy'), page = (at?: { picked: number; open?: number }) => foesPage(b, 'x', 'y', String, at)
   assert.ok(b.deploying && b.wing.length)
   for (const act of ['b-ready', 'retreat', 'd-ship:-1', 'd-ship:0', 'd-foe:0', 'd-foe:1', 'd-foe:2', 'b-foe:0']) assert.ok(page().includes(`data-act="${act}"`), act)
   // One card open at a time.
@@ -217,11 +211,11 @@ test('one page before a fight lets you send your ships, and opens the card for w
   assert.doesNotMatch(page(), /d-(ship|foe):/)
 })
 test('special orders stay folded, and say what they do when they’re opened', () => {
-  const b = battle('water')
-  assert.doesNotMatch(extraOrders(b, false), /cap:(boost|patch|veil)/)
+  const b = battle('convoy')
+  assert.doesNotMatch(extraOrders(b, false), /cap:(boost|patch)/)
   assert.match(extraOrders(b, true), /cap:boost.*Costs 10 hull/)
   b.watchPlan!.charges = 0
-  assert.match(extraOrders(b, true), /No special orders left/)
+  assert.doesNotMatch(extraOrders(b, true), /pecial orders/)
   assert.doesNotMatch(extraOrders(b, true), /cap:boost/)
 })
 

@@ -5,7 +5,7 @@ import { act, endTurn, living, moves, result, visible, type Tactical } from '../
 import { crack, canShore, collapse, failing, ruptureText } from '../src/rupture.ts'
 import { fieldWidth, installField } from '../src/battlefield.ts'
 import { setPieces } from '../src/operations.ts'
-import { fieldOrders } from '../src/shipbook.ts'
+import { fieldOrders, deckNotes } from '../src/fieldOrders.ts'
 import { walk } from './coyotes.ts'
 
 const at = (x: number, y: number) => y * fieldWidth + x
@@ -30,10 +30,11 @@ function pull(t: Tactical) {
   return u
 }
 
+const said = (t: Tactical) => deckNotes(t).map((n) => n.text).join()
 test('pulling the key gives one whole turn of warning before the west stairs fall', () => {
   const t = city()
   assert.equal(failing(t), undefined)
-  assert.match(fieldOrders(t), /cracked/)
+  assert.match(said(t), /cracked/)
   pull(t)
   assert.equal(collapse(t)?.now, false)
   assert.match(ruptureText(t)!, /end of next round/)
@@ -161,5 +162,5 @@ function pull2(t: Tactical) {
 }
 
 test('only the four marked decks have a collapse', () => {
-  for (const id of Object.keys(decks)) assert.equal(!!land(newTale(1, 'Captain'), id).rupture, ['tale-hull', 'tale-city','tale-seal','tale-haul'].includes(id), id)
+  for (const id of Object.keys(decks)) assert.equal(!!land(newTale(1, 'Captain'), id).rupture, ['tale-hull', 'tale-city'].includes(id), id)
 })

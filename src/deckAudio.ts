@@ -29,7 +29,7 @@ export function reloadSound(u: Unit): Effect {
 export function footfall(u: Unit, dirt: boolean): Layer {
   if (u.body === 'drone') return layer('hover', 0.4)
   if (u.body === 'walker') return layer(dirt ? 'step-heavy-dirt' : 'step-heavy', 0.8)
-  const heavy = u.role === 'Loader' || u.path.includes('plate')
+  const heavy = u.role === 'Loader'
   return layer(dirt ? 'step-dirt' : 'step', heavy ? 0.65 : 0.5, heavy ? 0.84 : 1)
 }
 
@@ -74,7 +74,7 @@ export function contact(target: Unit, shot: Fire, take: number, indoors = false)
   const machine = target.body === 'walker' || target.body === 'drone'
   const hit: Layer[] = []
   if (shot.attack === 'melee') {
-    const plated = shot.struck === 'plate' || target.role === 'Loader' || target.path?.includes('plate')
+    const plated = shot.struck === 'plate' || target.role === 'Loader'
     hit.push(layer(machine ? 'blade-machine' : plated ? 'blade-metal' : 'blade-body', 0.9))
   } else if (shot.struck === 'plate') {
     hit.push(layer('armor', 0.76, 1.2), layer(ricochets[take % ricochets.length], 0.32, 1.08, 0.025))

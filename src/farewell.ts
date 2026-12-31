@@ -1,17 +1,16 @@
 import { eulogy } from './eulogies.ts'
 import { dilemma, type Art } from './home.ts'
-import { portrait } from './pages.ts'
-import { isRecruit, recruit } from './recruits.ts'
+import { recruit } from './recruits.ts'
 import { profiles } from './roster.ts'
-import { absent, boarders, jobById, unread, type Tale } from './tale.ts'
-import { keepIcon } from './below.ts'
+import { absent, boarders, jobById, known, unread, type Tale } from './tale.ts'
+import { kept } from './lives.ts'
 import type { Campaign } from './campaign.ts'
-import type { Line } from './mess.ts'
+import { portrait, type Line } from './pages.ts'
 import { about } from './without.ts'
 
 // Somebody hasn't come home. Before anything else happens aboard, one of the crew says something about them, and
 // then the Captain does. It changes nothing, except what's read out at the end.
-export const mourned = (t: Tale) => t.step !== 'home' || t.mission >= 12 || t.founding || t.news || t.report || t.trip || t.stop || unread(t)
+export const mourned = (t: Tale) => t.step !== 'home' || t.mission >= 12 || t.founding || t.report || unread(t)
   ? undefined : t.lost.find((id) => t.fallen?.[id] && t.fallen[id].said === undefined)
 // The first of them who's here to say it, and isn't talking about somebody else who's gone.
 export function mourner(t: Tale, id: number): Line {
@@ -21,10 +20,10 @@ export function mourner(t: Tale, id: number): Line {
 const title = (id: number) => { const was = recruit(id)?.name, now = profiles[id].name; return was && was !== now ? `${was}, “${now}”` : now }
 export function farewellPage(g: Campaign, id: number, art: Art) {
   const t = g.tale!, f = t.fallen![id], n = Math.max(1, g.roster.members[id].missions)
-  const keep = isRecruit(id) ? '' : keepIcon(g, id, art)
+  const keep = kept[id] ? `<img src="${art('item-keep' + id)}" alt="">` : ''
   return dilemma(g, art, {
     cls: 'farewell', title: title(id), picture: 'room-glass',
-    text: `${profiles[id].role}. ${n} ${n > 1 ? 'jobs' : 'job'} with us.<br>Killed on day ${f.day}. ${jobById(f.job).title}.`,
+    text: `${profiles[id].role}. ${n} ${n > 1 ? 'jobs' : 'job'} with us.<br>Killed on day ${f.day}. ${known(f.job) ? jobById(f.job).title + '.' : ''}`,
     photo: `<div class="o-photo"><img src="${art(portrait(id)!)}" alt="">${keep}</div>`,
     plea: mourner(t, id), ask: 'Say something, Captain.',
     answers: eulogy(id).words.map((label, i) => ({ act: 't-rest:' + i, label })),

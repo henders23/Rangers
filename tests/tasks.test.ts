@@ -8,7 +8,6 @@ import { fieldCells, fieldWidth, passable } from '../src/battlefield.ts'
 import { deckPlan } from '../src/operations.ts'
 import { decodeCheckpoint } from '../src/save.ts'
 import { mark, setTask, taskGoal, wanted, working } from '../src/tasks.ts'
-import { jobSort, outlinePage, scout } from '../src/outline.ts'
 import { foesPage, guns } from '../src/foes.ts'
 import { block, strength } from '../src/battle.ts'
 import { learnt } from '../src/training.ts'
@@ -21,22 +20,18 @@ const plan = (id: string) => deckPlan({ plan: decks[id] } as Tactical)!
 const jobs = Object.keys(decks).filter((id) => plan(id).task)
 const on = (id: string) => {
   const g = newTale(3, 'Captain')
-  Object.assign(g.tale!, { mission: 2, step: 'home', choice: 'stayed', box: 'sold' })
+  Object.assign(g.tale!, { mission: 2, step: 'home', choice: 'stayed', box: 'opened' })
   const t = land(g, id)
   return { g, t }
 }
 const drop = (t: Tactical) => { for (const u of t.units) if (u.hostile) { u.hp = 0; u.inbound = false } t.wave = 0 }
 
-test('there are six sorts of job besides the old ones, and the briefing says which', () => {
-  assert.equal(new Set(jobs.map((id) => plan(id).task!.kind)).size, 6)
-  assert.ok(new Set(Object.keys(decks).map((id) => jobSort(on(id).t))).size >= 8)
-  for (const id of Object.keys(decks)) {
-    const { g } = on(id), t = scout(g, id, [0, 1, 2, 3])
-    const page = outlinePage(g, id, [0, 1, 2, 3], 0, 'A job', { btn }, { gist: 'Something.', reward: 1200 })
-    assert.match(page, /Mission briefing/)
-    assert.match(page, /1,200 CR/)
+test('there are four sorts of job besides the old ones, and each says what it’s after', () => {
+  assert.equal(new Set(jobs.map((id) => plan(id).task!.kind)).size, 4)
+  for (const id of jobs) {
+    const { g, t } = on(id), page = aboard(g, { ...start(), muster: { job: id, team: [0, 1, 2, 3, 6, 10], pick: -1 } }, tools)
+    assert.ok(page.includes('t-go:' + id), id)
     assert.doesNotMatch(page, /undefined|NaN/)
-    if (t.task) assert.ok(page.includes(t.task.goal), id)
   }
 })
 test('whatever you’re sent for can be walked up to', () => {
@@ -49,10 +44,10 @@ test('whatever you’re sent for can be walked up to', () => {
   }
 })
 test('collecting wants all of them, in any order', () => {
-  const { t } = on('tale-letters')
+  const { t } = on('tale-relay')
   drop(t)
   assert.equal(result(t), '')
-  for (let n = t.task!.total; n > 0; n--) {
+  for (let n = t.task!.spots.length; n > 0; n--) {
     t.units[0].pos = t.task!.spots.at(-1)!
     t.units[0].ap = 2
     t.selected = 0
@@ -63,7 +58,7 @@ test('collecting wants all of them, in any order', () => {
   assert.equal(result(t), 'won')
 })
 test('somebody wanted alive kneels instead of dying, and then it’s cuffs', () => {
-  const { t } = on('tale-forty'), pike = mark(t)!
+  const { t } = on('tale-hall'), pike = mark(t)!
   assert.ok(wanted(t, pike))
   for (const u of t.units) if (u.hostile && u !== pike) { u.hp = 0; u.inbound = false }
   t.wave = 0
@@ -78,7 +73,7 @@ test('somebody wanted alive kneels instead of dying, and then it’s cuffs', () 
   assert.equal(result(t), 'won')
 })
 test('holding only counts while somebody’s there and nobody’s on top of them', () => {
-  const { t } = on('tale-nose'), left = t.task!.left
+  const { t } = on('tale-prow'), left = t.task!.left
   drop(t)
   // One of them’s left, and they’re not going anywhere.
   const last = t.units.find((u) => u.hostile)!
@@ -98,7 +93,7 @@ test('a job with no kind is left as it was', () => {
   assert.equal(typeof setTask, 'function')
 })
 test('the card for each ship says what that ship does', () => {
-  for (const id of ['tale-water', 'tale-safe', 'tale-black', 'tale-chase', 'tale-lure']) {
+  for (const id of ['tale-convoy', 'tale-blockade', 'tale-black', 'tale-chase', 'tale-lure']) {
     const { g } = on('tale-hall'), b = fight(g, id), page = foesPage(b, 'A fight', 'Somewhere', String)
     assert.doesNotMatch(page, /undefined|NaN|Nobody’s got a picture/)
     for (const [i, e] of b.enemies.entries()) {
@@ -108,12 +103,12 @@ test('the card for each ship says what that ship does', () => {
   }
 })
 test('the end of a job says what everybody got, and it survives a save', () => {
-  const { g, t } = on('tale-letters')
+  const { g, t } = on('tale-carrier')
   const u = t.units[1], v = t.units[2]
   u.hp = 0
   v.hp = 2
   const before = g.roster.members.map((m) => m.xp)
-  comeHome(g, 'tale-letters', true, { tactical: t })
+  comeHome(g, 'tale-carrier', true, { tactical: t })
   const r = g.tale!.report!
   assert.equal(r.kind, 'squad')
   for (const c of r.crew) assert.equal(g.roster.members[c.id].xp - before[c.id], c.gain)
@@ -126,36 +121,23 @@ test('the end of a job says what everybody got, and it survives a save', () => {
   assert.equal(decodeCheckpoint(JSON.stringify({ version: 8, ...g })), undefined)
 })
 test('a rest cures anything', () => {
-  const { g, t } = on('tale-letters')
+  const { g, t } = on('tale-carrier')
   t.units[1].hp = 0
-  comeHome(g, 'tale-letters', true, { tactical: t })
+  comeHome(g, 'tale-carrier', true, { tactical: t })
   const id = t.units[1].id
   assert.equal(g.roster.members[id].injury, 2)
-  comeHome(g, 'tale-water', true, { battle: fight(g, 'tale-water') })
+  comeHome(g, 'tale-convoy', true, { battle: fight(g, 'tale-convoy') })
   assert.equal(g.roster.members[id].injury, 0)
 })
 test('the end of a ship fight says how the ship is', () => {
-  const { g } = on('tale-hall'), b = fight(g, 'tale-water'), was = g.hull
-  const won = duel(b, dice(5)) === 'won'
-  comeHome(g, 'tale-water', won, { battle: b })
+  const { g } = on('tale-hall'), b = fight(g, 'tale-convoy'), was = g.hull
+  b.hp -= 4
+  const won = true
+  comeHome(g, 'tale-convoy', won, { battle: b })
   const r = g.tale!.report!
   assert.deepEqual([r.ship!.from, r.ship!.to], [was, g.hull])
   assert.equal(r.foes.length, b.enemies.length)
   assert.doesNotMatch(aboard(g, start(), tools), /undefined|NaN/)
-})
-test('five upgrades: three with the rank, two with the years', () => {
-  assert.deepEqual([[0, 0], [1, 30], [3, 140], [3, 200], [3, 260], [2, 999]].map(([r, xp]) => learnt(r, xp)), [0, 1, 3, 4, 5, 2])
-  const { g } = on('tale-hall'), m = g.roster.members[0]
-  Object.assign(m, { xp: 400, rank: 3, path: [] })
-  const power = stats(g.roster, 0, false).power
-  for (let i = 0; i < 6; i++) train(g, 0, i === 3 || i === 4 ? 1 : 0)
-  assert.equal(m.path.length, 5)
-  assert.deepEqual(m.path.slice(3), ['sharp', 'plate'])
-  assert.ok(stats(g.roster, 0, false).power > power)
-  assert.ok(decodeCheckpoint(JSON.stringify({ version: 8, ...g })))
-  m.path.splice(3, 2, 'grit', 'headstart')
-  const u = land(g, 'tale-letters').units[0]
-  assert.ok(u.devoted && u.ap === 3)
 })
 test('an ordinary squad can finish every one of them', () => {
   for (const id of jobs) {

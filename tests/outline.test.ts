@@ -4,7 +4,9 @@ import { comeHome, decks, land, newTale, party, pickTeam, signOn, squadSize, swa
 import { decodeCheckpoint } from '../src/save.ts'
 import { fieldWidth } from '../src/battlefield.ts'
 import { breather, goesOn, liftHere, onward } from '../src/onward.ts'
-import { outlinePage, stages } from '../src/outline.ts'
+import { aboard } from '../src/aboard.ts'
+import { start } from '../src/home.ts'
+import { stages } from '../src/outline.ts'
 import { act, canFinish, canSecure, endTurn, finish, living, result } from '../src/tactics.ts'
 import { setPieces } from '../src/operations.ts'
 import { dice, sortie } from './coyotes.ts'
@@ -25,7 +27,7 @@ const btn = (a: string, b: string) => `<button data-act="${a}">${b}</button>`
 
 test('every squad job has a plan, and looking at it changes nothing', () => {
   for (const job of Object.keys(decks)) {
-    const g = forge(), before = JSON.stringify(g), page = outlinePage(g, job, party(g, job), 0, 'Title', { btn })
+    const g = forge(), before = JSON.stringify(g), page = aboard(g, { ...start(), muster: { job, team: party(g, job), pick: -1 } }, { btn, art: String })
     assert.equal(JSON.stringify(g), before, job)
     assert.match(page, /<svg class="deckmap"/)
     assert.doesNotMatch(page, /undefined|NaN/, job)
@@ -35,12 +37,12 @@ test('every squad job has a plan, and looking at it changes nothing', () => {
   }
 })
 const big = ['tale-docks', 'tale-prow', 'tale-post', 'tale-hull', 'tale-carrier', 'tale-city', 'tale-hall', id, 'tale-relay', 'tale-heart', 'tale-stand', 'tale-ash', 'tale-vow', 'tale-brig']
-test('six go on the big missions and four go everywhere else, and a save remembers all six', () => {
+test('six go on every squad fight there is, and a save remembers all six', () => {
   const g = forge()
   for (const job of Object.keys(decks)) assert.equal(squadSize(job), big.includes(job) ? 6 : 4, job)
   const team = party(g, id)
   assert.equal(new Set(team).size, 6)
-  assert.equal(party(g, 'tale-stock').length, 4)
+  assert.equal(party(g, 'tale-ash').length, 6)
   assert.equal(living(land(g, id), false).length, 6)
   const spare = [0, 1, 2, 3, 6, 10, 12, 13, 14].find((i) => !team.includes(i))!, other = swap(g, id, team, team[5], spare)
   assert.ok(other.includes(spare))

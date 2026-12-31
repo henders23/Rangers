@@ -4,18 +4,18 @@ import { comeHome, fight, land, newTale, party, taleKey } from '../src/tale.ts'
 import { act, endTurn, living, updateSight, canFinish } from '../src/tactics.ts'
 import { chain, planMove, threat } from '../src/manoeuvres.ts'
 import { readSlot, secondKey, secondWatch, writeSlot } from '../src/secondWatch.ts'
-import { intervene, pledge, standBy, grudge } from '../src/shipMemory.ts'
-import { fieldOrders } from '../src/shipbook.ts'
+import { fieldOrders, deckNotes } from '../src/fieldOrders.ts'
 import { detail, record } from '../src/watch.ts'
 import { startRupture, tear } from '../src/rupture.ts'
 import { installField } from '../src/battlefield.ts'
 import { walk } from './coyotes.ts'
 import { view } from './look.ts'
+import { range as yard } from './range.ts'
 
 function deck(force: 'human' | 'veyri') {
   const g = newTale(3, 'Captain')
   g.tale!.mission = 3
-  const t = land(g, 'tale-scrap')
+  const t = land(g, yard)
   t.force = force
   t.walls = []
   t.cover = []
@@ -41,7 +41,7 @@ test('telegraphed displacement and retreat resolve on the exact advertised tile'
   for (const force of ['human','veyri'] as const) {
     const {t,a,e} = deck(force)
     const p = threat(t)!
-    assert.ok(!p.stopped && fieldOrders(t).includes(p.text))
+    assert.ok(!p.stopped && deckNotes(t).some((n) => n.text === p.text))
     endTurn(t, () => 0.99)
     assert.equal((force === 'human' ? e : a).pos,p.to)
     assert.equal(t.cues.filter(c => c.kind === 'fire').length,force === 'human' ? 1 : 0)
@@ -87,7 +87,7 @@ test('the glass preview matches a cascading kill and a braced bystander is safe'
 })
 
 test('both new collapses leave a longer route and no isolated deck in either orientation', () => {
-  for (const id of ['tale-haul','tale-seal']) for (const flip of [0,1]) {
+  for (const id of ['tale-hull','tale-city']) for (const flip of [0,1]) {
     const t = land(newTale(),id)
     t.field = undefined
     t.landSeed = flip
@@ -101,53 +101,9 @@ test('both new collapses leave a longer route and no isolated deck in either ori
   }
 })
 
-test('a friend can take a hit once, only in reach and with enough HP, and the bunk remembers', () => {
-  const g = newTale(), m = g.tale!.watch!
-  m.bonds.push('0:1')
-  assert.ok(!pledge(g,1,2))
-  assert.ok(pledge(g,1,0))
-  const t = land(g,'tale-hull'), [a,b] = living(t,false)
-  a.hp = 0
-  b.pos = 180
-  intervene(t,a)
-  assert.equal(a.hp,0)
-  b.pos = a.pos+1
-  b.hp = 3
-  assert.ok(!standBy(t)?.ready)
-  b.hp = 5
-  intervene(t,a)
-  assert.equal(a.hp,1)
-  assert.equal(b.hp,2)
-  assert.ok(!standBy(t))
-  record(g,'tale-hull','Hulk',true,undefined,t)
-  assert.ok(!m.pledge)
-  assert.match(view(g,{who:1,fold:'pals'}),/took a hit for/)
-})
-
-test('a broken promise costs trust until the pair helps each other', () => {
-  const g = newTale(), m = g.tale!.watch!
-  m.bonds.push('0:1','1:2')
-  m.quarrels = [{who:1,gone:2,word:'go',end:'left',told:1}]
-  const t = land(g,'tale-hull')
-  assert.ok(grudge(m,1))
-  assert.deepEqual(t.detail!.bonds,['1:2'])
-  t.detail!.helped.push('0:1')
-  record(g,'tale-hull','Hulk',true,undefined,t)
-  assert.ok(detail(m,'tale-hull',1).bonds.includes('0:1'))
-})
-
-test('heavy battle damage leaves an inspectable patch after repairs', () => {
-  const g = newTale()
-  const battle = fight(g,'tale-ambush')
-  battle.hp = 0
-  comeHome(g,'tale-ambush',false,{battle})
-  g.hull = 100
-  assert.match(view(g,{tab:'ship',part:'hull',fold:'hits'}),/60 hull[\s\S]*Munoz/)
-})
-
 function finished() {
   const g = newTale(9,'Captain')
-  Object.assign(g.tale!, {mission:12,step:'home',box:'sold',choice:'stayed',truth:'truth',ledger:'leaked',pact:'shared',wray:'cleared',late:'humans',pods:'covered',heart:'line'})
+  Object.assign(g.tale!, {mission:12,step:'home',box:'opened',choice:'stayed',truth:'truth',ledger:'leaked',pact:'shared',wray:'forced',late:'',pods:'covered',heart:'line'})
   return g
 }
 test('second watch has a separate recoverable checkpoint and never touches the original', () => {

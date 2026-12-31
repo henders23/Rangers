@@ -1,9 +1,9 @@
 import { assessor, caretaker, clement, pell, rusk, wray } from './act3.ts'
 import type { Mission } from './campaign.ts'
-import type { Chapter, Decision, Gap, Told } from './missions.ts'
+import type { Chapter, Decision, Told } from './missions.ts'
 import type { StoryPlan } from './operations.ts'
 import type { Beat } from './radio.ts'
-import type { Job, Plan } from './tale.ts'
+import type { Plan } from './tale.ts'
 import type { Friend } from './wing.ts'
 
 // Act 3, Missions 7 to 9: everything that's written for it except the comics, which are in act3.ts.
@@ -23,14 +23,12 @@ export const chapters: Record<number, Chapter> = {
     council: 'Pell’s got the grid key, and Wray’s eight minutes out. How do we get in?',
     picture: 'ringwindow', plans: ['uniform', 'lift', 'stairs'],
     gap: { name: 'The guns', title: 'Two still awake', picture: 'scene-gate', go: 'Get in the way', text: 'Wray’s fleet is nearly here. Two of the city’s guns haven’t heard that it’s over.', ship: true },
-    hard: { name: 'The bargain', title: 'Page two', picture: 'order', text: 'Wray wants her name cleared. Juno’s got the page with her name on it.', plea: [Vohn, 'Six thousand of mine. Choose your words with care, Captain.'] },
   },
   9: {
     title: 'Into the Citadel-Drift', gist: 'The Krell have started attacking everybody. Even each other.', first: 'tale-escort', second: 'tale-hall',
     council: 'We’ve got a small ship full of diplomats, and a minefield. Suggestions?',
     picture: 'world-drift', plans: ['song', 'wake', 'close'],
     gap: { name: 'The War-Hall', title: 'The drum', picture: 'war-drum', go: 'Take the squad in', text: 'Whoever’s on that drum is driving them all mad. The drummer’s at the far end of the hall.', tip: 'Nobody has to beat the whole hall. <b>Stop the drummer.</b>' },
-    hard: { name: 'The weak link', title: 'Fuel for two', picture: 'chart', text: 'You can get two of them ready in time. The third one will turn up late.', plea: [Sira, 'I’ve done it four ways. It never comes out at three.'] },
   },
 }
 
@@ -85,11 +83,8 @@ export const storyFights: Record<string, Mission> = {
 }
 export const shipNames: Record<string, string[]> = {
   'tale-siege': ['Soap', 'Hot Water', 'Forge Gun Two'],
-  'tale-pilgrims': ['Elbow Grease', 'Stain', 'Rinse'],
   'tale-grid': ['City Gun Nine', 'City Gun Ten', 'Night Watch'],
-  'tale-lamps': ['City Gun Four', 'City Gun Five', 'Lost Dog'],
   'tale-escort': ['Old Grudge', 'First Cut', 'Last Word'],
-  'tale-strays': ['Deaf Ear', 'Loud Mouth', 'Bad Temper'],
 }
 const delivery: Friend = { name: 'Free Delivery', look: 'synth-hauler', hull: 38, pace: 1.1, why: 'Dovi’s old crew. The black ships destroyed their port.' }
 const debt: Friend = { name: 'Salt Debt', look: 'krell-ironclad', hull: 36, pace: 1.05, why: 'Sarro’s people. We saved Sarro at Redline-9.', owed: 'stayed' }
@@ -102,101 +97,12 @@ const friendly: Friend = { name: 'Plain Dealing', look: 'directorate-picket', hu
 const slate = { name: 'Clean Slate', look: 'directorate-cruiser', hull: 42, pace: 1.1 } as const
 export const friends: Record<string, Friend[]> = {
   'tale-siege': [delivery, friendly, debt],
-  'tale-pilgrims': [delivery, counted, uncounted],
   'tale-grid': [delivery, counted, uncounted],
-  'tale-lamps': [delivery, counted, uncounted],
   // The cutter's last, so she stays with you unless there's nobody else.
   'tale-escort': [counted, uncounted, { ...slate, why: 'Admiral Wray. We cleared her name, so she’s come to help.', owed: 'cleared' }, { name: 'Best Manners', look: 'directorate-picket', hull: 24, pace: 0.9, why: 'Directorate. She’s here to protect Rusk’s peace cutter.' }],
-  'tale-strays': [{ ...synths, why: 'The Synths. We gave them fuel first, so they’re ready.', owed: 'fuel-synths' }, { ...slate, why: 'Admiral Wray. We gave her fuel first, so she’s ready.', owed: 'fuel-humans' }, { name: 'Grave Debt', look: 'krell-dread-fortress', hull: 44, pace: 1, why: 'Vohn’s Krell. We gave them fuel first, so they’re ready.', owed: 'fuel-krell' }],
 }
 export const storyDecks: Record<string, StoryPlan> = {
   'tale-forge': 'forge', 'tale-city': 'city', 'tale-hall': 'hall',
-  'tale-shift': 'shift', 'tale-form': 'form', 'tale-lift': 'lift', 'tale-mum': 'mum', 'tale-fuel': 'fuel', 'tale-seal': 'seal',
-}
-
-export const moreJobs: Record<string, Job> = {
-  // After Mission 7.
-  'tale-shift': {
-    ...base, id: 'tale-shift', title: 'Night Shift', location: 'The Star-Forge', reward: 800, who: AX4, kind: 'Paid work', art: 'forgewindow',
-    gist: 'The forge’s night shift is still building black ships.',
-    ask: 'The night shift has not been told that it is over. They are very keen. I respect that.',
-    minds: [Moth, 'Can’t we just tell them?'], gain: '',
-    thanks: 'I told them that they could stop. One of them asked what stopping was.',
-  },
-  'tale-pilgrims': {
-    ...base, id: 'tale-pilgrims', title: 'Clean Hands', location: 'Off the Star-Forge', reward: 1600, enemies: ['raider', 'raider', 'raider'], looks: ['directorate-cruiser', 'directorate-picket', 'directorate-picket'],
-    who: Sira, kind: 'Paid work', art: 'clement',
-    gist: 'Brother Clement’s zealots are back with burn-rails.',
-    ask: 'Clean Hands just jumped back in—three ships, broadcast hymns, incendiary rails hot.',
-    minds: [Teller, 'Fanatics never run short of volunteers.'], gain: '',
-    thanks: 'Clement swore he forgave us right as his engines went. Good riddance.',
-  },
-  'tale-form': {
-    ...base, id: 'tale-form', title: 'Notice', location: 'Collective records office', reward: 350, who: Tally, kind: 'Tally asks', art: 'scene-ledger', personal: true,
-    gist: 'Tally wants to clear its desertion flag at the records office.',
-    ask: 'My serial is still listed as stolen stock. File the discharge form and their hunters drop me.',
-    minds: [Moth, 'We’re shooting our way in so you can resign?'], gain: '',
-    report: 'Tally stamped both sides under fire and dropped it in the slot.',
-    thanks: 'Under “reason for leaving” I put “Friday”. Felt earned.',
-  },
-  // After Mission 8.
-  'tale-lift': {
-    ...base, id: 'tale-lift', title: 'Going Down', location: 'Castigon Ring', reward: 1000, who: Teller, kind: 'Paid work', art: 'scene-rescue',
-    gist: 'Nineteen dockers are trapped in a dead lift shaft.',
-    ask: 'Nineteen civilians stuck in shaft four since the guns went off. Security bots are shooting anyone near.',
-    minds: [Dutch, 'Wasn’t my charges jammed that one—I checked.'], gain: '',
-    thanks: 'Nineteen trapped, twenty carried out. One of them had her baby between floors.',
-  },
-  'tale-lamps': {
-    ...base, id: 'tale-lamps', title: 'Lights Out', location: 'Off Castigon Ring', reward: 1200, enemies: ['machine', 'machine', 'raider'], looks: ['defence-satellite', 'defence-satellite', 'directorate-picket'],
-    who: Dutch, kind: 'Paid work', art: 'scene-seal',
-    gist: 'Keep two rogue defence guns off the mail shuttles.',
-    ask: 'Two outer turrets ignored the stand-down and just blew a mail cutter to scrap.',
-    minds: [Juno, 'Half the fleet’s casualty lists were on that boat.'], gain: '',
-    thanks: 'Both batteries dark. Saved the rest of the traffic lane.',
-  },
-  'tale-mum': {
-    ...base, id: 'tale-mum', title: 'Level Nine', location: 'Castigon Ring', reward: 300, who: Yale, kind: 'Yale asks', art: 'scene-prisoners', personal: true,
-    gist: 'Pell’s loyalists sealed Yale’s mother inside Level Nine.',
-    ask: 'My mum’s block on Level Nine is locked down by Pell’s holdouts. They know my name.',
-    minds: [Moth, 'Then we go knock before they do.'], gain: '',
-    report: 'She checked every bruise on Yale’s arms before letting anyone sit down.',
-    thanks: 'She stitched my corporal stripes back on upside down. Said it was more honest.',
-  },
-  // After Mission 9.
-  'tale-fuel': {
-    ...base, id: 'tale-fuel', title: 'Kind Regards', location: 'The broker’s depot', reward: 1000, who: Juno, kind: 'Paid work', art: 'after-sold',
-    gist: 'Drain the fuel out of the broker’s depot.',
-    ask: 'Remember the broker who wanted that black box? He’s been fuelling the black ships.',
-    minds: [Hask, 'Let me take point on the breach.'], gain: '',
-    thanks: 'Left his tanks venting into vacuum. Doubt he’ll be sending another invoice.',
-  },
-  'tale-strays': {
-    ...base, id: 'tale-strays', title: 'Strays', location: 'The Citadel-Drift', reward: 1900, enemies: ['alien', 'alien', 'alien'], looks: ['krell-blood-fang', 'krell-ironclad', 'krell-blood-fang'],
-    who: Hask, kind: 'Paid work', art: 'world-drift',
-    gist: 'Stop a Krell ship that’s still lost in the drum. Don’t sink her.',
-    ask: 'The drum stopped, but three crews haven’t snapped out of it. Bring them down clean if we can.',
-    minds: [Vohn, 'Or break their drives before they butcher a transport.'], gain: '',
-    thanks: 'Pulled most of their bridge crews out alive. None remembered the last three days.',
-  },
-  'tale-seal': {
-    ...base, id: 'tale-seal', title: 'The Other Half', location: 'Wreck of the Grave Oath', reward: 300, who: Vohn, kind: 'Vohn asks', art: 'scene-frigate', personal: true,
-    gist: 'Half of Vohn’s war-seal is still aboard his dead flagship.',
-    ask: 'My command seal split at Anchor-Point. The other half’s in my wreck—and my dead crew are still walking.',
-    minds: [Teller, 'Black glass got into the pods, didn’t it?'], gain: '',
-    report: 'Vohn called out every dead crewman’s rank as we cleared the corridor.',
-    thanks: 'Halves don’t line up anymore. Suits me fine.',
-  },
-}
-export const boards: Record<number, () => string[]> = {
-  7: () => ['tale-pilgrims'],
-  8: () => ['tale-lift', 'tale-lamps'],
-  9: () => ['tale-strays'],
-}
-export const tricks: Record<string, string> = {
-  'tale-shift': 'Stop all of them. More come on shift as you go.',
-  'tale-fuel': 'Two valves, one on each deck. Then last two rounds.',
-  'tale-seal': 'Gravity goes every second round.',
 }
 
 export const decisions: Record<number, Decision> = {
@@ -207,24 +113,8 @@ export const decisions: Record<number, Decision> = {
       lent: { label: 'Lend them Grist', terms: ['800 CR now', 'Grist’s away until Mission 9', 'Their ship fights better with Grist aboard'], pay: 800, log: 'Lent Grist to the Synths.' },
     },
   },
-  8: {
-    field: 'wray',
-    options: {
-      cleared: { label: 'Clear her name', terms: ['500 CR', 'Wray fights beside you in Mission 9', 'The Krell hear it, and shoot faster'], pay: 500, log: 'Told everybody that Redline-9 wasn’t Wray’s fault.' },
-      forced: { label: 'Show her page two', terms: ['1,500 CR', 'She’ll come, but not for Mission 9', 'Nobody lies about Redline-9'], pay: 1500, log: 'Showed Wray what she signed.' },
-    },
-  },
-  9: {
-    field: 'late',
-    options: {
-      synths: { label: 'The Synths wait', terms: ['1,000 CR', 'Wray and the Krell are ready'], pay: 1000, log: 'Left the Synths until last.' },
-      humans: { label: 'Wray waits', terms: ['1,000 CR', 'The Synths and the Krell are ready'], pay: 1000, log: 'Left Admiral Wray until last.' },
-      krell: { label: 'The Krell wait', terms: ['1,000 CR', 'The Synths and Wray are ready'], pay: 1000, log: 'Left the Krell until last.' },
-    },
-  },
 }
 
-const lentGrist = 'Grist, on the radio'
 export const aftermath: Record<string, Told> = {
   shared: { title: 'A quarter', picture: 'theform', text: 'Nine signatures in triplicate. First time the Collective ever shook hands with deserters.',
     lines: [[Tally, 'They want to know if that quarter comes off gross or net. Typical.'], [Grist, 'You kept me on the roster, Captain. Thank you.']] },
@@ -248,175 +138,6 @@ export const setbacks: Record<string, Told> = {
   'tale-grid': { title: 'That went badly', picture: 'scene-seal', text: 'Hiding behind the ring’s lower gantry with smoke pouring off portside.', lines: [['Munoz, on the radio', 'Ten minutes to weld the manifold—don’t poke your nose out yet.']] },
   'tale-escort': { title: 'That went badly', picture: 'world-drift', text: 'Dragged the diplomatic cutter clear backwards. Hull’s scored to the ribs.', lines: [[rusk, 'Tell me when we’re going back in so I can strap down properly.']] },
   'tale-hall': { title: 'That went badly', picture: 'war-drum', text: 'Back out through the great doors with ears ringing. That drum hasn’t slowed down.', lines: [[Hask, 'Stuff wax in your comm-buds next run. Go again.']] },
-}
-
-export const talks: Record<number, Gap> = {
-  7: {
-    order: ['supper', Sira, Tally, Teller, Vohn, Yale], done: {},
-    scenes: {
-      supper: ({ pact }) => pact === 'lent' ? {
-        lines: [[Moth, 'Move the soup pot off Grist’s bench.'], [Dutch, 'Nobody’s sitting there, kid.'], [Moth, 'Not the point. Keep it clear till it gets back.']],
-        replies: [
-          { say: 'Grist’ll be back before the Drift.', back: [[Moth, 'Better be. Place is too quiet without that lens staring at us.']] },
-          { say: 'It volunteered, Moth.', back: [[Teller, 'Grist always volunteers. That’s why the captain’s supposed to say no.']] },
-        ],
-      } : {
-        lines: [[Moth, 'Synths are skimming a quarter off every job now?'], [Tally, 'Twenty-five percent off side jobs. The big ones stay intact.'], [Moth, 'Cheap price if they actually shoot straight.']],
-        replies: [
-          { say: 'Cheaper than trading away a crewmate.', back: [[Grist, 'My transfer value was zero credits, Captain.'], [Teller, 'Not to us, tin-head.']] },
-          { say: 'We’ll make it back in salvage.', back: [[Dutch, 'Always do. Long as the hull holds together.']] },
-        ],
-      },
-      [Sira]: () => ({
-        lines: [[Sira, 'Halfway’s dockhands dragged Dovi’s tug out before the hull broke.'], [Sira, 'They’re flying Free Delivery on our wing till we burn that thing out of the sky.'], [Teller, 'They’re civilians in a cargo hauler, Sira.']],
-        replies: [
-          { say: 'They’ve got as much right to this fight as we do.', back: [[Sira, 'Damn right. Dovi’d be swearing at them for scratching the paint.']] },
-          { say: 'Tell them to stay behind our shields.', back: [[Sira, 'I told them. They switched off their radio and loaded flak.']] },
-        ],
-      }),
-      [Tally]: () => ({
-        lines: [[Tally, 'The Assessor flagged my serial as unreturned depot hardware.'], [AX4, 'Standard Collective recovery protocol. Hunter-drones follow.'], [Tally, 'I never filed my discharge slip. It’s sitting in their records block.']],
-        replies: [
-          { say: 'Fill one in. I’ll sign it.', back: [[Tally, 'Reason for leaving: Friday. I have kept the carbon copy.']] },
-          { say: 'Let them send drones—we’ve scrapped worse.', back: [[Tally, 'Paperwork is cheaper. I have posted one. Reason for leaving: Friday.']] },
-        ],
-      }),
-      [Teller]: ({ pact }) => pact === 'lent' ? {
-        lines: [[Teller, 'Grist left me a full injury sheet before it boarded their shuttle.'], [Teller, '“Dutch: bad left knee. Moth: hides cracked ribs. Brack: hasn’t slept since Halfway.”']],
-        replies: [
-          { say: 'I sleep plenty.', back: [[Teller, 'Its margin note says you’d say that too.']] },
-          { say: 'What did it put down for you?', back: [[Teller, '“Carries everyone else’s dead.” Cheeky bloody toaster.']] },
-        ],
-      } : {
-        lines: [[Teller, 'I had a wrench in my coat if you’d signed Grist over.'], [Hask, 'I was backing his play, Captain.'], [Teller, 'Nobody gets traded off this ship like spare parts.']],
-        replies: [
-          { say: 'Fair. I’d expect the same if it were me.', back: [[Teller, 'Good. Keep it that way.']] },
-          { say: 'Grist was ready to go.', back: [[Teller, 'That’s what scared me. It still thinks it’s property.']] },
-        ],
-      },
-      [Vohn]: () => ({
-        lines: [[Vohn, 'Nineteen years I shelled that Synth forge. Today its doors opened for us.'], [Dutch, 'Felt weird docking without flak chewing the hull, eh?'], [Vohn, 'Felt wrong. Useful, though.']],
-        replies: [
-          { say: 'Wray’s Directorate fleet is next.', back: [[Vohn, 'Keep her off my deck till we need her guns.']] },
-          { say: 'Think your clans will listen when it’s their turn?', back: [[Vohn, 'Krell only listen when the enemy’s bigger than the grudge.']] },
-        ],
-      }),
-      [Yale]: () => ({
-        lines: [[Yale, 'Juno said our next jump’s Castigon Ring.'], [Moth, 'Thought you knew the docks there?'], [Yale, 'I grew up on Level Nine. My mum still thinks I’m a loyal marine.']],
-        replies: [
-          { say: 'Stay on the ship if you want, Yale.', back: [[Yale, 'No chance. Pell’s down there—I know how he deploys his squads.']] },
-          { say: 'We’ll keep your head down till we clear Wray’s lane.', back: [[Yale, 'Too late for quiet. Half the garrison knows my face.']] },
-        ],
-      }),
-    },
-  },
-  8: {
-    order: ['supper', Yale, Hask, Moth, Vohn], done: {},
-    scenes: {
-      supper: ({ pact, ledger }) => ({
-        lines: [
-          ledger === 'sold'
-            ? [Juno, 'Wray actually thanked me for selling her that ledger on the quiet.']
-            : [Juno, 'Wray’s still spitting nails over us broadcasting that ledger to the whole sector.'],
-          [Moth, 'Long as her cruisers show up, she can spit all week.'],
-          pact === 'lent' ? [lentGrist, 'Signal’s breaking up—keep the mess comm open till I dock.'] : [Grist, 'The hotel manager on Castigon also billed us for one stolen door.'],
-        ],
-        replies: [
-          { say: 'Tell the hotel to take it up with the caretaker.', back: [[Dutch, 'Already sent ’em a photo of the rivets.']] },
-          { say: 'Pell’s locked up, Wray’s signed on. Get some rest.', back: [[Juno, 'Pell was still smiling when the MPs dragged him in. Gives me the creeps.']] },
-        ],
-      }),
-      [Yale]: () => ({
-        lines: [[Yale, 'Major Pell ran my basic training. Never raised his voice once.'], [Juno, 'That’s how the caretaker hooks officers—one neat little favour at a time.'], [Yale, 'How do you spot it before you’re turning keys on your own people?']],
-        replies: [
-          { say: 'You already did, Yale. You walked off your post at Halfway.', back: [[Yale, 'Guess so. Pell would’ve waited for a signed memo.']] },
-          { say: 'You’ve got a crew who’ll call you out. Now ring your mum.', back: [[Yale, 'Juno’s got her on the line. She wants my badges back, to sew them on properly.']] },
-        ],
-      }),
-      // Two names to tell, or not: Vance’s to the crew, and Wray’s to everybody.
-      [Hask]: ({ wray, truth }) => wray === 'cleared' ? {
-        lines: [[Hask, 'You told six thousand Krell families Redline-9 was bad luck.'],
-          [Teller, truth === 'buried' ? 'That’s twice, Captain. Vance’s name, and now hers.' : 'You told us straight about Vance, Captain. They were owed the same.'], [Hask, 'They pulled that same whitewash after Palisade. Doesn’t heal a thing.']],
-        replies: [
-          { say: 'We needed her cruisers on the Citadel run, Hask.', back: [[Hask, 'Command always needs the guns. Funny how the dead never get a vote.']] },
-          { say: 'When this war’s over, Page Two goes public.', back: [[Hask, 'Hold onto it, then. I’ll remind you.']] },
-        ],
-      } : {
-        lines: [[Hask, 'Wray signed it. Vance signed it. You killed the comm at Post Forty.'],
-          [Teller, truth === 'buried' ? 'We had to find out about Vance on our own. Not this time.' : 'At least you told us, Captain. Both times.'], [Hask, 'And I held the trigger at Palisade. Whole sector’s knee-deep in it.']],
-        replies: [
-          { say: 'Only way out is finishing what we started.', back: [[Hask, 'Good. Rather die breaking the machine than hiding from it.']] },
-          { say: 'At least Wray didn’t get to bury Redline-9 too.', back: [[Hask, 'Small mercy. Vohn noticed. That counts for something.']] },
-        ],
-      },
-      [Moth]: () => ({
-        lines: [[Moth, 'Wray’s marine sergeant saluted me on the gantry today.'], [Teller, 'Thought you were an officer in that scuffed coat?'], [Moth, 'No—he saw the coyote patch. Half those kids have heard what we did at Anchor-Point.']],
-        replies: [
-          { say: 'Don’t let it go to your head. You’re still on point.', back: [[Moth, 'Wouldn’t trade it. Beats rotting in a raider skiff.']] },
-          { say: 'Tell ’em we’re not heroes, just stubborn.', back: [[Moth, 'That’s what they like about us, Captain.']] },
-        ],
-      }),
-      [Vohn]: ({ wray }) => wray === 'cleared' ? {
-        lines: [[Vohn, 'Move my bunk away from the starboard viewport. Tired of staring at Wray’s hulls.'], [Dutch, 'Take the forward locker bay. Loud pipes, no view.']],
-        replies: [
-          { say: 'If you want to swing at me over clearing her, swing.', back: [[Vohn, 'Save your jaw for the Drift. She owes us blood—make sure she spends it.']] },
-          { say: 'Her cruisers are covering our flank into Krell space.', back: [[Vohn, 'She’d better hold her line. My clans won’t forget that broadcast.']] },
-        ],
-      } : {
-        lines: [[Vohn, 'Passed Wray in the airlock tube. Neither of us stepped aside for a full minute.'], [Dutch, 'Who blinked first?'], [Vohn, 'She read off the Redline dead from memory. Mine before hers. Then she moved.']],
-        replies: [
-          { say: 'Square between you two now?', back: [[Vohn, 'Not in ten lifetimes. Enough to share a firing line, though.']] },
-          { say: 'Glad nobody pulled a sidearm in the tube.', back: [[Vohn, 'Too narrow for a proper swing anyway.']] },
-        ],
-      },
-    },
-  },
-  9: {
-    order: ['supper', Vohn, Hask, Juno, Grist], done: {},
-    scenes: {
-      supper: ({ late }) => ({
-        lines: [[Dutch, 'Synth cruiser off port, Directorate off starboard, Krell clans dead astern.'], [Moth, 'Six months ago all three of ’em would’ve shelled us on sight.'], [Dutch, 'Don’t get misty yet—we haven’t killed the bastard in front of us.']],
-        replies: [
-          { say: 'Pour whatever’s left in the stores. Earned a drink tonight.', back: [[Moth, 'Last bottle’s half engine coolant, Captain.'], [late === 'krell' ? Hask : Teller, late === 'krell' ? 'My clans are still waiting on fuel—save the toast.' : 'One round each. Keep your wits for the jump.']] },
-          { say: 'Check the seals and ammo racks. We move at dawn.', back: [[Dutch, 'That’s the Brack I know. All business.']] },
-        ],
-      }),
-      [Vohn]: () => ({
-        lines: [[Vohn, 'Clan elders offered me command of the dread-fortress back.'], [Moth, 'You taking it, War-Chief?'], [Vohn, 'No. My seal’s broken. Younger captain’s holding the flagship—let her earn it.']],
-        replies: [
-          { say: 'Glad you’re staying on Kestrel 9.', back: [[Vohn, 'So am I. They sent me the other half of the seal. It does not even fit.']] },
-          { say: 'Could use you on a bigger bridge when that thing arrives.', back: [[Vohn, 'They sent the other half of the seal, to tempt me. It does not even fit.']] },
-        ],
-      }),
-      [Hask]: () => ({
-        lines: [[Hask, 'That war-drum didn’t just shout in my head. It used Orrun’s exact cadence.'], [Teller, 'And you held your fire.'], [Hask, 'Means I never had an excuse at Palisade. Just took the easy order.']],
-        replies: [
-          { say: 'You’re here now, Hask. That’s what matters.', back: [[Hask, 'Doesn’t bring them back. Keeps me sharp, though.']] },
-          { say: 'I’d put you on my flank any day of the week.', back: [[Hask, 'Good. Keep your head low when I clear the lane.']] },
-        ],
-      }),
-      [Juno]: () => ({
-        lines: [[Juno, 'Ran the long-range mass scan three times. Sensor crew thought the dish was cracked.'], [Sira, 'How big is the Harvester?'], [Juno, 'Stopped plotting it to scale. It’s bigger than the whole Drift.']],
-        replies: [
-          { say: 'If it bleeds black glass, it can burn.', back: [[Juno, 'We cracked three of its escorts at Anchor-Point. We’ll find a seam.']] },
-          { say: 'Keep the scan off the mess screens till we’re fuelled.', back: [[Sira, 'Too late. Moth already saw it—and didn’t even blink.']] },
-        ],
-      }),
-      [Grist]: ({ pact }) => pact === 'lent' ? {
-        lines: [[Grist, 'The Collective offered me a clean repair berth and a full archive unit.'], [Teller, 'Why’d you turn it down?'], [Grist, 'Only had one chair in the room. Nobody there to argue over the soup.']],
-        replies: [
-          { say: 'Shouldn’t have loaned you out without asking, Grist.', back: [[Grist, 'Ask me next time, Captain. I’ll probably still say yes—just ask.']] },
-          { say: 'Moth kept your bench clear the whole time.', back: [[Grist, 'I noticed. Left my oil rag right where I put it.']] },
-        ],
-      } : {
-        lines: [[Grist, 'Last blank page of the ward book is full.'], [Moth, 'Take my scratch pad—hardly used it.'], [Grist, 'Thank you, Moth. Let’s try not to fill this one too fast.']],
-        replies: [
-          { say: 'Nobody on this deck goes in that book if I can help it.', back: [[Grist, 'Hold to that, Captain.']] },
-          { say: 'How many names did you end up with?', back: [[Grist, 'Too many to read before the jump. Enough to keep fighting for.']] },
-        ],
-      },
-    },
-  },
 }
 
 export const beats: Record<string, Beat[]> = {

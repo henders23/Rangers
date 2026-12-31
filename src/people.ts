@@ -54,7 +54,6 @@ type Sheet = { people: Map<string, Body>; joints: [string, number][]; material: 
 const sheets = new Map<boolean, Sheet>(), loading = new Set<boolean>(), listeners = new Set<() => void>()
 const waiting = new Set<Crowd>()
 export const onPeople = (fn: () => void) => listeners.add(fn)
-export const peopleReady = (light: boolean) => sheets.has(light)
 // Breathing. Nobody stands as still as a statue.
 const clock = { value: 0 }
 

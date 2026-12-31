@@ -1,10 +1,10 @@
 import { caretaker, rusk, wray } from './act3.ts'
 import { munoz } from './act4.ts'
 import type { Mission } from './campaign.ts'
-import type { Chapter, Decision, Gap, Told } from './missions.ts'
+import type { Chapter, Decision, Told } from './missions.ts'
 import type { StoryPlan } from './operations.ts'
 import type { Beat } from './radio.ts'
-import type { Job, Plan } from './tale.ts'
+import type { Plan } from './tale.ts'
 import type { Friend } from './wing.ts'
 
 // Act 4, Missions 10 to 12: everything that's written for it except the comics, which are in act4.ts.
@@ -90,7 +90,6 @@ export const ramming = 60
 export const stand = 6
 export const shipNames: Record<string, string[]> = {
   'tale-rear': ['Quiet Four', 'Quiet Five', 'Quiet Six'],
-  'tale-cattle': ['Quiet Seven', 'Quiet Eight', 'Quiet Nine'],
   'tale-shell': ['North Pylon', 'East Pylon', 'South Pylon', 'West Pylon'],
   'tale-ram': ['The Harvester'],
 }
@@ -104,45 +103,10 @@ const ready: Friend[] = [
 ]
 export const friends: Record<string, Friend[]> = {
   'tale-rear': [delivery, { ...friendly, why: 'Captain Rusk, Directorate. He’s guarding the slow boats.' }, { name: 'Salt Debt', look: 'krell-ironclad', hull: 38, pace: 1.05, why: 'Sarro’s people. We saved Sarro at Redline-9.', owed: 'stayed' }],
-  'tale-cattle': ready,
   'tale-shell': [...ready, { ...friendly, why: 'Captain Rusk. He’s helping us break into the Harvester.' }],
   'tale-ram': [],
 }
-export const storyDecks: Record<string, StoryPlan> = { 'tale-relay': 'dials', 'tale-heart': 'heart', 'tale-stand': 'stand', 'tale-nose': 'nose', 'tale-beer': 'beer' }
-
-export const moreJobs: Record<string, Job> = {
-  // After Mission 10. There's nothing on the wall after that.
-  'tale-nose': {
-    ...base, id: 'tale-nose', title: 'Her Old Nose', location: 'The breakers’ yard, Virilon', reward: 950, who: Dutch, kind: 'Paid work', art: 'scrap',
-    gist: 'The yard that should’ve scrapped Kestrel 9 still has her front end.',
-    ask: 'They’d had her nose off before we nicked her. It’s still in the yard. It’s got spikes.',
-    minds: [Sira, 'I’d like spikes.'], gain: '',
-    thanks: 'It fits lovely. Munoz had a little cry. Don’t say that I said.',
-  },
-  'tale-cattle': {
-    ...base, id: 'tale-cattle', title: 'Cattle Class', location: 'Off Anchor-Point', reward: 2100, enemies: ['alien', 'alien', 'alien'], looks: ['architect-reaper', 'architect-reaper', 'architect-scout'],
-    who: Sira, kind: 'Paid work', art: 'arrival',
-    gist: 'Kill the black ship that’s hunting the slow boats.',
-    ask: 'Some of the boats couldn’t keep up. Skarn’s is one. He’s sharing it with cows.',
-    minds: [Hask, 'He will be complaining to the cows.'], gain: '',
-    thanks: 'They’re all in. Skarn says thank you. So does a goat.',
-  },
-  'tale-beer': {
-    ...base, id: 'tale-beer', title: 'Last Orders', location: 'The hotel, Castigon Ring', reward: 750, who: Moth, kind: 'Paid work', art: 'hoteldoor',
-    gist: 'The hotel’s shut. The bar’s still full.',
-    ask: 'Everybody’s left the hotel except the waiters. And all the beer. I’m just saying.',
-    minds: [Teller, 'Get some for the sickbay. It’s medicinal.'], gain: '',
-    thanks: 'They asked about the door. I said we’d bring it back after.',
-  },
-}
-export const boards: Record<number, () => string[]> = {
-  10: () => ['tale-cattle'],
-  11: () => [],
-  12: () => [],
-}
-export const tricks: Record<string, string> = {
-  'tale-nose': 'Dutch needs seven rounds with nobody near her.',
-}
+export const storyDecks: Record<string, StoryPlan> = { 'tale-relay': 'dials', 'tale-heart': 'heart', 'tale-stand': 'stand' }
 
 export const decisions: Record<number, Decision> = {
   11: {
@@ -184,76 +148,6 @@ export const setbacks: Record<string, Told> = {
   'tale-ram': { title: 'That went badly', picture: 'debris', text: 'You bounced. Sira’s bringing her round for another go.', lines: [[munoz, 'Next time, a bit to the left.']] },
   'tale-heart': { title: 'That went badly', picture: 'corridor', text: 'You ran back the way you came. It wasn’t the way you came.', lines: [[Teller, 'Sit down, all of you. Ten minutes. Then we go again.']] },
   'tale-stand': { title: 'That went badly', picture: 'scene-rescue', text: 'They got you all out by the ankles. The cable didn’t reach.', lines: [[munoz, 'I can try it again. Or there’s the other way.']] },
-}
-
-export const talks: Record<number, Gap> = {
-  10: {
-    order: ['supper', Moth, Hask, Dutch, Grist], done: {},
-    scenes: {
-      supper: () => ({
-        lines: [[Teller, 'We’re all writing home, Captain. Just in case.'], [Moth, 'Who do I write to? Everybody I know’s in this room.'], [Dutch, 'Write to me, love. I never get any.']],
-        replies: [
-          { say: 'Write to all of us.', back: [[Moth, '“Dear everybody. It’s me. I’m over here.”']] },
-          { say: 'What would you say?', back: [[Moth, 'I’d say thank you for the chair.']] },
-        ],
-      }),
-      [Moth]: () => ({
-        lines: [[Moth, 'Captain? When the fighting stops, do I lose my bunk?'], [Teller, 'You’re on the washing-up rota, same as me.'], [Moth, 'I know. I never asked how long the offer was good for.']],
-        replies: [
-          { say: 'You’ve been free to leave since that first port.', back: [[Moth, 'Oh. Can I stay whenever I like?'], [Teller, 'That’s what the chair’s for.']] },
-          { say: 'That bunk’s yours for life.', back: [[Moth, 'Brilliant!']] },
-        ],
-      }),
-      [Hask]: () => ({
-        lines: [[Hask, 'I have written to the families at Palisade.'], [Vohn, 'What did you say to them?'], [Hask, 'My name. I had never told them my name.']],
-        replies: [
-          { say: 'Will they write back?', back: [[Hask, 'I hope not. But they will know where to send it.']] },
-          { say: 'That can’t have been easy.', back: [[Hask, 'It is one line long. It took me all night.']] },
-        ],
-      }),
-      [Dutch]: () => ({
-        lines: [[Dutch, 'I’ve been all round the ship with Munoz. Nothing’s rattling.'], [Juno, 'Isn’t that good?'], [Dutch, 'She always rattles, love. I think she’s holding her breath.']],
-        replies: [
-          { say: 'So am I.', back: [[Dutch, 'Well, let it out. You’ll only go blue, and then we’ll have three Krell.']] },
-          { say: 'Try kicking something.', back: [[Dutch, 'I did. The kettle came on.']] },
-        ],
-      }),
-      [Grist]: () => ({
-        lines: [[Grist, 'I’ve checked the watch bill against the bunks.'], [Teller, 'And how many are hurt?'], [Grist, 'None. I counted twice. I would like to keep this page.']],
-        replies: [
-          { say: 'Keep it.', back: [[Grist, 'I have put the date on it. And a small sun.']] },
-          { say: 'We might need another one.', back: [[Grist, 'I know. I have left it blank. I am being hopeful.']] },
-        ],
-      }),
-    },
-  },
-  11: {
-    order: ['supper', Teller, Sira], done: {},
-    scenes: {
-      supper: () => ({
-        lines: [[Moth, 'Is this the last supper?'], [Dutch, 'Don’t call it that, love.'], [Moth, 'It’s beans.']],
-        replies: [
-          { say: 'You can have mine.', back: [[Moth, 'Aren’t you hungry?'], [Dutch, 'Eat your beans, Moth.']] },
-          { say: 'There’ll be cake after.', back: [[Moth, 'Whose cake?'], [Sira, 'My cousin’s.']] },
-        ],
-      }),
-      [Teller]: () => ({
-        lines: [[Teller, 'Six of you are going in. I’ve packed for twelve.'], [Hask, 'Who are the other six?'], [Teller, 'The same six, a bit later on.']],
-        replies: [
-          { say: 'Did you pack for the way home?', back: [[Teller, 'That’s the bottom layer. You’ll have to get through the rest first.']] },
-          { say: 'We’ll be careful.', back: [[Teller, 'You’ve never been careful. You’ve been lucky, and I’ve been good.']] },
-        ],
-      }),
-      [Sira]: () => ({
-        lines: [[Sira, 'I’ve got nothing to fly. I keep looking out of the window.'], [Juno, 'What’s out there?'], [Sira, 'Everybody. They’re all still out there, holding the door for us.']],
-        replies: [
-          { say: 'Then we’d better be quick.', back: [[Sira, 'Take your time. No. Don’t. Don’t take your time.']] },
-          { say: 'You got us in.', back: [[Sira, 'I did, didn’t I? I think I’m going to be sick.']] },
-        ],
-      }),
-    },
-  },
-  12: { order: [], done: {}, scenes: {} },
 }
 
 // The last ones to get there, and when they do.

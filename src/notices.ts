@@ -7,7 +7,6 @@ import type { Battle } from './battle.ts'
 import { adrift, distance, living, spotted, type Tactical } from './tactics.ts'
 import { pairThreat } from './spotting.ts'
 import { threat } from './manoeuvres.ts'
-import { reminder } from './quarrel.ts'
 import { failing } from './rupture.ts'
 import { deckPlan } from './operations.ts'
 import { stopped } from './berth.ts'
@@ -81,11 +80,8 @@ export function shipNotice(b: Battle, id: string, said: Set<string>, aboard: (wh
     [fire === 0 && !b.deck.teams.includes(0), ['deck-fire-0', munoz, 'Guns are on fire. Click Weapons on our ship.']],
     [b.elapsed > 0 && b.hp <= b.full / 4, ['critical-hull', munoz, 'Hull at ' + Math.ceil(100 * b.hp / b.full) + ' percent. She’s coming apart.']],
     [fire >= 0, ['deck-fire-' + fire, munoz, 'Fire in ' + stations[fire] + (b.deck.teams.includes(fire) ? '. Crew on it.' : '. Send a crew!')]],
-    [!!w?.signal && w.ack === 'vent', ['vent-ack', munoz, 'Fires out. We’re welding the seams.']],
     [hole >= 0, ['deck-breach-' + hole, munoz, 'Breach in ' + stations[hole] + (b.deck.teams.includes(hole) ? '. Sealing it now.' : '. Send a crew!')]],
-    [!!b.doors, ['brace-ack', Sira, 'Bulkheads sealed. Hold on to something.']],
     [!!w?.boost, ['boost-ack', munoz, 'Running hot. Make those shots count.']],
-    [!!w?.signal && w.ack === 'divert', ['divert-ack', 3, 'Main gun charged. Give me a target.']],
     [b.elapsed > 0 && b.cap > 0 && !b.shield, ['bare-hull', Sira, 'Shields gone. Next one hits the hull.']],
     [!!gun?.fired && !!enemy.rooms[0].out, ['disarmed', 3, 'Their guns are silent. Keep them that way.']],
     [!!w && !!gun?.fired && !enemy.shield && !!enemy.cap && !learning, ['opening', 3, 'Their shields are down. Hit the hull.']],
@@ -129,7 +125,6 @@ export function deckNotice(t: Tactical, id: string, said: Set<string>, sighted: 
   const able = mine.filter((u) => u.hp && reactions[u.id])
   // Teller sees to the first of them. After that it's whoever's still up.
   const witness = down.length === 1 ? able.find((u) => u.id === Teller) ?? able[0] : able.at(-1)
-  const old = reminder(t)
   const word = first([
     ...down.map((u): [boolean, Notice] => [!!witness, ['fallen' + u.id, witness?.id ?? Brack, witness ? reactions[witness.id].fallen : '']]),
     [id === 'tale-hull' && t.round > 0 && sighted, ['sighted', Brack, 'There. Take the shot.']],
@@ -210,7 +205,6 @@ export function deckNotice(t: Tactical, id: string, said: Set<string>, sighted: 
     [mine.some((u) => t.log.includes(u.name + ' shocked')), by('shock', Teller, 'Stop standing on the cables.', 'Stay off the cables.')],
     ...able.map((u): [boolean, Notice] => [u.trophy, ['proud' + u.id, u.id, reactions[u.id].proud]]),
     ...able.map((u): [boolean, Notice] => [u.wounds > 0 && u.hp <= u.max / 2, ['hurt' + u.id, u.id, reactions[u.id].hurt]]),
-    [t.round > 1 && !!old, ['reminder', old?.q.who ?? Brack, old?.line ?? '']],
     [t.round > 1 && !foes.length && !inbound, ['clear', Brack, 'That’s all of them. Get moving.']],
   ], said)
   // Nobody gives advice from the floor.

@@ -2,8 +2,8 @@
 
 Run `npm test` and `npm run build`, then play these by hand at 1280 × 720 and at a larger window.
 
-1. Start a new campaign and play to the first choice. Reload in the mess and carry on.
-2. Open `/?act=2`, `/?act=3` and `/?act=4`, and look at the map, a few planets and the lockers.
+1. Start a new campaign and play to the first choice. Reload on the Ship screen and carry on.
+2. Open `/?act=2`, `/?act=3` and `/?act=4`, and look at Ship, Roster and Map, and press a few planets.
 3. Finish both drills from **Training**.
 4. Play one squad fight and one ship fight with reduced motion, and one of each with the lighter graphics setting.
 5. Run `npm run standalone` and open the file with the network off.
@@ -34,18 +34,14 @@ For a repeat check, run `npm run duel` followed by `python scripts/check-duel.py
 
 1. Start a Captain game. Lock a battery, verify that it starts the fight, then pause. Change the lock and confirm that a deliberate pause holds. Watch for the special attack warning and retarget before the countdown expires.
 2. Open `/?fight=tale-hull`. Use Lock spin and check the AP count. Look for Crosscut with Hask and Grist close to one another and a hostile visible. Confirm that selecting a different Ranger refreshes the actions.
-3. At Redline, save after a docking, reload and finish with a partial crew. Verify the hull charge, reported headcount and supper conversation. On another run leave the radio room until last.
-4. Open `/?after=6`. Tow two launches. Visit Ship plan, fit a prototype, then switch back to stock. Check the logbook, download the HTML and open it offline. Print to A4 and check for cropped frames.
-5. On Captain, lose a boarding party with a non-captain down. Check the Brig. Try rescue, ransom and a second failed story attempt on separate runs. A captured Ranger cannot deploy. Check that the second loss opens the cell.
-6. On `/?fight=tale-stand`, order support and compare a round with and without revival. Verify the support budget and hull charge in a campaign save.
+3. On `/?fight=tale-stand`, order support and compare a round with and without revival. Verify the support budget and hull charge in a campaign save.
 
 ## After lights out and the Star-Forge
 
-1. Dress another Ranger’s wound. After supper, postpone the conversation, then reopen it through Bunks. Pick a promise and reload. Check that another pair can still choose independently.
-2. Deploy the pair together. Two taps should let an exhausted partner act again. Go back should use a dressing and return a fallen partner at 3 HP, braced. A blocked tile or an empty kit should prevent the rescue. Only one promise can be called per fight. Look for the outcome in the ship’s log.
-3. Open `/?fight=tale-forge`. Compare the striped bank and the forecast. Divert once, check the new bank and confirm the cost is one action. Brace a Ranger on a stripe and compare with an unbraced unit. Cover in the bank should burn away.
-4. Wait three rounds before smashing the first node. The furnace should cool, then restart for three hotter burns when the node breaks. Everyone gets Brace and one action at the break. The second node shuts it down immediately.
-5. Run `node scripts/continuity.ts 40` to exercise both promises across campaign saves, injuries and retries. This bypasses travel and uses a fixed decision route.
+1. Deploy the pair together. Two taps should let an exhausted partner act again. Go back should use a dressing and return a fallen partner at 3 HP, braced. A blocked tile or an empty kit should prevent the rescue. Only one promise can be called per fight. Look for the outcome in the ship’s log.
+2. Open `/?fight=tale-forge`. Compare the striped bank and the forecast. Divert once, check the new bank and confirm the cost is one action. Brace a Ranger on a stripe and compare with an unbraced unit. Cover in the bank should burn away.
+3. Wait three rounds before smashing the first node. The furnace should cool, then restart for three hotter burns when the node breaks. Everyone gets Brace and one action at the break. The second node shuts it down immediately.
+4. Run `node scripts/continuity.ts 40` to exercise both promises across campaign saves, injuries and retries. This bypasses travel and uses a fixed decision route.
 
 ## The drum
 
@@ -80,22 +76,6 @@ For a repeat check, run `npm run duel` followed by `python scripts/check-duel.py
 4. Listen to all four with headphones. They should be easy to tell apart.
 5. Fire twice quickly, then pick another Ranger. Nothing should be lost or happen twice. Repeat with Every shot, Off and reduced motion.
 
-## A word, Captain
-
-1. On Captain, patch up a crewmate so the two have a bond, then lose a squad fight with one of them down. The other should ask for a word when you're back aboard.
-2. Try each answer, then both keep and break it on separate runs. Reload in between.
-3. Once both are home, open Bunks. The conversation should fit what you said and what you did.
-4. Take both on a later squad job. One line should refer back to it, once.
-
-## Item 7: Crane in person
-
-1. Play The Neutral Port Shakedown. Crane arrives with the second team. The panel says she’s only counting. Leave her alone and she shouldn’t fire once.
-2. Play it again from an earlier save and hurt her with a shot, a grenade or a blade. She leaves at the end of that turn, and the log says who did it.
-3. Look at the Adjuster’s page aboard. It should name what she’s bringing to the Ring-City.
-4. In The Crumbling Ring-City, check that her line names the same person and event and that her tag names her kit. The red panel should give you a full turn’s notice.
-5. Try each answer: suppress her, step off the striped tiles, or break her line to the middle one. Hurting her shouldn’t cancel it.
-6. Get her to 40% health, then suppress her and end the turn. She should surrender. After that she shouldn’t plate another hull, and the truce should be closed.
-
 ### The opening
 
 Give this to somebody who hasn't played.
@@ -105,21 +85,12 @@ Give this to somebody who hasn't played.
 3. Ask how Hask and Grist met, and where the ship came from.
 4. Ask who Moth is. Note any page they had to go back over.
 
-### Crane’s offer and the chase
-
-1. Let Crane get away at the Ring-City and finish Mission 8. After the report she should be at the airlock, and her first line should name what last hurt her.
-2. Choose “Let her wait”. Ship plan should still offer the talk. Sail without answering and she shouldn’t come back.
-3. From an earlier save, pay her. Check the credits, and that no later ship has her plating.
-4. From an earlier save, go after her. The launch tile is marked at the far end of the upper deck, and the count should drop by one each turn she isn’t stopped.
-5. Try it three ways: pin her when she’s hurt, stand in her way when she’s hurt, and let her go. Check that the page afterwards fits what happened and that there’s no second attempt.
-
 ### The coolant room
 
 1. Reach the furnace deck in Mission 7. The page before should mention three stokers, and the radio should repeat it in round 1.
 2. Without help, work out where the room is, how long they've got and who could get there. If any of that took hunting for, note it.
-3. Open the door. It should end that Ranger's turn. Dock anywhere that sells fuel and Dorrie should be there once.
-4. From an earlier save, tell them you're not coming, then dock. The button should be gone from round 3 on Captain.
-5. From an earlier save, say nothing. From another, withdraw before the end of round 4 and go back in: they should still be calling.
+3. From an earlier save, tell them you're not coming, then dock. The button should be gone from round 3 on Captain.
+4. From an earlier save, say nothing. From another, withdraw before the end of round 4 and go back in: they should still be calling.
 
 ### The armoury
 
@@ -130,24 +101,13 @@ Give this to somebody who hasn't played.
 5. Dock after each one. If the coolant room hasn't been answered at a port yet, that scene should come first.
 6. On Coyote, open the coolant room in Mission 7. The panel should warn about the alarm before you commit.
 
-### Below decks
-
-1. Find Munoz, Sira and Juno without being told where they are. Then see whether you can find every room, and get back.
-2. Open somebody’s portrait, then Trusts. See whether you can tell who they get on with and what that does.
-3. Have one friend cover another, then send them both on a job. The team page should say so.
-4. Come back with the hull under 60 and look at the mess. Have it mended. The damage should go, and stay listed under Hull, Old damage.
-5. Lose somebody to the brig. You should see both ways of getting them back, and what each costs, in one click.
-6. From there, find the next mission without help.
-
 ### The last room
 
 1. Reach the choice in Mission 12. It should list whoever is coming before you pick, and list nothing if nobody is.
 2. Hold the room with nobody behind you. It should be hard and still feel possible.
 3. With the stokers or recruits safe, let somebody fall and send them out. Note whether you'd rather have got them up again.
 4. With a promise made, wait for round 5 with one of the pair down. See whether you spot the order without being told.
-5. Compare a run where you paid Crane with one where you never settled it.
-6. Win with everybody behind you. Note whether it felt earned or too easy.
-7. After each ending, read the logbook to the last page. Anything there you didn't do is a bug.
+5. Win with everybody behind you. Note whether it felt earned or too easy.
 
 ### Failing lights
 
@@ -176,7 +136,6 @@ Give this to somebody who hasn't played.
 4. Leave somebody behind, then hold a train for them.
 5. Turn up the first dial. Say what you think will happen when you end the turn.
 6. Next time it shouts, have everybody braced or aboard, and see what you can do with a turn when they're all on their backs.
-7. Read the logbook afterwards. It should match how you crossed.
 
 ### The plan and the Star-Forge
 
@@ -221,13 +180,6 @@ Give this to somebody who hasn't played.
 3. Say whether you ever tried to walk somewhere that was only scenery.
 4. On the moonlet, watch somebody fire. The sky should be black, with stars.
 
-## New jobs, screens and upgrades
-
-1. `/?fight=tale-water`: the first page shows three ships and their weapons. Go through to the fight.
-2. `/?fight=tale-forty`, `tale-letters`, `tale-chapel`, `tale-nose`, `tale-lift`, `tale-shift`: one of each new kind of job.
-3. In a real campaign, take a side job from the wall. Check the briefing tells you enough to pick a squad.
-4. Finish it. Pick an upgrade on the results page, and check anybody marked “Misses the next job” isn’t offered for it.
-
 ## Ship goals and test mode
 
 1. Add `?test` to the address, or turn on Test mode in Settings. The frame rate shows in the bottom left corner. Leave it on for everything below.
@@ -236,7 +188,6 @@ Give this to somebody who hasn't played.
 4. `/?fight=tale-escort`: look after the peace cutter. Did you use Cover, and did it feel worth it?
 5. `/?fight=tale-pilgrims`: beat the leader. Did you leave the others alone?
 6. Fight Krell, Synths and the Directorate. Say what each does differently without looking it up.
-7. When you’ve finished, open Settings and choose **Save test report**. Send that file back. It has the fights, the pauses, the frame rate, your screen size and your graphics card.
 
 ## Sound, damage and nerves
 
@@ -257,29 +208,12 @@ Give this to somebody who hasn't played.
 4. At 50 experience, choose how each of your four works. Were any of the choices obvious?
 5. Play two jobs with them. Say which ones changed how you played, and which you forgot you had.
 
-## New jobs and maps
-
-1. `/?fight=tale-prow`: hold the door. Was it clear where to stand, and what stops the work?
-2. `/?fight=tale-carrier`: collect both volumes, then the third once the doors open. Did you split up? Did a container ever surprise you?
-3. `/?fight=tale-hall`: take the drummer alive. Did you know you had to cuff them?
-4. Open `tale-ring`, `tale-lift`, `tale-ash`, `tale-stock` and `tale-stand` the same way. Did each feel like a different place? Could you always tell where the stairs and the drops were?
-5. On Coyote, play the hall, the carrier and the shift. Say if any felt unfair rather than hard.
-
-## Who runs the ship
-
-1. Win the first ship fight. Was it clear who’d learned something, and what each choice does?
-2. Leave one unpicked. Could you find it again behind their portrait?
-3. `/?fight=tale-siege` starts with the first of every two learned. In the fight, did you notice any of them working?
-4. Take “Lined up” for Sira. Did dodging, then firing the railgun, feel worth doing?
-5. On Coyote, try the blockade and the convoy with your own choices. Say if any choice was obvious, or never did anything.
-
 ## Mission sound
 
 - Start `?fight=tale-water`. Move from the briefing to combat. Listen for the engines under the score, then compare a shield strike with a hit inside the Kestrel. A nearby breach should briefly push the score and engines back. Try a distant wing engagement too.
 - In `?fight=tale-docks`, fire a rifle and use suppression. Compare a body hit, a hit on armour, breaking cover and a clean miss. Repeat with the camera set to Off and Every shot. Check the direction of shots and where the brass lands. Enemy reloads should never speak in a crew voice.
 - On `?fight=tale-ash`, could you tell where there was no air, and did you work out that a shot out there is silent? Did you send the six to the tug or the ship, and why? Did you try standing in a line?
 - On `?fight=tale-vow`, did you work out that Hask can walk past the young guards and not the two old ones? Did you take the order or turn Orrun down, and why? If it burned, did you think about putting a hand in?
-- On `?fight=tale-brig`, how far did you get before anybody noticed? Did you cuff anybody? Did you open one cell or all of them, and did you feel anything about the ones you left?
 - On `?fight=tale-heart`, listen through a full 16-second loop for a join in the glass sounds. Then try the rules: did you work out why the doors moved, and could you tell who was being called away before it happened? Answer one voice. Was it worth the detour?
 - Set effects and music to zero. Background sound should continue, including distant incidents. Reverse the sliders to isolate effects. Switch sound off during an explosion to check the reverb stops. Switch Laptop mode on and back off in the same room to check the reflections return.
 
@@ -289,24 +223,10 @@ Give this to somebody who hasn't played.
 2. In the War-Hall, get the drummer on their knees and then take your time. Did the clock go away?
 3. Play the last two squad missions on Coyote with the crew you’ve brought. Say if they were too easy.
 
-## The galaxy
-
-1. Open the map. Is it smooth? Try it on High and on Laptop, and say which computer you’re using.
-2. Drag, zoom, and right-drag to turn. Did you ever get lost, or lose Kestrel 9?
-3. Press a few worlds, then go back. Is the flight in too slow by the tenth time?
-4. Fly somewhere several lanes away. Then do it again and skip it.
-5. Look at it again at Mission 7, 10 and 12. Did you notice the stars going out?
-
 ## The last two squad missions
 
 1. `/?fight=tale-heart` on Coyote. Was it clear what had happened when the caretaker moved?
 2. `/?fight=tale-stand` on Coyote. Hard, or hopeless?
-
-## Lane by lane
-
-1. Fly somewhere three or more lanes away, and press “Put in” on the way. Did you keep the right fuel?
-2. `/?after=5&stop=race`, then fly two or more lanes. Try the others too: `tanker`, `welders`, `pilot`, `picket`, `freighter`, `mine`, `refund`, `shadow`, `counting`, `convoy`.
-3. Play three missions as normal. Were there too many stops, or too few? Did any feel like a chore?
 
 ## Quiet on the Ridge
 

@@ -22,7 +22,6 @@ const fallen: Record<number, string[]> = {
   13: ['That isn’t in the budget. That was never in the budget.', 'Get them up. I’ll find the money.'],
   14: ['Remember who did this. I shall.', 'On your feet, small one.'],
 }
-const saves = ['I had a plan for that. That wasn’t it.', 'You owe me a drink. A big one.', 'Don’t make me do that twice.']
 const lasts = ['That’s it. That’s all of them.', 'Listen. Nothing. Lovely.', 'Is that everybody? That’s everybody.']
 const whiskers = ['One more minute and that was us.', 'I’m going to sit down now.', 'Nobody tell anyone how close that was.']
 const pick = (list: string[], t: Tactical) => list[t.landSeed % list.length]
@@ -38,12 +37,6 @@ export function moment(t: Tactical, cues: Cue[], had: Set<string>): Moment | und
     const cue = cues[down], who = cue.kind === 'fire' ? cue.target : cue.kind === 'blast' ? cue.down.find((i) => !t.units[i].hostile && !t.units[i].hp)! : 0
     const by = nearest(who)
     if (by) return { kind: 'fallen', who: by.id, title: t.units[who].name + '’s down', say: pick(fallen[by.id] ?? fallen[0], t), cue: down }
-  }
-  // Somebody stepped in front of one.
-  const step = t.detail?.intervened
-  if (step && !had.has('saved')) {
-    const at = Math.max(0, cues.findIndex((c) => c.kind === 'heal'))
-    return { kind: 'saved', who: step.from, title: 'Not today', say: pick(saves, t), cue: at }
   }
   const won = result(t) === 'won'
   // Out with no time left, or with hardly anybody on their feet.

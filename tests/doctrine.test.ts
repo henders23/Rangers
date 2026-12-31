@@ -7,7 +7,8 @@ import { doctrine, interval, readout } from '../src/duel/doctrine.ts'
 
 function encounter(id: string, index = 0) {
   const b = fight(newTale(12, 'Story'), id)
-  if (index) send(b,-1,index)
+  b.aim = undefined
+  send(b,-1,index)
   begin(b)
   b.paused = false
   const e = b.enemies[b.index]
@@ -25,7 +26,7 @@ function encounter(id: string, index = 0) {
 }
 
 test('corvettes evade the third rail shot unless the reactor is jammed', () => {
-  const {e,rail} = encounter('tale-toll')
+  const {e,rail} = encounter('tale-black', 1)
   assert.equal(e.plan?.role,'Corvette')
   assert.ok(rail())
   assert.ok(rail())
@@ -35,7 +36,7 @@ test('corvettes evade the third rail shot unless the reactor is jammed', () => {
   assert.ok(rail())
 })
 test('frigates pair a shield strike with a fast shot at Weapons', () => {
-  const {e,tick} = encounter('tale-water',1)
+  const {e,tick} = encounter('tale-convoy',1)
   assert.equal(e.plan?.role,'Frigate')
   assert.equal(e.room,1)
   e.timer = 0.03
@@ -45,7 +46,7 @@ test('frigates pair a shield strike with a fast shot at Weapons', () => {
   assert.ok(e.load < 3)
 })
 test('destroyers target guns and battleship armour needs a working reactor', () => {
-  const destroyer = encounter('tale-safe')
+  const destroyer = encounter('tale-blockade')
   assert.equal(destroyer.e.plan?.role,'Destroyer')
   assert.equal(destroyer.e.room,0)
   const {b,e,rail} = encounter('tale-field')
@@ -57,19 +58,19 @@ test('destroyers target guns and battleship armour needs a working reactor', () 
 })
 test('carrier launches fighters and bombers, bridge damage grounds both', () => {
   for (const big of [true,false]) {
-    const {b,e,tick} = encounter('tale-water')
+    const {b,e,tick} = encounter('tale-convoy')
     e.big = big
     e.timer = 0.5
     tick(0.05)
-    assert.equal(b.battery!.d.shots[0].formation,big?'Bombers':'Fighters')
+    assert.ok(b.battery!.d.shots.some((x) => x.formation === (big ? 'Bombers' : 'Fighters')))
     const power = strength(b,e)
     find(e,'Bridge')!.jam = 4
     assert.ok(strength(b,e)<power)
-    const off = encounter('tale-water')
+    const off = encounter('tale-convoy')
     Object.assign(off.e,{big,timer:0.5})
     find(off.e,'Bridge')!.jam = 4
     off.tick(0.05)
-    assert.equal(off.b.battery!.d.shots[0].formation,undefined)
+    assert.ok(off.b.battery!.d.shots.every((x) => !x.formation))
   }
 })
 test('dreadnoughts alternate batteries and accelerate again at quarter hull', () => {
@@ -87,7 +88,7 @@ test('dreadnoughts alternate batteries and accelerate again at quarter hull', ()
   assert.equal(readout(p,0.25,true,true,false),'Overload')
 })
 test('wing forecasts use the class without mutating live counters, installations keep their own rules', () => {
-  const {b} = encounter('tale-water')
+  const {b} = encounter('tale-convoy')
   const a = b.wing[0], e = b.enemies[a.foe]
   assert.equal(a.d.plan?.role,e.plan?.role)
   const saved = {...e.plan}

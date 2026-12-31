@@ -38,9 +38,7 @@
   letter-spacing: 0;
   text-transform: none;
 }
-.one p b,
-.one .o-need b,
-.one .o-more b {
+.one p b {
   font: 600 1em / 1.38 Barlow, sans-serif;
 }
 .one i {
@@ -155,6 +153,7 @@
   top: calc(var(--p) * 16);
   display: flex;
   gap: calc(var(--p) * 8);
+  height: auto;
   margin: 0;
   padding: 0;
   background: none;
@@ -188,6 +187,7 @@
 }
 .one .o-tabs .on {
   background: var(--yellow);
+  color: var(--ink);
 }
 .o-words {
   position: absolute;
@@ -223,9 +223,6 @@
   max-width: calc(var(--p) * 540);
   font-size: calc(var(--p) * 18);
 }
-.one .o-words .o-tip {
-  color: var(--yellow);
-}
 .one .o-words .o-warn {
   text-shadow: none;
 }
@@ -260,52 +257,11 @@
   font-size: calc(var(--p) * 17);
   font-weight: 600;
 }
-.o-crew {
-  position: absolute;
-  z-index: 2;
-  left: calc(var(--p) * 32);
-  right: calc(var(--p) * 32);
-  bottom: calc(var(--p) * 24);
-}
-.o-crew p {
-  margin-bottom: calc(var(--p) * 16);
-  font-weight: 600;
-}
-.o-crew > div {
-  display: flex;
-  gap: calc(var(--p) * 9);
-}
-.one .o-crew button {
-  position: relative;
-  flex: 0 1 calc(var(--p) * 60);
-  min-width: 0;
-  height: calc(var(--p) * 72);
-  border: calc(var(--p) * 3) solid var(--bone);
-  background: var(--ink);
-}
-.one .o-crew button.on {
-  border-color: var(--yellow);
-}
-.one .o-crew button.held img {
-  filter: grayscale(1) brightness(0.5);
-}
-.o-crew img,
 .o-squad img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: 50% 15%;
-}
-.o-crew button i {
-  position: absolute;
-  top: calc(var(--p) * -11);
-  right: calc(var(--p) * -9);
-  width: calc(var(--p) * 21);
-  height: calc(var(--p) * 21);
-  background: var(--yellow);
-  color: var(--ink);
-  font: 700 calc(var(--p) * 19) / calc(var(--p) * 20) Barlow, sans-serif;
-  text-align: center;
 }
 .o-said {
   position: absolute;
@@ -336,30 +292,6 @@
 .one .o-said p b {
   display: block;
   font: 400 calc(var(--p) * 16) / 1.3 var(--head);
-}
-.one .o-air {
-  gap: 0;
-  width: min(calc(var(--p) * 560), 100%);
-  margin-bottom: calc(var(--p) * 18);
-  border: var(--edge);
-  background: var(--bone);
-  color: var(--ink);
-}
-.one .o-air p {
-  flex: 1;
-  margin: 0;
-  padding: calc(var(--p) * 6) calc(var(--p) * 14) calc(var(--p) * 8);
-  color: var(--ink);
-  font: italic 700 calc(var(--p) * 19) / 1.25 var(--hand);
-}
-.one .o-air p b {
-  display: block;
-  font: 400 calc(var(--p) * 15) / 1.3 var(--head);
-}
-.one .o-air .o-face {
-  width: calc(var(--p) * 64);
-  height: auto;
-  object-position: 62% 40%;
 }
 .o-face {
   flex: none;
@@ -406,33 +338,6 @@
   color: var(--yellow);
   font-size: calc(var(--p) * 26);
 }
-.o-need {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--p) * 12);
-  min-height: calc(var(--p) * 46);
-  padding: calc(var(--p) * 5) calc(var(--p) * 20);
-  border-bottom: var(--edge);
-  background: var(--yellow);
-}
-.o-need.hot {
-  background: var(--hot);
-}
-.one .o-need b {
-  flex: 1;
-  font-size: calc(var(--p) * 18);
-}
-.o-need span {
-  font-size: calc(var(--p) * 16);
-  font-weight: 600;
-}
-.o-recap {
-  padding: calc(var(--p) * 12) calc(var(--p) * 20);
-  border-bottom: var(--edge);
-}
-.o-recap b {
-  font-size: calc(var(--p) * 18);
-}
 .o-row {
   border-bottom: var(--edge);
 }
@@ -469,14 +374,6 @@
 .o-in {
   display: grid;
   gap: calc(var(--p) * 8);
-}
-.o-talks {
-  display: grid;
-  gap: calc(var(--p) * 8);
-  padding: calc(var(--p) * 12) calc(var(--p) * 20) calc(var(--p) * 16);
-}
-.one .o-talks h2 {
-  font-size: calc(var(--p) * 23);
 }
 .o-row > .o-in {
   padding: 0 calc(var(--p) * 20) calc(var(--p) * 16);
@@ -530,17 +427,6 @@ button.o-card > i {
 .o-card > .o-in {
   padding: calc(var(--p) * 4) calc(var(--p) * 12) calc(var(--p) * 12);
 }
-.o-split {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: calc(var(--p) * 12);
-  font-size: calc(var(--p) * 16);
-  font-weight: 600;
-}
-.o-split .o-do {
-  flex: none;
-}
 .o-title {
   display: flex;
   align-items: flex-start;
@@ -583,13 +469,6 @@ button.o-card > i {
 .o-pair > button {
   flex: 1;
 }
-.one .o-reply {
-  padding: calc(var(--p) * 11) calc(var(--p) * 16);
-  background: var(--card);
-  --c: var(--ink);
-  font: italic 700 calc(var(--p) * 19) / 1.25 var(--hand);
-  text-align: left;
-}
 
 /* One of the crew */
 .o-who {
@@ -613,6 +492,16 @@ button.o-card > i {
 .o-who:is(.p13, .pMunoz) > img { object-position: 50% 20%; }
 .o-who > :is(.o-shut, p) {
   z-index: 1;
+}
+.o-who > .o-cash {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  top: 0;
+  padding: calc(var(--p) * 4) calc(var(--p) * 13) calc(var(--p) * 4) calc(var(--p) * 20);
+  background: var(--ink);
+  color: var(--yellow);
+  font-size: calc(var(--p) * 22);
 }
 .o-who > .o-shut {
   position: absolute;
@@ -666,52 +555,10 @@ button.o-card > i {
   align-items: center;
   gap: calc(var(--p) * 12);
 }
-/* Every room aboard, a tap each. */
-.o-rooms {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: calc(var(--p) * 6);
-}
-.one .o-rooms .o-line {
-  padding-inline: calc(var(--p) * 4);
-  font-size: calc(var(--p) * 15);
-  line-height: 1.25;
-}
-#ui .one .o-rooms span {
-  display: block;
-  min-height: 1.25em;
-  overflow: hidden;
-  font: 600 calc(var(--p) * 13.5) / 1.25 Barlow, sans-serif;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* What somebody keeps, and what's on the shelf. */
-.o-kept {
-  display: grid;
-  gap: calc(var(--p) * 8);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.o-kept li {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--p) * 12);
-}
-.o-kept p {
-  flex: 1;
-}
-.o-ware > svg,
-.o-kept svg {
+.o-ware > svg {
   flex: none;
   width: calc(var(--p) * 40);
   height: calc(var(--p) * 40);
-}
-.o-talk {
-  display: grid;
-  gap: calc(var(--p) * 4);
-  padding-left: calc(var(--p) * 10);
-  border-left: calc(var(--p) * 3) solid var(--hot);
 }
 .o-ware > img {
   flex: none;
@@ -725,19 +572,6 @@ button.o-card > i {
   width: calc(var(--p) * 46);
   height: calc(var(--p) * 46);
   background: var(--ink);
-}
-/* A gun off the ship, drawn side on. */
-.o-gun {
-  display: flex;
-  flex: none;
-  align-items: center;
-  width: calc(var(--p) * 84);
-  height: calc(var(--p) * 46);
-  padding: 0 calc(var(--p) * 5);
-  background: #0b1420;
-}
-.o-gun svg {
-  width: 100%;
 }
 /* Two slots along the top for somebody, four for the ship. The open one's stock is underneath. */
 .o-slots {
@@ -762,9 +596,6 @@ button.o-card > i {
   height: calc(var(--p) * 62);
   background: #0b1420;
   object-fit: contain;
-}
-.o-slot .o-gun {
-  display: flex;
 }
 .one .o-slot small {
   font: 700 calc(var(--p) * 13) / 1.2 Barlow, sans-serif;
@@ -877,26 +708,6 @@ button.o-card > i {
 .one .o-answer.done {
   background: none;
 }
-/* Three pictures of the same conversation, side by side. */
-.o-strip {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: calc(var(--p) * 5);
-  background: var(--bone);
-}
-.o-strip > div {
-  position: relative;
-  overflow: hidden;
-  background: var(--ink);
-}
-.o-strip img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 26%;
-}
 .stripped .o-shade {
   display: none;
 }
@@ -908,22 +719,6 @@ button.o-card > i {
   align-self: flex-start;
   padding: calc(var(--p) * 3) calc(var(--p) * 12);
   background: var(--ink);
-}
-.one .o-strip p {
-  position: absolute;
-  z-index: 3;
-  left: calc(var(--p) * 12);
-  right: calc(var(--p) * 12);
-  bottom: calc(var(--p) * 28);
-  padding: calc(var(--p) * 8) calc(var(--p) * 12) calc(var(--p) * 10);
-  border: var(--edge);
-  background: var(--bone);
-  color: var(--ink);
-  font: italic 700 calc(var(--p) * 19) / 1.25 var(--hand);
-}
-.one .o-strip p b {
-  display: block;
-  font: 400 calc(var(--p) * 16) / 1.3 var(--head);
 }
 .dilemma .o-body {
   gap: calc(var(--p) * 11);
@@ -1035,7 +830,13 @@ button.o-card > i {
   color: var(--ink);
   font: 600 calc(var(--p) * 14) / 1.2 Barlow, sans-serif;
   white-space: nowrap;
-  transform: translate(-50%, -50%);
+  translate: -50% -50%;
+  transition: scale 0.15s;
+}
+/* Pointed at, it grows where it is. The hover rule for every button clears `transform`, so nothing here is placed with it. */
+.one .o-ship > .door:is(:hover, :focus-visible) {
+  z-index: 4;
+  scale: 1.08;
 }
 /* Whoever works there, where they work. */
 .one .o-ship > .pin {
@@ -1101,29 +902,6 @@ button.o-card > i {
   letter-spacing: 0;
   text-transform: none;
 }
-.one.room .o-chat {
-  padding-left: calc(var(--p) * 14);
-}
-/* At somebody's post: they're standing at the front of the room. */
-.o-post {
-  position: absolute;
-  z-index: 1;
-  right: calc(var(--p) * 36);
-  bottom: 0;
-  height: 72%;
-}
-.one .o-hail {
-  left: calc(var(--p) * 40);
-  top: 19%;
-  width: calc(var(--p) * 380);
-  font-size: calc(var(--p) * 21);
-  --at: 88%;
-}
-.o-crew p b {
-  margin-right: calc(var(--p) * 12);
-  color: var(--yellow);
-  font: 400 calc(var(--p) * 20) / 1.2 var(--head);
-}
 .o-ship.opening > .cover {
   opacity: 0;
 }
@@ -1168,95 +946,12 @@ button.o-card > i {
   height: 100%;
   background: var(--ink);
 }
-.one .o-dial .cells12 {
-  display: flex;
-  gap: 3px;
-  width: 100%;
-}
-.one .o-dial .cells12 i {
-  flex: 1;
-  width: auto;
-  height: calc(var(--p) * 20);
-  border: calc(var(--p) * 2) solid var(--ink);
-  background: none;
-}
-.one .o-dial .cells12 i.on {
-  background: var(--ink);
-}
 
 /* The chart */
 .one .chart {
   position: absolute;
   inset: 0;
   border: 0;
-}
-.o-places,
-.o-ways {
-  display: grid;
-  gap: calc(var(--p) * 8);
-}
-.o-places {
-  padding: calc(var(--p) * 12) calc(var(--p) * 20) calc(var(--p) * 18);
-}
-.o-ways:empty {
-  display: none;
-}
-
-/* What a port sells, while you're tied up at it. */
-.o-shops {
-  display: grid;
-  gap: calc(var(--p) * 6);
-}
-.one .o-places .tale > button > span {
-  padding: 0 calc(var(--p) * 8);
-  background: var(--hot);
-}
-.one .chart ~ .o-air {
-  position: absolute;
-  z-index: 3;
-  right: calc(var(--p) * 24);
-  bottom: calc(var(--p) * 24);
-  display: flex;
-  width: calc(var(--p) * 480);
-  margin: 0;
-}
-
-/* Getting ready */
-.o-plans {
-  display: grid;
-  gap: calc(var(--p) * 8);
-}
-.one .o-plan {
-  display: block;
-  width: 100%;
-  padding: 0 calc(var(--p) * 12) 0 0;
-  border: var(--edge);
-  background: var(--card);
-  --c: var(--ink);
-}
-.one .o-plan:disabled {
-  opacity: 0.45;
-}
-.one .o-plan.on {
-  background: var(--yellow);
-}
-.o-line1 {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--p) * 12);
-}
-.o-line1 b {
-  font-size: calc(var(--p) * 20);
-}
-.o-more {
-  display: grid;
-  gap: calc(var(--p) * 4);
-  padding: calc(var(--p) * 7) 0 calc(var(--p) * 11) calc(var(--p) * 12);
-  font-size: calc(var(--p) * 16);
-}
-.o-more q {
-  font: italic 700 calc(var(--p) * 17) / 1.3 var(--hand);
-  quotes: '“' '”';
 }
 .o-squad {
   display: grid;
@@ -1339,205 +1034,6 @@ button.o-card > i {
   font-weight: 600;
   list-style: none;
 }
-
-/* The mess: the drawing, the crew, then the table in front of them. It's as wide as the page, and the panel
-   lies over the end of it. */
-.r-room {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: calc(100% + var(--p) * 405);
-  height: 100%;
-}
-.r-room img {
-  max-width: none;
-}
-.r-room > .r-back,
-.r-room > .r-front {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.r-room > .r-front,
-.r-glow {
-  pointer-events: none;
-}
-.r-glow {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle at 55% 21%, #ffb75244, transparent 34%);
-}
-/* Before Munoz has been round. The lamp's half dead, and there's a drip. */
-.r-dim {
-  position: absolute;
-  inset: 0;
-  background: #05060b;
-  opacity: 0.2;
-  pointer-events: none;
-}
-.r-drip {
-  position: absolute;
-  left: 35.3%;
-  top: 14%;
-  width: 0.55%;
-  aspect-ratio: 0.7;
-  border-radius: 50% 50% 50% 50% / 70% 70% 35% 35%;
-  background: #b9d3da;
-  box-shadow: 0 0 0 calc(var(--p) * 1.5) #0c0e13;
-  opacity: 0;
-  pointer-events: none;
-}
-.r-room.mess-hit .r-glow {
-  background: radial-gradient(circle at 55% 16%, #ff2a1a66, transparent 46%);
-}
-.r-room > :is(.r-chair, .r-cup) {
-  position: absolute;
-  pointer-events: none;
-}
-.one .r-who {
-  position: absolute;
-  cursor: pointer;
-}
-.r-who > span {
-  position: absolute;
-  inset: 0;
-  filter: brightness(var(--lit));
-}
-.r-who > span > img {
-  position: absolute;
-  width: 100%;
-  top: 0;
-}
-.r-who.back > span {
-  filter: brightness(0.8);
-}
-.mess-hit .r-who > span,
-.mess-hit .r-chair,
-.mess-hit .r-cup {
-  filter: brightness(0.72) sepia(0.55) hue-rotate(-28deg) saturate(1.7);
-}
-.mess-hit .r-who.back > span {
-  filter: brightness(0.5) sepia(0.55) hue-rotate(-28deg) saturate(1.7);
-}
-#ui .one .r-who:is(:hover, :focus-visible, .on) {
-  filter: none;
-  outline: 0;
-}
-.r-who:is(:hover, :focus-visible, .on) > span {
-  filter: drop-shadow(0 0 calc(var(--p) * 2) var(--yellow)) brightness(1.06);
-}
-/* Something to say, when there's nobody else talking. */
-.r-who > i {
-  position: absolute;
-  top: 1%;
-  width: calc(var(--p) * 34);
-  height: calc(var(--p) * 25);
-  border: calc(var(--p) * 2.5) solid var(--ink);
-  border-radius: 50%;
-  background: var(--card);
-  color: var(--ink);
-  font: 700 calc(var(--p) * 22) / calc(var(--p) * 8) Barlow, sans-serif;
-  text-align: center;
-}
-.r-who > em {
-  position: absolute;
-  left: 50%;
-  bottom: 20%;
-  padding: calc(var(--p) * 2) calc(var(--p) * 9);
-  border: calc(var(--p) * 2) solid var(--ink);
-  background: var(--yellow);
-  color: var(--ink);
-  font: 400 calc(var(--p) * 16) / 1.25 var(--head);
-  white-space: nowrap;
-  transform: translateX(-50%);
-  opacity: 0;
-}
-.r-who:is(:hover, :focus-visible) > em {
-  opacity: 1;
-}
-.one .r-says {
-  position: absolute;
-  z-index: 2;
-  padding: calc(var(--p) * 6) calc(var(--p) * 14) calc(var(--p) * 8);
-  border: var(--edge);
-  border-radius: calc(var(--p) * 20);
-  background: var(--card);
-  color: var(--ink);
-  font: italic 700 calc(var(--p) * 18) / 1.2 var(--hand);
-  text-align: center;
-  pointer-events: none;
-}
-.one .r-says b {
-  display: block;
-  font: 400 calc(var(--p) * 14) / 1.3 var(--head);
-}
-.r-says::after {
-  content: '';
-  position: absolute;
-  left: clamp(var(--p) * 24, var(--at), 100% - var(--p) * 24);
-  top: calc(100% - var(--p) * 7);
-  width: calc(var(--p) * 13);
-  height: calc(var(--p) * 13);
-  border: solid var(--ink);
-  border-width: 0 calc(var(--p) * 3) calc(var(--p) * 3) 0;
-  background: inherit;
-  transform: translateX(-50%) rotate(45deg) skew(12deg, 12deg);
-}
-/* Whoever didn't come back, taped to the door you go out of. */
-.r-photos figure {
-  position: absolute;
-  margin: 0;
-  padding: calc(var(--p) * 4) calc(var(--p) * 4) 0;
-  background: #d9d0b8;
-  box-shadow: 0 2px 5px #000a;
-  transform: rotate(-3deg);
-}
-.r-photos figure:nth-child(even) {
-  transform: rotate(4deg);
-}
-.r-photos img {
-  width: 100%;
-  height: calc(100% - var(--p) * 17);
-  object-fit: cover;
-  object-position: 50% 10%;
-  filter: grayscale(1) contrast(1.1);
-}
-.r-photos figcaption {
-  overflow: hidden;
-  color: #2a2118;
-  font: italic 700 calc(var(--p) * 11.5) / calc(var(--p) * 17) var(--hand);
-  text-align: center;
-  white-space: nowrap;
-}
-.r-room ~ .o-crew {
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: calc(var(--p) * 34) calc(var(--p) * 32) calc(var(--p) * 20);
-}
-.r-room ~ .o-crew::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: 0 calc(var(--p) * -405) 0 0;
-  background: linear-gradient(0deg, #0d0d12f0 62%, transparent);
-}
-.r-room + .o-shade {
-  right: calc(var(--p) * -405);
-}
-.r-room ~ .o-crew p {
-  margin-bottom: calc(var(--p) * 13);
-}
-.o-crew button u {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: calc(var(--p) * 19);
-  height: calc(var(--p) * 19);
-  border-radius: 2px;
-  background: linear-gradient(#c22b1b 0 0) center / 62% 24% no-repeat, linear-gradient(#c22b1b 0 0) center / 24% 62% no-repeat, #f4ecd8;
-}
 .o-next {
   display: flex;
   gap: calc(var(--p) * 14);
@@ -1566,22 +1062,6 @@ button.o-card > i {
   font-size: calc(var(--p) * 18);
 }
 @media (prefers-reduced-motion: no-preference) {
-  body:not(.still) .r-who > span {
-    animation: breathe 5.5s ease-in-out infinite alternate;
-  }
-  body:not(.still) .r-who:nth-of-type(odd) > span {
-    animation-duration: 4.7s;
-    animation-delay: -2.6s;
-  }
-  body:not(.still) .r-glow {
-    animation: lamplight 7s steps(1) infinite;
-  }
-  body:not(.still) .r-dim {
-    animation: brownout 11s steps(1) infinite;
-  }
-  body:not(.still) .r-drip {
-    animation: drip 3.4s ease-in infinite;
-  }
   body:not(.still) .rusty > .engines {
     animation: cough 5s steps(1) infinite;
   }
@@ -1591,20 +1071,9 @@ button.o-card > i {
   body:not(.still) .turned .before ~ .engines {
     animation: light-up 4.4s both;
   }
-  body:not(.still) .r-says {
-    animation: speakUp 0.18s 0.25s ease-out backwards;
-  }
-  body:not(.still) .r-says.then {
-    animation-delay: 1.5s;
-  }
 }
 @keyframes breathe {
   to { transform: translateY(1.1%); }
-}
-@keyframes brownout {
-  0%, 41%, 43.5%, 46%, 100% { opacity: 0.2; }
-  42%, 44.5% { opacity: 0.72; }
-  45% { opacity: 0.35; }
 }
 @keyframes drip {
   0% { top: 14%; opacity: 0; transform: scale(0.3); }
@@ -1628,14 +1097,8 @@ button.o-card > i {
   0%, 88%, 92%, 100% { opacity: 1; }
   90%, 94% { opacity: 0.55; }
 }
-@keyframes speakUp {
-  from { opacity: 0; transform: scale(0.92); }
-}
 .o-next p span {
   white-space: nowrap;
-}
-.one .r-who:disabled {
-  cursor: default;
 }
 
 /* Somebody who isn't coming back: their photo, what was in their locker, and what the Captain says. */
@@ -1700,4 +1163,175 @@ button.o-card > i {
 }
 .one.farewell .o-answer .o-do:is(:hover, :focus-visible) {
   background: var(--yellow);
+}
+/* Two plans. Whose it is, what they said, what it gets you. */
+.exchange .o-answer.named:not(.done) {
+  grid-template-columns: 1fr;
+}
+.one.exchange .o-answer h3 {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 calc(var(--p) * 11);
+}
+.exchange .o-answer h3 .o-face {
+  grid-row: 1 / 3;
+}
+.exchange .o-answer h3 .o-face ~ span {
+  margin: 0;
+}
+.exchange .o-answer ul {
+  padding: 0;
+  list-style: none;
+}
+/* Everybody on the books. The living, whoever's died, and whoever's looking for work. */
+.o-roster {
+  position: absolute;
+  inset: calc(var(--p) * 92) 0 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 calc(var(--p) * 24) calc(var(--p) * 24);
+  scrollbar-width: thin;
+  scrollbar-color: var(--bone) transparent;
+}
+.one .o-roster h2 {
+  margin: calc(var(--p) * 22) 0 calc(var(--p) * 10);
+  color: var(--yellow);
+}
+.o-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: calc(var(--p) * 12);
+}
+.one .o-mate {
+  position: relative;
+  overflow: hidden;
+  border: calc(var(--p) * 3) solid var(--bone);
+  background: #17171d;
+  --c: var(--bone);
+}
+.o-mate img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.05;
+  object-fit: cover;
+  object-position: 50% 18%;
+}
+.one .o-mate b {
+  display: block;
+  padding: calc(var(--p) * 6) calc(var(--p) * 10) 0;
+  font-size: calc(var(--p) * 21);
+  line-height: 1.15;
+}
+.o-mate span {
+  display: block;
+  padding: 0 calc(var(--p) * 10) calc(var(--p) * 7);
+  font-size: calc(var(--p) * 15);
+  font-weight: 600;
+}
+#ui .one .o-mate:is(.on, :hover) {
+  border-color: var(--yellow);
+}
+#ui .one .o-mate.on {
+  background: var(--yellow);
+  --c: var(--ink);
+  color: var(--ink);
+}
+.o-mate.hurt span {
+  color: var(--hot);
+}
+.one .o-mate.on span {
+  color: inherit;
+}
+.o-mate > i {
+  position: absolute;
+  top: calc(var(--p) * 6);
+  right: calc(var(--p) * 6);
+  width: calc(var(--p) * 30);
+  height: calc(var(--p) * 30);
+  background: var(--yellow);
+  color: var(--ink);
+  font: 400 calc(var(--p) * 24) / calc(var(--p) * 29) var(--head);
+  text-align: center;
+}
+/* They stay where they were, crossed out. */
+.one .o-mate.dead {
+  border-color: #6b6257;
+}
+.o-mate.dead img {
+  filter: grayscale(1) brightness(0.45);
+}
+.o-mate.dead::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top right, transparent calc(50% - var(--p) * 3), var(--hot) calc(50% - var(--p) * 3) calc(50% + var(--p) * 3), transparent calc(50% + var(--p) * 3));
+  height: calc(100% - var(--p) * 58);
+  pointer-events: none;
+}
+.o-pips {
+  display: flex;
+  gap: calc(var(--p) * 5);
+  margin-top: calc(var(--p) * 6);
+}
+.o-pips i {
+  width: calc(var(--p) * 30);
+  height: calc(var(--p) * 10);
+  border: calc(var(--p) * 2) solid var(--ink);
+}
+.o-pips i.on {
+  background: var(--ink);
+}
+.o-new {
+  padding: calc(var(--p) * 8) calc(var(--p) * 12);
+  background: var(--yellow);
+  font-weight: 600;
+}
+/* What there is to know about a planet. */
+.one .o-about {
+  position: relative;
+  text-wrap: pretty;
+}
+.o-about > .o-shut {
+  position: absolute;
+  top: calc(var(--p) * 14);
+  right: calc(var(--p) * 14);
+}
+.o-planet {
+  display: block;
+  width: calc(var(--p) * 150);
+  height: calc(var(--p) * 150);
+  object-fit: contain;
+}
+.one .o-facts {
+  display: grid;
+  gap: calc(var(--p) * 4);
+  margin: 0;
+}
+.o-facts > div {
+  display: grid;
+  grid-template-columns: calc(var(--p) * 100) minmax(0, 1fr);
+  align-items: baseline;
+  border: 0;
+  padding: 0;
+  background: none;
+  text-align: left;
+}
+.one .o-facts dt {
+  font-size: calc(var(--p) * 15);
+  font-weight: 600;
+  opacity: 0.75;
+}
+.one .o-facts dd {
+  margin: 0;
+  font: 600 calc(var(--p) * 17) / 1.3 Barlow, sans-serif;
+}
+.o-job {
+  display: grid;
+  gap: calc(var(--p) * 6);
+  padding-top: calc(var(--p) * 12);
+  border-top: calc(var(--p) * 3) solid var(--ink);
+}
+.one .o-job h3 {
+  margin: 0;
+  font-size: calc(var(--p) * 21);
 }

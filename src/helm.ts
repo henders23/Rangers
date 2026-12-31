@@ -1,6 +1,6 @@
 import { berth, high, wide, worlds } from './starmap.ts'
-import { nextUp, passing, type Flight } from './voyage.ts'
-import { deep, deepFind, deepFlight, deepShorten } from './orbit.ts'
+import type { Flight } from './voyage.ts'
+import { deep, deepFind, deepFlight } from './orbit.ts'
 
 // Moving the chart about: drag it, turn the wheel, or press the small one. It stays where you left it
 // between pages, and goes along with the ship when she's flying.
@@ -94,16 +94,8 @@ export function helm(ui: HTMLElement, laptop = false) {
     home = sky.dataset.home!
     towards(worlds[home].x, worlds[home].y, 1)
   } else put()
-  // Point at a planet and the way there lights up.
-  const light = (e: Event) => {
-    const way = (e.target as Element).closest<HTMLElement>('.planet')?.dataset.way?.split(' ') ?? []
-    const lit = new Set(way.slice(1).map((id, i) => [id, way[i]].sort().join('-')))
-    for (const line of sky!.querySelectorAll<SVGLineElement>('[data-lane]')) line.classList.toggle('lit', lit.has(line.dataset.lane!))
-  }
   if (frame.closest('.flying')) return
-  sky.addEventListener('pointerover', light)
   sky.addEventListener('focusin', (e) => {
-    light(e)
     const at = (e.target as HTMLElement).dataset.act?.split(':')[1]
     if (at && worlds[at] && (e.target as HTMLElement).matches(':focus-visible')) glide(worlds[at].x, worlds[at].y)
   })
@@ -156,51 +148,10 @@ addEventListener('keydown', (e) => {
   zoomBy(e.key === '-' ? 0.8 : 1.25, frame.clientWidth / 2, frame.clientHeight / 2)
 })
 
-// The trip along the bottom of the page: where she's been, where she's going, and a way to stop early.
-export type Orders = { pass: (lane: number) => void; stop: (lane: number) => boolean }
-function passage(ui: HTMLElement, flight: Flight, orders: Orders) {
-  const whole = [...flight.way, ...flight.rest], bar = document.createElement('div')
-  let lane = 0, over = false
-  bar.className = 'passage'
-  bar.innerHTML = `<ol>${whole.map((id) => `<li>${worlds[id].name}</li>`).join('')}</ol><button type="button" class="plain"></button>`
-  const list = [...bar.querySelectorAll('li')], button = bar.querySelector('button')!
-  const show = () => {
-    const last = over ? flight.way.length - 1 : whole.length - 1
-    list.forEach((li, i) => {
-      li.className = i <= lane ? 'been' : i === lane + 1 ? 'next' : ''
-      li.hidden = i > last
-    })
-    button.hidden = !over && !passing(flight, lane)
-    button.disabled = over
-    button.textContent = (over ? 'Putting in at ' : 'Put in at ') + worlds[nextUp(flight, lane)].name
-  }
-  button.addEventListener('click', () => {
-    if (over || !orders.stop(lane)) return
-    over = true
-    deepShorten(flight)
-    show()
-  })
-  show()
-  // Nowhere to stop on the way to next door.
-  if (whole.length > 2) ui.append(bar)
-  return {
-    reach(next: number) {
-      if (next === lane) return
-      lane = next
-      orders.pass(lane)
-      show()
-    },
-    done: () => bar.remove(),
-  }
-}
-
-// Fly her a lane at a time, with the chart keeping up. She's seen from above, so she just turns to face the way she's going.
-export function flying(ui: HTMLElement, flight: Flight, land: () => void, orders: Orders) {
-  const { way, from } = flight, bar = passage(ui, flight, orders), done = () => {
-    bar.done()
-    land()
-  }
-  if (deepFlight(ui, flight, done, bar.reach)) return
+// Fly her there, with the chart keeping up. She's seen from above, so she just turns to face the way she's going.
+export function flying(ui: HTMLElement, flight: Flight, done: () => void) {
+  const { way, from } = flight
+  if (deepFlight(ui, flight, done)) return
   const ship = ui.querySelector<HTMLElement>('.kestrel')
   if (!ship || way.length < 2) return done()
   ui.querySelector<HTMLElement>('.aboard')!.inert = true
@@ -228,7 +179,6 @@ export function flying(ui: HTMLElement, flight: Flight, land: () => void, orders
       leg++
       began = now
       if (leg > end) return void setTimeout(done, 250)
-      bar.reach(leg)
     }
     requestAnimationFrame(tick)
   }
